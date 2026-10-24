@@ -40,6 +40,13 @@ class DecisionPura(unittest.TestCase):
         )
 
 
+<<<<<<< HEAD
+=======
+class DecisionPuraMas:
+    pass
+
+
+>>>>>>> 2b250fdf0 (salvavidas · TSC1021A: trabajo del agente antes de las puertas (tsc / vitest))
 class ExtensionesQuePidenTsc(unittest.TestCase):
     """Cualquier .ts/.js y sus variantes (incluido .d.ts) puede cambiar el resultado."""
 
