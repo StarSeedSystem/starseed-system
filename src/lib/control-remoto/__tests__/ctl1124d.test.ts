@@ -8,7 +8,11 @@
  *  2. si el cuadro no cabía (`motivo: "grande"`), quien manda lo trataba como «sin cuadro» y no pedía
  *     un nivel más pequeño, de modo que nunca llegaba nada que pintar.
  */
+<<<<<<< HEAD
 import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
+=======
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+>>>>>>> b292ddf7f (salvavidas · CTL1124D: trabajo del agente antes de las puertas (tsc / vitest))
 import { nivelParaCuadroGrande, partirCuadro } from "../cuadro-malla";
 import { OrigenPantalla, type DepsOrigen, type Pintor, type SesionViva } from "../pantalla-origen";
 import { PantallaDestino, type DepsDestino, type PeerDestinoLike } from "../pantalla-destino";
@@ -35,12 +39,22 @@ describe("CTL1124D · la captura compartida vuelve tras cerrar y abrir el contro
     let cola: Uint8Array[];
     let origen: OrigenPantalla;
 
+<<<<<<< HEAD
     function crearOrigen(colaLocal: Uint8Array[]): OrigenPantalla {
         return new OrigenPantalla({
             invocar: async (cmd) => {
                 if (cmd === "control_pantalla_cuadro") return colaLocal.shift() ?? new Uint8Array(0);
                 if (cmd === "control_pantalla_iniciar") return { ok: true, fuente: "proyeccion", ancho: 640, alto: 360, giro: 0 };
                 if (cmd === "control_capacidades") return { pantalla: { proyeccion: true }, entrada: { gestos: true, max_dedos: 10, teclas: [], volumen: false, brillo: false, texto: false }, falta: [] };
+=======
+    beforeEach(() => {
+        cola = [];
+        origen = new OrigenPantalla({
+            invocar: async (cmd) => {
+                if (cmd === "control_pantalla_cuadro") return cola.shift() ?? new Uint8Array(0);
+                if (cmd === "control_pantalla_iniciar") return { ok: true, fuente: "proyeccion", ancho: 640, alto: 360, giro: 0 };
+                if (cmd === "control_capacidades") return { pantalla: { accesibilidad: true }, entrada: { gestos: true, max_dedos: 10, teclas: [], volumen: false, brillo: false, texto: false }, falta: [] };
+>>>>>>> b292ddf7f (salvavidas · CTL1124D: trabajo del agente antes de las puertas (tsc / vitest))
                 return { ok: true };
             },
             iceServers: async () => [],
@@ -51,6 +65,7 @@ describe("CTL1124D · la captura compartida vuelve tras cerrar y abrir el contro
             esperar: () => pausa(1),
             ahora: () => Date.now(),
             anotar: () => undefined,
+<<<<<<< HEAD
             sistemaOperativo: () => "Linux",
         } as DepsOrigen);
     }
@@ -58,6 +73,9 @@ describe("CTL1124D · la captura compartida vuelve tras cerrar y abrir el contro
     beforeEach(() => {
         cola = [];
         origen = crearOrigen(cola);
+=======
+        } as DepsOrigen);
+>>>>>>> b292ddf7f (salvavidas · CTL1124D: trabajo del agente antes de las puertas (tsc / vitest))
     });
 
     afterEach(async () => void (await origen.parar("fin")));
@@ -73,11 +91,19 @@ describe("CTL1124D · la captura compartida vuelve tras cerrar y abrir el contro
         const primero = (await origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 0 }, ctx)) as Record<string, unknown>;
         expect(primero).toMatchObject({ nuevo: true, num: 1 });
 
+<<<<<<< HEAD
         await origen.parar("fin");
         cola.length = 0;
 
         await abrirYCapturar(2);
         expect(cola).toHaveLength(0);
+=======
+        await origen.parar("fin"); // la persona cierra la ventana de control
+        cola.length = 0;
+
+        await abrirYCapturar(2);
+        expect(cola).toHaveLength(0); // con el fallo nadie consume el cuadro: la captura se creía en marcha
+>>>>>>> b292ddf7f (salvavidas · CTL1124D: trabajo del agente antes de las puertas (tsc / vitest))
         const segundo = (await origen.ejecutar("pantalla-cuadro", { desde: 0, pide: 0 }, ctx)) as Record<string, unknown>;
         expect(segundo).toMatchObject({ nuevo: true, num: 2 });
     });
@@ -107,7 +133,11 @@ describe("CTL1124D · un cuadro «grande» se vuelve a pedir más pequeño", () 
                 if (nombre === "abrir-sesion") return ok({ sesion: TOKEN, nivel: "controlar", caduca: new Date(Date.now() + 3 * 60_000).toISOString() });
                 if (nombre === "pantalla-iniciar") return ok({ ok: true, fuente: "proyeccion", ancho: 640, alto: 360, giro: 0, webrtc: false, capacidades: { entrada: { gestos: true, max_dedos: 10, teclas: [], volumen: false, brillo: false, texto: false } } });
                 if (nombre === "pantalla-cuadro") {
+<<<<<<< HEAD
                     await new Promise((r) => setTimeout(r, 1));
+=======
+                    await new Promise((r) => setTimeout(r, 1)); // deja avanzar los temporizadores falsos
+>>>>>>> b292ddf7f (salvavidas · CTL1124D: trabajo del agente antes de las puertas (tsc / vitest))
                     const nivel = Number(args.nivel);
                     if (Number(args.pide) === 0) {
                         niveles.push(nivel);
@@ -149,4 +179,8 @@ describe("CTL1124D · un cuadro «grande» se vuelve a pedir más pequeño", () 
             (globalThis as { RTCPeerConnection?: unknown }).RTCPeerConnection = origRtc;
         }
     });
+<<<<<<< HEAD
 });
+=======
+});
+>>>>>>> b292ddf7f (salvavidas · CTL1124D: trabajo del agente antes de las puertas (tsc / vitest))
