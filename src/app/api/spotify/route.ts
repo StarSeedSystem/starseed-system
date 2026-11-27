@@ -33,7 +33,7 @@ async function llamar(t: string, p: { metodo?: string; ruta: string; consulta?: 
   return fetch(`${API_SPOTIFY}${p.ruta}${q}`, {
     method: p.metodo ?? "GET",
     headers: { Authorization: `Bearer ${t}`, "Content-Type": "application/json" },
-    body: p.cuerpo ? JSON.stringify(p.cuerpo) : undefined,
+    body: p.cuerpo === undefined ? undefined : JSON.stringify(p.cuerpo),
     signal: AbortSignal.timeout(8000),
   });
 }
@@ -79,12 +79,17 @@ export async function POST(req: Request): Promise<Response> {
   if (!t) return NextResponse.json({ error: "Inicia sesión en Spotify." }, { status: 401 });
   const cuerpo = (await req.json().catch(() => null)) as { accion?: AccionSpotify } | null;
   if (!cuerpo?.accion?.tipo) return NextResponse.json({ error: "Falta la acción." }, { status: 400 });
-  const perfil = (await leer(await llamar(t, { ruta: "/me" }))) as { product?: string } | null;
+  const perfilRes = await llamar(t, { ruta: "/me" });
+  if (perfilRes.status === 401) return NextResponse.json({ error: "La sesión de Spotify caducó." }, { status: 401 });
+  const perfil = (await leer(perfilRes)) as { product?: string } | null;
   const plan = planControl(perfil?.product, cuerpo.accion);
   if (!plan.permitido || !plan.peticion) {
     return NextResponse.json({ error: plan.motivo, soloEnlaces: plan.soloEnlaces === true }, { status: 403 });
   }
   const pet: PeticionSpotify = plan.peticion;
   const r = await llamar(t, pet);
+  if (r.status === 404) {
+    return NextResponse.json({ ok: false, error: "No hay un aparato de Spotify activo: abre Spotify en uno y elige el aparato." }, { status: 409 });
+  }
   return NextResponse.json({ ok: r.ok }, { status: r.ok ? 200 : 502 });
 }
