@@ -33,6 +33,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { useConfirm } from "@/components/ui/confirm-dialog";
+import { AvisoSesion } from "@/components/auth/aviso-sesion";
 
 export type CapaOferta = {
   id: string;
@@ -221,11 +222,7 @@ export default function OfertaCapasPanel() {
   }
 
   if (!userId && !loading) {
-    return (
-      <div className="rounded-xl border border-white/10 bg-white/5 p-6 text-sm text-white/60">
-        Inicia sesión para ofrecer capacidad a la malla.
-      </div>
-    );
+    return <AvisoSesion texto="Inicia sesión para ofrecer capacidad a la malla." />;
   }
 
   const activas = capas.filter((c) => c.habilitada).length;

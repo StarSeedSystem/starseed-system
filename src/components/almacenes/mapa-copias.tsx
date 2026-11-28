@@ -66,6 +66,7 @@ import {
 } from "@/lib/almacenes/ubicaciones";
 import { cerebrosEnManifiesto, leerManifiestoDesdeObjeto } from "@/lib/almacenes/manifiesto";
 import { listBackends } from "@/lib/storage/backends";
+import { AvisoSesion } from "@/components/auth/aviso-sesion";
 
 const TIPO_ICONOS: Record<TipoAlmacen, typeof HardDrive> = {
   extraible: HardDrive,
@@ -236,9 +237,7 @@ export default function MapaCopiasPanel() {
 
   if (!userId && !loading) {
     return (
-      <div className="rounded-xl border border-white/10 bg-white/5 p-6 text-sm text-white/60">
-        Inicia sesión para ver el mapa de copias de tus cerebros.
-      </div>
+      <AvisoSesion texto="Inicia sesión para ver el mapa de copias de tus cerebros." />
     );
   }
 
