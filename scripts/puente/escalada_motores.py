@@ -332,7 +332,7 @@ def siguiente_motor(
                 "tipo": "codex",
                 "modelo": modelo_codex,
                 "cuenta": "codex",
-                "motivo": "escalada a Codex (suscripción ChatGPT de Alex)",
+                "motivo": "escalada a Codex (suscripción ChatGPT de Maggasukha)",
             }
 
         elif tipo == "a1":
@@ -345,7 +345,7 @@ def siguiente_motor(
                 "tipo": "a1",
                 "modelo": None,
                 "cuenta": "a1",
-                "motivo": "todos los motores agotados: requiere decisión de Alex",
+                "motivo": "todos los motores agotados: requiere decisión de Maggasukha",
             }
 
     return None
