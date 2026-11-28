@@ -529,7 +529,7 @@ export function construirGrafoProcesos(entrada: EntradaPlantillaProcesos): Plant
 
   for (const relevo of entrada.relevos) {
     if (grafo.nodos.has(idProceso(relevo.procesoId))) {
-      const nodoRel = nodoRelevo(relevo, relevo.procesoId, opciones);
+      const nodoRel = nodoRelevo(relevo, opciones);
       if (anadirNodo(grafo, nodoRel)) {
         const relevoId = idRelevoFromEntrada(relevo);
         padres.set(relevoId, idProceso(relevo.procesoId));

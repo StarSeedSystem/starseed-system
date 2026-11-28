@@ -115,7 +115,7 @@ describe('huecosProcesos', () => {
 
   it('señala relevos que referencian procesos inexistentes', () => {
     const procesos = [proceso({ id: 'p1', nivel: 'genesis', titulo: 'Proceso', director: 'Dir' })];
-    const relevos = [relevo({ de: 'p-inexistente:algo', a: 'p1:otro', medio: 'h', modelo: 'm' })];
+    const relevos = [relevo({ procesoId: 'p-inexistente', de: 'p-inexistente:algo', a: 'p1:otro', medio: 'h', modelo: 'm' })];
     const huecos = huecosProcesos(procesos, relevos);
     expect(huecos.some((h) => h.motivo === 'relevo-sin-proceso')).toBe(true);
   });
