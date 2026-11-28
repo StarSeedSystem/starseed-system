@@ -13,7 +13,7 @@
  * - CTL1126D: registra el error en el registro del aparato y envía aviso al controlador.
  */
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import Link from "next/link";
 import { RotateCcw, LayoutDashboard, TriangleAlert, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,7 +38,8 @@ export default function AppError({
   rutaActual = "página actual",
 }: Props) {
   const isDev = process.env.NODE_ENV === "development";
-  const detalle = extraerInformacionFallo(error, rutaActual);
+  // (DIR1128B) Estable entre renders: como objeto nuevo en cada render, el efecto de abajo volvía a registrar el fallo.
+  const detalle = useMemo(() => extraerInformacionFallo(error, rutaActual), [error, rutaActual]);
 
   useEffect(() => {
     console.error("[StarSeed OS] Error de ruta:", error);
@@ -57,7 +58,7 @@ export default function AppError({
   }, [error, detalle]);
 
   const handleCopiarDetalle = () => {
-    const texto = `${detalle.codigo} · ${detalle.ruta} · ${detalle.mensaje}`;
+    const texto = `${detalle.codigo} · ref ${detalle.ref ?? "-"} · ${detalle.ruta} · ${detalle.mensaje}${detalle.pila ? ` · ${detalle.pila}` : ""}`;
     navigator.clipboard.writeText(texto).catch(() => undefined);
   };
 
@@ -82,8 +83,10 @@ export default function AppError({
         </p>
 
         <div className="mt-4 flex items-center justify-between">
-          <span className="text-xs rounded-md bg-amber-400/10 px-2 py-1 text-amber-300">
-            {detalle.codigo}
+          <span className="flex items-center gap-1.5">
+            <span className="text-xs rounded-md bg-amber-400/10 px-2 py-1 text-amber-300">{detalle.codigo}</span>
+            {/* (DIR1128B) La referencia del fallo se ve en la captura: con ella la dirección encuentra el registro. */}
+            {detalle.ref ? <span data-testid="ref-fallo" className="text-xs text-foreground/50">ref {detalle.ref}</span> : null}
           </span>
           <Button
             onClick={handleCopiarDetalle}

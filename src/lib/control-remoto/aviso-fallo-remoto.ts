@@ -6,7 +6,7 @@
  * 2. Si hay una sesión de control activa, envía un aviso al controlador
  *
  * Sin datos personales ni contenido de la página.
- * - Código corto del fallo (no la pila)
+ * - Código corto del fallo y, para poder reproducirlo, los tres primeros marcos de la pila (archivo:línea)
  * - Mensaje: "fallo en el aparato: <ruta> · <mensaje>"
  */
 
@@ -17,6 +17,11 @@ export interface DetalleFallo {
   codigo: string;
   ruta: string;
   mensaje: string;
+  /** (DIR1128B) Referencia corta del fallo (4 hex del mensaje): es lo que se ve en una captura de pantalla. */
+  ref?: string;
+  /** (DIR1128B) Los tres primeros marcos de la pila (archivo:línea), sin contenido de la página. */
+  pila?: string;
+  digest?: string;
 }
 
 export interface RegistroEvento {
@@ -34,13 +39,68 @@ export interface AvisoControlador {
 
 const CODIGO_FALLO = "CTL1126D";
 
+/** Referencia corta y estable de un mensaje (FNV-1a, 4 hex). Pura. */
+export function refDeFallo(mensaje: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < mensaje.length; i++) {
+    h ^= mensaje.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return ((h >>> 0) & 0xffff).toString(16).padStart(4, "0");
+}
+
+/** Los tres primeros marcos de la pila, recortados. Pura; nunca lanza. */
+export function pilaCorta(pila: unknown): string {
+  if (typeof pila !== "string") return "";
+  return pila
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => l.startsWith("at ") || l.includes("@"))
+    .slice(0, 3)
+    .map((l) => l.replace(/https?:\/\/[^/]+/g, "").slice(0, 140))
+    .join(" | ");
+}
+
 export function extraerInformacionFallo(error: Error & { digest?: string }, ruta: string): DetalleFallo {
-  const mensaje = error.message.slice(0, 100);
+  const completo = typeof error?.message === "string" ? error.message : String(error);
+  // (DIR1128B) La ruta por defecto («página actual») no decía nada: se toma la de verdad.
+  let rutaReal = ruta;
+  try {
+    if ((!ruta || ruta === "página actual") && typeof window !== "undefined") rutaReal = window.location.pathname;
+  } catch { /* sin window */ }
   return {
     codigo: CODIGO_FALLO,
-    ruta,
-    mensaje,
+    ruta: rutaReal,
+    mensaje: completo.slice(0, 100),
+    ref: refDeFallo(completo),
+    pila: pilaCorta(error?.stack),
+    digest: typeof error?.digest === "string" ? error.digest.slice(0, 40) : undefined,
   };
+}
+
+/** Quién avisa: «aparato:<8 del id de neurona>» (la columna `quien` es obligatoria en relevo_eventos). Nunca lanza. */
+export function quienAvisa(): string {
+  try {
+    const id = (typeof window !== "undefined" && window.localStorage.getItem("starseed.neuron.device-id")) || "";
+    return ("aparato:" + (id ? id.slice(0, 8) : "sin-id")).slice(0, 40);
+  } catch {
+    return "aparato:sin-id";
+  }
+}
+
+/** Datos del fallo que ayudan a reproducirlo (sin datos personales ni contenido de la página). Nunca lanza. */
+export function datosDelFallo(detalle: DetalleFallo): Record<string, unknown> {
+  const d: Record<string, unknown> = { codigo: detalle.codigo, ruta: detalle.ruta, digest: detalle.digest ?? detalle.codigo, ref: detalle.ref ?? null, pila: detalle.pila ?? "" };
+  try {
+    if (typeof window !== "undefined") {
+      d.ancho = window.innerWidth;
+      d.alto = window.innerHeight;
+      d.nativa = Boolean((window as unknown as { __TAURI__?: unknown }).__TAURI__);
+      d.ua = (navigator.userAgent || "").slice(0, 160);
+      d.origen = window.location.origin;
+    }
+  } catch { /* sin window */ }
+  return d;
 }
 
 export function crearRegistroEvento(detalle: DetalleFallo): RegistroEvento {
@@ -68,15 +128,20 @@ export async function registrarYAvistarFallo(detalle: DetalleFallo): Promise<voi
   // 1. Registrar en la tabla relevo_eventos del aparato
   if (typeof window !== "undefined") {
     try {
+      // (DIR1128B) Un mismo fallo se registra UNA vez por sesión: reintentar o volver a pintar no gasta la base.
+      const marca = `starseed.fallo.avisado.${detalle.ref ?? detalle.codigo}.${detalle.ruta}`;
+      try {
+        if (window.sessionStorage.getItem(marca)) return;
+        window.sessionStorage.setItem(marca, "1");
+      } catch { /* sin almacenamiento: se registra igualmente */ }
       const supabase = createClient();
+      // (DIR1128B) Sin `quien` (columna obligatoria) el registro se rechazaba en silencio: ningún fallo de ningún
+      // aparato llegó nunca a la dirección. Ahora va con quién, la referencia y los datos para reproducirlo.
       const { error } = await supabase.from("relevo_eventos").insert({
+        quien: quienAvisa(),
         tipo: "fallo",
-        texto: `fallo en el aparato: ${detalle.ruta} · ${detalle.mensaje}`,
-        datos: {
-          codigo: detalle.codigo,
-          ruta: detalle.ruta,
-          digest: detalle.codigo,
-        },
+        texto: `fallo en el aparato: ${detalle.ruta} · ${detalle.mensaje}`.slice(0, 600),
+        datos: datosDelFallo(detalle),
       });
       if (error) console.error("[CTL1126D] Error registrando fallo en tabla:", error);
       else console.log("[CTL1126D] Registro creado en tabla relevo_eventos");
