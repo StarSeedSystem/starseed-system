@@ -7804,3 +7804,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `SIN11285` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-ideas.json
 - `SIN11286` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-guiones.json
 - `SIN11287` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-youtube.json
+
+## 2026-11-28 21:56 · mg-oracle-1128-1453
+
+**Lo que se pidió.** Alex
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (CRE1125A, NOM1125C-d2, CAP-mcp-brave-search-conectar-d2b, CAP-skill-awesome-design-md-usob, MV1125Jc-d1b, ALC1125Fb-d1b). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `CRE1125A` — no escribió nada
+- `NOM1125C-d2` — no escribió nada
+- `CAP-mcp-brave-search-conectar-d2b` — no escribió nada
+- `CAP-skill-awesome-design-md-usob` — no escribió nada
+- `MV1125Jc-d1b` — no escribió nada
+- `ALC1125Fb-d1b` — no escribió nada
