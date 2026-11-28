@@ -12,9 +12,9 @@ Módulo puro (sin I/O) que implementa una escalera de motores recorrida por:
 Reglas:
 - Nunca agota un motor: deja reserva del 20%
 - Lleva al motor fuerte el registro del fallo y reescrituras anteriores
-- Solo pasa a pedir_a_alex cuando TODOS los motores están agotados o la tarea toca algo reservado a Alex
+- Solo pasa a pedir_a_maggasukha cuando TODOS los motores están agotados o la tarea toca algo reservado a Maggasukha
 - Las tareas «Desbloquear la publicación (<sha>)» se cierran solas cuando una publicación posterior pasa
-- Lo que de verdad necesita a Alex le llega en UN resumen al canal General
+- Lo que de verdad necesita a Maggasukha le llega en UN resumen al canal General
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ def escalera_motores(
     - Los gratuitos van primero: modelos libres del enjambre
     - agy va después: gemini-4 y claude-sonnet-5-5 con créditos
     - Opus de claude_mac SOLO para diseño o arquitectura
-    - Codex con suscripción de Alex
+    - Codex con suscripción de Maggasukha
     - A1 como último recurso
     """
     escalera: List[Dict[str, Any]] = []
@@ -332,7 +332,7 @@ def siguiente_motor(
                 "tipo": "codex",
                 "modelo": modelo_codex,
                 "cuenta": "codex",
-                "motivo": "escalada a Codex (suscripción ChatGPT de Alex)",
+                "motivo": "escalada a Codex (suscripción ChatGPT de Maggasukha)",
             }
 
         elif tipo == "a1":
@@ -345,7 +345,7 @@ def siguiente_motor(
                 "tipo": "a1",
                 "modelo": None,
                 "cuenta": "a1",
-                "motivo": "todos los motores agotados: requiere decisión de Alex",
+                "motivo": "todos los motores agotados: requiere decisión de Maggasukha",
             }
 
     return None
