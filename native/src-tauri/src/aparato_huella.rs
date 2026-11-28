@@ -9,9 +9,9 @@
 // Contrato: NEU1125A-d1 §2, architecture/neuronas-un-aparato.md.
 // ═══════════════════════════════════════════════════════════════════════════
 
+use crate::aparato_huella_logica::{escribir_id, huella_de, leer_id, nuevo_id, ruta_id};
 use p256::elliptic_curve::rand_core::{OsRng, RngCore};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 use tauri::Manager;
 
@@ -45,7 +45,9 @@ fn obtener_sal(app: &tauri::AppHandle) -> Result<String, String> {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            let mut perms = fs::metadata(&ruta_sal).map_err(|e| format!("Metadata: {e}"))?.permissions();
+            let mut perms = fs::metadata(&ruta_sal)
+                .map_err(|e| format!("Metadata: {e}"))?
+                .permissions();
             perms.set_mode(0o600);
             fs::set_permissions(&ruta_sal, perms).map_err(|e| format!("Permisos 0600: {e}"))?;
         }
@@ -53,37 +55,45 @@ fn obtener_sal(app: &tauri::AppHandle) -> Result<String, String> {
     }
 }
 
-/// Obtiene el ANDROID_ID nativo (Settings.Secure.ANDROID_ID).
-/// En otras plataformas, devuelve error (no hay equivalente nativo).
-fn obtener_id_android(app: &tauri::AppHandle) -> Result<String, String> {
-    // (DIR1127D) `tauri_plugin_android` no existe en este proyecto y rompía la compilación de la .65 en Android.
-    // Hasta que haya un puente Kotlin para Settings.Secure.ANDROID_ID, Android no tiene huella nativa y lo
-    // dice: la web decide con su propia huella y nunca se adopta nada solo.
+/// Obtiene el identificador del aparato.
+/// En Android: ID de instalación (32 bytes aleatorios guardados en app_data_dir/aparato-id).
+/// En otras plataformas: error (no hay equivalente nativo unificado).
+fn obtener_id_aparato(app: &tauri::AppHandle) -> Result<String, String> {
     #[cfg(target_os = "android")]
     {
-        let _ = app;
-        Err("ANDROID_ID aún sin puente nativo en esta versión".into())
+        let Some(app_data_dir) = app.path().app_data_dir().ok() else {
+            return Err("sin-ruta-datos".into());
+        };
+
+        // Intentar leer ID existente
+        if let Some(id) = leer_id(&app_data_dir) {
+            return Ok(id);
+        }
+
+        // Generar nuevo ID: 32 bytes aleatorios
+        let mut id_bytes = [0u8; 32];
+        OsRng.fill_bytes(&mut id_bytes);
+        let id = nuevo_id(&id_bytes);
+
+        // Guardar atómicamente (tmp + rename, permisos 0600 en Unix)
+        escribir_id(&app_data_dir, &id)?;
+
+        Ok(id)
     }
 
     #[cfg(not(target_os = "android"))]
     {
         let _ = app;
-        Err("Solo Android tiene ANDROID_ID".into())
+        Err("Solo Android tiene ID de instalación".into())
     }
-}
-
-/// Calcula SHA-256(id + sal) y devuelve hex lowercase de 64 chars.
-fn calcular_huella(id: &str, sal: &str) -> String {
-    let mut hasher = Sha256::new();
-    hasher.update(id.as_bytes());
-    hasher.update(sal.as_bytes());
-    let resultado = hasher.finalize();
-    format!("{:064x}", resultado)
 }
 
 /// Ruta del archivo de huella.
 fn ruta_huella(app: &tauri::AppHandle) -> Option<PathBuf> {
-    app.path().app_data_dir().ok().map(|d| d.join(ARCHIVO_HUELLA))
+    app.path()
+        .app_data_dir()
+        .ok()
+        .map(|d| d.join(ARCHIVO_HUELLA))
 }
 
 /// Guarda la huella en disco.
@@ -120,8 +130,8 @@ fn leer_huella(app: &tauri::AppHandle) -> Result<Option<HuellaEstado>, String> {
 /// Genera la huella nativa del aparato (solo Android).
 pub async fn generar_huella(app: tauri::AppHandle) -> Result<HuellaEstado, String> {
     let sal = obtener_sal(&app)?;
-    let id = obtener_id_android(&app)?;
-    let huella = calcular_huella(&id, &sal);
+    let id = obtener_id_aparato(&app)?;
+    let huella = huella_de(&id, &sal);
     guardar_huella(&app, &huella, &id)?;
     Ok(HuellaEstado {
         huella: Some(huella),
@@ -140,7 +150,7 @@ pub async fn verificar_huella(app: tauri::AppHandle) -> Result<bool, String> {
     match leer_huella(&app)? {
         Some(estado) => {
             // Verificar que el id guardado coincide con el actual
-            match obtener_id_android(&app) {
+            match obtener_id_aparato(&app) {
                 Ok(id_actual) => Ok(estado.id_guardado.as_deref() == Some(&id_actual)),
                 Err(_) => Ok(false),
             }

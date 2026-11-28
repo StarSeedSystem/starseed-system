@@ -101,6 +101,10 @@ p256 = { version = "0.13", default-features = false, features = ["ecdsa", "arith
 # (SUP1121C) base64 ya está arriba (AND1114L; «std» va en sus features por defecto): repetirla aquí era
 # «duplicate key» y cargo no leía el manifiesto.
 
+# ─── Dev dependencies (solo para tests)
+[dev-dependencies]
+tempfile = "3"
+
 # ─── Plugins SOLO ESCRITORIO (no compilan / no aplican en Android · iOS) ───
 # Patrón oficial de la doc de Tauri 2: van bajo un target cfg que excluye móvil,
 # y en el código se registran dentro de #[cfg(desktop)] (ver src/lib.rs).
