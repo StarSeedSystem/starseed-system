@@ -1,0 +1,91 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "MV1125S",
+   "ola": "multiverso-1125",
+   "titulo": "Página Multiverso 5D (/multiverso): todo StarSeed como universo vivo con perspectiva relativa",
+   "archivos": [
+    "src/app/(app)/multiverso/page.tsx",
+    "src/components/multiverso/multiverso-5d.tsx",
+    "src/components/multiverso/perspectiva.tsx",
+    "src/lib/ramas4d/plantillas/todas.ts",
+    "src/components/multiverso/__tests__/multiverso-5d.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). La página del contrato: universo infinito con todas las fuentes del bus, perspectiva relativa (yo, mi grupo, mi comunidad, una neurona), selector de plantilla (todas.ts registra por ahora Educación y Cerebros; las demás las une MV1125T), capas, tiempo y detalle del visor. Entrada con un vuelo corto desde la estrella de quien mira. Cabecera breve que explica las cinco dimensiones. Diseño profesional y coherente con el OS en todos los tamaños. Prueba de montaje con datos simulados.",
+   "prioridad": 80,
+   "capacidad": "alta",
+   "rol": "diseno",
+   "revisor_quitadas": [
+    "MV1125H"
+   ],
+   "dependencias_ya_en_main": [
+    "MV1125R1",
+    "MV1125K",
+    "MV1125L"
+   ]
+  },
+  {
+   "id": "MV1125U",
+   "ola": "multiverso-1125",
+   "titulo": "Ramas 4D: acomodo inteligente y automejorable (Astraura sugiere, el dueño decide)",
+   "archivos": [
+    "src/lib/ramas4d/acomodo-inteligente.ts",
+    "src/components/ramas4d/sugerencias-acomodo.tsx",
+    "src/lib/ramas4d/__tests__/acomodo-inteligente.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). Según el contrato: detectar agrupaciones, etiquetas, enlaces que faltan y duplicados; aprender del uso (lo que se usa junto se acerca: pesos guardados por vista). Astraura solo SUGIERE; el dueño acepta o descarta; «aceptar solo» existe para lo propio y viene apagado. Nunca toca nada ajeno. Pruebas.",
+   "prioridad": 72,
+   "dependencias_ya_en_main": [
+    "MV1125D-d2",
+    "MV1125R1",
+    "MV1125ZA"
+   ]
+  },
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 72,
+   "id": "NOM1125D-d2",
+   "titulo": "Maggasukha en vez de «Alex» en los textos de la dirección (3/6) (parte 2 de 6)",
+   "archivos": [
+    "scripts/puente/director_flujo.py",
+    "scripts/puente/test_director_flujo.py",
+    "scripts/puente/director_lanzamientos.py"
+   ],
+   "depende": [],
+   "prompt": "Petición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota.\n\n## PARTE 2 DE 6 (la dirección dividió NOM1125D: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/director_flujo.py, scripts/puente/test_director_flujo.py, scripts/puente/director_lanzamientos.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NOM1125D",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "dependencias_ya_en_main": [
+    "NOM1125D-d1"
+   ]
+  },
+  {
+   "id": "CRE1125A",
+   "titulo": "Fix EntityLink tipos en creation-center.tsx",
+   "archivos": [
+    "src/components/creation/creation-center.tsx"
+   ],
+   "depende": [],
+   "prompt": "Arreglar los tipos de EntityLink que usan createEntity: corregir 'page' a 'evento' para entidades de evento, y asegurar que Partido político tenga createEntity válido. Revisar líneas 380-420 donde se definen las opciones de entidad. Módulo puro, ≤3 archivos, ≤120 líneas. Si la tarea de cuarentena REAPLICAR-20261125-213001 ya lo dejó bien, no cambies nada.",
+   "ola": "lienzo-hermes-1125",
+   "prioridad": 70,
+   "dependencias_ya_en_main": [
+    "REAPLICAR-20261125-213001"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1127-233833.json": [
+   "MV1125S",
+   "NOM1125D-d2",
+   "CRE1125A",
+   "MV1125U"
+  ]
+ }
+}
