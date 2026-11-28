@@ -248,24 +248,35 @@ export function AparatoNuevoDialogo({ revision, version }: AparatoNuevoDialogoPr
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                value={nombreNuevaCompartida || rev.nombrePropuesto}
-                maxLength={60}
-                onChange={(e) => setNombreNuevaCompartida(e.target.value)}
-                aria-label="Nombre de la neurona propia"
-                placeholder="Apellido de la neurona"
-                className="h-8 max-w-xs"
-              />
-              <Input
-                value={idUnicoLocal}
-                maxLength={40}
-                onChange={(e) => setIdUnicoLocal(e.target.value)}
-                aria-label="ID único de este aparato"
-                placeholder="ID único del aparato"
-                className="h-8 max-w-[12rem]"
-              />
-              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Color de este aparato">
+            {/* (DIR1128D) Cada campo dice qué es (antes eran tres controles sin rótulo) y en pantallas chicas cada uno
+                ocupa su fila: el botón «Crear una neurona propia» se salía por los dos lados con su etiqueta. */}
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <label className="min-w-0 space-y-1 text-[11px] text-muted-foreground">
+                <span className="block">Nombre de la neurona nueva</span>
+                <Input
+                  value={nombreNuevaCompartida || rev.nombrePropuesto}
+                  maxLength={60}
+                  onChange={(e) => setNombreNuevaCompartida(e.target.value)}
+                  aria-label="Nombre de la neurona propia"
+                  placeholder="Apellido de la neurona"
+                  className="h-9 w-full"
+                />
+              </label>
+              <label className="min-w-0 space-y-1 text-[11px] text-muted-foreground">
+                <span className="block">ID único de este aparato</span>
+                <Input
+                  value={idUnicoLocal}
+                  maxLength={40}
+                  onChange={(e) => setIdUnicoLocal(e.target.value)}
+                  aria-label="ID único de este aparato"
+                  placeholder="ID único del aparato"
+                  className="h-9 w-full"
+                />
+              </label>
+            </div>
+            <div className="space-y-1 text-[11px] text-muted-foreground">
+              <span className="block">Color de este aparato</span>
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Color de este aparato">
                 {PALETA_COLOR_PUBLICO.slice(0, 8).map((c) => (
                   <button
                     key={c.color}
@@ -273,21 +284,21 @@ export function AparatoNuevoDialogo({ revision, version }: AparatoNuevoDialogoPr
                     title={c.nombre}
                     onClick={() => setColorLocal(c.color)}
                     aria-pressed={colorLocal === c.color}
-                    className={`h-5 w-5 cursor-pointer rounded-full border transition-transform ${colorLocal === c.color ? "scale-110 border-white ring-2 ring-white/50" : "border-white/25"}`}
+                    className={`h-6 w-6 cursor-pointer rounded-full border transition-transform ${colorLocal === c.color ? "scale-110 border-white ring-2 ring-white/50" : "border-white/25"}`}
                     style={{ backgroundColor: c.color }}
                   />
                 ))}
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button size="sm" className="cursor-pointer gap-1.5" disabled={ocupado} onClick={() => void crearPropia()}>
-                <Plus className="h-4 w-4" aria-hidden /> Crear una neurona propia
-                {rev.yoSeUnioDespues && <Badge className="ml-1" variant="secondary">Recomendado</Badge>}
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+              <Button size="sm" className="h-auto min-h-9 w-full cursor-pointer flex-wrap justify-center gap-1.5 whitespace-normal py-1.5 text-center sm:w-auto" disabled={ocupado} onClick={() => void crearPropia()}>
+                <Plus className="h-4 w-4 shrink-0" aria-hidden /> <span>Crear una neurona propia</span>
+                {rev.yoSeUnioDespues && <Badge variant="secondary">Recomendado</Badge>}
               </Button>
-              <Button size="sm" variant="outline" className="cursor-pointer" disabled={ocupado} onClick={seguirMisma}>
+              <Button size="sm" variant="outline" className="h-auto min-h-9 w-full cursor-pointer whitespace-normal py-1.5 text-center sm:w-auto" disabled={ocupado} onClick={seguirMisma}>
                 Seguir en la misma neurona (fusionadas)
               </Button>
-              <Button size="sm" variant="ghost" className="cursor-pointer text-muted-foreground" disabled={ocupado} onClick={posponerCompartida}>
+              <Button size="sm" variant="ghost" className="w-full cursor-pointer text-muted-foreground sm:w-auto" disabled={ocupado} onClick={posponerCompartida}>
                 Más tarde
               </Button>
               {ocupado && <Loader2 className="h-4 w-4 animate-spin" aria-label="Cambiando…" />}

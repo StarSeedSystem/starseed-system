@@ -11,6 +11,8 @@
  */
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { otrosAparatosFisicos } from "@/lib/neurons/revision-identidad";
+import { neuronDeviceSyncId } from "@/lib/network/identidad-dispositivo";
 import dynamic from "next/dynamic";
 import { Eye, EyeOff, Globe2, MapPin, Settings2, ShieldCheck, Smartphone, Tag, UserRound, PlusCircle, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
@@ -292,7 +294,10 @@ export function AjustesNeurona({ centro, neuronaId, verPublicos, onVerPublicos, 
   const actualizar = (parche: Partial<MeshPrivacySettings>) => setMeshPrivacy(parche);
   const radar = useMemo(() => describirRadarPublico({ privacidad: p, internetPublico, hayFoto: centro.avatar.modo === "foto" }), [p, internetPublico, centro.avatar.modo]);
   const publico = p.publicRadar === "visible";
-  const variosAparatos = aparatos.length > 1;
+  // (DIR1128D) «Varios aparatos» son aparatos FÍSICOS distintos, no medios: Chrome, la app y el navegador integrado de
+  // la misma Mac son tres entradas y aquí salía «Esta neurona la comparten 3 aparatos… crea una neurona nueva».
+  const otrosFisicos = useMemo(() => otrosAparatosFisicos(aparatos, neuronDeviceSyncId()), [aparatos]);
+  const variosAparatos = otrosFisicos.length > 0;
 
   const guardar = async () => {
     if (!cambia || guardando) return;
@@ -387,7 +392,7 @@ export function AjustesNeurona({ centro, neuronaId, verPublicos, onVerPublicos, 
             <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-2.5 space-y-2">
               <p className="flex items-center gap-1.5 text-[10px] font-semibold text-amber-200">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                Esta neurona la comparten {aparatos.length} aparatos: {aparatos.map((a) => `${a.nombre} (@${a.idUnico || idUnicoPorDefecto(a)})`).join(", ")}.
+                Este aparato comparte la neurona con {otrosFisicos.length === 1 ? "otro aparato" : `otros ${otrosFisicos.length} aparatos`}: {otrosFisicos.map((a) => `${a.nombre} (@${a.idUnico || idUnicoPorDefecto(a)})`).join(", ")}.
               </p>
               <p className="text-[9px] leading-snug text-amber-200/90">
                 La neurona actúa como apellido común y cada aparato conserva su ID único y su color. Lo recomendado es crear una neurona propia para este aparato.

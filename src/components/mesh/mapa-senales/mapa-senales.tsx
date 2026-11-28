@@ -121,7 +121,9 @@ export function MapaSenales({ className, onOpenMesh, compacto: compactoForzado, 
   return (
     <div className={cn("w-full min-w-0 max-w-full overflow-x-clip rounded-2xl border border-white/10 bg-black/30 p-2.5 sm:p-3", className)}>
       <div className="mb-2.5 flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0 flex-1">
+        {/* (DIR1128D) En pantallas chicas el título ocupa su fila entera: al lado de los botones se partía en tres
+            líneas («Mapa 3D / de / señales»). Desde `sm` vuelve a compartir fila con ellos. */}
+        <div className="min-w-0 flex-1 basis-full sm:basis-0">
           <h3 className="flex items-center gap-2 text-[13px] font-semibold text-white/90">
             <Radar className="h-4 w-4 shrink-0 text-sky-300" /> <span className="min-w-0 break-words">Mapa 3D de señales reales</span>
           </h3>

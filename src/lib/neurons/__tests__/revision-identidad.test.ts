@@ -4,7 +4,7 @@ import { revisarIdentidadCompartida, VENTANA_APARATO_VIVO_MS, VENTANA_APARATO_VI
 const ahora = 1_750_000_000_000;
 
 // Los ids de aparato deben tener 6 o más caracteres (`leerMapaAparatos` descarta los cortos).
-function capabilities(aparatos: Record<string, { n?: string; equipo?: string; so?: string; ts: number; fuera?: number; huella?: string }>) {
+function capabilities(aparatos: Record<string, { n?: string; equipo?: string; so?: string; ts: number; fuera?: number; huella?: string; desde?: number; idUnico?: string }>) {
   return { aparatos };
 }
 
@@ -55,6 +55,40 @@ describe("revisarIdentidadCompartida", () => {
       apar_b: { n: "B", ts: ahora - 50_000 },
     }), "apar_a"));
     expect(r).toBeNull();
+  });
+
+  // (DIR1128D) El caso real de la Mac: Chrome, la app y el navegador integrado de la MISMA máquina, cada uno con su
+  // ID único y solo la app con huella. No hay prueba de que sean aparatos distintos: no se propone separar nada.
+  it("tres medios de la misma Mac (cada uno con su ID único, uno con huella): no hay ventana", () => {
+    const cap = capabilities({
+      neu_chrome: { so: "macOS", idUnico: "aparato-neuh", ts: ahora },
+      neu_panel: { so: "macos", idUnico: "aparato-neub", ts: ahora - 30_000 },
+      neu_nativa: { so: "macos", idUnico: "aparato-neu0", equipo: "MaggaBook", huella: "abc123", ts: ahora - 60_000 },
+    });
+    expect(revisarIdentidadCompartida(base(cap, "neu_chrome"))).toBeNull();
+    expect(revisarIdentidadCompartida(base(cap, "neu_panel"))).toBeNull();
+    expect(revisarIdentidadCompartida(base(cap, "neu_nativa"))).toBeNull();
+  });
+
+  it("teléfono y tableta del mismo sistema con modelos distintos: sí hay ventana (el caso de Maggaboard)", () => {
+    const cap = capabilities({
+      apa_tableta: { so: "android", equipo: "samsung SM-X900", idUnico: "samsung-sm-x900-5e7d", ts: ahora - VENTANA_APARATO_VIVO_MS * 3 },
+      apa_telefono: { so: "android", equipo: "samsung SM-A165M", idUnico: "samsung-sm-a165m-095a", ts: ahora },
+    });
+    expect(revisarIdentidadCompartida(base(cap, "apa_telefono"))?.otros.map((o) => o.id)).toEqual(["apa_tableta"]);
+  });
+
+  it("sistemas de familias distintas en la misma neurona: sí hay ventana", () => {
+    const cap = capabilities({ apa_mac: { so: "macOS", ts: ahora }, apa_android: { so: "android", ts: ahora } });
+    expect(revisarIdentidadCompartida(base(cap, "apa_android"))).not.toBeNull();
+  });
+
+  it("dos unidades del mismo modelo de móvil se distinguen por la huella", () => {
+    const cap = capabilities({
+      apa_uno: { so: "android", equipo: "SM-A165M", huella: "h1", ts: ahora },
+      apa_dos: { so: "android", equipo: "SM-A165M", huella: "h2", ts: ahora },
+    });
+    expect(revisarIdentidadCompartida(base(cap, "apa_uno"))).not.toBeNull();
   });
 
   it("yo no está entre los aparatos vivos: no hay ventana", () => {

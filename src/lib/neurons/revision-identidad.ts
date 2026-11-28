@@ -70,14 +70,45 @@ function crudoDe(e: EntradaAparato): Record<string, unknown> {
   return e as unknown as Record<string, unknown>;
 }
 
-/** Señal que distingue este aparato de otro: la huella si se conoce, si no el equipo y el
- *  sistema (todo lo que `capabilities.aparatos` guarda por entrada). Pura. */
-function claveDeAparatoVivo(v: AparatoVivo): string {
-  if (v.huella) return `h:${v.huella}`;
-  const equipo = normalizarEquipo(v.equipo);
-  if (equipo) return `e:${equipo}|${v.so ?? ""}`;
-  if (v.idUnico) return `u:${v.idUnico}|${v.so ?? ""}`;
-  return `s:${v.so ?? ""}`;
+/** Familia de sistema para comparar («macOS», «Mac OS X» y «macos» son la misma). Pura. */
+function familia(so: string | null): string {
+  const p = String(so ?? "").toLowerCase();
+  if (!p) return "";
+  if (p.includes("android")) return "android";
+  if (p === "ios" || p.includes("iphone")) return "ios";
+  if (p.includes("ipad")) return "ipados";
+  if (p.includes("mac")) return "macos";
+  if (p.includes("windows")) return "windows";
+  if (p.includes("linux")) return "linux";
+  return p;
+}
+
+/**
+ * (DIR1128D) ¿Hay PRUEBA de que `a` y `b` son aparatos físicos distintos? Pura.
+ *
+ * Antes cada entrada daba una «clave» y bastaba con que dos claves no coincidieran. Pero una entrada del
+ * navegador no trae huella ni equipo y caía en su ID único, que es propio de cada medio: Chrome, la app y el
+ * navegador integrado de LA MISMA Mac salían como tres aparatos y a cada uno se le proponía «crea tu neurona».
+ * Ahora solo cuenta la evidencia positiva; sin ella, se asume el mismo aparato (dos medios, una neurona):
+ *  · sistemas de familias distintas (Android / macOS…) → distintos;
+ *  · los dos dicen su equipo (modelo) → distintos si no coincide;
+ *  · mismo equipo en móvil o tableta y los dos con huella → distintos si la huella no coincide (dos unidades del
+ *    mismo modelo); en un ordenador la huella cambia con un monitor externo, así que ahí manda el equipo;
+ *  · sin equipo en alguno: distintos solo si los dos traen huella y no coincide.
+ * El ID único y el nombre NUNCA distinguen aparatos: los elige la persona o se generan por medio.
+ */
+export function sonAparatosDistintos(a: AparatoVivo, b: AparatoVivo): boolean {
+  const fa = familia(a.so);
+  const fb = familia(b.so);
+  if (fa && fb && fa !== fb) return true;
+  const ea = normalizarEquipo(a.equipo);
+  const eb = normalizarEquipo(b.equipo);
+  const movil = ["android", "ios", "ipados"].includes(fa || fb);
+  if (ea && eb) {
+    if (ea !== eb) return true;
+    return movil && Boolean(a.huella && b.huella && a.huella !== b.huella);
+  }
+  return Boolean(a.huella && b.huella && a.huella !== b.huella);
 }
 
 function aparatosVivos(map: MapaAparatos, ahora: number, yoId?: string): AparatoVivo[] {
@@ -120,21 +151,17 @@ export function revisarIdentidadCompartida(e: {
   const vivos = aparatosVivos(mapa, e.ahora, e.yoId);
   if (vivos.length < 2) return null;
 
-  const claves = new Set(vivos.map((v) => claveDeAparatoVivo(v)));
-  if (claves.size < 2) return null; // todos son el mismo aparato (dos medios, una neurona)
-
   const yo = vivos.find((v) => v.id === e.yoId);
   if (!yo) return null;
-  const claveYo = claveDeAparatoVivo(yo);
-  const otros = vivos.filter((v) => v.id !== e.yoId && claveDeAparatoVivo(v) !== claveYo);
+  // Solo cuentan los que, con pruebas, son OTRO aparato (los demás son otros medios de este mismo).
+  const otros = vivos.filter((v) => v.id !== e.yoId && sonAparatosDistintos(yo, v));
   if (otros.length === 0) return null;
 
   // (DIR1128C) Quién estaba primero lo dice `desde` (cuándo se vinculó); `ts` es solo el último latido y se usa
   // de respaldo en las entradas antiguas que aún no traen `desde`.
   const antiguedad = (v: AparatoVivo) => (typeof v.desde === "number" && v.desde > 0 ? v.desde : v.ts);
   const primero = vivos.reduce((a, b) => (antiguedad(b) < antiguedad(a) ? b : a));
-  const clavePrimero = claveDeAparatoVivo(primero);
-  const yoSeUnioDespues = yo.id !== primero.id && antiguedad(yo) > antiguedad(primero) && claveYo !== clavePrimero;
+  const yoSeUnioDespues = yo.id !== primero.id && antiguedad(yo) > antiguedad(primero) && sonAparatosDistintos(yo, primero);
 
   return {
     idNeurona: e.idNeurona,
@@ -145,4 +172,18 @@ export function revisarIdentidadCompartida(e: {
     nombrePropuesto: yo.nombre,
     otrosNombres: otros.map((o) => o.nombre),
   };
+}
+
+/**
+ * (DIR1128D) De la lista de aparatos vinculados a una neurona, los que —con pruebas— son OTRO aparato físico
+ * distinto de `yoId`. Los demás medios de este mismo aparato (otro navegador, la app) no cuentan. Pura.
+ */
+export function otrosAparatosFisicos<T extends { id: string; huella?: string | null; equipo?: string | null; so?: string | null }>(
+  aparatos: readonly T[],
+  yoId: string | null | undefined,
+): T[] {
+  const yo = aparatos.find((a) => a.id === yoId);
+  if (!yo) return [];
+  const vivo = (a: T): AparatoVivo => ({ id: a.id, nombre: "", huella: a.huella ?? null, equipo: a.equipo ?? null, so: a.so ?? null, ts: 0 });
+  return aparatos.filter((a) => a.id !== yo.id && sonAparatosDistintos(vivo(yo), vivo(a)));
 }
