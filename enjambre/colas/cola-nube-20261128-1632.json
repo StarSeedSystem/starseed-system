@@ -1,0 +1,98 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "NEU1128A",
+   "ola": "direccion-1128",
+   "prioridad": 90,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "titulo": "Android: huella propia de cada instalación (hoy Android no tiene huella nativa y dos aparatos del mismo modelo no se distinguen)",
+   "archivos": [
+    "native/src-tauri/src/aparato_huella.rs",
+    "native/src-tauri/src/aparato_huella_logica.rs",
+    "src/lib/nativa/__tests__/aparato-huella-android.test.ts"
+   ],
+   "depende": [],
+   "prompt": "NEU1128A · POR QUÉ: en native/src-tauri/src/aparato_huella.rs, `obtener_id_android` devuelve siempre Err («ANDROID_ID aún sin puente nativo»): en Android `huella_aparato_verificar/generar/actual` no sirven y la web distingue teléfono y tableta solo por el modelo (`equipo`). Dos aparatos del mismo modelo en una cuenta serían indistinguibles. QUÉ: sin puente Kotlin ni crates nuevos, usa un IDENTIFICADOR DE INSTALACIÓN: 32 bytes aleatorios generados la primera vez y guardados en el directorio de datos de la app (`app.path().app_data_dir()`/`aparato-id`, permisos 0600 donde aplique); sobrevive a las actualizaciones y es distinto en cada aparato. (1) Lógica PURA en native/src-tauri/src/aparato_huella_logica.rs (declárala en lib.rs junto a aparato_huella con `#[allow(dead_code)]`): `id_valido(texto) -> bool` (64 hex), `nuevo_id(bytes: &[u8; 32]) -> String`, `huella_de(id, sal) -> String` (la misma función SHA-256 + sal que ya usa el archivo: léelo y muévela, no la dupliques) y sus pruebas `#[cfg(test)]` (≥6). (2) En aparato_huella.rs, rama `#[cfg(target_os = \"android\")]` de `obtener_id_android`: lee el archivo; si no existe o no es válido, genera uno (usa la fuente aleatoria que YA use el crate: busca `getrandom`/`rand` en Cargo.toml y en src/; si no hay ninguna disponible sin dependencia nueva, lee 32 bytes de /dev/urandom) y lo guarda de forma atómica (tmp + rename). Nunca lo imprime ni lo manda a ningún sitio: solo se usa hasheado. El resto de plataformas no cambia. (3) Prueba vitest src/lib/nativa/__tests__/aparato-huella-android.test.ts que lea el .rs como texto y exija que la rama android ya no devuelva el Err fijo y que no haya `println!`/`eprintln!` con el id. REGLAS: no añadas dependencias a Cargo.toml; `rustfmt --edition 2021 --check native/src-tauri/src/aparato_huella_logica.rs` sin errores de sintaxis; `npx vitest run src/lib/nativa/__tests__`; el contrato nativo (comandos y permisos) no cambia; sin --no-verify.",
+   "dependencias_ya_en_main": [
+    "CI1128A"
+   ]
+  },
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 74,
+   "id": "NOM1125A-d5",
+   "titulo": "Maggasukha en vez de «Alex» en la interfaz de Genesis, MetaGenesis y Astraura (parte 5 de 5)",
+   "archivos": [
+    "src/components/settings/neurons/aparato-en-neurona.tsx"
+   ],
+   "depende": [],
+   "prompt": "Petición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota. En la interfaz: etiquetas como «Requiere Alex», «Necesitan a Alex», «Alex (tú)», «Lo envía Alex», «Mac de Alex», «la decide Alex», el remitente por defecto «Alex · StarSeed OS» y las citas de las pistas (hint='Alex: \"…\"'). Si un valor como «aviso: decide Alex» lo produce un script de scripts/puente, acepta los dos textos al comparar. Pruebas con vitest de lo que cambie.\n\n## PARTE 5 DE 5 (la dirección dividió NOM1125A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/settings/neurons/aparato-en-neurona.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NOM1125A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "NOM1125A-d4"
+   ]
+  },
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 72,
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46113696495",
+   "id": "ALC1125Fb-d1",
+   "titulo": "Almacenes: la capacidad de almacenamiento como señal de capa (privada, grupo, comunidad, pública) (parte 1 de 3)",
+   "archivos": [
+    "src/lib/almacenes/oferta.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). Sección 5 (última parte): la oferta de almacenamiento se anuncia como las demás capacidades de la neurona (reutiliza capacidades-nodo.ts y el patrón de internet compartido y capacidad por malla): cuánto, a quién (privada, grupo, comunidad, pública), cuándo y con qué tope; apagada por defecto. Pruebas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46113696495`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 46123533769) falla «pruebas TS»: 235:60\n ❯ mountStateImpl node_modules/react-dom/cjs/react-dom-client.development.js:6355:24\n ❯ mountState node_modules/react-dom/cjs/react-dom-client.development.js:6376:22\n ❯ Object.useState node_modules/react-dom/cjs/react-dom-client.development.js:22784:18\n ❯ Proxy.process.env.NODE_ENV.exports.useState node_modules/react/cjs/react.development.js:1500:34\n ❯ AjustesNeurona src/components/mesh/mapa-senales/ajustes-centro.tsx:235:45\n ❯ Object.react-stack-bottom-frame node_modules/react-dom/cjs/react-dom-client.development.js:22428:20\n ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:5757:22\n\n\n2026-11-28T08:06:01.9855454Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46113696495:refs/remotes/origin/nube/46113696495\"` y `git cherry-pick --no-commit 377343fe83da 7b92784d2408`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/almacenes/__tests__/oferta.test.ts, src/lib/almacenes/oferta.ts, src/lib/network/capacidades-nodo.ts, src/lib/network/ficha-propia.ts, src/lib/recursos/adaptadores.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## PARTE 1 DE 3 (la dirección dividió ALC1125Fb: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/almacenes/oferta.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "ALC1125Fb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "ALC1125A",
+    "ALC1125E-d2"
+   ]
+  },
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 72,
+   "titulo": "Maggasukha en vez de «Alex» en los textos de la dirección (2/6) (parte 2 de 6) · lo que faltó: scripts/puente/archivar_worktrees.py",
+   "archivos": [
+    "scripts/puente/archivar_worktrees.py"
+   ],
+   "depende": [],
+   "medio": null,
+   "t_reasignada": 1795884800.9985301,
+   "t": "2026-11-28 13:57:18",
+   "segundos": 1,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus",
+    "freellmapi/auto"
+   ],
+   "intentos_auto": 1,
+   "id": "NOM1125C-d2bs",
+   "prompt": "SEGUIMIENTO de NOM1125C-d2b, que ya está integrada (sha 869eec37b93d). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: scripts/puente/archivar_worktrees.py.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Maggasukha en vez de «Alex» en los textos de la dirección (2/6) (parte 2 de 6)\n\n--- encargo original, como contexto ---\nPetición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota.\n\n## PARTE 2 DE 6 (la dirección dividió NOM1125C: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/test_aprobador_logica.py, scripts/puente/archivar_worktrees.py, scripts/puente/autodesarrollo_decidir.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: scripts/puente/test_aprobador_logica.py, scripts/puente/archivar_worktrees.py, scripts/puente/autodesarrollo_decidir.py no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol",
+   "origen": "seguimiento de alcance parcial",
+   "dependencias_ya_en_main": [
+    "NOM1125C-d1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "NOM1125C-d2bs",
+   "ALC1125Fb-d1",
+   "NOM1125A-d5",
+   "NEU1128A"
+  ]
+ }
+}
