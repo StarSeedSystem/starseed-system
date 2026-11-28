@@ -13,8 +13,67 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 use crate::nfc_logica::{self as logica, Modo};
-use serde::Serialize;
+use serde::{Serialize, Deserialize};
 use tauri::AppHandle;
+use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
+
+/// Tipos MIME oficiales para Bluetooth OOB (Out-of-Band) pairing.
+pub const TIPO_MIME_BLUETOOTH_OOB: &str = "application/vnd.bluetooth.ep.oob";
+pub const TIPO_MIME_BLUETOOTH_LE_OOB: &str = "application/vnd.bluetooth.le.oob";
+
+/// Resultado del parseo de un registro NDEF Bluetooth OOB.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[serde(tag = "tipo", rename_all = "snake_case")]
+pub enum RegistroOobBluetooth {
+    Classico {
+        direccion: String,
+        rol: String, // "central" | "periferico"
+        tk: Option<Vec<u8>>,
+    },
+    Le {
+        direccion: String,
+        rol: String, // "central" | "periferico"
+        tipo_direccion: String, // "publica" | "aleatoria"
+        tk: Option<Vec<u8>>,
+        flags: Option<u8>,
+    },
+}
+
+/// Detecta si un tipo MIME es un registro Bluetooth OOB.
+pub fn es_tipo_oob_bluetooth(mime: &str) -> bool {
+    mime == TIPO_MIME_BLUETOOTH_OOB || mime == TIPO_MIME_BLUETOOTH_LE_OOB
+}
+
+/// Parsea un registro NDEF MIME Bluetooth OOB clásico.
+/// Formato: 6 bytes dirección + 1 byte rol (0=periferico, 1=central) + 16 bytes TK opcional.
+pub fn parsear_oob_clasico(carga: &[u8]) -> Option<RegistroOobBluetooth> {
+    if carga.len() < 7 { return None; }
+    let direccion = carga[..6].iter().map(|b| format!("{:02x}", b)).collect::<Vec<_>>().join(":");
+    let rol = if carga[6] == 0 { "periferico" } else { "central" }.to_string();
+    let tk = if carga.len() >= 23 { Some(carga[7..23].to_vec()) } else { None };
+    Some(RegistroOobBluetooth::Classico { direccion, rol, tk })
+}
+
+/// Parsea un registro NDEF MIME Bluetooth LE OOB.
+/// Formato: 6 bytes dirección + 1 byte rol + 1 byte tipo_direccion (0=publica, 1=aleatoria) + 16 bytes TK opcional + 1 byte flags opcional.
+pub fn parsear_oob_le(carga: &[u8]) -> Option<RegistroOobBluetooth> {
+    if carga.len() < 8 { return None; }
+    let direccion = carga[..6].iter().map(|b| format!("{:02x}", b)).collect::<Vec<_>>().join(":");
+    let rol = if carga[6] == 0 { "periferico" } else { "central" }.to_string();
+    let tipo_direccion = if carga[7] == 0 { "publica" } else { "aleatoria" }.to_string();
+    let tk = if carga.len() >= 24 { Some(carga[8..24].to_vec()) } else { None };
+    let flags = if carga.len() >= 25 { Some(carga[24]) } else { None };
+    Some(RegistroOobBluetooth::Le { direccion, rol, tipo_direccion, tk, flags })
+}
+
+/// Parsea un registro NDEF genérico: si es Bluetooth OOB, devuelve el parseo estructurado.
+pub fn parsear_registro_ndef(tipo_mime: &str, carga: &[u8]) -> Option<RegistroOobBluetooth> {
+    match tipo_mime {
+        TIPO_MIME_BLUETOOTH_OOB => parsear_oob_clasico(carga),
+        TIPO_MIME_BLUETOOTH_LE_OOB => parsear_oob_le(carga),
+        _ => None,
+    }
+}
 
 pub const EVENTO_ENCUENTRO: &str = "nfc://encuentro";
 
@@ -36,6 +95,8 @@ pub struct EncuentroNfc {
     pub via: String,
     /// La tarjeta ajena tal cual, SIN verificar (la verifica la web). Vacío en «leida» y «escrita».
     pub bytes_b64: Option<String>,
+    /// Si el NDEF es un Bluetooth OOB, aquí viene el parseo estructurado.
+    pub oob_bluetooth: Option<RegistroOobBluetooth>,
 }
 
 fn ninguno() -> CapacidadNfc {
@@ -65,8 +126,32 @@ pub fn encuentros_nuevos(e: &serde_json::Value, desde: u64) -> Vec<EncuentroNfc>
                 .filter_map(|x| {
                     let seq = x.get("seq")?.as_u64()?;
                     let via = x.get("via")?.as_str()?.to_string();
-                    (seq > desde && ["neurona", "etiqueta", "leida", "escrita"].contains(&via.as_str()))
-                        .then(|| EncuentroNfc { seq, via, bytes_b64: x.get("bytes_b64").and_then(|b| b.as_str()).map(String::from) })
+                    if !(seq > desde && ["neurona", "etiqueta", "leida", "escrita"].contains(&via.as_str())) {
+                        return None;
+                    }
+                    let bytes_b64 = x.get("bytes_b64").and_then(|b| b.as_str()).map(String::from);
+                    let oob_bluetooth = bytes_b64.as_ref().and_then(|b64| {
+                        let bytes = base64::decode(b64).ok()?;
+                        // Parsear NDEF MIME: flags(1) + len_tipo(1/4) + len_cuerpo(1/4) + tipo + cuerpo
+                        if bytes.len() < 3 { return None; }
+                        let flags = bytes[0];
+                        let corto = (flags & 0x10) != 0;
+                        if (flags & 0x07) != 0x02 || (flags & 0xc0) != 0xc0 { return None; }
+                        let len_tipo = bytes[1] as usize;
+                        let (inicio_tipo, len_cuerpo) = if corto {
+                            if bytes.len() < 3 { return None; }
+                            (3, bytes[2] as usize)
+                        } else {
+                            if bytes.len() < 6 { return None; }
+                            let n = ((bytes[2] as usize) << 24) | ((bytes[3] as usize) << 16) | ((bytes[4] as usize) << 8) | (bytes[5] as usize);
+                            (6, n)
+                        };
+                        if inicio_tipo + len_tipo + len_cuerpo != bytes.len() { return None; }
+                        let tipo_mime = std::str::from_utf8(&bytes[inicio_tipo..inicio_tipo + len_tipo]).ok()?;
+                        let carga = &bytes[inicio_tipo + len_tipo..];
+                        parsear_registro_ndef(tipo_mime, carga)
+                    });
+                    Some(EncuentroNfc { seq, via, bytes_b64, oob_bluetooth })
                 })
                 .collect()
         })
