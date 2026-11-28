@@ -206,7 +206,9 @@ export default function IA4D({ className }: Props) {
       setHabilidades(habilidadesMap);
       setConectores(conectoresMap);
       setLlamadas(llamadasMap);
-      setHuecos(huecosIA({ astraura: astrauraMap!, agentes: agentesMap, bots: botsMap, habilidades: habilidadesMap, conectores: conectoresMap, llamadas: llamadasMap, ahora: Date.now(), filtroCerebro, filtroGrupo: filtroGrupo || undefined, filtroEstado }));
+      if (astrauraMap) {
+        setHuecos(huecosIA({ astraura: astrauraMap, agentes: agentesMap, bots: botsMap, habilidades: habilidadesMap, conectores: conectoresMap, llamadas: llamadasMap, ahora: Date.now(), filtroCerebro, filtroGrupo: filtroGrupo || undefined, filtroEstado }));
+      }
     } catch {
       setError('No se pudieron cargar los datos de la constelación de IA.');
     } finally {
@@ -227,23 +229,26 @@ export default function IA4D({ className }: Props) {
   }, [agentes]);
 
   const ahora = useMemo(() => Date.now(), [astraura, agentes, bots, habilidades, conectores, llamadas]);
-  const entrada: EntradaPlantillaIA = useMemo(
-    () => ({
-      astraura: astraura!,
-      agentes,
-      bots,
-      habilidades,
-      conectores,
-      llamadas,
-      ahora,
-      filtroCerebro,
-      filtroGrupo: filtroGrupo || undefined,
-      filtroEstado,
-    }),
+  const entrada: EntradaPlantillaIA | null = useMemo(
+    () => {
+      if (!astraura) return null;
+      return {
+        astraura,
+        agentes,
+        bots,
+        habilidades,
+        conectores,
+        llamadas,
+        ahora,
+        filtroCerebro,
+        filtroGrupo: filtroGrupo || undefined,
+        filtroEstado,
+      };
+    },
     [ahora, astraura, agentes, bots, habilidades, conectores, llamadas, filtroCerebro, filtroGrupo, filtroEstado]
   );
-  const { grafo, siguientePaso, huecos: huecosCalculados, padres } = useMemo(
-    () => (astraura ? construirGrafoIA(entrada) : { grafo: { nodos: new Map(), aristas: [], ramas: new Map() }, siguientePaso: null, huecos: [], padres: new Map() }),
+const { grafo, siguientePaso, huecos: huecosCalculados, padres } = useMemo(
+    () => (entrada ? construirGrafoIA(entrada) : { grafo: { nodos: new Map(), aristas: [], ramas: new Map() }, siguientePaso: null, huecos: [], padres: new Map() }),
     [entrada, astraura]
   );
   const ids = useMemo(() => [...grafo.nodos.keys()], [grafo]);

@@ -66,7 +66,7 @@ export type FiltroGrupo = string;
 export type FiltroEstado = EstadoAgente | 'todos';
 
 export interface EntradaPlantillaIA {
-  astraura: AstrauraCentral;
+  astraura?: AstrauraCentral | null;
   agentes: AgenteIA[];
   bots: BotIA[];
   habilidades: HabilidadIA[];
@@ -273,7 +273,13 @@ function registrarRama(grafo: Grafo4D, padreId: string, hijoId: string): void {
 function validarEntrada(entrada: EntradaPlantillaIA): HuecoIA[] {
   const huecos: HuecoIA[] = [];
 
-  if (!entrada.astraura.capacidades || entrada.astraura.capacidades.length === 0) {
+  if (!entrada.astraura) {
+    huecos.push({
+      id: 'astraura-central',
+      motivo: 'astraura-sin-capacidades',
+      detalle: 'No hay Astraura central configurada',
+    });
+  } else if (!entrada.astraura.capacidades || entrada.astraura.capacidades.length === 0) {
     huecos.push({
       id: entrada.astraura.id,
       motivo: 'astraura-sin-capacidades',
@@ -357,8 +363,9 @@ function validarEntrada(entrada: EntradaPlantillaIA): HuecoIA[] {
   }
 
   for (const llamada of entrada.llamadas) {
-    const deExiste = agentesPorId.has(llamada.de) || habilidadesPorId.has(llamada.de) || conectoresPorId.has(llamada.de) || llamada.de === entrada.astraura.id;
-    const aExiste = agentesPorId.has(llamada.a) || habilidadesPorId.has(llamada.a) || conectoresPorId.has(llamada.a) || llamada.a === entrada.astraura.id;
+    const astrauraId = entrada.astraura?.id;
+    const deExiste = agentesPorId.has(llamada.de) || habilidadesPorId.has(llamada.de) || conectoresPorId.has(llamada.de) || llamada.de === astrauraId;
+    const aExiste = agentesPorId.has(llamada.a) || habilidadesPorId.has(llamada.a) || conectoresPorId.has(llamada.a) || llamada.a === astrauraId;
     if (!deExiste || !aExiste) {
       huecos.push({
         id: idLlamada(llamada.de, llamada.a, llamada.t_inicio),
@@ -392,6 +399,10 @@ export function construirGrafoIA(entrada: EntradaPlantillaIA): PlantillaIA {
   const padres = new Map<string, string | null>();
   const brillo = new Map<string, number>();
   const huecos = validarEntrada(entrada);
+
+  if (!entrada.astraura) {
+    return { grafo, siguientePaso: null, huecos, padres, brillo };
+  }
 
   const cerebrosGrupo = cerebrosDelGrupo(entrada.agentes);
 
@@ -474,8 +485,9 @@ export function construirGrafoIA(entrada: EntradaPlantillaIA): PlantillaIA {
   }
 
   for (const llamada of entrada.llamadas) {
-    const deId = llamada.de === entrada.astraura.id ? idAstraura(entrada.astraura.id) : idAgente(llamada.de);
-    const aId = llamada.a === entrada.astraura.id ? idAstraura(entrada.astraura.id) : 
+    const astrauraId = entrada.astraura?.id;
+    const deId = llamada.de === astrauraId ? idAstraura(entrada.astraura!.id) : idAgente(llamada.de);
+    const aId = llamada.a === astrauraId ? idAstraura(entrada.astraura!.id) : 
                 entrada.habilidades.some((h) => h.id === llamada.a) ? idHabilidad(llamada.a) :
                 entrada.conectores.some((c) => c.id === llamada.a) ? idConector(llamada.a) :
                 idAgente(llamada.a);

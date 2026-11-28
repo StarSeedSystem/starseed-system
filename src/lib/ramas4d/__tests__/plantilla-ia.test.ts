@@ -611,3 +611,57 @@ describe('construirGrafoIA', () => {
     expect(resultado.padres.get('ia:bot:bot-1')).toBe('ia:agente:ag-1');
   });
 });
+
+describe('huecosIA maneja astraura null/undefined de forma segura', () => {
+  const ahora = 10000;
+
+  it('detecta hueco cuando astraura es undefined', () => {
+    const entrada = {
+      agentes: [],
+      bots: [],
+      habilidades: [],
+      conectores: [],
+      llamadas: [],
+      ahora,
+    };
+    const huecos = huecosIA(entrada);
+    expect(huecos.some((h) => h.motivo === 'astraura-sin-capacidades')).toBe(true);
+    expect(huecos.find((h) => h.motivo === 'astraura-sin-capacidades')?.detalle).toBe('No hay Astraura central configurada');
+  });
+
+  it('detecta hueco cuando astraura es null', () => {
+    const entrada = {
+      astraura: null,
+      agentes: [],
+      bots: [],
+      habilidades: [],
+      conectores: [],
+      llamadas: [],
+      ahora,
+    };
+    const huecos = huecosIA(entrada);
+    expect(huecos.some((h) => h.motivo === 'astraura-sin-capacidades')).toBe(true);
+  });
+
+  it('detecta huecos correctamente cuando astraura tiene capacidades', () => {
+    const astrauraValida: import('../plantillas/ia').AstrauraCentral = {
+      id: 'astra-1',
+      titulo: 'Astraura',
+      version: '1.0',
+      estado: 'online',
+      capacidades: ['analisis'],
+      t_actividad: 1000,
+    };
+    const entrada = {
+      astraura: astrauraValida,
+      agentes: [agente({ id: 'ag-1', titulo: 'Agente sin habilidades', cerebroId: 'c1', habilidades: [] })],
+      bots: [],
+      habilidades: [],
+      conectores: [],
+      llamadas: [],
+      ahora,
+    };
+    const huecos = huecosIA(entrada);
+    expect(huecos.some((h) => h.motivo === 'agente-sin-habilidades')).toBe(true);
+  });
+});
