@@ -424,7 +424,7 @@ describe('construirGrafoProcesos', () => {
           agentes: [
             agente({ id: 'a1', nombre: 'Activo', modelo: 'm', medio: 'h', estado: 'en_marcha', tiempoSegundos: 3600 }),
             agente({ id: 'a2', nombre: 'Esperando', modelo: 'm', medio: 'h', estado: 'esperando', tiempoSegundos: 600 }),
-            agente({ id: 'a3', nombre: 'Fallando', modelo: 'm', medio: 'h', estado: 'fallando', tiempoSegundos: 100, fallos: [fallo({ paso: 'leer', motivo: 'Error', agenteId: 'a3' })] }),
+            agente({ id: 'a3', nombre: 'Fallando', modelo: 'm', medio: 'h', estado: 'fallando', tiempoSegundos: 100, fallos: [fallo({ paso: 'revisar', motivo: 'Falta alcance', agenteId: 'a3' })] }),
           ],
           pasos: [
             paso({ tipo: 'leer', agenteId: 'a1', t_inicio: ahora - 1000, resultado: 'exito', t_fin: ahora - 500 }),
@@ -446,7 +446,7 @@ describe('construirGrafoProcesos', () => {
     const pasoEnCurso = resultado.grafo.nodos.get('paso:p1:escribir')!;
     const pasoEsperando = resultado.grafo.nodos.get('paso:p1:probar')!;
     const pasoFallo = resultado.grafo.nodos.get('paso:p1:revisar')!;
-    const falloNode = resultado.grafo.nodos.get('fallo:p1:leer:4500')!;
+    const falloNode = resultado.grafo.nodos.get('fallo:p1:revisar:4500')!;
 
     // Proceso en_marcha > esperando > fallando (pero solo hay un proceso)
     expect(procEnMarcha.peso).toBe(0.9);
@@ -483,5 +483,11 @@ describe('construirGrafoProcesos', () => {
     expect(resultado.grafo.nodos.get('agt:a1')?.capas).toContain('g1');
     expect(resultado.grafo.nodos.get('agt:a2')?.capas).toContain('p1');
     expect(resultado.grafo.nodos.get('agt:a3')?.capas).toContain('m1');
+    expect(resultado.grafo.nodos.get('agt:a1')?.capas).toContain('procesos');
+    expect(resultado.grafo.nodos.get('agt:a1')?.capas).toContain('agentes');
+    expect(resultado.grafo.nodos.get('agt:a2')?.capas).toContain('procesos');
+    expect(resultado.grafo.nodos.get('agt:a2')?.capas).toContain('agentes');
+    expect(resultado.grafo.nodos.get('agt:a3')?.capas).toContain('procesos');
+    expect(resultado.grafo.nodos.get('agt:a3')?.capas).toContain('agentes');
   });
 });
