@@ -1,0 +1,28 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "NEU1128A",
+   "ola": "direccion-1128",
+   "prioridad": 90,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "titulo": "Android: huella propia de cada instalación (hoy Android no tiene huella nativa y dos aparatos del mismo modelo no se distinguen)",
+   "archivos": [
+    "native/src-tauri/src/aparato_huella.rs",
+    "native/src-tauri/src/aparato_huella_logica.rs",
+    "src/lib/nativa/__tests__/aparato-huella-android.test.ts"
+   ],
+   "depende": [],
+   "prompt": "NEU1128A · POR QUÉ: en native/src-tauri/src/aparato_huella.rs, `obtener_id_android` devuelve siempre Err («ANDROID_ID aún sin puente nativo»): en Android `huella_aparato_verificar/generar/actual` no sirven y la web distingue teléfono y tableta solo por el modelo (`equipo`). Dos aparatos del mismo modelo en una cuenta serían indistinguibles. QUÉ: sin puente Kotlin ni crates nuevos, usa un IDENTIFICADOR DE INSTALACIÓN: 32 bytes aleatorios generados la primera vez y guardados en el directorio de datos de la app (`app.path().app_data_dir()`/`aparato-id`, permisos 0600 donde aplique); sobrevive a las actualizaciones y es distinto en cada aparato. (1) Lógica PURA en native/src-tauri/src/aparato_huella_logica.rs (declárala en lib.rs junto a aparato_huella con `#[allow(dead_code)]`): `id_valido(texto) -> bool` (64 hex), `nuevo_id(bytes: &[u8; 32]) -> String`, `huella_de(id, sal) -> String` (la misma función SHA-256 + sal que ya usa el archivo: léelo y muévela, no la dupliques) y sus pruebas `#[cfg(test)]` (≥6). (2) En aparato_huella.rs, rama `#[cfg(target_os = \"android\")]` de `obtener_id_android`: lee el archivo; si no existe o no es válido, genera uno (usa la fuente aleatoria que YA use el crate: busca `getrandom`/`rand` en Cargo.toml y en src/; si no hay ninguna disponible sin dependencia nueva, lee 32 bytes de /dev/urandom) y lo guarda de forma atómica (tmp + rename). Nunca lo imprime ni lo manda a ningún sitio: solo se usa hasheado. El resto de plataformas no cambia. (3) Prueba vitest src/lib/nativa/__tests__/aparato-huella-android.test.ts que lea el .rs como texto y exija que la rama android ya no devuelva el Err fijo y que no haya `println!`/`eprintln!` con el id. REGLAS: no añadas dependencias a Cargo.toml; `rustfmt --edition 2021 --check native/src-tauri/src/aparato_huella_logica.rs` sin errores de sintaxis; `npx vitest run src/lib/nativa/__tests__`; el contrato nativo (comandos y permisos) no cambia; sin --no-verify.",
+   "dependencias_ya_en_main": [
+    "CI1128A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-140512.json": [
+   "NEU1128A"
+  ]
+ }
+}
