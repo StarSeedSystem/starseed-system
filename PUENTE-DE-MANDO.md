@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-11-26 13:39:58 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-11-28 14:04:39 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,76 +16,103 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `57326cc4a chore(memoria): aprendizaje de la ola auto-1126-121254` |
-| Sin publicar | 15 commits |
+| HEAD | `fbd3a15db chore(memoria): aprendizaje de la ola auto-1127-233833` |
+| Sin publicar | 71 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1126-121254.json`, hace 9s)
+## Quién escribe ahora (latido de `cola-auto-1127-233833.json`, hace 6s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `LNX1118WB` | hecho | claude/opus | 2 min | 134 s | 328 |
-| `CAP1125C` | hecho | claude/opus | 2 min | 136 s | 326 |
-| `CAP-skill-coop-qa-usob` | hecho | claude/opus | 3 min | 151 s | 354 |
-| `ALM1118A-d2b` | hecho | claude/opus | 3 min | 155 s | 334 |
-| `CAP-mcp-brave-search-conectar-d2b` | hecho | claude/opus | 3 min | 157 s | 376 |
-| `CRE1125E` | hecho | claude/opus | 3 min | 179 s | 326 |
-| `REAPLICAR-20261125-213001` | hecho | claude/opus | 3 min | 181 s | 360 |
-| `CRE1125C` | hecho | claude/opus | 3 min | 188 s | 326 |
-| `NOM1125G` | hecho | claude/opus | 3 min | 199 s | 326 |
-| `NOM1125B` | hecho | claude/opus | 3 min | 200 s | 326 |
-| `NOM1125F` | hecho | claude/opus | 3 min | 206 s | 326 |
-| `NOM1125A` | hecho | claude/opus | 4 min | 216 s | 656 |
-| `NOM1125C` | hecho | claude/opus | 4 min | 217 s | 652 |
-| `NOM1125D` | hecho | claude/opus | 4 min | 218 s | 652 |
-| `ALC1125B-d1` | hecho | claude/opus | 4 min | 228 s | 332 |
-| `ALC1125E` | hecho | claude/opus | 4 min | 230 s | 652 |
-| `MV1125E-d1` | hecho | claude/opus | 4 min | 230 s | 330 |
-| `TRM1125C` | hecho | claude/opus | 4 min | 242 s | 652 |
-| `NEU1125B-d1` | hecho | claude/sonnet | 4 min | 260 s | 159761 |
-| `ALC1125C-d1` | hecho | claude/opus | 4 min | 269 s | 332 |
-| `MV1125D-d1` | hecho | claude/opus | 4 min | 269 s | 330 |
-| `NEU1126F-d1` | hecho | claude/opus | 5 min | 288 s | 1992 |
-| `ALC1125Js` | hecho | claude/opus | 5 min | 288 s | 1320 |
-| `TRM1125B-d2-d2` | hecho | claude/opus | 5 min | 296 s | 1352 |
-| `CTL1126F-d2` | hecho | claude/opus | 5 min | 297 s | 9763 |
-| `QUA1125A-d1` | hecho | claude/opus | 5 min | 306 s | 332 |
-| `ACBB0B732` | hecho | claude/opus | 5 min | 306 s | 1312 |
-| `MV1125C-d1` | hecho | claude/opus | 5 min | 311 s | 330 |
-| `SEN1126C-d1` | hecho | claude/opus | 5 min | 317 s | 332 |
-| `SEN1126B-d1` | hecho | claude/opus | 5 min | 319 s | 332 |
-| `MV1125F-d1` | hecho | claude/opus | 5 min | 321 s | 332 |
-| `CER1126A-d1` | hecho | claude/opus | 6 min | 353 s | 332 |
-| `SEN1126A-d1` | hecho | claude/opus | 6 min | 356 s | 332 |
-| `RES1126A-d1` | hecho | claude/opus | 6 min | 365 s | 334 |
-| `TRM1125J-d1` | hecho | claude/opus | 6 min | 369 s | 332 |
-| `CAP1126D-d1-d2` | hecho | claude/opus | 6 min | 382 s | 338 |
-| `TRM1125B-d2-d1` | hecho | claude/sonnet | 6 min | 385 s | 77113 |
-| `NOM1125E` | hecho | claude/opus | 7 min | 398 s | 326 |
-| `CAP1126D-d1-d1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 7 min | 443 s | 229349 |
-| `ALC1125B` | hecho | claude/opus | 9 min | 516 s | 656 |
-| `ALC1125C` | hecho | claude/opus | 9 min | 519 s | 652 |
-| `MV1125E` | hecho | claude/opus | 9 min | 526 s | 648 |
-| `MV1125D` | hecho | claude/opus | 9 min | 533 s | 648 |
-| `QUA1125A` | hecho | claude/opus | 9 min | 537 s | 652 |
-| `MV1125C` | hecho | claude/opus | 9 min | 539 s | 648 |
-| `MV1125F` | hecho | claude/opus | 9 min | 546 s | 648 |
-| `SEN1126C` | hecho | claude/opus | 9 min | 552 s | 652 |
-| `SEN1126B` | hecho | claude/opus | 9 min | 560 s | 652 |
-| `CER1126A` | hecho | claude/opus | 9 min | 560 s | 652 |
-| `SEN1126A` | hecho | claude/opus | 9 min | 568 s | 652 |
-| `RES1126A` | hecho | claude/opus | 9 min | 569 s | 652 |
-| `TRM1125J` | hecho | claude/opus | 10 min | 575 s | 978 |
-| `NEU1125A-d3b-d3` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 13 min | 753 s | 38238 |
-| `IRD11262` | hecho | groq/openai/gpt-oss-120b | 13 min | 781 s | 449 |
-| `IRD11263` | hecho | groq/openai/gpt-oss-120b | 13 min | 783 s | 551 |
-| `IRD11261` | hecho | tokenrouter/deepseek/deepseek-v4.1 | 13 min | 794 s | 475 |
-| `TRM1125B-d2` | hecho | claude/opus | 58 min | 3502 s | 664 |
-| `CAP1126E` | hecho | claude/sonnet | 59 min | 3532 s | 167650 |
-| `NEU1126F` | hecho | claude/sonnet | 64 min | 3850 s | 91088 |
-| `CAP1126D-d1` | hecho | freellmapi/auto | 74 min | 4470 s | 31194 |
-| `RIM-diaria-arreglar-el-lector-637b19-v2` | hecho |  | 77 min | 4639 s | 775 |
-| `NEU1125A-d3b-d2` | hecho | codex/gpt-5.6-sol | 81 min | 4882 s | 51166 |
+| `NOM1125A-d5` | hecho | claude/sonnet | 5 min | 311 s | 336016 |
+| `CAP1125C` | hecho | claude/opus | 6 min | 355 s | 326 |
+| `LNX1118WB` | hecho | claude/opus | 6 min | 366 s | 328 |
+| `CAP-skill-awesome-design-md-usob` | hecho | claude/opus | 6 min | 378 s | 0 |
+| `CAP-mcp-brave-search-conectar-d2b` | hecho | claude/opus | 7 min | 393 s | 376 |
+| `ALM1118A-d2b` | hecho | claude/opus | 7 min | 396 s | 334 |
+| `MV1125Jc-d1` | hecho | claude/opus | 7 min | 407 s | 0 |
+| `NOM1125F` | hecho | claude/opus | 7 min | 410 s | 176309 |
+| `NOM1125Es` | hecho | claude/opus | 7 min | 413 s | 0 |
+| `NOM1125G` | hecho | claude/opus | 7 min | 416 s | 326 |
+| `NOM1125B` | hecho | claude/opus | 7 min | 419 s | 326 |
+| `ALC1125Fb-d1` | hecho | claude/opus | 7 min | 422 s | 0 |
+| `ALC1125G-d1b` | hecho | claude/opus | 7 min | 425 s | 0 |
+| `ALC1125L` | hecho | claude/opus | 7 min | 430 s | 0 |
+| `NOM1125D-d3` | hecho | claude/opus | 7 min | 438 s | 0 |
+| `NOM1125C-d2` | hecho | claude/opus | 7 min | 441 s | 233 |
+| `MV1125Jc` | hecho | claude/opus | 9 min | 550 s | 233 |
+| `MV1125Nb` | hecho | claude/opus | 9 min | 560 s | 0 |
+| `MV1125N` | hecho | claude/opus | 18 min | 1072 s | 0 |
+| `ALC1125Fb` | hecho | freellmapi/auto | 21 min | 1282 s | 178 |
+| `NOM1125E` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 28 min | 1681 s | 99411 |
+| `MV1125Mb-d1b-d3` | hecho | codex/gpt-5.6-sol | 67 min | 4048 s | 359745 |
+| `MV1125Ob-d3` | hecho | freellmapi/auto | 69 min | 4153 s | 68909 |
+| `ALC1125H-d3` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 83 min | 4983 s | 191379 |
+| `MV1125Ob-d2b` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 99 min | 5921 s | 66006 |
+| `MV1125Mb-d2s` | hecho | freellmapi/auto | 120 min | 7225 s | 46808 |
+| `MV1125Zb-d1b-d3` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 125 min | 7487 s | 32323 |
+| `MV1125Ob-d2` | hecho | codex/gpt-5.6-sol | 140 min | 8411 s | 261100 |
+| `MV1125Zb-d2` | hecho | freellmapi/auto | 141 min | 8448 s | 135193 |
+| `MV1125Qb-d3` | hecho | freellmapi/auto | 156 min | 9381 s | 166419 |
+| `MV1125Zb-d1b-d2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 163 min | 9756 s | 71783 |
+| `MV1125Mb-d2` | hecho | freellmapi/auto | 201 min | 12035 s | 113528 |
+| `MV1125Zb-d1b-d1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 205 min | 12298 s | 91996 |
+| `ALC1125H-d2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 232 min | 13932 s | 47332 |
+| `MV1125Mb-d1b-d2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 252 min | 15095 s | 42430 |
+| `ALC1125H-d1` | hecho | freellmapi/auto | 255 min | 15295 s | 66205 |
+| `MV1125Zb-d1b` | hecho | freellmapi/auto | 272 min | 16347 s | 87529 |
+| `MV1125Mb-d1b-d1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 283 min | 16989 s | 78326 |
+| `ALC1125H` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 287 min | 17235 s | 203405 |
+| `MV1125Zb-d1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 316 min | 18971 s | 29643 |
+| `MV1125Qb-d2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 326 min | 19537 s | 55174 |
+| `MV1125Mb-d1b` | hecho | freellmapi/auto | 361 min | 21683 s | 82262 |
+| `MV1125Ob-d1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 365 min | 21906 s | 35396 |
+| `MV1125Qb-d1b` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 375 min | 22524 s | 54158 |
+| `MV1125Zb` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 384 min | 23016 s | 39573 |
+| `MV1125Mb-d1` | hecho | freellmapi/auto | 407 min | 24408 s | 13882 |
+| `MV1125Qb-d1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 411 min | 24645 s | 31385 |
+| `MV1125Ob` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 422 min | 25323 s | 79729 |
+| `MV1125Z` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 442 min | 26498 s | 37051 |
+| `SIN11287` | hecho | nim/minimaxai/minimax-m3.1-flash | 461 min | 27663 s | 403 |
+| `SIN11286` | hecho | explabs/deepseek-v4.1-flash | 465 min | 27882 s | 532 |
+| `SIN11285` | hecho | explabs/deepseek-v4.1-flash | 470 min | 28200 s | 397 |
+| `SIN11284` | hecho | explabs/deepseek-v4.1-flash | 471 min | 28280 s | 401 |
+| `SIN11283` | hecho | explabs/deepseek-v4.1-flash | 472 min | 28298 s | 403 |
+| `SIN11282` | hecho | explabs/deepseek-v4.1-flash | 473 min | 28376 s | 400 |
+| `SIN11281` | hecho | explabs/deepseek-v4.1-flash | 473 min | 28392 s | 511 |
+| `ENT-agentes-referencias-diseno-agentes-re-330840-v1` | hecho | explabs/deepseek-v4.1-flash | 474 min | 28421 s | 633 |
+| `ENT-agentes-referencias-diseno-agentes-re-661865-v1` | hecho | explabs/deepseek-v4.1-flash | 474 min | 28441 s | 645 |
+| `ENT-agentes-referencias-diseno-agentes-re-d85d40-v1` | hecho | nim/minimaxai/minimax-m3.1-flash | 480 min | 28812 s | 812 |
+| `ENT-agentes-referencias-diseno-agentes-re-4cb829-v1` | hecho | explabs/deepseek-v4.1-flash | 483 min | 28960 s | 862 |
+| `MV1125S` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 490 min | 29385 s | 66208 |
+| `MV1125P` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 490 min | 29393 s | 102353 |
+| `IRD11283` | hecho | nim/nvidia/nemotron-3-ultra-550b-a | 494 min | 29611 s | 683 |
+| `IRD11282` | hecho | groq/openai/gpt-oss-120b | 497 min | 29794 s | 700 |
+| `IRD11281` | hecho | nim/minimaxai/minimax-m3.1-flash | 502 min | 30103 s | 473 |
+| `MV1125O` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 527 min | 31603 s | 36779 |
+| `MV1125Mb` | hecho | freellmapi/auto | 529 min | 31728 s | 96043 |
+| `MV1125Qb` | hecho | freellmapi/auto | 557 min | 33396 s | 116351 |
+| `NFC1126O-d1-d3b` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 578 min | 34664 s | 70028 |
+| `MV1125M` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 599 min | 35957 s | 60711 |
+| `MV1125Q` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 606 min | 36360 s | 93738 |
+| `NFC1126O-d1-d3` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 629 min | 37759 s | 43073 |
+| `TRM1125B-d2-d3` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 642 min | 38517 s | 32467 |
+| `ALC1125G-d1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 654 min | 39224 s | 197173 |
+| `MV1125E-d2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 662 min | 39704 s | 48953 |
+| `NFC1126L-d3` | hecho | google/gemini-3.6-flash | 681 min | 40838 s | 95376 |
+| `MV1125L` | hecho | google/gemini-3.6-flash | 683 min | 40986 s | 97001 |
+| `MV1125ZA` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 690 min | 41371 s | 36325 |
+| `ALC1125G` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 749 min | 44919 s | 32855 |
+| `NOM1125A-d2b` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 750 min | 44997 s | 58230 |
+| `NFC1126L-d2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 753 min | 45207 s | 79207 |
+| `MV1125K` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 793 min | 47569 s | 49739 |
+| `MED1126A-d1-d3` | hecho | claude/sonnet | 801 min | 48061 s | 83653 |
+| `NFC1126O-d1-d2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 808 min | 48475 s | 18740 |
+| `NFC1126L-d1` | hecho | claude/sonnet | 825 min | 49508 s | 348896 |
+| `MED1126A-d1-d1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 834 min | 50051 s | 20712 |
+| `RIM-diaria-arreglar-el-lector-637b19-v2` | hecho |  | 853 min | 51155 s | 1799 |
+| `TRM1125Gb` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 856 min | 51334 s | 246531 |
+| `TRM1125Hs` | hecho |  | 862 min | 51696 s | 110752 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
@@ -146,6 +173,13 @@ El **enjambre escribe el código de producto**. Los asistentes (Claude, Hermes, 
 dirigen, verifican y publican: diseñan olas, las lanzan, miran Genesis, comprueban en
 `localhost` y aprueban. No se escribe código de producto a mano salvo para DESHACER una
 regresión. Esto lo pidió Alex expresamente y no es negociable.
+
+### Lo único que hace Maggasukha (2026-11-26)
+
+Poner claves e iniciar sesión, nada más. Los directores le abren la Terminal con el guion que
+pide la clave a escondidas y la guarda (o le dan el comando exacto) y le abren la ventana o le
+mandan el enlace de inicio de sesión por el canal Principal con Telegram; un vigía espera,
+comprueba y sigue solo. Detalle en `metagenesis.md` («Lo único que hace Maggasukha»).
 
 **Acceso de edición total del programa: `maggasukha@star.seed`.** Hoy es la única cuenta con
 acceso de desarrollador. Nuevos desarrolladores solo por votación de los que ya lo son.
