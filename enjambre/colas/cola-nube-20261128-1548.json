@@ -1,0 +1,42 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "NOM1125Es",
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 72,
+   "titulo": "Maggasukha en vez de «Alex» en los textos de la dirección (4/6) · lo que faltó: scripts/puente/test_pasarelas.py",
+   "archivos": [
+    "scripts/puente/test_pasarelas.py"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de NOM1125E, que ya está integrada (sha b2b28aa1a95a). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: scripts/puente/test_pasarelas.py.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Maggasukha en vez de «Alex» en los textos de la dirección (4/6)\n\n--- encargo original, como contexto ---\nPetición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota. ",
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  },
+  {
+   "id": "ALC1125L",
+   "ola": "almacenes-cerebros-1125",
+   "titulo": "PoliGenesis: reglas democráticas de cupo y reparto de capacidades de un grupo o comunidad",
+   "archivos": [
+    "src/lib/almacenes/reglas-comunidad.ts",
+    "src/lib/almacenes/__tests__/reglas-comunidad.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). Las reglas de cupo y reciprocidad de un grupo o comunidad para almacenamiento, internet y procesamiento compartidos las vota su asamblea (usa src/lib/governance: propuestas y membresía); modelo puro de reglas y su aplicación. Pruebas.",
+   "prioridad": 66,
+   "revisor_quitadas": [
+    "ALC1125F"
+   ],
+   "dependencias_ya_en_main": [
+    "ALC1125E-d2"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-140512.json": [
+   "NOM1125Es",
+   "ALC1125L"
+  ]
+ }
+}
