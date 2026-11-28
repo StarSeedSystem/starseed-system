@@ -83,13 +83,13 @@ def es_de_alex(p: Dict) -> str:
     texto = _texto_riesgo(p)
     for tema in RESERVADOS:
         if tema == "clave":
-            if _CLAVE_SECRETO.search(texto): return f"no accionable por el enjambre (clave de secreto): es de Alex → pregunta"
+            if _CLAVE_SECRETO.search(texto): return f"no accionable por el enjambre (clave de secreto): es de Maggasukha → pregunta"
             continue
-        if re.search(rf"\b{tema}\b", texto): return f"no accionable por el enjambre ({tema}): es de Alex → pregunta"
+        if re.search(rf"\b{tema}\b", texto): return f"no accionable por el enjambre ({tema}): es de Maggasukha → pregunta"
     gasto = GASTO.search(texto)
-    if gasto: return f"no accionable por el enjambre (gasto: {gasto.group(0).strip()}): es de Alex → pregunta"
-    if CUENTAS.search(texto): return "no accionable por el enjambre (cuentas): es de Alex → pregunta"
-    if SECRETOS.search(texto): return "no accionable por el enjambre (credenciales): es de Alex → pregunta"
+    if gasto: return f"no accionable por el enjambre (gasto: {gasto.group(0).strip()}): es de Maggasukha → pregunta"
+    if CUENTAS.search(texto): return "no accionable por el enjambre (cuentas): es de Maggasukha → pregunta"
+    if SECRETOS.search(texto): return "no accionable por el enjambre (credenciales): es de Maggasukha → pregunta"
     return ""
 def es_publicacion_de_main(p: Dict) -> bool:
     """True si es una publicación de main que solo hace Alex (publicar), (publicación), (desplegar), (deploy) o (vercel)
@@ -215,7 +215,7 @@ def destino(p, automatico, existe=None):
     if not automatico:
         return {"destino": "esperando-aprobacion", "aprobacion_diff": diff, "motivo": "automático apagado: todo espera tu visto bueno"}
     if not _es_codigo(p, existe):
-        return {"destino": "pregunta", "aprobacion_diff": False, "motivo": "no es código: lo decide Alex"}
+        return {"destino": "pregunta", "aprobacion_diff": False, "motivo": "no es código: lo decide Maggasukha"}
     if imp in ("baja", "media"):
         return {"destino": "autodesarrollo", "aprobacion_diff": False, "motivo": f"utilidad accionable e importancia {imp}"}
     motivo = f"importancia {imp}: siempre con tu visto bueno" + (" y diff antes de integrar" if diff else "")

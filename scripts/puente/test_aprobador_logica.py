@@ -56,7 +56,7 @@ class TestReserva(unittest.TestCase):
         archivos = ["package.json", "package-lock.json", "src/components/xr/shell/__tests__/dependencias.test.ts"]
         libres = {"@react-three/xr": "MIT", "three-mesh-ui": "(MIT OR Apache-2.0)"}
         self.assertEqual(L.reserva_para_alex(archivos, deps, libres), "")
-        # …pero una licencia no libre o desconocida va a Alex.
+        # …pero una licencia no libre o desconocida va a Maggasukha.
         self.assertIn("licencia", L.reserva_para_alex(archivos, deps, {"@react-three/xr": "MIT"}))
         self.assertIn("licencia", L.reserva_para_alex(archivos, deps, dict(libres, **{"three-mesh-ui": "BUSL-1.1"})))
         # …y añadir paquetes junto con código también.
@@ -169,6 +169,22 @@ class TestSeguimiento(unittest.TestCase):
     def test_resumen(self):
         self.assertEqual(L.resumen([{"accion": "aprobar"}, {"accion": "aprobar"}, {"accion": "esperar"}]),
                          {"aprobar": 2, "esperar": 1})
+
+
+class MotivosConNombre(unittest.TestCase):
+    """NOM1125C: los motivos que lee una persona dicen Maggasukha, no «Alex»."""
+
+    def test_motivo_de_lo_reservado(self):
+        import autodesarrollo_decidir as D
+        motivo = D.es_de_alex({"titulo": "Cambiar la clave de API", "cuerpo": ""})
+        self.assertIn("es de Maggasukha → pregunta", motivo)
+        self.assertNotIn("Alex", motivo)
+
+    def test_destino_pregunta_si_no_es_codigo(self):
+        import inspect
+        import autodesarrollo_decidir as D
+        fuente = inspect.getsource(D)
+        self.assertIn("no es código: lo decide Maggasukha", fuente)
 
 
 if __name__ == "__main__":
