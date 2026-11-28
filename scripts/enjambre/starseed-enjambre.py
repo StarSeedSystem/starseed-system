@@ -4649,19 +4649,35 @@ def es_modelo_claude(modelo: str) -> bool:
     return n.startswith("claude/")
 
 
+def claude_disponible_ahora():
+    """(SUP1128F, 28-11) ¿Puede escribir Claude AHORA? Lo decide el escritor en vivo: sesión del CLI cada
+    30 min, y semana < 85 % y sesión < 90 % de la lectura declarada cada 60 s. Antes era CLAUDE_DISPONIBLE,
+    calculado una vez al arrancar con un lector que nunca veía el semanal: el 27-11 el enjambre escribía
+    con claude/* con la semana al 97–98 %. Con el escritor viejo (sin la función) manda la constante."""
+    mirar = getattr(_escritor_claude, "claude_disponible_ahora", None)
+    if mirar is None:
+        return bool(CLAUDE_DISPONIBLE)
+    try:
+        return bool(mirar())
+    except Exception:  # noqa: BLE001 — sin saber el cupo, Claude no escribe
+        return False
+
+
 def escribir_con_claude_func(prompt, modelo, cwd, log, timeout=1500, tid=None):
     """Ejecuta Claude CLI (claude -p) para escribir en el worktree.
 
-    Solo se usa cuando el cupo semanal de Claude está bajo el 85%.
+    Solo se usa cuando el cupo semanal de Claude está bajo el 85% (mirado en vivo, SUP1128F).
     Devuelve (rc, salida). Contrato igual que opencode/codex.
     """
     if _escritor_claude is None:
         return 126, (
             "Claude no escribe aquí: módulo escritor_claude_plan no disponible"
         )
-    if not CLAUDE_DISPONIBLE:
+    if not claude_disponible_ahora():
+        motivo = getattr(_escritor_claude, "motivo_cupo_claude", None)
         return 126, (
-            "Claude no escribe aquí: no disponible o cupo semanal ≥ 85%"
+            "Claude no escribe aquí: %s"
+            % (motivo() if callable(motivo) else "no disponible o cupo semanal ≥ 85%")
         )
     return _escritor_claude.escribir_con_claude(
         prompt, modelo, cwd, log, timeout=timeout, tid=tid
@@ -6987,7 +7003,7 @@ def asegurar_modelo_opencode(modelo):
     # sin esto un «modelo: claude/sonnet» pedido en la cola o desde Genesis no se reconocía y la
     # tarea seguía con la rotación gratuita.
     if es_modelo_claude(modelo):
-        return bool(CLAUDE_DISPONIBLE)
+        return claude_disponible_ahora()  # (SUP1128F) en vivo, no la constante del arranque
     # (2026-09-09) CAUSA RAIZ de «la nube no escribe nada»: npm install -g opencode-ai deja
     # SOLO un opencode.jsonc de 50 bytes y NUNCA un opencode.json. Al no existir el archivo
     # esta funcion salia por el except y jamas escribia el bloque provider; sin el, opencode

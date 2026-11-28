@@ -56,6 +56,13 @@ class TestModeloClaudeEnRotacion(unittest.TestCase):
 
 
 class TestDirectorClaudePlan(unittest.TestCase):
+    def setUp(self):
+        # (SUP1128F) Herméticas: sin la lectura declarada de la Mac (~/.starseed/limites-claude.json).
+        for nombre, valor in (("leer_lecturas", {}), ("leer_anulacion", None)):
+            parche = mock.patch.object(escritor_claude, nombre, return_value=valor)
+            parche.start()
+            self.addCleanup(parche.stop)
+
     def test_detiene_agentes_por_cupo_semanal(self):
         """El director debe detener agentes si el cupo semanal de Claude está ≥ 85%."""
         with mock.patch.object(escritor_claude, "shutil") as mock_shutil:

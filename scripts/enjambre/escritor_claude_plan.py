@@ -8,9 +8,15 @@ Integra `claude -p` como un escritor para tareas que requieren planeamiento:
 - Analizar requisitos
 
 Claude Code solo escribe con herramientas si:
-1. La semana pasa del 85% de cupo (`lector_limites_claude`)
-2. La sesión está bajo el 90% de uso
+1. La semana NO pasa del 85% de cupo (salvo que el dueño lo levante con `presupuesto_claude.py levantar`)
+2. La sesión de 5 h está bajo el 90% de uso
 3. No hay claves API de Anthropic en el entorno de la tarea
+
+(SUP1128F, 28-11) La semana y la sesión salen de la lectura declarada (`~/.starseed/limites-claude.json`,
+la de `limites_claude.py declarar`: el panel de claude.ai o el lector de `claude -p /usage`), que se
+renueva sola si es vieja, y se miran EN VIVO (`claude_disponible_ahora`). Antes se buscaba «weekly» en
+`claude auth status`, que no lo trae, y se miraba una vez al arrancar: el 27-11 el enjambre escribía
+con claude/* con la semana al 97–98 %.
 
 Modelo recomendado: sonnet para escribir, opus solo para fallos difíciles.
 Modo «plan»: genera plan estructurado sin escribir código inmediato.
@@ -25,7 +31,9 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import time
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 SEGUNDOS_ESCRITURA_CLAUDE = 1500
@@ -55,12 +63,176 @@ PISTAS_SESION = (
 PISTAS_CUPO_SEMANA = "semana pasada del 85%"
 PISTAS_SESION_90 = "sesión del 90%"
 
+# ── El freno del cupo (SUP1128F) ─────────────────────────────────────────────────────────────────
+UMBRAL_SEMANA_PCT = 85.0
+UMBRAL_SESION_PCT = 90.0
+SEGUNDOS_CACHE_CUPO = 60
+SEGUNDOS_CACHE_SESION_CLI = 30 * 60
+SEGUNDOS_CACHE_SESION_CLI_FALLO = 5 * 60
+MINUTOS_LECTURA_VIEJA = 60
+SEGUNDOS_ENTRE_RENOVACIONES = 30 * 60
+
+
+def _ruta_limites() -> str:
+    """Se resuelve al llamar (no al importar): las pruebas y otros HOME pueden cambiarla."""
+    return os.path.expanduser(os.environ.get("STARSEED_LIMITES_CLAUDE", "~/.starseed/limites-claude.json"))
+
+
+def _ruta_anulacion() -> str:
+    return os.path.expanduser(os.environ.get("STARSEED_PRESUPUESTO_ANULACION",
+                                             "~/.starseed/presupuesto-claude-anulacion.json"))
+
+
+def _fecha(texto) -> Optional[datetime]:
+    """PURA. Fecha ISO → datetime con zona («Z» = UTC; sin zona, UTC). None si no se entiende."""
+    if not texto or not isinstance(texto, str):
+        return None
+    try:
+        f = datetime.fromisoformat(texto.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return f if f.tzinfo else f.replace(tzinfo=timezone.utc)
+
+
+def _leer_json(ruta: str) -> Optional[dict]:
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def leer_lecturas(ruta: Optional[str] = None) -> dict:
+    """Las lecturas declaradas de los límites ({} si no hay archivo o no se entiende). Nunca lanza."""
+    return _leer_json(ruta or _ruta_limites()) or {}
+
+
+def leer_anulacion(ruta: Optional[str] = None) -> Optional[dict]:
+    """La anulación fechada de `presupuesto_claude.py levantar` (None si no hay). Nunca lanza."""
+    return _leer_json(ruta or _ruta_anulacion())
+
+
+def _ultima_lectura(datos) -> dict:
+    lecturas = datos.get("lecturas") if isinstance(datos, dict) else None
+    for lec in reversed(lecturas if isinstance(lecturas, list) else []):
+        if isinstance(lec, dict) and _fecha(lec.get("t")):
+            return lec
+    return {}
+
+
+def pct_declarado(datos, campo: str, ahora: datetime) -> Optional[float]:
+    """PURA. El % de `campo` («semana» o «sesion») en la última lectura declarada.
+
+    0 si su reinicio ya pasó (la ventana se renovó); None si esa lectura no lo trae. Una lectura
+    vieja vale como suelo: hasta el reinicio, el % solo sube."""
+    lec = _ultima_lectura(datos)
+    valor = lec.get(campo + "_pct")
+    if valor is None or isinstance(valor, bool):
+        return None
+    try:
+        pct = float(valor)
+    except (TypeError, ValueError):
+        return None
+    reinicio = _fecha(lec.get(campo + "_reinicio"))
+    if reinicio is not None and reinicio <= ahora:
+        return 0.0
+    return pct
+
+
+def minutos_desde_lectura(datos, ahora: datetime) -> Optional[float]:
+    """PURA. Minutos desde la última lectura declarada (None si no hay ninguna)."""
+    t = _fecha(_ultima_lectura(datos).get("t"))
+    return None if t is None else max(0.0, (ahora - t).total_seconds() / 60)
+
+
+def anulacion_vigente(anulacion, ahora: datetime, reinicio_semana: Optional[datetime]) -> bool:
+    """PURA. La regla de `presupuesto_claude.anulacion_vigente`: vale mientras «hasta» no pase y la
+    semana que la originó siga siendo la actual."""
+    if not isinstance(anulacion, dict):
+        return False
+    hasta = _fecha(anulacion.get("hasta"))
+    if hasta is None or hasta <= ahora:
+        return False
+    if reinicio_semana is not None and reinicio_semana > hasta + timedelta(minutes=1):
+        return False
+    return True
+
+
+def veredicto_cupo(datos, ahora: datetime, anulacion=None) -> tuple:
+    """PURA. (puede, motivo) según la lectura declarada.
+
+    No con la semana ≥ 85 % (salvo la anulación vigente del dueño, «gastar hasta el reinicio») ni con
+    la sesión de 5 h ≥ 90 % (deja margen al dueño y vuelve sola al renovarse la ventana; la anulación
+    no la levanta). Sin lectura, sí: no se frena a ciegas."""
+    semana = pct_declarado(datos, "semana", ahora)
+    sesion = pct_declarado(datos, "sesion", ahora)
+    if semana is not None and semana >= UMBRAL_SEMANA_PCT:
+        reinicio = _fecha(_ultima_lectura(datos).get("semana_reinicio"))
+        if anulacion_vigente(anulacion, ahora, reinicio):
+            semana_txt = "semana al %g %%, límite levantado por el dueño hasta %s" % (semana, anulacion.get("hasta"))
+        else:
+            return False, "semana al %g %% (freno en el %g %%)" % (semana, UMBRAL_SEMANA_PCT)
+    elif semana is None:
+        semana_txt = "sin lectura declarada de la semana"
+    else:
+        semana_txt = "semana al %g %%" % semana
+    if sesion is not None and sesion >= UMBRAL_SESION_PCT:
+        return False, "sesión de 5 h al %g %% (freno en el %g %%)" % (sesion, UMBRAL_SESION_PCT)
+    return True, semana_txt + ("" if sesion is None else ", sesión al %g %%" % sesion)
+
+
+_ULTIMA_RENOVACION = {"t": 0.0}
+
+
+def _ruta_lector() -> Optional[str]:
+    """`scripts/puente/lector_limites_claude.py`: el de STARSEED_ROOT, el de al lado (repo) o el main de la Mac."""
+    candidatos = []
+    if os.environ.get("STARSEED_ROOT"):
+        candidatos.append(os.path.join(os.environ["STARSEED_ROOT"], "scripts", "puente", "lector_limites_claude.py"))
+    candidatos.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "puente",
+                                   "lector_limites_claude.py"))
+    candidatos.append(os.path.expanduser("~/Documents/starseed-os-main/scripts/puente/lector_limites_claude.py"))
+    for ruta in candidatos:
+        if os.path.isfile(ruta):
+            return os.path.abspath(ruta)
+    return None
+
+
+def _lanzar_lector() -> bool:
+    """Lanza en segundo plano el lector de `claude -p /usage` (orden local del CLI: no llama al modelo
+    ni gasta cupo), que declara la lectura con `limites_claude.py declarar`. Sin claves de la API en el
+    entorno (con ellas, el CLI no da los límites del plan). No espera."""
+    ruta = _ruta_lector()
+    if not ruta or not shutil.which("claude"):
+        return False
+    subprocess.Popen([sys.executable, ruta], cwd="/tmp", stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True, env=entorno_claude())
+    return True
+
+
+def renovar_lectura_si_vieja(datos, ahora: datetime, lanzar=None, reloj=time.time) -> bool:
+    """Con la lectura declarada de más de MINUTOS_LECTURA_VIEJA (o sin ninguna) lanza el lector, para que
+    la mirada siguiente la vea fresca; como mucho una vez cada SEGUNDOS_ENTRE_RENOVACIONES. Nunca lanza."""
+    hace = minutos_desde_lectura(datos, ahora)
+    if hace is not None and hace <= MINUTOS_LECTURA_VIEJA:
+        return False
+    t = reloj()
+    if _ULTIMA_RENOVACION["t"] and 0 <= t - _ULTIMA_RENOVACION["t"] < SEGUNDOS_ENTRE_RENOVACIONES:
+        return False
+    _ULTIMA_RENOVACION["t"] = t
+    try:
+        return bool((lanzar or _lanzar_lector)())
+    except Exception:  # noqa: BLE001
+        return False
+
 
 def lector_limites_claude() -> dict:
-    """Lee los límites de cupo de Claude desde la API.
+    """La sesión del CLI (`claude auth status`).
 
     Devuelve: {"porcentaje_uso": float, "resta_horas": int, "valido": bool}
-    Si falla, devuelve {"valido": False}.
+    Si falla, devuelve {"valido": False}. (SUP1128F) Esa salida NO trae el semanal: el cupo sale de la
+    lectura declarada (`veredicto_cupo`); aquí solo se mira si hay sesión.
     """
     try:
         r = subprocess.run(
@@ -69,6 +241,13 @@ def lector_limites_claude() -> dict:
             text=True,
             timeout=10
         )
+        # (SUP1128F) Hoy la salida es JSON y «loggedIn» manda: con la sesión cerrada antes salía «válido».
+        try:
+            estado = json.loads(r.stdout or "")
+        except (TypeError, ValueError):
+            estado = None
+        if isinstance(estado, dict) and "loggedIn" in estado:
+            return {"porcentaje_uso": 0, "resta_horas": 0, "valido": bool(estado.get("loggedIn"))}
         salida = r.stdout + r.stderr
         # Check for session expiration messages
         if any(p in salida.lower() for p in PISTAS_SESION):
@@ -107,7 +286,11 @@ def claude_esta_disponible() -> bool:
     if not shutil.which("claude"):
         return False
     limite = lector_limites_claude()
-    return limite.get("valido", False)
+    if not limite.get("valido", False):
+        return False
+    # (SUP1128F) …y el cupo declarado: `claude auth status` no trae el semanal.
+    puede, _ = veredicto_cupo(leer_lecturas(), datetime.now(timezone.utc), leer_anulacion())
+    return puede
 
 
 def orden_claude_plan(
@@ -233,8 +416,44 @@ def claude_sin_prefijo(modelo: str) -> str:
     return nombre or "sonnet"
 
 
-ESCRITOR_CLAUDE_DISPONIBLE = claude_esta_disponible()
+ESCRITOR_CLAUDE_DISPONIBLE = claude_esta_disponible()  # al importar; en vivo: claude_disponible_ahora()
 MODELOS_CLAUDE = ["claude/sonnet", "claude/opus"]
+
+_CACHE_CUPO = {"t": None, "puede": False, "motivo": "sin mirar"}
+_CACHE_SESION_CLI = {"t": None, "ok": False}
+
+
+def claude_disponible_ahora(reloj=time.time) -> bool:
+    """(SUP1128F) ¿Puede escribir Claude AHORA? Binario, sesión del CLI (cada 30 min; un fallo, cada 5) y
+    cupo declarado (cada 60 s, con la lectura renovada en segundo plano si es vieja). Lo llaman
+    `escribir_con_claude` y el orquestador en lugar de la constante del arranque. Nunca lanza."""
+    t = reloj()
+    if _CACHE_CUPO["t"] is not None and 0 <= t - _CACHE_CUPO["t"] < SEGUNDOS_CACHE_CUPO:
+        return _CACHE_CUPO["puede"]
+    try:
+        if not shutil.which("claude"):
+            puede, motivo = False, "sin el binario claude"
+        else:
+            s = _CACHE_SESION_CLI
+            vence = SEGUNDOS_CACHE_SESION_CLI if s["ok"] else SEGUNDOS_CACHE_SESION_CLI_FALLO
+            if s["t"] is None or not (0 <= t - s["t"] < vence):
+                s["ok"], s["t"] = bool(lector_limites_claude().get("valido", False)), t
+            if not s["ok"]:
+                puede, motivo = False, "sin sesión en el CLI de Claude (claude auth status)"
+            else:
+                ahora = datetime.now(timezone.utc)
+                datos = leer_lecturas()
+                renovar_lectura_si_vieja(datos, ahora, reloj=reloj)
+                puede, motivo = veredicto_cupo(datos, ahora, leer_anulacion())
+    except Exception as e:  # noqa: BLE001
+        puede, motivo = False, "no pude mirar el cupo de Claude: %s" % e
+    _CACHE_CUPO.update(t=t, puede=puede, motivo=motivo)
+    return puede
+
+
+def motivo_cupo_claude() -> str:
+    """El porqué de la última mirada de `claude_disponible_ahora` (para los avisos)."""
+    return _CACHE_CUPO["motivo"]
 
 
 def escribir_con_claude(
@@ -258,8 +477,8 @@ def escribir_con_claude(
     Returns:
         (rc, salida) - rc 0 si éxito, 124 si timeout, 1 si fallo
     """
-    if not ESCRITOR_CLAUDE_DISPONIBLE:
-        return CODIGO_FALLO, "Claude no escribe aquí: no disponible o sin cupo semanal ≥ 85%"
+    if not claude_disponible_ahora():
+        return CODIGO_FALLO, "Claude no escribe aquí: %s" % motivo_cupo_claude()
 
     modelo_limpio = claude_sin_prefijo(modelo)
     try:
@@ -320,8 +539,8 @@ def planificar_tarea(
     Usa modo «plan»: genera plan sin escribir código inmediatamente.
     Devuelve (rc, texto_plan, metadata).
     """
-    if not ESCRITOR_CLAUDE_DISPONIBLE:
-        return CODIGO_FALLO, "Claude no disponible", {"tipo": "sin_disponibilidad"}
+    if not claude_disponible_ahora():
+        return CODIGO_FALLO, "Claude no disponible: %s" % motivo_cupo_claude(), {"tipo": "sin_disponibilidad"}
 
     modelo = "sonnet"
     prompt_completo = (
@@ -335,10 +554,12 @@ def planificar_tarea(
         f"4. Pasos de implementación\n"
     )
 
-    rc, salida, metadata = escribir_con_claude(
+    # (SUP1128F) `escribir_con_claude` devuelve (rc, salida): desempaquetar tres valores reventaba.
+    rc, salida = escribir_con_claude(
         prompt_completo, f"claude/{modelo}", cwd, log,
         timeout=SEGUNDOS_ESCRITURA_CLAUDE * 2, tid=tid
     )
+    metadata = {}
 
     if rc == CODIGO_FALLO and es_error_cuota_claude(salida):
         metadata["error_cuota"] = True
@@ -364,4 +585,16 @@ __all__ = [
     "MODELOS_CLAUDE",
     "escribir_con_claude",
     "planificar_tarea",
+    # (SUP1128F) el freno en vivo
+    "UMBRAL_SEMANA_PCT",
+    "UMBRAL_SESION_PCT",
+    "leer_lecturas",
+    "leer_anulacion",
+    "pct_declarado",
+    "minutos_desde_lectura",
+    "anulacion_vigente",
+    "veredicto_cupo",
+    "renovar_lectura_si_vieja",
+    "claude_disponible_ahora",
+    "motivo_cupo_claude",
 ]

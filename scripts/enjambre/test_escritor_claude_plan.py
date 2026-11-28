@@ -21,6 +21,13 @@ ESPEC.loader.exec_module(escritor_claude)
 
 
 class TestClaudeDisponible(unittest.TestCase):
+    def setUp(self):
+        # (SUP1128F) Herméticas: sin la lectura declarada de la Mac (~/.starseed/limites-claude.json).
+        for nombre, valor in (("leer_lecturas", {}), ("leer_anulacion", None)):
+            parche = mock.patch.object(escritor_claude, nombre, return_value=valor)
+            parche.start()
+            self.addCleanup(parche.stop)
+
     def test_claude_no_tilde_binario(self):
         with mock.patch.object(escritor_claude, "shutil") as mock_shutil:
             mock_shutil.which.return_value = None
