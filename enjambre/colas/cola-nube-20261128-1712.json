@@ -1,0 +1,28 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 78,
+   "capacidad": "alta",
+   "rol": "diseno",
+   "id": "ALC1125G-d2",
+   "titulo": "Cerebros › Almacenes: panel de medios, modalidades, sincronía, carpetas, oferta y mapa de copias (parte 2 de 3)",
+   "archivos": [
+    "src/components/almacenes/oferta-capas.tsx",
+    "src/components/almacenes/mapa-copias.tsx",
+    "src/app/(app)/almacenes/page.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). La interfaz profesional del contrato: cada medio como tarjeta con su medidor (usado, libre, salud, velocidad, en línea), modalidad por medio y por carpeta (arrastrar carpetas a un medio), ajustes de sincronía, oferta a la malla, mapa de copias con avisos de copia única, y preferencias. Añade el panel en /almacenes sin quitar lo que hay. Pantallas chicas: nada cortado ni amontonado. Prueba de montaje con datos simulados.\n\n## PARTE 2 DE 3 (la dirección dividió ALC1125G: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/almacenes/oferta-capas.tsx, src/components/almacenes/mapa-copias.tsx, src/app/(app)/almacenes/page.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "ALC1125G",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "revisor_quitadas": [
+    "ALC1125G-d1"
+   ]
+  }
+ ]
+}
