@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { revisarIdentidadCompartida, VENTANA_APARATO_VIVO_MS, claveRevisionVista, claveRevisionPospuesto } from "../revision-identidad";
+import { revisarIdentidadCompartida, VENTANA_APARATO_VIVO_MS, VENTANA_APARATO_VINCULADO_MS, claveRevisionVista, claveRevisionPospuesto } from "../revision-identidad";
 
 const ahora = 1_750_000_000_000;
 
@@ -88,12 +88,33 @@ describe("revisarIdentidadCompartida", () => {
     expect(r).toBeNull();
   });
 
-  it("entrada más vieja que la ventana de presencia no cuenta como vivo", () => {
+  // (DIR1128C) La tableta apagada sigue vinculada: el teléfono debe ver la ventana aunque no estén encendidos a la vez.
+  it("el otro aparato está apagado (fuera de la ventana de presencia) pero vinculado: SÍ hay ventana", () => {
     const r = revisarIdentidadCompartida(base(capabilities({
-      apar_a: { n: "A", equipo: "E1", so: "android", ts: ahora - VENTANA_APARATO_VIVO_MS - 1 },
+      apar_a: { n: "Tableta", equipo: "samsung sm-x900", so: "android", ts: ahora - VENTANA_APARATO_VIVO_MS - 1 },
+      apar_b: { n: "Teléfono", equipo: "samsung sm-a165m", so: "android", ts: ahora },
+    }), "apar_b"));
+    expect(r).not.toBeNull();
+    expect(r?.otrosNombres).toEqual(["Tableta"]);
+    expect(r?.otros[0]?.vivo).toBe(false);
+  });
+
+  it("un aparato que no se ve desde hace más de 30 días ya no cuenta", () => {
+    const r = revisarIdentidadCompartida(base(capabilities({
+      apar_a: { n: "A", equipo: "E1", so: "android", ts: ahora - VENTANA_APARATO_VINCULADO_MS - 1 },
       apar_b: { n: "B", equipo: "E2", so: "android", ts: ahora },
     }), "apar_b"));
     expect(r).toBeNull();
+  });
+
+  it("quién estaba primero lo dice `desde`, no el último latido", () => {
+    const caps = capabilities({
+      // La tableta se vinculó hace un mes y acaba de latir; el teléfono se vinculó ayer y latió hace un rato.
+      apar_a: { n: "Tableta", equipo: "E1", so: "android", ts: ahora, desde: ahora - 30 * 86_400_000 },
+      apar_b: { n: "Teléfono", equipo: "E2", so: "android", ts: ahora - 60_000, desde: ahora - 86_400_000 },
+    });
+    expect(revisarIdentidadCompartida(base(caps, "apar_b"))?.yoSeUnioDespues).toBe(true);
+    expect(revisarIdentidadCompartida(base(caps, "apar_a"))?.yoSeUnioDespues).toBe(false);
   });
 
   it("nombre propuesto es el del aparato y la primera conserva la neurona", () => {
@@ -111,5 +132,25 @@ describe("revisarIdentidadCompartida", () => {
     expect(claveRevisionVista("0.5.1", "e0b9faf2")).toBe("starseed.neuron.revision-identidad.vista.0.5.1.e0b9faf2");
     expect(claveRevisionPospuesto(null, "e0b9faf2")).toBe("starseed.neuron.revision-identidad.pospuesto.desconocida.e0b9faf2");
     expect(claveRevisionVista("0.5.1", "e0b9faf2")).not.toBe(claveRevisionVista("0.5.2", "e0b9faf2"));
+  });
+});
+
+// (DIR1128C) `desde` sobrevive a los latidos: cada latido reescribe la entrada entera.
+describe("aparatos de neurona · `desde` se conserva al fundir", () => {
+  it("la entrada nueva hereda el `desde` más antiguo mientras siga vinculada", async () => {
+    const { fusionarAparatos, entradaViva } = await import("../aparatos-de-neurona");
+    const t0 = 1_000_000;
+    const remotas = { aparato_1: entradaViva({ equipo: "E1" }, t0) };
+    const fundido = fusionarAparatos(remotas, { aparato_1: entradaViva({ equipo: "E1" }, t0 + 5_000) });
+    expect(fundido.aparato_1.ts).toBe(t0 + 5_000);
+    expect(fundido.aparato_1.desde).toBe(t0);
+  });
+
+  it("tras una lápida, volver a vincularse empieza de nuevo", async () => {
+    const { fusionarAparatos, entradaViva, lapida } = await import("../aparatos-de-neurona");
+    const t0 = 1_000_000;
+    const conLapida = { aparato_1: lapida(entradaViva({ equipo: "E1" }, t0), t0 + 1_000) };
+    const fundido = fusionarAparatos(conLapida, { aparato_1: entradaViva({ equipo: "E1" }, t0 + 9_000) });
+    expect(fundido.aparato_1.desde).toBe(t0 + 9_000);
   });
 });

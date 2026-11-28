@@ -36,6 +36,9 @@ export interface EntradaAparato {
   equipo?: string;
   /** Epoch ms de la última escritura de ESTA entrada (el aparato que la escribe). */
   ts: number;
+  /** (DIR1128C) Epoch ms de la PRIMERA vez que este aparato se vinculó a esta neurona: dice quién estaba antes.
+   *  `ts` no sirve para eso (es el último latido). Se conserva entre escrituras. */
+  desde?: number;
   /** Epoch ms en que se desvinculó de esta neurona (lápida si `fuera >= ts`). */
   fuera?: number;
 }
@@ -94,6 +97,7 @@ export function leerMapaAparatos(capabilities: unknown): MapaAparatos {
         if (t) e[k] = t;
       }
       if (typeof o.fuera === "number" && Number.isFinite(o.fuera)) e.fuera = o.fuera;
+      if (typeof o.desde === "number" && Number.isFinite(o.desde) && o.desde > 0) e.desde = o.desde;
       out[id] = e;
     }
   } catch {
@@ -109,7 +113,15 @@ export function fusionarAparatos(remotos: unknown, locales: unknown): MapaAparat
   const out: MapaAparatos = { ...a };
   for (const [id, e] of Object.entries(b)) {
     const previo = out[id];
-    if (!previo || e.ts >= previo.ts) out[id] = e;
+    const gana = !previo || e.ts >= previo.ts ? e : previo;
+    // (DIR1128C) `desde` (cuándo se vinculó) es el más antiguo de los dos mientras siga vinculado: el latido
+    // reescribe la entrada entera y, sin esto, cada latido la haría «recién llegada».
+    const otro = gana === e ? previo : e;
+    if (otro && estaVinculado(gana) && estaVinculado(otro) && typeof otro.desde === "number") {
+      out[id] = { ...gana, desde: Math.min(otro.desde, typeof gana.desde === "number" ? gana.desde : otro.desde) };
+    } else {
+      out[id] = gana;
+    }
   }
   return out;
 }
@@ -161,10 +173,13 @@ export function entradaViva(
     medio?: string;
     so?: string;
     equipo?: string;
+    /** (DIR1128C) El `desde` de la entrada anterior de este aparato, si la había y seguía vinculada. */
+    desde?: number;
   },
   ahora: number,
 ): EntradaAparato {
   const e: EntradaAparato = { ts: ahora };
+  e.desde = typeof d.desde === "number" && Number.isFinite(d.desde) && d.desde > 0 && d.desde <= ahora ? d.desde : ahora;
   const n = texto(d.nombre);
   if (n) e.n = n;
   const idUnico = texto(d.idUnico, 40);

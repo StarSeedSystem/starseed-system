@@ -59,7 +59,7 @@ import { capacidadesParaRegistro, hierroDeCapacidades, type CapacidadesTaller } 
 import { adoptarNeurona, neuronDeviceSyncId } from "@/lib/network/identidad-dispositivo";
 // (NEU1108A) Identidad del aparato en la fila y adopción en silencio antes de crearla.
 import { colorPorDefecto, normalizarColor } from "@/lib/neurons/color-publico";
-import { entradaViva, fusionarAparatos, idUnicoPorDefecto, lapida, leerMapaAparatos, type MapaAparatos } from "@/lib/neurons/aparatos-de-neurona";
+import { entradaViva, estaVinculado, fusionarAparatos, idUnicoPorDefecto, lapida, leerMapaAparatos, type MapaAparatos } from "@/lib/neurons/aparatos-de-neurona";
 import { combinarAparato, compararAparatos, esAparatoRico, leerAparato, type AparatoRegistro } from "@/lib/neurons/aparato-registro";
 import { aparatoDeEsteMedio, traerPistaNativa } from "@/lib/neurons/aparato-este-medio";
 import { decidirAdopcionArranque } from "@/lib/neurons/adopcion-arranque";
@@ -602,6 +602,7 @@ async function escribirMiEntrada(idNeurona: string, modo: "viva" | "lapida"): Pr
             medio: ap?.medio,
             so: ap?.so ?? neuronaLocal?.capabilities.platform,
             equipo: ap?.equipo,
+            desde: previo && estaVinculado(previo) ? previo.desde : undefined,
           },
           Date.now(),
         );

@@ -2,7 +2,7 @@
  * revision-identidad — Revisión de identidad al arrancar una versión nueva (NEU1126E · parte 1).
  * ══════════════════════════════════════════════════════════════════════════════════════════
  * Cuando arranca la versión nueva, comprueba si la neurona de este aparato tiene dos o más
- * APARATOS VIVOS con huella distinta (datos en `capabilities.aparatos` de la fila de la
+ * APARATOS VINCULADOS (vistos en los últimos 30 días, encendidos o no) con huella distinta (datos en `capabilities.aparatos` de la fila de la
  * neurona). Si los hay, en CADA aparato aparece la ventana «comparte neurona» de NEU1125B:
  * «Este aparato comparte la neurona «X» con «Y». Recomendado: una neurona por aparato».
  *
@@ -22,6 +22,11 @@ import { normalizarEquipo } from "./aparato-registro";
  *  la presencia online de `neurons.ts`). */
 export const VENTANA_APARATO_VIVO_MS = 12 * 60_000;
 
+/** (DIR1128C) Ventana en que un aparato VINCULADO cuenta para la revisión aunque ahora esté apagado: 30 días.
+ *  Antes solo contaban los «vivos» (vistos hace <12 min): la ventana «comparte neurona» únicamente salía si los
+ *  dos aparatos estaban encendidos a la vez, y el teléfono seguía entrando como la tableta sin que nadie preguntara. */
+export const VENTANA_APARATO_VINCULADO_MS = 30 * 24 * 3_600_000;
+
 export interface AparatoVivo {
   id: string;
   nombre: string;
@@ -30,6 +35,10 @@ export interface AparatoVivo {
   equipo: string | null;
   so: string | null;
   ts: number;
+  /** Cuándo se vinculó a esta neurona (si la entrada lo dice). */
+  desde?: number | null;
+  /** ¿Visto hace menos de `VENTANA_APARATO_VIVO_MS`? (encendido ahora). */
+  vivo?: boolean;
 }
 
 export interface RevisionIdentidad {
@@ -71,12 +80,13 @@ function claveDeAparatoVivo(v: AparatoVivo): string {
   return `s:${v.so ?? ""}`;
 }
 
-function aparatosVivos(map: MapaAparatos, ahora: number): AparatoVivo[] {
+function aparatosVivos(map: MapaAparatos, ahora: number, yoId?: string): AparatoVivo[] {
   const out: AparatoVivo[] = [];
   for (const [id, e] of Object.entries(map)) {
     if (!estaVinculado(e)) continue;
     const ts = typeof e.ts === "number" && Number.isFinite(e.ts) ? e.ts : 0;
-    if (ahora - ts >= VENTANA_APARATO_VIVO_MS) continue;
+    // Este aparato cuenta siempre que esté vinculado (está aquí y ahora); los demás, si se vieron en 30 días.
+    if (id !== yoId && ahora - ts >= VENTANA_APARATO_VINCULADO_MS) continue;
     const c = crudoDe(e);
     out.push({
       id,
@@ -86,6 +96,8 @@ function aparatosVivos(map: MapaAparatos, ahora: number): AparatoVivo[] {
       equipo: typeof e.equipo === "string" ? e.equipo : null,
       so: typeof e.so === "string" ? e.so : null,
       ts,
+      desde: typeof e.desde === "number" ? e.desde : null,
+      vivo: ahora - ts < VENTANA_APARATO_VIVO_MS,
     });
   }
   return out;
@@ -105,7 +117,7 @@ export function revisarIdentidadCompartida(e: {
   ahora: number;
 }): RevisionIdentidad | null {
   const mapa = leerMapaAparatos(e.capabilities);
-  const vivos = aparatosVivos(mapa, e.ahora);
+  const vivos = aparatosVivos(mapa, e.ahora, e.yoId);
   if (vivos.length < 2) return null;
 
   const claves = new Set(vivos.map((v) => claveDeAparatoVivo(v)));
@@ -117,9 +129,12 @@ export function revisarIdentidadCompartida(e: {
   const otros = vivos.filter((v) => v.id !== e.yoId && claveDeAparatoVivo(v) !== claveYo);
   if (otros.length === 0) return null;
 
-  const primero = vivos.reduce((a, b) => (b.ts < a.ts ? b : a));
+  // (DIR1128C) Quién estaba primero lo dice `desde` (cuándo se vinculó); `ts` es solo el último latido y se usa
+  // de respaldo en las entradas antiguas que aún no traen `desde`.
+  const antiguedad = (v: AparatoVivo) => (typeof v.desde === "number" && v.desde > 0 ? v.desde : v.ts);
+  const primero = vivos.reduce((a, b) => (antiguedad(b) < antiguedad(a) ? b : a));
   const clavePrimero = claveDeAparatoVivo(primero);
-  const yoSeUnioDespues = yo.id !== primero.id && yo.ts > primero.ts && claveYo !== clavePrimero;
+  const yoSeUnioDespues = yo.id !== primero.id && antiguedad(yo) > antiguedad(primero) && claveYo !== clavePrimero;
 
   return {
     idNeurona: e.idNeurona,
