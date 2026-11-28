@@ -189,11 +189,12 @@ export default function Metagenesis4D({ className }: Props) {
       ahora,
     }));
 
+    const capacidadGlobal = estadoMando.agentes?.capacidad ?? 1;
     const medios: MedioMetagenesis[] = estadoMando.enjambres.map((e) => ({
       id: e.donde,
       nombre: e.donde === 'mac' ? 'Mac Pro' : e.donde,
       tipo: mapTipoMedio(e.donde),
-      capacidad: e.capacidad,
+      capacidad: capacidadGlobal,
       agentesActivos: e.agentesActivos,
       ramDisponibleMb: e.memoriaMb ?? 0,
       ahora,
@@ -232,10 +233,17 @@ export default function Metagenesis4D({ className }: Props) {
     [entrada]
   );
   const ids = useMemo(() => [...grafo.nodos.keys()], [grafo]);
+  const padresIndices = useMemo(() => {
+    const idToIndex = new Map(ids.map((id, i) => [id, i]));
+    return ids.map((id) => {
+      const padreId = padres.get(id);
+      return padreId != null && idToIndex.has(padreId) ? idToIndex.get(padreId)! : -1;
+    });
+  }, [ids, padres]);
 
   useEffect(() => {
-    void calcular({ modo: 'radial', padres, opciones: { radioAnillo: 3.5, alturaAnillo: 1.2 } });
-  }, [grafo, ids, calcular, padres]);
+    void calcular({ modo: 'radial', padres: padresIndices, opciones: { radioAnillo: 3.5, alturaAnillo: 1.2 } });
+  }, [grafo, ids, calcular, padresIndices]);
 
   useEffect(() => {
     setHuecos(huecosCalculados);
