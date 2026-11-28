@@ -11,7 +11,6 @@
 
 use p256::elliptic_curve::rand_core::{OsRng, RngCore};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 use tauri::Manager;
 
@@ -53,32 +52,76 @@ fn obtener_sal(app: &tauri::AppHandle) -> Result<String, String> {
     }
 }
 
-/// Obtiene el ANDROID_ID nativo (Settings.Secure.ANDROID_ID).
-/// En otras plataformas, devuelve error (no hay equivalente nativo).
+const ARCHIVO_APARATO_ID: &str = "aparato-id";
+
+/// Obtiene o genera el identificador de instalación de 32 bytes (64 hex) guardado en disco de forma atómica.
 fn obtener_id_android(app: &tauri::AppHandle) -> Result<String, String> {
-    // (DIR1127D) `tauri_plugin_android` no existe en este proyecto y rompía la compilación de la .65 en Android.
-    // Hasta que haya un puente Kotlin para Settings.Secure.ANDROID_ID, Android no tiene huella nativa y lo
-    // dice: la web decide con su propia huella y nunca se adopta nada solo.
     #[cfg(target_os = "android")]
     {
-        let _ = app;
-        Err("ANDROID_ID aún sin puente nativo en esta versión".into())
+        let Some(ruta_datos) = app
+            .path()
+            .app_data_dir()
+            .ok()
+            .map(|d| d.join(ARCHIVO_APARATO_ID))
+        else {
+            return Err("sin-ruta-datos".into());
+        };
+
+        if ruta_datos.exists() {
+            if let Ok(contenido) = std::fs::read_to_string(&ruta_datos) {
+                let id_limpio = contenido.trim();
+                if crate::aparato_huella_logica::id_valido(id_limpio) {
+                    return Ok(id_limpio.to_string());
+                }
+            }
+        }
+
+        // Generar nuevo id de instalación
+        let mut bytes = [0u8; 32];
+        OsRng.fill_bytes(&mut bytes);
+        let id_hex = crate::aparato_huella_logica::nuevo_id(&bytes);
+
+        // Guardar de forma atómica (tmp + rename)
+        if let Some(parent) = ruta_datos.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let tmp_ruta = ruta_datos.with_file_name(format!("{ARCHIVO_APARATO_ID}.tmp"));
+        std::fs::write(&tmp_ruta, &id_hex).map_err(|e| format!("Escribir id temp: {e}"))?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            if let Ok(metadata) = std::fs::metadata(&tmp_ruta) {
+                let mut perms = metadata.permissions();
+                perms.set_mode(0o600);
+                let _ = std::fs::set_permissions(&tmp_ruta, perms);
+            }
+        }
+        if let Err(e) = std::fs::rename(&tmp_ruta, &ruta_datos) {
+            // Dos primeras lecturas a la vez: si otra dejó ya un id válido, sirve el suyo.
+            let otro = std::fs::read_to_string(&ruta_datos)
+                .ok()
+                .map(|s| s.trim().to_string());
+            match otro {
+                Some(id_valido) if crate::aparato_huella_logica::id_valido(&id_valido) => {
+                    return Ok(id_valido);
+                }
+                _ => return Err(format!("Renombrar id: {e}")),
+            }
+        }
+
+        Ok(id_hex)
     }
 
     #[cfg(not(target_os = "android"))]
     {
         let _ = app;
-        Err("Solo Android tiene ANDROID_ID".into())
+        Err("Solo Android tiene identificador de instalación de aparato".into())
     }
 }
 
 /// Calcula SHA-256(id + sal) y devuelve hex lowercase de 64 chars.
 fn calcular_huella(id: &str, sal: &str) -> String {
-    let mut hasher = Sha256::new();
-    hasher.update(id.as_bytes());
-    hasher.update(sal.as_bytes());
-    let resultado = hasher.finalize();
-    format!("{:064x}", resultado)
+    crate::aparato_huella_logica::huella_de(id, sal)
 }
 
 /// Ruta del archivo de huella.
