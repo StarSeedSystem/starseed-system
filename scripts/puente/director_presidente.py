@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Director presidente del Chat Director de Genesis (DIR1111G).
 
-Alex (2026-11-11): «un canal principal, el Director presidente, que se autoenrute entre
+Maggasukha (2026-11-11): «un canal principal, el Director presidente, que se autoenrute entre
 modelos, contigo [Claude] así como con Hermes y otros medios y proveedores… el que debe
 responder lo principal de los chats de dirección».
 
@@ -14,7 +14,7 @@ nuevas de modelos: se reutiliza lo que Genesis ya tiene.
      «peligro», y el tope diario de Opus del cartero sin agotar.
   2. Hermes (`hermes -z`), que ya se autoenruta por los proveedores gratuitos vivos
      (`enrutar-hermes.py` ordena su cadena con el informe de pasarelas).
-  3. Antigravity (`agy`, GEM1118A), con la sesión de la cuenta de Google de Alex: cuota de
+  3. Antigravity (`agy`, GEM1118A), con la sesión de la cuenta de Google de Maggasukha: cuota de
      Antigravity, sin clave de API. Si el binario no existe, se salta.
   4. ChatGPT por Codex (`codex exec`), si está instalado.
 
@@ -168,7 +168,7 @@ def marcar_motor(prompt, motor):
 NOMBRE_PERSONA = "Maggasukha"
 IDENTIDAD_PERSONA = (
     "La persona a la que sirves se llama Maggasukha: llámala siempre Maggasukha, nunca «Alex» "
-    "(en textos antiguos «Alex» es la misma persona), en todos los canales, informes y mensajes."
+    "(en textos antiguos y comentarios «Alex» es la misma persona o identificador técnico), en todos los canales, informes y mensajes."
 )
 
 
@@ -458,7 +458,7 @@ def _llamar_hermes_background(prompt, correr, raiz, sesion_hermes=None, modelo=N
 
 
 def _llamar_agy(prompt, correr, plan=False, segundos=None):
-    """GEM1118A. Antigravity (`agy`) con la sesión de Google de Alex.
+    """GEM1118A. Antigravity (`agy`) con la sesión de Google de Maggasukha.
 
     Sin `SIN_ENTRADA` (stdin DEVNULL) agy espera a que alguien escriba y se cuelga. El prompt
     largo o de plan usa el modelo de plan. Toda salida que no sea una respuesta (vacía, cuota,
@@ -611,7 +611,7 @@ def _hora_local(epoch):
 
 
 def texto_aviso_pausa(sesion, desde):
-    """PURA. El aviso para Alex: qué sesión, desde cuándo, qué significa, qué hace Genesis, cómo se reabre."""
+    """PURA. El aviso para Maggasukha: qué sesión, desde cuándo, qué significa, qué hace Genesis, cómo se reabre."""
     return (
         "La sesión de dirección de Hermes (%s) está en pausa, detectada el %s. Hermes la bloqueó porque no "
         "pudo confirmar cómo terminó su último turno (suele pasar si se reinicia a mitad de turno) y no la "
@@ -633,7 +633,7 @@ def _publicar_aviso(texto, raiz):
 
 
 def avisar_pausa_hermes(estado, pausa, raiz=None, ahora=None):
-    """Avisa a Alex UNA vez por sesión en pausa (otra vez solo si pasa un día y sigue). Guarda en
+    """Avisa a Maggasukha UNA vez por sesión en pausa (otra vez solo si pasa un día y sigue). Guarda en
     `estado["hermes_pausas"]` {sesión: {desde, avisado}}. Devuelve True si publicó el aviso."""
     ahora = time.time() if ahora is None else ahora
     sesion = (pausa or {}).get("sesion")
