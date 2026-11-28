@@ -8,7 +8,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Settings, Pencil, Unlink2, Wifi, WifiOff, Monitor, Smartphone, Server, Laptop, Tablet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -100,10 +100,258 @@ export function detectarOlvidadas(ns: readonly Neuron[], ahora: number): Neuron[
   return ns.filter((n) => !n.isThisDevice && ahora - Math.max(msDe(n), Date.parse(n.created_at ?? "") || 0) > DIAS_OLVIDADA * DIA_MS);
 }
 
-/* ───────────── Interfaz ───────────── */
+/* ───────────── Iconos de tipo ───────────── */
+
+const KIND_ICONS = {
+  desktop: Monitor,
+  laptop: Laptop,
+  mobile: Smartphone,
+  tablet: Tablet,
+  server: Server,
+  other: Monitor,
+} as const;
+
+function KindIcon({ kind }: { kind: Neuron["kind"] }) {
+  const Icon = KIND_ICONS[kind as keyof typeof KIND_ICONS] ?? Monitor;
+  return <Icon className="w-5 h-5 text-emerald-300" aria-hidden />;
+}
+
+/* ───────────── Tarjeta de neurona rediseñada (CER1128A) ───────────── */
+
+interface NeuronaTarjetaProps {
+  neurona: Neuron;
+  ahora: number;
+  seleccionada: boolean;
+  onAlternar: (id: string) => void;
+  onAbrirFicha: (id: string) => void;
+  onAjustes: (id: string) => void;
+  onRenombrar: (id: string) => void;
+  onDesvincular: (id: string, aparatoId: string) => void;
+}
+
+function NeuronaTarjeta({
+  neurona: n,
+  ahora,
+  seleccionada,
+  onAlternar,
+  onAbrirFicha,
+  onAjustes,
+  onRenombrar,
+  onDesvincular,
+}: NeuronaTarjetaProps) {
+  const aps = aparatosDe(n.capabilities);
+  const esEste = n.isThisDevice === true;
+
+  const syncGeneral = n.online ? "En línea" : `Último visto ${tiempoRelativo(n.last_seen_at, ahora)}`;
+
+  return (
+    <li
+      className="
+        flex flex-col h-full
+        rounded-2xl border border-white/15 bg-white/5 p-3
+        transition-all duration-200 ease-out
+        hover:border-white/25 hover:bg-white/7.5
+        focus-within:ring-2 focus-within:ring-emerald-400/30 focus-within:border-emerald-400/30
+        data-testid='neurona-item'
+      "
+    >
+      <div className="flex items-start gap-3 min-w-0 flex-1">
+        <Checkbox
+          checked={seleccionada}
+          onCheckedChange={() => onAlternar(n.id)}
+          aria-label={`Elegir ${n.name}`}
+          className="mt-1 shrink-0"
+        />
+        <button
+          type="button"
+          className="min-w-0 flex-1 cursor-pointer text-left focus:outline-none focus:ring-0"
+          onClick={() => onAbrirFicha(n.id)}
+        >
+          <div className="flex items-start gap-2 min-w-0">
+            <span className="grid place-items-center w-9 h-9 rounded-xl bg-black/30 border border-white/10 shrink-0">
+              <KindIcon kind={n.kind} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h3 className="font-semibold text-white leading-snug line-clamp-2 text-sm min-h-[2.5rem]">
+                {n.name}
+              </h3>
+              <p className="text-[11px] text-white/60 mt-0.5 font-mono">
+                {n.capabilities.platform} · {n.kind}{n.capabilities.browser ? ` · ${n.capabilities.browser}` : ""}
+              </p>
+            </div>
+          </div>
+
+          {/* Estado de la neurona (en línea / desconectada / este aparato) */}
+          <div className="flex items-center gap-1.5 mt-2 shrink-0">
+            <span
+              className={`
+                size-2 rounded-full shrink-0
+                ${n.online ? "bg-emerald-400 animate-pulse" : "bg-zinc-500"}
+                ${esEste ? "ring-2 ring-emerald-400/50" : ""}
+              `}
+              aria-hidden="true"
+            />
+            <span className="text-[11px] font-medium text-white/80">
+              {esEste ? "Este aparato" : n.online ? "En línea" : "Desconectada"}
+            </span>
+          </div>
+        </button>
+
+        {/* Acciones visibles por tarjeta */}
+        <div className="flex flex-col gap-1 shrink-0 ml-2" role="group" aria-label={`Acciones para ${n.name}`}>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="
+              cursor-pointer h-8 min-h-[40px] min-w-[40px] px-2
+              text-[11px] font-medium text-white/70 hover:text-white
+              hover:bg-white/5 transition-colors duration-150
+              focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:ring-offset-2 focus:ring-offset-black/50
+              justify-start gap-1.5
+              @media (prefers-reduced-motion: reduce) { transition: none; }
+            "
+            onClick={(e) => { e.stopPropagation(); onAjustes(n.id); }}
+            aria-label={`Ajustes de ${n.name}`}
+          >
+            <Settings className="w-4 h-4 shrink-0" aria-hidden />
+            <span className="hidden sm:inline">Ajustes</span>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="
+              cursor-pointer h-8 min-h-[40px] min-w-[40px] px-2
+              text-[11px] font-medium text-white/70 hover:text-white
+              hover:bg-white/5 transition-colors duration-150
+              focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:ring-offset-2 focus:ring-offset-black/50
+              justify-start gap-1.5
+              @media (prefers-reduced-motion: reduce) { transition: none; }
+            "
+            onClick={(e) => { e.stopPropagation(); onRenombrar(n.id); }}
+            aria-label={`Renombrar ${n.name}`}
+          >
+            <Pencil className="w-4 h-4 shrink-0" aria-hidden />
+            <span className="hidden sm:inline">Renombrar</span>
+          </Button>
+          {aps.length > 1 && aps.map((ap) => (
+            <Button
+              key={ap.id}
+              variant="ghost"
+              size="sm"
+              className="
+                cursor-pointer h-8 min-h-[40px] min-w-[40px] px-2
+                text-[11px] font-medium text-red-400/80 hover:text-red-300
+                hover:bg-red-500/10 transition-colors duration-150
+                focus:outline-none focus:ring-2 focus:ring-red-400/40 focus:ring-offset-2 focus:ring-offset-black/50
+                justify-start gap-1.5
+                @media (prefers-reduced-motion: reduce) { transition: none; }
+              "
+              onClick={(e) => { e.stopPropagation(); onDesvincular(n.id, ap.id); }}
+              aria-label={`Desvincular aparato ${ap.nombre || ap.idUnico || idUnicoPorDefecto(ap)} de ${n.name}`}
+            >
+              <Unlink2 className="w-4 h-4 shrink-0" aria-hidden />
+              <span className="hidden sm:inline">Desvincular</span>
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      {/* Aparatos: cada uno en su propia fila */}
+      {aps.length > 0 && (
+        <div className="mt-3 space-y-2 border-t border-white/5 pt-3" role="list" aria-label="Aparatos de esta neurona">
+          {aps.map((ap) => {
+            const sync = estadoSyncAparato(ap, { ahora, presente: n.online });
+            const color = colorAparatoDe(ap);
+            const idUnico = ap.idUnico || idUnicoPorDefecto(ap);
+            return (
+              <div
+                key={ap.id}
+                className="
+                  flex items-center gap-2
+                  rounded-lg bg-black/20 border border-white/5 p-2
+                  transition-colors duration-150
+                  hover:bg-black/30 hover:border-white/10
+                  @media (prefers-reduced-motion: reduce) { transition: none; }
+                "
+                role="listitem"
+              >
+                <span
+                  className="size-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: color }}
+                  aria-hidden="true"
+                />
+                <span className="text-[11px] font-medium text-white/90 min-w-0 truncate">
+                  {ap.nombre || "Aparato sin nombre"}
+                </span>
+                <span className="text-[11px] font-mono text-white/50 shrink-0">@{idUnico}</span>
+                <span className="text-[11px] text-white/40 shrink-0 min-w-0 truncate max-w-[140px]">
+                  {ap.equipo || ap.so || ap.medio || "—"}
+                </span>
+                <span
+                  className={`
+                    ml-auto text-[11px] font-medium shrink-0 whitespace-nowrap
+                    ${sync.estado === "activa" ? "text-emerald-300" :
+                      sync.estado === "pendiente" ? "text-amber-300" :
+                      "text-zinc-400"}
+                  `}
+                >
+                  {sync.etiqueta}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Badge de estado general (visible en vista lista) */}
+      <div className="mt-3 pt-2 border-t border-white/5 flex items-center justify-between">
+        <Badge
+          variant={n.online ? "default" : "outline"}
+          className={`
+            text-[10px] gap-1
+            ${esEste ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/30" :
+              n.online ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/30" :
+              "bg-zinc-500/10 text-zinc-400 border-zinc-500/30"}
+          `}
+        >
+          <span
+            className={`
+              size-1.5 rounded-full
+              ${n.online ? "bg-emerald-400 animate-pulse" : "bg-zinc-500"}
+            `}
+            aria-hidden="true"
+          />
+          {esEste ? "Este aparato" : n.online ? "En línea" : "Desconectada"}
+        </Badge>
+        <span className="text-[10px] text-white/40 font-mono">{n.id.slice(0, 8)}…</span>
+      </div>
+    </li>
+  );
+}
+
+function tiempoRelativo(iso?: string, ahora = Date.now()): string {
+  if (!iso) return "sin registro";
+  const ms = ahora - Date.parse(iso);
+  if (!Number.isFinite(ms) || ms < 45_000) return "ahora mismo";
+  const min = Math.floor(ms / 60_000);
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `hace ${h} h`;
+  const d = Math.floor(h / 24);
+  return `hace ${d} día${d === 1 ? "" : "s"}`;
+}
+
+/* ───────────── Interfaz principal ───────────── */
 
 type Accion = "apagar" | "archivar" | "fusionar";
-const FILTROS: [FiltroNeuronas, string][] = [["todas", "Todas"], ["en-linea", "En línea"], ["este-aparato", "Este aparato"], ["servidores", "Servidores"], ["moviles", "Móviles"], ["desconectadas", "Desconectadas"]];
+const FILTROS: [FiltroNeuronas, string][] = [
+  ["todas", "Todas"],
+  ["en-linea", "En línea"],
+  ["este-aparato", "Este aparato"],
+  ["servidores", "Servidores"],
+  ["moviles", "Móviles"],
+  ["desconectadas", "Desconectadas"],
+];
 const TEXTO_ACCION: Record<Accion, string> = {
   apagar: "Se apagarán los permisos de estas neuronas. Nada se borra.",
   archivar: "Se archivarán estas neuronas. Nada se borra y se pueden recuperar.",
@@ -111,7 +359,14 @@ const TEXTO_ACCION: Record<Accion, string> = {
 };
 const selectCls = "h-9 cursor-pointer rounded-lg border border-white/15 bg-black/30 px-2 text-sm text-white";
 
-export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarPermisos, onArchivar, onFusionar }: NeuronasListaProps) {
+export default function NeuronasLista({
+  neuronas,
+  ahora,
+  onAbrirFicha,
+  onApagarPermisos,
+  onArchivar,
+  onFusionar,
+}: NeuronasListaProps) {
   const [q, setQ] = useState("");
   const [filtro, setFiltro] = useState<FiltroNeuronas>("todas");
   const [grupo, setGrupo] = useState<AgruparPor>("ninguno");
@@ -121,13 +376,15 @@ export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarP
   const [asistente, setAsistente] = useState(false);
   const [pendiente, setPendiente] = useState<{ accion: Accion; ids: string[] } | null>(null);
 
+  const ahoraReal = ahora ?? Date.now();
+
   const visibles = useMemo(
     () => ordenar(neuronas.filter((n) => pasaFiltro(n, filtro) && pasaBusqueda(n, q)), orden),
     [neuronas, filtro, q, orden],
   );
   const grupos = useMemo(() => agrupar(visibles, grupo), [visibles, grupo]);
   const duplicadas = useMemo(() => detectarDuplicadas(neuronas), [neuronas]);
-  const olvidadas = useMemo(() => detectarOlvidadas(neuronas, ahora ?? Date.now()), [neuronas, ahora]);
+  const olvidadas = useMemo(() => detectarOlvidadas(neuronas, ahoraReal), [neuronas, ahoraReal]);
   const nombreDe = (id: string) => neuronas.find((n) => n.id === id)?.name ?? id;
 
   const alternar = (id: string) => setSel((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]));
@@ -155,7 +412,13 @@ export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarP
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[13rem] flex-1">
           <Search className="pointer-events-none absolute left-2 top-2.5 h-4 w-4 text-white/50" aria-hidden />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar neurona, sistema o navegador" aria-label="Buscar neuronas" className="pl-8" />
+          <Input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Buscar neurona, sistema o navegador"
+            aria-label="Buscar neuronas"
+            className="pl-8"
+          />
         </div>
         <select aria-label="Agrupar" className={selectCls} value={grupo} onChange={(e) => setGrupo(e.target.value as AgruparPor)}>
           <option value="ninguno">Sin agrupar</option>
@@ -221,36 +484,29 @@ export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarP
       {grupos.map((g) => (
         <section key={g.titulo || "todas"} aria-label={g.titulo || "Neuronas"} className="space-y-2">
           {g.titulo && <h3 className="text-xs font-semibold uppercase tracking-wide text-white/60">{g.titulo} · {g.items.length}</h3>}
-          <ul className={vista === "rejilla" ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "space-y-2"}>
+          <ul className={vista === "rejilla" ? "grid gap-3 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3" : "space-y-2"}>
             {g.items.map((n) => (
-              <li key={n.id} className="flex items-start gap-3 rounded-2xl border border-white/15 bg-white/5 p-3" data-testid="neurona-item">
-                <Checkbox checked={sel.includes(n.id)} onCheckedChange={() => alternar(n.id)} aria-label={`Elegir ${n.name}`} className="mt-1" />
-                <button type="button" className="min-w-0 flex-1 cursor-pointer text-left" onClick={() => onAbrirFicha(n.id)}>
-                  <span className="block truncate font-semibold text-white">{n.name}</span>
-                  <span className="block truncate text-xs text-white/60">{n.capabilities.platform} · {n.kind}{n.capabilities.browser ? ` · ${n.capabilities.browser}` : ""}</span>
-                  {(() => {
-                    const aps = aparatosDe(n.capabilities);
-                    if (aps.length === 0) return null;
-                    return (
-                      <span className="mt-1 flex flex-wrap items-center gap-1">
-                        {aps.slice(0, 3).map((ap) => {
-                          const sync = estadoSyncAparato(ap, { ahora: ahora ?? Date.now(), presente: n.online });
-                          return (
-                            <span key={ap.id} className="inline-flex max-w-full items-center gap-1 rounded-full border border-white/15 bg-black/30 px-1.5 py-px text-[10px] text-white/80">
-                              <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: colorAparatoDe(ap) }} aria-hidden />
-                              <span className="truncate font-mono">@{ap.idUnico || idUnicoPorDefecto(ap)}</span>
-                              <span className={sync.estado === "activa" ? "text-emerald-300" : sync.estado === "pendiente" ? "text-amber-200" : "text-white/50"}>
-                                {sync.estado === "activa" ? "✓" : "⏳"}
-                              </span>
-                            </span>
-                          );
-                        })}
-                      </span>
-                    );
-                  })()}
-                </button>
-                <Badge variant={n.online ? "default" : "outline"}>{n.isThisDevice ? "Este aparato" : n.online ? "En línea" : "Desconectada"}</Badge>
-              </li>
+              <NeuronaTarjeta
+                key={n.id}
+                neurona={n}
+                ahora={ahoraReal}
+                seleccionada={sel.includes(n.id)}
+                onAlternar={alternar}
+                onAbrirFicha={onAbrirFicha}
+                onAjustes={(id) => {
+                  // Por ahora abre la ficha; el panel maneja los ajustes
+                  onAbrirFicha(id);
+                }}
+                onRenombrar={(id) => {
+                  // Por ahora abre la ficha; el panel maneja el renombrado
+                  onAbrirFicha(id);
+                }}
+                onDesvincular={(neuronaId, aparatoId) => {
+                  // La desvinculación real se hace desde el panel (neuronas-panel.tsx)
+                  // Aquí solo avisamos al padre via onAbrirFicha para que abra la ficha
+                  onAbrirFicha(neuronaId);
+                }}
+              />
             ))}
           </ul>
         </section>
