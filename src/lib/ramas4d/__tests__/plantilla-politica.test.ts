@@ -53,6 +53,22 @@ describe('brilloDeVotos', () => {
     expect(brilloDeVotos(0, 10, 0)).toBeCloseTo(0.1);
     expect(brilloDeVotos(100, 100, 50)).toBeCloseTo(0.5);
   });
+
+  it('nunca devuelve valores > 1 (limitar01 funciona)', () => {
+    const casos = [
+      [0, 0, 100],
+      [100, 0, 100],
+      [0, 100, 100],
+      [100, 0, 0],
+      [50, 50, 50],
+      [200, 0, 200],
+    ];
+    for (const [aFavor, enContra, abstencion] of casos) {
+      const brillo = brilloDeVotos(aFavor, enContra, abstencion);
+      expect(brillo).toBeGreaterThanOrEqual(0);
+      expect(brillo).toBeLessThanOrEqual(1);
+    }
+  });
 });
 
 describe('tipoDeFase', () => {
