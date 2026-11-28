@@ -70,7 +70,7 @@ describe('tipoDeFase', () => {
 describe('siguientePasoRecomendado', () => {
   it('elige la primera propuesta en fase "propuesta" con enmiendas pendientes', () => {
     const propuestas = [
-      propuesta({ id: 'p1', titulo: 'P1', fase: 'enmienda', enmiendas: [enmienda('e1', 'p1', 'pendiente')] }),
+      propuesta({ id: 'p1', titulo: 'P1', fase: 'enmienda', enmiendas: ['e1'] }),
       propuesta({ id: 'p2', titulo: 'P2', fase: 'propuesta' }),
     ];
     expect(siguientePasoRecomendado(propuestas)).toBe('p2');
