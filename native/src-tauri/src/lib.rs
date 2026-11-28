@@ -92,6 +92,9 @@ mod disco;
 // ALC1125B: almacenes — detección nativa de medios de almacenamiento (macOS, Linux, Windows, Android).
 mod almacenes_logica;
 mod almacenes;
+// ALC1125H-d1: almacenes — formatear, montar y desmontar medios (parte 1 de 3).
+mod almacenes_formatear_logica;
+mod almacenes_formatear;
 // (EFI1119B) Estado de energía del aparato (batería, ahorro, temperatura) para el modo «auto».
 mod energia;
 // (WFD1108A) Enlace Wi-Fi directo entre neuronas, sin router (architecture/wifi-directo.md).
@@ -966,6 +969,11 @@ macro_rules! registrar_comandos {
                 nativa::carpetas_nas,
                 nativa::nas_leer,
                 almacenes::almacenes_listar,
+                almacenes_formatear::almacenes_formatos_disponibles,
+                almacenes_formatear::almacenes_informacion,
+                almacenes_formatear::almacenes_formatear,
+                almacenes_formatear::almacenes_montar,
+                almacenes_formatear::almacenes_desmontar,
                 malla_local::malla_local_enviar,
                 malla_local::malla_local_estado,
                 malla_local::malla_local_recibidos,

@@ -110,6 +110,12 @@ const COMANDOS_APP: &[&str] = &[
     "nas_listar",
     "nas_leer",
     "almacenes_listar",
+    // ALC1125H-d1: almacenes — formatear, montar y desmontar medios (parte 1 de 3)
+    "almacenes_formatos_disponibles",
+    "almacenes_informacion",
+    "almacenes_formatear",
+    "almacenes_montar",
+    "almacenes_desmontar",
     "malla_local_enviar",
     "malla_local_estado",
     "malla_local_recibidos",
