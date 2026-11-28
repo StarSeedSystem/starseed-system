@@ -59,11 +59,11 @@ class PruebasTareas(unittest.TestCase):
         self.assertLessEqual(len(t["prompt"]), 1500 + 700)
 
     def test_tope_de_tres(self):
-        txt = "".join("x\ty\tz src/a%d.ts(1,1): error TS1000: m\n" % i for i in range(8))
+        txt = "".join("x\ty\t2026-11-28T10:00:00Z src/a%d.ts(1,1): error TS1000: m\n" % i for i in range(8))
         self.assertEqual(len(c.tareas_de(c.fallos_de_registro(txt), "abc", AHORA)), 3)
 
     def test_ids_distintos(self):
-        txt = "".join("x\ty\tz src/a%d.ts(1,1): error TS1000: m\n" % i for i in range(3))
+        txt = "".join("x\ty\t2026-11-28T10:00:00Z src/a%d.ts(1,1): error TS1000: m\n" % i for i in range(3))
         ids = [t["id"] for t in c.tareas_de(c.fallos_de_registro(txt), "abc", AHORA)]
         self.assertEqual(len(set(ids)), 3)
 
