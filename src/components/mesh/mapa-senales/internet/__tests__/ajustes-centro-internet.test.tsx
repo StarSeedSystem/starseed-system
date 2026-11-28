@@ -46,9 +46,13 @@ vi.mock("@/lib/malla/internet/ajustes-banco", () => ({
   calcularRestanteHoyMb: () => 100,
 }));
 
-vi.mock("@/lib/neurons/neurons", () => ({
+// (DIR1128A) Se parte del módulo real: un mock cerrado se rompía cada vez que `ajustes-centro` usaba un export nuevo
+// (`nombreEsteAparato`, identidad de dos niveles) y dejaba la CI en rojo sin que el cambio tuviera nada que ver.
+vi.mock("@/lib/neurons/neurons", async (original) => ({
+  ...(await original<typeof import("@/lib/neurons/neurons")>()),
   setNeuronName: vi.fn(),
   thisDeviceId: () => "device-1",
+  listNeurons: vi.fn(async () => []),
 }));
 
 vi.mock("@/lib/malla/internet/conexion-limitada", () => ({

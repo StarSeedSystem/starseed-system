@@ -210,11 +210,9 @@ mod terminal_remota_logica; // TRM1125B
 mod ayudante_macos; // TRM1125C
 #[cfg(any(target_os = "macos", test))]
 mod ayudante_macos_logica; // TRM1125C
-// (TRM1125G) Ayudante privilegiado Windows: servicio Windows con UAC y órdenes tipadas.
-#[cfg(target_os = "windows")]
-mod ayudante_windows; // TRM1125G
-#[cfg(any(target_os = "windows", test))]
-mod ayudante_windows_logica; // TRM1125G
+// (TRM1125G · DIR1128A) El ayudante de Windows (servicio con UAC) NO se compila ni se registra todavía: llegó a medias
+// (sin su binario `ayudante.exe`, sin permisos en build.rs y sin compilarse nunca en Windows) y rompía el contrato
+// nativo y la compilación de la .69. Sus fuentes siguen en src/ayudante_windows*.rs para terminarlo por las puertas.
 // ORD1114Q: control entre mis neuronas, lado nativo (sesión, indicador, parada y registro encadenado).
 mod control_ajustes; // CTL1117H
 mod control_neuronas; // ORD1114Q
@@ -974,6 +972,7 @@ macro_rules! registrar_comandos {
                 almacenes_formatear::almacenes_formatear,
                 almacenes_formatear::almacenes_montar,
                 almacenes_formatear::almacenes_desmontar,
+                almacenes_formatear::almacenes_renombrar,
                 malla_local::malla_local_enviar,
                 malla_local::malla_local_estado,
                 malla_local::malla_local_recibidos,
@@ -1100,14 +1099,6 @@ macro_rules! registrar_comandos {
         ayudante_macos::ayudante_estado, // TRM1125C (estado del ayudante)
         #[cfg(target_os = "macos")]
         ayudante_macos::ayudante_ejecutar, // TRM1125C (ejecutar orden tipada)
-        #[cfg(target_os = "windows")]
-        ayudante_windows::ayudante_instalar, // TRM1125G (instalar servicio Windows con UAC)
-        #[cfg(target_os = "windows")]
-        ayudante_windows::ayudante_desinstalar, // TRM1125G (desinstalar servicio Windows)
-        #[cfg(target_os = "windows")]
-        ayudante_windows::ayudante_estado, // TRM1125G (estado del ayudante)
-        #[cfg(target_os = "windows")]
-        ayudante_windows::ayudante_ejecutar, // TRM1125G (ejecutar orden tipada)
         acceso_equipo::acceso_equipo_estado, // SEG1111U
         acceso_equipo::acceso_equipo_pedir, // SEG1111U
         acceso_equipo::acceso_equipo_revocar, // SEG1111U

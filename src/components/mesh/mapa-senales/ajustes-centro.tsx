@@ -373,12 +373,15 @@ export function AjustesNeurona({ centro, neuronaId, verPublicos, onVerPublicos, 
 
   return (
     <section aria-label="Ajustes de mi neurona" data-testid="ajustes-neurona" className="space-y-2.5 rounded-2xl border border-white/10 bg-black/30 p-2.5">
-      {cargandoAparatos ? (
-        <div className="flex items-center gap-1.5 text-[11px] text-white/60">
+      {/* (DIR1128A) Los ajustes NO esperan a la red: antes todo el bloque (nombre, identidad del aparato) quedaba detrás
+          de «Cargando aparatos…» hasta que respondía la lista de neuronas; sin conexión o con la red lenta no se veía nada. */}
+      {cargandoAparatos && (
+        <div className="flex items-center gap-1.5 text-[11px] text-white/60" data-testid="cargando-aparatos">
           <div className="h-3 w-3 animate-pulse rounded-full bg-sky-400/50" aria-hidden />
           Cargando aparatos…
         </div>
-      ) : (
+      )}
+      {(
         <>
           {variosAparatos && (
             <div className="rounded-xl border border-amber-400/35 bg-amber-500/10 p-2.5 space-y-2">

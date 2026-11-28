@@ -149,7 +149,7 @@ mod pruebas {
         }
     }
 
-#[test]
+    #[test]
     fn desmontar_rechaza_punto_vacio() {
         let resultado = desmontar("");
         assert!(!resultado.ok);
@@ -191,5 +191,4 @@ mod pruebas {
         assert!(resultado.mensaje.contains("Renombrar"));
         assert_eq!(resultado.nuevo_nombre, Some("NuevoNombre".to_string()));
     }
-}
 }
