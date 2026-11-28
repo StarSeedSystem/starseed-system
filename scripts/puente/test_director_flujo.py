@@ -170,7 +170,7 @@ class TestDiagnosticar(_Aislado, unittest.TestCase):
         causa, remedio, motivo = DF.diagnosticar(f)
         self.assertEqual(causa, DF.CAUSA_ESPERA_ALEX)
         self.assertEqual(remedio, DF.REMEDIO_ALEX)
-        self.assertIn("decisión de Alex", motivo)
+        self.assertIn("decisión de Maggasukha", motivo)
 
     def test_espera_alex_con_listas_no_es_causa(self):
         f = self.foto(espera_alex=3, listas=["T1"])
