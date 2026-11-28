@@ -63,7 +63,6 @@ describe("aparatoDeSesion — casa una sesión con el aparato físico más proba
             n: "Caja Estudio",
             idUnico: "box-01",
             color: "#0091ff",
-            huella: null,
             equipo: "Custom PC",
             so: "Linux",
             ts: ahora - 15_000,
