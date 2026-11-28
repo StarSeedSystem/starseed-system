@@ -81,7 +81,7 @@ function estadoAleatorio(): EstadoProceso {
   return estados[Math.floor(Math.random() * estados.length)];
 }
 
-function crearProcesosGenesis(): ProcesoData[] {
+export function crearProcesosGenesis(): ProcesoData[] {
   const ahora = Date.now();
   return [
     {
@@ -155,7 +155,7 @@ function crearProcesosGenesis(): ProcesoData[] {
   ];
 }
 
-function crearProcesosPoliGenesis(): ProcesoData[] {
+export function crearProcesosPoliGenesis(): ProcesoData[] {
   const ahora = Date.now();
   return [
     {
@@ -236,7 +236,7 @@ function crearProcesosPoliGenesis(): ProcesoData[] {
   ];
 }
 
-function crearProcesosMetaGenesis(): ProcesoData[] {
+export function crearProcesosMetaGenesis(): ProcesoData[] {
   const ahora = Date.now();
   return [
     {
