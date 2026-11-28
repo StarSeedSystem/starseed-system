@@ -1,0 +1,39 @@
+# Dirección de MetaGenesis · avisos al canal principal SIN la Mac (DIR1128E · 28-11-2026)
+#
+# Por qué: el 28-11 la sesión de la dirección perdió el enlace con la Mac y el aviso de la .70 no salió hasta que
+# volvió. El guion que publica en el canal y la clave del bot vivían solo en la Mac.
+# Cómo: quien tenga permiso de escritura deja un archivo `avisos/<fecha>-<id>.json` en ESTA rama y este flujo lo
+# publica con el bot del canal principal. Solo corre con la cuenta de Maggasukha; la clave está en el entorno
+# «direccion», que solo admite esta rama.
+name: dirección · aviso al canal principal (sin la Mac)
+
+on:
+  push:
+    branches: ['direccion/salida']
+    paths: ['avisos/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: direccion-aviso
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    # Solo la cuenta del dueño: ni los agentes del enjambre en Actions ni nadie más publican como la dirección.
+    if: github.actor == 'alexbordongarrigos'
+    runs-on: ubuntu-latest
+    environment: direccion
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publicar los avisos nuevos
+        env:
+          DIRECCION_BOT_TOKEN: ${{ secrets.TELEGRAM_MAGGACORTEX_BOT_TOKEN }}
+          DIRECCION_CHAT_ID: ${{ secrets.TELEGRAM_MAGGACORTEX_CHAT_ID }}
+          ANTES: ${{ github.event.before }}
+          DESPUES: ${{ github.sha }}
+        run: python3 .github/scripts/publicar_avisos.py
