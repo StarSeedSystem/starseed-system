@@ -1,6 +1,8 @@
 import { crearVariacionPublica } from '../variaciones/fuentes';
 
 export const CLAVE_VISTAS = 'starseed.ramas4d.vistas.v1';
+/** Aviso local al guardar (como el Mausbot): la interfaz y el sincronizador de la cuenta se enteran. */
+export const EVENTO_VISTAS = 'starseed:ramas4d-vistas';
 export const PLANTILLAS = ['educacion', 'cerebros', 'politica', 'cultura', 'ia', 'creacion', 'metagenesis'] as const;
 export const PERSPECTIVAS = ['yo', 'grupo', 'comunidad', 'neurona'] as const;
 export const FONDOS = ['noche', 'aurora', 'cristal', 'vacio'] as const;
@@ -113,7 +115,10 @@ export function leerAlmacen(): AlmacenVistas {
 export function guardarVista(vista: VistaGuardada): AlmacenVistas {
   const almacen = leerAlmacen();
   almacen.vistas[`${vista.ambito}:${vista.idAmbito}`] = vista;
-  if (typeof window !== 'undefined') window.localStorage.setItem(CLAVE_VISTAS, serializarAlmacen(almacen));
+  if (typeof window !== 'undefined') {
+    window.localStorage.setItem(CLAVE_VISTAS, serializarAlmacen(almacen));
+    window.dispatchEvent(new Event(EVENTO_VISTAS));
+  }
   return almacen;
 }
 export function configuracionPublica(config: VistaConfig): VistaConfig { return normalizarConfig(config); }
