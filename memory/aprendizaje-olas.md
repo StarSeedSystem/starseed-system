@@ -7710,3 +7710,23 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `ALC1125E-d1` — otra cosa
 - `TRM1125C-d1` — otra cosa
 - `NOM1125A-d1` — otra cosa
+
+## 2026-11-28 20:46 · relevo-oracle-a1-cd000b
+
+**Lo que se pidió.** Mac 13 GB de 228,3 · Maggabox 397 GB de 453 · A1 9,1 · Drive 0 de 2048
+
+**Resultado.** 0 de 8 integradas. 8 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 8 tareas se fueron por lo mismo — no escribió nada (MED1126A-d1-d3, MV1125Zb-d1b-d2, MV1125Zb-d2, MV1125Mb-d2s, MV1125Mb-d1b-d3, MV1125Qb-d3). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 8 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `MED1126A-d1-d3` — no escribió nada
+- `MV1125Zb-d1b-d2` — no escribió nada
+- `MV1125Zb-d2` — no escribió nada
+- `MV1125Mb-d2s` — no escribió nada
+- `MV1125Mb-d1b-d3` — no escribió nada
+- `MV1125Qb-d3` — no escribió nada
+- `ALC1125H-d3` — no escribió nada
+- `NOM1125A-d5` — no escribió nada
