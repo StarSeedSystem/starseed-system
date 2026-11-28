@@ -9,3 +9,4 @@ export * from "./manifiesto";
 export * from "./ubicaciones";
 export * from "./sugerencias";
 export * from "./formateo";
+export * from "./reglas-comunidad";
