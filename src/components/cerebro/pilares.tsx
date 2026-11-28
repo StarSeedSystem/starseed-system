@@ -10,6 +10,7 @@
  *   Nada de `truncate`, `line-clamp` ni `whitespace-nowrap` (lo vigila textos-no-cortados.test.ts).
  */
 
+import { useEffect, useRef, useState } from "react";
 import type { ComponentType } from "react";
 import { Activity, Check, Cpu, Drama, FileText, Plug, Sparkles, Wand2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -65,29 +66,82 @@ export interface RejillaPilaresProps {
 }
 
 export function RejillaPilares({ activo, onElegir, hayCerebro, contadores }: RejillaPilaresProps) {
+    const contenedorRef = useRef<HTMLDivElement>(null);
+    const botonesRefs = useRef<(HTMLButtonElement | null)[]>(new Array(PILARES.length).fill(null));
+    const haMontado = useRef(false);
+
+    // Roving tabindex: solo el activo tiene tabIndex=0, los demás -1
+    // Auto-focus del botón activo al montar y al cambiar de activo
+    useEffect(() => {
+        botonesRefs.current.forEach((btn, i) => {
+            if (!btn) return;
+            const esActivo = PILARES[i].id === activo;
+            btn.tabIndex = esActivo ? 0 : -1;
+            if (esActivo && !haMontado.current) {
+                btn.focus();
+                haMontado.current = true;
+            }
+        });
+    }, [activo]);
+
+    // Manejo de teclado para navegación con flechas
+    const onKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, indice: number) => {
+        const NAV = ["ArrowRight", "ArrowLeft", "Home", "End"];
+        if (!NAV.includes(e.key)) return;
+
+        const botones = botonesRefs.current.filter((b): b is HTMLButtonElement => b !== null);
+        if (botones.length === 0) return;
+
+        let siguiente = indice;
+        if (e.key === "ArrowRight") {
+            siguiente = (indice + 1) % botones.length;
+        } else if (e.key === "ArrowLeft") {
+            siguiente = (indice - 1 + botones.length) % botones.length;
+        } else if (e.key === "Home") {
+            siguiente = 0;
+        } else if (e.key === "End") {
+            siguiente = botones.length - 1;
+        }
+
+        e.preventDefault();
+        botones[siguiente]?.focus();
+        onElegir(PILARES[siguiente].id);
+    };
+
+    const setRef = (indice: number) => (el: HTMLButtonElement | null) => {
+        botonesRefs.current[indice] = el;
+    };
+
     return (
         <div
+            ref={contenedorRef}
             role="group"
             aria-label="Secciones del cerebro"
-            className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr))]"
+            className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
         >
-            {PILARES.map((p) => {
+            {PILARES.map((p, i) => {
                 const Icono = p.icono;
                 const esActivo = activo === p.id;
                 const atenuado = p.pideCerebro && !hayCerebro;
                 const cuenta = contadores?.[p.id];
+                const esPrincipal = p.id === "neuronas";
+
                 return (
                     <button
                         key={p.id}
+                        ref={setRef(i)}
                         type="button"
                         onClick={() => onElegir(p.id)}
+                        onKeyDown={(e) => onKeyDown(e, i)}
                         aria-pressed={esActivo}
+                        aria-current={esActivo ? "true" : undefined}
                         title={`${p.etiqueta}: ${p.descripcion}`}
                         className={cn(
                             "group flex min-w-0 flex-col gap-2 rounded-xl border p-4 text-left transition-all",
                             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
                             esActivo ? ACENTO[p.acento].activo : "border-white/10 bg-black/20 hover:bg-white/[0.04]",
                             atenuado && "opacity-60",
+                            esPrincipal && "lg:col-span-2",
                         )}
                     >
                         <span className="flex items-center gap-2">

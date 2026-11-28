@@ -42,8 +42,7 @@ import { AjustesCerebroContenido } from "@/components/cerebro/ajustes-cerebro-di
 import { ProcesosAjustesContenido } from "@/components/cerebro/procesos-ajustes";
 import PanelAjustesPilar, { seccionDesdeUrl as seccionAjustesDesdeUrl, type SeccionAjustesPilar } from "@/components/cerebro/panel-ajustes-pilar";
 import { NuevoCerebroPublico } from "@/components/cerebro/nuevo-cerebro-publico";
-import { RejillaPilares, PILARES, pilarDesdeUrl, type Pilar } from "@/components/cerebro/pilares";
-import { SectionTabs } from "@/components/ui/section-tabs";
+import { RejillaPilares, PILARES, pilarDesdeUrl, type Pilar, type DefinicionPilar } from "@/components/cerebro/pilares";
 import {
   AYUDA_PESTANA,
   cerebrosDePestana,
@@ -87,6 +86,105 @@ import { ShareAccessDialog } from "@/components/sharing/share-access-dialog";
 import { ShareToDialog } from "@/components/sharing/share-to-dialog";
 // Cápsula Memvid (MVD1027H2): ajustes de la cápsula del cerebro.
 import { CapsulaAjustes } from "@/components/memorias/capsula-ajustes";
+import type { MemoryViewId, MemoryListSub } from "@/components/cerebro/memory-views";
+import { LayoutDashboard, Cube, Cpu, Network, Sparkles, Wand2, FileText, Users, Plug, Activity, Drama } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+/** Pestañas de vista por pilar (role=tablist con roving tabindex). */
+interface VistasPilarProps {
+  pilar: Pilar;
+  activo: DefinicionPilar;
+  brainId: string | null;
+  memView: MemoryViewId;
+  memSub: MemoryListSub;
+  onMemViewChange: (view: MemoryViewId, sub: MemoryListSub) => void;
+}
+
+function VistasPilar({ pilar, activo, brainId, memView, memSub, onMemViewChange }: VistasPilarProps) {
+  const vistas = useMemo(() => {
+    const base: { value: string; label: string; icon: typeof LayoutDashboard; acento?: "cyan" | "violet" | "amber" | "emerald" | "fuchsia" | "sky" | "rose" }[] = [];
+    switch (pilar) {
+      case "neuronas":
+        base.push(
+          { value: "todas", label: "Vista completa", icon: LayoutDashboard, acento: "emerald" },
+          { value: "organos", label: "Órganos 2D/3D/4D", icon: Cube, acento: "emerald" },
+          { value: "aparatos", label: "Neuronas y aparatos", icon: Cpu, acento: "emerald" },
+          { value: "apps", label: "Otras apps", icon: Sparkles, acento: "emerald" },
+          { value: "modelos", label: "Modelos e IA local", icon: Network, acento: "emerald" }
+        );
+        break;
+      case "memoria":
+        base.push(
+          { value: "lista", label: "Lista", icon: FileText, acento: "cyan" },
+          { value: "2d", label: "2D", icon: LayoutDashboard, acento: "cyan" },
+          { value: "3d", label: "3D", icon: Cube, acento: "cyan" },
+          { value: "4d", label: "4D", icon: Cpu, acento: "cyan" },
+          { value: "fuentes", label: "Fuentes", icon: Sparkles, acento: "cyan" }
+        );
+        break;
+      case "habilidades":
+        base.push(
+          { value: "skills", label: "Skills", icon: Wand2, acento: "violet" },
+          { value: "plugins", label: "Plugins", icon: Sparkles, acento: "violet" },
+          { value: "agentes", label: "Agentes", icon: Network, acento: "violet" }
+        );
+        break;
+      case "contexto":
+        base.push(
+          { value: "sentidos", label: "Sentidos", icon: Sparkles, acento: "amber" },
+          { value: "emociones", label: "Emociones", icon: Drama, acento: "amber" },
+          { value: "proveedores", label: "Proveedores", icon: Network, acento: "amber" }
+        );
+        break;
+      case "egos":
+        base.push(
+          { value: "lista", label: "Personalidades", icon: Users, acento: "fuchsia" },
+          { value: "arquetipos", label: "Arquetipos", icon: Drama, acento: "fuchsia" }
+        );
+        break;
+      case "conectores":
+        base.push(
+          { value: "servicios", label: "Servicios", icon: Plug, acento: "sky" },
+          { value: "mcp", label: "MCP", icon: Network, acento: "sky" },
+          { value: "canales", label: "Canales", icon: Sparkles, acento: "sky" }
+        );
+        break;
+      case "procesos":
+        base.push(
+          { value: "agentes", label: "Agentes", icon: Activity, acento: "rose" },
+          { value: "sueños", label: "Sueños", icon: Sparkles, acento: "rose" },
+          { value: "descargas", label: "Descargas", icon: Network, acento: "rose" },
+          { value: "servidores", label: "Servidores", icon: Cpu, acento: "rose" }
+        );
+        break;
+    }
+    return base;
+  }, [pilar]);
+
+  if (vistas.length <= 1) return null;
+
+  const onValueChange = (value: string) => {
+    if (pilar === "memoria") {
+      const sub = memSub;
+      onMemViewChange(value as MemoryViewId, sub);
+    }
+  };
+
+  return (
+    <SectionTabs
+      ariaLabel={`Vistas de ${activo.etiqueta}`}
+      value={pilar === "memoria" ? memView : vistas[0].value}
+      onValueChange={onValueChange}
+      items={vistas.map((v) => ({
+        value: v.value,
+        label: v.label,
+        icon: v.icon,
+        accent: v.acento,
+      }))}
+      size="sm"
+    />
+  );
+}
 
 export default function CerebroHub() {
   const { rows: brains, loading, reload } = useRealtimeRows<Brain>(
@@ -530,31 +628,48 @@ export default function CerebroHub() {
       {/* ── Pilares: 7 botones sin texto cortado (CB1013A · contrato §3) ───── */}
       <RejillaPilares activo={pillar} onElegir={setPillar} hayCerebro={Boolean(activeBrain)} />
 
-      {/* CER1126A · ajustes del pilar activo, en el panel lateral común. */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-        <p className="text-xs leading-relaxed text-white/55">
-          Ajustes del pilar <span className="font-semibold text-white/80">{pilarActivo.etiqueta}</span>: general, privacidad y permisos, sincronía y avanzado, con búsqueda y enlace directo.
-        </p>
+      {/* ── Franja única de contexto: pestañas de vista (izq) + Ajustes (der) ──── */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/20 p-3">
+        {/* Pestañas de vista del pilar activo */}
+        <VistasPilar
+          pilar={pillar}
+          activo={pilarActivo}
+          brainId={activeBrain?.id ?? null}
+          memView={memView}
+          memSub={memSub}
+          onMemViewChange={onMemViewChange}
+        />
+
+        {/* Botón de ajustes del pilar activo */}
         <Button
           size="sm"
           variant="outline"
-          className="gap-1.5 border-white/15 text-white/80 cursor-pointer whitespace-normal h-auto"
+          className="gap-1.5 border-white/15 text-white/80 cursor-pointer whitespace-normal h-auto shrink-0"
           onClick={() => abrirAjustesPilar(pillar)}
           title={`Abrir los ajustes de ${pilarActivo.etiqueta}`}
         >
           <SlidersHorizontal className="w-4 h-4" />
           Ajustes de {pilarActivo.etiqueta}
         </Button>
-      </div>
 
-      {/* Mapa de interconexión */}
-      <div className="rounded-xl border border-white/10 bg-gradient-to-br from-cyan-500/[0.04] via-violet-500/[0.04] to-amber-500/[0.04] p-3">
-        <p className="text-[11px] text-white/45 text-center">
-          <span className="text-cyan-300">Memorias</span> escriben el programa →{" "}
-          <span className="text-violet-300">Habilidades</span> lo ejecutan →{" "}
-          <span className="text-amber-300">Contexto</span> aporta percepción real. Las tres se enlazan por el cerebro
-          seleccionado.
-        </p>
+        {/* Ayuda plegable: frase explicativa del mapa de interconexión */}
+        <details className="group shrink-0">
+          <summary className="cursor-pointer flex items-center gap-1.5 text-[11px] text-white/45 hover:text-white/70 list-none"
+            title="Memorias escriben el programa → Habilidades lo ejecutan → Contexto aporta percepción real. Las tres se enlazan por el cerebro seleccionado.">
+            <span className="text-cyan-300">Memorias</span> escriben el programa →
+            <span className="text-violet-300"> Habilidades</span> lo ejecutan →
+            <span className="text-amber-300"> Contexto</span> aporta percepción real.
+          </summary>
+          <div className="mt-2 rounded-xl border border-white/10 bg-black/30 p-3 text-[11px] text-white/55 leading-relaxed max-w-xs">
+            <p className="font-semibold text-white/70 mb-1">Mapa de interconexión</p>
+            <p>
+              <span className="text-cyan-300">Memorias</span> escriben el programa (archivos .md y fuentes).{" "}
+              <span className="text-violet-300">Habilidades</span> lo ejecutan (skills, plugins, agentes).{" "}
+              <span className="text-amber-300">Contexto</span> aporta percepción real (sentidos, emociones, proveedores).
+              Las tres se enlazan por el cerebro seleccionado.
+            </p>
+          </div>
+        </details>
       </div>
 
       {/* ── Panel del pilar activo ──────────────────────────── */}
