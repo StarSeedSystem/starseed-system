@@ -194,6 +194,12 @@
     "allow-huella-aparato-generar",
     "allow-huella-aparato-actual",
     "allow-huella-aparato-verificar",
-    "allow-almacenes-listar"
+    "allow-almacenes-listar",
+    "allow-almacenes-formatos-disponibles",
+    "allow-almacenes-informacion",
+    "allow-almacenes-formatear",
+    "allow-almacenes-montar",
+    "allow-almacenes-desmontar",
+    "allow-almacenes-renombrar"
   ]
 }

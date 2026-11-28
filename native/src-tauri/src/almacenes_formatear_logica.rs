@@ -88,6 +88,14 @@ pub struct ResultadoDesmontaje {
     pub punto_montaje: String,
 }
 
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct ResultadoRenombrado {
+    pub ok: bool,
+    pub mensaje: String,
+    pub punto_montaje: String,
+    pub nuevo_nombre: Option<String>,
+}
+
 pub fn formatos_disponibles(plataforma: &str) -> Vec<Formato> {
     Formato::por_defecto(plataforma)
 }
@@ -179,6 +187,49 @@ pub fn desmontar(punto_montaje: &str) -> ResultadoDesmontaje {
     }
 }
 
+pub fn renombrar(
+    punto_montaje: &str,
+    nuevo_nombre: &str,
+    confirmacion: &str,
+) -> ResultadoRenombrado {
+    if punto_montaje.is_empty() {
+        return ResultadoRenombrado {
+            ok: false,
+            mensaje: "No se proporcionó un punto de montaje válido.".into(),
+            punto_montaje: punto_montaje.to_string(),
+            nuevo_nombre: None,
+        };
+    }
+
+    if nuevo_nombre.trim().is_empty() {
+        return ResultadoRenombrado {
+            ok: false,
+            mensaje: "El nuevo nombre no puede estar vacío.".into(),
+            punto_montaje: punto_montaje.to_string(),
+            nuevo_nombre: None,
+        };
+    }
+
+    if confirmacion.trim().is_empty() {
+        return ResultadoRenombrado {
+            ok: false,
+            mensaje: "Se requiere confirmación escrita con el nombre del medio.".into(),
+            punto_montaje: punto_montaje.to_string(),
+            nuevo_nombre: None,
+        };
+    }
+
+    ResultadoRenombrado {
+        ok: true,
+        mensaje: format!(
+            "Renombrar {} a {}: orden pendiente de implementación",
+            punto_montaje, nuevo_nombre
+        ),
+        punto_montaje: punto_montaje.to_string(),
+        nuevo_nombre: Some(nuevo_nombre.to_string()),
+    }
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;
@@ -234,5 +285,34 @@ mod pruebas {
         let resultado = montar("", "/mnt/new");
         assert!(!resultado.ok);
         assert!(resultado.mensaje.contains("identificador"));
+    }
+
+    #[test]
+    fn renombrar_rechaza_punto_vacio() {
+        let resultado = renombrar("", "Nuevo", "Confirmación");
+        assert!(!resultado.ok);
+        assert!(resultado.mensaje.contains("punto de montaje"));
+    }
+
+    #[test]
+    fn renombrar_rechaza_nombre_vacio() {
+        let resultado = renombrar("/mnt/usb", "", "Confirmación");
+        assert!(!resultado.ok);
+        assert!(resultado.mensaje.contains("nombre no puede"));
+    }
+
+    #[test]
+    fn renombrar_rechaza_sin_confirmacion() {
+        let resultado = renombrar("/mnt/usb", "Nuevo", "");
+        assert!(!resultado.ok);
+        assert!(resultado.mensaje.contains("confirmación"));
+    }
+
+    #[test]
+    fn renombrar_ok_con_confirmacion() {
+        let resultado = renombrar("/mnt/usb", "NuevoNombre", "Samsung USB 123");
+        assert!(resultado.ok);
+        assert!(resultado.mensaje.contains("Renombrar"));
+        assert_eq!(resultado.nuevo_nombre, Some("NuevoNombre".to_string()));
     }
 }
