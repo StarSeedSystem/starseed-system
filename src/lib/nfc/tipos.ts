@@ -47,3 +47,9 @@ export {
   tipoAudioValido,
   modoReproduccionValido,
 } from "./nodo-audio";
+
+// Aparatos personales (NFC1126J)
+export type {
+  TipoAparato, PerfilAparato, ModoConexion, ConfigAudio, DatosWearable, CapacidadOfrecida
+} from "./aparatos-personales";
+export { emparejarPorOob, preferenciasPorDefectoAparato, decisionAudifonosCercanos, ofrecerCapacidadesWearable } from "./aparatos-personales";
