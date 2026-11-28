@@ -38,7 +38,7 @@ class TestCadena(unittest.TestCase):
 
 
 class TestReserva(unittest.TestCase):
-    def test_migraciones_claves_y_nativas_son_de_alex(self):
+    def test_migraciones_claves_y_nativas_son_de_maggasukha(self):
         self.assertIn("migración", L.reserva_para_alex(["supabase/migrations/20261010_x.sql"]))
         self.assertIn("claves", L.reserva_para_alex([".env.local"]))
         self.assertEqual(L.reserva_para_alex([".env.example"]), "")
