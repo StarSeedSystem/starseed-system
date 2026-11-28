@@ -129,7 +129,7 @@ describe('construirGrafoIA', () => {
 
     expect(resultado.grafo.nodos.has('ia:ast')).toBe(true);
     const ast = resultado.grafo.nodos.get('ia:ast')!;
-    expect(ast.tipo).toBe('agente');
+    expect(ast.tipo).toBe('astraura');
     expect(ast.capas).toContain('ia');
     expect(ast.capas).toContain('astraura');
     expect(ast.capas).toContain('nucleo');

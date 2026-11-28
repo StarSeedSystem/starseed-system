@@ -62,7 +62,7 @@ function idIA(id: string): string {
 function nodoAstraura(entidad: EntidadIA, ahora: number): Nodo {
   return {
     id: idIA(entidad.id),
-    tipo: 'agente',
+    tipo: 'astraura',
     titulo: entidad.titulo,
     formato: 'flujo',
     ref: entidad.ref,
@@ -257,15 +257,8 @@ export function construirGrafoIA(entrada: EntradaPlantillaIA): PlantillaIA {
 
     if (entidad.tipo === 'astraura') {
       padre = null;
-    } else if (entidad.tipo === 'agente' || entidad.tipo === 'bot') {
+    } else if (entidad.tipo === 'agente' || entidad.tipo === 'bot' || entidad.tipo === 'habilidad' || entidad.tipo === 'conector') {
       padre = astrauraId;
-    } else if (entidad.tipo === 'habilidad' || entidad.tipo === 'conector') {
-      const agentes = entrada.entidades.filter((e) => e.tipo === 'agente');
-      if (agentes.length > 0) {
-        padre = idIA(agentes[0].id);
-      } else if (astrauraId) {
-        padre = astrauraId;
-      }
     }
 
     padres.set(id, padre);
@@ -327,7 +320,7 @@ export function entidadesActivas(plantilla: PlantillaIA): string[] {
   const ahora = Date.now();
   const ids: string[] = [];
   for (const [id, nodo] of plantilla.grafo.nodos.entries()) {
-    if (nodo.tipo === 'agente' || nodo.tipo === 'bot') {
+    if ((nodo.tipo === 'agente' || nodo.tipo === 'bot') && nodo.tipo !== 'astraura') {
       const inactividad = ahora - nodo.t_actividad;
       if (inactividad < 5 * 60 * 1000) {
         ids.push(id);

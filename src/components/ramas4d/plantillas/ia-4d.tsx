@@ -7,6 +7,7 @@ import { Loader2, Zap, Bot, Sparkles, Link2, Filter, AlertTriangle, Activity } f
 import { createClient } from '@/utils/supabase/client';
 import { cn } from '@/lib/utils';
 import { useDisposicion } from '@/lib/ramas4d/use-disposicion';
+import type { Grafo4D, Nodo } from '@/lib/ramas4d/modelo';
 import {
   construirGrafoIA,
   filtroPorCerebro,
@@ -34,8 +35,42 @@ interface Props {
   className?: string;
 }
 
-function entidadDe(e: EntidadIA): EntidadIA {
-  return e;
+function filtrarGrafo(plantilla: PlantillaIA, idsFiltrados: string[]): { grafo: Grafo4D; padresArray: number[] } {
+  const nodosFiltrados: Nodo[] = [];
+  const idAIndice = new Map<string, number>();
+
+  for (const id of idsFiltrados) {
+    const nodo = plantilla.grafo.nodos.get(id);
+    if (nodo) {
+      idAIndice.set(id, nodosFiltrados.length);
+      nodosFiltrados.push(nodo);
+    }
+  }
+
+  const grafoFiltrado: Grafo4D = {
+    nodos: new Map(nodosFiltrados.map((n) => [n.id, n])),
+    aristas: plantilla.grafo.aristas.filter((a) => idAIndice.has(a.de) && idAIndice.has(a.a)),
+    ramas: new Map(),
+  };
+
+  for (const [padreId, hijos] of plantilla.grafo.ramas.entries()) {
+    const nuevosHijos = hijos.filter((h) => idAIndice.has(h));
+    if (nuevosHijos.length > 0 && idAIndice.has(padreId)) {
+      grafoFiltrado.ramas.set(padreId, nuevosHijos);
+    }
+  }
+
+  const padresArray: number[] = [];
+  for (const id of idsFiltrados) {
+    const padreId = plantilla.padres.get(id);
+    if (padreId && idAIndice.has(padreId)) {
+      padresArray.push(idAIndice.get(padreId)!);
+    } else {
+      padresArray.push(-1);
+    }
+  }
+
+  return { grafo: grafoFiltrado, padresArray };
 }
 
 export default function IA4D({ className }: Props) {
@@ -150,7 +185,7 @@ export default function IA4D({ className }: Props) {
         a: l.a_id,
         t: l.created_at ? Date.parse(l.created_at) : Date.now(),
         intensidad: l.intensidad,
-        tipo: (l.tipo ?? 'sincroniza') as const,
+        tipo: (l.tipo ?? 'sincroniza') as LlamadaIA['tipo'],
       }));
 
       setEntidades(mapeados);
@@ -164,19 +199,30 @@ export default function IA4D({ className }: Props) {
     () => ({ ahora, entidades, llamadas, observador: { id: dueno } }),
     [ahora, entidades, llamadas, dueno]
   );
-  const { grafo, astrauraId, huecos, padres } = useMemo(() => construirGrafoIA(entrada), [entrada]);
+  const plantilla = useMemo(() => construirGrafoIA(entrada), [entrada]);
+  const { grafo, astrauraId, huecos: huecosPlantilla, padres } = plantilla;
   const ids = useMemo(() => [...grafo.nodos.keys()], [grafo]);
 
-  useEffect(() => {
-    let idsFiltrados = ids;
-    if (filtroCerebro) idsFiltrados = filtroPorCerebro({ grafo, astrauraId, huecos, padres }, filtroCerebro);
-    if (filtroGrupo) idsFiltrados = filtroPorGrupo({ grafo, astrauraId, huecos, padres }, filtroGrupo);
-    if (filtroEstado) idsFiltrados = filtroPorEstado({ grafo, astrauraId, huecos, padres }, filtroEstado);
-    void calcular({ modo: 'radial', padres: Array.from(padres.entries()).reduce((acc, [k, v]) => { acc[k] = v; return acc; }, {} as Record<string, string | null>), opciones: { radioAnillo: 3.0, alturaAnillo: 1.2 } });
-  }, [grafo, ids, calcular, padres, filtroCerebro, filtroGrupo, filtroEstado]);
+  const idsFiltrados = useMemo(() => {
+    let resultado = ids;
+    if (filtroCerebro) resultado = filtroPorCerebro(plantilla, filtroCerebro);
+    if (filtroGrupo) resultado = filtroPorGrupo(plantilla, filtroGrupo);
+    if (filtroEstado) resultado = filtroPorEstado(plantilla, filtroEstado);
+    return resultado;
+  }, [ids, plantilla, filtroCerebro, filtroGrupo, filtroEstado]);
 
-  const nodo = seleccionado ? grafo.nodos.get(seleccionado) : null;
-  const activos = useMemo(() => entidadesActivas({ grafo, astrauraId, huecos, padres }), [grafo]);
+  const { grafo: grafoFiltrado, padresArray } = useMemo(
+    () => filtrarGrafo(plantilla, idsFiltrados),
+    [plantilla, idsFiltrados]
+  );
+
+  useEffect(() => {
+    void calcular({ modo: 'radial', padres: padresArray, opciones: { radioAnillo: 3.0, alturaAnillo: 1.2 } });
+  }, [calcular, padresArray]);
+
+  const nodo = seleccionado ? grafoFiltrado.nodos.get(seleccionado) : null;
+  const activos = useMemo(() => entidadesActivas(plantilla), [plantilla]);
+  const huecos = huecosPlantilla;
 
   const cerebrosDisponibles = useMemo(() => {
     const set = new Set<string>();
@@ -289,7 +335,7 @@ export default function IA4D({ className }: Props) {
 
       <div className="min-h-[30rem] flex-1 relative">
         <EscenaRamas
-          grafo={grafo}
+          grafo={grafoFiltrado}
           posiciones={posiciones}
           seleccionado={seleccionado}
           onSeleccionar={setSeleccionado}
