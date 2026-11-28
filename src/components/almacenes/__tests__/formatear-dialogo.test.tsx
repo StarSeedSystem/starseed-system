@@ -111,13 +111,13 @@ describe("Funciones puras de formateo (src/lib/almacenes/formateo.ts)", () => {
 
   describe("formatearBytes", () => {
     it("formatea GB con un decimal", () => {
-      expect(formatearBytes(128n * 1_073_741_824n)).toBe("128.0 GB");
+      expect(formatearBytes(BigInt(128) * BigInt(1_073_741_824))).toBe("128.0 GB");
     });
     it("formatea MB cuando es menor a 1 GB", () => {
-      expect(formatearBytes(512n * 1_048_576n)).toBe("512 MB");
+      expect(formatearBytes(BigInt(512) * BigInt(1_048_576))).toBe("512 MB");
     });
     it("formatea 0 bytes", () => {
-      expect(formatearBytes(0n)).toBe("0 MB");
+      expect(formatearBytes(BigInt(0))).toBe("0 MB");
     });
   });
 
