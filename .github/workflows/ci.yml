@@ -194,3 +194,49 @@ jobs:
         run: npx --yes @tauri-apps/cli@latest icon "../icons-src/os.json"
       - name: Cargo check (native/src-tauri)
         run: cargo check --manifest-path native/src-tauri/Cargo.toml
+
+  # (CI1128A) `cargo check` también en macOS y Windows, pero solo si el empuje toca native/**.
+  # Motivo: las versiones de prueba .65, .66, .67 y .69 fallaron por código Rust que solo se compila en un
+  # sistema (cfg por target_os). Con solo Linux aquí, el fallo salía 30 min después, en native-build.yml.
+  # Sin cambios en native/, el job termina en verde sin compilar nada.
+  cargo-check-sistemas:
+    name: Tauri · cargo check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    continue-on-error: true
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: cambios
+        with:
+          filters: |
+            native:
+              - 'native/**'
+      - name: Sin cambios en native/ · nada que compilar
+        if: steps.cambios.outputs.native != 'true'
+        shell: bash
+        run: echo "native/ no cambió en este empuje; cargo check omitido."
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.cambios.outputs.native == 'true'
+      - uses: Swatinem/rust-cache@v2
+        if: steps.cambios.outputs.native == 'true'
+        with:
+          workspaces: native/src-tauri
+          key: cargo-check-${{ matrix.os }}
+      - uses: actions/setup-node@v4
+        if: steps.cambios.outputs.native == 'true'
+        with:
+          node-version: 20
+      - name: Generar iconos (OS)
+        if: steps.cambios.outputs.native == 'true'
+        working-directory: native/src-tauri
+        shell: bash
+        run: npx --yes @tauri-apps/cli@latest icon "../icons-src/os.json"
+      - name: Cargo check (native/src-tauri)
+        if: steps.cambios.outputs.native == 'true'
+        shell: bash
+        run: cargo check --manifest-path native/src-tauri/Cargo.toml
