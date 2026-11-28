@@ -29,6 +29,7 @@ import { Separator } from "@/components/ui/separator";
 import { DecisionesSection } from "@/components/governance/decisiones-section";
 import { MediationSection } from "@/components/governance/mediation-section";
 import { getAssembly, type AssemblyData } from "@/data/sample-governance";
+import Politica4D from "@/components/ramas4d/plantillas/politica-4d";
 import {
   Vote,
   ListChecks,
@@ -42,6 +43,8 @@ import {
   CheckCircle2,
   Landmark,
   Scale,
+  GitBranch,
+  Layers,
 } from "lucide-react";
 
 const TABS: SectionTabItem[] = [
@@ -51,6 +54,7 @@ const TABS: SectionTabItem[] = [
   { value: "red", label: "Red", icon: Network },
   { value: "decisiones", label: "Decisiones", icon: Landmark },
   { value: "justicia", label: "Justicia", icon: Scale },
+  { value: "politica-4d", label: "Proceso 4D", icon: GitBranch },
 ];
 
 function humanizeSlug(slug: string): string {
@@ -288,6 +292,20 @@ export function AsambleaToolkit({
             Invariante §6: mediación no punitiva, sin castigos ni bloqueos. ── */}
         <TabsContent value="justicia" className="mt-4">
           <MediationSection entityKind="community" slug={slug} accent={ac} name={name ?? data.name} />
+        </TabsContent>
+
+        {/* ── TAB: PROCESO POLÍTICO 4D (PoliGenesis) ── */}
+        <TabsContent value="politica-4d" className="mt-4">
+          <ToolSection
+            icon={<GitBranch className="h-4 w-4" />}
+            title="Proceso Político 4D"
+            subtitle="Visualización viva: propuesta → enmiendas → debates → votos → decisión → ejecución"
+            accent={ac}
+          >
+            <div className="h-[50rem] w-full">
+              <Politica4D className="h-full w-full" />
+            </div>
+          </ToolSection>
         </TabsContent>
       </Tabs>
     </div>

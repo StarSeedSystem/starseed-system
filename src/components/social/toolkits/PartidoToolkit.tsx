@@ -30,6 +30,7 @@ import { MediationSection } from "@/components/governance/mediation-section";
 import { EntityLibraryPanel } from "@/components/library/entity-library-panel";
 import { libraryRef } from "@/lib/library/entity-library";
 import { getPartido, type PartidoData } from "@/data/sample-governance";
+import Politica4D from "@/components/ramas4d/plantillas/politica-4d";
 import {
   Flag,
   Megaphone,
@@ -45,6 +46,8 @@ import {
   Crown,
   Landmark,
   BookMarked,
+  GitBranch,
+  Layers,
 } from "lucide-react";
 
 const TABS: SectionTabItem[] = [
@@ -55,6 +58,7 @@ const TABS: SectionTabItem[] = [
   { value: "decisiones", label: "Decisiones", icon: Landmark },
   { value: "justicia", label: "Justicia", icon: Scale },
   { value: "biblioteca", label: "Biblioteca", icon: BookMarked },
+  { value: "politica-4d", label: "Proceso 4D", icon: GitBranch },
 ];
 
 // Humanise an event slug for display in LinkCards
@@ -388,6 +392,20 @@ export function PartidoToolkit({
             title="Biblioteca del partido"
             subtitle="Lo que este partido ha guardado: documentos, propuestas y archivos compartidos."
           />
+        </TabsContent>
+
+        {/* ── TAB 8: PROCESO POLÍTICO 4D (PoliGenesis) ── */}
+        <TabsContent value="politica-4d" className="space-y-6">
+          <ToolSection
+            icon={<GitBranch className="h-4 w-4" />}
+            title="Proceso Político 4D"
+            subtitle="Visualización viva: propuesta → enmiendas → debates → votos → decisión → ejecución"
+            accent={ac}
+          >
+            <div className="h-[50rem] w-full">
+              <Politica4D className="h-full w-full" />
+            </div>
+          </ToolSection>
         </TabsContent>
       </Tabs>
     </div>
