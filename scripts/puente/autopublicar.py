@@ -179,7 +179,7 @@ def analizar_lote(diff, migraciones):
     for ruta, sql in sorted((migraciones or {}).items()):
         mala, motivo = PP.migracion_destructiva(sql_sin_idempotente(sql))
         if mala:
-            bloqueos.append("migración destructiva en %s (%s): la decide Alex" % (ruta, motivo))
+            bloqueos.append("migración destructiva en %s (%s): la decide Maggasukha" % (ruta, motivo))
     return bloqueos
 
 
