@@ -1,0 +1,108 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "NEU1128A",
+   "ola": "direccion-1128",
+   "prioridad": 90,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "titulo": "Android: huella propia de cada instalación (hoy Android no tiene huella nativa y dos aparatos del mismo modelo no se distinguen)",
+   "archivos": [
+    "native/src-tauri/src/aparato_huella.rs",
+    "native/src-tauri/src/aparato_huella_logica.rs",
+    "src/lib/nativa/__tests__/aparato-huella-android.test.ts"
+   ],
+   "depende": [],
+   "prompt": "NEU1128A · POR QUÉ: en native/src-tauri/src/aparato_huella.rs, `obtener_id_android` devuelve siempre Err («ANDROID_ID aún sin puente nativo»): en Android `huella_aparato_verificar/generar/actual` no sirven y la web distingue teléfono y tableta solo por el modelo (`equipo`). Dos aparatos del mismo modelo en una cuenta serían indistinguibles. QUÉ: sin puente Kotlin ni crates nuevos, usa un IDENTIFICADOR DE INSTALACIÓN: 32 bytes aleatorios generados la primera vez y guardados en el directorio de datos de la app (`app.path().app_data_dir()`/`aparato-id`, permisos 0600 donde aplique); sobrevive a las actualizaciones y es distinto en cada aparato. (1) Lógica PURA en native/src-tauri/src/aparato_huella_logica.rs (declárala en lib.rs junto a aparato_huella con `#[allow(dead_code)]`): `id_valido(texto) -> bool` (64 hex), `nuevo_id(bytes: &[u8; 32]) -> String`, `huella_de(id, sal) -> String` (la misma función SHA-256 + sal que ya usa el archivo: léelo y muévela, no la dupliques) y sus pruebas `#[cfg(test)]` (≥6). (2) En aparato_huella.rs, rama `#[cfg(target_os = \"android\")]` de `obtener_id_android`: lee el archivo; si no existe o no es válido, genera uno (usa la fuente aleatoria que YA use el crate: busca `getrandom`/`rand` en Cargo.toml y en src/; si no hay ninguna disponible sin dependencia nueva, lee 32 bytes de /dev/urandom) y lo guarda de forma atómica (tmp + rename). Nunca lo imprime ni lo manda a ningún sitio: solo se usa hasheado. El resto de plataformas no cambia. (3) Prueba vitest src/lib/nativa/__tests__/aparato-huella-android.test.ts que lea el .rs como texto y exija que la rama android ya no devuelva el Err fijo y que no haya `println!`/`eprintln!` con el id. REGLAS: no añadas dependencias a Cargo.toml; `rustfmt --edition 2021 --check native/src-tauri/src/aparato_huella_logica.rs` sin errores de sintaxis; `npx vitest run src/lib/nativa/__tests__`; el contrato nativo (comandos y permisos) no cambia; sin --no-verify.",
+   "dependencias_ya_en_main": [
+    "CI1128A"
+   ]
+  },
+  {
+   "id": "CER1128B",
+   "ola": "direccion-1128",
+   "prioridad": 86,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "titulo": "Cerebros: los 7 pilares y la barra de vistas, ordenados y sin huérfanos en ningún tamaño de pantalla",
+   "archivos": [
+    "src/components/cerebro/pilares.tsx",
+    "src/components/cerebro/cerebro-hub.tsx",
+    "src/components/cerebro/__tests__/pilares-dir1128.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "CER1128B · Petición de Maggasukha (27-11): rediseñar todas las pestañas de la sección de Cerebros, estético, intuitivo y funcional; Neuronas es la principal. ESTADO (producción, 28-11): los 7 pilares (Neuronas, Memorias, Habilidades, Contexto, Personalidades, Conectores, Procesos activos) se pintan 5 + 2 huérfanos a 1200 px; el seleccionado apenas se distingue; debajo hay tres franjas de texto pequeño seguidas (ajustes del pilar, frase «Memorias escriben…», barra de vistas) que compiten entre sí. QUÉ: en src/components/cerebro/pilares.tsx y cerebro-hub.tsx: (a) rejilla sin huérfanos: Neuronas como pilar principal más ancho (ocupa 2 columnas con su resumen: nº de neuronas, en línea, aparatos) y los otros 6 en una rejilla 3×2 (≥1024 px), 2 columnas (640-1023) y 1 columna con el principal arriba (<640); (b) estado seleccionado inequívoco (borde y fondo con el acento del pilar + `aria-current`), foco visible y navegación con flechas entre pilares (roving tabindex); (c) las descripciones completas, sin cortar (regla de Maggasukha: en Cerebros ningún texto se corta por el tamaño del botón); (d) una sola franja de contexto bajo los pilares: a la izquierda la barra de vistas del pilar activo como pestañas reales (`role=tablist`), a la derecha el botón «Ajustes de <pilar>»; la frase explicativa pasa a un `title`/ayuda plegable, no a una franja propia. No cambies qué hace cada pilar ni sus rutas (`?tab=`). Prueba vitest nueva (≥6): 7 pilares presentes, Neuronas es el primero y el seleccionado por defecto, `aria-current` en el activo, flecha derecha mueve el foco, ninguna descripción lleva `truncate`/`line-clamp`. REGLAS: ≤160 líneas nuevas por archivo; `npx vitest run src/components/cerebro`; sin desborde a 360 px; sin --no-verify."
+  },
+  {
+   "id": "NFC1126J",
+   "ola": "nfc-1126",
+   "prioridad": 85,
+   "capacidad": "alta",
+   "titulo": "NFC (10): aparatos personales — tocar para emparejar audífonos, bocinas y wearables, y audífonos que se unen a lo que suena en otra neurona",
+   "archivos": [
+    "src/lib/nfc/aparatos-personales.ts",
+    "native/src-tauri/src/nfc.rs",
+    "src/components/nfc/preferencias-aparatos.tsx",
+    "src/lib/nfc/__tests__/nfc1126j.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: architecture/nfc-neuronas.md §10. Leer registros NDEF de emparejamiento Bluetooth (OOB `application/vnd.bluetooth.ep.oob` / `.le.oob`) y emparejar o conectar con preferencias por aparato (conectar solo, preguntar, perfil de audio, volumen, personal / compartido / público). Wearables: lo que exponen se ofrece como capacidad con permiso. Audífonos que se acercan a una neurona que suena: se conectan a lo que suena; si es de otra cuenta, solicitud al dueño (una vez / siempre para esa neurona / nunca) y nunca algo marcado como privado. Pruebas del análisis NDEF y de las decisiones.",
+   "dependencias_ya_en_main": [
+    "NFC1126B"
+   ]
+  },
+  {
+   "ola": "multiverso-1125",
+   "prioridad": 80,
+   "capacidad": "alta",
+   "rol": "diseno",
+   "revisor_quitadas": [
+    "MV1125H"
+   ],
+   "id": "MV1125S-d2",
+   "titulo": "Página Multiverso 5D (/multiverso): todo StarSeed como universo vivo con perspectiva relativa (parte 2 de 2)",
+   "archivos": [
+    "src/lib/ramas4d/plantillas/todas.ts",
+    "src/components/multiverso/__tests__/multiverso-5d.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). La página del contrato: universo infinito con todas las fuentes del bus, perspectiva relativa (yo, mi grupo, mi comunidad, una neurona), selector de plantilla (todas.ts registra por ahora Educación y Cerebros; las demás las une MV1125T), capas, tiempo y detalle del visor. Entrada con un vuelo corto desde la estrella de quien mira. Cabecera breve que explica las cinco dimensiones. Diseño profesional y coherente con el OS en todos los tamaños. Prueba de montaje con datos simulados.\n\n## PARTE 2 DE 2 (la dirección dividió MV1125S: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: src/lib/ramas4d/plantillas/todas.ts, src/components/multiverso/__tests__/multiverso-5d.test.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MV1125S",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "dependencias_ya_en_main": [
+    "MV1125S-d1"
+   ]
+  },
+  {
+   "id": "TRM1128A",
+   "ola": "direccion-1128",
+   "prioridad": 80,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "titulo": "Ayudante privilegiado de Windows y Linux: terminarlo de verdad antes de volver a empaquetarlo (hoy está fuera del instalador)",
+   "archivos": [
+    "architecture/ayudante-privilegiado-estado.md",
+    "native/src-tauri/linux/postinst",
+    "native/src-tauri/src/ayudante_windows_logica.rs"
+   ],
+   "depende": [],
+   "prompt": "TRM1128A · CONTEXTO: la dirección (DIR1128A, 28-11) sacó del instalador el ayudante privilegiado de TRM1125G/H porque llegó a medias y rompía la .69: tauri.conf.json con claves que Tauri no acepta, ganchos NSIS (native/src-tauri/windows/hooks.nsh) hacia un `ayudante.exe` que no existe, `icons/nsis-header.bmp` inexistente, comandos de Windows registrados en lib.rs sin permiso en build.rs, y un postinst de Linux que hace `exit 1` (¡la instalación del .deb fallaría!) si no encuentra el binario. Los fuentes siguen en el repo (src/ayudante_windows*.rs, linux/postinst, linux/prerm, windows/hooks.nsh). QUÉ (esta tarea NO vuelve a conectar nada al instalador): (1) escribe architecture/ayudante-privilegiado-estado.md: qué existe, qué falta para que funcione de punta a punta en cada sistema (binario del ayudante y cómo se compila y se incluye como recurso, permisos allow-ayudante-* en build.rs y capabilities/acceso-equipo.json, claves correctas `postInstallScript`/`preRemoveScript`, firma), los riesgos de seguridad de cada pieza (regla de sudoers, servicio de Windows con UAC) y la lista de comprobaciones que debe pasar antes de empaquetarse; deja escrito que volver a activarlo requiere el visto bueno expreso de Maggasukha. (2) En linux/postinst: si el binario no está, NO falla la instalación: avisa y sale con 0 (el resto de StarSeed OS debe instalarse igual). (3) Revisa src/ayudante_windows_logica.rs y deja sus pruebas unitarias pasando SIN declarar el módulo en lib.rs (no lo declares). La prueba src/lib/nativa/__tests__/tauri-conf-empaquetado.test.ts debe seguir en verde. REGLAS: no toques tauri.conf.json ni lib.rs; `npx vitest run src/lib/nativa/__tests__`; `sh -n native/src-tauri/linux/postinst`; sin --no-verify.",
+   "dependencias_ya_en_main": [
+    "CI1128A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "MV1125S-d2",
+   "TRM1128A",
+   "CER1128B",
+   "NFC1126J",
+   "NEU1128A"
+  ]
+ }
+}
