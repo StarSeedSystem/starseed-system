@@ -15,6 +15,8 @@ import {
   idUnicoPorDefecto,
   type EstadoSyncAparato,
 } from "@/lib/neurons/aparatos-de-neurona";
+import { normalizarEquipo } from "@/lib/neurons/aparato-registro";
+import { sonAparatosDistintos, type AparatoVivo } from "@/lib/neurons/revision-identidad";
 import type { Neuron } from "@/lib/neurons/neurons";
 import type { PresenciaMedio } from "@/lib/neurons/presencia";
 
@@ -27,6 +29,12 @@ export interface SesionAppLocal {
   origen?: string;
   desde: number;
   activa: boolean;
+  /** Huella del aparato donde corre la sesión (si la conoce la app). */
+  huella?: string;
+  /** Equipo/modelo del aparato. */
+  equipo?: string;
+  /** Sistema operativo del aparato. */
+  so?: string;
 }
 
 export interface AparatoEnApp {
@@ -268,4 +276,168 @@ export function agruparSesionesPorApp(e: EntradaAgruparSesiones): GrupoAppExtern
   }
 
   return Array.from(grupos.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+}
+
+export interface AparatoDeSesionResultado {
+  aparato: AparatoVivo | null;
+  neurona: Neuron | null;
+  certeza: "segura" | "probable" | "desconocida";
+  motivo: string;
+}
+
+/**
+ * Casa una sesión de app con el aparato físico más probable entre los aparatos
+ * de las neuronas de la cuenta. Usa `sonAparatosDistintos` al revés: el
+ * candidato es el que NO es distinto de la sesión.
+ * - Si la sesión trae huella y coincide exactamente → "segura"
+ * - Si no hay huella pero equipo+SO coinciden → "probable"
+ * - Si no hay suficiente info → "desconocida"
+ * Pura, nunca lanza.
+ */
+export function aparatoDeSesion(
+  sesion: SesionAppLocal,
+  neuronas: readonly Neuron[],
+): AparatoDeSesionResultado {
+  const candidatos: Array<{ aparato: AparatoVivo; neurona: Neuron }> = [];
+
+  for (const neurona of neuronas) {
+    const aparatos = aparatosDe(neurona.capabilities);
+    for (const ap of aparatos) {
+      if (!estaVinculadoPorAparato(ap)) continue;
+      candidatos.push({
+        aparato: {
+          id: ap.id,
+          nombre: ap.nombre,
+          idUnico: ap.idUnico ?? null,
+          huella: ap.huella ?? null,
+          equipo: ap.equipo ?? null,
+          so: ap.so ?? null,
+          ts: ap.visto,
+        },
+        neurona,
+      });
+    }
+  }
+
+  if (candidatos.length === 0) {
+    return { aparato: null, neurona: null, certeza: "desconocida", motivo: "No hay aparatos vinculados en la cuenta" };
+  }
+
+  const sesionVivo: AparatoVivo = {
+    id: "sesion",
+    nombre: "",
+    idUnico: null,
+    huella: sesion.huella ?? null,
+    equipo: sesion.equipo ?? null,
+    so: sesion.so ?? null,
+    ts: sesion.desde,
+  };
+
+  // Buscar coincidencia exacta por huella
+  if (sesionVivo.huella) {
+    const exacto = candidatos.find((c) => c.aparato.huella && c.aparato.huella === sesionVivo.huella);
+    if (exacto) {
+      return {
+        aparato: exacto.aparato,
+        neurona: exacto.neurona,
+        certeza: "segura",
+        motivo: `huella coincide con ${exacto.aparato.nombre} (${exacto.neurona.name})`,
+      };
+    }
+  }
+
+  // Buscar por equipo + SO (no móvil) o huella (móvil)
+  const porEquipo = candidatos.find((c) => {
+    if (!c.aparato.equipo || !sesionVivo.equipo) return false;
+    if (!c.aparato.so || !sesionVivo.so) return false;
+    const familiaSesion = familia(sesionVivo.so);
+    const familiaAparato = familia(c.aparato.so);
+    if (familiaSesion && familiaAparato && familiaSesion !== familiaAparato) return false;
+    return normalizarEquipo(c.aparato.equipo) === normalizarEquipo(sesionVivo.equipo);
+  });
+
+  if (porEquipo) {
+    const esMovil = ["android", "ios", "ipados"].includes(familia(porEquipo.aparato.so) || "");
+    const certeza = esMovil && porEquipo.aparato.huella && sesionVivo.huella ? "probable" : "probable";
+    return {
+      aparato: porEquipo.aparato,
+      neurona: porEquipo.neurona,
+      certeza,
+      motivo: `equipo y SO coinciden con ${porEquipo.aparato.nombre} (${porEquipo.neurona.name})`,
+    };
+  }
+
+  // Si hay huella en la sesión pero no coincide con ninguna, no podemos saber
+  if (sesionVivo.huella) {
+    return { aparato: null, neurona: null, certeza: "desconocida", motivo: "Huella no coincide con ningún aparato conocido" };
+  }
+
+  // Sin huella ni equipo: no hay info suficiente
+  return { aparato: null, neurona: null, certeza: "desconocida", motivo: "información insuficiente para identificar el aparato" };
+}
+
+/**
+ * Incluye también las sesiones no activas vistas en los últimos 30 días,
+ * marcadas con "ultimaVez" (ej. "hace 3 días").
+ * Pura, nunca lanza.
+ */
+export function sesionesConHistorial(
+  filas: readonly SesionAppLocal[],
+  ahora: number = Date.now(),
+): (SesionAppLocal & { ultimaVez?: string })[] {
+  const VENTANA_MS = 30 * 24 * 3_600_000;
+  const mapa = new Map<string, SesionAppLocal & { ultimaVez?: string }>();
+
+  for (const f of filas) {
+    if (!f || typeof f !== "object" || typeof f.nombre !== "string" || !f.nombre.trim()) continue;
+    const id = normalizarAppId(f.appId || f.nombre);
+    const desde = typeof f.desde === "number" && Number.isFinite(f.desde) ? f.desde : ahora;
+    const existe = mapa.get(id);
+
+    if (f.activa) {
+      if (!existe || existe.desde < desde) {
+        mapa.set(id, { ...f, appId: id, activa: true });
+      }
+    } else {
+      if (ahora - desde >= VENTANA_MS) continue;
+      if (!existe || (existe.activa === false && existe.desde < desde)) {
+        mapa.set(id, { ...f, appId: id, activa: false, ultimaVez: haceTexto(ahora - desde) });
+      }
+    }
+  }
+
+  const resultado = Array.from(mapa.values());
+  resultado.sort((a, b) => {
+    if (a.activa && !b.activa) return -1;
+    if (!a.activa && b.activa) return 1;
+    return b.desde - a.desde;
+  });
+  return resultado;
+}
+
+function familia(so: string | null): string {
+  const p = String(so ?? "").toLowerCase();
+  if (!p) return "";
+  if (p.includes("android")) return "android";
+  if (p === "ios" || p.includes("iphone")) return "ios";
+  if (p.includes("ipad")) return "ipados";
+  if (p.includes("mac")) return "macos";
+  if (p.includes("windows")) return "windows";
+  if (p.includes("linux")) return "linux";
+  return p;
+}
+
+function estaVinculadoPorAparato(ap: ReturnType<typeof aparatosDe>[0]): boolean {
+  return ap.visto > 0;
+}
+
+function haceTexto(ms: number): string {
+  const seg = Math.round(ms / 1000);
+  if (seg < 60) return `hace ${seg} seg`;
+  const min = Math.round(seg / 60);
+  if (min < 60) return `hace ${min} min`;
+  const horas = Math.round(min / 60);
+  if (horas < 24) return `hace ${horas} h`;
+  const dias = Math.round(horas / 24);
+  return `hace ${dias} día${dias > 1 ? "s" : ""}`;
 }
