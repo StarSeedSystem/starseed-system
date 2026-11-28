@@ -15,6 +15,7 @@ import {
   idUnicoPorDefecto,
   type EstadoSyncAparato,
 } from "@/lib/neurons/aparatos-de-neurona";
+import { sonAparatosDistintos, type AparatoVivo } from "@/lib/neurons/revision-identidad";
 import type { Neuron } from "@/lib/neurons/neurons";
 import type { PresenciaMedio } from "@/lib/neurons/presencia";
 
@@ -268,4 +269,147 @@ export function agruparSesionesPorApp(e: EntradaAgruparSesiones): GrupoAppExtern
   }
 
   return Array.from(grupos.values()).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+}
+
+export interface SesionConHuella {
+  appId: string;
+  nombre: string;
+  origen?: string;
+  desde: number;
+  activa: boolean;
+  huella?: string;
+  equipo?: string;
+  so?: string;
+}
+
+export interface AparatoSesionResultado {
+  aparato: AparatoDeNeurona | null;
+  neurona: Neuron | null;
+  certeza: "segura" | "probable" | "desconocida";
+  motivo: string;
+}
+
+/** Casa una sesión de app con el aparato físico más probable entre los aparatos de las neuronas de la cuenta. Pura. */
+export function aparatoDeSesion(
+  sesion: SesionConHuella,
+  neuronas: readonly Neuron[],
+): AparatoSesionResultado {
+  if (!neuronas.length) {
+    return { aparato: null, neurona: null, certeza: "desconocida", motivo: "Sin neuronas en la cuenta" };
+  }
+
+  const candidatos: Array<{ aparato: AparatoDeNeurona; neurona: Neuron; score: number; motivo: string }> = [];
+
+  for (const neu of neuronas) {
+    const aparatos = aparatosDe(neu.capabilities);
+    for (const ap of aparatos) {
+      let score = 0;
+      const motivos: string[] = [];
+
+      if (sesion.huella && ap.huella && sesion.huella === ap.huella) {
+        score += 100;
+        motivos.push("huella coincide");
+      }
+      if (sesion.equipo && ap.equipo && normalizarEquipo(sesion.equipo) === normalizarEquipo(ap.equipo)) {
+        score += 50;
+        motivos.push("equipo coincide");
+      }
+      if (sesion.so && ap.so && familiaSO(sesion.so) === familiaSO(ap.so)) {
+        score += 20;
+        motivos.push("sistema coincide");
+      }
+
+      if (score > 0) {
+        candidatos.push({ aparato: ap, neurona: neu, score, motivo: motivos.join(" · ") });
+      }
+    }
+  }
+
+  if (!candidatos.length) {
+    return { aparato: null, neurona: null, certeza: "desconocida", motivo: "Ningún aparato con datos compatibles" };
+  }
+
+  candidatos.sort((a, b) => b.score - a.score);
+  const mejor = candidatos[0];
+
+  let certeza: "segura" | "probable" | "desconocida" = "probable";
+  if (mejor.score >= 100) certeza = "segura";
+  else if (mejor.score >= 20) certeza = "probable";
+  else certeza = "desconocida";
+
+  return { aparato: mejor.aparato, neurona: mejor.neurona, certeza, motivo: mejor.motivo || "sin datos" };
+}
+
+function normalizarEquipo(equipo: string): string {
+  return equipo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 40);
+}
+
+function familiaSO(so: string): string {
+  const p = so.toLowerCase();
+  if (p.includes("android")) return "android";
+  if (p === "ios" || p.includes("iphone")) return "ios";
+  if (p.includes("ipad")) return "ipados";
+  if (p.includes("mac")) return "macos";
+  if (p.includes("windows")) return "windows";
+  if (p.includes("linux")) return "linux";
+  return p;
+}
+
+export interface SesionConHistorial {
+  appId: string;
+  nombre: string;
+  origen?: string;
+  desde: number;
+  activa: boolean;
+  ultimaVez?: string;
+}
+
+/** Incluye también las sesiones no activas vistas en 30 días, marcadas "última vez hace …". Pura. */
+export function sesionesConHistorial(
+  filas: readonly SesionAppLocal[],
+  ahora: number = Date.now(),
+): SesionConHistorial[] {
+  const VENTANA_30_DIAS = 30 * 24 * 3_600_000;
+  const mapa = new Map<string, SesionAppLocal>();
+
+  for (const f of filas) {
+    const prev = mapa.get(f.appId);
+    if (!prev || f.desde > prev.desde) {
+      mapa.set(f.appId, f);
+    }
+  }
+
+  const resultado: SesionConHistorial[] = [];
+
+  for (const s of mapa.values()) {
+    if (s.activa) {
+      resultado.push({ ...s, ultimaVez: undefined });
+    } else {
+      const diff = ahora - s.desde;
+      if (diff <= VENTANA_30_DIAS) {
+        let ultimaVez = "";
+        if (diff < 60_000) {
+          ultimaVez = "hace unos segundos";
+        } else if (diff < 3_600_000) {
+          const min = Math.round(diff / 60_000);
+          ultimaVez = `hace ${min} min`;
+        } else if (diff < 24 * 3_600_000) {
+          const horas = Math.round(diff / 3_600_000);
+          ultimaVez = `hace ${horas} hora${horas > 1 ? "s" : ""}`;
+        } else {
+          const dias = Math.round(diff / (24 * 3_600_000));
+          ultimaVez = `hace ${dias} día${dias > 1 ? "s" : ""}`;
+        }
+        resultado.push({ ...s, ultimaVez });
+      }
+    }
+  }
+
+  resultado.sort((a, b) => {
+    if (a.activa && !b.activa) return -1;
+    if (!a.activa && b.activa) return 1;
+    return b.desde - a.desde;
+  });
+
+  return resultado;
 }
