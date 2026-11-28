@@ -111,15 +111,15 @@ class TestEsDireccion(unittest.TestCase):
         self.assertTrue(P.es_direccion({"de": "hermes", "rol": "director", "tipo": "informe"}, por_id))
         # Hermes contestando un aviso del desatascador es rutina (medido el 2026-11-11).
         self.assertFalse(P.es_direccion({"de": "hermes", "rol": "director", "tipo": "respuesta",
-                                         "respondeA": "b"}, por_id))
+                                          "respondeA": "b"}, por_id))
         self.assertTrue(P.es_direccion({"de": "hermes", "rol": "director", "tipo": "respuesta",
-                                        "respondeA": "a"}, por_id))
+                                         "respondeA": "a"}, por_id))
         self.assertFalse(P.es_direccion({"de": "director-produccion", "rol": "director",
-                                         "tipo": "informe"}, por_id))
+                                          "tipo": "informe"}, por_id))
         self.assertTrue(P.es_direccion({"de": "revisor-bloqueadas", "rol": "director",
-                                        "tipo": "informe", "sintesis": True}, por_id))
+                                         "tipo": "informe", "sintesis": True}, por_id))
         self.assertTrue(P.es_direccion({"de": "groq", "rol": "director", "tipo": "respuesta",
-                                        "respondeA": "a"}, por_id))
+                                         "respondeA": "a"}, por_id))
         self.assertFalse(P.es_direccion({"tipo": "entrega"}, por_id))
 
     def test_hilo_y_prompt_llevan_lo_que_dijeron_los_otros(self):
@@ -136,6 +136,16 @@ class TestEsDireccion(unittest.TestCase):
         prompt = P.prompt_presidente("pregunta", hilo, "ctx")
         self.assertIn("El A1 vuelve a prestar.", prompt)
         self.assertNotIn("rutina", prompt)
+
+    def test_prompt_presidente_muestra_maggasukha_para_rol_alex(self):
+        hilo = [
+            {"id": "a", "rol": "alex", "tipo": "mensaje", "texto": "hola"},
+            {"id": "b", "rol": "director", "de": "hermes", "tipo": "informe", "texto": "informe"},
+        ]
+        prompt = P.prompt_presidente("pregunta", hilo, "")
+        self.assertIn("[Maggasukha · mensaje] hola", prompt)
+        self.assertIn("[hermes · informe] informe", prompt)
+        self.assertIn("Mensaje de Maggasukha al Director presidente: pregunta", prompt)
 
 
 class TestDisponibilidadClaude(unittest.TestCase):
@@ -434,6 +444,7 @@ class TestPromptSesionFresca(unittest.TestCase):
         self.assertIn("CTX", p)
         self.assertIn("uno", p)
         self.assertIn("\u00bfy ahora?", p)
+        self.assertIn("Maggasukha", p)
 
     def test_acotado_descarta_lo_mas_antiguo_y_conserva_la_pregunta(self):
         hilo = [{"id": str(i), "rol": "alex", "tipo": "mensaje", "texto": ("m%02d " % i) * 300} for i in range(20)]
@@ -442,6 +453,16 @@ class TestPromptSesionFresca(unittest.TestCase):
         self.assertIn("PREGUNTA FINAL", p)
         self.assertIn("m19", p)
         self.assertNotIn("m00", p)
+        self.assertIn("Maggasukha", p)
+
+    def test_muestra_maggasukha_para_rol_alex(self):
+        hilo = [
+            {"id": "a", "rol": "alex", "tipo": "mensaje", "texto": "primero"},
+            {"id": "b", "rol": "director", "de": "hermes", "tipo": "informe", "texto": "informe hermes"},
+        ]
+        p = P.prompt_sesion_fresca("pregunta", hilo, "")
+        self.assertIn("[Maggasukha · mensaje] primero", p)
+        self.assertIn("[hermes · informe] informe hermes", p)
 
 
 # ── PET1112I: Tests de manejo de encargos ──────────────────────────────────────
@@ -488,6 +509,20 @@ class TestPET1112IEncargo(unittest.TestCase):
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def test_prompt_revisar_plan_muestra_maggasukha(self):
+        datos = {"encargo_id": "ENC-1112-1430", "titulo": "Test", "n_frentes": 2, "n_entregables": 4, "frentes_str": "F1, F2"}
+        hilo = [{"id": "x1", "rol": "alex", "tipo": "mensaje", "texto": "Contexto previo"}]
+        prompt = P.prompt_revisar_plan(datos, hilo, "CONTEXTO PROYECTO")
+        self.assertIn("Maggasukha", prompt)
+        self.assertIn("[Maggasukha] Contexto previo", prompt)
+
+    def test_prompt_entregable_2d3d_muestra_maggasukha(self):
+        msg = mensaje_2d3d()
+        hilo = [{"id": "x1", "rol": "alex", "tipo": "mensaje", "texto": "Contexto"}]
+        prompt = P.prompt_entregable_2d3d(msg, hilo, "CONTEXTO")
+        self.assertIn("Maggasukha", prompt)
+        self.assertIn("[Maggasukha] Contexto", prompt)
 
     def test_es_mensaje_encargo_detecta_correctamente(self):
         """es_mensaje_encargo detecta mensajes de peticiones-a1 con tipo aviso."""
