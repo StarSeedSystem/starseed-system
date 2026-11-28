@@ -37,7 +37,7 @@ export interface VersionProyecto {
   titulo: string;
   padreId: string | null;
   ramas: string[];
-  colaboradores: string[];
+  colaboradores?: string[];
 }
 
 export interface ColaboradorProyecto {
