@@ -76,6 +76,8 @@ mod nfc_logica;
 mod puerta_proxy_logica;
 // (PER1108A) Permisos del primer arranque (Android) y pantalla completa de la ventana (escritorio).
 mod permisos_inicio;
+// (NEU1128A) Lógica pura para huella de aparato Android.
+mod aparato_huella_logica;
 // (PER1111S) Estado real de los permisos del sistema, avisos del propio sistema y su pantalla de Ajustes.
 mod permisos_sistema;
 // (ACT1108A) Canal de actualización (oficial / pruebas) y actualizador interno del APK. §9 del contrato.
