@@ -407,6 +407,68 @@ describe('construirGrafoMetagenesis', () => {
       publicaciones: [],
     };
     const resultado = construirGrafoMetagenesis(entrada);
-    expect(resultado.siguientePaso).toBe('t2'); // t2 en cola con dep t1 integrada
+    expect(resultado.siguientePaso).toBe('t2');
+  });
+
+  it('string literals para tipo de medio se infieren correctamente sin casting', () => {
+    const entrada: EntradaPlantillaMetagenesis = {
+      ahora: 4000,
+      olas: [ola({ id: 'ola-1', titulo: 'Ola tipos', numero: 1, estado: 'en_curso', tareas: ['t1'] })],
+      tareas: [tarea({ id: 't1', titulo: 'T1', olaId: 'ola-1' })],
+      agentes: [],
+      medios: [
+        medio({ id: 'mac', nombre: 'Mac', tipo: 'mac', capacidad: 2, agentesActivos: 1, ramDisponibleMb: 4096 }),
+        medio({ id: 'maggabox', nombre: 'Maggabox', tipo: 'maggabox', capacidad: 3, agentesActivos: 0, ramDisponibleMb: 8192 }),
+        medio({ id: 'a1', nombre: 'A1', tipo: 'a1', capacidad: 5, agentesActivos: 1, ramDisponibleMb: 16384 }),
+        medio({ id: 'nube', nombre: 'Nube libre', tipo: 'nube', capacidad: 10, agentesActivos: 0, ramDisponibleMb: 32768 }),
+      ],
+      suenos: [],
+      publicaciones: [],
+    };
+    const resultado = construirGrafoMetagenesis(entrada);
+
+    expect(resultado.grafo.nodos.has('mg:medio:mac')).toBe(true);
+    expect(resultado.grafo.nodos.has('mg:medio:maggabox')).toBe(true);
+    expect(resultado.grafo.nodos.has('mg:medio:a1')).toBe(true);
+    expect(resultado.grafo.nodos.has('mg:medio:nube')).toBe(true);
+
+    const mac = resultado.grafo.nodos.get('mg:medio:mac')!;
+    expect(mac.etiquetas).toContain('mac');
+
+    const maggabox = resultado.grafo.nodos.get('mg:medio:maggabox')!;
+    expect(maggabox.etiquetas).toContain('maggabox');
+
+    const a1 = resultado.grafo.nodos.get('mg:medio:a1')!;
+    expect(a1.etiquetas).toContain('a1');
+
+    const nube = resultado.grafo.nodos.get('mg:medio:nube')!;
+    expect(nube.etiquetas).toContain('nube');
+  });
+
+  it('pesos medio calculados correctamente según tipo y uso', () => {
+    const entrada: EntradaPlantillaMetagenesis = {
+      ahora: 5000,
+      olas: [ola({ id: 'ola-1', titulo: 'Ola pesos', numero: 1, estado: 'en_curso', tareas: [] })],
+      tareas: [],
+      agentes: [],
+      medios: [
+        medio({ id: 'mac-0', nombre: 'Mac sin uso', tipo: 'mac', capacidad: 4, agentesActivos: 0, ramDisponibleMb: 8192 }),
+        medio({ id: 'mac-alto', nombre: 'Mac alto uso', tipo: 'mac', capacidad: 2, agentesActivos: 2, ramDisponibleMb: 4096 }),
+        medio({ id: 'nube-0', nombre: 'Nube libre', tipo: 'nube', capacidad: 10, agentesActivos: 0, ramDisponibleMb: 32768 }),
+        medio({ id: 'nube-alto', nombre: 'Nube saturada', tipo: 'nube', capacidad: 2, agentesActivos: 2, ramDisponibleMb: 16384 }),
+      ],
+      suenos: [],
+      publicaciones: [],
+    };
+    const resultado = construirGrafoMetagenesis(entrada);
+
+    const macSinUso = resultado.grafo.nodos.get('mg:medio:mac-0')!;
+    const macAltoUso = resultado.grafo.nodos.get('mg:medio:mac-alto')!;
+    const nubeLibre = resultado.grafo.nodos.get('mg:medio:nube-0')!;
+    const nubeSaturada = resultado.grafo.nodos.get('mg:medio:nube-alto')!;
+
+    expect(nubeLibre.peso).toBeGreaterThan(macAltoUso.peso);
+    expect(macSinUso.peso).toBeGreaterThan(macAltoUso.peso);
+    expect(nubeLibre.peso).toBeGreaterThan(nubeSaturada.peso);
   });
 });
