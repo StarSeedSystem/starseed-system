@@ -39,3 +39,14 @@ export {
   type EstadoDisposicionHook,
   type TipoDisposicion,
 } from './use-disposicion';
+export {
+  detectarAgrupaciones,
+  sugerirEtiquetasFaltantes,
+  sugerirEnlacesFaltantes,
+  detectarDuplicados,
+  aprenderDeUso,
+  AcomodoSugerencia,
+  type SugerenciaAcomodo,
+  type PesosVista,
+  type ContextoAcomodo,
+} from './acomodo-inteligente';
