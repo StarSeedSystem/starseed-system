@@ -26,8 +26,8 @@ const ALMACEN_USB: Almacen = {
   nombre: "Mi USB",
   modalidad: ModalidadAlmacen.SECUNDARIO,
   medidas: {
-    totalBytes: 128n * 1_073_741_824n,
-    libreBytes: 64n * 1_073_741_824n,
+    totalBytes: BigInt(128) * BigInt(1_073_741_824),
+    libreBytes: BigInt(64) * BigInt(1_073_741_824),
     velocidadLecturaMbps: 300,
     velocidadEscrituraMbps: 200,
     salud: "buena",
@@ -50,8 +50,8 @@ const ALMACEN_SISTEMA: Almacen = {
 
 const CONTENIDO_CON_UNICA_COPIA: ContenidoResumido = {
   totalArchivos: 150,
-  totalBytes: 32n * 1_073_741_824n,
-  porTipo: { imagen: { count: 50, bytes: 16n * 1_073_741_824n }, documento: { count: 100, bytes: 16n * 1_073_741_824n } },
+  totalBytes: BigInt(32) * BigInt(1_073_741_824),
+  porTipo: { imagen: { count: 50, bytes: BigInt(16) * BigInt(1_073_741_824) }, documento: { count: 100, bytes: BigInt(16) * BigInt(1_073_741_824) } },
   cerebrosParciales: ["cerebro-fotos"],
   unicaCopiaDe: ["cerebro-fotos"],
   avisoUnicaCopia: true,
@@ -59,8 +59,8 @@ const CONTENIDO_CON_UNICA_COPIA: ContenidoResumido = {
 
 const CONTENIDO_SIN_UNICA_COPIA: ContenidoResumido = {
   totalArchivos: 10,
-  totalBytes: 1n * 1_073_741_824n,
-  porTipo: { video: { count: 10, bytes: 1n * 1_073_741_824n } },
+  totalBytes: BigInt(1) * BigInt(1_073_741_824),
+  porTipo: { video: { count: 10, bytes: BigInt(1) * BigInt(1_073_741_824) } },
   cerebrosParciales: [],
   unicaCopiaDe: [],
   avisoUnicaCopia: false,
