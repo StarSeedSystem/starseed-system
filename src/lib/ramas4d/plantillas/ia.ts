@@ -375,7 +375,7 @@ export function huecosIA(entrada: EntradaPlantillaIA): HuecoIA[] {
   return validarEntrada(entrada);
 }
 
-function siguienteAgenteActivo(agentes: readonly AgenteIA[], ahora: number): string | null {
+export function siguienteAgenteActivo(agentes: readonly AgenteIA[], ahora: number): string | null {
   const activos = agentes
     .filter((a) => a.estado === 'activo')
     .sort((a, b) => b.t_actividad - a.t_actividad);
