@@ -1,0 +1,35 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "ola": "multiverso-1125",
+   "prioridad": 80,
+   "capacidad": "alta",
+   "rol": "diseno",
+   "revisor_quitadas": [
+    "MV1125H"
+   ],
+   "id": "MV1125S-d2",
+   "titulo": "Página Multiverso 5D (/multiverso): todo StarSeed como universo vivo con perspectiva relativa (parte 2 de 2)",
+   "archivos": [
+    "src/lib/ramas4d/plantillas/todas.ts",
+    "src/components/multiverso/__tests__/multiverso-5d.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). La página del contrato: universo infinito con todas las fuentes del bus, perspectiva relativa (yo, mi grupo, mi comunidad, una neurona), selector de plantilla (todas.ts registra por ahora Educación y Cerebros; las demás las une MV1125T), capas, tiempo y detalle del visor. Entrada con un vuelo corto desde la estrella de quien mira. Cabecera breve que explica las cinco dimensiones. Diseño profesional y coherente con el OS en todos los tamaños. Prueba de montaje con datos simulados.\n\n## PARTE 2 DE 2 (la dirección dividió MV1125S: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: src/lib/ramas4d/plantillas/todas.ts, src/components/multiverso/__tests__/multiverso-5d.test.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MV1125S",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "dependencias_ya_en_main": [
+    "MV1125S-d1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "MV1125S-d2"
+  ]
+ }
+}
