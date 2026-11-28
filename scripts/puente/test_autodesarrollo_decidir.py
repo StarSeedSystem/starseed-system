@@ -35,7 +35,7 @@ class UtilidadTest(unittest.TestCase):
     def test_publicar_comprar_cuentas_claves_o_alex_son_pregunta(self):
         for titulo in (
             "Publicar el paquete", "Comprar un dominio", "Crear cuentas nuevas",
-            "Cambiar la clave de API", "Que Alex decida el diseño",
+            "Cambiar la clave de API", "Que Maggasukha decida el diseño",
         ):
             valor, motivo = D.utilidad(propuesta(titulo=titulo), existe)
             self.assertEqual(valor, 0.0, titulo)
@@ -462,9 +462,9 @@ class FamiliaYVariantesTest(unittest.TestCase):
         self.assertEqual(D.arreglo_de_estado({"estado": "descartada", "motivo": "duplicada de x7"}), {})
         con_destino = {"id": "x", "estado": "descartada",
                        "motivo": "ninguno de los archivos citados existe hoy → pregunta",
-                       "motivo_destino": "sin verbo de acción: lo decide Alex"}
+                       "motivo_destino": "sin verbo de acción: lo decide Maggasukha"}
         self.assertEqual(D.arreglo_de_estado(con_destino),
-                         {"motivo": "sin verbo de acción: lo decide Alex"})
+                         {"motivo": "sin verbo de acción: lo decide Maggasukha"})
         self.assertEqual(con_destino["estado"], "descartada")  # el estado no se cambia, solo el motivo
 
     def test_tope_de_20_variantes_y_nada_se_borra(self):
@@ -597,7 +597,7 @@ class Ola1102ATest(unittest.TestCase):
         otra = dict(decidida(id="P2", archivos=["src/lib/otro.ts"]), aprobada_por="automatica")
         alex = [dict(decidida(id="P%d" % i), aprobada_por="alex") for i in range(3, 6)]
         turno = D.turno_de_las_solas(alex + solas + [otra], 10)
-        self.assertEqual([p["id"] for p in turno], ["P3", "P4", "P5", solas[0]["id"], "P2"])  # lo de Alex, entero
+        self.assertEqual([p["id"] for p in turno], ["P3", "P4", "P5", solas[0]["id"], "P2"])  # lo de Maggasukha, entero
         self.assertEqual([p["id"] for p in D.turno_de_las_solas(solas + [otra], 1)], [solas[0]["id"]])
         self.assertEqual(D.turno_de_las_solas(solas, -3), [])
 
@@ -620,7 +620,7 @@ class Ola1103FTest(unittest.TestCase):
 
 
 class AstrauraSinSustanciaTest(unittest.TestCase):
-    """(2026-11-05) Lo de Astraura 1.58 sin sustancia no llega a Alex como «crítica»: se descarta solo."""
+    """(2026-11-05) Lo de Astraura 1.58 sin sustancia no llega a Maggasukha como «crítica»: se descarta solo."""
     def _astraura(self, utilidad, **extra):
         p = propuesta(fuente="astraura", titulo="Optimización ARM NEON para install_and_run.sh",
                       cuerpo="Optimizar los bucles con NEON.", importancia_declarada="critica", **extra)

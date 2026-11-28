@@ -353,7 +353,7 @@ class Puro(unittest.TestCase):
     def test_un_drop_table_si_lo_es(self):
         b = A.analizar_lote("", {"supabase/migrations/1_t.sql": "drop table public.t;"})
         self.assertEqual(len(b), 1)
-        self.assertIn("la decide Alex", b[0])
+        self.assertIn("la decide Maggasukha", b[0])
 
     def test_estado_ci_y_vercel(self):
         self.assertEqual(A.estado_ci([], SHA)[0], "sin-run")
