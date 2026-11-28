@@ -380,29 +380,59 @@ export function propuestaReglaADraft(propuesta: PropuestaReglaComunidad): Propos
 }
 
 /**
- * Calcula la cuota efectiva de almacenamiento (GB) para un nodo según la regla vigente.
- * Fórmula: cuotaBaseGb + contribucionGb * factorReciprocidad (con tope opcional).
+ * Calcula la cuota efectiva para un nodo según la regla vigente.
+ * Soporta almacenamiento (GB), internet (Mbps) y procesamiento (núcleos).
+ * Fórmula: base + contribucion * factorReciprocidad (con tope opcional).
  */
 export function calcularCuotaEfectiva(
   regla: ReglaComunidad,
-  entrada: EntradaCuotaAlmacenamiento
+  entrada: EntradaCuotaAlmacenamiento | EntradaCuotaInternet | EntradaCuotaProcesamiento
 ): number {
   if (!esReglaVigente(regla)) return 0;
-  if (regla.tipo !== TipoReglaComunidad.CUOTA_ALMACENAMIENTO) return 0;
-  if (regla.recurso !== RecursoCompartido.ALMACENAMIENTO) return 0;
 
-  const params = regla.parametros as ParametrosCuotaAlmacenamiento;
-  const base = params.cuotaBaseGb ?? 0;
+  const params = regla.parametros as ParametrosCuotaAlmacenamiento | ParametrosCuotaInternet | ParametrosCuotaProcesamiento;
   const factor = params.factorReciprocidad ?? 1.0;
-  const contribucion = Math.max(0, entrada.contribucionGb);
+
+  let base = 0;
+  let contribucion = 0;
+  let tope: number | undefined;
+
+  switch (regla.tipo) {
+    case TipoReglaComunidad.CUOTA_ALMACENAMIENTO: {
+      if (regla.recurso !== RecursoCompartido.ALMACENAMIENTO) return 0;
+      const p = params as ParametrosCuotaAlmacenamiento;
+      base = p.cuotaBaseGb ?? 0;
+      contribucion = Math.max(0, (entrada as EntradaCuotaAlmacenamiento).contribucionGb);
+      tope = p.cuotaMaximaGb;
+      break;
+    }
+    case TipoReglaComunidad.CUOTA_INTERNET: {
+      if (regla.recurso !== RecursoCompartido.INTERNET) return 0;
+      const p = params as ParametrosCuotaInternet;
+      base = p.anchoBandaBaseMbps ?? 0;
+      contribucion = Math.max(0, (entrada as EntradaCuotaInternet).contribucionMbps);
+      tope = p.anchoBandaMaximaMbps;
+      break;
+    }
+    case TipoReglaComunidad.CUOTA_PROCESAMIENTO: {
+      if (regla.recurso !== RecursoCompartido.PROCESAMIENTO) return 0;
+      const p = params as ParametrosCuotaProcesamiento;
+      base = p.nucleosBase ?? 0;
+      contribucion = Math.max(0, (entrada as EntradaCuotaProcesamiento).contribucionNucleos);
+      tope = p.nucleosMaximos;
+      break;
+    }
+    default:
+      return 0;
+  }
 
   let cuota = base + contribucion * factor;
 
-  if (typeof params.cuotaMaximaGb === "number" && params.cuotaMaximaGb > 0) {
-    cuota = Math.min(cuota, params.cuotaMaximaGb);
+  if (typeof tope === "number" && tope > 0) {
+    cuota = Math.min(cuota, tope);
   }
 
-  return Math.round(cuota * 100) / 100; // 2 decimales
+  return Math.round(cuota * 100) / 100;
 }
 
 /**

@@ -6,6 +6,10 @@ import {
   ReglaComunidad,
   EstadoReglaComunidad,
   VotacionReglaComunidad,
+  ParametrosCuotaAlmacenamiento,
+  ParametrosCuotaInternet,
+  ParametrosCuotaProcesamiento,
+  ParametrosReciprocidad,
   crearPropuestaRegla,
   validarPropuestaRegla,
   calcularCuotaEfectiva,
@@ -48,15 +52,15 @@ describe("crearPropuestaRegla", () => {
       autorId: "user-123",
       tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.5 },
+      parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.5 } as ParametrosCuotaAlmacenamiento,
     });
 
     expect(propuesta.comunidadSlug).toBe("mi-comunidad");
     expect(propuesta.autorId).toBe("user-123");
     expect(propuesta.tipo).toBe(TipoReglaComunidad.CUOTA_ALMACENAMIENTO);
     expect(propuesta.recurso).toBe(RecursoCompartido.ALMACENAMIENTO);
-    expect(propuesta.parametros.cuotaBaseGb).toBe(10);
-    expect(propuesta.parametros.factorReciprocidad).toBe(1.5);
+    expect((propuesta.parametros as ParametrosCuotaAlmacenamiento).cuotaBaseGb).toBe(10);
+    expect((propuesta.parametros as ParametrosCuotaAlmacenamiento).factorReciprocidad).toBe(1.5);
     expect(propuesta.estado).toBe(EstadoReglaComunidad.BORRADOR);
     expect(propuesta.id).toBeDefined();
     expect(propuesta.fechaCreacion).toBeDefined();
@@ -68,11 +72,11 @@ describe("crearPropuestaRegla", () => {
       autorId: "user-123",
       tipo: TipoReglaComunidad.CUOTA_INTERNET,
       recurso: RecursoCompartido.INTERNET,
-      parametros: { anchoBandaBaseMbps: 50, factorReciprocidad: 2.0 },
+      parametros: { anchoBandaBaseMbps: 50, factorReciprocidad: 2.0 } as ParametrosCuotaInternet,
     });
 
     expect(propuesta.recurso).toBe(RecursoCompartido.INTERNET);
-    expect(propuesta.parametros.anchoBandaBaseMbps).toBe(50);
+    expect((propuesta.parametros as ParametrosCuotaInternet).anchoBandaBaseMbps).toBe(50);
   });
 
   it("crea propuesta de cuota de procesamiento", () => {
@@ -81,11 +85,11 @@ describe("crearPropuestaRegla", () => {
       autorId: "user-123",
       tipo: TipoReglaComunidad.CUOTA_PROCESAMIENTO,
       recurso: RecursoCompartido.PROCESAMIENTO,
-      parametros: { nucleosBase: 4, factorReciprocidad: 1.0 },
+      parametros: { nucleosBase: 4, factorReciprocidad: 1.0 } as ParametrosCuotaProcesamiento,
     });
 
     expect(propuesta.recurso).toBe(RecursoCompartido.PROCESAMIENTO);
-    expect(propuesta.parametros.nucleosBase).toBe(4);
+    expect((propuesta.parametros as ParametrosCuotaProcesamiento).nucleosBase).toBe(4);
   });
 
   it("crea propuesta de reciprocidad", () => {
@@ -94,11 +98,11 @@ describe("crearPropuestaRegla", () => {
       autorId: "user-123",
       tipo: TipoReglaComunidad.RECIPROCIDAD,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { minimoContribucionPorcentaje: 50 },
+      parametros: { minimoContribucionPorcentaje: 50 } as ParametrosReciprocidad,
     });
 
     expect(propuesta.tipo).toBe(TipoReglaComunidad.RECIPROCIDAD);
-    expect(propuesta.parametros.minimoContribucionPorcentaje).toBe(50);
+    expect((propuesta.parametros as ParametrosReciprocidad).minimoContribucionPorcentaje).toBe(50);
   });
 });
 
@@ -123,7 +127,7 @@ describe("validarPropuestaRegla", () => {
       autorId: "user-123",
       tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { cuotaBaseGb: 10 },
+      parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.0 } as ParametrosCuotaAlmacenamiento,
     });
 
     const resultado = validarPropuestaRegla(propuesta);
@@ -137,7 +141,7 @@ describe("validarPropuestaRegla", () => {
       autorId: "",
       tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { cuotaBaseGb: 10 },
+      parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.0 } as ParametrosCuotaAlmacenamiento,
     });
 
     const resultado = validarPropuestaRegla(propuesta);
@@ -151,7 +155,7 @@ describe("validarPropuestaRegla", () => {
       autorId: "user-123",
       tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { cuotaBaseGb: -5 },
+      parametros: { cuotaBaseGb: -5, factorReciprocidad: 1.0 } as ParametrosCuotaAlmacenamiento,
     });
 
     const resultado = validarPropuestaRegla(propuesta);
@@ -165,7 +169,7 @@ describe("validarPropuestaRegla", () => {
       autorId: "user-123",
       tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { cuotaBaseGb: 10, factorReciprocidad: -1 },
+      parametros: { cuotaBaseGb: 10, factorReciprocidad: -1 } as ParametrosCuotaAlmacenamiento,
     });
 
     const resultado = validarPropuestaRegla(propuesta);
@@ -181,10 +185,14 @@ describe("calcularCuotaEfectiva", () => {
       comunidadSlug: "mi-comunidad",
       tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.0 },
+      parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.0 } as ParametrosCuotaAlmacenamiento,
       estado: EstadoReglaComunidad.VIGENTE,
       fechaCreacion: new Date().toISOString(),
       fechaVigencia: new Date().toISOString(),
+      propuestaId: "prop-1",
+      votosAFavor: 5,
+      votosEnContra: 0,
+      votosAbstencion: 0,
     };
 
     const cuota = calcularCuotaEfectiva(regla, { contribucionGb: 0 });
@@ -197,10 +205,14 @@ describe("calcularCuotaEfectiva", () => {
       comunidadSlug: "mi-comunidad",
       tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { cuotaBaseGb: 10, factorReciprocidad: 2.0 },
+      parametros: { cuotaBaseGb: 10, factorReciprocidad: 2.0 } as ParametrosCuotaAlmacenamiento,
       estado: EstadoReglaComunidad.VIGENTE,
       fechaCreacion: new Date().toISOString(),
       fechaVigencia: new Date().toISOString(),
+      propuestaId: "prop-1",
+      votosAFavor: 5,
+      votosEnContra: 0,
+      votosAbstencion: 0,
     };
 
     const cuota = calcularCuotaEfectiva(regla, { contribucionGb: 5 });
@@ -213,10 +225,14 @@ describe("calcularCuotaEfectiva", () => {
       comunidadSlug: "mi-comunidad",
       tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { cuotaBaseGb: 10, factorReciprocidad: 2.0, cuotaMaximaGb: 25 },
+      parametros: { cuotaBaseGb: 10, factorReciprocidad: 2.0, cuotaMaximaGb: 25 } as ParametrosCuotaAlmacenamiento,
       estado: EstadoReglaComunidad.VIGENTE,
       fechaCreacion: new Date().toISOString(),
       fechaVigencia: new Date().toISOString(),
+      propuestaId: "prop-1",
+      votosAFavor: 5,
+      votosEnContra: 0,
+      votosAbstencion: 0,
     };
 
     const cuota = calcularCuotaEfectiva(regla, { contribucionGb: 20 });
@@ -229,10 +245,14 @@ describe("calcularCuotaEfectiva", () => {
       comunidadSlug: "mi-comunidad",
       tipo: TipoReglaComunidad.CUOTA_INTERNET,
       recurso: RecursoCompartido.INTERNET,
-      parametros: { anchoBandaBaseMbps: 50, factorReciprocidad: 1.5 },
+      parametros: { anchoBandaBaseMbps: 50, factorReciprocidad: 1.5 } as ParametrosCuotaInternet,
       estado: EstadoReglaComunidad.VIGENTE,
       fechaCreacion: new Date().toISOString(),
       fechaVigencia: new Date().toISOString(),
+      propuestaId: "prop-1",
+      votosAFavor: 5,
+      votosEnContra: 0,
+      votosAbstencion: 0,
     };
 
     const cuota = calcularCuotaEfectiva(regla, { contribucionMbps: 20 });
@@ -245,10 +265,14 @@ describe("calcularCuotaEfectiva", () => {
       comunidadSlug: "mi-comunidad",
       tipo: TipoReglaComunidad.CUOTA_PROCESAMIENTO,
       recurso: RecursoCompartido.PROCESAMIENTO,
-      parametros: { nucleosBase: 4, factorReciprocidad: 1.0 },
+      parametros: { nucleosBase: 4, factorReciprocidad: 1.0 } as ParametrosCuotaProcesamiento,
       estado: EstadoReglaComunidad.VIGENTE,
       fechaCreacion: new Date().toISOString(),
       fechaVigencia: new Date().toISOString(),
+      propuestaId: "prop-1",
+      votosAFavor: 5,
+      votosEnContra: 0,
+      votosAbstencion: 0,
     };
 
     const cuota = calcularCuotaEfectiva(regla, { contribucionNucleos: 8 });
@@ -261,10 +285,14 @@ describe("calcularCuotaEfectiva", () => {
       comunidadSlug: "mi-comunidad",
       tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.5 },
+      parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.5 } as ParametrosCuotaAlmacenamiento,
       estado: EstadoReglaComunidad.BORRADOR,
       fechaCreacion: new Date().toISOString(),
       fechaVigencia: new Date().toISOString(),
+      propuestaId: "prop-1",
+      votosAFavor: 5,
+      votosEnContra: 0,
+      votosAbstencion: 0,
     };
 
     const cuota = calcularCuotaEfectiva(regla, { contribucionGb: 5 });
@@ -279,10 +307,14 @@ describe("verificarReciprocidadNodo", () => {
       comunidadSlug: "mi-comunidad",
       tipo: TipoReglaComunidad.RECIPROCIDAD,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { minimoContribucionPorcentaje: 50 },
+      parametros: { minimoContribucionPorcentaje: 50 } as ParametrosReciprocidad,
       estado: EstadoReglaComunidad.VIGENTE,
       fechaCreacion: new Date().toISOString(),
       fechaVigencia: new Date().toISOString(),
+      propuestaId: "prop-1",
+      votosAFavor: 5,
+      votosEnContra: 0,
+      votosAbstencion: 0,
     };
 
     const resultado = verificarReciprocidadNodo(regla, { contribucionGb: 10, consumoGb: 5 });
@@ -296,10 +328,14 @@ describe("verificarReciprocidadNodo", () => {
       comunidadSlug: "mi-comunidad",
       tipo: TipoReglaComunidad.RECIPROCIDAD,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { minimoContribucionPorcentaje: 50 },
+      parametros: { minimoContribucionPorcentaje: 50 } as ParametrosReciprocidad,
       estado: EstadoReglaComunidad.VIGENTE,
       fechaCreacion: new Date().toISOString(),
       fechaVigencia: new Date().toISOString(),
+      propuestaId: "prop-1",
+      votosAFavor: 5,
+      votosEnContra: 0,
+      votosAbstencion: 0,
     };
 
     const resultado = verificarReciprocidadNodo(regla, { contribucionGb: 2, consumoGb: 10 });
@@ -313,10 +349,14 @@ describe("verificarReciprocidadNodo", () => {
       comunidadSlug: "mi-comunidad",
       tipo: TipoReglaComunidad.RECIPROCIDAD,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { minimoContribucionPorcentaje: 50 },
+      parametros: { minimoContribucionPorcentaje: 50 } as ParametrosReciprocidad,
       estado: EstadoReglaComunidad.VIGENTE,
       fechaCreacion: new Date().toISOString(),
       fechaVigencia: new Date().toISOString(),
+      propuestaId: "prop-1",
+      votosAFavor: 5,
+      votosEnContra: 0,
+      votosAbstencion: 0,
     };
 
     const resultado = verificarReciprocidadNodo(regla, { contribucionGb: 0, consumoGb: 0 });
@@ -330,10 +370,14 @@ describe("verificarReciprocidadNodo", () => {
       comunidadSlug: "mi-comunidad",
       tipo: TipoReglaComunidad.RECIPROCIDAD,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { minimoContribucionPorcentaje: 50 },
+      parametros: { minimoContribucionPorcentaje: 50 } as ParametrosReciprocidad,
       estado: EstadoReglaComunidad.BORRADOR,
       fechaCreacion: new Date().toISOString(),
       fechaVigencia: new Date().toISOString(),
+      propuestaId: "prop-1",
+      votosAFavor: 5,
+      votosEnContra: 0,
+      votosAbstencion: 0,
     };
 
     const resultado = verificarReciprocidadNodo(regla, { contribucionGb: 10, consumoGb: 5 });
@@ -349,10 +393,14 @@ describe("aplicarReglaAlmacenamiento", () => {
         comunidadSlug: "mi-comunidad",
         tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
         recurso: RecursoCompartido.ALMACENAMIENTO,
-        parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.5 },
+        parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.5 } as ParametrosCuotaAlmacenamiento,
         estado: EstadoReglaComunidad.VIGENTE,
         fechaCreacion: new Date().toISOString(),
         fechaVigencia: new Date().toISOString(),
+        propuestaId: "prop-1",
+        votosAFavor: 5,
+        votosEnContra: 0,
+        votosAbstencion: 0,
       },
     ];
 
@@ -368,10 +416,14 @@ describe("aplicarReglaAlmacenamiento", () => {
         comunidadSlug: "mi-comunidad",
         tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
         recurso: RecursoCompartido.ALMACENAMIENTO,
-        parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.5 },
+        parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.5 } as ParametrosCuotaAlmacenamiento,
         estado: EstadoReglaComunidad.BORRADOR,
         fechaCreacion: new Date().toISOString(),
         fechaVigencia: new Date().toISOString(),
+        propuestaId: "prop-1",
+        votosAFavor: 5,
+        votosEnContra: 0,
+        votosAbstencion: 0,
       },
     ];
 
@@ -389,10 +441,14 @@ describe("aplicarReglaInternet", () => {
         comunidadSlug: "mi-comunidad",
         tipo: TipoReglaComunidad.CUOTA_INTERNET,
         recurso: RecursoCompartido.INTERNET,
-        parametros: { anchoBandaBaseMbps: 50, factorReciprocidad: 2.0 },
+        parametros: { anchoBandaBaseMbps: 50, factorReciprocidad: 2.0 } as ParametrosCuotaInternet,
         estado: EstadoReglaComunidad.VIGENTE,
         fechaCreacion: new Date().toISOString(),
         fechaVigencia: new Date().toISOString(),
+        propuestaId: "prop-1",
+        votosAFavor: 5,
+        votosEnContra: 0,
+        votosAbstencion: 0,
       },
     ];
 
@@ -409,10 +465,14 @@ describe("aplicarReglaProcesamiento", () => {
         comunidadSlug: "mi-comunidad",
         tipo: TipoReglaComunidad.CUOTA_PROCESAMIENTO,
         recurso: RecursoCompartido.PROCESAMIENTO,
-        parametros: { nucleosBase: 4, factorReciprocidad: 1.0 },
+        parametros: { nucleosBase: 4, factorReciprocidad: 1.0 } as ParametrosCuotaProcesamiento,
         estado: EstadoReglaComunidad.VIGENTE,
         fechaCreacion: new Date().toISOString(),
         fechaVigencia: new Date().toISOString(),
+        propuestaId: "prop-1",
+        votosAFavor: 5,
+        votosEnContra: 0,
+        votosAbstencion: 0,
       },
     ];
 
@@ -428,10 +488,14 @@ describe("esReglaVigente", () => {
       comunidadSlug: "mi-comunidad",
       tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { cuotaBaseGb: 10 },
+      parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.0 } as ParametrosCuotaAlmacenamiento,
       estado: EstadoReglaComunidad.VIGENTE,
       fechaCreacion: new Date().toISOString(),
       fechaVigencia: new Date().toISOString(),
+      propuestaId: "prop-1",
+      votosAFavor: 5,
+      votosEnContra: 0,
+      votosAbstencion: 0,
     };
 
     expect(esReglaVigente(regla)).toBe(true);
@@ -443,10 +507,14 @@ describe("esReglaVigente", () => {
       comunidadSlug: "mi-comunidad",
       tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { cuotaBaseGb: 10 },
+      parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.0 } as ParametrosCuotaAlmacenamiento,
       estado: EstadoReglaComunidad.BORRADOR,
       fechaCreacion: new Date().toISOString(),
       fechaVigencia: new Date().toISOString(),
+      propuestaId: "prop-1",
+      votosAFavor: 5,
+      votosEnContra: 0,
+      votosAbstencion: 0,
     };
 
     expect(esReglaVigente(regla)).toBe(false);
@@ -458,10 +526,14 @@ describe("esReglaVigente", () => {
       comunidadSlug: "mi-comunidad",
       tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { cuotaBaseGb: 10 },
+      parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.0 } as ParametrosCuotaAlmacenamiento,
       estado: EstadoReglaComunidad.EXPIRADA,
       fechaCreacion: new Date().toISOString(),
       fechaVigencia: new Date().toISOString(),
+      propuestaId: "prop-1",
+      votosAFavor: 5,
+      votosEnContra: 0,
+      votosAbstencion: 0,
     };
 
     expect(esReglaVigente(regla)).toBe(false);
@@ -473,10 +545,14 @@ describe("esReglaVigente", () => {
       comunidadSlug: "mi-comunidad",
       tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
       recurso: RecursoCompartido.ALMACENAMIENTO,
-      parametros: { cuotaBaseGb: 10 },
+      parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.0 } as ParametrosCuotaAlmacenamiento,
       estado: EstadoReglaComunidad.REVOCADA,
       fechaCreacion: new Date().toISOString(),
       fechaVigencia: new Date().toISOString(),
+      propuestaId: "prop-1",
+      votosAFavor: 5,
+      votosEnContra: 0,
+      votosAbstencion: 0,
     };
 
     expect(esReglaVigente(regla)).toBe(false);
@@ -491,30 +567,42 @@ describe("obtenerReglasVigentes", () => {
         comunidadSlug: "mi-comunidad",
         tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
         recurso: RecursoCompartido.ALMACENAMIENTO,
-        parametros: { cuotaBaseGb: 10 },
+        parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.0 } as ParametrosCuotaAlmacenamiento,
         estado: EstadoReglaComunidad.VIGENTE,
         fechaCreacion: new Date().toISOString(),
         fechaVigencia: new Date().toISOString(),
+        propuestaId: "prop-1",
+        votosAFavor: 5,
+        votosEnContra: 0,
+        votosAbstencion: 0,
       },
       {
         id: "regla-2",
         comunidadSlug: "mi-comunidad",
         tipo: TipoReglaComunidad.CUOTA_INTERNET,
         recurso: RecursoCompartido.INTERNET,
-        parametros: { anchoBandaBaseMbps: 50 },
+        parametros: { anchoBandaBaseMbps: 50, factorReciprocidad: 1.0 } as ParametrosCuotaInternet,
         estado: EstadoReglaComunidad.BORRADOR,
         fechaCreacion: new Date().toISOString(),
         fechaVigencia: new Date().toISOString(),
+        propuestaId: "prop-2",
+        votosAFavor: 3,
+        votosEnContra: 1,
+        votosAbstencion: 1,
       },
       {
         id: "regla-3",
         comunidadSlug: "otra-comunidad",
         tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
         recurso: RecursoCompartido.ALMACENAMIENTO,
-        parametros: { cuotaBaseGb: 20 },
+        parametros: { cuotaBaseGb: 20, factorReciprocidad: 1.0 } as ParametrosCuotaAlmacenamiento,
         estado: EstadoReglaComunidad.VIGENTE,
         fechaCreacion: new Date().toISOString(),
         fechaVigencia: new Date().toISOString(),
+        propuestaId: "prop-3",
+        votosAFavor: 4,
+        votosEnContra: 0,
+        votosAbstencion: 0,
       },
     ];
 
@@ -530,10 +618,14 @@ describe("obtenerReglasVigentes", () => {
         comunidadSlug: "mi-comunidad",
         tipo: TipoReglaComunidad.CUOTA_ALMACENAMIENTO,
         recurso: RecursoCompartido.ALMACENAMIENTO,
-        parametros: { cuotaBaseGb: 10 },
+        parametros: { cuotaBaseGb: 10, factorReciprocidad: 1.0 } as ParametrosCuotaAlmacenamiento,
         estado: EstadoReglaComunidad.BORRADOR,
         fechaCreacion: new Date().toISOString(),
         fechaVigencia: new Date().toISOString(),
+        propuestaId: "prop-1",
+        votosAFavor: 5,
+        votosEnContra: 0,
+        votosAbstencion: 0,
       },
     ];
 
