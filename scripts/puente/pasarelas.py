@@ -43,8 +43,8 @@ CATALOGO = {
                    "humano": True, "nota": "«No available channel» es del lado de ellos: el modelo no tiene proveedor detrás."},
     "aihubmix":   {"nombre": "AIHubMix", "enlace": "https://aihubmix.com/token",
                    "humano": True, "nota": "Pide recarga para seguir usando los recursos gratuitos."},
-    "apinex":     {"nombre": "apinex", "enlace": "https://apinex.bond/airdrop?tab=quests",
-                   "humano": True, "nota": "(DIR1121H, medido el 2026-11-22) Su API ya no pide el FICHAJE DIARIO: responde 402 «Make a single top-up of $5 or more to unlock 25M free tokens daily for life». Fichar en /airdrop?tab=quests ya no desbloquea lo gratis; queda sin cupo hasta que Alex decida si hace esa recarga única o se retira la pasarela."},
+"apinex":     {"nombre": "apinex", "enlace": "https://apinex.bond/airdrop?tab=quests",
+                    "humano": True, "nota": "(DIR1121H, medido el 2026-11-22) Su API ya no pide el FICHAJE DIARIO: responde 402 «Make a single top-up of $5 or more to unlock 25M free tokens daily for life». Fichar en /airdrop?tab=quests ya no desbloquea lo gratis; queda sin cupo hasta que Maggasukha decida si hace esa recarga única o se retira la pasarela."},
     "deepseek":   {"nombre": "DeepSeek", "enlace": "https://platform.deepseek.com/api_keys",
                    "humano": True, "nota": "Clave de pago con saldo; 401 significa clave caducada o revocada."},
     "xai":        {"nombre": "xAI (Grok)", "enlace": "https://console.x.ai/team/billing",
@@ -54,13 +54,13 @@ CATALOGO = {
     "google":     {"nombre": "Google AI Studio (Gemini)", "enlace": "https://aistudio.google.com/apikey",
                    "humano": True, "nota": "Gemini gratis con cupo diario (GEMINI_API_KEY). Escribe con herramientas y 1M de contexto."},
 "huggingface": {"nombre": "Hugging Face", "enlace": "https://huggingface.co/settings/tokens",
-                    "humano": True, "nota": "Inference Providers con créditos MENSUALES gratuitos (0,10 $/mes en cuenta gratuita, 2 $ con PRO). Un 402 «Purchase pre-paid credits» es ese crédito agotado: se repone al empezar el mes; no hay fichaje. Pagar PRO o créditos es decisión de Alex."},
+                     "humano": True, "nota": "Inference Providers con créditos MENSUALES gratuitos (0,10 $/mes en cuenta gratuita, 2 $ con PRO). Un 402 «Purchase pre-paid credits» es ese crédito agotado: se repone al empezar el mes; no hay fichaje. Pagar PRO o créditos es decisión de Maggasukha."},
     "freellmapi": {"nombre": "FreeLLMAPI (local :3001)", "enlace": "https://github.com/tashfeenahmed/freellmapi",
                      "humano": True, "nota": "Pasarela unificada local; la clave freellmapi-… se crea en su panel y se guarda como FREELLMAPI_KEY."},
     "abliteration": {"nombre": "abliteration.ai", "enlace": "https://abliteration.ai/",
                      "humano": True, "nota": "10 000 peticiones/día gratis; saldo en USD; clave en ABLITERATION_API_KEY."},
-    "antigravity": {"nombre": "Antigravity (agy)", "enlace": "https://antigravity.dev/",
-                    "humano": True, "nota": "CLI con cuenta Google de Alex; modelos Gemini/Claude/GPT-OSS; cuota de Antigravity (GEM1119C)."},
+"antigravity": {"nombre": "Antigravity (agy)", "enlace": "https://antigravity.dev/",
+                     "humano": True, "nota": "CLI con cuenta Google de Maggasukha; modelos Gemini/Claude/GPT-OSS; cuota de Antigravity (GEM1119C)."},
     "ollama-a1": {"nombre": "Ollama del A1 (qwen 4B)", "enlace": "https://ollama.com/library",
                   "humano": False, "nota": "Modelo privado 4B en Oracle A1; sin clave, sin cupo, solo red local."},
     "codex": {"nombre": "Codex (ChatGPT)", "enlace": "https://chatgpt.com/",
@@ -306,7 +306,7 @@ def accion_de(clave, estado, mensaje=""):
     if estado == SIN_CUPO:
         if pide_recarga(mensaje):
             return {"texto": "sin saldo: su API pide una recarga de pago y NO se repone sola. Fuera de la rotación "
-                             "hasta que Alex decida recargarla o retirarla",
+                             "hasta que Maggasukha decida recargarla o retirarla",
                     "enlace": ficha["enlace"], "humano": False}
         return {"texto": "sin cupo hoy: se repone sola, apártala hasta mañana",
                 "enlace": ficha["enlace"], "humano": False}

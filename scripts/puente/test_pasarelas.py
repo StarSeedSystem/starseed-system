@@ -408,3 +408,27 @@ class TestBillingYMensajeApinex(unittest.TestCase):
         self.assertNotIn("sk-secreto1234567890", limpio)
         self.assertNotIn("nvapi-abcdef123456", limpio)
         self.assertIn("[oculto]", limpio)
+
+
+class TestNombreMaggasukhaEnTextos(unittest.TestCase):
+    """Los textos que lee una persona usan 'Maggasukha', nunca 'Alex'."""
+
+    def test_catalogo_apinex_nota_usa_maggasukha(self):
+        nota = P.CATALOGO["apinex"]["nota"]
+        self.assertIn("Maggasukha", nota)
+        self.assertNotIn("Alex", nota)
+
+    def test_catalogo_huggingface_nota_usa_maggasukha(self):
+        nota = P.CATALOGO["huggingface"]["nota"]
+        self.assertIn("Maggasukha", nota)
+        self.assertNotIn("Alex", nota)
+
+    def test_catalogo_antigravity_nota_usa_maggasukha(self):
+        nota = P.CATALOGO["antigravity"]["nota"]
+        self.assertIn("Maggasukha", nota)
+        self.assertNotIn("Alex", nota)
+
+    def test_accion_de_sin_cupo_recarga_usa_maggasukha(self):
+        a = P.accion_de("xai", P.SIN_CUPO, "top-up required")
+        self.assertIn("Maggasukha", a["texto"])
+        self.assertNotIn("Alex", a["texto"])
