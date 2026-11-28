@@ -7710,3 +7710,97 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `ALC1125E-d1` — otra cosa
 - `TRM1125C-d1` — otra cosa
 - `NOM1125A-d1` — otra cosa
+
+## 2026-11-28 14:04 · auto-1127-233833
+
+**Lo que se pidió.** Alex
+
+**Resultado.** 39 de 114 integradas. 75 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 34 tareas se fueron por lo mismo — otra cosa (NOM1125D-d3b, NOM1125C-d2b, MV1125Jc-d1b, ALC1125Fb-d1b, MV1125S, NOM1125C-d2). Es 30 % de la ola.
+- 17 tareas se fueron por lo mismo — los tipos no compilan (NOM1125A-d5, MV1125Ob-d2, MV1125Zb-d1b, ALC1125H, MV1125Zb-d1, MV1125Zb). Es 15 % de la ola.
+- 14 tareas se fueron por lo mismo — no escribió nada (ALC1125G-d1b, ALM1118A-d2b, CAP-mcp-brave-search-conectar-d2b, CAP-skill-awesome-design-md-usob, NOM1125B, NOM1125G). Es 12 % de la ola.
+- 9 tareas se fueron por lo mismo — la revisión lo rechazó (CRE1125A, NFC1126J, NOM1125E, MV1125Mb-d1b-d3, CAP-skill-coop-qa-usob, CAP-skill-coop-sync-testing-usob). Es 8 % de la ola.
+- explabs/deepseek-v4.1-flash no integró ninguna de sus 9 tareas.
+- claude/sonnet no integró ninguna de sus 3 tareas.
+- nim/minimaxai/minimax-m3.1-flash no integró ninguna de sus 3 tareas.
+- codex/gpt-5.6-sol no integró ninguna de sus 2 tareas.
+- google/gemini-3.6-flash integró 2 tareas sin fallar una.
+
+**Lo que quedó fuera, una por una:**
+- `NOM1125D-d3b` — otra cosa
+- `NOM1125C-d2b` — otra cosa
+- `MV1125Jc-d1b` — otra cosa
+- `ALC1125Fb-d1b` — otra cosa
+- `ALC1125G-d1b` — no escribió nada
+- `ALM1118A-d2b` — no escribió nada
+- `CAP-mcp-brave-search-conectar-d2b` — no escribió nada
+- `CAP-skill-awesome-design-md-usob` — no escribió nada
+- `NOM1125F` — pruebas en rojo: vitest falla (rama conservada)
+- `MV1125S` — otra cosa: director: reintento gratuito 1/8
+- `NOM1125C-d2` — otra cosa
+- `NOM1125D-d3` — otra cosa
+- `MED1126A-d1-d3` — otra cosa: devuelta de la nube: su run terminó
+- `ALC1125Fb-d1` — otra cosa
+- `MV1125Jc-d1` — otra cosa
+- `NOM1125B` — no escribió nada
+- `NOM1125G` — no escribió nada
+- `LNX1118WB` — no escribió nada
+- `CAP1125C` — no escribió nada
+- `CRE1125A` — la revisión lo rechazó: devuelta de la nube: su run terminó · la nube dijo «rechazada»
+- `NOM1125Es` — no escribió nada
+- `NOM1125A-d5` — los tipos no compilan: tsc no terminó (sin memoria): la puerta no da el visto bueno sin un tsc completo (rama ola/NOM1125A-d5 conservada)
+- `ALC1125L` — no escribió nada
+- `MV1125Nb` — no escribió nada
+- `MV1125Jc` — no escribió nada: revisor: dividida en MV1125Jc-d1, MV1125Jc-d2, MV1125Jc-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `MV1125N` — otra cosa
+- `ALC1125Fb` — no escribió nada: revisor: dividida en ALC1125Fb-d1, ALC1125Fb-d2, ALC1125Fb-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `NFC1126J` — la revisión lo rechazó: dependencia no integrada: NFC1126B (rechazada)
+- `NOM1125E` — la revisión lo rechazó: rechazada automáticamente por aprobador (sin revisión humana); rama ola/NOM1125E conservada
+- `MV1125Mb-d1b-d3` — la revisión lo rechazó: no toco NINGUNO de los 1 archivos que declaraba (rama ola/MV1125Mb-d1b-d3 conservada)
+- `MV1125Ob-d2` — los tipos no compilan: 2 errores tsc (rama ola/MV1125Ob-d2 conservada)
+- `MV1125Zb-d1b` — los tipos no compilan: revisor: dividida en MV1125Zb-d1b-d1, MV1125Zb-d1b-d2, MV1125Zb-d1b-d3 (tarea:tsc con 3 archivos: se divide en 3 partes encadenadas)
+- `ALC1125H` — los tipos no compilan: revisor: dividida en ALC1125H-d1, ALC1125H-d2, ALC1125H-d3 (tarea:tsc con 8 archivos: se divide en 3 partes encadenadas)
+- `MV1125Zb-d1` — los tipos no compilan: 2 errores tsc (rama ola/MV1125Zb-d1 conservada)
+- `MGP1128-8FA87B` — otra cosa: NO APLICA: la puerta de publicación volvió a verde (publicado 76730e3dff4a)
+- `MV1125Mb-d1b` — no escribió nada: revisor: dividida en MV1125Mb-d1b-d1, MV1125Mb-d1b-d2, MV1125Mb-d1b-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+- `MV1125Mb-d1` — otra cosa
+- `MV1125Zb` — los tipos no compilan: revisor: dividida en MV1125Zb-d1, MV1125Zb-d2 (tarea:tsc con 4 archivos: se divide en 2 partes encadenadas)
+- `MV1125Qb-d1` — los tipos no compilan: 4 errores tsc (rama ola/MV1125Qb-d1 conservada)
+- `TRM1125Hs` — otra cosa: directorio sin worktree Git: conservado para recuperación
+- `ENT-agentes-referencias-diseno-agentes-re-661865-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-661865-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-330840-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-330840-v1.json
+- `ENT-agentes-referencias-diseno-agentes-re-d85d40-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-d85d40-v1.json
+- `MV1125Ob` — los tipos no compilan: revisor: dividida en MV1125Ob-d1, MV1125Ob-d2, MV1125Ob-d3 (tarea:tsc con 3 archivos: se divide en 3 partes encadenadas)
+- `MV1125Z` — los tipos no compilan: 3 errores tsc (rama ola/MV1125Z conservada)
+- `MV1125Jb` — otra cosa: continúa como MV1125Jc desde la rama nube/46140716078 (traer_nube)
+- `MV1125J` — otra cosa: continúa como MV1125Jb desde la rama nube/46130628478 (traer_nube)
+- `MV1125O` — los tipos no compilan: 2 errores tsc (rama ola/MV1125O conservada)
+- `MV1125Mb` — los tipos no compilan: revisor: dividida en MV1125Mb-d1, MV1125Mb-d2 (tarea:tsc con 5 archivos: se divide en 2 partes encadenadas)
+- `MV1125Qb` — otra cosa: revisor: dividida en MV1125Qb-d1, MV1125Qb-d2, MV1125Qb-d3 (tarea:otro con 3 archivos: se divide en 3 partes encadenadas)
+- `MV1125M` — los tipos no compilan: 1 errores tsc (rama ola/MV1125M conservada)
+- `MV1125Q` — los tipos no compilan: 1 errores tsc (rama ola/MV1125Q conservada)
+- `NFC1126O-d1-d3` — los tipos no compilan: 4 errores tsc (rama ola/NFC1126O-d1-d3 conservada)
+- `ALC1125G-d1` — los tipos no compilan: 1 errores tsc (rama ola/ALC1125G-d1 conservada)
+- `CAP-skill-coop-qa-usob` — la revisión lo rechazó: la nube la integró en su rama nube/46124294834 (493784c71 · revisión ok): traer_nube la trae a main con sus puertas; no se vuelve a mandar
+- `CAP-skill-coop-sync-testing-usob` — la revisión lo rechazó: la nube la integró en su rama nube/46122234871 (f0989bb73 · revisión ok): traer_nube la trae a main con sus puertas; no se vuelve a mandar
+- `CAP-cloudroom-config` — la revisión lo rechazó: la nube la integró en su rama nube/46119396463 (40788c960 · revisión ok): traer_nube la trae a main con sus puertas; no se vuelve a mandar
+- `CAP-skill-agent-reach-usob` — la revisión lo rechazó: la nube la integró en su rama nube/46121809796 (a0cf62211 · revisión ok): traer_nube la trae a main con sus puertas; no se vuelve a mandar
+- `ALC1125G` — los tipos no compilan: revisor: dividida en ALC1125G-d1, ALC1125G-d2, ALC1125G-d3 (tarea:tsc con 7 archivos: se divide en 3 partes encadenadas)
+- `NFC1126L-d1` — los tipos no compilan: 1 errores tsc (rama ola/NFC1126L-d1 conservada)
+- `ALC1125F` — otra cosa: continúa como ALC1125Fb desde la rama nube/46113696495 (traer_nube)
+- `MV1125Hb` — otra cosa: huérfana: ninguna cola fuente la define ya (estaba pendiente)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `NFC1126O-d2` — la revisión lo rechazó: la nube la integró en su rama nube/46135571469 (e2cd9a142 · revisión sin revisor): traer_nube la trae a main con sus puertas; no se vuelve a
+- `IRD11281` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-11-28-1.json
+- `IRD11282` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-11-28-2.json
+- `IRD11283` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/referencias-diseno-2026-11-28-3.json
+- `ENT-agentes-referencias-diseno-agentes-re-4cb829-v1` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/entregable-agentes-referencias-diseno-agentes-referencias-diseno-4cb829-v1.json
+- `SIN11281` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-contactos.json
+- `SIN11282` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-noticias.json
+- `SIN11283` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-referencias.json
+- `SIN11284` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-actividad.json
+- `SIN11285` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-ideas.json
+- `SIN11286` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-guiones.json
+- `SIN11287` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-youtube.json
