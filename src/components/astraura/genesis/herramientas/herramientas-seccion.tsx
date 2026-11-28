@@ -104,7 +104,7 @@ export function HerramientasSeccion({ target, serId, onCambiado }: HerramientasS
             icon={Globe}
             title="Internet y herramientas"
             tone="text-cyan-300"
-            hint='Alex: "una opción de acceso a internet que use todas las herramientas de la librería en línea del os y la biblioteca del usuario y las carpetas y archivos de dispositivo".'
+            hint='Maggasukha: "una opción de acceso a internet que use todas las herramientas de la librería en línea del os y la biblioteca del usuario y las carpetas y archivos de dispositivo".'
           />
           <div className="mt-2">
             <InternetPanel key={s.id} value={s.internet} disabled={busy !== ""} onCommit={commitInternet} />
@@ -121,7 +121,7 @@ export function HerramientasSeccion({ target, serId, onCambiado }: HerramientasS
             icon={Brain}
             title="Cerebros propios"
             tone="text-violet-300"
-            hint='Alex: "memorias en cerebros propios configurables y enrutables y sincronizables".'
+            hint='Maggasukha: "memorias en cerebros propios configurables y enrutables y sincronizables".'
           />
           <div className="mt-2">
             {/* `target`+`serId` habilitan sincronizar/quitar contra los endpoints dedicados — ver la cabecera de `cerebros-panel.tsx`. */}

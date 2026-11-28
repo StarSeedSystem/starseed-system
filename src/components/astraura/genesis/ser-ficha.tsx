@@ -381,7 +381,7 @@ export function SerFicha({ target, serId, onVolver, onBorrado, onEngendrar, onCa
                 icon={Globe}
                 title="Acceso a internet"
                 tone="text-cyan-300"
-                hint='Alex: "una opción de acceso a internet que use todas las herramientas de la librería en línea del os y la biblioteca del usuario y las carpetas y archivos de dispositivo".'
+                hint='Maggasukha: "una opción de acceso a internet que use todas las herramientas de la librería en línea del os y la biblioteca del usuario y las carpetas y archivos de dispositivo".'
               />
               <div className="mt-2">
                 <InternetPanel key={s.id} value={s.internet} disabled={busy !== ""} onCommit={commitInternet} />
@@ -392,7 +392,7 @@ export function SerFicha({ target, serId, onVolver, onBorrado, onEngendrar, onCa
                 icon={Brain}
                 title="Cerebros propios"
                 tone="text-violet-300"
-                hint='Alex: "memorias en cerebros propios configurables y enrutables y sincronizables".'
+                hint='Maggasukha: "memorias en cerebros propios configurables y enrutables y sincronizables".'
               />
               <div className="mt-2">
                 <CerebrosPanel key={s.id} value={s.cerebrosPropios} disabled={busy !== ""} onCommit={commitCerebros} />
@@ -409,7 +409,7 @@ export function SerFicha({ target, serId, onVolver, onBorrado, onEngendrar, onCa
 
           {/* Soberanía — explicada, no solo editable */}
           <div className={cn(CARD, "p-3")}>
-            <SectionTitle icon={ShieldCheck} title="Soberanía" tone="text-emerald-300" hint='Alex: "libertad total en carpetas, medios y cerebros asignados y libertad de explorar total con sugerencias en ramas de variantes de versiones".' />
+            <SectionTitle icon={ShieldCheck} title="Soberanía" tone="text-emerald-300" hint='Maggasukha: "libertad total en carpetas, medios y cerebros asignados y libertad de explorar total con sugerencias en ramas de variantes de versiones".' />
             <div className="mt-2">
               <SoberaniaPanel key={s.id} value={s.soberania} disabled={busy !== ""} onCommit={(patch) => commit(soberaniaLabel(patch), { soberania: patch })} />
             </div>

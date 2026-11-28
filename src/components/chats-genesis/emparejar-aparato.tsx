@@ -138,7 +138,7 @@ export function EmparejarAparato({ clienteAparatos, alCambiar }: EmparejarAparat
     const emparejar = async () => {
         const limpio = nombre.trim();
         setPideSesion(false);
-        if (!limpio) { setError("Pon un nombre para reconocer este aparato en la Mac (p. ej. «iPhone de Alex»)"); return; }
+        if (!limpio) { setError("Pon un nombre para reconocer este aparato en la Mac (p. ej. «iPhone de Maggasukha»)"); return; }
         if (!cuenta) { setError(null); setPideSesion(true); return; }
         setPidiendo(true);
         setError(null);
@@ -174,7 +174,7 @@ export function EmparejarAparato({ clienteAparatos, alCambiar }: EmparejarAparat
                     value={nombre}
                     maxLength={MAX_NOMBRE_APARATO}
                     onChange={(e) => setNombre(e.target.value)}
-                    placeholder="p. ej. iPhone de Alex"
+                    placeholder="p. ej. iPhone de Maggasukha"
                     className="h-11 w-full min-w-0 rounded-xl border border-white/10 bg-background/50 px-3 text-[15px] text-white placeholder:text-white/35 focus:border-cyan-400/50 focus:outline-none focus:ring-2 focus:ring-cyan-500/30"
                 />
             </label>
