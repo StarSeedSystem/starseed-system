@@ -1,0 +1,175 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "CER1128A",
+   "ola": "direccion-1128",
+   "prioridad": 88,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "titulo": "Cerebros › Neuronas (página principal): tarjetas de neurona y aparato legibles y fáciles de administrar",
+   "archivos": [
+    "src/components/cerebro/neuronas-lista.tsx",
+    "src/components/cerebro/neuronas-panel.tsx",
+    "src/components/cerebro/__tests__/neuronas-lista-dir1128.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "CER1128A · Petición de Maggasukha (27-11): en Cerebros la página de Neuronas es la principal y cada pestaña debe estar mejor diseñada: estética, atractiva, intuitiva y funcional; administrar y organizar las neuronas y los aparatos de la cuenta debe ser fácil. Modelo de identidad (ya implementado, léelo en src/lib/neurons/aparatos-de-neurona.ts): la NEURONA es como el apellido/la cuenta y cada APARATO lleva su ID único personalizable (como el nombre/el perfil), su color y su estado de sincronización (activa / pendiente). ESTADO ACTUAL (medido el 28-11 en producción, 1200 px): las tarjetas cortan el nombre («iseed magga…», «Audiomorphic ·…»), los chips de aparato miden 9-10 px, cada tarjeta deja media anchura vacía y no hay acciones a la vista. QUÉ: rediseña la tarjeta de neurona en src/components/cerebro/neuronas-lista.tsx (y lo mínimo en neuronas-panel.tsx): (a) nombre completo en hasta 2 líneas, nunca cortado con «…»; (b) fila de estado clara (en línea / desconectada, este aparato); (c) cada aparato en su propia fila: punto de color, nombre del aparato, @id único, modelo y sistema, y su estado de sincronización con texto («Sincronización activa», «Pendiente (n)», «Sin enlace»), usando `estadoSyncAparato` y `colorAparatoDe`; (d) acciones visibles por tarjeta con iconos de lucide y texto: «Ajustes», «Renombrar», «Desvincular aparato» (solo si hay más de uno), reutilizando los manejadores que ya existan en el panel (no inventes backend); (e) rejilla que aprovecha el ancho: 1 columna <640 px, 2 hasta 1100, 3 por encima, tarjetas de altura uniforme; tamaño mínimo de texto 11 px; objetivos táctiles ≥40 px; sin desborde horizontal a 360 px. Sigue el estilo existente (cristal oscuro, bordes blancos al 10 %, acentos por color del aparato) y las reglas de diseño del repo (cursor-pointer, transiciones 150-300 ms, foco visible, prefers-reduced-motion). Prueba vitest nueva (≥6): nombre largo no lleva `truncate`, cada aparato muestra su estado con texto, la acción «Desvincular» solo aparece con 2+ aparatos, y la tarjeta de «este aparato» lo dice. REGLAS: ≤160 líneas nuevas por archivo; `npx vitest run src/components/cerebro`; no rompas src/__tests__/sin-desborde-horizontal.test.ts; sin --no-verify."
+  },
+  {
+   "id": "CER1128B",
+   "ola": "direccion-1128",
+   "prioridad": 86,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "titulo": "Cerebros: los 7 pilares y la barra de vistas, ordenados y sin huérfanos en ningún tamaño de pantalla",
+   "archivos": [
+    "src/components/cerebro/pilares.tsx",
+    "src/components/cerebro/cerebro-hub.tsx",
+    "src/components/cerebro/__tests__/pilares-dir1128.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "CER1128B · Petición de Maggasukha (27-11): rediseñar todas las pestañas de la sección de Cerebros, estético, intuitivo y funcional; Neuronas es la principal. ESTADO (producción, 28-11): los 7 pilares (Neuronas, Memorias, Habilidades, Contexto, Personalidades, Conectores, Procesos activos) se pintan 5 + 2 huérfanos a 1200 px; el seleccionado apenas se distingue; debajo hay tres franjas de texto pequeño seguidas (ajustes del pilar, frase «Memorias escriben…», barra de vistas) que compiten entre sí. QUÉ: en src/components/cerebro/pilares.tsx y cerebro-hub.tsx: (a) rejilla sin huérfanos: Neuronas como pilar principal más ancho (ocupa 2 columnas con su resumen: nº de neuronas, en línea, aparatos) y los otros 6 en una rejilla 3×2 (≥1024 px), 2 columnas (640-1023) y 1 columna con el principal arriba (<640); (b) estado seleccionado inequívoco (borde y fondo con el acento del pilar + `aria-current`), foco visible y navegación con flechas entre pilares (roving tabindex); (c) las descripciones completas, sin cortar (regla de Maggasukha: en Cerebros ningún texto se corta por el tamaño del botón); (d) una sola franja de contexto bajo los pilares: a la izquierda la barra de vistas del pilar activo como pestañas reales (`role=tablist`), a la derecha el botón «Ajustes de <pilar>»; la frase explicativa pasa a un `title`/ayuda plegable, no a una franja propia. No cambies qué hace cada pilar ni sus rutas (`?tab=`). Prueba vitest nueva (≥6): 7 pilares presentes, Neuronas es el primero y el seleccionado por defecto, `aria-current` en el activo, flecha derecha mueve el foco, ninguna descripción lleva `truncate`/`line-clamp`. REGLAS: ≤160 líneas nuevas por archivo; `npx vitest run src/components/cerebro`; sin desborde a 360 px; sin --no-verify."
+  },
+  {
+   "id": "CER1128D",
+   "ola": "direccion-1128",
+   "prioridad": 82,
+   "capacidad": "media",
+   "titulo": "Sesiones de otras apps (Audiomorphic…): cada sesión dice desde qué aparato se usa y ofrece las neuronas disponibles",
+   "archivos": [
+    "src/components/neurons/sesiones-otras-apps.tsx",
+    "src/lib/neurons/sesiones-apps.ts",
+    "src/lib/neurons/__tests__/sesiones-apps-dir1128.test.ts"
+   ],
+   "depende": [],
+   "prompt": "CER1128D · Petición de Maggasukha (27-11): las sesiones de otras apps (como la de Audiomorphic) deben reconocer desde qué aparato se usan: mostrar el o los aparatos activos usando esa app, con todas las opciones de todas las neuronas disponibles. ESTADO (producción, 28-11): en la lista de neuronas hay una fila suelta «Audiomorphic · Android (Web)» (Android · mobile, desconectada) sin decir de qué aparato es, y la sección «Sesiones de otras apps» dice «No hay sesiones activas» aunque esa fila existe. QUÉ: en src/lib/neurons/sesiones-apps.ts (léelo entero; ya hay lógica y pruebas) añade PURO: `aparatoDeSesion(sesion, neuronas)` que casa una sesión de app con el aparato físico más probable entre los aparatos de las neuronas de la cuenta (por huella si la hay, si no por equipo+sistema; usa `sonAparatosDistintos` de src/lib/neurons/revision-identidad.ts al revés: candidato = el que NO es distinto) y devuelve {aparato|null, neurona|null, certeza:'segura'|'probable'|'desconocida', motivo}; y `sesionesConHistorial(filas, ahora)` que incluya también las sesiones no activas vistas en 30 días, marcadas «última vez hace …». En src/components/neurons/sesiones-otras-apps.tsx: cada sesión como tarjeta con el nombre de la app, el aparato (punto de color, nombre, @id único) o «aparato sin reconocer» con su motivo, activa ahora / última vez, y un selector «Usar con la neurona…» con todas las neuronas de la cuenta (solo guarda la preferencia con el mecanismo que ya use el archivo; si no hay uno, deja el selector deshabilitado con el motivo, sin inventar backend). Pruebas vitest nuevas (≥8). REGLAS: ≤140 líneas nuevas por archivo; `npx vitest run src/lib/neurons src/components/neurons`; sin --no-verify."
+  },
+  {
+   "id": "TRM1128A",
+   "ola": "direccion-1128",
+   "prioridad": 80,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "titulo": "Ayudante privilegiado de Windows y Linux: terminarlo de verdad antes de volver a empaquetarlo (hoy está fuera del instalador)",
+   "archivos": [
+    "architecture/ayudante-privilegiado-estado.md",
+    "native/src-tauri/linux/postinst",
+    "native/src-tauri/src/ayudante_windows_logica.rs"
+   ],
+   "depende": [],
+   "prompt": "TRM1128A · CONTEXTO: la dirección (DIR1128A, 28-11) sacó del instalador el ayudante privilegiado de TRM1125G/H porque llegó a medias y rompía la .69: tauri.conf.json con claves que Tauri no acepta, ganchos NSIS (native/src-tauri/windows/hooks.nsh) hacia un `ayudante.exe` que no existe, `icons/nsis-header.bmp` inexistente, comandos de Windows registrados en lib.rs sin permiso en build.rs, y un postinst de Linux que hace `exit 1` (¡la instalación del .deb fallaría!) si no encuentra el binario. Los fuentes siguen en el repo (src/ayudante_windows*.rs, linux/postinst, linux/prerm, windows/hooks.nsh). QUÉ (esta tarea NO vuelve a conectar nada al instalador): (1) escribe architecture/ayudante-privilegiado-estado.md: qué existe, qué falta para que funcione de punta a punta en cada sistema (binario del ayudante y cómo se compila y se incluye como recurso, permisos allow-ayudante-* en build.rs y capabilities/acceso-equipo.json, claves correctas `postInstallScript`/`preRemoveScript`, firma), los riesgos de seguridad de cada pieza (regla de sudoers, servicio de Windows con UAC) y la lista de comprobaciones que debe pasar antes de empaquetarse; deja escrito que volver a activarlo requiere el visto bueno expreso de Maggasukha. (2) En linux/postinst: si el binario no está, NO falla la instalación: avisa y sale con 0 (el resto de StarSeed OS debe instalarse igual). (3) Revisa src/ayudante_windows_logica.rs y deja sus pruebas unitarias pasando SIN declarar el módulo en lib.rs (no lo declares). La prueba src/lib/nativa/__tests__/tauri-conf-empaquetado.test.ts debe seguir en verde. REGLAS: no toques tauri.conf.json ni lib.rs; `npx vitest run src/lib/nativa/__tests__`; `sh -n native/src-tauri/linux/postinst`; sin --no-verify.",
+   "dependencias_ya_en_main": [
+    "CI1128A"
+   ]
+  },
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 78,
+   "capacidad": "alta",
+   "rol": "diseno",
+   "titulo": "Cerebros › Almacenes: panel de medios, modalidades, sincronía, carpetas, oferta y mapa de copias (parte 1 de 3)",
+   "archivos": [
+    "src/components/almacenes/panel-almacenes.tsx",
+    "src/components/almacenes/tarjeta-almacen.tsx",
+    "src/components/almacenes/ajustes-sincronia.tsx"
+   ],
+   "depende": [],
+   "segundos": 2225,
+   "t": "2026-11-28 03:10:51",
+   "modelos_fallidos": [
+    "google/gemini-3.6-flash",
+    "claude/sonnet"
+   ],
+   "rama": "ola/ALC1125G-d1",
+   "sha": "7c1055427d7b82b2b8c38ec6566a7295bd93c5de",
+   "id": "ALC1125G-d1b",
+   "prompt": "Contrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). La interfaz profesional del contrato: cada medio como tarjeta con su medidor (usado, libre, salud, velocidad, en línea), modalidad por medio y por carpeta (arrastrar carpetas a un medio), ajustes de sincronía, oferta a la malla, mapa de copias con avisos de copia única, y preferencias. Añade el panel en /almacenes sin quitar lo que hay. Pantallas chicas: nada cortado ni amontonado. Prueba de montaje con datos simulados.\n\n## PARTE 1 DE 3 (la dirección dividió ALC1125G: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/almacenes/panel-almacenes.tsx, src/components/almacenes/tarjeta-almacen.tsx, src/components/almacenes/ajustes-sincronia.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige todos los errores de TypeScript de los archivos declarados:\n{\"t\": \"2026-11-28 03:10:51\", \"tarea\": \"ALC1125G-d1\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n// delegaciones, clasificación SSRF) es TypeScript puro sin dependencias del\n      // Espeja el alias `@/*` -> `src/*` de tsconfig.json para que los\n  // tsconfig usa `jsx: \"preserve\"` (lo exige Next.js), pero vitest no pasa\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol",
+   "revisor_quitadas": [
+    "ALC1125F"
+   ],
+   "dependencias_ya_en_main": [
+    "ALC1125B-d3",
+    "ALC1125C-d3",
+    "ALC1125D"
+   ]
+  },
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 72,
+   "titulo": "Maggasukha en vez de «Alex» en los textos de la dirección (3/6) (parte 3 de 6)",
+   "archivos": [
+    "scripts/puente/director_presidente.py",
+    "scripts/puente/test_director_presidente.py",
+    "scripts/puente/escalada_motores.py"
+   ],
+   "depende": [],
+   "segundos": 1,
+   "t": "2026-11-28 13:57:21",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 1,
+   "id": "NOM1125D-d3b",
+   "prompt": "Petición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota.\n\n## PARTE 3 DE 6 (la dirección dividió NOM1125D: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/director_presidente.py, scripts/puente/test_director_presidente.py, scripts/puente/escalada_motores.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: scripts/puente/director_presidente.py, scripts/puente/test_director_presidente.py, scripts/puente/escalada_motores.py no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol",
+   "dependencias_ya_en_main": [
+    "NOM1125D-d2"
+   ]
+  },
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 72,
+   "id": "NOM1125C-d3",
+   "titulo": "Maggasukha en vez de «Alex» en los textos de la dirección (2/6) (parte 3 de 6)",
+   "archivos": [
+    "scripts/puente/test_autodesarrollo_decidir.py",
+    "scripts/puente/autopublicar.py",
+    "scripts/puente/test_autopublicar.py"
+   ],
+   "depende": [],
+   "prompt": "Petición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota.\n\n## PARTE 3 DE 6 (la dirección dividió NOM1125C: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/test_autodesarrollo_decidir.py, scripts/puente/autopublicar.py, scripts/puente/test_autopublicar.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NOM1125C",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "dependencias_ya_en_main": [
+    "NOM1125C-d2"
+   ]
+  },
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 72,
+   "id": "NOM1125C-d4",
+   "titulo": "Maggasukha en vez de «Alex» en los textos de la dirección (2/6) (parte 4 de 6)",
+   "archivos": [
+    "scripts/puente/test_autopublicar_restriccion.py",
+    "scripts/puente/banco_llamadas_logica.py",
+    "scripts/puente/contexto_agente.py"
+   ],
+   "depende": [
+    "NOM1125C-d3"
+   ],
+   "prompt": "Petición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota.\n\n## PARTE 4 DE 6 (la dirección dividió NOM1125C: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/test_autopublicar_restriccion.py, scripts/puente/banco_llamadas_logica.py, scripts/puente/contexto_agente.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NOM1125C",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-140512.json": [
+   "NOM1125D-d3b",
+   "ALC1125G-d1b",
+   "NOM1125C-d3",
+   "CER1128A",
+   "CER1128B",
+   "CER1128D",
+   "TRM1128A"
+  ]
+ }
+}
