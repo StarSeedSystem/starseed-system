@@ -7804,3 +7804,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `SIN11285` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-ideas.json
 - `SIN11286` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-guiones.json
 - `SIN11287` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-youtube.json
+
+## 2026-11-28 21:41 · mg-oracle-1128-1450
+
+**Lo que se pidió.** Mac 13 GB de 228,3 · Maggabox 397 GB de 453 · A1 9,1 · Drive 0 de 2048
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (MED1126A-d1-d3, NOM1125A-d5, LNX1118WB, ALC1125L, NOM1125Es, ALM1118A-d2b). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `MED1126A-d1-d3` — no escribió nada
+- `NOM1125A-d5` — no escribió nada
+- `LNX1118WB` — no escribió nada
+- `ALC1125L` — no escribió nada
+- `NOM1125Es` — no escribió nada
+- `ALM1118A-d2b` — no escribió nada
