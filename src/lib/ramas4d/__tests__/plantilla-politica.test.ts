@@ -54,7 +54,12 @@ describe('brilloDeVotos', () => {
     expect(brilloDeVotos(100, 100, 50)).toBeCloseTo(0.5);
   });
 
-  it('nunca devuelve valores > 1 (limitar01 funciona)', () => {
+  it('maneja total = 0 sin división por cero (devuelve 0.2)', () => {
+    const brillo = brilloDeVotos(0, 0, 0);
+    expect(brillo).toBeCloseTo(0.2);
+  });
+
+  it('nunca devuelve valores fuera del rango 0-1 inclusivo', () => {
     const casos = [
       [0, 0, 100],
       [100, 0, 100],
@@ -62,6 +67,9 @@ describe('brilloDeVotos', () => {
       [100, 0, 0],
       [50, 50, 50],
       [200, 0, 200],
+      [0, 200, 0],
+      [-10, 0, 0],
+      [0, -10, 0],
     ];
     for (const [aFavor, enContra, abstencion] of casos) {
       const brillo = brilloDeVotos(aFavor, enContra, abstencion);

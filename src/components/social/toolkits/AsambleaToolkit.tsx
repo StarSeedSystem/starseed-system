@@ -28,7 +28,7 @@ import { SectionTabs, type SectionTabItem } from "@/components/ui/section-tabs";
 import { Separator } from "@/components/ui/separator";
 import { DecisionesSection } from "@/components/governance/decisiones-section";
 import { MediationSection } from "@/components/governance/mediation-section";
-import { getAssembly, type AssemblyData } from "@/data/sample-governance";
+import { getAssembly } from "@/data/sample-governance";
 import Politica4D from "@/components/ramas4d/plantillas/politica-4d";
 import {
   Vote,
@@ -74,7 +74,7 @@ export function AsambleaToolkit({
   name?: string;
 }) {
   const data = getAssembly(slug);
-  const ac = accent ?? "#FFBF00";
+  const ac = accent ?? "hsl(var(--emerald-400))";
   // `Tabs` controlado: lo exige el carril externo (`SectionTabs`).
   const [tab, setTab] = useState("agenda");
 
