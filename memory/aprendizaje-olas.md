@@ -7710,3 +7710,16 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `ALC1125E-d1` — otra cosa
 - `TRM1125C-d1` — otra cosa
 - `NOM1125A-d1` — otra cosa
+
+## 2026-11-28 17:56 · mg-oracle-1128-1144
+
+**Resultado.** 0 de 3 integradas. 3 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 3 tareas se fueron por lo mismo — no escribió nada (MV1125Mb-d2s, CRE1125A, CAP-skill-awesome-design-md-usob). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 3 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `MV1125Mb-d2s` — no escribió nada
+- `CRE1125A` — no escribió nada
+- `CAP-skill-awesome-design-md-usob` — no escribió nada
