@@ -1,0 +1,64 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 78,
+   "capacidad": "alta",
+   "rol": "diseno",
+   "segundos": 2225,
+   "t": "2026-11-28 03:10:51",
+   "modelos_fallidos": [
+    "google/gemini-3.6-flash",
+    "claude/sonnet"
+   ],
+   "rama": "ola/ALC1125G-d1",
+   "sha": "7c1055427d7b82b2b8c38ec6566a7295bd93c5de",
+   "modelo": "codex/gpt-5.6-sol",
+   "revisor_quitadas": [
+    "ALC1125F"
+   ],
+   "id": "ALC1125G-d1b-d1",
+   "titulo": "Cerebros › Almacenes: panel de medios, modalidades, sincronía, carpetas, oferta y mapa de copias (parte 1 de 3) (parte 1 de 3)",
+   "archivos": [
+    "src/components/almacenes/panel-almacenes.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). La interfaz profesional del contrato: cada medio como tarjeta con su medidor (usado, libre, salud, velocidad, en línea), modalidad por medio y por carpeta (arrastrar carpetas a un medio), ajustes de sincronía, oferta a la malla, mapa de copias con avisos de copia única, y preferencias. Añade el panel en /almacenes sin quitar lo que hay. Pantallas chicas: nada cortado ni amontonado. Prueba de montaje con datos simulados.\n\n## PARTE 1 DE 3 (la dirección dividió ALC1125G: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/almacenes/panel-almacenes.tsx, src/components/almacenes/tarjeta-almacen.tsx, src/components/almacenes/ajustes-sincronia.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige todos los errores de TypeScript de los archivos declarados:\n{\"t\": \"2026-11-28 03:10:51\", \"tarea\": \"ALC1125G-d1\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n// delegaciones, clasificación SSRF) es TypeScript puro sin dependencias del\n      // Espeja el alias `@/*` -> `src/*` de tsconfig.json para que los\n  // tsconfig usa `jsx: \"preserve\"` (lo exige Next.js), pero vitest no pasa\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 3 (la dirección dividió ALC1125G-d1b: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/almacenes/panel-almacenes.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "ALC1125G-d1b",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "ALC1125B-d3",
+    "ALC1125C-d3",
+    "ALC1125D"
+   ]
+  },
+  {
+   "id": "ALC1125L",
+   "ola": "almacenes-cerebros-1125",
+   "titulo": "PoliGenesis: reglas democráticas de cupo y reparto de capacidades de un grupo o comunidad",
+   "archivos": [
+    "src/lib/almacenes/reglas-comunidad.ts",
+    "src/lib/almacenes/__tests__/reglas-comunidad.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). Las reglas de cupo y reciprocidad de un grupo o comunidad para almacenamiento, internet y procesamiento compartidos las vota su asamblea (usa src/lib/governance: propuestas y membresía); modelo puro de reglas y su aplicación. Pruebas.",
+   "prioridad": 66,
+   "revisor_quitadas": [
+    "ALC1125F"
+   ],
+   "dependencias_ya_en_main": [
+    "ALC1125E-d2"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "ALC1125L",
+   "ALC1125G-d1b-d1"
+  ]
+ }
+}
