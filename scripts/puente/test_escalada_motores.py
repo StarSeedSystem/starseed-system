@@ -164,7 +164,7 @@ class TestEscaladaMotores(unittest.TestCase):
         )
         self.assertIsNotNone(resultado)
         self.assertEqual(resultado["tipo"], "a1")
-        self.assertEqual(resultado["motivo"], "todos los motores agotados: requiere decisión de Alex")
+        self.assertEqual(resultado["motivo"], "todos los motores agotados: requiere decisión de Maggasukha")
 
     def test_reserva_20_por_ciento(self):
         """El tope diario respeta la reserva del 20%."""

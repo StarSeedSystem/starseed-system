@@ -443,6 +443,45 @@ class TestPromptSesionFresca(unittest.TestCase):
         self.assertIn("m19", p)
         self.assertNotIn("m00", p)
 
+    def test_usa_maggasukha_para_rol_alex_en_hilo(self):
+        """El prompt muestra 'Maggasukha' (no 'Alex') para mensajes con rol='alex'."""
+        hilo = [{"id": "a", "rol": "alex", "tipo": "mensaje", "texto": "pregunta del usuario"}]
+        p = P.prompt_sesion_fresca("nueva pregunta", hilo, "")
+        self.assertIn("[Maggasukha · mensaje] pregunta del usuario", p)
+        self.assertNotIn("[Alex", p)
+
+    def test_usa_maggasukha_para_rol_alex_en_prompt_presidente(self):
+        """prompt_presidente también usa 'Maggasukha' para rol='alex'."""
+        hilo = [{"id": "a", "rol": "alex", "tipo": "mensaje", "texto": "hola"}]
+        p = P.prompt_presidente("pregunta", hilo, "ctx")
+        self.assertIn("[Maggasukha · mensaje] hola", p)
+        self.assertNotIn("[Alex", p)
+        self.assertIn("Mensaje de Maggasukha al Director presidente: pregunta", p)
+
+    def test_prompt_revisar_plan_usa_maggasukha(self):
+        """prompt_revisar_plan muestra 'Maggasukha' en el hilo."""
+        datos = {"encargo_id": "ENC-1", "titulo": "Test", "n_frentes": 1, "n_entregables": 1, "frentes_str": "F1"}
+        hilo = [{"id": "x1", "rol": "alex", "tipo": "mensaje", "texto": "Contexto previo"}]
+        prompt = P.prompt_revisar_plan(datos, hilo, "CONTEXTO")
+        self.assertIn("[Maggasukha] Contexto previo", prompt)
+        self.assertNotIn("[Alex", prompt)
+
+    def test_prompt_entregable_2d3d_usa_maggasukha(self):
+        """prompt_entregable_2d3d muestra 'Maggasukha' en el hilo."""
+        msg = {"id": "m1", "texto": "Entregable 2D/3D para la Mac: ENC-1 · F1 · Test (blender)"}
+        hilo = [{"id": "x1", "rol": "alex", "tipo": "mensaje", "texto": "Contexto"}]
+        prompt = P.prompt_entregable_2d3d(msg, hilo, "CONTEXTO")
+        self.assertIn("[Maggasukha] Contexto", prompt)
+        self.assertNotIn("[Alex", prompt)
+
+    def test_identidad_persona_en_prompts(self):
+        """IDENTIDAD_PERSONA está en los prompts y dice Maggasukha, nunca Alex."""
+        hilo = []
+        p = P.prompt_presidente("test", hilo, "")
+        self.assertIn("Maggasukha", p)
+        self.assertIn("nunca \u00abAlex\u00bb", p)  # La regla explícita de no usar Alex
+        self.assertNotIn("La persona a la que sirves se llama Alex", p)
+
 
 # ── PET1112I: Tests de manejo de encargos ──────────────────────────────────────
 
