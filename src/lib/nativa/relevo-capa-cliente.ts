@@ -228,6 +228,8 @@ export function iniciarRelevoNativo(): () => void {
       enCurso = false;
     }
   };
+  // (CAP1125C) Confirmar que la página arrancó tras un relevo: una vez al cargar.
+  void confirmarSiRelevo();
   const t0 = setTimeout(() => void tick(), 5000);
   const iv = setInterval(() => void tick(), MIRAR_RELEVO_CADA_MS);
   const alVolver = () => {

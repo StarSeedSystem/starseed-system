@@ -80,6 +80,54 @@ pub const MARGEN_DISCO: u64 = 512 * 1024 * 1024;
 /// Avisos de capas malas que se recuerdan (las más viejas se olvidan).
 pub const MAX_MALAS: usize = 20;
 
+/// (CAP1125C) Tiempo tras la recarga para esperar la confirmación de la página (ms).
+pub const CONFIRMACION_PAGINA_MS: u64 = 45_000;
+/// (CAP1125C) Segunda espera tras la recarga extra (ms).
+pub const CONFIRMACION_PAGINA_SEGUNDA_MS: u64 = 45_000;
+
+/// (CAP1125C) Qué hacer tras un relevo según el tiempo transcurrido y si la página confirmó.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AccionPaginaViva {
+    /// La página ya confirmó: nada que hacer.
+    Confirmada,
+    /// Aún dentro de la primera espera: seguir esperando.
+    EsperarPrimera,
+    /// Primera espera agotada, sin confirmación: recargar una vez más y entrar en segunda espera.
+    RecargarUnaVez,
+    /// Dentro de la segunda espera: seguir esperando.
+    EsperarSegunda,
+    /// Segunda espera agotada, sin confirmación, capa a prueba: marcar mala y volver atrás.
+    VolverAtras,
+    /// Segunda espera agotada, sin confirmación, capa NO a prueba: solo registrar (no se vuelve atrás).
+    SoloRegistrar,
+}
+
+/// (CAP1125C) Decide la acción según ms transcurridos desde la recarga, si la página confirmó,
+/// y si la capa está "a prueba". Pura, sin efectos laterales.
+pub fn decidir_accion_pagina_viva(
+    transcurridos_ms: u64,
+    pagina_confirmo: bool,
+    a_prueba: bool,
+) -> AccionPaginaViva {
+    if pagina_confirmo {
+        return AccionPaginaViva::Confirmada;
+    }
+    if transcurridos_ms < CONFIRMACION_PAGINA_MS {
+        return AccionPaginaViva::EsperarPrimera;
+    }
+    if transcurridos_ms < CONFIRMACION_PAGINA_MS + CONFIRMACION_PAGINA_SEGUNDA_MS {
+        if transcurridos_ms == CONFIRMACION_PAGINA_MS {
+            return AccionPaginaViva::RecargarUnaVez;
+        }
+        return AccionPaginaViva::EsperarSegunda;
+    }
+    if a_prueba {
+        AccionPaginaViva::VolverAtras
+    } else {
+        AccionPaginaViva::SoloRegistrar
+    }
+}
+
 /// (BAP1127F) Retirada firmada: archivo del Release `servidor-local` y su `.sig` de minisign.
 pub const RETIRADAS: &str = "retiradas.json";
 pub const RETIRADAS_SIG: &str = "retiradas.json.sig";
@@ -1429,5 +1477,48 @@ mod retiradas_firmadas {
         assert!(Retiradas::validar(1, 9, b(&["../x"])).is_err());
         let muchas = (0..=MAX_RETIRADAS).map(|i| format!("B{i}")).collect();
         assert!(Retiradas::validar(1, 9, muchas).is_err());
+    }
+}
+
+#[cfg(test)]
+mod pagina_viva_prueba {
+    use super::*;
+
+    #[test]
+    fn pagina_confirmada_nada_que_hacer() {
+        assert_eq!(decidir_accion_pagina_viva(0, true, true), AccionPaginaViva::Confirmada);
+        assert_eq!(decidir_accion_pagina_viva(100_000, true, true), AccionPaginaViva::Confirmada);
+        assert_eq!(decidir_accion_pagina_viva(100_000, true, false), AccionPaginaViva::Confirmada);
+    }
+
+    #[test]
+    fn primera_espera_sin_confirmacion() {
+        assert_eq!(decidir_accion_pagina_viva(0, false, true), AccionPaginaViva::EsperarPrimera);
+        assert_eq!(decidir_accion_pagina_viva(30_000, false, true), AccionPaginaViva::EsperarPrimera);
+        assert_eq!(decidir_accion_pagina_viva(44_999, false, true), AccionPaginaViva::EsperarPrimera);
+    }
+
+    #[test]
+    fn primera_espera_agotada_recargar_una_vez() {
+        assert_eq!(decidir_accion_pagina_viva(CONFIRMACION_PAGINA_MS, false, true), AccionPaginaViva::RecargarUnaVez);
+    }
+
+    #[test]
+    fn segunda_espera_sin_confirmacion() {
+        assert_eq!(decidir_accion_pagina_viva(45_001, false, true), AccionPaginaViva::EsperarSegunda);
+        assert_eq!(decidir_accion_pagina_viva(60_000, false, true), AccionPaginaViva::EsperarSegunda);
+        assert_eq!(decidir_accion_pagina_viva(89_999, false, true), AccionPaginaViva::EsperarSegunda);
+    }
+
+    #[test]
+    fn segunda_espera_agotada_capa_a_prueba_volver_atras() {
+        assert_eq!(decidir_accion_pagina_viva(90_000, false, true), AccionPaginaViva::VolverAtras);
+        assert_eq!(decidir_accion_pagina_viva(120_000, false, true), AccionPaginaViva::VolverAtras);
+    }
+
+    #[test]
+    fn segunda_espera_agotada_capa_no_a_prueba_solo_registrar() {
+        assert_eq!(decidir_accion_pagina_viva(90_000, false, false), AccionPaginaViva::SoloRegistrar);
+        assert_eq!(decidir_accion_pagina_viva(120_000, false, false), AccionPaginaViva::SoloRegistrar);
     }
 }
