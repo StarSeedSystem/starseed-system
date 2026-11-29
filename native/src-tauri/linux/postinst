@@ -2,6 +2,8 @@
 # postinst · Instala starseed-ayudante y su regla sudoers limitada (TRM1125H)
 # Se ejecuta tras instalar el paquete .deb/.rpm.
 # Idempotente: se puede ejecutar varias veces sin efectos adversos.
+# Si el binario del ayudante no está empaquetado, NO falla la instalación:
+# avisa y sale con 0 (el resto de StarSeed OS debe instalarse igual).
 
 set -eu
 
@@ -20,29 +22,31 @@ err() { echo "[POSTINST ERROR] $*" >&2; }
 # Verificaciones previas
 # ──────────────────────────────────────────────────────────────
 
+AYUDANTE_PRESENTE=1
 if [ ! -f "${AYUDANTE_ORIGEN}" ]; then
     err "No se encuentra ${AYUDANTE_ORIGEN} (el ayudante debe empaquetarse en resources/)"
-    exit 1
+    err "AVISO: El ayudante privilegiado NO se instalará, pero el resto de StarSeed OS continuará."
+    AYUDANTE_PRESENTE=0
 fi
 
 if ! command -v jq >/dev/null 2>&1; then
     err "jq no está instalado. El paquete debería depender de jq."
-    exit 1
 fi
 
 if ! command -v sha256sum >/dev/null 2>&1; then
     err "sha256sum no está disponible (coreutils)"
-    exit 1
 fi
 
-msg "Verificando sintaxis del ayudante..."
-if ! bash -n "${AYUDANTE_ORIGEN}"; then
-    err "bash -n falló en el ayudante"
-    exit 1
+if [ "${AYUDANTE_PRESENTE}" -eq 1 ]; then
+    msg "Verificando sintaxis del ayudante..."
+    if ! bash -n "${AYUDANTE_ORIGEN}"; then
+        err "bash -n falló en el ayudante"
+        AYUDANTE_PRESENTE=0
+    fi
 fi
 
 # ──────────────────────────────────────────────────────────────
-# Crear directorios y archivos de configuración
+# Crear directorios y archivos de configuración (siempre)
 # ──────────────────────────────────────────────────────────────
 
 msg "Creando directorios..."
@@ -85,21 +89,22 @@ if [ ! -f "${VERSION_ARCHIVO}" ]; then
 fi
 
 # ──────────────────────────────────────────────────────────────
-# Instalar el ayudante
+# Instalar el ayudante y su regla sudoers (solo si está el binario)
 # ──────────────────────────────────────────────────────────────
 
-msg "Instalando ${AYUDANTE_DESTINO}..."
-cp "${AYUDANTE_ORIGEN}" "${AYUDANTE_DESTINO}"
-chmod 750 "${AYUDANTE_DESTINO}"
-chown root:root "${AYUDANTE_DESTINO}"
+if [ "${AYUDANTE_PRESENTE}" -eq 1 ]; then
+    msg "Instalando ${AYUDANTE_DESTINO}..."
+    cp "${AYUDANTE_ORIGEN}" "${AYUDANTE_DESTINO}"
+    chmod 750 "${AYUDANTE_DESTINO}"
+    chown root:root "${AYUDANTE_DESTINO}"
 
-# ──────────────────────────────────────────────────────────────
-# Regla sudoers limitada
-# ──────────────────────────────────────────────────────────────
+    # ──────────────────────────────────────────────────────────────
+    # Regla sudoers limitada
+    # ──────────────────────────────────────────────────────────────
 
-msg "Creando regla sudoers limitada..."
+    msg "Creando regla sudoers limitada..."
 
-cat > "${SUDOERS_ARCHIVO}.tmp" <<'EOF'
+    cat > "${SUDOERS_ARCHIVO}.tmp" <<'EOF'
 # starseed-ayudante · Regla sudoers limitada (TRM1125H)
 # Permite ejecutar SOLO el ayudante con las órdenes tipadas permitidas.
 # NO concede ALL ni shell libre.
@@ -127,49 +132,58 @@ cat > "${SUDOERS_ARCHIVO}.tmp" <<'EOF'
 %starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante estado
 EOF
 
-msg "Validando regla sudoers con visudo -c..."
-if ! visudo -c -f "${SUDOERS_ARCHIVO}.tmp"; then
-    err "visudo -c falló: la regla sudoers tiene errores de sintaxis"
-    rm -f "${SUDOERS_ARCHIVO}.tmp"
-    exit 1
-fi
+    msg "Validando regla sudoers con visudo -c..."
+    if ! visudo -c -f "${SUDOERS_ARCHIVO}.tmp"; then
+        err "visudo -c falló: la regla sudoers tiene errores de sintaxis"
+        rm -f "${SUDOERS_ARCHIVO}.tmp"
+        exit 1
+    fi
 
-msg "Moviendo regla sudoers a ${SUDOERS_ARCHIVO}..."
-mv "${SUDOERS_ARCHIVO}.tmp" "${SUDOERS_ARCHIVO}"
-chmod 440 "${SUDOERS_ARCHIVO}"
-chown root:root "${SUDOERS_ARCHIVO}"
+    msg "Moviendo regla sudoers a ${SUDOERS_ARCHIVO}..."
+    mv "${SUDOERS_ARCHIVO}.tmp" "${SUDOERS_ARCHIVO}"
+    chmod 440 "${SUDOERS_ARCHIVO}"
+    chown root:root "${SUDOERS_ARCHIVO}"
 
-# ──────────────────────────────────────────────────────────────
-# Grupo starseed (si no existe, crearlo)
-# ──────────────────────────────────────────────────────────────
+    # ──────────────────────────────────────────────────────────────
+    # Grupo starseed (si no existe, crearlo)
+    # ──────────────────────────────────────────────────────────────
 
-if ! getent group starseed >/dev/null; then
-    msg "Creando grupo 'starseed'..."
-    groupadd -r starseed
-fi
+    if ! getent group starseed >/dev/null; then
+        msg "Creando grupo 'starseed'..."
+        groupadd -r starseed
+    fi
 
-# ──────────────────────────────────────────────────────────────
-# Verificación final
-# ──────────────────────────────────────────────────────────────
+    # ──────────────────────────────────────────────────────────────
+    # Verificación final
+    # ──────────────────────────────────────────────────────────────
 
-msg "Verificando instalación..."
-if "${AYUDANTE_DESTINO}" --help >/dev/null 2>&1; then
-    msg "Ayudante instalado correctamente en ${AYUDANTE_DESTINO}"
+    msg "Verificando instalación..."
+    if "${AYUDANTE_DESTINO}" --help >/dev/null 2>&1; then
+        msg "Ayudante instalado correctamente en ${AYUDANTE_DESTINO}"
+    else
+        err "El ayudante no responde a --help"
+        exit 1
+    fi
+
+    if "${AYUDANTE_DESTINO}" estado >/dev/null 2>&1; then
+        msg "Comando 'estado' funciona"
+    else
+        err "El comando 'estado' falla"
+        exit 1
+    fi
 else
-    err "El ayudante no responde a --help"
-    exit 1
-fi
-
-if "${AYUDANTE_DESTINO}" estado >/dev/null 2>&1; then
-    msg "Comando 'estado' funciona"
-else
-    err "El comando 'estado' falla"
-    exit 1
+    msg "Omitiendo instalación del ayudante y sudoers (binario no presente)."
+    # Aun así, asegurar que el grupo existe para cuando se añada el binario luego
+    if ! getent group starseed >/dev/null; then
+        msg "Creando grupo 'starseed' para uso futuro..."
+        groupadd -r starseed
+    fi
 fi
 
 msg "postinst completado correctamente."
 
 # Nota para el usuario (se muestra al instalar el paquete)
+if [ "${AYUDANTE_PRESENTE}" -eq 1 ]; then
 cat <<'EOF'
 
 =====================================================================
@@ -198,5 +212,28 @@ Se enciende en cada aparato por su dueño desde Genesis/PoliGenesis.
 =====================================================================
 
 EOF
+else
+cat <<'EOF'
+
+=====================================================================
+StarSeed OS · Paquete base instalado (ayudante NO incluido)
+=====================================================================
+
+AVISO: El ayudante privilegiado (starseed-ayudante) NO venía empaquetado.
+El resto de StarSeed OS se ha instalado correctamente.
+
+Para activar el ayudante privilegiado en el futuro:
+1. Asegúrese de que el binario está en /usr/lib/starseed-os/resources/starseed-ayudante
+2. Ejecute manualmente: /var/lib/dpkg/info/starseed-os.postinst configure
+   (o reinstale el paquete .deb con el binario incluido)
+
+El grupo 'starseed' ya está creado. Cuando el binario esté disponible,
+añada su usuario al grupo:
+      sudo usermod -a -G starseed $USER
+
+=====================================================================
+
+EOF
+fi
 
 exit 0
