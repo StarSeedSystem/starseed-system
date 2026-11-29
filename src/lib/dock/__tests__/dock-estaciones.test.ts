@@ -12,14 +12,14 @@ describe("estaciones", () => {
     expect(r.payload.items.some((i) => i.id === "protomolecula" && i.enabled === true)).toBe(true);
   });
 
-  it("v24 con protomolecula deshabilitada se respeta y no cambia nada", () => {
+  it("versión vigente con protomolecula deshabilitada se respeta y no cambia nada", () => {
     const payload = {
-      defaultsVersion: 24,
+      defaultsVersion: DOCK_DEFAULTS_VERSION,
       items: [{ id: "protomolecula", enabled: false }, { id: "senales", enabled: true }],
     };
     const r = normalizeDockState(payload);
     expect(r.changed).toBe(false);
-    expect(r.payload.defaultsVersion).toBe(24);
+    expect(r.payload.defaultsVersion).toBe(DOCK_DEFAULTS_VERSION);
     expect(r.payload.items.filter((i) => i.id === "protomolecula")[0].enabled).toBe(false);
   });
 

@@ -282,6 +282,7 @@ export const DOCK_PRESETS: DockItemConfig[] = [
 { id: 'estaciones', label: 'Estaciones', iconKey: 'Cast', path: '/estaciones', color: 'emerald', enabled: true, origin: 'preset' },
 // Ola 1010P · Protomolécula: función universal de creación y edición.
 { id: 'protomolecula', label: 'Protomolécula', iconKey: 'Atom', path: '/protomolecula', color: 'emerald', enabled: true, origin: 'preset' },
+{ id: 'multiverso', label: 'Multiverso 5D', iconKey: 'Boxes', path: '/multiverso', color: 'purple', enabled: true, origin: 'preset' },
 // Ola 228: página Voces — estudio de voces y emisión de voz del OS.
   { id: 'voces',         label: 'Voces',               iconKey: 'AudioLines',      path: '/voces',                 color: 'purple',  enabled: true,  origin: 'preset' },
   // Ola 231: Genesis — consola de producción y desarrollo (solo local).
