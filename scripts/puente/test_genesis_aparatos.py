@@ -419,7 +419,7 @@ class EstadoYEscritorio(Base):
         texto = A.estado_texto(base=self.base, ruta_altas=self.ruta_altas, dueno_altas=YO, ahora=T0, ejecutar=self.ej,
                                entorno={A.VAR_A1: ALIAS}, env_archivo=os.path.join(self.dir, "x"))
         self.assertIn("la firma no lo cubre", texto)
-        self.assertRegex(texto, r"sigue encendido por decisión de (Maggasukha|Alex)")
+        self.assertRegex(texto, r"sigue encendido por decisión de Maggasukha")
         self.assertIsNone(re.search(r"\b456\b", texto))
         self.ej.launchctl = "PID\tStatus\tLabel\n"
         texto = A.estado_texto(base=self.base, ruta_altas=self.ruta_altas, dueno_altas=0, ahora=T0, ejecutar=self.ej,
