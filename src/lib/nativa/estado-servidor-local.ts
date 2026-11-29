@@ -48,6 +48,8 @@ export interface EstadoServidorLocal {
   web_nueva?: string | null;
   /** (ACT1114H) "al-dia" | "capa-lista" | "sin-capa" | "sin-datos" */
   relevo?: string | null;
+  /** (CAP1125C) Build de la capa que se sirvió tras el último relevo (para saber si es "a prueba"). */
+  relevo_build?: string | null;
   /** (AND1114L) Cuándo se miró por última vez la web publicada (ms Unix); null = aún no. */
   ultima_mirada_ms?: number | null;
   /** (AND1114L) Las últimas líneas `[capas]` del registro del aparato, para mandarlas al Mac. */
