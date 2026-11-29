@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="app.starseed.os">
+
+    <uses-permission android:name="android.permission.NFC" />
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.StarSeed.NoActionBar">
+        <provider
+            android:name="app.starseed.nativa.ArranqueNfc"
+            android:authorities="app.starseed.os.starseed-nfc"
+            android:exported="false"
+            android:initOrder="60" />
+        <service
+            android:name="app.starseed.nativa.HceStarSeed"
+            android:exported="true"
+            android:permission="android.permission.BIND_NFC_SERVICE">
+            <intent-filter>
+                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.nfc.cardemulation.host_apdu_service"
+                android:resource="@xml/starseed_apdu_service" />
+        </service>
+    </application>
+
+</manifest>
