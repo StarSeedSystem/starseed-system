@@ -89,7 +89,7 @@ export type Generador = (mensajes: ChatMessage[], signal: AbortSignal) => Promis
 export const generarConAstraura: Generador = async (mensajes, signal) => {
   const { astrauraChat } = await import('@/ai/astraura/router');
   const res = await astrauraChat({ messages: mensajes, maxTokens: 700, temperature: 0.4, taskHint: 'chat', signal });
-  return typeof res.content === 'string' ? res.content : '';
+  return typeof res.text === 'string' ? res.text : '';
 };
 
 export interface RecorridoAstrauraProps {
