@@ -46,4 +46,12 @@ describe("página raíz · «Abriendo StarSeed…»", () => {
     expect(screen.getByRole("link", { name: /Política de privacidad/i }).getAttribute("href")).toBe("/privacidad");
     expect(screen.getByRole("link", { name: /Términos del servicio/i }).getAttribute("href")).toBe("/terminos");
   });
+
+  it("(ACT1129) el pie del inicio es discreto: sin la frase de «solo lectura» ni la política de Google (eso vive en /privacidad)", () => {
+    const { container } = render(<Home />);
+    const pie = container.querySelector("footer")!;
+    expect(pie.textContent).toMatch(/StarSeed OS · Sistema operativo social descentralizado/);
+    expect(pie.textContent).not.toMatch(/solo lectura|read-only|User Data Policy|uso privado/i);
+    expect(pie.textContent!.length).toBeLessThan(160);
+  });
 });

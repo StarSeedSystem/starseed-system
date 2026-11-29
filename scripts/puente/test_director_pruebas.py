@@ -112,11 +112,12 @@ class Falso(DP.Medios):
         self._ultimo_ci = ci
         return ci["tauri_rojo"], ci["sin_ci"]
 
-    def lanzar(self):
+    def lanzar(self, nota=None):
         self.red += 1
         if self.cae_al_lanzar:
             raise Corte()
         self.lanzados.append(self.t)
+        self.notas_lanzadas = getattr(self, "notas_lanzadas", []) + [nota]
         return self.lanzar_ok, "" if self.lanzar_ok else "HTTP 422"
 
     def cancelar_run(self, rid):
@@ -329,6 +330,17 @@ class Compilar(Base):
         self.assertEqual(self.hecha(a)["estado"], "rechazada")
         self.assertEqual(self.hecha(b)["estado"], "hecha")
         self.assertEqual(len(self.m.lanzados), 1)
+
+    def test_la_nota_de_pedir_compilar_viaja_a_la_compilacion(self):
+        """ACT1129: `pedir compilar --nota` llega al lanzamiento (y de ahí al manifiesto como texto humano)."""
+        self.pedir("compilar", nota="La bienvenida y los avisos ya no se tapan entre sí.")
+        self.paso()
+        self.assertEqual(self.m.notas_lanzadas, ["La bienvenida y los avisos ya no se tapan entre sí."])
+
+    def test_compilar_sin_nota_lanza_como_siempre(self):
+        self.pedir("compilar")
+        self.paso()
+        self.assertEqual(self.m.notas_lanzadas, [None])
 
     def test_github_rechaza_la_orden(self):
         self.m.lanzar_ok = False
@@ -731,6 +743,34 @@ class AvisoDelBanco(Base):
         self.assertNotIn("/home", est["avisos"][0])
         m.t += 60
         self.assertEqual(len(DP.pasada(m)["avisos"]), 1)          # el mismo aviso no se repite pasada tras pasada
+
+
+class NotasParaPersonas(unittest.TestCase):
+    """ACT1129: la nota que viaja al manifiesto es texto humano, nunca rastro interno."""
+
+    def test_el_caso_real_no_pasa(self):
+        crudo = "nombre-maggasukha-1125 · NOM1125D-d6: Maggasukha en vez de «Alex» en los textos de la dirección (3/6) (parte 6 de 6)"
+        self.assertEqual(DP.notas_para_personas(crudo), "")
+
+    def test_deja_lo_humano_y_quita_lo_interno(self):
+        t = "- Las llamadas conectan más rápido.\n- salvavidas · reinicio\n- ola 12 · ACT1129A\n* El aviso de versión se lee con claridad."
+        self.assertEqual(DP.notas_para_personas(t), "Las llamadas conectan más rápido.\nEl aviso de versión se lee con claridad.")
+
+    def test_limites(self):
+        t = "\n".join("Mejora número %s del sistema." % n for n in "uno dos tres cuatro".split())
+        self.assertEqual(len(DP.notas_para_personas(t).splitlines()), 3)
+        self.assertLessEqual(len(DP.notas_para_personas("palabra " * 60)), 160)
+        for x in (None, 5, "", "   "):
+            self.assertEqual(DP.notas_para_personas(x), "")
+
+    def test_argumentos_de_gh_llevan_la_nota_como_una_sola_entrada_sin_shell(self):
+        m = DP.Medios(dir_estado="/tmp/x", raiz="/no/existe")
+        con = m.argumentos_lanzar("Se arregla el cierre de sesión.\nMejor lectura.")
+        self.assertEqual(con[-2:], ["-f", "notas_personas=Se arregla el cierre de sesión.\nMejor lectura."])
+        self.assertIsInstance(con, list)
+        self.assertNotIn("notas_personas", " ".join(m.argumentos_lanzar(None)))
+        self.assertNotIn("notas_personas", " ".join(m.argumentos_lanzar("NOM1125D-d6 (parte 6 de 6)")))
+        self.assertIn("canal=pruebas", con)
 
 
 if __name__ == "__main__":

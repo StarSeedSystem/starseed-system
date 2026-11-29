@@ -23,6 +23,13 @@ describe("página pública /privacidad", () => {
     expect(screen.getAllByText(/solo lectura/i).length).toBeGreaterThan(0);
   });
 
+  it("(ACT1129) lleva aquí la frase de solo lectura y la política de datos de usuario de Google (ya no va en el inicio)", () => {
+    const { container } = render(<PrivacidadPage />);
+    expect(container.textContent).toMatch(/read-only private assistant integration/i);
+    expect(container.textContent).toMatch(/Google API Services User Data Policy/i);
+    expect(screen.getAllByText(/solo lectura/i).length).toBeGreaterThan(0);
+  });
+
   it("declara que los datos se quedan en los nodos del dueño y el uso limitado de Google", () => {
     render(<PrivacidadPage />);
     expect(screen.getAllByText(/no se vende/i).length).toBeGreaterThan(0);

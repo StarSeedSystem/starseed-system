@@ -6,7 +6,7 @@ Sustituye a los cuatro guiones que la dirección corría a mano (lanzar cuando X
 los manifiestos de respaldo, registrar las comprobaciones). Actúa SOLO con petitions —archivos pequeños que escribe
 Genesis o la orden `pedir`— y, sin que nadie lo pida, sigue hasta el final la compilación que lanzó o que encontró en marcha.
 
-  python3 scripts/puente/director_pruebas.py pedir compilar [--sha <40 hex>] --quien alex
+  python3 scripts/puente/director_pruebas.py pedir compilar [--sha <40 hex>] [--nota "qué trae, para personas"] --quien alex
   python3 scripts/puente/director_pruebas.py pedir cancelar|reintentar|republicar [--numero N] --quien claude
   python3 scripts/puente/director_pruebas.py pedir pedir-arreglo --prueba 39 --comprobacion c7 [--nota "…"] --quien alex
   python3 scripts/puente/director_pruebas.py pedir app-abrir --quien alex
@@ -53,6 +53,44 @@ PAUSA = "pruebas-director.pausa"
 PETICIONES = "pruebas-peticiones"
 BANCO = "pruebas-banco.json"
 PAQUETES = ("databaseId,number,status,conclusion,headSha,createdAt,updatedAt,event,headBranch")
+
+
+# ACT1129: la nota de `pedir compilar --nota "…"` viaja a la compilación como TEXTO HUMANO (entrada `notas_personas` del
+# flujo → bloque «Para personas:» de las notas → `notes` de latest-prueba.json / `notas` del de Android → la ventana
+# «Hay una versión nueva»). Aquí se limpia: nunca identificadores internos ni títulos de commit (mismo filtro que
+# `src/lib/actualizaciones/notas-personas.ts`).
+_RASTRO_NOTA = [re.compile(x, re.I if i in (2, 6, 7, 8, 9, 10) else 0) for i, x in enumerate([
+    r"\b[A-Za-z]{2,6}\d{3,4}[A-Za-z]?(?:-[A-Za-z0-9]{1,4})?\b",
+    r"\(\s*\d+\s*/\s*\d+\s*\)",
+    r"\bparte\s+\d+\s+de\s+\d+\b",
+    r"\b[a-z]+(?:-[a-z0-9]+)+-\d{3,4}\b",
+    r"\b(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b",
+    r"\b(?:refs?|origin|dir)/[\w./-]+",
+    r"\bsalvavidas\b",
+    r"\bola\s+\d+\b",
+    r"\bejecuci[oó]n\s+\d+\b",
+    r"^\s*commit\b",
+    r"^\s*(?:fix|feat|chore|docs|refactor|test|ci|build|perf|style|revert|wip|merge)(?:\([\w-]+\))?!?:\s",
+])]
+NOTA_PERSONAS_MAX_LINEAS = 3
+NOTA_PERSONAS_MAX_LINEA = 160
+
+
+def notas_para_personas(nota):
+    """Texto humano de la nota de una petición → «línea\nlínea» (≤ 3 líneas de ≤ 160) o "" si no queda nada que valga.
+    Descarta las líneas con rastro interno (ids de ola, «parte 6 de 6», hashes, títulos de commit)."""
+    if not isinstance(nota, str):
+        return ""
+    buenas = []
+    for linea in nota.splitlines() or [nota]:
+        t = re.sub(r"^\s*(?:[-*•·]|\d+[.)])\s+", "", linea)
+        t = " ".join(t.split())
+        if len(t) < 3 or any(r.search(t) for r in _RASTRO_NOTA):
+            continue
+        buenas.append(t if len(t) <= NOTA_PERSONAS_MAX_LINEA else t[:NOTA_PERSONAS_MAX_LINEA - 1].rstrip() + "…")
+        if len(buenas) >= NOTA_PERSONAS_MAX_LINEAS:
+            break
+    return "\n".join(buenas)
 
 
 def carpeta():
@@ -220,10 +258,19 @@ class Medios:
         except ValueError:
             return None
 
-    def lanzar(self):
+    def argumentos_lanzar(self, nota=None):
+        """Los argumentos de `gh workflow run`: fijos, más (ACT1129) la nota humana como entrada `notas_personas`
+        (una lista: nada de la nota llega a un shell)."""
+        args = ["gh", "workflow", "run", FLUJO, "-R", REPO, "--ref", "main", "-f", "canal=pruebas", "-f", "systems=os",
+                "-f", "plataformas=escritorio,android", "-f", "servidor_local_android=true"]
+        texto = notas_para_personas(nota)
+        if texto:
+            args += ["-f", "notas_personas=" + texto]
+        return args
+
+    def lanzar(self, nota=None):
         """Dispara native-build en main con los argumentos fijos del canal de pruebas."""
-        rc, out, err = self.sh(["gh", "workflow", "run", FLUJO, "-R", REPO, "--ref", "main", "-f", "canal=pruebas", "-f", "systems=os",
-                                "-f", "plataformas=escritorio,android", "-f", "servidor_local_android=true"], red=True)
+        rc, out, err = self.sh(self.argumentos_lanzar(nota), red=True)
         return rc == 0, tachar(err or out)[:200]
 
     def cancelar_run(self, run_id):
@@ -472,7 +519,7 @@ def _atender(m, est, nombre, pet, ahora):
         est["esperando"] = None
         est["en_curso"] = {"lanzando": True, "lanzada_t": D.a_iso(ahora), "pedida_por": pet["quien"], "sha": extra["sha"], "estado": "en-cola"}
         _guardar(m, est)                          # intención escrita ANTES de lanzar: un corte no lanza dos veces
-        ok, msg = m.lanzar()
+        ok, msg = m.lanzar(pet["nota"]) if pet.get("nota") else m.lanzar()   # ACT1129: la nota humana viaja a la compilación
         if not ok:
             est["en_curso"] = None
             return "rechazada", "GitHub no aceptó la orden de lanzar: %s" % msg

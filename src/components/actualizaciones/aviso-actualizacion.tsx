@@ -30,16 +30,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Download, ExternalLink, RotateCw, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { PuertaModal, VentanaVersion } from "./ventana-version";
 import type { Medio } from "@/lib/actualizaciones/version-por-medio";
 import { limpiarVersion, MEDIOS_CON_VENTANA, textoAlDia } from "@/lib/actualizaciones/decision-aviso";
 import { comprobarActualizacion, type OpcionesComprobar } from "@/lib/actualizaciones/comprobar";
@@ -433,60 +424,34 @@ export function AvisoActualizacion({ inicioMs }: { /** Solo pruebas: la espera d
               ? "Reintentar"
               : "Actualizar ahora";
 
+  const pie =
+    aviso.medio === "android"
+      ? apkInterno
+        ? "Se descarga dentro de la app y se comprueba antes de instalar. Android siempre te pide confirmar «Instalar» (y, la primera vez, permitir que StarSeed OS instale apps). Es la misma firma: tus datos se quedan donde están."
+        : "Se descarga el .apk de la misma firma: ábrelo y Android te pide confirmar «Instalar». Tus datos se quedan donde están."
+      : null;
+
+  // (ACT1129) Una sola ventana a la vez (PuertaModal espera si hay otro modal abierto) y notas para personas.
   return (
-    <Dialog open onOpenChange={(abierto) => !abierto && cerrar()}>
-      <DialogContent className="max-w-md">
-        <DialogHeader>
-          <DialogTitle>Hay una versión nueva</DialogTitle>
-          <DialogDescription>
-            StarSeed OS {aviso.version} está disponible{aviso.fecha ? ` desde el ${aviso.fecha}` : ""}. Tienes la {aviso.instalada}.
-            {aviso.pedidaPor ? ` Te lo pide «${aviso.pedidaPor}»: tú decides si se instala.` : ""}
-          </DialogDescription>
-          {canal && (
-            <p className="text-xs font-medium text-amber-200" data-canal="pruebas">
-              {canal}
-            </p>
-          )}
-        </DialogHeader>
-        {aviso.notas && (
-          <div className="max-h-40 overflow-y-auto whitespace-pre-wrap text-sm text-muted-foreground">
-            {aviso.notas.slice(0, 1200)}
-          </div>
-        )}
-        {mensaje && (
-          <p role="status" aria-live="polite" className={estado === "error" || estado === "sin-apk-interno" ? "text-sm text-red-400" : "text-sm"}>
-            {mensaje}
-          </p>
-        )}
-        {aviso.medio === "android" && (
-          <p className="text-xs text-muted-foreground">
-            {apkInterno
-              ? "Se descarga dentro de la app y se comprueba antes de instalar. Android siempre te pide confirmar «Instalar» (y, la primera vez, permitir que StarSeed OS instale apps). Es la misma firma: tus datos se quedan donde están."
-              : "Se descarga el .apk de la misma firma: ábrelo y Android te pide confirmar «Instalar». Tus datos se quedan donde están."}
-          </p>
-        )}
-        <DialogFooter className="gap-2 sm:justify-between">
-          <Button variant="outline" size="sm" onClick={cerrar}>
-            <X className="mr-1 h-4 w-4" aria-hidden />
-            Más tarde
-          </Button>
-          <Button variant="secondary" size="sm" onClick={verEnLibreria}>
-            <ExternalLink className="mr-1 h-4 w-4" aria-hidden />
-            Ver en la Librería
-          </Button>
-          <Button size="sm" onClick={() => void actualizar()} disabled={estado === "trabajando"}>
-            {estado === "lista" ? (
-              <RotateCw className="mr-1 h-4 w-4" aria-hidden />
-            ) : estado === "al-dia" ? (
-              <Check className="mr-1 h-4 w-4" aria-hidden />
-            ) : (
-              <Download className="mr-1 h-4 w-4" aria-hidden />
-            )}
-            {textoBoton}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <PuertaModal>
+      <VentanaVersion
+        version={aviso.version}
+        instalada={aviso.instalada}
+        fecha={aviso.fecha}
+        notas={aviso.notas}
+        esPruebas={!!canal}
+        pedidaPor={aviso.pedidaPor}
+        mensaje={mensaje}
+        mensajeEsError={estado === "error" || estado === "sin-apk-interno"}
+        textoBoton={textoBoton}
+        icono={estado === "lista" ? "reiniciar" : estado === "al-dia" ? "hecho" : "descargar"}
+        trabajando={estado === "trabajando"}
+        pie={pie}
+        onCerrar={cerrar}
+        onLibreria={verEnLibreria}
+        onActualizar={() => void actualizar()}
+      />
+    </PuertaModal>
   );
 }
 
