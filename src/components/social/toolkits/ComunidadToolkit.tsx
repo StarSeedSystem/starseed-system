@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import {
     ToolSection,
     StatTile,
@@ -26,6 +27,10 @@ import { Separator } from "@/components/ui/separator";
 import { DecisionesSection } from "@/components/governance/decisiones-section";
 import { MediationSection } from "@/components/governance/mediation-section";
 import { getCommunity, type CommunityData } from "@/data/sample-governance";
+import { elementosDeComunidad } from "@/lib/ramas4d/plantillas/cultura";
+
+// Lo 3D solo en el cliente (contrato del Multiverso 5D).
+const Cultura4D = dynamic(() => import("@/components/ramas4d/plantillas/cultura-4d"), { ssr: false });
 import {
     Sprout,
     Hammer,
@@ -41,6 +46,7 @@ import {
     ArrowUpRight,
     Landmark,
     Scale,
+    Palette,
 } from "lucide-react";
 
 const TABS: SectionTabItem[] = [
@@ -50,6 +56,7 @@ const TABS: SectionTabItem[] = [
     { value: "mentorias", label: "Mentorías", icon: GraduationCap },
     { value: "decisiones", label: "Decisiones", icon: Landmark },
     { value: "justicia", label: "Justicia", icon: Scale },
+    { value: "cultura", label: "Cultura 4D", icon: Palette },
 ];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -314,6 +321,10 @@ export function ComunidadToolkit({
     const ac = accent ?? GOLD;
     // `Tabs` controlado: lo exige el carril externo (`SectionTabs`).
     const [tab, setTab] = useState("proyectos");
+    const entradaCultura = useMemo(
+        () => elementosDeComunidad({ slug, eventSlugs: data?.eventSlugs ?? [], libraryTags: data?.libraryTags ?? [] }),
+        [slug, data],
+    );
 
     // Acciones por defecto de la entidad (Adenda 63 §8). Las comunidades son
     // páginas (os_pages · kind "comunidad") → entityKind "page".
@@ -399,6 +410,14 @@ export function ComunidadToolkit({
                     Invariante §6: mediación no punitiva, sin castigos ni bloqueos. */}
                 <TabsContent value="justicia" className="mt-4">
                     <MediationSection entityKind="community" slug={slug} accent={ac} name={name ?? data.name} />
+                </TabsContent>
+
+                <TabsContent value="cultura" className="mt-4">
+                    {tab === "cultura" && (
+                        <div className="h-[34rem]">
+                            <Cultura4D entrada={entradaCultura} />
+                        </div>
+                    )}
                 </TabsContent>
             </Tabs>
         </div>
