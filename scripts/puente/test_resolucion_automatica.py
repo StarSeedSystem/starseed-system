@@ -98,5 +98,30 @@ class TestNota(unittest.TestCase):
         self.assertIn("bloqueante", R.nota("esperar", "la revisión es bloqueante"))
 
 
+class TestNombreMaggasukha(unittest.TestCase):
+    """Los motivos que lee una persona la nombran Maggasukha, nunca «Alex»."""
+
+    def comprobar(self, motivo):
+        self.assertIn("Maggasukha", motivo)
+        self.assertNotIn("Alex", motivo)
+
+    def test_apagada_decide_maggasukha(self):
+        self.comprobar(decidir({R.LLAVE: False}, VERDE, APRUEBA)[1])
+
+    def test_duda_del_director_la_mira_maggasukha(self):
+        self.comprobar(decidir({}, VERDE, dict(APRUEBA, confianza="media"))[1])
+
+    def test_veto_del_consejero_la_mira_maggasukha(self):
+        accion, motivo = R.decidir({}, VERDE, APRUEBA, puede_aprobar_solo,
+                                   consejero=lambda ficha, veredicto: 0.0)
+        self.assertEqual(accion, "esperar")
+        self.assertIn("Jev", motivo)
+        self.comprobar(motivo)
+
+    def test_la_nota_de_espera_no_dice_alex(self):
+        motivo = decidir({R.LLAVE: False}, VERDE, APRUEBA)[1]
+        self.assertNotIn("Alex", R.nota("esperar", motivo))
+
+
 if __name__ == "__main__":
     unittest.main()
