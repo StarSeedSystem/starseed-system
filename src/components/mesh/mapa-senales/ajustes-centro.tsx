@@ -10,6 +10,7 @@
  * solo hay controles claros; el efecto real (qué lleva el faro) lo decide `server-relay.ts`.
  */
 
+import { LimiteDeFallo } from "@/components/sistema/limite-de-fallo"; // SEN1128
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { otrosAparatosFisicos } from "@/lib/neurons/revision-identidad";
 import { neuronDeviceSyncId } from "@/lib/network/identidad-dispositivo";
@@ -690,7 +691,7 @@ export function AjustesNeurona({ centro, neuronaId, verPublicos, onVerPublicos, 
       />
 
       {/* MAP1116 · Red compartida: el panel de compartir internet vive aquí, en los ajustes del mapa. */}
-      <SeccionRedCompartida />
+      <LimiteDeFallo seccion="senales/red-compartida"><SeccionRedCompartida /></LimiteDeFallo>
 
       <div className="rounded-xl border border-white/10 bg-white/[0.025] px-2.5 py-2" aria-label="Así te ven las demás cuentas">
         <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-white/45">Así te ven las demás cuentas</p>

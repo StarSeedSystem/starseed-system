@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { LimiteDeFallo } from "@/components/sistema/limite-de-fallo"; // SEN1128
 import { usePrompt } from "@/components/ui/confirm-dialog";
 import { PestanaMapa } from "./mapa-senales/geo/pestana-mapa"; // MAP1114B
 import { Map as MapIcon } from "lucide-react"; // MAP1114B
@@ -375,7 +376,7 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
 
   return (
     <div className="w-full min-w-0 max-w-full overflow-x-clip space-y-3">
-      <MotorCristalMount />
+      <LimiteDeFallo seccion="senales/motor-cristal" variante="invisible"><MotorCristalMount /></LimiteDeFallo>
       {/* Cabecera */}
       {embedded ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -453,27 +454,27 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
       {/* Radar unificado: TODAS las señales reales detectadas (nodos LoRa por RF,
           faros del relé, neuronas de la cuenta, portadora IP, BLE, puertos serie)
           con su rango de precisión. Pulsar un blip abre su ficha completa. */}
-      <MapaSenales compacto={compact || undefined} onOpenMesh={() => setTab("redmesh")} />
+      <LimiteDeFallo seccion="senales/mapa"><MapaSenales compacto={compact || undefined} onOpenMesh={() => setTab("redmesh")} /></LimiteDeFallo>
 
       {/* Retícula SiO₂ (panel de la malla cristalina): el sólido amorfo que
           comparten todas las neuronas de la cuenta, en tiempo real — estado
           vítreo, temperatura, puentes y «misma retícula en N de M». */}
-      <PanelReticula estado={estadoReticula} />
+      <LimiteDeFallo seccion="senales/reticula"><PanelReticula estado={estadoReticula} /></LimiteDeFallo>
 
       {/* Mapa de vías (MED1108B): por sistema, si funciona ahora, por qué medio y qué falta. Solo lectura. */}
-      <PanelMapaViasVivo />
+      <LimiteDeFallo seccion="senales/mapa-vias"><PanelMapaViasVivo /></LimiteDeFallo>
 
       {/* Permisos de antenas: junto al panel de la retícula, el inventario
           honesto por medio y los permisos que da la persona, una vez. */}
-      <PermisosAntenas />
+      <LimiteDeFallo seccion="senales/permisos-antenas"><PermisosAntenas /></LimiteDeFallo>
 
       {/* Inventario completo de señales detectadas, por familia de antena, con
           acciones reales de interconexión/sincronización y estados vacíos. */}
-      <DetectedSignalsPanel compact={compact} onOpenMesh={() => setTab("redmesh")} />
+      <LimiteDeFallo seccion="senales/antenas-detectadas"><DetectedSignalsPanel compact={compact} onOpenMesh={() => setTab("redmesh")} /></LimiteDeFallo>
 
       {/* Controles maestros: antena de malla local + internet público StarSeed +
           servidor activo + privacidad del radar público. Encendidos por defecto. */}
-      <ConnectivityConfigPanel mode="account" compact={compact} title="Estado de señales de esta neurona" />
+      <LimiteDeFallo seccion="senales/conectividad"><ConnectivityConfigPanel mode="account" compact={compact} title="Estado de señales de esta neurona" /></LimiteDeFallo>
 
       {/* Vínculos físicos disponibles para el mismo bus de señales. */}
       <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
@@ -516,7 +517,7 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
       </div>
 
       {/* Inferencia local PAIR (nodos de la misma red) */}
-      <PanelInferencia compact={compact} />
+      <LimiteDeFallo seccion="senales/inferencia"><PanelInferencia compact={compact} /></LimiteDeFallo>
 
       {/* Voz de borde: soporte suptónico/1.58 local según el hardware real y
           prueba de síntesis corta (desarmada con motivo si no hay runtime). */}
@@ -577,7 +578,7 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
           almacenar → recibir por el feed público / relé). Panel completo y plegable;
           absorbe la antigua sección «Feed de red» (/red-feed, retirada el 2026-11-08).
           `/senales?vista=llegadas` lo abre y lo acerca a la vista. */}
-      <ActividadRedRecibida />
+      <LimiteDeFallo seccion="senales/actividad-red"><ActividadRedRecibida /></LimiteDeFallo>
 
       {/* Acceso completo con la app nativa (según el SO de esta neurona): lo que
           el navegador no permite (Wi-Fi/datos directos, BLE/serie en iOS/Firefox,
@@ -660,9 +661,9 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
       {/* Pestaña Red Mesh — la página completa integrada aquí (mapa 3D, conexiones
           de radio, antenas/bandas, peers). La privacidad y el servidor viven en el
           panel maestro de la pestaña «Antenas» → sin ajustes duplicados. */}
-      {tab === "redmesh" && <RedMeshCenter embedded showMap={!compact} showPrivacy={false} hideHeader />}
+      {tab === "redmesh" && <LimiteDeFallo seccion="senales/red-mesh"><RedMeshCenter embedded showMap={!compact} showPrivacy={false} hideHeader /></LimiteDeFallo>}
 
-      {tab === "router" && <RouterCenter />}
+      {tab === "router" && <LimiteDeFallo seccion="senales/router"><RouterCenter /></LimiteDeFallo>}
 
       {respaldoNfc && (
         <div data-testid="respaldo-nfc" className="space-y-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-white/80">
@@ -683,6 +684,7 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
       )}
 
       {/* NFC1126D — «Cercanía»: hoja «Cerca de ti» y registro de encuentros (vía NFC/BLE/QR, sin conexión). */}
+      <LimiteDeFallo seccion="senales/cercania">
       <SeccionCercania
         propia={propiaCerca}
         ajena={tarjetaCerca}
@@ -690,14 +692,15 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
         relacion="cuenta_nueva"
         onAccion={manejarAccionCercania}
       />
+      </LimiteDeFallo>
       {ofertaNodoAbierta && (
         <OfertaNodoDisplay
           config={ofertaNodoAbierta}
           onCerrar={() => setOfertaNodoAbierta(null)}
         />
       )}
-      <AjustesOfertas />
-      <RegistroYVinculos />
+      <LimiteDeFallo seccion="senales/ofertas"><AjustesOfertas /></LimiteDeFallo>
+      <LimiteDeFallo seccion="senales/registro-vinculos"><RegistroYVinculos /></LimiteDeFallo>
 
       {recibidoNfc && (
         <VeredictoSeguridad
@@ -712,7 +715,7 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
       )}
 
       {/* MAP1114B — pestaña «Mapa»: mis neuronas y las de mi cuenta sobre un mapa (fase 1). */}
-      {tab === "mapa" && <PestanaMapa compacto={compact || undefined} />}
+      {tab === "mapa" && <LimiteDeFallo seccion="senales/pestana-mapa"><PestanaMapa compacto={compact || undefined} /></LimiteDeFallo>}
     </div>
   );
 }

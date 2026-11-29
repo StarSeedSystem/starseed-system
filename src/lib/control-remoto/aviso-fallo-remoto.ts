@@ -22,6 +22,10 @@ export interface DetalleFallo {
   /** (DIR1128B) Los tres primeros marcos de la pila (archivo:línea), sin contenido de la página. */
   pila?: string;
   digest?: string;
+  /** (SEN1128) Pila de COMPONENTES de React (info.componentStack recortada): qué componente cayó. Sin datos de la página. */
+  componentes?: string;
+  /** (SEN1128) Sección aislada por un límite de fallo (p. ej. «senales/mapa»). */
+  seccion?: string;
 }
 
 export interface RegistroEvento {
@@ -47,6 +51,25 @@ export function refDeFallo(mensaje: string): string {
     h = Math.imul(h, 0x01000193);
   }
   return ((h >>> 0) & 0xffff).toString(16).padStart(4, "0");
+}
+
+/**
+ * (SEN1128) La pila de componentes de React (`info.componentStack`) recortada a los nombres de los primeros
+ * componentes, del que cayó hacia arriba: «Lector < DetectedSignalsPanel < SignalsCenter». Sin rutas de archivo
+ * ni contenido de la página. Pura; nunca lanza.
+ */
+export function pilaComponentesCorta(pila: unknown, max = 8): string {
+  if (typeof pila !== "string") return "";
+  const nombres: string[] = [];
+  for (const bruta of pila.split("\n")) {
+    const l = bruta.trim();
+    if (!l) continue;
+    const m = /^(?:at|in)\s+([^\s(]+)/.exec(l) ?? /^([A-Za-z_$][\w$.]*)@/.exec(l);
+    const nombre = m?.[1]?.replace(/https?:\/\/\S+/g, "").slice(0, 60);
+    if (nombre && nombres[nombres.length - 1] !== nombre) nombres.push(nombre);
+    if (nombres.length >= max) break;
+  }
+  return nombres.join(" < ").slice(0, 400);
 }
 
 /** Los tres primeros marcos de la pila, recortados. Pura; nunca lanza. */
@@ -91,6 +114,9 @@ export function quienAvisa(): string {
 /** Datos del fallo que ayudan a reproducirlo (sin datos personales ni contenido de la página). Nunca lanza. */
 export function datosDelFallo(detalle: DetalleFallo): Record<string, unknown> {
   const d: Record<string, unknown> = { codigo: detalle.codigo, ruta: detalle.ruta, digest: detalle.digest ?? detalle.codigo, ref: detalle.ref ?? null, pila: detalle.pila ?? "" };
+  // (SEN1128) Qué componente cayó y en qué sección: sin esto el registro solo traía internos de React.
+  if (detalle.componentes) d.componentes = detalle.componentes;
+  if (detalle.seccion) d.seccion = detalle.seccion;
   try {
     if (typeof window !== "undefined") {
       d.ancho = window.innerWidth;
@@ -129,7 +155,7 @@ export async function registrarYAvistarFallo(detalle: DetalleFallo): Promise<voi
   if (typeof window !== "undefined") {
     try {
       // (DIR1128B) Un mismo fallo se registra UNA vez por sesión: reintentar o volver a pintar no gasta la base.
-      const marca = `starseed.fallo.avisado.${detalle.ref ?? detalle.codigo}.${detalle.ruta}`;
+      const marca = `starseed.fallo.avisado.${detalle.ref ?? detalle.codigo}.${detalle.ruta}${detalle.seccion ? `#${detalle.seccion}` : ""}`;
       try {
         if (window.sessionStorage.getItem(marca)) return;
         window.sessionStorage.setItem(marca, "1");
@@ -140,7 +166,7 @@ export async function registrarYAvistarFallo(detalle: DetalleFallo): Promise<voi
       const { error } = await supabase.from("relevo_eventos").insert({
         quien: quienAvisa(),
         tipo: "fallo",
-        texto: `fallo en el aparato: ${detalle.ruta} · ${detalle.mensaje}`.slice(0, 600),
+        texto: `fallo en el aparato: ${detalle.ruta}${detalle.seccion ? ` [${detalle.seccion}]` : ""} · ${detalle.mensaje}`.slice(0, 600),
         datos: datosDelFallo(detalle),
       });
       if (error) console.error("[CTL1126D] Error registrando fallo en tabla:", error);
