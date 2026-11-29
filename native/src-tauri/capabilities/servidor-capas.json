@@ -27,6 +27,7 @@
   },
   "permissions": [
     "allow-servidor-local-actualizar",
-    "allow-servidor-local-buscar"
+    "allow-servidor-local-buscar",
+    "allow-servidor-local-pagina-viva"
   ]
 }
