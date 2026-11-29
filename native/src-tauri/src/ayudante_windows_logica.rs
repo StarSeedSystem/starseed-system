@@ -225,14 +225,14 @@ pub fn validar_terminal_admin(args: &HashMap<String, String>) -> Result<String, 
 
 /// Genera el script PowerShell para instalar el servicio Windows.
 /// El NSIS installer lo ejecuta con privilegios de administrador (UAC).
-pub fn script_instalacion_servicio() -> String {
+pub fn script_instalacion_servicio(ruta_ejecutable: &str) -> String {
     format!(r#"
 # Instala el servicio StarSeedAyudante
 # Requiere ejecución como Administrador (UAC)
 
 $servicioNombre = "{}"
-$ejecutable = "{{EJECUTABLE_PATH}}\ayudante.exe"
-$descripcion = "Servicio privilegiado de StarSeed OS para órdenes de administración (almacenes, servicios, actualizaciones)"
+$ejecutable = "{}"
+$descripcion = "Servicio privilegado de StarSeed OS para órdenes de administración (almacenes, servicios, actualizaciones)"
 
 # Verificar si ya existe
 if (Get-Service -Name $servicioNombre -ErrorAction SilentlyContinue) {{
@@ -252,7 +252,7 @@ sc.exe failure $servicioNombre reset= 86400 actions= restart/60000/restart/60000
 Start-Service -Name $servicioNombre -ErrorAction Stop
 
 Write-Host "Servicio $servicioNombre instalado e iniciado correctamente."
-"#, SERVICIO_AYUDANTE)
+"#, SERVICIO_AYUDANTE, ruta_ejecutable)
 }
 
 /// Genera el script PowerShell para desinstalar el servicio Windows.
@@ -472,10 +472,11 @@ mod pruebas {
 
     #[test]
     fn script_instalacion_contiene_nombre_servicio() {
-        let script = script_instalacion_servicio();
+        let script = script_instalacion_servicio(r"C:\Program Files\StarSeedOS\ayudante.exe");
         assert!(script.contains("StarSeedAyudante"));
         assert!(script.contains("New-Service"));
         assert!(script.contains("StartupType Automatic"));
+        assert!(script.contains(r"C:\Program Files\StarSeedOS\ayudante.exe"));
     }
 
     #[test]

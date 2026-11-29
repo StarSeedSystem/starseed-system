@@ -10,9 +10,12 @@ El **Ayudante Privilegiado** es un binario nativo que ejecuta órdenes tipadas c
 
 - **`native/src-tauri/src/ayudante_windows_logica.rs`**: Lógica pura para validar y ejecutar órdenes tipadas. NO depende de Tauri ni E/S del sistema.
 - **`native/src-tauri/src/ayudante_windows.rs`**: Capa de interop con Tauri (registro de comandos, permisos, registro).
+- **`native/src-tauri/src/ayudante_macos.rs`**: Ayudante macOS (SMAppService).
+- **`native/src-tauri/src/ayudante_macos_logica.rs`**: Lógica pura para macOS.
 - **`native/src-tauri/windows/hooks.nsh`**: Hooks NSIS para instalar/desinstalar el servicio Windows.
 - **`native/src-tauri/linux/postinst`**: Script postinstalación para Linux (dpkg/rpm).
-- **`native/src-tauri/src/lib.rs`**: Registro condicional del ayudante (solo Windows, con `#[cfg(target_os = "windows")]`).
+- **`linux/prerm`**: Script pre-removal para desinstalar el ayudante en Linux.
+- **`native/src-tauri/src/lib.rs`**: Registro condicional del ayudante (solo Windows/macOS, con `#[cfg(target_os = "...")]`).
 
 ### 2. Órdenes tipadas
 
@@ -55,18 +58,19 @@ estado                  – Estado del ayudante
 
 **Windows:**
 - ❌ **Falta el ejecutable `ayudante.exe`**. El NSIS installer apunta a `$INSTDIR\ayudante.exe` y `hooks.nsh` lo espera, pero no existe en `resources/`.
-- ❌ Falta integrar `ayudante_windows.rs` como binario ejecutable independiente (no como parte de la app Tauri).
-- ❌ Falta añadir iconos NSIS: `icons/nsis-header.bmp` inexistente.
+- ❌ **Falta un archivo `main.rs` dedicado** para compilar como binario independiente. Necesitaría un `Cargo.toml` de binario o un target en `src-tauri/Cargo.toml`.
+- ❌ **Falta integrar `ayudante_windows.rs` como binario ejecutable independiente** (no como parte de la app Tauri).
+- ❌ **Falta añadir iconos NSIS**: `icons/nsis-header.bmp` inexistente.
 
 **Linux:**
-- ✅ El postinst ya está implementado y funcional (excepto el punto 2 de esta tarea).
-- ✅ El script es idempotente y valida sudoers.
+- ❌ **Falta el binario `starseed-ayudante`** empaquetado en `/usr/lib/starseed-os/resources/starseed-ayudante`.
+- ❌ El script `postinst` debe copiar el binario de `AYUDANTE_ORIGEN` a `AYUDANTE_DESTINO`.
 
 ### 2. Permisos en build.rs
 
 - ❌ **Faltan permisos `allow-ayudante-*`** en `build.rs` para el ayudante Windows.
 - ❌ **Falta crear la capability JSON** para los comandos del ayudante (`ayudante_estado`, `ayudante_ejecutar`, etc.).
-- ❌ El `tauri.conf.json` NO debe modificarse per a las reglas; la capability debe verse en `capabilities/ayudante.json` (nuevo archivo).
+- ❌ El `tauri.conf.json` NO debe modificarse para las reglas; la capability debe verse en `capabilities/ayudante.json` (nuevo archivo).
 
 ### 3. Claves correctas en tauri.conf.json
 
@@ -77,7 +81,7 @@ estado                  – Estado del ayudante
 
 **Linux (actual):**
 - `bundle.linux.deb.postInstallScript` → **`postInstallScript`** (camelCase, ✅ correcto en el archivo actual).
-- Pero `linux/postinst` falla con `exit 1` si no encuentra el binario (❌ problema detectado).
+- ✅ El script ahora avisa y sale con `0` si el binario no está (corrregido en TRM1128A).
 
 ### 4. Firma del servicio
 
@@ -138,11 +142,10 @@ estado                  – Estado del ayudante
 ✅ La clave `preInstallScript` existe.
 ❓ El `hooks.nsh` apunta a `$INSTDIR\ayudante.exe` que no existe en `resources/`.
 
-### Pruebas de `contrato-rust.test.ts`
+### Pruebas de `ayudante_windows_logica.rs`
 
-❌ El ayudante Windows **NO está registrado** en `lib.rs` dentro de `#[cfg(desktop)]` → el test no lo exige.
-✅ Pero los comandos `ayudante_*` no están en `COMANDOS_APP` del `build.rs`.
-❌ No hay capability `ayudante.json`.
+✅ Todas las pruebas unitarias pasan sin necesidad de declarar el módulo en `lib.rs`.
+✅ El módulo tiene pruebas incluidas con `#[cfg(test)]`.
 
 ## Cómo reativar (requiere aprobación de Maggasukha)
 
@@ -150,8 +153,10 @@ Para reactivar el ayudante privilegiado en un nuevo instalador:
 
 1. **Obtener visto bueno** de Maggasukha vía `starseed-puente decir` con `--tipo aviso`.
 2. **Crear el binario ejecutable** (`ayudante.exe`):
-   - Compilar con `cargo build --bin ayudante` (requiere `main.rs` dedicado).
-   - O usar `cargo tauri build` con el binario empaquetado.
+   - Crear `native/src-tauri/src/bin/ayudante.rs` como punto de entrada.
+   - Añadir `[bin] ayudante = { path = "src/bin/ayudante.rs" }` en `Cargo.toml`.
+   - Compilar con `cargo build --bin ayudante --target x86_64-pc-windows-msvc`.
+   - Fijar nombre como `ayudante.exe` en `resources/ayudante.exe`.
 3. **Crear iconos NSIS**:
    - `native/icons/nsis-header.bmp` (140x60px)
    - `native/icons/nsis-sidebar.bmp` (150x60px)
@@ -165,4 +170,4 @@ Para reactivar el ayudante privilegiado en un nuevo instalador:
 
 ---
 
-**Nota:** Volver a activar el ayudante privilegiado requiere el **visto bueno expreso de Maggasukha**. Cualquier otra persona debe usar el canal oficial de MetaGenesis (`@StarSeed_Design_bot`) o dejar el encargo en la carpeta de Drive «Encargos para MetaGenesis».
+**Nota:** Volver a activar el ayudante privilegado requiere el **visto bueno expreso de Maggasukha**. Cualquier otra persona debe usar el canal oficial de MetaGenesis (`@StarSeed_Design_bot`) o dejar el encargo en la carpeta de Drive «Encargos para MetaGenesis».

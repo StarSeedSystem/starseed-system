@@ -23,12 +23,35 @@ err() { echo "[POSTINST ERROR] $*" >&2; }
 if [ ! -f "${AYUDANTE_ORIGEN}" ]; then
     msg "ADVERTENCIA: No se encuentra ${AYUDANTE_ORIGEN} (el ayudante no está empaquetado aún)"
     msg "El resto de StarSeed OS se instalará igual. El ayudante quedará inactivo hasta que se instale manualmente."
-    exit 0
-fi
+    msg "Se crean solo los directorios y archivos de configuración necesarios."
+    mkdir -p "${LOG_DIR}"
+    chmod 750 "${LOG_DIR}" 2>/dev/null || true
+    mkdir -p "${CONFIG_DIR}"
+    chmod 750 "${CONFIG_DIR}" 2>/dev/null || true
+    mkdir -p /run/starseed-ayudante
+    chmod 750 /run/starseed-ayudante 2>/dev/null || true
+    mkdir -p /var/lib/starseed
+    chmod 750 /var/lib/starseed 2>/dev/null || true
+    cat <<'EOF'
 
-if ! command -v jq >/dev/null 2>&1; then
-    err "jq no está instalado. El paquete debería depender de jq."
-    exit 1
+=====================================================================
+StarSeed OS · Ayudante privilegiado NO está empaquetado
+=====================================================================
+
+El binario del ayudante no está incluido en este paquete.
+Para instalarlo manualmente:
+
+1. Añada su usuario al grupo 'starseed':
+       sudo usermod -a -G starseed $USER
+   (Cierre sesión y vuelva a entrar)
+
+2. Copie el binario a /usr/local/sbin/starseed-ayudante
+   desde el paquete completo.
+
+=====================================================================
+
+EOF
+    exit 0
 fi
 
 if ! command -v sha256sum >/dev/null 2>&1; then
