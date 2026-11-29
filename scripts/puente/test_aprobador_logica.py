@@ -186,6 +186,28 @@ class MotivosConNombre(unittest.TestCase):
         fuente = inspect.getsource(D)
         self.assertIn("no es código: lo decide Maggasukha", fuente)
 
+    def test_lo_que_dice_maggasukha_se_reserva(self):
+        """El texto nuevo («Maggasukha») también se reconoce como decisión suya."""
+        import autodesarrollo_decidir as D
+        for titulo in ("Que Maggasukha decida el diseño", "Decisión de Maggasukha: el rumbo",
+                       "Preguntar a Maggasukha antes de tocar el Café", "Crear cuentas de Maggasukha"):
+            motivo = D.es_de_alex({"titulo": titulo, "cuerpo": ""})
+            self.assertIn("Maggasukha", motivo, titulo)
+            self.assertNotIn("Alex", motivo, titulo)
+
+    def test_lo_guardado_que_dice_alex_sigue_reservado(self):
+        """Los datos viejos traen «Alex»: el lector los sigue aceptando."""
+        import autodesarrollo_decidir as D
+        for titulo in ("Que Alex decida el diseño", "Decisión de Alex: el rumbo",
+                       "Preguntar a Alex antes de tocar el Café", "Crear cuentas de Alex"):
+            self.assertTrue(D.es_de_alex({"titulo": titulo, "cuerpo": ""}), titulo)
+
+    def test_los_commits_de_archivo_firman_como_maggasukha(self):
+        """archivar_worktrees crea commits nuevos: firman con su nombre actual, no con el viejo."""
+        import archivar_worktrees as A
+        self.assertIn("user.name=Maggasukha", A.AUTOR)
+        self.assertFalse(any("Alex" in parte for parte in A.AUTOR))
+
 
 if __name__ == "__main__":
     unittest.main()
