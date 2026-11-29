@@ -1,0 +1,86 @@
+{
+ "ola": "nube-20261129",
+ "tareas": [
+  {
+   "ola": "direccion-1128",
+   "prioridad": 89,
+   "capacidad": "alta",
+   "id": "TRM1128Bb",
+   "titulo": "Ayudante privilegiado: completarlo en Linux, Windows y macOS para que la dirección lo revise y lo conecte al instalador (parte 1 de 2)",
+   "archivos": [
+    "architecture/ayudante-privilegiado-estado.md",
+    "native/src-tauri/linux/postinst",
+    "native/src-tauri/linux/prerm"
+   ],
+   "depende": [],
+   "prompt": "TRM1128B · DECISIÓN: Maggasukha dijo SÍ el 28-11 a reactivar el ayudante privilegiado de la terminal entre neuronas «cuando esté completo y revisado». Esta tarea lo COMPLETA; la conexión final al instalador (tauri.conf.json, registro en lib.rs, permisos en build.rs y capabilities) la hace la DIRECCIÓN después de revisarlo: NO toques tauri.conf.json, ni el `generate_handler!` de lib.rs, ni build.rs, ni capabilities/. Parte de architecture/ayudante-privilegiado-estado.md (lo deja TRM1128A; si dice que hace falta el visto bueno, actualízalo: ya está dado, falta la revisión de la dirección) y del contrato de la terminal entre neuronas (búscalo con `grep -rl TRM1125 architecture/`). QUÉ, por sistema: (LINUX) localiza la fuente de `starseed-ayudante` (grep en native/); debe aceptar SOLO órdenes tipadas de una lista cerrada (nada de shell libre ni interpolación de cadenas), validar cada argumento, registrar cada orden en /var/log/starseed-ayudante y negarse si quien llama no es el usuario de la sesión de StarSeed OS. postinst: instala el binario como root 0755 (no escribible por el usuario), valida la regla con `visudo -cf` ANTES de copiarla a /etc/sudoers.d (0440), y si falta algo AVISA y sale con 0 (la app se instala igual). La regla de sudoers permite únicamente ese binario exacto, sin comodines en los argumentos y nunca `ALL=(ALL) NOPASSWD: ALL`. prerm quita la regla y el binario. (WINDOWS) hooks.nsh solo instala el servicio si `$INSTDIR\\ayudante.exe` existe (IfFileExists), y lo para y lo borra al desinstalar; si la fuente de ayudante.exe no existe en el repo, NO la inventes a medias: déjalo documentado como pendiente con lo que haría falta (binario propio en Cargo como `[[bin]]`, canalización con nombre y ACL solo para el usuario). Deja src/ayudante_windows_logica.rs con sus pruebas pasando sin declararlo en lib.rs. (macOS) describe el estado real de ayudante_macos.rs (SMAppService), qué órdenes acepta y qué falta. SEGURIDAD que debe quedar demostrada con evidencia en el documento, punto por punto: lista cerrada de órdenes; sin shell; autenticación de quien llama; cada orden exige «acceso al equipo» concedido con nivel administrador y lo comprueba el lado nativo, no la web; registro de cada orden; desinstalación limpia. Añade al documento la sección «Cambios de conexión» con el diff exacto que la dirección tendría que aplicar (claves camelCase `postInstallScript`/`preRemoveScript`, `installerHooks`, recursos, permisos allow-ayudante-*, registro de comandos por sistema) y la lista de comprobación con su estado. Crea scripts/puente/test_ayudante_privilegiado.py (pytest, ≥8): `sh -n` de postinst y prerm, la plantilla de sudoers no contiene `NOPASSWD: ALL` ni comodines, postinst sale con 0 sin binario (ejecútalo con las rutas redirigidas a un directorio temporal mediante variables de entorno que el guion ya admita o que añadas), hooks.nsh comprueba IfFileExists antes de crear el servicio. REGLAS: `python3 -m pytest scripts/puente/test_ayudante_privilegiado.py -q`; `npx vitest run src/lib/nativa/__tests__` sigue en verde; sin dependencias nuevas; sin --no-verify; nunca ejecutes sudo ni instales nada en esta máquina.\n\n## PARTE 1 DE 2 (la dirección dividió TRM1128B: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: architecture/ayudante-privilegiado-estado.md, native/src-tauri/linux/postinst, native/src-tauri/linux/prerm. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46223848352`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: cargo check falló: error: could not find `Cargo.toml` in `/Users/alex/Documents/starseed-wt/_traer/TRM1128B-d1` or any parent directory\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46223848352:refs/remotes/origin/nube/46223848352\"` y `git cherry-pick --no-commit 5331dc324516`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: architecture/ayudante-privilegiado-estado.md, native/src-tauri/linux/postinst, native/src-tauri/linux/prerm.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "TRM1128B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46223848352",
+   "dependencias_ya_en_main": [
+    "TRM1128A",
+    "CI1128A"
+   ]
+  },
+  {
+   "id": "MV1125T",
+   "ola": "multiverso-1125",
+   "titulo": "Multiverso 5D: unir todas las plantillas y los recorridos guiados de Astraura",
+   "archivos": [
+    "src/lib/ramas4d/plantillas/todas.ts",
+    "src/components/multiverso/multiverso-5d.tsx",
+    "src/components/multiverso/recorrido-astraura.tsx",
+    "src/components/multiverso/__tests__/recorrido-astraura.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). Registra en todas.ts Política, Cultura, IA, Creación y MetaGenesis y añade sus fuentes al multiverso. recorrido-astraura.tsx: «explícame esta galaxia» y recorridos guiados (vuelo de cámara por pasos con texto) usando la IA de Astraura que ya existe en el OS; si no hay IA disponible, recorrido sin texto generado. Pruebas.",
+   "prioridad": 74,
+   "revisor_quitadas": [
+    "MV1125M",
+    "MV1125N",
+    "MV1125O",
+    "MV1125Q",
+    "MV1125Z"
+   ],
+   "dependencias_ya_en_main": [
+    "MV1125S-d2",
+    "MV1125P",
+    "MV1125R2",
+    "MV1125R3",
+    "MV1125ZA"
+   ]
+  },
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 72,
+   "id": "NOM1125D-d4",
+   "titulo": "Maggasukha en vez de «Alex» en los textos de la dirección (3/6) (parte 4 de 6)",
+   "archivos": [
+    "scripts/puente/test_escalada_motores.py",
+    "scripts/puente/fichas_canales.py",
+    "scripts/puente/genesis_aparatos.py"
+   ],
+   "depende": [],
+   "prompt": "Petición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota.\n\n## PARTE 4 DE 6 (la dirección dividió NOM1125D: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/test_escalada_motores.py, scripts/puente/fichas_canales.py, scripts/puente/genesis_aparatos.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NOM1125D",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "dependencias_ya_en_main": [
+    "NOM1125D-d3"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-233708.json": [
+   "TRM1128Bb",
+   "NOM1125D-d4",
+   "MV1125T"
+  ]
+ }
+}
