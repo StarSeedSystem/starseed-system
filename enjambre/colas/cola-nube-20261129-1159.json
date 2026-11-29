@@ -1,0 +1,24 @@
+{
+ "ola": "nube-20261129",
+ "tareas": [
+  {
+   "ola": "ALM1118",
+   "id": "ALM1118N5",
+   "titulo": "Almacén en la ficha de capacidades",
+   "archivos": [
+    "src/lib/network/almacen-ficha.ts",
+    "src/lib/network/__tests__/almacen-ficha.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Módulo puro: almacenEnFicha, fichaAlmacenCompacta y ambitosPermitidos. Añade libreMb, prestaMb y ámbitos a la ficha sin pasar de 200 bytes; no incluye rutas, discos ni ids de dueño. ambitosPermitidos cruza consentimiento del dueño, ámbito pedido y política. Sin any, ≤120 líneas por archivo, pruebas vitest de ficha con y sin público y de tope de tamaño. No toques rutas ni código existente.",
+   "dependencias_ya_en_main": [
+    "ALM1118N2"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-233708.json": [
+   "ALM1118N5"
+  ]
+ }
+}
