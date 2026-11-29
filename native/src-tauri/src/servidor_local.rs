@@ -35,7 +35,7 @@ use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream, ToSocketAddrs};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager};
@@ -55,7 +55,7 @@ pub struct EstadoServidorLocal {
     pub version_paquete: Option<String>,
     /// Commit del que salió el paquete.
     pub commit_paquete: Option<String>,
-    /// Registro del servidor en esta máquina.
+    /// Registro del servidor (en la carpeta de registros de la app); se rota al pasar de 5 MB.
     pub registro: Option<String>,
     /// (CAP1107A · T1) Capa del servidor que sirve: su build, o None si sirve el paquete del instalador.
     pub capa: Option<String>,
@@ -81,6 +81,10 @@ pub struct EstadoServidorLocal {
     pub capas_lineas: Vec<serde_json::Value>,
     /// (AND1114L) "escritorio" | "android".
     pub plataforma: Option<String>,
+    /// (CAP1125C) Build de la capa que se sirvió tras el último relevo (para saber si es "a prueba").
+    pub relevo_build: Option<String>,
+    /// (CAP1125C) Hora (ms Unix) del último relevo; None si no ha habido relevo.
+    pub ultimo_relevo_ms: Option<u64>,
 }
 
 struct Proceso {
@@ -101,6 +105,12 @@ struct Interno {
     pase: String,
     /// (CAP1107A) «Actualizar ahora»: el próximo cierre del Node no es una caída, es un relevo de capa.
     reinicio_pedido: AtomicBool,
+    /// (CAP1125C) Build de la capa que se sirvió tras el último relevo (para saber si es "a prueba").
+    relevo_build: Mutex<Option<String>>,
+    /// (CAP1125C) Hora (ms Unix) del último relevo; None si no ha habido relevo.
+    ultimo_relevo_ms: AtomicU64,
+    /// (CAP1125C) Build de la capa a la que la página debe confirmarse.
+    confirmacion_esperada: Mutex<Option<String>>,
 }
 
 fn interno() -> &'static Interno {
@@ -112,6 +122,9 @@ fn interno() -> &'static Interno {
         url_arranque: Mutex::new(None),
         pase: l::pase_nuevo(),
         reinicio_pedido: AtomicBool::new(false),
+        relevo_build: Mutex::new(None),
+        ultimo_relevo_ms: AtomicU64::new(0),
+        confirmacion_esperada: Mutex::new(None),
     })
 }
 
@@ -119,6 +132,12 @@ fn con_estado(f: impl FnOnce(&mut EstadoServidorLocal)) {
     if let Ok(mut e) = interno().estado.lock() {
         f(&mut e);
     }
+}
+
+fn leer<T: Clone>(m: &Mutex<T>) -> T {
+    m.lock()
+        .map(|g| g.clone())
+        .unwrap_or_else(|p| p.into_inner().clone())
 }
 
 fn ahora_ms() -> u64 {
@@ -141,6 +160,8 @@ pub fn servidor_local_estado() -> EstadoServidorLocal {
     e.ultima_mirada_ms = p.ultima_mirada_ms; // AND1114L
     e.capas_lineas = crate::servidor_capas::lineas_recientes().into_iter().map(|x| serde_json::json!({ "n": x.n, "t": x.t, "texto": x.texto })).collect();
     e.plataforma = Some("escritorio".into());
+    e.relevo_build = leer(&interno().relevo_build);
+    e.ultimo_relevo_ms = Some(interno().ultimo_relevo_ms.load(Ordering::SeqCst));
     e
 }
 
@@ -185,6 +206,57 @@ pub fn servidor_local_buscar(webview: tauri::Webview) -> Result<String, String> 
 /// ¿Se está cerrando la app? (lo mira el vigía de las capas).
 pub fn apagando() -> bool {
     interno().apagando.load(Ordering::SeqCst)
+}
+
+/// (CAP1125C) Registra un relevo (llamado por `servidor_capas::tras_lista`).
+pub fn registrar_relevo(build: String) {
+    let ahora = ahora_ms();
+    con_estado(|s| {
+        s.relevo_build = Some(build.clone());
+        s.ultimo_relevo_ms = Some(ahora);
+    });
+    if let Ok(mut g) = interno().relevo_build.lock() {
+        *g = Some(build.clone());
+    }
+    interno().ultimo_relevo_ms.store(ahora, Ordering::SeqCst);
+    if let Ok(mut g) = interno().confirmacion_esperada.lock() {
+        *g = Some(build);
+    }
+}
+
+/// (CAP1125C) La página confirma que arrancó con esta build. Registra la hora y actualiza el estado.
+#[tauri::command]
+pub fn servidor_local_pagina_viva(build: String) -> Result<String, String> {
+    let e = servidor_local_estado();
+    if e.fase != "local" {
+        return Err("El servidor local no está sirviendo.".into());
+    }
+    let ahora = ahora_ms();
+    con_estado(|s| {
+        s.relevo_build = Some(build.clone());
+        s.ultimo_relevo_ms = Some(ahora);
+    });
+    if let Ok(mut g) = interno().relevo_build.lock() {
+        *g = Some(build.clone());
+    }
+    interno().ultimo_relevo_ms.store(ahora, Ordering::SeqCst);
+    if let Ok(mut g) = interno().confirmacion_esperada.lock() {
+        *g = None;
+    }
+    escribir_registro(None, &format!("[servidor-local] la página confirmó el arranque con build={build}"));
+    Ok("Confirmado: la página arrancó.".into())
+}
+
+/// (CAP1125C) Devuelve si la página ha confirmado el último relevo, y si no, cuántos segundos han pasado.
+pub fn pagina_confirmada() -> (bool, u64) {
+    let ahora = ahora_ms();
+    let ultimo = interno().ultimo_relevo_ms.load(Ordering::SeqCst);
+    let esperada = leer(&interno().confirmacion_esperada);
+    if esperada.is_none() {
+        return (true, 0);
+    }
+    let segundos = (ahora.saturating_sub(ultimo) / 1000).min(l::ESPERA_CONFIRMACION_MS / 1000);
+    (false, segundos)
 }
 
 // ───────────────────────────── Arranque ─────────────────────────────

@@ -895,6 +895,10 @@ pub fn tras_lista(el: &c::Eleccion) {
             } else {
                 registrar(&r::linea_sirve(&w.corre, w.publicada.as_ref()));
             }
+            // (CAP1125C) Registrar que se sirvió este relevo, para esperar confirmación de la página.
+            if let Some(build) = el.build() {
+                crate::servidor_local::registrar_relevo(build);
+            }
             refrescar_publico();
             con_publico(|p| {
                 p.aviso = None;
