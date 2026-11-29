@@ -62,6 +62,7 @@ import {
 } from "@/lib/seleccion/dom-seleccion";
 import { conversarConAstraura } from "@/lib/seleccion/puente-astraura";
 import { MarcaSeleccionVisible } from "@/components/seleccion/marca-seleccion-visible";
+import { limpiarGestosSeleccion } from "@/lib/seleccion/gestos-seleccion";
 
 /** Entradas del registro del clic derecho que también aparecen en «Más». */
 const IDS_TRADUCCION = ["traducir-seleccion", "reemplazar-por-traduccion"];
@@ -170,7 +171,7 @@ export function MenuSeleccionSistema() {
       refApuntado.current = false;
       // Red de seguridad: un arrastre de ventana que no llegó a soltar no deja el documento
       // sin selección (html.ss-gesto aplica user-select: none a todo).
-      document.documentElement.classList.remove("ss-gesto");
+      limpiarGestosSeleccion();
       if (!dentro(e)) programar(40);
     };
     const alTeclear = (e: KeyboardEvent) => {

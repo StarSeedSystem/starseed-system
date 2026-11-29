@@ -16,6 +16,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { setTileFractions, type DesktopTiling } from "./desktop-store";
+import { iniciarGestoSeleccion, terminarGestoSeleccion, limpiarGestosSeleccion } from "@/lib/seleccion/gestos-seleccion";
 
 const MIN_FR = 0.08;
 const HIT = 10; // grosor sensible del divisor (px)
@@ -82,7 +83,7 @@ export function DesktopTileDividers({
             if (confirmar && liveRef.current) escribir(liveRef.current);
             if (!confirmar) escribir(drag.base);
             liveRef.current = null;
-            try { document.documentElement.classList.remove("ss-gesto"); } catch { /* noop */ }
+            terminarGestoSeleccion("mosaico");
             setDrag(null);
         };
         const onUp = () => terminar(true);
@@ -92,7 +93,7 @@ export function DesktopTileDividers({
         window.addEventListener("pointercancel", onCancel);
         return () => {
             if (raf != null) cancelAnimationFrame(raf);
-            try { document.documentElement.classList.remove("ss-gesto"); } catch { /* noop */ }
+            limpiarGestosSeleccion();
             window.removeEventListener("pointermove", onMove);
             window.removeEventListener("pointerup", onUp);
             window.removeEventListener("pointercancel", onCancel);
@@ -103,7 +104,7 @@ export function DesktopTileDividers({
         e.preventDefault();
         e.stopPropagation();
         try { (e.currentTarget as Element).setPointerCapture?.(e.pointerId); } catch { /* noop */ }
-        try { document.documentElement.classList.add("ss-gesto"); } catch { /* noop */ }
+        iniciarGestoSeleccion("mosaico");
     };
 
     if (tiling.cols.length === 0) return null;

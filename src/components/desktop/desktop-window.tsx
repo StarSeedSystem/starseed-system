@@ -39,6 +39,7 @@ import {
     toggleWindowFullscreen,
 } from "./desktop-store";
 import { resolveSnapZone, snapZoneRect, type SnapZone } from "./desktop-window-snap";
+import { iniciarGestoSeleccion, terminarGestoSeleccion } from "@/lib/seleccion/gestos-seleccion";
 
 export interface WindowChrome {
     title: string;
@@ -81,20 +82,18 @@ const RESIZE_CURSOR: Record<ResizeHandle, string> = {
  *    mientras dura): al pasar por encima de una ventana con iframe se perdían el movimiento
  *    y el soltar, y la ventana se quedaba «arrastrando».
  *  · asas de 16 px con puntero grueso (dedo), 6 px con ratón.
+ *  · Usa contador por origen (gestos-seleccion) para que ss-gesto no desaparezca mientras
+ *    otro gesto (p. ej. mosaico) siga activo.
  */
 function empezarGesto(e: React.PointerEvent): void {
     try {
         (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
     } catch { /* algunos navegadores no la permiten en todos los elementos */ }
-    try {
-        document.documentElement.classList.add("ss-gesto");
-    } catch { /* noop */ }
+    iniciarGestoSeleccion("ventana");
 }
 
 function terminarGesto(): void {
-    try {
-        document.documentElement.classList.remove("ss-gesto");
-    } catch { /* noop */ }
+    terminarGestoSeleccion("ventana");
 }
 
 function ResizeEdges({ onBegin, edge = EDGE_PX, corner = CORNER_PX }: {
