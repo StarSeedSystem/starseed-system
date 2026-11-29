@@ -45,6 +45,8 @@ class Falso(DP.Medios):
         self.lanzar_ok = True
         self.cae_al_lanzar = False
         self.banco_pasadas = 0
+        # NAT1129C: estado de CI para pruebas
+        self.ci_runs = {}               # sha -> {"tauri_rojo": bool, "sin_ci": bool}
 
     def ahora(self):
         return self.t
@@ -76,6 +78,39 @@ class Falso(DP.Medios):
 
     def version_base(self, sha):
         return "0.5.0"
+
+    def gh_json(self, args):
+        self.red += 1
+        # NAT1129C: soportar llamadas a API de CI
+        if args[0] == "api" and "actions/workflows/ci.yml/runs" in args[1]:
+            # Extraer sha de la URL
+            import re
+            m = re.search(r"head_sha=([0-9a-f]{40})", args[1])
+            if m:
+                sha = m.group(1)
+                ci = self.ci_runs.get(sha, {"tauri_rojo": False, "sin_ci": False})
+                if ci["sin_ci"]:
+                    return {"workflow_runs": []}
+                return {"workflow_runs": [{"id": 123, "created_at": "2026-11-29T00:00:00Z"}]}
+            return {"workflow_runs": []}
+        if args[0] == "api" and "actions/runs/" in args[1] and "/jobs" in args[1]:
+            # Devolver jobs simulados
+            ci = getattr(self, "_ultimo_ci", {"tauri_rojo": False})
+            jobs = []
+            if ci.get("tauri_rojo"):
+                jobs.append({"name": "Tauri · cargo check (ubuntu-latest)", "status": "completed", "conclusion": "failure"})
+            else:
+                jobs.append({"name": "Tauri · cargo check (ubuntu-latest)", "status": "completed", "conclusion": "success"})
+            jobs.append({"name": "verify", "status": "completed", "conclusion": "success"})
+            return {"jobs": jobs}
+        return None
+
+    def ci_tauri_estado(self, sha):
+        """Mock para NAT1129C: devuelve (tauri_rojo, sin_ci) para un sha."""
+        self.red += 1
+        ci = self.ci_runs.get(sha, {"tauri_rojo": False, "sin_ci": False})
+        self._ultimo_ci = ci
+        return ci["tauri_rojo"], ci["sin_ci"]
 
     def lanzar(self):
         self.red += 1
@@ -116,6 +151,17 @@ class Falso(DP.Medios):
         w = MundoFalso(self.dir, t=self.t)
         w.ahora = self.ahora
         return w
+
+    def comprobaciones(self):
+        import comprobaciones_prueba as C
+        return C.leer(self.ruta(C.NOMBRE))
+
+    def guardar_comprobaciones(self, datos):
+        import comprobaciones_prueba as C
+        C.escribir(datos, self.ruta(C.NOMBRE))
+
+    def banco_actual(self):
+        return {"pruebas": {}}
 
     # ayudas de la prueba
     def run_de(self, rid, numero, status="in_progress", concl=None, jb=None, sha=SHA, creado=None, actualizado=None):
@@ -313,6 +359,62 @@ class Compilar(Base):
         self.assertEqual(len(self.m.mensajes), 1)
         self.paso()
         self.assertEqual(len(self.m.mensajes), 1)
+
+    # NAT1129C: pruebas de verificación de CI Tauri · cargo check
+    def test_compilar_rechazada_si_ci_tauri_rojo(self):
+        """Sin --forzar, rechaza compilar si CI tiene Tauri · cargo check en rojo (y sha no está en main)."""
+        # NO añadir SHA2 a en_main: el sha no está publicado aún
+        self.m.ci_runs[SHA2] = {"tauri_rojo": True, "sin_ci": False}
+        pid = self.pedir("compilar", sha=SHA2)
+        est = self.paso()
+        self.assertEqual(self.hecha(pid)["estado"], "rechazada")
+        self.assertIn("Tauri · cargo check en rojo", self.hecha(pid)["resultado"])
+        self.assertEqual(self.m.lanzados, [])
+
+    def test_compilar_rechazada_si_sin_ci(self):
+        """Sin --forzar, rechaza compilar si no hay CI para el sha (y sha no está en main)."""
+        # NO añadir SHA2 a en_main: el sha no está publicado aún
+        self.m.ci_runs[SHA2] = {"tauri_rojo": False, "sin_ci": True}
+        pid = self.pedir("compilar", sha=SHA2)
+        est = self.paso()
+        self.assertEqual(self.hecha(pid)["estado"], "rechazada")
+        self.assertIn("sin CI todavía", self.hecha(pid)["resultado"])
+        self.assertEqual(self.m.lanzados, [])
+
+    def test_compilar_permitida_con_forzar_aunque_ci_rojo(self):
+        """Con --forzar, permite compilar aunque CI tenga Tauri · cargo check en rojo (sha en main)."""
+        self.m.en_main.add(SHA2)
+        self.m.ci_runs[SHA2] = {"tauri_rojo": True, "sin_ci": False}
+        pid = self.pedir("compilar", sha=SHA2, forzar=True)
+        est = self.paso()
+        self.assertEqual(self.hecha(pid)["estado"], "hecha")
+        self.assertEqual(len(self.m.lanzados), 1)
+
+    def test_compilar_permitida_con_forzar_aunque_sin_ci(self):
+        """Con --forzar, permite compilar aunque no haya CI para el sha (sha en main)."""
+        self.m.en_main.add(SHA2)
+        self.m.ci_runs[SHA2] = {"tauri_rojo": False, "sin_ci": True}
+        pid = self.pedir("compilar", sha=SHA2, forzar=True)
+        est = self.paso()
+        self.assertEqual(self.hecha(pid)["estado"], "hecha")
+        self.assertEqual(len(self.m.lanzados), 1)
+
+    def test_compilar_sin_sha_no_verifica_ci(self):
+        """Sin sha (usa cabeza de main), no verifica CI de Tauri."""
+        self.m.ci_runs[self.m.cabeza] = {"tauri_rojo": True, "sin_ci": False}
+        pid = self.pedir("compilar")  # sin sha
+        est = self.paso()
+        self.assertEqual(self.hecha(pid)["estado"], "hecha")
+        self.assertEqual(len(self.m.lanzados), 1)
+
+    def test_compilar_con_sha_en_main_no_verifica_ci(self):
+        """Si el sha ya está en main, no verifica CI (se lanza directo)."""
+        self.m.en_main.add(SHA2)
+        self.m.ci_runs[SHA2] = {"tauri_rojo": True, "sin_ci": False}
+        pid = self.pedir("compilar", sha=SHA2)
+        est = self.paso()
+        self.assertEqual(self.hecha(pid)["estado"], "hecha")
+        self.assertEqual(len(self.m.lanzados), 1)
 
 
 class Seguimiento(Base):

@@ -287,7 +287,7 @@ def _tauri_cargo_check_en_rojo(jobs):
 
 def _tauri_cargo_check_en_rojo_estado(log, sha, m):
     """Check if the CI rojo is specifically from a 'Tauri · cargo check' job.
-    Returns (bool, log_text, sha) - checks the log for Tauri cargo check patterns."""nativo
+    Returns (bool, log_text, sha) - checks the log for Tauri cargo check patterns."""
     if not log:
         return False, log or "", sha or ""
     bajo = log.lower()
@@ -738,7 +738,7 @@ REGLAS_CIR = (
 
 # (NAT1129C) ¿Algún job de “Tauri · cargo check” terminó en failure?
 _TAURI_CARGO_CHECK_ROJO = re.compile(
-    r"^Tauri · cargo check .+$", re.IGNORECASE)
+    r"^Tauri · cargo check( .+)?$", re.IGNORECASE)
 
 
 def fallos_de_log(log):

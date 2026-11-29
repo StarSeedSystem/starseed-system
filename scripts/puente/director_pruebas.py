@@ -161,6 +161,35 @@ class Medios:
     def runs(self):
         return self.gh_json(["run", "list", "--workflow", FLUJO, "--limit", "8", "--json", PAQUETES])
 
+    def ci_tauri_estado(self, sha):
+        """Comprueba el CI (ci.yml) para un sha: (tauri_rojo, sin_ci).
+        tauri_rojo = True si algún job 'Tauri · cargo check' terminó en failure.
+        sin_ci = True si no hay runs de CI para ese sha."""
+        runs = self.gh_json(["api", "repos/%s/actions/workflows/ci.yml/runs?head_sha=%s&per_page=5" % (REPO, sha)])
+        if not isinstance(runs, dict):
+            return False, True
+        workflow_runs = runs.get("workflow_runs") or []
+        if not workflow_runs:
+            return False, True
+        run = sorted(workflow_runs, key=lambda r: r.get("created_at") or "")[-1]
+        run_id = run.get("id")
+        if not run_id:
+            return False, True
+        jobs_resp = self.gh_json(["api", "repos/%s/actions/runs/%s/jobs?filter=latest&per_page=50" % (REPO, run_id)])
+        if not isinstance(jobs_resp, dict):
+            return False, False
+        jobs = jobs_resp.get("jobs") or []
+        tauri_rojo = False
+        for j in jobs:
+            if not isinstance(j, dict):
+                continue
+            nombre = j.get("name") or ""
+            conclusion = j.get("conclusion")
+            if conclusion == "failure" and "Tauri · cargo check" in nombre:
+                tauri_rojo = True
+                break
+        return tauri_rojo, False
+
     def run(self, run_id):
         return self.gh_json(["run", "view", str(int(run_id)), "--json", PAQUETES + ",jobs,url"])
 
@@ -420,8 +449,16 @@ def _atender(m, est, nombre, pet, ahora):
                         run_vivo = None
                         return "rechazada", "ya estaba compilando la prueba %s; la sigo y la anuncio al acabar" % r.get("number")
                 break
-        hechos = {"head": m.git_cabeza(), "run_vivo": run_vivo}
-        hechos["sha_en_main"] = m.git_en_main(pet["sha"]) if pet["sha"] else None
+        hechos = {"head": m.git_cabeza(), "run_vivo": run_vivo, "forzar": pet.get("forzar", False)}
+        if pet["sha"]:
+            hechos["sha_en_main"] = m.git_en_main(pet["sha"])
+            # NAT1129C: comprobar CI de Tauri · cargo check antes de compilar (solo si sha NO está en main y salvo --forzar)
+            if not hechos["sha_en_main"] and not pet.get("forzar"):
+                tauri_rojo, sin_ci = m.ci_tauri_estado(pet["sha"])
+                hechos["ci_tauri_rojo"] = tauri_rojo
+                hechos["ci_sin"] = sin_ci
+        else:
+            hechos["sha_en_main"] = None
         dec, motivo, extra = D.decidir_compilar(est, pet, hechos, ahora)
         if dec == "rechazar":
             return "rechazada", motivo

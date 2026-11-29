@@ -140,6 +140,13 @@ def validar_peticion(crudo, nombre_archivo=None, ahora=None):
         if len(nota) > NOTA_MAX:
             return None, "la nota pasa de %d caracteres (tiene %d)" % (NOTA_MAX, len(nota))
         p["nota"] = _CONTROL.sub(" ", nota).strip() or None
+    forzar = crudo.get("forzar")
+    if forzar is not None:
+        if accion != "compilar":
+            return None, "«forzar» solo vale para compilar"
+        if not isinstance(forzar, bool):
+            return None, "«forzar» debe ser booleano"
+        p["forzar"] = forzar
     return p, None
 
 
@@ -270,7 +277,8 @@ def evaluar_run(run, jobs, manifiestos, version, ahora, publicado_por_director):
 # ── decisiones sobre «compilar» ─────────────────────────────────────────────────────────────────────────────────
 
 def decidir_compilar(estado, pet, hechos, ahora):
-    """PURA. hechos = {head: 40hex|None, sha_en_main: bool|None, run_vivo: texto|None}.
+    """PURA. hechos = {head: 40hex|None, sha_en_main: bool|None, run_vivo: texto|None,
+    ci_tauri_rojo: bool, ci_sin: bool, forzar: bool}.
     → ('lanzar'|'esperar'|'rechazar', motivo, extra). Una sola prueba compila a la vez; solo se construye la última."""
     if vivo(estado["en_curso"]):
         n = estado["en_curso"].get("numero")
@@ -283,6 +291,12 @@ def decidir_compilar(estado, pet, hechos, ahora):
         return "lanzar", "cabeza de main %s" % hechos["head"][:10], {"sha": hechos["head"]}
     if hechos.get("sha_en_main"):
         return "lanzar", "el commit %s ya está en main (cabeza %s)" % (pet["sha"][:10], (hechos.get("head") or "?")[:10]), {"sha": pet["sha"]}
+    # NAT1129C: verificar CI de Tauri · cargo check antes de compilar (solo si sha NO está en main)
+    if not pet.get("forzar"):
+        if hechos.get("ci_tauri_rojo"):
+            return "rechazar", "el CI de %s tiene Tauri · cargo check en rojo; usa --forzar para saltar" % pet["sha"][:10], None
+        if hechos.get("ci_sin"):
+            return "rechazar", "sin CI todavía para %s; usa --forzar para saltar" % pet["sha"][:10], None
     return "esperar", "main aún no contiene %s" % pet["sha"][:10], {"hasta": a_iso(ahora + ESPERA_MAX_S)}
 
 
