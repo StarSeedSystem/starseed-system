@@ -1,4 +1,4 @@
-; (TRM1125G) Hooks NSIS para instalar/desinstalar el servicio StarSeedAyudante en Windows.
+; (TRM1125G / TRM1129W) Hooks NSIS para instalar/desinstalar el servicio StarSeedAyudante en Windows.
 ; Se incluye desde tauri.conf.json → bundle.windows.nsis.include
 ; installMode perMachine ya está configurado en tauri.conf.json (requiere UAC).
 
@@ -9,20 +9,9 @@
 !define STARSEED_SERVICE_NAME "StarSeedAyudante"
 ; Ruta relativa al ejecutable del ayudante dentro del directorio de instalación
 !define STARSEED_AYUDANTE_EXE "$INSTDIR\ayudante.exe"
-
-; ─── NOTA: ayudante.exe NO está en el repo (pendiente TRM1128B) ───
-; Para completarlo hace falta:
-; 1. Crear `native/src-tauri/src/bin/ayudante.rs` como punto de entrada independiente.
-; 2. Añadir `[ [bin] ]` en `native/src-tauri/Cargo.toml`:
-;    `ayudante = { path = "src/bin/ayudante.rs" }`
-; 3. Compilar: `cargo build --bin ayudante --target x86_64-pc-windows-msvc --release`
-; 4. Copiar `target/x86_64-pc-windows-msvc/release/ayudante.exe` a `resources/ayudante.exe`
-;    (Tauri lo empaqueta en `$INSTDIR` via `bundle.windows.resources`).
-; 5. El binario debe usar named pipe (\\.\pipe\starseed-ayudante) con ACL solo para
-;    el usuario de la sesión (SDDL: O:BAD:(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;IU)).
-;    NO usar shell libre: solo órdenes tipadas del contrato (ver ayudante_windows_logica.rs).
-; 6. Añadir iconos NSIS: `native/icons/nsis-header.bmp` (140x60) y `nsis-sidebar.bmp` (150x60).
-; Hasta que exista, el hook usa IfFileExists y avisa sin fallar la instalación.
+; Clave de registro para guardar el SID del usuario instalador
+!define STARSEED_REG_KEY "HKLM\SOFTWARE\StarSeed OS\Ayudante"
+!define STARSEED_REG_SID "InstallerSid"
 
 ; ─── Variables ───
 Var STARSEED_SERVICE_EXISTS
@@ -55,8 +44,6 @@ Function StarSeed_CheckServiceRunning
     Pop $R0
     ; Parsear salida para buscar STATE RUNNING
     StrCpy $R1 $R0
-    ; La salida de nsExec::ExecToLog va al log, no a variable.
-    ; Usar approach alternativo: sc query | find "RUNNING"
     nsExec::ExecToStack 'sc.exe query "${STARSEED_SERVICE_NAME}"'
     Pop $R0
     Pop $R1
@@ -71,6 +58,36 @@ Function StarSeed_CheckServiceRunning
     Pop $R0
 FunctionEnd
 
+; ─── Función: Obtener SID del usuario actual y guardarlo en registro ───
+Function StarSeed_SaveInstallerSid
+    Push $R0
+    Push $R1
+    Push $R2
+    Push $R3
+    
+    ; Obtener SID del usuario actual (requiere WMI o PowerShell)
+    ; Usamos PowerShell para obtener el SID del usuario que ejecuta el instalador (elevado)
+    nsExec::ExecToStack 'powershell -NoProfile -Command "[System.Security.Principal.WindowsIdentity]::GetCurrent().User.Value"'
+    Pop $R0
+    Pop $R1
+    Pop $R2
+    
+    StrCmp $R0 "0" 0 +3
+    StrCmp $R1 "" 0 +2
+    Goto StarSeed_SaveInstallerSid_Done
+    
+    ; Limpiar el SID (quitar espacios y saltos de línea)
+    StrCpy $R3 $R2
+    ; Guardar en registro
+    WriteRegStr HKLM "${STARSEED_REG_KEY}" "${STARSEED_REG_SID}" "$R3"
+    
+    StarSeed_SaveInstallerSid_Done:
+    Pop $R3
+    Pop $R2
+    Pop $R1
+    Pop $R0
+FunctionEnd
+
 ; ─── Función: Instalar el servicio ───
 Function StarSeed_InstallService
     Push $R0
@@ -78,9 +95,10 @@ Function StarSeed_InstallService
     Push $R2
 
     ; Verificar que el ejecutable del ayudante existe
-    IfFileExists "${STARSEED_AYUDANTE_EXE}" 0 +3
-    MessageBox MB_ICONSTOP "No se encuentra ${STARSEED_AYUDANTE_EXE}$\nEl servicio no se puede instalar."
-    Goto StarSeed_InstallService_Done
+    IfFileExists "${STARSEED_AYUDANTE_EXE}" 0 StarSeed_InstallService_Done
+    
+    ; Guardar SID del instalador para ACL del named pipe
+    Call StarSeed_SaveInstallerSid
 
     ; Verificar si ya existe
     Call StarSeed_CheckServiceExists
@@ -164,6 +182,11 @@ Function StarSeed_UninstallService
         DetailPrint "Servicio ${STARSEED_SERVICE_NAME} no existe, nada que desinstalar."
     ${EndIf}
 
+    ; Eliminar el ejecutable del ayudante si existe
+    IfFileExists "${STARSEED_AYUDANTE_EXE}" 0 StarSeed_UninstallService_Done
+    Delete "${STARSEED_AYUDANTE_EXE}"
+    
+    StarSeed_UninstallService_Done:
     Pop $R1
     Pop $R0
 FunctionEnd
@@ -176,7 +199,7 @@ Function .onInstSuccess
 FunctionEnd
 
 ; ─── Hook: un.onUninstSuccess (después de desinstalar archivos) ───
-Function un.onUninstSuccess
+Function un.onUnInstSuccess
     ; Desinstalar el servicio en desinstalación
     Call StarSeed_UninstallService
 FunctionEnd
@@ -185,14 +208,10 @@ FunctionEnd
 Function .onInit
     ; Verificar privilegios de administrador para perMachine
     ; NSIS con installMode=perMachine ya pide UAC via RequestExecutionLevel admin
-    ; Pero podemos hacer verificación extra
     UserInfo::GetAccountType
     Pop $R0
     StrCmp $R0 "Admin" 0 +2
-    ; Ya somos admin, continuar
     Goto +1
-    ; No somos admin - pero installMode=perMachine ya fuerza UAC
-    ; Esto es solo por si acaso
     MessageBox MB_ICONEXCLAMATION "Este instalador requiere privilegios de administrador.$\nSe solicitará elevación UAC."
 FunctionEnd
 
@@ -204,33 +223,6 @@ Function un.onInit
     StrCmp $R0 "Admin" 0 +2
     Goto +1
     MessageBox MB_ICONEXCLAMATION "Este desinstalador requiere privilegios de administrador.$\nSe solicitará elevación UAC."
-FunctionEnd
-
-; ─── Página personalizada: Confirmar instalación del servicio ───
-; (Opcional: se puede habilitar añadiendo a la sección de páginas del .nsi principal)
-!macro STARSEED_SERVICE_PAGE
-    ; Página para confirmar si instalar el servicio (opcional)
-    ; Page Custom StarSeed_ServicePage_Create StarSeed_ServicePage_Leave
-!macroend
-
-Function StarSeed_ServicePage_Create
-    ; Crear checkbox "Instalar servicio StarSeed Ayudante (requiere administrador)"
-    ; Por defecto marcado
-    !insertmacro MUI_HEADER_TEXT "Servicio StarSeed Ayudante" "Instalar el servicio privilegiado para gestión de discos, servicios y actualizaciones."
-    nsDialogs::Create 1018
-    Pop $R0
-    ${NSD_CreateCheckbox} 20 20 100% 20 "Instalar servicio StarSeed Ayudante (gestión de almacenes, servicios, actualizaciones)"
-    Pop $R1
-    ${NSD_Check} $R1
-    nsDialogs::Show
-FunctionEnd
-
-Function StarSeed_ServicePage_Leave
-    ${NSD_GetState} $R1 $R0
-    StrCmp $R0 ${BST_CHECKED} 0 +2
-    StrCpy $R2 "1"  ; Instalar servicio
-    Goto +1
-    StrCpy $R2 "0"  ; No instalar
 FunctionEnd
 
 ; ─── Sección personalizada para el instalador (se incluye desde el .nsi principal) ───

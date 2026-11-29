@@ -1,0 +1,46 @@
+[package]
+name = "starseed-ayudante-windows"
+version = "0.1.0"
+description = "StarSeed OS Windows privileged helper service (named pipe + Windows Service)"
+edition = "2021"
+license = "AGPL-3.0-or-later"
+repository = "https://github.com/StarSeedSystem/starseed-system"
+
+[[bin]]
+name = "ayudante"
+path = "src/main.rs"
+
+[dependencies]
+windows-service = { version = "0.6", features = [] }
+windows = { version = "0.58", features = [
+    "Win32_Foundation",
+    "Win32_System_Threading",
+    "Win32_System_IO",
+    "Win32_System_Pipes",
+    "Win32_System_Services",
+    "Win32_Security",
+    "Win32_System_Registry",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_ProcessStatus",
+] }
+tokio = { version = "1", features = ["rt-multi-thread", "time", "sync", "fs", "io-util", "macros"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+thiserror = "2"
+chrono = { version = "0.4", features = ["serde"] }
+
+[build-dependencies]
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
+
+[features]
+default = []
+# Empty main for non-Windows targets so cargo check passes in workspace
+mock = []

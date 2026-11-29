@@ -99,11 +99,16 @@ fn indicador_visible(app: &AppHandle) -> bool {
 /// La puerta de cada comando que ejecuta programas: StarSeed OS, ventana principal, origen propio,
 /// concesión dada en este aparato y aviso visible. Devuelve el origen (para el registro).
 pub fn exigir(app: &AppHandle, webview: &tauri::Webview, que: &str) -> Result<String, String> {
+    exigir_con_nivel(app, webview, que, l::Nivel::Usuario)
+}
+
+/// Igual que `exigir` pero exige un nivel mínimo (Usuario o Administrador).
+pub fn exigir_con_nivel(app: &AppHandle, webview: &tauri::Webview, que: &str, nivel: l::Nivel) -> Result<String, String> {
     let origen = origen_de(webview);
     let r = if !crate::nativa::es_starseed_os(app) {
         Err(l::Rechazo::NoAplica)
     } else {
-        l::autorizar(&concesion(app), webview.label(), &origen, indicador_visible(app))
+        l::autorizar_con_nivel(&concesion(app), webview.label(), &origen, indicador_visible(app), nivel)
     };
     match r {
         Ok(()) => Ok(origen),
@@ -150,6 +155,8 @@ pub async fn confirmar(app: &AppHandle, webview: &tauri::Webview, titulo: &str, 
 pub struct EstadoAcceso {
     pub activo: bool,
     pub desde_ms: u64,
+    /// Nivel de acceso concedido.
+    pub nivel: l::Nivel,
     /// Este aparato y esta app pueden darlo (escritorio, StarSeed OS, con bandeja).
     pub disponible: bool,
     /// Por qué no está disponible, en una frase (vacío si lo está).
@@ -171,7 +178,7 @@ fn estado(app: &AppHandle) -> EstadoAcceso {
         .and_then(|r| std::fs::read_to_string(r).ok())
         .map(|t| l::verificar_registro(&t).is_ok())
         .unwrap_or(true);
-    EstadoAcceso { activo: c.activo && indicador_visible(app), desde_ms: c.desde_ms, disponible, motivo, registro_integro }
+    EstadoAcceso { activo: c.activo && indicador_visible(app), desde_ms: c.desde_ms, nivel: c.nivel, disponible, motivo, registro_integro }
 }
 
 #[tauri::command]
@@ -181,8 +188,9 @@ pub fn acceso_equipo_estado(app: AppHandle) -> EstadoAcceso {
 
 /// Pide «acceso al equipo». Rust enseña el diálogo nativo; solo su «sí» lo enciende. `motivo` es el
 /// nombre de la función que lo pide, tal como lo da la página (el diálogo lo marca así).
+/// `nivel` opcional: "usuario" (por defecto) o "administrador".
 #[tauri::command]
-pub async fn acceso_equipo_pedir(app: AppHandle, webview: tauri::Webview, motivo: String) -> Result<EstadoAcceso, String> {
+pub async fn acceso_equipo_pedir(app: AppHandle, webview: tauri::Webview, motivo: String, nivel: Option<String>) -> Result<EstadoAcceso, String> {
     if !crate::nativa::es_starseed_os(&app) {
         return Err(l::Rechazo::NoAplica.mensaje());
     }
@@ -192,11 +200,15 @@ pub async fn acceso_equipo_pedir(app: AppHandle, webview: tauri::Webview, motivo
     let origen = origen_de(&webview);
     let ventana = webview.label().to_string();
     let texto = l::texto_concesion(&motivo, sitio_del_aviso());
+    let nivel_requerido = nivel.and_then(|s| l::Nivel::desde_str(&s)).unwrap_or(l::Nivel::Usuario);
     // El diálogo es asíncrono: la puerta se toma y se suelta fuera, y el «sí» se pasa a `pedir`.
     let ya = concesion(&app);
     if ya.activo {
-        let _ = poner_indicador(&app, &ya);
-        return Ok(estado(&app));
+        if ya.nivel >= nivel_requerido {
+            let _ = poner_indicador(&app, &ya);
+            return Ok(estado(&app));
+        }
+        // Nivel insuficiente: hay que revocar y pedir de nuevo
     }
     if ventana != "main" {
         return Err(l::Rechazo::Ventana.mensaje());
@@ -207,14 +219,19 @@ pub async fn acceso_equipo_pedir(app: AppHandle, webview: tauri::Webview, motivo
     }
     puerta().empezar(mono_ms()).map_err(|e| e.mensaje())?;
     anotar(&app, "pedida", &origen, &l::limpiar_motivo(&motivo));
-    let si = dialogo(&app, "StarSeed OS · ¿Dar acceso al equipo?", texto, "Dar acceso", "No").await;
+    let titulo = if nivel_requerido == l::Nivel::Administrador {
+        "StarSeed OS · ¿Dar acceso al equipo (ADMINISTRADOR)?"
+    } else {
+        "StarSeed OS · ¿Dar acceso al equipo?"
+    };
+    let si = dialogo(&app, titulo, texto, "Dar acceso", "No").await;
     let origen_tras = origen_de(&webview);
     puerta().terminar(true, mono_ms()); // la puerta de `pedir` decide el «no» de abajo
     let r = {
         let _c = cerrojo();
         let mut a = archivo(&app);
         let mut p = puerta();
-        l::pedir(&mut a, &mut p, &ventana, &origen, pared_ms(), mono_ms(), || (si, origen_tras))
+        l::pedir_con_nivel(&mut a, &mut p, &ventana, &origen, pared_ms(), mono_ms(), || (si, origen_tras), nivel_requerido)
     };
     match r {
         Ok(c) => {
@@ -225,7 +242,7 @@ pub async fn acceso_equipo_pedir(app: AppHandle, webview: tauri::Webview, motivo
                 anotar(&app, "quitada", &origen, &format!("sin aviso visible: {e}"));
                 return Err(l::Rechazo::SinIndicador.mensaje());
             }
-            anotar(&app, "concedida", &origen, "diálogo nativo: «Dar acceso»");
+            anotar(&app, "concedida", &origen, &format!("diálogo nativo: «Dar acceso» (nivel: {:?})", c.nivel));
             Ok(estado(&app))
         }
         Err(e) => {

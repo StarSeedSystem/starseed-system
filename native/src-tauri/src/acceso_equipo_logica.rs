@@ -26,6 +26,25 @@ pub const MAX_MOTIVO: usize = 120;
 /// Primer «anterior» de la cadena del registro.
 pub const INICIO_CADENA: &str = "inicio";
 
+/// Nivel de acceso concedido (usuario o administrador).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Nivel {
+    #[default]
+    Usuario,
+    Administrador,
+}
+
+impl Nivel {
+    pub fn desde_str(s: &str) -> Option<Self> {
+        match s.to_lowercase().as_str() {
+            "usuario" => Some(Nivel::Usuario),
+            "administrador" | "admin" => Some(Nivel::Administrador),
+            _ => None,
+        }
+    }
+}
+
 /// Lo que se guarda en `acceso-equipo.json`. Solo `acceso_equipo::pedir` lo enciende (tras el «sí» del
 /// diálogo nativo); la web no puede pasar el valor: ningún comando lo acepta por argumento.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, Default)]
@@ -36,6 +55,8 @@ pub struct Concesion {
     pub desde_ms: u64,
     /// Origen de la página que la pidió (para el registro y el menú).
     pub origen: String,
+    /// Nivel de acceso concedido.
+    pub nivel: Nivel,
 }
 
 impl Concesion {
@@ -52,12 +73,20 @@ impl Concesion {
         serde_json::to_string(self).unwrap_or_else(|_| "{}".into())
     }
 
-    fn concedida(desde_ms: u64, origen: &str) -> Concesion {
-        Concesion { version: VERSION, activo: true, desde_ms, origen: origen.to_string() }
+    fn concedida(desde_ms: u64, origen: &str, nivel: Nivel) -> Concesion {
+        Concesion { version: VERSION, activo: true, desde_ms, origen: origen.to_string(), nivel }
+    }
+
+    fn concedida_usuario(desde_ms: u64, origen: &str) -> Concesion {
+        Self::concedida(desde_ms, origen, Nivel::Usuario)
+    }
+
+    fn concedida_admin(desde_ms: u64, origen: &str) -> Concesion {
+        Self::concedida(desde_ms, origen, Nivel::Administrador)
     }
 
     fn apagada() -> Concesion {
-        Concesion { version: VERSION, activo: false, desde_ms: 0, origen: String::new() }
+        Concesion { version: VERSION, activo: false, desde_ms: 0, origen: String::new(), nivel: Nivel::Usuario }
     }
 }
 
@@ -134,6 +163,11 @@ pub fn origen_permitido(origen: &str) -> bool {
 
 /// La puerta de cada uso: ventana principal, origen propio, concesión encendida y aviso visible.
 pub fn autorizar(c: &Concesion, ventana: &str, origen: &str, indicador_visible: bool) -> Result<(), Rechazo> {
+    autorizar_con_nivel(c, ventana, origen, indicador_visible, Nivel::Usuario)
+}
+
+/// Igual que `autorizar` pero exige un nivel mínimo (Usuario o Administrador).
+pub fn autorizar_con_nivel(c: &Concesion, ventana: &str, origen: &str, indicador_visible: bool, nivel_requerido: Nivel) -> Result<(), Rechazo> {
     if ventana != "main" {
         return Err(Rechazo::Ventana);
     }
@@ -141,6 +175,9 @@ pub fn autorizar(c: &Concesion, ventana: &str, origen: &str, indicador_visible: 
         return Err(Rechazo::Origen);
     }
     if !(c.activo && c.version == VERSION) {
+        return Err(Rechazo::SinConcesion);
+    }
+    if c.nivel < nivel_requerido {
         return Err(Rechazo::SinConcesion);
     }
     if !indicador_visible {
@@ -179,9 +216,8 @@ impl Puerta {
     }
 }
 
-/// El ÚNICO camino que enciende la concesión: origen propio, ventana principal, la puerta libre y el
-/// «sí» del diálogo nativo (`dialogo`, que en la app enseña `tauri-plugin-dialog` y solo devuelve lo
-/// que pulsó la persona). `origen_tras` es el origen de la página al cerrarse el diálogo: si navegó
+/// El ÚNICO camino que enciende la concesión (nivel usuario): origen propio, ventana principal, la puerta libre y el
+/// «sí» del diálogo nativo. `origen_tras` es el origen de la página al cerrarse el diálogo: si navegó
 /// mientras tanto, no se concede. Devuelve la concesión resultante.
 pub fn pedir(
     almacen: &mut dyn Almacen,
@@ -192,6 +228,20 @@ pub fn pedir(
     ahora_mono_ms: u64,
     dialogo: impl FnOnce() -> (bool, String),
 ) -> Result<Concesion, Rechazo> {
+    pedir_con_nivel(almacen, puerta, ventana, origen, ahora_pared_ms, ahora_mono_ms, dialogo, Nivel::Usuario)
+}
+
+/// Igual que `pedir` pero permite especificar el nivel (Usuario o Administrador).
+pub fn pedir_con_nivel(
+    almacen: &mut dyn Almacen,
+    puerta: &mut Puerta,
+    ventana: &str,
+    origen: &str,
+    ahora_pared_ms: u64,
+    ahora_mono_ms: u64,
+    dialogo: impl FnOnce() -> (bool, String),
+    nivel: Nivel,
+) -> Result<Concesion, Rechazo> {
     if ventana != "main" {
         return Err(Rechazo::Ventana);
     }
@@ -200,7 +250,12 @@ pub fn pedir(
     }
     let actual = Concesion::leer(almacen.leer().as_deref());
     if actual.activo {
-        return Ok(actual);
+        // Si ya está activa, verificar que el nivel sea suficiente
+        if actual.nivel >= nivel {
+            return Ok(actual);
+        }
+        // Si el nivel actual es menor, fallar (no se puede elevar sin revocar primero)
+        return Err(Rechazo::SinConcesion);
     }
     puerta.empezar(ahora_mono_ms)?;
     let (si, origen_tras) = dialogo();
@@ -209,7 +264,7 @@ pub fn pedir(
     if !si {
         return Err(Rechazo::NoConfirmado);
     }
-    let nueva = Concesion::concedida(ahora_pared_ms, origen);
+    let nueva = Concesion::concedida(ahora_pared_ms, origen, nivel);
     almacen.escribir(&nueva.a_texto()).map_err(|_| Rechazo::SinConcesion)?;
     Ok(nueva)
 }
