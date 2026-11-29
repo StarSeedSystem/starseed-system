@@ -368,6 +368,9 @@ export class OrigenPantalla {
             ancho,
             alto,
             giro,
+            // CTL1128L · DIR1129A: si lo nativo aún no tiene el primer cuadro lo dice, y eso VIAJA a quien controla (que entonces
+            // espera ese cuadro hasta 30 s en vez de dar la pantalla por perdida). Con el cuadro ya servido no se manda nada: lo de siempre.
+            ...(r.estado === "iniciandose" ? { estado: "iniciandose" as const } : {}),
             webrtc,
             capacidades: esObjeto(capacidades) ? capacidades : null,
         };

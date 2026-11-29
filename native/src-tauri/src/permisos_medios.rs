@@ -283,6 +283,7 @@ pub fn elementos_webrtc_que_faltan() -> Option<Vec<&'static str>> {
         // Un `Command` nuevo por elemento: antes se acumulaban argumentos en el mismo `Command`.
         let mut cmd = Command::new("gst-inspect-1.0");
         crate::entorno_hijos::aplicar_a_comando(&mut cmd);
+        crate::entorno_hijos::registro_gst_propio(&mut cmd); // DIR1129A: registro aparte del de la app
         let r = cmd.args(["--exists", el]).stdout(Stdio::null()).stderr(Stdio::null()).status();
         match r {
             Err(_) => return None,

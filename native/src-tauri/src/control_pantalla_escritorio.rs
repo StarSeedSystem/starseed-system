@@ -127,36 +127,26 @@ fn plataforma_captura_fallida() -> (&'static str, &'static str) {
     ("sin-servicio", crate::control_escritorio_linux_logica::FALTA_X11)
 }
 
-/// La respuesta de `pantalla-iniciar`: INSTANTE, con el tamaño si ya se conoce (0 = aún no) y el estado «iniciandose» mientras
-/// no haya primer cuadro. La web espera ese primer cuadro hasta 30 s (CTL1128L).
-pub fn respuesta_inicio(ancho: u32, alto: u32) -> Value {
-    let estado = if ancho == 0 || alto == 0 { "iniciandose" } else { "lista" };
+/// La respuesta de `pantalla-iniciar`. «lista» SOLO si ya hay un primer cuadro; si no, «iniciandose» y la web espera ese
+/// cuadro hasta 30 s (CTL1128L). El tamaño es el del último cuadro (0 = aún no se sabe; cada cuadro trae el suyo en la cabecera).
+pub fn respuesta_inicio(ancho: u32, alto: u32, hay_cuadro: bool) -> Value {
+    let estado = if hay_cuadro && ancho > 0 && alto > 0 { "lista" } else { "iniciandose" };
     json!({ "ok": true, "fuente": "proyeccion", "ancho": ancho, "alto": alto, "giro": 0, "estado": estado })
 }
 
-static TAMANO_PRECALENTADO: Mutex<Option<(u32, u32)>> = Mutex::new(None);
-static PRECALENTANDO: AtomicBool = AtomicBool::new(false);
+/// Lo que `pantalla-iniciar` espera al primer cuadro antes de contestar. Lo normal son décimas (Mac, Linux con MIT-SHM): así
+/// se contesta «lista» con el tamaño real, o el fallo con su motivo, como siempre. Pasado esto se contesta «iniciandose» y el
+/// hilo sigue: quien controla nunca se queda sin respuesta (su orden caduca a los 15 s).
+pub const ESPERA_PRIMER_CUADRO_MS: u64 = 2_500;
+/// Intentos del primer cuadro antes de decir que no se puede capturar.
+const INTENTOS_PRIMER_CUADRO: u32 = 3;
 
-fn tamano_precalentado() -> Option<(u32, u32)> {
-    *TAMANO_PRECALENTADO.lock().unwrap_or_else(|e| e.into_inner())
-}
-
-/// CTL1128L: calienta la captura al ABRIR la sesión (no al pedir la pantalla): una captura pequeña que arranca el servidor
-/// gráfico/XShm y deja el tamaño real. Un solo hilo a la vez; cada paso lleva su marca de tiempo en el registro.
-pub fn precalentar() {
-    if PRECALENTANDO.swap(true, Ordering::SeqCst) {
-        return;
-    }
-    let _ = std::thread::Builder::new().name("control-precalentar".into()).spawn(|| {
-        reiniciar_via();
-        let t0 = std::time::Instant::now();
-        let r = capturar_cuadro(l::LADO_MIN, 40, 0, None);
-        crate::ble::nota(None, "control-pantalla", &format!("marca paso=precalentar ms={} via={} ok={}", t0.elapsed().as_millis(), via_actual(), if r.is_some() { "si" } else { "no" }));
-        if let Some(c) = r {
-            *TAMANO_PRECALENTADO.lock().unwrap_or_else(|e| e.into_inner()) = Some((c.ancho, c.alto));
-        }
-        PRECALENTANDO.store(false, Ordering::SeqCst);
-    });
+/// (CTL1128L · DIR1129A) Al ABRIR una sesión se prepara lo que NO es capturar (en Linux: X11/MIT-SHM y la sonda de GStreamer
+/// en segundo plano). Aquí NO se mira la pantalla: solo se captura cuando quien controla la pide, dentro de una sesión
+/// verificada, con lo que falta comprobado, sin bloqueo y sin pausa (las reglas de la cabecera).
+#[cfg(target_os = "linux")]
+pub fn preparar() {
+    crate::control_captura::preparar_linux();
 }
 
 /// `control_pantalla_iniciar` en macOS y Linux.
@@ -170,6 +160,7 @@ pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value 
         Some(de) if crate::control_aceptados_escritorio::sigue_aceptado(app, &de) => {}
         _ => return json!({ "ok": false, "motivo": "sesion" }),
     }
+    let t_inicio = std::time::Instant::now();
     if let Some((motivo, falta)) = plataforma_falta() {
         nota_sin_pantalla(motivo, falta);
         return json!({ "ok": false, "motivo": motivo, "falta": [falta] });
@@ -178,140 +169,161 @@ pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value 
         nota_sin_pantalla("sin-servicio", "bloqueada");
         return json!({ "ok": false, "motivo": "sin-servicio" });
     }
+    let comprobar_ms = t_inicio.elapsed().as_millis();
     if let Some(a) = activa().as_ref() {
-        return respuesta_inicio(a.ancho.load(Ordering::SeqCst), a.alto.load(Ordering::SeqCst));
+        return respuesta_inicio(a.ancho.load(Ordering::SeqCst), a.alto.load(Ordering::SeqCst), a.cuadros.load(Ordering::SeqCst) > 0);
     }
     let lado = lado.clamp(l::LADO_MIN, l::LADO_MAX);
     let calidad = l::calidad_jpeg(calidad);
     parar_interno(app); // una captura compartida a la vez
-    // CTL1128L: NO se captura aquí. En Linux el primer cuadro tardó 18 s y la orden caducaba a los 15 s en quien controla:
-    // se contesta ya con «iniciándose» y el primer cuadro sale en el hilo, con marcas de tiempo por paso en el registro.
-    // La vía precalentada al abrir la sesión se conserva (no se reinicia aquí).
-    let (ancho, alto) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
-    match tamano_precalentado() {
-        Some((w, h)) => {
-            ancho.store(w, Ordering::SeqCst);
-            alto.store(h, Ordering::SeqCst);
-        }
-        None => reiniciar_via(),
-    }
+    reiniciar_via();
     ULTIMO_NUMERO.store(0, Ordering::SeqCst);
     ULTIMA_ENTREGA_MS.store(0, Ordering::Relaxed);
     RETARDO_RECEPTOR_MS.store(0, Ordering::Relaxed);
     PERIODO_CAPTURA_MS.store(q::PERIODO_OBJETIVO_MS, Ordering::Relaxed);
     ENTREGAS_CONTADOR.store(0, Ordering::Relaxed);
+    let (ancho, alto) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
     let parar = Arc::new(AtomicBool::new(false));
     let cuadros = Arc::new(AtomicU32::new(0));
-    {
-        let (parar, cuadros, app2) = (parar.clone(), cuadros.clone(), app.clone());
+    let fallo = Arc::new(AtomicBool::new(false));
+    // La captura queda anotada como activa ANTES de arrancar el hilo: si el primer cuadro falla, el hilo la retira él mismo.
+    *activa() = Some(Activa { ancho: ancho.clone(), alto: alto.clone(), desde: std::time::Instant::now(), parar: parar.clone(), cuadros: cuadros.clone() });
+    let hilo = {
+        let (parar, cuadros, fallo, app2) = (parar.clone(), cuadros.clone(), fallo.clone(), app.clone());
         let (ancho_h, alto_h) = (ancho.clone(), alto.clone());
-        std::thread::Builder::new()
-            .name("control-pantalla-mac".into())
-            .spawn(move || {
-                let mut ritmo = q::Ritmo::nuevo(lado, calidad);
-                let t_hilo = std::time::Instant::now();
-                let mut huella_previa = None;
-                let mut entregas_vistas = 0u64;
-                // Primer cuadro: se reintenta (el servidor gráfico puede tardar) y cada intento deja su marca de tiempo.
-                let mut intento = 0u32;
-                loop {
-                    if parar.load(Ordering::SeqCst) || !crate::control_neuronas::sesion_viva() {
-                        return;
-                    }
-                    intento += 1;
-                    let t1 = std::time::Instant::now();
-                    let primero = capturar_cuadro(lado, calidad, 1, None);
-                    let (ms, desde) = (t1.elapsed().as_millis(), t_hilo.elapsed().as_millis());
-                    crate::ble::nota(None, "control-pantalla", &format!("marca paso=primer-cuadro intento={intento} ms={ms} desde_inicio_ms={desde} ok={}", if primero.is_some() { "si" } else { "no" }));
-                    match primero {
-                        Some(c) => {
-                            ancho_h.store(c.ancho, Ordering::SeqCst);
-                            alto_h.store(c.alto, Ordering::SeqCst);
-                            huella_previa = c.huella;
-                            *buffer() = c.jpeg;
-                            cuadros.store(1, Ordering::SeqCst);
-                            ULTIMO_NUMERO.store(1, Ordering::SeqCst);
-                            break;
-                        }
-                        None if intento >= 3 => {
-                            let (motivo, falta) = plataforma_captura_fallida();
-                            nota_sin_pantalla(motivo, falta);
-                            return;
-                        }
-                        None => std::thread::sleep(std::time::Duration::from_millis(500)),
-                    }
+        std::thread::Builder::new().name("control-pantalla".into()).spawn(move || {
+            let mut ritmo = q::Ritmo::nuevo(lado, calidad);
+            let t_hilo = std::time::Instant::now();
+            let mut entregas_vistas = 0u64;
+            // CTL1128L: el primer cuadro sale AQUÍ, no en la orden. Se reintenta (el servidor gráfico puede tardar) y cada
+            // intento deja su marca de tiempo en el registro.
+            let mut intento = 0u32;
+            let mut huella_previa = loop {
+                if parar.load(Ordering::SeqCst) || !crate::control_neuronas::sesion_viva() {
+                    return;
                 }
-                while !parar.load(Ordering::SeqCst) {
-                    if !crate::control_neuronas::sesion_viva() {
-                        break;
+                intento += 1;
+                let t1 = std::time::Instant::now();
+                let primero = capturar_cuadro(lado, calidad, 1, None);
+                let (ms, desde) = (t1.elapsed().as_millis(), t_hilo.elapsed().as_millis());
+                crate::ble::nota(None, "control-pantalla", &format!("marca paso=primer-cuadro intento={intento} ms={ms} desde_inicio_ms={desde} via={} ok={}", via_actual(), if primero.is_some() { "si" } else { "no" }));
+                match primero {
+                    Some(c) => {
+                        ancho_h.store(c.ancho, Ordering::SeqCst);
+                        alto_h.store(c.alto, Ordering::SeqCst);
+                        *buffer() = c.jpeg;
+                        ULTIMO_NUMERO.store(1, Ordering::SeqCst);
+                        cuadros.store(1, Ordering::SeqCst);
+                        break c.huella;
                     }
-                    let t0 = std::time::Instant::now();
-                    let en_pausa = crate::control_neuronas::alguna_pausada();
-                    if en_pausa || plataforma_bloqueada() {
-                        if en_pausa {
-                            buffer().clear(); // en pausa local no sale ningún cuadro (lo que la persona teclea no se ve)
-                        }
-                        let _ = &app2;
-                        std::thread::sleep(std::time::Duration::from_millis(q::PERIODO_OBJETIVO_MS));
-                        continue;
-                    }
-                    let nivel = ritmo.nivel();
-                    let n = cuadros.load(Ordering::SeqCst) + 1;
-                    match capturar_cuadro(nivel.lado, nivel.calidad, n, huella_previa) {
-                        Some(c) => {
-                            if !c.igual {
-                                *buffer() = c.jpeg;
-                                cuadros.store(n, Ordering::SeqCst);
-                                ULTIMO_NUMERO.store(n, Ordering::SeqCst);
-                                huella_previa = c.huella;
+                    None if intento >= INTENTOS_PRIMER_CUADRO => {
+                        // No se puede capturar: se dice, y esta captura deja de ser la activa (si lo sigue siendo) para que
+                        // la siguiente `pantalla-iniciar` empiece de nuevo en vez de contestar «iniciandose» para siempre.
+                        fallo.store(true, Ordering::SeqCst);
+                        {
+                            let mut g = activa();
+                            if g.as_ref().is_some_and(|a| Arc::ptr_eq(&a.parar, &parar)) {
+                                *g = None;
                             }
                         }
-                        None => {
-                            let _ = &app2;
-                            std::thread::sleep(std::time::Duration::from_millis(q::PERIODO_MAX_MS));
-                            continue;
+                        let (motivo, falta) = plataforma_captura_fallida();
+                        nota_sin_pantalla(motivo, falta);
+                        return;
+                    }
+                    None => std::thread::sleep(std::time::Duration::from_millis(500)),
+                }
+            };
+            while !parar.load(Ordering::SeqCst) {
+                if !crate::control_neuronas::sesion_viva() {
+                    break;
+                }
+                let t0 = std::time::Instant::now();
+                let en_pausa = crate::control_neuronas::alguna_pausada();
+                if en_pausa || plataforma_bloqueada() {
+                    if en_pausa {
+                        buffer().clear(); // en pausa local no sale ningún cuadro (lo que la persona teclea no se ve)
+                    }
+                    let _ = &app2;
+                    std::thread::sleep(std::time::Duration::from_millis(q::PERIODO_OBJETIVO_MS));
+                    continue;
+                }
+                let nivel = ritmo.nivel();
+                let n = cuadros.load(Ordering::SeqCst) + 1;
+                match capturar_cuadro(nivel.lado, nivel.calidad, n, huella_previa) {
+                    Some(c) => {
+                        if !c.igual {
+                            ancho_h.store(c.ancho, Ordering::SeqCst);
+                            alto_h.store(c.alto, Ordering::SeqCst);
+                            *buffer() = c.jpeg;
+                            cuadros.store(n, Ordering::SeqCst);
+                            ULTIMO_NUMERO.store(n, Ordering::SeqCst);
+                            huella_previa = c.huella;
                         }
                     }
-                    let trabajo = t0.elapsed().as_millis() as u64;
-                    let entregas_ahora = ENTREGAS_CONTADOR.load(Ordering::Relaxed);
-                    // Solo consume el retardo cuando hubo una entrega real desde el ciclo anterior.
-                    let retardo = if entregas_ahora > entregas_vistas {
-                        entregas_vistas = entregas_ahora;
-                        RETARDO_RECEPTOR_MS.load(Ordering::Relaxed)
-                    } else {
-                        0
-                    };
-                    let cambio = ritmo.muestra(trabajo, retardo);
-                    let linea = q::linea_cambio(cambio, trabajo, retardo);
-                    if !linea.is_empty() {
-                        crate::ble::nota(None, "control-pantalla", &format!("ritmo {linea}"));
+                    None => {
+                        let _ = &app2;
+                        std::thread::sleep(std::time::Duration::from_millis(q::PERIODO_MAX_MS));
+                        continue;
                     }
-                    let ultima_entrega = ULTIMA_ENTREGA_MS.load(Ordering::Relaxed);
-                    let sin_peticion_reciente = ultima_entrega != 0
-                        && crate::control_neuronas::mono_k().saturating_sub(ultima_entrega) > 300;
-                    let periodo = if sin_peticion_reciente {
-                        q::PERIODO_MAX_MS
-                    } else {
-                        // CTL1124E: el empuje adapta el intervalo al retardo medido (con suelo y tope).
-                        intervalo_empuje_ms(retardo, ritmo.periodo_ms(trabajo), q::PERIODO_MAX_MS)
-                    };
-                    PERIODO_CAPTURA_MS.store(periodo, Ordering::Relaxed);
-                    let _ = &app2;
-                    std::thread::sleep(std::time::Duration::from_millis(periodo.saturating_sub(trabajo).max(20)));
                 }
-            })
-            .ok();
+                let trabajo = t0.elapsed().as_millis() as u64;
+                let entregas_ahora = ENTREGAS_CONTADOR.load(Ordering::Relaxed);
+                // Solo consume el retardo cuando hubo una entrega real desde el ciclo anterior.
+                let retardo = if entregas_ahora > entregas_vistas {
+                    entregas_vistas = entregas_ahora;
+                    RETARDO_RECEPTOR_MS.load(Ordering::Relaxed)
+                } else {
+                    0
+                };
+                let cambio = ritmo.muestra(trabajo, retardo);
+                let linea = q::linea_cambio(cambio, trabajo, retardo);
+                if !linea.is_empty() {
+                    crate::ble::nota(None, "control-pantalla", &format!("ritmo {linea}"));
+                }
+                let ultima_entrega = ULTIMA_ENTREGA_MS.load(Ordering::Relaxed);
+                let sin_peticion_reciente = ultima_entrega != 0
+                    && crate::control_neuronas::mono_k().saturating_sub(ultima_entrega) > 300;
+                let periodo = if sin_peticion_reciente {
+                    q::PERIODO_MAX_MS
+                } else {
+                    // CTL1124E: el empuje adapta el intervalo al retardo medido (con suelo y tope).
+                    intervalo_empuje_ms(retardo, ritmo.periodo_ms(trabajo), q::PERIODO_MAX_MS)
+                };
+                PERIODO_CAPTURA_MS.store(periodo, Ordering::Relaxed);
+                let _ = &app2;
+                std::thread::sleep(std::time::Duration::from_millis(periodo.saturating_sub(trabajo).max(20)));
+            }
+        })
+    };
+    if hilo.is_err() {
+        // Sin hilo no hay captura: no se deja una «activa» que nadie alimenta.
+        activa().take();
+        nota_sin_pantalla("sin-servicio", "hilo");
+        return json!({ "ok": false, "motivo": "sin-servicio" });
     }
-    *activa() = Some(Activa { ancho: ancho.clone(), alto: alto.clone(), desde: std::time::Instant::now(), parar, cuadros });
+    // Se espera un poco al primer cuadro (ver `ESPERA_PRIMER_CUADRO_MS`); el cerrojo de `activa` NO se tiene mientras tanto.
+    let t_espera = std::time::Instant::now();
+    while cuadros.load(Ordering::SeqCst) == 0 && !fallo.load(Ordering::SeqCst) && (t_espera.elapsed().as_millis() as u64) < ESPERA_PRIMER_CUADRO_MS {
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    if fallo.load(Ordering::SeqCst) {
+        let (motivo, falta) = plataforma_captura_fallida();
+        return json!({ "ok": false, "motivo": motivo, "falta": [falta] });
+    }
     let via = via_actual();
-    let (an, al) = (ancho.load(Ordering::SeqCst), alto.load(Ordering::SeqCst));
-    crate::ble::nota(None, "control-pantalla", &format!("inicio fuente={FUENTE_REGISTRO} via={via} ancho={an} alto={al} estado={} fps=-", if an == 0 { "iniciandose" } else { "lista" }));
+    let (an, al, hay) = (ancho.load(Ordering::SeqCst), alto.load(Ordering::SeqCst), cuadros.load(Ordering::SeqCst) > 0);
+    let estado = if hay { "lista" } else { "iniciandose" };
+    crate::ble::nota(
+        None,
+        "control-pantalla",
+        &format!("inicio fuente={FUENTE_REGISTRO} via={via} ancho={an} alto={al} estado={estado} comprobar_ms={comprobar_ms} espera_ms={} fps=-", t_espera.elapsed().as_millis()),
+    );
     if let Some(fluida) = via_fluida() {
         crate::ble::nota(None, "control-pantalla", &format!("fluida-lista via={fluida}"));
     }
     crate::control_neuronas::anotar_k(app, "pantalla-iniciada", &format!("fuente={FUENTE_REGISTRO} via={via} ancho={an} alto={al}"));
     // La web solo conoce dos valores de `fuente`; la captura de pantalla completa es la de «proyeccion».
-    respuesta_inicio(an, al)
+    respuesta_inicio(an, al, hay)
 }
 
 /// `control_pantalla_cuadro` en macOS: el cuadro más nuevo que `desde`, o cero bytes.
@@ -377,10 +389,15 @@ mod pruebas {
 
     #[test]
     fn ctl1128l_pantalla_iniciar_contesta_iniciandose_sin_tamano_y_lista_con_el() {
-        assert_eq!(respuesta_inicio(0, 0)["estado"], "iniciandose");
-        assert_eq!(respuesta_inicio(0, 0)["ok"], true);
-        assert_eq!(respuesta_inicio(1280, 720)["estado"], "lista");
-        assert_eq!(respuesta_inicio(1280, 720)["ancho"], 1280);
+        assert_eq!(respuesta_inicio(0, 0, false)["estado"], "iniciandose");
+        assert_eq!(respuesta_inicio(0, 0, false)["ok"], true);
+        assert_eq!(respuesta_inicio(1280, 720, true)["estado"], "lista");
+        assert_eq!(respuesta_inicio(1280, 720, true)["ancho"], 1280);
+        // DIR1129A: sin primer cuadro NO es «lista» aunque se sepa un tamaño; y un cuadro sin tamaño tampoco.
+        assert_eq!(respuesta_inicio(1280, 720, false)["estado"], "iniciandose");
+        assert_eq!(respuesta_inicio(0, 0, true)["estado"], "iniciandose");
+        // La espera al primer cuadro cabe de sobra en lo que tarda en caducar la orden en quien controla (15 s).
+        assert!(ESPERA_PRIMER_CUADRO_MS < 15_000 / 2);
     }
 
     #[test]

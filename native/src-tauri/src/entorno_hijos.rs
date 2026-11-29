@@ -102,6 +102,35 @@ pub fn aplicar_a_comando(cmd: &mut std::process::Command) {
     }
 }
 
+/// (DIR1129A) Dónde va el registro de GStreamer PROPIO de las sondas: `XDG_CACHE_HOME` si es una ruta absoluta; si no,
+/// `~/.cache`. Sin ninguno de los dos, None (se deja el de siempre). Pura.
+pub fn ruta_registro_gst(xdg_cache: Option<&str>, home: Option<&str>) -> Option<String> {
+    let base = match xdg_cache.filter(|s| s.starts_with('/')) {
+        Some(c) => c.trim_end_matches('/').to_string(),
+        None => format!("{}/.cache", home.filter(|s| s.starts_with('/'))?.trim_end_matches('/')),
+    };
+    Some(format!("{base}/starseed-os/gst-registro-sistema.bin"))
+}
+
+/// (DIR1129A) Las sondas con el GStreamer del SISTEMA (`gst-inspect-1.0`) usan su propio archivo de registro.
+/// Dentro de la AppImage, la app (con sus plugins) y el sistema (con los suyos) comparten
+/// `~/.cache/gstreamer-1.0/registry.*.bin`: cada uno invalida el del otro y la siguiente sonda reconstruye el registro
+/// entero (10 s medidos en la Maggabox; con eso la primera pantalla del control tardaba 18 s). Con un archivo aparte la
+/// reconstrucción se paga una sola vez. Fuera de la AppImage no se toca nada.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub fn registro_gst_propio(cmd: &mut std::process::Command) {
+    if appdir_actual().is_none() {
+        return;
+    }
+    let Some(ruta) = ruta_registro_gst(std::env::var("XDG_CACHE_HOME").ok().as_deref(), std::env::var("HOME").ok().as_deref()) else {
+        return;
+    };
+    if let Some(carpeta) = Path::new(&ruta).parent() {
+        let _ = std::fs::create_dir_all(carpeta);
+    }
+    cmd.env("GST_REGISTRY", ruta);
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;
@@ -194,5 +223,17 @@ mod pruebas {
     fn filtrar_lista_vacio() {
         let appdir = Path::new("/tmp/.mount_app");
         assert_eq!(filtrar_lista("", appdir), "");
+    }
+
+    #[test]
+    fn dir1129a_el_registro_de_gstreamer_de_las_sondas_va_aparte() {
+        assert_eq!(ruta_registro_gst(Some("/home/u/.cache"), Some("/home/u")).as_deref(), Some("/home/u/.cache/starseed-os/gst-registro-sistema.bin"));
+        assert_eq!(ruta_registro_gst(Some("/x/cache/"), None).as_deref(), Some("/x/cache/starseed-os/gst-registro-sistema.bin"));
+        // XDG_CACHE_HOME relativo o vacío no vale (la norma pide ruta absoluta): se usa ~/.cache.
+        assert_eq!(ruta_registro_gst(Some("cache"), Some("/home/u/")).as_deref(), Some("/home/u/.cache/starseed-os/gst-registro-sistema.bin"));
+        assert_eq!(ruta_registro_gst(Some(""), Some("/home/u")).as_deref(), Some("/home/u/.cache/starseed-os/gst-registro-sistema.bin"));
+        // Sin carpeta fiable no se inventa una: se deja el registro de siempre.
+        assert_eq!(ruta_registro_gst(None, None), None);
+        assert_eq!(ruta_registro_gst(None, Some("relativa")), None);
     }
 }

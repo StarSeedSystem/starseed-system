@@ -242,9 +242,10 @@ pub fn control_neuronas_abrir(app: AppHandle, webview: tauri::Webview, de: Strin
             return Err(m.into());
         }
     };
-    // CTL1128L: la captura se calienta al ABRIR la sesión, no al pedir la pantalla (en Linux el primer cuadro tardaba 18 s).
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
-    crate::control_pantalla_escritorio::precalentar();
+    // CTL1128L · DIR1129A: al abrir la sesión se prepara lo que NO es capturar (X11/MIT-SHM y la sonda de GStreamer en segundo
+    // plano). La pantalla no se mira aquí: solo cuando quien controla la pide, con la sesión verificada.
+    #[cfg(target_os = "linux")]
+    crate::control_pantalla_escritorio::preparar();
     #[cfg(not(any(target_os = "android", target_os = "macos", target_os = "linux")))]
     let color = crate::control_ajustes::color_por_defecto(&de); // CTL1117H: sin entrada nativa no hay color firmado
     #[cfg(not(any(target_os = "android", target_os = "macos", target_os = "linux")))]

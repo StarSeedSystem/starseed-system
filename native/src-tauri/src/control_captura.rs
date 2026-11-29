@@ -59,7 +59,9 @@ pub fn capturar_jpeg(lado: u32, calidad: u8, numero: u32) -> Option<(Vec<u8>, u3
 pub fn capturar_cuadro(lado: u32, calidad: u8, numero: u32, huella_previa: Option<u64>) -> Option<Cuadro> {
     #[cfg(target_os = "linux")]
     {
-        if q::via_linux(capacidades_linux()) == q::Via::Xshm {
+        // DIR1129A: para capturar solo hace falta saber de X11/MIT-SHM (una conexión al servidor X, sin lanzar procesos).
+        let (x11, xshm) = capacidades_x11();
+        if q::via_linux(q::Capacidades { x11, xshm, ..Default::default() }) == q::Via::Xshm {
             if let Some(c) = xshm::capturar(lado, calidad, numero, huella_previa) {
                 ULTIMA_VIA.store(1, Ordering::Relaxed);
                 return Some(c);
@@ -120,6 +122,7 @@ fn reducir_bgra(raw: &[u8], ancho: u32, alto: u32, w: u32, h: u32) -> Vec<u8> {
 fn comando_ok(programa: &str, args: &[&str]) -> bool {
     let mut cmd = std::process::Command::new(programa);
     crate::entorno_hijos::aplicar_a_comando(&mut cmd);
+    crate::entorno_hijos::registro_gst_propio(&mut cmd); // DIR1129A: registro aparte del de la app
     cmd.args(args)
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::null())
@@ -129,30 +132,64 @@ fn comando_ok(programa: &str, args: &[&str]) -> bool {
         .unwrap_or(false)
 }
 
+/// (DIR1129A) Lo que la CAPTURA necesita saber: ¿hay servidor X? ¿tiene MIT-SHM? Una conexión, sin lanzar procesos; se mira una vez.
 #[cfg(target_os = "linux")]
-pub fn capacidades_linux() -> q::Capacidades {
+fn capacidades_x11() -> (bool, bool) {
     use std::sync::OnceLock;
-    static CAPS: OnceLock<q::Capacidades> = OnceLock::new();
-    *CAPS.get_or_init(|| {
+    static X: OnceLock<(bool, bool)> = OnceLock::new();
+    *X.get_or_init(|| {
         use x11rb::connection::RequestConnection;
         use x11rb::protocol::shm::{self, ConnectionExt as _};
         use x11rb::rust_connection::RustConnection;
 
-        let mut c = q::Capacidades::default();
-        if let Ok((conn, _)) = RustConnection::connect(None) {
-            c.x11 = true;
-            let extension = conn.extension_information(shm::X11_EXTENSION_NAME).ok().flatten().is_some();
-            let version = conn.shm_query_version().ok().and_then(|k| k.reply().ok());
-            c.xshm = extension && version.is_some_and(|v| v.major_version >= 1);
-        }
-        c.gstreamer = comando_ok("gst-inspect-1.0", &["--version"]);
-        if c.gstreamer {
-            c.vp8_webrtc = ["ximagesrc", "vp8enc", "rtpvp8pay", "webrtcbin", "nicesrc"]
-                .iter()
-                .all(|e| comando_ok("gst-inspect-1.0", &[e]));
-        }
-        c
+        let Ok((conn, _)) = RustConnection::connect(None) else {
+            return (false, false);
+        };
+        let extension = conn.extension_information(shm::X11_EXTENSION_NAME).ok().flatten().is_some();
+        let version = conn.shm_query_version().ok().and_then(|k| k.reply().ok());
+        (true, extension && version.is_some_and(|v| v.major_version >= 1))
     })
+}
+
+/// (GStreamer, VP8 por WebRTC) según la sonda; None mientras no haya terminado.
+#[cfg(target_os = "linux")]
+static SONDA_GST: std::sync::OnceLock<(bool, bool)> = std::sync::OnceLock::new();
+
+/// (DIR1129A) GStreamer se sondea APARTE y en segundo plano, una vez. Son seis `gst-inspect-1.0`; si el registro de plugins
+/// hay que reconstruirlo tardan 10 s o más (medido en la Maggabox), y antes eso iba dentro de la PRIMERA captura: la pantalla
+/// del control tardaba 18 s en arrancar y la orden caducaba en quien controla. Ahora ni la captura ni `pantalla-iniciar` esperan.
+#[cfg(target_os = "linux")]
+pub fn sondear_gstreamer_en_fondo() {
+    static LANZADA: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    if LANZADA.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let _ = std::thread::Builder::new().name("control-gst".into()).spawn(|| {
+        let t0 = std::time::Instant::now();
+        let gstreamer = comando_ok("gst-inspect-1.0", &["--version"]);
+        let vp8_webrtc = gstreamer && ["ximagesrc", "vp8enc", "rtpvp8pay", "webrtcbin", "nicesrc"].iter().all(|e| comando_ok("gst-inspect-1.0", &[e]));
+        let _ = SONDA_GST.set((gstreamer, vp8_webrtc));
+        let si = |b: bool| if b { "si" } else { "no" };
+        crate::ble::nota(None, "control-pantalla", &format!("marca paso=sonda-gstreamer ms={} gstreamer={} vp8_webrtc={}", t0.elapsed().as_millis(), si(gstreamer), si(vp8_webrtc)));
+    });
+}
+
+/// Lo que este Linux puede. NO espera: X11/MIT-SHM se miran al momento; GStreamer sale de la sonda en segundo plano
+/// (mientras no termina cuenta como «no», y la segunda vía fluida simplemente aún no se anuncia).
+#[cfg(target_os = "linux")]
+pub fn capacidades_linux() -> q::Capacidades {
+    let (x11, xshm) = capacidades_x11();
+    sondear_gstreamer_en_fondo();
+    let (gstreamer, vp8_webrtc) = SONDA_GST.get().copied().unwrap_or((false, false));
+    q::Capacidades { x11, xshm, gstreamer, vp8_webrtc }
+}
+
+/// (CTL1128L · DIR1129A) Al abrir una sesión de control se deja listo lo que NO es capturar: saber de X11/MIT-SHM y lanzar la
+/// sonda de GStreamer. Aquí no se mira la pantalla.
+#[cfg(target_os = "linux")]
+pub fn preparar_linux() {
+    let _ = capacidades_x11();
+    sondear_gstreamer_en_fondo();
 }
 
 #[cfg(target_os = "linux")]
