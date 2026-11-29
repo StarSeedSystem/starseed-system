@@ -11,11 +11,13 @@
  * - "Ir al panel" navega a /dashboard como salida segura.
  * - El detalle del error solo se muestra en desarrollo (nunca el stack en prod).
  * - CTL1126D: registra el error en el registro del aparato y envía aviso al controlador.
+ * - SEN1128: «Seguir sin esta página» vuelve a la última ruta que funcionó, y «Ir al panel» lleva a un destino que no
+ *   haya caído hace poco (si el panel también cae, ya no se queda en bucle entre dos pantallas rotas).
  */
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { RotateCcw, LayoutDashboard, TriangleAlert, Copy } from "lucide-react";
+import { RotateCcw, LayoutDashboard, TriangleAlert, Copy, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { esErrorDeVersionNueva, recargarPorVersionNueva } from "@/lib/pwa/recarga-por-version";
@@ -25,6 +27,7 @@ import {
   crearAvisoControlador,
   registrarYAvistarFallo,
 } from "@/lib/control-remoto/aviso-fallo-remoto";
+import { destinoSeguro, marcarRutaFallida, ultimaRutaBuena } from "@/lib/sistema/rutas-seguras";
 
 interface Props {
   error: Error & { digest?: string };
@@ -40,6 +43,13 @@ export default function AppError({
   const isDev = process.env.NODE_ENV === "development";
   // (DIR1128B) Estable entre renders: como objeto nuevo en cada render, el efecto de abajo volvía a registrar el fallo.
   const detalle = useMemo(() => extraerInformacionFallo(error, rutaActual), [error, rutaActual]);
+  // SEN1128: salidas que no lleven a otra página rota. Se calculan tras montar (sessionStorage solo existe en el aparato).
+  const [salidas, setSalidas] = useState<{ ultima: string | null; destino: string }>({ ultima: null, destino: "/dashboard" });
+  useEffect(() => {
+    const ahora = Date.now();
+    marcarRutaFallida(detalle.ruta, ahora);
+    setSalidas({ ultima: ultimaRutaBuena(detalle.ruta, ahora), destino: destinoSeguro(detalle.ruta, ahora) });
+  }, [detalle.ruta]);
 
   useEffect(() => {
     console.error("[StarSeed OS] Error de ruta:", error);
@@ -106,15 +116,23 @@ export default function AppError({
           </pre>
         ) : null}
 
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <div className="mt-6 flex flex-col flex-wrap gap-3 sm:flex-row">
           <Button onClick={() => reset()}>
             <RotateCcw aria-hidden />
             Reintentar
           </Button>
+          {salidas.ultima ? (
+            <Button asChild variant="outline">
+              <Link href={salidas.ultima} data-testid="seguir-sin-pagina">
+                <Undo2 aria-hidden />
+                Seguir sin esta página
+              </Link>
+            </Button>
+          ) : null}
           <Button asChild variant="outline">
-            <Link href="/dashboard">
+            <Link href={salidas.destino} data-testid="ir-al-panel">
               <LayoutDashboard aria-hidden />
-              Ir al panel
+              {salidas.destino === "/dashboard" ? "Ir al panel" : "Ir a un lugar seguro"}
             </Link>
           </Button>
         </div>

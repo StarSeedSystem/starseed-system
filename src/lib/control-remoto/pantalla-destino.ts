@@ -20,6 +20,7 @@ import { esRespuesta, type RespuestaOrden } from "./orden";
 import { RegistroSesiones, registroGlobal } from "./registro-sesiones";
 import { claveParadaNativa } from "./palabras"; // CTL1117C
 import { canalDatosOk, configuracionIce, filtrarRespuesta, instantaneaMedio, permitirCandidato, registrarConexion } from "./medio-estado"; // CTL1117B
+import { PRIMER_CUADRO_MAX_MS } from "./ejecutores";
 import { ESPERA_ICE_MS, PARTE_CUADRO_DIRECTO, PARTE_CUADRO_MAX, ReensambladorCuadro, UMBRALES_MALLA, UMBRALES_MALLA_DIRECTO, debeCederOrden, leerParteCuadro, lineaEmpuje, lineaVia, planPorCamino, esperaSinCuadro, nivelParaCuadroGrande, crearMedidorCaudal, actualizarCaudal, calcularKbps, type MedidorCaudal } from "./cuadro-malla";
 import { CUADROS_POR_MEDIDA, EMPUJE_TOPE_MS, FPS_OBJETIVO_MALLA, RITMO_INICIAL, fpsDesdeIntervalo, intervaloEmpujeMs, mediaCoste, siguienteRitmo, adaptarIntervaloParaFps, type EstadoRitmo } from "./ritmo-pantalla";
 import { FUENTE_DEFECTO, debePasarAProyeccion, decidirCuadro, fuenteRealValida, fuenteVigente, type FuentePedida, type FuenteReal } from "./fuente-pantalla";
@@ -421,6 +422,12 @@ export class PantallaDestino {
             ...(alcanceDeNativo(res.capacidades, res) ? { alcance: alcanceDeNativo(res.capacidades, res) } : {}), // CTL1117J · S2
         });
         this.inicioConexion = this.d.ahora();
+        // CTL1128L: la otra neurona contesta al instante «iniciandose» y el primer cuadro puede tardar hasta PRIMER_CUADRO_MAX_MS: no es un fallo.
+        const iniciandose = res.estado === "iniciandose";
+        if (iniciandose) {
+            this.poner({ motivo: "La otra neurona está iniciando la captura…" });
+            this.anotar(`control-senal paso=primer-cuadro lado=controlador resultado=esperando plazo_ms=${PRIMER_CUADRO_MAX_MS}`);
+        }
         const webrtcAparato = typeof res.webrtc === "boolean" ? res.webrtc : undefined;
         // CTL1119F: decidir la vía de pantalla según capacidades (WebRTC o malla).
         let viaRazon: { via: "webrtc" | "malla"; razon: string } | null = null;
@@ -461,7 +468,7 @@ export class PantallaDestino {
                 this.poner({ motivo: `Conectando… (${causa}). Se intentará pantalla por cuadros.` });
             }
         });
-        this.despues(ESPERA_CONEXION_MS, () => {
+        this.despues(iniciandose ? Math.max(ESPERA_CONEXION_MS, PRIMER_CUADRO_MAX_MS) : ESPERA_CONEXION_MS, () => {
             if (this.snap.estado === "conectando" && !this.enMalla) void this.cerrar("sin-conexion", true);
         });
         this.cada(REFRESCO_APARATO_MS, () => void this.leerAparato());

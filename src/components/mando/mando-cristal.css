@@ -42,13 +42,13 @@
 /* Selección visible y configurable en todo MetaGenesis (Trinidad Zenith por defecto). */
 .mc-raiz ::selection,
 .mc-raiz::selection {
-    background: var(--selection-background, rgba(0, 127, 255, 0.44));
-    color: var(--selection-foreground, #ffffff);
+    background: var(--ss-selection-bg, rgba(56, 152, 255, 0.7));
+    color: var(--ss-selection-fg, #ffffff);
 }
 .mc-raiz ::-moz-selection,
 .mc-raiz::-moz-selection {
-    background: var(--selection-background, rgba(0, 127, 255, 0.44));
-    color: var(--selection-foreground, #ffffff);
+    background: var(--ss-selection-bg, rgba(56, 152, 255, 0.7));
+    color: var(--ss-selection-fg, #ffffff);
 }
 
 /* Capa superior nativa para el selector de canales: nunca queda detrás de los medidores. */

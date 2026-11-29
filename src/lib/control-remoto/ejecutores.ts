@@ -75,6 +75,23 @@ export function lineasPruebaControl(id: string, destino: string, durS: number, m
     };
 }
 
+/** (CTL1128L) Plazo para el PRIMER cuadro: en Linux la captura puede tardar unos 18 s en arrancar y eso no es un fallo. */
+export const PRIMER_CUADRO_MAX_MS = 30_000;
+const PASO_PRIMER_CUADRO_MS = 500;
+
+/** Espera, sin reloj propio (suma de pasos), a que llegue el primer cuadro. Devuelve lo esperado; `llego` dice si hubo cuadro. */
+export async function esperarPrimerCuadro(camino: Pick<CaminoControlPrueba, "esperar" | "medir">, yaHay: number): Promise<{ llego: boolean; esperadoMs: number }> {
+    if (yaHay > 0) return { llego: true, esperadoMs: 0 };
+    if (!camino.medir) return { llego: false, esperadoMs: 0 };
+    let esperado = 0;
+    while (esperado < PRIMER_CUADRO_MAX_MS) {
+        await camino.esperar(PASO_PRIMER_CUADRO_MS);
+        esperado += PASO_PRIMER_CUADRO_MS;
+        if (camino.medir().cuadros > 0) return { llego: true, esperadoMs: esperado };
+    }
+    return { llego: false, esperadoMs: esperado };
+}
+
 /** Contesta al instante; el rechazo sale como `Error` con motivo corto (lo que `sesion.ts` reenvía). */
 export async function ejecutarPruebaControlCon(args: Args, camino: CaminoControlPrueba): Promise<{ estado: "aceptada"; id: string }> {
     const id = camino.id();
@@ -97,6 +114,9 @@ export async function ejecutarPruebaControlCon(args: Args, camino: CaminoControl
             if (!r.ok) {
                 fin = `fallo:${r.motivo ?? "sin-sesion"}`;
             } else {
+                // La otra neurona puede estar iniciando la captura: se espera el primer cuadro antes de contar la ventana de medida.
+                const primero = await esperarPrimerCuadro(camino, r.cuadros);
+                if (primero.esperadoMs > 0) camino.anotar(`prueba-control id=${id} primer-cuadro llego=${primero.llego ? "si" : "no"} espera_ms=${primero.esperadoMs}`);
                 await camino.esperar(v.args.duracionMs);
                 const medido = camino.medir?.() ?? r;
                 informe = finalizarPrueba({ cuadros: medido.cuadros, latenciaMs: medido.latenciaMs, retardoMs: 0 });

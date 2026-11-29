@@ -150,20 +150,26 @@ pub fn decidir_orden(
                 requiere_confirmacion: true, // Siempre confirmar formateo
             }
         }
-        OrdenAyudante::TerminalAdministrador => {
-            let cmd = params.args.get("orden").cloned().unwrap_or_default();
-            if cmd.trim().is_empty() || cmd.chars().count() > 8000 {
+        // Lista cerrada: el ayudante nunca ejecuta shell libre. La variante sigue en el
+        // contrato (serialización estable) pero se niega siempre.
+        OrdenAyudante::TerminalAdministrador => DecisionAyudante {
+            permite: false,
+            motivo: Some("el ayudante no ejecuta shell libre: solo órdenes tipadas de la lista cerrada".into()),
+            requiere_confirmacion: false,
+        },
+        OrdenAyudante::AlmacenSalud
+        | OrdenAyudante::AlmacenMontar
+        | OrdenAyudante::AlmacenDesmontar
+        | OrdenAyudante::AlmacenVerificar => {
+            let serie = params.args.get("serie").cloned().unwrap_or_default();
+            if !identificador_seguro(&serie) {
                 return DecisionAyudante {
                     permite: false,
-                    motivo: Some("orden vacía o demasiado larga (máx 8000 caracteres)".into()),
+                    motivo: Some("falta la 'serie' o lleva caracteres no permitidos".into()),
                     requiere_confirmacion: false,
                 };
             }
-            DecisionAyudante {
-                permite: true,
-                motivo: None,
-                requiere_confirmacion: true, // Siempre confirmar terminal admin
-            }
+            DecisionAyudante { permite: true, motivo: None, requiere_confirmacion: false }
         }
         OrdenAyudante::ActualizarApp | OrdenAyudante::ReiniciarApp => {
             DecisionAyudante {
@@ -201,8 +207,11 @@ pub fn validar_formatear(args: &HashMap<String, String>) -> Result<(String, Stri
     let serie = args.get("serie").ok_or("falta 'serie'")?.clone();
     let formato = args.get("formato").unwrap_or(&"NTFS".to_string()).clone();
     let nombre = args.get("nombre").unwrap_or(&"StarSeed".to_string()).clone();
-    if serie.is_empty() {
-        return Err("serie vacía".into());
+    if !identificador_seguro(&serie) {
+        return Err("serie vacía o con caracteres no permitidos".into());
+    }
+    if !identificador_seguro(&nombre) {
+        return Err("nombre de volumen con caracteres no permitidos".into());
     }
     // Validar formato soportado en Windows
     let formato_upper = formato.to_uppercase();
@@ -215,13 +224,39 @@ pub fn validar_formatear(args: &HashMap<String, String>) -> Result<(String, Stri
 /// Valida los argumentos para `AlmacenMontar` / `AlmacenDesmontar`.
 /// En Windows: asignar/quitar letra de unidad via Set-Partition / Remove-PartitionAccessPath.
 pub fn validar_montar(args: &HashMap<String, String>) -> Result<String, String> {
-    args.get("serie").cloned().ok_or_else(|| "falta 'serie'".into())
+    let serie = args.get("serie").cloned().ok_or("falta 'serie'")?;
+    if !identificador_seguro(&serie) {
+        return Err("serie vacía o con caracteres no permitidos".into());
+    }
+    Ok(serie)
+}
+
+/// Solo el usuario de la sesión de StarSeed OS puede hablar con el ayudante
+/// (comparación de SID; un SID vacío nunca vale, ni siquiera contra otro vacío).
+pub fn llamador_autorizado(sid_llamador: &str, sid_sesion: &str) -> bool {
+    !sid_llamador.is_empty() && !sid_sesion.is_empty() && sid_llamador == sid_sesion
+}
+
+/// La ruta del ejecutable entra en un script PowerShell entre comillas: solo se
+/// acepta una ruta absoluta de unidad, sin `..` ni caracteres de shell.
+pub fn ruta_ejecutable_segura(ruta: &str) -> bool {
+    let b = ruta.as_bytes();
+    b.len() > 3
+        && b.len() <= 260
+        && b[0].is_ascii_alphabetic()
+        && &ruta[1..3] == r":\"
+        && !ruta.contains("..")
+        && ruta.to_lowercase().ends_with(".exe")
+        && ruta.chars().all(|c| c.is_alphanumeric() || matches!(c, '\\' | '.' | '_' | '-' | ' ' | ':' | '(' | ')'))
 }
 
 /// Valida los argumentos para `LogsLeer`.
 /// En Windows: Get-WinEvent / Get-EventLog.
 pub fn validar_logs(args: &HashMap<String, String>) -> Result<(Option<String>, usize), String> {
     let filtro = args.get("filtro").cloned();
+    if filtro.as_deref().is_some_and(|f| !identificador_seguro(f)) {
+        return Err("filtro con caracteres no permitidos".into());
+    }
     let lineas = args.get("lineas")
         .and_then(|s| s.parse::<usize>().ok())
         .unwrap_or(100)
@@ -229,19 +264,18 @@ pub fn validar_logs(args: &HashMap<String, String>) -> Result<(Option<String>, u
     Ok((filtro, lineas))
 }
 
-/// Valida los argumentos para `TerminalAdministrador`.
-pub fn validar_terminal_admin(args: &HashMap<String, String>) -> Result<String, String> {
-    let orden = args.get("orden").cloned().unwrap_or_default();
-    if orden.trim().is_empty() || orden.chars().count() > 8000 {
-        return Err("orden vacía o demasiado larga".into());
-    }
-    Ok(orden)
+/// `TerminalAdministrador` ya no existe en la práctica: siempre error (sin shell libre).
+pub fn validar_terminal_admin(_args: &HashMap<String, String>) -> Result<String, String> {
+    Err("el ayudante no ejecuta shell libre".into())
 }
 
 /// Genera el script PowerShell para instalar el servicio Windows.
 /// El NSIS installer lo ejecuta con privilegios de administrador (UAC).
-pub fn script_instalacion_servicio(ruta_ejecutable: &str) -> String {
-    format!(r#"
+pub fn script_instalacion_servicio(ruta_ejecutable: &str) -> Result<String, String> {
+    if !ruta_ejecutable_segura(ruta_ejecutable) {
+        return Err("ruta del ejecutable no permitida".into());
+    }
+    Ok(format!(r#"
 # Instala el servicio StarSeedAyudante
 # Requiere ejecución como Administrador (UAC)
 
@@ -267,7 +301,7 @@ sc.exe failure $servicioNombre reset= 86400 actions= restart/60000/restart/60000
 Start-Service -Name $servicioNombre -ErrorAction Stop
 
 Write-Host "Servicio $servicioNombre instalado e iniciado correctamente."
-"#, SERVICIO_AYUDANTE, ruta_ejecutable)
+"#, SERVICIO_AYUDANTE, ruta_ejecutable))
 }
 
 /// Genera el script PowerShell para desinstalar el servicio Windows.
@@ -368,30 +402,72 @@ mod pruebas {
     }
 
     #[test]
-    fn terminal_admin_requiere_confirmacion_y_valida_longitud() {
-        let mut args = HashMap::new();
-        args.insert("orden".into(), "Get-Disk".into());
-        let params = ParametrosOrden {
-            orden: OrdenAyudante::TerminalAdministrador,
-            args,
-            tiempo_max_ms: None,
-        };
-        let d = decidir_orden(&params, true, &series(), limites());
-        assert!(d.permite);
-        assert!(d.requiere_confirmacion);
+    fn terminal_admin_se_niega_siempre_no_hay_shell_libre() {
+        for cmd in ["Get-Disk", "", "a".repeat(9000).as_str()] {
+            let mut args = HashMap::new();
+            args.insert("orden".into(), cmd.to_string());
+            let params = ParametrosOrden {
+                orden: OrdenAyudante::TerminalAdministrador,
+                args,
+                tiempo_max_ms: None,
+            };
+            let d = decidir_orden(&params, true, &series(), limites());
+            assert!(!d.permite, "shell libre permitido con {:?}", cmd);
+            assert!(d.motivo.as_ref().unwrap().contains("shell libre"));
+        }
+        assert!(validar_terminal_admin(&HashMap::new()).is_err());
     }
 
     #[test]
-    fn terminal_admin_rechaza_orden_larga() {
-        let mut args = HashMap::new();
-        args.insert("orden".into(), "a".repeat(9000));
-        let params = ParametrosOrden {
-            orden: OrdenAyudante::TerminalAdministrador,
-            args,
-            tiempo_max_ms: None,
-        };
-        let d = decidir_orden(&params, true, &series(), limites());
-        assert!(!d.permite);
+    fn ordenes_de_almacen_validan_la_serie() {
+        for orden in [
+            OrdenAyudante::AlmacenSalud,
+            OrdenAyudante::AlmacenMontar,
+            OrdenAyudante::AlmacenDesmontar,
+            OrdenAyudante::AlmacenVerificar,
+        ] {
+            for serie in ["", "X; calc", "a b", "$(whoami)"] {
+                let mut args = HashMap::new();
+                args.insert("serie".into(), serie.to_string());
+                let p = ParametrosOrden { orden, args, tiempo_max_ms: None };
+                assert!(!decidir_orden(&p, true, &series(), limites()).permite, "{:?} con {:?}", orden, serie);
+            }
+            let mut args = HashMap::new();
+            args.insert("serie".into(), "ABC123DEF456".into());
+            let p = ParametrosOrden { orden, args, tiempo_max_ms: None };
+            assert!(decidir_orden(&p, true, &series(), limites()).permite);
+        }
+    }
+
+    #[test]
+    fn llamador_solo_el_usuario_de_la_sesion() {
+        assert!(llamador_autorizado("S-1-5-21-1-2-3-1001", "S-1-5-21-1-2-3-1001"));
+        assert!(!llamador_autorizado("S-1-5-21-1-2-3-1002", "S-1-5-21-1-2-3-1001"));
+        assert!(!llamador_autorizado("", ""));
+        assert!(!llamador_autorizado("S-1-5-18", "S-1-5-21-1-2-3-1001"));
+    }
+
+    #[test]
+    fn ruta_del_ejecutable_rechaza_inyeccion() {
+        assert!(ruta_ejecutable_segura(r"C:\Program Files\StarSeedOS\ayudante.exe"));
+        assert!(!ruta_ejecutable_segura(r#"C:\a"; calc; ""#));
+        assert!(!ruta_ejecutable_segura(r"C:\a`b.exe"));
+        assert!(!ruta_ejecutable_segura(r"ayudante.exe"));
+        assert!(!ruta_ejecutable_segura(r"C:\a\..\b.exe"));
+        assert!(!ruta_ejecutable_segura(r"C:\a$x.exe"));
+    }
+
+    #[test]
+    fn formatear_y_logs_rechazan_argumentos_con_inyeccion() {
+        let mut a = HashMap::new();
+        a.insert("serie".into(), "ABC123".into());
+        a.insert("nombre".into(), "x'; calc".into());
+        assert!(validar_formatear(&a).is_err());
+        let mut a = HashMap::new();
+        a.insert("serie".into(), "A;B".into());
+        assert!(validar_formatear(&a).is_err());
+        assert!(validar_montar(&HashMap::from([("serie".to_string(), "A|B".to_string())])).is_err());
+        assert!(validar_logs(&HashMap::from([("filtro".to_string(), "x; calc".to_string())])).is_err());
     }
 
     #[test]
@@ -522,7 +598,8 @@ mod pruebas {
 
     #[test]
     fn script_instalacion_contiene_nombre_servicio() {
-        let script = script_instalacion_servicio(r"C:\Program Files\StarSeedOS\ayudante.exe");
+        assert!(script_instalacion_servicio(r#"C:\a"; calc; ""#).is_err());
+        let script = script_instalacion_servicio(r"C:\Program Files\StarSeedOS\ayudante.exe").unwrap();
         assert!(script.contains("StarSeedAyudante"));
         assert!(script.contains("New-Service"));
         assert!(script.contains("StartupType Automatic"));

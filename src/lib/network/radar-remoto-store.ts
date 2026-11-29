@@ -92,13 +92,16 @@ export function suscribirRadarRemoto(cb: () => void): () => void {
 function instantaneaRemota(): ResumenRadar[] {
   // Instantánea estable: solo se recalcula si el contenido vigente cambió.
   purgar(Date.now());
-  const actuales = Array.from(almacen.values()).map((e) => e.resumen);
+  // SEN1128: se ordena ANTES de comparar. Antes se comparaba el orden de llegada con la instantánea ya ordenada por
+  // nombre: con 2+ resúmenes que no llegaban en orden alfabético nunca coincidían, cada lectura daba un array nuevo y
+  // useSyncExternalStore entraba en bucle (React #185 «Maximum update depth exceeded») — la tableta en /senales.
+  const actuales = Array.from(almacen.values())
+    .map((e) => e.resumen)
+    .sort((a, b) => a.nombre.localeCompare(b.nombre) || a.neuronId.localeCompare(b.neuronId));
   const mismaLista =
     actuales.length === instantanea.length &&
     actuales.every((r, i) => r === instantanea[i]);
-  if (!mismaLista) {
-    instantanea = actuales.sort((a, b) => a.nombre.localeCompare(b.nombre));
-  }
+  if (!mismaLista) instantanea = actuales;
   return instantanea;
 }
 

@@ -10,6 +10,20 @@
 ; Ruta relativa al ejecutable del ayudante dentro del directorio de instalación
 !define STARSEED_AYUDANTE_EXE "$INSTDIR\ayudante.exe"
 
+; ─── NOTA: ayudante.exe NO está en el repo (pendiente TRM1128B) ───
+; Para completarlo hace falta:
+; 1. Crear `native/src-tauri/src/bin/ayudante.rs` como punto de entrada independiente.
+; 2. Añadir `[ [bin] ]` en `native/src-tauri/Cargo.toml`:
+;    `ayudante = { path = "src/bin/ayudante.rs" }`
+; 3. Compilar: `cargo build --bin ayudante --target x86_64-pc-windows-msvc --release`
+; 4. Copiar `target/x86_64-pc-windows-msvc/release/ayudante.exe` a `resources/ayudante.exe`
+;    (Tauri lo empaqueta en `$INSTDIR` via `bundle.windows.resources`).
+; 5. El binario debe usar named pipe (\\.\pipe\starseed-ayudante) con ACL solo para
+;    el usuario de la sesión (SDDL: O:BAD:(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;IU)).
+;    NO usar shell libre: solo órdenes tipadas del contrato (ver ayudante_windows_logica.rs).
+; 6. Añadir iconos NSIS: `native/icons/nsis-header.bmp` (140x60) y `nsis-sidebar.bmp` (150x60).
+; Hasta que exista, el hook usa IfFileExists y avisa sin fallar la instalación.
+
 ; ─── Variables ───
 Var STARSEED_SERVICE_EXISTS
 Var STARSEED_SERVICE_RUNNING

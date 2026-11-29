@@ -977,7 +977,7 @@ export function DesktopCanvas({ spaceId = null, entidadSimbolo = null }: {
     return (
         <div
             ref={canvasRef}
-            className="relative h-[100dvh] w-full select-none overflow-hidden"
+            className="relative h-[100dvh] w-full overflow-hidden"
         >
             {/* ── Wallpaper propio del escritorio (overlay; el fondo global vive en el layout) ── */}
             <AnimatePresence>
@@ -1008,7 +1008,7 @@ export function DesktopCanvas({ spaceId = null, entidadSimbolo = null }: {
                 initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.985 }}
                 animate={reduced ? { opacity: 1 } : { opacity: 1, scale: 1 }}
                 transition={{ duration: 0.28, ease: "easeOut" }}
-                className="absolute inset-0 z-[5]"
+                className="absolute inset-0 z-[5] select-none"
             >
                 {isMobile ? (
                     /* Móvil: rejilla compacta 4-6 por fila */

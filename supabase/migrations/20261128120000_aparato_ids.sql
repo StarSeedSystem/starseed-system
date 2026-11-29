@@ -1,7 +1,8 @@
 -- ════════════════════════════════════════════════════════════════════════════
 -- NEU1128B — ID único de aparato, único en TODA la red StarSeed (aparato_ids).
 -- NO APLICAR sin que la dirección lo ordene (con el visto bueno de Maggasukha)
--- Reversa: 20261128120000_aparato_ids_rollback.sql · no toca ninguna tabla existente
+-- Reversa: supabase/reversas/20261128120000_aparato_ids_rollback.sql (FUERA de esta carpeta a propósito:
+-- aquí todo se aplica solo) · no toca ninguna tabla existente
 -- ----------------------------------------------------------------------------
 -- «El id del aparato debe ser único en toda la red StarSeed para cada aparato y
 -- puede ser cualquiera, editable.» El ID se GUARDA como lo escribió la persona
@@ -50,20 +51,19 @@ CREATE UNIQUE INDEX IF NOT EXISTS aparato_ids_owner_sync_idx
 ALTER TABLE public.aparato_ids ENABLE ROW LEVEL SECURITY;
 
 REVOKE ALL ON public.aparato_ids FROM anon;
-GRANT SELECT, INSERT, UPDATE, DELETE ON public.aparato_ids TO authenticated;
+REVOKE ALL ON public.aparato_ids FROM authenticated;
+-- Solo lectura y borrado de las filas propias. Escribir (reservar o renombrar) SOLO por reservar_aparato_id,
+-- que aplica los ids reservados, el tope de frecuencia y el tope de filas por cuenta.
+GRANT SELECT, DELETE ON public.aparato_ids TO authenticated;
 
--- Cada quien lee, escribe y borra SOLO sus filas.
+-- Cada quien lee y borra SOLO sus filas.
 DROP POLICY IF EXISTS aparato_ids_select ON public.aparato_ids;
 CREATE POLICY aparato_ids_select ON public.aparato_ids
   FOR SELECT TO authenticated USING (owner = auth.uid());
 
+-- Sin política de INSERT ni de UPDATE: ni con permisos se podría escribir directamente.
 DROP POLICY IF EXISTS aparato_ids_insert ON public.aparato_ids;
-CREATE POLICY aparato_ids_insert ON public.aparato_ids
-  FOR INSERT TO authenticated WITH CHECK (owner = auth.uid());
-
 DROP POLICY IF EXISTS aparato_ids_update ON public.aparato_ids;
-CREATE POLICY aparato_ids_update ON public.aparato_ids
-  FOR UPDATE TO authenticated USING (owner = auth.uid()) WITH CHECK (owner = auth.uid());
 
 DROP POLICY IF EXISTS aparato_ids_delete ON public.aparato_ids;
 CREATE POLICY aparato_ids_delete ON public.aparato_ids
@@ -94,9 +94,10 @@ BEGIN
 END
 $$;
 
--- Reserva atómica: suelta el ID anterior de ese sync_id y toma el nuevo, o devuelve ok=false con motivo.
--- Motivos: 'ocupado' · 'invalido' · 'reservado' · 'demasiado-rapido' · 'sin-sesion'.
--- Tope de frecuencia: 10 reservas por minuto y cuenta.
+-- Reserva atómica (también para RENOMBRAR): el aparato (owner, sync_id) cambia su ID al nuevo, o devuelve
+-- ok=false con motivo y NO toca nada. Idempotente: repetir la misma llamada deja lo mismo.
+-- Motivos: 'ocupado' · 'invalido' · 'reservado' · 'demasiado-rapido' · 'tope-cuenta' · 'sin-sesion'.
+-- Topes: 10 reservas por minuto y cuenta; 200 aparatos con ID por cuenta.
 CREATE OR REPLACE FUNCTION public.reservar_aparato_id(p_id text, p_sync text, p_neurona uuid DEFAULT NULL)
 RETURNS jsonb
 LANGUAGE plpgsql
@@ -108,7 +109,7 @@ DECLARE
   v_uid     uuid := auth.uid();
   v_visible text := btrim(coalesce(p_id, ''));
   v_canon   text := public.aparato_id_canonico(p_id);
-  v_filas   int;
+  v_max_filas constant int := 200;
 BEGIN
   IF v_uid IS NULL THEN
     RETURN jsonb_build_object('ok', false, 'motivo', 'sin-sesion');
@@ -129,30 +130,30 @@ BEGIN
     RETURN jsonb_build_object('ok', false, 'motivo', 'demasiado-rapido');
   END IF;
 
-  -- Ya es mío, de este mismo aparato: solo se refresca (y se actualiza cómo lo escribió).
-  UPDATE public.aparato_ids
-     SET id_visible = v_visible, neurona_id = p_neurona, visto = now()
-   WHERE id_canonico = v_canon AND owner = v_uid AND sync_id = p_sync;
-  GET DIAGNOSTICS v_filas = ROW_COUNT;
-  IF v_filas = 1 THEN
-    DELETE FROM public.aparato_ids WHERE owner = v_uid AND sync_id = p_sync AND id_canonico <> v_canon;
-    RETURN jsonb_build_object('ok', true, 'id', v_visible);
+  -- Tope de filas por cuenta (un aparato que ya tiene fila puede cambiar de ID siempre).
+  IF NOT EXISTS (SELECT 1 FROM public.aparato_ids WHERE owner = v_uid AND sync_id = p_sync)
+     AND (SELECT count(*) FROM public.aparato_ids WHERE owner = v_uid) >= v_max_filas THEN
+    RETURN jsonb_build_object('ok', false, 'motivo', 'tope-cuenta');
   END IF;
 
-  -- Tomar el nuevo primero: si está ocupado NO se suelta el anterior (todo o nada).
-  INSERT INTO public.aparato_ids (id_canonico, id_visible, owner, sync_id, neurona_id)
-  VALUES (v_canon, v_visible, v_uid, p_sync, p_neurona)
-  ON CONFLICT (id_canonico) DO NOTHING;
-  GET DIAGNOSTICS v_filas = ROW_COUNT;
-  IF v_filas = 0 THEN
+  -- ¿Lo tiene OTRO? (otro dueño u otro aparato de la misma cuenta). Si es de este mismo aparato, no cuenta.
+  IF EXISTS (SELECT 1 FROM public.aparato_ids
+              WHERE id_canonico = v_canon AND (owner <> v_uid OR sync_id <> p_sync)) THEN
     RETURN jsonb_build_object('ok', false, 'motivo', 'ocupado');
   END IF;
 
-  DELETE FROM public.aparato_ids WHERE owner = v_uid AND sync_id = p_sync AND id_canonico <> v_canon;
+  -- Alta o RENOMBRADO en un solo paso: la fila del aparato (owner, sync_id) se crea o cambia de ID.
+  INSERT INTO public.aparato_ids (id_canonico, id_visible, owner, sync_id, neurona_id)
+  VALUES (v_canon, v_visible, v_uid, p_sync, p_neurona)
+  ON CONFLICT (owner, sync_id) DO UPDATE
+    SET id_canonico = EXCLUDED.id_canonico,
+        id_visible  = EXCLUDED.id_visible,
+        neurona_id  = EXCLUDED.neurona_id,
+        visto       = now();
   RETURN jsonb_build_object('ok', true, 'id', v_visible);
 EXCEPTION
   WHEN unique_violation THEN
-    -- Carrera con otra reserva del mismo ID u otro ID del mismo aparato.
+    -- Carrera por la clave primaria: otra cuenta tomó ese ID justo ahora.
     RETURN jsonb_build_object('ok', false, 'motivo', 'ocupado');
 END
 $$;

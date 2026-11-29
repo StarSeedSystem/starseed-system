@@ -51,6 +51,7 @@ import { registerActiveAuroraChat } from "@/lib/aurora/personalities";
 import { sendAuroraTurn, resolveTurnPersona } from "@/lib/aurora/turn";
 // Adjuntos del chat (Agente S1): resumen/tipos compartidos.
 import { summarizeAttachments, type UniversalAttachment } from "@/lib/aurora/attachments";
+import { escucharTextoParaChat, tomarTextoPendiente } from "@/lib/seleccion/puente-astraura";
 // Carpetas de chat en tiempo real + selector de cerebro por contexto.
 import { useChatFolders } from "@/lib/aurora/chat-folders-store";
 import { groupConversationsByPersonality } from "@/lib/aurora/chat-grouping";
@@ -900,6 +901,19 @@ export function AuroraChatSection({ className }: { className?: string }) {
     // Sin texto pero con adjuntos → un pie honesto para el hilo/modelo.
     await doSend(t || summarizeAttachments(atts), { attachments: atts.length ? atts : undefined });
   }, [draft, pendingAttachments, doSend]);
+
+  // SEL1128 · «Conversar con Astraura» desde el menú de selección (y desde el Finder y el menú
+  // de mensajes, que emitían estos eventos sin que nadie los oyera): el texto queda citado en la
+  // entrada del chat. Si el chat se monta DESPUÉS de pedir abrirlo, recoge el texto pendiente.
+  useEffect(() => {
+    const recibir = (texto: string) => {
+      setTab("chat");
+      setDraft((previo) => (previo.trim() ? `${previo.trimEnd()}\n\n${texto}` : texto));
+    };
+    const pendiente = tomarTextoPendiente();
+    if (pendiente) recibir(pendiente);
+    return escucharTextoParaChat(recibir);
+  }, []);
 
   // 📎 (Agente S1): el selector universal ya subió los archivos (url real); los
   // dejamos PENDIENTES para adjuntarlos al próximo mensaje (se persisten en

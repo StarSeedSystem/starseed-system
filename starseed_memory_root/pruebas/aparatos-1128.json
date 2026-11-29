@@ -1,0 +1,29 @@
+{
+  "descripcion": "Neuronas de prueba de la cuenta (ronda 1128). Sin credenciales. Rellena el id (UUID) de Maggaphone en cuanto lo tengas: sin él el conductor avisa y no puede medir ni lanzar hacia ese aparato.",
+  "aparatos": {
+    "mac": {
+      "nombre": "MaggaBook",
+      "so": "macOS",
+      "neurona": "62d50afc-6354-414c-9835-028f525b9d4a",
+      "acceso": "local"
+    },
+    "maggabox": {
+      "nombre": "Maggabox",
+      "so": "Linux",
+      "neurona": "9a543488-7ba5-4a78-aba4-932b0c2aab5f",
+      "acceso": "ssh"
+    },
+    "tableta": {
+      "nombre": "Maggaboard",
+      "so": "Android",
+      "neurona": "e0b9faf2-b6d8-44c2-9d6c-a99f000178f7",
+      "acceso": "espejo"
+    },
+    "telefono": {
+      "nombre": "Maggaphone",
+      "so": "Android",
+      "neurona": null,
+      "acceso": "espejo"
+    }
+  }
+}

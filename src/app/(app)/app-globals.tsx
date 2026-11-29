@@ -47,6 +47,8 @@ import { InstalacionesPendientes } from "@/components/library/instalaciones-pend
 import { RegistroRecientesAccesos } from "@/components/widgets-libres/familias/accesos-registro";
 import { MontajeIdioma } from "@/components/traduccion/montaje-idioma";
 import VentanaNeuronaGlobal from "./layout-client-neurona";
+import { LimiteDeFallo } from "@/components/sistema/limite-de-fallo"; // SEN1128
+import { RegistroRutas } from "@/components/sistema/registro-rutas"; // SEN1128
 
 // Entrada XR global (XR1010F · contrato starseed-xr §0.6 y §3 c): ligera y sin SSR.
 // El motor 3D no se carga aquí: el botón navega a `/xr/os?modo=…` (XR1010G).
@@ -97,12 +99,14 @@ export default function AppGlobals() {
       <EntradaGlobalXR />
       {/* Ola 0929 · F: cada ruta visitada alimenta «recientes» del widget de Accesos (local, sin red). */}
       <RegistroRecientesAccesos />
+      {/* SEN1128: rutas visitadas (por sesión) para que la tarjeta de error ofrezca «Seguir sin esta página». */}
+      <RegistroRutas />
       {/* (Adenda 193) StartupUpdatesModal se monta en el layout RAÍZ: aquí
           sería un SEGUNDO montaje (dos ventanas y dos helpers globales). */}
       {/* Drawer global de configuración de Astraura + OmniVoice (Adenda 132):
           se monta UNA vez y escucha `starseed:open-astraura-config`. */}
       <AstrauraConfigDrawer />
-      <ModelDownloadNotifier />
+      <LimiteDeFallo seccion="global/descargas-modelos" variante="invisible"><ModelDownloadNotifier /></LimiteDeFallo>
       <NeuronActivityLogger />
       {/* Eventos de los procesos de fondo Astraura 1.58 (imaginación · enjambre ·
           director) → avisos del OS con deep-link al Studio (Adenda 155). */}
@@ -112,14 +116,14 @@ export default function AppGlobals() {
           `Astraura158Window` (superpuesta) por cada entidad abierta — así la
           orbe, el Exocórtex y cualquier pestaña abren la MISMA ventana con
           `openAstraura158Window({kind, id})` sin acoplarse entre sí. */}
-      <Astraura158WindowHost />
+      <LimiteDeFallo seccion="global/ventana-astraura" variante="invisible"><Astraura158WindowHost /></LimiteDeFallo>
       {/* Acompañante flotante en pantalla por personalidad (Ola 235 · M4):
           capa 2,5D que acompaña al usuario al charlar si está activado en ajustes. */}
-      <AcompanantePersonalidad />
+      <LimiteDeFallo seccion="global/acompanante" variante="invisible"><AcompanantePersonalidad /></LimiteDeFallo>
       {/* (2026-09-25) Instalaciones pedidas desde otra neurona de la cuenta: tarjeta
           discreta «X pidió instalar Y aquí» con «Instalar aquí» / «Ahora no». Sin UI
           mientras no haya pedidos para este dispositivo. */}
-      <InstalacionesPendientes />
+      <LimiteDeFallo seccion="global/instalaciones-pendientes" variante="invisible"><InstalacionesPendientes /></LimiteDeFallo>
       {/* TRD1020E: menú global del clic derecho sobre textos. */}
       <MenuTexto />
        {/* TRD1020G: las cuatro entradas «Traducir…» del menú + ventanita y aviso de progreso. */}
@@ -130,7 +134,7 @@ export default function AppGlobals() {
       <VariacionesHost />
       {/* NEU1126E (parte 2): la ventana de neurona («comparte neurona» / «aparato nuevo») en toda la
           app; antes solo existía dentro de Ajustes › Neuronas y por eso nunca salía. */}
-      <VentanaNeuronaGlobal />
+      <LimiteDeFallo seccion="global/ventana-neurona" variante="invisible"><VentanaNeuronaGlobal /></LimiteDeFallo>
     </SoloFueraDeConsola>
   );
 }

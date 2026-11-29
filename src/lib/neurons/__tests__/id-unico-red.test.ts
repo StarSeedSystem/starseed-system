@@ -2,7 +2,7 @@
  * NEU1128B · ID único de aparato en toda la red. Puras del módulo, flujo contra un servidor simulado
  * (reservar / ocupado / pendiente / sin función) y revisión del SQL de la migración (sin aplicarla).
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -229,7 +229,7 @@ describe("conflicto por la malla (sin internet)", () => {
 describe("revisión del SQL de la migración (sin aplicarla)", () => {
   const dir = join(process.cwd(), "supabase", "migrations");
   const sql = readFileSync(join(dir, "20261128120000_aparato_ids.sql"), "utf8");
-  const rollback = readFileSync(join(dir, "20261128120000_aparato_ids_rollback.sql"), "utf8");
+  const rollback = readFileSync(join(process.cwd(), "supabase", "reversas", "20261128120000_aparato_ids_rollback.sql"), "utf8");
   const sinComentarios = sql.replace(/--.*$/gm, "");
 
   it("tabla con las columnas pedidas, PK canónica y RLS", () => {
@@ -242,12 +242,23 @@ describe("revisión del SQL de la migración (sin aplicarla)", () => {
     expect(sinComentarios).toMatch(/REVOKE ALL ON public\.aparato_ids FROM anon/);
   });
 
-  it("RLS: select, insert, update y delete SOLO de sus filas", () => {
-    for (const op of ["select", "insert", "update", "delete"]) {
+  it("permisos: authenticated solo lee y borra lo suyo; escribir solo por la función", () => {
+    expect(sinComentarios).toMatch(/GRANT SELECT, DELETE ON public\.aparato_ids TO authenticated/);
+    expect(sinComentarios).not.toMatch(/GRANT[^;]*\b(INSERT|UPDATE)\b[^;]*ON public\.aparato_ids/i);
+    expect(sinComentarios).not.toMatch(/GRANT ALL[^;]*aparato_ids/i);
+    expect(sinComentarios).not.toMatch(/CREATE POLICY aparato_ids_(insert|update)/);
+    expect(sinComentarios).toMatch(/REVOKE ALL ON public\.aparato_ids FROM authenticated/);
+    expect(sinComentarios).toMatch(/GRANT EXECUTE ON FUNCTION public\.aparato_id_libre\(text\) TO authenticated/);
+    expect(sinComentarios).toMatch(/GRANT EXECUTE ON FUNCTION public\.reservar_aparato_id\(text, text, uuid\) TO authenticated/);
+    expect(sinComentarios).not.toMatch(/GRANT EXECUTE[^;]*TO (anon|PUBLIC)/i);
+  });
+
+  it("RLS: select y delete SOLO de sus filas", () => {
+    for (const op of ["select", "delete"]) {
       expect(sinComentarios).toMatch(new RegExp(`CREATE POLICY aparato_ids_${op} ON public\\.aparato_ids`));
     }
     const politicas = sinComentarios.match(/CREATE POLICY[\s\S]*?;/g) ?? [];
-    expect(politicas).toHaveLength(4);
+    expect(politicas).toHaveLength(2);
     for (const p of politicas) {
       expect(p).toContain("owner = auth.uid()");
       expect(p).not.toMatch(/USING\s*\(\s*true\s*\)/i);
@@ -267,15 +278,34 @@ describe("revisión del SQL de la migración (sin aplicarla)", () => {
     expect(sinComentarios).toMatch(/reservar_aparato_id\(p_id text, p_sync text, p_neurona uuid[^)]*\)\s*RETURNS jsonb/);
   });
 
-  it("reservar: atómica (primero toma el nuevo, luego suelta el viejo) y con tope de frecuencia", () => {
-    const iInsert = sinComentarios.indexOf("INSERT INTO public.aparato_ids");
-    const iSoltar = sinComentarios.lastIndexOf("DELETE FROM public.aparato_ids WHERE owner = v_uid AND sync_id = p_sync");
-    expect(iInsert).toBeGreaterThan(0);
-    expect(iSoltar).toBeGreaterThan(iInsert);
-    expect(sinComentarios).toMatch(/ON CONFLICT \(id_canonico\) DO NOTHING/);
-    expect(sinComentarios).toMatch(/'motivo', 'ocupado'/);
-    expect(sinComentarios).toMatch(/'demasiado-rapido'/);
-    expect(sinComentarios).toMatch(/>= 10/);
+  it("reservar: renombrar con ON CONFLICT (owner, sync_id), comprobando antes que no lo tiene otro", () => {
+    const f = sinComentarios.match(/FUNCTION public\.reservar_aparato_id[\s\S]*?END\s*\$\$;/)![0];
+    expect(f).toMatch(/ON CONFLICT \(owner, sync_id\) DO UPDATE/);
+    expect(f).toMatch(/SET id_canonico = EXCLUDED\.id_canonico/);
+    expect(f).toMatch(/id_visible\s*=\s*EXCLUDED\.id_visible/);
+    expect(f).toMatch(/neurona_id\s*=\s*EXCLUDED\.neurona_id/);
+    expect(f).not.toMatch(/ON CONFLICT \(id_canonico\)/);
+    // La comprobación de «lo tiene otro» va ANTES del INSERT.
+    const iOtro = f.indexOf("owner <> v_uid OR sync_id <> p_sync");
+    expect(iOtro).toBeGreaterThan(0);
+    expect(f.indexOf("INSERT INTO public.aparato_ids")).toBeGreaterThan(iOtro);
+    // Carrera por la clave primaria: sigue devolviendo ocupado.
+    expect(f).toMatch(/WHEN unique_violation THEN[\s\S]*'motivo', 'ocupado'/);
+    expect(f).toMatch(/'demasiado-rapido'/);
+    expect(f).toMatch(/>= 10/);
+  });
+
+  it("reservar: tope de filas por cuenta (200) y sin DELETE interno", () => {
+    const f = sinComentarios.match(/FUNCTION public\.reservar_aparato_id[\s\S]*?END\s*\$\$;/)![0];
+    expect(f).toMatch(/v_max_filas constant int := 200/);
+    expect(f).toMatch(/'tope-cuenta'/);
+    expect(f).not.toMatch(/DELETE FROM/);
+  });
+
+  it("la reversa vive FUERA de supabase/migrations", () => {
+    expect(existsSync(join(dir, "20261128120000_aparato_ids_rollback.sql"))).toBe(false);
+    expect(readdirSync(dir).some((n) => n.startsWith("20261128120000_aparato_ids") && /rollback|reversa/i.test(n))).toBe(false);
+    expect(existsSync(join(process.cwd(), "supabase", "reversas", "20261128120000_aparato_ids_rollback.sql"))).toBe(true);
   });
 
   it("libre no revela de quién es: solo devuelve boolean, sin SELECT de columnas ajenas", () => {

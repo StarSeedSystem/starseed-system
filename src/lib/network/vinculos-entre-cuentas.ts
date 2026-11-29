@@ -240,6 +240,7 @@ function publicarFilas(next: VinculoRow[]): void {
  * `a`), tal como las publica el motor único (`useVinculosEntreCuentas`,
  * montado por `MallaNeuronasMount`). Solo lectura — no arranca sondeo propio.
  */
+const FILAS_VACIAS_SERVIDOR: VinculoRow[] = [];
 export function useVinculos(): VinculoRow[] {
   return useSyncExternalStore(
     (cb) => {
@@ -247,7 +248,7 @@ export function useVinculos(): VinculoRow[] {
       return () => filasListeners.delete(cb);
     },
     () => filasActuales,
-    () => [],
+    () => FILAS_VACIAS_SERVIDOR, // SEN1128: referencia estable
   );
 }
 
@@ -284,6 +285,7 @@ function publicarPeers(next: PeerVinculo[]): void {
 }
 
 /** useVinculosPeers — lectura reactiva de los vínculos activos (para la UI). */
+const PEERS_VACIOS_SERVIDOR: PeerVinculo[] = [];
 export function useVinculosPeers(): PeerVinculo[] {
   return useSyncExternalStore(
     (cb) => {
@@ -291,7 +293,7 @@ export function useVinculosPeers(): PeerVinculo[] {
       return () => peersListeners.delete(cb);
     },
     () => peersActuales,
-    () => [],
+    () => PEERS_VACIOS_SERVIDOR, // SEN1128: referencia estable
   );
 }
 

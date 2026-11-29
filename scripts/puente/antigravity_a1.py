@@ -323,7 +323,7 @@ def cmd_instalar(args) -> int:
         return 1
     rc, curl = _ejecutar("command -v curl", local, timeout=30)
     if rc != 0:
-        print("Falta curl en el A1. Instalarlo pide root: eso lo decide Alex.")
+        print("Falta curl en el A1. Instalarlo pide root: eso lo decide Maggasukha.")
         return 1
     rc, instalador = _ejecutar("curl -fsSL %s" % URL_INSTALADOR, local, timeout=120)
     if rc != 0:

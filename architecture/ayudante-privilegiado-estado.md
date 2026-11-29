@@ -1,173 +1,548 @@
-# Estado del Ayudante Privilegiado (TRM1128A)
+# Estado del Ayudante Privilegiado (TRM1128B)
 
-## Resumen
+> **Decisión de Maggasukha (28-11-2026):** SÍ a reactivar el ayudante privilegiado de la
+> terminal entre neuronas «cuando esté completo y revisado». El visto bueno **ya está dado**.
+> Lo que falta es la **revisión de la dirección** y la **conexión final al instalador**
+> (`tauri.conf.json`, `lib.rs`, `build.rs` y `capabilities/`). Esa conexión NO la hace esta
+> tarea: la hace la dirección después de revisar este documento.
+>
+> Contrato de órdenes: `architecture/terminal-entre-neuronas.md` (TRM1125).
+> Permisos y concesión «acceso al equipo»: `architecture/permisos-y-control-del-dispositivo.md` §4.8.
 
-El **Ayudante Privilegiado** es un binario nativo que ejecuta órdenes tipadas con privilegios de administrador. En Windows se instala como servicio con UAC; en Linux se instala como recurso empaquetado con sudoers limitado. El objetivo es permitir a la aplicación StarSeed OS realizar tareas de sistema sin dar acceso admin completo al usuario.
+## 1. Alcance y división de la tarea
 
-## Qué existe
+TRM1128B se dividió en dos partes para que cada una pase sus puertas por separado:
 
-### 1. Fuentes de código
+| Parte | Qué toca | Estado |
+|---|---|---|
+| **d1 (esta)** | `architecture/ayudante-privilegiado-estado.md`, `native/src-tauri/linux/postinst`, `native/src-tauri/linux/prerm` | Hecha: guiones Linux completos y documento de revisión. |
+| d2 | `windows/hooks.nsh`, `src/ayudante_windows_logica.rs`, pruebas `scripts/puente/test_ayudante_privilegiado.py`, estado real de macOS | Fuera de esta parte: no se adelanta. |
 
-- **`native/src-tauri/src/ayudante_windows_logica.rs`**: Lógica pura para validar y ejecutar órdenes tipadas. NO depende de Tauri ni E/S del sistema.
-- **`native/src-tauri/src/ayudante_windows.rs`**: Capa de interop con Tauri (registro de comandos, permisos, registro).
-- **`native/src-tauri/src/ayudante_macos.rs`**: Ayudante macOS (SMAppService).
-- **`native/src-tauri/src/ayudante_macos_logica.rs`**: Lógica pura para macOS.
-- **`native/src-tauri/windows/hooks.nsh`**: Hooks NSIS para instalar/desinstalar el servicio Windows.
-- **`native/src-tauri/linux/postinst`**: Script postinstalación para Linux (dpkg/rpm).
-- **`linux/prerm`**: Script pre-removal para desinstalar el ayudante en Linux.
-- **`native/src-tauri/src/lib.rs`**: Registro condicional del ayudante (solo Windows/macOS, con `#[cfg(target_os = "...")]`).
+Regla de la ola: **una tarea, ≤3 archivos**. Por eso esta parte no toca la fuente del
+ayudante Linux (`deploy/ayudante/linux/starseed-ayudante`), ni `tauri.conf.json`, ni
+`lib.rs`, ni `build.rs`, ni `capabilities/`. Todo lo que la dirección debe conectar está
+en §5, con el diff exacto.
 
-### 2. Órdenes tipadas
+## 2. Qué existe hoy (fuentes reales)
+
+| Pieza | Ruta | Estado |
+|---|---|---|
+| Ayudante Linux (bash, órdenes tipadas) | `deploy/ayudante/linux/starseed-ayudante` | Existe y se empaqueta como recurso. |
+| Instalador Linux (manual) | `deploy/ayudante/linux/instalar.sh` | Existe (instalación a mano). |
+| `postinst` del paquete | `native/src-tauri/linux/postinst` | **Completado en esta tarea.** |
+| `prerm` del paquete | `native/src-tauri/linux/prerm` | **Completado en esta tarea.** |
+| Ayudante macOS (SMAppService) | `native/src-tauri/src/ayudante_macos.rs` + `_logica.rs` | Registrado en `lib.rs` solo en macOS. |
+| Ayudante Windows (servicio + UAC) | `native/src-tauri/src/ayudante_windows.rs` + `_logica.rs` | Lógica pura con pruebas; **sin compilar ni registrar** (DIR1128A lo retiró a medias). |
+| Hooks NSIS Windows | `native/src-tauri/windows/hooks.nsh` | Existe; instala/desinstala el servicio. |
+| Capability | `native/src-tauri/capabilities/acceso-equipo.json` | Ya concede `allow-ayudante-*` de macOS. |
+
+**Dónde está la fuente Linux:** `grep -rl starseed-ayudante native/` solo devuelve
+`postinst`, `prerm` y los módulos macOS/Windows. La fuente real del ayudante Linux vive en
+`deploy/ayudante/linux/starseed-ayudante` (bash) y el paquete la coloca en
+`/usr/lib/starseed-os/resources/starseed-ayudante`. El `postinst` la copia a
+`/usr/local/sbin/starseed-ayudante` con dueño `root:root` y modo `0755`.
+
+## 3. Órdenes tipadas: lista cerrada
+
+El contrato es **uno solo** para los tres sistemas; cada ayudante acepta únicamente su
+vocabulario y rechaza lo demás. No hay shell libre en las órdenes normales.
+
+### Linux (`deploy/ayudante/linux/starseed-ayudante`)
+
+`main()` despacha con un `case` cerrado:
 
 ```
-almacenes estado        – Listar discos y volúmenes (Smart, health)
-almacenes salud         – SMART de un disco por serie
-almacenes formatear     – Formatear (solo series autorizadas)
-almacenes montar        – Asignar letra de unidad
-almacenes desmontar     – Quitar letra de unidad
-almacenes verificar     – chkdsk / Repair-Volume
-servicios lista         – Listar servicios StarSeed*
-servicios estado *      – Estado de un servicio
-servicios iniciar *     – Iniciar servicio
-servicios parar *       – Parar servicio
-servicios reiniciar *   – Reiniciar servicio
-actualizar estado       – Estado del actualizador (placeholder)
-actualizar buscar       – Buscar actualizaciones
-actualizar aplicar      – Aplicar actualización
-registros leer *        – Leer logs del sistema
-reiniciar app           – Reiniciar StarSeed OS
-modo-completo activar … – Activar/desactivar modo completo
-estado                  – Estado del ayudante
+almacenes     estado | salud | formatear --serie X | montar | desmontar | verificar
+servicios     lista | estado N | iniciar N | parar N | reiniciar N
+actualizar    estado | buscar | aplicar
+registros     leer [--lineas N] [--servicio N]
+reiniciar     app
+modo-completo activar --caducidad-min N | desactivar | estado
+estado        (sin suborden)
 ```
 
-### 3. Seguridad implementada
+- Cada `cmd_*` vuelve a usar `case` para su suborden; una suborden desconocida sale con 1.
+- Una orden de primer nivel desconocida también sale con 1 (no hay «passthrough»).
+- `modo-completo` **no** ejecuta shell: solo escribe `{activo, expira}` en
+  `/run/starseed-ayudante/modo-completo.json` con caducidad 1–1440 min. El modo completo
+  con shell root **no está implementado en Linux** (ver §4, punto «sin shell»).
 
-**Windows:**
-- Regla sudoers limitada en `postinst` (líneas 102-127): solo órdenes específicas, sin ALL ni shell libre.
-- UAC mediante instalación perMachine con NSIS (`installMode: "perMachine"` en `tauri.conf.json`).
-- Servicio con recuperación automática (`sc.exe failure` con reinicio cada 60s).
+### macOS (`ayudante_macos_logica.rs`)
 
-**Linux:**
-- Regla sudoers en `/etc/sudoers.d/starseed-ayudante`.
-- Grupo `starseed`, usuario añadido con `usermod -a -G starseed $USER`.
-- Archivo de series autorizadas: `/etc/starseed/almacenes-autorizados.json`.
+`enum OrdenAyudante` con `#[serde(rename_all = "snake_case")]`:
 
-## Qué falta
+```
+almacenes_estado, almacen_salud, almacen_formatear, almacen_montar, almacen_desmontar,
+almacen_verificar, servicios_estado, servicio_iniciar, servicio_parar, servicio_reiniciar,
+actualizar_app, logs_leer, reiniciar_app, terminal_administrador
+```
 
-### 1. Compilación del binario
+`serde` rechaza cualquier variante desconocida antes de entrar en `decidir_orden`. Las
+órdenes de servicio solo aceptan `com.starseed.*`; formatear solo series autorizadas.
 
-**Windows:**
-- ❌ **Falta el ejecutable `ayudante.exe`**. El NSIS installer apunta a `$INSTDIR\ayudante.exe` y `hooks.nsh` lo espera, pero no existe en `resources/`.
-- ❌ **Falta un archivo `main.rs` dedicado** para compilar como binario independiente. Necesitaría un `Cargo.toml` de binario o un target en `src-tauri/Cargo.toml`.
-- ❌ **Falta integrar `ayudante_windows.rs` como binario ejecutable independiente** (no como parte de la app Tauri).
-- ❌ **Falta añadir iconos NSIS**: `icons/nsis-header.bmp` inexistente.
+### Windows (`ayudante_windows_logica.rs`)
 
-**Linux:**
-- ❌ **Falta el binario `starseed-ayudante`** empaquetado en `/usr/lib/starseed-os/resources/starseed-ayudante`.
-- ❌ El script `postinst` debe copiar el binario de `AYUDANTE_ORIGEN` a `AYUDANTE_DESTINO`.
+Mismo `enum OrdenAyudante` que macOS (nombres snake_case). Además de las guardas de macOS,
+`identificador_seguro()` exige que serie y servicio solo lleven letras, cifras y `_ - .`
+(máx. 64), de modo que no se cuele `;`, `|`, comillas ni espacios en un argumento de
+PowerShell.
 
-### 2. Permisos en build.rs
+> **Estado Windows:** la lógica pura y sus pruebas están escritas, pero el módulo **no se
+> declara en `lib.rs`** ni se compila (lo retiró DIR1128A). La conexión es de la dirección
+> (§5); no se inventa un `ayudante.exe` a medias.
 
-- ❌ **Faltan permisos `allow-ayudante-*`** en `build.rs` para el ayudante Windows.
-- ❌ **Falta crear la capability JSON** para los comandos del ayudante (`ayudante_estado`, `ayudante_ejecutar`, etc.).
-- ❌ El `tauri.conf.json` NO debe modificarse para las reglas; la capability debe verse en `capabilities/ayudante.json` (nuevo archivo).
+## 4. Seguridad, punto por punto (evidencia)
 
-### 3. Claves correctas en tauri.conf.json
+Leyenda: **✅** demostrado en el árbol · **⚠️** existe pero le falta un cierre · **❌** pendiente.
 
-**Windows (actual):**
-- `bundle.windows.nsis.installerHooks` apunta a `windows/hooks.nsh` (✅ existe).
-- Falta `bundle.windows.nsis.headerImage` (❌ `icons/nsis-header.bmp` no existe).
-- Falta `bundle.windows.nsis.sidebarImage`.
+| # | Requisito | Evidencia principal | Estado |
+|---|---|---|---|
+| 1 | Lista cerrada de órdenes | `case` de `main()` y de cada `cmd_*`; `enum OrdenAyudante` con serde | ✅ |
+| 2 | Sin shell ni interpolación de cadenas | `Command::new(...)` con argumentos; `case` bash; `identificador_seguro` | ⚠️ (excepción auditada `terminal_administrador` y huecos Linux) |
+| 3 | Autenticación de quien llama | sudoers + grupo `starseed`; `EUID`; ventana `main` + origen en Rust | ⚠️ (falta `SUDO_UID` vs. usuario de sesión; Windows sin ACL) |
+| 4 | «Acceso al equipo» con nivel administrador, comprobado en nativo | `acceso_equipo::exigir` en `terminal_remota.rs`; `Concesion::concedida` privada | ⚠️ (el nivel no se guarda; `ayudante_*` no llama a `exigir`) |
+| 5 | Registro de cada orden | `log_orden` (Linux), `anotar_registro` (macOS/Windows), cadena SHA-256 | ⚠️ (Linux sin sudo cae a `/tmp`) |
+| 6 | Desinstalación limpia | `prerm`; `launchctl bootout`; `un.onUninstSuccess` + `sc delete` | ✅ / ⚠️ (Windows: borrado del `.exe` depende del NSIS) |
 
-**Linux (actual):**
-- `bundle.linux.deb.postInstallScript` → **`postInstallScript`** (camelCase, ✅ correcto en el archivo actual).
-- ✅ El script ahora avisa y sale con `0` si el binario no está (corrregido en TRM1128A).
+### 4.1 Lista cerrada de órdenes — ✅
 
-### 4. Firma del servicio
+- Linux: `main()` solo reconoce `almacenes`, `servicios`, `actualizar`, `registros`,
+  `reiniciar`, `modo-completo`, `estado`, `--help`/`-h`/`ayuda` y vacío. Cualquier otra
+  cosa imprime «Orden desconocida» y sale con 1. Cada `cmd_*` repite el patrón para su
+  suborden (`*) echo "Suborden desconocida"; exit 1`).
+- macOS y Windows: el `enum OrdenAyudante` es la lista completa; `serde` falla con una
+  variante que no exista y `decidir_orden` no tiene rama comodín que ejecute nada.
+- Prueba de que no se cuela una orden nueva sin tocar el contrato: el `match` de
+  `ayudante_macos.rs`/`ayudante_windows.rs` es exhaustivo sobre el `enum`.
 
-- Windows: el servicio necesita certificado de firma para evitar SmartScreen.
-- Linux: el binario necesita firma GPG para verificación de integridad (plano).
+### 4.2 Sin shell ni interpolación de cadenas — ⚠️
 
-## Riesgos de seguridad
+Lo que sí está demostrado:
 
-### Windows
+- macOS: todas las órdenes usan `Command::new("diskutil" | "launchctl" | "log" | "open")`
+  con `.args([...])`; no hay `sh -c` salvo en `terminal_administrador`, que es la excepción
+  auditada del contrato.
+- Windows: `identificador_seguro()` (letras, cifras, `_ - .`, máx. 64) frena `;`, `|`,
+  comillas, `$()` y espacios en serie/servicio; la lógica pura se prueba con
+  `identificador_seguro_rechaza_inyeccion` y `servicio_con_inyeccion_se_rechaza`.
+- Linux: el despacho es `case`, no `eval`, y no hay `sh -c`; `formatear` exige que la serie
+  esté en la lista autorizada (`grep -qx`) antes de tocar `mkfs`.
 
-| Riesgo | Gravedad | Mitigación |
-|--------|----------|------------|
-| UAC denegado | Medio | El instalador debe explicar por qué se eleva |
-| Servicio malicioso | Alto | Sólo órdenes tipadas en sudoers; sin shell libre |
-| DLL hijacking | Medio | Usar rutas absolutas en el binario |
-| Actualización sin firma | Alto | Requiere firma Authenticode |
+Huecos que la dirección debe cerrar (fuera de los 3 archivos de esta parte):
 
-### Linux
+1. **Linux `servicios iniciar|parar|reiniciar`** llama `systemctl "${sub}" "${nombre}"` con
+   `sub` = `iniciar/parar/reiniciar` (verbos que `systemctl` no entiende: son
+   `start/stop/restart`) y **no** comprueba que `nombre` empiece por `starseed-`. Debe
+   mapear el verbo y validar el prefijo, como ya hace macOS con `com.starseed.*`.
+2. **Linux `modo-completo`** no ejecuta shell: solo escribe un estado con caducidad. El
+   «modo completo (terminal root sin límites)» del contrato **no está implementado en
+   Linux**; si se quiere, debe ser una orden explícita, con confirmación nativa y registro,
+   nunca un `eval`.
+3. **macOS/Windows `terminal_administrador`** es shell libre por diseño (`sh -c` /
+   PowerShell). El contrato lo permite como excepción auditada, pero debe exigir
+   confirmación nativa **y** nivel administrador concedido en el aparato (§4.4).
 
-| Riesgo | Gravedad | Mitigación |
-|--------|----------|------------|
-| Sudoers mal configurado | Alto | Validar con `visudo -c` en postinst |
-| Serie de disco no verificada | Medio | Lista blanca en `almacenes-autorizados.json` |
-| Binario no firmado | Medio | Hash SHA256 verificable por el usuario |
+### 4.3 Autenticación de quien llama — ⚠️
 
-## Comprobaciones antes de empaquetar
+- **Linux (postinst de esta tarea):** la regla de sudoers es
+  `%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante`. Solo ese binario,
+  sin argumentos declarados (sin comodines) y nunca root general. El ayudante exige
+  `EUID == 0` para las órdenes que mutan (`requiere_root`), de modo que una llamada sin
+  `sudo` no puede formatear, montar, parar servicios ni aplicar actualizaciones.
+- **macOS:** los comandos Tauri comprueban `nativa::es_starseed_os(&app)`,
+  `webview.label() == "main"` y `origen_permitido(&origen_de(&webview))`. El registro del
+  LaunchDaemon lo autoriza el sistema con el diálogo de administrador
+  (`launchctl bootstrap system`).
+- **Windows:** los comandos Tauri comprueban lo mismo y la instalación del servicio pasa
+  por UAC (`installMode: perMachine`).
 
-### Windows
+**Hueco de autenticación Linux:** el ayudante comprueba que corre como root, pero **no**
+comprueba que `SUDO_UID` sea el usuario de la sesión de StarSeed OS. La dirección debe
+cerrarlo en `deploy/ayudante/linux/starseed-ayudante` (fuera de esta parte). La forma
+mínima, una vez que la app escriba un marcador de sesión legible solo por root:
 
-1. [ ] `ayudante.exe` compilado y firmado está en `resources/ayudante.exe`.
-2. [ ] `icons/nsis-header.bmp` existe (140x60px recomendado).
-3. [ ] `icons/nsis-sidebar.bmp` existe (150x60px).
-4. [ ] `capability/ayudante.json` creado con permisos:
-   - `allow-ayudante-estado`
-   - `allow-ayudante-ejecutar`
-   - `allow-ayudante-instalar` (solo escritorio)
-   - `allow-ayudante-desinstalar` (solo escritorio)
-5. [ ] `tsc` pasa: `bash scripts/enjambre/tsc-turno.sh`
-6. [ ] Tests pasan: `npx vitest run src/lib/nativa/__tests__`
-7. [ ] `cargo check` sin errores
-8. [ ] Instalador `.msi` o `.exe` funciona en una máquina limpia.
-9. [ ] El usuario puede revocar el permiso desde Configuración → Aplicaciones → StarSeed OS.
+```sh
+PERSONA_SESION="$(cat /run/starseed/sesion-usuario 2>/dev/null || true)"
+if [ -n "${PERSONA_SESION}" ] && [ "${SUDO_USER:-}" != "${PERSONA_SESION}" ]; then
+    echo "ERROR: esta orden no viene del usuario de la sesión de StarSeed OS" >&2
+    log_orden "${1:-?}" "{}" "llamante_no_autorizado" 1
+    exit 1
+fi
+```
 
-### Linux
+Mientras ese marcador no exista, la frontera real es el grupo `starseed` (solo entra quien
+el administrador añadió) y el propio binario `root:root 0755`.
 
-1. [ ] `postinst` es idempotente (se puede ejecutar varias veces).
-2. [ ] `sh -n native/src-tauri/linux/postinst` no da errores de sintaxis.
-3. [ ] Si el binario no está, el script avisa y sale con `0` (NO falla la instalación).
-4. [ ] `visudo -c` pasa con la regla sudoers.
-5. [ ] El grupo `starseed` se crea si no existe.
-6. [ ] El archivo `almacenes-autorizados.json` se crea vacío.
+**Hueco de autenticación Windows:** el servicio todavía no expone un canal con nombre con
+ACL solo para el usuario. El `.exe` es un stub; la lógica real corre desde la app Tauri. La
+dirección debe crear el binario propio (`[[bin]]` en Cargo), un named pipe con ACL
+`usuario actual` + `SYSTEM` y rechazar cualquier otro cliente antes de leer una orden.
 
-## Estado actual de los tests
+### 4.4 «Acceso al equipo» con nivel administrador, comprobado en nativo — ⚠️
 
-### Pruebas de `tauri-conf-empaquetado.test.ts`
+Lo que sí está demostrado:
 
-✅ La clave `postInstallScript` existe en `tauri.conf.json` (camelCase, línea 62).
-✅ La clave `preInstallScript` existe.
-❓ El `hooks.nsh` apunta a `$INSTDIR\ayudante.exe` que no existe en `resources/`.
+- La concesión vive en Rust, no en el almacenamiento web: `acceso_equipo.rs` la guarda en
+  la carpeta de configuración de la app y solo la escribe el «sí» de un diálogo nativo.
+  `Concesion::concedida` es privada y una prueba comprueba que el pegamento no tiene otro
+  camino (`acceso_equipo_logica.rs`, prueba «Concesion::concedida es privada»).
+- `terminal_remota.rs` llama a `acceso_equipo::exigir(&app, &webview, "terminal_remota")`
+  **antes** de decidir y ejecutar; sin concesión devuelve `acceso:sin-concesion`.
+- La web no ejecuta nada: `src/lib/nativa/terminal-cliente.ts` solo valida a la vista y
+  pide `terminal_ejecutar`; Rust vuelve a decidir (`decidir_orden`).
+- La capability `capabilities/acceso-equipo.json` es la única que concede
+  `allow-ayudante-*`, `allow-terminal-ejecutar` y `allow-run-terminal`, y solo a la ventana
+  `main` de los orígenes de StarSeed OS y su servidor local.
 
-### Pruebas de `ayudante_windows_logica.rs`
+Huecos que la dirección debe cerrar:
 
-✅ Todas las pruebas unitarias pasan sin necesidad de declarar el módulo en `lib.rs`.
-✅ El módulo tiene pruebas incluidas con `#[cfg(test)]`.
+1. **El nivel no se guarda.** La concesión es un solo interruptor; la web manda
+   `nivel: "administrador"` y Rust solo valida que la cadena sea válida. Cualquier web
+   comprometida podría pedir nivel administrador sin que la persona lo haya concedido. Hay
+   que guardar el nivel en la concesión nativa y exigir `Administrador` para las órdenes
+   admin y para el ayudante.
+2. **`ayudante_ejecutar` (macOS y Windows) no llama a `acceso_equipo::exigir`.** Solo
+   comprueba origen/ventana. Hay que añadir la misma exigencia que `terminal_remota.rs`
+   antes de ejecutar cualquier orden del ayudante.
+3. **En Linux el nivel administrador no pasa por el ayudante.** `terminal_remota.rs`
+   ejecuta todas las órdenes con `sh -c` en el proceso de la app; para nivel administrador
+   debería invocar `/usr/local/sbin/starseed-ayudante` con la orden tipada y sus argumentos,
+   no abrir un shell. Así el nivel administrador queda de verdad en manos del binario
+   `root:root` y de su lista cerrada.
 
-## Cómo reativar (requiere aprobación de Maggasukha)
+### 4.5 Registro de cada orden — ⚠️
 
-Para reactivar el ayudante privilegiado en un nuevo instalador:
+- **Linux:** `log_orden()` escribe JSON Lines en
+  `/var/log/starseed-ayudante/ordenes.log` con `timestamp`, `orden`, `args`, `resultado`,
+  `codigo` y un `hash` SHA-256 que encadena con la línea anterior. El `postinst` crea el
+  directorio `root:adm 0750`. Cada `cmd_*` llama a `log_orden` en el camino de éxito y en
+  los rechazos (`fallo_sin_root`, `serie_no_autorizada`, `anti_repeticion`, etc.).
+- **macOS:** `anotar_registro()` usa `acceso_equipo_logica::linea_registro` con el hash
+  anterior y escribe en `~/Library/Logs/app.starseed.os/ayudante.log` (y una línea corta
+  en `enlaces.log`). Anota `registro-pedido`, `registrado`, `rechazada`, `a-confirmar`,
+  `ejecutada`, `terminada`, `desregistrado`.
+- **Windows:** el mismo patrón en `%LOCALAPPDATA%\StarSeed OS\Logs\ayudante.log`, con los
+  eventos `instalacion-pedida`, `instalado`, `rechazada`, `ejecutada`, `terminada`,
+  `desinstalado`.
 
-1. **Obtener visto bueno** de Maggasukha vía `starseed-puente decir` con `--tipo aviso`.
-2. **Crear el binario ejecutable** (`ayudante.exe`):
-   - Crear `native/src-tauri/src/bin/ayudante.rs` como punto de entrada.
-   - Añadir `[bin] ayudante = { path = "src/bin/ayudante.rs" }` en `Cargo.toml`.
-   - Compilar con `cargo build --bin ayudante --target x86_64-pc-windows-msvc`.
-   - Fijar nombre como `ayudante.exe` en `resources/ayudante.exe`.
-3. **Crear iconos NSIS**:
-   - `native/icons/nsis-header.bmp` (140x60px)
-   - `native/icons/nsis-sidebar.bmp` (150x60px)
-4. **Crear capability**:
-   - Crear `native/src-tauri/capabilities/ayudante.json`
-5. **Añadir permisos en build.rs**:
-   - Agregar `"ayudante_estado"`, `"ayudante_ejecutar"` a `COMANDOS_APP`
-6. **Firmar el binario** (Windows) o generar firma GPG (Linux).
-7. **Ejecutar pruebas** completas.
-8. **Crear nuevo release** en GitHub con el instalador actualizado.
+**Hueco Linux:** si una orden de solo lectura (`almacenes estado`, `servicios lista`,
+`estado`) se ejecuta **sin** `sudo`, el ayudante no puede escribir en `/var/log` y cae a
+`/tmp/starseed-ayudante/ordenes.log`. El registro en `/var/log` solo queda garantizado para
+las órdenes que pasan por `sudo`. Para cerrarlo: invocar siempre el ayudante con `sudo -n`
+desde la app, o dar al grupo `starseed` escritura acotada en el directorio de registro
+(con el riesgo de manipulación que eso trae). La primera opción es la recomendada.
 
----
+### 4.6 Desinstalación limpia — ✅ / ⚠️
 
-**Nota:** Volver a activar el ayudante privilegado requiere el **visto bueno expreso de Maggasukha**. Cualquier otra persona debe usar el canal oficial de MetaGenesis (`@StarSeed_Design_bot`) o dejar el encargo en la carpeta de Drive «Encargos para MetaGenesis».
+- **Linux (esta tarea):** `native/src-tauri/linux/prerm` elimina
+  `/etc/sudoers.d/starseed-ayudante` y su `.tmp` si quedó a medias, elimina
+  `/usr/local/sbin/starseed-ayudante` y borra `/run/starseed-ayudante` solo si está vacío.
+  Conserva `/etc/starseed` y `/var/log/starseed-ayudante` (datos de la persona) y no borra
+  el grupo `starseed` (puede tener otros usos). Es idempotente y termina con 0.
+- **macOS:** `ayudante_desregistrar` ejecuta `launchctl bootout system com.starseed.ayudante`
+  y deja el estado en `registrado: false`. Al quitar la app, el bundle se va con ella. El
+  plist temporal de `registrar_ayudante_nativo` queda en el directorio temporal del sistema;
+  es inocuo, pero puede limpiarse en el desregistro.
+- **Windows:** `windows/hooks.nsh` engancha `un.onUninstSuccess` →
+  `StarSeed_UninstallService`, que comprueba si existe el servicio, lo para
+  (`sc.exe stop`), espera y lo borra (`sc.exe delete`). `StarSeed_InstallService` ya
+  comprueba `IfFileExists "${STARSEED_AYUDANTE_EXE}"` antes de crear el servicio.
+  **Hueco:** si falta el `.exe`, hoy muestra un `MessageBox` en vez de omitir el servicio en
+  silencio; y el borrado de `ayudante.exe` al desinstalar depende de que el NSIS lo haya
+  instalado con `File`/`Delete` (hoy no está en el árbol). Es parte de d2.
+
+## 5. Cambios de conexión (diff exacto para la dirección)
+
+Esta sección es lo que la dirección aplica **después** de revisar. No se aplica en d1.
+Todos los archivos referenciados en el diff inmediato existen ya en el repositorio; los
+binarios que aún no existen van aparte, marcados **pendiente**, para no romper
+`tauri-conf-empaquetado.test.ts` ni `tauri build`.
+
+### 5.1 `native/src-tauri/tauri.conf.json`
+
+```diff
+--- a/native/src-tauri/tauri.conf.json
++++ b/native/src-tauri/tauri.conf.json
+@@
+     "windows": {
+       "nsis": {
+-        "installMode": "perMachine"
++        "installMode": "perMachine",
++        "installerHooks": "windows/hooks.nsh"
+       }
+     },
+     "linux": {
+       "deb": {
+-        "depends": ["gstreamer1.0-nice", "gstreamer1.0-plugins-bad"]
++        "depends": ["gstreamer1.0-nice", "gstreamer1.0-plugins-bad", "jq"],
++        "files": {
++          "../deploy/ayudante/linux/starseed-ayudante": "/usr/lib/starseed-os/resources/starseed-ayudante"
++        },
++        "postInstallScript": "linux/postinst",
++        "preRemoveScript": "linux/prerm"
++      },
++      "rpm": {
++        "files": {
++          "../deploy/ayudante/linux/starseed-ayudante": "/usr/lib/starseed-os/resources/starseed-ayudante"
++        },
++        "postInstallScript": "linux/postinst",
++        "preRemoveScript": "linux/prerm"
+       }
+     }
+```
+
+Por qué así:
+
+- `postInstallScript` y `preRemoveScript` van en **camelCase** (Tauri 2 los rechaza con
+  guiones; ya costó la .69).
+- `jq` entra en `depends` porque el ayudante lo usa para todas sus respuestas JSON.
+- `files` coloca el ayudante exactamente en `/usr/lib/starseed-os/resources/`, que es la
+  ruta que `postinst` lee (`AYUDANTE_ORIGEN`). No se usa `bundle.resources` para Linux
+  porque su destino por defecto no es esa ruta.
+- `installerHooks` (no `include`) es la clave de Tauri 2 para el `.nsh` de NSIS.
+
+**Pendiente (no aplicar hasta que exista el binario):** cuando d2 cree el ejecutable de
+Windows, añadir en `bundle.resources`:
+
+```diff
+     "resources": {
++      "../deploy/ayudante/windows/ayudante.exe": "ayudante.exe"
++    },
+```
+
+y, cuando exista el ayudante macOS firmado, en `bundle.macOS.files`:
+
+```diff
+     "macOS": {
++      "files": {
++        "../deploy/ayudante/macos/ayudante": "Contents/Library/LaunchServices/ayudante"
++      },
+       "minimumSystemVersion": "10.15",
+```
+
+### 5.2 `native/src-tauri/build.rs`
+
+`COMANDOS_APP` debe contener **todos** los comandos registrados en `lib.rs` (la prueba
+`contrato-rust.test.ts` compara las dos listas). Añadir los de Windows cuando se registren:
+
+```diff
+     "ayudante_registrar",
+     "ayudante_desregistrar",
+     "ayudante_estado",
+     "ayudante_ejecutar",
++    // TRM1128B · Windows (servicio con UAC)
++    "ayudante_instalar",
++    "ayudante_desinstalar",
+```
+
+No añadir nada de Linux: si el ayudante Linux se invoca desde Rust con un módulo propio,
+sus comandos son `ayudante_estado` y `ayudante_ejecutar`, que ya están. Si se añade un
+`ayudante_linux.rs` con nombres nuevos, hay que añadirlos aquí y en `lib.rs` a la vez.
+
+### 5.3 `native/src-tauri/capabilities/acceso-equipo.json`
+
+```diff
+--- a/native/src-tauri/capabilities/acceso-equipo.json
++++ b/native/src-tauri/capabilities/acceso-equipo.json
+@@
+     "allow-ayudante-registrar",
+     "allow-ayudante-desregistrar",
+     "allow-ayudante-estado",
+     "allow-ayudante-ejecutar",
++    "allow-ayudante-instalar",
++    "allow-ayudante-desinstalar",
+```
+
+Se añaden a la capability existente (misma ventana `main`, mismos orígenes) para no crear
+una segunda frontera. Si se prefiere una capability propia `ayudante.json`, debe llevar el
+mismo `remote.urls` que `acceso-equipo.json`, `windows: ["main"]`, `local: false` y
+añadirse a `app.security.capabilities`; la prueba de contrato exige que cada comando de
+escritorio tenga su `allow-<comando>` en alguna capability de escritorio.
+
+### 5.4 `native/src-tauri/src/lib.rs`
+
+```diff
+ // (TRM1125C) Ayudante privilegiado macOS: registro SMAppService y órdenes tipadas.
+ #[cfg(target_os = "macos")]
+ mod ayudante_macos;
+ #[cfg(any(target_os = "macos", test))]
+ mod ayudante_macos_logica;
++// TRM1128B · Linux: el ayudante es un guion root:root invocado por sudoers.
++#[cfg(target_os = "linux")]
++mod ayudante_linux;
++// TRM1128B · Windows: servicio con UAC. La lógica pura ya existe.
++#[cfg(target_os = "windows")]
++mod ayudante_windows;
++#[cfg(any(target_os = "windows", test))]
++mod ayudante_windows_logica;
+```
+
+```diff
+         #[cfg(target_os = "macos")]
+         ayudante_macos::ayudante_ejecutar, // TRM1125C (ejecutar orden tipada)
++        #[cfg(target_os = "linux")]
++        ayudante_linux::ayudante_estado, // TRM1128B
++        #[cfg(target_os = "linux")]
++        ayudante_linux::ayudante_ejecutar, // TRM1128B
++        #[cfg(target_os = "windows")]
++        ayudante_windows::ayudante_instalar, // TRM1128B
++        #[cfg(target_os = "windows")]
++        ayudante_windows::ayudante_desinstalar, // TRM1128B
++        #[cfg(target_os = "windows")]
++        ayudante_windows::ayudante_estado, // TRM1128B
++        #[cfg(target_os = "windows")]
++        ayudante_windows::ayudante_ejecutar, // TRM1128B
+```
+
+**Antes de declarar `ayudante_windows`:** su fuente usa `ael::ultimo_hash` y
+`ael::linea_registro` sin el `use crate::acceso_equipo_logica as ael;`. Hay que añadir ese
+`use` (o cambiar las llamadas a `crate::acceso_equipo_logica::...`) para que compile. No se
+hace en d1 porque el módulo está fuera de los 3 archivos y DIR1128A lo dejó retirado a
+propósito.
+
+### 5.5 Recursos y binarios pendientes (d2)
+
+**Linux (listo):** no falta binario propio. El ayudante es el guion
+`deploy/ayudante/linux/starseed-ayudante`; el diff de §5.1 lo coloca en
+`/usr/lib/starseed-os/resources/starseed-ayudante` y el `postinst` lo copia a
+`/usr/local/sbin/starseed-ayudante` con `root:root 0755`.
+
+**Windows (pendiente, no inventar a medias):**
+
+1. `native/src-tauri/ayudante-windows/Cargo.toml` con un binario propio:
+   `[[bin]] name = "ayudante" path = "src/main.rs"`, dependencias `windows-service`,
+   `windows`, `tokio`, `serde`, `serde_json`. Compilar para `x86_64-pc-windows-msvc` y
+   firmar.
+2. `src/main.rs` con el `service_dispatcher` y un **named pipe**
+   `\\.\pipe\starseed-ayudante`. La ACL debe ser solo `SYSTEM` + el SID del usuario actual
+   (nada de `Everyone`, nada de `Anonymous`), y el servicio debe rechazar clientes remotos
+   (`PIPE_REJECT_REMOTE_CLIENTS`) y comprobar el PID del cliente.
+3. Leer del pipe una orden tipada (el mismo `enum OrdenAyudante` + `args`), validarla con
+   `ayudante_windows_logica::decidir_orden` y `identificador_seguro`, ejecutar y registrar.
+4. `ayudante_windows.rs` debe hablar con el pipe en vez de lanzar `powershell` desde la app.
+5. Solo entonces añadir `"../deploy/ayudante/windows/ayudante.exe": "ayudante.exe"` a
+   `bundle.resources` y `ayudante_instalar`/`ayudante_desinstalar` a `build.rs` y `lib.rs`.
+
+**macOS (pendiente):**
+
+1. `ayudante_macos.rs::formato_plist()` deja el literal `{EXECUTABLE_PATH}` dentro del
+   plist (el `format!` no lo sustituye). Hay que poner la ruta real del binario del bundle
+   (`Contents/Library/LaunchServices/ayudante`) antes de `launchctl bootstrap system`.
+2. Falta el binario firmado/notarizado en `Contents/Library/LaunchServices/ayudante`.
+3. `ayudante_ejecutar` debe llamar a `acceso_equipo::exigir` y exigir nivel administrador
+   (hoy solo comprueba ventana y origen).
+4. `registrar_ayudante_nativo` escribe el plist en el directorio temporal; conviene
+   limpiarlo en el desregistro.
+
+### 5.6 Endurecimiento del ayudante Linux (fuera de d1)
+
+La fuente `deploy/ayudante/linux/starseed-ayudante` no está en los 3 archivos de esta
+parte. Para que el punto 3 y el punto 5 de §4 queden cerrados, la dirección (o d2) debe:
+
+1. Comprobar `SUDO_USER` contra el usuario de la sesión de StarSeed OS (§4.3).
+2. Mapear `iniciar|parar|reiniciar` a `start|stop|restart` y exigir que el servicio
+   empiece por `starseed-` antes de llamar a `systemctl`.
+3. Registrar también las órdenes de solo lectura en `/var/log/starseed-ayudante` (hoy, sin
+   `sudo`, caen a `/tmp`), preferiblemente invocando siempre el ayudante con `sudo -n`.
+4. Sustituir `lsblk ... | grep "${serie}"` por una comparación exacta de campo (el `grep`
+   interpreta la serie como expresión regular) y validar el nombre de servicio con
+   `identificador_seguro` antes de `systemctl`.
+
+## 6. Lista de comprobación (con su estado)
+
+### Linux · `postinst` y `prerm` (esta parte)
+
+- [x] `sh -n native/src-tauri/linux/postinst` sin errores.
+- [x] `sh -n native/src-tauri/linux/prerm` sin errores.
+- [x] `postinst` sale con **0** si no existe el binario (probado con
+  `STARSEED_AYUDANTE_ORIGEN` a un temporal inexistente).
+- [x] La regla de sudoers **no** contiene `NOPASSWD: ALL`, ni `ALL=(ALL)`, ni comodines.
+- [x] La regla se valida con `visudo -cf` **antes** de moverla a `/etc/sudoers.d`.
+- [x] La regla queda en `0440 root:root`; el binario en `0755 root:root`.
+- [x] El binario se instala desde `/usr/lib/starseed-os/resources/starseed-ayudante`.
+- [x] `prerm` quita la regla (y su `.tmp`) y el binario; conserva configuración y registros.
+- [x] Las rutas admiten variables de entorno para probar sin tocar el sistema:
+  `STARSEED_AYUDANTE_ORIGEN`, `STARSEED_AYUDANTE_DESTINO`, `STARSEED_SUDOERS_ARCHIVO`,
+  `STARSEED_LOG_DIR`, `STARSEED_CONFIG_DIR`, `STARSEED_RUN_DIR`, `STARSEED_LIB_DIR`,
+  `STARSEED_GRUPO`.
+- [x] Probado en un directorio temporal: copia, `visudo -cf`, `mv`, permisos y salida 0.
+
+### Windows (d2)
+
+- [ ] `hooks.nsh` comprueba `IfFileExists "$INSTDIR\ayudante.exe"` antes de crear el
+  servicio (ya existe la comprobación; d2 la deja silenciosa, sin `MessageBox`).
+- [ ] `hooks.nsh` para y borra el servicio al desinstalar (ya lo hace; d2 añade el borrado
+  explícito del `.exe` si el NSIS no lo instaló con `File`).
+- [ ] `src/ayudante_windows_logica.rs` con sus pruebas pasando sin declararlo en `lib.rs`
+  (hoy ya tiene pruebas; d2 las ejecuta).
+- [ ] Binario `ayudante.exe` propio (`[[bin]]`), named pipe con ACL solo para el usuario y
+  `PIPE_REJECT_REMOTE_CLIENTS`.
+- [ ] `ayudante_instalar`/`ayudante_desinstalar` en `build.rs`, `lib.rs` y capability.
+
+### macOS (d2)
+
+- [ ] `ayudante_macos.rs` describe su estado real (SMAppService/launchd) y sus órdenes.
+- [ ] `formato_plist()` sustituye `{EXECUTABLE_PATH}` por la ruta real del ayudante.
+- [ ] `ayudante_ejecutar` exige «acceso al equipo» y nivel administrador.
+- [ ] Binario firmado/notarizado en `Contents/Library/LaunchServices/ayudante`.
+
+### Conexión (dirección)
+
+- [ ] Aplicar el diff de §5.1 (`postInstallScript`, `preRemoveScript`, `installerHooks`,
+  `files`, `depends: jq`).
+- [ ] Aplicar el diff de §5.2 y §5.3 (`COMANDOS_APP`, `allow-ayudante-*`).
+- [ ] Aplicar el diff de §5.4 (`mod ayudante_*` y `generate_handler!` por sistema).
+- [ ] Verificar `tauri-conf-empaquetado.test.ts` y `contrato-rust.test.ts` en verde tras
+  el diff.
+- [ ] Cerrar los huecos de §4.3, §4.4 y §5.6 en la fuente del ayudante Linux.
+- [ ] Probar el `.deb`/`.rpm` en una máquina limpia: instalar, `sudo starseed-ayudante
+  estado`, desinstalar y comprobar que no queda regla ni binario.
+
+## 7. Pruebas y puertas de esta parte
+
+Ejecutado en esta tarea:
+
+```bash
+sh -n native/src-tauri/linux/postinst
+sh -n native/src-tauri/linux/prerm
+shellcheck -s sh native/src-tauri/linux/postinst native/src-tauri/linux/prerm
+```
+
+Además, prueba funcional sin root y sin tocar el sistema: con las rutas redirigidas a un
+temporal, el `postinst` instala un ayudante de prueba, valida la regla con `visudo -cf`,
+deja el binario en `0755` y la regla en `0440`; con el origen inexistente sale con `0` sin
+crear nada. El `prerm` elimina regla, `.tmp` y binario y deja el resto.
+
+Las puertas completas de la ola (d2 y dirección):
+
+```bash
+python3 -m pytest scripts/puente/test_ayudante_privilegiado.py -q   # d2
+npx vitest run src/lib/nativa/__tests__                            # contrato nativo
+bash scripts/enjambre/tsc-turno.sh                                 # un solo tsc
+```
+
+> El archivo `scripts/puente/test_ayudante_privilegiado.py` es de **d2** (esta parte no lo
+> crea: la división de TRM1128B reserva ese archivo a la otra parte).
+
+## 8. Riesgos y conclusión
+
+- **Riesgo alto:** el nivel administrador de `terminal_remota.rs` se ejecuta hoy con
+  `sh -c` en el proceso de la app, no por el ayudante. Mientras no se cablee (§4.4), el
+  nivel administrador no es root de verdad y no pasa por la lista cerrada del ayudante.
+- **Riesgo alto:** `ayudante_ejecutar` de macOS y Windows no exige «acceso al equipo». Un
+  origen permitido podría pedir una orden sin que la persona haya dado la concesión. Hay
+  que añadir `acceso_equipo::exigir` antes de ejecutar.
+- **Riesgo medio:** el ayudante Linux no comprueba `SUDO_UID` contra la sesión de StarSeed
+  OS; la frontera actual es el grupo `starseed`. Ver §4.3 y §5.6.
+- **Riesgo medio:** Windows no tiene aún binario ni canal con nombre con ACL; el módulo no
+  compila. No se inventa: queda documentado lo que falta (§5.5).
+- **Riesgo medio:** macOS deja `{EXECUTABLE_PATH}` literal en el plist; el LaunchDaemon no
+  arrancaría hasta corregirlo (§5.5).
+- **Riesgo bajo:** el registro Linux de órdenes sin `sudo` cae a `/tmp`; se cierra
+  invocando siempre con `sudo -n` (§4.5).
+
+**Conclusión:** el visto bueno de Maggasukha ya está dado (28-11). Esta parte deja los
+guiones Linux completos, probados y sin tocar el sistema, y el documento con la evidencia y
+el diff exacto. La dirección puede revisar y aplicar §5 para conectar el ayudante al
+instalador. Nada de esta parte enciende el permiso: sigue apagado por defecto en cada
+aparato y lo enciende su dueño.

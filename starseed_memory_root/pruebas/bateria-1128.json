@@ -1,0 +1,3009 @@
+{
+  "bateria": "1128",
+  "descripcion": "Batería PRU1128B de la malla con las cuatro neuronas de prueba (MaggaBook, Maggabox, Maggaboard, Maggaphone): B1 enlace por antena en cada par, B2 mensajes, B3 archivos, B4 control y B5 llamadas en cada dirección. `manos.direccion` son las órdenes que la dirección lanza sin manos (prueba-control); `manos.persona`, lo único que hace la persona. Criterios: patrones del registro real, sin credenciales ni direcciones.",
+  "pruebas": [
+    {
+      "id": "B1-MBMX-WIFI",
+      "bloque": "B1",
+      "ronda": 1,
+      "titulo": "Enlace por wifi entre MaggaBook y Maggabox",
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "wifi",
+      "par": "mac↔maggabox",
+      "pasos": [
+        "[Persona] En Maggabox, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggabox, acepta al controlador MaggaBook cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de MaggaBook hacia Maggabox (auto, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggabox, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggabox, acepta al controlador MaggaBook cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "mac",
+            "destino": "maggabox",
+            "duracion": 15000,
+            "fuente": "auto"
+          }
+        ]
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        },
+        "maggabox": {
+          "debe": [
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        }
+      }
+    },
+    {
+      "id": "B1-MBMX-MALLA",
+      "bloque": "B1",
+      "ronda": 1,
+      "titulo": "Enlace por malla entre MaggaBook y Maggabox",
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "par": "mac↔maggabox",
+      "pasos": [
+        "[Persona] En Maggabox, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggabox, acepta al controlador MaggaBook cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de MaggaBook hacia Maggabox (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggabox, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggabox, acepta al controlador MaggaBook cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "mac",
+            "destino": "maggabox",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "relevo.*(entregado destino=|relevo-pasa)",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "relevo.*(entregado destino=|relevo-pasa)",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B1-MBTB-BLE",
+      "bloque": "B1",
+      "ronda": 1,
+      "titulo": "Enlace por ble entre MaggaBook y Maggaboard",
+      "aparatos": [
+        "mac",
+        "tableta"
+      ],
+      "antena": "ble",
+      "par": "mac↔tableta",
+      "pasos": [
+        "[Persona] En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaboard, acepta al controlador MaggaBook cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de MaggaBook hacia Maggaboard (auto, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaboard, acepta al controlador MaggaBook cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "mac",
+            "destino": "tableta",
+            "duracion": 15000,
+            "fuente": "auto"
+          }
+        ]
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "ble-enlace.*escrituras/s=\\d",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        },
+        "tableta": {
+          "debe": [
+            "ble-enlace.*escrituras/s=\\d",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        }
+      }
+    },
+    {
+      "id": "B1-MBTB-WIFI",
+      "bloque": "B1",
+      "ronda": 1,
+      "titulo": "Enlace por wifi entre MaggaBook y Maggaboard",
+      "aparatos": [
+        "mac",
+        "tableta"
+      ],
+      "antena": "wifi",
+      "par": "mac↔tableta",
+      "pasos": [
+        "[Persona] En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaboard, acepta al controlador MaggaBook cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de MaggaBook hacia Maggaboard (auto, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaboard, acepta al controlador MaggaBook cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "mac",
+            "destino": "tableta",
+            "duracion": 15000,
+            "fuente": "auto"
+          }
+        ]
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        },
+        "tableta": {
+          "debe": [
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        }
+      }
+    },
+    {
+      "id": "B1-MBTB-MALLA",
+      "bloque": "B1",
+      "ronda": 1,
+      "titulo": "Enlace por malla entre MaggaBook y Maggaboard",
+      "aparatos": [
+        "mac",
+        "tableta"
+      ],
+      "antena": "malla",
+      "par": "mac↔tableta",
+      "pasos": [
+        "[Persona] En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaboard, acepta al controlador MaggaBook cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de MaggaBook hacia Maggaboard (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaboard, acepta al controlador MaggaBook cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "mac",
+            "destino": "tableta",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "relevo.*(entregado destino=|relevo-pasa)",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "relevo.*(entregado destino=|relevo-pasa)",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B1-MBTF-BLE",
+      "bloque": "B1",
+      "ronda": 1,
+      "titulo": "Enlace por ble entre MaggaBook y Maggaphone",
+      "aparatos": [
+        "mac",
+        "telefono"
+      ],
+      "antena": "ble",
+      "par": "mac↔telefono",
+      "pasos": [
+        "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaphone, acepta al controlador MaggaBook cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de MaggaBook hacia Maggaphone (auto, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaphone, acepta al controlador MaggaBook cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "mac",
+            "destino": "telefono",
+            "duracion": 15000,
+            "fuente": "auto"
+          }
+        ]
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "ble-enlace.*escrituras/s=\\d",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        },
+        "telefono": {
+          "debe": [
+            "ble-enlace.*escrituras/s=\\d",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        }
+      }
+    },
+    {
+      "id": "B1-MBTF-WIFI",
+      "bloque": "B1",
+      "ronda": 1,
+      "titulo": "Enlace por wifi entre MaggaBook y Maggaphone",
+      "aparatos": [
+        "mac",
+        "telefono"
+      ],
+      "antena": "wifi",
+      "par": "mac↔telefono",
+      "pasos": [
+        "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaphone, acepta al controlador MaggaBook cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de MaggaBook hacia Maggaphone (auto, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaphone, acepta al controlador MaggaBook cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "mac",
+            "destino": "telefono",
+            "duracion": 15000,
+            "fuente": "auto"
+          }
+        ]
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        },
+        "telefono": {
+          "debe": [
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        }
+      }
+    },
+    {
+      "id": "B1-MBTF-MALLA",
+      "bloque": "B1",
+      "ronda": 1,
+      "titulo": "Enlace por malla entre MaggaBook y Maggaphone",
+      "aparatos": [
+        "mac",
+        "telefono"
+      ],
+      "antena": "malla",
+      "par": "mac↔telefono",
+      "pasos": [
+        "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaphone, acepta al controlador MaggaBook cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de MaggaBook hacia Maggaphone (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaphone, acepta al controlador MaggaBook cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "mac",
+            "destino": "telefono",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "relevo.*(entregado destino=|relevo-pasa)",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "telefono": {
+          "debe": [
+            "relevo.*(entregado destino=|relevo-pasa)",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B1-MXTB-WIFI",
+      "bloque": "B1",
+      "ronda": 1,
+      "titulo": "Enlace por wifi entre Maggabox y Maggaboard",
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "wifi",
+      "par": "maggabox↔tableta",
+      "pasos": [
+        "[Persona] En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaboard, acepta al controlador Maggabox cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de Maggabox hacia Maggaboard (auto, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaboard, acepta al controlador Maggabox cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "maggabox",
+            "destino": "tableta",
+            "duracion": 15000,
+            "fuente": "auto"
+          }
+        ]
+      },
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        },
+        "tableta": {
+          "debe": [
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        }
+      }
+    },
+    {
+      "id": "B1-MXTB-MALLA",
+      "bloque": "B1",
+      "ronda": 1,
+      "titulo": "Enlace por malla entre Maggabox y Maggaboard",
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "malla",
+      "par": "maggabox↔tableta",
+      "pasos": [
+        "[Persona] En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaboard, acepta al controlador Maggabox cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de Maggabox hacia Maggaboard (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaboard, acepta al controlador Maggabox cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "maggabox",
+            "destino": "tableta",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "relevo.*(entregado destino=|relevo-pasa)",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "relevo.*(entregado destino=|relevo-pasa)",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B1-MXTF-WIFI",
+      "bloque": "B1",
+      "ronda": 1,
+      "titulo": "Enlace por wifi entre Maggabox y Maggaphone",
+      "aparatos": [
+        "maggabox",
+        "telefono"
+      ],
+      "antena": "wifi",
+      "par": "maggabox↔telefono",
+      "pasos": [
+        "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaphone, acepta al controlador Maggabox cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de Maggabox hacia Maggaphone (auto, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaphone, acepta al controlador Maggabox cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "maggabox",
+            "destino": "telefono",
+            "duracion": 15000,
+            "fuente": "auto"
+          }
+        ]
+      },
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        },
+        "telefono": {
+          "debe": [
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        }
+      }
+    },
+    {
+      "id": "B1-MXTF-MALLA",
+      "bloque": "B1",
+      "ronda": 1,
+      "titulo": "Enlace por malla entre Maggabox y Maggaphone",
+      "aparatos": [
+        "maggabox",
+        "telefono"
+      ],
+      "antena": "malla",
+      "par": "maggabox↔telefono",
+      "pasos": [
+        "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaphone, acepta al controlador Maggabox cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de Maggabox hacia Maggaphone (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaphone, acepta al controlador Maggabox cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "maggabox",
+            "destino": "telefono",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "relevo.*(entregado destino=|relevo-pasa)",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "telefono": {
+          "debe": [
+            "relevo.*(entregado destino=|relevo-pasa)",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B1-TBTF-BLE",
+      "bloque": "B1",
+      "ronda": 1,
+      "titulo": "Enlace por ble entre Maggaboard y Maggaphone",
+      "aparatos": [
+        "tableta",
+        "telefono"
+      ],
+      "antena": "ble",
+      "par": "tableta↔telefono",
+      "pasos": [
+        "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaphone, acepta al controlador Maggaboard cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de Maggaboard hacia Maggaphone (auto, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaphone, acepta al controlador Maggaboard cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "tableta",
+            "destino": "telefono",
+            "duracion": 15000,
+            "fuente": "auto"
+          }
+        ]
+      },
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "ble-enlace.*escrituras/s=\\d",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        },
+        "telefono": {
+          "debe": [
+            "ble-enlace.*escrituras/s=\\d",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        }
+      }
+    },
+    {
+      "id": "B1-TBTF-WIFI",
+      "bloque": "B1",
+      "ronda": 1,
+      "titulo": "Enlace por wifi entre Maggaboard y Maggaphone",
+      "aparatos": [
+        "tableta",
+        "telefono"
+      ],
+      "antena": "wifi",
+      "par": "tableta↔telefono",
+      "pasos": [
+        "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaphone, acepta al controlador Maggaboard cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de Maggaboard hacia Maggaphone (auto, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaphone, acepta al controlador Maggaboard cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "tableta",
+            "destino": "telefono",
+            "duracion": 15000,
+            "fuente": "auto"
+          }
+        ]
+      },
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        },
+        "telefono": {
+          "debe": [
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": []
+        }
+      }
+    },
+    {
+      "id": "B1-TBTF-MALLA",
+      "bloque": "B1",
+      "ronda": 1,
+      "titulo": "Enlace por malla entre Maggaboard y Maggaphone",
+      "aparatos": [
+        "tableta",
+        "telefono"
+      ],
+      "antena": "malla",
+      "par": "tableta↔telefono",
+      "pasos": [
+        "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaphone, acepta al controlador Maggaboard cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de Maggaboard hacia Maggaphone (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaphone, acepta al controlador Maggaboard cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "tableta",
+            "destino": "telefono",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "relevo.*(entregado destino=|relevo-pasa)",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "telefono": {
+          "debe": [
+            "relevo.*(entregado destino=|relevo-pasa)",
+            "· (abierto|ligado) ·"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2-MB-MX",
+      "bloque": "B2",
+      "ronda": 2,
+      "titulo": "Mensaje de malla MaggaBook→Maggabox",
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "par": "mac→maggabox",
+      "pasos": [
+        "[Persona] Envía un mensaje de MaggaBook a Maggabox por la malla.",
+        "[Persona] Comprueba que Maggabox lo recibe.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un mensaje de MaggaBook a Maggabox por la malla.",
+          "Comprueba que Maggabox lo recibe."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "mensaje-malla.*(enviado|entregado)"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "mensaje-malla.*entregado via="
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2-MB-TB",
+      "bloque": "B2",
+      "ronda": 2,
+      "titulo": "Mensaje de malla MaggaBook→Maggaboard",
+      "aparatos": [
+        "mac",
+        "tableta"
+      ],
+      "antena": "malla",
+      "par": "mac→tableta",
+      "pasos": [
+        "[Persona] Envía un mensaje de MaggaBook a Maggaboard por la malla.",
+        "[Persona] Comprueba que Maggaboard lo recibe.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un mensaje de MaggaBook a Maggaboard por la malla.",
+          "Comprueba que Maggaboard lo recibe."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "mensaje-malla.*(enviado|entregado)"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "mensaje-malla.*entregado via="
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2-MB-TF",
+      "bloque": "B2",
+      "ronda": 2,
+      "titulo": "Mensaje de malla MaggaBook→Maggaphone",
+      "aparatos": [
+        "mac",
+        "telefono"
+      ],
+      "antena": "malla",
+      "par": "mac→telefono",
+      "pasos": [
+        "[Persona] Envía un mensaje de MaggaBook a Maggaphone por la malla.",
+        "[Persona] Comprueba que Maggaphone lo recibe.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un mensaje de MaggaBook a Maggaphone por la malla.",
+          "Comprueba que Maggaphone lo recibe."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "mensaje-malla.*(enviado|entregado)"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "telefono": {
+          "debe": [
+            "mensaje-malla.*entregado via="
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2-MX-MB",
+      "bloque": "B2",
+      "ronda": 2,
+      "titulo": "Mensaje de malla Maggabox→MaggaBook",
+      "aparatos": [
+        "maggabox",
+        "mac"
+      ],
+      "antena": "malla",
+      "par": "maggabox→mac",
+      "pasos": [
+        "[Persona] Envía un mensaje de Maggabox a MaggaBook por la malla.",
+        "[Persona] Comprueba que MaggaBook lo recibe.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un mensaje de Maggabox a MaggaBook por la malla.",
+          "Comprueba que MaggaBook lo recibe."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "mensaje-malla.*(enviado|entregado)"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "mac": {
+          "debe": [
+            "mensaje-malla.*entregado via="
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2-MX-TB",
+      "bloque": "B2",
+      "ronda": 2,
+      "titulo": "Mensaje de malla Maggabox→Maggaboard",
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "malla",
+      "par": "maggabox→tableta",
+      "pasos": [
+        "[Persona] Envía un mensaje de Maggabox a Maggaboard por la malla.",
+        "[Persona] Comprueba que Maggaboard lo recibe.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un mensaje de Maggabox a Maggaboard por la malla.",
+          "Comprueba que Maggaboard lo recibe."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "mensaje-malla.*(enviado|entregado)"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "mensaje-malla.*entregado via="
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2-MX-TF",
+      "bloque": "B2",
+      "ronda": 2,
+      "titulo": "Mensaje de malla Maggabox→Maggaphone",
+      "aparatos": [
+        "maggabox",
+        "telefono"
+      ],
+      "antena": "malla",
+      "par": "maggabox→telefono",
+      "pasos": [
+        "[Persona] Envía un mensaje de Maggabox a Maggaphone por la malla.",
+        "[Persona] Comprueba que Maggaphone lo recibe.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un mensaje de Maggabox a Maggaphone por la malla.",
+          "Comprueba que Maggaphone lo recibe."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "mensaje-malla.*(enviado|entregado)"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "telefono": {
+          "debe": [
+            "mensaje-malla.*entregado via="
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2-TB-MB",
+      "bloque": "B2",
+      "ronda": 2,
+      "titulo": "Mensaje de malla Maggaboard→MaggaBook",
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
+      "antena": "malla",
+      "par": "tableta→mac",
+      "pasos": [
+        "[Persona] Envía un mensaje de Maggaboard a MaggaBook por la malla.",
+        "[Persona] Comprueba que MaggaBook lo recibe.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un mensaje de Maggaboard a MaggaBook por la malla.",
+          "Comprueba que MaggaBook lo recibe."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "mensaje-malla.*(enviado|entregado)"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "mac": {
+          "debe": [
+            "mensaje-malla.*entregado via="
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2-TB-MX",
+      "bloque": "B2",
+      "ronda": 2,
+      "titulo": "Mensaje de malla Maggaboard→Maggabox",
+      "aparatos": [
+        "tableta",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "par": "tableta→maggabox",
+      "pasos": [
+        "[Persona] Envía un mensaje de Maggaboard a Maggabox por la malla.",
+        "[Persona] Comprueba que Maggabox lo recibe.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un mensaje de Maggaboard a Maggabox por la malla.",
+          "Comprueba que Maggabox lo recibe."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "mensaje-malla.*(enviado|entregado)"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "mensaje-malla.*entregado via="
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2-TB-TF",
+      "bloque": "B2",
+      "ronda": 2,
+      "titulo": "Mensaje de malla Maggaboard→Maggaphone",
+      "aparatos": [
+        "tableta",
+        "telefono"
+      ],
+      "antena": "malla",
+      "par": "tableta→telefono",
+      "pasos": [
+        "[Persona] Envía un mensaje de Maggaboard a Maggaphone por la malla.",
+        "[Persona] Comprueba que Maggaphone lo recibe.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un mensaje de Maggaboard a Maggaphone por la malla.",
+          "Comprueba que Maggaphone lo recibe."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "mensaje-malla.*(enviado|entregado)"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "telefono": {
+          "debe": [
+            "mensaje-malla.*entregado via="
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2-TF-MB",
+      "bloque": "B2",
+      "ronda": 2,
+      "titulo": "Mensaje de malla Maggaphone→MaggaBook",
+      "aparatos": [
+        "telefono",
+        "mac"
+      ],
+      "antena": "malla",
+      "par": "telefono→mac",
+      "pasos": [
+        "[Persona] Envía un mensaje de Maggaphone a MaggaBook por la malla.",
+        "[Persona] Comprueba que MaggaBook lo recibe.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un mensaje de Maggaphone a MaggaBook por la malla.",
+          "Comprueba que MaggaBook lo recibe."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "telefono": {
+          "debe": [
+            "mensaje-malla.*(enviado|entregado)"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "mac": {
+          "debe": [
+            "mensaje-malla.*entregado via="
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2-TF-MX",
+      "bloque": "B2",
+      "ronda": 2,
+      "titulo": "Mensaje de malla Maggaphone→Maggabox",
+      "aparatos": [
+        "telefono",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "par": "telefono→maggabox",
+      "pasos": [
+        "[Persona] Envía un mensaje de Maggaphone a Maggabox por la malla.",
+        "[Persona] Comprueba que Maggabox lo recibe.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un mensaje de Maggaphone a Maggabox por la malla.",
+          "Comprueba que Maggabox lo recibe."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "telefono": {
+          "debe": [
+            "mensaje-malla.*(enviado|entregado)"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "mensaje-malla.*entregado via="
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2-TF-TB",
+      "bloque": "B2",
+      "ronda": 2,
+      "titulo": "Mensaje de malla Maggaphone→Maggaboard",
+      "aparatos": [
+        "telefono",
+        "tableta"
+      ],
+      "antena": "malla",
+      "par": "telefono→tableta",
+      "pasos": [
+        "[Persona] Envía un mensaje de Maggaphone a Maggaboard por la malla.",
+        "[Persona] Comprueba que Maggaboard lo recibe.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un mensaje de Maggaphone a Maggaboard por la malla.",
+          "Comprueba que Maggaboard lo recibe."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "telefono": {
+          "debe": [
+            "mensaje-malla.*(enviado|entregado)"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "mensaje-malla.*entregado via="
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        }
+      }
+    },
+    {
+      "id": "B3-MB-MX",
+      "bloque": "B3",
+      "ronda": 3,
+      "titulo": "Archivo MaggaBook→Maggabox con huella",
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "par": "mac→maggabox",
+      "pasos": [
+        "[Persona] Envía un archivo pequeño de MaggaBook a Maggabox por la malla.",
+        "[Persona] Comprueba que Maggabox lo acepta y que la huella coincide.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un archivo pequeño de MaggaBook a Maggabox por la malla.",
+          "Comprueba que Maggabox lo acepta y que la huella coincide."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "archivo.*(enviado|aceptado)",
+            "archivo.*(verificado|hash-ok)"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "archivo.*recibido",
+            "archivo.*verificado"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B3-MB-TB",
+      "bloque": "B3",
+      "ronda": 3,
+      "titulo": "Archivo MaggaBook→Maggaboard con huella",
+      "aparatos": [
+        "mac",
+        "tableta"
+      ],
+      "antena": "malla",
+      "par": "mac→tableta",
+      "pasos": [
+        "[Persona] Envía un archivo pequeño de MaggaBook a Maggaboard por la malla.",
+        "[Persona] Comprueba que Maggaboard lo acepta y que la huella coincide.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un archivo pequeño de MaggaBook a Maggaboard por la malla.",
+          "Comprueba que Maggaboard lo acepta y que la huella coincide."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "archivo.*(enviado|aceptado)",
+            "archivo.*(verificado|hash-ok)"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "archivo.*recibido",
+            "archivo.*verificado"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B3-MB-TF",
+      "bloque": "B3",
+      "ronda": 3,
+      "titulo": "Archivo MaggaBook→Maggaphone con huella",
+      "aparatos": [
+        "mac",
+        "telefono"
+      ],
+      "antena": "malla",
+      "par": "mac→telefono",
+      "pasos": [
+        "[Persona] Envía un archivo pequeño de MaggaBook a Maggaphone por la malla.",
+        "[Persona] Comprueba que Maggaphone lo acepta y que la huella coincide.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un archivo pequeño de MaggaBook a Maggaphone por la malla.",
+          "Comprueba que Maggaphone lo acepta y que la huella coincide."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "archivo.*(enviado|aceptado)",
+            "archivo.*(verificado|hash-ok)"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        },
+        "telefono": {
+          "debe": [
+            "archivo.*recibido",
+            "archivo.*verificado"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B3-MX-MB",
+      "bloque": "B3",
+      "ronda": 3,
+      "titulo": "Archivo Maggabox→MaggaBook con huella",
+      "aparatos": [
+        "maggabox",
+        "mac"
+      ],
+      "antena": "malla",
+      "par": "maggabox→mac",
+      "pasos": [
+        "[Persona] Envía un archivo pequeño de Maggabox a MaggaBook por la malla.",
+        "[Persona] Comprueba que MaggaBook lo acepta y que la huella coincide.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un archivo pequeño de Maggabox a MaggaBook por la malla.",
+          "Comprueba que MaggaBook lo acepta y que la huella coincide."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "archivo.*(enviado|aceptado)",
+            "archivo.*(verificado|hash-ok)"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "archivo.*recibido",
+            "archivo.*verificado"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B3-MX-TB",
+      "bloque": "B3",
+      "ronda": 3,
+      "titulo": "Archivo Maggabox→Maggaboard con huella",
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "malla",
+      "par": "maggabox→tableta",
+      "pasos": [
+        "[Persona] Envía un archivo pequeño de Maggabox a Maggaboard por la malla.",
+        "[Persona] Comprueba que Maggaboard lo acepta y que la huella coincide.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un archivo pequeño de Maggabox a Maggaboard por la malla.",
+          "Comprueba que Maggaboard lo acepta y que la huella coincide."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "archivo.*(enviado|aceptado)",
+            "archivo.*(verificado|hash-ok)"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "archivo.*recibido",
+            "archivo.*verificado"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B3-MX-TF",
+      "bloque": "B3",
+      "ronda": 3,
+      "titulo": "Archivo Maggabox→Maggaphone con huella",
+      "aparatos": [
+        "maggabox",
+        "telefono"
+      ],
+      "antena": "malla",
+      "par": "maggabox→telefono",
+      "pasos": [
+        "[Persona] Envía un archivo pequeño de Maggabox a Maggaphone por la malla.",
+        "[Persona] Comprueba que Maggaphone lo acepta y que la huella coincide.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un archivo pequeño de Maggabox a Maggaphone por la malla.",
+          "Comprueba que Maggaphone lo acepta y que la huella coincide."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "archivo.*(enviado|aceptado)",
+            "archivo.*(verificado|hash-ok)"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        },
+        "telefono": {
+          "debe": [
+            "archivo.*recibido",
+            "archivo.*verificado"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B3-TB-MB",
+      "bloque": "B3",
+      "ronda": 3,
+      "titulo": "Archivo Maggaboard→MaggaBook con huella",
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
+      "antena": "malla",
+      "par": "tableta→mac",
+      "pasos": [
+        "[Persona] Envía un archivo pequeño de Maggaboard a MaggaBook por la malla.",
+        "[Persona] Comprueba que MaggaBook lo acepta y que la huella coincide.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un archivo pequeño de Maggaboard a MaggaBook por la malla.",
+          "Comprueba que MaggaBook lo acepta y que la huella coincide."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "archivo.*(enviado|aceptado)",
+            "archivo.*(verificado|hash-ok)"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "archivo.*recibido",
+            "archivo.*verificado"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B3-TB-MX",
+      "bloque": "B3",
+      "ronda": 3,
+      "titulo": "Archivo Maggaboard→Maggabox con huella",
+      "aparatos": [
+        "tableta",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "par": "tableta→maggabox",
+      "pasos": [
+        "[Persona] Envía un archivo pequeño de Maggaboard a Maggabox por la malla.",
+        "[Persona] Comprueba que Maggabox lo acepta y que la huella coincide.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un archivo pequeño de Maggaboard a Maggabox por la malla.",
+          "Comprueba que Maggabox lo acepta y que la huella coincide."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "archivo.*(enviado|aceptado)",
+            "archivo.*(verificado|hash-ok)"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "archivo.*recibido",
+            "archivo.*verificado"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B3-TB-TF",
+      "bloque": "B3",
+      "ronda": 3,
+      "titulo": "Archivo Maggaboard→Maggaphone con huella",
+      "aparatos": [
+        "tableta",
+        "telefono"
+      ],
+      "antena": "malla",
+      "par": "tableta→telefono",
+      "pasos": [
+        "[Persona] Envía un archivo pequeño de Maggaboard a Maggaphone por la malla.",
+        "[Persona] Comprueba que Maggaphone lo acepta y que la huella coincide.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un archivo pequeño de Maggaboard a Maggaphone por la malla.",
+          "Comprueba que Maggaphone lo acepta y que la huella coincide."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "archivo.*(enviado|aceptado)",
+            "archivo.*(verificado|hash-ok)"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        },
+        "telefono": {
+          "debe": [
+            "archivo.*recibido",
+            "archivo.*verificado"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B3-TF-MB",
+      "bloque": "B3",
+      "ronda": 3,
+      "titulo": "Archivo Maggaphone→MaggaBook con huella",
+      "aparatos": [
+        "telefono",
+        "mac"
+      ],
+      "antena": "malla",
+      "par": "telefono→mac",
+      "pasos": [
+        "[Persona] Envía un archivo pequeño de Maggaphone a MaggaBook por la malla.",
+        "[Persona] Comprueba que MaggaBook lo acepta y que la huella coincide.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un archivo pequeño de Maggaphone a MaggaBook por la malla.",
+          "Comprueba que MaggaBook lo acepta y que la huella coincide."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "telefono": {
+          "debe": [
+            "archivo.*(enviado|aceptado)",
+            "archivo.*(verificado|hash-ok)"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "archivo.*recibido",
+            "archivo.*verificado"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B3-TF-MX",
+      "bloque": "B3",
+      "ronda": 3,
+      "titulo": "Archivo Maggaphone→Maggabox con huella",
+      "aparatos": [
+        "telefono",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "par": "telefono→maggabox",
+      "pasos": [
+        "[Persona] Envía un archivo pequeño de Maggaphone a Maggabox por la malla.",
+        "[Persona] Comprueba que Maggabox lo acepta y que la huella coincide.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un archivo pequeño de Maggaphone a Maggabox por la malla.",
+          "Comprueba que Maggabox lo acepta y que la huella coincide."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "telefono": {
+          "debe": [
+            "archivo.*(enviado|aceptado)",
+            "archivo.*(verificado|hash-ok)"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "archivo.*recibido",
+            "archivo.*verificado"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B3-TF-TB",
+      "bloque": "B3",
+      "ronda": 3,
+      "titulo": "Archivo Maggaphone→Maggaboard con huella",
+      "aparatos": [
+        "telefono",
+        "tableta"
+      ],
+      "antena": "malla",
+      "par": "telefono→tableta",
+      "pasos": [
+        "[Persona] Envía un archivo pequeño de Maggaphone a Maggaboard por la malla.",
+        "[Persona] Comprueba que Maggaboard lo acepta y que la huella coincide.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Envía un archivo pequeño de Maggaphone a Maggaboard por la malla.",
+          "Comprueba que Maggaboard lo acepta y que la huella coincide."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "telefono": {
+          "debe": [
+            "archivo.*(enviado|aceptado)",
+            "archivo.*(verificado|hash-ok)"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "archivo.*recibido",
+            "archivo.*verificado"
+          ],
+          "no_debe": [
+            "archivo.*fallo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B4-MB-MX",
+      "bloque": "B4",
+      "ronda": 4,
+      "titulo": "Control remoto MaggaBook→Maggabox",
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "par": "mac→maggabox",
+      "pasos": [
+        "[Persona] En Maggabox, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggabox, acepta al controlador MaggaBook cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de MaggaBook hacia Maggabox (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggabox, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggabox, acepta al controlador MaggaBook cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "mac",
+            "destino": "maggabox",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "prueba-control fin id=\\S+ (destino=\\S+ dur=\\d+ resultado=ok|ok=true)"
+          ],
+          "no_debe": [
+            "prueba-fin id=\\S+ resultado=fallo"
+          ]
+        },
+        "maggabox": {
+          "debe": [],
+          "debe_nativo": [
+            "nivel=(controlar|ver) alcance=(total|protegido)[^\\n]*\\\"ev\\\":\\\"sesion-abierta\\\""
+          ],
+          "no_debe": [
+            "motivo=(sin-indicador-nativo|pausa-local)[^\\n]*\\\"ev\\\":\\\"sesion-rechazada\\\""
+          ]
+        }
+      }
+    },
+    {
+      "id": "B4-MB-TB",
+      "bloque": "B4",
+      "ronda": 4,
+      "titulo": "Control remoto MaggaBook→Maggaboard",
+      "aparatos": [
+        "mac",
+        "tableta"
+      ],
+      "antena": "malla",
+      "par": "mac→tableta",
+      "pasos": [
+        "[Persona] En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaboard, acepta al controlador MaggaBook cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de MaggaBook hacia Maggaboard (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaboard, acepta al controlador MaggaBook cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "mac",
+            "destino": "tableta",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "prueba-control fin id=\\S+ (destino=\\S+ dur=\\d+ resultado=ok|ok=true)"
+          ],
+          "no_debe": [
+            "prueba-fin id=\\S+ resultado=fallo"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "control-aviso .*estado=abierta",
+            "control-sesion · inicio de=\\S+ nivel=(controlar|ver)"
+          ],
+          "no_debe": [
+            "motivo=(sin-indicador-nativo|pausa-local)[^\\n]*\\\"ev\\\":\\\"sesion-rechazada\\\""
+          ]
+        }
+      }
+    },
+    {
+      "id": "B4-MB-TF",
+      "bloque": "B4",
+      "ronda": 4,
+      "titulo": "Control remoto MaggaBook→Maggaphone",
+      "aparatos": [
+        "mac",
+        "telefono"
+      ],
+      "antena": "malla",
+      "par": "mac→telefono",
+      "pasos": [
+        "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaphone, acepta al controlador MaggaBook cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de MaggaBook hacia Maggaphone (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaphone, acepta al controlador MaggaBook cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "mac",
+            "destino": "telefono",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "prueba-control fin id=\\S+ (destino=\\S+ dur=\\d+ resultado=ok|ok=true)"
+          ],
+          "no_debe": [
+            "prueba-fin id=\\S+ resultado=fallo"
+          ]
+        },
+        "telefono": {
+          "debe": [
+            "control-aviso .*estado=abierta",
+            "control-sesion · inicio de=\\S+ nivel=(controlar|ver)"
+          ],
+          "no_debe": [
+            "motivo=(sin-indicador-nativo|pausa-local)[^\\n]*\\\"ev\\\":\\\"sesion-rechazada\\\""
+          ]
+        }
+      }
+    },
+    {
+      "id": "B4-MX-MB",
+      "bloque": "B4",
+      "ronda": 4,
+      "titulo": "Control remoto Maggabox→MaggaBook",
+      "aparatos": [
+        "maggabox",
+        "mac"
+      ],
+      "antena": "malla",
+      "par": "maggabox→mac",
+      "pasos": [
+        "[Persona] En MaggaBook, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En MaggaBook, acepta al controlador Maggabox cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de Maggabox hacia MaggaBook (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En MaggaBook, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En MaggaBook, acepta al controlador Maggabox cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "maggabox",
+            "destino": "mac",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "prueba-control fin id=\\S+ (destino=\\S+ dur=\\d+ resultado=ok|ok=true)"
+          ],
+          "no_debe": [
+            "prueba-fin id=\\S+ resultado=fallo"
+          ]
+        },
+        "mac": {
+          "debe": [],
+          "debe_nativo": [
+            "nivel=(controlar|ver) alcance=(total|protegido)[^\\n]*\\\"ev\\\":\\\"sesion-abierta\\\""
+          ],
+          "no_debe": [
+            "motivo=(sin-indicador-nativo|pausa-local)[^\\n]*\\\"ev\\\":\\\"sesion-rechazada\\\""
+          ]
+        }
+      }
+    },
+    {
+      "id": "B4-MX-TB",
+      "bloque": "B4",
+      "ronda": 4,
+      "titulo": "Control remoto Maggabox→Maggaboard",
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "malla",
+      "par": "maggabox→tableta",
+      "pasos": [
+        "[Persona] En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaboard, acepta al controlador Maggabox cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de Maggabox hacia Maggaboard (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaboard, acepta al controlador Maggabox cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "maggabox",
+            "destino": "tableta",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "prueba-control fin id=\\S+ (destino=\\S+ dur=\\d+ resultado=ok|ok=true)"
+          ],
+          "no_debe": [
+            "prueba-fin id=\\S+ resultado=fallo"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "control-aviso .*estado=abierta",
+            "control-sesion · inicio de=\\S+ nivel=(controlar|ver)"
+          ],
+          "no_debe": [
+            "motivo=(sin-indicador-nativo|pausa-local)[^\\n]*\\\"ev\\\":\\\"sesion-rechazada\\\""
+          ]
+        }
+      }
+    },
+    {
+      "id": "B4-MX-TF",
+      "bloque": "B4",
+      "ronda": 4,
+      "titulo": "Control remoto Maggabox→Maggaphone",
+      "aparatos": [
+        "maggabox",
+        "telefono"
+      ],
+      "antena": "malla",
+      "par": "maggabox→telefono",
+      "pasos": [
+        "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaphone, acepta al controlador Maggabox cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de Maggabox hacia Maggaphone (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaphone, acepta al controlador Maggabox cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "maggabox",
+            "destino": "telefono",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "prueba-control fin id=\\S+ (destino=\\S+ dur=\\d+ resultado=ok|ok=true)"
+          ],
+          "no_debe": [
+            "prueba-fin id=\\S+ resultado=fallo"
+          ]
+        },
+        "telefono": {
+          "debe": [
+            "control-aviso .*estado=abierta",
+            "control-sesion · inicio de=\\S+ nivel=(controlar|ver)"
+          ],
+          "no_debe": [
+            "motivo=(sin-indicador-nativo|pausa-local)[^\\n]*\\\"ev\\\":\\\"sesion-rechazada\\\""
+          ]
+        }
+      }
+    },
+    {
+      "id": "B4-TB-MB",
+      "bloque": "B4",
+      "ronda": 4,
+      "titulo": "Control remoto Maggaboard→MaggaBook",
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
+      "antena": "malla",
+      "par": "tableta→mac",
+      "pasos": [
+        "[Persona] En MaggaBook, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En MaggaBook, acepta al controlador Maggaboard cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de Maggaboard hacia MaggaBook (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En MaggaBook, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En MaggaBook, acepta al controlador Maggaboard cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "tableta",
+            "destino": "mac",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "prueba-control fin id=\\S+ (destino=\\S+ dur=\\d+ resultado=ok|ok=true)"
+          ],
+          "no_debe": [
+            "prueba-fin id=\\S+ resultado=fallo"
+          ]
+        },
+        "mac": {
+          "debe": [],
+          "debe_nativo": [
+            "nivel=(controlar|ver) alcance=(total|protegido)[^\\n]*\\\"ev\\\":\\\"sesion-abierta\\\""
+          ],
+          "no_debe": [
+            "motivo=(sin-indicador-nativo|pausa-local)[^\\n]*\\\"ev\\\":\\\"sesion-rechazada\\\""
+          ]
+        }
+      }
+    },
+    {
+      "id": "B4-TB-MX",
+      "bloque": "B4",
+      "ronda": 4,
+      "titulo": "Control remoto Maggaboard→Maggabox",
+      "aparatos": [
+        "tableta",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "par": "tableta→maggabox",
+      "pasos": [
+        "[Persona] En Maggabox, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggabox, acepta al controlador Maggaboard cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de Maggaboard hacia Maggabox (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggabox, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggabox, acepta al controlador Maggaboard cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "tableta",
+            "destino": "maggabox",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "prueba-control fin id=\\S+ (destino=\\S+ dur=\\d+ resultado=ok|ok=true)"
+          ],
+          "no_debe": [
+            "prueba-fin id=\\S+ resultado=fallo"
+          ]
+        },
+        "maggabox": {
+          "debe": [],
+          "debe_nativo": [
+            "nivel=(controlar|ver) alcance=(total|protegido)[^\\n]*\\\"ev\\\":\\\"sesion-abierta\\\""
+          ],
+          "no_debe": [
+            "motivo=(sin-indicador-nativo|pausa-local)[^\\n]*\\\"ev\\\":\\\"sesion-rechazada\\\""
+          ]
+        }
+      }
+    },
+    {
+      "id": "B4-TB-TF",
+      "bloque": "B4",
+      "ronda": 4,
+      "titulo": "Control remoto Maggaboard→Maggaphone",
+      "aparatos": [
+        "tableta",
+        "telefono"
+      ],
+      "antena": "malla",
+      "par": "tableta→telefono",
+      "pasos": [
+        "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaphone, acepta al controlador Maggaboard cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de Maggaboard hacia Maggaphone (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaphone, acepta al controlador Maggaboard cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "tableta",
+            "destino": "telefono",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "prueba-control fin id=\\S+ (destino=\\S+ dur=\\d+ resultado=ok|ok=true)"
+          ],
+          "no_debe": [
+            "prueba-fin id=\\S+ resultado=fallo"
+          ]
+        },
+        "telefono": {
+          "debe": [
+            "control-aviso .*estado=abierta",
+            "control-sesion · inicio de=\\S+ nivel=(controlar|ver)"
+          ],
+          "no_debe": [
+            "motivo=(sin-indicador-nativo|pausa-local)[^\\n]*\\\"ev\\\":\\\"sesion-rechazada\\\""
+          ]
+        }
+      }
+    },
+    {
+      "id": "B4-TF-MB",
+      "bloque": "B4",
+      "ronda": 4,
+      "titulo": "Control remoto Maggaphone→MaggaBook",
+      "aparatos": [
+        "telefono",
+        "mac"
+      ],
+      "antena": "malla",
+      "par": "telefono→mac",
+      "pasos": [
+        "[Persona] En MaggaBook, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En MaggaBook, acepta al controlador Maggaphone cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de Maggaphone hacia MaggaBook (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En MaggaBook, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En MaggaBook, acepta al controlador Maggaphone cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "telefono",
+            "destino": "mac",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "telefono": {
+          "debe": [
+            "prueba-control fin id=\\S+ (destino=\\S+ dur=\\d+ resultado=ok|ok=true)"
+          ],
+          "no_debe": [
+            "prueba-fin id=\\S+ resultado=fallo"
+          ]
+        },
+        "mac": {
+          "debe": [],
+          "debe_nativo": [
+            "nivel=(controlar|ver) alcance=(total|protegido)[^\\n]*\\\"ev\\\":\\\"sesion-abierta\\\""
+          ],
+          "no_debe": [
+            "motivo=(sin-indicador-nativo|pausa-local)[^\\n]*\\\"ev\\\":\\\"sesion-rechazada\\\""
+          ]
+        }
+      }
+    },
+    {
+      "id": "B4-TF-MX",
+      "bloque": "B4",
+      "ronda": 4,
+      "titulo": "Control remoto Maggaphone→Maggabox",
+      "aparatos": [
+        "telefono",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "par": "telefono→maggabox",
+      "pasos": [
+        "[Persona] En Maggabox, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggabox, acepta al controlador Maggaphone cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de Maggaphone hacia Maggabox (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggabox, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggabox, acepta al controlador Maggaphone cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "telefono",
+            "destino": "maggabox",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "telefono": {
+          "debe": [
+            "prueba-control fin id=\\S+ (destino=\\S+ dur=\\d+ resultado=ok|ok=true)"
+          ],
+          "no_debe": [
+            "prueba-fin id=\\S+ resultado=fallo"
+          ]
+        },
+        "maggabox": {
+          "debe": [],
+          "debe_nativo": [
+            "nivel=(controlar|ver) alcance=(total|protegido)[^\\n]*\\\"ev\\\":\\\"sesion-abierta\\\""
+          ],
+          "no_debe": [
+            "motivo=(sin-indicador-nativo|pausa-local)[^\\n]*\\\"ev\\\":\\\"sesion-rechazada\\\""
+          ]
+        }
+      }
+    },
+    {
+      "id": "B4-TF-TB",
+      "bloque": "B4",
+      "ronda": 4,
+      "titulo": "Control remoto Maggaphone→Maggaboard",
+      "aparatos": [
+        "telefono",
+        "tableta"
+      ],
+      "antena": "malla",
+      "par": "telefono→tableta",
+      "pasos": [
+        "[Persona] En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+        "[Persona] En Maggaboard, acepta al controlador Maggaphone cuando lo pida.",
+        "[Dirección, sin manos] Lanza prueba-control de Maggaphone hacia Maggaboard (malla, 15 s).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
+          "En Maggaboard, acepta al controlador Maggaphone cuando lo pida."
+        ],
+        "direccion": [
+          {
+            "tipo": "prueba-control",
+            "origen": "telefono",
+            "destino": "tableta",
+            "duracion": 15000,
+            "fuente": "malla"
+          }
+        ]
+      },
+      "criterios": {
+        "telefono": {
+          "debe": [
+            "prueba-control fin id=\\S+ (destino=\\S+ dur=\\d+ resultado=ok|ok=true)"
+          ],
+          "no_debe": [
+            "prueba-fin id=\\S+ resultado=fallo"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "control-aviso .*estado=abierta",
+            "control-sesion · inicio de=\\S+ nivel=(controlar|ver)"
+          ],
+          "no_debe": [
+            "motivo=(sin-indicador-nativo|pausa-local)[^\\n]*\\\"ev\\\":\\\"sesion-rechazada\\\""
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-MB-MX",
+      "bloque": "B5",
+      "ronda": 5,
+      "titulo": "Llamada MaggaBook→Maggabox",
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "par": "mac→maggabox",
+      "pasos": [
+        "[Persona] Llama desde MaggaBook a Maggabox.",
+        "[Persona] Contesta en Maggabox y confirma que hay audio y vídeo.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Llama desde MaggaBook a Maggabox.",
+          "Contesta en Maggabox y confirma que hay audio y vídeo."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "llamada.*inicio",
+            "llamada.*(contestada|medio=(webrtc|enlace-datos))"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "llamada.*(senal-recibida|contestada)",
+            "llamada.*medio=(webrtc|enlace-datos)"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-MB-TB",
+      "bloque": "B5",
+      "ronda": 5,
+      "titulo": "Llamada MaggaBook→Maggaboard",
+      "aparatos": [
+        "mac",
+        "tableta"
+      ],
+      "antena": "malla",
+      "par": "mac→tableta",
+      "pasos": [
+        "[Persona] Llama desde MaggaBook a Maggaboard.",
+        "[Persona] Contesta en Maggaboard y confirma que hay audio y vídeo.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Llama desde MaggaBook a Maggaboard.",
+          "Contesta en Maggaboard y confirma que hay audio y vídeo."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "llamada.*inicio",
+            "llamada.*(contestada|medio=(webrtc|enlace-datos))"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "llamada.*(senal-recibida|contestada)",
+            "llamada.*medio=(webrtc|enlace-datos)"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-MB-TF",
+      "bloque": "B5",
+      "ronda": 5,
+      "titulo": "Llamada MaggaBook→Maggaphone",
+      "aparatos": [
+        "mac",
+        "telefono"
+      ],
+      "antena": "malla",
+      "par": "mac→telefono",
+      "pasos": [
+        "[Persona] Llama desde MaggaBook a Maggaphone.",
+        "[Persona] Contesta en Maggaphone y confirma que hay audio y vídeo.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Llama desde MaggaBook a Maggaphone.",
+          "Contesta en Maggaphone y confirma que hay audio y vídeo."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "mac": {
+          "debe": [
+            "llamada.*inicio",
+            "llamada.*(contestada|medio=(webrtc|enlace-datos))"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        },
+        "telefono": {
+          "debe": [
+            "llamada.*(senal-recibida|contestada)",
+            "llamada.*medio=(webrtc|enlace-datos)"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-MX-MB",
+      "bloque": "B5",
+      "ronda": 5,
+      "titulo": "Llamada Maggabox→MaggaBook",
+      "aparatos": [
+        "maggabox",
+        "mac"
+      ],
+      "antena": "malla",
+      "par": "maggabox→mac",
+      "pasos": [
+        "[Persona] Llama desde Maggabox a MaggaBook.",
+        "[Persona] Contesta en MaggaBook y confirma que hay audio y vídeo.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Llama desde Maggabox a MaggaBook.",
+          "Contesta en MaggaBook y confirma que hay audio y vídeo."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "llamada.*inicio",
+            "llamada.*(contestada|medio=(webrtc|enlace-datos))"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "llamada.*(senal-recibida|contestada)",
+            "llamada.*medio=(webrtc|enlace-datos)"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-MX-TB",
+      "bloque": "B5",
+      "ronda": 5,
+      "titulo": "Llamada Maggabox→Maggaboard",
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "malla",
+      "par": "maggabox→tableta",
+      "pasos": [
+        "[Persona] Llama desde Maggabox a Maggaboard.",
+        "[Persona] Contesta en Maggaboard y confirma que hay audio y vídeo.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Llama desde Maggabox a Maggaboard.",
+          "Contesta en Maggaboard y confirma que hay audio y vídeo."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "llamada.*inicio",
+            "llamada.*(contestada|medio=(webrtc|enlace-datos))"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "llamada.*(senal-recibida|contestada)",
+            "llamada.*medio=(webrtc|enlace-datos)"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-MX-TF",
+      "bloque": "B5",
+      "ronda": 5,
+      "titulo": "Llamada Maggabox→Maggaphone",
+      "aparatos": [
+        "maggabox",
+        "telefono"
+      ],
+      "antena": "malla",
+      "par": "maggabox→telefono",
+      "pasos": [
+        "[Persona] Llama desde Maggabox a Maggaphone.",
+        "[Persona] Contesta en Maggaphone y confirma que hay audio y vídeo.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Llama desde Maggabox a Maggaphone.",
+          "Contesta en Maggaphone y confirma que hay audio y vídeo."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "llamada.*inicio",
+            "llamada.*(contestada|medio=(webrtc|enlace-datos))"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        },
+        "telefono": {
+          "debe": [
+            "llamada.*(senal-recibida|contestada)",
+            "llamada.*medio=(webrtc|enlace-datos)"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-TB-MB",
+      "bloque": "B5",
+      "ronda": 5,
+      "titulo": "Llamada Maggaboard→MaggaBook",
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
+      "antena": "malla",
+      "par": "tableta→mac",
+      "pasos": [
+        "[Persona] Llama desde Maggaboard a MaggaBook.",
+        "[Persona] Contesta en MaggaBook y confirma que hay audio y vídeo.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Llama desde Maggaboard a MaggaBook.",
+          "Contesta en MaggaBook y confirma que hay audio y vídeo."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "llamada.*inicio",
+            "llamada.*(contestada|medio=(webrtc|enlace-datos))"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "llamada.*(senal-recibida|contestada)",
+            "llamada.*medio=(webrtc|enlace-datos)"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-TB-MX",
+      "bloque": "B5",
+      "ronda": 5,
+      "titulo": "Llamada Maggaboard→Maggabox",
+      "aparatos": [
+        "tableta",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "par": "tableta→maggabox",
+      "pasos": [
+        "[Persona] Llama desde Maggaboard a Maggabox.",
+        "[Persona] Contesta en Maggabox y confirma que hay audio y vídeo.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Llama desde Maggaboard a Maggabox.",
+          "Contesta en Maggabox y confirma que hay audio y vídeo."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "llamada.*inicio",
+            "llamada.*(contestada|medio=(webrtc|enlace-datos))"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "llamada.*(senal-recibida|contestada)",
+            "llamada.*medio=(webrtc|enlace-datos)"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-TB-TF",
+      "bloque": "B5",
+      "ronda": 5,
+      "titulo": "Llamada Maggaboard→Maggaphone",
+      "aparatos": [
+        "tableta",
+        "telefono"
+      ],
+      "antena": "malla",
+      "par": "tableta→telefono",
+      "pasos": [
+        "[Persona] Llama desde Maggaboard a Maggaphone.",
+        "[Persona] Contesta en Maggaphone y confirma que hay audio y vídeo.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Llama desde Maggaboard a Maggaphone.",
+          "Contesta en Maggaphone y confirma que hay audio y vídeo."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "llamada.*inicio",
+            "llamada.*(contestada|medio=(webrtc|enlace-datos))"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        },
+        "telefono": {
+          "debe": [
+            "llamada.*(senal-recibida|contestada)",
+            "llamada.*medio=(webrtc|enlace-datos)"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-TF-MB",
+      "bloque": "B5",
+      "ronda": 5,
+      "titulo": "Llamada Maggaphone→MaggaBook",
+      "aparatos": [
+        "telefono",
+        "mac"
+      ],
+      "antena": "malla",
+      "par": "telefono→mac",
+      "pasos": [
+        "[Persona] Llama desde Maggaphone a MaggaBook.",
+        "[Persona] Contesta en MaggaBook y confirma que hay audio y vídeo.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Llama desde Maggaphone a MaggaBook.",
+          "Contesta en MaggaBook y confirma que hay audio y vídeo."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "telefono": {
+          "debe": [
+            "llamada.*inicio",
+            "llamada.*(contestada|medio=(webrtc|enlace-datos))"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "llamada.*(senal-recibida|contestada)",
+            "llamada.*medio=(webrtc|enlace-datos)"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-TF-MX",
+      "bloque": "B5",
+      "ronda": 5,
+      "titulo": "Llamada Maggaphone→Maggabox",
+      "aparatos": [
+        "telefono",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "par": "telefono→maggabox",
+      "pasos": [
+        "[Persona] Llama desde Maggaphone a Maggabox.",
+        "[Persona] Contesta en Maggabox y confirma que hay audio y vídeo.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Llama desde Maggaphone a Maggabox.",
+          "Contesta en Maggabox y confirma que hay audio y vídeo."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "telefono": {
+          "debe": [
+            "llamada.*inicio",
+            "llamada.*(contestada|medio=(webrtc|enlace-datos))"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "llamada.*(senal-recibida|contestada)",
+            "llamada.*medio=(webrtc|enlace-datos)"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-TF-TB",
+      "bloque": "B5",
+      "ronda": 5,
+      "titulo": "Llamada Maggaphone→Maggaboard",
+      "aparatos": [
+        "telefono",
+        "tableta"
+      ],
+      "antena": "malla",
+      "par": "telefono→tableta",
+      "pasos": [
+        "[Persona] Llama desde Maggaphone a Maggaboard.",
+        "[Persona] Contesta en Maggaboard y confirma que hay audio y vídeo.",
+        "[Dirección] Aún no hay orden automática para esta prueba: la lanza la persona (ver Persona).",
+        "[Dirección, sin manos] Recoge los registros de las neuronas, evalúa los criterios y cierra con el resultado."
+      ],
+      "manos": {
+        "persona": [
+          "Llama desde Maggaphone a Maggaboard.",
+          "Contesta en Maggaboard y confirma que hay audio y vídeo."
+        ],
+        "direccion": [],
+        "pendiente_automatizar": true
+      },
+      "criterios": {
+        "telefono": {
+          "debe": [
+            "llamada.*inicio",
+            "llamada.*(contestada|medio=(webrtc|enlace-datos))"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "llamada.*(senal-recibida|contestada)",
+            "llamada.*medio=(webrtc|enlace-datos)"
+          ],
+          "no_debe": [
+            "llamada.*fin.*sin-enlace"
+          ]
+        }
+      }
+    }
+  ]
+}

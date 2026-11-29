@@ -30,6 +30,8 @@ export interface SavedResource {
     title: string;
     url?: string;
     origin?: string;
+    /** Texto completo cuando lo guardado es un fragmento (menú de selección, SEL1128). */
+    content?: string;
     savedAt: number;
 }
 
@@ -140,8 +142,10 @@ function makeId(prefix: string): string {
 }
 
 /** Clave de deduplicación: misma url+título => misma Entidad Única. */
-function dedupKey(r: { url?: string; title: string }): string {
-    return `${(r.url ?? "").trim().toLowerCase()}::${r.title.trim().toLowerCase()}`;
+function dedupKey(r: { url?: string; title: string; content?: string }): string {
+    const base = `${(r.url ?? "").trim().toLowerCase()}::${r.title.trim().toLowerCase()}`;
+    // Dos fragmentos con el mismo arranque pero distinto texto son entidades distintas.
+    return r.content ? `${base}::${r.content.trim().toLowerCase()}` : base;
 }
 
 // ── API imperativa (utilizable desde fuera de React) ─────────────
@@ -163,6 +167,7 @@ export function saveResource(r: {
     title: string;
     url?: string;
     origin?: string;
+    content?: string;
 }): void {
     const current = readSavedSnapshot();
     const key = dedupKey(r);
@@ -173,6 +178,7 @@ export function saveResource(r: {
         title: r.title,
         url: r.url,
         origin: r.origin,
+        ...(r.content ? { content: r.content } : {}),
         savedAt: Date.now(),
     };
     writeSaved([entry, ...current]);
@@ -224,7 +230,7 @@ function subscribe(callback: () => void): () => void {
 // ── Hooks ────────────────────────────────────────────────────────
 export interface UseSavedLibrary {
     items: SavedResource[];
-    save: (r: { id?: string; kind: string; title: string; url?: string; origin?: string }) => void;
+    save: (r: { id?: string; kind: string; title: string; url?: string; origin?: string; content?: string }) => void;
     remove: (id: string) => void;
 }
 

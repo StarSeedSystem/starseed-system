@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
 """Modo SOMBRA del «envío automático inteligente» (INV1025Q · §4 · R2).
-Para cada propuesta que Alex ya decidió, calcula qué HABRÍA hecho el automático
+Para cada propuesta que Maggasukha ya decidió, calcula qué HABRÍA hecho el automático
 con la regla del piloto (nivel bajo, solo correo-propio, 3 al día, sin supresión;
 Jev solo veta con p ≥ 0,8) SIN enviar nada y SIN función de envío, y lo anota en
 `~/.starseed/alcance/sombra.jsonl`. `informe(ahora)` compara con las decisiones
 reales y escribe `validacion.json`; `validado: true` SOLO marca el informe: el
-ajuste lo activa Alex tras leerlo escribiendo ACTIVAR — nada enciende ni apaga.
+ajuste lo activa Maggasukha tras leerlo escribiendo ACTIVAR — nada enciende ni apaga.
 """
 from __future__ import annotations
 import json, os
@@ -33,7 +33,7 @@ def decidir(p, enviados_hoy=0, suprimido=False, ajuste=None, veto=False):
 
 
 def linea(f, v, ahora):
-    """Una clave de sombra.jsonl: cálculo + decisión real de Alex. PURA."""
+    """Una clave de sombra.jsonl: cálculo + decisión real de Maggasukha. PURA."""
     f = f if isinstance(f, dict) else {}
     return {"t": R._iso(ahora), "id": R._limpio(f.get("id"), 120), "medio": R._norm(f.get("medio")),
             "nivel": R._norm(f.get("nivel")), "habria": v["habria"], "motivo": v["motivo"],
@@ -86,7 +86,7 @@ def validar(lineas, ahora):
             "incidencias": {"total": len(incidencias), "max": 0, "ids": [l.get("id") for l in incidencias]},
             "tasa_respuesta": {"automatica_pct": auto, "manual_pct": manual, "no_peor": no_peor},
             "piloto": dict(PILOTO),
-            "nota": "«validado» solo marca este informe: activar el ajuste lo hace Alex escribiendo ACTIVAR. Nada se envía en sombra."}
+            "nota": "«validado» solo marca este informe: activar el ajuste lo hace Maggasukha escribiendo ACTIVAR. Nada se envía en sombra."}
 
 
 def informe(ahora=None, home=None, escribir=True):

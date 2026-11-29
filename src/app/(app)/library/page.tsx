@@ -596,6 +596,10 @@ function SavedResourceCard({
 
       {url && <FilePreview file={{ url, name: title, type: resource.kind } as FileLike} context="library" actions={false} compact />}
 
+      {resource.content && (
+        <p className="line-clamp-4 whitespace-pre-wrap text-xs leading-relaxed text-gray-300">{resource.content}</p>
+      )}
+
       <div className="flex flex-wrap items-center gap-2 mt-auto">
         <Button size="sm" className="gap-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer" onClick={handleUseInCanvas}>
           <LayoutTemplate className="w-3.5 h-3.5" /> Usar en lienzo

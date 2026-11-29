@@ -7,6 +7,7 @@
  * una señal—: lo que pulsas en el mapa se abre en la lista y viceversa.
  */
 
+import { LimiteDeFallo } from "@/components/sistema/limite-de-fallo"; // SEN1128
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, CircleAlert, Info, Loader2, SlidersHorizontal } from "lucide-react";
@@ -318,6 +319,7 @@ export function ContenidoMapa({ vista, prefs, onPrefs, reducido, compacto, onOpe
         {/* Lista ⇄ ficha */}
         <aside ref={lateral} className="min-w-0 min-h-0 w-full max-w-full space-y-2 lg:h-[480px] lg:overflow-y-auto lg:pr-1" aria-label="Señales y ficha">
           {editando && (
+            <LimiteDeFallo seccion="senales/ajustes-centro">
             <AjustesNeurona
               centro={centro}
               neuronaId={yo.neuronaId}
@@ -325,6 +327,7 @@ export function ContenidoMapa({ vista, prefs, onPrefs, reducido, compacto, onOpe
               onVerPublicos={(verPublicos) => onPrefs({ verPublicos })}
               onNombre={setNombreLocal}
             />
+            </LimiteDeFallo>
           )}
           {seleccionId === "yo" ? (
             <FichaPanel ficha={fichaDeYo(yo, oidasTotal, centro)} color="#38bdf8" onCerrar={cerrar} onVolver={cerrar} textoVolver="Todas las señales" />
@@ -361,6 +364,7 @@ export function ContenidoMapa({ vista, prefs, onPrefs, reducido, compacto, onOpe
                     ? `${visibles.length} ${visibles.length === 1 ? "señal" : "señales"}, de mejor a peor calidad`
                     : `${visibles.length} de ${resumen.total} señales con estos filtros`}
               </p>
+              <LimiteDeFallo seccion="senales/lista">
               <ListaSenales
                 senales={visibles}
                 vivo={vivo}
@@ -373,6 +377,7 @@ export function ContenidoMapa({ vista, prefs, onPrefs, reducido, compacto, onOpe
                 onApuntar={setApuntadaId}
                 hayFiltros={resumen.total > 0}
               />
+              </LimiteDeFallo>
             </div>
           )}
         </aside>

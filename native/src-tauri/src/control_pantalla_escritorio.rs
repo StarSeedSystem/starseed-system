@@ -90,8 +90,8 @@ pub fn prioridad_orden(nombre: &str) -> u8 {
 }
 
 struct Activa {
-    ancho: u32,
-    alto: u32,
+    ancho: Arc<AtomicU32>,
+    alto: Arc<AtomicU32>,
     desde: std::time::Instant,
     parar: Arc<AtomicBool>,
     cuadros: Arc<AtomicU32>,
@@ -127,6 +127,38 @@ fn plataforma_captura_fallida() -> (&'static str, &'static str) {
     ("sin-servicio", crate::control_escritorio_linux_logica::FALTA_X11)
 }
 
+/// La respuesta de `pantalla-iniciar`: INSTANTE, con el tamaño si ya se conoce (0 = aún no) y el estado «iniciandose» mientras
+/// no haya primer cuadro. La web espera ese primer cuadro hasta 30 s (CTL1128L).
+pub fn respuesta_inicio(ancho: u32, alto: u32) -> Value {
+    let estado = if ancho == 0 || alto == 0 { "iniciandose" } else { "lista" };
+    json!({ "ok": true, "fuente": "proyeccion", "ancho": ancho, "alto": alto, "giro": 0, "estado": estado })
+}
+
+static TAMANO_PRECALENTADO: Mutex<Option<(u32, u32)>> = Mutex::new(None);
+static PRECALENTANDO: AtomicBool = AtomicBool::new(false);
+
+fn tamano_precalentado() -> Option<(u32, u32)> {
+    *TAMANO_PRECALENTADO.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// CTL1128L: calienta la captura al ABRIR la sesión (no al pedir la pantalla): una captura pequeña que arranca el servidor
+/// gráfico/XShm y deja el tamaño real. Un solo hilo a la vez; cada paso lleva su marca de tiempo en el registro.
+pub fn precalentar() {
+    if PRECALENTANDO.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let _ = std::thread::Builder::new().name("control-precalentar".into()).spawn(|| {
+        reiniciar_via();
+        let t0 = std::time::Instant::now();
+        let r = capturar_cuadro(l::LADO_MIN, 40, 0, None);
+        crate::ble::nota(None, "control-pantalla", &format!("marca paso=precalentar ms={} via={} ok={}", t0.elapsed().as_millis(), via_actual(), if r.is_some() { "si" } else { "no" }));
+        if let Some(c) = r {
+            *TAMANO_PRECALENTADO.lock().unwrap_or_else(|e| e.into_inner()) = Some((c.ancho, c.alto));
+        }
+        PRECALENTANDO.store(false, Ordering::SeqCst);
+    });
+}
+
 /// `control_pantalla_iniciar` en macOS y Linux.
 pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value {
     use crate::control_neuronas::{de_de_sesion, puerta_sesion, ModoPuerta};
@@ -147,36 +179,68 @@ pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value 
         return json!({ "ok": false, "motivo": "sin-servicio" });
     }
     if let Some(a) = activa().as_ref() {
-        return json!({ "ok": true, "fuente": "proyeccion", "ancho": a.ancho, "alto": a.alto, "giro": 0 });
+        return respuesta_inicio(a.ancho.load(Ordering::SeqCst), a.alto.load(Ordering::SeqCst));
     }
     let lado = lado.clamp(l::LADO_MIN, l::LADO_MAX);
     let calidad = l::calidad_jpeg(calidad);
     parar_interno(app); // una captura compartida a la vez
-    reiniciar_via();
-    // El primer cuadro se hace aquí para decir el tamaño real y para fallar con verdad si el sistema no deja capturar.
-    let Some(primero) = capturar_cuadro(lado, calidad, 1, None) else {
-        let (motivo, falta) = plataforma_captura_fallida();
-        nota_sin_pantalla(motivo, falta);
-        return json!({ "ok": false, "motivo": motivo, "falta": [falta] });
-    };
-    let (ancho, alto) = (primero.ancho, primero.alto);
-    let huella_inicial = primero.huella;
-    *buffer() = primero.jpeg;
-    ULTIMO_NUMERO.store(1, Ordering::SeqCst);
+    // CTL1128L: NO se captura aquí. En Linux el primer cuadro tardó 18 s y la orden caducaba a los 15 s en quien controla:
+    // se contesta ya con «iniciándose» y el primer cuadro sale en el hilo, con marcas de tiempo por paso en el registro.
+    // La vía precalentada al abrir la sesión se conserva (no se reinicia aquí).
+    let (ancho, alto) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
+    match tamano_precalentado() {
+        Some((w, h)) => {
+            ancho.store(w, Ordering::SeqCst);
+            alto.store(h, Ordering::SeqCst);
+        }
+        None => reiniciar_via(),
+    }
+    ULTIMO_NUMERO.store(0, Ordering::SeqCst);
     ULTIMA_ENTREGA_MS.store(0, Ordering::Relaxed);
     RETARDO_RECEPTOR_MS.store(0, Ordering::Relaxed);
     PERIODO_CAPTURA_MS.store(q::PERIODO_OBJETIVO_MS, Ordering::Relaxed);
     ENTREGAS_CONTADOR.store(0, Ordering::Relaxed);
     let parar = Arc::new(AtomicBool::new(false));
-    let cuadros = Arc::new(AtomicU32::new(1));
+    let cuadros = Arc::new(AtomicU32::new(0));
     {
         let (parar, cuadros, app2) = (parar.clone(), cuadros.clone(), app.clone());
+        let (ancho_h, alto_h) = (ancho.clone(), alto.clone());
         std::thread::Builder::new()
             .name("control-pantalla-mac".into())
             .spawn(move || {
                 let mut ritmo = q::Ritmo::nuevo(lado, calidad);
-                let mut huella_previa = huella_inicial;
+                let t_hilo = std::time::Instant::now();
+                let mut huella_previa = None;
                 let mut entregas_vistas = 0u64;
+                // Primer cuadro: se reintenta (el servidor gráfico puede tardar) y cada intento deja su marca de tiempo.
+                let mut intento = 0u32;
+                loop {
+                    if parar.load(Ordering::SeqCst) || !crate::control_neuronas::sesion_viva() {
+                        return;
+                    }
+                    intento += 1;
+                    let t1 = std::time::Instant::now();
+                    let primero = capturar_cuadro(lado, calidad, 1, None);
+                    let (ms, desde) = (t1.elapsed().as_millis(), t_hilo.elapsed().as_millis());
+                    crate::ble::nota(None, "control-pantalla", &format!("marca paso=primer-cuadro intento={intento} ms={ms} desde_inicio_ms={desde} ok={}", if primero.is_some() { "si" } else { "no" }));
+                    match primero {
+                        Some(c) => {
+                            ancho_h.store(c.ancho, Ordering::SeqCst);
+                            alto_h.store(c.alto, Ordering::SeqCst);
+                            huella_previa = c.huella;
+                            *buffer() = c.jpeg;
+                            cuadros.store(1, Ordering::SeqCst);
+                            ULTIMO_NUMERO.store(1, Ordering::SeqCst);
+                            break;
+                        }
+                        None if intento >= 3 => {
+                            let (motivo, falta) = plataforma_captura_fallida();
+                            nota_sin_pantalla(motivo, falta);
+                            return;
+                        }
+                        None => std::thread::sleep(std::time::Duration::from_millis(500)),
+                    }
+                }
                 while !parar.load(Ordering::SeqCst) {
                     if !crate::control_neuronas::sesion_viva() {
                         break;
@@ -238,15 +302,16 @@ pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value 
             })
             .ok();
     }
-    *activa() = Some(Activa { ancho, alto, desde: std::time::Instant::now(), parar, cuadros });
+    *activa() = Some(Activa { ancho: ancho.clone(), alto: alto.clone(), desde: std::time::Instant::now(), parar, cuadros });
     let via = via_actual();
-    crate::ble::nota(None, "control-pantalla", &format!("inicio fuente={FUENTE_REGISTRO} via={via} ancho={ancho} alto={alto} fps=-"));
+    let (an, al) = (ancho.load(Ordering::SeqCst), alto.load(Ordering::SeqCst));
+    crate::ble::nota(None, "control-pantalla", &format!("inicio fuente={FUENTE_REGISTRO} via={via} ancho={an} alto={al} estado={} fps=-", if an == 0 { "iniciandose" } else { "lista" }));
     if let Some(fluida) = via_fluida() {
         crate::ble::nota(None, "control-pantalla", &format!("fluida-lista via={fluida}"));
     }
-    crate::control_neuronas::anotar_k(app, "pantalla-iniciada", &format!("fuente={FUENTE_REGISTRO} via={via} ancho={ancho} alto={alto}"));
+    crate::control_neuronas::anotar_k(app, "pantalla-iniciada", &format!("fuente={FUENTE_REGISTRO} via={via} ancho={an} alto={al}"));
     // La web solo conoce dos valores de `fuente`; la captura de pantalla completa es la de «proyeccion».
-    json!({ "ok": true, "fuente": "proyeccion", "ancho": ancho, "alto": alto, "giro": 0 })
+    respuesta_inicio(an, al)
 }
 
 /// `control_pantalla_cuadro` en macOS: el cuadro más nuevo que `desde`, o cero bytes.
@@ -288,8 +353,8 @@ pub fn parar_interno(app: &AppHandle) {
     let seg = a.desde.elapsed().as_secs_f64().max(0.001);
     let linea = format!(
         "fin fuente={FUENTE_REGISTRO} ancho={} alto={} fps={:.1} via={} retardo_ms={}",
-        a.ancho,
-        a.alto,
+        a.ancho.load(Ordering::SeqCst),
+        a.alto.load(Ordering::SeqCst),
         f64::from(a.cuadros.load(Ordering::SeqCst)) / seg,
         via_actual(),
         RETARDO_RECEPTOR_MS.load(Ordering::Relaxed)
@@ -308,6 +373,14 @@ mod pruebas {
         assert_eq!(FUENTE_REGISTRO, "linux-pantalla");
         #[cfg(not(target_os = "linux"))]
         assert_eq!(FUENTE_REGISTRO, "mac-pantalla");
+    }
+
+    #[test]
+    fn ctl1128l_pantalla_iniciar_contesta_iniciandose_sin_tamano_y_lista_con_el() {
+        assert_eq!(respuesta_inicio(0, 0)["estado"], "iniciandose");
+        assert_eq!(respuesta_inicio(0, 0)["ok"], true);
+        assert_eq!(respuesta_inicio(1280, 720)["estado"], "lista");
+        assert_eq!(respuesta_inicio(1280, 720)["ancho"], 1280);
     }
 
     #[test]

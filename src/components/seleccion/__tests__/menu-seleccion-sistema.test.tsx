@@ -1,0 +1,217 @@
+import { act, cleanup, createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import "@testing-library/jest-dom/vitest";
+
+const push = vi.fn();
+const speak = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/components/aurora/aurora-provider", () => ({
+  useAurora: () => ({ speak, activePersonality: undefined }),
+}));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), message: vi.fn() } }));
+
+import { MenuSeleccionSistema } from "../menu-seleccion-sistema";
+import { MenuTexto } from "@/components/traduccion/menu-texto";
+import { getSaved } from "@/lib/library-store";
+import { tomarTextoPendiente } from "@/lib/seleccion/puente-astraura";
+
+const RECT = { top: 120, bottom: 140, left: 40, right: 240, width: 200, height: 20, x: 40, y: 120, toJSON: () => ({}) };
+
+beforeEach(() => {
+  push.mockReset();
+  speak.mockReset();
+  localStorage.clear();
+  tomarTextoPendiente();
+  // jsdom no calcula cajas: se fija una para que el menú sepa dónde ponerse.
+  (Range.prototype as unknown as { getBoundingClientRect: () => typeof RECT }).getBoundingClientRect = () => RECT;
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: vi.fn().mockResolvedValue(undefined), readText: vi.fn().mockResolvedValue("PEGADO") },
+  });
+  Object.defineProperty(navigator, "share", { configurable: true, value: vi.fn().mockResolvedValue(undefined) });
+});
+
+afterEach(() => {
+  cleanup();
+  document.body.textContent = "";
+  document.getSelection()?.removeAllRanges();
+});
+
+function seleccionarParrafo(texto = "La malla cristalina une las neuronas") {
+  const p = document.createElement("p");
+  p.textContent = texto;
+  document.body.append(p);
+  const rango = document.createRange();
+  rango.selectNodeContents(p);
+  const sel = document.getSelection()!;
+  sel.removeAllRanges();
+  sel.addRange(rango);
+  act(() => {
+    document.dispatchEvent(new Event("selectionchange"));
+  });
+  return p;
+}
+
+async function menuAbierto() {
+  return screen.findByRole("menu", { name: "Acciones del texto seleccionado" }, { timeout: 1500 });
+}
+
+describe("MenuSeleccionSistema", () => {
+  it("no pinta nada sin selección", () => {
+    render(<MenuSeleccionSistema />);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("al seleccionar texto de lectura pinta el menú con sus acciones y sin Cortar/Pegar", async () => {
+    render(<MenuSeleccionSistema />);
+    seleccionarParrafo();
+    const menu = await menuAbierto();
+    for (const nombre of ["Copiar", "Guardar en Biblioteca", "Compartir", "Conversar con Astraura", "Investigar en el navegador"]) {
+      expect(menu.querySelector(`[aria-label="${nombre}"]`)).not.toBeNull();
+    }
+    expect(menu.querySelector('[aria-label="Cortar"]')).toBeNull();
+    expect(menu.querySelector('[aria-label="Pegar"]')).toBeNull();
+    expect(menu.querySelectorAll('button[role="menuitem"]').length).toBeGreaterThanOrEqual(6);
+  });
+
+  it("sus botones no roban el foco: el mousedown se cancela", async () => {
+    render(<MenuSeleccionSistema />);
+    seleccionarParrafo();
+    const menu = await menuAbierto();
+    const boton = menu.querySelector('[aria-label="Copiar"]') as HTMLElement;
+    const evento = createEvent.mouseDown(boton);
+    fireEvent(boton, evento);
+    expect(evento.defaultPrevented).toBe(true);
+    expect(document.getSelection()?.toString()).toContain("malla cristalina");
+  });
+
+  it("Copiar escribe en el portapapeles y cierra", async () => {
+    render(<MenuSeleccionSistema />);
+    seleccionarParrafo();
+    const menu = await menuAbierto();
+    fireEvent.click(menu.querySelector('[aria-label="Copiar"]') as HTMLElement);
+    await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith("La malla cristalina une las neuronas"));
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("Guardar en Biblioteca guarda el fragmento completo", async () => {
+    render(<MenuSeleccionSistema />);
+    seleccionarParrafo();
+    const menu = await menuAbierto();
+    fireEvent.click(menu.querySelector('[aria-label="Guardar en Biblioteca"]') as HTMLElement);
+    const guardados = getSaved();
+    expect(guardados).toHaveLength(1);
+    expect(guardados[0]).toMatchObject({ kind: "texto", content: "La malla cristalina une las neuronas" });
+  });
+
+  it("Conversar con Astraura deja el texto citado para el chat", async () => {
+    render(<MenuSeleccionSistema />);
+    seleccionarParrafo("Una duda");
+    const menu = await menuAbierto();
+    fireEvent.click(menu.querySelector('[aria-label="Conversar con Astraura"]') as HTMLElement);
+    expect(tomarTextoPendiente()).toBe("> Una duda\n\n");
+  });
+
+  it("Investigar abre el navegador de StarSeed con la búsqueda", async () => {
+    render(<MenuSeleccionSistema />);
+    seleccionarParrafo("cuarzo piezoeléctrico");
+    const menu = await menuAbierto();
+    fireEvent.click(menu.querySelector('[aria-label="Investigar en el navegador"]') as HTMLElement);
+    expect(push).toHaveBeenCalledWith("/navegador?q=cuarzo%20piezoel%C3%A9ctrico");
+  });
+
+  it("Compartir usa navigator.share", async () => {
+    render(<MenuSeleccionSistema />);
+    seleccionarParrafo("Para compartir");
+    const menu = await menuAbierto();
+    fireEvent.click(menu.querySelector('[aria-label="Compartir"]') as HTMLElement);
+    await waitFor(() => expect(navigator.share).toHaveBeenCalled());
+  });
+
+  it("«Más» ofrece Leer en voz alta y Seleccionar todo, y leer llama a la voz", async () => {
+    render(<MenuSeleccionSistema />);
+    seleccionarParrafo("Leer esto");
+    const menu = await menuAbierto();
+    fireEvent.click(menu.querySelector('[aria-label="Más acciones"]') as HTMLElement);
+    const leer = await screen.findByRole("menuitem", { name: "Leer en voz alta" });
+    expect(screen.getByRole("menuitem", { name: "Seleccionar todo" })).toBeInTheDocument();
+    fireEvent.click(leer);
+    expect(speak).toHaveBeenCalledWith("Leer esto", undefined);
+  });
+
+  it("Escape lo cierra sin deshacer la selección", async () => {
+    render(<MenuSeleccionSistema />);
+    seleccionarParrafo();
+    await menuAbierto();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.getSelection()?.toString()).toContain("malla");
+  });
+
+  it("un clic fuera lo cierra", async () => {
+    render(<MenuSeleccionSistema />);
+    seleccionarParrafo();
+    await menuAbierto();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("el scroll lo cierra", async () => {
+    render(<MenuSeleccionSistema />);
+    seleccionarParrafo();
+    await menuAbierto();
+    fireEvent.scroll(document);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("en un campo editable salen Cortar y Pegar, y Pegar inserta el portapapeles", async () => {
+    render(<MenuSeleccionSistema />);
+    const campo = document.createElement("textarea");
+    campo.value = "texto del campo";
+    document.body.append(campo);
+    campo.focus();
+    campo.setSelectionRange(0, 5);
+    act(() => {
+      document.dispatchEvent(new Event("selectionchange"));
+    });
+    const menu = await menuAbierto();
+    expect(menu.querySelector('[aria-label="Cortar"]')).not.toBeNull();
+    const pegar = menu.querySelector('[aria-label="Pegar"]') as HTMLElement;
+    expect(pegar).not.toBeNull();
+    fireEvent.click(pegar);
+    await waitFor(() => expect(campo.value).toBe("PEGADO del campo"));
+  });
+
+  it("un campo de contraseña no abre menú", async () => {
+    render(<MenuSeleccionSistema />);
+    const clave = document.createElement("input");
+    clave.type = "password";
+    clave.value = "secreto123";
+    document.body.append(clave);
+    clave.focus();
+    clave.setSelectionRange(0, 6);
+    act(() => {
+      document.dispatchEvent(new Event("selectionchange"));
+    });
+    await new Promise((r) => setTimeout(r, 300));
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("las mismas acciones aparecen en el menú del clic derecho", async () => {
+    render(
+      <>
+        <MenuSeleccionSistema />
+        <MenuTexto />
+      </>,
+    );
+    const p = seleccionarParrafo("Texto con clic derecho");
+    fireEvent.contextMenu(p);
+    const menu = await screen.findByRole("menu", { name: "Menú del texto" });
+    expect(menu).toHaveTextContent("Copiar");
+    expect(menu).toHaveTextContent("Guardar en Biblioteca");
+    expect(menu).toHaveTextContent("Conversar con Astraura");
+    expect(menu).toHaveTextContent("Investigar en el navegador");
+    // el menú flotante cede el sitio: no hay dos a la vez
+    expect(screen.queryByRole("menu", { name: "Acciones del texto seleccionado" })).toBeNull();
+  });
+});

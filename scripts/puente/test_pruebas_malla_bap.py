@@ -85,13 +85,13 @@ def test_lanzar_valida_y_no_escribe_si_es_invalido(tmp_path, monkeypatch):
     assert not (tmp_path / "banco" / "orden.json").exists()
 
 
-def test_lanzar_caduca_sin_respuesta(tmp_path, monkeypatch, capsys):
+def test_lanzar_sin_respuesta_retira_la_orden_del_buzon(tmp_path, monkeypatch, capsys):
     _preparar(tmp_path, monkeypatch)
     monkeypatch.setattr(PM, "ESPERA_RESULTADO_S", 0.2)
     assert PM.main(["lanzar", "p1", "--origen", "neu", "--destino", HUELLA]) == 2
     assert "sin respuesta de la app de dirección" in capsys.readouterr().out
-    orden = json.loads((tmp_path / "banco" / "orden.json").read_text(encoding="utf-8"))
-    assert orden["tipo"] == "prueba-control" and orden["duracion_ms"] == 60_000
+    # PRU1128B (revisión): la orden sin contestar se retira del buzón, para que no se ejecute luego con la prueba cerrada
+    assert not (tmp_path / "banco" / "orden.json").exists()
 
 
 def test_lanzar_lee_el_resultado(tmp_path, monkeypatch, capsys):

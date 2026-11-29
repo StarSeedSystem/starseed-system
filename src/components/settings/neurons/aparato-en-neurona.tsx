@@ -26,12 +26,17 @@ import { Input } from "@/components/ui/input";
 import {
   NEURON_EVENT,
   cambiarNeuronaDeEsteAparato,
+  guardarIdUnicoEsteAparato,
   listNeurons,
   nombreEsteAparato,
   renombrarEsteAparato,
   resolverAliasEsteMedio,
   thisDeviceId,
 } from "@/lib/neurons/neurons";
+import { toast } from "sonner";
+import { neuronDeviceSyncId } from "@/lib/network/identidad-dispositivo";
+import { idCanonico } from "@/lib/neurons/id-unico-red";
+import { useComprobacionId } from "./use-comprobacion-id";
 import { PALETA_COLOR_PUBLICO, colorPorDefecto, normalizarColor } from "@/lib/neurons/color-publico";
 import { colorAparatoDe, estadoSyncAparato, idUnicoPorDefecto, neuronasParaElegir, type NeuronaParaElegir } from "@/lib/neurons/aparatos-de-neurona";
 import { aparatoDeEsteMedio } from "@/lib/neurons/aparato-este-medio";
@@ -75,16 +80,28 @@ function nombrePropuesto(nombreAparato: string | null | undefined): string {
   return t || "Neurona nueva";
 }
 
+/**
+ * Nombre visible de una neurona o aparato (NOM1125A). Hay datos guardados con el nombre viejo
+ * «Alex»: al leerlos se enseña «Maggasukha» sin tocar el identificador ni lo guardado. Pura.
+ */
+export function nombreVisible(nombre: string | null | undefined): string {
+  return (nombre ?? "").replace(/\bAlex\b/g, "Maggasukha");
+}
+
 export function AparatoEnNeurona() {
   const [lista, setLista] = useState<NeuronaParaElegir[]>([]);
   const [nombre, setNombre] = useState("");
   const [idUnico, setIdUnico] = useState("");
+  const [idGuardado, setIdGuardado] = useState("");
+  const [idRechazado, setIdRechazado] = useState<{ mensaje: string; sugerencias: string[] } | null>(null);
   const [colorAparato, setColorAparato] = useState("");
   const [paso, setPaso] = useState<Paso>("");
   const [elegida, setElegida] = useState<string | null>(null);
   const [nombreNueva, setNombreNueva] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [mensaje, setMensaje] = useState("");
+  const cambiaId = idUnico.trim() !== "" && idCanonico(idUnico) !== idCanonico(idGuardado);
+  const comprobacionId = useComprobacionId(idUnico, cambiaId, neuronDeviceSyncId() || undefined);
 
   // NEU1125B-d2: estado para la ventana «Este aparato es nuevo»
   const [hayAparatoNuevo, setHayAparatoNuevo] = useState(false);
@@ -105,7 +122,7 @@ export function AparatoEnNeurona() {
   }, []);
 
   useEffect(() => {
-    setNombre(nombreEsteAparato());
+    setNombre(nombreVisible(nombreEsteAparato()));
     let leerIdUnico = "";
     let leerColor = colorPorDefecto(thisDeviceId() || "aparato");
     try {
@@ -115,6 +132,7 @@ export function AparatoEnNeurona() {
       // Sin acceso a localStorage
     }
     setIdUnico(leerIdUnico);
+    setIdGuardado(leerIdUnico);
     setColorAparato(leerColor);
     void cargar();
 
@@ -125,7 +143,7 @@ export function AparatoEnNeurona() {
         const parsed = JSON.parse(revision);
         if (parsed?.v === 1 && typeof parsed.ts === "number") {
           setHayAparatoNuevo(true);
-          setNombreNuevaNeurona(nombrePropuesto(nombreEsteAparato()));
+          setNombreNuevaNeurona(nombrePropuesto(nombreVisible(nombreEsteAparato())));
           // Obtener modelo y sistema del aparato actual
           void aparatoDeEsteMedio({}).then((a) => {
             setModelo(a?.equipo ?? null);
@@ -191,7 +209,7 @@ export function AparatoEnNeurona() {
                 <h4 id="titulo-aparato-nuevo" className="text-sm font-medium">Este aparato es nuevo</h4>
                 <p className="text-xs text-muted-foreground mt-1">
                   {modelo || sistema
-                    ? `Detectamos: ${[modelo, sistema].filter(Boolean).join(" · ")}. Lo recomendado es una neurona por aparato.`
+                    ? `Detectamos: ${[nombreVisible(modelo), sistema].filter(Boolean).join(" · ")}. Lo recomendado es una neurona por aparato.`
                     : "Lo recomendado es una neurona por aparato. Elige qué hacer con este aparato."}
                 </p>
               </div>
@@ -247,10 +265,10 @@ export function AparatoEnNeurona() {
                   <li key={n.id} className="rounded-md border border-border/40 p-2 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <strong>{n.nombre}</strong>
+                        <strong>{nombreVisible(n.nombre)}</strong>
                         <p className="text-xs text-muted-foreground">
                           {n.aparatos.length
-                            ? `Aparatos que ya la usan: ${n.aparatos.map((a) => a.nombre).join(", ")}${n.aparatos[0]?.visto ? ` · ${textoUltimaVez(n.aparatos[0].visto)}` : ""}`
+                            ? `Aparatos que ya la usan: ${n.aparatos.map((a) => nombreVisible(a.nombre)).join(", ")}${n.aparatos[0]?.visto ? ` · ${textoUltimaVez(n.aparatos[0].visto)}` : ""}`
                             : "Ningún aparato la usa ahora."}
                         </p>
                       </div>
@@ -266,7 +284,7 @@ export function AparatoEnNeurona() {
                           </p>
                         ) : null}
                         <Button size="sm" className="cursor-pointer" disabled={ocupado} onClick={() => void mover(n.id)}>
-                          Vincular este aparato a «{n.nombre}»
+                          Vincular este aparato a «{nombreVisible(n.nombre)}»
                         </Button>
                       </div>
                     )}
@@ -291,16 +309,38 @@ export function AparatoEnNeurona() {
           className="space-y-2 rounded-xl border border-white/10 bg-black/20 p-3"
           onSubmit={(e) => {
             e.preventDefault();
-            try {
-              const idLimpio = idUnico.trim().slice(0, 40);
-              if (idLimpio) window.localStorage.setItem(CLAVE_ID_UNICO_APARATO, idLimpio);
-              else window.localStorage.removeItem(CLAVE_ID_UNICO_APARATO);
-              const colorNorm = normalizarColor(colorAparato);
-              if (colorNorm) window.localStorage.setItem(CLAVE_COLOR_APARATO, colorNorm);
-            } catch {
-              // Sin acceso a localStorage
-            }
-            void renombrarEsteAparato(nombre).then(() => cargar());
+            void (async () => {
+              const idLimpio = idUnico.trim();
+              // (NEU1128C) Un ID nuevo se RESERVA en la red antes de guardarse; ocupado → no se guarda.
+              if (idLimpio && idCanonico(idLimpio) !== idCanonico(idGuardado)) {
+                const r = await guardarIdUnicoEsteAparato(idLimpio);
+                if (r.estado === "ocupado") {
+                  setIdRechazado({ mensaje: r.mensaje, sugerencias: r.sugerencias });
+                  return;
+                }
+                if (r.estado === "invalido") {
+                  setIdRechazado({ mensaje: r.mensaje, sugerencias: [] });
+                  return;
+                }
+                setIdUnico(r.visible);
+                setIdGuardado(r.visible);
+                setIdRechazado(null);
+                if (r.estado === "pendiente") {
+                  toast.info("ID pendiente de confirmar", { description: "Sin internet no se puede comprobar que sea único en la red. Se reservará al volver la conexión." });
+                }
+              } else if (!idLimpio) {
+                try { window.localStorage.removeItem(CLAVE_ID_UNICO_APARATO); } catch { /* sin almacenamiento */ }
+                setIdGuardado("");
+              }
+              try {
+                const colorNorm = normalizarColor(colorAparato);
+                if (colorNorm) window.localStorage.setItem(CLAVE_COLOR_APARATO, colorNorm);
+              } catch {
+                // Sin acceso a localStorage
+              }
+              await renombrarEsteAparato(nombre);
+              void cargar();
+            })();
           }}
         >
           <div className="flex flex-wrap items-center gap-2">
@@ -308,7 +348,35 @@ export function AparatoEnNeurona() {
             <label htmlFor="nombre-aparato" className="text-xs text-muted-foreground">Nombre de este aparato</label>
             <Input id="nombre-aparato" value={nombre} maxLength={60} onChange={(e) => setNombre(e.target.value)} placeholder="Por ejemplo: Móvil de bolsillo" className="h-8 max-w-xs" />
             <label htmlFor="id-unico-aparato-panel" className="text-xs text-muted-foreground">ID único</label>
-            <Input id="id-unico-aparato-panel" value={idUnico} maxLength={40} onChange={(e) => setIdUnico(e.target.value)} placeholder="ej. maggapixel-01" className="h-8 max-w-[11rem] font-mono text-xs" />
+            <Input
+              id="id-unico-aparato-panel"
+              value={idUnico}
+              maxLength={40}
+              onChange={(e) => { setIdUnico(e.target.value); setIdRechazado(null); }}
+              placeholder="ej. maggapixel-01"
+              aria-invalid={idRechazado !== null || comprobacionId.estado === "ocupado" || comprobacionId.estado === "invalido"}
+              aria-describedby="id-unico-aparato-panel-estado"
+              className="h-8 max-w-[11rem] font-mono text-xs"
+            />
+          </div>
+          <div id="id-unico-aparato-panel-estado" aria-live="polite" className="space-y-1 text-xs">
+            {idRechazado ? (
+              <p className="text-red-400">Ese ID ya lo usa otro aparato de la red{idRechazado.mensaje && !/ya lo usa/.test(idRechazado.mensaje) ? `. ${idRechazado.mensaje}` : ""}</p>
+            ) : comprobacionId.estado === "libre" ? (
+              <p className="text-emerald-400">{comprobacionId.mensaje}</p>
+            ) : comprobacionId.estado === "ocupado" || comprobacionId.estado === "invalido" ? (
+              <p className={comprobacionId.estado === "ocupado" ? "text-red-400" : "text-amber-400"}>{comprobacionId.mensaje}</p>
+            ) : comprobacionId.estado === "comprobando" ? (
+              <p className="text-muted-foreground">{comprobacionId.mensaje}</p>
+            ) : null}
+            {(idRechazado?.sugerencias ?? comprobacionId.sugerencias).length > 0 && (
+              <p className="text-muted-foreground">
+                Prueba con:{" "}
+                {(idRechazado?.sugerencias ?? comprobacionId.sugerencias).map((sug) => (
+                  <button key={sug} type="button" onClick={() => { setIdUnico(sug); setIdRechazado(null); }} className="mr-1 cursor-pointer font-mono underline">{sug}</button>
+                ))}
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Color diferenciador de este aparato">
@@ -329,7 +397,7 @@ export function AparatoEnNeurona() {
         </form>
 
         <p className="text-sm">
-          Neurona de este aparato (apellido): <strong>{actual?.nombre ?? "…"}</strong>
+          Neurona de este aparato (apellido): <strong>{nombreVisible(actual?.nombre) || "…"}</strong>
           {actual && actual.aparatos.length > 1 && (
             <Badge variant="outline" className="ml-2">{actual.aparatos.length} aparatos: lo normal es uno</Badge>
           )}
@@ -342,7 +410,7 @@ export function AparatoEnNeurona() {
               return (
                 <li key={a.id} className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: colorAparatoDe(a) }} aria-hidden />
-                  <span className="font-medium text-foreground">{a.nombre}</span>
+                  <span className="font-medium text-foreground">{nombreVisible(a.nombre)}</span>
                   <span className="rounded border border-white/15 px-1 font-mono text-[10px]">@{a.idUnico || idUnicoPorDefecto(a)}</span>
                   <Badge variant="outline" className="ml-auto text-[10px]">{sync.etiqueta}</Badge>
                 </li>
@@ -378,9 +446,9 @@ export function AparatoEnNeurona() {
               <li key={n.id} className="rounded-md border border-border/40 p-2 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <strong>{n.nombre}</strong>
+                    <strong>{nombreVisible(n.nombre)}</strong>
                     <p className="text-xs text-muted-foreground">
-                      {n.aparatos.length ? `Aparatos que ya la usan: ${n.aparatos.map((a) => a.nombre).join(", ")}` : "Ningún aparato la usa ahora."}
+                      {n.aparatos.length ? `Aparatos que ya la usan: ${n.aparatos.map((a) => nombreVisible(a.nombre)).join(", ")}` : "Ningún aparato la usa ahora."}
                     </p>
                   </div>
                   <Button size="sm" className="cursor-pointer" disabled={ocupado} onClick={() => setElegida(elegida === n.id ? null : n.id)}>
@@ -395,7 +463,7 @@ export function AparatoEnNeurona() {
                       </p>
                     ) : null}
                     <Button size="sm" className="cursor-pointer" disabled={ocupado} onClick={() => void mover(n.id)}>
-                      Vincular este aparato a «{n.nombre}»
+                      Vincular este aparato a «{nombreVisible(n.nombre)}»
                     </Button>
                   </div>
                 )}
@@ -425,8 +493,8 @@ export function AparatoEnNeurona() {
             <ul className="space-y-1 text-sm">
               {otras.map((n) => (
                 <li key={n.id}>
-                  <strong>{n.nombre}</strong>
-                  <span className="text-muted-foreground"> — {n.aparatos.length ? n.aparatos.map((a) => a.nombre).join(", ") : "sin aparatos conocidos"}</span>
+                  <strong>{nombreVisible(n.nombre)}</strong>
+                  <span className="text-muted-foreground"> — {n.aparatos.length ? n.aparatos.map((a) => nombreVisible(a.nombre)).join(", ") : "sin aparatos conocidos"}</span>
                 </li>
               ))}
             </ul>

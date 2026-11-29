@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Mensajes de Alex a un agente EN MARCHA, sin interrumpirlo (2026-09-20).
+"""Mensajes de Maggasukha a un agente EN MARCHA, sin interrumpirlo (2026-09-20).
 
-Alex: «una opción de enviar mensajes al agente para que lo considere en el
+Maggasukha: «una opción de enviar mensajes al agente para que lo considere en el
 trabajo sin interrumpir el proceso». Genesis escribe (POST
 /api/mando/agentes/<id>/mensaje) una línea JSON en
 `starseed_memory_root/olas/mensajes/<id>.jsonl`:
@@ -26,7 +26,7 @@ ARCHIVO_WORKTREE = "MENSAJES-DEL-DIRECTOR.md"
 INSTRUCCION = (
     "MENSAJES DEL DIRECTOR: si en la raíz del worktree existe `%s`, léelo antes de "
     "darte por terminado y cada vez que vayas a empezar un archivo nuevo; son notas "
-    "de Alex para esta tarea. Tenlas en cuenta sin rehacer lo que ya está bien y "
+    "de Maggasukha para esta tarea. Tenlas en cuenta sin rehacer lo que ya está bien y "
     "sin salirte de los archivos de la tarea." % ARCHIVO_WORKTREE
 )
 
@@ -89,7 +89,7 @@ def texto_worktree(mensajes: list[dict]) -> str:
     lineas = [
         "# Mensajes del director para esta tarea",
         "",
-        "Notas de Alex mientras trabajas. Tenlas en cuenta sin rehacer lo que ya está bien.",
+        "Notas de Maggasukha mientras trabajas. Tenlas en cuenta sin rehacer lo que ya está bien.",
         "",
     ]
     for m in mensajes:
@@ -102,7 +102,7 @@ def bloque_prompt(mensajes: list[dict]) -> str:
     if not mensajes:
         return ""
     cuerpo = "\n".join("- %s" % m.get("texto", "") for m in mensajes)
-    return "MENSAJES DEL DIRECTOR (Alex, para esta tarea; tenlos en cuenta):\n%s\n\n" % cuerpo
+    return "MENSAJES DEL DIRECTOR (Maggasukha, para esta tarea; tenlos en cuenta):\n%s\n\n" % cuerpo
 
 
 def entregar(olas: str, tid: str, worktree: str | None) -> int:
