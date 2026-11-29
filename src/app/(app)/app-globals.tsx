@@ -48,6 +48,7 @@ import { RegistroRecientesAccesos } from "@/components/widgets-libres/familias/a
 import { MontajeIdioma } from "@/components/traduccion/montaje-idioma";
 import VentanaNeuronaGlobal from "./layout-client-neurona";
 import { LimiteDeFallo } from "@/components/sistema/limite-de-fallo"; // SEN1128
+import { RegistroRutas } from "@/components/sistema/registro-rutas"; // SEN1128
 
 // Entrada XR global (XR1010F · contrato starseed-xr §0.6 y §3 c): ligera y sin SSR.
 // El motor 3D no se carga aquí: el botón navega a `/xr/os?modo=…` (XR1010G).
@@ -98,6 +99,8 @@ export default function AppGlobals() {
       <EntradaGlobalXR />
       {/* Ola 0929 · F: cada ruta visitada alimenta «recientes» del widget de Accesos (local, sin red). */}
       <RegistroRecientesAccesos />
+      {/* SEN1128: rutas visitadas (por sesión) para que la tarjeta de error ofrezca «Seguir sin esta página». */}
+      <RegistroRutas />
       {/* (Adenda 193) StartupUpdatesModal se monta en el layout RAÍZ: aquí
           sería un SEGUNDO montaje (dos ventanas y dos helpers globales). */}
       {/* Drawer global de configuración de Astraura + OmniVoice (Adenda 132):
