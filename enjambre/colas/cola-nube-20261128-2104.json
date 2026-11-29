@@ -1,0 +1,76 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "MV1125Ws",
+   "ola": "multiverso-1125",
+   "titulo": "Multiverso 5D en el dock y las acciones rápidas, con migración de la configuración guardada · lo que faltó: src/lib/idiomas/catalogos/fuente.json",
+   "archivos": [
+    "src/lib/idiomas/catalogos/fuente.json"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de MV1125W, que ya está integrada (sha 37663e2dae54). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/lib/idiomas/catalogos/fuente.json.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Multiverso 5D en el dock y las acciones rápidas, con migración de la configuración guardada\n\n--- encargo original, como contexto ---\nContrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). Añade «Multiverso 5D» (/multiverso) a las acciones rápidas y al dock por defecto, con un icono coherente con los demás. Regla de propagación: las configuraciones del dock ya guardadas deben verlo (migración que lo añade una vez sin reordenar ni quitar lo que la persona eligió). Si las etiquetas pasan por el catálogo de idiomas, añade la clave en fuente.json siguiendo el patrón. Pruebas de la migración.",
+   "prioridad": 76,
+   "origen": "seguimiento de alcance parcial",
+   "dependencias_ya_en_main": [
+    "MV1125S-d2"
+   ]
+  },
+  {
+   "id": "MV1125V",
+   "ola": "multiverso-1125",
+   "titulo": "Multiverso 5D en VR y AR con el shell XR",
+   "archivos": [
+    "src/components/ramas4d/xr-ramas.tsx",
+    "src/components/multiverso/entrar-xr.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). Lleva la escena de ramas al shell XR existente (src/components/xr/shell/: escena-os, panel-cristal, menu-mano, comodidad). El botón de entrar solo aparece en aparatos que soportan XR (memoria de Alex: nada de botón «entrar en AR» donde no se puede). Selección con las manos o mandos y panel de detalle flotante.",
+   "prioridad": 70,
+   "capacidad": "alta",
+   "rol": "diseno",
+   "dependencias_ya_en_main": [
+    "MV1125S-d2"
+   ]
+  },
+  {
+   "id": "MV1125X",
+   "ola": "multiverso-1125",
+   "titulo": "Red 3D, Memorias 3D y Conocimiento pasan al motor de Ramas 4D (la vista anterior queda como clásica)",
+   "archivos": [
+    "src/app/(app)/red-3d/page.tsx",
+    "src/app/(app)/memorias-3d/page.tsx",
+    "src/app/(app)/conocimiento/page.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). En las tres páginas, la vista nueva del motor (con la plantilla que corresponda y un enlace «Abrir en el Multiverso 5D») pasa a ser la principal y la actual queda en un selector «Vista clásica». No borres ningún componente viejo.",
+   "prioridad": 70,
+   "dependencias_ya_en_main": [
+    "MV1125S-d2"
+   ]
+  },
+  {
+   "id": "MV1125Y",
+   "ola": "multiverso-1125",
+   "titulo": "Sueños profundos: el área «multiverso» entra en los análisis periódicos de la dirección de diseño",
+   "archivos": [
+    "scripts/puente/suenos_areas.py",
+    "scripts/puente/test_suenos_areas_multiverso.py"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). Añade el área multiverso a RAICES de suenos_areas.py con sus raíces (src/lib/ramas4d, src/components/ramas4d, src/components/multiverso, src/app/(app)/multiverso, architecture/multiverso-5d.md) siguiendo el formato de las demás, y una prueba unittest que comprueba que existe y que sus raíces son rutas del repo.",
+   "prioridad": 68,
+   "dependencias_ya_en_main": [
+    "MV1125S-d2"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "MV1125V",
+   "MV1125X",
+   "MV1125Y",
+   "MV1125Ws"
+  ]
+ }
+}
