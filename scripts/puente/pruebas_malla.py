@@ -8,12 +8,14 @@ Subórdenes:
   empezar <id>
   recoger <id> [--captura]
   evaluar <id>
-  cerrar <id> --resultado ok|parcial|fallo --nota
+  cerrar <id> --resultado ok|parcial|fallo|sin-dato --nota
+  correr <id> [--espera S]
   lanzar <id> --duracion <ms> --fuente <auto|proyeccion|malla>
   informe [--ronda N]
 
 Lógica pura (testable): recortar_ventana, evaluar_patrones, formatear_informe,
-filtrar_bateria, linea_registro_inicio, linea_registro_fin.
+filtrar_bateria, linea_registro_inicio, linea_registro_fin, construir_comando_ssh,
+separar_espejo, estado_aparato, estado_global, separar_pasos.
 """
 from __future__ import annotations
 
