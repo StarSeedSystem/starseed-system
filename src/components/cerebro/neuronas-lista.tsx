@@ -8,12 +8,18 @@
  */
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { CheckCircle2, Clock, Link2Off, Pencil, Search, Settings2, Unlink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { aparatosDe, colorAparatoDe, estadoSyncAparato, idUnicoPorDefecto } from "@/lib/neurons/aparatos-de-neurona";
+import { cn } from "@/lib/utils";
+import {
+  aparatosDe,
+  colorAparatoDe,
+  estadoSyncAparato,
+  idUnicoPorDefecto,
+  type EstadoSyncAparato,
+} from "@/lib/neurons/aparatos-de-neurona";
 import type { Neuron } from "@/lib/neurons/neurons";
 
 export type FiltroNeuronas = "todas" | "en-linea" | "este-aparato" | "servidores" | "moviles" | "desconectadas";
@@ -40,6 +46,10 @@ export interface NeuronasListaProps {
   onArchivar: (ids: string[]) => void;
   /** Propone fusionar: abre fusionar-dialog.tsx con estas neuronas. */
   onFusionar: (ids: string[]) => void;
+  /** (CER1128A) Guarda el nombre nuevo de una neurona (el panel usa `setNeuronName`). */
+  onRenombrar?: (id: string, nombre: string) => void;
+  /** (CER1128A) Desvincula el aparato de su neurona; el panel reutiliza su manejador existente. */
+  onDesvincularAparato?: (id: string) => void;
 }
 
 /* ───────────── Lógica pura (sin red ni DOM) ───────────── */
@@ -111,7 +121,35 @@ const TEXTO_ACCION: Record<Accion, string> = {
 };
 const selectCls = "h-9 cursor-pointer rounded-lg border border-white/15 bg-black/30 px-2 text-sm text-white";
 
-export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarPermisos, onArchivar, onFusionar }: NeuronasListaProps) {
+/** (CER1128A) Texto corto y legible del estado de sincronización de un aparato. Pura. */
+export function textoEstadoAparato(estado: EstadoSyncAparato, pendientes: number): string {
+  if (estado === "activa") return "Sincronización activa";
+  if (estado === "pendiente") return pendientes > 0 ? `Pendiente (${pendientes})` : "Pendiente";
+  return "Sin enlace";
+}
+
+const TONO_SYNC: Record<EstadoSyncAparato, string> = {
+  activa: "text-emerald-300",
+  pendiente: "text-amber-200",
+  "sin-enlace": "text-white/55",
+};
+
+const ICONO_SYNC: Record<EstadoSyncAparato, typeof Clock> = {
+  activa: CheckCircle2,
+  pendiente: Clock,
+  "sin-enlace": Link2Off,
+};
+
+export default function NeuronasLista({
+  neuronas,
+  ahora,
+  onAbrirFicha,
+  onApagarPermisos,
+  onArchivar,
+  onFusionar,
+  onRenombrar,
+  onDesvincularAparato,
+}: NeuronasListaProps) {
   const [q, setQ] = useState("");
   const [filtro, setFiltro] = useState<FiltroNeuronas>("todas");
   const [grupo, setGrupo] = useState<AgruparPor>("ninguno");
@@ -120,6 +158,8 @@ export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarP
   const [sel, setSel] = useState<string[]>([]);
   const [asistente, setAsistente] = useState(false);
   const [pendiente, setPendiente] = useState<{ accion: Accion; ids: string[] } | null>(null);
+  const [renombrando, setRenombrando] = useState<string | null>(null);
+  const [borradorNombre, setBorradorNombre] = useState("");
 
   const visibles = useMemo(
     () => ordenar(neuronas.filter((n) => pasaFiltro(n, filtro) && pasaBusqueda(n, q)), orden),
@@ -131,6 +171,15 @@ export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarP
   const nombreDe = (id: string) => neuronas.find((n) => n.id === id)?.name ?? id;
 
   const alternar = (id: string) => setSel((a) => (a.includes(id) ? a.filter((x) => x !== id) : [...a, id]));
+  const empezarRenombrar = (n: Neuron) => {
+    setRenombrando(n.id);
+    setBorradorNombre(n.name);
+  };
+  function guardarNombre(id: string) {
+    const nombre = borradorNombre.trim();
+    if (nombre) onRenombrar?.(id, nombre);
+    setRenombrando(null);
+  }
   const pedir = (accion: Accion, ids: string[]) => ids.length > 0 && setPendiente({ accion, ids });
   function confirmar() {
     if (!pendiente) return;
@@ -221,37 +270,149 @@ export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarP
       {grupos.map((g) => (
         <section key={g.titulo || "todas"} aria-label={g.titulo || "Neuronas"} className="space-y-2">
           {g.titulo && <h3 className="text-xs font-semibold uppercase tracking-wide text-white/60">{g.titulo} · {g.items.length}</h3>}
-          <ul className={vista === "rejilla" ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "space-y-2"}>
-            {g.items.map((n) => (
-              <li key={n.id} className="flex items-start gap-3 rounded-2xl border border-white/15 bg-white/5 p-3" data-testid="neurona-item">
-                <Checkbox checked={sel.includes(n.id)} onCheckedChange={() => alternar(n.id)} aria-label={`Elegir ${n.name}`} className="mt-1" />
-                <button type="button" className="min-w-0 flex-1 cursor-pointer text-left" onClick={() => onAbrirFicha(n.id)}>
-                  <span className="block truncate font-semibold text-white">{n.name}</span>
-                  <span className="block truncate text-xs text-white/60">{n.capabilities.platform} · {n.kind}{n.capabilities.browser ? ` · ${n.capabilities.browser}` : ""}</span>
-                  {(() => {
-                    const aps = aparatosDe(n.capabilities);
-                    if (aps.length === 0) return null;
-                    return (
-                      <span className="mt-1 flex flex-wrap items-center gap-1">
-                        {aps.slice(0, 3).map((ap) => {
-                          const sync = estadoSyncAparato(ap, { ahora: ahora ?? Date.now(), presente: n.online });
-                          return (
-                            <span key={ap.id} className="inline-flex max-w-full items-center gap-1 rounded-full border border-white/15 bg-black/30 px-1.5 py-px text-[10px] text-white/80">
-                              <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: colorAparatoDe(ap) }} aria-hidden />
-                              <span className="truncate font-mono">@{ap.idUnico || idUnicoPorDefecto(ap)}</span>
-                              <span className={sync.estado === "activa" ? "text-emerald-300" : sync.estado === "pendiente" ? "text-amber-200" : "text-white/50"}>
-                                {sync.estado === "activa" ? "✓" : "⏳"}
+          <ul
+            className={vista === "rejilla" ? "grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 min-[1100px]:grid-cols-3" : "space-y-2"}
+            data-testid={vista === "rejilla" ? "neuronas-rejilla" : "neuronas-lista-items"}
+          >
+            {g.items.map((n) => {
+              const aps = aparatosDe(n.capabilities);
+              return (
+                <li
+                  key={n.id}
+                  className={cn(
+                    "flex h-full min-w-0 flex-col gap-3 rounded-2xl border bg-white/5 p-3 backdrop-blur-sm transition-colors duration-200 motion-reduce:transition-none",
+                    n.isThisDevice ? "border-emerald-400/35 ring-1 ring-emerald-400/15" : "border-white/10",
+                  )}
+                  data-testid="neurona-item"
+                >
+                  <div className="flex min-w-0 items-start gap-2">
+                    <Checkbox
+                      checked={sel.includes(n.id)}
+                      onCheckedChange={() => alternar(n.id)}
+                      aria-label={`Elegir ${n.name}`}
+                      className="mt-1 shrink-0"
+                    />
+                    <div className="min-w-0 flex-1">
+                      {renombrando === n.id ? (
+                        <form
+                          className="flex flex-wrap items-center gap-2"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            guardarNombre(n.id);
+                          }}
+                        >
+                          <Input
+                            value={borradorNombre}
+                            onChange={(e) => setBorradorNombre(e.target.value)}
+                            onKeyDown={(e) => { if (e.key === "Escape") setRenombrando(null); }}
+                            aria-label={`Nuevo nombre para ${n.name}`}
+                            className="h-10 min-w-0 flex-1 basis-40 bg-black/30 text-sm"
+                            maxLength={60}
+                            autoFocus
+                          />
+                          <Button type="submit" size="sm" className="h-10 cursor-pointer">Guardar</Button>
+                          <Button type="button" size="sm" variant="ghost" className="h-10 cursor-pointer" onClick={() => setRenombrando(null)}>
+                            Cancelar
+                          </Button>
+                        </form>
+                      ) : (
+                        <button
+                          type="button"
+                          className="block w-full cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+                          onClick={() => onAbrirFicha(n.id)}
+                        >
+                          <span className="block break-words text-sm font-semibold leading-snug text-white">{n.name}</span>
+                        </button>
+                      )}
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-white/60">
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className={cn("size-2 rounded-full", n.online ? "bg-emerald-400" : "bg-zinc-500")} aria-hidden />
+                          {n.online ? "En línea" : "Desconectada"}
+                        </span>
+                        {n.isThisDevice && (
+                          <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-1.5 py-px font-medium text-emerald-200">
+                            Este aparato
+                          </span>
+                        )}
+                        <span className="break-words">
+                          {n.capabilities.platform} · {n.kind}
+                          {n.capabilities.browser ? ` · ${n.capabilities.browser}` : ""}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {aps.length > 0 && (
+                    <ul className="space-y-1.5" aria-label={`Aparatos de ${n.name}`}>
+                      {aps.map((ap) => {
+                        const sync = estadoSyncAparato(ap, { ahora: ahora ?? Date.now() });
+                        const IconoSync = ICONO_SYNC[sync.estado];
+                        const detalle = [ap.equipo, ap.so].filter(Boolean).join(" · ");
+                        const color = colorAparatoDe(ap);
+                        return (
+                          <li
+                            key={ap.id}
+                            className="min-w-0 rounded-xl border border-l-2 border-white/10 bg-black/25 p-2"
+                            style={{ borderLeftColor: color }}
+                          >
+                            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                              <span
+                                className="size-2.5 shrink-0 rounded-full ring-1 ring-white/30"
+                                style={{ backgroundColor: color }}
+                                aria-hidden
+                              />
+                              <span className="min-w-0 break-words text-xs font-medium text-white/90">{ap.nombre}</span>
+                              <span className="rounded border border-white/15 bg-black/30 px-1.5 py-px font-mono text-[11px] text-white/80">
+                                @{ap.idUnico || idUnicoPorDefecto(ap)}
                               </span>
-                            </span>
-                          );
-                        })}
-                      </span>
-                    );
-                  })()}
-                </button>
-                <Badge variant={n.online ? "default" : "outline"}>{n.isThisDevice ? "Este aparato" : n.online ? "En línea" : "Desconectada"}</Badge>
-              </li>
-            ))}
+                            </div>
+                            <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-white/55">
+                              {detalle && <span className="break-words">{detalle}</span>}
+                              <span className={cn("inline-flex items-center gap-1 font-medium", TONO_SYNC[sync.estado])}>
+                                <IconoSync className="size-3.5 shrink-0" aria-hidden />
+                                {textoEstadoAparato(sync.estado, sync.pendientes)}
+                              </span>
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+
+                  <div className="mt-auto flex flex-wrap gap-2 pt-1">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-auto min-h-10 cursor-pointer gap-1.5 whitespace-normal py-2"
+                      onClick={() => onAbrirFicha(n.id)}
+                    >
+                      <Settings2 className="size-4" aria-hidden /> Ajustes
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      className="h-auto min-h-10 cursor-pointer gap-1.5 whitespace-normal py-2"
+                      onClick={() => empezarRenombrar(n)}
+                    >
+                      <Pencil className="size-4" aria-hidden /> Renombrar
+                    </Button>
+                    {aps.length > 1 && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-auto min-h-10 cursor-pointer gap-1.5 whitespace-normal border-amber-400/30 py-2 text-amber-100 hover:bg-amber-500/10"
+                        onClick={() => onDesvincularAparato?.(n.id)}
+                      >
+                        <Unlink className="size-4" aria-hidden /> Desvincular aparato
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </section>
       ))}

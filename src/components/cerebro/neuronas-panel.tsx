@@ -56,6 +56,7 @@ import {
    listNeurons,
    removeNeuron,
    setNeuronName,
+   cambiarNeuronaDeEsteAparato,
    setNeuronSettings,
    setPermission,
    settingsFor,
@@ -396,6 +397,32 @@ export default function NeuronasPanel({
             onFusionar={(ids) => {
               toast.info(`Usa «Fusionar en una» debajo para unificar ${ids.length} neuronas.`);
             }}
+            onRenombrar={(id, nombre) => {
+              void setNeuronName(id, nombre).then((r) => {
+                if (r.ok) toast.success("Nombre de la neurona actualizado.");
+                else toast.message("Nombre guardado; se sincronizará al conectar.");
+                void refresh(true);
+              });
+            }}
+            onDesvincularAparato={(id) => {
+              const neurona = neurons.find((x) => x.id === id);
+              if (!neurona) return;
+              // Desvincular es una acción del propio aparato: desde otra neurona solo se abre su ficha.
+              if (!neurona.isThisDevice) {
+                setFichaElegidaId(id);
+                setSubVista("aparatos");
+                toast.info("Desvincular un aparato se hace desde ese aparato. Abrimos su ficha.");
+                return;
+              }
+              void cambiarNeuronaDeEsteAparato(null).then((r) => {
+                if (r.ok) {
+                  toast.success("Este aparato tiene ahora su propia neurona.");
+                  void refresh(true);
+                } else {
+                  toast.error("No se pudo desvincular el aparato. No se tocó nada.");
+                }
+              });
+            }}
           />
         </div>
       )}
@@ -641,7 +668,7 @@ function NeuronCard({
           </div>
         ) : (
           <>
-            <span className="text-sm font-semibold text-white/90 truncate max-w-[220px]">{n.name}</span>
+            <span className="min-w-0 break-words text-sm font-semibold text-white/90">{n.name}</span>
             <Button variant="ghost" size="sm" className="cursor-pointer h-7 px-1.5" onClick={() => { setDraftName(n.name); setEditing(true); }}>
               <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
               <span className="sr-only">Renombrar neurona</span>
