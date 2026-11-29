@@ -409,15 +409,15 @@ pub struct ResultadoRecarga {
     pub estado_validez: EstadoRecarga,
 }
 
-pub fn decidir_ruta_recarga(url_ventana: &str, puerto_actual: u16, puerto_esperado: &str) -> ResultadoRecarga {
-    let ruta = extraer_ruta_valida(url_ventana, puerto_actual, puerto_esperado);
+pub fn decidir_ruta_recarga(url_ventana: &str, puerto_actual: u16, _puerto_esperado: &str) -> ResultadoRecarga {
+    let ruta = extraer_ruta_valida(url_ventana, puerto_actual);
     ResultadoRecarga {
         ruta,
         estado_validez: EstadoRecarga::PodriaRecargar,
     }
 }
 
-fn extraer_ruta_valida(url_ventana: &str, puerto_actual: u16, puerto_esperado: &str) -> Option<String> {
+fn extraer_ruta_valida(url_ventana: &str, puerto_actual: u16) -> Option<String> {
     let url = url_ventana.trim();
     if url.is_empty() {
         return Some("/".to_string());
@@ -441,17 +441,16 @@ fn extraer_ruta_valida(url_ventana: &str, puerto_actual: u16, puerto_esperado: &
         return Some("/".to_string());
     }
     let ruta_sin_hash = ruta_inicial.split('#').next().unwrap_or(ruta_inicial);
-    let ruta_final = if ruta_sin_hash.contains('?') {
-        let (base, query) = ruta_sin_hash.split_once('?')?;
-        format!("/{query}")
-    } else {
-        ruta_sin_hash.to_string()
-    };
-    if ruta_final.is_empty() || ruta_final == "/" {
-        Some("/".to_string())
-    } else {
-        Some(ruta_final)
+    if ruta_sin_hash.contains("..") || ruta_sin_hash.contains("//") || ruta_sin_hash.chars().any(|c| c.is_ascii_control()) {
+        return Some("/".to_string());
     }
+    let segments: Vec<&str> = ruta_sin_hash.split('/').collect();
+    for seg in segments {
+        if seg == "." || seg == ".." {
+            return Some("/".to_string());
+        }
+    }
+    Some(ruta_sin_hash.to_string())
 }
 
 // ───────────────────────────────── Pruebas ─────────────────────────────────
