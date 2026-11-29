@@ -325,7 +325,7 @@ export function EntityCreationRow({ area }: { area: string }) {
                 {fichas.map((e) => {
                     const Icon = e.icon;
                     const href = e.createEntity
-                        ? `/crear?area=${area}&createEntity=${e.createEntity}`
+                        ? `/crear?area=${area}&createEntity=${e.createEntity === "event" ? "evento" : e.createEntity === "party" ? "partido" : e.createEntity}`
                         : (e.href ?? "/hub");
                     return (
                         <Link
