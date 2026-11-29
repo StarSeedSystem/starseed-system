@@ -97,6 +97,14 @@ pub struct DecisionAyudante {
     pub requiere_confirmacion: bool,
 }
 
+/// Una serie o un nombre de servicio solo lleva letras, cifras y `_ - .`: así nunca
+/// se cuela una orden de PowerShell por un argumento (`;`, `|`, comillas, espacios).
+pub fn identificador_seguro(texto: &str) -> bool {
+    !texto.is_empty()
+        && texto.len() <= 64
+        && texto.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'))
+}
+
 pub fn decidir_orden(
     params: &ParametrosOrden,
     ayudante_registrado: bool,
@@ -119,6 +127,13 @@ pub fn decidir_orden(
                 return DecisionAyudante {
                     permite: false,
                     motivo: Some("falta el argumento 'serie' para formatear".into()),
+                    requiere_confirmacion: false,
+                };
+            }
+            if !identificador_seguro(&serie) {
+                return DecisionAyudante {
+                    permite: false,
+                    motivo: Some("la serie lleva caracteres no permitidos".into()),
                     requiere_confirmacion: false,
                 };
             }
@@ -159,7 +174,7 @@ pub fn decidir_orden(
         }
         OrdenAyudante::ServicioIniciar | OrdenAyudante::ServicioParar | OrdenAyudante::ServicioReiniciar => {
             let nombre = params.args.get("servicio").cloned().unwrap_or_default();
-            if !nombre.starts_with("StarSeed") {
+            if !nombre.starts_with("StarSeed") || !identificador_seguro(&nombre) {
                 return DecisionAyudante {
                     permite: false,
                     motivo: Some("solo se pueden gestionar servicios 'StarSeed*'".into()),
@@ -225,14 +240,14 @@ pub fn validar_terminal_admin(args: &HashMap<String, String>) -> Result<String, 
 
 /// Genera el script PowerShell para instalar el servicio Windows.
 /// El NSIS installer lo ejecuta con privilegios de administrador (UAC).
-pub fn script_instalacion_servicio() -> String {
+pub fn script_instalacion_servicio(ruta_ejecutable: &str) -> String {
     format!(r#"
 # Instala el servicio StarSeedAyudante
 # Requiere ejecución como Administrador (UAC)
 
 $servicioNombre = "{}"
-$ejecutable = "{{EJECUTABLE_PATH}}\ayudante.exe"
-$descripcion = "Servicio privilegiado de StarSeed OS para órdenes de administración (almacenes, servicios, actualizaciones)"
+$ejecutable = "{}"
+$descripcion = "Servicio privilegado de StarSeed OS para órdenes de administración (almacenes, servicios, actualizaciones)"
 
 # Verificar si ya existe
 if (Get-Service -Name $servicioNombre -ErrorAction SilentlyContinue) {{
@@ -252,7 +267,7 @@ sc.exe failure $servicioNombre reset= 86400 actions= restart/60000/restart/60000
 Start-Service -Name $servicioNombre -ErrorAction Stop
 
 Write-Host "Servicio $servicioNombre instalado e iniciado correctamente."
-"#, SERVICIO_AYUDANTE)
+"#, SERVICIO_AYUDANTE, ruta_ejecutable)
 }
 
 /// Genera el script PowerShell para desinstalar el servicio Windows.
@@ -403,6 +418,41 @@ mod pruebas {
     }
 
     #[test]
+    fn identificador_seguro_rechaza_inyeccion() {
+        assert!(identificador_seguro("StarSeedMando"));
+        assert!(identificador_seguro("ABC-123_x.9"));
+        assert!(!identificador_seguro(""));
+        assert!(!identificador_seguro("StarSeed; Remove-Item"));
+        assert!(!identificador_seguro("a b"));
+        assert!(!identificador_seguro(&"a".repeat(65)));
+    }
+
+    #[test]
+    fn servicio_con_inyeccion_se_rechaza() {
+        let mut args = HashMap::new();
+        args.insert("servicio".into(), "StarSeed; calc".into());
+        let params = ParametrosOrden {
+            orden: OrdenAyudante::ServicioParar,
+            args,
+            tiempo_max_ms: None,
+        };
+        assert!(!decidir_orden(&params, true, &series(), limites()).permite);
+    }
+
+    #[test]
+    fn serie_autorizada_pero_con_caracteres_raros_se_rechaza() {
+        let mut args = HashMap::new();
+        args.insert("serie".into(), "X'; calc".into());
+        let params = ParametrosOrden {
+            orden: OrdenAyudante::AlmacenFormatear,
+            args,
+            tiempo_max_ms: None,
+        };
+        let autorizadas = vec!["X'; calc".to_string()];
+        assert!(!decidir_orden(&params, true, &autorizadas, limites()).permite);
+    }
+
+    #[test]
     fn validar_formatear_ok() {
         let mut args = HashMap::new();
         args.insert("serie".into(), "ABC123".into());
@@ -472,10 +522,11 @@ mod pruebas {
 
     #[test]
     fn script_instalacion_contiene_nombre_servicio() {
-        let script = script_instalacion_servicio();
+        let script = script_instalacion_servicio(r"C:\Program Files\StarSeedOS\ayudante.exe");
         assert!(script.contains("StarSeedAyudante"));
         assert!(script.contains("New-Service"));
         assert!(script.contains("StartupType Automatic"));
+        assert!(script.contains(r"C:\Program Files\StarSeedOS\ayudante.exe"));
     }
 
     #[test]

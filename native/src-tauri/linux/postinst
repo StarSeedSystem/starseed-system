@@ -21,13 +21,10 @@ err() { echo "[POSTINST ERROR] $*" >&2; }
 # ──────────────────────────────────────────────────────────────
 
 if [ ! -f "${AYUDANTE_ORIGEN}" ]; then
-    err "No se encuentra ${AYUDANTE_ORIGEN} (el ayudante debe empaquetarse en resources/)"
-    exit 1
-fi
-
-if ! command -v jq >/dev/null 2>&1; then
-    err "jq no está instalado. El paquete debería depender de jq."
-    exit 1
+    msg "ADVERTENCIA: No se encuentra ${AYUDANTE_ORIGEN} (el ayudante no está empaquetado aún)"
+    msg "El resto de StarSeed OS se instalará igual. El ayudante quedará inactivo hasta que se instale manualmente."
+    msg "No se crea ni se toca nada del sistema: sin binario no hay ayudante, y la instalación sigue."
+    exit 0
 fi
 
 if ! command -v sha256sum >/dev/null 2>&1; then
