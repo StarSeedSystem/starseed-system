@@ -13,6 +13,7 @@ import path from "node:path";
 import { mandoHabilitado } from "@/lib/mando/guardian";
 import { esPeticionDeEstaMaquina } from "@/lib/seguridad/misma-maquina";
 import { sanearInforme } from "@/lib/banco-llamadas/informe";
+import { leerResultadoPrueba, nombreResultadoPrueba } from "@/lib/banco-llamadas/resultado-prueba";
 import { leerOrdenPruebaControl, type OrdenPruebaControl } from "@/lib/banco-llamadas/actor";
 
 export const runtime = "nodejs";
@@ -78,6 +79,21 @@ export async function POST(req: Request) {
         cuerpo = t.length > 4_000 ? null : JSON.parse(t);
     } catch {
         cuerpo = null;
+    }
+    // PRU1128A · la app devuelve el final de una orden `prueba-control`: `<id>.resultado.json` (tmp + rename).
+    const encargo = leerResultadoPrueba(cuerpo);
+    if (encargo) {
+        const nombre = nombreResultadoPrueba(encargo.id);
+        const dir = await carpetaDelBanco();
+        if (!dir || !nombre) return Response.json({ ok: false, motivo: "sin-carpeta" }, { status: 404, headers: { "cache-control": "no-store" } });
+        try {
+            const tmp = path.join(dir, `${nombre}.tmp-${process.pid}`);
+            await fs.writeFile(tmp, JSON.stringify({ ok: encargo.resultado.ok, motivo: encargo.resultado.motivo, t: Date.now() }), "utf8");
+            await fs.rename(tmp, path.join(dir, nombre));
+        } catch {
+            return Response.json({ ok: false }, { status: 500, headers: { "cache-control": "no-store" } });
+        }
+        return Response.json({ ok: true }, { headers: { "cache-control": "no-store" } });
     }
     const informe = sanearInforme(cuerpo, Date.now());
     if (!informe) return Response.json({ ok: false }, { status: 400, headers: { "cache-control": "no-store" } });

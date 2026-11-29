@@ -69,3 +69,36 @@ describe("POST /api/banco-llamadas", () => {
         expect((await POST(peticion("POST", informe, { origin: "http://127.0.0.1:47610" }))).status).toBe(200);
     });
 });
+
+describe("PRU1128A · POST resultado de prueba-control", () => {
+    const resultado = { tipo: "resultado-prueba", id: "prueba-ctrl-001", resultado: { ok: true, motivo: "aceptada" } };
+
+    it("escribe <id>.resultado.json de forma atómica en la carpeta del banco", async () => {
+        await fs.mkdir(path.join(base, "banco-llamadas"));
+        const r = await POST(peticion("POST", resultado));
+        expect(r.status).toBe(200);
+        const guardado = JSON.parse(await fs.readFile(path.join(base, "banco-llamadas", "prueba-ctrl-001.resultado.json"), "utf8"));
+        expect(guardado).toMatchObject({ ok: true, motivo: "aceptada" });
+        expect((await fs.readdir(path.join(base, "banco-llamadas"))).filter((f) => f.includes("tmp"))).toEqual([]);
+    });
+
+    it("rechaza un id inválido y no escribe nada", async () => {
+        await fs.mkdir(path.join(base, "banco-llamadas"));
+        expect((await POST(peticion("POST", { ...resultado, id: "a/b" }))).status).toBe(400);
+        expect((await POST(peticion("POST", { ...resultado, id: "a b" }))).status).toBe(400);
+        expect((await POST(peticion("POST", { ...resultado, id: "" }))).status).toBe(400);
+        expect(await fs.readdir(path.join(base, "banco-llamadas"))).toEqual([]);
+    });
+
+    it("rechaza fuera de la Mac o desde otra máquina", async () => {
+        await fs.mkdir(path.join(base, "banco-llamadas"));
+        const ajeno = new Request("http://192.168.1.5:3000/api/banco-llamadas", {
+            method: "POST",
+            headers: { host: "192.168.1.5:3000", "content-type": "application/json" },
+            body: JSON.stringify(resultado),
+        });
+        expect((await POST(ajeno)).status).toBe(404);
+        delete process.env.STARSEED_BANCO_SIN_SO;
+        if (process.platform !== "darwin") expect((await POST(peticion("POST", resultado))).status).toBe(404);
+    });
+});

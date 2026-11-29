@@ -153,8 +153,8 @@ describe("orden-prueba-control: despacho con SesionHacia simulada", () => {
         expect(m.resultadosEscritos).toHaveLength(1);
         expect(m.resultadosEscritos[0].id).toBe("prueba-ctrl-001");
         expect(m.resultadosEscritos[0].resultado).toEqual({ ok: true, motivo: "aceptada" });
-        expect(m.marcas.some((x) => x.includes("inicio prueba"))).toBe(true);
-        expect(m.marcas.some((x) => x.includes("fin prueba") && x.includes("ok=true") && x.includes("motivo=aceptada"))).toBe(true);
+        expect(m.marcas.some((x) => x.includes("prueba-control inicio"))).toBe(true);
+        expect(m.marcas.some((x) => x.includes("prueba-control fin") && x.includes("ok=true") && x.includes("motivo=aceptada"))).toBe(true);
     });
 
     it("rechazo por permiso apagado escribe motivo 'sin-permiso'", async () => {

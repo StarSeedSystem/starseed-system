@@ -2,7 +2,7 @@
  * Banco de llamadas · el actor montado en la app de la Mac (ORD1114P). Una instancia por página; el
  * estado vive en memoria (al recargar o cerrar la app queda apagado, contrato de la ronda §4.1 regla 1).
  */
-import { ActorBanco, SONDEO_MS, type EstadoApp } from "./actor";
+import { ActorBanco, SONDEO_MS, type DepsActor, type EstadoApp } from "./actor";
 import { EVENTO_CAMBIO, SesionHacia } from "@/lib/control-remoto/canal";
 
 let actor: ActorBanco | null = null;
@@ -75,6 +75,44 @@ function quitarLatido(): void {
     }
 }
 
+// PRU1128A: las órdenes `prueba-control` NO dependen de la serie armada. Un sondeo ligero propio (5 s) las atiende
+// mientras el servidor local de la Mac esté disponible; las órdenes de llamada siguen exigiendo la serie armada.
+const SONDEO_PRUEBA_MS = 5_000;
+let relojPrueba: ReturnType<typeof setInterval> | null = null;
+
+function sondearPrueba(): void {
+    void actor?.vueltaPrueba().then((r) => {
+        if (r === "prueba-aceptada" || r.startsWith("prueba-rechazada") || r === "caducada") avisar();
+    });
+}
+
+function detenerSondeoPruebas(): void {
+    if (relojPrueba) clearInterval(relojPrueba);
+    relojPrueba = null;
+}
+
+/** Arranca el sondeo de pruebas solo si `GET /api/banco-llamadas` dice `disponible:true` (servidor local y carpeta creada). */
+function arrancarSondeoPruebas(): void {
+    if (relojPrueba || reloj) return; // con la serie armada, su reloj y su latido ya atienden las órdenes de prueba
+    void (async () => {
+        try {
+            const r = await fetch("/api/banco-llamadas", { cache: "no-store" });
+            if (!r.ok) return;
+            const j = (await r.json()) as { disponible?: boolean };
+            if (j.disponible !== true || relojPrueba || reloj) return;
+            if (!actor) actor = crear();
+            relojPrueba = setInterval(sondearPrueba, SONDEO_PRUEBA_MS);
+        } catch {
+            /* sin servidor local no hay nada que sondear; se reintenta en el siguiente montaje */
+        }
+    })();
+}
+
+/** Pruebas: apaga el sondeo ligero para no dejar intervalos vivos entre casos. */
+export function detenerSondeoPruebasParaPruebas(): void {
+    detenerSondeoPruebas();
+}
+
 // VEN1115L: lo armado se guarda en el aparato (con su caducidad) para que una recarga de la interfaz no apague la serie.
 export const CLAVE_ARMADO = "starseed.banco-llamadas.armado";
 interface Guardado {
@@ -110,7 +148,19 @@ function marcarBanco(detalle: string, neurona: string | null): void {
     void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => m.anotarLlamada("banco", neurona, detalle)).catch(() => undefined);
 }
 
-function crear(): ActorBanco {
+/** PRU1128A: deja el final de una orden `prueba-control` en `<id>.resultado.json` del buzón del banco. */
+async function escribirResultado(id: string, resultado: { ok: boolean; motivo: string }): Promise<void> {
+    const r = await fetch("/api/banco-llamadas", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ tipo: "resultado-prueba", id, resultado }),
+        cache: "no-store",
+    });
+    if (!r.ok) throw new Error("escritura-fallo");
+}
+
+/** Monta el actor de la app. `extra` solo lo usan las pruebas para inyectar la sesión del canal. */
+export function crearActorBanco(extra: Partial<DepsActor> = {}): ActorBanco {
     return new ActorBanco({
         ahora: () => Date.now(),
         dormir: (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -158,7 +208,13 @@ function crear(): ActorBanco {
             const { uidActual } = await import("@/lib/consumo/usuario");
             return ejecutarEnApp(nombre, args, { cuentaPropia: await uidActual() });
         },
+        escribirResultado: (id, resultado) => escribirResultado(id, resultado),
+        ...extra,
     });
+}
+
+function crear(): ActorBanco {
+    return crearActorBanco();
 }
 
 /** BAN1115D: el último informe de la app (clave, tableta elegida, si la aceptó, armada) o null si aún no hubo. */
@@ -186,6 +242,7 @@ export function armarBanco(tableta: string, horas?: number, llamadas?: number): 
     }
     guardar();
     if (ok && !reloj) {
+        detenerSondeoPruebas(); // la serie armada ya atiende las órdenes de prueba con su reloj y su latido
         reloj = setInterval(() => sondear("reloj"), SONDEO_MS);
     }
     if (ok) activarLatido(); // PENA2 (también al recuperar la serie tras una recarga: restaurarBanco llama a armarBanco)
@@ -212,6 +269,7 @@ export function apagarBanco(motivo = "apagar"): void {
     quitarLatido(); // PENA2
     for (const s of sesiones.values()) void s.cerrar().catch(() => undefined);
     sesiones.clear();
+    arrancarSondeoPruebas(); // PRU1128A: las órdenes de prueba siguen atendidas sin la serie armada
     avisar();
 }
 
@@ -262,4 +320,7 @@ export function restaurarBanco(): boolean {
     return ok;
 }
 
-if (typeof window !== "undefined") restaurarBanco();
+if (typeof window !== "undefined") {
+    restaurarBanco();
+    arrancarSondeoPruebas(); // PRU1128A
+}

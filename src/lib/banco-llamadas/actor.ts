@@ -278,20 +278,28 @@ export class ActorBanco {
         void this.informar(); // BAN1115D
     }
 
+    /** BAP1127J: una orden `prueba-control` no depende de la serie armada. `null` = no había orden de prueba. */
+    private async atenderPruebaControl(orden: unknown): Promise<string | null> {
+        const o = leerOrdenPruebaControl(orden);
+        if (!o) return null;
+        if (this.hechas.has(`prueba:${o.id}`)) return "sin-orden-prueba";
+        this.hechas.add(`prueba:${o.id}`);
+        return await this.ejecutarPruebaControl(o);
+    }
+
+    /** PRU1128A: sondeo ligero de SOLO órdenes `prueba-control`; nunca toca las órdenes de llamada. */
+    async vueltaPrueba(): Promise<string> {
+        const r = await this.d.leer().catch(() => null);
+        return (await this.atenderPruebaControl(r?.orden)) ?? "sin-orden-prueba";
+    }
+
     /** Una vuelta del sondeo. Devuelve qué hizo (para las pruebas y la banda). */
     async vuelta(): Promise<string> {
         const a = this.armado;
         const r = await this.d.leer().catch(() => null);
         // BAP1127J: primero intenta leer una orden prueba-control (independiente de la serie armada)
-        const ordenPrueba = leerOrdenPruebaControl(r?.orden);
-        if (ordenPrueba) {
-            if (!this.hechas.has(`prueba:${ordenPrueba.id}`)) {
-                this.hechas.add(`prueba:${ordenPrueba.id}`);
-                return await this.ejecutarPruebaControl(ordenPrueba);
-            }
-            // Ya procesada: no hay nueva orden de prueba
-            return "sin-orden-prueba";
-        }
+        const dePrueba = await this.atenderPruebaControl(r?.orden);
+        if (dePrueba !== null) return dePrueba;
         // Órdenes de llamada (requieren serie armada)
         if (!a) return "apagado";
         if (this.enMarcha) return "en-llamada";
@@ -327,17 +335,17 @@ export class ActorBanco {
 
     /** BAP1127J: ejecuta una orden prueba-control abriendo SesionHacia(origen) y enviando la orden. */
     private async ejecutarPruebaControl(o: OrdenPruebaControl): Promise<string> {
-        const k = `prueba id=${o.id} origen=${o.origen} destino=${o.destino}`;
+        const k = `id=${o.id} origen=${o.origen} destino=${o.destino}`;
         if (o.caduca_ms <= this.d.ahora()) {
-            this.d.marcar(`rechaza ${k} motivo=orden-caducada`, o.destino);
+            this.d.marcar(`prueba-control rechaza ${k} motivo=orden-caducada`, o.destino);
             if (this.d.escribirResultado) {
                 try { await this.d.escribirResultado(o.id, { ok: false, motivo: "orden-caducada" }); } catch {}
             }
             return "caducada";
         }
-        this.d.marcar(`inicio ${k} dur_ms=${o.duracion_ms} fuente=${o.fuente}`, o.destino);
+        this.d.marcar(`prueba-control inicio ${k} dur_ms=${o.duracion_ms} fuente=${o.fuente}`, o.destino);
         if (!this.d.escribirResultado) {
-            this.d.marcar(`rechaza ${k} motivo=sin-escritura`, o.destino);
+            this.d.marcar(`prueba-control rechaza ${k} motivo=sin-escritura`, o.destino);
             return "sin-escritura";
         }
         const crearSesion = this.d.crearSesionHacia ?? (async (origen: string) => {
@@ -369,10 +377,10 @@ export class ActorBanco {
         try {
             await this.d.escribirResultado(o.id, resultado);
         } catch {
-            this.d.marcar(`rechaza ${k} motivo=escritura-fallo`, o.destino);
+            this.d.marcar(`prueba-control rechaza ${k} motivo=escritura-fallo`, o.destino);
             return "escritura-fallo";
         }
-        this.d.marcar(`fin ${k} ok=${resultado.ok} motivo=${resultado.motivo}`, o.destino);
+        this.d.marcar(`prueba-control fin ${k} ok=${resultado.ok} motivo=${resultado.motivo}`, o.destino);
         return resultado.ok ? "prueba-aceptada" : `prueba-rechazada:${resultado.motivo}`;
     }
 
