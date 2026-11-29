@@ -44,6 +44,8 @@ import { capturarSeleccionEditable, type ObjetivoEditable } from "@/components/t
 import {
   accionesDisponibles,
   citarParaAstraura,
+  debeElegirPersonalidad,
+  opcionesLectura,
   posicionarMenu,
   rutaInvestigar,
   tituloBiblioteca,
@@ -51,6 +53,7 @@ import {
   type ContextoAcciones,
   type IdAccionSeleccion,
   type PosicionMenu,
+  viasCompartir,
 } from "@/lib/seleccion/acciones-seleccion";
 import {
   copiarTexto,
@@ -385,9 +388,16 @@ export function MenuSeleccionSistema() {
       case "leer": {
         const motor = refAurora.current;
         if (!motor?.speak) break;
-        const personas: readonly PersonaLeer[] = motor.personalities ?? [];
+        const crudas: readonly PersonaLeer[] = motor.personalities ?? [];
+        const opciones = opcionesLectura(
+          crudas.map((p) => ({ id: p.id ?? p.name, nombre: p.name })),
+          motor.activePersonality,
+        );
+        const personas = opciones
+          .map((o) => crudas.find((p) => (p.id ?? p.name) === o.id))
+          .filter((p): p is PersonaLeer => !!p);
         // Con varias personalidades se deja elegir (como el menú anterior); con una, lee directo.
-        if (personas.length > 1) setHoja({ tipo: "leer", texto: s.texto, personas });
+        if (debeElegirPersonalidad(opciones)) setHoja({ tipo: "leer", texto: s.texto, personas });
         else motor.speak(s.texto, motor.activePersonality);
         break;
       }
@@ -587,6 +597,12 @@ export function MenuSeleccionSistema() {
   );
 }
 
+const ICONOS_VIA: Record<string, React.ReactNode> = {
+  copiar: <Copy className="h-4 w-4" aria-hidden />,
+  mensajes: <MessageSquareQuote className="h-4 w-4" aria-hidden />,
+  publicacion: <Share2 className="h-4 w-4" aria-hidden />,
+  biblioteca: <BookmarkPlus className="h-4 w-4" aria-hidden />,
+};
 const hojaBoton = cn(botonClase, "w-full justify-start");
 
 /** Hoja propia: las vías reales de Compartir (sin `navigator.share`) o la elección de personalidad al Leer. */
@@ -660,26 +676,23 @@ function HojaSeleccion({
             {p.name}
           </button>
         ))}
-      {hoja.tipo === "compartir" && !verChats && (
-        <>
-          <button type="button" className={hojaBoton} onClick={copiar}>
-            <Copy className="h-4 w-4" aria-hidden />
-            Copiar
+      {hoja.tipo === "compartir" && !verChats &&
+        viasCompartir({ texto: hoja.texto, puedeCompartir: false }).map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            className={hojaBoton}
+            onClick={() => {
+              if (v.id === "copiar") void copiar();
+              else if (v.id === "mensajes") void abrirChats();
+              else if (v.id === "publicacion") { alCerrar(); alPublicar(); }
+              else if (v.id === "biblioteca") guardar();
+            }}
+          >
+            {ICONOS_VIA[v.id]}
+            {v.etiqueta}
           </button>
-          <button type="button" className={hojaBoton} onClick={() => void abrirChats()}>
-            <MessageSquareQuote className="h-4 w-4" aria-hidden />
-            Enviar a un chat
-          </button>
-          <button type="button" className={hojaBoton} onClick={() => { alCerrar(); alPublicar(); }}>
-            <Share2 className="h-4 w-4" aria-hidden />
-            Crear publicación
-          </button>
-          <button type="button" className={hojaBoton} onClick={guardar}>
-            <BookmarkPlus className="h-4 w-4" aria-hidden />
-            Guardar en Biblioteca
-          </button>
-        </>
-      )}
+        ))}
       {hoja.tipo === "compartir" && verChats && (
         <>
           {chats === null && <p className="px-2 py-1 text-xs text-white/60">Buscando tus chats…</p>}
