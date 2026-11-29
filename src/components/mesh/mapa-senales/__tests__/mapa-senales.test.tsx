@@ -143,8 +143,9 @@ afterEach(() => cleanup());
 describe("Mapa 3D de señales reales · lo que cuenta", () => {
   test("cuenta de verdad lo que oye, con aparatos, enlaces medidos y medios abiertos", () => {
     render(<MapaSenales compacto={false} />);
-    expect(screen.getByText("4 señales")).toBeInTheDocument();
-    expect(screen.getByText("1 aparato · 1 activo ahora")).toBeInTheDocument();
+    // (RAD1129) Se cuenta por aparato: cada uno reúne sus antenas.
+    expect(screen.getByText("4 aparatos · 4 antenas")).toBeInTheDocument();
+    expect(screen.getByText("1 activo ahora")).toBeInTheDocument();
     expect(screen.getByText("1 con enlace medido")).toBeInTheDocument();
     expect(screen.getByText("2 medios abiertos")).toBeInTheDocument();
     expect(screen.getByText("1 con GPS real")).toBeInTheDocument();
@@ -194,7 +195,7 @@ describe("Mapa 3D de señales reales · lo que cuenta", () => {
   test("un enlace directo sin internet aparece como aparato aunque no esté en el registro", () => {
     h.locales = [enlaceLocal("x1", { nombre: "Móvil sin internet" })];
     render(<MapaSenales compacto={false} />);
-    expect(screen.getByText("5 señales")).toBeInTheDocument();
+    expect(screen.getByText("5 aparatos · 5 antenas")).toBeInTheDocument();
     expect(screen.getByTestId("marcador-local:x1")).toBeInTheDocument();
     expect(h.escena!.marcadores.find((m: { id: string }) => m.id === "local:x1").enlaceMapa.clase).toBe("directo-sin-internet");
   });
@@ -207,7 +208,7 @@ describe("Mapa 3D de señales reales · filtros", () => {
     fireEvent.click(screen.getByRole("button", { name: /BLE\s*1/ }));
     expect(screen.queryByTestId("marcador-ble:1")).not.toBeInTheDocument();
     expect(screen.queryByText("Auriculares")).not.toBeInTheDocument();
-    expect(screen.getByText("3 de 4 señales con estos filtros")).toBeInTheDocument();
+    expect(screen.getByText("3 aparatos · 3 antenas (de 4 señales, con estos filtros)")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /^Todas \(4\)/ }));
     expect(screen.getByTestId("marcador-ble:1")).toBeInTheDocument();
   });
@@ -233,6 +234,7 @@ describe("Mapa 3D de señales reales · filtros", () => {
     expect(screen.getAllByText("Neurona de otra cuenta").length).toBeGreaterThan(0);
     expect(container.textContent).not.toMatch(/Marta|Casa de Marta|abc-secreto|neu-privada/);
     fireEvent.click(screen.getByTestId("marcador-beacon:abc-secreto"));
+    fireEvent.click(screen.getByRole("button", { name: /Relé StarSeed: .*Abrir su ficha/ }));
     expect(screen.getByTestId("ficha")).toHaveTextContent("Ficha de Neurona de otra cuenta");
     expect(screen.getByTestId("ficha").textContent).not.toMatch(/Marta|abc-secreto|neu-privada/);
   });
@@ -263,20 +265,28 @@ describe("Mapa 3D de señales reales · filtros", () => {
 });
 
 describe("Mapa 3D de señales reales · selección y fichas", () => {
-  test("pulsar un marcador abre su ficha con cada valor y su estado; «Todas las señales» vuelve", () => {
+  test("pulsar una marca elige su APARATO y despliega su fila; una antena abre su ficha y «Volver» regresa al aparato", () => {
     render(<MapaSenales compacto={false} />);
     fireEvent.click(screen.getByTestId("marcador-lora:7"));
     expect(h.escena!.seleccionId).toBe("lora:7");
+    const fila = within(screen.getByRole("list", { name: "Aparatos detectados" })).getByRole("button", { name: /Nodo Norte/, expanded: true });
+    expect(fila).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^LoRa: calidad 90 de 100.*Abrir su ficha/ }));
     expect(screen.getByTestId("ficha")).toHaveTextContent("Ficha de Nodo Norte");
     expect(screen.getAllByTestId("dato").some((d) => /\[(medido|declarado|estimado|no-medido)\]/.test(d.textContent ?? ""))).toBe(true);
-    fireEvent.click(screen.getByRole("button", { name: /Todas las señales/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Volver a Nodo Norte/ }));
     expect(screen.queryByTestId("ficha")).not.toBeInTheDocument();
+    expect(h.escena!.seleccionId).toBe("lora:7");
+    fireEvent.click(screen.getByTestId("clic-vacio"));
     expect(h.escena!.seleccionId).toBeNull();
   });
 
   test("«Tú» es clicable y su ficha dice qué se midió y qué no", () => {
     render(<MapaSenales compacto={false} />);
     fireEvent.click(screen.getByTestId("clic-yo"));
+    // «Tú» en el mapa despliega su fila (arriba del todo) con sus medios; el medio actual abre su ficha.
+    expect(within(screen.getByRole("list", { name: "Aparatos detectados" })).getAllByRole("button")[0]).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(screen.getByRole("button", { name: /Chrome · localhost.*desde aquí miras el mapa/ }));
     const panel = screen.getByTestId("ficha-panel");
     expect(panel).toHaveTextContent("Tú");
     expect(within(panel).getAllByText(/medido|declarado|estimado|no medido/i).length).toBeGreaterThan(0);
@@ -291,14 +301,15 @@ describe("Mapa 3D de señales reales · selección y fichas", () => {
     expect(panel).toHaveTextContent("App nativa");
     fireEvent.click(within(panel).getByRole("button", { name: /Ver el aparato/ }));
     expect(h.escena!.seleccionId).toBe("neuron:n1");
-    expect(screen.getByTestId("ficha")).toHaveTextContent("Ficha de Mi Mac");
+    expect(screen.getByRole("button", { name: /Mi Mac/, expanded: true })).toBeInTheDocument();
   });
 
   test("elegir en la lista selecciona en el lienzo (misma selección) y la ficha de un aparato trae su enlace", () => {
     render(<MapaSenales compacto={false} />);
-    const lista = screen.getByRole("list", { name: "Señales detectadas" });
+    const lista = screen.getByRole("list", { name: "Aparatos detectados" });
     fireEvent.click(within(lista).getByRole("button", { name: /Mi Mac/ }));
     expect(h.escena!.seleccionId).toBe("neuron:n1");
+    fireEvent.click(screen.getByRole("button", { name: /^Registro de la cuenta: .*Abrir su ficha/ }));
     expect(screen.getAllByTestId("dato").map((d) => d.textContent).join("\n")).toMatch(/P2P · misma red local.*\[medido\]/);
   });
 
@@ -308,7 +319,7 @@ describe("Mapa 3D de señales reales · selección y fichas", () => {
     h.presencia = { conectado: true, medios: [] };
     render(<MapaSenales compacto={false} />);
     expect(screen.getByText("Sin señales detectadas")).toBeInTheDocument();
-    expect(screen.getByText(/Todavía no se oye ninguna señal/)).toBeInTheDocument();
+    expect(screen.getByText(/Todavía no se oye ningún aparato/)).toBeInTheDocument();
     expect(screen.queryByText(/con estos filtros/)).not.toBeInTheDocument();
   });
 
@@ -339,7 +350,7 @@ describe("Mapa 3D de señales reales · avisos, compacto y movimiento", () => {
     render(<MapaSenales compacto={false} />);
     expect(screen.getByText("Sin radio LoRa conectado")).toBeInTheDocument();
     expect(screen.getByText(/Sin radio LoRa · se muestran las antenas de esta neurona/)).toBeInTheDocument();
-    expect(screen.getByText("0 señales")).toBeInTheDocument();
+    expect(screen.getByText("0 aparatos · 0 antenas")).toBeInTheDocument();
   });
 
   test("«Sondear» vuelve a leer todas las fuentes", () => {
@@ -355,7 +366,7 @@ describe("Mapa 3D de señales reales · avisos, compacto y movimiento", () => {
     const filtros = screen.getByText("Filtros").closest("details")!;
     expect(filtros).not.toHaveAttribute("open");
     expect(within(filtros).getByRole("group", { name: "Filtrar por cuenta" })).toBeInTheDocument();
-    expect(screen.getByText("4 señales")).toBeInTheDocument();
+    expect(screen.getByText("4 aparatos · 4 antenas")).toBeInTheDocument();
   });
 
   test("en pantalla completa el lienzo no es ligero", () => {
@@ -399,9 +410,9 @@ describe("Mapa 3D de señales reales · preferencias y plano", () => {
     expect(screen.queryByTestId("escena")).not.toBeInTheDocument();
     const svg = screen.getByRole("group", { name: /Mapa 3D de señales: 4 señales/ });
     expect(within(svg).getByRole("button", { name: /Mi Mac.*calidad 100 de 100.*activa ahora/ })).toBeInTheDocument();
-    expect(screen.getByTestId("ficha")).toHaveTextContent("Ficha de Mi Mac");
+    expect(screen.getByRole("button", { name: /Mi Mac/, expanded: true })).toBeInTheDocument();
     fireEvent.click(within(svg).getByRole("button", { name: /Tú, esta neurona/ }));
-    expect(screen.getByTestId("ficha-panel")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Aparatos detectados" })).getAllByRole("button")[0]).toHaveAttribute("aria-expanded", "true");
     vista(/Mapa 3D/);
     expect(screen.getByTestId("escena")).toBeInTheDocument();
   });

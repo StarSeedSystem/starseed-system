@@ -73,6 +73,11 @@ export function LeyendaMapa({ altura, gpsAhora, clases, hayAparatos, hayMedios, 
             <span aria-hidden className="text-white/20">|</span>
             <span className="inline-flex items-center gap-1"><span className={`${PUNTO} bg-white`} />cuenta StarSeed</span>
             <span className="inline-flex items-center gap-1"><span className={`${PUNTO} border border-amber-300`} />simulador</span>
+            {/* (RAD1129) Una marca por aparato: el número dice cuántas antenas lo oyen */}
+            <span className="inline-flex items-center gap-1">
+              <span className="inline-flex h-3.5 min-w-3.5 items-center justify-center rounded-full border border-white/50 bg-[#0b1220] px-0.5 text-[8px] font-bold text-white" aria-hidden>3</span>
+              antenas del aparato
+            </span>
           </>
         )}
       </div>

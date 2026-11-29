@@ -13,6 +13,14 @@ const CHIP = "max-w-full rounded-full border px-2 py-0.5 break-words";
 
 export interface BarraResumenProps {
   resumen: ResumenMapa;
+  /** (RAD1129) Aparatos distintos que se oyen (sin contar «Tú» ni los sin identificar). */
+  aparatos?: number;
+  /** Grupos de faros StarSeed que no dicen qué neurona son. */
+  sinIdentificar?: number;
+  /** Antenas (señales) de todos esos aparatos. */
+  antenas?: number;
+  /** Aparatos con un medio abierto a la vista ahora. */
+  activos?: number;
   vivo: ResumenVivo;
   /** Medios abiertos ahora en todos los aparatos. */
   medios: number;
@@ -30,19 +38,26 @@ export function BarraResumen(p: BarraResumenProps) {
   const { resumen, vivo } = p;
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[10px]">
-      <span className={cn(CHIP, "border-white/10 bg-white/[0.04] font-semibold text-white/80")}>
-        {resumen.total} {resumen.total === 1 ? "señal" : "señales"}
-      </span>
-      {vivo.aparatos > 0 && (
-        <span
-          className={cn(CHIP, "border-violet-400/30 bg-violet-500/10 text-violet-200")}
-          title="Aparatos de tu cuenta y enlaces directos. «Activos» = con un medio abierto a la vista ahora (presencia en vivo)"
-        >
-          {vivo.aparatos} {vivo.aparatos === 1 ? "aparato" : "aparatos"} · {vivo.porEstado.activa} {vivo.porEstado.activa === 1 ? "activo" : "activos"} ahora
+      {p.aparatos != null ? (
+        <span className={cn(CHIP, "border-white/15 bg-white/[0.05] font-semibold text-white/90")} title="Cada aparato reúne todas las antenas por las que se le oye (Wi-Fi/LAN, Bluetooth, relé, LoRa, registro de la cuenta)">
+          {p.aparatos} {p.aparatos === 1 ? "aparato" : "aparatos"}
+          {p.sinIdentificar ? ` + ${p.sinIdentificar} sin identificar` : ""} · {p.antenas ?? resumen.total} {(p.antenas ?? resumen.total) === 1 ? "antena" : "antenas"}
+        </span>
+      ) : (
+        <span className={cn(CHIP, "border-white/10 bg-white/[0.04] font-semibold text-white/80")}>
+          {resumen.total} {resumen.total === 1 ? "señal" : "señales"}
         </span>
       )}
       {vivo.aparatos > 0 && (
-        <span className={cn(CHIP, "border-teal-400/30 bg-teal-500/10 text-teal-200")} title="Aparatos con un canal P2P o un enlace directo abierto, con su latencia medida">
+        <span
+          className={cn(CHIP, "border-violet-400/30 bg-violet-500/10 text-violet-100")}
+          title="«Activos» = con un medio abierto a la vista ahora (presencia en vivo)"
+        >
+          {p.activos ?? vivo.porEstado.activa} {(p.activos ?? vivo.porEstado.activa) === 1 ? "activo" : "activos"} ahora
+        </span>
+      )}
+      {vivo.aparatos > 0 && (
+        <span className={cn(CHIP, "border-teal-400/30 bg-teal-500/10 text-teal-100")} title="Aparatos con un canal P2P o un enlace directo abierto, con su latencia medida">
           {vivo.conCanal} con enlace medido
         </span>
       )}

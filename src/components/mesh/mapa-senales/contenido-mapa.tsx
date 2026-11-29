@@ -15,13 +15,22 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useMeshState } from "@/ai/astraura/mesh";
 import { startBleScan, stopBleScan, type AntennaKind } from "@/ai/astraura/mesh/signals";
+import type { MeshState } from "@/ai/astraura/mesh/types";
+import type { DetectedSignal, SignalSource } from "@/ai/astraura/mesh/signals";
+import type { MeshPrivacySettings } from "@/ai/astraura/mesh/privacy";
 import { COLOR_ESTADO } from "@/lib/senales/aparatos";
 import { construirCentro } from "@/lib/senales/centro";
 import { iconosPresentes } from "@/lib/senales/iconos";
 import { fichaDeYo } from "@/lib/senales/medios";
 import { fichaDeSenal } from "@/lib/senales/fichas";
 import { cuentaDe } from "@/lib/senales/cuentas";
-import { descripcionAccesible, esAparato, idsConEtiqueta, leyendaAltura, resumenVivo } from "@/lib/senales/mapa-3d";
+import { construirMedios, descripcionAccesible, esAparato, idsConEtiqueta, leyendaAltura, resumenVivo } from "@/lib/senales/mapa-3d";
+import { avatarUrlSegura, type PerfilCentro } from "@/lib/senales/perfil-centro";
+import type { EntradaYo, VivoMapa } from "@/lib/senales/tipos-vivo";
+import {
+  agruparPorAparato, grupoPorSenal, ID_GRUPO_YO, marcasPorAparato, recuentoAparatos, separarMarcas,
+} from "@/lib/network/agrupar-por-aparato";
+import type { DetectedSignalsResult } from "../use-detected-signals";
 import { construirModeloMapa } from "@/lib/senales/modelo";
 import type { PreferenciasMapa } from "@/lib/senales/preferencias-mapa";
 import type { ClaseEnlace } from "@/lib/senales/tipos-vivo";
@@ -65,15 +74,43 @@ export interface ContenidoMapaProps {
   aviso?: string | null;
 }
 
-export function ContenidoMapa({ vista, prefs, onPrefs, reducido, compacto, onOpenMesh, onFallo, aviso }: ContenidoMapaProps) {
+/** Lo que el contenido lee de las fuentes en vivo. Separado para poder montarlo con datos fijos (pruebas, banco). */
+export interface DatosMapa {
+  mesh: MeshState;
+  detected: Pick<DetectedSignalsResult, "ble" | "loadingNeurons" | "refresh">;
+  senales: DetectedSignal[];
+  vivo: VivoMapa;
+  yo: EntradaYo;
+  ahora: number;
+  perfil: PerfilCentro | null;
+  privacidad: MeshPrivacySettings;
+  internetPublico: boolean;
+  fuentesAntenas: SignalSource[];
+}
+
+export function ContenidoMapa(props: ContenidoMapaProps) {
   const mesh = useMeshState();
-  const { detected, senales, vivo, yo, ahora } = useMapaVivo({ verPublicos: prefs.verPublicos });
+  const { detected, senales, vivo, yo, ahora } = useMapaVivo({ verPublicos: props.prefs.verPublicos });
   const perfil = usePerfilCentro();
   const { privacidad, internetPublico } = useMeshPrivacidad();
+  const fuentesAntenas = useAntenasPropias();
+  return (
+    <ContenidoMapaVista
+      {...props}
+      datos={{ mesh, detected, senales, vivo, yo, ahora, perfil, privacidad, internetPublico, fuentesAntenas }}
+    />
+  );
+}
+
+export function ContenidoMapaVista({ vista, prefs, onPrefs, reducido, compacto, onOpenMesh, onFallo, aviso, datos, seleccionInicial = null }: ContenidoMapaProps & {
+  datos: DatosMapa;
+  /** Solo banco y pruebas: lo elegido al montar. */
+  seleccionInicial?: string | null;
+}) {
+  const { mesh, detected, senales, vivo, yo, ahora, perfil, privacidad, internetPublico, fuentesAntenas } = datos;
   const [nombreLocal, setNombreLocal] = useState<string | null>(null);
   const [editando, setEditando] = useState(false);
-  const fuentesAntenas = useAntenasPropias();
-  const [seleccionId, setSeleccionId] = useState<string | null>(null);
+  const [seleccionId, setSeleccionId] = useState<string | null>(seleccionInicial);
   const [apuntadaId, setApuntadaId] = useState<string | null>(null);
   const [orden, setOrden] = useState<OrdenCamara | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -98,17 +135,46 @@ export function ContenidoMapa({ vista, prefs, onPrefs, reducido, compacto, onOpe
     }),
     [yo, perfil, nombreLocal, vivo.medios, vivo.presenciaConectada, propias, oidasTotal, privacidad, internetPublico, compacto, reducido],
   );
-  const iconos = useMemo(() => iconosPresentes(marcadores.map((m) => m.icono)), [marcadores]);
+  // (RAD1129) POR APARATO: las señales de un mismo aparato (cada antena que lo oye) son UNA fila y UNA marca.
+  const grupos = useMemo(
+    () => agruparPorAparato(visibles, {
+      miNeuronaId: yo.neuronaId, vivo, nombreYo: centro.nombreNeurona, plataformaYo: yo.plataforma ?? null, ahora,
+      perfilPropio: perfil ? { nombre: perfil.nombre, usuario: perfil.usuario, foto: avatarUrlSegura(perfil.fotoUrl) } : null,
+    }),
+    [visibles, yo.neuronaId, yo.plataforma, vivo, centro.nombreNeurona, perfil, ahora],
+  );
+  const recuento = useMemo(() => recuentoAparatos(grupos), [grupos]);
+  const grupoDe = useMemo(() => grupoPorSenal(grupos), [grupos]);
+  const marcas = useMemo(() => separarMarcas(marcasPorAparato(marcadores, grupos)), [marcadores, grupos]);
+  const marcaDeGrupo = useMemo(() => new Map(marcas.map((m) => [m.grupoId, m.id])), [marcas]);
+  const grupoDeMarca = useMemo(() => new Map(marcas.map((m) => [m.id, m.grupoId])), [marcas]);
+  const mediosMapa = useMemo(() => construirMedios(vivo.medios, marcas), [vivo.medios, marcas]);
+  const modeloVista = useMemo(() => ({ ...modelo, marcadores: marcas, medios: mediosMapa }), [modelo, marcas, mediosMapa]);
+  // El lienzo habla en ids de marca; la lista, en grupos. Se traducen en los dos sentidos.
+  const aMarca = (id: string | null): string | null => {
+    if (!id) return null;
+    if (id === ID_GRUPO_YO) return "yo";
+    if (id.startsWith("grupo:")) return marcaDeGrupo.get(id) ?? null;
+    const g = grupoDe.get(id);
+    return g ? (g.esYo ? "yo" : marcaDeGrupo.get(g.id) ?? id) : id;
+  };
+  const seleccionMapa = aMarca(seleccionId);
+  const apuntadaMapa = aMarca(apuntadaId);
+  const elegirEnMapa = (id: string | null) => setSeleccionId(id ? (id === "yo" ? ID_GRUPO_YO : grupoDeMarca.get(id) ?? id) : null);
+  const apuntarEnMapa = (id: string | null) => setApuntadaId(id ? grupoDeMarca.get(id) ?? id : null);
+  const activosAhora = grupos.filter((g) => !g.esYo && g.estado === "activa").length;
+
+  const iconos = useMemo(() => iconosPresentes(marcas.map((m) => m.icono)), [marcas]);
 
   const conEtiqueta = useMemo(
-    () => idsConEtiqueta(marcadores, { modo: prefs.etiquetas, seleccionId, apuntadaId, max: compacto ? 8 : 16 }),
-    [marcadores, prefs.etiquetas, seleccionId, apuntadaId, compacto],
+    () => idsConEtiqueta(marcas, { modo: prefs.etiquetas, seleccionId: seleccionMapa, apuntadaId: apuntadaMapa, max: compacto ? 8 : 16 }),
+    [marcas, prefs.etiquetas, seleccionMapa, apuntadaMapa, compacto],
   );
   const seleccionada = visibles.find((s) => s.id === seleccionId) ?? null;
   const medioSel = medios.find((m) => m.id === seleccionId)?.medio ?? null;
   const clases = useMemo(
-    () => Array.from(new Set(marcadores.map((m) => m.enlaceMapa?.clase).filter((c): c is ClaseEnlace => !!c))),
-    [marcadores],
+    () => Array.from(new Set(marcas.map((m) => m.enlaceMapa?.clase).filter((c): c is ClaseEnlace => !!c))),
+    [marcas],
   );
   const desconectados = useMemo(
     () => senales.filter((s) => vivo.estados.get(s.id) === "desconectada").length,
@@ -117,11 +183,16 @@ export function ContenidoMapa({ vista, prefs, onPrefs, reducido, compacto, onOpe
 
   // Si lo elegido desaparece (nodo caído, escaneo parado, filtro), se suelta.
   useEffect(() => {
-    if (!seleccionId || seleccionId === "yo") return;
+    if (!seleccionId || seleccionId === "yo" || seleccionId === ID_GRUPO_YO) return;
+    if (seleccionId.startsWith("grupo:")) {
+      if (!grupos.some((g) => g.id === seleccionId)) setSeleccionId(null);
+      return;
+    }
     if (!visibles.some((s) => s.id === seleccionId) && !medios.some((m) => m.id === seleccionId)) setSeleccionId(null);
-  }, [seleccionId, visibles, medios]);
+  }, [seleccionId, visibles, medios, grupos]);
 
   // En pantallas estrechas la ficha queda debajo del lienzo: al elegir algo se lleva a la vista.
+  // (Un aparato elegido en el mapa no salta: su fila se abre en la lista y ella misma se trae a la vista.)
   const lateral = useRef<HTMLElement>(null);
   useEffect(() => {
     if ((!seleccionId && !editando) || typeof window === "undefined" || window.innerWidth >= 1024) return;
@@ -170,11 +241,20 @@ export function ContenidoMapa({ vista, prefs, onPrefs, reducido, compacto, onOpe
 
   const descripcion = descripcionAccesible(resumenVisible, prefs.altura, modelo.vivoVisible);
   const cerrar = () => setSeleccionId(null);
+  /** Volver de la ficha de una antena a su aparato (su fila queda abierta). */
+  const volverAlAparato = () => {
+    const g = seleccionId ? grupoDe.get(seleccionId) : undefined;
+    setSeleccionId(g ? g.id : null);
+  };
 
   return (
     <div className="w-full min-w-0 max-w-full overflow-x-clip space-y-2.5" onKeyDown={(e) => { if (e.key === "Escape") cerrar(); }}>
       <BarraResumen
         resumen={resumen}
+        aparatos={recuento.aparatos}
+        sinIdentificar={recuento.sinIdentificar}
+        antenas={recuento.antenas}
+        activos={activosAhora}
         vivo={todosVivo}
         medios={vivo.medios.length}
         compacto={compacto}
@@ -248,13 +328,13 @@ export function ContenidoMapa({ vista, prefs, onPrefs, reducido, compacto, onOpe
           {vista === "3d" ? (
             <LimiteEscena onError={onFallo}>
               <Escena3D
-                marcadores={marcadores}
-                medios={medios}
+                marcadores={marcas}
+                medios={mediosMapa}
                 sectores={modelo.sectores}
                 anillos={modelo.anillos}
                 antenas={modelo.antenas}
-                seleccionId={seleccionId}
-                apuntadaId={apuntadaId}
+                seleccionId={seleccionMapa}
+                apuntadaId={apuntadaMapa}
                 conEtiqueta={conEtiqueta}
                 hayGps={resumenVisible.gps > 0}
                 girar={prefs.girar}
@@ -263,19 +343,19 @@ export function ContenidoMapa({ vista, prefs, onPrefs, reducido, compacto, onOpe
                 orden={orden}
                 centro={centro}
                 descripcion={descripcion}
-                onSeleccionar={setSeleccionId}
-                onApuntar={setApuntadaId}
+                onSeleccionar={elegirEnMapa}
+                onApuntar={apuntarEnMapa}
                 onPerdido={() => onFallo("el navegador perdió el contexto WebGL")}
               />
             </LimiteEscena>
           ) : (
             <div className="flex h-full items-center justify-center p-2">
               <VistaPlana
-                modelo={modelo}
-                seleccionId={seleccionId}
-                apuntadaId={apuntadaId}
-                onSeleccionar={setSeleccionId}
-                onApuntar={setApuntadaId}
+                modelo={modeloVista}
+                seleccionId={seleccionMapa}
+                apuntadaId={apuntadaMapa}
+                onSeleccionar={elegirEnMapa}
+                onApuntar={apuntarEnMapa}
                 reducido={reducido}
                 alto={compacto ? 300 : 460}
                 etiquetaCentro={etiquetaCentro}
@@ -317,7 +397,7 @@ export function ContenidoMapa({ vista, prefs, onPrefs, reducido, compacto, onOpe
         </div>
 
         {/* Lista ⇄ ficha */}
-        <aside ref={lateral} className="min-w-0 min-h-0 w-full max-w-full space-y-2 lg:h-[480px] lg:overflow-y-auto lg:pr-1" aria-label="Señales y ficha">
+        <aside ref={lateral} className="min-w-0 min-h-0 w-full max-w-full space-y-2 lg:h-[480px] lg:overflow-y-auto lg:pr-1" aria-label="Aparatos y ficha">
           {editando && (
             <LimiteDeFallo seccion="senales/ajustes-centro">
             <AjustesNeurona
@@ -330,47 +410,45 @@ export function ContenidoMapa({ vista, prefs, onPrefs, reducido, compacto, onOpe
             </LimiteDeFallo>
           )}
           {seleccionId === "yo" ? (
-            <FichaPanel ficha={fichaDeYo(yo, oidasTotal, centro)} color="#38bdf8" onCerrar={cerrar} onVolver={cerrar} textoVolver="Todas las señales" />
+            <FichaPanel ficha={fichaDeYo(yo, oidasTotal, centro)} color="#38bdf8" onCerrar={cerrar} onVolver={() => setSeleccionId(ID_GRUPO_YO)} textoVolver="Todos los aparatos" />
           ) : medioSel ? (
             <FichaPanel
               ficha={medioSel.ficha}
               color={medioSel.visible ? COLOR_ESTADO.activa : COLOR_ESTADO["segundo-plano"]}
               onCerrar={cerrar}
-              onVolver={() => setSeleccionId(medioSel.padreId)}
+              onVolver={() => setSeleccionId(medioSel.padreId === "yo" ? ID_GRUPO_YO : grupoDe.get(medioSel.padreId)?.id ?? null)}
               textoVolver={medioSel.padreId === "yo" ? "Ver «Tú»" : "Ver el aparato"}
             />
           ) : seleccionada ? (
             <div className="space-y-2">
               <button
                 type="button"
-                onClick={cerrar}
-                className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] px-2 py-1 text-[10px] font-medium text-white/65 transition-colors duration-200 hover:border-white/25 hover:text-white/90"
+                onClick={volverAlAparato}
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 text-[11px] font-medium text-white/75 transition-colors duration-200 hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
               >
-                <ArrowLeft className="h-3 w-3" /> Todas las señales
+                <ArrowLeft className="h-3.5 w-3.5" /> {grupoDe.get(seleccionada.id) ? `Volver a ${grupoDe.get(seleccionada.id)!.nombre}` : "Todos los aparatos"}
               </button>
               <SignalDetailCard
                 signal={seleccionada}
                 ficha={fichaDeSenal(seleccionada, { ahora, cuenta: cuentaDe(seleccionada), vivo })}
-                onClose={cerrar}
+                onClose={volverAlAparato}
                 onOpenMesh={onOpenMesh}
               />
             </div>
           ) : (
             <div>
-              <p className="mb-1.5 text-[10px] text-white/45">
+              <p className="mb-1.5 text-[11px] text-white/65">
                 {resumen.total === 0
                   ? "Sin señales detectadas"
-                  : visibles.length === resumen.total
-                    ? `${visibles.length} ${visibles.length === 1 ? "señal" : "señales"}, de mejor a peor calidad`
-                    : `${visibles.length} de ${resumen.total} señales con estos filtros`}
+                  : `${recuento.aparatos} ${recuento.aparatos === 1 ? "aparato" : "aparatos"}${recuento.sinIdentificar ? ` + ${recuento.sinIdentificar} sin identificar` : ""} · ${recuento.antenas} ${recuento.antenas === 1 ? "antena" : "antenas"}${visibles.length === resumen.total ? ", de mejor a peor calidad" : ` (de ${resumen.total} señales, con estos filtros)`}`}
               </p>
               <LimiteDeFallo seccion="senales/lista">
               <ListaSenales
-                senales={visibles}
+                grupos={grupos}
                 vivo={vivo}
                 etiquetaYo={yo.medio?.etiqueta ?? null}
                 centro={centro}
-                avatarPropio={perfil?.fotoUrl ?? null}
+                ahora={ahora}
                 seleccionId={seleccionId}
                 apuntadaId={apuntadaId}
                 onSeleccionar={setSeleccionId}

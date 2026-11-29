@@ -1,57 +1,130 @@
 "use client";
 
 /**
- * Lista del mapa: la MISMA selección que el 3D, en texto. Es también la vía accesible (teclado y
- * lectores de pantalla) a todo lo que el lienzo pinta. Primero «Tú» (con los demás medios abiertos
- * en este aparato) y luego las señales de mejor a peor calidad; los medios abiertos de cada aparato
- * cuelgan debajo de él. Los aparatos dicen su estado y su enlace real, no una distancia inventada.
- * Incluye panel de filtros de espectro (MAP1116B) cuando se proveen señales de espectro.
+ * Lista del mapa, POR APARATO (RAD1129). La MISMA selección que el lienzo, en texto: es también la vía
+ * accesible (teclado y lectores de pantalla) a todo lo que el mapa pinta.
+ *
+ * Una fila por aparato —no una por señal—: nombre de la neurona, modelo/sistema, de qué cuenta es, el
+ * perfil activo, su estado y su mejor calidad. Dentro, desplegable, «Antenas (n)»: cada medio por el que
+ * se le oye (Wi-Fi/LAN, Bluetooth LE, relé, LoRa, USB, registro de la cuenta) con su calidad, su
+ * distancia y de dónde sale su posición. «Tú» va arriba con tus otros medios abiertos como subfilas.
+ * La agrupación es pura y está probada: `src/lib/network/agrupar-por-aparato.ts`.
  */
 
-import dynamic from "next/dynamic";
-import { useState, useMemo } from "react";
-import { ChevronDown, CornerDownRight, SlidersHorizontal } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AppWindow, Bluetooth, ChevronDown, CircleHelp, Laptop, Link2, Radio, RadioTower, Router, Server, Smartphone, Tablet, UserRound, Usb, Wifi,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { DetectedSignal } from "@/ai/astraura/mesh/signals";
 import { COLOR_ESTADO, TEXTO_ESTADO } from "@/lib/senales/aparatos";
 import { ESTILO_ENLACE, valorEnlace } from "@/lib/senales/enlaces";
-import {
-  ETIQUETA_MODO_POSICION, colorCalidad, esAparato, textoCalidad, textoDistancia,
-} from "@/lib/senales/mapa-3d";
+import { colorCalidad, textoCalidad, textoDistancia } from "@/lib/senales/mapa-3d";
 import type { CentroNeurona } from "@/lib/senales/centro";
-import { iconoDeSenal, NOMBRE_ICONO } from "@/lib/senales/iconos";
 import type { MedioMapa, VivoMapa } from "@/lib/senales/tipos-vivo";
-import { avatarDeSenal, cuentaDe } from "@/lib/senales/cuentas";
 import {
-  agruparYOrdenarSenales,
-  extraerAntenasIndependientes,
-  META_CATEGORIA,
-  type CategoriaSenal,
-} from "@/lib/senales/categorizacion-antenas";
+  ETIQUETA_POSICION, ID_GRUPO_YO, type AntenaDeAparato, type GrupoAparato, type MedioAntena,
+} from "@/lib/network/agrupar-por-aparato";
 import { FotoPerfil } from "./foto-perfil";
-import { GlifoIcono } from "./icono-2d";
-import type { SenalEspectro } from "@/lib/senales/espectro/tipos";
-import type { FiltroEspectro } from "@/lib/senales/espectro/filtros";
 
 const FILAS_INICIALES = 8;
 
-const PanelFiltrosSenalesDinamico = dynamic(
-  () => import("./geo/panel-filtros-senales").then((m) => m.PanelFiltrosSenales),
-  { ssr: false, loading: () => null }
-);
-
-const CLASE_MODO: Record<DetectedSignal["placement"]["mode"], string> = {
-  gps: "border-emerald-400/35 bg-emerald-500/10 text-emerald-200",
-  rf: "border-sky-400/35 bg-sky-500/10 text-sky-200",
-  sector: "border-amber-400/35 bg-amber-500/10 text-amber-200",
+const ICONO_MEDIO: Record<MedioAntena, typeof Wifi> = {
+  lan: Wifi, router: Router, ble: Bluetooth, rele: RadioTower, lora: Radio, usb: Usb, cuenta: UserRound, enlace: Link2,
 };
+
+const TEXTO_CUENTA: Record<GrupoAparato["cuenta"], string> = {
+  propia: "Tu cuenta",
+  otra: "Otra cuenta",
+  ninguna: "Sin cuenta StarSeed",
+};
+const CLASE_CUENTA: Record<GrupoAparato["cuenta"], string> = {
+  propia: "border-violet-400/40 bg-violet-500/15 text-violet-100",
+  otra: "border-amber-400/40 bg-amber-500/15 text-amber-100",
+  ninguna: "border-white/15 bg-white/[0.05] text-white/70",
+};
+const CLASE_POSICION: Record<AntenaDeAparato["posicion"], string> = {
+  gps: "border-emerald-400/40 bg-emerald-500/10 text-emerald-100",
+  rf: "border-sky-400/40 bg-sky-500/10 text-sky-100",
+  "sin-posicion": "border-white/15 bg-white/[0.04] text-white/70",
+};
+
+function iconoAparato(g: GrupoAparato) {
+  const t = `${g.aparato ?? ""}`.toLowerCase();
+  if (g.sinIdentificar) return CircleHelp;
+  if (/móvil|ios|android/.test(t) && !/tableta/.test(t)) return Smartphone;
+  if (/tableta|ipados/.test(t)) return Tablet;
+  if (/servidor|linux/.test(t)) return Server;
+  if (/portátil|sobremesa|macos|windows/.test(t)) return Laptop;
+  const m = g.antenas[0]?.medio;
+  return m ? ICONO_MEDIO[m] : CircleHelp;
+}
+
+/** «hace 3 min» desde un epoch; null si no hay dato. */
+export function haceCuanto(t: number | null, ahora: number): string | null {
+  if (t == null || !Number.isFinite(t)) return null;
+  const s = Math.max(0, Math.round((ahora - t) / 1000));
+  if (s < 60) return s < 5 ? "ahora" : `hace ${s} s`;
+  const m = Math.round(s / 60);
+  if (m < 60) return `hace ${m} min`;
+  const h = Math.round(m / 60);
+  return h < 48 ? `hace ${h} h` : `hace ${Math.round(h / 24)} d`;
+}
+
+function Calidad({ q, grande = false }: { q: number | null; grande?: boolean }) {
+  return (
+    <span className="flex shrink-0 flex-col items-end gap-1" title={`Calidad ${textoCalidad(q)}`}>
+      <span className={cn("font-bold tabular-nums text-white/90", grande ? "text-[13px]" : "text-[11px]")}>
+        {q == null ? "—" : Math.round(q * 100)}
+      </span>
+      <span className={cn("overflow-hidden rounded-full bg-white/[0.1]", grande ? "h-1.5 w-11" : "h-1 w-8")} aria-hidden>
+        <span className="block h-full rounded-full" style={{ width: `${Math.round((q ?? 0) * 100)}%`, background: colorCalidad(q) }} />
+      </span>
+    </span>
+  );
+}
+
+const SUBFILA = "flex min-h-[44px] w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300";
+
+function FilaAntena({ a, seleccionId, onSeleccionar, onApuntar }: {
+  a: AntenaDeAparato; seleccionId: string | null; onSeleccionar: (id: string) => void; onApuntar: (id: string | null) => void;
+}) {
+  const Icono = ICONO_MEDIO[a.medio];
+  const sel = a.senal.id === seleccionId;
+  const dist = a.distanciaM == null ? "sin distancia" : `${a.posicion === "rf" ? "≈" : ""}${textoDistancia(a.distanciaM)}`;
+  return (
+    <li>
+      <button
+        type="button"
+        aria-pressed={sel}
+        onClick={() => onSeleccionar(a.senal.id)}
+        onMouseEnter={() => onApuntar(a.senal.id)}
+        onMouseLeave={() => onApuntar(null)}
+        onFocus={() => onApuntar(a.senal.id)}
+        onBlur={() => onApuntar(null)}
+        className={cn(SUBFILA, sel ? "border-sky-400/50 bg-sky-500/[0.14]" : "border-white/[0.07] bg-white/[0.025] hover:border-white/25")}
+        aria-label={`${a.etiqueta}: calidad ${a.calidad == null ? "no medible" : `${Math.round(a.calidad * 100)} de 100`}, ${dist}, posición ${ETIQUETA_POSICION[a.posicion]}. Abrir su ficha`}
+      >
+        <Icono className="h-4 w-4 shrink-0 text-sky-200/90" aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[11px] font-medium text-white/90">{a.etiqueta}</span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-1 text-[10px] text-white/65">
+            <span className="tabular-nums">{dist}</span>
+            <span className={cn("rounded-full border px-1.5 py-px text-[9px] font-semibold", CLASE_POSICION[a.posicion])}>{ETIQUETA_POSICION[a.posicion]}</span>
+            {a.senal.simulated && <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-1.5 py-px text-[9px] font-semibold text-amber-100">simulador</span>}
+          </span>
+        </span>
+        <Calidad q={a.calidad} />
+      </button>
+    </li>
+  );
+}
 
 function FilaMedio({ m, seleccionId, onSeleccionar, onApuntar }: {
   m: MedioMapa; seleccionId: string | null; onSeleccionar: (id: string) => void; onApuntar: (id: string | null) => void;
 }) {
   const sel = m.id === seleccionId;
   return (
-    <li className="ml-4">
+    <li>
       <button
         type="button"
         aria-pressed={sel}
@@ -60,312 +133,233 @@ function FilaMedio({ m, seleccionId, onSeleccionar, onApuntar }: {
         onMouseLeave={() => onApuntar(null)}
         onFocus={() => onApuntar(m.id)}
         onBlur={() => onApuntar(null)}
-        className={cn(
-          "flex w-full cursor-pointer items-center gap-1.5 rounded-lg border px-2 py-1 text-left text-[10px] transition-colors duration-200",
-          sel ? "border-sky-400/45 bg-sky-500/[0.12]" : "border-white/5 bg-white/[0.015] hover:border-white/20",
-        )}
+        className={cn(SUBFILA, sel ? "border-sky-400/50 bg-sky-500/[0.14]" : "border-white/[0.07] bg-white/[0.025] hover:border-white/25")}
       >
-        <CornerDownRight className="h-3 w-3 shrink-0 text-white/30" aria-hidden />
-        <span className="size-1.5 shrink-0 rounded-full" style={{ background: m.visible ? COLOR_ESTADO.activa : COLOR_ESTADO["segundo-plano"] }} aria-hidden />
-        <span className="min-w-0 flex-1 truncate text-white/75">{m.etiqueta}</span>
-        <span className="shrink-0 text-[9px] text-white/40">{m.visible ? "a la vista" : "segundo plano"}</span>
+        <AppWindow className="h-4 w-4 shrink-0 text-fuchsia-200/90" aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[11px] font-medium text-white/90">{m.etiqueta}</span>
+          <span className="mt-0.5 flex items-center gap-1.5 text-[10px] text-white/65">
+            <span className="size-1.5 shrink-0 rounded-full" style={{ background: m.visible ? COLOR_ESTADO.activa : COLOR_ESTADO["segundo-plano"] }} aria-hidden />
+            medio abierto · {m.visible ? "a la vista" : "en segundo plano"}
+          </span>
+        </span>
       </button>
     </li>
   );
 }
 
 export interface ListaSenalesProps {
-  senales: readonly DetectedSignal[];
+  /** Aparatos ya agrupados (`agruparPorAparato`): «Tú» primero. */
+  grupos: readonly GrupoAparato[];
   vivo?: VivoMapa | null;
-  /** Etiqueta del medio actual de «Tú» (p. ej. «Chrome 154 · localhost:9002»). */
+  /** Etiqueta del medio actual de «Tú» (p. ej. «Chrome 156 · localhost:9002»). */
   etiquetaYo?: string | null;
   /** ESTA neurona (nombre y foto): la fila de «Tú» la enseña. */
   centro?: CentroNeurona | null;
-  /** Foto del perfil activo (ya validada): la llevan las filas de tus propios aparatos. */
-  avatarPropio?: string | null;
+  /** Reloj para «última vez» (epoch ms). */
+  ahora?: number;
+  /** Lo elegido: `grupo:<clave>` (un aparato), un id de señal (una antena), `medio:<id>` o `yo`. */
   seleccionId: string | null;
   apuntadaId: string | null;
-  onSeleccionar: (id: string) => void;
+  onSeleccionar: (id: string | null) => void;
   onApuntar: (id: string | null) => void;
   className?: string;
   /** Hay filtros activos (si no, una lista vacía significa que no se oye nada). */
   hayFiltros?: boolean;
-  /** (MAP1116B) Señales del espectrómetro para el panel de filtros de espectro. */
-  senalesEspectro?: readonly SenalEspectro[];
-  /** (MAP1116B) Filtro actual del espectrómetro. */
-  filtroEspectro?: FiltroEspectro;
-  /** (MAP1116B) Callback cuando cambia el filtro del espectrómetro. */
-  onCambiarFiltroEspectro?: (f: FiltroEspectro) => void;
-  /** (MAP1116B) Pantalla estrecha: pliega el panel de filtros. */
-  compacto?: boolean;
 }
 
-export function ListaSenales({ senales, vivo = null, etiquetaYo = null, centro = null, avatarPropio = null, seleccionId, apuntadaId, onSeleccionar, onApuntar, className, hayFiltros = true, senalesEspectro, filtroEspectro, onCambiarFiltroEspectro, compacto }: ListaSenalesProps) {
+export function ListaSenales({
+  grupos, vivo = null, etiquetaYo = null, centro = null, ahora = Date.now(), seleccionId, apuntadaId, onSeleccionar, onApuntar, className, hayFiltros = true,
+}: ListaSenalesProps) {
+  const [abiertos, setAbiertos] = useState<ReadonlySet<string>>(() => new Set());
   const [todas, setTodas] = useState(false);
-  const [categoriaFiltro, setCategoriaFiltro] = useState<CategoriaSenal | "todas">("todas");
-  const gruposCategorias = useMemo(() => agruparYOrdenarSenales(senales), [senales]);
-  const senalesDeCategoria = useMemo(() => {
-    if (categoriaFiltro === "todas") return senales;
-    return gruposCategorias.find((g) => g.categoria === categoriaFiltro)?.items ?? [];
-  }, [senales, gruposCategorias, categoriaFiltro]);
-  // La seleccionada siempre es visible aunque caiga fuera de las primeras filas.
-  const idxSel = senalesDeCategoria.findIndex((s) => s.id === seleccionId || vivo?.medios.some((m) => m.id === seleccionId && m.padreId === s.id));
-  const mostrarTodas = todas || idxSel >= FILAS_INICIALES;
-  const visibles = mostrarTodas ? senalesDeCategoria : senalesDeCategoria.slice(0, FILAS_INICIALES);
+  const filas = useRef(new Map<string, HTMLLIElement>());
+
+  const yo = grupos.find((g) => g.esYo) ?? null;
+  const otros = useMemo(() => grupos.filter((g) => !g.esYo), [grupos]);
   const mediosYo = vivo?.medios.filter((m) => m.padreId === "yo") ?? [];
-
-  const filtroPanel = useMemo(() => {
-    if (!senalesEspectro || !filtroEspectro || !onCambiarFiltroEspectro) return null;
-    const filtradas = senalesEspectro.filter((s) => {
-      if (filtroEspectro.frecuenciaKhz?.desde !== undefined && (s.frecuenciaKhz ?? -Infinity) < filtroEspectro.frecuenciaKhz.desde) return false;
-      if (filtroEspectro.frecuenciaKhz?.hasta !== undefined && (s.frecuenciaKhz ?? Infinity) > filtroEspectro.frecuenciaKhz.hasta) return false;
-      if (filtroEspectro.anchoKhz?.desde !== undefined && (s.anchoKhz ?? -Infinity) < filtroEspectro.anchoKhz.desde) return false;
-      if (filtroEspectro.anchoKhz?.hasta !== undefined && (s.anchoKhz ?? Infinity) > filtroEspectro.anchoKhz.hasta) return false;
-      if (filtroEspectro.capas?.length && !filtroEspectro.capas.includes(s.capa)) return false;
-      if (filtroEspectro.medios?.length && !filtroEspectro.medios.includes(s.medio)) return false;
-      if (filtroEspectro.origenes?.length && !filtroEspectro.origenes.includes(s.origen)) return false;
-      if (filtroEspectro.soloCompatibles && !s.compatibles.some((c) => c.posible)) return false;
-      if (filtroEspectro.texto && ![s.id, s.banda, s.medio, s.origen, s.capa, s.fuente, s.zona ?? ""].join(" ").toLowerCase().includes(filtroEspectro.texto.toLowerCase())) return false;
-      return true;
-    });
-    const ocultasSinDato = senalesEspectro.filter((s) => s.frecuenciaKhz === null).length;
-    const filtrosActivos = (filtroEspectro.frecuenciaKhz?.desde !== undefined || filtroEspectro.frecuenciaKhz?.hasta !== undefined ? 1 : 0) +
-      (filtroEspectro.anchoKhz?.desde !== undefined || filtroEspectro.anchoKhz?.hasta !== undefined ? 1 : 0) +
-      (filtroEspectro.capas?.length ?? 0) + (filtroEspectro.medios?.length ?? 0) + (filtroEspectro.origenes?.length ?? 0) +
-      (filtroEspectro.soloCompatibles ? 1 : 0) + (filtroEspectro.texto ? 1 : 0);
-
-    if (!compacto) {
-      return (
-        <PanelFiltrosSenalesDinamico
-          key="filtro-espectro"
-          filtro={{ frecuencia: { minKhz: filtroEspectro.frecuenciaKhz?.desde ?? null, maxKhz: filtroEspectro.frecuenciaKhz?.hasta ?? null }, ancho: { minKhz: filtroEspectro.anchoKhz?.desde ?? null, maxKhz: filtroEspectro.anchoKhz?.hasta ?? null }, capas: filtroEspectro.capas ?? [], medios: filtroEspectro.medios ?? [], origenes: filtroEspectro.origenes ?? [], soloCompatibles: filtroEspectro.soloCompatibles ?? false, texto: filtroEspectro.texto ?? "" }}
-          onCambiar={(f) => onCambiarFiltroEspectro({ frecuenciaKhz: f.frecuencia.minKhz !== null || f.frecuencia.maxKhz !== null ? { desde: f.frecuencia.minKhz ?? undefined, hasta: f.frecuencia.maxKhz ?? undefined } : undefined, anchoKhz: f.ancho.minKhz !== null || f.ancho.maxKhz !== null ? { desde: f.ancho.minKhz ?? undefined, hasta: f.ancho.maxKhz ?? undefined } : undefined, capas: f.capas.length ? f.capas : undefined, medios: f.medios.length ? f.medios : undefined, origenes: f.origenes.length ? f.origenes : undefined, soloCompatibles: f.soloCompatibles || undefined, texto: f.texto || undefined })}
-          visibles={filtradas.length}
-          ocultasSinDato={ocultasSinDato}
-        />
-      );
+  // El grupo al que pertenece lo elegido (un aparato, una de sus antenas o uno de sus medios).
+  const grupoElegido = useMemo(() => {
+    if (!seleccionId) return null;
+    if (seleccionId === "yo") return ID_GRUPO_YO;
+    for (const g of grupos) {
+      if (g.id === seleccionId || g.antenas.some((a) => a.senal.id === seleccionId)) return g.id;
+      if (vivo?.medios.some((m) => m.id === seleccionId && (m.padreId === "yo" ? g.esYo : g.antenas.some((a) => a.senal.id === m.padreId)))) return g.id;
     }
-    return (
-      <details className="group mb-2" data-testid="panel-filtros-lista">
-        <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-2.5 py-1.5 text-[11px] font-semibold text-white/70">
-          <SlidersHorizontal className="h-3.5 w-3.5 text-sky-300" />
-          Filtros de espectro
-          {filtrosActivos > 0 && <span className="rounded-full bg-sky-500/20 px-1.5 text-[9px] text-sky-100">{filtrosActivos} activos</span>}
-          <span className="ml-auto text-[9px] font-normal text-white/35 group-open:hidden">pulsa para desplegar</span>
-        </summary>
-        <div className="mt-2">
-          <PanelFiltrosSenalesDinamico
-            filtro={{ frecuencia: { minKhz: filtroEspectro.frecuenciaKhz?.desde ?? null, maxKhz: filtroEspectro.frecuenciaKhz?.hasta ?? null }, ancho: { minKhz: filtroEspectro.anchoKhz?.desde ?? null, maxKhz: filtroEspectro.anchoKhz?.hasta ?? null }, capas: filtroEspectro.capas ?? [], medios: filtroEspectro.medios ?? [], origenes: filtroEspectro.origenes ?? [], soloCompatibles: filtroEspectro.soloCompatibles ?? false, texto: filtroEspectro.texto ?? "" }}
-            onCambiar={(f) => onCambiarFiltroEspectro({ frecuenciaKhz: f.frecuencia.minKhz !== null || f.frecuencia.maxKhz !== null ? { desde: f.frecuencia.minKhz ?? undefined, hasta: f.frecuencia.maxKhz ?? undefined } : undefined, anchoKhz: f.ancho.minKhz !== null || f.ancho.maxKhz !== null ? { desde: f.ancho.minKhz ?? undefined, hasta: f.ancho.maxKhz ?? undefined } : undefined, capas: f.capas.length ? f.capas : undefined, medios: f.medios.length ? f.medios : undefined, origenes: f.origenes.length ? f.origenes : undefined, soloCompatibles: f.soloCompatibles || undefined, texto: f.texto || undefined })}
-            visibles={filtradas.length}
-            ocultasSinDato={ocultasSinDato}
-          />
-        </div>
-      </details>
-    );
-  }, [senalesEspectro, filtroEspectro, onCambiarFiltroEspectro, compacto]);
+    return null;
+  }, [seleccionId, grupos, vivo]);
 
-  const filaYo = (
-    <li>
-      <button
-        type="button"
-        aria-pressed={seleccionId === "yo"}
-        onClick={() => onSeleccionar("yo")}
-        onMouseEnter={() => onApuntar("yo")}
-        onMouseLeave={() => onApuntar(null)}
-        onFocus={() => onApuntar("yo")}
-        onBlur={() => onApuntar(null)}
-        className={cn(
-          "flex w-full cursor-pointer items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition-colors duration-200",
-          seleccionId === "yo" ? "border-sky-400/45 bg-sky-500/[0.12]" : apuntadaId === "yo" ? "border-white/25 bg-white/[0.06]" : "border-sky-400/15 bg-sky-500/[0.04] hover:border-sky-400/40",
-        )}
-      >
-        {centro ? (
-          <FotoPerfil url={centro.avatar.modo === "foto" ? centro.avatar.url : null} iniciales={centro.iniciales} size={22} />
-        ) : (
-          <span className="size-3 shrink-0 rounded-full bg-sky-400 shadow-[0_0_6px_#38bdf8]" aria-hidden />
-        )}
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[11px] font-semibold text-white/90">{centro ? `${centro.nombreNeurona} · tú` : "Tú · esta neurona"}</span>
-          <span className="block truncate text-[9px] text-white/45">{etiquetaYo ?? "este aparato"} · el centro del mapa</span>
-        </span>
-      </button>
-      {mediosYo.length > 0 && (
-        <ul className="mt-1 space-y-1" aria-label="Otros medios abiertos en este aparato">
-          {mediosYo.map((m) => <FilaMedio key={m.id} m={m} seleccionId={seleccionId} onSeleccionar={onSeleccionar} onApuntar={onApuntar} />)}
-        </ul>
-      )}
-    </li>
-  );
+  const idxSel = otros.findIndex((g) => g.id === grupoElegido);
+  const mostrarTodas = todas || idxSel >= FILAS_INICIALES;
+  const visibles = mostrarTodas ? otros : otros.slice(0, FILAS_INICIALES);
 
-  if (senales.length === 0) {
+  // Lo elegido en el mapa abre su fila y la trae a la vista.
+  useEffect(() => {
+    if (!grupoElegido) return;
+    setAbiertos((s) => (s.has(grupoElegido) ? s : new Set(s).add(grupoElegido)));
+    // Tras abrirse (un cuadro después), para que se vean también sus antenas.
+    const raf = typeof requestAnimationFrame === "function" ? requestAnimationFrame : (f: FrameRequestCallback) => setTimeout(() => f(0), 0) as unknown as number;
+    const cancelar = typeof cancelAnimationFrame === "function" ? cancelAnimationFrame : (id: number) => clearTimeout(id);
+    const id = raf(() => filas.current.get(grupoElegido)?.scrollIntoView?.({ block: "nearest" }));
+    return () => cancelar(id);
+  }, [grupoElegido]);
+
+  const alternar = (g: GrupoAparato) => {
+    const abierto = abiertos.has(g.id);
+    setAbiertos((s) => {
+      const n = new Set(s);
+      if (abierto) n.delete(g.id);
+      else n.add(g.id);
+      return n;
+    });
+    if (abierto) { if (grupoElegido === g.id) onSeleccionar(null); }
+    else onSeleccionar(g.esYo ? ID_GRUPO_YO : g.id);
+  };
+
+  const fila = (g: GrupoAparato) => {
+    const abierto = abiertos.has(g.id);
+    const elegido = grupoElegido === g.id;
+    const apuntado = apuntadaId === g.id || g.antenas.some((a) => a.senal.id === apuntadaId);
+    const enlace = g.representante ? vivo?.enlaces.get(g.representante.id) ?? null : null;
+    const medios = g.esYo ? mediosYo : (vivo?.medios.filter((m) => g.antenas.some((a) => a.senal.id === m.padreId)) ?? []);
+    const Icono = iconoAparato(g);
+    const foto = g.perfil?.foto ?? (g.esYo && centro?.avatar.modo === "foto" ? centro.avatar.url : null);
+    const usuario = g.perfil?.usuario ? `@${g.perfil.usuario.replace(/^@/, "")}` : null;
+    const ultima = g.esYo ? null : haceCuanto(g.ultimaVez, ahora);
+    const nSub = g.antenas.length + medios.length + (g.esYo ? 1 : 0);
+    const panel = `antenas-${g.id.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
     return (
-      <div className={cn("w-full min-w-0 max-w-full overflow-x-clip", className)}>
-        {filtroPanel}
-        <ul className="mb-1.5 space-y-1" aria-label="Tú">{filaYo}</ul>
-        <p className="rounded-xl border border-dashed border-white/10 px-3 py-4 text-center text-[11px] leading-snug text-white/45">
-          {hayFiltros
-            ? "Ninguna señal con estos filtros. Quita algún filtro o pulsa «Sondear» para volver a escuchar todas las fuentes."
-            : "Todavía no se oye ninguna señal. Pulsa «Sondear» para escuchar todas las fuentes o «Escanear BLE» para buscar dispositivos cercanos."}
-        </p>
-      </div>
+      <li key={g.id} ref={(el) => { if (el) filas.current.set(g.id, el); else filas.current.delete(g.id); }} className="min-w-0 max-w-full" data-grupo={g.id}>
+        <button
+          type="button"
+          aria-expanded={abierto}
+          aria-controls={panel}
+          onClick={() => alternar(g)}
+          onMouseEnter={() => onApuntar(g.id)}
+          onMouseLeave={() => onApuntar(null)}
+          onFocus={() => onApuntar(g.id)}
+          onBlur={() => onApuntar(null)}
+          className={cn(
+            "flex min-h-[44px] w-full min-w-0 cursor-pointer items-start gap-2.5 rounded-xl border px-2.5 py-2 text-left transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300",
+            elegido ? "border-sky-400/55 bg-sky-500/[0.13]" : apuntado ? "border-white/30 bg-white/[0.06]" : g.esYo ? "border-sky-400/25 bg-sky-500/[0.05] hover:border-sky-400/45" : "border-white/[0.08] bg-white/[0.025] hover:border-white/25",
+            g.estado === "desconectada" && !elegido && "opacity-75",
+          )}
+        >
+          {/* El aparato (su tipo) con su estado; la cara del perfil va en su línea, pequeña */}
+          <span className="relative mt-0.5 inline-flex shrink-0">
+            <span
+              className={cn(
+                "inline-flex size-9 items-center justify-center rounded-full border-2",
+                g.esYo ? "border-sky-300/70 bg-sky-500/15" : g.cuenta === "propia" ? "border-violet-300/50 bg-violet-500/10" : g.cuenta === "otra" ? "border-amber-300/50 bg-amber-500/10" : "border-white/20 bg-white/[0.05]",
+              )}
+            >
+              <Icono className={cn("h-[18px] w-[18px]", g.esYo ? "text-sky-100" : "text-white/85")} aria-hidden />
+            </span>
+            {g.estado && (
+              <span className="absolute -bottom-0.5 -right-0.5 size-3 rounded-full border-2 border-[#0b0f17]" style={{ background: COLOR_ESTADO[g.estado] }} aria-hidden />
+            )}
+          </span>
+
+          <span className="min-w-0 flex-1">
+            <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+              <span className="min-w-0 max-w-full truncate text-[12.5px] font-semibold text-white">{g.nombre}</span>
+              {g.esYo && <span className="shrink-0 rounded-full border border-sky-300/50 bg-sky-400/20 px-1.5 py-px text-[9px] font-bold uppercase tracking-wider text-sky-50">tú</span>}
+              <span className={cn("shrink-0 rounded-full border px-1.5 py-px text-[9px] font-bold uppercase tracking-wider", CLASE_CUENTA[g.cuenta])}>{TEXTO_CUENTA[g.cuenta]}</span>
+              {g.simulado && <span className="shrink-0 rounded-full border border-amber-400/40 bg-amber-500/15 px-1.5 py-px text-[9px] font-bold uppercase tracking-wider text-amber-100">simulador</span>}
+            </span>
+            <span className="mt-0.5 block truncate text-[10.5px] text-white/70">
+              {g.sinIdentificar
+                ? `${g.antenas.length} ${g.antenas.length === 1 ? "faro" : "faros"} sin neurona ni nombre · se confirma al sincronizar`
+                : [
+                    g.aparato ?? (g.cuenta === "ninguna" ? g.representante?.signalType ?? null : "modelo no declarado"),
+                    g.hermano ? "comparte tu neurona" : null,
+                    g.esYo ? (etiquetaYo ?? "este aparato") : null,
+                  ].filter(Boolean).join(" · ")}
+            </span>
+            {g.perfil && (
+              <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[10.5px]" title={g.perfil.fuente === "tu-cuenta" ? "Perfil activo de tu cuenta" : "Lo que esa cuenta decidió mostrar en el radar público"}>
+                <FotoPerfil url={foto} iniciales={g.perfil.nombre.slice(0, 1).toUpperCase()} size={16} color="#a78bfa" />
+                <span className="min-w-0 truncate text-white/85" title={g.perfil.nombre}>{g.perfil.nombre}</span>
+                {usuario && <span className="shrink-0 text-violet-200">{usuario}</span>}
+              </span>
+            )}
+            {/* Estado, última vez y enlace; el desplegable se queda a la derecha y baja de línea solo si no cabe */}
+            <span className="mt-1 flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 text-[10.5px] text-white/70">
+              {g.estado && (
+                <span className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <span className="size-1.5 shrink-0 rounded-full" style={{ background: COLOR_ESTADO[g.estado] }} aria-hidden />
+                  {TEXTO_ESTADO[g.estado]}
+                </span>
+              )}
+              {ultima && g.estado !== "activa" && <span className="whitespace-nowrap">{g.estado ? "· " : ""}{g.estado === "desconectada" ? "última vez " : "oído "}{ultima}</span>}
+              {enlace && !(g.estado === "desconectada" && enlace.clase === "sin-enlace") && (
+                <span className="inline-flex min-w-0 max-w-full items-center gap-1">
+                  ·
+                  <span aria-hidden className="inline-block h-0 w-3 shrink-0 border-t-2" style={{ borderColor: ESTILO_ENLACE[enlace.clase].color, borderStyle: ESTILO_ENLACE[enlace.clase].discontinua ? "dotted" : "solid" }} />
+                  <span className="truncate tabular-nums">{valorEnlace(enlace, g.estado)}</span>
+                </span>
+              )}
+              <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md border border-white/15 bg-white/[0.06] px-1.5 py-0.5 text-[10.5px] font-medium text-white/90">
+                {g.esYo ? "Medios" : "Antenas"} ({nSub})
+                <ChevronDown className={cn("h-3 w-3 transition-transform duration-200", abierto && "rotate-180")} aria-hidden />
+              </span>
+            </span>
+          </span>
+
+          <span className="flex w-11 shrink-0 flex-col items-end pt-0.5">
+            {!g.esYo ? <Calidad q={g.mejorCalidad} grande /> : <span className="text-right text-[10px] font-semibold leading-tight text-sky-100">en el centro</span>}
+          </span>
+        </button>
+
+        {abierto && (
+          <ul id={panel} className="mt-1 space-y-1 border-l border-white/10 pl-2.5 ml-[21px]" aria-label={`${g.esYo ? "Medios y antenas" : "Antenas"} de ${g.nombre}`}>
+            {g.esYo && (
+              <li>
+                <button
+                  type="button"
+                  aria-pressed={seleccionId === "yo"}
+                  onClick={() => onSeleccionar("yo")}
+                  className={cn(SUBFILA, seleccionId === "yo" ? "border-sky-400/50 bg-sky-500/[0.14]" : "border-white/[0.07] bg-white/[0.025] hover:border-white/25")}
+                >
+                  <AppWindow className="h-4 w-4 shrink-0 text-sky-200/90" aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[11px] font-medium text-white/90">{etiquetaYo ?? "Este medio"}</span>
+                    <span className="mt-0.5 flex items-center gap-1.5 text-[10px] text-white/65">
+                      <span className="size-1.5 shrink-0 rounded-full" style={{ background: COLOR_ESTADO.activa }} aria-hidden />
+                      desde aquí miras el mapa · ver la ficha de «Tú»
+                    </span>
+                  </span>
+                </button>
+              </li>
+            )}
+            {medios.map((m) => <FilaMedio key={m.id} m={m} seleccionId={seleccionId} onSeleccionar={onSeleccionar} onApuntar={onApuntar} />)}
+            {g.antenas.map((a) => <FilaAntena key={a.senal.id} a={a} seleccionId={seleccionId} onSeleccionar={onSeleccionar} onApuntar={onApuntar} />)}
+          </ul>
+        )}
+      </li>
     );
-  }
+  };
 
   return (
     <div className={cn("w-full min-w-0 max-w-full overflow-x-clip", className)}>
-      {filtroPanel}
-      {gruposCategorias.length > 0 && (
-        <div className="mb-1.5 flex flex-wrap items-center gap-1" role="group" aria-label="Categorías de señales">
-          <button
-            type="button"
-            onClick={() => setCategoriaFiltro("todas")}
-            aria-pressed={categoriaFiltro === "todas"}
-            className={cn(
-              "cursor-pointer rounded-md border px-1.5 py-0.5 text-[9px] font-medium transition-colors",
-              categoriaFiltro === "todas" ? "border-sky-400/45 bg-sky-500/15 text-sky-100" : "border-white/10 bg-white/[0.03] text-white/55 hover:text-white/85",
-            )}
-          >
-            Todas ({senales.length})
-          </button>
-          {gruposCategorias.map((g) => (
-            <button
-              key={g.categoria}
-              type="button"
-              onClick={() => setCategoriaFiltro(g.categoria)}
-              aria-pressed={categoriaFiltro === g.categoria}
-              title={META_CATEGORIA[g.categoria].descripcion}
-              className={cn(
-                "cursor-pointer rounded-md border px-1.5 py-0.5 text-[9px] font-medium transition-colors",
-                categoriaFiltro === g.categoria ? "border-sky-400/45 bg-sky-500/15 text-sky-100" : "border-white/10 bg-white/[0.03] text-white/55 hover:text-white/85",
-              )}
-            >
-              {g.etiqueta} ({g.items.length})
-            </button>
-          ))}
-        </div>
-      )}
-      <ul className="space-y-1" aria-label="Señales detectadas">
-        {filaYo}
-        {visibles.map((s) => {
-          const sel = s.id === seleccionId;
-          const q = s.quality;
-          const aparato = esAparato(s) || s.id.startsWith("aparato:");
-          const estado = vivo?.estados.get(s.id) ?? (s.starseed?.aparatoHermano ? (s.starseed.online ? "en-linea" : "desconectada") : null);
-          const enlace = aparato ? vivo?.enlaces.get(s.id) ?? null : null;
-          const medios = vivo?.medios.filter((m) => m.padreId === s.id) ?? [];
-          const cuenta = cuentaDe(s);
-          const antenas = extraerAntenasIndependientes(s);
-          const apPrincipal = s.starseed?.aparatos?.[0];
-          const colorAparato = apPrincipal?.color || s.color;
-          return (
-            <li key={s.id} className="min-w-0 max-w-full">
-              <button
-                type="button"
-                aria-pressed={sel}
-                onClick={() => onSeleccionar(s.id)}
-                onMouseEnter={() => onApuntar(s.id)}
-                onMouseLeave={() => onApuntar(null)}
-                onFocus={() => onApuntar(s.id)}
-                onBlur={() => onApuntar(null)}
-                className={cn(
-                  "flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg border px-2 py-1.5 text-left transition-colors duration-200",
-                  sel
-                    ? "border-sky-400/45 bg-sky-500/[0.12]"
-                    : s.id === apuntadaId
-                      ? "border-white/25 bg-white/[0.06]"
-                      : "border-white/5 bg-white/[0.02] hover:border-white/20",
-                  estado === "desconectada" && "opacity-60",
-                )}
-              >
-                <span title={NOMBRE_ICONO[iconoDeSenal(s)]} className="inline-flex shrink-0">
-                  <GlifoIcono id={iconoDeSenal(s)} color={colorAparato} size={14} />
-                </span>
-                {(() => {
-                  const foto = avatarDeSenal(s, avatarPropio);
-                  return foto ? <FotoPerfil url={foto} iniciales="" size={18} color={colorAparato} /> : null;
-                })()}
-                <span className="min-w-0 flex-1">
-                  <span className="flex min-w-0 flex-wrap items-center gap-1">
-                    <span className="max-w-full truncate text-[11px] font-semibold text-white/90">{s.label}</span>
-                    {apPrincipal?.idUnico && (
-                      <span className="inline-flex shrink-0 items-center gap-1 rounded border border-white/15 bg-black/35 px-1 py-px font-mono text-[8px] text-white/80">
-                        <span className="size-1.5 rounded-full" style={{ backgroundColor: colorAparato }} aria-hidden />
-                        @{apPrincipal.idUnico}
-                      </span>
-                    )}
-                    {cuenta !== "ninguna" && (
-                      <span className="shrink-0 rounded-full border border-violet-400/30 bg-violet-500/15 px-1.5 py-px text-[8px] font-black uppercase tracking-wider text-violet-200">
-                        {cuenta === "propia" ? "tu cuenta" : "otra cuenta"}
-                      </span>
-                    )}
-                    {s.simulated && (
-                      <span className="shrink-0 rounded-full border border-amber-400/40 bg-amber-500/15 px-1.5 py-px text-[8px] font-black uppercase tracking-wider text-amber-200">
-                        simulador
-                      </span>
-                    )}
-                  </span>
-                  {aparato && estado ? (
-                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[9px] text-white/50">
-                      <span className="size-1.5 shrink-0 rounded-full" style={{ background: COLOR_ESTADO[estado] }} aria-hidden />
-                      <span className="shrink-0">{TEXTO_ESTADO[estado]}</span>
-                      {enlace && !(estado === "desconectada" && enlace.clase === "sin-enlace") && (
-                        <span className="flex min-w-0 items-center gap-1 truncate">
-                          <span aria-hidden className="inline-block h-0 w-3 shrink-0 border-t-2" style={{ borderColor: ESTILO_ENLACE[enlace.clase].color, borderStyle: ESTILO_ENLACE[enlace.clase].discontinua ? "dotted" : "solid" }} />
-                          <span className="truncate tabular-nums">{valorEnlace(enlace, estado)}</span>
-                        </span>
-                      )}
-                    </span>
-                  ) : (
-                    <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[9px] text-white/45">
-                      <span className="truncate">{s.antennaLabel.split(" (")[0]}</span>
-                      <span className={cn("shrink-0 rounded-full border px-1.5 py-px text-[8px] font-black uppercase tracking-wider", CLASE_MODO[s.placement.mode])}>
-                        {ETIQUETA_MODO_POSICION[s.placement.mode]}
-                      </span>
-                      <span className="shrink-0 tabular-nums">{textoDistancia(s.placement.distanceM)}</span>
-                    </span>
-                  )}
-                  {antenas.length > 0 && (
-                    <span className="mt-1 flex flex-wrap items-center gap-1">
-                      {antenas.slice(0, 3).map((a) => (
-                        <span
-                          key={a.tipo}
-                          className={cn(
-                            "rounded border px-1 py-px text-[8px]",
-                            a.acceso === "publico"
-                              ? "border-emerald-400/25 bg-emerald-500/10 text-emerald-200"
-                              : "border-sky-400/25 bg-sky-500/10 text-sky-200",
-                          )}
-                        >
-                          {a.etiqueta} · {a.capa}
-                        </span>
-                      ))}
-                    </span>
-                  )}
-                </span>
-                <span className="flex shrink-0 flex-col items-end gap-0.5" title={`Calidad ${textoCalidad(q)}`}>
-                  <span className="text-[10px] font-bold tabular-nums text-white/80">{q == null ? "—" : Math.round(q * 100)}</span>
-                  <span className="h-1 w-9 overflow-hidden rounded-full bg-white/[0.08]">
-                    <span className="block h-full rounded-full" style={{ width: `${Math.round((q ?? 0) * 100)}%`, background: colorCalidad(q) }} />
-                  </span>
-                </span>
-              </button>
-              {medios.length > 0 && (
-                <ul className="mt-1 space-y-1" aria-label={`Medios abiertos en ${s.label}`}>
-                  {medios.map((m) => <FilaMedio key={m.id} m={m} seleccionId={seleccionId} onSeleccionar={onSeleccionar} onApuntar={onApuntar} />)}
-                </ul>
-              )}
-            </li>
-          );
-        })}
+      <ul className="space-y-1.5" aria-label="Aparatos detectados">
+        {yo && fila(yo)}
+        {visibles.map(fila)}
       </ul>
-      {senalesDeCategoria.length > FILAS_INICIALES && !mostrarTodas && (
+      {otros.length === 0 && (
+        <p className="mt-1.5 rounded-xl border border-dashed border-white/15 px-3 py-4 text-center text-[11px] leading-snug text-white/65">
+          {hayFiltros
+            ? "Ningún aparato con estos filtros. Quita algún filtro o pulsa «Sondear» para volver a escuchar todas las fuentes."
+            : "Todavía no se oye ningún aparato. Pulsa «Sondear» para escuchar todas las fuentes o «Escanear BLE» para buscar dispositivos cercanos."}
+        </p>
+      )}
+      {otros.length > FILAS_INICIALES && !mostrarTodas && (
         <button
           type="button"
           onClick={() => setTodas(true)}
-          className="mt-1.5 inline-flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] py-1 text-[10px] font-medium text-white/60 transition-colors duration-200 hover:border-white/25 hover:text-white/90"
+          className="mt-1.5 inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/[0.03] text-[11px] font-medium text-white/75 transition-colors duration-200 hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
         >
-          <ChevronDown className="h-3 w-3" /> Ver las {senalesDeCategoria.length - FILAS_INICIALES} restantes
+          <ChevronDown className="h-3.5 w-3.5" /> Ver los {otros.length - FILAS_INICIALES} aparatos restantes
         </button>
       )}
     </div>

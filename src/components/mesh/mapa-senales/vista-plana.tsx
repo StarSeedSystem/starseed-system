@@ -62,6 +62,12 @@ function FotoSvg({ clave, url, x, y, r, color }: { clave: string; url: string; x
   );
 }
 
+/** (RAD1129) Cuántas antenas reúne la marca de un aparato (`marcasPorAparato`); 1 si es una señal suelta. */
+export const antenasDe = (m: MarcadorEscena): number => {
+  const n = (m as MarcadorEscena & { nAntenas?: number }).nAntenas;
+  return typeof n === "number" && n > 0 ? n : 1;
+};
+
 const radioMarca = (m: MarcadorEscena) => 1.5 + (m.senal.quality == null ? 0.3 : m.senal.quality * 1.2);
 const anclajeDe = (cos: number): Anclaje => (cos > 0.3 ? "start" : cos < -0.3 ? "end" : "middle");
 
@@ -79,10 +85,23 @@ function construirRotulos(
     const x = mx(m.x), y = mx(m.z);
     reservadas.push({ x0: x - r - 0.3, x1: x + r + 0.3, y0: y - r - 0.3, y1: y + r + 0.3 });
     const fuerte = seleccionId === m.id || apuntadaId === m.id;
-    if (!fuerte && (mini || !m.esAparato)) continue;
+    // Con nombre: los aparatos (de tu cuenta, de otra o con varias antenas). Lo suelto sin cuenta, solo al elegirlo.
+    if (!fuerte && (mini || !(m.esAparato || m.conCuenta || antenasDe(m) > 1))) continue;
     // Elegido o apuntado: nombre y enlace. El resto de aparatos, solo el nombre (cabe más sin taparse).
     const enlace = fuerte && m.esAparato && m.enlaceMapa ? ` · ${valorEnlace(m.enlaceMapa, m.estado)}` : "";
-    rotulos.push({ id: `m:${m.id}`, x, y: y - r - 1.9, texto: `${m.senal.label.slice(0, fuerte ? 22 : 16)}${enlace}`, anclaje: "middle", tam: 2.4, prioridad: fuerte ? 100 : 70, alternativas: [debajo(x, y, r)] });
+    const largo = fuerte ? 24 : antenasDe(m) > 1 || m.conCuenta ? 20 : 16;
+    const texto = m.senal.label.length > largo ? `${m.senal.label.slice(0, largo - 1)}…` : m.senal.label;
+    rotulos.push({
+      // (RAD1129) El nombre de un aparato pesa más que el rótulo de un anillo: sin él no se sabe qué marca es cuál.
+      id: `m:${m.id}`, x, y: y - r - 1.9, texto: `${texto}${enlace}`, anclaje: "middle", tam: 2.4, prioridad: fuerte ? 100 : antenasDe(m) > 1 || m.conCuenta ? 90 : 70,
+      // Arriba, debajo, a un lado o en diagonal: donde quepa sin tapar otra marca.
+      alternativas: [
+        debajo(x, y, r),
+        { x: x + r + 1.6, y: y + 0.8, anclaje: "start" }, { x: x - r - 1.6, y: y + 0.8, anclaje: "end" },
+        { x: x + r + 1, y: y - r - 1.2, anclaje: "start" }, { x: x - r - 1, y: y - r - 1.2, anclaje: "end" },
+        { x: x + r + 1, y: y + r + 2.8, anclaje: "start" }, { x: x - r - 1, y: y + r + 2.8, anclaje: "end" },
+      ],
+    });
   }
   if (mini) return { rotulos, reservadas };
   for (const s of modelo.sectores) {
@@ -240,7 +259,7 @@ export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccion
         const q = m.senal.quality;
         return (
           <g key={m.id} role="button" tabIndex={0} className="cursor-pointer"
-            aria-label={`${m.senal.label} · ${m.senal.antennaLabel} · calidad ${q == null ? "no medible" : `${Math.round(q * 100)} de 100`}${m.estado ? ` · ${TEXTO_ESTADO[m.estado]}` : ""}`}
+            aria-label={`${m.senal.label} · ${antenasDe(m) > 1 ? `${antenasDe(m)} antenas` : m.senal.antennaLabel} · calidad ${q == null ? "no medible" : `${Math.round(q * 100)} de 100`}${m.estado ? ` · ${TEXTO_ESTADO[m.estado]}` : ""}`}
             onClick={() => alternar(m.id)} onKeyDown={tecla(m.id)}
             onMouseEnter={() => apuntar(m.id)} onMouseLeave={() => apuntar(null)} onFocus={() => apuntar(m.id)} onBlur={() => apuntar(null)}>
             <circle cx={p.x} cy={p.y} r={Math.max(3.2, r + 2)} fill="transparent" />
@@ -250,6 +269,12 @@ export function VistaPlana({ modelo, seleccionId, apuntadaId = null, onSeleccion
             {m.avatarUrl && <FotoSvg clave={m.id} url={m.avatarUrl} x={p.x - r * 1.25} y={p.y - r * 1.55} r={1.7} color={m.colorContorno} />}
             {(m.colorEstado ?? (m.conCuenta ? "#ffffff" : null)) && (
               <circle cx={p.x + r * 0.9} cy={p.y - r * 0.9} r={m.colorEstado ? 0.95 : 0.55} fill={m.colorEstado ?? "#ffffff"} opacity={m.tenue ? 0.6 : 0.95} />
+            )}
+            {antenasDe(m) > 1 && (
+              <g pointerEvents="none" data-testid={`antenas-${m.id}`}>
+                <circle cx={p.x + r * 1.05} cy={p.y + r * 1.05} r={1.35} fill="#0b1220" stroke={m.colorContorno} strokeWidth={0.3} />
+                <text x={p.x + r * 1.05} y={p.y + r * 1.05 + 0.75} fontSize={1.9} fontWeight={700} textAnchor="middle" fill="#f8fafc">{antenasDe(m)}</text>
+              </g>
             )}
             {rotulo(`m:${m.id}`, m.colorContorno, 0.95)}
           </g>
