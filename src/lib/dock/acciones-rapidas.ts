@@ -211,6 +211,12 @@ export const CATALOGO: Record<string, AccionRapida[]> = {
     nivelGenesis("protomolecula.protogenesis", "ProtoGenesis de mis moléculas", "Atom", "mi"),
     ruta("protomolecula.convertir", "Convertir archivos", "Replace", "/convertir"),
   ],
+  multiverso: [
+    ruta("multiverso.abrir", "Multiverso 5D", "Boxes", "/multiverso"),
+    ruta("multiverso.red", "Red en 3D", "Network", "/red-3d"),
+    ruta("multiverso.memoria", "Mapa de la memoria", "Brain", "/cerebro/mapa"),
+    ruta("multiverso.recuerdos", "Memorias en 3D", "Atom", "/memorias-3d"),
+  ],
   voces: [
     pestanaGenesis("voces.genesis", "Abrir en Genesis", "Gauge", "voces"),
     agente("voces.astraura", "Voz de Astraura", "Mic", "aurora"),

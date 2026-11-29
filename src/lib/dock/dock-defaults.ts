@@ -65,7 +65,7 @@ export const DOCK_STORAGE_KEY = 'starseed.dock.items.v2';
  * banderas one-shot por navegador (`starseed.dock.items.migrated.vN`), que era
  * justo lo que no llegaba a las cuentas viejas.
  */
-export const DOCK_DEFAULTS_VERSION = 24; // v24 (2026-10-10) añade `protomolecula`: la Protomolécula (función universal de creación y edición) es nueva y sin esta garantía no aparecería en el dock de las cuentas ya existentes.
+export const DOCK_DEFAULTS_VERSION = 25; // v25 (2026-11-28 · MV1125W) añade `multiverso`: el Multiverso 5D es nuevo y sin esta garantía no aparecería en el dock de las cuentas ya existentes. (v24, 2026-10-10: `protomolecula`.)
 
 /**
  * Ids que el OS garantiza presentes y encendidos hasta DOCK_DEFAULTS_VERSION.
@@ -89,7 +89,7 @@ export const DOCK_DEFAULTS_VERSION = 24; // v24 (2026-10-10) añade `protomolecu
  * personas, que sustituye a «seguir» personas) es nueva y sin esta garantía no
  * aparecería en el dock de las cuentas ya existentes.
  */
-export const DOCK_DEFAULT_ON_IDS = ['senales', 'imaginacion', 'voces', 'mando', 'mundo-avatares', 'laboratorio', 'canales', 'contactos', 'estaciones', 'protomolecula'] as const;
+export const DOCK_DEFAULT_ON_IDS = ['senales', 'imaginacion', 'voces', 'mando', 'mundo-avatares', 'laboratorio', 'canales', 'contactos', 'estaciones', 'protomolecula', 'multiverso'] as const;
 
 /**
  * Forma mínima de un item del dock para ESTE módulo. Deliberadamente laxa
@@ -165,6 +165,11 @@ const FALLBACK_SEEDS: Record<string, DockItemLike> = {
   protomolecula: {
     id: 'protomolecula', label: 'Protomolécula', iconKey: 'Atom', path: '/protomolecula',
     color: 'emerald', enabled: true, origin: 'preset',
+  },
+  // MV1125W: Multiverso 5D (espejo de su entrada en DOCK_PRESETS; `Boxes` ya está en el mapa de iconos del dock).
+  multiverso: {
+    id: 'multiverso', label: 'Multiverso 5D', iconKey: 'Boxes', path: '/multiverso',
+    color: 'purple', enabled: true, origin: 'preset',
   },
 };
 
