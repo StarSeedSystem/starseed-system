@@ -51,12 +51,12 @@ fi
 # Limpiar directorios de runtime (solo si están vacíos)
 # ──────────────────────────────────────────────────────────────
 
-if [ -d "/run/starseed-ayudante" ]; then
-    if [ -z "$(ls -A /run/starseed-ayudante 2>/dev/null)" ]; then
-        msg "Eliminando directorio /run/starseed-ayudante (vacío)..."
-        rmdir /run/starseed-ayudante 2>/dev/null || true
+if [ -d "${RUN_DIR}" ]; then
+    if [ -z "$(ls -A "${RUN_DIR}" 2>/dev/null)" ]; then
+        msg "Eliminando directorio ${RUN_DIR} (vacío)..."
+        rmdir "${RUN_DIR}" 2>/dev/null || true
     else
-        msg "Directorio /run/starseed-ayudante no vacío, se conserva"
+        msg "Directorio ${RUN_DIR} no vacío, se conserva"
     fi
 fi
 

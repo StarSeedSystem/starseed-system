@@ -148,9 +148,9 @@ EOF
 
 # Validar ANTES de copiar la regla a /etc/sudoers.d. Si falla, AVISA y sale con 0:
 # nunca se deja una regla sudoers rota en el sistema.
-msg "Validando regla sudoers con visudo -c -f..."
-if ! visudo -c -f "${SUDOERS_TMP}"; then
-    warn "visudo -c -f falló: la regla sudoers no es válida; NO se instala."
+msg "Validando regla sudoers con visudo -cf..."
+if ! visudo -cf "${SUDOERS_TMP}"; then
+    warn "visudo -cf falló: la regla sudoers no es válida; NO se instala."
     rm -f "${SUDOERS_TMP}"
     warn "El ayudante queda instalado pero sin permiso NOPASSWD; la instalación sigue."
     exit 0
