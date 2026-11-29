@@ -1,10 +1,14 @@
-//! (TRM1125C) Ayudante privilegiado macOS · registro con SMAppService y comandos Tauri para órdenes tipadas.
+//! (TRM1125C) Ayudante privilegiado macOS · registro como LaunchDaemon (launchctl) y comandos Tauri para órdenes tipadas.
 //! Contrato: architecture/terminal-entre-neuronas.md, architecture/control-remoto-entre-neuronas.md,
 //! architecture/permisos-y-control-del-dispositivo.md §4.
 //!
-//! El ayudante se registra como LaunchDaemon (SMAppService) con autorización de administrador
-//! la primera vez. Ofrece órdenes tipadas (almacenes, servicios StarSeed, actualizar, logs, reiniciar)
+//! El ayudante se registra como LaunchDaemon (launchctl bootstrap system) con autorización de administrador
+//! mediante el diálogo nativo del sistema (la persona escribe su contraseña; la app nunca la ve).
+//! Ofrece órdenes tipadas (almacenes, servicios StarSeed, actualizar, logs, reiniciar)
 //! con guardas en la lógica pura y registro de solo-añadir.
+//!
+//! NOTA: Sin Developer ID, SMAppService no está disponible. El registro usa LaunchDaemon nativo.
+//! Con Developer ID futuro, se migraría a SMAppService (mejora documentada en architecture/ayudante-privilegiado-estado.md §5.5).
 
 use crate::ayudante_macos_logica as al;
 use crate::acceso_equipo_logica as ael;
@@ -96,8 +100,8 @@ fn origen_de(webview: &Webview) -> String {
 
 // ─── SMAppService: registro del ayudante ───
 
-/// Registra el ayudante como LaunchDaemon (SMAppService) pidiendo autorización de administrador.
-/// Solo macOS 13+ (Ventura+). En sistemas antiguos devuelve error descriptivo.
+/// Registra el ayudante como LaunchDaemon (launchctl bootstrap system) pidiendo autorización de administrador.
+/// El diálogo nativo del sistema pide la contraseña; la app nunca la ve.
 /// Requiere «acceso al equipo» con nivel administrador.
 #[tauri::command]
 pub async fn ayudante_registrar(app: AppHandle, webview: Webview) -> Result<EstadoAyudante, String> {
@@ -188,14 +192,14 @@ fn estado(app: &AppHandle) -> EstadoAyudante {
     let (disponible, motivo) = if !crate::nativa::es_starseed_os(app) {
         (false, "Solo StarSeed OS usa el ayudante privilegiado".into())
     } else if !cfg!(target_os = "macos") {
-        (false, "El ayudante con SMAppService solo existe en macOS".into())
+        (false, "El ayudante como LaunchDaemon solo existe en macOS".into())
     } else {
-        // Verificar versión de macOS (13.0 = Ventura = SMAppService)
+        // Verificar versión de macOS (10.15+ para launchctl bootstrap system)
         let version = macos_version();
-        if version.major >= 13 {
+        if version.major >= 11 || (version.major == 10 && version.minor >= 15) {
             (true, String::new())
         } else {
-            (false, format!("macOS {}.{} demasiado antiguo: se necesita 13.0 (Ventura) o posterior para SMAppService", version.major, version.minor))
+            (false, format!("macOS {}.{} demasiado antiguo: se necesita 10.15 (Catalina) o posterior para LaunchDaemon", version.major, version.minor))
         }
     };
     EstadoAyudante {
@@ -216,8 +220,9 @@ fn macos_version() -> MacOSVersion {
     MacOSVersion { major, minor }
 }
 
-/// Registra el ayudante vía SMAppService (requiere autorización de administrador).
+/// Registra el ayudante como LaunchDaemon vía `launchctl bootstrap system`.
 /// El binario del ayudante debe estar en `Contents/Library/LaunchServices/` del bundle.
+/// El plist temporal se borra tras el registro (éxito o fallo).
 async fn registrar_ayudante_nativo(app: &AppHandle) -> Result<(), String> {
     // Obtener la ruta real del ejecutable del ayudante y validar que existe
     let ruta_ejecutable = ruta_ejecutable_ayudante(app)?;
@@ -244,7 +249,7 @@ async fn registrar_ayudante_nativo(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-/// Desregistra el ayudante y limpia recursos.
+/// Desregistra el ayudante (LaunchDaemon) y limpia recursos: plist, socket y binario copiado.
 async fn desregistrar_ayudante_nativo() -> Result<(), String> {
     let output = Command::new("launchctl")
         .args(["bootout", "system", "com.starseed.ayudante"])
@@ -265,11 +270,15 @@ async fn desregistrar_ayudante_nativo() -> Result<(), String> {
 }
 
 /// Ruta del ejecutable del ayudante dentro del bundle de la app.
+/// El binario se empaqueta en `Contents/Library/LaunchServices/starseed-ayudante`
+/// (relativo a `resource_dir()` que apunta a `Contents/Resources` en macOS).
 fn ruta_ejecutable_ayudante(app: &AppHandle) -> Result<String, String> {
-    // El binario se empaqueta en Contents/Library/LaunchServices/starseed-ayudante
     let recursos = app.path().resource_dir()
         .map_err(|e| format!("no se pudo obtener resource_dir: {e}"))?;
-    let ruta = recursos.join("starseed-ayudante");
+    // resource_dir = Contents/Resources, así que subimos a Contents y bajamos a Library/LaunchServices
+    let ruta = recursos.parent()
+        .ok_or_else(|| "no se pudo obtener directorio padre de Resources".to_string())?
+        .join("Library/LaunchServices/starseed-ayudante");
     if !ruta.exists() {
         return Err(format!("el binario del ayudante no existe en {}", ruta.display()));
     }

@@ -423,16 +423,29 @@ propósito.
 5. Solo entonces añadir `"../deploy/ayudante/windows/ayudante.exe": "ayudante.exe"` a
    `bundle.resources` y `ayudante_instalar`/`ayudante_desinstalar` a `build.rs` y `lib.rs`.
 
-**macOS (pendiente):**
+**macOS (estado actual):**
 
-1. `ayudante_macos.rs::formato_plist()` deja el literal `{EXECUTABLE_PATH}` dentro del
-   plist (el `format!` no lo sustituye). Hay que poner la ruta real del binario del bundle
-   (`Contents/Library/LaunchServices/ayudante`) antes de `launchctl bootstrap system`.
-2. Falta el binario firmado/notarizado en `Contents/Library/LaunchServices/ayudante`.
-3. `ayudante_ejecutar` debe llamar a `acceso_equipo::exigir` y exigir nivel administrador
-   (hoy solo comprueba ventana y origen).
-4. `registrar_ayudante_nativo` escribe el plist en el directorio temporal; conviene
-   limpiarlo en el desregistro.
+1. ✅ `formato_plist()` sustituye `{EXECUTABLE_PATH}` por la ruta real del ayudante.
+   `ayudante_macos.rs:280-304` genera el plist con la ruta real pasada por argumento
+   (`Contents/Library/LaunchServices/starseed-ayudante`), validada en `ruta_ejecutable_ayudante()`
+   (línea 268-277). Prueba pura: `ayudante_macos.rs:683-691` (`formato_plist_contiene_ruta_real`).
+
+2. ⚠️ Falta el binario firmado/notarizado en `Contents/Library/LaunchServices/starseed-ayudante`.
+   El crate `ayudante-macos` existe en `native/src-tauri/ayudante-macos/` con binario `ayudante`
+   y se compila en CI macOS (`.github/workflows/ci.yml:319-320` añade `cargo check` del crate).
+   Firma/notarización pendiente Developer ID (mejora futura documentada en §5.5).
+
+3. ✅ `ayudante_ejecutar` exige «acceso al equipo» con nivel administrador vía
+   `acceso_equipo::exigir` (líneas 347-351). `ayudante_registrar` también lo exige
+   (líneas 115-118). Ambos validan ventana `main` y origen permitido antes.
+
+4. ✅ Plist temporal se borra tras registrar (línea 238) y al desregistrar (líneas 261-262).
+   `desregistrar_ayudante_nativo` ejecuta `launchctl bootout` y borra socket
+   (`/var/run/starseed-ayudante.sock`) y binario copiado (`/usr/local/bin/starseed-ayudante`).
+
+5. ✅ Registro sin Developer ID: usa LaunchDaemon nativo (`launchctl bootstrap system`)
+   con diálogo de administrador del sistema (la persona escribe su contraseña; la app nunca la ve).
+   Documentado en `ayudante_macos.rs` (líneas 1-8) como camino actual; Developer ID como mejora futura.
 
 ### 5.6 Endurecimiento del ayudante Linux (fuera de d1)
 
@@ -481,10 +494,13 @@ parte. Para que el punto 3 y el punto 5 de §4 queden cerrados, la dirección (o
 
 ### macOS (d2)
 
-- [ ] `ayudante_macos.rs` describe su estado real (SMAppService/launchd) y sus órdenes.
-- [ ] `formato_plist()` sustituye `{EXECUTABLE_PATH}` por la ruta real del ayudante.
-- [ ] `ayudante_ejecutar` exige «acceso al equipo» y nivel administrador.
-- [ ] Binario firmado/notarizado en `Contents/Library/LaunchServices/ayudante`.
+- [x] `ayudante_macos.rs` describe su estado real (LaunchDaemon via launchctl) y sus órdenes.
+- [x] `formato_plist()` sustituye `{EXECUTABLE_PATH}` por la ruta real del ayudante.
+- [x] `ayudante_ejecutar` exige «acceso al equipo» y nivel administrador.
+- [ ] Binario firmado/notarizado en `Contents/Library/LaunchServices/starseed-ayudante` (pendiente Developer ID).
+- [x] Crate `ayudante-macos` compila en CI macOS (`.github/workflows/ci.yml` job `cargo-check-sistemas`).
+- [x] Plist temporal limpiado tras registro y desregistro.
+- [x] Pruebas puras: plist, validadores, lista cerrada (en `ayudante_macos_logica.rs` y `ayudante_macos.rs`).
 
 ### Conexión (dirección)
 

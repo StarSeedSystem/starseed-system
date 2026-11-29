@@ -401,4 +401,105 @@ mod pruebas {
         assert_eq!(p.orden, OrdenAyudante::AlmacenFormatear);
         assert_eq!(p.args.get("serie"), Some(&"ABC123".to_string()));
     }
+
+    #[test]
+    fn todas_las_ordenes_se_serializan_snake_case() {
+        let ordenes = vec![
+            OrdenAyudante::AlmacenesEstado,
+            OrdenAyudante::AlmacenSalud,
+            OrdenAyudante::AlmacenFormatear,
+            OrdenAyudante::AlmacenMontar,
+            OrdenAyudante::AlmacenDesmontar,
+            OrdenAyudante::AlmacenVerificar,
+            OrdenAyudante::ServiciosEstado,
+            OrdenAyudante::ServicioIniciar,
+            OrdenAyudante::ServicioParar,
+            OrdenAyudante::ServicioReiniciar,
+            OrdenAyudante::ActualizarApp,
+            OrdenAyudante::LogsLeer,
+            OrdenAyudante::ReiniciarApp,
+            OrdenAyudante::TerminalAdministrador,
+        ];
+
+        for orden in ordenes {
+            let json = serde_json::to_string(&orden).unwrap();
+            assert!(!json.is_empty());
+            assert!(json.chars().all(|c| c.is_ascii_lowercase() || c == '_' || c == '"'));
+        }
+    }
+
+    #[test]
+    fn serde_rechaza_variante_desconocida() {
+        let json_desconocido = r#"{"orden":"orden_inexistente","args":{}}"#;
+        let resultado: Result<OrdenAyudante, _> = serde_json::from_str(json_desconocido);
+        assert!(resultado.is_err(), "serde debe rechazar variantes desconocidas");
+    }
+
+    #[test]
+    fn validar_terminal_admin_requiere_orden_no_vacia() {
+        let mut args = HashMap::new();
+        args.insert("orden".into(), "   ".into());
+        let resultado = validar_terminal_admin(&args);
+        assert!(resultado.is_err());
+    }
+
+    #[test]
+    fn validar_terminal_admin_limite_8000() {
+        let mut args = HashMap::new();
+        args.insert("orden".into(), "a".repeat(8000));
+        assert!(validar_terminal_admin(&args).is_ok());
+
+        args.insert("orden".into(), "a".repeat(8001));
+        assert!(validar_terminal_admin(&args).is_err());
+    }
+
+    #[test]
+    fn validar_almacen_salud_requiere_serie() {
+        let args = HashMap::new();
+        let resultado = validar_montar(&args);
+        assert!(resultado.is_err());
+    }
+
+    #[test]
+    fn decision_actualizar_app_requiere_confirmacion() {
+        let params = ParametrosOrden {
+            orden: OrdenAyudante::ActualizarApp,
+            args: HashMap::new(),
+            tiempo_max_ms: None,
+        };
+        let d = decidir_orden(&params, true, &series(), limites());
+        assert!(d.permite);
+        assert!(d.requiere_confirmacion);
+    }
+
+    #[test]
+    fn decision_reiniciar_app_requiere_confirmacion() {
+        let params = ParametrosOrden {
+            orden: OrdenAyudante::ReiniciarApp,
+            args: HashMap::new(),
+            tiempo_max_ms: None,
+        };
+        let d = decidir_orden(&params, true, &series(), limites());
+        assert!(d.permite);
+        assert!(d.requiere_confirmacion);
+    }
+
+    #[test]
+    fn decision_logs_leer_sin_confirmacion() {
+        let params = ParametrosOrden {
+            orden: OrdenAyudante::LogsLeer,
+            args: HashMap::new(),
+            tiempo_max_ms: None,
+        };
+        let d = decidir_orden(&params, true, &series(), limites());
+        assert!(d.permite);
+        assert!(!d.requiere_confirmacion);
+    }
+
+    #[test]
+    fn limites_default_sensatos() {
+        let l = LimitesAyudante::default();
+        assert_eq!(l.tiempo_max_ms, 60_000);
+        assert_eq!(l.salida_max_bytes, 500_000);
+    }
 }

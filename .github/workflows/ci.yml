@@ -317,3 +317,7 @@ jobs:
         if: steps.cambios.outputs.native == 'true'
         shell: bash
         run: cargo check --manifest-path native/src-tauri/Cargo.toml
+      - name: Cargo check (ayudante-macos)
+        if: steps.cambios.outputs.native == 'true' && matrix.os == 'macos-latest'
+        shell: bash
+        run: cargo check --manifest-path native/src-tauri/ayudante-macos/Cargo.toml
