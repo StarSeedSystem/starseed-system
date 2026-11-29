@@ -14,13 +14,13 @@ correcciones [REV] de §13).
 Dónde vive cada cosa:
 - Lista de altas: /Library/Application Support/StarSeed/genesis-aparatos.json, de ROOT y 644. Solo la
   escribe `emparejar`, con `sudo /usr/bin/install` (pide la contraseña de administrador). Un programa que
-  corra como Alex (un agente con herramientas) no puede añadir aparatos. Si no es de root, o la puede
+  corra como Maggasukha (un agente con herramientas) no puede añadir aparatos. Si no es de root, o la puede
   escribir otro, no vale: es como si estuviera vacía y no se ejecuta nada.
 - Retiradas: ~/.starseed/genesis-chats/aparatos-retirados.json (600). Solo quita poder: no pide contraseña.
 - Registro: ~/.starseed/genesis-chats/aparatos.log (solo añadir): t, evento, aparato8, cuenta8, nombre.
 
 Nunca imprime una huella entera, una cuenta entera, la URL de la puerta, la ficha ni la dirección del A1.
-El código que muestra el aparato NO se imprime nunca aquí: Alex lo copia de la pantalla del aparato.
+El código que muestra el aparato NO se imprime nunca aquí: Maggasukha lo copia de la pantalla del aparato.
 """
 import argparse
 import json

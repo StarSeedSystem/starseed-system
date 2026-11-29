@@ -279,5 +279,40 @@ class TestEscaleraMotores(unittest.TestCase):
         self.assertEqual(escalera[-1]["tipo"], "a1")
 
 
+class TestTextosVisiblesConMaggasukha(unittest.TestCase):
+    """NOM1125D · lo que lee una persona en las fichas de los canales."""
+
+    def test_las_fichas_no_nombran_a_alex(self):
+        import fichas_canales as FC
+        for canal in FC.CANALES:
+            texto = FC.texto_ficha(canal)
+            self.assertNotIn("Alex", texto, canal)
+
+    def test_las_etiquetas_de_la_palabra_son_de_maggasukha(self):
+        import fichas_canales as FC
+        for canal in FC.CANALES:
+            texto = FC.texto_ficha(canal)
+            self.assertIn("Puede sin la palabra de Maggasukha", texto, canal)
+            self.assertIn("Necesita la palabra de Maggasukha", texto, canal)
+
+    def test_cada_canal_nombra_a_maggasukha_en_su_texto_visible(self):
+        import fichas_canales as FC
+        esperados = {
+            "principal": (
+                "publicar o enviar nada sin la palabra de Maggasukha",
+                "enviar mensajes en nombre de Maggasukha",
+            ),
+            "general": ("la publicación de lo que Maggasukha ya aprobó",),
+            "audiovisual": (
+                "publicar o enviar a redes en nombre de Maggasukha",
+                "le pasa a Maggasukha lo que exige su palabra",
+            ),
+        }
+        for canal, frases in esperados.items():
+            texto = FC.texto_ficha(canal)
+            for frase in frases:
+                self.assertIn(frase, texto, canal)
+
+
 if __name__ == "__main__":
     unittest.main()
