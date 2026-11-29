@@ -1,0 +1,67 @@
+{
+ "ola": "nube-20261129",
+ "tareas": [
+  {
+   "id": "ENT1129A",
+   "ola": "direccion-1129",
+   "prioridad": 85,
+   "capacidad": "media",
+   "titulo": "Entorno del enjambre: npm sin NODE_ENV=production (borró dos veces las herramientas de desarrollo de node_modules)",
+   "archivos": [
+    "scripts/enjambre",
+    "scripts/puente"
+   ],
+   "depende": [],
+   "prompt": "ENT1129A · HALLAZGO DE LA DIRECCIÓN (29-11, 14:45): node_modules de la carpeta principal quedó sin las dependencias de desarrollo (node_modules/.bin con 1 entrada, sin vitest ni tsc) a las 13:33, cuando algo ejecutó `npm install` con NODE_ENV=production (npm entonces usa omit=dev y PODA typescript, vitest, eslint…). Los worktrees comparten ese node_modules por enlace simbólico, así que un `npm install <paquete>` de CUALQUIER agente lo rompe para todos: las puertas locales (`npx vitest`, `npx tsc`) dejan de existir y pueden dar falsos verdes o rojos. La dirección lo reparó con `npm install --offline --ignore-scripts --include=dev --include=optional`.\n\nHAZ: (1) Busca en scripts/enjambre y scripts/puente dónde se lanzan los agentes y las puertas (subprocess con env) y asegura que el entorno que heredan NO lleve NODE_ENV=production al ejecutar npm/npx (quítalo o pon NODE_ENV=development solo para esos procesos; `next build` no se ejecuta en la Mac). (2) Añade a la guardia que ya vigila el estado del árbol (o a la puerta de tests) una comprobación barata antes de cada tanda: existen node_modules/.bin/vitest y node_modules/.bin/tsc; si faltan, repara con el comando de arriba (sin red: --offline) y anótalo en eventos.jsonl como aviso «node_modules reparado». (3) En las instrucciones que reciben los agentes (plantilla del prompt/AGENTS.md del worktree) añade la regla: «no ejecutes npm install/ci/prune ni añadas dependencias; si una tarea necesita un paquete nuevo, decláralo en el commit y lo instala la dirección». (4) Pruebas unitarias de la función que decide si hay que reparar. No toques package.json ni package-lock.json."
+  },
+  {
+   "id": "TRM1129L",
+   "ola": "direccion-1129",
+   "prioridad": 60,
+   "capacidad": "alta",
+   "titulo": "Ayudante privilegiado · SOLO Linux: los cinco cierres de seguridad del guion y sus pruebas (sin conectar el instalador)",
+   "archivos": [
+    "deploy/ayudante/linux/starseed-ayudante",
+    "deploy/ayudante/linux/test_ayudante.py"
+   ],
+   "depende": [],
+   "prompt": "TRM1129L · DECISIÓN DE LA DIRECCIÓN (29-11): la revisión del ayudante privilegiado dijo NO a conectarlo al instalador (claude/direccion-1128-retoma.md, sección «Revisión del ayudante privilegiado · 29-11»; estado en architecture/ayudante-privilegiado-estado.md §4 y §5.6). Windows y macOS quedan APARCADOS (necesitan binario propio y firma). Esta tarea cierra SOLO Linux, en el guion deploy/ayudante/linux/starseed-ayudante y sus pruebas, SIN tocar native/src-tauri/tauri.conf.json, build.rs, lib.rs ni capabilities (la conexión la hace la dirección después de revisar).\n\nCIERRES (los cinco, cada uno con su prueba en deploy/ayudante/linux/test_ayudante.py):\n1. Quién llama: con sudo, comprobar SUDO_USER (y SUDO_UID) contra el usuario dueño de la sesión gráfica de StarSeed OS (el dueño del proceso starseed-native o, si no corre, el de la carpeta de datos ~/.local/share/app.starseed.os); otro usuario → rechazo con código propio y línea en el registro.\n2. systemctl: mapear SOLO iniciar|parar|reiniciar|estado a start|stop|restart|status y exigir que el nombre del servicio empiece por «starseed-» y pase un validador de identificador (letras, dígitos, guion, punto, @; sin barras ni espacios); cualquier otra cosa → rechazo.\n3. Registro: TODA orden (también las de solo lectura) queda en /var/log/starseed-ayudante/ con hora, usuario, orden y resultado; sin permiso de escritura ahí la orden NO se ejecuta (hoy cae a /tmp).\n4. Serie de disco: sustituir `lsblk ... | grep \"${serie}\"` por comparación EXACTA de campo (lsblk -P o -J y comparar la cadena), nunca como expresión regular.\n5. Lista cerrada: repasar el `case` principal: ninguna orden acepta un argumento que acabe en un intérprete (bash -c, sh -c, eval, xargs sin -0, etc.); si existe `terminal_administrador` o similar en Linux, quitarla de este guion y dejarla documentada como «no disponible».\n\nActualiza architecture/ayudante-privilegiado-estado.md (solo la parte de Linux: marca cada cierre con su evidencia) y NO declares nada «listo para conectar»: eso lo decide la dirección. Verifica con `python3 -m unittest deploy/ayudante/linux/test_ayudante.py` y `bash -n deploy/ayudante/linux/starseed-ayudante` (y `shellcheck` si está). No ejecutes el guion con sudo en ninguna máquina."
+  },
+  {
+   "id": "TRM1129W",
+   "ola": "direccion-1129",
+   "prioridad": 58,
+   "capacidad": "alta",
+   "titulo": "Ayudante privilegiado · Windows: el servicio de verdad (binario propio, tubería con permisos, sin PowerShell desde la app)",
+   "archivos": [
+    "native/src-tauri/ayudante-windows",
+    "native/src-tauri/src/ayudante_windows.rs",
+    "native/src-tauri/windows/hooks.nsh"
+   ],
+   "depende": [],
+   "prompt": "TRM1129W · PEDIDO DE MAGGASUKHA (29-11): «los instaladores deben funcionar completos en todos los sistemas». La revisión de la dirección (claude/direccion-1128-retoma.md, sección del 29-11; architecture/ayudante-privilegiado-estado.md §5.5 y §6 «Windows») dice qué falta. Hazlo SIN conectar el instalador (no toques tauri.conf.json, build.rs, lib.rs ni capabilities: eso lo hace la dirección tras revisar).\n\n(1) Crate propio native/src-tauri/ayudante-windows (Cargo.toml aparte, `[[bin]] name = \"ayudante\"`, dependencias windows-service, windows, serde, serde_json; `#![cfg(windows)]` y un `main` vacío en otros sistemas para que `cargo check` del espacio de trabajo no se rompa). (2) src/main.rs: service_dispatcher con el nombre que ya usa hooks.nsh; tubería con nombre `\\\\.\\pipe\\starseed-ayudante` con ACL SOLO para SYSTEM y el SID del usuario que instaló (guardado en el registro por el instalador), PIPE_REJECT_REMOTE_CLIENTS, y comprobación del proceso cliente (GetNamedPipeClientProcessId → ruta del ejecutable = la de StarSeed OS instalada). (3) Protocolo: una línea JSON por orden con el mismo `enum OrdenAyudante` y validación de ayudante_windows_logica (`decidir_orden`, `identificador_seguro`); lista CERRADA, sin shell: cada orden llama a la API de Windows o a un ejecutable del sistema con argumentos separados (nunca `cmd /c` ni `powershell -Command` con texto del cliente). (4) Registro de cada orden (hora, orden, resultado, SID del cliente) en %ProgramData%\\StarSeed OS\\ayudante.log con rotación. (5) ayudante_windows.rs deja de lanzar PowerShell: habla con la tubería (con tiempo límite) y exige `acceso_equipo::exigir` con nivel administrador ANTES de enviar nada. (6) hooks.nsh: `IfFileExists \"$INSTDIR\\ayudante.exe\"` → si falta, OMITE el servicio sin cuadro de mensaje; al desinstalar para y borra el servicio y el .exe. (7) Pruebas: las de lógica en ayudante_windows_logica y, en el crate nuevo, pruebas del analizador de órdenes que corran en cualquier sistema. El CI ya compila Windows (trabajo «Tauri · cargo check (windows-latest)»): añade el crate nuevo a ese trabajo. (8) Actualiza architecture/ayudante-privilegiado-estado.md con evidencia por punto. La firma del binario queda como pendiente documentado (sin certificado funciona, con aviso de SmartScreen)."
+  },
+  {
+   "id": "TRM1129M",
+   "ola": "direccion-1129",
+   "prioridad": 57,
+   "capacidad": "alta",
+   "titulo": "Ayudante privilegiado · macOS: que arranque de verdad (ruta en el plist, binario en el paquete, acceso al equipo, limpieza)",
+   "archivos": [
+    "native/src-tauri/src/ayudante_macos.rs",
+    "native/src-tauri/src/ayudante_macos_logica.rs",
+    "native/src-tauri/ayudante-macos"
+   ],
+   "depende": [],
+   "prompt": "TRM1129M · PEDIDO DE MAGGASUKHA (29-11): «los instaladores deben funcionar completos en todos los sistemas». Qué falta: architecture/ayudante-privilegiado-estado.md §5.5 «macOS» y §6 «macOS»; revisión de la dirección en claude/direccion-1128-retoma.md (29-11). SIN conectar el instalador (no toques tauri.conf.json, build.rs, lib.rs ni capabilities).\n\n(1) `formato_plist()` deja el literal `{EXECUTABLE_PATH}` sin sustituir: pon la ruta real del ayudante dentro del paquete (`Contents/Library/LaunchServices/starseed-ayudante`, resuelta desde el ejecutable en marcha) y valida que existe antes de registrar; prueba pura del plist generado. (2) El ayudante: crate o binario propio native/src-tauri/ayudante-macos (Rust, sin dependencias de la app) que escucha en un socket Unix en /var/run/starseed-ayudante.sock con permisos 0600 y dueño root, comprueba el UID y el proceso del cliente (LOCAL_PEERCRED / LOCAL_PEERPID → ruta del ejecutable = el de StarSeed OS), acepta la MISMA lista cerrada de órdenes tipadas (`OrdenAyudante`), sin shell, y registra cada orden en /var/log/starseed-ayudante.log. Compila en CI de macOS (añádelo al trabajo «Tauri · cargo check (macos-latest)»). (3) Registro sin Developer ID: hoy la app va firmada sin equipo de Apple, así que SMAppService no sirve; el alta es un LaunchDaemon que se instala UNA vez con el diálogo de administrador del sistema (la persona escribe su contraseña en el diálogo de macOS; la app nunca la ve) y se quita con el mismo diálogo. Documenta el camino con Developer ID como mejora futura. (4) `ayudante_ejecutar` y `ayudante_registrar` exigen `acceso_equipo::exigir` con nivel administrador antes de nada. (5) El plist temporal se borra tras registrar y al desregistrar; `desregistrar` hace `launchctl bootout` y borra plist, socket y binario copiado. (6) Pruebas de la lógica (lista cerrada, validadores, plist) que corran en cualquier sistema. (7) Actualiza architecture/ayudante-privilegiado-estado.md con evidencia por punto; no declares «listo para conectar»."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1129-121148.json": [
+   "ENT1129A",
+   "TRM1129L",
+   "TRM1129W",
+   "TRM1129M"
+  ]
+ }
+}
