@@ -186,6 +186,36 @@ class MotivosConNombre(unittest.TestCase):
         fuente = inspect.getsource(D)
         self.assertIn("no es código: lo decide Maggasukha", fuente)
 
+    def test_lo_que_decide_maggasukha_se_reconoce_con_el_nombre_nuevo(self):
+        import autodesarrollo_decidir as D
+        motivo = D.es_de_alex({"titulo": "Que Maggasukha decida el diseño", "cuerpo": ""})
+        self.assertIn("es de Maggasukha → pregunta", motivo)
+        self.assertNotIn("alex", motivo.lower())
+
+    def test_lo_guardado_con_el_nombre_viejo_sigue_siendo_suyo(self):
+        import autodesarrollo_decidir as D
+        motivo = D.es_de_alex({"titulo": "Que Alex decida el diseño", "cuerpo": ""})
+        self.assertIn("es de Maggasukha → pregunta", motivo)
+        self.assertNotIn("alex", motivo.lower())
+
+    def test_cuentas_con_el_nombre_nuevo_tambien_son_suyas(self):
+        import autodesarrollo_decidir as D
+        motivo = D.es_de_alex({"titulo": "Cambiar las cuentas de Maggasukha", "cuerpo": ""})
+        self.assertIn("es de Maggasukha → pregunta", motivo)
+        self.assertNotIn("alex", motivo.lower())
+
+    def test_las_cuentas_guardadas_con_el_nombre_viejo_siguen_siendo_suyas(self):
+        import autodesarrollo_decidir as D
+        motivo = D.es_de_alex({"titulo": "Cambiar las cuentas de Alex", "cuerpo": ""})
+        self.assertIn("es de Maggasukha → pregunta", motivo)
+        self.assertNotIn("alex", motivo.lower())
+
+    def test_los_commits_de_archivo_firman_con_maggasukha(self):
+        import archivar_worktrees as A
+        self.assertIn("user.name=Maggasukha", A.AUTOR)
+        self.assertFalse(any("user.name=Alex" in arg for arg in A.AUTOR))
+        self.assertIn("user.email=alexbordongarrigos@gmail.com", A.AUTOR)
+
 
 if __name__ == "__main__":
     unittest.main()
