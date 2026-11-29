@@ -14,6 +14,7 @@ import { ConstructorArbol, TAM_HOJA, elegirTamanoPieza, geometria, MAX_TAMANO_CO
 import { jsonCanonico, leerFirma, type FirmaEnj, type FirmarBytes, type VerificarBytes } from "./firmas";
 import { validarUrlEspejo } from "./url-segura";
 import { aBytes, aHex, entero, esObjeto, hex64, potenciaDeDos } from "./util";
+import { type ContenidoPublicable, type FirmaPublicable } from "./publico-permitido";
 
 export type Ambito = "privado" | "grupo" | "comunidad" | "publico";
 export const AMBITOS: readonly Ambito[] = ["privado", "grupo", "comunidad", "publico"];
@@ -150,6 +151,18 @@ export async function crearSemillaDeBytes(datos: Uint8Array, o: OpcionesSemilla)
   const arbol = await c.cerrar();
   const semilla = semillaDeArbol(arbol, o);
   return semilla ? { semilla, arbol } : null;
+}
+
+export function semillaAContenidoPublicable(s: Semilla): ContenidoPublicable {
+  return {
+    ambito: s.ambito,
+    raiz: s.raiz,
+    tamano: s.tamano,
+    nombre: s.nombre,
+    mime: s.mime,
+    consentimientoPublico: true,
+    firma: s.firma as FirmaPublicable | undefined,
+  };
 }
 
 /** Semilla mínima con lo que da un imán (sin firma, sin MIME): lo justo para pedir la capa y los trozos. */

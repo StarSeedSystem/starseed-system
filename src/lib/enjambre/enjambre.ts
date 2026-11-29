@@ -36,7 +36,8 @@ import { ContadorDia, EquidadGrupo, decidirServir, AJUSTES_ENJAMBRE_POR_DEFECTO,
 import { Planificador, SuperSembrador, type ModoPlan, type OpcionesSuper, type Peticion, type ViaPlan } from "./planificador";
 import { escribirMensajeEnj, idNeuronaValido, leerMensajeEnj, type MensajeEnj, type MsgAnuncio, type MsgCapa, type MsgNo, type MsgPide, type MsgTengo, type MsgTrozo } from "./protocolo";
 import { abrirTodo, idEnjambre, type ClaveSellado } from "./sellado-contenido";
-import { geometriaDeSemilla, verificarSemilla, type Semilla } from "./semilla";
+import { geometriaDeSemilla, verificarSemilla, type Semilla, semillaAContenidoPublicable } from "./semilla";
+import { esPublicable, motivoNoPublicable } from "./publico-permitido";
 import type { FuenteEspejo } from "./espejo";
 import { aHex, deHex, hashTexto32, igualesBytes } from "./util";
 
@@ -385,6 +386,12 @@ export class SesionEnjambre {
     p.capa = m.capa;
     if (m.completo) this.plan.parCompleto(p.id);
     if (m.semilla && this.semilla.ambito === "publico" && !this.semilla.firma && m.semilla.raiz === this.semilla.raiz && m.semilla.tamano === this.semilla.tamano && m.semilla.tamanoPieza === this.semilla.tamanoPieza) {
+      const contenido = semillaAContenidoPublicable(m.semilla);
+      if (!esPublicable(contenido)) {
+        p.faltas++;
+        this.log(`semilla pública inválida de ${p.id}: ${motivoNoPublicable(contenido)}`);
+        return;
+      }
       const ok = this.o.verificar ? await verificarSemilla(m.semilla, this.o.verificar) : false;
       if (ok) {
         this.semilla = m.semilla;
