@@ -1,78 +1,68 @@
 #!/bin/sh
-# prerm · Desinstala starseed-ayudante y su regla sudoers (TRM1125H)
-# Se ejecuta antes de desinstalar el paquete .deb/.rpm.
-# Idempotente: se puede ejecutar varias veces sin efectos adversos.
+# prerm · Desinstala starseed-ayudante y su regla sudoers (TRM1125H · TRM1128B)
+# Se ejecuta antes de desinstalar el paquete .deb/.rpm. Idempotente.
+#
+# Quita la regla de sudoers y el binario. Conserva la configuración, los registros
+# y el grupo 'starseed' en una desinstalación normal: son datos de la persona y
+# pueden tener otros usos. Nada de eso deja una regla activa.
+#
+# Las rutas admiten variables de entorno para poder probar sin tocar el sistema.
 
 set -eu
 
-readonly AYUDANTE_DESTINO="/usr/local/sbin/starseed-ayudante"
-readonly SUDOERS_ARCHIVO="/etc/sudoers.d/starseed-ayudante"
-readonly LOG_DIR="/var/log/starseed-ayudante"
-readonly CONFIG_DIR="/etc/starseed"
-readonly ALMACENES_AUTORIZADOS="${CONFIG_DIR}/almacenes-autorizados.json"
-readonly VERSION_ARCHIVO="${CONFIG_DIR}/version"
+readonly AYUDANTE_DESTINO="${STARSEED_AYUDANTE_DESTINO:-/usr/local/sbin/starseed-ayudante}"
+readonly SUDOERS_ARCHIVO="${STARSEED_SUDOERS_ARCHIVO:-/etc/sudoers.d/starseed-ayudante}"
+readonly LOG_DIR="${STARSEED_LOG_DIR:-/var/log/starseed-ayudante}"
+readonly CONFIG_DIR="${STARSEED_CONFIG_DIR:-/etc/starseed}"
+readonly RUN_DIR="${STARSEED_RUN_DIR:-/run/starseed-ayudante}"
+readonly GRUPO="${STARSEED_GRUPO:-starseed}"
 
-msg() { echo "[PRERM] $*"; }
-err() { echo "[PRERM ERROR] $*" >&2; }
+msg() { printf '%s' "[PRERM]"; printf ' %s' "$@"; printf '\n'; }
+aviso() { printf '%s' "[PRERM AVISO]" >&2; printf ' %s' "$@" >&2; printf '\n' >&2; }
 
 # ──────────────────────────────────────────────────────────────
-# Eliminar regla sudoers
+# Eliminar la regla sudoers (también el .tmp de un postinst a medias)
 # ──────────────────────────────────────────────────────────────
 
-if [ -f "${SUDOERS_ARCHIVO}" ]; then
-    msg "Eliminando regla sudoers ${SUDOERS_ARCHIVO}..."
-    rm -f "${SUDOERS_ARCHIVO}"
-else
-    msg "Regla sudoers ${SUDOERS_ARCHIVO} no existe (ya eliminada)"
-fi
+for archivo in "${SUDOERS_ARCHIVO}" "${SUDOERS_ARCHIVO}.tmp"; do
+    if [ -e "${archivo}" ]; then
+        msg "Eliminando regla sudoers ${archivo}..."
+        rm -f "${archivo}" || aviso "No se pudo eliminar ${archivo}."
+    else
+        msg "Regla sudoers ${archivo} no existe (ya eliminada)."
+    fi
+done
 
 # ──────────────────────────────────────────────────────────────
 # Eliminar el ayudante
 # ──────────────────────────────────────────────────────────────
 
-if [ -f "${AYUDANTE_DESTINO}" ]; then
+if [ -e "${AYUDANTE_DESTINO}" ]; then
     msg "Eliminando ayudante ${AYUDANTE_DESTINO}..."
-    rm -f "${AYUDANTE_DESTINO}"
+    rm -f "${AYUDANTE_DESTINO}" || aviso "No se pudo eliminar ${AYUDANTE_DESTINO}."
 else
-    msg "Ayudante ${AYUDANTE_DESTINO} no existe (ya eliminado)"
+    msg "Ayudante ${AYUDANTE_DESTINO} no existe (ya eliminado)."
 fi
 
 # ──────────────────────────────────────────────────────────────
-# Limpiar directorios de runtime (solo si están vacíos)
+# Limpiar el directorio de runtime (solo si está vacío)
 # ──────────────────────────────────────────────────────────────
 
-if [ -d "/run/starseed-ayudante" ]; then
-    if [ -z "$(ls -A /run/starseed-ayudante 2>/dev/null)" ]; then
-        msg "Eliminando directorio /run/starseed-ayudante (vacío)..."
-        rmdir /run/starseed-ayudante 2>/dev/null || true
+if [ -d "${RUN_DIR}" ]; then
+    if [ -z "$(ls -A "${RUN_DIR}" 2>/dev/null)" ]; then
+        msg "Eliminando ${RUN_DIR} (vacío)..."
+        rmdir "${RUN_DIR}" 2>/dev/null || true
     else
-        msg "Directorio /run/starseed-ayudante no vacío, se conserva"
+        msg "${RUN_DIR} no está vacío, se conserva."
     fi
 fi
 
 # ──────────────────────────────────────────────────────────────
-# Opcional: limpiar configuración y logs (comentado por seguridad)
+# Lo que se conserva a propósito
 # ──────────────────────────────────────────────────────────────
-# Descomente las siguientes líneas si desea PURGA completa (purge, no remove).
-# En una desinstalación normal (remove) se conservan los datos del usuario.
 
-# if [ -d "${LOG_DIR}" ]; then
-#     if [ -z "$(ls -A "${LOG_DIR}" 2>/dev/null)" ]; then
-#         msg "Eliminando directorio de logs ${LOG_DIR} (vacío)..."
-#         rmdir "${LOG_DIR}" 2>/dev/null || true
-#     fi
-# fi
+msg "Se conservan ${CONFIG_DIR} y ${LOG_DIR} (datos de la persona)."
+msg "El grupo '${GRUPO}' no se elimina automáticamente."
 
-# if [ -d "${CONFIG_DIR}" ]; then
-#     if [ -z "$(ls -A "${CONFIG_DIR}" 2>/dev/null)" ]; then
-#         msg "Eliminando directorio de configuración ${CONFIG_DIR} (vacío)..."
-#         rmdir "${CONFIG_DIR}" 2>/dev/null || true
-#     fi
-# fi
-
-# Nota: El grupo 'starseed' NO se elimina automáticamente, pues puede
-# tener otros usuarios o usos. El administrador del sistema decide
-# si eliminarlo con: groupdel starseed
-
-msg "prerm completado correctamente."
+msg "prerm completado."
 exit 0

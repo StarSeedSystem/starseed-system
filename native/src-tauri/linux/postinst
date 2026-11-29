@@ -1,180 +1,187 @@
 #!/bin/sh
-# postinst · Instala starseed-ayudante y su regla sudoers limitada (TRM1125H)
-# Se ejecuta tras instalar el paquete .deb/.rpm.
-# Idempotente: se puede ejecutar varias veces sin efectos adversos.
+# postinst · Instala starseed-ayudante y su regla sudoers limitada (TRM1125H · TRM1128B)
+# Se ejecuta tras instalar el paquete .deb/.rpm. Idempotente: se puede repetir.
+#
+# Reglas de esta versión (TRM1128B):
+#   · El binario se instala root:root 0755 (nadie más puede escribirlo).
+#   · La regla de sudoers permite SOLO el binario exacto, sin comodines y sin root general.
+#   · Se valida con `visudo -cf` ANTES de dejarla en /etc/sudoers.d (0440).
+#   · Si falta algo, AVISA y sale con 0: la app se instala igual y el ayudante queda inactivo.
+#   · Las rutas admiten variables de entorno para poder probar sin tocar el sistema.
+#
+# Fuente del ayudante en el repo: deploy/ayudante/linux/starseed-ayudante
+# (se empaqueta como recurso en /usr/lib/starseed-os/resources/starseed-ayudante).
 
 set -eu
 
-readonly AYUDANTE_ORIGEN="/usr/lib/starseed-os/resources/starseed-ayudante"
-readonly AYUDANTE_DESTINO="/usr/local/sbin/starseed-ayudante"
-readonly SUDOERS_ARCHIVO="/etc/sudoers.d/starseed-ayudante"
-readonly LOG_DIR="/var/log/starseed-ayudante"
-readonly CONFIG_DIR="/etc/starseed"
+readonly AYUDANTE_ORIGEN="${STARSEED_AYUDANTE_ORIGEN:-/usr/lib/starseed-os/resources/starseed-ayudante}"
+readonly AYUDANTE_DESTINO="${STARSEED_AYUDANTE_DESTINO:-/usr/local/sbin/starseed-ayudante}"
+readonly SUDOERS_ARCHIVO="${STARSEED_SUDOERS_ARCHIVO:-/etc/sudoers.d/starseed-ayudante}"
+readonly LOG_DIR="${STARSEED_LOG_DIR:-/var/log/starseed-ayudante}"
+readonly CONFIG_DIR="${STARSEED_CONFIG_DIR:-/etc/starseed}"
+readonly RUN_DIR="${STARSEED_RUN_DIR:-/run/starseed-ayudante}"
+readonly LIB_DIR="${STARSEED_LIB_DIR:-/var/lib/starseed}"
+readonly GRUPO="${STARSEED_GRUPO:-starseed}"
 readonly ALMACENES_AUTORIZADOS="${CONFIG_DIR}/almacenes-autorizados.json"
 readonly VERSION_ARCHIVO="${CONFIG_DIR}/version"
 
-msg() { echo "[POSTINST] $*"; }
-err() { echo "[POSTINST ERROR] $*" >&2; }
+msg() { printf '%s' "[POSTINST]"; printf ' %s' "$@"; printf '\n'; }
+aviso() { printf '%s' "[POSTINST AVISO]" >&2; printf ' %s' "$@" >&2; printf '\n' >&2; }
+
+salir_sin_fallar() {
+    aviso "$1"
+    aviso "StarSeed OS se instala igual; el ayudante quedará inactivo hasta completarlo."
+    exit 0
+}
 
 # ──────────────────────────────────────────────────────────────
 # Verificaciones previas
 # ──────────────────────────────────────────────────────────────
 
 if [ ! -f "${AYUDANTE_ORIGEN}" ]; then
-    msg "ADVERTENCIA: No se encuentra ${AYUDANTE_ORIGEN} (el ayudante no está empaquetado aún)"
-    msg "El resto de StarSeed OS se instalará igual. El ayudante quedará inactivo hasta que se instale manualmente."
-    msg "No se crea ni se toca nada del sistema: sin binario no hay ayudante, y la instalación sigue."
-    exit 0
+    salir_sin_fallar "No se encuentra ${AYUDANTE_ORIGEN} (el ayudante no está empaquetado)."
 fi
 
-if ! command -v sha256sum >/dev/null 2>&1; then
-    err "sha256sum no está disponible (coreutils)"
-    exit 1
-fi
+command -v bash >/dev/null 2>&1 || salir_sin_fallar "Falta bash (el ayudante es un guion bash)."
+command -v jq >/dev/null 2>&1 || salir_sin_fallar "Falta jq (el ayudante lo necesita para sus órdenes)."
+command -v sha256sum >/dev/null 2>&1 || salir_sin_fallar "Falta sha256sum (registro encadenado del ayudante)."
+command -v visudo >/dev/null 2>&1 || salir_sin_fallar "Falta visudo: no se puede validar la regla de sudoers."
 
-msg "Verificando sintaxis del ayudante..."
 if ! bash -n "${AYUDANTE_ORIGEN}"; then
-    err "bash -n falló en el ayudante"
-    exit 1
+    salir_sin_fallar "bash -n falló en ${AYUDANTE_ORIGEN}: el ayudante no se instala."
 fi
 
 # ──────────────────────────────────────────────────────────────
-# Crear directorios y archivos de configuración
+# Directorios del sistema
 # ──────────────────────────────────────────────────────────────
 
 msg "Creando directorios..."
-mkdir -p "${LOG_DIR}"
-chmod 750 "${LOG_DIR}"
+mkdir -p "${LOG_DIR}" || salir_sin_fallar "No se pudo crear ${LOG_DIR}."
+chmod 750 "${LOG_DIR}" 2>/dev/null || true
 chown root:adm "${LOG_DIR}" 2>/dev/null || true
 
-mkdir -p "${CONFIG_DIR}"
-chmod 750 "${CONFIG_DIR}"
+mkdir -p "${CONFIG_DIR}" || salir_sin_fallar "No se pudo crear ${CONFIG_DIR}."
+chmod 750 "${CONFIG_DIR}" 2>/dev/null || true
 
-mkdir -p /run/starseed-ayudante
-chmod 750 /run/starseed-ayudante
+mkdir -p "${RUN_DIR}" || salir_sin_fallar "No se pudo crear ${RUN_DIR}."
+chmod 750 "${RUN_DIR}" 2>/dev/null || true
 
-mkdir -p /var/lib/starseed
-chmod 750 /var/lib/starseed
+mkdir -p "${LIB_DIR}" || salir_sin_fallar "No se pudo crear ${LIB_DIR}."
+chmod 750 "${LIB_DIR}" 2>/dev/null || true
 
 # ──────────────────────────────────────────────────────────────
-# Archivo de series autorizadas para formatear
+# Series autorizadas y versión
 # ──────────────────────────────────────────────────────────────
 
 if [ ! -f "${ALMACENES_AUTORIZADOS}" ]; then
-    msg "Creando ${ALMACENES_AUTORIZADOS} (lista vacía, edítelo para autorizar series)..."
-    cat > "${ALMACENES_AUTORIZADOS}" <<'EOF'
+    msg "Creando ${ALMACENES_AUTORIZADOS} (lista vacía; edítela para autorizar series)..."
+    if ! cat > "${ALMACENES_AUTORIZADOS}" <<'EOF'
 {
   "series": [],
   "nota": "Añada aquí los números de serie de los discos autorizados para formatear. Ejemplo: \"series\": [\"ABC123\", \"XYZ789\"]"
 }
 EOF
-    chmod 640 "${ALMACENES_AUTORIZADOS}"
-    chown root:root "${ALMACENES_AUTORIZADOS}"
+    then
+        aviso "No se pudo crear ${ALMACENES_AUTORIZADOS}; el ayudante no podrá formatear hasta crearlo."
+    else
+        chmod 640 "${ALMACENES_AUTORIZADOS}" 2>/dev/null || true
+        chown root:root "${ALMACENES_AUTORIZADOS}" 2>/dev/null || true
+    fi
 fi
-
-# ──────────────────────────────────────────────────────────────
-# Archivo de versión
-# ──────────────────────────────────────────────────────────────
 
 if [ ! -f "${VERSION_ARCHIVO}" ]; then
-    echo "0.0.0" > "${VERSION_ARCHIVO}"
-    chmod 644 "${VERSION_ARCHIVO}"
+    echo "0.0.0" > "${VERSION_ARCHIVO}" 2>/dev/null || aviso "No se pudo crear ${VERSION_ARCHIVO}."
+    chmod 644 "${VERSION_ARCHIVO}" 2>/dev/null || true
 fi
 
 # ──────────────────────────────────────────────────────────────
-# Instalar el ayudante
+# Instalar el ayudante (root:root 0755, no escribible por el usuario)
 # ──────────────────────────────────────────────────────────────
 
 msg "Instalando ${AYUDANTE_DESTINO}..."
-cp "${AYUDANTE_ORIGEN}" "${AYUDANTE_DESTINO}"
-chmod 750 "${AYUDANTE_DESTINO}"
-chown root:root "${AYUDANTE_DESTINO}"
+AYUDANTE_DIR="$(dirname "${AYUDANTE_DESTINO}")"
+mkdir -p "${AYUDANTE_DIR}" || salir_sin_fallar "No se pudo crear ${AYUDANTE_DIR}."
+cp "${AYUDANTE_ORIGEN}" "${AYUDANTE_DESTINO}" || salir_sin_fallar "No se pudo copiar el ayudante a ${AYUDANTE_DESTINO}."
+chmod 0755 "${AYUDANTE_DESTINO}" || salir_sin_fallar "No se pudo fijar 0755 en ${AYUDANTE_DESTINO}."
+chown root:root "${AYUDANTE_DESTINO}" 2>/dev/null || aviso "No se pudo cambiar el dueño a root:root (¿se ejecuta como root?)."
 
 # ──────────────────────────────────────────────────────────────
-# Regla sudoers limitada
+# Regla sudoers limitada: solo el binario exacto
 # ──────────────────────────────────────────────────────────────
 
 msg "Creando regla sudoers limitada..."
-
-cat > "${SUDOERS_ARCHIVO}.tmp" <<'EOF'
-# starseed-ayudante · Regla sudoers limitada (TRM1125H)
-# Permite ejecutar SOLO el ayudante con las órdenes tipadas permitidas.
-# NO concede ALL ni shell libre. Sin comodines en argumentos.
-
-# Usuario/grupo que puede invocar el ayudante (ajuste según su sistema)
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante almacenes estado
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante almacenes salud
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante almacenes formatear --serie *
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante almacenes montar
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante almacenes desmontar
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante almacenes verificar
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante servicios lista
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante servicios estado starseed-mando
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante servicios estado starseed-ayudante
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante servicios iniciar starseed-mando
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante servicios iniciar starseed-ayudante
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante servicios parar starseed-mando
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante servicios parar starseed-ayudante
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante servicios reiniciar starseed-mando
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante servicios reiniciar starseed-ayudante
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante actualizar estado
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante actualizar buscar
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante actualizar aplicar
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante registros leer
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante reiniciar app
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante modo-completo activar --caducidad-min 60
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante modo-completo desactivar
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante modo-completo estado
-%starseed ALL=(root) NOPASSWD: /usr/local/sbin/starseed-ayudante estado
+SUDOERS_TMP="${SUDOERS_ARCHIVO}.tmp"
+SUDOERS_DIR="$(dirname "${SUDOERS_ARCHIVO}")"
+mkdir -p "${SUDOERS_DIR}" || salir_sin_fallar "No se pudo crear ${SUDOERS_DIR}."
+if ! cat > "${SUDOERS_TMP}" <<EOF
+# starseed-ayudante · Regla sudoers limitada (TRM1125H · TRM1128B)
+# Permite ejecutar SOLO el binario del ayudante. El ayudante valida la orden y
+# cada argumento contra su lista cerrada; no se concede root general ni shell libre.
+# Sin comodines en los argumentos: la línea no lleva argumentos, y el binario
+# (root:root 0755) es el único que decide qué órdenes acepta.
+%${GRUPO} ALL=(root) NOPASSWD: ${AYUDANTE_DESTINO}
 EOF
+then
+    salir_sin_fallar "No se pudo escribir ${SUDOERS_TMP}."
+fi
+chmod 0440 "${SUDOERS_TMP}" 2>/dev/null || true
+chown root:root "${SUDOERS_TMP}" 2>/dev/null || true
 
-msg "Validando regla sudoers con visudo -c..."
-if ! visudo -c -f "${SUDOERS_ARCHIVO}.tmp"; then
-    err "visudo -c falló: la regla sudoers tiene errores de sintaxis"
-    rm -f "${SUDOERS_ARCHIVO}.tmp"
-    exit 1
+msg "Validando regla sudoers con visudo -cf..."
+if ! visudo -cf "${SUDOERS_TMP}"; then
+    rm -f "${SUDOERS_TMP}"
+    salir_sin_fallar "visudo -cf falló: la regla sudoers no se instala."
 fi
 
-msg "Moviendo regla sudoers a ${SUDOERS_ARCHIVO}..."
-mv "${SUDOERS_ARCHIVO}.tmp" "${SUDOERS_ARCHIVO}"
-chmod 440 "${SUDOERS_ARCHIVO}"
-chown root:root "${SUDOERS_ARCHIVO}"
+msg "Moviendo regla sudoers a ${SUDOERS_ARCHIVO} (0440)..."
+if ! mv "${SUDOERS_TMP}" "${SUDOERS_ARCHIVO}"; then
+    rm -f "${SUDOERS_TMP}"
+    salir_sin_fallar "No se pudo mover la regla a ${SUDOERS_ARCHIVO}."
+fi
+chmod 0440 "${SUDOERS_ARCHIVO}" 2>/dev/null || true
+chown root:root "${SUDOERS_ARCHIVO}" 2>/dev/null || true
 
 # ──────────────────────────────────────────────────────────────
 # Grupo starseed (si no existe, crearlo)
 # ──────────────────────────────────────────────────────────────
 
-if ! getent group starseed >/dev/null; then
-    msg "Creando grupo 'starseed'..."
-    groupadd -r starseed
+if command -v getent >/dev/null 2>&1; then
+    if ! getent group "${GRUPO}" >/dev/null 2>&1; then
+        if command -v groupadd >/dev/null 2>&1; then
+            msg "Creando grupo '${GRUPO}'..."
+            groupadd -r "${GRUPO}" 2>/dev/null || aviso "No se pudo crear el grupo '${GRUPO}'."
+        else
+            aviso "No hay groupadd: cree el grupo '${GRUPO}' a mano."
+        fi
+    fi
+else
+    aviso "No hay getent: no se pudo comprobar el grupo '${GRUPO}'."
 fi
 
 # ──────────────────────────────────────────────────────────────
-# Verificación final
+# Verificación final (nunca tumba la instalación de la app)
 # ──────────────────────────────────────────────────────────────
 
 msg "Verificando instalación..."
 if "${AYUDANTE_DESTINO}" --help >/dev/null 2>&1; then
     msg "Ayudante instalado correctamente en ${AYUDANTE_DESTINO}"
 else
-    err "El ayudante no responde a --help"
-    exit 1
+    aviso "El ayudante no responde a --help; revíselo, pero StarSeed OS queda instalado."
 fi
 
 if "${AYUDANTE_DESTINO}" estado >/dev/null 2>&1; then
     msg "Comando 'estado' funciona"
 else
-    err "El comando 'estado' falla"
-    exit 1
+    aviso "El comando 'estado' no responde; revíselo, pero StarSeed OS queda instalado."
 fi
 
-msg "postinst completado correctamente."
+msg "postinst completado."
 
-# Nota para el usuario (se muestra al instalar el paquete)
+# Nota para la persona (se muestra al instalar el paquete)
 cat <<'EOF'
 
 =====================================================================
-StarSeed OS · Ayudante con privilegios instalado (TRM1125H)
+StarSeed OS · Ayudante con privilegios instalado (TRM1128B)
 =====================================================================
 
 PRÓXIMOS PASOS:
@@ -190,12 +197,11 @@ PRÓXIMOS PASOS:
       starseed-ayudante estado
       sudo starseed-ayudante almacenes estado
 
-NOTA: La regla sudoers permite al grupo 'starseed' ejecutar el ayudante
-SIN contraseña, pero SOLO con las órdenes y argumentos listados arriba.
-No concede acceso root general.
-
-El permiso de terminal y administración sigue APAGADO por defecto.
-Se enciende en cada aparato por su dueño desde Genesis/PoliGenesis.
+NOTA: La regla de sudoers permite al grupo 'starseed' ejecutar SOLO
+/usr/local/sbin/starseed-ayudante. El ayudante acepta únicamente sus
+órdenes tipadas y valida cada argumento; no concede root general ni
+shell libre. Instalarlo NO enciende el permiso: se enciende en cada
+aparato por su dueño desde Genesis/PoliGenesis.
 =====================================================================
 
 EOF
