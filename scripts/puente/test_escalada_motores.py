@@ -132,6 +132,9 @@ class TestEscaladaMotores(unittest.TestCase):
         )
         self.assertIsNotNone(resultado)
         self.assertEqual(resultado["tipo"], "codex")
+        # NOM1125D: el motivo lo lee una persona; nombra a Maggasukha, nunca «Alex».
+        self.assertEqual(resultado["motivo"], "escalada a Codex (suscripción ChatGPT de Maggasukha)")
+        self.assertNotIn("Alex", resultado["motivo"])
 
     def test_codex_sin_cupo_vuelve_al_a1(self):
         """Si Codex no tiene cuota, pasa a a1."""
@@ -165,6 +168,7 @@ class TestEscaladaMotores(unittest.TestCase):
         self.assertIsNotNone(resultado)
         self.assertEqual(resultado["tipo"], "a1")
         self.assertEqual(resultado["motivo"], "todos los motores agotados: requiere decisión de Maggasukha")
+        self.assertNotIn("Alex", resultado["motivo"])
 
     def test_reserva_20_por_ciento(self):
         """El tope diario respeta la reserva del 20%."""
