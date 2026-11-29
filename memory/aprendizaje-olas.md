@@ -7804,3 +7804,20 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `SIN11285` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-ideas.json
 - `SIN11286` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-guiones.json
 - `SIN11287` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-youtube.json
+
+## 2026-11-29 10:30 · mg-oracle-1129-0338
+
+**Lo que se pidió.** prueba-control inicio … resultado=ok
+
+**Resultado.** 0 de 5 integradas. 5 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 5 tareas se fueron por lo mismo — no escribió nada (CTL1128Lss, SEL1128B-d2, LNX1118WB, CAP-skill-agent-reach-usob, ALM1118A-d2b). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 5 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `CTL1128Lss` — no escribió nada
+- `SEL1128B-d2` — no escribió nada
+- `LNX1118WB` — no escribió nada
+- `CAP-skill-agent-reach-usob` — no escribió nada
+- `ALM1118A-d2b` — no escribió nada
