@@ -15,9 +15,19 @@ import { neuronDeviceIdActual } from '@/lib/network/identidad-dispositivo';
 import { cn } from '@/lib/utils';
 import { crearBusRamas4D } from '@/lib/ramas4d/bus';
 import { crearGrafo, type Grafo4D, type Nodo } from '@/lib/ramas4d/modelo';
+import { capasDePlantilla, nodoEsDePlantilla, PLANTILLAS_TODAS, type PlantillaId } from '@/lib/ramas4d/plantillas/todas';
 import { crearTaxonomia, filtrarPorFacetas, type SeleccionFacetas, type Taxonomia } from '@/lib/ramas4d/facetas';
 import { useDisposicion } from '@/lib/ramas4d/use-disposicion';
+import { crearFuenteCerebros } from '@/lib/ramas4d/fuentes/cerebros';
+import { crearFuenteConocimiento } from '@/lib/ramas4d/fuentes/conocimiento';
+import { crearFuenteEducacion } from '@/lib/ramas4d/fuentes/educacion';
+import { crearFuenteGobierno } from '@/lib/ramas4d/fuentes/gobierno';
+import { crearFuenteIA } from '@/lib/ramas4d/fuentes/ia';
+import { crearFuenteCreacion } from '@/lib/ramas4d/fuentes/creacion';
+import { crearFuenteMetagenesis } from '@/lib/ramas4d/fuentes/metagenesis';
+import type { Fuente } from '@/lib/ramas4d/fuentes/tipos';
 import { ControlesFacetas } from '@/components/ramas4d/controles/facetas';
+import RecorridoAstraura from './recorrido-astraura';
 import {
   SelectorPerspectiva,
   enfocarPerspectiva,
