@@ -136,10 +136,10 @@ pub fn respuesta_inicio(ancho: u32, alto: u32, hay_cuadro: bool) -> Value {
 
 /// Lo que `pantalla-iniciar` espera al primer cuadro antes de contestar. Lo normal son décimas (Mac, Linux con MIT-SHM): así
 /// se contesta «lista» con el tamaño real, o el fallo con su motivo, como siempre. Pasado esto se contesta «iniciandose» y el
-/// hilo sigue: quien controla nunca se queda sin respuesta (su orden caduca a los 15 s).
-pub const ESPERA_PRIMER_CUADRO_MS: u64 = 2_500;
+/// hilo sigue: quien controla nunca se queda sin respuesta (su orden caduca a los 30 s).
+pub const ESPERA_PRIMER_CUADRO_MS: u64 = 5_000;
 /// Intentos del primer cuadro antes de decir que no se puede capturar.
-const INTENTOS_PRIMER_CUADRO: u32 = 3;
+const INTENTOS_PRIMER_CUADRO: u32 = 60;
 
 /// (CTL1128L · DIR1129A) Al ABRIR una sesión se prepara lo que NO es capturar (en Linux: X11/MIT-SHM y la sonda de GStreamer
 /// en segundo plano). Aquí NO se mira la pantalla: solo se captura cuando quien controla la pide, dentro de una sesión
@@ -195,9 +195,10 @@ pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value 
             let mut ritmo = q::Ritmo::nuevo(lado, calidad);
             let t_hilo = std::time::Instant::now();
             let mut entregas_vistas = 0u64;
-            // CTL1128L: el primer cuadro sale AQUÍ, no en la orden. Se reintenta (el servidor gráfico puede tardar) y cada
-            // intento deja su marca de tiempo en el registro.
-            let mut intento = 0u32;
+    // CTL1128L: el primer cuadro sale AQUÍ, no en la orden. Se reintenta (el servidor gráfico puede tardar) y cada
+    // intento deja su marca de tiempo en el registro. Se esperan hasta 30 s en total (cada intento bloquea, pero no
+    // importa porque el hilo del aparato ya está levantado y la sesión abierta).
+    let mut intento = 0u32;
             let mut huella_previa = loop {
                 if parar.load(Ordering::SeqCst) || !crate::control_neuronas::sesion_viva() {
                     return;
@@ -396,8 +397,8 @@ mod pruebas {
         // DIR1129A: sin primer cuadro NO es «lista» aunque se sepa un tamaño; y un cuadro sin tamaño tampoco.
         assert_eq!(respuesta_inicio(1280, 720, false)["estado"], "iniciandose");
         assert_eq!(respuesta_inicio(0, 0, true)["estado"], "iniciandose");
-        // La espera al primer cuadro cabe de sobra en lo que tarda en caducar la orden en quien controla (15 s).
-        assert!(ESPERA_PRIMER_CUADRO_MS < 15_000 / 2);
+        // La espera al primer cuadro cabe de sobra en lo que tarda en caducar la orden en quien controla (30 s).
+        assert!(ESPERA_PRIMER_CUADRO_MS < 30_000 / 2);
     }
 
     #[test]
