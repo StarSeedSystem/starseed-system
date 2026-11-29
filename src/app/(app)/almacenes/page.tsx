@@ -1,5 +1,6 @@
 "use client";
 import StoragePanel from "@/components/storage/storage-panel";
+import PanelAlmacenes from "@/components/almacenes/panel-almacenes";
 import BackendsNetworkPanel from "@/components/storage/backends-network-panel";
 import { TriSourceConfig } from "@/components/services/tri-source-config";
 
@@ -16,6 +17,8 @@ export default function AlmacenesPage() {
           </p>
           <StoragePanel />
         </div>
+
+        <PanelAlmacenes />
 
         {/* Red descentralizada de servidores y almacenamiento (Adenda 66 §13):
             registra backends y elige primario + réplicas por tipo de recurso. */}
