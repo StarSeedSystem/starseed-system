@@ -735,6 +735,11 @@ fn leer_cuenta() -> Cuenta {
     }
 }
 
+/// (DIR1129B) La carpeta donde está `enlaces.log` (a su lado va `panico.log`).
+pub fn carpeta_registro() -> Option<PathBuf> {
+    ruta_registro().and_then(|r| r.parent().map(Path::to_path_buf))
+}
+
 /// Carpeta de datos de la app (donde vive `enlaces.log`).
 pub fn dir_datos() -> Option<PathBuf> {
     #[cfg(target_os = "android")]

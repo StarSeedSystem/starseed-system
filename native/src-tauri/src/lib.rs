@@ -60,6 +60,8 @@ mod ble_trama;
 #[allow(dead_code)]
 mod ble_enlace_diagnostico;
 // BAP1127Y: espejo del registro por aparato con rotación propia (comando nativo).
+// (DIR1129B) Un pánico deja su línea en `panico.log` en vez de cerrar la app sin rastro.
+mod registro_panico;
 mod registro_espejo_logica;
 mod registro_espejo;
 // (PTA1108B) El webview, las descargas de Rust y el proxy de la puerta de internet de la malla (contrato §5.3 c).
@@ -803,6 +805,8 @@ fn hostname_best_effort() -> Option<String> {
 /// llaman al arrancar; en escritorio lo llama `main()` directamente.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // DIR1129B: lo primero. Con `panic = "abort"` y sin símbolos, un pánico cerraba la app sin dejar nada.
+    registro_panico::instalar();
     // WIN1109B: la pasarela del navegador de Windows se instala ANTES de crear el primer webview
     // (WebView2 solo lee `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` al nacer). Si no se puede, no pasa nada.
     #[cfg(target_os = "windows")]
@@ -876,6 +880,8 @@ pub fn run() {
             malla_local::iniciar(app.handle());
             // (BLE1108A) Bluetooth directo entre neuronas, solo StarSeed OS (en Android ya lo arrancó Kotlin).
             ble::iniciar(app.handle());
+            // DIR1129B: la carpeta de registros ya se sabe; lo que dejó el cierre anterior pasa a `enlaces.log`.
+            registro_panico::al_arrancar(ble::carpeta_registro(), app.package_info().version.to_string());
             // (ACT1108A) Android: busca el APK nuevo cada 6 h (escritorio: la vigilancia de arriba).
             canal_actualizacion::iniciar(app.handle());
             // (NOT1108A) Pulsar una notificación de mensaje abre su chat.
