@@ -95,7 +95,7 @@ REGLAS = [
      "Supabase: pocos eventos y gruesos (presupuesto diario, freno al 100 %); nada de sondeos en bucle.",
      "memory/orquestacion-economica.md · §15"),
     ("no-publicar", ("supervisor", "subagente"),
-     "Nunca `git push` ni publicar sin la palabra explícita de Alex; nunca borrar datos o cuentas sin copia.",
+     "Nunca `git push` ni publicar sin la palabra explícita de Maggasukha; nunca borrar datos o cuentas sin copia.",
      "metagenesis.md · Publicar"),
     ("oracle-gratis", ("supervisor", "subagente"),
      "Oracle: solo Always Free. Con margen medido, lo pesado y lo 24/7 va al A1 (gratis y lo libra de la reclamación por inactividad); si el gasto del mes pasa de 0, freno: nada nuevo allí y aviso en el canal.",
@@ -104,7 +104,7 @@ REGLAS = [
      "Lo que sube el TECHO del sistema (más agentes a la vez, mejores modelos) va primero en cualquier cola.",
      "metagenesis.md · Regla permanente de prioridad"),
     ("entrega", ("supervisor", "subagente"),
-     "A Alex: enlace o comando exacto, explicando QUÉ, POR QUÉ y CÓMO; cada respuesta termina con el informe de uso.",
+     "A Maggasukha: enlace o comando exacto, explicando QUÉ, POR QUÉ y CÓMO; cada respuesta termina con el informe de uso.",
      "metagenesis.md · Regla permanente de entrega"),
     ("preflight-binarios", ("supervisor", "subagente"),
      "Antes de lanzar una ola verifica que existen los binarios que usa (p. ej. `command -v opencode`); "
@@ -171,13 +171,13 @@ REGLAS = [
      "Cada dato en la síntesis lleva su fuente (enlace https o referencia a archivo) y su fecha; nada se inventa ni se copia sin citar.",
      "architecture/sintesis-diaria-autonoma.md · §6"),
     ("no-copiar-particulares", SINTESIS,
-     "No se investiga a particulares: nombres privados esperan a que Alex diga quiénes son; solo personas públicas con fuente verificable.",
+     "No se investiga a particulares: nombres privados esperan a que Maggasukha diga quiénes son; solo personas públicas con fuente verificable.",
      "architecture/sintesis-diaria-autonoma.md · §6"),
     ("normas-marca", SINTESIS,
      "Colores solo de los tokens; el símbolo nunca se genera con IA; lo que no existe se rotula «en desarrollo».",
      "architecture/sintesis-diaria-autonoma.md · §6"),
     ("flota-gratis", SINTESIS,
-     "Solo modelos de la flota gratuita (NIM, AIHubMix, OpenRouter :free, Gemini gratuito, BitNet local); nada de pago sin la palabra de Alex.",
+     "Solo modelos de la flota gratuita (NIM, AIHubMix, OpenRouter :free, Gemini gratuito, BitNet local); nada de pago sin la palabra de Maggasukha.",
      "architecture/sintesis-diaria-autonoma.md · §3.4"),
 ]
 
@@ -310,7 +310,7 @@ SALIDAS = {
         "≤ 200, `cuerpo` Markdown LIBRE ≤ 8000 (qué, qué patrón de qué referencia, cómo encaja en el ADN, "
         "variaciones y cómo se verifica), `referencias` [{titulo, url https}] ≤ 20, `archivos` del repo, "
         "`utilidad` 0–1 e `importancia` baja · media · alta · crítica. Se guarda como fuente «agentes», agente "
-        "«referencias-diseno»: alta y crítica siempre esperan el visto bueno de Alex.",
+        "«referencias-diseno»: alta y crítica siempre esperan el visto bueno de Maggasukha.",
     ),
     "investigador-alcance": (
         "## Salida esperada (formato de alcance, contrato §2.1)",

@@ -667,7 +667,7 @@ def veredicto_serie(juicios, rep, clave="cumple", comprobacion="c2", incompleta_
                    % (len(malas), len(validas), p["id"] or "n=%d" % p["n"], p["esc"], fallo))
     elif len(validas) >= minimo and len(malas) <= permitidas and incompleta_k is None:
         out.update(veredicto="bien", sugerencia="bien (simulado): %d de %d llamadas válidas cumplen; la comprobación sigue pendiente "
-                   "de una repetición de Alex con las manos (el medio fue un sustituto)" % (len(buenas), len(validas)))
+                   "de una repetición de Maggasukha con las manos (el medio fue un sustituto)" % (len(buenas), len(validas)))
     else:
         partes = ["%d llamadas válidas de %d pedidas" % (len(validas), rep)]
         if malas:
