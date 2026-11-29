@@ -55,6 +55,8 @@ import limite_proveedor as _limite_proveedor
 import mensajes_agente as _mensajes
 # (Ola 1018L · L) Tarjeta de habilidad de Matt Pocock al final del prompt del escritor.
 import habilidades_enjambre as _habilidades_enjambre
+# (ENT1129A) NODE_ENV=production no llega a npm/npx y node_modules se repara si faltan vitest/tsc.
+import entorno_node as _entorno_node
 from clasificar_fallo_motor import clasificar
 from puerta_degenerados import archivos_degenerados, secretos_en_cambios
 from proveedor_anthropic import cabeceras_api as cabeceras_anthropic
@@ -2644,8 +2646,11 @@ def entorno_hijo(extra=None):
     """Entorno para CUALQUIER proceso hijo: PATH con los binarios y las claves.
     Vive aparte de sh() porque opencode se lanza con Popen y también las necesita
     (saltárselo fue justo lo que provocó los «Unauthorized» de la ola 232)."""
-    e = dict(os.environ)
+    # ENT1129A: con NODE_ENV=production npm PODA typescript/vitest de node_modules (compartido
+    # por todos los worktrees). Ningún hijo lo hereda.
+    e = _entorno_node.sanear_env(os.environ)
     e.update(extra or {})
+    e = _entorno_node.sanear_env(e)
     e["PATH"] = ":".join(RUTAS_BIN) + ":" + e.get("PATH", "")
     # Claves para opencode y revisores: salen de .env.local / ~/.hermes/.env /
     # ~/.starseed/env, nunca del repo ni de los logs.
@@ -6808,7 +6813,9 @@ def contexto_tarea(t, raiz=None):
         + "Trabajas en el repositorio StarSeed OS (Next.js 15 + React 19 + TypeScript estricto + Tailwind/shadcn + Supabase). "
         "Lee primero metagenesis.md (secciones 8, 11 y 💠) y los archivos implicados. Reglas: sin `any`; cursor-pointer en lo clicable; "
         "español en textos de UI y comentarios (con acentos); no toques archivos ajenos a la tarea; no ejecutes git; deja los cambios "
-        "escritos en disco sin pedir confirmación.\n\n"
+        "escritos en disco sin pedir confirmación. No ejecutes `npm install`, `npm ci` ni `npm prune` ni añadas dependencias "
+        "(`node_modules` es compartido por todos los agentes): si la tarea necesita un paquete nuevo, decláralo en el commit "
+        "y lo instala la dirección.\n\n"
         # Por qué (2026-09-07, Ola 261, P6b): 3 tsc simultáneos tumbaron el contenedor
         # (6,4 GB, load 21). El turno «pesado» lo comparten el orquestador y este script.
         "IMPORTANTE: NO ejecutes `npx tsc` directamente: usa `bash scripts/enjambre/tsc-turno.sh` "
@@ -10398,6 +10405,18 @@ def _ceder_al_trabajo(tope, codigo_esperando, presion):
     return _analista.ceder_al_trabajo(tope, codigo_esperando, presion, _suenos_con_trabajo_ajuste())
 
 
+def reparar_node_modules():
+    """(ENT1129A) Antes de cada tanda: si faltan node_modules/.bin/vitest o tsc, repara sin red y avisa."""
+    r = _entorno_node.reparar(ROOT)
+    if r:
+        evento(
+            "aviso", "",
+            "node_modules reparado" if r["ok"] else "node_modules sin herramientas y la reparación falló",
+            {"faltaban": r["faltaban"], "ok": r["ok"], "salida": r["salida"]},
+        )
+    return r
+
+
 # ── director ────────────────────────────────────────────────────────────────
 def main():
     if len(sys.argv) < 2:
@@ -10450,6 +10469,7 @@ def main():
         sys.exit(3)
     os.makedirs(OLAS, exist_ok=True)
     os.makedirs(LOGS, exist_ok=True)
+    reparar_node_modules()
     barrer_agentes_huerfanos()
     validar_modelos()
     recovery_despues_de_error()
