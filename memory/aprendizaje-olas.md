@@ -7804,3 +7804,20 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `SIN11285` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-ideas.json
 - `SIN11286` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-guiones.json
 - `SIN11287` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-youtube.json
+
+## 2026-11-29 08:18 · mg-oracle-1129-0132
+
+**Lo que se pidió.** cuando esté completo y revisado
+
+**Resultado.** 0 de 5 integradas. 5 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 5 tareas se fueron por lo mismo — no escribió nada (TRM1128Bc, ALC1125B-d2s-d1, NFC1126Ms, NFC1126Bss-d1, NFC1126Ds). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 5 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `TRM1128Bc` — no escribió nada
+- `ALC1125B-d2s-d1` — no escribió nada
+- `NFC1126Ms` — no escribió nada
+- `NFC1126Bss-d1` — no escribió nada
+- `NFC1126Ds` — no escribió nada
