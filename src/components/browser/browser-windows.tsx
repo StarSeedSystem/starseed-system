@@ -119,7 +119,8 @@ import VrArFrame from "@/components/browser/vr-frame";
 import FullWindow, { type FullTab } from "@/components/browser/full-window";
 import FloatingWidget, { type FloatingWidgetData } from "@/components/browser/floating-widget";
 import { WebFrame } from "@/components/browser/web-frame";
-import { resolveHome, enforceNetMode } from "@/lib/browser/browser";
+import { resolveHome, enforceNetMode, SEARCH_ENGINE } from "@/lib/browser/browser";
+import { consultaDeBusqueda } from "@/lib/seleccion/acciones-seleccion";
 import { useRouter } from "next/navigation";
 
 // ── Utilidades de presentación ──
@@ -732,6 +733,38 @@ export default function BrowserWindows() {
             alive = false;
             unsub();
         };
+    }, []);
+
+    // SEL1128 · «Investigar en el navegador» desde el menú de selección llega como `/navegador?q=...`:
+    // abre la búsqueda como ventana completa (una sola vez), respetando el modo de red.
+    const consultaAtendida = useRef(false);
+    useEffect(() => {
+        if (consultaAtendida.current || typeof window === "undefined") return;
+        const q = consultaDeBusqueda(window.location.search);
+        if (!q) return;
+        consultaAtendida.current = true;
+        const href = `${SEARCH_ENGINE}${encodeURIComponent(q)}`;
+        // Se lee el ajuste guardado (el estado aún puede traer el de por defecto en el primer pintado).
+        void loadSettings().then((guardado) => {
+            const net = enforceNetMode(href, guardado.netMode);
+            if (!net.allowed) {
+                toast.error(net.reason || "Destino bloqueado por el modo de red (solo interno).");
+                return;
+            }
+            setFull({
+                id: "busqueda",
+                name: `Búsqueda · ${q.slice(0, 40)}`,
+                groupName: "",
+                folder: "",
+                url: href,
+                state: { x: 40, y: 40, w: 480, h: 360, view: "fullscreen", z: 1 },
+                suspended: false,
+                vrAr: false,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+            });
+            void recordVisit(href, href);
+        });
     }, []);
 
     const refresh = useCallback(async () => {

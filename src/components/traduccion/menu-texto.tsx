@@ -49,6 +49,16 @@ export function registrarEntradaMenuTexto(entrada: EntradaMenuTexto): () => void
   };
 }
 
+/** Las entradas registradas hoy (SEL1128: el menú único de selección las ofrece en «Más»). */
+export function entradasRegistradas(): readonly EntradaMenuTexto[] {
+  return entradas;
+}
+
+/** ¿La página está traducida ahora? (SEL1128: para armar el contexto de esas entradas). */
+export function paginaEstaTraducida(): boolean {
+  return paginaTraducida;
+}
+
 /** Solo entradas que quieren verse en este contexto. */
 export function entradasVisibles(
   lista: readonly EntradaMenuTexto[],
