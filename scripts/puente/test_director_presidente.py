@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cartero_director as C
 import director_chat as dc
 import director_presidente as P
+import escalada_motores as EM
 
 RAIZ_REPO = Path(__file__).resolve().parent.parent.parent
 AHORA = datetime(2026, 11, 11, 12, tzinfo=timezone.utc).timestamp()
@@ -724,6 +725,28 @@ class TestRespaldoFlotaYConfig(Base):
         resp = self.respuestas()[-1]
         self.assertEqual("flota-gratis", resp["eleccion"]["proveedor"])
         self.assertEqual("google/gemini-3.5-flash-lite", resp["modelo"])
+
+
+class TestNombreMaggasukhaEnLaDireccion(unittest.TestCase):
+    """NOM1125D (parte 3): el nombre de la persona en los textos que lee una persona o un modelo.
+
+    No se tocan identificadores (`rol` «alex», `pedir_a_alex`) ni las citas históricas fechadas.
+    """
+
+    def test_director_presidente_documenta_a_maggasukha(self):
+        self.assertIn("Google de Maggasukha", P.__doc__)
+        self.assertNotIn("Google de Alex", P.__doc__)
+        self.assertIn("Maggasukha", P._llamar_agy.__doc__)
+        self.assertNotIn("Google de Alex", P._llamar_agy.__doc__)
+        self.assertIn("aviso para Maggasukha", P.texto_aviso_pausa.__doc__)
+        self.assertIn("Avisa a Maggasukha", P.avisar_pausa_hermes.__doc__)
+
+    def test_escalada_motores_documenta_a_maggasukha(self):
+        self.assertIn("reservado a Maggasukha", EM.__doc__)
+        self.assertIn("necesita a Maggasukha", EM.__doc__)
+        self.assertNotIn("reservado a Alex", EM.__doc__)
+        self.assertNotIn("necesita a Alex", EM.__doc__)
+        self.assertIn("suscripción de Maggasukha", EM.escalera_motores.__doc__)
 
 
 if __name__ == "__main__":
