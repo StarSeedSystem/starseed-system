@@ -29,7 +29,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          # Solo esta rama y sus últimos commits (con 0 se bajaban las miles de ramas del enjambre).
+          fetch-depth: 30
       - name: Publicar los avisos nuevos
         env:
           DIRECCION_BOT_TOKEN: ${{ secrets.TELEGRAM_MAGGACORTEX_BOT_TOKEN }}
