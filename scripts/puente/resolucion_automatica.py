@@ -100,7 +100,7 @@ def decidir(ajustes, ficha, veredicto, puede_aprobar_solo, consejero=None):
     tarea espera a Alex. Nunca aprueba por su cuenta.
     """
     if not encendida(ajustes):
-        return "esperar", "resolución automática apagada en Ajustes: decide Alex"
+        return "esperar", "resolución automática apagada en Ajustes: decide Maggasukha"
 
     if not verificadores_conformes(ficha):
         if (ficha or {}).get("bloqueante") or (ficha or {}).get("revisor") == "bloqueante":
@@ -120,14 +120,14 @@ def decidir(ajustes, ficha, veredicto, puede_aprobar_solo, consejero=None):
             except Exception:
                 p = None
             if p is not None and p < UMBRAL_VETO:
-                return "esperar", "el consejero (Jev) lo ve improbable de integrar sin visto bueno (p=%.2f): la mira Alex" % p
+                return "esperar", "el consejero (Jev) lo ve improbable de integrar sin visto bueno (p=%.2f): la mira Maggasukha" % p
         razones = [str(r) for r in (veredicto.get("razones") or [])][:2]
         cola = (": " + "; ".join(razones)) if razones else ""
         return "aprobar", "director y verificadores conformes, confianza alta" + cola
 
     v = veredicto.get("veredicto") or "?"
     c = veredicto.get("confianza") or "?"
-    return "esperar", "el director dice «%s» con confianza %s: la mira Alex" % (v, c)
+    return "esperar", "el director dice «%s» con confianza %s: la mira Maggasukha" % (v, c)
 
 
 def nota(accion, motivo):

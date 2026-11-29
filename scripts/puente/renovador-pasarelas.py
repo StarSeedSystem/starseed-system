@@ -234,7 +234,7 @@ def _sondear_local(nombre, modelo, segundos):
             if resultado.returncode == 0 and lista:
                 return 200, "agy responde y lista modelos", True
             if resultado.returncode == 0:
-                return 401, "agy sin sesión: no lista modelos (la sesión de Google la inicia Alex con agy)", False
+                return 401, "agy sin sesión: no lista modelos (la sesión de Google la inicia Maggasukha con agy)", False
             return 503, "agy falló al listar modelos (rc=%s)" % resultado.returncode, False
         except subprocess.TimeoutExpired:
             return 0, "TimeoutError: timed out", False
