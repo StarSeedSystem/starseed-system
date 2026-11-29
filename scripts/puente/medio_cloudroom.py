@@ -132,7 +132,7 @@ def cerrar_app(run=subprocess.run, esperar=time.sleep, matar=os.kill):
         run(["osascript", "-e", 'tell application "Cloudroom" to quit'], capture_output=True, text=True, timeout=15)
     except (OSError, subprocess.TimeoutExpired):
         pass
-    for _ in range(3):
+    for _ in range(5):  # con la Mac cargada tarda más de 6 s en irse (medido el 29-11)
         esperar(2)
         if not app_abierta(run):
             return True
@@ -141,7 +141,7 @@ def cerrar_app(run=subprocess.run, esperar=time.sleep, matar=os.kill):
         try:
             matar(pid, 15)
         except OSError:
-            return False
+            pass  # ya se había ido entre la pregunta y la señal: se comprueba abajo
         for _ in range(3):
             esperar(2)
             if not app_abierta(run):

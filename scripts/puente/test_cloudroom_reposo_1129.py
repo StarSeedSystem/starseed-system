@@ -190,3 +190,21 @@ def test_la_pasada_con_trabajo_abre_y_al_acabar_avisa_para_cerrar():
          patch.object(M, "sondear", return_value=usable) as sonda, patch.object(M, "tras_la_pasada", return_value="cerrada") as tras:
         B.cloudroom(True, ["A"], AHORA, cr=cr)
     assert sonda.call_args.kwargs == {"hay_trabajo": True} and cr.lanzadas == [["A"]] and tras.call_count == 1
+
+
+def test_cerrar_app_si_el_proceso_ya_se_fue_al_mandar_la_senal_cuenta_como_cerrada():
+    estado = {"consultas": 0}
+
+    def run(args, **kw):
+        if args[0] == "osascript" and "is running" in args[2]:
+            estado["consultas"] += 1
+            return types.SimpleNamespace(returncode=0, stdout="true\n" if estado["consultas"] <= 5 else "false\n", stderr="")
+        if args[0] == "ps":
+            return types.SimpleNamespace(returncode=0, stderr="", stdout="  22 %s\n" % M.BIN_CLOUDROOM)
+        return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+
+    def matar(pid, senal):
+        raise ProcessLookupError()
+
+    with patch.object(M.sys, "platform", "darwin"), patch("os.path.isdir", return_value=True):
+        assert M.cerrar_app(run=run, esperar=lambda s: None, matar=matar) is True
