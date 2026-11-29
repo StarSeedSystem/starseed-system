@@ -21,7 +21,7 @@ import { SenalesParticulas } from './senales-particulas';
 import { EtiquetasCercanas } from './etiquetas-cercanas';
 import { PanelCristal, Texto3D, NivelCalidadContext } from '@/components/xr/shell/panel-cristal';
 import type { ModoXR, NivelCalidad, Vec3 } from '@/lib/xr/tipos';
-import { topesXR, panelDetalleDe, posicionPanelFlotante, nodoVisibleEnCapas } from './xr-ramas.pure';
+import { topesXR, panelDetalleDe, posicionPanelFlotante, nodoVisibleEnCapas, type ModoXR as ModoXRPure } from './xr-ramas.pure';
 import { CRISTAL } from '@/lib/xr/tokens-3d';
 
 const IDLE_MS = 60_000;
@@ -197,7 +197,7 @@ export default function XRRamas({
   onDetalle,
 }: XRRamasProps) {
   const { tier, modo: modoRendimiento, sinUso, reducido } = usePerfil();
-  const topes = useMemo(() => topesXR(nivel, modo), [nivel, modo]);
+  const topes = useMemo(() => topesXR(nivel, modo as ModoXRPure), [nivel, modo]);
   const [hover, setHover] = useState<string | null>(null);
   const [detalle, setDetalle] = useState<ReturnType<typeof panelDetalleDe> | null>(null);
 
