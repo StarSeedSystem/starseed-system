@@ -7,10 +7,13 @@ mismas razones. El id es lo que identifica una acción de Alex; el resto es
 detalle y no la convierte en otra.
 """
 
+import contextlib
 import importlib.util
+import io
 import os
 import sys
 import unittest
+from unittest import mock
 
 DIRECTORIO = os.path.dirname(os.path.abspath(__file__))
 if DIRECTORIO not in sys.path:
@@ -178,6 +181,46 @@ def _cargar(nombre_modulo_ruta):
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     return m
+
+
+class TextosQueLeeLaPersona(unittest.TestCase):
+    """NOM1125C (parte 5): avisos y motivos dicen Maggasukha, nunca «Alex»."""
+
+    def test_motivo_sin_claves_de_la_nube_dice_maggasukha(self):
+        nube = _cargar("director-nube")
+        lanzar, motivo = nube.decidir_lanzamiento(4, 0, 0, hay_claves=False)
+        self.assertFalse(lanzar)
+        self.assertIn("las sube Maggasukha: nube-gh.py secretos", motivo)
+        self.assertNotIn("Alex", motivo)
+
+    def test_arranque_y_aviso_sin_canal_dicen_maggasukha(self):
+        director = _cargar("director-acciones")
+
+        class _CortarBucle(Exception):
+            pass
+
+        salida = io.StringIO()
+        accion = {"id": "renovar", "titulo": "Renovar clave"}
+        parches = (
+            mock.patch.object(director.subprocess, "run"),
+            mock.patch.object(director, "_antes", return_value=[]),
+            mock.patch.object(director, "_acciones", return_value=[accion]),
+            mock.patch.object(director, "_leer", return_value={}),
+            mock.patch.object(director, "_anotar"),
+            mock.patch.object(director, "_p", mock.Mock()),
+            mock.patch.object(director, "hay_canal_al_dueno", return_value=False),
+            mock.patch.object(director.time, "sleep", side_effect=_CortarBucle),
+        )
+        with contextlib.ExitStack() as pila:
+            for parche in parches:
+                pila.enter_context(parche)
+            with contextlib.redirect_stdout(salida), self.assertRaises(_CortarBucle):
+                director.main()
+        texto = salida.getvalue()
+        self.assertIn("Director de acciones de Maggasukha", texto)
+        self.assertNotIn("Director de acciones de Alex", texto)
+        self.assertIn("no hay canal a Maggasukha", texto)
+        self.assertNotIn("no hay canal a Alex", texto)
 
 
 if __name__ == "__main__":

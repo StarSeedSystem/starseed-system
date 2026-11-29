@@ -124,7 +124,7 @@ def decidir_lanzamiento(atraso, runs_en_marcha, lanzados_hoy, tope_dia=TOPE_DIA,
     """
     n = int(trabajadores or TRABAJADORES)
     if not hay_claves:
-        return False, "sin claves de proveedor en los secretos del repo (las sube Alex: nube-gh.py secretos)"
+        return False, "sin claves de proveedor en los secretos del repo (las sube Maggasukha: nube-gh.py secretos)"
     if lanzados_hoy >= tope_dia:
         return False, "tope del día alcanzado (%d)" % tope_dia
     if atraso <= 0:

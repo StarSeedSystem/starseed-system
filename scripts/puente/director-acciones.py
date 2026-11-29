@@ -120,7 +120,7 @@ def _anunciar(accion, como):
 
 def main():
     print(
-        "Director de acciones de Alex · cada %d s · %s" % (INTERVALO_S, RUTA),
+        "Director de acciones de Maggasukha · cada %d s · %s" % (INTERVALO_S, RUTA),
         flush=True,
     )
     while True:
@@ -143,7 +143,7 @@ def main():
             # la novedad sigue siendo novedad: así vuelve a intentarse cuando lo haya.
             _anotar(ahora, anunciables if hay_canal else [])
             if anunciables and not hay_canal:
-                print("NO anoto como avisadas: no hay canal a Alex (falta TELEGRAM_BOT_TOKEN "
+                print("NO anoto como avisadas: no hay canal a Maggasukha (falta TELEGRAM_BOT_TOKEN "
                       "o TELEGRAM_CHAT_ID). Aparece en «Te toca a ti» con el comando.",
                       flush=True)
         except Exception as e:
