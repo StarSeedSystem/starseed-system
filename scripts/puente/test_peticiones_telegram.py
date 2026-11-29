@@ -1254,9 +1254,9 @@ def test_extraer_regla_permanente_preferencia_simple(tmp_path, monkeypatch):
     assert regla["valor"] == "maggasukha"
     
     # "llámame X"
-    regla = mod._extraer_regla_permanente("Llámame Alex")
+    regla = mod._extraer_regla_permanente("Llámame Maggasukha")
     assert regla["clave"] == "nombre"
-    assert regla["valor"] == "alex"
+    assert regla["valor"] == "maggasukha"
     
     # "recuerda que X"
     regla = mod._extraer_regla_permanente("Recuerda que me gusta el café")

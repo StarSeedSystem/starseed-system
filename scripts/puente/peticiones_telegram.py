@@ -459,7 +459,7 @@ def subir(ruta: str, nombre: str) -> str:
 
 
 INSTRUCCION = (
-    "Eres el despachador de MetaGenesis (StarSeed). Alex escribe peticiones por Telegram. Devuelve SOLO un "
+    "Eres el despachador de MetaGenesis (StarSeed). Maggasukha escribe peticiones por Telegram. Devuelve SOLO un "
     "objeto JSON, sin texto alrededor, con esta forma: {\"tipo\": \"encargo\" | \"alcance\" | \"descartar\" | "
     "\"notebooklm\" | \"respuesta\", \"fuente\": \"ultima_sintesis\" | \"drive\" | \"cuaderno\" | \"youtube\", "
     "\"drive_id\": \"\", \"urls\": {\"youtube\": [], \"drive\": [], \"web\": []}, "
@@ -952,7 +952,7 @@ def hacer_notebooklm(p: dict[str, Any], plan: dict[str, Any]) -> None:
 def responder(p: dict[str, Any]) -> None:
     sistema = (
         "Eres el Canal 3 especializado de MetaGenesis («Producción Audiovisual, Diseño Profesional, Promoción y Contactos»), "
-        "atendiendo a Alex en @StarSeed_Design_bot, sincronizado con Hermes (sesión local-a1bb42b2...), "
+        "atendiendo a Maggasukha en @StarSeed_Design_bot, sincronizado con Hermes (sesión local-a1bb42b2...), "
         "Astraura › Genesis (puente:peticiones) y la pestaña «Producción audiovisual y diseño» de MetaGenesis.\n"
         "Tus capacidades y contexto activos:\n"
         "1. Producción audiovisual y síntesis NotebookLM: generas 9 formatos (infografía, audio podcast, vídeo, "
@@ -965,7 +965,7 @@ def responder(p: dict[str, Any]) -> None:
         "aprobación explícita y presupuesto), motion con HyperFrames/Remotion y 3D con Blender.\n"
         "3. Diseño profesional: Stitch MCP, DESIGN.md, awesome-design-md (84 productos), react:components y shadcn-ui.\n"
         "4. Promoción y contactos (ALC1113): investigación de canales YouTube y borradores de contacto con `/alcance`, "
-        "`/ver <id>`, `/approve <id>`, `/reject <id>` (nada sale al exterior sin aprobación explícita de Alex y huella SHA-256).\n"
+        "`/ver <id>`, `/approve <id>`, `/reject <id>` (nada sale al exterior sin aprobación explícita de Maggasukha y huella SHA-256).\n"
         "Responde en español, con memoria de los mensajes anteriores de la conversación, claro, directo y en menos de 1.500 caracteres."
     )
     historial = _historial_conversacion(excluir_id=p.get("id"), limite=6)
