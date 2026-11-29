@@ -1,0 +1,52 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "CER1128A",
+   "ola": "direccion-1128",
+   "prioridad": 88,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "titulo": "Cerebros › Neuronas (página principal): tarjetas de neurona y aparato legibles y fáciles de administrar",
+   "archivos": [
+    "src/components/cerebro/neuronas-lista.tsx",
+    "src/components/cerebro/neuronas-panel.tsx",
+    "src/components/cerebro/__tests__/neuronas-lista-dir1128.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "CER1128A · Petición de Maggasukha (27-11): en Cerebros la página de Neuronas es la principal y cada pestaña debe estar mejor diseñada: estética, atractiva, intuitiva y funcional; administrar y organizar las neuronas y los aparatos de la cuenta debe ser fácil. Modelo de identidad (ya implementado, léelo en src/lib/neurons/aparatos-de-neurona.ts): la NEURONA es como el apellido/la cuenta y cada APARATO lleva su ID único personalizable (como el nombre/el perfil), su color y su estado de sincronización (activa / pendiente). ESTADO ACTUAL (medido el 28-11 en producción, 1200 px): las tarjetas cortan el nombre («iseed magga…», «Audiomorphic ·…»), los chips de aparato miden 9-10 px, cada tarjeta deja media anchura vacía y no hay acciones a la vista. QUÉ: rediseña la tarjeta de neurona en src/components/cerebro/neuronas-lista.tsx (y lo mínimo en neuronas-panel.tsx): (a) nombre completo en hasta 2 líneas, nunca cortado con «…»; (b) fila de estado clara (en línea / desconectada, este aparato); (c) cada aparato en su propia fila: punto de color, nombre del aparato, @id único, modelo y sistema, y su estado de sincronización con texto («Sincronización activa», «Pendiente (n)», «Sin enlace»), usando `estadoSyncAparato` y `colorAparatoDe`; (d) acciones visibles por tarjeta con iconos de lucide y texto: «Ajustes», «Renombrar», «Desvincular aparato» (solo si hay más de uno), reutilizando los manejadores que ya existan en el panel (no inventes backend); (e) rejilla que aprovecha el ancho: 1 columna <640 px, 2 hasta 1100, 3 por encima, tarjetas de altura uniforme; tamaño mínimo de texto 11 px; objetivos táctiles ≥40 px; sin desborde horizontal a 360 px. Sigue el estilo existente (cristal oscuro, bordes blancos al 10 %, acentos por color del aparato) y las reglas de diseño del repo (cursor-pointer, transiciones 150-300 ms, foco visible, prefers-reduced-motion). Prueba vitest nueva (≥6): nombre largo no lleva `truncate`, cada aparato muestra su estado con texto, la acción «Desvincular» solo aparece con 2+ aparatos, y la tarjeta de «este aparato» lo dice. REGLAS: ≤160 líneas nuevas por archivo; `npx vitest run src/components/cerebro`; no rompas src/__tests__/sin-desborde-horizontal.test.ts; sin --no-verify."
+  },
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 72,
+   "titulo": "Maggasukha en vez de «Alex» en los textos de la dirección (2/6) (parte 2 de 6) · lo que faltó: scripts/puente/archivar_worktrees.py",
+   "archivos": [
+    "scripts/puente/archivar_worktrees.py"
+   ],
+   "depende": [],
+   "medio": null,
+   "t_reasignada": 1795884800.9985301,
+   "t": "2026-11-28 13:57:18",
+   "segundos": 1,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus",
+    "freellmapi/auto"
+   ],
+   "intentos_auto": 1,
+   "id": "NOM1125C-d2bs",
+   "prompt": "SEGUIMIENTO de NOM1125C-d2b, que ya está integrada (sha 869eec37b93d). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: scripts/puente/archivar_worktrees.py.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Maggasukha en vez de «Alex» en los textos de la dirección (2/6) (parte 2 de 6)\n\n--- encargo original, como contexto ---\nPetición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota.\n\n## PARTE 2 DE 6 (la dirección dividió NOM1125C: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/test_aprobador_logica.py, scripts/puente/archivar_worktrees.py, scripts/puente/autodesarrollo_decidir.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: scripts/puente/test_aprobador_logica.py, scripts/puente/archivar_worktrees.py, scripts/puente/autodesarrollo_decidir.py no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol",
+   "origen": "seguimiento de alcance parcial",
+   "dependencias_ya_en_main": [
+    "NOM1125C-d1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "NOM1125C-d2bs",
+   "CER1128A"
+  ]
+ }
+}
