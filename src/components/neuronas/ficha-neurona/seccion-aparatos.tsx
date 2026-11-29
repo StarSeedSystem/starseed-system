@@ -15,6 +15,7 @@ import {
 } from "@/lib/neurons/aparatos-de-neurona";
 import type { Neuron } from "@/lib/neurons/neurons";
 import { AparatoEnNeurona } from "@/components/settings/neurons/aparato-en-neurona";
+import { textoEstadoAparato } from "@/components/cerebro/neuronas-lista";
 
 /** «vista hace X» a partir de un epoch en ms; texto neutro si no hay dato. Pura. */
 export function ultimaVezAparato(visto: number | undefined, ahora: number = Date.now()): string {
@@ -63,7 +64,7 @@ export function SeccionAparatos({ neurona }: Props) {
                         ? "bg-amber-500/15 text-amber-200"
                         : "bg-white/10 text-white/60"
                   }`}>
-                    {sync.etiqueta}
+                    {textoEstadoAparato(sync.estado, sync.pendientes)}
                   </span>
                 </div>
                 <p className="mt-0.5 break-words text-xs text-muted-foreground">{detalleAparato(a)}</p>
