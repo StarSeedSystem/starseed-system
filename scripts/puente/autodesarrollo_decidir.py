@@ -16,8 +16,11 @@ VERIFICACION = {"verificado": 1.0, "ajustado": 0.8, "sin verificar": 0.4, "sin d
 VERBOS = ("anadir", "agregar", "crear", "implementar", "arreglar", "corregir", "migrar", "renombrar", "eliminar", "borrar", "quitar", "documentar", "actualizar", "cablear", "optimizar", "proteger", "validar", "sincronizar", "unificar", "ajustar", "mejorar", "integrar", "evitar", "exportar", "importar", "depurar", "medir", "cambiar", "aplicar", "normalizar", "programar", "revisar", "comprobar", "verificar", "probar",
           # (1103) Los verbos con que titulan los sueños profundos: sin ellos caían en «pregunta».
           "limitar", "acotar", "distinguir", "separar", "manejar", "tratar", "capturar", "sustituir", "reemplazar", "etiquetar", "reducir", "simplificar", "endurecer", "mover", "extraer", "dividir", "partir", "reutilizar", "centralizar", "parametrizar", "configurar", "consolidar", "deduplicar", "refactorizar", "registrar", "mostrar", "ensenar", "permitir", "impedir", "bloquear", "cachear", "reintentar", "asegurar", "garantizar", "detectar", "avisar", "cerrar", "abrir", "completar", "conectar", "desacoplar", "marcar", "ordenar", "filtrar")
-RESERVADOS = ("publicar", "publicacion", "desplegar", "deploy", "vercel", "contrasena", "clave", "credencial", "decision de alex", "decide alex", "que alex decida", "preguntar a alex", "avisar a alex", "eleccion de alex")
-CUENTAS = re.compile(r"\b(crear|borrar|eliminar|gestionar|cerrar|abrir|cambiar)\s+(la\s+|las\s+)?cuentas?\b|\bcuentas?\s+(de\s+alex|de\s+usuario|bancarias?|de\s+pago)\b")
+RESERVADOS = ("publicar", "publicacion", "desplegar", "deploy", "vercel", "contrasena", "clave", "credencial",
+              # NOM1125C: el nombre nuevo y el viejo, porque hay propuestas guardadas con el viejo.
+              "decision de maggasukha", "decide maggasukha", "que maggasukha decida", "preguntar a maggasukha", "avisar a maggasukha", "eleccion de maggasukha",
+              "decision de alex", "decide alex", "que alex decida", "preguntar a alex", "avisar a alex", "eleccion de alex")
+CUENTAS = re.compile(r"\b(crear|borrar|eliminar|gestionar|cerrar|abrir|cambiar)\s+(la\s+|las\s+)?cuentas?\b|\bcuentas?\s+(de\s+(?:alex|maggasukha)|de\s+usuario|bancarias?|de\s+pago)\b")
 #: Ola 1102 (IMG1102A): un GASTO de verdad: pagar, comprar, contratar o suscribirse; una compra, un pago, un importe, una
 #: tarjeta, una factura o algo «de pago» que se usa (créditos, plan, modelo, API…). «pago» suelto ya no basta: «acceso
 #: (libre, registro, pago)» describe una web pública y no gasta nada; «la suscripción realtime» tampoco.
@@ -57,6 +60,9 @@ def _norm(v):
     t = unicodedata.normalize("NFKD", str(v or "").lower())
     return "".join(c for c in t if not unicodedata.combining(c))
 def _texto(p): return _norm(f"{p.get('titulo', '')} {p.get('cuerpo', '')}")
+def _visible(t):
+    """El texto que lee una persona: Maggasukha también cuando el dato se guardó con el nombre viejo."""
+    return re.sub(r"\balex\b", "Maggasukha", str(t or ""), flags=re.IGNORECASE)
 def _archivos(p):
     b = p.get("archivos") or []
     return [str(a) for a in ([b] if isinstance(b, str) else b) if a]
@@ -85,7 +91,7 @@ def es_de_alex(p: Dict) -> str:
         if tema == "clave":
             if _CLAVE_SECRETO.search(texto): return f"no accionable por el enjambre (clave de secreto): es de Maggasukha → pregunta"
             continue
-        if re.search(rf"\b{tema}\b", texto): return f"no accionable por el enjambre ({tema}): es de Maggasukha → pregunta"
+        if re.search(rf"\b{tema}\b", texto): return f"no accionable por el enjambre ({_visible(tema)}): es de Maggasukha → pregunta"
     gasto = GASTO.search(texto)
     if gasto: return f"no accionable por el enjambre (gasto: {gasto.group(0).strip()}): es de Maggasukha → pregunta"
     if CUENTAS.search(texto): return "no accionable por el enjambre (cuentas): es de Maggasukha → pregunta"
