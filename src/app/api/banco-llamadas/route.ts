@@ -6,6 +6,12 @@
  * `~/.starseed/produccion/banco-llamadas/` (o `STARSEED_PRODUCCION_DIR`); esta ruta solo los LEE. Fuera
  * del servidor local de la Mac (web publicada, tableta, otra máquina) responde `{disponible:false}`.
  * En la app nativa, la guarda del servidor local exige además la cookie `starseed_pase` de su ventana.
+ *
+ * POST /api/banco-llamadas · dos tipos de cuerpo:
+ *   - { v: 1, ... } → informe de la app (BAN1115D) → escribe `app.json` atómicamente.
+ *   - { tipo: 'resultado-prueba', id, resultado: { ok: boolean, motivo: string } } → escribe `<id>.resultado.json` atómicamente (PRU1128A).
+ *
+ * Ambas requieren: macOS, misma máquina, origen propio, carpeta del banco existente, ventana con pase.
  */
 import { promises as fs } from "node:fs";
 import os from "node:os";
@@ -32,6 +38,24 @@ async function carpetaDelBanco(): Promise<string | null> {
     } catch {
         return null;
     }
+}
+
+/** PRU1128A: valida el id de resultado-prueba (mismo patrón que leerOrdenPruebaControl: sin espacios ni '/', ≤64). */
+function validarIdResultado(id: unknown): string | null {
+    if (typeof id !== "string") return null;
+    if (id.length === 0 || id.length > 64) return null;
+    if (/\s/.test(id) || id.includes("/")) return null;
+    return id;
+}
+
+/** PRU1128A: valida el resultado de prueba-control (ok boolean, motivo string ≤120). */
+function validarResultadoPrueba(r: unknown): { ok: boolean; motivo: string } | null {
+    if (!r || typeof r !== "object") return null;
+    const o = r as Record<string, unknown>;
+    if (typeof o.ok !== "boolean") return null;
+    if (typeof o.motivo !== "string") return null;
+    if (o.motivo.length > 120) return null;
+    return { ok: o.ok, motivo: o.motivo };
 }
 
 /** BAN1115O: si la petición trae `Origin`, es el de la propia página (mismo host); una web ajena no escribe aquí. */
@@ -79,6 +103,25 @@ export async function POST(req: Request) {
     } catch {
         cuerpo = null;
     }
+    if (!cuerpo || typeof cuerpo !== "object") return Response.json({ ok: false }, { status: 400, headers: { "cache-control": "no-store" } });
+    const o = cuerpo as Record<string, unknown>;
+    // PRU1128A: tipo 'resultado-prueba'
+    if (o.tipo === "resultado-prueba") {
+        const id = validarIdResultado(o.id);
+        const resultado = validarResultadoPrueba(o.resultado);
+        if (!id || !resultado) return Response.json({ ok: false }, { status: 400, headers: { "cache-control": "no-store" } });
+        const dir = await carpetaDelBanco();
+        if (!dir) return Response.json({ ok: false, motivo: "sin-carpeta" }, { status: 404, headers: { "cache-control": "no-store" } });
+        try {
+            const tmp = path.join(dir, `${id}.resultado.json.tmp-${process.pid}`);
+            await fs.writeFile(tmp, JSON.stringify({ v: 1, t: Date.now(), ...resultado }), "utf8");
+            await fs.rename(tmp, path.join(dir, `${id}.resultado.json`));
+        } catch {
+            return Response.json({ ok: false }, { status: 500, headers: { "cache-control": "no-store" } });
+        }
+        return Response.json({ ok: true }, { headers: { "cache-control": "no-store" } });
+    }
+    // Informe de la app (BAN1115D) - requiere v: 1
     const informe = sanearInforme(cuerpo, Date.now());
     if (!informe) return Response.json({ ok: false }, { status: 400, headers: { "cache-control": "no-store" } });
     const dir = await carpetaDelBanco();

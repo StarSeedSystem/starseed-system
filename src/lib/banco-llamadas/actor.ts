@@ -386,7 +386,7 @@ export class ActorBanco {
             this.d.marcar(`rechaza ${k} motivo=escritura-fallo`, o.destino);
             return "escritura-fallo";
         }
-        this.d.marcar(`fin ${k} ok=${resultado.ok} motivo=${resultado.motivo}`, o.destino);
+        this.d.marcar(`prueba-control fin id=${o.id} ok=${resultado.ok} motivo=${resultado.motivo}`, o.destino);
         return resultado.ok ? "prueba-aceptada" : `prueba-rechazada:${resultado.motivo}`;
     }
 

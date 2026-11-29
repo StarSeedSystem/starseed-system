@@ -54,6 +54,7 @@ afterEach(() => {
 describe("PENA2 · latido de Rust y sondeo de la página", () => {
     it("armar activa el latido y escucha el evento; reloj y latido a la vez hacen un solo sondeo", async () => {
         const m = await cargar();
+        leidas = 0; // reset tras la comprobación inicial de disponibilidad del banco (PRU1128A)
         expect(m.armarBanco(TABLETA, 4, 40)).toBe(true);
         await vi.waitFor(() => {
             expect(listen.mock.calls.map((c) => c[0])).toContain("banco-llamadas-latido");
@@ -73,6 +74,7 @@ describe("PENA2 · latido de Rust y sondeo de la página", () => {
 
     it("con el reloj congelado (ventana oculta) los latidos siguen sondeando cada 20 s", async () => {
         const m = await cargar();
+        leidas = 0; // reset tras la comprobación inicial de disponibilidad del banco (PRU1128A)
         m.armarBanco(TABLETA, 4, 40);
         await vi.waitFor(() => {
             expect(oyentesDelLatido()).toBe(1);

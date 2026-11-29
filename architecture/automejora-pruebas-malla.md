@@ -350,3 +350,80 @@ Están en la salida de esta ola (`decisiones_para_maggasukha`): anillo y canal g
 - En Android, una capa compilada con Node 22 corre en Node 24 sin comprobación de versión mayor (`servidor_capas.rs` ~653): el humo la detecta en el aparato.
 - Un modelo de 2B con ctx corto puede proponer mal: las puertas y la prueba real deciden, y el analista funciona sin modelo.
 - La Mac saturada y el disco <10 GB paran el enjambre: sin moverlo al A1/nube o liberar disco, la ola no avanza.
+
+## 17. PRU1128A · Recorrido real de la prueba-control de punta a punta (2026-11-28)
+
+Esta sección documenta el flujo implementado en PRU1128A para cerrar los tres huecos identificados en la dirección (28-11):
+
+### 17.1 Huecos cerrados
+
+1. **`src/lib/banco-llamadas/app.ts` › `crear()`**: ahora pasa `escribirResultado` al `ActorBanco` (línea 220). Antes `ejecutarPruebaControl` siempre acababa en `rechaza … motivo=sin-escritura`.
+2. **`src/app/api/banco-llamadas/route.ts` › POST**: acepta `{tipo:'resultado-prueba', id, resultado:{ok:boolean, motivo:string ≤120}}` con las mismas guardas que el resto de la ruta (macOS, misma máquina, origen propio, carpeta existente). Escritura atómica (tmp + rename) de `<id>.resultado.json`. Nunca rutas ni nombres con barras (validación `validarIdResultado`).
+3. **Sondeo de órdenes de prueba sin serie armada**: sondeo ligero propio (cada 5 s) que arranca al montar la app SOLO si `GET /api/banco-llamadas` responde `disponible:true` (servidor local de la Mac y carpeta creada por el director de pruebas). Solo atiende órdenes `prueba-control`. Las órdenes de llamada siguen exigiendo la serie armada por la persona. Con la ventana en otro escritorio sigue funcionando (reutiliza el latido nativo `banco_latido_activar`).
+
+### 17.2 Recorrido real (paso a paso)
+
+```
+┌─────────────────────────────────────────────────────────────────────────────┐
+│ PRUEBA-CONTROL DE PUNTA A PUNTA (PRU1128A)                                  │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+1. PYTHON (pruebas_malla.py:cmd_lanzar)
+   ├─ Valida argumentos (id, origen, destino=huella64, duración 10-120s, fuente)
+   ├─ Crea carpeta banco si no existe: ~/.starseed/produccion/banco-llamadas/
+   ├─ Escribe orden.json atómicamente (tmp + rename):
+   │   { v:1, tipo:"prueba-control", id:"p1", origen:"neuro1",
+   │     destino:"a"*64, duracion_ms:60000, fuente:"auto",
+   │     caduca_ms: now+300000 }
+   └─ Entra en bucle de espera (ESPERA_RESULTADO_S=30s, sondea cada ≤0.5s)
+       └─ Busca <id>.resultado.json en la carpeta del banco
+
+2. APP DE LA MAC (src/lib/banco-llamadas/app.ts)
+   ├─ Al montar: comprueba GET /api/banco-llamadas → disponible:true
+   ├─ Inicia sondeo ligero prueba-control (setInterval 5s + latido Rust)
+   ├─ ActorBanco.vuelta() lee GET /api/banco-llamadas
+   │   └─ Si orden.tipo==="prueba-control" → ejecutarPruebaControl()
+   ├─ ejecutarPruebaControl():
+   │   ├─ Valida caduca_ms con reloj inyectado
+   │   ├─ Marca: "inicio prueba id=... dur_ms=... fuente=..."
+   │   ├─ Requiere this.d.escribirResultado (inyectado por crear())
+   │   ├─ Crea SesionHacia(origen) → orden("prueba-control", {destino, duracionMs, fuente})
+   │   ├─ Mapea respuesta a {ok, motivo}
+   │   ├─ LLAMA this.d.escribirResultado(id, {ok, motivo})
+   │   │   └─ Hace POST /api/banco-llamadas con cuerpo:
+   │   │       { tipo:"resultado-prueba", id, resultado:{ok, motivo} }
+   │   └─ Marca: "prueba-control fin id=... ok=... motivo=..."
+   └─ Devuelve "prueba-aceptada" o "prueba-rechazada:<motivo>"
+
+3. RUTA API (src/app/api/banco-llamadas/route.ts:POST)
+   ├─ Guardas: mandoHabilitado, esPeticionDeEstaMaquina, enMac, origenPropio
+   ├─ Si tipo==="resultado-prueba":
+   │   ├─ Valida id (sin espacios, sin "/", ≤64) → validarIdResultado()
+   │   ├─ Valida resultado (ok:boolean, motivo:string ≤120) → validarResultadoPrueba()
+   │   ├─ Carpeta banco debe existir
+   │   └─ Escritura atómica: tmp + rename → <id>.resultado.json
+   │       { v:1, t:Date.now(), ok, motivo }
+   └─ Responde {ok:true}
+
+4. PYTHON (cmd_lanzar)
+   ├─ Detecta <id>.resultado.json
+   ├─ Lee y parsea JSON
+   ├─ Imprime "ok: <motivo>" si ok=true, "fallo: <motivo>" si ok=false
+   └─ Devuelve 0 si ok, 1 si fallo, 2 si timeout
+
+### 17.3 Registro (enlaces.log / control-neuronas.log)
+
+La línea final que queda en el registro y que `pruebas_malla.py recoger` y `evaluar` encuentran:
+
+```
+prueba-control fin id=p1 ok=true motivo=aceptada
+```
+
+Formato: `prueba-control fin id=<id> ok=<true|false> motivo=<motivo>`
+
+### 17.4 Tests obligatorios (verificados)
+
+- **(i) `src/lib/banco-llamadas/__tests__/app-escribir-resultado.test.ts`**: FALLA si `crear()` no pasa `escribirResultado`. Monta el actor real con fetch simulado y comprueba el POST.
+- **(ii) `src/app/api/banco-llamadas/__tests__/route.test.ts`**: Tests `POST /api/banco-llamadas tipo resultado-prueba` — escribe archivo, rechaza id inválido, rechaza fuera de macOS, rechaza origen ajeno, rechaza sin carpeta.
+- **(iii) `src/lib/banco-llamadas/__tests__/app-sondeo-prueba.test.ts`**: Sondeo sin serie armada atiende orden prueba-control y NO orden de llamada.
+- **(iv) `scripts/puente/test_pruebas_malla_pru1128a.py`**: pytest end-to-end `cmd_lanzar` contra carpeta temporal con actor de ensayo que deja `.resultado.json` → devuelve 0.

@@ -7,9 +7,11 @@ import { EVENTO_CAMBIO, SesionHacia } from "@/lib/control-remoto/canal";
 
 let actor: ActorBanco | null = null;
 let reloj: ReturnType<typeof setInterval> | null = null;
+let relojPrueba: ReturnType<typeof setInterval> | null = null; // PRU1128A: sondeo ligero para órdenes prueba-control sin serie armada
 let dejarDeVigilar: (() => void) | null = null; // ORD1114Q
 const sesiones = new Map<string, SesionHacia>();
 let ultimo: EstadoApp | null = null; // BAN1115D: lo último que la app informó de sí misma (la banda lo enseña)
+let bancoDisponible = false; // PRU1128A: si el GET /api/banco-llamadas responde disponible:true
 
 function avisar(): void {
     try {
@@ -75,6 +77,62 @@ function quitarLatido(): void {
     }
 }
 
+// PRU1128A: sondeo ligero para órdenes prueba-control (cada 5 s), independiente de la serie armada.
+// Arranca al montar la app SOLO si GET /api/banco-llamadas responde disponible:true (servidor local de la Mac y carpeta creada por el director de pruebas).
+// Solo atiende órdenes 'prueba-control'; las órdenes de llamada siguen exigiendo la serie armada por la persona.
+// Con la ventana en otro escritorio debe seguir (reutiliza el latido nativo banco_latido_activar).
+const SONDEO_PRUEBA_MS = 5_000;
+let ultimoSondeoPrueba = { t: 0, por: "reloj" as "reloj" | "latido" };
+
+async function comprobarBancoDisponible(): Promise<boolean> {
+    try {
+        const r = await fetch("/api/banco-llamadas", { cache: "no-store" });
+        if (!r.ok) return false;
+        const j = (await r.json()) as { disponible?: boolean };
+        return !!j.disponible;
+    } catch {
+        return false;
+    }
+}
+
+function sondearPrueba(por: "reloj" | "latido"): void {
+    const t = Date.now();
+    const reciente = t >= ultimoSondeoPrueba.t && t - ultimoSondeoPrueba.t < SALTO_LATIDO_MS;
+    if (reciente && (por === "latido" || ultimoSondeoPrueba.por === "latido")) return;
+    ultimoSondeoPrueba = { t, por };
+    if (!bancoDisponible) return;
+    void actor?.vuelta().then((r) => {
+        if (r === "prueba-aceptada" || r.startsWith("prueba-rechazada") || r === "caducada" || r === "sin-escritura" || r === "escritura-fallo") {
+            avisar();
+        }
+    });
+}
+
+function activarLatidoPrueba(): void {
+    const p = puente();
+    if (typeof p?.event?.listen !== "function" || typeof p.core?.invoke !== "function") return;
+    void (async () => {
+        try {
+            await p.event!.listen!(EVENTO_LATIDO, () => sondearPrueba("latido"));
+            await p.core!.invoke!("banco_latido_activar", { activo: true });
+        } catch {
+            /* sin latido la prueba sigue con el reloj de la página */
+        }
+    })();
+}
+
+function iniciarSondeoPrueba(): void {
+    if (relojPrueba) return;
+    relojPrueba = setInterval(() => sondearPrueba("reloj"), SONDEO_PRUEBA_MS);
+    activarLatidoPrueba();
+}
+
+function pararSondeoPrueba(): void {
+    if (relojPrueba) clearInterval(relojPrueba);
+    relojPrueba = null;
+    // No quitamos el latido aquí porque puede ser compartido con el sondeo de serie
+}
+
 // VEN1115L: lo armado se guarda en el aparato (con su caducidad) para que una recarga de la interfaz no apague la serie.
 export const CLAVE_ARMADO = "starseed.banco-llamadas.armado";
 interface Guardado {
@@ -110,7 +168,8 @@ function marcarBanco(detalle: string, neurona: string | null): void {
     void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => m.anotarLlamada("banco", neurona, detalle)).catch(() => undefined);
 }
 
-function crear(): ActorBanco {
+/** PRU1128A: exportado para tests — crea el ActorBanco con sus dependencias reales (incluye escribirResultado). */
+export function crear(): ActorBanco {
     return new ActorBanco({
         ahora: () => Date.now(),
         dormir: (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -157,6 +216,15 @@ function crear(): ActorBanco {
             const { ejecutarEnApp } = await import("@/lib/control-remoto/ejecutores");
             const { uidActual } = await import("@/lib/consumo/usuario");
             return ejecutarEnApp(nombre, args, { cuentaPropia: await uidActual() });
+        },
+        // PRU1128A: escribir el resultado de una orden prueba-control como <id>.resultado.json
+        escribirResultado: async (id: string, resultado: { ok: boolean; motivo: string }) => {
+            await fetch("/api/banco-llamadas", {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify({ tipo: "resultado-prueba", id, resultado }),
+                cache: "no-store",
+            }).catch(() => undefined);
         },
     });
 }
@@ -262,4 +330,15 @@ export function restaurarBanco(): boolean {
     return ok;
 }
 
-if (typeof window !== "undefined") restaurarBanco();
+if (typeof window !== "undefined") {
+    restaurarBanco();
+    // PRU1128A: iniciar sondeo ligero de prueba-control al montar la app, si el banco está disponible
+    void (async () => {
+        const disponible = await comprobarBancoDisponible();
+        bancoDisponible = disponible;
+        if (disponible) {
+            if (!actor) actor = crear();
+            iniciarSondeoPrueba();
+        }
+    })();
+}
