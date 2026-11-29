@@ -147,14 +147,55 @@ export function elementosDeComunidad(datos: {
   eventSlugs: readonly string[];
   libraryTags: readonly string[];
 }): EntradaPlantillaCultura {
+  const normalizar = (s: string): string =>
+    s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '-');
+
   const corrientes: ElementoCultural[] = datos.libraryTags.map((tag) => ({
     id: `${datos.slug}:corriente:${tag}`,
     titulo: tag,
     tipo: 'corriente',
     ref: `/library?tag=${encodeURIComponent(tag)}`,
   }));
+
+  // Para cada corriente, encontrar en qué slugs aparece su nombre normalizado
+  // Solo asignar la corriente si coincide con EXACTAMENTE UN evento (evita falsos positivos)
+  const tagNormToCorriente = new Map<string, ElementoCultural>();
+  for (const c of corrientes) {
+    tagNormToCorriente.set(normalizar(c.titulo), c);
+  }
+
+  const slugMatches = new Map<string, string[]>(); // slug -> matching tagNorms
+  for (const slug of datos.eventSlugs) {
+    const slugNorm = normalizar(slug);
+    const matches: string[] = [];
+    for (const [tagNorm, corriente] of tagNormToCorriente) {
+      if (slugNorm.includes(tagNorm)) {
+        matches.push(tagNorm);
+      }
+    }
+    if (matches.length > 0) {
+      slugMatches.set(slug, matches);
+    }
+  }
+
+  // Contar cuántos slugs coincide cada tagNorm
+  const tagNormCount = new Map<string, number>();
+  for (const matches of slugMatches.values()) {
+    for (const tagNorm of matches) {
+      tagNormCount.set(tagNorm, (tagNormCount.get(tagNorm) ?? 0) + 1);
+    }
+  }
+
+  // Solo los tagNorms que coinciden con EXACTAMENTE UN slug son válidos
+  const validTagNorms = new Set<string>();
+  for (const [tagNorm, count] of tagNormCount) {
+    if (count === 1) validTagNorms.add(tagNorm);
+  }
+
   const obras: ElementoCultural[] = datos.eventSlugs.map((slug) => {
-    const corriente = corrientes.find((c) => slug.includes(c.titulo.toLowerCase().replace(/\s+/g, '-')));
+    const matches = slugMatches.get(slug) ?? [];
+    const uniqueMatch = matches.find((tagNorm) => validTagNorms.has(tagNorm));
+    const corriente = uniqueMatch ? tagNormToCorriente.get(uniqueMatch) : undefined;
     return {
       id: `${datos.slug}:obra:${slug}`,
       titulo: slug.split('-').join(' '),
