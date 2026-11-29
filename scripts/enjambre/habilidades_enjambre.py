@@ -35,6 +35,7 @@ PALABRAS = {
     "diagnosing-bugs": ("error", "fallo", "arreglar"),
     "codebase-design": ("modulo", "interfaz", "refactor"),
     "to-spec": ("contrato", "especificacion"),
+    "agent-reach": ("buscar", "leer", "web", "plataforma", "youtube", "github", "reddit", "twitter", "bilibili", "xiaohongshu", "v2ex", "xueqiu", "linkedin", "boss", "instagram", "facebook", "xiaoyuzhou", "subtitulos", "transcripcion", "acciones", "empleo", "cotizacion"),
 }
 
 # Tarjetas (≤ 60 palabras) copiadas de src/ai/astraura/habilidades y fieles al original.
@@ -51,6 +52,9 @@ HABILIDADES = (
     {"id": "to-spec", "nombre": "De la conversación a la especificación",
      "cuando": "Convertir lo ya discutido en una especificación publicada.",
      "tarjeta": "Convierte la conversación en una especificación, sin entrevista: solo síntesis de lo ya discutido. Explora el repositorio con el vocabulario del glosario, esboza las costuras de prueba, cuantas menos mejor y en el punto más alto, confírmalas con la persona y escribe la especificación con la plantilla: problema, solución, historias de usuario, decisiones y fuera de alcance. Publica con ready-for-agent."},
+    {"id": "agent-reach", "nombre": "Agent Reach · Acceso a plataformas externas",
+     "cuando": "Buscar o leer en la web, YouTube, GitHub, Reddit, Twitter/X, Bilibili, Xiaohongshu, V2EX, Xueqiu, LinkedIn, Boss Zhipin, Instagram, Facebook, Xiaoyuzhou: subtítulos, transcripciones, posts, comentarios, empleos, cotizaciones.",
+     "tarjeta": "Usa `agent-reach` CLI (v1.6) vía proxy `/api/agent-reach/<capacidad>`: web-search, read-web, youtube-transcript, github-read, bilibili. Solo lectura; nunca publica. Canales con sesión (Reddit, Twitter, LinkedIn, etc.) bloqueados por R1 salvo login del usuario. Valida entrada (SSRF) y límites (q≤300, url≤2048). Errores: NEED_SETUP, NEED_LOGIN, UPSTREAM_BROKEN, TIMEOUT, RATE_LIMITED, PLATFORM_BLOCKED, BUSY, NOT_FOUND, BAD_INPUT."},
 )
 _POR_ID = {h["id"]: h for h in HABILIDADES}
 

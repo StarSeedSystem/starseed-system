@@ -68,7 +68,7 @@ class ElegirConLayaTest(unittest.TestCase):
         # Cuerpo en formato de Jev: state + la pregunta choice con criterios y «ninguna».
         q = reloj["cuerpo"]["questions"]["habilidad"]
         self.assertEqual(q["type"], "choice")
-        self.assertEqual(set(q["criteria"]), {"tdd", "diagnosing-bugs", "codebase-design", "to-spec", "ninguna"})
+        self.assertEqual(set(q["criteria"]), {"tdd", "diagnosing-bugs", "codebase-design", "to-spec", "agent-reach", "ninguna"})
         self.assertIn("/v1/systemone", reloj["url"])
 
     def test_umbral_sobre_answer_confidence_nunca_sobre_confidence(self):
