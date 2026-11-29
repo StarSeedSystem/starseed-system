@@ -28,6 +28,8 @@ export interface NeuronasAmbitosProps extends Pick<NeuronaTarjetaProps, "esteApa
   yo: string | null;
   ahora?: number;
   onAbrirNodo?: (id: string) => void;
+  /** CER1128-DISEÑO · no pintar «Mis neuronas» cuando ya se ven arriba (en «Mis neuronas y sus aparatos»). */
+  ocultarMias?: boolean;
 }
 
 function NodoFila({ e, onAbrir }: { e: ElementoAmbito; onAbrir?: (id: string) => void }) {
@@ -43,7 +45,7 @@ function NodoFila({ e, onAbrir }: { e: ElementoAmbito; onAbrir?: (id: string) =>
   );
 }
 
-export default function NeuronasAmbitos({ neuronas, nodos, yo, ahora, esteAparatoId, onAbrirFicha, onRenombrar, onDesvincularEste, onMoverEste, onAbrirNodo }: NeuronasAmbitosProps) {
+export default function NeuronasAmbitos({ neuronas, nodos, yo, ahora, esteAparatoId, onAbrirFicha, onRenombrar, onDesvincularEste, onMoverEste, onAbrirNodo, ocultarMias = false }: NeuronasAmbitosProps) {
   const [q, setQ] = useState("");
   const [cerradas, setCerradas] = useState<Partial<Record<Ambito, boolean>>>({ mias: true });
   const todo = useMemo(() => agruparPorAmbito(neuronas, nodos, yo), [neuronas, nodos, yo]);
@@ -54,9 +56,9 @@ export default function NeuronasAmbitos({ neuronas, nodos, yo, ahora, esteAparat
     <div className="space-y-3" data-testid="neuronas-ambitos">
       <div className="relative">
         <Search className="pointer-events-none absolute left-2 top-3 h-4 w-4 text-white/50" aria-hidden />
-        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en neuronas y nodos" aria-label="Buscar en todos los ámbitos" className="h-10 pl-8" />
+        <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ocultarMias ? "Buscar en nodos privados y públicos" : "Buscar en neuronas y nodos"} aria-label="Buscar en todos los ámbitos" className="h-10 pl-8" />
       </div>
-      {SECCIONES.map((s) => {
+      {SECCIONES.filter((s) => !(ocultarMias && s.id === "mias")).map((s) => {
         const sec = vista[s.id];
         const abierta = buscando ? sec.items.length > 0 : !cerradas[s.id];
         const ids = `ambito-${s.id}`;
