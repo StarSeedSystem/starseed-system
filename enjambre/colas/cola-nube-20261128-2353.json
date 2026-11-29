@@ -1,0 +1,111 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "MNT1128A",
+   "ola": "direccion-1128",
+   "prioridad": 90,
+   "capacidad": "media",
+   "titulo": "Disco de la Mac: cerrar las fugas de temporales (go-build y capas temporales) y limpieza segura en la guardia de disco",
+   "archivos": [
+    "scripts/puente"
+   ],
+   "depende": [],
+   "prompt": "MNT1128A · HALLAZGO DE LA DIRECCIÓN (28-11, 21:25): el disco de la Mac bajó a 3,4 GB libres y el enjambre se paró («disco casi lleno»). Dos fugas de temporales propios en la carpeta temporal del usuario (`getconf DARWIN_USER_TEMP_DIR`), que la dirección limpió a mano (4 GB): (1) 131 carpetas `go-build*` (2,4 GB), una nueva cada ~31 minutos desde el 26-11 03:26: alguna tarea periódica ejecuta `go run`/`go build`/`go test` y no limpia; (2) 68 carpetas con nombre de id de build de Next (`<21 caracteres>/web/<archivos con nombre de hash>`, ~37 MB cada una, 2,5 GB), una por publicación desde el 26-11: algún paso de la publicación de capas o de sus pruebas las deja ahí. Además hay 13 procesos `genkit mcp` (9 huérfanos, con padre 1, de hace más de 20 h) lanzados desde `/tmp/npm-cache-7f7cfae3/_npx/…`. QUÉ HACER: a) encuentra QUIÉN crea cada cosa (busca en scripts/, scripts/puente/, native/, los LaunchAgents `app.starseed.*` y `com.starseed.*`, y los guiones de ~/.starseed) y haz que cada uno limpie lo suyo al terminar (`GOFLAGS`/`go clean -cache` no: usa una carpeta temporal propia que se borra en `finally`/`trap`); b) en la guardia de disco del enjambre (la que escribe «poco disco» en eventos.jsonl) añade una limpieza segura ANTES de parar tareas: solo esos dos patrones exactos, solo dentro de la carpeta temporal del usuario, solo lo que lleve más de 6 h sin tocarse, nunca nada que tenga abierto un proceso vivo, y que deje escrito cuánto liberó; c) los `genkit mcp` huérfanos: di quién los lanza (¿una sesión de Antigravity?, ¿un servicio?) y propone cómo evitar que queden huérfanos; NO mates procesos que no sean de StarSeed. Pruebas: pytest de la limpieza con una carpeta temporal de ensayo (qué borra, qué respeta por reciente, qué respeta por patrón). No borres nada fuera de esos patrones; ningún dato del proyecto ni de la cuenta."
+  },
+  {
+   "id": "NFC1126Bss",
+   "ola": "nfc-1126",
+   "prioridad": 89,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "titulo": "NFC de las neuronas (2/8): Android nativo — modo lector y emulación de tarjeta (HCE) con AID de StarSeed · lo que faltó: native/src-tauri/gen/android, native/src-tauri/Cargo.toml · lo que faltó: native/src-tauri/gen/android, native/src-tauri/capabilities",
+   "archivos": [
+    "native/src-tauri/gen/android",
+    "native/src-tauri/capabilities"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de NFC1126Bs, que ya está integrada (sha def4223b77fd). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: native/src-tauri/gen/android, native/src-tauri/capabilities.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: NFC de las neuronas (2/8): Android nativo — modo lector y emulación de tarjeta (HCE) con AID de StarSeed · lo que faltó: native/src-tauri/gen/android, native/src-tauri/Cargo.toml\n\n--- encargo original, como contexto ---\nSEGUIMIENTO de NFC1126B, que ya está integrada (sha 0b04ff94c139). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: native/src-tauri/gen/android, native/src-tauri/Cargo.toml, native/src-tauri/capabilities.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: NFC de las neuronas (2/8): Android nativo — modo lector y emulación de tarjeta (HCE) con AID de StarSeed\n\n--- encargo original, como contexto ---\nContrato: architecture/nfc-neuronas.md §1-§2. En la app Android (Tauri 2): lectura de etiquetas NDEF y modo lector (ReaderMode) mientras la app está activa, y un `HostApduService` con un AID propio de StarSeed que entrega la tarjeta de neurona de NFC1126A, para que dos teléfonos se presenten entre sí (cada uno alterna lector/emulador). Usa `tauri-plugin-nfc` para NDEF si sirve y un plugin Kotlin propio para HCE. Comandos nativos registrados en `generate_handler!` (`nfc_capacidad`, `nfc_iniciar`, `nfc_parar`, `nfc_escribir_etiqueta`) y eventos a la web (`nfc://encuentro` con la tarjeta ajena verificada). Permiso NFC en el manifiesto y en el registro de permisos (`src/lib/nativa/permisos-registro.ts` ya tiene «nfc»). En escritorio, los comandos responden `ninguno` sin fallar. Pruebas de lo que se pueda probar sin aparato (codificación APDU, rutas de comandos) y `cargo check` limpio.",
+   "dependencias_ya_en_main": [
+    "NFC1126A-d2"
+   ],
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  },
+  {
+   "id": "NFC1126Ms",
+   "ola": "nfc-1126",
+   "prioridad": 83,
+   "capacidad": "media",
+   "titulo": "NFC (13): Spotify y apps externas en la sala de sonido con la cuenta de cada persona (Connect, cola, control) · lo que faltó: src/app/api/spotify",
+   "archivos": [
+    "src/app/api/spotify"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de NFC1126M, que ya está integrada (sha e26a10ee99ee). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/app/api/spotify.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: NFC (13): Spotify y apps externas en la sala de sonido con la cuenta de cada persona (Connect, cola, control)\n\n--- encargo original, como contexto ---\nContrato: architecture/nfc-neuronas.md §11. Con la cuenta de Spotify de cada persona (OAuth propio, sin guardar claves en el repo: variables de entorno): ver y elegir aparatos de Spotify Connect, cola y control de reproducción por su API web (control solo con Premium: si no, decirlo y ofrecer solo enlaces), y mostrarlo en la sala junto al audio propio. El audio de Spotify no se retransmite por la malla. Pruebas con la API simulada.",
+   "dependencias_ya_en_main": [
+    "NFC1126K"
+   ],
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  },
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 78,
+   "capacidad": "alta",
+   "id": "ALC1125B-d2s",
+   "titulo": "Almacenes: detección nativa de medios en macOS, Linux, Windows y Android (comando almacenes_listar) (parte 2 de 3) · lo que faltó: native/src-tauri/build.rs, native/src-tauri/capabilities/default.json",
+   "archivos": [
+    "native/src-tauri/build.rs",
+    "native/src-tauri/capabilities/default.json"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de ALC1125B-d2, que ya está integrada (sha 12c2d612dbda). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: native/src-tauri/build.rs, native/src-tauri/capabilities/default.json.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Almacenes: detección nativa de medios en macOS, Linux, Windows y Android (comando almacenes_listar) (parte 2 de 3)\n\n--- encargo original, como contexto ---\nContrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). Comando Tauri almacenes_listar: volúmenes con etiqueta, UUID, serie, sistema de archivos, extraíble, total, libre, punto de montaje y si es el disco del sistema (Linux: /proc/mounts + /sys/block + lsblk -J si está; macOS: diskutil info -plist; Windows: Get-Volume/Get-Disk; Android: StorageManager por el puente que ya exista o lista vacía con motivo). La lógica de interpretación va en almacenes_logica.rs como funciones puras con pruebas. Regístralo en COMANDOS_APP (build.rs), en la capability y en el inventario de permisos. Cliente TS con prueba.\n\n## PARTE 2 DE 3 (la dirección dividió ALC1125B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: native/src-tauri/build.rs, native/src-tauri/capabilities/default.json, architecture/permisos-y-control-del-dispositivo.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "ALC1125B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "seguimiento de alcance parcial",
+   "dependencias_ya_en_main": [
+    "ALC1125B-d1"
+   ]
+  },
+  {
+   "segundos": 449,
+   "t": "2026-11-11 03:54:20",
+   "modelos_fallidos": [
+    "nvidia/minimaxai/minimax-m3.1-flash",
+    "xkiro/mistralai/devstral-medium",
+    "openrouter/nvidia/nemotron-3-super-120b-a12b:free",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "nvidia/nvidia/nemotron-3-super-120b-a12b",
+    "apinex/free/gemini-3.8-flash"
+   ],
+   "jev_experiencia": "8e759947a71a",
+   "intentos_auto": 6,
+   "reintentos_medio": 0,
+   "corregido": "2026-11-11 03:29:24",
+   "rama": "ola/IMG-diaria-auto-refresh-del-catalogo-de-mode",
+   "sha": "ad6e45f37e42f9324778de285f53b5fbb706db2a",
+   "modelo_siguiente": null,
+   "revisado_por": "revisor-bloqueadas",
+   "id": "IMG-diaria-auto-refresh-del-catalogo-de-modeb",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nno toco NINGUNO de los 1 archivos que declaraba (rama ola/IMG-diaria-auto-refresh-del-catalogo-de-mode conservada)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-233708.json": [
+   "IMG-diaria-auto-refresh-del-catalogo-de-modeb",
+   "ALC1125B-d2s",
+   "NFC1126Bss",
+   "MNT1128A",
+   "NFC1126Ms"
+  ]
+ }
+}
