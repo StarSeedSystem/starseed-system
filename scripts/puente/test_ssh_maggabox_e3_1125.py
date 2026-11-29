@@ -33,8 +33,10 @@ class TestSSHMaggabox(unittest.TestCase):
         
         args = mock_run.call_args[0][0]
         self.assertEqual(args[0], "ssh")
-        self.assertIn("AddressFamily=inet", args)
+        # PRU1128B: forzar IPv4 dejaba el enlace mDNS sin ruta.
+        self.assertNotIn("AddressFamily=inet", args)
         self.assertIn("IdentitiesOnly=yes", args)
+        self.assertIn("BatchMode=yes", args)
         self.assertIn("ConnectTimeout=8", args)
 
 if __name__ == "__main__":

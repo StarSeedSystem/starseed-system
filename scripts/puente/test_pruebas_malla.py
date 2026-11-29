@@ -11,6 +11,7 @@ import json
 import os
 import sys
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pruebas_malla as PM  # noqa: E402
@@ -258,3 +259,227 @@ class TestRegistro:
     def test_linea_de_fin_sin_nota_no_la_inventa(self):
         datos = json.loads(PM.linea_registro_fin("B4-MT-A1", "fallo"))
         assert datos == {"tipo": "fin", "id": "B4-MT-A1", "resultado": "fallo"}
+
+
+class TestSshMaggabox:
+    """SSH de Maggabox: las opciones documentadas y la ruta remota con $HOME."""
+
+    def test_no_fuerza_address_family_inet(self, monkeypatch):
+        visto = {}
+
+        def falso_run(cmd, **kwargs):
+            visto["cmd"] = cmd
+            return SimpleNamespace(returncode=0, stdout="linea-1\nlinea-2\n", stderr="")
+
+        monkeypatch.setattr(PM.subprocess, "run", falso_run)
+        assert PM._ejecutar_ssh("ls") == ["linea-1", "linea-2"]
+        assert not any("AddressFamily=inet" in parte for parte in visto["cmd"])
+        assert "IdentitiesOnly=yes" in visto["cmd"]
+        assert "BatchMode=yes" in visto["cmd"]
+
+    def test_lee_logs_remotos_con_home_del_servidor(self, monkeypatch):
+        comandos = []
+
+        def falso_ssh(comando):
+            comandos.append(comando)
+            if comando.startswith("ls -1"):
+                return [f"{PM.MAGGABOX_LOGS}/control-neuronas.log"]
+            return ["2026-11-18T10:00:01.000Z sesion-abierta"]
+
+        monkeypatch.setattr(PM, "_ejecutar_ssh", falso_ssh)
+        logs = PM._recoger_logs_maggabox(dt(10), dt(11))
+        assert "control-neuronas.log" in logs
+        assert any("$HOME/.local/share/app.starseed.os" in c for c in comandos)
+        assert not any("/home/runner" in c for c in comandos)
+
+
+class TestEspejo:
+    """El espejo del enlaces.log: formato real `web (Nombre)` repartido por aparato."""
+
+    ENLACES = [
+        "2026-11-18T10:00:00.500Z web (Maggaboard) 2026-11-18T10:00:00.400Z · llamada · b1 · senal-recibida app",
+        "2026-11-18T10:00:01.500Z web (Maggaphone) 2026-11-18T10:00:01.400Z · mensaje-malla · b1 · entregado",
+        "2026-11-18T10:00:02.500Z web 2026-11-18T10:00:02.400Z · control-sesion · inicio de=00112233 nivel=controlar",
+        "2026-11-18T10:00:03.500Z web (Maggabox) 2026-11-18T10:00:03.400Z · relevo · b1 · entregado destino=aaa",
+        "2026-11-18T10:00:04.500Z web (Maggaboard) 2026-11-18T10:00:04.400Z · archivo · b1 · verificado",
+    ]
+
+    def test_reparte_por_nombre_y_deja_la_mac_sin_nombre(self, tmp_path, monkeypatch):
+        (tmp_path / "enlaces.log").write_text("\n".join(self.ENLACES) + "\n", encoding="utf-8")
+        monkeypatch.setattr(PM, "MAC_LOGS", tmp_path)
+        partes = PM._espejo_de_enlaces(dt(10), dt(11))
+        assert len(partes["tableta"]) == 2
+        assert len(partes["telefono"]) == 1
+        assert len(partes["maggabox"]) == 1
+        assert len(partes["mac"]) == 1
+        assert "Maggaphone" in partes["telefono"][0]
+
+    def test_ventana_descarta_lo_de_fuera(self, tmp_path, monkeypatch):
+        (tmp_path / "enlaces.log").write_text("\n".join(self.ENLACES) + "\n", encoding="utf-8")
+        monkeypatch.setattr(PM, "MAC_LOGS", tmp_path)
+        partes = PM._espejo_de_enlaces(dt(10, 0, 4), dt(10, 0, 5))
+        assert "tableta" in partes
+        assert len(partes["tableta"]) == 1
+        assert "maggabox" not in partes
+        assert "telefono" not in partes
+
+
+class TestSinDato:
+    """Un aparato sin líneas es «sin dato», nunca «fallo»; el fallo exige datos."""
+
+    def _bateria(self, tmp_path, monkeypatch):
+        bateria = {
+            "pruebas": [
+                {
+                    "id": "B1-MT-A1",
+                    "bloque": "B1",
+                    "ronda": 1,
+                    "aparatos": ["mac", "tableta"],
+                    "antena": "ble",
+                    "criterios": {
+                        "mac": {"debe": [r"ok"], "no_debe": []},
+                        "tableta": {"debe": [r"ok"], "no_debe": [r"malo"]},
+                    },
+                }
+            ]
+        }
+        ruta = tmp_path / "bateria.json"
+        ruta.write_text(json.dumps(bateria), encoding="utf-8")
+        monkeypatch.setattr(PM, "BATERIA_JSON", ruta)
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", tmp_path / "evidencias")
+        dir_ev = tmp_path / "evidencias" / "B1-MT-A1-20261118-100000"
+        dir_ev.mkdir(parents=True)
+        return dir_ev
+
+    def _resumen(self, dir_ev, mac, tableta):
+        datos = {
+            "id": "B1-MT-A1",
+            "aparatos": {
+                "mac": {"lineas": 1, "fuente": mac},
+                "tableta": {"lineas": 0 if tableta == "sin-acceso" else 1, "fuente": tableta},
+            },
+            "sin_dato": [] if tableta != "sin-acceso" else ["tableta"],
+        }
+        (dir_ev / "resumen.json").write_text(json.dumps(datos), encoding="utf-8")
+
+    def test_aparato_sin_lineas_da_parcial_y_no_fallo(self, tmp_path, monkeypatch):
+        dir_ev = self._bateria(tmp_path, monkeypatch)
+        self._resumen(dir_ev, "local", "sin-acceso")
+        (dir_ev / "mac_enlaces.log").write_text("ok\n", encoding="utf-8")
+        estado, resultados, _, _ = PM._evaluar_prueba("B1-MT-A1")
+        assert estado == "parcial"
+        assert resultados["mac"]["estado"] == "ok"
+        assert resultados["tableta"]["estado"] == "sin-dato"
+        assert "sin-acceso" in resultados["tableta"]["motivo"]
+
+    def test_si_todos_faltan_el_global_es_sin_dato(self, tmp_path, monkeypatch):
+        dir_ev = self._bateria(tmp_path, monkeypatch)
+        self._resumen(dir_ev, "sin-acceso", "sin-acceso")
+        estado, resultados, _, _ = PM._evaluar_prueba("B1-MT-A1")
+        assert estado == "sin-dato"
+        assert all(r["estado"] == "sin-dato" for r in resultados.values())
+
+    def test_un_no_debe_con_datos_si_es_fallo(self, tmp_path, monkeypatch):
+        dir_ev = self._bateria(tmp_path, monkeypatch)
+        self._resumen(dir_ev, "local", "espejo")
+        (dir_ev / "mac_enlaces.log").write_text("ok\n", encoding="utf-8")
+        (dir_ev / "tableta_espejo.log").write_text("malo\n", encoding="utf-8")
+        estado, resultados, _, _ = PM._evaluar_prueba("B1-MT-A1")
+        assert estado == "fallo"
+        assert resultados["tableta"]["estado"] == "fallo"
+
+
+class TestBateria1128:
+    """La batería 1128 cubre los seis pares en las dos direcciones y separa pasos."""
+
+    def _bateria(self):
+        return PM.cargar_bateria()
+
+    def test_tiene_trece_pruebas_y_ids_unicos(self):
+        pruebas = self._bateria()["pruebas"]
+        assert len(pruebas) == 13
+        ids = [p["id"] for p in pruebas]
+        assert len(ids) == len(set(ids))
+
+    def test_las_cuatro_neuronas_aparecen(self):
+        aparatos = {a for p in self._bateria()["pruebas"] for a in p["aparatos"]}
+        assert aparatos == set(PM.APARATOS)
+
+    def test_los_seis_pares_van_en_las_dos_direcciones(self):
+        pares = set()
+        for p in self._bateria()["pruebas"]:
+            if p["id"].startswith("B5"):
+                continue
+            assert len(p["aparatos"]) == 2
+            pares.add(frozenset(p["aparatos"]))
+        assert len(pares) == 6
+        dirigidos = {tuple(p["aparatos"]) for p in self._bateria()["pruebas"] if not p["id"].startswith("B5")}
+        assert len(dirigidos) == 12
+
+    def test_cada_prueba_separa_persona_y_direccion(self):
+        for p in self._bateria()["pruebas"]:
+            assert p["pasos_persona"], p["id"]
+            assert p["pasos_direccion"], p["id"]
+            assert set(p["aparatos"]) <= set(PM.APARATOS)
+
+    def test_criterios_compilan_y_son_de_sus_aparatos(self):
+        for p in self._bateria()["pruebas"]:
+            for aparato, crit in p["criterios"].items():
+                assert aparato in p["aparatos"], p["id"]
+                for patron in crit.get("debe", []) + crit.get("no_debe", []):
+                    PM.re.compile(patron)
+
+
+class TestInformePares:
+    """El informe agrupa por antena y pinta el par en el orden de la prueba."""
+
+    def test_agrupa_por_antena_y_muestra_el_par(self):
+        filas = [
+            {"id": "B1-MT-A1", "titulo": "uno", "resultado": "ok", "aparatos": ["mac", "tableta"], "antena": "ble"},
+            {"id": "B2-MP-A1", "titulo": "dos", "resultado": "parcial", "aparatos": ["mac", "telefono"], "antena": "malla"},
+        ]
+        texto = PM.formatear_informe_pares(filas)
+        assert "### Antena ble" in texto
+        assert "### Antena malla" in texto
+        assert "mac↔tableta" in texto
+        assert "mac↔telefono" in texto
+        assert "✅ ok" in texto
+
+
+class TestEmpezarYCorrer:
+    """`empezar` publica solo lo de persona; `correr` encadena y mapea sin-dato a parcial."""
+
+    def test_empezar_no_pide_manos_para_lo_que_lanza_la_direccion(self, tmp_path, monkeypatch):
+        prueba = {
+            "id": "B1-MT-A1",
+            "titulo": "uno",
+            "aparatos": ["mac", "tableta"],
+            "antena": "ble",
+            "pasos": ["Enciende la tableta.", "La dirección lanza una prueba-control."],
+            "pasos_persona": ["Enciende la tableta."],
+            "pasos_direccion": [{"tipo": "prueba-control"}],
+        }
+        monkeypatch.setattr(PM, "cargar_bateria", lambda: {"pruebas": [prueba]})
+        monkeypatch.setattr(PM, "REGISTRO_JSONL", tmp_path / "registro.jsonl")
+        publicado = []
+        lanzado = []
+        monkeypatch.setattr(PM, "_publicar_chat_director", lambda msg, tipo="aviso": publicado.append(msg))
+        monkeypatch.setattr(PM, "_lanzar_pasos_direccion", lambda pid, p: lanzado.append(pid) or [])
+        assert PM.cmd_empezar(SimpleNamespace(id="B1-MT-A1")) == 0
+        assert "Enciende la tableta." in publicado[0]
+        assert "La dirección lanza una prueba-control." not in publicado[0]
+        assert lanzado == ["B1-MT-A1"]
+
+    def test_correr_encadena_y_cierra_parcial_si_falta_dato(self, monkeypatch):
+        pasos = []
+        cierre = {}
+        monkeypatch.setattr(PM, "cmd_empezar", lambda args: pasos.append("empezar") or 0)
+        monkeypatch.setattr(PM, "cmd_recoger", lambda args: pasos.append("recoger") or 0)
+        monkeypatch.setattr(PM.time, "sleep", lambda s: pasos.append(f"espera:{s:g}"))
+        monkeypatch.setattr(PM, "_evaluar_prueba", lambda pid: ("sin-dato", {"mac": {"estado": "sin-dato"}}, PM.Path("/tmp/ev"), {"id": pid}))
+        monkeypatch.setattr(PM, "_imprimir_evaluacion", lambda estado, res: pasos.append(f"eval:{estado}"))
+        monkeypatch.setattr(PM, "cmd_cerrar", lambda args: cierre.update(vars(args)) or 0)
+        rc = PM.cmd_correr(SimpleNamespace(id="B1-MT-A1", espera=3, nota=""))
+        assert rc == 0
+        assert pasos == ["empezar", "espera:3", "recoger", "eval:sin-dato"]
+        assert cierre["resultado"] == "parcial"
