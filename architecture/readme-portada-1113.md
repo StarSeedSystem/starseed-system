@@ -104,9 +104,10 @@ Son los de beautify-github-readme, que esta ola copia a la casa con licencia MIT
   - y reescribe solo el bloque entre `<!-- DESCARGAS:INICIO -->` y `<!-- DESCARGAS:FIN -->` en `README.md` y en
     `README.en.md`, con enlaces directos, tamaño legible y fecha.
 - **Si no hay canal de pruebas, la columna dice «—».** Nunca enlaza un draft.
-- `.github/workflows/readme-descargas.yml` lo ejecuta al publicar o editar una release y una vez al día, y hace commit
-  **solo** si cambia el bloque.
-  - Crear este workflow y empujarlo exige la palabra de Maggasukha, como cualquier push.
+- `.github/workflows/readme-descargas.yml` lo ejecuta al publicar o editar una release y una vez al día. **No empuja
+  nada** (DIR1129E, 29-11): si el bloque cambia, deja el diff en el resumen de la ejecución y los README calculados
+  como artefacto; llevarlo a main pasa por la puerta normal, con la palabra de Maggasukha, como cualquier push.
+  - Hasta el 29-11 el archivo era YAML inválido y marcaba una ejecución fallida en cada push sin llegar a correr.
 
 ### 3.4 Recursos
 
