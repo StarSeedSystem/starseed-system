@@ -60,7 +60,13 @@
     },
     "linux": {
       "deb": {
-        "depends": ["gstreamer1.0-nice", "gstreamer1.0-plugins-bad"]
+        "depends": ["gstreamer1.0-nice", "gstreamer1.0-plugins-bad"],
+        "desktopTemplate": "linux/starseed-os.desktop.template",
+        "postInstallScript": "linux/integrar-escritorio.sh"
+      },
+      "rpm": {
+        "desktopTemplate": "linux/starseed-os.desktop.template",
+        "postInstallScript": "linux/integrar-escritorio.sh"
       }
     }
   },

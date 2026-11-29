@@ -122,6 +122,10 @@ mod enlace_wifi_macos;
 mod arranque_linux_logica;
 #[cfg(target_os = "linux")]
 mod arranque_linux;
+// LNX1128A: integración de escritorio en Linux (icono, .desktop, clase WM y reapertura).
+mod escritorio_linux_logica;
+#[cfg(target_os = "linux")]
+mod escritorio_linux;
 // (LNX1118WA) Limpieza de entorno para procesos hijos lanzados desde AppImage en Linux.
 mod entorno_hijos;
 mod faro;
@@ -459,7 +463,9 @@ mod actualizacion {
             marcar_pendiente_reinicio(&app, false);
             crate::instancia_unica::soltar();
             crate::servidor_local::apagar();
-            app.restart(); // no retorna (reinicia el proceso).
+            // LNX1128A: en Linux se decide si se abre la ventana o se sigue en segundo
+            // plano con aviso; nunca se hereda `--segundo-plano` a ciegas.
+            crate::reabrir_tras_actualizar(&app, Some(version.as_str()), false);
         }
 
         Ok(Some(version))
@@ -624,6 +630,42 @@ async fn check_update(app: tauri::AppHandle) -> Result<String, String> {
     }
 }
 
+/// (LNX1128A) Reabre la app tras aplicar una actualización.
+///
+/// En Linux nunca se hereda `--segundo-plano` a ciegas: la decisión (abrir la
+/// ventana o seguir en segundo plano con aviso) la toma la lógica pura de
+/// `escritorio_linux_logica`. En el resto de sistemas se mantiene `app.restart()`.
+#[cfg(desktop)]
+fn reabrir_tras_actualizar(app: &tauri::AppHandle, version: Option<&str>, la_pidio_persona: bool) {
+    #[cfg(target_os = "linux")]
+    {
+        use tauri::Manager;
+        let visible = app
+            .get_webview_window("main")
+            .map(|v| v.is_visible().unwrap_or(false))
+            .unwrap_or(false);
+        let bandeja = segundo_plano::estado(app).bandeja;
+        let decision = escritorio_linux_logica::decidir_reapertura(
+            visible,
+            la_pidio_persona,
+            escritorio_linux::arranque_automatico(),
+            bandeja,
+        );
+        if matches!(decision, escritorio_linux_logica::Reapertura::SegundoPlanoConAviso) {
+            if let Some(v) = version {
+                escritorio_linux::marcar_actualizacion(app, v);
+            }
+        }
+        let abrir = matches!(decision, escritorio_linux_logica::Reapertura::AbrirVentana);
+        escritorio_linux::relanzar(app, abrir);
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (version, la_pidio_persona);
+        app.restart();
+    }
+}
+
 /// Reinicia la app para aplicar una actualización YA descargada e instalada
 /// (la web la invoca cuando el usuario pulsa «Reiniciar ahora» tras el evento
 /// `starseed://actualizacion` con fase "lista"). Solo escritorio: en móvil no
@@ -634,7 +676,7 @@ fn reiniciar_para_actualizar(app: tauri::AppHandle) {
     {
         instancia_unica::soltar();
         servidor_local::apagar();
-        app.restart();
+        reabrir_tras_actualizar(&app, None, true);
     }
     #[cfg(not(desktop))]
     {
@@ -799,6 +841,9 @@ pub fn run() {
     // LNX1118WC: configurar DMABUF antes de crear el primer webview en Linux.
     #[cfg(target_os = "linux")]
     arranque_linux::configurar_dmabuf_si_hace_falta();
+    // LNX1128A: clase WM estable ANTES de crear la ventana (coincide con StartupWMClass).
+    #[cfg(target_os = "linux")]
+    escritorio_linux::preparar_clase_wm();
     let mut builder = tauri::Builder::default();
 
     // Autostart + Updater: SOLO escritorio (en móvil ni compilan; ver Cargo.toml
@@ -890,6 +935,9 @@ pub fn run() {
             // LNX1118WC · CAP1125D: arranque en Linux (reintentos de carga, respaldo y aviso de pantalla).
             #[cfg(target_os = "linux")]
             arranque_linux::iniciar(app.handle());
+            // LNX1128A: icono y nombre «StarSeed OS» en el escritorio, y clase WM de la ventana.
+            #[cfg(target_os = "linux")]
+            escritorio_linux::integrar(app.handle());
             // Servidor local de StarSeed OS (solo escritorio; Nexus y Café siguen con su web).
             #[cfg(desktop)]
             servidor_local::iniciar(app.handle());
@@ -903,6 +951,10 @@ pub fn run() {
                 // (SEG1111U) Si «acceso al equipo» está dado, su aviso vuelve a la barra de menús/bandeja.
                 acceso_equipo::iniciar(app.handle());
             }
+            // LNX1128A: si la actualización dejó pendiente el aviso, se muestra ahora
+            // (el manejador de pulsaciones ya está registrado por `avisos_mensajes`).
+            #[cfg(target_os = "linux")]
+            escritorio_linux::avisar_actualizacion_pendiente(app.handle());
 
             // NEU1125A-d1: Verificación de identidad del aparato al arranque
             // Si la huella guardada no es la de este aparato, NO se adopta nada solo:

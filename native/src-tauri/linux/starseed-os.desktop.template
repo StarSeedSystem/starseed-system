@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=StarSeed OS
+{{#if comment}}Comment={{comment}}
+{{/if}}Exec={{exec}}{{exec_arg}}
+Icon=starseed-os
+Terminal=false
+Categories=Network;Utility;
+StartupNotify=true
+StartupWMClass=starseed-os

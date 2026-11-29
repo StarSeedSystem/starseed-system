@@ -399,10 +399,25 @@ pub fn iniciar(app: &AppHandle) {
             return;
         }
         let n = hecho.notification();
+        // LNX1128A: aviso de actualización sin chat; al pulsarlo solo hay que abrir la ventana.
+        let abrir_ventana = n
+            .and_then(|n| n.extra().get("abrir-ventana"))
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false);
         let por_extra = n.and_then(|n| n.extra().get("ruta")).and_then(|v| v.as_str()).map(str::to_string);
         let por_id = n.and_then(|n| con(|e| e.rutas.iter().rev().find(|(i, _)| *i == n.id()).map(|(_, r)| r.clone())));
         let ruta = por_extra.or(por_id).or_else(|| con(|e| e.rutas.back().map(|(_, r)| r.clone())));
-        let Some(ruta) = ruta.filter(|r| ruta_valida(r)) else { return };
+        let Some(ruta) = ruta.filter(|r| ruta_valida(r)) else {
+            if abrir_ventana {
+                #[cfg(desktop)]
+                if let Some(v) = h.get_webview_window("main") {
+                    let _ = v.show();
+                    let _ = v.unminimize();
+                    let _ = v.set_focus();
+                }
+            }
+            return;
+        };
         con(|e| e.pendiente = Some((ruta.clone(), ahora_ms())));
         #[cfg(desktop)]
         {
