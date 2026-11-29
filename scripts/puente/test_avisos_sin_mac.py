@@ -85,7 +85,7 @@ def test_entrada_de_canal_origen_id_y_hora() -> None:
     assert aviso is not None
     e = am.entrada_de_canal(N1, aviso)
     assert e["origen"] == "github-sin-mac"
-    assert e["id"] == N1
+    assert e["id"] == "20261128T100000Z-aaaa1.json"
     assert e["texto"] == "Entrada"
     assert "2026-11-28" in json.dumps(e) and "10:00:00" in json.dumps(e)
 
@@ -139,6 +139,18 @@ def test_pasada_es_idempotente(entorno: Dict[str, Any], monkeypatch: pytest.Monk
     assert _correr(monkeypatch, git) == 0
     assert len(entorno["registro"]) == 1
     assert entorno["telegram"] == []
+
+
+def test_no_duplica_si_el_id_ya_esta_en_el_registro(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    aviso = am.leer_aviso(_aviso("Ya estaba"))
+    assert aviso is not None
+    sd._escribir_jsonl_canal("principal", am.entrada_de_canal(N1, aviso), raiz=tmp_path)
+    monkeypatch.setattr(subprocess, "run", GitFalso({N1: _aviso("Otra vez")}))
+    assert am.una_pasada(raiz=tmp_path, vistos_path=str(tmp_path / "v.json"),
+                         salida=lambda *_: None) == 0
+    ruta = sd._archivo_canal_jsonl("principal", raiz=tmp_path)
+    assert len([l for l in ruta.read_text(encoding="utf-8").splitlines() if l.strip()]) == 1
 
 
 def test_aviso_invalido_no_se_registra(entorno: Dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:

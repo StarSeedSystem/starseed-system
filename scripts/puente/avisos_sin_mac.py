@@ -92,7 +92,7 @@ def entrada_de_canal(nombre: str, aviso: Dict[str, str]) -> Dict[str, Any]:
     """PURA. Entrada para `director/chat.jsonl`: id = archivo, hora del nombre, origen sin Mac."""
     fecha = _fecha_de(nombre)
     return {
-        "id": str(nombre),
+        "id": os.path.basename(str(nombre)),
         "t": fecha.isoformat() if fecha else "",
         "de": AUTOR,
         "rol": "director",
@@ -135,12 +135,19 @@ def _correr_git(args: List[str], raiz: Optional[Path] = None) -> tuple:
 
 
 def _ids_registro(ruta: Path) -> Set[str]:
-    """Ids ya presentes en el registro del canal (para no duplicar aunque se pierda la marca)."""
-    return {
-        str(r.get("id") or "")
-        for r in SD._leer_jsonl_canal(ruta, limite=100000)
-        if isinstance(r, dict) and r.get("id")
-    }
+    """Ids ya presentes en el registro del canal (para no duplicar aunque se pierda la marca).
+
+    Acepta tanto el nombre del archivo como una ruta `avisos/…` que hubiera quedado de antes.
+    """
+    ids: Set[str] = set()
+    for r in SD._leer_jsonl_canal(ruta, limite=100000):
+        if not isinstance(r, dict):
+            continue
+        ident = str(r.get("id") or "")
+        if ident:
+            ids.add(ident)
+            ids.add(os.path.basename(ident))
+    return ids
 
 
 def una_pasada(raiz: Optional[Path] = None, correr_fn: Optional[Callable[[List[str]], tuple]] = None,
