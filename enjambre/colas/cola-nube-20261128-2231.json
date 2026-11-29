@@ -1,0 +1,58 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "LNX1128A",
+   "ola": "direccion-1128",
+   "prioridad": 92,
+   "capacidad": "alta",
+   "titulo": "Linux: icono y nombre «StarSeed OS» en el escritorio y reapertura correcta tras actualizar",
+   "archivos": [
+    "native/src-tauri/src",
+    "native/src-tauri/icons",
+    "claude/nodo/instalar-nodo.sh"
+   ],
+   "depende": [],
+   "prompt": "LNX1128A · PETICIÓN LITERAL DE MAGGASUKHA (28-11): «en Linux la app de escritorio aún no está bien desarrollado el formato con el icono de StarSeed y el nombre de StarSeed OS y esta última vez no abrió automáticamente, lo hice manual».\nLO QUE LA DIRECCIÓN COMPROBÓ EN LA MAGGABOX (Debian 13, Xfce, X11; AppImage en `~/StarSeed/StarSeed-OS.AppImage`):\na) `~/.local/share/applications/starseed-os.desktop` no tiene `Icon=` ni `StartupWMClass=`, y no hay ningún icono de StarSeed instalado (ni en `~/.local/share/icons`, ni en `/usr/share/icons`, ni en `/usr/share/pixmaps`): en el menú, el panel y el conmutador sale un icono genérico.\nb) El arranque automático (`~/.config/autostart/StarSeed OS.desktop`) lanza `--segundo-plano`. Tras reiniciar a las 18:41 la app bajó la .70 a las 18:50 y se relanzó heredando `--segundo-plano`: sin ventana. Él tuvo que abrirla a mano.\nQUÉ HACER:\n1) Integración de escritorio propia de la app en Linux, al arrancar y tras cada actualización, idempotente y sin sudo: instalar los iconos del paquete (`native/src-tauri/icons/`) en `~/.local/share/icons/hicolor/<tamaño>/apps/starseed-os.png`; escribir o completar `~/.local/share/applications/starseed-os.desktop` con `Name=StarSeed OS`, `Icon=starseed-os`, `Exec=<ruta real del AppImage o del binario> %U`, `StartupWMClass=<clase real de la ventana>`, `Categories=Network;Utility;`, `StartupNotify=true`; refrescar las cachés si existen (`update-desktop-database`, `gtk-update-icon-cache`) sin fallar si no están. Respeta un .desktop que la persona haya editado: solo completa lo que falta o corrige una ruta que ya no existe.\n2) La ventana: título «StarSeed OS», icono de ventana puesto y clase WM estable que coincida con `StartupWMClass` (en Wayland, `app_id`). Deja en el informe el comando para comprobarlo (`xprop WM_CLASS`, `wmctrl -lx`).\n3) Paquetes .deb y .rpm: su .desktop y sus iconos, correctos también. Si hay que tocar `native/src-tauri/tauri.conf.json`, cambio mínimo y con `src/lib/nativa/__tests__/tauri-conf-empaquetado.test.ts` en verde.\n4) Reapertura tras actualizar: la app vuelve como estaba. Si había ventana visible o la actualización la pidió la persona, abre la ventana. Si estaba en segundo plano por el arranque automático y nadie la había abierto, sigue en segundo plano pero deja el icono de bandeja y un aviso «StarSeed OS se actualizó a la X» que la abre con un clic. Nunca hereda `--segundo-plano` a ciegas.\n5) Los guiones del nodo (`instalar-nodo.sh` y `actualizar-app.sh`; busca sus fuentes en el repositorio) escriben el mismo .desktop con icono.\nPRUEBAS: lógica pura (qué .desktop se escribe, cuándo se respeta el existente, decisión de reabrir la ventana) con las pruebas de lógica Rust que ya corre la CI, o en TypeScript si vive ahí. Nada de cargo build ni cargo test en la Mac. Deja escrito el comando de verificación para la Maggabox: lo ejecuta la dirección por SSH."
+  },
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 78,
+   "capacidad": "alta",
+   "rol": "diseno",
+   "segundos": 2225,
+   "t": "2026-11-28 03:10:51",
+   "modelos_fallidos": [
+    "google/gemini-3.6-flash",
+    "claude/sonnet"
+   ],
+   "rama": "ola/ALC1125G-d1",
+   "sha": "7c1055427d7b82b2b8c38ec6566a7295bd93c5de",
+   "modelo": "codex/gpt-5.6-sol",
+   "revisor_quitadas": [
+    "ALC1125F"
+   ],
+   "id": "ALC1125G-d1b-d3",
+   "titulo": "Cerebros › Almacenes: panel de medios, modalidades, sincronía, carpetas, oferta y mapa de copias (parte 1 de 3) (parte 3 de 3)",
+   "archivos": [
+    "src/components/almacenes/ajustes-sincronia.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). La interfaz profesional del contrato: cada medio como tarjeta con su medidor (usado, libre, salud, velocidad, en línea), modalidad por medio y por carpeta (arrastrar carpetas a un medio), ajustes de sincronía, oferta a la malla, mapa de copias con avisos de copia única, y preferencias. Añade el panel en /almacenes sin quitar lo que hay. Pantallas chicas: nada cortado ni amontonado. Prueba de montaje con datos simulados.\n\n## PARTE 1 DE 3 (la dirección dividió ALC1125G: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/almacenes/panel-almacenes.tsx, src/components/almacenes/tarjeta-almacen.tsx, src/components/almacenes/ajustes-sincronia.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige todos los errores de TypeScript de los archivos declarados:\n{\"t\": \"2026-11-28 03:10:51\", \"tarea\": \"ALC1125G-d1\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n// delegaciones, clasificación SSRF) es TypeScript puro sin dependencias del\n      // Espeja el alias `@/*` -> `src/*` de tsconfig.json para que los\n  // tsconfig usa `jsx: \"preserve\"` (lo exige Next.js), pero vitest no pasa\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 3 DE 3 (la dirección dividió ALC1125G-d1b: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/almacenes/ajustes-sincronia.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "ALC1125G-d1b",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "ALC1125G-d1b-d2"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "ALC1125G-d1b-d3",
+   "LNX1128A"
+  ]
+ }
+}
