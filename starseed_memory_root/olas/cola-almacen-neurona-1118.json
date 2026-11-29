@@ -1,0 +1,53 @@
+{
+  "ola": "almacen-neurona-1118",
+  "tareas": [
+    {
+      "ola": "ALM1118",
+      "id": "ALM1118N1",
+      "titulo": "Cuota de almacén por cuenta y ámbito",
+      "archivos": ["src/lib/recursos/almacen-cuota.ts", "src/lib/recursos/__tests__/almacen-cuota.test.ts"],
+      "depende": [],
+      "prompt": "Módulo puro: cuotaEfectiva, puedeAceptar y motivoRechazo. Entran cuota del dueño, usado, libre, reserva (max(5 GiB,10 %)) y ámbito (privado|grupo|comunidad|publico). prestaMb = min(libre - reserva, cuota); nunca negativos; sin cuota se rechaza; no borra nada. Sin any, ≤120 líneas por archivo, pruebas vitest de cuota justa, superada y reserva. No toques rutas ni código existente."
+    },
+    {
+      "ola": "ALM1118",
+      "id": "ALM1118N2",
+      "titulo": "Prueba de espacio y reducción de la oferta",
+      "archivos": ["src/lib/recursos/almacen-prueba.ts", "src/lib/recursos/__tests__/almacen-prueba.test.ts"],
+      "depende": ["ALM1118N1"],
+      "prompt": "Módulo puro: planPruebaEspacio, evaluarPruebaEspacio y ofertaTrasMedicion. Compara espacio declarado y medido, aplica reserva y cuota, y devuelve una oferta recortada o motivo. Estados del medio: ausente|otro-disco|sin-imagen|listo; ausente baja la oferta a cero sin lanzar. Sin any, ≤120 líneas por archivo, pruebas vitest de los cuatro estados y del último GB reservado. No toques rutas ni código existente."
+    },
+    {
+      "ola": "ALM1118",
+      "id": "ALM1118N3",
+      "titulo": "Principal, réplica 2+1 y permiso de borrado",
+      "archivos": ["src/lib/recursos/almacen-replica.ts", "src/lib/recursos/__tests__/almacen-replica.test.ts"],
+      "depende": [],
+      "prompt": "Módulo puro: clasificarPrincipal, estadoReplica y puedeBorrar. Regla 2+1: dos copias en medios de clase distinta y una fuera del origen; dos carpetas del mismo disco no suman. puedeBorrar devuelve false con motivo si es principal, está fijado o la otra copia no está verificada. Sin any, ≤120 líneas por archivo, pruebas vitest de mismo disco, dos medios, copia única y fijado. No toques rutas ni código existente."
+    },
+    {
+      "ola": "ALM1118",
+      "id": "ALM1118N4",
+      "titulo": "Verificación de copia y plan de alivio",
+      "archivos": ["src/lib/recursos/almacen-verificacion.ts", "src/lib/recursos/__tests__/almacen-verificacion.test.ts"],
+      "depende": ["ALM1118N3"],
+      "prompt": "Módulo puro: huellaDeCopia, copiaVerificada y planAlivio. La huella usa número de entradas, bytes y lista de SHA-256; copiaVerificada exige lectura y raíz igual. planAlivio solo acepta rutas de la lista blanca y rechaza secretos, .git, memoria y worktrees con cola activa. Sin any, ≤120 líneas por archivo, pruebas vitest de copia buena, copia truncada y ruta prohibida. No toques rutas ni código existente."
+    },
+    {
+      "ola": "ALM1118",
+      "id": "ALM1118N5",
+      "titulo": "Almacén en la ficha de capacidades",
+      "archivos": ["src/lib/network/almacen-ficha.ts", "src/lib/network/__tests__/almacen-ficha.test.ts"],
+      "depende": ["ALM1118N2"],
+      "prompt": "Módulo puro: almacenEnFicha, fichaAlmacenCompacta y ambitosPermitidos. Añade libreMb, prestaMb y ámbitos a la ficha sin pasar de 200 bytes; no incluye rutas, discos ni ids de dueño. ambitosPermitidos cruza consentimiento del dueño, ámbito pedido y política. Sin any, ≤120 líneas por archivo, pruebas vitest de ficha con y sin público y de tope de tamaño. No toques rutas ni código existente."
+    },
+    {
+      "ola": "ALM1118",
+      "id": "ALM1118N6",
+      "titulo": "Lista cerrada de lo publicable",
+      "archivos": ["src/lib/enjambre/publico-permitido.ts", "src/lib/enjambre/__tests__/publico-permitido.test.ts"],
+      "depende": ["ALM1118N3"],
+      "prompt": "Módulo puro: esPublicable y motivoNoPublicable con la lista cerrada de §5. Exige ámbito publico, consentimiento, raíz y firma verificadas; rechaza secretos, claves, rutas, datos de otra cuenta, índices y ejecutables sin firma. Sin any, ≤120 líneas por archivo, pruebas vitest de cada familia prohibida y del caso permitido. No toques rutas ni código existente."
+    }
+  ]
+}
