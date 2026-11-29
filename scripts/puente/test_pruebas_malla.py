@@ -7,10 +7,12 @@ evaluación de criterios `debe`/`no_debe`, formato del informe, filtrado de la
 batería y las líneas del registro. Todo se prueba con registros de ejemplo:
 ninguna prueba lee logs reales, abre red ni ejecuta un aparato.
 """
+import itertools
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pruebas_malla as PM  # noqa: E402
@@ -258,3 +260,230 @@ class TestRegistro:
     def test_linea_de_fin_sin_nota_no_la_inventa(self):
         datos = json.loads(PM.linea_registro_fin("B4-MT-A1", "fallo"))
         assert datos == {"tipo": "fin", "id": "B4-MT-A1", "resultado": "fallo"}
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# PRU1128B · SSH remoto, espejo de la malla, sin-dato, batería 1128 y pasos sin manos
+# ──────────────────────────────────────────────────────────────────────────────
+
+class TestSSHRemoto:
+    """El registro de Maggabox se lee por SSH: la ruta `~` la expande el shell REMOTO, no la Mac."""
+
+    def test_la_ruta_del_registro_no_se_expande_en_la_mac(self, monkeypatch):
+        vistos: list[str] = []
+
+        def ssh_simulado(comando: str) -> list[str]:
+            vistos.append(comando)
+            if comando.startswith("ls -1"):
+                # El remoto solo tiene el log si la orden lleva `~` literal (lo expande su shell).
+                if "~/.local/share/app.starseed.os" in comando and str(Path.home()) not in comando:
+                    return ["~/.local/share/app.starseed.os/enlaces.log"]
+                return []
+            if comando.startswith("cat "):
+                return ["2026-11-18T10:00:00.000Z hola remoto"]
+            return []
+
+        monkeypatch.setattr(PM, "_ejecutar_ssh", ssh_simulado)
+        logs = PM._recoger_logs_maggabox(dt(9), dt(11))
+        assert logs, "el SSH no encontró el registro remoto (ruta expandida en la Mac)"
+        assert any("hola remoto" in ln for v in logs.values() for ln in v)
+        assert all(str(Path.home()) not in c for c in vistos if c.startswith("ls -1"))
+
+
+class TestEspejoMalla:
+    """El espejo de la tableta/teléfono llega dentro de enlaces.log con el nombre entre paréntesis."""
+
+    LINEAS = [
+        "2026-11-18T10:00:00.000Z web (Maggaboard) 2026-11-18T10:00:00.000Z · control-sesion · inicio de=00112233",
+        "2026-11-18T10:00:01.000Z web (Maggaphone) 2026-11-18T10:00:01.000Z · relevo · entregado destino=abc",
+        "2026-11-18T10:00:02.000Z web · control-sesion · inicio de=00112233",
+        "2026-11-18T10:00:03.000Z ble l2cap-kbps enlace=b1 neurona=aaa · kbps=100",
+    ]
+
+    def test_separa_las_lineas_por_el_nombre_del_parentesis(self):
+        board = PM.lineas_espejo_por_nombre(self.LINEAS, "Maggaboard")
+        assert len(board) == 1 and "control-sesion" in board[0]
+        phone = PM.lineas_espejo_por_nombre(self.LINEAS, "Maggaphone")
+        assert len(phone) == 1 and "relevo" in phone[0]
+
+    def test_no_inventa_lineas_de_otro_nombre(self):
+        assert PM.lineas_espejo_por_nombre(self.LINEAS, "Magganadie") == []
+
+    def test_el_nombre_se_compara_sin_distinguir_mayusculas(self):
+        assert len(PM.lineas_espejo_por_nombre(self.LINEAS, "maggaboard")) == 1
+
+    def test_recoger_usa_el_espejo_de_enlaces_para_la_tableta(self, tmp_path, monkeypatch):
+        pruebas = tmp_path / "pruebas"
+        pruebas.mkdir()
+        (pruebas / "bateria.json").write_text(
+            json.dumps({"pruebas": [{"id": "B1-MT-A1", "titulo": "Uno"}]}), encoding="utf-8")
+        monkeypatch.setattr(PM, "BATERIA_JSON", pruebas / "bateria.json")
+        monkeypatch.setattr(PM, "REGISTRO_JSONL", pruebas / "registro.jsonl")
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", pruebas / "evidencias")
+        monkeypatch.setattr(PM, "DATOS_APP", tmp_path / "datos")
+        monkeypatch.setattr(PM, "BANCO_DIR", tmp_path / "banco")
+        mac = tmp_path / "maclogs"
+        mac.mkdir()
+        monkeypatch.setattr(PM, "MAC_LOGS", mac)
+        (tmp_path / "datos").mkdir()
+        inicio = datetime.now(timezone.utc) - timedelta(minutes=5)
+        (pruebas / "registro.jsonl").write_text(
+            json.dumps({"tipo": "inicio", "id": "B1-MT-A1",
+                        "inicio": inicio.strftime("%Y-%m-%dT%H:%M:%SZ")}) + "\n", encoding="utf-8")
+        ahora = (datetime.now(timezone.utc) - timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        (mac / "enlaces.log").write_text(
+            f"{ahora} web (Maggaboard) {ahora} · control-sesion · inicio de=00112233\n", encoding="utf-8")
+        monkeypatch.setattr(PM, "_ejecutar_ssh", lambda c: ["SSH_TIMEOUT"])
+        monkeypatch.setattr(PM, "_ejecutar_adb", lambda: ["SIN_ACCESO: falta emparejar adb"])
+        assert PM.main(["recoger", "B1-MT-A1"]) == 0
+        resumen = json.loads(next((pruebas / "evidencias").glob("B1-MT-A1-*/resumen.json")).read_text(encoding="utf-8"))
+        assert resumen["aparatos"]["tableta"]["fuente"] == "enlaces"
+        assert resumen["aparatos"]["tableta"]["lineas"] == 1
+        assert resumen["aparatos"]["telefono"]["fuente"] == "sin-acceso"
+
+
+class TestSinDato:
+    """Sin líneas recogidas no es fallo: el aparato sale «sin dato» y el global nunca es «fallo»."""
+
+    def _preparar(self, tmp_path, monkeypatch, criterios):
+        pruebas = tmp_path / "pruebas"
+        pruebas.mkdir()
+        (pruebas / "bateria.json").write_text(json.dumps({"pruebas": [{
+            "id": "B9-MT-A1", "titulo": "Sin dato", "bloque": "B9", "ronda": 9,
+            "aparatos": ["mac", "tableta"], "antena": "wifi",
+            "pasos": ["nada"], "criterios": criterios}]}), encoding="utf-8")
+        monkeypatch.setattr(PM, "BATERIA_JSON", pruebas / "bateria.json")
+        monkeypatch.setattr(PM, "REGISTRO_JSONL", pruebas / "registro.jsonl")
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", pruebas / "evidencias")
+        (pruebas / "evidencias" / "B9-MT-A1-20261118-100000").mkdir(parents=True)
+        return pruebas
+
+    def test_aparato_sin_lineas_sale_sin_dato_no_fallo(self, tmp_path, monkeypatch, capsys):
+        crit = {"mac": {"debe": ["hola"], "no_debe": []},
+                "tableta": {"debe": ["algo"], "no_debe": []}}
+        self._preparar(tmp_path, monkeypatch, crit)
+        (tmp_path / "pruebas" / "evidencias" / "B9-MT-A1-20261118-100000" / "mac_enlaces.log").write_text(
+            "2026-11-18T10:00:00.000Z hola\n", encoding="utf-8")
+        assert PM.main(["evaluar", "B9-MT-A1"]) == 0
+        out = capsys.readouterr().out
+        assert "sin dato" in out.lower()
+        assert "fallo" not in out.lower().split("resultado global")[1].splitlines()[0]
+
+    def test_todo_sin_dato_da_sin_dato(self, tmp_path, monkeypatch, capsys):
+        crit = {"mac": {"debe": ["hola"], "no_debe": []},
+                "tableta": {"debe": ["algo"], "no_debe": []}}
+        self._preparar(tmp_path, monkeypatch, crit)
+        assert PM.main(["evaluar", "B9-MT-A1"]) == 0
+        out = capsys.readouterr().out
+        assert "resultado global: sin dato" in out.lower()
+
+    def test_dice_que_falto_para_medir(self, tmp_path, monkeypatch, capsys):
+        crit = {"tableta": {"debe": ["algo"], "no_debe": []}}
+        self._preparar(tmp_path, monkeypatch, crit)
+        PM.main(["evaluar", "B9-MT-A1"])
+        out = capsys.readouterr().out
+        assert "sin dato" in out.lower()
+
+
+class TestBateria1128:
+    """La batería 1128 conoce los cuatro aparatos y el conductor la usa por defecto."""
+
+    def test_bateria_1128_existe_y_es_valida(self):
+        assert PM.BATERIA_JSON.name == "bateria-1128.json"
+        bateria = PM.cargar_bateria()
+        assert bateria["pruebas"]
+
+    def test_los_cuatro_aparatos_estan_en_la_bateria(self):
+        bateria = PM.cargar_bateria()
+        aparatos = {a for p in bateria["pruebas"] for a in p["aparatos"]}
+        assert {"mac", "maggabox", "tableta", "telefono"} <= aparatos
+
+    def test_todos_los_pares_y_direcciones(self):
+        bateria = PM.cargar_bateria()
+        pares = set()
+        for p in bateria["pruebas"]:
+            for a, b in itertools.combinations(sorted(p["aparatos"]), 2):
+                pares.add((a, b))
+        esperados = set(itertools.combinations(sorted(PM.APARATOS), 2))
+        assert esperados <= pares
+
+
+class TestPasosSinManos:
+    """Cada paso dice si lo lanza la dirección (sin manos) o exige a la persona."""
+
+    def test_los_pasos_se_clasifican(self):
+        prueba = {"pasos": [
+            {"texto": "Lanza la orden prueba-control", "manos": "direccion"},
+            {"texto": "Enciende Control entre mis neuronas", "manos": "persona"},
+        ]}
+        clas = PM.clasificar_pasos(prueba)
+        assert clas["direccion"] == ["Lanza la orden prueba-control"]
+        assert clas["persona"] == ["Enciende Control entre mis neuronas"]
+
+    def test_empezar_publica_solo_los_pasos_de_la_persona(self, tmp_path, monkeypatch, capsys):
+        pruebas = tmp_path / "pruebas"
+        pruebas.mkdir()
+        (pruebas / "bateria.json").write_text(json.dumps({"pruebas": [{
+            "id": "B1-MT-A1", "titulo": "Uno", "bloque": "B1", "ronda": 1,
+            "aparatos": ["mac"], "antena": "ble",
+            "pasos": [{"texto": "Lanza la orden", "manos": "direccion"},
+                      {"texto": "Acepta a un controlador", "manos": "persona"}],
+            "criterios": {"mac": {"debe": ["x"], "no_debe": []}}}]}), encoding="utf-8")
+        monkeypatch.setattr(PM, "BATERIA_JSON", pruebas / "bateria.json")
+        monkeypatch.setattr(PM, "REGISTRO_JSONL", pruebas / "registro.jsonl")
+        publicado: list[str] = []
+        monkeypatch.setattr(PM, "_publicar_chat_director", lambda m, t="aviso": publicado.append(m))
+        assert PM.main(["empezar", "B1-MT-A1"]) == 0
+        msg = publicado[0]
+        assert "Acepta a un controlador" in msg
+        assert "Lanza la orden" not in msg
+
+
+class TestCorrer:
+    """`correr <id>` encadena empezar + recoger + evaluar + cerrar con la espera incluida."""
+
+    def test_correr_encadena_los_cuatro_pasos(self, tmp_path, monkeypatch, capsys):
+        pruebas = tmp_path / "pruebas"
+        pruebas.mkdir()
+        (pruebas / "bateria.json").write_text(json.dumps({"pruebas": [{
+            "id": "B1-MT-A1", "titulo": "Uno", "bloque": "B1", "ronda": 1,
+            "aparatos": ["mac"], "antena": "ble",
+            "pasos": [{"texto": "Acepta", "manos": "persona"}],
+            "criterios": {"mac": {"debe": ["hola"], "no_debe": []}}}]}), encoding="utf-8")
+        monkeypatch.setattr(PM, "BATERIA_JSON", pruebas / "bateria.json")
+        monkeypatch.setattr(PM, "REGISTRO_JSONL", pruebas / "registro.jsonl")
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", pruebas / "evidencias")
+        monkeypatch.setattr(PM, "DATOS_APP", tmp_path / "datos")
+        monkeypatch.setattr(PM, "BANCO_DIR", tmp_path / "banco")
+        mac = tmp_path / "maclogs"; mac.mkdir()
+        monkeypatch.setattr(PM, "MAC_LOGS", mac)
+        (tmp_path / "datos").mkdir()
+        monkeypatch.setattr(PM, "_publicar_chat_director", lambda *a, **k: None)
+        monkeypatch.setattr(PM, "_ejecutar_ssh", lambda c: ["SSH_TIMEOUT"])
+        monkeypatch.setattr(PM, "_ejecutar_adb", lambda: ["SIN_ACCESO: nada"])
+        monkeypatch.setattr(PM.time, "sleep", lambda s: None)
+        assert PM.main(["correr", "B1-MT-A1", "--espera", "0"]) == 0
+        lineas = (pruebas / "registro.jsonl").read_text(encoding="utf-8")
+        assert '"tipo":"inicio"' in lineas and '"tipo":"fin"' in lineas
+
+
+class TestInformePorPar:
+    """El informe trae una tabla por par y antena."""
+
+    def test_informe_agrupa_por_par_y_antena(self):
+        filas = [
+            {"id": "B1-MT-A1", "titulo": "Uno", "resultado": "ok", "aparatos": ["mac", "tableta"], "antena": "ble", "par": "mac↔tableta"},
+            {"id": "B1-MT-A2", "titulo": "Dos", "resultado": "parcial", "aparatos": ["mac", "maggabox"], "antena": "wifi", "par": "mac↔maggabox"},
+        ]
+        md = PM.formatear_informe_por_par(filas, ronda=1)
+        assert "mac↔tableta" in md and "ble" in md
+        assert "mac↔maggabox" in md and "wifi" in md
+
+    def test_los_pasos_sin_mecanismo_quedan_pendientes_no_se_inventan(self):
+        prueba = {"pasos": [
+            {"texto": "Lanza la orden prueba-control", "manos": "direccion"},
+            {"texto": "Envía un archivo de pruebas-malla", "manos": "direccion"},
+        ]}
+        clas = PM.clasificar_pasos(prueba)
+        pend = PM._lanzar_pasos_direccion("B1-MT-A1", clas["direccion"])
+        assert pend == ["Envía un archivo de pruebas-malla"]

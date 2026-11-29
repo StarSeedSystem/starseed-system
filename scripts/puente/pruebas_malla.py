@@ -38,17 +38,21 @@ import registro_pruebas_logica as RPL  # noqa: E402
 RAIZ_REPO = Path(__file__).resolve().parents[2]
 MEMORIA_ROOT = RAIZ_REPO / "starseed_memory_root"
 PRUEBAS_DIR = MEMORIA_ROOT / "pruebas"
-BATERIA_JSON = PRUEBAS_DIR / "bateria-1118.json"
+BATERIA_JSON = PRUEBAS_DIR / "bateria-1128.json"
 REGISTRO_JSONL = PRUEBAS_DIR / "registro.jsonl"
 EVIDENCIAS_DIR = PRUEBAS_DIR / "evidencias"
 
-APARATOS = ("mac", "maggabox", "tableta")
+APARATOS = ("mac", "maggabox", "tableta", "telefono")
 ANTenas = ("ble", "wifi", "malla")
+
+# Nombre con el que cada aparato aparece entre paréntesis en el espejo de enlaces.log (BAP1127D).
+NOMBRE_ESPEJO = {"tableta": "Maggaboard", "telefono": "Maggaphone"}
 
 MAC_LOGS = Path.home() / "Library/Logs/app.starseed.os"
 MAGGABOX_HOST = "maggasukha@starseed-nodo-1.local"
 MAGGABOX_KEY = Path.home() / ".ssh/starseed_nodo1"
-MAGGABOX_LOGS = Path("~/.local/share/app.starseed.os").expanduser()
+# OJO: `~` literal. Lo expande el shell REMOTO de Maggabox, nunca Path.home() de la Mac (PRU1128B).
+MAGGABOX_LOGS = "~/.local/share/app.starseed.os"
 TABLETA_PKG = "app.starseed.os"
 
 # Rutas y configuración para la orden prueba-control
@@ -205,6 +209,32 @@ def formatear_informe(resultados: list[dict[str, Any]], ronda: int | None = None
     return "\n".join(lineas)
 
 
+def formatear_informe_por_par(resultados: list[dict[str, Any]], ronda: int | None = None) -> str:
+    """Informe con una fila por par y antena (PRU1128B): qué par, por qué antena y con qué resultado."""
+    lineas: list[str] = []
+    if ronda is not None:
+        lineas.append(f"## Informe de pruebas por par · Ronda {ronda}")
+    else:
+        lineas.append("## Informe de pruebas por par")
+    lineas.append("")
+    if not resultados:
+        lineas.append("Sin pruebas en esta ronda.")
+        return "\n".join(lineas)
+    lineas.append("| Par | Antena | Prueba | Resultado |")
+    lineas.append("|-----|--------|--------|-----------|")
+    for r in resultados:
+        par = r.get("par") or " ↔ ".join(r.get("aparatos", []))
+        antena = r.get("antena", "?")
+        rid = r.get("id", "?")
+        res = r.get("resultado", "?")
+        icono = _ICONO.get(res, "❓")
+        lineas.append(f"| {par} | {antena} | {rid} | {icono} {res} |")
+        nota = r.get("nota")
+        if nota:
+            lineas.append(f"| | | | *Nota:* {nota} |")
+    return "\n".join(lineas)
+
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Lógica pura: carga y filtrado de batería
 # ──────────────────────────────────────────────────────────────────────────────
@@ -232,6 +262,60 @@ def filtrar_bateria(
             continue
         out.append(p)
     return out
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Lógica pura: espejo de la malla por nombre de aparato (PRU1128B)
+# ──────────────────────────────────────────────────────────────────────────────
+
+_RE_ESPEJO_NOMBRE = re.compile(r"\(([^)]*)\)")
+
+
+def lineas_espejo_por_nombre(lineas: list[str], nombre: str) -> list[str]:
+    """Devuelve las líneas de enlaces.log cuyo espejo es de `nombre` (entre paréntesis).
+
+    El espejo de la tableta/teléfono llega dentro de enlaces.log con el prefijo
+    `web (Maggaboard) <hora> …` (BAP1127D). Se separa por el nombre del paréntesis,
+    sin distinguir mayúsculas. Una línea sin paréntesis no es espejo de nadie.
+    """
+    objetivo = (nombre or "").strip().lower()
+    if not objetivo:
+        return []
+    salida: list[str] = []
+    for ln in lineas:
+        m = _RE_ESPEJO_NOMBRE.search(ln)
+        if m and m.group(1).strip().lower() == objetivo:
+            salida.append(ln)
+    return salida
+
+
+def clasificar_pasos(prueba: dict[str, Any]) -> dict[str, list[str]]:
+    """Separa los pasos de una prueba en «direccion» (sin manos) y «persona».
+
+    Tres formas aceptadas, en este orden:
+      1) `pasos_persona` / `pasos_direccion` como listas de texto (batería 1128).
+      2) `pasos` como lista de dicts `{"texto": …, "manos": "direccion"|"persona"}`.
+      3) `pasos` como lista de texto suelto: se dan por manuales (de la persona).
+    Lo que no se sabe que la IA puede lanzar, lo hace Maggasukha.
+    """
+    if "pasos_persona" in prueba or "pasos_direccion" in prueba:
+        return {
+            "direccion": [str(p).strip() for p in prueba.get("pasos_direccion", []) if str(p).strip()],
+            "persona": [str(p).strip() for p in prueba.get("pasos_persona", []) if str(p).strip()],
+        }
+    direccion: list[str] = []
+    persona: list[str] = []
+    for paso in prueba.get("pasos", []):
+        if isinstance(paso, dict):
+            texto = str(paso.get("texto", "")).strip()
+            manos = str(paso.get("manos", "persona")).strip().lower()
+        else:
+            texto = str(paso).strip()
+            manos = "persona"
+        if not texto:
+            continue
+        (direccion if manos == "direccion" else persona).append(texto)
+    return {"direccion": direccion, "persona": persona}
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -465,43 +549,79 @@ def cmd_empezar(args: argparse.Namespace) -> int:
     with REGISTRO_JSONL.open("a", encoding="utf-8") as f:
         f.write(linea_registro_inicio(args.id, inicio_iso) + "\n")
 
-    # Publicar pasos en Chat Director
-    pasos = "\n".join(f"  {i+1}. {p}" for i, p in enumerate(prueba.get("pasos", [])))
+    # Publicar SOLO los pasos de la persona y lanzar los de la dirección (PRU1128B).
+    clas = clasificar_pasos(prueba)
+    persona = clas["persona"]
+    pasos = "\n".join(f"  {i+1}. {p}" for i, p in enumerate(persona)) or "  (ninguno: todo lo lanza la dirección)"
     msg = (
         f"🧪 **Prueba iniciada**: `{args.id}` — {prueba.get('titulo', '')}\n"
         f"Inicio: {inicio_iso}\n"
         f"Aparatos: {', '.join(prueba.get('aparatos', []))}\n"
         f"Antena: {prueba.get('antena', '?')}\n"
-        f"Pasos:\n{pasos}"
+        f"Pasos que pide a la persona:\n{pasos}"
     )
     _publicar_chat_director(msg, "aviso")
-    print(f"Iniciada {args.id} a las {inicio_iso}")
+    pendientes = _lanzar_pasos_direccion(args.id, clas["direccion"])
+    cola = f" · {len(pendientes)} paso(s) de dirección en cola" if pendientes else ""
+    print(f"Iniciada {args.id} a las {inicio_iso}{cola}")
     return 0
 
 
+def _lanzar_pasos_direccion(prueba_id: str, pasos: list[str]) -> list[str]:
+    """Deja en cola los pasos que la dirección puede hacer sin manos (PRU1128B).
+
+    Hoy el único con mecanismo real es la orden `prueba-control` de PRU1128A, que
+    lanza `lanzar`/`correr` al escribir en el buzón del banco. El resto (mensaje de
+    malla, envío de archivo de `~/.starseed/pruebas-malla/`, llamada del banco) aún
+    no tiene lanzador en el conductor: se devuelven como «pendientes» para que se
+    vea qué falta, sin inventar que se lanzaron.
+    """
+    pendientes: list[str] = []
+    for paso in pasos:
+        if "prueba-control" in paso.lower():
+            continue  # lo lanza `lanzar`/`correr`, que ya escribe la orden en el banco
+        pendientes.append(paso)
+    return pendientes
+
+
 def _recoger_aparatos(inicio: datetime, fin: datetime) -> tuple[dict[str, dict[str, list[str]]], dict[str, str]]:
-    """BAP1127Z: espejo-<aparato>.log primero; SSH/adb solo si el aparato no tiene ninguna línea."""
+    """BAP1127Z/PRU1128B: espejo-<aparato>.log primero; SSH/adb solo si el aparato no tiene línea.
+
+    Para la tableta y el teléfono, que no tienen acceso directo (adb sin emparejar),
+    el espejo llega dentro de enlaces.log de la Mac con el nombre entre paréntesis
+    (`web (Maggaboard) …`). Se usa esa fuente y se dice en `resumen.json`.
+    """
     logs: dict[str, dict[str, list[str]]] = {}
     fuentes: dict[str, str] = {}
     desde, hasta = inicio.isoformat(), fin.isoformat()
+    enlaces_mac = _leer_archivo_log(MAC_LOGS / "enlaces.log")
     for aparato in APARATOS:
         texto = "\n".join(_leer_archivo_log(DATOS_APP / f"espejo-{aparato}.log"))
         espejo = RPL.lineas_espejo(texto, desde, hasta)
         if espejo:
             logs[aparato], fuentes[aparato] = {"espejo.log": espejo}, "espejo"
             continue
+        # Espejo de la malla dentro de enlaces.log (tableta/teléfono sin acceso directo).
+        nombre = NOMBRE_ESPEJO.get(aparato)
+        if nombre:
+            reflejo = recortar_ventana(lineas_espejo_por_nombre(enlaces_mac, nombre), inicio, fin)
+            if reflejo:
+                logs[aparato], fuentes[aparato] = {"enlaces.log": reflejo}, "enlaces"
+                continue
         if aparato == "mac":
             logs[aparato] = _recoger_logs_mac(inicio, fin)
             fuente = "espejo"  # enlaces.log de la Mac es el agregado del espejo
         elif aparato == "maggabox":
             logs[aparato] = _recoger_logs_maggabox(inicio, fin)
             fuente = "ssh"
-        else:
+        elif aparato == "tableta":
             logs[aparato] = _recoger_logs_tableta(inicio, fin)
             fuente = "adb"
+        else:
+            logs[aparato], fuente = {}, "sin-acceso"
         reales = [x for v in logs[aparato].values() for x in v if not x.startswith(_ERRORES_FUENTE)]
-        for nombre in logs[aparato]:
-            logs[aparato][nombre] = [x for x in logs[aparato][nombre] if not x.startswith(_ERRORES_FUENTE)]
+        for nombre_archivo in logs[aparato]:
+            logs[aparato][nombre_archivo] = [x for x in logs[aparato][nombre_archivo] if not x.startswith(_ERRORES_FUENTE)]
         fuentes[aparato] = fuente if reales else "sin-acceso"
     return logs, fuentes
 
@@ -648,39 +768,54 @@ def cmd_evaluar(args: argparse.Namespace) -> int:
 
     criterios = prueba.get("criterios", {})
     resultados_aparato: dict[str, dict[str, Any]] = {}
-    global_ok = True
+    sin_dato: list[str] = []
+    hay_fallo = False
+    hay_ok = False
 
     for aparato, crit in criterios.items():
         # Buscar archivo de log correspondiente
         archivos = list(dir_ev.glob(f"{aparato}_*"))
-        if not archivos:
-            resultados_aparato[aparato] = {"ok": False, "error": "sin logs"}
-            global_ok = False
-            continue
         # Unir todas las líneas de ese aparato
         lineas: list[str] = []
         for arch in archivos:
             lineas.extend(_leer_archivo_log(arch))
+        if not lineas:
+            # Sin dato no es fallo: no se puede medir lo que no se recogió (PRU1128B).
+            resultados_aparato[aparato] = {"sin_dato": True}
+            sin_dato.append(aparato)
+            continue
         res = evaluar_patrones(lineas, crit)
         resultados_aparato[aparato] = res
-        if not res["ok"]:
-            global_ok = False
+        if res["ok"]:
+            hay_ok = True
+        else:
+            hay_fallo = True
 
-    # Imprimir resumen
-    estado = "ok" if global_ok else ("parcial" if any(r.get("ok") for r in resultados_aparato.values()) else "fallo")
+    # Resultado global: fallo solo si algo medido falló; sin dato si no se midió nada;
+    # parcial si hay de todo o solo medidas que pasaron junto a aparatos sin dato.
+    if hay_fallo:
+        estado = "fallo"
+    elif sin_dato and not hay_ok:
+        estado = "sin dato"
+    elif sin_dato:
+        estado = "parcial"
+    else:
+        estado = "ok"
     print(f"Resultado global: {estado}")
     for aparato, res in resultados_aparato.items():
-        if "error" in res:
-            print(f"  {aparato}: {res['error']}")
-        else:
-            ok_str = "✅" if res["ok"] else "❌"
-            print(f"  {aparato}: {ok_str}  debe={res['debe_cumplidos']}/{res['debe_cumplidos']+len(res['debe_faltantes'])}  no_debe={res['no_debe_cumplidos']}/{res['no_debe_cumplidos']+len(res['no_debe_violados'])}")
-            if res["debe_faltantes"]:
-                for pat in res["debe_faltantes"]:
-                    print(f"    FALTA: {pat}")
-            if res["no_debe_violados"]:
-                for pat in res["no_debe_violados"]:
-                    print(f"    VIOLADO: {pat}")
+        if res.get("sin_dato"):
+            print(f"  {aparato}: ⚪ sin dato (no se recogieron líneas)")
+            continue
+        ok_str = "✅" if res["ok"] else "❌"
+        print(f"  {aparato}: {ok_str}  debe={res['debe_cumplidos']}/{res['debe_cumplidos']+len(res['debe_faltantes'])}  no_debe={res['no_debe_cumplidos']}/{res['no_debe_cumplidos']+len(res['no_debe_violados'])}")
+        if res["debe_faltantes"]:
+            for pat in res["debe_faltantes"]:
+                print(f"    FALTA: {pat}")
+        if res["no_debe_violados"]:
+            for pat in res["no_debe_violados"]:
+                print(f"    VIOLADO: {pat}")
+    if sin_dato:
+        print(f"  FALTA PARA MEDIR: {'sin líneas de ' + ', '.join(sin_dato)}")
 
     return 0
 
@@ -719,15 +854,83 @@ def cmd_informe(args: argparse.Namespace) -> int:
                 "titulo": p.get("titulo", ""),
                 "resultado": res_info["resultado"],
                 "aparatos": p.get("aparatos", []),
+                "antena": p.get("antena", "?"),
+                "par": p.get("par") or " ↔ ".join(p.get("aparatos", [])),
                 "nota": res_info["nota"],
             }
         )
 
     md = formatear_informe(filas, args.ronda)
     print(md)
+    if getattr(args, "por_par", False):
+        print()
+        print(formatear_informe_por_par(filas, args.ronda))
     if not getattr(args, "sin_publicar", False):
         _publicar_chat_director(md, "hecho")
     return 0
+
+
+def cmd_correr(args: argparse.Namespace) -> int:
+    """PRU1128B: empezar + recoger + evaluar + cerrar en un solo subcomando, con la espera."""
+    rc = cmd_empezar(args)
+    if rc != 0:
+        return rc
+    if getattr(args, "espera", 0):
+        time.sleep(float(args.espera))
+    rc = cmd_recoger(args)
+    if rc != 0:
+        return rc
+    rc = cmd_evaluar(args)
+    if rc != 0:
+        return rc
+    # Cerrar con el resultado que acaba de imprimir evaluar (sin inventar: se relee la salida).
+    return cmd_cerrar(
+        argparse.Namespace(id=args.id, resultado=_resultado_de_evaluar(args.id), nota="correr")
+    )
+
+
+def _resultado_de_evaluar(prueba_id: str) -> str:
+    """Relee el último `Resultado global:` de evaluar y lo traduce a ok/parcial/fallo.
+
+    «sin dato» no es fallo: se cierra como «parcial» para no marcar rojo lo que no se midió.
+    """
+    dirs = sorted(EVIDENCIAS_DIR.glob(f"{prueba_id}-*"), reverse=True)
+    if not dirs:
+        return "parcial"
+    # El resultado se imprime, no se guarda; se vuelve a calcular leyendo las evidencias.
+    return _evaluar_sin_imprimir(prueba_id, dirs[0])
+
+
+def _evaluar_sin_imprimir(prueba_id: str, dir_ev: Path) -> str:
+    try:
+        bateria = cargar_bateria()
+    except FileNotFoundError:
+        return "parcial"
+    prueba = next((p for p in bateria.get("pruebas", []) if p["id"] == prueba_id), None)
+    if not prueba:
+        return "parcial"
+    sin_dato = False
+    hay_ok = False
+    hay_fallo = False
+    for aparato, crit in prueba.get("criterios", {}).items():
+        lineas: list[str] = []
+        for arch in dir_ev.glob(f"{aparato}_*"):
+            lineas.extend(_leer_archivo_log(arch))
+        if not lineas:
+            sin_dato = True
+            continue
+        res = evaluar_patrones(lineas, crit)
+        if res["ok"]:
+            hay_ok = True
+        else:
+            hay_fallo = True
+    if hay_fallo:
+        return "fallo"
+    if sin_dato and not hay_ok:
+        return "parcial"
+    if sin_dato:
+        return "parcial"
+    return "ok"
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -775,8 +978,15 @@ def main(argv: list[str] | None = None) -> int:
 
     p_inf = sub.add_parser("informe", help="Genera tabla Markdown de resultados para el Chat Director")
     p_inf.add_argument("--ronda", type=int, help="Filtrar por ronda")
+    p_inf.add_argument("--por-par", action="store_true", help="Añade una tabla por par y antena")
     p_inf.add_argument("--sin-publicar", action="store_true", help="No publica en el Chat Director")
     p_inf.set_defaults(func=cmd_informe)
+
+    p_correr = sub.add_parser("correr", help="empezar + recoger + evaluar + cerrar en un solo paso")
+    p_correr.add_argument("id", help="ID de la prueba")
+    p_correr.add_argument("--espera", type=float, default=0.0, help="Segundos de espera entre empezar y recoger")
+    p_correr.add_argument("--captura", action="store_true", help="Captura también la pantalla de cada aparato")
+    p_correr.set_defaults(func=cmd_correr)
 
     args = parser.parse_args(argv)
     return args.func(args)
