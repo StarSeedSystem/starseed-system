@@ -219,6 +219,83 @@ pub async fn nfc_escribir_etiqueta(app: AppHandle, tarjeta_b64: String) -> bool 
     false
 }
 
+// ───────────────── Aparatos personales: OOB Bluetooth (§10) ─────────────────
+// El registro NDEF de emparejamiento trae la dirección del aparato. Se analiza aquí para que
+// Kotlin y la web compartan el mismo formato; la decisión de conectar la toma `aparatos-personales.ts`.
+
+pub const MIME_OOB_EP: &str = "application/vnd.bluetooth.ep.oob";
+pub const MIME_OOB_LE: &str = "application/vnd.bluetooth.le.oob";
+
+#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+pub struct AparatoOob {
+    pub tipo: String,
+    pub direccion: String,
+    pub clase: Option<u32>,
+    pub rol_le: Option<String>,
+    pub confirmacion: bool,
+    pub randomizador: bool,
+}
+
+fn direccion_oob(bytes: &[u8]) -> Option<String> {
+    if bytes.len() < 6 || bytes[..6].iter().all(|b| *b == 0) || bytes[..6].iter().all(|b| *b == 0xff) {
+        return None;
+    }
+    Some(bytes[..6].iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(":"))
+}
+
+fn longitud_oob(declarada: u16, resto: usize, total: usize) -> bool {
+    declarada == 0 || declarada as usize == resto || declarada as usize == total
+}
+
+pub fn analizar_oob(mime: &str, cuerpo: &[u8]) -> Result<AparatoOob, String> {
+    match mime {
+        MIME_OOB_EP => {
+            if cuerpo.len() < 11 {
+                return Err("OOB clásico incompleto".into());
+            }
+            let declarada = u16::from_le_bytes([cuerpo[0], cuerpo[1]]);
+            if !longitud_oob(declarada, cuerpo.len() - 2, cuerpo.len()) {
+                return Err("longitud OOB clásico incoherente".into());
+            }
+            let direccion = direccion_oob(&cuerpo[2..8]).ok_or("dirección Bluetooth inválida")?;
+            let clase = cuerpo[8] as u32 | (cuerpo[9] as u32) << 8 | (cuerpo[10] as u32) << 16;
+            Ok(AparatoOob {
+                tipo: "ep".into(),
+                direccion,
+                clase: Some(clase),
+                rol_le: None,
+                confirmacion: cuerpo.len() >= 27,
+                randomizador: cuerpo.len() >= 43,
+            })
+        }
+        MIME_OOB_LE => {
+            if cuerpo.len() < 9 {
+                return Err("OOB de baja energía incompleto".into());
+            }
+            let declarada = u16::from_le_bytes([cuerpo[1], cuerpo[2]]);
+            if !longitud_oob(declarada, cuerpo.len() - 3, cuerpo.len()) {
+                return Err("longitud OOB LE incoherente".into());
+            }
+            let direccion = direccion_oob(&cuerpo[3..9]).ok_or("dirección Bluetooth inválida")?;
+            let rol = match cuerpo[0] {
+                0 => "solo_periferico",
+                1 => "solo_central",
+                2 => "ambos",
+                _ => "ninguno",
+            };
+            Ok(AparatoOob {
+                tipo: "le".into(),
+                direccion,
+                clase: None,
+                rol_le: Some(rol.into()),
+                confirmacion: cuerpo.len() >= 25,
+                randomizador: cuerpo.len() >= 41,
+            })
+        }
+        _ => Err("el registro no es de emparejamiento Bluetooth".into()),
+    }
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;
@@ -259,5 +336,46 @@ mod pruebas {
         assert!(peticion_json(1, "escribir", None).is_err() && peticion_json(1, "escribir", Some("")).is_err());
         assert!(peticion_json(1, "iniciar", Some(&"A".repeat(2000))).is_err());
         assert!(peticion_json(1, "iniciar", Some(&"A".repeat(1368))).is_ok(), "1 KB en base64 cabe");
+    }
+
+    fn oob_ep(extra: usize) -> Vec<u8> {
+        let mut v = vec![0u8; 11 + extra];
+        let declarada = (v.len() - 2) as u16;
+        v[0..2].copy_from_slice(&declarada.to_le_bytes());
+        v[2..8].copy_from_slice(&[0x11, 0x22, 0x33, 0x44, 0x55, 0x66]);
+        v[8..11].copy_from_slice(&[0x04, 0x18, 0x00]);
+        v
+    }
+
+    fn oob_le(rol: u8) -> Vec<u8> {
+        let mut v = vec![0u8; 9];
+        v[0] = rol;
+        let declarada = (v.len() - 3) as u16;
+        v[1..3].copy_from_slice(&declarada.to_le_bytes());
+        v[3..9].copy_from_slice(&[0x11, 0x22, 0x33, 0x44, 0x55, 0x66]);
+        v
+    }
+
+    #[test]
+    fn analiza_el_oob_clasico_y_el_de_baja_energia() {
+        let ep = analizar_oob(MIME_OOB_EP, &oob_ep(32)).unwrap();
+        assert_eq!((ep.tipo.as_str(), ep.direccion.as_str(), ep.clase), ("ep", "11:22:33:44:55:66", Some(0x001804)));
+        assert!(ep.confirmacion && ep.randomizador && ep.rol_le.is_none());
+        let le = analizar_oob(MIME_OOB_LE, &oob_le(2)).unwrap();
+        assert_eq!((le.tipo.as_str(), le.direccion.as_str(), le.rol_le.as_deref()), ("le", "11:22:33:44:55:66", Some("ambos")));
+        assert!(!le.confirmacion && !le.randomizador);
+    }
+
+    #[test]
+    fn rechaza_oob_ajeno_incompleto_o_con_direccion_invalida() {
+        assert!(analizar_oob("application/vnd.starseed.neurona", &oob_ep(0)).is_err());
+        assert!(analizar_oob(MIME_OOB_EP, &oob_ep(0)[..8]).is_err());
+        assert!(analizar_oob(MIME_OOB_LE, &oob_le(0)[..7]).is_err());
+        let mut ceros = oob_ep(0);
+        ceros[2..8].fill(0);
+        assert!(analizar_oob(MIME_OOB_EP, &ceros).is_err());
+        let mut difusion = oob_ep(0);
+        difusion[2..8].fill(0xff);
+        assert!(analizar_oob(MIME_OOB_EP, &difusion).is_err());
     }
 }
