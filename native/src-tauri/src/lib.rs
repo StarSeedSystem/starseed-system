@@ -122,6 +122,10 @@ mod enlace_wifi_macos;
 mod arranque_linux_logica;
 #[cfg(target_os = "linux")]
 mod arranque_linux;
+// LNX1128A: icono, nombre y .desktop en Linux, y reapertura correcta tras actualizar.
+mod escritorio_linux_logica;
+#[cfg(target_os = "linux")]
+mod escritorio_linux;
 // (LNX1118WA) Limpieza de entorno para procesos hijos lanzados desde AppImage en Linux.
 mod entorno_hijos;
 mod faro;
@@ -457,6 +461,10 @@ mod actualizacion {
             );
         } else {
             marcar_pendiente_reinicio(&app, false);
+            // LNX1128A: actualización instalada sin la persona delante. Al volver, sigue en
+            // segundo plano (si así arranca) y deja un aviso que abre la ventana con un clic.
+            #[cfg(target_os = "linux")]
+            crate::escritorio_linux::anotar_reapertura(&app, false, Some(&version));
             crate::instancia_unica::soltar();
             crate::servidor_local::apagar();
             app.restart(); // no retorna (reinicia el proceso).
@@ -632,6 +640,9 @@ async fn check_update(app: tauri::AppHandle) -> Result<String, String> {
 fn reiniciar_para_actualizar(app: tauri::AppHandle) {
     #[cfg(desktop)]
     {
+        // LNX1128A: la persona pulsó «Reiniciar ahora»; al volver, la ventana debe abrirse.
+        #[cfg(target_os = "linux")]
+        escritorio_linux::anotar_reapertura(&app, true, None);
         instancia_unica::soltar();
         servidor_local::apagar();
         app.restart();
@@ -799,6 +810,9 @@ pub fn run() {
     // LNX1118WC: configurar DMABUF antes de crear el primer webview en Linux.
     #[cfg(target_os = "linux")]
     arranque_linux::configurar_dmabuf_si_hace_falta();
+    // LNX1128A: nombre y clase WM estables antes de que exista ninguna ventana.
+    #[cfg(target_os = "linux")]
+    escritorio_linux::preparar_entorno();
     let mut builder = tauri::Builder::default();
 
     // Autostart + Updater: SOLO escritorio (en móvil ni compilan; ver Cargo.toml
@@ -903,6 +917,10 @@ pub fn run() {
                 // (SEG1111U) Si «acceso al equipo» está dado, su aviso vuelve a la barra de menús/bandeja.
                 acceso_equipo::iniciar(app.handle());
             }
+            // LNX1128A: icono, .desktop y reapertura. Va DESPUÉS de segundo_plano::iniciar para poder
+            // abrir la ventana si la actualización la pidió la persona (aunque el arranque sea automático).
+            #[cfg(target_os = "linux")]
+            escritorio_linux::iniciar(app.handle());
 
             // NEU1125A-d1: Verificación de identidad del aparato al arranque
             // Si la huella guardada no es la de este aparato, NO se adopta nada solo:
