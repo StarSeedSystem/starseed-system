@@ -50,6 +50,7 @@ import { SoloFueraDeConsola, SoloFueraDeMinima } from "@/components/layout/solo-
 import { IndicadorCargaGlobal } from "@/components/layout/indicador-carga-global";
 import { BandaControl } from "@/components/control-remoto/banda-control"; // ORD1114P
 import { AnfitrionControl } from "@/components/control-remoto/anfitrion-control"; // UNI1115M
+import { LimiteDeFallo } from "@/components/sistema/limite-de-fallo"; // SEN1128
 // Paleta de comandos global (Cmd/Ctrl+K): buscar y saltar a cualquier app o
 // página del OS + acciones rápidas. Hermana de {children} (no lo envuelve,
 // igual que el resto de la chrome global) para estar disponible en TODAS las
@@ -399,9 +400,9 @@ export default function RootLayout({
                         <SideCurtains />
                         <IndicadorCargaGlobal />
                         {/* ORD1114P · banda de «Control entre mis neuronas» y del modo de pruebas de llamadas */}
-                        <BandaControl />
+                        <LimiteDeFallo seccion="global/banda-control" variante="invisible"><BandaControl /></LimiteDeFallo>
                         {/* UNI1115M · host de las ventanas de control remoto: montado una vez, sobrevive a los cambios de sección */}
-                        <AnfitrionControl />
+                        <LimiteDeFallo seccion="global/anfitrion-control" variante="invisible"><AnfitrionControl /></LimiteDeFallo>
 
                         <SoloFueraDeMinima><OmniDock /></SoloFueraDeMinima>
                         {/* Detección automática de entorno: medios + cuentas de este
@@ -436,9 +437,9 @@ export default function RootLayout({
                         {/* Notificaciones/popups de apps (J-1): persiste avisos de apps en el centro + valida iframes; pinta popups apilables. */}
                         <AppNotifyBridge />
                         <AppPopupHost />
-                        <AvisosMensajesMount />
+                        <LimiteDeFallo seccion="global/avisos-mensajes" variante="invisible"><AvisosMensajesMount /></LimiteDeFallo>
                         {/* DIR1125N: señales y control remoto en el Centro de notificaciones, desde cualquier área. */}
-                        <RegistroSenalesControlMount />
+                        <LimiteDeFallo seccion="global/registro-senales-control" variante="invisible"><RegistroSenalesControlMount /></LimiteDeFallo>
                         {/* Auto-actualización de la Biblioteca (J-2): aplica solas las actualizaciones si el usuario lo activó. */}
                         <AutoUpdateWatcher />
                         <PaginaVivaMontaje />
