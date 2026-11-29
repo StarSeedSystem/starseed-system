@@ -203,6 +203,47 @@ pub fn servidor_local_buscar(webview: tauri::Webview) -> Result<String, String> 
     Ok("Buscando la web nueva…".into())
 }
 
+/// (AUT1129) Para el vigía de la web (`vigia_web.rs`): la entrada del servidor local (la misma que al arrancar: pone
+/// la cookie del pase y va a `/`) SOLO si el servidor sirve ahora y la ventana principal está en él. En cualquier otro
+/// momento (arrancando, relevo en curso, web publicada, página de arranque) `None`: no se espera latido.
+pub fn destino_recuperacion(app: &AppHandle) -> Option<tauri::Url> {
+    let (fase, puerto) = interno().estado.lock().ok().map(|e| (e.fase.clone(), e.puerto))?;
+    let puerto = puerto.filter(|_| fase == "local")?;
+    if !ventana_en_local(app, puerto) {
+        return None;
+    }
+    tauri::Url::parse(&l::url_entrada(puerto, &interno().pase, "/")).ok()
+}
+
+/// (AUT1129) RAM total del equipo en MB (una vez por arranque; None si el sistema no la dice).
+fn ram_total_mb() -> Option<u64> {
+    static RAM: OnceLock<Option<u64>> = OnceLock::new();
+    *RAM.get_or_init(|| {
+        #[cfg(target_os = "linux")]
+        {
+            return std::fs::read_to_string("/proc/meminfo").ok().and_then(|t| crate::vigia_web_logica::ram_de_meminfo(&t));
+        }
+        #[cfg(target_os = "macos")]
+        {
+            return Command::new("/usr/sbin/sysctl")
+                .args(["-n", "hw.memsize"])
+                .output()
+                .ok()
+                .and_then(|o| crate::vigia_web_logica::ram_de_bytes(&String::from_utf8_lossy(&o.stdout)));
+        }
+        #[cfg(windows)]
+        {
+            return crate::disco::orden("powershell")
+                .args(["-NoProfile", "-Command", "(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory"])
+                .output()
+                .ok()
+                .and_then(|o| crate::vigia_web_logica::ram_de_bytes(&String::from_utf8_lossy(&o.stdout)));
+        }
+        #[allow(unreachable_code)]
+        None
+    })
+}
+
 /// ¿Se está cerrando la app? (lo mira el vigía de las capas).
 pub fn apagando() -> bool {
     interno().apagando.load(Ordering::SeqCst)
@@ -480,7 +521,12 @@ fn lanzar_y_esperar(
 
     let firma = l::firma_nueva();
     let mut cmd = Command::new(&rutas.node);
-    cmd.arg(&rutas.script).current_dir(&rutas.dir).stdin(Stdio::piped());
+    // (AUT1129) Tope del montón de V8 según la RAM del equipo (vigia_web_logica::limite_monton_mb). Va como argumento
+    // del Node (NODE_OPTIONS se quita del entorno a propósito) y vale para el `server.js` que el envoltorio carga en el
+    // mismo proceso.
+    let ram = ram_total_mb();
+    let monton = crate::vigia_web_logica::arg_monton(ram);
+    cmd.arg(&monton).arg(&rutas.script).current_dir(&rutas.dir).stdin(Stdio::piped());
     for v in l::ENTORNO_QUITAR {
         cmd.env_remove(v);
     }
@@ -501,7 +547,15 @@ fn lanzar_y_esperar(
         // CREATE_NO_WINDOW: que el Node no abra una consola negra.
         cmd.creation_flags(0x0800_0000);
     }
-    escribir_registro(registro, &format!("[servidor-local] lanzando {} en {}", rutas.node.display(), l::origen_local(puerto)));
+    escribir_registro(
+        registro,
+        &format!(
+            "[servidor-local] lanzando {} en {} ({monton}, ram={} MB)",
+            rutas.node.display(),
+            l::origen_local(puerto),
+            ram.map(|r| r.to_string()).unwrap_or_else(|| "?".into())
+        ),
+    );
     let mut hijo = cmd.spawn().map_err(|e| fallo_entorno(format!("No se pudo lanzar el Node de la app: {e}")))?;
     let mut entrada = hijo.stdin.take();
     // (SEG1107A) El pase de la ventana, primera línea de la entrada estándar (que sigue abierta:

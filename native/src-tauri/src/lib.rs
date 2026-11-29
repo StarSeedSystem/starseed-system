@@ -170,6 +170,10 @@ mod serie;
 // la app de escritorio de StarSeed OS abre su propio servidor en 127.0.0.1 y funciona sin internet.
 #[cfg(desktop)]
 mod servidor_local;
+// (AUT1129) Vigía del contenido web: latido de la página, recarga si muere o se cuelga (Linux: señal de WebKitGTK).
+mod vigia_web;
+#[cfg_attr(not(desktop), allow(dead_code))]
+mod vigia_web_logica;
 #[cfg(any(desktop, all(target_os = "android", starseed_servidor_android)))]
 #[cfg_attr(not(desktop), allow(dead_code))]
 mod servidor_local_logica;
@@ -917,6 +921,13 @@ pub fn run() {
             // Servidor local de StarSeed OS (solo escritorio; Nexus y Café siguen con su web).
             #[cfg(desktop)]
             servidor_local::iniciar(app.handle());
+            // (AUT1129) Si la página de la ventana muere o se cuelga, se recarga sola (tope: 3 en 10 min).
+            #[cfg(desktop)]
+            {
+                if nativa::es_starseed_os(app.handle()) {
+                    vigia_web::iniciar(app.handle());
+                }
+            }
             #[cfg(all(target_os = "android", starseed_servidor_android))]
             servidor_local_android::iniciar(app.handle());
 #[cfg(desktop)]
@@ -1074,6 +1085,7 @@ macro_rules! registrar_comandos {
                 control_pantalla::control_pantalla_cuadro,
                 control_pantalla::control_pantalla_parar,
                 banco_latido::banco_latido_activar, // PENA1
+                vigia_web::web_latido, // AUT1129
                 // (PTA1108B) Proxy de la puerta de internet: webview (macOS 14+, Android) y descargas de Rust.
                 puerta_proxy::puerta_proxy_local,
                 puerta_proxy::puerta_proxy_estado,
