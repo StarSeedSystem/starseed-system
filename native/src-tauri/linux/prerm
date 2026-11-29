@@ -1,16 +1,20 @@
 #!/bin/sh
-# prerm · Desinstala starseed-ayudante y su regla sudoers (TRM1125H)
+# prerm · Desinstala starseed-ayudante y su regla sudoers (TRM1128B)
 # Se ejecuta antes de desinstalar el paquete .deb/.rpm.
 # Idempotente: se puede ejecutar varias veces sin efectos adversos.
+# Quita la regla sudoers y el binario; los datos del usuario se conservan en una
+# desinstalación normal (remove) y solo se purgan si el administrador lo decide.
+# Las rutas admiten variables de entorno para poder probar el guion en seco.
 
 set -eu
 
-readonly AYUDANTE_DESTINO="/usr/local/sbin/starseed-ayudante"
-readonly SUDOERS_ARCHIVO="/etc/sudoers.d/starseed-ayudante"
-readonly LOG_DIR="/var/log/starseed-ayudante"
-readonly CONFIG_DIR="/etc/starseed"
-readonly ALMACENES_AUTORIZADOS="${CONFIG_DIR}/almacenes-autorizados.json"
-readonly VERSION_ARCHIVO="${CONFIG_DIR}/version"
+AYUDANTE_DESTINO="${AYUDANTE_DESTINO:-/usr/local/sbin/starseed-ayudante}"
+SUDOERS_ARCHIVO="${SUDOERS_ARCHIVO:-/etc/sudoers.d/starseed-ayudante}"
+LOG_DIR="${STARSEED_AYUDANTE_LOG_DIR:-/var/log/starseed-ayudante}"
+CONFIG_DIR="${STARSEED_AYUDANTE_CONFIG_DIR:-/etc/starseed}"
+RUN_DIR="${STARSEED_AYUDANTE_RUN_DIR:-/run/starseed-ayudante}"
+ALMACENES_AUTORIZADOS="${CONFIG_DIR}/almacenes-autorizados.json"
+VERSION_ARCHIVO="${CONFIG_DIR}/version"
 
 msg() { echo "[PRERM] $*"; }
 err() { echo "[PRERM ERROR] $*" >&2; }
@@ -41,12 +45,12 @@ fi
 # Limpiar directorios de runtime (solo si están vacíos)
 # ──────────────────────────────────────────────────────────────
 
-if [ -d "/run/starseed-ayudante" ]; then
-    if [ -z "$(ls -A /run/starseed-ayudante 2>/dev/null)" ]; then
-        msg "Eliminando directorio /run/starseed-ayudante (vacío)..."
-        rmdir /run/starseed-ayudante 2>/dev/null || true
+if [ -d "${RUN_DIR}" ]; then
+    if [ -z "$(ls -A "${RUN_DIR}" 2>/dev/null)" ]; then
+        msg "Eliminando directorio ${RUN_DIR} (vacío)..."
+        rmdir "${RUN_DIR}" 2>/dev/null || true
     else
-        msg "Directorio /run/starseed-ayudante no vacío, se conserva"
+        msg "Directorio ${RUN_DIR} no vacío, se conserva"
     fi
 fi
 
