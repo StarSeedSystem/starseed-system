@@ -13,6 +13,7 @@ const MOVIL = "659d5e03-bbbb-4000-8000-000000000002";
 const CLAVE_HUELLA_REVISION = "starseed.neuron.huella-revision.v1";
 
 const mover = vi.hoisted(() => vi.fn(async () => ({ ok: true, anterior: "", nueva: "" })));
+const guardarId = vi.hoisted(() => vi.fn(async (id: string): Promise<Record<string, unknown>> => ({ estado: "reservado", visible: id })));
 const aparatoDeEsteMedio = vi.hoisted(() => vi.fn(async () => ({
   v: 1,
   equipo: "Samsung Galaxy Tab S9",
@@ -23,6 +24,8 @@ const aparatoDeEsteMedio = vi.hoisted(() => vi.fn(async () => ({
 vi.mock("@/lib/neurons/neurons", () => ({
   NEURON_EVENT: "starseed:neurons",
   cambiarNeuronaDeEsteAparato: mover,
+  guardarIdUnicoEsteAparato: guardarId,
+  comprobarIdLibreEsteAparato: vi.fn(async () => "desconocido"),
   nombreEsteAparato: () => "Tableta de Maggasukha",
   renombrarEsteAparato: vi.fn(async () => true),
   resolverAliasEsteMedio: () => TABLET,
@@ -152,5 +155,19 @@ it("muestra el camino recomendado: crear neurona nueva con nombre propuesto edit
       await screen.findByText(/Neurona de este aparato/);
       expect(screen.queryByText(/Este aparato es nuevo/)).not.toBeInTheDocument();
     });
+  });
+  it("NEU1128C · el ID del panel se reserva en la red: ocupado no se guarda y se dice en el campo", async () => {
+    window.localStorage.removeItem("starseed.aparato.id-unico.v1");
+    guardarId.mockImplementationOnce(async (id: string) => ({ estado: "ocupado", visible: id, mensaje: "Ese ID ya lo usa otro aparato de la red", sugerencias: ["maggapixel-01-ab"] }));
+    pintar();
+    await screen.findByText(/Neurona de este aparato/);
+    const campo = screen.getByLabelText("ID único");
+    await userEvent.clear(campo);
+    await userEvent.type(campo, "maggapixel-01");
+    await userEvent.click(screen.getByRole("button", { name: /Guardar nombre/ }));
+    expect(await screen.findByText(/Ese ID ya lo usa otro aparato de la red/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "maggapixel-01-ab" })).toBeInTheDocument();
+    expect(guardarId).toHaveBeenCalledWith("maggapixel-01");
+    expect(campo).toHaveValue("maggapixel-01");
   });
 });
