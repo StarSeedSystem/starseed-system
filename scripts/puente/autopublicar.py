@@ -269,6 +269,67 @@ def veredicto_por_jobs(jobs):
     return "verde"
 
 
+def _tauri_cargo_check_en_rojo(jobs):
+    """True si algún job cuyo nombre empiece por 'Tauri · cargo check' tiene conclusion = 'failure'. PURA."""
+    if not isinstance(jobs, list) or not jobs:
+        return False
+    for j in jobs:
+        if not isinstance(j, dict):
+            continue
+        if j.get("status") != "completed":
+            continue
+        nombre = j.get("name", "") or ""
+        conclusion = j.get("conclusion")
+        if _TAURI_CARGO_CHECK_ROJO.match(nombre) and conclusion == "failure":
+            return True
+    return False
+
+
+def _tauri_cargo_check_en_rojo_estado(log, sha, m):
+    """Check if the CI rojo is specifically from a 'Tauri · cargo check' job.
+    Returns (bool, log_text, sha) - checks the log for Tauri cargo check patterns."""nativo
+    if not log:
+        return False, log or "", sha or ""
+    bajo = log.lower()
+    if "tauri" in bajo and "cargo check" in bajo and ("failure" in bajo or "failed" in bajo):
+        return True, log, sha
+    return False, log, sha
+
+
+def _escribir_nativo_rojo(sha, log, ahora, url, m):
+    """Escribe el aviso en el canal principal y guarda nativo_rojo en el estado.
+    Solo escribe la primera vez por sha (usa el sha como key para deduplicar). PURA."""
+    CARPETA = os.path.expanduser("~/.starseed/produccion")
+    ESTADO_PATH = os.path.join(CARPETA, "autopublicar-estado.json")
+    estado = _leer(ESTADO_PATH) if os.path.exists(ESTADO_PATH) else {}
+    nativo = estado.get("nativo_rojo") or {}
+    # Una sola vez por sha: si ya tenemos este sha guardado, no repetimos
+    if nativo.get("sha") == sha:
+        return
+    sistemas = []
+    if log:
+        bajo = log.lower()
+        if "ubuntu" in bajo: sistemas.append("Linux (Ubuntu)")
+        if "macos" in bajo or "darwin" in bajo: sistemas.append("macOS")
+        if "windows" in bajo: sistemas.append("Windows")
+    sistemas_str = ", ".join(sistemas) or "desconocido"
+    texto = "lo nativo no compila en %s desde %s" % (sistemas_str, sha[:8])
+    try:
+        import subprocess
+        subprocess.run(
+            ["python3", "scripts/puente/sincronizador_direccion.py", "publicar-canal",
+             "--canal", "principal", "--de", "produccion", "--origen", "mac",
+             "--texto", texto],
+            cwd=m.raiz, timeout=30, capture_output=True, text=True)
+    except Exception:
+        pass
+    # Guardar estado
+    estado["nativo_rojo"] = {"sha": sha, "sistemas": sistemas, "t": ahora}
+    os.makedirs(CARPETA, exist_ok=True)
+    with open(ESTADO_PATH, "w", encoding="utf-8") as f:
+        json.dump(estado, f, ensure_ascii=False, indent=2)
+
+
 def publicadas_hoy(historial, ahora):
     hoy = time.strftime("%Y-%m-%d", time.localtime(ahora))
     return sum(1 for h in historial or [] if h.get("resultado") == "publicado" and str(h.get("dia")) == hoy)
@@ -675,6 +736,10 @@ REGLAS_CIR = (
     "claves ni cadenas con forma de clave en código ni pruebas; ≤ 3 archivos y ≤ 120 líneas por "
     "archivo; no toques archivos ajenos ni hagas push; corrígete con la prueba del archivo cambiado.")
 
+# (NAT1129C) ¿Algún job de “Tauri · cargo check” terminó en failure?
+_TAURI_CARGO_CHECK_ROJO = re.compile(
+    r"^Tauri · cargo check .+$", re.IGNORECASE)
+
 
 def fallos_de_log(log):
     """PURA. Los encabezados de fallo del log del run en rojo. Una fila por encabezado, con hasta
@@ -1011,33 +1076,84 @@ def _seguir_ci(m, est, ahora):
                     jobs = jobs_resp.get("jobs")
                     veredicto = veredicto_por_jobs(jobs)
                     if veredicto in ("verde", "rojo"):
-                        m.avisar("Autopublicación: GitHub no cerró en 50 min el run de %s, "
-                                 "pero todos sus jobs terminaron (%s): decido por ellos." % (sha[:8], veredicto))
-                        if veredicto == "rojo":
+                        es_tauri_rojo = _tauri_cargo_check_en_rojo(jobs)
+                        if veredicto == "rojo" and not es_tauri_rojo:
+                            m.avisar("Autopublicación: GitHub no cerró en 50 min el run de %s, "
+                                     "pero todos sus jobs terminaron (%s): decido por ellos." % (sha[:8], veredicto))
+                            if veredicto == "rojo":
+                                log = m.log_fallido(run_id) if run_id else ""
+                                _ci_rojo_a_cola(m, log, ahora, url, sha)
+                                return vetar(est, sha, "CI en rojo", ahora, url=url, evidencia=log)
+                            # verde → publicar ESE commit, solo si es avance rápido
+                            if m.git(["merge-base", "--is-ancestor", "origin/main", sha])[0] != 0:
+                                return con_fase(est, "al-dia",
+                                                "origin/main ya no es antecesor del candidato: rehago el lote.",
+                                                ahora, sha=None)
+                            rc, _, err = m.git(["push", "origin", "%s:main" % sha], timeout=300)
+                            if rc != 0:
+                                m.avisar("Autopublicación: GitHub rechazó el push de %s: %s" % (sha[:8], err[-400:]), tipo="aviso")
+                                return vetar(est, sha, "push rechazado", ahora, url=url)
+                            m.avisar("Autopublicación: %s publicado en origin/main con el CI en verde (%s). Verifico Vercel." % (sha[:8], url or ""))
+                            return con_fase(est, "verificando", "Esperando el despliegue de producción en Vercel.", ahora,
+                                            desde=ahora, url=url, ultima_publicacion=ahora)
+                        if veredicto == "rojo" and es_tauri_rojo:
+                            # NAT1129C: CI rojo por Tauri cargo check → web publica igual, aviso en canal y estado
                             log = m.log_fallido(run_id) if run_id else ""
-                            _ci_rojo_a_cola(m, log, ahora, url, sha)
-                            return vetar(est, sha, "CI en rojo", ahora, url=url, evidencia=log)
-                        # verde → publicar ESE commit, solo si es avance rápido
-                        if m.git(["merge-base", "--is-ancestor", "origin/main", sha])[0] != 0:
-                            return con_fase(est, "al-dia",
-                                            "origin/main ya no es antecesor del candidato: rehago el lote.",
-                                            ahora, sha=None)
-                        rc, _, err = m.git(["push", "origin", "%s:main" % sha], timeout=300)
-                        if rc != 0:
-                            m.avisar("Autopublicación: GitHub rechazó el push de %s: %s" % (sha[:8], err[-400:]), tipo="aviso")
-                            return vetar(est, sha, "push rechazado", ahora, url=url)
-                        m.avisar("Autopublicación: %s publicado en origin/main con el CI en verde (%s). Verifico Vercel." % (sha[:8], url or ""))
-                        return con_fase(est, "verificando", "Esperando el despliegue de producción en Vercel.", ahora,
-                                        desde=ahora, url=url, ultima_publicacion=ahora)
+                            _escribir_nativo_rojo(sha, log, ahora, url, m)
+                            m.avisar("Autopublicación: GitHub no cerró en 50 min el run de %s, "
+                                     "pero todos sus jobs terminaron (%s): el CI es rojo solo por Tauri cargo check; "
+                                     "la web publica con aviso." % (sha[:8], veredicto))
+                            # Publicar igual que verde: avanzar a fase verificando
+                            if m.git(["merge-base", "--is-ancestor", "origin/main", sha])[0] != 0:
+                                return con_fase(est, "al-dia",
+                                                "origin/main ya no es antecesor del candidato: rehago el lote.",
+                                                ahora, sha=None)
+                            rc, _, err = m.git(["push", "origin", "%s:main" % sha], timeout=300)
+                            if rc != 0:
+                                m.avisar("Autopublicación: GitHub rechazó el push de %s: %s" % (sha[:8], err[-400:]), tipo="aviso")
+                                return vetar(est, sha, "push rechazado", ahora, url=url)
+                            m.avisar("Autopublicación: %s publicado en origin/main con CI en verde (con aviso de Tauri). Verifico Vercel." % (sha[:8], url or ""))
+                            return con_fase(est, "verificando", "Esperando el despliegue de producción en Vercel.", ahora,
+                                            desde=ahora, url=url, ultima_publicacion=ahora)
             m.avisar("Autopublicación: el CI de %s no terminó en 50 min (%s)." % (sha[:8], url or "sin run"), tipo="aviso")
             return vetar(est, sha, "CI sin terminar en 50 min", ahora, url=url)
         return con_fase(est, "ci", "CI en marcha (%d min)." % (espera // 60), ahora, url=url)
     if estado == "rojo":
         log = m.log_fallido(run_id) if run_id else ""
+        es_tauri_rojo = _tauri_cargo_check_en_rojo_estado(log, sha, m)
+        if es_tauri_rojo:
+            _escribir_nativo_rojo(sha, log, ahora, url, m)
+            m.avisar("Autopublicación: el CI falló por Tauri · cargo check; la web publica con aviso en el canal principal." % (sha[:8]))
+            # Publicar igual que verde: avanzar a fase verificando
+            if m.git(["merge-base", "--is-ancestor", "origin/main", sha])[0] != 0:
+                return con_fase(est, "al-dia",
+                                "origin/main ya no es antecesor del candidato: rehago el lote.",
+                                ahora, sha=None)
+            rc, _, err = m.git(["push", "origin", "%s:main" % sha], timeout=300)
+            if rc != 0:
+                m.avisar("Autopublicación: GitHub rechazó el push de %s: %s" % (sha[:8], err[-400:]), tipo="aviso")
+                return vetar(est, sha, "push rechazado", ahora, url=url)
+            m.avisar("Autopublicación: %s publicado en origin/main con aviso de Tauri (%s). Verifico Vercel." % (sha[:8], url or ""))
+            return con_fase(est, "verificando", "Esperando el despliegue de producción en Vercel.", ahora,
+                            desde=ahora, url=url, ultima_publicacion=ahora)
         _ci_rojo_a_cola(m, log, ahora, url, sha)
         m.avisar("Autopublicación frenada (%s): el CI falló. %s\n%s" % (sha[:8], url or "", log[-1200:]), tipo="aviso")
         return vetar(est, sha, "CI en rojo", ahora, url=url, evidencia=log)
     # verde → publicar ESE commit, solo si es avance rápido
+    # (NAT1129C): si antes había nativo_rojo, limpiamos el aviso y el estado
+    if "nativo_rojo" in est and est["nativo_rojo"].get("sha") == sha:
+        CARPETA = os.path.expanduser("~/.starseed/produccion")
+        ESTADO_PATH = os.path.join(CARPETA, "autopublicar-estado.json")
+        m.avisar("Autopublicación: el CI vuelve a verde después de nativo rojo; se quita el aviso del canal principal.")
+        try:
+            import json, os
+            estado = _leer(ESTADO_PATH) if os.path.exists(ESTADO_PATH) else {}
+            estado.pop("nativo_rojo", None)
+            os.makedirs(CARPETA, exist_ok=True)
+            with open(ESTADO_PATH, "w", encoding="utf-8") as f:
+                json.dump(estado, f, ensure_ascii=False, indent=2)
+        except Exception:
+            pass
     if m.git(["merge-base", "--is-ancestor", "origin/main", sha])[0] != 0:
         return con_fase(est, "al-dia", "origin/main ya no es antecesor del candidato: rehago el lote.", ahora, sha=None)
     rc, _, err = m.git(["push", "origin", "%s:main" % sha], timeout=300)

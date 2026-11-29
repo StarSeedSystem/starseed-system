@@ -286,6 +286,55 @@ def decidir_compilar(estado, pet, hechos, ahora):
     return "esperar", "main aún no contiene %s" % pet["sha"][:10], {"hasta": a_iso(ahora + ESPERA_MAX_S)}
 
 
+def _ci_tauri_rojo_o_sin(sha, repo="StarSeedSystem/starseed-system"):
+    """PURA. Para un given sha, revisa el último run de CI en ci.yml.
+    Devuelve (rojo_tauri, sin_ci): 
+      - rojo_tauri: True si algún job 'Tauri · cargo check' tiene conclusion='failure'
+      - sin_ci: True si no hay runs de CI para ese sha"""
+    import subprocess, json
+    try:
+        r = subprocess.run(
+            ["gh", "api", "repos/%s/actions/workflows/ci.yml/runs?head_sha=%s&per_page=5" % (repo, sha)],
+            capture_output=True, text=True, timeout=30)
+        datos = json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else None
+    except Exception:
+        return False, True
+    if not isinstance(datos, dict):
+        return False, True
+    runs = datos.get("workflow_runs") or []
+    if not runs:
+        return False, True
+    # Tomar el run más reciente
+    run = sorted(runs, key=lambda r: r.get("created_at") or "")[-1]
+    run_id = run.get("id")
+    if not run_id:
+        return False, True
+    # Obtener jobs del run
+    try:
+        r2 = subprocess.run(
+            ["gh", "api", "repos/%s/actions/runs/%s/jobs?filter=latest&per_page=50" % (repo, run_id)],
+            capture_output=True, text=True, timeout=30)
+        jobs_data = json.loads(r2.stdout) if r2.returncode == 0 and r2.stdout.strip() else None
+    except Exception:
+        return False, False
+    if not isinstance(jobs_data, dict):
+        return False, False
+    jobs = jobs_data.get("jobs") or []
+    # Buscar si algún job 'Tauri · cargo check' falló
+    tauri_rojo = False
+    for j in jobs:
+        if not isinstance(j, dict):
+            continue
+        nombre = j.get("name") or ""
+        conclusion = j.get("conclusion")
+        if conclusion == "failure" and "Tauri · cargo check" in nombre:
+            tauri_rojo = True
+            break
+    # Si hay run_id, hay CI; si no, no hay CI (sin_ci)
+    sin_ci = run_id is None
+    return tauri_rojo, sin_ci
+
+
 def espera_vencida(esperando, ahora):
     h = de_iso((esperando or {}).get("hasta"))
     return h is not None and ahora >= h
