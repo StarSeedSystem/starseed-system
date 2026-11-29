@@ -9,11 +9,9 @@
 
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { aparatosDe, colorAparatoDe, estadoSyncAparato, idUnicoPorDefecto } from "@/lib/neurons/aparatos-de-neurona";
+import NeuronaTarjeta from "@/components/cerebro/neurona-tarjeta";
 import type { Neuron } from "@/lib/neurons/neurons";
 
 export type FiltroNeuronas = "todas" | "en-linea" | "este-aparato" | "servidores" | "moviles" | "desconectadas";
@@ -40,6 +38,11 @@ export interface NeuronasListaProps {
   onArchivar: (ids: string[]) => void;
   /** Propone fusionar: abre fusionar-dialog.tsx con estas neuronas. */
   onFusionar: (ids: string[]) => void;
+  /** (CER1128A) Id de sincronización de ESTE aparato, para marcar su fila y ofrecer moverlo. */
+  esteAparatoId?: string;
+  onRenombrar?: (id: string, nombre: string) => void | Promise<void>;
+  onDesvincularEste?: (id: string) => void | Promise<void>;
+  onMoverEste?: (destinoId: string) => void | Promise<void>;
 }
 
 /* ───────────── Lógica pura (sin red ni DOM) ───────────── */
@@ -111,7 +114,7 @@ const TEXTO_ACCION: Record<Accion, string> = {
 };
 const selectCls = "h-9 cursor-pointer rounded-lg border border-white/15 bg-black/30 px-2 text-sm text-white";
 
-export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarPermisos, onArchivar, onFusionar }: NeuronasListaProps) {
+export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarPermisos, onArchivar, onFusionar, esteAparatoId, onRenombrar, onDesvincularEste, onMoverEste }: NeuronasListaProps) {
   const [q, setQ] = useState("");
   const [filtro, setFiltro] = useState<FiltroNeuronas>("todas");
   const [grupo, setGrupo] = useState<AgruparPor>("ninguno");
@@ -221,36 +224,21 @@ export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarP
       {grupos.map((g) => (
         <section key={g.titulo || "todas"} aria-label={g.titulo || "Neuronas"} className="space-y-2">
           {g.titulo && <h3 className="text-xs font-semibold uppercase tracking-wide text-white/60">{g.titulo} · {g.items.length}</h3>}
-          <ul className={vista === "rejilla" ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "space-y-2"}>
+          <ul className={vista === "rejilla" ? "grid grid-cols-1 items-stretch gap-3 min-[640px]:grid-cols-2 min-[1100px]:grid-cols-3" : "space-y-2"}>
             {g.items.map((n) => (
-              <li key={n.id} className="flex items-start gap-3 rounded-2xl border border-white/15 bg-white/5 p-3" data-testid="neurona-item">
-                <Checkbox checked={sel.includes(n.id)} onCheckedChange={() => alternar(n.id)} aria-label={`Elegir ${n.name}`} className="mt-1" />
-                <button type="button" className="min-w-0 flex-1 cursor-pointer text-left" onClick={() => onAbrirFicha(n.id)}>
-                  <span className="block truncate font-semibold text-white">{n.name}</span>
-                  <span className="block truncate text-xs text-white/60">{n.capabilities.platform} · {n.kind}{n.capabilities.browser ? ` · ${n.capabilities.browser}` : ""}</span>
-                  {(() => {
-                    const aps = aparatosDe(n.capabilities);
-                    if (aps.length === 0) return null;
-                    return (
-                      <span className="mt-1 flex flex-wrap items-center gap-1">
-                        {aps.slice(0, 3).map((ap) => {
-                          const sync = estadoSyncAparato(ap, { ahora: ahora ?? Date.now(), presente: n.online });
-                          return (
-                            <span key={ap.id} className="inline-flex max-w-full items-center gap-1 rounded-full border border-white/15 bg-black/30 px-1.5 py-px text-[10px] text-white/80">
-                              <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: colorAparatoDe(ap) }} aria-hidden />
-                              <span className="truncate font-mono">@{ap.idUnico || idUnicoPorDefecto(ap)}</span>
-                              <span className={sync.estado === "activa" ? "text-emerald-300" : sync.estado === "pendiente" ? "text-amber-200" : "text-white/50"}>
-                                {sync.estado === "activa" ? "✓" : "⏳"}
-                              </span>
-                            </span>
-                          );
-                        })}
-                      </span>
-                    );
-                  })()}
-                </button>
-                <Badge variant={n.online ? "default" : "outline"}>{n.isThisDevice ? "Este aparato" : n.online ? "En línea" : "Desconectada"}</Badge>
-              </li>
+              <NeuronaTarjeta
+                key={n.id}
+                neurona={n}
+                ahora={ahora ?? Date.now()}
+                esteAparatoId={esteAparatoId}
+                seleccionada={sel.includes(n.id)}
+                onSeleccionar={alternar}
+                onAbrirFicha={onAbrirFicha}
+                onRenombrar={onRenombrar}
+                onDesvincularEste={onDesvincularEste}
+                onMoverEste={onMoverEste}
+                destinos={neuronas.filter((x) => x.id !== n.id).map((x) => ({ id: x.id, nombre: x.name }))}
+              />
             ))}
           </ul>
         </section>
