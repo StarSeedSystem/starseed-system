@@ -136,7 +136,7 @@ class PrioridadAdelantada(unittest.TestCase):
         progreso = {"NORMAL": {"estado": "pendiente", "adelantar": "2026-09-23 11:00:00"}}
         listas, _ = prioridad_logica.ordenar(tareas, progreso, None)
         self.assertEqual([t["id"] for t, _p, _r in listas], ["NORMAL", "CAP"])
-        self.assertIn("Alex la pidió primero desde Genesis", listas[0][2])
+        self.assertIn("Maggasukha la pidió primero desde Genesis", listas[0][2])
 
 
 class DependenciasMuertas(unittest.TestCase):
