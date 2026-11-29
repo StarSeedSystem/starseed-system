@@ -33,7 +33,8 @@ import {
   type Neuron,
   type SetNeuronNameResult,
 } from "@/lib/neurons/neurons";
-import { PALETA_COLOR_PUBLICO, normalizarColor } from "@/lib/neurons/color-publico";
+import { normalizarColor } from "@/lib/neurons/color-publico";
+import { SelectorColorAparato } from "@/components/neurons/selector-color-aparato";
 import {
   aparatosDe,
   colorAparatoDe,
@@ -499,22 +500,7 @@ export function AjustesNeurona({ centro, neuronaId, verPublicos, onVerPublicos, 
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Color diferenciador del aparato">
-                {PALETA_COLOR_PUBLICO.slice(0, 8).map((c) => (
-                  <button
-                    key={c.color}
-                    type="button"
-                    title={c.nombre}
-                    onClick={() => setColorAparato(c.color)}
-                    aria-pressed={colorAparato === c.color}
-                    className={cn(
-                      "h-4 w-4 cursor-pointer rounded-full border transition-transform",
-                      colorAparato === c.color ? "scale-110 border-white ring-2 ring-white/40" : "border-white/25",
-                    )}
-                    style={{ backgroundColor: c.color }}
-                  />
-                ))}
-              </div>
+              <SelectorColorAparato valor={colorAparato} alCambiar={setColorAparato} etiqueta="Color diferenciador del aparato" compacto />
               <button
                 type="button"
                 onClick={() => void guardarAparato()}

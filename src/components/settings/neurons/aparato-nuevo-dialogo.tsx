@@ -11,7 +11,7 @@
  * elige por la persona; se puede posponer y queda el aviso.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link2, Loader2, Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,14 +20,17 @@ import { Input } from "@/components/ui/input";
 import {
   NEURON_EVENT,
   cambiarNeuronaDeEsteAparato,
+  colorEsteAparato,
+  idUnicoEsteAparato,
   listNeurons,
   nombreEsteAparato,
   resolverAliasEsteMedio,
   thisDeviceId,
 } from "@/lib/neurons/neurons";
 import { neuronDeviceSyncId } from "@/lib/network/identidad-dispositivo";
-import { PALETA_COLOR_PUBLICO, colorPorDefecto, normalizarColor } from "@/lib/neurons/color-publico";
-import { idUnicoPorDefecto, neuronasParaElegir, type NeuronaParaElegir } from "@/lib/neurons/aparatos-de-neurona";
+import { normalizarColor } from "@/lib/neurons/color-publico";
+import { SelectorColorAparato } from "@/components/neurons/selector-color-aparato";
+import { neuronasParaElegir, type NeuronaParaElegir } from "@/lib/neurons/aparatos-de-neurona";
 import { aparatoDeEsteMedio } from "@/lib/neurons/aparato-este-medio";
 import {
   claveRevisionPospuesto,
@@ -93,6 +96,10 @@ export function AparatoNuevoDialogo({ revision, version }: AparatoNuevoDialogoPr
   const [idUnicoLocal, setIdUnicoLocal] = useState("");
   const [colorLocal, setColorLocal] = useState("");
   const [cerrada, setCerrada] = useState(false);
+  // (DIR1128H) Las propuestas se siembran UNA sola vez. Antes `cargar` dependía del ID y del color: al vaciar el ID
+  // se volvía a rellenar solo, cada tecla en el ID reponía el nombre propuesto encima de lo escrito, y el nombre de
+  // la neurona compartida no se podía dejar vacío mientras se corregía. Lo que la persona borra, borrado se queda.
+  const sembrado = useRef({ perfil: false, nombreNueva: false, nombreCompartida: Boolean(revision?.nombrePropuesto) });
 
   const cargar = useCallback(async () => {
     try {
@@ -100,11 +107,11 @@ export function AparatoNuevoDialogo({ revision, version }: AparatoNuevoDialogoPr
       const yo = resolverAliasEsteMedio() || thisDeviceId();
       setLista(neuronasParaElegir(filas, yo));
       const syncId = neuronDeviceSyncId() || thisDeviceId();
-      if (!idUnicoLocal && syncId) {
-        setIdUnicoLocal(idUnicoPorDefecto({ id: syncId, nombre: nombreEsteAparato() || "aparato" }));
-      }
-      if (!colorLocal && syncId) {
-        setColorLocal(colorPorDefecto(syncId));
+      if (!sembrado.current.perfil && syncId) {
+        sembrado.current.perfil = true;
+        // El ID y el color que este aparato YA tiene (o su propuesta): no se pisa lo personalizado en Señales.
+        setIdUnicoLocal((previo) => previo || idUnicoEsteAparato());
+        setColorLocal((previo) => previo || colorEsteAparato());
       }
       // Revisión de identidad (NEU1126E): ¿la usan dos o más aparatos vivos con huella distinta?
       const fila = filas.find((f) => f.id === yo);
@@ -123,10 +130,13 @@ export function AparatoNuevoDialogo({ revision, version }: AparatoNuevoDialogoPr
       setLista([]);
       setRevisionCalculada(null);
     }
-  }, [idUnicoLocal, colorLocal]);
+  }, []);
 
   useEffect(() => {
-    setNombreNueva(nombrePropuesto(nombreEsteAparato()));
+    if (!sembrado.current.nombreNueva) {
+      sembrado.current.nombreNueva = true;
+      setNombreNueva(nombrePropuesto(nombreEsteAparato()));
+    }
     void cargar();
     void aparatoDeEsteMedio({}).then((a) => {
       setModelo(a?.equipo ?? null);
@@ -145,6 +155,12 @@ export function AparatoNuevoDialogo({ revision, version }: AparatoNuevoDialogoPr
 
   /* ── Ventana «comparte neurona» (NEU1126E) ── */
   const rev = revision ?? revisionCalculada;
+  const propuestoCompartida = rev?.nombrePropuesto ?? "";
+  useEffect(() => {
+    if (sembrado.current.nombreCompartida || !propuestoCompartida) return;
+    sembrado.current.nombreCompartida = true;
+    setNombreNuevaCompartida(propuestoCompartida);
+  }, [propuestoCompartida]);
   const ver = version ?? OS_VERSION;
   const yaVista = rev ? fueVista(rev, ver) || fueVista(rev, ver, true) : false;
   const mostrarCompartida = Boolean(rev) && !yaVista && !cerrada;
@@ -254,11 +270,11 @@ export function AparatoNuevoDialogo({ revision, version }: AparatoNuevoDialogoPr
               <label className="min-w-0 space-y-1 text-[11px] text-muted-foreground">
                 <span className="block">Nombre de la neurona nueva</span>
                 <Input
-                  value={nombreNuevaCompartida || rev.nombrePropuesto}
+                  value={nombreNuevaCompartida}
                   maxLength={60}
                   onChange={(e) => setNombreNuevaCompartida(e.target.value)}
                   aria-label="Nombre de la neurona propia"
-                  placeholder="Apellido de la neurona"
+                  placeholder={rev.nombrePropuesto || "Apellido de la neurona"}
                   className="h-9 w-full"
                 />
               </label>
@@ -276,19 +292,7 @@ export function AparatoNuevoDialogo({ revision, version }: AparatoNuevoDialogoPr
             </div>
             <div className="space-y-1 text-[11px] text-muted-foreground">
               <span className="block">Color de este aparato</span>
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Color de este aparato">
-                {PALETA_COLOR_PUBLICO.slice(0, 8).map((c) => (
-                  <button
-                    key={c.color}
-                    type="button"
-                    title={c.nombre}
-                    onClick={() => setColorLocal(c.color)}
-                    aria-pressed={colorLocal === c.color}
-                    className={`h-6 w-6 cursor-pointer rounded-full border transition-transform ${colorLocal === c.color ? "scale-110 border-white ring-2 ring-white/50" : "border-white/25"}`}
-                    style={{ backgroundColor: c.color }}
-                  />
-                ))}
-              </div>
+              <SelectorColorAparato valor={colorLocal} alCambiar={setColorLocal} etiqueta="Color de este aparato" />
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
               <Button size="sm" className="h-auto min-h-9 w-full cursor-pointer flex-wrap justify-center gap-1.5 whitespace-normal py-1.5 text-center sm:w-auto" disabled={ocupado} onClick={() => void crearPropia()}>
@@ -369,19 +373,7 @@ export function AparatoNuevoDialogo({ revision, version }: AparatoNuevoDialogoPr
               aria-label="ID único del aparato nuevo"
               className="h-8 max-w-[11rem]"
             />
-            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Color del aparato nuevo">
-              {PALETA_COLOR_PUBLICO.slice(0, 6).map((c) => (
-                <button
-                  key={c.color}
-                  type="button"
-                  title={c.nombre}
-                  onClick={() => setColorLocal(c.color)}
-                  aria-pressed={colorLocal === c.color}
-                  className={`h-5 w-5 cursor-pointer rounded-full border ${colorLocal === c.color ? "border-white ring-2 ring-white/50" : "border-white/25"}`}
-                  style={{ backgroundColor: c.color }}
-                />
-              ))}
-            </div>
+            <SelectorColorAparato valor={colorLocal} alCambiar={setColorLocal} etiqueta="Color del aparato nuevo" />
             <Button type="submit" size="sm" className="cursor-pointer" disabled={ocupado || !nombreNueva.trim()}>
               Crear y usar en este aparato
             </Button>

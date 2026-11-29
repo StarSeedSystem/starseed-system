@@ -15,6 +15,8 @@ vi.mock("@/lib/neurons/neurons", () => ({
   NEURON_EVENT: "starseed:neurons",
   cambiarNeuronaDeEsteAparato: mover,
   nombreEsteAparato: () => "Tableta de Maggasukha",
+  idUnicoEsteAparato: () => "tableta-e0b9",
+  colorEsteAparato: () => "#0091ff",
   resolverAliasEsteMedio: () => TABLET,
   thisDeviceId: () => TABLET,
   listNeurons: vi.fn(async () => [
