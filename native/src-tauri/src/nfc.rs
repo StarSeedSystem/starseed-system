@@ -62,7 +62,8 @@ pub struct CapacidadesAparato {
     pub tipo_pantalla: Option<String>,
 }
 
-#[derive(Serialize, Clone, Debug, PartialEq, Eq)]
+// Sin `Eq`: `volumen_inicial` es f32 (los flotantes no lo cumplen); `PartialEq` basta para comparar en pruebas.
+#[derive(Serialize, Clone, Debug, PartialEq)]
 pub struct OfrecidaAparato {
     pub tipo: String,
     pub nombre: String,
@@ -124,47 +125,6 @@ pub fn peticion_json(id: u64, orden: &str, tarjeta_b64: Option<&str>) -> Result<
         return Err("escribir pide la tarjeta".into());
     }
     Ok(serde_json::json!({ "id": id, "orden": orden, "tarjeta_b64": tarjeta_b64.unwrap_or("") }).to_string())
-}
-
-fn detectar_tipo_aparato(direccion: &str) -> &'static str {
-    if direccion.len() <= 17 { "auriculares" } else { "bocina" }
-}
-
-fn capacidades_por_tipo(tipo: &str) -> CapacidadesAparato {
-    match tipo {
-        "auriculares" => CapacidadesAparato { bluetooth_edr: false, bluetooth_le: true, wifi_direct: false, bateria: None, botones: None, pantalla: None, mic: true, altavoces: 1, tipo_pantalla: None },
-        "bocina" => CapacidadesAparato { bluetooth_edr: true, bluetooth_le: true, wifi_direct: false, bateria: Some(80), botones: Some(false), pantalla: Some(false), mic: false, altavoces: 2, tipo_pantalla: None },
-        "wearable" => CapacidadesAparato { bluetooth_edr: false, bluetooth_le: true, wifi_direct: false, bateria: Some(50), botones: Some(true), pantalla: Some(true), mic: true, altavoces: 1, tipo_pantalla: Some("oled".to_string()) },
-        _ => CapacidadesAparato { bluetooth_edr: true, bluetooth_le: true, wifi_direct: false, bateria: Some(80), botones: Some(false), pantalla: None, mic: true, altavoces: 1, tipo_pantalla: None },
-    }
-}
-
-fn nombre_bluetooth(direccion: &str) -> String {
-    let limpio = direccion.replace(&[':', '-'][..], "").to_uppercase();
-    if limpio.len() == 12 { format!("BT:{}", &limpio[6..]) } else if limpio.len() == 32 { format!("BLE:{}", &limpio[16..]) } else { direccion.to_string() }
-}
-
-#[derive(Serialize)]
-pub struct CapacidadesAparato {
-    pub bluetooth_edr: bool,
-    pub bluetooth_le: bool,
-    pub wifi_direct: bool,
-    pub bateria: Option<u8>,
-    pub botones: Option<bool>,
-    pub pantalla: Option<bool>,
-    pub mic: bool,
-    pub altavoces: u8,
-    pub tipo_pantalla: Option<String>,
-}
-
-#[derive(Serialize)]
-pub struct OfrecidaAparato {
-    pub tipo: String,
-    pub nombre: String,
-    pub direccion: String,
-    pub perfil_audio: String,
-    pub volumen_inicial: f32,
-    pub privacidad: String,
 }
 
 fn detectar_tipo_aparato(direccion: &str) -> &'static str {
@@ -483,6 +443,6 @@ mod pruebas {
 
         let wearable = capacidades_por_tipo("wearable");
         assert!(wearable.pantalla.unwrap() == true);
-        assert_eq!(wearable.volumen_inicial, 0.6);
+        assert_eq!(wearable.tipo_pantalla.as_deref(), Some("oled"));
     }
 }
