@@ -1,0 +1,101 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "PRU1128B",
+   "ola": "direccion-1128",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Conductor de pruebas: recoger de las 4 neuronas (SSH y espejo), sin dato no es fallo, batería 1128 y pasos sin manos",
+   "archivos": [
+    "scripts/puente/pruebas_malla.py",
+    "scripts/puente/test_pruebas_malla.py",
+    "starseed_memory_root/pruebas/bateria-1128.json"
+   ],
+   "depende": [],
+   "prompt": "PRU1128B · HALLAZGOS DE LA DIRECCIÓN al empezar la ronda con la 0.5.1-prueba.70 (28-11, prueba B4-MT-A1, evidencias en `starseed_memory_root/pruebas/evidencias/B4-MT-A1-20261129-010923/`):\n(1) `pruebas_malla.py recoger` dejó `maggabox: sin-acceso` aunque el SSH documentado funciona desde esta Mac en ese mismo minuto (`ssh -i ~/.ssh/starseed_nodo1 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=8 -o UserKnownHostsFile=$HOME/.ssh/known_hosts_starseed_nodo maggasukha@starseed-nodo-1.local`, registro en `~/.local/share/app.starseed.os/enlaces.log`). Encuentra por qué (opciones de ssh, nombre de host, ruta del registro, ventana de tiempo) y arréglalo.\n(2) `tableta: sin-acceso` (no hay adb emparejado), pero el registro de la Mac YA trae las líneas espejo de la tableta (BAP1127D): llegan dentro de `enlaces.log` con el prefijo `web (Maggaboard) <hora> …`. `recoger` debe usar ese espejo como fuente de cualquier neurona que no tenga acceso directo (tableta, teléfono) separando las líneas por el nombre entre paréntesis, y decir en `resumen.json` la fuente real de cada aparato.\n(3) `evaluar` pintó `tableta: ❌ debe=0/2` con CERO líneas recogidas. Sin dato no es fallo: un aparato sin líneas debe salir como «sin dato» y el resultado global como «sin dato» o «parcial», nunca «fallo», y debe decir qué faltó para poder medir.\n(4) La batería (`starseed_memory_root/pruebas/bateria-1118.json`) solo conoce mac, tableta y maggabox. Hoy la cuenta tiene CUATRO neuronas de prueba: MaggaBook (macOS), Maggabox (Linux), Maggaboard (tableta Android) y Maggaphone (teléfono Android). Crea `bateria-1128.json` válida (hoy ese archivo es un resto con forma de tarea, sin pruebas) con los cuatro aparatos y todos los pares y direcciones, y haz que el conductor la use por defecto.\n(5) Los pasos de la batería son manuales («Mantén la sesión…», «Envía un archivo…»). La regla de Maggasukha (26-11) es que las pruebas las hace MetaGenesis sola y él solo hace lo que la IA no puede. Para cada prueba marca qué pasos puede lanzar la dirección sin manos (orden `prueba-control` de PRU1128A, mensaje de malla de prueba, envío de un archivo de `~/.starseed/pruebas-malla/`, llamada del banco) y cuáles exigen a la persona (encender «Control entre mis neuronas», aceptar a un controlador, apagar una antena). `empezar` debe publicar SOLO los pasos de la persona y lanzar el resto.\n(6) `empezar` + `recoger` + `evaluar` + `cerrar` en un solo subcomando `correr <id>` con la espera incluida, y `informe` con una tabla por par y antena.\nPRUEBAS: pytest de cada punto (el de SSH con un ejecutor simulado; el del espejo con un registro real recortado de la carpeta de evidencias citada, sin datos personales). No inventes resultados: lo que no se pueda medir se dice. No toques el código de la app salvo que sea imprescindible para un paso sin manos, y en ese caso dilo en el informe."
+  },
+  {
+   "ola": "direccion-1128",
+   "prioridad": 89,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "id": "TRM1128B-d1",
+   "titulo": "Ayudante privilegiado: completarlo en Linux, Windows y macOS para que la dirección lo revise y lo conecte al instalador (parte 1 de 2)",
+   "archivos": [
+    "architecture/ayudante-privilegiado-estado.md",
+    "native/src-tauri/linux/postinst",
+    "native/src-tauri/linux/prerm"
+   ],
+   "depende": [],
+   "prompt": "TRM1128B · DECISIÓN: Maggasukha dijo SÍ el 28-11 a reactivar el ayudante privilegiado de la terminal entre neuronas «cuando esté completo y revisado». Esta tarea lo COMPLETA; la conexión final al instalador (tauri.conf.json, registro en lib.rs, permisos en build.rs y capabilities) la hace la DIRECCIÓN después de revisarlo: NO toques tauri.conf.json, ni el `generate_handler!` de lib.rs, ni build.rs, ni capabilities/. Parte de architecture/ayudante-privilegiado-estado.md (lo deja TRM1128A; si dice que hace falta el visto bueno, actualízalo: ya está dado, falta la revisión de la dirección) y del contrato de la terminal entre neuronas (búscalo con `grep -rl TRM1125 architecture/`). QUÉ, por sistema: (LINUX) localiza la fuente de `starseed-ayudante` (grep en native/); debe aceptar SOLO órdenes tipadas de una lista cerrada (nada de shell libre ni interpolación de cadenas), validar cada argumento, registrar cada orden en /var/log/starseed-ayudante y negarse si quien llama no es el usuario de la sesión de StarSeed OS. postinst: instala el binario como root 0755 (no escribible por el usuario), valida la regla con `visudo -cf` ANTES de copiarla a /etc/sudoers.d (0440), y si falta algo AVISA y sale con 0 (la app se instala igual). La regla de sudoers permite únicamente ese binario exacto, sin comodines en los argumentos y nunca `ALL=(ALL) NOPASSWD: ALL`. prerm quita la regla y el binario. (WINDOWS) hooks.nsh solo instala el servicio si `$INSTDIR\\ayudante.exe` existe (IfFileExists), y lo para y lo borra al desinstalar; si la fuente de ayudante.exe no existe en el repo, NO la inventes a medias: déjalo documentado como pendiente con lo que haría falta (binario propio en Cargo como `[[bin]]`, canalización con nombre y ACL solo para el usuario). Deja src/ayudante_windows_logica.rs con sus pruebas pasando sin declararlo en lib.rs. (macOS) describe el estado real de ayudante_macos.rs (SMAppService), qué órdenes acepta y qué falta. SEGURIDAD que debe quedar demostrada con evidencia en el documento, punto por punto: lista cerrada de órdenes; sin shell; autenticación de quien llama; cada orden exige «acceso al equipo» concedido con nivel administrador y lo comprueba el lado nativo, no la web; registro de cada orden; desinstalación limpia. Añade al documento la sección «Cambios de conexión» con el diff exacto que la dirección tendría que aplicar (claves camelCase `postInstallScript`/`preRemoveScript`, `installerHooks`, recursos, permisos allow-ayudante-*, registro de comandos por sistema) y la lista de comprobación con su estado. Crea scripts/puente/test_ayudante_privilegiado.py (pytest, ≥8): `sh -n` de postinst y prerm, la plantilla de sudoers no contiene `NOPASSWD: ALL` ni comodines, postinst sale con 0 sin binario (ejecútalo con las rutas redirigidas a un directorio temporal mediante variables de entorno que el guion ya admita o que añadas), hooks.nsh comprueba IfFileExists antes de crear el servicio. REGLAS: `python3 -m pytest scripts/puente/test_ayudante_privilegiado.py -q`; `npx vitest run src/lib/nativa/__tests__` sigue en verde; sin dependencias nuevas; sin --no-verify; nunca ejecutes sudo ni instales nada en esta máquina.\n\n## PARTE 1 DE 2 (la dirección dividió TRM1128B: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: architecture/ayudante-privilegiado-estado.md, native/src-tauri/linux/postinst, native/src-tauri/linux/prerm. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "TRM1128B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "dependencias_ya_en_main": [
+    "TRM1128A",
+    "CI1128A"
+   ]
+  },
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 78,
+   "capacidad": "alta",
+   "rol": "diseno",
+   "segundos": 2225,
+   "t": "2026-11-28 03:10:51",
+   "modelos_fallidos": [
+    "google/gemini-3.6-flash",
+    "claude/sonnet"
+   ],
+   "rama": "ola/ALC1125G-d1",
+   "sha": "7c1055427d7b82b2b8c38ec6566a7295bd93c5de",
+   "modelo": "codex/gpt-5.6-sol",
+   "revisor_quitadas": [
+    "ALC1125F"
+   ],
+   "id": "ALC1125G-d1b-d3",
+   "titulo": "Cerebros › Almacenes: panel de medios, modalidades, sincronía, carpetas, oferta y mapa de copias (parte 1 de 3) (parte 3 de 3)",
+   "archivos": [
+    "src/components/almacenes/ajustes-sincronia.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). La interfaz profesional del contrato: cada medio como tarjeta con su medidor (usado, libre, salud, velocidad, en línea), modalidad por medio y por carpeta (arrastrar carpetas a un medio), ajustes de sincronía, oferta a la malla, mapa de copias con avisos de copia única, y preferencias. Añade el panel en /almacenes sin quitar lo que hay. Pantallas chicas: nada cortado ni amontonado. Prueba de montaje con datos simulados.\n\n## PARTE 1 DE 3 (la dirección dividió ALC1125G: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/almacenes/panel-almacenes.tsx, src/components/almacenes/tarjeta-almacen.tsx, src/components/almacenes/ajustes-sincronia.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige todos los errores de TypeScript de los archivos declarados:\n{\"t\": \"2026-11-28 03:10:51\", \"tarea\": \"ALC1125G-d1\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n// delegaciones, clasificación SSRF) es TypeScript puro sin dependencias del\n      // Espeja el alias `@/*` -> `src/*` de tsconfig.json para que los\n  // tsconfig usa `jsx: \"preserve\"` (lo exige Next.js), pero vitest no pasa\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 3 DE 3 (la dirección dividió ALC1125G-d1b: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/almacenes/ajustes-sincronia.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "ALC1125G-d1b",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "ALC1125G-d1b-d2"
+   ]
+  },
+  {
+   "id": "MV1125V",
+   "ola": "multiverso-1125",
+   "titulo": "Multiverso 5D en VR y AR con el shell XR",
+   "archivos": [
+    "src/components/ramas4d/xr-ramas.tsx",
+    "src/components/multiverso/entrar-xr.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). Lleva la escena de ramas al shell XR existente (src/components/xr/shell/: escena-os, panel-cristal, menu-mano, comodidad). El botón de entrar solo aparece en aparatos que soportan XR (memoria de Alex: nada de botón «entrar en AR» donde no se puede). Selección con las manos o mandos y panel de detalle flotante.",
+   "prioridad": 70,
+   "capacidad": "alta",
+   "rol": "diseno",
+   "dependencias_ya_en_main": [
+    "MV1125S-d2"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "PRU1128B",
+   "MV1125V",
+   "TRM1128B-d1",
+   "ALC1125G-d1b-d3"
+  ]
+ }
+}
