@@ -16,8 +16,6 @@ import { ModelDownloadNotifier } from "@/components/neurons/model-download-notif
 import { NeuronActivityLogger } from "@/components/neurons/neuron-activity-logger";
 import { AuthGate } from "@/components/auth/auth-gate";
 import { GlobalEntityCreator } from "@/components/layout/global-entity-creator";
-import { GlobalSelectionMenu } from "@/components/layout/global-selection-menu";
-import { TextSelectionToolbar } from "@/components/aurora/text-selection-toolbar";
 import type { ReactNode } from "react";
 
 export default function AppProviders({ children }: { children: ReactNode }) {
@@ -32,7 +30,6 @@ export default function AppProviders({ children }: { children: ReactNode }) {
     <CalendarProvider>
       <StoriesProvider>
         {children}
-        <TextSelectionToolbar />
         <AuthGate />
         {/* OnboardingGate ahora vive en el layout RAÍZ (Adenda 188): cubre
             todas las rutas y evita el doble montaje aquí. */}
@@ -51,7 +48,6 @@ export default function AppProviders({ children }: { children: ReactNode }) {
         <AlarmScheduler />
         <ActiveAlertModal />
         <GlobalEntityCreator />
-        <GlobalSelectionMenu />
       </StoriesProvider>
     </CalendarProvider>
   );

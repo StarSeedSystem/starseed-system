@@ -268,9 +268,171 @@ export function aplicarSeleccionEnDocumento(pref: PreferenciaSeleccion, raiz?: H
     const destino = raiz ?? document.documentElement;
     if (!destino) return;
     const hex = hexDePreferencia(pref);
-    const { fondo, texto, borde } = estiloSeleccionUsuario(hex);
-    destino.style.setProperty("--selection-background", fondo);
-    destino.style.setProperty("--selection-foreground", texto);
+    const { borde } = estiloSeleccionUsuario(hex);
+    const seguro = resolverFondoSeleccion(hex);
+    destino.style.setProperty("--selection-background", seguro.fondo);
+    destino.style.setProperty("--selection-foreground", seguro.texto);
     destino.style.setProperty("--starseed-seleccion-color", hex);
     destino.style.setProperty("--starseed-seleccion-borde", borde);
+}
+
+// ── SEL1128A · visibilidad garantizada de la selección ───────────────────────
+// El bug: `--selection-background` llegaba vacío, `transparent`, con alfa muy
+// baja o igual al fondo, y la selección se volvía invisible. Estas funciones
+// validan el valor y lo ajustan a una luminancia que SIEMPRE contrasta ≥ 3:1
+// tanto sobre fondos claros como oscuros (el cristal hereda uno de los dos).
+
+interface Rgba {
+    r: number;
+    g: number;
+    b: number;
+    a: number;
+}
+
+interface Rgb {
+    r: number;
+    g: number;
+    b: number;
+}
+
+const FONDO_CLARO: Rgb = { r: 255, g: 255, b: 255 };
+const FONDO_OSCURO: Rgb = { r: 11, g: 11, b: 15 };
+const COLOR_SELECCION_DEFECTO: Rgb = { r: 0, g: 127, b: 255 };
+const LUMINANCIA_MINIMA = 0.12;
+const LUMINANCIA_MAXIMA = 0.28;
+const LUMINANCIA_OBJETIVO = 0.2;
+
+/** Interpreta hex, rgb() y rgba() (incluida la sintaxis moderna con `/`). */
+export function parsearColorCss(valor: string | null | undefined): Rgba | null {
+    if (!valor) return null;
+    const v = valor.trim().toLowerCase();
+    if (!v) return null;
+    if (["transparent", "none", "inherit", "initial", "unset", "currentcolor"].includes(v)) return null;
+
+    const hex = normalizarHex(v);
+    if (hex) {
+        const num = Number.parseInt(hex.slice(1), 16);
+        return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255, a: 1 };
+    }
+
+    const m = v.match(
+        /^rgba?\(\s*([\d.]+%?)\s*[, ]\s*([\d.]+%?)\s*[, ]\s*([\d.]+%?)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/,
+    );
+    if (!m) return null;
+
+    const canal = (s: string): number => {
+        const n = Number.parseFloat(s);
+        if (!Number.isFinite(n)) return NaN;
+        const v255 = s.endsWith("%") ? (n * 255) / 100 : n;
+        return Math.max(0, Math.min(255, Math.round(v255)));
+    };
+    const alfa = (s: string | undefined): number => {
+        if (s === undefined) return 1;
+        const n = Number.parseFloat(s);
+        if (!Number.isFinite(n)) return 1;
+        const v01 = s.endsWith("%") ? n / 100 : n;
+        return Math.max(0, Math.min(1, v01));
+    };
+
+    const r = canal(m[1]);
+    const g = canal(m[2]);
+    const b = canal(m[3]);
+    if ([r, g, b].some((c) => !Number.isFinite(c))) return null;
+    return { r, g, b, a: alfa(m[4]) };
+}
+
+function canalLineal(c: number): number {
+    const s = c / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+}
+
+/** Luminancia relativa WCAG de un color sRGB. */
+export function luminanciaRelativa(color: Rgb): number {
+    return 0.2126 * canalLineal(color.r) + 0.7152 * canalLineal(color.g) + 0.0722 * canalLineal(color.b);
+}
+
+/** Contraste WCAG entre dos colores (1–21). */
+export function contrasteEntre(a: Rgb, b: Rgb): number {
+    const la = luminanciaRelativa(a);
+    const lb = luminanciaRelativa(b);
+    const claro = Math.max(la, lb);
+    const oscuro = Math.min(la, lb);
+    return (claro + 0.05) / (oscuro + 0.05);
+}
+
+function mezclar(color: Rgb, destino: Rgb, t: number): Rgb {
+    return {
+        r: Math.round(color.r + (destino.r - color.r) * t),
+        g: Math.round(color.g + (destino.g - color.g) * t),
+        b: Math.round(color.b + (destino.b - color.b) * t),
+    };
+}
+
+/** Lleva el color a una banda de luminancia que contrasta con claro y oscuro. */
+function ajustarALuminanciaSegura(color: Rgb): Rgb {
+    const actual = luminanciaRelativa(color);
+    if (actual >= LUMINANCIA_MINIMA && actual <= LUMINANCIA_MAXIMA) return color;
+
+    const haciaBlanco = actual < LUMINANCIA_MINIMA;
+    const destino = haciaBlanco ? FONDO_CLARO : { r: 0, g: 0, b: 0 };
+    let bajo = 0;
+    let alto = 1;
+    let mejor = color;
+    for (let i = 0; i < 24; i += 1) {
+        const t = (bajo + alto) / 2;
+        const mezcla = mezclar(color, destino, t);
+        mejor = mezcla;
+        const l = luminanciaRelativa(mezcla);
+        if (haciaBlanco ? l < LUMINANCIA_OBJETIVO : l > LUMINANCIA_OBJETIVO) {
+            bajo = t;
+        } else {
+            alto = t;
+        }
+    }
+    return mejor;
+}
+
+export interface FondoSeleccionSeguro {
+    fondo: string;
+    texto: string;
+    contrasteMinimo: number;
+    ajustado: boolean;
+}
+
+/**
+ * Devuelve un fondo de selección opaco y legible. Acepta cualquier valor CSS
+ * habitual; si llega vacío, transparente, inválido o con alfa insuficiente,
+ * cae a un color seguro en vez de dejar la selección invisible.
+ */
+export function resolverFondoSeleccion(valor?: string | null): FondoSeleccionSeguro {
+    const parsed = parsearColorCss(valor);
+    const base: Rgb =
+        parsed && parsed.a > 0.05 ? { r: parsed.r, g: parsed.g, b: parsed.b } : COLOR_SELECCION_DEFECTO;
+    const seguro = ajustarALuminanciaSegura(base);
+    const contrasteMinimo = Math.min(
+        contrasteEntre(seguro, FONDO_CLARO),
+        contrasteEntre(seguro, FONDO_OSCURO),
+    );
+    return {
+        fondo: `rgb(${seguro.r}, ${seguro.g}, ${seguro.b})`,
+        texto: luminanciaRelativa(seguro) < 0.24 ? "#FFFFFF" : "#071019",
+        contrasteMinimo: Math.round(contrasteMinimo * 100) / 100,
+        ajustado: !parsed || parsed.a < 1 || parsed.r !== seguro.r || parsed.g !== seguro.g || parsed.b !== seguro.b,
+    };
+}
+
+/**
+ * Sanea en caliente los tokens de selección del documento. Se llama al montar
+ * el proveedor y cuando el tema reescribe `--selection-background`, de modo que
+ * ningún valor inválido llegue nunca a `::selection`.
+ */
+export function aplicarSeleccionSeguraEnDocumento(raiz?: HTMLElement | null): void {
+    if (typeof document === "undefined") return;
+    const destino = raiz ?? document.documentElement;
+    if (!destino) return;
+    const actual = getComputedStyle(destino).getPropertyValue("--selection-background").trim();
+    const seguro = resolverFondoSeleccion(actual);
+    if (actual !== seguro.fondo) destino.style.setProperty("--selection-background", seguro.fondo);
+    const textoActual = getComputedStyle(destino).getPropertyValue("--selection-foreground").trim();
+    if (textoActual !== seguro.texto) destino.style.setProperty("--selection-foreground", seguro.texto);
 }

@@ -1,137 +1,271 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
-import { Sparkles, Volume2, ChevronDown } from "lucide-react";
+/**
+ * Menú ÚNICO de selección de texto del sistema (SEL1128A).
+ *
+ * Sustituye a los tres menús que competían (este, `SystemSelectionProvider` y
+ * `TextSelectionToolbar`). No roba el foco ni colapsa la selección: el
+ * `pointerdown` del propio menú se cancela y las acciones usan el texto ya
+ * capturado, no una lectura tardía de `window.getSelection()`.
+ */
+
+import { useEffect, useRef, useState } from "react";
+import {
+    BookmarkPlus,
+    ClipboardPaste,
+    Copy,
+    ListTodo,
+    MessageCircle,
+    MoreHorizontal,
+    Scissors,
+    Search,
+    Share2,
+    StickyNote,
+    TextSelect,
+    Volume2,
+    type LucideIcon,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useAurora } from "@/components/aurora/aurora-provider";
 import { useSavedLibrary } from "@/lib/library-store";
-import type { PersonalityProfile } from "@/lib/aurora/personalities";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+    agruparAccionesSeleccion,
+    construirAccionesSeleccion,
+    normalizarTextoSeleccion,
+    type AccionSeleccion,
+    type ContextoSeleccion,
+    type IdAccionSeleccion,
+} from "@/lib/seleccion/acciones-seleccion";
+import {
+    ejecutarAccionSeleccion,
+    type EntornoAccionSeleccion,
+} from "@/lib/seleccion/ejecutar-accion-seleccion";
+
+const ICONOS: Record<IdAccionSeleccion, LucideIcon> = {
+    copiar: Copy,
+    cortar: Scissors,
+    pegar: ClipboardPaste,
+    "seleccionar-todo": TextSelect,
+    "guardar-biblioteca": BookmarkPlus,
+    compartir: Share2,
+    "conversar-astraura": MessageCircle,
+    "investigar-navegador": Search,
+    "leer-voz": Volume2,
+    "crear-nota": StickyNote,
+    "crear-tarea": ListTodo,
+};
+
+const SIN_MENU =
+    "[data-ss-no-selection], .ss-no-selection, [data-trinity-fab], [data-trinity-petal], " +
+    "[data-trinity-curtain], [data-trinity-edge], .trinity-fab";
+
+interface RectSeleccion {
+    left: number;
+    top: number;
+    right: number;
+    bottom: number;
+    width: number;
+    height: number;
+}
+
+interface SeleccionActiva {
+    texto: string;
+    rect: RectSeleccion;
+    editable: boolean;
+    offsets?: { start: number; end: number };
+    elemento: HTMLElement | null;
+    rango: Range | null;
+}
+
+function elementoEditable(nodo: Node | null): HTMLElement | null {
+    let actual: Node | null = nodo;
+    while (actual) {
+        if (actual instanceof HTMLElement) {
+            if (actual.isContentEditable) return actual;
+            if (actual instanceof HTMLInputElement || actual instanceof HTMLTextAreaElement) return actual;
+        }
+        actual = actual.parentNode;
+    }
+    return null;
+}
+
+function capturarSeleccion(): SeleccionActiva | null {
+    const sel = typeof window !== "undefined" ? window.getSelection() : null;
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null;
+    const texto = normalizarTextoSeleccion(sel.toString());
+    if (!texto) return null;
+
+    const nodo = sel.anchorNode;
+    const ancla = nodo && nodo.nodeType === 3 ? nodo.parentElement : (nodo as Element | null);
+    if (ancla?.closest(SIN_MENU)) return null;
+
+    const rango = sel.getRangeAt(0).cloneRange();
+    const rect =
+        typeof rango.getBoundingClientRect === "function"
+            ? rango.getBoundingClientRect()
+            : { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+    const editable = elementoEditable(nodo);
+    const offsets =
+        editable instanceof HTMLInputElement || editable instanceof HTMLTextAreaElement
+            ? { start: editable.selectionStart ?? 0, end: editable.selectionEnd ?? 0 }
+            : undefined;
+
+    return {
+        texto,
+        rect: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height },
+        editable: Boolean(editable),
+        offsets,
+        elemento: editable,
+        rango,
+    };
+}
+
+function BotonAccion({ accion, onAccion }: { accion: AccionSeleccion; onAccion: (id: IdAccionSeleccion) => void }) {
+    const Icono = ICONOS[accion.id];
+    return (
+        <button
+            type="button"
+            disabled={!accion.habilitada}
+            aria-label={accion.etiqueta}
+            title={accion.etiqueta}
+            onClick={() => onAccion(accion.id)}
+            className={cn(
+                "inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors",
+                accion.habilitada
+                    ? "cursor-pointer text-white/85 hover:bg-white/15 hover:text-white"
+                    : "cursor-not-allowed text-white/30",
+            )}
+        >
+            <Icono className="h-4 w-4 shrink-0" aria-hidden />
+            <span className="hidden sm:inline">{accion.etiqueta}</span>
+        </button>
+    );
+}
 
 export function GlobalSelectionMenu() {
-  const [selection, setSelection] = useState<{ text: string; x: number; y: number; up: boolean } | null>(null);
-  const aurora = useAurora();
-  const speak = aurora?.speak;
-  const personality = aurora?.activePersonality;
-  const { items } = useSavedLibrary();
+    const [seleccion, setSeleccion] = useState<SeleccionActiva | null>(null);
+    const [masAbierto, setMasAbierto] = useState(false);
+    const menuRef = useRef<HTMLDivElement>(null);
+    const ignorarRef = useRef(false);
+    const aurora = useAurora();
+    const { save } = useSavedLibrary();
 
-  const menuRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        let raf = 0;
+        const actualizar = () => {
+            if (!ignorarRef.current) setSeleccion(capturarSeleccion());
+        };
+        const programar = () => {
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(actualizar);
+        };
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") {
+                setSeleccion(null);
+                setMasAbierto(false);
+            }
+        };
+        const onPointerDown = (e: PointerEvent) => {
+            if (menuRef.current?.contains(e.target as Node)) {
+                ignorarRef.current = true;
+                return;
+            }
+            ignorarRef.current = false;
+            setSeleccion(null);
+            setMasAbierto(false);
+        };
+        const onPointerUp = () => {
+            window.setTimeout(() => {
+                ignorarRef.current = false;
+            }, 0);
+        };
 
-  const personalities = items
-    .filter((it) => it.kind === "personality" && (it as any).content)
-    .map((it) => {
-      try {
-        return JSON.parse((it as any).content || "{}") as PersonalityProfile;
-      } catch {
-        return null;
-      }
-    })
-    .filter(Boolean) as PersonalityProfile[];
+        document.addEventListener("selectionchange", programar);
+        document.addEventListener("keydown", onKeyDown);
+        document.addEventListener("pointerdown", onPointerDown, true);
+        document.addEventListener("pointerup", onPointerUp, true);
+        return () => {
+            cancelAnimationFrame(raf);
+            document.removeEventListener("selectionchange", programar);
+            document.removeEventListener("keydown", onKeyDown);
+            document.removeEventListener("pointerdown", onPointerDown, true);
+            document.removeEventListener("pointerup", onPointerUp, true);
+        };
+    }, []);
 
-  useEffect(() => {
-    const handleSelection = () => {
-      // iOS/Android disparan un `selectionchange` global al hacer long-press aun
-      // cuando el toque va sobre un elemento con `user-select: none`. Si la
-      // selección nace DENTRO de una superficie de control Trinity (orbe,
-      // pétalos, cortinas, menús del OS), NO abrimos el menú de texto: ahí la
-      // pulsación larga ejecuta su propia acción sintáctil.
-      const selNode = () => {
-        try {
-          const sel = window.getSelection();
-          if (!sel || sel.isCollapsed) return null;
-          const node = sel.anchorNode as Node | null;
-          return node && node.nodeType === 3 ? node.parentElement : (node as Element | null);
-        } catch { return null; }
-      };
-      const el = selNode();
-      if (el && el.closest(
-        '[data-trinity-fab], [data-trinity-petal], [data-trinity-curtain], [data-trinity-edge], [data-ss-no-selection], .trinity-fab, .ss-no-selection'
-      )) {
-        setSelection(null);
-        return;
-      }
+    if (!seleccion) return null;
 
-      const sel = window.getSelection();
-      if (!sel || sel.isCollapsed || !sel.toString().trim()) {
-        setSelection(null);
-        return;
-      }
-      
-      const range = sel.getRangeAt(0);
-      const rect = range.getBoundingClientRect();
-      
-      if (rect.width === 0 || rect.height === 0) {
-         setSelection(null);
-         return;
-      }
+    const puedePegar =
+        typeof navigator !== "undefined" && typeof navigator.clipboard?.readText === "function";
+    const puedeCompartir =
+        typeof navigator !== "undefined" && typeof navigator.share === "function";
+    const contexto: ContextoSeleccion = {
+        texto: seleccion.texto,
+        haySeleccion: true,
+        editable: seleccion.editable,
+        puedePegar,
+        puedeCompartir,
+    };
+    const { principales, mas } = agruparAccionesSeleccion(construirAccionesSeleccion(contexto));
 
-      setSelection({
-        text: sel.toString(),
-        x: rect.left + rect.width / 2,
-        y: rect.top,
-        up: true
-      });
+    const accionar = (id: IdAccionSeleccion) => {
+        const entorno: EntornoAccionSeleccion = {
+            texto: seleccion.texto,
+            elemento: seleccion.elemento,
+            rango: seleccion.rango,
+            offsets: seleccion.offsets,
+            speak: aurora?.speak,
+            guardar: (recurso) => save(recurso),
+        };
+        void ejecutarAccionSeleccion(id, entorno).finally(() => setSeleccion(null));
     };
 
-    document.addEventListener("selectionchange", handleSelection);
-    return () => document.removeEventListener("selectionchange", handleSelection);
-  }, []);
+    const vw = typeof window !== "undefined" ? window.innerWidth : 1024;
+    const vh = typeof window !== "undefined" ? window.innerHeight : 768;
+    const ancho = Math.min(420, vw - 16);
+    const izquierda = Math.max(8, Math.min(seleccion.rect.left + seleccion.rect.width / 2 - ancho / 2, vw - ancho - 8));
+    const esToque = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
+    const arriba = !esToque && seleccion.rect.top > 72;
+    const top = arriba
+        ? Math.max(8, Math.min(seleccion.rect.top - 8, vh - 8))
+        : Math.min(vh - 8, seleccion.rect.bottom + 8);
 
-  if (!selection) return null;
-
-  const askAurora = () => {
-    try {
-      window.dispatchEvent(new CustomEvent("starseed:open-aurora-exocortex"));
-      window.dispatchEvent(new CustomEvent("aurora:suggest", { detail: { context: "text-selection", text: selection.text } }));
-    } catch { /* noop */ }
-    setSelection(null);
-  };
-
-  const handlePlay = (p?: PersonalityProfile) => {
-    speak?.(selection.text, p);
-    setSelection(null);
-  };
-
-  return (
-    <div
-      ref={menuRef}
-      style={{
-        position: "fixed",
-        left: selection.x,
-        top: selection.y - 48,
-        transform: "translateX(-50%)",
-        zIndex: 9999,
-      }}
-      className="flex items-center gap-1 rounded-full border border-white/10 bg-black/90 p-1.5 text-white shadow-2xl backdrop-blur-2xl transition-all"
-    >
-      <Button variant="ghost" size="sm" className="h-8 rounded-full text-xs font-semibold hover:bg-white/10" onClick={askAurora}>
-        <Sparkles className="mr-1.5 h-3.5 w-3.5" /> Preguntar a Aurora
-      </Button>
-
-      <div className="mx-1 h-4 w-px bg-white/15" />
-
-      <div className="flex items-center">
-        <Button variant="ghost" size="sm" className="h-8 rounded-full rounded-r-none pl-3 pr-2 text-xs hover:bg-white/10" onClick={() => handlePlay(personality)}>
-          <Volume2 className="h-3.5 w-3.5" />
-        </Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" className="h-8 rounded-full rounded-l-none border-l border-white/5 pl-2 pr-3 hover:bg-white/10">
-              <ChevronDown className="h-3 w-3 text-muted-foreground" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="center" side="top" className="z-[10000] border-white/10 bg-black/95 text-white backdrop-blur-xl">
-            <DropdownMenuItem className="text-xs cursor-pointer" onClick={() => handlePlay(personality)}>
-              {personality?.name || "Actual"} (Actual)
-            </DropdownMenuItem>
-            {personalities.map((p) => (
-              <DropdownMenuItem key={p.id} className="text-xs cursor-pointer" onClick={() => handlePlay(p)}>
-                {p.name}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    </div>
-  );
+    return (
+        <div
+            ref={menuRef}
+            role="toolbar"
+            aria-label="Acciones de la selección"
+            data-ss-no-selection
+            onPointerDown={(e) => e.preventDefault()}
+            style={{ left: izquierda, top, transform: arriba ? "translateY(-100%)" : "none" }}
+            className="fixed z-[99999] flex max-w-[calc(100vw-1rem)] flex-col gap-1 rounded-2xl border border-white/15 bg-black/90 p-1.5 text-white shadow-2xl backdrop-blur-2xl select-none"
+        >
+            <div className="flex flex-wrap items-center gap-0.5">
+                {principales.map((accion) => (
+                    <BotonAccion key={accion.id} accion={accion} onAccion={accionar} />
+                ))}
+                {mas.length > 0 ? (
+                    <button
+                        type="button"
+                        aria-label="Más acciones"
+                        aria-haspopup="menu"
+                        aria-expanded={masAbierto}
+                        title="Más acciones"
+                        onClick={() => setMasAbierto((v) => !v)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium text-white/85 transition-colors hover:bg-white/15 hover:text-white"
+                    >
+                        <MoreHorizontal className="h-4 w-4 shrink-0" aria-hidden />
+                        <span className="hidden sm:inline">Más</span>
+                    </button>
+                ) : null}
+            </div>
+            {masAbierto ? (
+                <div role="group" aria-label="Más acciones de la selección" className="flex flex-wrap gap-0.5 border-t border-white/10 pt-1">
+                    {mas.map((accion) => (
+                        <BotonAccion key={accion.id} accion={accion} onAccion={accionar} />
+                    ))}
+                </div>
+            ) : null}
+        </div>
+    );
 }
