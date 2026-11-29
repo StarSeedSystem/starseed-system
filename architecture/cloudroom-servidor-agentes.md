@@ -90,3 +90,18 @@ parche, que entra por las MISMAS puertas que la nube: tsc, pruebas, revisión, `
 - Honestidad: si la neurona no tiene la app o la cuenta no tiene cupo, se dice y se ofrece la siguiente
   opción (local, A1, GitHub Actions, sesiones de Claude en la nube…).
 - Cola del enjambre: `starseed_memory_root/olas/cola-cloudroom-1024.json` (ola 1024C, CRM1024A–F).
+
+## Regla de uso (DIR1129F, 29-11): no se abre lo que no se usa
+
+Maggasukha, 29-11: «no tiene caso que MetaGenesis abra Cloudroom si no lo va a usar o si ya no tiene créditos y lo
+deje en segundo plano encendido gastando capacidad y memoria; no se debe abrir lo que no se usa».
+
+- **Una sonda nunca abre la app.** Con la app cerrada y sin trabajo que darle, `medio_cloudroom.sondear()` devuelve
+  «en reposo» sin ejecutar ni una orden (antes, desde DIR1126K, cada pasada del enjambre la abría con `open -g`).
+- **Se abre solo con trabajo** (`medio_cloudroom.decidir_uso`): hay hilos abiertos que seguir, o hay tareas que darle
+  **y caben** — sin pausa del medio, con cupo según el registro local (`cloudroom_lanzar.ritmo`) y sin que la última
+  vez dijera que no cabía nada (sin modelos, sin cupo: 1 h sin volver a mirar; si pide sesión: 12 h).
+- **Se cierra al acabar** (`tras_la_pasada`): si la abrió la dirección (queda anotado en
+  `~/.starseed/cloudroom-uso.json`) y no queda ningún hilo que seguir, se le pide cerrar; la que abrió él no se toca.
+- El parte lo dice: «Cloudroom: en reposo, app cerrada (no hay tareas que darle)».
+- Pruebas: `scripts/puente/test_cloudroom_reposo_1129.py`.

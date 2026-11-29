@@ -702,7 +702,8 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     if medio is None or cli is None:
         import medio_cloudroom
 
-        medio = medio_cloudroom.sondear(run=run) if medio is None else medio
+        # (DIR1129F) Una orden directa de lanzar SÍ es trabajo que darle: aquí la sonda puede abrir la app.
+        medio = medio_cloudroom.sondear(run=run, hay_trabajo=bool(ids) and not seco) if medio is None else medio
         cli = medio_cloudroom.cli_path() if cli is None else cli
     res["motivo"] = motivo_medio(medio)
     if res["motivo"]:

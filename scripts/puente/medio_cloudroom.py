@@ -23,8 +23,8 @@ def interpretar(local, nube, hilos=None, errores=()):
     if not isinstance(local, dict):
         return medio("no_disponible", "respuesta inválida de room-cli status", capacidad)
     if nube is None:
-        return medio("requiere_alex", motivo or "Cloudroom no contestó ni después de que la dirección abriera la app",
-                     capacidad, "si la app pide sesión, inicia sesión en ella (la dirección ya la abrió)")
+        return medio("requiere_alex", motivo or "Cloudroom no contestó",
+                     capacidad, "si la app pide sesión, inicia sesión en ella cuando quieras usarla")
     if not isinstance(nube, dict):
         return medio("no_disponible", "respuesta inválida de room-cli cloud status", capacidad)
     login = nube.get("authenticated", nube.get("logged_in", nube.get("signed_in")))
@@ -40,26 +40,210 @@ def medio(estado, detalle, capacidad, siguiente=""):
             "capacidad":capacidad, "siguiente_paso":siguiente}
 
 APP_CLOUDROOM = "/Applications/Cloudroom.app"
+BIN_CLOUDROOM = APP_CLOUDROOM + "/Contents/MacOS/Cloudroom"
+#: (DIR1129F) Lo que la dirección recuerda de su uso de Cloudroom: si la abrió ella, hasta cuándo no
+#: merece la pena volver a mirar y cuándo contestó bien por última vez. Nunca claves ni datos de la cuenta.
+ESTADO_USO = os.path.expanduser("~/.starseed/cloudroom-uso.json")
+#: Tras una pasada en la que no cupo nada (sin modelos, sin cupo…), no se vuelve a abrir en este rato.
+ENFRIAR_S = 60 * 60
+#: Si lo que falta es que Maggasukha inicie sesión, abrirla cada hora no arregla nada.
+ENFRIAR_SESION_S = 12 * 3600
+#: La cuenta se da por buena, con la app cerrada, si contestó bien hace menos de esto.
+VIGENCIA_OK_S = 7 * 86400
+CAPACIDAD = "100 agentes en la nube / 30 días (plan gratis)"
 
 
-def abrir_app(run=subprocess.run):
+def leer_uso(ruta=None):
+    try:
+        with open(ruta or ESTADO_USO, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def guardar_uso(d, ruta=None):
+    ruta = ruta or ESTADO_USO
+    try:
+        os.makedirs(os.path.dirname(ruta), exist_ok=True)
+        tmp = "%s.%d.tmp" % (ruta, os.getpid())
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False)
+        os.replace(tmp, ruta)
+        return True
+    except OSError:
+        return False
+
+
+def app_abierta(run=subprocess.run):
+    """¿Está abierta la app? Pregunta al sistema sin despertarla ni mandarle nada. Si no se puede
+    saber (otro sistema, fallo), se supone que sí: la sonda sigue como siempre."""
+    if sys.platform != "darwin" or not os.path.isdir(APP_CLOUDROOM):
+        return True
+    try:
+        p = run(["osascript", "-e", 'application "Cloudroom" is running'], capture_output=True, text=True, timeout=10)
+        return (p.stdout or "").strip().lower() != "false" if p.returncode == 0 else True
+    except (OSError, subprocess.TimeoutExpired):
+        return True
+
+
+def abrir_app(run=subprocess.run, anotar=True, ahora=None):
     """(DIR1126K, 26-11) Si `room-cli` no contesta es casi siempre porque la app está cerrada: la
-    sesión de Cloudroom ya estaba iniciada (Maggasukha, 26-11: «si estaba ya iniciado sesión»), y la
-    sonda decía «abre Cloudroom e inicia sesión». Ahora la dirección la abre ella misma en segundo
-    plano (`open -g`, sin quitarle el foco) y vuelve a preguntar; nunca se le pide a él."""
+    dirección la abre ella misma en segundo plano (`open -g`, sin quitarle el foco) y vuelve a
+    preguntar; nunca se le pide a él.
+
+    (DIR1129F, 29-11) Maggasukha: «no tiene caso que MetaGenesis abra Cloudroom si no lo va a usar o si
+    ya no tiene créditos y lo deje en segundo plano encendido gastando capacidad y memoria; no se debe
+    abrir lo que no se usa». Ahora solo se llama cuando hay trabajo que darle (`decidir_uso`), queda
+    anotado que la abrió la dirección y `tras_la_pasada` la cierra cuando ya no hace falta."""
     if sys.platform != "darwin" or not os.path.isdir(APP_CLOUDROOM):
         return False
     try:
+        estaba = app_abierta(run)
         run(["open", "-g", "-a", "Cloudroom"], capture_output=True, text=True, timeout=20)
+        if anotar and not estaba:  # si la tenía abierta él, no es nuestra: no se cierra después
+            e = leer_uso()
+            e["abierta_por_direccion"] = float(time.time() if ahora is None else ahora)
+            guardar_uso(e)
         return True
     except (OSError, subprocess.TimeoutExpired):
         return False
 
 
-def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep):
+def _pid_principal(run=subprocess.run):
+    """El proceso principal de la app (el que no lleva argumentos), sin tocar ayudantes ni agentes."""
+    try:
+        p = run(["ps", "-axo", "pid=,args="], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    for linea in (p.stdout or "").splitlines():
+        pid, _, args = linea.strip().partition(" ")
+        if args.strip() == BIN_CLOUDROOM and pid.isdigit():
+            return int(pid)
+    return None
+
+
+def cerrar_app(run=subprocess.run, esperar=time.sleep, matar=os.kill):
+    """Cierra la app con educación: se lo pide; y si en unos segundos sigue ahí, la señal normal de
+    terminar a su proceso principal (nunca a la fuerza). Devuelve si quedó cerrada."""
+    if sys.platform != "darwin" or not os.path.isdir(APP_CLOUDROOM):
+        return False
+    try:
+        run(["osascript", "-e", 'tell application "Cloudroom" to quit'], capture_output=True, text=True, timeout=15)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    for _ in range(3):
+        esperar(2)
+        if not app_abierta(run):
+            return True
+    pid = _pid_principal(run)
+    if pid:
+        try:
+            matar(pid, 15)
+        except OSError:
+            return False
+        for _ in range(3):
+            esperar(2)
+            if not app_abierta(run):
+                return True
+    return not app_abierta(run)
+
+
+def reposo(ahora=None, uso=None):
+    """PURA (con `uso` dado): el medio cuando la app está cerrada y no hay nada que darle. Si la cuenta
+    contestó bien hace poco, sigue contando como usable: se abrirá sola cuando haya trabajo."""
+    ahora = time.time() if ahora is None else ahora
+    uso = leer_uso() if uso is None else uso
+    try:
+        hace = ahora - float(uso.get("ultimo_ok") or 0)
+    except (TypeError, ValueError):
+        hace = float("inf")
+    if 0 <= hace < VIGENCIA_OK_S:
+        cuando = "hace %d h" % (hace // 3600) if hace >= 3600 else "hace un momento"
+        m = medio("usable", "en reposo: app cerrada, se abre sola cuando haya trabajo que darle (cuenta comprobada %s)" % cuando,
+                  CAPACIDAD)
+    else:
+        m = medio("no_disponible", "app cerrada: la dirección la abre cuando haya trabajo que darle", CAPACIDAD)
+    m["reposo"] = True
+    return m
+
+
+def decidir_uso(aplicar, elegibles, ahora, cr, uso=None):
+    """¿Hay AHORA algo que darle o que seguirle? → {"abrir": bool, "motivo": str}. Nunca falla.
+
+    Se abre solo si hay hilos abiertos que seguir, o si hay tareas que darle Y caben (sin pausa del
+    medio, con cupo según el registro local, y sin que la última vez dijera que no cabía nada)."""
+    try:
+        registro = cr.leer_registro()
+        if cr.abiertos(registro):
+            return {"abrir": bool(aplicar), "motivo": "hay hilos abiertos que seguir"}
+        if not aplicar:
+            return {"abrir": False, "motivo": "solo comprobando"}
+        n = len(list(elegibles or []))
+        if not n:
+            return {"abrir": False, "motivo": "no hay tareas que darle"}
+        pausa = cr.pausa_por_medio(registro, ahora)
+        if pausa:
+            return {"abrir": False, "motivo": pausa}
+        r = cr.ritmo(registro, ahora, potenciado=cr._potenciado())
+        if int(r.get("hoy") or 0) <= 0:
+            return {"abrir": False, "motivo": str(r.get("motivo") or "sin cupo")}
+        uso = leer_uso() if uso is None else uso
+        try:
+            hasta = float(uso.get("enfriar_hasta") or 0)
+        except (TypeError, ValueError):
+            hasta = 0.0
+        if ahora < hasta:
+            return {"abrir": False, "motivo": "%s · se vuelve a mirar a las %s" % (
+                str(uso.get("enfriar_motivo") or "la última vez no cupo nada")[:140],
+                time.strftime("%H:%M", time.localtime(hasta)))}
+        return {"abrir": True, "motivo": "hay %d tarea(s) que darle" % n}
+    except Exception as e:  # noqa: BLE001 — ante la duda, no se abre nada
+        return {"abrir": False, "motivo": "no pude decidir (%s)" % type(e).__name__}
+
+
+def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None):
+    """Después de usarla: si no cupo nada, no se vuelve a abrir en un rato; y si la abrió la dirección
+    y no queda ningún hilo que seguir, se cierra. Devuelve lo que hizo ("cerrada", "abierta", "")."""
+    try:
+        uso = leer_uso(ruta)
+        lanzado = lanzado if isinstance(lanzado, dict) else {}
+        lanzadas, motivo = list(lanzado.get("lanzadas") or []), str(lanzado.get("motivo") or "")
+        if lanzadas:
+            uso.pop("enfriar_hasta", None)
+            uso.pop("enfriar_motivo", None)
+        elif motivo:
+            uso["enfriar_hasta"] = ahora + (ENFRIAR_SESION_S if motivo.startswith("sin sesión") else ENFRIAR_S)
+            uso["enfriar_motivo"] = motivo[:160]
+        hecho = ""
+        if uso.get("abierta_por_direccion"):
+            if cr.abiertos(cr.leer_registro()):
+                hecho = "abierta"
+            elif (cerrar or cerrar_app)():
+                uso.pop("abierta_por_direccion", None)
+                hecho = "cerrada"
+        guardar_uso(uso, ruta)
+        return hecho
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep, hay_trabajo=False, abierta=None):
+    """Pregunta a `room-cli` cómo está el medio.
+
+    (DIR1129F) Una sonda no abre nada: con la app cerrada y sin trabajo que darle devuelve `reposo()`
+    sin ejecutar ni una orden. Solo con `hay_trabajo` (lo decide `decidir_uso`) abre la app y repregunta."""
     ruta = cli_path(env)
     if not ruta:
         return interpretar(None, None, errores=("app sin instalar",))
+    real = run is subprocess.run
+    abierta = abierta or (app_abierta if real else (lambda: True))
+    if not hay_trabajo and abrir is None and not abierta():
+        if real:  # si la cerró él (o ya la cerramos), la marca de «la abrió la dirección» ya no vale
+            uso = leer_uso()
+            if uso.pop("abierta_por_direccion", None) is not None:
+                guardar_uso(uso)
+        return reposo()
     def pedir(args):
         try:
             p = run([ruta, *args, "--json"], capture_output=True, text=True, timeout=TOPE_CLI_S)
@@ -69,8 +253,9 @@ def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep):
         except (OSError, subprocess.TimeoutExpired, ValueError) as e:
             return None, type(e).__name__
     local, e1 = pedir(["status"]); nube, e2 = pedir(["cloud", "status"])
-    # Solo con la orden real (o si se pide expresamente): las pruebas con un `run` falso no abren nada.
-    abrir = abrir or (abrir_app if run is subprocess.run else (lambda _run: False))
+    # Solo con la orden real y con trabajo que darle (o si se pide expresamente): las pruebas con un
+    # `run` falso no abren nada, y una sonda de rutina tampoco.
+    abrir = abrir or (abrir_app if real and hay_trabajo else (lambda _run: False))
     if (nube is None or local is None) and abrir(run):
         for _ in range(6):  # hasta ~30 s a que la app arranque
             esperar(5)
@@ -78,7 +263,12 @@ def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep):
             if nube is not None and local is not None:
                 break
     hilos, _ = pedir(["thread", "count"])
-    return interpretar(local, nube, hilos, (e1, e2))
+    m = interpretar(local, nube, hilos, (e1, e2))
+    if real and m.get("estado") == "usable":
+        uso = leer_uso()
+        uso["ultimo_ok"] = time.time()
+        guardar_uso(uso)
+    return m
 
 if __name__ == "__main__":
     print(json.dumps(sondear(), ensure_ascii=False))

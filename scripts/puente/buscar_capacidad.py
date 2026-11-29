@@ -653,18 +653,30 @@ def cloudroom(aplicar, elegibles, ahora, cr=None, sondear=None):
     try:
         if cr is None:
             import cloudroom_lanzar as cr
+        uso, decision = None, {"abrir": False, "motivo": "sin trabajo que darle"}
         if sondear is None:
-            import medio_cloudroom
+            # (DIR1129F, 29-11) «No se debe abrir lo que no se usa»: la app solo se abre si hay hilos que
+            # seguir o tareas que darle que caben; una pasada de rutina no la despierta, y al acabar se
+            # cierra si la abrió la dirección y ya no hace falta.
+            import medio_cloudroom as uso
 
-            sondear = medio_cloudroom.sondear
-        medio = sondear()
+            decision = uso.decidir_uso(aplicar, elegibles, ahora, cr)
+            medio = uso.sondear(hay_trabajo=decision["abrir"])
+        else:
+            medio = sondear()
         seguido = None
         if aplicar:
+            # También en reposo: sin hilos abiertos solo devuelve las tareas huérfanas (cuentas locales).
             try:
                 seguido = cr.seguir(aplicar=True, ahora=ahora)
             except Exception as e:  # noqa: BLE001 — seguir no frena el lanzamiento
                 seguido = {"acciones": {}, "errores": ["no pude seguir los hilos (%s)" % type(e).__name__]}
+        if isinstance(medio, dict) and medio.get("reposo"):
+            return 0, texto_cloudroom({"lanzadas": [], "motivo": "en reposo, app cerrada (%s)" % decision["motivo"]},
+                                      seguido, aplicado=aplicar), []
         lanzado = cr.lanzar(list(elegibles or []), seco=not aplicar, priorizar=True, medio=medio, ahora=ahora)
+        if uso is not None and aplicar:
+            uso.tras_la_pasada(lanzado, cr, ahora)
     except Exception as e:  # noqa: BLE001
         return 0, "%s: no pude mirarlo (%s)" % (NOMBRES["cloudroom"], type(e).__name__), []
     ids = [str(i) for i in lanzado.get("lanzadas") or []] if aplicar else []
