@@ -22,6 +22,17 @@ describe("Agent-Reach v1.6 · mapa de capacidades (INV1025A)", () => {
     expect(argv("health", {})).toEqual(["version"]);
   });
 
+  it("nuevos canales default (sin sesión) resuelven argv correcto", () => {
+    expect(argv("bilibili-hot", {})).toEqual(["bilibili", "hot"]);
+    expect(argv("bilibili-read", { url: "https://www.bilibili.com/video/BV1xx" })).toEqual(["bilibili", "read", "https://www.bilibili.com/video/BV1xx"]);
+    expect(argv("bilibili-subtitle", { url: "https://www.bilibili.com/video/BV1xx" })).toEqual(["bilibili", "subtitle", "https://www.bilibili.com/video/BV1xx"]);
+    expect(argv("v2ex", { q: "rust" })).toEqual(["v2ex", "node", "rust"]);
+    expect(argv("v2ex-hot", {})).toEqual(["v2ex", "hot"]);
+    expect(argv("v2ex-read", { url: "https://www.v2ex.com/t/123" })).toEqual(["v2ex", "read", "https://www.v2ex.com/t/123"]);
+    expect(argv("v2ex-user", { url: "https://www.v2ex.com/member/livid" })).toEqual(["v2ex", "user", "https://www.v2ex.com/member/livid"]);
+    expect(argv("xiaoyuzhou-transcribe", { url: "https://xiaoyuzhoufm.com/episode/abc" })).toEqual(["xiaoyuzhou", "transcribe", "https://xiaoyuzhoufm.com/episode/abc"]);
+  });
+
   it("el límite se acota entre 1 y 20", () => {
     expect(argv("web-search", { q: "x", limit: 999 })).toContain("20");
     expect(argv("web-search", { q: "x", limit: -4 })).toContain("1");
@@ -43,6 +54,28 @@ describe("Agent-Reach v1.6 · mapa de capacidades (INV1025A)", () => {
       if (!r.ok) expect(r.motivo).toBe("NEED_LOGIN_BLOQUEADO");
     }
     expect(argv("reddit", { url: "https://www.reddit.com/r/x" }, true)).toEqual(["read", "https://www.reddit.com/r/x"]);
+  });
+
+  it("canales optional/experimental con sesión se bloquean por R1", () => {
+    const conSesion = [
+      "boss-search", "boss-read",
+      "facebook-search", "facebook-profile",
+      "instagram-search", "instagram-profile", "instagram-posts",
+      "linkedin-jobs", "linkedin-read",
+      "xiaohongshu-search", "xiaohongshu-read", "xiaohongshu-comments",
+      "xueqiu-quote", "xueqiu-search", "xueqiu-hot-posts", "xueqiu-hot-stocks",
+    ];
+    for (const c of conSesion) {
+      expect((CAPACIDADES as Record<string, { conSesion?: boolean }>)[c]?.conSesion).toBe(true);
+      const r = resolverComando(c, c.includes("search") || c.includes("jobs") || c.includes("quote") ? { q: "test" } : { url: "https://example.com/x" });
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.motivo).toBe("NEED_LOGIN_BLOQUEADO");
+    }
+    // Con login=true se resuelven
+    expect(argv("boss-search", { q: "rust" }, true)).toEqual(["web", "search", "rust", "--limit", "5"]);
+    expect(argv("boss-read", { url: "https://zhipin.com/job/123" }, true)).toEqual(["read", "https://zhipin.com/job/123"]);
+    expect(argv("linkedin-jobs", { q: "AI engineer", location: "Madrid" }, true)).toEqual(["web", "search", "AI engineer", "--limit", "5"]);
+    expect(argv("xueqiu-quote", { url: "https://xueqiu.com/S/AAPL" }, true)).toEqual(["read", "https://xueqiu.com/S/AAPL"]);
   });
 });
 

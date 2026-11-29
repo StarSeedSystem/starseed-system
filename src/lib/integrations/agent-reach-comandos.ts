@@ -17,6 +17,7 @@ const leer: Capacidad = { entrada: "url", argv: (u) => ["read", u] };
 const youtube: Capacidad = { entrada: "url", argv: (u) => ["youtube", "subtitle", u] };
 const github: Capacidad = { entrada: "ref", argv: (x) => ["github", "read", x] };
 const conSesion: Capacidad = { entrada: "url", argv: (u) => ["read", u], conSesion: true };
+const conSesionQ: Capacidad = { entrada: "q", argv: (q, n) => ["web", "search", q, "--limit", String(n)], conSesion: true };
 
 const TABLA_CAPACIDADES = {
   "web-search": buscar, search: buscar,
@@ -24,8 +25,22 @@ const TABLA_CAPACIDADES = {
   "youtube-transcript": youtube, youtube,
   "github-read": github, github,
   bilibili: { entrada: "q", argv: (q: string) => ["bilibili", "search", q] },
+  "bilibili-hot": { entrada: "nada", argv: () => ["bilibili", "hot"] },
+  "bilibili-read": { entrada: "url", argv: (u: string) => ["bilibili", "read", u] },
+  "bilibili-subtitle": { entrada: "url", argv: (u: string) => ["bilibili", "subtitle", u] },
   health: { entrada: "nada", argv: () => ["version"] },
-  reddit: conSesion, "reddit-search": conSesion, twitter: conSesion,
+  reddit: conSesion, "reddit-search": conSesionQ, "reddit-subreddit": conSesionQ, twitter: conSesionQ,
+  v2ex: { entrada: "q", argv: (q: string) => ["v2ex", "node", q] },
+  "v2ex-hot": { entrada: "nada", argv: () => ["v2ex", "hot"] },
+  "v2ex-read": { entrada: "url", argv: (u: string) => ["v2ex", "read", u] },
+  "v2ex-user": { entrada: "url", argv: (u: string) => ["v2ex", "user", u] },
+  "boss-search": conSesionQ, "boss-read": conSesion,
+  "facebook-search": conSesionQ, "facebook-profile": conSesion,
+  "instagram-search": conSesionQ, "instagram-profile": conSesion, "instagram-posts": conSesion,
+  "linkedin-jobs": conSesionQ, "linkedin-read": conSesion,
+  "xiaohongshu-search": conSesionQ, "xiaohongshu-read": conSesion, "xiaohongshu-comments": conSesion,
+  "xiaoyuzhou-transcribe": { entrada: "url", argv: (u: string) => ["xiaoyuzhou", "transcribe", u] },
+  "xueqiu-quote": conSesion, "xueqiu-search": conSesionQ, "xueqiu-hot-posts": conSesion, "xueqiu-hot-stocks": conSesion,
 } satisfies Record<string, Capacidad>;
 
 /** Ids EXACTOS que el proxy acepta: fuente única para el cliente y la ruta. */
