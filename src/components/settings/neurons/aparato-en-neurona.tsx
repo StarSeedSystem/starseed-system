@@ -199,7 +199,7 @@ export function AparatoEnNeurona() {
                 <h4 id="titulo-aparato-nuevo" className="text-sm font-medium">Este aparato es nuevo</h4>
                 <p className="text-xs text-muted-foreground mt-1">
                   {modelo || sistema
-                    ? `Detectamos: ${[modelo, sistema].filter(Boolean).join(" · ")}. Lo recomendado es una neurona por aparato.`
+                    ? `Detectamos: ${[nombreVisible(modelo), sistema].filter(Boolean).join(" · ")}. Lo recomendado es una neurona por aparato.`
                     : "Lo recomendado es una neurona por aparato. Elige qué hacer con este aparato."}
                 </p>
               </div>
