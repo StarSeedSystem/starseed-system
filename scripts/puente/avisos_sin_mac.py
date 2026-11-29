@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Los avisos de la dirección publicados sin la Mac entran en el registro del canal principal.
+"""Avisos de la dirección publicados sin la Mac → registro del canal principal de la Mac.
 
-La rama huérfana `direccion/salida` guarda avisos `avisos/AAAAMMDDTHHMMSSZ-<id>.json`
-(`{"canal":"principal","de":"director-presidente","texto":"…"}`). Un flujo de GitHub Actions
-ya los manda a Telegram con el bot del canal principal. Este módulo NO reenvía nada: solo
-deja cada aviso en el registro del canal de la Mac (`director/chat.jsonl`), con su mismo id
-(el nombre del archivo) y su hora, para que Genesis lo enseñe al volver.
+La rama huérfana `direccion/salida` guarda `avisos/AAAAMMDDTHHMMSSZ-<id>.json`
+(`{"canal":"principal","de":"director-presidente","texto":"…"}`). GitHub Actions ya los manda a
+Telegram con el bot del canal principal; este módulo NO reenvía nada: solo deja cada aviso en el
+registro del canal (`director/chat.jsonl`), con su id (el nombre del archivo) y su hora, para que
+Genesis lo enseñe al volver.
 
-Llamarlo cada 5 minutos desde el cartero o el vigía, sin conectar todavía a ningún servicio:
+Llamarlo cada 5 minutos desde el cartero o el vigía, sin conectar aún a ningún servicio:
     python3 scripts/puente/avisos_sin_mac.py --una-pasada
-Es idempotente: marca lo visto en `~/.starseed/direccion/avisos-sin-mac-vistos.json` y no
-duplica una entrada aunque se pierda esa marca. Sin red o sin la rama sale con 0 y lo dice.
+Es idempotente: marca lo visto en `~/.starseed/direccion/avisos-sin-mac-vistos.json` y no duplica
+aunque se pierda esa marca. Sin red o sin la rama sale con 0 y lo dice.
 """
 from __future__ import annotations
 
@@ -28,17 +28,13 @@ from typing import Any, Callable, Dict, Iterable, List, Optional, Set
 AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
-
-import sincronizador_direccion as SD
+import sincronizador_direccion as SD  # noqa: E402
 
 RAIZ_REPO = Path(__file__).resolve().parents[2]
 RAMA = "origin/direccion/salida"
 PATRON = re.compile(r"^avisos/\d{8}T\d{6}Z-[a-z0-9-]{4,40}\.json$")
 RUTA_VISTOS = "~/.starseed/direccion/avisos-sin-mac-vistos.json"
-TOPE_TEXTO = 3500
-CANAL = "principal"
-AUTOR = "director-presidente"
-ORIGEN = "github-sin-mac"
+TOPE_TEXTO, CANAL, AUTOR, ORIGEN = 3500, "principal", "director-presidente", "github-sin-mac"
 
 
 def nombre_valido(ruta: str) -> bool:
@@ -52,15 +48,13 @@ def leer_aviso(texto_json: str) -> Optional[Dict[str, str]]:
         crudo = json.loads(texto_json)
     except (TypeError, ValueError):
         return None
-    if not isinstance(crudo, dict):
+    if not isinstance(crudo, dict) or crudo.get("canal") != CANAL or crudo.get("de") != AUTOR:
         return None
     texto = crudo.get("texto")
     if not isinstance(texto, str):
         return None
     texto = texto.strip()
     if not texto or len(texto) > TOPE_TEXTO:
-        return None
-    if crudo.get("canal") != CANAL or crudo.get("de") != AUTOR:
         return None
     return {"canal": CANAL, "de": AUTOR, "texto": texto}
 
@@ -79,11 +73,7 @@ def _fecha_de(nombre: str) -> Optional[datetime]:
 def pendientes(nombres: Iterable[str], vistos: Iterable[str]) -> List[str]:
     """PURA. Avisos válidos que aún no están vistos, del más antiguo al más nuevo."""
     ya = {str(v) for v in (vistos or [])}
-    unicos: Dict[str, str] = {}
-    for nombre in nombres or []:
-        texto = str(nombre or "")
-        if nombre_valido(texto) and texto not in ya:
-            unicos.setdefault(texto, texto)
+    unicos = {n for n in map(str, nombres or []) if nombre_valido(n) and n not in ya}
     tope = datetime.max.replace(tzinfo=timezone.utc)
     return sorted(unicos, key=lambda n: (_fecha_de(n) or tope, n))
 
@@ -91,27 +81,18 @@ def pendientes(nombres: Iterable[str], vistos: Iterable[str]) -> List[str]:
 def entrada_de_canal(nombre: str, aviso: Dict[str, str]) -> Dict[str, Any]:
     """PURA. Entrada para `director/chat.jsonl`: id = archivo, hora del nombre, origen sin Mac."""
     fecha = _fecha_de(nombre)
-    return {
-        "id": str(nombre),
-        "t": fecha.isoformat() if fecha else "",
-        "de": AUTOR,
-        "rol": "director",
-        "tipo": "aviso",
-        "texto": str(aviso.get("texto") or ""),
-        "canal": AUTOR,
-        "origen": ORIGEN,
-    }
+    return {"id": str(nombre), "t": fecha.isoformat() if fecha else "", "de": AUTOR,
+            "rol": "director", "tipo": "aviso", "texto": str(aviso.get("texto") or ""),
+            "canal": AUTOR, "origen": ORIGEN}
 
 
 def cargar_vistos(ruta: Optional[str] = None) -> Set[str]:
     """Lee la marca de avisos ya incorporados; si falta o está rota, devuelve el conjunto vacío."""
-    objetivo = Path(os.path.expanduser(ruta or RUTA_VISTOS))
     try:
-        crudo = json.loads(objetivo.read_text(encoding="utf-8"))
+        crudo = json.loads(Path(os.path.expanduser(ruta or RUTA_VISTOS)).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return set()
-    if isinstance(crudo, dict):
-        crudo = crudo.get("vistos")
+    crudo = crudo.get("vistos") if isinstance(crudo, dict) else crudo
     return {str(x) for x in crudo} if isinstance(crudo, list) else set()
 
 
@@ -136,11 +117,8 @@ def _correr_git(args: List[str], raiz: Optional[Path] = None) -> tuple:
 
 def _ids_registro(ruta: Path) -> Set[str]:
     """Ids ya presentes en el registro del canal (para no duplicar aunque se pierda la marca)."""
-    return {
-        str(r.get("id") or "")
-        for r in SD._leer_jsonl_canal(ruta, limite=100000)
-        if isinstance(r, dict) and r.get("id")
-    }
+    return {str(r.get("id") or "") for r in SD._leer_jsonl_canal(ruta, limite=100000)
+            if isinstance(r, dict) and r.get("id")}
 
 
 def una_pasada(raiz: Optional[Path] = None, correr_fn: Optional[Callable[[List[str]], tuple]] = None,
@@ -156,7 +134,7 @@ def una_pasada(raiz: Optional[Path] = None, correr_fn: Optional[Callable[[List[s
         if codigo != 0:
             salida("avisos-sin-mac: no existe %s; nada que hacer" % RAMA)
             return 0
-        nombres = [linea.strip() for linea in str(listado or "").splitlines() if linea.strip()]
+        nombres = [l.strip() for l in str(listado or "").splitlines() if l.strip()]
         vistos = cargar_vistos(vistos_path)
         pend = pendientes(nombres, vistos)
         if not pend:
@@ -191,8 +169,7 @@ def una_pasada(raiz: Optional[Path] = None, correr_fn: Optional[Callable[[List[s
 def main(argv: Optional[List[str]] = None) -> int:
     """CLI: `--una-pasada` hace una sola pasada (cartero o vigía, cada 5 minutos)."""
     parser = argparse.ArgumentParser(description="Avisos de la dirección sin la Mac → registro del canal")
-    parser.add_argument("--una-pasada", action="store_true",
-                        help="hace una sola pasada (para el cartero o el vigía, cada 5 min)")
+    parser.add_argument("--una-pasada", action="store_true", help="una sola pasada (cada 5 min)")
     args = parser.parse_args(argv)
     if args.una_pasada:
         return una_pasada()
