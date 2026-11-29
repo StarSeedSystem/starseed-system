@@ -63,6 +63,8 @@ EQUIVALENCIAS_JSON = RAIZ_REPO / "config" / "pruebas-equivalencias.json"
 DATOS_APP = Path(os.environ.get("STARSEED_APP_DATOS") or Path.home() / "Library/Application Support/app.starseed.os")
 BANCO_DIR = Path(os.environ.get("STARSEED_PRODUCCION_DIR") or Path.home() / ".starseed" / "produccion") / "banco-llamadas"
 _RE_HUELLA = re.compile(r"^[0-9a-f]{64}$")
+# DIR1128I: el destino es el id de la neurona (UUID) o la huella de 64 hex de uno de sus aparatos.
+_RE_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 _RE_NOMBRE = re.compile(r"^[^\s/]{1,64}$")
 _ERRORES_FUENTE = ("SSH_ERROR", "SSH_TIMEOUT", "SSH_EXCEPTION", "SIN_ACCESO", "ADB_")
 
@@ -547,8 +549,9 @@ def cmd_lanzar(args: argparse.Namespace) -> int:
     if not _RE_NOMBRE.match(args.id or "") or not _RE_NOMBRE.match(args.origen or ""):
         print("id u origen no válidos (sin espacios ni «/», ≤ 64).")
         return 1
-    if not _RE_HUELLA.match(args.destino or ""):
-        print("destino no válido: se espera la huella de 64 hex.")
+    args.destino = (args.destino or "").strip().lower()
+    if not (_RE_HUELLA.match(args.destino) or _RE_UUID.match(args.destino)):
+        print("destino no válido: se espera el id de la neurona (UUID) o la huella de 64 hex.")
         return 1
     if not MIN_DURACION_MS <= args.duracion <= MAX_DURACION_MS:
         print(f"duración fuera de rango ({MIN_DURACION_MS}–{MAX_DURACION_MS} ms).")
@@ -712,8 +715,8 @@ def main(argv: list[str] | None = None) -> int:
 
     p_lanzar = sub.add_parser("lanzar", help="Lanza una prueba-control entre neuronas por el buzón del banco")
     p_lanzar.add_argument("id", help="ID de la orden (sin espacios ni «/»)")
-    p_lanzar.add_argument("--origen", required=True, help="Neurona que ejecuta la prueba")
-    p_lanzar.add_argument("--destino", required=True, help="Huella (64 hex) de la neurona destino")
+    p_lanzar.add_argument("--origen", required=True, help="Id (UUID) de la neurona que ejecuta la prueba; si es la de esta Mac, se ejecuta aquí")
+    p_lanzar.add_argument("--destino", required=True, help="Id de la neurona destino (UUID) o huella de 64 hex de uno de sus aparatos")
     p_lanzar.add_argument("--duracion", type=int, default=60_000, help="Duración en ms (10000–120000)")
     p_lanzar.add_argument("--fuente", default="auto", help="auto | proyeccion | malla")
     p_lanzar.set_defaults(func=cmd_lanzar)

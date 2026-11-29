@@ -15,7 +15,7 @@
  */
 
 import type { Args } from "./niveles";
-import { validarArgsPruebaControl, finalizarPrueba, type ArgsPruebaControl, type InformePruebaControl } from "./prueba-control";
+import { validarArgsPruebaControl, finalizarPrueba, neuronaDeDestino, type ArgsPruebaControl, type InformePruebaControl } from "./prueba-control";
 import { fuentePedidaValida, type FuentePedida } from "./fuente-pantalla";
 
 /** Evento que la banda (montada en el layout, con el enrutador de Next) atiende para abrir una ruta. */
@@ -37,6 +37,8 @@ export interface CaminoControlPrueba {
     id(): string;
     abrir(destino: string, fuente: FuentePedida): Promise<{ ok: boolean; cuadros: number; latenciaMs: number; motivo?: string }>;
     esperar(ms: number): Promise<void>;
+    /** (DIR1128I) Lo medido AL FINAL de la espera. Sin esto el informe usaba la instantánea de la apertura (casi siempre 0 cuadros → «sin-cuadros»). */
+    medir?(): { cuadros: number; latenciaMs: number };
     cerrar(): Promise<void>;
     anotar(linea: string): void;
     enSegundoPlano(tarea: () => Promise<void>): void;
@@ -96,7 +98,8 @@ export async function ejecutarPruebaControlCon(args: Args, camino: CaminoControl
                 fin = `fallo:${r.motivo ?? "sin-sesion"}`;
             } else {
                 await camino.esperar(v.args.duracionMs);
-                informe = finalizarPrueba({ cuadros: r.cuadros, latenciaMs: r.latenciaMs, retardoMs: 0 });
+                const medido = camino.medir?.() ?? r;
+                informe = finalizarPrueba({ cuadros: medido.cuadros, latenciaMs: medido.latenciaMs, retardoMs: 0 });
                 if (!informe.ok) fin = `fallo:${informe.motivo}`;
             }
         } catch (e) {
@@ -222,13 +225,24 @@ export async function ejecutarEnApp(
                 id: () => nonceNuevo().slice(0, 16),
                 anotar,
                 abrir: async (destino, fuente) => {
+                    // (DIR1128I) La pantalla se abre hacia la NEURONA: el destino llega como su id o como la huella de uno de sus aparatos.
+                    let neurona = neuronaDeDestino(destino, []);
+                    if (!neurona) {
+                        const { listNeurons } = await import("@/lib/neurons/neurons");
+                        neurona = neuronaDeDestino(destino, await listNeurons().catch(() => []));
+                    }
+                    if (!neurona) return { ok: false, cuadros: 0, latenciaMs: 0, motivo: "destino-desconocido" };
                     const { crearPantallaDestino } = await import("./pantalla-destino");
-                    pantalla = crearPantallaDestino(destino, { fuente });
+                    pantalla = crearPantallaDestino(neurona, { fuente });
                     await pantalla.iniciar();
                     const s = pantalla.instantanea();
                     return { ok: s.estado === "conectando" || s.estado === "en-vivo" || s.estado === "pausa-local", cuadros: s.calidad?.cuadrosEnVentana ?? 0, latenciaMs: s.calidad?.rttMs ?? 0, motivo: s.motivo };
                 },
                 esperar: (ms) => new Promise((r) => setTimeout(r, ms)),
+                medir: () => {
+                    const s = pantalla?.instantanea();
+                    return { cuadros: s?.calidad?.cuadrosEnVentana ?? 0, latenciaMs: s?.calidad?.rttMs ?? 0 };
+                },
                 cerrar: async () => { await pantalla?.cerrar("prueba-control-fin", true); },
                 enSegundoPlano: (tarea) => { void tarea(); },
             };

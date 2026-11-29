@@ -90,7 +90,8 @@ export function leerOrdenPruebaControl(x: unknown): OrdenPruebaControl | null {
     if (o.v !== 1 || o.tipo !== "prueba-control") return null;
     if (typeof o.id !== "string" || !RE_NOMBRE.test(o.id)) return null;
     if (typeof o.origen !== "string" || !RE_NOMBRE.test(o.origen)) return null;
-    if (typeof o.destino !== "string" || !RE_HUELLA.test(o.destino)) return null;
+    // (DIR1128I) el destino es el id de la neurona (UUID) o la huella de 64 hex de uno de sus aparatos.
+    if (typeof o.destino !== "string" || !(RE_HUELLA.test(o.destino) || RE_UUID.test(o.destino))) return null;
     if (typeof o.duracion_ms !== "number" || !Number.isInteger(o.duracion_ms)) return null;
     if (o.duracion_ms < MIN_DURACION_MS || o.duracion_ms > MAX_DURACION_MS) return null;
     if (typeof o.fuente !== "string" || !["auto", "proyeccion", "malla"].includes(o.fuente)) return null;
@@ -100,7 +101,7 @@ export function leerOrdenPruebaControl(x: unknown): OrdenPruebaControl | null {
         tipo: "prueba-control",
         id: o.id,
         origen: o.origen,
-        destino: o.destino,
+        destino: o.destino.toLowerCase(),
         duracion_ms: o.duracion_ms,
         fuente: o.fuente as OrdenPruebaControl["fuente"],
         caduca_ms: o.caduca_ms,
@@ -345,7 +346,20 @@ export class ActorBanco {
             const { SesionHacia } = await import("@/lib/control-remoto/canal");
             return new SesionHacia(origen);
         });
-        const sesion = await crearSesion(o.origen);
+        // (DIR1128I) Si el origen es ESTA neurona la prueba se ejecuta aquí mismo: una orden firmada hacia uno mismo no
+        // tiene a quién llegar, así que «esta Mac controla a X» nunca podía lanzarse.
+        const yo = this.d.yo?.() ?? null;
+        const sesion = yo && o.origen.toLowerCase() === yo
+            ? {
+                  orden: async (nombre: string, args: Args = {}): Promise<RespuestaOrden> => {
+                      try {
+                          return { tipo: "respuesta", nonce: "local", ok: true, motivo: "", resultado: await this.d.local(nombre, args) };
+                      } catch (e) {
+                          return { tipo: "respuesta", nonce: "local", ok: false, motivo: e instanceof Error ? e.message : "fallo" };
+                      }
+                  },
+              }
+            : await crearSesion(o.origen);
         let resultado: { ok: boolean; motivo: string };
         try {
             const args = {

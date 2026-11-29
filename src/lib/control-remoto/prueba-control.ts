@@ -5,7 +5,7 @@
  * Funciones de validación y generación de informes para la orden `prueba-control`.
  *
  * Validaciones:
- *   - destino: huella hex de 64 caracteres
+ *   - destino: id de la neurona (UUID) o huella hex de 64 caracteres de uno de sus aparatos (DIR1128I)
  *   - duración: tope 120 000 ms, mínimo 10 000 ms
  *   - fuente: debe ser "auto", "proyeccion" o "malla"
  *   - si hay nivel, debe ser "controlar" o inferior
@@ -14,6 +14,28 @@
  */
 
 const RE_HUELLA = /^[0-9a-f]{64}$/;
+const RE_UUID_NEURONA = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * (DIR1128I) El destino de una prueba es el id de la neurona (UUID en minúsculas) o la huella de 64 hex de uno de
+ * sus aparatos. Antes solo se aceptaba la huella y el ejecutor se la pasaba tal cual a la pantalla, que espera un id
+ * de neurona: ninguna prueba podía abrir sesión.
+ */
+export function esDestinoDePrueba(x: unknown): x is string {
+    return typeof x === "string" && (RE_HUELLA.test(x) || RE_UUID_NEURONA.test(x));
+}
+
+/** Resuelve el destino al id de una neurona: un UUID pasa tal cual; una huella se busca entre los aparatos de la cuenta. Pura. */
+export function neuronaDeDestino(destino: string, neuronas: readonly { id: string; capabilities?: unknown }[]): string | null {
+    if (RE_UUID_NEURONA.test(destino)) return destino;
+    if (!RE_HUELLA.test(destino)) return null;
+    for (const n of neuronas) {
+        const caps = (n.capabilities ?? {}) as { aparato?: { huella?: unknown }; aparatos?: Record<string, { huella?: unknown } | null> };
+        if (caps.aparato?.huella === destino) return n.id;
+        for (const a of Object.values(caps.aparatos ?? {})) if (a && a.huella === destino) return n.id;
+    }
+    return null;
+}
 const MAX_DURACION_MS = 120_000;
 const MIN_DURACION_MS = 10_000;
 const FUENTES_VALIDAS = ["auto", "proyeccion", "malla"] as const;
@@ -48,7 +70,7 @@ export interface InformePruebaControl {
 /** Valida los argumentos de una orden `prueba-control`.
  * Devuelve `ArgsPruebaControl` validado o `null` si son inválidos. */
 export function validarArgsPruebaControl(a: ArgsPruebaControl): ArgsPruebaControl | null {
-    if (typeof a.destino !== "string" || !RE_HUELLA.test(a.destino)) return null;
+    if (!esDestinoDePrueba(a.destino)) return null;
     if (typeof a.duracionMs !== "number" || !Number.isInteger(a.duracionMs)) return null;
     if (a.duracionMs < MIN_DURACION_MS || a.duracionMs > MAX_DURACION_MS) return null;
     if (typeof a.fuente !== "string") return null;
