@@ -1,0 +1,67 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "LNX1128A",
+   "ola": "direccion-1128",
+   "prioridad": 92,
+   "capacidad": "alta",
+   "titulo": "Linux: icono y nombre «StarSeed OS» en el escritorio y reapertura correcta tras actualizar",
+   "archivos": [
+    "native/src-tauri/src",
+    "native/src-tauri/icons",
+    "claude/nodo/instalar-nodo.sh"
+   ],
+   "depende": [],
+   "prompt": "LNX1128A · PETICIÓN LITERAL DE MAGGASUKHA (28-11): «en Linux la app de escritorio aún no está bien desarrollado el formato con el icono de StarSeed y el nombre de StarSeed OS y esta última vez no abrió automáticamente, lo hice manual».\nLO QUE LA DIRECCIÓN COMPROBÓ EN LA MAGGABOX (Debian 13, Xfce, X11; AppImage en `~/StarSeed/StarSeed-OS.AppImage`):\na) `~/.local/share/applications/starseed-os.desktop` no tiene `Icon=` ni `StartupWMClass=`, y no hay ningún icono de StarSeed instalado (ni en `~/.local/share/icons`, ni en `/usr/share/icons`, ni en `/usr/share/pixmaps`): en el menú, el panel y el conmutador sale un icono genérico.\nb) El arranque automático (`~/.config/autostart/StarSeed OS.desktop`) lanza `--segundo-plano`. Tras reiniciar a las 18:41 la app bajó la .70 a las 18:50 y se relanzó heredando `--segundo-plano`: sin ventana. Él tuvo que abrirla a mano.\nQUÉ HACER:\n1) Integración de escritorio propia de la app en Linux, al arrancar y tras cada actualización, idempotente y sin sudo: instalar los iconos del paquete (`native/src-tauri/icons/`) en `~/.local/share/icons/hicolor/<tamaño>/apps/starseed-os.png`; escribir o completar `~/.local/share/applications/starseed-os.desktop` con `Name=StarSeed OS`, `Icon=starseed-os`, `Exec=<ruta real del AppImage o del binario> %U`, `StartupWMClass=<clase real de la ventana>`, `Categories=Network;Utility;`, `StartupNotify=true`; refrescar las cachés si existen (`update-desktop-database`, `gtk-update-icon-cache`) sin fallar si no están. Respeta un .desktop que la persona haya editado: solo completa lo que falta o corrige una ruta que ya no existe.\n2) La ventana: título «StarSeed OS», icono de ventana puesto y clase WM estable que coincida con `StartupWMClass` (en Wayland, `app_id`). Deja en el informe el comando para comprobarlo (`xprop WM_CLASS`, `wmctrl -lx`).\n3) Paquetes .deb y .rpm: su .desktop y sus iconos, correctos también. Si hay que tocar `native/src-tauri/tauri.conf.json`, cambio mínimo y con `src/lib/nativa/__tests__/tauri-conf-empaquetado.test.ts` en verde.\n4) Reapertura tras actualizar: la app vuelve como estaba. Si había ventana visible o la actualización la pidió la persona, abre la ventana. Si estaba en segundo plano por el arranque automático y nadie la había abierto, sigue en segundo plano pero deja el icono de bandeja y un aviso «StarSeed OS se actualizó a la X» que la abre con un clic. Nunca hereda `--segundo-plano` a ciegas.\n5) Los guiones del nodo (`instalar-nodo.sh` y `actualizar-app.sh`; busca sus fuentes en el repositorio) escriben el mismo .desktop con icono.\nPRUEBAS: lógica pura (qué .desktop se escribe, cuándo se respeta el existente, decisión de reabrir la ventana) con las pruebas de lógica Rust que ya corre la CI, o en TypeScript si vive ahí. Nada de cargo build ni cargo test en la Mac. Deja escrito el comando de verificación para la Maggabox: lo ejecuta la dirección por SSH."
+  },
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 72,
+   "id": "NOM1125D-d5",
+   "titulo": "Maggasukha en vez de «Alex» en los textos de la dirección (3/6) (parte 5 de 6)",
+   "archivos": [
+    "scripts/puente/test_genesis_aparatos.py",
+    "scripts/puente/genesis_chats_puerta.py",
+    "scripts/puente/gobernador-recursos.py"
+   ],
+   "depende": [
+    "NOM1125D-d4"
+   ],
+   "prompt": "Petición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota.\n\n## PARTE 5 DE 6 (la dirección dividió NOM1125D: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/test_genesis_aparatos.py, scripts/puente/genesis_chats_puerta.py, scripts/puente/gobernador-recursos.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NOM1125D",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  },
+  {
+   "ola": "CAP1119",
+   "titulo": "Conectar servidor MCP brave-search (parte 2 de 2)",
+   "archivos": [
+    ".agent/skills/mcp-brave-search/"
+   ],
+   "depende": [],
+   "medio": "nube",
+   "t_reasignada": 1795559240.121297,
+   "t": "2026-11-24 16:29:19",
+   "por": "supervision-1107",
+   "antes": {
+    "estado": "reasignada",
+    "t": "2026-11-24 02:37:49"
+   },
+   "id": "CAP-mcp-brave-search-conectar-d2b",
+   "prompt": "Configurar y probar conexión MCP brave-search para uso en tareas.\n\n## PARTE 2 DE 2 (la dirección dividió CAP-mcp-brave-search-conectar: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: .agent/skills/mcp-brave-search/. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nSUP1124 (supervisión): imposible tal como está: su carpeta (.agent/skills/mcp-brave-search/) la ignora .gitignore (.agent/) y la nube volvía «sin_cambios»; la parte 1 (mcp_director.py) ya está en main (991401763). El generador se arregla en SUP1124F.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol",
+   "dependencias_ya_en_main": [
+    "CAP-mcp-brave-search-conectar-d1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "CAP-mcp-brave-search-conectar-d2b",
+   "LNX1128A"
+  ]
+ }
+}
