@@ -1,0 +1,34 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "DIR1128G",
+   "ola": "direccion-1128",
+   "prioridad": 91,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "titulo": "Estado de la dirección legible sin la Mac: resumen del enjambre, la publicación y las pruebas en una página pública sin secretos",
+   "archivos": [
+    "scripts/puente/estado_direccion_publico.py",
+    "scripts/puente/test_estado_direccion_publico.py",
+    "src/app/api/direccion/estado/route.ts",
+    "src/app/api/direccion/estado/__tests__/route.test.ts"
+   ],
+   "depende": [],
+   "prompt": "DIR1128G · POR QUÉ: el 28-11 la sesión en la nube de la dirección perdió el enlace con la Mac y se quedó sin ver el enjambre, la autopublicación ni las pruebas, aunque la Mac seguía trabajando. Maggasukha: «debió de haber podido funcionar aun sin la Mac». QUÉ: (1) scripts/puente/estado_direccion_publico.py. PURO: `resumen(progreso, autopublicar, pruebas, ahora)` → dict pequeño y SIN datos sensibles: {v:1, t, enjambre:{en_curso, pendientes, integradas_24h, bloqueantes, ultimas:[≤8 {id, estado}]}, publicacion:{fase, detalle≤120, sha8, pendientes}, pruebas:{numero, version, estado, plataformas:[{id,estado}]}, mac:{disco_gb, ram_libre_mb}}; `seguro(resumen)` que quita cualquier campo fuera de esa lista blanca y recorta textos (nunca rutas del disco, direcciones IP, nombres de variables de entorno ni correos: pruébalo). EFECTOS (main `--una-pasada`): lee starseed_memory_root/olas/progreso.json, ~/.starseed/produccion/autopublicar-estado.json y `python3 scripts/puente/director_pruebas.py estado`, y publica el resumen como UN evento en el bus `relevo_eventos` con quien 'direccion-estado' y tipo 'estado-direccion' usando el cliente que ya existe (scripts/puente/nodo_metagenesis_bus.py: clases Rest y leer_entorno; léelo), como mucho una vez cada 5 min (marca en ~/.starseed/direccion/estado-publico.json). NO lo conectes a ningún servicio en esta tarea: deja en el docstring la línea para el vigía. (2) src/app/api/direccion/estado/route.ts: GET público y de solo lectura que devuelve el último evento 'estado-direccion' del bus (consulta por tipo y quien, order id desc, limit 1, con el cliente de Supabase del servidor que ya use otra ruta de src/app/api; busca una ruta existente que lea `relevo_eventos` y copia su patrón), con `Cache-Control: public, max-age=60`, y añade `antiguedad_s`. Si no hay evento: 200 con {v:1, sin_datos:true}. Nada de escritura, nada de parámetros. Pruebas: pytest (≥8: lista blanca, recortes, una vez cada 5 min, sin archivos → resumen con nulos) y vitest (≥4: devuelve el último, sin datos, cabecera de caché, no acepta POST). REGLAS: ≤140 líneas nuevas por archivo; `python3 -m pytest scripts/puente/test_estado_direccion_publico.py -q`; `npx vitest run src/app/api/direccion`; sin --no-verify."
+  },
+  {
+   "id": "DR1128-2",
+   "ola": "Ola Imaginación 2026-11-28 · lo que el análisis nocturno encontró",
+   "titulo": "Implementar `/api/starseed/chat` en backend",
+   "archivos": [],
+   "depende": [],
+   "prompt": "ORIGEN: esto lo escribió el Dream —el análisis nocturno de Hermes— en `starseed_memory_root/dream/sugerencias-2026-11-28.md`, sección «ideas nuevas». Texto literal del informe:\n\n  Implementar `/api/starseed/chat` en backend — el OS lo intenta primero y siempre recibe 404 (`tasks abiertas`).\n\nANTES DE ESCRIBIR NADA: comprueba que sigue siendo cierto. El Dream lo escriben modelos gratuitos leyendo registros, y a veces proponen algo que YA está hecho o que se entendió mal. Si al mirar el repo resulta que no aplica, no inventes trabajo: escribe en tu respuesta una línea `NO APLICA: <motivo>` y para.\n\nSi aplica: acota el cambio a lo mínimo que resuelva lo que dice el informe, y dilo en el commit. Máximo 3 archivos y 120 líneas por archivo. Las reglas de la casa están en `memory/workflow-actual.md` — léelas: el silencio no es aprobación, integrado no es aplicado, y si una prueba falla se arregla el código, no la prueba."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "DIR1128G"
+  ]
+ }
+}
