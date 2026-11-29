@@ -39,7 +39,7 @@ class Decidir(unittest.TestCase):
         self.assertIn("al día", motivo)
 
     def test_fuentes_cambiadas_se_reconstruye(self):
-        # Este es el caso de Alex: el arreglo está en el disco y la pantalla es de antes.
+        # Este es el caso de Maggasukha: el arreglo está en el disco y la pantalla es de antes.
         hazlo, motivo = R.decidir("bbb", {"huella_construida": "aaa", "ok": True}, ahora=1000)
         self.assertTrue(hazlo)
         self.assertIn("cambiaron", motivo)
@@ -56,7 +56,7 @@ class Decidir(unittest.TestCase):
         self.assertTrue(hazlo)
 
     def test_un_cambio_nuevo_no_espera_al_fallo_anterior(self):
-        # Si Alex arregla el error, su cambio entra ya: la espera era para fuentes idénticas.
+        # Si Maggasukha arregla el error, su cambio entra ya: la espera era para fuentes idénticas.
         estado = {"huella_construida": "aaa", "ok": False, "huella_intentada": "bbb", "t": 999}
         hazlo, _ = R.decidir("ccc", estado, ahora=1000, espera_tras_fallo_s=3600)
         self.assertTrue(hazlo)
@@ -364,7 +364,7 @@ class CompilarSinTirarLoServido(unittest.TestCase):
 
 
 class NoCompilarSinSitio(unittest.TestCase):
-    """(2026-09-22, medido) El disco de Alex al 99 % y la build muerta a mitad:
+    """(2026-09-22, medido) El disco de Maggasukha al 99 % y la build muerta a mitad:
 
         [Error: ENOSPC: no space left on device, open '.next-build/diagnostics/…']
 
