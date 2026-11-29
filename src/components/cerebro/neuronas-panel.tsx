@@ -42,6 +42,10 @@ import { SesionesOtrasApps } from "@/components/neurons/sesiones-otras-apps";
 import { VistaCerebroOrganos } from "@/components/cerebro/vista-cerebro-organos";
 import { OrganosPanel } from "@/components/cerebro/organos-panel";
 import NeuronasLista from "@/components/cerebro/neuronas-lista";
+import NeuronasAmbitos from "@/components/cerebro/neuronas-ambitos";
+import { cargarNodosDeCuenta } from "@/lib/cerebros/nodos-cuenta";
+import type { NodoFuente } from "@/lib/cerebros/ambitos-neuronas";
+import { neuronDeviceSyncId } from "@/lib/network/identidad-dispositivo";
 import {
    EVENTO_ORGANOS_CEREBRO,
    guardarOrganos,
@@ -56,6 +60,7 @@ import {
    listNeurons,
    removeNeuron,
    setNeuronName,
+   cambiarNeuronaDeEsteAparato,
    setNeuronSettings,
    setPermission,
    settingsFor,
@@ -212,6 +217,13 @@ export default function NeuronasPanel({
   const [subVista, setSubVista] = useState<"todas" | "organos" | "aparatos" | "apps" | "modelos">("todas");
   const [organos, setOrganos] = useState<OrganoCerebro[]>([]);
   const [fichaElegidaId, setFichaElegidaId] = useState<string | null>(null);
+  // CER1128C · nodos reales de la cuenta (cerebros propios y compartidos); null = no se pudieron leer.
+  const [fuenteNodos, setFuenteNodos] = useState<{ nodos: NodoFuente[] | null; yo: string | null }>({ nodos: null, yo: null });
+  useEffect(() => {
+    let vivo = true;
+    void cargarNodosDeCuenta().then((r) => { if (vivo) setFuenteNodos(r); });
+    return () => { vivo = false; };
+  }, []);
   // (2026-10-09) Presencia en vivo GLOBAL (todos los medios de la cuenta, desde que abren el OS),
   // en vez del canal que solo existía mientras este panel estaba abierto.
   const presencia = usePresenciaNeuronas();
@@ -238,6 +250,21 @@ export default function NeuronasPanel({
     } catch { /* defensivo: nunca romper el panel */ }
     setLoading(false);
   }, []);
+
+  // CER1128A · acciones de las tarjetas: renombrar la neurona y mover/desvincular ESTE aparato.
+  const renombrarNeurona = useCallback(async (id: string, nombre: string) => {
+    const r = await setNeuronName(id, nombre);
+    if (r.ok) toast.success(`Neurona renombrada a «${nombre}».`);
+    else toast.message(`«${nombre}» queda pendiente de sincronizar y se reintenta sola.`);
+    void refresh(true);
+  }, [refresh]);
+  const moverEsteAparato = useCallback(async (destino: string | null) => {
+    const r = await cambiarNeuronaDeEsteAparato(destino);
+    if (r.ok) toast.success(destino ? "Este aparato se movió a la otra neurona." : "Este aparato tiene ya su neurona propia.");
+    else toast.error("No se pudo mover este aparato. No se ha cambiado nada.");
+    void refresh(true);
+  }, [refresh]);
+  const esteAparatoId = neuronDeviceSyncId() || undefined;
 
   useEffect(() => {
     void refresh();
@@ -396,6 +423,26 @@ export default function NeuronasPanel({
             onFusionar={(ids) => {
               toast.info(`Usa «Fusionar en una» debajo para unificar ${ids.length} neuronas.`);
             }}
+            esteAparatoId={esteAparatoId}
+            onRenombrar={renombrarNeurona}
+            onDesvincularEste={() => moverEsteAparato(null)}
+            onMoverEste={(destino) => moverEsteAparato(destino)}
+          />
+        </div>
+      )}
+
+      {/* ── Por ámbito: mis neuronas, mis nodos privados y las públicas que administro o de las que formo parte (CER1128C) ── */}
+      {(subVista === "todas" || subVista === "aparatos") && (
+        <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
+          <NeuronasAmbitos
+            neuronas={neurons}
+            nodos={fuenteNodos.nodos}
+            yo={fuenteNodos.yo}
+            esteAparatoId={esteAparatoId}
+            onAbrirFicha={(id) => setFichaElegidaId(id)}
+            onRenombrar={renombrarNeurona}
+            onDesvincularEste={() => moverEsteAparato(null)}
+            onMoverEste={(destino) => moverEsteAparato(destino)}
           />
         </div>
       )}
