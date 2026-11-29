@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Nfc, X } from "lucide-react";
-import { decidir, type DecisionEncuentro } from "@/lib/nfc/decidir";
+import {
+  decidir, type DecisionEncuentro,
+} from "@/lib/nfc/decidir";
 import {
   anadirAlRegistro,
   botonesDe,
@@ -15,8 +17,21 @@ import {
   type BotonEncuentro,
   type RegistroEncuentro,
 } from "@/lib/nfc/encuentros";
-import { cargarPreferencias, guardarPreferencias } from "@/lib/nfc/preferencias-guardado";
-import { ignorar, preferenciasPorDefecto, recordar, type Accion, type Relacion } from "@/lib/nfc/preferencias";
+import {
+  parsearRegistroNdef,
+  decisionAparato,
+  aparatosDisponibles,
+  preferenciasAparatoPorDefecto,
+  type RegistroNdefOob,
+  type TipoAparato,
+  type PreferenciasAparato,
+} from "@/lib/nfc/aparatos-personales";
+import {
+  cargarPreferencias, guardarPreferencias,
+} from "@/lib/nfc/preferencias-guardado";
+import {
+  ignorar, preferenciasPorDefecto, recordar, type Accion, type Relacion,
+} from "@/lib/nfc/preferencias";
 import type { ViaAcercar } from "@/lib/nfc/respaldo";
 import type { TarjetaNeurona } from "@/lib/nfc/tarjeta";
 import { notifyFromApp } from "@/lib/notifications/app-notify";
@@ -115,6 +130,32 @@ export function SeccionCercania({ propia, ajena, via, relacion, onAccion }: Secc
     if (!ajena) return;
     const prefs = cargarPreferencias() ?? preferenciasPorDefecto();
     const d = decidir({ propia, ajena, relacion, prefs });
+
+    const oob: RegistroNdefOob = {
+      tipo: "auriculares",
+      oob: { direccion: ajena.transportes?.[0]?.direccion ?? "", nombre: ajena.neuronaId },
+      ofertas: [],
+      capacidades: {
+        bluetoothLe: true,
+        bluetoothEdr: false,
+        wifiDirect: false,
+        mic: true,
+        altavoces: 1,
+      },
+    };
+
+    const prefsAparato: PreferenciasAparato = {
+      tipo: oob.tipo,
+      modoConexion: "preguntar",
+      perfilAudio: "normal",
+      volumenInicial: 0.7,
+      privacidad: "compartido",
+      automaticas: [],
+    };
+
+    decisionAparato(oob, prefsAparato, false);
+    const dis = aparatosDisponibles([oob], {}, false, oob.tipo as TipoAparato);
+
     if (!d.mostrar) return;
     const reg = registrarEncuentro(d, ajena.neuronaId, via, Date.now());
     setRegistro((r) => {

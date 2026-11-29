@@ -159,6 +159,7 @@ describe("NFC1126J · decisión de emparejamiento", () => {
     capacidades: {
       bluetoothLe: true,
       bluetoothEdr: tipo === "bocina",
+      wifiDirect: false,
       mic: tipo === "auriculares" || tipo === "wearable",
       altavoces: tipo === "bocina" ? 2 : 1,
     },
@@ -232,6 +233,7 @@ describe("NFC1126J · aparatos disponibles", () => {
     capacidades: {
       bluetoothLe: true,
       bluetoothEdr: tipo === "bocina",
+      wifiDirect: false,
       mic: tipo === "auriculares" || tipo === "wearable",
       altavoces: tipo === "bocina" ? 2 : 1,
     },
