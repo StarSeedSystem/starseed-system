@@ -27,6 +27,12 @@ class Decidir(unittest.TestCase):
         self.assertTrue(d["interactivo"])
         self.assertEqual(d["bitnet"], "despertar")
 
+    def test_motivo_interactivo_nombra_a_maggasukha(self):
+        # El motivo lo lee una persona en Genesis: su nombre es Maggasukha (25-11).
+        d = gob.decidir(idle_s=12, ram_libre_mb=4000, swap_mb=0, maximo=3)
+        self.assertIn("Maggasukha al teclado", d["motivo"])
+        self.assertNotIn("Alex", d["motivo"])
+
     def test_interactivo_sin_ram_no_despierta_bitnet(self):
         d = gob.decidir(idle_s=12, ram_libre_mb=200, swap_mb=12800, maximo=3)
         self.assertEqual(d["trabajadores"], 3)
