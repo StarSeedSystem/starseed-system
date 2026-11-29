@@ -57,9 +57,10 @@ describe("CAL1115I · el panel dice quién controla a quién antes de pulsar nad
 
     it("al elegir una neurona, antes de pedir nada, dice «Vas a operar … desde este aparato»", async () => {
         render(<ControlEntreNeuronasPanel />);
-        await waitFor(() => expect(within(screen.getByTestId("neuronas-elegir")).getByRole("option")).toHaveTextContent("Maggaboard"));
+        // CTL1128: cada neurona es una tarjeta; «Pedir control» la elige y enseña el código antes de enviar nada
+        await waitFor(() => expect(within(screen.getByTestId("neuronas-elegir")).getByRole("article")).toHaveTextContent("Maggaboard"));
         expect(screen.queryByTestId("este-aparato-pide")).toBeNull();
-        await userEvent.click(within(screen.getByTestId("neuronas-elegir")).getByRole("option"));
+        await userEvent.click(within(screen.getByTestId("neuronas-elegir")).getByRole("button", { name: "Pedir controlar Maggaboard desde aquí" }));
         await waitFor(() =>
             expect(screen.getByTestId("este-aparato-pide")).toHaveTextContent("Vas a operar Maggaboard desde este aparato; en Maggaboard tienen que aceptar el código A1B2."),
         );
