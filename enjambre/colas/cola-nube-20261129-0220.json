@@ -1,0 +1,22 @@
+{
+ "ola": "nube-20261129",
+ "tareas": [
+  {
+   "id": "MNT1128A",
+   "ola": "direccion-1128",
+   "prioridad": 90,
+   "capacidad": "media",
+   "titulo": "Disco de la Mac: cerrar las fugas de temporales (go-build y capas temporales) y limpieza segura en la guardia de disco",
+   "archivos": [
+    "scripts/puente"
+   ],
+   "depende": [],
+   "prompt": "MNT1128A · HALLAZGO DE LA DIRECCIÓN (28-11, 21:25): el disco de la Mac bajó a 3,4 GB libres y el enjambre se paró («disco casi lleno»). Dos fugas de temporales propios en la carpeta temporal del usuario (`getconf DARWIN_USER_TEMP_DIR`), que la dirección limpió a mano (4 GB): (1) 131 carpetas `go-build*` (2,4 GB), una nueva cada ~31 minutos desde el 26-11 03:26: alguna tarea periódica ejecuta `go run`/`go build`/`go test` y no limpia; (2) 68 carpetas con nombre de id de build de Next (`<21 caracteres>/web/<archivos con nombre de hash>`, ~37 MB cada una, 2,5 GB), una por publicación desde el 26-11: algún paso de la publicación de capas o de sus pruebas las deja ahí. Además hay 13 procesos `genkit mcp` (9 huérfanos, con padre 1, de hace más de 20 h) lanzados desde `/tmp/npm-cache-7f7cfae3/_npx/…`. QUÉ HACER: a) encuentra QUIÉN crea cada cosa (busca en scripts/, scripts/puente/, native/, los LaunchAgents `app.starseed.*` y `com.starseed.*`, y los guiones de ~/.starseed) y haz que cada uno limpie lo suyo al terminar (`GOFLAGS`/`go clean -cache` no: usa una carpeta temporal propia que se borra en `finally`/`trap`); b) en la guardia de disco del enjambre (la que escribe «poco disco» en eventos.jsonl) añade una limpieza segura ANTES de parar tareas: solo esos dos patrones exactos, solo dentro de la carpeta temporal del usuario, solo lo que lleve más de 6 h sin tocarse, nunca nada que tenga abierto un proceso vivo, y que deje escrito cuánto liberó; c) los `genkit mcp` huérfanos: di quién los lanza (¿una sesión de Antigravity?, ¿un servicio?) y propone cómo evitar que queden huérfanos; NO mates procesos que no sean de StarSeed. Pruebas: pytest de la limpieza con una carpeta temporal de ensayo (qué borra, qué respeta por reciente, qué respeta por patrón). No borres nada fuera de esos patrones; ningún dato del proyecto ni de la cuenta."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-233708.json": [
+   "MNT1128A"
+  ]
+ }
+}
