@@ -77,6 +77,9 @@ class MainTest(unittest.TestCase):
                 "comprobar_arranque": lambda: None, **parches,
             }.items():
                 pila.enter_context(mock.patch.object(vig, nombre, valor))
+            # La higiene real (cuarentena, worktrees con poco disco) duerme y toca disco: con el
+            # `sleep` parcheado cortaba el bucle antes de llegar a `lanzar`. Aquí no se ejecuta.
+            pila.enter_context(mock.patch.object(vig, "HIGIENE_CADA_S", 10 ** 12))
             pila.enter_context(mock.patch.object(vig.higiene_colas, "higiene", return_value=[]))
             pila.enter_context(mock.patch.object(vig.higiene_worktrees, "podar", return_value=[]))
             pila.enter_context(mock.patch.object(
