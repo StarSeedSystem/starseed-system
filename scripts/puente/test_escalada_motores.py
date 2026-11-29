@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Tests de escalada_motores.py: función PURA siguiente_motor."""
+"""Tests de escalada_motores.py: función PURA siguiente_motor.
+
+También guardan la regla del nombre (NOM1125D): los textos que lee una persona o un
+modelo dicen Maggasukha, nunca «Alex».
+"""
 
 import unittest
 from datetime import datetime
@@ -277,6 +281,69 @@ class TestEscaleraMotores(unittest.TestCase):
         tarea = {"id": "T1"}
         escalera = EM.escalera_motores(tarea, False, False)
         self.assertEqual(escalera[-1]["tipo"], "a1")
+
+
+class TestTextosVisiblesDicenMaggasukha(unittest.TestCase):
+    """NOM1125D (parte 4): lo que lee una persona o un modelo dice Maggasukha.
+
+    Los motivos de la escalera y la ficha de los canales de dirección son avisos,
+    etiquetas y motivos: ahí «Alex» no vuelve a aparecer. Los identificadores (rol
+    «alex», claves como requiere_alex) no se tocan: no son textos.
+    """
+
+    def setUp(self):
+        self.hoy = datetime.now().strftime("%Y-%m-%d")
+        self.tarea = {"id": "T123", "titulo": "Implementar funcionalidad X",
+                      "archivos": ["src/lib/x.ts"], "modelo": None}
+
+    def _motivos_de_la_escalera(self):
+        """(motor, motivo) de cada peldaño que se puede alcanzar, agotando los anteriores."""
+        agotado = {"agy_mecanicos": 40, "agy_complejos": 20, "agy_fallback": 30,
+                   "claude_mac_sonnet": 0, "codex": 0.1, "a1": 0, "libre": 0}
+        casos = (
+            ("gratuito",
+             {"modelos_libres": ["openrouter/free/gemma"], "agy": True, "claude_mac": True},
+             dict(agotado, fecha=self.hoy)),
+            ("agy",
+             {"modelos_libres": [], "agy": True, "claude_mac": False},
+             dict(agotado, fecha=self.hoy, agy_mecanicos=0)),
+            ("claude_mac",
+             {"modelos_libres": [], "agy": True, "claude_mac": True},
+             dict(agotado, fecha=self.hoy)),
+            ("codex",
+             {"modelos_libres": [], "agy": True, "claude_mac": False, "codex_ok": True},
+             dict(agotado, fecha=self.hoy)),
+            ("a1",
+             {"modelos_libres": [], "agy": True, "claude_mac": False, "codex_ok": False},
+             dict(agotado, fecha=self.hoy)),
+        )
+        motivos = {}
+        for motor, disponibilidad, presupuesto in casos:
+            resultado = EM.siguiente_motor(self.tarea, 0, disponibilidad, presupuesto)
+            self.assertIsNotNone(resultado, motor)
+            self.assertEqual(resultado["tipo"], motor)
+            motivos[motor] = resultado["motivo"]
+        return motivos
+
+    def test_ningun_motivo_de_la_escalera_dice_alex(self):
+        """Los motivos que ve Maggasukha nunca dicen «Alex»."""
+        for motor, motivo in self._motivos_de_la_escalera().items():
+            self.assertNotIn("Alex", motivo, motor)
+
+    def test_los_motivos_que_lo_nombran_dicen_maggasukha(self):
+        """Cuando el motivo nombra a la persona, la nombra Maggasukha."""
+        motivos = self._motivos_de_la_escalera()
+        self.assertIn("Maggasukha", motivos["codex"])
+        self.assertIn("Maggasukha", motivos["a1"])
+
+    def test_la_ficha_de_cada_canal_no_dice_alex(self):
+        """La ficha que reciben Hermes, Codex, Claude y Telegram dice Maggasukha."""
+        import fichas_canales as FC
+
+        for canal in FC.CANALES:
+            texto = FC.texto_ficha(canal)
+            self.assertNotIn("Alex", texto, canal)
+            self.assertIn("Maggasukha", texto, canal)
 
 
 if __name__ == "__main__":
