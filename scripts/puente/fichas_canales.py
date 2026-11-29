@@ -4,7 +4,7 @@
 
 Una sola fuente de las características de cada canal —propósito, especialidad, qué
 decide y qué no, herramientas, motores por orden, memorias que carga siempre, qué
-puede hacer sin Alex y a quién releva—. Ningún medio escribe una copia: Hermes,
+puede hacer sin Maggasukha y a quién releva—. Ningún medio escribe una copia: Hermes,
 Antigravity, Codex, Claude, el cartero del presidente, Telegram, Genesis/Astraura y
 el panel de MetaGenesis piden `entregar(medio, canal)` y reciben el MISMO texto.
 
@@ -37,8 +37,8 @@ _ETIQUETAS: Tuple[Tuple[str, str], ...] = (
     ("herramientas", "Herramientas y habilidades"),
     ("motores", "Motores y modelos por orden"),
     ("memorias", "Memorias y contextos que carga siempre"),
-    ("sin_alex", "Puede sin la palabra de Alex"),
-    ("con_alex", "Necesita la palabra de Alex"),
+    ("sin_alex", "Puede sin la palabra de Maggasukha"),
+    ("con_alex", "Necesita la palabra de Maggasukha"),
     ("releva", "A quién releva"),
 )
 
@@ -57,7 +57,7 @@ _FICHAS: Dict[str, Dict[str, Any]] = {
         "no_decide": (
             "escribir código ni tocar main a mano",
             "ampliar los permisos de escritura de un agente",
-            "publicar o enviar nada sin la palabra de Alex",
+            "publicar o enviar nada sin la palabra de Maggasukha",
         ),
         "herramientas": (
             "skills del repo (.agent/skills y ~/.hermes/skills)",
@@ -87,7 +87,7 @@ _FICHAS: Dict[str, Dict[str, Any]] = {
         "con_alex": (
             "publicar a main",
             "ampliar permisos o gastar créditos",
-            "enviar mensajes en nombre de Alex",
+            "enviar mensajes en nombre de Maggasukha",
         ),
         "releva": "Releva a Claude en Cowork y, si cae, al General; nunca se queda sin relevo.",
     },
@@ -98,7 +98,7 @@ _FICHAS: Dict[str, Dict[str, Any]] = {
             "el orden y el ritmo de las colas",
             "la salud de sesiones y proveedores",
             "qué aviso o recordatorio se manda",
-            "la publicación de lo que Alex ya aprobó",
+            "la publicación de lo que Maggasukha ya aprobó",
         ),
         "no_decide": (
             "cambiar el plan de la ola",
@@ -147,7 +147,7 @@ _FICHAS: Dict[str, Dict[str, Any]] = {
         "no_decide": (
             "el plan de la ola ni el orden de las colas",
             "ampliar permisos de escritura",
-            "publicar o enviar a redes en nombre de Alex",
+            "publicar o enviar a redes en nombre de Maggasukha",
         ),
         "herramientas": (
             "skills de diseño, vídeo y presentaciones",
@@ -178,7 +178,7 @@ _FICHAS: Dict[str, Dict[str, Any]] = {
             "dar por buena la marca final",
             "gastar créditos o ampliar permisos",
         ),
-        "releva": "Releva al General en lo audiovisual y le pasa a Alex lo que exige su palabra.",
+        "releva": "Releva al General en lo audiovisual y le pasa a Maggasukha lo que exige su palabra.",
     },
 }
 

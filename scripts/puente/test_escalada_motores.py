@@ -6,6 +6,7 @@ import unittest
 from datetime import datetime
 
 import escalada_motores as EM
+import fichas_canales as FC
 
 
 class TestEscaladaMotores(unittest.TestCase):
@@ -132,6 +133,8 @@ class TestEscaladaMotores(unittest.TestCase):
         )
         self.assertIsNotNone(resultado)
         self.assertEqual(resultado["tipo"], "codex")
+        self.assertIn("Maggasukha", resultado["motivo"])
+        self.assertNotIn("Alex", resultado["motivo"])
 
     def test_codex_sin_cupo_vuelve_al_a1(self):
         """Si Codex no tiene cuota, pasa a a1."""
@@ -277,6 +280,34 @@ class TestEscaleraMotores(unittest.TestCase):
         tarea = {"id": "T1"}
         escalera = EM.escalera_motores(tarea, False, False)
         self.assertEqual(escalera[-1]["tipo"], "a1")
+
+
+class TestNombreMaggasukhaEnFichasDeCanales(unittest.TestCase):
+    """NOM1125D · lo que lee una persona o un modelo en las fichas de los canales."""
+
+    def test_las_etiquetas_llaman_maggasukha_y_no_alex(self):
+        for canal in FC.CANALES:
+            texto = FC.texto_ficha(canal)
+            self.assertNotIn("Alex", texto, canal)
+            self.assertIn("Puede sin la palabra de Maggasukha", texto, canal)
+            self.assertIn("Necesita la palabra de Maggasukha", texto, canal)
+
+    def test_cada_canal_nombra_a_maggasukha_en_su_texto_visible(self):
+        esperados = {
+            "principal": (
+                "publicar o enviar nada sin la palabra de Maggasukha",
+                "enviar mensajes en nombre de Maggasukha",
+            ),
+            "general": ("la publicación de lo que Maggasukha ya aprobó",),
+            "audiovisual": (
+                "publicar o enviar a redes en nombre de Maggasukha",
+                "le pasa a Maggasukha lo que exige su palabra",
+            ),
+        }
+        for canal, frases in esperados.items():
+            texto = FC.texto_ficha(canal)
+            for frase in frases:
+                self.assertIn(frase, texto, canal)
 
 
 if __name__ == "__main__":
