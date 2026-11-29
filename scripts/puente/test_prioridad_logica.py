@@ -203,13 +203,13 @@ class AdelantarTest(unittest.TestCase):
         progreso = {"NOR": {"estado": "pendiente", "adelantar": "2026-10-21 03:00:00"}}
         listas, _ = ordenar([self.CAP, self.NOR], progreso, AHORA)
         self.assertEqual(["NOR", "CAP"], [t["id"] for t, _p, _r in listas])
-        self.assertIn("Alex la pidió primero desde Genesis", listas[0][2])
+        self.assertIn("Maggasukha la pidió primero desde Genesis", listas[0][2])
 
     def test_una_reparacion_de_la_nube_no_adelanta_a_la_capacidad(self):
         progreso = {"REP": {"estado": "pendiente", "adelantar": True}}
         listas, _ = ordenar([self.REP, self.CAP], progreso, AHORA)
         self.assertEqual(["CAP", "REP"], [t["id"] for t, _p, _r in listas])
-        self.assertFalse(any("Alex" in r for r in listas[1][2]))
+        self.assertFalse(any("Maggasukha" in r for r in listas[1][2]))
 
     def test_una_reparacion_de_la_nube_va_antes_que_lo_normal(self):
         progreso = {"REP": {"estado": "pendiente", "adelantar": True}}

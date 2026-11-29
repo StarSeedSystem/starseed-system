@@ -325,7 +325,7 @@ def ordenar(
 
     for tarea, _puntos, razones in listas:
         if _adelantada(tarea):
-            razones.insert(0, "Alex la pidió primero desde Genesis")
+            razones.insert(0, "Maggasukha la pidió primero desde Genesis")
         elif _reparacion_nube(tarea):
             razones.insert(0, "repara lo que dejó a medias la nube: va antes que lo normal")
     listas.sort(

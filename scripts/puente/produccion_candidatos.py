@@ -198,13 +198,13 @@ def _revision(entrada, tid, eventos):
     """Puerta de revisión: no bloqueante (o aprobada por Alex)."""
     revision = {"ok": False, "detalle": "sin veredicto de revisión"}
     if entrada.get("aprobada_por") == "alex" or entrada.get("aprobada_alex"):
-        return {"ok": True, "detalle": "aprobada por Alex"}
+        return {"ok": True, "detalle": "aprobada por Maggasukha"}
     for ev in eventos or []:
         if not isinstance(ev, dict) or str(ev.get("tarea") or "") != str(tid):
             continue
         tipo = str(ev.get("tipo") or "")
         if tipo == "aprobada" and str(ev.get("de") or "").lower() == "alex":
-            return {"ok": True, "detalle": "aprobada por Alex"}
+            return {"ok": True, "detalle": "aprobada por Maggasukha"}
         if tipo == "revision":
             veredicto = _veredicto_texto(ev.get("veredicto") or ev.get("detalle"))
             if veredicto in ("bloqueante", "bloqueada"):
