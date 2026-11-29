@@ -37,6 +37,9 @@ use tauri_plugin_shell::ShellExt;
 mod android;
 mod antenas;
 mod aparato_huella;
+// NEU1128A: parte pura de la huella del aparato (id de instalación y SHA-256 + sal).
+#[allow(dead_code)]
+mod aparato_huella_logica;
 // (BLE1108A) Bluetooth directo entre neuronas, sin Wi-Fi ni internet: núcleo y trama (puros), radio de
 // Android (Kotlin por JNI) y de macOS (CoreBluetooth). Contrato: architecture/bluetooth-directo.md.
 mod ble;

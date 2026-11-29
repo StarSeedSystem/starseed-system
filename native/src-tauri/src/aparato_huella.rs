@@ -9,14 +9,19 @@
 // Contrato: NEU1125A-d1 §2, architecture/neuronas-un-aparato.md.
 // ═══════════════════════════════════════════════════════════════════════════
 
+use crate::aparato_huella_logica::huella_de;
+#[cfg(target_os = "android")]
+use crate::aparato_huella_logica::{id_valido, nuevo_id};
 use p256::elliptic_curve::rand_core::{OsRng, RngCore};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use std::path::PathBuf;
 use tauri::Manager;
 
 const ARCHIVO_SAL: &str = "sal-aparato.bin";
 const ARCHIVO_HUELLA: &str = "huella-aparato.json";
+/// NEU1128A: id de instalación propio de Android (32 bytes en hex), en los datos de la app.
+#[cfg(target_os = "android")]
+const ARCHIVO_ID_INSTALACION: &str = "aparato-id";
 
 /// Estado de la huella del aparato.
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -53,32 +58,62 @@ fn obtener_sal(app: &tauri::AppHandle) -> Result<String, String> {
     }
 }
 
-/// Obtiene el ANDROID_ID nativo (Settings.Secure.ANDROID_ID).
-/// En otras plataformas, devuelve error (no hay equivalente nativo).
+/// Obtiene el id de este aparato.
+/// En Android es un id de instalación propio (32 bytes aleatorios la primera vez,
+/// guardados en los datos de la app): distingue dos aparatos del mismo modelo y
+/// sobrevive a las actualizaciones. En otras plataformas no hay equivalente y se
+/// devuelve error.
 fn obtener_id_android(app: &tauri::AppHandle) -> Result<String, String> {
-    // (DIR1127D) `tauri_plugin_android` no existe en este proyecto y rompía la compilación de la .65 en Android.
-    // Hasta que haya un puente Kotlin para Settings.Secure.ANDROID_ID, Android no tiene huella nativa y lo
-    // dice: la web decide con su propia huella y nunca se adopta nada solo.
+    // (NEU1128A) Sin puente Kotlin no hay ANDROID_ID, pero sí un id de instalación
+    // propio: se genera una vez, se guarda de forma atómica (tmp + rename, 0600) y
+    // solo se usa hasheado. Nunca se imprime ni se manda a ningún sitio.
     #[cfg(target_os = "android")]
     {
-        let _ = app;
-        Err("ANDROID_ID aún sin puente nativo en esta versión".into())
+        use std::io::Write;
+
+        let dir = app
+            .path()
+            .app_data_dir()
+            .map_err(|_| "sin-ruta-datos".to_string())?;
+        std::fs::create_dir_all(&dir).map_err(|e| format!("Crear directorio: {e}"))?;
+        let ruta = dir.join(ARCHIVO_ID_INSTALACION);
+
+        if let Ok(texto) = std::fs::read_to_string(&ruta) {
+            let candidato = texto.trim();
+            if id_valido(candidato) {
+                return Ok(candidato.to_string());
+            }
+        }
+
+        let mut bytes = [0u8; 32];
+        OsRng.fill_bytes(&mut bytes);
+        let id = nuevo_id(&bytes);
+
+        let tmp = dir.join(format!("{ARCHIVO_ID_INSTALACION}.tmp"));
+        {
+            let mut archivo = std::fs::File::create(&tmp).map_err(|e| format!("Crear id: {e}"))?;
+            archivo
+                .write_all(id.as_bytes())
+                .map_err(|e| format!("Escribir id: {e}"))?;
+            archivo
+                .sync_all()
+                .map_err(|e| format!("Sincronizar id: {e}"))?;
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let permisos = std::fs::Permissions::from_mode(0o600);
+            std::fs::set_permissions(&tmp, permisos).map_err(|e| format!("Permisos 0600: {e}"))?;
+        }
+        std::fs::rename(&tmp, &ruta).map_err(|e| format!("Guardar id: {e}"))?;
+        Ok(id)
     }
 
     #[cfg(not(target_os = "android"))]
     {
         let _ = app;
-        Err("Solo Android tiene ANDROID_ID".into())
+        Err("Solo Android tiene id de instalación".into())
     }
-}
-
-/// Calcula SHA-256(id + sal) y devuelve hex lowercase de 64 chars.
-fn calcular_huella(id: &str, sal: &str) -> String {
-    let mut hasher = Sha256::new();
-    hasher.update(id.as_bytes());
-    hasher.update(sal.as_bytes());
-    let resultado = hasher.finalize();
-    format!("{:064x}", resultado)
 }
 
 /// Ruta del archivo de huella.
@@ -121,7 +156,7 @@ fn leer_huella(app: &tauri::AppHandle) -> Result<Option<HuellaEstado>, String> {
 pub async fn generar_huella(app: tauri::AppHandle) -> Result<HuellaEstado, String> {
     let sal = obtener_sal(&app)?;
     let id = obtener_id_android(&app)?;
-    let huella = calcular_huella(&id, &sal);
+    let huella = huella_de(&id, &sal);
     guardar_huella(&app, &huella, &id)?;
     Ok(HuellaEstado {
         huella: Some(huella),
