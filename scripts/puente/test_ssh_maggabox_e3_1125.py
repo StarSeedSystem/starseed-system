@@ -24,14 +24,14 @@ class TestSSHMaggabox(unittest.TestCase):
         self.assertIn("IdentitiesOnly=yes", args)
         self.assertIn("ConnectTimeout=8", args)
 
-    @patch('subprocess.run')
-    def test_pruebas_malla_ssh_options(self, mock_run):
+    def test_pruebas_malla_ssh_options(self):
         import pruebas_malla
-        mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
-        
-        pruebas_malla._ejecutar_ssh("test-command")
-        
-        args = mock_run.call_args[0][0]
+        with patch.object(pruebas_malla, 'EJECUTOR_SSH') as mock_run:
+            mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
+
+            pruebas_malla._ejecutar_ssh("test-command")
+
+            args = mock_run.call_args[0][0]
         self.assertEqual(args[0], "ssh")
         self.assertIn("AddressFamily=inet", args)
         self.assertIn("IdentitiesOnly=yes", args)
