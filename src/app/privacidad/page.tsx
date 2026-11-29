@@ -101,7 +101,7 @@ export default function PrivacidadPage() {
             <strong className={FUERTE}>only by its owner</strong>: agents read the owner&apos;s own activity (sent emails, Drive files, YouTube) in{" "}
             <strong className={FUERTE}>read-only mode</strong> to prepare private syntheses; they never write to the accounts. Data stays on the
             owner&apos;s nodes — never sold, never shared, never used for advertising. Google API data is handled under the Google API Services User
-            Data Policy (Limited Use). Access can be revoked at <Externo href={URL_REVOCAR}>myaccount.google.com/permissions</Externo>. Contact:{" "}
+            Data Policy (Limited Use): it is a read-only private assistant integration for its owner. Access can be revoked at <Externo href={URL_REVOCAR}>myaccount.google.com/permissions</Externo>. Contact:{" "}
             {CONTACTO}. Effective date: 11 November 2026.
           </p>
         </section>

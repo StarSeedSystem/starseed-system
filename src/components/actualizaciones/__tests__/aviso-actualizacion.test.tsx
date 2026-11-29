@@ -111,7 +111,12 @@ describe("AvisoActualizacion", () => {
     });
     pintar();
     expect(await screen.findByText("Hay una versión nueva")).toBeInTheDocument();
-    expect(screen.getByText(/StarSeed OS 0\.4\.0 está disponible desde el 2026-11-06/)).toBeInTheDocument();
+    expect(screen.getByText(/Disponible desde el 6 nov 2026/)).toBeInTheDocument();
+    expect(screen.getByText("Tienes")).toBeInTheDocument();
+    expect(screen.getByText("0.3.0")).toBeInTheDocument();
+    expect(document.querySelector("[data-version-nueva]")).toHaveTextContent("0.4.0");
+    // (ACT1129) Nunca el texto crudo de la compilación: sin bloque «Para personas:», la nota genérica.
+    expect(screen.getByText("Mejoras y correcciones internas.")).toBeInTheDocument();
     expect(buscarActualizacionNativa).toHaveBeenCalledTimes(1);
 
     const avisos = await getPendingNotifications();
@@ -211,5 +216,52 @@ describe("AvisoActualizacion", () => {
     });
     expect(await screen.findByText(/Te lo pide «Mac de Alex»: tú decides si se instala/)).toBeInTheDocument();
     expect(actualizarEscritorio).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("AvisoActualizacion · ACT1129 una sola ventana y notas para personas", () => {
+  const NOTAS_REAL = [
+    "Canal de pruebas · 0.5.1-prueba.72", "", "Commit 2fccfb2 · main · ejecución 72.", "", "Últimos cambios:",
+    "- nombre-maggasukha-1125 · NOM1125D-d6: Maggasukha en vez de «Alex» en los textos de la dirección (3/6) (parte 6 de 6)",
+  ].join("\n");
+
+  it("el caso real (commit crudo) no se muestra; sí la nota genérica y el detalle técnico en un desplegable cerrado", async () => {
+    const normal = fetchFalso.getMockImplementation()!;
+    fetchFalso.mockImplementation(async () => new Response(JSON.stringify({ versiones: [{ ...VERSIONES.versiones[0], notas: NOTAS_REAL }] }), { status: 200 }));
+    pintar();
+    expect(await screen.findByText("Hay una versión nueva")).toBeInTheDocument();
+    expect(screen.queryByText(/NOM1125D|parte 6 de 6|nombre-maggasukha/)).toBeNull();
+    expect(screen.getByText("Mejoras y correcciones internas.")).toBeInTheDocument();
+    const det = document.querySelector("details[data-detalles-tecnicos]") as HTMLDetailsElement;
+    expect(det.open).toBe(false);
+    fetchFalso.mockImplementation(normal);
+  });
+
+  it("Escape cierra la ventana, el foco empieza en «Actualizar ahora» y los botones miden ≥ 44 px (clases)", async () => {
+    pintar();
+    const actualizar = await screen.findByRole("button", { name: /actualizar ahora/i });
+    await waitFor(() => expect(actualizar).toHaveFocus());
+    for (const n of [/más tarde/i, /ver en la librería/i, /actualizar ahora/i]) {
+      expect(screen.getByRole("button", { name: n }).className).toMatch(/min-h-\[44px\]|h-12/);
+    }
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByText("Hay una versión nueva")).toBeNull());
+  });
+
+  it("con otro modal abierto (la bienvenida) la ventana de versión ESPERA y sale al cerrarse", async () => {
+    const otro = document.createElement("div");
+    otro.setAttribute("role", "dialog");
+    otro.setAttribute("data-state", "open");
+    otro.textContent = "Bienvenida";
+    document.body.appendChild(otro);
+    pintar();
+    await waitFor(() => expect(fetchFalso).toHaveBeenCalled());
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 1000));
+    });
+    expect(screen.queryByText("Hay una versión nueva")).toBeNull();
+    otro.remove();
+    expect(await screen.findByText("Hay una versión nueva", undefined, { timeout: 3000 })).toBeInTheDocument();
   });
 });

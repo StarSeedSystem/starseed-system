@@ -104,6 +104,14 @@ on:
           - pruebas
         required: false
         default: oficial
+      # (ACT1129) Lo que trae esta versión, en palabras para personas (1 a 3 líneas). Lo manda `pedir compilar --nota`
+      # (scripts/puente/director_pruebas.py). Va al bloque «Para personas:» de las notas de la prueba y de ahí a
+      # latest-prueba.json (`notes`) y latest-prueba-android.json (`notas`): lo enseña «Hay una versión nueva».
+      notas_personas:
+        description: "(Canal de pruebas) Qué trae esta versión, para personas: 1 a 3 líneas, sin ids ni títulos de commit"
+        type: string
+        required: false
+        default: ""
 
 # Permiso para crear/actualizar el Release con los instaladores.
 permissions:
@@ -153,12 +161,20 @@ jobs:
           node native/scripts/canal-pruebas.mjs plan --conf native/src-tauri/tauri.conf.json --ejecucion "$GITHUB_RUN_NUMBER" ${ANTERIOR:+--anterior "$ANTERIOR"} | tee -a "$GITHUB_OUTPUT"
       - name: Notas de esta prueba
         shell: bash
+        env:
+          # (ACT1129) Por variable de entorno, nunca pegada en el guion: el texto no se ejecuta.
+          NOTAS_PERSONAS: ${{ inputs.notas_personas }}
         run: |
           {
             echo "Canal de pruebas · ${{ steps.plan.outputs.version }}"
             echo ""
             echo "Commit ${GITHUB_SHA::7} · ${GITHUB_REF_NAME} · ejecución ${GITHUB_RUN_NUMBER}."
             echo ""
+            if [ -n "$NOTAS_PERSONAS" ]; then
+              echo "Para personas:"
+              printf '%s\n' "$NOTAS_PERSONAS" | head -n 3 | cut -c1-160 | sed 's/^[-*[:space:]]*/- /'
+              echo ""
+            fi
             echo "Últimos cambios:"
             git log -8 --format='- %s'
           } > notas-prueba.md

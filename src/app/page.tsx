@@ -40,11 +40,10 @@ export default function Home() {
       </div>
       <footer className="max-w-xl text-center text-xs leading-relaxed text-white/60">
         <p>
-          <strong>StarSeed OS</strong> · Sistema operativo social descentralizado. La app OAuth{" "}
-          <strong>StarSeed actividad</strong> funciona en modo de solo lectura para uso privado del titular.{" "}
-          <span className="text-white/45">
-            (Read-only private assistant integration under Google API Services User Data Policy.)
-          </span>
+          <strong>StarSeed OS</strong> · Sistema operativo social descentralizado
+        </p>
+        <p className="mt-1 text-white/45">
+          App OAuth <strong className="font-medium">StarSeed actividad</strong>
         </p>
         <nav aria-label="Información legal" className="mt-2 flex flex-wrap items-center justify-center gap-4">
           <Link href="/privacidad" className="cursor-pointer underline underline-offset-4 hover:text-white/90">
