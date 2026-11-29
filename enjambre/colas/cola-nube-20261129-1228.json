@@ -1,0 +1,53 @@
+{
+ "ola": "nube-20261129",
+ "tareas": [
+  {
+   "ola": "nfc-1126",
+   "prioridad": 89,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "dependencias_ya_en_main": [
+    "NFC1126A-d2"
+   ],
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial",
+   "id": "NFC1126Bss-d2",
+   "titulo": "NFC de las neuronas (2/8): Android nativo — modo lector y emulación de tarjeta (HCE) con AID de StarSeed · lo que faltó: native/src-tauri/ge (parte 2 de 2)",
+   "archivos": [
+    "native/src-tauri/capabilities"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de NFC1126Bs, que ya está integrada (sha def4223b77fd). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: native/src-tauri/gen/android, native/src-tauri/capabilities.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: NFC de las neuronas (2/8): Android nativo — modo lector y emulación de tarjeta (HCE) con AID de StarSeed · lo que faltó: native/src-tauri/gen/android, native/src-tauri/Cargo.toml\n\n--- encargo original, como contexto ---\nSEGUIMIENTO de NFC1126B, que ya está integrada (sha 0b04ff94c139). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: native/src-tauri/gen/android, native/src-tauri/Cargo.toml, native/src-tauri/capabilities.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: NFC de las neuronas (2/8): Android nativo — modo lector y emulación de tarjeta (HCE) con AID de StarSeed\n\n--- encargo original, como contexto ---\nContrato: architecture/nfc-neuronas.md §1-§2. En la app Android (Tauri 2): lectura de etiquetas NDEF y modo lector (ReaderMode) mientras la app está activa, y un `HostApduService` con un AID propio de StarSeed que entrega la tarjeta de neurona de NFC1126A, para que dos teléfonos se presenten entre sí (cada uno alterna lector/emulador). Usa `tauri-plugin-nfc` para NDEF si sirve y un plugin Kotlin propio para HCE. Comandos nativos registrados en `generate_handler!` (`nfc_capacidad`, `nfc_iniciar`, `nfc_parar`, `nfc_escribir_etiqueta`) y eventos a la web (`nfc://encuentro` con la tarjeta ajena verificada). Permiso NFC en el manifiesto y en el registro de permisos (`src/lib/nativa/permisos-registro.ts` ya tiene «nfc»). En escritorio, los comandos responden `ninguno` sin fallar. Pruebas de lo que se pueda probar sin aparato (codificación APDU, rutas de comandos) y `cargo check` limpio.\n\n## PARTE 2 DE 2 (la dirección dividió NFC1126Bss: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: native/src-tauri/capabilities. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NFC1126Bss",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  },
+  {
+   "ola": "capas-1125",
+   "id": "CAP1125C-d1",
+   "titulo": "Relevo de capa: la app comprueba que la página arrancó y, si no, recarga o vuelve a la capa anterior (parte 1 de 2)",
+   "archivos": [
+    "native/src-tauri/src/servidor_local.rs",
+    "native/src-tauri/src/servidor_local_logica.rs",
+    "native/src-tauri/src/servidor_capas.rs"
+   ],
+   "depende": [],
+   "prompt": "Hoy la «salud» que decide si una capa nueva vale es solo la del Node (`lanzar_y_esperar`, `ESPERA_SALUD_MS`, `ESTABLE_MS`). Si tras el relevo la PÁGINA no arranca (medido el 25-11: puede cargar la copia guardada de otra capa; si sus scripts dan 404 la app se ve y no responde) nadie se entera: la app queda congelada hasta cerrarla. La parte web ya tiene dos protecciones (6a812998d DIR1125C y 4c81b8e49 DIR1125D; NO tocar public/sw-v8.js, public/sw-logica.js ni native/servidor-local/starseed-arranque.cjs). PIDE la tercera, nativa, para la .64: 1) Tras `recargar_ventana` por un relevo, la página debe confirmar que arrancó: un comando Tauri nuevo `servidor_local_pagina_viva(build: String)` que la página llama una vez al arrancar desde `iniciarRelevoNativo` (src/lib/nativa/relevo-capa-cliente.ts) con `etiquetaBuild()`; solo anota la hora y la build en memoria. 2) Si a los 45 s de la recarga no llegó la confirmación: recargar UNA vez más (el servidor ya está caliente) y esperar otros 45 s; si tampoco llega y la capa estaba «a prueba», tratarla como `tras_fallo(&eleccion, \"la página no arrancó\")` y volver a la anterior con recarga; dejarlo en servidor-local.log (`[servidor-local] la página no confirmó el arranque tras el relevo: <qué se hizo>`). Nunca en bucle: como mucho una recarga extra y una vuelta atrás por relevo. 3) La decisión (qué hacer según segundos transcurridos, confirmaciones y si la capa está a prueba) en una función PURA con pruebas unitarias en `servidor_local_logica.rs`. 4) En la web: prueba de vitest de que la página llama al comando una vez al arrancar y que un fallo del comando (app vieja sin él) no rompe nada. Verificación: `cargo test` de la lógica, `cargo check`, `npx vitest run src/lib/nativa`; pegar las salidas en el informe.\n\n## PARTE 1 DE 2 (la dirección dividió CAP1125C: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: native/src-tauri/src/servidor_local.rs, native/src-tauri/src/servidor_local_logica.rs, native/src-tauri/src/servidor_capas.rs. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CAP1125C",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "CAP1125A-d3"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1129-121148.json": [
+   "CAP1125C-d1"
+  ]
+ }
+}
