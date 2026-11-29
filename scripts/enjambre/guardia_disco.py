@@ -274,6 +274,23 @@ def registrar_parada(tarea: str, archivo: str, tamano: int, limite: int, motivo:
     return d["ultima_parada"]
 
 
+def limpiar_temporales(avisar=None) -> dict:
+    """Limpieza segura de las dos fugas propias ANTES de retener tareas (MNT1128A, 29-11).
+
+    Delega en `scripts/puente/limpieza_temporales.py`: solo `go-build*` y la salida de Next
+    (`<21>/web/…`) dentro de la carpeta temporal del usuario, con más de 6 h y sin proceso vivo.
+    Nunca lanza: sin el módulo, devuelve {} y la guardia sigue como antes."""
+    try:
+        ruta_puente = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "puente")
+        if ruta_puente not in sys.path:
+            sys.path.insert(0, ruta_puente)
+        import limpieza_temporales as _lt
+
+        return _lt.limpiar(avisar=avisar)
+    except Exception:
+        return {}
+
+
 class FrenoDisco:
     """El freno del enjambre por espacio en disco. Una sola instancia (`FRENO`)."""
 
@@ -282,6 +299,7 @@ class FrenoDisco:
         self.nivel = "libre"
         self.desde = None
         self._medido = 0.0
+        self._limpio_en_retencion = False
         self._lock = threading.Lock()
 
     def consultar(self, avisar=None, cada_s: float = 5.0, ahora: float | None = None) -> str:
