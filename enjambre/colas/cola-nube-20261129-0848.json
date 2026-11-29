@@ -1,0 +1,30 @@
+{
+ "ola": "nube-20261129",
+ "tareas": [
+  {
+   "ola": "nfc-1126",
+   "prioridad": 87,
+   "capacidad": "alta",
+   "id": "NFC1126E-d2",
+   "titulo": "NFC de las neuronas (5/8): del NFC al mejor transporte — archivos, folders, cerebros y capacidades por BLE, Wi‑Fi y malla a la vez (parte 2 de 3)",
+   "archivos": [
+    "src/lib/malla"
+   ],
+   "depende": [],
+   "prompt": "Contrato: architecture/nfc-neuronas.md §1 y §4. Con la tarjeta verificada, abre una sesión cifrada (clave efímera X25519 de las dos tarjetas) por el enrutador de transportes que ya existe en src/lib/malla (BLE, Wi‑Fi directo/LAN, malla, simultáneos y autoenrutados) y por ahí van archivos, folders y cerebros (reutiliza las transferencias P2P y los recibos que ya existen) y los permisos de capacidades, capas, almacenamiento, señales e internet (modo banco o mesh). Solo lo pequeño (< 32 KB) puede ir por NFC. Nada se acepta de una neurona desconocida sin un toque. Pruebas con transportes simulados.\n\n## PARTE 2 DE 3 (la dirección dividió NFC1126E: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/malla. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NFC1126E",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "NFC1126E-d1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-233708.json": [
+   "NFC1126E-d2"
+  ]
+ }
+}
