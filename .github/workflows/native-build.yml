@@ -361,7 +361,9 @@ jobs:
             libxdo-dev \
             libgbm-dev \
             libfuse2t64 \
-            file; then
+            file \
+            gstreamer1.0-plugins-good \
+            gstreamer1.0-libav; then
               exit 0
             fi
             echo "::warning::apt falló o se quedó sin respuesta (intento $INTENTO de 4)"

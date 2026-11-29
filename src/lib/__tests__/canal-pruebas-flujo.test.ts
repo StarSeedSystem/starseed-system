@@ -392,6 +392,21 @@ describe("native-build.yml · canal de pruebas", () => {
     expect(texto).not.toMatch(/gh release (create|edit|upload) ["']?v\d/);
     expect(texto).not.toMatch(/git push|git tag /);
   });
+
+  it("Linux AppImage: bundleMediaFramework=true en tauri.conf.json (LNX1118WB)", () => {
+    const conf = JSON.parse(leer("native/src-tauri/tauri.conf.json"));
+    expect(conf.bundle.linux.appimage).toBeDefined();
+    expect(conf.bundle.linux.appimage.bundleMediaFramework).toBe(true);
+  });
+
+  it("CI: apt instala gstreamer1.0-plugins-good y gstreamer1.0-libav para WebRTC (LNX1118WB)", () => {
+    const apt = paso("build-desktop", "Dependencias de Linux (Tauri)") as Paso & { run: string };
+    expect(apt.run).toContain("gstreamer1.0-plugins-good");
+    expect(apt.run).toContain("gstreamer1.0-libav");
+    // Mantener las dependencias de .deb
+    const conf = JSON.parse(leer("native/src-tauri/tauri.conf.json"));
+    expect(conf.bundle.linux.deb.depends).toEqual(["gstreamer1.0-nice", "gstreamer1.0-plugins-bad"]);
+  });
 });
 
 describe("publicar (con una API de GitHub de mentira)", () => {
