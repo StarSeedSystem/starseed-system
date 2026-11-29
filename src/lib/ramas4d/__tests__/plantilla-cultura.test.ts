@@ -97,4 +97,71 @@ describe('elementosDeComunidad', () => {
     expect(obra?.corrienteId).toBe('c:corriente:Musica');
     expect(elementosDeComunidad({ slug: 'c', eventSlugs: [], libraryTags: [] }).elementos).toEqual([]);
   });
+
+  it('asigna corrienteId con coincidencia exacta insensible a mayúsculas', () => {
+    const { elementos } = elementosDeComunidad({
+      slug: 'comunidad1',
+      eventSlugs: ['concierto-musica-viva', 'taller-pintura-moderna'],
+      libraryTags: ['Música Viva', 'Pintura Moderna'],
+    });
+    const obraMusica = elementos.find((e) => e.ref === '/evento/concierto-musica-viva');
+    const obraPintura = elementos.find((e) => e.ref === '/evento/taller-pintura-moderna');
+    expect(obraMusica?.corrienteId).toBe('comunidad1:corriente:Música Viva');
+    expect(obraPintura?.corrienteId).toBe('comunidad1:corriente:Pintura Moderna');
+  });
+
+  it('no asigna corrienteId por coincidencia parcial (evita falsos positivos)', () => {
+    const { elementos } = elementosDeComunidad({
+      slug: 'c',
+      eventSlugs: ['musica-clasica', 'musica-electronica'],
+      libraryTags: ['Música'],
+    });
+    const obras = elementos.filter((e) => e.tipo === 'obra');
+    expect(obras.every((o) => o.corrienteId === undefined)).toBe(true);
+  });
+
+  it('no asigna corrienteId cuando el slug del evento no contiene el nombre normalizado de la corriente', () => {
+    const { elementos } = elementosDeComunidad({
+      slug: 'c',
+      eventSlugs: ['festival-verano', 'exposicion-otoño'],
+      libraryTags: ['Arte Contemporáneo'],
+    });
+    const obras = elementos.filter((e) => e.tipo === 'obra');
+    expect(obras.every((o) => o.corrienteId === undefined)).toBe(true);
+  });
+
+  it('maneja múltiples corrientes y asigna correctamente cada obra', () => {
+    const { elementos } = elementosDeComunidad({
+      slug: 'multicorriente',
+      eventSlugs: [
+        'poesia-amor',
+        'narrativa-cuento',
+        'teatro-clasico',
+        'danza-contemporanea',
+      ],
+      libraryTags: ['Poesía', 'Narrativa', 'Teatro', 'Danza'],
+    });
+    const obras = elementos.filter((e) => e.tipo === 'obra');
+    expect(obras.length).toBe(4);
+    const poesia = obras.find((o) => o.ref === '/evento/poesia-amor');
+    const narrativa = obras.find((o) => o.ref === '/evento/narrativa-cuento');
+    const teatro = obras.find((o) => o.ref === '/evento/teatro-clasico');
+    const danza = obras.find((o) => o.ref === '/evento/danza-contemporanea');
+    expect(poesia?.corrienteId).toBe('multicorriente:corriente:Poesía');
+    expect(narrativa?.corrienteId).toBe('multicorriente:corriente:Narrativa');
+    expect(teatro?.corrienteId).toBe('multicorriente:corriente:Teatro');
+    expect(danza?.corrienteId).toBe('multicorriente:corriente:Danza');
+  });
+
+  it('respeta acentos y caracteres especiales en nombres de corrientes', () => {
+    const { elementos } = elementosDeComunidad({
+      slug: 'c',
+      eventSlugs: ['cancion-nina', 'cancion-nino'],
+      libraryTags: ['Niña', 'Niño'],
+    });
+    const obraNina = elementos.find((e) => e.ref === '/evento/cancion-nina');
+    const obraNino = elementos.find((e) => e.ref === '/evento/cancion-nino');
+    expect(obraNina?.corrienteId).toBe('c:corriente:Niña');
+    expect(obraNino?.corrienteId).toBe('c:corriente:Niño');
+  });
 });
