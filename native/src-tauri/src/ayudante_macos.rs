@@ -8,6 +8,7 @@
 
 use crate::ayudante_macos_logica as al;
 use crate::acceso_equipo_logica as ael;
+use crate::acceso_equipo;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::io::{Read, Write}; // DIR1127H: Read para read_to_string (rompía la .67 en macOS)
@@ -97,6 +98,7 @@ fn origen_de(webview: &Webview) -> String {
 
 /// Registra el ayudante como LaunchDaemon (SMAppService) pidiendo autorización de administrador.
 /// Solo macOS 13+ (Ventura+). En sistemas antiguos devuelve error descriptivo.
+/// Requiere «acceso al equipo» con nivel administrador.
 #[tauri::command]
 pub async fn ayudante_registrar(app: AppHandle, webview: Webview) -> Result<EstadoAyudante, String> {
     if !crate::nativa::es_starseed_os(&app) {
@@ -109,15 +111,20 @@ pub async fn ayudante_registrar(app: AppHandle, webview: Webview) -> Result<Esta
         return Err("origen-no-permitido".into());
     }
 
+    // Exigir «acceso al equipo» con nivel administrador antes de registrar
+    let origen = match acceso_equipo::exigir(&app, &webview, "registrar ayudante privilegiado") {
+        Ok(o) => o,
+        Err(e) => return Err(e),
+    };
+
     // Evitar registros concurrentes
     if REGISTRANDO.swap(true, Ordering::SeqCst) {
         return Err("registro-en-curso".into());
     }
 
-    let origen = origen_de(&webview);
     anotar_registro(&app, "registro-pedido", &origen, "la persona pidió registrar el ayudante");
 
-    let resultado = registrar_ayudante_nativo().await;
+    let resultado = registrar_ayudante_nativo(&app).await;
 
     REGISTRANDO.store(false, Ordering::SeqCst);
 
@@ -211,11 +218,12 @@ fn macos_version() -> MacOSVersion {
 
 /// Registra el ayudante vía SMAppService (requiere autorización de administrador).
 /// El binario del ayudante debe estar en `Contents/Library/LaunchServices/` del bundle.
-async fn registrar_ayudante_nativo() -> Result<(), String> {
-    // El helper tool se registra con `SMAppService` desde la app principal.
-    // En Rust usamos `launchctl bootstrap` como alternativa portable que pide autorización.
-    // El plist del LaunchDaemon debe estar en el bundle de la app.
-    let plist = formato_plist();
+async fn registrar_ayudante_nativo(app: &AppHandle) -> Result<(), String> {
+    // Obtener la ruta real del ejecutable del ayudante y validar que existe
+    let ruta_ejecutable = ruta_ejecutable_ayudante(app)?;
+
+    // Generar plist con la ruta real
+    let plist = formato_plist(&ruta_ejecutable);
     let tmp = std::env::temp_dir().join("com.starseed.ayudante.plist");
     std::fs::write(&tmp, plist).map_err(|e| format!("escribir plist: {e}"))?;
 
@@ -226,6 +234,9 @@ async fn registrar_ayudante_nativo() -> Result<(), String> {
         
         .map_err(|e| format!("launchctl: {e}"))?;
 
+    // Limpiar plist temporal tras el registro (éxito o fallo)
+    let _ = std::fs::remove_file(&tmp);
+
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(format!("falló el registro (¿autorización de administrador?): {stderr}"));
@@ -233,7 +244,7 @@ async fn registrar_ayudante_nativo() -> Result<(), String> {
     Ok(())
 }
 
-/// Desregistra el ayudante.
+/// Desregistra el ayudante y limpia recursos.
 async fn desregistrar_ayudante_nativo() -> Result<(), String> {
     let output = Command::new("launchctl")
         .args(["bootout", "system", "com.starseed.ayudante"])
@@ -245,12 +256,28 @@ async fn desregistrar_ayudante_nativo() -> Result<(), String> {
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(format!("falló el desregistro: {stderr}"));
     }
+
+    // Limpiar socket y binario copiado si existen
+    let _ = std::fs::remove_file("/var/run/starseed-ayudante.sock");
+    let _ = std::fs::remove_file("/usr/local/bin/starseed-ayudante");
+
     Ok(())
 }
 
-/// Genera el plist del LaunchDaemon para el ayudante.
-fn formato_plist() -> String {
-    // El ejecutable del ayudante está en Contents/MacOS/ayudante (o se copia ahí al instalar)
+/// Ruta del ejecutable del ayudante dentro del bundle de la app.
+fn ruta_ejecutable_ayudante(app: &AppHandle) -> Result<String, String> {
+    // El binario se empaqueta en Contents/Library/LaunchServices/starseed-ayudante
+    let recursos = app.path().resource_dir()
+        .map_err(|e| format!("no se pudo obtener resource_dir: {e}"))?;
+    let ruta = recursos.join("starseed-ayudante");
+    if !ruta.exists() {
+        return Err(format!("el binario del ayudante no existe en {}", ruta.display()));
+    }
+    Ok(ruta.to_string_lossy().to_string())
+}
+
+/// Genera el plist del LaunchDaemon para el ayudante con la ruta real del ejecutable.
+fn formato_plist(ruta_ejecutable: &str) -> String {
     format!(r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -259,7 +286,7 @@ fn formato_plist() -> String {
     <string>{}</string>
     <key>ProgramArguments</key>
     <array>
-        <string>{{EXECUTABLE_PATH}}/ayudante</string>
+        <string>{}</string>
     </array>
     <key>RunAtLoad</key>
     <true/>
@@ -273,7 +300,7 @@ fn formato_plist() -> String {
     <key>StandardErrorPath</key>
     <string>/var/log/starseed-ayudante-error.log</string>
 </dict>
-</plist>"#, al::SERVICIO_AYUDANTE)
+</plist>"#, al::SERVICIO_AYUDANTE, ruta_ejecutable)
 }
 
 // ─── Ejecución de órdenes tipadas ───
@@ -294,6 +321,7 @@ pub struct EjecutarResultado {
 }
 
 /// Ejecuta una orden tipada del ayudante con privilegios.
+/// Requiere «acceso al equipo» con nivel administrador.
 #[tauri::command]
 pub async fn ayudante_ejecutar(
     app: AppHandle,
@@ -307,11 +335,16 @@ pub async fn ayudante_ejecutar(
         return Err("origen-no-permitido".into());
     }
 
+    // Exigir «acceso al equipo» con nivel administrador antes de ejecutar
+    let origen = match acceso_equipo::exigir(&app, &webview, "ejecutar orden del ayudante") {
+        Ok(o) => o,
+        Err(e) => return Err(e),
+    };
+
     if !tomar_ejecucion() {
         return Err("ocupado".into());
     }
 
-    let origen = origen_de(&webview);
     let series = series_autorizadas(&app);
     let limites = al::LimitesAyudante {
         tiempo_max_ms: params.tiempo_max_ms.unwrap_or(60_000),
@@ -635,5 +668,193 @@ mod pruebas {
         let json = r#"{"orden":"almacenes_estado","args":{},"tiempo_max_ms":30000}"#;
         let p: EjecutarParams = serde_json::from_str(json).unwrap();
         assert_eq!(p.orden, al::OrdenAyudante::AlmacenesEstado);
+    }
+
+    #[test]
+    fn formato_plist_contiene_ruta_real() {
+        let plist = formato_plist("/ruta/real/starseed-ayudante");
+        assert!(plist.contains("/ruta/real/starseed-ayudante"));
+        assert!(!plist.contains("{EXECUTABLE_PATH}"));
+        assert!(plist.contains(al::SERVICIO_AYUDANTE));
+        assert!(plist.contains("RunAtLoad"));
+        assert!(plist.contains("KeepAlive"));
+        assert!(plist.contains("/var/log/starseed-ayudante.log"));
+    }
+
+    #[test]
+    fn formato_plist_es_xml_valido() {
+        let plist = formato_plist("/ruta/real/starseed-ayudante");
+        assert!(plist.starts_with("<?xml"));
+        assert!(plist.contains("<plist version=\"1.0\">"));
+        assert!(plist.contains("</plist>"));
+    }
+
+    #[test]
+    fn orden_ayudante_lista_cerrada_serializa() {
+        // Verificar que todas las variantes del enum se serializan correctamente
+        let ordenes = vec![
+            al::OrdenAyudante::AlmacenesEstado,
+            al::OrdenAyudante::AlmacenSalud,
+            al::OrdenAyudante::AlmacenFormatear,
+            al::OrdenAyudante::AlmacenMontar,
+            al::OrdenAyudante::AlmacenDesmontar,
+            al::OrdenAyudante::AlmacenVerificar,
+            al::OrdenAyudante::ServiciosEstado,
+            al::OrdenAyudante::ServicioIniciar,
+            al::OrdenAyudante::ServicioParar,
+            al::OrdenAyudante::ServicioReiniciar,
+            al::OrdenAyudante::ActualizarApp,
+            al::OrdenAyudante::LogsLeer,
+            al::OrdenAyudante::ReiniciarApp,
+            al::OrdenAyudante::TerminalAdministrador,
+        ];
+
+        for orden in ordenes {
+            let json = serde_json::to_string(&orden).unwrap();
+            assert!(!json.is_empty());
+            // Debe ser snake_case
+            assert!(json.chars().all(|c| c.is_ascii_lowercase() || c == '_' || c == '"'));
+        }
+    }
+
+    #[test]
+    fn orden_ayudante_rechaza_variante_desconocida() {
+        // serde debe rechazar variantes que no existen en el enum
+        let json_desconocido = r#"{"orden":"orden_inexistente","args":{}}"#;
+        let resultado: Result<al::OrdenAyudante, _> = serde_json::from_str(json_desconocido);
+        assert!(resultado.is_err(), "serde debe rechazar variantes desconocidas");
+    }
+
+    #[test]
+    fn validar_formatear_requiere_serie() {
+        let mut args = HashMap::new();
+        args.insert("formato".into(), "APFS".into());
+        let resultado = al::validar_formatear(&args);
+        assert!(resultado.is_err());
+        assert!(resultado.unwrap_err().contains("falta"));
+    }
+
+    #[test]
+    fn validar_formatear_defaults() {
+        let mut args = HashMap::new();
+        args.insert("serie".into(), "ABC123".into());
+        let (s, f, n) = al::validar_formatear(&args).unwrap();
+        assert_eq!(s, "ABC123");
+        assert_eq!(f, "APFS");
+        assert_eq!(n, "StarSeed");
+    }
+
+    #[test]
+    fn validar_montar_requiere_serie() {
+        let args = HashMap::new();
+        let resultado = al::validar_montar(&args);
+        assert!(resultado.is_err());
+    }
+
+    #[test]
+    fn validar_logs_defaults() {
+        let args = HashMap::new();
+        let (filtro, lineas) = al::validar_logs(&args).unwrap();
+        assert_eq!(filtro, None);
+        assert_eq!(lineas, 100);
+    }
+
+    #[test]
+    fn validar_logs_limite_maximo() {
+        let mut args = HashMap::new();
+        args.insert("lineas".into(), "10000".into());
+        let (_, lineas) = al::validar_logs(&args).unwrap();
+        assert_eq!(lineas, 5000);
+    }
+
+    #[test]
+    fn validar_terminal_admin_requiere_orden() {
+        let args = HashMap::new();
+        let resultado = al::validar_terminal_admin(&args);
+        assert!(resultado.is_err());
+    }
+
+    #[test]
+    fn validar_terminal_admin_limite_longitud() {
+        let mut args = HashMap::new();
+        args.insert("orden".into(), "a".repeat(9000));
+        let resultado = al::validar_terminal_admin(&args);
+        assert!(resultado.is_err());
+    }
+
+    #[test]
+    fn decision_requiere_ayudante_registrado() {
+        let params = al::ParametrosOrden {
+            orden: al::OrdenAyudante::AlmacenesEstado,
+            args: HashMap::new(),
+            tiempo_max_ms: None,
+        };
+        let d = al::decidir_orden(&params, false, &[], al::LimitesAyudante::default());
+        assert!(!d.permite);
+        assert!(d.motivo.as_ref().unwrap().contains("no está registrado"));
+    }
+
+    #[test]
+    fn decision_almacen_formatear_requiere_serie_autorizada() {
+        let mut args = HashMap::new();
+        args.insert("serie".into(), "ABC123".into());
+        let params = al::ParametrosOrden {
+            orden: al::OrdenAyudante::AlmacenFormatear,
+            args,
+            tiempo_max_ms: None,
+        };
+        let series = vec!["ABC123".to_string()];
+        let d = al::decidir_orden(&params, true, &series, al::LimitesAyudante::default());
+        assert!(d.permite);
+        assert!(d.requiere_confirmacion);
+
+        // Serie no autorizada
+        let mut args = HashMap::new();
+        args.insert("serie".into(), "NO_AUTORIZADA".into());
+        let params = al::ParametrosOrden {
+            orden: al::OrdenAyudante::AlmacenFormatear,
+            args,
+            tiempo_max_ms: None,
+        };
+        let d = al::decidir_orden(&params, true, &series, al::LimitesAyudante::default());
+        assert!(!d.permite);
+        assert!(d.motivo.as_ref().unwrap().contains("no está autorizada"));
+    }
+
+    #[test]
+    fn decision_terminal_admin_requiere_confirmacion() {
+        let mut args = HashMap::new();
+        args.insert("orden".into(), "diskutil list".into());
+        let params = al::ParametrosOrden {
+            orden: al::OrdenAyudante::TerminalAdministrador,
+            args,
+            tiempo_max_ms: None,
+        };
+        let d = al::decidir_orden(&params, true, &[], al::LimitesAyudante::default());
+        assert!(d.permite);
+        assert!(d.requiere_confirmacion);
+    }
+
+    #[test]
+    fn decision_servicios_solo_com_starseed() {
+        let mut args = HashMap::new();
+        args.insert("servicio".into(), "com.starseed.mando".into());
+        let params = al::ParametrosOrden {
+            orden: al::OrdenAyudante::ServicioIniciar,
+            args,
+            tiempo_max_ms: None,
+        };
+        let d = al::decidir_orden(&params, true, &[], al::LimitesAyudante::default());
+        assert!(d.permite);
+
+        let mut args = HashMap::new();
+        args.insert("servicio".into(), "com.apple.otro".into());
+        let params = al::ParametrosOrden {
+            orden: al::OrdenAyudante::ServicioIniciar,
+            args,
+            tiempo_max_ms: None,
+        };
+        let d = al::decidir_orden(&params, true, &[], al::LimitesAyudante::default());
+        assert!(!d.permite);
     }
 }
