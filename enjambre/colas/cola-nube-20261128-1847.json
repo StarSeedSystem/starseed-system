@@ -1,0 +1,28 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "TRM1128A",
+   "ola": "direccion-1128",
+   "prioridad": 80,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "titulo": "Ayudante privilegiado de Windows y Linux: terminarlo de verdad antes de volver a empaquetarlo (hoy está fuera del instalador)",
+   "archivos": [
+    "architecture/ayudante-privilegiado-estado.md",
+    "native/src-tauri/linux/postinst",
+    "native/src-tauri/src/ayudante_windows_logica.rs"
+   ],
+   "depende": [],
+   "prompt": "TRM1128A · CONTEXTO: la dirección (DIR1128A, 28-11) sacó del instalador el ayudante privilegiado de TRM1125G/H porque llegó a medias y rompía la .69: tauri.conf.json con claves que Tauri no acepta, ganchos NSIS (native/src-tauri/windows/hooks.nsh) hacia un `ayudante.exe` que no existe, `icons/nsis-header.bmp` inexistente, comandos de Windows registrados en lib.rs sin permiso en build.rs, y un postinst de Linux que hace `exit 1` (¡la instalación del .deb fallaría!) si no encuentra el binario. Los fuentes siguen en el repo (src/ayudante_windows*.rs, linux/postinst, linux/prerm, windows/hooks.nsh). QUÉ (esta tarea NO vuelve a conectar nada al instalador): (1) escribe architecture/ayudante-privilegiado-estado.md: qué existe, qué falta para que funcione de punta a punta en cada sistema (binario del ayudante y cómo se compila y se incluye como recurso, permisos allow-ayudante-* en build.rs y capabilities/acceso-equipo.json, claves correctas `postInstallScript`/`preRemoveScript`, firma), los riesgos de seguridad de cada pieza (regla de sudoers, servicio de Windows con UAC) y la lista de comprobaciones que debe pasar antes de empaquetarse; deja escrito que volver a activarlo requiere el visto bueno expreso de Maggasukha. (2) En linux/postinst: si el binario no está, NO falla la instalación: avisa y sale con 0 (el resto de StarSeed OS debe instalarse igual). (3) Revisa src/ayudante_windows_logica.rs y deja sus pruebas unitarias pasando SIN declarar el módulo en lib.rs (no lo declares). La prueba src/lib/nativa/__tests__/tauri-conf-empaquetado.test.ts debe seguir en verde. REGLAS: no toques tauri.conf.json ni lib.rs; `npx vitest run src/lib/nativa/__tests__`; `sh -n native/src-tauri/linux/postinst`; sin --no-verify.",
+   "dependencias_ya_en_main": [
+    "CI1128A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "TRM1128A"
+  ]
+ }
+}
