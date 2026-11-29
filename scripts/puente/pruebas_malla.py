@@ -262,14 +262,34 @@ def aviso_ids_faltantes(aparatos: list[str]) -> str | None:
     return f"AVISO: falta el id de la neurona de {nombres}. Ponlo en {APARATOS_JSON} (campo «neurona»); sin él no se lanza nada automático hacia ese aparato y no se podrá medir."
 
 
+def bateria_valida(datos: Any) -> bool:
+    """Una batería sirve si trae una lista no vacía de pruebas con id (un resto con forma de tarea no sirve)."""
+    pruebas = datos.get("pruebas") if isinstance(datos, dict) else None
+    return isinstance(pruebas, list) and bool(pruebas) and all(isinstance(p, dict) and p.get("id") for p in pruebas)
+
+
+def _leer_json(ruta: Path) -> Any:
+    try:
+        return json.loads(ruta.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 def cargar_bateria() -> dict[str, Any]:
-    if BATERIA_JSON == BATERIA_DEFECTO and not BATERIA_JSON.exists() and BATERIA_RESPALDO.exists():
+    """La 1128 por defecto; si falta o no es válida (PRU1128B: llegó a ser un resto sin pruebas), la 1118, y lo dice."""
+    if BATERIA_JSON == BATERIA_DEFECTO and BATERIA_RESPALDO.exists():
+        datos = _leer_json(BATERIA_JSON) if BATERIA_JSON.exists() else None
+        if bateria_valida(datos):
+            return datos
+        if BATERIA_JSON.exists():
+            print(f"AVISO: {BATERIA_JSON.name} no trae pruebas válidas; uso {BATERIA_RESPALDO.name}. "
+                  "Regenérala con: python3 scripts/puente/generar_bateria_1128.py", file=sys.stderr)
         with BATERIA_RESPALDO.open("r", encoding="utf-8") as f:
             return json.load(f)
     if not BATERIA_JSON.exists():
         raise FileNotFoundError(
             f"Batería no encontrada: {BATERIA_JSON}. "
-            f"Genera el archivo con: python3 scripts/puente/generar_bateria_1118.py"
+            f"Genera el archivo con: python3 scripts/puente/generar_bateria_1128.py"
         )
     with BATERIA_JSON.open("r", encoding="utf-8") as f:
         return json.load(f)
