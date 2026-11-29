@@ -268,9 +268,198 @@ export function aplicarSeleccionEnDocumento(pref: PreferenciaSeleccion, raiz?: H
     const destino = raiz ?? document.documentElement;
     if (!destino) return;
     const hex = hexDePreferencia(pref);
-    const { fondo, texto, borde } = estiloSeleccionUsuario(hex);
-    destino.style.setProperty("--selection-background", fondo);
-    destino.style.setProperty("--selection-foreground", texto);
+    const { fondo, borde } = estiloSeleccionUsuario(hex);
+    // SEL1128A: nunca se aplica un fondo que no se distinga del real (≥ 3:1).
+    const visible = resolverSeleccionVisible(fondo, fondoRealDePagina(destino));
+    destino.style.setProperty("--selection-background", visible.fondo);
+    destino.style.setProperty("--selection-foreground", visible.texto);
     destino.style.setProperty("--starseed-seleccion-color", hex);
     destino.style.setProperty("--starseed-seleccion-borde", borde);
+}
+
+// ── SEL1128A · Validación de color y contraste de la selección ───────────────
+// La selección tiene que verse SIEMPRE: si `--selection-background` llega vacío,
+// transparente o se confunde con el fondo, se sustituye por un acento que supere
+// 3:1 contra el fondo real. Todo lo de este bloque es puro y comprobable.
+
+export interface ColorRgba {
+    r: number;
+    g: number;
+    b: number;
+    a: number;
+}
+
+export interface ParSeleccionVisible {
+    fondo: string;
+    texto: string;
+    contraste: number;
+    contrasteTexto: number;
+}
+
+const FONDO_OSCURO: ColorRgba = { r: 11, g: 16, b: 32, a: 1 };
+const ACENTO_SOBRE_CLARO: ColorRgba = { r: 10, g: 61, b: 145, a: 1 };
+const ACENTO_SOBRE_OSCURO: ColorRgba = { r: 77, g: 163, b: 255, a: 1 };
+const ACENTO_DEFECTO: ColorRgba = { r: 0, g: 127, b: 255, a: 0.85 };
+
+function limitarCanal(valor: number): number {
+    return Math.min(255, Math.max(0, Math.round(valor)));
+}
+
+function parsearHex(limpio: string): ColorRgba | null {
+    const cuerpo = limpio.slice(1);
+    if (!/^[0-9a-f]+$/i.test(cuerpo)) return null;
+    if (cuerpo.length === 3 || cuerpo.length === 4) {
+        const [r, g, b, a = "f"] = cuerpo.split("");
+        return {
+            r: Number.parseInt(`${r}${r}`, 16),
+            g: Number.parseInt(`${g}${g}`, 16),
+            b: Number.parseInt(`${b}${b}`, 16),
+            a: Number.parseInt(`${a}${a}`, 16) / 255,
+        };
+    }
+    if (cuerpo.length === 6 || cuerpo.length === 8) {
+        return {
+            r: Number.parseInt(cuerpo.slice(0, 2), 16),
+            g: Number.parseInt(cuerpo.slice(2, 4), 16),
+            b: Number.parseInt(cuerpo.slice(4, 6), 16),
+            a: cuerpo.length === 8 ? Number.parseInt(cuerpo.slice(6, 8), 16) / 255 : 1,
+        };
+    }
+    return null;
+}
+
+function parsearRgb(limpio: string): ColorRgba | null {
+    const coincidencia = limpio.match(/^rgba?\(([^)]+)\)$/);
+    if (!coincidencia) return null;
+    const partes = coincidencia[1].split(/[\s,/]+/).filter(Boolean);
+    if (partes.length < 3) return null;
+    const canal = (valor: string, maximo: number) =>
+        valor.endsWith("%") ? (Number.parseFloat(valor) / 100) * maximo : Number.parseFloat(valor);
+    const r = canal(partes[0], 255);
+    const g = canal(partes[1], 255);
+    const b = canal(partes[2], 255);
+    if ([r, g, b].some((n) => Number.isNaN(n))) return null;
+    const alfa = partes[3] === undefined ? 1 : canal(partes[3], 1);
+    return { r: limitarCanal(r), g: limitarCanal(g), b: limitarCanal(b), a: Number.isNaN(alfa) ? 1 : Math.min(1, Math.max(0, alfa)) };
+}
+
+/** Lee hex, rgb() y rgba(); devuelve `null` para vacío, transparente o inválido. */
+export function parsearColorSeleccion(valor: string | null | undefined): ColorRgba | null {
+    if (typeof valor !== "string") return null;
+    const limpio = valor.trim().toLowerCase();
+    if (!limpio) return null;
+    if (["transparent", "none", "initial", "inherit", "unset", "currentcolor"].includes(limpio)) return null;
+    if (limpio.startsWith("#")) return parsearHex(limpio);
+    return parsearRgb(limpio);
+}
+
+/** Un fondo de selección es válido si se puede pintar y no es invisible. */
+export function esColorSeleccionValido(valor: string | null | undefined): boolean {
+    const color = parsearColorSeleccion(valor);
+    return color !== null && color.a > 0.02;
+}
+
+function luminancia(color: ColorRgba): number {
+    const canal = (v: number) => {
+        const c = v / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * canal(color.r) + 0.7152 * canal(color.g) + 0.0722 * canal(color.b);
+}
+
+/** Contraste WCAG entre dos colores (1–21). 0 si alguno no se puede leer. */
+export function contrasteRelativo(a: string | ColorRgba, b: string | ColorRgba): number {
+    const uno = typeof a === "string" ? parsearColorSeleccion(a) : a;
+    const dos = typeof b === "string" ? parsearColorSeleccion(b) : b;
+    if (!uno || !dos) return 0;
+    const la = luminancia(uno);
+    const lb = luminancia(dos);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+function componerSobre(frente: ColorRgba, fondo: ColorRgba): ColorRgba {
+    const a = Math.min(1, Math.max(0, frente.a));
+    return {
+        r: limitarCanal(frente.r * a + fondo.r * (1 - a)),
+        g: limitarCanal(frente.g * a + fondo.g * (1 - a)),
+        b: limitarCanal(frente.b * a + fondo.b * (1 - a)),
+        a: 1,
+    };
+}
+
+function formatear(color: ColorRgba): string {
+    const alfa = Math.round(color.a * 100) / 100;
+    return alfa >= 1
+        ? `rgb(${limitarCanal(color.r)}, ${limitarCanal(color.g)}, ${limitarCanal(color.b)})`
+        : `rgba(${limitarCanal(color.r)}, ${limitarCanal(color.g)}, ${limitarCanal(color.b)}, ${alfa})`;
+}
+
+/** Texto (blanco o tinta oscura) con más contraste sobre el fondo dado. */
+export function textoSeleccionParaFondo(fondo: string | ColorRgba): string {
+    const base = typeof fondo === "string" ? parsearColorSeleccion(fondo) : fondo;
+    const referencia = base ?? FONDO_OSCURO;
+    const blanco = contrasteRelativo(referencia, { r: 255, g: 255, b: 255, a: 1 });
+    const tinta = contrasteRelativo(referencia, { r: 7, g: 16, b: 25, a: 1 });
+    return tinta >= blanco ? "#071019" : "#FFFFFF";
+}
+
+/**
+ * Resuelve el par fondo/texto que se aplica a `::selection` garantizando que el
+ * resaltado se distinga del fondo de la página (≥ 3:1) y que su texto se lea.
+ * Si el valor recibido no sirve, cae a un acento sólido según el fondo real.
+ */
+export function resolverSeleccionVisible(
+    fondoSeleccion: string | null | undefined,
+    fondoPagina: string | null | undefined,
+    contrasteMinimo = 3,
+): ParSeleccionVisible {
+    const pagina = parsearColorSeleccion(fondoPagina) ?? FONDO_OSCURO;
+    const pedido = parsearColorSeleccion(fondoSeleccion);
+    const candidato = pedido && pedido.a > 0.02 ? pedido : ACENTO_DEFECTO;
+    const compuesto = componerSobre(candidato, pagina);
+    const contraste = contrasteRelativo(compuesto, pagina);
+
+    const elegido =
+        contraste >= contrasteMinimo
+            ? compuesto
+            : luminancia(pagina) > 0.45
+              ? ACENTO_SOBRE_CLARO
+              : ACENTO_SOBRE_OSCURO;
+
+    const texto = textoSeleccionParaFondo(elegido);
+    return {
+        fondo: formatear(elegido),
+        texto,
+        contraste: Math.round(contrasteRelativo(elegido, pagina) * 100) / 100,
+        contrasteTexto: Math.round(contrasteRelativo(texto, elegido) * 100) / 100,
+    };
+}
+
+/** Fondo real de la página: el primero opaco de body/html, o el oscuro del OS. */
+function fondoRealDePagina(raiz: HTMLElement): string {
+    if (typeof document === "undefined") return formatear(FONDO_OSCURO);
+    for (const nodo of [document.body, raiz]) {
+        if (!nodo) continue;
+        const color = getComputedStyle(nodo).backgroundColor;
+        const leido = parsearColorSeleccion(color);
+        if (leido && leido.a > 0.2) return color;
+    }
+    return formatear(FONDO_OSCURO);
+}
+
+/**
+ * Valida y reescribe `--selection-background` / `--selection-foreground` en la
+ * raíz con el par que de verdad se ve. Idempotente y seguro en servidor.
+ */
+export function normalizarTokensSeleccion(raiz?: HTMLElement | null): ParSeleccionVisible | null {
+    if (typeof window === "undefined" || typeof document === "undefined") return null;
+    const destino = raiz ?? document.documentElement;
+    if (!destino) return null;
+    const actual = getComputedStyle(destino).getPropertyValue("--selection-background").trim();
+    const par = resolverSeleccionVisible(actual, fondoRealDePagina(destino));
+    // Solo escribe si cambia: evita que el MutationObserver se realimente.
+    if (actual !== par.fondo) destino.style.setProperty("--selection-background", par.fondo);
+    const textoActual = getComputedStyle(destino).getPropertyValue("--selection-foreground").trim();
+    if (textoActual !== par.texto) destino.style.setProperty("--selection-foreground", par.texto);
+    return par;
 }

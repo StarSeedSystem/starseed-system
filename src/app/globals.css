@@ -1338,25 +1338,42 @@ header .animate-pulse,
 }
 
 /* Apply Crystal styles to Shadcn Button when Body has class */
-/* --- Dynamic Selection --- */
+/* --- Dynamic Selection ---
+   SEL1128A: el respaldo es opaco y contrasta tanto sobre claro como sobre
+   oscuro (≥ 3:1). `normalizarTokensSeleccion()` corrige además en caliente un
+   `--selection-background` vacío, transparente o igual al fondo. */
 ::selection {
-  background: var(--selection-background, hsl(var(--primary-hsl) / 0.38));
-  color: var(--selection-foreground, hsl(var(--foreground-hsl)));
+  /* Primera declaración sólida: si el token existe pero está vacío, la segunda
+     queda inválida y el navegador conserva esta, en vez de pintar transparente. */
+  background: rgb(0, 92, 204);
+  background: var(--selection-background, rgb(0, 92, 204));
+  color: #ffffff;
+  color: var(--selection-foreground, #ffffff);
+  text-shadow: none;
 }
 
 ::-moz-selection {
-  background: var(--selection-background, hsl(var(--primary-hsl) / 0.38));
-  color: var(--selection-foreground, hsl(var(--foreground-hsl)));
+  background: rgb(0, 92, 204);
+  background: var(--selection-background, rgb(0, 92, 204));
+  color: #ffffff;
+  color: var(--selection-foreground, #ffffff);
+  text-shadow: none;
 }
 
 .dark ::selection {
-  background: var(--selection-background, rgba(0, 127, 255, 0.42));
-  color: var(--selection-foreground, #ffffff);
+  background: rgb(77, 163, 255);
+  background: var(--selection-background, rgb(77, 163, 255));
+  color: #071019;
+  color: var(--selection-foreground, #071019);
+  text-shadow: none;
 }
 
 .dark ::-moz-selection {
-  background: var(--selection-background, rgba(0, 127, 255, 0.42));
-  color: var(--selection-foreground, #ffffff);
+  background: rgb(77, 163, 255);
+  background: var(--selection-background, rgb(77, 163, 255));
+  color: #071019;
+  color: var(--selection-foreground, #071019);
+  text-shadow: none;
 }
 
 /* --- Scrollbar Utilities --- */
@@ -4385,4 +4402,50 @@ html.ss-gesto [data-ventana-escritorio] {
 ) *::after {
   animation: initial;
   transition: initial;
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   SEL1128A · LA LECTURA SE SELECCIONA SIEMPRE; SOLO LOS CONTROLES NO
+   ────────────────────────────────────────────────────────────────────────
+   CAUSA: `select-none` en contenedores grandes (escritorio, dashboard,
+   ventanas) y `html.ss-gesto *` heredaban `user-select: none` a todo el texto.
+   Estas reglas van sin capa y con especificidad suficiente (0,2,0) para ganar
+   también a `html.ss-gesto *` (0,1,1) mientras el watchdog retira la clase.
+   Los controles y las asas de arrastre quedan excluidos para no romper gestos. */
+:root :is(
+  p, h1, h2, h3, h4, h5, h6, li, dt, dd, blockquote, figcaption,
+  td, th, caption, pre, code, kbd, samp, article, section, main, aside,
+  [data-ss-lectura]
+) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Chats y tarjetas que envuelven el texto en div/span dentro de un contenedor
+   con `select-none`: el texto vuelve a seleccionarse. */
+:root [class*="select-none"],
+:root [class*="select-none"] :where(div, span, a, label, small, strong, em, b, i) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Controles, asas de arrastre y superficies que gestionan su propio gesto. */
+:root :is(
+  button, a, label, summary, select, [role="button"], [role="menuitem"],
+  [role="menuitemcheckbox"], [role="menuitemradio"], [role="tab"], [role="slider"],
+  [role="switch"], [role="checkbox"], [role="radio"], [role="option"],
+  [data-ss-no-selection], .ss-no-selection, .omni-dock-strip,
+  [data-trinity-fab], [data-trinity-petal], [data-trinity-curtain], [data-trinity-edge],
+  [class*="cursor-grab"], [class*="cursor-grabbing"], [class*="cursor-move"],
+  [class*="cursor-col-resize"], [class*="cursor-row-resize"],
+  [class*="cursor-ew-resize"], [class*="cursor-ns-resize"],
+  [class*="touch-none"], [draggable="true"], [data-menu-seleccion-unico]
+),
+:root :is(
+  button, a, label, summary, [role="button"], [role="menuitem"], [role="tab"],
+  [data-ss-no-selection], .ss-no-selection, .omni-dock-strip,
+  [data-menu-seleccion-unico]
+) * {
+  -webkit-user-select: none;
+  user-select: none;
 }
