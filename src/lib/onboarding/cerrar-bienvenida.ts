@@ -59,22 +59,31 @@ export async function cerrarBienvenida(d: DependenciasCierre): Promise<boolean> 
 /**
  * ¿Debe el portero global abrir la bienvenida SOLA? (OnboardingGate).
  *
- * Antes una cuenta sin @handle la veía en cada página de cada medio aunque la hubiera cerrado:
- * el portero miraba el perfil ANTES que el «pospuesto». Ahora lo pospuesto o completado en la
- * cuenta manda siempre; abrirla a mano (`starseed:open-onboarding`) sigue funcionando.
+ * REGLA (FON1129): se muestra SOLO si SE SABE que no está completada. No saber NO es «cuenta nueva»:
+ *  · `estado === null` = la nube no contestó, está en pausa (freno de consumo) o el dato es desconocido.
+ *  · `tienePerfil === null` = el perfil no se pudo leer.
+ * Orden (la primera que decide, manda):
+ *  1. Marca local de esta cuenta en este aparato (completada o cerrada) → no.
+ *  2. Estado desconocido y sin marca → no, hasta saberlo.
+ *  3. Completada o pospuesta en la cuenta → no.
+ *  4. Perfil desconocido → solo si el rito de esta pestaña está en «bienvenida».
+ *  5. Sin perfil → sí (cuenta recién nacida: se SABE que no la completó); con perfil, solo dentro del rito.
+ * Abrirla a mano (`starseed:open-onboarding`) sigue funcionando siempre.
  */
 export function debeAbrirseSola(p: {
-  tienePerfil: boolean;
+  tienePerfil: boolean | null;
+  /** `null`/`undefined` = DESCONOCIDO (no es «sin empezar»). */
   estado: Pick<OnboardingState, "completed" | "skipped"> | null | undefined;
   ritoEnBienvenida: boolean;
   /** (INT1010D) Esta cuenta ya la cerró en este aparato (`cerradaEnEsteAparato`). */
   cerradaLocal?: boolean;
+  /** (FON1129) Esta cuenta ya la completó en este aparato (`finalizadaEnEsteAparato`). */
+  completadaLocal?: boolean;
 }): boolean {
-  // (INT1010D · 2026-10-10) Lo cerrado aquí manda aunque la cuenta no se pueda leer: con el freno
-  // diario de Supabase `getOnboarding()` devuelve el estado por defecto y la guía volvía en cada página.
-  if (p.cerradaLocal) return false;
-  const e = p.estado ?? { completed: false, skipped: false };
-  if (e.completed || e.skipped) return false;
+  if (p.cerradaLocal || p.completadaLocal) return false;
+  if (p.estado === null || p.estado === undefined) return false;
+  if (p.estado.completed || p.estado.skipped) return false;
+  if (p.tienePerfil === null) return p.ritoEnBienvenida;
   if (!p.tienePerfil) return true;
   return p.ritoEnBienvenida;
 }
@@ -113,4 +122,35 @@ export function recordarCierreLocal(cuenta: string | null | undefined, almacen: 
 export function cerradaEnEsteAparato(cuenta: string | null | undefined, almacen: AlmacenCierre | null | undefined): boolean {
   if (!cuenta) return false;
   return typeof leerCierres(almacen)[cuenta] === "string";
+}
+
+/** Clave local (por aparato) de las cuentas que COMPLETARON la bienvenida. FON1129 · 2026-11-29. */
+export const CLAVE_FINALIZADA_LOCAL = "starseed.bienvenida.completada.v1";
+
+function leerMarcas(clave: string, almacen: AlmacenCierre | null | undefined): Record<string, string> {
+  try {
+    const crudo = almacen?.getItem(clave);
+    const datos = crudo ? JSON.parse(crudo) : null;
+    return datos && typeof datos === "object" && !Array.isArray(datos) ? (datos as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Apunta que `cuenta` COMPLETÓ la bienvenida en este aparato (sirve cuando la nube no se puede leer). Nunca lanza. */
+export function recordarFinalizacionLocal(cuenta: string | null | undefined, almacen: AlmacenCierre | null | undefined, ahora: Date = new Date()): void {
+  if (!cuenta || !almacen) return;
+  try {
+    const marcas = leerMarcas(CLAVE_FINALIZADA_LOCAL, almacen);
+    marcas[cuenta] = ahora.toISOString();
+    almacen.setItem(CLAVE_FINALIZADA_LOCAL, JSON.stringify(marcas));
+  } catch {
+    /* sin storage: la cuenta sigue guardándolo en la nube */
+  }
+}
+
+/** ¿`cuenta` ya completó la bienvenida en este aparato? Otra cuenta en el mismo aparato no cuenta. */
+export function finalizadaEnEsteAparato(cuenta: string | null | undefined, almacen: AlmacenCierre | null | undefined): boolean {
+  if (!cuenta) return false;
+  return typeof leerMarcas(CLAVE_FINALIZADA_LOCAL, almacen)[cuenta] === "string";
 }

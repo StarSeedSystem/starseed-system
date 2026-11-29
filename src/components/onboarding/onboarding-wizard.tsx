@@ -48,7 +48,7 @@ import { marcarVozDelRito } from "@/lib/aurora/narracion-ventana";
 import { marcarRitoActivo } from "@/lib/ui/rito-activo";
 import { hablarRito, callarRito, instalarVozPropia, anticiparRito, VOZ_RITO_EVENT, type EstadoVozRito } from "@/lib/aurora/voz-rito";
 import { terminarEtapa, navegarSuave, abandonarRito } from "@/lib/onboarding/director-rito";
-import { cerrarBienvenida, recordarCierreLocal } from "@/lib/onboarding/cerrar-bienvenida";
+import { cerrarBienvenida, recordarCierreLocal, recordarFinalizacionLocal } from "@/lib/onboarding/cerrar-bienvenida";
 import { PasoAnimado, useDireccionPaso } from "@/components/movimiento/paso-animado";
 import { ResumenGestos } from "@/components/onboarding/demo-gestos-hibridos";
 import { PasoEscena } from "@/components/onboarding/paso-escena";
@@ -656,6 +656,12 @@ export default function OnboardingWizard({ onClose }: { onClose?: () => void }) 
 
   const finish = useCallback(async () => {
     setBusy(true);
+    // (FON1129) Primero la marca LOCAL por cuenta (la sesión se lee del almacén, sin red): si la nube
+    // está en pausa o no guarda, esta cuenta no vuelve a ver la bienvenida en este aparato.
+    try {
+      const { data } = await createClient().auth.getSession();
+      recordarFinalizacionLocal(data?.session?.user?.id, typeof window !== "undefined" ? window.localStorage : null);
+    } catch { /* sin sesión local: el guardado de la cuenta sigue */ }
     await saveOnboarding({ completed: true, steps: { last: STEPS.length - 1 } });
     setBusy(false);
     // (Adenda 192) El rito YA incluye el paso «Astraura local»: esta neurona
@@ -768,7 +774,7 @@ export default function OnboardingWizard({ onClose }: { onClose?: () => void }) 
 
           {/* (Adenda 202) Eje central: emblema, título y paso se alinean al
               centro, como el resto de la ventana. */}
-          <DialogHeader className="relative items-center text-center">
+          <DialogHeader className="relative items-center pr-0 text-center">
             <IconoStarSeed />
             <DialogTitle className="mt-3 text-center text-[17px] leading-tight sm:text-lg">
               Bienvenida · Guía de StarSeed con Astraura
@@ -982,11 +988,11 @@ export default function OnboardingWizard({ onClose }: { onClose?: () => void }) 
                   <span aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-cyan-500/12 blur-3xl" />
                   <div className="relative space-y-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[12px] font-semibold text-white/90">Elige tu fondo</span>
-                      <span className="text-[10px] uppercase tracking-wider text-white/45">
+                      <span className="text-[14px] font-semibold text-white/95">Elige cómo se ve tu StarSeed</span>
+                      <span className="rounded-full border border-white/15 px-2 py-0.5 text-[12px] text-white/65">
                         {catalogoFondoAlDia(versionFondoVista, VERSION_CATALOGO_FONDOS)
-                          ? "Catálogo al día"
-                          : "Novedades del catálogo"}
+                          ? "Sin fondos nuevos"
+                          : "Hay fondos nuevos"}
                       </span>
                     </div>
                     <ElegirFondoInicial
@@ -998,8 +1004,8 @@ export default function OnboardingWizard({ onClose }: { onClose?: () => void }) 
                       onAnadir={anadirFondo}
                       onPersonalizar={async (o) => o}
                     />
-                    <p className="text-center text-[10px] leading-snug text-white/45">
-                      «Ahora no» lo aplaza {DIAS_APLAZAMIENTO_FONDO} días; puedes seguir con la guía sin elegir nada.
+                    <p className="text-center text-[12px] leading-snug text-white/60">
+                      Con «Ahora no» te lo volvemos a preguntar dentro de {DIAS_APLAZAMIENTO_FONDO} días. También puedes seguir con la guía sin elegir nada.
                     </p>
                   </div>
                 </div>
@@ -1361,7 +1367,7 @@ export default function OnboardingWizard({ onClose }: { onClose?: () => void }) 
               <ResumenGestos />
               <div className="rounded-xl border border-fuchsia-500/20 bg-fuchsia-950/10 p-3 text-[12px] text-fuchsia-200/80 flex items-center gap-2">
                 <Sparkles className="w-4 h-4 shrink-0" />
-                Puedes volver a esta guía cuando quieras desde <b>/bienvenida</b>. Aurora estará disponible en cualquier sección.
+                <span className="min-w-0">Puedes volver a esta guía cuando quieras desde <b>/bienvenida</b>. Aurora estará disponible en cualquier sección.</span>
               </div>
             </div>
           )}
@@ -1370,23 +1376,23 @@ export default function OnboardingWizard({ onClose }: { onClose?: () => void }) 
         </div>{/* fin del cuerpo con scroll */}
 
         {/* ── BANDA INFERIOR · siempre visible, no se va con el scroll ────── */}
-        <div className="flex shrink-0 items-center justify-between gap-2 border-t border-white/10 bg-white/[0.02] px-5 py-3.5 sm:px-7">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-white/10 bg-white/[0.02] px-5 py-3 sm:px-7">
           <div className="flex items-center gap-1">
-            <Button variant="ghost" size="sm" onClick={prev} disabled={step === 0} className="text-xs">
+            <Button variant="ghost" size="sm" onClick={prev} disabled={step === 0} className="min-h-11 text-xs">
               <ChevronLeft className="mr-1 h-3.5 w-3.5" /> Anterior
             </Button>
-            <button onClick={skip} className="rounded-full px-2 py-1 text-[11px] text-white/40 transition-colors hover:bg-white/5 hover:text-white/70">
+            <button onClick={skip} className="min-h-11 whitespace-nowrap rounded-full px-3 text-[12px] text-white/60 transition-colors hover:bg-white/5 hover:text-white/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-300">
               Saltar por ahora
             </button>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-2">
             {step < STEPS.length - 1 ? (
               <Button
                 size="sm"
                 onClick={next}
                 disabled={busy || !canAdvance}
                 className={cn(
-                  "gap-1 bg-gradient-to-r text-white shadow-lg transition-shadow hover:shadow-xl",
+                  "min-h-11 gap-1 bg-gradient-to-r text-white shadow-lg transition-shadow hover:shadow-xl",
                   clPaso.degradado,
                 )}
               >
@@ -1399,7 +1405,7 @@ export default function OnboardingWizard({ onClose }: { onClose?: () => void }) 
                 size="sm"
                 onClick={finish}
                 disabled={busy}
-                className="gap-1 bg-gradient-to-r from-emerald-600 to-cyan-600 text-white shadow-[0_0_20px_-6px_rgba(16,185,129,0.8)] hover:from-emerald-500 hover:to-cyan-500"
+                className="min-h-11 gap-1 bg-gradient-to-r from-emerald-600 to-cyan-600 text-white shadow-[0_0_20px_-6px_rgba(16,185,129,0.8)] hover:from-emerald-500 hover:to-cyan-500"
               >
                 {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
                 Finalizar

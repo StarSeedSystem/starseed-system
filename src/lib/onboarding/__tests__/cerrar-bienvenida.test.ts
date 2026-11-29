@@ -57,8 +57,8 @@ describe("debeAbrirseSola (portero global, todos los medios)", () => {
     }
   });
 
-  it("una cuenta recién nacida (sin perfil ni estado) la ve sola; con perfil, solo dentro del rito", () => {
-    expect(debeAbrirseSola({ tienePerfil: false, estado: null, ritoEnBienvenida: false })).toBe(true);
+  it("una cuenta recién nacida (se SABE que no empezó) la ve sola; con perfil, solo dentro del rito", () => {
+    expect(debeAbrirseSola({ tienePerfil: false, estado: { completed: false, skipped: false }, ritoEnBienvenida: false })).toBe(true);
     expect(debeAbrirseSola({ tienePerfil: true, estado: { completed: false, skipped: false }, ritoEnBienvenida: false })).toBe(false);
     expect(debeAbrirseSola({ tienePerfil: true, estado: { completed: false, skipped: false }, ritoEnBienvenida: true })).toBe(true);
   });
@@ -124,7 +124,7 @@ describe("cierre recordado en el aparato", () => {
     const a = almacen();
     recordarCierreLocal("cuenta-1", a);
     expect(cerradaEnEsteAparato("cuenta-2", a)).toBe(false);
-    expect(debeAbrirseSola({ tienePerfil: false, estado: null, ritoEnBienvenida: false, cerradaLocal: false })).toBe(true);
+    expect(debeAbrirseSola({ tienePerfil: false, estado: { completed: false, skipped: false }, ritoEnBienvenida: false, cerradaLocal: false })).toBe(true);
   });
 
   it("sin cuenta, sin almacén o con basura guardada no rompe nada", () => {

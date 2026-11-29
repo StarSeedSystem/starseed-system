@@ -39,7 +39,7 @@ export function AgentRecommendation({
         </p>
         <span
           className={cn(
-            "rounded-full px-2 py-0.5 text-[10px] font-medium",
+            "shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium",
             aplicado
               ? "bg-emerald-400/15 text-emerald-300"
               : "bg-white/10 text-slate-300",
