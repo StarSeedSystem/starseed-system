@@ -598,9 +598,9 @@ def estado_texto(base=G.BASE, ruta_altas=RUTA_ALTAS, dueno_altas=0, ahora=None, 
     elif tuneles:
         lineas.append("· ⚠ Hay un túnel abierto a la Mac (%s): la firma no lo cubre" % ", ".join(tuneles))
         if any("tunel-metagenesis" in t for t in tuneles):
-            # GEN1114INT: encendido por decisión de Alex hasta que la escritura firmada lo sustituya (contrato §14.6).
+            # GEN1114INT: encendido por decisión de Maggasukha hasta que la escritura firmada lo sustituya (contrato §14.6).
             # Solo se avisa: nada se niega a funcionar porque esté cargado.
-            lineas.append("  (tunel-metagenesis sigue encendido por decisión de Alex: es otro camino a la sala de control "
+            lineas.append("  (tunel-metagenesis sigue encendido por decisión de Maggasukha: es otro camino a la sala de control "
                           "que la firma no cubre)")
     else:
         lineas.append("· Túneles a la Mac: ninguno cargado")

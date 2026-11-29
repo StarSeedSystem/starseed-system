@@ -23,7 +23,7 @@ import sincronizador_direccion as SD  # noqa: E402
 
 CANONICOS = {"principal": "Principal", "general": "General", "audiovisual": "Audiovisual y diseño"}
 CAMPOS = ("proposito", "especialidad", "decide", "no_decide", "herramientas",
-          "motores", "memorias", "sin_alex", "con_alex", "releva")
+          "motores", "memorias", "sin_maggasukha", "con_maggasukha", "releva")
 
 
 def _texto(relativo):
