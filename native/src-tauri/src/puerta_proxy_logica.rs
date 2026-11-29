@@ -821,16 +821,33 @@ mod pruebas {
             false
         ));
         assert!(!merece_reintento_sin_proxy(
+            35,
+            "curl: (35) SSL connect error",
+            true,
+            false
+        ));
+    }
+
+    /// DIR1129A: el 28 (tiempo agotado) y el 56 (fallo al recibir) NO son «otros códigos»: están en la lista documentada
+    /// (`CURL_PROXY_CONEXION`) porque con la descarga yendo por el proxy de la malla el que falla suele ser ese camino, y un
+    /// intento directo no cuesta nada. La prueba anterior los negaba, contra la función y su documentación, y nunca se había
+    /// compilado (el módulo de pruebas estaba dos veces). Se deja escrito lo que la app hace de verdad.
+    #[test]
+    fn merece_reintento_sin_proxy_tiempo_agotado_y_fallo_al_recibir_si() {
+        assert!(merece_reintento_sin_proxy(
             28,
             "curl: (28) Connection timed out to github.com",
             true,
             false
         ));
-        assert!(!merece_reintento_sin_proxy(
+        assert!(merece_reintento_sin_proxy(
             56,
             "curl: (56) Failure in receiving network data from github.com",
             true,
             false
         ));
+        // Sin proxy, o ya reintentado, tampoco estos.
+        assert!(!merece_reintento_sin_proxy(28, "", false, false));
+        assert!(!merece_reintento_sin_proxy(56, "", true, true));
     }
 }

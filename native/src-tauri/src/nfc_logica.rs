@@ -13,7 +13,9 @@
 pub const VERSION_NFC: u32 = 1;
 /// F0 + «STARSEED»: un AID propietario (empieza por F0, 5 a 16 bytes) que ninguna tarjeta de pago usa.
 pub const AID: [u8; 9] = [0xF0, 0x53, 0x54, 0x41, 0x52, 0x53, 0x45, 0x45, 0x44];
-pub const AID_HEX: &str = "F053544152534544";
+// DIR1129A: le faltaba una «E» (45): decía F0+«STARSED» (8 bytes) y el servicio HCE de Android quedaba declarado con un AID
+// distinto del que manda el lector en el SELECT (los 9 bytes de `AID`), así que Android nunca le pasaba la orden.
+pub const AID_HEX: &str = "F05354415253454544";
 pub const CLA_STARSEED: u8 = 0x80;
 /// «Dame la tarjeta»: P1P2 = desde qué byte (big endian), Le = 00 (hasta 256).
 pub const INS_TARJETA: u8 = 0xCA;
