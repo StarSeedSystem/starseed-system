@@ -217,6 +217,19 @@ export async function consultarEstadoServidor(deps: DepsEstadoServidor = DEPS_RE
   }
 }
 
+/** (CAP1125C) La página confirma que arrancó con esta build. Registra la hora del relevo. */
+export async function confirmarPaginaArrancada(build: string | null, deps: DepsEstadoServidor = DEPS_REALES): Promise<boolean> {
+  try {
+    if (!deps.nativa() || !build) return false;
+    const r = await deps.llamar(`${COMANDO_PAGINA_VIVA}("${build.replace(/"/g, '\\"')}")`);
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+export const COMANDO_PAGINA_VIVA = "servidor_local_pagina_viva";
+
 /** (AND1114L) «Buscar ahora» la web nueva en la app nativa (escritorio y Android). Nunca lanza. */
 export async function pedirBuscarServidor(deps: DepsEstadoServidor = DEPS_REALES): Promise<{ ok: boolean; mensaje: string }> {
   try {

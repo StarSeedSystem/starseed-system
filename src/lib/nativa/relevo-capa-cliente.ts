@@ -7,7 +7,7 @@
  */
 
 import { puedeRecargarSuave } from "@/lib/pwa/aviso-version";
-import { consultarEstadoServidor, pedirActualizarServidor } from "./estado-servidor-local";
+import { consultarEstadoServidor, pedirActualizarServidor, confirmarPaginaArrancada } from "./estado-servidor-local";
 import { esAppNativa } from "./puente";
 import { etiquetaBuild } from "@/lib/pwa/build-corriendo";
 import type { EstadoServidorLocal } from "./estado-servidor-local";
@@ -249,4 +249,64 @@ export function iniciarRelevoNativo(): () => void {
       /* */
     }
   };
+}
+
+// ── (CAP1125C) Confirmar que la página arrancó tras un relevo ────────────────────────────
+
+const CLAVE_CONFIRMACION = "ss:pagina-confirmada-build";
+
+interface EstadoConfirmacion {
+  build: string;
+  confirmada: boolean;
+}
+
+function leerEstadoConfirmacion(): EstadoConfirmacion | null {
+  try {
+    const v = sessionStorage.getItem(CLAVE_CONFIRMACION);
+    if (!v) return null;
+    const parsed = JSON.parse(v);
+    if (parsed.build && typeof parsed.confirmada === "boolean") {
+      return parsed;
+    }
+  } catch {
+    /* */
+  }
+  return null;
+}
+
+function guardarEstadoConfirmacion(build: string, confirmada: boolean) {
+  try {
+    sessionStorage.setItem(CLAVE_CONFIRMACION, JSON.stringify({ build, confirmada }));
+  } catch {
+    /* */
+  }
+}
+
+/** (CAP1125C) Al cargar la página: si hay un relevo sin confirmar, confirmarlo. */
+export async function confirmarSiRelevo(): Promise<void> {
+  if (!esAppNativa()) return;
+
+  try {
+    const e = await consultarEstadoServidor();
+    const propia = etiquetaBuild();
+    const estadoConfirmacion = leerEstadoConfirmacion();
+    const ultimoRelevo = e?.relevo_build;
+
+    // Si la build que corre es diferente a la última confirmada, o no hay histórico, confirmar
+    if (!estadoConfirmacion || estadoConfirmacion.build !== propia) {
+      if (ultimoRelevo && ultimoRelevo !== propia) {
+        // Hay un relevo pendiente de confirmación desde otro build
+        await confirmarPaginaArrancada(propia);
+        guardarEstadoConfirmacion(propia, true);
+      } else if (!ultimoRelevo || ultimoRelevo === propia) {
+        // No hay relevo pendiente o la build coincidía, marcar como confirmada
+        guardarEstadoConfirmacion(propia, true);
+      }
+    } else if (!estadoConfirmacion.confirmada) {
+      // Ya se confirmó antes en esta sesión
+      guardarEstadoConfirmacion(propia, true);
+    }
+  } catch {
+    // Si falla, no hacemos nada
+  }
 }

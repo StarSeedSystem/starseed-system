@@ -1137,6 +1137,7 @@ macro_rules! registrar_comandos {
         servidor_local::servidor_local_estado,
         servidor_local::servidor_local_actualizar,
         servidor_local::servidor_local_buscar, // AND1114L
+        servidor_local::servidor_local_pagina_viva, // CAP1125C
         migracion_origen::migracion_origen_exportar,
         migracion_origen::migracion_origen_estado,
         migracion_origen::migracion_origen_datos,

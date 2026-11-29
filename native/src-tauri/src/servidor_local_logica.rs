@@ -362,6 +362,63 @@ pub fn rotar_registro(tam_bytes: u64) -> bool {
     tam_bytes > REGISTRO_MAX_BYTES
 }
 
+// ─────────────────────────── Confirmación de página ───────────────────────────
+
+/// (CAP1125C) Segundos de espera para que la página confirme el arranque tras un relevo.
+pub const ESPERA_CONFIRMACION_MS: u64 = 45_000;
+
+/// (CAP1125C) Estado de la confirmación de que la página está viva.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ConfirmacionPagina {
+    /// La página ha confirmado el arranque.
+    Confirmado,
+    /// La página no ha confirmado (se está esperando).
+    NoConfirmado,
+    /// La página está siendo recargada.
+    Recargando,
+}
+
+/// Resultado de la decisión tras el tiempo de espera por confirmación.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ResultadoConfirmacion {
+    /// La página confirmó: nada que hacer.
+    Confirmado,
+    /// Recargar UNA vez más y esperar otros 45 s.
+    Recargar,
+    /// La capa estaba "a prueba": volver a la anterior con recarga.
+    VolverAtras,
+}
+
+/// (CAP1125C) Decide qué hacer tras no recibir confirmación de la página.
+///
+/// # Argumentos
+/// - `confirmado`: si la página ya confirmó el arranque desde `servidor_local_pagina_viva`.
+/// - `tiempo_transcurrido_ms`: cuántos milisegundos han pasado desde el relevo.
+/// - `es_a_prueba`: si la capa que se sirvió era "a prueba" (pendiente).
+/// - `recarga_extra_hecha`: si ya se hizo una recarga adicional (nunca más de una).
+/// - `vuelta_atras_hecha`: si ya se hizo una vuelta atrás (nunca más de una).
+pub fn decidir_tras_no_confirmar(
+    confirmado: bool,
+    tiempo_transcurrido_ms: u64,
+    es_a_prueba: bool,
+    recarga_extra_hecha: bool,
+    vuelta_atras_hecha: bool,
+) -> ResultadoConfirmacion {
+    if confirmado {
+        return ResultadoConfirmacion::Confirmado;
+    }
+    if tiempo_transcurrido_ms < ESPERA_CONFIRMACION_MS {
+        return ResultadoConfirmacion::Confirmado; // Aún no ha pasado el tope
+    }
+    if !recarga_extra_hecha {
+        return ResultadoConfirmacion::Recargar;
+    }
+    if es_a_prueba && !vuelta_atras_hecha {
+        return ResultadoConfirmacion::VolverAtras;
+    }
+    ResultadoConfirmacion::Confirmado // No hacer nada más
+}
+
 // ───────────────────────── Página de arranque ─────────────────────────
 
 /// Cadena JS entre comillas dobles, escapada (para `eval` en la página de arranque).
@@ -654,6 +711,56 @@ mod pruebas {
         let s = script_aviso("local", "Listo en «127.0.0.1»");
         assert!(s.starts_with("window.__starseedUltimo=[\"local\",\"Listo en «127.0.0.1»\"];"));
         assert!(s.contains("window.__starseedArranque(\"local\""));
+    }
+
+    // ── Pruebas de la nueva lógica de confirmación de página (CAP1125C) ──
+
+    #[test]
+    fn pagina_confirma_al_primer_hito() {
+        assert_eq!(decidir_tras_no_confirmar(true, 0, false, false, false), ResultadoConfirmacion::Confirmado);
+        assert_eq!(decidir_tras_no_confirmar(true, 45_000, true, false, false), ResultadoConfirmacion::Confirmado);
+    }
+
+    #[test]
+    fn antes_del_tope_no_hay_accion() {
+        assert_eq!(decidir_tras_no_confirmar(false, 0, false, false, false), ResultadoConfirmacion::Confirmado);
+        assert_eq!(decidir_tras_no_confirmar(false, 1_000, false, false, false), ResultadoConfirmacion::Confirmado);
+        assert_eq!(decidir_tras_no_confirmar(false, 44_999, false, false, false), ResultadoConfirmacion::Confirmado);
+    }
+
+    #[test]
+    fn al_primer_tope_recargar() {
+        assert_eq!(decidir_tras_no_confirmar(false, 45_000, false, false, false), ResultadoConfirmacion::Recargar);
+        assert_eq!(decidir_tras_no_confirmar(false, 45_001, false, false, false), ResultadoConfirmacion::Recargar);
+        assert_eq!(decidir_tras_no_confirmar(false, 60_000, false, false, false), ResultadoConfirmacion::Recargar);
+    }
+
+    #[test]
+    fn recarga_ya_hecha_vuelve_atras_si_es_a_prueba() {
+        assert_eq!(decidir_tras_no_confirmar(false, 45_000, true, true, false), ResultadoConfirmacion::VolverAtras);
+        assert_eq!(decidir_tras_no_confirmar(false, 90_000, true, true, false), ResultadoConfirmacion::VolverAtras);
+    }
+
+    #[test]
+    fn recarga_ya_hecha_no_a_prueba_vuelve_atras() {
+        assert_eq!(decidir_tras_no_confirmar(false, 45_000, false, true, false), ResultadoConfirmacion::Confirmado);
+        assert_eq!(decidir_tras_no_confirmar(false, 90_000, false, true, false), ResultadoConfirmacion::Confirmado);
+    }
+
+    #[test]
+    fn vuelta_atras_ya_hecha_no_hace_nada() {
+        assert_eq!(decidir_tras_no_confirmar(false, 45_000, true, true, true), ResultadoConfirmacion::Confirmado);
+        assert_eq!(decidir_tras_no_confirmar(false, 90_000, true, true, true), ResultadoConfirmacion::Confirmado);
+    }
+
+    #[test]
+    fn capa_normal_se_queda_en_recarga_hecha() {
+        assert_eq!(decidir_tras_no_confirmar(false, 135_000, false, true, false), ResultadoConfirmacion::Confirmado);
+    }
+
+    #[test]
+    fn cuando_confirma_tras_recarga() {
+        assert_eq!(decidir_tras_no_confirmar(true, 45_001, false, true, false), ResultadoConfirmacion::Confirmado);
     }
 }
 

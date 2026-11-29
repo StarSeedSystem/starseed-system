@@ -312,6 +312,8 @@ pub fn servidor_local_estado() -> serde_json::Value {
         "ultima_mirada_ms": c.ultima_mirada_ms,
         "capas_lineas": lineas,
         "plataforma": "android",
+        "relevo_build": None,
+        "ultimo_relevo_ms": None,
     })
 }
 
