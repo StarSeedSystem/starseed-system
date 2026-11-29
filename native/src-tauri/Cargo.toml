@@ -97,6 +97,7 @@ p256 = { version = "0.13", default-features = false, features = ["ecdsa", "arith
 # (`gen/android`, que no se versiona) y Rust habla con ellos por archivos, como la ubicación. `tauri-plugin-nfc` no entra:
 # solo lee NDEF y su permiso `nfc:default` daría a la web más de lo que usa. Comandos: src/nfc.rs; permisos `allow-nfc-*`
 # en capabilities/default.json (web publicada y servidor local); prueba: src/lib/nativa/__tests__/nfc-android-contrato.test.ts.
+# El Kotlin va con lo mínimo de minSdk 24: `FileObserver(File, Int)` es API 29 y se usa la ruta como texto (NFC1126Bss).
 # CTL1119E: el Secret Service (llavero del sistema) va solo en las dependencias de Linux, más abajo (SUP1121C).
 # (SUP1121C) base64 ya está arriba (AND1114L; «std» va en sus features por defecto): repetirla aquí era
 # «duplicate key» y cargo no leía el manifiesto.

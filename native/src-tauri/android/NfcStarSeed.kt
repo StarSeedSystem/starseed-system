@@ -74,7 +74,9 @@ object NfcNativa : Application.ActivityLifecycleCallbacks {
         app = contexto
         dir = File(contexto.filesDir, "starseed/$CARPETA").also { it.mkdirs() }
         (contexto as? Application)?.registerActivityLifecycleCallbacks(this)
-        observador = object : FileObserver(dir, CLOSE_WRITE or MOVED_TO) {
+        // Ruta como texto a propósito: `FileObserver(File, Int)` es API 29 y el APK baja hasta minSdk 24.
+        // Con el constructor de `File` el NFC moría en Android 8 y 9 con NoSuchMethodError (NFC1126Bss).
+        observador = object : FileObserver(dir.absolutePath, CLOSE_WRITE or MOVED_TO) {
             override fun onEvent(evento: Int, ruta: String?) { if (ruta != null && ES_PETICION.matches(ruta)) hilo.execute { atender() } }
         }.also { it.startWatching() }
         hilo.execute { atender() }
