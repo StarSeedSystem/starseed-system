@@ -41,7 +41,7 @@ _PREFIJO_RUNNER = re.compile(r"^.*?/(?:home|Users)/runner/work/[^/]+/[^/]+/")
 _PREFIJO_GH_LOG = re.compile(r"^[^\t]+\t[^\t]+\t\d{4}-\d{2}-\d{2}T[\d:.]+Z\t")
 
 #: Lo que decide una persona: ningún director lo arregla solo.
-_DECIDE_PERSONA = re.compile(r"la\s+decide\s+alex|decide\s+alex|posible\s+secreto|vetad[oa]\s+desde\s+genesis|^\s*jev\s+fren", re.I)
+_DECIDE_PERSONA = re.compile(r"la\s+decide\s+(?:alex|maggasukha)|decide\s+(?:alex|maggasukha)|posible\s+secreto|vetad[oa]\s+desde\s+genesis|^\s*jev\s+fren", re.I)
 
 _RE_KOTLIN = re.compile(r"^e:\s+(?:file://)?(?P<ruta>\S+?\.(?:kt|kts|java))(?::(?P<linea>\d+)(?::\d+)?)?\s+(?P<msg>.+)$")
 _RE_RUST = re.compile(r"^(?:error(?:\[E\d{4}\])?:\s+.+|warning: unused.*never used)$")
@@ -339,8 +339,8 @@ def pasada_desbloqueo(med, est, ahora):
         hechas[clave] = {"t": fecha, "clase": motivo["clase"], "accion": "intentando"}
         if motivo["clase"] == "decision":
             med.avisar(aviso_de_decision(motivo), "aviso")
-            hechas[clave].update(accion="aviso a Alex", cola=None)
-            reg["ultima"] = "%s · %s: aviso a Alex (sin tarea)" % (fecha, clave)
+            hechas[clave].update(accion="aviso a Maggasukha", cola=None)
+            reg["ultima"] = "%s · %s: aviso a Maggasukha (sin tarea)" % (fecha, clave)
         else:
             if motivo["clase"] == "compilacion" and motivo.get("run_id"):
                 motivo = motivo_de_bloqueo(prueba, pub, errores=med.errores_de_run(motivo.get("run_id")))

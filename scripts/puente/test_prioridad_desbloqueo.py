@@ -143,7 +143,8 @@ class Motivo(unittest.TestCase):
         self.assertIsNone(PD.motivo_de_bloqueo({}, bloqueo(texto="")))   # sin salida que citar
 
     def test_decisiones_sin_tarea(self):
-        for detalle in ("análisis: migración destructiva en supabase/migrations/x.sql (DROP): la decide Alex",
+        for detalle in ("análisis: migración destructiva en supabase/migrations/x.sql (DROP): la decide Maggasukha",
+                        "análisis: migración destructiva en b.sql (DROP): la decide Alex",
                         "análisis: posible secreto (token) en a.ts",
                         "Vetado desde Genesis: espero un commit nuevo.",
                         "Jev frenó el lote (seguro al 97 %) · reviso de nuevo"):
@@ -294,15 +295,15 @@ class Pasada(unittest.TestCase):
 
     def test_decision_solo_aviso_una_vez(self):
         f = Falso()
-        e = est_bloqueado(detalle="análisis: migración destructiva en a.sql (DROP): la decide Alex", evidencia=None)
+        e = est_bloqueado(detalle="análisis: migración destructiva en a.sql (DROP): la decide Maggasukha", evidencia=None)
         est = PD.pasada_desbloqueo(f, e, T0)
         for i in range(4):
             est = PD.pasada_desbloqueo(f, dict(e, desbloqueo=est["desbloqueo"]), T0 + 300 * (i + 1))
         self.assertEqual(f.colas, {})
         self.assertEqual(len(f.avisos), 1)
         self.assertEqual(f.avisos[0][0], "aviso")
-        self.assertIn("la decide Alex", f.avisos[0][1])
-        self.assertEqual(est["desbloqueo"]["hechas"]["decision-012345678"]["accion"], "aviso a Alex")
+        self.assertIn("la decide Maggasukha", f.avisos[0][1])
+        self.assertEqual(est["desbloqueo"]["hechas"]["decision-012345678"]["accion"], "aviso a Maggasukha")
 
     def test_fallo_de_escritura_se_anota_y_no_se_repite(self):
         f = Falso(prueba=fallo(), falla_escritura=True)

@@ -238,7 +238,7 @@ def con_decision(datos, servicio, potenciar, ahora, horas=None):
     d["preguntas"].pop(servicio, None)
     if potenciar:
         h = HORAS_POR_DEFECTO if horas is None else max(1.0, min(24.0 * 7, float(horas)))
-        d["activos"][servicio] = {"desde": ahora, "hasta": ahora + h * 3600, "quien": "Alex (Genesis)"}
+        d["activos"][servicio] = {"desde": ahora, "hasta": ahora + h * 3600, "quien": "Maggasukha (Genesis)"}
         d["mantener"].pop(servicio, None)
     else:
         d["activos"].pop(servicio, None)
