@@ -50,6 +50,8 @@ export interface EstadoServidorLocal {
   relevo?: string | null;
   /** (CAP1125C) Build de la capa que se sirvió tras el último relevo (para saber si es "a prueba"). */
   relevo_build?: string | null;
+  /** (CAP1125C) Hora (ms Unix) del último relevo; null si no ha habido relevo. */
+  ultimo_relevo_ms?: number | null;
   /** (AND1114L) Cuándo se miró por última vez la web publicada (ms Unix); null = aún no. */
   ultima_mirada_ms?: number | null;
   /** (AND1114L) Las últimas líneas `[capas]` del registro del aparato, para mandarlas al Mac. */

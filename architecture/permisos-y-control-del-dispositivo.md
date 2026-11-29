@@ -449,6 +449,7 @@ aquí, si una fila no está concedida o si los orígenes o plataformas de una fi
 | `autostart:default` `autostart:allow-enable` `autostart:allow-disable` `autostart:allow-is-enabled` | Abrir la app al iniciar sesión | OS+local · escritorio | ninguno por plugin (`fondo_arranque` va por Rust) | solo-app |
 | `updater:default` `updater:allow-check` `updater:allow-download-and-install` | Buscar e instalar una actualización FIRMADA con la clave de la app | OS+local · escritorio | ninguno por plugin (`check_update` va por Rust) | solo-app |
 | `allow-servidor-local-estado` | Estado del servidor local | OS+local · escritorio ∕ local · Android | `nativa/estado-servidor-local.ts` | inofensivo |
+| `allow-servidor-local-pagina-viva` | La página confirma que arrancó con la capa recién relevada (guarda la build y la hora del relevo; no devuelve datos del equipo) | OS+local · escritorio | `nativa/estado-servidor-local.ts` | inofensivo |
 | `allow-ollama-instalador-descargar` `allow-ollama-instalador-cancelar` | Descargar el instalador OFICIAL de Ollama a Descargas (anfitriones y nombre fijos) | OS+local · escritorio | `astraura/modelos/instalar-ollama.ts` | solo-app |
 | `allow-ollama-instalador-abrir` | ABRIR (ejecutar) el instalador que esta app descargó; o enseñarlo en el Finder/Explorador | OS+local · escritorio | `astraura/modelos/instalar-ollama.ts` | concesión |
 | `allow-run-terminal` | Ejecutar cualquier orden de shell con los permisos del usuario | OS+local · escritorio | ninguno en `src/` | concesión |

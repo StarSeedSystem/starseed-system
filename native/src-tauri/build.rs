@@ -240,6 +240,7 @@ const COMANDOS_APP: &[&str] = &[
     "servidor_local_estado",
     "servidor_local_actualizar",
     "servidor_local_buscar", // AND1114L
+    "servidor_local_pagina_viva", // CAP1125C (estaba registrado en lib.rs sin permiso: la web no podía llamarlo)
     "migracion_origen_exportar",
     "migracion_origen_estado",
     "migracion_origen_datos",

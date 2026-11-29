@@ -18,6 +18,8 @@ export default {
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+    // FON1129: hay clases escritas en src/lib (p. ej. los acentos `from-trinity-*`); sin esto no se generaban.
+    './src/lib/**/*.{ts,tsx}',
   ],
   theme: {
     container: {

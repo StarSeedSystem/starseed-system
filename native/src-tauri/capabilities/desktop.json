@@ -34,6 +34,7 @@
     "updater:allow-check",
     "updater:allow-download-and-install",
     "allow-servidor-local-estado",
+    "allow-servidor-local-pagina-viva",
     "allow-ollama-instalador-descargar",
     "allow-ollama-instalador-cancelar",
     "allow-ollama-instalador-abrir"
