@@ -33,6 +33,7 @@ import MemoryViews, { type MemoryViewId, type MemoryListSub } from "@/components
 import HabilidadesPanel from "@/components/cerebro/habilidades-panel";
 import ContextoPanel from "@/components/cerebro/contexto-panel";
 import NeuronasPanel from "@/components/cerebro/neuronas-panel";
+import { MenuMas, type AccionTarjeta } from "@/components/organizar/tarjeta-aparato";
 import { PersonalitiesPanel } from "@/components/aurora/personalities-panel";
 import ConectoresPanel from "@/components/cerebro/conectores-panel";
 import ProcesosPanel from "@/components/cerebro/procesos-panel";
@@ -332,32 +333,20 @@ export default function CerebroHub() {
       <div className="rounded-2xl border border-cyan-400/15 bg-gradient-to-br from-cyan-500/[0.05] via-black/30 to-violet-500/[0.04] p-3.5 sm:p-4 backdrop-blur-sm">
         <div className="flex items-center gap-2 flex-wrap">
           <BrainIcon className="w-5 h-5 text-cyan-300" />
-          <h2 className="text-lg font-semibold text-cyan-50">Cerebro</h2>
-          <span className="text-sm text-white/45">— {AYUDA_PESTANA[vista]}</span>
-          <span className="ml-auto flex flex-wrap items-center gap-3">
-            {/* Adenda 149 · memoria/cerebro de CADA personalidad de Aurora en
-                esta neurona (drawer de sistemas de Astraura → «Cerebro»). */}
-            <button
-              type="button"
-              onClick={() => openAstrauraConfig("cerebro")}
-              title="Configura la memoria (cerebro) de cada personalidad de Aurora en esta neurona"
-              className="inline-flex cursor-pointer items-center gap-1 text-xs text-fuchsia-300 transition-colors hover:text-fuchsia-200 hover:underline"
-            >
-              <BrainCog className="w-3 h-3" /> Memoria por personalidad (esta neurona)
-            </button>
-            <a
-              href="/cerebro/mapa"
-              className="inline-flex items-center gap-1 text-xs text-amber-300 hover:text-amber-200 hover:underline"
-            >
-              <Network className="w-3 h-3" /> Mapa mental 3D
-            </a>
-            <a
-              href="/cerebros"
-              className="inline-flex items-center gap-1 text-xs text-cyan-300 hover:text-cyan-200 hover:underline"
-            >
-              <ExternalLink className="w-3 h-3" /> Gestión avanzada de cerebros
-            </a>
-          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-semibold leading-tight text-cyan-50">{activeBrain ? activeBrain.name : "Cerebro"}</h2>
+            <p className="text-xs text-white/50">{AYUDA_PESTANA[vista]}</p>
+          </div>
+          <MenuMas
+            className="ml-auto"
+            etiqueta="Más opciones de Cerebro"
+            acciones={[
+              // Adenda 149 · memoria/cerebro de CADA personalidad de Aurora en esta neurona.
+              { id: "memoria-personalidad", texto: "Memoria por personalidad (esta neurona)", onSelect: () => openAstrauraConfig("cerebro") },
+              { id: "mapa-3d", texto: "Mapa mental 3D", onSelect: () => { window.location.assign("/cerebro/mapa"); } },
+              { id: "gestion-avanzada", texto: "Gestión avanzada de cerebros", onSelect: () => { window.location.assign("/cerebros"); } },
+            ]}
+          />
         </div>
 
         {/* CB1013A · pestañas principales: Privados (cuenta y perfiles) y Públicos (grupos, comunidades y páginas). */}
@@ -455,7 +444,7 @@ export default function CerebroHub() {
             )}
             {/* Opciones del cerebro activo: Fusionar y Telepatía (CB1013 §4-§5), Ajustes (§8), Compartir y Enviar. */}
             {activeBrain && (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+              <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Acciones del cerebro elegido">
                 {!esActivoCompartido && (
                   <>
                     <Button
@@ -488,38 +477,20 @@ export default function CerebroHub() {
                       <SlidersHorizontal className="w-4 h-4" />
                       Ajustes
                     </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="gap-1.5 border-fuchsia-500/30 text-fuchsia-100 cursor-pointer whitespace-normal h-auto"
-                      onClick={() => setCapsulaOpen(true)}
-                      title={`Cápsula Memvid de «${activeBrain.name}»: memoria persistente, línea del tiempo y cifrado`}
-                    >
-                      <Database className="w-4 h-4" />
-                      Cápsula
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="gap-1.5 border-cyan-500/30 text-cyan-100 cursor-pointer whitespace-normal h-auto"
-                      onClick={() => setShareOpen(true)}
-                      title={`Compartir «${activeBrain.name}» (total o por ramas)`}
-                    >
-                      <Share2 className="w-4 h-4" />
-                      Compartir
-                    </Button>
                   </>
                 )}
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1.5 border-white/15 text-white/80 cursor-pointer whitespace-normal h-auto"
-                  onClick={() => setSendToOpen(true)}
-                  title={esActivoCompartido ? `Enviar «${activeBrain.name}» a un destino` : `Enviar «${activeBrain.name}» a un destino (publicación, mensaje, librería…)`}
-                >
-                  <Send className="w-4 h-4" />
-                  Enviar a…
-                </Button>
+                <MenuMas
+                  etiqueta={`Más acciones de «${activeBrain.name}»`}
+                  acciones={[
+                    ...(!esActivoCompartido
+                      ? ([
+                          { id: "capsula", texto: "Cápsula (memoria persistente)", onSelect: () => setCapsulaOpen(true) },
+                          { id: "compartir", texto: "Compartir", onSelect: () => setShareOpen(true) },
+                        ] satisfies AccionTarjeta[])
+                      : []),
+                    { id: "enviar", texto: "Enviar a…", onSelect: () => setSendToOpen(true) },
+                  ]}
+                />
                 {esActivoCompartido && (
                   <span className="text-xs text-amber-200/90 bg-amber-500/10 border border-amber-500/20 rounded-md px-2.5 py-1 whitespace-normal h-auto">
                     Solo lectura: es de otra cuenta; escribir sigue siendo de su dueño.

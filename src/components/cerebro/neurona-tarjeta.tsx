@@ -8,7 +8,7 @@
  */
 
 import { useState } from "react";
-import { Pencil, Settings2, Unlink, ArrowRightLeft } from "lucide-react";
+import { Pencil, Settings2, Unlink, ArrowRightLeft, Palette } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { aparatosDe, colorAparatoDe } from "@/lib/neurons/aparatos-de-neurona";
 import type { Neuron } from "@/lib/neurons/neurons";
 import AparatoFila from "@/components/cerebro/aparato-fila";
+import IdentidadEsteAparato from "@/components/cerebro/identidad-este-aparato";
 
 export interface NeuronaTarjetaProps {
   neurona: Neuron;
@@ -37,7 +38,7 @@ export interface NeuronaTarjetaProps {
 const btn = "h-10 min-h-10 cursor-pointer gap-1.5 text-xs transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-cyan-300";
 
 export default function NeuronaTarjeta({ neurona: n, ahora, esteAparatoId, seleccionada = false, onSeleccionar, onAbrirFicha, onRenombrar, onDesvincularEste, onMoverEste, destinos = [] }: NeuronaTarjetaProps) {
-  const [modo, setModo] = useState<"ninguno" | "renombrar" | "desvincular" | "mover">("ninguno");
+  const [modo, setModo] = useState<"ninguno" | "renombrar" | "desvincular" | "mover" | "identidad">("ninguno");
   const [nombre, setNombre] = useState(n.name);
   const [destino, setDestino] = useState("");
   const aparatos = aparatosDe(n.capabilities);
@@ -73,6 +74,7 @@ export default function NeuronaTarjeta({ neurona: n, ahora, esteAparatoId, selec
       <div className="flex flex-wrap gap-1.5">
         <Button size="sm" variant="outline" className={btn} onClick={() => onAbrirFicha(n.id)}><Settings2 className="size-4" aria-hidden />Ajustes</Button>
         {onRenombrar && <Button size="sm" variant="outline" className={btn} aria-expanded={modo === "renombrar"} onClick={() => setModo("renombrar")}><Pencil className="size-4" aria-hidden />Renombrar</Button>}
+        {tieneEste && <Button size="sm" variant="outline" className={btn} aria-expanded={modo === "identidad"} onClick={() => setModo(modo === "identidad" ? "ninguno" : "identidad")}><Palette className="size-4" aria-hidden />ID y color</Button>}
         {puedeMover && <Button size="sm" variant="outline" className={btn} aria-expanded={modo === "mover"} onClick={() => setModo("mover")}><ArrowRightLeft className="size-4" aria-hidden />Mover a otra neurona</Button>}
         {puedeDesvincular && <Button size="sm" variant="outline" className={`${btn} border-amber-300/40 text-amber-100`} aria-expanded={modo === "desvincular"} onClick={() => setModo("desvincular")}><Unlink className="size-4" aria-hidden />Desvincular aparato</Button>}
       </div>
@@ -83,6 +85,7 @@ export default function NeuronaTarjeta({ neurona: n, ahora, esteAparatoId, selec
           <Button type="button" size="sm" variant="ghost" className={btn} onClick={cerrar}>Cancelar</Button>
         </form>
       )}
+      {modo === "identidad" && <IdentidadEsteAparato onCerrar={cerrar} />}
       {modo === "mover" && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/15 bg-black/25 p-2 text-xs text-white/80" role="group" aria-label="Mover este aparato">
           <label className="flex min-w-0 flex-1 flex-col gap-1">Neurona de destino

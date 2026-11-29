@@ -380,6 +380,8 @@ export default function NeuronasPanel({
           onRenombrar={renombrarNeurona}
           onDesvincularEste={() => moverEsteAparato(null)}
           onMoverEste={(destino) => moverEsteAparato(destino)}
+          ocultarMias
+          onAbrirNodo={(id) => { window.location.assign(`/cerebro?brain=${encodeURIComponent(id)}`); }}
         />
       ),
     },
@@ -601,12 +603,15 @@ function NeuronCard({
   brainId,
   brainName,
   onChanged,
+  enfoque = 0,
 }: {
   neuron: Neuron;
   live: boolean;
   brainId: string | null;
   brainName?: string;
   onChanged: () => void;
+  /** Cambia (sube) cuando alguien pide abrir los ajustes de ESTA neurona desde fuera. */
+  enfoque?: number;
 }) {
   const Icon = KIND_ICONS[n.kind] ?? Cpu;
   const confirm = useConfirm();
@@ -657,8 +662,8 @@ function NeuronCard({
     setEditing(false);
   };
 
-  const forget = async () => {
-    const ok = await confirm({
+  const forget = async (yaConfirmado = false) => {
+    const ok = yaConfirmado || await confirm({
       title: "Olvidar neurona",
       description: `¿Olvidar «${n.name}»? Se quita del registro de tu cuenta (no borra nada en ese dispositivo).`,
       destructive: true,
@@ -726,142 +731,299 @@ function NeuronCard({
      botones = botonesNeurona(colmenaData);
    }
 
+  // CER1128-DISEÑO · la tarjeta se ve compacta (nombre, sistema, estado con texto, última vez y acciones) y sus ajustes
+  // se despliegan debajo. Abierta de inicio solo en ESTE aparato; «Ajustes» desde otra tarjeta la abre y la trae a la vista.
+  const [abierta, setAbierta] = useState<boolean>(!!n.isThisDevice);
+  const caja = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!enfoque) return;
+    setAbierta(true);
+    const t = setTimeout(() => {
+      try {
+        caja.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+      } catch {
+        /* sin scrollIntoView (jsdom) */
+      }
+    }, 120);
+    return () => clearTimeout(t);
+  }, [enfoque]);
+  const [modoRend, setModoRend] = useState<PerfMode>(() => getPerfMode());
+  const hermesVinculado = isHermesLinked(n.capabilities);
+  const estado = n.isThisDevice
+    ? { texto: "Este aparato", tono: "bien" as const }
+    : live
+      ? { texto: "En línea", tono: "bien" as const }
+      : { texto: "Sin conexión", tono: "apagado" as const };
+  const sistema = [KIND_LABELS[n.kind] ?? "Dispositivo", n.capabilities?.platform, n.capabilities?.browser].filter(Boolean).join(" · ");
+
+  const masAcciones: AccionTarjeta[] = [
+    { id: "renombrar", texto: "Renombrar", onSelect: () => { setDraftName(n.name); setEditing(true); } },
+    ...(!n.isThisDevice && !hermesVinculado
+      ? [{
+          id: "hermes",
+          texto: "Sincronizar con Hermes",
+          onSelect: () => {
+            void linkHermesToNeuron(n.id).then((ok) => {
+              if (ok) { toast.success("Sincronización con Hermes activada"); window.dispatchEvent(new Event(NEURON_EVENT)); }
+              else toast.error("No se pudo vincular Hermes");
+            });
+          },
+        }]
+      : []),
+    ...(!n.isThisDevice
+      ? [{
+          id: "olvidar",
+          texto: "Olvidar neurona",
+          peligrosa: true,
+          confirmar: `¿Olvidar «${n.name}»? Se quita del registro de tu cuenta (no borra nada en ese aparato).`,
+          textoConfirmar: "Sí, olvidar",
+          onSelect: () => void forget(true),
+        }]
+      : []),
+  ];
+
   return (
-    <div
+    <article
+      ref={caja}
+      aria-label={`Neurona ${n.name}`}
+      data-testid="neurona-ajustes"
       className={cn(
-        "rounded-2xl border bg-black/20 p-4 space-y-3",
+        "scroll-mt-20 rounded-2xl border bg-black/20",
         n.isThisDevice ? "border-emerald-400/30 ring-1 ring-emerald-400/15" : "border-white/10",
       )}
     >
-      {/* ── Cabecera: icono + nombre + tipo + estado ── */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="grid place-items-center w-9 h-9 rounded-xl bg-black/30 border border-white/10 shrink-0">
-          <Icon className="w-5 h-5 text-emerald-300" />
+      {/* ── Cabecera uniforme: icono · nombre · sistema y última vez · estado con texto · acciones ── */}
+      <div className="flex flex-wrap items-center gap-3 p-3 sm:p-4">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-white/10 bg-black/30" aria-hidden>
+          <Icon className="h-5 w-5 text-emerald-300" />
         </span>
-
-        {editing ? (
-          <div className="flex items-center gap-1.5 flex-1 min-w-[180px]">
-            <Input
-              value={draftName}
-              onChange={(e) => setDraftName(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") commitName(); if (e.key === "Escape") setEditing(false); }}
-              className="h-8 bg-background/60 border-white/10 text-sm"
-              autoFocus
-              maxLength={60}
-            />
-            <Button variant="ghost" size="sm" className="cursor-pointer h-8 px-2" onClick={commitName}>
-              <Check className="w-4 h-4 text-emerald-400" />
-              <span className="sr-only">Guardar nombre</span>
-            </Button>
-          </div>
-        ) : (
-          <>
-            <span className="text-sm font-semibold text-white/90 truncate max-w-[220px]">{n.name}</span>
-            <Button variant="ghost" size="sm" className="cursor-pointer h-7 px-1.5" onClick={() => { setDraftName(n.name); setEditing(true); }}>
-              <Pencil className="w-3.5 h-3.5 text-muted-foreground" />
-              <span className="sr-only">Renombrar neurona</span>
-            </Button>
-          </>
-        )}
-
-        <Badge variant="outline" className="text-[9px] border-white/15 text-white/55 bg-black/20">
-          {KIND_LABELS[n.kind] ?? "Dispositivo"}
-        </Badge>
-        {n.isThisDevice && (
-          <Badge className="bg-emerald-500/15 text-emerald-300 border-emerald-400/30 text-[9px]">Esta neurona</Badge>
-        )}
-        <Badge
-          variant="outline"
-          className={cn(
-            "text-[9px]",
-            live
-              ? "bg-emerald-500/15 text-emerald-300 border-emerald-400/30"
-              : "bg-zinc-500/10 text-zinc-400 border-zinc-500/30",
+        <div className="min-w-0 flex-1 basis-40">
+          {editing ? (
+            <form
+              className="flex items-center gap-1.5"
+              onSubmit={(e) => { e.preventDefault(); commitName(); }}
+            >
+              <Input
+                value={draftName}
+                onChange={(e) => setDraftName(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Escape") setEditing(false); }}
+                className="h-10 border-white/10 bg-background/60 text-sm"
+                aria-label={`Nuevo nombre de ${n.name}`}
+                autoFocus
+                maxLength={60}
+              />
+              <Button type="submit" variant="ghost" size="sm" className="h-10 cursor-pointer px-2">
+                <Check className="h-4 w-4 text-emerald-400" aria-hidden />
+                <span className="sr-only">Guardar nombre</span>
+              </Button>
+            </form>
+          ) : (
+            <p className="break-words text-sm font-semibold leading-snug text-white/90">{n.name}</p>
           )}
-        >
-          <span className={cn("w-1.5 h-1.5 rounded-full mr-1", live ? "bg-emerald-400 animate-pulse" : "bg-zinc-500")} />
-          {live ? "En línea" : `Último visto ${timeAgo(n.last_seen_at)}`}
-        </Badge>
-
-        <div className="ml-auto flex items-center gap-1">
+          <p className="mt-0.5 break-words text-[11px] text-white/50">
+            {sistema}
+            {!live && !n.isThisDevice ? ` · visto ${timeAgo(n.last_seen_at)}` : ""}
+          </p>
+        </div>
+        <EtiquetaEstado texto={estado.texto} tono={estado.tono} />
+        <div className="flex w-full flex-wrap items-center justify-end gap-1.5 sm:w-auto">
           {!n.isThisDevice && (
-            <>
-              <Button
-                variant="outline"
-                size="sm"
-                className="cursor-pointer h-7 gap-1.5 text-xs border-cyan-400/25 text-cyan-200 hover:bg-cyan-500/10 whitespace-normal h-auto"
-                onClick={() => setRequestOpen((v) => !v)}
-              >
-                <FileDown className="w-3.5 h-3.5" /> Solicitar archivo
-              </Button>
-              <Button
-                variant={isHermesLinked(n.capabilities) ? "ghost" : "outline"}
-                size="sm"
-                className={
-                  isHermesLinked(n.capabilities)
-                    ? "cursor-default h-7 gap-1.5 text-xs text-emerald-300/80 whitespace-normal h-auto"
-                    : "cursor-pointer h-7 gap-1.5 text-xs border-fuchsia-400/30 text-fuchsia-200 hover:bg-fuchsia-500/10 whitespace-normal h-auto"
-                }
-                disabled={isHermesLinked(n.capabilities)}
-                onClick={async () => {
-                  const ok = await linkHermesToNeuron(n.id);
-                  if (ok) { toast.success("Sincronización con Hermes activada"); window.dispatchEvent(new Event(NEURON_EVENT)); }
-                  else toast.error("No se pudo vincular Hermes");
-                }}
-              >
-                <Network className="w-3.5 h-3.5" />
-                {isHermesLinked(n.capabilities) ? "Hermes vinculado" : "Sincronizar con Hermes"}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="cursor-pointer h-7 px-2 text-red-400/80 hover:text-red-300"
-                onClick={() => void forget()}
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-                <span className="sr-only">Olvidar neurona</span>
-              </Button>
-            </>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-10 cursor-pointer gap-1.5 whitespace-normal border-cyan-400/25 text-xs text-cyan-200 hover:bg-cyan-500/10 [@media(pointer:coarse)]:h-11"
+              aria-expanded={requestOpen}
+              onClick={() => setRequestOpen((v) => !v)}
+            >
+              <FileDown className="h-3.5 w-3.5" aria-hidden /> Solicitar archivo
+            </Button>
           )}
+          <Button
+            variant={abierta ? "secondary" : "outline"}
+            size="sm"
+            className="h-10 cursor-pointer gap-1.5 whitespace-normal text-xs [@media(pointer:coarse)]:h-11"
+            aria-expanded={abierta}
+            onClick={() => setAbierta((v) => !v)}
+          >
+            <Settings2 className="h-3.5 w-3.5" aria-hidden />
+            {abierta ? "Ocultar ajustes" : "Ajustes"}
+          </Button>
+          {hermesVinculado && !n.isThisDevice && (
+            <span className="text-[11px] text-emerald-300/80">Hermes vinculado</span>
+          )}
+          <MenuMas acciones={masAcciones} etiqueta={`Más acciones de ${n.name}`} />
         </div>
       </div>
 
-      {/* ── Solicitar archivo (inline) ── */}
+      {/* ── Solicitar archivo (en línea) ── */}
       {requestOpen && !n.isThisDevice && (
-        <div className="rounded-xl border border-cyan-400/20 bg-cyan-500/[0.05] p-3 space-y-2">
+        <div className="mx-3 mb-3 space-y-2 rounded-xl border border-cyan-400/20 bg-cyan-500/[0.05] p-3 sm:mx-4">
           <p className="text-[11px] text-white/55">
-            La neurona mostrará un aviso para elegir/subir el archivo; quedará al instante en los archivos de tu cuenta.
+            La neurona mostrará un aviso para elegir o subir el archivo; quedará al instante en los archivos de tu cuenta.
             {settingsFor(n.id).fileRequests === false && (
               <span className="text-amber-300/90"> Aviso: esa neurona tiene las solicitudes de archivos desactivadas.</span>
             )}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Input
               value={requestNote}
               onChange={(e) => setRequestNote(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !requesting) void sendFileRequest(); }}
               placeholder="¿Qué archivo necesitas? (opcional)"
-              className="h-8 text-sm bg-black/30 border-white/10"
+              aria-label={`Qué archivo pides a ${n.name}`}
+              className="h-10 min-w-0 flex-1 border-white/10 bg-black/30 text-sm"
               maxLength={140}
             />
-            <Button size="sm" className="cursor-pointer h-8 gap-1.5 shrink-0" disabled={requesting} onClick={() => void sendFileRequest()}>
-              {requesting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+            <Button size="sm" className="h-10 shrink-0 cursor-pointer gap-1.5" disabled={requesting} onClick={() => void sendFileRequest()}>
+              {requesting ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden /> : <Send className="h-3.5 w-3.5" aria-hidden />}
               Enviar
             </Button>
           </div>
         </div>
       )}
 
-      {/* ── Siempre disponible (pantalla cerrada) · neurona insomne (INS1027D) ── */}
-      <InsomneFicha neurona={n} />
+      {/* ── Ajustes desplegables de la neurona ── */}
+      <div hidden={!abierta} className="space-y-2 border-t border-white/[0.07] p-3 sm:p-4">
+        {/* Siempre disponible (pantalla cerrada) · neurona insomne (INS1027D) */}
+        <InsomneFicha neurona={n} />
 
-      {/* ── Ficha única de la neurona (NEU1126B): identidad, aparatos, permisos, papel en la red y salud. ── */}
-      <details className="group rounded-xl border border-white/8 bg-white/[0.02]">
-        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-semibold text-white/80">
-          Ficha de la neurona
-          <span className="ml-auto text-[10px] font-normal text-white/40 group-open:hidden">ver</span>
-        </summary>
-        <div className="px-2 pb-2">
+        <Plegable
+          titulo="Permisos y comportamiento"
+          descripcion="Archivos, control por voz, escucha de Aurora y sincronización automática."
+          icono={<MousePointerClick className="h-4 w-4" />}
+          abiertoPorDefecto
+          discreto
+        >
+          <div className="divide-y divide-white/[0.06]">
+            <FilaAjuste
+              rotulo="Solicitudes de archivos"
+              descripcion="Aceptar «Solicitar archivo a esta neurona»."
+              interruptor={{ marcado: settings.fileRequests !== false, onCambio: (v) => patchSettings({ fileRequests: v }) }}
+            />
+            <FilaAjuste
+              rotulo="Control de pantalla por voz"
+              descripcion="Aurora puede manejar la pantalla al pedírselo."
+              interruptor={{ marcado: settings.screenVoice !== false, onCambio: (v) => patchSettings({ screenVoice: v }) }}
+            />
+            <FilaAjuste
+              rotulo="Escucha de fondo de Aurora"
+              descripcion="Solo funciona con la app instalada."
+              interruptor={{ marcado: settings.auroraListening !== false, onCambio: (v) => patchSettings({ auroraListening: v }) }}
+            />
+            <FilaAjuste
+              rotulo="Sincronización automática"
+              descripcion="Contexto, memorias y ajustes en vivo."
+              interruptor={{
+                marcado: syncOn,
+                onCambio: (v) => {
+                  setSyncOn(v);
+                  try { setPermission(n.id, "sync", v); } catch { /* */ }
+                },
+              }}
+            />
+            {hermesVinculado && (
+              <FilaAjuste
+                rotulo="Sincronizar chats de Hermione"
+                descripcion="Usa esta neurona para los chats y memorias de Hermione."
+                interruptor={{
+                  marcado: hermioneSync,
+                  onCambio: (v) => {
+                    setHermioneSyncState(v);
+                    void setNeuronHermioneSync(n.id, v).then((ok) => {
+                      if (ok) toast.success(v ? "Hermione sincroniza en esta neurona." : "Hermione ya no sincroniza en esta neurona.");
+                      else { setHermioneSyncState(!v); toast.error("No se pudo actualizar la sincronización de Hermione."); }
+                    });
+                  },
+                }}
+              />
+            )}
+          </div>
+        </Plegable>
+
+        <Plegable
+          titulo="Papel y rendimiento"
+          descripcion="Si esta neurona piensa, guarda o ambas cosas, y cuánto anima la interfaz."
+          icono={<Brain className="h-4 w-4" />}
+          abiertoPorDefecto={!!n.isThisDevice}
+          discreto
+        >
+          <div className="divide-y divide-white/[0.06]">
+            <FilaAjuste
+              rotulo="Rol de la neurona"
+              descripcion={ROLES.find((r) => r.id === (settings.role ?? "ambos"))?.hint}
+              control={
+                <ControlSegmentado
+                  etiqueta="Rol de la neurona"
+                  opciones={ROLES.map((r) => ({ valor: r.id, texto: r.label }))}
+                  valor={settings.role ?? "ambos"}
+                  onCambio={(v) => patchSettings({ role: v })}
+                />
+              }
+            />
+            {n.isThisDevice && (
+              <FilaAjuste
+                rotulo="Modo de rendimiento"
+                descripcion={{
+                  auto: "El sistema elige según tu aparato.",
+                  alto: "Todos los efectos visuales.",
+                  eco: "Menos animaciones y fondos más ligeros.",
+                  eficiente: "Pausa animaciones, transiciones y desenfoques; ahorra batería.",
+                }[modoRend] ?? "El sistema elige según tu aparato."}
+                control={
+                  <ControlSegmentado
+                    etiqueta="Modo de rendimiento"
+                    opciones={[
+                      { valor: "auto" as PerfMode, texto: "Auto" },
+                      { valor: "alto" as PerfMode, texto: "Alto" },
+                      { valor: "eco" as PerfMode, texto: "Eco" },
+                      { valor: "eficiente" as PerfMode, texto: "Eficiente" },
+                    ]}
+                    valor={modoRend}
+                    onCambio={(v) => { setPerfMode(v); setModoRend(v); }}
+                  />
+                }
+              />
+            )}
+          </div>
+        </Plegable>
+
+        <Plegable
+          titulo="Qué sincroniza"
+          descripcion="Memorias, biblioteca y con qué otras neuronas comparte."
+          icono={<FolderSync className="h-4 w-4" />}
+          discreto
+        >
+          <div className="divide-y divide-white/[0.06]">
+            <FilaAjuste
+              rotulo="Memorias de los cerebros"
+              descripcion="Sincronizar las memorias de los cerebros con esta neurona."
+              interruptor={{ marcado: settings.syncBrains !== false, onCambio: (v) => patchSettings({ syncBrains: v }) }}
+            />
+            <FilaAjuste
+              rotulo="Datos de la biblioteca"
+              descripcion="Sincronizar la biblioteca de la cuenta con esta neurona."
+              interruptor={{ marcado: settings.syncLibrary !== false, onCambio: (v) => patchSettings({ syncLibrary: v }) }}
+            />
+            <FilaAjuste
+              rotulo="Otras neuronas de la cuenta"
+              descripcion="Sincronizar con las demás neuronas de tu cuenta."
+              interruptor={{ marcado: settings.syncNeurons !== false, onCambio: (v) => patchSettings({ syncNeurons: v }) }}
+            />
+            <FilaAjuste
+              rotulo="Neuronas externas"
+              descripcion="Sincronizar con neuronas de fuera de tu cuenta (apagado por defecto)."
+              interruptor={{ marcado: settings.syncExternal === true, onCambio: (v) => patchSettings({ syncExternal: v }) }}
+            />
+          </div>
+        </Plegable>
+
+        <Plegable
+          titulo="Ficha de la neurona"
+          descripcion="Identidad, aparatos, permisos, papel en la red y salud."
+          icono={<Cpu className="h-4 w-4" />}
+          montarAlAbrir
+          discreto
+        >
           <FichaNeurona
             neurona={n}
             alCambiar={onChanged}
@@ -871,289 +1033,121 @@ function NeuronCard({
               { id: "salud", titulo: "Salud", palabras: "latido latencia versión avisos batería", contenido: <SeccionSalud neurona={n} /> },
             ]}
           />
-        </div>
-      </details>
+        </Plegable>
 
-      {/* ── Vínculo con esta neurona (VIN1107A): vías y latencia, sincronizaciones, capas compartidas, ajustes.
-             Las neuronas de este panel son las de TU cuenta: personales y privadas. ── */}
-      {!n.isThisDevice && (
-        <details className="group rounded-xl border border-white/8 bg-white/[0.02]">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-semibold text-white/80">
-            <Link2 className="h-3.5 w-3.5 text-emerald-300" aria-hidden /> Vínculo, vías y latencia
-            <span className="ml-auto text-[10px] font-normal text-white/40 group-open:hidden">ver</span>
-          </summary>
-          <div className="px-2 pb-2">
+        {/* Vínculo con esta neurona (VIN1107A): vías y latencia, sincronizaciones, capas compartidas, ajustes. */}
+        {!n.isThisDevice && (
+          <Plegable
+            titulo="Vínculo, vías y latencia"
+            descripcion="Por dónde llega, cuánto tarda y qué capas compartís."
+            icono={<Link2 className="h-4 w-4 text-emerald-300" />}
+            montarAlAbrir
+            discreto
+          >
             <PanelVinculo neurona={n.id} ambito={{ propia: true }} />
-          </div>
-        </details>
-      )}
-
-      {/* ── Ajustes por neurona ── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <SettingRow
-          icon={FileDown}
-          label="Solicitudes de archivos"
-          hint="Aceptar «Solicitar archivo a esta neurona»"
-          checked={settings.fileRequests !== false}
-          onChange={(v) => patchSettings({ fileRequests: v })}
-        />
-        <SettingRow
-          icon={MousePointerClick}
-          label="Control de pantalla por voz"
-          hint="Aurora puede manejar la pantalla al pedírselo"
-          checked={settings.screenVoice !== false}
-          onChange={(v) => patchSettings({ screenVoice: v })}
-        />
-        <SettingRow
-          icon={Mic}
-          label="Escucha de fondo de Aurora"
-          hint="Solo efectiva con la app instalada (PWA)"
-          checked={settings.auroraListening !== false}
-          onChange={(v) => patchSettings({ auroraListening: v })}
-        />
-        <SettingRow
-          icon={FolderSync}
-          label="Sincronización automática"
-          hint="Contexto, memorias y ajustes en vivo"
-          checked={syncOn}
-          onChange={(v) => {
-            setSyncOn(v);
-            try { setPermission(n.id, "sync", v); } catch { /* */ }
-          }}
-        />
-        {isHermesLinked(n.capabilities) && (
-          <SettingRow
-            icon={Sparkles}
-            label="Sincronizar chats de Hermione"
-            hint="Usa esta neurona para los chats y memorias de Hermione"
-            checked={hermioneSync}
-            onChange={(v) => {
-              setHermioneSyncState(v);
-              void setNeuronHermioneSync(n.id, v).then((ok) => {
-                if (ok) toast.success(v ? "Hermione sincroniza en esta neurona." : "Hermione ya no sincroniza en esta neurona.");
-                else { setHermioneSyncState(!v); toast.error("No se pudo actualizar la sincronización de Hermione."); }
-              });
-            }}
-          />
+          </Plegable>
         )}
-      </div>
 
-      {/* ── Rendimiento (solo en esta neurona = dispositivo actual) ── */}
-      {n.isThisDevice && (() => {
-        const perfMode = getPerfMode();
-        const opciones = [
-          { id: "auto" as PerfMode, rotulo: "Auto", icono: Sparkles, titulo: "El sistema elige según tu aparato" },
-          { id: "alto" as PerfMode, rotulo: "Alto", icono: Zap, titulo: "Todos los efectos visuales" },
-          { id: "eco" as PerfMode, rotulo: "Eco", icono: Leaf, titulo: "Menos animaciones y fondos más ligeros" },
-          { id: "eficiente" as PerfMode, rotulo: "Eficiente", icono: Battery, titulo: "Pausa animaciones, transiciones, desenfoques, reflejos y dinamismo; ahorra batería" },
-        ];
-        return (
-          <div className="space-y-2">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[11px] text-white/50 inline-flex items-center gap-1.5">
-                <Battery className="w-3.5 h-3.5 text-amber-300/80" /> Modo de rendimiento:
-              </span>
-              <div className="inline-flex rounded-lg border border-white/10 overflow-hidden">
-                {opciones.map((o) => (
-                  <button
-                    key={o.id}
-                    title={o.titulo}
-                    onClick={() => setPerfMode(o.id)}
-                    className={cn(
-                      "px-3 py-1.5 text-xs transition-colors cursor-pointer whitespace-normal flex items-center gap-1.5",
-                      perfMode === o.id
-                        ? "bg-amber-500/20 text-amber-100"
-                        : "text-white/55 hover:bg-white/5",
-                    )}
-                  >
-                    <o.icono className="w-3.5 h-3.5" />
-                    {o.rotulo}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+        <Plegable
+          titulo="Señales y conectividad"
+          descripcion={n.isThisDevice ? "Antenas y medios de este aparato." : `Antenas y medios preferidos para «${n.name}».`}
+          icono={<Radio className="h-4 w-4" />}
+          montarAlAbrir
+          discreto
+        >
+          {n.isThisDevice ? (
+            // Esta neurona = dispositivo real ⇒ edita los ajustes de conectividad reales de la cuenta.
+            <ConnectivityConfigPanel mode="account" compact />
+          ) : (
+            // Otra neurona ⇒ config portátil por neurona (controlada/persistida aquí).
+            <ConnectivityConfigPanel
+              mode="portable"
+              compact
+              contextLabel={n.name}
+              value={normalizeConnectivityConfig(settings.connectivity)}
+              onChange={(next) => patchSettings({ connectivity: next })}
+            />
+          )}
+        </Plegable>
 
-      {/* ── Rol ── */}
-      <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-[11px] text-white/50 inline-flex items-center gap-1.5">
-          <Brain className="w-3.5 h-3.5 text-emerald-300/80" /> Rol de la neurona:
-        </span>
-        <div className="inline-flex rounded-lg border border-white/10 overflow-hidden">
-          {ROLES.map((r) => (
-            <button
-              key={r.id}
-              title={r.hint}
-              onClick={() => patchSettings({ role: r.id })}
-              className={cn(
-                "px-3 py-1.5 text-xs transition-colors cursor-pointer whitespace-normal",
-                (settings.role ?? "ambos") === r.id
-                  ? "bg-emerald-500/20 text-emerald-100"
-                  : "text-white/55 hover:bg-white/5",
-              )}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
-      </div>
+        <Plegable
+          titulo="Notas"
+          descripcion={notes.trim() ? notes.trim().slice(0, 80) : "Dónde está, para qué la usas, recordatorios."}
+          icono={<StickyNote className="h-4 w-4" />}
+          discreto
+        >
+          <Textarea
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            onBlur={() => { if ((settings.notes ?? "") !== notes) patchSettings({ notes }); }}
+            placeholder="Dónde está, para qué la usas, recordatorios…"
+            aria-label={`Notas de ${n.name}`}
+            className="min-h-[72px] border-white/10 bg-black/30 text-sm"
+            maxLength={500}
+          />
+        </Plegable>
 
-      {/* ── Notas ── */}
-      <div className="space-y-1">
-        <label className="text-[11px] text-white/50 inline-flex items-center gap-1.5">
-          <StickyNote className="w-3.5 h-3.5 text-amber-300/80" /> Notas de esta neurona
-        </label>
-        <Textarea
-          value={notes}
-          onChange={(e) => setNotes(e.target.value)}
-          onBlur={() => { if ((settings.notes ?? "") !== notes) patchSettings({ notes }); }}
-          placeholder="Dónde está, para qué la usas, recordatorios…"
-          className="min-h-[52px] text-sm bg-black/30 border-white/10"
-          maxLength={500}
+        {/* CasaOS por neurona (SOP §6b): ya trae su propia cabecera plegable. */}
+        <CasaOsSection
+          neuron={n}
+          settings={settings}
+          patchSettings={patchSettings}
+          brainId={brainId}
+          brainName={brainName}
         />
-      </div>
 
-       {/* ── CasaOS por neurona (SOP §6b) ── */}
-       <CasaOsSection
-         neuron={n}
-         settings={settings}
-         patchSettings={patchSettings}
-         brainId={brainId}
-         brainName={brainName}
-       />
-
-        {/* ── Contenedor de agentes ── */}
-        {n.isThisDevice && (
-          <div className="mt-4 space-y-3">
-            {/* Mostrar los botones si hay un nodo de MetaGenesis */}
-             {colmenaData!.nodo !== null && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <Button
-                   variant={botones!.desconectar.habilitado ? "outline" : "ghost"}
-                  size="sm"
-                   className={`cursor-pointer h-7 gap-1.5 text-xs border-cyan-400/25 text-cyan-200 hover:bg-cyan-500/10 ${!botones!.desconectar.habilitado ? "cursor-default opacity-50" : ""}`}
-                  onClick={() => {
-                    // TODO: Implementar la lógica de desconectar
-                    toast.info("Funcionalidad de desconectar aún no implementada");
-                  }}
-                   disabled={!botones!.desconectar.habilitado}
-                >
-                   {botones!.desconectar.etiqueta}
-                </Button>
-                <Button
-                   variant={botones!.contenedor.habilitado ? "outline" : "ghost"}
-                  size="sm"
-                   className={`cursor-pointer h-7 gap-1.5 text-xs border-emerald-400/25 text-emerald-200 hover:bg-emerald-500/10 ${!botones!.contenedor.habilitado ? "cursor-default opacity-50" : ""}`}
-                  onClick={() => {
-                    // TODO: Implementar la lógica de contenedor
-                    toast.info("Funcionalidad de contenedor aún no implementada");
-                  }}
-                   disabled={!botones!.contenedor.habilitado}
-                >
-                   {botones!.contenedor.etiqueta}
-                </Button>
-              </div>
-            )}
-            {/* Mostrar el panel de instalación si no hay nodo pero el SO es compatible */}
-             {colmenaData!.nodo === null && (
-              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
-                <h3 className="text-xs font-semibold text-white/80 mb-2">Contenedor de agentes</h3>
-                <div className="space-y-2">
-                  {/* QUÉ */}
-                  <div className="space-y-1">
-                    <p className="text-[11px] text-white/50 font-semibold">QUÉ</p>
-                    <p className="text-[11px] text-white/40">
-                      El trabajador permite que esta neurona procese tareas del enjambre como lo hace la Mac.
-                    </p>
-                  </div>
-                  {/* POR QUÉ */}
-                  <div className="space-y-1">
-                    <p className="text-[11px] text-white/50 font-semibold">POR QUÉ</p>
-                    <p className="text-[11px] text-white/40">
-                      {(() => {
-                        const senales: SenalesNavegador = {
-                          userAgent: `${n.capabilities.platform} ${n.capabilities.browser || ""}`.trim(),
-                          plataforma: n.capabilities.platform,
-                          memoriaGB: n.capabilities.memoryGb,
-                          nucleos: n.capabilities.cores,
-                          bateria: n.capabilities.battery
-                            ? { nivel: n.capabilities.battery.level ?? 0, cargando: n.capabilities.battery.charging ?? false }
-                            : null,
-                          redMedida: false, // No tenemos esta información en las capacidades
-                        };
-                        const estimacion = estimarDesdeNavegador(senales, !!n.capabilities.touch);
-                        return estimacion.explica;
-                      })()}
-                    </p>
-                  </div>
-                  {/* CÓMO */}
-                  <div className="space-y-1">
-                    <p className="text-[11px] text-white/50 font-semibold">CÓMO</p>
-                    <p className="text-[11px] text-white/40">
-                      El comando de instalación se proporcionará cuando el emisor de códigos esté disponible (después de la migración de nodos).
-                    </p>
-                  </div>
+        {/* Contenedor de agentes (solo este aparato) */}
+        {n.isThisDevice && colmenaData && (
+          <Plegable
+            titulo="Trabajar para el enjambre"
+            descripcion="Si este aparato puede procesar tareas de los agentes como la Mac."
+            icono={<Server className="h-4 w-4" />}
+            discreto
+          >
+            <div className="space-y-3">
+              {/* Panel de instalación si no hay nodo */}
+              {colmenaData.nodo === null && (
+                <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+                  <h3 className="mb-2 text-xs font-semibold text-white/80">Contenedor de agentes</h3>
+                  <dl className="space-y-2">
+                    <div className="space-y-1">
+                      <dt className="text-[11px] font-semibold text-white/50">QUÉ</dt>
+                      <dd className="text-[11px] text-white/45">
+                        El trabajador permite que esta neurona procese tareas del enjambre como lo hace la Mac.
+                      </dd>
+                    </div>
+                    <div className="space-y-1">
+                      <dt className="text-[11px] font-semibold text-white/50">POR QUÉ</dt>
+                      <dd className="text-[11px] text-white/45">
+                        {(() => {
+                          const senales: SenalesNavegador = {
+                            userAgent: `${n.capabilities.platform} ${n.capabilities.browser || ""}`.trim(),
+                            plataforma: n.capabilities.platform,
+                            memoriaGB: n.capabilities.memoryGb,
+                            nucleos: n.capabilities.cores,
+                            bateria: n.capabilities.battery
+                              ? { nivel: n.capabilities.battery.level ?? 0, cargando: n.capabilities.battery.charging ?? false }
+                              : null,
+                            redMedida: false, // No tenemos esta información en las capacidades
+                          };
+                          return estimarDesdeNavegador(senales, !!n.capabilities.touch).explica;
+                        })()}
+                      </dd>
+                    </div>
+                    <div className="space-y-1">
+                      <dt className="text-[11px] font-semibold text-white/50">CÓMO</dt>
+                      <dd className="text-[11px] text-white/45">
+                        El comando de instalación se proporcionará cuando el emisor de códigos esté disponible (después de la migración de nodos).
+                      </dd>
+                    </div>
+                  </dl>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          </Plegable>
         )}
-
-       {/* ── Señales y conectividad por neurona (Adenda 100) ── */}
-      {n.isThisDevice ? (
-        // Esta neurona = dispositivo real ⇒ edita los ajustes de conectividad
-        // reales de la cuenta (auto-persistidos por el panel vía localStorage).
-        <ConnectivityConfigPanel mode="account" compact />
-      ) : (
-        // Otra neurona ⇒ config portátil por neurona (controlada/persistida aquí).
-        <ConnectivityConfigPanel
-          mode="portable"
-          compact
-          contextLabel={n.name}
-          value={normalizeConnectivityConfig(settings.connectivity)}
-          onChange={(next) => patchSettings({ connectivity: next })}
-        />
-      )}
-
-      {/* ── Sincronización por neurona ── */}
-      <div className="space-y-2">
-        <span className="text-[11px] text-white/50 inline-flex items-center gap-1.5">
-          <FolderSync className="w-3.5 h-3.5 text-emerald-300/80" /> Qué sincroniza esta neurona
-        </span>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <SettingRow
-            icon={Brain}
-            label="Memorias de los cerebros"
-            hint="Sincronizar las memorias de los cerebros con esta neurona"
-            checked={settings.syncBrains !== false}
-            onChange={(v) => patchSettings({ syncBrains: v })}
-          />
-          <SettingRow
-            icon={Library}
-            label="Datos de la biblioteca"
-            hint="Sincronizar la biblioteca de la cuenta con esta neurona"
-            checked={settings.syncLibrary !== false}
-            onChange={(v) => patchSettings({ syncLibrary: v })}
-          />
-          <SettingRow
-            icon={Network}
-            label="Otras neuronas de la cuenta"
-            hint="Sincronizar con las demás neuronas de tu cuenta"
-            checked={settings.syncNeurons !== false}
-            onChange={(v) => patchSettings({ syncNeurons: v })}
-          />
-          <SettingRow
-            icon={Globe}
-            label="Neuronas externas"
-            hint="Sincronizar con neuronas de fuera de tu cuenta (desactivado por defecto)"
-            checked={settings.syncExternal === true}
-            onChange={(v) => patchSettings({ syncExternal: v })}
-          />
-        </div>
       </div>
-    </div>
+    </article>
   );
 }
 
