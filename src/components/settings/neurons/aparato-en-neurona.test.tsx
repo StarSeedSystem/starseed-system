@@ -38,7 +38,7 @@ vi.mock("@/lib/neurons/neurons", () => ({
 
 vi.mock("@/lib/neurons/aparato-este-medio", () => ({ aparatoDeEsteMedio }));
 
-import { AparatoEnNeurona } from "./aparato-en-neurona";
+import { AparatoEnNeurona, nombreVisible } from "./aparato-en-neurona";
 import { AppearanceProvider } from "@/context/appearance-context";
 
 function pintar() {
@@ -169,5 +169,19 @@ it("muestra el camino recomendado: crear neurona nueva con nombre propuesto edit
     expect(screen.getByRole("button", { name: "maggapixel-01-ab" })).toBeInTheDocument();
     expect(guardarId).toHaveBeenCalledWith("maggapixel-01");
     expect(campo).toHaveValue("maggapixel-01");
+  });
+});
+
+describe("NOM1125A · el nombre de la persona es Maggasukha", () => {
+  it("un nombre guardado con «Alex» se enseña con «Maggasukha»", () => {
+    expect(nombreVisible("Mac de Alex")).toBe("Mac de Maggasukha");
+    expect(nombreVisible("Móvil de Alex")).toBe("Móvil de Maggasukha");
+    expect(nombreVisible("Alex (tú)")).toBe("Maggasukha (tú)");
+  });
+
+  it("no toca palabras que solo empiezan por Alex ni los nombres ya nuevos", () => {
+    expect(nombreVisible("Alexandria")).toBe("Alexandria");
+    expect(nombreVisible("Maggadroid")).toBe("Maggadroid");
+    expect(nombreVisible(undefined)).toBe("");
   });
 });

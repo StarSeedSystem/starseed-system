@@ -80,6 +80,14 @@ function nombrePropuesto(nombreAparato: string | null | undefined): string {
   return t || "Neurona nueva";
 }
 
+/**
+ * Nombre visible de una neurona o aparato (NOM1125A). Hay datos guardados con el nombre viejo
+ * «Alex»: al leerlos se enseña «Maggasukha» sin tocar el identificador ni lo guardado. Pura.
+ */
+export function nombreVisible(nombre: string | null | undefined): string {
+  return (nombre ?? "").replace(/\bAlex\b/g, "Maggasukha");
+}
+
 export function AparatoEnNeurona() {
   const [lista, setLista] = useState<NeuronaParaElegir[]>([]);
   const [nombre, setNombre] = useState("");
@@ -114,7 +122,7 @@ export function AparatoEnNeurona() {
   }, []);
 
   useEffect(() => {
-    setNombre(nombreEsteAparato());
+    setNombre(nombreVisible(nombreEsteAparato()));
     let leerIdUnico = "";
     let leerColor = colorPorDefecto(thisDeviceId() || "aparato");
     try {
@@ -135,7 +143,7 @@ export function AparatoEnNeurona() {
         const parsed = JSON.parse(revision);
         if (parsed?.v === 1 && typeof parsed.ts === "number") {
           setHayAparatoNuevo(true);
-          setNombreNuevaNeurona(nombrePropuesto(nombreEsteAparato()));
+          setNombreNuevaNeurona(nombrePropuesto(nombreVisible(nombreEsteAparato())));
           // Obtener modelo y sistema del aparato actual
           void aparatoDeEsteMedio({}).then((a) => {
             setModelo(a?.equipo ?? null);
@@ -257,10 +265,10 @@ export function AparatoEnNeurona() {
                   <li key={n.id} className="rounded-md border border-border/40 p-2 text-sm">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <strong>{n.nombre}</strong>
+                        <strong>{nombreVisible(n.nombre)}</strong>
                         <p className="text-xs text-muted-foreground">
                           {n.aparatos.length
-                            ? `Aparatos que ya la usan: ${n.aparatos.map((a) => a.nombre).join(", ")}${n.aparatos[0]?.visto ? ` · ${textoUltimaVez(n.aparatos[0].visto)}` : ""}`
+                            ? `Aparatos que ya la usan: ${n.aparatos.map((a) => nombreVisible(a.nombre)).join(", ")}${n.aparatos[0]?.visto ? ` · ${textoUltimaVez(n.aparatos[0].visto)}` : ""}`
                             : "Ningún aparato la usa ahora."}
                         </p>
                       </div>
@@ -276,7 +284,7 @@ export function AparatoEnNeurona() {
                           </p>
                         ) : null}
                         <Button size="sm" className="cursor-pointer" disabled={ocupado} onClick={() => void mover(n.id)}>
-                          Vincular este aparato a «{n.nombre}»
+                          Vincular este aparato a «{nombreVisible(n.nombre)}»
                         </Button>
                       </div>
                     )}
@@ -389,7 +397,7 @@ export function AparatoEnNeurona() {
         </form>
 
         <p className="text-sm">
-          Neurona de este aparato (apellido): <strong>{actual?.nombre ?? "…"}</strong>
+          Neurona de este aparato (apellido): <strong>{nombreVisible(actual?.nombre) || "…"}</strong>
           {actual && actual.aparatos.length > 1 && (
             <Badge variant="outline" className="ml-2">{actual.aparatos.length} aparatos: lo normal es uno</Badge>
           )}
@@ -402,7 +410,7 @@ export function AparatoEnNeurona() {
               return (
                 <li key={a.id} className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: colorAparatoDe(a) }} aria-hidden />
-                  <span className="font-medium text-foreground">{a.nombre}</span>
+                  <span className="font-medium text-foreground">{nombreVisible(a.nombre)}</span>
                   <span className="rounded border border-white/15 px-1 font-mono text-[10px]">@{a.idUnico || idUnicoPorDefecto(a)}</span>
                   <Badge variant="outline" className="ml-auto text-[10px]">{sync.etiqueta}</Badge>
                 </li>
@@ -438,9 +446,9 @@ export function AparatoEnNeurona() {
               <li key={n.id} className="rounded-md border border-border/40 p-2 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <strong>{n.nombre}</strong>
+                    <strong>{nombreVisible(n.nombre)}</strong>
                     <p className="text-xs text-muted-foreground">
-                      {n.aparatos.length ? `Aparatos que ya la usan: ${n.aparatos.map((a) => a.nombre).join(", ")}` : "Ningún aparato la usa ahora."}
+                      {n.aparatos.length ? `Aparatos que ya la usan: ${n.aparatos.map((a) => nombreVisible(a.nombre)).join(", ")}` : "Ningún aparato la usa ahora."}
                     </p>
                   </div>
                   <Button size="sm" className="cursor-pointer" disabled={ocupado} onClick={() => setElegida(elegida === n.id ? null : n.id)}>
@@ -455,7 +463,7 @@ export function AparatoEnNeurona() {
                       </p>
                     ) : null}
                     <Button size="sm" className="cursor-pointer" disabled={ocupado} onClick={() => void mover(n.id)}>
-                      Vincular este aparato a «{n.nombre}»
+                      Vincular este aparato a «{nombreVisible(n.nombre)}»
                     </Button>
                   </div>
                 )}
@@ -485,8 +493,8 @@ export function AparatoEnNeurona() {
             <ul className="space-y-1 text-sm">
               {otras.map((n) => (
                 <li key={n.id}>
-                  <strong>{n.nombre}</strong>
-                  <span className="text-muted-foreground"> — {n.aparatos.length ? n.aparatos.map((a) => a.nombre).join(", ") : "sin aparatos conocidos"}</span>
+                  <strong>{nombreVisible(n.nombre)}</strong>
+                  <span className="text-muted-foreground"> — {n.aparatos.length ? n.aparatos.map((a) => nombreVisible(a.nombre)).join(", ") : "sin aparatos conocidos"}</span>
                 </li>
               ))}
             </ul>
