@@ -37,8 +37,8 @@ _ETIQUETAS: Tuple[Tuple[str, str], ...] = (
     ("herramientas", "Herramientas y habilidades"),
     ("motores", "Motores y modelos por orden"),
     ("memorias", "Memorias y contextos que carga siempre"),
-    ("sin_alex", "Puede sin la palabra de Alex"),
-    ("con_alex", "Necesita la palabra de Alex"),
+    ("sin_alex", "Puede sin la palabra de Maggasukha"),
+    ("con_alex", "Necesita la palabra de Maggasukha"),
     ("releva", "A quién releva"),
 )
 
