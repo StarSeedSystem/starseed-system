@@ -1,24 +1,34 @@
 #!/bin/sh
-# prerm · Desinstala starseed-ayudante y su regla sudoers (TRM1125H)
+# prerm · Desinstala starseed-ayudante y su regla sudoers (TRM1128B)
 # Se ejecuta antes de desinstalar el paquete .deb/.rpm.
 # Idempotente: se puede ejecutar varias veces sin efectos adversos.
+# Las rutas admiten variables STARSEED_* para que las pruebas las redirijan a un
+# directorio temporal; en una instalación real se usan los valores del sistema.
 
 set -eu
 
-readonly AYUDANTE_DESTINO="/usr/local/sbin/starseed-ayudante"
-readonly SUDOERS_ARCHIVO="/etc/sudoers.d/starseed-ayudante"
-readonly LOG_DIR="/var/log/starseed-ayudante"
-readonly CONFIG_DIR="/etc/starseed"
-readonly ALMACENES_AUTORIZADOS="${CONFIG_DIR}/almacenes-autorizados.json"
-readonly VERSION_ARCHIVO="${CONFIG_DIR}/version"
+: "${STARSEED_AYUDANTE_DESTINO:=/usr/local/sbin/starseed-ayudante}"
+: "${STARSEED_SUDOERS_ARCHIVO:=/etc/sudoers.d/starseed-ayudante}"
+: "${STARSEED_LOG_DIR:=/var/log/starseed-ayudante}"
+: "${STARSEED_CONFIG_DIR:=/etc/starseed}"
+: "${STARSEED_RUN_DIR:=/run/starseed-ayudante}"
+
+AYUDANTE_DESTINO="${STARSEED_AYUDANTE_DESTINO}"
+SUDOERS_ARCHIVO="${STARSEED_SUDOERS_ARCHIVO}"
+LOG_DIR="${STARSEED_LOG_DIR}"
+CONFIG_DIR="${STARSEED_CONFIG_DIR}"
+RUN_DIR="${STARSEED_RUN_DIR}"
+ALMACENES_AUTORIZADOS="${CONFIG_DIR}/almacenes-autorizados.json"
+VERSION_ARCHIVO="${CONFIG_DIR}/version"
 
 msg() { echo "[PRERM] $*"; }
 err() { echo "[PRERM ERROR] $*" >&2; }
 
 # ──────────────────────────────────────────────────────────────
-# Eliminar regla sudoers
+# Eliminar regla sudoers (y cualquier temporal que haya quedado)
 # ──────────────────────────────────────────────────────────────
 
+rm -f "${SUDOERS_ARCHIVO}".tmp.* 2>/dev/null || true
 if [ -f "${SUDOERS_ARCHIVO}" ]; then
     msg "Eliminando regla sudoers ${SUDOERS_ARCHIVO}..."
     rm -f "${SUDOERS_ARCHIVO}"
