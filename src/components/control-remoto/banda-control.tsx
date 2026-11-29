@@ -45,6 +45,12 @@ import { PuntoColor, PuntoControl } from "./punto-control";
 import { colorDe } from "@/lib/neurons/color-publico";
 import { colorPublicoDeNeurona } from "@/lib/neurons/color-publico-ajuste";
 import { AparatoDeNeurona, aparatosDe, neuronasParaElegir, type NeuronaParaElegir } from "@/lib/neurons/aparatos-de-neurona";
+// CTL1128 · piezas de organizar: secciones desplegables y acomodables, listas ordenables, filas de ajuste y tarjetas uniformes.
+import { SeccionesAcomodables, type SeccionAcomodable } from "@/components/organizar/secciones-acomodables";
+import { ListaOrdenable } from "@/components/organizar/lista-ordenable";
+import { FilaAjuste, Interruptor } from "@/components/organizar/fila-ajuste";
+import { BotonAccion, EtiquetaEstado, TarjetaAparato, type AccionTarjeta } from "@/components/organizar/tarjeta-aparato";
+import { agruparRepetidos, textoVisto } from "@/lib/organizar/listas";
 
 // UNI1115M: el anfitrión (ventana, sesión, vídeo) se carga solo al abrir una ventana; el panel no lo arrastra.
 const abrirVentanaControl = (neurona: string, nombre: string) => void import("./anfitrion-control").then((m) => m.abrirVentanaControl(neurona, nombre));
@@ -254,27 +260,35 @@ export function FaltasIndicador({ estado, onPedir, plataforma }: { estado: Estad
     const r = estado.ultimoRechazo;
     if (!conocidas.length && !otras.length && !r) return null;
     return (
-        <div className="space-y-2 rounded-lg border border-amber-400/30 bg-amber-400/[0.05] p-3 text-[12px] text-white/80" data-testid="faltas-indicador">
-            {(conocidas.length > 0 || otras.length > 0) && <p className="font-medium text-amber-200">Para que otra neurona pueda controlar este aparato falta:</p>}
-            {conocidas.map((c) => (
-                <div key={c} className="flex flex-wrap items-center gap-2" data-testid={`falta-${c}`}>
-                    <span className="min-w-0 flex-1">• {textoFalta(c, plat).falta}</span>
-                    <button onClick={() => onPedir(c)} className="min-h-9 cursor-pointer rounded-md bg-amber-500/80 px-2 py-1 font-medium text-black hover:bg-amber-400 whitespace-normal">
-                        {textoFalta(c, plat).boton}
-                    </button>
-                </div>
-            ))}
-            {otras.map((x) => (
-                <p key={x}>• {x}</p>
-            ))}
+        <section aria-label="Lo que falta en este aparato" className="rounded-xl border border-amber-400/35 bg-amber-400/[0.06] px-3 py-2 text-[12px] text-white/80 sm:px-4" data-testid="faltas-indicador">
+            {(conocidas.length > 0 || otras.length > 0) && <p className="pt-1.5 text-[13px] font-semibold text-amber-100">Para que otra neurona pueda controlar este aparato falta:</p>}
+            <ul className="divide-y divide-amber-400/15">
+                {conocidas.map((c) => (
+                    <li key={c} className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 py-2.5" data-testid={`falta-${c}`}>
+                        <span className="min-w-0 flex-1 basis-56 leading-snug">{textoFalta(c, plat).falta}</span>
+                        <button
+                            type="button"
+                            onClick={() => onPedir(c)}
+                            className="min-h-9 cursor-pointer whitespace-normal rounded-lg bg-amber-400/90 px-3 py-1.5 text-[12px] font-semibold text-black transition-colors hover:bg-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200 max-sm:w-full [@media(pointer:coarse)]:min-h-11"
+                        >
+                            {textoFalta(c, plat).boton}
+                        </button>
+                    </li>
+                ))}
+                {otras.map((x) => (
+                    <li key={x} className="py-2.5 leading-snug">
+                        {x}
+                    </li>
+                ))}
+            </ul>
             {r && (
-                <p className="text-white/55" data-testid="ultimo-rechazo">
+                <p className="border-t border-amber-400/15 py-2 text-white/60" data-testid="ultimo-rechazo">
                     Última sesión negada {haceCuanto(r.haceMs)} por falta de indicador · paso: {r.paso || "-"}
                     {r.error ? ` · ${r.error}` : ""}
                     {r.falta.length ? ` · faltaba: ${r.falta.join(", ")}` : ""}
                 </p>
             )}
-        </div>
+        </section>
     );
 }
 
@@ -295,47 +309,59 @@ export function PantallaYEntradaEsteAparato({ caps, aceptados, pantallaEnUso, en
     if (!caps) return null;
     const faltas = caps.falta.filter((f): f is AjusteQueFalta => f in PALABRAS_FALTA && f !== "consentimiento-pantalla");
     const otras = caps.falta.filter((f) => !(f in PALABRAS_FALTA));
+    const enUso = pantallaEnUso || entradaEnUso;
     return (
-        <div className="space-y-2 rounded-lg border border-sky-400/30 bg-sky-400/[0.05] p-3 text-[12px] text-white/80" data-testid="pantalla-entrada-aparato">
-            <p className="font-medium text-sky-200">Ver y tocar este aparato desde otra neurona</p>
-            {faltas.map((f) => (
-                <div key={f} className="flex flex-wrap items-center gap-2" data-testid={`falta-ajuste-${f}`}>
-                    <span className="min-w-0 flex-1">
-                        • {PALABRAS_FALTA[f]}
-                        {/* (FAC1116) Qué pantalla se abre y qué pulsar allí, en las palabras de Android. */}
-                        <span className="block text-white/55" data-testid={`pasos-${f}`}>{textoEnlace(ENLACES_CONTROL[f as keyof typeof ENLACES_CONTROL])}</span>
-                    </span>
-                    {/* CTL1118L: lo que falta en un Linux (sesión X11) no se arregla en un panel de Ajustes: sin botón. */}
-                    {BOTON_FALTA[f] && (
-                        <button onClick={() => onAjuste(f)} className="min-h-9 cursor-pointer rounded-md bg-sky-500/80 px-2 py-1 font-medium text-black hover:bg-sky-400 whitespace-normal">
-                            {BOTON_FALTA[f]}
-                        </button>
-                    )}
-                </div>
-            ))}
-            {otras.map((f) => (
-                <p key={f}>• {palabrasMotivo(f)}</p>
-            ))}
-            <div className="flex flex-wrap items-center gap-2">
-                <button
-                    role="switch"
-                    aria-checked={caps.pantalla.sinPreguntar}
-                    onClick={() => onAjuste("consentimiento-pantalla")}
-                    className={`min-h-9 cursor-pointer rounded-lg border px-3 py-1.5 font-medium transition-colors whitespace-normal ${caps.pantalla.sinPreguntar ? "border-sky-400 bg-sky-400/20 text-white" : "border-white/20 bg-white/5 text-white/70 hover:bg-white/10"}`}
-                >
-                    Ver la pantalla sin preguntar en cada sesión: {caps.pantalla.sinPreguntar ? "sí" : "no"}
-                </button>
-                <span className="min-w-0 flex-1 text-white/55">Se cambia en un diálogo de este aparato: solo tú puedes decir «Sí».</span>
+        <section aria-label="Ver y tocar este aparato desde otra neurona" className="rounded-xl border border-sky-400/25 bg-sky-400/[0.04] px-3 text-[12px] text-white/80 sm:px-4" data-testid="pantalla-entrada-aparato">
+            <p className="pt-3 text-[13px] font-semibold text-sky-100">Ver y tocar este aparato desde otra neurona</p>
+            <div className="divide-y divide-white/10">
+                {faltas.map((f) => (
+                    <FilaAjuste
+                        key={f}
+                        testId={`falta-ajuste-${f}`}
+                        rotulo={PALABRAS_FALTA[f]}
+                        // (FAC1116) Qué pantalla se abre y qué pulsar allí, en las palabras de Android.
+                        descripcion={<span data-testid={`pasos-${f}`}>{textoEnlace(ENLACES_CONTROL[f as keyof typeof ENLACES_CONTROL])}</span>}
+                        control={
+                            // CTL1118L: lo que falta en un Linux (sesión X11) no se arregla en un panel de Ajustes: sin botón.
+                            BOTON_FALTA[f] ? (
+                                <button
+                                    type="button"
+                                    onClick={() => onAjuste(f)}
+                                    className="min-h-9 cursor-pointer whitespace-normal rounded-lg bg-sky-400/90 px-3 py-1.5 text-[12px] font-semibold text-black transition-colors hover:bg-sky-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 [@media(pointer:coarse)]:min-h-11"
+                                >
+                                    {BOTON_FALTA[f]}
+                                </button>
+                            ) : null
+                        }
+                    />
+                ))}
+                {otras.map((f) => (
+                    <p key={f} className="py-3 leading-snug">
+                        {palabrasMotivo(f)}
+                    </p>
+                ))}
+                <FilaAjuste
+                    rotulo="Ver la pantalla sin preguntar en cada sesión"
+                    descripcion="Se cambia en un diálogo de este aparato: solo tú puedes decir «Sí»."
+                    interruptor={{ marcado: caps.pantalla.sinPreguntar, onCambio: () => onAjuste("consentimiento-pantalla") }}
+                />
+                <FilaAjuste
+                    rotulo="Uso de la pantalla y la entrada"
+                    descripcion={
+                        <span data-testid="aceptados-entrada">
+                            {aceptados && aceptados.length > 0
+                                ? `Aceptadas para tocar este aparato: ${aceptados.map((a) => `${a.nombre} (código ${a.codigo})`).join(", ")}.`
+                                : "Ninguna neurona está aceptada para tocar este aparato. Al aceptar una de arriba, este aparato te enseñará su código en un diálogo."}
+                        </span>
+                    }
+                    control={
+                        <span data-testid="uso-pantalla-entrada" className={enUso ? "rounded-full bg-rose-500/20 px-2.5 py-1 font-medium text-[#ff8a9c]" : "rounded-full bg-white/5 px-2.5 py-1 text-white/60"}>
+                            Ahora mismo: {pantallaEnUso ? "otra neurona está viendo la pantalla" : "nadie ve la pantalla"} · {entradaEnUso ? "otra neurona puede tocarla" : "nadie la toca"}.
+                        </span>
+                    }
+                />
             </div>
-            <p data-testid="uso-pantalla-entrada" className={pantallaEnUso || entradaEnUso ? "text-[#ff6b81]" : "text-white/55"}>
-                Ahora mismo: {pantallaEnUso ? "otra neurona está viendo la pantalla" : "nadie ve la pantalla"} · {entradaEnUso ? "otra neurona puede tocarla" : "nadie la toca"}.
-            </p>
-            <p className="text-white/70" data-testid="aceptados-entrada">
-                {aceptados && aceptados.length > 0
-                    ? `Aceptadas para tocar este aparato: ${aceptados.map((a) => `${a.nombre} (código ${a.codigo})`).join(", ")}.`
-                    : "Ninguna neurona está aceptada para tocar este aparato. Al aceptar una de arriba, este aparato te enseñará su código en un diálogo."}
-            </p>
-        </div>
+        </section>
     );
 }
 
@@ -472,7 +498,7 @@ export function ControlEntreNeuronasPanel() {
     const [aviso, setAviso] = useState<string | null>(null);
     const [banco, setBanco] = useState<{ con: string; hasta: number; restantes: number } | null>(null);
     // BAN1115D: las neuronas de la cuenta (para elegir sin teclear el id) y lo que la app informa de sí misma
-    const [neuronas, setNeuronas] = useState<Array<{ id: string; nombre: string; plataforma: string; online: boolean; variosAparatos?: boolean; aparatos?: AparatoDeNeurona[] }>>([]);
+    const [neuronas, setNeuronas] = useState<Array<{ id: string; nombre: string; plataforma: string; online: boolean; visto?: number; variosAparatos?: boolean; aparatos?: AparatoDeNeurona[] }>>([]);
     const [informe, setInforme] = useState<EstadoApp | null>(null);
     const [indicador, setIndicador] = useState<EstadoIndicador | null>(null);
     // UNI1115M: pantalla y entrada de ESTE aparato (solo la app nativa de Android responde) y la espera de «Pedir controlarla»
@@ -590,15 +616,23 @@ export function ControlEntreNeuronasPanel() {
                 const fichas: readonly { id: string; name?: string; capabilities?: unknown }[] = lista
                     .filter((x) => x.id !== yo && !x.isThisDevice)
                     .map((x) => ({ id: x.id, name: x.name, capabilities: x.capabilities }));
+                // CTL1128: conexión y última vez de verdad (antes todas salían «conectada»).
+                const vida = new Map(lista.map((x) => [x.id, x] as const));
                 setNeuronas(
-                    neuronasParaElegir(fichas, yo).map((n) => ({
+                    neuronasParaElegir(fichas, yo).map((n) => {
+                        const fila = vida.get(n.id);
+                        const visto = Math.max(Date.parse(fila?.last_seen_at ?? "") || 0, ...n.aparatos.map((a) => a.visto || 0));
+                        const plat = (fila?.capabilities as unknown as { platform?: unknown } | undefined)?.platform;
+                        return {
                         id: n.id,
                         nombre: n.nombre,
-                        plataforma: n.aparatos.length > 0 ? n.aparatos[0].so || n.aparatos[0].medio || "desconocido" : "sin aparato",
-                        online: true,
+                        plataforma: n.aparatos.length > 0 ? n.aparatos[0].so || n.aparatos[0].medio || "" : typeof plat === "string" ? plat : "",
+                        online: fila?.online === true,
+                        visto: visto > 0 ? visto : undefined,
                         variosAparatos: n.variosAparatos,
                         aparatos: n.aparatos,
-                    })),
+                        };
+                    }),
                 );
             } catch {
                 setNeuronas([]); // sin lista: queda el campo del id
@@ -781,15 +815,23 @@ export function ControlEntreNeuronasPanel() {
         }
         
         setAviso(`No se pudo pedir: ${r.motivo}.`);
-    }, [destino, miCodigo, nombreDe]);
+    }, [destino, miCodigo, nombreDe, aparatoSeleccionado]); // CTL1128: el aparato elegido también (antes se pedía con el de antes)
 
-    const armar = useCallback(async () => {
-        const b = await import("@/lib/banco-llamadas/app");
-        if (!b.armarBanco(destino.trim(), 4, 40)) setAviso("Escribe el id completo de la neurona.");
-    }, [destino]);
+    // CTL1128: también desde el menú «Más» de una tarjeta, con su id.
+    const armar = useCallback(
+        async (id?: string) => {
+            const objetivo = (id ?? destino).trim();
+            if (id) setDestino(id);
+            const b = await import("@/lib/banco-llamadas/app");
+            if (!b.armarBanco(objetivo, 4, 40)) setAviso("Escribe el id completo de la neurona.");
+            else setBanco(b.estadoBanco());
+        },
+        [destino],
+    );
     const apagar = useCallback(async () => {
         const b = await import("@/lib/banco-llamadas/app");
         b.apagarBanco("apagar");
+        setBanco(b.estadoBanco());
     }, []);
 
     const terminarSesionEntrante = useCallback(
@@ -866,149 +908,112 @@ export function ControlEntreNeuronasPanel() {
         return { ajena, topeMin, permitidas, elegida };
     };
 
+    // ── CTL1128 · lo que pintan las listas, tarjetas y secciones (hooks antes de cualquier `return`) ─────────────
+    const [copiado, setCopiado] = useState(false);
+    const copiarTexto = useCallback(async (texto: string, que: "codigo" | "id") => {
+        try {
+            await navigator.clipboard.writeText(texto);
+            if (que === "codigo") {
+                setCopiado(true);
+                setTimeout(() => setCopiado(false), 2000);
+            } else setAviso("Id copiado.");
+        } catch {
+            setAviso(que === "codigo" ? `No se pudo copiar. El código es ${texto}.` : `No se pudo copiar. El id es ${texto}.`);
+        }
+    }, []);
+
+    const elementosControladores = useMemo(
+        () =>
+            (permiso?.controladores ?? []).map((x) => {
+                const d = Date.parse(x.desde);
+                return {
+                    id: x.huella,
+                    nombre: x.nombre,
+                    visto: Number.isFinite(d) ? d : undefined,
+                    estado: sesionesEntrantes.some((s) => s.de === x.huella) ? 0 : 1,
+                    buscar: codigos[x.huella] ?? "",
+                };
+            }),
+        [permiso, sesionesEntrantes, codigos],
+    );
+    const elementosNeuronas = useMemo(
+        () => neuronas.map((x) => ({ id: x.id, nombre: x.nombre, sistema: x.plataforma, visto: x.visto, estado: x.online ? 0 : 2, buscar: x.id })),
+        [neuronas],
+    );
+
+    /** «Pedir control» en una tarjeta: elige la neurona y, si tiene varios aparatos, el más reciente; aún no envía nada. */
+    const prepararPedido = useCallback(
+        (id: string) => {
+            void elegir(id).then(() => {
+                const n = neuronas.find((x) => x.id.toLowerCase() === id.toLowerCase());
+                const reciente = n?.aparatos && n.aparatos.length > 1 ? [...n.aparatos].sort((a, b) => (b.visto ?? 0) - (a.visto ?? 0))[0] : null;
+                if (reciente) setAparatoSeleccionado({ huella: reciente.id, nombre: reciente.nombre, so: reciente.so, visto: reciente.visto });
+            });
+        },
+        [elegir, neuronas],
+    );
+    const cancelarPedido = useCallback(() => {
+        setDestino("");
+        setAparatoSeleccionado(null);
+    }, []);
+
     if (!permiso) return null;
     const haySesionesActivas = sesionesEntrantes.length > 0 || salientesActivas.length > 0;
-    return (
-        <div id="control-entre-neuronas" className="mb-6 space-y-3 rounded-xl border border-[#DC143C]/30 bg-[#DC143C]/[0.04] p-4" data-testid="control-entre-neuronas">
-            <div className="flex flex-wrap items-center gap-3">
-                <h3 className="flex-1 text-sm font-medium text-white/80">Control entre mis neuronas</h3>
-                <button
-                    role="switch"
-                    aria-checked={permiso.encendido}
-                    onClick={() => void cambiar((p) => ({ ...p, encendido: !p.encendido }))}
-                    className={`min-h-9 cursor-pointer rounded-lg border px-3 py-1.5 text-[12px] font-medium transition-colors whitespace-normal ${permiso.encendido ? "border-[#DC143C] bg-[#DC143C]/30 text-white" : "border-white/20 bg-white/5 text-white/70 hover:bg-white/10"}`}
-                >
-                    {permiso.encendido ? "Encendido en este aparato" : "Apagado en este aparato"}
-                </button>
+    const destinoLimpio = destino.trim();
+    const destinoValido = RE_UUID.test(destinoLimpio);
+    const destinoConocido = neuronas.some((x) => x.id.toLowerCase() === destinoLimpio.toLowerCase());
+    const objetivoAceptado = informe?.sesion?.estado === "aceptada" && informe.objetivo ? informe.objetivo : null;
+    const resumenQuien =
+        sesionesEntrantes.length === 0
+            ? "Nadie controla este aparato ahora."
+            : `${sesionesEntrantes.map((s) => quienControla(s, permiso)?.nombre ?? s.nombre).join(", ")} ${sesionesEntrantes.length === 1 ? "lo controla" : "lo controlan"} ahora.`;
+
+    // Los pasos y la frase «Vas a operar…» se pintan en UN sitio: la tarjeta elegida, la sección del id o la de pruebas.
+    const pintarPasos = () => (
+        <ul className="space-y-1 text-[12px]" data-testid="pasos-banco">
+            {pasosQueFaltan({ informe, destino: destinoLimpio, codigo: miCodigo }).map((p) => (
+                <li key={p.clave} className={p.hecho ? "text-emerald-300/85" : "text-amber-200"}>
+                    {p.hecho ? "✓ " : "• "}
+                    {p.texto}
+                </li>
+            ))}
+        </ul>
+    );
+    const explicacionPedido = destinoValido ? (
+        <p className="text-[12px] leading-snug text-sky-200" data-testid="este-aparato-pide">
+            {quienOpera.esteAparatoPide(nombreDe(destinoLimpio), miCodigo)}
+        </p>
+    ) : null;
+
+    const claseBoton = "min-h-9 cursor-pointer whitespace-normal rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 disabled:cursor-not-allowed disabled:opacity-50 [@media(pointer:coarse)]:min-h-11";
+    const botonRojo = `${claseBoton} bg-[#DC143C] text-white hover:bg-[#b01030]`;
+    const botonSuave = `${claseBoton} bg-white/10 text-white/85 hover:bg-white/20`;
+    const botonVerde = `${claseBoton} bg-emerald-600/80 text-white hover:bg-emerald-600`;
+
+    // ── Secciones acomodables ──────────────────────────────────────────────────────────────────────────────────
+    const seccionEsteAparato = (
+        <div className="space-y-4">
+            <div className="divide-y divide-white/10">
+                <FilaAjuste
+                    rotulo="Qué pueden hacer las neuronas aceptadas"
+                    descripcion="«Ver» solo lee el estado de este aparato; «Controlar» además le da órdenes a la app (llamar, contestar, colgar, micrófono, cámara, abrir una sección) y, con la pantalla, tocarla."
+                    control={
+                        <select
+                            aria-label="Nivel"
+                            value={permiso.nivel}
+                            onChange={(e) => {
+                                // CTL1118B: el valor se lee YA; `cambiar` espera una importación y para entonces React ya devolvió el <select> a su valor de antes (el nivel no cambiaba nunca).
+                                const nivel = e.target.value === "ver" ? "ver" : "controlar";
+                                void cambiar((p) => ({ ...p, nivel }));
+                            }}
+                            className="min-h-10 cursor-pointer rounded-lg border border-white/15 bg-black/40 px-2.5 text-[13px] text-white focus:border-sky-400/70 focus:outline-none [@media(pointer:coarse)]:min-h-11"
+                        >
+                            <option value="ver">Ver (solo leer el estado)</option>
+                            <option value="controlar">Controlar (órdenes de la app)</option>
+                        </select>
+                    }
+                />
             </div>
-            {haySesionesActivas && (
-                <section
-                    data-testid="sesiones-activas-ahora"
-                    aria-label="Sesiones de control activas ahora"
-                    className="space-y-2 rounded-lg border border-[#DC143C]/50 bg-[#DC143C]/10 p-3 text-[12px] text-white"
-                >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-semibold text-rose-100">Sesiones activas ahora</p>
-                        <span className="text-[11px] text-white/70">Terminar una sesión solo desconecta; el permiso entre neuronas sigue activo.</span>
-                    </div>
-                    {sesionesEntrantes.length > 0 && (
-                        <div className="space-y-1.5">
-                            <p className="text-[11px] font-medium text-white/80">Controlando ESTE aparato:</p>
-                            {sesionesEntrantes.map((s) => {
-                                const q = quienControla(s, permiso);
-                                const nombreCtl = q?.nombre ?? s.nombre;
-                                const colorCtl = q?.color ?? colorDe(s.de);
-                                return (
-                                    <div key={s.token} className="flex flex-wrap items-center gap-2 rounded-md border border-white/15 bg-black/30 px-2.5 py-1.5">
-                                        <PuntoColor color={colorCtl} />
-                                        <span className="min-w-0 flex-1 text-white/90">
-                                            {nombreCtl} · nivel {s.nivel} · desde {hhmm(s.inicio)}
-                                        </span>
-                                        <button
-                                            type="button"
-                                            data-testid={`terminar-sesion-entrante-${s.token}`}
-                                            onClick={() => void terminarSesionEntrante(s.token)}
-                                            className="min-h-8 cursor-pointer rounded-md bg-[#DC143C] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#b01030] whitespace-normal"
-                                        >
-                                            Terminar sesión
-                                        </button>
-                                    </div>
-                                );
-                            })}
-                            <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                                {sesionesEntrantes.length > 1 && (
-                                    <button
-                                        type="button"
-                                        onClick={() => void terminarSesionEntrante()}
-                                        className="min-h-8 cursor-pointer rounded-md bg-[#DC143C]/85 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#DC143C] whitespace-normal"
-                                    >
-                                        Terminar todas (entrantes)
-                                    </button>
-                                )}
-                                <button
-                                    type="button"
-                                    onClick={() => void quitarPermisoEntrante()}
-                                    className="min-h-8 cursor-pointer rounded-md border border-white/20 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white/90 hover:bg-white/20 whitespace-normal"
-                                >
-                                    Quitar permiso
-                                </button>
-                            </div>
-                        </div>
-                    )}
-                    {salientesActivas.length > 0 && (
-                        <div className="space-y-1.5">
-                            <p className="text-[11px] font-medium text-white/80">Controlando desde aquí:</p>
-                            {salientesActivas.map((item) => (
-                                <div key={item.neurona} className="flex flex-wrap items-center gap-2 rounded-md border border-white/15 bg-black/30 px-2.5 py-1.5">
-                                    <PuntoColor color={colorPublicoDeNeurona(item.neurona)} />
-                                    <span className="min-w-0 flex-1 text-white/90">
-                                        {item.nombre} · Controlando desde aquí
-                                    </span>
-                                    {!item.ventanaAbierta && (
-                                        <button
-                                            type="button"
-                                            onClick={() => abrirVentanaControl(item.neurona, item.nombre)}
-                                            className="min-h-8 cursor-pointer rounded-md bg-white/10 px-2.5 py-1 text-[11px] text-white/90 hover:bg-white/20 whitespace-normal"
-                                        >
-                                            Abrir ventana
-                                        </button>
-                                    )}
-                                    <button
-                                        type="button"
-                                        data-testid={`terminar-sesion-saliente-${item.neurona}`}
-                                        onClick={() => terminarSaliente(item.neurona)}
-                                        className="min-h-8 cursor-pointer rounded-md bg-[#DC143C] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#b01030] whitespace-normal"
-                                    >
-                                        Terminar control
-                                    </button>
-                                </div>
-                            ))}
-                            {salientesActivas.length > 1 && (
-                                <button
-                                    type="button"
-                                    onClick={terminarTodasSalientes}
-                                    className="min-h-8 cursor-pointer rounded-md bg-[#DC143C]/85 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#DC143C] whitespace-normal"
-                                >
-                                    Terminar todos los controles
-                                </button>
-                            )}
-                        </div>
-                    )}
-                </section>
-            )}
-            <p className="text-[12px] text-white/55">
-                Deja que otra neurona de tu cuenta, que tú aceptes aquí, opere este aparato: llamar, contestar, colgar, micrófono y cámara, abrir una sección y leer su estado; con el nivel «controlar» y la pantalla,
-                {alcance === "total" ? " también ver la pantalla y operar el aparato entero, apps, ajustes y permisos incluidos (Control total)." : " también ver la pantalla y tocarla, salvo las ventanas protegidas: permisos, instalador y ajustes (Protegido)."} Mientras alguien la opera tendrás un aviso a la vista y, si quieres, un punto de su color en la esquina; desde cualquiera de los dos puedes terminar la sesión (el permiso sigue) o quitar el permiso. Cada orden queda en el registro de llamadas.
-            </p>
-            <p className="text-[12px] text-white/55" data-testid="ctl1119-limite-ayuda">
-                La sesión se mantiene con latidos de 10 segundos: ver la pantalla cuenta como actividad y, si faltan 45 segundos, se reabre sola
-                dentro de la misma aceptación mientras el permiso siga encendido. Al aceptar puedes poner un límite; en neuronas de otras cuentas
-                o públicas el valor por defecto y el máximo los pone el dueño y nunca se superan. El punto de color dice el tiempo que queda.
-            </p>
-            {!permiso.encendido && (permiso.controladores.length > 0 || permiso.pendientes.length > 0) && (
-                <div role="status" data-testid="control-apagado-aviso" className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 p-2 text-[12px] text-amber-100">
-                    <span className="min-w-0 flex-1">{TEXTO_CONTROL_APAGADO}</span>
-                    <button onClick={() => void cambiar((p) => ({ ...p, encendido: true }))} className="min-h-9 cursor-pointer rounded-md bg-amber-400/80 px-2 py-1 font-medium text-black transition-colors hover:bg-amber-400 whitespace-normal">
-                        Encender el control
-                    </button>
-                </div>
-            )}
-            <label className="flex items-center gap-2 text-[12px] text-white/70">
-                Nivel
-                <select
-                    value={permiso.nivel}
-                    onChange={(e) => {
-                        // CTL1118B: el valor se lee YA; `cambiar` espera una importación y para entonces React ya devolvió el <select> a su valor de antes (el nivel no cambiaba nunca).
-                        const nivel = e.target.value === "ver" ? "ver" : "controlar";
-                        void cambiar((p) => ({ ...p, nivel }));
-                    }}
-                    className="cursor-pointer rounded-md border border-white/20 bg-black/40 px-2 py-1"
-                >
-                    <option value="ver">ver (solo leer el estado)</option>
-                    <option value="controlar">controlar (órdenes de la app)</option>
-                </select>
-            </label>
-            <FaltasIndicador estado={indicador} onPedir={(q) => void pedirFalta(q)} />
             <PantallaYEntradaEsteAparato caps={capsNat} aceptados={aceptadosNat} pantallaEnUso={uso.pantalla} entradaEnUso={uso.entrada} onAjuste={(c) => void pedirAjuste(c)} />
             <AjustesIndicadorControl
                 disponible={capsNat !== null}
@@ -1018,191 +1023,568 @@ export function ControlEntreNeuronasPanel() {
                 onTerminarUna={(token) => void terminarSesionEntrante(token)}
                 onQuitarPermiso={() => void quitarPermisoEntrante()}
             />
-            <p className="text-[12px] text-white/50">Código de este aparato: {miCodigo ?? "sin clave propia (se crea al pedir control)"}</p>
-            {permiso.pendientes.map((x) => {
-                const { ajena, topeMin, permitidas, elegida } = limiteDePendiente(x);
-                return (
-                    <div key={x.huella} className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-400/30 p-2 text-[12px] text-white/80">
-                        <PuntoColor color={colorDe(x.neurona, x.color)} />
-                        <span className="min-w-0 flex-1">
-                            {quienOpera.otroPide(x.nombre, alcance)} Código {codigos[x.huella] ?? "…"} (compáralo con el que enseña ese aparato)
-                        </span>
-                        <label className="flex flex-wrap items-center gap-2 text-[12px] text-white/70">
-                            Límite de tiempo
-                            <select
-                                aria-label={`Límite de tiempo para ${x.nombre}`}
-                                data-testid={`limite-tiempo-${x.huella.slice(0, 8)}`}
-                                value={elegida}
-                                onChange={(e) => setElegidas((m) => ({ ...m, [x.huella]: e.target.value as OpcionLimite }))}
-                                className="min-h-9 cursor-pointer rounded-md border border-white/20 bg-black/40 px-2 py-1"
-                            >
-                                {OPCIONES_LIMITE.filter((o) => permitidas.includes(o.valor)).map((o) => (
-                                    <option key={o.valor} value={o.valor}>{o.texto}</option>
-                                ))}
-                            </select>
-                            {elegida === "hasta" && (
-                                <input
-                                    type="time"
-                                    aria-label={`Hasta las ${x.nombre}`}
-                                    data-testid={`limite-hasta-${x.huella.slice(0, 8)}`}
-                                    value={horas[x.huella] ?? ""}
-                                    onChange={(e) => setHoras((m) => ({ ...m, [x.huella]: e.target.value }))}
-                                    className="min-h-9 cursor-pointer rounded-md border border-white/20 bg-black/40 px-2 py-1 text-white"
-                                />
-                            )}
-                        </label>
-                        {ajena && (
-                            <span className="text-white/55" data-testid={`limite-tope-${x.huella.slice(0, 8)}`}>
-                                {palabrasTopeLimite(topeMin)}
-                            </span>
-                        )}
-                        <button
-                            onClick={() => void aceptar(x.huella, !permiso.encendido, elegida, horas[x.huella] ?? "", topeMin, !ajena)}
-                            className="min-h-9 cursor-pointer rounded-md bg-emerald-600/70 px-2 py-1 hover:bg-emerald-600 whitespace-normal"
-                        >
-                            {permiso.encendido ? "Aceptar" : "Aceptar y encender el control"}
-                        </button>
-                        <button onClick={() => void quitar(x.huella)} className="min-h-9 cursor-pointer rounded-md bg-white/10 px-2 py-1 hover:bg-white/20 whitespace-normal">
-                            Rechazar
-                        </button>
-                    </div>
-                );
-            })}
-            {permiso.controladores.map((x) => {
+            <details className="group rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-[12px] text-white/60">
+                <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 font-medium text-white/80 [@media(pointer:coarse)]:min-h-11">
+                    Cómo funciona el control entre neuronas
+                    <span aria-hidden className="text-white/40 transition-transform group-open:rotate-180 motion-reduce:transition-none">▾</span>
+                </summary>
+                <div className="space-y-2 pb-1 pt-1 leading-relaxed">
+                    <p>
+                        Deja que otra neurona de tu cuenta, que tú aceptes aquí, opere este aparato: llamar, contestar, colgar, micrófono y cámara, abrir una sección y leer su estado; con el nivel «controlar» y la pantalla,
+                        {alcance === "total" ? " también ver la pantalla y operar el aparato entero, apps, ajustes y permisos incluidos (Control total)." : " también ver la pantalla y tocarla, salvo las ventanas protegidas: permisos, instalador y ajustes (Protegido)."} Mientras alguien la opera tendrás un aviso a la vista y, si quieres, un punto de su color en la esquina; desde cualquiera de los dos puedes terminar la sesión (el permiso sigue) o quitar el permiso. Cada orden queda en el registro de llamadas.
+                    </p>
+                    <p data-testid="ctl1119-limite-ayuda">
+                        La sesión se mantiene con latidos de 10 segundos: ver la pantalla cuenta como actividad y, si faltan 45 segundos, se reabre sola
+                        dentro de la misma aceptación mientras el permiso siga encendido. Al aceptar puedes poner un límite; en neuronas de otras cuentas
+                        o públicas el valor por defecto y el máximo los pone el dueño y nunca se superan. El punto de color dice el tiempo que queda.
+                    </p>
+                </div>
+            </details>
+        </div>
+    );
+
+    const seccionQuienPuede = (
+        <ListaOrdenable
+            elementos={elementosControladores}
+            criterios={["nombre", "visto", "estado"]}
+            textosCriterio={{ visto: "Fecha de aceptación", estado: "En vivo primero" }}
+            etiqueta="Neuronas que pueden controlar este aparato"
+            clave="starseed.control-neuronas.orden-aceptadas.v1"
+            testId="lista-quien-puede"
+            vacio={
+                <>
+                    Ninguna neurona puede controlar este aparato. Cuando otra te lo pida, la verás arriba, en «Piden controlar este aparato», para aceptarla o
+                    rechazarla.
+                </>
+            }
+            pintar={(e) => {
+                const x = permiso.controladores.find((c) => c.huella === e.id);
+                if (!x) return null;
                 const activaCtl = sesionesEntrantes.find((s) => s.de === x.huella) ?? null;
                 return (
-                    <div key={x.huella} className="flex flex-wrap items-center gap-2 rounded-lg border border-white/10 p-2 text-[12px] text-white/70">
+                    <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[12px] text-white/75">
                         <PuntoColor color={colorDe(x.neurona, x.color)} />
-                        <span className="flex-1">
-                            {quienOpera.puedeOperarEste(x.nombre)} · código {codigos[x.huella] ?? "…"} · desde {x.desde.slice(0, 10)}
-                        </span>
+                        <div className="min-w-0 flex-1 basis-40">
+                            <p className="truncate text-[13px] font-medium text-white/90">
+                                <span className="sr-only">{quienOpera.puedeOperarEste(x.nombre)}</span>
+                                <span aria-hidden>{x.nombre}</span>
+                            </p>
+                            <p className="text-white/50">
+                                Código <span className="font-mono text-white/70">{codigos[x.huella] ?? "…"}</span> · aceptada el {x.desde.slice(0, 10)}
+                            </p>
+                        </div>
                         {activaCtl && (
                             <>
-                                <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[11px] font-medium text-emerald-300">En vivo</span>
+                                <EtiquetaEstado texto="En vivo" tono="vivo" />
                                 <button
                                     type="button"
                                     data-testid={`fila-terminar-sesion-${x.huella.slice(0, 8)}`}
                                     onClick={() => void terminarSesionEntrante(activaCtl.token)}
-                                    className="cursor-pointer rounded-md bg-[#DC143C] px-2 py-1 font-medium text-white hover:bg-[#b01030] whitespace-normal"
+                                    className={botonRojo}
                                 >
                                     Terminar sesión
                                 </button>
                             </>
                         )}
-                        <button onClick={() => void quitar(x.huella)} className="cursor-pointer rounded-md bg-white/10 px-2 py-1 hover:bg-white/20 whitespace-normal">
-                            Quitar
-                        </button>
+                        <BotonAccion
+                            accion={{
+                                id: "quitar",
+                                texto: "Quitar",
+                                onSelect: () => void quitar(x.huella),
+                                confirmar: `¿Quitar a ${x.nombre}? Ya no podrá operar este aparato hasta que la vuelvas a aceptar.`,
+                                textoConfirmar: "Sí, quitar",
+                            }}
+                        />
                     </div>
                 );
-            })}
-            {informe?.sesion?.estado === "aceptada" && informe.objetivo && (() => {
-                const objetivoId = informe.objetivo;
-                const salienteActiva = salientesActivas.some((a) => a.neurona.toLowerCase() === objetivoId.toLowerCase());
-                return (
-                    <div className="flex flex-wrap items-center gap-2" data-testid="este-aparato-puede">
-                        <p className="min-w-0 flex-1 text-[12px] text-emerald-300/80">{quienOpera.esteAparatoPuede(nombreDe(objetivoId))}</p>
-                        {/* UNI1115M: la ventana de control de esa neurona, flotante (sigue al cambiar de sección) o en una pestaña propia */}
-                        <button
-                            onClick={() => abrirVentanaControl(objetivoId, nombreDe(objetivoId))}
-                            className="min-h-9 cursor-pointer rounded-md bg-emerald-600/70 px-2 py-1 text-[12px] hover:bg-emerald-600 whitespace-normal"
-                        >
-                            Abrir ventana de control
-                        </button>
-                        <button
-                            onClick={() => abrirPaginaControl(objetivoId, nombreDe(objetivoId))}
-                            className="min-h-9 cursor-pointer rounded-md bg-white/10 px-2 py-1 text-[12px] text-white/80 hover:bg-white/20 whitespace-normal"
-                        >
-                            Abrir en una pestaña
-                        </button>
-                        {salienteActiva && (
-                            <button
-                                type="button"
-                                data-testid="panel-terminar-control-saliente"
-                                onClick={() => terminarSaliente(objetivoId)}
-                                className="min-h-9 cursor-pointer rounded-md bg-[#DC143C] px-2 py-1 text-[12px] font-medium text-white hover:bg-[#b01030] whitespace-normal"
-                            >
-                                Terminar control
+            }}
+        />
+    );
+
+    const seccionMisNeuronas = (
+        <div className="space-y-3">
+            {objetivoAceptado &&
+                (() => {
+                    const objetivoId = objetivoAceptado;
+                    const salienteActiva = salientesActivas.some((a) => a.neurona.toLowerCase() === objetivoId.toLowerCase());
+                    return (
+                        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-400/30 bg-emerald-400/[0.06] px-3 py-2.5" data-testid="este-aparato-puede">
+                            <p className="min-w-0 flex-1 basis-48 text-[12px] font-medium text-emerald-200">{quienOpera.esteAparatoPuede(nombreDe(objetivoId))}</p>
+                            {/* UNI1115M: la ventana de control de esa neurona, flotante (sigue al cambiar de sección) o en una pestaña propia */}
+                            <button type="button" onClick={() => abrirVentanaControl(objetivoId, nombreDe(objetivoId))} className={botonVerde}>
+                                Abrir ventana de control
                             </button>
-                        )}
-                    </div>
-                );
-            })()}
+                            <button type="button" onClick={() => abrirPaginaControl(objetivoId, nombreDe(objetivoId))} className={botonSuave}>
+                                Abrir en una pestaña
+                            </button>
+                            {salienteActiva && (
+                                <button type="button" data-testid="panel-terminar-control-saliente" onClick={() => terminarSaliente(objetivoId)} className={botonRojo}>
+                                    Terminar control
+                                </button>
+                            )}
+                        </div>
+                    );
+                })()}
             {esperando && (
-                <p className="text-[12px] text-sky-200" data-testid="esperando-aceptacion">
+                <p className="rounded-lg border border-sky-400/30 bg-sky-400/[0.06] px-3 py-2.5 text-[12px] text-sky-200" data-testid="esperando-aceptacion">
                     Esperando a que {nombreDe(esperando)} te acepte (compara el código {miCodigo ?? "de este aparato"}). Cuando lo haga, la ventana de control se abrirá sola.
                 </p>
             )}
-            {neuronas.length > 0 && (
-                <div className="flex flex-wrap gap-2 border-t border-white/10 pt-3" role="listbox" aria-label="Neuronas de tu cuenta" data-testid="neuronas-elegir">
-                    {neuronas.map((x) => {
-                        if (x.variosAparatos && x.aparatos && x.aparatos.length > 1) {
-                            return (
-                                <div key={x.id} className="flex flex-col gap-2">
-                                    <p className="text-[11px] font-medium text-white/80">{x.nombre}</p>
-{x.aparatos.map((a) => (
-                                            <button
-                                                key={a.id}
-                                                role="option"
-                                                aria-selected={aparatoSeleccionado?.huella === a.id}
-                                                onClick={() => setAparatoSeleccionado({ huella: a.id, nombre: a.nombre, so: a.so, visto: a.visto })}
-                                                className={`min-h-9 cursor-pointer rounded-lg border px-2 py-1 text-[11px] transition-colors whitespace-normal ${aparatoSeleccionado?.huella === a.id ? "border-[#FFBF00] bg-[#FFBF00]/15 text-white" : "border-white/15 bg-white/5 text-white/75 hover:bg-white/10"}`}
-                                            >
-                                                <PuntoColor color={colorPublicoDeNeurona(a.id)} /> <span className="font-medium">{a.nombre || a.so || "sin nombre"}</span> · {a.so || "sin SO"}{a.visto ? ` · visto: ${hhmm(a.visto)}` : ""}
+            <ListaOrdenable
+                elementos={elementosNeuronas}
+                como="rejilla"
+                agrupar
+                etiqueta="Neuronas de tu cuenta"
+                clave="starseed.control-neuronas.orden-neuronas.v1"
+                testId="neuronas-elegir"
+                vacio={
+                    <>
+                        Aún no hay otras neuronas en tu cuenta. Abre StarSeed OS con tu cuenta en otro aparato y aparecerá aquí; o escribe su id en «Otra neurona por
+                        id».
+                    </>
+                }
+                pintar={(e) => {
+                    const x = neuronas.find((n) => n.id === e.id);
+                    if (!x) return null;
+                    const elegida = destinoLimpio.toLowerCase() === x.id.toLowerCase();
+                    const saliente = salientesActivas.find((a) => a.neurona.toLowerCase() === x.id.toLowerCase()) ?? null;
+                    const aceptada = !!objetivoAceptado && objetivoAceptado.toLowerCase() === x.id.toLowerCase();
+                    const estado = saliente
+                        ? { texto: "Controlando desde aquí", tono: "vivo" as const }
+                        : esperando?.toLowerCase() === x.id.toLowerCase()
+                          ? { texto: "Esperando respuesta", tono: "aviso" as const }
+                          : aceptada
+                            ? { texto: "Te aceptó", tono: "bien" as const }
+                            : x.online
+                              ? { texto: "Conectada", tono: "bien" as const }
+                              : { texto: "Sin conexión", tono: "apagado" as const };
+                    const acciones: AccionTarjeta[] = saliente
+                        ? [
+                              ...(!saliente.ventanaAbierta ? [{ id: "abrir", texto: "Abrir ventana", variante: "primaria" as const, onSelect: () => abrirVentanaControl(x.id, x.nombre) }] : []),
+                              { id: "terminar", texto: "Terminar control", peligrosa: true, testId: `terminar-saliente-tarjeta-${x.id.slice(0, 8)}`, onSelect: () => terminarSaliente(x.id) },
+                          ]
+                        : [
+                              {
+                                  id: "pedir",
+                                  texto: elegida ? "Elegida" : "Pedir control",
+                                  etiqueta: `Pedir controlar ${x.nombre} desde aquí`,
+                                  variante: "primaria",
+                                  pulsada: elegida,
+                                  onSelect: () => (elegida ? cancelarPedido() : prepararPedido(x.id)),
+                              },
+                              ...(aceptada ? [{ id: "abrir", texto: "Abrir ventana", etiqueta: `Abrir ventana de control de ${x.nombre}`, onSelect: () => abrirVentanaControl(x.id, x.nombre) }] : []),
+                          ];
+                    const mas: AccionTarjeta[] = [
+                        ...(aceptada ? [{ id: "pestana", texto: "Abrir en una pestaña", onSelect: () => abrirPaginaControl(x.id, x.nombre) }] : []),
+                        { id: "copiar", texto: "Copiar el id de la neurona", onSelect: () => void copiarTexto(x.id, "id") },
+                        banco && banco.con.toLowerCase() === x.id.toLowerCase()
+                            ? { id: "banco", texto: "Apagar el modo de pruebas de llamadas", onSelect: () => void apagar() }
+                            : {
+                                  id: "banco",
+                                  texto: "Modo de pruebas de llamadas hacia esta neurona",
+                                  confirmar: `¿Hacer llamadas de prueba a ${x.nombre} durante 4 h (40 como máximo)?`,
+                                  textoConfirmar: "Sí, empezar",
+                                  deshabilitada: !!banco,
+                                  onSelect: () => void armar(x.id),
+                              },
+                    ];
+                    const nAparatos = x.aparatos?.length ?? 0;
+                    return (
+                        <TarjetaAparato
+                            color={colorPublicoDeNeurona(x.id)}
+                            nombre={x.nombre}
+                            sistema={x.plataforma}
+                            estado={estado}
+                            visto={x.visto}
+                            seleccionada={elegida}
+                            subtitulo={nAparatos > 1 ? `${nAparatos} aparatos en esta neurona` : undefined}
+                            acciones={acciones}
+                            masAcciones={mas}
+                            testId={`tarjeta-neurona-${x.id.slice(0, 8)}`}
+                            detalle={
+                                elegida ? (
+                                    <div className="space-y-2.5 rounded-lg border border-[#FFBF00]/40 bg-[#FFBF00]/[0.06] p-2.5">
+                                        {x.aparatos && x.aparatos.length > 1 && (
+                                            <ElegirAparato
+                                                aparatos={x.aparatos}
+                                                elegido={aparatoSeleccionado?.huella ?? null}
+                                                onElegir={(a) => setAparatoSeleccionado({ huella: a.id, nombre: a.nombre, so: a.so, visto: a.visto })}
+                                            />
+                                        )}
+                                        {explicacionPedido}
+                                        {pintarPasos()}
+                                        <div className="flex flex-wrap gap-2">
+                                            <button type="button" onClick={() => void ofrecer()} className={botonVerde}>
+                                                Enviar la petición
                                             </button>
-                                        ))}
-                                </div>
-                            );
-                        }
-                        return (
-                            <button
-                                key={x.id}
-                                role="option"
-                                aria-selected={destino.trim().toLowerCase() === x.id.toLowerCase()}
-                                onClick={() => void elegir(x.id)}
-                                className={`min-h-9 cursor-pointer rounded-lg border px-3 py-1.5 text-left text-[12px] transition-colors whitespace-normal ${destino.trim().toLowerCase() === x.id.toLowerCase() ? "border-[#FFBF00] bg-[#FFBF00]/15 text-white" : "border-white/15 bg-white/5 text-white/75 hover:bg-white/10"}`}
-                            >
-                                <PuntoColor color={colorPublicoDeNeurona(x.id)} /> <span className="font-medium">{x.nombre}</span> · {x.plataforma} · <span className={x.online ? "text-emerald-300" : "text-white/40"}>{x.online ? "conectada" : "sin conexión"}</span>
-                            </button>
-                        );
-                    })}
-                </div>
-            )}
-            {(destino.trim() !== "" || banco) && (
-                <ul className="space-y-1 text-[12px]" data-testid="pasos-banco">
-                    {pasosQueFaltan({ informe, destino: destino.trim(), codigo: miCodigo }).map((p) => (
-                        <li key={p.clave} className={p.hecho ? "text-emerald-300/80" : "text-amber-200"}>
-                            {p.hecho ? "✓ " : "• "}
-                            {p.texto}
-                        </li>
-                    ))}
-                </ul>
-            )}
-            {RE_UUID.test(destino.trim()) && (
-                <p className="text-[12px] text-sky-200" data-testid="este-aparato-pide">
-                    {quienOpera.esteAparatoPide(nombreDe(destino.trim()), miCodigo)}
-                </p>
-            )}
-            <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+                                            <button type="button" onClick={cancelarPedido} className={botonSuave}>
+                                                Cancelar
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : nAparatos > 1 ? (
+                                    <ResumenAparatos aparatos={x.aparatos ?? []} />
+                                ) : undefined
+                            }
+                        />
+                    );
+                }}
+            />
+        </div>
+    );
+
+    const idEntrada = "control-neuronas-id-otra";
+    const seccionOtraNeurona = (
+        <form
+            className="space-y-2"
+            onSubmit={(e) => {
+                e.preventDefault();
+                void ofrecer();
+            }}
+        >
+            <label htmlFor={idEntrada} className="block text-[12px] text-white/65">
+                Id de la neurona (lo ves en Mensajes › Neuronas o en «Copiar el id» de su tarjeta)
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-stretch">
                 <input
+                    id={idEntrada}
                     value={destino}
                     onChange={(e) => void elegir(e.target.value)}
-                    placeholder="o escribe el id de la otra neurona"
-                    className="min-w-0 flex-1 rounded-md border border-white/20 bg-black/40 px-2 py-1 text-[12px] text-white"
+                    placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-invalid={destinoLimpio !== "" && !destinoValido}
+                    aria-describedby={destinoLimpio !== "" && !destinoValido ? `${idEntrada}-error` : undefined}
+                    className="min-h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-black/40 px-3 font-mono text-[13px] text-white placeholder:text-white/25 focus:border-sky-400/70 focus:outline-none aria-[invalid=true]:border-amber-400/70"
                 />
-                <button onClick={() => void ofrecer()} className="cursor-pointer rounded-md bg-white/10 px-2 py-1 text-[12px] text-white/80 hover:bg-white/20 whitespace-normal">
+                <button type="submit" disabled={!destinoValido} className={`${claseBoton} min-h-11 bg-sky-500/85 font-semibold text-black hover:bg-sky-400`}>
                     Pedir controlarla desde aquí
                 </button>
+            </div>
+            {destinoLimpio !== "" && !destinoValido && (
+                <p id={`${idEntrada}-error`} className="text-[12px] text-amber-200">
+                    Un id tiene 36 caracteres en cinco grupos separados por guiones (8-4-4-4-12). Revisa que esté completo.
+                </p>
+            )}
+            {!destinoConocido && explicacionPedido}
+            {!destinoConocido && destinoLimpio !== "" && pintarPasos()}
+        </form>
+    );
+
+    const seccionPruebas = (
+        <div className="space-y-2">
+            <p className="text-[12px] leading-snug text-white/55">
+                Hace llamadas de prueba automáticas hacia una neurona durante 4 horas (40 como máximo) para medir la voz y el vídeo. Elige la neurona en «Mis neuronas y
+                aparatos» o escribe su id.
+            </p>
+            <div className="divide-y divide-white/10">
                 {banco ? (
-                    <button onClick={() => void apagar()} className="cursor-pointer rounded-md bg-[#FFBF00] px-2 py-1 text-[12px] text-black whitespace-normal">
-                        Apagar el modo de pruebas de llamadas
-                    </button>
+                    <FilaAjuste
+                        rotulo="Modo de pruebas de llamadas activo"
+                        descripcion={`Llama a ${nombreDe(banco.con)} (${banco.con.slice(0, 8)}) · hasta las ${hhmm(banco.hasta)} · quedan ${banco.restantes}`}
+                        control={
+                            <button type="button" onClick={() => void apagar()} className={`${claseBoton} bg-[#FFBF00] text-black hover:bg-[#d9a200]`}>
+                                Apagar el modo de pruebas de llamadas
+                            </button>
+                        }
+                    />
                 ) : (
-                    <button onClick={() => void armar()} className="cursor-pointer rounded-md border border-[#FFBF00]/50 px-2 py-1 text-[12px] text-[#FFBF00] hover:bg-[#FFBF00]/10 whitespace-normal">
-                        Modo de pruebas de llamadas hacia esa neurona (4 h, 40 llamadas)
-                    </button>
+                    <FilaAjuste
+                        rotulo="Neurona elegida"
+                        descripcion={destinoValido ? nombreDe(destinoLimpio) : "Ninguna todavía."}
+                        control={
+                            <button type="button" onClick={() => void armar()} className={`${claseBoton} border border-[#FFBF00]/50 text-[#FFBF00] hover:bg-[#FFBF00]/10`}>
+                                Modo de pruebas de llamadas hacia esa neurona (4 h, 40 llamadas)
+                            </button>
+                        }
+                    />
                 )}
             </div>
-            {aviso && <p className="text-[12px] text-sky-300">{aviso}</p>}
+            {banco && destinoLimpio === "" && pintarPasos()}
+        </div>
+    );
+
+    const secciones: SeccionAcomodable[] = [
+        { id: "este-aparato", titulo: "Este aparato", descripcion: "Nivel, pantalla, indicador y hasta dónde llega el control.", contenido: seccionEsteAparato },
+        {
+            id: "quien-puede",
+            titulo: "Quién puede controlar este aparato",
+            descripcion: "Neuronas aceptadas, con su código y desde cuándo.",
+            contador: permiso.controladores.length,
+            contenido: seccionQuienPuede,
+        },
+        {
+            id: "mis-neuronas",
+            titulo: "Mis neuronas y aparatos",
+            descripcion: "Elige una para controlarla desde aquí.",
+            contador: neuronas.length,
+            contenido: seccionMisNeuronas,
+        },
+        { id: "otra-neurona", titulo: "Otra neurona por id", descripcion: "Para una neurona que no sale en tu lista.", contenido: seccionOtraNeurona },
+        { id: "pruebas", titulo: "Pruebas de llamadas", descripcion: "Llamadas automáticas de prueba hacia una neurona.", abiertaPorDefecto: false, contenido: seccionPruebas },
+    ];
+
+    return (
+        <div id="control-entre-neuronas" className="mx-auto mb-6 w-full max-w-3xl space-y-4" data-testid="control-entre-neuronas">
+            {/* Cabecera resumen: el permiso (interruptor real), quién controla ahora y el código de este aparato. */}
+            <section aria-labelledby="control-neuronas-titulo" className="rounded-2xl border border-[#DC143C]/30 bg-gradient-to-b from-[#DC143C]/[0.07] to-transparent px-4 pb-2 pt-4 sm:px-5">
+                <h3 id="control-neuronas-titulo" className="text-[16px] font-semibold text-white/95">
+                    Control entre mis neuronas
+                </h3>
+                <p className="mt-0.5 text-[12px] text-white/55">Tus otras neuronas pueden ver y operar este aparato solo si tú lo enciendes y las aceptas.</p>
+                <div className="divide-y divide-white/10">
+                    <FilaAjuste
+                        rotulo="Permitir el control en este aparato"
+                        descripcion="Apagado de fábrica. Al apagarlo se corta cualquier sesión y nadie puede operarlo, aunque esté aceptado."
+                        control={
+                            <Interruptor
+                                marcado={permiso.encendido}
+                                onCambio={() => void cambiar((p) => ({ ...p, encendido: !p.encendido }))}
+                                etiqueta={permiso.encendido ? "Encendido en este aparato" : "Apagado en este aparato"}
+                                textoEstado={permiso.encendido ? "Encendido" : "Apagado"}
+                            />
+                        }
+                    />
+                    <div className="grid gap-x-4 gap-y-3 py-3 sm:grid-cols-2">
+                        <div className="min-w-0">
+                            <p className="text-[11px] font-medium uppercase tracking-wide text-white/40">Ahora</p>
+                            <p className="mt-0.5 text-[13px] text-white/85" data-testid="resumen-quien-controla">
+                                {resumenQuien}
+                            </p>
+                        </div>
+                        <div className="min-w-0">
+                            <p className="text-[11px] font-medium uppercase tracking-wide text-white/40">Código de este aparato</p>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-2">
+                                <span className="font-mono text-[13px] text-white/90" data-testid="codigo-este-aparato">
+                                    {miCodigo ?? "Sin clave propia (se crea al pedir control)"}
+                                </span>
+                                {miCodigo && (
+                                    <button type="button" onClick={() => void copiarTexto(miCodigo, "codigo")} className={`${claseBoton} min-h-8 px-2.5 py-1 bg-white/10 text-white/80 hover:bg-white/20`}>
+                                        {copiado ? "Copiado" : "Copiar"}
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {!permiso.encendido && (permiso.controladores.length > 0 || permiso.pendientes.length > 0) && (
+                <div role="status" data-testid="control-apagado-aviso" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-[12px] text-amber-100">
+                    <span className="min-w-0 flex-1 basis-56 leading-snug">{TEXTO_CONTROL_APAGADO}</span>
+                    <button type="button" onClick={() => void cambiar((p) => ({ ...p, encendido: true }))} className={`${claseBoton} bg-amber-400/90 font-semibold text-black hover:bg-amber-300`}>
+                        Encender el control
+                    </button>
+                </div>
+            )}
+
+            <FaltasIndicador estado={indicador} onPedir={(q) => void pedirFalta(q)} />
+
+            {haySesionesActivas && (
+                <section
+                    data-testid="sesiones-activas-ahora"
+                    aria-label="Sesiones de control activas ahora"
+                    className="space-y-3 rounded-xl border border-[#DC143C]/50 bg-[#DC143C]/10 px-4 py-3 text-[12px] text-white"
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-[13px] font-semibold text-rose-100">Sesiones activas ahora</p>
+                        <span className="text-[11px] text-white/65">Terminar una sesión solo desconecta; el permiso entre neuronas sigue activo.</span>
+                    </div>
+                    {sesionesEntrantes.length > 0 && (
+                        <div className="space-y-2">
+                            <p className="text-[11px] font-medium uppercase tracking-wide text-white/60">Controlando ESTE aparato</p>
+                            {sesionesEntrantes.map((s) => {
+                                const q = quienControla(s, permiso);
+                                const nombreCtl = q?.nombre ?? s.nombre;
+                                const colorCtl = q?.color ?? colorDe(s.de);
+                                return (
+                                    <div key={s.token} className="flex min-h-12 flex-wrap items-center gap-2 rounded-lg border border-white/15 bg-black/30 px-3 py-2">
+                                        <PuntoColor color={colorCtl} />
+                                        <span className="min-w-0 flex-1 text-white/90">
+                                            {nombreCtl} · nivel {s.nivel} · desde {hhmm(s.inicio)}
+                                        </span>
+                                        <button type="button" data-testid={`terminar-sesion-entrante-${s.token}`} onClick={() => void terminarSesionEntrante(s.token)} className={botonRojo}>
+                                            Terminar sesión
+                                        </button>
+                                    </div>
+                                );
+                            })}
+                            <div className="flex flex-wrap items-center gap-2">
+                                {sesionesEntrantes.length > 1 && (
+                                    <button type="button" onClick={() => void terminarSesionEntrante()} className={botonRojo}>
+                                        Terminar todas (entrantes)
+                                    </button>
+                                )}
+                                <button type="button" onClick={() => void quitarPermisoEntrante()} className={`${botonSuave} border border-white/20`}>
+                                    Quitar permiso
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                    {salientesActivas.length > 0 && (
+                        <div className="space-y-2">
+                            <p className="text-[11px] font-medium uppercase tracking-wide text-white/60">Controlando desde aquí</p>
+                            {salientesActivas.map((item) => (
+                                <div key={item.neurona} className="flex min-h-12 flex-wrap items-center gap-2 rounded-lg border border-white/15 bg-black/30 px-3 py-2">
+                                    <PuntoColor color={colorPublicoDeNeurona(item.neurona)} />
+                                    <span className="min-w-0 flex-1 text-white/90">{item.nombre} · Controlando desde aquí</span>
+                                    {!item.ventanaAbierta && (
+                                        <button type="button" onClick={() => abrirVentanaControl(item.neurona, item.nombre)} className={botonSuave}>
+                                            Abrir ventana
+                                        </button>
+                                    )}
+                                    <button type="button" data-testid={`terminar-sesion-saliente-${item.neurona}`} onClick={() => terminarSaliente(item.neurona)} className={botonRojo}>
+                                        Terminar control
+                                    </button>
+                                </div>
+                            ))}
+                            {salientesActivas.length > 1 && (
+                                <button type="button" onClick={terminarTodasSalientes} className={botonRojo}>
+                                    Terminar todos los controles
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </section>
+            )}
+
+            {permiso.pendientes.length > 0 && (
+                <section aria-labelledby="control-neuronas-piden" className="space-y-2 rounded-xl border border-amber-400/35 bg-amber-400/[0.05] px-4 py-3" data-testid="solicitudes-control">
+                    <h4 id="control-neuronas-piden" className="flex items-center gap-2 text-[13px] font-semibold text-amber-100">
+                        Piden controlar este aparato
+                        <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[11px] tabular-nums">{permiso.pendientes.length}</span>
+                    </h4>
+                    {permiso.pendientes.map((x) => {
+                        const { ajena, topeMin, permitidas, elegida } = limiteDePendiente(x);
+                        return (
+                            <article key={x.huella} aria-label={`Petición de ${x.nombre}`} className="space-y-3 rounded-lg border border-white/10 bg-black/25 p-3 text-[12px] text-white/80">
+                                <header className="flex items-center gap-2">
+                                    <PuntoColor color={colorDe(x.neurona, x.color)} />
+                                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-white/95">{x.nombre}</span>
+                                    <EtiquetaEstado texto="Pide permiso" tono="aviso" />
+                                </header>
+                                <p className="leading-snug">
+                                    {quienOpera.otroPide(x.nombre, alcance)} Código {codigos[x.huella] ?? "…"} (compáralo con el que enseña ese aparato)
+                                </p>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <label className="flex flex-wrap items-center gap-2 text-white/70">
+                                        Límite de tiempo
+                                        <select
+                                            aria-label={`Límite de tiempo para ${x.nombre}`}
+                                            data-testid={`limite-tiempo-${x.huella.slice(0, 8)}`}
+                                            value={elegida}
+                                            onChange={(e) => setElegidas((m) => ({ ...m, [x.huella]: e.target.value as OpcionLimite }))}
+                                            className="min-h-10 cursor-pointer rounded-lg border border-white/15 bg-black/40 px-2.5 text-[13px] text-white [@media(pointer:coarse)]:min-h-11"
+                                        >
+                                            {OPCIONES_LIMITE.filter((o) => permitidas.includes(o.valor)).map((o) => (
+                                                <option key={o.valor} value={o.valor}>
+                                                    {o.texto}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {elegida === "hasta" && (
+                                            <input
+                                                type="time"
+                                                aria-label={`Hasta las ${x.nombre}`}
+                                                data-testid={`limite-hasta-${x.huella.slice(0, 8)}`}
+                                                value={horas[x.huella] ?? ""}
+                                                onChange={(e) => setHoras((m) => ({ ...m, [x.huella]: e.target.value }))}
+                                                className="min-h-10 cursor-pointer rounded-lg border border-white/15 bg-black/40 px-2.5 text-white [@media(pointer:coarse)]:min-h-11"
+                                            />
+                                        )}
+                                    </label>
+                                    {ajena && (
+                                        <span className="text-white/55" data-testid={`limite-tope-${x.huella.slice(0, 8)}`}>
+                                            {palabrasTopeLimite(topeMin)}
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="flex flex-wrap gap-2">
+                                    <button type="button" onClick={() => void aceptar(x.huella, !permiso.encendido, elegida, horas[x.huella] ?? "", topeMin, !ajena)} className={botonVerde}>
+                                        {permiso.encendido ? "Aceptar" : "Aceptar y encender el control"}
+                                    </button>
+                                    <button type="button" onClick={() => void quitar(x.huella)} className={botonSuave}>
+                                        Rechazar
+                                    </button>
+                                </div>
+                            </article>
+                        );
+                    })}
+                </section>
+            )}
+
+            <SeccionesAcomodables clave="starseed.control-neuronas.secciones.v1" etiqueta="Secciones de control entre mis neuronas" secciones={secciones} nivel={4} />
+
+            {aviso && (
+                <div role="status" className="sticky bottom-3 z-20 flex items-start gap-3 rounded-xl border border-sky-400/40 bg-[#0b1220]/95 px-4 py-3 text-[13px] text-sky-100 shadow-lg backdrop-blur">
+                    <p className="min-w-0 flex-1 leading-snug">{aviso}</p>
+                    <button type="button" aria-label="Cerrar aviso" onClick={() => setAviso(null)} className="-my-1 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-sky-200/80 hover:bg-white/10 hover:text-white">
+                        ✕
+                    </button>
+                </div>
+            )}
+        </div>
+    );
+}
+
+/** CTL1128 · resumen de los aparatos de una neurona en su tarjeta: los repetidos (mismo nombre) se cuentan, no se repiten. */
+function ResumenAparatos({ aparatos }: { aparatos: readonly AparatoDeNeurona[] }) {
+    const grupos = agruparRepetidos(aparatos.map((a) => ({ id: a.id, nombre: a.nombre || a.so || "sin nombre", visto: a.visto, sistema: a.so })));
+    return (
+        <ul className="space-y-1">
+            {grupos.map((g) => (
+                <li key={g.clave} className="flex items-center gap-2 text-white/65">
+                    <PuntoColor color={colorPublicoDeNeurona(g.principal.id)} />
+                    <span className="min-w-0 flex-1 truncate">
+                        {g.principal.nombre}
+                        {g.principal.sistema ? ` · ${g.principal.sistema}` : ""}
+                    </span>
+                    <span className="shrink-0 text-white/40">{textoVisto(g.principal.visto)}</span>
+                    {g.repetidos.length > 0 && <span className="shrink-0 rounded-full bg-white/10 px-1.5 text-[10px] text-white/60">+{g.repetidos.length}</span>}
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+/** CTL1128 · a qué aparato de la neurona se pide el control: el más reciente de cada nombre delante; los repetidos, plegados. */
+function ElegirAparato({ aparatos, elegido, onElegir }: { aparatos: readonly AparatoDeNeurona[]; elegido: string | null; onElegir: (a: AparatoDeNeurona) => void }) {
+    const [verRepetidos, setVerRepetidos] = useState(false);
+    const porId = new Map(aparatos.map((a) => [a.id, a]));
+    const grupos = agruparRepetidos(aparatos.map((a) => ({ id: a.id, nombre: a.nombre || a.so || "sin nombre", visto: a.visto, sistema: a.so })));
+    const repetidos = grupos.reduce((n, g) => n + g.repetidos.length, 0);
+    const visibles = grupos.flatMap((g) => (verRepetidos ? [g.principal, ...g.repetidos] : [g.principal]));
+    return (
+        <div className="space-y-1.5">
+            <p id="control-neuronas-aparato" className="text-[12px] font-medium text-white/80">
+                ¿A qué aparato?
+            </p>
+            <div role="radiogroup" aria-labelledby="control-neuronas-aparato" className="flex flex-wrap gap-1.5">
+                {visibles.map((e) => {
+                    const a = porId.get(e.id);
+                    if (!a) return null;
+                    const marcado = elegido === a.id;
+                    return (
+                        <button
+                            key={a.id}
+                            type="button"
+                            role="radio"
+                            aria-checked={marcado}
+                            onClick={() => onElegir(a)}
+                            className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-[12px] transition-colors [@media(pointer:coarse)]:min-h-11 ${marcado ? "border-[#FFBF00] bg-[#FFBF00]/15 text-white" : "border-white/15 bg-white/5 text-white/75 hover:bg-white/10"}`}
+                        >
+                            <PuntoColor color={colorPublicoDeNeurona(a.id)} />
+                            <span className="font-medium">{e.nombre}</span>
+                            <span className="text-white/50">· {a.so || "sin SO"} · {textoVisto(a.visto)}</span>
+                        </button>
+                    );
+                })}
+            </div>
+            {repetidos > 0 && (
+                <button type="button" aria-expanded={verRepetidos} onClick={() => setVerRepetidos((v) => !v)} className="min-h-9 cursor-pointer rounded-md px-1 text-[12px] text-white/55 hover:text-white">
+                    {verRepetidos ? "Ocultar repetidos" : `${repetidos} más con el mismo nombre`}
+                </button>
+            )}
         </div>
     );
 }

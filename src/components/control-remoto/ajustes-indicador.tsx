@@ -13,6 +13,8 @@ import { AJUSTES_CONTROL_DEFECTO, leerAjustesControl, ponerAjustesControl, type 
 import type { QuienControla } from "@/lib/control-remoto/quien-controla";
 import { PALABRAS_INDICADOR as P } from "@/lib/control-remoto/palabras-indicador";
 import { PuntoColor } from "./punto-control";
+// CTL1128 · filas de ajuste con interruptor real y control segmentado (piezas de organizar).
+import { ControlSegmentado, FilaAjuste } from "@/components/organizar/fila-ajuste";
 
 /** Lo emite el panel al cambiar un ajuste; la banda (el punto de la esquina) lo oye y vuelve a leer. */
 export const EVENTO_AJUSTES_CONTROL = "starseed:control-ajustes-cambio";
@@ -157,95 +159,75 @@ export function AjustesIndicadorControl({
     const toques = disponible && a.ver_toques;
 
     return (
-        <section className="space-y-2 rounded-lg border border-white/10 bg-white/[0.03] p-3 text-[12px] text-white/80" aria-labelledby={`${id}-t`} data-testid="ajustes-indicador">
-            <h4 id={`${id}-t`} className="font-medium text-white/90">
+        <section className="rounded-xl border border-white/10 bg-white/[0.03] px-3 text-[12px] text-white/80 sm:px-4" aria-labelledby={`${id}-t`} data-testid="ajustes-indicador">
+            <h4 id={`${id}-t`} className="pt-3 text-[13px] font-semibold text-white/90">
                 {P.titulo}
             </h4>
-            <QuienControlaAhora quien={quien} onTerminar={onTerminar} onQuitarPermiso={onQuitarPermiso} />
-            <div role="radiogroup" aria-labelledby={`${id}-i`} aria-describedby={`${id}-ind-ayuda`} className="space-y-1">
-                <p id={`${id}-i`} className="text-white/70">
-                    {P.indicador.etiqueta}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                    {opciones.map((o) => {
-                        const marcado = disponible && a.indicador === o.valor;
-                        return (
-                            <button
-                                key={o.valor}
-                                type="button"
-                                role="radio"
-                                aria-checked={marcado}
-                                disabled={!disponible || ocupado}
-                                onClick={() => void cambiar({ indicador: o.valor })}
-                                data-testid={`indicador-${o.valor}`}
-                                className={`min-h-9 cursor-pointer rounded-lg border px-3 py-1.5 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${marcado ? "border-sky-400 bg-sky-400/20 text-white" : "border-white/20 bg-white/5 text-white/70 hover:bg-white/10"}`}
-                            >
-                                {o.texto}
-                            </button>
-                        );
-                    })}
-                </div>
-                <p id={`${id}-ind-ayuda`} className="text-white/55" data-testid="indicador-ayuda">
-                    {a.indicador === "oculto" && disponible ? P.indicador.ayudaOculto : P.indicador.ayudaPunto}
+            <div className="py-2">
+                <QuienControlaAhora quien={quien} sesiones={sesiones} onTerminar={onTerminar} onTerminarUna={onTerminarUna} onQuitarPermiso={onQuitarPermiso} />
+            </div>
+            <div className="divide-y divide-white/10 border-t border-white/10">
+                <FilaAjuste
+                    rotulo={P.indicador.etiqueta}
+                    idRotulo={`${id}-i`}
+                    idDescripcion={`${id}-ind-ayuda`}
+                    descripcion={<span data-testid="indicador-ayuda">{a.indicador === "oculto" && disponible ? P.indicador.ayudaOculto : P.indicador.ayudaPunto}</span>}
+                    control={
+                        <ControlSegmentado
+                            opciones={opciones.map((o) => ({ valor: o.valor, texto: o.texto, testId: `indicador-${o.valor}` }))}
+                            valor={disponible ? a.indicador : null}
+                            onCambio={(v) => void cambiar({ indicador: v })}
+                            etiquetadoPor={`${id}-i`}
+                            descritoPor={`${id}-ind-ayuda`}
+                            deshabilitado={!disponible || ocupado}
+                        />
+                    }
+                />
+                <FilaAjuste
+                    rotulo={P.alcance.etiqueta}
+                    idRotulo={`${id}-a`}
+                    idDescripcion={`${id}-alc-ayuda`}
+                    descripcion={<span data-testid="alcance-ayuda">{disponible && a.alcance === "protegido" ? P.alcance.ayudaProtegido : P.alcance.ayudaTotal}</span>}
+                    control={
+                        <ControlSegmentado
+                            testId="alcance-control"
+                            opciones={(["total", "protegido"] as const).map((v) => ({ valor: v, texto: P.alcance[v], testId: `alcance-${v}` }))}
+                            valor={disponible ? a.alcance : null}
+                            onCambio={(v) => void cambiar({ alcance: v })}
+                            etiquetadoPor={`${id}-a`}
+                            descritoPor={`${id}-alc-ayuda`}
+                            deshabilitado={!disponible || ocupado}
+                        />
+                    }
+                />
+                <FilaAjuste
+                    rotulo={P.toques.etiqueta}
+                    idDescripcion={`${id}-toq-ayuda`}
+                    descripcion={P.toques.ayuda}
+                    interruptor={{
+                        marcado: toques,
+                        onCambio: () => void cambiar({ ver_toques: !a.ver_toques }),
+                        deshabilitado: !disponible || ocupado,
+                        etiqueta: `${P.toques.etiqueta}: ${toques ? P.toques.si : P.toques.no}`,
+                        testId: "ver-toques",
+                    }}
+                />
+            </div>
+            <div className="space-y-1.5 border-t border-white/10 py-3">
+                {!disponible && (
+                    <p className="text-amber-200/85" data-testid="ajustes-indicador-motivo">
+                        {P.sinNativo}
+                    </p>
+                )}
+                {fallo && (
+                    <p role="alert" className="text-[#ff6b81]" data-testid="ajustes-indicador-fallo">
+                        {P.noSePudo}
+                    </p>
+                )}
+                <p className="text-white/60" data-testid="aviso-siempre">
+                    {P.siempre}
                 </p>
             </div>
-            <div role="radiogroup" aria-labelledby={`${id}-a`} aria-describedby={`${id}-alc-ayuda`} className="space-y-1" data-testid="alcance-control">
-                <p id={`${id}-a`} className="text-white/70">
-                    {P.alcance.etiqueta}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                    {(["total", "protegido"] as const).map((v) => {
-                        const marcado = disponible && a.alcance === v;
-                        return (
-                            <button
-                                key={v}
-                                type="button"
-                                role="radio"
-                                aria-checked={marcado}
-                                disabled={!disponible || ocupado}
-                                onClick={() => void cambiar({ alcance: v })}
-                                data-testid={`alcance-${v}`}
-                                className={`min-h-9 cursor-pointer rounded-lg border px-3 py-1.5 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${marcado ? "border-sky-400 bg-sky-400/20 text-white" : "border-white/20 bg-white/5 text-white/70 hover:bg-white/10"}`}
-                            >
-                                {P.alcance[v]}
-                            </button>
-                        );
-                    })}
-                </div>
-                <p id={`${id}-alc-ayuda`} className="text-white/55" data-testid="alcance-ayuda">
-                    {disponible && a.alcance === "protegido" ? P.alcance.ayudaProtegido : P.alcance.ayudaTotal}
-                </p>
-            </div>
-            <div className="space-y-1">
-                <button
-                    type="button"
-                    role="switch"
-                    aria-checked={toques}
-                    aria-describedby={`${id}-toq-ayuda`}
-                    disabled={!disponible || ocupado}
-                    onClick={() => void cambiar({ ver_toques: !a.ver_toques })}
-                    data-testid="ver-toques"
-                    className={`min-h-9 cursor-pointer rounded-lg border px-3 py-1.5 font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${toques ? "border-sky-400 bg-sky-400/20 text-white" : "border-white/20 bg-white/5 text-white/70 hover:bg-white/10"}`}
-                >
-                    {P.toques.etiqueta}: {toques ? P.toques.si : P.toques.no}
-                </button>
-                <p id={`${id}-toq-ayuda`} className="text-white/55">
-                    {P.toques.ayuda}
-                </p>
-            </div>
-            {!disponible && (
-                <p className="text-amber-200/80" data-testid="ajustes-indicador-motivo">
-                    {P.sinNativo}
-                </p>
-            )}
-            {fallo && (
-                <p role="alert" className="text-[#ff6b81]" data-testid="ajustes-indicador-fallo">
-                    {P.noSePudo}
-                </p>
-            )}
-            <p className="text-white/70" data-testid="aviso-siempre">
-                {P.siempre}
-            </p>
         </section>
     );
 }

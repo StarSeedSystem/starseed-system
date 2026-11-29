@@ -50,6 +50,8 @@ function nativo(quitar: () => Promise<unknown>) {
 async function pulsarQuitar() {
     render(<ControlEntreNeuronasPanel />);
     await userEvent.click(await screen.findByRole("button", { name: "Quitar" }));
+    // CTL1128: quitar pide confirmación en la propia fila antes de hacer nada
+    await userEvent.click(await screen.findByRole("button", { name: "Sí, quitar" }));
 }
 
 describe("PENB4 · «Quitar» también quita al controlador de la lista nativa", () => {
