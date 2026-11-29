@@ -72,6 +72,12 @@ import {
   Users,
   Database,
   type LucideIcon,
+  Cpu,
+  Activity,
+  Wand2,
+  Drama,
+  Plug,
+  Box,
 } from "lucide-react";
 // Adenda 149 · qué personalidades usan el cerebro activo: el dato ya viaja en
 // `Brain.includes.personalities` (lo escribe `toggleBrainConnection` en
@@ -87,6 +93,68 @@ import { ShareAccessDialog } from "@/components/sharing/share-access-dialog";
 import { ShareToDialog } from "@/components/sharing/share-to-dialog";
 // Cápsula Memvid (MVD1027H2): ajustes de la cápsula del cerebro.
 import { CapsulaAjustes } from "@/components/memorias/capsula-ajustes";
+
+interface VistaPilar {
+  id: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  active: boolean;
+  onSelect: () => void;
+}
+
+function getVistasPilar(pilar: Pilar, brainId: string | null): VistaPilar[] {
+  switch (pilar) {
+    case "neuronas":
+      return [
+        { id: "todas", label: "Vista completa", icon: Network, active: true, onSelect: () => {} },
+        { id: "organos", label: "Órganos 2D/3D/4D", icon: Box, active: false, onSelect: () => {} },
+        { id: "aparatos", label: "Neuronas y aparatos", icon:Cpu, active: false, onSelect: () => {} },
+      ];
+    case "memoria":
+      return [
+        { id: "lista", label: "Lista", icon: FileText, active: memView === "lista" || memView === "hub", onSelect: () => setMemView("lista") },
+        { id: "2d", label: "2D", icon: Network, active: memView === "2d", onSelect: () => setMemView("2d") },
+        { id: "3d", label: "3D", icon: Boxes, active: memView === "3d", onSelect: () => setMemView("3d") },
+        { id: "4d", label: "4D vivo", icon: Orbit, active: memView === "4d", onSelect: () => setMemView("4d") },
+        { id: "fuentes", label: "Fuentes", icon: Server, active: memView === "fuentes", onSelect: () => setMemView("fuentes") },
+      ];
+    case "habilidades":
+      return [{ id: "unico", label: "Habilidades", icon: Wand2, active: true, onSelect: () => {} }];
+    case "contexto":
+      return [{ id: "unico", label: "Sentidos", icon: Sparkles, active: true, onSelect: () => {} }];
+    case "egos":
+      return [{ id: "unico", label: "Personalidades", icon: Drama, active: true, onSelect: () => {} }];
+    case "conectores":
+      return [{ id: "unico", label: "Conectores", icon: Plug, active: true, onSelect: () => {} }];
+    case "procesos":
+      return [{ id: "unico", label: "Procesos", icon: Activity, active: true, onSelect: () => {} }];
+    default:
+      return [];
+  }
+}
+
+function renderPanel(pilar: Pilar, activeBrain: Brain | null | undefined, loading: boolean, vista: PestanaCerebros, memView: MemoryViewId, setMemView: (v: MemoryViewId) => void, onMemViewChange: (view: MemoryViewId, sub: MemoryListSub) => void, memSub: MemoryListSub, setMemSub: (s: MemoryListSub) => void, cerebros: Brain[]): React.ReactNode {
+  return (
+    <div className="pt-1">
+      {pillar === "neuronas" && (
+        <NeuronasPanel brainId={activeBrain?.id ?? null} brainName={activeBrain?.name} cerebros={cerebros} />
+      )}
+      {pillar === "procesos" && <ProcesosPanel brainId={activeBrain?.id ?? null} brainName={activeBrain?.name} />}
+      {pillar !== "neuronas" && pillar !== "procesos" && !activeBrain && !loading && (
+        <p className="rounded-xl border border-dashed border-white/15 p-4 text-sm text-white/55">
+          Elige o crea un cerebro en la pestaña {vista === "privados" ? "Privados" : "Públicos"} para ver esta sección.
+        </p>
+      )}
+      {activeBrain && pillar === "memoria" && (
+        <MemoryViews brainId={activeBrain.id} brainName={activeBrain.name} initialView={memView} initialSub={memSub} onViewChange={onMemViewChange} />
+      )}
+      {activeBrain && pillar === "habilidades" && <HabilidadesPanel brainId={activeBrain.id} brainName={activeBrain.name} />}
+      {activeBrain && pillar === "contexto" && <ContextoPanel />}
+      {activeBrain && pillar === "egos" && <PersonalitiesPanel brainId={activeBrain.id} brainName={activeBrain.name} />}
+      {activeBrain && pillar === "conectores" && <ConectoresPanel brainId={activeBrain.id} brainName={activeBrain.name} />}
+    </div>
+  );
+}
 
 export default function CerebroHub() {
   const { rows: brains, loading, reload } = useRealtimeRows<Brain>(
@@ -530,63 +598,55 @@ export default function CerebroHub() {
       {/* ── Pilares: 7 botones sin texto cortado (CB1013A · contrato §3) ───── */}
       <RejillaPilares activo={pillar} onElegir={setPillar} hayCerebro={Boolean(activeBrain)} />
 
-      {/* CER1126A · ajustes del pilar activo, en el panel lateral común. */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-        <p className="text-xs leading-relaxed text-white/55">
-          Ajustes del pilar <span className="font-semibold text-white/80">{pilarActivo.etiqueta}</span>: general, privacidad y permisos, sincronía y avanzado, con búsqueda y enlace directo.
-        </p>
+      {/* CER1128B · barra de contexto única: vistas del pilar + ajustes */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2">
+        {/* Vistas del pilar activo como pestañas reales */}
+        <div className="flex items-center gap-2">
+          <span className="text-xs text-white/55">
+            Vistas de <span className="font-semibold text-white/80">{pilarActivo.etiqueta}</span>
+          </span>
+          <section
+            role="tablist"
+            aria-label={`Vistas de ${pilarActivo.etiqueta}`}
+            className="flex items-center gap-1 rounded-lg border border-white/10 bg-black/30 p-1"
+          >
+            {getVistasPilar(pillar, activeBrain?.id ?? null).map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                role="tab"
+                aria-selected={v.active}
+                tabIndex={v.active ? 0 : -1}
+                onClick={v.onSelect}
+                className={cn(
+                  "flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs transition-colors",
+                  v.active
+                    ? "border-cyan-400/50 bg-cyan-500/15 text-cyan-100"
+                    : "border-transparent text-white/55 hover:bg-white/5 hover:text-white",
+                )}
+              >
+                <v.icon className="w-3 h-3" />
+                {v.label}
+              </button>
+            ))}
+          </section>
+        </div>
+        {/* Botón de ajustes del pilar */}
         <Button
           size="sm"
           variant="outline"
           className="gap-1.5 border-white/15 text-white/80 cursor-pointer whitespace-normal h-auto"
           onClick={() => abrirAjustesPilar(pillar)}
-          title={`Abrir los ajustes de ${pilarActivo.etiqueta}`}
+          title={`Abrir los ajustes de ${pilarActivo.etiqueta}: general, privacidad, sincronía y avanzado`}
         >
           <SlidersHorizontal className="w-4 h-4" />
           Ajustes de {pilarActivo.etiqueta}
         </Button>
       </div>
 
-      {/* Mapa de interconexión */}
-      <div className="rounded-xl border border-white/10 bg-gradient-to-br from-cyan-500/[0.04] via-violet-500/[0.04] to-amber-500/[0.04] p-3">
-        <p className="text-[11px] text-white/45 text-center">
-          <span className="text-cyan-300">Memorias</span> escriben el programa →{" "}
-          <span className="text-violet-300">Habilidades</span> lo ejecutan →{" "}
-          <span className="text-amber-300">Contexto</span> aporta percepción real. Las tres se enlazan por el cerebro
-          seleccionado.
-        </p>
-      </div>
-
       {/* ── Panel del pilar activo ──────────────────────────── */}
-      {/* Neuronas y Procesos activos son de la CUENTA: no requieren cerebro. */}
       <div className="pt-1">
-        {pillar === "neuronas" && (
-          <NeuronasPanel
-            brainId={activeBrain?.id ?? null}
-            brainName={activeBrain?.name}
-            cerebros={todosCerebros}
-          />
-        )}
-        {pillar === "procesos" && <ProcesosPanel brainId={activeBrain?.id ?? null} brainName={activeBrain?.name} />}
-        {pillar !== "neuronas" && pillar !== "procesos" && !activeBrain && !loading && (
-          <p className="rounded-xl border border-dashed border-white/15 p-4 text-sm text-white/55">
-            Elige o crea un cerebro en la pestaña {vista === "privados" ? "Privados" : "Públicos"} para ver esta sección.
-          </p>
-        )}
-        {activeBrain && pillar === "memoria" && (
-          <MemoryViews
-            brainId={activeBrain.id}
-            brainName={activeBrain.name}
-            initialView={memView}
-            initialSub={memSub}
-            onViewChange={onMemViewChange}
-          />
-        )}
-        {activeBrain && pillar === "habilidades" && <HabilidadesPanel brainId={activeBrain.id} brainName={activeBrain.name} />}
-        {activeBrain && pillar === "contexto" && <ContextoPanel />}
-        {activeBrain && pillar === "egos" && <PersonalitiesPanel brainId={activeBrain.id} brainName={activeBrain.name} />}
-        {activeBrain && pillar === "conectores" && <ConectoresPanel brainId={activeBrain.id} brainName={activeBrain.name} />}
-      </div>
+        {renderPanel(pillar, activeBrain, loading, vista, memView, setMemView, onMemViewChange, memSub, setMemSub, todosCerebros)}</div>
 
       {/* ── Fusionar · Telepatía · Ajustes del cerebro activo (CB1013) ── */}
       {fusionOpen && activeBrain && (

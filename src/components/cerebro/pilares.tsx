@@ -1,15 +1,5 @@
 "use client";
 
-/**
- * Pilares del cerebro (CB1013A): los 7 botones principales de la sección.
- *
- * Contrato: architecture/cerebros-fusion-telepatia.md §3.
- * - Memorias, Habilidades, Contexto, Neuronas, Personalidades, Conectores y Procesos activos.
- * - El texto NUNCA se corta: rejilla que se adapta al ancho (cada botón ≥ 10,5 rem), el título
- *   en su propia línea a todo el ancho y partiendo solo entre palabras, la descripción entera.
- *   Nada de `truncate`, `line-clamp` ni `whitespace-nowrap` (lo vigila textos-no-cortados.test.ts).
- */
-
 import type { ComponentType } from "react";
 import { Activity, Check, Cpu, Drama, FileText, Plug, Sparkles, Wand2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -24,23 +14,21 @@ export interface DefinicionPilar {
     descripcion: string;
     icono: ComponentType<{ className?: string }>;
     acento: Acento;
-    /** ¿Necesita un cerebro elegido? (Neuronas y Procesos son de la cuenta.) */
-    pideCerebro: boolean;
+    piteCerebro: boolean;
 }
 
 export const PILARES: DefinicionPilar[] = [
-    { id: "neuronas", etiqueta: "Neuronas", descripcion: "Tus aparatos como cerebro y servidor: órganos 2D/3D/4D, presencia y permisos.", icono: Cpu, acento: "emerald", pideCerebro: false },
-    { id: "memoria", etiqueta: "Memorias", descripcion: "Archivos .md y sus fuentes: dónde se guardan y cómo se sincronizan.", icono: FileText, acento: "cyan", pideCerebro: true },
-    { id: "habilidades", etiqueta: "Habilidades", descripcion: "El programa de soul.md: skills, plugins, claves, permisos y agentes.", icono: Wand2, acento: "violet", pideCerebro: true },
-    { id: "contexto", etiqueta: "Contexto", descripcion: "Los sentidos: proveedor por sentido, fuentes externas y emociones.", icono: Sparkles, acento: "amber", pideCerebro: true },
-    { id: "egos", etiqueta: "Personalidades", descripcion: "Identidades ego.md que piensan con este cerebro.", icono: Drama, acento: "fuchsia", pideCerebro: true },
-    { id: "conectores", etiqueta: "Conectores", descripcion: "Servicios, integraciones, MCP, canales y cuentas externas de este cerebro.", icono: Plug, acento: "sky", pideCerebro: true },
-    { id: "procesos", etiqueta: "Procesos activos", descripcion: "Agentes, sueños, descargas, apps en segundo plano y el uso real de cada servidor.", icono: Activity, acento: "rose", pideCerebro: false },
+    { id: "neuronas", etiqueta: "Neuronas", descripcion: "Tus aparatos como cerebro y servidor: órganos 2D/3D/4D, presencia y permisos.", icono: Cpu, acento: "emerald", piteCerebro: false },
+    { id: "memoria", etiqueta: "Memorias", descripcion: "Archivos .md y sus fuentes: dónde se guardan y cómo se sincronizan.", icono: FileText, acento: "cyan", piteCerebro: true },
+    { id: "habilidades", etiqueta: "Habilidades", descripcion: "El programa de soul.md: skills, plugins, claves, permisos y agentes.", icono: Wand2, acento: "violet", piteCerebro: true },
+    { id: "contexto", etiqueta: "Contexto", descripcion: "Los sentidos: proveedor por sentido, fuentes externas y emociones.", icono: Sparkles, acento: "amber", piteCerebro: true },
+    { id: "egos", etiqueta: "Personalidades", descripcion: "Identidades ego.md que piensan con este cerebro.", icono: Drama, acento: "fuchsia", piteCerebro: true },
+    { id: "conectores", etiqueta: "Conectores", descripcion: "Servicios, integraciones, MCP, canales y cuentas externas de este cerebro.", icono: Plug, acento: "sky", piteCerebro: true },
+    { id: "procesos", etiqueta: "Procesos activos", descripcion: "Agentes, sueños, descargas, apps en segundo plano y el uso real de cada servidor.", icono: Activity, acento: "rose", piteCerebro: false },
 ];
 
 export const IDS_PILARES: readonly Pilar[] = PILARES.map((p) => p.id);
 
-/** El pilar pedido en la URL (`?tab=`), o null. Acepta los ids de siempre. */
 export function pilarDesdeUrl(valor: string | null): Pilar | null {
     return valor && (IDS_PILARES as readonly string[]).includes(valor) ? (valor as Pilar) : null;
 }
@@ -58,34 +46,54 @@ const ACENTO: Record<Acento, { caja: string; activo: string }> = {
 export interface RejillaPilaresProps {
     activo: Pilar;
     onElegir: (p: Pilar) => void;
-    /** Sin cerebro elegido, los pilares que lo piden se ven atenuados (siguen pulsables). */
     hayCerebro: boolean;
-    /** Contadores reales opcionales (nunca inventados): p. ej. { memoria: 2 }. */
     contadores?: Partial<Record<Pilar, number>>;
 }
 
 export function RejillaPilares({ activo, onElegir, hayCerebro, contadores }: RejillaPilaresProps) {
     return (
         <div
-            role="group"
+            role="tablist"
             aria-label="Secciones del cerebro"
-            className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr))]"
+            className="flex flex-col gap-3"
         >
             {PILARES.map((p) => {
                 const Icono = p.icono;
                 const esActivo = activo === p.id;
-                const atenuado = p.pideCerebro && !hayCerebro;
+                const atenuado = p.piteCerebro && !hayCerebro;
                 const cuenta = contadores?.[p.id];
                 return (
                     <button
                         key={p.id}
                         type="button"
                         onClick={() => onElegir(p.id)}
-                        aria-pressed={esActivo}
+                        role="tab"
+                        aria-current={esActivo ? "page" : undefined}
+                        aria-selected={esActivo}
                         title={`${p.etiqueta}: ${p.descripcion}`}
+                        tabIndex={esActivo ? 0 : -1}
+                        onKeyDown={(e) => {
+                            if (e.key === "ArrowRight") {
+                                const nextIdx = PILARES.findIndex(pill => pill.id === activo) + 1;
+                                const next = PILARES[nextIdx % PILARES.length];
+                                if (next) {
+                                    e.preventDefault();
+                                    onElegir(next.id);
+                                }
+                            }
+                            if (e.key === "ArrowLeft") {
+                                const currIdx = PILARES.findIndex(pill => pill.id === activo);
+                                const prevIdx = currIdx === 0 ? PILARES.length - 1 : currIdx - 1;
+                                const prev = PILARES[prevIdx];
+                                if (prev) {
+                                    e.preventDefault();
+                                    onElegir(prev.id);
+                                }
+                            }
+                        }}
                         className={cn(
                             "group flex min-w-0 flex-col gap-2 rounded-xl border p-4 text-left transition-all",
-                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 cursor-pointer",
                             esActivo ? ACENTO[p.acento].activo : "border-white/10 bg-black/20 hover:bg-white/[0.04]",
                             atenuado && "opacity-60",
                         )}
