@@ -62,6 +62,14 @@ AREAS_EXTRA = [
         "descripcion": "Democracia directa, voto líquido, decisiones, comunidades del Hub y la ontocracia en código.",
         "documentos": ["memory/principles.md"],
     },
+    {
+        # (MV1125Y) Alex, 25-11: los sueños profundos analizan el Multiverso 5D y el motor de
+        # Ramas 4D con la lente de dirección de diseño (architecture/multiverso-5d.md).
+        "id": "multiverso",
+        "nombre": "Multiverso 5D y Ramas 4D",
+        "descripcion": "Representación viva de todo StarSeed: ramas 4D, multiverso 5D, capas, tiempo y privacidad.",
+        "documentos": ["architecture/multiverso-5d.md"],
+    },
 ]
 IDS_EXTRA = [a["id"] for a in AREAS_EXTRA]
 
@@ -112,6 +120,9 @@ RAICES = {
     "gobernanza": ["src/app/(app)/network/politics", "src/app/(app)/hub", "src/app/(app)/decisiones",
                    "src/lib/governance", "src/lib/hub", "src/components/governance", "src/components/hub",
                    "src/components/decisions"],
+    # (MV1125Y) el Multiverso 5D y el motor de Ramas 4D; su contrato manda sobre el área.
+    "multiverso": ["src/lib/ramas4d", "src/components/ramas4d", "src/components/multiverso",
+                   "src/app/(app)/multiverso", "architecture/multiverso-5d.md"],
 }
 # Lo que una raíz ancha arrastra y pertenece a otra área.
 EXCLUIR = {
