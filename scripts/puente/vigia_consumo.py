@@ -57,6 +57,7 @@ PRESUPUESTOS_POR_DEFECTO = {
     "supabase_peticiones_dia": 25000,
     "supabase_mb_dia": 150,
     "supabase_mb_ciclo": 5120,
+    "supabase_base_mb": 400,
     "ciclo_inicio": None,
     "jev_usd_dia": 0.05,
     "openrouter_usd_min_saldo": 2.0,
@@ -90,6 +91,11 @@ TAMANO_POR_DEFECTO = (
 )
 TAMANO_OTRO = 1000
 AGENTE = "starseed-vigia-consumo/1.0"
+#: (SUP1129B) Plan gratuito: 500 MB de base. El presupuesto `supabase_base_mb` (400) avisa antes.
+TOPE_BASE_MB = 500
+TABLAS_BASE = 12
+TABLA_BUS = "relevo_eventos"
+LIMPIEZA = "limpiar_relevo_eventos"
 LIMITE_FILAS = 1000
 
 SQL = (
@@ -344,7 +350,7 @@ def normalizar_presupuestos(crudo):
     p = dict(PRESUPUESTOS_POR_DEFECTO)
     if not isinstance(crudo, dict):
         return p
-    for k in ("supabase_peticiones_dia", "supabase_mb_dia", "supabase_mb_ciclo", "jev_usd_dia", "openrouter_usd_min_saldo"):
+    for k in ("supabase_peticiones_dia", "supabase_mb_dia", "supabase_mb_ciclo", "supabase_base_mb", "jev_usd_dia", "openrouter_usd_min_saldo"):
         try:
             v = float(crudo.get(k))
             if v > 0 or (k == "openrouter_usd_min_saldo" and v >= 0):
@@ -540,6 +546,98 @@ def empujar_freno(freno, puerta=None):
         return "error"
 
 
+# ─── tamaño de la base y limpieza del bus (SUP1129B) ─────────────────────────────────
+# El panel de Supabase marcaba «EXCEEDING USAGE LIMITS» sin decir qué cuota: además de las peticiones
+# y la salida, se mide el TAMAÑO de la base (500 MB) y lo que pesa cada tabla. Una vez al día.
+
+SQL_BASE = "select pg_database_size(current_database()) as bytes"
+SQL_TABLAS = (
+    "select c.relname as tabla, pg_total_relation_size(c.oid) as bytes, c.reltuples::bigint as filas "
+    "from pg_class c join pg_namespace n on n.oid = c.relnamespace "
+    "where n.nspname = 'public' and c.relkind = 'r' order by 2 desc limit %d" % TABLAS_BASE
+)
+SQL_COLUMNA_FECHA = (
+    "select column_name from information_schema.columns where table_schema = 'public' "
+    "and table_name = '%s' and data_type like 'timestamp%%' order by ordinal_position" % TABLA_BUS
+)
+SQL_HAY_CRON = "select to_regclass('cron.job') is not null as hay"
+SQL_CRON = "select count(*) as n from cron.job where jobname = '%s'" % LIMPIEZA
+_IDENT = re.compile(r"[a-z_][a-z0-9_]*")
+
+
+def consulta_sql(sql, http=None, cred=None):
+    """Filas de una consulta SQL de LECTURA por la API de gestión, o None."""
+    cred = cred if cred is not None else credenciales()
+    if not cred.get("ref") or not cred.get("token"):
+        return None
+    url = "https://api.supabase.com/v1/projects/%s/database/query" % cred["ref"]
+    try:
+        estado, texto = (http or _http)("POST", url, {"Authorization": "Bearer " + cred["token"],
+                                                      "Content-Type": "application/json"}, {"query": sql})
+        filas = json.loads(texto or "[]") if estado in (200, 201) else None
+        return filas if isinstance(filas, list) else None
+    except Exception:
+        return None
+
+
+def elegir_columna_fecha(filas):
+    """PURA: la columna de fecha del bus (hoy `t`, no `created_at`)."""
+    nombres = [str(f.get("column_name")) for f in filas or [] if _IDENT.fullmatch(str(f.get("column_name")))]
+    for pref in ("t", "created_at", "creado", "fecha"):
+        if pref in nombres:
+            return pref
+    return nombres[0] if nombres else None
+
+
+def evaluar_base(mb, presupuesto_mb):
+    """PURA: nivel (ok · aviso · alerta) del tamaño de la base frente a su presupuesto."""
+    pct = mb / presupuesto_mb if presupuesto_mb else 0
+    return "alerta" if pct >= FRENO_PCT else "aviso" if pct >= AVISO_PCT else "ok"
+
+
+def _cuenta(filas, clave="n"):
+    try:
+        return int((filas or [{}])[0].get(clave) or 0)
+    except (TypeError, ValueError, AttributeError):
+        return 0
+
+
+def medir_base(presupuesto_mb, ahora, http=None, cred=None):
+    """Tamaño de la base, tablas mayores y antigüedad del bus. None si no se pudo medir."""
+    tam = consulta_sql(SQL_BASE, http, cred)
+    if tam is None:
+        return None
+    mb = round(_cuenta(tam, "bytes") / MB, 1)
+    tablas = [{"tabla": str(f.get("tabla")), "mb": round(int(f.get("bytes") or 0) / MB, 2),
+               "filas": int(f.get("filas") or 0)} for f in consulta_sql(SQL_TABLAS, http, cred) or []]
+    col = elegir_columna_fecha(consulta_sql(SQL_COLUMNA_FECHA, http, cred))
+    bus = {"tabla": TABLA_BUS, "columna": col, "mas_de_2d": None, "mas_de_7d": None}
+    if col:
+        f = consulta_sql("select count(*) filter (where \"%s\" < now() - interval '2 days') as d2, "
+                         "count(*) filter (where \"%s\" < now() - interval '7 days') as d7 "
+                         "from public.%s" % (col, col, TABLA_BUS), http, cred)
+        if f:
+            bus.update(mas_de_2d=_cuenta(f, "d2"), mas_de_7d=_cuenta(f, "d7"))
+    hay = consulta_sql(SQL_HAY_CRON, http, cred)
+    cron = _cuenta(consulta_sql(SQL_CRON, http, cred)) > 0 if hay and hay[0].get("hay") is True else False
+    return {"mb": mb, "tope_mb": TOPE_BASE_MB, "pct": round(mb / TOPE_BASE_MB, 4),
+            "presupuesto_mb": presupuesto_mb, "nivel": evaluar_base(mb, presupuesto_mb),
+            "tablas": tablas, "bus": bus, "cron": cron, "t": _iso(ahora)}
+
+
+def limpiar_bus(http, cred):
+    """Respaldo sin pg_cron: llama a la función de la migración (si ya está aplicada)."""
+    if not cred.get("url") or not cred.get("clave"):
+        return "sin_credenciales"
+    try:
+        estado, _ = http("POST", cred["url"] + "/rest/v1/rpc/" + LIMPIEZA,
+                         {"apikey": cred["clave"], "Authorization": "Bearer " + cred["clave"],
+                          "Content-Type": "application/json"}, {"dias": 3})
+    except Exception:
+        return "sin_red"
+    return "ok" if estado in (200, 204) else "no_disponible" if estado == 404 else "error_%s" % estado
+
+
 def _avisar(texto, tipo="aviso"):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     try:
@@ -613,8 +711,28 @@ def ejecutar(ahora=None, http=None, avisar=None, rutas=None, seco=False, cred=No
         if not seco:
             avisar(texto, tipo)
 
+    # Tamaño de la base: una vez al día (el intento cuenta aunque falle: nada de reintentos cada 15 min).
+    base = previo.get("base") if isinstance(previo.get("base"), dict) else None
+    intento_base = previo.get("base_intento")
+    if intento_base != dia and (not base or str(base.get("t", ""))[:10] != dia):
+        intento_base = dia
+        nueva = medir_base(presup["supabase_base_mb"], ahora, http, cred)
+        if nueva:
+            base = nueva
+            mayor = nueva["tablas"][0]["tabla"] if nueva["tablas"] else "?"
+            if nueva["nivel"] == "alerta":
+                una_vez("base_alerta", "BASE · Supabase en %s MB (presupuesto %s MB, tope %s MB). Pesa más: %s."
+                        % (nueva["mb"], miles(presup["supabase_base_mb"]), TOPE_BASE_MB, mayor), "error")
+            elif nueva["nivel"] == "aviso":
+                una_vez("base_aviso", "BASE · Supabase al %d %% de su presupuesto (%s MB de %s MB). Pesa más: %s."
+                        % (nueva["mb"] / presup["supabase_base_mb"] * 100, nueva["mb"], miles(presup["supabase_base_mb"]), mayor))
+            if not nueva["cron"] and (nueva["bus"].get("mas_de_2d") or 0) > 0 and not seco:
+                nueva["limpieza"] = limpiar_bus(http, cred)
+    if base:
+        hist["dias"].setdefault(dia, {})["base_mb"] = base["mb"]
+
     # Ciclo y presupuesto.
-    primer = min(hist["dias"]) if hist["dias"] else dia
+    primer =min(hist["dias"]) if hist["dias"] else dia
     inicio_c, quedan, supuesto = ciclo_actual(presup["ciclo_inicio"], ahora.date(), dt.date.fromisoformat(primer))
     mb_ciclo = mb_del_ciclo(hist["dias"], inicio_c, ahora.date())
     presupuesto = evaluar_presupuesto(hoy, mb_ciclo, presup, restringido) if hoy else (
@@ -691,6 +809,8 @@ def ejecutar(ahora=None, http=None, avisar=None, rutas=None, seco=False, cred=No
         "ciclo": {"inicio": inicio_c.isoformat(), "dias_restantes": quedan, "supuesto": supuesto,
                   "mb": round(mb_ciclo, 2), "mb_presupuesto": presup["supabase_mb_ciclo"]},
         "restringido": restringido,
+        "base": base,
+        "base_intento": intento_base,
         "freno": freno,
         "bucles": bucles[:5],
         "ultimo_bucle": ultimo_bucle,

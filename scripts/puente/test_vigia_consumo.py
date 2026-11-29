@@ -373,5 +373,97 @@ class Vueltas(unittest.TestCase):
         self.assertEqual(self.avisos, [])
 
 
+class BaseFalsa(Falso):
+    """Añade la API de SQL de gestión: tamaño, tablas, columna de fecha, antigüedad y pg_cron."""
+
+    def __init__(self, bytes_base=450 * V.MB, cron=False, rpc=(200, "5"), **kw):
+        super().__init__(**kw)
+        self.bytes_base, self.cron, self.rpc = bytes_base, cron, rpc
+
+    def __call__(self, metodo, url, cab, cuerpo=None, timeout=30):
+        if "/database/query" in url:
+            self.llamadas.append((metodo, url, cuerpo))
+            q = cuerpo["query"]
+            if "pg_database_size" in q:
+                r = [{"bytes": self.bytes_base}]
+            elif "pg_total_relation_size" in q:
+                r = [{"tabla": "relevo_eventos", "bytes": 300 * V.MB, "filas": 109000},
+                     {"tabla": "os_mesh_relay", "bytes": 5 * V.MB, "filas": 40}]
+            elif "information_schema" in q:
+                r = [{"column_name": "id"}, {"column_name": "t"}]
+            elif "to_regclass" in q:
+                r = [{"hay": self.cron}]
+            elif "cron.job" in q:
+                r = [{"n": 1}]
+            else:
+                r = [{"d2": 90000, "d7": 60000}]
+            return 200, json.dumps(r)
+        if "/rpc/limpiar_relevo_eventos" in url:
+            self.llamadas.append((metodo, url, cuerpo))
+            return self.rpc
+        return super().__call__(metodo, url, cab, cuerpo, timeout)
+
+    def sql(self):
+        return [c[2]["query"] for c in self.llamadas if "/database/query" in c[1]]
+
+
+class BaseDeDatos(unittest.TestCase):
+    setUp, tearDown, vuelta = Vueltas.setUp, Vueltas.tearDown, Vueltas.vuelta
+
+    def test_mide_tamano_tablas_y_antiguedad(self):
+        http = BaseFalsa(dia=dia_con(10))
+        b = self.vuelta("2026-11-29T10:00:00", http)["base"]
+        self.assertEqual((b["mb"], b["tope_mb"], b["pct"]), (450.0, 500, 0.9))
+        self.assertEqual(b["tablas"][0], {"tabla": "relevo_eventos", "mb": 300.0, "filas": 109000})
+        self.assertEqual(b["bus"], {"tabla": "relevo_eventos", "columna": "t", "mas_de_2d": 90000, "mas_de_7d": 60000})
+        self.assertTrue(any('"t" <' in q for q in http.sql()))
+        self.assertEqual(self.vuelta("2026-11-29T10:15:00", http)["base"]["mb"], 450.0)
+
+    def test_una_sola_medida_al_dia(self):
+        http = BaseFalsa(dia=dia_con(10))
+        self.vuelta("2026-11-29T10:00:00", http)
+        antes = len(http.sql())
+        self.vuelta("2026-11-29T10:15:00", http)
+        self.assertEqual(len(http.sql()), antes)
+        self.vuelta("2026-11-30T10:00:00", http)
+        self.assertGreater(len(http.sql()), antes)
+
+    def test_alerta_nombra_la_tabla_mayor_y_aviso_al_70(self):
+        self.vuelta("2026-11-29T10:00:00", BaseFalsa(bytes_base=450 * V.MB, dia=dia_con(10)))
+        self.assertTrue(any(a.startswith("BASE") and "relevo_eventos" in a for a in self.avisos))
+        self.avisos.clear()
+        self.vuelta("2026-11-30T10:00:00", BaseFalsa(bytes_base=300 * V.MB, dia=dia_con(10)))
+        self.assertTrue(any("al 75 %" in a for a in self.avisos))
+
+    def test_sin_alerta_si_cabe(self):
+        d = self.vuelta("2026-11-29T10:00:00", BaseFalsa(bytes_base=100 * V.MB, dia=dia_con(10)))
+        self.assertEqual(d["base"]["nivel"], "ok")
+        self.assertFalse(any(a.startswith("BASE") for a in self.avisos))
+
+    def test_sin_cron_el_vigia_limpia_y_con_cron_no(self):
+        sin = BaseFalsa(dia=dia_con(10))
+        self.assertEqual(self.vuelta("2026-11-29T10:00:00", sin)["base"]["limpieza"], "ok")
+        con = BaseFalsa(cron=True, dia=dia_con(10))
+        self.assertNotIn("limpieza", self.vuelta("2026-11-30T10:00:00", con)["base"])
+        self.assertFalse(any("/rpc/" in c[1] for c in con.llamadas))
+
+    def test_funcion_sin_migrar_no_rompe(self):
+        http = BaseFalsa(rpc=(404, ""), dia=dia_con(10))
+        self.assertEqual(self.vuelta("2026-11-29T10:00:00", http)["base"]["limpieza"], "no_disponible")
+
+    def test_presupuesto_base_por_defecto_y_columna(self):
+        self.assertEqual(V.normalizar_presupuestos({})["supabase_base_mb"], 400)
+        self.assertEqual(V.elegir_columna_fecha([{"column_name": "id"}, {"column_name": "ts"}]), "ts")
+        self.assertIsNone(V.elegir_columna_fecha([{"column_name": "x; drop"}]))
+
+    def test_si_falla_no_reintenta_en_el_dia(self):
+        http = Falso(dia=dia_con(10))
+        d = self.vuelta("2026-11-29T10:00:00", http)
+        self.assertIsNone(d["base"])
+        n = len(http.llamadas)
+        self.vuelta("2026-11-29T10:15:00", http)
+        self.assertFalse(any("/database/query" in c[1] for c in http.llamadas[n:]))
+
+
 if __name__ == "__main__":
     unittest.main()
