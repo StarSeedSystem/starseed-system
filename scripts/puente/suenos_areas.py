@@ -62,6 +62,15 @@ AREAS_EXTRA = [
         "descripcion": "Democracia directa, voto líquido, decisiones, comunidades del Hub y la ontocracia en código.",
         "documentos": ["memory/principles.md"],
     },
+    {
+        # (MV1125Y) El Multiverso 5D es un área principal del OS (aún no está en areas.ts):
+        # el motor Ramas 4D, sus vistas y el contrato que fija privacidad y gramática visual.
+        "id": "multiverso",
+        "nombre": "Multiverso 5D",
+        "descripcion": "El universo vivo de StarSeed: el motor Ramas 4D, sus ramificaciones multiformato, "
+                       "las capas y perspectivas y las plantillas por caso.",
+        "documentos": ["architecture/multiverso-5d.md"],
+    },
 ]
 IDS_EXTRA = [a["id"] for a in AREAS_EXTRA]
 
@@ -112,6 +121,9 @@ RAICES = {
     "gobernanza": ["src/app/(app)/network/politics", "src/app/(app)/hub", "src/app/(app)/decisiones",
                    "src/lib/governance", "src/lib/hub", "src/components/governance", "src/components/hub",
                    "src/components/decisions"],
+    # (MV1125Y) El Multiverso 5D: el motor Ramas 4D, sus vistas y el contrato del área.
+    "multiverso": ["src/lib/ramas4d", "src/components/ramas4d", "src/components/multiverso",
+                   "src/app/(app)/multiverso", "architecture/multiverso-5d.md"],
 }
 # Lo que una raíz ancha arrastra y pertenece a otra área.
 EXCLUIR = {
