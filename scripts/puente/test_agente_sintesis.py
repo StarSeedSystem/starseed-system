@@ -817,7 +817,7 @@ class TestSeccionesAlcance1113(unittest.TestCase):
         self.assertIn("Afinidad en red-descentralizada", texto)
         self.assertIn("/alcance", texto)
         self.assertIn("/aprobar <id>", texto)
-        self.assertIn("Acciones de Alex", texto)
+        self.assertIn("Acciones de Maggasukha", texto)
 
     def test_seccion_alcance_solo_pendientes(self):
         self._escribir("starseed_memory_root/alcance/borradores/borradores-%s.json" % FECHA,

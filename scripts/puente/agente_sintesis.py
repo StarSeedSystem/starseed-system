@@ -74,7 +74,7 @@ TOPE_SALIDA = 2500   # cada salida de análisis del día dentro del encargo de r
 CARPETA_DOC = "1PenzAWw1VWpSAMXa7ms2VRrEhJ5uFbmI"  # «Síntesis diarias» de Drive (alex-docs)
 
 # ALC1113G: secciones nuevas para la síntesis
-SECCIONES_RESPALDO = ("Portada y rotación", "Noticias con fuente y fecha", "Actividad de Alex",
+SECCIONES_RESPALDO = ("Portada y rotación", "Noticias con fuente y fecha", "Actividad de Maggasukha",
                       "Referencias de diseño", "Ideas de vídeo y redes", "Guiones y storyboard",
                       "YouTube", "Mañana (la rotación del día siguiente)",
                       "GitHub y comunidad técnica", "Alcance: contactos y mensajes para aprobar",
@@ -326,7 +326,7 @@ def _generar_propuestas_higgsfield(raiz: str, fecha: str, ahora=None) -> list:
     existentes = _leer_propuestas_higgsfield(raiz)
     ids_existentes = {str(p.get("id")) for p in existentes}
     # (SES1122C) Una pieza que ya espera aprobación no se vuelve a proponer: la
-    # lista de Alex no crece con la misma pieza cada día.
+    # lista de Maggasukha no crece con la misma pieza cada día.
     aprobaciones = _leer_aprobaciones_higgsfield(raiz)
     pendientes = {_clave_pieza_higgsfield(p) for p in existentes
                   if str(p.get("id")) not in aprobaciones}
@@ -676,7 +676,7 @@ def _seccion_alcance_contactos(raiz, fecha):
     
     lineas.append(f"Hay **{len(borradores)} borrador(es) pendientes** de aprobación (estado: `esperando-aprobacion`).")
     lineas.append("Para aprobarlos, usa el bot de Telegram @StarSeed_Design_bot con comando `/alcance` o")
-    lineas.append("la sección **Acciones de Alex** en Genesis (`/genesis?pestana=acciones`).")
+    lineas.append("la sección **Acciones de Maggasukha** en Genesis (`/genesis?pestana=acciones`).")
     lineas.append("")
     lineas.append("| ID | Destinatario | Canal | Motivo |")
     lineas.append("|----|--------------|-------|--------|")
@@ -692,7 +692,7 @@ def _seccion_alcance_contactos(raiz, fecha):
     lineas.append("")
     lineas.append("**Cómo aprobar:**")
     lineas.append("- En Telegram: `/alcance` → lista pendientes → `/aprobar <id>` o `/editar <id> <nuevo texto>` o `/rechazar <id>`")
-    lineas.append("- En Genesis: sección **Acciones de Alex** → ve el borrador completo → botón **Aprobar**")
+    lineas.append("- En Genesis: sección **Acciones de Maggasukha** → ve el borrador completo → botón **Aprobar**")
     lineas.append("- La aprobación guarda el hash del texto, destinatario, canal y hora; cualquier cambio invalida la aprobación.")
     lineas.append("")
     
@@ -802,7 +802,7 @@ def _seccion_promocion_canales(raiz, fecha):
     lineas.append("- Video 1 (2 min): '¿Qué es StarSeed OS?' — animación Trinity + demo dock + 'Tu vida digital te pertenece'")
     lineas.append("- Video 2 (5 min): 'Cómo unirte a una Sangha' — mesh, gobernanza, economía ecológica; testimonios reales")
     lineas.append("- Infografía: 'Las 3 fases (Semilla → Fruto → Cosecha)' para redes sociales")
-    lineas.append("- Podcast (15 min): Entrevista a Alex sobre visión, con clips para Reels/Shorts")
+    lineas.append("- Podcast (15 min): Entrevista a Maggasukha sobre visión, con clips para Reels/Shorts")
     lineas.append("")
     lineas.append("**Público especializado (devs, investigadores, activistas):**")
     lineas.append("- Tech deep-dive (10 min): Arquitectura SOSD, Exocórtex, Mesh, Federation, Trinity UI")
@@ -820,7 +820,7 @@ def _seccion_promocion_canales(raiz, fecha):
     return "\n".join(lineas)
 
 
-SECCIONES_RESPALDO = ("Portada y rotación", "Noticias con fuente y fecha", "Actividad de Alex",
+SECCIONES_RESPALDO = ("Portada y rotación", "Noticias con fuente y fecha", "Actividad de Maggasukha",
                       "Referencias de diseño", "Ideas de vídeo y redes", "Guiones y storyboard",
                       "YouTube", "Mañana (la rotación del día siguiente)")
 CIFRAS_RESPALDO = (3000, 9000)
@@ -838,7 +838,7 @@ def _prompt_respaldo(ctx, fecha, salidas=()):
               "",
               "Instrucciones para las secciones nuevas (ALC1113G):",
               "1. 'GitHub y comunidad técnica': 5-10 proyectos analizados hoy (de alcance/github/<fecha>.json) con enlace, qué hacen, qué aprender/implementar en StarSeed OS (de alcance_recomendaciones) y propuestas para la Librería (propuesta-<fecha>.json).",
-              "2. 'Alcance: contactos y mensajes para aprobar': borradores pendientes (borradores-<fecha>.json) con id, destinatario, canal, motivo y cómo aprobar (/alcance en Telegram o Acciones de Alex en Genesis).",
+              "2. 'Alcance: contactos y mensajes para aprobar': borradores pendientes (borradores-<fecha>.json) con id, destinatario, canal, motivo y cómo aprobar (/alcance en Telegram o Acciones de Maggasukha en Genesis).",
               "3. 'Promoción y canales': recomendaciones repo (README, CONTRIBUTING, good first issues, Discussions, topics, roadmap, vista previa social); canales StarSeed (YouTube, Instagram, Telegram, web); sitios nuevos según rotación diaria (fediverso, Nostr, Matrix, mesh, gobernanza, IA local, solarpunk); próximos pasos con piezas audiovisuales para público general y especializado, posts y contenido comercial/social en todos los formatos.",
               "Rotación diaria por áreas del OS. Todo como RECOMENDACIÓN; nada se publica automáticamente.",
               ""]

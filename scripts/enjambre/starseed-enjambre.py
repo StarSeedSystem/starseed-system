@@ -51,7 +51,7 @@ from medios import (
 # aritmética sin lanzar una ola; ver el porqué en limite_proveedor.py.
 import limite_proveedor as _limite_proveedor
 
-# Mensajes de Alex a un agente en marcha (2026-09-20): ver mensajes_agente.py.
+# Mensajes de Maggasukha a un agente en marcha (2026-09-20): ver mensajes_agente.py.
 import mensajes_agente as _mensajes
 # (Ola 1018L · L) Tarjeta de habilidad de Matt Pocock al final del prompt del escritor.
 import habilidades_enjambre as _habilidades_enjambre
@@ -123,7 +123,7 @@ except Exception:  # pragma: no cover — instalación sin el módulo
 
 
 
-# El MISMO archivo corre en la Mac de Alex y en el contenedor de Cowork: sin variables de
+# El MISMO archivo corre en la Mac de Maggasukha y en el contenedor de Cowork: sin variables de
 # entorno, adivina el repositorio por dónde exista (Mac: ~/Documents/starseed-os-main;
 # nube: ~/starseed-system) y coloca los worktrees al lado.
 def _raiz_por_defecto():
@@ -297,7 +297,7 @@ MODELOS = [
     "nvidia/nvidia/nemotron-3-super-120b-a12b",
     "nvidia/z-ai/glm-5.3",
     "nvidia/moonshotai/kimi-k3",
-    # (2026-09-16, 19:45) Grok entra con clave propia de Alex y VERIFICADO escribiendo:
+    # (2026-09-16, 19:45) Grok entra con clave propia de Maggasukha y VERIFICADO escribiendo:
     # el renovador lo sondeó con dieciséis tokens y respondió. Es de pago, así que va
     # detrás de lo gratuito que funcione, pero delante de lo que está mudo.
     "xai/grok-4.6",
@@ -317,7 +317,7 @@ MODELOS = [
     # (2026-10-10, CAP1010) APINEX FUERA DE LA ROTACIÓN: sus `free/*` contestan 402 «Free 10M
     # tokens used. Buy a subscription» y los demás «available only with a subscription»
     # (medido desde la Mac, 15:10). No es un cupo que vuelva a medianoche: es el regalo de
-    # 10M tokens gastado. Vuelve solo si Alex compra suscripción (no se hace sin su palabra).
+    # 10M tokens gastado. Vuelve solo si Maggasukha compra suscripción (no se hace sin su palabra).
     # (2026-09-09, latido :52) llm7 es el UNICO proveedor que escribe SIN NINGUNA CLAVE.
     # Va primero: sin el arriba, una tarea gasta sus DOS intentos en pasarelas que sin
     # clave rechazan la generacion en ~4 s. Con claves, modelos_para rota como siempre.
@@ -344,7 +344,7 @@ MODELOS = [
     "claude/opus",
 ]
 
-# (2026-10-21) OpenCode Zen: modelos GRATIS del propio opencode (Alex cargó su clave con
+# (2026-10-21) OpenCode Zen: modelos GRATIS del propio opencode (Maggasukha cargó su clave con
 # `opencode auth login`). Verificados con una EDICIÓN REAL en la Mac (metagenesis.md de 70 KB leído con
 # la herramienta y un archivo nuevo con el dato exacto): glm-5.3-flash-free 39 s,
 # deepseek-v4.1-flash-free 30 s, minimax-m3.1-flash-free 61 s y big-pickle 128 s. Solo los gratuitos
@@ -395,7 +395,7 @@ def con_zen(modelos, hay_clave, tras=1):
 MODELOS[:] = con_zen(MODELOS, hay_clave_zen())
 
 # (2026-09-08, Ola 296 · CX2) ESCRITORES DE COSTE CERO: Codex CLI escribe contra la suscripción
-# Pro de ChatGPT de Alex (`~/.codex/auth.json` con `auth_mode: chatgpt`), NO contra créditos de la
+# Pro de ChatGPT de Maggasukha (`~/.codex/auth.json` con `auth_mode: chatgpt`), NO contra créditos de la
 # API (esa cuenta está a cero: 429 `insufficient_quota`). Por eso van los PRIMEROS de la rotación
 # cuando la máquina los tiene: son gratis y de calidad alta.
 # Verificado en la Mac el 2026-09-09 con `codex exec -m …`: `gpt-5.6-sol` responde. Los modelos
@@ -496,7 +496,7 @@ def codex_disponible() -> bool:
 class ConjuntoCaduco(set):
     """Un `set` cuyos miembros CADUCAN (2026-10-06, autocuración del enjambre).
 
-    Alex: «los agentes y procesos están detenidos… Genesis debería
+    Maggasukha: «los agentes y procesos están detenidos… Genesis debería
     autorrepararse». Medido esa noche: un orquestador vivo desde las 18:10 tenía a las
     22:55 a sus tres trabajadores «esperando proveedor» con apinex, freellmapi y Google
     respondiendo a la sonda. MUERTOS vivía para toda la corrida: un cuelgue o un 429 de
@@ -989,7 +989,7 @@ def leer_rotacion_optimizada(instante=None):
 def refrescar_rotacion():
     """Relee el informe de pasarelas y RECALCULA la rotación si hay uno nuevo.
 
-    (2026-09-16, 22:30) Alex fichó en apinex y sus ocho modelos gratis
+    (2026-09-16, 22:30) Maggasukha fichó en apinex y sus ocho modelos gratis
     revivieron… y el enjambre siguió gastando la suscripción de ChatGPT, porque
     la rotación solo se calculaba al arrancar y el orquestador llevaba una hora
     en marcha. Reiniciarlo para que se enterara habría tirado el trabajo en
@@ -1131,7 +1131,7 @@ def validar_modelos():
             "modelos retirados del catálogo, fuera de la rotación: " + ", ".join(fuera),
         )
     # (2026-09-08, Ola 296 · CX2) Codex al FRENTE de la rotación, y solo donde existe: escribe con
-    # la suscripción Pro de Alex (coste cero, calidad alta), así que debe intentarse antes de gastar
+    # la suscripción Pro de Maggasukha (coste cero, calidad alta), así que debe intentarse antes de gastar
     # cupo de los proveedores gratuitos. En la nube `codex_disponible()` es False y ni aparecen.
     codex_dentro = []
     if codex_disponible():
@@ -1140,7 +1140,7 @@ def validar_modelos():
     # (2026-09-16) Fuera los modelos de pasarelas que la puerta ACABA de medir como
     # mudas. La rotación reparte entre proveedores para no machacar a ninguno, y eso
     # está bien salvo cuando ya sabemos que uno no escribe: entonces repartir es
-    # regalarle cinco minutos a cada tarea. Alex vio agentes «escribiendo» veinte
+    # regalarle cinco minutos a cada tarea. Maggasukha vio agentes «escribiendo» veinte
     # minutos con pasarelas que esa misma mañana habían devuelto 429.
     try:
         ruta_puente = os.path.join(ROOT, "scripts", "puente")
@@ -1839,7 +1839,7 @@ def hay_alguna_clave():
 #: y cada intento fallido cuesta 12-25 min de la tarea. Ahora manda la tasa de acierto
 #: suavizada; la carga se reparte solo entre los MEJORES (cabeza), y lo de pago no entra.
 MERITO_CABEZA = int(os.environ.get("STARSEED_MERITO_CABEZA", "3") or 3)
-#: Proveedores que cobran por token con la tarjeta de Alex: fuera de la rotación salvo
+#: Proveedores que cobran por token con la tarjeta de Maggasukha: fuera de la rotación salvo
 #: STARSEED_PAGO=1. (codex va por suscripción y cupo, no por token: se queda.)
 PROVEEDORES_DE_PAGO = ("xai", "deepseek", "anthropic", "openai", "abliteration")
 
@@ -2100,7 +2100,7 @@ def dependencias_ok(t):
 
 
 # (2026-09-08, Ola 286 · G1) FreeTheAi (github.com/Free-The-Ai/free-ai) publica 80 modelos en
-# https://api.freetheai.xyz/v1 con la clave FREETHEAI_API_KEY (solo la saca Alex: alta por Discord
+# https://api.freetheai.xyz/v1 con la clave FREETHEAI_API_KEY (solo la saca Maggasukha: alta por Discord
 # + check-in diario). Los mejores gratuitos verificados en su catálogo. Entran en la flota SOLO si
 # la clave está presente: sin ella, ni sus escritores ni sus revisores aparecen (ver _cargar_freetheai).
 FREETHEAI_MODELOS = {
@@ -2148,7 +2148,7 @@ CUPOS_RPM = {
 # Estaba clavado en 2. Con 6 proveedores vivos y ~15 escritores en la rotación, una
 # tarea gastaba dos intentos en el mismo sitio, salía «sin cambios» y esperaba a la
 # siguiente tanda —media hora— para probar otros dos. Ocho tareas llevaban así todo
-# el día. Alex: «incluso si falla algún modelo para el enrutamiento» el sistema tiene
+# el día. Maggasukha: «incluso si falla algún modelo para el enrutamiento» el sistema tiene
 # que seguir solo. Ahora sigue rotando, y además CRUZA proveedores: no gasta más de
 # TOPE_POR_PROVEEDOR intentos seguidos en la misma pasarela.
 TOPE_INTENTOS_ESCRITURA = int(os.environ.get("STARSEED_INTENTOS_ESCRITURA", "5"))
@@ -2199,9 +2199,9 @@ def leer_env(*rutas):
 ENV = leer_env(os.path.join(ROOT, ".env.local"), "~/.hermes/.env", "~/.starseed/env")
 
 
-# ── FreeTheAi: solo entra si Alex trae la clave (2026-09-08, Ola 286 · G1) ─────
+# ── FreeTheAi: solo entra si Maggasukha trae la clave (2026-09-08, Ola 286 · G1) ─────
 # La API de freetheai.xyz responde «missing api key» hasta que exista FREETHEAI_API_KEY
-# (alta por Discord + check-in diario, solo Alex la saca). Mientras no esté, ni sus
+# (alta por Discord + check-in diario, solo Maggasukha la saca). Mientras no esté, ni sus
 # escritores ni sus revisores deben aparecer en las listas ni romper la rotación.
 def _freetheai_activo():
     """¿Hay clave de FreeTheAi en este medio (entorno del proceso o archivos de env)?"""
@@ -2231,7 +2231,7 @@ def _cargar_freetheai():
 _cargar_freetheai()
 
 # ── capa de claves por medio (2026-09-07, Ola 271, P9) ────────────────────
-# Pedido de Alex: «si se terminan los recursos de una API debes conseguir una del mismo
+# Pedido de Maggasukha: «si se terminan los recursos de una API debes conseguir una del mismo
 # proveedor de algún otro medio». Cada proveedor puede tener VARIAS claves repartidas
 # entre los archivos de entorno de cada medio (el .env.local del repo, el de Hermes, el
 # de ~/.starseed y los de las otras copias del repo en la Mac y la nube), con la
@@ -2360,7 +2360,7 @@ def clave_activa(prov):
 def agotar_clave(prov, huella, motivo, tipo="cuota"):
     """Marca una clave concreta como agotada (402, aviso de cuota o racha de 429) y deja
     el relevo ya señalado. Solo cuando NO queda ninguna llama a marcar_sin_cupo: el
-    pedido de Alex es gastar TODAS las claves del proveedor antes de darlo por caído.
+    pedido de Maggasukha es gastar TODAS las claves del proveedor antes de darlo por caído.
 
     (2026-09-07, Ola 271, P9D) `tipo` ∈ {"429", "402", "cuota"} decide las HORAS de agotamiento
     (429 → 1 h; 402/cuota → 24 h) y se guarda en la entrada para que la sonda sepa de un vistazo
@@ -3275,7 +3275,7 @@ def cerrojo(nombre, espera_aviso=60):
 
 # ── eventos (supervisor) ────────────────────────────────────────────────────
 # Cada evento lleva una CATEGORÍA gruesa además de su tipo fino, para que Genesis pueda agruparlos: escritura, verificación, revisión, integración, supervisión,
-# proveedor, ola. Lo pidió Alex: «cada proceso debe ser etiquetado por tipo».
+# proveedor, ola. Lo pidió Maggasukha: «cada proceso debe ser etiquetado por tipo».
 CATEGORIA_DE = {
     "inicio": "escritura",
     "aviso": "escritura",
@@ -3354,7 +3354,7 @@ def _cadena_padres():
 
 
 def medio_de_lanzamiento():
-    """DESDE DÓNDE se están usando las APIs: quién lanzó este orquestador. Lo pidió Alex:
+    """DESDE DÓNDE se están usando las APIs: quién lanzó este orquestador. Lo pidió Maggasukha:
     «cada agente debe decir su servidor de desarrollo: hermes, claude, la terminal…».
     Orden: STARSEED_MEDIO explícito (mando, lanzador, cron…) → cadena de procesos padre →
     variables del entorno de cada medio → «terminal» si hay una consola humana."""
@@ -4091,7 +4091,7 @@ AVISOS_CUOTA = (
     "credits exhausted",
     # (2026-09-14, ola 323) Apinex condiciona su tramo gratuito a un fichaje DIARIO en su web:
     # «Daily check-in required to use free models. Please visit .../airdrop?tab=quests». No es
-    # un fallo del modelo ni del prompt: mientras Alex no fiche, TODOS los modelos de apinex
+    # un fallo del modelo ni del prompt: mientras Maggasukha no fiche, TODOS los modelos de apinex
     # contestan lo mismo. Sin reconocerlo como aviso de cuota, la rotación se gastaba tres de
     # sus seis intentos llamando uno por uno a modelos que ya sabíamos que dirían que no.
     "daily check-in required",
@@ -4153,7 +4153,7 @@ except Exception:
 
 
 def _ajustes_del_mando():
-    """Los ajustes que Alex toca desde Genesis (~/.starseed/enjambre.json)."""
+    """Los ajustes que Maggasukha toca desde Genesis (~/.starseed/enjambre.json)."""
     try:
         with open(
             os.path.expanduser("~/.starseed/enjambre.json"), encoding="utf-8"
@@ -4165,10 +4165,10 @@ def _ajustes_del_mando():
 
 
 def _resolver_sola(tid, ficha, wt):
-    """¿Aprueban el director y los verificadores esta rama sin molestar a Alex?
+    """¿Aprueban el director y los verificadores esta rama sin molestar a Maggasukha?
 
     Devuelve True solo si SÍ. Cualquier fallo —módulo ausente, modelo mudo,
-    veredicto ilegible— devuelve False, que es «que lo mire Alex»: el camino
+    veredicto ilegible— devuelve False, que es «que lo mire Maggasukha»: el camino
     seguro es siempre el de siempre.
     """
     if _resol is None or _analisis is None:
@@ -4445,7 +4445,7 @@ def opencode(prompt, modelo, cwd, log, timeout=1500, tid=None):
 
 # ── MOTOR DE ESCRITURA ALTERNATIVO: Codex CLI (2026-09-08, Ola 296 · CX1) ────
 # opencode era el único motor de escritura. Codex CLI escribe igual de bien y, con la sesión de
-# ChatGPT de Alex, sin gastar créditos de API. Entra como SEGUNDO motor, no como sustituto: los
+# ChatGPT de Maggasukha, sin gastar créditos de API. Entra como SEGUNDO motor, no como sustituto: los
 # modelos con prefijo `codex/` se escriben con `codex exec` y todos los demás siguen por opencode.
 def es_modelo_codex(modelo: str) -> bool:
     """PURA: ¿este escritor se atiende con Codex CLI? El prefijo `codex/` es la única marca."""
@@ -4508,7 +4508,7 @@ def comando_codex(modelo: str, cwd: str) -> list:
 # rotación pasa al siguiente escritor SIN gastar uno de los dos intentos de la tarea.
 SALIDA_CODEX_NO_DISPONIBLE = (
     "AI_APICallError: codex no está instalado en esta máquina (no hay binario `codex` en el PATH).\n"
-    "Los escritores `codex/` solo existen en la Mac de Alex; aquí se salta y sigue la rotación."
+    "Los escritores `codex/` solo existen en la Mac de Maggasukha; aquí se salta y sigue la rotación."
 )
 
 # Coletilla que se añade al final del prompt: `codex exec` termina con un resumen hablado y sin
@@ -5121,7 +5121,7 @@ def _puerta_cableado(tid, t, wt, log, modelo_ok):
 
     (2026-09-16) PR2 añadió `avanceCombinado()` a medidores.ts con sus pruebas en verde,
     pasó tsc, pasó la revisión y se integró en main… y nadie la llamaba. El medidor siguió
-    mintiendo y a Alex se le dijo que estaba arreglado. Integrado no es aplicado, y las
+    mintiendo y a Maggasukha se le dijo que estaba arreglado. Integrado no es aplicado, y las
     otras puertas no pueden verlo: alcance cuenta archivos tocados, tsc compila y las
     pruebas prueban la función suelta. Las tres pasan perfectamente.
 
@@ -6858,7 +6858,7 @@ APROBACIONES = {}  # tarea -> "aprobar" | "rechazar" (nodos de aprobación human
 # una persona. El 2026-09-16 pasó con p316I y p317C: las dos habían pasado tsc y las
 # pruebas, el mensaje decía «espera tu visto bueno en Genesis», y nueve minutos después
 # el desatascador las rechazó solo. En el registro quedó «(ide)»; en el estado, nada.
-# Un sistema que no distingue «lo revisó Alex» de «lo mató un temporizador» no se puede
+# Un sistema que no distingue «lo revisó Maggasukha» de «lo mató un temporizador» no se puede
 # auditar, y esa diferencia es justo la que hay que poder mirar.
 QUIEN_DECIDIO = {}  # tarea -> quién mandó la orden ("mando", "ide", "desatascador"…)
 #: Cuánto se espera a que un humano dé el visto bueno antes de apartar la tarea y seguir.
@@ -6866,11 +6866,11 @@ QUIEN_DECIDIO = {}  # tarea -> quién mandó la orden ("mando", "ide", "desatasc
 #: (2026-09-22) Estaba en SEIS HORAS y eso paró el enjambre entero. Medido en el log:
 #: `tReintento` —una tarea que plantó una prueba y que ya ni estaba en la cola— tuvo al
 #: orquestador 123 MINUTOS repitiendo «esperando aprobación» mientras los otros dos
-#: trabajadores de la Mac estaban parados. Alex lo veía como «solo hay 1 agente y no se
+#: trabajadores de la Mac estaban parados. Maggasukha lo veía como «solo hay 1 agente y no se
 #: autocorrige», y tenía toda la razón: el enjambre estaba rehén de una puerta sin tope.
 #:
 #: El workflow de la nube ya lo había aprendido y lo dice por escrito: «esperar dos horas a
-#: un humano que no existe no es prudencia, es tirar el medio entero». En la Mac Alex SÍ
+#: un humano que no existe no es prudencia, es tirar el medio entero». En la Mac Maggasukha SÍ
 #: existe, pero puede estar durmiendo: 20 minutos es tiempo de sobra para que vea el aviso
 #: y, si no lo ve, la tarea queda `pendiente_aprobacion` con su rama intacta —no se pierde
 #: nada— y el agente se va a la siguiente en vez de quedarse mirando.
@@ -7061,7 +7061,7 @@ def asegurar_modelo_opencode(modelo):
 
 def entregar_mensajes():
     """Deja MENSAJES-DEL-DIRECTOR.md en el worktree de cada tarea viva que tenga
-    mensajes nuevos (Alex, desde Genesis). No interrumpe nada: el agente lo lee
+    mensajes nuevos (Maggasukha, desde Genesis). No interrumpe nada: el agente lo lee
     cuando su prompt se lo manda. Nunca lanza."""
     try:
         base = os.path.realpath(WT_BASE)
@@ -7071,7 +7071,7 @@ def entregar_mensajes():
                 evento(
                     "aviso",
                     tid,
-                    "%d mensaje(s) de Alex entregados al worktree (%s)"
+                    "%d mensaje(s) de Maggasukha entregados al worktree (%s)"
                     % (n, _mensajes.ARCHIVO_WORKTREE),
                 )
     except Exception:
@@ -7834,7 +7834,7 @@ def foto_enjambre(vivas_txt):
     medios_vivos = normalizar_medios(
         registro.get("medios") or {}, ahora_s, LATIDO_MEDIO_MAX_S, COLGADO_S
     )
-    # (2026-09-20) Alex: «en cada agente, los datos del servidor de IDE desde donde trabaja,
+    # (2026-09-20) Maggasukha: «en cada agente, los datos del servidor de IDE desde donde trabaja,
     # si está en línea, sus alternativas por si ese servidor cae, y el enlace a su proceso en
     # tiempo real». El arriendo de la tarea dice QUÉ medio la tiene (motor:origen:entorno:pid);
     # el registro de medios dice cuáles más están vivos y podrían seguirla (el arriendo caduca
@@ -8212,7 +8212,7 @@ def debe_pedir_visto_bueno(bloqueante, faltan, aprobacion_pedida, argv):
     Un bloqueo confirmado por segunda opinión o un alcance incompleto NO se integran solos
     (antes de esta ola, un bloqueo confirmado como B2 o Q1 se fusionaba igual en main): la rama
     queda lista y pasa al flujo `esperando_aprobacion`. La bandera `--integrar-bloqueantes`
-    recupera el comportamiento antiguo para cuando Alex decide forzarlo a mano.
+    recupera el comportamiento antiguo para cuando Maggasukha decide forzarlo a mano.
     Devuelve (True, motivo) o (False, ""). Función pura: la testea test_bloqueo.py.
     """
     if "--integrar-bloqueantes" in (argv or []):
@@ -9673,7 +9673,7 @@ def ejecutar(t, intento=1):
             )
     # ── Nodo de aprobación humana (patrón Flowise «human in the loop») ─────────────────
     # Con `--aprobacion`, `STARSEED_APROBACION=1` o `"aprobacion": true` en la tarea, NADA se
-    # integra en main sin el visto bueno de Alex: la rama queda lista, Genesis la enseña con su
+    # integra en main sin el visto bueno de Maggasukha: la rama queda lista, Genesis la enseña con su
     # diff y sus comprobaciones, y la orden `aprobar`/`rechazar` llega por el archivo de control
     # (Mac) o por el bus firmado (nube). Si nadie decide en ESPERA_APROBACION_S, la rama se
     # conserva y la tarea queda «pendiente_aprobacion» (se integra a mano o relanzando --solo).
@@ -9741,11 +9741,11 @@ def ejecutar(t, intento=1):
                 "motivo": motivo_vb,
             },
         )
-        # RESOLUCIÓN AUTOMÁTICA (2026-09-16, pedida por Alex). Antes de ponerse a
+        # RESOLUCIÓN AUTOMÁTICA (2026-09-16, pedida por Maggasukha). Antes de ponerse a
         # esperar seis horas, el director mira el diff y los verificadores dicen
         # si tenían pegas. Solo se aprueba sola una rama LIMPIA: revisión no
         # bloqueante, alcance completo y veredicto «aprobar» con confianza alta.
-        # Cualquier duda, espera a Alex. Rechazar sola no está contemplado:
+        # Cualquier duda, espera a Maggasukha. Rechazar sola no está contemplado:
         # tirar trabajo es decisión suya, no de un automatismo.
         # El interruptor vive en ~/.starseed/enjambre.json y viene encendido.
         _auto = _resolver_sola(
@@ -9781,7 +9781,7 @@ def ejecutar(t, intento=1):
             quien = QUIEN_DECIDIO.pop(tid, "mando")
             # «desde Genesis» solo si vino de Genesis. Si lo decidió un director
             # automático, se dice su nombre: el que lea esto mañana tiene que poder
-            # distinguir una decisión de Alex de un temporizador.
+            # distinguir una decisión de Maggasukha de un temporizador.
             de_quien = (
                 "rechazada desde Genesis"
                 if quien == "mando"
@@ -10003,7 +10003,7 @@ def ejecutar_seguro(t):
 
 
 # ── orden de la cola vigente (tarea p321G) ──────────────────────────────────
-# LÍMITES INNEGOCIABLES (regla de Alex):
+# LÍMITES INNEGOCIABLES (regla de Maggasukha):
 #   · NO se toca ninguna tarea ya en marcha. Nada de matar ni reiniciar
 #     trabajadores por prioridad: tirar trabajo hecho sale más caro que esperar.
 #   · Sigue habiendo UN orquestador: esto no añade procesos ni hilos.
@@ -10021,7 +10021,7 @@ def tope_gobernador(workers, ruta=RUTA_GOBERNADOR, ahora=None, frescura_s=900):
     """Tope VIVO de trabajadores que fija el gobernador de recursos
     (`scripts/puente/gobernador-recursos.py`, launchd cada minuto).
 
-    Alex (2026-09-20): «bajar el enjambre a 1 trabajador cuando lo use
+    Maggasukha (2026-09-20): «bajar el enjambre a 1 trabajador cuando lo use
     interactivo, dinámica y automáticamente». `--workers` sigue siendo el
     máximo; el archivo `~/.starseed/gobernador.json` {"trabajadores": N}
     solo puede BAJARLO. Se relee como mucho cada 20 s y por mtime; si el
@@ -10397,7 +10397,7 @@ def main():
     solo_analisis = bool(tareas) and all(_es_analisis(t) for t in tareas)
     _, sucio = sh(["git", "status", "--porcelain"], timeout=30)
     if sucio.strip() and solo_analisis:
-        # Los sueños solo LEEN el repositorio: un árbol con cambios de Alex no les estorba y
+        # Los sueños solo LEEN el repositorio: un árbol con cambios de Maggasukha no les estorba y
         # no hay nada que recoger ni que integrar.
         print(
             "árbol de main con cambios, pero la cola es solo de análisis: sigo sin tocarlo"
@@ -10489,7 +10489,7 @@ def main():
     # Foto inicial de la cola vigente: a partir de aquí, cada vez que quede un
     # trabajador libre se compara el mtime del archivo y, solo si cambió, se
     # relee y se reordena `pendientes`. Con `--solo` la tanda es manual y no se
-    # relee: sería confuso que entraran tareas que Alex no pidió.
+    # relee: sería confuso que entraran tareas que Maggasukha no pidió.
     estado_cola = None
     if solo is None:
         estado_cola = {
@@ -10507,7 +10507,7 @@ def main():
             if not activos[tid].is_alive():
                 activos.pop(tid)
                 hechas.add(tid)
-        # Tope vivo del gobernador de recursos (Alex 2026-09-20): con la Mac en
+        # Tope vivo del gobernador de recursos (Maggasukha 2026-09-20): con la Mac en
         # uso interactivo o ahogada de RAM, solo baja cuántos se LANZAN.
         tope = tope_gobernador(workers)
         # (2026-09-29) Los sueños (tipo analisis) llevan su PROPIO tope: solo HTTP, sin
@@ -10776,7 +10776,7 @@ def main():
     except Exception:
         pass
     # UN mismo informe de cierre para todos: archivo del relevo + bus + Hermes.
-    # Claude usa ese texto tal cual en su respuesta, así Alex lee lo mismo aquí y allá.
+    # Claude usa ese texto tal cual en su respuesta, así Maggasukha lee lo mismo aquí y allá.
     try:
         subprocess.run(
             [os.path.expanduser("~/.local/bin/starseed-informe-ola"), sys.argv[1]],

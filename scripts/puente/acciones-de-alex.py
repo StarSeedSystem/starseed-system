@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Lo único que hace falta de Alex, en un solo sitio y con el enlace o la orden ya escrita.
+"""Lo único que hace falta de Maggasukha, en un solo sitio y con el enlace o la orden ya escrita.
 
-Alex (2026-09-20): «para todo lo que requiera de mi acción recuerda enviarme los enlaces
+Maggasukha (2026-09-20): «para todo lo que requiera de mi acción recuerda enviarme los enlaces
 directos y/o los comandos para la terminal… (como lo de github para los contenedores o lo
 del check-in diario para la api o verificaciones humanas)».
 
@@ -60,7 +60,7 @@ except Exception:
 #:
 #: (2026-09-21) Esta lista estaba ESCRITA DOS VECES —aquí y en `nube-gh.py`— y las dos
 #: se desincronizaron: aquí seguía NVIDIA_SHARED_KEY, que no existe en ninguna máquina,
-#: así que el medidor «Te toca a ti» le pedía a Alex, con urgencia alta y para siempre,
+#: así que el medidor «Te toca a ti» le pedía a Maggasukha, con urgencia alta y para siempre,
 #: subir una clave que nadie tiene. Ahora la lista es UNA y vive en `nube-gh.py`, que es
 #: quien de verdad las sube. Si la importación falla, se cae a una copia mínima para no
 #: dejar el medidor mudo, pero la fuente buena es siempre la otra.
@@ -77,7 +77,7 @@ except Exception:
         "GROQ_API_KEY", "STARSEED_PASARELA_GROQ_KEY",
     }
 
-#: (2026-09-21) Los comandos de esta lista eran RELATIVOS —«python3 scripts/puente/…»— y Alex
+#: (2026-09-21) Los comandos de esta lista eran RELATIVOS —«python3 scripts/puente/…»— y Maggasukha
 #: los pega en la terminal desde su carpeta personal, donde no existe esa ruta:
 #:
 #:     can't open file '/Users/alex/scripts/puente/nube-gh.py': No such file or directory
@@ -96,7 +96,7 @@ ESENCIALES_DEL_ENJAMBRE = {
 }
 
 #: (IND1029I, 2026-10-30) El token de grano fino con el que la autopublicación del líder
-#: publica sin esta Mac y sin sesión de `gh`. Lo crea Alex UNA vez; el A1 lo guarda en su
+#: publica sin esta Mac y sin sesión de `gh`. Lo crea Maggasukha UNA vez; el A1 lo guarda en su
 #: bóveda. Este medidor solo comprueba si ESTÁ: nunca lee ni imprime su valor.
 TOKEN_DESPLIEGUE = "STARSEED_DESPLIEGUE_GH_TOKEN"
 #: Enlace directo a crear el token, con nombre y permisos ya puestos en la URL (GitHub los
@@ -120,7 +120,7 @@ PASOS_TOKEN_DESPLIEGUE = (
     "(no se ve al escribir; se guarda en la Mac y en el A1, nunca en el repo)."
 )
 #: El guion pide el valor sin enseñarlo (no pasa por la línea de órdenes ni por el historial)
-#: y después lo sube a la bóveda del A1. Es la misma orden que Alex pega en su terminal.
+#: y después lo sube a la bóveda del A1. Es la misma orden que Maggasukha pega en su terminal.
 COMANDO_TOKEN_DESPLIEGUE = (
     PREFIJO + "bash scripts/puente/guardar-clave.sh %s --ambos && "
     "python3 scripts/puente/oracle_claves.py starseed-a1 %s" % (TOKEN_DESPLIEGUE, TOKEN_DESPLIEGUE)
@@ -149,7 +149,7 @@ def a1_tiene_clave(nombre=TOKEN_DESPLIEGUE, ssh=None):
     La comprobación remota es un `grep -q` (mira si la línea existe y calla el contenido) y
     contesta con la marca `SI` o `NO`. Se miran las dos bóvedas del A1: la del nodo
     (`~/.starseed/env`) y la de la raíz (`/etc/starseed/env`). Si el A1 no responde, None:
-    no se le pide a Alex un token que quizá ya está, pero tampoco se inventa que falta.
+    no se le pide a Maggasukha un token que quizá ya está, pero tampoco se inventa que falta.
     """
     if not _nombre_valido(nombre):
         return None
@@ -210,7 +210,7 @@ def accion_token_despliegue(a1_lo_tiene):
 ESTADOS_HUMANOS = {
     _pas.FICHAJE: ("alta", "exige un fichaje diario en su web; sin él, cada tarea que caiga ahí vuelve sin cambios"),
     _pas.SIN_CLAVE: ("alta", "la clave falta, caducó o fue revocada: hay que renovarla"),
-    # (2026-09-21) `caida` faltaba, y Alex lo notó: «aún falta que me envíe lo de las apps
+    # (2026-09-21) `caida` faltaba, y Maggasukha lo notó: «aún falta que me envíe lo de las apps
     # que hagan falta de renovarse». Una pasarela que no responde DE NINGUNA FORMA no se
     # arregla sola como un cupo: o cambió su API, o la cuenta necesita algo en su web. Va
     # con urgencia media, no alta: el enjambre sigue escribiendo con las demás.
@@ -218,7 +218,7 @@ ESTADOS_HUMANOS = {
 }
 
 
-#: (ACC1126A, 26-11) Pasarelas que Alex decidió RETIRAR en vez de recargar: `{clave: {cuando, por, firma}}`.
+#: (ACC1126A, 26-11) Pasarelas que Maggasukha decidió RETIRAR en vez de recargar: `{clave: {cuando, por, firma}}`.
 #: La firma es la respuesta del servidor que se le enseñó: si la pasarela cambia de respuesta, se vuelve a preguntar.
 RETIRADAS = os.path.join(RAIZ, "starseed_memory_root", "mando", "pasarelas-retiradas.json")
 
@@ -231,7 +231,7 @@ DESBLOQUEA_RECARGA = {
     "aihubmix": "saldo para seguir usando sus recursos gratuitos",
 }
 
-#: Enlace exacto de pago cuando la respuesta del servidor no trae uno. Nunca se paga por él: es para Alex.
+#: Enlace exacto de pago cuando la respuesta del servidor no trae uno. Nunca se paga por él: es para Maggasukha.
 ENLACE_PAGO = {
     "deepseek": "https://platform.deepseek.com/top_up",
     "huggingface": "https://huggingface.co/settings/billing",
@@ -258,7 +258,7 @@ def enlace_de_pago(clave, mensaje, catalogo=None):
 def accion_recarga(p, info, retiradas=None, uso=None):
     """PURA (ACC1126A). La tarjeta «decide la recarga» de una pasarela que pide pagar, o None.
 
-    Sale cuando la sonda dice «sin cupo» y la respuesta es de las de «paga para seguir». No sale si Alex ya la
+    Sale cuando la sonda dice «sin cupo» y la respuesta es de las de «paga para seguir». No sale si Maggasukha ya la
     retiró con esa MISMA respuesta (una sola vez por pasarela hasta que cambie lo que contesta).
     """
     estado = str(p.get("estado") or "")
@@ -366,9 +366,9 @@ def _entorno_con_env():
 
 
 def accion_sin_canal(entorno):
-    """PURA: la acción que aparece cuando NO hay forma de avisar a Alex. O None.
+    """PURA: la acción que aparece cuando NO hay forma de avisar a Maggasukha. O None.
 
-    (2026-09-22) Alex: «el "te toca a ti" no me ha avisado del fichaje de la api ni de
+    (2026-09-22) Maggasukha: «el "te toca a ti" no me ha avisado del fichaje de la api ni de
     nada». Y era cierto, pero no porque no lo detectara: el canal quedó medido así:
 
         canal.jsonl       → «nueva: NVIDIA Build (NIM): renovar la clave» (10:04 y 10:10)
@@ -572,7 +572,7 @@ def construir_acciones(pasarelas, secretos_repo, catalogo=None, entorno=None, a1
 
     # El canal de avisos es una preocupación aparte de la lista de tareas: solo se mira
     # cuando quien llama pasa un entorno. Así esta función sigue siendo pura y quien solo
-    # quiere saber «qué pasarelas piden mano de Alex» no se lleva nada de propina.
+    # quiere saber «qué pasarelas piden mano de Maggasukha» no se lleva nada de propina.
     sin_canal = accion_sin_canal(entorno) if entorno is not None else None
     if sin_canal:
         acciones.append(sin_canal)
@@ -619,7 +619,7 @@ def construir_acciones(pasarelas, secretos_repo, catalogo=None, entorno=None, a1
 
     # Si `secretos_repo` es None, `gh secret list` falló temporalmente (red/timeout): no fingimos que faltan todas.
     faltan = sorted(CLAVES_DEL_ENJAMBRE - set(secretos_repo)) if secretos_repo is not None else []
-    # (2026-10-28, DEC1028A) Alex: «¿lo de github-secretos se debe hacer?». Si solo faltan claves de repuesto
+    # (2026-10-28, DEC1028A) Maggasukha: «¿lo de github-secretos se debe hacer?». Si solo faltan claves de repuesto
     # y esta Mac no tiene valor para ninguna, `nube-gh.py secretos` no sube nada: pedirlo es pedir algo que no
     # se puede hacer. Sin entorno (pruebas puras) la regla es la de siempre.
     if faltan and entorno is not None and not (ESENCIALES_DEL_ENJAMBRE & set(faltan)) \
@@ -627,7 +627,7 @@ def construir_acciones(pasarelas, secretos_repo, catalogo=None, entorno=None, a1
         faltan = []
     if faltan:
         # (2026-09-21) La urgencia era SIEMPRE «alta» y el porqué decía que sin esas claves
-        # la nube «arranca, instala y muere». Eso dejó de ser verdad el día 20, cuando Alex
+        # la nube «arranca, instala y muere». Eso dejó de ser verdad el día 20, cuando Maggasukha
         # subió las siete que de verdad escriben: el run 35568545557 trabajó 36 minutos con
         # ellas. Seguir pidiéndoselo en rojo por dos pasarelas de repuesto es gastarle la
         # atención, y una lista que pide cosas que no hacen falta deja de leerse.
@@ -665,7 +665,7 @@ def construir_acciones(pasarelas, secretos_repo, catalogo=None, entorno=None, a1
         clave = str(p.get("clave") or "")
         info = catalogo.get(clave) or {}
         # DIR1121H: una pasarela que el catálogo marca `humano: False` (Ollama del A1, OpenCode Zen) no tiene nada que una
-        # persona pueda renovar: su fallo es del sistema y lo arregla el sistema, no es una acción de Alex.
+        # persona pueda renovar: su fallo es del sistema y lo arregla el sistema, no es una acción de Maggasukha.
         if info.get("humano") is False:
             continue
         # CAIDA necesita racha
@@ -781,7 +781,7 @@ def construir_acciones(pasarelas, secretos_repo, catalogo=None, entorno=None, a1
                     "comando_higgsfield": cmd_preview,
                     "comando_telegram": "/higgsfield aprobar %s" % pid,
                     "enlace": "https://higgsfield.ai",
-                    "por_que_no_lo_hago_yo": "solo Alex puede aprobar o rechazar gastos de Higgsfield",
+                    "por_que_no_lo_hago_yo": "solo Maggasukha puede aprobar o rechazar gastos de Higgsfield",
                     "detalle": "ID %s%s · Comando real: %s%s%s" % (
                         pid,
                         " (%s)" % fecha_hf if fecha_hf else "",
@@ -914,7 +914,7 @@ def resondear(clave, segundos=20):
     """Mide AHORA una pasarela con la misma sonda del renovador (ocho tokens) y deja el
     resultado en el informe, para que Genesis y el enjambre vean lo mismo que el botón.
 
-    (2026-09-23) Alex: «no funciona la comprobación del check-in de apinex: responde error
+    (2026-09-23) Maggasukha: «no funciona la comprobación del check-in de apinex: responde error
     cuando compruebo que ya lo hice». Medido: el informe era de las 15:51, él fichó y pulsó
     «Ya lo hice» a las 15:53, y `verificar` —que decía «vuelve a MEDIR»— leía ese informe
     viejo: contestaba «http 402 · modelo free/glm-5.3-flash» con apinex escribiendo ya
@@ -970,7 +970,7 @@ def verificar(id_accion=None, pasarelas=None, secretos_repo=None, entorno=None, 
               a1_tiene_token=None, ahora=None, cuentas_google=None):
     """¿Sigue haciendo falta esa accion? Vuelve a MEDIR, no consulta un archivo viejo.
 
-    (2026-09-21, pedido por Alex) «en Genesis en su ventana debe haber un boton
+    (2026-09-21, pedido por Maggasukha) «en Genesis en su ventana debe haber un boton
     de verificar para cuando sea realizada la tarea». El boton llama aqui.
 
     La gracia esta en que NO se cree nada de lo guardado: recoge los hechos otra vez
@@ -998,7 +998,7 @@ def verificar(id_accion=None, pasarelas=None, secretos_repo=None, entorno=None, 
     if medida:
         pasarelas = actualizar_pasarela(pasarelas, clave, medida)
     secretos_repo = secretos_repo if secretos_repo is not None else _secretos()
-    # El token de despliegue también se vuelve a comprobar en la bóveda del A1: si Alex pulse
+    # El token de despliegue también se vuelve a comprobar en la bóveda del A1: si Maggasukha pulse
     # «Ya lo hice», la tarjeta desaparece solo cuando el token está de verdad allí.
     if a1_tiene_token is None and real:
         a1_tiene_token = a1_tiene_clave()
@@ -1193,7 +1193,7 @@ def cerrar_obsoletas(acciones):
 
 
 def _final(acciones):
-    """Lo que ve Alex: sin lo obsoleto y con el estado de cada acción."""
+    """Lo que ve Maggasukha: sin lo obsoleto y con el estado de cada acción."""
     return anotar_flujo(cerrar_obsoletas(acciones), leer_estados())
 
 
@@ -1210,7 +1210,7 @@ def guardar_lista(acciones):
         pass
 
 
-def _resolver_higgsfield(id_accion, aprobada, por="Alex (MetaGenesis)", motivo="", base_hf=None, regenerar=True):
+def _resolver_higgsfield(id_accion, aprobada, por="Maggasukha (MetaGenesis)", motivo="", base_hf=None, regenerar=True):
     """Aprueba o rechaza una propuesta Higgsfield desde MetaGenesis / CLI y actualiza acciones-de-alex.json."""
     if _hfa is None:
         return {"ok": False, "error": "Módulo higgsfield_aprobado no disponible"}
@@ -1319,7 +1319,7 @@ def main():
     if "--rechazar" in sys.argv:
         i = sys.argv.index("--rechazar")
         cual = sys.argv[i + 1] if len(sys.argv) > i + 1 else ""
-        motivo = "Rechazada por Alex desde MetaGenesis"
+        motivo = "Rechazada por Maggasukha desde MetaGenesis"
         if "--motivo" in sys.argv:
             j = sys.argv.index("--motivo")
             if len(sys.argv) > j + 1:
@@ -1344,7 +1344,7 @@ def main():
         print(json.dumps(datos, ensure_ascii=False, indent=1))
         return 0
     if not acciones:
-        print("Nada que necesite a Alex ahora mismo.")
+        print("Nada que necesite a Maggasukha ahora mismo.")
         return 0
     print("ACCIONES QUE SOLO PUEDE HACER ALEX (%d)\n" % len(acciones))
     for a in acciones:

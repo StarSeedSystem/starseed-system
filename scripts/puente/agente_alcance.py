@@ -170,7 +170,7 @@ def ciclo(raiz, ahora=None, encargar=None, jev=None, home=None, forzar=False, se
         if not seco and not estado.get("falta_carta"):
             n = _siguiente(estado, fecha)
             doc = normalizar_salida({"propuestas": [{"tipo": "otro", "titulo": "Falta la carta de StarSeed", "importancia": "alta",
-                                                     "cuerpo": "No hay `memory/alcance/carta-starseed.md`: el agente de alcance no encarga borradores hasta que Alex la escriba."}]}, fecha, n, momento)
+                                                     "cuerpo": "No hay `memory/alcance/carta-starseed.md`: el agente de alcance no encarga borradores hasta que Maggasukha la escriba."}]}, fecha, n, momento)
             ruta = "%s/alcance-%s-%d.json" % (P.REL_SALIDAS, fecha, n); R._escribir_json(os.path.join(raiz, ruta), doc)
             estado.setdefault("salidas", {})[os.path.basename(ruta)] = {"procesada": R._iso(momento), "propuestas": len(doc["propuestas"])}
             estado["falta_carta"] = True; registrar(estado, [], momento, {"accion": "falta_carta"}, n_final=n)

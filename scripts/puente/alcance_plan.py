@@ -258,7 +258,7 @@ def prompt_alcance(obj, ficha, carta, salida, familias=()):
     partes = ["IMAGINACIÓN · agente de alcance de MetaGenesis · REDACCIÓN, nunca envío: no envíes nada, "
               "no busques direcciones y no edites archivos del repo.",
               "## Objetivo (ficha pública)\n" + R._bloque(_ficha_publica(ficha), 1500),
-              "## Carta de StarSeed (la mantiene Alex)\n" + _sin_correo(R._bloque(carta, 2200)), reglas]
+              "## Carta de StarSeed (la mantiene Maggasukha)\n" + _sin_correo(R._bloque(carta, 2200)), reglas]
     fam = _bloque_familias(familias)
     texto = "\n\n".join(partes + ([fam] if fam else []) + [devolver])
     if len(texto) > MAX_PROMPT and fam:  # las familias son opcionales; lo final (R1-R8 y salida) no se recorta

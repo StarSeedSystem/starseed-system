@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Qué entra —y qué NO— en la lista de acciones que solo puede hacer Alex."""
+"""Qué entra —y qué NO— en la lista de acciones que solo puede hacer Maggasukha."""
 import importlib.util
 import os
 import unittest
@@ -115,7 +115,7 @@ class QueEntraEnLaLista(unittest.TestCase):
 
 
 class TestVerificar(unittest.TestCase):
-    """El boton «verificar» de la ventana de «te toca a ti» (2026-09-21, pedido por Alex).
+    """El boton «verificar» de la ventana de «te toca a ti» (2026-09-21, pedido por Maggasukha).
 
     Lo importante no es que devuelva algo, sino que vuelva a MEDIR. Un boton que marcara
     una casilla sin comprobar seria la misma mentira que nos costo el dia: el medidor
@@ -152,7 +152,7 @@ class TestVerificar(unittest.TestCase):
         self.assertGreaterEqual(r["quedan"], 1)
 
     def test_las_ordenes_se_pueden_pegar_desde_cualquier_carpeta(self):
-        """El fallo que reporto Alex: «can't open file /Users/alex/scripts/puente/...»."""
+        """El fallo que reporto Maggasukha: «can't open file /Users/alex/scripts/puente/...»."""
         acciones = A.construir_acciones([], set())
         for a in acciones:
             if a.get("comando"):
@@ -162,7 +162,7 @@ class TestVerificar(unittest.TestCase):
                 )
 
 class YaLoHiceMideLaPasarelaAhora(unittest.TestCase):
-    """(2026-09-23) Alex fichó en apinex y «Ya lo hice» le seguía diciendo «http 402 · modelo
+    """(2026-09-23) Maggasukha fichó en apinex y «Ya lo hice» le seguía diciendo «http 402 · modelo
     free/glm-5.3-flash»: `verificar` leía el informe de dos minutos antes. Ahora mide ESA
     pasarela en el momento (la sonda se inyecta aquí para no salir a la red)."""
 
@@ -209,7 +209,7 @@ class YaLoHiceMideLaPasarelaAhora(unittest.TestCase):
 
 
 class Respuesta402EsFichaje(unittest.TestCase):
-    """(CAP1119A) Alex: apinex contestó 402 «sin crédito» y nadie le pidió el fichaje."""
+    """(CAP1119A) Maggasukha: apinex contestó 402 «sin crédito» y nadie le pidió el fichaje."""
 
     CUERPO = '{"error":{"message":"sin crédito: daily check-in required","code":402}}'
 
@@ -301,7 +301,7 @@ if __name__ == "__main__":
     unittest.main()
 
 class AvisarAUnArchivoNoEsAvisar(unittest.TestCase):
-    """(2026-09-22) Alex: «el "te toca a ti" no me ha avisado del fichaje de la api ni de nada».
+    """(2026-09-22) Maggasukha: «el "te toca a ti" no me ha avisado del fichaje de la api ni de nada».
 
     Medido en ese momento:
         canal.jsonl                → «nueva: NVIDIA Build (NIM): renovar la clave» (10:04, 10:10)
@@ -343,7 +343,7 @@ class AvisarAUnArchivoNoEsAvisar(unittest.TestCase):
 
 
 class RecomprobarDiceLaVerdad(unittest.TestCase):
-    """(2026-09-22) Alex: «agrega un botón de recomprobar si ya se completó».
+    """(2026-09-22) Maggasukha: «agrega un botón de recomprobar si ya se completó».
 
     El botón vale exactamente lo que valga su respuesta. Con el entorno fuera de la
     reconstrucción, `--verificar canal-de-avisos-sin-configurar` contestaba «ya no hace
@@ -434,7 +434,7 @@ class RachaDeCaida(unittest.TestCase):
 
 class TokenDeDespliegueDelA1(unittest.TestCase):
     """(IND1029I, 2026-10-30) Publicar sin la Mac: el líder del A1 empuja sus commits con un
-    token de grano fino. Alex lo crea UNA vez; la acción sale solo si la bóveda del A1 no lo
+    token de grano fino. Maggasukha lo crea UNA vez; la acción sale solo si la bóveda del A1 no lo
     tiene, y la comprobación nunca lee ni imprime el valor."""
 
     def test_no_se_pide_si_el_a1_ya_lo_tiene(self):

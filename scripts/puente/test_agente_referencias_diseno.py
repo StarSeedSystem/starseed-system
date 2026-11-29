@@ -277,7 +277,7 @@ def test_encargo_en_el_formato_del_contrato(tmp_path):
     assert "## ADN y fundamentos" in p and "## Qué devolver" in p and '"referencias"' in p and '"tipo"' in p
     assert "Nunca copies obras protegidas" in p and t["salida"] in p
     cita = [r for r in t["referencias"] if r["modo"] == "cita"]
-    assert not cita or "cítala para que Alex la abra" in p
+    assert not cita or "cítala para que Maggasukha la abra" in p
 
 
 def test_pistas_de_terceros_van_marcadas_como_datos(tmp_path):
