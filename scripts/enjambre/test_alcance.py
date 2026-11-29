@@ -78,6 +78,27 @@ class AlcanceTareaTest(unittest.TestCase):
         self.assertEqual(medida["faltan"], [])
         self.assertIn("src/lib/nueva/manifiesto.ts", medida["tocados"])
 
+    def test_carpeta_pedida_sin_barra_final(self):
+        # SUP1129A (29-11): NFC1126E-d2 pedía «src/lib/malla» (una carpeta, sin «/» final) y la medida
+        # la daba por faltante aunque la tarea tocara archivos dentro («TAREA INCOMPLETA: faltan
+        # src/lib/malla» en cada intento). Lo de dentro tampoco es extra.
+        os.makedirs(os.path.join(self.wt, "src", "lib", "malla"), exist_ok=True)
+        with open(os.path.join(self.wt, "src", "lib", "malla", "nfc.ts"), "w", encoding="utf-8") as f:
+            f.write("// dentro de la carpeta pedida\n")
+        medida = enjambre.alcance_tarea({"archivos": ["src/lib/malla"]}, self.wt)
+        self.assertEqual(medida["faltan"], [])
+        self.assertNotIn("src/lib/malla/nfc.ts", medida["extra"])
+        self.assertIn("src/lib/malla/nfc.ts", medida["tocados"])
+
+    def test_carpeta_pedida_sin_nada_dentro_sigue_faltando(self):
+        # Un archivo con el mismo prefijo, fuera de la carpeta, no la cumple.
+        os.makedirs(os.path.join(self.wt, "src", "lib"), exist_ok=True)
+        with open(os.path.join(self.wt, "src", "lib", "mallas.ts"), "w", encoding="utf-8") as f:
+            f.write("// mismo prefijo, fuera de la carpeta\n")
+        medida = enjambre.alcance_tarea({"archivos": ["src/lib/malla"]}, self.wt)
+        self.assertEqual(medida["faltan"], ["src/lib/malla"])
+        self.assertIn("src/lib/mallas.ts", medida["extra"])
+
     def test_pedido_con_prefijo_punto_barra(self):
         # Ola 261 (P8, 2026-09-07): la cola puede pedir './a.ts' pero git nunca escribe
         # rutas con ese prefijo; sin normalizar saldría faltante Y extra a la vez.

@@ -85,6 +85,15 @@ class TestSemilla(unittest.TestCase):
         a = [c for c in s["chats"] if c["fuente"] == "puente:hermes-avisos"][0]
         self.assertEqual(a["alias"], EJEMPLO["chats"][2]["alias"])
 
+    def test_la_direccion_renombrada_conserva_el_nombre_de_GEN1113_como_alias(self):
+        # SUP1129A (29-11): con «Principal» (DIR1121) en chats.json, lo firmado con el nombre de GEN1113 (la
+        # etiqueta provisional de la web sin catálogo) tiene que seguir cuadrando con el chat `genesis`.
+        s = L.semilla(dict(CHATS_JSON, nombre_canonico="Principal"), CANALES, NOMBRES, AHORA)
+        g = s["chats"][0]
+        self.assertEqual((g["id"], g["nombre"]), ("genesis", "Principal"))
+        self.assertEqual(g["alias"], ["direccion", "mando", L.NOMBRE_DIRECCION])
+        self.assertTrue(L.sin_ids(s))
+
     def test_sin_nombres_de_canal_queda_el_id_provisional(self):
         s = L.semilla(CHATS_JSON, CANALES, {}, AHORA)
         h = [c for c in s["chats"] if c["id"] == "genesis.canal.hermes"][0]

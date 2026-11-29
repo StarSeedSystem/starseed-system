@@ -458,7 +458,11 @@ def test_registro_sembrado_y_descubierto_viaja_a_la_web_y_lo_firmado_cuadra_en_l
         assert n["puente:peticiones"]["id"] == "telegram.peticiones123456-7890_bot"          # cifras partidas (C) → pasa A y E
         assert n["puente:avisos-directores"] == {"nombre": "Avisos de los directores", "id": "telegram.avisos-directores",
                                                  "provisional": True}
-        assert n["direccion"]["nombre"] == "GENESIS · StarSeed OS" and n["genesis.canal.hermes"]["nombre"] == "Hermes"
+        # DIR1121: el canal de dirección se llama «Principal» en todos los medios (`chats.json`, nombre_canonico);
+        # el nombre de GEN1113 queda como alias histórico y sigue resolviendo al mismo chat (SUP1129A, 29-11).
+        assert n["direccion"]["nombre"] == "Principal" and n["genesis.canal.hermes"]["nombre"] == "Hermes"
+        genesis = [c for c in r["catalogo"]["chats"] if c["id"] == "genesis"]
+        assert len(genesis) == 1 and "GENESIS · StarSeed OS" in genesis[0]["alias"]        # el nombre viejo es alias
         assert CN.L.sin_ids(r["catalogo"])         # sin rachas de 7 cifras (salvo huellas de 8 hex y fechas)
         # El desarrollador no recibe los puentes A y B ni el @usuario (filtro de A).
         dev = web.pedir("canon", quien="dev", claves=[], fuentes=[])["catalogo"]

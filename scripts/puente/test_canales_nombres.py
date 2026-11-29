@@ -54,7 +54,9 @@ PENDIENTES_CONOCIDOS = {
 }
 
 _SALTAR = {"node_modules", ".git", ".next", "vendor", "dist", "build", "__pycache__",
-           "starseed_memory_root", "memory", "docs", "enjambre", "integraciones-de-codigo", ".agent", ".cursor"}
+           "starseed_memory_root", "memory", "docs", "enjambre", "integraciones-de-codigo", ".agent", ".cursor",
+           # (SUP1129A) `workspace/` está en .gitignore: informes locales (workspace/mando-test-report.json, 19-09).
+           "workspace"}
 _EXTENSIONES = {".py", ".ts", ".tsx", ".js", ".jsx", ".json", ".mdc"}
 _ESTE = os.path.relpath(os.path.abspath(__file__), RAIZ)
 

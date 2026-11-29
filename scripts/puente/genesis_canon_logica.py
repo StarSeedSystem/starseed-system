@@ -203,7 +203,12 @@ def semilla(chats_json: dict, canales: tuple, nombres_canal: dict, ahora: str = 
     refs_dir += [{"medio": e, "clave": "chats.json:entornos.%s" % e} for e in ENTORNOS_GENESIS if e in entornos]
     if "telegram" in medios_dir:
         refs_dir.append({"medio": "telegram", "clave": "chats.json:entornos.telegram"})
-    chats = [_chat("genesis", nombre_dir, "direccion", "direccion", ["direccion", "mando"], medios_dir, refs_dir,
+    # (SUP1129A, 29-11) DIR1121 llamó «Principal» a la dirección (chats.json, nombre_canonico). El nombre de GEN1113
+    # sigue siendo un alias del MISMO chat: es la etiqueta provisional que firma un aparato sin catálogo
+    # (alias-gen1113.ts) y la que la Mac acepta sin canon (ALIAS_GEN1113 de genesis_firma_logica). Sin él, una
+    # semilla nueva rechazaba con «nombre-distinto» lo firmado así, también el «revocarme» de un aparato.
+    alias_dir = ["direccion", "mando"] + ([NOMBRE_DIRECCION] if nombre_dir != NOMBRE_DIRECCION else [])
+    chats = [_chat("genesis", nombre_dir, "direccion", "direccion", alias_dir, medios_dir, refs_dir,
                    ahora, provisional=not limpiar_nombre(cj.get("nombre_canonico")))]
     nombres_canal = nombres_canal if isinstance(nombres_canal, dict) else {}
     for canal in canales:

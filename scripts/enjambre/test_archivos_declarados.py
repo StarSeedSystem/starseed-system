@@ -46,6 +46,24 @@ class ArchivosDeclarados(unittest.TestCase):
         self.assertEqual(["src/lib/mando/neuronas-ruta.ts"],
                          f(["src/lib/mando/neuronas-ruta.ts"], ["src/lib/mando/neuronas.ts"]))
 
+    def test_carpeta_declarada_sin_barra_se_cumple_con_un_archivo_dentro(self):
+        # SUP1129A (29-11): la cola de MNT1128A declaraba «scripts/puente» y la tarea toco siete
+        # archivos dentro; la puerta comparaba la cadena exacta y la tumbo con «no toco NINGUNO».
+        # NFC1126E-d2 («src/lib/malla») y NFC1126Ms («src/app/api/spotify») caian igual una y otra vez.
+        self.assertEqual([], f(["scripts/puente"], ["scripts/puente/temporales_propios.py",
+                                                    "scripts/enjambre/guardia_disco.py"]))
+        self.assertEqual([], f(["src/lib/malla"], ["src/lib/malla/nfc-malla.ts"]))
+        self.assertEqual([], f(["src/app/api/spotify"], ["src/app/api/spotify/connect/route.ts"]))
+
+    def test_carpeta_declarada_con_barra_final(self):
+        self.assertEqual([], f(["src/lib/malla/"], ["src/lib/malla/x.ts"]))
+        self.assertEqual([], f(["./src/lib/malla/"], ["src/lib/malla/sub/y.ts"]))
+
+    def test_una_carpeta_sin_nada_tocado_dentro_sigue_faltando(self):
+        # El mismo prefijo FUERA de la carpeta no la cumple: «src/lib/mallas.ts» no es «src/lib/malla/…».
+        self.assertEqual(["src/lib/malla"],
+                         f(["src/lib/malla"], ["src/lib/mallas.ts", "src/lib/malla-vieja/x.ts"]))
+
 
 if __name__ == "__main__":
     unittest.main()

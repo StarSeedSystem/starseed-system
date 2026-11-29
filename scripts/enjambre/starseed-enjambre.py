@@ -5190,14 +5190,28 @@ def archivos_declarados_sin_tocar(declarados, tocados):
     y no sabe que se habia pedido. Un agente que no toca NI UNO de los archivos que el
     mismo encargo declara no ha hecho la tarea, y eso se comprueba con `git`, sin
     preguntarle a ningun modelo y sin gastar un centimo.
+
+    (SUP1129A, 29-11) Un declarado puede ser una CARPETA escrita sin «/» final: la cola
+    pedia `scripts/puente` (MNT1128A), `src/lib/malla` (NFC1126E-d2) o `src/app/api/spotify`
+    (NFC1126Ms). Se cumple con cualquier archivo tocado dentro. Antes se comparaba la cadena
+    exacta, y la puerta tumbaba con «no toco NINGUNO» trabajo hecho dentro de la carpeta
+    (MNT1128A toco siete archivos de scripts/puente); el revisor la reabria y volvia a caer,
+    con Claude Opus y Sonnet entre los intentos.
     """
     if not declarados:
         return []
     limpios = {str(t).strip().lstrip("./") for t in tocados if str(t).strip()}
+
+    def _tocado(d):
+        if d in limpios:
+            return True
+        carpeta = d.rstrip("/") + "/"
+        return any(t.startswith(carpeta) for t in limpios)
+
     return [
         d
         for d in (str(x).strip().lstrip("./") for x in declarados)
-        if d and d not in limpios
+        if d and not _tocado(d)
     ]
 
 
@@ -5894,15 +5908,32 @@ def alcance_tarea(t, wt):
     def _en_carpeta_pedida(ruta):
         return any(ruta == c or ruta.startswith(c + "/") for c in carpetas)
 
-    # Un pedido de archivo falta si no está tocado ni cae dentro de una carpeta pedida.
-    faltan = [p for p in pedidos if p not in tocados and not _en_carpeta_pedida(p)]
+    # (SUP1129A, 29-11) Un pedido sin «/» final también puede ser una carpeta (`src/lib/malla`,
+    # `scripts/puente`): se cumple si se tocó algo dentro, y lo de dentro no cuenta como extra.
+    # Antes salía «TAREA INCOMPLETA: faltan src/lib/malla» en cada intento de NFC1126E-d2.
+    def _dentro_de_un_pedido(ruta):
+        return any(ruta.startswith(p + "/") for p in pedidos)
+
+    # Un pedido de archivo falta si no está tocado, ni cae dentro de una carpeta pedida, ni
+    # tiene nada tocado dentro (era una carpeta).
+    faltan = [
+        p
+        for p in pedidos
+        if p not in tocados
+        and not _en_carpeta_pedida(p)
+        and not any(t.startswith(p + "/") for t in tocados)
+    ]
     # Una carpeta pedida falta si ningún tocado vive dentro de ella.
     faltan += [
         c for c in carpetas if not any(t == c or t.startswith(c + "/") for t in tocados)
     ]
     # extra: tocados fuera de todo lo pedido (archivo o carpeta), en orden determinista.
     pedidos_todos = set(pedidos) | set(carpetas)
-    extra = [t for t in tocados if t not in pedidos_todos and not _en_carpeta_pedida(t)]
+    extra = [
+        t
+        for t in tocados
+        if t not in pedidos_todos and not _en_carpeta_pedida(t) and not _dentro_de_un_pedido(t)
+    ]
     return {"pedidos": orden, "tocados": tocados, "faltan": faltan, "extra": extra}
 
 
