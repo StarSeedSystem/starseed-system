@@ -5,7 +5,8 @@
 Aparatos: mac (MaggaBook), maggabox (Maggabox, Linux), tableta (Maggaboard), telefono (Maggaphone).
 Bloques: B1 enlace por antena (por par), B2 mensajes de malla, B3 archivos, B4 control y B5 llamadas
 (estos cuatro, en cada dirección origen→destino). Los criterios reutilizan el vocabulario del registro real
-de la 1118 (enlaces.log y control-neuronas.log).
+de la 1118 (enlaces.log y control-neuronas.log). En B4 solo se exige lo que
+queda registrado de verdad; lo que necesita el control-neuronas.log (`debe_nativo`) se anota «no medido» si la fuente es el espejo.
 
 Cada prueba lleva `manos`: {persona: [...], direccion: [órdenes sin manos]}. Hoy la dirección solo puede
 lanzar sin manos la orden `prueba-control` (B1 y B4); mensajes, archivos y llamadas no tienen orden
@@ -26,6 +27,7 @@ APARATOS = ("mac", "maggabox", "tableta", "telefono")
 NOMBRE = {"mac": "MaggaBook", "maggabox": "Maggabox", "tableta": "Maggaboard", "telefono": "Maggaphone"}
 CODIGO = {"mac": "MB", "maggabox": "MX", "tableta": "TB", "telefono": "TF"}
 BLE_CAPAZ = ("mac", "tableta", "telefono")  # la Maggabox no se prueba por Bluetooth
+ANDROID = ("tableta", "telefono")  # su control-neuronas.log no llega a la Mac: solo el espejo
 ANTENA_ID = {"ble": "BLE", "wifi": "WIFI", "malla": "MALLA"}
 DURACION_MS = 15_000
 
@@ -69,11 +71,29 @@ def _criterios_direccional(bloque: str, o: str, d: str) -> dict[str, dict[str, l
             d: {"debe": [r"archivo.*recibido", r"archivo.*verificado"], "no_debe": [r"archivo.*fallo"]},
         }
     if bloque == "B4":
-        sin_rechazo = [r"\"ev\":\"sesion-rechazada\".*motivo=(sin-indicador-nativo|pausa-local)"]
-        return {
-            o: {"debe": [r"control-sesion.*inicio de=\S+ nivel=(controlar|ver) alcance=(total|protegido)", r"\"ev\":\"orden\".*resultado=autorizada"], "no_debe": sin_rechazo},
-            d: {"debe": [r"\"ev\":\"sesion-abierta\".*nivel=(controlar|ver) alcance=(total|protegido)", r"\"ev\":\"orden\".*resultado=autorizada"], "no_debe": sin_rechazo},
-        }
+        # Solo lo que de verdad queda registrado (comprobado en enlaces.log y control-neuronas.log reales):
+        #  · aparato que CONTROLA: la línea de cierre `prueba-control fin … resultado=ok` del ejecutor (en su propio
+        #    registro o en el espejo de la Mac) o `prueba-control fin id=<orden> ok=true` del actor, y nada de
+        #    `prueba-fin … resultado=fallo`;
+        #  · aparato Android CONTROLADO: `control-aviso … estado=abierta` y `control-sesion · inicio de=…` (nativa),
+        #    que sí llegan por el espejo;
+        #  · Mac o Maggabox CONTROLADAS: `"ev":"sesion-abierta"` del control-neuronas.log (el JSON lleva `detalle` ANTES
+        #    de `ev`). Va en `debe_nativo`: con otra fuente que local o ssh se anota «no medido», nunca fallo.
+        sin_rechazo = [r"motivo=(sin-indicador-nativo|pausa-local)[^\n]*\"ev\":\"sesion-rechazada\""]
+        cierre = r"prueba-control fin id=\S+ (destino=\S+ dur=\d+ resultado=ok|ok=true)"
+        controla = {"debe": [cierre], "no_debe": [r"prueba-fin id=\S+ resultado=fallo"]}
+        if d in ANDROID:
+            controlado: dict[str, list[str]] = {
+                "debe": [r"control-aviso .*estado=abierta", r"control-sesion · inicio de=\S+ nivel=(controlar|ver)"],
+                "no_debe": sin_rechazo,
+            }
+        else:
+            controlado = {
+                "debe": [],
+                "debe_nativo": [r"nivel=(controlar|ver) alcance=(total|protegido)[^\n]*\"ev\":\"sesion-abierta\""],
+                "no_debe": sin_rechazo,
+            }
+        return {o: controla, d: controlado}
     return {  # B5 llamadas
         o: {"debe": [r"llamada.*inicio", r"llamada.*(contestada|medio=(webrtc|enlace-datos))"], "no_debe": [r"llamada.*fin.*sin-enlace"]},
         d: {"debe": [r"llamada.*(senal-recibida|contestada)", r"llamada.*medio=(webrtc|enlace-datos)"], "no_debe": [r"llamada.*fin.*sin-enlace"]},

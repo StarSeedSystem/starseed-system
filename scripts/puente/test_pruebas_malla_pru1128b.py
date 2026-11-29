@@ -267,11 +267,11 @@ def test_empezar_publica_solo_lo_de_la_persona_y_lanza_el_resto(tmp_path, monkey
     assert PM.main(["empezar", "B4-MB-MX"]) == 0
     orden = _orden_escrita()
     assert orden["tipo"] == "prueba-control" and orden["origen"] == ID_MAC and orden["destino"] == ID_BOX
-    assert orden["id"] == "B4-MB-MX-ctl" and orden["fuente"] == "malla" and orden["duracion_ms"] == 15000
+    assert re.fullmatch(r"B4-MB-MX-\d{6}", orden["id"]) and orden["fuente"] == "malla" and orden["duracion_ms"] == 15000
     assert "Acepta al controlador" in publicados[0] and "lanzada sin manos" in publicados[0]
     assert "prueba-control de" not in publicados[0]  # lo automático no se le pide a la persona
     registro = (tmp_path / "pruebas" / "registro.jsonl").read_text(encoding="utf-8")
-    assert '"id":"B4-MB-MX"' in registro and "-ctl" not in registro  # solo el inicio de la prueba, no de la orden
+    assert '"id":"B4-MB-MX"' in registro and orden["id"] not in registro  # solo el inicio de la prueba, no de la orden
 
 
 def test_empezar_no_lanza_hacia_un_aparato_sin_id_y_lo_dice(tmp_path, monkeypatch, capsys):
@@ -303,20 +303,23 @@ def test_correr_punta_a_punta_empezar_lanzar_recoger_evaluar_y_cerrar(tmp_path, 
     pruebas = _preparar(tmp_path, monkeypatch, {"pruebas": [PRUEBA_B4]})
     caja = _EjecutorVivo()
     monkeypatch.setattr(PM, "EJECUTOR_SSH", caja)
-    resultado = PM.BANCO_DIR / "B4-MB-MX-ctl.resultado.json"
+    visto: list[str] = []
 
     def actor(_s):
         """La app de la Mac contesta la orden: deja el .resultado.json y la línea final en su registro."""
-        if (PM.BANCO_DIR / "orden.json").exists() and not resultado.exists():
+        if (PM.BANCO_DIR / "orden.json").exists() and not visto:
+            oid = _orden_escrita()["id"]
+            visto.append(oid)
+            resultado = PM.BANCO_DIR / f"{oid}.resultado.json"
             caja.hora = _ahora_iso()
             resultado.write_text(json.dumps({"ok": True, "motivo": "control cerrado"}), encoding="utf-8")
             with (tmp_path / "maclogs" / "enlaces.log").open("a", encoding="utf-8") as f:
-                f.write(f"{_ahora_iso()} web x · llamada · prueba-control fin id=B4-MB-MX-ctl ok=true resultado=ok\n")
+                f.write(f"{_ahora_iso()} web x · llamada · prueba-control fin id={oid} ok=true resultado=ok\n")
 
     monkeypatch.setattr(PM.time, "sleep", actor)
     rc = PM.main(["correr", "B4-MB-MX", "--espera", "5", "--margen", "0"])
     salida = capsys.readouterr().out
-    assert "B4-MB-MX-ctl: ok control cerrado" in salida
+    assert f"{visto[0]}: ok control cerrado" in salida
     assert "mac: " in salida and "fuente local" in salida and "maggabox:" in salida and "fuente ssh" in salida
     assert "Resultado global: ok" in salida and rc == 0  # mac cumple «prueba-control fin»; maggabox, «llamada»
     fin = [json.loads(x) for x in (pruebas / "registro.jsonl").read_text(encoding="utf-8").splitlines() if '"fin"' in x]
@@ -329,13 +332,16 @@ def test_correr_sin_acceso_a_la_caja_cierra_en_parcial_no_en_fallo(tmp_path, mon
     pruebas = _preparar(tmp_path, monkeypatch, {"pruebas": [PRUEBA_B4]})
     monkeypatch.setattr(PM, "EJECUTOR_SSH", _Ejecutor("", 255, "no route"))
     (tmp_path / "maclogs" / "enlaces.log").write_text("", encoding="utf-8")
-    resultado = PM.BANCO_DIR / "B4-MB-MX-ctl.resultado.json"
+    visto: list[str] = []
 
     def actor(_s):
-        if (PM.BANCO_DIR / "orden.json").exists() and not resultado.exists():
+        if (PM.BANCO_DIR / "orden.json").exists() and not visto:
+            oid = _orden_escrita()["id"]
+            visto.append(oid)
+            resultado = PM.BANCO_DIR / f"{oid}.resultado.json"
             resultado.write_text(json.dumps({"ok": True, "motivo": "ok"}), encoding="utf-8")
             with (tmp_path / "maclogs" / "enlaces.log").open("a", encoding="utf-8") as f:
-                f.write(f"{_ahora_iso()} web x prueba-control fin id=B4-MB-MX-ctl ok=true\n")
+                f.write(f"{_ahora_iso()} web x prueba-control fin id={oid} ok=true\n")
 
     monkeypatch.setattr(PM.time, "sleep", actor)
     assert PM.main(["correr", "B4-MB-MX", "--espera", "5", "--margen", "0"]) == 2
