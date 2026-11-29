@@ -1,0 +1,39 @@
+{
+ "ola": "nube-20261129",
+ "tareas": [
+  {
+   "ola": "ALM1118",
+   "id": "ALM1118N4",
+   "titulo": "Verificación de copia y plan de alivio",
+   "archivos": [
+    "src/lib/recursos/almacen-verificacion.ts",
+    "src/lib/recursos/__tests__/almacen-verificacion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Módulo puro: huellaDeCopia, copiaVerificada y planAlivio. La huella usa número de entradas, bytes y lista de SHA-256; copiaVerificada exige lectura y raíz igual. planAlivio solo acepta rutas de la lista blanca y rechaza secretos, .git, memoria y worktrees con cola activa. Sin any, ≤120 líneas por archivo, pruebas vitest de copia buena, copia truncada y ruta prohibida. No toques rutas ni código existente.",
+   "dependencias_ya_en_main": [
+    "ALM1118N3"
+   ]
+  },
+  {
+   "ola": "ALM1118",
+   "id": "ALM1118N6",
+   "titulo": "Lista cerrada de lo publicable",
+   "archivos": [
+    "src/lib/enjambre/publico-permitido.ts",
+    "src/lib/enjambre/__tests__/publico-permitido.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Módulo puro: esPublicable y motivoNoPublicable con la lista cerrada de §5. Exige ámbito publico, consentimiento, raíz y firma verificadas; rechaza secretos, claves, rutas, datos de otra cuenta, índices y ejecutables sin firma. Sin any, ≤120 líneas por archivo, pruebas vitest de cada familia prohibida y del caso permitido. No toques rutas ni código existente.",
+   "dependencias_ya_en_main": [
+    "ALM1118N3"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1129-121148.json": [
+   "ALM1118N4",
+   "ALM1118N6"
+  ]
+ }
+}
