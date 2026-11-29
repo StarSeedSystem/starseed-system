@@ -306,7 +306,7 @@ export function AparatoEnNeurona() {
           <div className="flex flex-wrap items-center gap-2">
             <span className="size-3 shrink-0 rounded-full ring-1 ring-white/40" style={{ backgroundColor: colorAparato || colorPorDefecto(thisDeviceId() || "aparato") }} aria-hidden />
             <label htmlFor="nombre-aparato" className="text-xs text-muted-foreground">Nombre de este aparato</label>
-            <Input id="nombre-aparato" value={nombre} maxLength={60} onChange={(e) => setNombre(e.target.value)} placeholder="Por ejemplo: Móvil de bolsillo" className="h-8 max-w-xs" />
+            <Input id="nombre-aparato" value={nombre} maxLength={60} onChange={(e) => setNombre(e.target.value)} placeholder="Por ejemplo: Móvil de Maggasukha" className="h-8 max-w-xs" />
             <label htmlFor="id-unico-aparato-panel" className="text-xs text-muted-foreground">ID único</label>
             <Input id="id-unico-aparato-panel" value={idUnico} maxLength={40} onChange={(e) => setIdUnico(e.target.value)} placeholder="ej. maggapixel-01" className="h-8 max-w-[11rem] font-mono text-xs" />
           </div>

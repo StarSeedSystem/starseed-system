@@ -73,6 +73,13 @@ describe("AparatoEnNeurona", () => {
     await waitFor(() => expect(mover).toHaveBeenCalledWith(MOVIL, undefined));
   });
 
+  it("el ejemplo de cómo nombrar este aparato llama Maggasukha a la persona, no «Alex»", async () => {
+    pintar();
+    const campo = await screen.findByLabelText("Nombre de este aparato");
+    expect(campo).toHaveAttribute("placeholder", "Por ejemplo: Móvil de Maggasukha");
+    expect(campo.getAttribute("placeholder")).not.toMatch(/alex/i);
+  });
+
   it("desvincular está desactivado cuando el aparato es el único de su neurona", async () => {
     pintar();
     await screen.findByText(/Neurona de este aparato/);
