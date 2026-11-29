@@ -12,6 +12,108 @@
 
 #![allow(dead_code)]
 
+/// Extrae todos los pares (vendedor, dispositivo) PCI del texto.
+/// Acepta dos formatos:
+///   - `PCI_ID=vvvv:dddd` (uevent de /sys/class/drm), prefijo case-insensitive
+///   - `[vvvv:dddd]` (salida de lspci -nn)
+/// Los valores son hexadecimales, mayúsculas o minúsculas.
+pub fn ids_pci(texto: &str) -> Vec<(u16, u16)> {
+    let mut ids = Vec::new();
+    const PCI_ID_PREFIX: &str = "PCI_ID=";
+    for line in texto.lines() {
+        // Buscar PCI_ID=vvvv:dddd (case-insensitive prefix)
+        let line_lower = line.to_ascii_lowercase();
+        if let Some(_rest_lower) = line_lower.strip_prefix("pci_id=") {
+            // Usar la longitud del prefijo original (7) para cortar la línea original
+            let rest = &line[PCI_ID_PREFIX.len()..];
+            if let Some((v_str, d_str)) = rest.split_once(':') {
+                if let (Ok(v), Ok(d)) = (u16::from_str_radix(v_str, 16), u16::from_str_radix(d_str, 16)) {
+                    ids.push((v, d));
+                }
+            }
+        }
+        // Buscar [vvvv:dddd] en cualquier parte de la línea (lspci -nn)
+        let mut start = 0;
+        while let Some(open) = line[start..].find('[') {
+            let abs_open = start + open;
+            if let Some(close) = line[abs_open..].find(']') {
+                let abs_close = abs_open + close;
+                let inside = &line[abs_open + 1..abs_close];
+                if let Some((v_str, d_str)) = inside.split_once(':') {
+                    if let (Ok(v), Ok(d)) = (u16::from_str_radix(v_str, 16), u16::from_str_radix(d_str, 16)) {
+                        ids.push((v, d));
+                    }
+                }
+                start = abs_close + 1;
+            } else {
+                break;
+            }
+        }
+    }
+    ids
+}
+
+/// Tabla de IDs de dispositivo Intel (vendedor 0x8086) clasificados por generación.
+/// ANTIGUA = hasta Ivy Bridge incluida.
+/// MODERNA = Haswell en adelante.
+/// Un ID de Intel que no está en la tabla → Desconocida (nunca Moderna por descarte).
+const INTEL_ANTIGUA_IDS: &[(u16, u16)] = &[
+    // Ironlake (1ª gen Core, 2010)
+    (0x0042, 0x0042),
+    (0x0046, 0x0046),
+    // Sandy Bridge (2ª gen, 2011) — 0x0102..=0x0126
+    (0x0102, 0x0126),
+    // Ivy Bridge (3ª gen, 2012) — 0x0152..=0x016A
+    (0x0152, 0x016A),
+    // GMA viejas (pre-Core)
+    (0x2562, 0x2E92),
+    (0x3577, 0x3577),
+    (0x3582, 0x3582),
+    (0xA001, 0xA012),
+    // Bay Trail / Valley View (2013, arquitectónicamente pre-Haswell)
+    (0x0F30, 0x0F33),
+];
+
+const INTEL_MODERNA_IDS: &[(u16, u16)] = &[
+    // Haswell (4ª gen, 2013) — 0x04xx, 0x0Axx, 0x0Cxx, 0x0Dxx
+    (0x0400, 0x04FF),
+    (0x0A00, 0x0AFF),
+    (0x0C00, 0x0CFF),
+    (0x0D00, 0x0DFF),
+    // Broadwell (5ª gen, 2014) — 0x16xx
+    (0x1600, 0x16FF),
+    // Skylake (6ª gen, 2015) — 0x19xx
+    (0x1900, 0x19FF),
+    // Kaby Lake (7ª gen, 2016) — 0x59xx
+    (0x5900, 0x59FF),
+    // Coffee Lake (8ª/9ª gen, 2017) — 0x3Exx, 0x9Bxx, 0x8Axx, 0x9Axx
+    (0x3E00, 0x3EFF),
+    (0x9B00, 0x9BFF),
+    (0x8A00, 0x8AFF),
+    (0x9A00, 0x9AFF),
+    // Comet Lake / Rocket Lake / Tiger Lake / Alder Lake / Raptor Lake — 0x46xx, 0xA7xx, 0x56xx, 0x7Dxx, 0x64xx
+    (0x4600, 0x46FF),
+    (0xA700, 0xA7FF),
+    (0x5600, 0x56FF),
+    (0x7D00, 0x7DFF),
+    (0x6400, 0x64FF),
+];
+
+/// Clasifica un ID de dispositivo Intel (vendedor 0x8086) según la tabla de rangos.
+fn clasificar_intel_por_id(dispositivo: u16) -> TipoGpu {
+    for &(ini, fin) in INTEL_ANTIGUA_IDS {
+        if dispositivo >= ini && dispositivo <= fin {
+            return TipoGpu::Antigua;
+        }
+    }
+    for &(ini, fin) in INTEL_MODERNA_IDS {
+        if dispositivo >= ini && dispositivo <= fin {
+            return TipoGpu::Moderna;
+        }
+    }
+    TipoGpu::Desconocida
+}
+
 /// GPU conocidas que NO necesitan DMABUF desactivado (modernas, a partir de ~2015).
 /// Si la GPU NO está en esta lista y se puede identificar, se considera «vieja».
 const GPU_MODERNAS: &[&str] = &[
@@ -103,6 +205,16 @@ pub enum TipoGpu {
 /// Decide si la GPU es moderna, antigua o desconocida a partir del texto bruto de /sys/class/drm o lspci.
 /// `texto` puede venir de `std::fs::read_to_string("/sys/class/drm/.../device/uevent")` o de `lspci -nn`.
 pub fn detectar_tipo_gpu(texto: &str) -> TipoGpu {
+    // 1) Primero: IDs PCI (más fiables que nombres comerciales).
+    for (vendedor, dispositivo) in ids_pci(texto) {
+        if vendedor == 0x8086 {
+            // Intel: clasificar por ID de dispositivo según tabla de rangos.
+            return clasificar_intel_por_id(dispositivo);
+        }
+        // AMD (0x1002) y NVIDIA (0x10DE) se siguen clasificando por nombre más abajo.
+    }
+
+    // 2) Segundo: nombres comerciales (comportamiento original).
     let t = texto.to_lowercase();
 
     // Primero: buscar coincidencias claras de GPU modernas.
@@ -441,5 +553,72 @@ mod pruebas {
     fn mayusculas_y_espacios_no_importan() {
         assert_eq!(decidir_sin_pantalla(&["DISCONNECTED\n"]), Some(true));
         assert_eq!(decidir_sin_pantalla(&[" Connected \n"]), Some(false));
+    }
+
+    #[test]
+    fn ids_pci_extrae_formato_uevent() {
+        let txt = "DRIVER=i915\nPCI_ID=8086:0166\nPCI_SUBSYS_ID=1028:0706\n";
+        let ids = ids_pci(txt);
+        assert_eq!(ids, vec![(0x8086, 0x0166)]);
+    }
+
+    #[test]
+    fn ids_pci_extrae_formato_lspci() {
+        let txt = "00:02.0 VGA compatible controller [0300]: Intel Corporation HD Graphics 4000 [8086:0166]";
+        let ids = ids_pci(txt);
+        assert_eq!(ids, vec![(0x8086, 0x0166)]);
+    }
+
+    #[test]
+    fn ids_pci_extrae_varios() {
+        let txt = "PCI_ID=8086:0126\n01:00.0 3D controller [0302]: NVIDIA Corporation GP107M [GeForce GTX 1050 Mobile] [10de:1c8d]";
+        let ids = ids_pci(txt);
+        assert_eq!(ids, vec![(0x8086, 0x0126), (0x10de, 0x1c8d)]);
+    }
+
+    #[test]
+    fn ids_pci_case_insensitive() {
+        let txt = "PCI_ID=8086:1912\npci_id=1002:67df\n[8086:0126]";
+        let ids = ids_pci(txt);
+        assert_eq!(ids, vec![(0x8086, 0x1912), (0x1002, 0x67df), (0x8086, 0x0126)]);
+    }
+
+    #[test]
+    fn gpu_intel_limite_sandy_bridge_0126_antigua() {
+        // 0x0126 = Sandy Bridge (HD 3000) → Antigua
+        let txt = "PCI_ID=8086:0126";
+        assert_eq!(detectar_tipo_gpu(txt), TipoGpu::Antigua);
+    }
+
+    #[test]
+    fn gpu_intel_limite_ivy_bridge_016a_antigua() {
+        // 0x016A = Ivy Bridge (HD 4000 upper) → Antigua
+        let txt = "PCI_ID=8086:016A";
+        assert_eq!(detectar_tipo_gpu(txt), TipoGpu::Antigua);
+    }
+
+    #[test]
+    fn gpu_intel_limite_haswell_0402_moderna() {
+        // 0x0402 = Haswell (HD 4600) → Moderna
+        let txt = "PCI_ID=8086:0402";
+        assert_eq!(detectar_tipo_gpu(txt), TipoGpu::Moderna);
+    }
+
+    #[test]
+    fn gpu_intel_fuera_de_tabla_desconocida() {
+        // 0xFFFF = ID inventado fuera de cualquier rango → Desconocida
+        let txt = "PCI_ID=8086:FFFF";
+        assert_eq!(detectar_tipo_gpu(txt), TipoGpu::Desconocida);
+    }
+
+    #[test]
+    fn gpu_dos_gpus_intel_antigua_mas_nvidia_moderna() {
+        // Intel HD 3000 (antigua) + NVIDIA GTX 1050 (moderna)
+        // El orden de prioridad: IDs primero (Intel antigua), luego nombres (NVIDIA moderna).
+        // Como el código actual con nombres daría Moderna (GTX 10xx está en GPU_MODERNAS),
+        // y los IDs dan Antigua (Intel 0x0126), el primer ID Intel gana → Antigua.
+        // Si se invierte el orden en el texto, sigue ganando el primer ID Intel.
+        let txt = "PCI_ID=8086:0126\n01:00.0 VGA compatible controller: NVIDIA Corporation GP107 [GeForce GTX 1050] [10de:1c81]";
+        assert_eq!(detectar_tipo_gpu(txt), TipoGpu::Antigua);
     }
 }
