@@ -8,8 +8,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Check, Link2Off, Pencil, Search, Settings, Wifi, WifiOff, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -40,7 +39,22 @@ export interface NeuronasListaProps {
   onArchivar: (ids: string[]) => void;
   /** Propone fusionar: abre fusionar-dialog.tsx con estas neuronas. */
   onFusionar: (ids: string[]) => void;
+  /** (DIR1128A) Abre los ajustes de la neurona; si falta, se usa `onAbrirFicha`. */
+  onAjustes?: (id: string) => void;
+  /** (DIR1128A) Guarda un nombre nuevo de neurona (el panel reutiliza `setNeuronName`). */
+  onRenombrar?: (id: string, nombre: string) => void;
+  /** (DIR1128A) Desvincula un aparato de su neurona; solo se ofrece con dos o más. */
+  onDesvincularAparato?: (neuronaId: string, aparatoId: string) => void;
 }
+
+const NOMBRE_TIPO: Record<string, string> = {
+  desktop: "Escritorio",
+  laptop: "Portátil",
+  mobile: "Móvil",
+  tablet: "Tableta",
+  server: "Servidor",
+  other: "Dispositivo",
+};
 
 /* ───────────── Lógica pura (sin red ni DOM) ───────────── */
 
@@ -111,7 +125,127 @@ const TEXTO_ACCION: Record<Accion, string> = {
 };
 const selectCls = "h-9 cursor-pointer rounded-lg border border-white/15 bg-black/30 px-2 text-sm text-white";
 
-export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarPermisos, onArchivar, onFusionar }: NeuronasListaProps) {
+interface TarjetaProps {
+  n: Neuron;
+  ahora: number;
+  elegida: boolean;
+  onAlternar: (id: string) => void;
+  onAbrirFicha: (id: string) => void;
+  onAjustes?: (id: string) => void;
+  onRenombrar?: (id: string, nombre: string) => void;
+  onDesvincularAparato?: (neuronaId: string, aparatoId: string) => void;
+}
+
+function TarjetaNeurona({ n, ahora, elegida, onAlternar, onAbrirFicha, onAjustes, onRenombrar, onDesvincularAparato }: TarjetaProps) {
+  const [renombrando, setRenombrando] = useState(false);
+  const [borrador, setBorrador] = useState(n.name);
+  const aparatos = aparatosDe(n.capabilities);
+  const vivo = n.online === true;
+  const esEste = n.isThisDevice === true;
+  const abrirAjustes = () => (onAjustes ?? onAbrirFicha)(n.id);
+
+  const guardarNombre = () => {
+    const limpio = borrador.replace(/\s+/g, " ").trim().slice(0, 60);
+    if (limpio && limpio !== n.name) onRenombrar?.(n.id, limpio);
+    setRenombrando(false);
+  };
+
+  return (
+    <li
+      data-testid="neurona-item"
+      className="flex h-full flex-col gap-3 rounded-2xl border bg-white/[0.04] p-3 transition-colors duration-200 hover:border-white/25 motion-reduce:transition-none"
+      style={{ borderColor: esEste ? "rgba(16,185,129,0.4)" : "rgba(255,255,255,0.1)" }}
+    >
+      <div className="flex items-start gap-2">
+        <Checkbox
+          checked={elegida}
+          onCheckedChange={() => onAlternar(n.id)}
+          aria-label={`Elegir ${n.name}`}
+          className="mt-1 shrink-0"
+        />
+        <div className="min-w-0 flex-1">
+          {renombrando ? (
+            <form
+              className="flex flex-wrap items-center gap-1.5"
+              onSubmit={(e) => { e.preventDefault(); guardarNombre(); }}
+            >
+              <Input
+                value={borrador}
+                onChange={(e) => setBorrador(e.target.value)}
+                maxLength={60}
+                autoFocus
+                aria-label={`Nuevo nombre para ${n.name}`}
+                className="h-10 min-w-0 flex-1"
+              />
+              <Button type="submit" size="sm" variant="outline" className="h-10 min-w-10 cursor-pointer px-2" aria-label="Guardar nombre">
+                <Check className="h-4 w-4" aria-hidden />
+              </Button>
+              <Button type="button" size="sm" variant="ghost" className="h-10 min-w-10 cursor-pointer px-2" aria-label="Cancelar renombrado" onClick={() => { setBorrador(n.name); setRenombrando(false); }}>
+                <X className="h-4 w-4" aria-hidden />
+              </Button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onAbrirFicha(n.id)}
+              className="block w-full cursor-pointer rounded text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-300/70"
+            >
+              <span data-testid="neurona-nombre" className="block break-words text-sm font-semibold leading-snug text-white">{n.name}</span>
+            </button>
+          )}
+          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-white/60">
+            <span className={vivo ? "inline-flex items-center gap-1 text-emerald-300" : "inline-flex items-center gap-1 text-white/50"}>
+              {vivo ? <Wifi className="h-3.5 w-3.5" aria-hidden /> : <WifiOff className="h-3.5 w-3.5" aria-hidden />}
+              {vivo ? "En línea" : "Desconectada"}
+            </span>
+            <span aria-hidden>·</span>
+            <span>{n.capabilities.platform || "Sistema sin dato"} · {NOMBRE_TIPO[n.kind] ?? "Dispositivo"}</span>
+            {esEste && <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-px text-[11px] font-medium text-emerald-200">Este aparato</span>}
+          </p>
+        </div>
+      </div>
+
+      <ul className="space-y-1.5" aria-label={`Aparatos de ${n.name}`}>
+        {aparatos.length === 0 && <li className="text-[11px] text-white/50">Sin aparatos registrados todavía.</li>}
+        {aparatos.map((ap) => {
+          const sync = estadoSyncAparato(ap, { ahora, presente: vivo });
+          const color = colorAparatoDe(ap);
+          const idUnico = ap.idUnico || idUnicoPorDefecto(ap);
+          const detalle = [ap.equipo, ap.so].filter(Boolean).join(" · ") || "Sin modelo ni sistema";
+          return (
+            <li key={ap.id} data-testid="aparato-fila" className="rounded-xl border border-white/10 bg-black/25 p-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="size-2.5 shrink-0 rounded-full ring-1 ring-white/25" style={{ backgroundColor: color }} aria-hidden />
+                <span className="min-w-0 break-words text-[12px] font-medium text-white/90">{ap.nombre}</span>
+                <span className="rounded border border-white/15 bg-black/30 px-1.5 py-px font-mono text-[11px] text-white/75">@{idUnico}</span>
+              </div>
+              <p className="mt-0.5 break-words text-[11px] text-white/55">{detalle}</p>
+              <p className="mt-0.5 text-[11px] font-medium" style={{ color }} data-testid="aparato-sync">{sync.etiqueta}</p>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
+        <Button type="button" size="sm" variant="outline" className="h-10 cursor-pointer gap-1.5 border-white/15 text-xs" onClick={abrirAjustes}>
+          <Settings className="h-4 w-4" aria-hidden /> Ajustes
+        </Button>
+        {onRenombrar && (
+          <Button type="button" size="sm" variant="outline" className="h-10 cursor-pointer gap-1.5 border-white/15 text-xs" onClick={() => { setBorrador(n.name); setRenombrando(true); }}>
+            <Pencil className="h-4 w-4" aria-hidden /> Renombrar
+          </Button>
+        )}
+        {aparatos.length > 1 && onDesvincularAparato && (
+          <Button type="button" size="sm" variant="outline" className="h-10 cursor-pointer gap-1.5 border-amber-400/25 text-xs text-amber-100" onClick={() => onDesvincularAparato(n.id, aparatos[0].id)}>
+            <Link2Off className="h-4 w-4" aria-hidden /> Desvincular aparato
+          </Button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarPermisos, onArchivar, onFusionar, onAjustes, onRenombrar, onDesvincularAparato }: NeuronasListaProps) {
   const [q, setQ] = useState("");
   const [filtro, setFiltro] = useState<FiltroNeuronas>("todas");
   const [grupo, setGrupo] = useState<AgruparPor>("ninguno");
