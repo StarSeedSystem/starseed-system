@@ -51,7 +51,7 @@ def test_leer_preferencias_acepta_lista_y_convierte_a_dict(tmp_path, monkeypatch
 def test_leer_preferencias_acepta_dict_normal(tmp_path, monkeypatch):
     """_leer_preferencias sigue funcionando con dict normal."""
     prefs_file = tmp_path / "preferencias.json"
-    dict_prefs = {"nombre": "Alex", "tono": "formal"}
+    dict_prefs = {"nombre": "Maggasukha", "tono": "formal"}
     prefs_file.write_text(json.dumps(dict_prefs, ensure_ascii=False))
     
     monkeypatch.setattr(mod, "PREFERENCIAS", str(prefs_file))
