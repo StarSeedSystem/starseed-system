@@ -1,0 +1,38 @@
+{
+ "ola": "nube-20261129",
+ "tareas": [
+  {
+   "id": "MV1125T",
+   "ola": "multiverso-1125",
+   "titulo": "Multiverso 5D: unir todas las plantillas y los recorridos guiados de Astraura",
+   "archivos": [
+    "src/lib/ramas4d/plantillas/todas.ts",
+    "src/components/multiverso/multiverso-5d.tsx",
+    "src/components/multiverso/recorrido-astraura.tsx",
+    "src/components/multiverso/__tests__/recorrido-astraura.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). Registra en todas.ts Política, Cultura, IA, Creación y MetaGenesis y añade sus fuentes al multiverso. recorrido-astraura.tsx: «explícame esta galaxia» y recorridos guiados (vuelo de cámara por pasos con texto) usando la IA de Astraura que ya existe en el OS; si no hay IA disponible, recorrido sin texto generado. Pruebas.",
+   "prioridad": 74,
+   "revisor_quitadas": [
+    "MV1125M",
+    "MV1125N",
+    "MV1125O",
+    "MV1125Q",
+    "MV1125Z"
+   ],
+   "dependencias_ya_en_main": [
+    "MV1125S-d2",
+    "MV1125P",
+    "MV1125R2",
+    "MV1125R3",
+    "MV1125ZA"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-233708.json": [
+   "MV1125T"
+  ]
+ }
+}
