@@ -265,13 +265,13 @@ describe("oferta · creación: apagada por defecto y validaciones", () => {
   });
 
   it("sanea ambito inválido a privada", () => {
-    expect(crearOfertaAlmacen({ ambito: "inventado" }).ambito).toBe("privada");
-    expect(crearOfertaAlmacen({ ambito: "" }).ambito).toBe("privada");
+    expect(crearOfertaAlmacen({ ambito: "inventado" as any }).ambito).toBe("privada");
+    expect(crearOfertaAlmacen({ ambito: "" as any }).ambito).toBe("privada");
   });
 
   it("sanea cuando inválido a siempre", () => {
-    expect(crearOfertaAlmacen({ cuando: "inventado" }).cuando).toBe("siempre");
-    expect(crearOfertaAlmacen({ cuando: "" }).cuando).toBe("siempre");
+    expect(crearOfertaAlmacen({ cuando: "inventado" as any }).cuando).toBe("siempre");
+    expect(crearOfertaAlmacen({ cuando: "" as any }).cuando).toBe("siempre");
   });
 
   it("recorta bytesOfrecidos a topeBytes y sanea negativos/NaN", () => {
