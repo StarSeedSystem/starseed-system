@@ -6,7 +6,8 @@
  * · Cada cabecera es un botón con `aria-expanded` / `aria-controls`; el contenido es una región con su título.
  * · El orden se cambia con «Subir» / «Bajar» (también Alt+↑ / Alt+↓ sobre la cabecera) o arrastrando el asa.
  * · Orden y abiertas se guardan por aparato bajo `clave` (localStorage con try/catch) y «Restablecer orden» lo deshace.
- * · El contenido plegado sigue montado con `hidden`: nada se pierde ni se vuelve a cargar al abrir.
+ * · El contenido plegado sigue montado con `hidden`: nada se pierde ni se vuelve a cargar al abrir. Las vistas pesadas
+ *   (`montarAlAbrir`) no se montan hasta la primera vez que se abren. `abrir` abre una sección desde fuera.
  * La usan «Control entre mis neuronas» y «Cerebros».
  */
 
@@ -27,6 +28,8 @@ export interface SeccionAcomodable {
     abiertaPorDefecto?: boolean;
     contenido: ReactNode;
     testId?: string;
+    /** Montar el contenido solo la primera vez que se abre (vistas pesadas: 3D, listas grandes). Por defecto, siempre montado. */
+    montarAlAbrir?: boolean;
 }
 
 export interface PropsSeccionesAcomodables {
@@ -40,9 +43,11 @@ export interface PropsSeccionesAcomodables {
     almacen?: Almacen | null;
     /** Nivel de los títulos de sección (por defecto h3). */
     nivel?: 2 | 3 | 4;
+    /** Abre (y lleva a la vista) la sección `id` cada vez que cambia `n` (p. ej. al pedir los ajustes de una neurona). */
+    abrir?: { id: string; n: number } | null;
 }
 
-export function SeccionesAcomodables({ clave, secciones, etiqueta, className, almacen, nivel = 3 }: PropsSeccionesAcomodables) {
+export function SeccionesAcomodables({ clave, secciones, etiqueta, className, almacen, nivel = 3, abrir }: PropsSeccionesAcomodables) {
     const base = useId();
     const idsPorDefecto = useMemo(() => secciones.map((s) => s.id), [secciones]);
     const firmaIds = idsPorDefecto.join("|");
@@ -51,6 +56,8 @@ export function SeccionesAcomodables({ clave, secciones, etiqueta, className, al
     const [arrastrando, setArrastrando] = useState<string | null>(null);
     const [sobre, setSobre] = useState<string | null>(null);
     const [anuncio, setAnuncio] = useState("");
+    // Secciones con `montarAlAbrir` que ya se abrieron alguna vez: se quedan montadas (no se recargan al plegar).
+    const [montadas, setMontadas] = useState<Record<string, boolean>>({});
     const H = `h${nivel}` as "h2" | "h3" | "h4";
 
     // Se lee después de montar (así el servidor y el primer pintado coinciden). Sin `almacen`, localStorage.
@@ -65,6 +72,32 @@ export function SeccionesAcomodables({ clave, secciones, etiqueta, className, al
     const orden = useMemo(() => normalizarOrden(ordenGuardado ?? idsPorDefecto, idsPorDefecto), [ordenGuardado, firmaIds]); // eslint-disable-line react-hooks/exhaustive-deps
     const porId = useMemo(() => new Map(secciones.map((s) => [s.id, s])), [secciones]);
     const estaAbierta = useCallback((s: SeccionAcomodable) => abiertas[s.id] ?? s.abiertaPorDefecto ?? true, [abiertas]);
+
+    // Lo que se abre una vez (con `montarAlAbrir`) se queda montado aunque luego se pliegue.
+    useEffect(() => {
+        const nuevas = secciones.filter((s) => s.montarAlAbrir && estaAbierta(s) && !montadas[s.id]);
+        if (nuevas.length) setMontadas((m) => ({ ...m, ...Object.fromEntries(nuevas.map((s) => [s.id, true])) }));
+    }, [secciones, estaAbierta, montadas]);
+
+    // Apertura pedida desde fuera: abre la sección, la guarda abierta y la lleva a la vista.
+    useEffect(() => {
+        if (!abrir) return;
+        setAbiertas((prev) => {
+            if (prev[abrir.id] === true) return prev;
+            const nuevas = { ...prev, [abrir.id]: true };
+            guardarOrganizacion(clave, { orden: ordenGuardado ?? [], abiertas: nuevas }, almacen);
+            return nuevas;
+        });
+        if (typeof document === "undefined") return;
+        const t = setTimeout(() => {
+            try {
+                document.querySelector(`[data-seccion-id="${abrir.id}"]`)?.scrollIntoView({ block: "start", behavior: "smooth" });
+            } catch {
+                /* sin scrollIntoView (jsdom): no pasa nada */
+            }
+        }, 60);
+        return () => clearTimeout(t);
+    }, [abrir?.id, abrir?.n]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const guardar = useCallback(
         (nuevoOrden: string[] | null, nuevasAbiertas: Record<string, boolean>) => {
@@ -147,6 +180,7 @@ export function SeccionesAcomodables({ clave, secciones, etiqueta, className, al
                     const s = porId.get(id);
                     if (!s) return null;
                     const abierta = estaAbierta(s);
+                    const montar = !s.montarAlAbrir || abierta || montadas[s.id] === true;
                     const idCab = `${base}-${s.id}-cab`;
                     const idCont = `${base}-${s.id}-cont`;
                     return (
@@ -154,6 +188,7 @@ export function SeccionesAcomodables({ clave, secciones, etiqueta, className, al
                             key={s.id}
                             data-testid={s.testId ?? `seccion-${s.id}`}
                             data-abierta={abierta ? "si" : "no"}
+                            data-seccion-id={s.id}
                             onDragOver={(e) => {
                                 if (!arrastrando) return;
                                 e.preventDefault();
@@ -236,7 +271,7 @@ export function SeccionesAcomodables({ clave, secciones, etiqueta, className, al
                                 </div>
                             </div>
                             <div id={idCont} role="region" aria-labelledby={idCab} hidden={!abierta} className="border-t border-white/10 px-3 py-3 sm:px-4">
-                                {s.contenido}
+                                {montar ? s.contenido : null}
                             </div>
                         </li>
                     );
