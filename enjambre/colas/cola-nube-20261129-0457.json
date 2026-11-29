@@ -1,0 +1,88 @@
+{
+ "ola": "nube-20261129",
+ "tareas": [
+  {
+   "ola": "direccion-1128",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46223848352",
+   "id": "PRU1128Bb-d3",
+   "titulo": "Conductor de pruebas: recoger de las 4 neuronas (SSH y espejo), sin dato no es fallo, batería 1128 y pasos sin manos (parte 3 de 3)",
+   "archivos": [
+    "starseed_memory_root/pruebas/bateria-1128.json"
+   ],
+   "depende": [],
+   "prompt": "PRU1128B · HALLAZGOS DE LA DIRECCIÓN al empezar la ronda con la 0.5.1-prueba.70 (28-11, prueba B4-MT-A1, evidencias en `starseed_memory_root/pruebas/evidencias/B4-MT-A1-20261129-010923/`):\n(1) `pruebas_malla.py recoger` dejó `maggabox: sin-acceso` aunque el SSH documentado funciona desde esta Mac en ese mismo minuto (`ssh -i ~/.ssh/starseed_nodo1 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=8 -o UserKnownHostsFile=$HOME/.ssh/known_hosts_starseed_nodo maggasukha@starseed-nodo-1.local`, registro en `~/.local/share/app.starseed.os/enlaces.log`). Encuentra por qué (opciones de ssh, nombre de host, ruta del registro, ventana de tiempo) y arréglalo.\n(2) `tableta: sin-acceso` (no hay adb emparejado), pero el registro de la Mac YA trae las líneas espejo de la tableta (BAP1127D): llegan dentro de `enlaces.log` con el prefijo `web (Maggaboard) <hora> …`. `recoger` debe usar ese espejo como fuente de cualquier neurona que no tenga acceso directo (tableta, teléfono) separando las líneas por el nombre entre paréntesis, y decir en `resumen.json` la fuente real de cada aparato.\n(3) `evaluar` pintó `tableta: ❌ debe=0/2` con CERO líneas recogidas. Sin dato no es fallo: un aparato sin líneas debe salir como «sin dato» y el resultado global como «sin dato» o «parcial», nunca «fallo», y debe decir qué faltó para poder medir.\n(4) La batería (`starseed_memory_root/pruebas/bateria-1118.json`) solo conoce mac, tableta y maggabox. Hoy la cuenta tiene CUATRO neuronas de prueba: MaggaBook (macOS), Maggabox (Linux), Maggaboard (tableta Android) y Maggaphone (teléfono Android). Crea `bateria-1128.json` válida (hoy ese archivo es un resto con forma de tarea, sin pruebas) con los cuatro aparatos y todos los pares y direcciones, y haz que el conductor la use por defecto.\n(5) Los pasos de la batería son manuales («Mantén la sesión…», «Envía un archivo…»). La regla de Maggasukha (26-11) es que las pruebas las hace MetaGenesis sola y él solo hace lo que la IA no puede. Para cada prueba marca qué pasos puede lanzar la dirección sin manos (orden `prueba-control` de PRU1128A, mensaje de malla de prueba, envío de un archivo de `~/.starseed/pruebas-malla/`, llamada del banco) y cuáles exigen a la persona (encender «Control entre mis neuronas», aceptar a un controlador, apagar una antena). `empezar` debe publicar SOLO los pasos de la persona y lanzar el resto.\n(6) `empezar` + `recoger` + `evaluar` + `cerrar` en un solo subcomando `correr <id>` con la espera incluida, y `informe` con una tabla por par y antena.\nPRUEBAS: pytest de cada punto (el de SSH con un ejecutor simulado; el del espejo con un registro real recortado de la carpeta de evidencias citada, sin datos personales). No inventes resultados: lo que no se pueda medir se dice. No toques el código de la app salvo que sea imprescindible para un paso sin manos, y en ese caso dilo en el informe.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46223848352`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: Auto-merging scripts/puente/pruebas_malla.py\nCONFLICT (content): Merge conflict in scripts/puente/pruebas_malla.py\nerror: could not apply 4d43bb41d... salvavidas · PRU1128B: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46223848352:refs/remotes/origin/nube/46223848352\"` y `git cherry-pick --no-commit 4d43bb41dd08 0318ad890a79`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: .gitignore, scripts/puente/pruebas_malla.py, scripts/puente/test_pruebas_malla.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## PARTE 3 DE 3 (la dirección dividió PRU1128Bb: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: starseed_memory_root/pruebas/bateria-1128.json. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "PRU1128Bb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "dependencias_ya_en_main": [
+    "PRU1128Bb-d2"
+   ]
+  },
+  {
+   "id": "MV1125T",
+   "ola": "multiverso-1125",
+   "titulo": "Multiverso 5D: unir todas las plantillas y los recorridos guiados de Astraura",
+   "archivos": [
+    "src/lib/ramas4d/plantillas/todas.ts",
+    "src/components/multiverso/multiverso-5d.tsx",
+    "src/components/multiverso/recorrido-astraura.tsx",
+    "src/components/multiverso/__tests__/recorrido-astraura.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). Registra en todas.ts Política, Cultura, IA, Creación y MetaGenesis y añade sus fuentes al multiverso. recorrido-astraura.tsx: «explícame esta galaxia» y recorridos guiados (vuelo de cámara por pasos con texto) usando la IA de Astraura que ya existe en el OS; si no hay IA disponible, recorrido sin texto generado. Pruebas.",
+   "prioridad": 74,
+   "revisor_quitadas": [
+    "MV1125M",
+    "MV1125N",
+    "MV1125O",
+    "MV1125Q",
+    "MV1125Z"
+   ],
+   "dependencias_ya_en_main": [
+    "MV1125S-d2",
+    "MV1125P",
+    "MV1125R2",
+    "MV1125R3",
+    "MV1125ZA"
+   ]
+  },
+  {
+   "id": "NAT1129A",
+   "ola": "direccion-1129",
+   "prioridad": 72,
+   "capacidad": "media",
+   "titulo": "Linux: la GPU se clasifica por PCI_ID (hoy sale «Desconocida» siempre con uevent) y sus 3 pruebas en rojo",
+   "archivos": [
+    "native/src-tauri/src/arranque_linux_logica.rs"
+   ],
+   "depende": [],
+   "prompt": "NAT1129A · HALLAZGO DE LA DIRECCIÓN (29-11): al compilar por primera vez las pruebas nativas (`cargo test --lib` en Linux) salen 3 en rojo en native/src-tauri/src/arranque_linux_logica.rs: `gpu_moderna_intel_skylake` (uevent con PCI_ID=8086:1912 → debe dar Moderna, da Desconocida), `gpu_antigua_intel_hd4000` (PCI_ID=8086:0166 → Antigua) y `gpu_antigua_intel_hd3000` (línea de lspci «2nd Generation Core Processor Family Integrated Graphics Controller [8086:0126]» → Antigua). CAUSA: `detectar_tipo_gpu` solo compara NOMBRES comerciales («HD Graphics 3000»…), pero lo que lee la app de /sys/class/drm/*/device/uevent trae solo `PCI_ID=vvvv:dddd` (sin nombre) y lspci no siempre trae el nombre comercial. En la práctica devuelve Desconocida casi siempre (se desactiva DMABUF también en equipos modernos: seguro pero más lento).\n\nHAZ: (1) añade una función PURA `ids_pci(texto) -> Vec<(u16,u16)>` que saque todos los pares vendedor:dispositivo del texto, tanto `PCI_ID=8086:0166` como `[8086:0126]` (hex, mayúsculas o minúsculas). (2) Clasifica Intel (8086) por el ID de dispositivo con una tabla de rangos por generación escrita y comentada en el archivo: ANTIGUA = hasta Ivy Bridge incluida (Ironlake 0x0042/0x0046, Sandy Bridge 0x0102..=0x0126, Ivy Bridge 0x0152..=0x016A, y las GMA viejas 0x2562..=0x2E92, 0x3577, 0x3582, 0xA001..=0xA012, Bay Trail 0x0F30..=0x0F33); MODERNA = Haswell en adelante (0x04xx, 0x0Axx, 0x0Cxx, 0x0Dxx, Broadwell 0x16xx, Skylake 0x19xx, Kaby Lake 0x59xx, Coffee Lake 0x3Exx, 0x9Bxx, 0x8Axx, 0x9Axx, 0x46xx, 0xA7xx, 0x56xx, 0x7Dxx, 0x64xx). Un ID de Intel que no esté en la tabla → Desconocida (nunca Moderna por descarte). (3) El orden: primero los IDs (más fiables), después los nombres como hoy. AMD/NVIDIA siguen por nombre. (4) Las 3 pruebas en rojo deben pasar SIN cambiar lo que esperan; añade una por rango límite (0x0126 Antigua, 0x016A Antigua, 0x0402 Moderna, un ID de Intel fuera de tabla Desconocida) y una con dos GPUs en el mismo texto (Intel antigua + NVIDIA moderna → manda la moderna solo si así lo hace ya el código con nombres; si no, déjalo documentado). NO cambies `decidir_dmabuf` ni el comportamiento con Desconocida (sigue desactivando DMABUF). Verifica con `cargo test --lib -- arranque_linux_logica` en Linux (la Mac NO compila Rust: usa el medio nube). Di en el commit qué da ahora la Maggabox (i5-2520M, 8086:0126 → Antigua)."
+  },
+  {
+   "id": "NAT1129B",
+   "ola": "direccion-1129",
+   "prioridad": 66,
+   "capacidad": "media",
+   "titulo": "Pruebas nativas viejas en rojo: ruta de recarga del servidor local (pierde la ruta y deja pasar «..») y marca de texto del control",
+   "archivos": [
+    "native/src-tauri/src/servidor_local_logica.rs",
+    "native/src-tauri/src/control_entrada_parche.rs"
+   ],
+   "depende": [],
+   "prompt": "NAT1129B · HALLAZGO DE LA DIRECCIÓN (29-11): `cargo test --lib` en Linux deja 3 pruebas en rojo que nadie había visto (las pruebas nativas no se compilaban).\n\n(1) native/src-tauri/src/servidor_local_logica.rs · `extraer_ruta_valida` (la usa `decidir_ruta_recarga`): con «http://127.0.0.1:47610/paginas/escritorios?x=1&y=2#ancla» devuelve «/x=1&y=2» (tira la ruta y se queda la consulta: `format!(\"/{query}\")`); debe devolver «/paginas/escritorios?x=1&y=2» (ruta + consulta, sin el fragmento). Y con «http://127.0.0.1:47610/../../etc/passwd» devuelve la ruta tal cual; debe devolver «/» (cualquier segmento «..» o «.», o un «//» inicial, o un carácter de control → «/»). Arregla la función para que pasen `url_local_con_ruta_y_consulta_mantiene_ruta_y_consulta` y `ruta_illegal_devuelve_raiz` SIN cambiar lo que esperan; quita el `#[test]` repetido que hay encima de `ruta_illegal_devuelve_raiz`; usa o quita los parámetros sin uso (`puerto_esperado`, `base`) sin dejar avisos. Mira si `decidir_ruta_recarga` tiene algún llamador: hoy NO lo tiene (código muerto). Si LNX1128 (reabrir tras actualizar) debería conservar la página donde estaba la persona, dilo en el commit como pendiente; no lo cablees a ciegas.\n\n(2) native/src-tauri/src/control_entrada_parche.rs · la prueba `ctl1117h_la_entrada_dispara_la_onda_sin_contar_el_texto_y_la_capa_se_salta_en_la_regla_g` busca en el Kotlin el texto `escribió ${t.length} caracteres`, pero android/ControlEntradaStarSeed.kt dice ahora `\"⌨ escribió $escritos caracteres\"` (la propiedad se cumple: la marca dice cuántos caracteres, nunca el texto). Actualiza SOLO la cadena buscada a `escribió $escritos caracteres` y conserva la segunda mitad de la aserción (`!KOTLIN.contains(\"marca(this, t,\")`). No toques el Kotlin.\n\nVerifica con `cargo test --lib -- servidor_local_logica control_entrada_parche` en Linux (medio nube; la Mac no compila Rust)."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-233708.json": [
+   "MV1125T",
+   "NAT1129A",
+   "NAT1129B",
+   "PRU1128Bb-d3"
+  ]
+ }
+}
