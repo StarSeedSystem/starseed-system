@@ -1,0 +1,76 @@
+{
+ "xkiro": {
+  "sin_cupo_hasta": "2026-11-29 18:00:15",
+  "motivo": "sonda del botón: cupo del día agotado (429)",
+  "estado": "vivo",
+  "t": "2026-11-28 21:23:17",
+  "desde": "2026-11-28 17:24:54"
+ },
+ "nim": {
+  "estado": "vivo",
+  "t": "2026-11-28 21:23:17",
+  "desde": "2026-11-28 17:24:59",
+  "ultimo_429": "2026-11-28 21:11:24"
+ },
+ "aihubmix": {
+  "estado": "vivo",
+  "t": "2026-11-28 21:23:17",
+  "desde": "2026-11-28 17:25:12",
+  "sin_cupo_hasta": "2026-11-26 00:09:35",
+  "motivo": "contenido: Sorry, to prevent abuse of free resources, accounts that have not been recharged"
+ },
+ "openrouter": {
+  "estado": "vivo",
+  "t": "2026-11-28 21:23:17",
+  "desde": "2026-11-28 17:25:22",
+  "ultimo_429": "2026-11-28 21:09:40",
+  "sin_cupo_hasta": "2026-11-28 18:00:21",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "apinex": {
+  "estado": "vivo",
+  "t": "2026-11-28 21:23:18",
+  "desde": "2026-11-28 17:25:26",
+  "sin_cupo_hasta": "2026-11-26 18:29:35",
+  "motivo": "http error 402: payment required"
+ },
+ "groq": {
+  "estado": "vivo",
+  "t": "2026-11-28 21:23:18",
+  "desde": "2026-11-28 17:25:28",
+  "ultimo_429": "2026-11-28 21:13:42"
+ },
+ "freellmapi": {
+  "estado": "vivo",
+  "t": "2026-11-28 21:23:18",
+  "desde": "2026-11-27 23:42:59",
+  "ultimo_429": "2026-11-22 17:49:40",
+  "sin_cupo_hasta": "2026-11-23 18:00:19",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "explabs": {
+  "estado": "vivo",
+  "t": "2026-11-28 21:23:18",
+  "desde": "2026-11-28 17:25:31",
+  "ultimo_429": "2026-11-28 21:23:56"
+ },
+ "opencode": {},
+ "codex": {
+  "sin_cupo_hasta": "2026-12-22 20:12:30",
+  "motivo": "medidor: 43200min 100 %"
+ },
+ "google": {
+  "sin_cupo_hasta": "2026-11-29 02:00:21",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "ultimo_revisor_ok": "freellmapi/auto",
+ "llm7": {
+  "estado": "caido",
+  "t": "2026-11-21 15:54:20",
+  "desde": "2026-11-21 15:54:20"
+ },
+ "claude": {
+  "sin_cupo_hasta": "2026-11-27 17:27:42",
+  "motivo": "API Error: Request rejected (429) · This request would exceed your account's rate limit. Please try again later."
+ }
+}
