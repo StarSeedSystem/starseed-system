@@ -1,0 +1,27 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "SEL1128A",
+   "ola": "direccion-1128",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "modelo": "sonnet",
+   "titulo": "Selección de texto libre y visible en todo el sistema, con un único menú de acciones",
+   "archivos": [
+    "src/components/layout/global-selection-menu.tsx",
+    "src/components/system-selection-provider.tsx",
+    "src/components/aurora/text-selection-toolbar.tsx",
+    "src/app/globals.css",
+    "src/lib/seleccion/colores-seleccion.ts"
+   ],
+   "depende": [],
+   "prompt": "SEL1128A · PETICIÓN LITERAL DE MAGGASUKHA (28-11): «hay un error al seleccionar texto, no me deja seleccionarlo libremente y no aparece marcada la selección y faltan opciones básicas como copiar, cortar, pegar, guardar en biblioteca, compartir, conversarlo con Astraura, investigarlo en el navegador, y más».\nPRIMERO DIAGNOSTICA, no supongas. Piezas que ya existen: `src/components/layout/global-selection-menu.tsx`, `src/components/system-selection-provider.tsx`, `src/components/aurora/text-selection-toolbar.tsx`, `src/lib/seleccion/colores-seleccion.ts`, `src/components/seleccion/*`; reglas `::selection` en `src/app/globals.css` (cerca de la línea 1342) y en `src/components/mando/mando-cristal.css`; `--selection-background` lo ponen `src/context/appearance-context.tsx` (cerca de 1341) y `src/components/design-canvas/canvas-to-appearance.ts`; `html.ss-gesto * { user-select: none }` (globals.css cerca de 3819: si la clase `ss-gesto` se queda puesta tras un gesto, nada se puede seleccionar); clases `select-none` o `userSelect` en contenedores grandes (escritorio, ventanas, dock, tarjetas); y manejadores `selectionchange`, `mouseup`, `pointerdown`, `touchstart` que repintan o roban el foco y colapsan la selección.\nReprodúcelo (con Playwright si el repositorio ya lo trae: busca `playwright` en package.json y en las pruebas; si no, describe la comprobación manual) en escritorio y en tamaño de teléfono y tableta con toque: arrastrar para seleccionar en una página de lectura (Biblioteca, un chat de Astraura, una publicación, Ajustes), doble clic en palabra, triple clic en párrafo y selección dentro de una ventana del escritorio. En el informe di la CAUSA exacta de cada síntoma (no deja seleccionar; no se ve marcada).\nQUÉ DEBE QUEDAR:\n1) Todo texto de lectura se selecciona libremente con ratón, teclado (Mayús + flechas) y toque (pulsación larga con los tiradores del sistema en Android e iOS). Solo los controles (botones, pestañas, asas de arrastre) quedan sin selección.\n2) La selección SIEMPRE se ve: contraste de al menos 3:1 sobre fondos claros, oscuros y de cristal, también cuando `--selection-background` llega vacío, transparente o igual al fondo (valida el valor antes de aplicarlo).\n3) Un único menú de selección para todo el sistema (unifica los que hay; no crees un tercero) con: Copiar; Cortar y Pegar (solo en campos editables; `navigator.clipboard` con respaldo nativo en Tauri); Seleccionar todo; Guardar en Biblioteca; Compartir (hoja nativa `navigator.share` cuando exista y, si no, las vías del sistema: chat, publicación); Conversar con Astraura (abre Astraura con el texto citado); Investigar en el navegador (abre el navegador de StarSeed con la búsqueda); y «Más» (traducir, leer en voz alta, crear nota o tarea: enlaza solo lo que exista de verdad, ningún botón vacío).\n4) El menú no roba el foco ni colapsa la selección, no tapa el texto, se cierra con Escape o clic fuera, funciona con teclado y lector de pantalla, y en móvil no pelea con el menú nativo del sistema.\n5) No rompe los arrastres (ventanas, dock, mosaico) ni los editores (`editor-doc`, `hoja-editable`).\nPRUEBAS: unitarias de la lógica (qué acciones salen según el contexto: editable o no, con o sin texto) y una prueba que seleccione texto real y compruebe que `window.getSelection().toString()` no queda vacío, que el color de `::selection` es distinto del fondo y que el menú sale con sus acciones. Si hace falta, parte en dos: primero el diagnóstico con el arreglo de selección y resaltado; después el menú."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "SEL1128A"
+  ]
+ }
+}
