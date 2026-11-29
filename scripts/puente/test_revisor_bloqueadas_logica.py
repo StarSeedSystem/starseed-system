@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Escalada automática (AUT1121): a la tercera reescritura se reasigna al mejor motor vivo.
 
-Solo se pregunta a Alex cuando no queda ningún motor o cuando la publicación ya está en ``main``.
+Solo se pregunta a Maggasukha cuando no queda ningún motor o cuando la publicación ya está en ``main``.
 """
 import os
 import sys
