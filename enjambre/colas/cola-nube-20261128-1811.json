@@ -1,0 +1,101 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "DIR1128G",
+   "ola": "direccion-1128",
+   "prioridad": 91,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "titulo": "Estado de la dirección legible sin la Mac: resumen del enjambre, la publicación y las pruebas en una página pública sin secretos",
+   "archivos": [
+    "scripts/puente/estado_direccion_publico.py",
+    "scripts/puente/test_estado_direccion_publico.py",
+    "src/app/api/direccion/estado/route.ts",
+    "src/app/api/direccion/estado/__tests__/route.test.ts"
+   ],
+   "depende": [],
+   "prompt": "DIR1128G · POR QUÉ: el 28-11 la sesión en la nube de la dirección perdió el enlace con la Mac y se quedó sin ver el enjambre, la autopublicación ni las pruebas, aunque la Mac seguía trabajando. Maggasukha: «debió de haber podido funcionar aun sin la Mac». QUÉ: (1) scripts/puente/estado_direccion_publico.py. PURO: `resumen(progreso, autopublicar, pruebas, ahora)` → dict pequeño y SIN datos sensibles: {v:1, t, enjambre:{en_curso, pendientes, integradas_24h, bloqueantes, ultimas:[≤8 {id, estado}]}, publicacion:{fase, detalle≤120, sha8, pendientes}, pruebas:{numero, version, estado, plataformas:[{id,estado}]}, mac:{disco_gb, ram_libre_mb}}; `seguro(resumen)` que quita cualquier campo fuera de esa lista blanca y recorta textos (nunca rutas del disco, direcciones IP, nombres de variables de entorno ni correos: pruébalo). EFECTOS (main `--una-pasada`): lee starseed_memory_root/olas/progreso.json, ~/.starseed/produccion/autopublicar-estado.json y `python3 scripts/puente/director_pruebas.py estado`, y publica el resumen como UN evento en el bus `relevo_eventos` con quien 'direccion-estado' y tipo 'estado-direccion' usando el cliente que ya existe (scripts/puente/nodo_metagenesis_bus.py: clases Rest y leer_entorno; léelo), como mucho una vez cada 5 min (marca en ~/.starseed/direccion/estado-publico.json). NO lo conectes a ningún servicio en esta tarea: deja en el docstring la línea para el vigía. (2) src/app/api/direccion/estado/route.ts: GET público y de solo lectura que devuelve el último evento 'estado-direccion' del bus (consulta por tipo y quien, order id desc, limit 1, con el cliente de Supabase del servidor que ya use otra ruta de src/app/api; busca una ruta existente que lea `relevo_eventos` y copia su patrón), con `Cache-Control: public, max-age=60`, y añade `antiguedad_s`. Si no hay evento: 200 con {v:1, sin_datos:true}. Nada de escritura, nada de parámetros. Pruebas: pytest (≥8: lista blanca, recortes, una vez cada 5 min, sin archivos → resumen con nulos) y vitest (≥4: devuelve el último, sin datos, cabecera de caché, no acepta POST). REGLAS: ≤140 líneas nuevas por archivo; `python3 -m pytest scripts/puente/test_estado_direccion_publico.py -q`; `npx vitest run src/app/api/direccion`; sin --no-verify."
+  },
+  {
+   "id": "NFC1126J",
+   "ola": "nfc-1126",
+   "prioridad": 85,
+   "capacidad": "alta",
+   "titulo": "NFC (10): aparatos personales — tocar para emparejar audífonos, bocinas y wearables, y audífonos que se unen a lo que suena en otra neurona",
+   "archivos": [
+    "src/lib/nfc/aparatos-personales.ts",
+    "native/src-tauri/src/nfc.rs",
+    "src/components/nfc/preferencias-aparatos.tsx",
+    "src/lib/nfc/__tests__/nfc1126j.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: architecture/nfc-neuronas.md §10. Leer registros NDEF de emparejamiento Bluetooth (OOB `application/vnd.bluetooth.ep.oob` / `.le.oob`) y emparejar o conectar con preferencias por aparato (conectar solo, preguntar, perfil de audio, volumen, personal / compartido / público). Wearables: lo que exponen se ofrece como capacidad con permiso. Audífonos que se acercan a una neurona que suena: se conectan a lo que suena; si es de otra cuenta, solicitud al dueño (una vez / siempre para esa neurona / nunca) y nunca algo marcado como privado. Pruebas del análisis NDEF y de las decisiones.",
+   "dependencias_ya_en_main": [
+    "NFC1126B"
+   ]
+  },
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 78,
+   "capacidad": "alta",
+   "rol": "diseno",
+   "segundos": 2225,
+   "t": "2026-11-28 03:10:51",
+   "modelos_fallidos": [
+    "google/gemini-3.6-flash",
+    "claude/sonnet"
+   ],
+   "rama": "ola/ALC1125G-d1",
+   "sha": "7c1055427d7b82b2b8c38ec6566a7295bd93c5de",
+   "modelo": "codex/gpt-5.6-sol",
+   "revisor_quitadas": [
+    "ALC1125F"
+   ],
+   "id": "ALC1125G-d1b-d1",
+   "titulo": "Cerebros › Almacenes: panel de medios, modalidades, sincronía, carpetas, oferta y mapa de copias (parte 1 de 3) (parte 1 de 3)",
+   "archivos": [
+    "src/components/almacenes/panel-almacenes.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). La interfaz profesional del contrato: cada medio como tarjeta con su medidor (usado, libre, salud, velocidad, en línea), modalidad por medio y por carpeta (arrastrar carpetas a un medio), ajustes de sincronía, oferta a la malla, mapa de copias con avisos de copia única, y preferencias. Añade el panel en /almacenes sin quitar lo que hay. Pantallas chicas: nada cortado ni amontonado. Prueba de montaje con datos simulados.\n\n## PARTE 1 DE 3 (la dirección dividió ALC1125G: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/almacenes/panel-almacenes.tsx, src/components/almacenes/tarjeta-almacen.tsx, src/components/almacenes/ajustes-sincronia.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige todos los errores de TypeScript de los archivos declarados:\n{\"t\": \"2026-11-28 03:10:51\", \"tarea\": \"ALC1125G-d1\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n// delegaciones, clasificación SSRF) es TypeScript puro sin dependencias del\n      // Espeja el alias `@/*` -> `src/*` de tsconfig.json para que los\n  // tsconfig usa `jsx: \"preserve\"` (lo exige Next.js), pero vitest no pasa\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 3 (la dirección dividió ALC1125G-d1b: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/almacenes/panel-almacenes.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "ALC1125G-d1b",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "ALC1125B-d3",
+    "ALC1125C-d3",
+    "ALC1125D"
+   ]
+  },
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 74,
+   "id": "NOM1125A-d5",
+   "titulo": "Maggasukha en vez de «Alex» en la interfaz de Genesis, MetaGenesis y Astraura (parte 5 de 5)",
+   "archivos": [
+    "src/components/settings/neurons/aparato-en-neurona.tsx"
+   ],
+   "depende": [],
+   "prompt": "Petición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota. En la interfaz: etiquetas como «Requiere Alex», «Necesitan a Alex», «Alex (tú)», «Lo envía Alex», «Mac de Alex», «la decide Alex», el remitente por defecto «Alex · StarSeed OS» y las citas de las pistas (hint='Alex: \"…\"'). Si un valor como «aviso: decide Alex» lo produce un script de scripts/puente, acepta los dos textos al comparar. Pruebas con vitest de lo que cambie.\n\n## PARTE 5 DE 5 (la dirección dividió NOM1125A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/settings/neurons/aparato-en-neurona.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NOM1125A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "NOM1125A-d4"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "ALC1125G-d1b-d1",
+   "NOM1125A-d5",
+   "NFC1126J",
+   "DIR1128G"
+  ]
+ }
+}
