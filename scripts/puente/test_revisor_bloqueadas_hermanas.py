@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""Hermanas de rescate: si una ya cerró como NO APLICA o integrada, la otra hereda el cierre.
+"""Hermanas de rescate: si una ya cerró como NO APLICA o integrada, la otra hereda el cierre. 
 
 Caso real (2026-10-21): RTCOL1012Ae se cerró «NO APLICA: los 9 casos ya están en main» y su
-hermana RTCOL1012Ad —misma rama archivada y mismo archivo— siguió un día pidiendo a Alex.
+hermana RTCOL1012Ad —misma rama archivada y mismo archivo— siguió un día pidiendo a Maggasukha.
 """
 import os
 import sys

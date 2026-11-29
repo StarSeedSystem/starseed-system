@@ -153,7 +153,7 @@ def _cmd_claude(medio: str) -> list[str] | None:
 
 
 def _cmd_antigravity(medio: str) -> list[str] | None:
-    # agy models usa la sesión de Google de Alex; llamada inocua
+    # agy models usa la sesión de Google de Maggasukha; llamada inocua
     if medio in ("mac", "a1", "maggabox"):
         return ["agy", "models"]
     return None
@@ -414,7 +414,7 @@ def comprobar_todos(
     }
 
 
-# ─────────────────────────────── Acciones para Alex ───────────────────────────────
+# ─────────────────────────────── Acciones para Maggasukha ───────────────────────────────
 
 # Mapeo de sesión -> acción concreta (enlace o comando exacto)
 ACCIONES_ALEX: dict[str, dict[str, str]] = {
@@ -494,8 +494,8 @@ for prov in PROVEEDORES_PING:
     }
 
 
-def acciones_para_alex(tabla: dict[str, dict[str, dict[str, Any]]]) -> list[dict[str, Any]]:
-    """Devuelve UNA acción por sesión que requiera intervención de Alex.
+def acciones_para_maggasukha(tabla: dict[str, dict[str, dict[str, Any]]]) -> list[dict[str, Any]]:
+    """Devuelve UNA acción por sesión que requiera intervención de Maggasukha.
 
     Args:
         tabla: resultado de comprobar_todos()["tabla"]
@@ -537,11 +537,11 @@ def _imprimir_tabla(tabla: dict[str, dict[str, dict[str, Any]]]) -> None:
 
 
 def _imprimir_acciones(acciones: list[dict[str, Any]]) -> None:
-    """Imprime las acciones para Alex."""
+    """Imprime las acciones para Maggasukha."""
     if not acciones:
-        print("\n✓ Todas las sesiones OK — no se necesita acción de Alex")
+        print("\n✓ Todas las sesiones OK — no se necesita acción de Maggasukha")
         return
-    print(f"\n⚠ ACCIONES REQUERIDAS DE ALEX ({len(acciones)}):")
+    print(f"\n⚠ ACCIONES REQUERIDAS DE MAGGASUKHA ({len(acciones)}):")
     print("-" * 80)
     for a in acciones:
         print(f"  [{a['medio']}] {a['sesion']} ({a['estado']}): {a['accion']}")
@@ -557,7 +557,7 @@ def main(argv: list[str] | None = None) -> int:
             "Comandos:\n"
             "  comprobar [medio]   Comprueba sesiones (sin args: todos los medios)\n"
             "  tabla               Muestra tabla medio × sesión\n"
-            "  acciones            Muestra acciones requeridas de Alex\n"
+            "  acciones            Muestra acciones requeridas de Maggasukha\n"
             "  ayuda               Esta ayuda"
         )
         return 0
@@ -581,7 +581,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if cmd == "acciones":
         resultado = comprobar_todos()
-        acciones = acciones_para_alex(resultado["tabla"])
+        acciones = acciones_para_maggasukha(resultado["tabla"])
         _imprimir_acciones(acciones)
         return 0
 

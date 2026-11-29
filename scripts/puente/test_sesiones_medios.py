@@ -121,9 +121,9 @@ class SesionesMediosTest(unittest.TestCase):
             "mac": {"claude": {"estado": "sin_sesion", "motivo": "auth failed"}},
             "a1": {"notebooklm": {"estado": "sin_sesion", "motivo": "auth expired"}},
         }
-        acciones = SM.acciones_para_alex(tabla)
+        acciones = SM.acciones_para_maggasukha(tabla)
         self.assertIsInstance(acciones, list)
-        # Debe haber una acción por sesión que requiera intervención de Alex
+        # Debe haber una acción por sesión que requiera intervención de Maggasukha
         for accion in acciones:
             self.assertIn("sesion", accion)
             self.assertIn("medio", accion)
