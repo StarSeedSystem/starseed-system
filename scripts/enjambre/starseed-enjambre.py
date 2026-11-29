@@ -10345,6 +10345,12 @@ def _guardia_del_arbol(sucio):
       paró el enjambre de la Mac ~29 h.
     · Solo la contabilidad del PROPIO enjambre → la commitea y sigue.
     """
+    # ENT1129A: antes de arrancar, verifica que node_modules tiene vitest y tsc
+    # (los worktrees comparten node_modules por enlace simbólico; un npm install
+    # con NODE_ENV=production en CUALQUIER agente lo poda para TODOS)
+    if not asegurar_node_modules(ROOT, "guardia-arbol"):
+        print("node_modules incompleto y no se pudo reparar — no arranco")
+        return 2
     mias, estorbo, ajenas = _reparto_del_arbol(sucio)
     if ajenas:
         # DIR1121C: intentar poner en cuarentena si son cambios antiguos sin cerrojo integrar

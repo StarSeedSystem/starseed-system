@@ -54,6 +54,11 @@ class GuardiaDelArbolTest(unittest.TestCase):
         )
         parche.start()
         self.addCleanup(parche.stop)
+        # ENT1129A: el guardia ahora verifica node_modules; mockeamos para que pase
+        self._asegurar_orig = enjambre.asegurar_node_modules
+        parche = patch.object(enjambre, "asegurar_node_modules", return_value=True)
+        parche.start()
+        self.addCleanup(parche.stop)
 
     def git(self, *args):
         return subprocess.run(["git", *args], cwd=self.raiz, check=True,

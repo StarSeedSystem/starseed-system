@@ -20,6 +20,7 @@ de launchd sí lee ~/Documents, y un `node` nieto también. Mover los guiones fu
 import os, signal, subprocess, sys
 
 cwd, entorno, i = None, dict(os.environ), 1
+entorno["NODE_ENV"] = "development"
 while i < len(sys.argv) and sys.argv[i] != "--":
     if sys.argv[i] == "--cwd":
         cwd = sys.argv[i + 1]; i += 2
