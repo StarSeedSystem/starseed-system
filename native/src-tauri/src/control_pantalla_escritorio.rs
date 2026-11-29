@@ -89,12 +89,40 @@ pub fn prioridad_orden(nombre: &str) -> u8 {
     }
 }
 
+/// (CTL1128Lss) Con la pantalla quieta la huella no cambia y no salía ningún cuadro nuevo: quien controla veía 1 cuadro en
+/// 28 s y medía fps=0. Pasado este tiempo sin cambios se vuelve a publicar el último cuadro con número nuevo (sin recapturar
+/// ni recodificar): la otra neurona sabe que la captura sigue viva y los fps medidos son reales.
+pub const REFRESCO_QUIETO_MS: u64 = 1_000;
+
+/// ¿Toca volver a publicar el último cuadro? Solo si hay uno guardado y lleva `REFRESCO_QUIETO_MS` o más sin cambiar.
+pub fn refrescar_quieto(hay_cuadro: bool, ms_sin_cambio: u64) -> bool {
+    hay_cuadro && ms_sin_cambio >= REFRESCO_QUIETO_MS
+}
+
+/// Cambia el número de un cuadro ya codificado (los 4 primeros bytes de la cabecera del seam). Sin cabecera, no hace nada.
+pub fn renumerar(cuadro: &mut [u8], numero: u32) -> bool {
+    if cuadro.len() < l::CABECERA_CUADRO {
+        return false;
+    }
+    cuadro[0..4].copy_from_slice(&numero.to_le_bytes());
+    true
+}
+
+/// Cuadros por segundo con un decimal; 0 si no pasó tiempo.
+pub fn fps(cuadros: u64, seg: f64) -> f64 {
+    if seg <= 0.0 {
+        return 0.0;
+    }
+    (cuadros as f64 / seg * 10.0).round() / 10.0
+}
+
 struct Activa {
     ancho: Arc<AtomicU32>,
     alto: Arc<AtomicU32>,
     desde: std::time::Instant,
     parar: Arc<AtomicBool>,
     cuadros: Arc<AtomicU32>,
+    capturas: Arc<AtomicU32>,
 }
 
 fn activa() -> MutexGuard<'static, Option<Activa>> {
@@ -185,11 +213,19 @@ pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value 
     let (ancho, alto) = (Arc::new(AtomicU32::new(0)), Arc::new(AtomicU32::new(0)));
     let parar = Arc::new(AtomicBool::new(false));
     let cuadros = Arc::new(AtomicU32::new(0));
+    let capturas = Arc::new(AtomicU32::new(0));
     let fallo = Arc::new(AtomicBool::new(false));
     // La captura queda anotada como activa ANTES de arrancar el hilo: si el primer cuadro falla, el hilo la retira él mismo.
-    *activa() = Some(Activa { ancho: ancho.clone(), alto: alto.clone(), desde: std::time::Instant::now(), parar: parar.clone(), cuadros: cuadros.clone() });
+    *activa() = Some(Activa {
+        ancho: ancho.clone(),
+        alto: alto.clone(),
+        desde: std::time::Instant::now(),
+        parar: parar.clone(),
+        cuadros: cuadros.clone(),
+        capturas: capturas.clone(),
+    });
     let hilo = {
-        let (parar, cuadros, fallo, app2) = (parar.clone(), cuadros.clone(), fallo.clone(), app.clone());
+        let (parar, cuadros, capturas, fallo, app2) = (parar.clone(), cuadros.clone(), capturas.clone(), fallo.clone(), app.clone());
         let (ancho_h, alto_h) = (ancho.clone(), alto.clone());
         std::thread::Builder::new().name("control-pantalla".into()).spawn(move || {
             let mut ritmo = q::Ritmo::nuevo(lado, calidad);
@@ -214,6 +250,7 @@ pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value 
                         *buffer() = c.jpeg;
                         ULTIMO_NUMERO.store(1, Ordering::SeqCst);
                         cuadros.store(1, Ordering::SeqCst);
+                        capturas.store(1, Ordering::SeqCst);
                         break c.huella;
                     }
                     None if intento >= INTENTOS_PRIMER_CUADRO => {
@@ -233,6 +270,7 @@ pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value 
                     None => std::thread::sleep(std::time::Duration::from_millis(500)),
                 }
             };
+            let mut ultimo_cambio = std::time::Instant::now();
             while !parar.load(Ordering::SeqCst) {
                 if !crate::control_neuronas::sesion_viva() {
                     break;
@@ -251,6 +289,7 @@ pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value 
                 let n = cuadros.load(Ordering::SeqCst) + 1;
                 match capturar_cuadro(nivel.lado, nivel.calidad, n, huella_previa) {
                     Some(c) => {
+                        capturas.fetch_add(1, Ordering::SeqCst);
                         if !c.igual {
                             ancho_h.store(c.ancho, Ordering::SeqCst);
                             alto_h.store(c.alto, Ordering::SeqCst);
@@ -258,6 +297,14 @@ pub fn iniciar(app: &AppHandle, sesion: &str, lado: u32, calidad: u32) -> Value 
                             cuadros.store(n, Ordering::SeqCst);
                             ULTIMO_NUMERO.store(n, Ordering::SeqCst);
                             huella_previa = c.huella;
+                            ultimo_cambio = std::time::Instant::now();
+                        } else if refrescar_quieto(!buffer().is_empty(), ultimo_cambio.elapsed().as_millis() as u64) {
+                            // CTL1128Lss: pantalla quieta → el mismo cuadro con número nuevo (ver `REFRESCO_QUIETO_MS`).
+                            if renumerar(&mut buffer(), n) {
+                                cuadros.store(n, Ordering::SeqCst);
+                                ULTIMO_NUMERO.store(n, Ordering::SeqCst);
+                            }
+                            ultimo_cambio = std::time::Instant::now();
                         }
                     }
                     None => {
@@ -363,11 +410,14 @@ pub fn parar_interno(app: &AppHandle) {
     a.parar.store(true, Ordering::SeqCst);
     buffer().clear();
     let seg = a.desde.elapsed().as_secs_f64().max(0.001);
+    // `fps` = cuadros publicados (con el refresco de la pantalla quieta); `capturas_fps` = lo que de verdad se capturó.
     let linea = format!(
-        "fin fuente={FUENTE_REGISTRO} ancho={} alto={} fps={:.1} via={} retardo_ms={}",
+        "fin fuente={FUENTE_REGISTRO} ancho={} alto={} fps={:.1} capturas_fps={:.1} cuadros={} via={} retardo_ms={}",
         a.ancho.load(Ordering::SeqCst),
         a.alto.load(Ordering::SeqCst),
-        f64::from(a.cuadros.load(Ordering::SeqCst)) / seg,
+        fps(u64::from(a.cuadros.load(Ordering::SeqCst)), seg),
+        fps(u64::from(a.capturas.load(Ordering::SeqCst)), seg),
+        a.cuadros.load(Ordering::SeqCst),
         via_actual(),
         RETARDO_RECEPTOR_MS.load(Ordering::Relaxed)
     );
@@ -398,6 +448,27 @@ mod pruebas {
         assert_eq!(respuesta_inicio(0, 0, true)["estado"], "iniciandose");
         // La espera al primer cuadro cabe de sobra en lo que tarda en caducar la orden en quien controla (15 s).
         assert!(ESPERA_PRIMER_CUADRO_MS < 15_000 / 2);
+    }
+
+    #[test]
+    fn ctl1128lss_pantalla_quieta_sigue_publicando_y_los_fps_son_reales() {
+        // Medido 29-11: 1 cuadro en 28 s con la pantalla quieta. Ahora, pasado un segundo sin cambios, se republica.
+        assert!(!refrescar_quieto(true, REFRESCO_QUIETO_MS - 1));
+        assert!(refrescar_quieto(true, REFRESCO_QUIETO_MS));
+        assert!(!refrescar_quieto(false, 60_000)); // sin cuadro guardado (o en pausa local) no sale nada
+        // 28 s quietos dan al menos 27 cuadros (≈1 fps), no 1.
+        assert!(28_000 / REFRESCO_QUIETO_MS >= 27);
+        // El mismo JPEG con número nuevo pasa el filtro de quien pide «más nuevo que el último».
+        let mut c = l::cabecera_cuadro(1, 1280, 720, 0).to_vec();
+        c.extend_from_slice(&[0xFF, 0xD8, 0xFF, 0xD9]);
+        assert!(l::cuadro_si_nuevo(&c, 1).is_none());
+        assert!(renumerar(&mut c, 2));
+        assert!(l::cuadro_si_nuevo(&c, 1).is_some());
+        assert_eq!(&c[4..8], &l::cabecera_cuadro(2, 1280, 720, 0)[4..8]); // el tamaño no se toca
+        assert!(!renumerar(&mut [0u8; 4], 9));
+        assert_eq!(fps(1, 28.0), 0.0);
+        assert_eq!(fps(28, 28.0), 1.0);
+        assert_eq!(fps(5, 0.0), 0.0);
     }
 
     #[test]
