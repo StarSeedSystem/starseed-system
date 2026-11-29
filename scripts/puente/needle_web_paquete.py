@@ -118,7 +118,12 @@ def actualizar_catalogo(ruta_json: str, entrada: dict) -> dict:
 
 
 def _ejecutar_real(args: list) -> None:
-    resultado = subprocess.run(args, capture_output=True, text=True)
+    # MNT1128A: el CLI deja carpetas `<id de build>/web/…` en el temporal; con uno propio se borra al acabar.
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from temporales_propios import carpeta_propia
+
+    with carpeta_propia("needle-web-") as env:
+        resultado = subprocess.run(args, capture_output=True, text=True, env=env)
     if resultado.returncode != 0:
         raise RuntimeError(
             f"`{' '.join(args)}` falló ({resultado.returncode}): "

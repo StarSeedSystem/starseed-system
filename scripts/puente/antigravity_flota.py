@@ -441,19 +441,17 @@ def mcp_configuraion_minima(papeles_necesarios: list[str] | None = None) -> dict
 
 def limpiar_go_builds() -> int:
     """Limpia los directorios temporales de compilación Go creados por gke-oss.
-    
+
+    MNT1128A: antes borraba TODO `go-build*` del temporal, también lo reciente o en uso por una
+    compilación viva. Ahora solo borra lo que lleva más de 6 h sin tocarse y sin proceso dentro.
+
     Returns:
         Número de directorios eliminados.
     """
-    temps_dir = Path(tempfile.gettempdir())
-    eliminados = 0
-    for go_build in temps_dir.glob("go-build*"):
-        try:
-            shutil.rmtree(go_build)
-            eliminados += 1
-        except Exception:
-            pass
-    return eliminados
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from temporales_propios import limpiar_fugas
+
+    return limpiar_fugas()["borradas"]
 
 
 def generar_config_mcp_minimal(ruta_salida: Path | None = None) -> Path:

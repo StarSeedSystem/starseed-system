@@ -36,9 +36,11 @@ import fnmatch
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 
@@ -274,11 +276,115 @@ def registrar_parada(tarea: str, archivo: str, tamano: int, limite: int, motivo:
     return d["ultima_parada"]
 
 
+# ── 3b. Limpieza segura de temporales propios (MNT1128A) ─────────────────────
+#: 28-11: el disco bajó a 3,4 GB y el enjambre se paró. Dos fugas en la carpeta temporal del usuario:
+#: `go-build*` (go run/build/test de un MCP, una cada ~31 min) y carpetas con nombre de id de build
+#: de Next (`<21 caracteres>/web/…`, ~37 MB cada una). Solo esos DOS patrones, solo ahí, solo viejos.
+ENV_TEMP = "STARSEED_DISCO_TEMP"
+ANTIGUEDAD_TEMP_H = 6.0
+_ID_BUILD = re.compile(r"^[A-Za-z0-9_-]{21}$")
+
+
+def dir_temporal_usuario() -> str:
+    """La carpeta temporal del usuario (`getconf DARWIN_USER_TEMP_DIR` en macOS)."""
+    forzada = os.environ.get(ENV_TEMP)
+    if forzada:
+        return forzada
+    try:
+        r = subprocess.run(["getconf", "DARWIN_USER_TEMP_DIR"], capture_output=True, text=True, timeout=5)
+        ruta = r.stdout.strip()
+        if r.returncode == 0 and ruta and os.path.isdir(ruta):
+            return ruta
+    except Exception:
+        pass
+    return tempfile.gettempdir()
+
+
+def es_fuga_temporal(ruta: str) -> bool:
+    """PURA en el nombre; mira solo el interior de la carpeta de id de build.
+    ¿Es `go-build*` o `<21 caracteres>` que contiene SOLO la carpeta `web`?"""
+    nombre = os.path.basename(ruta.rstrip("/"))
+    if nombre.startswith("go-build") and len(nombre) > len("go-build"):
+        return True
+    if _ID_BUILD.match(nombre):
+        try:
+            return os.listdir(ruta) == ["web"]
+        except OSError:
+            return False
+    return False
+
+
+def _ultimo_toque(ruta: str) -> float:
+    """El mtime más reciente de la carpeta y de todo lo que lleva dentro."""
+    mas = 0.0
+    for raiz, dirs, archivos in os.walk(ruta):
+        for n in [raiz] + [os.path.join(raiz, x) for x in dirs + archivos]:
+            try:
+                mas = max(mas, os.lstat(n).st_mtime)
+            except OSError:
+                pass
+    return mas
+
+
+def _tamano(ruta: str) -> int:
+    total = 0
+    for raiz, _d, archivos in os.walk(ruta):
+        for a in archivos:
+            try:
+                total += os.lstat(os.path.join(raiz, a)).st_size
+            except OSError:
+                pass
+    return total
+
+
+def _abierto_por_proceso(ruta: str) -> bool:
+    """¿Algún proceso vivo tiene algo abierto bajo `ruta`? Si `lsof` falla, se supone que sí."""
+    try:
+        r = subprocess.run(["lsof", "-t", "+D", ruta], capture_output=True, text=True, timeout=30)
+    except Exception:
+        return True
+    return bool(r.stdout.strip()) or r.returncode not in (0, 1)
+
+
+def limpiar_temporales(base: str | None = None, ahora: float | None = None, antiguedad_h: float | None = None,
+                       en_uso=None, borrar=None) -> dict:
+    """Borra de `base` solo las fugas conocidas con más de `antiguedad_h` horas sin tocarse y sin proceso
+    vivo dentro. Escribe cuánto liberó en el estado. → {"borradas", "bytes", "omitidas_recientes",
+    "omitidas_en_uso"}. Nunca lanza."""
+    res = {"borradas": 0, "bytes": 0, "omitidas_recientes": 0, "omitidas_en_uso": 0}
+    try:
+        base = base or dir_temporal_usuario()
+        t = time.time() if ahora is None else ahora
+        limite = t - (ANTIGUEDAD_TEMP_H if antiguedad_h is None else antiguedad_h) * 3600
+        usa, quita = en_uso or _abierto_por_proceso, borrar or (lambda p: shutil.rmtree(p, ignore_errors=True))
+        for nombre in sorted(os.listdir(base)):
+            ruta = os.path.join(base, nombre)
+            if os.path.islink(ruta) or not os.path.isdir(ruta) or not es_fuga_temporal(ruta):
+                continue
+            if _ultimo_toque(ruta) > limite:
+                res["omitidas_recientes"] += 1
+            elif usa(ruta):
+                res["omitidas_en_uso"] += 1
+            else:
+                res["bytes"] += _tamano(ruta)
+                quita(ruta)
+                res["borradas"] += 1
+    except Exception:
+        pass
+    if res["borradas"]:
+        d = _leer_json(ruta_estado())
+        d["ultima_limpieza_temporales"] = dict(res, cuando=_ahora_txt(ahora), liberado_mb=round(res["bytes"] / MB, 1))
+        _guardar_json(ruta_estado(), d)
+    return res
+
+
 class FrenoDisco:
     """El freno del enjambre por espacio en disco. Una sola instancia (`FRENO`)."""
 
     def __init__(self, ruta: str = "/"):
         self.ruta = ruta
+        self.limpiar = limpiar_temporales
+        self._limpiado = 0.0
         self.nivel = "libre"
         self.desde = None
         self._medido = 0.0
@@ -296,6 +402,15 @@ class FrenoDisco:
             except Exception:
                 return self.nivel  # no se pudo medir: no se inventa un freno
             nuevo = nivel_para(u.free / GB, self.nivel)
+            if nuevo != "libre" and t - self._limpiado >= 600:
+                # MNT1128A: antes de parar tareas, se sueltan las fugas de temporales (y se vuelve a medir).
+                self._limpiado = t
+                if self.limpiar()["borradas"]:
+                    try:
+                        u = shutil.disk_usage(self.ruta)
+                        nuevo = nivel_para(u.free / GB, self.nivel)
+                    except Exception:
+                        pass
             antes = self.nivel
             if nuevo != antes:
                 self.desde = _ahora_txt(t) if nuevo != "libre" else None

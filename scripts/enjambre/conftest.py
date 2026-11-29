@@ -24,6 +24,7 @@ def aislador_hermetico(monkeypatch, tmp_path):
     """Parchea EVENTOS, ANON, HERMES y RELEVO en todo módulo importado como enjambre."""
     # GUA1113A: el estado del freno de disco (y su evidencia) jamás sale de la carpeta temporal.
     monkeypatch.setenv("STARSEED_DISCO_DIR", str(tmp_path / "disco-hermetico"))
+    monkeypatch.setenv("STARSEED_DISCO_TEMP", str(tmp_path / "temp-hermetico"))  # MNT1128A: nunca la carpeta temporal real
     # PUB1117A: la batería no depende del disco real de la máquina. Todo el espacio libre que lea cualquier
     # módulo (el freno FRENO, el vigía del worktree, estado()) sale de un disco falso y holgado, así ni el
     # cerrojo «pesado» espera al freno con poco disco ni el vigía dispara «el disco bajó a…». Se parchea

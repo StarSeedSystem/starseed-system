@@ -147,6 +147,19 @@ touch <worktree>/.metadata_never_index
 touch /tmp/go-build*/.metadata_never_index
 ```
 
+## Fugas de temporales y `genkit mcp` huérfanos (MNT1128A, 2026-11-29)
+
+- **`go-build*`**: lo crea `go run …gke-mcp@latest` del MCP `gke-oss` de Antigravity (una vez por llamada).
+  `limpiar_go_builds()` ahora usa `scripts/puente/temporales_propios.py::limpiar_fugas`: solo borra lo que
+  lleva más de 6 h sin tocarse y sin proceso dentro. La guardia de disco del enjambre
+  (`scripts/enjambre/guardia_disco.py`) lo llama antes de parar tareas.
+- **Carpetas con id de build (`<21 caracteres>/web`)**: las deja el CLI de Needle al construir el paquete web.
+  `needle_web_paquete.py` ahora corre con `carpeta_propia()` (TMPDIR propio, borrado en `finally`).
+- **`genkit mcp` huérfanos** (padre 1, lanzados desde `/tmp/npm-cache-*/_npx/…`): no los lanza ningún
+  servicio de StarSeed. Son los MCP de Genkit que carga Antigravity (`~/.gemini/antigravity/mcp_config.json`)
+  y quedan huérfanos cuando la sesión de `agy` se corta por tiempo. Evitarlo: quitar `genkit` de esa
+  configuración (la config mínima de arriba ya no lo incluye). No se matan procesos ajenos a StarSeed.
+
 ## Medida de tokens
 
 **Antes (con MCPs innecesarios):** ~24,000 tokens de entrada base
