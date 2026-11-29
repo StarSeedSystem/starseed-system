@@ -453,6 +453,68 @@ fn extraer_ruta_valida(url_ventana: &str, puerto_actual: u16) -> Option<String> 
     Some(ruta_sin_hash.to_string())
 }
 
+// ───────────────────────────────── Confirmación de página viva ─────────────────────────────────
+// (CAP1125C-d1) Tras un relevo de capa con recarga, la página debe confirmar que arrancó.
+// Si no llega en 45 s: recargar una vez más (servidor caliente) y esperar otros 45 s.
+// Si tampoco llega y la capa está "a prueba": tratar como fallo y volver atrás.
+// Nunca en bucle: como mucho una recarga extra y una vuelta atrás por relevo.
+
+/// Tiempo (ms) que se espera la primera confirmación de la página tras la recarga.
+pub const ESPERA_PAGINA_VIVA_MS: u64 = 45_000;
+
+/// Tiempo (ms) que se espera la confirmación tras la recarga extra (servidor ya caliente).
+pub const ESPERA_PAGINA_VIVA_EXTRA_MS: u64 = 45_000;
+
+/// Qué hacer según el tiempo transcurrido, si llegó la confirmación y si la capa es a prueba.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AccionPaginaViva {
+    /// Esperar a que llegue la confirmación (aún dentro del primer tope).
+    Esperar,
+    /// Primera confirmación no llegó: recargar UNA vez más y entrar en la espera extra.
+    RecargarExtra,
+    /// Confirmación no llegó en la espera extra y la capa es a prueba: volver atrás (fallo).
+    VolverAtras,
+    /// Confirmación no llegó en la espera extra y la capa NO es a prueba: rendirse (web publicada).
+    Rendirse,
+    /// La confirmación llegó: todo bien, no hacer nada.
+    Confirmada,
+}
+
+/// Entrada para decidir la acción sobre la página viva.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct EntradaPaginaViva {
+    /// Ms transcurridos desde la recarga del relevo.
+    pub transcurridos_ms: u64,
+    /// Si la página ya mandó su confirmación (build coincidente).
+    pub confirmada: bool,
+    /// Si la capa que sirve se marcó "a prueba" (pendiente → activa tras salud).
+    pub a_prueba: bool,
+    /// Si ya hicimos la recarga extra (true = ya se recargó una vez tras el tope de 45 s).
+    pub recarga_extra_hecha: bool,
+}
+
+/// Decide qué hacer con la página que no confirma su arranque tras un relevo.
+/// Pura, sin efectos laterales: solo lógica de tiempo y banderas.
+pub fn decidir_pagina_viva(e: EntradaPaginaViva) -> AccionPaginaViva {
+    if e.confirmada {
+        return AccionPaginaViva::Confirmada;
+    }
+    if e.recarga_extra_hecha {
+        // Ya pasamos por la recarga extra y su espera: decidir según a_prueba.
+        if e.a_prueba {
+            AccionPaginaViva::VolverAtras
+        } else {
+            AccionPaginaViva::Rendirse
+        }
+    } else if e.transcurridos_ms >= ESPERA_PAGINA_VIVA_MS {
+        // Primer tope vencido: recargar una vez más (el servidor ya está caliente).
+        AccionPaginaViva::RecargarExtra
+    } else {
+        // Dentro del primer tope: esperar.
+        AccionPaginaViva::Esperar
+    }
+}
+
 // ───────────────────────────────── Pruebas ─────────────────────────────────
 
 #[cfg(test)]
@@ -750,5 +812,64 @@ mod pruebas_recarga {
             "47610",
         );
         assert_eq!(resultado.ruta, Some("/".to_string()));
+    }
+}
+
+#[cfg(test)]
+mod pruebas_pagina_viva {
+    use super::*;
+
+    #[test]
+    fn confirmada_gana_siempre() {
+        let e = EntradaPaginaViva { transcurridos_ms: 100_000, confirmada: true, a_prueba: true, recarga_extra_hecha: true };
+        assert_eq!(decidir_pagina_viva(e), AccionPaginaViva::Confirmada);
+        let e = EntradaPaginaViva { transcurridos_ms: 0, confirmada: true, a_prueba: false, recarga_extra_hecha: false };
+        assert_eq!(decidir_pagina_viva(e), AccionPaginaViva::Confirmada);
+    }
+
+    #[test]
+    fn dentro_del_primer_tope_espera() {
+        let e = EntradaPaginaViva { transcurridos_ms: 0, confirmada: false, a_prueba: true, recarga_extra_hecha: false };
+        assert_eq!(decidir_pagina_viva(e), AccionPaginaViva::Esperar);
+        let e = EntradaPaginaViva { transcurridos_ms: ESPERA_PAGINA_VIVA_MS - 1, confirmada: false, a_prueba: true, recarga_extra_hecha: false };
+        assert_eq!(decidir_pagina_viva(e), AccionPaginaViva::Esperar);
+    }
+
+    #[test]
+    fn tope_primer_vence_recarga_extra() {
+        let e = EntradaPaginaViva { transcurridos_ms: ESPERA_PAGINA_VIVA_MS, confirmada: false, a_prueba: true, recarga_extra_hecha: false };
+        assert_eq!(decidir_pagina_viva(e), AccionPaginaViva::RecargarExtra);
+        let e = EntradaPaginaViva { transcurridos_ms: ESPERA_PAGINA_VIVA_MS + 10_000, confirmada: false, a_prueba: false, recarga_extra_hecha: false };
+        assert_eq!(decidir_pagina_viva(e), AccionPaginaViva::RecargarExtra);
+    }
+
+    #[test]
+    fn recarga_extra_hecha_y_a_prueba_vuelve_atras() {
+        let e = EntradaPaginaViva { transcurridos_ms: ESPERA_PAGINA_VIVA_MS + ESPERA_PAGINA_VIVA_EXTRA_MS, confirmada: false, a_prueba: true, recarga_extra_hecha: true };
+        assert_eq!(decidir_pagina_viva(e), AccionPaginaViva::VolverAtras);
+        let e = EntradaPaginaViva { transcurridos_ms: 200_000, confirmada: false, a_prueba: true, recarga_extra_hecha: true };
+        assert_eq!(decidir_pagina_viva(e), AccionPaginaViva::VolverAtras);
+    }
+
+    #[test]
+    fn recarga_extra_hecha_y_no_a_prueba_se_rinde() {
+        let e = EntradaPaginaViva { transcurridos_ms: ESPERA_PAGINA_VIVA_MS + ESPERA_PAGINA_VIVA_EXTRA_MS, confirmada: false, a_prueba: false, recarga_extra_hecha: true };
+        assert_eq!(decidir_pagina_viva(e), AccionPaginaViva::Rendirse);
+        let e = EntradaPaginaViva { transcurridos_ms: 200_000, confirmada: false, a_prueba: false, recarga_extra_hecha: true };
+        assert_eq!(decidir_pagina_viva(e), AccionPaginaViva::Rendirse);
+    }
+
+    #[test]
+    fn a_prueba_solo_importa_despues_de_recarga_extra() {
+        // Antes de la recarga extra, a_prueba no cambia la decisión (siempre RecargarExtra).
+        let e1 = EntradaPaginaViva { transcurridos_ms: ESPERA_PAGINA_VIVA_MS, confirmada: false, a_prueba: true, recarga_extra_hecha: false };
+        let e2 = EntradaPaginaViva { transcurridos_ms: ESPERA_PAGINA_VIVA_MS, confirmada: false, a_prueba: false, recarga_extra_hecha: false };
+        assert_eq!(decidir_pagina_viva(e1), AccionPaginaViva::RecargarExtra);
+        assert_eq!(decidir_pagina_viva(e2), AccionPaginaViva::RecargarExtra);
+        // Después de la recarga extra, a_prueba sí decide entre VolverAtras y Rendirse.
+        let e3 = EntradaPaginaViva { transcurridos_ms: ESPERA_PAGINA_VIVA_MS + ESPERA_PAGINA_VIVA_EXTRA_MS, confirmada: false, a_prueba: true, recarga_extra_hecha: true };
+        let e4 = EntradaPaginaViva { transcurridos_ms: ESPERA_PAGINA_VIVA_MS + ESPERA_PAGINA_VIVA_EXTRA_MS, confirmada: false, a_prueba: false, recarga_extra_hecha: true };
+        assert_eq!(decidir_pagina_viva(e3), AccionPaginaViva::VolverAtras);
+        assert_eq!(decidir_pagina_viva(e4), AccionPaginaViva::Rendirse);
     }
 }

@@ -29,6 +29,7 @@
 
 use crate::servidor_capas_logica as c;
 use crate::servidor_local_logica as l;
+use crate::servidor_local_logica::{AccionPaginaViva, EntradaPaginaViva, decidir_pagina_viva, ESPERA_PAGINA_VIVA_EXTRA_MS};
 use serde::Serialize;
 use std::fs::{File, OpenOptions};
 use std::io::{Read, Write};
@@ -101,6 +102,14 @@ struct Interno {
     pase: String,
     /// (CAP1107A) «Actualizar ahora»: el próximo cierre del Node no es una caída, es un relevo de capa.
     reinicio_pedido: AtomicBool,
+    /// (CAP1125C-d1) Confirmación de que la página arrancó tras un relevo: build que confirmó y cuándo.
+    pagina_viva: Mutex<Option<(String, u64)>>,
+    /// (CAP1125C-d1) Si ya hicimos la recarga extra por falta de confirmación.
+    recarga_extra_hecha: AtomicBool,
+    /// (CAP1125C-d1) Si la capa que sirve está "a prueba" (pendiente → activa tras salud).
+    capa_a_prueba: AtomicBool,
+    /// (CAP1125C-d1) El monitor de página viva detectó fallo: matar el proceso y volver atrás.
+    pagina_viva_fallo: AtomicBool,
 }
 
 fn interno() -> &'static Interno {
@@ -112,6 +121,10 @@ fn interno() -> &'static Interno {
         url_arranque: Mutex::new(None),
         pase: l::pase_nuevo(),
         reinicio_pedido: AtomicBool::new(false),
+        pagina_viva: Mutex::new(None),
+        recarga_extra_hecha: AtomicBool::new(false),
+        capa_a_prueba: AtomicBool::new(false),
+        pagina_viva_fallo: AtomicBool::new(false),
     })
 }
 
@@ -180,6 +193,38 @@ pub fn servidor_local_buscar(webview: tauri::Webview) -> Result<String, String> 
     }
     crate::servidor_capas::pedir_busqueda();
     Ok("Buscando la web nueva…".into())
+}
+
+/// (CAP1125C-d1) La página confirma que arrancó tras un relevo: recibe su build (etiquetaBuild()).
+/// Solo anota la hora y el build en memoria; la lógica de decisión vive en servidor_local_logica.rs
+/// y se evalúa desde el bucle del servidor / vigía de capas. Solo la ventana principal, desde el
+/// servidor local (capability `servidor-capas`): nunca la web publicada.
+#[tauri::command]
+pub fn servidor_local_pagina_viva(webview: tauri::Webview, build: String) -> Result<String, String> {
+    let e = servidor_local_estado();
+    let puerto = e.puerto.filter(|_| e.fase == "local").ok_or("El servidor local no está sirviendo ahora.")?;
+    if webview.label() != "main" {
+        return Err("Esta ventana no puede hacer esto.".into());
+    }
+    let url = webview.url().map_err(|x| x.to_string())?;
+    if !l::es_url_local(url.as_str(), puerto) {
+        return Err("Solo la app, desde su servidor local, puede pedirlo.".into());
+    }
+    // Sanidad del build: formato "compilación/sha" o solo "compilación".
+    if build.is_empty() || build.len() > 128 || build.chars().any(|c| c.is_ascii_control()) {
+        return Err("Build inválido.".into());
+    }
+    let ahora = ahora_ms();
+    if let Ok(mut g) = interno().pagina_viva.lock() {
+        *g = Some((build.clone(), ahora));
+    }
+    // Loguear la confirmación para trazabilidad.
+    if let Ok(g) = interno().registro.lock() {
+        if let Some(mut f) = g.as_ref() {
+            let _ = writeln!(f, "{} [servidor-local] página viva confirmada build={}", ahora, build);
+        }
+    }
+    Ok("ok".into())
 }
 
 /// ¿Se está cerrando la app? (lo mira el vigía de las capas).
@@ -306,13 +351,21 @@ fn arrancar(app: AppHandle) {
                 let ya_local = ventana_en_local(&app, puerto);
                 navegar_si_hace_falta(&app, puerto);
                 if std::mem::take(&mut recargar) && ya_local {
-                    recargar_ventana(&app, puerto, registro.as_ref());
+                    recargar_ventana(&app, puerto, registro.as_ref(), eleccion.a_prueba());
                 }
                 crate::servidor_capas::iniciar_vigia(&app);
                 let desde = Instant::now();
                 vigilar();
                 if interno().apagando.load(Ordering::SeqCst) {
                     return;
+                }
+                // (CAP1125C-d1) El monitor de página viva detectó que la página no confirmó:
+                // tratar la capa a prueba como fallida y volver atrás.
+                if interno().pagina_viva_fallo.swap(false, Ordering::SeqCst) {
+                    crate::servidor_capas::tras_fallo(&eleccion, "la página no confirmó el arranque tras el relevo");
+                    escribir_registro(registro.as_ref(), "[servidor-local] la página no confirmó el arranque tras el relevo: se vuelve a la anterior");
+                    recargar = true;
+                    continue;
                 }
                 if interno().reinicio_pedido.swap(false, Ordering::SeqCst) {
                     // «Actualizar ahora»: no es una caída; se relanza al momento con la capa nueva.
@@ -668,7 +721,8 @@ fn esperar_caliente(puerto: u16, ruta: &str, pase: &str, tope: Duration) -> bool
 /// arrancado tarda en servir la primera página y, sin esperar, el service worker entrega la copia
 /// guardada de la capa ANTERIOR. Si la espera falla o vence, se recarga igual (nunca se deja de
 /// recargar). Va en el hilo del bucle del servidor, no en el de la interfaz.
-fn recargar_ventana(app: &AppHandle, puerto: u16, registro: Option<&File>) {
+/// (CAP1125C-d1) También reinicia el estado de confirmación de página viva y lanza el monitor.
+fn recargar_ventana(app: &AppHandle, puerto: u16, registro: Option<&File>, a_prueba: bool) {
     let Some(v) = app.get_webview_window("main") else { return };
     let ruta = ruta_caliente(v.url().ok().as_ref(), puerto);
     let comienzo = Instant::now();
@@ -678,7 +732,109 @@ fn recargar_ventana(app: &AppHandle, puerto: u16, registro: Option<&File>) {
         registro,
         &format!("[servidor-local] recarga tras relevo caliente={marca} ms={}", comienzo.elapsed().as_millis()),
     );
+    // (CAP1125C-d1) Reiniciar estado de confirmación: la página debe volver a confirmar con su build.
+    if let Ok(mut g) = interno().pagina_viva.lock() {
+        *g = None;
+    }
+    interno().recarga_extra_hecha.store(false, Ordering::SeqCst);
+    interno().capa_a_prueba.store(a_prueba, Ordering::SeqCst);
     let _ = v.eval("location.reload()");
+    // Lanzar monitor de página viva en hilo separado (no bloquea el bucle principal).
+    let app = app.clone();
+    let _ = std::thread::Builder::new().name("servidor-local-pagina-viva".into()).spawn(move || {
+        monitor_pagina_viva(app, puerto, registro);
+    });
+}
+
+/// (CAP1125C-d1) Monitor de confirmación de página viva tras recarga de relevo.
+/// Espera la confirmación (comando `servidor_local_pagina_viva`); si no llega en 45 s,
+/// recarga una vez más (servidor caliente) y espera otros 45 s; si tampoco llega y la
+/// capa está "a prueba", trata como fallo y vuelve atrás. Nunca en bucle.
+fn monitor_pagina_viva(app: AppHandle, puerto: u16, registro: Option<&File>) {
+    use std::time::Instant;
+    let inicio = Instant::now();
+    loop {
+        if interno().apagando.load(Ordering::SeqCst) {
+            return;
+        }
+        // Leer estado actual de confirmación.
+        let (confirmada, build_confirmado, momento_confirmacion) = {
+            let g = match interno().pagina_viva.lock() {
+                Ok(g) => g,
+                Err(_) => return,
+            };
+            match g.as_ref() {
+                Some((b, t)) => (true, b.clone(), *t),
+                None => (false, String::new(), 0),
+            }
+        };
+        let transcurridos = inicio.elapsed().as_millis() as u64;
+        let recarga_extra_hecha = interno().recarga_extra_hecha.load(Ordering::SeqCst);
+        let a_prueba = interno().capa_a_prueba.load(Ordering::SeqCst);
+        let accion = decidir_pagina_viva(EntradaPaginaViva {
+            transcurridos_ms: transcurridos,
+            confirmada,
+            a_prueba,
+            recarga_extra_hecha,
+        });
+        match accion {
+            AccionPaginaViva::Confirmada => {
+                // Página confirmó: todo bien, salir del monitor.
+                if let Ok(g) = interno().registro.lock() {
+                    if let Some(mut f) = g.as_ref() {
+                        let _ = writeln!(f, "{} [servidor-local] página viva OK build={} ms={}", ahora_ms(), build_confirmado, transcurridos);
+                    }
+                }
+                return;
+            }
+            AccionPaginaViva::Esperar => {
+                // Dentro del primer tope: esperar un poco y volver a comprobar.
+                std::thread::sleep(Duration::from_millis(1000));
+            }
+            AccionPaginaViva::RecargarExtra => {
+                // Primer tope vencido: recargar UNA vez más (servidor ya caliente).
+                interno().recarga_extra_hecha.store(true, Ordering::SeqCst);
+                if let Ok(g) = interno().registro.lock() {
+                    if let Some(mut f) = g.as_ref() {
+                        let _ = writeln!(f, "{} [servidor-local] página no confirmó en 45 s: recarga extra", ahora_ms());
+                    }
+                }
+                if let Some(v) = app.get_webview_window("main") {
+                    let _ = v.eval("location.reload()");
+                }
+                // Reiniciar confirmación para la nueva carga.
+                if let Ok(mut g) = interno().pagina_viva.lock() {
+                    *g = None;
+                }
+                // Reiniciar el reloj para la espera extra.
+                // NOTA: no reiniciamos `inicio` porque la lógica usa `transcurridos` total desde la primera recarga.
+                // La espera extra es de 45 s adicionales (total 90 s).
+                std::thread::sleep(Duration::from_millis(1000));
+            }
+            AccionPaginaViva::VolverAtras => {
+                // Confirmación no llegó en la espera extra y la capa es a prueba: volver atrás.
+                if let Ok(g) = interno().registro.lock() {
+                    if let Some(mut f) = g.as_ref() {
+                        let _ = writeln!(f, "{} [servidor-local] la página no confirmó el arranque tras el relevo: se vuelve a la anterior", ahora_ms());
+                    }
+                }
+                // Señalar al bucle principal que debe tratar esto como fallo de la capa a prueba.
+                interno().pagina_viva_fallo.store(true, Ordering::SeqCst);
+                // Matar el proceso actual para que `vigilar()` devuelva y el bucle principal continúe.
+                detener_proceso();
+                return;
+            }
+            AccionPaginaViva::Rendirse => {
+                // Confirmación no llegó en la espera extra y la capa NO es a prueba: rendirse.
+                if let Ok(g) = interno().registro.lock() {
+                    if let Some(mut f) = g.as_ref() {
+                        let _ = writeln!(f, "{} [servidor-local] la página no confirmó el arranque tras el relevo: sin capa a prueba, se rendirá el servidor", ahora_ms());
+                    }
+                }
+                return;
+            }
+        }
+    }
 }
 
 fn volver_a_arranque(app: &AppHandle) {
