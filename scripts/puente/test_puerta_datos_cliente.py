@@ -138,12 +138,24 @@ class TestEleccionYRespaldo(unittest.TestCase):
         self.assertNotIn("10.0.0.7", t)
 
 
+_NODE_VISTO = []  # DIR1128J: una sola medición por proceso
+
+
 def _node_valido():
+    """Ruta de un Node ≥ 22.13, o None. (DIR1128J) Se mide UNA vez: con la Mac saturada la segunda llamada (en
+    setUpClass) agotaba sus 10 s y devolvía None después de que el decorador ya había dicho que sí → TypeError en
+    subprocess y «pruebas del puente en rojo» sin que nada estuviera roto (28-11, 21:45)."""
+    if not _NODE_VISTO:
+        _NODE_VISTO.append(_medir_node())
+    return _NODE_VISTO[0]
+
+
+def _medir_node():
     node = shutil.which("node")
     if not node:
         return None
     try:
-        v = subprocess.run([node, "-p", "process.versions.node"], capture_output=True, text=True, timeout=10).stdout.strip()
+        v = subprocess.run([node, "-p", "process.versions.node"], capture_output=True, text=True, timeout=60).stdout.strip()
         a, b = (int(x) for x in v.split(".")[:2])
         return node if (a, b) >= (22, 13) else None
     except Exception:  # noqa: BLE001
