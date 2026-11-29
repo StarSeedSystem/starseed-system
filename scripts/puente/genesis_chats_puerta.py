@@ -812,7 +812,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Puente de la Mac para los chats de Genesis (GEN1113B)")
     ap.add_argument("--estado", action="store_true", help="dice qué ve, sin URL, fichas ni cuentas enteras")
     sub = ap.add_subparsers(dest="orden")
-    c = sub.add_parser("cuentas", help="escribe la lista local de cuentas (solo Alex, en la Mac)")
+    c = sub.add_parser("cuentas", help="escribe la lista local de cuentas (solo Maggasukha, en la Mac)")
     c.add_argument("--dueno", action="append", default=[])
     c.add_argument("--desarrollador", action="append", default=[])
     c.add_argument("--quitar", action="append", default=[])

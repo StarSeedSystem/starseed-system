@@ -198,7 +198,7 @@ def decidir(idle_s, ram_libre_mb, swap_mb, maximo, *,
     if colapso:
         n, motivo = max(2 if maximo >= 2 else 1, maximo - 1), "recursos al límite (%s): un trabajador menos" % causa
     else:
-        n, motivo = maximo, "máximo (%s)" % ("Alex al teclado" if interactivo else "máquina libre")
+        n, motivo = maximo, "máximo (%s)" % ("Maggasukha al teclado" if interactivo else "máquina libre")
     bitnet = "despertar" if interactivo and ram >= ram_bitnet else "dejar"
     return {"trabajadores": n, "motivo": motivo, "interactivo": interactivo, "bitnet": bitnet}
 
