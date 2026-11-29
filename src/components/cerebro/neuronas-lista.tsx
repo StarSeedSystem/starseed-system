@@ -8,7 +8,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, Settings, Pencil, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -125,6 +125,10 @@ export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarP
     () => ordenar(neuronas.filter((n) => pasaFiltro(n, filtro) && pasaBusqueda(n, q)), orden),
     [neuronas, filtro, q, orden],
   );
+  const apsById = useMemo(
+    () => new Map(visibles.map((n) => [n.id, aparatosDe(n.capabilities)])),
+    [visibles],
+  );
   const grupos = useMemo(() => agrupar(visibles, grupo), [visibles, grupo]);
   const duplicadas = useMemo(() => detectarDuplicadas(neuronas), [neuronas]);
   const olvidadas = useMemo(() => detectarOlvidadas(neuronas, ahora ?? Date.now()), [neuronas, ahora]);
@@ -226,10 +230,10 @@ export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarP
               <li key={n.id} className="flex items-start gap-3 rounded-2xl border border-white/15 bg-white/5 p-3" data-testid="neurona-item">
                 <Checkbox checked={sel.includes(n.id)} onCheckedChange={() => alternar(n.id)} aria-label={`Elegir ${n.name}`} className="mt-1" />
                 <button type="button" className="min-w-0 flex-1 cursor-pointer text-left" onClick={() => onAbrirFicha(n.id)}>
-                  <span className="block truncate font-semibold text-white">{n.name}</span>
+                  <span className="block font-semibold text-white">{n.name}</span>
                   <span className="block truncate text-xs text-white/60">{n.capabilities.platform} · {n.kind}{n.capabilities.browser ? ` · ${n.capabilities.browser}` : ""}</span>
                   {(() => {
-                    const aps = aparatosDe(n.capabilities);
+                    const aps = apsById.get(n.id) ?? [];
                     if (aps.length === 0) return null;
                     return (
                       <span className="mt-1 flex flex-wrap items-center gap-1">
@@ -249,6 +253,11 @@ export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarP
                     );
                   })()}
                 </button>
+                {aps.length > 1 && (
+                  <div className="actions-row text-xs text-white/60 mt-1">
+                    <span>Desvincular aparato</span>
+                  </div>
+                )}
                 <Badge variant={n.online ? "default" : "outline"}>{n.isThisDevice ? "Este aparato" : n.online ? "En línea" : "Desconectada"}</Badge>
               </li>
             ))}
