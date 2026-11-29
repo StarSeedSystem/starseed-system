@@ -45,6 +45,15 @@ const Cerebros4D = dynamic(() => import('@/components/ramas4d/plantillas/cerebro
   ),
 });
 
+const Educacion4D = dynamic(() => import('@/components/ramas4d/plantillas/educacion-4d'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full w-full items-center justify-center gap-2 text-sm text-muted-foreground" role="status">
+      <Loader2 className="h-5 w-5 animate-spin" /> Preparando rutas de aprendizaje…
+    </div>
+  ),
+});
+
 /** Plantillas de la parte 1; las demás las une MV1125T en el registro común. */
 export type PlantillaMultiverso = 'universo' | 'educacion' | 'cerebros';
 
@@ -342,6 +351,8 @@ export default function Multiverso5D({ grafoSimulado, contextoSimulado }: Multiv
         <div className="relative flex min-h-[26rem] min-w-0 flex-1 flex-col gap-2">
           {plantilla === 'cerebros' ? (
             <Cerebros4D brainId={null} />
+          ) : plantilla === 'educacion' ? (
+            <Educacion4D />
           ) : (
             <>
               <div className="relative min-h-[24rem] flex-1 overflow-hidden rounded-xl border border-border bg-background/40">
