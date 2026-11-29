@@ -1,0 +1,113 @@
+{
+ "ola": "nube-20261129",
+ "tareas": [
+  {
+   "ola": "direccion-1128",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46223848352",
+   "id": "PRU1128Bb-d3",
+   "titulo": "Conductor de pruebas: recoger de las 4 neuronas (SSH y espejo), sin dato no es fallo, batería 1128 y pasos sin manos (parte 3 de 3)",
+   "archivos": [
+    "starseed_memory_root/pruebas/bateria-1128.json"
+   ],
+   "depende": [],
+   "prompt": "PRU1128B · HALLAZGOS DE LA DIRECCIÓN al empezar la ronda con la 0.5.1-prueba.70 (28-11, prueba B4-MT-A1, evidencias en `starseed_memory_root/pruebas/evidencias/B4-MT-A1-20261129-010923/`):\n(1) `pruebas_malla.py recoger` dejó `maggabox: sin-acceso` aunque el SSH documentado funciona desde esta Mac en ese mismo minuto (`ssh -i ~/.ssh/starseed_nodo1 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=8 -o UserKnownHostsFile=$HOME/.ssh/known_hosts_starseed_nodo maggasukha@starseed-nodo-1.local`, registro en `~/.local/share/app.starseed.os/enlaces.log`). Encuentra por qué (opciones de ssh, nombre de host, ruta del registro, ventana de tiempo) y arréglalo.\n(2) `tableta: sin-acceso` (no hay adb emparejado), pero el registro de la Mac YA trae las líneas espejo de la tableta (BAP1127D): llegan dentro de `enlaces.log` con el prefijo `web (Maggaboard) <hora> …`. `recoger` debe usar ese espejo como fuente de cualquier neurona que no tenga acceso directo (tableta, teléfono) separando las líneas por el nombre entre paréntesis, y decir en `resumen.json` la fuente real de cada aparato.\n(3) `evaluar` pintó `tableta: ❌ debe=0/2` con CERO líneas recogidas. Sin dato no es fallo: un aparato sin líneas debe salir como «sin dato» y el resultado global como «sin dato» o «parcial», nunca «fallo», y debe decir qué faltó para poder medir.\n(4) La batería (`starseed_memory_root/pruebas/bateria-1118.json`) solo conoce mac, tableta y maggabox. Hoy la cuenta tiene CUATRO neuronas de prueba: MaggaBook (macOS), Maggabox (Linux), Maggaboard (tableta Android) y Maggaphone (teléfono Android). Crea `bateria-1128.json` válida (hoy ese archivo es un resto con forma de tarea, sin pruebas) con los cuatro aparatos y todos los pares y direcciones, y haz que el conductor la use por defecto.\n(5) Los pasos de la batería son manuales («Mantén la sesión…», «Envía un archivo…»). La regla de Maggasukha (26-11) es que las pruebas las hace MetaGenesis sola y él solo hace lo que la IA no puede. Para cada prueba marca qué pasos puede lanzar la dirección sin manos (orden `prueba-control` de PRU1128A, mensaje de malla de prueba, envío de un archivo de `~/.starseed/pruebas-malla/`, llamada del banco) y cuáles exigen a la persona (encender «Control entre mis neuronas», aceptar a un controlador, apagar una antena). `empezar` debe publicar SOLO los pasos de la persona y lanzar el resto.\n(6) `empezar` + `recoger` + `evaluar` + `cerrar` en un solo subcomando `correr <id>` con la espera incluida, y `informe` con una tabla por par y antena.\nPRUEBAS: pytest de cada punto (el de SSH con un ejecutor simulado; el del espejo con un registro real recortado de la carpeta de evidencias citada, sin datos personales). No inventes resultados: lo que no se pueda medir se dice. No toques el código de la app salvo que sea imprescindible para un paso sin manos, y en ese caso dilo en el informe.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46223848352`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: Auto-merging scripts/puente/pruebas_malla.py\nCONFLICT (content): Merge conflict in scripts/puente/pruebas_malla.py\nerror: could not apply 4d43bb41d... salvavidas · PRU1128B: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46223848352:refs/remotes/origin/nube/46223848352\"` y `git cherry-pick --no-commit 4d43bb41dd08 0318ad890a79`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: .gitignore, scripts/puente/pruebas_malla.py, scripts/puente/test_pruebas_malla.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## PARTE 3 DE 3 (la dirección dividió PRU1128Bb: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: starseed_memory_root/pruebas/bateria-1128.json. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "PRU1128Bb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "dependencias_ya_en_main": [
+    "PRU1128Bb-d2"
+   ]
+  },
+  {
+   "ola": "nfc-1126",
+   "prioridad": 87,
+   "capacidad": "alta",
+   "id": "NFC1126E-d2",
+   "titulo": "NFC de las neuronas (5/8): del NFC al mejor transporte — archivos, folders, cerebros y capacidades por BLE, Wi‑Fi y malla a la vez (parte 2 de 3)",
+   "archivos": [
+    "src/lib/malla"
+   ],
+   "depende": [],
+   "prompt": "Contrato: architecture/nfc-neuronas.md §1 y §4. Con la tarjeta verificada, abre una sesión cifrada (clave efímera X25519 de las dos tarjetas) por el enrutador de transportes que ya existe en src/lib/malla (BLE, Wi‑Fi directo/LAN, malla, simultáneos y autoenrutados) y por ahí van archivos, folders y cerebros (reutiliza las transferencias P2P y los recibos que ya existen) y los permisos de capacidades, capas, almacenamiento, señales e internet (modo banco o mesh). Solo lo pequeño (< 32 KB) puede ir por NFC. Nada se acepta de una neurona desconocida sin un toque. Pruebas con transportes simulados.\n\n## PARTE 2 DE 3 (la dirección dividió NFC1126E: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/malla. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NFC1126E",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "NFC1126E-d1"
+   ]
+  },
+  {
+   "id": "NOM1125Gss",
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 72,
+   "titulo": "Maggasukha en vez de «Alex» en los textos de la dirección (6/6) · lo que faltó: scripts/puente/test_revisor_bloqueadas_hermanas.py, scripts/puente/test_revisor_bloqueadas_logica.py · lo que faltó: scripts/puente/test_sesiones_medios.py",
+   "archivos": [
+    "scripts/puente/test_sesiones_medios.py"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de NOM1125Gs, que ya está integrada (sha 7fabb5bc26ba). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: scripts/puente/test_sesiones_medios.py.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Maggasukha en vez de «Alex» en los textos de la dirección (6/6) · lo que faltó: scripts/puente/test_revisor_bloqueadas_hermanas.py, scripts/puente/test_revisor_bloqueadas_logica.py\n\n--- encargo original, como contexto ---\nSEGUIMIENTO de NOM1125G, que ya está integrada (sha 4e68d0dcd437). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: scripts/puente/test_revisor_bloqueadas_hermanas.py, scripts/puente/test_revisor_bloqueadas_logica.py, scripts/puente/test_revisor_bloqueadas_logica.py, scripts/puente/test_sesiones_medios.py.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Maggasukha en vez de «Alex» en los textos de la dirección (6/6)\n\n--- encargo original, como contexto ---\nPetición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota. ",
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  },
+  {
+   "ola": "multiverso-1125",
+   "prioridad": 72,
+   "revisor_quitadas": [
+    "MV1125H"
+   ],
+   "segundos": 16,
+   "t": "2026-11-28 13:46:46",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "MV1125Nb-d1",
+   "titulo": "Cultura 4D: obras, autores, corrientes, influencias, lugares y épocas (parte 1 de 2)",
+   "archivos": [
+    "src/lib/ramas4d/plantillas/cultura.ts",
+    "src/components/ramas4d/plantillas/cultura-4d.tsx",
+    "src/components/social/toolkits/ComunidadToolkit.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). Plantilla Cultura del contrato (usa src/lib/network/culture-discovery.ts, la Biblioteca y publicaciones): obras, autores, corrientes e influencias como ramas, con ejes de lugar y época. Añade la vista en ComunidadToolkit sin quitar nada. Pruebas.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/ramas4d/plantillas/cultura.ts, src/components/ramas4d/plantillas/cultura-4d.tsx, src/components/social/toolkits/ComunidadToolkit.tsx, src/lib/ramas4d/__tests__/plantilla-cultura.test.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 2 (la dirección dividió MV1125Nb: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/ramas4d/plantillas/cultura.ts, src/components/ramas4d/plantillas/cultura-4d.tsx, src/components/social/toolkits/ComunidadToolkit.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MV1125Nb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "MV1125R2"
+   ]
+  },
+  {
+   "id": "NAT1129B",
+   "ola": "direccion-1129",
+   "prioridad": 66,
+   "capacidad": "media",
+   "titulo": "Pruebas nativas viejas en rojo: ruta de recarga del servidor local (pierde la ruta y deja pasar «..») y marca de texto del control",
+   "archivos": [
+    "native/src-tauri/src/servidor_local_logica.rs",
+    "native/src-tauri/src/control_entrada_parche.rs"
+   ],
+   "depende": [],
+   "prompt": "NAT1129B · HALLAZGO DE LA DIRECCIÓN (29-11): `cargo test --lib` en Linux deja 3 pruebas en rojo que nadie había visto (las pruebas nativas no se compilaban).\n\n(1) native/src-tauri/src/servidor_local_logica.rs · `extraer_ruta_valida` (la usa `decidir_ruta_recarga`): con «http://127.0.0.1:47610/paginas/escritorios?x=1&y=2#ancla» devuelve «/x=1&y=2» (tira la ruta y se queda la consulta: `format!(\"/{query}\")`); debe devolver «/paginas/escritorios?x=1&y=2» (ruta + consulta, sin el fragmento). Y con «http://127.0.0.1:47610/../../etc/passwd» devuelve la ruta tal cual; debe devolver «/» (cualquier segmento «..» o «.», o un «//» inicial, o un carácter de control → «/»). Arregla la función para que pasen `url_local_con_ruta_y_consulta_mantiene_ruta_y_consulta` y `ruta_illegal_devuelve_raiz` SIN cambiar lo que esperan; quita el `#[test]` repetido que hay encima de `ruta_illegal_devuelve_raiz`; usa o quita los parámetros sin uso (`puerto_esperado`, `base`) sin dejar avisos. Mira si `decidir_ruta_recarga` tiene algún llamador: hoy NO lo tiene (código muerto). Si LNX1128 (reabrir tras actualizar) debería conservar la página donde estaba la persona, dilo en el commit como pendiente; no lo cablees a ciegas.\n\n(2) native/src-tauri/src/control_entrada_parche.rs · la prueba `ctl1117h_la_entrada_dispara_la_onda_sin_contar_el_texto_y_la_capa_se_salta_en_la_regla_g` busca en el Kotlin el texto `escribió ${t.length} caracteres`, pero android/ControlEntradaStarSeed.kt dice ahora `\"⌨ escribió $escritos caracteres\"` (la propiedad se cumple: la marca dice cuántos caracteres, nunca el texto). Actualiza SOLO la cadena buscada a `escribió $escritos caracteres` y conserva la segunda mitad de la aserción (`!KOTLIN.contains(\"marca(this, t,\")`). No toques el Kotlin.\n\nVerifica con `cargo test --lib -- servidor_local_logica control_entrada_parche` en Linux (medio nube; la Mac no compila Rust)."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-233708.json": [
+   "MV1125Nb-d1",
+   "PRU1128Bb-d3",
+   "NAT1129B",
+   "NOM1125Gss",
+   "NFC1126E-d2"
+  ]
+ }
+}
