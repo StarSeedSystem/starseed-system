@@ -61,7 +61,12 @@ __pycache__/
 .tmp/
 
 # Agent / session artifacts
-.agent/
+# (SUP1124) La carpeta de la skill mcp-brave-search SÍ se versiona: si queda dentro
+# de `.agent/`, git la ignora y la nube devuelve «sin_cambios». Se ignora el resto.
+.agent/*
+!.agent/skills/
+.agent/skills/*
+!.agent/skills/mcp-brave-search/
 
 # macOS artifacts
 Icon
