@@ -1,0 +1,33 @@
+{
+ "ola": "nube-20261129",
+ "tareas": [
+  {
+   "ola": "ALM1118",
+   "id": "ALM1118N1",
+   "titulo": "Cuota de almacén por cuenta y ámbito",
+   "archivos": [
+    "src/lib/recursos/almacen-cuota.ts",
+    "src/lib/recursos/__tests__/almacen-cuota.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Módulo puro: cuotaEfectiva, puedeAceptar y motivoRechazo. Entran cuota del dueño, usado, libre, reserva (max(5 GiB,10 %)) y ámbito (privado|grupo|comunidad|publico). prestaMb = min(libre - reserva, cuota); nunca negativos; sin cuota se rechaza; no borra nada. Sin any, ≤120 líneas por archivo, pruebas vitest de cuota justa, superada y reserva. No toques rutas ni código existente."
+  },
+  {
+   "ola": "ALM1118",
+   "id": "ALM1118N3",
+   "titulo": "Principal, réplica 2+1 y permiso de borrado",
+   "archivos": [
+    "src/lib/recursos/almacen-replica.ts",
+    "src/lib/recursos/__tests__/almacen-replica.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Módulo puro: clasificarPrincipal, estadoReplica y puedeBorrar. Regla 2+1: dos copias en medios de clase distinta y una fuera del origen; dos carpetas del mismo disco no suman. puedeBorrar devuelve false con motivo si es principal, está fijado o la otra copia no está verificada. Sin any, ≤120 líneas por archivo, pruebas vitest de mismo disco, dos medios, copia única y fijado. No toques rutas ni código existente."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-233708.json": [
+   "ALM1118N1",
+   "ALM1118N3"
+  ]
+ }
+}
