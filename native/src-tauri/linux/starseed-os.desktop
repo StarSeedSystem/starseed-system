@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=StarSeed OS
+GenericName=Sistema Operativo Social Descentralizado
+Comment=StarSeed OS — el sistema operativo social descentralizado de la Sociedad StarSeed
+Exec={{binary}} %U
+Icon=starseed-os
+Terminal=false
+StartupNotify=true
+StartupWMClass=starseed-os
+Categories=Network;Utility;
+Keywords=StarSeed;OS;Social;Descentralizado;Red;
+X-AppImage-Version={{version}}

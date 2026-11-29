@@ -125,6 +125,10 @@ mod enlace_wifi_macos;
 mod arranque_linux_logica;
 #[cfg(target_os = "linux")]
 mod arranque_linux;
+// LNX1128A: integración de escritorio en Linux (iconos, .desktop, WM_CLASS).
+mod integracion_escritorio_linux_logica;
+#[cfg(target_os = "linux")]
+mod integracion_escritorio_linux;
 // (LNX1118WA) Limpieza de entorno para procesos hijos lanzados desde AppImage en Linux.
 mod entorno_hijos;
 mod faro;
@@ -893,6 +897,9 @@ pub fn run() {
             // LNX1118WC · CAP1125D: arranque en Linux (reintentos de carga, respaldo y aviso de pantalla).
             #[cfg(target_os = "linux")]
             arranque_linux::iniciar(app.handle());
+            // LNX1128A: integración de escritorio en Linux (iconos, .desktop, WM_CLASS).
+            #[cfg(target_os = "linux")]
+            integracion_escritorio_linux::iniciar(app.handle());
             // Servidor local de StarSeed OS (solo escritorio; Nexus y Café siguen con su web).
             #[cfg(desktop)]
             servidor_local::iniciar(app.handle());
@@ -1121,6 +1128,9 @@ macro_rules! registrar_comandos {
         ollama_instalador::ollama_instalador_descargar, // MOD1110B
         ollama_instalador::ollama_instalador_cancelar, // MOD1110B
         ollama_instalador::ollama_instalador_abrir, // MOD1110B
+        // LNX1128A: integración de escritorio en Linux.
+        #[cfg(target_os = "linux")]
+        integracion_escritorio_linux::integracion_escritorio_refrescar,
     ]);
     #[cfg(all(not(desktop), not(all(target_os = "android", starseed_servidor_android))))]
     registrar_comandos!(builder []);

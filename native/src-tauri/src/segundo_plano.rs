@@ -22,6 +22,8 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Manager, Window, WindowEvent, Wry};
 
 use crate::antenas::{EstadoAntenas, Guardian};
+#[cfg(target_os = "linux")]
+use crate::integracion_escritorio_linux;
 
 pub const ARG_SEGUNDO_PLANO: &str = "--segundo-plano";
 const ARCHIVO: &str = "segundo-plano.json";
@@ -281,6 +283,15 @@ pub fn fijar(app: &AppHandle, activo: bool) -> Result<EstadoSegundoPlano, String
     if let Some(e) = app.try_state::<EstadoEscritorio>() {
         e.activo.store(activo, Ordering::Relaxed);
         guardar_pref(app, Preferencia { activo, avisado: e.avisado.load(Ordering::Relaxed) })?;
+    }
+    // En Linux, escribir/eliminar el autostart usando el módulo de integración de escritorio.
+    #[cfg(target_os = "linux")]
+    {
+        if activo {
+            integracion_escritorio_linux::escribir_desktop(app, true)?;
+        } else {
+            integracion_escritorio_linux::eliminar_autostart()?;
+        }
     }
     Ok(estado(app))
 }

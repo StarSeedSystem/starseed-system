@@ -60,7 +60,15 @@
     },
     "linux": {
       "deb": {
-        "depends": ["gstreamer1.0-nice", "gstreamer1.0-plugins-bad"]
+        "depends": ["gstreamer1.0-nice", "gstreamer1.0-plugins-bad"],
+        "desktopTemplate": "linux/starseed-os.desktop"
+      },
+      "rpm": {
+        "depends": ["gstreamer1.0-nice", "gstreamer1.0-plugins-bad"],
+        "desktopTemplate": "linux/starseed-os.desktop"
+      },
+      "appimage": {
+        "desktopTemplate": "linux/starseed-os.desktop"
       }
     }
   },

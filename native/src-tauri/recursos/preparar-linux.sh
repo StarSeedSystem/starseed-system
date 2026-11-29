@@ -1,5 +1,5 @@
 #!/bin/sh
-# preparar-linux.sh — deja este Linux listo para ser una neurona del nodo StarSeed (LNX1118WD).
+# preparar-linux.sh — deja este Linux listo para ser una neurona del nodo StarSeed (LNX1118WD + LNX1128A).
 #
 # Lo lanza la app con pkexec: el diálogo del sistema es el permiso. Nada corre como root sin él.
 # Idempotente: se puede lanzar las veces que haga falta y solo cambia lo que falta.
@@ -13,6 +13,8 @@
 #   · instala gstreamer1.0-nice y gstreamer1.0-plugins-bad si no están (solo con apt);
 #   · con --sin-reposo, apaga el reposo y el bloqueo de pantalla; con --con-reposo, los devuelve
 #     (--solo-reposo hace únicamente eso, sin volver a tocar grupos, udev, polkit ni paquetes).
+#   · escribe/actualiza ~/.local/share/applications/starseed-os.desktop con icono y WM_CLASS;
+#   · escribe/actualiza ~/.config/autostart/StarSeed OS.desktop para arranque en segundo plano.
 #
 # Aviso que la persona ve antes de aceptar: hay que CERRAR SESIÓN para que los grupos entren.
 
@@ -40,8 +42,88 @@ if [ -z "${PERSONA:-}" ] || [ -z "${CASA:-}" ]; then
     echo "La cuenta $UID_PERSONA no existe en este equipo." >&2
     exit 1
 fi
+
+# Determinar ruta del ejecutable (AppImage en ~/StarSeed/ o binario del sistema).
+RUTA_EJECUTABLE=""
+if [ -f "$CASA/StarSeed/StarSeed-OS.AppImage" ]; then
+    RUTA_EJECUTABLE="$CASA/StarSeed/StarSeed-OS.AppImage"
+elif [ -f "/usr/bin/starseed-os" ]; then
+    RUTA_EJECUTABLE="/usr/bin/starseed-os"
+else
+    RUTA_EJECUTABLE="starseed-os"  # fallback a PATH
+fi
+
+# ── 0. Integración de escritorio (iconos, .desktop, autostart) ──────────────────
+echo "[0/7] Integración de escritorio: $PERSONA"
+
+# Iconos hicolor del usuario.
+for tamano in 16 32 48 64 128 256 512; do
+    DEST_DIR="$CASA/.local/share/icons/hicolor/${tamano}x${tamano}/apps"
+    mkdir -p "$DEST_DIR"
+    DEST="$DEST_DIR/starseed-os.png"
+    if [ ! -f "$DEST" ]; then
+        # Buscar icono en ubicaciones del sistema/paquete.
+        for origen in \
+            "/usr/share/icons/hicolor/${tamano}x${tamano}/apps/starseed-os.png" \
+            "/usr/share/icons/hicolor/${tamano}x${tamano}/starseed-os.png" \
+            "$CASA/.local/share/icons/hicolor/${tamano}x${tamano}/apps/starseed-os.png" \
+            "/usr/share/pixmaps/starseed-os.png"; do
+            if [ -f "$origen" ]; then
+                cp "$origen" "$DEST" 2>/dev/null && break
+            fi
+        done
+        # Fallback: icono genérico si existe.
+        if [ ! -f "$DEST" ] && [ -f "/usr/share/icons/hicolor/${tamano}x${tamano}/apps/starseed.png" ]; then
+            cp "/usr/share/icons/hicolor/${tamano}x${tamano}/apps/starseed.png" "$DEST" 2>/dev/null || true
+        fi
+    fi
+done
+gtk-update-icon-cache -f -t "$CASA/.local/share/icons/hicolor" >/dev/null 2>&1 || true
+update-icon-caches "$CASA/.local/share/icons/hicolor" >/dev/null 2>&1 || true
+
+# .desktop principal en ~/.local/share/applications/
+DESKTOP_DIR="$CASA/.local/share/applications"
+mkdir -p "$DESKTOP_DIR"
+DESKTOP_FILE="$DESKTOP_DIR/starseed-os.desktop"
+cat > "$DESKTOP_FILE" <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=StarSeed OS
+GenericName=Sistema Operativo Social Descentralizado
+Comment=StarSeed OS — el sistema operativo social descentralizado de la Sociedad StarSeed
+Exec=$RUTA_EJECUTABLE %U
+Icon=starseed-os
+Terminal=false
+StartupNotify=true
+StartupWMClass=starseed-os
+Categories=Network;Utility;
+Keywords=StarSeed;OS;Social;Descentralizado;Red;
+X-AppImage-Version=0.5.0
+DESKTOP
+chown "$PERSONA" "$DESKTOP_FILE" 2>/dev/null || true
+
+# Autostart en ~/.config/autostart/ (para segundo plano).
+AUTOSTART_DIR="$CASA/.config/autostart"
+mkdir -p "$AUTOSTART_DIR"
+AUTOSTART_FILE="$AUTOSTART_DIR/StarSeed OS.desktop"
+cat > "$AUTOSTART_FILE" <<AUTOSTART
+[Desktop Entry]
+Type=Application
+Name=StarSeed OS
+Comment=StarSeed OS — antenas en segundo plano
+Exec=$RUTA_EJECUTABLE --segundo-plano
+Icon=starseed-os
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+StartupWMClass=starseed-os
+AUTOSTART
+chown "$PERSONA" "$AUTOSTART_FILE" 2>/dev/null || true
+
+update-desktop-database "$DESKTOP_DIR" >/dev/null 2>&1 || true
+
 if [ "$SOLO_REPOSO" = "0" ]; then
-echo "[1/6] Cuenta: $PERSONA ($CASA)"
+echo "[1/7] Cuenta: $PERSONA ($CASA)"
 
 # ── 1. Grupos del nodo ───────────────────────────────────────────────────────
 for grupo in $GRUPOS; do
@@ -50,9 +132,9 @@ for grupo in $GRUPOS; do
     fi
     usermod -aG "$grupo" "$PERSONA" >/dev/null 2>&1 || true
 done
-echo "[2/6] Grupos del nodo: $GRUPOS"
+echo "[3/7] Grupos del nodo: $GRUPOS"
 
-# ── 2. /dev/uinput para el grupo input (botón y teclado virtuales) ───────────
+# ── 3. /dev/uinput para el grupo input (botón y teclado virtuales) ───────────
 REGLAS_UDEV=/etc/udev/rules.d/99-starseed-uinput.rules
 MODULO=/etc/modules-load.d/starseed-uinput.conf
 printf '%s\n' 'KERNEL=="uinput", SUBSYSTEM=="misc", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"' > "$REGLAS_UDEV"
