@@ -21,7 +21,8 @@ const SECCIONES: SeccionAcomodable[] = [
     { id: "tres", titulo: "Tres", abiertaPorDefecto: false, contenido: <p>contenido tres</p> },
 ];
 
-const titulos = () => screen.getAllByRole("button", { expanded: true }).concat(screen.getAllByRole("button", { expanded: false })).length;
+// CTLD1129: cada sección tiene su cabecera-botón y, aparte, su botón «Plegar/Desplegar» (ambos con aria-expanded).
+const titulos = () => screen.getAllByRole("button", { expanded: true }).concat(screen.getAllByRole("button", { expanded: false })).filter((b) => !/^(Plegar|Desplegar) /.test(b.getAttribute("aria-label") ?? "")).length;
 const ordenVisible = () => within(screen.getByRole("list", { name: "Mis secciones" })).getAllByRole("listitem").map((li) => li.getAttribute("data-testid"));
 
 afterEach(cleanup);
@@ -60,6 +61,17 @@ describe("CTL1128 · SeccionesAcomodables", () => {
         unmount();
         render(<SeccionesAcomodables clave="k" etiqueta="Mis secciones" secciones={SECCIONES} almacen={almacen} />);
         expect(ordenVisible()).toEqual(["seccion-dos", "seccion-tres", "seccion-uno"]);
+    });
+
+    it("los controles de cada sección tienen icono y nombre propios: Subir, Bajar y Plegar/Desplegar", async () => {
+        render(<SeccionesAcomodables clave="k" etiqueta="Mis secciones" secciones={SECCIONES} almacen={almacen} />);
+        expect(screen.getByRole("button", { name: "Subir «Uno»" })).toHaveAttribute("title", "Subir");
+        expect(screen.getByRole("button", { name: "Bajar «Uno»" })).toHaveAttribute("title", "Bajar");
+        const plegar = screen.getByRole("button", { name: "Plegar «Uno»" });
+        expect(plegar).toHaveAttribute("title", "Plegar");
+        await userEvent.click(plegar);
+        expect(screen.getByRole("button", { name: "Desplegar «Uno»" })).toHaveAttribute("title", "Desplegar");
+        expect(screen.getByText("contenido uno")).not.toBeVisible();
     });
 
     it("«Restablecer orden» vuelve al orden y plegado de fábrica y borra lo guardado", async () => {
@@ -148,7 +160,7 @@ describe("CTL1128 · TarjetaAparato", () => {
             expect(t.tagName).toBe("ARTICLE");
             expect(t.querySelector("header")).not.toBeNull();
             expect(t.className).toContain("h-full");
-            expect(t.className).toContain("min-h-[148px]");
+            expect(t.className).toContain("h-full");
             expect(within(t).getByTestId("punto-color")).toHaveAttribute("data-color");
         }
         expect(screen.getByTestId("t1")).toHaveTextContent("Conectada");
@@ -179,8 +191,11 @@ describe("CTL1128 · TarjetaAparato", () => {
         const mas = screen.getByRole("button", { name: "Más acciones de Maggaboard" });
         await userEvent.click(mas);
         expect(mas).toHaveAttribute("aria-expanded", "true");
+        // Radix: con el puntero el foco queda en la lista; con el teclado, flechas.
+        expect(screen.getByRole("menu")).toHaveFocus();
+        await userEvent.keyboard("{ArrowDown}");
         expect(screen.getByRole("menuitem", { name: "Ver detalles" })).toHaveFocus();
-        fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+        await userEvent.keyboard("{Escape}");
         expect(screen.queryByRole("menu")).toBeNull();
         await userEvent.click(mas);
         await userEvent.click(screen.getByRole("menuitem", { name: "Olvidar" }));

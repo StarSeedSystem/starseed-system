@@ -1325,7 +1325,7 @@ export function ControlEntreNeuronasPanel() {
     ];
 
     return (
-        <div id="control-entre-neuronas" className="mx-auto mb-6 w-full max-w-3xl space-y-4" data-testid="control-entre-neuronas">
+        <div id="control-entre-neuronas" className="mx-auto mb-6 w-full max-w-4xl space-y-4" data-testid="control-entre-neuronas">
             {/* Cabecera resumen: el permiso (interruptor real), quién controla ahora y el código de este aparato. */}
             <section aria-labelledby="control-neuronas-titulo" className="rounded-2xl border border-[#DC143C]/30 bg-gradient-to-b from-[#DC143C]/[0.07] to-transparent px-4 pb-2 pt-4 sm:px-5">
                 <h3 id="control-neuronas-titulo" className="text-[16px] font-semibold text-white/95">

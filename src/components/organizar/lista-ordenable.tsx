@@ -28,7 +28,7 @@ export interface PropsListaOrdenable<T extends ElementoOrdenable> {
     pintar: (e: T, info: { repetidos: T[] }) => ReactNode;
     /** Nombre de la lista para el lector de pantalla. */
     etiqueta: string;
-    /** «lista» una columna; «rejilla» una columna en teléfono, dos en tableta, tres en escritorio ancho. */
+    /** «lista» una columna; «rejilla» auto-ajustada (mínimo ~260 px por tarjeta): una columna en teléfono, dos en tableta, tres o cuatro en escritorio. */
     como?: "lista" | "rejilla";
     /** A partir de cuántos elementos salen el buscador y el orden. */
     umbralControles?: number;
@@ -98,7 +98,7 @@ export function ListaOrdenable<T extends ElementoOrdenable>({
         );
     }
 
-    const contenedor = como === "rejilla" ? "grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" : "flex flex-col gap-2";
+    const contenedor = como === "rejilla" ? "grid grid-cols-[repeat(auto-fill,minmax(min(100%,16.25rem),1fr))] gap-3 [&>li:has([data-seleccionada=si])]:col-span-full" : "flex flex-col gap-2";
 
     return (
         <div className={cn("space-y-3", className)}>
@@ -161,14 +161,14 @@ export function ListaOrdenable<T extends ElementoOrdenable>({
                         const abierto = !!desplegados[g.clave];
                         return (
                             <Fragment key={g.clave}>
-                                <li className="min-w-0" data-grupo={g.clave}>
+                                <li className="flex min-w-0 flex-col [&>article]:flex-1" data-grupo={g.clave}>
                                     {pintar(g.principal, { repetidos: g.repetidos })}
                                     {g.repetidos.length > 0 && (
                                         <button
                                             type="button"
                                             aria-expanded={abierto}
                                             onClick={() => setDesplegados((m) => ({ ...m, [g.clave]: !abierto }))}
-                                            className="mt-1 min-h-9 cursor-pointer rounded-md px-2 text-[12px] text-white/55 hover:bg-white/10 hover:text-white [@media(pointer:coarse)]:min-h-11"
+                                            className="mt-1 min-h-11 cursor-pointer self-start rounded-md px-2.5 text-[12px] text-white/65 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/80"
                                         >
                                             {abierto ? "Ocultar repetidos" : `${g.repetidos.length} más con el mismo nombre`}
                                         </button>

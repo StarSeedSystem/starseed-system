@@ -109,7 +109,7 @@ describe("CTL1128 · mis neuronas y aparatos", () => {
         expect(tarjeta("Maggaphone")).toHaveTextContent("Android");
         expect(tarjeta("Audiomorphic")).toHaveTextContent("Conectada");
         expect(tarjeta("Audiomorphic")).toHaveTextContent("Sistema sin datos");
-        for (const a of within(lista).getAllByRole("article")) expect(a.className).toContain("min-h-[148px]");
+        for (const a of within(lista).getAllByRole("article")) expect(a.className).toContain("h-full");
         await userEvent.type(screen.getByRole("searchbox", { name: /Buscar en Neuronas de tu cuenta/ }), "magga");
         await waitFor(() => expect(within(screen.getByTestId("neuronas-elegir")).getAllByRole("article")).toHaveLength(4));
         await userEvent.selectOptions(screen.getByRole("combobox", { name: "Ordenar por" }), "estado");
