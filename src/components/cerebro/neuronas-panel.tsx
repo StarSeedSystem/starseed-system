@@ -71,6 +71,8 @@ import {
    type NeuronSettings,
 } from "@/lib/neurons/neurons";
 import { getPerfMode, setPerfMode, type PerfMode } from "@/lib/perf/device-tier";
+import { createClient } from "@/utils/supabase/client";
+import { fusionarAparatos, lapida, leerMapaAparatos } from "@/lib/neurons/aparatos-de-neurona";
 import { botonesNeurona, estimarDesdeNavegador, comandoInstalar, SenalesNavegador, soDesdeAgente, type NeuronaColmena, type Boton, type SO, type ContenedorNodo } from "@/lib/metagenesis/colmena";
 import { useHermioneStatus } from "@/lib/aurora/hermione-autosync";
 import { sendAccountBroadcast } from "@/lib/sync/realtime-sync";
@@ -239,6 +241,38 @@ export default function NeuronasPanel({
     setLoading(false);
   }, []);
 
+  /* DIR1128A · acciones visibles de cada tarjeta: ajustes, renombrar y desvincular un aparato. */
+  const abrirAjustesNeurona = useCallback((id: string) => {
+    setFichaElegidaId(id);
+    setSubVista("aparatos");
+    toast.message(`Ajustes de «${neurons.find((x) => x.id === id)?.name ?? id}» abiertos en su ficha.`);
+  }, [neurons]);
+
+  const renombrarNeurona = useCallback(async (id: string, nombre: string) => {
+    const r = await setNeuronName(id, nombre);
+    if (r.ok) toast.success("Nombre de la neurona actualizado.");
+    else toast.message("Nombre guardado en este aparato; se sincronizará al conectar.");
+    void refresh(true);
+  }, [refresh]);
+
+  const desvincularAparato = useCallback(async (idNeurona: string, idAparato: string) => {
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.from("neuron_devices").select("capabilities").eq("id", idNeurona).maybeSingle();
+      if (error || !data) { toast.error("No se pudo leer la neurona."); return; }
+      const caps = ((data as { capabilities?: Record<string, unknown> }).capabilities ?? {}) as Record<string, unknown>;
+      const previo = leerMapaAparatos(caps)[idAparato];
+      if (!previo) { toast.error("Ese aparato ya no está vinculado."); return; }
+      const aparatos = fusionarAparatos(caps.aparatos, { [idAparato]: lapida(previo, Date.now()) });
+      const { error: fallo } = await supabase.from("neuron_devices").update({ capabilities: { ...caps, aparatos } }).eq("id", idNeurona);
+      if (fallo) { toast.error("No se pudo desvincular el aparato."); return; }
+      toast.success("Aparato desvinculado de esta neurona. Nada se ha borrado.");
+      void refresh(true);
+    } catch {
+      toast.error("No se pudo desvincular el aparato.");
+    }
+  }, [refresh]);
+
   useEffect(() => {
     void refresh();
   }, [refresh]);
@@ -396,6 +430,9 @@ export default function NeuronasPanel({
             onFusionar={(ids) => {
               toast.info(`Usa «Fusionar en una» debajo para unificar ${ids.length} neuronas.`);
             }}
+            onAjustes={abrirAjustesNeurona}
+            onRenombrar={(id, nombre) => void renombrarNeurona(id, nombre)}
+            onDesvincularAparato={(idNeurona, idAparato) => void desvincularAparato(idNeurona, idAparato)}
           />
         </div>
       )}

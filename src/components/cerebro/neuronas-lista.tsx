@@ -8,11 +8,28 @@
  */
 
 import { useMemo, useState } from "react";
-import { Search } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import {
+  Check,
+  CheckCircle2,
+  Clock,
+  Cpu,
+  Laptop,
+  Link2Off,
+  Monitor,
+  Pencil,
+  Search,
+  Server,
+  Settings,
+  Smartphone,
+  Tablet,
+  Wifi,
+  WifiOff,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { aparatosDe, colorAparatoDe, estadoSyncAparato, idUnicoPorDefecto } from "@/lib/neurons/aparatos-de-neurona";
 import type { Neuron } from "@/lib/neurons/neurons";
 
@@ -40,7 +57,31 @@ export interface NeuronasListaProps {
   onArchivar: (ids: string[]) => void;
   /** Propone fusionar: abre fusionar-dialog.tsx con estas neuronas. */
   onFusionar: (ids: string[]) => void;
+  /** Abre la ficha/ajustes de la neurona (manejador del panel). */
+  onAjustes?: (id: string) => void;
+  /** Renombra la neurona con el nombre ya limpio (manejador del panel). */
+  onRenombrar?: (id: string, nombre: string) => void;
+  /** Desvincula un aparato de su neurona (manejador del panel; sin backend nuevo). */
+  onDesvincularAparato?: (idNeurona: string, idAparato: string) => void;
 }
+
+const ICONO_TIPO: Record<Neuron["kind"], typeof Cpu> = {
+  desktop: Monitor,
+  laptop: Laptop,
+  mobile: Smartphone,
+  tablet: Tablet,
+  server: Server,
+  other: Cpu,
+};
+
+const ETIQUETA_TIPO: Record<Neuron["kind"], string> = {
+  desktop: "Escritorio",
+  laptop: "Portátil",
+  mobile: "Móvil",
+  tablet: "Tableta",
+  server: "Servidor",
+  other: "Dispositivo",
+};
 
 /* ───────────── Lógica pura (sin red ni DOM) ───────────── */
 
@@ -111,7 +152,136 @@ const TEXTO_ACCION: Record<Accion, string> = {
 };
 const selectCls = "h-9 cursor-pointer rounded-lg border border-white/15 bg-black/30 px-2 text-sm text-white";
 
-export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarPermisos, onArchivar, onFusionar }: NeuronasListaProps) {
+interface TarjetaProps {
+  neurona: Neuron;
+  ahora: number;
+  seleccionada: boolean;
+  onAlternar: () => void;
+  onAbrirFicha: (id: string) => void;
+  onAjustes?: (id: string) => void;
+  onRenombrar?: (id: string, nombre: string) => void;
+  onDesvincularAparato?: (idNeurona: string, idAparato: string) => void;
+}
+
+function TarjetaNeurona({ neurona: n, ahora, seleccionada, onAlternar, onAbrirFicha, onAjustes, onRenombrar, onDesvincularAparato }: TarjetaProps) {
+  const [editando, setEditando] = useState(false);
+  const [borrador, setBorrador] = useState(n.name);
+  const aparatos = aparatosDe(n.capabilities);
+  const Icono = ICONO_TIPO[n.kind] ?? Cpu;
+  const acento = aparatos[0] ? colorAparatoDe(aparatos[0]) : "#34d399";
+
+  const guardarNombre = () => {
+    const limpio = borrador.replace(/\s+/g, " ").trim().slice(0, 60);
+    if (limpio && limpio !== n.name) onRenombrar?.(n.id, limpio);
+    setEditando(false);
+  };
+
+  return (
+    <li
+      className="flex h-full min-w-0 flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4 transition-colors duration-200 hover:border-white/20 focus-within:border-white/25"
+      style={{ borderTopColor: `${acento}80` }}
+      data-testid="neurona-item"
+    >
+      <div className="flex min-w-0 flex-wrap items-start gap-2">
+        <Checkbox checked={seleccionada} onCheckedChange={onAlternar} aria-label={`Elegir ${n.name}`} className="mt-0.5" />
+        <div className="min-w-0 flex-1 basis-40">
+          {editando ? (
+            <div className="flex min-w-0 items-center gap-1.5">
+              <Input
+                value={borrador}
+                onChange={(e) => setBorrador(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") guardarNombre(); if (e.key === "Escape") setEditando(false); }}
+                aria-label={`Nuevo nombre para ${n.name}`}
+                maxLength={60}
+                autoFocus
+                className="h-10 min-w-0 flex-1 border-white/15 bg-black/40 text-sm"
+              />
+              <Button size="sm" variant="outline" className="min-h-10 cursor-pointer px-2" onClick={guardarNombre} aria-label="Guardar nombre">
+                <Check className="size-4" aria-hidden />
+              </Button>
+              <Button size="sm" variant="ghost" className="min-h-10 cursor-pointer px-2" onClick={() => setEditando(false)} aria-label="Cancelar renombre">
+                <X className="size-4" aria-hidden />
+              </Button>
+            </div>
+          ) : (
+            <button type="button" onClick={() => onAbrirFicha(n.id)} className="block w-full cursor-pointer rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/60">
+              <span data-testid="neurona-nombre" className="block break-words text-base font-semibold leading-snug text-white">{n.name}</span>
+            </button>
+          )}
+          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[11px] text-white/55">
+            <Icono className="size-3.5 shrink-0 text-white/45" aria-hidden />
+            <span>{ETIQUETA_TIPO[n.kind] ?? "Dispositivo"}</span>
+            <span aria-hidden>·</span>
+            <span className="break-words">{n.capabilities.platform || "sistema sin dato"}</span>
+            {n.capabilities.browser && (<><span aria-hidden>·</span><span className="break-words">{n.capabilities.browser}</span></>)}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+          <span data-testid="neurona-estado" className={cn("inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-medium", n.online ? "border-emerald-400/30 bg-emerald-500/10 text-emerald-200" : "border-white/15 bg-white/5 text-white/60")}>
+            {n.online ? <Wifi className="size-3.5" aria-hidden /> : <WifiOff className="size-3.5" aria-hidden />}
+            {n.online ? "En línea" : "Desconectada"}
+          </span>
+          {n.isThisDevice && (
+            <span data-testid="neurona-es-este-aparato" className="inline-flex items-center gap-1 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2 py-1 text-[11px] font-medium text-cyan-200">
+              Este aparato
+            </span>
+          )}
+        </div>
+      </div>
+      {aparatos.length > 0 ? (
+        <ul className="space-y-1.5" aria-label={`Aparatos de ${n.name}`}>
+          {aparatos.map((ap) => {
+            const sync = estadoSyncAparato(ap, { ahora, presente: n.online });
+            const color = colorAparatoDe(ap);
+            const idUnico = ap.idUnico || idUnicoPorDefecto(ap);
+            const IconoSync = sync.estado === "activa" ? CheckCircle2 : sync.estado === "pendiente" ? Clock : WifiOff;
+            const detalle = [ap.equipo, ap.so, ap.medio].filter(Boolean).join(" · ");
+            return (
+              <li key={ap.id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-white/10 bg-black/25 px-2.5 py-2" data-testid="aparato-fila">
+                <span className="size-2.5 shrink-0 rounded-full ring-1 ring-white/25" style={{ backgroundColor: color }} aria-hidden />
+                <span className="min-w-0 flex-1 break-words text-xs font-medium text-white/90">{ap.nombre}</span>
+                <span className="max-w-full shrink-0 break-all rounded border border-white/15 bg-black/30 px-1.5 py-px font-mono text-[11px] text-white/75">@{idUnico}</span>
+                <span className="w-full break-words text-[11px] text-white/50">{detalle || n.capabilities.platform || "sistema sin dato"}</span>
+                <span
+                  data-testid="aparato-sync"
+                  className={cn(
+                    "inline-flex min-w-0 items-center gap-1 text-[11px]",
+                    sync.estado === "activa" ? "text-emerald-300" : sync.estado === "pendiente" ? "text-amber-200" : "text-white/50",
+                  )}
+                >
+                  <IconoSync className="size-3.5 shrink-0" aria-hidden />
+                  <span className="break-words">{sync.etiqueta}</span>
+                </span>
+                {aparatos.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => onDesvincularAparato?.(n.id, ap.id)}
+                    aria-label={`Desvincular ${ap.nombre}`}
+                    className="ml-auto inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-lg px-2 text-[11px] text-white/60 transition-colors duration-200 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                  >
+                    <Link2Off className="size-3.5" aria-hidden /> Desvincular
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="rounded-xl border border-dashed border-white/10 px-2.5 py-2 text-[11px] text-white/45">Sin aparatos vinculados todavía.</p>
+      )}
+      <div className="mt-auto flex flex-wrap gap-2 border-t border-white/10 pt-3">
+        <Button variant="outline" size="sm" className="min-h-10 cursor-pointer gap-1.5 text-xs" onClick={() => onAjustes?.(n.id)}>
+          <Settings className="size-3.5" aria-hidden /> Ajustes
+        </Button>
+        <Button variant="outline" size="sm" className="min-h-10 cursor-pointer gap-1.5 text-xs" onClick={() => { setBorrador(n.name); setEditando(true); }}>
+          <Pencil className="size-3.5" aria-hidden /> Renombrar
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarPermisos, onArchivar, onFusionar, onAjustes, onRenombrar, onDesvincularAparato }: NeuronasListaProps) {
   const [q, setQ] = useState("");
   const [filtro, setFiltro] = useState<FiltroNeuronas>("todas");
   const [grupo, setGrupo] = useState<AgruparPor>("ninguno");
@@ -221,36 +391,22 @@ export default function NeuronasLista({ neuronas, ahora, onAbrirFicha, onApagarP
       {grupos.map((g) => (
         <section key={g.titulo || "todas"} aria-label={g.titulo || "Neuronas"} className="space-y-2">
           {g.titulo && <h3 className="text-xs font-semibold uppercase tracking-wide text-white/60">{g.titulo} · {g.items.length}</h3>}
-          <ul className={vista === "rejilla" ? "grid gap-3 sm:grid-cols-2 xl:grid-cols-3" : "space-y-2"}>
+          <ul
+            data-testid="neuronas-rejilla"
+            className={vista === "rejilla" ? "grid grid-cols-1 gap-3 sm:grid-cols-2 min-[1100px]:grid-cols-3" : "space-y-2"}
+          >
             {g.items.map((n) => (
-              <li key={n.id} className="flex items-start gap-3 rounded-2xl border border-white/15 bg-white/5 p-3" data-testid="neurona-item">
-                <Checkbox checked={sel.includes(n.id)} onCheckedChange={() => alternar(n.id)} aria-label={`Elegir ${n.name}`} className="mt-1" />
-                <button type="button" className="min-w-0 flex-1 cursor-pointer text-left" onClick={() => onAbrirFicha(n.id)}>
-                  <span className="block truncate font-semibold text-white">{n.name}</span>
-                  <span className="block truncate text-xs text-white/60">{n.capabilities.platform} · {n.kind}{n.capabilities.browser ? ` · ${n.capabilities.browser}` : ""}</span>
-                  {(() => {
-                    const aps = aparatosDe(n.capabilities);
-                    if (aps.length === 0) return null;
-                    return (
-                      <span className="mt-1 flex flex-wrap items-center gap-1">
-                        {aps.slice(0, 3).map((ap) => {
-                          const sync = estadoSyncAparato(ap, { ahora: ahora ?? Date.now(), presente: n.online });
-                          return (
-                            <span key={ap.id} className="inline-flex max-w-full items-center gap-1 rounded-full border border-white/15 bg-black/30 px-1.5 py-px text-[10px] text-white/80">
-                              <span className="size-1.5 shrink-0 rounded-full" style={{ backgroundColor: colorAparatoDe(ap) }} aria-hidden />
-                              <span className="truncate font-mono">@{ap.idUnico || idUnicoPorDefecto(ap)}</span>
-                              <span className={sync.estado === "activa" ? "text-emerald-300" : sync.estado === "pendiente" ? "text-amber-200" : "text-white/50"}>
-                                {sync.estado === "activa" ? "✓" : "⏳"}
-                              </span>
-                            </span>
-                          );
-                        })}
-                      </span>
-                    );
-                  })()}
-                </button>
-                <Badge variant={n.online ? "default" : "outline"}>{n.isThisDevice ? "Este aparato" : n.online ? "En línea" : "Desconectada"}</Badge>
-              </li>
+              <TarjetaNeurona
+                key={n.id}
+                neurona={n}
+                ahora={ahora ?? Date.now()}
+                seleccionada={sel.includes(n.id)}
+                onAlternar={() => alternar(n.id)}
+                onAbrirFicha={onAbrirFicha}
+                onAjustes={onAjustes}
+                onRenombrar={onRenombrar}
+                onDesvincularAparato={onDesvincularAparato}
+              />
             ))}
           </ul>
         </section>
