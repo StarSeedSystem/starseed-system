@@ -3533,9 +3533,11 @@ export function useTransferenciasArchivo(): EstadoTransferencia[] {
   return useSyncExternalStore(
     (cb) => motor.onProgreso(() => cb()),
     () => motor.listaTransferencias(),
-    () => [] as EstadoTransferencia[],
+    () => TRANSFERENCIAS_VACIAS, // SEN1128: referencia estable también en la instantánea de servidor/hidratación
   );
 }
+
+const TRANSFERENCIAS_VACIAS: EstadoTransferencia[] = [];
 
 const OFERTAS_VACIAS: EstadoTransferencia[] = [];
 
