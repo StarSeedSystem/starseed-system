@@ -1,0 +1,61 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "ola": "multiverso-1125",
+   "prioridad": 72,
+   "revisor_quitadas": [
+    "MV1125H"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46140716078",
+   "id": "MV1125Jc-d2",
+   "titulo": "Ramas 4D: personalización ilimitada de vistas (guardar, variaciones públicas y compartir con permiso) (parte 2 de 3)",
+   "archivos": [
+    "src/components/ramas4d/personalizar-vista.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). Según «Personalización ilimitada» del contrato: una Vista guarda plantilla, capas, perspectiva, formas e iconos por tipo, colores (tokens o personalizados), física, fondo, sonido espacial y etiquetas; por persona y por grupo; exportable como variación pública con src/lib/variaciones; compartir guarda solo la configuración. Persistencia con el mismo almacenamiento sincronizado que usan los ajustes del OS (busca el patrón en src/lib/settings-sync.ts). personalizar-vista.tsx: panel completo, ordenado, sin textos cortados. Pruebas de guardado, migración de versiones de la vista y compartir.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46140716078`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 46138027536) falla «pruebas TS»: 235:60\n ❯ mountStateImpl node_modules/react-dom/cjs/react-dom-client.development.js:6355:24\n ❯ mountState node_modules/react-dom/cjs/react-dom-client.development.js:6376:22\n ❯ Object.useState node_modules/react-dom/cjs/react-dom-client.development.js:22784:18\n ❯ Proxy.process.env.NODE_ENV.exports.useState node_modules/react/cjs/react.development.js:1500:34\n ❯ AjustesNeurona src/components/mesh/mapa-senales/ajustes-centro.tsx:235:45\n ❯ Object.react-stack-bottom-frame node_modules/react-dom/cjs/react-dom-client.development.js:22428:20\n ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:5757:22\n\n\n2026-11-28T11:14:28.3175142Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46140716078:refs/remotes/origin/nube/46140716078\"` y `git cherry-pick --no-commit 42ae5c1b1543`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/ramas4d/personalizar-vista.tsx, src/lib/ramas4d/__tests__/vistas.test.ts, src/lib/ramas4d/vistas.ts, src/lib/settings-sync.ts, src/lib/variaciones/__tests__/validar.test.ts, src/lib/variaciones/adaptadores.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## PARTE 2 DE 3 (la dirección dividió MV1125Jc: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/ramas4d/personalizar-vista.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MV1125Jc",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "MV1125Jc-d1"
+   ]
+  },
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 72,
+   "titulo": "Maggasukha en vez de «Alex» en los textos de la dirección (2/6) (parte 2 de 6) · lo que faltó: scripts/puente/archivar_worktrees.py",
+   "archivos": [
+    "scripts/puente/archivar_worktrees.py"
+   ],
+   "depende": [],
+   "medio": null,
+   "t_reasignada": 1795884800.9985301,
+   "t": "2026-11-28 13:57:18",
+   "segundos": 1,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus",
+    "freellmapi/auto"
+   ],
+   "intentos_auto": 1,
+   "id": "NOM1125C-d2bs",
+   "prompt": "SEGUIMIENTO de NOM1125C-d2b, que ya está integrada (sha 869eec37b93d). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: scripts/puente/archivar_worktrees.py.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Maggasukha en vez de «Alex» en los textos de la dirección (2/6) (parte 2 de 6)\n\n--- encargo original, como contexto ---\nPetición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota.\n\n## PARTE 2 DE 6 (la dirección dividió NOM1125C: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/test_aprobador_logica.py, scripts/puente/archivar_worktrees.py, scripts/puente/autodesarrollo_decidir.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: scripts/puente/test_aprobador_logica.py, scripts/puente/archivar_worktrees.py, scripts/puente/autodesarrollo_decidir.py no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol",
+   "origen": "seguimiento de alcance parcial",
+   "dependencias_ya_en_main": [
+    "NOM1125C-d1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "NOM1125C-d2bs",
+   "MV1125Jc-d2"
+  ]
+ }
+}
