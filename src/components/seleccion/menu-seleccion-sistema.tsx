@@ -88,8 +88,41 @@ interface Instantanea {
   readonly editableCapturada: ObjetivoEditable | null;
 }
 
+/** «Compartir» siempre sale: sin `navigator.share` (WKWebView, Linux, Firefox) abre la hoja propia. */
 function puedeCompartirAhora(): boolean {
+  return true;
+}
+
+function hayCompartirNativo(): boolean {
   return typeof navigator !== "undefined" && typeof navigator.share === "function";
+}
+
+interface PersonaLeer {
+  readonly id?: string;
+  readonly name: string;
+}
+
+/** Hoja que se abre sobre el menú: vías de Compartir o personalidades para Leer. */
+type HojaAbierta = { tipo: "compartir"; texto: string } | { tipo: "leer"; texto: string; personas: readonly PersonaLeer[] };
+
+const TIPOS_CAMPO = ["text", "search", "url", "tel", "email"];
+
+/**
+ * Campo editable con el cursor y SIN texto seleccionado bajo el puntero: ahí solo cabe «Pegar».
+ * Las contraseñas y los campos de solo lectura se quedan fuera.
+ */
+function campoEditableVacio(objetivo: EventTarget | null): HTMLElement | null {
+  if (!(objetivo instanceof Element)) return null;
+  const campo = objetivo.closest<HTMLElement>('input, textarea, [contenteditable]:not([contenteditable="false"])');
+  if (!campo) return null;
+  if (campo instanceof HTMLInputElement || campo instanceof HTMLTextAreaElement) {
+    if (campo instanceof HTMLInputElement && !TIPOS_CAMPO.includes(campo.type)) return null;
+    if (campo.readOnly || campo.disabled) return null;
+    return campo.selectionStart === campo.selectionEnd ? campo : null;
+  }
+  if (!campo.isContentEditable) return null;
+  const sel = document.getSelection();
+  return !sel || sel.isCollapsed ? campo : null;
 }
 
 const botonClase =
@@ -103,6 +136,7 @@ export function MenuSeleccionSistema() {
   const [caja, setCaja] = useState<SeleccionViva["caja"] | null>(null);
   const [pos, setPos] = useState<PosicionMenu | null>(null);
   const [masAbierto, setMasAbierto] = useState(false);
+  const [hoja, setHoja] = useState<HojaAbierta | null>(null);
   const refMenu = useRef<HTMLDivElement>(null);
   const refFoco = useRef<HTMLElement | null>(null);
   const refApuntado = useRef(false);
@@ -195,9 +229,45 @@ export function MenuSeleccionSistema() {
     const alScroll = (e: Event) => {
       if (!dentro(e)) cerrar();
     };
-    const alMenuContextual = () => {
+    /** Cursor en un campo sin selección: el menú ofrece solo «Pegar». */
+    const abrirPegar = (campo: HTMLElement) => {
+      refSilencio.current = Date.now() + 600;
+      const r = campo.getBoundingClientRect();
+      setSel({ texto: "", editable: true, soloLectura: false, anfitrion: campo, rango: null, editableCapturada: null });
+      setCaja({ top: r.top, bottom: r.bottom, left: r.left, right: r.right });
+      setMasAbierto(false);
+    };
+    const alMenuContextual = (e: Event) => {
+      const campo = campoEditableVacio(e.target);
+      if (campo && !dentro(e)) {
+        e.preventDefault();
+        abrirPegar(campo);
+        return;
+      }
       refSilencio.current = Date.now() + 600;
       cerrar();
+    };
+    // Pulsación larga táctil (WKWebView/iOS no lanza `contextmenu`).
+    let pulsacion: number | null = null;
+    let origen = { x: 0, y: 0 };
+    const soltarPulsacion = () => {
+      if (pulsacion !== null) window.clearTimeout(pulsacion);
+      pulsacion = null;
+    };
+    const alBajarTactil = (e: PointerEvent) => {
+      if (e.pointerType !== "touch" || dentro(e)) return;
+      const campo = campoEditableVacio(e.target);
+      if (!campo) return;
+      origen = { x: e.clientX, y: e.clientY };
+      soltarPulsacion();
+      pulsacion = window.setTimeout(() => {
+        pulsacion = null;
+        const aun = campoEditableVacio(campo);
+        if (aun) abrirPegar(aun);
+      }, 550);
+    };
+    const alMoverTactil = (e: PointerEvent) => {
+      if (pulsacion !== null && Math.hypot(e.clientX - origen.x, e.clientY - origen.y) > 10) soltarPulsacion();
     };
     const alPerderFoco = () => {
       refApuntado.current = false; // un pointerup fuera de la ventana no llega: no se queda esperando
@@ -212,6 +282,10 @@ export function MenuSeleccionSistema() {
     document.addEventListener("keydown", alTeclear);
     document.addEventListener("scroll", alScroll, true);
     document.addEventListener("contextmenu", alMenuContextual, true);
+    document.addEventListener("pointerdown", alBajarTactil, true);
+    document.addEventListener("pointermove", alMoverTactil, true);
+    document.addEventListener("pointerup", soltarPulsacion, true);
+    document.addEventListener("pointercancel", soltarPulsacion, true);
     window.addEventListener("resize", cerrar);
     window.addEventListener("blur", alPerderFoco);
     return () => {
@@ -223,6 +297,11 @@ export function MenuSeleccionSistema() {
       document.removeEventListener("keydown", alTeclear);
       document.removeEventListener("scroll", alScroll, true);
       document.removeEventListener("contextmenu", alMenuContextual, true);
+      document.removeEventListener("pointerdown", alBajarTactil, true);
+      document.removeEventListener("pointermove", alMoverTactil, true);
+      document.removeEventListener("pointerup", soltarPulsacion, true);
+      document.removeEventListener("pointercancel", soltarPulsacion, true);
+      soltarPulsacion();
       window.removeEventListener("resize", cerrar);
       window.removeEventListener("blur", alPerderFoco);
       if (refTemporizador.current !== null) window.clearTimeout(refTemporizador.current);
@@ -286,6 +365,10 @@ export function MenuSeleccionSistema() {
         break;
       }
       case "compartir": {
+        if (!hayCompartirNativo()) {
+          setHoja({ tipo: "compartir", texto: s.texto });
+          break;
+        }
         try {
           await navigator.share({ title: "StarSeed", text: s.texto.slice(0, 5000) });
         } catch (e) {
@@ -301,7 +384,11 @@ export function MenuSeleccionSistema() {
         break;
       case "leer": {
         const motor = refAurora.current;
-        if (motor?.speak) motor.speak(s.texto, motor.activePersonality);
+        if (!motor?.speak) break;
+        const personas: readonly PersonaLeer[] = motor.personalities ?? [];
+        // Con varias personalidades se deja elegir (como el menú anterior); con una, lee directo.
+        if (personas.length > 1) setHoja({ tipo: "leer", texto: s.texto, personas });
+        else motor.speak(s.texto, motor.activePersonality);
         break;
       }
     }
@@ -488,7 +575,124 @@ export function MenuSeleccionSistema() {
           )}
         </div>
       )}
+      {hoja && (
+        <HojaSeleccion
+          hoja={hoja}
+          alCerrar={() => setHoja(null)}
+          alLeer={(persona) => refAurora.current?.speak?.(hoja.texto, persona)}
+          alPublicar={() => refRouter.current.push(`/publicar?intent=${encodeURIComponent(hoja.texto.replace(/\s+/g, " ").trim().slice(0, 200))}`)}
+        />
+      )}
     </>
+  );
+}
+
+const hojaBoton = cn(botonClase, "w-full justify-start");
+
+/** Hoja propia: las vías reales de Compartir (sin `navigator.share`) o la elección de personalidad al Leer. */
+function HojaSeleccion({
+  hoja,
+  alCerrar,
+  alLeer,
+  alPublicar,
+}: {
+  hoja: HojaAbierta;
+  alCerrar: () => void;
+  alLeer: (persona: PersonaLeer) => void;
+  alPublicar: () => void;
+}) {
+  const [chats, setChats] = useState<{ id: string; titulo: string }[] | null>(null);
+  const [verChats, setVerChats] = useState(false);
+
+  useEffect(() => {
+    const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && alCerrar();
+    document.addEventListener("keydown", alTeclear);
+    return () => document.removeEventListener("keydown", alTeclear);
+  }, [alCerrar]);
+
+  const abrirChats = async () => {
+    setVerChats(true);
+    try {
+      const { listThreads } = await import("@/lib/messages/dm");
+      const hilos = await listThreads();
+      setChats(hilos.map((h) => ({ id: h.id, titulo: h.title?.trim() || "Chat sin título" })));
+    } catch {
+      setChats([]);
+    }
+  };
+  const enviar = async (id: string) => {
+    alCerrar();
+    const { sendMessage } = await import("@/lib/messages/dm");
+    const ok = await sendMessage(id, { body: hoja.texto.slice(0, 5000) }).catch(() => null);
+    if (ok) toast.success("Enviado al chat");
+    else toast.error("No se pudo enviar. ¿Has iniciado sesión?");
+  };
+  const copiar = async () => {
+    alCerrar();
+    if (await copiarTexto(hoja.texto)) toast.success("Texto copiado");
+    else toast.error("El navegador no dejó copiar. Usa Ctrl/Cmd + C.");
+  };
+  const guardar = () => {
+    alCerrar();
+    saveResource({ kind: "texto", title: tituloBiblioteca(hoja.texto), origin: location.pathname, content: hoja.texto.slice(0, 5000) });
+    toast.success("Guardado en tu Biblioteca", { description: "Lo encuentras en Biblioteca > Mi colección." });
+  };
+
+  const titulo = hoja.tipo === "leer" ? "Leer con…" : verChats ? "Enviar a un chat" : "Compartir";
+  return (
+    <div
+      data-menu-seleccion=""
+      role="dialog"
+      aria-label={titulo}
+      onMouseDown={(e) => e.preventDefault()}
+      className="fixed inset-x-2 bottom-4 z-[1260] mx-auto flex max-h-[70vh] w-[min(22rem,calc(100vw-16px))] flex-col gap-1 overflow-y-auto rounded-2xl border border-white/15 bg-[#0A0F1D]/95 p-2 text-white shadow-lg shadow-black/50 backdrop-blur-[16px]"
+    >
+      <div className="flex items-center justify-between px-2 pb-1 text-xs font-semibold text-white/70">
+        {titulo}
+        <button type="button" aria-label="Cerrar" onClick={alCerrar} className={cn(botonClase, "h-8 min-w-8")}>
+          ×
+        </button>
+      </div>
+      {hoja.tipo === "leer" &&
+        hoja.personas.map((p) => (
+          <button key={p.id ?? p.name} type="button" className={hojaBoton} onClick={() => { alCerrar(); alLeer(p); }}>
+            <Volume2 className="h-4 w-4" aria-hidden />
+            {p.name}
+          </button>
+        ))}
+      {hoja.tipo === "compartir" && !verChats && (
+        <>
+          <button type="button" className={hojaBoton} onClick={copiar}>
+            <Copy className="h-4 w-4" aria-hidden />
+            Copiar
+          </button>
+          <button type="button" className={hojaBoton} onClick={() => void abrirChats()}>
+            <MessageSquareQuote className="h-4 w-4" aria-hidden />
+            Enviar a un chat
+          </button>
+          <button type="button" className={hojaBoton} onClick={() => { alCerrar(); alPublicar(); }}>
+            <Share2 className="h-4 w-4" aria-hidden />
+            Crear publicación
+          </button>
+          <button type="button" className={hojaBoton} onClick={guardar}>
+            <BookmarkPlus className="h-4 w-4" aria-hidden />
+            Guardar en Biblioteca
+          </button>
+        </>
+      )}
+      {hoja.tipo === "compartir" && verChats && (
+        <>
+          {chats === null && <p className="px-2 py-1 text-xs text-white/60">Buscando tus chats…</p>}
+          {chats?.length === 0 && <p className="px-2 py-1 text-xs text-white/60">No hay chats. Inicia sesión o abre uno en Mensajes.</p>}
+          {chats?.map((c) => (
+            <button key={c.id} type="button" className={hojaBoton} onClick={() => void enviar(c.id)}>
+              <MessageSquareQuote className="h-4 w-4" aria-hidden />
+              <span className="truncate">{c.titulo}</span>
+            </button>
+          ))}
+        </>
+      )}
+    </div>
   );
 }
 
