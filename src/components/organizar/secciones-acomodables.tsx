@@ -12,7 +12,7 @@
  */
 
 import { useCallback, useEffect, useId, useMemo, useState, type DragEvent, type KeyboardEvent, type ReactNode } from "react";
-import { ChevronDown, ChevronUp, GripVertical, RotateCcw } from "lucide-react";
+import { ArrowDown, ArrowUp, FoldVertical, UnfoldVertical, GripVertical, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { borrarOrganizacion, guardarOrganizacion, leerOrganizacion, moverA, moverEnOrden, normalizarOrden, ordenCambiado, type Almacen } from "@/lib/organizar/orden";
 
@@ -46,6 +46,10 @@ export interface PropsSeccionesAcomodables {
     /** Abre (y lleva a la vista) la sección `id` cada vez que cambia `n` (p. ej. al pedir los ajustes de una neurona). */
     abrir?: { id: string; n: number } | null;
 }
+
+/** Botón de icono de la cabecera: blanco táctil de 44 px, foco visible y contraste suficiente. */
+const CONTROL =
+    "h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/80 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent flex";
 
 export function SeccionesAcomodables({ clave, secciones, etiqueta, className, almacen, nivel = 3, abrir }: PropsSeccionesAcomodables) {
     const base = useId();
@@ -163,7 +167,7 @@ export function SeccionesAcomodables({ clave, secciones, etiqueta, className, al
     return (
         <div className={cn("space-y-3", className)} data-testid="secciones-acomodables">
             <div className="flex min-h-8 flex-wrap items-center justify-between gap-2 px-1">
-                <p className="text-[11px] text-white/45">Ordena las secciones con las flechas o arrastrando el asa; se recuerda en este aparato.</p>
+                <p className="text-[12px] text-white/60">Ordena las secciones con las flechas o arrastrando el asa; se recuerda en este aparato.</p>
                 {hayCambios && (
                     <button
                         type="button"
@@ -175,7 +179,7 @@ export function SeccionesAcomodables({ clave, secciones, etiqueta, className, al
                     </button>
                 )}
             </div>
-            <ol aria-label={etiqueta} className="space-y-3">
+            <ol aria-label={etiqueta} className="space-y-4">
                 {orden.map((id, i) => {
                     const s = porId.get(id);
                     if (!s) return null;
@@ -197,12 +201,12 @@ export function SeccionesAcomodables({ clave, secciones, etiqueta, className, al
                             onDragLeave={() => sobre === s.id && setSobre(null)}
                             onDrop={(e) => alSoltar(e, s.id)}
                             className={cn(
-                                "overflow-hidden rounded-xl border border-white/10 bg-white/[0.035] shadow-sm transition-[border-color,opacity] motion-reduce:transition-none",
+                                "relative isolate scroll-mt-4 rounded-xl border border-white/10 bg-white/[0.035] shadow-sm transition-[border-color,opacity] motion-reduce:transition-none",
                                 sobre === s.id && arrastrando !== s.id && "border-sky-400/70",
                                 arrastrando === s.id && "opacity-60",
                             )}
                         >
-                            <div className="flex items-stretch gap-1 pr-1">
+                            <div className="flex items-center gap-1 pr-2">
                                 <span
                                     draggable
                                     role="presentation"
@@ -220,7 +224,7 @@ export function SeccionesAcomodables({ clave, secciones, etiqueta, className, al
                                         setArrastrando(null);
                                         setSobre(null);
                                     }}
-                                    className="hidden w-8 shrink-0 cursor-grab items-center justify-center text-white/35 hover:text-white/70 active:cursor-grabbing sm:flex"
+                                    className="hidden w-8 shrink-0 cursor-grab items-center justify-center self-stretch text-white/40 hover:text-white/75 active:cursor-grabbing sm:flex"
                                 >
                                     <GripVertical className="h-4 w-4" aria-hidden />
                                 </span>
@@ -232,31 +236,30 @@ export function SeccionesAcomodables({ clave, secciones, etiqueta, className, al
                                         aria-controls={idCont}
                                         onClick={() => alternar(s)}
                                         onKeyDown={(e) => teclaCabecera(e, s.id)}
-                                        className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400/70 sm:px-1"
+                                        className="flex min-h-[68px] w-full cursor-pointer items-center gap-3 px-4 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400/80 sm:px-1"
                                     >
                                         {s.icono && <span className="shrink-0 text-white/70" aria-hidden>{s.icono}</span>}
                                         <span className="min-w-0 flex-1">
-                                            <span className="flex flex-wrap items-center gap-2">
-                                                <span className="text-[14px] font-semibold text-white/90">{s.titulo}</span>
+                                            <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                                                <span className="text-[15px] font-semibold leading-snug text-white/95">{s.titulo}</span>
                                                 {s.contador !== undefined && s.contador !== null && s.contador !== "" && (
-                                                    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-white/70">{s.contador}</span>
+                                                    <span className="rounded-full bg-white/10 px-2 py-0.5 text-[12px] font-medium tabular-nums text-white/75">{s.contador}</span>
                                                 )}
                                             </span>
-                                            {s.descripcion && <span className="mt-0.5 block text-[12px] leading-snug text-white/50">{s.descripcion}</span>}
+                                            {s.descripcion && <span className="mt-1 block text-[12px] leading-snug text-white/60">{s.descripcion}</span>}
                                         </span>
-                                        <ChevronDown className={cn("h-4 w-4 shrink-0 text-white/50 transition-transform motion-reduce:transition-none", abierta && "rotate-180")} aria-hidden />
                                     </button>
                                 </H>
-                                <div className="flex shrink-0 flex-col justify-center sm:flex-row sm:items-center">
+                                <div className="flex shrink-0 items-center gap-0.5" role="group" aria-label={`Controles de «${s.titulo}»`}>
                                     <button
                                         type="button"
                                         aria-label={`Subir «${s.titulo}»`}
                                         title="Subir"
                                         disabled={i === 0}
                                         onClick={() => mover(s.id, -1)}
-                                        className="flex h-7 w-9 cursor-pointer items-center justify-center rounded-md text-white/45 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 sm:h-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
+                                        className={CONTROL}
                                     >
-                                        <ChevronUp className="h-4 w-4" aria-hidden />
+                                        <ArrowUp className="h-[18px] w-[18px]" aria-hidden />
                                     </button>
                                     <button
                                         type="button"
@@ -264,13 +267,28 @@ export function SeccionesAcomodables({ clave, secciones, etiqueta, className, al
                                         title="Bajar"
                                         disabled={i === orden.length - 1}
                                         onClick={() => mover(s.id, 1)}
-                                        className="flex h-7 w-9 cursor-pointer items-center justify-center rounded-md text-white/45 hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/70 sm:h-9 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11"
+                                        className={CONTROL}
                                     >
-                                        <ChevronDown className="h-4 w-4" aria-hidden />
+                                        <ArrowDown className="h-[18px] w-[18px]" aria-hidden />
+                                    </button>
+                                    <span aria-hidden className="mx-0.5 h-6 w-px bg-white/15" />
+                                    <button
+                                        type="button"
+                                        aria-label={`${abierta ? "Plegar" : "Desplegar"} «${s.titulo}»`}
+                                        title={abierta ? "Plegar" : "Desplegar"}
+                                        aria-expanded={abierta}
+                                        aria-controls={idCont}
+                                        onClick={() => alternar(s)}
+                                        className={`${CONTROL} gap-1.5 sm:!w-auto sm:px-2.5 !text-white/85`}
+                                    >
+                                        {abierta ? <FoldVertical className="h-[18px] w-[18px] shrink-0" aria-hidden /> : <UnfoldVertical className="h-[18px] w-[18px] shrink-0" aria-hidden />}
+                                        <span aria-hidden className="hidden pr-0.5 text-[12px] font-medium sm:inline">
+                                            {abierta ? "Plegar" : "Desplegar"}
+                                        </span>
                                     </button>
                                 </div>
                             </div>
-                            <div id={idCont} role="region" aria-labelledby={idCab} hidden={!abierta} className="border-t border-white/10 px-3 py-3 sm:px-4">
+                            <div id={idCont} role="region" aria-labelledby={idCab} hidden={!abierta} className="rounded-b-xl border-t border-white/10 px-3 py-4 sm:px-4">
                                 {montar ? s.contenido : null}
                             </div>
                         </li>
