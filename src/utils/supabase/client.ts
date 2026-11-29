@@ -2,6 +2,8 @@ import { createBrowserClient } from "@supabase/ssr";
 import { fetchGuardado } from "@/lib/consumo/guardian";
 // PTA1108A: sin salida propia, las peticiones a Supabase caen por una puerta de la malla (transparente; sin respaldo registrado es el mismo fetch).
 import { fetchConPuerta } from "@/lib/malla/puerta/fetch-puerta";
+// DIR1129C: las difusiones del navegador nunca salen por REST (una petición por mensaje, fuera del guardián).
+import { crearFetchSinDifusionRest } from "@/lib/network/difusion-sin-rest";
 import { ahorrarAuth, type AuthAhorrable } from "@/lib/consumo/auth-ahorro";
 
 // Advertencia única (por sesión de navegador) si faltan las envs públicas de
@@ -48,8 +50,29 @@ function buildClient() {
             // «restricted», presupuesto por pestaña y por día, y deduplicación. Transparente; en
             // SSR es fetch tal cual. Ver src/lib/consumo/guardian.ts.
             ...(typeof window !== "undefined" ? { global: { fetch: fetchConPuerta(fetchGuardado) } } : {}),
+            // DIR1129C: el cliente de tiempo real usa SU propio fetch para el envío de difusiones por REST cuando el canal no
+            // está unido (una petición por mensaje, sin pasar por el guardián). Con este, esas difusiones esperan al websocket.
+            ...(typeof window !== "undefined" ? { realtime: { fetch: fetchTiempoReal } } : {}),
         },
     );
+}
+
+/** El `fetch` del cliente de tiempo real: difusiones por el websocket o nada; lo demás, el fetch guardado de siempre. */
+const sinDifusionRest = crearFetchSinDifusionRest({
+    base: (input, init) => fetchConPuerta(fetchGuardado)(input, init),
+    canales: () => {
+        try {
+            return (browserClient?.getChannels() ?? []) as unknown as import("@/lib/network/difusion-sin-rest").CanalDifusion[];
+        } catch {
+            return [];
+        }
+    },
+});
+const fetchTiempoReal: typeof fetch = (input, init) => sinDifusionRest.fetch(input, init);
+
+/** Diagnóstico: cuántas difusiones se difirieron, entregaron por el socket o descartaron en esta pestaña. */
+export function contadoresDifusion() {
+    return sinDifusionRest.contadores();
 }
 
 // ── (Adenda 202) El AbortError de los Web Locks de Supabase ────────────────
