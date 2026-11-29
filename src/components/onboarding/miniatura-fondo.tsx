@@ -1,62 +1,67 @@
 "use client";
 
 /**
- * MiniaturaFondo — vista previa pequeña de un fondo (shader/set) para la rejilla de «Elige tu fondo».
- * Respeta WebGPU, «reducir movimiento», ahorro de batería y modo de vista previa (animada/quieta/imagen).
- * Al pasar el cursor o enfocar, anima si el modo lo permite.
+ * MiniaturaFondo — vista previa de un fondo (set o efecto) para «Elige tu fondo».
+ *
+ * FON1129 · CAUSA RAÍZ de las miniaturas vacías: el padre pasaba `size={{ w: 0, h: 0 }}` y este
+ * componente lo volcaba en `style` (`width: 0; height: 0`), que gana a `absolute inset-0`: cada vista
+ * previa medía 0×0 y solo se veía el marco. Además, sin WebGPU no había imagen de respaldo (ningún set
+ * trae `vistaPrevia`), así que aunque midiera algo no había nada que pintar.
+ *
+ * Ahora:
+ *  · Sin `size` la vista rellena a su contenedor (lo normal); con `size` mide justo eso.
+ *  · SIEMPRE se pinta debajo un degradado CSS fiel al set (síncrono: visible en el primer fotograma).
+ *  · El motor shader solo se monta encima cuando `animar` (cursor, foco, elegido, vista grande) y el
+ *    aparato tiene WebGPU; aparece con un fundido cuando está listo. Así una rejilla de 15 opciones no
+ *    abre 15 contextos GPU, y «reducir movimiento» / ahorro de batería dejan el fotograma quieto.
+ *  · Si el motor falla, se queda el degradado (nunca un recuadro vacío).
  */
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { ShaderInstance } from "shaders/js";
 import type { BackgroundLayer } from "@/lib/appearance/background-layers";
 import type { SetFondo } from "@/lib/appearance/sets-fondo";
-import { CapaShader } from "@/components/backgrounds/capa-shader";
-import { modoVistaPrevia, type ModoVistaPrevia } from "@/lib/onboarding/fondo-inicial";
+import type { ModoVistaPrevia } from "@/lib/onboarding/fondo-inicial";
 import { planFondo, EFECTOS_FONDO, type EfectoFondoId } from "@/lib/protomolecula/atomos/fondo-shader";
 import { cn } from "@/lib/utils";
+import { degradadoDeSet } from "@/components/onboarding/degradado-fondo";
 
 type Componente = { type?: string; id?: string; props?: Record<string, unknown>; children?: Componente[] };
 const aplanar = (cs: Componente[]): Componente[] => cs.flatMap((c) => [c, ...aplanar(c.children ?? [])]);
 
 interface MiniaturaFondoProps {
-  /** El set de fondo completo (con capas shader) */
+  /** El set de fondo completo (con capas shader). Sin set se enseña «el fondo actual». */
   set?: SetFondo;
-  /** O solo el ID del efecto del catálogo */
+  /** O solo el id del efecto del catálogo */
   efectoId?: EfectoFondoId;
-  /** Tamaño de la miniatura (ancho, alto) */
+  /** Tamaño fijo; sin él, rellena a su contenedor. */
   size?: { w: number; h: number };
-  /** Modo de vista previa calculado por `modoVistaPrevia` */
+  /** Modo de vista previa calculado por `modoVistaPrevia` (con `activa: true`). */
   modo: ModoVistaPrevia;
-  /** className adicional */
+  /** Pide el motor vivo: cursor encima, foco, opción elegida o vista grande. */
+  animar?: boolean;
   className?: string;
-  /** Etiqueta aria para accesibilidad */
   ariaLabel?: string;
 }
 
-function MiniaturaShader({ capa, vistaPrevia, modo, className }: {
-  capa: BackgroundLayer;
-  vistaPrevia?: string;
-  modo: ModoVistaPrevia;
-  className?: string;
-}) {
+function MotorShader({ capa, modo }: { capa: BackgroundLayer; modo: ModoVistaPrevia }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const instRef = useRef<ShaderInstance | null>(null);
-  const previasRef = useRef(new Map<string, string>());
   const [fallo, setFallo] = useState(false);
   const [listo, setListo] = useState(false);
   const componentes = (capa.preset?.components ?? []) as Componente[];
-  const conMotor = modo !== "imagen" && !fallo && componentes.length > 0;
-
-  const estructura = JSON.stringify(aplanar(componentes).map((c) => [c.type, c.id]));
+  const estructura = JSON.stringify(aplanar(componentes).map((c) => [c.type, c.id, c.props]));
 
   useEffect(() => {
     const lienzo = canvasRef.current;
-    if (!conMotor || !lienzo) return;
+    if (!lienzo || componentes.length === 0) return;
     let vivo = true;
-    previasRef.current = new Map(aplanar(componentes).map((c) => [c.id ?? "", JSON.stringify(c.props ?? {})]));
     let s: ShaderInstance | null = null;
     import("shaders/js")
       .then(async ({ createShader }) => {
-        s = await createShader(lienzo, { components: componentes as never, structureVersion: capa.preset?.structureVersion }, { disableTelemetry: true, observeElement: false, onError: () => { if (s?.getFailureReason()) setFallo(true); } });
+        s = await createShader(lienzo, { components: componentes as never, structureVersion: capa.preset?.structureVersion }, {
+          disableTelemetry: true, observeElement: false,
+          onError: () => { if (s?.getFailureReason()) setFallo(true); },
+        });
         if (!vivo) return s.destroy();
         if (s.getFailureReason()) return setFallo(true);
         instRef.current = s;
@@ -66,78 +71,50 @@ function MiniaturaShader({ capa, vistaPrevia, modo, className }: {
       .catch(() => { if (vivo) setFallo(true); });
     const ro = new ResizeObserver(() => instRef.current?.resize(lienzo.clientWidth, lienzo.clientHeight));
     ro.observe(lienzo);
-    return () => { vivo = false; ro.disconnect(); instRef.current?.destroy(); instRef.current = null; };
-  }, [conMotor, estructura]);
-
-  useEffect(() => {
-    if (!instRef.current) return;
-    for (const c of aplanar(componentes)) {
-      const id = c.id ?? "", nuevas = JSON.stringify(c.props ?? {});
-      if (!id || previasRef.current.get(id) === nuevas) continue;
-      previasRef.current.set(id, nuevas);
-      instRef.current.update(id, c.props ?? {});
-    }
-  });
+    return () => { vivo = false; ro.disconnect(); instRef.current?.destroy(); instRef.current = null; setListo(false); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estructura]);
 
   useEffect(() => {
     const s = instRef.current;
-    if (!s || modo === "imagen") return;
-    if (modo === "quieta") { s.pause(); return; }
-    s.resume();
+    if (!s) return;
+    if (modo === "animada") s.resume(); else s.pause();
   }, [modo, listo]);
 
-  if (!capa.visible) return null;
-  const estilo = { opacity: capa.opacity, mixBlendMode: capa.blend } as CSSProperties;
-
-  if (!conMotor)
-    return vistaPrevia ? (
-      <img src={vistaPrevia} alt="" aria-hidden className={cn("pointer-events-none h-full w-full object-cover", className)} style={estilo} />
-    ) : null;
-
-  return <canvas ref={canvasRef} aria-hidden data-modo={modo} className={cn("pointer-events-none block h-full w-full", className)} style={estilo} />;
+  if (fallo) return null;
+  const estilo: CSSProperties = { opacity: listo ? 1 : 0, transition: "opacity 400ms ease-out" };
+  return <canvas ref={canvasRef} aria-hidden data-modo={modo} data-listo={listo ? "si" : "no"} className="pointer-events-none absolute inset-0 block h-full w-full" style={estilo} />;
 }
 
-export function MiniaturaFondo({ set, efectoId, size = { w: 80, h: 60 }, modo, className, ariaLabel }: MiniaturaFondoProps) {
-  const [capa, setCapa] = useState<BackgroundLayer | null>(null);
-  const [vistaPrevia, setVistaPrevia] = useState<string | undefined>();
-  const [hoverFocus, setHoverFocus] = useState(false);
+export function MiniaturaFondo({ set, efectoId, size, modo, animar = false, className, ariaLabel }: MiniaturaFondoProps) {
+  const [enfocado, setEnfocado] = useState(false);
 
-  useEffect(() => {
-    let s: SetFondo | undefined;
-    if (set) {
-      s = set;
-    } else if (efectoId) {
-      s = planFondo({ id: `miniatura-${efectoId}`, nombre: EFECTOS_FONDO[efectoId].nombre, autor: "StarSeed", creado: new Date().toISOString(), valores: { efecto: efectoId, capas: 1 } });
-    }
-    if (s) {
-      const shaderLayer = s.capas.find((c: BackgroundLayer) => c.kind === "shader");
-      if (shaderLayer) {
-        setCapa({ ...shaderLayer, opacity: 1, blend: "normal" });
-        setVistaPrevia(s.vistaPrevia);
-      }
-    }
+  const conjunto = useMemo<SetFondo | undefined>(() => {
+    if (set) return set;
+    if (efectoId) return planFondo({ id: `miniatura-${efectoId}`, nombre: EFECTOS_FONDO[efectoId].nombre, autor: "StarSeed", creado: "2026-10-18T00:00:00.000Z", valores: { efecto: efectoId, capas: 1 } });
+    return undefined;
   }, [set, efectoId]);
 
-  const modoEfectivo: ModoVistaPrevia = hoverFocus && modo === "animada" ? "animada" : modo;
+  const degradado = useMemo(() => degradadoDeSet(conjunto), [conjunto]);
+  const capa = useMemo<BackgroundLayer | null>(() => {
+    const c = conjunto?.capas.find((x) => x.kind === "shader");
+    return c ? { ...c, opacity: 1, blend: "normal", visible: true } : null;
+  }, [conjunto]);
+
+  const conMotor = modo !== "imagen" && !!capa && (animar || enfocado);
+  const tamano: CSSProperties | undefined = size && size.w > 0 && size.h > 0 ? { width: size.w, height: size.h, flexShrink: 0 } : undefined;
 
   return (
     <div
       role="img"
       aria-label={ariaLabel ?? (set?.nombre ?? efectoId ?? "Vista previa del fondo")}
-      className={cn("relative overflow-hidden rounded-md border border-white/10 bg-black/20", className)}
-      style={{ width: size.w, height: size.h, flexShrink: 0 }}
-      onMouseEnter={() => setHoverFocus(true)}
-      onMouseLeave={() => setHoverFocus(false)}
-      onFocus={() => setHoverFocus(true)}
-      onBlur={() => setHoverFocus(false)}
+      data-vista-previa="fondo"
+      className={cn("relative block overflow-hidden bg-[#070816]", !tamano && "h-full w-full", className)}
+      style={{ ...tamano, backgroundImage: degradado }}
+      onFocus={() => setEnfocado(true)}
+      onBlur={() => setEnfocado(false)}
     >
-      {capa ? (
-        <MiniaturaShader capa={capa} vistaPrevia={vistaPrevia} modo={modoEfectivo} />
-      ) : (
-        <div className="flex h-full w-full items-center justify-center">
-          <div className="h-4 w-4 rounded bg-gradient-to-br from-fuchsia-500/30 to-cyan-400/20" aria-hidden />
-        </div>
-      )}
+      {conMotor && capa && <MotorShader capa={capa} modo={modo} />}
     </div>
   );
 }

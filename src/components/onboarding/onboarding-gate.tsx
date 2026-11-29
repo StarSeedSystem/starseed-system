@@ -27,9 +27,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
-import { getOnboarding } from "@/lib/onboarding/onboarding";
 import { etapaActual } from "@/lib/onboarding/director-rito";
-import { cerradaEnEsteAparato, debeAbrirseSola } from "@/lib/onboarding/cerrar-bienvenida";
+import { cerradaEnEsteAparato, debeAbrirseSola, finalizadaEnEsteAparato, recordarFinalizacionLocal } from "@/lib/onboarding/cerrar-bienvenida";
 import OnboardingWizard from "@/components/onboarding/onboarding-wizard";
 
 export function OnboardingGate() {
@@ -49,19 +48,18 @@ export function OnboardingGate() {
         return;
       }
 
-      // ¿Ya tiene perfil en la red? Si NO, la guía debe arrancar para que cree
-      // su identidad (vale también para invitados anónimos, que aún no tienen
-      // perfil ni correo). Best-effort: ante error, caemos al estado de onboarding.
-      let hasProfile = false;
+      // ¿Ya tiene perfil en la red? Tres respuestas: true, false y null (= no se pudo leer: nube en
+      // pausa, sin red, error). (FON1129) «No sé» ya NO se confunde con «no tiene».
+      let hasProfile: boolean | null = null;
       try {
-        const { data: prof } = await sb
+        const { data: prof, error } = await sb
           .from("profiles")
           .select("handle")
           .eq("user_id", user.id)
           .maybeSingle();
-        hasProfile = !!(prof && (prof as { handle?: string }).handle);
+        if (!error) hasProfile = !!(prof && (prof as { handle?: string }).handle);
       } catch {
-        hasProfile = false;
+        hasProfile = null;
       }
 
       // ── (Adenda 205) El rito empieza DESPUÉS del registro ──────────────
@@ -94,10 +92,29 @@ export function OnboardingGate() {
       // perfil: antes quien cerraba la bienvenida sin @handle la veía en cada página de cada
       // medio. Cuenta YA iniciada en un dispositivo nuevo: sus ajustes de neurona los abre
       // el orquestador del primer arranque (ver cabecera).
-      const ob = await getOnboarding();
-      let cerradaLocal = false;
-      try { cerradaLocal = cerradaEnEsteAparato(user.id, window.localStorage); } catch { /* sin storage */ }
-      setShow(debeAbrirseSola({ tienePerfil: hasProfile, estado: ob, ritoEnBienvenida: enBienvenidaRito, cerradaLocal }));
+      // (FON1129) Estado de la bienvenida en la cuenta, leído sin enmascarar errores: con la nube en
+      // pausa (402/503) o sin red `error` viene lleno y el estado queda DESCONOCIDO (null), no «sin empezar».
+      // Sin fila Y sin error = cuenta que de verdad nunca empezó.
+      let estado: { completed: boolean; skipped: boolean } | null = null;
+      try {
+        const { data: fila, error } = await sb
+          .from("onboarding_state")
+          .select("completed,skipped")
+          .eq("owner", user.id)
+          .maybeSingle();
+        if (!error) {
+          const f = (fila ?? {}) as { completed?: boolean; skipped?: boolean };
+          estado = { completed: f.completed === true, skipped: f.skipped === true };
+        }
+      } catch { estado = null; }
+      let cerradaLocal = false, completadaLocal = false;
+      try {
+        cerradaLocal = cerradaEnEsteAparato(user.id, window.localStorage);
+        completadaLocal = finalizadaEnEsteAparato(user.id, window.localStorage);
+        // Si la nube dice «completada», se apunta aquí: la próxima pausa de la nube no la reabre.
+        if (estado?.completed) recordarFinalizacionLocal(user.id, window.localStorage);
+      } catch { /* sin storage */ }
+      setShow(debeAbrirseSola({ tienePerfil: hasProfile, estado, ritoEnBienvenida: enBienvenidaRito, cerradaLocal, completadaLocal }));
     } catch {
       setShow(false);
     } finally {
