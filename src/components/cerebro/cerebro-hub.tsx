@@ -37,6 +37,7 @@ import { MenuMas, type AccionTarjeta } from "@/components/organizar/tarjeta-apar
 import { PersonalitiesPanel } from "@/components/aurora/personalities-panel";
 import ConectoresPanel from "@/components/cerebro/conectores-panel";
 import ProcesosPanel from "@/components/cerebro/procesos-panel";
+import { PestanaEnSecciones } from "@/components/cerebro/pestana-en-secciones";
 import FusionarDialog from "@/components/cerebro/fusionar-dialog";
 import TelepatiaDialog from "@/components/cerebro/telepatia-dialog";
 import { AjustesCerebroContenido } from "@/components/cerebro/ajustes-cerebro-dialog";
@@ -585,13 +586,14 @@ export default function CerebroHub() {
             cerebros={todosCerebros}
           />
         )}
-        {pillar === "procesos" && <ProcesosPanel brainId={activeBrain?.id ?? null} brainName={activeBrain?.name} />}
+        {pillar === "procesos" && <PestanaEnSecciones pestana="procesos" etiqueta="Procesos activos" onAbrirAjustes={() => abrirAjustesPilar("procesos")}><ProcesosPanel brainId={activeBrain?.id ?? null} brainName={activeBrain?.name} /></PestanaEnSecciones>}
         {pillar !== "neuronas" && pillar !== "procesos" && !activeBrain && !loading && (
           <p className="rounded-xl border border-dashed border-white/15 p-4 text-sm text-white/55">
             Elige o crea un cerebro en la pestaña {vista === "privados" ? "Privados" : "Públicos"} para ver esta sección.
           </p>
         )}
         {activeBrain && pillar === "memoria" && (
+<PestanaEnSecciones pestana="memoria" etiqueta="Memorias" onAbrirAjustes={() => abrirAjustesPilar("memoria")}>
           <MemoryViews
             brainId={activeBrain.id}
             brainName={activeBrain.name}
@@ -599,11 +601,12 @@ export default function CerebroHub() {
             initialSub={memSub}
             onViewChange={onMemViewChange}
           />
+</PestanaEnSecciones>
         )}
-        {activeBrain && pillar === "habilidades" && <HabilidadesPanel brainId={activeBrain.id} brainName={activeBrain.name} />}
-        {activeBrain && pillar === "contexto" && <ContextoPanel />}
-        {activeBrain && pillar === "egos" && <PersonalitiesPanel brainId={activeBrain.id} brainName={activeBrain.name} />}
-        {activeBrain && pillar === "conectores" && <ConectoresPanel brainId={activeBrain.id} brainName={activeBrain.name} />}
+        {activeBrain && pillar === "habilidades" && <PestanaEnSecciones pestana="habilidades" etiqueta="Habilidades" onAbrirAjustes={() => abrirAjustesPilar("habilidades")}><HabilidadesPanel brainId={activeBrain.id} brainName={activeBrain.name} /></PestanaEnSecciones>}
+        {activeBrain && pillar === "contexto" && <PestanaEnSecciones pestana="contexto" etiqueta="Contexto" onAbrirAjustes={() => abrirAjustesPilar("contexto")}><ContextoPanel /></PestanaEnSecciones>}
+        {activeBrain && pillar === "egos" && <PestanaEnSecciones pestana="egos" etiqueta="Personalidades" onAbrirAjustes={() => abrirAjustesPilar("egos")}><PersonalitiesPanel brainId={activeBrain.id} brainName={activeBrain.name} /></PestanaEnSecciones>}
+        {activeBrain && pillar === "conectores" && <PestanaEnSecciones pestana="conectores" etiqueta="Conectores" onAbrirAjustes={() => abrirAjustesPilar("conectores")}><ConectoresPanel brainId={activeBrain.id} brainName={activeBrain.name} /></PestanaEnSecciones>}
       </div>
 
       {/* ── Fusionar · Telepatía · Ajustes del cerebro activo (CB1013) ── */}
