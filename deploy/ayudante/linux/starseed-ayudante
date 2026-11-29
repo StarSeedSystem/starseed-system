@@ -30,6 +30,52 @@ fi
 # Utilidades
 # ──────────────────────────────────────────────────────────────
 
+# Obtener el usuario dueño de la sesión gráfica de StarSeed OS
+# Prioridad: 1) dueño del proceso starseed-native, 2) dueño de ~/.local/share/app.starseed.os
+obtener_usuario_sesion_starseed() {
+    local pid_usuario=""
+    # Buscar proceso starseed-native (el binario Tauri)
+    if pid_usuario=$(pgrep -u "$(id -u)" -f "starseed-native" 2>/dev/null | head -1); then
+        ps -o user= -p "$pid_usuario" 2>/dev/null | tr -d ' '
+        return 0
+    fi
+    # Fallback: dueño de la carpeta de datos
+    local datos_dir="${HOME}/.local/share/app.starseed.os"
+    if [[ -d "${datos_dir}" ]]; then
+        stat -c '%U' "${datos_dir}" 2>/dev/null
+        return 0
+    fi
+    # Si no hay forma de saberlo, devolvemos vacío (la verificación fallará)
+    return 1
+}
+
+# Verificar que quien llama con sudo es el usuario de la sesión de StarSeed OS
+verificar_llamante_sesion() {
+    if [[ ${EUID} -ne 0 ]]; then
+        # No somos root, no hay SUDO_USER que verificar
+        return 0
+    fi
+    local sudo_user="${SUDO_USER:-}"
+    local sudo_uid="${SUDO_UID:-}"
+    if [[ -z "${sudo_user}" || -z "${sudo_uid}" ]]; then
+        echo "ERROR: No se pudo determinar SUDO_USER/SUDO_UID" >&2
+        log_orden "$1" "$2" "llamante_sin_sudo_env" 1
+        exit 1
+    fi
+    local usuario_sesion
+    usuario_sesion=$(obtener_usuario_sesion_starseed) || true
+    if [[ -z "${usuario_sesion}" ]]; then
+        echo "ERROR: No se pudo determinar el usuario de la sesión de StarSeed OS" >&2
+        log_orden "$1" "$2" "sesion_no_determinada" 1
+        exit 1
+    fi
+    if [[ "${sudo_user}" != "${usuario_sesion}" ]]; then
+        echo "ERROR: Esta orden no viene del usuario de la sesión de StarSeed OS (${usuario_sesion})" >&2
+        log_orden "$1" "$2" "llamante_no_autorizado" 1
+        exit 1
+    fi
+}
+
 log_orden() {
     local orden="$1"
     local args="$2"
@@ -57,6 +103,7 @@ requiere_root() {
         log_orden "$1" "$2" "fallo_sin_root" 1
         exit 1
     fi
+    verificar_llamante_sesion "$1" "$2"
 }
 
 anti_repeticion() {
