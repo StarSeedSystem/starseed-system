@@ -363,6 +363,78 @@ def separar_espejo(lineas: list[str], nombres: dict[str, str], propio: str = "ma
     return por
 
 
+def lineas_espejo_por_nombre(lineas: list[str], nombre: str) -> list[str]:
+    """Filtra líneas del registro de la Mac que pertenecen al espejo del aparato dado.
+
+    Busca el nombre entre paréntesis (case-insensitive) y devuelve solo esas líneas.
+    """
+    objetivo = nombre.lower()
+    out: list[str] = []
+    for ln in lineas:
+        n = nombre_de_espejo(ln)
+        if n and n.lower() == objetivo:
+            out.append(ln)
+    return out
+
+
+def clasificar_pasos(prueba: dict[str, Any]) -> dict[str, list[str]]:
+    """Clasifica los pasos de una prueba en 'direccion' (sin manos) y 'persona' (requieren acción humana).
+
+    La batería 1128 usa pasos con campo `manos` ('direccion' o 'persona'); la 1118 no lo tiene
+    y todos sus pasos son de la persona.
+    """
+    direccion: list[str] = []
+    persona: list[str] = []
+    for p in prueba.get("pasos", []):
+        if isinstance(p, dict):
+            texto = str(p.get("texto", ""))
+            manos = p.get("manos")
+            if manos == "direccion":
+                direccion.append(texto)
+            elif manos == "persona":
+                persona.append(texto)
+            else:
+                persona.append(texto)
+        else:
+            persona.append(str(p))
+    return {"direccion": direccion, "persona": persona}
+
+
+def _lanzar_pasos_direccion(prueba_id: str, pasos: list[str]) -> list[str]:
+    """Intenta lanzar los pasos que la dirección puede hacer sin manos.
+
+    Hoy el único con mecanismo real es la orden `prueba-control` (lanzada por `lanzar`/`correr`).
+    El resto (mensaje de malla, envío de archivo de `~/.starseed/pruebas-malla/`, llamada del banco)
+    no tiene lanzador en el conductor: se devuelven como pendientes.
+    """
+    pendientes: list[str] = []
+    for paso in pasos:
+        if "prueba-control" in paso.lower():
+            continue  # lo lanza `lanzar`/`correr`, que escribe en el buzón del banco
+        pendientes.append(paso)
+    return pendientes
+
+
+def formatear_informe_por_par(filas: list[dict[str, Any]], ronda: int | None = None) -> str:
+    """Genera tabla Markdown agrupada por par de aparatos y antena."""
+    from collections import defaultdict
+
+    cuenta: dict[tuple[str, str], dict[str, int]] = defaultdict(
+        lambda: {"ok": 0, "parcial": 0, "fallo": 0, "sin-dato": 0, "pendiente": 0}
+    )
+    for f in filas:
+        par = str(f.get("par") or "?")
+        antena = str(f.get("antena") or "?")
+        res = str(f.get("resultado") or "pendiente").replace(" ", "-")
+        c = cuenta[(par, antena)]
+        c[res if res in c else "pendiente"] += 1
+
+    lineas = ["", "### Por par y antena", "", "| Par | Antena | ok | parcial | fallo | sin dato | pendiente |", "|-----|--------|----|---------|-------|----------|-----------|"]
+    for (par, antena), c in sorted(cuenta.items()):
+        lineas.append(f"| {par} | {antena} | {c['ok']} | {c['parcial']} | {c['fallo']} | {c['sin-dato']} | {c['pendiente']} |")
+    return "\n".join(lineas)
+
+
 def estado_aparato(res: dict[str, Any], n_lineas: int) -> str:
     """Sin líneas es «sin-dato» (no se pudo medir), nunca «fallo»."""
     if n_lineas <= 0:
