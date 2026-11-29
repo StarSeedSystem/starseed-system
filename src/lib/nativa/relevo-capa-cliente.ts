@@ -208,6 +208,8 @@ export async function mirarRelevoNativo(): Promise<"nada" | "aplicar" | "esperar
 /** Arranca las miradas (al empezar, cada 30 s, al volver a la ventana). Devuelve cómo pararlas. */
 export function iniciarRelevoNativo(): () => void {
   if (!esAppNativa()) return () => {};
+  // (CAP1125C) Confirmar que la página arrancó tras un relevo: una sola vez al cargar.
+  void confirmarSiRelevo();
   let parado = false;
   let enCurso = false;
   // (DIR1125F) El censo de cuadros: que el propio aparato diga quién ocupa el hilo principal. Solo cuenta; no cambia nada.

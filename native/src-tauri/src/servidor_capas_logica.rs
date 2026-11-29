@@ -60,6 +60,8 @@ pub const PROTOCOLOS_ADMITIDOS: &[u32] = &[1];
 pub const ESPERA_SALUD_MS: u64 = 60_000;
 /// Una capa recién promovida que se cae antes de esto también es mala (y se vuelve atrás).
 pub const ESTABLE_MS: u64 = 30_000;
+/// (CAP1125C) Espera para que la página confirme el arranque tras un relevo (45 s).
+pub const ESPERA_CONFIRMACION_MS: u64 = 45_000;
 /// Arranques de una pendiente que no llegan a ninguna conclusión (la app se cerró a medias) antes
 /// de darla por mala.
 pub const MAX_INTENTOS: u32 = 3;
