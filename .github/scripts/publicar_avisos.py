@@ -31,7 +31,7 @@ def nuevos(antes, despues):
         capture_output=True, text=True, check=False,
     )
     if r.returncode != 0:
-        return []
+        return None  # no se pudo comparar: se dice y el flujo sale en rojo (nunca «sin avisos» en falso)
     return [l.strip() for l in r.stdout.splitlines() if NOMBRE.match(l.strip())]
 
 
@@ -78,6 +78,9 @@ def main():
         print("faltan los secretos del entorno «direccion»")
         return 1
     rutas = nuevos(os.environ.get("ANTES", ""), os.environ.get("DESPUES", "HEAD"))
+    if rutas is None:
+        print("no pude comparar los commits de este empuje: no se publicó nada")
+        return 1
     if not rutas:
         print("sin avisos nuevos en este empuje")
         return 0
