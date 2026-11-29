@@ -37,6 +37,10 @@ use tauri_plugin_shell::ShellExt;
 mod android;
 mod antenas;
 mod aparato_huella;
+// NEU1128A: lógica pura del identificador de instalación de Android (id válido, 32 bytes a hex y
+// SHA-256 + sal), probada sin Tauri. El archivo y su escritura atómica están en aparato_huella.rs.
+#[allow(dead_code)]
+mod aparato_huella_logica;
 // (BLE1108A) Bluetooth directo entre neuronas, sin Wi-Fi ni internet: núcleo y trama (puros), radio de
 // Android (Kotlin por JNI) y de macOS (CoreBluetooth). Contrato: architecture/bluetooth-directo.md.
 mod ble;
