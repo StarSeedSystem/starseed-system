@@ -122,6 +122,10 @@ mod enlace_wifi_macos;
 mod arranque_linux_logica;
 #[cfg(target_os = "linux")]
 mod arranque_linux;
+// (LNX1128A) Escritorio de Linux: icono y nombre «StarSeed OS», clase WM y reapertura tras actualizar.
+mod escritorio_linux_logica;
+#[cfg(target_os = "linux")]
+mod escritorio_linux;
 // (LNX1118WA) Limpieza de entorno para procesos hijos lanzados desde AppImage en Linux.
 mod entorno_hijos;
 mod faro;
@@ -457,6 +461,19 @@ mod actualizacion {
             );
         } else {
             marcar_pendiente_reinicio(&app, false);
+            // LNX1128A: que el reinicio no herede `--segundo-plano` a ciegas.
+            #[cfg(target_os = "linux")]
+            {
+                if crate::nativa::es_starseed_os(&app) {
+                    let visible = app
+                        .get_webview_window("main")
+                        .and_then(|w| w.is_visible().ok())
+                        .unwrap_or(false);
+                    let arranque = std::env::args().any(|a| a == crate::segundo_plano::ARG_SEGUNDO_PLANO);
+                    let decision = crate::escritorio_linux_logica::decidir_reapertura(visible, false, arranque);
+                    crate::escritorio_linux::anotar_reapertura(&app, decision, &version);
+                }
+            }
             crate::instancia_unica::soltar();
             crate::servidor_local::apagar();
             app.restart(); // no retorna (reinicia el proceso).
@@ -632,6 +649,18 @@ async fn check_update(app: tauri::AppHandle) -> Result<String, String> {
 fn reiniciar_para_actualizar(app: tauri::AppHandle) {
     #[cfg(desktop)]
     {
+        // LNX1128A: la persona lo pidió → la ventana vuelve sí o sí.
+        #[cfg(target_os = "linux")]
+        {
+            use tauri::Manager;
+            if crate::nativa::es_starseed_os(&app) {
+                let version = app
+                    .try_state::<actualizacion::EstadoCompartido>()
+                    .and_then(|e| e.ultimo.lock().ok().and_then(|g| g.version.clone()))
+                    .unwrap_or_default();
+                escritorio_linux::anotar_reapertura(&app, escritorio_linux_logica::Reapertura::Mostrar, &version);
+            }
+        }
         instancia_unica::soltar();
         servidor_local::apagar();
         app.restart();
@@ -799,6 +828,9 @@ pub fn run() {
     // LNX1118WC: configurar DMABUF antes de crear el primer webview en Linux.
     #[cfg(target_os = "linux")]
     arranque_linux::configurar_dmabuf_si_hace_falta();
+    // LNX1128A: clase WM estable ANTES de crear la ventana (coincide con StartupWMClass).
+    #[cfg(target_os = "linux")]
+    escritorio_linux::preparar_clase_wm();
     let mut builder = tauri::Builder::default();
 
     // Autostart + Updater: SOLO escritorio (en móvil ni compilan; ver Cargo.toml
@@ -899,6 +931,12 @@ pub fn run() {
             {
                 if nativa::es_starseed_os(app.handle()) {
                     segundo_plano::iniciar(app.handle());
+                    // LNX1128A: icono/nombre en el menú y en el panel, y reapertura tras actualizar.
+                    #[cfg(target_os = "linux")]
+                    {
+                        escritorio_linux::integrar(app.handle());
+                        escritorio_linux::aplicar_reapertura(app.handle());
+                    }
                 }
                 // (SEG1111U) Si «acceso al equipo» está dado, su aviso vuelve a la barra de menús/bandeja.
                 acceso_equipo::iniciar(app.handle());
