@@ -15,6 +15,7 @@ import {
 } from "../capacidades-nodo";
 import { selectDeliberatorNode, selectReflejoNode } from "../lan-sync";
 import { resolveNetworkCapacities } from "@/ai/astraura/router";
+import { crearOfertaAlmacen, type OfertaCapacidadAlmacen } from "@/lib/almacenes/oferta";
 
 const AHORA = 1000000;
 
@@ -152,5 +153,49 @@ describe("crearFichaNodo · campos nuevos discoLibreGb y almacen", () => {
     expect(ficha.jev).toBe(true);
     expect(ficha.discoLibreGb).toBe(128);
     expect(ficha.almacen).toEqual(["/storage/emulated/0"]);
+  });
+});
+
+describe("oferta de almacenamiento como señal de capa (ALC1125F)", () => {
+  const AHORA_OFERTA = 1_000_000;
+  const oferta = (p: Partial<OfertaCapacidadAlmacen> = {}) =>
+    crearOfertaAlmacen({ cuentaId: "cuenta-1", activa: true, bytesOfrecidos: 50_000_000_000, ...p });
+
+  it("sin oferta no se anuncia; con oferta activa viaja normalizada", () => {
+    expect("ofertaAlmacen" in crearFichaNodo({ nodoId: "n1", medio: "mac" })).toBe(false);
+    const ficha = crearFichaNodo({ nodoId: "n1", medio: "mac", ofertaAlmacen: oferta({ ambito: "publica" }) });
+    expect([ficha.ofertaAlmacen?.ambito, ficha.ofertaAlmacen?.activa]).toEqual(["publica", true]);
+    expect(ficha.ofertaAlmacen?.bytesOfrecidos).toBe(50_000_000_000);
+  });
+
+  it("la apagada o la basura no se anuncia", () => {
+    expect("ofertaAlmacen" in crearFichaNodo({ nodoId: "n2", medio: "linux", ofertaAlmacen: crearOfertaAlmacen() })).toBe(false);
+    const basura = { activa: true, cuentaId: "c", ambito: "inventado", bytesOfrecidos: 5 } as unknown as OfertaCapacidadAlmacen;
+    expect("ofertaAlmacen" in crearFichaNodo({ nodoId: "n3", medio: "linux", ofertaAlmacen: basura })).toBe(false);
+  });
+
+  it("la línea LoRa lleva la oferta activa con su público y GB, sin pasar de 200 bytes", () => {
+    const ficha = crearFichaNodo({ nodoId: "nodo-mac", medio: "mac", ofertaAlmacen: oferta({ ambito: "grupo", grupoId: "g1" }) });
+    const linea = fichaCompacta(ficha, AHORA_OFERTA);
+    expect(linea).toContain("|og50");
+    expect(new TextEncoder().encode(linea).length).toBeLessThanOrEqual(FICHA_COMPACTA_MAX_BYTES);
+  });
+
+  it("una oferta fuera de su ventana no se anuncia ni cuenta", () => {
+    const vencida = crearFichaNodo({
+      nodoId: "nodo-vencido", medio: "linux",
+      ofertaAlmacen: oferta({ cuando: "ventana", desdeMs: 100, hastaMs: 200 }),
+    });
+    expect(fichaCompacta(vencida, 201)).not.toContain("|o");
+    expect(resumenRed([vencida], 201).conAlmacen).toBe(0);
+    expect(fichaCompacta(vencida, 150)).toContain("|op50");
+    expect(resumenRed([vencida], 150).conAlmacen).toBe(1);
+  });
+
+  it("resumenRed cuenta solo las ofertas que de verdad sirven", () => {
+    const conOferta = crearFichaNodo({ nodoId: "n-ok", medio: "mac", ofertaAlmacen: oferta({ ambito: "comunidad", comunidadId: "c1" }) });
+    const sinOferta = crearFichaNodo({ nodoId: "n-no", medio: "linux" });
+    const apagada = crearFichaNodo({ nodoId: "n-off", medio: "linux", ofertaAlmacen: crearOfertaAlmacen() });
+    expect(resumenRed([conOferta, sinOferta, apagada], AHORA_OFERTA).conAlmacen).toBe(1);
   });
 });
