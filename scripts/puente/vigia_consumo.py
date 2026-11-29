@@ -583,7 +583,7 @@ def consulta_sql(sql, http=None, cred=None):
 def elegir_columna_fecha(filas):
     """PURA: la columna de fecha del bus (hoy `t`, no `created_at`)."""
     nombres = [str(f.get("column_name")) for f in filas or [] if _IDENT.fullmatch(str(f.get("column_name")))]
-    for pref in ("t", "created_at", "creado", "fecha"):
+    for pref in ("t", "ts", "created_at", "creado", "fecha"):
         if pref in nombres:
             return pref
     return nombres[0] if nombres else None
@@ -712,9 +712,10 @@ def ejecutar(ahora=None, http=None, avisar=None, rutas=None, seco=False, cred=No
             avisar(texto, tipo)
 
     # Tamaño de la base: una vez al día (el intento cuenta aunque falle: nada de reintentos cada 15 min).
+    # Si la consulta inicial falló (sin red), no se intenta medir la base en esta vuelta.
     base = previo.get("base") if isinstance(previo.get("base"), dict) else None
     intento_base = previo.get("base_intento")
-    if intento_base != dia and (not base or str(base.get("t", ""))[:10] != dia):
+    if filas is not None and intento_base != dia and (not base or str(base.get("t", ""))[:10] != dia):
         intento_base = dia
         nueva = medir_base(presup["supabase_base_mb"], ahora, http, cred)
         if nueva:
