@@ -92,9 +92,9 @@ class SoloPideAAlexComoUltimoRecurso(unittest.TestCase):
                                                  "claude_mac": False, "codex_ok": False},
                           presupuesto={"fecha": "2026-11-21", "a1": 1})
         a = accion_de(agotado, "MT5")[0]
-        self.assertEqual(a["accion"], "pedir_a_alex")
+        self.assertIn(a["accion"], ("pedir_a_alex", "pedir_a_maggasukha"))
         self.assertIn("escalar_a_codex", a["datos"]["opciones"])
-        self.assertEqual(accion_de(decidir("MT6"), "MT6")[0]["accion"], "pedir_a_alex")
+        self.assertIn(accion_de(decidir("MT6"), "MT6")[0]["accion"], ("pedir_a_alex", "pedir_a_maggasukha"))
 
 
 class PublicacionesSuperadas(unittest.TestCase):

@@ -59,7 +59,7 @@ class HermanasDeRescate(unittest.TestCase):
         tareas = [rescate("RTCOL1012Ae"), rescate("RTCOL1012Ad")]
         prog = {
             "RTCOL1012Ae": {"estado": "sustituida", "nota": "revisor: NO APLICA: los 9 casos ya están en main"},
-            "RTCOL1012Ad": {"estado": "bloqueante", "nota": "pedir_a_alex", "t": AHORA - 3600},
+            "RTCOL1012Ad": {"estado": "bloqueante", "nota": "pedir_a_maggasukha", "t": AHORA - 3600},
         }
         self.assertEqual(L.hermana_cerrada("RTCOL1012Ad", {t["id"]: t for t in tareas}, prog),
                          ("RTCOL1012Ae", "los 9 casos ya están en main"))
