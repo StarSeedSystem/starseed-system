@@ -18,7 +18,7 @@ import {
     // 2026-09-28: Contactos.
     BookUser,
     // 2026-09-28: apps en vivo.
-    FileText, Table2, LayoutDashboard, Gamepad2, AppWindow, Box, Glasses,
+    FileText, Table2, LayoutDashboard, Gamepad2, AppWindow, Box, Boxes, Glasses,
     // 2026-10-11: Bots de Astraura (BOT1011Zf).
     Bot,
     // Ola 1010E: Estaciones (transmisiones en directo).
@@ -264,24 +264,40 @@ export const APP_CATALOG: StarseedApp[] = [
              embeddable: true,
          },
      },
-     {
-         // Protomolécula (PM1010F0I)
-         id: "protomolecula",
-         name: "Protomolécula",
-         short: "Protomolécula",
-         description: "Crea y edita imágenes, audio, 3D y más: a mano, por voz o con la IA. Las herramientas llegan por fases.",
-         icon: Atom,
-         accent: "#FF6B6B",
-         category: "starseed",
-         status: "native",
-         open: {
-             primary: "window",
-             allowed: ["window", "route", "tab", "popup"],
-             route: "/protomolecula",
-         },
-     },
+{
+          // Protomolécula (PM1010F0I)
+          id: "protomolecula",
+          name: "Protomolécula",
+          short: "Protomolécula",
+          description: "Crea y edita imágenes, audio, 3D y más: a mano, por voz o con la IA. Las herramientas llegan por fases.",
+          icon: Atom,
+          accent: "#FF6B6B",
+          category: "starseed",
+          status: "native",
+          open: {
+              primary: "window",
+              allowed: ["window", "route", "tab", "popup"],
+              route: "/protomolecula",
+          },
+      },
+      {
+          // Multiverso 5D (MV1125W)
+          id: "multiverso",
+          name: "Multiverso 5D",
+          short: "Multiverso 5D",
+          description: "Representación viva y relativa de cómo se interconecta todo StarSeed en tiempo real, como un universo infinito en movimiento con filtros por capas.",
+          icon: Boxes,
+          accent: "#A855F7",
+          category: "starseed",
+          status: "native",
+          open: {
+              primary: "route",
+              allowed: ["route", "window", "tab"],
+              route: "/multiverso",
+          },
+      },
 
-     // ── Módulos nativos del sistema ──────────────────────────────
+      // ── Módulos nativos del sistema ──────────────────────────────
     {
         id: "messages",
         name: "Mensajes",
@@ -566,8 +582,8 @@ export function getApp(id: string): StarseedApp | undefined {
 /** Colecciones predeterminadas (presets de origen de un folder). */
 export const APP_COLLECTIONS: Record<LauncherCollection, string[]> = {
     // 'starseed' = folder de inicio por defecto (marca + módulos clave)
-    starseed: ["nexus", "cafe", "audiomorphic", "omnifrecuencias", "red-mesh", "senales", "canales", "estaciones", "fundamento", "messages", "contactos", "network", "musica", "clima", "imaginacion", "protomolecula"],
-    sistema: ["messages", "contactos", "documentos", "tabla", "dashboard-compartido", "juego", "programa", "escena", "sala-xr", "network", "library", "agent", "astraura-158", "imaginacion", "enjambre", "red-mesh", "senales", "red-feed", "voces", "mando", "poligenesis", "mundo-avatares", "laboratorio", "bots-astral", "protomolecula"],
+    starseed: ["nexus", "cafe", "audiomorphic", "omnifrecuencias", "red-mesh", "senales", "canales", "estaciones", "fundamento", "messages", "contactos", "network", "musica", "clima", "imaginacion", "protomolecula", "multiverso"],
+    sistema: ["messages", "contactos", "documentos", "tabla", "dashboard-compartido", "juego", "programa", "escena", "sala-xr", "network", "library", "agent", "astraura-158", "imaginacion", "enjambre", "red-mesh", "senales", "red-feed", "voces", "mando", "poligenesis", "mundo-avatares", "laboratorio", "bots-astral", "protomolecula", "multiverso"],
     media: ["musica", "radio", "estaciones", "omnifrecuencias", "audiomorphic", "immersive", "camara", "galeria"],
     custom: [],
 };
