@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Pruebas del freno de migraciones de la autopublicación: reconocer una restricción recreada
-(FRN1116A, aprobado por Alex el 16-11). Quitar y volver a poner LA MISMA restricción en la MISMA
+(FRN1116A, aprobado por Maggasukha el 16-11). Quitar y volver a poner LA MISMA restricción en la MISMA
 tabla dentro de la misma migración es recrearla (p. ej. para cambiar el `ON DELETE` de una clave
 ajena, que no se puede de otro modo); no borra datos y no debe frenar la publicación. Todo lo
 demás —DROP sin reponer, otra tabla, otro nombre, CASCADE, DROP TABLE, DROP COLUMN— sigue bloqueando."""
@@ -34,6 +34,7 @@ class PruebaRestriccionRecreada(unittest.TestCase):
         bloqueos = lote("ALTER TABLE public.t DROP CONSTRAINT IF EXISTS c;")
         self.assertTrue(bloqueos)
         self.assertIn("destructiva", bloqueos[0])
+        self.assertIn("la decide Maggasukha", bloqueos[0])
 
     def test_volver_a_ponerla_en_otra_tabla_bloquea(self):
         sql = ("ALTER TABLE public.t DROP CONSTRAINT IF EXISTS c;\n"
