@@ -15,7 +15,7 @@ Qué decide, tarea por tarea (PURO: `clasificar`):
   · el fallo es de la TAREA (no tocó sus archivos, puertas en rojo con modelo de pago…) → sigue,
     con el motivo: necesita «Reintentar con un cambio» o una persona.
 Jev opina SOLO sobre las que se reabrirían y llevan más de 7 días: si está seguro (p ≥ 0,9) de que
-ya no tiene sentido, no se reabre y se dice («decide Alex»). Nunca archiva nada por su cuenta.
+ya no tiene sentido, no se reabre y se dice («decide Maggasukha»). Nunca archiva nada por su cuenta.
 Cada tarea se reabre por aquí como mucho una vez cada 24 h. Los cambios van por
 `olas/progreso-correcciones.json`, el camino de siempre (los aplica el vigilante sin pisar al
 orquestador vivo).
@@ -234,7 +234,7 @@ def recomprobar(progreso, tareas, asuntos, ahora, memoria, jev=None, fuentes=Non
     correcciones, informe, memoria_nueva = {}, {"integradas": [], "sustituidas": [], "reabiertas": [], "siguen": []}, dict(memoria or {})
     for tid, (decision, motivo) in decisiones.items():
         if decision == "reabrir" and tid in obsoletas:
-            decision, motivo = "sigue", "Jev la ve obsoleta (%.2f): decide Alex si se archiva o se reintenta" % obsoletas[tid]
+            decision, motivo = "sigue", "Jev la ve obsoleta (%.2f): decide Maggasukha si se archiva o se reintenta" % obsoletas[tid]
         if decision == "commit":
             correcciones[tid] = {"estado": "commit", "nota": "recomprobada por los directores: %s" % motivo, "t": hora}
             informe["integradas"].append(tid)

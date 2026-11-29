@@ -1402,7 +1402,7 @@ def una_pasada(forzar: bool = False) -> bool:
     if hazlo and not forzar and not caido and conversando():
         # (2026-09-22) Una build se come 3-4 GB de RAM en esta Mac: en plena conversación
         # con Astraura dejaría a la voz y a BitNet sin memoria. Se espera a que acabe.
-        print("[%s] espero: %s, pero Alex está hablando con Astraura" % (time.strftime("%H:%M"), motivo),
+        print("[%s] espero: %s, pero Maggasukha está hablando con Astraura" % (time.strftime("%H:%M"), motivo),
               flush=True)
         return False
     uso = uso_de_astraura() if (hazlo and not forzar and not caido) else "libre"
