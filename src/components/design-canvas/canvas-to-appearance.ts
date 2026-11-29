@@ -1,5 +1,6 @@
 import type { CanvasState } from "./state-types";
 import { defaultCanvasState } from "./state-types";
+import { colorSeleccionSeguro } from "@/lib/seleccion/colores-seleccion";
 
 /**
  * Maps a CanvasState from the Design Canvas into a partial AppearanceConfig
@@ -220,11 +221,13 @@ export function applyCanvasPalette(state: CanvasState): void {
     root.style.setProperty("--liquid-blur-amount", `${effects.blurAmount}`);
     root.style.setProperty("--liquid-elasticity", `${effects.elasticity}`);
 
-    // Secondary — Live Preview
+    // Secondary — Live Preview (SEL1128A): valida el color de selección antes
+    // de aplicarlo para que nunca quede invisible sobre claro u oscuro.
     if (state.secondary) {
         if (state.secondary.selectionColor && state.secondary.selectionColor !== 'auto') {
-            root.style.setProperty('--selection-background', state.secondary.selectionColor);
-            root.style.setProperty('--selection-foreground', '#ffffff');
+            const segura = colorSeleccionSeguro(state.secondary.selectionColor);
+            root.style.setProperty('--selection-background', segura.fondo);
+            root.style.setProperty('--selection-foreground', segura.texto);
         } else {
             root.style.removeProperty('--selection-background');
             root.style.removeProperty('--selection-foreground');

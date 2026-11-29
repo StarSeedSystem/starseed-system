@@ -1339,24 +1339,63 @@ header .animate-pulse,
 
 /* Apply Crystal styles to Shadcn Button when Body has class */
 /* --- Dynamic Selection --- */
+/* SEL1128A: fondo seguro con contraste ≥ 3:1 sobre claro y oscuro. El valor
+   de usuario se valida en JS (colores-seleccion.ts) antes de aplicarlo; aquí
+   queda un respaldo sólido para cuando la variable no exista. */
 ::selection {
-  background: var(--selection-background, hsl(var(--primary-hsl) / 0.38));
-  color: var(--selection-foreground, hsl(var(--foreground-hsl)));
+  background-color: var(--selection-background, rgba(79, 70, 229, 0.92));
+  color: var(--selection-foreground, #ffffff);
+  text-shadow: none;
 }
 
 ::-moz-selection {
-  background: var(--selection-background, hsl(var(--primary-hsl) / 0.38));
-  color: var(--selection-foreground, hsl(var(--foreground-hsl)));
+  background-color: var(--selection-background, rgba(79, 70, 229, 0.92));
+  color: var(--selection-foreground, #ffffff);
+  text-shadow: none;
 }
 
 .dark ::selection {
-  background: var(--selection-background, rgba(0, 127, 255, 0.42));
+  background-color: var(--selection-background, rgba(79, 70, 229, 0.92));
   color: var(--selection-foreground, #ffffff);
+  text-shadow: none;
 }
 
 .dark ::-moz-selection {
-  background: var(--selection-background, rgba(0, 127, 255, 0.42));
+  background-color: var(--selection-background, rgba(79, 70, 229, 0.92));
   color: var(--selection-foreground, #ffffff);
+  text-shadow: none;
+}
+
+/* SEL1128A: el texto de LECTURA siempre se puede seleccionar aunque un
+   contenedor grande (escritorio, ventana, tarjeta) lleve `select-none`.
+   `user-select` se hereda, pero un descendiente puede volver a `text`.
+   Los controles quedan fuera. La regla de `html.ss-gesto *` (más abajo)
+   sigue ganando mientras dura un arrastre, por especificidad. */
+p,
+li,
+blockquote,
+pre,
+code,
+article,
+[data-ss-lectura],
+.prose,
+input,
+textarea,
+[contenteditable="true"],
+[contenteditable=""] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+button,
+[role="button"],
+[data-ss-no-selection],
+[data-trinity-fab],
+[data-trinity-petal],
+[data-trinity-curtain],
+[data-trinity-edge] {
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* --- Scrollbar Utilities --- */

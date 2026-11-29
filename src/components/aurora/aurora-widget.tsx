@@ -947,7 +947,7 @@ export function AuroraWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: openUp ? 10 : -10, scale: 0.92 }}
             transition={{ type: "spring", stiffness: 340, damping: 30 }}
-            className="fixed z-[60] flex w-[19rem] max-w-[calc(100vw-16px)] select-none flex-col overflow-hidden rounded-[22px] border border-white/10 shadow-2xl shadow-black/50 backdrop-blur-2xl"
+            className="fixed z-[60] flex w-[19rem] max-w-[calc(100vw-16px)] flex-col overflow-hidden rounded-[22px] border border-white/10 shadow-2xl shadow-black/50 backdrop-blur-2xl"
             style={panelStyle}
           >
             {/* Filo aurora superior (lenguaje del Café). */}

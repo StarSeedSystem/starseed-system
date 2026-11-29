@@ -25,6 +25,7 @@ import { curatedPresets } from "@/lib/themes/curated-presets";
 import { registrarAdaptadoresApariencia } from "@/lib/variaciones/adaptadores/apariencia";
 // Petición a la Protomolécula (Ola 1026P · P3): solo la constante del aviso (módulo sin dependencias).
 import { EVENTO_APLICAR_FONDO } from "@/lib/protomolecula/peticion/fondo-evento";
+import { colorSeleccionSeguro } from "@/lib/seleccion/colores-seleccion";
 // Fuentes de la marca (DSN1019D): aquí se decide el tema y la tipografía del
 // OS, así que aquí se pide la hoja del papel en uso. Satoshi solo si el
 // registro o la pieza es display editorial; Quicksand con el tema Natural.
@@ -1336,11 +1337,13 @@ export function AppearanceProvider({ children }: { children: React.ReactNode }) 
                 document.documentElement.classList.add(`scrollbar-${scrollbars}`);
             }
 
-            // Selection Color
+            // Selection Color (SEL1128A): se valida SIEMPRE antes de aplicarla.
+            // Un valor vacío, `transparent` o del mismo tono que el fondo deja
+            // la selección invisible; `colorSeleccionSeguro` garantiza ≥ 3:1.
             if (selectionColor && selectionColor !== 'auto') {
-                root.style.setProperty('--selection-background', selectionColor);
-                // Calculate contrast text color if possible, or default to white/black
-                root.style.setProperty('--selection-foreground', '#ffffff');
+                const segura = colorSeleccionSeguro(selectionColor);
+                root.style.setProperty('--selection-background', segura.fondo);
+                root.style.setProperty('--selection-foreground', segura.texto);
             } else {
                 root.style.removeProperty('--selection-background');
                 root.style.removeProperty('--selection-foreground');

@@ -977,7 +977,7 @@ export function DesktopCanvas({ spaceId = null, entidadSimbolo = null }: {
     return (
         <div
             ref={canvasRef}
-            className="relative h-[100dvh] w-full select-none overflow-hidden"
+            className="relative h-[100dvh] w-full overflow-hidden"
         >
             {/* ── Wallpaper propio del escritorio (overlay; el fondo global vive en el layout) ── */}
             <AnimatePresence>

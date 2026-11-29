@@ -274,3 +274,135 @@ export function aplicarSeleccionEnDocumento(pref: PreferenciaSeleccion, raiz?: H
     destino.style.setProperty("--starseed-seleccion-color", hex);
     destino.style.setProperty("--starseed-seleccion-borde", borde);
 }
+
+// ── Garantía de visibilidad de la selección (SEL1128A) ───────────────────────
+// `::selection` no admite validación en CSS: si `--selection-background` llega
+// vacío, `transparent`, casi opaco o del mismo color que el fondo, el texto se
+// selecciona pero NO se ve. Estas funciones validan el color y devuelven un
+// fondo/Texto con contraste ≥ 3:1 sobre claro, oscuro y cristal.
+
+export interface ColorRgba {
+    r: number;
+    g: number;
+    b: number;
+    a: number;
+}
+
+export const SELECCION_SEGURA_FONDO = "rgba(79, 70, 229, 0.92)";
+export const SELECCION_SEGURA_TEXTO = "#FFFFFF";
+export const CONTRASTE_MINIMO_SELECCION = 3;
+
+function parsearColor(valor: unknown): ColorRgba | null {
+    if (typeof valor !== "string") return null;
+    const limpio = valor.trim();
+    if (!limpio || /^transparent$/i.test(limpio)) return null;
+    const hex = normalizarHex(limpio);
+    if (hex) {
+        const { r, g, b } = hexARgb(hex);
+        return { r, g, b, a: 1 };
+    }
+    const coincidencia = limpio.match(
+        /^rgba?\(\s*([\d.]+)\s*[, ]\s*([\d.]+)\s*[, ]\s*([\d.]+)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i,
+    );
+    if (!coincidencia) return null;
+    const canal = (texto: string) => Math.min(255, Math.max(0, Number.parseFloat(texto)));
+    const alfaCruda = coincidencia[4];
+    let alfa = alfaCruda === undefined ? 1 : Number.parseFloat(alfaCruda);
+    if (alfaCruda?.endsWith("%")) alfa /= 100;
+    if (!Number.isFinite(alfa)) alfa = 1;
+    return {
+        r: canal(coincidencia[1]),
+        g: canal(coincidencia[2]),
+        b: canal(coincidencia[3]),
+        a: Math.min(1, Math.max(0, alfa)),
+    };
+}
+
+function canalLineal(canal: number): number {
+    const s = canal / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+}
+
+function luminanciaRelativa(color: { r: number; g: number; b: number }): number {
+    return (
+        0.2126 * canalLineal(color.r) +
+        0.7152 * canalLineal(color.g) +
+        0.0722 * canalLineal(color.b)
+    );
+}
+
+function ratioContraste(uno: number, otro: number): number {
+    const alto = Math.max(uno, otro);
+    const bajo = Math.min(uno, otro);
+    return (alto + 0.05) / (bajo + 0.05);
+}
+
+function componerSobre(color: ColorRgba, fondo: ColorRgba): { r: number; g: number; b: number } {
+    return {
+        r: color.r * color.a + fondo.r * (1 - color.a),
+        g: color.g * color.a + fondo.g * (1 - color.a),
+        b: color.b * color.a + fondo.b * (1 - color.a),
+    };
+}
+
+function aRgba(color: ColorRgba): string {
+    const alfa = Number(color.a.toFixed(2));
+    return `rgba(${Math.round(color.r)}, ${Math.round(color.g)}, ${Math.round(color.b)}, ${alfa})`;
+}
+
+function textoParaColor(color: { r: number; g: number; b: number }): string {
+    const luma = (0.299 * color.r + 0.587 * color.g + 0.114 * color.b) / 255;
+    return luma > 0.62 ? "#071019" : "#FFFFFF";
+}
+
+/** Peor contraste del resaltado compuesto sobre un fondo claro y uno oscuro. */
+export function contrasteSeleccion(color: ColorRgba | null): number {
+    if (!color) return 0;
+    const claro: ColorRgba = { r: 255, g: 255, b: 255, a: 1 };
+    const oscuro: ColorRgba = { r: 11, g: 15, b: 20, a: 1 };
+    const sobreClaro = componerSobre(color, claro);
+    const sobreOscuro = componerSobre(color, oscuro);
+    return Math.min(
+        ratioContraste(luminanciaRelativa(sobreClaro), luminanciaRelativa(claro)),
+        ratioContraste(luminanciaRelativa(sobreOscuro), luminanciaRelativa(oscuro)),
+    );
+}
+
+export interface SeleccionSegura {
+    fondo: string;
+    texto: string;
+    contraste: number;
+    ajustado: boolean;
+}
+
+/**
+ * Valida un color de selección. Devuelve el color original solo si es un color
+ * real (hex/rgb/rgba), con alfa suficiente y contraste ≥ 3:1 sobre claro y
+ * oscuro; en cualquier otro caso devuelve el fondo seguro del OS.
+ */
+export function colorSeleccionSeguro(valor: unknown): SeleccionSegura {
+    const elegido = parsearColor(valor);
+    if (elegido && elegido.a >= 0.5) {
+        const contraste = contrasteSeleccion(elegido);
+        if (contraste >= CONTRASTE_MINIMO_SELECCION) {
+            return {
+                fondo: aRgba(elegido),
+                texto: textoParaColor(elegido),
+                contraste,
+                ajustado: false,
+            };
+        }
+    }
+    const seguro = parsearColor(SELECCION_SEGURA_FONDO) as ColorRgba;
+    return {
+        fondo: SELECCION_SEGURA_FONDO,
+        texto: SELECCION_SEGURA_TEXTO,
+        contraste: contrasteSeleccion(seguro),
+        ajustado: true,
+    };
+}
+
+/** Atajo booleano para decidir si merece la pena aplicar un valor. */
+export function esSeleccionVisible(valor: unknown): boolean {
+    return contrasteSeleccion(parsearColor(valor)) >= CONTRASTE_MINIMO_SELECCION;
+}
