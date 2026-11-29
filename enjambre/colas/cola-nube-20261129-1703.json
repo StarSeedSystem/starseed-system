@@ -1,0 +1,30 @@
+{
+ "ola": "nube-20261129",
+ "tareas": [
+  {
+   "ola": "capas-1125",
+   "id": "CAP1125C-d2",
+   "titulo": "Relevo de capa: la app comprueba que la página arrancó y, si no, recarga o vuelve a la capa anterior (parte 2 de 2)",
+   "archivos": [
+    "native/src-tauri/src/servidor_capas_logica.rs",
+    "src/lib/nativa/relevo-capa-cliente.ts",
+    "src/lib/nativa/__tests__/cap1125c-pagina-viva.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Hoy la «salud» que decide si una capa nueva vale es solo la del Node (`lanzar_y_esperar`, `ESPERA_SALUD_MS`, `ESTABLE_MS`). Si tras el relevo la PÁGINA no arranca (medido el 25-11: puede cargar la copia guardada de otra capa; si sus scripts dan 404 la app se ve y no responde) nadie se entera: la app queda congelada hasta cerrarla. La parte web ya tiene dos protecciones (6a812998d DIR1125C y 4c81b8e49 DIR1125D; NO tocar public/sw-v8.js, public/sw-logica.js ni native/servidor-local/starseed-arranque.cjs). PIDE la tercera, nativa, para la .64: 1) Tras `recargar_ventana` por un relevo, la página debe confirmar que arrancó: un comando Tauri nuevo `servidor_local_pagina_viva(build: String)` que la página llama una vez al arrancar desde `iniciarRelevoNativo` (src/lib/nativa/relevo-capa-cliente.ts) con `etiquetaBuild()`; solo anota la hora y la build en memoria. 2) Si a los 45 s de la recarga no llegó la confirmación: recargar UNA vez más (el servidor ya está caliente) y esperar otros 45 s; si tampoco llega y la capa estaba «a prueba», tratarla como `tras_fallo(&eleccion, \"la página no arrancó\")` y volver a la anterior con recarga; dejarlo en servidor-local.log (`[servidor-local] la página no confirmó el arranque tras el relevo: <qué se hizo>`). Nunca en bucle: como mucho una recarga extra y una vuelta atrás por relevo. 3) La decisión (qué hacer según segundos transcurridos, confirmaciones y si la capa está a prueba) en una función PURA con pruebas unitarias en `servidor_local_logica.rs`. 4) En la web: prueba de vitest de que la página llama al comando una vez al arrancar y que un fallo del comando (app vieja sin él) no rompe nada. Verificación: `cargo test` de la lógica, `cargo check`, `npx vitest run src/lib/nativa`; pegar las salidas en el informe.\n\n## PARTE 2 DE 2 (la dirección dividió CAP1125C: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: native/src-tauri/src/servidor_capas_logica.rs, src/lib/nativa/relevo-capa-cliente.ts, src/lib/nativa/__tests__/cap1125c-pagina-viva.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CAP1125C",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "CAP1125C-d1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1129-162729.json": [
+   "CAP1125C-d2"
+  ]
+ }
+}
