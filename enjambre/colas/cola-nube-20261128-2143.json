@@ -1,0 +1,47 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "SEL1128A",
+   "ola": "direccion-1128",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "modelo": "sonnet",
+   "titulo": "Selección de texto libre y visible en todo el sistema, con un único menú de acciones",
+   "archivos": [
+    "src/components/layout/global-selection-menu.tsx",
+    "src/components/system-selection-provider.tsx",
+    "src/components/aurora/text-selection-toolbar.tsx",
+    "src/app/globals.css",
+    "src/lib/seleccion/colores-seleccion.ts"
+   ],
+   "depende": [],
+   "prompt": "SEL1128A · PETICIÓN LITERAL DE MAGGASUKHA (28-11): «hay un error al seleccionar texto, no me deja seleccionarlo libremente y no aparece marcada la selección y faltan opciones básicas como copiar, cortar, pegar, guardar en biblioteca, compartir, conversarlo con Astraura, investigarlo en el navegador, y más».\nPRIMERO DIAGNOSTICA, no supongas. Piezas que ya existen: `src/components/layout/global-selection-menu.tsx`, `src/components/system-selection-provider.tsx`, `src/components/aurora/text-selection-toolbar.tsx`, `src/lib/seleccion/colores-seleccion.ts`, `src/components/seleccion/*`; reglas `::selection` en `src/app/globals.css` (cerca de la línea 1342) y en `src/components/mando/mando-cristal.css`; `--selection-background` lo ponen `src/context/appearance-context.tsx` (cerca de 1341) y `src/components/design-canvas/canvas-to-appearance.ts`; `html.ss-gesto * { user-select: none }` (globals.css cerca de 3819: si la clase `ss-gesto` se queda puesta tras un gesto, nada se puede seleccionar); clases `select-none` o `userSelect` en contenedores grandes (escritorio, ventanas, dock, tarjetas); y manejadores `selectionchange`, `mouseup`, `pointerdown`, `touchstart` que repintan o roban el foco y colapsan la selección.\nReprodúcelo (con Playwright si el repositorio ya lo trae: busca `playwright` en package.json y en las pruebas; si no, describe la comprobación manual) en escritorio y en tamaño de teléfono y tableta con toque: arrastrar para seleccionar en una página de lectura (Biblioteca, un chat de Astraura, una publicación, Ajustes), doble clic en palabra, triple clic en párrafo y selección dentro de una ventana del escritorio. En el informe di la CAUSA exacta de cada síntoma (no deja seleccionar; no se ve marcada).\nQUÉ DEBE QUEDAR:\n1) Todo texto de lectura se selecciona libremente con ratón, teclado (Mayús + flechas) y toque (pulsación larga con los tiradores del sistema en Android e iOS). Solo los controles (botones, pestañas, asas de arrastre) quedan sin selección.\n2) La selección SIEMPRE se ve: contraste de al menos 3:1 sobre fondos claros, oscuros y de cristal, también cuando `--selection-background` llega vacío, transparente o igual al fondo (valida el valor antes de aplicarlo).\n3) Un único menú de selección para todo el sistema (unifica los que hay; no crees un tercero) con: Copiar; Cortar y Pegar (solo en campos editables; `navigator.clipboard` con respaldo nativo en Tauri); Seleccionar todo; Guardar en Biblioteca; Compartir (hoja nativa `navigator.share` cuando exista y, si no, las vías del sistema: chat, publicación); Conversar con Astraura (abre Astraura con el texto citado); Investigar en el navegador (abre el navegador de StarSeed con la búsqueda); y «Más» (traducir, leer en voz alta, crear nota o tarea: enlaza solo lo que exista de verdad, ningún botón vacío).\n4) El menú no roba el foco ni colapsa la selección, no tapa el texto, se cierra con Escape o clic fuera, funciona con teclado y lector de pantalla, y en móvil no pelea con el menú nativo del sistema.\n5) No rompe los arrastres (ventanas, dock, mosaico) ni los editores (`editor-doc`, `hoja-editable`).\nPRUEBAS: unitarias de la lógica (qué acciones salen según el contexto: editable o no, con o sin texto) y una prueba que seleccione texto real y compruebe que `window.getSelection().toString()` no queda vacío, que el color de `::selection` es distinto del fondo y que el menú sale con sus acciones. Si hace falta, parte en dos: primero el diagnóstico con el arreglo de selección y resaltado; después el menú."
+  },
+  {
+   "ola": "direccion-1128",
+   "prioridad": 93,
+   "capacidad": "media",
+   "id": "DIR1128Fb",
+   "titulo": "Los avisos que la dirección publica sin la Mac (rama direccion/salida) entran en el registro del canal principal (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/avisos_sin_mac.py"
+   ],
+   "depende": [],
+   "prompt": "DIR1128F · CONTEXTO (hecho por la dirección el 28-11, con el sí de Maggasukha): existe la rama huérfana `direccion/salida` del repositorio. Quien tiene permiso de escritura deja ahí `avisos/AAAAMMDDTHHMMSSZ-<id>.json` con {\"canal\":\"principal\",\"de\":\"director-presidente\",\"texto\":\"…\"} y un flujo de GitHub Actions lo publica en Telegram con el bot del canal principal, sin pasar por la Mac. FALTA: que ese aviso quede también en el registro del canal de la Mac (el que escribe scripts/puente/sincronizador_direccion.py al publicar; léelo para ver el formato y la ruta del registro, y usa SUS funciones, no dupliques). QUÉ: crea scripts/puente/avisos_sin_mac.py. PURO: `nombre_valido(ruta)` (mismo patrón `^avisos/\\d{8}T\\d{6}Z-[a-z0-9-]{4,40}\\.json$`), `leer_aviso(texto_json)` → dict validado o None (canal 'principal', de 'director-presidente', texto 1..3500), `pendientes(nombres, vistos)` → los que faltan en orden, `entrada_de_canal(nombre, aviso)` → la entrada para el registro con origen 'github-sin-mac', id = el nombre del archivo y la hora sacada del nombre. EFECTOS (main `--una-pasada`): `git fetch origin direccion/salida` (sin hacer checkout: lee con `git ls-tree -r --name-only origin/direccion/salida avisos/` y `git show origin/direccion/salida:<ruta>`), añade al registro del canal los que no estén (marca en ~/.starseed/direccion/avisos-sin-mac-vistos.json) SIN volver a mandarlos a Telegram (ya salieron) y sin tocar el árbol de trabajo. Nunca lanza: sin red o sin la rama, sale con 0 y lo dice. Deja en el docstring cómo llamarlo desde el cartero o el vigía cada 5 min, pero NO lo conectes a ningún servicio en esta tarea. Pruebas pytest (≥9) con git simulado: nombre válido e inválido, aviso inválido se ignora, idempotencia, orden por fecha, sin rama, no reenvía a Telegram (el transporte falso no recibe llamadas). REGLAS: ≤130 líneas nuevas por archivo; `python3 -m pytest scripts/puente/test_avisos_sin_mac.py -q`; sin --no-verify; nunca imprimas claves.\n\n## PARTE 1 DE 2 (la dirección dividió DIR1128F: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/avisos_sin_mac.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46209243769`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: add): Merge conflict in scripts/puente/avisos_sin_mac.py\nAuto-merging scripts/puente/test_avisos_sin_mac.py\nCONFLICT (add/add): Merge conflict in scripts/puente/test_avisos_sin_mac.py\nerror: could not apply 668dee12a... salvavidas · DIR1128F-d1: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46209243769:refs/remotes/origin/nube/46209243769\"` y `git cherry-pick --no-commit 668dee12a199`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/avisos_sin_mac.py, scripts/puente/test_avisos_sin_mac.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "DIR1128F",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46209243769"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "DIR1128Fb",
+   "SEL1128A"
+  ]
+ }
+}
