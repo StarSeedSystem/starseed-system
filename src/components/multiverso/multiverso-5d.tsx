@@ -17,6 +17,13 @@ import { crearBusRamas4D } from '@/lib/ramas4d/bus';
 import { crearGrafo, type Grafo4D, type Nodo } from '@/lib/ramas4d/modelo';
 import { crearTaxonomia, filtrarPorFacetas, type SeleccionFacetas, type Taxonomia } from '@/lib/ramas4d/facetas';
 import { useDisposicion } from '@/lib/ramas4d/use-disposicion';
+import {
+  PLANTILLAS_ESPECIALIZADAS,
+  fuentesDelMultiverso,
+  nodoDePlantilla,
+  obtenerPlantillaEspecializada,
+  type PlantillaEspecializadaId,
+} from '@/lib/ramas4d/plantillas/todas';
 import { ControlesFacetas } from '@/components/ramas4d/controles/facetas';
 import {
   SelectorPerspectiva,
@@ -54,13 +61,16 @@ const Educacion4D = dynamic(() => import('@/components/ramas4d/plantillas/educac
   ),
 });
 
-/** Plantillas de la parte 1; las demás las une MV1125T en el registro común. */
-export type PlantillaMultiverso = 'universo' | 'educacion' | 'cerebros';
+const RecorridoAstraura = dynamic(() => import('./recorrido-astraura'), { ssr: false });
+
+/** Todas las plantillas: las de la parte 1 y las especializadas del registro común. */
+export type PlantillaMultiverso = 'universo' | 'educacion' | 'cerebros' | PlantillaEspecializadaId;
 
 export const PLANTILLAS_MULTIVERSO: readonly { id: PlantillaMultiverso; rotulo: string }[] = [
   { id: 'universo', rotulo: 'Todo el universo' },
   { id: 'educacion', rotulo: 'Educación' },
   { id: 'cerebros', rotulo: 'Cerebros' },
+  ...PLANTILLAS_ESPECIALIZADAS.map(({ id, titulo }) => ({ id, rotulo: titulo })),
 ];
 
 export const DIMENSIONES_5D: readonly { clave: string; nombre: string; texto: string }[] = [
@@ -146,12 +156,22 @@ function useUniverso(ctx: ContextoPerspectiva | null, simulado?: Grafo4D): Grafo
       return;
     }
     if (!ctx?.uid) return;
-    const bus = crearBusRamas4D({ observador: observadorDe(ctx) });
-    const baja = bus.onGrafo((g) => setGrafo({ ...g }));
-    bus.iniciar();
+    let vivo = true;
+    let limpiar: (() => void) | null = null;
+    // Todas las fuentes que ya existen en el OS; cada una poda por permisos en el bus.
+    void fuentesDelMultiverso().then((fuentes) => {
+      if (!vivo) return;
+      const bus = crearBusRamas4D({ observador: observadorDe(ctx), fuentes });
+      const baja = bus.onGrafo((g) => setGrafo({ ...g }));
+      bus.iniciar();
+      limpiar = () => {
+        baja();
+        bus.destruir();
+      };
+    });
     return () => {
-      baja();
-      bus.destruir();
+      vivo = false;
+      limpiar?.();
     };
   }, [ctx?.uid, simulado]); // eslint-disable-line react-hooks/exhaustive-deps
   return grafo;
@@ -193,10 +213,11 @@ export default function Multiverso5D({ grafoSimulado, contextoSimulado }: Multiv
   const uid = ctx?.uid ?? '';
   const contexto = useMemo<ContextoPerspectiva>(() => ctx ?? { uid: '' }, [ctx]);
   const enfocado = useMemo(() => enfocarPerspectiva(universo, perspectiva, contexto), [universo, perspectiva, contexto]);
-  const dePlantilla = useMemo(
-    () => (plantilla === 'educacion' ? subgrafoDe(enfocado, esDeEducacion) : enfocado),
-    [enfocado, plantilla]
-  );
+  const dePlantilla = useMemo(() => {
+    if (plantilla === 'educacion') return subgrafoDe(enfocado, esDeEducacion);
+    const especializada = obtenerPlantillaEspecializada(plantilla);
+    return especializada ? subgrafoDe(enfocado, (n) => nodoDePlantilla(n, especializada)) : enfocado;
+  }, [enfocado, plantilla]);
   const rango = useMemo(() => rangoDeTiempo(dePlantilla), [dePlantilla]);
   const instante = rango && paso < 100 ? rango.t0 + ((rango.t1 - rango.t0) * paso) / 100 : null;
   const visible = useMemo(
@@ -371,6 +392,7 @@ export default function Multiverso5D({ grafoSimulado, contextoSimulado }: Multiv
               <p className="text-xs text-muted-foreground" aria-live="polite">
                 {visible.nodos.size} cuerpos · {visible.aristas.length} vínculos
               </p>
+              <RecorridoAstraura grafo={visible} onSeleccionar={elegir} />
               {nodo && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2" aria-label="Detalle">
                   <div className="min-w-0">
