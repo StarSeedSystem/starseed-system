@@ -96,6 +96,15 @@ class SinClavesNoSeInsiste(unittest.TestCase):
                                           hay_claves=False)
         self.assertFalse(lanzar)
 
+    def test_el_motivo_sin_claves_nombra_a_maggasukha_y_no_a_alex(self):
+        # NOM1125C (parte 6): el motivo es texto que lee una persona; quien sube las claves
+        # se llama Maggasukha (regla permanente DIR1125AH), nunca «Alex».
+        lanzar, motivo = D.decidir_lanzamiento(atraso=4, runs_en_marcha=0, lanzados_hoy=0,
+                                               hay_claves=False)
+        self.assertFalse(lanzar)
+        self.assertIn("las sube Maggasukha", motivo)
+        self.assertNotIn("Alex", motivo)
+
 
 class TopesPorDefecto(unittest.TestCase):
     def test_el_tope_de_agentes_deja_sitio_a_mas_de_un_job(self):
