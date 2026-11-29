@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import fnmatch
 import hashlib
+import importlib.util
 import json
 import os
 import shutil
@@ -41,6 +42,7 @@ import subprocess
 import sys
 import threading
 import time
+from typing import Optional
 
 # ── Límites (un solo sitio) ──────────────────────────────────────────────────
 #: nombre de variable de entorno → (valor por defecto, unidad, qué es)
@@ -58,6 +60,39 @@ LIMITES = {
     "STARSEED_DISCO_HISTERESIS_GB": (0.5, "GB", "margen por encima del umbral para soltar el freno"),
     "STARSEED_DISCO_SONDEO_S": (5, "s", "cada cuánto mira el vigía el worktree"),
 }
+
+# ─── Limpieza de temporales (MNT1128A) ───────────────────────────────────────
+# Carga perezosa del módulo de limpieza (en scripts/puente/) para evitar dependencia circular
+_mod_limpieza = None
+
+
+def _cargar_modulo_limpieza():
+    global _mod_limpieza
+    if _mod_limpieza is not None:
+        return _mod_limpieza
+    try:
+        ruta = os.path.join(os.path.dirname(os.path.dirname(__file__)), "puente", "limpieza_temporales.py")
+        spec = importlib.util.spec_from_file_location("limpieza_temporales", ruta)
+        if spec and spec.loader:
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            _mod_limpieza = mod
+    except Exception:
+        _mod_limpieza = False
+    return _mod_limpieza
+
+
+def _limpiar_temporales_si_toca(nivel_nuevo: str, nivel_anterior: str):
+    """Ejecuta la limpieza de temporales si entramos en nivel 'sin_tareas' o 'sin_pesados'.
+    Solo limpia al bajar de nivel, no al subir (histéresis)."""
+    if nivel_anterior == "libre" and nivel_nuevo in ("sin_tareas", "sin_pesados"):
+        mod = _cargar_modulo_limpieza()
+        if mod and hasattr(mod, "limpiar_temporales_enjambre"):
+            try:
+                return mod.limpiar_temporales_enjambre()
+            except Exception:
+                pass
+    return None
 #: patrones (fnmatch sobre la ruta relativa, separador «/») que SÍ pueden pasar aunque sean grandes
 #: o parezcan build, separados por coma. Ej.: `assets/video/*.mp4,public/modelos/*.glb`.
 ENV_PERMITIDOS = "STARSEED_DISCO_PERMITIDOS"
@@ -287,6 +322,7 @@ class FrenoDisco:
     def consultar(self, avisar=None, cada_s: float = 5.0, ahora: float | None = None) -> str:
         """Mide (como mucho cada `cada_s`), avisa SOLO al cambiar de nivel y escribe el estado."""
         t = time.time() if ahora is None else ahora
+        limpieza_res = None
         with self._lock:
             if t - self._medido < cada_s:
                 return self.nivel
@@ -300,10 +336,20 @@ class FrenoDisco:
             if nuevo != antes:
                 self.desde = _ahora_txt(t) if nuevo != "libre" else None
                 self.nivel = nuevo
+                # (MNT1128A) Limpieza de temporales al entrar en nivel bajo
+                if antes == "libre" and nuevo in ("sin_tareas", "sin_pesados"):
+                    limpieza_res = _limpiar_temporales_si_toca(nuevo, antes)
             est = estado(self.ruta, u.free, u.total, self.nivel, t)
             est["retenido_desde"] = self.desde
         previo = _leer_json(ruta_estado())
         est["ultima_parada"] = previo.get("ultima_parada")
+        if limpieza_res and (limpieza_res.get("go_build_borrados", 0) + limpieza_res.get("next_build_borrados", 0)) > 0:
+            est["limpieza_temporales"] = {
+                "go_build_borrados": limpieza_res.get("go_build_borrados", 0),
+                "next_build_borrados": limpieza_res.get("next_build_borrados", 0),
+                "mb_liberados": limpieza_res.get("mb_liberados", 0.0),
+                "cuando": _ahora_txt(t),
+            }
         _guardar_json(ruta_estado(), est)
         if nuevo != antes and avisar:
             aviso, critico, _ = umbrales_gb()
