@@ -31,7 +31,7 @@ export interface ContextoAcciones {
   readonly soloLectura?: boolean;
   /** Campo de contraseña: no se ofrece nada. */
   readonly esClave?: boolean;
-  /** `navigator.share` existe. */
+  /** `navigator.share` existe: si no, «Compartir» abre la hoja propia (`viasCompartir`). */
   readonly puedeCompartir: boolean;
   /** Hay motor de voz de Astraura para leer en voz alta. */
   readonly puedeLeer: boolean;
@@ -72,13 +72,68 @@ export function accionesDisponibles(ctx: ContextoAcciones): AccionSeleccion[] {
     cortar: escribible && hayTexto,
     pegar: escribible,
     biblioteca: hayTexto,
-    compartir: hayTexto && ctx.puedeCompartir,
+    // Sin navigator.share (app de la Mac, Linux, Firefox) se abre la hoja propia: siempre hay destino.
+    compartir: hayTexto,
     conversar: hayTexto,
     investigar: hayTexto,
     leer: hayTexto && ctx.puedeLeer,
     "seleccionar-todo": true,
   };
   return ORDEN.filter((id) => visible[id]).map((id) => ({ id, ...ETIQUETAS[id] }));
+}
+
+export type IdViaCompartir = "sistema" | "copiar" | "mensajes" | "publicacion" | "biblioteca";
+
+export interface ViaCompartir {
+  readonly id: IdViaCompartir;
+  readonly etiqueta: string;
+}
+
+const ETIQUETAS_VIAS: Record<IdViaCompartir, string> = {
+  sistema: "Compartir con el sistema",
+  copiar: "Copiar el texto",
+  mensajes: "Enviar a un chat de Mensajes",
+  publicacion: "Crear una publicación",
+  biblioteca: "Guardar en Biblioteca",
+};
+
+/**
+ * Vías de la hoja «Compartir». Solo las que tienen destino real: la del sistema únicamente si
+ * existe `navigator.share`; las demás viven dentro del OS. Sin texto no hay nada que compartir.
+ */
+export function viasCompartir(ctx: { texto: string; puedeCompartir: boolean }): ViaCompartir[] {
+  if (ctx.texto.trim().length === 0) return [];
+  const ids: IdViaCompartir[] = ["copiar", "mensajes", "publicacion", "biblioteca"];
+  if (ctx.puedeCompartir) ids.unshift("sistema");
+  return ids.map((id) => ({ id, etiqueta: ETIQUETAS_VIAS[id] }));
+}
+
+export interface PersonalidadLectura {
+  readonly id: string;
+  readonly nombre: string;
+}
+
+/**
+ * Opciones para «Leer en voz alta»: la personalidad activa primero y sin repetidos ni nombres
+ * vacíos. Con una sola (o ninguna) no hay nada que elegir: el menú lee directo.
+ */
+export function opcionesLectura(
+  personalidades: readonly PersonalidadLectura[],
+  activaId?: string,
+): PersonalidadLectura[] {
+  const vistos = new Set<string>();
+  const limpias = personalidades.filter((p) => {
+    if (!p.id || !p.nombre.trim() || vistos.has(p.id)) return false;
+    vistos.add(p.id);
+    return true;
+  });
+  const activa = limpias.find((p) => p.id === activaId);
+  return activa ? [activa, ...limpias.filter((p) => p !== activa)] : limpias;
+}
+
+/** ¿Hay que dejar elegir personalidad al leer? */
+export function debeElegirPersonalidad(opciones: readonly PersonalidadLectura[]): boolean {
+  return opciones.length > 1;
 }
 
 const TOPE_TITULO = 80;

@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   accionesDisponibles,
   citarParaAstraura,
+  debeElegirPersonalidad,
+  opcionesLectura,
+  viasCompartir,
   consultaDeBusqueda,
   posicionarMenu,
   rutaInvestigar,
@@ -43,8 +46,12 @@ describe("accionesDisponibles", () => {
     expect(v).not.toContain("pegar");
   });
 
-  it("sin navigator.share no sale Compartir (nada sin destino real)", () => {
-    expect(ids({ ...base, puedeCompartir: false })).not.toContain("compartir");
+  it("sin navigator.share Compartir sigue saliendo: abre la hoja propia", () => {
+    expect(ids({ ...base, puedeCompartir: false })).toContain("compartir");
+  });
+
+  it("Pegar sale en un campo editable sin texto seleccionado", () => {
+    expect(ids({ ...base, texto: "", editable: true })).toContain("pegar");
   });
 
   it("sin motor de voz no sale Leer en voz alta", () => {
@@ -109,5 +116,38 @@ describe("posicionarMenu", () => {
   it("en táctil prefiere debajo para no tapar la barra nativa", () => {
     const p = posicionarMenu({ top: 300, bottom: 320, left: 100, right: 200 }, tam, vista, true);
     expect(p.abajo).toBe(true);
+  });
+});
+
+describe("viasCompartir", () => {
+  it("sin navigator.share ofrece solo las vías propias, sin botones vacíos", () => {
+    const v = viasCompartir({ texto: "hola", puedeCompartir: false }).map((x) => x.id);
+    expect(v).toEqual(["copiar", "mensajes", "publicacion", "biblioteca"]);
+  });
+
+  it("con navigator.share suma la del sistema primero", () => {
+    expect(viasCompartir({ texto: "hola", puedeCompartir: true })[0].id).toBe("sistema");
+  });
+
+  it("sin texto no hay vías", () => {
+    expect(viasCompartir({ texto: "  ", puedeCompartir: true })).toEqual([]);
+  });
+});
+
+describe("opcionesLectura", () => {
+  const ps = [
+    { id: "a", nombre: "Aurora" },
+    { id: "b", nombre: "Brisa" },
+    { id: "a", nombre: "Aurora bis" },
+    { id: "c", nombre: "  " },
+  ];
+
+  it("pone la activa primero y quita repetidos y vacíos", () => {
+    expect(opcionesLectura(ps, "b").map((p) => p.id)).toEqual(["b", "a"]);
+  });
+
+  it("deja elegir solo si hay más de una", () => {
+    expect(debeElegirPersonalidad(opcionesLectura(ps))).toBe(true);
+    expect(debeElegirPersonalidad(opcionesLectura([ps[0]]))).toBe(false);
   });
 });
