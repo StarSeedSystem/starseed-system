@@ -544,6 +544,43 @@ def cmd_recoger(args: argparse.Namespace) -> int:
     return 0
 
 
+def _tiene_inicio(prueba_id: str) -> bool:
+    if not REGISTRO_JSONL.exists():
+        return False
+    for linea in REGISTRO_JSONL.read_text(encoding="utf-8").splitlines():
+        try:
+            obj = json.loads(linea)
+        except ValueError:
+            continue
+        if isinstance(obj, dict) and obj.get("tipo") == "inicio" and obj.get("id") == prueba_id:
+            return True
+    return False
+
+
+def _anotar_inicio_si_falta(prueba_id: str) -> None:
+    if _tiene_inicio(prueba_id):
+        return
+    REGISTRO_JSONL.parent.mkdir(parents=True, exist_ok=True)
+    inicio_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    with REGISTRO_JSONL.open("a", encoding="utf-8") as f:
+        f.write(linea_registro_inicio(prueba_id, inicio_iso) + "\n")
+
+
+def _evaluar_prueba_control(prueba_id: str, dir_ev: Path) -> int:
+    """Una prueba lanzada con `lanzar` no está en la batería: basta la línea `prueba-control fin … ok=true` en algún aparato."""
+    patron = rf"prueba-control fin id={re.escape(prueba_id)} ok=true"
+    encontrada: list[str] = []
+    for arch in sorted(dir_ev.glob("*_*")):
+        rx = re.compile(patron, re.IGNORECASE)
+        encontrada.extend(ln for ln in _leer_archivo_log(arch) if rx.search(ln))
+    print(f"Resultado global: {'ok' if encontrada else 'fallo'}")
+    for ln in encontrada[:5]:
+        print(f"  evidencia: {ln}")
+    if not encontrada:
+        print(f"  FALTA: {patron}")
+    return 0
+
+
 def cmd_lanzar(args: argparse.Namespace) -> int:
     """BAP1127Z: escribe la orden `prueba-control` en el buzón del banco y espera el .resultado.json."""
     if not _RE_NOMBRE.match(args.id or "") or not _RE_NOMBRE.match(args.origen or ""):
@@ -560,6 +597,7 @@ def cmd_lanzar(args: argparse.Namespace) -> int:
         print(f"fuente no válida: {', '.join(FUENTES_VALIDAS)}.")
         return 1
     BANCO_DIR.mkdir(parents=True, exist_ok=True)
+    _anotar_inicio_si_falta(args.id)  # PRU1128A: así `recoger` y `evaluar` encuentran la ventana
     resultado = BANCO_DIR / f"{args.id}.resultado.json"
     resultado.unlink(missing_ok=True)
     orden = {
@@ -592,7 +630,8 @@ def cmd_evaluar(args: argparse.Namespace) -> int:
         print(str(e))
         return 1
     prueba = next((p for p in bateria.get("pruebas", []) if p["id"] == args.id), None)
-    if not prueba:
+    lanzada = prueba is None and _tiene_inicio(args.id)
+    if not prueba and not lanzada:
         print(f"Prueba {args.id} no encontrada.")
         return 1
 
@@ -603,6 +642,9 @@ def cmd_evaluar(args: argparse.Namespace) -> int:
         print(f"No hay evidencias para {args.id}. Usa 'recoger' primero.")
         return 1
     dir_ev = dirs[0]
+    if lanzada:
+        return _evaluar_prueba_control(args.id, dir_ev)
+    assert prueba is not None
 
     criterios = prueba.get("criterios", {})
     resultados_aparato: dict[str, dict[str, Any]] = {}
