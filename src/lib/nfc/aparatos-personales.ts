@@ -108,11 +108,11 @@ function detectarTipo(oob: RegistroBluetoothOob): TipoAparato {
 function capacidadesPorTipo(tipo: TipoAparato): CapacidadesAparato {
   switch (tipo) {
     case "auriculares":
-      return { bluetoothLe: true, mic: true, altavoces: 1 };
+      return { bluetoothLe: true, bluetoothEdr: false, wifiDirect: false, mic: true, altavoces: 1 };
     case "bocina":
-      return { bluetoothEdr: true, bluetoothLe: true, altavoces: 2, bateria: 80 };
+      return { bluetoothEdr: true, bluetoothLe: true, wifiDirect: false, mic: false, altavoces: 2, bateria: 80 };
     case "wearable":
-      return { bluetoothLe: true, pantalla: true, altavoces: 1, mic: true };
+      return { bluetoothLe: true, bluetoothEdr: false, wifiDirect: false, pantalla: true, altavoces: 1, mic: true };
   }
 }
 
