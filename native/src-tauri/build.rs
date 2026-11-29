@@ -109,6 +109,9 @@ const COMANDOS_APP: &[&str] = &[
     "capas_borrar",
     "nas_listar",
     "nas_leer",
+    // (ALC1125B) Almacenes: detección nativa de medios en macOS, Linux, Windows y Android.
+    // Da cada volumen con identidad estable (UUID + serie): etiqueta, sistema de archivos,
+    // extraíble, total, libre, punto de montaje y si es el disco del sistema (src/almacenes.rs).
     "almacenes_listar",
     // ALC1125H-d1: almacenes — formatear, montar y desmontar medios (parte 1 de 3)
     // ALC1125H-d2: almacenes — renombrar medios (parte 2 de 3)
