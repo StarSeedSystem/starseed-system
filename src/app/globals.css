@@ -1338,25 +1338,28 @@ header .animate-pulse,
 }
 
 /* Apply Crystal styles to Shadcn Button when Body has class */
-/* --- Dynamic Selection --- */
+/* --- Dynamic Selection ---
+   (SEL1128) La selección SIEMPRE se ve: `--ss-selection-bg/fg` las publica
+   components/seleccion/marca-seleccion-visible.tsx tras validar `--selection-background`
+   contra el fondo real (contraste >= 3:1). Sin JS caen a estos defectos, que ya cumplen. */
 ::selection {
-  background: var(--selection-background, hsl(var(--primary-hsl) / 0.38));
-  color: var(--selection-foreground, hsl(var(--foreground-hsl)));
+  background: var(--ss-selection-bg, rgba(30, 100, 220, 0.8));
+  color: var(--ss-selection-fg, #0b1020);
 }
 
 ::-moz-selection {
-  background: var(--selection-background, hsl(var(--primary-hsl) / 0.38));
-  color: var(--selection-foreground, hsl(var(--foreground-hsl)));
+  background: var(--ss-selection-bg, rgba(30, 100, 220, 0.8));
+  color: var(--ss-selection-fg, #0b1020);
 }
 
 .dark ::selection {
-  background: var(--selection-background, rgba(0, 127, 255, 0.42));
-  color: var(--selection-foreground, #ffffff);
+  background: var(--ss-selection-bg, rgba(56, 152, 255, 0.7));
+  color: var(--ss-selection-fg, #ffffff);
 }
 
 .dark ::-moz-selection {
-  background: var(--selection-background, rgba(0, 127, 255, 0.42));
-  color: var(--selection-foreground, #ffffff);
+  background: var(--ss-selection-bg, rgba(56, 152, 255, 0.7));
+  color: var(--ss-selection-fg, #ffffff);
 }
 
 /* --- Scrollbar Utilities --- */

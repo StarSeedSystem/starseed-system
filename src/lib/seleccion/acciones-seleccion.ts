@@ -1,0 +1,157 @@
+/**
+ * Acciones del menú único de selección de texto (SEL1128).
+ *
+ * Aquí vive la LÓGICA pura (qué acciones salen según el contexto, el título que se guarda,
+ * el texto citado a Astraura, la ruta de búsqueda y la colocación del menú). El menú
+ * (`components/seleccion/menu-seleccion-sistema.tsx`) solo pinta y ejecuta. Sin DOM.
+ */
+
+export type IdAccionSeleccion =
+  | "copiar"
+  | "cortar"
+  | "pegar"
+  | "seleccionar-todo"
+  | "biblioteca"
+  | "compartir"
+  | "conversar"
+  | "investigar"
+  | "leer";
+
+export interface AccionSeleccion {
+  readonly id: IdAccionSeleccion;
+  readonly etiqueta: string;
+  /** `principal` va en la barra; `mas` en el submenú «Más». */
+  readonly grupo: "principal" | "mas";
+}
+
+export interface ContextoAcciones {
+  /** Texto seleccionado (puede ser "" con el cursor en un campo editable: solo Pegar). */
+  readonly texto: string;
+  readonly editable: boolean;
+  readonly soloLectura?: boolean;
+  /** Campo de contraseña: no se ofrece nada. */
+  readonly esClave?: boolean;
+  /** `navigator.share` existe. */
+  readonly puedeCompartir: boolean;
+  /** Hay motor de voz de Astraura para leer en voz alta. */
+  readonly puedeLeer: boolean;
+}
+
+const ETIQUETAS: Record<IdAccionSeleccion, { etiqueta: string; grupo: "principal" | "mas" }> = {
+  copiar: { etiqueta: "Copiar", grupo: "principal" },
+  cortar: { etiqueta: "Cortar", grupo: "principal" },
+  pegar: { etiqueta: "Pegar", grupo: "principal" },
+  "seleccionar-todo": { etiqueta: "Seleccionar todo", grupo: "mas" },
+  biblioteca: { etiqueta: "Guardar en Biblioteca", grupo: "principal" },
+  compartir: { etiqueta: "Compartir", grupo: "principal" },
+  conversar: { etiqueta: "Conversar con Astraura", grupo: "principal" },
+  investigar: { etiqueta: "Investigar en el navegador", grupo: "principal" },
+  leer: { etiqueta: "Leer en voz alta", grupo: "mas" },
+};
+
+/** Orden de aparición. */
+const ORDEN: readonly IdAccionSeleccion[] = [
+  "copiar",
+  "cortar",
+  "pegar",
+  "biblioteca",
+  "compartir",
+  "conversar",
+  "investigar",
+  "leer",
+  "seleccionar-todo",
+];
+
+/** Qué acciones salen en este contexto. Ninguna sin destino real. */
+export function accionesDisponibles(ctx: ContextoAcciones): AccionSeleccion[] {
+  if (ctx.esClave) return [];
+  const hayTexto = ctx.texto.trim().length > 0;
+  const escribible = ctx.editable && !ctx.soloLectura;
+  const visible: Record<IdAccionSeleccion, boolean> = {
+    copiar: hayTexto,
+    cortar: escribible && hayTexto,
+    pegar: escribible,
+    biblioteca: hayTexto,
+    compartir: hayTexto && ctx.puedeCompartir,
+    conversar: hayTexto,
+    investigar: hayTexto,
+    leer: hayTexto && ctx.puedeLeer,
+    "seleccionar-todo": true,
+  };
+  return ORDEN.filter((id) => visible[id]).map((id) => ({ id, ...ETIQUETAS[id] }));
+}
+
+const TOPE_TITULO = 80;
+
+/** Título legible de la nota guardada: la primera línea con sentido, acotada. */
+export function tituloBiblioteca(texto: string): string {
+  const limpio = texto.replace(/\s+/g, " ").trim();
+  if (limpio.length <= TOPE_TITULO) return limpio;
+  return `${limpio.slice(0, TOPE_TITULO - 1).trimEnd()}…`;
+}
+
+const TOPE_CITA = 2000;
+
+/** Lo que se deja escrito en el chat de Astraura: la cita y una línea para que siga el usuario. */
+export function citarParaAstraura(texto: string): string {
+  const limpio = texto.trim();
+  const recorte = limpio.length > TOPE_CITA ? `${limpio.slice(0, TOPE_CITA).trimEnd()}…` : limpio;
+  const cita = recorte
+    .split("\n")
+    .map((linea) => `> ${linea}`)
+    .join("\n");
+  return `${cita}\n\n`;
+}
+
+const TOPE_BUSQUEDA = 300;
+
+/** Ruta interna del navegador de StarSeed con la búsqueda. */
+export function rutaInvestigar(texto: string): string {
+  const consulta = texto.replace(/\s+/g, " ").trim().slice(0, TOPE_BUSQUEDA);
+  return `/navegador?q=${encodeURIComponent(consulta)}`;
+}
+
+/** Lee `q` de una cadena de búsqueda (`?q=...`); "" si no hay. */
+export function consultaDeBusqueda(search: string): string {
+  try {
+    return (new URLSearchParams(search).get("q") ?? "").replace(/\s+/g, " ").trim().slice(0, TOPE_BUSQUEDA);
+  } catch {
+    return "";
+  }
+}
+
+export interface CajaRect {
+  readonly top: number;
+  readonly bottom: number;
+  readonly left: number;
+  readonly right: number;
+}
+
+export interface PosicionMenu {
+  readonly left: number;
+  readonly top: number;
+  readonly abajo: boolean;
+}
+
+/**
+ * Coloca el menú sin tapar el texto: encima de la selección si cabe y debajo si no (o si el
+ * dispositivo es táctil, porque ahí el sistema pone su propia barra ENCIMA de la selección).
+ * Se mantiene dentro de la ventana con 8 px de margen.
+ */
+export function posicionarMenu(
+  caja: CajaRect,
+  tam: { ancho: number; alto: number },
+  vista: { ancho: number; alto: number },
+  tactil = false,
+): PosicionMenu {
+  const margen = 8;
+  const hueco = 8;
+  const cabeArriba = caja.top - hueco - tam.alto >= margen;
+  const cabeAbajo = caja.bottom + hueco + tam.alto <= vista.alto - margen;
+  const abajo = tactil ? cabeAbajo || !cabeArriba : !cabeArriba && cabeAbajo;
+  let top = abajo ? caja.bottom + hueco : caja.top - hueco - tam.alto;
+  top = Math.max(margen, Math.min(top, vista.alto - tam.alto - margen));
+  const centro = (caja.left + caja.right) / 2;
+  const left = Math.max(margen, Math.min(centro - tam.ancho / 2, vista.ancho - tam.ancho - margen));
+  return { left: Math.round(left), top: Math.round(top), abajo };
+}
