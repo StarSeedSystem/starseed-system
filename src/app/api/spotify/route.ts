@@ -40,7 +40,17 @@ async function llamar(t: string, p: { metodo?: string; ruta: string; consulta?: 
 
 const leer = async (r: Response): Promise<unknown> => (r.ok ? r.json().catch(() => null) : null);
 
+const SIN_RED = { error: "No se pudo hablar con Spotify: reintenta en un momento." };
+
 export async function GET(req: Request): Promise<Response> {
+  try {
+    return await obtener(req);
+  } catch {
+    return NextResponse.json(SIN_RED, { status: 502 });
+  }
+}
+
+async function obtener(req: Request): Promise<Response> {
   const u = new URL(req.url);
   if (u.searchParams.get("accion") === "autorizar") {
     const clientId = process.env.SPOTIFY_CLIENT_ID;
@@ -75,6 +85,14 @@ export async function GET(req: Request): Promise<Response> {
 }
 
 export async function POST(req: Request): Promise<Response> {
+  try {
+    return await controlar(req);
+  } catch {
+    return NextResponse.json(SIN_RED, { status: 502 });
+  }
+}
+
+async function controlar(req: Request): Promise<Response> {
   const t = token(req);
   if (!t) return NextResponse.json({ error: "Inicia sesión en Spotify." }, { status: 401 });
   const cuerpo = (await req.json().catch(() => null)) as { accion?: AccionSpotify } | null;
