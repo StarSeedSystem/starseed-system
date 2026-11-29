@@ -42,7 +42,8 @@ import { AjustesCerebroContenido } from "@/components/cerebro/ajustes-cerebro-di
 import { ProcesosAjustesContenido } from "@/components/cerebro/procesos-ajustes";
 import PanelAjustesPilar, { seccionDesdeUrl as seccionAjustesDesdeUrl, type SeccionAjustesPilar } from "@/components/cerebro/panel-ajustes-pilar";
 import { NuevoCerebroPublico } from "@/components/cerebro/nuevo-cerebro-publico";
-import { RejillaPilares, PILARES, pilarDesdeUrl, type Pilar } from "@/components/cerebro/pilares";
+import { RejillaPilares, PILARES, pilarDesdeUrl, vistasDePilar, type Pilar } from "@/components/cerebro/pilares";
+import { listNeurons } from "@/lib/neurons/neurons";
 import { SectionTabs } from "@/components/ui/section-tabs";
 import {
   AYUDA_PESTANA,
@@ -67,6 +68,7 @@ import {
   GitMerge,
   Orbit,
   SlidersHorizontal,
+  Info,
   Lock,
   Globe,
   Users,
@@ -212,6 +214,26 @@ export default function CerebroHub() {
 
   const pilarActivo = PILARES.find((p) => p.id === pillar) ?? PILARES[0];
 
+  // CER1128B · resumen real de la cuenta para el pilar principal (Neuronas).
+  // `listNeurons` ya deduplica la petición entre superficies durante 60 s.
+  const [resumenNeuronas, setResumenNeuronas] = useState<{ total: number; enLinea: number; aparatos: number } | null>(null);
+  useEffect(() => {
+    let cancelado = false;
+    listNeurons()
+      .then((lista) => {
+        if (cancelado) return;
+        setResumenNeuronas({
+          total: lista.length,
+          enLinea: lista.filter((n) => n.online).length,
+          aparatos: lista.length,
+        });
+      })
+      .catch(() => {
+        if (!cancelado) setResumenNeuronas(null);
+      });
+    return () => { cancelado = true; };
+  }, []);
+
   // Lee los query params una vez en cliente (preserva enlaces desde /memorias y /memorias-3d).
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -247,6 +269,17 @@ export default function CerebroHub() {
       /* noop */
     }
   }, []);
+
+  // CER1128B · vistas del pilar activo. Memoria las controla de verdad; el resto
+  // muestra su vista única para no ofrecer pestañas que no cambien nada.
+  const vistasPilar = useMemo(() => vistasDePilar(pillar), [pillar]);
+  const vistaActiva = pillar === "memoria" ? memView : vistasPilar[0].id;
+  const cambiarVistaPilar = useCallback(
+    (v: string) => {
+      if (pillar === "memoria") onMemViewChange(v as MemoryViewId, memSub);
+    },
+    [pillar, memSub, onMemViewChange],
+  );
 
   const activeBrain = visibles.find((b) => b.id === activeBrainId) ?? null;
   const esActivoCompartido = activeBrain ? ("compartido" in activeBrain && (activeBrain as { compartido?: boolean }).compartido === true) : false;
@@ -528,13 +561,37 @@ export default function CerebroHub() {
       </div>
 
       {/* ── Pilares: 7 botones sin texto cortado (CB1013A · contrato §3) ───── */}
-      <RejillaPilares activo={pillar} onElegir={setPillar} hayCerebro={Boolean(activeBrain)} />
+      <RejillaPilares
+        activo={pillar}
+        onElegir={setPillar}
+        hayCerebro={Boolean(activeBrain)}
+        resumenNeuronas={resumenNeuronas}
+      />
 
-      {/* CER1126A · ajustes del pilar activo, en el panel lateral común. */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-        <p className="text-xs leading-relaxed text-white/55">
-          Ajustes del pilar <span className="font-semibold text-white/80">{pilarActivo.etiqueta}</span>: general, privacidad y permisos, sincronía y avanzado, con búsqueda y enlace directo.
-        </p>
+      {/* CER1128B · una sola franja de contexto bajo los pilares: a la izquierda
+          las vistas reales del pilar activo y a la derecha sus ajustes. La frase
+          explicativa vive en la ayuda plegable, no en otra franja que compita. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <SectionTabs
+            ariaLabel={`Vistas de ${pilarActivo.etiqueta}`}
+            size="sm"
+            value={vistaActiva}
+            onValueChange={cambiarVistaPilar}
+            items={vistasPilar.map((v) => ({ value: v.id, label: v.label }))}
+          />
+        </div>
+        <details className="min-w-0 text-[11px] text-white/55">
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-full border border-white/15 px-2.5 py-1.5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 [&::-webkit-details-marker]:hidden">
+            <Info className="h-3.5 w-3.5" /> Cómo se conectan
+          </summary>
+          <p className="mt-1 max-w-xs leading-relaxed">
+            <span className="text-cyan-300">Memorias</span> escriben el programa →{" "}
+            <span className="text-violet-300">Habilidades</span> lo ejecutan →{" "}
+            <span className="text-amber-300">Contexto</span> aporta percepción real. Los siete
+            pilares se enlazan por el cerebro seleccionado.
+          </p>
+        </details>
         <Button
           size="sm"
           variant="outline"
@@ -545,16 +602,6 @@ export default function CerebroHub() {
           <SlidersHorizontal className="w-4 h-4" />
           Ajustes de {pilarActivo.etiqueta}
         </Button>
-      </div>
-
-      {/* Mapa de interconexión */}
-      <div className="rounded-xl border border-white/10 bg-gradient-to-br from-cyan-500/[0.04] via-violet-500/[0.04] to-amber-500/[0.04] p-3">
-        <p className="text-[11px] text-white/45 text-center">
-          <span className="text-cyan-300">Memorias</span> escriben el programa →{" "}
-          <span className="text-violet-300">Habilidades</span> lo ejecutan →{" "}
-          <span className="text-amber-300">Contexto</span> aporta percepción real. Las tres se enlazan por el cerebro
-          seleccionado.
-        </p>
       </div>
 
       {/* ── Panel del pilar activo ──────────────────────────── */}
