@@ -1,0 +1,28 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "NFC1126J",
+   "ola": "nfc-1126",
+   "prioridad": 85,
+   "capacidad": "alta",
+   "titulo": "NFC (10): aparatos personales — tocar para emparejar audífonos, bocinas y wearables, y audífonos que se unen a lo que suena en otra neurona",
+   "archivos": [
+    "src/lib/nfc/aparatos-personales.ts",
+    "native/src-tauri/src/nfc.rs",
+    "src/components/nfc/preferencias-aparatos.tsx",
+    "src/lib/nfc/__tests__/nfc1126j.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: architecture/nfc-neuronas.md §10. Leer registros NDEF de emparejamiento Bluetooth (OOB `application/vnd.bluetooth.ep.oob` / `.le.oob`) y emparejar o conectar con preferencias por aparato (conectar solo, preguntar, perfil de audio, volumen, personal / compartido / público). Wearables: lo que exponen se ofrece como capacidad con permiso. Audífonos que se acercan a una neurona que suena: se conectan a lo que suena; si es de otra cuenta, solicitud al dueño (una vez / siempre para esa neurona / nunca) y nunca algo marcado como privado. Pruebas del análisis NDEF y de las decisiones.",
+   "dependencias_ya_en_main": [
+    "NFC1126B"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "NFC1126J"
+  ]
+ }
+}
