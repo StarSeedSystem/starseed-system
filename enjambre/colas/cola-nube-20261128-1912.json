@@ -1,0 +1,24 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "id": "PRU1128B",
+   "ola": "direccion-1128",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Conductor de pruebas: recoger de las 4 neuronas (SSH y espejo), sin dato no es fallo, batería 1128 y pasos sin manos",
+   "archivos": [
+    "scripts/puente/pruebas_malla.py",
+    "scripts/puente/test_pruebas_malla.py",
+    "starseed_memory_root/pruebas/bateria-1128.json"
+   ],
+   "depende": [],
+   "prompt": "PRU1128B · HALLAZGOS DE LA DIRECCIÓN al empezar la ronda con la 0.5.1-prueba.70 (28-11, prueba B4-MT-A1, evidencias en `starseed_memory_root/pruebas/evidencias/B4-MT-A1-20261129-010923/`):\n(1) `pruebas_malla.py recoger` dejó `maggabox: sin-acceso` aunque el SSH documentado funciona desde esta Mac en ese mismo minuto (`ssh -i ~/.ssh/starseed_nodo1 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=8 -o UserKnownHostsFile=$HOME/.ssh/known_hosts_starseed_nodo maggasukha@starseed-nodo-1.local`, registro en `~/.local/share/app.starseed.os/enlaces.log`). Encuentra por qué (opciones de ssh, nombre de host, ruta del registro, ventana de tiempo) y arréglalo.\n(2) `tableta: sin-acceso` (no hay adb emparejado), pero el registro de la Mac YA trae las líneas espejo de la tableta (BAP1127D): llegan dentro de `enlaces.log` con el prefijo `web (Maggaboard) <hora> …`. `recoger` debe usar ese espejo como fuente de cualquier neurona que no tenga acceso directo (tableta, teléfono) separando las líneas por el nombre entre paréntesis, y decir en `resumen.json` la fuente real de cada aparato.\n(3) `evaluar` pintó `tableta: ❌ debe=0/2` con CERO líneas recogidas. Sin dato no es fallo: un aparato sin líneas debe salir como «sin dato» y el resultado global como «sin dato» o «parcial», nunca «fallo», y debe decir qué faltó para poder medir.\n(4) La batería (`starseed_memory_root/pruebas/bateria-1118.json`) solo conoce mac, tableta y maggabox. Hoy la cuenta tiene CUATRO neuronas de prueba: MaggaBook (macOS), Maggabox (Linux), Maggaboard (tableta Android) y Maggaphone (teléfono Android). Crea `bateria-1128.json` válida (hoy ese archivo es un resto con forma de tarea, sin pruebas) con los cuatro aparatos y todos los pares y direcciones, y haz que el conductor la use por defecto.\n(5) Los pasos de la batería son manuales («Mantén la sesión…», «Envía un archivo…»). La regla de Maggasukha (26-11) es que las pruebas las hace MetaGenesis sola y él solo hace lo que la IA no puede. Para cada prueba marca qué pasos puede lanzar la dirección sin manos (orden `prueba-control` de PRU1128A, mensaje de malla de prueba, envío de un archivo de `~/.starseed/pruebas-malla/`, llamada del banco) y cuáles exigen a la persona (encender «Control entre mis neuronas», aceptar a un controlador, apagar una antena). `empezar` debe publicar SOLO los pasos de la persona y lanzar el resto.\n(6) `empezar` + `recoger` + `evaluar` + `cerrar` en un solo subcomando `correr <id>` con la espera incluida, y `informe` con una tabla por par y antena.\nPRUEBAS: pytest de cada punto (el de SSH con un ejecutor simulado; el del espejo con un registro real recortado de la carpeta de evidencias citada, sin datos personales). No inventes resultados: lo que no se pueda medir se dice. No toques el código de la app salvo que sea imprescindible para un paso sin manos, y en ese caso dilo en el informe."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "PRU1128B"
+  ]
+ }
+}
