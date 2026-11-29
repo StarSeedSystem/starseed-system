@@ -30,6 +30,8 @@ export const AREAS_EXTRA_SUENOS = [
     { id: "mando", nombre: "Genesis y orquestación" },
     { id: "dashboards", nombre: "Dashboards y widgets" },
     { id: "gobernanza", nombre: "Gobernanza y Hub" },
+    // (DIR1128K) MV1125Y añadió el área en scripts/puente/suenos_areas.py y no aquí: la CI llevaba en rojo desde las 23:56.
+    { id: "multiverso", nombre: "Multiverso 5D y Ramas 4D" },
 ] as const;
 
 export interface OpcionSueno {
