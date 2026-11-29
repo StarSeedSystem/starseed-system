@@ -220,6 +220,55 @@ def env_tsc():
     return e
 
 
+# ENT1129A · Comprobación y reparación de node_modules (.bin/vitest, .bin/tsc)
+# Los worktrees comparten node_modules por enlace simbólico; un `npm install` con
+# NODE_ENV=production en CUALQUIER agente lo poda para TODOS. Antes de cada tanda
+# de tsc/vitest se verifica que los binarios existen; si faltan, se reparan SIN RED
+# (--offline) y se anota en eventos.jsonl.
+def _rutas_binarios_node_modules(cwd):
+    """PURA: rutas esperadas de vitest y tsc en node_modules/.bin del repo raíz."""
+    raiz = os.path.realpath(ROOT)
+    return {
+        "vitest": os.path.join(raiz, "node_modules", ".bin", "vitest"),
+        "tsc": os.path.join(raiz, "node_modules", ".bin", "tsc"),
+    }
+
+
+def node_modules_incompleto(cwd):
+    """PURA: True si falta vitest o tsc en node_modules/.bin del repo raíz."""
+    rutas = _rutas_binarios_node_modules(cwd)
+    return not (os.path.exists(rutas["vitest"]) and os.path.exists(rutas["tsc"]))
+
+
+def reparar_node_modules(cwd, tid, log=None):
+    """Repara node_modules instalando dependencias de desarrollo SIN RED (--offline).
+    Devuelve (rc, salida). Anota en eventos.jsonl como aviso 'node_modules reparado'."""
+    cmd = [
+        "npm",
+        "install",
+        "--offline",
+        "--ignore-scripts",
+        "--include=dev",
+        "--include=optional",
+    ]
+    env = dict(os.environ, NODE_ENV="development")
+    rc, out = sh(cmd, cwd=cwd, timeout=300, env=env, log=log)
+    if rc == 0:
+        evento("aviso", tid, "node_modules reparado: vitest/tsc restaurados sin red")
+    else:
+        evento("error", tid, "FALLO reparando node_modules (rc=%s): %s" % (rc, out[:200]))
+    return rc, out
+
+
+def asegurar_node_modules(cwd, tid, log=None):
+    """Si faltan vitest o tsc en node_modules/.bin, los repara. Devuelve True si todo OK."""
+    if not node_modules_incompleto(cwd):
+        return True
+    evento("aviso", tid, "node_modules incompleto (falta vitest o tsc) → reparando")
+    rc, _ = reparar_node_modules(cwd, tid, log)
+    return rc == 0
+
+
 # PRI01 · prioridad de tareas en la cola ──────────────────────────────────────
 def prioridad_de_tarea(t):
     """PURA: devuelve la prioridad de una tarea como float.
@@ -2643,10 +2692,14 @@ SUPABASE_URL = (ENV.get("NEXT_PUBLIC_SUPABASE_URL") or SUPABASE_URL).rstrip("/")
 def entorno_hijo(extra=None):
     """Entorno para CUALQUIER proceso hijo: PATH con los binarios y las claves.
     Vive aparte de sh() porque opencode se lanza con Popen y también las necesita
-    (saltárselo fue justo lo que provocó los «Unauthorized» de la ola 232)."""
+    (saltárselo fue justo lo que provocó los «Unauthorized» de la ola 232).
+
+    IMPORTANTE (ENT1129A): NO heredar NODE_ENV=production — poda dependencias de desarrollo
+    (vitest, tsc, eslint…) y rompe las puertas locales. Se fuerza a development."""
     e = dict(os.environ)
     e.update(extra or {})
     e["PATH"] = ":".join(RUTAS_BIN) + ":" + e.get("PATH", "")
+    e["NODE_ENV"] = "development"
     # Claves para opencode y revisores: salen de .env.local / ~/.hermes/.env /
     # ~/.starseed/env, nunca del repo ni de los logs.
     #
@@ -4975,6 +5028,10 @@ def tsc(cwd, log):
             )
         errores = [l for l in out.splitlines() if l.strip()] if rc != 0 else []
         return rc, errores
+    # ENT1129A: antes de tsc, verificar que node_modules tiene vitest y tsc
+    tid = os.path.basename(cwd.rstrip("/"))
+    if not asegurar_node_modules(cwd, tid, log):
+        return 1, ["node_modules incompleto y no se pudo reparar (falta vitest o tsc)"]
     # (2026-10-21, TSC1021A) El diff decide si tsc puede cambiar algo: VAR1021A pasó 49 min
     # en «tsc» haciendo cola con un diff que solo tocaba .py de scripts/puente/, y ese tsc no
     # podía dar rojo — cada worktree se pone al día con main y main está en verde.
@@ -5405,6 +5462,10 @@ def vitest(cwd, log):
                 log=log,
             )
         return rc, out
+    # ENT1129A: antes de vitest, verificar que node_modules tiene vitest y tsc
+    tid = os.path.basename(cwd.rstrip("/"))
+    if not asegurar_node_modules(cwd, tid, log):
+        return 1, ["node_modules incompleto y no se pudo reparar (falta vitest o tsc)"]
     # (2026-09-16) La puerta corría SOLO `src/lib/__tests__`: 87 archivos de 164.
     # PS8 integró `src/lib/network/culture-discovery.test.ts` en rojo y esa prueba
     # bloqueó quince horas de publicaciones sin que ninguna puerta lo dijera. Ahora
@@ -6830,6 +6891,11 @@ def contexto_tarea(t, raiz=None):
         "ESCRITURA POR TROZOS: crea cada archivo nuevo primero con su esqueleto (imports, tipos, firmas y `export`s, ≤ 60 líneas) "
         "y complétalo con ediciones sucesivas de ≤ 80 líneas cada una; nunca una sola escritura de más de 120 líneas; "
         "entre trozos no hace falta explicar nada.\n\n"
+        # ENT1129A: los worktrees COMPARTEN node_modules por enlace simbólico. Un `npm install/ci/prune`
+        # de CUALQUIER agente con NODE_ENV=production PODA las dependencias de desarrollo (vitest, tsc, eslint…)
+        # para TODOS. La dirección instala lo que haga falta: declara el paquete en el commit.
+        "NO ejecutes `npm install`, `npm ci`, `npm prune` ni añadas dependencias. "
+        "Si una tarea necesita un paquete nuevo, decláralo en el commit y lo instala la dirección.\n\n"
         + regla_tests
         + _mensajes.INSTRUCCION.replace("%", "%%")
         + "\n\n"

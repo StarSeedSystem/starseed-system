@@ -248,7 +248,8 @@ if [ "$DISCO_MIN_MB" -gt 0 ]; then
 fi
 
 echo "tsc-turno: turno tomado (pid $$), compilando…" >&2
-NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit --skipLibCheck &
+# ENT1129A: NODE_ENV=development evita que npm ponga omit=dev y poda vitest/tsc
+NODE_ENV=development NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit --skipLibCheck &
 TSC_PID=$!
 T0_TSC=$(date +%s)
 VUELTAS=0
