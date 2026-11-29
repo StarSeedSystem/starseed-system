@@ -7804,3 +7804,31 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `SIN11285` — otra cosa: 5 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-ideas.json
 - `SIN11286` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-guiones.json
 - `SIN11287` — otra cosa: 0 propuesta(s) · starseed_memory_root/imaginacion/agentes/sintesis-2026-11-28-youtube.json
+
+## 2026-11-29 16:26 · auto-1129-121148
+
+**Lo que se pidió.** rechazada
+
+**Resultado.** 10 de 24 integradas. 14 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 7 tareas se fueron por lo mismo — otra cosa (TRM1129W, TRM1129M, ALM1118N6, ENT1129A, ALC1125B-d2s-d1, SA112836). Es 29 % de la ola.
+- 4 tareas se fueron por lo mismo — pruebas en rojo (CAP-skill-coop-qa-usob, TRM1129L, CAP-mcp-brave-search-conectar-d2b, PRU1128Bb-d3). Es 17 % de la ola.
+- 2 tareas se fueron por lo mismo — la revisión lo rechazó (CAP-skill-agent-reach-usob, CAP1125C-d2). Es 8 % de la ola.
+- codex/gpt-5.6-sol no integró ninguna de sus 3 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `CAP-skill-agent-reach-usob` — la revisión lo rechazó: devuelta de la nube: su run terminó · la nube dijo «rechazada»
+- `CAP-skill-coop-sync-testing-usob` — los tipos no compilan: 1 errores tsc (rama ola/CAP-skill-coop-sync-testing-usob conservada)
+- `CAP-skill-coop-qa-usob` — pruebas en rojo: vitest falla (rama conservada)
+- `TRM1129L` — pruebas en rojo: devuelta de la nube: su run terminó · la nube dijo «fallo_tests»
+- `TRM1129W` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «pendiente_aprobacion»
+- `TRM1129M` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «pendiente_aprobacion»
+- `CAP-mcp-brave-search-conectar-d2b` — pruebas en rojo: Traceback (most recent call last):
+- `ALM1118N6` — otra cosa: reasignada a la nube 20261129
+- `ENT1129A` — otra cosa: reasignada a la nube 20261129
+- `CAP1125C-d2` — la revisión lo rechazó: la nube la integró en su rama nube/46313295351 (5c9ec0323 · revisión ok): traer_nube la trae a main con sus puertas; no se vuelve a mandar
+- `ALC1125B-d2s-d1` — otra cosa: continúa como ALC1125B-d2t desde la rama nube/46302745394 (traer_nube)
+- `PRU1128Bb-d3` — pruebas en rojo: vitest falla (rama conservada)
+- `SA112836` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-11-28/social--arquitectura-deuda.md
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
