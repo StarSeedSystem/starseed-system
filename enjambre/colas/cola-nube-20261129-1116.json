@@ -1,0 +1,65 @@
+{
+ "ola": "nube-20261129",
+ "tareas": [
+  {
+   "id": "CTL1128Lss",
+   "ola": "direccion-1128",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Control hacia Linux: la captura tarda 18 s en arrancar (caduca la orden) y sirve 1 cuadro: respuesta inmediata, precalentado y fps reales · lo que faltó: native/src-tauri/src, src/lib/control-remoto/ejecutores.ts · lo que faltó: native/src-tauri/src",
+   "archivos": [
+    "native/src-tauri/src"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de CTL1128Ls, que ya está integrada (sha 78e6d7c2f262). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: native/src-tauri/src.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Control hacia Linux: la captura tarda 18 s en arrancar (caduca la orden) y sirve 1 cuadro: respuesta inmediata, precalentado y fps reales · lo que faltó: native/src-tauri/src, src/lib/control-remoto/ejecutores.ts\n\n--- encargo original, como contexto ---\nSEGUIMIENTO de CTL1128L, que ya está integrada (sha 43e9bf6f4373). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: native/src-tauri/src, src/lib/control-remoto/ejecutores.ts.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Control hacia Linux: la captura tarda 18 s en arrancar (caduca la orden) y sirve 1 cuadro: respuesta inmediata, precalentado y fps reales\n\n--- encargo original, como contexto ---\nCTL1128L · MEDIDO por la dirección con la primera prueba de control lanzada sin manos (29-11 07:42Z, orden dir-mac-maggabox-0143, MaggaBook → Maggabox, app 0.5.1-prueba.70 + capa web e6dae3d8c). Registro de la Mac: «prueba-control inicio … resultado=ok» a las 07:42:18 y «prueba-fin … resultado=fallo motivo=fallo:sin-respuesta» a las 07:42:40. Registro de la Maggabox (~/.local/share/app.starseed.os/enlaces.log): «banco orden abrir-sesion … resultado=ok» a las 07:42:21,9; «control-pantalla · inicio fuente=linux-pantalla via=xshm ancho=1280 alto=720» y «fluida-lista via=gstreamer-vp8» a las 07:42:40,3; «banco orden pantalla-iniciar … resultado=ok» a las 07:42:40,4 (18,5 s después de abrir la sesión); después «control-calidad fps=0» y al cerrar «pantalla parada motivo=sesion-cerrada cuadros=1» y «control-pantalla · fin … fps=0.0». Es decir: (1) en Linux arrancar la captura tarda unos 18 s y la orden «pantalla-iniciar» caduca a los 15 s en quien controla (sin-respuesta) justo antes de que la Maggabox conteste; (2) ya abierta, sirve 1 cuadro en 28 s. Es el mismo fallo de la ronda 1 (CTL1126A/B no lo resolvieron). QUÉ HACER: a) «pantalla-iniciar» debe contestar al instante con estado «iniciándose» y el controlador esperar el primer cuadro hasta 30 s mostrando «la otra neurona está iniciando la captura» (sin dar la sesión por fallida); b) precalentar la captura en Linux al ABRIR la sesión (no al pedir la pantalla) y encontrar qué tarda 18 s (¿arr",
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  },
+  {
+   "ola": "direccion-1128",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46223848352",
+   "id": "PRU1128Bb-d3",
+   "titulo": "Conductor de pruebas: recoger de las 4 neuronas (SSH y espejo), sin dato no es fallo, batería 1128 y pasos sin manos (parte 3 de 3)",
+   "archivos": [
+    "starseed_memory_root/pruebas/bateria-1128.json"
+   ],
+   "depende": [],
+   "prompt": "PRU1128B · HALLAZGOS DE LA DIRECCIÓN al empezar la ronda con la 0.5.1-prueba.70 (28-11, prueba B4-MT-A1, evidencias en `starseed_memory_root/pruebas/evidencias/B4-MT-A1-20261129-010923/`):\n(1) `pruebas_malla.py recoger` dejó `maggabox: sin-acceso` aunque el SSH documentado funciona desde esta Mac en ese mismo minuto (`ssh -i ~/.ssh/starseed_nodo1 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=8 -o UserKnownHostsFile=$HOME/.ssh/known_hosts_starseed_nodo maggasukha@starseed-nodo-1.local`, registro en `~/.local/share/app.starseed.os/enlaces.log`). Encuentra por qué (opciones de ssh, nombre de host, ruta del registro, ventana de tiempo) y arréglalo.\n(2) `tableta: sin-acceso` (no hay adb emparejado), pero el registro de la Mac YA trae las líneas espejo de la tableta (BAP1127D): llegan dentro de `enlaces.log` con el prefijo `web (Maggaboard) <hora> …`. `recoger` debe usar ese espejo como fuente de cualquier neurona que no tenga acceso directo (tableta, teléfono) separando las líneas por el nombre entre paréntesis, y decir en `resumen.json` la fuente real de cada aparato.\n(3) `evaluar` pintó `tableta: ❌ debe=0/2` con CERO líneas recogidas. Sin dato no es fallo: un aparato sin líneas debe salir como «sin dato» y el resultado global como «sin dato» o «parcial», nunca «fallo», y debe decir qué faltó para poder medir.\n(4) La batería (`starseed_memory_root/pruebas/bateria-1118.json`) solo conoce mac, tableta y maggabox. Hoy la cuenta tiene CUATRO neuronas de prueba: MaggaBook (macOS), Maggabox (Linux), Maggaboard (tableta Android) y Maggaphone (teléfono Android). Crea `bateria-1128.json` válida (hoy ese archivo es un resto con forma de tarea, sin pruebas) con los cuatro aparatos y todos los pares y direcciones, y haz que el conductor la use por defecto.\n(5) Los pasos de la batería son manuales («Mantén la sesión…», «Envía un archivo…»). La regla de Maggasukha (26-11) es que las pruebas las hace MetaGenesis sola y él solo hace lo que la IA no puede. Para cada prueba marca qué pasos puede lanzar la dirección sin manos (orden `prueba-control` de PRU1128A, mensaje de malla de prueba, envío de un archivo de `~/.starseed/pruebas-malla/`, llamada del banco) y cuáles exigen a la persona (encender «Control entre mis neuronas», aceptar a un controlador, apagar una antena). `empezar` debe publicar SOLO los pasos de la persona y lanzar el resto.\n(6) `empezar` + `recoger` + `evaluar` + `cerrar` en un solo subcomando `correr <id>` con la espera incluida, y `informe` con una tabla por par y antena.\nPRUEBAS: pytest de cada punto (el de SSH con un ejecutor simulado; el del espejo con un registro real recortado de la carpeta de evidencias citada, sin datos personales). No inventes resultados: lo que no se pueda medir se dice. No toques el código de la app salvo que sea imprescindible para un paso sin manos, y en ese caso dilo en el informe.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46223848352`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: Auto-merging scripts/puente/pruebas_malla.py\nCONFLICT (content): Merge conflict in scripts/puente/pruebas_malla.py\nerror: could not apply 4d43bb41d... salvavidas · PRU1128B: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46223848352:refs/remotes/origin/nube/46223848352\"` y `git cherry-pick --no-commit 4d43bb41dd08 0318ad890a79`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: .gitignore, scripts/puente/pruebas_malla.py, scripts/puente/test_pruebas_malla.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## PARTE 3 DE 3 (la dirección dividió PRU1128Bb: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: starseed_memory_root/pruebas/bateria-1128.json. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "PRU1128Bb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "dependencias_ya_en_main": [
+    "PRU1128Bb-d2"
+   ]
+  },
+  {
+   "id": "NFC1126Ms",
+   "ola": "nfc-1126",
+   "prioridad": 83,
+   "capacidad": "media",
+   "titulo": "NFC (13): Spotify y apps externas en la sala de sonido con la cuenta de cada persona (Connect, cola, control) · lo que faltó: src/app/api/spotify",
+   "archivos": [
+    "src/app/api/spotify"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de NFC1126M, que ya está integrada (sha e26a10ee99ee). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/app/api/spotify.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: NFC (13): Spotify y apps externas en la sala de sonido con la cuenta de cada persona (Connect, cola, control)\n\n--- encargo original, como contexto ---\nContrato: architecture/nfc-neuronas.md §11. Con la cuenta de Spotify de cada persona (OAuth propio, sin guardar claves en el repo: variables de entorno): ver y elegir aparatos de Spotify Connect, cola y control de reproducción por su API web (control solo con Premium: si no, decirlo y ofrecer solo enlaces), y mostrarlo en la sala junto al audio propio. El audio de Spotify no se retransmite por la malla. Pruebas con la API simulada.",
+   "dependencias_ya_en_main": [
+    "NFC1126K"
+   ],
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-233708.json": [
+   "PRU1128Bb-d3",
+   "NFC1126Ms",
+   "CTL1128Lss"
+  ]
+ }
+}
