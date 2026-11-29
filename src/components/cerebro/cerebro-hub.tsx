@@ -78,6 +78,9 @@ import {
   Drama,
   Plug,
   Box,
+  FileText,
+  Boxes,
+  Server,
 } from "lucide-react";
 // Adenda 149 · qué personalidades usan el cerebro activo: el dato ya viaja en
 // `Brain.includes.personalities` (lo escribe `toggleBrainConnection` en
@@ -102,7 +105,7 @@ interface VistaPilar {
   onSelect: () => void;
 }
 
-function getVistasPilar(pilar: Pilar, brainId: string | null): VistaPilar[] {
+function getVistasPilar(pilar: Pilar, brainId: string | null, memView: MemoryViewId, setMemView: (v: MemoryViewId) => void): VistaPilar[] {
   switch (pilar) {
     case "neuronas":
       return [
@@ -112,7 +115,7 @@ function getVistasPilar(pilar: Pilar, brainId: string | null): VistaPilar[] {
       ];
     case "memoria":
       return [
-        { id: "lista", label: "Lista", icon: FileText, active: memView === "lista" || memView === "hub", onSelect: () => setMemView("lista") },
+        { id: "lista", label: "Lista", icon: FileText, active: memView === "lista", onSelect: () => setMemView("lista") },
         { id: "2d", label: "2D", icon: Network, active: memView === "2d", onSelect: () => setMemView("2d") },
         { id: "3d", label: "3D", icon: Boxes, active: memView === "3d", onSelect: () => setMemView("3d") },
         { id: "4d", label: "4D vivo", icon: Orbit, active: memView === "4d", onSelect: () => setMemView("4d") },
@@ -136,22 +139,22 @@ function getVistasPilar(pilar: Pilar, brainId: string | null): VistaPilar[] {
 function renderPanel(pilar: Pilar, activeBrain: Brain | null | undefined, loading: boolean, vista: PestanaCerebros, memView: MemoryViewId, setMemView: (v: MemoryViewId) => void, onMemViewChange: (view: MemoryViewId, sub: MemoryListSub) => void, memSub: MemoryListSub, setMemSub: (s: MemoryListSub) => void, cerebros: Brain[]): React.ReactNode {
   return (
     <div className="pt-1">
-      {pillar === "neuronas" && (
+      {pilar === "neuronas" && (
         <NeuronasPanel brainId={activeBrain?.id ?? null} brainName={activeBrain?.name} cerebros={cerebros} />
       )}
-      {pillar === "procesos" && <ProcesosPanel brainId={activeBrain?.id ?? null} brainName={activeBrain?.name} />}
-      {pillar !== "neuronas" && pillar !== "procesos" && !activeBrain && !loading && (
+      {pilar === "procesos" && <ProcesosPanel brainId={activeBrain?.id ?? null} brainName={activeBrain?.name} />}
+      {pilar !== "neuronas" && pilar !== "procesos" && !activeBrain && !loading && (
         <p className="rounded-xl border border-dashed border-white/15 p-4 text-sm text-white/55">
           Elige o crea un cerebro en la pestaña {vista === "privados" ? "Privados" : "Públicos"} para ver esta sección.
         </p>
       )}
-      {activeBrain && pillar === "memoria" && (
+      {activeBrain && pilar === "memoria" && (
         <MemoryViews brainId={activeBrain.id} brainName={activeBrain.name} initialView={memView} initialSub={memSub} onViewChange={onMemViewChange} />
       )}
-      {activeBrain && pillar === "habilidades" && <HabilidadesPanel brainId={activeBrain.id} brainName={activeBrain.name} />}
-      {activeBrain && pillar === "contexto" && <ContextoPanel />}
-      {activeBrain && pillar === "egos" && <PersonalitiesPanel brainId={activeBrain.id} brainName={activeBrain.name} />}
-      {activeBrain && pillar === "conectores" && <ConectoresPanel brainId={activeBrain.id} brainName={activeBrain.name} />}
+      {activeBrain && pilar === "habilidades" && <HabilidadesPanel brainId={activeBrain.id} brainName={activeBrain.name} />}
+      {activeBrain && pilar === "contexto" && <ContextoPanel />}
+      {activeBrain && pilar === "egos" && <PersonalitiesPanel brainId={activeBrain.id} brainName={activeBrain.name} />}
+      {activeBrain && pilar === "conectores" && <ConectoresPanel brainId={activeBrain.id} brainName={activeBrain.name} />}
     </div>
   );
 }
@@ -610,7 +613,7 @@ export default function CerebroHub() {
             aria-label={`Vistas de ${pilarActivo.etiqueta}`}
             className="flex items-center gap-1 rounded-lg border border-white/10 bg-black/30 p-1"
           >
-            {getVistasPilar(pillar, activeBrain?.id ?? null).map((v) => (
+            {getVistasPilar(pillar, activeBrain?.id ?? null, memView, setMemView).map((v) => (
               <button
                 key={v.id}
                 type="button"
