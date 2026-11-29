@@ -125,6 +125,10 @@ mod enlace_wifi_macos;
 mod arranque_linux_logica;
 #[cfg(target_os = "linux")]
 mod arranque_linux;
+// LNX1128: icono y nombre «StarSeed OS» en el escritorio de Linux (lanzador + iconos + icono de ventana).
+mod escritorio_linux_logica;
+#[cfg(target_os = "linux")]
+mod escritorio_linux;
 // (LNX1118WA) Limpieza de entorno para procesos hijos lanzados desde AppImage en Linux.
 mod entorno_hijos;
 mod faro;
@@ -155,6 +159,10 @@ mod ollama_instalador;
 mod instancia_unica;
 #[cfg(desktop)]
 mod segundo_plano;
+// LNX1128: reabrir la app tras actualizar sin heredar `--segundo-plano` a ciegas (lógica pura aparte).
+mod relanzado_logica;
+#[cfg(desktop)]
+mod relanzado;
 mod serie;
 // Servidor local dentro de la app (APP1107A, architecture/apps-autonomas-sin-internet.md):
 // la app de escritorio de StarSeed OS abre su propio servidor en 127.0.0.1 y funciona sin internet.
@@ -462,7 +470,7 @@ mod actualizacion {
             marcar_pendiente_reinicio(&app, false);
             crate::instancia_unica::soltar();
             crate::servidor_local::apagar();
-            app.restart(); // no retorna (reinicia el proceso).
+            crate::relanzado::reiniciar(&app, false); // no retorna (reinicia el proceso; LNX1128: sin heredar --segundo-plano a ciegas).
         }
 
         Ok(Some(version))
@@ -637,7 +645,7 @@ fn reiniciar_para_actualizar(app: tauri::AppHandle) {
     {
         instancia_unica::soltar();
         servidor_local::apagar();
-        app.restart();
+        relanzado::reiniciar(&app, true);
     }
     #[cfg(not(desktop))]
     {
@@ -893,6 +901,13 @@ pub fn run() {
             // LNX1118WC · CAP1125D: arranque en Linux (reintentos de carga, respaldo y aviso de pantalla).
             #[cfg(target_os = "linux")]
             arranque_linux::iniciar(app.handle());
+            // LNX1128: lanzador con icono y nombre «StarSeed OS», iconos del tema e icono de ventana (solo el OS).
+            #[cfg(target_os = "linux")]
+            {
+                if nativa::es_starseed_os(app.handle()) {
+                    escritorio_linux::iniciar(app.handle());
+                }
+            }
             // Servidor local de StarSeed OS (solo escritorio; Nexus y Café siguen con su web).
             #[cfg(desktop)]
             servidor_local::iniciar(app.handle());
@@ -905,6 +920,8 @@ pub fn run() {
                 }
                 // (SEG1111U) Si «acceso al equipo» está dado, su aviso vuelve a la barra de menús/bandeja.
                 acceso_equipo::iniciar(app.handle());
+                // (LNX1128) Si volvió de una actualización en segundo plano, deja el aviso.
+                relanzado::avisar_si_se_actualizo(app.handle());
             }
 
             // NEU1125A-d1: Verificación de identidad del aparato al arranque
