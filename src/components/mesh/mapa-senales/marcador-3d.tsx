@@ -78,6 +78,7 @@ interface Props {
 
 export function Marcador3D({ m, seleccionada, apuntada, conEtiqueta, reducido, onSeleccionar, onApuntar }: Props) {
   const s = m.senal;
+  const nAntenas = (m as MarcadorEscena & { nAntenas?: number }).nAntenas ?? 1;
   const escala = seleccionada ? 1.35 : apuntada ? 1.2 : 1;
   const r = m.radio;
   const mode = s.placement.mode;
@@ -86,7 +87,7 @@ export function Marcador3D({ m, seleccionada, apuntada, conEtiqueta, reducido, o
   const estiloEnlace = m.enlaceMapa ? ESTILO_ENLACE[m.enlaceMapa.clase] : null;
   const colorPunto = m.colorEstado ?? (m.conCuenta ? "#ffffff" : null);
   const subtitulo = seleccionada || apuntada
-    ? lineaResumen(s)
+    ? (nAntenas > 1 ? `${nAntenas} antenas · ${lineaResumen(s)}` : lineaResumen(s))
     : m.esAparato && m.enlaceMapa
       ? subtituloAparato(m.estado, m.enlaceMapa)
       : undefined;
@@ -177,6 +178,19 @@ export function Marcador3D({ m, seleccionada, apuntada, conEtiqueta, reducido, o
         {m.avatarUrl && (
           <Html position={[0, m.y + r * 2.1 + 0.2, 0]} center distanceFactor={FACTOR_ETIQUETA} zIndexRange={ZINDEX_ETIQUETAS} pointerEvents="none" wrapperClass="pointer-events-none" style={{ pointerEvents: "none" }}>
             <FotoPerfil url={m.avatarUrl} iniciales="" size={22} color={colorAro} className="pointer-events-none" />
+          </Html>
+        )}
+
+        {/* (RAD1129) Distintivo: cuántas antenas reúne este aparato (una marca por aparato, no una por señal) */}
+        {nAntenas > 1 && (
+          <Html position={[r * 1.7, m.y + r * 0.4, 0]} center distanceFactor={FACTOR_ETIQUETA} zIndexRange={ZINDEX_ETIQUETAS} pointerEvents="none" wrapperClass="pointer-events-none" style={{ pointerEvents: "none" }}>
+            <span
+              className="pointer-events-none inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full border px-1 text-[10px] font-bold tabular-nums text-white"
+              style={{ borderColor: colorAro, background: "#0b1220" }}
+              title={`${nAntenas} antenas`}
+            >
+              {nAntenas}
+            </span>
           </Html>
         )}
 
