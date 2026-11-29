@@ -196,6 +196,7 @@ const COMANDOS_APP: &[&str] = &[
     "control_entrada_aceptar",
     "control_entrada_aceptados",
     "banco_latido_activar", // PENA1
+    "web_latido", // AUT1129: la página late cada 15 s (vigia_web.rs)
     "control_entrada_quitar", // PENB2
     "control_pantalla_iniciar",
     "control_pantalla_cuadro",

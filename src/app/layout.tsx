@@ -111,6 +111,7 @@ import { ActualizacionNativa } from "@/components/pwa/actualizacion-nativa";
 // (APP1107A) «Sin conexión: trabajando en local»: pastilla diminuta; en la app nativa pregunta a su
 // servidor local por la red (architecture/apps-autonomas-sin-internet.md).
 import { AvisoSinConexion } from "@/components/nativa/aviso-sin-conexion";
+import { LatidoWeb } from "@/components/nativa/latido-web"; // AUT1129
 import { AvisoMigracionOrigen } from "@/components/nativa/aviso-migracion-origen";
 import { AvisoCambioOrigen } from "@/components/nativa/aviso-cambio-origen";
 import { AsistentePermisos } from "@/components/nativa/asistente-permisos";
@@ -318,6 +319,8 @@ export default function RootLayout({
         <RegisterSW />
         <ActualizacionNativa />
         <AvisoSinConexion />
+        {/* (AUT1129) La página late hacia la app nativa: si muere o se cuelga, la app la recarga sola. */}
+        <LatidoWeb />
         {/* (APP1107B · T4) La app de escritorio trajo (o no pudo traer) los datos de la versión anterior. */}
         <AvisoMigracionOrigen />
         {/* (CTL1119F) Vuelta al puerto principal tras rescate: aviso y botón para recrear clave del aparato. */}
