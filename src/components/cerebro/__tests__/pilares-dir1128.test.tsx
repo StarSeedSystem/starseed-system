@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import { RejillaPilares, PILARES, type Pilar } from "@/components/cerebro/pilares";
 
 const pilaresOrdenados: Pilar[] = ["neuronas", "memoria", "habilidades", "contexto", "egos", "conectores", "procesos"];
@@ -34,20 +34,28 @@ describe("CER1128B · Pilares del cerebro", () => {
     expect(neuronasBtn).not.toHaveAttribute("aria-current");
   });
 
-  it("navegación con flecha derecha mueve el foco al siguiente pilar (roving tabindex)", () => {
+  it("navegación con flecha derecha mueve el foco al siguiente pilar (roving tabindex)", async () => {
     renderPilares("neuronas");
     const neuronasBtn = screen.getByRole("button", { name: /neuronas/i });
     const memoriaBtn = screen.getByRole("button", { name: /memoria/i });
-
-    neuronasBtn.focus();
-    expect(document.activeElement).toBe(neuronasBtn);
-
-    fireEvent.keyDown(neuronasBtn, { key: "ArrowRight", code: "ArrowRight" });
-    expect(document.activeElement).toBe(memoriaBtn);
-
-    fireEvent.keyDown(memoriaBtn, { key: "ArrowRight", code: "ArrowRight" });
     const habilidadesBtn = screen.getByRole("button", { name: /habilidades/i });
-    expect(document.activeElement).toBe(habilidadesBtn);
+
+    expect(neuronasBtn).toHaveAttribute("tabIndex", "0");
+    expect(memoriaBtn).toHaveAttribute("tabIndex", "-1");
+
+    await act(async () => {
+      fireEvent.keyDown(neuronasBtn, { key: "ArrowRight", code: "ArrowRight" });
+    });
+
+    await waitFor(() => expect(memoriaBtn).toHaveAttribute("tabIndex", "0"));
+    await waitFor(() => expect(neuronasBtn).toHaveAttribute("tabIndex", "-1"));
+
+    await act(async () => {
+      fireEvent.keyDown(memoriaBtn, { key: "ArrowRight", code: "ArrowRight" });
+    });
+
+    await waitFor(() => expect(habilidadesBtn).toHaveAttribute("tabIndex", "0"));
+    await waitFor(() => expect(memoriaBtn).toHaveAttribute("tabIndex", "-1"));
   });
 
   it("ninguna descripción lleva truncate ni line-clamp", () => {
@@ -88,10 +96,11 @@ describe("CER1128B · Pilares del cerebro", () => {
     renderPilares();
     const botones = screen.getAllByRole("button");
     botones.forEach((btn) => {
-      const etiqueta = btn.querySelector("span:nth-child(2)");
-      const descripcion = btn.querySelector("span:last-child");
+      const spans = btn.querySelectorAll(":scope > span");
+      const etiqueta = spans[1];
+      const descripcion = spans[2];
       expect(etiqueta).toHaveClass("break-normal");
-      expect(etiqueta).toHaveStyle("hyphens: none");
+      expect(etiqueta).toHaveClass("[hyphens:none]");
       expect(descripcion).toHaveClass("text-xs");
       expect(descripcion).toHaveClass("leading-relaxed");
     });

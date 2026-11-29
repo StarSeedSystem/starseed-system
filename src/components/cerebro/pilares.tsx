@@ -10,7 +10,8 @@
  *   Nada de `truncate`, `line-clamp` ni `whitespace-nowrap` (lo vigila textos-no-cortados.test.ts).
  */
 
-import type { ComponentType } from "react";
+import type { ComponentType, KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Activity, Check, Cpu, Drama, FileText, Plug, Sparkles, Wand2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +56,12 @@ const ACENTO: Record<Acento, { caja: string; activo: string }> = {
     rose: { caja: "bg-rose-500/15 text-rose-300", activo: "border-rose-400/50 bg-rose-500/[0.08] shadow-[0_0_14px_rgba(251,113,133,0.15)]" },
 };
 
+export interface ResumenNeuronas {
+    total: number;
+    enLinea: number;
+    aparatos: number;
+}
+
 export interface RejillaPilaresProps {
     activo: Pilar;
     onElegir: (p: Pilar) => void;
@@ -62,46 +69,147 @@ export interface RejillaPilaresProps {
     hayCerebro: boolean;
     /** Contadores reales opcionales (nunca inventados): p. ej. { memoria: 2 }. */
     contadores?: Partial<Record<Pilar, number>>;
+    /** Resumen de neuronas para el pilar principal. */
+    resumenNeuronas?: ResumenNeuronas;
 }
 
-export function RejillaPilares({ activo, onElegir, hayCerebro, contadores }: RejillaPilaresProps) {
+function BotonPilar({
+    pilar,
+    esActivo,
+    atenuado,
+    cuenta,
+    onClick,
+    onKeyDown,
+    tabIndex,
+    "aria-current": ariaCurrent,
+    resumen,
+}: {
+    pilar: DefinicionPilar;
+    esActivo: boolean;
+    atenuado: boolean;
+    cuenta?: number;
+    onClick: () => void;
+    onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => void;
+    tabIndex: number;
+    "aria-current": "true" | undefined;
+    resumen?: ResumenNeuronas;
+}) {
+    const Icono = pilar.icono;
+    return (
+<button
+                type="button"
+                onClick={onClick}
+                onKeyDown={onKeyDown}
+                tabIndex={tabIndex}
+                aria-pressed={esActivo}
+                aria-current={ariaCurrent === "true" ? "true" : undefined}
+                title={`${pilar.etiqueta}: ${pilar.descripcion}`}
+                className={cn(
+                "group relative flex min-w-0 flex-col gap-2 rounded-xl border p-4 text-left transition-all",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+                esActivo ? ACENTO[pilar.acento].activo : "border-white/10 bg-black/20 hover:bg-white/[0.04]",
+                atenuado && "opacity-60",
+            )}
+        >
+            <span className="flex items-center gap-2">
+                <span className={cn("rounded-lg p-2", ACENTO[pilar.acento].caja)}>
+                    <Icono className="h-5 w-5" />
+                </span>
+                {typeof cuenta === "number" && (
+                    <span className="rounded-full border border-white/15 px-2 py-0.5 text-[11px] tabular-nums text-white/70">{cuenta}</span>
+                )}
+                {esActivo && <Check className="ml-auto h-4 w-4 text-white/70" aria-hidden />}
+            </span>
+            <span className="break-normal text-sm font-semibold leading-snug text-white/90 [hyphens:none]">{pilar.etiqueta}</span>
+            <span className="text-xs leading-relaxed text-white/55">{pilar.descripcion}</span>
+            {resumen && pilar.id === "neuronas" && (
+                <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-white/60">
+                    <span className="flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" aria-hidden="true" />
+                        {resumen.enLinea} en línea
+                    </span>
+                    <span className="flex items-center gap-1">
+                        <Cpu className="w-3 h-3" aria-hidden="true" />
+                        {resumen.aparatos} aparatos
+                    </span>
+                    <span className="flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-white/30" aria-hidden="true" />
+                        {resumen.total} totales
+                    </span>
+                </div>
+            )}
+        </button>
+    );
+}
+
+export function RejillaPilares({ activo, onElegir, hayCerebro, contadores, resumenNeuronas }: RejillaPilaresProps) {
+    const botonesRef = useRef<(HTMLButtonElement | null)[]>([]);
+    const [indiceFoco, setIndiceFoco] = useState(0);
+
+    const pilaresOrdenados = useMemo(
+        () => [...PILARES].sort((a, b) => (a.id === "neuronas" ? -1 : b.id === "neuronas" ? 1 : 0)),
+        []
+    );
+
+    const manejarTecla = useCallback((e: KeyboardEvent<HTMLButtonElement>, indice: number) => {
+        let nuevoIndice = indice;
+        if (e.key === "ArrowRight") {
+            e.preventDefault();
+            nuevoIndice = (indice + 1) % pilaresOrdenados.length;
+        } else if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            nuevoIndice = (indice - 1 + pilaresOrdenados.length) % pilaresOrdenados.length;
+        } else if (e.key === "Home") {
+            e.preventDefault();
+            nuevoIndice = 0;
+        } else if (e.key === "End") {
+            e.preventDefault();
+            nuevoIndice = pilaresOrdenados.length - 1;
+        }
+        if (nuevoIndice !== indice) {
+            setIndiceFoco(nuevoIndice);
+            botonesRef.current[nuevoIndice]?.focus();
+        }
+    }, [pilaresOrdenados.length]);
+
+    useEffect(() => {
+        const idx = pilaresOrdenados.findIndex((p) => p.id === activo);
+        if (idx !== -1) setIndiceFoco(idx);
+    }, [activo, pilaresOrdenados]);
+
     return (
         <div
             role="group"
             aria-label="Secciones del cerebro"
-            className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr))]"
+            className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
         >
-            {PILARES.map((p) => {
+            {pilaresOrdenados.map((p, i) => {
                 const Icono = p.icono;
                 const esActivo = activo === p.id;
                 const atenuado = p.pideCerebro && !hayCerebro;
                 const cuenta = contadores?.[p.id];
+                const refCallback = (el: HTMLButtonElement | null) => { botonesRef.current[i] = el; };
                 return (
-                    <button
+                    <div
                         key={p.id}
-                        type="button"
-                        onClick={() => onElegir(p.id)}
-                        aria-pressed={esActivo}
-                        title={`${p.etiqueta}: ${p.descripcion}`}
                         className={cn(
-                            "group flex min-w-0 flex-col gap-2 rounded-xl border p-4 text-left transition-all",
-                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
-                            esActivo ? ACENTO[p.acento].activo : "border-white/10 bg-black/20 hover:bg-white/[0.04]",
-                            atenuado && "opacity-60",
+                            p.id === "neuronas"
+                                ? "xl:col-span-2"
+                                : "",
                         )}
                     >
-                        <span className="flex items-center gap-2">
-                            <span className={cn("rounded-lg p-2", ACENTO[p.acento].caja)}>
-                                <Icono className="h-5 w-5" />
-                            </span>
-                            {typeof cuenta === "number" && (
-                                <span className="rounded-full border border-white/15 px-2 py-0.5 text-[11px] tabular-nums text-white/70">{cuenta}</span>
-                            )}
-                            {esActivo && <Check className="ml-auto h-4 w-4 text-white/70" aria-hidden />}
-                        </span>
-                        <span className="break-normal text-sm font-semibold leading-snug text-white/90 [hyphens:none]">{p.etiqueta}</span>
-                        <span className="text-xs leading-relaxed text-white/55">{p.descripcion}</span>
-                    </button>
+                        <BotonPilar
+                            pilar={p}
+                            esActivo={esActivo}
+                            atenuado={atenuado}
+                            cuenta={cuenta}
+                            onClick={() => onElegir(p.id)}
+                            onKeyDown={(e) => manejarTecla(e, i)}
+                            tabIndex={indiceFoco === i ? 0 : -1}
+                            aria-current={esActivo ? "true" : undefined}
+                            resumen={p.id === "neuronas" ? resumenNeuronas : undefined}
+                        />
+                    </div>
                 );
             })}
         </div>

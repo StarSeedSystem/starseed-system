@@ -11,6 +11,9 @@
  * nada, así que la lógica pura sigue igual de rápida.
  */
 if (typeof document !== "undefined") {
+  const { expect, vi } = await import("vitest");
+  const matchers = await import("@testing-library/jest-dom/matchers");
+  expect.extend(matchers);
   // @ts-ignore
   const { configure } = await import("@testing-library/react");
   configure({ asyncUtilTimeout: 5000 });
