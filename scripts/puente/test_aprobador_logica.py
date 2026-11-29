@@ -186,6 +186,23 @@ class MotivosConNombre(unittest.TestCase):
         fuente = inspect.getsource(D)
         self.assertIn("no es código: lo decide Maggasukha", fuente)
 
+    def test_lo_que_pide_la_decision_de_maggasukha_sigue_reservado(self):
+        import autodesarrollo_decidir as D
+        for titulo in ("Que Maggasukha decida el diseño", "Decide Maggasukha",
+                       "La decisión de Maggasukha", "Preguntar a Maggasukha",
+                       "Gestionar las cuentas de Maggasukha"):
+            motivo = D.es_de_alex({"titulo": titulo, "cuerpo": ""})
+            self.assertIn("Maggasukha", motivo, titulo)
+        # Lo guardado con el nombre viejo se sigue leyendo.
+        for titulo in ("Que Alex decida el diseño", "La decisión de Alex", "Cuentas de Alex"):
+            self.assertIn("Maggasukha", D.es_de_alex({"titulo": titulo, "cuerpo": ""}), titulo)
+
+    def test_archivar_worktrees_firma_como_maggasukha(self):
+        import archivar_worktrees as A
+        autor = " ".join(A.AUTOR)
+        self.assertIn("Maggasukha", autor)
+        self.assertNotIn("Alex", autor)
+
 
 if __name__ == "__main__":
     unittest.main()

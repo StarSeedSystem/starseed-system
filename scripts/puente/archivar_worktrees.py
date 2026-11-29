@@ -25,7 +25,7 @@ import higiene_worktrees as H  # noqa: E402
 
 RAIZ = os.environ.get("STARSEED_ROOT") or os.path.expanduser("~/Documents/starseed-os-main")
 WT = os.environ.get("STARSEED_WT") or os.path.join(os.path.dirname(RAIZ), "starseed-wt")
-AUTOR = ["-c", "user.name=Alex Bordón Garrigós", "-c", "user.email=alexbordongarrigos@gmail.com"]
+AUTOR = ["-c", "user.name=Maggasukha Bordón Garrigós", "-c", "user.email=alexbordongarrigos@gmail.com"]
 
 
 def git(ruta, *args, timeout=60):
