@@ -21,8 +21,9 @@ err() { echo "[POSTINST ERROR] $*" >&2; }
 # ──────────────────────────────────────────────────────────────
 
 if [ ! -f "${AYUDANTE_ORIGEN}" ]; then
-    err "No se encuentra ${AYUDANTE_ORIGEN} (el ayudante debe empaquetarse en resources/)"
-    exit 1
+    msg "ADVERTENCIA: No se encuentra ${AYUDANTE_ORIGEN} (el ayudante no está empaquetado aún)"
+    msg "El resto de StarSeed OS se instalará igual. El ayudante quedará inactivo hasta que se instale manualmente."
+    exit 0
 fi
 
 if ! command -v jq >/dev/null 2>&1; then
