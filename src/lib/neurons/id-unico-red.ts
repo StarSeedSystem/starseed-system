@@ -16,7 +16,8 @@ export const IDS_RESERVADOS: readonly string[] = [
   "default", "mesh", "red", "servidor", "server", "localhost", "yo", "me",
 ];
 
-const CONTROL = /[\p{Cc}  ]/u;
+// Cc = control · Zl/Zp = separadores de línea y de párrafo (por propiedad: un literal U+2028 dentro de la regex la rompe).
+const CONTROL = /\p{Cc}|\p{Zl}|\p{Zp}/u;
 
 /** Forma con la que se comparan dos IDs. Pura. */
 export function idCanonico(id: string): string {
@@ -25,7 +26,7 @@ export function idCanonico(id: string): string {
 
 /** Quita caracteres de control y recorta a 40 caracteres (un emoji cuenta uno). Pura. */
 export function limpiarIdAparato(id: string): string {
-  const sinControl = String(id ?? "").replace(/[\p{Cc}  ]/gu, "").trim();
+  const sinControl = String(id ?? "").replace(/\p{Cc}|\p{Zl}|\p{Zp}/gu, "").trim();
   return Array.from(sinControl).slice(0, ID_APARATO_MAX).join("").trim();
 }
 

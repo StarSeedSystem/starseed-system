@@ -30,14 +30,22 @@ import {
   colorEsteAparato,
   actualizarPerfilEsteAparato,
   cambiarNeuronaDeEsteAparato,
+  guardarIdUnicoEsteAparato,
+  idPendienteEsteAparato,
+  avisoIdEsteAparato,
+  descartarAvisoIdEsteAparato,
+  NEURON_EVENT,
   type Neuron,
   type SetNeuronNameResult,
 } from "@/lib/neurons/neurons";
+import { idCanonico } from "@/lib/neurons/id-unico-red";
+import { useComprobacionId } from "@/components/settings/neurons/use-comprobacion-id";
 import { normalizarColor } from "@/lib/neurons/color-publico";
 import { SelectorColorAparato } from "@/components/neurons/selector-color-aparato";
 import {
   aparatosDe,
   colorAparatoDe,
+  conflictosEntreAparatos,
   estadoSyncAparato,
   idUnicoPorDefecto,
   type AparatoDeNeurona,
@@ -239,6 +247,13 @@ export function AjustesNeurona({ centro, neuronaId, verPublicos, onVerPublicos, 
   const [idUnicoAparato, setIdUnicoAparato] = useState(() => idUnicoEsteAparato());
   const [colorAparato, setColorAparato] = useState(() => colorEsteAparato());
   const [guardandoAparato, setGuardandoAparato] = useState(false);
+  // (NEU1128B) ID único en toda la red: comprobación al escribir, rechazo al guardar y aviso si lo ocuparon sin internet.
+  const [idRechazado, setIdRechazado] = useState<{ id: string; sugerencias: string[] } | null>(null);
+  const [avisoId, setAvisoId] = useState(() => avisoIdEsteAparato());
+  const [todosAparatos, setTodosAparatos] = useState<AparatoDeNeurona[]>([]);
+  const idGuardado = idUnicoEsteAparato();
+  const cambiaId = idUnicoAparato.trim() !== "" && idCanonico(idUnicoAparato) !== idCanonico(idGuardado);
+  const comprobacionId = useComprobacionId(idUnicoAparato, cambiaId, neuronDeviceSyncId());
   const [creandoNeurona, setCreandoNeurona] = useState(false);
   const [nombreNuevaNeurona, setNombreNuevaNeurona] = useState("");
   const [guardandoNueva, setGuardandoNueva] = useState(false);
@@ -276,6 +291,7 @@ export function AjustesNeurona({ centro, neuronaId, verPublicos, onVerPublicos, 
         if (!id) { setAparatos([]); setCargandoAparatos(false); return; }
         const neuronas = await listNeurons();
         const neurona = neuronas.find((n) => n.id === id);
+        if (!cancelado) setTodosAparatos(neuronas.flatMap((n) => aparatosDe(n.capabilities)));
         if (neurona && !cancelado) {
           setAparatos(aparatosDe(neurona.capabilities));
         }
@@ -286,8 +302,11 @@ export function AjustesNeurona({ centro, neuronaId, verPublicos, onVerPublicos, 
       }
     }
     cargar();
-    return () => { cancelado = true; };
+    const alCambiar = () => { setAvisoId(avisoIdEsteAparato()); void cargar(); };
+    window.addEventListener(NEURON_EVENT, alCambiar);
+    return () => { cancelado = true; window.removeEventListener(NEURON_EVENT, alCambiar); };
   }, [neuronaId]);
+  const conflictosId = useMemo(() => conflictosEntreAparatos(todosAparatos.length ? todosAparatos : aparatos), [todosAparatos, aparatos]);
 
   useEffect(() => { setNombre(centro.sinNombre ? "" : centro.nombreNeurona); }, [centro.nombreNeurona, centro.sinNombre]);
   const limpio = nombre.trim().slice(0, 40);
@@ -324,17 +343,37 @@ export function AjustesNeurona({ centro, neuronaId, verPublicos, onVerPublicos, 
 
   const guardarAparato = async () => {
     const limpioAparato = nombreAparato.trim().slice(0, 60);
-    const limpioIdUnico = idUnicoAparato.trim().slice(0, 40);
     const colorNorm = normalizarColor(colorAparato) ?? colorAparato;
     if (guardandoAparato) return;
     setGuardandoAparato(true);
+    setIdRechazado(null);
     try {
+      // (NEU1128B) El ID se reserva primero: ocupado → no se guarda y se dice en el propio campo.
+      let idPendiente = false;
+      if (cambiaId) {
+        const r = await guardarIdUnicoEsteAparato(idUnicoAparato);
+        if (r.estado === "ocupado") {
+          setIdRechazado({ id: r.visible, sugerencias: r.sugerencias });
+          return;
+        }
+        if (r.estado === "invalido") {
+          toast.error(r.mensaje);
+          return;
+        }
+        idPendiente = r.estado === "pendiente";
+        setIdUnicoAparato(r.visible);
+        setAvisoId(null);
+        descartarAvisoIdEsteAparato();
+      } else if (idUnicoAparato.trim() === "") {
+        setIdUnicoAparato(idUnicoEsteAparato());
+      }
       const ok = await actualizarPerfilEsteAparato({
         nombre: limpioAparato,
-        idUnico: limpioIdUnico,
         color: colorNorm,
       });
-      if (ok) {
+      if (idPendiente) {
+        toast.info("ID pendiente de confirmar", { description: "Sin internet no se puede comprobar que sea único en la red. Se reservará al volver la conexión." });
+      } else if (ok) {
         toast.success("Identidad de este aparato guardada y sincronizada");
       } else {
         toast.info("Guardado en este aparato (pendiente de sincronizar con la neurona)");
@@ -491,12 +530,59 @@ export function AjustesNeurona({ centro, neuronaId, verPublicos, onVerPublicos, 
                 <input
                   id="id-unico-aparato"
                   value={idUnicoAparato}
-                  maxLength={40}
-                  onChange={(e) => setIdUnicoAparato(e.target.value)}
+                  maxLength={80}
+                  onChange={(e) => { setIdUnicoAparato(e.target.value); setIdRechazado(null); }}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void guardarAparato(); } }}
                   placeholder="p. ej. android-01"
+                  aria-invalid={idRechazado !== null || comprobacionId.estado === "ocupado" || comprobacionId.estado === "invalido"}
+                  aria-describedby="id-unico-aparato-estado"
                   className="w-full min-w-0 rounded-lg border border-white/12 bg-black/40 px-2 py-1 font-mono text-[11px] text-white outline-none transition-colors duration-200 placeholder:text-white/30 focus:border-emerald-400/60"
                 />
+                <div id="id-unico-aparato-estado" role="status" aria-live="polite" className="mt-0.5 space-y-0.5 text-[9px]">
+                  {idRechazado ? (
+                    <p className="text-red-300">Ese ID ya lo usa otro aparato de la red</p>
+                  ) : comprobacionId.estado === "libre" ? (
+                    <p className="text-emerald-300">{comprobacionId.mensaje}</p>
+                  ) : comprobacionId.estado === "ocupado" ? (
+                    <p className="text-red-300">{comprobacionId.mensaje}</p>
+                  ) : comprobacionId.estado === "invalido" ? (
+                    <p className="text-amber-200">{comprobacionId.mensaje}</p>
+                  ) : comprobacionId.estado === "comprobando" ? (
+                    <p className="text-white/45">{comprobacionId.mensaje}</p>
+                  ) : idPendienteEsteAparato() ? (
+                    <p className="text-amber-200">Pendiente de confirmar: se reserva al volver la conexión.</p>
+                  ) : null}
+                  {(idRechazado?.sugerencias ?? comprobacionId.sugerencias).length > 0 && (
+                    <p className="flex flex-wrap items-center gap-1 text-white/60">
+                      Prueba:
+                      {(idRechazado?.sugerencias ?? comprobacionId.sugerencias).map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => { setIdUnicoAparato(s); setIdRechazado(null); }}
+                          className="cursor-pointer rounded bg-black/40 px-1 py-px font-mono text-white/80 transition-colors duration-200 hover:bg-white/10"
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </p>
+                  )}
+                  {avisoId && (
+                    <p className="text-amber-200">
+                      Mientras no había internet, alguien más reservó «{avisoId.id}». Elige otro ID
+                      {avisoId.sugerencias.length > 0 && (
+                        <>
+                          {" "}(p. ej.{" "}
+                          {avisoId.sugerencias.map((s) => (
+                            <button key={s} type="button" onClick={() => { setIdUnicoAparato(s); setIdRechazado(null); }} className="mr-1 cursor-pointer font-mono underline">{s}</button>
+                          ))}
+                          )
+                        </>
+                      )}
+                      .
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -521,6 +607,14 @@ export function AjustesNeurona({ centro, neuronaId, verPublicos, onVerPublicos, 
                       <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: col }} aria-hidden />
                       <span className="font-medium text-white/90">{a.nombre}</span>
                       <span className="rounded bg-black/40 px-1 py-px font-mono text-[9px] text-white/65">@{idU}</span>
+                      {conflictosId[a.id]?.conflicto && (
+                        <span
+                          className="rounded-full bg-amber-500/15 px-1.5 py-px text-[8px] font-semibold text-amber-200"
+                          title={conflictosId[a.id].gana ? "Otro aparato enlazado anuncia este mismo ID. Este lo reservó antes: conserva el ID." : "Otro aparato enlazado anuncia este mismo ID y lo tenía antes. Elige otro."}
+                        >
+                          ID repetido
+                        </span>
+                      )}
                       <span className={cn(
                         "ml-auto rounded-full px-1.5 py-px text-[8px] font-semibold",
                         sync.estado === "activa" ? "bg-emerald-500/15 text-emerald-300" : sync.estado === "pendiente" ? "bg-amber-500/15 text-amber-200" : "bg-white/10 text-white/50",

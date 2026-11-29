@@ -60,6 +60,10 @@ import { adoptarNeurona, neuronDeviceSyncId } from "@/lib/network/identidad-disp
 // (NEU1108A) Identidad del aparato en la fila y adopción en silencio antes de crearla.
 import { colorPorDefecto, normalizarColor } from "@/lib/neurons/color-publico";
 import { entradaViva, estaVinculado, fusionarAparatos, idUnicoPorDefecto, lapida, leerMapaAparatos, type MapaAparatos } from "@/lib/neurons/aparatos-de-neurona";
+import {
+  comprobarIdLibre, confirmarIdPendiente, idCanonico, limpiarIdAparato, reservarIdAparato, sugerenciasId,
+  type ConfirmacionPendiente, type EstadoComprobacion, type PuertoRegistroId, type RespuestaPuerto, type ResultadoReserva,
+} from "@/lib/neurons/id-unico-red";
 import { combinarAparato, compararAparatos, esAparatoRico, leerAparato, type AparatoRegistro } from "@/lib/neurons/aparato-registro";
 import { aparatoDeEsteMedio, traerPistaNativa } from "@/lib/neurons/aparato-este-medio";
 import { decidirAdopcionArranque } from "@/lib/neurons/adopcion-arranque";
@@ -555,7 +559,7 @@ export function nombreEsteAparato(): string {
 /** ID único personalizable de ESTE aparato (aparte del nombre/apellido de su neurona). */
 export function idUnicoEsteAparato(): string {
   try {
-    const guardado = (window.localStorage.getItem(CLAVE_ID_UNICO_APARATO) ?? "").trim().slice(0, 40);
+    const guardado = limpiarIdAparato(window.localStorage.getItem(CLAVE_ID_UNICO_APARATO) ?? "");
     if (guardado) return guardado;
     const sync = neuronDeviceSyncId();
     if (!sync) return "";
@@ -580,6 +584,7 @@ export function colorEsteAparato(): string {
 /** Escribe MI entrada (nombre, ID único, color, huella, medio, sistema, equipo) en la fila de la neurona `idNeurona`. Nunca lanza. */
 async function escribirMiEntrada(idNeurona: string, modo: "viva" | "lapida"): Promise<boolean> {
   try {
+    if (!confirmandoId && modo === "viva" && idPendienteEsteAparato()) void confirmarIdPendienteEsteAparato();
     const sync = neuronDeviceSyncId();
     const owner = await getOwner();
     if (!sync || !owner || !idNeurona) return false;
@@ -596,6 +601,7 @@ async function escribirMiEntrada(idNeurona: string, modo: "viva" | "lapida"): Pr
           {
             nombre: nombreEsteAparato() || undefined,
             idUnico: idUnicoEsteAparato() || undefined,
+            idReservado: idReservadoEsteAparato(),
             color: colorEsteAparato() || undefined,
             huella: ap?.huella ?? undefined,
             syncEstado: fichaPendiente ? "pendiente" : "activa",
@@ -629,7 +635,9 @@ export async function actualizarPerfilEsteAparato(perfil: {
       else window.localStorage.removeItem(CLAVE_NOMBRE_APARATO);
     }
     if (typeof perfil.idUnico === "string") {
-      const idLimpio = perfil.idUnico.replace(/[^a-zA-Z0-9._-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+      // (NEU1128B) Cualquier letra, número o emoji: se guarda como lo escribió la persona. Quien quiera la red
+      // entera como testigo usa `guardarIdUnicoEsteAparato`, que reserva primero.
+      const idLimpio = limpiarIdAparato(perfil.idUnico);
       if (idLimpio) window.localStorage.setItem(CLAVE_ID_UNICO_APARATO, idLimpio);
       else window.localStorage.removeItem(CLAVE_ID_UNICO_APARATO);
     }
@@ -644,6 +652,177 @@ export async function actualizarPerfilEsteAparato(perfil: {
     window.dispatchEvent(new CustomEvent(NEURON_EVENT));
   } catch { /* sin window */ }
   return escribirMiEntrada(resolverAliasEsteMedio() || thisDeviceId(), "viva");
+}
+
+/* ── (NEU1128B) ID único del aparato, único en toda la red ──────────────────────────────────────────
+ * Se reserva en el servidor (`reservar_aparato_id`) ANTES de guardarse. Mientras la migración no esté
+ * aplicada, las funciones no existen: se detecta una vez, se calla 10 min y todo funciona como antes. */
+
+const CLAVE_ID_PENDIENTE = "starseed.aparato.id-unico.pendiente.v1";
+const CLAVE_ID_RESERVADO = "starseed.aparato.id-unico.reservado.v1";
+const CLAVE_ID_AVISO = "starseed.aparato.id-unico.aviso.v1";
+const SIN_FUNCION_MS = 10 * 60_000;
+let registroIdSinFuncionHasta = 0;
+let confirmandoId = false;
+let idUnicoAsegurado = false;
+
+type LlamadaRpc = (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string; message?: string } | null; status?: number }>;
+
+function funcionAusente(error: { code?: string; message?: string }, status?: number): boolean {
+  const msg = error.message ?? "";
+  return status === 404 || error.code === "PGRST202" || error.code === "42883" || error.code === "42P01"
+    || /could not find the function|function .* does not exist/i.test(msg);
+}
+
+/** Puerto real del registro de IDs (Supabase). Nunca lanza: sin red, sin sesión o con error → «sin-red». */
+export function puertoRegistroIdSupabase(): PuertoRegistroId {
+  async function llamar<T>(fn: string, args: Record<string, unknown>): Promise<RespuestaPuerto<T>> {
+    if (Date.now() < registroIdSinFuncionHasta) return { tipo: "sin-funcion" };
+    try {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return { tipo: "sin-red" };
+      if (!(await getOwner())) return { tipo: "sin-red" };
+      const rpc = (createClient() as unknown as { rpc: LlamadaRpc }).rpc.bind(createClient());
+      const { data, error, status } = await rpc(fn, args);
+      if (error) {
+        if (funcionAusente(error, status)) {
+          registroIdSinFuncionHasta = Date.now() + SIN_FUNCION_MS;
+          return { tipo: "sin-funcion" };
+        }
+        return { tipo: "sin-red" };
+      }
+      if (data === null || data === undefined) return { tipo: "sin-red" };
+      return { tipo: "ok", valor: data as T };
+    } catch {
+      return { tipo: "sin-red" };
+    }
+  }
+  return {
+    libre: (id) => llamar<boolean>("aparato_id_libre", { p_id: id }),
+    reservar: (id, sync, neurona) =>
+      llamar<{ ok: boolean; motivo?: string }>("reservar_aparato_id", {
+        p_id: id,
+        p_sync: sync,
+        p_neurona: neurona && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(neurona) ? neurona : null,
+      }),
+  };
+}
+
+function leerJson<T>(clave: string): T | null {
+  try {
+    const crudo = window.localStorage.getItem(clave);
+    return crudo ? (JSON.parse(crudo) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function escribirJson(clave: string, valor: unknown | null): void {
+  try {
+    if (valor === null) window.localStorage.removeItem(clave);
+    else window.localStorage.setItem(clave, JSON.stringify(valor));
+  } catch { /* sin almacenamiento */ }
+}
+
+/** Cuándo reservó ESTE aparato su ID actual en el registro de la red (ms), si lo reservó. */
+export function idReservadoEsteAparato(): number | undefined {
+  const r = leerJson<{ canon?: string; ts?: number }>(CLAVE_ID_RESERVADO);
+  if (!r || typeof r.ts !== "number" || r.canon !== idCanonico(idUnicoEsteAparato())) return undefined;
+  return r.ts;
+}
+
+/** ID que espera confirmación por falta de internet, si lo hay. */
+export function idPendienteEsteAparato(): { id: string; sync: string } | null {
+  const p = leerJson<{ id?: string; sync?: string }>(CLAVE_ID_PENDIENTE);
+  return p && typeof p.id === "string" && typeof p.sync === "string" ? { id: p.id, sync: p.sync } : null;
+}
+
+/** Aviso «ese ID se ocupó mientras no había internet: elige otro» (nunca se cambia solo). */
+export function avisoIdEsteAparato(): { id: string; sugerencias: string[] } | null {
+  const a = leerJson<{ id?: string; sugerencias?: string[] }>(CLAVE_ID_AVISO);
+  return a && typeof a.id === "string" ? { id: a.id, sugerencias: Array.isArray(a.sugerencias) ? a.sugerencias : [] } : null;
+}
+
+export function descartarAvisoIdEsteAparato(): void {
+  escribirJson(CLAVE_ID_AVISO, null);
+}
+
+/** Comprobación mientras se escribe. El ID que ya es mío cuenta como libre. */
+export async function comprobarIdLibreEsteAparato(id: string): Promise<EstadoComprobacion> {
+  if (idCanonico(id) === idCanonico(idUnicoEsteAparato()) && idReservadoEsteAparato()) return "libre";
+  return comprobarIdLibre(puertoRegistroIdSupabase(), id);
+}
+
+/**
+ * Guarda el ID de ESTE aparato reservándolo primero. Ocupado o inválido → NO se guarda (la respuesta trae el
+ * motivo y las sugerencias). Sin internet → se guarda «pendiente de confirmar». Nunca lanza.
+ */
+export async function guardarIdUnicoEsteAparato(id: string): Promise<ResultadoReserva> {
+  const sync = neuronDeviceSyncId();
+  if (!sync) {
+    const limpio = limpiarIdAparato(id);
+    return limpio ? { estado: "sin-registro", visible: limpio } : { estado: "invalido", mensaje: "Escribe un ID (de 1 a 40 caracteres)." };
+  }
+  const r = await reservarIdAparato(puertoRegistroIdSupabase(), { id, sync, neurona: resolverAliasEsteMedio() || thisDeviceId() });
+  if (r.estado === "ocupado" || r.estado === "invalido") return r;
+  // Primero lo local y las marcas, luego se publica: la entrada ya lleva `idReservado`.
+  try { window.localStorage.setItem(CLAVE_ID_UNICO_APARATO, r.visible); } catch { /* sin almacenamiento */ }
+  if (r.estado === "reservado") {
+    escribirJson(CLAVE_ID_RESERVADO, { canon: idCanonico(r.visible), ts: Date.now() });
+    escribirJson(CLAVE_ID_PENDIENTE, null);
+    escribirJson(CLAVE_ID_AVISO, null);
+  } else if (r.estado === "pendiente") {
+    escribirJson(CLAVE_ID_PENDIENTE, { id: r.visible, sync });
+  } else {
+    escribirJson(CLAVE_ID_PENDIENTE, null);
+  }
+  await actualizarPerfilEsteAparato({});
+  return r;
+}
+
+/**
+ * Al volver la conexión: reserva lo «pendiente». Si ahora está ocupado deja un AVISO para elegir otro; el ID
+ * guardado no se cambia solo. Nunca lanza.
+ */
+export async function confirmarIdPendienteEsteAparato(): Promise<ConfirmacionPendiente> {
+  if (confirmandoId) return { estado: "aun-pendiente" };
+  confirmandoId = true;
+  try {
+    const p = idPendienteEsteAparato();
+    const r = await confirmarIdPendiente(puertoRegistroIdSupabase(), p ? { ...p, neurona: resolverAliasEsteMedio() || thisDeviceId() } : null);
+    if (r.estado === "confirmado") {
+      escribirJson(CLAVE_ID_PENDIENTE, null);
+      escribirJson(CLAVE_ID_RESERVADO, { canon: idCanonico(r.visible), ts: Date.now() });
+      void escribirMiEntrada(resolverAliasEsteMedio() || thisDeviceId(), "viva");
+    } else if (r.estado === "elegir-otro") {
+      escribirJson(CLAVE_ID_PENDIENTE, null);
+      escribirJson(CLAVE_ID_AVISO, { id: r.visible, sugerencias: r.sugerencias });
+      try { window.dispatchEvent(new CustomEvent(NEURON_EVENT)); } catch { /* sin window */ }
+    }
+    return r;
+  } finally {
+    confirmandoId = false;
+  }
+}
+
+/**
+ * El ID por defecto de un aparato nuevo nace ya único: se reserva el propuesto (base legible + sufijo) y, si
+ * está ocupado, el primero libre de sus sugerencias. Solo si la persona aún no eligió ninguno. Nunca lanza.
+ */
+export async function asegurarIdUnicoEsteAparato(): Promise<void> {
+  try {
+    if (limpiarIdAparato(window.localStorage.getItem(CLAVE_ID_UNICO_APARATO) ?? "")) return;
+    const propuesto = idUnicoEsteAparato();
+    if (!propuesto) return;
+    const r = await guardarIdUnicoEsteAparato(propuesto);
+    if (r.estado !== "ocupado") return;
+    for (const s of r.sugerencias.length ? r.sugerencias : sugerenciasId(propuesto, { semilla: neuronDeviceSyncId() })) {
+      if ((await guardarIdUnicoEsteAparato(s)).estado !== "ocupado") return;
+    }
+  } catch { /* sin almacenamiento o sin red */ }
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("online", () => { if (idPendienteEsteAparato()) void confirmarIdPendienteEsteAparato(); });
 }
 
 /** Renombra ESTE aparato (no la neurona): se guarda aquí y en su entrada de la fila. */
@@ -995,6 +1174,11 @@ async function latirUnaVez(idInicial: string): Promise<{ fallo: FalloConsulta | 
     latidosDesdeFicha += 1;
     const falloFicha = await upsertRemote(fresca);
     fichaPendiente = !!falloFicha; // LLA1112B
+    // (NEU1128B) Un aparato nuevo estrena un ID que ya nace único en la red (una sola vez; si la persona ya eligió, no hace nada).
+    if (!falloFicha && !idUnicoAsegurado) {
+      idUnicoAsegurado = true;
+      void asegurarIdUnicoEsteAparato();
+    }
     return { fallo: falloFicha };
   }
   latidosDesdeFicha += 1;

@@ -15,6 +15,7 @@
  */
 
 import { colorDe, normalizarColor } from "./color-publico";
+import { conflictosDeId, limpiarIdAparato, type ConflictoId } from "./id-unico-red";
 
 export type EstadoSyncAparato = "activa" | "pendiente" | "sin-enlace";
 
@@ -23,6 +24,8 @@ export interface EntradaAparato {
   n?: string;
   /** ID único personalizable del aparato (se muestra como nombre propio junto al apellido de la neurona). */
   idUnico?: string;
+  /** (NEU1128B) Epoch ms en que este aparato reservó su ID único en el registro de la red. Desempata conflictos por la malla. */
+  idReservado?: number;
   /** Color diferenciador del aparato (`#rrggbb`). */
   color?: string;
   /** Huella de hardware de este aparato para distinguir dispositivos del mismo SO. */
@@ -49,6 +52,10 @@ export interface AparatoDeNeurona {
   id: string;
   nombre: string;
   idUnico?: string;
+  /** (NEU1128B) Cuándo reservó su ID en el registro de la red (ms), si lo reservó. */
+  idReservado?: number;
+  /** (NEU1128B) Desde cuándo está vinculado a su neurona (ms). */
+  desde?: number;
   color?: string;
   huella?: string;
   syncEstado?: EstadoSyncAparato;
@@ -80,8 +87,9 @@ export function leerMapaAparatos(capabilities: unknown): MapaAparatos {
       const e: EntradaAparato = { ts };
       const n = texto(o.n);
       if (n) e.n = n;
-      const idUnico = texto(o.idUnico, 40);
+      const idUnico = typeof o.idUnico === "string" ? limpiarIdAparato(o.idUnico) : "";
       if (idUnico) e.idUnico = idUnico;
+      if (typeof o.idReservado === "number" && Number.isFinite(o.idReservado) && o.idReservado > 0) e.idReservado = o.idReservado;
       const color = normalizarColor(o.color);
       if (color) e.color = color;
       const huella = texto(o.huella, 80);
@@ -144,6 +152,8 @@ export function aparatosDe(capabilities: unknown): AparatoDeNeurona[] {
       id,
       nombre: e.n || nombreAparatoPorDefecto(e),
       ...(e.idUnico ? { idUnico: e.idUnico } : {}),
+      ...(e.idReservado ? { idReservado: e.idReservado } : {}),
+      ...(e.desde ? { desde: e.desde } : {}),
       ...(e.color ? { color: e.color } : {}),
       ...(e.huella ? { huella: e.huella } : {}),
       ...(e.syncEstado ? { syncEstado: e.syncEstado } : {}),
@@ -166,6 +176,8 @@ export function entradaViva(
   d: {
     nombre?: string;
     idUnico?: string;
+    /** (NEU1128B) Cuándo reservó el ID en el registro de la red (ms). */
+    idReservado?: number;
     color?: string;
     huella?: string;
     syncEstado?: EstadoSyncAparato;
@@ -182,8 +194,11 @@ export function entradaViva(
   e.desde = typeof d.desde === "number" && Number.isFinite(d.desde) && d.desde > 0 && d.desde <= ahora ? d.desde : ahora;
   const n = texto(d.nombre);
   if (n) e.n = n;
-  const idUnico = texto(d.idUnico, 40);
-  if (idUnico) e.idUnico = idUnico;
+  const idUnico = typeof d.idUnico === "string" ? limpiarIdAparato(d.idUnico) : "";
+  if (idUnico) {
+    e.idUnico = idUnico;
+    if (typeof d.idReservado === "number" && Number.isFinite(d.idReservado) && d.idReservado > 0) e.idReservado = d.idReservado;
+  }
   const color = normalizarColor(d.color);
   if (color) e.color = color;
   const huella = texto(d.huella, 80);
@@ -215,6 +230,16 @@ export function idUnicoPorDefecto(aparato: Pick<AparatoDeNeurona, "id" | "nombre
     .slice(0, 18) || "aparato";
   const sufijo = aparato.id.replace(/[^a-z0-9]/gi, "").slice(0, 4).toLowerCase() || "0001";
   return `${base}-${sufijo}`;
+}
+
+/**
+ * (NEU1128B) Conflictos de ID único entre aparatos enlazados (por la malla, sin internet): clave = id del aparato.
+ * Solo aviso; nadie se renombra. Gana quien reservó antes, si no el vinculado antes. Pura.
+ */
+export function conflictosEntreAparatos(aparatos: readonly AparatoDeNeurona[]): Record<string, ConflictoId> {
+  return conflictosDeId(
+    (aparatos ?? []).map((a) => ({ sync: a.id, idUnico: a.idUnico, desde: a.desde, reservadoEn: a.idReservado })),
+  );
 }
 
 /** Estado de sincronización de un aparato respecto a su neurona. Pura. */

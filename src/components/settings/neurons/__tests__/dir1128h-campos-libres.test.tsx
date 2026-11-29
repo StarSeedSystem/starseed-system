@@ -17,6 +17,12 @@ vi.mock("@/lib/neurons/neurons", () => ({
   cambiarNeuronaDeEsteAparato: mover,
   nombreEsteAparato: () => "Tableta de Maggasukha",
   idUnicoEsteAparato: () => "tableta-e0b9",
+  idReservadoEsteAparato: () => undefined,
+  comprobarIdLibreEsteAparato: async () => "desconocido",
+  guardarIdUnicoEsteAparato: async (id: string) => {
+    window.localStorage.setItem("starseed.aparato.id-unico.v1", id);
+    return { estado: "reservado", visible: id };
+  },
   colorEsteAparato: () => "#0091ff",
   resolverAliasEsteMedio: () => TABLET,
   thisDeviceId: () => TABLET,

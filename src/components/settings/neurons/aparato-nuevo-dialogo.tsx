@@ -21,12 +21,16 @@ import {
   NEURON_EVENT,
   cambiarNeuronaDeEsteAparato,
   colorEsteAparato,
+  guardarIdUnicoEsteAparato,
+  idReservadoEsteAparato,
   idUnicoEsteAparato,
   listNeurons,
   nombreEsteAparato,
   resolverAliasEsteMedio,
   thisDeviceId,
 } from "@/lib/neurons/neurons";
+import { idCanonico } from "@/lib/neurons/id-unico-red";
+import { useComprobacionId, type ComprobacionId } from "./use-comprobacion-id";
 import { neuronDeviceSyncId } from "@/lib/network/identidad-dispositivo";
 import { normalizarColor } from "@/lib/neurons/color-publico";
 import { SelectorColorAparato } from "@/components/neurons/selector-color-aparato";
@@ -81,6 +85,35 @@ export function nombrePropuesto(nombreAparato: string | null | undefined): strin
   return t || "Neurona nueva";
 }
 
+/** (NEU1128B) Estado del ID único bajo su campo: libre / ocupado / comprobando, con sugerencias que se pulsan. */
+function EstadoIdUnico({ c, rechazado, onElegir }: { c: ComprobacionId; rechazado: { sugerencias: string[] } | null; onElegir: (id: string) => void }) {
+  const sugerencias = rechazado?.sugerencias ?? c.sugerencias;
+  const ocupadoYa = rechazado !== null || c.estado === "ocupado";
+  return (
+    <span role="status" aria-live="polite" className="block min-h-4 text-[11px]">
+      {ocupadoYa ? (
+        <span className="text-destructive">Ese ID ya lo usa otro aparato de la red</span>
+      ) : c.estado === "libre" ? (
+        <span className="text-emerald-500">{c.mensaje}</span>
+      ) : c.estado === "invalido" ? (
+        <span className="text-amber-500">{c.mensaje}</span>
+      ) : c.estado === "comprobando" ? (
+        <span>{c.mensaje}</span>
+      ) : null}
+      {sugerencias.length > 0 && (
+        <span className="ml-1">
+          Prueba:{" "}
+          {sugerencias.map((s) => (
+            <button key={s} type="button" onClick={() => onElegir(s)} className="mr-1 cursor-pointer font-mono underline transition-colors duration-200 hover:text-foreground">
+              {s}
+            </button>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function AparatoNuevoDialogo({ revision, version }: AparatoNuevoDialogoProps = {}) {
   const [lista, setLista] = useState<NeuronaParaElegir[]>([]);
   const [modelo, setModelo] = useState<string | null>(null);
@@ -94,6 +127,10 @@ export function AparatoNuevoDialogo({ revision, version }: AparatoNuevoDialogoPr
   const [revisionCalculada, setRevisionCalculada] = useState<RevisionIdentidad | null>(null);
   const [nombreNuevaCompartida, setNombreNuevaCompartida] = useState(revision?.nombrePropuesto ?? "");
   const [idUnicoLocal, setIdUnicoLocal] = useState("");
+  // (NEU1128B) El ID es único en toda la red: se comprueba al escribir y se reserva antes de guardarlo.
+  const [idRechazado, setIdRechazado] = useState<{ sugerencias: string[] } | null>(null);
+  const idDistinto = idUnicoLocal.trim() !== "" && !(idReservadoEsteAparato() && idCanonico(idUnicoLocal) === idCanonico(idUnicoEsteAparato()));
+  const comprobacionId = useComprobacionId(idUnicoLocal, idDistinto, neuronDeviceSyncId());
   const [colorLocal, setColorLocal] = useState("");
   const [cerrada, setCerrada] = useState(false);
   // (DIR1128H) Las propuestas se siembran UNA sola vez. Antes `cargar` dependía del ID y del color: al vaciar el ID
@@ -165,20 +202,41 @@ export function AparatoNuevoDialogo({ revision, version }: AparatoNuevoDialogoPr
   const yaVista = rev ? fueVista(rev, ver) || fueVista(rev, ver, true) : false;
   const mostrarCompartida = Boolean(rev) && !yaVista && !cerrada;
 
-  const persistirPerfilLocal = () => {
+  /** Guarda el ID (reservándolo primero) y el color. `false` si el ID está ocupado o no vale: no se sigue. */
+  const persistirPerfilLocal = async (): Promise<boolean> => {
+    setIdRechazado(null);
+    const id = idUnicoLocal.trim();
+    if (id && idDistinto) {
+      const r = await guardarIdUnicoEsteAparato(id);
+      if (r.estado === "ocupado") {
+        setIdRechazado({ sugerencias: r.sugerencias });
+        return false;
+      }
+      if (r.estado === "invalido") {
+        setMensaje(r.mensaje);
+        return false;
+      }
+    }
     try {
-      const id = idUnicoLocal.trim().slice(0, 40);
-      if (id) window.localStorage.setItem("starseed.aparato.id-unico.v1", id);
       const c = normalizarColor(colorLocal);
       if (c) window.localStorage.setItem("starseed.aparato.color.v1", c);
     } catch { /* sin almacenamiento */ }
+    return true;
+  };
+
+  const alEscribirId = (valor: string) => {
+    setIdUnicoLocal(valor);
+    setIdRechazado(null);
   };
 
   async function crearPropia() {
     const nombre = (nombreNuevaCompartida.trim() || rev?.nombrePropuesto || "").trim();
     setOcupado(true);
     setMensaje("");
-    persistirPerfilLocal();
+    if (!(await persistirPerfilLocal())) {
+      setOcupado(false);
+      return;
+    }
     const r = await cambiarNeuronaDeEsteAparato(null, nombre);
     setOcupado(false);
     setCaminoCompartida("");
@@ -233,7 +291,10 @@ export function AparatoNuevoDialogo({ revision, version }: AparatoNuevoDialogoPr
   async function mover(destino: string | null, nombreNuevaNeurona?: string) {
     setOcupado(true);
     setMensaje("");
-    persistirPerfilLocal();
+    if (!(await persistirPerfilLocal())) {
+      setOcupado(false);
+      return;
+    }
     const r = await cambiarNeuronaDeEsteAparato(destino, nombreNuevaNeurona);
     setOcupado(false);
     setCamino("");
@@ -282,12 +343,13 @@ export function AparatoNuevoDialogo({ revision, version }: AparatoNuevoDialogoPr
                 <span className="block">ID único de este aparato</span>
                 <Input
                   value={idUnicoLocal}
-                  maxLength={40}
-                  onChange={(e) => setIdUnicoLocal(e.target.value)}
+                  maxLength={80}
+                  onChange={(e) => alEscribirId(e.target.value)}
                   aria-label="ID único de este aparato"
                   placeholder="ID único del aparato"
                   className="h-9 w-full"
                 />
+                <EstadoIdUnico c={comprobacionId} rechazado={idRechazado} onElegir={alEscribirId} />
               </label>
             </div>
             <div className="space-y-1 text-[11px] text-muted-foreground">
@@ -365,14 +427,17 @@ export function AparatoNuevoDialogo({ revision, version }: AparatoNuevoDialogoPr
               aria-label="Nombre de la neurona nueva"
               className="h-8 max-w-xs"
             />
-            <Input
-              value={idUnicoLocal}
-              maxLength={40}
-              onChange={(e) => setIdUnicoLocal(e.target.value)}
-              placeholder="ID único del aparato"
-              aria-label="ID único del aparato nuevo"
-              className="h-8 max-w-[11rem]"
-            />
+            <div className="flex flex-col">
+              <Input
+                value={idUnicoLocal}
+                maxLength={80}
+                onChange={(e) => alEscribirId(e.target.value)}
+                placeholder="ID único del aparato"
+                aria-label="ID único del aparato nuevo"
+                className="h-8 max-w-[11rem]"
+              />
+              <EstadoIdUnico c={comprobacionId} rechazado={idRechazado} onElegir={alEscribirId} />
+            </div>
             <SelectorColorAparato valor={colorLocal} alCambiar={setColorLocal} etiqueta="Color del aparato nuevo" />
             <Button type="submit" size="sm" className="cursor-pointer" disabled={ocupado || !nombreNueva.trim()}>
               Crear y usar en este aparato
