@@ -98,5 +98,18 @@ if ! getent group starseed >/dev/null 2>&1; then
     groupadd -r starseed 2>/dev/null || aviso "No se pudo crear el grupo 'starseed'."
 fi
 
+# Autenticacion de quien llama: solo el usuario de la sesion de StarSeed OS debe
+# poder invocar el ayudante. Si el instalador conoce al usuario que lo lanzo
+# (SUDO_USER), se le anade al grupo. Si no, se avisa con la orden exacta.
+if [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ] && id -u "${SUDO_USER}" >/dev/null 2>&1; then
+    if usermod -aG starseed "${SUDO_USER}" 2>/dev/null; then
+        msg "Usuario de la sesion '${SUDO_USER}' anadido al grupo 'starseed'."
+    else
+        aviso "No se pudo anadir '${SUDO_USER}' al grupo 'starseed': use 'usermod -aG starseed ${SUDO_USER}'."
+    fi
+else
+    aviso "Anada al usuario de la sesion al grupo 'starseed' para invocar el ayudante: usermod -aG starseed <usuario>."
+fi
+
 msg "postinst completado: ayudante y regla listos, pero INACTIVOS hasta que su dueño encienda el permiso."
 exit 0
