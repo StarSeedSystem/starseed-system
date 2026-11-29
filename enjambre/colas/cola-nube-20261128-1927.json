@@ -1,0 +1,53 @@
+{
+ "ola": "nube-20261128",
+ "tareas": [
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 74,
+   "id": "NOM1125A-d5",
+   "titulo": "Maggasukha en vez de «Alex» en la interfaz de Genesis, MetaGenesis y Astraura (parte 5 de 5)",
+   "archivos": [
+    "src/components/settings/neurons/aparato-en-neurona.tsx"
+   ],
+   "depende": [],
+   "prompt": "Petición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota. En la interfaz: etiquetas como «Requiere Alex», «Necesitan a Alex», «Alex (tú)», «Lo envía Alex», «Mac de Alex», «la decide Alex», el remitente por defecto «Alex · StarSeed OS» y las citas de las pistas (hint='Alex: \"…\"'). Si un valor como «aviso: decide Alex» lo produce un script de scripts/puente, acepta los dos textos al comparar. Pruebas con vitest de lo que cambie.\n\n## PARTE 5 DE 5 (la dirección dividió NOM1125A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/settings/neurons/aparato-en-neurona.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NOM1125A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "NOM1125A-d4"
+   ]
+  },
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 72,
+   "titulo": "Maggasukha en vez de «Alex» en los textos de la dirección (3/6) (parte 3 de 6) · lo que faltó: scripts/puente/director_presidente.py",
+   "archivos": [
+    "scripts/puente/director_presidente.py"
+   ],
+   "depende": [],
+   "segundos": 1,
+   "t": "2026-11-28 13:57:21",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 1,
+   "id": "NOM1125D-d3bs",
+   "prompt": "SEGUIMIENTO de NOM1125D-d3b, que ya está integrada (sha f77b96924713). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: scripts/puente/director_presidente.py.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Maggasukha en vez de «Alex» en los textos de la dirección (3/6) (parte 3 de 6)\n\n--- encargo original, como contexto ---\nPetición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota.\n\n## PARTE 3 DE 6 (la dirección dividió NOM1125D: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/director_presidente.py, scripts/puente/test_director_presidente.py, scripts/puente/escalada_motores.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: scripts/puente/director_presidente.py, scripts/puente/test_director_presidente.py, scripts/puente/escalada_motores.py no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol",
+   "origen": "seguimiento de alcance parcial",
+   "dependencias_ya_en_main": [
+    "NOM1125D-d2"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1128-161009.json": [
+   "NOM1125D-d3bs",
+   "NOM1125A-d5"
+  ]
+ }
+}
