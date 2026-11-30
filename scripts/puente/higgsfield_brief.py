@@ -15,13 +15,16 @@ Aprendizaje: guarda en ~/.starseed/produccion/higgsfield/biblioteca.json cada pr
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
+import subprocess
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -427,6 +430,170 @@ def obtener_coste_catalogo(pieza: PiezaVideo, modelo: str | None = None) -> int:
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# PROPUESTAS DE CALIDAD (HGF1129C): órdenes reales, coste cotizado y puerta
+# ──────────────────────────────────────────────────────────────────────────────
+
+MODELO_BORRADOR = {"job_type": "seedance_2_0_mini", "resolucion": "720p", "gasta": True}
+MODELO_FINAL = {"job_type": "magi_2", "resolucion": "1080p", "gasta": True}
+MODELO_PREMIUM = {"job_type": "cinema_studio_4_0", "resolucion": "1080p", "gasta": True}
+ETAPAS_ANTES_DE_GASTAR = (1, 2, 3, 4, 5)
+NOMBRES_ETAPA = {
+    0: "Idea", 1: "Guion profesional", 2: "Storyboard", 3: "Plan de escenas",
+    4: "Bocetos en Blender local", 5: "Referencias y assets",
+    6: "Aprobación", 7: "Higgsfield", 8: "Montaje",
+}
+ESTADOS_VIGENTES = frozenset({"pendiente", "en revisión", "en revision", "aprobada", "rechazada", "integrada"})
+
+
+def _argv(orden: Any) -> list[str]:
+    """Normaliza una orden a argv (lista o cadena con espacios)."""
+    if isinstance(orden, (list, tuple)):
+        return [str(x) for x in orden]
+    return str(orden or "").split()
+
+
+def sha256_orden(orden: Any) -> str:
+    """sha256 del argv normalizado: mismo contrato que higgsfield_aprobado.hash_comando."""
+    crudo = json.dumps(_argv(orden), ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(crudo.encode("utf-8")).hexdigest()
+
+
+def clave_propuesta(propuesta: dict) -> tuple[str, str, str]:
+    """Clave de deduplicación: (proyecto, pieza, sha256 de la orden exacta)."""
+    p = propuesta or {}
+    pieza = " ".join(str(p.get("pieza") or "pieza visual").split())
+    return (str(p.get("proyecto") or ""), pieza, sha256_orden(p.get("comando") or []))
+
+
+def orden_valida(orden: Any) -> bool:
+    """Solo `higgsfield generate create <job_type> --prompt … --duration N` es real."""
+    partes = _argv(orden)
+    if len(partes) < 5 or partes[:3] != ["higgsfield", "generate", "create"]:
+        return False
+    return "--prompt" in partes and "--duration" in partes
+
+
+def comando_create(job_type: str, prompt: str, duration: int, resolucion: str | None = None,
+                   imagen: str | None = None) -> list[str]:
+    """Orden real de generación (nunca se ejecuta en las pruebas)."""
+    partes = ["higgsfield", "generate", "create", str(job_type),
+              "--prompt", " ".join(str(prompt or "").split()), "--duration", str(int(duration))]
+    if resolucion:
+        partes += ["--resolution", str(resolucion)]
+    if imagen:
+        partes += ["--image", str(imagen)]
+    return partes
+
+
+def comando_cost(orden: Any) -> list[str]:
+    """La misma orden, con `cost` en lugar de `create`: cotiza sin gastar."""
+    partes = _argv(orden)
+    if len(partes) > 2 and partes[1] == "generate" and partes[2] == "create":
+        partes[2] = "cost"
+    return partes
+
+
+def _numero(valor: Any) -> float | None:
+    try:
+        numero = float(str(valor).replace(",", "."))
+    except (TypeError, ValueError):
+        return None
+    return numero if numero > 0 else None
+
+
+def _creditos_de_salida(salida: Any) -> float | None:
+    """Extrae los créditos de la salida de `generate cost` (JSON o texto)."""
+    if isinstance(salida, dict):
+        for clave in ("creditos", "credits", "creditos_estimados", "costo", "coste", "cost",
+                      "estimated_cost", "estimated_credits", "total"):
+            if clave in salida:
+                numero = _numero(salida[clave])
+                if numero is not None:
+                    return numero
+        for valor in salida.values():
+            if isinstance(valor, (dict, list)):
+                numero = _creditos_de_salida(valor)
+                if numero is not None:
+                    return numero
+        return None
+    if isinstance(salida, (int, float)) and not isinstance(salida, bool):
+        return _numero(salida)
+    texto = str(salida or "").strip()
+    if not texto:
+        return None
+    try:
+        datos = json.loads(texto)
+    except ValueError:
+        datos = None
+    if isinstance(datos, (dict, list, int, float)):
+        numero = _creditos_de_salida(datos)
+        if numero is not None:
+            return numero
+    coincidencia = re.search(r"(-?\d+(?:[.,]\d+)?)\s*(?:cr[eé]ditos?|credits?)", texto, re.I)
+    return _numero(coincidencia.group(1)) if coincidencia else None
+
+
+def cotizar_creditos(orden: Any, ejecutar: Any = None) -> float | None:
+    """Créditos según `higgsfield generate cost`; None si no se puede cotizar."""
+    comando = comando_cost(orden)
+    if ejecutar is None:
+        try:
+            resultado = subprocess.run(comando, capture_output=True, text=True, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if resultado.returncode != 0:
+            return None
+        return _creditos_de_salida(resultado.stdout or resultado.stderr)
+    try:
+        resultado: Any = ejecutar(comando)
+    except Exception:
+        return None
+    if isinstance(resultado, tuple):
+        resultado = resultado[1] if len(resultado) > 1 else resultado[0]
+    if hasattr(resultado, "returncode"):
+        if resultado.returncode != 0:
+            return None
+        return _creditos_de_salida(getattr(resultado, "stdout", "") or getattr(resultado, "stderr", ""))
+    return _creditos_de_salida(resultado)
+
+
+def etapas_aprobadas(paquete: Any) -> set[int]:
+    """Números de etapa con estado «aprobado» en un paquete.json."""
+    etapas = (paquete or {}).get("etapas") or {}
+    aprobadas: set[int] = set()
+    if isinstance(etapas, dict):
+        for numero, info in etapas.items():
+            if isinstance(info, dict) and info.get("estado") == "aprobado":
+                try:
+                    aprobadas.add(int(numero))
+                except (TypeError, ValueError):
+                    continue
+    return aprobadas
+
+
+def paquete_permite_gasto(paquete: Any) -> bool:
+    """PUERTA: solo se propone gasto con las etapas 1 a 5 aprobadas por una persona."""
+    return all(numero in etapas_aprobadas(paquete) for numero in ETAPAS_ANTES_DE_GASTAR)
+
+
+def siguiente_paso_flujo(paquete: Any) -> dict[str, Any]:
+    """La primera etapa no aprobada; cuando la puerta está cerrada, no gasta."""
+    aprobadas = etapas_aprobadas(paquete)
+    numero = next((n for n in range(9) if n not in aprobadas), 8)
+    return {"etapa": numero, "nombre": NOMBRES_ETAPA[numero], "gasta": False}
+
+
+def modelo_para_plano(escena: dict, motivo_premium: str | None = None) -> dict[str, Any]:
+    """Modelo por plano (§4): borrador barato solo si hace falta, MAGI-2 final, premium con motivo."""
+    escena = escena or {}
+    if motivo_premium:
+        return dict(MODELO_PREMIUM, motivo=motivo_premium)
+    if escena.get("requiere_borrador") or escena.get("movimiento_dudoso"):
+        return dict(MODELO_BORRADOR, motivo="Borrador 720p barato para comprobar el movimiento")
+    return dict(MODELO_FINAL, motivo="Plano final MAGI-2 1080p desde el fotograma de Blender")
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # CONSTRUCTOR DE BRIEFS
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -454,7 +621,7 @@ class HiggsfieldBriefBuilder:
         "Calidad cinematográfica: 30fps, H.264, color grading Mi lidio (entonaición justa) si hay audio.",
     ]
 
-    def __init__(self, proveedor_coste: callable | None = None):
+    def __init__(self, proveedor_coste: Callable[[PiezaVideo], int] | None = None):
         """
         Inicializa el builder.
 

@@ -19,6 +19,19 @@ from scripts.puente.higgsfield_brief import (
     TokensDiseno,
     estimar_creditos,
     cargar_tokens_desde_archivo,
+    MODELO_BORRADOR,
+    MODELO_FINAL,
+    MODELO_PREMIUM,
+    clave_propuesta,
+    comando_cost,
+    comando_create,
+    cotizar_creditos,
+    etapas_aprobadas,
+    modelo_para_plano,
+    orden_valida,
+    paquete_permite_gasto,
+    sha256_orden,
+    siguiente_paso_flujo,
 )
 
 
@@ -454,6 +467,73 @@ class TestIntegracionCatalogo:
             assert brief.creditos_estimados == 75
             assert mock_catalogo.called
             assert mock_catalogo.call_count == 1
+
+
+class TestPropuestasDeCalidad:
+    """HGF1129C · órdenes reales, cotización, deduplicación y puerta del paquete."""
+
+    def test_orden_real_usa_generate_create(self):
+        orden = comando_create("magi_2", "plano de prueba", 5, "1080p", "/tmp/inicio.png")
+        assert orden[:4] == ["higgsfield", "generate", "create", "magi_2"]
+        assert "--prompt" in orden and "--duration" in orden
+        assert orden[orden.index("--duration") + 1] == "5"
+        assert orden[orden.index("--resolution") + 1] == "1080p"
+        assert orden[orden.index("--image") + 1] == "/tmp/inicio.png"
+        assert orden_valida(orden)
+        assert not orden_valida(["higgsfield", "generate", "seedance_2_0", "--duration", "5"])
+
+    def test_coste_lleva_los_mismos_argumentos(self):
+        orden = comando_create("magi_2", "plano de prueba", 5, "1080p")
+        coste = comando_cost(orden)
+        assert coste[:3] == ["higgsfield", "generate", "cost"]
+        assert coste[3:] == orden[3:]
+
+    def test_cotizar_lee_json_y_texto_sin_gastar(self):
+        orden = comando_create("magi_2", "plano", 5, "1080p")
+        assert cotizar_creditos(orden, lambda _c: '{"creditos": 12.5}') == 12.5
+        assert cotizar_creditos(orden, lambda _c: "Coste estimado: 12,5 créditos") == 12.5
+        assert cotizar_creditos(orden, lambda _c: "") is None
+        assert cotizar_creditos(orden, lambda _c: (_ for _ in ()).throw(OSError("sin CLI"))) is None
+
+    def test_cotizacion_usa_la_orden_exacta(self):
+        vistas = []
+        orden = comando_create("magi_2", "plano", 5, "1080p")
+        cotizar_creditos(orden, lambda comando: vistas.append(comando) or "10 credits")
+        assert vistas == [comando_cost(orden)]
+
+    def test_deduplica_por_proyecto_pieza_y_sha256(self):
+        orden = comando_create("magi_2", "plano", 5, "1080p")
+        a = {"proyecto": "paz", "pieza": "  plano   uno ", "comando": orden}
+        b = {"proyecto": "paz", "pieza": "plano uno", "comando": list(orden)}
+        c = {"proyecto": "paz", "pieza": "plano uno",
+             "comando": comando_create("magi_2", "plano", 10, "1080p")}
+        assert clave_propuesta(a) == clave_propuesta(b)
+        assert clave_propuesta(a) != clave_propuesta(c)
+        assert sha256_orden(orden) == sha256_orden(list(orden))
+
+    def test_puerta_exige_etapas_1_a_5_aprobadas(self):
+        paquete = {"etapas": {str(n): {"estado": "aprobado"} for n in range(0, 5)}}
+        assert etapas_aprobadas(paquete) == {0, 1, 2, 3, 4}
+        assert not paquete_permite_gasto(paquete)
+        assert siguiente_paso_flujo(paquete)["etapa"] == 5
+        assert siguiente_paso_flujo(paquete)["gasta"] is False
+        paquete["etapas"]["5"] = {"estado": "aprobado"}
+        assert paquete_permite_gasto(paquete)
+        assert siguiente_paso_flujo(paquete)["etapa"] == 6
+
+    def test_sin_paquete_el_siguiente_paso_es_la_idea(self):
+        assert not paquete_permite_gasto(None)
+        assert siguiente_paso_flujo(None) == {"etapa": 0, "nombre": "Idea", "gasta": False}
+
+    def test_modelo_por_plano_final_borrador_y_premium(self):
+        final = modelo_para_plano({})
+        assert final["job_type"] == MODELO_FINAL["job_type"] == "magi_2"
+        borrador = modelo_para_plano({"movimiento_dudoso": True})
+        assert borrador["job_type"] == MODELO_BORRADOR["job_type"]
+        assert borrador["resolucion"] == "720p"
+        premium = modelo_para_plano({}, "Plano clave con detalle imposible")
+        assert premium["job_type"] == MODELO_PREMIUM["job_type"]
+        assert premium["motivo"] == "Plano clave con detalle imposible"
 
 
 if __name__ == "__main__":
