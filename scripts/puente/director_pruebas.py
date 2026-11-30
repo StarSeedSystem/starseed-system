@@ -200,24 +200,28 @@ class Medios:
         return self.gh_json(["run", "list", "--workflow", FLUJO, "--limit", "8", "--json", PAQUETES])
 
     def ci_tauri_estado(self, sha):
-        """Comprueba el CI (ci.yml) para un sha: (tauri_rojo, sin_ci).
+        """Comprueba el CI (ci.yml) para un sha: (tauri_rojo, sin_ci, android_rojo, run_url).
         tauri_rojo = True si algún job 'Tauri · cargo check' terminó en failure.
-        sin_ci = True si no hay runs de CI para ese sha."""
+        android_rojo = True si específicamente el job Android terminó en failure.
+        sin_ci = True si no hay runs de CI para ese sha.
+        run_url = URL del run de CI para incluir en mensajes."""
         runs = self.gh_json(["api", "repos/%s/actions/workflows/ci.yml/runs?head_sha=%s&per_page=5" % (REPO, sha)])
         if not isinstance(runs, dict):
-            return False, True
+            return False, True, False, None
         workflow_runs = runs.get("workflow_runs") or []
         if not workflow_runs:
-            return False, True
+            return False, True, False, None
         run = sorted(workflow_runs, key=lambda r: r.get("created_at") or "")[-1]
         run_id = run.get("id")
+        run_url = run.get("html_url") or "https://github.com/%s/actions/runs/%s" % (REPO, run_id)
         if not run_id:
-            return False, True
+            return False, True, False, run_url
         jobs_resp = self.gh_json(["api", "repos/%s/actions/runs/%s/jobs?filter=latest&per_page=50" % (REPO, run_id)])
         if not isinstance(jobs_resp, dict):
-            return False, False
+            return False, False, False, run_url
         jobs = jobs_resp.get("jobs") or []
         tauri_rojo = False
+        android_rojo = False
         for j in jobs:
             if not isinstance(j, dict):
                 continue
@@ -225,8 +229,10 @@ class Medios:
             conclusion = j.get("conclusion")
             if conclusion == "failure" and "Tauri · cargo check" in nombre:
                 tauri_rojo = True
+                if "android" in nombre.lower():
+                    android_rojo = True
                 break
-        return tauri_rojo, False
+        return tauri_rojo, False, android_rojo, run_url
 
     def run(self, run_id):
         return self.gh_json(["run", "view", str(int(run_id)), "--json", PAQUETES + ",jobs,url"])
@@ -501,9 +507,11 @@ def _atender(m, est, nombre, pet, ahora):
             hechos["sha_en_main"] = m.git_en_main(pet["sha"])
             # NAT1129C: comprobar CI de Tauri · cargo check antes de compilar (solo si sha NO está en main y salvo --forzar)
             if not hechos["sha_en_main"] and not pet.get("forzar"):
-                tauri_rojo, sin_ci = m.ci_tauri_estado(pet["sha"])
+                tauri_rojo, sin_ci, android_rojo, run_url = m.ci_tauri_estado(pet["sha"])
                 hechos["ci_tauri_rojo"] = tauri_rojo
                 hechos["ci_sin"] = sin_ci
+                hechos["ci_tauri_android_rojo"] = android_rojo
+                hechos["ci_tauri_run_url"] = run_url
         else:
             hechos["sha_en_main"] = None
         dec, motivo, extra = D.decidir_compilar(est, pet, hechos, ahora)

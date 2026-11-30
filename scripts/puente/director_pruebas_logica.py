@@ -278,7 +278,7 @@ def evaluar_run(run, jobs, manifiestos, version, ahora, publicado_por_director):
 
 def decidir_compilar(estado, pet, hechos, ahora):
     """PURA. hechos = {head: 40hex|None, sha_en_main: bool|None, run_vivo: texto|None,
-    ci_tauri_rojo: bool, ci_sin: bool, forzar: bool}.
+    ci_tauri_rojo: bool, ci_sin: bool, forzar: bool, ci_tauri_android_rojo: bool, ci_tauri_run_url: str|None}.
     → ('lanzar'|'esperar'|'rechazar', motivo, extra). Una sola prueba compila a la vez; solo se construye la última."""
     if vivo(estado["en_curso"]):
         n = estado["en_curso"].get("numero")
@@ -293,6 +293,9 @@ def decidir_compilar(estado, pet, hechos, ahora):
         return "lanzar", "el commit %s ya está en main (cabeza %s)" % (pet["sha"][:10], (hechos.get("head") or "?")[:10]), {"sha": pet["sha"]}
     # NAT1129C: verificar CI de Tauri · cargo check antes de compilar (solo si sha NO está en main)
     if not pet.get("forzar"):
+        if hechos.get("ci_tauri_android_rojo"):
+            run_url = hechos.get("ci_tauri_run_url") or "https://github.com/StarSeedSystem/starseed-system/actions"
+            return "rechazar", "lo nativo no compila para Android en %s: %s" % (pet["sha"][:10], run_url), None
         if hechos.get("ci_tauri_rojo"):
             return "rechazar", "el CI de %s tiene Tauri · cargo check en rojo; usa --forzar para saltar" % pet["sha"][:10], None
         if hechos.get("ci_sin"):

@@ -106,11 +106,12 @@ class Falso(DP.Medios):
         return None
 
     def ci_tauri_estado(self, sha):
-        """Mock para NAT1129C: devuelve (tauri_rojo, sin_ci) para un sha."""
+        """Mock para NAT1129C: devuelve (tauri_rojo, sin_ci, android_rojo, run_url) para un sha."""
         self.red += 1
-        ci = self.ci_runs.get(sha, {"tauri_rojo": False, "sin_ci": False})
+        ci = self.ci_runs.get(sha, {"tauri_rojo": False, "sin_ci": False, "android_rojo": False})
         self._ultimo_ci = ci
-        return ci["tauri_rojo"], ci["sin_ci"]
+        run_url = "https://github.com/StarSeedSystem/starseed-system/actions/runs/123"
+        return ci["tauri_rojo"], ci["sin_ci"], ci.get("android_rojo", False), run_url
 
     def lanzar(self, nota=None):
         self.red += 1
