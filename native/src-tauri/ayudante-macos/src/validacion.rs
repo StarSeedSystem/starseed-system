@@ -16,18 +16,31 @@ pub struct CredencialesCliente {
 
 /// Obtiene las credenciales del peer conectado al socket (macOS).
 pub fn validar_cliente<S: AsFd>(stream: &S) -> Result<CredencialesCliente, Box<dyn std::error::Error>> {
-    // En macOS usamos LocalPeerCred (XuCred con uid/gid) y LocalPeerPid (pid)
-    // getsockopt en nix 0.28 toma una referencia a algo que implemente AsFd
-    let cred: nix::sys::socket::sockopt::LocalPeerCred = getsockopt(stream, LocalPeerCred)?;
-    let pid: u32 = getsockopt(stream, LocalPeerPid)?;
+    // En macOS usamos LocalPeerCred (devuelve un XuCred) y LocalPeerPid (devuelve
+    // un libc::c_int). getsockopt en nix 0.28 toma una referencia a algo que
+    // implemente AsFd.
+    let cred: nix::sys::socket::XuCred = getsockopt(stream, LocalPeerCred)?;
+    let pid_crudo: libc::c_int = getsockopt(stream, LocalPeerPid)?;
 
-    let uid = cred.cr_uid;
-    let gid = cred.cr_gid;
+    // XuCred expone el uid como método y los gid como lista (el primero es el
+    // gid efectivo); no tiene campo cr_gid.
+    let uid = cred.uid();
+    let gid = *cred
+        .groups()
+        .first()
+        .ok_or("El peer no informó ningún gid efectivo")?;
+
+    // LocalPeerPid puede venir negativo; convertir con comprobación, nunca con
+    // `as`, para no truncar en silencio.
+    let pid = convertir_pid(pid_crudo)
+        .ok_or("PID del cliente fuera de rango")?;
 
     debug!("Credenciales del cliente (LocalPeerCred): UID={}, GID={}, PID={}", uid, gid, pid);
 
-    // Verificación alternativa con getpeereid (devuelve uid, gid)
+    // Verificación alternativa con getpeereid (devuelve newtypes Uid/Gid)
     if let Ok((uid_peereid, gid_peereid)) = getpeereid(stream) {
+        let uid_peereid = uid_peereid.as_raw();
+        let gid_peereid = gid_peereid.as_raw();
         debug!("Credenciales del cliente (getpeereid): UID={}, GID={}", uid_peereid, gid_peereid);
         // Usar getpeereid como fuente de verdad para uid/gid si difiere
         if uid_peereid != uid || gid_peereid != gid {
@@ -40,7 +53,7 @@ pub fn validar_cliente<S: AsFd>(stream: &S) -> Result<CredencialesCliente, Box<d
 
     // El ayudante corre como root, así que el cliente puede ser cualquier usuario
     // Pero validamos que el PID existe y es un proceso válido
-    if pid <= 0 {
+    if pid == 0 {
         warn!("PID inválido del cliente: {}", pid);
         return Err("PID inválido".into());
     }
@@ -79,6 +92,12 @@ pub fn credenciales_aceptables(uid: u32, pid: u32) -> bool {
     uid > 0 && pid > 0
 }
 
+/// Convierte el PID crudo (`libc::c_int`, con signo) a `u32` sin truncar.
+/// Devuelve `None` si el valor es negativo o no cabe en `u32`.
+pub fn convertir_pid(pid_crudo: libc::c_int) -> Option<u32> {
+    u32::try_from(pid_crudo).ok()
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;
@@ -109,5 +128,22 @@ mod pruebas {
     #[test]
     fn credenciales_aceptables_rechaza_ambos_cero() {
         assert!(!credenciales_aceptables(0, 0));
+    }
+
+    #[test]
+    fn convertir_pid_acepta_positivo() {
+        assert_eq!(convertir_pid(12345), Some(12345));
+    }
+
+    #[test]
+    fn convertir_pid_rechaza_negativo() {
+        assert_eq!(convertir_pid(-1), None);
+    }
+
+    #[test]
+    fn convertir_pid_rechaza_cero_como_no_aceptable() {
+        // El PID 0 no es un proceso válido, pero la conversión en sí es válida.
+        assert_eq!(convertir_pid(0), Some(0));
+        assert!(!credenciales_aceptables(501, convertir_pid(0).unwrap()));
     }
 }
