@@ -77,6 +77,35 @@ Reglas al escribirlo: los colores llevan **nombre descriptivo** («ciruela polvo
 se midió se marca como inferido; nada de logotipos ni de fotos con licencia; y el archivo declara el registro y la
 fecha del ADN del que sale, para que `check.py` del contexto pueda compararlo.
 
+## Uso en el enjambre (ejemplo completo)
+
+El agente de diseño la llama en dos pasos: **lee** (Modo A) y **escribe** (Modo B). El director de diseño
+la usa para dar un patrón al brief; el revisor, para comprobar que la entrega cita la lectura y no copia
+identidad. Si otra ola cerró la tarea y se reabre, se reanuda desde este documento: no se duplica esta
+sección ni se depende de `progreso.json`; la fuente de verdad es este `SKILL.md`.
+
+### Ejemplo A · pedir un patrón para un panel de Genesis
+
+1. Abre `INDICE.md` y elige por categoría, no por fama: `linear.app` (densidad), `supabase` (código) y
+   `sentry` (estados de error); máximo 3 marcas.
+2. Baja solo esos tres `DESIGN.md` de `raw.githubusercontent.com/.../design-md/<carpeta>/DESIGN.md`.
+3. Devuelve una lectura de ≤120 palabras por marca con: **Qué resuelve · Cómo · Por qué funciona ·
+   En StarSeed · No tomar**. Traduce a los tokens del ADN del contexto (`memory/diseno/adn/<contexto>/dna.json`):
+   escala φ, espaciado Fibonacci, rejilla áurea y un solo foco por vista. No cites hex ni fuentes de la marca.
+4. Cierra con una frase de síntesis para quien va a componer la pantalla.
+
+### Ejemplo B · escribir el DESIGN.md de un contexto
+
+Parte del ADN y del `PROMPT.md` del contexto; elige **formato numerado** (nueve secciones) o **alfa**
+(cabecera YAML), copia la correspondencia de la tabla de arriba y declara el registro y la fecha del ADN.
+Entrega además: qué marcas se leyeron, qué se tomó de cada una y qué se descartó por ser de su marca.
+
+### Contrato de entrega (lo que revisa el enjambre)
+
+- La sección de uso existe una sola vez y nombra Modo A, Modo B, `INDICE.md`, el ADN y el límite de 3.
+- La lectura no incluye identidad ajena y la propuesta se traduce a φ, Fibonacci y rejilla áurea.
+- La entrega se verifica en móvil, tablet, escritorio, plegable y TV, con motion-safe y contraste 4.5:1.
+
 ## Cuándo NO usarla
 
 - Para copiar el look de una empresa (riesgo de marca y de imagen comercial).
