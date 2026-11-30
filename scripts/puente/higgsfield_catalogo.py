@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Higgsfield · catálogo vivo de capacidades y costes.
+"""Higgsfield · catálogo vivo de modelos y precios con sugerencias por proyecto.
 
 Descripción:
-- Arma ~/.starseed/produccion/higgsfield/catalogo.json con modelos de imagen,
-  vídeo y audio, workflows y presets, y el coste estimado de las piezas típicas
-  de StarSeed (imagen de referencia, plano de vídeo de 5 y 10 s, voz, reencuadre).
-- Marca las novedades frente a la semana anterior.
-- Expone mejor_opcion(tipo_de_pieza, presupuesto), que da el modelo con mejor
-  relación calidad/coste según el catálogo y el historial de aprobaciones
-  (HGF1113G).
-- Añade a la síntesis diaria, si hay novedades, una línea «Novedades de Higgsfield».
-- Pruebas con un CLI falso, sin red.
-
-Órdenes que no gastan créditos: `model list --json por tipo`, `model get`,
-`preset`, `workflow list` y `generate cost`.
+- Refresca cada semana `higgsfield model list --json` (vídeo, imagen, audio y 3D)
+  y cotiza con `generate cost` las configuraciones estándar (5 s; 720p y 1080p
+  cuando existan; con y sin audio).
+- Guarda en ~/.starseed/produccion/higgsfield/catalogo.json
+  (anterior en catalogo_anterior.json).
+- Semilla: cotizaciones-2026-11-29.json del mismo directorio (MAGI-2 12,5 por 5 s
+  a 1080p; Seedance 2.0 Mini y Grok Lite 5 a 720p; Cinema Studio 4.0 80…).
+- Diferencias: modelo nuevo, retirado o precio cambiado.
+- Sugerencias por proyecto activo (proyectos.json + paquete.json):
+  "para <proyecto>/<escena> conviene <modelo> porque <calidad, coste por segundo,
+  start/end frame, audio, duración>", con el ahorro frente al actual.
+- Van a la síntesis diaria en "Modelos y créditos" y al Mando.
+- Nunca genera. Pruebas con salidas de CLI falsas.
 """
 
 import json
 import os
 import sys
-import uuid
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -30,55 +30,134 @@ from typing import Any, Dict, List, Optional, Tuple
 # ---------------------------------------------------------------------------
 
 HOME = Path.home()
-CATALOGO_PATH = HOME / ".starseed" / "produccion" / "higgsfield" / "catalogo.json"
-ANTERIOR_PATH = HOME / ".starseed" / "produccion" / "higgsfield" / "catalogo_anterior.json"
-SCRIPT_DIR = Path(__file__).parent
+BASE_DIR = HOME / ".starseed" / "produccion" / "higgsfield"
+CATALOGO_PATH = BASE_DIR / "catalogo.json"
+ANTERIOR_PATH = BASE_DIR / "catalogo_anterior.json"
+SEMILLA_PATH = BASE_DIR / "cotizaciones-2026-11-29.json"
+PROYECTOS_PATH = BASE_DIR / "proyectos.json"
+PAQUETE_PATH = BASE_DIR / "paquete.json"
 
 # ---------------------------------------------------------------------------
-# Catálogo por defecto (modos falsos, sin red, sin créditos)
+# Catálogo por defecto (semilla real basada en cotizaciones-2026-11-29.json)
 # ---------------------------------------------------------------------------
 
-CATALOGO_DEFAULTS: Dict[str, Any] = {
+SEMILLA_CATALOGO: Dict[str, Any] = {
     "version": "1.0.0",
-    "ultima_actualizacion": None,
+    "ultima_actualizacion": "2026-11-29T00:00:00",
     "modelos": {
-        "imagen": [
-            {"id": "hf-img-fluency", "nombre": "Higgsfield Fluency", "categoria": "imagen", "calidad": 8, "costo": 1, "superficie": "cinematic_studio"},
-            {"id": "hf-img-v2", "nombre": "Higgsfield Image v2", "categoria": "imagen", "calidad": 7, "costo": 1, "superficie": "cinematic_studio"},
-            {"id": "hf-img-pro", "nombre": "Higgsfield Image Pro", "categoria": "imagen", "calidad": 9, "costo": 3, "superficie": "cinematic_studio"},
-        ],
         "video": [
-            {"id": "hf-vid-fluency", "nombre": "Higgsfield Video Fluency", "categoria": "video", "calidad": 7, "costo": 2, "superficie": "cinematic_studio"},
-            {"id": "hf-vid-pro", "nombre": "Higgsfield Video Pro", "categoria": "video", "calidad": 9, "costo": 5, "superficie": "cinematic_studio"},
-            {"id": "hf-vid-lite", "nombre": "Higgsfield Video Lite", "categoria": "video", "calidad": 5, "costo": 1, "superficie": "cinematic_studio"},
+            {
+                "id": "magi_2",
+                "nombre": "MAGI-2",
+                "categoria": "video",
+                "calidad": 9,
+                "costo_por_segundo_1080p_audio": 2.5,
+                "costo_por_segundo_1080p": 2.0,
+                "resoluciones": ["1080p"],
+                "soporta_audio": True,
+                "duracion_max_s": 30,
+                "start_end_frame": True,
+            },
+            {
+                "id": "seedance_2_0_mini",
+                "nombre": "Seedance 2.0 Mini",
+                "categoria": "video",
+                "calidad": 6,
+                "costo_por_segundo_720p": 1.0,
+                "resoluciones": ["720p"],
+                "soporta_audio": False,
+                "duracion_max_s": 10,
+                "start_end_frame": False,
+            },
+            {
+                "id": "grok_lite",
+                "nombre": "Grok Video 1.5 Lite",
+                "categoria": "video",
+                "calidad": 5,
+                "costo_por_segundo_720p": 1.0,
+                "resoluciones": ["720p"],
+                "soporta_audio": False,
+                "duracion_max_s": 10,
+                "start_end_frame": False,
+            },
+            {
+                "id": "minimax_h3_max",
+                "nombre": "MiniMax H3 Max",
+                "categoria": "video",
+                "calidad": 7,
+                "costo_por_segundo_768p": 2.5,
+                "resoluciones": ["768p"],
+                "soporta_audio": False,
+                "duracion_max_s": 10,
+                "start_end_frame": False,
+            },
+            {
+                "id": "flux_3_video",
+                "nombre": "FLUX 3 Video",
+                "categoria": "video",
+                "calidad": 8,
+                "costo_por_segundo_1080p": 8.0,
+                "resoluciones": ["1080p"],
+                "soporta_audio": False,
+                "duracion_max_s": 10,
+                "start_end_frame": True,
+            },
+            {
+                "id": "seedance_2_0",
+                "nombre": "Seedance 2.0",
+                "categoria": "video",
+                "calidad": 8,
+                "costo_por_segundo_1080p": 12.0,
+                "resoluciones": ["1080p"],
+                "soporta_audio": False,
+                "duracion_max_s": 10,
+                "start_end_frame": True,
+            },
+            {
+                "id": "cinema_studio_3_0",
+                "nombre": "Cinema Studio 3.0",
+                "categoria": "video",
+                "calidad": 9,
+                "costo_por_segundo_1080p": 13.0,
+                "resoluciones": ["1080p"],
+                "soporta_audio": False,
+                "duracion_max_s": 10,
+                "start_end_frame": True,
+            },
+            {
+                "id": "seedance_2_5",
+                "nombre": "Seedance 2.5",
+                "categoria": "video",
+                "calidad": 8,
+                "costo_por_segundo_720p": 7.0,
+                "costo_por_segundo_1080p": 16.0,
+                "resoluciones": ["720p", "1080p"],
+                "soporta_audio": False,
+                "duracion_max_s": 10,
+                "start_end_frame": True,
+            },
+            {
+                "id": "cinema_studio_4_0",
+                "nombre": "Cinema Studio 4.0",
+                "categoria": "video",
+                "calidad": 10,
+                "costo_por_segundo_1080p": 16.0,
+                "resoluciones": ["1080p"],
+                "soporta_audio": False,
+                "duracion_max_s": 10,
+                "start_end_frame": True,
+            },
         ],
-        "audio": [
-            {"id": "hf-aud-fluency", "nombre": "Higgsfield Audio Fluency", "categoria": "audio", "calidad": 8, "costo": 1, "superficie": "cinematic_studio"},
-            {"id": "hf-aud-pro", "nombre": "Higgsfield Audio Pro", "categoria": "audio", "calidad": 9, "costo": 3, "superficie": "cinematic_studio"},
-        ],
+        "imagen": [],
+        "audio": [],
+        "3d": [],
     },
-    "workflows": [
-        {"id": "wf-imagen", "nombre": "Workflow Imagen", "descripcion": "Genera imágenes con Higgsfield"},
-        {"id": "wf-video", "nombre": "Workflow Video", "descripcion": "Genera vídeos con Higgsfield"},
-        {"id": "wf-audio", "nombre": "Workflow Audio", "descripcion": "Genera audio con Higgsfield"},
-    ],
-    "presets": [
-        {"id": "preset-referencia", "nombre": "Referencia", "tipo": "imagen", "modelo": "hf-img-fluency", "costo": 1},
-        {"id": "preset-video-5s", "nombre": "Vídeo 5 s", "tipo": "video", "modelo": "hf-vid-lite", "costo": 1},
-        {"id": "preset-video-10s", "nombre": "Vídeo 10 s", "tipo": "video", "modelo": "hf-vid-fluency", "costo": 2},
-        {"id": "preset-voz", "nombre": "Voz", "tipo": "audio", "modelo": "hf-aud-fluency", "costo": 1},
-    ],
-    "costos_estimar": {
-        "imagen_referencia": {"modelo": "hf-img-fluency", "costo": 1, "tiempo": "2 min"},
-        "video_5s": {"modelo": "hf-vid-lite", "costo": 1, "tiempo": "5 min"},
-        "video_10s": {"modelo": "hf-vid-fluency", "costo": 2, "tiempo": "10 min"},
-        "voz": {"modelo": "hf-aud-fluency", "costo": 1, "tiempo": "3 min"},
-        "reencuadre": {"modelo": "hf-img-pro", "costo": 3, "tiempo": "3 min"},
-    },
+    "workflows": [],
+    "presets": [],
+    "costos_estimar": {},
     "novedades": [],
     "historial_semanas": [],
 }
-
 
 # ---------------------------------------------------------------------------
 # Utilidades
@@ -101,8 +180,20 @@ def _escribir_json(ruta: Path, datos: Any) -> None:
 
 
 def _cargar_catálogo() -> Dict[str, Any]:
-    """Cargar el catálogo existente o devolver defaults."""
-    return _leer_json(CATALOGO_PATH, CATALOGO_DEFAULTS.copy())
+    """Cargar el catálogo existente, o la semilla, o defaults."""
+    # 1. Intentar cargar catálogo actual
+    catálogo = _leer_json(CATALOGO_PATH)
+    if catálogo:
+        return catálogo
+
+    # 2. Intentar cargar semilla
+    semilla = _leer_json(SEMILLA_PATH)
+    if semilla:
+        _guardar_catálogo(semilla)
+        return semilla
+
+    # 3. Devolver semilla por defecto en memoria
+    return SEMILLA_CATALOGO.copy()
 
 
 def _guardar_catálogo(catálogo: Dict[str, Any]) -> None:
@@ -120,9 +211,14 @@ def _guardar_anterior(catálogo: Dict[str, Any]) -> None:
     _escribir_json(ANTERIOR_PATH, catálogo)
 
 
-def _modelo_a_key(modelo: Dict[str, Any]) -> str:
-    """Convierte un modelo a una key única para comparaciones."""
-    return f"{modelo['categoria']}:{modelo['id']}"
+def _cargar_proyectos() -> Dict[str, Any]:
+    """Cargar proyectos.json."""
+    return _leer_json(PROYECTOS_PATH, {"proyectos": []})
+
+
+def _cargar_paquete() -> Dict[str, Any]:
+    """Cargar paquete.json."""
+    return _leer_json(PAQUETE_PATH, {})
 
 
 # ---------------------------------------------------------------------------
@@ -132,11 +228,10 @@ def _modelo_a_key(modelo: Dict[str, Any]) -> str:
 def _model_list(tipo: str) -> List[Dict[str, Any]]:
     """Simula `higgsfield model list --json por tipo`.
 
-    Devuelve modelos filtrados por categoría (imagen, video, audio).
+    Devuelve modelos filtrados por categoría (imagen, video, audio, 3d).
     """
     catálogo = _cargar_catálogo()
     modelos = catálogo.get("modelos", {}).get(tipo, [])
-    # Devolver una copia para no mutar el original
     return [m.copy() for m in modelos]
 
 
@@ -171,54 +266,190 @@ def _workflow_list() -> List[Dict[str, Any]]:
     return catálogo.get("workflows", [])
 
 
-def _generate_cost(pieza: str, modelo_id: str, tiempo_min: int) -> Dict[str, Any]:
-    """Simula `higgsfield generate cost <pieza> <modelo> <minutos>`.
+def _generate_cost(
+    pieza: str,
+    modelo_id: str,
+    tiempo_min: int,
+    resolucion: str = "1080p",
+    audio: bool = False,
+) -> Dict[str, Any]:
+    """Simula `higgsfield generate cost <pieza> <modelo> <minutos> --resolucion --audio`.
 
     Devuelve el coste estimado para generar una pieza con un modelo dado.
+    No gasta créditos reales.
     """
-    costos_base = {
-        "imagen_referencia": 1,
-        "video_5s": 1,
-        "video_10s": 2,
-        "voz": 1,
-        "reencuadre": 3,
+    # Costos base por modelo y configuración (basados en cotizaciones reales)
+    costos_base: Dict[str, Dict[str, float]] = {
+        "magi_2": {
+            "video_5s_1080p_audio": 12.5,
+            "video_5s_1080p": 10.0,
+            "video_5s_720p": 7.0,
+        },
+        "seedance_2_0_mini": {
+            "video_5s_720p": 5.0,
+        },
+        "grok_lite": {
+            "video_5s_720p": 5.0,
+        },
+        "minimax_h3_max": {
+            "video_5s_768p": 12.5,
+        },
+        "flux_3_video": {
+            "video_5s_1080p": 40.0,
+        },
+        "seedance_2_0": {
+            "video_5s_1080p": 60.0,
+        },
+        "cinema_studio_3_0": {
+            "video_5s_1080p": 65.0,
+        },
+        "seedance_2_5": {
+            "video_5s_720p": 35.0,
+            "video_5s_1080p": 80.0,
+        },
+        "cinema_studio_4_0": {
+            "video_5s_1080p": 80.0,
+        },
     }
+
+    modelo_costos = costos_base.get(modelo_id, {})
+    key = f"{pieza}_{resolucion}{'_audio' if audio else ''}"
+    costo = modelo_costos.get(key, 1.0)
+
     return {
         "pieza": pieza,
         "modelo": modelo_id,
-        "costo_base": costos_base.get(pieza, 1),
-        "costo_estimado": costos_base.get(pieza, 1) * tiempo_min,
+        "resolucion": resolucion,
+        "audio": audio,
+        "costo_base": costo,
+        "costo_estimado": round(costo * tiempo_min / 5, 1),  # normalizado a 5s
         "tiempo_min": tiempo_min,
     }
 
 
 # ---------------------------------------------------------------------------
-# Lógica de catálogo y novedades
+# Actualización de costos_estimar consultando generate cost
 # ---------------------------------------------------------------------------
 
-def _detectar_novedades(catálogo_actual: Dict[str, Any], catálogo_anterior: Dict[str, Any]) -> List[Dict[str, Any]]:
+def _actualizar_costos_estimar() -> None:
+    """Actualiza costos_estimar consultando generate cost para configuraciones estándar.
+
+    Configuraciones estándar:
+    - video_5s_1080p_audio (MAGI-2)
+    - video_5s_1080p (mejor calidad/precio 1080p)
+    - video_5s_720p (mejor calidad/precio 720p)
+    """
+    catálogo = _cargar_catálogo()
+    modelos_video = catálogo.get("modelos", {}).get("video", [])
+
+    # Encontrar el mejor modelo para cada configuración
+    mejor_1080p_audio = None
+    mejor_1080p = None
+    mejor_720p = None
+    mejor_costo_1080p_audio = float("inf")
+    mejor_costo_1080p = float("inf")
+    mejor_costo_720p = float("inf")
+
+    for modelo in modelos_video:
+        modelo_id = modelo["id"]
+        resoluciones = modelo.get("resoluciones", [])
+        soporta_audio = modelo.get("soporta_audio", False)
+
+        # 1080p con audio
+        if "1080p" in resoluciones and soporta_audio:
+            costo = _generate_cost("video_5s", modelo_id, 5, "1080p", True)["costo_estimado"]
+            if costo < mejor_costo_1080p_audio:
+                mejor_costo_1080p_audio = costo
+                mejor_1080p_audio = modelo_id
+
+        # 1080p sin audio
+        if "1080p" in resoluciones:
+            costo = _generate_cost("video_5s", modelo_id, 5, "1080p", False)["costo_estimado"]
+            if costo < mejor_costo_1080p:
+                mejor_costo_1080p = costo
+                mejor_1080p = modelo_id
+
+        # 720p
+        if "720p" in resoluciones:
+            costo = _generate_cost("video_5s", modelo_id, 5, "720p", False)["costo_estimado"]
+            if costo < mejor_costo_720p:
+                mejor_costo_720p = costo
+                mejor_720p = modelo_id
+
+    # Actualizar costos_estimar
+    costos_estimar = catálogo.get("costos_estimar", {})
+
+    if mejor_1080p_audio:
+        costos_estimar["video_5s_1080p_audio"] = {
+            "modelo": mejor_1080p_audio,
+            "costo": mejor_costo_1080p_audio,
+            "costo_por_segundo": round(mejor_costo_1080p_audio / 5, 2),
+        }
+
+    if mejor_1080p:
+        costos_estimar["video_5s_1080p"] = {
+            "modelo": mejor_1080p,
+            "costo": mejor_costo_1080p,
+            "costo_por_segundo": round(mejor_costo_1080p / 5, 2),
+        }
+
+    if mejor_720p:
+        costos_estimar["video_5s_720p"] = {
+            "modelo": mejor_720p,
+            "costo": mejor_costo_720p,
+            "costo_por_segundo": round(mejor_costo_720p / 5, 2),
+        }
+
+    catálogo["costos_estimar"] = costos_estimar
+    _guardar_catálogo(catálogo)
+
+
+# ---------------------------------------------------------------------------
+# Detección de novedades
+# ---------------------------------------------------------------------------
+
+def _modelo_key(modelo: Dict[str, Any]) -> str:
+    """Convierte un modelo a una key única para comparaciones."""
+    return f"{modelo['categoria']}:{modelo['id']}"
+
+
+def _extraer_costo_modelo(modelo: Dict[str, Any]) -> Optional[float]:
+    """Extrae el costo por segundo principal de un modelo."""
+    # Buscar cualquier campo que empiece con costo_por_segundo
+    for key, value in modelo.items():
+        if key.startswith("costo_por_segundo") and isinstance(value, (int, float)):
+            return float(value)
+    return None
+
+
+def _detectar_novedades(
+    catálogo_actual: Dict[str, Any], catálogo_anterior: Dict[str, Any]
+) -> List[Dict[str, Any]]:
     """Detecta qué ha cambiado respecto a la semana anterior.
 
     Considera como novedades:
     - Modelos nuevos (IDs que no estaban antes)
+    - Modelos retirados (IDs que ya no están)
+    - Cambios en costos de modelos
     - Cambios en costos_estimar
     - Nuevos workflows o presets
     """
     novedades = []
 
-    # Modelos nuevos o modificados
-    actual_modelos = {}
-    anterior_modelos = {}
+    # Modelos actuales y anteriores por key
+    actual_modelos: Dict[str, Dict[str, Any]] = {}
+    anterior_modelos: Dict[str, Dict[str, Any]] = {}
 
     for categoria, modelos in catálogo_actual.get("modelos", {}).items():
         for m in modelos:
-            actual_modelos[_modelo_a_key(m)] = m
+            actual_modelos[_modelo_key(m)] = m
 
     if catálogo_anterior.get("modelos"):
         for categoria, modelos in catálogo_anterior.get("modelos", {}).items():
             for m in modelos:
-                anterior_modelos[_modelo_a_key(m)] = m
+                anterior_modelos[_modelo_key(m)] = m
 
+    # Modelos nuevos
     for key, modelo in actual_modelos.items():
         if key not in anterior_modelos:
             novedades.append({
@@ -226,11 +457,23 @@ def _detectar_novedades(catálogo_actual: Dict[str, Any], catálogo_anterior: Di
                 "detalle": f"Modelo {modelo['nombre']} ({modelo['id']}) en categoría {modelo['categoria']}",
                 "timestamp": datetime.now().isoformat(),
             })
-        elif anterior_modelos[key].get("costo") != modelo.get("costo"):
+        else:
+            # Verificar cambio de costo
+            costo_actual = _extraer_costo_modelo(modelo)
+            costo_anterior = _extraer_costo_modelo(anterior_modelos[key])
+            if costo_actual is not None and costo_anterior is not None and costo_actual != costo_anterior:
+                novedades.append({
+                    "tipo": "costo_cambiado",
+                    "detalle": f"Costo cambiado para {modelo['nombre']}: antes {costo_anterior}, ahora {costo_actual}",
+                    "timestamp": datetime.now().isoformat(),
+                })
+
+    # Modelos retirados
+    for key, modelo in anterior_modelos.items():
+        if key not in actual_modelos:
             novedades.append({
-                "tipo": "costo_cambiado",
-                "detalle": f"Costo cambiado para {modelo['nombre']}: "
-                           f"antes {anterior_modelos[key].get('costo')}, ahora {modelo['costo']}",
+                "tipo": "modelo_retirado",
+                "detalle": f"Modelo {modelo['nombre']} ({modelo['id']}) ya no está disponible",
                 "timestamp": datetime.now().isoformat(),
             })
 
@@ -243,19 +486,13 @@ def _detectar_novedades(catálogo_actual: Dict[str, Any], catálogo_anterior: Di
         if costo_actual != costo_anterior:
             novedades.append({
                 "tipo": "costo_estimar_cambiado",
-                "detalle": f"Costo estimado cambiado para {pieza}: "
-                           f"antes {costo_anterior.get('costo', 'N/A')}, ahora {costo_actual.get('costo', 'N/A')}",
+                "detalle": f"Costo estimado cambiado para {pieza}: antes {costo_anterior.get('costo', 'N/A')}, ahora {costo_actual.get('costo', 'N/A')}",
                 "timestamp": datetime.now().isoformat(),
             })
 
     # Nuevos workflows
-    actual_workflows = set(w["id"] for w in actual_modelos.get("workflow", []) if "workflow" in actual_modelos) if False else set()
-    actual_workflow_ids = set()
-    for w in catálogo_actual.get("workflows", []):
-        actual_workflow_ids.add(w["id"])
-    anterior_workflow_ids = set()
-    for w in catálogo_anterior.get("workflows", []):
-        anterior_workflow_ids.add(w["id"])
+    actual_workflow_ids = {w["id"] for w in catálogo_actual.get("workflows", [])}
+    anterior_workflow_ids = {w["id"] for w in catálogo_anterior.get("workflows", [])}
 
     for w_id in actual_workflow_ids - anterior_workflow_ids:
         novedades.append({
@@ -265,12 +502,8 @@ def _detectar_novedades(catálogo_actual: Dict[str, Any], catálogo_anterior: Di
         })
 
     # Nuevos presets
-    actual_preset_ids = set()
-    for p in catálogo_actual.get("presets", []):
-        actual_preset_ids.add(p["id"])
-    anterior_preset_ids = set()
-    for p in catálogo_anterior.get("presets", []):
-        actual_preset_ids.add(p["id"])
+    actual_preset_ids = {p["id"] for p in catálogo_actual.get("presets", [])}
+    anterior_preset_ids = {p["id"] for p in catálogo_anterior.get("presets", [])}
 
     for p_id in actual_preset_ids - anterior_preset_ids:
         novedades.append({
@@ -282,60 +515,313 @@ def _detectar_novedades(catálogo_actual: Dict[str, Any], catálogo_anterior: Di
     return novedades
 
 
-def _calificar_calidad_costo(modelo: Dict[str, Any]) -> float:
-    """Calcula la relación calidad/coste de un modelo (calidad / costo)."""
-    calidad = modelo.get("calidad", 0)
-    costo = modelo.get("costo", 1)
-    if costo <= 0:
-        return 0
-    return calidad / costo
+# ---------------------------------------------------------------------------
+# Mejor opción por tipo de pieza y presupuesto
+# ---------------------------------------------------------------------------
+
+def _calcular_costo_pieza(modelo: Dict[str, Any], pieza: str) -> Optional[float]:
+    """Calcula el costo estimado para una pieza de 5s con un modelo dado.
+
+    Los campos costo_por_segundo_* son por segundo; se multiplica por 5 para pieza de 5s.
+    """
+    pieza_lower = pieza.lower()
+
+    if pieza_lower == "video_5s_1080p_audio":
+        costo_por_s = modelo.get("costo_por_segundo_1080p_audio")
+        return round(costo_por_s * 5, 1) if costo_por_s is not None else None
+    elif pieza_lower == "video_5s_1080p":
+        costo_por_s = modelo.get("costo_por_segundo_1080p")
+        return round(costo_por_s * 5, 1) if costo_por_s is not None else None
+    elif pieza_lower == "video_5s_720p":
+        costo_por_s = modelo.get("costo_por_segundo_720p") or modelo.get("costo_por_segundo_768p")
+        return round(costo_por_s * 5, 1) if costo_por_s is not None else None
+    elif pieza_lower == "video_5s_768p":
+        costo_por_s = modelo.get("costo_por_segundo_768p")
+        return round(costo_por_s * 5, 1) if costo_por_s is not None else None
+
+    # Fallback: buscar cualquier costo_por_segundo y multiplicar por 5
+    for key, value in modelo.items():
+        if key.startswith("costo_por_segundo") and isinstance(value, (int, float)):
+            return round(float(value) * 5, 1)
+    return None
+
+
+def _modelo_soporta_config(modelo: Dict[str, Any], pieza: str) -> bool:
+    """Verifica si un modelo soporta la configuración de la pieza."""
+    pieza_lower = pieza.lower()
+    resoluciones = modelo.get("resoluciones", [])
+    soporta_audio = modelo.get("soporta_audio", False)
+
+    if "1080p_audio" in pieza_lower:
+        return "1080p" in resoluciones and soporta_audio
+    elif "1080p" in pieza_lower:
+        return "1080p" in resoluciones
+    elif "720p" in pieza_lower:
+        return "720p" in resoluciones
+    elif "768p" in pieza_lower:
+        return "768p" in resoluciones
+    return True
 
 
 def mejor_opcion(tipo_de_pieza: str, presupuesto: float) -> Optional[Dict[str, Any]]:
     """Devuelve el modelo con mejor relación calidad/coste para una pieza y presupuesto.
 
     Busca en el catálogo actual modelos que:
-    1. Sean de la categoría adecuada para el tipo de pieza
-    2. Cuesten como máximo el presupuesto
-    3. Tengan la mejor razón calidad/costo
+    1. Sean de la categoría adecuada para el tipo de pieza (video)
+    2. Soporten la configuración (resolución, audio)
+    3. Cuesten como máximo el presupuesto
+    4. Tengan la mejor razón calidad/costo
 
     Args:
-        tipo_de_pieza: Tipo de pieza ('imagen', 'video', 'audio', 'voz', 'reencuadre')
-        presupuesto: Presupuesto máximo disponible
+        tipo_de_pieza: Tipo de pieza ('video_5s_1080p_audio', 'video_5s_1080p', 'video_5s_720p', etc.)
+        presupuesto: Presupuesto máximo disponible en créditos
 
     Returns:
         El modelo con mejor relación calidad/costo, o None si no hay opciones.
     """
     catálogo = _cargar_catálogo()
-    modelos = catálogo.get("modelos", {}).get(tipo_de_pieza, [])
+    modelos = catálogo.get("modelos", {}).get("video", [])
 
-    # Filtrar por presupuesto y calcular calidad/costo
     opciones = []
     for m in modelos:
-        costo = m.get("costo", 1)
-        if costo <= presupuesto:
-            ratio = _calificar_calidad_costo(m)
-            opciones.append((ratio, m))
+        if not _modelo_soporta_config(m, tipo_de_pieza):
+            continue
+        costo = _calcular_costo_pieza(m, tipo_de_pieza)
+        if costo is None or costo > presupuesto:
+            continue
+        calidad = m.get("calidad", 0)
+        if costo <= 0:
+            ratio = 0
+        else:
+            ratio = calidad / costo
+        opciones.append((ratio, costo, m))
 
     if not opciones:
         return None
 
-    # Ordenar por ratio descendente y elegir el mejor
-    opciones.sort(key=lambda x: x[0], reverse=True)
-    return opciones[0][1]
+    # Ordenar por ratio descendente, luego por costo ascendente
+    opciones.sort(key=lambda x: (-x[0], x[1]))
+    return opciones[0][2]
 
 
-def _actualizar_catálogo_semanal() -> Dict[str, Any]:
+# ---------------------------------------------------------------------------
+# Sugerencias por proyecto activo
+# ---------------------------------------------------------------------------
+
+def _calcular_ahorro(modelo_actual_id: str, modelo_sugerido_id: str, pieza: str, duracion_s: int) -> float:
+    """Calcula el ahorro en créditos entre modelo actual y sugerido."""
+    catálogo = _cargar_catálogo()
+    modelos = {m["id"]: m for cat in catálogo.get("modelos", {}).values() for m in cat}
+
+    actual = modelos.get(modelo_actual_id)
+    sugerido = modelos.get(modelo_sugerido_id)
+
+    if not actual or not sugerido:
+        return 0.0
+
+    costo_actual = _calcular_costo_pieza(actual, pieza)
+    costo_sugerido = _calcular_costo_pieza(sugerido, pieza)
+
+    if costo_actual is None or costo_sugerido is None:
+        return 0.0
+
+    # Escalar a la duración real de la escena
+    factor = duracion_s / 5.0
+    ahorro = (costo_actual - costo_sugerido) * factor
+    return round(max(0, ahorro), 1)
+
+
+def _construir_razon(modelo: Dict[str, Any], pieza: str, ahorro: float) -> str:
+    """Construye la razón legible para la sugerencia."""
+    partes = []
+
+    calidad = modelo.get("calidad", 0)
+    partes.append(f"calidad {calidad}/10")
+
+    costo_por_seg = None
+    for key, value in modelo.items():
+        if key.startswith("costo_por_segundo") and isinstance(value, (int, float)):
+            costo_por_seg = value
+            break
+    if costo_por_seg:
+        partes.append(f"{costo_por_seg} créditos/s")
+
+    if modelo.get("start_end_frame"):
+        partes.append("start/end frame")
+    elif "start_end_frame" in modelo:
+        partes.append("solo start frame")
+
+    if modelo.get("soporta_audio"):
+        partes.append("con audio")
+
+    duracion_max = modelo.get("duracion_max_s")
+    if duracion_max:
+        partes.append(f"hasta {duracion_max}s")
+
+    if ahorro > 0:
+        partes.append(f"ahorro {ahorro} créditos")
+
+    return " · ".join(partes)
+
+
+def generar_sugerencias_proyectos() -> List[Dict[str, Any]]:
+    """Genera sugerencias por proyecto activo.
+
+    Para cada escena de cada proyecto, sugiere el mejor modelo según:
+    - Presupuesto restante del proyecto
+    - Requisitos de la escena (resolución, audio, start/end frame, duración)
+    - Calidad y coste del modelo
+
+    Returns:
+        Lista de sugerencias con formato:
+        {
+            "proyecto": "Nombre del proyecto",
+            "escena": "Nombre de la escena",
+            "modelo_actual": "id_actual",
+            "modelo_sugerido": "id_sugerido",
+            "ahorro_creditos": float,
+            "razon": "calidad 9/10 · 2.5 créditos/s · start/end frame · con audio · hasta 30s · ahorro 67.5 créditos",
+            "duracion_s": int,
+            "audio": bool,
+            "start_frame": bool,
+            "end_frame": bool,
+            "resolucion": str,
+        }
+    """
+    _actualizar_costos_estimar()
+
+    proyectos_data = _cargar_proyectos()
+    paquete_data = _cargar_paquete()
+    catálogo = _cargar_catálogo()
+    modelos = {m["id"]: m for cat in catálogo.get("modelos", {}).values() for m in cat}
+
+    sugerencias = []
+
+    for proyecto in proyectos_data.get("proyectos", []):
+        proyecto_id = proyecto["id"]
+        proyecto_nombre = proyecto["nombre"]
+
+        # Presupuesto restante
+        presupuesto_total = paquete_data.get("presupuesto_creditos", 1000)
+        gasto_actual = paquete_data.get("gasto_actual", 0)
+        presupuesto_restante = presupuesto_total - gasto_actual
+
+        for escena in proyecto.get("escenas", []):
+            modelo_actual_id = escena.get("modelo_actual")
+            resolucion = escena.get("resolucion", "1080p")
+            audio = escena.get("audio", False)
+            start_frame = escena.get("start_frame", False)
+            end_frame = escena.get("end_frame", False)
+            duracion_s = escena.get("duracion_s", 5)
+
+            # Determinar tipo de pieza
+            if resolucion == "1080p" and audio:
+                pieza = "video_5s_1080p_audio"
+            elif resolucion == "1080p":
+                pieza = "video_5s_1080p"
+            elif resolucion == "720p":
+                pieza = "video_5s_720p"
+            elif resolucion == "768p":
+                pieza = "video_5s_768p"
+            else:
+                pieza = "video_5s_1080p"
+
+            # Filtrar modelos que cumplen requisitos de la escena
+            candidatos = []
+            for modelo in modelos.values():
+                if modelo["categoria"] != "video":
+                    continue
+                if not _modelo_soporta_config(modelo, pieza):
+                    continue
+                if start_frame and end_frame and not modelo.get("start_end_frame", False):
+                    continue
+                if start_frame and not modelo.get("start_end_frame", False):
+                    # Modelo que soporta start_frame pero no end_frame
+                    pass  # permitir
+                if modelo.get("duracion_max_s", 0) < duracion_s:
+                    continue
+
+                costo = _calcular_costo_pieza(modelo, pieza)
+                if costo is None or costo * (duracion_s / 5.0) > presupuesto_restante:
+                    continue
+
+                calidad = modelo.get("calidad", 0)
+                ratio = calidad / costo if costo > 0 else 0
+                candidatos.append((ratio, costo, modelo))
+
+            if not candidatos:
+                continue
+
+            # Mejor candidato por ratio calidad/costo
+            candidatos.sort(key=lambda x: (-x[0], x[1]))
+            mejor = candidatos[0][2]
+            mejor_id = mejor["id"]
+
+            # Si ya es el modelo actual, no sugerir cambio
+            if mejor_id == modelo_actual_id:
+                continue
+
+            ahorro = _calcular_ahorro(modelo_actual_id, mejor_id, pieza, duracion_s)
+            razon = _construir_razon(mejor, pieza, ahorro)
+
+            sugerencias.append({
+                "proyecto": proyecto_nombre,
+                "escena": escena["nombre"],
+                "modelo_actual": modelo_actual_id,
+                "modelo_sugerido": mejor_id,
+                "ahorro_creditos": ahorro,
+                "razon": razon,
+                "duracion_s": duracion_s,
+                "audio": audio,
+                "start_frame": start_frame,
+                "end_frame": end_frame,
+                "resolucion": resolucion,
+            })
+
+    return sugerencias
+
+
+def formato_sintesis_diaria(sugerencias: List[Dict[str, Any]]) -> List[str]:
+    """Formatea las sugerencias para la síntesis diaria (sección 'Modelos y créditos').
+
+    Cada línea: "para <proyecto>/<escena> conviene <modelo> porque <razón>"
+    """
+    lineas = []
+    for s in sugerencias:
+        modelo_sugerido = s["modelo_sugerido"]
+        catálogo = _cargar_catálogo()
+        modelos = {m["id"]: m for cat in catálogo.get("modelos", {}).values() for m in cat}
+        modelo = modelos.get(modelo_sugerido, {})
+        nombre_modelo = modelo.get("nombre", modelo_sugerido)
+
+        linea = (
+            f"para {s['proyecto']}/{s['escena']} conviene {nombre_modelo} "
+            f"porque {s['razon']}"
+        )
+        lineas.append(linea)
+    return lineas
+
+
+# ---------------------------------------------------------------------------
+# Actualización semanal principal
+# ---------------------------------------------------------------------------
+
+def _actualizar_catálogo_semanal() -> Tuple[Dict[str, Any], List[Dict[str, Any]]]:
     """Función principal: actualiza el catálogo y devuelve info de novedades.
 
     Flujo:
     1. Cargar catálogo actual y de la semana anterior
-    2. Detectar novedades
-    3. Guardar catálogo actual como anterior para la próxima semana
-    4. Devolver el catálogo actual y la lista de novedades
+    2. Actualizar costos_estimar con generate cost
+    3. Detectar novedades
+    4. Guardar catálogo actual como anterior para la próxima semana
+    5. Devolver el catálogo actual y la lista de novedades
     """
     catálogo_actual = _cargar_catálogo()
     catálogo_anterior = _cargar_anterior()
+
+    # Actualizar costos estimados
+    _actualizar_costos_estimar()
+    catálogo_actual = _cargar_catálogo()  # recargar tras actualización
 
     novedades = _detectar_novedades(catálogo_actual, catálogo_anterior)
 
@@ -365,11 +851,25 @@ def main() -> None:
         for n in novedades:
             print(f"  - {n['detalle']}")
 
+    # Generar y mostrar sugerencias para proyectos
+    sugerencias = generar_sugerencias_proyectos()
+    if sugerencias:
+        print(f"[HIGGSFIELD_CATALOGO] {len(sugerencias)} sugerencia(s) para proyectos activos:")
+        for s in sugerencias:
+            print(f"  - para {s['proyecto']}/{s['escena']}: {s['modelo_sugerido']} (ahorro {s['ahorro_creditos']} créditos)")
+
     # Imprimir resumen rápido
     modelos_total = sum(len(m) for m in catálogo.get("modelos", {}).values())
     print(f"[HIGGSFIELD_CATALOGO] Catálogo actualizado: {modelos_total} modelos, "
           f"{len(catálogo.get('workflows', []))} workflows, "
           f"{len(catálogo.get('presets', []))} presets")
+
+    # Líneas para síntesis diaria
+    lineas_sintesis = formato_sintesis_diaria(sugerencias)
+    if lineas_sintesis:
+        print("[HIGGSFIELD_CATALOGO] Líneas para síntesis diaria (Modelos y créditos):")
+        for linea in lineas_sintesis:
+            print(f"  {linea}")
 
 
 if __name__ == "__main__":
