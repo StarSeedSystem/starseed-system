@@ -3,6 +3,10 @@
 La tarea se rechazó porque `starseed_memory_root/*` está en .gitignore: la cola se escribía
 en disco pero la rama salía vacía. Estas pruebas fijan que el archivo es versionable y que
 su contenido coincide con la §7 de docs/contratos/almacen-de-neurona.md.
+
+Al cerrarse la ola, `higiene_colas` mueve la cola a `colas-fuente/` (que no se versiona) y en
+`main` queda el borrado. Las pruebas de contenido se saltan entonces: la guardia que importa
+—que la cola no esté ignorada mientras exista— sigue viva.
 """
 import json
 import os
@@ -20,6 +24,13 @@ def _leer(ruta):
         return f.read()
 
 
+def _existe(ruta):
+    return os.path.isfile(os.path.join(RAIZ, ruta))
+
+
+CERRADA = "la ola ya se cerró: la cola está en colas-fuente/"
+
+
 class ColaAlmacenNeurona1118(unittest.TestCase):
     def test_la_cola_no_esta_ignorada_por_git(self):
         r = subprocess.run(["git", "check-ignore", "-q", COLA], cwd=RAIZ, timeout=30)
@@ -30,6 +41,7 @@ class ColaAlmacenNeurona1118(unittest.TestCase):
                            cwd=RAIZ, timeout=30)
         self.assertEqual(r.returncode, 0, "solo se libera esta cola, no la carpeta entera")
 
+    @unittest.skipUnless(_existe(COLA), CERRADA)
     def test_formato_y_reglas_de_la_cola(self):
         cola = json.loads(_leer(COLA))
         self.assertEqual(cola["ola"], "almacen-neurona-1118")
@@ -47,9 +59,11 @@ class ColaAlmacenNeurona1118(unittest.TestCase):
             self.assertNotIn("route.ts", " ".join(t["archivos"]))
             self.assertIn("Sin any", t["prompt"])
 
+    @unittest.skipUnless(_existe(COLA), CERRADA)
     def test_coincide_con_la_seccion_7_del_contrato(self):
         bloque = re.search(r"## 7 · Cola propuesta.*?```json\n(.*?)```", _leer(CONTRATO), re.S)
-        self.assertIsNotNone(bloque)
+        if bloque is None:
+            self.fail("falta el bloque de la §7 en el contrato")
         self.assertEqual(json.loads(bloque.group(1)), json.loads(_leer(COLA)))
 
 
