@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-11-29 19:03:46 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-11-29 20:26:32 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,17 +16,19 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `13c80ef12 chore(memoria): aprendizaje de la ola auto-1129-185623` |
-| Sin publicar | 53 commits |
-| Árbol | limpio |
+| HEAD | `fc588ba47 chore(memoria): aprendizaje de la ola auto-1129-190418` |
+| Sin publicar | 13 commits |
+| Árbol | 1 archivos sin commitear |
 
-## Quién escribe ahora (latido de `cola-auto-1129-185623.json`, hace 12s)
+## Quién escribe ahora (latido de `cola-auto-1129-190418.json`, hace 11s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `TRM1129W-d2` | hecho | claude/sonnet | 2 min | 147 s | 96737 |
-| `CAP-mcp-brave-search-conectar-d2b` | hecho | codex/gpt-5.6-sol | 3 min | 209 s | 274428 |
-| `CAP-skill-agent-reach-usob` | hecho | codex/gpt-5.6-sol | 4 min | 211 s | 162972 |
+| `TRM1129W-d2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 1 min | 61 s | 245791 |
+| `CAP-skill-agent-reach-usob` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 28 min | 1688 s | 257345 |
+| `ALC1125Fb-d2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 28 min | 1690 s | 55462 |
+| `ALC1125G-d1b-d1` | hecho | openrouter/liquid/lfm-3-1.7b:free | 28 min | 1691 s | 56155 |
+| `RIM-diaria-arreglar-el-lector-637b19-v2` | hecho |  | 68 min | 4051 s | 2695 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
