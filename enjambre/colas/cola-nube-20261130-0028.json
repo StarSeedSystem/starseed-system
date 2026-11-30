@@ -1,0 +1,56 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "AED27396D",
+   "ola": "Ola A-desbloqueo · compilacion-fc588ba47",
+   "titulo": "URGENTE · Arreglar la compilación de pruebas N.º 73",
+   "archivos": [],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "compilacion-fc588ba47",
+   "prompt": "La compilación nativa de la versión de pruebas falló y NO hay versión nueva que probar hasta que se arregle. Es la prioridad de la lista (sin interrumpir lo que ya corre).\n\nLa compilación de la versión de pruebas N.º 73 falló (os · android).\n\nLa evidencia no señala un archivo del repo: búscalo por el nombre de la prueba o del símbolo que cita y dilo en tu respuesta.\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> error: could not compile `***-native` (lib) due to 2 previous errors; 17 warnings emitted\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué.",
+   "prioridad": 120
+  },
+  {
+   "id": "CTL1129R",
+   "ola": "direccion-1129",
+   "prioridad": 88,
+   "capacidad": "media",
+   "titulo": "El motivo del rechazo de control llega al aparato que pidió controlar (hoy ve «sin respuesta» cuando el otro dijo «no autorizado»)",
+   "archivos": [
+    "src/lib/control-remoto/sesion.ts",
+    "src/lib/control-remoto/canal.ts",
+    "src/lib/control-remoto/__tests__/rechazo-llega-al-controlador.test.ts"
+   ],
+   "depende": [],
+   "prompt": "CTL1129R · EVIDENCIA REAL (30-11, 04:20 UTC, prueba .72, cuatro neuronas de la misma cuenta). Teléfono (neurona 2f497ab2) pide controlar la MaggaBook (62d50afc), prueba B4-TF-MB-042014. En la Mac, ~/Library/Logs/app.starseed.os/control-neuronas.log anota DOS veces (04:20:27Z y 04:20:42Z): «abrir-sesion de=7d0dab93 resultado=rechazo:no-autorizado». En el teléfono la misma prueba acaba a las 04:20:58Z con «prueba-fin … resultado=fallo motivo=fallo:sin-respuesta destino=62d50afc». Es decir: el aparato controlado SÍ contestó con su motivo, pero la contestación no llegó (o no se usó) y el controlador se quedó esperando hasta agotar el tiempo. La persona lee «sin respuesta» y cree que el otro aparato está apagado, cuando lo único que falta es aceptarlo con su código (texto ya escrito en src/lib/control-remoto/palabras.ts, clave «no-autorizado»). Segundo caso del mismo rato: Tableta (e0b9faf2) → Teléfono (2f497ab2), prueba B4-TB-TF-042019: la tableta anota «control-senal paso=abrir lado=controlador resultado=rechazo motivo=sin-respuesta» a las 04:21:38Z, 73 s después de pedir; averigua si es el mismo defecto. Tercer dato: la orden Tableta → Mac (B4-TB-MB-042010) la devolvió el banco de la Mac con {ok:false, motivo:'sin-aparato'} y no hubo el reintento que promete el comentario de canal.ts («crea la clave automáticamente y reintenta presentarse»). TAREA: 1) sigue el camino de vuelta de la respuesta de sesion.ts (la que arma this.respuesta(nonce,false,'no-autorizado',…)) hasta el controlador y encuentra por qué no llega o no se atiende cuando el controlador es la capa web de un teléfono o tableta; arréglalo en la causa, no subiendo esperas. 2) El controlador debe terminar en cuanto recibe un motivo terminal (MOTIVOS_TERMINALES) y mostrar el texto de palabras.ts; la prueba de control debe acabar «fallo:no-autorizado», no «fallo:sin-respuesta». 3) Si el motivo es «sin-aparato», que se cumpla el reintento prometido una sola vez y, si vuelve a fallar, que el motivo llegue tal cual. 4) Prueba automática que falle sin el arreglo y pase con él (respuesta de rechazo entregada → el controlador termina con ese motivo en menos de 2 s). NO cambies quién está autorizado ni aceptes controladores por la persona: aceptar un aparato es siempre un acto suyo con su código. No toques ejecutores.ts ni pantalla-destino.ts (los lleva PRU1129A)."
+  },
+  {
+   "id": "PRU1129B",
+   "ola": "direccion-1129",
+   "prioridad": 87,
+   "capacidad": "media",
+   "titulo": "Batería de la malla: evidencias por ejecución, criterio de enlace que se pueda cumplir y un resumen que diga qué tocar en cada aparato",
+   "archivos": [
+    "scripts/puente/pruebas_malla.py",
+    "scripts/puente/test_pruebas_malla.py",
+    "starseed_memory_root/pruebas/bateria-1128.json"
+   ],
+   "depende": [],
+   "prompt": "PRU1129B · LO QUE VIO LA DIRECCIÓN AL CORRER LAS 27 PRUEBAS AUTOMÁTICAS EL 29-11 (registros en /tmp/bateria-1129c.log; resultado: 6 ok, 21 parcial).\n\n1) EVIDENCIAS PISADAS: la carpeta de una prueba conserva la fecha de su PRIMERA ejecución (`B4-MB-MX-20261130-005628`) y las ejecuciones siguientes escriben dentro. No se puede comparar una vuelta con otra. Cada ejecución debe tener su carpeta con su propia hora, y `resumen.json` debe apuntar a la última.\n\n2) CRITERIO IMPOSIBLE: las pruebas B1 exigen en cada aparato la línea `· (abierto|ligado) ·`, que solo sale cuando un enlace se ABRE. Con el enlace ya abierto y estable (lo normal) no sale ninguna en 15 s y la prueba queda «parcial» aunque todo funcione. El criterio debe aceptar también la prueba de que el enlace está vivo en la ventana: por ejemplo líneas `ble-enlace ... escrituras/s=`, `control-medio cambio ... a=directo:red-local`, o un intercambio `hola`/`llamada` con la neurona del otro extremo. Mira los registros reales en starseed_memory_root/pruebas/evidencias antes de elegir el patrón y documenta cuál elegiste y por qué.\n\n3) MOTIVOS SIN DUEÑO: el conductor imprime `fallo espera-permiso`, `fallo sin-aparato`, `fallo sin-cuenta`, `fallo pausa-local` sin decir QUÉ aparato lo dijo ni qué hay que hacer. Que el resumen final agrupe por aparato y traduzca: espera-permiso → «enciende Control entre mis neuronas en <aparato>»; sin-aparato → «<aparato> no tiene vinculada a <otro>»; sin-cuenta → «<aparato> no tiene la sesión iniciada»; pausa-local → «<aparato> tiene el control en pausa».\n\n4) VENTANAS MEZCLADAS: en la evidencia de una prueba aparecen líneas `prueba-control fin id=...` de OTRAS pruebas. La evaluación debe filtrar por el id de la orden que lanzó esta prueba.\n\n5) `informe` debe sacar una tabla corta (aparato × aparato × medio) con ok / qué falta, apta para pegar en el chat.\n\nPRUEBAS: unitarias de cada punto con registros de ejemplo copiados de las evidencias reales (sin direcciones IP: sustitúyelas). No ejecutes la batería contra los aparatos; eso lo hace la dirección.\n\nREGLAS: nunca aceptes diálogos ni enciendas permisos en ningún aparato; el conductor solo lanza, recoge y evalúa."
+  },
+  {
+   "id": "REAPLICAR-20261129-220700",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "starseed_memory_root/pruebas/aparatos-1128.json"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261129-220649. MANIFIESTO.json tiene los detalles.\n\nArchivos: starseed_memory_root/pruebas/aparatos-1128.json\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  }
+ ]
+}
