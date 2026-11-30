@@ -574,26 +574,27 @@ export class OrigenPantalla {
                         continue;
                     }
                     // VID1130F: usar la decisión de modo ya tomada al iniciar (con sonda GStreamer)
-                    const modoMallaEfectivo = a.modoMallaDecidido === true;
-                    const so = this.d.sistemaOperativo ? this.d.sistemaOperativo() : "desconocido";
-                    const linuxSinOferta = so === "linux" && !a.modoMallaDecidido && !a.peer && ahora - a.inicio > GRACIA_MALLA_MS;
-                    if (!a.peer) {
-                        if (modoMallaEfectivo || linuxSinOferta) {
-                            if (!a.mallaModoLogado) {
-                                const motivo = a.motivoModoMalla ?? (linuxSinOferta ? "sin-oferta" : "desconocido");
-                                this.d.anotar(`control-pantalla modo=malla so=${so} webrtc=no gstreamer=${a.sondaGstreamer?.gstreamer ? "si" : "no"} vp8_webrtc=${a.sondaGstreamer?.vp8_webrtc ? "si" : "no"} gracia-ms=${GRACIA_MALLA_MS} vigencia-ms=${VIGENCIA_MALLA_MS} motivo=${motivo}${linuxSinOferta ? " (sin-oferta)" : ""}`);
-                                a.mallaModoLogado = true;
-                            }
-                            if (a.mallaHasta > 0 && ahora - a.inicio > GRACIA_MALLA_MS && ahora > a.mallaHasta) {
-                                await this.pararToken(a.token, "sin-malla");
-                            }
-                        } else {
-                            // modo fluido: esperar oferta WebRTC
-                            if (ahora - a.inicio > ESPERA_OFERTA_MS && ahora > a.mallaHasta) {
-                                await this.pararToken(a.token, "sin-oferta");
-                            }
+const modoMallaEfectivo = a.modoMallaDecidido === true;
+                const so = this.d.sistemaOperativo ? this.d.sistemaOperativo() : "desconocido";
+                const usaGstreamerFluido = a.motivoModoMalla === "gstreamer-vp8-disponible";
+                const linuxSinOferta = so === "linux" && !a.modoMallaDecidido && !usaGstreamerFluido && !a.peer && ahora - a.inicio > GRACIA_MALLA_MS;
+                if (!a.peer) {
+                    if (modoMallaEfectivo || linuxSinOferta) {
+                        if (!a.mallaModoLogado) {
+                            const motivo = a.motivoModoMalla ?? (linuxSinOferta ? "sin-oferta" : "desconocido");
+                            this.d.anotar(`control-pantalla modo=malla so=${so} webrtc=no gstreamer=${a.sondaGstreamer?.gstreamer ? "si" : "no"} vp8_webrtc=${a.sondaGstreamer?.vp8_webrtc ? "si" : "no"} gracia-ms=${GRACIA_MALLA_MS} vigencia-ms=${VIGENCIA_MALLA_MS} motivo=${motivo}${linuxSinOferta ? " (sin-oferta)" : ""}`);
+                            a.mallaModoLogado = true;
+                        }
+                        if (a.mallaHasta > 0 && ahora - a.inicio > GRACIA_MALLA_MS && ahora > a.mallaHasta) {
+                            await this.pararToken(a.token, "sin-malla");
+                        }
+                    } else {
+                        // modo fluido: esperar oferta WebRTC (salvo GStreamer que no la usa)
+                        if (!usaGstreamerFluido && ahora - a.inicio > ESPERA_OFERTA_MS && ahora > a.mallaHasta) {
+                            await this.pararToken(a.token, "sin-oferta");
                         }
                     }
+                }
                 }
                 const vivas = this.vivas();
                 if (vivas.length === 0 || this.capturaGen !== gen) return;
@@ -724,7 +725,7 @@ export class OrigenPantalla {
             // CTL1124E: si el cuadro congelado ya no es el último (llegó uno nuevo por el empuje), se descarta el viejo:
             const e = a.envio;
             const u = this.ultimoCompartido ?? a.ultimo;
-            if (e && u && descartarCuadroViejo(true, u.numero > e.num)) a.envio = null;
+            if (e && u && descartarCuadroViejo(!!e, u.numero > e.num)) a.envio = null;
             const e2 = a.envio;
             // VID1130F: si el cuadro cambió, no fallar; devolver el cuadro nuevo (parte 0) con su número real
             if (!e2 || e2.num !== Number(args.num) || !e2.partes[pide]) {

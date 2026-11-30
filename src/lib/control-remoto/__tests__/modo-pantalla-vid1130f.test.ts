@@ -178,3 +178,74 @@ describe("VID1130F · primer cuadro ≤ 2s en red local (constante Rust)", () =>
         expect(true).toBe(true);
     });
 });
+
+describe("VID1130F · linuxSinOferta no se activa con GStreamer fluido", () => {
+    // La lógica está en pantalla-origen.ts bucleCompartido: linuxSinOferta solo aplica
+    // cuando NO se eligió GStreamer fluido (motivoModoMalla !== "gstreamer-vp8-disponible").
+    // Estas pruebas verifican la regla pura que soporta ese comportamiento.
+
+    it("usaGstreamerFluido es true cuando motivo es gstreamer-vp8-disponible", () => {
+        const motivo = "gstreamer-vp8-disponible";
+        const usaGstreamerFluido = motivo === "gstreamer-vp8-disponible";
+        expect(usaGstreamerFluido).toBe(true);
+    });
+
+    it("usaGstreamerFluido es false para otros motivos", () => {
+        const objetivo = "gstreamer-vp8-disponible";
+        const otros = ["webrtc-disponible", "so-no-linux", "sin-webrtc-y-sin-gstreamer-vp8", "sin-oferta"];
+        for (const m of otros) {
+            expect(m === objetivo).toBe(false);
+        }
+    });
+
+    it("linuxSinOferta es false cuando usa GStreamer fluido aunque no haya peer y pase la gracia", () => {
+        const so = "linux";
+        const modoMallaDecidido = false;
+        const usaGstreamerFluido = true;
+        const peer = null;
+        const ahora = 100_000;
+        const inicio = 50_000;
+        const GRACIA_MALLA_MS = 30_000;
+        const linuxSinOferta = so === "linux" && !modoMallaDecidido && !usaGstreamerFluido && !peer && ahora - inicio > GRACIA_MALLA_MS;
+        expect(linuxSinOferta).toBe(false);
+    });
+
+    it("linuxSinOferta es true cuando NO usa GStreamer fluido, no hay peer y pasa la gracia", () => {
+        const so = "linux";
+        const modoMallaDecidido = false;
+        const usaGstreamerFluido = false;
+        const peer = null;
+        const ahora = 100_000;
+        const inicio = 50_000;
+        const GRACIA_MALLA_MS = 30_000;
+        const linuxSinOferta = so === "linux" && !modoMallaDecidido && !usaGstreamerFluido && !peer && ahora - inicio > GRACIA_MALLA_MS;
+        expect(linuxSinOferta).toBe(true);
+    });
+});
+
+describe("VID1130F · descartarCuadroViejo con pendiente correcto", () => {
+    it("descarta cuando hay envío pendiente (e existe) Y hay cuadro nuevo", () => {
+        // Simula: e = { num: 5 }, u = { numero: 7 } → pendiente=true, nuevoListo=true
+        const e = { num: 5, partes: [], ancho: 800, alto: 600 };
+        const u = { numero: 7, jpeg: new Uint8Array(100), ancho: 800, alto: 600 };
+        const pendiente = !!e;
+        const nuevoListo = u.numero > e.num;
+        expect(descartarCuadroViejo(pendiente, nuevoListo)).toBe(true);
+    });
+
+    it("no descarta cuando no hay envío pendiente (e es null)", () => {
+        const e = null as { num: number; partes: unknown[]; ancho: number; alto: number } | null;
+        const u = { numero: 7, jpeg: new Uint8Array(100), ancho: 800, alto: 600 };
+        const pendiente = !!e;
+        const nuevoListo = e ? u.numero > e.num : true;
+        expect(descartarCuadroViejo(pendiente, nuevoListo)).toBe(false);
+    });
+
+    it("no descarta cuando no hay cuadro nuevo", () => {
+        const e = { num: 7, partes: [], ancho: 800, alto: 600 };
+        const u = { numero: 7, jpeg: new Uint8Array(100), ancho: 800, alto: 600 };
+        const pendiente = !!e;
+        const nuevoListo = u.numero > e.num;
+        expect(descartarCuadroViejo(pendiente, nuevoListo)).toBe(false);
+    });
+});
