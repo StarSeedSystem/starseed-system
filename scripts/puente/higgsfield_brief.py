@@ -15,7 +15,12 @@ Aprendizaje: guarda en ~/.starseed/produccion/higgsfield/biblioteca.json cada pr
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
+import re
+import shlex
+import subprocess
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -424,6 +429,210 @@ def obtener_coste_catalogo(pieza: PiezaVideo, modelo: str | None = None) -> int:
     """
     # Fallback a estimación local
     return estimar_creditos(pieza)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# PROPUESTAS DE CALIDAD (HGF1129C): claves, órdenes reales, cotización y puerta
+# ──────────────────────────────────────────────────────────────────────────────
+
+PASOS_FLUJO = {
+    0: "Idea", 1: "Guion profesional", 2: "Storyboard", 3: "Plan de escenas",
+    4: "Bocetos en Blender local", 5: "Referencias y assets", 6: "Aprobación",
+    7: "Higgsfield", 8: "Montaje y finales",
+}
+PUERTA_ETAPAS = ("1", "2", "3", "4", "5")
+MODELO_BORRADOR = "seedance_2_0_mini"
+MODELO_FINAL = "magi_2"
+MODELO_PREMIUM = "cinema_studio_4_0"
+
+
+def _argv(orden) -> list[str]:
+    if isinstance(orden, str):
+        return shlex.split(orden)
+    return [str(x) for x in (orden or [])]
+
+
+def hash_orden(orden) -> str:
+    """sha256 del argv normalizado: cambiar un argumento cambia el hash."""
+    crudo = json.dumps(_argv(orden), ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(crudo.encode("utf-8")).hexdigest()
+
+
+def clave_propuesta(propuesta: dict) -> tuple:
+    """(proyecto, pieza, sha256 de la orden): la identidad de una propuesta."""
+    p = propuesta or {}
+    pieza = " ".join(str(p.get("pieza") or "").split())
+    return (str(p.get("proyecto") or ""), pieza, hash_orden(p.get("comando") or []))
+
+
+def propuesta_ya_existente(propuesta: dict, existentes: list) -> bool:
+    """No se repite lo pendiente, aprobado o rechazado; una «sustituida» deja paso."""
+    clave = clave_propuesta(propuesta)
+    for otra in existentes or []:
+        if not isinstance(otra, dict):
+            continue
+        estado = str(otra.get("estado") or "pendiente")
+        if estado != "sustituida" and clave_propuesta(otra) == clave:
+            return True
+    return False
+
+
+def orden_valida(orden) -> bool:
+    """Sintaxis real: `higgsfield generate create <job_type> --prompt … --duration N`."""
+    argv = _argv(orden)
+    return (len(argv) >= 7 and argv[:3] == ["higgsfield", "generate", "create"]
+            and bool(argv[3]) and "--prompt" in argv and "--duration" in argv)
+
+
+def puerta_paquete_aprobada(paquete, etapas=PUERTA_ETAPAS) -> bool:
+    """Solo hay gasto con las etapas 1 a 5 del paquete aprobadas por Maggasukha."""
+    if not isinstance(paquete, dict):
+        return False
+    info = paquete.get("etapas") or {}
+    return all((info.get(str(n)) or {}).get("estado") == "aprobado" for n in etapas)
+
+
+def siguiente_paso_flujo(paquete) -> int:
+    """Primera etapa sin aprobar (0 si no hay paquete). PURA."""
+    info = (paquete or {}).get("etapas") or {} if isinstance(paquete, dict) else {}
+    for numero in range(0, 9):
+        if (info.get(str(numero)) or {}).get("estado") != "aprobado":
+            return numero
+    return 8
+
+
+def construir_orden_generacion(job_type: str, prompt: str, duracion: int,
+                               resolucion: str | None = None,
+                               start_image: str | None = None,
+                               end_image: str | None = None) -> list[str]:
+    """Orden real de Higgsfield; `--image` es el fotograma de inicio de Blender."""
+    orden = ["higgsfield", "generate", "create", str(job_type),
+             "--prompt", " ".join(str(prompt or "").split()), "--duration", str(int(duracion))]
+    if resolucion:
+        orden += ["--resolution", str(resolucion)]
+    if start_image:
+        orden += ["--image", str(start_image)]
+    if end_image:
+        orden += ["--end-image", str(end_image)]
+    return orden
+
+
+def comando_coste(orden) -> list[str]:
+    """`generate cost` con los mismos argumentos que `generate create`."""
+    argv = _argv(orden)
+    if len(argv) >= 4 and argv[:3] == ["higgsfield", "generate", "create"]:
+        return ["higgsfield", "generate", "cost"] + argv[3:]
+    return []
+
+
+def _numero_de_coste(texto) -> float | None:
+    """Extrae los créditos de la salida del CLI (JSON o texto). PURA."""
+    try:
+        datos = json.loads(texto)
+        if isinstance(datos, (int, float)) and not isinstance(datos, bool):
+            return float(datos)
+        if isinstance(datos, dict):
+            for clave in ("credits", "creditos", "costo", "cost", "estimated_credits", "total"):
+                if clave in datos:
+                    try:
+                        return float(str(datos[clave]).replace(",", "."))
+                    except (TypeError, ValueError):
+                        continue
+    except (TypeError, ValueError):
+        pass
+    encontrado = re.search(r"(\d+(?:[.,]\d+)?)", str(texto or ""))
+    return float(encontrado.group(1).replace(",", ".")) if encontrado else None
+
+
+def _lanzar_cli(argv: list[str]) -> dict:
+    proceso = subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30)
+    return {"codigo": proceso.returncode, "stdout": proceso.stdout, "stderr": proceso.stderr}
+
+
+def cotizar_orden(orden, *, lanzar=None) -> float | None:
+    """Créditos reales de `generate cost`; None si no se puede cotizar (no se propone)."""
+    argv = comando_coste(orden)
+    if not argv:
+        return None
+    try:
+        resultado = (lanzar or _lanzar_cli)(argv)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if not isinstance(resultado, dict) or resultado.get("codigo") not in (0, None):
+        return None
+    return _numero_de_coste(resultado.get("stdout"))
+
+
+def elegir_modelo_por_plano(borrador: bool = False, premium: bool = False,
+                            motivo_premium: str = "") -> dict:
+    """Modelo por plano (§4): borrador 720p barato, final MAGI-2 1080p; premium con motivo."""
+    if premium and str(motivo_premium or "").strip():
+        return {"job_type": MODELO_PREMIUM, "resolucion": "1080p", "final": True}
+    if borrador:
+        return {"job_type": MODELO_BORRADOR, "resolucion": "720p", "final": False}
+    return {"job_type": MODELO_FINAL, "resolucion": "1080p", "final": True}
+
+
+def fotograma_inicio_de_paquete(paquete, pieza: str = "plano") -> str:
+    """Fotograma de Blender que el paquete tenga registrado (etapa 4 o subidas)."""
+    p = paquete if isinstance(paquete, dict) else {}
+    for clave in ("fotograma_inicio", "start_image"):
+        if p.get(clave):
+            return str(p[clave])
+    for item in p.get("bocetos_subidos") or []:
+        if isinstance(item, str) and item:
+            return item
+        if isinstance(item, dict):
+            for clave in ("fotograma_inicio", "start_image", "ruta", "archivo", "path"):
+                if item.get(clave):
+                    return str(item[clave])
+    etapa = (p.get("etapas") or {}).get("4") or {}
+    for clave in ("fotograma_inicio", "start_image", "archivo", "ruta"):
+        if etapa.get(clave):
+            return str(etapa[clave])
+    return "03 Bocetos Blender/%s-inicio.png" % " ".join(str(pieza or "plano").split())
+
+
+def construir_propuesta(*, proyecto: str, pieza: str, prompt: str, duracion: int,
+                        paquete=None, borrador: bool = False, premium: bool = False,
+                        motivo_premium: str = "", start_image: str | None = None,
+                        end_image: str | None = None, existentes=None, lanzar=None,
+                        tomas: int = 1, motivo: str = "") -> dict | None:
+    """Propuesta cotizada; sin puerta propone la siguiente etapa, que no gasta.
+
+    Devuelve None si la orden no se puede cotizar o si la misma propuesta ya existe.
+    """
+    existentes = list(existentes or [])
+    if not puerta_paquete_aprobada(paquete):
+        paso = siguiente_paso_flujo(paquete)
+        nombre = PASOS_FLUJO.get(paso, "siguiente paso")
+        propuesta = {
+            "proyecto": str(proyecto), "pieza": "%s · Etapa %d: %s" % (proyecto, paso, nombre),
+            "pieza_solicitada": pieza, "modelo": "sin modelo (no gasta)", "comando": [],
+            "tomas": 0, "creditos_estimados": 0, "estado": "pendiente", "gasta": False,
+            "etapa": paso,
+            "motivo": "PUERTA: faltan las etapas 1 a 5 aprobadas del paquete de %s; se propone "
+                      "la etapa %d (%s), que no gasta." % (proyecto, paso, nombre),
+        }
+        return None if propuesta_ya_existente(propuesta, existentes) else propuesta
+
+    modelo = elegir_modelo_por_plano(borrador=borrador, premium=premium, motivo_premium=motivo_premium)
+    inicio = start_image or (fotograma_inicio_de_paquete(paquete, pieza) if modelo["final"] else None)
+    orden = construir_orden_generacion(modelo["job_type"], prompt, duracion, modelo["resolucion"],
+                                       inicio, end_image if modelo["final"] else None)
+    creditos = cotizar_orden(orden, lanzar=lanzar)
+    if creditos is None:
+        return None
+    propuesta = {
+        "proyecto": str(proyecto), "pieza": pieza, "modelo": modelo["job_type"],
+        "resolucion": modelo["resolucion"], "comando": orden, "duracion": int(duracion),
+        "tomas": int(tomas), "creditos_estimados": creditos, "estado": "pendiente",
+        "gasta": True, "etapa": 7, "start_image": inicio or "",
+        "motivo": motivo or "Pieza del flujo profesional aprobada por Maggasukha",
+    }
+    if modelo["job_type"] == MODELO_PREMIUM:
+        propuesta["motivo_premium"] = str(motivo_premium).strip()
+    return None if propuesta_ya_existente(propuesta, existentes) else propuesta
 
 
 # ──────────────────────────────────────────────────────────────────────────────

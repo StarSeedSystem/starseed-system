@@ -206,13 +206,15 @@ def _alcance_propuestas_dia(raiz: str, fecha: str, leer_json: Optional[Callable]
 
 
 def _produccion_higgsfield(raiz: str, leer_json: Optional[Callable] = None) -> list[dict]:
-    """Proyectos de Higgsfield y sus propuestas."""
+    """Propuestas vivas de Higgsfield: fuera las «sustituida» y las rechazadas (HGF1129C)."""
     leer_json = leer_json or _leer_json
     ruta = os.path.join(raiz, RUTAS_BASE["produccion_higgsfield"], "propuestas.json")
     data = leer_json(ruta)
     if not data:
         return []
-    return data if isinstance(data, list) else data.get("propuestas", [])
+    lista = data if isinstance(data, list) else data.get("propuestas", [])
+    return [p for p in lista if isinstance(p, dict)
+            and str(p.get("estado") or "pendiente") not in ("sustituida", "rechazada")]
 
 
 def _produccion_encargos(raiz: str, leer_json: Optional[Callable] = None) -> dict:
