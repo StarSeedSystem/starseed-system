@@ -19,9 +19,10 @@ import type { RespuestaOrden } from "./orden";
 import { Reensamblador, leerParte, trocear, type ParteSenal } from "./senal-partes";
 import { RelojEstable } from "@/lib/llamadas/reloj-estable";
 import { VigiaFondo, esperarCon, type MedidasFondo } from "./vigia-fondo";
-import { CUADROS_POR_MEDIDA, RITMO_INICIAL, capacidadFps, descartarCuadroViejo, mediaCoste, siguienteRitmo, type EstadoRitmo } from "./ritmo-pantalla";
-import { MAX_CUADRO_BYTES, PARTE_CUADRO_DIRECTO, PARTE_CUADRO_MAX, nivelDe, partirCuadro, type ParteCuadro } from "./cuadro-malla";
-import { ESPERA_FLUIDA_MS, SONDEO_FLUIDA_MS, debePedirFluida, fuenteActivaDe, proyeccionConcedida, type FuenteReal, esModoMalla, GRACIA_MALLA_MS, VIGENCIA_MALLA_MS, debeAvisarPantallaFluida, estadoCuadros, lineaProyeccionNoAceptada, lineaSinCuadros, FUENTE_DEFECTO } from "./fuente-pantalla";
+import { CUADROS_POR_MEDIDA, RITMO_INICIAL, capacidadFps, mediaCoste, siguienteRitmo, type EstadoRitmo } from "./ritmo-pantalla";
+import { MAX_CUADRO_BYTES, PARTE_CUADRO_DIRECTO, PARTE_CUADRO_MAX, nivelDe, partirCuadro, parteDeCuadro, type ParteCuadro } from "./cuadro-malla";
+import { ESPERA_FLUIDA_MS, SONDEO_FLUIDA_MS, debePedirFluida, fuenteActivaDe, proyeccionConcedida, type FuenteReal, esModoMalla, VIGENCIA_MALLA_MS, debeAvisarPantallaFluida, estadoCuadros, lineaProyeccionNoAceptada, lineaSinCuadros, FUENTE_DEFECTO } from "./fuente-pantalla";
+import { GRACIA_MALLA_MS, decidirModoPantalla, graciaParaRespaldo, lineaModoPantalla, sondaDeCapacidades, type SondaFluida } from "./modo-pantalla";
 import { marcarOcupado } from "@/lib/actualizaciones/momento-navegador";
 import { añadirCuadro, añadirAcuse, actualizarMedio, calcularMetricas, EstadoCalidad, lineaRegistro, marcarRegistro, tocaRegistro, type AcuseOrden, type CuadroRecibido, type MetricasCalidad, type TipoMedio, INTERVALO_REGISTRO_MS } from "./calidad";
 import { instantaneaMedio } from "./medio-estado";
@@ -179,6 +180,9 @@ interface Activa {
     intCalidad?: ReturnType<typeof setInterval>;
     /** CTL1124C: si ya se registró el paso a modo malla (para no repetir). */
     mallaModoLogado: boolean;
+    /** VID1130F: lo que decidió la sonda (fluido de verdad) y el motivo exacto (para el respaldo). */
+    fluido: boolean;
+    motivoModo: string;
 }
 
 function esObjeto(x: unknown): x is Record<string, unknown> {
@@ -284,6 +288,10 @@ export class OrigenPantalla {
             calidad: typeof args.calidad === "number" ? args.calidad : CALIDAD_DEFECTO,
             ...(fuente ? { fuente } : {}),
         });
+        // VID1130F: las capacidades (con la sonda ya medida) se piden a la vez que la captura, no después.
+        const so = this.d.sistemaOperativo ? this.d.sistemaOperativo() : "desconocido";
+        const hayPeer = this.d.hayWebRtc ? this.d.hayWebRtc() : typeof RTCPeerConnection === "function";
+        const capacidadesPromesa: Promise<unknown> = inv("control_capacidades").catch(() => null);
         let r = await inv("control_pantalla_iniciar", pide(pedida ?? undefined)).catch(() => null);
         if (pedida && (!esObjeto(r) || r.ok !== true)) {
             // Lo nativo no pudo con la proyección: la sesión sigue con lo que haya, sin cerrar nada.
@@ -301,6 +309,12 @@ export class OrigenPantalla {
         const giro = [0, 90, 180, 270].includes(Number(r.giro)) ? Number(r.giro) : 0;
         const medioSnap = instantaneaMedio(s.de);
         const medio: TipoMedio = (medioSnap.pantalla.medio as TipoMedio) ?? (medioSnap.ordenes.medio as TipoMedio) ?? "sin-determinar";
+        // VID1130F: si la sonda dice que el fluido se puede, ese es el modo; pedir cuadros queda de respaldo con su motivo.
+        const capacidades = await capacidadesPromesa;
+        const sonda: SondaFluida | null = so === "linux" ? sondaDeCapacidades(capacidades) : null;
+        const decision = decidirModoPantalla({ sonda, hayWebRtc: hayPeer, sistemaOperativo: so });
+        const webrtc = decision.modo === "fluido";
+        this.d.anotar(lineaModoPantalla({ decision, sistemaOperativo: so, sonda, hayWebRtc: hayPeer }));
         const a: Activa = {
             token: s.token,
             de: s.de,
@@ -332,6 +346,8 @@ export class OrigenPantalla {
             calidad: { cuadros: [], acuses: [], ultimoRegistro: 0, medioActual: medio, lado: "aparato" },
             ultimaCalidad: null,
             mallaModoLogado: false,
+            fluido: webrtc,
+            motivoModo: decision.motivo,
         };
         const eraVacia = this.vivas().length === 0;
         this.activas.set(s.token, a);
@@ -358,8 +374,6 @@ export class OrigenPantalla {
         // CTL1118F: si no se pidió explícita, la pantalla ya sale y lo fluido se busca UNA vez sin cerrar nada.
         // RST1116A: con «proyeccion» la petición ya fue la de arriba; no se repite sola.
         if (!pedida && debePedirFluida(fuente, this.fluidaPedidas.get(a.token) ?? 0, false)) void this.buscarFluida(a, false);
-        const capacidades = await inv("control_capacidades").catch(() => null);
-        const webrtc = this.d.hayWebRtc ? this.d.hayWebRtc() : typeof RTCPeerConnection === "function";
         return {
             ok: true,
             fuente,
@@ -546,21 +560,22 @@ export class OrigenPantalla {
                         await this.pararToken(a.token, "sesion-cerrada");
                         continue;
                     }
-                    const hayWebRtc = this.d.hayWebRtc ? this.d.hayWebRtc() : typeof RTCPeerConnection === "function";
                     const so = this.d.sistemaOperativo ? this.d.sistemaOperativo() : "desconocido";
-                    const modoMalla = esModoMalla(so, hayWebRtc);
-                    const linuxSinOferta = so === "linux" && !a.peer && ahora - a.inicio > GRACIA_MALLA_MS;
+                    const decision = { modo: a.fluido ? ("fluido" as const) : ("cuadros" as const), motivo: a.motivoModo, respaldo: false };
+                    const gracia = graciaParaRespaldo(decision, so);
+                    const modoMalla = esModoMalla(so, a.fluido);
+                    const linuxSinOferta = so === "linux" && !a.peer && ahora - a.inicio > gracia;
                     const modoMallaEfectivo = modoMalla || linuxSinOferta;
                     if (!a.peer) {
                         if (modoMallaEfectivo) {
                             if (!a.mallaModoLogado) {
-                                this.d.anotar(`control-pantalla modo=malla so=${so} webrtc=${hayWebRtc ? "si" : "no"} gracia-ms=${GRACIA_MALLA_MS} vigencia-ms=${VIGENCIA_MALLA_MS}${linuxSinOferta && !modoMalla ? " (sin-oferta)" : ""}`);
+                                this.d.anotar(`control-pantalla modo=malla motivo=${a.motivoModo} so=${so} webrtc=${a.fluido ? "si" : "no"} gracia-ms=${gracia} vigencia-ms=${VIGENCIA_MALLA_MS}${linuxSinOferta && !modoMalla ? " (sin-oferta)" : ""}`);
                                 a.mallaModoLogado = true;
                             }
                             if (a.mallaHasta > 0 && ahora - a.inicio > GRACIA_MALLA_MS && ahora > a.mallaHasta) {
                                 await this.pararToken(a.token, "sin-malla");
                             }
-                        } else if (hayWebRtc) {
+                        } else if (a.fluido) {
                             if (ahora - a.inicio > ESPERA_OFERTA_MS && ahora > a.mallaHasta) {
                                 await this.pararToken(a.token, "sin-oferta");
                             }
@@ -701,14 +716,11 @@ export class OrigenPantalla {
         a.mallaHasta = this.d.ahora() + VIGENCIA_MALLA_MS;
         const pide = Number(args.pide);
         if (pide > 0) {
-            // CTL1124E: si el cuadro congelado ya no es el último (llegó uno nuevo por el empuje), se descarta el viejo:
-            // el que manda tendrá que volver a pedir la parte 0 con el número nuevo en vez de completar un cuadro atrasado.
-            const e = a.envio;
-            const u = this.ultimoCompartido ?? a.ultimo;
-            if (e && u && descartarCuadroViejo(true, u.numero > e.num)) a.envio = null;
-            const e2 = a.envio;
-            if (!e2 || e2.num !== Number(args.num) || !e2.partes[pide]) throw new Error("cuadro-cambiado");
-            return { ...e2.partes[pide] };
+            // VID1130F: el cuadro congelado se completa aunque ya haya llegado uno nuevo. Antes se tiraba en cuanto
+            // avanzaba el último número y cada parte contestaba «cuadro-cambiado»: una vuelta perdida por cuadro (~1/s).
+            const parte = parteDeCuadro(a.envio, Number(args.num), pide, (this.ultimoCompartido ?? a.ultimo)?.numero ?? null);
+            if (!parte) throw new Error("cuadro-cambiado");
+            return { ...parte };
         }
         const u = this.ultimoCompartido ?? a.ultimo;
         if (!u || u.numero <= Number(args.desde)) return { nuevo: false, numero: u?.numero ?? 0 };

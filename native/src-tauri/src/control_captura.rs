@@ -184,6 +184,19 @@ pub fn capacidades_linux() -> q::Capacidades {
     q::Capacidades { x11, xshm, gstreamer, vp8_webrtc }
 }
 
+/// VID1130F · el resultado de la sonda de GStreamer que ya corre en segundo plano, SIN lanzar ni esperar nada.
+/// `None` = aún midiendo (no se acusa a nadie); `Some((gstreamer, vp8_webrtc))` = la sonda terminó.
+pub fn sonda_gstreamer() -> Option<(bool, bool)> {
+    #[cfg(target_os = "linux")]
+    {
+        SONDA_GST.get().copied()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        None
+    }
+}
+
 /// (CTL1128L · DIR1129A) Al abrir una sesión de control se deja listo lo que NO es capturar: saber de X11/MIT-SHM y lanzar la
 /// sonda de GStreamer. Aquí no se mira la pantalla.
 #[cfg(target_os = "linux")]

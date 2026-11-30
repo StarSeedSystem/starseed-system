@@ -461,7 +461,17 @@ pub fn capacidades(app: &AppHandle) -> Value {
     let (conecta, xtest) = if g == ll::Grafica::X11 { sondear_x11() } else { (false, false) };
     let volumen_ok = comando_disponible("pactl") || comando_disponible("wpctl");
     let brillo_ok = comando_disponible("brightnessctl") || comando_disponible("xrandr");
-    ll::capacidades_linux(g, conecta, xtest, alcance(app), volumen_ok, brillo_ok)
+    let mut v = ll::capacidades_linux(g, conecta, xtest, alcance(app), volumen_ok, brillo_ok);
+    // VID1130F: la web decide con la sonda REAL (no con «¿existe RTCPeerConnection?»): se publica aquí, sin bloquear,
+    // lo que ya midió el hilo de fondo. «midiendo» no acusa a nadie; quien decide lo trata como dato desconocido.
+    let sonda = crate::control_captura::sonda_gstreamer();
+    let (gstreamer, vp8_webrtc) = sonda.unwrap_or((false, false));
+    if let Some(p) = v.get_mut("pantalla").and_then(|p| p.as_object_mut()) {
+        p.insert("sonda".into(), json!(if sonda.is_some() { "lista" } else { "midiendo" }));
+        p.insert("gstreamer".into(), json!(gstreamer));
+        p.insert("vp8_webrtc".into(), json!(vp8_webrtc));
+    }
+    v
 }
 
 /// En Linux no hay un panel de Ajustes donde dar estos permisos (no son permisos: es la sesión). No se abre nada.

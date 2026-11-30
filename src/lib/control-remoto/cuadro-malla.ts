@@ -126,6 +126,25 @@ export function validarPideCuadro(a: Args): Args | null {
     return r;
 }
 
+/** Un cuadro ya congelado para repartir en partes (el que se congeló al contestar la parte 0). */
+export interface EnvioCuadro {
+    num: number;
+    partes: ParteCuadro[];
+    ancho: number;
+    alto: number;
+}
+
+/**
+ * VID1130F · una parte del cuadro congelado, aunque ya haya llegado uno más nuevo. Antes el
+ * aparato tiraba el envío en cuanto veía otro número y cada parte contestaba «cuadro-cambiado»:
+ * quien manda perdía una vuelta entera por cuadro y la entrega caía a ~1/s. El envío solo se
+ * sustituye al pedir otra parte 0, nunca por el simple paso de un cuadro nuevo.
+ */
+export function parteDeCuadro(envio: EnvioCuadro | null, num: number, pide: number, _ultimoNumero?: number | null): ParteCuadro | null {
+    if (!envio || envio.num !== num) return null;
+    return envio.partes[pide] ?? null;
+}
+
 export function nivelDe(n: unknown): NivelCuadro {
     const i = typeof n === "number" && Number.isInteger(n) && n >= 0 && n < NIVELES_CUADRO.length ? n : 0;
     return NIVELES_CUADRO[i];
