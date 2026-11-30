@@ -1,21 +1,31 @@
-//! (TRM1125G) Ayudante privilegiado Windows · registro como servicio Windows y comandos Tauri para órdenes tipadas.
- //! Contrato: architecture/terminal-entre-neuronas.md, architecture/control-remoto-entre-neuronas.md,
-//! architecture/permisos-y-control-del-dispositivo.md §4.
-//! El ayudante se instala como servicio Windows (NSIS installer con UAC).
- //! Ofrece órdenes tipadas (almacenes, servicios propios de StarSeed, actualizar, logs, reiniciar)
-//! con guardas en la lógica pura y registro de solo-añadir.
+//! (TRM1129W) Ayudante privilegiado Windows · la app habla con el servicio por su tubería.
+//! Contrato: architecture/ayudante-privilegiado-estado.md §5.5 y §6, architecture/terminal-entre-neuronas.md.
+//!
+//! La app NUNCA lanza PowerShell ni ejecuta órdenes privilegiadas en su propio proceso: manda UNA
+//! línea JSON (`al::ParametrosOrden`) a `\\.\pipe\starseed-ayudante`, el servicio la valida con la
+//! misma lógica pura (`ayudante_windows_logica`), la ejecuta con la API de Windows o un ejecutable
+//! del sistema y devuelve UNA línea JSON (`EjecutarResultado`). Antes de escribir en la tubería se
+//! exige «acceso al equipo» (nivel administrador) con `acceso_equipo::exigir`.
 
-use serde::Serialize;
+use crate::acceso_equipo;
+use crate::acceso_equipo_logica as ael;
+use crate::ayudante_windows_logica as al;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use std::io::{Read, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Command;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, OnceLock};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::mpsc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tauri::{AppHandle, Manager, Webview};
 
-// ─── Estado global ───
+/// Tubería con nombre del servicio (la misma que abre `ayudante-windows/src/pipe.rs`).
+const PIPE_AYUDANTE: &str = r"\\.\pipe\starseed-ayudante";
+/// Tope de espera de la respuesta del servicio si la orden no pide otro.
+const TIEMPO_MAX_POR_DEFECTO_MS: u64 = 60_000;
+/// Tope de la respuesta que acepta la app (una línea JSON).
+const RESPUESTA_MAX_BYTES: u64 = 1_048_576;
 
 static AYUDANTE_INSTALADO: AtomicBool = AtomicBool::new(false);
 static INSTALANDO: AtomicBool = AtomicBool::new(false);
@@ -26,13 +36,14 @@ fn tomar_ejecucion() -> bool {
 }
 
 fn soltar_ejecucion() {
-    EJECUTANDO.store(false, Ordering::SeqCst)
+    EJECUTANDO.store(false, Ordering::SeqCst);
 }
+
+// ─── Configuración, registro y estado ───
 
 /// Series de discos autorizados para formatear (se carga desde configuración).
 fn series_autorizadas(app: &AppHandle) -> Vec<String> {
-    // Por defecto: lista vacía (nadie puede formatear hasta que se configure)
-    // En producción vendría de un archivo de configuración firmado.
+    // Por defecto: lista vacía (nadie puede formatear hasta que se configure).
     if let Ok(ruta) = ruta_config(app) {
         if let Ok(texto) = std::fs::read_to_string(ruta) {
             if let Ok(v) = serde_json::from_str::<Vec<String>>(&texto) {
@@ -44,16 +55,17 @@ fn series_autorizadas(app: &AppHandle) -> Vec<String> {
 }
 
 fn ruta_config(app: &AppHandle) -> Result<PathBuf, String> {
-    app.path().app_config_dir()
+    app.path()
+        .app_config_dir()
         .map(|d| d.join("ayudante-series-autorizadas.json"))
         .map_err(|e| format!("sin carpeta de configuración: {e}"))
 }
 
-/// Dónde se guarda el registro del ayudante.
+/// Dónde se guarda el registro del ayudante (lo escribe la app; el servicio escribe en ProgramData).
 fn ruta_registro(app: &AppHandle) -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA").or_else(|| std::env::var_os("APPDATA")).map(|h| {
-        PathBuf::from(h).join("StarSeed OS/Logs/ayudante.log")
-    })
+    std::env::var_os("LOCALAPPDATA")
+        .or_else(|| std::env::var_os("APPDATA"))
+        .map(|h| PathBuf::from(h).join("StarSeed OS/Logs/ayudante.log"))
 }
 
 /// Escribe una línea en el registro encadenado del ayudante.
@@ -73,55 +85,57 @@ fn anotar_registro(app: &AppHandle, evento: &str, origen: &str, detalle: &str) {
             .open(&ruta)
             .and_then(|mut f| writeln!(f, "{linea}"));
     }
-    // También en enlaces.log
-    let ruta_enlaces = std::env::var_os("LOCALAPPDATA").or_else(|| std::env::var_os("APPDATA"))
+    let ruta_enlaces = std::env::var_os("LOCALAPPDATA")
+        .or_else(|| std::env::var_os("APPDATA"))
         .map(|h| PathBuf::from(h).join("StarSeed OS/Logs/enlaces.log"));
     if let Some(ruta) = ruta_enlaces {
-        let linea = format!("{} [ayudante] {}", crate::ble::iso_utc(pared_ms()), crate::ble::linea_limpia(evento, 120));
+        let linea = format!(
+            "{} [ayudante] {}",
+            crate::ble::iso_utc(pared_ms()),
+            crate::ble::linea_limpia(evento, 120)
+        );
         let _ = crate::ble::anexar_rotando(&ruta, &[linea], 4 * 1024 * 1024);
     }
 }
 
 fn pared_ms() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0)
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
 }
 
-fn origen_de(webview: &Webview) -> String {
-    crate::prestamo_ventana::origen_de_webview(webview)
-}
+// ─── Servicio Windows: instalar y desinstalar sin shell ───
 
-// ─── Windows Service: instalación/desinstalación ───
-
-/// Instala el ayudante como servicio Windows ejecutando el script PowerShell con UAC.
-/// Solo Windows. En otros sistemas devuelve error descriptivo.
+/// Instala el ayudante como servicio Windows.
+/// El instalador NSIS ya lo hace al instalar la app; este comando sirve para repararlo. Usa
+/// `sc.exe` (ejecutable del sistema) con argumentos separados: nunca `cmd /c` ni PowerShell.
 #[tauri::command]
 pub async fn ayudante_instalar(app: AppHandle, webview: Webview) -> Result<EstadoAyudante, String> {
-    if !crate::nativa::es_starseed_os(&app) {
-        return Err("no-aplica".into());
-    }
-    if webview.label() != "main" {
-        return Err("solo-ventana-principal".into());
-    }
-    if !origen_permitido(&origen_de(&webview)) {
-        return Err("origen-no-permitido".into());
-    }
+    let origen = acceso_equipo::exigir(&app, &webview, "instalar el ayudante privilegiado")?;
 
-    // Evitar instalaciones concurrentes
     if INSTALANDO.swap(true, Ordering::SeqCst) {
         return Err("instalacion-en-curso".into());
     }
-
-    let origen = origen_de(&webview);
-    anotar_registro(&app, "instalacion-pedida", &origen, "la persona pidió instalar el ayudante como servicio");
+    anotar_registro(
+        &app,
+        "instalacion-pedida",
+        &origen,
+        "la persona pidió instalar el servicio StarSeedAyudante",
+    );
 
     let resultado = instalar_servicio_nativo(&app).await;
-
     INSTALANDO.store(false, Ordering::SeqCst);
 
     match resultado {
         Ok(()) => {
             AYUDANTE_INSTALADO.store(true, Ordering::SeqCst);
-            anotar_registro(&app, "instalado", &origen, "Servicio Windows: ayudante instalado con autorización UAC");
+            anotar_registro(
+                &app,
+                "instalado",
+                &origen,
+                "servicio StarSeedAyudante instalado e iniciado",
+            );
             Ok(estado(&app))
         }
         Err(e) => {
@@ -131,25 +145,31 @@ pub async fn ayudante_instalar(app: AppHandle, webview: Webview) -> Result<Estad
     }
 }
 
-/// Desinstala el ayudante (quita el servicio Windows).
+/// Desinstala el ayudante (para el servicio y lo borra).
 #[tauri::command]
-pub async fn ayudante_desinstalar(app: AppHandle, webview: Webview) -> Result<EstadoAyudante, String> {
-    if !crate::nativa::es_starseed_os(&app) || webview.label() != "main" {
-        return Err("no-aplica".into());
-    }
-    if !origen_permitido(&origen_de(&webview)) {
-        return Err("origen-no-permitido".into());
-    }
+pub async fn ayudante_desinstalar(
+    app: AppHandle,
+    webview: Webview,
+) -> Result<EstadoAyudante, String> {
+    let origen = acceso_equipo::exigir(&app, &webview, "desinstalar el ayudante privilegiado")?;
 
-    let origen = origen_de(&webview);
-    anotar_registro(&app, "desinstalacion-pedida", &origen, "la persona pidió desinstalar el ayudante");
-
+    anotar_registro(
+        &app,
+        "desinstalacion-pedida",
+        &origen,
+        "la persona pidió desinstalar el ayudante",
+    );
     let resultado = desinstalar_servicio_nativo().await;
 
     match resultado {
         Ok(()) => {
             AYUDANTE_INSTALADO.store(false, Ordering::SeqCst);
-            anotar_registro(&app, "desinstalado", &origen, "Servicio Windows: ayudante desinstalado");
+            anotar_registro(
+                &app,
+                "desinstalado",
+                &origen,
+                "servicio StarSeedAyudante desinstalado",
+            );
             Ok(estado(&app))
         }
         Err(e) => {
@@ -159,12 +179,79 @@ pub async fn ayudante_desinstalar(app: AppHandle, webview: Webview) -> Result<Es
     }
 }
 
+/// Ruta del ejecutable del ayudante: la carpeta de recursos o, en la instalación NSIS, junto a la app.
+fn ruta_ayudante_instalado(app: &AppHandle) -> Result<PathBuf, String> {
+    if let Ok(dir) = app.path().resource_dir() {
+        let ruta = dir.join("ayudante.exe");
+        if ruta.exists() {
+            return Ok(ruta);
+        }
+    }
+    let exe = std::env::current_exe().map_err(|e| format!("sin ruta de la app: {e}"))?;
+    let dir = exe.parent().ok_or("la app no tiene carpeta")?;
+    Ok(dir.join("ayudante.exe"))
+}
+
+async fn instalar_servicio_nativo(app: &AppHandle) -> Result<(), String> {
+    let ruta = ruta_ayudante_instalado(app)?;
+    if !ruta.exists() {
+        return Err(format!(
+            "no está el ejecutable del ayudante en {}: reinstala StarSeed OS",
+            ruta.display()
+        ));
+    }
+    let ejecutable = ruta.to_string_lossy().to_string();
+
+    // Idempotente: si ya existe, se para y se vuelve a crear.
+    let _ = ejecutar_sc(&["stop", al::SERVICIO_AYUDANTE]);
+    let _ = ejecutar_sc(&["delete", al::SERVICIO_AYUDANTE]);
+    ejecutar_sc(&[
+        "create",
+        al::SERVICIO_AYUDANTE,
+        "binPath=",
+        ejecutable.as_str(),
+        "DisplayName=",
+        "StarSeed Ayudante",
+        "start=",
+        "auto",
+    ])?;
+    ejecutar_sc(&["start", al::SERVICIO_AYUDANTE])
+}
+
+async fn desinstalar_servicio_nativo() -> Result<(), String> {
+    let _ = ejecutar_sc(&["stop", al::SERVICIO_AYUDANTE]);
+    ejecutar_sc(&["delete", al::SERVICIO_AYUDANTE])
+}
+
+/// Ejecuta `sc.exe` con argumentos separados (sin shell). Devuelve el error del sistema si falla.
+fn ejecutar_sc(args: &[&str]) -> Result<(), String> {
+    let salida = Command::new("sc.exe")
+        .args(args)
+        .output()
+        .map_err(|e| format!("no se pudo ejecutar sc.exe: {e}"))?;
+    if salida.status.success() {
+        return Ok(());
+    }
+    let stderr = String::from_utf8_lossy(&salida.stderr).trim().to_string();
+    let detalle = if stderr.is_empty() {
+        String::from_utf8_lossy(&salida.stdout).trim().to_string()
+    } else {
+        stderr
+    };
+    Err(format!(
+        "sc.exe {} falló (código {}): {}",
+        args.first().copied().unwrap_or(""),
+        salida.status.code().unwrap_or(-1),
+        detalle
+    ))
+}
+
 /// Estado actual del ayudante (para la web).
 #[derive(Serialize, Clone)]
 pub struct EstadoAyudante {
     pub instalado: bool,
-    pub disponible: bool,      // Windows y StarSeed OS
-    pub motivo: String,        // vacío si disponible
+    pub disponible: bool, // Windows y StarSeed OS
+    pub motivo: String,   // vacío si disponible
     pub version_contrato: u32,
 }
 
@@ -174,319 +261,53 @@ pub fn ayudante_estado(app: AppHandle) -> EstadoAyudante {
 }
 
 fn estado(app: &AppHandle) -> EstadoAyudante {
-    let instalado = AYUDANTE_INSTALADO.load(Ordering::SeqCst);
     let (disponible, motivo) = if !crate::nativa::es_starseed_os(app) {
-        (false, "Solo StarSeed OS usa el ayudante privilegiado".into())
+        (
+            false,
+            "Solo StarSeed OS usa el ayudante privilegiado".to_string(),
+        )
     } else if !cfg!(target_os = "windows") {
-        (false, "El ayudante como servicio Windows solo existe en Windows".into())
+        (
+            false,
+            "El ayudante como servicio solo existe en Windows".to_string(),
+        )
     } else {
-        // Verificar si el servicio existe realmente
+        // El servicio es la verdad: se sincroniza el estado con lo que ve `sc.exe query`.
         match verificar_servicio_existe() {
             Ok(existe) => {
-                if existe != instalado {
-                    // Sincronizar estado si hay discrepancia
-                    AYUDANTE_INSTALADO.store(existe, Ordering::SeqCst);
-                }
+                AYUDANTE_INSTALADO.store(existe, Ordering::SeqCst);
                 (true, String::new())
             }
-            Err(e) => (false, format!("error verificando servicio: {e}")),
+            Err(e) => (false, format!("error verificando el servicio: {e}")),
         }
     };
     EstadoAyudante {
         instalado: AYUDANTE_INSTALADO.load(Ordering::SeqCst),
         disponible,
         motivo,
-        version_contrato: VERSION_CONTRATO,
+        version_contrato: al::VERSION_CONTRATO,
     }
 }
 
-/// Verifica si el servicio Windows existe.
+/// Verifica si el servicio Windows existe (`sc.exe query`; código 0 si existe, 1060 si no).
 fn verificar_servicio_existe() -> Result<bool, String> {
-    let output = Command::new("sc.exe")
-        .args(["query", SERVICIO_AYUDANTE])
+    let salida = Command::new("sc.exe")
+        .args(["query", al::SERVICIO_AYUDANTE])
         .output()
         .map_err(|e| format!("sc.exe query: {e}"))?;
-
-    // sc query devuelve 0 si existe (running o stopped), 1060 si no existe
-    Ok(output.status.code() == Some(0))
+    Ok(salida.status.code() == Some(0))
 }
 
-// CONSTANTES Y LÓGICA PURE del ayudante (fusionadas de ayudante_windows_logica.rs)
+// ─── Ejecución de órdenes por la tubería ───
 
-// Nombre del servicio del ayudante (Windows Service).
-pub const SERVICIO_AYUDANTE: &str = "StarSeedAyudante";
-
-// Versión del contrato de órdenes del ayudante.
-pub const VERSION_CONTRATO: u32 = 1;
-
-// Órdenes tipadas que ofrece el ayudante con privilegios.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum OrdenAyudante {
-    /// Estado de almacenes (discos): Get-Disk, Get-Volume, salud SMART.
-    AlmacenesEstado,
-    /// Salud de un almacén por su número de serie: SMART, temperatura, ciclos.
-    AlmacenSalud,
-    /// Formatear un almacén SOLO si su serie está en la lista autorizada (Format-Volume).
-    AlmacenFormatear,
-    /// Montar un almacén por su identificador (serie) - asignar letra de unidad.
-    AlmacenMontar,
-    /// Desmontar un almacén por su identificador (serie) - quitar letra de unidad.
-    AlmacenDesmontar,
-    /// Verificar/repair un almacén (chkdsk, Repair-Volume).
-    AlmacenVerificar,
-    /// Estado de servicios propios de StarSeed (Windows Services).
-    ServiciosEstado,
-    /// Iniciar un servicio propio de StarSeed.
-    ServicioIniciar,
-    /// Parar un servicio propio de StarSeed.
-    ServicioParar,
-    /// Reiniciar un servicio propio de StarSeed.
-    ServicioReiniciar,
-    /// Actualizar la app nativa (descarga verificada + instalación firmada).
-    ActualizarApp,
-    /// Leer logs del sistema / de la app (filtrados, últimas N líneas).
-    LogsLeer,
-    /// Reiniciar la app StarSeed OS (desde el ayudante, sin contraseña).
-    ReiniciarApp,
-    /// Ejecutar orden de terminal con privilegios (nivel administrador).
-    TerminalAdministrador,
-}
-
-/// Resultado de ejecutar una orden del ayudante.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ResultadoAyudante {
-    pub exito: bool,
-    pub salida: Option<String>,
-    pub error: Option<String>,
-    pub codigo: Option<i32>,
-}
-
-/// Parámetros para una orden del ayudante (vienen de la orden firmada).
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct ParametrosOrden {
-    pub orden: OrdenAyudante,
-    pub args: HashMap<String, String>,
-    pub tiempo_max_ms: Option<u64>,
-}
-
-/// Límites de ejecución para el ayudante.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-pub struct LimitesAyudante {
-    pub tiempo_max_ms: u64,
-    pub salida_max_bytes: usize,
-}
-
-impl Default for LimitesAyudante {
-    fn default() -> Self {
-        Self {
-            tiempo_max_ms: 60_000,    // 60 segundos (operaciones de disco pueden tardar)
-            salida_max_bytes: 500_000, // 500 KB
-        }
-    }
-}
-
-/// Decide si una orden del ayudante se permite ejecutar.
-///
-/// Reglas:
-/// - Todas las órdenes requieren que el ayudante esté registrado y activo.
-/// - `TerminalAdministrador` es la única que ejecuta shell arbitrario; se audita completa.
-/// - `AlmacenFormatear` SOLO si la serie está en la lista autorizada (guardia dura).
-/// - Órdenes de servicios solo afectan a `StarSeed*`.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct DecisionAyudante {
-    pub permite: bool,
-    pub motivo: Option<String>,
-    pub requiere_confirmacion: bool,
-}
-
-pub fn decidir_orden(
-    params: &ParametrosOrden,
-    ayudante_registrado: bool,
-    series_autorizadas: &[String],
-    limites: LimitesAyudante,
-) -> DecisionAyudante {
-    // Validaciones básicas
-    if !ayudante_registrado {
-        return DecisionAyudante {
-            permite: false,
-            motivo: Some("el ayudante privilegiado no está instalado como servicio en este Windows (falta autorización de administrador/UAC)".into()),
-            requiere_confirmacion: false,
-        };
-    }
-
-    match params.orden {
-        OrdenAyudante::AlmacenFormatear => {
-            let serie = params.args.get("serie").cloned().unwrap_or_default();
-            if serie.is_empty() {
-                return DecisionAyudante {
-                    permite: false,
-                    motivo: Some("falta el argumento 'serie' para formatear".into()),
-                    requiere_confirmacion: false,
-                };
-            }
-            if !series_autorizadas.contains(&serie) {
-                return DecisionAyudante {
-                    permite: false,
-                    motivo: Some(format!("la serie '{}' no está autorizada para formatear", serie)),
-                    requiere_confirmacion: false,
-                };
-            }
-            DecisionAyudante {
-                permite: true,
-                motivo: None,
-                requiere_confirmacion: true, // Siempre confirmar formateo
-            }
-        }
-        OrdenAyudante::TerminalAdministrador => {
-            let cmd = params.args.get("orden").cloned().unwrap_or_default();
-            if cmd.trim().is_empty() || cmd.chars().count() > 8000 {
-                return DecisionAyudante {
-                    permite: false,
-                    motivo: Some("orden vacía o demasiado larga (máx 8000 caracteres)".into()),
-                    requiere_confirmacion: false,
-                };
-            }
-            DecisionAyudante {
-                permite: true,
-                motivo: None,
-                requiere_confirmacion: true, // Siempre confirmar terminal admin
-            }
-        }
-        OrdenAyudante::ActualizarApp | OrdenAyudante::ReiniciarApp => {
-            DecisionAyudante {
-                permite: true,
-                motivo: None,
-                requiere_confirmacion: true,
-            }
-        }
-        OrdenAyudante::ServicioIniciar | OrdenAyudante::ServicioParar | OrdenAyudante::ServicioReiniciar => {
-            let nombre = params.args.get("servicio").cloned().unwrap_or_default();
-            if !nombre.starts_with("StarSeed") {
-                return DecisionAyudante {
-                    permite: false,
-                    motivo: Some("solo se pueden gestionar servicios 'StarSeed*'".into()),
-                    requiere_confirmacion: false,
-                };
-            }
-            DecisionAyudante {
-                permite: true,
-                motivo: None,
-                requiere_confirmacion: false,
-            }
-        }
-        _ => DecisionAyudante {
-            permite: true,
-            motivo: None,
-            requiere_confirmacion: false,
-        },
-    }
-}
-
-/// Valida los argumentos para `AlmacenFormatear`.
-/// En Windows usa Format-Volume con filesystem (NTFS, ReFS, exFAT, FAT32).
-pub fn validar_formatear(args: &HashMap<String, String>) -> Result<(String, String, String), String> {
-    let serie = args.get("serie").ok_or("falta 'serie'")?.clone();
-    let formato = args.get("formato").unwrap_or(&"NTFS".to_string()).clone();
-    let nombre = args.get("nombre").unwrap_or(&"StarSeed".to_string()).clone();
-    if serie.is_empty() {
-        return Err("serie vacía".into());
-    }
-    // Validar formato soportado en Windows
-    let formato_upper = formato.to_uppercase();
-    if !matches!(formato_upper.as_str(), "NTFS" | "REFS" | "EXFAT" | "FAT32" | "FAT") {
-        return Err(format!("formato '{}' no soportado en Windows (use NTFS, ReFS, exFAT, FAT32)", formato));
-    }
-    Ok((serie, formato_upper, nombre))
-}
-
-/// Valida los argumentos para `AlmacenMontar` / `AlmacenDesmontar`.
-/// En Windows: asignar/quitar letra de unidad via Set-Partition / Remove-PartitionAccessPath.
-pub fn validar_montar(args: &HashMap<String, String>) -> Result<String, String> {
-    args.get("serie").cloned().ok_or_else(|| "falta 'serie'".into())
-}
-
-/// Valida los argumentos para `LogsLeer`.
-/// En Windows: Get-WinEvent / Get-EventLog.
-pub fn validar_logs(args: &HashMap<String, String>) -> Result<(Option<String>, usize), String> {
-    let filtro = args.get("filtro").cloned();
-    let lineas = args.get("lineas")
-        .and_then(|s| s.parse::<usize>().ok())
-        .unwrap_or(100)
-        .min(5000);
-    Ok((filtro, lineas))
-}
-
-/// Valida los argumentos para `TerminalAdministrador`.
-pub fn validar_terminal_admin(args: &HashMap<String, String>) -> Result<String, String> {
-    let orden = args.get("orden").cloned().unwrap_or_default();
-    if orden.trim().is_empty() || orden.chars().count() > 8000 {
-        return Err("orden vacía o demasiado larga".into());
-    }
-    Ok(orden)
-}
-
-/// Genera el script PowerShell para instalar el servicio Windows.
-/// El NSIS installer lo ejecuta con privilegios de administrador (UAC).
-pub fn script_instalacion_servicio(ruta_ejecutable: &str) -> String {
-    format!(r#"
-# Instala el servicio StarSeedAyudante
-# Requiere ejecución como Administrador (UAC)
-
-$servicioNombre = "{}"
-$ejecutable = "{}"
-$descripcion = "Servicio privilegado de StarSeed OS para órdenes de administración (almacenes, servicios, actualizaciones)"
-
-# Verificar si ya existe
-if (Get-Service -Name $servicioNombre -ErrorAction SilentlyContinue) {{
-    Write-Host "El servicio $servicioNombre ya existe. Desinstalando primero..."
-    Stop-Service -Name $servicioNombre -Force -ErrorAction SilentlyContinue
-    sc.exe delete $servicioNombre
-    Start-Sleep -Seconds 2
-}}
-
-# Crear el servicio
-New-Service -Name $servicioNombre -BinaryPathName $ejecutable -DisplayName "StarSeed Ayudante" -Description $descripcion -StartupType Automatic -ErrorAction Stop
-
-# Configurar recuperación: reiniciar en fallo
-sc.exe failure $servicioNombre reset= 86400 actions= restart/60000/restart/60000/restart/60000
-
-# Iniciar el servicio
-Start-Service -Name $servicioNombre -ErrorAction Stop
-
-Write-Host "Servicio $servicioNombre instalado e iniciado correctamente."
-"#, SERVICIO_AYUDANTE, ruta_ejecutable)
-}
-
-/// Genera el script PowerShell para desinstalar el servicio Windows.
-pub fn script_desinstalacion_servicio() -> String {
-    format!(r#"
-# Desinstala el servicio StarSeedAyudante
-# Requiere ejecución como Administrador (UAC)
-
-$servicioNombre = "{}"
-
-if (Get-Service -Name $servicioNombre -ErrorAction SilentlyContinue) {{
-    Stop-Service -Name $servicioNombre -Force -ErrorAction SilentlyContinue
-    Start-Sleep -Seconds 1
-    sc.exe delete $servicioNombre
-    Write-Host "Servicio $servicioNombre desinstalado correctamente."
-}} else {{
-    Write-Host "El servicio $servicioNombre no existe."
-}}
-"#, SERVICIO_AYUDANTE)
-}
-
-// ─── Ejecución de órdenes tipadas ───
-
-#[derive(serde::Deserialize)]
+#[derive(Deserialize)]
 pub struct EjecutarParams {
-    orden: OrdenAyudante,
+    orden: al::OrdenAyudante,
     args: HashMap<String, String>,
     tiempo_max_ms: Option<u64>,
 }
 
-#[derive(Serialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EjecutarResultado {
     exito: bool,
     salida: Option<String>,
@@ -495,348 +316,213 @@ pub struct EjecutarResultado {
 }
 
 /// Ejecuta una orden tipada del ayudante con privilegios.
+/// Exige «acceso al equipo» (nivel administrador) ANTES de validar y de escribir en la tubería.
 #[tauri::command]
 pub async fn ayudante_ejecutar(
     app: AppHandle,
     webview: Webview,
     params: EjecutarParams,
 ) -> Result<EjecutarResultado, String> {
-    if !crate::nativa::es_starseed_os(&app) || webview.label() != "main" {
-        return Err("no-aplica".into());
-    }
-    if !origen_permitido(&origen_de(&webview)) {
-        return Err("origen-no-permitido".into());
-    }
+    // Puerta de acceso al equipo primero: sin concesión no se envía ni un byte al servicio.
+    let origen = acceso_equipo::exigir(
+        &app,
+        &webview,
+        "ejecutar orden del ayudante (nivel administrador)",
+    )?;
 
     if !tomar_ejecucion() {
         return Err("ocupado".into());
     }
 
-    let origen = origen_de(&webview);
     let series = series_autorizadas(&app);
-    let limites = LimitesAyudante {
-        tiempo_max_ms: params.tiempo_max_ms.unwrap_or(60_000),
+    let tiempo_max_ms = params.tiempo_max_ms.unwrap_or(TIEMPO_MAX_POR_DEFECTO_MS);
+    let limites = al::LimitesAyudante {
+        tiempo_max_ms,
         salida_max_bytes: 500_000,
     };
-
-    let decision = decidir_orden(&ParametrosOrden {
+    let peticion = al::ParametrosOrden {
         orden: params.orden,
         args: params.args.clone(),
         tiempo_max_ms: params.tiempo_max_ms,
-    }, AYUDANTE_INSTALADO.load(Ordering::SeqCst), &series, limites);
+    };
+
+    // La misma lógica pura que el servicio volverá a aplicar: la app no confía en la web.
+    let decision = al::decidir_orden(
+        &peticion,
+        AYUDANTE_INSTALADO.load(Ordering::SeqCst),
+        &series,
+        limites,
+    );
 
     if !decision.permite {
         soltar_ejecucion();
-        anotar_registro(&app, "rechazada", &origen, &format!("[{:?}] {}", params.orden, decision.motivo.clone().unwrap_or_default()));
-        return Err(decision.motivo.unwrap_or_else(|| "orden no permitida".into()));
+        anotar_registro(
+            &app,
+            "rechazada",
+            &origen,
+            &format!(
+                "[{:?}] {}",
+                params.orden,
+                decision.motivo.clone().unwrap_or_default()
+            ),
+        );
+        return Err(decision
+            .motivo
+            .unwrap_or_else(|| "orden no permitida".into()));
     }
 
-    // Si requiere confirmación, la página debe haberla pedido ANTES (orden firmada).
-    // Aquí solo avisamos en el registro.
     if decision.requiere_confirmacion {
-        anotar_registro(&app, "a-confirmar", &origen, &format!("[{:?}] {}", params.orden, serde_json::to_string(&params.args).unwrap_or_default()));
+        anotar_registro(
+            &app,
+            "a-confirmar",
+            &origen,
+            &format!(
+                "[{:?}] {}",
+                params.orden,
+                serde_json::to_string(&params.args).unwrap_or_default()
+            ),
+        );
     }
+    anotar_registro(
+        &app,
+        "enviada",
+        &origen,
+        &format!(
+            "[{:?}] {}",
+            params.orden,
+            serde_json::to_string(&params.args).unwrap_or_default()
+        ),
+    );
 
-    anotar_registro(&app, "ejecutada", &origen, &format!("[{:?}] {}", params.orden, serde_json::to_string(&params.args).unwrap_or_default()));
+    let resultado = hablar_con_tuberia(peticion, tiempo_max_ms).await;
 
-    let resultado = match params.orden {
-        OrdenAyudante::AlmacenesEstado => ejecutar_almacenes_estado().await,
-        OrdenAyudante::AlmacenSalud => ejecutar_almacen_salud(&params.args).await,
-        OrdenAyudante::AlmacenFormatear => ejecutar_almacen_formatear(&params.args).await,
-        OrdenAyudante::AlmacenMontar => ejecutar_almacen_montar(&params.args).await,
-        OrdenAyudante::AlmacenDesmontar => ejecutar_almacen_desmontar(&params.args).await,
-        OrdenAyudante::AlmacenVerificar => ejecutar_almacen_verificar(&params.args).await,
-        OrdenAyudante::ServiciosEstado => ejecutar_servicios_estado().await,
-        OrdenAyudante::ServicioIniciar => ejecutar_servicio_iniciar(&params.args).await,
-        OrdenAyudante::ServicioParar => ejecutar_servicio_parar(&params.args).await,
-        OrdenAyudante::ServicioReiniciar => ejecutar_servicio_reiniciar(&params.args).await,
-        OrdenAyudante::ActualizarApp => ejecutar_actualizar_app(&app).await,
-        OrdenAyudante::LogsLeer => ejecutar_logs_leer(&params.args).await,
-        OrdenAyudante::ReiniciarApp => ejecutar_reiniciar_app(&app).await,
-        OrdenAyudante::TerminalAdministrador => ejecutar_terminal_admin(&params.args, limites).await,
-    };
-
-    let codigo_str = resultado.codigo.map(|c| c.to_string()).unwrap_or_else(|| "señal".into());
-    anotar_registro(&app, "terminada", &origen, &format!("[{:?}] código {}", params.orden, codigo_str));
+    let codigo = resultado
+        .as_ref()
+        .ok()
+        .and_then(|r| r.codigo)
+        .map(|c| c.to_string())
+        .unwrap_or_else(|| "sin-código".into());
+    anotar_registro(
+        &app,
+        "terminada",
+        &origen,
+        &format!("[{:?}] código {}", params.orden, codigo),
+    );
 
     soltar_ejecucion();
-    Ok(resultado)
+    resultado
 }
 
-// ─── Implementación de cada orden (PowerShell) ───
-
-async fn ejecutar_almacenes_estado() -> EjecutarResultado {
-    // Get-Disk + Get-Volume para listar discos y volúmenes
-    let ps = r#"
-        $disks = Get-Disk | Select-Object Number, FriendlyName, SerialNumber, Size, HealthStatus, OperationalStatus, PartitionStyle
-        $volumes = Get-Volume | Where-Object { $_.DriveLetter -ne '' } | Select-Object DriveLetter, FileSystemLabel, FileSystem, Size, SizeRemaining, DriveType
-        @{ Disks = $disks; Volumes = $volumes } | ConvertTo-Json -Depth 4
-    "#;
-    ejecutar_powershell(ps).await
+/// Manda la orden al servicio y espera su respuesta con tiempo límite (una línea JSON cada una).
+async fn hablar_con_tuberia(
+    peticion: al::ParametrosOrden,
+    tiempo_max_ms: u64,
+) -> Result<EjecutarResultado, String> {
+    tauri::async_runtime::spawn_blocking(move || enviar_y_leer(&peticion, tiempo_max_ms))
+        .await
+        .map_err(|e| format!("no se pudo abrir el hilo de la tubería: {e}"))?
 }
 
-async fn ejecutar_almacen_salud(args: &HashMap<String, String>) -> EjecutarResultado {
-    let serie = match args.get("serie") { Some(s) => s, None => return error("falta serie") };
-    // Buscar el disco por número de serie y obtener info SMART vía Get-Disk y Get-PhysicalDisk
-    let ps = format!(r#"
-        $disk = Get-Disk | Where-Object {{ $_.SerialNumber -eq '{}' }} | Select-Object -First 1
-        if (-not $disk) {{ @{{ error = 'Disco no encontrado' }} | ConvertTo-Json; exit }}
-        $physical = Get-PhysicalDisk | Where-Object {{ $_.SerialNumber -eq '{}' }} | Select-Object -First 1
-        $smart = if ($physical) {{ $physical | Get-StorageReliabilityCounter | Select-Object Temperature, ReadErrorsTotal, WriteErrorsTotal, Wear }} else {{ @{{}} }}
-        @{{ Disk = $disk; Smart = $smart }} | ConvertTo-Json -Depth 4
-    "#, serie, serie);
-    ejecutar_powershell(&ps).await
-}
+/// Abre la tubería, escribe la orden y lee la respuesta. El reloj lo pone `enviar_y_leer`.
+fn enviar_y_leer(
+    peticion: &al::ParametrosOrden,
+    tiempo_max_ms: u64,
+) -> Result<EjecutarResultado, String> {
+    let linea = serde_json::to_string(peticion)
+        .map_err(|e| format!("no se pudo serializar la orden: {e}"))?;
+    let ruta = PIPE_AYUDANTE.to_string();
 
-async fn ejecutar_almacen_formatear(args: &HashMap<String, String>) -> EjecutarResultado {
-    let (serie, formato, nombre) = match validar_formatear(args) { Ok(v) => v, Err(e) => return error(&e) };
-    // Format-Volume en la partición del disco con esa serie
-    // Primero buscar el número de disco, luego la partición, luego formatear
-    let ps = format!(r#"
-        $disk = Get-Disk | Where-Object {{ $_.SerialNumber -eq '{}' }} | Select-Object -First 1
-        if (-not $disk) {{ @{{ error = 'Disco no encontrado' }} | ConvertTo-Json; exit }}
-        $partition = Get-Partition -DiskNumber $disk.Number | Where-Object {{ $_.DriveLetter -eq '' -or $_.DriveLetter }} | Select-Object -First 1
-        if (-not $partition) {{ @{{ error = 'No hay partición para formatear' }} | ConvertTo-Json; exit }}
-        Format-Volume -Partition $partition -FileSystem {} -NewFileSystemLabel '{}' -Confirm:$false -Force -ErrorAction Stop
-        @{{ exito = $true; mensaje = 'Formateado correctamente' }} | ConvertTo-Json
-    "#, serie, formato, nombre);
-    ejecutar_powershell(&ps).await
-}
+    // La lectura de una tubería puede quedarse colgada: se hace en un hilo y se corta por reloj.
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(intercambiar(&ruta, &linea));
+    });
 
-async fn ejecutar_almacen_montar(args: &HashMap<String, String>) -> EjecutarResultado {
-    let serie = match validar_montar(args) { Ok(s) => s, Err(e) => return error(&e) };
-    // Asignar letra de unidad a la primera partición sin letra
-    let ps = format!(r#"
-        $disk = Get-Disk | Where-Object {{ $_.SerialNumber -eq '{}' }} | Select-Object -First 1
-        if (-not $disk) {{ @{{ error = 'Disco no encontrado' }} | ConvertTo-Json; exit }}
-        $partition = Get-Partition -DiskNumber $disk.Number | Where-Object {{ $_.DriveLetter -eq '' -and $_.Type -ne 'System' -and $_.Type -ne 'Reserved' }} | Select-Object -First 1
-        if (-not $partition) {{ @{{ error = 'No hay partición disponible para montar' }} | ConvertTo-Json; exit }}
-        $letra = 68..90 | ForEach-Object {{ [char]$_ }} | Where-Object {{ -not (Get-Volume -DriveLetter $_ -ErrorAction SilentlyContinue) }} | Select-Object -First 1
-        if (-not $letra) {{ @{{ error = 'No hay letras de unidad disponibles' }} | ConvertTo-Json; exit }}
-        Set-Partition -DiskNumber $disk.Number -PartitionNumber $partition.PartitionNumber -NewDriveLetter $letra -ErrorAction Stop
-        @{{ exito = $true; letra = "$letra:" }} | ConvertTo-Json
-    "#, serie);
-    ejecutar_powershell(&ps).await
-}
-
-async fn ejecutar_almacen_desmontar(args: &HashMap<String, String>) -> EjecutarResultado {
-    let serie = match validar_montar(args) { Ok(s) => s, Err(e) => return error(&e) };
-    // Quitar letra de unidad
-    let ps = format!(r#"
-        $disk = Get-Disk | Where-Object {{ $_.SerialNumber -eq '{}' }} | Select-Object -First 1
-        if (-not $disk) {{ @{{ error = 'Disco no encontrado' }} | ConvertTo-Json; exit }}
-        $partition = Get-Partition -DiskNumber $disk.Number | Where-Object {{ $_.DriveLetter -ne '' }} | Select-Object -First 1
-        if (-not $partition) {{ @{{ error = 'No hay partición montada para desmontar' }} | ConvertTo-Json; exit }}
-        Remove-PartitionAccessPath -DiskNumber $disk.Number -PartitionNumber $partition.PartitionNumber -AccessPath "$($partition.DriveLetter):\" -ErrorAction Stop
-        @{{ exito = $true; mensaje = 'Desmontado correctamente' }} | ConvertTo-Json
-    "#, serie);
-    ejecutar_powershell(&ps).await
-}
-
-async fn ejecutar_almacen_verificar(args: &HashMap<String, String>) -> EjecutarResultado {
-    let serie = match args.get("serie") { Some(s) => s, None => return error("falta serie") };
-    // Repair-Volume (chkdsk equivalente) en la partición
-    let ps = format!(r#"
-        $disk = Get-Disk | Where-Object {{ $_.SerialNumber -eq '{}' }} | Select-Object -First 1
-        if (-not $disk) {{ @{{ error = 'Disco no encontrado' }} | ConvertTo-Json; exit }}
-        $partition = Get-Partition -DiskNumber $disk.Number | Where-Object {{ $_.DriveLetter -ne '' }} | Select-Object -First 1
-        if (-not $partition) {{ @{{ error = 'No hay partición montada para verificar' }} | ConvertTo-Json; exit }}
-        $resultado = Repair-Volume -DriveLetter $partition.DriveLetter -ErrorAction SilentlyContinue
-        @{{ exito = $resultado.NoErrorsFound; detalles = $resultado | ConvertTo-Json }} | ConvertTo-Json
-    "#, serie);
-    ejecutar_powershell(&ps).await
-}
-
-async fn ejecutar_servicios_estado() -> EjecutarResultado {
-    let ps = r#"
-        Get-Service -Name "StarSeed*" | Select-Object Name, DisplayName, Status, StartType | ConvertTo-Json -Depth 3
-    "#;
-    ejecutar_powershell(ps).await
-}
-
-async fn ejecutar_servicio_iniciar(args: &HashMap<String, String>) -> EjecutarResultado {
-    let nombre = match args.get("servicio") { Some(s) => s, None => return error("falta servicio") };
-    if !nombre.starts_with("StarSeed") { return error("solo servicios StarSeed*"); }
-    let ps = format!(r#"Start-Service -Name '{}' -ErrorAction Stop; @{{ exito = $true }} | ConvertTo-Json"#, nombre);
-    ejecutar_powershell(&ps).await
-}
-
-async fn ejecutar_servicio_parar(args: &HashMap<String, String>) -> EjecutarResultado {
-    let nombre = match args.get("servicio") { Some(s) => s, None => return error("falta servicio") };
-    if !nombre.starts_with("StarSeed") { return error("solo servicios StarSeed*"); }
-    let ps = format!(r#"Stop-Service -Name '{}' -Force -ErrorAction Stop; @{{ exito = $true }} | ConvertTo-Json"#, nombre);
-    ejecutar_powershell(&ps).await
-}
-
-async fn ejecutar_servicio_reiniciar(args: &HashMap<String, String>) -> EjecutarResultado {
-    let r = ejecutar_servicio_parar(args).await;
-    if !r.exito { return r; }
-    std::thread::sleep(std::time::Duration::from_millis(500));
-    ejecutar_servicio_iniciar(args).await
-}
-
-async fn ejecutar_actualizar_app(_app: &AppHandle) -> EjecutarResultado {
-    // El actualizador de la app (tauri-plugin-updater) ya maneja la descarga e instalación.
-    // Aquí solo dispararíamos el reinicio post-instalación si fuera necesario.
-    EjecutarResultado {
-        exito: true,
-        salida: Some("actualización gestionada por el updater de la app; use reiniciar_app si hay una instalación pendiente".into()),
-        error: None,
-        codigo: Some(0),
-    }
-}
-
-async fn ejecutar_logs_leer(args: &HashMap<String, String>) -> EjecutarResultado {
-    let (filtro, lineas) = match validar_logs(args) { Ok(v) => v, Err(e) => return error(&e) };
-    let mut ps = format!("Get-WinEvent -MaxEvents {} ", lineas);
-    if let Some(f) = filtro {
-        ps.push_str(&format!("-FilterXPath \"{}\" ", f.replace('"', "'")));
-    }
-    ps.push_str("| Select-Object TimeCreated, Id, LevelDisplayName, Message | ConvertTo-Json -Depth 3");
-    ejecutar_powershell(&ps).await
-}
-
-async fn ejecutar_reiniciar_app(app: &AppHandle) -> EjecutarResultado {
-    // Reiniciar la app desde el ayudante (sin contraseña).
-    // Usamos Restart-Service en el servicio de la app si existe, o Start-Process.
-    let bundle_id = "app.starseed.os";
-    // Intentar encontrar el servicio de la app
-    let ps = format!(r#"
-        $proc = Get-Process -Name "starseed*" -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($proc) {{ Stop-Process -Id $proc.Id -Force; Start-Sleep -Milliseconds 500 }}
-        Start-Process -FilePath "{}"
-    "#, obtener_ruta_app(app).unwrap_or_default());
-    ejecutar_powershell(&ps).await
-}
-
-async fn ejecutar_terminal_admin(args: &HashMap<String, String>, limites: LimitesAyudante) -> EjecutarResultado {
-    let orden = match validar_terminal_admin(args) { Ok(o) => o, Err(e) => return error(&e) };
-    // Ejecutar en PowerShell elevado (ya corremos como SYSTEM en el servicio)
-    let ps = format!(r#"
-        $ErrorActionPreference = 'Stop'
-        try {{
-            {} 2>&1
-        }} catch {{
-            Write-Error $_.Exception.Message
-            exit 1
-        }}
-    "#, orden);
-    ejecutar_powershell_con_limites(&ps, limites).await
-}
-
-// ─── Helpers PowerShell ───
-
-async fn ejecutar_powershell(script: &str) -> EjecutarResultado {
-    let output = Command::new("powershell")
-        .args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script])
-        .output()
-        .await;
-
-    match output {
-        Ok(o) => EjecutarResultado {
-            exito: o.status.success(),
-            salida: if o.stdout.is_empty() { None } else { Some(String::from_utf8_lossy(&o.stdout).to_string()) },
-            error: if o.stderr.is_empty() { None } else { Some(String::from_utf8_lossy(&o.stderr).to_string()) },
-            codigo: o.status.code(),
-        },
-        Err(e) => EjecutarResultado { exito: false, salida: None, error: Some(e.to_string()), codigo: None },
-    }
-}
-
-async fn ejecutar_powershell_con_limites(script: &str, limites: LimitesAyudante) -> EjecutarResultado {
-    // Para terminal admin con límites, ejecutamos con timeout y límite de salida
-    let mut cmd = Command::new("powershell");
-    cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", script]);
-    cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
-
-    let mut child = match cmd.spawn() { Ok(c) => c, Err(e) => return error(&format!("spawn: {e}")) };
-    let stdout = child.stdout.take().expect("stdout");
-    let stderr = child.stderr.take().expect("stderr");
-
-    let mut stdout_buf = String::new();
-    let mut stderr_buf = String::new();
-
-    use std::io::{BufRead, BufReader};
-    let mut r_stdout = BufReader::new(stdout);
-    let mut r_stderr = BufReader::new(stderr);
-
-    let timeout = std::time::Duration::from_millis(limites.tiempo_max_ms);
-    let inicio = std::time::Instant::now();
-    let mut code = None;
-
-    loop {
-        if inicio.elapsed() >= timeout {
-            let _ = child.kill();
-            stdout_buf.push_str("\n[TIMEOUT]");
-            break;
-        }
-        match child.try_wait() {
-            Ok(Some(status)) => { code = status.code(); break; }
-            Ok(None) => { std::thread::sleep(std::time::Duration::from_millis(50)); }
-            Err(e) => return error(&format!("wait: {e}")),
+    match rx.recv_timeout(Duration::from_millis(tiempo_max_ms)) {
+        Ok(resultado) => resultado,
+        Err(mpsc::RecvTimeoutError::Timeout) => Err(format!(
+            "el ayudante no respondió en {tiempo_max_ms} ms (¿servicio parado?)"
+        )),
+        Err(mpsc::RecvTimeoutError::Disconnected) => {
+            Err("el hilo de la tubería terminó sin respuesta".into())
         }
     }
+}
 
-    // Leer salida restante con límite
-    let _ = r_stdout.read_to_string(&mut stdout_buf);
-    let _ = r_stderr.read_to_string(&mut stderr_buf);
-    if stdout_buf.len() + stderr_buf.len() > limites.salida_max_bytes {
-        stdout_buf.truncate(limites.salida_max_bytes / 2);
-        stderr_buf.truncate(limites.salida_max_bytes / 2);
+fn intercambiar(ruta: &str, linea: &str) -> Result<EjecutarResultado, String> {
+    let mut archivo = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(ruta)
+        .map_err(|e| format!("no se pudo abrir la tubería {ruta}: {e}"))?;
+
+    archivo
+        .write_all(linea.as_bytes())
+        .map_err(|e| format!("no se pudo enviar la orden: {e}"))?;
+    archivo
+        .write_all(b"\n")
+        .map_err(|e| format!("no se pudo cerrar la orden: {e}"))?;
+    archivo
+        .flush()
+        .map_err(|e| format!("no se pudo vaciar la orden: {e}"))?;
+
+    let mut lector = BufReader::new(archivo).take(RESPUESTA_MAX_BYTES);
+    let mut respuesta = String::new();
+    lector
+        .read_line(&mut respuesta)
+        .map_err(|e| format!("no se pudo leer la respuesta: {e}"))?;
+
+    let respuesta = respuesta.trim();
+    if respuesta.is_empty() {
+        return Err("el ayudante devolvió una respuesta vacía".into());
     }
-
-    EjecutarResultado {
-        exito: code == Some(0),
-        salida: if stdout_buf.is_empty() { None } else { Some(stdout_buf) },
-        error: if stderr_buf.is_empty() { None } else { Some(stderr_buf) },
-        codigo: code,
-    }
-}
-
-fn obtener_ruta_app(app: &AppHandle) -> Result<String, String> {
-    app.path().resource_dir()
-        .map_err(|e| format!("resource_dir: {e}"))?
-        .parent()
-        .ok_or("sin directorio padre")?
-        .join("starseed-native.exe")
-        .to_string_lossy()
-        .to_string()
-        .into()
-}
-
-fn error(msg: &str) -> EjecutarResultado {
-    EjecutarResultado { exito: false, salida: None, error: Some(msg.into()), codigo: None }
-}
-
-// ─── Helpers compartidos ───
-
-fn origen_permitido(origen: &str) -> bool {
-    crate::prestamo_ventana_logica::origen_puede_prestar(origen)
+    serde_json::from_str(respuesta).map_err(|e| format!("respuesta del ayudante ilegible: {e}"))
 }
 
 #[cfg(test)]
 mod pruebas {
     use super::*;
 
-    #[test]
-    fn estado_ayudante_serializa() {
-        let e = EstadoAyudante { instalado: true, disponible: true, motivo: String::new(), version_contrato: 1 };
-        let json = serde_json::to_string(&e).unwrap();
-        assert!(json.contains("\"instalado\":true"));
-        assert!(json.contains("\"version_contrato\":1"));
+    fn peticion() -> al::ParametrosOrden {
+        let mut args = HashMap::new();
+        args.insert("serie".into(), "ABC123".into());
+        al::ParametrosOrden {
+            orden: al::OrdenAyudante::AlmacenSalud,
+            args,
+            tiempo_max_ms: Some(5_000),
+        }
     }
 
     #[test]
-    fn ejecutar_params_deserializa() {
-        let json = r#"{"orden":"almacenes_estado","args":{},"tiempo_max_ms":30000}"#;
-        let p: EjecutarParams = serde_json::from_str(json).unwrap();
-        assert_eq!(p.orden, OrdenAyudante::AlmacenesEstado);
+    fn la_tuberia_es_la_del_servicio() {
+        assert_eq!(PIPE_AYUDANTE, r"\\.\pipe\starseed-ayudante");
     }
 
     #[test]
-    fn escape_ps_script_no_panica() {
-        let script = "Get-Disk | ConvertTo-Json";
-        let escaped = escape_ps_script(script);
-        assert!(escaped.contains("FromBase64String"));
+    fn la_orden_viaja_como_una_linea_json() {
+        let linea = serde_json::to_string(&peticion()).unwrap();
+        assert!(!linea.contains('\n'), "la orden debe ser una sola línea");
+        assert!(linea.contains("\"orden\":\"almacen_salud\""));
+        assert!(linea.contains("\"serie\":\"ABC123\""));
+    }
+
+    #[test]
+    fn la_respuesta_del_servicio_se_lee() {
+        let r: EjecutarResultado =
+            serde_json::from_str(r#"{"exito":true,"salida":"ok","error":null,"codigo":0}"#)
+                .unwrap();
+        assert!(r.exito);
+        assert_eq!(r.codigo, Some(0));
+        assert_eq!(r.salida.as_deref(), Some("ok"));
+    }
+
+    #[test]
+    fn la_app_usa_la_misma_logica_pura_que_el_servicio() {
+        let series = vec!["ABC123".to_string()];
+        let limites = al::LimitesAyudante::default();
+        assert!(al::decidir_orden(&peticion(), true, &series, limites).permite);
+        assert!(!al::decidir_orden(&peticion(), false, &series, limites).permite);
+        assert!(al::identificador_seguro("ABC123"));
+        assert!(!al::identificador_seguro("A;B"));
     }
 }
