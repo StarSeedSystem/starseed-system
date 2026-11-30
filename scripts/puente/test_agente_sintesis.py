@@ -431,7 +431,7 @@ class TestRespaldo(unittest.TestCase):
         estado = A.estado_vacio()
 
         def redactar(prompt):
-            return "```markdown\n" + "Síntesis de respaldo con fuentes y fechas. " * 40 + "\n```"
+            return "```markdown\n" + "Síntesis de respaldo con fuentes y fechas. " * 80 + "\n```"
 
         def subir_drive(fecha, texto):
             subido.append((fecha, texto))
@@ -458,7 +458,7 @@ class TestRespaldo(unittest.TestCase):
 
     def test_respaldo_drive_que_falla_no_bloquea(self):
         estado = A.estado_vacio()
-        r = A._respaldo(self.raiz, estado, AHORA_CDMX_07, redactar=lambda p: "T" * 500,
+        r = A._respaldo(self.raiz, estado, AHORA_CDMX_07, redactar=lambda p: "T" * 3500,
                         subir_drive=lambda f, t: (_ for _ in ()).throw(OSError("sin red")))
         self.assertTrue(r["ok"])
         self.assertFalse(r["drive"])
@@ -477,7 +477,7 @@ class TestRespaldo(unittest.TestCase):
             return {"ok": True, "trozos": 1}
 
         r = A.ciclo(self.raiz, AHORA_CDMX_07, encargar=False, jev=False, enviar=enviar_falso,
-                    home=self.home, redactar=lambda p: "Síntesis de respaldo completa. " * 30,
+                    home=self.home, redactar=lambda p: "Síntesis de respaldo completa con fuentes y fechas. " * 80,
                     subir_drive=lambda f, t: None)
         self.assertTrue(r["ok"])
         self.assertEqual(r["resultado"]["accion"], "entregada")
@@ -1221,6 +1221,164 @@ class TestRotacionYFuentes(unittest.TestCase):
         self.assertEqual(titulos[0]["titulo"], "Título Principal")
         self.assertEqual(titulos[0]["resumen"], "Primer párrafo real.")
         self._tmp.cleanup()
+
+
+class TestPET1130CUnaSintesisPorDia(unittest.TestCase):
+    """PET1130C: Una síntesis diaria por día: sin duplicados, sin documentos vacíos y sin días perdidos."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.tmp = self._tmp.name
+        self.raiz = os.path.join(self.tmp, "repo")
+        self.home = os.path.join(self.tmp, "home")
+        os.makedirs(self.raiz)
+        os.makedirs(self.home, exist_ok=True)
+        os.makedirs(os.path.join(self.raiz, A.REL_SINTESIS), exist_ok=True)
+        os.makedirs(os.path.join(self.raiz, "starseed_memory_root", "produccion-audiovisual", "sintesis", "Duplicados"), exist_ok=True)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_sintesis_nativa_busca_existente_antes_de_crear(self):
+        """Antes de crear, la síntesis nativa busca la del día: si existe la completa del respaldo,
+        añade su parte como sección 'Aportes del enjambre' al MISMO documento."""
+        fecha = "2026-11-20"
+        # Crear síntesis de respaldo COMPLETA existente (con varias secciones del protocolo)
+        ruta_respaldo = os.path.join(self.raiz, A.REL_SINTESIS, f"{fecha}.md")
+        texto_respaldo = (
+            "# Síntesis diaria 2026-11-20\n\n"
+            "## Portada y rotación\n\nContenido del respaldo completo con más de 3000 caracteres.\n\n"
+            "## Noticias con fuente y fecha\n\nNoticias del día.\n\n"
+            "## Actividad de Maggasukha\n\nActividad del día.\n\n"
+            "## Referencias de diseño\n\nReferencias.\n\n"
+            "## Mañana (la rotación del día siguiente)\n\nVídeos: Vídeo 6\n"
+        )
+        with open(ruta_respaldo, "w", encoding="utf-8") as f:
+            f.write(texto_respaldo)
+
+        # Simular que la flota genera una síntesis nativa (solo la sección Aportes del enjambre)
+        def redactar_nativa(prompt):
+            return "## Aportes del enjambre\n\nContenido nativo del día con fuentes y fechas."
+
+        # Llamar a _respaldo que debería detectar la síntesis existente
+        estado = A.estado_vacio()
+        estado["fecha"] = fecha
+        r = A._respaldo(self.raiz, estado, datetime(2026, 11, 20, 13, 54, tzinfo=timezone.utc),
+                        redactar=redactar_nativa, subir_drive=lambda f, t: None, seco=False)
+
+        # Verificar que no se creó un archivo nuevo, sino que se actualizó el existente
+        with open(ruta_respaldo, encoding="utf-8") as f:
+            contenido = f.read()
+
+        self.assertIn("Aportes del enjambre", contenido)
+        self.assertIn("Contenido nativo del día", contenido)
+        self.assertIn("Contenido del respaldo completo", contenido)
+        self.assertEqual(r["accion"], "respaldo_fusionado")
+
+    def test_documento_menos_3000_caracteres_no_se_crea(self):
+        """Un documento con menos de 3.000 caracteres no se crea."""
+        fecha = "2026-11-21"
+
+        def redactar_corta(prompt):
+            return "Síntesis muy corta."  # < 3000 chars
+
+        estado = A.estado_vacio()
+        estado["fecha"] = fecha
+        r = A._respaldo(self.raiz, estado, datetime(2026, 11, 21, 13, 54, tzinfo=timezone.utc),
+                        redactar=redactar_corta, subir_drive=lambda f, t: None, seco=False)
+
+        # No debe crear el archivo
+        ruta = os.path.join(self.raiz, A.REL_SINTESIS, f"{fecha}.md")
+        self.assertFalse(os.path.exists(ruta))
+        self.assertFalse(r.get("ok", True))
+        self.assertEqual(r.get("accion"), "sin_sintesis")
+
+    def test_dia_sin_sintesis_mencionado_en_siguiente_avances(self):
+        """Si un día no hubo síntesis, la siguiente lo dice en 'Avances del día'."""
+        # Día 19 sin síntesis
+        # Día 20 con síntesis
+        fecha_20 = "2026-11-20"
+
+        def redactar_con_avances(prompt):
+            return (
+                "# Síntesis diaria 2026-11-20\n\n"
+                "## Avances del día\n\n"
+                "El 2026-11-19 no hubo síntesis diaria.\n\n"
+                "## Portada y rotación\n\nContenido del día 20 con más de 3000 caracteres. " * 20
+            )
+
+        estado = A.estado_vacio()
+        estado["fecha"] = fecha_20
+        r = A._respaldo(self.raiz, estado, datetime(2026, 11, 20, 13, 54, tzinfo=timezone.utc),
+                        redactar=redactar_con_avances, subir_drive=lambda f, t: None, seco=False)
+
+        self.assertTrue(r.get("ok"))
+        ruta = os.path.join(self.raiz, A.REL_SINTESIS, f"{fecha_20}.md")
+        self.assertTrue(os.path.exists(ruta))
+        with open(ruta, encoding="utf-8") as f:
+            contenido = f.read()
+        self.assertIn("no hubo síntesis diaria", contenido)
+        self.assertIn("2026-11-19", contenido)
+
+    def test_duplicados_y_vacios_se_mueven_a_duplicados_con_registro(self):
+        """Los duplicados y los vacíos existentes se MUEVEN (no se borran) a una subcarpeta 'Duplicados' con un registro."""
+        fecha = "2026-11-22"
+        # Crear dos archivos para el mismo día (duplicado)
+        ruta1 = os.path.join(self.raiz, A.REL_SINTESIS, f"{fecha}.md")
+        ruta2 = os.path.join(self.raiz, A.REL_SINTESIS, f"{fecha}-2.md")
+        ruta_vacia = os.path.join(self.raiz, A.REL_SINTESIS, f"{fecha}-vacia.md")
+
+        with open(ruta1, "w", encoding="utf-8") as f:
+            f.write("# Síntesis diaria 2026-11-22\n\nContenido completo. " * 100)
+        with open(ruta2, "w", encoding="utf-8") as f:
+            f.write("# Síntesis diaria 2026-11-22 (duplicado)\n\nOtro contenido. " * 50)
+        with open(ruta_vacia, "w", encoding="utf-8") as f:
+            f.write("")  # vacío
+
+        # Llamar a la función de limpieza (a implementar)
+        movidos = A.limpiar_duplicados_y_vacios(self.raiz, fecha)
+
+        # Verificar que se movieron a Duplicados
+        carpeta_duplicados = os.path.join(self.raiz, A.REL_SINTESIS, "Duplicados")
+        self.assertTrue(os.path.exists(os.path.join(carpeta_duplicados, f"{fecha}-2.md")))
+        self.assertTrue(os.path.exists(os.path.join(carpeta_duplicados, f"{fecha}-vacia.md")))
+        # El original debe quedar
+        self.assertTrue(os.path.exists(ruta1))
+
+        # Verificar registro
+        registro = os.path.join(carpeta_duplicados, "registro.jsonl")
+        self.assertTrue(os.path.exists(registro))
+        with open(registro, encoding="utf-8") as f:
+            lineas = f.readlines()
+        self.assertGreaterEqual(len(lineas), 2)
+        for linea in lineas:
+            datos = json.loads(linea)
+            self.assertIn("archivo_original", datos)
+            self.assertIn("archivo_nuevo", datos)
+            self.assertIn("motivo", datos)
+            self.assertIn("fecha_movimiento", datos)
+            self.assertIn(datos["motivo"], ["duplicado", "vacio"])
+
+    def test_duplicados_no_se_borran_solo_con_palabra_maggasukha(self):
+        """Borrar solo con la palabra de Maggasukha."""
+        # La función de borrado debe requerir confirmación explícita
+        fecha = "2026-11-23"
+        carpeta_duplicados = os.path.join(self.raiz, A.REL_SINTESIS, "Duplicados")
+        os.makedirs(carpeta_duplicados, exist_ok=True)
+
+        archivo_dup = os.path.join(carpeta_duplicados, f"{fecha}-dup.md")
+        with open(archivo_dup, "w", encoding="utf-8") as f:
+            f.write("# Duplicado\n\nContenido.")
+
+        # Sin confirmación, no debe borrar
+        r = A.borrar_duplicado(archivo_dup, confirmacion_maggasukha=False)
+        self.assertFalse(r.get("borrado", False))
+        self.assertTrue(os.path.exists(archivo_dup))
+
+        # Con confirmación, sí debe borrar
+        r = A.borrar_duplicado(archivo_dup, confirmacion_maggasukha=True)
+        self.assertTrue(r.get("borrado", False))
+        self.assertFalse(os.path.exists(archivo_dup))
 
 
 if __name__ == "__main__":
