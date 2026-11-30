@@ -10,7 +10,7 @@ texto antes de trabajar: las reglas permanentes que le tocan (con su fuente), c�
 con Jev, las herramientas que tiene con su orden exacta, su área (documentos, rutas y dónde
 vive el código) y por dónde va el relevo. Es compacto a propósito: el contexto es crédito.
 
-  python3 scripts/puente/contexto_agente.py --rol escritor|revisor|analista|supervisor|subagente|investigador-diseno|investigador-alcance
+  python3 scripts/puente/contexto_agente.py --rol escritor|revisor|analista|supervisor|subagente|investigador-diseno|investigador-alcance|sintesis-produccion|director-audiovisual|disenador
                                             [--area mando] [--tarea "…"] [--max 6000]
                                             [--excluir relevo,herramientas] [--agente <nombre>] [--json]
 
@@ -23,6 +23,7 @@ import json
 import os
 import re
 import sys
+from datetime import datetime, timezone
 
 DIRECTORIO = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(os.path.dirname(DIRECTORIO))
@@ -30,8 +31,12 @@ if DIRECTORIO not in sys.path:
     sys.path.insert(0, DIRECTORIO)
 
 ROLES = ("escritor", "revisor", "analista", "supervisor", "subagente", "investigador-diseno",
-         "investigador-alcance", "sintesis-produccion")
+         "investigador-alcance", "sintesis-produccion", "director-audiovisual", "disenador")
 TODOS = ROLES
+#: (HGF1129I) Roles de diseño y producción que reciben el bloque «Producción con Higgsfield»:
+#: saldo y gasto del mes, etapa de cada paquete y modelos sugeridos, para no recomendar lo que ya
+#: existe ni proponer gasto sin el paquete aprobado.
+HIGGSFIELD = ("director-audiovisual", "disenador", "sintesis-produccion")
 #: (IMG1024D) El investigador de referencias de diseño de MetaGenesis (`agente_referencias_diseno.py`):
 #: lo carga el encargo libre de la flota y cualquier IDE o subagente que haga ese papel.
 INVESTIGADOR = ("investigador-diseno",)
@@ -299,7 +304,10 @@ ORDEN = {
     "subagente": ("reglas", "protocolo", "herramientas", "nube", "relevo", "area", "archivos", "recuerdos"),
     "investigador-diseno": ("reglas", "salida", "protocolo", "herramientas", "area", "archivos", "recuerdos"),
     "investigador-alcance": ("reglas", "salida", "protocolo", "herramientas", "area", "archivos", "recuerdos"),
-    "sintesis-produccion": ("reglas", "salida", "protocolo", "herramientas", "area", "archivos", "recuerdos"),
+    "sintesis-produccion": ("reglas", "higgsfield", "salida", "protocolo", "herramientas", "area", "archivos",
+                            "recuerdos"),
+    "director-audiovisual": ("reglas", "higgsfield", "protocolo", "herramientas", "area", "archivos", "recuerdos"),
+    "disenador": ("reglas", "higgsfield", "protocolo", "herramientas", "area", "archivos", "recuerdos"),
 }
 
 #: Lo que cada rol debe devolver, cuando su salida tiene forma fija (solo los roles que la tienen).
@@ -525,6 +533,124 @@ def _oracle_del_disco():
         return None
 
 
+# (HGF1129I) Bloque «Producción con Higgsfield» para los roles de diseño y producción.
+HIGGSFIELD_DIR = "~/.starseed/produccion/higgsfield"
+PAQUETES_DIR = "~/.starseed/produccion/paquetes"
+
+
+def _num(valor):
+    try:
+        return float(valor)
+    except (TypeError, ValueError):
+        return None
+
+
+def _fmt(valor):
+    if valor is None:
+        return "?"
+    return ("%.2f" % valor).rstrip("0").rstrip(".").replace(".", ",")
+
+
+def seccion_higgsfield(datos):
+    """(HGF1129I) Saldo, gasto, paquetes y modelos sugeridos. PURA: recibe el diccionario ya leído.
+    Vacío sin lectura, para no inventar créditos ni etapas."""
+    if not isinstance(datos, dict) or not datos:
+        return ""
+    cuenta = datos.get("cuenta")
+    if not isinstance(cuenta, dict):
+        cuenta = {}
+    plan = str(cuenta.get("plan") or "Plus")
+    tope = _num(cuenta.get("creditos_mes") if cuenta.get("creditos_mes") is not None else 1000)
+    saldo = _num(cuenta.get("saldo") if cuenta.get("saldo") is not None else cuenta.get("creditos_disponibles"))
+    gasto = _num(datos.get("gasto_mes"))
+    lineas = ["## Producción con Higgsfield",
+              "- Cuenta de producción @maggasukha · plan %s · %s créditos al mes." % (plan, _fmt(tope))]
+    if saldo is not None:
+        lineas.append("- Saldo: %s créditos · gasto del mes: %s." % (_fmt(saldo), _fmt(gasto)))
+    elif gasto is not None:
+        lineas.append("- Gasto del mes: %s créditos." % _fmt(gasto))
+    paquetes = [p for p in (datos.get("paquetes") or []) if isinstance(p, dict)]
+    if paquetes:
+        trozos = ["%s: etapa %s (%s)" % (p.get("clave") or p.get("proyecto") or "?",
+                                         p.get("etapa") or "sin etapa", p.get("estado") or "sin estado")
+                  for p in paquetes[:6]]
+        lineas.append("- Paquetes: " + "; ".join(trozos) + ".")
+        lineas.append("- Ningún agente propone gasto hasta que las etapas 1–5 estén aprobadas; "
+                      "la aprobación es de Maggasukha.")
+    sugerencias = [str(s).strip() for s in (datos.get("sugerencias") or []) if str(s).strip()]
+    if sugerencias:
+        lineas += ["- Modelo sugerido: " + s for s in sugerencias[:4]]
+    else:
+        lineas.append("- Modelos: borrador barato a 720p (Seedance 2.0 Mini o Grok Lite, 5 créditos/5 s); "
+                      "final MAGI-2 1080p desde el fotograma de Blender (12,5 créditos/5 s); premium solo "
+                      "con motivo escrito.")
+    lineas.append("- Blender local primero y Poly Haven (CC0) para materiales y HDRI; la GPU de Higgsfield "
+                  "solo con aprobación. `generate cost` no gasta.")
+    return "\n".join(lineas)
+
+
+def _leer_json_archivo(ruta):
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def _gasto_del_mes(base, ahora=None):
+    """Suma los créditos del registro del mes natural (gasto.jsonl, registro.jsonl o registro.json)."""
+    mes = (ahora or datetime.now(timezone.utc)).strftime("%Y-%m")
+    total = 0.0
+    for nombre in ("gasto.jsonl", "registro.jsonl"):
+        try:
+            with open(os.path.join(base, nombre), encoding="utf-8") as f:
+                for linea in f:
+                    if not linea.strip():
+                        continue
+                    try:
+                        gasto = json.loads(linea)
+                    except ValueError:
+                        continue
+                    if str(gasto.get("cuando") or gasto.get("fecha") or "")[:7] == mes:
+                        valor = gasto.get("creditos") if gasto.get("creditos") is not None else gasto.get("gasto")
+                        total += _num(valor) or 0.0
+        except OSError:
+            continue
+    registro = _leer_json_archivo(os.path.join(base, "registro.json"))
+    if isinstance(registro, dict) and isinstance(registro.get(mes), (int, float)):
+        total = float(registro[mes])
+    return round(total, 4)
+
+
+def _higgsfield_del_disco():
+    """Lectura de ~/.starseed/produccion/higgsfield y de los paquetes (solo la CLI y `texto()`)."""
+    base = os.path.expanduser(os.environ.get("HIGGSFIELD_DIR") or HIGGSFIELD_DIR)
+    cuenta = _leer_json_archivo(os.path.join(base, "cuenta.json"))
+    if not isinstance(cuenta, dict):
+        return None
+    gasto = _gasto_del_mes(base)
+    if cuenta.get("gasto_mes") is not None:
+        gasto = _num(cuenta.get("gasto_mes"))
+    paquetes = []
+    carpeta = os.path.expanduser(PAQUETES_DIR)
+    try:
+        nombres = sorted(os.listdir(carpeta))
+    except OSError:
+        nombres = []
+    for nombre in nombres:
+        if not nombre.endswith(".json"):
+            continue
+        paquete = _leer_json_archivo(os.path.join(carpeta, nombre))
+        if isinstance(paquete, dict):
+            paquetes.append({"clave": paquete.get("clave") or nombre[:-5],
+                             "etapa": paquete.get("etapa"), "estado": paquete.get("estado")})
+    catalogo = _leer_json_archivo(os.path.join(base, "catalogo.json"))
+    sugerencias = []
+    if isinstance(catalogo, dict):
+        sugerencias = catalogo.get("sugerencias") or catalogo.get("sugerencias_proyectos") or []
+    return {"cuenta": cuenta, "gasto_mes": gasto, "paquetes": paquetes, "sugerencias": sugerencias}
+
+
 def seccion_relevo(texto):
     if not texto:
         return ""
@@ -611,14 +737,16 @@ def _recortar(texto, n):
 
 
 def construir(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, leer=None, existe=None, excluir=(),
-              extras=None, raices=None, oracle=None, agente=None, recuerdos=None, archivos=None):
+              extras=None, raices=None, oracle=None, agente=None, recuerdos=None, archivos=None,
+              higgsfield=None):
     """El contexto común de un agente (markdown) y sus metadatos. PURA con `leer`/`existe`.
 
     Devuelve {texto, rol, area, secciones, recortadas, caracteres}. `area` puede inferirse de
     la tarea (si nombra una ruta de código de un área). Con `agente` (o el entorno
     `STARSEED_AGENTE`) intenta añadir «Recuerdos de este agente» desde las cápsulas Memvid
     (`recuerdos` es una función sustituta para las pruebas). Con tarea añade «Archivos que
-    probablemente importan» desde el índice LEANN del repo (o `archivos`, sustituta para pruebas)."""
+    probablemente importan» desde el índice LEANN del repo (o `archivos`, sustituta para pruebas).
+    Con `higgsfield` (lectura de cuenta y paquetes) los roles de producción reciben su bloque."""
     if rol not in ROLES:
         raise ValueError("rol desconocido: %s (%s)" % (rol, " | ".join(ROLES)))
     leer = leer or (lambda ruta: None)
@@ -644,6 +772,7 @@ def construir(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, leer=None, ex
         "relevo": lambda: seccion_relevo(leer(RELEVO)),
         "nube": lambda: seccion_nube(oracle),
         "salida": lambda: seccion_salida(rol),
+        "higgsfield": lambda: seccion_higgsfield(higgsfield),
         "recuerdos": lambda: seccion_recuerdos(agente, tarea, recuerdos),
         "archivos": lambda: seccion_archivos(tarea, existe, buscar=archivos),
     }
@@ -685,7 +814,8 @@ def texto(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, raiz=None, exclui
 
     try:
         return construir(rol, area, tarea, max_chars, leer, lambda r: os.path.exists(os.path.join(raiz, r)),
-                         excluir, oracle=_oracle_del_disco(), agente=agente)["texto"]
+                         excluir, oracle=_oracle_del_disco(), agente=agente,
+                         higgsfield=_higgsfield_del_disco())["texto"]
     except Exception:
         return ""
 
@@ -715,7 +845,7 @@ def main(argv=None, salida=None):
 
     d = construir(a.rol, a.area, a.tarea, a.max, leer, lambda r: os.path.exists(os.path.join(raiz, r)),
                   tuple(x.strip() for x in a.excluir.split(",") if x.strip()), oracle=_oracle_del_disco(),
-                  agente=a.agente)
+                  agente=a.agente, higgsfield=_higgsfield_del_disco())
     salida.write((json.dumps(d, ensure_ascii=False, indent=1) if a.json else d["texto"]) + "\n")
     return 0
 

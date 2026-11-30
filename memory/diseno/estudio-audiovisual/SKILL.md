@@ -42,14 +42,50 @@ y `cristal-3d.html` (retícula cristalina 3D con Three.js); todos centrados y co
    `adn-y-tokens.md` §6) según el pilar y el público. Variar de registro entre piezas está bien; mezclar
    dos registros dentro de una misma escena no.
 5. **Producción.** Elige la ruta con el mapa de `herramientas.md`: lo propio y gratis primero (HyperFrames,
-   Diagram Design, Shaders, Three.js, artefactos de Claude), los servicios con la cuenta de Alex después
-   (Higgsfield, Canva, Figma, LottieFiles, Icons8) y siempre con su licencia aplicada.
+   Diagram Design, Shaders, Three.js, artefactos de Claude), los servicios con la cuenta de producción
+   después (Higgsfield @maggasukha, Canva, Figma, LottieFiles, Icons8) y siempre con su licencia aplicada.
 6. **Revisión.** Pasa la autocomprobación de abajo, `scripts/comprobar_adn.py` sobre cada HTML/SVG y cada
    fotograma clave exportado, la revisión de textos (skill `slopmonster` para textos en inglés; para español
    aplica las reglas de redacción de `formatos-y-guiones.md` §9) y la de licencias.
 7. **Entrega.** Entrega en el formato que se pidió (artefacto Slides/Design/Docs/Dashboard, MP4, HTML,
    SVG/PNG) y guarda el brief, el guion y las fuentes en un documento del proyecto StarSeed
    (`claude/<pieza>-AAAA-MM-DD.md`). Nunca publiques en redes ni en el OS sin la palabra explícita de Alex.
+
+## Producción con Higgsfield, Blender y Poly Haven
+
+La cuenta de producción es **@maggasukha** (plan Plus, **1000 créditos al mes**). El flujo del §4 de
+`architecture/higgsfield-cuenta-produccion-1129.md` lo siguen todos los agentes:
+
+| Etapa | Qué sale | Dónde | Gasta |
+|---|---|---|---|
+| 0. Idea | Tesis, público, emoción, duración y formato | paquete › `00 Guion` | No |
+| 1. Guion | Guion por escenas con voz, texto y sonido | `00 Guion` | No |
+| 2. Storyboard | Viñetas por plano y animática | `01 Storyboard` | No |
+| 3. Plan de escenas | Plano, lente, movimiento, luz, paleta, sonido y modelo previsto | `02 Escenas` | No |
+| 4. Bocetos | `.blend` y fotogramas inicio/fin 1920×1080 con Blender local | `03 Bocetos Blender` | No |
+| 5. Referencias | Texturas, HDRI, modelos y audio con licencia y URL | `04 Referencias` y `05 Assets` | No |
+| 6. Aprobación | Maggasukha aprueba el paquete y su presupuesto de créditos | `paquete.json` | No |
+| 7. Higgsfield | Borradores 720p y planos finales MAGI-2 desde los fotogramas | `06 Higgsfield` | **Sí, con aprobación** |
+| 8. Montaje | Montaje, etalonaje, mezcla y exportes 16:9 y 9:16 | `07 Montaje y finales` | No |
+
+| Modelo (clip de 5 s) | Créditos | Uso |
+|---|---|---|
+| **MAGI-2** `magi_2` · 1080p · audio | **12,5** (2,5/s; 30 s = 75) | Plano final desde el fotograma de Blender (inicio y fin) |
+| Seedance 2.0 Mini · 720p | 5 | Borrador de movimiento |
+| Grok Video 1.5 Lite · 720p | 5 | Borrador |
+| FLUX 3 Video · 1080p | 40 | Continuación y fotogramas intermedios |
+| Cinema Studio 3.0 · 1080p | 65 | Plano clave aprobado |
+| Cinema Studio 4.0 · 1080p | 80 | Solo planos clave con motivo escrito |
+
+- **Blender local primero y gratis** (Mac con Metal, A1 y Maggabox con Cycles CPU). **Poly Haven** (CC0)
+  para materiales, texturas, HDRI y escenarios. **MAGI-2 por defecto** para el plano final con el
+  fotograma de Blender como `start_image` (`end_image` exige `start_image`; 4–30 s; solo 1080p).
+- Borradores baratos a 720p (5 créditos/5 s) solo si el movimiento es dudoso; un modelo premium exige
+  motivo escrito en la propuesta.
+- **GPU de Higgsfield solo con aprobación** de Maggasukha (GPU, horas máximas, precio cotizado y parada
+  automática). Nunca se alquila sola.
+- Ningún agente propone gasto mientras las etapas 1 a 5 no estén aprobadas; entonces propone el
+  siguiente paso del flujo, que no gasta. `generate cost` cotiza sin gastar.
 
 ## Reglas de marca que no se negocian
 

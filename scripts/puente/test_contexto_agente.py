@@ -91,7 +91,8 @@ class Roles(unittest.TestCase):
 
     def test_lista_de_roles_incluye_los_investigadores(self):
         self.assertEqual(C.ROLES, ("escritor", "revisor", "analista", "supervisor", "subagente",
-                                   "investigador-diseno", "investigador-alcance", "sintesis-produccion"))
+                                   "investigador-diseno", "investigador-alcance", "sintesis-produccion",
+                                   "director-audiovisual", "disenador"))
         self.assertEqual(len(C.ROLES), len(set(C.ROLES)))
 
 
@@ -266,6 +267,48 @@ class InvestigadorAlcance(unittest.TestCase):
         self.assertTrue(d["compacto"])
         self.assertIn("canales sin sesión", d["texto"])
         self.assertLessEqual(construir("investigador-alcance")["caracteres"], C.MAX_POR_DEFECTO)
+
+
+class ProduccionHiggsfield(unittest.TestCase):
+    """(HGF1129I) Director audiovisual, diseñador y síntesis reciben el bloque de producción."""
+
+    DATOS = {
+        "cuenta": {"plan": "Plus", "creditos_mes": 1000, "saldo": 987.5},
+        "gasto_mes": 12.5,
+        "paquetes": [{"clave": "intro", "etapa": "4 Bocetos Blender", "estado": "en revisión"}],
+        "sugerencias": ["para intro/escena-1 conviene MAGI-2 a 12,5 créditos por 5 s"],
+    }
+
+    def test_los_tres_roles_de_produccion_llevan_el_bloque(self):
+        for rol in ("director-audiovisual", "disenador", "sintesis-produccion"):
+            t = construir(rol, higgsfield=self.DATOS)["texto"]
+            self.assertIn("## Producción con Higgsfield", t, rol)
+            self.assertIn("987,5", t, rol)
+            self.assertIn("12,5", t, rol)
+            self.assertIn("MAGI-2", t, rol)
+            self.assertIn("intro", t, rol)
+            self.assertIn("Bocetos Blender", t, rol)
+
+    def test_los_demas_roles_no_llevan_el_bloque(self):
+        for rol in ("escritor", "revisor", "analista", "supervisor", "subagente",
+                    "investigador-diseno", "investigador-alcance"):
+            t = construir(rol, higgsfield=self.DATOS)["texto"]
+            self.assertNotIn("## Producción con Higgsfield", t, rol)
+
+    def test_sin_lectura_no_hay_bloque(self):
+        self.assertNotIn("Producción con Higgsfield", construir("disenador")["texto"])
+
+    def test_sin_sugerencias_usa_los_modelos_por_defecto(self):
+        datos = dict(self.DATOS, sugerencias=[])
+        t = construir("director-audiovisual", higgsfield=datos)["texto"]
+        self.assertIn("MAGI-2", t)
+        self.assertIn("Seedance 2.0 Mini", t)
+        self.assertIn("Poly Haven", t)
+
+    def test_nunca_filtra_una_clave(self):
+        datos = dict(self.DATOS, sugerencias=["sk-" + "a" * 30])
+        t = construir("sintesis-produccion", higgsfield=datos)["texto"]
+        self.assertNotIn("sk-aaaa", t)
 
 
 class Deriva(unittest.TestCase):

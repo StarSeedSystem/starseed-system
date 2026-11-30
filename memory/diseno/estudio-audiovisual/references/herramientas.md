@@ -1,22 +1,25 @@
 # Mapa de herramientas del estudio
 
-Orden de preferencia: **lo propio, local y gratis primero** (skills de este plugin, Three.js, artefactos de
-Claude, la IA local de Astraura cuando la pieza se hace dentro del OS); **después los servicios con la
-cuenta de Alex** (Higgsfield, Canva, Figma, LottieFiles, Icons8), siempre con su licencia aplicada y
-mostrando el coste antes de gastar créditos de pago.
+Orden de preferencia: **lo propio, local y gratis primero** (Blender, Poly Haven, skills de este plugin,
+Three.js, artefactos de Claude, la IA local de Astraura cuando la pieza se hace dentro del OS); **después
+los servicios con la cuenta de producción @maggasukha** (Higgsfield, Canva, Figma, LottieFiles, Icons8),
+siempre con su licencia aplicada y mostrando el coste antes de gastar créditos de pago.
 
 ## 1. Qué usar para cada cosa
 
 | Necesito | Herramienta | Dónde corre |
 |---|---|---|
 | Intro de canal, motion graphics, tipografía cinética, explicativo con subtítulos, render determinista a MP4 | skills `hyperframes`, `hyperframes-cli`, `motion-graphics`, `faceless-explainer`, `slideshow`, `embedded-captions` | este contenedor (Node + Chromium + ffmpeg) o el servidor A1 de StarSeed |
-| Vídeo generado con IA (cinemático, cámara, personajes, efectos) | Higgsfield `generate_video` (y `models_explore` para elegir modelo) | nube de Higgsfield, créditos de Alex |
+| Vídeo generado con IA (cinemático, cámara, personajes, efectos) | CLI `higgsfield` del nodo con la guardia (cuenta y aprobación); MAGI-2 por defecto para el final desde el fotograma de Blender | nube de Higgsfield, créditos de la cuenta de producción |
 | Explicativo narrado por bloques con un estilo fijo | Higgsfield `get_explainer_presets` → `resolve_explainer_preset` | nube de Higgsfield |
 | Shorts y reels listos para redes | Higgsfield `shorts_studio_create` o HyperFrames en 9:16 | nube de Higgsfield / contenedor |
 | Imagen fija, fondo, cartel, portada | Higgsfield `generate_image`; Canva `generate-design`; artefacto Design | nube / claude.ai |
 | Objeto 3D desde una imagen (GLB) | Higgsfield `generate_3d` | nube de Higgsfield |
 | Escena 3D con cámaras y ángulos | Higgsfield `scene_builder_3d_*` (antes `get_preset_instructions` con `/3d-jutsu`) | nube de Higgsfield |
 | Animación 3D de un programa del OS en la web | Three.js (MIT) en una página HTML o en HyperFrames | contenedor / navegador |
+| Bocetos 3D y fotogramas inicio/fin de Blender (local y gratis) | Blender en el nodo (Mac con Metal; A1 y Maggabox con Cycles CPU) o `POST /api/3d/trabajos` en una neurona | Mac, A1 y Maggabox |
+| Materiales, texturas, HDRI, modelos y escenarios libres | Poly Haven (CC0, https://polyhaven.com) | navegador / descarga local |
+| GPU de alquiler de Higgsfield (solo casos concretos) | CLI `higgsfield` con aprobación tipo `gpu` (GPU, horas máximas, precio cotizado y parada automática) | nube de Higgsfield |
 | Diagramas (arquitectura, flujo, capas, despiece axonométrico, Sankey, línea de tiempo…) | skill `diagram-design` con el perfil `starseed` (ver `diagramas-starseed.md`) | contenedor |
 | Gráficas de datos animadas | `diagram-design` (barras, líneas, Sankey, mapa de calor…) o HyperFrames | contenedor |
 | Fondos vivos y efectos GPU (auroras, cristal, distorsión, partículas) | skill `shaders` (npm `shaders`, MIT, siempre `disableTelemetry`) | navegador con WebGPU |
@@ -44,11 +47,20 @@ mostrando el coste antes de gastar créditos de pago.
 - **HyperFrames:** antes de cualquier orden, `export HYPERFRAMES_NO_TELEMETRY=1 DO_NOT_TRACK=1`. Las
   composiciones son HTML: usa `assets/tokens.css` y las fuentes de la marca. Medido el 2026-10-18: 3 s a
   720p y 24 fps se renderizan en 5,1 s en el A1 de StarSeed y en 18,7 s en un contenedor de Claude.
-- **Higgsfield:** consulta `balance` y el coste (`models_explore`, o el presupuesto que devuelve cada
-  herramienta) antes de lanzar lotes; enseña el coste a Alex y espera su visto bueno cuando la pieza
-  gaste créditos de pago. Las salidas admiten uso comercial; revela el contenido sintético cuando toque; no
-  uses sus salidas para entrenar otros modelos. Sigue las instrucciones del propio conector
-  (`get_workflow_instructions`, `get_preset_instructions`).
+- **Higgsfield (CLI del nodo con la guardia, nunca la API de pago):** la cuenta es la de producción
+  @maggasukha (plan Plus, 1000 créditos al mes). Usa `higgsfield account status --json` para el saldo y
+  `higgsfield generate cost` para cotizar (no gasta); enseña el coste a Maggasukha y espera su aprobación
+  (`HIGGSFIELD_APROBACION`) por pieza o presupuesto de proyecto. Sin aprobación solo pasan las órdenes que
+  no gastan (cuenta, modelos, presets, `generate cost/list/get/wait`, proyectos y assets). Una llamada no
+  se repite para «reintentar»: se registra el gasto real y se avisa al 80 % del tope. Las salidas admiten
+  uso comercial; revela el contenido sintético cuando toque; no las uses para entrenar otros modelos.
+- **Blender primero y gratis:** Mac (Metal, EEVEE o Cycles GPU), A1 y Maggabox (Cycles CPU sin pantalla),
+  repartido por capacidad. Entrega `.blend` y fotogramas inicio/fin 1920×1080 a `03 Bocetos Blender`; el
+  plano final en Higgsfield parte de esos fotogramas con MAGI-2 1080p.
+- **Poly Haven (CC0):** https://polyhaven.com para materiales, texturas, HDRI, modelos y escenarios; se
+  citan por nombre y enlace y se guardan en `04 Referencias` y `05 Assets`.
+- **GPU de Higgsfield:** solo en casos concretos, nunca alquilada sola: aprobación tipo `gpu` con GPU,
+  horas máximas, precio por hora cotizado y parada automática.
 - **Diagram Design:** antes del primer diagrama de la sesión, instala el perfil StarSeed (ver
   `diagramas-starseed.md`).
 - **Shaders:** cada componente con `disableTelemetry: true`; respaldo fijo (imagen o degradado) cuando no
