@@ -1,5 +1,5 @@
 {
- "descripcion": "Neuronas de prueba de la cuenta (ronda 1128). Sin credenciales. El id de Maggaphone lo anotó la dirección el 29-11 (leído de la tabla de neuronas de la cuenta).",
+ "descripcion": "Neuronas de prueba de la cuenta (ronda 1128). Sin credenciales. Rellena el id (UUID) de Maggaphone en cuanto lo tengas: sin él el conductor avisa y no puede medir ni lanzar hacia ese aparato.",
  "aparatos": {
   "mac": {
    "nombre": "MaggaBook",
@@ -22,7 +22,7 @@
   "telefono": {
    "nombre": "Maggaphone",
    "so": "Android",
-   "neurona": "2f497ab2-7abc-4e2e-9b94-ff3337e6984b",
+   "neurona": null,
    "acceso": "espejo"
   }
  }
