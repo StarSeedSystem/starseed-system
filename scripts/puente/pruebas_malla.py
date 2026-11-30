@@ -196,6 +196,54 @@ def evaluar_patrones(lineas: list[str], criterios: dict[str, list[str]]) -> dict
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# PRU1129B · Lógica pura: el enlace VIVO vale tanto como el enlace que se acaba de abrir
+# ──────────────────────────────────────────────────────────────────────────────
+
+# El criterio original de B1 exigía `· (abierto|ligado) ·`, que solo se escribe al ABRIR el
+# enlace. Con el enlace ya estable (lo normal) no aparece en la ventana y la prueba salía
+# «parcial» aunque todo funcionara. Los registros reales de `enlaces.log` (2026-11-29) muestran,
+# en cambio, estas pruebas de vida:
+#   · `nativa · ble-enlace · b1 · neurona … · escrituras/s=0.2 …` (ble.rs, cada ventana medida)
+#   · `web · hola · b3 · neurona … · saludo firmado` y `· llamada · … neurona …` (intercambio)
+#   · `control-medio cambio uso=ordenes de=… a=directo:red-local …` (auto-enlace.ts)
+# Se acepta cualquiera de ellas en lugar de la línea de apertura. Se hace en el evaluador (y no
+# en bateria-1128.json) para no romper `generar_bateria_1128.construir() == bateria en disco`.
+PATRON_APERTURA_ENLACE = r"· (abierto|ligado) ·"
+PATRON_ENLACE_VIVO = (
+    r"(?:· (?:abierto|ligado) ·"
+    r"|ble-enlace.*escrituras/s=\d"
+    r"|control-medio cambio[^\n]*a=directo:"
+    r"|· (?:hola|llamada) ·[^\n]*neurona)"
+)
+
+
+def expandir_criterio_enlace(debe: list[str]) -> list[str]:
+    """Cambia `· (abierto|ligado) ·` por la alternancia que también acepta el enlace vivo."""
+    return [PATRON_ENLACE_VIVO if p.strip() == PATRON_APERTURA_ENLACE else p for p in debe]
+
+
+_RE_PRUEBA_CONTROL_FIN = re.compile(r"prueba-control fin id=(\S+)", re.IGNORECASE)
+
+
+def filtrar_por_orden(lineas: list[str], ordenes: list[str] | None) -> list[str]:
+    """PRU1129B: deja solo las líneas `prueba-control fin id=…` de las órdenes de ESTA ejecución.
+
+    En una misma ventana conviven cierres de otras pruebas; sin este filtro, una línea ajena
+    hacía pasar el criterio de B4. Si no se conocen las órdenes (evidencias antiguas), no filtra.
+    """
+    if not ordenes:
+        return lineas[:]
+    permitidos = {str(o) for o in ordenes}
+    out: list[str] = []
+    for ln in lineas:
+        m = _RE_PRUEBA_CONTROL_FIN.search(ln)
+        if m and m.group(1) not in permitidos:
+            continue
+        out.append(ln)
+    return out
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # Lógica pura: formato de informe
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -314,12 +362,16 @@ def filtrar_bateria(
 # Lógica pura: líneas de registro.jsonl
 # ──────────────────────────────────────────────────────────────────────────────
 
-def linea_registro_inicio(prueba_id: str, inicio_iso: str) -> str:
-    return json.dumps(
-        {"tipo": "inicio", "id": prueba_id, "inicio": inicio_iso},
-        ensure_ascii=False,
-        separators=(",", ":"),
-    )
+def linea_registro_inicio(prueba_id: str, inicio_iso: str, ordenes: list[str] | None = None) -> str:
+    """PRU1129B: la ejecución anota las órdenes `prueba-control` que lanzó.
+
+    Sin ese dato, la evaluación de una prueba no puede distinguir sus líneas
+    `prueba-control fin id=…` de las que dejaron OTRAS pruebas en la misma ventana.
+    """
+    obj: dict[str, Any] = {"tipo": "inicio", "id": prueba_id, "inicio": inicio_iso}
+    if ordenes:
+        obj["ordenes"] = list(ordenes)
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
 
 
 def linea_registro_fin(prueba_id: str, resultado: str, nota: str | None = None) -> str:
@@ -327,6 +379,38 @@ def linea_registro_fin(prueba_id: str, resultado: str, nota: str | None = None) 
     if nota:
         obj["nota"] = nota
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+
+
+def _ruta_ordenes() -> Path:
+    """Sidecar de órdenes por ejecución (junto a registro.jsonl, sin ensuciar sus líneas de inicio)."""
+    return REGISTRO_JSONL.with_name("ordenes.jsonl")
+
+
+def _anotar_ordenes(prueba_id: str, inicio_iso: str, ordenes: list[str]) -> None:
+    if not ordenes:
+        return
+    ruta = _ruta_ordenes()
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    linea = json.dumps({"id": prueba_id, "inicio": inicio_iso, "ordenes": list(ordenes)},
+                       ensure_ascii=False, separators=(",", ":"))
+    with ruta.open("a", encoding="utf-8") as f:
+        f.write(linea + "\n")
+
+
+def _leer_ordenes(prueba_id: str, inicio_iso: str) -> list[str]:
+    """Órdenes que lanzó ESTA ejecución (mismo id y misma hora de inicio). La última manda."""
+    ruta = _ruta_ordenes()
+    if not ruta.exists():
+        return []
+    out: list[str] = []
+    for linea in ruta.read_text(encoding="utf-8").splitlines():
+        try:
+            obj = json.loads(linea)
+        except ValueError:
+            continue
+        if obj.get("id") == prueba_id and obj.get("inicio") == inicio_iso:
+            out = [str(o) for o in (obj.get("ordenes") or [])]
+    return out
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -495,7 +579,10 @@ def evaluar_prueba(
         # ssh). Con otra fuente (espejo) no se pueden medir: no cuentan ni como cumplidos ni como fallo.
         nativo = list(crit.get("debe_nativo", []))
         medible = fuentes.get(aparato) in FUENTES_NATIVAS
-        efectivo = {"debe": list(crit.get("debe", [])) + (nativo if medible else []), "no_debe": list(crit.get("no_debe", []))}
+        # PRU1129B: el enlace estable se demuestra con vida (escrituras/s, control-medio, hola/llamada),
+        # no solo con la línea de apertura.
+        efectivo = {"debe": expandir_criterio_enlace(list(crit.get("debe", []))) + (nativo if medible else []),
+                    "no_debe": list(crit.get("no_debe", []))}
         no_medido = [] if medible else nativo
         res = evaluar_patrones(lineas, efectivo)
         estado = estado_aparato(res, len(lineas))
@@ -554,6 +641,96 @@ def formatear_tabla_pares(filas: list[dict[str, Any]]) -> str:
     lineas = ["", "### Por par y antena", "", "| Par | Antena | ok | parcial | fallo | sin dato | pendiente |", "|-----|--------|----|---------|-------|----------|-----------|"]
     for (par, antena), c in sorted(cuenta.items()):
         lineas.append(f"| {par} | {antena} | {c['ok']} | {c['parcial']} | {c['fallo']} | {c['sin-dato']} | {c['pendiente']} |")
+    return "\n".join(lineas)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# PRU1129B · Lógica pura: motivos con dueño (qué aparato y qué hacer)
+# ──────────────────────────────────────────────────────────────────────────────
+
+# El actor de la app contesta `.resultado.json` con `motivo=` y el conductor lo imprimía suelto
+# (`fallo espera-permiso`), sin decir de qué aparato ni qué tocar. Estas son las traducciones.
+MOTIVOS_ACCION = {
+    "espera-permiso": "enciende «Control entre mis neuronas» en {aparato}",
+    "sin-aparato": "{aparato} no tiene vinculada a {otro}",
+    "sin-cuenta": "{aparato} no tiene la sesión iniciada",
+    "pausa-local": "{aparato} tiene el control en pausa",
+}
+
+
+def traducir_motivo(motivo: str, aparato: str, otro: str | None, nombres: dict[str, str] | None = None) -> str:
+    """Traduce un motivo de la app a una acción concreta, nombrando el aparato que lo dijo."""
+    nombres = nombres or {}
+    nombre = nombres.get(aparato, aparato) if aparato else "el aparato"
+    otro_nombre = nombres.get(otro or "", otro or "la otra neurona")
+    plantilla = MOTIVOS_ACCION.get(str(motivo))
+    if plantilla is None:
+        return f"{nombre}: revisa el motivo «{motivo}»"
+    return plantilla.format(aparato=nombre, otro=otro_nombre)
+
+
+def agrupar_motivos(ordenes: list[dict[str, Any]], nombres: dict[str, str] | None = None) -> dict[str, list[str]]:
+    """Agrupa por aparato (el destino que contestó) las acciones de las órdenes que fallaron."""
+    nombres = nombres or {}
+    grupos: dict[str, list[str]] = {}
+    for o in ordenes:
+        if o.get("ok") is not False:
+            continue
+        aparato = str(o.get("destino") or o.get("aparato") or "")
+        if not aparato:
+            continue
+        texto = traducir_motivo(str(o.get("motivo") or ""), aparato, o.get("origen"), nombres)
+        grupos.setdefault(aparato, []).append(texto)
+    return grupos
+
+
+def formatear_motivos_agrupados(grupos: dict[str, list[str]], nombres: dict[str, str] | None = None) -> str:
+    """Sección Markdown corta: un bloque por aparato con lo que hay que hacer en él."""
+    if not grupos:
+        return ""
+    nombres = nombres or {}
+    lineas = ["", "### Qué hacer en cada aparato", ""]
+    for aparato in sorted(grupos):
+        nombre = nombres.get(aparato, aparato)
+        lineas.append(f"- **{nombre}** ({aparato}):")
+        for texto in dict.fromkeys(grupos[aparato]):
+            lineas.append(f"  - {texto}")
+    return "\n".join(lineas)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# PRU1129B · Lógica pura: tabla corta aparato ↔ aparato × medio para el chat
+# ──────────────────────────────────────────────────────────────────────────────
+
+_ORDEN_ESTADO = {"fallo": 3, "sin-dato": 2, "parcial": 1, "pendiente": 1, "ok": 0}
+
+
+def formatear_tabla_aparatos(filas: list[dict[str, Any]]) -> str:
+    """Tabla corta `aparato ↔ aparato | medio | resultado | qué falta`, lista para pegar en el chat.
+
+    Agrupa por par y antena (medio): si todas las pruebas del grupo están en ok, una sola fila ✅;
+    si no, la fila dice qué ids faltan y con qué resultado quedaron.
+    """
+    grupos: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for f in filas:
+        par = str(f.get("par") or "↔".join(f.get("aparatos", []) or ["?"]))
+        antena = str(f.get("antena") or "?")
+        grupos.setdefault((par, antena), []).append(f)
+
+    lineas = ["", "### Aparato ↔ aparato × medio", "", "| Aparato ↔ aparato | Medio | Resultado | Qué falta |", "|-------------------|-------|-----------|-----------|"]
+    for (par, antena), fs in sorted(grupos.items()):
+        peor = "ok"
+        pendientes: list[str] = []
+        for f in fs:
+            res = str(f.get("resultado") or "pendiente").replace(" ", "-")
+            if _ORDEN_ESTADO.get(res, 1) > _ORDEN_ESTADO.get(peor, 0):
+                peor = res
+            if res != "ok":
+                falta = f.get("nota")
+                etiqueta = str(f.get("id") or "?")
+                pendientes.append(f"{etiqueta} ({res})" + (f": {falta}" if falta else ""))
+        falta_txt = "—" if peor == "ok" else "; ".join(pendientes)[:300]
+        lineas.append(f"| {par} | {antena} | {_icono(peor)} {peor} | {falta_txt} |")
     return "\n".join(lineas)
 
 
@@ -677,16 +854,36 @@ def _recoger_logs_tableta(inicio: datetime, fin: datetime) -> dict[str, list[str
 
 
 def _guardar_evidencias(prueba_id: str, inicio: datetime, logs: dict[str, dict[str, list[str]]]) -> Path:
-    """Guarda evidencias en pruebas/evidencias/<id>-<fecha>/."""
+    """Guarda evidencias en pruebas/evidencias/<id>-<fecha>/ (una carpeta por ejecución).
+
+    PRU1129B: antes la carpeta llevaba la fecha del PRIMER `inicio` y las vueltas siguientes
+    escribían dentro, así que no se podía comparar una ejecución con otra. Ahora se parte de la
+    hora de ESTA ejecución y, si ya existe esa carpeta (misma hora), se añade un sufijo -2, -3…
+    """
     fecha_str = inicio.strftime("%Y%m%d-%H%M%S")
-    dir_ev = EVIDENCIAS_DIR / f"{prueba_id}-{fecha_str}"
+    base = EVIDENCIAS_DIR / f"{prueba_id}-{fecha_str}"
+    dir_ev = base
+    n = 2
+    while dir_ev.exists():
+        dir_ev = EVIDENCIAS_DIR / f"{prueba_id}-{fecha_str}-{n}"
+        n += 1
     dir_ev.mkdir(parents=True, exist_ok=True)
     for aparato, archivos in logs.items():
         for nombre, lineas in archivos.items():
             (dir_ev / f"{aparato}_{nombre}").write_text(
                 "\n".join(lineas) + ("\n" if lineas else ""), encoding="utf-8"
             )
+    _apuntar_ultima(prueba_id, dir_ev)
     return dir_ev
+
+
+def _apuntar_ultima(prueba_id: str, dir_ev: Path) -> None:
+    """Deja `pruebas/evidencias/<id>.ultima.json` apuntando a la última carpeta recogida."""
+    EVIDENCIAS_DIR.mkdir(parents=True, exist_ok=True)
+    puntero = {"prueba": prueba_id, "carpeta": dir_ev.name}
+    (EVIDENCIAS_DIR / f"{prueba_id}.ultima.json").write_text(
+        json.dumps(puntero, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
 
 
 def _publicar_chat_director(mensaje: str, tipo: str = "aviso") -> None:
@@ -823,6 +1020,7 @@ def _lanzar_automaticos(
         caduca = int((espera_s + MARGEN_CADUCIDAD_S) * 1000) if espera_s is not None else None
         resultado = _escribir_orden(orden_id, origen, destino, dur, fuente, anotar_inicio=False, caduca_ms=caduca)
         salida.append({"estado": "lanzada", "orden_id": orden_id, "resultado": resultado, "duracion_ms": dur,
+                       "origen": str(o.get("origen")), "destino": str(o.get("destino")),
                        "texto": f"{o.get('origen')}→{o.get('destino')}"})
     return salida
 
@@ -834,9 +1032,12 @@ def _empezar(
     cfg = cargar_aparatos()
     inicio_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     REGISTRO_JSONL.parent.mkdir(parents=True, exist_ok=True)
+    lanzadas = _lanzar_automaticos(prueba, cfg, duracion, espera_s) if lanzar else []
+    # PRU1129B: la ejecución recuerda las órdenes que lanzó; después solo se evalúan SUS cierres.
+    ordenes = [l["orden_id"] for l in lanzadas if l.get("estado") == "lanzada"]
     with REGISTRO_JSONL.open("a", encoding="utf-8") as f:
         f.write(linea_registro_inicio(prueba["id"], inicio_iso) + "\n")
-    lanzadas = _lanzar_automaticos(prueba, cfg, duracion, espera_s) if lanzar else []
+    _anotar_ordenes(prueba["id"], inicio_iso, ordenes)
     persona = pasos_persona(prueba)
     pasos = "\n".join(f"  {i+1}. {p}" for i, p in enumerate(persona)) or "  (ninguno: lo hace todo la dirección)"
     auto = "\n".join(
@@ -946,20 +1147,26 @@ def _aparatos_de(prueba_id: str) -> list[str] | None:
 
 
 def cmd_recoger(args: argparse.Namespace) -> int:
-    # Leer inicio desde registro.jsonl
+    # Leer inicio desde registro.jsonl. PRU1129B: manda el ÚLTIMO inicio de la prueba (cada
+    # ejecución tiene el suyo); antes se tomaba el primero y todo acababa en la carpeta vieja.
     inicio = None
+    inicio_iso = ""
+    ordenes: list[str] = []
     if REGISTRO_JSONL.exists():
         for linea in REGISTRO_JSONL.read_text(encoding="utf-8").splitlines():
             try:
                 obj = json.loads(linea)
                 if obj.get("tipo") == "inicio" and obj.get("id") == args.id:
                     inicio = datetime.fromisoformat(obj["inicio"].replace("Z", "+00:00"))
-                    break
+                    inicio_iso = str(obj.get("inicio") or "")
+                    ordenes = [str(o) for o in (obj.get("ordenes") or [])]
             except Exception:
                 pass
     if inicio is None:
         print(f"No hay registro de inicio para {args.id}. Usa 'empezar' primero.")
         return 1
+    # Las órdenes de esta ejecución viven en el sidecar (no en la línea de inicio).
+    ordenes = _leer_ordenes(args.id, inicio_iso) or ordenes
 
     fin = datetime.now(timezone.utc)
     print(f"Recogiendo logs entre {inicio.isoformat()} y {fin.isoformat()}...")
@@ -971,6 +1178,8 @@ def cmd_recoger(args: argparse.Namespace) -> int:
         "ventana": {"inicio": inicio.isoformat(), "fin": fin.isoformat()},
         "aparatos": {a: {"lineas": sum(len(v) for v in logs[a].values()), "fuente": fuentes[a]} for a in logs},
     }
+    if ordenes:
+        resumen["ordenes"] = ordenes  # PRU1129B: solo estos cierres cuentan al evaluar
     if motivos:
         resumen["motivos"] = motivos
     for a in logs:
@@ -1029,7 +1238,16 @@ def _evaluar_prueba_control(prueba_id: str, dir_ev: Path) -> int:
 
 
 def _dir_evidencias(prueba_id: str) -> Path | None:
-    dirs = sorted(EVIDENCIAS_DIR.glob(f"{prueba_id}-*"), reverse=True)
+    # PRU1129B: primero el puntero a la ÚLTIMA ejecución; si no, la carpeta más reciente por fecha.
+    puntero = EVIDENCIAS_DIR / f"{prueba_id}.ultima.json"
+    try:
+        nombre = str(json.loads(puntero.read_text(encoding="utf-8")).get("carpeta") or "")
+        candidata = EVIDENCIAS_DIR / nombre
+        if nombre and candidata.is_dir():
+            return candidata
+    except (OSError, ValueError, AttributeError):
+        pass
+    dirs = sorted(EVIDENCIAS_DIR.glob(f"{prueba_id}-*"), key=lambda d: d.stat().st_mtime, reverse=True)
     return dirs[0] if dirs else None
 
 
@@ -1042,12 +1260,14 @@ def evaluar_directorio(prueba: dict[str, Any], dir_ev: Path) -> dict[str, Any]:
     fuentes = {a: v.get("fuente") for a, v in (resumen.get("aparatos") or {}).items() if isinstance(v, dict)}
     cfg = cargar_aparatos()
     criterios = prueba.get("criterios", {})
+    ordenes = [str(o) for o in (resumen.get("ordenes") or [])]
     lineas: dict[str, list[str]] = {}
     for aparato in criterios:
         acum: list[str] = []
         for arch in sorted(dir_ev.glob(f"{aparato}_*")):
             acum.extend(_leer_archivo_log(arch))
-        lineas[aparato] = acum
+        # PRU1129B: quita los `prueba-control fin` de otras pruebas que cayeron en la misma ventana.
+        lineas[aparato] = filtrar_por_orden(acum, ordenes)
     ev = evaluar_prueba(
         criterios, lineas, fuentes, dict(resumen.get("motivos") or {}),
         {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS}, ids_faltantes(list(criterios), cfg),
@@ -1210,6 +1430,7 @@ def cmd_correr(args: argparse.Namespace) -> int:
     lanzadas = _empezar(prueba, lanzar=True, duracion=args.duracion, espera_s=args.espera)
     notas: list[str] = []
     sin_ejecutar: list[str] = []
+    motivos_orden: list[dict[str, Any]] = []
     hay_que_esperar_cierre = False
     dur_s = 0.0
     for l in lanzadas:
@@ -1227,6 +1448,8 @@ def cmd_correr(args: argparse.Namespace) -> int:
             ok = bool(datos.get("ok"))
             print(f"  {l['orden_id']}: {'ok' if ok else 'fallo'} {datos.get('motivo', '')}")
             notas.append(f"{l['orden_id']} {'ok' if ok else 'fallo'}")
+            motivos_orden.append({"ok": ok, "motivo": str(datos.get("motivo") or ""),
+                                  "origen": l.get("origen"), "destino": l.get("destino")})
             if ok:  # el .resultado.json sale al ACEPTAR la orden: la prueba dura aún `duracion` y su espejo llega tarde
                 hay_que_esperar_cierre = True
                 dur_s = max(dur_s, float(l.get("duracion_ms", 0)) / 1000.0)
@@ -1250,6 +1473,13 @@ def cmd_correr(args: argparse.Namespace) -> int:
         marcar_sin_ejecutar(ev, sin_ejecutar)
         (dir_ev / "evaluacion.json").write_text(json.dumps(ev, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     _imprimir_evaluacion(ev)
+    # PRU1129B: los motivos del actor, agrupados por aparato y traducidos a «qué hacer».
+    nombres = {a: str(cargar_aparatos().get(a, {}).get("nombre") or a) for a in APARATOS}
+    motivos_txt = formatear_motivos_agrupados(agrupar_motivos(motivos_orden, nombres), nombres)
+    if motivos_txt:
+        print(motivos_txt)
+        notas.append("motivos: " + " | ".join(
+            f"{a}: {t}" for a, lista in agrupar_motivos(motivos_orden, nombres).items() for t in lista))
     notas.extend(ev["faltas"])
     if not getattr(args, "sin_cerrar", False):
         cmd_cerrar(argparse.Namespace(id=args.id, resultado=ev["global"], nota=" | ".join(notas)[:600]))
@@ -1297,6 +1527,8 @@ def cmd_informe(args: argparse.Namespace) -> int:
         )
 
     md = formatear_informe(filas, args.ronda) + ("\n" + formatear_tabla_pares(filas) if filas else "")
+    if filas:  # PRU1129B: tabla corta aparato ↔ aparato × medio, lista para pegar en el chat
+        md += "\n" + formatear_tabla_aparatos(filas)
     print(md)
     if not getattr(args, "sin_publicar", False):
         _publicar_chat_director(md, "hecho")
