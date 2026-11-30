@@ -119,7 +119,7 @@ class Servicio(unittest.TestCase):
         self.assertIn("--port 4480", texto)
         self.assertNotIn("--port 8000", texto)
         self.assertIn("Restart=on-failure", texto)
-        self.assertIn("MemoryMax=4G", texto)
+        self.assertIn("MemoryMax=2G", texto)
         self.assertIn("Nice=10", texto)
 
     def test_requiere_el_motor_y_el_modelo(self):
