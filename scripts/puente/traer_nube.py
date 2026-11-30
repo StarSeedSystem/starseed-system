@@ -65,6 +65,7 @@ if DIRECTORIO not in sys.path:
 import raiz_pruebas as RAIZ_PRUEBAS  # noqa: E402  # TMP1113B
 import vigia_runs_nube as VR  # noqa: E402 — la misma lectura de la reasignación que el vigía
 import revisor_bloqueadas_logica as RBL  # noqa: E402 — el tope de las cadenas de rescate (RESC1031A)
+import sin_red_en_pruebas as SIN_RED  # noqa: E402 — SEG1130G: entorno sin red para pruebas
 
 OLAS = os.path.join(RAIZ, "starseed_memory_root", "olas")
 PROGRESO = os.path.join(OLAS, "progreso.json")
@@ -766,6 +767,8 @@ def _correr_en(cwd, orden, timeout, memoria=None):
     env = publicar.entorno()
     if memoria:
         env = dict(env, NODE_OPTIONS=memoria)
+    # SEG1130G: aplicar entorno sin red para que las pruebas no toquen GitHub
+    env.update(SIN_RED.entorno_sin_red())
     try:
         # TMP1113B: raíz temporal propia por orden de pruebas, quitada al acabar.
         r = RAIZ_PRUEBAS.correr_con_raiz(orden, env=env, cwd=cwd, capture_output=True, text=True, timeout=timeout)

@@ -59,6 +59,12 @@ import mensajes_agente as _mensajes
 import habilidades_enjambre as _habilidades_enjambre
 # (ENT1129A) NODE_ENV=production no llega a npm/npx y node_modules se repara si faltan vitest/tsc.
 import entorno_node as _entorno_node
+# SEG1130G: entorno de pruebas sin red (bloquea gh, git push, credenciales GitHub)
+import sys, os
+_PUENTE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "puente")
+if _PUENTE not in sys.path:
+    sys.path.insert(0, _PUENTE)
+import sin_red_en_pruebas as _sin_red
 from clasificar_fallo_motor import clasificar
 from puerta_degenerados import archivos_degenerados, secretos_en_cambios
 from proveedor_anthropic import cabeceras_api as cabeceras_anthropic
@@ -2679,6 +2685,14 @@ def entorno_hijo(extra=None):
     return e
 
 
+def entorno_pruebas(extra=None):
+    """Entorno para procesos de PRUEBAS (pytest, unittest, vitest, tsc): bloquea gh, git push y credenciales GitHub.
+    SEG1130G: usa sin_red_en_pruebas.entorno_sin_red() para evitar que las pruebas toquen GitHub."""
+    e = entorno_hijo(extra)
+    e.update(_sin_red.entorno_sin_red())
+    return e
+
+
 # CLAVE_GIT_NO_PUSH: (0711, 2026-11-07) Un worktree comparte las referencias con el main vivo:
 # un `git push origin main` desde un agente publicaba main saltándose las puertas de la
 # autopublicación. Los vetos de bash de opencode se saltan con `bash -c`, `timeout` o `git -C`,
@@ -4978,7 +4992,7 @@ def tsc(cwd, log):
             return 0, []
         with SEM_PESADO, cerrojo("pesado"):
             rc, out = sh(
-                ["python3", "-m", "py_compile"] + pys, cwd=cwd, timeout=300, log=log
+                ["python3", "-m", "py_compile"] + pys, cwd=cwd, timeout=300, log=log, env=entorno_pruebas()
             )
         errores = [l for l in out.splitlines() if l.strip()] if rc != 0 else []
         return rc, errores
@@ -4994,7 +5008,8 @@ def tsc(cwd, log):
     remoto = tsc_en_a1(cwd, log)
     if remoto is not None:
         return remoto
-    env = env_tsc()
+    env_base = env_tsc()
+    env = entorno_pruebas(env_base)
     for intento in range(2):
         with SEM_PESADO, cerrojo("pesado"):
             rc, out = sh(
@@ -5011,7 +5026,7 @@ def tsc(cwd, log):
         if intento == 0:
             # Una segunda vuelta con más montón si fue la memoria, tras dejar respirar a la Mac.
             if "memoria" in motivo:
-                env = dict(env_tsc(), NODE_OPTIONS="--max-old-space-size=%d" % max(3584, TSC_HEAP_MB))
+                env = entorno_pruebas(dict(env_tsc(), NODE_OPTIONS="--max-old-space-size=%d" % max(3584, TSC_HEAP_MB)))
             time.sleep(30)
     return rc, [
         "%s (%s): la puerta no da el visto bueno sin un tsc completo"
@@ -5410,6 +5425,7 @@ def vitest(cwd, log):
                 cwd=cwd,
                 timeout=600,
                 log=log,
+                env=entorno_pruebas(),
             )
         return rc, out
     # (2026-09-16) La puerta corría SOLO `src/lib/__tests__`: 87 archivos de 164.
@@ -5423,7 +5439,7 @@ def vitest(cwd, log):
             orden,
             cwd=cwd,
             timeout=600,
-            env=env_tsc(),
+            env=entorno_pruebas(env_tsc()),
             log=log,
         )
         # (SUP0411C) Sin terminar no es rojo: el verde de GitHub de este mismo árbol, si lo hay; si no, se
@@ -5466,6 +5482,7 @@ def vitest(cwd, log):
                 cwd=cwd,
                 timeout=600,
                 log=log,
+                env=entorno_pruebas(),
             )
             rc_extra = rc_extra or rcp
             salidas.append("[puerta puente]\n" + (outp or ""))
@@ -5480,6 +5497,7 @@ def vitest(cwd, log):
                     cwd=cwd,
                     timeout=600,
                     log=log,
+                    env=entorno_pruebas(),
                 )
                 rc_extra = rc_extra or rce
                 salidas.append("[puerta enjambre]\n" + (oute or ""))
@@ -5801,7 +5819,7 @@ def _puerta_python(wt, tid=None, log=None):
             resultados.append((1, _nota_sin_pytest(orden)))
             continue
         try:
-            rc, out = sh(orden, cwd=wt, timeout=plazo, log=log)
+            rc, out = sh(orden, cwd=wt, timeout=plazo, log=log, env=entorno_pruebas())
             rc, out = _juzgar_pasada_python(orden, plazo, rc, out or "")
             resultados.append((rc, out or ""))
         except Exception as e:

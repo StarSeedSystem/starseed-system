@@ -39,6 +39,7 @@ sys.path.insert(0, DIRECTORIO)
 import produccion_puertas as PP  # noqa: E402
 import raiz_pruebas as RAIZ_PRUEBAS  # noqa: E402  # TMP1113B
 import oracle_nodo as ON  # noqa: E402
+import sin_red_en_pruebas as SIN_RED  # noqa: E402
 
 RAIZ = os.environ.get("STARSEED_ROOT") or os.path.dirname(os.path.dirname(DIRECTORIO))
 CARPETA = os.path.expanduser("~/.starseed/produccion")
@@ -469,6 +470,8 @@ class Medios(object):
         return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
 
     def gh(self, ruta):
+        if SIN_RED.en_pruebas():
+            return None
         try:
             r = subprocess.run(["gh", "api", ruta], cwd=self.raiz, capture_output=True, text=True, timeout=60)
             return json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else None
@@ -476,6 +479,8 @@ class Medios(object):
             return None
 
     def log_fallido(self, run_id):
+        if SIN_RED.en_pruebas():
+            return ""
         try:
             r = subprocess.run(["gh", "run", "view", str(run_id), "--repo", REPO, "--log-failed"],
                                cwd=self.raiz, capture_output=True, text=True, timeout=120)
@@ -492,6 +497,8 @@ class Medios(object):
         _escribir(os.path.join(RAIZ_OLAS, nombre), tareas)
 
     def http(self, url):
+        if SIN_RED.en_pruebas():
+            return 0
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "starseed-director-produccion"})
             with urllib.request.urlopen(req, timeout=30) as r:
@@ -504,6 +511,8 @@ class Medios(object):
     def version_servida(self):
         """GET a WEB + '/version.json' con el mismo User-Agent y plazo de http.
         Devuelve str(datos['sha']) o None ante cualquier error o sin 'sha'."""
+        if SIN_RED.en_pruebas():
+            return None
         try:
             url = WEB + "/version.json"
             req = urllib.request.Request(url, headers={"User-Agent": "starseed-director-produccion"})
@@ -622,6 +631,7 @@ class Medios(object):
         if not arbol:
             return None, "no pude preparar un árbol limpio de %s para las pruebas" % sha[:8]
         env = dict(PUB.entorno(), STARSEED_ROOT=arbol)
+        env.update(SIN_RED.entorno_sin_red())
         try:
             ok, detalle = correr_pruebas(
                 (("el unittest de scripts/puente", [py, "-m", "unittest", "discover", "-s", "scripts/puente", "-p", "test_*.py"]),

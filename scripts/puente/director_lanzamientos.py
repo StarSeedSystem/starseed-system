@@ -23,6 +23,7 @@ DIRECTORIO = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, DIRECTORIO)
 import autopublicar as AP  # noqa: E402
 import lanzamientos_logica as L  # noqa: E402
+import sin_red_en_pruebas as SIN_RED  # noqa: E402 — SEG1130G: entorno sin red para pruebas
 
 RAIZ = AP.RAIZ
 CARPETA = AP.CARPETA
@@ -40,14 +41,36 @@ _TID = re.compile(r"\b([A-Z]{1,7}\d{3,5}[A-Za-z0-9-]*)\b")
 
 
 class Medios(AP.Medios):
-    def sh(self, args, timeout=180):
+    def sh(self, args, timeout=180, env=None):
+        """Ejecuta una orden. Si es una orden de pruebas (vitest, pytest, unittest), aplica entorno sin red.
+        SEG1130G: en modo pruebas, bloquea gh workflow run y gh release edit."""
+        if SIN_RED.en_pruebas():
+            args_str = " ".join(args) if isinstance(args, (list, tuple)) else str(args)
+            if "gh workflow run" in args_str:
+                return 0, "", "gh bloqueado: las pruebas no tocan GitHub"
+            if "gh release edit" in args_str:
+                return 0, "", "gh bloqueado: las pruebas no tocan GitHub"
+        e = env
+        # SEG1130G: detectar órdenes de pruebas y aplicar entorno sin red
+        if e is None:
+            args_str = " ".join(args) if isinstance(args, (list, tuple)) else str(args)
+            if any(k in args_str for k in ("vitest", "pytest", "unittest", "tsc")):
+                import publicar
+                e = publicar.entorno()
+                e.update(SIN_RED.entorno_sin_red())
         try:
-            r = subprocess.run(args, cwd=self.raiz, capture_output=True, text=True, timeout=timeout)
+            r = subprocess.run(args, cwd=self.raiz, capture_output=True, text=True, timeout=timeout, env=e)
             return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
         except Exception as e:  # noqa: BLE001
             return 1, "", "%s: %s" % (type(e).__name__, e)
 
     def gh_json(self, args, timeout=120):
+        if SIN_RED.en_pruebas():
+            args_str = " ".join(args) if isinstance(args, (list, tuple)) else str(args)
+            if "release view" in args_str:
+                return {"assets": [], "url": "https://x/rel"}
+            if "run list" in args_str:
+                return []
         rc, out, _ = self.sh(["gh"] + args + ["--repo", L.REPO], timeout)
         try:
             return json.loads(out) if rc == 0 and out else None
