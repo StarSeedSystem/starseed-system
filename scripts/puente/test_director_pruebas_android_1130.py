@@ -211,6 +211,15 @@ class TestDecidirCompilarShaEnMain(unittest.TestCase):
 class TestIntegrationAndroidCheck(unittest.TestCase):
     """Prueba de integración: flujo completo con Medios mockeado."""
 
+    def setUp(self):
+        # (DIR1130A) Estas pruebas usan `DP.Medios` de verdad: sin esto, «compilar» lanzaba una compilación REAL
+        # del canal de pruebas cada vez que corrían. Nada de aquí toca GitHub.
+        for metodo, valor in (("lanzar", (True, "")), ("cancelar_run", (True, "")), ("reintentar_run", (True, "")),
+                              ("publicar_manifiestos", (True, ""))):
+            parche = patch.object(DP.Medios, metodo, return_value=valor)
+            setattr(self, "falso_" + metodo, parche.start())
+            self.addCleanup(parche.stop)
+
     def test_full_flow_android_red_blocks_compilation(self):
         """Flujo completo: Android rojo → petición rechazada con mensaje claro."""
         # Setup
@@ -338,9 +347,31 @@ class TestIntegrationAndroidCheck(unittest.TestCase):
             estado, texto = DP._atender(m, est, "pet-test-03.json", pet, ahora)
             self.assertEqual(estado, "hecha")
             self.assertIn("lanzada la compilación", texto)
+            self.falso_lanzar.assert_called_once()  # (DIR1130A) el lanzamiento es el falso, no GitHub
             # gh_json no debe haberse llamado para CI
             ci_calls = [c for c in m.gh_json.call_args_list if "actions/workflows/ci.yml/runs" in str(c)]
             self.assertEqual(len(ci_calls), 0, "No debe consultar CI cuando SHA está en main")
+
+
+class TestNadaSaleALaRedEnPruebas(unittest.TestCase):
+    """(DIR1130A) Regresión: con `Medios` de verdad, dentro de una prueba ninguna llamada de red se ejecuta."""
+
+    def test_sh_de_red_bloqueado_en_pruebas(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            m = DP.Medios(dir_estado=tmpdir)
+            with patch("subprocess.run") as correr:
+                rc, _, err = m.sh(["gh", "workflow", "run", "native-build.yml"], red=True)
+                self.assertEqual(rc, 1)
+                self.assertIn("bloqueado", err)
+                correr.assert_not_called()
+                ok, _ = DP.Medios.lanzar(m)
+                self.assertFalse(ok)
+                correr.assert_not_called()
+
+    def test_sh_local_sigue_funcionando(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            rc, out, _ = DP.Medios(dir_estado=tmpdir).sh(["git", "rev-parse", "--is-inside-work-tree"])
+            self.assertEqual((rc, out), (0, "true"))
 
 
 if __name__ == "__main__":

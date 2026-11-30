@@ -110,6 +110,11 @@ def tachar(texto, secretos=()):
     return re.sub(r"(?:/Users|/home|/private|/var)/[^\s\"']+", "[ruta]", texto)
 
 
+def en_pruebas():
+    """(DIR1130A) ¿Corre dentro de una prueba automática? El director de verdad no carga `unittest` ni `pytest`."""
+    return "PYTEST_CURRENT_TEST" in os.environ or "unittest" in sys.modules or "pytest" in sys.modules
+
+
 class Medios:
     """Todo lo que toca el mundo. Las pruebas lo sustituyen entero."""
 
@@ -183,6 +188,10 @@ class Medios:
     def sh(self, args, timeout=120, env=None, red=False):
         if red:
             self.llamadas_red += 1
+            if en_pruebas():
+                # (DIR1130A) El 30-11 una prueba con `Medios` de verdad lanzó 12 compilaciones reales del canal de
+                # pruebas (de la .75 a la .86) cada vez que corría. Una prueba automática nunca sale a la red.
+                return 1, "", "bloqueado: una prueba automática no sale a la red real (simula `sh` o el método)"
         try:
             r = subprocess.run(args, cwd=self.raiz, capture_output=True, text=True, timeout=timeout, env=env)
             return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()
