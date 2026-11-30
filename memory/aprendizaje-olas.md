@@ -7883,3 +7883,10 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `ALC1125G-d1b-d1` — otra cosa: reasignada a la nube 20261129
 - `CAP-skill-agent-reach-usob` — otra cosa: disco: el disco bajó a 1.7 GB libres (el mínimo es 2.0 GB) mientras el agente escribía; parada la escritura
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-11-30 18:28 · relevo-oracle-a1-cd000b
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `ALC1125G-d1b-d1` — no escribió nada
