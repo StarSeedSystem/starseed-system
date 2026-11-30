@@ -376,6 +376,13 @@ export async function firmarParaCanalDirecto(para: string, nombre: string, args:
     try {
         const cuenta = await refrescarCuenta(); // CTL1118B
         if (!cuenta) return null;
+        // CTL1129R-d2: también por el canal directo, `abrir-sesion` lleva su presentación firmada para que
+        // el rechazo tenga camino de vuelta (la misma regla que `mandarOrden`).
+        if (nombre === "abrir-sesion") {
+            const { spki } = await asegurarSpkiAparato();
+            if (!spki) return null;
+            args = conPresentacionDeAparato(nombre, args, spki, await neuronaPropia());
+        }
         const n = nonce();
         return { sobre: await firmarSobre(cuenta, para, nombre, args, o, n), nonce: n };
     } catch {
