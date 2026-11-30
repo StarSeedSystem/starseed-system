@@ -124,7 +124,7 @@ def _ruta(d):
 
 def test_tras_la_pasada_cierra_lo_que_abrio_la_direccion_y_no_cupo_nada():
     with tempfile.TemporaryDirectory() as d:
-        M.guardar_uso({"abierta_por_direccion": AHORA - 60}, _ruta(d))
+        M.guardar_uso({"abierta_por_direccion": AHORA - 700}, _ruta(d))
         cerradas = []
         hecho = M.tras_la_pasada({"lanzadas": [], "motivo": "sin modelos en la nube que quepan ahora"}, Cr(), AHORA,
                                  cerrar=lambda: cerradas.append(1) or True, ruta=_ruta(d))

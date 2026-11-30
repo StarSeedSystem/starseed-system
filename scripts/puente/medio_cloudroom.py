@@ -50,6 +50,8 @@ ENFRIAR_S = 60 * 60
 ENFRIAR_SESION_S = 12 * 3600
 #: La cuenta se da por buena, con la app cerrada, si contestó bien hace menos de esto.
 VIGENCIA_OK_S = 7 * 86400
+#: (ENT1129B) Sin ningún hilo activo durante este rato, la app que abrió la dirección se cierra.
+OCIO_S = int(os.environ.get("STARSEED_CLOUDROOM_OCIO_S", "600") or 600)
 CAPACIDAD = "100 agentes en la nube / 30 días (plan gratis)"
 
 
@@ -103,7 +105,7 @@ def abrir_app(run=subprocess.run, anotar=True, ahora=None):
         run(["open", "-g", "-a", "Cloudroom"], capture_output=True, text=True, timeout=20)
         if anotar and not estaba:  # si la tenía abierta él, no es nuestra: no se cierra después
             e = leer_uso()
-            e["abierta_por_direccion"] = float(time.time() if ahora is None else ahora)
+            e["abierta_por_direccion"] = e["ultima_actividad"] = float(time.time() if ahora is None else ahora)
             guardar_uso(e)
         return True
     except (OSError, subprocess.TimeoutExpired):
@@ -217,11 +219,20 @@ def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None):
             uso["enfriar_motivo"] = motivo[:160]
         hecho = ""
         if uso.get("abierta_por_direccion"):
-            if cr.abiertos(cr.leer_registro()):
+            if cr.abiertos(cr.leer_registro()) or lanzadas:
+                uso["ultima_actividad"] = ahora  # con hilos que seguir, el reloj del ocio vuelve a cero
                 hecho = "abierta"
-            elif (cerrar or cerrar_app)():
-                uso.pop("abierta_por_direccion", None)
-                hecho = "cerrada"
+            else:
+                try:
+                    desde = float(uso.get("ultima_actividad") or uso["abierta_por_direccion"])
+                except (TypeError, ValueError):
+                    desde = ahora
+                if ahora - desde < OCIO_S:
+                    hecho = "abierta"
+                elif (cerrar or cerrar_app)():
+                    uso.pop("abierta_por_direccion", None)
+                    uso.pop("ultima_actividad", None)
+                    hecho = "cerrada"
         guardar_uso(uso, ruta)
         return hecho
     except Exception:  # noqa: BLE001
@@ -242,6 +253,7 @@ def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep, hay_tr
         if real:  # si la cerró él (o ya la cerramos), la marca de «la abrió la dirección» ya no vale
             uso = leer_uso()
             if uso.pop("abierta_por_direccion", None) is not None:
+                uso.pop("ultima_actividad", None)
                 guardar_uso(uso)
         return reposo()
     def pedir(args):

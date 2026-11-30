@@ -109,3 +109,64 @@ def test_dir1126k_abre_la_app_y_vuelve_a_preguntar():
                   abrir=lambda run: run(["open", "-g", "-a", "Cloudroom"]) is not None, esperar=lambda s: None)
     assert llamadas["abierta"]
     assert r["estado"] == "usable", r
+
+
+# ---- ENT1129B: no se abre lo que no se usa; se cierra lo que se abrió al quedar ocioso ----
+import tempfile as _tf, types as _types
+import medio_cloudroom as _M
+
+_AHORA = 1_800_000_000.0
+
+
+class _Cr:
+    def __init__(self, hoy=2):
+        self.hoy = hoy
+    def leer_registro(self): return []
+    def abiertos(self, r): return list(r)
+    def pausa_por_medio(self, r, a): return ""
+    def ritmo(self, r, a, potenciado=False): return {"hoy": self.hoy, "motivo": "sin cupo hoy"}
+    def _potenciado(self): return False
+
+
+def _sin_ejecutar(*a, **k):
+    raise AssertionError("no debía ejecutar nada")
+
+
+def test_ent1129b_sonda_sin_app_abierta_no_la_abre():
+    r = _M.sondear(run=_sin_ejecutar, env={"CLOUDROOM_CLI": __file__}, abierta=lambda: False)
+    assert r.get("reposo") is True and "app cerrada" in r["detalle"]
+
+
+def test_ent1129b_despacho_con_cupo_abre_y_deja_marca():
+    with _tf.TemporaryDirectory() as d:
+        ruta = d + "/uso.json"
+        ordenes = []
+        def run(args, **kw):
+            ordenes.append(args[0])
+            return _types.SimpleNamespace(returncode=0, stdout="false", stderr="")
+        with patch.object(_M, "ESTADO_USO", ruta), patch.object(_M.sys, "platform", "darwin"), \
+             patch("os.path.isdir", return_value=True):
+            assert _M.decidir_uso(True, ["A"], _AHORA, _Cr(), uso={})["abrir"] is True
+            assert _M.abrir_app(run=run, ahora=_AHORA) is True
+        uso = _M.leer_uso(ruta)
+        assert "open" in ordenes and uso["abierta_por_direccion"] == _AHORA and uso["ultima_actividad"] == _AHORA
+
+
+def test_ent1129b_sin_cupo_no_abre_y_dice_el_motivo():
+    d = _M.decidir_uso(True, ["A"], _AHORA, _Cr(hoy=0), uso={})
+    assert d["abrir"] is False and "sin cupo" in d["motivo"]
+
+
+def test_ent1129b_ocio_cierra_solo_si_la_marca_es_nuestra():
+    with _tf.TemporaryDirectory() as d:
+        ruta = d + "/uso.json"
+        cerradas = []
+        cerrar = lambda: cerradas.append(1) or True
+        _M.guardar_uso({"abierta_por_direccion": _AHORA - 5000, "ultima_actividad": _AHORA - 300}, ruta)
+        assert _M.tras_la_pasada({"lanzadas": [], "motivo": "x"}, _Cr(), _AHORA, cerrar=cerrar, ruta=ruta) == "abierta"
+        assert cerradas == []
+        _M.guardar_uso({"abierta_por_direccion": _AHORA - 5000, "ultima_actividad": _AHORA - 601}, ruta)
+        assert _M.tras_la_pasada({"lanzadas": [], "motivo": "x"}, _Cr(), _AHORA, cerrar=cerrar, ruta=ruta) == "cerrada"
+        assert cerradas == [1] and "abierta_por_direccion" not in _M.leer_uso(ruta)
+        _M.guardar_uso({"ultima_actividad": _AHORA - 99999}, ruta)  # la abrió la persona: no se toca
+        assert _M.tras_la_pasada({"lanzadas": [], "motivo": "x"}, _Cr(), _AHORA, cerrar=_sin_ejecutar, ruta=ruta) == ""
