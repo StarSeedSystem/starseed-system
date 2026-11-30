@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-11-29 18:55:15 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-11-29 19:03:46 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -16,22 +16,17 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | Agentes escribiendo | **0** |
 | En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
 | Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `1030f21db chore(memoria): aprendizaje de la ola auto-1129-184048` |
-| Sin publicar | 47 commits |
+| HEAD | `13c80ef12 chore(memoria): aprendizaje de la ola auto-1129-185623` |
+| Sin publicar | 53 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1129-184048.json`, hace 8s)
+## Quién escribe ahora (latido de `cola-auto-1129-185623.json`, hace 12s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `CAP-skill-coop-sync-testing-usob` | hecho | codex/gpt-5.6-sol | 3 min | 178 s | 224419 |
-| `CAP-skill-agent-reach-usob` | hecho | codex/gpt-5.6-sol | 3 min | 197 s | 131884 |
-| `TRM1129W-d2` | hecho | claude/sonnet | 3 min | 199 s | 33902 |
-| `CAP-skill-coop-qa-usob` | hecho | codex/gpt-5.6-sol | 4 min | 262 s | 326769 |
-| `CAP-mcp-brave-search-conectar-d2b` | hecho | codex/gpt-5.6-sol | 5 min | 287 s | 238890 |
-| `TRM1129L-d2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 6 min | 363 s | 94227 |
-| `RIM-diaria-arreglar-el-lector-637b19-v2` | hecho |  | 6 min | 385 s | 2567 |
-| `TRM1129W-d1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 10 min | 604 s | 39865 |
+| `TRM1129W-d2` | hecho | claude/sonnet | 2 min | 147 s | 96737 |
+| `CAP-mcp-brave-search-conectar-d2b` | hecho | codex/gpt-5.6-sol | 3 min | 209 s | 274428 |
+| `CAP-skill-agent-reach-usob` | hecho | codex/gpt-5.6-sol | 4 min | 211 s | 162972 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
