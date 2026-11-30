@@ -20,7 +20,9 @@ StateDirectory=starseed/leann
 StateDirectoryMode=0700
 Restart=on-failure
 RestartSec=20
-# El A1 comparte RAM y CPU con BitNet, FreeLLMAPI y el enjambre: techo suave y prioridad baja.
+Slice=starseed.slice
+# LEANN 1,5 GB (A1M1130A): recuerdo semántico siempre encendido.
+MemoryHigh=1200M
 MemoryMax=1500M
 Nice=10
 NoNewPrivileges=true

@@ -12,6 +12,9 @@ WorkingDirectory=/home/starseed/starseed-system
 Environment=STARSEED_ROOT=/home/starseed/starseed-system PYTHONUNBUFFERED=1
 ExecStart=/usr/bin/python3 /home/starseed/starseed-system/scripts/puente/navegador_ciclo.py
 TimeoutStartSec=7200
+Slice=starseed.slice
+# Navegador 1,5 GB (A1M1130A): vigilia y reparación diaria.
+MemoryHigh=1200M
 MemoryMax=1500M
 Nice=10
 NoNewPrivileges=true

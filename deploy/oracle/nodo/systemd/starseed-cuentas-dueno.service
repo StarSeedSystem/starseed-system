@@ -3,4 +3,5 @@ Description=StarSeed · las cuentas de Google del A1 siempre de starseed (la ord
 
 [Service]
 Type=oneshot
+Slice=starseed.slice
 ExecStart=/bin/chown -R starseed:starseed /home/starseed/.starseed/cuentas

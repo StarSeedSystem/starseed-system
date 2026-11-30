@@ -12,5 +12,8 @@ WorkingDirectory=/opt/starseed/nodo
 Environment=STARSEED_MEDIO=oracle_a1 PYTHONUNBUFFERED=1
 ExecStart=/usr/bin/python3 /opt/starseed/nodo/scripts/puente/parte_diario_metagenesis.py
 TimeoutStartSec=1800
+Slice=starseed.slice
+# Parte diario 512 MB (A1M1130A): escritura diaria a Supabase.
+MemoryHigh=400M
 MemoryMax=512M
 Nice=10

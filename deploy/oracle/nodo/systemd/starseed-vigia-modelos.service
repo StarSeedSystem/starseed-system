@@ -23,5 +23,8 @@ ExecCondition=/usr/bin/python3 -c "import sys; sys.path.insert(0, '/home/starsee
 ExecStart=/usr/bin/python3 -u /home/starseed/starseed-system/scripts/puente/vigia_modelos.py
 # Una pasada con red puede tardar: no es un servicio encendido, es un trabajo diario.
 TimeoutStartSec=3600
+Slice=starseed.slice
+# Vigía modelos 1 GB (A1M1130A): pasada diaria ligera.
+MemoryHigh=800M
 MemoryMax=1G
 Nice=10

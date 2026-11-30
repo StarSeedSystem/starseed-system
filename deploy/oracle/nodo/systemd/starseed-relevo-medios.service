@@ -35,7 +35,8 @@ EnvironmentFile=-/etc/starseed/relevo-medios.env
 ExecStart=/usr/bin/python3 -u /home/starseed/starseed-system/scripts/puente/relevo_medios.py bucle --medio a1 --cada 60 --replicar-cada 180
 Restart=always
 RestartSec=20
-# Pieza ligera: no compite con BitNet, Genesis ni el medio del enjambre.
+Slice=starseed.slice
+# Relevo medios 256 MB (A1M1130A): latidos y réplica ligeros.
 MemoryHigh=128M
 MemoryMax=256M
 CPUWeight=20

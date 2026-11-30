@@ -30,10 +30,12 @@ EnvironmentFile=-/home/starseed/.starseed/env
 ExecStart=/usr/bin/python3 -u /opt/starseed/nodo/hermes_arranque.py
 Restart=on-failure
 RestartSec=30
+Slice=starseed.slice
 # Al parar la unidad se para el grupo entero: no queda un gateway huérfano encuestando.
 KillMode=control-group
 TimeoutStopSec=30
-# El gateway es ligero, pero el A1 comparte RAM y CPU con BitNet, Genesis y el enjambre.
+# Hermes 3 GB (A1M1130A): gateway ligero, techo alto por si el enjambre crece.
+MemoryHigh=2500M
 MemoryMax=3G
 Nice=10
 NoNewPrivileges=yes

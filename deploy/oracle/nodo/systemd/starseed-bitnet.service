@@ -11,6 +11,8 @@ WorkingDirectory=/home/starseed
 ExecStart=/opt/starseed/nodo/bitnet-servir.sh
 Restart=always
 RestartSec=20
+Slice=starseed.slice
+# BitNet 2,2 GB (A1M1130A): ya medido, llama-server se queda en ~1,4 GB.
 MemoryHigh=1800M
 MemoryMax=2200M
 # Las neuronas esperan respuesta: BitNet manda sobre el guardián y el enjambre cuando genera

@@ -14,9 +14,10 @@ ExecStart=/home/starseed/colibri/c/coli serve --host 127.0.0.1 --port 4480 --mod
 # Con el modelo ya descargado no debe reiniciar en bucle si algo falla al arrancar.
 Restart=on-failure
 RestartSec=20
-# Laya pide 1,7 GB; 4 GB dejan margen para el motor en un A1 de 12 GB que comparte
-# RAM con el enjambre. GLiNER2.5-Decide, si se enciende, va en otra instancia.
-MemoryMax=4G
+Slice=starseed.slice
+# Colibri (Laya) ≤ 2 GB (A1M1130A): Laya pide ~1,7 GB; 2 GB dejan margen.
+MemoryHigh=1800M
+MemoryMax=2G
 # Decisiones cortas en segundo plano: el enjambre manda en la CPU.
 Nice=10
 NoNewPrivileges=true

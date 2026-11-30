@@ -1,0 +1,15 @@
+[Slice]
+Description=StarSeed OS · slice global para todos los servicios starseed-* en el A1 (A1M1130A)
+# 11,9 GB RAM + 4 GB swap en el A1. Dejamos ~2 GB al sistema, sshd y earlyoom.
+# MemoryHigh frena (throttle) antes de llegar al corte; MemoryMax corta (OOM kill).
+MemoryHigh=9G
+MemoryMax=10G
+# Si el slice supera MemoryHigh, systemd-oomd/earlyoom mata al proceso mayor del slice.
+# systemd relanza el servicio (Restart=always/on-failure) en vez de colgar la máquina.
+ManagedOOMMemoryPressure=kill
+# El slice no compite con sshd ni la autocuración por CPU.
+CPUWeight=50
+IOWeight=50
+
+[Install]
+WantedBy=multi-user.target

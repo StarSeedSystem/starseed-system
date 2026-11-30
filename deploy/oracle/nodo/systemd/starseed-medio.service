@@ -15,8 +15,10 @@ Environment=STARSEED_A1_TRABAJADORES=3
 ExecStart=/usr/bin/python3 -u /opt/starseed/nodo/oracle_a1.py servir
 Restart=always
 RestartSec=30
-MemoryHigh=8G
-MemoryMax=9G
+Slice=starseed.slice
+# Medio ≤ 4 GB (A1M1130A): olas pesadas se mandan a la Mac o a la nube, no al A1.
+MemoryHigh=3500M
+MemoryMax=4G
 # Trabajo de fondo: cede la CPU a BitNet cuando una neurona le pregunta.
 CPUWeight=50
 IOWeight=50

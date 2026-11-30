@@ -14,7 +14,9 @@ ExecStart=/home/starseed/memvid-servidor/target/release/memvid-servidor
 # Búsquedas BM25 y escrituras de fotogramas cortas: no debe reiniciar en bucle si algo falla al arrancar.
 Restart=on-failure
 RestartSec=20
-# Cápsulas ≤ 50 MB en memoria: acotado para no pisar al enjambre en el A1 de 12 GB.
+Slice=starseed.slice
+# Memvid 512 MB (A1M1130A): servidor de cápsulas BM25, acotado.
+MemoryHigh=400M
 MemoryMax=512M
 # El enjambre manda en la CPU.
 Nice=10

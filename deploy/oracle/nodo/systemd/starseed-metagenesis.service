@@ -16,6 +16,9 @@ Environment=STARSEED_MEDIO=oracle STARSEED_DONDE=oracle STARSEED_ROOT=/home/star
 ExecStart=/usr/bin/python3 -u /opt/starseed/nodo/metagenesis/nodo_metagenesis.py servir
 Restart=on-failure
 RestartSec=60
+Slice=starseed.slice
+# MetaGenesis 768 MB (A1M1130A): nodo siempre encendido, ligero.
+MemoryHigh=600M
 MemoryMax=768M
 Nice=5
 

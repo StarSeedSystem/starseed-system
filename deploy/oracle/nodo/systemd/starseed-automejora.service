@@ -19,5 +19,8 @@ EnvironmentFile=-/home/starseed/.starseed/env
 ExecStart=/usr/bin/python3 /opt/starseed/nodo/automejora/automejora_nodo.py noche
 # La caja se construye la primera noche (docker build): además del trabajo, hasta 100 min.
 TimeoutStartSec=6000
+Slice=starseed.slice
+# Automejora 1,5 GB (A1M1130A): caja Docker nocturna, propuesta sin red.
+MemoryHigh=1200M
 MemoryMax=1500M
 Nice=15

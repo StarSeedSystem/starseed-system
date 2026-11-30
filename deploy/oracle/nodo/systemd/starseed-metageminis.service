@@ -12,5 +12,8 @@ WorkingDirectory=/opt/starseed/nodo/metageminis
 Environment=STARSEED_MEDIO=oracle_a1 PYTHONUNBUFFERED=1
 ExecStart=/usr/bin/python3 /opt/starseed/nodo/metageminis/scripts/sociales/metageminis.py borradores --max 3 --cola local
 TimeoutStartSec=1800
+Slice=starseed.slice
+# MetaGeminis 512 MB (A1M1130A): modo borrador, pasada ligera.
+MemoryHigh=400M
 MemoryMax=512M
 Nice=10

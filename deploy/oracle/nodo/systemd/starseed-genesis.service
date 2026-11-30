@@ -100,6 +100,8 @@ ExecStart=/usr/local/bin/node /opt/starseed/genesis/node_modules/next/dist/bin/n
 Restart=always
 RestartSec=10
 TimeoutStopSec=30
+Slice=starseed.slice
+# Genesis 3 GB (A1M1130A): NODE_OPTIONS fija el montón de Node en 2 GB; MemoryHigh frena antes.
 MemoryHigh=2560M
 MemoryMax=3G
 # Por debajo de BitNet (400): las neuronas esperan respuesta de BitNet antes que la de la sala de control.

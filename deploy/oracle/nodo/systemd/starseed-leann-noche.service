@@ -25,6 +25,9 @@ StateDirectoryMode=0700
 ExecStart=/opt/starseed/leann/.venv/bin/python /opt/starseed/nodo/leann/leann_indices.py noche
 # Una noche completa puede incluir la reconstrucción del índice del repo (incrustaciones).
 TimeoutStartSec=5400
+Slice=starseed.slice
+# LEANN noche 1,5 GB (A1M1130A): compactado e índice nocturno.
+MemoryHigh=1200M
 MemoryMax=1500M
 Nice=15
 NoNewPrivileges=true

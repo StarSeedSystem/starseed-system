@@ -32,6 +32,9 @@ ExecStartPre=-/bin/sh -c 'sha=$$(/usr/bin/git -C /home/starseed/starseed-system 
 ExecStart=/usr/bin/python3 -u /home/starseed/starseed-system/scripts/puente/peticiones_telegram.py
 Restart=always
 RestartSec=20
+Slice=starseed.slice
+# Peticiones Telegram 900 MB (A1M1130A): bot con FreeLLMAPI local.
+MemoryHigh=700M
 MemoryMax=900M
 
 [Install]

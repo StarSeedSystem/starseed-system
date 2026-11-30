@@ -40,13 +40,12 @@ EnvironmentFile=-/etc/starseed/direccion.env
 ExecStart=/usr/bin/python3 -u /opt/starseed/nodo/direccion_arranque.py
 Restart=on-failure
 RestartSec=30
+Slice=starseed.slice
 # Al parar la unidad se para el grupo entero: no quedan orquestadores ni carteros
 # huérfanos de una dirección que ya no existe.
 KillMode=control-group
 TimeoutStopSec=120
-# Trabajo de fondo: el A1 comparte CPU y RAM con BitNet, Genesis y el medio. El
-# orquestador ya vivo del medio no se duplica (el arranque lo detecta), así que
-# este techo cubre las cinco piezas ligeras y, si el medio cae, un orquestador.
+# Dirección 3 GB (A1M1130A): cubre las cinco piezas ligeras y un orquestador de respaldo.
 MemoryHigh=2G
 MemoryMax=3G
 CPUWeight=50
