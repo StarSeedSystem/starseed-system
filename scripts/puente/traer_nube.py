@@ -846,17 +846,20 @@ def _puertas(base_sha, shas, cambiados, cwd=None):
             rc, salida = _correr_en(cwd, ORDEN_TSC, 1800, MEMORIA_TSC)
             if rc != 0:
                 return False, "tsc: " + salida[-600:]
+            time.sleep(3)  # evitar sobrecarga de memoria entre procesos
         codigo = [c for c in cambiados if c.startswith("src/") and re.search(r"\.(ts|tsx)$", c)]
         if codigo:
             rc, salida = _correr_en(cwd, ["npx", "vitest", "related", "--run", "--maxWorkers=2",
                                            "--minWorkers=1", "--passWithNoTests", *codigo], 1200)
             if rc != 0:
                 return False, "pruebas: " + salida[-600:]
+            time.sleep(3)  # evitar sobrecarga de memoria entre procesos
         py = pruebas_python(cambiados, lambda r: os.path.exists(os.path.join(cwd, r)))
         if py:
             rc, salida = _correr_en(cwd, [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", *py], 900)
             if rc not in (0, 5):  # 5 = no encontró pruebas
                 return False, "pruebas del puente: " + salida[-600:]
+            time.sleep(3)  # evitar sobrecarga de memoria entre procesos
 
     # Puerta Rust: si la tarea tocó native/, exige cargo check en verde
     native_cambiados = [c for c in cambiados if c.startswith("native/")]
@@ -864,6 +867,7 @@ def _puertas(base_sha, shas, cambiados, cwd=None):
         rc, salida = _correr_en(cwd, ["cargo", "check", "--no-default-features", "--target", "linux"], 300)
         if rc != 0:
             detalle = (salida or "")[-600:]
+            time.sleep(3)  # evitar sobrecarga de memoria entre procesos
             return False, "cargo check falló: " + detalle
 
     return True, "tsc y pruebas relacionadas en verde"
