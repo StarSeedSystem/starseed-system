@@ -16,13 +16,23 @@ pub struct CredencialesCliente {
 
 /// Obtiene las credenciales del peer conectado al socket (macOS).
 pub fn validar_cliente<S: AsFd>(stream: &S) -> Result<CredencialesCliente, Box<dyn std::error::Error>> {
-    // En macOS usamos LocalPeerCred (XuCred con uid/gid) y LocalPeerPid (pid)
-    // getsockopt en nix 0.28 toma una referencia a algo que implemente AsFd
-    let cred: nix::sys::socket::sockopt::LocalPeerCred = getsockopt(stream, LocalPeerCred)?;
-    let pid: u32 = getsockopt(stream, LocalPeerPid)?;
+    // En macOS usamos LocalPeerCred (devuelve un XuCred) y LocalPeerPid (devuelve
+    // un libc::c_int). getsockopt en nix 0.28 toma una referencia a algo que
+    // implemente AsFd.
+    let cred: nix::sys::socket::XuCred = getsockopt(stream, LocalPeerCred)?;
+    let pid_crudo: libc::c_int = getsockopt(stream, LocalPeerPid)?;
 
-    let uid = cred.cr_uid;
-    let gid = cred.cr_gid;
+    // XuCred expone el uid como método y los gid como lista (el primero es el
+    // gid efectivo); no tiene campo cr_gid.
+    let uid = cred.uid();
+    let gid = *cred
+        .groups()
+        .first()
+        .ok_or("El peer no informó ningún gid efectivo")?;
+
+    // LocalPeerPid puede venir negativo; convertir con comprobación, nunca con
+    // `as`, para no truncar en silencio.
+    let pid = u32::try_from(pid_crudo).map_err(|_| "PID del cliente fuera de rango")?;
 
     debug!("Credenciales del cliente (LocalPeerCred): UID={}, GID={}, PID={}", uid, gid, pid);
 
@@ -40,7 +50,7 @@ pub fn validar_cliente<S: AsFd>(stream: &S) -> Result<CredencialesCliente, Box<d
 
     // El ayudante corre como root, así que el cliente puede ser cualquier usuario
     // Pero validamos que el PID existe y es un proceso válido
-    if pid <= 0 {
+    if pid == 0 {
         warn!("PID inválido del cliente: {}", pid);
         return Err("PID inválido".into());
     }
