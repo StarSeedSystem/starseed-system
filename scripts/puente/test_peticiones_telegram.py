@@ -2029,3 +2029,86 @@ def test_filtro_nombre_registra_el_caso(capsys):
     assert mod._filtro_nombre("Hola Alex, ¿seguimos?") == "Hola Maggasukha, ¿seguimos?"
     salida = capsys.readouterr().out
     assert "PET1130" in salida and "Maggasukha" in salida
+
+
+def _cola_temporal(tmp_path, monkeypatch, peticiones):
+    monkeypatch.setattr(mod, "COLA", str(tmp_path / "cola.json"))
+    monkeypatch.setattr(mod, "ESTADO", str(tmp_path / "estado.json"))
+    monkeypatch.setattr(mod, "DIR", str(tmp_path))
+    monkeypatch.setattr(mod, "SALIDAS", str(tmp_path / "salidas"))
+    escribir_json(mod.COLA, peticiones)
+
+
+def test_fallo_respuesta_se_convierte_en_encargo_y_avisa(tmp_path, monkeypatch):
+    """Una petición normal que falla no queda 'fallida' en silencio: avisa y pasa a encargo."""
+    p = {"id": 501, "texto": "explica los proyectos", "recibida": time.time(), "estado": "nueva", "intentos": 0}
+    _cola_temporal(tmp_path, monkeypatch, [p])
+    avisos = []
+    monkeypatch.setattr(mod, "decir", avisos.append)
+    monkeypatch.setattr(mod, "interpretar", lambda *a, **k: {"tipo": "respuesta", "fuente": "cuaderno",
+                                                             "drive_id": "", "artefactos": [], "resumen": ""})
+
+    def falla(_p):
+        raise RuntimeError("modelo caído")
+
+    monkeypatch.setattr(mod, "responder", falla)
+    atender(p)
+    cola = leer_json(mod.COLA, [])
+    assert cola[0]["estado"] == "reintentar"
+    assert cola[0]["convertida_a_encargo"] is True
+    assert cola[0]["plan"]["tipo"] == "encargo"
+    assert cola[0]["plan"]["frentes"]
+    assert any("lo reintento como encargo" in a for a in avisos)
+
+
+def test_encargo_fallido_tres_veces_avisa_y_no_se_pierde(tmp_path, monkeypatch):
+    """Un encargo que falla se reintenta 3 veces y al final avisa; nunca queda mudo."""
+    p = {"id": 502, "texto": "desarrolla los proyectos", "recibida": time.time(), "estado": "reintentar",
+         "intentos": 0, "convertida_a_encargo": True, "reintentos_encargo": 0,
+         "texto_encargo": "desarrolla los proyectos",
+         "plan": {"tipo": "encargo", "frentes": [{"id": "F1"}]}}
+    _cola_temporal(tmp_path, monkeypatch, [p])
+    avisos = []
+    monkeypatch.setattr(mod, "decir", avisos.append)
+    monkeypatch.setattr(mod, "_clientes_de_encargo", lambda: (object(), object()))
+    monkeypatch.setattr(mod, "_reportar_peticion_fallida", lambda *a, **k: None)
+
+    def falla(_p, _plan):
+        raise RuntimeError("Drive caído")
+
+    monkeypatch.setattr(mod, "atender_encargo", falla)
+    for _ in range(3):
+        atender(leer_json(mod.COLA, [])[0])
+        if leer_json(mod.COLA, [])[0]["estado"] == "fallida":
+            break
+    cola = leer_json(mod.COLA, [])
+    assert cola[0]["estado"] == "fallida"
+    assert cola[0]["reintentos_encargo"] == 3
+    assert any("tras 3 intentos" in a for a in avisos)
+
+
+def test_reencolar_fallidas_del_director_como_encargos(tmp_path, monkeypatch):
+    """Las dos fallidas conocidas se reencolan como encargo, con su base y sin gastar nada."""
+    p1 = {"id": 568779561, "texto": "explica cuáles son los 15 proyectos y desarrolla ideas",
+          "recibida": time.time(), "estado": "fallida", "intentos": 3}
+    p2 = {"id": 568779563, "texto": "folder inteligente de mensajes de promoción y difusión",
+          "recibida": time.time(), "estado": "fallida", "intentos": 3}
+    hecha = {"id": 568779599, "texto": "otra cosa", "recibida": time.time(), "estado": "hecha", "intentos": 1}
+    _cola_temporal(tmp_path, monkeypatch, [p1, p2, hecha])
+    avisos = []
+    monkeypatch.setattr(mod, "decir", avisos.append)
+
+    n = mod.reencolar_fallidas()
+    cola = leer_json(mod.COLA, [])
+    assert n == 2
+    assert cola[0]["estado"] == "reintentar" and cola[0]["convertida_a_encargo"] is True
+    assert cola[1]["estado"] == "reintentar" and cola[1]["convertida_a_encargo"] is True
+    assert cola[2]["estado"] == "hecha"
+    texto1 = cola[0]["texto_encargo"]
+    assert "Inventario de producción audiovisual" in texto1
+    assert "No gastes Higgsfield" in texto1
+    texto2 = cola[1]["texto_encargo"]
+    assert "Mensajes de difusión y promoción" in texto2
+    assert "No envíes nada" in texto2
+    assert all(p["plan"]["tipo"] == "encargo" and p["plan"]["frentes"] for p in cola[:2])
+    assert sum("lo reintento como encargo" in a for a in avisos) == 2

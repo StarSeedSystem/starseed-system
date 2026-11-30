@@ -83,6 +83,22 @@ VIDA_S = 24 * 3600
 REFRESCO_S = 20 * 60
 MULTIFORMATO_INTERVALO_S = 15 * 60
 
+# PET1130B: una petición fallida nunca se queda en «fallida» sin aviso. Se convierte en encargo
+# con plan por frentes y se reintenta hasta 3 veces espaciadas antes de rendirse avisando.
+MAX_REINTENTOS_ENCARGO = 3
+INSTRUCCIONES_ENCARGO_CONOCIDAS: dict[int, str] = {
+    568779561: (
+        "Base: Drive › Videos › Proyectos en desarrollo › «Inventario de producción audiovisual · 30-11-2026». "
+        "Desarrolla, proyecto por proyecto, visión, misión, guion, storyboard, bocetos (Blender) y lista de tareas. "
+        "No gastes Higgsfield."
+    ),
+    568779563: (
+        "Crea en Drive › Herramientas de producción la carpeta «Mensajes de difusión y promoción» con plantillas por "
+        "tipo de destinatario (comunidad, organización, canal, perfil, activista, movimiento, proyecto) y un registro "
+        "de contactos con estado y notas. No envíes nada."
+    ),
+}
+
 # Archivos para reglas permanentes y rutinas (PSF1113B)
 PREFERENCIAS = os.path.join(DIR, "preferencias.json")
 RUTINAS = os.path.join(DIR, "rutinas.json")
@@ -617,6 +633,67 @@ def _registrar_accion_alex_drive_escritura(detalle: str) -> None:
     log("Drive sin permiso de escritura (lo resuelve el director, sin pedir nada):", detalle)
 
 
+def _resumen_peticion(texto: Any, limite: int = 80) -> str:
+    limpio = " ".join(str(texto or "").split())
+    return limpio if len(limpio) <= limite else limpio[:limite].rstrip() + "…"
+
+
+def _texto_para_encargo(p: dict[str, Any]) -> str:
+    """Texto original más las instrucciones base conocidas (inventario, carpeta de difusión)."""
+    texto = str(p.get("texto") or "").strip()
+    crudo = p.get("id")
+    if isinstance(crudo, int):
+        pid: int | None = crudo
+    elif isinstance(crudo, str) and crudo.isdigit():
+        pid = int(crudo)
+    else:
+        pid = None
+    extra = INSTRUCCIONES_ENCARGO_CONOCIDAS.get(pid) if pid is not None else None
+    if extra and extra not in texto:
+        texto = f"{texto}\n\n{extra}"
+    return texto
+
+
+def _plan_de_encargo(texto: str) -> dict[str, Any]:
+    return {
+        "tipo": "encargo",
+        "fuente": "drive",
+        "drive_id": "",
+        "urls": {"youtube": [], "drive": [], "web": []},
+        "artefactos": [],
+        "resumen": texto[:300],
+        "frentes": planificar_base(texto),
+    }
+
+
+def _convertir_en_encargo(p: dict[str, Any], motivo: Any = "") -> None:
+    """Convierte una petición fallida en encargo con plan por frentes y avisa en una línea."""
+    texto = _texto_para_encargo(p)
+    actualizar(
+        p["id"],
+        estado="reintentar",
+        intentos=0,
+        reintentos_encargo=0,
+        convertida_a_encargo=True,
+        plan=_plan_de_encargo(texto),
+        texto_encargo=texto,
+        motivo_encargo=str(motivo)[:300],
+    )
+    decir("No pude con «%s», lo reintento como encargo." % _resumen_peticion(p.get("texto")))
+
+
+def reencolar_fallidas() -> int:
+    """Reencola las peticiones en «fallida» como encargos: nunca se pierden en silencio."""
+    with bloqueo:
+        cola = leer_json(COLA, [])
+    n = 0
+    for p in cola:
+        if p.get("estado") == "fallida" and not p.get("convertida_a_encargo"):
+            _convertir_en_encargo(p, p.get("error") or "falló antes")
+            n += 1
+    return n
+
+
 def atender(p: dict[str, Any]) -> None:
     actualizar(p["id"], estado="en_curso", intentos=p.get("intentos", 0) + 1)
     try:
@@ -634,7 +711,7 @@ def atender(p: dict[str, Any]) -> None:
                 # DIS1126A: ya no se avisa en el chat; queda en el registro
                 log("modo de encargo por frentes no listo; atiendo como petición normal")
         if tipo == "encargo":
-            atender_encargo(p, plan)
+            atender_encargo(dict(p, texto=p.get("texto_encargo") or p["texto"]), plan)
         elif tipo == "alcance":
             atender_alcance(p, plan)
         elif tipo == "descartar":
@@ -652,13 +729,20 @@ def atender(p: dict[str, Any]) -> None:
         actualizar(p["id"], estado="reintentar")
     except Exception as e:
         log("falló", p["id"], traceback.format_exc()[-1500:])
-        n = p.get("intentos", 0) + 1
-        if n < 3:
-            actualizar(p["id"], estado="reintentar")
-            decir("Un paso falló (%s). Lo reintento en 5 min (%d/3)." % (str(e)[:300], n))
+        if not p.get("convertida_a_encargo"):
+            # PET1130B: en vez de morir en «fallida» sin respuesta, se convierte en encargo por frentes.
+            _convertir_en_encargo(p, e)
+            return
+        n = int(p.get("reintentos_encargo", 0)) + 1
+        resumen = _resumen_peticion(p.get("texto"))
+        if n < MAX_REINTENTOS_ENCARGO:
+            actualizar(p["id"], estado="reintentar", reintentos_encargo=n, error=str(e)[:500])
+            decir("Sigo sin poder con «%s» (encargo %d/%d). Lo reintento en 5 min."
+                  % (resumen, n, MAX_REINTENTOS_ENCARGO))
         else:
-            actualizar(p["id"], estado="fallida")
-            decir("No pude completar tu petición tras 3 intentos: %s" % str(e)[:500])
+            actualizar(p["id"], estado="fallida", reintentos_encargo=n, error=str(e)[:500])
+            decir("No pude completar «%s» tras %d intentos como encargo: %s"
+                  % (resumen, MAX_REINTENTOS_ENCARGO, str(e)[:400]))
             # PET1116C: Reportar a salud_directores para autorreparación
             plan = p.get("plan")
             tipo_peticion = plan.get("tipo", "respuesta") if plan else "respuesta"
@@ -2694,6 +2778,8 @@ def main() -> None:
     if not TOKEN or not CHAT:
         raise SystemExit("faltan TELEGRAM_SINTESIS_BOT_TOKEN o TELEGRAM_SINTESIS_CHAT_ID en ~/.starseed/env")
     os.makedirs(SALIDAS, exist_ok=True)
+    # PET1130B: las que quedaron en «fallida» vuelven como encargo y avisan; nunca se pierden.
+    reencolar_fallidas()
     for x in leer_json(COLA, []):
         if x.get("estado") == "en_curso":
             actualizar(x["id"], estado="reintentar")
