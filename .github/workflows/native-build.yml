@@ -662,6 +662,65 @@ jobs:
             done
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Validación de AppImage Linux (LNX1130R): comprueba que el AppImage y su AppRun.wrapped son ELF.
+      - name: Validar AppImage Linux (ELF + AppRun.wrapped)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -eu
+          APPIMAGES=(native/src-tauri/target/**/bundle/appimage/*.AppImage native/src-tauri/target/release/bundle/appimage/*.AppImage)
+          if [ ${#APPIMAGES[@]} -eq 0 ] || [ ! -f "${APPIMAGES[0]}" ]; then
+            echo "::error::No se encontró ningún AppImage en el build"
+            exit 1
+          fi
+          APPIMAGE="${APPIMAGES[0]}"
+          echo "Validando AppImage: $APPIMAGE"
+
+          # 1. Verificar que el AppImage es ELF
+          if ! head -c4 "$APPIMAGE" | od -An -tx1 | grep -q "7f 45 4c 46"; then
+            echo "::error::AppImage no es un binario ELF (magic 7f 45 4c 46)"
+            echo "Primeros bytes: $(head -c4 "$APPIMAGE" | od -An -tx1)"
+            exit 1
+          fi
+          echo "✓ AppImage es ELF válido"
+
+          # 2. Extraer y validar AppRun.wrapped
+          TMPDIR=$(mktemp -d)
+          trap 'rm -rf "$TMPDIR"' EXIT
+          if ! "$APPIMAGE" --appimage-extract usr/bin/AppRun.wrapped >"$TMPDIR/extract.log" 2>&1; then
+            echo "::error::Falló la extracción de AppRun.wrapped del AppImage"
+            cat "$TMPDIR/extract.log"
+            exit 1
+          fi
+          APPrun="$TMPDIR/squashfs-root/usr/bin/AppRun.wrapped"
+          if [ ! -f "$APPrun" ]; then
+            echo "::error::AppRun.wrapped no encontrado tras extracción"
+            exit 1
+          fi
+          if ! head -c4 "$APPrun" | od -An -tx1 | grep -q "7f 45 4c 46"; then
+            echo "::error::AppRun.wrapped no es un binario ELF"
+            echo "Primeros bytes: $(head -c4 "$APPrun" | od -An -tx1)"
+            exit 1
+          fi
+          echo "✓ AppRun.wrapped es ELF válido"
+
+          # 3. Validar herramientas en caché de Tauri (~/.tauri)
+          CACHE_DIR="$HOME/.tauri"
+          if [ -d "$CACHE_DIR" ]; then
+            echo "Validando herramientas en caché: $CACHE_DIR"
+            while IFS= read -r -d '' herramienta; do
+              if [ -f "$herramienta" ]; then
+                if ! head -c4 "$herramienta" | od -An -tx1 | grep -q "7f 45 4c 46"; then
+                  echo "::warning::Herramienta en caché no es ELF, se descarta: $herramienta"
+                  rm -f "$herramienta"
+                fi
+              fi
+            done < <(find "$CACHE_DIR" -type f \( -name "linuxdeploy*" -o -name "AppRun*" -o -name "appimagetool*" -o -name "linuxdeploy-plugin-*" \) -print0 2>/dev/null)
+            echo "✓ Caché de herramientas validada"
+          fi
+
+          echo "Validación AppImage Linux: OK"
+
   # ═══════════════════════════════════════════════════════════════════════════
   # CAPA DEL SERVIDOR LOCAL (CAP1107A · T1). El mismo build de Next que llevan los instaladores, como
   # capa firmada: se adjunta al release (borrador) y, con vars.SERVIDOR_CAPAS_CANAL == '1', va también

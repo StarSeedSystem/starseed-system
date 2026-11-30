@@ -33,6 +33,21 @@ class LinuxNativo(unittest.TestCase):
         self.assertIn("flag=-c src-tauri/tauri.cafe-linux.conf.json", wf)
         self.assertIn('[ "${{ runner.os }}" = "Linux" ]', wf)
 
+    def test_validacion_appimage_elf_lnx1130r(self):
+        # (LNX1130R) Validación obligatoria de que el AppImage y su AppRun.wrapped son ELF.
+        wf = leer(".github/workflows/native-build.yml")
+        self.assertIn("Validar AppImage Linux (ELF + AppRun.wrapped)", wf)
+        self.assertIn("if: runner.os == 'Linux'", wf)
+        self.assertIn("head -c4", wf)
+        self.assertIn("7f 45 4c 46", wf)
+        self.assertIn("--appimage-extract usr/bin/AppRun.wrapped", wf)
+        self.assertIn("AppRun.wrapped no es un binario ELF", wf)
+        # Validación de caché de herramientas
+        self.assertIn("~/.tauri", wf)
+        self.assertIn("linuxdeploy", wf)
+        self.assertIn("appimagetool", wf)
+        self.assertIn("linuxdeploy-plugin-", wf)
+
 
 if __name__ == "__main__":
     unittest.main()
