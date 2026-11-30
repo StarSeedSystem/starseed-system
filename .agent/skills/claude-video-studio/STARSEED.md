@@ -45,8 +45,15 @@ Manda este bloque, tal cual, en un solo mensaje (salta lo que ya se sepa; «adel
 
 ## 5. Higgsfield y guiones
 
-- Higgsfield entra por su conector de Claude o por `scripts/higgsfield.py` con la clave en el entorno o en
-  `.env` (nunca en el chat). Nunca se gastan créditos sin el storyboard con su coste y un «sí» claro.
+- **Nunca por la API de pago por clave** (`console.higgsfield.ai`): en StarSeed no se usa `HIGGSFIELD_API_KEY`
+  ni una clave en `.env`. El modo Media va por la **CLI del nodo con la guardia** (`~/.local/bin/higgsfield`), que
+  solo deja pasar lo que no gasta (cuenta, modelos, `generate cost`) y exige `HIGGSFIELD_APROBACION` para generar.
+- Cuenta de producción @maggasukha (Plus, 1000 créditos al mes): consulta `account status` y cotiza con
+  `generate cost` antes de proponer. **Final por defecto: MAGI-2 1080p** con el fotograma de Blender como
+  `start_image`; borradores baratos a 720p; premium solo con motivo escrito. **Blender local primero** y
+  **Poly Haven** (CC0) para materiales y HDRI; **las GPU de Higgsfield solo con aprobación** de Maggasukha.
+- Nunca se gastan créditos sin el storyboard con su coste, el paquete aprobado y un «sí» claro. Ningún correo ni
+  token en el repo: la sesión vive en `~/.config/higgsfield` de cada nodo.
 - Los guiones de Alex son la fuente: no se reescriben sin decirlo. Cada dato en pantalla lleva fuente y fecha
   («basta de ilusiones»); lo que está en desarrollo se dice en desarrollo.
 

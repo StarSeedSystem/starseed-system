@@ -23,6 +23,7 @@ import json
 import os
 import re
 import sys
+from datetime import datetime
 
 DIRECTORIO = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(os.path.dirname(DIRECTORIO))
@@ -30,8 +31,12 @@ if DIRECTORIO not in sys.path:
     sys.path.insert(0, DIRECTORIO)
 
 ROLES = ("escritor", "revisor", "analista", "supervisor", "subagente", "investigador-diseno",
-         "investigador-alcance", "sintesis-produccion")
+         "investigador-alcance", "sintesis-produccion", "director-audiovisual", "disenador")
 TODOS = ROLES
+#: (HGF1129I) Los roles de diseño y producción ven el estado de la cuenta de Higgsfield:
+#: saldo y gasto del mes, etapa de cada paquete y modelos sugeridos. Así no recomiendan lo
+#: que ya existe ni proponen gasto sin paquete aprobado.
+ROLES_PRODUCCION = ("director-audiovisual", "disenador", "sintesis-produccion")
 #: (IMG1024D) El investigador de referencias de diseño de MetaGenesis (`agente_referencias_diseno.py`):
 #: lo carga el encargo libre de la flota y cualquier IDE o subagente que haga ese papel.
 INVESTIGADOR = ("investigador-diseno",)
@@ -265,6 +270,10 @@ HERRAMIENTAS = [
       "python3 scripts/puente/vigia_referencias.py · src/ai/astraura/web-access.ts",
       "lectura cortés de URLs oficiales, RSS y sitemap: robots.txt, 10 s por dominio y topes de tamaño y tiempo",
       "scripts/puente/vigia_referencias.py"),
+    ("higgsfield", ROLES_PRODUCCION,
+      "higgsfield account status --json · higgsfield generate cost …",
+      "saldo y coste cotizado sin gastar; generar solo con la guardia del nodo y la aprobación de Maggasukha (HGF1129B)",
+      "scripts/puente/higgsfield_catalogo.py"),
 ("decir", ("supervisor", "subagente", "sintesis-produccion"),
       "starseed-puente decir \"<texto>\" --de <tú> --tipo aviso|hecho|error",
       "el canal común de Genesis y de los IDE", "scripts/puente/puente.py"),
@@ -299,7 +308,10 @@ ORDEN = {
     "subagente": ("reglas", "protocolo", "herramientas", "nube", "relevo", "area", "archivos", "recuerdos"),
     "investigador-diseno": ("reglas", "salida", "protocolo", "herramientas", "area", "archivos", "recuerdos"),
     "investigador-alcance": ("reglas", "salida", "protocolo", "herramientas", "area", "archivos", "recuerdos"),
-    "sintesis-produccion": ("reglas", "salida", "protocolo", "herramientas", "area", "archivos", "recuerdos"),
+    "sintesis-produccion": ("reglas", "salida", "protocolo", "herramientas", "produccion", "area", "archivos",
+                            "recuerdos"),
+    "director-audiovisual": ("reglas", "protocolo", "herramientas", "produccion", "area", "archivos", "recuerdos"),
+    "disenador": ("reglas", "protocolo", "herramientas", "produccion", "area", "archivos", "recuerdos"),
 }
 
 #: Lo que cada rol debe devolver, cuando su salida tiene forma fija (solo los roles que la tienen).
@@ -500,6 +512,175 @@ def seccion_area(area, areas, raices, existe):
     return "\n".join(lineas)
 
 
+# ───────────────────── producción con Higgsfield (HGF1129I) ─────────────────────
+DIR_PRODUCCION = os.path.expanduser(os.environ.get("HIGGSFIELD_DIR") or "~/.starseed/produccion/higgsfield")
+
+
+def _numero(valor, defecto=None):
+    try:
+        return float(valor)
+    except (TypeError, ValueError):
+        return defecto
+
+
+def _fmt(valor):
+    """Número breve en español (1000, 12,5) o «?» si no se sabe. PURA."""
+    if valor is None:
+        return "?"
+    if abs(valor - round(valor)) < 0.05:
+        return "%d" % round(valor)
+    return ("%.2f" % valor).rstrip("0").rstrip(".").replace(".", ",")
+
+
+def _mes_de(cuando):
+    return str(cuando or "")[:7]
+
+
+def _etapas_de(paquetes):
+    """«proyecto · etapa N (estado)» por paquete; acepta lista o mapa. PURA."""
+    if isinstance(paquetes, dict):
+        items = [dict(v, proyecto=k) if isinstance(v, dict) else {"proyecto": k, "etapa": v}
+                 for k, v in paquetes.items()]
+    elif isinstance(paquetes, list):
+        items = [p if isinstance(p, dict) else {"proyecto": str(p)} for p in paquetes]
+    else:
+        items = []
+    salida = []
+    for p in items:
+        nombre = p.get("proyecto") or p.get("nombre") or p.get("id")
+        if not nombre:
+            continue
+        trozo = str(nombre)
+        etapa = p.get("etapa") or p.get("fase")
+        if etapa not in (None, ""):
+            trozo += " · etapa %s" % etapa
+        estado = p.get("estado")
+        if estado:
+            trozo += " (%s)" % estado
+        salida.append(trozo)
+    return salida
+
+
+def _sugerencias_de(catalogo):
+    """Sugerencias de HGF1129D si están; si no, los modelos de vídeo más baratos. PURA."""
+    if not isinstance(catalogo, dict):
+        return []
+    crudas = catalogo.get("sugerencias") or catalogo.get("recomendaciones") or []
+    salida = []
+    for s in crudas if isinstance(crudas, list) else []:
+        if isinstance(s, dict):
+            texto = s.get("texto") or s.get("detalle") or s.get("nombre")
+            modelo = s.get("modelo") or s.get("id")
+            costo = _numero(s.get("costo") if s.get("costo") is not None else s.get("creditos"))
+            partes = [str(texto or modelo or "").strip()]
+            if modelo and texto:
+                partes.append(str(modelo))
+            if costo is not None:
+                partes.append("%s créditos" % _fmt(costo))
+            trozo = " ".join(p for p in partes if p)
+        else:
+            trozo = str(s).strip()
+        if trozo:
+            salida.append(trozo)
+    if salida:
+        return salida
+    modelos = (catalogo.get("modelos") or {}).get("video") or []
+    orden = []
+    for m in modelos if isinstance(modelos, list) else []:
+        if not isinstance(m, dict) or not (m.get("nombre") or m.get("id")):
+            continue
+        costo = _numero(m.get("costo"))
+        orden.append((costo if costo is not None else 1e9,
+                      "%s%s" % (m.get("nombre") or m.get("id"),
+                                (" %s créditos" % _fmt(costo)) if costo is not None else "")))
+    orden.sort(key=lambda x: x[0])
+    return [texto for _, texto in orden[:3]]
+
+
+def seccion_produccion_higgsfield(produccion=None, hoy=None):
+    """Bloque breve «Producción con Higgsfield» para los roles de diseño y producción.
+    `produccion` = {cuenta, gastos, paquetes, catalogo} (inyectable). PURA."""
+    if not isinstance(produccion, dict):
+        return ""
+    cuenta = produccion.get("cuenta") or {}
+    gastos = produccion.get("gastos") or []
+    paquetes = produccion.get("paquetes") or []
+    catalogo = produccion.get("catalogo") or {}
+    if not (cuenta or gastos or paquetes or catalogo):
+        return ""
+    mes = _mes_de(hoy if hoy is not None else datetime.now().isoformat())
+    gasto_mes = round(sum(_numero(g.get("creditos"), 0.0) or 0.0
+                          for g in gastos if isinstance(g, dict) and _mes_de(g.get("cuando")) == mes), 2)
+    limite = _numero(cuenta.get("creditos_mes"))
+    saldo = _numero(cuenta.get("creditos", cuenta.get("saldo")))
+    plan = str(cuenta.get("plan") or "Plus")
+    lineas = ["## Producción con Higgsfield"]
+    lineas.append("Cuenta de producción @maggasukha · plan %s%s · solo se gasta en paquetes aprobados." %
+                  (plan, (" · %s créditos al mes" % _fmt(limite)) if limite is not None else ""))
+    if saldo is not None:
+        lineas.append("Saldo: %s créditos · gasto del mes: %s%s." %
+                      (_fmt(saldo), _fmt(gasto_mes),
+                       (" de %s" % _fmt(limite)) if limite is not None else ""))
+    else:
+        lineas.append("Gasto del mes: %s%s créditos (saldo sin leer de la cuenta)." %
+                      (_fmt(gasto_mes), (" de %s" % _fmt(limite)) if limite is not None else ""))
+    etapas = _etapas_de(paquetes)
+    if etapas:
+        lineas.append("Paquetes: " + "; ".join(etapas[:6]) + ".")
+    sugerencias = _sugerencias_de(catalogo)
+    if sugerencias:
+        lineas.append("Modelos sugeridos: " + " · ".join(sugerencias[:3]) + ".")
+    lineas.append("Blender local primero y gratis; Poly Haven (CC0) para materiales y HDRI; finales en "
+                  "MAGI-2 desde el fotograma de Blender; borradores baratos y premium con motivo; GPU de "
+                  "Higgsfield solo con aprobación; sin paquete aprobado (etapas 1–5) no se propone gasto.")
+    return "\n".join(lineas)
+
+
+def _leer_json_disco(ruta, defecto):
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return defecto
+
+
+def _produccion_de_directorio(base=None):
+    """Lee cuenta.json, el registro de gasto, los paquetes y el catálogo del directorio de
+    producción (por defecto ~/.starseed/produccion/higgsfield). Nunca lanza."""
+    base = base or DIR_PRODUCCION
+    cuenta = _leer_json_disco(os.path.join(base, "cuenta.json"), {})
+    gastos = []
+    for nombre in ("gasto.jsonl", "registro.jsonl"):
+        try:
+            with open(os.path.join(base, nombre), encoding="utf-8") as f:
+                for linea in f:
+                    if linea.strip():
+                        try:
+                            gastos.append(json.loads(linea))
+                        except ValueError:
+                            pass
+        except OSError:
+            pass
+    catalogo = _leer_json_disco(os.path.join(base, "catalogo.json"), {})
+    paquetes = _leer_json_disco(os.path.join(base, "paquetes.json"), [])
+    if not isinstance(paquetes, list):
+        paquetes = []
+    carpeta = os.path.join(base, "paquetes")
+    try:
+        for nombre in sorted(os.listdir(carpeta)):
+            if not nombre.endswith(".json"):
+                continue
+            dato = _leer_json_disco(os.path.join(carpeta, nombre), None)
+            if isinstance(dato, dict):
+                paquetes.append(dict(dato, proyecto=dato.get("proyecto") or nombre[:-5]))
+    except OSError:
+        pass
+    return {"cuenta": cuenta if isinstance(cuenta, dict) else {},
+            "gastos": [g for g in gastos if isinstance(g, dict)],
+            "paquetes": paquetes,
+            "catalogo": catalogo if isinstance(catalogo, dict) else {}}
+
+
 def seccion_nube(oracle):
     """(OC1010) Oracle medido (capacidad libre del A1, gasto, prueba, riesgo de reclamación) para que
     directores y subagentes enruten al A1 cuando hay margen gratis y frenen si el gasto pasa de 0.
@@ -611,7 +792,8 @@ def _recortar(texto, n):
 
 
 def construir(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, leer=None, existe=None, excluir=(),
-              extras=None, raices=None, oracle=None, agente=None, recuerdos=None, archivos=None):
+              extras=None, raices=None, oracle=None, agente=None, recuerdos=None, archivos=None,
+              produccion=None, hoy=None):
     """El contexto común de un agente (markdown) y sus metadatos. PURA con `leer`/`existe`.
 
     Devuelve {texto, rol, area, secciones, recortadas, caracteres}. `area` puede inferirse de
@@ -644,6 +826,7 @@ def construir(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, leer=None, ex
         "relevo": lambda: seccion_relevo(leer(RELEVO)),
         "nube": lambda: seccion_nube(oracle),
         "salida": lambda: seccion_salida(rol),
+        "produccion": lambda: seccion_produccion_higgsfield(produccion, hoy=hoy),
         "recuerdos": lambda: seccion_recuerdos(agente, tarea, recuerdos),
         "archivos": lambda: seccion_archivos(tarea, existe, buscar=archivos),
     }
@@ -684,8 +867,10 @@ def texto(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, raiz=None, exclui
             return None
 
     try:
+        produccion = _produccion_de_directorio() if rol in ROLES_PRODUCCION else None
         return construir(rol, area, tarea, max_chars, leer, lambda r: os.path.exists(os.path.join(raiz, r)),
-                         excluir, oracle=_oracle_del_disco(), agente=agente)["texto"]
+                         excluir, oracle=_oracle_del_disco(), agente=agente,
+                         produccion=produccion)["texto"]
     except Exception:
         return ""
 
@@ -715,7 +900,8 @@ def main(argv=None, salida=None):
 
     d = construir(a.rol, a.area, a.tarea, a.max, leer, lambda r: os.path.exists(os.path.join(raiz, r)),
                   tuple(x.strip() for x in a.excluir.split(",") if x.strip()), oracle=_oracle_del_disco(),
-                  agente=a.agente)
+                  agente=a.agente,
+                  produccion=_produccion_de_directorio() if a.rol in ROLES_PRODUCCION else None)
     salida.write((json.dumps(d, ensure_ascii=False, indent=1) if a.json else d["texto"]) + "\n")
     return 0
 
