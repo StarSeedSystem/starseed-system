@@ -458,8 +458,24 @@ def estado_global(estados: dict[str, str]) -> str:
     return "parcial"
 
 
+def _traducir_motivo(detalle: str | None, aparato: str, nombre: str, otro: str | None = None) -> str:
+    """Traduce códigos de error internos a acciones concretas por aparato (usa el nombre legible)."""
+    if not detalle:
+        return ""
+    d = detalle.lower()
+    if "espera-permiso" in d or "fallo espera-permiso" in d:
+        return f"enciende Control entre mis neuronas en {nombre}"
+    if "sin-aparato" in d or "fallo sin-aparato" in d:
+        return f"{nombre} no tiene vinculada a {otro or 'la otra neurona'}"
+    if "sin-cuenta" in d or "fallo sin-cuenta" in d:
+        return f"{nombre} no tiene la sesión iniciada"
+    if "pausa-local" in d or "fallo pausa-local" in d:
+        return f"{nombre} tiene el control en pausa"
+    return detalle
+
+
 def motivo_sin_dato(aparato: str, nombre: str, fuente: str | None, detalle: str | None = None, id_falta: bool = False) -> str:
-    """Qué faltó para poder medir un aparato sin líneas."""
+    """Qué faltó para poder medir un aparato sin líneas. Incluye traducción de códigos de error."""
     partes: list[str] = []
     if id_falta:
         partes.append(f"falta el id de la neurona de {nombre} en aparatos-1128.json")
@@ -472,7 +488,10 @@ def motivo_sin_dato(aparato: str, nombre: str, fuente: str | None, detalle: str 
             f"sin líneas «({nombre})» en el registro de la Mac en la ventana: {nombre} debe estar encendida, "
             "con la app abierta y enlazada con la Mac para que su espejo llegue"
         )
-    if detalle:
+    traducido = _traducir_motivo(detalle, aparato, nombre)
+    if traducido:
+        partes.append(traducido)
+    elif detalle:
         partes.append(detalle)
     return "; ".join(partes)
 
@@ -554,6 +573,64 @@ def formatear_tabla_pares(filas: list[dict[str, Any]]) -> str:
     lineas = ["", "### Por par y antena", "", "| Par | Antena | ok | parcial | fallo | sin dato | pendiente |", "|-----|--------|----|---------|-------|----------|-----------|"]
     for (par, antena), c in sorted(cuenta.items()):
         lineas.append(f"| {par} | {antena} | {c['ok']} | {c['parcial']} | {c['fallo']} | {c['sin-dato']} | {c['pendiente']} |")
+    return "\n".join(lineas)
+
+
+def formatear_tabla_aparatos_medio(filas: list[dict[str, Any]]) -> str:
+    """Tabla aparato × aparato × medio con ok / qué falta, para pegar en el chat."""
+    from collections import defaultdict
+
+    # Recolectar todos los aparatos y medios
+    aparatos_set = set()
+    medios_set = set()
+    resultados: dict[tuple[str, str, str], str] = {}  # (origen, destino, medio) -> resultado
+    notas: dict[tuple[str, str, str], str] = {}
+
+    for f in filas:
+        aps = f.get("aparatos", [])
+        if len(aps) >= 2:
+            a1, a2 = aps[0], aps[1]
+            medio = f.get("antena", "?")
+            res = f.get("resultado", "pendiente")
+            aparatos_set.add(a1)
+            aparatos_set.add(a2)
+            medios_set.add(medio)
+            # Guardar en ambas direcciones para la matriz
+            resultados[(a1, a2, medio)] = res
+            resultados[(a2, a1, medio)] = res
+            if f.get("nota"):
+                notas[(a1, a2, medio)] = f["nota"]
+                notas[(a2, a1, medio)] = f["nota"]
+
+    aparatos = sorted(aparatos_set)
+    medios = sorted(medios_set)
+
+    if not aparatos or not medios:
+        return "\n### Tabla aparato × aparato × medio\n\n(Sin datos)"
+
+    lineas = ["", "### Tabla aparato × aparato × medio", ""]
+    # Cabecera: medio + columnas de destino
+    for medio in medios:
+        lineas.append(f"#### {medio}")
+        # Header row
+        header = "| | " + " | ".join(aparatos) + " |"
+        sep = "|---|" + "|".join(["---"] * len(aparatos)) + "|"
+        lineas.append(header)
+        lineas.append(sep)
+        for origen in aparatos:
+            row = [origen]
+            for destino in aparatos:
+                if origen == destino:
+                    cell = "—"
+                else:
+                    res = resultados.get((origen, destino, medio), "pendiente")
+                    icono = {"ok": "✅", "parcial": "⚠️", "fallo": "❌", "sin-dato": "➖", "sin dato": "➖"}.get(res, "❓")
+                    nota = notas.get((origen, destino, medio))
+                    cell = f"{icono} {res}" + (f" ({nota})" if nota else "")
+                row.append(cell)
+            lineas.append("| " + " | ".join(row) + " |")
+        lineas.append("")
+
     return "\n".join(lineas)
 
 
@@ -1033,8 +1110,52 @@ def _dir_evidencias(prueba_id: str) -> Path | None:
     return dirs[0] if dirs else None
 
 
+def _extraer_ordenes_ids(dir_ev: Path, prueba_id: str | None = None) -> list[str]:
+    """Extrae los IDs de orden lanzados en esta prueba desde resumen.json, evaluacion.json o escaneando evidencias."""
+    ids: list[str] = []
+    for nombre in ("resumen.json", "evaluacion.json"):
+        ruta = dir_ev / nombre
+        if not ruta.exists():
+            continue
+        try:
+            datos = json.loads(ruta.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        for l in datos.get("lanzadas", []) or []:
+            if isinstance(l, dict) and l.get("orden_id"):
+                ids.append(l["orden_id"])
+        for k, v in datos.items():
+            if isinstance(v, str) and v.startswith("B") and "-1" in v and len(v) > 15:
+                ids.append(v)
+    # Si no hay IDs guardados, escanear archivos de evidencia buscando prueba-control con el prefijo de la prueba
+    if not ids and prueba_id:
+        prefijo = f"prueba-control.*id={re.escape(prueba_id)}-"
+        rx = re.compile(prefijo, re.IGNORECASE)
+        for arch in sorted(dir_ev.glob("*_*")):
+            lineas = _leer_archivo_log(arch)
+            for ln in lineas:
+                m = rx.search(ln)
+                if m:
+                    # Extraer el ID completo: prueba-control fin id=XXX
+                    m2 = re.search(r"id=([A-Za-z0-9_-]+)", ln)
+                    if m2:
+                        ids.append(m2.group(1))
+    return list(dict.fromkeys(ids))  # únicos preservando orden
+
+
+def _filtrar_por_orden_id(lineas: list[str], ordenes_ids: list[str]) -> list[str]:
+    """Filtra líneas que pertenecen a las órdenes de esta prueba (por id en prueba-control fin / inicio)."""
+    if not ordenes_ids:
+        return lineas
+    # Patrones: prueba-control fin id=..., prueba-control inicio id=..., etc.
+    patrones = [rf"prueba-control (fin|inicio|orden) id={re.escape(oid)}" for oid in ordenes_ids]
+    rx = re.compile("|".join(patrones), re.IGNORECASE)
+    return [ln for ln in lineas if rx.search(ln)]
+
+
 def evaluar_directorio(prueba: dict[str, Any], dir_ev: Path) -> dict[str, Any]:
-    """Evalúa los criterios de la prueba contra las evidencias recogidas (sin dato ≠ fallo)."""
+    """Evalúa los criterios de la prueba contra las evidencias recogidas (sin dato ≠ fallo).
+    Filtra las líneas por el/los ID de orden de esta ejecución para evitar mezclar pruebas."""
     try:
         resumen = json.loads((dir_ev / "resumen.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -1042,11 +1163,15 @@ def evaluar_directorio(prueba: dict[str, Any], dir_ev: Path) -> dict[str, Any]:
     fuentes = {a: v.get("fuente") for a, v in (resumen.get("aparatos") or {}).items() if isinstance(v, dict)}
     cfg = cargar_aparatos()
     criterios = prueba.get("criterios", {})
+    ordenes_ids = _extraer_ordenes_ids(dir_ev, prueba.get("id"))
     lineas: dict[str, list[str]] = {}
     for aparato in criterios:
         acum: list[str] = []
         for arch in sorted(dir_ev.glob(f"{aparato}_*")):
             acum.extend(_leer_archivo_log(arch))
+        # Filtrar por orden ID para evitar ventanas mezcladas
+        if ordenes_ids:
+            acum = _filtrar_por_orden_id(acum, ordenes_ids)
         lineas[aparato] = acum
     ev = evaluar_prueba(
         criterios, lineas, fuentes, dict(resumen.get("motivos") or {}),
