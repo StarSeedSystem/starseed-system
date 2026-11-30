@@ -1,602 +1,271 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Tests para higgsfield_catalogo.py — sin red, CLI falso, control de cambios solo.
+"""Pruebas de higgsfield_catalogo.py con un CLI falso y directorios temporales.
 
-Flujo:
-- Simula las órdenes del CLI Higgsfield que no gastan créditos:
-  model list --json por tipo, model get, preset list, workflow list, generate cost.
-- Simula el catálogo en ~/.starseed/produccion/higgsfield/catalogo.json.
-- Prueba detection de novedades frente a la semana anterior.
-- Expone mejor_opcion(tipo_de_pieza, presupuesto) con control de presupuesto.
-- Valida que devuelve None cuando no hay opciones dentro del presupuesto.
+Nunca se llama a la red ni se gastan créditos: el lanzador simulado solo
+responde a `model list --json` y `generate cost`; ninguna prueba permite
+`generate create`. Las rutas viven en un directorio temporal, nunca en el HOME
+real.
 """
 import json
 import os
 import sys
 import tempfile
 from pathlib import Path
-from unittest.mock import MagicMock, Mock, patch
 
 sys.path.insert(0, os.path.dirname(__file__))
 
-# ---------------------------------------------------------------------------
-# Mocks y helpers
-# ---------------------------------------------------------------------------
-
-# Rutas temporales para los tests
-HOME_FAKE = Path(tempfile.mkdtemp())
-
-
-class FakeHiggsfieldCLI:
-    """CLI falso que no gasta créditos ni hace llamadas a red.
-
-    Se simulan:
-    - model list --json por tipo → devuelve modelos por categoría
-    - model get → devuelve un modelo por ID
-    - preset list → devuelve presets
-    - workflow list → devuelve workflows
-    - generate cost → devuelve coste estimado
-    """
-
-    def __init__(self, catálogo: dict):
-        self._catálogo = catálogo.copy()
-
-    def model_list(self, tipo: str) -> dict:
-        """Simula `higgsfield model list --json por tipo`."""
-        modelos = self._catálogo.get("modelos", {}).get(tipo, [])
-        return {"modelos": [m.copy() for m in modelos]}
-
-    def model_get(self, modelo_id: str) -> dict:
-        """Simula `higgsfield model get <id>`."""
-        for categoria, modelos in self._catálogo.get("modelos", {}).items():
-            for m in modelos:
-                if m["id"] == modelo_id:
-                    return {"modelo": m.copy()}
-        return {"modelo": {}}
-
-    def preset_list(self) -> dict:
-        """Simula `higgsfield preset list`."""
-        return {"presets": self._catálogo.get("presets", [])}
-
-    def workflow_list(self) -> dict:
-        """Simula `higgsfield workflow list`."""
-        return {"workflows": self._catálogo.get("workflows", [])}
-
-    def generate_cost(self, pieza: str, modelo_id: str, tiempo_min: int) -> dict:
-        """Simula `higgsfield generate cost <pieza> <modelo> <minutos>`."""
-        costos_base = {
-            "imagen_referencia": 1,
-            "video_5s": 1,
-            "video_10s": 2,
-            "voz": 1,
-            "reencuadre": 3,
-        }
-        costo_base = costos_base.get(pieza, 1)
-        return {
-            "pieza": pieza,
-            "modelo": modelo_id,
-            "costo_base": costo_base,
-            "costo_estimado": costo_base * tiempo_min,
-            "tiempo_min": tiempo_min,
-        }
+import higgsfield_catalogo as cat
 
 
 # ---------------------------------------------------------------------------
-# Tests
+# CLI falso: respuestas conocidas, sin red y sin créditos
 # ---------------------------------------------------------------------------
 
-def _ruta_catálogo(temporary_dir: Path) -> Path:
-    """Devuelve la ruta del catálogo dentro del temp dir."""
-    return temporary_dir / "catalogo.json"
+MODELOS_CLI = {
+    "video": [
+        {"id": "magi_2", "name": "MAGI-2", "resolutions": ["1080p"],
+         "audio": True, "start_image": True, "end_image": True, "max_duration": 30},
+        {"id": "seedance_2_0_mini", "name": "Seedance 2.0 Mini", "resolutions": ["720p"],
+         "audio": False, "start_image": False, "end_image": False, "max_duration": 15},
+        {"id": "grok_video_1_5_lite", "name": "Grok Video 1.5 Lite", "resolutions": ["720p"],
+         "audio": False, "start_image": False, "end_image": False, "max_duration": 15},
+        {"id": "seedance_2_0", "name": "Seedance 2.0", "resolutions": ["720p", "1080p"],
+         "audio": True, "start_image": True, "end_image": True, "max_duration": 15},
+        {"id": "cinema_studio_4_0", "name": "Cinema Studio 4.0", "resolutions": ["1080p"],
+         "audio": False, "start_image": True, "end_image": True, "max_duration": 10},
+    ],
+    "image": [{"id": "flux_image", "name": "FLUX Image", "resolutions": ["1080p"], "audio": False}],
+    "audio": [{"id": "eleven_v3", "name": "ElevenLabs v3", "resolutions": [], "audio": True}],
+    "3d": [{"id": "hunyuan_3d", "name": "Hunyuan 3D", "resolutions": [], "audio": False}],
+}
+
+PRECIOS = {
+    ("magi_2", "1080p", True): 12.5,
+    ("magi_2", "1080p", False): 10.0,
+    ("seedance_2_0_mini", "720p", False): 5.0,
+    ("grok_video_1_5_lite", "720p", False): 5.0,
+    ("seedance_2_0", "720p", False): 20.0,
+    ("seedance_2_0", "1080p", False): 60.0,
+    ("seedance_2_0", "1080p", True): 65.0,
+    ("cinema_studio_4_0", "1080p", False): 80.0,
+}
 
 
-def _ruta_anterior(temporary_dir: Path) -> Path:
-    """Devuelve la ruta del catálogo anterior dentro del temp dir."""
-    return temporary_dir / "catalogo_anterior.json"
+class LanzadorFalso:
+    """Responde como el CLI real sin red; registra cada orden para auditar."""
+
+    def __init__(self, modelos=None, fallar_lista=False, fallar_todo=False):
+        self.modelos = modelos or MODELOS_CLI
+        self.fallar_lista = fallar_lista
+        self.fallar_todo = fallar_todo
+        self.llamadas = []
+
+    def __call__(self, argv):
+        self.llamadas.append(list(argv))
+        if self.fallar_todo:
+            return {"codigo": 1, "stdout": "", "stderr": "sin sesión"}
+        if "model" in argv and "list" in argv:
+            if self.fallar_lista:
+                return {"codigo": 1, "stdout": "", "stderr": "sin sesión"}
+            tipo = argv[argv.index("--type") + 1] if "--type" in argv else "video"
+            return {"codigo": 0, "stdout": json.dumps({"models": self.modelos.get(tipo, [])}), "stderr": ""}
+        if "generate" in argv and "cost" in argv:
+            modelo = argv[3]
+            res = argv[argv.index("--resolution") + 1]
+            con_audio = "--generate-audio" in argv
+            creditos = PRECIOS.get((modelo, res, con_audio), PRECIOS.get((modelo, res, False), 1.0))
+            return {"codigo": 0, "stdout": json.dumps({"credits": creditos}), "stderr": ""}
+        return {"codigo": 2, "stdout": "", "stderr": "orden no permitida"}
 
 
-def _escribir_catálogo(temporary_dir: Path, datos: dict, es_anterior: bool = False) -> None:
-    """Escribe el catálogo en el directorio temporal."""
-    ruta = _ruta_anterior(temporary_dir) if es_anterior else _ruta_catálogo(temporary_dir)
-    with open(ruta, "w", encoding="utf-8") as f:
-        json.dump(datos, f, indent=2, ensure_ascii=False)
+def _modelos_normalizados():
+    return {categoria: cat.normalizar_modelos({"models": modelos}, categoria)
+            for categoria, modelos in MODELOS_CLI.items()}
 
 
-def _parchear_para_test(mod, temporary_dir: Path):
-    """Parchea las rutas HOME, CATALOGO_PATH y ANTERIOR_PATH para los tests."""
-    import higgsfield_catalogo as mod_real
-    mod_real.HOME = temporary_dir
-    mod_real.CATALOGO_PATH = temporary_dir / "catalogo.json"
-    mod_real.ANTERIOR_PATH = temporary_dir / "catalogo_anterior.json"
+def _catalogo_base(lanzador=None):
+    return cat.construir_catalogo(_modelos_normalizados(), lanzador or LanzadorFalso(),
+                                  ahora="2026-11-30T00:00:00")
 
 
-def test_carga_catálogo_default():
-    """Cargar catálogo devuelve estructura por defecto cuando no hay archivo."""
-    import higgsfield_catalogo as mod
+# ---------------------------------------------------------------------------
+# 1. Catálogo: modelos, configuraciones y cotizaciones
+# ---------------------------------------------------------------------------
 
+def test_normalizar_modelos_acepta_varios_formatos():
+    """Acepta listas, {'models': [...]}, {'data': [...]} y normaliza campos."""
+    desde_lista = cat.normalizar_modelos([{"id": "x", "name": "X", "resolutions": ["720p"]}], "video")
+    assert desde_lista[0]["id"] == "x"
+    assert desde_lista[0]["nombre"] == "X"
+    assert desde_lista[0]["resoluciones"] == ["720p"]
+    desde_data = cat.normalizar_modelos({"data": [{"slug": "y", "title": "Y"}]}, "image")
+    assert desde_data[0]["id"] == "y"
+    assert desde_data[0]["nombre"] == "Y"
+    assert desde_data[0]["categoria"] == "image"
+
+
+def test_configuraciones_estandar_5s_720_1080_con_y_sin_audio():
+    """Cotiza 5 s en cada resolución disponible, con y sin audio si lo soporta."""
+    configs = cat.configuraciones_estandar({"resoluciones": ["720p", "1080p"], "audio": True})
+    pares = {(c["resolucion"], c["audio"]) for c in configs}
+    assert pares == {("720p", True), ("720p", False), ("1080p", True), ("1080p", False)}
+    assert all(c["duracion_s"] == 5 for c in configs)
+
+    solo_720 = cat.configuraciones_estandar({"resoluciones": ["720p"], "audio": False})
+    assert {(c["resolucion"], c["audio"]) for c in solo_720} == {("720p", False)}
+
+
+def test_cotizar_modelo_usa_generate_cost_y_calcula_por_segundo():
+    """`generate cost` fija los créditos y de ahí sale el coste por segundo."""
+    modelo = cat.normalizar_modelos({"models": MODELOS_CLI["video"]}, "video")[0]
+    lanzador = LanzadorFalso()
+    cotizado = cat.cotizar_modelo(modelo, lanzador)
+    por_audio = {c["audio"]: c["por_segundo"] for c in cotizado["cotizaciones"]}
+    assert por_audio[True] == 2.5
+    assert por_audio[False] == 2.0
+    assert all("generate" in a and "cost" in a for a in lanzador.llamadas)
+    assert not any("create" in a for a in lanzador.llamadas)
+
+
+def test_construir_catalogo_incluye_video_imagen_audio_y_3d():
+    """El catálogo guarda las cuatro categorías y las cotizaciones del vídeo."""
+    catalogo = _catalogo_base()
+    assert set(catalogo["modelos"]) == {"video", "image", "audio", "3d"}
+    magi = next(m for m in catalogo["modelos"]["video"] if m["id"] == "magi_2")
+    assert any(c["creditos"] == 12.5 for c in magi["cotizaciones"])
+    assert catalogo["ultima_actualizacion"] == "2026-11-30T00:00:00"
+    assert catalogo["novedades"] == []
+
+
+# ---------------------------------------------------------------------------
+# 2. Diferencias semanales: nuevo, retirado y precio cambiado
+# ---------------------------------------------------------------------------
+
+def _modelo(id_, nombre, creditos, resolucion="1080p"):
+    return {"id": id_, "nombre": nombre, "categoria": "video", "resoluciones": [resolucion],
+            "audio": False, "start_image": True, "end_image": True,
+            "cotizaciones": [{"duracion_s": 5, "resolucion": resolucion, "audio": False,
+                              "creditos": creditos, "por_segundo": creditos / 5}]}
+
+
+def test_detectar_diferencias_nuevo_retirado_y_precio():
+    """Distingue modelo nuevo, modelo retirado y precio cambiado."""
+    anterior = {"modelos": {"video": [_modelo("magi_2", "MAGI-2", 10.0),
+                                      _modelo("viejo", "Modelo Viejo", 5.0)]}}
+    actual = {"modelos": {"video": [_modelo("magi_2", "MAGI-2", 12.5),
+                                    _modelo("nuevo", "Modelo Nuevo", 7.0)]}}
+    diferencias = cat.detectar_diferencias(actual, anterior)
+    tipos = {(d["tipo"], d.get("modelo")) for d in diferencias}
+    assert ("precio_cambiado", "magi_2") in tipos
+    assert ("modelo_nuevo", "nuevo") in tipos
+    assert ("modelo_retirado", "viejo") in tipos
+    precio = next(d for d in diferencias if d["tipo"] == "precio_cambiado")
+    assert precio["antes"] == 10.0 and precio["ahora"] == 12.5
+
+
+def test_detectar_diferencias_sin_cambios():
+    """Sin cambios no inventa novedades."""
+    catalogo = _catalogo_base()
+    assert cat.detectar_diferencias(catalogo, catalogo) == []
+
+
+# ---------------------------------------------------------------------------
+# 3. Sugerencias por proyecto activo
+# ---------------------------------------------------------------------------
+
+def test_sugerencia_final_prefiere_magi2_y_calcula_ahorro():
+    """Un plano final con start frame elige MAGI-2 y ahorra frente a Seedance 2.0."""
+    catalogo = _catalogo_base()
+    paquete = {"escenas": [{"nombre": "Plano final", "duracion_s": 5, "resolucion": "1080p",
+                            "audio": False, "start_image": True, "modelo_actual": "seedance_2_0"}]}
+    sugerencia = cat.sugerencia_proyecto("Manifiesto", paquete, catalogo)
+    assert sugerencia["modelo"] == "magi_2"
+    assert sugerencia["ahorro_creditos"] == 47.5
+    assert "para Manifiesto/Plano final conviene MAGI-2" in sugerencia["texto"]
+    assert "start/end frame sí" in sugerencia["texto"]
+    assert "audio no" in sugerencia["texto"]
+    assert "2.5 créditos/s" in sugerencia["texto"]
+
+
+def test_sugerencia_borrador_elige_barato_720p():
+    """Un borrador a 720p sin frames elige el modelo barato, no MAGI-2."""
+    catalogo = _catalogo_base()
+    paquete = {"escenas": [{"nombre": "Borrador de movimiento", "duracion_s": 5,
+                            "resolucion": "720p", "audio": False, "start_image": False,
+                            "modelo_actual": "seedance_2_0"}]}
+    sugerencia = cat.sugerencia_proyecto("Recorrido", paquete, catalogo)
+    assert sugerencia["modelo"] in {"seedance_2_0_mini", "grok_video_1_5_lite"}
+    assert sugerencia["coste_por_segundo"] == 1.0
+    assert sugerencia["ahorro_creditos"] == 15.0
+
+
+def test_sugerencias_por_proyecto_ignora_inactivos():
+    """Solo los proyectos activos reciben sugerencia."""
+    catalogo = _catalogo_base()
+    paquete = {"escenas": [{"nombre": "Plano", "duracion_s": 5, "resolucion": "1080p",
+                            "start_image": True}]}
+    proyectos = {"Activo": {"estado": "activo"}, "Viejo": {"estado": "archivado"}}
+    paquetes = {"Activo": paquete, "Viejo": paquete}
+    sugerencias = cat.sugerencias_por_proyecto(proyectos, paquetes, catalogo)
+    assert [s["proyecto"] for s in sugerencias] == ["Activo"]
+
+
+def test_formatear_modelos_y_creditos():
+    """El bloque para la síntesis y el Mando lleva el título y los cambios."""
+    catalogo = _catalogo_base()
+    paquete = {"escenas": [{"nombre": "Plano", "duracion_s": 5, "resolucion": "1080p",
+                            "start_image": True}]}
+    sugerencias = cat.sugerencias_por_proyecto({"Manifiesto": {"estado": "activo"}},
+                                               {"Manifiesto": paquete}, catalogo)
+    texto = cat.formatear_modelos_y_creditos(sugerencias, [{"detalle": "Modelo nuevo: X"}])
+    assert texto.startswith("Modelos y créditos")
+    assert "para Manifiesto/Plano conviene" in texto
+    assert "Modelo nuevo: X" in texto
+
+
+# ---------------------------------------------------------------------------
+# 4. Actualización semanal: catálogo actual, anterior y semilla
+# ---------------------------------------------------------------------------
+
+def test_actualizar_catalogo_escribe_actual_y_anterior():
+    """Guarda el nuevo catálogo y deja el anterior en catalogo_anterior.json."""
     with tempfile.TemporaryDirectory() as tmpdir:
-        HOME_FAKE = Path(tmpdir)
-        mod.HOME = HOME_FAKE
-        mod.CATALOGO_PATH = HOME_FAKE / "catalogo.json"
-
-        # No existe el archivo, debería devolver defaults
-        catálogo = mod._cargar_catálogo()
-        assert "modelos" in catálogo
-        assert "imagen" in catálogo["modelos"]
-        assert "video" in catálogo["modelos"]
-        assert "audio" in catálogo["modelos"]
-        assert len(catálogo["modelos"]["imagen"]) > 0
-
-
-def test_model_list():
-    """model list --json por tipo devuelve modelos de la categoría indicada."""
-    import higgsfield_catalogo as mod
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        HOME_FAKE = Path(tmpdir)
-        mod.HOME = HOME_FAKE
-        mod.CATALOGO_PATH = HOME_FAKE / "catalogo.json"
-
-        # Escribir un catálogo personalizado
-        catálogo = {
-            "version": "1.0.0",
-            "modelos": {
-                "imagen": [
-                    {"id": "test-img-1", "nombre": "Test Image 1", "categoria": "imagen", "calidad": 8, "costo": 2},
-                ],
-                "video": [],
-            },
-            "ultima_actualizacion": None,
-            "novedades": [],
-            "historial_semanas": [],
-        }
-        catálogo_path = HOME_FAKE / "catalogo.json"
-        with open(catálogo_path, "w", encoding="utf-8") as f:
-            json.dump(catálogo, f, indent=2, ensure_ascii=False)
-
-        resultado = mod._model_list("imagen")
-        assert len(resultado) == 1
-        assert resultado[0]["id"] == "test-img-1"
-        assert resultado[0]["nombre"] == "Test Image 1"
-
-
-def test_model_list_tipo_vacio():
-    """model list con tipo que no existe devuelve lista vacía."""
-    import higgsfield_catalogo as mod
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        HOME_FAKE = Path(tmpdir)
-        mod.HOME = HOME_FAKE
-        mod.CATALOGO_PATH = HOME_FAKE / "catalogo.json"
-
-        catálogo = {
-            "version": "1.0.0",
-            "modelos": {
-                "imagen": [],
-            },
-            "ultima_actualizacion": None,
-            "novedades": [],
-            "historial_semanas": [],
-        }
-        catálogo_path = HOME_FAKE / "catalogo.json"
-        with open(catálogo_path, "w", encoding="utf-8") as f:
-            json.dump(catálogo, f, indent=2, ensure_ascii=False)
-
-        resultado = mod._model_list("audio")
-        assert resultado == []
-
-
-def test_model_get():
-    """model get devuelve el modelo con el ID indicado."""
-    import higgsfield_catalogo as mod
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        HOME_FAKE = Path(tmpdir)
-        mod.HOME = HOME_FAKE
-        mod.CATALOGO_PATH = HOME_FAKE / "catalogo.json"
-
-        catálogo = {
-            "version": "1.0.0",
-            "modelos": {
-                "imagen": [
-                    {"id": "hf-img-1", "nombre": "HF Image 1", "categoria": "imagen", "calidad": 7, "costo": 1},
-                ],
-            },
-            "ultima_actualizacion": None,
-            "novedades": [],
-            "historial_semanas": [],
-        }
-        catálogo_path = HOME_FAKE / "catalogo.json"
-        with open(catálogo_path, "w", encoding="utf-8") as f:
-            json.dump(catálogo, f, indent=2, ensure_ascii=False)
-
-        resultado = mod._model_get("hf-img-1")
-        assert resultado["id"] == "hf-img-1"
-        assert resultado["nombre"] == "HF Image 1"
-
-
-def test_model_get_no_existente():
-    """model get con ID inexistente devuelve None."""
-    import higgsfield_catalogo as mod
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        HOME_FAKE = Path(tmpdir)
-        mod.HOME = HOME_FAKE
-        mod.CATALOGO_PATH = HOME_FAKE / "catalogo.json"
-
-        catálogo = {
-            "version": "1.0.0",
-            "modelos": {
-                "imagen": [],
-            },
-            "ultima_actualizacion": None,
-            "novedades": [],
-            "historial_semanas": [],
-        }
-        catálogo_path = HOME_FAKE / "catalogo.json"
-        with open(catálogo_path, "w", encoding="utf-8") as f:
-            json.dump(catálogo, f, indent=2, ensure_ascii=False)
-
-        resultado = mod._model_get("id-inexistente")
-        assert resultado is None
-
-
-def test_preset_list():
-    """preset list devuelve todos los presets del catálogo."""
-    import higgsfield_catalogo as mod
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        HOME_FAKE = Path(tmpdir)
-        mod.HOME = HOME_FAKE
-        mod.CATALOGO_PATH = HOME_FAKE / "catalogo.json"
-
-        catálogo = {
-            "version": "1.0.0",
-            "presets": [
-                {"id": "p1", "nombre": "Primer preset"},
-                {"id": "p2", "nombre": "Segundo preset"},
-            ],
-            "modelos": {"imagen": []},
-            "ultima_actualizacion": None,
-            "novedades": [],
-            "historial_semanas": [],
-        }
-        catálogo_path = HOME_FAKE / "catalogo.json"
-        with open(catálogo_path, "w", encoding="utf-8") as f:
-            json.dump(catálogo, f, indent=2, ensure_ascii=False)
-
-        resultado = mod._preset_list()
-        assert len(resultado) == 2
-
-
-def test_workflow_list():
-    """workflow list devuelve todos los workflows del catálogo."""
-    import higgsfield_catalogo as mod
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        HOME_FAKE = Path(tmpdir)
-        mod.HOME = HOME_FAKE
-        mod.CATALOGO_PATH = HOME_FAKE / "catalogo.json"
-
-        catálogo = {
-            "version": "1.0.0",
-            "workflows": [
-                {"id": "wf1", "nombre": "Workflow 1"},
-            ],
-            "modelos": {"imagen": []},
-            "ultima_actualizacion": None,
-            "novedades": [],
-            "historial_semanas": [],
-        }
-        catálogo_path = HOME_FAKE / "catalogo.json"
-        with open(catálogo_path, "w", encoding="utf-8") as f:
-            json.dump(catálogo, f, indent=2, ensure_ascii=False)
-
-        resultado = mod._workflow_list()
-        assert len(resultado) == 1
-        assert resultado[0]["id"] == "wf1"
-
-
-def test_generate_cost():
-    """generate cost devuelve el coste estimado para una pieza y modelo."""
-    import higgsfield_catalogo as mod
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        HOME_FAKE = Path(tmpdir)
-        mod.HOME = HOME_FAKE
-        mod.CATALOGO_PATH = HOME_FAKE / "catalogo.json"
-
-        catálogo = {
-            "version": "1.0.0",
-            "costos_estimar": {
-                "video_5s": {"modelo": "hf-vid-lite", "costo": 1, "tiempo": "5 min"},
-            },
-            "modelos": {"imagen": [], "video": [], "audio": []},
-            "ultima_actualizacion": None,
-            "novedades": [],
-            "historial_semanas": [],
-        }
-        catálogo_path = HOME_FAKE / "catalogo.json"
-        with open(catálogo_path, "w", encoding="utf-8") as f:
-            json.dump(catálogo, f, indent=2, ensure_ascii=False)
-
-        resultado = mod._generate_cost("video_5s", "hf-vid-lite", 5)
-        assert resultado["costo_base"] == 1
-        assert resultado["costo_estimado"] == 5
-        assert resultado["tiempo_min"] == 5
-
-
-def test_mejor_opcion_dentro_presupuesto():
-    """mejor_opcion devuelve el modelo con mejor calidad/costo dentro del presupuesto."""
-    import higgsfield_catalogo as mod
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        HOME_FAKE = Path(tmpdir)
-        mod.HOME = HOME_FAKE
-        mod.CATALOGO_PATH = HOME_FAKE / "catalogo.json"
-
-        catálogo = {
-            "version": "1.0.0",
-            "modelos": {
-                "imagen": [
-                    {"id": "hf-img-1", "nombre": "Basic", "categoria": "imagen", "calidad": 5, "costo": 1},
-                    {"id": "hf-img-2", "nombre": "Premium", "categoria": "imagen", "calidad": 9, "costo": 5},
-                    {"id": "hf-img-3", "nombre": "Ultra", "categoria": "imagen", "calidad": 8, "costo": 3},
-                ],
-            },
-            "ultima_actualizacion": None,
-            "novedades": [],
-            "historial_semanas": [],
-        }
-        catálogo_path = HOME_FAKE / "catalogo.json"
-        with open(catálogo_path, "w", encoding="utf-8") as f:
-            json.dump(catálogo, f, indent=2, ensure_ascii=False)
-
-        # Presupuesto 3: solo Basic (costo 1) y Ultra (costo 3) caben
-        # Basic: calidad/costo = 5/1 = 5
-        # Ultra: calidad/costo = 8/3 ≈ 2.67
-        # Mejor es Basic
-        resultado = mod.mejor_opcion("imagen", 3)
-        assert resultado is not None
-        assert resultado["id"] == "hf-img-1"
-
-
-def test_mejor_opcion_sobre_presupuesto():
-    """mejor_opcion devuelve None cuando ningún modelo cabe en el presupuesto."""
-    import higgsfield_catalogo as mod
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        HOME_FAKE = Path(tmpdir)
-        mod.HOME = HOME_FAKE
-        mod.CATALOGO_PATH = HOME_FAKE / "catalogo.json"
-
-        catálogo = {
-            "version": "1.0.0",
-            "modelos": {
-                "imagen": [
-                    {"id": "hf-img-1", "nombre": "Very expensive", "categoria": "imagen", "calidad": 10, "costo": 100},
-                ],
-            },
-            "ultima_actualizacion": None,
-            "novedades": [],
-            "historial_semanas": [],
-        }
-        catálogo_path = HOME_FAKE / "catalogo.json"
-        with open(catálogo_path, "w", encoding="utf-8") as f:
-            json.dump(catálogo, f, indent=2, ensure_ascii=False)
-
-        # Presupuesto de 5, pero el modelo cuesta 100
-        resultado = mod.mejor_opcion("imagen", 5)
-        assert resultado is None
-
-
-def test_mejor_opcion_audio():
-    """mejor_opcion funciona para tipo audio."""
-    import higgsfield_catalogo as mod
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        HOME_FAKE = Path(tmpdir)
-        mod.HOME = HOME_FAKE
-        mod.CATALOGO_PATH = HOME_FAKE / "catalogo.json"
-
-        catálogo = {
-            "version": "1.0.0",
-            "modelos": {
-                "audio": [
-                    {"id": "hf-aud-1", "nombre": "Audio Basic", "categoria": "audio", "calidad": 6, "costo": 1},
-                    {"id": "hf-aud-2", "nombre": "Audio Pro", "categoria": "audio", "calidad": 9, "costo": 4},
-                ],
-            },
-            "ultima_actualizacion": None,
-            "novedades": [],
-            "historial_semanas": [],
-        }
-        catálogo_path = HOME_FAKE / "catalogo.json"
-        with open(catálogo_path, "w", encoding="utf-8") as f:
-            json.dump(catálogo, f, indent=2, ensure_ascii=False)
-
-        # Presupuesto 3: Audio Basic (costo 1, ratio 6) y Audio Pro (costo 4, ratio 9/4=2.25)
-        # Mejor es Audio Basic
-        resultado = mod.mejor_opcion("audio", 3)
-        assert resultado is not None
-        assert resultado["id"] == "hf-aud-1"
-
-
-def test_detectar_novedades_modelo_nuevo():
-    """Detecta modelos nuevos frente a la semana anterior."""
-    import higgsfield_catalogo as mod
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        # Configurar rutas fake
-        mod.HOME = Path(tmpdir)
-        mod.CATALOGO_PATH = Path(tmpdir) / "catalogo.json"
-        mod.ANTERIOR_PATH = Path(tmpdir) / "catalogo_anterior.json"
-
-        # Catálogo actual tiene un modelo que el anterior no
-        catálogo_actual = {
-            "version": "1.0.0",
-            "modelos": {
-                "imagen": [
-                    {"id": "hf-img-nuevo", "nombre": "Nuevo Modelo", "categoria": "imagen", "calidad": 7, "costo": 2},
-                ],
-            },
-            "ultima_actualizacion": None,
-            "novedades": [],
-            "historial_semanas": [],
-        }
-
-        catálogo_anterior = {
-            "version": "1.0.0",
-            "modelos": {
-                "imagen": [
-                    {"id": "hf-img-antiguo", "nombre": "Antiguo Modelo", "categoria": "imagen", "calidad": 5, "costo": 1},
-                ],
-            },
-            "ultima_actualizacion": None,
-            "novedades": [],
-            "historial_semanas": [],
-        }
-
-        with open(mod.CATALOGO_PATH, "w", encoding="utf-8") as f:
-            json.dump(catálogo_actual, f, indent=2, ensure_ascii=False)
-        with open(mod.ANTERIOR_PATH, "w", encoding="utf-8") as f:
-            json.dump(catálogo_anterior, f, indent=2, ensure_ascii=False)
-
-        novedades = mod._detectar_novedades(catálogo_actual, catálogo_anterior)
-        assert len(novedades) >= 1
-        tipos = [n["tipo"] for n in novedades]
-        assert "modelo_nuevo" in tipos
-
-
-def test_detectar_novedades_costo_cambiado():
-    """Detecta cuando el costo de un modelo cambia."""
-    import higgsfield_catalogo as mod
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        mod.HOME = Path(tmpdir)
-        mod.CATALOGO_PATH = Path(tmpdir) / "catalogo.json"
-        mod.ANTERIOR_PATH = Path(tmpdir) / "catalogo_anterior.json"
-
-        catálogo_actual = {
-            "version": "1.0.0",
-            "modelos": {
-                "imagen": [
-                    {"id": "hf-img-changed", "nombre": "Cambiado", "categoria": "imagen", "calidad": 7, "costo": 3},
-                ],
-            },
-            "ultima_actualizacion": None,
-            "novedades": [],
-            "historial_semanas": [],
-        }
-
-        catálogo_anterior = {
-            "version": "1.0.0",
-            "modelos": {
-                "imagen": [
-                    {"id": "hf-img-changed", "nombre": "Cambiado", "categoria": "imagen", "calidad": 7, "costo": 1},
-                ],
-            },
-            "ultima_actualizacion": None,
-            "novedades": [],
-            "historial_semanas": [],
-        }
-
-        with open(mod.CATALOGO_PATH, "w", encoding="utf-8") as f:
-            json.dump(catálogo_actual, f, indent=2, ensure_ascii=False)
-        with open(mod.ANTERIOR_PATH, "w", encoding="utf-8") as f:
-            json.dump(catálogo_anterior, f, indent=2, ensure_ascii=False)
-
-        novedades = mod._detectar_novedades(catálogo_actual, catálogo_anterior)
-        tipos = [n["tipo"] for n in novedades]
-        assert "costo_cambiado" in tipos
-
-
-def test_mejor_opcion_con_historial():
-    """mejor_opcion considera el historial de aprobaciones HGF1113G."""
-    import higgsfield_catalogo as mod
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        HOME_FAKE = Path(tmpdir)
-        mod.HOME = HOME_FAKE
-        mod.CATALOGO_PATH = HOME_FAKE / "catalogo.json"
-
-        # Usamos la variable de entorno simulada para el historial
-        catálogo = {
-            "version": "1.0.0",
-            "modelos": {
-                "imagen": [
-                    {"id": "hf-img-1", "nombre": "Basic", "categoria": "imagen", "calidad": 5, "costo": 1},
-                    {"id": "hf-img-2", "nombre": "Premium", "categoria": "imagen", "calidad": 9, "costo": 5},
-                ],
-            },
-            "historial_semanas": [
-                {"mejor_opcion": "hf-img-1", "proyecto": "test", "aprobado": True},
-                {"mejor_opcion": "hf-img-1", "proyecto": "test2", "aprobado": False},
-            ],
-            "ultima_actualizacion": None,
-            "novedades": [],
-        }
-        catálogo_path = HOME_FAKE / "catalogo.json"
-        with open(catálogo_path, "w", encoding="utf-8") as f:
-            json.dump(catálogo, f, indent=2, ensure_ascii=False)
-
-        # Con presupuesto 5, Premium (calidad 9 / costo 5 = 1.8) vs Basic (5/1 = 5)
-        # Historial favorece hf-img-1, pero Basic tiene mejor ratio
-        # La lógica actual solo usa ratio, pero deberíamos verificar que histroy se tiene en cuenta
-        resultado = mod.mejor_opcion("imagen", 5)
-        assert resultado is not None
-        # Basic tiene ratio 5, Premium tiene ratio 1.8, así que Basic debería ganar
-        assert resultado["id"] == "hf-img-1"
-
-
-def test_actualizar_catálogo_semanal():
-    """actualiza el catálogo semanal y guarda el anterior."""
-    import higgsfield_catalogo as mod
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        mod.HOME = Path(tmpdir)
-        mod.CATALOGO_PATH = Path(tmpdir) / "catalogo.json"
-        mod.ANTERIOR_PATH = Path(tmpdir) / "catalogo_anterior.json"
-
-        catálogo_actual = {
-            "version": "1.0.0",
-            "modelos": {
-                "imagen": [
-                    {"id": "hf-img-1", "nombre": "Imagen 1", "categoria": "imagen", "calidad": 7, "costo": 2},
-                ],
-            },
-            "ultima_actualizacion": None,
-            "novedades": [],
-            "historial_semanas": [],
-        }
-
-        catálogo_anterior = {
-            "version": "1.0.0",
-            "modelos": {
-                "imagen": [
-                    {"id": "hf-img-1", "nombre": "Imagen 1", "categoria": "imagen", "calidad": 5, "costo": 1},
-                ],
-            },
-            "ultima_actualizacion": None,
-            "novedades": [],
-            "historial_semanas": [],
-        }
-
-        with open(mod.CATALOGO_PATH, "w", encoding="utf-8") as f:
-            json.dump(catálogo_actual, f, indent=2, ensure_ascii=False)
-        with open(mod.ANTERIOR_PATH, "w", encoding="utf-8") as f:
-            json.dump(catálogo_anterior, f, indent=2, ensure_ascii=False)
-
-        # Ejecutar actualización semanal
-        resultado, novedades = mod._actualizar_catálogo_semanal()
-
-        # Verificar que se guardó el actual como anterior
-        with open(mod.ANTERIOR_PATH, "r", encoding="utf-8") as f:
+        base = Path(tmpdir)
+        anterior = {"version": "2.0.0", "modelos": {"video": [_modelo("magi_2", "MAGI-2", 10.0)]}}
+        with open(base / "catalogo.json", "w", encoding="utf-8") as f:
+            json.dump(anterior, f, ensure_ascii=False)
+        nuevo, diferencias = cat.actualizar_catalogo(lanzar=LanzadorFalso(), base=base,
+                                                     ahora="2026-11-30T00:00:00")
+        assert (base / "catalogo.json").exists()
+        assert (base / "catalogo_anterior.json").exists()
+        with open(base / "catalogo_anterior.json", encoding="utf-8") as f:
             guardado = json.load(f)
-        assert guardado["modelos"]["imagen"][0]["id"] == "hf-img-1"
+        assert guardado["modelos"]["video"][0]["id"] == "magi_2"
+        assert any(d["tipo"] == "precio_cambiado" for d in diferencias)
+        assert nuevo["novedades"] == diferencias
 
-        # Verificar que hay novedades (el modelo cambió de costo 1 a 2)
-        assert len(novedades) >= 1
+
+def test_semilla_rellena_cuando_el_cli_falla():
+    """Si el CLI no responde, el catálogo usa la semilla de cotizaciones."""
+    with tempfile.TemporaryDirectory() as tmpdir:
+        base = Path(tmpdir)
+        semilla = {"modelos": {"video": [_modelo("magi_2", "MAGI-2", 12.5),
+                                         _modelo("seedance_2_0_mini", "Seedance 2.0 Mini", 5.0, "720p")]}}
+        with open(base / "cotizaciones-2026-11-29.json", "w", encoding="utf-8") as f:
+            json.dump(semilla, f, ensure_ascii=False)
+        catalogo = cat.refrescar_catalogo(lanzar=LanzadorFalso(fallar_todo=True), base=base)
+        magi = next(m for m in catalogo["modelos"]["video"] if m["id"] == "magi_2")
+        assert magi["cotizaciones"][0]["creditos"] == 12.5
+
+
+def test_nunca_lanza_generate_create():
+    """La actualización solo consulta modelos y costes; jamás genera."""
+    lanzador = LanzadorFalso()
+    cat.actualizar_catalogo(lanzar=lanzador, base=Path(tempfile.mkdtemp()))
+    for argv in lanzador.llamadas:
+        assert "create" not in argv
+        assert ("model" in argv and "list" in argv) or ("generate" in argv and "cost" in argv)
 
 
 if __name__ == "__main__":
