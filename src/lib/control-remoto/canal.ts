@@ -52,6 +52,68 @@ export function accionTrasLatido(motivo: string | null | undefined): AccionLatid
     return "seguir";
 }
 
+/** Origen mínimo que llega del transporte universal. */
+interface OrigenTransporte {
+    tipo: string;
+    enlaceId: string;
+    etiqueta: string;
+    syncDeviceId?: string;
+}
+
+/** Mensaje entrante mínimo para la función pura. */
+interface MensajeEntranteMinimo {
+    id: string;
+    canal: string;
+    cuerpo: unknown;
+    origen: OrigenTransporte;
+    at: number;
+}
+
+/** Orden abierta mínima para la función pura. */
+interface OrdenAbiertaMinima {
+    carga: {
+        de: string;
+        accion: { nombre: string; args: Record<string, unknown> };
+    };
+}
+
+/**
+ * Determina la neurona destino a la que enviar la respuesta de control.
+ * Prioridad:
+ * 1. neurona del controlador en `controladores` (ya aceptado: confianza plena)
+ * 2. neurona del controlador en `pendientes` (se presentó: declaró su neurona)
+ * 3. En "presentarse": neurona de los args (lo que el controlador declara ser)
+ * 4. syncDeviceId del origen del mensaje (quién lo mandó realmente por la red; fallback para desconocidos en otras acciones)
+ * 5. null si no se puede determinar
+ */
+export function destinoRespuestaControl(
+    mensaje: MensajeEntranteMinimo,
+    permiso: PermisoControl,
+    orden: OrdenAbiertaMinima,
+): string | null {
+    const huella = orden.carga.de;
+
+    // 1. Controlador ya aceptado (confianza plena)
+    const ctlAceptado = permiso.controladores.find((x) => x.huella === huella);
+    if (ctlAceptado) return ctlAceptado.neurona;
+
+    // 2. Controlador pendiente (se presentó y declaró su neurona)
+    const ctlPendiente = permiso.pendientes.find((x) => x.huella === huella);
+    if (ctlPendiente) return ctlPendiente.neurona;
+
+    // 3. En "presentarse", la neurona viene en los args (lo que declara el controlador)
+    if (orden.carga.accion.nombre === "presentarse") {
+        const neuronaArgs = orden.carga.accion.args.neurona;
+        if (typeof neuronaArgs === "string" && neuronaArgs) return neuronaArgs;
+    }
+
+    // 4. Origen real del mensaje (fallback para controladores desconocidos en otras acciones)
+    if (mensaje.origen.syncDeviceId) return mensaje.origen.syncDeviceId;
+
+    // 5. No se puede determinar
+    return null;
+}
+
 // ── permiso guardado en ESTE aparato ─────────────────────────────────────────────────────────
 
 export function leerPermisoLocal(): PermisoControl {
@@ -221,11 +283,9 @@ export async function iniciarCanalControl(): Promise<void> {
             const { respuesta: r, kr, orden } = await puerta.recibirSellado(cuerpo);
             const o = leerOrden(orden);
             if (!o || !kr) return; // en claro, sello roto o sin forma: no se contesta (ya quedó en el registro)
-            // Se contesta a la neurona fijada por el dueño (o a la que se presenta): nunca a quien diga el sobre.
+            // Se contesta a la neurona fijada por el dueño, o a la que se presenta, o al origen real del mensaje (fallback para desconocidos).
             const p = leerPermisoLocal();
-            const ctl = [...p.controladores, ...p.pendientes].find((x) => x.huella === o.carga.de);
-            const a = o.carga.accion.args;
-            const destino = ctl?.neurona ?? (o.carga.accion.nombre === "presentarse" && typeof a.neurona === "string" ? a.neurona : null);
+            const destino = destinoRespuestaControl(m, p, o);
             if (!destino) return;
             const sellada = await sellarRespuesta(r, kr);
             if (sellada) await t.enviarMensaje({ neuronDeviceId: destino }, CANAL_CONTROL, sellada).catch(() => undefined);
@@ -358,11 +418,26 @@ export async function mandarOrden(para: string, nombre: string, args: Args = {},
     }
 }
 
-/** Pide al otro aparato que su dueño acepte este (queda «pendiente» allí; no concede nada). */
-export async function presentarmeA(para: string, nombre: string, aparato?: string): Promise<RespuestaOrden> {
-    const { spkiDelAparato } = await import("@/lib/chats-genesis/firma-aparato");
-    const spki = await spkiDelAparato();
-    if (!spki) return { tipo: "respuesta", nonce: "", ok: false, motivo: "sin-aparato" };
+/** Pide al otro aparato que su dueño acepte este (queda «pendiente» allí; no concede nada).
+ * Si se pasa `nombreAparato` y `cuenta` y el primer intento da «sin-aparato», crea la clave y reintenta una sola vez. */
+export async function presentarmeA(
+    para: string,
+    nombre: string,
+    aparato?: string,
+    opts?: { nombreAparato?: string; cuenta?: string }
+): Promise<RespuestaOrden> {
+    const { spkiDelAparato, crearClaveAparato } = await import("@/lib/chats-genesis/firma-aparato");
+    let spki = await spkiDelAparato();
+    if (!spki) {
+        // Sin clave: si se proveyeron los datos para crearla, intentar una sola vez
+        if (opts?.nombreAparato && opts?.cuenta) {
+            await crearClaveAparato(opts.nombreAparato, opts.cuenta);
+            spki = await spkiDelAparato();
+            if (!spki) return { tipo: "respuesta", nonce: "", ok: false, motivo: "sin-aparato" };
+        } else {
+            return { tipo: "respuesta", nonce: "", ok: false, motivo: "sin-aparato" };
+        }
+    }
     const args: Record<string, unknown> = { spki, nombre, neurona: await neuronaPropia() };
     if (typeof aparato === "string" && aparato) args.aparato = aparato;
     const r = await mandarOrden(para, "presentarse", args);
