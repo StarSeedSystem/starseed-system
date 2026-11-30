@@ -370,8 +370,9 @@ class TestNadaSaleALaRedEnPruebas(unittest.TestCase):
 
     def test_sh_local_sigue_funcionando(self):
         with tempfile.TemporaryDirectory() as tmpdir:
-            rc, out, _ = DP.Medios(dir_estado=tmpdir).sh(["git", "rev-parse", "--is-inside-work-tree"])
-            self.assertEqual((rc, out), (0, "true"))
+            # Sin git: la puerta de publicación corre en un árbol exportado que no es un repositorio.
+            rc, out, _ = DP.Medios(dir_estado=tmpdir).sh([sys.executable, "-c", "print('vivo')"])
+            self.assertEqual((rc, out), (0, "vivo"))
 
 
 if __name__ == "__main__":
