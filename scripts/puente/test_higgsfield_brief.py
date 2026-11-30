@@ -588,8 +588,11 @@ class TestGeneradorPropuestasCalidad:
         raiz, base = tmp_path / "repo", tmp_path / "paquetes"
         raiz.mkdir()
         base.mkdir()
+        registro = tmp_path / "ordenes.txt"
+        monkeypatch.setenv("HGF_FAKE_REGISTRO", str(registro))
         cli = tmp_path / "higgsfield"
-        cli.write_text('#!/bin/sh\necho "no se debe cotizar"\n', encoding="utf-8")
+        cli.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$HGF_FAKE_REGISTRO"\n'
+                       'echo "no se debe cotizar" >&2\nexit 99\n', encoding="utf-8")
         cli.chmod(0o755)
         propuestas = _generar(raiz, cli, base, ["sistema-diseno"])
         assert len(propuestas) == 1
@@ -599,6 +602,7 @@ class TestGeneradorPropuestasCalidad:
         assert p["comando"] == []
         assert "Guion profesional" in p["pieza"]
         assert p["siguiente_etapa"] == "1"
+        assert not registro.exists()
 
     def test_con_paquete_aprobado_cotiza_y_no_lanza_create(self, tmp_path, monkeypatch):
         raiz, base = tmp_path / "repo", tmp_path / "paquetes"

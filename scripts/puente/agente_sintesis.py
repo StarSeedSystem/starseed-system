@@ -458,8 +458,8 @@ def _generar_propuestas_higgsfield(raiz: str, fecha: str, ahora=None, *, cli: st
                     numero, nombre = HB.siguiente_paso(paquete)
                     propuesta = _propuesta_sin_gasto(
                         pid, fecha, proyecto, numero, nombre,
-                        "`generate cost` no devolvió créditos para %s; sin cotización no se propone gasto" %
-                        argv[3] if len(argv) > 3 else "la orden")
+                         "`generate cost` no devolvió créditos para %s; sin cotización no se propone gasto" %
+                         (argv[3] if len(argv) > 3 else "la orden"))
                 else:
                     propuesta = {"id": pid, "proyecto": proyecto, "pieza": etiqueta,
                                  "modelo": plan["job_type"], "comando": [cli] + orden[1:],
