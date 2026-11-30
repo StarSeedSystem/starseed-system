@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { useQuantumOrbParams } from "./QuantumOrbParamsProvider";
+import type { QuantumOrbParams } from "@/lib/aurora/quantum-orb-theme";
 
 const PARAM_LABELS: Record<keyof QuantumOrbParams, string> = {
   turbulence: "Turbulencia",
@@ -25,7 +26,7 @@ export function QuantumOrbParamsDisplay({ className, compact = false }: { classN
   if (compact) {
     return (
       <div className={cn("flex flex-wrap items-center gap-1.5 text-[10px]", className)} aria-label="Parámetros de la orbe cuántica">
-        {(Object.keys(params) as Array<keyof QuantumOrbParams>).map((key) => (
+        {(Object.keys(params) as (keyof QuantumOrbParams)[]).map((key) => (
           <span key={key} className={cn("flex items-center gap-1", PARAM_COLORS[key])} title={PARAM_LABELS[key]}>
             <span className="font-mono">{Math.round(params[key] * 100)}%</span>
           </span>
@@ -36,7 +37,7 @@ export function QuantumOrbParamsDisplay({ className, compact = false }: { classN
 
   return (
     <div className={cn("space-y-2", className)} aria-label="Vector visual de la orbe cuántica">
-      {(Object.keys(params) as Array<keyof QuantumOrbParams>).map((key) => {
+      {(Object.keys(params) as (keyof QuantumOrbParams)[]).map((key) => {
         const value = params[key];
         const pct = Math.round(value * 100);
         return (
