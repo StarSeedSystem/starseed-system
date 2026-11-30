@@ -83,6 +83,67 @@ def normalizar_medios(medios, ahora, latido_max_s=90, avance_max_s=300):
     return salida
 
 
+def _medios_con_arriendo(arriendos, ahora):
+    """Ids de los medios con algún arriendo sin vencer, aunque su latido calle."""
+    protegidos = set()
+    for arriendo in (arriendos or {}).values():
+        if not isinstance(arriendo, dict):
+            continue
+        try:
+            if float(arriendo.get("vence", 0)) > ahora:
+                protegidos.add(arriendo.get("medio"))
+        except (TypeError, ValueError):
+            continue
+    return protegidos
+
+
+def medios_para_la_foto(medios, arriendos, ahora, ventana_s=3600):
+    """Filtra los medios que viajan en el latido: los que sirven a quien mira la foto.
+
+    (ENJ1129A) El latido mandaba TODOS los medios del registro —2.388, casi todos muertos—
+    y eso llenó la base de Supabase. Se queda lo utilizable, lo que tiene un arriendo sin
+    vencer y lo que se cayó dentro de `ventana_s`, para que una caída reciente se vea.
+    Devuelve los medios visibles y cuántos se omitieron, sin mutar la entrada.
+    """
+    protegidos = _medios_con_arriendo(arriendos, ahora)
+    visibles = []
+    for medio_id, medio in (medios or {}).items():
+        estado = medio.get("estado")
+        if estado in ESTADOS_UTILIZABLES or medio_id in protegidos:
+            visibles.append(medio)
+            continue
+        try:
+            edad = ahora - float(medio.get("latido", 0))
+        except (TypeError, ValueError):
+            edad = float("inf")
+        if estado == "desconectado" and edad <= ventana_s:
+            visibles.append(medio)
+    total = len(medios or {})
+    return {"medios": visibles, "mediosOmitidos": total - len(visibles)}
+
+
+def podar_medios(datos, ahora, max_edad_s=7 * 24 * 3600):
+    """Quita del registro los medios sin arriendo cuyo último latido supera `max_edad_s`.
+
+    (ENJ1129A) Cada proceso se apuntaba como `motor:origen:entorno:pid` y se quedaba para
+    siempre. Muta `datos["medios"]` en memoria y devuelve cuántos quitó; no toca los arriendos.
+    """
+    medios_actuales = (datos or {}).get("medios") or {}
+    protegidos = _medios_con_arriendo((datos or {}).get("arriendos") or {}, ahora)
+    quitados = 0
+    for medio_id in list(medios_actuales):
+        if medio_id in protegidos:
+            continue
+        try:
+            edad = ahora - float((medios_actuales.get(medio_id) or {}).get("latido", 0))
+        except (TypeError, ValueError):
+            edad = float("inf")
+        if edad > max_edad_s:
+            medios_actuales.pop(medio_id, None)
+            quitados += 1
+    return quitados
+
+
 def arriendo_vigente(arriendo, medios, ahora, latido_max_s=90, avance_max_s=300):
     """Un arriendo solo protege la tarea si no venció y su medio sigue sano."""
     if not isinstance(arriendo, dict):
