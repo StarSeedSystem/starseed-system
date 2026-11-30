@@ -165,7 +165,8 @@ pub fn respuesta_inicio(ancho: u32, alto: u32, hay_cuadro: bool) -> Value {
 /// Lo que `pantalla-iniciar` espera al primer cuadro antes de contestar. Lo normal son décimas (Mac, Linux con MIT-SHM): así
 /// se contesta «lista» con el tamaño real, o el fallo con su motivo, como siempre. Pasado esto se contesta «iniciandose» y el
 /// hilo sigue: quien controla nunca se queda sin respuesta (su orden caduca a los 15 s).
-pub const ESPERA_PRIMER_CUADRO_MS: u64 = 2_500;
+/// VID1130F: reducido a 2000ms para cumplir el objetivo de primer cuadro ≤ 2s en red local.
+pub const ESPERA_PRIMER_CUADRO_MS: u64 = 2_000;
 /// Intentos del primer cuadro antes de decir que no se puede capturar.
 const INTENTOS_PRIMER_CUADRO: u32 = 3;
 

@@ -152,6 +152,11 @@ export function planPorCamino(camino: "directo" | "capa" | "sin-determinar", niv
     return { nivel: nivelPedido, pausaMs: 0 };
 }
 
+/** CTL1124E: ¿Se descarta el cuadro viejo? Sí cuando el anterior aún no salió y ya hay uno nuevo listo. */
+export function descartarCuadroViejo(pendiente: boolean, nuevoListo: boolean): boolean {
+    return pendiente && nuevoListo;
+}
+
 /** `control-fuente ... via=webrtc|malla enlace=<medio> cuadros-s=N` */
 export function lineaVia(p: { via: "webrtc" | "malla"; enlace: string | null; cuadrosS: number | null; causa?: string; kbps?: number | null; nivel?: number }): string {
     const n = (v: number | null | undefined) => (v === null || v === undefined || !Number.isFinite(v) ? "sin-medir" : String(Math.round(v * 10) / 10));

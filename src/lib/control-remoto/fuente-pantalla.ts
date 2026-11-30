@@ -96,6 +96,39 @@ export function esModoMalla(sistemaOperativo: string, hayWebRtc: boolean): boole
     return sistemaOperativo === "linux" && !hayWebRtc;
 }
 
+/** Resultado de la sonda de GStreamer (VP8 por WebRTC). */
+export interface SondaGstreamer {
+    gstreamer: boolean;
+    vp8_webrtc: boolean;
+}
+
+/**
+ * Decide si usar modo malla (pedir cuadros por el canal de control) considerando la sonda de GStreamer.
+ * Si la sonda dice que GStreamer + VP8 WebRTC están disponibles, se prefiere el modo fluido
+ * (aunque el navegador no tenga RTCPeerConnection), y la malla es solo respaldo.
+ * Devuelve { malla: true/false, motivo: "razón" } para dejar escrito el motivo exacto al caer al respaldo.
+ */
+export function decidirModoMalla(
+    sistemaOperativo: string,
+    hayWebRtc: boolean,
+    sonda: SondaGstreamer | null
+): { malla: boolean; motivo: string } {
+    // macOS y otros: nunca malla (usan WebRTC nativo o xcap directo)
+    if (sistemaOperativo !== "linux") {
+        return { malla: false, motivo: "so-no-linux" };
+    }
+    // Linux con WebRTC en el navegador: modo fluido nativo
+    if (hayWebRtc) {
+        return { malla: false, motivo: "webrtc-disponible" };
+    }
+    // Linux sin WebRTC en el navegador: si la sonda dice que GStreamer+VP8 sí, fluido por GStreamer
+    if (sonda && sonda.gstreamer && sonda.vp8_webrtc) {
+        return { malla: false, motivo: "gstreamer-vp8-disponible" };
+    }
+    // Linux sin WebRTC y sin GStreamer+VP8: respaldo por malla
+    return { malla: true, motivo: "sin-webrtc-y-sin-gstreamer-vp8" };
+}
+
 /** CTL1124C: tiempo de gracia (ms) antes de exigir malla en Linux sin WebRTC. */
 export const GRACIA_MALLA_MS = 30_000;
 

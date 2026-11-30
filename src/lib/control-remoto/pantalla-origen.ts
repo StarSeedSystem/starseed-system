@@ -21,7 +21,7 @@ import { RelojEstable } from "@/lib/llamadas/reloj-estable";
 import { VigiaFondo, esperarCon, type MedidasFondo } from "./vigia-fondo";
 import { CUADROS_POR_MEDIDA, RITMO_INICIAL, capacidadFps, descartarCuadroViejo, mediaCoste, siguienteRitmo, type EstadoRitmo } from "./ritmo-pantalla";
 import { MAX_CUADRO_BYTES, PARTE_CUADRO_DIRECTO, PARTE_CUADRO_MAX, nivelDe, partirCuadro, type ParteCuadro } from "./cuadro-malla";
-import { ESPERA_FLUIDA_MS, SONDEO_FLUIDA_MS, debePedirFluida, fuenteActivaDe, proyeccionConcedida, type FuenteReal, esModoMalla, GRACIA_MALLA_MS, VIGENCIA_MALLA_MS, debeAvisarPantallaFluida, estadoCuadros, lineaProyeccionNoAceptada, lineaSinCuadros, FUENTE_DEFECTO } from "./fuente-pantalla";
+import { ESPERA_FLUIDA_MS, SONDEO_FLUIDA_MS, debePedirFluida, fuenteActivaDe, proyeccionConcedida, type FuenteReal, esModoMalla, GRACIA_MALLA_MS, VIGENCIA_MALLA_MS, debeAvisarPantallaFluida, estadoCuadros, lineaProyeccionNoAceptada, lineaSinCuadros, FUENTE_DEFECTO, decidirModoMalla, type SondaGstreamer } from "./fuente-pantalla";
 import { marcarOcupado } from "@/lib/actualizaciones/momento-navegador";
 import { añadirCuadro, añadirAcuse, actualizarMedio, calcularMetricas, EstadoCalidad, lineaRegistro, marcarRegistro, tocaRegistro, type AcuseOrden, type CuadroRecibido, type MetricasCalidad, type TipoMedio, INTERVALO_REGISTRO_MS } from "./calidad";
 import { instantaneaMedio } from "./medio-estado";
@@ -179,6 +179,10 @@ interface Activa {
     intCalidad?: ReturnType<typeof setInterval>;
     /** CTL1124C: si ya se registró el paso a modo malla (para no repetir). */
     mallaModoLogado: boolean;
+    /** VID1130F: resultado de la sonda de GStreamer (VP8 WebRTC) y decisión de modo. */
+    sondaGstreamer?: SondaGstreamer;
+    modoMallaDecidido?: boolean;
+    motivoModoMalla?: string;
 }
 
 function esObjeto(x: unknown): x is Record<string, unknown> {
@@ -360,6 +364,27 @@ export class OrigenPantalla {
         if (!pedida && debePedirFluida(fuente, this.fluidaPedidas.get(a.token) ?? 0, false)) void this.buscarFluida(a, false);
         const capacidades = await inv("control_capacidades").catch(() => null);
         const webrtc = this.d.hayWebRtc ? this.d.hayWebRtc() : typeof RTCPeerConnection === "function";
+        // VID1130F: obtener resultado de la sonda de GStreamer (VP8 WebRTC) para decidir modo fluido vs malla
+        let sonda: SondaGstreamer | null = null;
+        const so = this.d.sistemaOperativo ? this.d.sistemaOperativo() : "desconocido";
+        if (so === "linux") {
+            const estadoGst = await inv("webrtc_linux_estado").catch(() => null);
+            if (estadoGst && typeof estadoGst === "object") {
+                const g = estadoGst as { gstreamer?: unknown; vp8_webrtc?: unknown; faltan?: unknown };
+                if (g.gstreamer === true && g.vp8_webrtc === true) {
+                    sonda = { gstreamer: true, vp8_webrtc: true };
+                }
+            }
+        }
+        const { malla, motivo } = decidirModoMalla(so, webrtc, sonda);
+        a.sondaGstreamer = sonda ?? undefined;
+        a.modoMallaDecidido = malla;
+        a.motivoModoMalla = motivo;
+        if (malla) {
+            this.d.anotar(`control-pantalla modo=malla so=${so} webrtc=${webrtc ? "si" : "no"} gstreamer=${sonda?.gstreamer ? "si" : "no"} vp8_webrtc=${sonda?.vp8_webrtc ? "si" : "no"} motivo=${motivo}`);
+        } else {
+            this.d.anotar(`control-pantalla modo=fluido so=${so} webrtc=${webrtc ? "si" : "no"} gstreamer=${sonda?.gstreamer ? "si" : "no"} vp8_webrtc=${sonda?.vp8_webrtc ? "si" : "no"} motivo=${motivo}`);
+        }
         return {
             ok: true,
             fuente,
@@ -373,6 +398,8 @@ export class OrigenPantalla {
             ...(r.estado === "iniciandose" ? { estado: "iniciandose" as const } : {}),
             webrtc,
             capacidades: esObjeto(capacidades) ? capacidades : null,
+            modo: malla ? "malla" : "fluido",
+            motivo_modo: motivo,
         };
     }
 
@@ -546,33 +573,24 @@ export class OrigenPantalla {
                         await this.pararToken(a.token, "sesion-cerrada");
                         continue;
                     }
-                    const hayWebRtc = this.d.hayWebRtc ? this.d.hayWebRtc() : typeof RTCPeerConnection === "function";
+                    // VID1130F: usar la decisión de modo ya tomada al iniciar (con sonda GStreamer)
+                    const modoMallaEfectivo = a.modoMallaDecidido === true;
                     const so = this.d.sistemaOperativo ? this.d.sistemaOperativo() : "desconocido";
-                    const modoMalla = esModoMalla(so, hayWebRtc);
-                    const linuxSinOferta = so === "linux" && !a.peer && ahora - a.inicio > GRACIA_MALLA_MS;
-                    const modoMallaEfectivo = modoMalla || linuxSinOferta;
+                    const linuxSinOferta = so === "linux" && !a.modoMallaDecidido && !a.peer && ahora - a.inicio > GRACIA_MALLA_MS;
                     if (!a.peer) {
-                        if (modoMallaEfectivo) {
+                        if (modoMallaEfectivo || linuxSinOferta) {
                             if (!a.mallaModoLogado) {
-                                this.d.anotar(`control-pantalla modo=malla so=${so} webrtc=${hayWebRtc ? "si" : "no"} gracia-ms=${GRACIA_MALLA_MS} vigencia-ms=${VIGENCIA_MALLA_MS}${linuxSinOferta && !modoMalla ? " (sin-oferta)" : ""}`);
+                                const motivo = a.motivoModoMalla ?? (linuxSinOferta ? "sin-oferta" : "desconocido");
+                                this.d.anotar(`control-pantalla modo=malla so=${so} webrtc=no gstreamer=${a.sondaGstreamer?.gstreamer ? "si" : "no"} vp8_webrtc=${a.sondaGstreamer?.vp8_webrtc ? "si" : "no"} gracia-ms=${GRACIA_MALLA_MS} vigencia-ms=${VIGENCIA_MALLA_MS} motivo=${motivo}${linuxSinOferta ? " (sin-oferta)" : ""}`);
                                 a.mallaModoLogado = true;
                             }
                             if (a.mallaHasta > 0 && ahora - a.inicio > GRACIA_MALLA_MS && ahora > a.mallaHasta) {
                                 await this.pararToken(a.token, "sin-malla");
                             }
-                        } else if (hayWebRtc) {
+                        } else {
+                            // modo fluido: esperar oferta WebRTC
                             if (ahora - a.inicio > ESPERA_OFERTA_MS && ahora > a.mallaHasta) {
                                 await this.pararToken(a.token, "sin-oferta");
-                            }
-                        } else {
-                            if (a.mallaHasta > 0) {
-                                if (ahora - a.inicio > ESPERA_OFERTA_MS && ahora > a.mallaHasta) {
-                                    await this.pararToken(a.token, "sin-malla");
-                                }
-                            } else {
-                                if (ahora - a.inicio > ESPERA_OFERTA_MS && ahora > a.mallaHasta) {
-                                    await this.pararToken(a.token, "sin-oferta");
-                                }
                             }
                         }
                     }
@@ -693,7 +711,9 @@ export class OrigenPantalla {
 
     /**
      * CTL1118M · la pantalla por la malla. Parte 0: si hay un cuadro más nuevo que `desde`, lo congela (con el nivel pedido: más pequeño si el enlace da poco)
-     * y contesta su parte 0; si no, `{ nuevo: false }`. Partes 1..n-1: las del cuadro congelado (`num` tiene que casar). Nada se guarda: se suelta al llegar el siguiente.
+     * y contesta su parte 0; si no, `{ nuevo: false }`. Partes 1..n-1: las del cuadro congelado (`num` tiene que casar).
+     * VID1130F: si el cuadro cambió (llegó uno nuevo por el empuje), NO se rechaza con "cuadro-cambiado";
+     * se devuelve directamente el cuadro nuevo (parte 0) para evitar una vuelta perdida y acercar la entrega a la captura (≥5 fps en red local).
      */
     private async cuadro(s: SesionViva, args: Args): Promise<unknown> {
         const a = this.activas.get(s.token);
@@ -702,12 +722,15 @@ export class OrigenPantalla {
         const pide = Number(args.pide);
         if (pide > 0) {
             // CTL1124E: si el cuadro congelado ya no es el último (llegó uno nuevo por el empuje), se descarta el viejo:
-            // el que manda tendrá que volver a pedir la parte 0 con el número nuevo en vez de completar un cuadro atrasado.
             const e = a.envio;
             const u = this.ultimoCompartido ?? a.ultimo;
             if (e && u && descartarCuadroViejo(true, u.numero > e.num)) a.envio = null;
             const e2 = a.envio;
-            if (!e2 || e2.num !== Number(args.num) || !e2.partes[pide]) throw new Error("cuadro-cambiado");
+            // VID1130F: si el cuadro cambió, no fallar; devolver el cuadro nuevo (parte 0) con su número real
+            if (!e2 || e2.num !== Number(args.num) || !e2.partes[pide]) {
+                // El cuadro solicitado ya no es el actual: devolver parte 0 del cuadro nuevo
+                return this.cuadro(s, { ...args, pide: 0 });
+            }
             return { ...e2.partes[pide] };
         }
         const u = this.ultimoCompartido ?? a.ultimo;
