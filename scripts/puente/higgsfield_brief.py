@@ -15,7 +15,10 @@ Aprendizaje: guarda en ~/.starseed/produccion/higgsfield/biblioteca.json cada pr
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
+import shlex
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -324,6 +327,160 @@ class BriefHiggsfield:
             tokens_usados=data.get("tokens_usados", {}),
             patrones_aplicados=data.get("patrones_aplicados", []),
         )
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# ÓRDENES REALES, COTIZACIÓN Y PUERTA DEL PAQUETE (HGF1129C)
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Las etapas del flujo profesional §4 que abren la puerta del gasto.
+ETAPAS_QUE_ABREN_GASTO = (1, 2, 3, 4, 5)
+PASOS_FLUJO = (
+    (0, "Idea y tesis", "00 Guion"),
+    (1, "Guion profesional", "00 Guion"),
+    (2, "Storyboard", "01 Storyboard"),
+    (3, "Plan de escenas", "02 Escenas"),
+    (4, "Bocetos en Blender local", "03 Bocetos Blender"),
+    (5, "Referencias y assets", "04 Referencias, 05 Assets"),
+    (6, "Aprobación del paquete", "paquete.json"),
+    (7, "Generación en Higgsfield", "06 Higgsfield"),
+    (8, "Montaje y finales", "07 Montaje y finales"),
+)
+
+
+def _argv(comando: Any) -> list[str]:
+    """PURA: argv normalizado, venga la orden en lista o en cadena."""
+    if isinstance(comando, str):
+        return shlex.split(comando)
+    return [str(x) for x in (comando or [])]
+
+
+def comando_create(job_type: str, prompt: str, duracion: int | float,
+                   resolucion: str | None = None, imagen: str | None = None) -> list[str]:
+    """PURA: orden con la sintaxis real del CLI.
+
+    `higgsfield generate create <job_type> --prompt … --duration N
+    [--resolution …] [--image <fotograma>]`. Nunca se ejecuta aquí.
+    """
+    comando = ["higgsfield", "generate", "create", str(job_type),
+               "--prompt", str(prompt), "--duration", str(int(duracion))]
+    if resolucion:
+        comando += ["--resolution", str(resolucion)]
+    if imagen:
+        comando += ["--image", str(imagen)]
+    return comando
+
+
+def comando_es_create(comando: Any) -> bool:
+    """PURA: True solo si la orden usa `generate create` (no la sintaxis vieja)."""
+    argv = _argv(comando)
+    return len(argv) >= 4 and argv[0].endswith("higgsfield") and argv[1:3] == ["generate", "create"]
+
+
+def sha256_orden(comando: Any) -> str:
+    """PURA: sha256 del argv normalizado; cambiar un argumento cambia la huella."""
+    crudo = json.dumps(_argv(comando), ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(crudo.encode("utf-8")).hexdigest()
+
+
+def clave_orden(propuesta: dict) -> tuple[str, str, str]:
+    """PURA: identidad (proyecto, pieza, sha256 de la orden) para no repetir."""
+    p = propuesta or {}
+    comando = p.get("comando")
+    if not _argv(comando) and (p.get("siguiente_paso") or p.get("etapa") is not None):
+        comando = ["flujo", str(p.get("etapa")), str(p.get("siguiente_paso") or "")]
+    return (
+        str(p.get("proyecto") or "").strip(),
+        " ".join(str(p.get("pieza") or "").split()),
+        sha256_orden(comando),
+    )
+
+
+def ya_propuesta(propuesta: dict, existentes: list[dict]) -> bool:
+    """PURA: True si la misma pieza y la misma orden ya están propuestas, aprobadas o rechazadas."""
+    clave = clave_orden(propuesta)
+    return any(isinstance(e, dict) and clave_orden(e) == clave for e in existentes or [])
+
+
+def cotizacion_comando(comando: Any) -> list[str]:
+    """PURA: la misma orden como `generate cost … --json` (no gasta).
+
+    `cost` no recibe la imagen, así que `--image` y su valor se quitan.
+    """
+    if not comando_es_create(comando):
+        return []
+    coste = _argv(comando)
+    coste[2] = "cost"
+    limpio: list[str] = []
+    saltar = False
+    for token in coste:
+        if saltar:
+            saltar = False
+            continue
+        if token in ("--image", "-i"):
+            saltar = True
+            continue
+        limpio.append(token)
+    if "--json" not in limpio:
+        limpio.append("--json")
+    return limpio
+
+
+def credito_de_salida(salida: Any) -> float | None:
+    """PURA: créditos de la salida JSON de `generate cost`; None si no se puede leer."""
+    texto = str(salida or "").strip()
+    if not texto:
+        return None
+    datos: Any = None
+    try:
+        datos = json.loads(texto)
+    except ValueError:
+        coincidencia = re.search(r"\{.*\}", texto, re.S)
+        if coincidencia:
+            try:
+                datos = json.loads(coincidencia.group(0))
+            except ValueError:
+                return None
+    if not isinstance(datos, dict):
+        return None
+    for clave in ("credits", "creditos", "costo_estimado"):
+        if clave in datos:
+            try:
+                return float(datos[clave])
+            except (TypeError, ValueError):
+                return None
+    return None
+
+
+def etapas_aprobadas_1_5(paquete: dict) -> bool:
+    """PURA: la puerta del §4; solo las etapas 1 a 5 aprobadas abren el gasto."""
+    etapas = (paquete or {}).get("etapas") if isinstance(paquete, dict) else None
+    if not isinstance(etapas, dict):
+        return False
+    for numero in ETAPAS_QUE_ABREN_GASTO:
+        info = etapas.get(str(numero)) or etapas.get(numero)
+        if not isinstance(info, dict):
+            return False
+        if str(info.get("estado") or "").strip().lower() != "aprobado":
+            return False
+    return True
+
+
+def siguiente_paso_flujo(paquete: dict) -> dict[str, Any]:
+    """PURA: el primer paso del flujo sin aprobar; no gasta créditos."""
+    aprobadas: set[int] = set()
+    etapas = (paquete or {}).get("etapas") if isinstance(paquete, dict) else None
+    if isinstance(etapas, dict):
+        for numero, info in etapas.items():
+            if not str(numero).isdigit() or not isinstance(info, dict):
+                continue
+            if str(info.get("estado") or "").strip().lower() == "aprobado":
+                aprobadas.add(int(numero))
+    for numero, nombre, carpeta in PASOS_FLUJO:
+        if numero not in aprobadas:
+            return {"etapa": numero, "nombre": nombre, "carpeta": carpeta, "gasta": False}
+    return {"etapa": 8, "nombre": "Montaje y finales", "carpeta": "07 Montaje y finales",
+            "gasta": False}
 
 
 # ──────────────────────────────────────────────────────────────────────────────
