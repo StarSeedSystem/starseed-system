@@ -120,18 +120,42 @@ def _cola_archivada(linea, ruta, raiz):
     return _lista_de_tareas(raiz, DESTINO_HIGIENE + "cola-" + nombre)
 
 
+def _tareas_de(datos):
+    """Las tareas de una cola, sea cual sea su forma. (2026-11-30, MND1130)
+
+    Una cola del enjambre puede ser una LISTA JSON de tareas (`[{"id": ...}]`) o un
+    DICT con las tareas dentro (`{"ola": ..., "tareas": [{"id": ...}]}`). Las dos
+    formas las leen bien el propio enjambre (`starseed-enjambre.py`) y `higiene_colas`;
+    aqui solo se aceptaba la lista, y una cola con la forma de dict quedaba clasificada
+    como AJENA para siempre. Consecuencia real: `higiene_colas` archiva la cola en
+    `colas-fuente/` y la borra de `olas/`; el guardia veia el borrado, no lo reconocia
+    como propio, y el enjambre NO ARRANCABA — con 6 tareas ya integradas y pendientes.
+
+    Devuelve la lista de tareas o None si la forma no se entiende.
+    """
+    if isinstance(datos, list):
+        return datos
+    if isinstance(datos, dict):
+        interior = datos.get("tareas")
+        if isinstance(interior, list):
+            return interior
+    return None
+
+
 def _lista_de_tareas(raiz, ruta):
-    """La cola sigue siendo una lista JSON de tareas con `id`. Si no se puede leer o ya no lo
-    es, es AJENA: el lado seguro es no tocar lo que no se entiende."""
+    """La cola sigue siendo una lista de tareas con `id` (en forma de lista o de dict
+    con `tareas`). Si no se puede leer o ya no lo es, es AJENA: el lado seguro es no
+    tocar lo que no se entiende."""
     try:
         with open(os.path.join(raiz, ruta), encoding="utf-8") as f:
             datos = json.load(f)
     except (OSError, ValueError):
         return False
+    tareas = _tareas_de(datos)
     return (
-        isinstance(datos, list)
-        and bool(datos)
-        and all(isinstance(t, dict) and t.get("id") for t in datos)
+        tareas is not None
+        and bool(tareas)
+        and all(isinstance(t, dict) and t.get("id") for t in tareas)
     )
 
 

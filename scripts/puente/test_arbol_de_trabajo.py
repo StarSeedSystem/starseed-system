@@ -145,6 +145,32 @@ class TestColasVersionadas(unittest.TestCase):
         mias, _estorbo, ajenas = clasificar(" M " + self.ART, raiz=self.raiz)
         self.assertEqual((mias, ajenas), ([], [self.ART]))
 
+    def test_una_cola_archivada_con_forma_de_dict_es_propia(self):
+        """(2026-11-30, MND1130) Una cola puede ser un dict `{"ola":..., "tareas":[...]}`.
+        `higiene_colas` la archiva en `colas-fuente/` y la borra de `olas/`; el guardia
+        debe reconocer ese borrado como PROPIO. Antes solo aceptaba la forma de lista:
+        la cola quedaba ajena para siempre y el enjambre no arrancaba."""
+        self.escribe(self.ART, '{"ola": "1118", "tareas": [{"id": "ALM1118N1"}]}')
+        mias, _estorbo, ajenas = clasificar(" M " + self.ART, raiz=self.raiz)
+        self.assertEqual((mias, ajenas), ([self.ART], []))
+
+    def test_una_cola_archivada_borrada_con_forma_de_dict_es_propia(self):
+        """El caso real de MND1130: la cola ya no está en `olas/` (borrada por
+        `higiene_colas`) y su copia vive en `colas-fuente/`, con forma de dict."""
+        self.escribe("starseed_memory_root/colas-fuente/cola-artcraft-1025.json",
+                     '{"ola": "1118", "tareas": [{"id": "ALM1118N1"}]}')
+        os.remove(os.path.join(self.raiz, self.ART))
+        mias, _estorbo, ajenas = clasificar(" D " + self.ART, raiz=self.raiz)
+        self.assertEqual((mias, ajenas), ([self.ART], []))
+
+    def test_una_cola_archivada_con_forma_desconocida_sigue_siendo_ajena(self):
+        """La puerta se cierra por lo que NO se entiende: sin `id` en las tareas, ajena."""
+        self.escribe("starseed_memory_root/colas-fuente/cola-artcraft-1025.json",
+                     '{"ola": "1118", "tareas": [{"titulo": "sin id"}]}')
+        os.remove(os.path.join(self.raiz, self.ART))
+        _m, _e, ajenas = clasificar(" D " + self.ART, raiz=self.raiz)
+        self.assertEqual(ajenas, [self.ART])
+
     def test_una_cola_que_ya_no_es_lista_de_tareas_es_ajena(self):
         for texto in ('{"id": "X"}', '[{"titulo": "sin id"}]', "[]", "[1, 2]"):
             with self.subTest(texto=texto):
