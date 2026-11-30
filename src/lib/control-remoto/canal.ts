@@ -52,6 +52,73 @@ export function accionTrasLatido(motivo: string | null | undefined): AccionLatid
     return "seguir";
 }
 
+/** A quién se contesta una orden. Basta UNA identidad que algún enlace alcance (`DestinoTransporte`). */
+export interface DestinoDeRespuesta {
+    neuronDeviceId?: string;
+    syncDeviceId?: string;
+}
+
+/**
+ * CTL1129R: el camino de vuelta de una respuesta, en un solo sitio.
+ *
+ * Antes la respuesta solo se sabía mandar a la neurona de un controlador YA aceptado (`ctl.neurona`). Si la orden era
+ * un «abrir-sesion» de un aparato que todavía no estaba aceptado, la puerta contestaba «no-autorizado» pero la
+ * respuesta se quedaba sin destino: el controlador esperaba hasta agotar el plazo y decía «sin-respuesta», aunque el
+ * otro aparato sí había contestado. Ahora, cuando no hay controlador aceptado, se contesta a la neurona que declaró la
+ * orden («presentarse») o al aparato del que vino el mensaje (`origen.syncDeviceId`). La respuesta sigue sellada con la
+ * clave de un solo uso que trajo la orden, así que solo la puede leer quien la mandó; esto NO autoriza nada.
+ *
+ * `args.neurona` solo se usa como remitente en «presentarse» y «abrir-sesion»: en «llamar» es la neurona LLAMADA.
+ */
+export function destinoDeRespuesta(
+    accion: string,
+    args: Record<string, unknown>,
+    controlador: { neurona?: string } | null | undefined,
+    origen: { syncDeviceId?: string } | null | undefined,
+): DestinoDeRespuesta | null {
+    if (controlador?.neurona) return { neuronDeviceId: controlador.neurona };
+    const declarada = typeof args.neurona === "string" && /^[A-Za-z0-9-]{1,100}$/.test(args.neurona) ? args.neurona : null;
+    if (declarada && (accion === "presentarse" || accion === "abrir-sesion")) return { neuronDeviceId: declarada };
+    if (origen?.syncDeviceId) return { syncDeviceId: origen.syncDeviceId };
+    return null;
+}
+
+/**
+ * CTL1129R: la espera de una respuesta por su nonce. Al entregarla se resuelve UNA vez y se olvida el nonce; un motivo
+ * terminal (o cualquier respuesta) termina la espera al instante, sin esperar al plazo.
+ */
+export class BuzonRespuestas {
+    private esperando = new Map<string, { kr: Uint8Array; resolver: (r: RespuestaOrden) => void }>();
+
+    registrar(nonce: string, kr: Uint8Array, resolver: (r: RespuestaOrden) => void): void {
+        this.esperando.set(nonce, { kr, resolver });
+    }
+
+    clave(nonce: string): Uint8Array | null {
+        return this.esperando.get(nonce)?.kr ?? null;
+    }
+
+    entregar(nonce: string, r: RespuestaOrden): boolean {
+        const e = this.esperando.get(nonce);
+        if (!e) return false;
+        this.esperando.delete(nonce);
+        e.resolver(r);
+        return true;
+    }
+
+    olvidar(nonce: string): boolean {
+        return this.esperando.delete(nonce);
+    }
+}
+
+export type PasoDePresentacion = "presentar" | "crear-y-presentar" | "sin-aparato";
+
+/** CTL1129R: sin clave propia se crea UNA vez y se reintenta; si vuelve a faltar, el motivo sale tal cual. */
+export function pasoDePresentacion(spki: string | null | undefined, yaSeCreo: boolean): PasoDePresentacion {
+    if (spki) return "presentar";
+    return yaSeCreo ? "sin-aparato" : "crear-y-presentar";
+}
+
 // ── permiso guardado en ESTE aparato ─────────────────────────────────────────────────────────
 
 export function leerPermisoLocal(): PermisoControl {
@@ -141,7 +208,7 @@ let quitarOyente: (() => void) | null = null;
 let quitarParada: (() => void) | null = null; // ORD1114Q
 let quitarVigia: (() => void) | null = null; // ORD1114Q
 /** nonce → (clave de respuesta, quién la espera). Solo se acepta la respuesta sellada con esa clave. */
-const esperando = new Map<string, { kr: Uint8Array; resolver: (r: RespuestaOrden) => void }>();
+const buzon = new BuzonRespuestas();
 
 /** La puerta de este aparato (para la banda: sesión activa y revocar). */
 export function puertaControl(): PuertaControl | null {
@@ -205,12 +272,11 @@ export async function iniciarCanalControl(): Promise<void> {
     quitarOyente = t.alRecibirMensaje(CANAL_CONTROL, (m) => {
         const cuerpo = m.cuerpo;
         if (esRespuestaSellada(cuerpo)) {
-            const e = esperando.get(cuerpo.n);
-            if (!e) return;
-            void abrirRespuesta(cuerpo, e.kr, cuerpo.n).then((r) => {
+            const kr = buzon.clave(cuerpo.n);
+            if (!kr) return;
+            void abrirRespuesta(cuerpo, kr, cuerpo.n).then((r) => {
                 if (!r) return; // manipulada o de otra clave: se ignora (la espera acaba en «sin-respuesta»)
-                esperando.delete(cuerpo.n);
-                e.resolver(r);
+                buzon.entregar(cuerpo.n, r);
             });
             return;
         }
@@ -221,14 +287,14 @@ export async function iniciarCanalControl(): Promise<void> {
             const { respuesta: r, kr, orden } = await puerta.recibirSellado(cuerpo);
             const o = leerOrden(orden);
             if (!o || !kr) return; // en claro, sello roto o sin forma: no se contesta (ya quedó en el registro)
-            // Se contesta a la neurona fijada por el dueño (o a la que se presenta): nunca a quien diga el sobre.
+            // CTL1129R: se contesta a la neurona fijada por el dueño, a la que se presenta o, si aún no está aceptado,
+            // al aparato del que vino la orden. Antes se quedaba sin destino y el controlador decía «sin-respuesta».
             const p = leerPermisoLocal();
             const ctl = [...p.controladores, ...p.pendientes].find((x) => x.huella === o.carga.de);
-            const a = o.carga.accion.args;
-            const destino = ctl?.neurona ?? (o.carga.accion.nombre === "presentarse" && typeof a.neurona === "string" ? a.neurona : null);
+            const destino = destinoDeRespuesta(o.carga.accion.nombre, o.carga.accion.args, ctl, m.origen);
             if (!destino) return;
             const sellada = await sellarRespuesta(r, kr);
-            if (sellada) await t.enviarMensaje({ neuronDeviceId: destino }, CANAL_CONTROL, sellada).catch(() => undefined);
+            if (sellada) await t.enviarMensaje(destino, CANAL_CONTROL, sellada).catch(() => undefined);
         })();
     });
 }
@@ -339,20 +405,20 @@ export async function mandarOrden(para: string, nombre: string, args: Args = {},
         const sellado = await sellarOrden(sobre, pub, encryptEnvelopeFor);
         if (!sellado) return { tipo: "respuesta", nonce: n, ok: false, motivo: "sin-clave-cifrado" };
         const respuesta = new Promise<RespuestaOrden>((resolver) => {
-            esperando.set(n, { kr: sellado.kr, resolver });
+            buzon.registrar(n, sellado.kr, resolver);
             setTimeout(() => {
-                if (esperando.delete(n)) resolver({ tipo: "respuesta", nonce: n, ok: false, motivo: "sin-respuesta" });
+                if (buzon.olvidar(n)) resolver({ tipo: "respuesta", nonce: n, ok: false, motivo: "sin-respuesta" });
             }, o.esperaMs ?? ESPERA_RESPUESTA_MS);
         });
         const t = await import("@/lib/malla/transporte-universal");
         const env = await (await import("./medio-estado")).enviarOrdenPorMedio(t, para, CANAL_CONTROL, sellado.mensaje); // CTL1117B: por el medio elegido
         if (!env.ok) {
-            esperando.delete(n);
+            buzon.olvidar(n);
             return { tipo: "respuesta", nonce: n, ok: false, motivo: env.motivo === "medio-no-disponible" ? "medio-no-disponible" : "sin-enlace" };
         }
         return await respuesta;
     } catch (e) {
-        esperando.delete(n);
+        buzon.olvidar(n);
         const codigo = (e as { codigo?: string })?.codigo;
         return { tipo: "respuesta", nonce: n, ok: false, motivo: typeof codigo === "string" ? codigo : "fallo" };
     }
@@ -360,8 +426,26 @@ export async function mandarOrden(para: string, nombre: string, args: Args = {},
 
 /** Pide al otro aparato que su dueño acepte este (queda «pendiente» allí; no concede nada). */
 export async function presentarmeA(para: string, nombre: string, aparato?: string): Promise<RespuestaOrden> {
-    const { spkiDelAparato } = await import("@/lib/chats-genesis/firma-aparato");
-    const spki = await spkiDelAparato();
+    const firma = await import("@/lib/chats-genesis/firma-aparato");
+    let spki = await firma.spkiDelAparato();
+    let yaSeCreo = false;
+    if (pasoDePresentacion(spki, yaSeCreo) === "crear-y-presentar") {
+        // CTL1129R: sin clave no hay nada que presentar. Se crea UNA vez (nunca se sustituye una emparejada) y se
+        // reintenta presentarse; si aun así no hay clave, el motivo «sin-aparato» sale tal cual.
+        const cuenta = await refrescarCuenta();
+        if (!cuenta) return { tipo: "respuesta", nonce: "", ok: false, motivo: "sin-aparato" };
+        const nombreAparato = (await firma.aparatoLocal().catch(() => null))?.nombre ?? nombre;
+        try {
+            await firma.crearClaveAparato(nombreAparato, cuenta);
+        } catch {
+            /* puede que ya exista una clave nativa: se vuelve a leer */
+        }
+        yaSeCreo = true;
+        spki = await firma.spkiDelAparato();
+        if (pasoDePresentacion(spki, yaSeCreo) === "sin-aparato") {
+            return { tipo: "respuesta", nonce: "", ok: false, motivo: "sin-aparato" };
+        }
+    }
     if (!spki) return { tipo: "respuesta", nonce: "", ok: false, motivo: "sin-aparato" };
     const args: Record<string, unknown> = { spki, nombre, neurona: await neuronaPropia() };
     if (typeof aparato === "string" && aparato) args.aparato = aparato;
