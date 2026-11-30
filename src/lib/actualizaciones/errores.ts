@@ -98,7 +98,7 @@ export function formatearErrorActualizacion(crudo: unknown, versionInstalada: st
   if (d.codigo === "sin-plataforma") {
     return {
       tipo: "ámbar",
-      texto: `Esta versión de prueba aún no tiene paquete para tu sistema; sigues en la ${versionInstalada}. Vuelve a comprobar más tarde.`,
+      texto: `Esta versión todavía no tiene archivo para tu sistema; sigues en la ${versionInstalada}, que funciona. Se volverá a mirar sola.`,
     };
   }
   return { tipo: "rojo", texto: d.texto };

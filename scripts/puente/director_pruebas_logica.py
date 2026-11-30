@@ -29,8 +29,8 @@ MAX_PETICIONES_ESTADO = 12
 MAX_ULTIMAS = 8
 MAX_PASADA = 20                  # peticiones que se atienden como mucho en una pasada
 CADA_S = 60
-TERMINALES = ("publicada", "fallo", "cancelada")
-VIVAS = ("en-cola", "compilando", "publicando")
+TERMINALES = ("publicada", "fallo", "cancelada", "publicada-a-medias")
+VIVAS = ("en-cola", "compilando", "publicando", "reintentando-parcial")
 
 _ID = re.compile(r"^[a-z0-9][a-z0-9-]{2,39}$")
 _QUIEN = re.compile(r"^[a-z0-9][a-z0-9_.-]{0,39}$")
@@ -235,8 +235,10 @@ def _publicando(jobs):
 
 
 def evaluar_run(run, jobs, manifiestos, version, ahora, publicado_por_director):
-    """PURA. Estado de un run → {estado, plataformas, fallo, hacer} con hacer = None | 'publicar-manifiestos'.
-    `manifiestos` = {'escritorio': versión|None, 'android': versión|None}."""
+    """PURA. Estado de un run → {estado, plataformas, fallo, hacer, parcial} con hacer = None | 'publicar-manifiestos' | 'reintentar-parcial'.
+    `manifiestos` = {'escritorio': versión|None, 'android': versión|None}.
+    (MAN1130P) Detecta publicación parcial: run success pero faltan plataformas pedidas (p.ej. macOS cancelado por falta de runner).
+    """
     plataformas = plataformas_de_jobs(jobs)
     fallidos = [p for p in plataformas if p["estado"] == "fallo"]
     fallo = {"job": fallidos[0]["detalle"], "paso": None} if fallidos else None
@@ -248,30 +250,75 @@ def evaluar_run(run, jobs, manifiestos, version, ahora, publicado_por_director):
             est = "publicando" if _publicando(jobs) else "compilando"
         if fallo and est != "publicando":
             pass  # un job ya rojo con otros corriendo: sigue compilando; se dirá al terminar
-        return {"estado": est, "plataformas": plataformas, "fallo": fallo, "hacer": None}
+        return {"estado": est, "plataformas": plataformas, "fallo": fallo, "hacer": None, "parcial": None}
     if concl == "cancelled":
-        return {"estado": "cancelada", "plataformas": plataformas, "fallo": None, "hacer": None}
+        return {"estado": "cancelada", "plataformas": plataformas, "fallo": None, "hacer": None, "parcial": None}
     ok_esc = manifiestos.get("escritorio") == version
     ok_and = manifiestos.get("android") == version
     algun_escritorio = any(p["estado"] in ("compilada", "publicada") for p in plataformas if p["id"] != "android")
     terminado_t = de_iso(run.get("updatedAt"))
+
+    # (MAN1130P) Detectar plataformas que se pidieron pero NO corrieron (canceladas por "no runner assigned")
+    # vs las que fallaron de verdad. Buscar en jobs crudos.
+    plataformas_pedidas = {"macos", "windows", "linux", "android"}
+    plataformas_que_corrieron = set()
+    plataformas_canceladas_sin_runner = set()
+    for j in jobs or []:
+        if not isinstance(j, dict):
+            continue
+        nombre = (j.get("name") or "").lower()
+        conclusion = j.get("conclusion")
+        if "os · macos" in nombre or "os · ubuntu" in nombre or "os · windows" in nombre:
+            if "os · macos" in nombre:
+                plataformas_que_corrieron.add("macos")
+            elif "os · ubuntu" in nombre:
+                plataformas_que_corrieron.add("linux")
+            elif "os · windows" in nombre:
+                plataformas_que_corrieron.add("windows")
+        elif "android" in nombre and "os ·" in nombre:
+            plataformas_que_corrieron.add("android")
+        # Detectar cancelación por falta de runner (GitHub: "The job was not acquired by Runner...")
+        if conclusion == "cancelled" and ("os · macos" in nombre or "os · ubuntu" in nombre or "os · windows" in nombre):
+            if "os · macos" in nombre:
+                plataformas_canceladas_sin_runner.add("macos")
+            elif "os · ubuntu" in nombre:
+                plataformas_canceladas_sin_runner.add("linux")
+            elif "os · windows" in nombre:
+                plataformas_canceladas_sin_runner.add("windows")
+
+    faltantes_pedidas = plataformas_pedidas - plataformas_que_corrieron
+    # Solo considerar "parcial" si al menos una plataforma corrió bien y las que faltan fueron canceladas sin runner
+    es_parcial = False
+    parcial_info = None
+    if faltantes_pedidas and algun_escritorio and concl == "success":
+        # Verificar que las faltantes son por "no runner" y no fallos de compilación
+        if plataformas_canceladas_sin_runner & faltantes_pedidas:
+            es_parcial = True
+            faltan_str = ", ".join(sorted(plataformas_canceladas_sin_runner & faltantes_pedidas))
+            parcial_info = "falta %s (GitHub no asignó máquina)" % faltan_str
+
     if not ok_esc and algun_escritorio and not publicado_por_director and terminado_t is not None \
             and ahora - terminado_t >= GRACIA_MANIFIESTO_S:
-        return {"estado": "publicando", "plataformas": plataformas, "fallo": fallo, "hacer": "publicar-manifiestos"}
+        return {"estado": "publicando", "plataformas": plataformas, "fallo": fallo, "hacer": "publicar-manifiestos", "parcial": parcial_info}
     if concl == "success" and ok_esc and ok_and:
         for p in plataformas:
             if p["estado"] == "compilada":
                 p["estado"] = "publicada"
-        return {"estado": "publicada", "plataformas": plataformas, "fallo": None, "hacer": None}
+        if es_parcial:
+            return {"estado": "publicada-a-medias", "plataformas": plataformas, "fallo": None, "hacer": None, "parcial": parcial_info}
+        return {"estado": "publicada", "plataformas": plataformas, "fallo": None, "hacer": None, "parcial": None}
     if concl == "success" and not (ok_esc and ok_and):
         # terminó bien pero los manifiestos aún no son de esta versión: si no hay nada más que hacer, es un fallo
         if (not algun_escritorio or publicado_por_director) and (terminado_t is None or ahora - terminado_t >= GRACIA_MANIFIESTO_S):
             faltan = [n for n, ok in (("latest-prueba.json", ok_esc), ("latest-prueba-android.json", ok_and)) if not ok]
             return {"estado": "fallo", "plataformas": plataformas,
-                    "fallo": {"job": None, "paso": "el run terminó bien pero %s no sirve %s" % (" y ".join(faltan), version)}, "hacer": None}
-        return {"estado": "publicando", "plataformas": plataformas, "fallo": None, "hacer": None}
+                    "fallo": {"job": None, "paso": "el run terminó bien pero %s no sirve %s" % (" y ".join(faltan), version)}, "hacer": None, "parcial": parcial_info}
+        return {"estado": "publicando", "plataformas": plataformas, "fallo": None, "hacer": None, "parcial": parcial_info}
+    if concl == "success" and es_parcial:
+        # Run success pero publicación parcial
+        return {"estado": "publicada-a-medias", "plataformas": plataformas, "fallo": None, "hacer": "reintentar-parcial", "parcial": parcial_info}
     return {"estado": "fallo", "plataformas": plataformas,
-            "fallo": fallo or {"job": None, "paso": "el run terminó con «%s»" % (concl or "sin resultado")}, "hacer": None}
+            "fallo": fallo or {"job": None, "paso": "el run terminó con «%s»" % (concl or "sin resultado")}, "hacer": None, "parcial": parcial_info}
 
 
 # ── decisiones sobre «compilar» ─────────────────────────────────────────────────────────────────────────────────
@@ -373,6 +420,11 @@ def texto_aviso(en_curso):
         plat = ", ".join(p["id"] for p in en_curso.get("plataformas", []) if p["estado"] == "publicada") or "todas"
         return ("La versión %s está publicada en el canal de pruebas (%s). Las apps de prueba la encuentran en «Buscar actualización».%s"
                 % (v, plat, (" Run: %s" % url) if url else ""))
+    if en_curso["estado"] == "publicada-a-medias":
+        plat_ok = ", ".join(p["id"] for p in en_curso.get("plataformas", []) if p["estado"] == "publicada") or "ninguna"
+        parcial = en_curso.get("parcial") or "plataforma desconocida"
+        return ("La versión %s se publicó A MEDIAS en el canal de pruebas (%s). %s. La dirección reintentará la pierna faltante una vez.%s"
+                % (v, plat_ok, parcial, (" Run: %s" % url) if url else ""))
     if en_curso["estado"] == "cancelada":
         return "La compilación de %s se canceló.%s" % (v, (" Run: %s" % url) if url else "")
     f = en_curso.get("fallo") or {}

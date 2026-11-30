@@ -158,7 +158,11 @@ jobs:
           ANTERIOR=$(gh release download canal-pruebas -R "$GITHUB_REPOSITORY" -p latest-prueba-android.json -O - 2>/dev/null \
             | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).versionCode||""))}catch{}})' || true)
           echo "versionCode anterior: ${ANTERIOR:-ninguno}"
-          node native/scripts/canal-pruebas.mjs plan --conf native/src-tauri/tauri.conf.json --ejecucion "$GITHUB_RUN_NUMBER" ${ANTERIOR:+--anterior "$ANTERIOR"} | tee -a "$GITHUB_OUTPUT"
+          # (MAN1130P) La versión de prueba se basa en la última PUBLICADA + 1, no en el número de ejecución de GitHub.
+          ULTIMA_PUBLICADA=$(gh release download canal-pruebas -R "$GITHUB_REPOSITORY" -p latest-prueba.json -O - 2>/dev/null \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{process.stdout.write(String(JSON.parse(s).version||""))}catch{}})' || true)
+          echo "última publicada: ${ULTIMA_PUBLICADA:-ninguna}"
+          node native/scripts/canal-pruebas.mjs plan --conf native/src-tauri/tauri.conf.json --ejecucion "$GITHUB_RUN_NUMBER" ${ANTERIOR:+--anterior "$ANTERIOR"} ${ULTIMA_PUBLICADA:+--ultima-publicada "$ULTIMA_PUBLICADA"} | tee -a "$GITHUB_OUTPUT"
       - name: Notas de esta prueba
         shell: bash
         env:
@@ -1164,6 +1168,19 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: canal-pruebas-notas
+      # (MAN1130P) Recopilar qué plataformas de escritorio realmente compilaron (no solo el resultado global del job matriz)
+      - name: Recopilar plataformas compiladas
+        id: plataformas
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Obtener los jobs de build-desktop para este run
+          JOBS=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100" --jq '.jobs[] | select(.name | startswith("os · ")) | {name: .name, conclusion: .conclusion}')
+          echo "$JOBS" | jq -s 'map(select(.conclusion == "success") | .name | sub("os · "; "")) | unique' > plataformas_ok.json
+          PLATS=$(cat plataformas_ok.json)
+          echo "plataformas=$PLATS" >> "$GITHUB_OUTPUT"
+          echo "Plataformas que compilaron OK: $PLATS"
       - name: Publicar latest-prueba.json y quitar lo de pruebas anteriores
         # bash explícito = pipefail: si el script falla, el paso sale en rojo aunque pase por tee.
         shell: bash
@@ -1173,4 +1190,5 @@ jobs:
           VERSION: ${{ needs.canal-pruebas-plan.outputs.version }}
           ESCRITORIO: ${{ needs.build-desktop.result }}
           ANDROID: ${{ needs.build-android.result }}
+          PLATAFORMAS_OK: ${{ steps.plataformas.outputs.plataformas }}
         run: node native/scripts/canal-pruebas.mjs publicar --notas-archivo notas-prueba.md | tee -a "$GITHUB_STEP_SUMMARY"

@@ -477,6 +477,28 @@ def _seguir(m, est, ahora):
     _entrada_comprobaciones(m, ec)
     manifiestos = m.manifiestos() if run.get("status") == "completed" else ec.get("manifiestos") or {}
     ev = D.evaluar_run(run, jobs, manifiestos, ec.get("version"), ahora, ec.get("publicado_por_director"))
+
+    # (MAN1130P) Manejar reintento parcial: reintentar SOLO los jobs fallidos una vez
+    if ev["hacer"] == "reintentar-parcial" and ec.get("version") and not ec.get("reintento_parcial_hecho"):
+        ec["reintento_parcial_hecho"] = True
+        ec["estado"] = "reintentando-parcial"
+        _guardar(m, est)
+        # Avisar al chat
+        try:
+            m.chat("La prueba %s se publicó a medias: %s. Reintentando solo los jobs fallidos…" % (ec["version"], ev.get("parcial", "plataforma desconocida")), ["telegram"], "aviso", tarea="prueba-%s" % ec.get("numero"))
+        except Exception:
+            pass
+        ok, msg = m.reintentar_run(ec["run_id"])
+        if not ok:
+            est["avisos"] = (est["avisos"] + ["reintento parcial falló: %s" % msg[:120]])[-3:]
+            ec["estado"] = "fallo"
+            ec["fallo"] = {"job": None, "paso": "reintento parcial falló: %s" % msg}
+            _cerrar(m, est, ec, ahora)
+            return
+        # El reintento arrancó: esperar a que termine en la siguiente pasada
+        ec["reintento_hasta"] = D.a_iso(ahora + 3600)  # dar 1 hora para el reintento
+        return
+
     if ev["hacer"] == "publicar-manifiestos" and ec.get("version"):
         esc = "success" if any(p["estado"] in ("compilada", "publicada") for p in ev["plataformas"] if p["id"] != "android") else "failure"
         andr = "success" if any(p["id"] == "android" and p["estado"] in ("compilada", "publicada") for p in ev["plataformas"]) else "failure"

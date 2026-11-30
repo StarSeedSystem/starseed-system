@@ -114,14 +114,45 @@ export function versionWix(base, ejecucion) {
   return `${s.mayor}.${s.menor}.${s.parche}.${Number(ejecucion) % 65536}`;
 }
 
+/** PURA. Extrae el número de prueba de una versión "x.y.z-prueba.N". Devuelve N o null. */
+export function extraerNumeroPrueba(version) {
+  const m = String(version ?? "").match(/-prueba\.(\d+)$/);
+  return m ? Number(m[1]) : null;
+}
+
+/** PURA. Calcula la siguiente versión de prueba basada en la última PUBLICADA + 1.
+ * Si no hay última publicada, usa la ejecución de GitHub como fallback (compatibilidad).
+ * @param {string} versionOficial - Versión base oficial (ej. "0.5.0")
+ * @param {number} ejecucion - Número de ejecución de GitHub (fallback)
+ * @param {string|null} ultimaPublicada - Última versión de prueba publicada (ej. "0.5.1-prueba.23")
+ * @returns {string} Nueva versión de prueba (ej. "0.5.1-prueba.24")
+ */
+export function siguienteVersionPrueba(versionOficial, ejecucion, ultimaPublicada) {
+  const base = baseDePrueba(versionOficial);
+  let siguienteNumero;
+  if (ultimaPublicada) {
+    const num = extraerNumeroPrueba(ultimaPublicada);
+    if (num !== null) {
+      siguienteNumero = num + 1;
+    } else {
+      // La última publicada no tiene formato de prueba, usar ejecución
+      siguienteNumero = ejecucion;
+    }
+  } else {
+    // No hay última publicada, usar ejecución de GitHub
+    siguienteNumero = ejecucion;
+  }
+  return `${base}-prueba.${siguienteNumero}`;
+}
+
 /** PURA. El plan de una prueba (lo que sale como outputs del job). */
-export function plan(versionOficial, ejecucion, anterior) {
+export function plan(versionOficial, ejecucion, anterior, ultimaPublicada) {
   const base = baseDePrueba(versionOficial);
   return {
-    version: versionDePrueba(versionOficial, ejecucion),
+    version: siguienteVersionPrueba(versionOficial, ejecucion, ultimaPublicada),
     base,
     codigo: codigoAndroidPrueba(base, anterior),
-    wix: versionWix(base, ejecucion),
+    wix: versionWix(base, siguienteVersionPrueba(versionOficial, ejecucion, ultimaPublicada)),
   };
 }
 
@@ -193,15 +224,19 @@ export function plataformasQueFaltan(platforms) {
  * nombre: así ninguna prueba posterior lo pisa), existe en la prerelease (`archivos`, si se pasa) y la firma del
  * manifiesto es la del `.sig` subido junto a él (`firmas`: nombre → contenido, si se pasa). Así el manifiesto y
  * el archivo al que apunta no pueden discrepar.
+ * (MAN1130P) Si una plataforma no se compiló en esta ejecución, se conserva su entrada del manifiesto anterior
+ * (con su versión, firma y URL originales, cuyos archivos NO se borran en la limpieza).
  * @param {any} latest
- * @param {{ version: string, notas?: string, archivos?: string[], firmas?: Record<string, string> }} opciones
+ * @param {{ version: string, notas?: string, archivos?: string[], firmas?: Record<string, string>, manifiestoAnterior?: any }} opciones
  */
-export function manifiestoEscritorio(latest, { version, notas, archivos, firmas }) {
+export function manifiestoEscritorio(latest, { version, notas, archivos, firmas, manifiestoAnterior }) {
   const faltan = [];
   if (!latest || typeof latest !== "object") return { faltan: ["no hay latest.json"], manifiesto: null };
   if (latest.version !== version && latest.version !== `v${version}`) faltan.push(`versión ${latest.version} ≠ ${version}`);
   const existentes = archivos ? new Set(archivos) : null;
   const platforms = {};
+
+  // Primero: plataformas que SÍ se compilaron en esta ejecución (desde latest.json de tauri-action)
   for (const [clave, p] of Object.entries(latest.platforms ?? {})) {
     if (!p || typeof p.signature !== "string" || !p.signature.trim() || typeof p.url !== "string") {
       faltan.push(`${clave}: sin firma o sin url`);
@@ -223,6 +258,26 @@ export function manifiestoEscritorio(latest, { version, notas, archivos, firmas 
     }
     platforms[clave] = { signature: p.signature, url: p.url };
   }
+
+  // Segundo (MAN1130P): conservar plataformas del manifiesto anterior que NO se compilieron esta vez
+  if (manifiestoAnterior && typeof manifiestoAnterior === "object" && manifiestoAnterior.platforms) {
+    for (const [clave, p] of Object.entries(manifiestoAnterior.platforms)) {
+      if (platforms[clave]) continue; // ya está en el nuevo (se compiló esta vez)
+      if (!p || typeof p.signature !== "string" || !p.signature.trim() || typeof p.url !== "string") {
+        faltan.push(`${clave}: entrada anterior inválida, se descarta`);
+        continue;
+      }
+      // Verificar que el archivo y su .sig siguen existiendo en la prerelease
+      const nombre = nombreDeUrl(p.url);
+      if (existentes && (!(existentes.has(nombre) && existentes.has(`${nombre}.sig`)))) {
+        faltan.push(`${clave}: archivo anterior ${nombre} o su .sig ya no están en la prerelease, se descarta`);
+        continue;
+      }
+      platforms[clave] = { signature: p.signature, url: p.url };
+      faltan.push(`${clave}: conservado del manifiesto anterior (${manifiestoAnterior.version || "versión desconocida"})`);
+    }
+  }
+
   if (!Object.keys(platforms).length) faltan.push("ninguna plataforma");
   return { faltan, manifiesto: { version, notes: String(notas ?? latest.notes ?? ""), pub_date: latest.pub_date ?? new Date().toISOString(), platforms } };
 }
@@ -304,12 +359,22 @@ export async function publicar(o) {
   let fallo = false;
 
   // 1) Escritorio: el latest.json de tauri-action pasa a latest-prueba.json (con las notas de la prueba).
+  // (MAN1130P) Primero leemos el manifiesto anterior para conservar plataformas no compiladas esta vez.
+  let manifiestoAnterior = null;
+  if (assets[MANIFIESTO_ESCRITORIO]) {
+    try {
+      manifiestoAnterior = JSON.parse(await contenido(REPO, assets[MANIFIESTO_ESCRITORIO]));
+    } catch {
+      manifiestoAnterior = null;
+    }
+  }
+
   if (assets["latest.json"]) {
     const latest = JSON.parse(await contenido(REPO, assets["latest.json"]));
     // Los .sig que hay en la prerelease, para comprobar que la firma del manifiesto es la del archivo subido.
     const firmas = {};
     for (const [n, a] of Object.entries(assets)) if (n.endsWith(".sig") && n.includes(VERSION)) firmas[n] = await contenido(REPO, a);
-    const { faltan, manifiesto } = manifiestoEscritorio(latest, { version: VERSION, notas, archivos: Object.keys(assets), firmas });
+    const { faltan, manifiesto } = manifiestoEscritorio(latest, { version: VERSION, notas, archivos: Object.keys(assets), firmas, manifiestoAnterior });
     if (faltan.length && !Object.keys(manifiesto?.platforms ?? {}).length) {
       lineas.push(`- ✗ latest-prueba.json NO se publica: ${faltan.join(" · ")}`);
       fallo = true;
@@ -354,7 +419,8 @@ async function main() {
   const o = args(resto);
   if (orden === "plan") {
     const conf = leerJson(o.conf);
-    const p = plan(conf.version, o.ejecucion, o.anterior === true ? undefined : o.anterior);
+    const ultimaPublicada = o["ultima-publicada"] || null;
+    const p = plan(conf.version, o.ejecucion, o.anterior === true ? undefined : o.anterior, ultimaPublicada);
     for (const [k, v] of Object.entries(p)) console.log(`${k}=${v}`);
     return;
   }
