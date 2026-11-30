@@ -80,6 +80,8 @@ export interface InstantaneaPantalla {
     alcance?: "total" | "protegido";
     /** CTL1119B: métricas de calidad calculadas (fps, rtt, kbps, resolución, codec, calidad, pérdidas, medio). */
     calidad?: MetricasCalidad;
+    /** PRU1129A: total de cuadros recibidos en la sesión (solo crece), vengan por WebRTC o empujados por la malla. */
+    cuadrosRecibidos?: number;
 }
 
 /** (CTL1117J · S2) El `alcance` que dice el aparato controlado en su respuesta de capacidades; un valor raro no se inventa. */
@@ -307,6 +309,8 @@ export class PantallaDestino {
     /** CTL1119B: estado de calidad (cuadros, acuses, métricas). */
     private calidad: EstadoCalidad = { cuadros: [], acuses: [], ultimoRegistro: 0, medioActual: "sin-determinar", lado: "controlador" };
     private ultimaCalidad: MetricasCalidad | null = null;
+    /** PRU1129A: cuadros recibidos en toda la sesión; solo crece (la ventana de calidad caduca y vuelve a cero). */
+    private cuadrosRecibidos = 0;
     /** CTL1119B: órdenes pendientes por el canal de control (nonce → tiempo de envío). */
     private pendientesControl = new Map<string, number>();
 
@@ -714,6 +718,8 @@ export class PantallaDestino {
             desde = p0.num;
             if (pintados === 0) this.anotar(`control-fuente paso=primer-cuadro via=malla ms=${Math.max(0, Math.round(this.d.ahora() - tInicioMalla))} bytes=${jpeg.length} ancho=${ancho} alto=${alto}`);
             pintados += 1;
+            // PRU1129A: cada cuadro pintado de la malla cuenta en el total acumulado de la sesión.
+            this.sumarCuadrosRecibidos(1);
             {
                 cuadros += 1;
                 if (this.snap.estado === "pausa-local") this.poner({ estado: "en-vivo" });
@@ -945,6 +951,8 @@ export class PantallaDestino {
                 const cuadrosAnteriores = this.ultimosCuadros.n;
                 const fps = !primera && dt > 0 ? Math.max(0, (decodificados - cuadrosAnteriores) / dt) : 0;
                 this.ultimosCuadros = { n: decodificados, t };
+                // PRU1129A: WebRTC entrega `framesDecoded` acumulado; se suma el delta para el total de la sesión.
+                this.sumarCuadrosRecibidos(primera ? decodificados : Math.max(0, decodificados - cuadrosAnteriores));
                 this.sinCuadros = !primera && fps === 0 ? this.sinCuadros + 1 : 0;
                 this.poner({ fps: Math.round(fps * 10) / 10 });
                 // Tres medidas seguidas sin un cuadro nuevo: no se enseña como vivo lo que no llega.
@@ -973,6 +981,13 @@ export class PantallaDestino {
         } catch {
             /* sin estadísticas: la latencia sale de las órdenes */
         }
+    }
+
+    /** PRU1129A: suma cuadros al total acumulado (nunca baja) y lo deja visible en la instantánea. */
+    private sumarCuadrosRecibidos(n: number): void {
+        if (n <= 0) return;
+        this.cuadrosRecibidos += n;
+        this.snap.cuadrosRecibidos = this.cuadrosRecibidos;
     }
 
     private static calidadIgual(a: MetricasCalidad | null, b: MetricasCalidad): boolean {

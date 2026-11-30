@@ -37,8 +37,13 @@ export interface CaminoControlPrueba {
     id(): string;
     abrir(destino: string, fuente: FuentePedida): Promise<{ ok: boolean; cuadros: number; latenciaMs: number; motivo?: string }>;
     esperar(ms: number): Promise<void>;
-    /** (DIR1128I) Lo medido AL FINAL de la espera. Sin esto el informe usaba la instantánea de la apertura (casi siempre 0 cuadros → «sin-cuadros»). */
-    medir?(): { cuadros: number; latenciaMs: number };
+    /**
+     * (DIR1128I) Lo medido AL FINAL de la espera. Sin esto el informe usaba la instantánea de la apertura
+     * (casi siempre 0 cuadros → «sin-cuadros»).
+     * (PRU1129A) `desde` es el total acumulado al principio de la ventana de medida: devuelve la diferencia
+     * final − principio, no la foto de la ventana de calidad de ese instante (que a 1 cuadro/s está vacía).
+     */
+    medir?(desde?: number): { cuadros: number; latenciaMs: number };
     cerrar(): Promise<void>;
     anotar(linea: string): void;
     enSegundoPlano(tarea: () => Promise<void>): void;
@@ -63,11 +68,11 @@ export function veredictoPruebaControl(args: Args, camino: CaminoControlPrueba):
 }
 
 /** Las tres líneas del registro: solo 8 hex de destino, nunca huella completa ni IP. */
-export function lineasPruebaControl(id: string, destino: string, durS: number, motivo: MotivoPruebaControl, informe?: InformePruebaControl) {
+export function lineasPruebaControl(id: string, destino: string, durS: number, motivo: MotivoPruebaControl, informe?: InformePruebaControl, fps?: number) {
     const d8 = destino.slice(0, 8);
     const dur = Math.max(0, Math.floor(durS));
     const estado = motivo === "ok" ? "ok" : motivo.startsWith("fallo:") ? "fallo" : "sin-dato";
-    const datos = informe ? ` cuadros=${informe.cuadros} latencia=${informe.latenciaMs} informe=${informe.duracionMs}` : "";
+    const datos = informe ? ` cuadros=${informe.cuadros} latencia=${informe.latenciaMs} informe=${informe.duracionMs}${typeof fps === "number" ? ` fps=${fps}` : ""}` : "";
     return {
         inicio: `prueba-control inicio id=${id} destino=${d8} dur=${dur} resultado=${motivo}`,
         fin: `prueba-control fin id=${id} destino=${d8} dur=${dur} resultado=${motivo}`,
@@ -87,7 +92,8 @@ export async function esperarPrimerCuadro(camino: Pick<CaminoControlPrueba, "esp
     while (esperado < PRIMER_CUADRO_MAX_MS) {
         await camino.esperar(PASO_PRIMER_CUADRO_MS);
         esperado += PASO_PRIMER_CUADRO_MS;
-        if (camino.medir().cuadros > 0) return { llego: true, esperadoMs: esperado };
+        // PRU1129A: se mira el acumulado desde `yaHay`, no la ventana de calidad de ese instante.
+        if (camino.medir(yaHay).cuadros > 0) return { llego: true, esperadoMs: esperado };
     }
     return { llego: false, esperadoMs: esperado };
 }
@@ -109,6 +115,7 @@ export async function ejecutarPruebaControlCon(args: Args, camino: CaminoControl
     camino.enSegundoPlano(async () => {
         let fin: MotivoPruebaControl = "ok";
         let informe: InformePruebaControl | null = null;
+        let fps: number | undefined;
         try {
             const r = await camino.abrir(v.args.destino, fuentePedidaValida(v.args.fuente));
             if (!r.ok) {
@@ -118,15 +125,20 @@ export async function ejecutarPruebaControlCon(args: Args, camino: CaminoControl
                 const primero = await esperarPrimerCuadro(camino, r.cuadros);
                 if (primero.esperadoMs > 0) camino.anotar(`prueba-control id=${id} primer-cuadro llego=${primero.llego ? "si" : "no"} espera_ms=${primero.esperadoMs}`);
                 await camino.esperar(v.args.duracionMs);
-                const medido = camino.medir?.() ?? r;
+                // PRU1129A: el total recibido durante TODA la prueba (final − lo que ya había al abrir).
+                const medido = camino.medir?.(r.cuadros) ?? r;
                 informe = finalizarPrueba({ cuadros: medido.cuadros, latenciaMs: medido.latenciaMs, retardoMs: 0 });
                 if (!informe.ok) fin = `fallo:${informe.motivo}`;
+                if (camino.medir) {
+                    const ventanaMs = primero.esperadoMs + v.args.duracionMs;
+                    if (ventanaMs > 0) fps = Math.round((medido.cuadros / (ventanaMs / 1000)) * 10) / 10;
+                }
             }
         } catch (e) {
             fin = `fallo:${e instanceof Error ? e.message.slice(0, 40) : "excepcion"}`;
         } finally {
             await camino.cerrar().catch(() => undefined);
-            const lineas = lineasPruebaControl(id, v.args.destino, durS, fin, informe ?? undefined);
+            const lineas = lineasPruebaControl(id, v.args.destino, durS, fin, informe ?? undefined, fps);
             camino.anotar(lineas.fin);
             camino.anotar(lineas.avisoFin);
         }
@@ -256,12 +268,14 @@ export async function ejecutarEnApp(
                     pantalla = crearPantallaDestino(neurona, { fuente });
                     await pantalla.iniciar();
                     const s = pantalla.instantanea();
-                    return { ok: s.estado === "conectando" || s.estado === "en-vivo" || s.estado === "pausa-local", cuadros: s.calidad?.cuadrosEnVentana ?? 0, latenciaMs: s.calidad?.rttMs ?? 0, motivo: s.motivo };
+                    // PRU1129A: el principio de la ventana es el acumulado al abrir, no la foto de calidad de ese instante.
+                    return { ok: s.estado === "conectando" || s.estado === "en-vivo" || s.estado === "pausa-local", cuadros: s.cuadrosRecibidos ?? s.calidad?.cuadrosEnVentana ?? 0, latenciaMs: s.calidad?.rttMs ?? 0, motivo: s.motivo };
                 },
                 esperar: (ms) => new Promise((r) => setTimeout(r, ms)),
-                medir: () => {
+                medir: (desde = 0) => {
                     const s = pantalla?.instantanea();
-                    return { cuadros: s?.calidad?.cuadrosEnVentana ?? 0, latenciaMs: s?.calidad?.rttMs ?? 0 };
+                    const total = s?.cuadrosRecibidos ?? 0;
+                    return { cuadros: Math.max(0, total - desde), latenciaMs: s?.calidad?.rttMs ?? 0 };
                 },
                 cerrar: async () => { await pantalla?.cerrar("prueba-control-fin", true); },
                 enSegundoPlano: (tarea) => { void tarea(); },
