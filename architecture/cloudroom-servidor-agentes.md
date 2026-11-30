@@ -105,3 +105,13 @@ deje en segundo plano encendido gastando capacidad y memoria; no se debe abrir l
   `~/.starseed/cloudroom-uso.json`) y no queda ningún hilo que seguir, se le pide cerrar; la que abrió él no se toca.
 - El parte lo dice: «Cloudroom: en reposo, app cerrada (no hay tareas que darle)».
 - Pruebas: `scripts/puente/test_cloudroom_reposo_1129.py`.
+
+- **El ayudante del sistema de Cloudroom (DIR1129H, 29-11).** La app instala en cada arranque un agente de launchd
+  (`dev.cloudroom.preview.<id>`, con KeepAlive: «Independent localhost previews and Mac access») que sigue vivo con la
+  app cerrada. Sirve para que los agentes de la nube de Cloudroom entren en este Mac; estaba en **Full** desde el 23-10
+  (valor con el que quedó al instalarla). MetaGenesis no lo usa: sus hilos trabajan sobre una copia del repo y entregan
+  por rama. Desde el 29-11 el acceso al Mac está en **Off** (`~/.gui-cloudroom/cloudroom-mac-access.json`; el valor
+  anterior está en `~/.starseed/respaldos/cloudroom-mac-access-antes-2026-11-29.json`) y, al cerrar la app que abrió
+  la dirección, `medio_cloudroom.apagar_ayudante()` le pide parar con la orden de la propia app (`client.py pause`).
+  Comprobado: la app respeta el Off al abrirse (reinstala el ayudante con nivel off) y al cerrarla no queda ningún
+  proceso ni plist. Si Maggasukha lo vuelve a encender en la barra lateral de Cloudroom, la dirección ya no lo toca.

@@ -151,6 +151,68 @@ def cerrar_app(run=subprocess.run, esperar=time.sleep, matar=os.kill):
     return not app_abierta(run)
 
 
+#: (DIR1129H) El ayudante que Cloudroom deja en el sistema («Independent localhost previews and Mac access»): un agente
+#: de launchd con KeepAlive que sigue vivo con la app cerrada y se vuelve a instalar cada vez que la app arranca.
+CARPETA_AYUDANTE = os.path.expanduser("~/.gui-cloudroom/cloudroom-preview")
+PYTHON_CLOUDROOM = APP_CLOUDROOM + "/Contents/Resources/app.asar.unpacked/node_modules/bb-app/server/dist/assets/python/bin/python3"
+ARCHIVO_ACCESO_MAC = os.path.expanduser("~/.gui-cloudroom/cloudroom-mac-access.json")
+AGENTES_SISTEMA = os.path.expanduser("~/Library/LaunchAgents")
+PREFIJO_AYUDANTE = "dev.cloudroom.preview."
+
+
+def nivel_acceso_mac(ruta=None):
+    """El nivel de «Mac access» que guardó la app: cuánto pueden hacer en este Mac los agentes de la nube de
+    Cloudroom (off, read-only, ask, full). None si no se puede leer."""
+    try:
+        with open(ruta or ARCHIVO_ACCESO_MAC, encoding="utf-8") as f:
+            d = json.load(f)
+        nivel = d.get("level", "full" if d.get("enabled") is True else "off") if isinstance(d, dict) else None
+        return nivel if nivel in ("off", "read-only", "ask", "full") else None
+    except (OSError, ValueError):
+        return None
+
+
+def ayudantes_instalados(carpeta=None):
+    """Etiquetas de los ayudantes de Cloudroom que tienen su plist en LaunchAgents."""
+    try:
+        return sorted(n[:-6] for n in os.listdir(carpeta or AGENTES_SISTEMA)
+                      if n.startswith(PREFIJO_AYUDANTE) and n.endswith(".plist"))
+    except OSError:
+        return []
+
+
+def apagar_ayudante(run=subprocess.run, nivel=None, carpeta=None, python=None, agentes=None):
+    """(DIR1129H) Para el ayudante del sistema de Cloudroom cuando nadie lo usa. Devuelve lo que hizo:
+    "parado", "no hay", "se queda (acceso al Mac: <nivel>)" o "no pude (<motivo>)". Nunca falla.
+
+    Maggasukha, 29-11: «no se debe abrir lo que no se usa». MetaGenesis lanza hilos en la nube de Cloudroom que
+    trabajan sobre una COPIA del repo y entregan por rama: no necesitan entrar en este Mac. Con el acceso al Mac
+    apagado, el ayudante solo sirve para vistas previas que nadie mira; se le pide parar con la orden de la propia
+    app (`client.py pause`: lo descarga de launchd y quita su plist). La app lo vuelve a instalar al abrirse.
+    Si el acceso al Mac está encendido (lo encendió él en la barra lateral de Cloudroom), no se toca."""
+    try:
+        nivel = nivel_acceso_mac() if nivel is None else nivel
+        if nivel != "off":
+            return "se queda (acceso al Mac: %s)" % (nivel or "sin leer")
+        carpeta = carpeta or CARPETA_AYUDANTE
+        etiquetas = ayudantes_instalados(agentes)
+        if not etiquetas:
+            return "no hay"
+        python, cliente = python or PYTHON_CLOUDROOM, os.path.join(carpeta, "client.py")
+        if os.path.isfile(python) and os.path.isfile(cliente):
+            p = run([python, "-B", "-E", "-s", cliente, "pause", carpeta], capture_output=True, text=True, timeout=40)
+            if p.returncode == 0:
+                return "parado"
+        # Sin la orden de la app (o falló): se descarga de launchd; su plist se queda como estaba.
+        uid, fallos = os.getuid(), 0
+        for etiqueta in etiquetas:
+            p = run(["launchctl", "bootout", "gui/%d/%s" % (uid, etiqueta)], capture_output=True, text=True, timeout=20)
+            fallos += 1 if p.returncode not in (0, 3, 113) else 0  # 3 y 113: ya no estaba cargado
+        return "parado" if not fallos else "no pude (launchctl)"
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return "no pude (%s)" % type(e).__name__
+
+
 def reposo(ahora=None, uso=None):
     """PURA (con `uso` dado): el medio cuando la app está cerrada y no hay nada que darle. Si la cuenta
     contestó bien hace poco, sigue contando como usable: se abrirá sola cuando haya trabajo."""
@@ -204,7 +266,7 @@ def decidir_uso(aplicar, elegibles, ahora, cr, uso=None):
         return {"abrir": False, "motivo": "no pude decidir (%s)" % type(e).__name__}
 
 
-def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None):
+def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None, apagar=None):
     """Después de usarla: si no cupo nada, no se vuelve a abrir en un rato; y si la abrió la dirección
     y no queda ningún hilo que seguir, se cierra. Devuelve lo que hizo ("cerrada", "abierta", "")."""
     try:
@@ -233,6 +295,9 @@ def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None):
                     uso.pop("abierta_por_direccion", None)
                     uso.pop("ultima_actividad", None)
                     hecho = "cerrada"
+                    # DIR1129H: y con la app, el ayudante del sistema que deja encendido (si nadie pidió acceso al Mac).
+                    # Con un `cerrar` de prueba y sin `apagar`, no se toca el ayudante de verdad.
+                    uso["ayudante"] = (apagar or (apagar_ayudante if cerrar is None else (lambda: "")))()
         guardar_uso(uso, ruta)
         return hecho
     except Exception:  # noqa: BLE001

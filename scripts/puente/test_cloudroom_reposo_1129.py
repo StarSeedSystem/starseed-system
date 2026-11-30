@@ -127,9 +127,9 @@ def test_tras_la_pasada_cierra_lo_que_abrio_la_direccion_y_no_cupo_nada():
         M.guardar_uso({"abierta_por_direccion": AHORA - 700}, _ruta(d))
         cerradas = []
         hecho = M.tras_la_pasada({"lanzadas": [], "motivo": "sin modelos en la nube que quepan ahora"}, Cr(), AHORA,
-                                 cerrar=lambda: cerradas.append(1) or True, ruta=_ruta(d))
+                                 cerrar=lambda: cerradas.append(1) or True, ruta=_ruta(d), apagar=lambda: "parado")
         uso = M.leer_uso(_ruta(d))
-        assert hecho == "cerrada" and cerradas == [1]
+        assert hecho == "cerrada" and cerradas == [1] and uso["ayudante"] == "parado"
         assert "abierta_por_direccion" not in uso and uso["enfriar_hasta"] == AHORA + M.ENFRIAR_S
 
 
@@ -208,3 +208,78 @@ def test_cerrar_app_si_el_proceso_ya_se_fue_al_mandar_la_senal_cuenta_como_cerra
 
     with patch.object(M.sys, "platform", "darwin"), patch("os.path.isdir", return_value=True):
         assert M.cerrar_app(run=run, esperar=lambda s: None, matar=matar) is True
+
+
+# ---- el ayudante del sistema que deja la app (DIR1129H) ----
+
+def _montar(d, nivel):
+    carpeta, agentes = os.path.join(d, "preview"), os.path.join(d, "LaunchAgents")
+    os.makedirs(carpeta); os.makedirs(agentes)
+    open(os.path.join(carpeta, "client.py"), "w").close()
+    python = os.path.join(d, "python3"); open(python, "w").close()
+    open(os.path.join(agentes, "dev.cloudroom.preview.abc123.plist"), "w").close()
+    open(os.path.join(agentes, "com.otra.cosa.plist"), "w").close()
+    acceso = os.path.join(d, "acceso.json")
+    with open(acceso, "w") as f:
+        json.dump({"level": nivel}, f)
+    return carpeta, agentes, python, acceso
+
+
+def test_nivel_de_acceso_al_mac_se_lee_del_archivo_de_la_app():
+    with tempfile.TemporaryDirectory() as d:
+        *_, acceso = _montar(d, "full")
+        assert M.nivel_acceso_mac(acceso) == "full"
+        with open(acceso, "w") as f:
+            json.dump({"enabled": True}, f)  # formato antiguo: encendido era acceso total
+        assert M.nivel_acceso_mac(acceso) == "full"
+        with open(acceso, "w") as f:
+            f.write("roto")
+        assert M.nivel_acceso_mac(acceso) is None and M.nivel_acceso_mac(os.path.join(d, "no-existe")) is None
+
+
+def test_apagar_ayudante_usa_la_orden_de_la_propia_app_cuando_el_acceso_esta_apagado():
+    with tempfile.TemporaryDirectory() as d:
+        carpeta, agentes, python, _ = _montar(d, "off")
+        ordenes = []
+
+        def run(args, **kw):
+            ordenes.append(args)
+            return types.SimpleNamespace(returncode=0, stdout='{"paused":true}', stderr="")
+
+        assert M.apagar_ayudante(run=run, nivel="off", carpeta=carpeta, python=python, agentes=agentes) == "parado"
+        assert ordenes == [[python, "-B", "-E", "-s", os.path.join(carpeta, "client.py"), "pause", carpeta]]
+
+
+def test_apagar_ayudante_no_toca_nada_si_el_lo_tiene_encendido():
+    with tempfile.TemporaryDirectory() as d:
+        carpeta, agentes, python, _ = _montar(d, "full")
+        for nivel in ("full", "ask", "read-only"):
+            hecho = M.apagar_ayudante(run=no_ejecutar, nivel=nivel, carpeta=carpeta, python=python, agentes=agentes)
+            assert hecho == "se queda (acceso al Mac: %s)" % nivel
+
+
+def test_apagar_ayudante_sin_ayudante_instalado_no_hace_nada():
+    with tempfile.TemporaryDirectory() as d:
+        os.makedirs(os.path.join(d, "LaunchAgents"))
+        assert M.apagar_ayudante(run=no_ejecutar, nivel="off", carpeta=d, python=os.path.join(d, "x"), agentes=os.path.join(d, "LaunchAgents")) == "no hay"
+
+
+def test_apagar_ayudante_sin_la_orden_de_la_app_lo_descarga_de_launchd_solo_a_el():
+    with tempfile.TemporaryDirectory() as d:
+        carpeta, agentes, _python, _ = _montar(d, "off")
+        ordenes = []
+
+        def run(args, **kw):
+            ordenes.append(args)
+            return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+
+        hecho = M.apagar_ayudante(run=run, nivel="off", carpeta=carpeta, python=os.path.join(d, "no-existe"), agentes=agentes)
+        assert hecho == "parado" and len(ordenes) == 1
+        assert ordenes[0][:2] == ["launchctl", "bootout"] and ordenes[0][2].endswith("/dev.cloudroom.preview.abc123")
+
+
+def test_tras_la_pasada_con_cierre_de_prueba_no_toca_el_ayudante_de_verdad():
+    with tempfile.TemporaryDirectory() as d, patch.object(M, "apagar_ayudante", side_effect=no_ejecutar):
+        M.guardar_uso({"abierta_por_direccion": AHORA - 700}, _ruta(d))
+        assert M.tras_la_pasada({"lanzadas": [], "motivo": "x"}, Cr(), AHORA, cerrar=lambda: True, ruta=_ruta(d)) == "cerrada"
+        assert M.leer_uso(_ruta(d))["ayudante"] == ""
