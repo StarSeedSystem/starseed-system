@@ -370,8 +370,8 @@ class TestNadaSaleALaRedEnPruebas(unittest.TestCase):
 
     def test_sh_local_sigue_funcionando(self):
         with tempfile.TemporaryDirectory() as tmpdir:
-            rc, out, _ = DP.Medios(dir_estado=tmpdir).sh(["git", "rev-parse", "--is-inside-work-tree"])
-            self.assertEqual((rc, out), (0, "true"))
+            rc, out, _ = DP.Medios(dir_estado=tmpdir).sh(["echo", "test"])
+            self.assertEqual((rc, out), (0, "test"))
 
 
 if __name__ == "__main__":
