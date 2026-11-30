@@ -221,11 +221,12 @@ export async function iniciarCanalControl(): Promise<void> {
             const { respuesta: r, kr, orden } = await puerta.recibirSellado(cuerpo);
             const o = leerOrden(orden);
             if (!o || !kr) return; // en claro, sello roto o sin forma: no se contesta (ya quedó en el registro)
-            // Se contesta a la neurona fijada por el dueño (o a la que se presenta): nunca a quien diga el sobre.
+            // Se contesta a la neurona fijada por el dueño (o a la que se presenta/abre sesión): nunca a quien diga el sobre.
             const p = leerPermisoLocal();
             const ctl = [...p.controladores, ...p.pendientes].find((x) => x.huella === o.carga.de);
             const a = o.carga.accion.args;
-            const destino = ctl?.neurona ?? (o.carga.accion.nombre === "presentarse" && typeof a.neurona === "string" ? a.neurona : null);
+            const nombreAccion = o.carga.accion.nombre;
+            const destino = ctl?.neurona ?? ((nombreAccion === "presentarse" || nombreAccion === "abrir-sesion") && typeof a.neurona === "string" ? a.neurona : null);
             if (!destino) return;
             const sellada = await sellarRespuesta(r, kr);
             if (sellada) await t.enviarMensaje({ neuronDeviceId: destino }, CANAL_CONTROL, sellada).catch(() => undefined);
@@ -253,8 +254,9 @@ export interface OpcionesOrden {
 }
 
 /**
- * CTL1117I: «presentarse» y «abrir-sesion» llevan DENTRO de lo firmado el color público de esta neurona (`args.color`, `#rrggbb`
- * en minúsculas): así el aparato controlado dibuja el punto y los toques con el color de quien controla sin fiarse de nadie más.
+ * CTL1117I / CTL1129R: «presentarse» y «abrir-sesion» llevan DENTRO de lo firmado el color público de esta neurona (`args.color`, `#rrggbb`
+ * en minúsculas), el nombre de SU neurona y el ID de SU neurona (`args.neurona`, UUID): así el aparato controlado puede enrutar la respuesta
+ * de vuelta aunque el controlador no esté autorizado (evita «sin-respuesta» cuando el motivo es «no-autorizado»).
  * Todas las rutas (canal, registro de sesiones, ventana, banco) pasan por aquí. Sin color guardado va el de su id. Si ya trae
  * uno propio (otra parte lo fijó) se respeta. Nunca lanza.
  */
@@ -269,8 +271,8 @@ async function conColorPropio(nombre: string, args: Args): Promise<Args> {
             /* sin color: el aparato usa el de su id */
         }
     }
-    // CTL1118G: el NOMBRE de esta neurona (el que la persona le puso) va dentro de lo firmado, en «presentarse» y en «abrir-sesion»:
-    // el aparato controlado enseña el nombre entero y quien ya estaba aceptado con el nombre viejo lo pone al día sin aceptar de nuevo.
+    // CTL1118G / CTL1129R: el NOMBRE y el ID de esta neurona van dentro de lo firmado, en «presentarse» y en «abrir-sesion»:
+    // el aparato controlado enseña el nombre entero y puede enrutar la respuesta aunque no esté autorizado.
     if (typeof salida.nombre !== "string" || salida.nombre.trim() === "" || nombre === "presentarse") {
         try {
             const { nombreNeuronaPropia } = await import("./nombre-propio");
@@ -278,6 +280,16 @@ async function conColorPropio(nombre: string, args: Args): Promise<Args> {
             if (n) salida = { ...salida, nombre: n };
         } catch {
             /* sin nombre: «presentarse» lleva el que se le pasó y «abrir-sesion» va sin él */
+        }
+    }
+    // CTL1129R: el ID de la neurona (UUID) para enrutar la respuesta de rechazo aunque no esté autorizado.
+    if (typeof salida.neurona !== "string") {
+        try {
+            const { thisDeviceId } = await import("@/lib/neurons/neurons");
+            const id = thisDeviceId();
+            if (id) salida = { ...salida, neurona: id };
+        } catch {
+            /* sin ID de neurona: no se puede enrutar la respuesta si no está autorizado */
         }
     }
     return salida;
@@ -358,11 +370,18 @@ export async function mandarOrden(para: string, nombre: string, args: Args = {},
     }
 }
 
-/** Pide al otro aparato que su dueño acepte este (queda «pendiente» allí; no concede nada). */
+/** Pide al otro aparato que su dueño acepte este (queda «pendiente» allí; no concede nada).
+ * CTL1129R: si el aparato no tiene clave ("sin-aparato"), la crea automáticamente y reintenta una sola vez. */
 export async function presentarmeA(para: string, nombre: string, aparato?: string): Promise<RespuestaOrden> {
     const { spkiDelAparato } = await import("@/lib/chats-genesis/firma-aparato");
     const spki = await spkiDelAparato();
-    if (!spki) return { tipo: "respuesta", nonce: "", ok: false, motivo: "sin-aparato" };
+    if (!spki) {
+        // CTL1129R: reintento prometido - crear clave y presentar de nuevo (llamada local, no import)
+        const cuenta = await refrescarCuenta();
+        if (!cuenta) return { tipo: "respuesta", nonce: "", ok: false, motivo: "sin-cuenta" };
+        const resultado = await crearClaveYPedirControl(para, nombre, nombre, cuenta);
+        return resultado.respuesta;
+    }
     const args: Record<string, unknown> = { spki, nombre, neurona: await neuronaPropia() };
     if (typeof aparato === "string" && aparato) args.aparato = aparato;
     const r = await mandarOrden(para, "presentarse", args);
