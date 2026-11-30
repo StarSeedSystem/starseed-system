@@ -202,3 +202,75 @@ def test_liberar_no_vivas_solo_una_tarea_archiva_y_poda(tmp_path, monkeypatch):
     podados = A.liberar_no_vivas(min_edad_s=0, decir=lambda m: None, solo={"T1"}, espera_s=2)
     assert podados == ["T1"] and not wt.exists()
     assert _g(repo, "show", "archivo-wt/T1:nuevo.txt") == "a medias\n"
+
+
+def test_solo_mensajes():
+    """(SUP1130B) Solo una carpeta sin .git con el mensaje del director se aparta."""
+    assert A.solo_mensajes(["MENSAJES-DEL-DIRECTOR.md"], False) is True
+    assert A.solo_mensajes([".DS_Store", "MENSAJES-DEL-DIRECTOR.md"], False) is True
+    assert A.solo_mensajes(["MENSAJES-DEL-DIRECTOR.md"], True) is False
+    assert A.solo_mensajes([], False) is False
+    assert A.solo_mensajes(["MENSAJES-DEL-DIRECTOR.md", "otro.txt"], False) is False
+
+
+def test_apartar_solo_mensajes_copia_verifica_y_mueve(tmp_path):
+    """(SUP1130B) Copia con sha256 igual, mueve entera, manifiesto y sufijo si ya existe."""
+    from pathlib import Path
+    import json
+
+    ruta = tmp_path / "wt" / "T9"
+    ruta.mkdir(parents=True)
+    (ruta / "MENSAJES-DEL-DIRECTOR.md").write_text("hola director\n", encoding="utf-8")
+    base = tmp_path / "cuarentena"
+    destino = A.apartar_solo_mensajes(str(ruta), "T9", "2026-11-30", destino_base=str(base))
+    assert destino is not None
+    assert not ruta.exists()
+    destino = Path(destino)
+    assert (destino / "copia" / "MENSAJES-DEL-DIRECTOR.md").read_text(
+        encoding="utf-8") == "hola director\n"
+    assert (destino / "carpeta-original" / "MENSAJES-DEL-DIRECTOR.md").read_text(
+        encoding="utf-8") == "hola director\n"
+    manifiesto = json.loads((destino / "MANIFIESTO.json").read_text(encoding="utf-8"))
+    assert manifiesto["origen"] == str(ruta)
+    assert manifiesto["cuando"] == "2026-11-30"
+    assert isinstance(manifiesto["sha256"], str) and len(manifiesto["sha256"]) == 64
+    assert manifiesto["motivo"]
+
+    ruta2 = tmp_path / "wt2" / "T9"
+    ruta2.mkdir(parents=True)
+    (ruta2 / "MENSAJES-DEL-DIRECTOR.md").write_text("otra\n", encoding="utf-8")
+    destino2 = A.apartar_solo_mensajes(str(ruta2), "T9", "2026-11-30", destino_base=str(base))
+    assert destino2 is not None and destino2.endswith("T9-2")
+
+
+def test_liberar_no_vivas_aparta_solo_mensajes_sin_git(tmp_path, monkeypatch):
+    """(SUP1130B) Sin .git: solo mensajes → cuarentena; con más archivos → se queda; git no se llama."""
+    wt = tmp_path / "wt"
+    (wt / "T9").mkdir(parents=True)
+    (wt / "T9" / "MENSAJES-DEL-DIRECTOR.md").write_text("hola\n", encoding="utf-8")
+    (wt / "T8").mkdir()
+    (wt / "T8" / "MENSAJES-DEL-DIRECTOR.md").write_text("hola\n", encoding="utf-8")
+    (wt / "T8" / "otro.txt").write_text("otro\n", encoding="utf-8")
+    repo = tmp_path / "repo"
+    olas = repo / "starseed_memory_root" / "olas"
+    olas.mkdir(parents=True)
+    (olas / "progreso.json").write_text('{"T9": {"estado": "commit"}, "T8": {"estado": "commit"}}')
+    cuarentena = tmp_path / "cuarentena"
+    monkeypatch.setattr(A, "RAIZ", str(repo))
+    monkeypatch.setattr(A, "WT", str(wt))
+    monkeypatch.setattr(A.H, "CERROJO", str(tmp_path / "integrar.lock"))
+    monkeypatch.setattr(A.H, "_procesos", lambda: [])
+    monkeypatch.setattr(A, "CUARENTENA", str(cuarentena))
+
+    def _git_prohibido(*_a, **_k):
+        raise AssertionError("git no debe llamarse para una carpeta sin .git")
+
+    monkeypatch.setattr(A, "git", _git_prohibido)
+    podados = A.liberar_no_vivas(min_edad_s=0, decir=lambda m: None, espera_s=2)
+    assert podados == ["T9"]
+    assert not (wt / "T9").exists()
+    assert (wt / "T8" / "otro.txt").exists()
+    assert (wt / "T8" / "MENSAJES-DEL-DIRECTOR.md").exists()
+    apartadas = list(cuarentena.glob("*-wt-sin-git/T9"))
+    assert len(apartadas) == 1
+    assert (apartadas[0] / "carpeta-original" / "MENSAJES-DEL-DIRECTOR.md").exists()
