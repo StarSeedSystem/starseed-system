@@ -15,7 +15,10 @@ Aprendizaje: guarda en ~/.starseed/produccion/higgsfield/biblioteca.json cada pr
 
 from __future__ import annotations
 
+import hashlib
 import json
+import shlex
+import subprocess
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -424,6 +427,180 @@ def obtener_coste_catalogo(pieza: PiezaVideo, modelo: str | None = None) -> int:
     """
     # Fallback a estimación local
     return estimar_creditos(pieza)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# PROPUESTAS DE CALIDAD (HGF1129C): sintaxis real, cotización, puerta y sin duplicados
+# ──────────────────────────────────────────────────────────────────────────────
+
+ETAPAS_FLUJO = {
+    0: "Idea", 1: "Guion profesional", 2: "Storyboard", 3: "Plan de escenas",
+    4: "Bocetos en Blender local", 5: "Referencias y assets", 6: "Aprobación",
+    7: "Higgsfield", 8: "Montaje y finales",
+}
+ETAPAS_REQUERIDAS_GASTO = (1, 2, 3, 4, 5)
+MOTIVO_SUSTITUCION = ("Sustituida por HGF1129C: orden inválida o repetida; se "
+                      "propone de nuevo cotizada con `generate create`.")
+
+
+def _argv(comando: Any) -> list[str]:
+    return shlex.split(comando) if isinstance(comando, str) else [str(x) for x in (comando or [])]
+
+
+def _sha_orden(comando: Any) -> str:
+    crudo = json.dumps(_argv(comando), ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(crudo.encode("utf-8")).hexdigest()
+
+
+def clave_propuesta(propuesta: dict) -> tuple[str, str, str]:
+    """Identidad de una pieza: proyecto + pieza + sha256 de la orden exacta."""
+    p = propuesta or {}
+    return (" ".join(str(p.get("proyecto") or "").split()),
+            " ".join(str(p.get("pieza") or "").split()),
+            _sha_orden(p.get("comando")))
+
+
+def comando_generar(job_type: str, prompt: str, *, duracion: int,
+                    resolucion: str | None = None,
+                    imagen: str | None = None) -> list[str]:
+    """Orden real: `higgsfield generate create <job_type> --prompt … --duration N …`."""
+    argv = ["higgsfield", "generate", "create", str(job_type),
+            "--prompt", " ".join(str(prompt or "").split()),
+            "--duration", str(int(duracion))]
+    if resolucion:
+        argv += ["--resolution", str(resolucion)]
+    if imagen:
+        argv += ["--image", str(imagen)]
+    return argv
+
+
+def _valor_de(argv: list[str], bandera: str) -> str | None:
+    for i, token in enumerate(argv):
+        if token == bandera and i + 1 < len(argv):
+            return argv[i + 1]
+    return None
+
+
+def orden_valida(comando: Any) -> bool:
+    """True solo para una orden de gasto con sintaxis y rangos reales."""
+    argv = _argv(comando)
+    if len(argv) < 4 or argv[0] != "higgsfield" or argv[1] != "generate" or argv[2] != "create":
+        return False
+    if not argv[3] or argv[3].startswith("-"):
+        return False
+    prompt = _valor_de(argv, "--prompt")
+    if not prompt or not prompt.strip():
+        return False
+    duracion = _valor_de(argv, "--duration")
+    try:
+        segundos = int(duracion) if duracion is not None else 0
+    except (TypeError, ValueError):
+        return False
+    return 4 <= segundos <= 30
+
+
+def _costear_cli(argv: list[str]) -> Any:
+    try:
+        proceso = subprocess.run(argv, capture_output=True, text=True, timeout=60,
+                                 stdin=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proceso.returncode != 0:
+        return None
+    return proceso.stdout
+
+
+def _creditos_de(resultado: Any) -> float | None:
+    if isinstance(resultado, dict):
+        for clave in ("credits", "creditos", "costo_estimado", "costo", "cost"):
+            if clave in resultado:
+                return _creditos_de(resultado[clave])
+        return None
+    if isinstance(resultado, bool) or resultado is None:
+        return None
+    if isinstance(resultado, str):
+        try:
+            return _creditos_de(json.loads(resultado))
+        except ValueError:
+            try:
+                valor = float(resultado.strip())
+            except ValueError:
+                return None
+            return valor if valor >= 0 else None
+    try:
+        valor = float(resultado)
+    except (TypeError, ValueError):
+        return None
+    return valor if valor >= 0 else None
+
+
+def costear_orden(comando: Any, cotizador: Any = None) -> float | None:
+    """Créditos de `generate cost` con los mismos argumentos; None si no se puede."""
+    if not orden_valida(comando):
+        return None
+    argv = _argv(comando)
+    argv_coste = argv[:2] + ["cost"] + argv[3:]
+    try:
+        resultado = (cotizador or _costear_cli)(argv_coste)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+    return _creditos_de(resultado)
+
+
+def puerta_paquete(paquete: Any) -> dict:
+    """Solo se gasta con las etapas 1 a 5 aprobadas; si no, se propone el paso siguiente."""
+    etapas = (paquete or {}).get("etapas") if isinstance(paquete, dict) else None
+    etapas = etapas if isinstance(etapas, dict) else {}
+    faltan = [n for n in ETAPAS_REQUERIDAS_GASTO
+              if str((etapas.get(str(n)) or {}).get("estado")) != "aprobado"]
+    siguiente = next((n for n in range(9)
+                      if str((etapas.get(str(n)) or {}).get("estado")) != "aprobado"), None)
+    if isinstance(paquete, dict) and not etapas:
+        siguiente = 0
+    return {
+        "puede_gastar": isinstance(paquete, dict) and bool(etapas) and not faltan,
+        "faltan": faltan,
+        "siguiente_etapa": str(siguiente) if siguiente is not None else None,
+        "siguiente_paso": ETAPAS_FLUJO.get(siguiente, "") if siguiente is not None else "",
+    }
+
+
+def elegir_modelo(*, borrador: bool = False, motivo_premium: str = "") -> dict:
+    """§4: final MAGI-2 1080p; borrador barato 720p; premium solo con motivo escrito."""
+    motivo = " ".join(str(motivo_premium or "").split())
+    if motivo:
+        return {"job_type": "cinema_studio_4_0", "resolucion": "1080p",
+                "requiere_start_image": False, "motivo": motivo}
+    if borrador:
+        return {"job_type": "seedance_2_0_mini", "resolucion": "720p",
+                "requiere_start_image": False, "motivo": ""}
+    return {"job_type": "magi_2", "resolucion": "1080p",
+            "requiere_start_image": True, "motivo": ""}
+
+
+def _parece_gasto(propuesta: dict) -> bool:
+    argv = _argv((propuesta or {}).get("comando"))
+    return len(argv) >= 2 and argv[0] == "higgsfield" and argv[1] == "generate"
+
+
+def marcar_sustituidas(propuestas: Any, motivo: str = "") -> tuple[list, int]:
+    """Marca como «sustituida» lo pendiente inválido o repetido; no borra nada."""
+    lista = propuestas if isinstance(propuestas, list) else []
+    vistas: set[tuple] = set()
+    marcadas = 0
+    for propuesta in lista:
+        if not isinstance(propuesta, dict):
+            continue
+        clave = clave_propuesta(propuesta)
+        invalida = _parece_gasto(propuesta) and not orden_valida(propuesta.get("comando"))
+        repetida = clave in vistas
+        vistas.add(clave)
+        if propuesta.get("estado") != "pendiente" or not (invalida or repetida):
+            continue
+        propuesta["estado"] = "sustituida"
+        propuesta["motivo_sustitucion"] = motivo or MOTIVO_SUSTITUCION
+        marcadas += 1
+    return lista, marcadas
 
 
 # ──────────────────────────────────────────────────────────────────────────────

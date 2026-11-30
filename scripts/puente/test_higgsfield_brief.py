@@ -19,6 +19,13 @@ from scripts.puente.higgsfield_brief import (
     TokensDiseno,
     estimar_creditos,
     cargar_tokens_desde_archivo,
+    clave_propuesta,
+    comando_generar,
+    costear_orden,
+    elegir_modelo,
+    marcar_sustituidas,
+    orden_valida,
+    puerta_paquete,
 )
 
 
@@ -454,6 +461,248 @@ class TestIntegracionCatalogo:
             assert brief.creditos_estimados == 75
             assert mock_catalogo.called
             assert mock_catalogo.call_count == 1
+
+
+class TestOrdenHiggsfield:
+    """HGF1129C: la orden debe ser `higgsfield generate create <job_type> …`."""
+
+    def test_comando_generar_usa_create_y_argumentos_reales(self):
+        comando = comando_generar(
+            "magi_2", "Plano de marca", duracion=5, resolucion="1080p",
+            imagen="03 Bocetos Blender/inicio.png",
+        )
+        assert comando == [
+            "higgsfield", "generate", "create", "magi_2",
+            "--prompt", "Plano de marca", "--duration", "5",
+            "--resolution", "1080p", "--image", "03 Bocetos Blender/inicio.png",
+        ]
+        assert orden_valida(comando)
+
+    def test_la_sintaxis_vieja_sin_create_no_vale(self):
+        vieja = ["higgsfield", "generate", "seedance_2_0", "--duration", "5",
+                 "--prompt", "Brand reference animation"]
+        assert not orden_valida(vieja)
+
+    def test_una_orden_sin_prompt_o_duracion_no_vale(self):
+        assert not orden_valida(["higgsfield", "generate", "create", "magi_2",
+                                 "--duration", "5"])
+        assert not orden_valida(["higgsfield", "generate", "create", "magi_2",
+                                 "--prompt", "x"])
+
+    def test_duracion_fuera_del_rango_no_vale(self):
+        corta = comando_generar("magi_2", "x", duracion=2, resolucion="1080p")
+        larga = comando_generar("magi_2", "x", duracion=60, resolucion="1080p")
+        assert not orden_valida(corta)
+        assert not orden_valida(larga)
+
+
+class TestCotizarOrden:
+    """El crédito sale de `generate cost`, nunca de un número inventado."""
+
+    def test_cotiza_con_cost_y_los_mismos_argumentos(self):
+        visto = []
+
+        def cotizador(argv):
+            visto.append(argv)
+            return {"credits": 12.5}
+
+        comando = comando_generar("magi_2", "Plano", duracion=5, resolucion="1080p")
+        assert costear_orden(comando, cotizador=cotizador) == 12.5
+        assert visto[0][:3] == ["higgsfield", "generate", "cost"]
+        assert visto[0][3:] == comando[3:]
+
+    def test_sin_cotizacion_no_hay_creditos(self):
+        comando = comando_generar("magi_2", "Plano", duracion=5, resolucion="1080p")
+        assert costear_orden(comando, cotizador=lambda _argv: None) is None
+        assert costear_orden(comando, cotizador=lambda _argv: {"otra": 1}) is None
+
+    def test_orden_invalida_no_se_cotiza(self):
+        def cotizador(_argv):
+            raise AssertionError("no debería cotizarse una orden inválida")
+
+        vieja = ["higgsfield", "generate", "seedance_2_0", "--prompt", "x"]
+        assert costear_orden(vieja, cotizador=cotizador) is None
+
+
+class TestClavePropuesta:
+    """Deduplicar por (proyecto, pieza, sha256 de la orden), no por fecha."""
+
+    def _p(self, proyecto="sistema-diseno", pieza="referencia", prompt="Marca"):
+        return {"proyecto": proyecto, "pieza": pieza,
+                "comando": comando_generar("magi_2", prompt, duracion=5, resolucion="1080p")}
+
+    def test_misma_orden_es_la_misma_clave(self):
+        a, b = self._p(), self._p()
+        b["id"] = "otro"
+        assert clave_propuesta(a) == clave_propuesta(b)
+
+    def test_cambiar_proyecto_pieza_o_orden_cambia_la_clave(self):
+        base = clave_propuesta(self._p())
+        assert base != clave_propuesta(self._p(proyecto="redes"))
+        assert base != clave_propuesta(self._p(pieza="intro"))
+        assert base != clave_propuesta(self._p(prompt="Otro plano"))
+
+
+class TestPuertaPaquete:
+    """Sin etapas 1 a 5 aprobadas no se propone gasto: se propone el paso siguiente."""
+
+    def _paquete(self, aprobadas):
+        etapas = {str(n): {"estado": "aprobado" if n in aprobadas else "borrador"}
+                  for n in range(9)}
+        return {"clave": "demo", "etapas": etapas}
+
+    def test_con_las_etapas_uno_a_cinco_aprobadas_se_puede_gastar(self):
+        puerta = puerta_paquete(self._paquete({1, 2, 3, 4, 5}))
+        assert puerta["puede_gastar"] is True
+        assert puerta["faltan"] == []
+
+    def test_si_falta_una_etapa_no_se_gasta_y_se_dice_cual(self):
+        puerta = puerta_paquete(self._paquete({0, 1, 2, 4, 5}))
+        assert puerta["puede_gastar"] is False
+        assert puerta["faltan"] == [3]
+        assert puerta["siguiente_etapa"] == "3"
+        assert puerta["siguiente_paso"]
+
+    def test_sin_paquete_no_se_gasta_y_empieza_por_la_idea_o_el_guion(self):
+        puerta = puerta_paquete(None)
+        assert puerta["puede_gastar"] is False
+        assert puerta["faltan"] == [1, 2, 3, 4, 5]
+        assert puerta["siguiente_etapa"] in ("0", "1")
+
+
+class TestModeloPorPlano:
+    """§4: borrador 720p barato si hace falta, final MAGI-2 y premium con motivo."""
+
+    def test_el_final_por_defecto_es_magi_2_1080p_con_fotograma(self):
+        modelo = elegir_modelo()
+        assert modelo["job_type"] == "magi_2"
+        assert modelo["resolucion"] == "1080p"
+        assert modelo["requiere_start_image"] is True
+
+    def test_el_borrador_es_barato_y_720p(self):
+        modelo = elegir_modelo(borrador=True)
+        assert modelo["job_type"] == "seedance_2_0_mini"
+        assert modelo["resolucion"] == "720p"
+
+    def test_el_premium_solo_con_motivo(self):
+        sin_motivo = elegir_modelo(motivo_premium="")
+        con_motivo = elegir_modelo(motivo_premium="Plano clave de portada aprobado")
+        assert sin_motivo["job_type"] == "magi_2"
+        assert con_motivo["job_type"] == "cinema_studio_4_0"
+        assert con_motivo["motivo"] == "Plano clave de portada aprobado"
+
+
+class TestMarcarSustituidas:
+    """Las viejas se conservan, pero dejan de contar como pendientes."""
+
+    def test_marca_las_de_sintaxis_invalida_sin_borrarlas(self):
+        viejas = [
+            {"id": "HGF1", "estado": "pendiente", "proyecto": "sistema-diseno",
+             "pieza": "referencia de marca animada",
+             "comando": ["higgsfield", "generate", "seedance_2_0", "--prompt", "Marca"]},
+            {"id": "HGF2", "estado": "pendiente", "proyecto": "recorrido-os",
+             "pieza": "walkthrough de Nexus",
+             "comando": ["higgsfield", "generate", "seedance_2_0", "--prompt", "Nexus"]},
+        ]
+        fuera, marcadas = marcar_sustituidas(viejas)
+        assert marcadas == 2
+        assert [p["id"] for p in fuera] == ["HGF1", "HGF2"]
+        assert all(p["estado"] == "sustituida" for p in fuera)
+        assert all(p["motivo_sustitucion"] for p in fuera)
+
+    def test_una_orden_valida_y_ya_aprobada_no_se_toca(self):
+        buena = {"id": "HGF3", "estado": "aprobada", "proyecto": "redes",
+                 "pieza": "shorts", "comando": comando_generar(
+                     "magi_2", "Plano", duracion=5, resolucion="1080p")}
+        fuera, marcadas = marcar_sustituidas([buena])
+        assert marcadas == 0
+        assert fuera[0]["estado"] == "aprobada"
+
+
+class TestPropuestasCalidad:
+    """HGF1129C: el generador diario no gasta sin paquete aprobado ni sin cotización."""
+
+    FECHA = "2026-11-19"
+
+    def _generar(self, raiz, base_paquetes=None, cotizador=None):
+        import sys
+        from datetime import datetime, timezone
+        directorio = str(Path(__file__).resolve().parent)
+        if directorio not in sys.path:
+            sys.path.insert(0, directorio)
+        import agente_sintesis as A
+        ahora = datetime(2026, 11, 19, 13, 54, tzinfo=timezone.utc)
+        return A._generar_propuestas_higgsfield(
+            str(raiz), self.FECHA, ahora=ahora,
+            base_paquetes=str(base_paquetes) if base_paquetes else None,
+            cotizador=cotizador,
+        )
+
+    def _paquete(self, base, clave, aprobadas):
+        base.mkdir(parents=True, exist_ok=True)
+        etapas = {str(n): {"estado": "aprobado" if n in aprobadas else "borrador"}
+                  for n in range(9)}
+        (base / ("%s.json" % clave)).write_text(
+            json.dumps({"clave": clave, "etapas": etapas}), encoding="utf-8")
+
+    def test_sin_paquete_no_propone_gasto(self, tmp_path):
+        gastados = []
+
+        def cotizador(argv):
+            gastados.append(argv)
+            return {"credits": 12.5}
+
+        propuestas = self._generar(tmp_path, base_paquetes=tmp_path / "paquetes",
+                                   cotizador=cotizador)
+        assert propuestas
+        for p in propuestas:
+            assert p["creditos_estimados"] == 0
+            assert not orden_valida(p["comando"])
+        assert gastados == []
+
+    def test_con_paquete_aprobado_propone_orden_real_y_cotizada(self, tmp_path):
+        base = tmp_path / "paquetes"
+        self._paquete(base, "sistema-diseno", {0, 1, 2, 3, 4, 5, 6})
+        vistas = []
+
+        def cotizador(argv):
+            vistas.append(argv)
+            return {"credits": 12.5}
+
+        propuestas = self._generar(tmp_path, base_paquetes=base, cotizador=cotizador)
+        gasto = [p for p in propuestas if p["proyecto"] == "sistema-diseno"]
+        assert len(gasto) == 1
+        propuesta = gasto[0]
+        assert orden_valida(propuesta["comando"])
+        assert propuesta["comando"][3] == "magi_2"
+        assert "--image" in propuesta["comando"]
+        assert propuesta["creditos_estimados"] == 12.5
+        assert vistas and vistas[0][:3] == ["higgsfield", "generate", "cost"]
+
+    def test_sin_cotizacion_no_propone_gasto(self, tmp_path):
+        base = tmp_path / "paquetes"
+        self._paquete(base, "sistema-diseno", {0, 1, 2, 3, 4, 5, 6})
+        propuestas = self._generar(tmp_path, base_paquetes=base, cotizador=None)
+        assert not any(orden_valida(p["comando"]) for p in propuestas)
+
+
+class TestContextoHiggsfield:
+    """El contexto de la síntesis no arrastra propuestas ya sustituidas."""
+
+    def test_las_sustituidas_no_entran_en_el_contexto(self, tmp_path):
+        import sys
+        directorio = str(Path(__file__).resolve().parent)
+        if directorio not in sys.path:
+            sys.path.insert(0, directorio)
+        import contexto_sintesis as CS
+        carpeta = tmp_path / "starseed_memory_root" / "produccion" / "higgsfield"
+        carpeta.mkdir(parents=True)
+        (carpeta / "propuestas.json").write_text(json.dumps([
+            {"id": "HGF1", "proyecto": "redes", "estado": "pendiente"},
+            {"id": "HGF2", "proyecto": "redes", "estado": "sustituida"},
+        ]), encoding="utf-8")
+        vivas = CS._produccion_higgsfield(str(tmp_path))
+        assert [p["id"] for p in vivas] == ["HGF1"]
 
 
 if __name__ == "__main__":
