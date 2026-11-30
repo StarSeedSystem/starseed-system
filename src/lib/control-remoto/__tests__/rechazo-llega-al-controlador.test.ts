@@ -29,7 +29,7 @@ async function aparatoConLlave() {
     return { privada: par.privateKey, spki, huella, seq: 0 };
 }
 
-async function firmar(ap: ReturnType<typeof aparatoConLlave>, accion: string, args: Record<string, unknown> = {}, o: Partial<CargaOrden> = {}) {
+async function firmar(ap: Awaited<ReturnType<typeof aparatoConLlave>>, accion: string, args: Record<string, unknown> = {}, o: Partial<CargaOrden> = {}) {
     ap.seq += 1;
     const carga: CargaOrden = {
         aud: AUD_CONTROL,
@@ -51,7 +51,7 @@ async function firmar(ap: ReturnType<typeof aparatoConLlave>, accion: string, ar
     return { v: 1 as const, carga: b64url(bytes), firma: b64url(firma) };
 }
 
-function nuevaPuerta(mac: ReturnType<typeof aparatoConLlave>) {
+function nuevaPuerta(mac: Awaited<ReturnType<typeof aparatoConLlave>>) {
     lineas = [];
     const huellaAparatoPropia = () => TABLETA;
     return new PuertaControl({
@@ -78,7 +78,7 @@ function nuevaPuerta(mac: ReturnType<typeof aparatoConLlave>) {
     });
 }
 
-async function emparejar(puerta: PuertaControl, mac: ReturnType<typeof aparatoConLlave>) {
+async function emparejar(puerta: PuertaControl, mac: Awaited<ReturnType<typeof aparatoConLlave>>) {
     const r = await puerta.recibir(await firmar(mac, "presentarse", { spki: mac.spki, nombre: "Mac", neurona: NEURONA_MAC }));
     expect(r.motivo).toBe("pendiente");
     permiso = { ...aceptarPendiente(permiso, mac.huella), encendido: true, nivel: "controlar" };
@@ -119,7 +119,7 @@ describe("CTL1129R · rechazo llega al controlador", () => {
         const registro = new RegistroSesiones(() => reloj);
         
         const mandar: MandarSesion = async (nombre, args, o) => {
-            return puerta.recibir(await firmar(mac, nombre, args, o.nivel, o.sesion ?? null));
+            return puerta.recibir(await firmar(mac, nombre, args, { nivel: o.nivel, sesion: o.sesion ?? null }));
         };
         
         const r = await registro.abrir(mac.huella, mandar, { nivel: "controlar", auto: true });
