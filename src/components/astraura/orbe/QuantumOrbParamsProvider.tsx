@@ -1,7 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { onQuantumOrbParams, type QuantumOrbParams } from "@/lib/aurora/quantum-orb-bus";
+import { onQuantumOrbParams } from "@/lib/aurora/quantum-orb-bus";
+import type { QuantumOrbParams } from "@/lib/aurora/quantum-orb-theme";
 
 interface QuantumOrbParamsContextValue {
   params: QuantumOrbParams;
@@ -22,7 +23,7 @@ export function QuantumOrbParamsProvider({ children }: { children: ReactNode }) 
 
   useEffect(() => {
     const unsub = onQuantumOrbParams((p) => {
-      setParams((prev) => ({ ...prev, ...p }));
+      setParams((prev: QuantumOrbParams) => ({ ...prev, ...p }));
     });
     return unsub;
   }, []);
