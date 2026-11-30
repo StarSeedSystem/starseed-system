@@ -123,6 +123,66 @@ async function neuronaPropia(): Promise<string> {
     return thisDeviceId();
 }
 
+/** CTL1129R-d2: nombre con el que se registra una clave creada en el acto (el del aparato o el de su neurona). */
+async function nombreAparatoPropio(): Promise<string> {
+    try {
+        const { aparatoLocal } = await import("@/lib/chats-genesis/firma-aparato");
+        const a = await aparatoLocal();
+        if (a?.nombre) return a.nombre;
+    } catch {
+        /* sin aparato */
+    }
+    try {
+        const { nombreNeuronaPropia } = await import("./nombre-propio");
+        const n = nombreNeuronaPropia();
+        if (n) return n;
+    } catch {
+        /* sin nombre */
+    }
+    return "Neurona";
+}
+
+/**
+ * CTL1129R-d2: la clave de este aparato, creándola UNA sola vez si todavía no existe (la promesa que
+ * hacía `crearClaveYPedirControl`). Crear la clave no acepta ni autoriza nada: solo da identidad al
+ * aparato para que su petición pueda ser contestada. Devuelve null si no se pudo crear.
+ */
+async function asegurarSpkiAparato(nombreAparato?: string, cuentaDada?: string): Promise<{ spki: string | null; creada: boolean }> {
+    try {
+        const f = await import("@/lib/chats-genesis/firma-aparato");
+        const previo = await f.spkiDelAparato().catch(() => null);
+        if (previo) return { spki: previo, creada: false };
+        const cuenta = cuentaDada || (await refrescarCuenta());
+        if (!cuenta) return { spki: null, creada: false };
+        await f.crearClaveAparato(nombreAparato || (await nombreAparatoPropio()), cuenta);
+        const spki = await f.spkiDelAparato().catch(() => null);
+        return { spki, creada: spki !== null };
+    } catch {
+        return { spki: null, creada: false };
+    }
+}
+
+/**
+ * CTL1129R-d2: `abrir-sesion` viaja con la presentación firmada de este aparato (`spki` y `neurona`).
+ * Así el aparato que todavía no nos ha aceptado puede recordarnos como pendiente y tener por dónde
+ * devolver su «no-autorizado» (antes se perdía y el controlador leía «sin-respuesta»). No concede nada.
+ */
+export function conPresentacionDeAparato(nombre: string, args: Args, spki: string | null, neurona: string | null): Args {
+    if (nombre !== "abrir-sesion" || !spki || !neurona) return args;
+    const salida = { ...args };
+    if (typeof salida.spki !== "string") salida.spki = spki;
+    if (typeof salida.neurona !== "string") salida.neurona = neurona;
+    return salida;
+}
+
+/** CTL1129R-d2: a qué neurona devolver la respuesta de una orden sellada (pura; nunca lanza). */
+export function neuronaParaResponder(permiso: PermisoControl, nombre: string, args: Args, huella: string): string | null {
+    const ctl = [...permiso.controladores, ...permiso.pendientes].find((x) => x.huella === huella);
+    if (ctl?.neurona) return ctl.neurona;
+    if (nombre === "presentarse" && typeof args.neurona === "string") return args.neurona;
+    return null;
+}
+
 function anotar(linea: string): void {
     void import("@/lib/llamadas/voz-datos/diagnostico")
         .then((m) => m.anotarLlamada("banco", null, linea))
@@ -223,9 +283,7 @@ export async function iniciarCanalControl(): Promise<void> {
             if (!o || !kr) return; // en claro, sello roto o sin forma: no se contesta (ya quedó en el registro)
             // Se contesta a la neurona fijada por el dueño (o a la que se presenta): nunca a quien diga el sobre.
             const p = leerPermisoLocal();
-            const ctl = [...p.controladores, ...p.pendientes].find((x) => x.huella === o.carga.de);
-            const a = o.carga.accion.args;
-            const destino = ctl?.neurona ?? (o.carga.accion.nombre === "presentarse" && typeof a.neurona === "string" ? a.neurona : null);
+            const destino = neuronaParaResponder(p, o.carga.accion.nombre, o.carga.accion.args, o.carga.de);
             if (!destino) return;
             const sellada = await sellarRespuesta(r, kr);
             if (sellada) await t.enviarMensaje({ neuronDeviceId: destino }, CANAL_CONTROL, sellada).catch(() => undefined);
@@ -326,7 +384,7 @@ export async function firmarParaCanalDirecto(para: string, nombre: string, args:
 }
 
 /** Firma y manda una orden a otra neurona de la cuenta; devuelve su respuesta. Nunca lanza. */
-export async function mandarOrden(para: string, nombre: string, args: Args = {}, o: OpcionesOrden = {}): Promise<RespuestaOrden> {
+async function mandarOrdenBase(para: string, nombre: string, args: Args, o: OpcionesOrden): Promise<RespuestaOrden> {
     const n = nonce();
     try {
         if (!puerta) await iniciarCanalControl(); // necesitamos el oyente para recibir la respuesta
@@ -358,10 +416,25 @@ export async function mandarOrden(para: string, nombre: string, args: Args = {},
     }
 }
 
+/**
+ * CTL1129R-d2: toda `abrir-sesion` lleva la presentación de este aparato para que su rechazo tenga
+ * camino de vuelta. Si la clave no existía se crea UNA vez aquí mismo (sin aceptar nada). Contra un
+ * aparato ya aceptado cuyo validador aún no admite esos campos, se reintenta una sola vez sin ellos.
+ */
+export async function mandarOrden(para: string, nombre: string, args: Args = {}, o: OpcionesOrden = {}): Promise<RespuestaOrden> {
+    if (nombre !== "abrir-sesion") return mandarOrdenBase(para, nombre, args, o);
+    const n = nonce();
+    const { spki } = await asegurarSpkiAparato();
+    if (!spki) return { tipo: "respuesta", nonce: n, ok: false, motivo: "sin-aparato" };
+    const conPresentacion = conPresentacionDeAparato(nombre, args, spki, await neuronaPropia());
+    const r = await mandarOrdenBase(para, nombre, conPresentacion, o);
+    if (r.motivo !== "argumentos") return r;
+    return mandarOrdenBase(para, nombre, args, o);
+}
+
 /** Pide al otro aparato que su dueño acepte este (queda «pendiente» allí; no concede nada). */
 export async function presentarmeA(para: string, nombre: string, aparato?: string): Promise<RespuestaOrden> {
-    const { spkiDelAparato } = await import("@/lib/chats-genesis/firma-aparato");
-    const spki = await spkiDelAparato();
+    const { spki } = await asegurarSpkiAparato();
     if (!spki) return { tipo: "respuesta", nonce: "", ok: false, motivo: "sin-aparato" };
     const args: Record<string, unknown> = { spki, nombre, neurona: await neuronaPropia() };
     if (typeof aparato === "string" && aparato) args.aparato = aparato;
@@ -370,30 +443,22 @@ export async function presentarmeA(para: string, nombre: string, aparato?: strin
     return r;
 }
 
-/** CTL1119E: Crea la clave del aparato (web o nativa) y pide control a la neurona destino.
- * Si el motivo es "sin-aparato", crea la clave automáticamente y reintenta presentarse.
- * Devuelve la respuesta final y un flag indicando si se creó la clave. */
+/** CTL1119E / CTL1129R-d2: asegura la clave del aparato (la crea una sola vez si falta) y pide
+ * control a la neurona destino presentándose. Devuelve la respuesta final y si se creó la clave. */
 export async function crearClaveYPedirControl(
     para: string,
     nombre: string,
     nombreAparato: string,
     cuenta: string
 ): Promise<{ respuesta: RespuestaOrden; claveCreada: boolean }> {
-    const { crearClaveAparato, spkiDelAparato } = await import("@/lib/chats-genesis/firma-aparato");
-    
-    // Crear la clave (web o nativa según soporte)
-    await crearClaveAparato(nombreAparato, cuenta);
-    
-    // Obtener el SPKI de la clave recién creada
-    const spki = await spkiDelAparato();
+    // CTL1129R-d2: una sola creación (si de verdad no había clave) y un solo reintento de presentarse.
+    const { spki, creada } = await asegurarSpkiAparato(nombreAparato, cuenta);
     if (!spki) {
-        return { respuesta: { tipo: "respuesta", nonce: "", ok: false, motivo: "sin-aparato" }, claveCreada: true };
+        return { respuesta: { tipo: "respuesta", nonce: "", ok: false, motivo: "sin-aparato" }, claveCreada: creada };
     }
-    
-    // Reintentar presentarse
     const r = await mandarOrden(para, "presentarse", { spki, nombre, neurona: await neuronaPropia() });
     registroGlobal.liberar(para);
-    return { respuesta: r, claveCreada: true };
+    return { respuesta: r, claveCreada: creada };
 }
 
 /** CTL1124B · Sesiones salientes vivas hacia otras neuronas y su cierre directo sin revocar permisos. */
