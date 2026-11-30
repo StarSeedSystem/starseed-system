@@ -11,6 +11,7 @@
  */
 
 import { createClient } from "@/utils/supabase/client";
+import { tocaReelegir } from "@/lib/metagenesis/ritmo-lectura"; // DIR1129G
 import {
     elegirFuente,
     resumirBus,
@@ -38,10 +39,11 @@ interface Cache {
     ultimoId: number;
     foto: FilaBus | null;
     elegidoEn: number; // timestamp of the last source election
+    /** DIR1129G · La última lectura de la fuente elegida mostraba algún nodo vivo. */
+    vivos: boolean;
 }
 
-const REELEGIR_MS = 5 * 60_000; // 5 minutes
-const cache: Cache = { modo: null, filas: new Map(), ultimoId: 0, foto: null, elegidoEn: 0 };
+const cache: Cache = { modo: null, filas: new Map(), ultimoId: 0, foto: null, elegidoEn: 0, vivos: false };
 
 /** Solo para las pruebas. */
 export function _reiniciarCache(): void {
@@ -49,6 +51,14 @@ export function _reiniciarCache(): void {
     cache.filas.clear();
     cache.ultimoId = 0;
     cache.foto = null;
+    cache.elegidoEn = 0;
+    cache.vivos = false;
+}
+
+/** DIR1129G · Apunta si la lectura que se devuelve muestra a alguien vivo (decide cuándo se vuelve a elegir fuente). */
+function anotar(l: LecturaAutonoma): LecturaAutonoma {
+    if (l.ok) cache.vivos = l.estado.nodos.some((n) => n.vivo);
+    return l;
 }
 
 function sinTabla(error: { code?: string } | null | undefined): boolean {
@@ -103,8 +113,9 @@ async function leerBus(ahora: number): Promise<LecturaAutonoma> {
 /** El estado de MetaGenesis tal como lo publican sus nodos. */
 export async function leerEstadoAutonomo(ahora = Date.now()): Promise<LecturaAutonoma> {
     try {
-        // Si ha pasado el tiempo de relección, forzamos una nueva elección de fuente
-        if (ahora - cache.elegidoEn > REELEGIR_MS) {
+        // Si ha pasado el tiempo de relección, forzamos una nueva elección de fuente.
+        // DIR1129G: cada media hora si la fuente elegida muestra nodos vivos (antes, cada 5 min: 5 peticiones cada vez).
+        if (tocaReelegir(ahora, cache.elegidoEn, cache.vivos)) {
             cache.modo = null;
         }
 
@@ -113,7 +124,7 @@ export async function leerEstadoAutonomo(ahora = Date.now()): Promise<LecturaAut
             if (t && !t.ok) return t;
             if (t?.ok && cache.modo === "tablas") {
                 // Ya estamos en modo tablas y dentro de la ventana: devolvemos la lectura
-                return t;
+                return anotar(t);
             }
             if (t?.ok) {
                 // Primera lectura o relección: comparamos tablas y bus
@@ -121,12 +132,12 @@ export async function leerEstadoAutonomo(ahora = Date.now()): Promise<LecturaAut
                 const modoElegido = elegirFuente(t.estado, b.ok ? b.estado : null);
                 cache.modo = modoElegido;
                 cache.elegidoEn = ahora; // actualizamos el timestamp de la última elección
-                return cache.modo === "tablas" ? t : b;
+                return anotar(cache.modo === "tablas" ? t : b);
             }
             cache.modo = "bus";
             cache.elegidoEn = ahora; // elegimos bus por defecto cuando fallan las tablas
         }
-        return await leerBus(ahora);
+        return anotar(await leerBus(ahora));
     } catch (e) {
         return { ok: false, motivo: e instanceof Error ? e.message : "sin red" };
     }

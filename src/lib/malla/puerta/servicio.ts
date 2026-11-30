@@ -28,6 +28,7 @@ import { DecisorRol, textoCambioRol, type RolMalla } from "@/lib/malla/puerta/ro
 import { nodosIaPorMalla, type NodoIaMalla } from "@/lib/malla/puerta/ia"; // PTA1110A
 import { carrilPermitido, type EleccionGrande } from "@/lib/malla/puerta/politica"; // PTA1110A
 import { registrarRespaldoFetch } from "@/lib/malla/puerta/fetch-puerta";
+import { tocaSondarWeb } from "@/lib/malla/puerta/sonda-economica"; // DIR1129G
 import { activarModoLocal, atenderEntradas, crearAbrirTcpLocal, leerIaLocal, leerSubredesLocales, postLocalPorDefecto, puertaLocalDisponible, respaldoFetchLocal, sondaPropiaNode, type HandleAtencion, type PostLocal } from "@/lib/malla/puerta/puente-local";
 // PTA1108B: el webview, el navegador de la app y las descargas de Rust salen por el proxy local de la puerta.
 import { crearSincroProxy, puenteProxyPorDefecto, textoVia, type PuenteProxy, type SincroProxy } from "@/lib/malla/puerta/proxy-nativo";
@@ -292,6 +293,8 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
   let capasDetectadas: CapaPuerta[] = []; // PTA1108C
   let cacheVecinosLan: string[] = []; // PTA1108C
   let fallosSonda = 0; // PTA1110A
+  let ultimaSondaWeb: number | null = null; // DIR1129G
+  let forzarSondaWeb = false; // DIR1129G: el sistema avisó de un cambio de red
   const post = op.post ?? postLocalPorDefecto();
   aj = leerAjustesPuerta();
   publicar({ activo: true, ajustes: aj });
@@ -454,7 +457,18 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
         // PTA1110A · La salida PROPIA se mide desde Node (un TCP directo): una sonda del webview saldría por el proxy de la malla
         // en cuanto este estuviera encendido, «vería internet» y apagaría el modo (parpadeo). Con histéresis: hacen falta
         // 2 fallos seguidos para dar la salida por perdida; un acierto basta para darla por vuelta.
-        const medida = op.sonda ? await op.sonda() : nativo ? await sondearSalidaNode(post, sonda) : await sondearSalida();
+        // DIR1129G · En la web la sonda es una petición al Supabase del OS: no se gasta en cada vuelta (eran ~10.800 al día
+        // por pestaña a la vista), solo cuando hay algo que decidir (`sonda-economica`).
+        const sondaWeb = async (): Promise<SondaSalida> => {
+          const ahora = Date.now();
+          if (typeof navigator !== "undefined" && navigator.onLine === false) return sondearSalida();
+          const oculta = typeof document !== "undefined" && document.visibilityState === "hidden";
+          if (!tocaSondarWeb({ ahora, ultimaReal: ultimaSondaWeb, habiaInternet: sonda.conInternet, fallosSeguidos: fallosSonda, oculta, forzar: forzarSondaWeb })) return sonda;
+          forzarSondaWeb = false;
+          ultimaSondaWeb = ahora;
+          return sondearSalida();
+        };
+        const medida = op.sonda ? await op.sonda() : nativo ? await sondearSalidaNode(post, sonda) : await sondaWeb();
         if (medida.conInternet) {
           fallosSonda = 0;
           sonda = medida;
@@ -549,7 +563,10 @@ export function iniciarPuertaMalla(op: OpcionesServicio = {}): () => void {
       };
       siguiente();
       bajas.push(() => relojCiclo && clearTimeout(relojCiclo));
-      const alRed = (): void => void ciclo();
+      const alRed = (): void => {
+        forzarSondaWeb = true; // DIR1129G
+        void ciclo();
+      };
       window.addEventListener("online", alRed);
       window.addEventListener("offline", alRed);
       bajas.push(() => {

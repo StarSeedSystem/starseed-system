@@ -29,6 +29,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { miAccesoMetaGenesis } from "@/lib/metagenesis/accesos";
 import { enviarOrden, leerEstadoAutonomo, type LecturaAutonoma } from "@/lib/metagenesis/remoto-nodos-cliente";
+import { LECTURA_REPOSO_MS, esperaDeLectura } from "@/lib/metagenesis/ritmo-lectura"; // DIR1129G
 import {
     ACCIONES,
     ACCIONES_DEL_LIDER,
@@ -46,7 +47,6 @@ import { construirMediosDesarrollo } from "@/lib/metagenesis/medios-desarrollo";
 import type { Neuron } from "@/lib/neurons/neurons";
 import { onTableChange } from "@/lib/realtime/realtime";
 
-const CADA_MS = 90_000;
 /** Solo las del líder: desconectar/contenedor NO se ofrecen aquí (van en la tarjeta de cada neurona, COL1012I). */
 type AccionLider = keyof typeof ACCIONES_DEL_LIDER;
 const BOTONES: AccionLider[] = ["continuar", "revisar_bloqueadas", "buscar_trabajo", "buscar_capacidad", "reactivar", "ceder"];
@@ -185,6 +185,9 @@ export function MetaGenesisAutonoma() {
         plataforma: "",
     });
     const enVuelo = useRef(false);
+    // DIR1129G · Cada cuánto se vuelve a leer la nube: 5 min en reposo, 20 s con una orden en marcha.
+    const [espera, setEspera] = useState(LECTURA_REPOSO_MS);
+    const ultimaLectura = useRef(0);
 
     const leer = useCallback(async () => {
         if (enVuelo.current) return;
@@ -193,6 +196,8 @@ export function MetaGenesisAutonoma() {
         try {
             const r = await leerEstadoAutonomo(Date.now());
             setLectura(r);
+            setEspera(r.ok ? esperaDeLectura(r.estado.ordenes) : LECTURA_REPOSO_MS);
+            ultimaLectura.current = Date.now();
         } finally {
             enVuelo.current = false;
             setCargando(false);
@@ -213,9 +218,11 @@ export function MetaGenesisAutonoma() {
     useEffect(() => {
         if (acceso !== "si") return;
         void leer();
-        const ciclo = window.setInterval(() => {
-            if (document.visibilityState !== "hidden") void leer();
-        }, CADA_MS);
+        // DIR1129G · Al volver a la vista se pone al día si lleva más de una vuelta sin leer.
+        const alVolver = () => {
+            if (document.visibilityState !== "hidden" && Date.now() - ultimaLectura.current >= LECTURA_REPOSO_MS) void leer();
+        };
+        document.addEventListener("visibilitychange", alVolver);
         const reloj = window.setInterval(() => setAhora(Date.now()), 15_000);
         let pendiente: number | null = null;
         const quitar = onTableChange("relevo_eventos", { event: "INSERT", filter: "tipo=in.(mg_foto,mg_orden_hecha,mg_lider,mg_baja)" }, () => {
@@ -226,12 +233,21 @@ export function MetaGenesisAutonoma() {
             }, 1500);
         });
         return () => {
-            window.clearInterval(ciclo);
+            document.removeEventListener("visibilitychange", alVolver);
             window.clearInterval(reloj);
             if (pendiente !== null) window.clearTimeout(pendiente);
             quitar();
         };
     }, [acceso, leer]);
+
+    // DIR1129G · El ritmo de lectura (`ritmo-lectura`): los nodos laten cada 5 min; antes se leía cada 90 s.
+    useEffect(() => {
+        if (acceso !== "si") return;
+        const ciclo = window.setInterval(() => {
+            if (document.visibilityState !== "hidden") void leer();
+        }, espera);
+        return () => window.clearInterval(ciclo);
+    }, [acceso, leer, espera]);
 
     useEffect(() => {
         if (acceso !== "si") return;
