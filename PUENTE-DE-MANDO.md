@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-11-29 16:26:50 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-11-29 18:55:15 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -12,35 +12,26 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 | | |
 |---|---|
 | Genesis | **encendido** en http://127.0.0.1:9002/mando |
-| Ola arriba | CAP1119 |
-| Agentes escribiendo | **1** |
-| En esta ola | integradas 14 · en curso 1 · esperando aprobación 0 · pendientes 1 |
-| Últimas 5 olas | en curso 1 · pendientes 1 · integradas 17 |
-| HEAD | `9d1b759b2 chore(memoria): aprendizaje de la ola auto-1129-121148` |
-| Sin publicar | 12 commits |
+| Ola arriba | Ola A-desbloqueo · publicacion-991401763 |
+| Agentes escribiendo | **0** |
+| En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
+| Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
+| HEAD | `1030f21db chore(memoria): aprendizaje de la ola auto-1129-184048` |
+| Sin publicar | 47 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1129-121148.json`, hace 19s)
+## Quién escribe ahora (latido de `cola-auto-1129-184048.json`, hace 8s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `CAP-mcp-brave-search-conectar-d2b` | hecho | claude/opus | 3 min | 171 s | 170479 |
-| `CAP-skill-coop-sync-testing-usob` | hecho | codex/gpt-5.6-sol | 6 min | 388 s | 184319 |
-| `CAP-skill-coop-qa-usob` | hecho | codex/gpt-5.6-sol | 7 min | 406 s | 291435 |
-| `ALC1125B-d2t` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 20 min | 1186 s | 34518 |
-| `SUP1129B` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 32 min | 1934 s | 136652 |
-| `CAP1125C-d2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 56 min | 3337 s | 176126 |
-| `NFC1126Bssb` | hecho | claude/sonnet | 96 min | 5774 s | 49707 |
-| `PRU1128Bb-d3` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 152 min | 9102 s | 1024519 |
-| `CAP-skill-agent-reach-usob` | hecho | codex/gpt-5.6-sol | 170 min | 10207 s | 85252 |
-| `NOM1125D-d6` | hecho | claude/opus | 201 min | 12039 s | 35201 |
-| `CTL1128Lss` | hecho | claude/opus | 209 min | 12529 s | 162489 |
-| `NFC1126Ms` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 210 min | 12607 s | 106099 |
-| `NOM1125D-d4s-d2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 211 min | 12647 s | 50891 |
-| `NOM1125D-d5` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 245 min | 14725 s | 56500 |
-| `RIM-diaria-arreglar-el-lector-637b19-v2` | hecho |  | 251 min | 15038 s | 2311 |
-| `SA112836` | hecho | groq/qwen/qwen3.8-27b | 251 min | 15044 s | 992 |
-| `ALC1125B-d2s-d1` | hecho |  | 254 min | 15229 s | 215231 |
+| `CAP-skill-coop-sync-testing-usob` | hecho | codex/gpt-5.6-sol | 3 min | 178 s | 224419 |
+| `CAP-skill-agent-reach-usob` | hecho | codex/gpt-5.6-sol | 3 min | 197 s | 131884 |
+| `TRM1129W-d2` | hecho | claude/sonnet | 3 min | 199 s | 33902 |
+| `CAP-skill-coop-qa-usob` | hecho | codex/gpt-5.6-sol | 4 min | 262 s | 326769 |
+| `CAP-mcp-brave-search-conectar-d2b` | hecho | codex/gpt-5.6-sol | 5 min | 287 s | 238890 |
+| `TRM1129L-d2` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 6 min | 363 s | 94227 |
+| `RIM-diaria-arreglar-el-lector-637b19-v2` | hecho |  | 6 min | 385 s | 2567 |
+| `TRM1129W-d1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 10 min | 604 s | 39865 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
