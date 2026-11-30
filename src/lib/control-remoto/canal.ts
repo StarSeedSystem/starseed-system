@@ -221,11 +221,13 @@ export async function iniciarCanalControl(): Promise<void> {
             const { respuesta: r, kr, orden } = await puerta.recibirSellado(cuerpo);
             const o = leerOrden(orden);
             if (!o || !kr) return; // en claro, sello roto o sin forma: no se contesta (ya quedó en el registro)
-            // Se contesta a la neurona fijada por el dueño (o a la que se presenta): nunca a quien diga el sobre.
+            // Se contesta a la neurona fijada por el dueño (o a la que se presenta/abre): nunca a quien diga el sobre.
+            // CTL1129R: para «abrir-sesion» también usamos args.neurona como fallback (el controlador la incluye al firmar).
             const p = leerPermisoLocal();
             const ctl = [...p.controladores, ...p.pendientes].find((x) => x.huella === o.carga.de);
             const a = o.carga.accion.args;
-            const destino = ctl?.neurona ?? (o.carga.accion.nombre === "presentarse" && typeof a.neurona === "string" ? a.neurona : null);
+            const esPresentarseOabrir = o.carga.accion.nombre === "presentarse" || o.carga.accion.nombre === "abrir-sesion";
+            const destino = ctl?.neurona ?? (esPresentarseOabrir && typeof a.neurona === "string" ? a.neurona : null);
             if (!destino) return;
             const sellada = await sellarRespuesta(r, kr);
             if (sellada) await t.enviarMensaje({ neuronDeviceId: destino }, CANAL_CONTROL, sellada).catch(() => undefined);
@@ -257,6 +259,9 @@ export interface OpcionesOrden {
  * en minúsculas): así el aparato controlado dibuja el punto y los toques con el color de quien controla sin fiarse de nadie más.
  * Todas las rutas (canal, registro de sesiones, ventana, banco) pasan por aquí. Sin color guardado va el de su id. Si ya trae
  * uno propio (otra parte lo fijó) se respeta. Nunca lanza.
+ *
+ * CTL1129R: también lleva el ID de la neurona controladora (`args.neurona`, UUID) para que el aparato controlado sepa
+ * a quién responder aunque no esté en la lista de aceptados (fallback para respuestas de rechazo como «no-autorizado»).
  */
 async function conColorPropio(nombre: string, args: Args): Promise<Args> {
     if (nombre !== "presentarse" && nombre !== "abrir-sesion") return args;
@@ -278,6 +283,15 @@ async function conColorPropio(nombre: string, args: Args): Promise<Args> {
             if (n) salida = { ...salida, nombre: n };
         } catch {
             /* sin nombre: «presentarse» lleva el que se le pasó y «abrir-sesion» va sin él */
+        }
+    }
+    // CTL1129R: el ID de la neurona (UUID) para respuesta aunque no esté aceptado aún.
+    if (typeof salida.neurona !== "string") {
+        try {
+            const { thisDeviceId } = await import("@/lib/neurons/neurons");
+            salida = { ...salida, neurona: thisDeviceId() };
+        } catch {
+            /* sin neurona: no se añade */
         }
     }
     return salida;

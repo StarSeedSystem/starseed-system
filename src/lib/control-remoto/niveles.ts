@@ -61,7 +61,7 @@ function sinArgs(a: Args): Args | null {
  */
 function conColorOpcional(a: Args): Args | null {
     if (Object.keys(a).length === 0) return {};
-    const clavesPermitidas: string[] = ["color", "nombre", "aparato"];
+    const clavesPermitidas: string[] = ["color", "nombre", "aparato", "neurona"];
     if (!soloClaves(a, clavesPermitidas)) return null;
     const salida: Args = {};
     if (a.color !== undefined) {
@@ -75,6 +75,10 @@ function conColorOpcional(a: Args): Args | null {
     if (a.aparato !== undefined) {
         if (typeof a.aparato !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(a.aparato)) return null;
         salida.aparato = a.aparato;
+    }
+    if (a.neurona !== undefined) {
+        if (typeof a.neurona !== "string" || !/^[A-Za-z0-9-]{1,100}$/.test(a.neurona)) return null;
+        salida.neurona = a.neurona;
     }
     return salida;
 }
