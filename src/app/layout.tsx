@@ -482,7 +482,13 @@ export default function RootLayout({
                             en (app) y el rito termina en /escritorios —grupo
                             (main)—, así que su turno del orden (rito → sistemas
                             → guía) no llegaba a existir en esa ruta. */}
-                        <SoloFueraDeMinima><StartupUpdatesModal /></SoloFueraDeMinima>
+                        {/* (2026-11-30, MND1130) La ventana de arranque NO se monta en las
+                            rutas de consola (/genesis, /metagenesis, /mando): su overlay
+                            z-[120] cubria la barra de pestañas del Mando y bloqueaba los
+                            clics (el «Mando» era inusable en la primera visita). El rito
+                            termina en /escritorios, fuera de la consola, asi que el orden
+                            (rito -> sistemas -> guia) se conserva. */}
+                        <SoloFueraDeConsola><SoloFueraDeMinima><StartupUpdatesModal /></SoloFueraDeMinima></SoloFueraDeConsola>
                         {/* (Adenda 194) Ventana de perfil del rito: última
                             parada antes del recorrido, en cualquier ruta. */}
                         <SoloFueraDeMinima><VentanaPerfilInicial /></SoloFueraDeMinima>

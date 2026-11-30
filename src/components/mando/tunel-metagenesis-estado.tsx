@@ -39,9 +39,13 @@ export function TunelMetaGenesisEstado() {
       }
     };
 
-    // Estado inicial
+    // Estado inicial.
+    // (2026-11-30, MND1130) Antes solo se preguntaba si la pestaña estaba VISIBLE: con la
+    // pestaña en segundo plano el panel se quedaba eternamente en «Cargando estado del
+    // túnel...» (no habia ni siquiera una llamada al API). Ahora se pregunta SIEMPRE al
+    // montar —una llamada no es nada— y el intervalo solo se programa con la pestaña visible.
+    obtenerEstado();
     if (document.visibilityState === "visible") {
-      obtenerEstado();
       intervaloId = setInterval(obtenerEstado, 60_000);
     }
 

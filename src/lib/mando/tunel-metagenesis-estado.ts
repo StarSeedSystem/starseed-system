@@ -2,6 +2,13 @@ import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { promisify } from "node:util";
 import { tacharTexto, type EstadoTunelMetaGenesis } from "./tunel-metagenesis-tipos";
+import {
+  combinarLecturasLaunchctl,
+  interpretarPlistLaunchctl,
+  interpretarTablaLaunchctl,
+  ETIQUETA_TUNEL_META_GENESIS,
+  type EstadoLaunchctl,
+} from "./tunel-launchctl";
 
 // Solo de servidor. El cliente importa de `tunel-metagenesis-tipos.ts` (sin Node).
 export { tacharTexto, type EstadoTunelMetaGenesis };
@@ -35,28 +42,27 @@ export async function estadoTunelMetaGenesis(): Promise<EstadoTunelMetaGenesis> 
   }
 
   try {
-    // Obtener estado del servicio launchctl
-    const launchctlResult = await intentar(
-      execFileAsync("launchctl", ["list", "com.starseed.tunel-metagenesis"]),
+    // Estado del servicio launchctl.
+    // (2026-11-30, MND1130) `launchctl list <etiqueta>` devuelve un PLIST, no la
+    // tabla PID-Status-Label: el parser viejo nunca encontraba el PID y el Mando
+    // decia «parado» con el servicio VIVO (pid 26590). Ahora se leen las DOS formas
+    // (plist y tabla) y se combinan; la tabla hace de respaldo si el plist no dice nada.
+    const plistResult = await intentar(
+      execFileAsync("launchctl", ["list", ETIQUETA_TUNEL_META_GENESIS]),
       { stdout: "", stderr: "" }
     );
+    const porPlist = interpretarPlistLaunchctl(plistResult.stdout, ETIQUETA_TUNEL_META_GENESIS);
 
-    const cargado = launchctlResult.stdout.includes("com.starseed.tunel-metagenesis");
-    let pid: number | null = null;
-
-    if (cargado && launchctlResult.stdout) {
-      const líneas = launchctlResult.stdout.trim().split("\n");
-      for (const línea of líneas) {
-        const partes = línea.trim().split(/\s+/);
-        if (partes.length >= 3 && partes[2] === "com.starseed.tunel-metagenesis") {
-          const pidParsed = Number.parseInt(partes[0], 10);
-          if (!Number.isNaN(pidParsed)) {
-            pid = pidParsed;
-            break;
-          }
-        }
-      }
+    let porTabla: EstadoLaunchctl = { cargado: false, pid: null };
+    if (porPlist.pid === null) {
+      const tablaResult = await intentar(
+        execFileAsync("launchctl", ["list"]),
+        { stdout: "", stderr: "" }
+      );
+      porTabla = interpretarTablaLaunchctl(tablaResult.stdout, ETIQUETA_TUNEL_META_GENESIS);
     }
+
+    const { cargado, pid } = combinarLecturasLaunchctl(porPlist, porTabla);
 
     // Obtener últimas líneas del log
     const logResult = await intentar(

@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "incremental": false,
+    "types": ["node"]
+  },
+  "files": [
+    "src/types/three-orden-aumentos.d.ts",
+    "src/lib/mando/tunel-launchctl.ts",
+    "src/lib/mando/tunel-metagenesis-estado.ts",
+    "src/lib/mando/tunel-metagenesis-tipos.ts",
+    "src/components/mando/tunel-metagenesis-estado.tsx"
+  ],
+  "include": [],
+  "exclude": ["node_modules"]
+}
