@@ -148,6 +148,7 @@ la REPONE y el control sigue (CTL1117G; solo «Terminar» termina). Código: `an
 | Control (teclado/ratón) | nada: XTest (lo que usa enigo) | **por uso**: portal `RemoteDesktop` (pregunta en cada sesión); enigo en Wayland **no funciona** hoy salvo libei experimental |
 | Bluetooth | nada (BlueZ por D-Bus; polkit si se empareja) | igual |
 | Micrófono / Cámara | WebKitGTK pregunta a la app, que decide por origen (`permisos_medios.rs`) | igual; con PipeWire, portal Camera en Flatpak |
+| **GStreamer plugins (VP8/WebRTC fluido)** | **dependencia de sistema**: `gstreamer1.0-plugins-base` (appsink), `gstreamer1.0-plugins-good` (vp8, videoconvert, rtp), `gstreamer1.0-plugins-bad` (webrtc), `gstreamer1.0-nice` (ICE) — la app usa `GST_PLUGIN_SYSTEM_PATH` como *fallback* si el bundle AppImage está incompleto | igual |
 | Notificaciones | nada | nada |
 | Abrir al iniciar | `.desktop` en `~/.config/autostart` | igual (portal Background en Flatpak) |
 | Ajustes reales | volumen (PipeWire/Pulse), brillo (`/sys/class/backlight` vía logind `SetBrightness`), Wi-Fi/BT (NetworkManager/BlueZ por D-Bus), oscuro (`org.freedesktop.appearance` / gsettings), No molestar (GNOME `show-banners`) | igual |
@@ -162,7 +163,7 @@ La sesión se lee de `XDG_SESSION_TYPE` / `WAYLAND_DISPLAY` (`permisos_sistema::
 | macOS | Bluetooth, red local, ubicación, notificaciones, micro, cámara; el **primer** aviso de Pantalla, Accesibilidad y Monitorización de entrada | Pantalla, Accesibilidad, Monitorización de entrada (siempre el interruptor), Acceso total al disco, Automatización (al usarla) | red local, acceso total al disco, automatización; notificaciones solo parcial |
 | Android | cercanos, notificaciones, micro, cámara, batería, captura de pantalla (cada vez) | accesibilidad (+ ajustes restringidos), superposición, todos los archivos, No molestar, modificar ajustes, instalar apps, llamadas en pantalla completa | captura de pantalla antes de pedirla |
 | Windows | Firewall (red local), ubicación al usar Wi-Fi | micro/cámara/ubicación si la persona los apagó | micro, cámara, ubicación, notificaciones |
-| Linux | portales de Wayland (cada sesión) | — | portales antes de usarlos |
+| Linux | portales de Wayland (cada sesión) | **paquetes del sistema**: `gstreamer1.0-plugins-base`, `gstreamer1.0-plugins-good`, `gstreamer1.0-plugins-bad`, `gstreamer1.0-nice` (para VP8/WebRTC fluido en X11) | portales antes de usarlos |
 
 ---
 

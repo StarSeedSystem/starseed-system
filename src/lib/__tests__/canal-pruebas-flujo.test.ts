@@ -405,7 +405,7 @@ describe("native-build.yml · canal de pruebas", () => {
     expect(apt.run).toContain("gstreamer1.0-libav");
     // Mantener las dependencias de .deb
     const conf = JSON.parse(leer("native/src-tauri/tauri.conf.json"));
-    expect(conf.bundle.linux.deb.depends).toEqual(["gstreamer1.0-nice", "gstreamer1.0-plugins-bad"]);
+    expect(conf.bundle.linux.deb.depends).toEqual(["gstreamer1.0-plugins-base", "gstreamer1.0-plugins-good", "gstreamer1.0-plugins-bad", "gstreamer1.0-nice"]);
   });
 });
 
