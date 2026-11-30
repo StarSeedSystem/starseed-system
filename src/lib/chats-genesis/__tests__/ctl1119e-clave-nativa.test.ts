@@ -214,10 +214,10 @@ describe("CTL1119E · Flujo presentarmeA maneja sin-aparato", () => {
     });
     afterEach(() => _reiniciarFirmaAparato());
 
-    it("presentarmeA devuelve sin-aparato si no hay clave", async () => {
+    it("presentarmeA devuelve sin-cuenta si no hay clave ni cuenta", async () => {
         const { presentarmeA } = await import("@/lib/control-remoto/canal");
         const r = await presentarmeA("neurona-destino", "Mi Neurona");
         expect(r.ok).toBe(false);
-        expect(r.motivo).toBe("sin-aparato");
+        expect(r.motivo).toBe("sin-cuenta");
     });
 });
