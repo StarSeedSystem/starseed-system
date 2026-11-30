@@ -896,8 +896,13 @@ pub fn tras_lista(el: &c::Eleccion) {
                 registrar(&r::linea_sirve(&w.corre, w.publicada.as_ref()));
             }
             // (CAP1125C) Registrar que se sirvió este relevo, para esperar confirmación de la página.
-            if let Some(build) = el.build() {
-                crate::servidor_local::registrar_relevo(build.to_string()); // AUT1129: main no compilaba (&str → String)
+            // (DIR1129J) Solo en escritorio: `servidor_local` no existe en Android (allí el estado dice
+            // `relevo_build: null` y no hay confirmación que esperar). Sin esta puerta la .73 no compiló en Android.
+            #[cfg(desktop)]
+            {
+                if let Some(build) = el.build() {
+                    crate::servidor_local::registrar_relevo(build.to_string()); // AUT1129: main no compilaba (&str → String)
+                }
             }
             refrescar_publico();
             con_publico(|p| {

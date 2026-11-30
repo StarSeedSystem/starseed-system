@@ -312,8 +312,9 @@ pub fn servidor_local_estado() -> serde_json::Value {
         "ultima_mirada_ms": c.ultima_mirada_ms,
         "capas_lineas": lineas,
         "plataforma": "android",
-        "relevo_build": None,
-        "ultimo_relevo_ms": None,
+        // (DIR1129J) `None` a secas no compila dentro de `json!` (no se puede deducir el tipo): nulo explícito.
+        "relevo_build": serde_json::Value::Null,
+        "ultimo_relevo_ms": serde_json::Value::Null,
     })
 }
 
