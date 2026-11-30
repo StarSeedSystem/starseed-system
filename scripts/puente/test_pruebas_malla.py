@@ -7,11 +7,13 @@ evaluación de criterios `debe`/`no_debe`, formato del informe, filtrado de la
 batería y las líneas del registro. Todo se prueba con registros de ejemplo:
 ninguna prueba lee logs reales, abre red ni ejecuta un aparato.
 """
+import argparse
 import itertools
 import json
 import os
 import sys
 from datetime import datetime, timezone, timedelta
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pruebas_malla as PM  # noqa: E402
@@ -855,3 +857,230 @@ class TestInformeDetallado:
         """Tabla vacía muestra mensaje apropiado."""
         md = PM.formatear_tabla_detallada([])
         assert "Sin pruebas" in md or "vacía" in md.lower()
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# PRU1129B · Lo que vio la dirección al correr las 27 pruebas el 29-11
+# Los registros de abajo están copiados de las evidencias reales y saneados:
+# se sustituyeron las direcciones IP por nombres de aparato.
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Enlace ya abierto y estable (lo normal): NO sale «· (abierto|ligado) ·».
+ENLACE_VIVO_BLE = [
+    "2026-11-18T10:00:00.000Z ble-enlace enlace=b1 neurona=aaa · escrituras/s=5",
+    "2026-11-18T10:00:01.000Z ble-enlace enlace=b1 neurona=aaa · escrituras/s=3",
+]
+ENLACE_VIVO_WIFI = [
+    "2026-11-18T10:00:00.000Z control-medio cambio enlace=w1 a=directo:red-local",
+]
+ENLACE_VIVO_MALLA = [
+    '{"t":"2026-11-18T10:00:00.000Z","ev":"relevo","detalle":"entregado destino=abc","ant":"h1","h":"h2"}',
+]
+ENLACE_VIVO_HOLA = [
+    "2026-11-18T10:00:00.000Z web · hola · neurona=aaa · seq=1",
+    "2026-11-18T10:00:01.000Z web · llamada · neurona=aaa · seq=1 · respuesta=ok",
+]
+
+
+class TestEvidenciasPorEjecucion:
+    """Punto 1: cada vuelta tiene su carpeta y el resumen de la última es el que se evalúa."""
+
+    def test_guardar_evidencias_no_pisa_la_anterior(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", tmp_path)
+        PM._EVIDENCIAS_CONTADOR.clear()
+        inicio = dt(10)
+        d1 = PM._guardar_evidencias("B4-MB-MX", inicio, {"mac": {"enlaces.log": ["primera"]}})
+        d2 = PM._guardar_evidencias("B4-MB-MX", inicio, {"mac": {"enlaces.log": ["segunda"]}})
+        assert d1 != d2
+        assert (d1 / "mac_enlaces.log").read_text(encoding="utf-8") == "primera\n"
+        assert (d2 / "mac_enlaces.log").read_text(encoding="utf-8") == "segunda\n"
+
+    def test_el_nombre_de_la_carpeta_lleva_fecha_y_sufijo_unico(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", tmp_path)
+        PM._EVIDENCIAS_CONTADOR.clear()
+        inicio = dt(10, 0, 0, 562000)  # 2026-11-18T10:00:00.562Z
+        d1 = PM._guardar_evidencias("B4-MB-MX", inicio, {"mac": {"enlaces.log": []}})
+        d2 = PM._guardar_evidencias("B4-MB-MX", inicio, {"mac": {"enlaces.log": []}})
+        assert d1.name.startswith("B4-MB-MX-20261118-100000-562-")
+        assert d1.name.endswith("-001") and d2.name.endswith("-002")
+
+    def test_dir_evidencias_elige_la_ultima_vuelta(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", tmp_path)
+        for sufijo in ("001", "002", "003"):
+            (tmp_path / f"B4-MB-MX-20261130-005628-000-{sufijo}").mkdir()
+        (tmp_path / "B4-MB-MX-20261130-005628-000-002" / "resumen.json").write_text(
+            '{"id": "B4-MB-MX", "vuelta": 2}', encoding="utf-8")
+        elegida = PM._dir_evidencias("B4-MB-MX")
+        assert elegida is not None and elegida.name.endswith("-003")
+        assert PM._dir_evidencias("B9-NADIE") is None
+
+
+class TestCriterioEnlaceVivoReal:
+    """Punto 2: con el enlace ya abierto, la prueba mide que está vivo y no exige que se abra otra vez.
+
+    Patrones elegidos (por antena) al mirar las evidencias reales:
+    - ble: `ble-enlace … escrituras/s=` (el enlace escribe, luego está vivo).
+    - wifi: `control-medio cambio … a=directo:red-local` (el medio ya va directo).
+    - malla: `relevo … (entregado destino=|relevo-pasa)` (un relevo cruzó).
+    - universal: `· hola ·` / `· llamada ·` con `neurona=` (hubo intercambio con el otro extremo).
+    """
+
+    CRITERIOS = {"mac": {"debe": [r"· \(abierto\|ligado\) ·"], "no_debe": []}}
+
+    def _estado(self, lineas, antena):
+        ev = PM.evaluar_prueba(self.CRITERIOS, {"mac": lineas}, fuentes={"mac": "local"}, antena=antena)
+        return ev["aparatos"]["mac"]["estado"]
+
+    def test_ble_con_escrituras_da_ok(self):
+        assert self._estado(ENLACE_VIVO_BLE, "ble") == "ok"
+
+    def test_wifi_con_control_medio_directo_da_ok(self):
+        assert self._estado(ENLACE_VIVO_WIFI, "wifi") == "ok"
+
+    def test_malla_con_relevo_entregado_da_ok(self):
+        assert self._estado(ENLACE_VIVO_MALLA, "malla") == "ok"
+
+    def test_intercambio_hola_llamada_da_ok_en_cualquier_antena(self):
+        for antena in ("ble", "wifi", "malla"):
+            assert self._estado(ENLACE_VIVO_HOLA, antena) == "ok"
+
+    def test_el_patron_real_de_la_bateria_tambien_se_expande(self):
+        """La batería 1128 escribe el criterio sin escapar: «· (abierto|ligado) ·»."""
+        real = {"mac": {"debe": ["· (abierto|ligado) ·"], "no_debe": []}}
+        ev = PM.evaluar_prueba(real, {"mac": ENLACE_VIVO_BLE}, fuentes={"mac": "local"}, antena="ble")
+        assert ev["aparatos"]["mac"]["estado"] == "ok"
+
+    def test_sin_prueba_de_vida_no_da_ok(self):
+        lineas = ["2026-11-18T10:00:00.000Z web · otra cosa sin enlace"]
+        assert self._estado(lineas, "ble") != "ok"
+
+    def test_expandir_por_antena_conserva_el_original_y_los_vivos(self):
+        expandido = PM._expandir_criterios_b1(
+            {"mac": {"debe": [r"· \(abierto\|ligado\) ·"], "no_debe": ["x"]}}, "ble")
+        patron = expandido["mac"]["debe"][0]
+        assert "abierto" in patron and "escrituras/s=" in patron
+        assert expandido["mac"]["no_debe"] == ["x"]
+
+    def test_una_prueba_que_no_es_b1_no_se_toca(self):
+        criterios = {"mac": {"debe": ["otra-cosa"], "no_debe": []}}
+        assert PM._expandir_criterios_b1(criterios, "ble") == criterios
+
+
+class TestResumenPorAparato:
+    """Punto 3: cada motivo técnico se atribuye a su aparato y se traduce a una acción."""
+
+    NOMBRES = {"mac": "MaggaBook", "maggabox": "Maggabox", "tableta": "Maggaboard", "telefono": "Maggaphone"}
+
+    def _evaluacion(self):
+        return {
+            "global": "fallo",
+            "aparatos": {
+                "mac": {"estado": "fallo", "lineas": 10, "fuente": "local", "debe": "1/2",
+                        "no_debe": "0/1", "faltan": [], "violados": ["espera-permiso"]},
+                "tableta": {"estado": "fallo", "lineas": 5, "fuente": "espejo-mac", "debe": "1/1",
+                            "no_debe": "0/1", "faltan": [], "violados": ["sin-aparato"]},
+                "telefono": {"estado": "fallo", "lineas": 4, "fuente": "espejo-mac", "debe": "1/1",
+                             "no_debe": "0/1", "faltan": [], "violados": ["sin-cuenta"]},
+                "maggabox": {"estado": "fallo", "lineas": 8, "fuente": "ssh", "debe": "1/2",
+                             "no_debe": "0/1", "faltan": [], "violados": ["pausa-local"]},
+            },
+            "faltas": [],
+        }
+
+    def test_cada_motivo_sale_bajo_su_aparato(self, capsys):
+        PM._imprimir_evaluacion(self._evaluacion(), self.NOMBRES)
+        out = capsys.readouterr().out
+        assert "Qué hacer:" in out
+        assert "MaggaBook: enciende Control entre mis neuronas en MaggaBook" in out
+        assert "Maggaboard: Maggaboard no tiene vinculada a otro aparato" in out
+        assert "Maggaphone: Maggaphone no tiene la sesión iniciada" in out
+        assert "Maggabox: Maggabox tiene el control en pausa" in out
+
+    def test_el_resumen_agrupa_y_no_mezcla_aparatos(self, capsys):
+        PM._imprimir_evaluacion(self._evaluacion(), self.NOMBRES)
+        out = capsys.readouterr().out
+        bloque = out.split("Qué hacer:", 1)[1]
+        lineas = [ln.strip() for ln in bloque.splitlines() if ln.strip()]
+        assert lineas == [
+            "MaggaBook: enciende Control entre mis neuronas en MaggaBook",
+            "Maggaboard: Maggaboard no tiene vinculada a otro aparato",
+            "Maggaphone: Maggaphone no tiene la sesión iniciada",
+            "Maggabox: Maggabox tiene el control en pausa",
+        ]
+
+    def test_traducir_con_el_otro_aparato_del_par(self):
+        assert PM._traducir_motivo("sin-aparato", "tableta", "mac", self.NOMBRES) == (
+            "Maggaboard no tiene vinculada a MaggaBook")
+        assert PM._traducir_motivo("espera-permiso", "mac", "maggabox", self.NOMBRES) == (
+            "enciende Control entre mis neuronas en MaggaBook")
+        assert PM._traducir_motivo("desconocido", "mac", "tableta", self.NOMBRES) == "desconocido"
+
+
+class TestFiltradoVentanasPrefijo:
+    """Punto 4: solo pasan los cierres de la orden que lanzó ESTA prueba."""
+
+    LINEAS = [
+        "2026-11-18T10:00:00.000Z web · prueba-control fin id=B1-MBMX-WIFI-203501-000-001 ok=true",
+        "2026-11-18T10:00:01.000Z web · prueba-control fin id=B1-MBMX-WIFI2-203501-000-001 ok=true",
+        "2026-11-18T10:00:02.000Z web · prueba-control fin id=B1-MBMX-WIFI-OTRA-203501-000-001 ok=true",
+        "2026-11-18T10:00:03.000Z web · llamada · hola",
+    ]
+
+    def test_un_id_con_prefijo_comun_no_se_cuela(self):
+        filtradas = PM._filtrar_cierres_prueba_control(self.LINEAS, "B1-MBMX-WIFI")
+        texto = "\n".join(filtradas)
+        assert "B1-MBMX-WIFI-203501-000-001" in texto
+        assert "B1-MBMX-WIFI-OTRA" in texto
+        assert "B1-MBMX-WIFI2" not in texto
+        assert "llamada · hola" in texto
+
+    def test_las_lineas_sin_cierre_se_conservan(self):
+        assert PM._filtrar_cierres_prueba_control(["sin cierre", "otra linea"], "B1-X") == [
+            "sin cierre", "otra linea"]
+
+    def test_lista_vacia_no_falla(self):
+        assert PM._filtrar_cierres_prueba_control([], "B1-X") == []
+
+
+class TestInformeDetalladoReal:
+    """Punto 5: tabla corta (aparato × aparato × medio) con ok / qué falta, para pegar en el chat."""
+
+    def test_tabla_tiene_una_columna_por_aparato_y_que_falta(self):
+        filas = [{
+            "id": "B1-MBMX-WIFI", "par": "mac↔maggabox", "antena": "wifi",
+            "resultado": "parcial", "aparatos": ["mac", "maggabox"],
+            "nota": "Falta escrituras/s= en Maggabox",
+        }]
+        md = PM.formatear_tabla_detallada(filas)
+        assert "| Par | Antena | Mac | Maggabox | Qué falta |" in md
+        assert "mac↔maggabox" in md and "wifi" in md
+        assert "Falta escrituras/s= en Maggabox" in md
+
+    def test_un_aparato_ajeno_al_par_sale_con_guion(self):
+        filas = [
+            {"id": "B1-MBMX-WIFI", "par": "mac↔maggabox", "antena": "wifi",
+             "resultado": "ok", "aparatos": ["mac", "maggabox"]},
+            {"id": "B1-MBTB-BLE", "par": "mac↔tableta", "antena": "ble",
+             "resultado": "ok", "aparatos": ["mac", "tableta"]},
+        ]
+        md = PM.formatear_tabla_detallada(filas)
+        fila_wifi = next(ln for ln in md.splitlines() if "mac↔maggabox" in ln)
+        assert "| — |" in fila_wifi
+
+    def test_cmd_informe_pega_la_tabla_detallada(self, tmp_path, monkeypatch, capsys):
+        pruebas = tmp_path / "pruebas"
+        pruebas.mkdir()
+        (pruebas / "bateria.json").write_text(json.dumps({"pruebas": [{
+            "id": "B1-MBMX-WIFI", "titulo": "WIFI", "bloque": "B1", "ronda": 1,
+            "aparatos": ["mac", "maggabox"], "antena": "wifi", "par": "mac↔maggabox"}]}),
+            encoding="utf-8")
+        (pruebas / "registro.jsonl").write_text(json.dumps({
+            "tipo": "fin", "id": "B1-MBMX-WIFI", "resultado": "ok", "nota": "enlace vivo"}) + "\n",
+            encoding="utf-8")
+        monkeypatch.setattr(PM, "BATERIA_JSON", pruebas / "bateria.json")
+        monkeypatch.setattr(PM, "REGISTRO_JSONL", pruebas / "registro.jsonl")
+        monkeypatch.setattr(PM, "_publicar_chat_director", lambda *a, **k: None)
+        assert PM.cmd_informe(argparse.Namespace(ronda=None, sin_publicar=True)) == 0
+        out = capsys.readouterr().out
+        assert "### Detalle por aparato y antena" in out
+        assert "mac↔maggabox" in out and "enlace vivo" in out
