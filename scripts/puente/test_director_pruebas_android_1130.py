@@ -317,6 +317,7 @@ class TestIntegrationAndroidCheck(unittest.TestCase):
             m.git_fetch = MagicMock(return_value=True)
             m.git_cabeza = MagicMock(return_value="abcdef1234567890abcdef1234567890abcdef12")
             m.git_en_main = MagicMock(return_value=True)  # SHA SÍ está en main
+            m.lanzar = MagicMock(return_value=(True, "ok"))
 
             est = DP.D.normalizar_estado(m.leer_json(m.ruta(DP.ESTADO)))
             pet = {
