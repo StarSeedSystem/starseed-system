@@ -1,0 +1,75 @@
+{
+ "ola": "nube-20261129",
+ "tareas": [
+  {
+   "id": "ENJ1129A",
+   "ola": "direccion-1129",
+   "prioridad": 90,
+   "capacidad": "media",
+   "titulo": "El latido del enjambre deja de mandar 927 KB cada 10 minutos: solo medios vivos, y el registro de medios se poda",
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py",
+    "scripts/enjambre/medios.py",
+    "scripts/enjambre/test_medios.py"
+   ],
+   "depende": [],
+   "prompt": "ENJ1129A · CAUSA MEDIDA POR LA DIRECCIÓN (29-11). El 96 % de lo que llenó la base de Supabase (692 MB de 500) eran los latidos del enjambre. Cada latido que va al bus (uno cada 600 s) lleva `datos=foto_enjambre(...)` y dentro la clave `medios` pesa 927.157 B: es una lista de 2.388 medios. Medido en `starseed_memory_root/olas/medios.json` (1.034 KB): 2.388 medios, 2.387 en estado «desconectado», 1 disponible; por edad del último latido: 6 de menos de 1 h, 6 de 1 a 24 h, 40 de 1 a 7 días y 2.336 de más de 7 días. Arriendos: 0.\n\nPOR QUÉ: en `scripts/enjambre/starseed-enjambre.py`, `foto_enjambre` hace `medios_vivos = normalizar_medios(registro.get('medios') or {}, ...)` y manda `'medios': list(medios_vivos.values())`. `normalizar_medios` (scripts/enjambre/medios.py) NO filtra: copia TODOS los medios y les añade su estado. El nombre engaña. Además el registro `medios.json` nunca se poda: cada proceso se apunta como `motor:origen:entorno:pid` y se queda para siempre.\n\nQUÉ HAY QUE HACER:\n1) En la foto del latido van solo los medios que sirven a quien la mira: los utilizables (`ESTADOS_UTILIZABLES`), los que tienen un arriendo vigente, y los caídos de la última hora (para que se vea una caída reciente). Añade un contador `mediosOmitidos` con cuántos se dejaron fuera, para que nadie crea que no existen. Función pura nueva en medios.py (por ejemplo `medios_para_la_foto(medios, arriendos, ahora, ventana_s=3600)`) con sus pruebas.\n2) Poda del registro: bajo el mismo cerrojo de `_cambiar_medios`, como mucho una vez por hora, quita de `medios.json` los medios cuyo último latido tiene más de 7 días y no tienen arriendo. Función pura con pruebas (`podar_medios(datos, ahora, max_edad_s)` que devuelve cuántos quitó). Antes de la primera poda guarda una copia del archivo al lado (`medios.json.antes-de-podar`), una sola vez.\n3) Comprueba quién lee `datos.medios` del latido (busca en src/lib/mando, src/components/mando y src/app/api/mando) y que nada dependa de recibir los muertos.\n4) El orquestador instalado es una copia (`~/.local/bin/starseed-enjambre.py`): deja dicho en el informe que hay que reinstalarlo para que el cambio corra; NO lo reinstales tú.\n\nCÓMO SE VERIFICA: pruebas unitarias nuevas en verde y las existentes de medios; con el registro real (cópialo a un temporal, no toques el vivo) la foto debe pesar menos de 20 KB. Escribe en el informe el peso antes y después.\n\nREGLAS: ningún cambio en cómo se asignan tareas ni en los arriendos; no borres `medios.json`; nada de secretos."
+  },
+  {
+   "id": "PRU1129A",
+   "ola": "direccion-1129",
+   "prioridad": 89,
+   "capacidad": "media",
+   "titulo": "La prueba de control cuenta los cuadros que llegaron durante la prueba, no los del último instante (falso «sin-cuadros»)",
+   "archivos": [
+    "src/lib/control-remoto/ejecutores.ts",
+    "src/lib/control-remoto/pantalla-destino.ts",
+    "src/lib/control-remoto/__tests__/ejecutores-prueba-control.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PRU1129A · EVIDENCIA DE LA BATERÍA DEL 29-11 CON LA .72 (carpeta starseed_memory_root/pruebas/evidencias/B4-MB-MX-20261130-005628). Control MaggaBook → Maggabox: en la Mac sale `control-fuente paso=primer-cuadro via=malla ms=1463 bytes=84759 ancho=1280 alto=720` y `prueba-control id=... primer-cuadro llego=si espera_ms=1500`, pero la prueba acaba en `prueba-control fin ... resultado=fallo:sin-cuadros` con `prueba-fin ... cuadros=0`. En la Maggabox: `control-pantalla · marca paso=primer-cuadro intento=1 ms=75 ... via=xshm ok=si` y `control-pantalla · fin ... fps=1.0 capturas_fps=6.2 cuadros=11`. O sea: llegaron 11 cuadros y la prueba dijo cero.\n\nCAUSA: en `src/lib/control-remoto/ejecutores.ts` (caso 'prueba-control'), `medir()` devuelve `pantalla.instantanea().calidad.cuadrosEnVentana`: los cuadros de la ventana de calidad en ESE instante. A 1 cuadro por segundo, y con los cuadros empujados por la malla (sale `control-calidad fps=0 ... causa=sin-webrtc-aparato`), esa ventana está vacía casi siempre al acabar. El veredicto depende de una foto de un instante.\n\nQUÉ HAY QUE HACER: la prueba cuenta los cuadros RECIBIDOS durante toda su duración, vengan por WebRTC o empujados por la malla. Si `pantalla-destino` ya lleva un contador acumulado, úsalo; si no, añádelo (un total que solo crece, expuesto en `instantanea()`), y que `medir()` devuelva la diferencia entre el final y el principio de la ventana de medida. `esperarPrimerCuadro` también debe mirar el acumulado. El informe (`prueba-fin ... cuadros=N`) debe decir el total real y, si se puede, los cuadros por segundo.\n\nPRUEBAS: con un camino falso que entrega 11 cuadros repartidos y deja la ventana instantánea a cero al final, el resultado es ok con cuadros=11; con cero cuadros recibidos sigue siendo fallo:sin-cuadros; las pruebas existentes de ejecutores siguen en verde. Corre solo los vitest de src/lib/control-remoto (nunca tsc de todo el proyecto ni next build en la Mac).\n\nREGLAS: no cambies el protocolo entre neuronas ni los permisos; solo la medida."
+  },
+  {
+   "id": "PRU1129B",
+   "ola": "direccion-1129",
+   "prioridad": 87,
+   "capacidad": "media",
+   "titulo": "Batería de la malla: evidencias por ejecución, criterio de enlace que se pueda cumplir y un resumen que diga qué tocar en cada aparato",
+   "archivos": [
+    "scripts/puente/pruebas_malla.py",
+    "scripts/puente/test_pruebas_malla.py",
+    "starseed_memory_root/pruebas/bateria-1128.json"
+   ],
+   "depende": [],
+   "prompt": "PRU1129B · LO QUE VIO LA DIRECCIÓN AL CORRER LAS 27 PRUEBAS AUTOMÁTICAS EL 29-11 (registros en /tmp/bateria-1129c.log; resultado: 6 ok, 21 parcial).\n\n1) EVIDENCIAS PISADAS: la carpeta de una prueba conserva la fecha de su PRIMERA ejecución (`B4-MB-MX-20261130-005628`) y las ejecuciones siguientes escriben dentro. No se puede comparar una vuelta con otra. Cada ejecución debe tener su carpeta con su propia hora, y `resumen.json` debe apuntar a la última.\n\n2) CRITERIO IMPOSIBLE: las pruebas B1 exigen en cada aparato la línea `· (abierto|ligado) ·`, que solo sale cuando un enlace se ABRE. Con el enlace ya abierto y estable (lo normal) no sale ninguna en 15 s y la prueba queda «parcial» aunque todo funcione. El criterio debe aceptar también la prueba de que el enlace está vivo en la ventana: por ejemplo líneas `ble-enlace ... escrituras/s=`, `control-medio cambio ... a=directo:red-local`, o un intercambio `hola`/`llamada` con la neurona del otro extremo. Mira los registros reales en starseed_memory_root/pruebas/evidencias antes de elegir el patrón y documenta cuál elegiste y por qué.\n\n3) MOTIVOS SIN DUEÑO: el conductor imprime `fallo espera-permiso`, `fallo sin-aparato`, `fallo sin-cuenta`, `fallo pausa-local` sin decir QUÉ aparato lo dijo ni qué hay que hacer. Que el resumen final agrupe por aparato y traduzca: espera-permiso → «enciende Control entre mis neuronas en <aparato>»; sin-aparato → «<aparato> no tiene vinculada a <otro>»; sin-cuenta → «<aparato> no tiene la sesión iniciada»; pausa-local → «<aparato> tiene el control en pausa».\n\n4) VENTANAS MEZCLADAS: en la evidencia de una prueba aparecen líneas `prueba-control fin id=...` de OTRAS pruebas. La evaluación debe filtrar por el id de la orden que lanzó esta prueba.\n\n5) `informe` debe sacar una tabla corta (aparato × aparato × medio) con ok / qué falta, apta para pegar en el chat.\n\nPRUEBAS: unitarias de cada punto con registros de ejemplo copiados de las evidencias reales (sin direcciones IP: sustitúyelas). No ejecutes la batería contra los aparatos; eso lo hace la dirección.\n\nREGLAS: nunca aceptes diálogos ni enciendas permisos en ningún aparato; el conductor solo lanza, recoge y evalúa."
+  },
+  {
+   "id": "MV1125X",
+   "ola": "multiverso-1125",
+   "titulo": "Red 3D, Memorias 3D y Conocimiento pasan al motor de Ramas 4D (la vista anterior queda como clásica)",
+   "archivos": [
+    "src/app/(app)/red-3d/page.tsx",
+    "src/app/(app)/memorias-3d/page.tsx",
+    "src/app/(app)/conocimiento/page.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). En las tres páginas, la vista nueva del motor (con la plantilla que corresponda y un enlace «Abrir en el Multiverso 5D») pasa a ser la principal y la actual queda en un selector «Vista clásica». No borres ningún componente viejo.",
+   "prioridad": 70,
+   "dependencias_ya_en_main": [
+    "MV1125S-d2"
+   ]
+  },
+  {
+   "id": "REAPLICAR-20261129-220700",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "starseed_memory_root/pruebas/aparatos-1128.json"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261129-220649. MANIFIESTO.json tiene los detalles.\n\nArchivos: starseed_memory_root/pruebas/aparatos-1128.json\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  }
+ ]
+}
