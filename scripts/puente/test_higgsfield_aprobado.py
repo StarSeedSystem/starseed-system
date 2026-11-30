@@ -32,6 +32,16 @@ def _aprobada(**cambios):
     cambios.setdefault("aprobaciones", {"h1": ha.aprobar(PROPUESTA, "Alex", ahora=AHORA)})
     return _correr(**cambios)
 
+def _consultar_falso(status=None, transacciones=None):
+    """CLI falso: responde a `account status` y `account transactions`."""
+    def consultar(argv):
+        if "status" in argv:
+            return {"codigo": 0, "stdout": json.dumps(status or {}), "stderr": ""}
+        if "transactions" in argv:
+            return {"codigo": 0, "stdout": json.dumps(transacciones or []), "stderr": ""}
+        return {"codigo": 1, "stdout": "", "stderr": ""}
+    return consultar
+
 def test_aprobar_guarda_sha_quien_y_cuando():
     a = ha.aprobar(PROPUESTA, "Alex", ahora=AHORA)
     assert a["sha256"] == ha.hash_comando(PROPUESTA["comando"])
@@ -73,11 +83,65 @@ def test_ejecuta_una_vez_y_anota_el_gasto_real():
     assert e["gastos"] == [{"id": "h1", "proyecto": "demo", "pieza": "intro",
                             "creditos": 7.5, "cuando": AHORA_TXT, "codigo": 0}]
 
-def test_sin_cli_o_sin_sesion_devuelve_motivo_sin_fallar():
+def test_sin_cli_devuelve_motivo_sin_fallar():
     r, e = _aprobada(hay_cli=lambda _n: None)
     assert not r["ok"] and "no está instalado" in r["motivo"] and e["llamadas"] == 0
+
+def test_sin_sesion_no_ejecuta_y_lo_explica():
     r, e = _aprobada(hay_sesion=lambda: False)
-    assert not r["ok"] and "HIGGSFIELD_API_KEY" in r["motivo"] and e["llamadas"] == 0
+    assert not r["ok"] and "account status" in r["motivo"] and e["llamadas"] == 0
+
+def test_la_sesion_es_account_status_con_codigo_cero():
+    aprobada = {"h1": ha.aprobar(PROPUESTA, "Maggasukha", ahora=AHORA)}
+    r, e = _correr(aprobaciones=aprobada, hay_sesion=None,
+                   consultar=_consultar_falso(status={"credits": 999}))
+    assert r["ok"] and e["llamadas"] == 1 and r["saldo"] == 999.0
+
+def test_un_account_status_que_falla_no_hay_sesion():
+    aprobada = {"h1": ha.aprobar(PROPUESTA, "Maggasukha", ahora=AHORA)}
+    def consultar(argv):
+        return {"codigo": 2, "stdout": "", "stderr": "sin sesión"}
+    r, e = _correr(aprobaciones=aprobada, hay_sesion=None, consultar=consultar)
+    assert not r["ok"] and "account status" in r["motivo"] and e["llamadas"] == 0
+
+def test_el_argv_lanzado_es_exactamente_el_aprobado():
+    r, e = _aprobada()
+    assert r["ok"]
+    assert e["argv"] == PROPUESTA["comando"]
+    assert ha.hash_comando(e["argv"]) == ha.hash_comando(PROPUESTA["comando"])
+
+def test_el_entorno_lleva_el_id_de_la_propuesta():
+    entorno = ha.entorno_lanzamiento("h1", {"OTRA": "x"})
+    assert entorno["HIGGSFIELD_APROBACION"] == "h1" and entorno["OTRA"] == "x"
+
+def test_presupuesto_mensual_avisa_al_ochenta():
+    r, e = _aprobada(cuenta={"creditos_mes": 100}, limites={"demo": 10000}, gastos=[{"proyecto": "demo", "creditos": 80,
+                                                              "cuando": "2026-11-02T10:00:00+00:00"}])
+    assert r["ok"] and "mensual" in r["aviso"] and e["llamadas"] == 1
+
+def test_presupuesto_mensual_para_al_cien():
+    r, e = _aprobada(cuenta={"creditos_mes": 100}, limites={"demo": 10000}, gastos=[{"proyecto": "demo", "creditos": 100,
+                                                              "cuando": "2026-11-02T10:00:00+00:00"}])
+    assert not r["ok"] and "mensual" in r["motivo"] and e["llamadas"] == 0
+
+def test_el_gasto_de_otro_mes_no_cuenta():
+    r, e = _aprobada(cuenta={"creditos_mes": 100}, limites={"demo": 10000}, gastos=[{"proyecto": "demo", "creditos": 500,
+                                                              "cuando": "2026-10-31T23:00:00+00:00"}])
+    assert r["ok"] and e["llamadas"] == 1 and "mensual" not in r["aviso"]
+
+def test_las_transacciones_reales_mandan_sobre_el_registro():
+    aprobada = {"h1": ha.aprobar(PROPUESTA, "Maggasukha", ahora=AHORA)}
+    r, e = _correr(aprobaciones=aprobada, hay_sesion=None, cuenta={"creditos_mes": 1000},
+                   gastos=[{"proyecto": "demo", "creditos": 5, "cuando": "2026-11-01T10:00:00+00:00"}],
+                   consultar=_consultar_falso(status={"credits": 900},
+                                              transacciones=[{"credits": 1000, "created_at": "2026-11-02T10:00:00Z"}]))
+    assert not r["ok"] and "mensual" in r["motivo"] and "manda Higgsfield" in r["aviso"] and e["llamadas"] == 0
+
+def test_el_saldo_real_frena_si_no_alcanza():
+    aprobada = {"h1": ha.aprobar(PROPUESTA, "Maggasukha", ahora=AHORA)}
+    r, e = _correr(aprobaciones=aprobada, hay_sesion=None,
+                   consultar=_consultar_falso(status={"credits": 3}, transacciones=[]))
+    assert not r["ok"] and "saldo real" in r["motivo"] and e["llamadas"] == 0
 
 def test_ejecutar_lee_y_escribe_en_disco():
     with tempfile.TemporaryDirectory() as base:
