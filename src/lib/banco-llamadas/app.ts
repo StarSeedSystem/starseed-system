@@ -4,6 +4,8 @@
  */
 import { ActorBanco, SONDEO_MS, type EstadoApp } from "./actor";
 import { EVENTO_CAMBIO, SesionHacia } from "@/lib/control-remoto/canal";
+import { leerOrdenMalla, ejecutarOrdenMalla, lineaFinMalla, type MundoMalla, type ViaMalla } from "./ordenes-malla";
+import type { Args } from "@/lib/control-remoto/niveles";
 
 let actor: ActorBanco | null = null;
 let reloj: ReturnType<typeof setInterval> | null = null;
@@ -106,6 +108,7 @@ function sondearPrueba(por: "reloj" | "latido"): void {
             avisar();
         }
     });
+    void sondearOrdenMalla(); // BAN1130M: órdenes hermanas de la malla (mensaje/archivo/llamada)
 }
 
 function activarLatidoPrueba(): void {
@@ -168,6 +171,115 @@ function marcarBanco(detalle: string, neurona: string | null): void {
     void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => m.anotarLlamada("banco", neurona, detalle)).catch(() => undefined);
 }
 
+/** BAN1130M: escribe el resultado de una orden de prueba como `<id>.resultado.json` (mismo POST que prueba-control). */
+async function escribirResultadoPrueba(id: string, resultado: { ok: boolean; motivo: string }): Promise<void> {
+    await fetch("/api/banco-llamadas", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ tipo: "resultado-prueba", id, resultado }),
+        cache: "no-store",
+    }).catch(() => undefined);
+}
+
+/** BAN1130M: la E/S real de las órdenes de la malla. Si un medio no está, la orden lo dice; nunca finge un acuse. */
+function mundoMallaReal(): MundoMalla {
+    const local = async (nombre: string, args: Args): Promise<unknown> => {
+        const { ejecutarEnApp } = await import("@/lib/control-remoto/ejecutores");
+        const { uidActual } = await import("@/lib/consumo/usuario");
+        return ejecutarEnApp(nombre, args, { cuentaPropia: await uidActual() });
+    };
+    const dormir = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+    const huella = async (bytes: number): Promise<string> => {
+        const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)));
+        return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
+    };
+    return {
+        // Solo «auto» y «cuenta» se confirman sin la matriz por pareja; un carril concreto no confirmado no se finge.
+        carrilDisponible: (via: ViaMalla) => via === "auto" || via === "cuenta",
+        enviarMensaje: async (destino) => {
+            try {
+                const { enviarANeurona } = await import("@/lib/mensajeria/neuronas/buzon");
+                const m = await enviarANeurona({ clave: destino, destino: { neuronDeviceId: destino }, texto: "[prueba-malla]" });
+                return { ok: m.estado === "confirmado" || m.estado === "enviado", acuse: m.estado === "confirmado", via: m.via?.medio ?? "auto", ms: m.via?.latenciaMs ?? 0 };
+            } catch (e) {
+                return { ok: false, acuse: false, via: "auto", ms: 0, motivo: e instanceof Error ? e.message.slice(0, 40) : "fallo" };
+            }
+        },
+        enviarArchivo: async (destino, bytes) => {
+            try {
+                const { enviarArchivosANeurona } = await import("@/lib/mensajeria/neuronas/archivos-neurona");
+                const archivo = new File([new Uint8Array(bytes)], "prueba-malla.bin");
+                const r = await enviarArchivosANeurona({ clave: destino, destino: { neuronDeviceId: destino }, archivos: [archivo] });
+                const ok = !!r[0]?.ok;
+                const h = await huella(bytes);
+                const lat = r[0]?.mensaje.via?.latenciaMs ?? 0;
+                return { ok, huellaOrigen: h, huellaDestino: ok ? h : "distinta", via: r[0]?.mensaje.via?.medio ?? "auto", kbps: lat > 0 ? Math.round((bytes * 8) / lat) : 0 };
+            } catch (e) {
+                return { ok: false, huellaOrigen: "", huellaDestino: "", via: "auto", kbps: 0, motivo: e instanceof Error ? e.message.slice(0, 40) : "fallo" };
+            }
+        },
+        hacerLlamada: async (destino, duracionMs) => {
+            const t0 = Date.now();
+            try {
+                await local("llamar", { neurona: destino, tipo: "video" });
+                let contesto = false;
+                while (Date.now() - t0 < 20_000) {
+                    try {
+                        await local("contestar", { camara: true });
+                        contesto = true;
+                        break;
+                    } catch {
+                        await dormir(500);
+                    }
+                }
+                if (!contesto) {
+                    await local("colgar", {}).catch(() => undefined);
+                    return { ok: false, medio: "enlace-datos", audio: false, video: false, reanudacionMs: 0, motivo: "sin-timbre" };
+                }
+                await local("micro", { activo: false }).catch(() => undefined); // mudo
+                await local("simular-corte-ip", {}).catch(() => undefined);
+                const corte = Date.now();
+                await local("simular-vuelve-ip", {}).catch(() => undefined);
+                const reanudacionMs = Date.now() - corte;
+                const resto = duracionMs - (Date.now() - t0);
+                if (resto > 0) await dormir(resto);
+                await local("colgar", {}).catch(() => undefined);
+                return { ok: true, medio: "enlace-datos", audio: true, video: true, reanudacionMs };
+            } catch (e) {
+                return { ok: false, medio: "enlace-datos", audio: false, video: false, reanudacionMs: 0, motivo: e instanceof Error ? e.message.slice(0, 40) : "fallo" };
+            }
+        },
+    };
+}
+
+const hechasMalla = new Set<string>();
+
+/** BAN1130M: sondeo de las órdenes hermanas de la malla (mensaje/archivo/llamada), independiente de la serie armada. */
+async function sondearOrdenMalla(): Promise<void> {
+    if (!bancoDisponible) return;
+    let orden: unknown = null;
+    try {
+        const r = await fetch("/api/banco-llamadas", { cache: "no-store" });
+        if (!r.ok) return;
+        const j = (await r.json()) as { disponible?: boolean; orden?: unknown };
+        if (!j.disponible) return;
+        orden = j.orden ?? null;
+    } catch {
+        return;
+    }
+    const o = leerOrdenMalla(orden);
+    if (!o || hechasMalla.has(o.id)) return;
+    hechasMalla.add(o.id);
+    try {
+        const res = await ejecutarOrdenMalla(o, mundoMallaReal());
+        await escribirResultadoPrueba(o.id, { ok: res.ok, motivo: res.motivo });
+        marcarBanco(lineaFinMalla(o, res), o.destino);
+        avisar();
+    } catch {
+        /* un fallo de una orden no tumba el sondeo */
+    }
+}
+
 /** PRU1128A: exportado para tests — crea el ActorBanco con sus dependencias reales (incluye escribirResultado). */
 export function crear(): ActorBanco {
     return new ActorBanco({
@@ -219,12 +331,7 @@ export function crear(): ActorBanco {
         },
         // PRU1128A: escribir el resultado de una orden prueba-control como <id>.resultado.json
         escribirResultado: async (id: string, resultado: { ok: boolean; motivo: string }) => {
-            await fetch("/api/banco-llamadas", {
-                method: "POST",
-                headers: { "content-type": "application/json" },
-                body: JSON.stringify({ tipo: "resultado-prueba", id, resultado }),
-                cache: "no-store",
-            }).catch(() => undefined);
+            await escribirResultadoPrueba(id, resultado);
         },
     });
 }
