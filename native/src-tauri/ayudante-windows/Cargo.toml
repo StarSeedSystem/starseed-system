@@ -1,0 +1,49 @@
+[package]
+name = "starseed-ayudante-windows"
+version = "0.1.0"
+edition = "2021"
+description = "Ayudante privilegiado de StarSeed OS para Windows - servicio Windows con named pipe y ACL restringida"
+
+[lib]
+name = "starseed_ayudante_windows"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ayudante"
+path = "src/main.rs"
+
+[dependencies]
+# Windows service support
+windows-service = { version = "0.6", features = ["service_control_handler"] }
+# Windows API bindings
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_System_Threading",
+    "Win32_System_Pipes",
+    "Win32_System_IO",
+    "Win32_System_Services",
+    "Win32_System_Registry",
+    "Win32_Security",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_Memory",
+    "Win32_System_ProcessStatus",
+    "Win32_UI_WindowsAndMessaging",
+] }
+# Async runtime
+tokio = { version = "1.40", features = ["rt", "net", "io-std", "signal", "time", "macros", "process", "fs"] }
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+# Error handling
+thiserror = "1.0"
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt", "env-filter"] }
+tracing-appender = "0.2"
+# Path handling
+dirs = "5.0"
+
+[profile.release]
+strip = true
+lto = true
+opt-level = "z"
