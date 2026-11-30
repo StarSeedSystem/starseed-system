@@ -1,0 +1,42 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "ola": "HGF1129",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "adelantar": "2026-11-29 21:45 · Maggasukha (chat de producción): «cambia la cuenta de Higgsfield a @maggasukha con 1000 créditos, CLI en todos los nodos y en la librería, Blender en la malla, Poly Haven, MAGI-2 con sugerencias, solo proyectos aprobados»",
+   "id": "HGF1129B-d1",
+   "titulo": "Aprobado y guardia coherentes: sesión por CLI, id de aprobación al lanzar, presupuesto mensual y gasto real (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/higgsfield_aprobado.py",
+    "scripts/puente/test_higgsfield_aprobado.py",
+    "deploy/nodo/higgsfield-guardia.sh"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md y architecture/higgsfield-cuenta-produccion-1129.md (§2 lo ya hecho fuera del repo, §3 reglas, §4 flujo). NUNCA ejecutes una generación de Higgsfield ni `generate create`: las pruebas usan binarios falsos (`echo`) y directorios temporales; `generate cost` sí se puede usar (no gasta). Ningún correo de cuenta ni token en el repo. Hoy higgsfield_aprobado.ejecutar() mira HIGGSFIELD_API_KEY (es la API de pago aparte, NO se usa) y lanza sin HIGGSFIELD_APROBACION, así que la guardia del nodo lo bloquearía siempre. 1) Sesión = `higgsfield account status --json` con código 0 (inyectable en pruebas). 2) Lanza con env HIGGSFIELD_APROBACION=<id de la propuesta>; el argv lanzado debe ser EXACTAMENTE el aprobado (mismo sha256). 3) Presupuesto mensual de la cuenta además del de proyecto: límite en cuenta.json (`creditos_mes`, hoy 1000) y mes natural; aviso al 80 %, parada al 100 %; el saldo real se lee de `account status --json` y el gasto real se cruza con `higgsfield account transactions --json` (si difiere del registro, manda Higgsfield y se avisa). 4) Las pruebas NUNCA escriben en ~/.starseed ni en starseed_memory_root: todo en tmp (las del 13-11 ensuciaron ~/.starseed/produccion/higgsfield; ya se apartó a pruebas-1113/). 5) Versiona la guardia v2 tal cual está en el nodo (fuente: ~/.starseed/herramientas/a1-guiones/higgsfield-guardia.sh; cópiala a deploy/nodo/higgsfield-guardia.sh) con pruebas bash/pytest: sin id → 3; id inexistente → 3; aprobada pero orden distinta → 3; aprobada y misma orden → pasa (HIGGSFIELD_REAL=echo, STARSEED_REPO=tmp). Ninguna prueba usa el binario real para generar.\n\n## PARTE 1 DE 2 (la dirección dividió HGF1129B: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/higgsfield_aprobado.py, scripts/puente/test_higgsfield_aprobado.py, deploy/nodo/higgsfield-guardia.sh. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "HGF1129B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   }
+  },
+  {
+   "ola": "direccion-1129",
+   "prioridad": 87,
+   "capacidad": "media",
+   "id": "PRU1129B-d1",
+   "titulo": "Batería de la malla: evidencias por ejecución, criterio de enlace que se pueda cumplir y un resumen que diga qué tocar en cada aparato (parte 1 de 3)",
+   "archivos": [
+    "scripts/puente/pruebas_malla.py"
+   ],
+   "depende": [],
+   "prompt": "PRU1129B · LO QUE VIO LA DIRECCIÓN AL CORRER LAS 27 PRUEBAS AUTOMÁTICAS EL 29-11 (registros en /tmp/bateria-1129c.log; resultado: 6 ok, 21 parcial).\n\n1) EVIDENCIAS PISADAS: la carpeta de una prueba conserva la fecha de su PRIMERA ejecución (`B4-MB-MX-20261130-005628`) y las ejecuciones siguientes escriben dentro. No se puede comparar una vuelta con otra. Cada ejecución debe tener su carpeta con su propia hora, y `resumen.json` debe apuntar a la última.\n\n2) CRITERIO IMPOSIBLE: las pruebas B1 exigen en cada aparato la línea `· (abierto|ligado) ·`, que solo sale cuando un enlace se ABRE. Con el enlace ya abierto y estable (lo normal) no sale ninguna en 15 s y la prueba queda «parcial» aunque todo funcione. El criterio debe aceptar también la prueba de que el enlace está vivo en la ventana: por ejemplo líneas `ble-enlace ... escrituras/s=`, `control-medio cambio ... a=directo:red-local`, o un intercambio `hola`/`llamada` con la neurona del otro extremo. Mira los registros reales en starseed_memory_root/pruebas/evidencias antes de elegir el patrón y documenta cuál elegiste y por qué.\n\n3) MOTIVOS SIN DUEÑO: el conductor imprime `fallo espera-permiso`, `fallo sin-aparato`, `fallo sin-cuenta`, `fallo pausa-local` sin decir QUÉ aparato lo dijo ni qué hay que hacer. Que el resumen final agrupe por aparato y traduzca: espera-permiso → «enciende Control entre mis neuronas en <aparato>»; sin-aparato → «<aparato> no tiene vinculada a <otro>»; sin-cuenta → «<aparato> no tiene la sesión iniciada»; pausa-local → «<aparato> tiene el control en pausa».\n\n4) VENTANAS MEZCLADAS: en la evidencia de una prueba aparecen líneas `prueba-control fin id=...` de OTRAS pruebas. La evaluación debe filtrar por el id de la orden que lanzó esta prueba.\n\n5) `informe` debe sacar una tabla corta (aparato × aparato × medio) con ok / qué falta, apta para pegar en el chat.\n\nPRUEBAS: unitarias de cada punto con registros de ejemplo copiados de las evidencias reales (sin direcciones IP: sustitúyelas). No ejecutes la batería contra los aparatos; eso lo hace la dirección.\n\nREGLAS: nunca aceptes diálogos ni enciendas permisos en ningún aparato; el conductor solo lanza, recoge y evalúa.\n\n## PARTE 1 DE 3 (la dirección dividió PRU1129B: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/pruebas_malla.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "PRU1129B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   }
+  }
+ ]
+}
