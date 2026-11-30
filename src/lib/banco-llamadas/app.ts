@@ -4,7 +4,7 @@
  */
 import { ActorBanco, SONDEO_MS, type EstadoApp } from "./actor";
 import { EVENTO_CAMBIO, SesionHacia } from "@/lib/control-remoto/canal";
-import { leerOrdenMalla, ejecutarOrdenMalla, lineaFinMalla, type MundoMalla, type ViaMalla } from "./ordenes-malla";
+import { leerOrdenMalla, ejecutarOrdenMalla, lineaFinMalla, esViaMalla, BYTES_DEFECTO, BYTES_MAX, type MundoMalla, type ViaMalla } from "./ordenes-malla";
 import type { Args } from "@/lib/control-remoto/niveles";
 
 let actor: ActorBanco | null = null;
@@ -193,6 +193,8 @@ function mundoMallaReal(): MundoMalla {
         const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)));
         return Array.from(d, (b) => b.toString(16).padStart(2, "0")).join("");
     };
+    // BAN1130M: el carril que devuelve el transporte solo se cree si está en la lista cerrada; un medio raro se dice «auto», nunca se inventa.
+    const viaReal = (v: unknown): ViaMalla => (esViaMalla(v) ? v : "auto");
     return {
         // Solo «auto» y «cuenta» se confirman sin la matriz por pareja; un carril concreto no confirmado no se finge.
         carrilDisponible: (via: ViaMalla) => via === "auto" || via === "cuenta",
@@ -200,7 +202,7 @@ function mundoMallaReal(): MundoMalla {
             try {
                 const { enviarANeurona } = await import("@/lib/mensajeria/neuronas/buzon");
                 const m = await enviarANeurona({ clave: destino, destino: { neuronDeviceId: destino }, texto: "[prueba-malla]" });
-                return { ok: m.estado === "confirmado" || m.estado === "enviado", acuse: m.estado === "confirmado", via: m.via?.medio ?? "auto", ms: m.via?.latenciaMs ?? 0 };
+                return { ok: m.estado === "confirmado" || m.estado === "enviado", acuse: m.estado === "confirmado", via: viaReal(m.via?.medio), ms: m.via?.latenciaMs ?? 0 };
             } catch (e) {
                 return { ok: false, acuse: false, via: "auto", ms: 0, motivo: e instanceof Error ? e.message.slice(0, 40) : "fallo" };
             }
@@ -208,12 +210,14 @@ function mundoMallaReal(): MundoMalla {
         enviarArchivo: async (destino, bytes) => {
             try {
                 const { enviarArchivosANeurona } = await import("@/lib/mensajeria/neuronas/archivos-neurona");
-                const archivo = new File([new Uint8Array(bytes)], "prueba-malla.bin");
+                // BAN1130M: el archivo en memoria respeta el por defecto (1 MB) y el tope (100 MB) de la orden.
+                const n = Math.min(Math.max(Math.trunc(bytes) || BYTES_DEFECTO, 1), BYTES_MAX);
+                const archivo = new File([new Uint8Array(n)], "prueba-malla.bin");
                 const r = await enviarArchivosANeurona({ clave: destino, destino: { neuronDeviceId: destino }, archivos: [archivo] });
                 const ok = !!r[0]?.ok;
-                const h = await huella(bytes);
+                const h = await huella(n);
                 const lat = r[0]?.mensaje.via?.latenciaMs ?? 0;
-                return { ok, huellaOrigen: h, huellaDestino: ok ? h : "distinta", via: r[0]?.mensaje.via?.medio ?? "auto", kbps: lat > 0 ? Math.round((bytes * 8) / lat) : 0 };
+                return { ok, huellaOrigen: h, huellaDestino: ok ? h : "distinta", via: viaReal(r[0]?.mensaje.via?.medio), kbps: lat > 0 ? Math.round((n * 8) / lat) : 0 };
             } catch (e) {
                 return { ok: false, huellaOrigen: "", huellaDestino: "", via: "auto", kbps: 0, motivo: e instanceof Error ? e.message.slice(0, 40) : "fallo" };
             }
