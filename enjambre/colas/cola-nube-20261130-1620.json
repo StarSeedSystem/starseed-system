@@ -1,0 +1,25 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "SEG1130G",
+   "ola": "direccion-1130",
+   "prioridad": 93,
+   "capacidad": "media",
+   "titulo": "Ninguna prueba automática puede tocar GitHub ni nada de fuera: las puertas y los agentes corren las pruebas sin credenciales y sin el comando gh",
+   "archivos": [
+    "scripts/puente/autopublicar.py",
+    "scripts/puente/sin_red_en_pruebas.py",
+    "scripts/puente/test_sin_red_en_pruebas_1130.py",
+    "scripts/puente/director_lanzamientos.py"
+   ],
+   "depende": [],
+   "prompt": "SEG1130G · INCIDENTE REAL (30-11, 14:29–15:29 hora local). El agente de AND1130Cb escribió scripts/puente/test_director_pruebas_android_1130.py con una prueba «de integración» que atendía una petición `compilar` usando `director_pruebas.Medios` DE VERDAD y sin simular `lanzar()`. Cada vez que esa prueba corrió ejecutó `gh workflow run native-build.yml -f canal=pruebas …` contra GitHub: 8 veces mientras el agente iteraba (20:29–20:38Z), otra al pasar sus puertas (20:42Z) y una más en cada pasada de la puerta de publicación (21:04, 21:14, 21:29Z). Doce compilaciones reales del canal de pruebas en una hora. Como el número de versión es el número de ejecución, la versión de prueba saltó de la .74 a la .86, Linux y Android se actualizaron a una .83 que nadie pidió y la Mac se quedó sin poder actualizar (ver MAN1130P). La dirección ya tapó ese agujero concreto en b0ec1e61b8 (DIR1130A): `Medios.sh(..., red=True)` no ejecuta nada dentro de una prueba (`en_pruebas()`), y esa prueba simula lanzar/cancelar/reintentar/publicar. FALTA LA DEFENSA GENERAL, que es esta tarea: 1) módulo nuevo scripts/puente/sin_red_en_pruebas.py con UNA función que prepara el entorno de cualquier ejecución de pruebas: GH_TOKEN y GITHUB_TOKEN vacíos, GH_CONFIG_DIR apuntando a una carpeta vacía recién creada, y un PATH que empieza por una carpeta con un `gh` falso que sale con error y la frase «gh bloqueado: las pruebas no tocan GitHub»; y la misma idea para `git push` (GIT_TERMINAL_PROMPT=0 y un remoto imposible no: basta con que `gh` y las credenciales no estén). 2) scripts/puente/autopublicar.py: las dos puertas de pruebas en la Mac (unittest de scripts/puente y pytest de scripts/enjambre, hacia la línea 627) corren con ese entorno. 3) Busca dónde el orquestador del enjambre y traer_nube corren pruebas de los agentes (pytest, unittest, vitest) y aplícales el mismo entorno; si está en un archivo que no es tuyo, dilo en el informe con archivo y línea en vez de tocarlo. 4) Lleva `en_pruebas()` a un sitio común y aplícalo a las llamadas de red de los otros directores que lanzan cosas de verdad (scripts/puente/director_lanzamientos.py: `gh workflow run`, `gh release …`); no cambies su comportamiento fuera de pruebas. 5) Prueba que recorra scripts/puente/test_*.py y falle si alguna construye un `Medios(` real de un director sin simular sus métodos de red (lista blanca explícita y corta para las que ya lo hacen bien). 6) Prueba de regresión del entorno: con él puesto, `gh --version` falla con la frase de bloqueo. PROHIBIDO en esta tarea ejecutar pruebas que puedan lanzar algo real: antes de correr cualquier prueba del director, exporta tú mismo GH_TOKEN vacío y quita gh del PATH. Informe para personas, sin siglas."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-153801.json": [
+   "SEG1130G"
+  ]
+ }
+}
