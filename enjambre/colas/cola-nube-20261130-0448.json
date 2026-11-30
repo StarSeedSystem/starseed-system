@@ -1,0 +1,51 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "PET1130Bb",
+   "ola": "PET1130",
+   "prioridad": 94,
+   "capacidad": "media",
+   "titulo": "Peticiones fallidas del canal: se reintentan como encargo y se avisa, nunca se pierden en silencio",
+   "archivos": [
+    "scripts/puente/peticiones_telegram.py",
+    "scripts/puente/test_peticiones_telegram.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 00:26 · Maggasukha (canal de diseño)",
+   "prompt": "Lee AGENTS.md. MEDIDO (30-11): en cola.json del A1, 568779561 («explica cuáles son los 15 proyectos… desarrollar ideas con storyboards, guiones y bocetos… misiones y listas de tareas») y 568779563 («folder inteligente transmutable de mensajes de promoción y difusión para todo tipo de casos») están en estado «fallida», sin respuesta ni aviso. QUÉ HACER: 1) Al fallar una petición, el bot avisa en el chat en una línea («no pude con X, lo reintento como encargo») y la convierte en encargo con plan por frentes (no en respuesta libre), con hasta 3 reintentos espaciados. 2) Las dos fallidas de arriba se reencolan: la primera ya tiene un inventario como base (Drive › Videos › Proyectos en desarrollo › «Inventario de producción audiovisual · 30-11-2026»); el encargo desarrolla, proyecto por proyecto, visión, misión, guion, storyboard, bocetos (Blender) y lista de tareas, SIN gastar Higgsfield. La segunda crea en Drive (Herramientas de producción) la carpeta «Mensajes de difusión y promoción» con plantillas por tipo de destinatario (comunidad, organización, canal, perfil, activista, movimiento, proyecto), registro de contactos con estado y notas, sin enviar nada. 3) Pruebas con cola falsa.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46375563935`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: to-merging scripts/puente/peticiones_telegram.py\nAuto-merging scripts/puente/test_peticiones_telegram.py\nCONFLICT (content): Merge conflict in scripts/puente/test_peticiones_telegram.py\nerror: could not apply 6195806ba8... salvavidas · PET1130B: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46375563935:refs/remotes/origin/nube/46375563935\"` y `git cherry-pick --no-commit 6195806ba8ae`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/peticiones_telegram.py, scripts/puente/test_peticiones_telegram.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46375563935"
+  },
+  {
+   "id": "PET1130Ab",
+   "ola": "PET1130",
+   "prioridad": 94,
+   "capacidad": "media",
+   "titulo": "El bot del canal Audiovisual y diseño llama a Maggasukha por su nombre elegido en todas las respuestas",
+   "archivos": [
+    "scripts/puente/peticiones_telegram.py",
+    "scripts/puente/test_peticiones_telegram.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 00:26 · Maggasukha (canal de diseño): inventario de producción; la dirección encontró el fallo",
+   "prompt": "Lee AGENTS.md. MEDIDO (30-11): en ~/.starseed/peticiones/cola.json del A1 las respuestas 568779569, 568779571 y 568779573 empiezan «Hola Alex». La preferencia permanente `nombre_maggasukha` de ~/.starseed/peticiones/preferencias.json (dict) dice que se le llama Maggasukha y que su nombre no va en material oficial. QUÉ HACER: 1) Toda instrucción de sistema que manda el bot a un modelo (respuestas libres, planes de encargo, síntesis) incluye las preferencias permanentes, empezando por el nombre. 2) Un filtro final sustituye un saludo «Alex» por «Maggasukha» y registra el caso. 3) Prueba: con un modelo falso que responde «Hola Alex…», lo enviado a Telegram dice «Maggasukha». Sin red.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46375563935`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente: ar_no_llama_drive_si_falla.<locals>.<genexpr> at 0x10bb9a260>)\n\nscripts/puente/test_peticiones_telegram.py:1071: AssertionError\n=========================== short test summary info ============================\nFAILED scripts/puente/test_peticiones_telegram.py::test_higgsfield_aprobar_ejecuta\nFAILED scripts/puente/test_peticiones_telegram.py::test_higgsfield_rechazar\nFAILED scripts/puente/test_peticiones_telegram.py::test_comando_higgsfield_aprobar_llama_drive\nFAILED scripts/puente/test_peticiones_telegram.py::test_comando_higgsfield_aprobar_no_llama_drive_si_falla\n4 failed, 93 passed in 41.25s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46375563935:refs/remotes/origin/nube/46375563935\"` y `git cherry-pick --no-commit 7de2006758fd`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/peticiones_telegram.py, scripts/puente/test_peticiones_telegram.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46375563935"
+  },
+  {
+   "id": "AYU1130Vc",
+   "ola": "direccion-1130",
+   "prioridad": 70,
+   "capacidad": "media",
+   "titulo": "El ayudante de macOS sigue sin compilar: tipos equivocados al leer quién se conecta (validacion.rs, líneas 21 y 22)",
+   "archivos": [
+    "native/src-tauri/ayudante-macos/src/validacion.rs"
+   ],
+   "depende": [],
+   "prompt": "AYU1130V · NO ES TRM1129M NI TRM1129M2 (se dieron por hechas y el fallo sigue). EVIDENCIA: CI 46360504997 sobre cef0b4086, job «Tauri · cargo check (macos-latest)», paso «Cargo check (ayudante-macos)»: `error[E0308]: ? operator has incompatible types` en native/src-tauri/ayudante-macos/src/validacion.rs:21:58 y :22:20, «could not compile starseed-ayudante-macos (lib) due to 2 previous errors». El mismo paso falló en d4d2fe21f; en fc588ba47 y 15bd5e4cc salió verde solo porque el job se salta cuando el empuje no toca native/**. Código actual: línea 21 `let cred: nix::sys::socket::sockopt::LocalPeerCred = getsockopt(stream, LocalPeerCred)?;` (declara como tipo la OPCIÓN, no el valor que devuelve: getsockopt devuelve el valor asociado a la opción, unas credenciales con uid y gid) y línea 22 `let pid: u32 = getsockopt(stream, LocalPeerPid)?;` (el valor no es u32). La función devuelve Result<CredencialesCliente, Box<dyn std::error::Error>> con uid, gid y pid en u32. TAREA: mira en la versión de `nix` fijada en ese Cargo.toml (y su Cargo.lock) qué tipo devuelve exactamente cada opción, corrige las dos líneas sin cambiar el contrato de la función (convierte con comprobación, sin `as` que trunque en silencio un pid negativo: si no cabe, error) y revisa que las líneas siguientes (cred.cr_uid, cred.cr_gid) usen los métodos o campos reales de ese tipo. No puedes compilar para macOS en la Mac de Maggasukha (prohibido cargo ahí): razónalo contra el código fuente de nix de esa versión y deja que lo confirme el job de CI, que SÍ correrá porque tocas native/**. No des la tarea por hecha hasta ver verde ese paso concreto en el CI de tu commit; si no puedes verlo, dilo. El ayudante sigue fuera del instalador: no lo metas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46372662096`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: cargo check falló: error: could not find `Cargo.toml` in `/Users/alex/Documents/starseed-wt/_traer/AYU1130Vb` or any parent directory\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46372662096:refs/remotes/origin/nube/46372662096\"` y `git cherry-pick --no-commit 00d5131e24df`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: native/src-tauri/ayudante-macos/src/validacion.rs.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46372662096"
+  }
+ ]
+}
