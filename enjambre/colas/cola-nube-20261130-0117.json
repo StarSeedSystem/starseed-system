@@ -1,0 +1,105 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "AED27396D",
+   "ola": "Ola A-desbloqueo · compilacion-fc588ba47",
+   "titulo": "URGENTE · Arreglar la compilación de pruebas N.º 73",
+   "archivos": [],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "compilacion-fc588ba47",
+   "prompt": "La compilación nativa de la versión de pruebas falló y NO hay versión nueva que probar hasta que se arregle. Es la prioridad de la lista (sin interrumpir lo que ya corre).\n\nLa compilación de la versión de pruebas N.º 73 falló (os · android).\n\nLa evidencia no señala un archivo del repo: búscalo por el nombre de la prueba o del símbolo que cita y dilo en tu respuesta.\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> error: could not compile `***-native` (lib) due to 2 previous errors; 17 warnings emitted\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué.",
+   "prioridad": 120
+  },
+  {
+   "id": "CTL1129R",
+   "ola": "direccion-1129",
+   "prioridad": 88,
+   "capacidad": "media",
+   "titulo": "El motivo del rechazo de control llega al aparato que pidió controlar (hoy ve «sin respuesta» cuando el otro dijo «no autorizado»)",
+   "archivos": [
+    "src/lib/control-remoto/sesion.ts",
+    "src/lib/control-remoto/canal.ts",
+    "src/lib/control-remoto/__tests__/rechazo-llega-al-controlador.test.ts"
+   ],
+   "depende": [],
+   "prompt": "CTL1129R · EVIDENCIA REAL (30-11, 04:20 UTC, prueba .72, cuatro neuronas de la misma cuenta). Teléfono (neurona 2f497ab2) pide controlar la MaggaBook (62d50afc), prueba B4-TF-MB-042014. En la Mac, ~/Library/Logs/app.starseed.os/control-neuronas.log anota DOS veces (04:20:27Z y 04:20:42Z): «abrir-sesion de=7d0dab93 resultado=rechazo:no-autorizado». En el teléfono la misma prueba acaba a las 04:20:58Z con «prueba-fin … resultado=fallo motivo=fallo:sin-respuesta destino=62d50afc». Es decir: el aparato controlado SÍ contestó con su motivo, pero la contestación no llegó (o no se usó) y el controlador se quedó esperando hasta agotar el tiempo. La persona lee «sin respuesta» y cree que el otro aparato está apagado, cuando lo único que falta es aceptarlo con su código (texto ya escrito en src/lib/control-remoto/palabras.ts, clave «no-autorizado»). Segundo caso del mismo rato: Tableta (e0b9faf2) → Teléfono (2f497ab2), prueba B4-TB-TF-042019: la tableta anota «control-senal paso=abrir lado=controlador resultado=rechazo motivo=sin-respuesta» a las 04:21:38Z, 73 s después de pedir; averigua si es el mismo defecto. Tercer dato: la orden Tableta → Mac (B4-TB-MB-042010) la devolvió el banco de la Mac con {ok:false, motivo:'sin-aparato'} y no hubo el reintento que promete el comentario de canal.ts («crea la clave automáticamente y reintenta presentarse»). TAREA: 1) sigue el camino de vuelta de la respuesta de sesion.ts (la que arma this.respuesta(nonce,false,'no-autorizado',…)) hasta el controlador y encuentra por qué no llega o no se atiende cuando el controlador es la capa web de un teléfono o tableta; arréglalo en la causa, no subiendo esperas. 2) El controlador debe terminar en cuanto recibe un motivo terminal (MOTIVOS_TERMINALES) y mostrar el texto de palabras.ts; la prueba de control debe acabar «fallo:no-autorizado», no «fallo:sin-respuesta». 3) Si el motivo es «sin-aparato», que se cumpla el reintento prometido una sola vez y, si vuelve a fallar, que el motivo llegue tal cual. 4) Prueba automática que falle sin el arreglo y pase con él (respuesta de rechazo entregada → el controlador termina con ese motivo en menos de 2 s). NO cambies quién está autorizado ni aceptes controladores por la persona: aceptar un aparato es siempre un acto suyo con su código. No toques ejecutores.ts ni pantalla-destino.ts (los lleva PRU1129A)."
+  },
+  {
+   "id": "VID1130F",
+   "ola": "direccion-1130",
+   "prioridad": 87,
+   "capacidad": "alta",
+   "titulo": "Entre computadoras el control va a 1 cuadro por segundo: usa el modo de pedir cuadro a cuadro aunque el vídeo fluido está disponible",
+   "archivos": [
+    "src/lib/control-remoto/modo-pantalla.ts",
+    "src/lib/control-remoto/__tests__/modo-pantalla-vid1130f.test.ts",
+    "src/lib/control-remoto/pantalla-origen.ts"
+   ],
+   "depende": [],
+   "prompt": "VID1130F · EVIDENCIA REAL con la versión de prueba .73 (30-11, 05:03–05:10 UTC), MaggaBook (macOS, 62d50afc) ↔ Maggabox (Linux X11, 9a543488), misma wifi. Cuatro controles Mac → Maggabox y dos Maggabox → Mac. En la Maggabox (~/.local/share/app.starseed.os/enlaces.log): «control-pantalla · marca paso=sonda-gstreamer ms=1610 gstreamer=si vp8_webrtc=si» (la sonda dice que el vídeo fluido SÍ se puede) y, acto seguido, «banco control-pantalla modo=malla so=linux webrtc=no gracia-ms=30000 vigencia-ms=8000». Resultado de cada sesión: «control-pantalla · fin fuente=linux-pantalla ancho=1280 alto=720 fps=1.4 capturas_fps=6.4 cuadros=25 via=xshm» (y 1.1, 1.2 y 1.1 en las otras tres): captura a 6 por segundo y entrega a 1. Entre medias, por cada «banco orden pantalla-cuadro … resultado=ok» hay casi otra «resultado=rechazo:cuadro-cambiado» (42 ok y 27 rechazos en esos minutos): el que controla pide un cuadro, el cuadro ya cambió, se rechaza y hay que volver a pedir. En el otro sentido igual: la Mac controlada anota «pantalla-parada fin fuente=mac-pantalla ancho=1280 alto=800 fps=0.9 capturas_fps=5.8 cuadros=24 via=xcap». En cambio Mac → teléfono Android llegó a 15,6 cuadros por segundo el 29-11. El primer cuadro tarda entre 621 ms y 12.511 ms según la sesión. Meta del contrato (architecture/automejora-pruebas-malla.md, sección D): 5 cuadros por segundo en el anillo de pruebas y 15 para versión pública. TAREA: 1) encuentra dónde se decide `webrtc=no` para so=linux y para macOS como aparato controlado y por qué no se usa el resultado de la sonda (gstreamer=si vp8_webrtc=si); si la sonda dice que se puede, el modo por defecto debe ser el fluido, con el de pedir cuadros solo como respaldo cuando el fluido falla, y dejando escrito el motivo exacto cuando se cae al respaldo. 2) En el modo de respaldo, un «cuadro-cambiado» no debe costar una vuelta entera: que la respuesta traiga ya el cuadro nuevo (o que la petición no ate el cuadro a una versión que caduca), de modo que la entrega se acerque a la captura (≥5 por segundo en red local). 3) El primer cuadro no debe tardar más de 2 s en red local: mira qué espera cuando tarda 5–12 s. 4) Pruebas automáticas de la decisión de modo (sonda sí → fluido; sonda no → respaldo con motivo) y del respaldo sin la vuelta perdida. Los nombres de archivo de arriba son orientativos: usa los módulos reales de src/lib/control-remoto y de native/src-tauri/src que deciden el modo; no toques ejecutores.ts (PRU1129A) y coordina con LNX1129A si sigue abierta (su evidencia era «GStreamer element appsink not found», que con la .73 ya no aparece en la sonda). No ejecutes cargo ni tsc de todo el proyecto en la Mac.",
+   "dependencias_ya_en_main": [
+    "PRU1129A"
+   ]
+  },
+  {
+   "id": "PRU1129B",
+   "ola": "direccion-1129",
+   "prioridad": 87,
+   "capacidad": "media",
+   "titulo": "Batería de la malla: evidencias por ejecución, criterio de enlace que se pueda cumplir y un resumen que diga qué tocar en cada aparato",
+   "archivos": [
+    "scripts/puente/pruebas_malla.py",
+    "scripts/puente/test_pruebas_malla.py",
+    "starseed_memory_root/pruebas/bateria-1128.json"
+   ],
+   "depende": [],
+   "prompt": "PRU1129B · LO QUE VIO LA DIRECCIÓN AL CORRER LAS 27 PRUEBAS AUTOMÁTICAS EL 29-11 (registros en /tmp/bateria-1129c.log; resultado: 6 ok, 21 parcial).\n\n1) EVIDENCIAS PISADAS: la carpeta de una prueba conserva la fecha de su PRIMERA ejecución (`B4-MB-MX-20261130-005628`) y las ejecuciones siguientes escriben dentro. No se puede comparar una vuelta con otra. Cada ejecución debe tener su carpeta con su propia hora, y `resumen.json` debe apuntar a la última.\n\n2) CRITERIO IMPOSIBLE: las pruebas B1 exigen en cada aparato la línea `· (abierto|ligado) ·`, que solo sale cuando un enlace se ABRE. Con el enlace ya abierto y estable (lo normal) no sale ninguna en 15 s y la prueba queda «parcial» aunque todo funcione. El criterio debe aceptar también la prueba de que el enlace está vivo en la ventana: por ejemplo líneas `ble-enlace ... escrituras/s=`, `control-medio cambio ... a=directo:red-local`, o un intercambio `hola`/`llamada` con la neurona del otro extremo. Mira los registros reales en starseed_memory_root/pruebas/evidencias antes de elegir el patrón y documenta cuál elegiste y por qué.\n\n3) MOTIVOS SIN DUEÑO: el conductor imprime `fallo espera-permiso`, `fallo sin-aparato`, `fallo sin-cuenta`, `fallo pausa-local` sin decir QUÉ aparato lo dijo ni qué hay que hacer. Que el resumen final agrupe por aparato y traduzca: espera-permiso → «enciende Control entre mis neuronas en <aparato>»; sin-aparato → «<aparato> no tiene vinculada a <otro>»; sin-cuenta → «<aparato> no tiene la sesión iniciada»; pausa-local → «<aparato> tiene el control en pausa».\n\n4) VENTANAS MEZCLADAS: en la evidencia de una prueba aparecen líneas `prueba-control fin id=...` de OTRAS pruebas. La evaluación debe filtrar por el id de la orden que lanzó esta prueba.\n\n5) `informe` debe sacar una tabla corta (aparato × aparato × medio) con ok / qué falta, apta para pegar en el chat.\n\nPRUEBAS: unitarias de cada punto con registros de ejemplo copiados de las evidencias reales (sin direcciones IP: sustitúyelas). No ejecutes la batería contra los aparatos; eso lo hace la dirección.\n\nREGLAS: nunca aceptes diálogos ni enciendas permisos en ningún aparato; el conductor solo lanza, recoge y evalúa."
+  },
+  {
+   "id": "BAN1130M",
+   "ola": "direccion-1130",
+   "prioridad": 86,
+   "capacidad": "alta",
+   "titulo": "El banco de pruebas sabe enviar un mensaje, un archivo y hacer una llamada entre neuronas por un carril elegido, sin manos",
+   "archivos": [
+    "src/lib/banco-llamadas/ordenes-malla.ts",
+    "src/lib/banco-llamadas/__tests__/ordenes-malla.test.ts",
+    "src/lib/banco-llamadas/app.ts",
+    "src/app/api/banco-llamadas/route.ts"
+   ],
+   "depende": [],
+   "prompt": "BAN1130M · CONTEXTO: el catálogo completo de pruebas de la malla (starseed_memory_root/pruebas/catalogo-malla-1130.json, 767 pruebas, commit cef0b4086) tiene 376 de mensajes, archivos y llamadas marcadas `falta_orden_automatica`: hoy el banco solo entiende la orden `prueba-control` (src/lib/control-remoto/prueba-control.ts, atendida desde src/lib/banco-llamadas/app.ts y la ruta /api/banco-llamadas). Maggasukha quiere el bucle entero sin manos: vincularse, probar, leer registros, aprender y repetir (architecture/automejora-pruebas-malla.md). TAREA: añade tres órdenes hermanas de `prueba-control`, con la MISMA forma de buzón, de resultado (.resultado.json al aceptar) y de línea final en el registro de enlaces: `prueba-fin id=<id> resultado=<ok|fallo> motivo=<motivo> destino=<8 hex> dur=<s>` más sus datos. a) `prueba-mensaje`: manda por la malla un mensaje de prueba marcado (no debe aparecer como conversación normal de la persona ni sonar) al destino, espera el acuse y anota `via=<carril real>` y `ms=<ida y vuelta>`. b) `prueba-archivo`: genera en memoria un archivo de `bytes` (1 MB por defecto; tope 100 MB salvo que la orden diga otra cosa), lo envía por el camino normal de archivos de la malla a una carpeta de pruebas del destino que se vacía al terminar, y anota `huella-origen`, `huella-destino`, `via`, `kbps`; ok solo si las huellas coinciden. c) `prueba-llamada`: usa el actor que ya existe (src/lib/banco-llamadas/actor.ts, pasos mudo/micro/corte-ip/vuelve-ip/colgar) entre origen y destino con contestación automática SOLO para llamadas marcadas como de prueba y de la misma cuenta; anota `medio=<webrtc|enlace-datos|rele>`, si hubo audio y vídeo en los dos sentidos y el tiempo de reanudación tras el corte. Las tres aceptan `via` opcional con uno de: auto, lan-tcp, ble-gatt, ble-l2cap, wifi-direct, wifi-aware, cuenta, rele; si el carril pedido no existe entre esa pareja, terminan `fallo motivo=carril-no-disponible` sin intentar otro (así la prueba dice la verdad del carril). Respeta lo que ya vale para prueba-control: solo entre neuronas de la misma cuenta, nunca enciende permisos ni acepta nada por la persona, y un motivo terminal del otro lado llega tal cual (ver CTL1129R). No toques src/lib/control-remoto/ejecutores.ts (lo lleva PRU1129A). Pruebas vitest de cada orden con transporte simulado: acuse que llega, acuse que no llega, huella distinta, carril no disponible.",
+   "dependencias_ya_en_main": [
+    "PRU1129A"
+   ]
+  },
+  {
+   "id": "AYU1130Vb",
+   "ola": "direccion-1130",
+   "prioridad": 70,
+   "capacidad": "media",
+   "titulo": "El ayudante de macOS sigue sin compilar: tipos equivocados al leer quién se conecta (validacion.rs, líneas 21 y 22)",
+   "archivos": [
+    "native/src-tauri/ayudante-macos/src/validacion.rs"
+   ],
+   "depende": [],
+   "prompt": "AYU1130V · NO ES TRM1129M NI TRM1129M2 (se dieron por hechas y el fallo sigue). EVIDENCIA: CI 46360504997 sobre cef0b4086, job «Tauri · cargo check (macos-latest)», paso «Cargo check (ayudante-macos)»: `error[E0308]: ? operator has incompatible types` en native/src-tauri/ayudante-macos/src/validacion.rs:21:58 y :22:20, «could not compile starseed-ayudante-macos (lib) due to 2 previous errors». El mismo paso falló en d4d2fe21f; en fc588ba47 y 15bd5e4cc salió verde solo porque el job se salta cuando el empuje no toca native/**. Código actual: línea 21 `let cred: nix::sys::socket::sockopt::LocalPeerCred = getsockopt(stream, LocalPeerCred)?;` (declara como tipo la OPCIÓN, no el valor que devuelve: getsockopt devuelve el valor asociado a la opción, unas credenciales con uid y gid) y línea 22 `let pid: u32 = getsockopt(stream, LocalPeerPid)?;` (el valor no es u32). La función devuelve Result<CredencialesCliente, Box<dyn std::error::Error>> con uid, gid y pid en u32. TAREA: mira en la versión de `nix` fijada en ese Cargo.toml (y su Cargo.lock) qué tipo devuelve exactamente cada opción, corrige las dos líneas sin cambiar el contrato de la función (convierte con comprobación, sin `as` que trunque en silencio un pid negativo: si no cabe, error) y revisa que las líneas siguientes (cred.cr_uid, cred.cr_gid) usen los métodos o campos reales de ese tipo. No puedes compilar para macOS en la Mac de Maggasukha (prohibido cargo ahí): razónalo contra el código fuente de nix de esa versión y deja que lo confirme el job de CI, que SÍ correrá porque tocas native/**. No des la tarea por hecha hasta ver verde ese paso concreto en el CI de tu commit; si no puedes verlo, dilo. El ayudante sigue fuera del instalador: no lo metas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46363712227`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: cargo check falló: error: could not find `Cargo.toml` in `/Users/alex/Documents/starseed-wt/_traer/AYU1130V` or any parent directory\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46363712227:refs/remotes/origin/nube/46363712227\"` y `git cherry-pick --no-commit 3f25b23421ba`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: native/src-tauri/ayudante-macos/src/validacion.rs.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46363712227"
+  },
+  {
+   "id": "REAPLICAR-20261129-220700",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "starseed_memory_root/pruebas/aparatos-1128.json"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261129-220649. MANIFIESTO.json tiene los detalles.\n\nArchivos: starseed_memory_root/pruebas/aparatos-1128.json\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  }
+ ]
+}
