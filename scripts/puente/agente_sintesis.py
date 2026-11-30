@@ -968,20 +968,88 @@ def _subir_doc(fecha, texto, pedir=None):
         return None
 
 
+MIN_CARACTERES_SINTESIS = 3000
+
+
+def _existe_sintesis_dia(raiz, fecha):
+    """Verifica si ya existe una síntesis para la fecha dada."""
+    ruta = os.path.join(raiz, REL_SINTESIS, f"{fecha}.md")
+    return os.path.exists(ruta)
+
+
+def _leer_sintesis_dia(raiz, fecha):
+    """Lee la síntesis del día si existe."""
+    ruta = os.path.join(raiz, REL_SINTESIS, f"{fecha}.md")
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def _es_sintesis_completa(texto):
+    """Determina si una síntesis es la 'completa del respaldo' (tiene secciones del protocolo ALC1113G).
+    No verifica longitud: esa regla es para CREAR nuevos documentos, no para detectar existentes."""
+    if not texto:
+        return False
+    # La completa del respaldo tiene las secciones del protocolo ALC1113G
+    secciones_esperadas = ("Portada y rotación", "Noticias con fuente y fecha", "Actividad de Maggasukha",
+                           "Referencias de diseño", "Ideas de vídeo y redes", "Guiones y storyboard",
+                           "YouTube", "Mañana")
+    coincidencias = sum(1 for s in secciones_esperadas if s in texto)
+    # Considerar completa si tiene al menos 4 secciones del protocolo
+    return coincidencias >= 4
+
+
+def _extraer_seccion_aportes_enjambre(texto):
+    """Extrae solo la sección 'Aportes del enjambre' de una síntesis nativa."""
+    # Buscar la sección "## Aportes del enjambre"
+    match = re.search(r"(## Aportes del enjambre\b.*)", texto, re.DOTALL | re.IGNORECASE)
+    if match:
+        return match.group(1).strip()
+    # Si no tiene la sección, devolver el texto completo (caso fallback)
+    return texto.strip()
+
+
+def _fusionar_con_existente(raiz, fecha, texto_nuevo, ahora):
+    """Si existe síntesis completa del respaldo, añade 'Aportes del enjambre' al mismo documento."""
+    existente = _leer_sintesis_dia(raiz, fecha)
+    if existente and _es_sintesis_completa(existente):
+        # Extraer solo la sección "Aportes del enjambre" del texto nuevo
+        seccion_aportes = _extraer_seccion_aportes_enjambre(texto_nuevo)
+        # Añadir al final del existente
+        seccion_enjambre = f"\n\n{seccion_aportes}"
+        texto_fusionado = existente + seccion_enjambre
+        ruta_md = os.path.join(raiz, REL_SINTESIS, f"{fecha}.md")
+        _escribir_texto(ruta_md, texto_fusionado)
+        return {"fusionado": True, "ruta": ruta_md, "texto": texto_fusionado}
+    return {"fusionado": False}
+
+
 def _respaldo(raiz, estado, ahora, redactar=None, subir_drive=None, seco=False, salidas=None):
     """Respaldo de la entrega (PET1112D): si a las 07:54 de CDMX no hay texto, la flota gratuita
     redacta la síntesis en UN paso, se guarda, se sube a Drive y sale (el envío lo hace _entregar).
     Un día nunca queda sin síntesis. `redactar` y `subir_drive` son inyectables (pruebas sin red).
-    Incluye la sección 'Producción con Higgsfield' con propuestas del día."""
+    Incluye la sección 'Producción con Higgsfield' con propuestas del día.
+    PET1130C: Si ya existe síntesis completa del respaldo, añade 'Aportes del enjambre' al mismo documento.
+    Documentos con menos de 3000 caracteres no se crean (excepto al fusionar con síntesis completa existente)."""
     fecha = _fecha_cdmx(ahora)
     if seco:
         return {"accion": "seco", "mensaje": "(seco) el respaldo no redacta ni envía", "respaldo": True}
     ctx = _encoger_contexto(SF.contexto(raiz, hoy=fecha, ahora=ahora.timestamp()))
     salidas = _salidas_del_dia(raiz, fecha) if salidas is None else salidas
     texto = (redactar or _redactar_flota)(_prompt_respaldo(ctx, fecha, salidas=salidas))
-    if not texto or len(str(texto).strip()) < 400:
+    texto_str = str(texto or "").strip()
+
+    # PET1130C: Verificar si ya existe síntesis completa del respaldo ANTES de validar longitud
+    existente = _leer_sintesis_dia(raiz, fecha)
+    hay_sintesis_completa = existente and _es_sintesis_completa(existente)
+
+    # Si no hay síntesis completa previa, exigir mínimo 3000 caracteres para nuevos documentos
+    if not hay_sintesis_completa and (not texto_str or len(texto_str) < MIN_CARACTERES_SINTESIS):
         return {"ok": False, "accion": "sin_sintesis",
-                "mensaje": "La flota no devolvió texto; el día queda sin síntesis (se reintenta al siguiente ciclo)."}
+                "mensaje": f"La flota no devolvió texto suficiente (<{MIN_CARACTERES_SINTESIS} caracteres); el día queda sin síntesis."}
+
     lineas = str(texto).splitlines()
     if lineas and lineas[0].startswith("```"):
         lineas = lineas[1:]
@@ -994,7 +1062,20 @@ def _respaldo(raiz, estado, ahora, redactar=None, subir_drive=None, seco=False, 
     if propuestas_hgf:
         texto += _seccion_higgsfield(propuestas_hgf)
 
-    ruta_md = os.path.join(raiz, REL_SINTESIS, "%s.md" % fecha)
+    # PET1130C: Si hay síntesis completa, fusionar añadiendo "Aportes del enjambre"
+    if hay_sintesis_completa:
+        fusion = _fusionar_con_existente(raiz, fecha, texto, ahora)
+        if fusion["fusionado"]:
+            estado["respaldo"] = True
+            try:
+                doc = (subir_drive or _subir_doc)(fecha, fusion["texto"])
+            except Exception:
+                doc = None
+            return {"ok": True, "accion": "respaldo_fusionado", "ruta": fusion["ruta"], "drive": bool(doc),
+                    "caracteres": len(fusion["texto"]),
+                    "mensaje": "Respaldo fusionado: añadida sección 'Aportes del enjambre' a síntesis existente."}
+
+    ruta_md = os.path.join(raiz, REL_SINTESIS, f"{fecha}.md")
     _escribir_texto(ruta_md, texto)
     estado["respaldo"] = True
     try:
@@ -1116,6 +1197,115 @@ def _estado(raiz):
             "entregada": e.get("entregada"), "tareas_encoladas": e.get("tareas_encoladas"),
             "sintesis_path": e.get("sintesis_path"), "puntuacion": e.get("puntuacion"),
             "respaldo": e.get("respaldo")}
+
+
+def _listar_sintesis_fecha(raiz, fecha):
+    """Lista todos los archivos de síntesis para una fecha (incluye duplicados con sufijos).
+    El archivo principal (sin sufijo) va primero."""
+    carpeta = os.path.join(raiz, REL_SINTESIS)
+    try:
+        archivos = os.listdir(carpeta)
+    except OSError:
+        return []
+    patron = re.compile(rf"^{re.escape(fecha)}(-\w+)?\.md$")
+    coincidentes = [a for a in archivos if patron.match(a)]
+    # Ordenar: primero el principal (sin sufijo), luego los demás alfabéticamente
+    def orden_clave(nombre):
+        if nombre == f"{fecha}.md":
+            return (0, nombre)
+        return (1, nombre)
+    return sorted(coincidentes, key=orden_clave)
+
+
+def _es_archivo_vacio_o_pequeno(ruta, min_chars=MIN_CARACTERES_SINTESIS):
+    """Verifica si un archivo está vacío o tiene muy poco contenido."""
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            texto = f.read()
+        return len(texto.strip()) < min_chars
+    except OSError:
+        return True
+
+
+def _mover_a_duplicados(raiz, archivo_origen, motivo, registro_path):
+    """Mueve un archivo a la carpeta Duplicados y registra el movimiento."""
+    carpeta_duplicados = os.path.join(raiz, REL_SINTESIS, "Duplicados")
+    os.makedirs(carpeta_duplicados, exist_ok=True)
+
+    nombre = os.path.basename(archivo_origen)
+    destino = os.path.join(carpeta_duplicados, nombre)
+
+    # Si ya existe en duplicados, añadir timestamp
+    if os.path.exists(destino):
+        base, ext = os.path.splitext(nombre)
+        timestamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+        destino = os.path.join(carpeta_duplicados, f"{base}-{timestamp}{ext}")
+
+    os.rename(archivo_origen, destino)
+
+    # Registrar en JSONL
+    registro = {
+        "archivo_original": archivo_origen,
+        "archivo_nuevo": destino,
+        "motivo": motivo,
+        "fecha_movimiento": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+    }
+    with open(registro_path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(registro, ensure_ascii=False) + "\n")
+
+    return destino
+
+
+def limpiar_duplicados_y_vacios(raiz, fecha):
+    """PET1130C: Mueve duplicados y archivos vacíos/pequeños a subcarpeta 'Duplicados' con registro.
+    No borra nada; solo mueve. Borrar requiere confirmación de Maggasukha."""
+    archivos = _listar_sintesis_fecha(raiz, fecha)
+    if len(archivos) <= 1:
+        return {"movidos": 0, "duplicados": 0, "vacios": 0, "mensaje": "No hay duplicados ni vacíos."}
+
+    carpeta_sintesis = os.path.join(raiz, REL_SINTESIS)
+    carpeta_duplicados = os.path.join(carpeta_sintesis, "Duplicados")
+    os.makedirs(carpeta_duplicados, exist_ok=True)
+    registro_path = os.path.join(carpeta_duplicados, "registro.jsonl")
+
+    # El primer archivo (sin sufijo o el más antiguo) se considera el original
+    # Los demás son duplicados
+    original = archivos[0]
+    duplicados = archivos[1:]
+
+    movidos = 0
+    count_dup = 0
+    count_vacios = 0
+
+    # Mover duplicados
+    for dup in duplicados:
+        ruta_dup = os.path.join(carpeta_sintesis, dup)
+        _mover_a_duplicados(raiz, ruta_dup, "duplicado", registro_path)
+        movidos += 1
+        count_dup += 1
+
+    # Verificar si el original está vacío o muy pequeño
+    ruta_original = os.path.join(carpeta_sintesis, original)
+    if _es_archivo_vacio_o_pequeno(ruta_original):
+        _mover_a_duplicados(raiz, ruta_original, "vacio", registro_path)
+        movidos += 1
+        count_vacios += 1
+
+    return {"movidos": movidos, "duplicados": count_dup, "vacios": count_vacios,
+            "mensaje": f"Movidos {movidos} archivos a Duplicados ({count_dup} duplicados, {count_vacios} vacíos)."}
+
+
+def borrar_duplicado(ruta_archivo, confirmacion_maggasukha=False):
+    """PET1130C: Borra un archivo de la carpeta Duplicados solo con confirmación de Maggasukha.
+    `confirmacion_maggasukha` debe ser True explícitamente (palabra de Maggasukha)."""
+    if not confirmacion_maggasukha:
+        return {"borrado": False, "mensaje": "Requiere confirmación explícita de Maggasukha."}
+
+    try:
+        os.remove(ruta_archivo)
+        return {"borrado": True, "mensaje": f"Archivo borrado: {ruta_archivo}"}
+    except OSError as e:
+        return {"borrado": False, "mensaje": f"Error al borrar: {e}"}
 
 
 def parser():
