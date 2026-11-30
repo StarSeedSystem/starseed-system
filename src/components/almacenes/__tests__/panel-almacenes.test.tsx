@@ -6,8 +6,12 @@
  * una carpeta a un medio), ajustes de sincronía, oferta a la malla y mapa de
  * copias con avisos de copia única. Sin red, sin disco, sin procesos.
  */
+import "@testing-library/jest-dom/vitest";
 import { describe, expect, it } from "vitest";
+import { render, screen } from "@testing-library/react";
 
+import { AppearanceProvider } from "@/context/appearance-context";
+import { PanelAlmacenes, mediosDemo } from "../panel-almacenes";
 import {
   type Almacen,
   type CopiaUbicacion,
@@ -155,5 +159,29 @@ describe("panel de almacenes · oferta a la malla", () => {
     expect(puedeServirOferta(oferta, { cuentaId: "ana", grupos: ["sangha-1"] }, { ahoraMs: 1 })).toBe(true);
     expect(puedeServirOferta(oferta, { cuentaId: "luis", grupos: ["otro"] }, { ahoraMs: 1 })).toBe(false);
     expect(puedeServirOferta(oferta, { cuentaId: "ana", grupos: ["sangha-1"] }, { ahoraMs: 1, usoBytes: 5000 })).toBe(false);
+  });
+});
+
+describe("panel de almacenes · montaje con datos simulados", () => {
+  it("pinta las tarjetas de cada medio, el mapa de copias y las preferencias", () => {
+    render(
+      <AppearanceProvider>
+        <PanelAlmacenes medios={mediosDemo()} />
+      </AppearanceProvider>,
+    );
+    expect(screen.getByRole("heading", { name: "Cerebros › Almacenes" })).toBeInTheDocument();
+    expect(screen.getByText("USB de ejemplo")).toBeInTheDocument();
+    expect(screen.getByText("NAS de ejemplo")).toBeInTheDocument();
+    expect(screen.getByText("Mapa de copias")).toBeInTheDocument();
+    expect(screen.getByText("Preferencias")).toBeInTheDocument();
+  });
+
+  it("nunca muestra el disco del sistema aunque se cuele entre los medios", () => {
+    render(
+      <AppearanceProvider>
+        <PanelAlmacenes medios={[...mediosDemo(), SISTEMA]} />
+      </AppearanceProvider>,
+    );
+    expect(screen.queryByText("Macintosh HD")).not.toBeInTheDocument();
   });
 });
