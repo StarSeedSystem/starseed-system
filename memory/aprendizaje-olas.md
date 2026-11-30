@@ -7832,3 +7832,19 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `PRU1128Bb-d3` — pruebas en rojo: vitest falla (rama conservada)
 - `SA112836` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-11-28/social--arquitectura-deuda.md
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-11-30 00:30 · mg-oracle-1129-1704
+
+**Lo que se pidió.** rechazada
+
+**Resultado.** 0 de 4 integradas. 4 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 4 tareas se fueron por lo mismo — no escribió nada (CAP-skill-coop-sync-testing-usob, CAP-skill-coop-qa-usob, CAP-mcp-brave-search-conectar-d2b, CAP-skill-agent-reach-usob). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 4 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `CAP-skill-coop-sync-testing-usob` — no escribió nada
+- `CAP-skill-coop-qa-usob` — no escribió nada
+- `CAP-mcp-brave-search-conectar-d2b` — no escribió nada
+- `CAP-skill-agent-reach-usob` — no escribió nada
