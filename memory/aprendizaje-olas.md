@@ -7832,3 +7832,23 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `PRU1128Bb-d3` — pruebas en rojo: vitest falla (rama conservada)
 - `SA112836` — otra cosa: 10 hallazgos · starseed_memory_root/dream/profundo/2026-11-28/social--arquitectura-deuda.md
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-11-29 18:55 · auto-1129-184048
+
+**Lo que se pidió.** rechazada
+
+**Resultado.** 2 de 8 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 3 tareas se fueron por lo mismo — los tipos no compilan (CAP-skill-agent-reach-usob, CAP-skill-coop-qa-usob, CAP-skill-coop-sync-testing-usob). Es 38 % de la ola.
+- 2 tareas se fueron por lo mismo — otra cosa (TRM1129W-d2, RIM-diaria-arreglar-el-lector-637b19-v2). Es 25 % de la ola.
+- codex/gpt-5.6-sol no integró ninguna de sus 4 tareas.
+- nvidia/nvidia/nemotron-3-ultra-550b-a55b integró 2 tareas sin fallar una.
+
+**Lo que quedó fuera, una por una:**
+- `CAP-skill-agent-reach-usob` — los tipos no compilan: 1 errores tsc (rama ola/CAP-skill-agent-reach-usob conservada)
+- `CAP-mcp-brave-search-conectar-d2b` — pruebas en rojo: Traceback (most recent call last):
+- `TRM1129W-d2` — otra cosa: degenerado: native/src-tauri/src/ayudante_windows.rs: encogió de 842 a 253 líneas (más de la mitad)
+- `CAP-skill-coop-qa-usob` — los tipos no compilan: 1 errores tsc (rama ola/CAP-skill-coop-qa-usob conservada)
+- `CAP-skill-coop-sync-testing-usob` — los tipos no compilan: 1 errores tsc (rama ola/CAP-skill-coop-sync-testing-usob conservada)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
