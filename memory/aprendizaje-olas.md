@@ -7866,3 +7866,20 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `CAP-skill-agent-reach-usob` — los tipos no compilan: 1 errores tsc (rama ola/CAP-skill-agent-reach-usob conservada)
 - `CAP-mcp-brave-search-conectar-d2b` — pruebas en rojo: Traceback (most recent call last):
 - `TRM1129W-d2` — otra cosa: degenerado: native/src-tauri/src/ayudante_windows.rs: encogió de 842 a 253 líneas (más de la mitad)
+
+## 2026-11-29 20:26 · auto-1129-190418
+
+**Lo que se pidió.** los instaladores deben funcionar completos en todos los sistemas
+
+**Resultado.** 0 de 5 integradas. 5 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 5 tareas se fueron por lo mismo — otra cosa (TRM1129W-d2, ALC1125Fb-d2, ALC1125G-d1b-d1, CAP-skill-agent-reach-usob, RIM-diaria-arreglar-el-lector-637b19-v2). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 3 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `TRM1129W-d2` — otra cosa: degenerado: native/src-tauri/src/ayudante_windows.rs: encogió de 842 a 317 líneas (más de la mitad)
+- `ALC1125Fb-d2` — otra cosa: director: reintento gratuito 1/8
+- `ALC1125G-d1b-d1` — otra cosa: reasignada a la nube 20261129
+- `CAP-skill-agent-reach-usob` — otra cosa: disco: el disco bajó a 1.7 GB libres (el mínimo es 2.0 GB) mientras el agente escribía; parada la escritura
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
