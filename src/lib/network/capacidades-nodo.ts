@@ -286,12 +286,12 @@ function codigoAmbitoOferta(ambito: string): string {
  * La oferta de almacén añade `o<ambito><GB disponibles>` solo si sigue vigente.
  * Si no cabe, recorta la lista de capas por la cola (la base siempre cabe).
  */
-export function fichaCompacta(f: CapacidadesNodo, ahoraMs: number = Date.now()): string {
+export function fichaCompacta(f: CapacidadesNodo): string {
   const ambitos = (f.ambitos ?? [])
     .map((a) => (a === "propio" ? "p" : a === "cuenta" ? "c" : "u"))
     .join("");
   const oferta = f.ofertaAlmacen;
-  const ofertaBytes = oferta && ofertaVigente(oferta, ahoraMs) ? disponibleBytes(oferta) : 0;
+  const ofertaBytes = oferta && ofertaVigente(oferta, Date.now()) ? disponibleBytes(oferta) : 0;
   const base = [
     "v1",
     f.nodoId.slice(0, 8),

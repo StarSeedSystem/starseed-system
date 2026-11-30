@@ -193,7 +193,7 @@ describe("ALC1125Fb · oferta de almacenamiento como señal de capa", () => {
 
   it("fichaCompacta incluye el segmento o<ambito><GB> si la oferta está vigente", () => {
     const ficha = crearFichaNodo({ nodoId: "n-compacta", medio: "mac", ofertaAlmacen: ofertaActiva() });
-    const linea = fichaCompacta(ficha, AHORA_OFERTA);
+    const linea = fichaCompacta(ficha);
     expect(linea).toContain("|ou5");
     expect(new TextEncoder().encode(linea).length).toBeLessThanOrEqual(FICHA_COMPACTA_MAX_BYTES);
   });
@@ -202,7 +202,16 @@ describe("ALC1125Fb · oferta de almacenamiento como señal de capa", () => {
     const oferta = ofertaActiva({ cuando: "ventana", desdeMs: 1_000, hastaMs: 2_000 });
     const ficha = crearFichaNodo({ nodoId: "n-ventana", medio: "mac", ofertaAlmacen: oferta });
     expect(ficha.ofertaAlmacen).toBeDefined();
-    expect(fichaCompacta(ficha, AHORA_OFERTA)).not.toContain("|o");
+    expect(fichaCompacta(ficha)).not.toContain("|o");
+  });
+
+  it("fichaCompacta dice a quién va la oferta (privada, grupo, comunidad, pública)", () => {
+    const privada = crearFichaNodo({ nodoId: "n-priv", medio: "mac", ofertaAlmacen: ofertaActiva({ ambito: "privada" }) });
+    const grupo = crearFichaNodo({ nodoId: "n-grupo", medio: "mac", ofertaAlmacen: ofertaActiva({ ambito: "grupo", grupoId: "g-1" }) });
+    const comunidad = crearFichaNodo({ nodoId: "n-com", medio: "mac", ofertaAlmacen: ofertaActiva({ ambito: "comunidad", comunidadId: "c-1" }) });
+    expect(fichaCompacta(privada)).toContain("|op5");
+    expect(fichaCompacta(grupo)).toContain("|og5");
+    expect(fichaCompacta(comunidad)).toContain("|om5");
   });
 
   it("resumenRed cuenta conAlmacen solo las ofertas vigentes", () => {
