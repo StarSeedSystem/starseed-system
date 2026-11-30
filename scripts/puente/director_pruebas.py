@@ -112,7 +112,8 @@ def tachar(texto, secretos=()):
 
 def en_pruebas():
     """(DIR1130A) ¿Corre dentro de una prueba automática? El director de verdad no carga `unittest` ni `pytest`."""
-    return "PYTEST_CURRENT_TEST" in os.environ or "unittest" in sys.modules or "pytest" in sys.modules
+    import sin_red_en_pruebas as SIN_RED
+    return SIN_RED.en_pruebas()
 
 
 class Medios:

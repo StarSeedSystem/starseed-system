@@ -766,6 +766,12 @@ def _correr_en(cwd, orden, timeout, memoria=None):
     env = publicar.entorno()
     if memoria:
         env = dict(env, NODE_OPTIONS=memoria)
+    # SEG1130G: entorno sin red para las pruebas
+    try:
+        import sin_red_en_pruebas as SIN_RED
+        env = SIN_RED.entorno_sin_red(env)
+    except Exception:
+        pass
     try:
         # TMP1113B: raíz temporal propia por orden de pruebas, quitada al acabar.
         r = RAIZ_PRUEBAS.correr_con_raiz(orden, env=env, cwd=cwd, capture_output=True, text=True, timeout=timeout)
