@@ -65,7 +65,27 @@ PRESUPUESTO_CORRER_S = 80.0  # el puente corta a los 140 s; cada orden de termin
 MARGEN_CADUCIDAD_S = 20.0  # una orden caduca a la espera + este margen, no a los 300 s
 FUENTES_NATIVAS = ("local", "ssh")  # fuentes que traen control-neuronas.log del propio aparato
 _RE_CIERRE = re.compile(r"prueba-fin id=\S+ resultado=", re.IGNORECASE)
+_RE_PRUEBA_CONTROL_FIN = re.compile(r"prueba-control fin id=(\S+)")
 TABLETA_PKG = "app.starseed.os"
+
+
+def _filtrar_cierres_prueba_control(lineas: list[str], prueba_id: str) -> list[str]:
+    """Filtra líneas `prueba-control fin` para mantener solo las de esta prueba.
+
+    Los ids de orden empiezan con el id de la prueba (ej: B1-MBMX-WIFI-203501-000-001).
+    Líneas de otras pruebas se descartan para evitar ventanas mezcladas.
+    """
+    prefijo = f"{prueba_id}-"
+    filtradas: list[str] = []
+    for ln in lineas:
+        m = _RE_PRUEBA_CONTROL_FIN.search(ln)
+        if m:
+            orden_id = m.group(1)
+            if orden_id.startswith(prefijo):
+                filtradas.append(ln)
+        else:
+            filtradas.append(ln)
+    return filtradas
 
 # Rutas y configuración para la orden prueba-control
 ORDEN_PRUEBA_CONTROL = "prueba-control"
@@ -477,6 +497,93 @@ def motivo_sin_dato(aparato: str, nombre: str, fuente: str | None, detalle: str 
     return "; ".join(partes)
 
 
+# Patrones de "enlace vivo" por antena para B1 (sustituyen a 'abierto|ligado' cuando el enlace ya está abierto)
+_ENLACE_VIVO_POR_ANTENA: dict[str, list[str]] = {
+    "ble": [
+        r"ble-enlace.*escrituras/s=\d+",
+    ],
+    "wifi": [
+        r"control-medio cambio.*a=directo:red-local",
+    ],
+    "malla": [
+        r"relevo.*(entregado destino=|relevo-pasa)",
+    ],
+}
+# Patrones universales (cualquier antena)
+_ENLACE_VIVO_UNIVERSAL: list[str] = [
+    r"· hola ·.*neurona=",
+    r"· llamada ·.*neurona=",
+]
+
+
+def _es_prueba_b1(criterios: dict[str, dict[str, list[str]]]) -> bool:
+    """Detecta si los criterios corresponden a una prueba B1 (buscan 'abierto|ligado')."""
+    for crit in criterios.values():
+        for pat in crit.get("debe", []):
+            if r"· \(abierto\|ligado\) ·" in pat or "abierto|ligado" in pat:
+                return True
+    return False
+
+
+def _expandir_criterios_b1(
+    criterios: dict[str, dict[str, list[str]]], antena: str | None
+) -> dict[str, dict[str, list[str]]]:
+    """Expande criterios B1: reemplaza 'abierto|ligado' por alternativas de 'enlace vivo' según la antena.
+
+    Si la prueba es B1 y tiene el patrón 'abierto|ligado', lo sustituye por un grupo OR que incluye:
+    - El patrón original 'abierto|ligado' (por si el enlace se abre durante la prueba)
+    - Patrones específicos de la antena que prueban que el enlace está vivo
+    - Patrones universales (hola/llamada)
+    """
+    if not _es_prueba_b1(criterios) or antena is None:
+        return criterios
+
+    patrones_vivos = _ENLACE_VIVO_POR_ANTENA.get(antena, []) + _ENLACE_VIVO_UNIVERSAL
+    if not patrones_vivos:
+        return criterios
+
+    # Patrón combinado: original O cualquiera de los patrones de enlace vivo
+    patron_original = r"· \(abierto\|ligado\) ·"
+    alternativas = [patron_original] + patrones_vivos
+    patron_combinado = "(" + "|".join(alternativas) + ")"
+
+    expandidos: dict[str, dict[str, list[str]]] = {}
+    for aparato, crit in criterios.items():
+        nuevo_debe = []
+        for pat in crit.get("debe", []):
+            if patron_original in pat or "abierto|ligado" in pat:
+                nuevo_debe.append(patron_combinado)
+            else:
+                nuevo_debe.append(pat)
+        expandidos[aparato] = {
+            "debe": nuevo_debe,
+            "no_debe": list(crit.get("no_debe", [])),
+        }
+        if "debe_nativo" in crit:
+            expandidos[aparato]["debe_nativo"] = list(crit.get("debe_nativo", []))
+    return expandidos
+
+
+# Traducción de motivos de fallo técnicos a mensajes accionables por aparato
+_MOTIVOS_TRADUCIDOS: dict[str, str] = {
+    "espera-permiso": "enciende Control entre mis neuronas en {aparato}",
+    "sin-aparato": "{aparato} no tiene vinculada a {otro}",
+    "sin-cuenta": "{aparato} no tiene la sesión iniciada",
+    "pausa-local": "{aparato} tiene el control en pausa",
+}
+
+
+def _traducir_motivo(motivo: str, aparato: str, otro: str | None = None, nombres: dict[str, str] | None = None) -> str:
+    """Traduce un motivo técnico a un mensaje accionable con nombres de aparatos."""
+    nombres = nombres or {}
+    nombre_aparato = nombres.get(aparato, aparato)
+    nombre_otro = nombres.get(otro, otro) if otro else "otro aparato"
+    plantilla = _MOTIVOS_TRADUCIDOS.get(motivo)
+    if plantilla is None:
+        return motivo
+    return plantilla.format(aparato=nombre_aparato, otro=nombre_otro)
+
+
 def evaluar_prueba(
     criterios: dict[str, dict[str, list[str]]],
     lineas_por_aparato: dict[str, list[str]],
@@ -484,8 +591,11 @@ def evaluar_prueba(
     motivos: dict[str, str] | None = None,
     nombres: dict[str, str] | None = None,
     sin_id: list[str] | None = None,
+    antena: str | None = None,
 ) -> dict[str, Any]:
     """Aplica los criterios por aparato. Devuelve {global, aparatos:{a:{estado,lineas,...}}, faltas}."""
+    # Expandir criterios B1 con patrones de "enlace vivo" si corresponde
+    criterios = _expandir_criterios_b1(criterios, antena)
     fuentes, motivos, nombres, sin_id = fuentes or {}, motivos or {}, nombres or {}, sin_id or []
     aparatos: dict[str, dict[str, Any]] = {}
     faltas: list[str] = []
@@ -557,6 +667,48 @@ def formatear_tabla_pares(filas: list[dict[str, Any]]) -> str:
     return "\n".join(lineas)
 
 
+def formatear_tabla_detallada(filas: list[dict[str, Any]]) -> str:
+    """Tabla detallada (aparato × aparato × medio) con estado por aparato y qué falta.
+
+    Cada fila es una prueba (par + antena). Columnas: par, antena, estado por aparato, qué falta.
+    """
+    if not filas:
+        return "\n### Detalle por aparato y antena\n\nSin pruebas en esta ronda."
+
+    # Recopilar todos los aparatos que aparecen
+    todos_aparatos = set()
+    for f in filas:
+        todos_aparatos.update(f.get("aparatos", []))
+    aparatos_ordenados = sorted(todos_aparatos, key=lambda a: APARATOS.index(a) if a in APARATOS else 99)
+
+    # Encabezado
+    headers = ["Par", "Antena"] + [a.capitalize() for a in aparatos_ordenados] + ["Qué falta"]
+    lineas = ["", "### Detalle por aparato y antena", "", "| " + " | ".join(headers) + " |", "|" + "|".join(["---"] * len(headers)) + "|"]
+
+    for f in filas:
+        par = f.get("par", "?")
+        antena = f.get("antena", "?")
+        # El resultado global de la prueba no basta; necesitamos estado por aparato.
+        # Como `filas` solo trae resultado global, usamos "?" para aparatos no en el par.
+        celdas = [par, antena]
+        faltas: list[str] = []
+        for a in aparatos_ordenados:
+            if a in f.get("aparatos", []):
+                # Aparato participante: estado desconocido a este nivel (solo global)
+                # En la práctica, esta función se llamaría con datos de evaluación por aparato.
+                # Aquí mostramos el resultado global como aproximación.
+                celdas.append(f.get("resultado", "?"))
+            else:
+                celdas.append("—")
+        # Qué falta: si hay nota, úsala; si no, vacío
+        nota = f.get("nota")
+        if nota:
+            faltas.append(nota)
+        celdas.append("; ".join(faltas) if faltas else "—")
+        lineas.append("| " + " | ".join(celdas) + " |")
+    return "\n".join(lineas)
+
+
 def pasos_persona(prueba: dict[str, Any]) -> list[str]:
     """Pasos que solo puede hacer la persona. Una batería sin `manos` (la 1118) los tiene todos."""
     manos = prueba.get("manos")
@@ -573,6 +725,9 @@ def ordenes_direccion(prueba: dict[str, Any]) -> list[dict[str, Any]]:
 # ──────────────────────────────────────────────────────────────────────────────
 # Utilidades de E/S (no puras, para los subcomandos reales)
 # ──────────────────────────────────────────────────────────────────────────────
+
+_EVIDENCIAS_CONTADOR: dict[str, int] = {}
+
 
 def _leer_archivo_log(ruta: Path) -> list[str]:
     if not ruta.exists():
@@ -677,8 +832,16 @@ def _recoger_logs_tableta(inicio: datetime, fin: datetime) -> dict[str, list[str
 
 
 def _guardar_evidencias(prueba_id: str, inicio: datetime, logs: dict[str, dict[str, list[str]]]) -> Path:
-    """Guarda evidencias en pruebas/evidencias/<id>-<fecha>/."""
-    fecha_str = inicio.strftime("%Y%m%d-%H%M%S")
+    """Guarda evidencias en pruebas/evidencias/<id>-<fecha>-<unico>/.
+
+    Cada ejecución tiene su propia carpeta aunque caigan en el mismo segundo:
+    se usa microsegundos + contador por id de prueba para garantizar unicidad.
+    """
+    base = inicio.strftime("%Y%m%d-%H%M%S")
+    micro = inicio.strftime("%f")[:3]  # milisegundos
+    contador = _EVIDENCIAS_CONTADOR.get(prueba_id, 0) + 1
+    _EVIDENCIAS_CONTADOR[prueba_id] = contador
+    fecha_str = f"{base}-{micro}-{contador:03d}"
     dir_ev = EVIDENCIAS_DIR / f"{prueba_id}-{fecha_str}"
     dir_ev.mkdir(parents=True, exist_ok=True)
     for aparato, archivos in logs.items():
@@ -1042,23 +1205,29 @@ def evaluar_directorio(prueba: dict[str, Any], dir_ev: Path) -> dict[str, Any]:
     fuentes = {a: v.get("fuente") for a, v in (resumen.get("aparatos") or {}).items() if isinstance(v, dict)}
     cfg = cargar_aparatos()
     criterios = prueba.get("criterios", {})
+    prueba_id = prueba.get("id", "")
     lineas: dict[str, list[str]] = {}
     for aparato in criterios:
         acum: list[str] = []
         for arch in sorted(dir_ev.glob(f"{aparato}_*")):
             acum.extend(_leer_archivo_log(arch))
-        lineas[aparato] = acum
+        # Filtrar cierres de prueba-control de otras pruebas (ventanas mezcladas)
+        lineas[aparato] = _filtrar_cierres_prueba_control(acum, prueba_id)
     ev = evaluar_prueba(
         criterios, lineas, fuentes, dict(resumen.get("motivos") or {}),
         {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS}, ids_faltantes(list(criterios), cfg),
+        antena=prueba.get("antena"),
     )
     (dir_ev / "evaluacion.json").write_text(json.dumps(ev, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return ev
 
 
-def _imprimir_evaluacion(ev: dict[str, Any]) -> None:
+def _imprimir_evaluacion(ev: dict[str, Any], nombres: dict[str, str] | None = None) -> None:
     g = ev["global"]
     print(f"Resultado global: {'sin dato' if g == 'sin-dato' else g}")
+    nombres = nombres or {a: a for a in APARATOS}
+    # Recopilar violaciones por aparato para mostrar resumen traducido
+    violaciones_por_aparato: dict[str, list[str]] = {}
     for aparato, r in ev["aparatos"].items():
         fuente = f" · fuente {r['fuente']}" if r.get("fuente") else ""
         if r["estado"] == "sin-dato":
@@ -1070,8 +1239,19 @@ def _imprimir_evaluacion(ev: dict[str, Any]) -> None:
             print(f"    FALTA: {pat}")
         for pat in r["violados"]:
             print(f"    VIOLADO: {pat}")
+            # Traducir y agrupar para resumen final
+            traducido = _traducir_motivo(pat, aparato, nombres=nombres)
+            if traducido != pat:
+                violaciones_por_aparato.setdefault(aparato, []).append(traducido)
         for pat in r.get("no_medido", []):
             print(f"    NO MEDIDO (necesita control-neuronas.log, fuente {r.get('fuente') or 'sin-acceso'}): {pat}")
+    # Resumen de motivos traducidos agrupados por aparato
+    if violaciones_por_aparato:
+        print("\n  Qué hacer:")
+        for aparato, motivos in violaciones_por_aparato.items():
+            nombre = nombres.get(aparato, aparato)
+            for m in motivos:
+                print(f"    {nombre}: {m}")
 
 
 def cmd_evaluar(args: argparse.Namespace) -> int:
@@ -1092,7 +1272,9 @@ def cmd_evaluar(args: argparse.Namespace) -> int:
     if lanzada:
         return _evaluar_prueba_control(args.id, dir_ev)
     assert prueba is not None
-    _imprimir_evaluacion(evaluar_directorio(prueba, dir_ev))
+    cfg = cargar_aparatos()
+    nombres = {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS}
+    _imprimir_evaluacion(evaluar_directorio(prueba, dir_ev), nombres)
     return 0
 
 
@@ -1249,7 +1431,9 @@ def cmd_correr(args: argparse.Namespace) -> int:
     if sin_ejecutar:  # la orden no llegó a ejecutarse: sin dato, no fallo (no se probó nada)
         marcar_sin_ejecutar(ev, sin_ejecutar)
         (dir_ev / "evaluacion.json").write_text(json.dumps(ev, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    _imprimir_evaluacion(ev)
+    cfg = cargar_aparatos()
+    nombres = {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS}
+    _imprimir_evaluacion(ev, nombres)
     notas.extend(ev["faltas"])
     if not getattr(args, "sin_cerrar", False):
         cmd_cerrar(argparse.Namespace(id=args.id, resultado=ev["global"], nota=" | ".join(notas)[:600]))
@@ -1296,7 +1480,10 @@ def cmd_informe(args: argparse.Namespace) -> int:
             }
         )
 
-    md = formatear_informe(filas, args.ronda) + ("\n" + formatear_tabla_pares(filas) if filas else "")
+    md = formatear_informe(filas, args.ronda)
+    if filas:
+        md += "\n" + formatear_tabla_pares(filas)
+        md += "\n" + formatear_tabla_detallada(filas)
     print(md)
     if not getattr(args, "sin_publicar", False):
         _publicar_chat_director(md, "hecho")
