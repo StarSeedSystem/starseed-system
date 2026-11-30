@@ -91,6 +91,77 @@ def test_ejecutar_lee_y_escribe_en_disco():
         with open(os.path.join(base, "gasto.jsonl"), encoding="utf-8") as f: linea = json.loads(f.read().strip())
         assert (linea["creditos"], linea["proyecto"]) == (7.5, "demo")
 
+def _cli(estado=None, principal=None, captura=None):
+    """CLI falso: contesta a `account status`, al comando aprobado y a transacciones."""
+    estado = estado if estado is not None else {"codigo": 0, "stdout": '{"credits": 123.4}', "stderr": ""}
+    principal = principal or {"codigo": 0, "stdout": '{"credits": 7.5}', "stderr": ""}
+    def lanzar(argv, entorno=None):
+        if argv[:3] == ["higgsfield", "account", "status"]:
+            return estado
+        if "transactions" in argv:
+            return {"codigo": 0, "stdout": "[]", "stderr": ""}
+        if captura is not None:
+            captura["argv"], captura["entorno"] = argv, entorno
+        return principal
+    return lanzar
+
+def _ejecutar(propuesta=None, **cambios):
+    """Ejecuta en memoria: nunca escribe en el repo ni en ~/.starseed."""
+    propuesta = propuesta or PROPUESTA
+    datos = dict(propuestas=[propuesta], aprobaciones={str(propuesta["id"]): ha.aprobar(propuesta, "Maggasukha", ahora=AHORA)},
+                 gastos=[], limites={}, cuenta={"creditos_mes": 1000},
+                 lanzar=_cli(), hay_cli=lambda _n: True, anotar=lambda _g: None, ahora=AHORA)
+    datos.update(cambios)
+    return ha.ejecutar(str(propuesta["id"]), **datos)  # type: ignore[arg-type]
+
+def test_sesion_por_cli_cuenta_status_y_saldo_real():
+    r = _ejecutar()
+    assert r["ok"] and r["saldo"] == 123.4 and r["reintentado"] is False
+
+def test_sin_sesion_cli_no_lanza_el_comando():
+    captura = {}
+    r = _ejecutar(lanzar=_cli(estado={"codigo": 1, "stdout": "{}", "stderr": "sin sesión"}, captura=captura))
+    assert not r["ok"] and "sesión" in r["motivo"] and "argv" not in captura
+
+def test_lanza_con_id_de_aprobacion_y_argv_exacto():
+    captura = {}
+    r = _ejecutar(lanzar=_cli(captura=captura))
+    assert r["ok"] and captura["argv"] == PROPUESTA["comando"]
+    assert captura["entorno"]["HIGGSFIELD_APROBACION"] == "h1"
+    assert ha.hash_comando(captura["argv"]) == ha.hash_comando(PROPUESTA["comando"])
+
+def test_presupuesto_mensual_al_cien_por_ciento_se_para():
+    r = _ejecutar(gastos=[{"proyecto": "demo", "creditos": 1000, "cuando": AHORA_TXT}])
+    assert not r["ok"] and "mensual" in r["motivo"]
+
+def test_presupuesto_mensual_al_ochenta_avisa_y_ejecuta():
+    captura = {}
+    r = _ejecutar(gastos=[{"proyecto": "demo", "creditos": 800, "cuando": AHORA_TXT}], lanzar=_cli(captura=captura))
+    assert r["ok"] and "mensual" in r["aviso"] and "80" in r["aviso"] and "argv" in captura
+
+def test_gasto_real_de_transacciones_manda_sobre_el_registro():
+    r = _ejecutar(transacciones=[{"credits": 950, "created_at": AHORA_TXT}])
+    assert r["ok"] and "difiere" in r["aviso"] and "950" in r["aviso"]
+
+def test_gasto_real_al_cien_por_ciento_para_aunque_el_registro_calle():
+    r = _ejecutar(transacciones=[{"credits": 1000, "created_at": AHORA_TXT}])
+    assert not r["ok"] and "mensual" in r["motivo"] and "difiere" in r["aviso"]
+
+def test_transacciones_de_otro_mes_no_cuentan():
+    r = _ejecutar(transacciones=[{"credits": 500, "created_at": "2026-10-31T23:59:00+00:00"}])
+    assert r["ok"] and "difiere" not in r["aviso"]
+
+def test_presupuesto_mensual_desde_cuenta_json_en_tmp():
+    with tempfile.TemporaryDirectory() as base:
+        with open(os.path.join(base, "propuestas.json"), "w", encoding="utf-8") as f: json.dump([PROPUESTA], f)
+        ha.guardar_aprobacion(ha.aprobar(PROPUESTA, "Maggasukha", ahora=AHORA), base=base)
+        with open(os.path.join(base, "cuenta.json"), "w", encoding="utf-8") as f: json.dump({"creditos_mes": 5}, f)
+        with open(os.path.join(base, "gasto.jsonl"), "w", encoding="utf-8") as f:
+            f.write(json.dumps({"proyecto": "demo", "creditos": 5, "cuando": AHORA_TXT}) + "\n")
+        r = ha.ejecutar("h1", base=base, hay_cli=lambda _n: True, hay_sesion=lambda: True,
+                        ahora=AHORA, lanzar=lambda a: {"codigo": 0, "stdout": "{}", "stderr": ""})
+        assert not r["ok"] and "mensual" in r["motivo"]
+
 if __name__ == "__main__":
     pruebas = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     fallos = 0
