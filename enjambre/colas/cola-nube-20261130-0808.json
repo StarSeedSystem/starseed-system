@@ -1,0 +1,25 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "ola": "direccion-1129",
+   "prioridad": 88,
+   "capacidad": "media",
+   "id": "CTL1129R-d2",
+   "titulo": "El motivo del rechazo de control llega al aparato que pidió controlar (hoy ve «sin respuesta» cuando el otro dijo «no autorizado») (parte 2 de 3)",
+   "archivos": [
+    "src/lib/control-remoto/canal.ts"
+   ],
+   "depende": [],
+   "prompt": "CTL1129R · EVIDENCIA REAL (30-11, 04:20 UTC, prueba .72, cuatro neuronas de la misma cuenta). Teléfono (neurona 2f497ab2) pide controlar la MaggaBook (62d50afc), prueba B4-TF-MB-042014. En la Mac, ~/Library/Logs/app.starseed.os/control-neuronas.log anota DOS veces (04:20:27Z y 04:20:42Z): «abrir-sesion de=7d0dab93 resultado=rechazo:no-autorizado». En el teléfono la misma prueba acaba a las 04:20:58Z con «prueba-fin … resultado=fallo motivo=fallo:sin-respuesta destino=62d50afc». Es decir: el aparato controlado SÍ contestó con su motivo, pero la contestación no llegó (o no se usó) y el controlador se quedó esperando hasta agotar el tiempo. La persona lee «sin respuesta» y cree que el otro aparato está apagado, cuando lo único que falta es aceptarlo con su código (texto ya escrito en src/lib/control-remoto/palabras.ts, clave «no-autorizado»). Segundo caso del mismo rato: Tableta (e0b9faf2) → Teléfono (2f497ab2), prueba B4-TB-TF-042019: la tableta anota «control-senal paso=abrir lado=controlador resultado=rechazo motivo=sin-respuesta» a las 04:21:38Z, 73 s después de pedir; averigua si es el mismo defecto. Tercer dato: la orden Tableta → Mac (B4-TB-MB-042010) la devolvió el banco de la Mac con {ok:false, motivo:'sin-aparato'} y no hubo el reintento que promete el comentario de canal.ts («crea la clave automáticamente y reintenta presentarse»). TAREA: 1) sigue el camino de vuelta de la respuesta de sesion.ts (la que arma this.respuesta(nonce,false,'no-autorizado',…)) hasta el controlador y encuentra por qué no llega o no se atiende cuando el controlador es la capa web de un teléfono o tableta; arréglalo en la causa, no subiendo esperas. 2) El controlador debe terminar en cuanto recibe un motivo terminal (MOTIVOS_TERMINALES) y mostrar el texto de palabras.ts; la prueba de control debe acabar «fallo:no-autorizado», no «fallo:sin-respuesta». 3) Si el motivo es «sin-aparato», que se cumpla el reintento prometido una sola vez y, si vuelve a fallar, que el motivo llegue tal cual. 4) Prueba automática que falle sin el arreglo y pase con él (respuesta de rechazo entregada → el controlador termina con ese motivo en menos de 2 s). NO cambies quién está autorizado ni aceptes controladores por la persona: aceptar un aparato es siempre un acto suyo con su código. No toques ejecutores.ts ni pantalla-destino.ts (los lleva PRU1129A).\n\n## PARTE 2 DE 3 (la dirección dividió CTL1129R: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: src/lib/control-remoto/canal.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CTL1129R",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "dependencias_ya_en_main": [
+    "CTL1129R-d1"
+   ]
+  }
+ ]
+}
