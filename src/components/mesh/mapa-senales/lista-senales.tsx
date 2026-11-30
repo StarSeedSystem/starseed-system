@@ -299,7 +299,7 @@ export function ListaSenales({
                   <span className="truncate tabular-nums">{valorEnlace(enlace, g.estado)}</span>
                 </span>
               )}
-              <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded-md border border-white/15 bg-white/[0.06] px-1.5 py-0.5 text-[10.5px] font-medium text-white/90">
+              <span className="ml-auto inline-flex shrink-0 flex-nowrap items-center gap-0.5 whitespace-nowrap rounded-md border border-white/15 bg-white/[0.06] px-1.5 py-0.5 text-[10.5px] font-medium text-white/90">
                 {g.esYo ? "Medios" : "Antenas"} ({nSub})
                 <ChevronDown className={cn("h-3 w-3 transition-transform duration-200", abierto && "rotate-180")} aria-hidden />
               </span>
