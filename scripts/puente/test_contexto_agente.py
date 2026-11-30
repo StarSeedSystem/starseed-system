@@ -91,7 +91,8 @@ class Roles(unittest.TestCase):
 
     def test_lista_de_roles_incluye_los_investigadores(self):
         self.assertEqual(C.ROLES, ("escritor", "revisor", "analista", "supervisor", "subagente",
-                                   "investigador-diseno", "investigador-alcance", "sintesis-produccion"))
+                                   "investigador-diseno", "investigador-alcance", "sintesis-produccion",
+                                   "director-audiovisual", "disenador"))
         self.assertEqual(len(C.ROLES), len(set(C.ROLES)))
 
 
@@ -266,6 +267,84 @@ class InvestigadorAlcance(unittest.TestCase):
         self.assertTrue(d["compacto"])
         self.assertIn("canales sin sesión", d["texto"])
         self.assertLessEqual(construir("investigador-alcance")["caracteres"], C.MAX_POR_DEFECTO)
+
+
+class ProduccionHiggsfield(unittest.TestCase):
+    """(HGF1129I) Director audiovisual, diseñador y síntesis ven el estado de producción."""
+
+    PRODUCCION = {
+        "cuenta": {"perfil": "@maggasukha", "plan": "Plus", "creditos_mes": 1000, "creditos": 820},
+        "gastos": [
+            {"proyecto": "paz", "creditos": 25, "cuando": "2026-11-20T10:00:00Z"},
+            {"proyecto": "paz", "creditos": 15, "cuando": "2026-11-21T10:00:00Z"},
+            {"proyecto": "paz", "creditos": 99, "cuando": "2026-10-30T10:00:00Z"},
+        ],
+        "paquetes": [
+            {"proyecto": "paz", "etapa": 4, "estado": "en revisión"},
+            {"proyecto": "manifiesto", "etapa": 1, "estado": "borrador"},
+        ],
+        "catalogo": {"sugerencias": [
+            {"modelo": "magi_2", "texto": "MAGI-2 final desde Blender", "costo": 12.5},
+            {"modelo": "seedance_2_0_mini", "texto": "Seedance 2.0 Mini borrador", "costo": 5},
+        ]},
+    }
+
+    def test_los_tres_roles_ven_saldo_gasto_paquetes_y_modelos(self):
+        for rol in ("director-audiovisual", "disenador", "sintesis-produccion"):
+            t = construir(rol, produccion=self.PRODUCCION)["texto"]
+            self.assertIn("## Producción con Higgsfield", t, rol)
+            self.assertIn("Cuenta de producción @maggasukha", t, rol)
+            self.assertIn("1000 créditos al mes", t, rol)
+            self.assertIn("Saldo: 820", t, rol)
+            self.assertIn("gasto del mes: 40", t, rol)
+            self.assertIn("paz · etapa 4 (en revisión)", t, rol)
+            self.assertIn("manifiesto · etapa 1 (borrador)", t, rol)
+            self.assertIn("MAGI-2", t, rol)
+            self.assertIn("Poly Haven", t, rol)
+            self.assertIn("GPU de Higgsfield solo con aprobación", t, rol)
+            self.assertIn("sin paquete aprobado", t, rol)
+
+    def test_el_gasto_cuenta_solo_el_mes_pedido(self):
+        t = construir("director-audiovisual", produccion=self.PRODUCCION, hoy="2026-10-15")["texto"]
+        self.assertIn("gasto del mes: 99", t)
+        self.assertNotIn("gasto del mes: 40", t)
+
+    def test_los_demas_roles_no_llevan_el_bloque(self):
+        for rol in ("escritor", "revisor", "analista", "supervisor", "subagente", "investigador-diseno"):
+            t = construir(rol, produccion=self.PRODUCCION)["texto"]
+            self.assertNotIn("## Producción con Higgsfield", t, rol)
+
+    def test_sin_datos_no_hay_seccion(self):
+        d = construir("director-audiovisual")
+        self.assertNotIn("produccion", d["secciones"])
+        self.assertNotIn("## Producción con Higgsfield", d["texto"])
+
+
+class ProduccionDisco(unittest.TestCase):
+    """(HGF1129I) La lectura real usa cuenta.json, el registro de gasto, los paquetes y el catálogo."""
+
+    def test_lee_cuenta_registro_paquetes_y_catalogo_de_un_directorio(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            with open(os.path.join(tmp, "cuenta.json"), "w", encoding="utf-8") as f:
+                json.dump({"plan": "Plus", "creditos": 900, "creditos_mes": 1000}, f)
+            with open(os.path.join(tmp, "gasto.jsonl"), "w", encoding="utf-8") as f:
+                f.write(json.dumps({"proyecto": "paz", "creditos": 10, "cuando": "2026-11-01"}) + "\n")
+            os.makedirs(os.path.join(tmp, "paquetes"))
+            with open(os.path.join(tmp, "paquetes", "paz.json"), "w", encoding="utf-8") as f:
+                json.dump({"proyecto": "paz", "etapa": 4}, f)
+            with open(os.path.join(tmp, "catalogo.json"), "w", encoding="utf-8") as f:
+                json.dump({"sugerencias": ["MAGI-2 1080p"]}, f)
+            p = C._produccion_de_directorio(tmp)
+            self.assertEqual(p["cuenta"]["creditos"], 900)
+            self.assertEqual(len(p["gastos"]), 1)
+            self.assertEqual(p["paquetes"][0]["proyecto"], "paz")
+            self.assertIn("MAGI-2", C.seccion_produccion_higgsfield(p, hoy="2026-11-15"))
+
+    def test_directorio_inexistente_no_lanza(self):
+        p = C._produccion_de_directorio("/no/existe/higgsfield")
+        self.assertEqual(C.seccion_produccion_higgsfield(p), "")
 
 
 class Deriva(unittest.TestCase):

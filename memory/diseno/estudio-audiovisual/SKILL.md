@@ -51,6 +51,26 @@ y `cristal-3d.html` (retícula cristalina 3D con Three.js); todos centrados y co
    SVG/PNG) y guarda el brief, el guion y las fuentes en un documento del proyecto StarSeed
    (`claude/<pieza>-AAAA-MM-DD.md`). Nunca publiques en redes ni en el OS sin la palabra explícita de Alex.
 
+## Producción con Higgsfield (cuenta Plus · 1000 créditos al mes)
+
+Los créditos de la cuenta de producción **@maggasukha** son limitados: se gastan solo en proyectos aprobados por
+Maggasukha, nunca por iniciativa de un agente. La cuenta es Plus, con 1000 créditos al mes; el saldo y el gasto
+del mes viven en `~/.starseed/produccion/higgsfield/` (`cuenta.json` y el registro de gasto), y el contexto del
+rol de diseño o producción trae el bloque «Producción con Higgsfield» con ese estado y la etapa de cada paquete.
+
+Orden de trabajo (detalle y costes en `references/herramientas.md` §4): idea → guion profesional → storyboard →
+plan de escenas → **bocetos en Blender local** (gratis) → referencias y assets → aprobación del paquete →
+**Higgsfield solo para el vídeo, con aprobación** → montaje. Ninguna etapa de Higgsfield se propone antes de que
+las etapas 1 a 5 estén aprobadas en `paquete.json`.
+
+- **Borrador barato** solo si el movimiento es dudoso: Seedance 2.0 Mini o Grok Lite a 720p, 5 créditos por 5 s.
+- **Final por defecto:** MAGI-2 a 1080p con audio, 12,5 créditos por 5 s, con el fotograma de Blender como
+  `start_image` (y `end_image` si el plano lo pide). Con 1000 créditos caben ≈400 s de planos finales.
+- **Premium con motivo escrito** en la propuesta (Cinema Studio, Seedance 2.0/2.5, FLUX 3…); nunca por defecto.
+- **Blender local primero** (Mac con Metal, A1 y Maggabox con Cycles CPU), repartido por capacidad; **Poly Haven**
+  (CC0) para materiales, HDRI y escenarios. **Las GPU de alquiler de Higgsfield solo con aprobación** de
+  Maggasukha, con horas máximas y precio por hora cotizado; nunca se alquilan solas.
+
 ## Reglas de marca que no se negocian
 
 - Colores solo desde tokens (`assets/tokens.css`): nada de hexadecimales sueltos en la pieza.
