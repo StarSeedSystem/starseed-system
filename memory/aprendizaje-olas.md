@@ -7883,3 +7883,28 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `ALC1125G-d1b-d1` — otra cosa: reasignada a la nube 20261129
 - `CAP-skill-agent-reach-usob` — otra cosa: disco: el disco bajó a 1.7 GB libres (el mínimo es 2.0 GB) mientras el agente escribía; parada la escritura
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-11-30 15:37 · auto-1130-114000
+
+**Lo que se pidió.** te toca
+
+**Resultado.** 9 de 22 integradas. 13 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 12 tareas se fueron por lo mismo — otra cosa (AYU1130Vd, ALC1125G-d1b-d1, HGF1129B-d1-d3c, HGF1129B-d1-d3b, PRU1129B-d1, HGF1129B-d1-d3). Es 55 % de la ola.
+- openrouter/nvidia/nemotron-3.5-super-vl:free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `HGF1129Fb` — pruebas en rojo: vitest falla (rama conservada)
+- `AYU1130Vd` — otra cosa: disco: el disco bajó a 1.9 GB libres (el mínimo es 2.0 GB) mientras el agente escribía; parada la escritura
+- `ALC1125G-d1b-d1` — otra cosa: disco: el disco bajó a 1.9 GB libres (el mínimo es 2.0 GB) mientras el agente escribía; parada la escritura
+- `HGF1129B-d1-d3c` — otra cosa: reasignada a la nube 20261130
+- `HGF1129B-d1-d3b` — otra cosa: sin decisión en 0 h; rama ola/HGF1129B-d1-d3b conservada
+- `PRU1129B-d1` — otra cosa: sin decisión en 0 h; rama ola/PRU1129B-d1 conservada
+- `HGF1129B-d1-d3` — otra cosa: sin decisión en 0 h; rama ola/HGF1129B-d1-d3 conservada
+- `HGF1129F` — otra cosa: sin decisión en 0 h; rama ola/HGF1129F conservada
+- `AND1130C` — otra cosa: sin decisión en 0 h; rama ola/AND1130C conservada
+- `SUP1130B` — otra cosa: continúa como SUP1130Bb desde la rama nube/46477485746 (traer_nube)
+- `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+- `HGF1129B-d2` — otra cosa: reasignada a la nube 20261130
+- `PRU1129B-d2` — otra cosa: reasignada a la nube 20261130
