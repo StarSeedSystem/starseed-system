@@ -1,0 +1,47 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "HGF1129D",
+   "ola": "HGF1129",
+   "prioridad": 95,
+   "capacidad": "media",
+   "titulo": "Catálogo vivo de modelos y precios de Higgsfield con sugerencias automáticas por proyecto",
+   "archivos": [
+    "scripts/puente/higgsfield_catalogo.py",
+    "scripts/puente/test_higgsfield_catalogo.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-29 21:45 · Maggasukha (chat de producción): «cambia la cuenta de Higgsfield a @maggasukha con 1000 créditos, CLI en todos los nodos y en la librería, Blender en la malla, Poly Haven, MAGI-2 con sugerencias, solo proyectos aprobados»",
+   "prompt": "Lee AGENTS.md y architecture/higgsfield-cuenta-produccion-1129.md (§2 lo ya hecho fuera del repo, §3 reglas, §4 flujo). NUNCA ejecutes una generación de Higgsfield ni `generate create`: las pruebas usan binarios falsos (`echo`) y directorios temporales; `generate cost` sí se puede usar (no gasta). Ningún correo de cuenta ni token en el repo. 1) Refresca cada semana `higgsfield model list --json` (vídeo, imagen, audio y 3D) y cotiza con `generate cost` las configuraciones estándar (5 s; 720p y 1080p cuando existan; con y sin audio). Guarda en ~/.starseed/produccion/higgsfield/catalogo.json (anterior en catalogo_anterior.json); semilla: cotizaciones-2026-11-29.json del mismo directorio (MAGI-2 12,5 por 5 s a 1080p; Seedance 2.0 Mini y Grok Lite 5 a 720p; Cinema Studio 4.0 80…). 2) Diferencias: modelo nuevo, retirado o precio cambiado. 3) Sugerencias por proyecto activo (proyectos.json + paquete.json): «para <proyecto>/<escena> conviene <modelo> porque <calidad, coste por segundo, start/end frame, audio, duración>», con el ahorro frente al actual; van a la síntesis diaria en «Modelos y créditos» y al Mando. Nunca genera. Pruebas con salidas de CLI falsas."
+  },
+  {
+   "id": "HGF1129B",
+   "ola": "HGF1129",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Aprobado y guardia coherentes: sesión por CLI, id de aprobación al lanzar, presupuesto mensual y gasto real",
+   "archivos": [
+    "scripts/puente/higgsfield_aprobado.py",
+    "scripts/puente/test_higgsfield_aprobado.py",
+    "deploy/nodo/higgsfield-guardia.sh",
+    "scripts/puente/test_higgsfield_guardia.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-29 21:45 · Maggasukha (chat de producción): «cambia la cuenta de Higgsfield a @maggasukha con 1000 créditos, CLI en todos los nodos y en la librería, Blender en la malla, Poly Haven, MAGI-2 con sugerencias, solo proyectos aprobados»",
+   "prompt": "Lee AGENTS.md y architecture/higgsfield-cuenta-produccion-1129.md (§2 lo ya hecho fuera del repo, §3 reglas, §4 flujo). NUNCA ejecutes una generación de Higgsfield ni `generate create`: las pruebas usan binarios falsos (`echo`) y directorios temporales; `generate cost` sí se puede usar (no gasta). Ningún correo de cuenta ni token en el repo. Hoy higgsfield_aprobado.ejecutar() mira HIGGSFIELD_API_KEY (es la API de pago aparte, NO se usa) y lanza sin HIGGSFIELD_APROBACION, así que la guardia del nodo lo bloquearía siempre. 1) Sesión = `higgsfield account status --json` con código 0 (inyectable en pruebas). 2) Lanza con env HIGGSFIELD_APROBACION=<id de la propuesta>; el argv lanzado debe ser EXACTAMENTE el aprobado (mismo sha256). 3) Presupuesto mensual de la cuenta además del de proyecto: límite en cuenta.json (`creditos_mes`, hoy 1000) y mes natural; aviso al 80 %, parada al 100 %; el saldo real se lee de `account status --json` y el gasto real se cruza con `higgsfield account transactions --json` (si difiere del registro, manda Higgsfield y se avisa). 4) Las pruebas NUNCA escriben en ~/.starseed ni en starseed_memory_root: todo en tmp (las del 13-11 ensuciaron ~/.starseed/produccion/higgsfield; ya se apartó a pruebas-1113/). 5) Versiona la guardia v2 tal cual está en el nodo (fuente: ~/.starseed/herramientas/a1-guiones/higgsfield-guardia.sh; cópiala a deploy/nodo/higgsfield-guardia.sh) con pruebas bash/pytest: sin id → 3; id inexistente → 3; aprobada pero orden distinta → 3; aprobada y misma orden → pasa (HIGGSFIELD_REAL=echo, STARSEED_REPO=tmp). Ninguna prueba usa el binario real para generar."
+  },
+  {
+   "id": "AYU1130V",
+   "ola": "direccion-1130",
+   "prioridad": 70,
+   "capacidad": "media",
+   "titulo": "El ayudante de macOS sigue sin compilar: tipos equivocados al leer quién se conecta (validacion.rs, líneas 21 y 22)",
+   "archivos": [
+    "native/src-tauri/ayudante-macos/src/validacion.rs"
+   ],
+   "depende": [],
+   "prompt": "AYU1130V · NO ES TRM1129M NI TRM1129M2 (se dieron por hechas y el fallo sigue). EVIDENCIA: CI 46360504997 sobre cef0b4086, job «Tauri · cargo check (macos-latest)», paso «Cargo check (ayudante-macos)»: `error[E0308]: ? operator has incompatible types` en native/src-tauri/ayudante-macos/src/validacion.rs:21:58 y :22:20, «could not compile starseed-ayudante-macos (lib) due to 2 previous errors». El mismo paso falló en d4d2fe21f; en fc588ba47 y 15bd5e4cc salió verde solo porque el job se salta cuando el empuje no toca native/**. Código actual: línea 21 `let cred: nix::sys::socket::sockopt::LocalPeerCred = getsockopt(stream, LocalPeerCred)?;` (declara como tipo la OPCIÓN, no el valor que devuelve: getsockopt devuelve el valor asociado a la opción, unas credenciales con uid y gid) y línea 22 `let pid: u32 = getsockopt(stream, LocalPeerPid)?;` (el valor no es u32). La función devuelve Result<CredencialesCliente, Box<dyn std::error::Error>> con uid, gid y pid en u32. TAREA: mira en la versión de `nix` fijada en ese Cargo.toml (y su Cargo.lock) qué tipo devuelve exactamente cada opción, corrige las dos líneas sin cambiar el contrato de la función (convierte con comprobación, sin `as` que trunque en silencio un pid negativo: si no cabe, error) y revisa que las líneas siguientes (cred.cr_uid, cred.cr_gid) usen los métodos o campos reales de ese tipo. No puedes compilar para macOS en la Mac de Maggasukha (prohibido cargo ahí): razónalo contra el código fuente de nix de esa versión y deja que lo confirme el job de CI, que SÍ correrá porque tocas native/**. No des la tarea por hecha hasta ver verde ese paso concreto en el CI de tu commit; si no puedes verlo, dilo. El ayudante sigue fuera del instalador: no lo metas."
+  }
+ ]
+}
