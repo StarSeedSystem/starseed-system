@@ -1,0 +1,19 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "AYU1130Vd",
+   "ola": "direccion-1130",
+   "prioridad": 70,
+   "capacidad": "media",
+   "titulo": "El ayudante de macOS sigue sin compilar: tipos equivocados al leer quién se conecta (validacion.rs, líneas 21 y 22)",
+   "archivos": [
+    "native/src-tauri/ayudante-macos/src/validacion.rs"
+   ],
+   "depende": [],
+   "prompt": "AYU1130V · NO ES TRM1129M NI TRM1129M2 (se dieron por hechas y el fallo sigue). EVIDENCIA: CI 46360504997 sobre cef0b4086, job «Tauri · cargo check (macos-latest)», paso «Cargo check (ayudante-macos)»: `error[E0308]: ? operator has incompatible types` en native/src-tauri/ayudante-macos/src/validacion.rs:21:58 y :22:20, «could not compile starseed-ayudante-macos (lib) due to 2 previous errors». El mismo paso falló en d4d2fe21f; en fc588ba47 y 15bd5e4cc salió verde solo porque el job se salta cuando el empuje no toca native/**. Código actual: línea 21 `let cred: nix::sys::socket::sockopt::LocalPeerCred = getsockopt(stream, LocalPeerCred)?;` (declara como tipo la OPCIÓN, no el valor que devuelve: getsockopt devuelve el valor asociado a la opción, unas credenciales con uid y gid) y línea 22 `let pid: u32 = getsockopt(stream, LocalPeerPid)?;` (el valor no es u32). La función devuelve Result<CredencialesCliente, Box<dyn std::error::Error>> con uid, gid y pid en u32. TAREA: mira en la versión de `nix` fijada en ese Cargo.toml (y su Cargo.lock) qué tipo devuelve exactamente cada opción, corrige las dos líneas sin cambiar el contrato de la función (convierte con comprobación, sin `as` que trunque en silencio un pid negativo: si no cabe, error) y revisa que las líneas siguientes (cred.cr_uid, cred.cr_gid) usen los métodos o campos reales de ese tipo. No puedes compilar para macOS en la Mac de Maggasukha (prohibido cargo ahí): razónalo contra el código fuente de nix de esa versión y deja que lo confirme el job de CI, que SÍ correrá porque tocas native/**. No des la tarea por hecha hasta ver verde ese paso concreto en el CI de tu commit; si no puedes verlo, dilo. El ayudante sigue fuera del instalador: no lo metas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46403444654`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: cargo check falló: error: could not find `Cargo.toml` in `/Users/alex/Documents/starseed-wt/_traer/AYU1130Vc` or any parent directory\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46403444654:refs/remotes/origin/nube/46403444654\"` y `git cherry-pick --no-commit 5915d1eeeace`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: native/src-tauri/ayudante-macos/Cargo.toml, native/src-tauri/ayudante-macos/src/main.rs, native/src-tauri/ayudante-macos/src/validacion.rs.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46403444654"
+  }
+ ]
+}
