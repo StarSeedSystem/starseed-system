@@ -18,7 +18,7 @@
 import { marcarRitoActivo } from "@/lib/ui/rito-activo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { BrainCircuit, CircleDashed, CircleDollarSign, Clock3, RefreshCw, ShieldAlert } from "lucide-react";
+import { AlertTriangle, BrainCircuit, CircleDashed, CircleDollarSign, Clock3, RefreshCw, ShieldAlert } from "lucide-react";
 
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import type { EstadoMando, ProveedorUso } from "@/lib/mando/tipos";
@@ -286,6 +286,12 @@ const GRUPOS_PULSO: { id: GrupoPulso; titulo: string }[] = [
     { id: "modelos", titulo: "Modelos y créditos" },
     { id: "maquina", titulo: "Esta Mac y los nodos" },
 ];
+
+/** Pestañas consideradas pesadas: se ocultan en modo lite (swap > 8 GB). */
+const PESTANAS_PESADAS: readonly string[] = ["procesos", "director"] as const;
+
+/** Umbral de swap para activar modo lite (8 GB en MB). */
+const UMBRAL_SWAP_LITE_MB = 8192;
 
 /** MED1126A: «Maggabox 397 GB libres» + el resto de nodos en el detalle. PURA. */
 export function pastillaDeAlmacenamiento(
@@ -754,6 +760,26 @@ export function CentroMando() {
     const [almacenamiento, setAlmacenamiento] = useState<EstadoAlmacenamiento | null>(null);
     const [jev, setJev] = useState<RespuestaJev | null>(null);
     const [soloLocal, setSoloLocal] = useState(false);
+    // Modo lite: se activa cuando el swap supera 8 GB; oculta pestañas pesadas (Procesos, Director)
+    // pero permite acceso directo vía ?pestana=.
+    const [modoLite, setModoLite] = useState(false);
+
+    // Pestañas filtradas según modo lite: en modo lite se ocultan las pesadas,
+    // pero si el usuario accede directamente via ?pestana=, se permite.
+    const pestanasVisibles = useMemo(() => {
+        if (!modoLite) return PESTANAS;
+        const pestanaUrl = typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("pestana")
+            : null;
+        return PESTANAS.filter((p) =>
+            !PESTANAS_PESADAS.includes(p.id as "procesos" | "director") || p.id === pestanaUrl
+        );
+    }, [modoLite]);
+
+    const gruposPestanasVisibles = useMemo(
+        () => [...new Set(pestanasVisibles.map((p) => p.grupo))],
+        [pestanasVisibles]
+    );
     // (2026-10-12) Alex vio «La consola solo funciona en tu máquina» EN su Mac, con el servidor lento
     // por la memoria: cualquier fallo de /api/mando/estado (tiempo agotado, 5xx, reinicio) encendía
     // `soloLocal`. Ahora solo un 404 (esta instancia no tiene consola) lo enciende; lo demás cuenta
@@ -1099,7 +1125,11 @@ export function CentroMando() {
                 setSoloLocal(false);
                 setSinRespuesta(0);
                 if (resNeurona.status === "fulfilled" && resNeurona.value.ok) {
-                    setNeurona((await resNeurona.value.json()) as SaludNeurona);
+                    const neuronaData = (await resNeurona.value.json()) as SaludNeurona;
+                    setNeurona(neuronaData);
+                    // Modo lite: swap > 8 GB
+                    const swapUsado = neuronaData.memoria.swapUsadoMb ?? 0;
+                    setModoLite(swapUsado > UMBRAL_SWAP_LITE_MB);
                 }
             } catch {
                 if (vivo) setSinRespuesta((n) => n + 1);
@@ -2213,9 +2243,24 @@ export function CentroMando() {
             ) : null}
 
             <Tabs id="mando-pestanas" className="scroll-mt-4" value={pestana} onValueChange={alCambiarPestana}>
+                {modoLite && (
+                    <div
+                        role="status"
+                        className="flex items-center gap-2 rounded-lg border border-amber-400/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
+                    >
+                        <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                        <span>
+                            {"Modo lite activo (swap > 8 GB): pestañas pesadas ocultas. Usa "}
+                            <code className="px-1 bg-black/30 rounded">?pestana=procesos</code>
+                            {" o "}
+                            <code className="px-1 bg-black/30 rounded">?pestana=director</code>
+                            {" para abrirlas."}
+                        </span>
+                    </div>
+                )}
                 <NavegacionPestanasMetaGenesis
-                    pestanas={PESTANAS}
-                    grupos={GRUPOS_PESTANAS}
+                    pestanas={pestanasVisibles}
+                    grupos={gruposPestanasVisibles}
                     pestanaActiva={pestana}
                     alCambiarPestana={alCambiarPestana}
                     etiquetaPliegue={etiquetaPliegue}
