@@ -68,11 +68,11 @@ export function veredictoPruebaControl(args: Args, camino: CaminoControlPrueba):
 }
 
 /** Las tres líneas del registro: solo 8 hex de destino, nunca huella completa ni IP. */
-export function lineasPruebaControl(id: string, destino: string, durS: number, motivo: MotivoPruebaControl, informe?: InformePruebaControl, fps?: number) {
+export function lineasPruebaControl(id: string, destino: string, durS: number, motivo: MotivoPruebaControl, informe?: InformePruebaControl) {
     const d8 = destino.slice(0, 8);
     const dur = Math.max(0, Math.floor(durS));
     const estado = motivo === "ok" ? "ok" : motivo.startsWith("fallo:") ? "fallo" : "sin-dato";
-    const datos = informe ? ` cuadros=${informe.cuadros} latencia=${informe.latenciaMs} informe=${informe.duracionMs}${typeof fps === "number" ? ` fps=${fps}` : ""}` : "";
+    const datos = informe ? ` cuadros=${informe.cuadros} latencia=${informe.latenciaMs} informe=${informe.duracionMs}` : "";
     return {
         inicio: `prueba-control inicio id=${id} destino=${d8} dur=${dur} resultado=${motivo}`,
         fin: `prueba-control fin id=${id} destino=${d8} dur=${dur} resultado=${motivo}`,
@@ -138,9 +138,9 @@ export async function ejecutarPruebaControlCon(args: Args, camino: CaminoControl
             fin = `fallo:${e instanceof Error ? e.message.slice(0, 40) : "excepcion"}`;
         } finally {
             await camino.cerrar().catch(() => undefined);
-            const lineas = lineasPruebaControl(id, v.args.destino, durS, fin, informe ?? undefined, fps);
+            const lineas = lineasPruebaControl(id, v.args.destino, durS, fin, informe ?? undefined);
             camino.anotar(lineas.fin);
-            camino.anotar(lineas.avisoFin);
+            camino.anotar(typeof fps === "number" ? `${lineas.avisoFin} fps=${fps}` : lineas.avisoFin);
         }
     });
     return { estado: "aceptada", id };
