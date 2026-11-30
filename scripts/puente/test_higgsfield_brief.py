@@ -19,6 +19,21 @@ from scripts.puente.higgsfield_brief import (
     TokensDiseno,
     estimar_creditos,
     cargar_tokens_desde_archivo,
+    MODELO_BORRADOR,
+    MODELO_FINAL,
+    MODELO_PREMIUM,
+    clave_propuesta,
+    claves_bloqueantes,
+    comando_cost,
+    comando_create,
+    cotizar_creditos,
+    etapas_aprobadas,
+    migrar_propuestas,
+    modelo_para_plano,
+    orden_valida,
+    paquete_permite_gasto,
+    sha256_orden,
+    siguiente_paso_flujo,
 )
 
 
