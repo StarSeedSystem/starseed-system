@@ -79,10 +79,10 @@ echo "[5/6] Servicio Bluetooth encendido"
 
 # ── 5. GStreamer de WebRTC: solo si falta y hay apt (nada de red si ya está) ─
 if command -v gst-inspect-1.0 >/dev/null 2>&1; then
-    if ! gst-inspect-1.0 --exists webrtcbin >/dev/null 2>&1 || ! gst-inspect-1.0 --exists nicesrc >/dev/null 2>&1; then
+    if ! gst-inspect-1.0 --exists webrtcbin >/dev/null 2>&1 || ! gst-inspect-1.0 --exists nicesrc >/dev/null 2>&1 || ! gst-inspect-1.0 --exists appsink >/dev/null 2>&1 || ! gst-inspect-1.0 --exists opusenc >/dev/null 2>&1 || ! gst-inspect-1.0 --exists videoconvert >/dev/null 2>&1; then
         if command -v apt-get >/dev/null 2>&1; then
             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-                gstreamer1.0-nice gstreamer1.0-plugins-bad >/dev/null 2>&1 || true
+                gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-nice >/dev/null 2>&1 || true
         fi
     fi
 fi

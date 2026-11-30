@@ -378,7 +378,10 @@ jobs:
             libgbm-dev \
             libfuse2t64 \
             file \
+            gstreamer1.0-plugins-base \
             gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-bad \
+            gstreamer1.0-nice \
             gstreamer1.0-libav; then
               exit 0
             fi

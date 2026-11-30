@@ -167,7 +167,7 @@ pub fn sondear_gstreamer_en_fondo() {
     let _ = std::thread::Builder::new().name("control-gst".into()).spawn(|| {
         let t0 = std::time::Instant::now();
         let gstreamer = comando_ok("gst-inspect-1.0", &["--version"]);
-        let vp8_webrtc = gstreamer && ["ximagesrc", "vp8enc", "rtpvp8pay", "webrtcbin", "nicesrc"].iter().all(|e| comando_ok("gst-inspect-1.0", &[e]));
+        let vp8_webrtc = gstreamer && ["ximagesrc", "vp8enc", "rtpvp8pay", "webrtcbin", "nicesrc", "appsink", "opusenc", "videoconvert"].iter().all(|e| comando_ok("gst-inspect-1.0", &[e]));
         let _ = SONDA_GST.set((gstreamer, vp8_webrtc));
         let si = |b: bool| if b { "si" } else { "no" };
         crate::ble::nota(None, "control-pantalla", &format!("marca paso=sonda-gstreamer ms={} gstreamer={} vp8_webrtc={}", t0.elapsed().as_millis(), si(gstreamer), si(vp8_webrtc)));
