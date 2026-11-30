@@ -7852,3 +7852,17 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `CAP-skill-coop-qa-usob` — los tipos no compilan: 1 errores tsc (rama ola/CAP-skill-coop-qa-usob conservada)
 - `CAP-skill-coop-sync-testing-usob` — los tipos no compilan: 1 errores tsc (rama ola/CAP-skill-coop-sync-testing-usob conservada)
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
+
+## 2026-11-29 19:03 · auto-1129-185623
+
+**Lo que se pidió.** rechazada
+
+**Resultado.** 0 de 3 integradas. 3 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- codex/gpt-5.6-sol no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `CAP-skill-agent-reach-usob` — los tipos no compilan: 1 errores tsc (rama ola/CAP-skill-agent-reach-usob conservada)
+- `CAP-mcp-brave-search-conectar-d2b` — pruebas en rojo: Traceback (most recent call last):
+- `TRM1129W-d2` — otra cosa: degenerado: native/src-tauri/src/ayudante_windows.rs: encogió de 842 a 253 líneas (más de la mitad)
