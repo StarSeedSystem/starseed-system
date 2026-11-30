@@ -2,7 +2,9 @@
 # -*- coding: utf-8 -*-
 """Higgsfield (HGF1113A): propuestas, aprobación humana, presupuesto y gasto.
 Núcleo puro + E/S inyectable; `ejecutar()` es lo único que toca disco o lanza el CLI.
-Con `lanzar`, `hay_cli`, `hay_sesion` y datos falsos se prueba sin red ni créditos.
+La sesión se comprueba con `higgsfield account status --json` (código 0) y el saldo
+se lee de ahí; el gasto mensual se cruza con `account transactions --json`, que manda.
+Con `lanzar`, `hay_cli`, `estado_cuenta` y datos falsos se prueba sin red ni créditos.
 Nunca reintenta: una llamada y se registra el gasto real en gasto.jsonl.
 """
 from __future__ import annotations
@@ -41,6 +43,74 @@ def presupuesto(proyecto, gastos, limite, estimado=0.0):
     if usado >= tope * UMBRAL_AVISO:
         return True, "", "presupuesto de %s al %.0f %% (%.2f de %.2f créditos)" % (proyecto, 100.0 * usado / tope, usado, tope)
     return True, "", ""
+
+def mes_de(fecha):
+    return str(fecha or "")[:7]
+
+def gasto_del_mes(gastos, hoy=None):
+    mes = mes_de(hoy or datetime.now(timezone.utc).isoformat())
+    return round(sum(float(g.get("creditos") or 0) for g in gastos or [] if mes_de(g.get("cuando")) == mes), 4)
+
+def _numero(valor):
+    try: return float(valor)
+    except (TypeError, ValueError): return None
+
+def _buscar_numero(datos, claves):
+    if not isinstance(datos, dict): return None
+    for clave in claves:
+        if clave in datos:
+            valor = _numero(datos[clave])
+            if valor is not None: return valor
+    for anidado in ("data", "account", "cuenta", "result", "workspace", "balance", "saldo", "wallet"):
+        valor = _buscar_numero(datos.get(anidado), claves)
+        if valor is not None: return valor
+    return None
+
+def saldo_cuenta(datos):
+    """Créditos disponibles según `higgsfield account status --json`."""
+    return _buscar_numero(datos, ("credits", "creditos", "balance", "saldo", "credit_balance"))
+
+def _lista_transacciones(datos):
+    if isinstance(datos, list): return datos
+    if isinstance(datos, dict):
+        for clave in ("transactions", "transacciones", "items"):
+            if isinstance(datos.get(clave), list): return datos[clave]
+        for clave in ("data", "result"):
+            encontradas = _lista_transacciones(datos.get(clave))
+            if encontradas: return encontradas
+    return []
+
+def gasto_transacciones(datos, hoy=None):
+    """Gasto real del mes natural según `account transactions --json`."""
+    mes = mes_de(hoy or datetime.now(timezone.utc).isoformat())
+    total = 0.0
+    for t in _lista_transacciones(datos):
+        if not isinstance(t, dict): continue
+        fecha = next((t.get(k) for k in ("created_at", "createdAt", "cuando", "date", "fecha", "timestamp") if t.get(k)), "")
+        if mes_de(fecha) != mes: continue
+        for clave in ("credits", "creditos", "amount", "cantidad", "credito"):
+            valor = _numero(t.get(clave))
+            if valor is not None:
+                total += abs(valor)
+                break
+    return round(total, 4)
+
+def presupuesto_mensual(cuenta, gastos, hoy=None, estimado=0.0, transacciones=None):
+    """(pasa, motivo, aviso, usado): tope de la cuenta en el mes natural, aviso al 80 %."""
+    limite = _numero(cuenta.get("creditos_mes")) if isinstance(cuenta, dict) else None
+    usado = gasto_del_mes(gastos, hoy)
+    aviso = ""
+    if transacciones is not None:
+        real = gasto_transacciones(transacciones, hoy)
+        if real != usado:
+            aviso = "gasto real de Higgsfield (%.2f) distinto del registro (%.2f); manda Higgsfield" % (real, usado)
+            usado = real
+    if limite is None: return True, "", aviso, usado
+    if usado >= limite or usado + max(0.0, float(estimado or 0)) > limite:
+        return False, "presupuesto mensual de la cuenta agotado: %.2f de %.2f créditos" % (usado, limite), "", usado
+    if usado >= limite * UMBRAL_AVISO:
+        aviso = ("%s · " % aviso if aviso else "") + "presupuesto mensual al %.0f %% (%.2f de %.2f créditos)" % (100.0 * usado / limite, usado, limite)
+    return True, "", aviso, usado
 
 def puede_ejecutar(propuesta, aprobacion, gastos, limite):
     """Solo con aprobación completa, hash intacto y presupuesto disponible."""
@@ -86,12 +156,29 @@ def _creditos(resultado, propuesta):
     try: return float(propuesta.get("creditos_estimados") or 0)
     except (TypeError, ValueError): return 0.0
 
-def _lanzar(argv):
-    proceso = subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+def _json_de(resultado):
+    try:
+        dato = json.loads((resultado or {}).get("stdout") or "{}")
+        return dato if isinstance(dato, dict) else {}
+    except (TypeError, ValueError): return {}
+
+def _cuerpo(resultado):
+    if isinstance(resultado, dict) and "stdout" in resultado: return _json_de(resultado)
+    return resultado if isinstance(resultado, (dict, list)) else {}
+
+def _lanzar(argv, entorno=None):
+    env = dict(os.environ)
+    env.update(entorno or {})
+    proceso = subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL, env=env)
     return {"codigo": proceso.returncode, "stdout": proceso.stdout, "stderr": proceso.stderr}
 
-def ejecutar(pid, *, propuestas=None, aprobaciones=None, gastos=None, limites=None,
-             lanzar=None, hay_cli=None, hay_sesion=None, anotar=None, ahora=None, base=DIR):
+def _consultar(lanzar, comando):
+    try: return (lanzar or _lanzar)(_argv(comando))
+    except (OSError, subprocess.SubprocessError): return {"codigo": 1, "stdout": "", "stderr": ""}
+
+def ejecutar(pid, *, propuestas=None, aprobaciones=None, gastos=None, limites=None, cuenta=None,
+             lanzar=None, hay_cli=None, hay_sesion=None, estado_cuenta=None, transacciones=None,
+             anotar=None, ahora=None, base=DIR):
     """Corre el comando aprobado UNA vez; devuelve motivo claro si no puede, sin lanzar."""
     if propuestas is None: propuestas = _leer(base, "propuestas.json", [])
     if isinstance(propuestas, dict): propuestas = propuestas.get("propuestas") or []
@@ -100,15 +187,42 @@ def ejecutar(pid, *, propuestas=None, aprobaciones=None, gastos=None, limites=No
     if aprobaciones is None: aprobaciones = _leer(base, "aprobaciones.json", {})
     gastos = _gastos(base) if gastos is None else gastos
     limites = _leer(base, "presupuestos.json", {}) if limites is None else limites
+    cuenta = _leer(base, "cuenta.json", {}) if cuenta is None else cuenta
     ok, motivo, aviso = puede_ejecutar(propuesta, (aprobaciones or {}).get(str(pid)), gastos, _limite(limites, propuesta.get("proyecto")))
     if not ok: return {"ok": False, "motivo": motivo, "reintentado": False}
     if not (hay_cli or shutil.which)("higgsfield"):
         return {"ok": False, "motivo": "el CLI higgsfield no está instalado", "aviso": aviso, "reintentado": False}
-    sesion = hay_sesion or (lambda: bool(os.environ.get("HIGGSFIELD_API_KEY") or (os.environ.get("HF_API_KEY_ID") and os.environ.get("HF_API_KEY_SECRET"))))
-    if not sesion():
-        return {"ok": False, "motivo": "no hay sesión de Higgsfield: falta HIGGSFIELD_API_KEY", "aviso": aviso, "reintentado": False}
+    produccion = lanzar is None
+    if transacciones is None and produccion:
+        crudo = _consultar(None, ["higgsfield", "account", "transactions", "--json"])
+        transacciones = _cuerpo(crudo) if crudo.get("codigo") == 0 else None
+    transacciones = _cuerpo(transacciones) if transacciones is not None else None
+    saldo = None
+    if estado_cuenta is not None:
+        estado = estado_cuenta()
+        ok_sesion = (estado.get("codigo") == 0) if isinstance(estado, dict) and "codigo" in estado else bool(estado)
+        saldo = saldo_cuenta(_cuerpo(estado))
+    elif hay_sesion is not None:
+        ok_sesion = bool(hay_sesion())
+    else:
+        estado = _consultar(lanzar, ["higgsfield", "account", "status", "--json"])
+        ok_sesion = estado.get("codigo") == 0
+        saldo = saldo_cuenta(_cuerpo(estado))
+    if not ok_sesion:
+        return {"ok": False, "motivo": "no hay sesión de Higgsfield: `higgsfield account status --json` no responde con código 0", "aviso": aviso, "reintentado": False}
+    estimado = _numero(propuesta.get("creditos_estimados")) or 0.0
+    if saldo is not None and saldo < estimado:
+        return {"ok": False, "motivo": "saldo de la cuenta insuficiente: %.2f < %.2f créditos" % (saldo, estimado), "aviso": aviso, "reintentado": False}
+    pasa, motivo_mes, aviso_mes, _usado = presupuesto_mensual(cuenta, gastos, ahora, estimado, transacciones)
+    if aviso_mes: aviso = ("%s · %s" % (aviso, aviso_mes)) if aviso else aviso_mes
+    if not pasa: return {"ok": False, "motivo": motivo_mes, "aviso": aviso, "reintentado": False}
     try:
-        resultado = (lanzar or _lanzar)(_argv(propuesta.get("comando")))
+        argv = _argv(propuesta.get("comando"))
+        entorno = {"HIGGSFIELD_APROBACION": str(pid)}
+        if produccion: resultado = _lanzar(argv, entorno)
+        else:
+            try: resultado = lanzar(argv, env=entorno)
+            except TypeError: resultado = lanzar(argv)
     except (OSError, subprocess.SubprocessError) as error:
         return {"ok": False, "motivo": "no se pudo lanzar el CLI: %s" % error, "aviso": aviso, "reintentado": False}
     creditos = _creditos(resultado, propuesta)
@@ -116,5 +230,5 @@ def ejecutar(pid, *, propuestas=None, aprobaciones=None, gastos=None, limites=No
              "creditos": creditos, "cuando": (ahora or datetime.now(timezone.utc)).isoformat(), "codigo": resultado.get("codigo")}
     (anotar or (lambda g: anotar_gasto(g, base)))(gasto)
     codigo = resultado.get("codigo")
-    return {"ok": codigo == 0, "codigo": codigo, "creditos": creditos, "aviso": aviso,
+    return {"ok": codigo == 0, "codigo": codigo, "creditos": creditos, "aviso": aviso, "saldo": saldo,
             "motivo": "" if codigo == 0 else "el CLI falló (código %s)" % codigo, "reintentado": False}
