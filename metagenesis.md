@@ -484,7 +484,8 @@ principal**, y **UTIM** (`@emend-ai/utim` v2.3.19) actúa como **segundo agente 
 multiplicar agentes en paralelo; la tabla completa de proveedores y cupos está en
 `memory/orquestacion-economica.md` (sección «Flota de proveedores»).
 **Higgsfield (solo con aprobación):** conector MCP `https://mcp.higgsfield.ai/mcp` en Claude y
-CLI `@higgsfield/cli` en los nodos (cuenta Fundación `fundacionstarseed`); cada ejecución pasa por
+CLI `@higgsfield/cli` en los nodos (cuenta de producción @maggasukha, plan Plus, 1000 créditos al mes,
+ver `architecture/higgsfield-cuenta-produccion-1129.md`); cada ejecución pasa por
 `higgsfield_aprobado.py` con aprobación de Maggasukha, presupuesto por proyecto (aviso al 80 %,
 parada al 100 %); marca: símbolo nunca generado por IA, colores de tokens, nada sin su palabra.
 Proveedores comunitarios con clave solo en el servidor: `/api/ai/openrouter`

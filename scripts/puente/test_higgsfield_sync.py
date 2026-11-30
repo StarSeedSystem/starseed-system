@@ -8,15 +8,15 @@ Flujo:
 - Simula el índice de vídeos de Drive (cuenta alex-docs) con un JSON simulado.
 - Simula encargos del bot del A1 (~/.starseed/peticiones/encargos.json) y
   propuestas de Higgsfield aprobadas en el mapeo local.
-- Verifica que las producciones oficiales se crean/actualizan.
-- Verifica las referencias de marca se suben al proyecto de marca.
+- Verifica que las producciones oficiales se crean/actualizan vía CLI.
+- Verifica que proyectos sin CLI se marcan como "por crear".
+- Verifica las referencias de marca se suben al proyecto de marca (clave 'sistema-diseno').
 - Valida notificación del canal del Mando.
 """
 import json
 import os
 import sys
 import tempfile
-import uuid
 from pathlib import Path
 from unittest.mock import MagicMock, Mock, patch
 
@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 # ---------------------------------------------------------------------------
 # Mocks
 # ---------------------------------------------------------------------------
+
 
 class FakeHiggsfieldCLI:
     """CLI falso que no gasta créditos ni hace llamadas a red.
@@ -49,7 +50,7 @@ class FakeHiggsfieldCLI:
         return {}
 
     def create(self, nombre: str, descripcion: str) -> str:
-        nuevo_id = f"cli-fake-{uuid.uuid4().hex[:8]}"
+        nuevo_id = f"cli-fake-{__import__('uuid').uuid4().hex[:8]}"
         self._mapeo[nombre] = {
             "project_id": nuevo_id,
             "folder_name": nombre,
@@ -84,6 +85,7 @@ class FakeDriveIndex:
 # Tests
 # ---------------------------------------------------------------------------
 
+
 def test_cargando_mapeo():
     """cargar_mapeo lee archivos .json y devuelve estructura correcta."""
     import higgsfield_sync as mod
@@ -99,10 +101,14 @@ def test_cargando_mapeo():
 
 
 def test_constantes_mapeo():
-    """MAPA_PROYECTOS está definido correctamente."""
+    """MAPA_PROYECTOS y CUENTA_HIGGSFIELD están definidos correctamente."""
     import higgsfield_sync as mod
     assert "MAPA_PROYECTOS" in mod.__dict__
     assert isinstance(mod.MAPA_PROYECTOS, Path)
+    assert "CUENTA_HIGGSFIELD" in mod.__dict__
+    assert isinstance(mod.CUENTA_HIGGSFIELD, Path)
+    assert "CLAVE_PROYECTO_MARCA" in mod.__dict__
+    assert mod.CLAVE_PROYECTO_MARCA == "sistema-diseno"
 
 
 def test_normalizar_color():
@@ -126,6 +132,132 @@ def test_extraer_drive_id():
     assert mod.extraer_drive_id("https://drive.google.com/file/d/abc123/view") == "abc123"
     assert mod.extraer_drive_id("https://drive.google.com/uc?id=def456") == "def456"
     assert mod.extraer_drive_id("invalid-url") is None
+
+
+def test_obtener_cuenta_higgsfield():
+    """obtener_cuenta_higgsfield lee cuenta.json correctamente."""
+    import higgsfield_sync as mod
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        cuenta_path = Path(tmpdir) / "cuenta.json"
+        cuenta_data = {
+            "workspace": "fdbc7ecf-...",
+            "plan": "Plus",
+            "creditos_mes": 1000,
+            "email": "maggasukha@star.seed",
+        }
+        cuenta_path.write_text(json.dumps(cuenta_data))
+
+        with patch.object(mod, "CUENTA_HIGGSFIELD", cuenta_path):
+            cuenta = mod.obtener_cuenta_higgsfield()
+            assert cuenta["plan"] == "Plus"
+            assert cuenta["creditos_mes"] == 1000
+            assert cuenta["email"] == "maggasukha@star.seed"
+
+
+def test_obtener_cuenta_higgsfield_no_existe():
+    """obtener_cuenta_higgsfield devuelve dict vacío si no existe el archivo."""
+    import higgsfield_sync as mod
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        cuenta_path = Path(tmpdir) / "cuenta_no_existe.json"
+
+        with patch.object(mod, "CUENTA_HIGGSFIELD", cuenta_path):
+            cuenta = mod.obtener_cuenta_higgsfield()
+            assert cuenta == {}
+
+
+def test_obtener_proyecto_marca_id():
+    """obtener_proyecto_marca_id extrae el ID desde la clave 'sistema-diseno'."""
+    import higgsfield_sync as mod
+
+    mapeo = {
+        "sistema-diseno": {
+            "project_id": "nuevo-id-marca-123",
+            "folder_name": "sistema-diseno",
+            "color": "slate",
+            "emoji": "📁",
+            "descripcion": "Proyecto de marca",
+        },
+        "otro-proyecto": {"project_id": "otro-id"},
+    }
+
+    project_id = mod.obtener_proyecto_marca_id(mapeo)
+    assert project_id == "nuevo-id-marca-123"
+
+
+def test_obtener_proyecto_marca_id_no_existe():
+    """obtener_proyecto_marca_id devuelve None si no existe la clave."""
+    import higgsfield_sync as mod
+
+    mapeo = {"otro-proyecto": {"project_id": "otro-id"}}
+    project_id = mod.obtener_proyecto_marca_id(mapeo)
+    assert project_id is None
+
+
+def test_crear_proyecto_higgsfield_cli_exitoso():
+    """crear_proyecto_higgsfield_cli devuelve project_id cuando CLI funciona."""
+    import higgsfield_sync as mod
+
+    with patch("higgsfield_sync.subprocess.run") as mock_run:
+        mock_result = Mock()
+        mock_result.returncode = 0
+        mock_result.stdout = json.dumps({"project_id": "cli-created-123"})
+        mock_result.stderr = ""
+        mock_run.return_value = mock_result
+
+        project_id = mod.crear_proyecto_higgsfield_cli(
+            nombre="Test Proyecto",
+            descripcion="Descripción de prueba",
+            color="cyan",
+            emoji="🎨",
+        )
+
+        assert project_id == "cli-created-123"
+        mock_run.assert_called_once()
+        args = mock_run.call_args[0][0]
+        assert args[0] == "higgsfield"
+        assert args[1] == "project"
+        assert args[2] == "create"
+        assert "--name" in args
+        assert "--json" in args
+
+
+def test_crear_proyecto_higgsfield_cli_fallido():
+    """crear_proyecto_higgsfield_cli devuelve None cuando CLI falla."""
+    import higgsfield_sync as mod
+
+    with patch("higgsfield_sync.subprocess.run") as mock_run:
+        mock_result = Mock()
+        mock_result.returncode = 1
+        mock_result.stdout = ""
+        mock_result.stderr = "Error: proyecto ya existe"
+        mock_run.return_value = mock_result
+
+        project_id = mod.crear_proyecto_higgsfield_cli(
+            nombre="Test Proyecto",
+            descripcion="Descripción de prueba",
+            color="cyan",
+            emoji="🎨",
+        )
+
+        assert project_id is None
+
+
+def test_crear_proyecto_higgsfield_cli_timeout():
+    """crear_proyecto_higgsfield_cli devuelve None cuando CLI hace timeout."""
+    import higgsfield_sync as mod
+    import subprocess
+
+    with patch("higgsfield_sync.subprocess.run", side_effect=subprocess.TimeoutExpired("cmd", 30)):
+        project_id = mod.crear_proyecto_higgsfield_cli(
+            nombre="Test Proyecto",
+            descripcion="Descripción de prueba",
+            color="cyan",
+            emoji="🎨",
+        )
+
+        assert project_id is None
 
 
 def test_cargar_producciones_starseed_sin_red():
@@ -192,51 +324,120 @@ def test_cargar_producciones_starseed_sin_red():
                                     assert "prod1" in producciones["encargos_a1"]
 
 
-def test_ejecutar_sincronizacion_crea_nuevo_proyecto():
-    """ejecutar_sincronizacion crea nuevo proyecto para producción oficial."""
+def test_ejecutar_sincronizacion_crea_nuevo_proyecto_via_cli():
+    """ejecutar_sincronizacion crea nuevo proyecto usando CLI (no uuid4)."""
     import higgsfield_sync as mod
 
     with tempfile.TemporaryDirectory() as tmpdir:
-        HOME = Path.home()
-        mod.HOME = HOME
+        mod.HOME = Path(tmpdir)
 
         mapeo_path = Path(tmpdir) / "proyectos.json"
         mapeo_path.write_text("{}")
 
+        cuenta_path = Path(tmpdir) / "cuenta.json"
+        cuenta_path.write_text(json.dumps({"plan": "Plus", "creditos_mes": 1000}))
+
         with patch.object(mod, "HOME", Path(tmpdir)):
             with patch.object(mod, "MAPA_PROYECTOS", mapeo_path):
-                with patch.object(mod, "ENCARGOS_A1", Path(tmpdir) / "encargos.json"):
-                    encargos_path = Path(tmpdir) / "encargos.json"
-                    encargos_path.write_text(
-                        json.dumps(
-                            {
-                                "nueva_prod": {
-                                    "estado": "producción oficial",
-                                    "folder_name": "video_nuevo",
-                                    "color": "cyan",
-                                    "emoji": "🎬",
-                                    "carpeta_drive": "https://drive.google.com/file/d/new123/view",
-                                    "fase_matriz": "Fruto",
-                                    "reglas_marca": "Sí",
-                                    "creado": "2026-11-13T00:00:00Z",
+                with patch.object(mod, "CUENTA_HIGGSFIELD", cuenta_path):
+                    with patch.object(mod, "ENCARGOS_A1", Path(tmpdir) / "encargos.json"):
+                        encargos_path = Path(tmpdir) / "encargos.json"
+                        encargos_path.write_text(
+                            json.dumps(
+                                {
+                                    "nueva_prod": {
+                                        "estado": "producción oficial",
+                                        "folder_name": "video_nuevo",
+                                        "color": "cyan",
+                                        "emoji": "🎬",
+                                        "carpeta_drive": "https://drive.google.com/file/d/new123/view",
+                                        "fase_matriz": "Fruto",
+                                        "reglas_marca": "Sí",
+                                        "creado": "2026-11-13T00:00:00Z",
+                                    }
                                 }
-                            }
+                            )
                         )
-                    )
 
-                    with patch("higgsfield_sync.obtener_referencias_marca_aprobadas") as mock_ref:
-                        mock_ref.return_value = []
+                        with patch("higgsfield_sync.obtener_referencias_marca_aprobadas") as mock_ref:
+                            mock_ref.return_value = []
 
-                        with patch.object(mod, "notificar_canal_mando") as mock_notificar:
-                            mod.ejecutar_sincronizacion()
+                            with patch("higgsfield_sync.crear_proyecto_higgsfield_cli") as mock_crear:
+                                mock_crear.return_value = "cli-created-abc123"
 
-                            mapeo = mod.leer_json(str(mapeo_path), {})
-                            assert len(mapeo) == 1
-                            assert any("video_nuevo" in info.get("folder_name", "") for info in mapeo.values())
+                                with patch.object(mod, "notificar_canal_mando") as mock_notificar:
+                                    mod.ejecutar_sincronizacion()
 
-                            mock_notificar.assert_called_once()
-                            args = mock_notificar.call_args[0][0]
-                            assert "creados/actualizados" in args
+                                    mapeo = mod.leer_json(str(mapeo_path), {})
+                                    assert len(mapeo) == 1
+                                    assert any("video_nuevo" in info.get("folder_name", "") for info in mapeo.values())
+                                    # Verificar que se usó el project_id del CLI, no uuid4
+                                    proyecto = list(mapeo.values())[0]
+                                    assert proyecto["project_id"] == "cli-created-abc123"
+                                    assert "uuid" not in proyecto["project_id"]
+
+                                    mock_crear.assert_called_once()
+                                    mock_notificar.assert_called_once()
+                                    args = mock_notificar.call_args[0][0]
+                                    assert "proyectos en mapa" in args
+
+
+def test_ejecutar_sincronizacion_marca_por_crear_si_cli_falla():
+    """ejecutar_sincronizacion marca proyecto como 'por crear' si CLI falla."""
+    import higgsfield_sync as mod
+
+    with tempfile.TemporaryDirectory() as tmpdir:
+        mod.HOME = Path(tmpdir)
+
+        mapeo_path = Path(tmpdir) / "proyectos.json"
+        mapeo_path.write_text("{}")
+
+        cuenta_path = Path(tmpdir) / "cuenta.json"
+        cuenta_path.write_text(json.dumps({"plan": "Plus", "creditos_mes": 1000}))
+
+        with patch.object(mod, "HOME", Path(tmpdir)):
+            with patch.object(mod, "MAPA_PROYECTOS", mapeo_path):
+                with patch.object(mod, "CUENTA_HIGGSFIELD", cuenta_path):
+                    with patch.object(mod, "ENCARGOS_A1", Path(tmpdir) / "encargos.json"):
+                        encargos_path = Path(tmpdir) / "encargos.json"
+                        encargos_path.write_text(
+                            json.dumps(
+                                {
+                                    "prod_fallida": {
+                                        "estado": "producción oficial",
+                                        "folder_name": "video_fallido",
+                                        "color": "cyan",
+                                        "emoji": "🎬",
+                                        "carpeta_drive": "https://drive.google.com/file/d/fail123/view",
+                                        "fase_matriz": "Semilla",
+                                        "reglas_marca": "Sí",
+                                        "creado": "2026-11-13T00:00:00Z",
+                                    }
+                                }
+                            )
+                        )
+
+                        with patch("higgsfield_sync.obtener_referencias_marca_aprobadas") as mock_ref:
+                            mock_ref.return_value = []
+
+                            with patch("higgsfield_sync.crear_proyecto_higgsfield_cli") as mock_crear:
+                                mock_crear.return_value = None  # CLI falla
+
+                                with patch.object(mod, "notificar_canal_mando") as mock_notificar:
+                                    mod.ejecutar_sincronizacion()
+
+                                    mapeo = mod.leer_json(str(mapeo_path), {})
+                                    # Debe haber entrada en "por_crear"
+                                    assert "por_crear" in mapeo
+                                    assert len(mapeo["por_crear"]) == 1
+                                    por_crear = list(mapeo["por_crear"].values())[0]
+                                    assert por_crear["nombre"] == "video_fallido"
+                                    assert "motivo" in por_crear
+                                    assert "CLI" in por_crear["motivo"]
+
+                                    mock_notificar.assert_called_once()
+                                    args = mock_notificar.call_args[0][0]
+                                    assert "por crear" in args.lower()
 
 
 def test_ejecutar_sincronizacion_actualiza_existente():
@@ -244,8 +445,7 @@ def test_ejecutar_sincronizacion_actualiza_existente():
     import higgsfield_sync as mod
 
     with tempfile.TemporaryDirectory() as tmpdir:
-        HOME = Path.home()
-        mod.HOME = HOME
+        mod.HOME = Path(tmpdir)
 
         proyecto_id = "cli-fake-12345678"
         mapeo = {
@@ -263,53 +463,56 @@ def test_ejecutar_sincronizacion_actualiza_existente():
         mapeo_path = Path(tmpdir) / "proyectos.json"
         mapeo_path.write_text(json.dumps(mapeo))
 
+        cuenta_path = Path(tmpdir) / "cuenta.json"
+        cuenta_path.write_text(json.dumps({"plan": "Plus", "creditos_mes": 1000}))
+
         with patch.object(mod, "HOME", Path(tmpdir)):
             with patch.object(mod, "MAPA_PROYECTOS", mapeo_path):
-                with patch.object(mod, "ENCARGOS_A1", Path(tmpdir) / "encargos.json"):
-                    encargos_path = Path(tmpdir) / "encargos.json"
-                    encargos_path.write_text(
-                        json.dumps(
-                            {
-                                "video_existente": {
-                                    "estado": "producción oficial",
-                                    "folder_name": "video_existente",
-                                    "color": "cyan",
-                                    "emoji": "🎬",
-                                    "carpeta_drive": "https://drive.google.com/file/d/existing456/view",
-                                    "fase_matriz": "Cosecha",
-                                    "reglas_marca": "Sí",
-                                    "creado": "2026-11-13T00:00:00Z",
+                with patch.object(mod, "CUENTA_HIGGSFIELD", cuenta_path):
+                    with patch.object(mod, "ENCARGOS_A1", Path(tmpdir) / "encargos.json"):
+                        encargos_path = Path(tmpdir) / "encargos.json"
+                        encargos_path.write_text(
+                            json.dumps(
+                                {
+                                    "video_existente": {
+                                        "estado": "producción oficial",
+                                        "folder_name": "video_existente",
+                                        "color": "cyan",
+                                        "emoji": "🎬",
+                                        "carpeta_drive": "https://drive.google.com/file/d/existing456/view",
+                                        "fase_matriz": "Cosecha",
+                                        "reglas_marca": "Sí",
+                                        "creado": "2026-11-13T00:00:00Z",
+                                    }
                                 }
-                            }
+                            )
                         )
-                    )
 
-                    with patch("higgsfield_sync.obtener_referencias_marca_aprobadas") as mock_ref:
-                        mock_ref.return_value = []
+                        with patch("higgsfield_sync.obtener_referencias_marca_aprobadas") as mock_ref:
+                            mock_ref.return_value = []
 
-                        with patch.object(mod, "notificar_canal_mando") as mock_notificar:
-                            mod.ejecutar_sincronizacion()
+                            with patch.object(mod, "notificar_canal_mando") as mock_notificar:
+                                mod.ejecutar_sincronizacion()
 
-                            mapeo = mod.leer_json(str(mapeo_path), {})
-                            info = mapeo["proyecto_existente"]
-                            assert "Fase Cosecha" in info["descripcion"]
-                            assert "Estado actual: producción oficial" in info["descripcion"]
-                            assert info["estado"] == "activo"
+                                mapeo = mod.leer_json(str(mapeo_path), {})
+                                info = mapeo["proyecto_existente"]
+                                assert "Fase Cosecha" in info["descripcion"]
+                                assert "Estado actual: producción oficial" in info["descripcion"]
+                                assert info["estado"] == "activo"
 
-                            mock_notificar.assert_called_once()
+                                mock_notificar.assert_called_once()
 
 
 def test_referencias_marca_subidas_a_proyecto_correcto():
-    """referencias de marca se suben al proyecto 'StarSeed · Sistema de diseño y marca'."""
+    """referencias de marca se suben al proyecto 'sistema-diseno' (clave del mapa)."""
     import higgsfield_sync as mod
 
     with tempfile.TemporaryDirectory() as tmpdir:
-        HOME = Path.home()
-        mod.HOME = HOME
+        mod.HOME = Path(tmpdir)
 
         mapeo = {
-            "proyecto_marca": {
-                "project_id": "b229e2b5-9ec1-4a73-9ba2-917a0968d11b",
+            "sistema-diseno": {
+                "project_id": "nuevo-id-marca-456",
                 "folder_name": "sistema-diseno",
                 "color": "slate",
                 "emoji": "📁",
@@ -322,20 +525,28 @@ def test_referencias_marca_subidas_a_proyecto_correcto():
         mapeo_path = Path(tmpdir) / "proyectos.json"
         mapeo_path.write_text(json.dumps(mapeo))
 
+        cuenta_path = Path(tmpdir) / "cuenta.json"
+        cuenta_path.write_text(json.dumps({"plan": "Plus", "creditos_mes": 1000}))
+
         with patch.object(mod, "HOME", Path(tmpdir)):
             with patch.object(mod, "MAPA_PROYECTOS", mapeo_path):
-                with patch.object(mod, "PROYECTO_MARCA_ID", "b229e2b5-9ec1-4a73-9ba2-917a0968d11b"):
-                    with patch.object(mod, "notificar_canal_mando") as mock_notificar:
-                        with patch("higgsfield_sync.obtener_referencias_marca_aprobadas") as mock_ref:
-                            mock_ref.return_value = [{"nombre": "test.png", "tipo": "poster"}]
-                            mod.ejecutar_sincronizacion()
+                with patch.object(mod, "CUENTA_HIGGSFIELD", cuenta_path):
+                    with patch.object(mod, "ENCARGOS_A1", Path(tmpdir) / "encargos.json"):
+                        encargos_path = Path(tmpdir) / "encargos.json"
+                        encargos_path.write_text("{}")
 
-                            # Verificar que mock_ref fue llamado
-                            mock_ref.assert_called_once()
+                        with patch.object(mod, "notificar_canal_mando") as mock_notificar:
+                            with patch("higgsfield_sync.obtener_referencias_marca_aprobadas") as mock_ref:
+                                mock_ref.return_value = [{"nombre": "test.png", "tipo": "poster"}]
+                                mod.ejecutar_sincronizacion()
 
-                            # Verificar notificación contiene referencia subida
-                            args = mock_notificar.call_args[0][0]
-                            assert "referencias de marca" in args
+                                # Verificar que mock_ref fue llamado
+                                mock_ref.assert_called_once()
+
+                                # Verificar notificación contiene referencia subida
+                                args = mock_notificar.call_args[0][0]
+                                assert "referencias de marca" in args
+                                assert "subidas 1 referencias" in args
 
 
 def test_ejecutar_sincronizacion_sin_cambios():
@@ -343,27 +554,30 @@ def test_ejecutar_sincronizacion_sin_cambios():
     import higgsfield_sync as mod
 
     with tempfile.TemporaryDirectory() as tmpdir:
-        HOME = Path.home()
-        mod.HOME = HOME
+        mod.HOME = Path(tmpdir)
 
         mapeo_path = Path(tmpdir) / "proyectos.json"
         mapeo_path.write_text("{}")
 
+        cuenta_path = Path(tmpdir) / "cuenta.json"
+        cuenta_path.write_text(json.dumps({"plan": "Plus", "creditos_mes": 1000}))
+
         with patch.object(mod, "HOME", Path(tmpdir)):
             with patch.object(mod, "MAPA_PROYECTOS", mapeo_path):
-                with patch.object(mod, "ENCARGOS_A1", Path(tmpdir) / "encargos.json"):
-                    encargos_path = Path(tmpdir) / "encargos.json"
-                    encargos_path.write_text("{}")
+                with patch.object(mod, "CUENTA_HIGGSFIELD", cuenta_path):
+                    with patch.object(mod, "ENCARGOS_A1", Path(tmpdir) / "encargos.json"):
+                        encargos_path = Path(tmpdir) / "encargos.json"
+                        encargos_path.write_text("{}")
 
-                    with patch("higgsfield_sync.obtener_referencias_marca_aprobadas") as mock_ref:
-                        mock_ref.return_value = []
+                        with patch("higgsfield_sync.obtener_referencias_marca_aprobadas") as mock_ref:
+                            mock_ref.return_value = []
 
-                        with patch.object(mod, "notificar_canal_mando") as mock_notificar:
-                            mod.ejecutar_sincronizacion()
+                            with patch.object(mod, "notificar_canal_mando") as mock_notificar:
+                                mod.ejecutar_sincronizacion()
 
-                            # Debe notificar que no hay nada que sincronizar
-                            args = mock_notificar.call_args[0][0]
-                            assert "Nada que sincronizar" in args or "completada" in args
+                                # Debe notificar que no hay nada que sincronizar
+                                args = mock_notificar.call_args[0][0]
+                                assert "Nada que sincronizar" in args or "completada" in args
 
 
 # ---------------------------------------------------------------------------

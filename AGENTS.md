@@ -161,7 +161,8 @@ de siempre. Detalles y reglas de validación: `architecture/encargos-chats-metag
   confianza < 0,7. En OpenRouter **solo ids `:free`**: hay 10 $ de crédito de Alex y un id de
   pago los gastaría sin que nadie lo pidiera. `python3 scripts/puente/jev.py` enseña gasto y saldo.
 - **Higgsfield (solo con aprobación):** conector MCP `https://mcp.higgsfield.ai/mcp` en Claude y
-  CLI `@higgsfield/cli` en los nodos (cuenta Fundación `fundacionstarseed`); cada ejecución pasa
+  CLI `@higgsfield/cli` en los nodos (cuenta de producción @maggasukha, plan Plus, 1000 créditos al mes,
+  ver `architecture/higgsfield-cuenta-produccion-1129.md`); cada ejecución pasa
   por `higgsfield_aprobado.py` con aprobación de Maggasukha, presupuesto por proyecto (aviso al
   80 %, parada al 100 %); marca: símbolo nunca generado por IA, colores de tokens, nada sin su
   palabra.

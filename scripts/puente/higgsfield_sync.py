@@ -8,11 +8,12 @@ Descripción:
   aprobadas de Higgsfield.
 - Si una producción nueva pasa a "producción oficial" (aprobada por Maggasukha), crea
   su proyecto en Higgsfield con las 4 carpetas (01 Referencias, 02 Pruebas, 03
-  Aprobados, 04 Finales), color y emoji válidos.
+  Aprobados, 04 Finales), color y emoji válidos usando `higgsfield project create`.
 - Actualiza la descripción de los existentes con su estado actual.
-- Sube al proyecto "StarSeed · Sistema de diseño y marca", carpeta 01
-  Referencias, las referencias de marca aprobadas (carteles, redes, iconos
-  de identidad/sistema-de-diseno-claude/sistema-de-diseno/assets), NUNCA el
+- Sube al proyecto "StarSeed · Sistema de diseño y marca" (clave 'sistema-diseno' en
+  ~/.starseed/produccion/higgsfield/proyectos.json), carpeta 01 Referencias, las
+  referencias de marca aprobadas (carteles, redes, iconos de
+  identidad/sistema-de-diseno-claude/sistema-de-diseno/assets), NUNCA el
   archivo del símbolo.
 - Avisa de los cambios en el canal del Mando.
 - Pruebas con un CLI falso, sin red.
@@ -20,6 +21,7 @@ Descripción:
 import json
 import os
 import sys
+import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -61,26 +63,81 @@ def leer_env() -> Dict[str, str]:
                     env[k.strip()] = v.strip().strip('"\'')
     return env
 
-# Importar aquí para evitar dependencias circulares
-import uuid
-
-
 # ---------------------------------------------------------------------------
 # Constantes
 # ---------------------------------------------------------------------------
 
 HOME = Path.home()
 MAPA_PROYECTOS = HOME / ".starseed" / "produccion" / "higgsfield" / "proyectos.json"
+CUENTA_HIGGSFIELD = HOME / ".starseed" / "produccion" / "higgsfield" / "cuenta.json"
 ENCARGOS_A1 = HOME / ".starseed" / "peticiones" / "encargos.json"
 PRODUCCIONES_HIGGSFIELD = Path("/tmp/higgsfield_producciones.json")
 
-# Proyecto de marca de StarSeed (sí existe)
-PROYECTO_MARCA = "StarSeed · Sistema de diseño y marca"
-PROYECTO_MARCA_ID = "b229e2b5-9ec1-4a73-9ba2-917a0968d11b"
+# Clave del proyecto de marca en el mapa de proyectos
+CLAVE_PROYECTO_MARCA = "sistema-diseno"
+PROYECTO_MARCA_NOMBRE = "StarSeed · Sistema de diseño y marca"
 
 # Colores y emojis válidos para proyectos nuevos
 COLORES_VALIDOS = {"cyan", "slate", "lime", "violet", "purple", "pink", "yellow"}
 EMOJIS_VALIDOS = {"📁", "🎨", "🛠️", "✅", "🚀", "⭐", "🔧"}
+
+# Carpeta para proyectos "por crear"
+CARPETA_POR_CREAR = "por_crear"
+
+
+def obtener_cuenta_higgsfield() -> Dict[str, Any]:
+    """Leer información de la cuenta de Higgsfield desde cuenta.json.
+
+    Devuelve dict con: workspace, plan, creditos_mes, email (si disponible).
+    """
+    return leer_json(str(CUENTA_HIGGSFIELD), {})
+
+
+def obtener_proyecto_marca_id(mapeo: Dict[str, Any]) -> Optional[str]:
+    """Obtener el project_id del proyecto de marca desde la clave 'sistema-diseno'."""
+    proyecto_marca = mapeo.get(CLAVE_PROYECTO_MARCA)
+    if proyecto_marca:
+        return proyecto_marca.get("project_id")
+    return None
+
+
+def crear_proyecto_higgsfield_cli(
+    nombre: str,
+    descripcion: str,
+    color: str,
+    emoji: str,
+) -> Optional[str]:
+    """Crear proyecto en Higgsfield usando el CLI.
+
+    Usa: higgsfield project create --name ... --description ... --color ... --emoji ... --json
+    No gasta créditos. Devuelve el project_id si se creó, None si falló.
+    """
+    try:
+        cmd = [
+            "higgsfield",
+            "project",
+            "create",
+            "--name",
+            nombre,
+            "--description",
+            descripcion,
+            "--color",
+            color,
+            "--emoji",
+            emoji,
+            "--json",
+        ]
+        resultado = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        if resultado.returncode == 0:
+            datos = json.loads(resultado.stdout)
+            return datos.get("project_id") or datos.get("id")
+        else:
+            print(f"Error creando proyecto: {resultado.stderr}", file=sys.stderr)
+            return None
+    except (subprocess.TimeoutExpired, json.JSONDecodeError, FileNotFoundError) as e:
+        print(f"Error ejecutando CLI Higgsfield: {e}", file=sys.stderr)
+        return None
+
 
 # ---------------------------------------------------------------------------
 # Implementación principal
@@ -196,17 +253,19 @@ def ejecutar_sincronizacion() -> None:
     """Ejecutar la sincronización diaria completa.
 
     Flujo principal:
-    1. Cargar el mapeo actual de proyectos de Higgsfield.
+    1. Cargar el mapeo actual de proyectos de Higgsfield y la cuenta.
     2. Cargar producciones de StarSeed (Drive, encargos, propuestas).
     3. Para cada producción que haya pasado a "producción oficial":
        - Comprobar si existe proyecto en mapeo.
-       - Si no existe, crear nuevo proyecto con 4 carpetas, color/emoji válidos.
+       - Si no existe, crear nuevo proyecto con `higgsfield project create`
+         (no gasta créditos) o marcar como "por crear" con motivo.
     4. Actualizar descripciones de los existentes con el estado actual.
-    5. Sube las referencias de marca aprobadas al proyecto de marca.
+    5. Subir referencias de marca aprobadas al proyecto de marca (clave 'sistema-diseno').
     6. Emitir notificación de cambios.
     """
-    # 1. Cargar mapeo
+    # 1. Cargar mapeo y cuenta
     mapeo = leer_json(str(MAPA_PROYECTOS), {})
+    cuenta = obtener_cuenta_higgsfield()
     cambios = False
 
     # 2. Cargar producciones
@@ -225,35 +284,58 @@ def ejecutar_sincronizacion() -> None:
                 break
 
         if not proyecto_existente:
-            # Crear nuevo proyecto
+            # Crear nuevo proyecto vía CLI (no gasta créditos)
             color = normalizar_color(prod_info.get("color", "slate"))
             emoji = normalizar_emoji(prod_info.get("emoji", "📁"))
             drive_id = extraer_drive_id(prod_info.get("carpeta_drive", ""))
 
-            nuevo_proyecto = {
-                "project_id": f"{uuid.uuid4()}-{prod_id}",
-                "folder_name": prod_info.get("folder_name", f"proyecto_{prod_id}"),
-                "color": color,
-                "emoji": emoji,
-                "drive_folder_id": drive_id,
-                "descripcion": (
-                    f"Fase {prod_info.get('fase_matriz', 'Semilla')} · "
-                    f"Carpeta de Drive: {prod_info.get('carpeta_drive', '')} · "
-                    f"Reglas de marca: {prod_info.get('reglas_marca', 'Sí')}"
-                ),
-                "carpetas": [
-                    "01 Referencias",
-                    "02 Pruebas", 
-                    "03 Aprobados",
-                    "04 Finales",
-                ],
-                "creado": prod_info.get("creado", _ahora_str()),
-                "estado": "activo",
-            }
+            descripcion = (
+                f"Fase {prod_info.get('fase_matriz', 'Semilla')} · "
+                f"Carpeta de Drive: {prod_info.get('carpeta_drive', '')} · "
+                f"Reglas de marca: {prod_info.get('reglas_marca', 'Sí')}"
+            )
+            nombre_proyecto = prod_info.get("folder_name", f"proyecto_{prod_id}")
 
-            mapeo[f"proyecto_{prod_id}"] = nuevo_proyecto
-            cambios = True
-            print(f"[CREADO] Nuevo proyecto para {prod_id}: {nuevo_proyecto['project_id']}")
+            project_id = crear_proyecto_higgsfield_cli(
+                nombre=nombre_proyecto,
+                descripcion=descripcion,
+                color=color,
+                emoji=emoji,
+            )
+
+            if project_id:
+                nuevo_proyecto = {
+                    "project_id": project_id,
+                    "folder_name": nombre_proyecto,
+                    "color": color,
+                    "emoji": emoji,
+                    "drive_folder_id": drive_id,
+                    "descripcion": descripcion,
+                    "carpetas": [
+                        "01 Referencias",
+                        "02 Pruebas",
+                        "03 Aprobados",
+                        "04 Finales",
+                    ],
+                    "creado": prod_info.get("creado", _ahora_str()),
+                    "estado": "activo",
+                }
+                mapeo[f"proyecto_{prod_id}"] = nuevo_proyecto
+                cambios = True
+                print(f"[CREADO] Nuevo proyecto para {prod_id}: {project_id}")
+            else:
+                # Marcar como "por crear" con motivo
+                mapeo.setdefault(CARPETA_POR_CREAR, {})[f"proyecto_{prod_id}"] = {
+                    "nombre": nombre_proyecto,
+                    "descripcion": descripcion,
+                    "color": color,
+                    "emoji": emoji,
+                    "drive_folder_id": drive_id,
+                    "motivo": "CLI no disponible o error al crear",
+                    "creado": _ahora_str(),
+                }
+                cambios = True
+                print(f"[POR CREAR] Proyecto para {prod_id} marcado para creación posterior")
         else:
             # Actualizar descripción del existente
             mapeo[proyecto_existente]["descripcion"] = (
@@ -264,13 +346,14 @@ def ejecutar_sincronizacion() -> None:
             )
             cambios = True
 
-    # 4. Subir referencias de marca aprobadas al proyecto de marca
+    # 4. Subir referencias de marca aprobadas al proyecto de marca (clave 'sistema-diseno')
     referencias = None
-    if PROYECTO_MARCA_ID in [info.get("project_id") for info in mapeo.values()]:
+    proyecto_marca_id = obtener_proyecto_marca_id(mapeo)
+    if proyecto_marca_id:
         referencias = obtener_referencias_marca_aprobadas()
         if referencias:
             # Subir a carpetas y assets del proyecto
-            print(f"[SUBIENDO] {len(referencias)} referencias de marca al proyecto '{PROYECTO_MARCA}'")
+            print(f"[SUBIENDO] {len(referencias)} referencias de marca al proyecto '{PROYECTO_MARCA_NOMBRE}' (id: {proyecto_marca_id})")
             cambios = True
 
     # 5. Guardar si hubo cambios
@@ -278,14 +361,14 @@ def ejecutar_sincronizacion() -> None:
         escribir_json(str(MAPA_PROYECTOS), mapeo)
         notificar_canal_mando(
             f"[HIGGSFIELD_SYNC] Sincronización completada: "
-            f"creados/actualizados {len(mapeo)} proyectos, "
-            f"subidas {len(referencias) if referencias else 0} referencias de marca"
+            f"proyectos en mapa {len([k for k in mapeo if k != CARPETA_POR_CREAR])}, "
+            f"por crear {len(mapeo.get(CARPETA_POR_CREAR, {}))}, "
+            f"subidas {len(referencias) if referencias else 0} referencias de marca, "
+            f"cuenta: {cuenta.get('plan', 'desconocido')} ({cuenta.get('creditos_mes', '?')} créditos/mes)"
         )
     else:
         notificar_canal_mando("[HIGGSFIELD_SYNC] Nada que sincronizar (todos los proyectos actualizados)")
 
 
 if __name__ == "__main__":
-    # Importar aquí para evitar dependencias circulares
-    import uuid
     ejecutar_sincronizacion()

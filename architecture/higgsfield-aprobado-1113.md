@@ -3,6 +3,8 @@
 **Fecha:** 2026-11-13
 **Destino en el repo:** `architecture/higgsfield-aprobado-1113.md`
 
+> **La cuenta y los proyectos cambiaron el 2026-11-29: ver `higgsfield-cuenta-produccion-1129.md`.**
+
 ## 1. Pedido de Maggasukha
 
 Vincular la cuenta de Higgsfield de la Fundación (fundacionstarseed) a todas las herramientas de producción de
