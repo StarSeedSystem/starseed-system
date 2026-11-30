@@ -1,0 +1,82 @@
+{
+ "ola": "nube-20261129",
+ "tareas": [
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 78,
+   "capacidad": "alta",
+   "rol": "diseno",
+   "segundos": 2225,
+   "t": "2026-11-28 03:10:51",
+   "modelos_fallidos": [
+    "google/gemini-3.6-flash",
+    "claude/sonnet"
+   ],
+   "rama": "ola/ALC1125G-d1",
+   "sha": "7c1055427d7b82b2b8c38ec6566a7295bd93c5de",
+   "modelo": "codex/gpt-5.6-sol",
+   "revisor_quitadas": [
+    "ALC1125F"
+   ],
+   "id": "ALC1125G-d1b-d1",
+   "titulo": "Cerebros › Almacenes: panel de medios, modalidades, sincronía, carpetas, oferta y mapa de copias (parte 1 de 3) (parte 1 de 3)",
+   "archivos": [
+    "src/components/almacenes/panel-almacenes.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). La interfaz profesional del contrato: cada medio como tarjeta con su medidor (usado, libre, salud, velocidad, en línea), modalidad por medio y por carpeta (arrastrar carpetas a un medio), ajustes de sincronía, oferta a la malla, mapa de copias con avisos de copia única, y preferencias. Añade el panel en /almacenes sin quitar lo que hay. Pantallas chicas: nada cortado ni amontonado. Prueba de montaje con datos simulados.\n\n## PARTE 1 DE 3 (la dirección dividió ALC1125G: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/almacenes/panel-almacenes.tsx, src/components/almacenes/tarjeta-almacen.tsx, src/components/almacenes/ajustes-sincronia.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige todos los errores de TypeScript de los archivos declarados:\n{\"t\": \"2026-11-28 03:10:51\", \"tarea\": \"ALC1125G-d1\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n// delegaciones, clasificación SSRF) es TypeScript puro sin dependencias del\n      // Espeja el alias `@/*` -> `src/*` de tsconfig.json para que los\n  // tsconfig usa `jsx: \"preserve\"` (lo exige Next.js), pero vitest no pasa\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 3 (la dirección dividió ALC1125G-d1b: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/almacenes/panel-almacenes.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "ALC1125G-d1b",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "ALC1125B-d3",
+    "ALC1125C-d3",
+    "ALC1125D"
+   ]
+  },
+  {
+   "ola": "direccion-1129",
+   "prioridad": 58,
+   "capacidad": "alta",
+   "id": "TRM1129W-d3",
+   "titulo": "Ayudante privilegiado · Windows: el servicio de verdad (binario propio, tubería con permisos, sin PowerShell desde la app) (parte 3 de 3)",
+   "archivos": [
+    "native/src-tauri/windows/hooks.nsh"
+   ],
+   "depende": [],
+   "prompt": "TRM1129W · PEDIDO DE MAGGASUKHA (29-11): «los instaladores deben funcionar completos en todos los sistemas». La revisión de la dirección (claude/direccion-1128-retoma.md, sección del 29-11; architecture/ayudante-privilegiado-estado.md §5.5 y §6 «Windows») dice qué falta. Hazlo SIN conectar el instalador (no toques tauri.conf.json, build.rs, lib.rs ni capabilities: eso lo hace la dirección tras revisar).\n\n(1) Crate propio native/src-tauri/ayudante-windows (Cargo.toml aparte, `[[bin]] name = \"ayudante\"`, dependencias windows-service, windows, serde, serde_json; `#![cfg(windows)]` y un `main` vacío en otros sistemas para que `cargo check` del espacio de trabajo no se rompa). (2) src/main.rs: service_dispatcher con el nombre que ya usa hooks.nsh; tubería con nombre `\\\\.\\pipe\\starseed-ayudante` con ACL SOLO para SYSTEM y el SID del usuario que instaló (guardado en el registro por el instalador), PIPE_REJECT_REMOTE_CLIENTS, y comprobación del proceso cliente (GetNamedPipeClientProcessId → ruta del ejecutable = la de StarSeed OS instalada). (3) Protocolo: una línea JSON por orden con el mismo `enum OrdenAyudante` y validación de ayudante_windows_logica (`decidir_orden`, `identificador_seguro`); lista CERRADA, sin shell: cada orden llama a la API de Windows o a un ejecutable del sistema con argumentos separados (nunca `cmd /c` ni `powershell -Command` con texto del cliente). (4) Registro de cada orden (hora, orden, resultado, SID del cliente) en %ProgramData%\\StarSeed OS\\ayudante.log con rotación. (5) ayudante_windows.rs deja de lanzar PowerShell: habla con la tubería (con tiempo límite) y exige `acceso_equipo::exigir` con nivel administrador ANTES de enviar nada. (6) hooks.nsh: `IfFileExists \"$INSTDIR\\ayudante.exe\"` → si falta, OMITE el servicio sin cuadro de mensaje; al desinstalar para y borra el servicio y el .exe. (7) Pruebas: las de lógica en ayudante_windows_logica y, en el crate nuevo, pruebas del analizador de órdenes que corran en cualquier sistema. El CI ya compila Windows (trabajo «Tauri · cargo check (windows-latest)»): añade el crate nuevo a ese trabajo. (8) Actualiza architecture/ayudante-privilegiado-estado.md con evidencia por punto. La firma del binario queda como pendiente documentado (sin certificado funciona, con aviso de SmartScreen).\n\n## PARTE 3 DE 3 (la dirección dividió TRM1129W: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: native/src-tauri/windows/hooks.nsh. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "TRM1129W",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "revisor_quitadas": [
+    "TRM1129W-d2"
+   ]
+  },
+  {
+   "ola": "direccion-1129",
+   "prioridad": 58,
+   "capacidad": "alta",
+   "id": "TRM1129Wb",
+   "titulo": "Ayudante privilegiado · Windows: el servicio de verdad (binario propio, tubería con permisos, sin PowerShell desde la app) (parte 2 de 3)",
+   "archivos": [
+    "native/src-tauri/src/ayudante_windows.rs"
+   ],
+   "depende": [],
+   "prompt": "TRM1129W · PEDIDO DE MAGGASUKHA (29-11): «los instaladores deben funcionar completos en todos los sistemas». La revisión de la dirección (claude/direccion-1128-retoma.md, sección del 29-11; architecture/ayudante-privilegiado-estado.md §5.5 y §6 «Windows») dice qué falta. Hazlo SIN conectar el instalador (no toques tauri.conf.json, build.rs, lib.rs ni capabilities: eso lo hace la dirección tras revisar).\n\n(1) Crate propio native/src-tauri/ayudante-windows (Cargo.toml aparte, `[[bin]] name = \"ayudante\"`, dependencias windows-service, windows, serde, serde_json; `#![cfg(windows)]` y un `main` vacío en otros sistemas para que `cargo check` del espacio de trabajo no se rompa). (2) src/main.rs: service_dispatcher con el nombre que ya usa hooks.nsh; tubería con nombre `\\\\.\\pipe\\starseed-ayudante` con ACL SOLO para SYSTEM y el SID del usuario que instaló (guardado en el registro por el instalador), PIPE_REJECT_REMOTE_CLIENTS, y comprobación del proceso cliente (GetNamedPipeClientProcessId → ruta del ejecutable = la de StarSeed OS instalada). (3) Protocolo: una línea JSON por orden con el mismo `enum OrdenAyudante` y validación de ayudante_windows_logica (`decidir_orden`, `identificador_seguro`); lista CERRADA, sin shell: cada orden llama a la API de Windows o a un ejecutable del sistema con argumentos separados (nunca `cmd /c` ni `powershell -Command` con texto del cliente). (4) Registro de cada orden (hora, orden, resultado, SID del cliente) en %ProgramData%\\StarSeed OS\\ayudante.log con rotación. (5) ayudante_windows.rs deja de lanzar PowerShell: habla con la tubería (con tiempo límite) y exige `acceso_equipo::exigir` con nivel administrador ANTES de enviar nada. (6) hooks.nsh: `IfFileExists \"$INSTDIR\\ayudante.exe\"` → si falta, OMITE el servicio sin cuadro de mensaje; al desinstalar para y borra el servicio y el .exe. (7) Pruebas: las de lógica en ayudante_windows_logica y, en el crate nuevo, pruebas del analizador de órdenes que corran en cualquier sistema. El CI ya compila Windows (trabajo «Tauri · cargo check (windows-latest)»): añade el crate nuevo a ese trabajo. (8) Actualiza architecture/ayudante-privilegiado-estado.md con evidencia por punto. La firma del binario queda como pendiente documentado (sin certificado funciona, con aviso de SmartScreen).\n\n## PARTE 2 DE 3 (la dirección dividió TRM1129W: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: native/src-tauri/src/ayudante_windows.rs. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46342339413`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: cargo check falló: error: could not find `Cargo.toml` in `/Users/alex/Documents/starseed-wt/_traer/TRM1129W-d2` or any parent directory\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46342339413:refs/remotes/origin/nube/46342339413\"` y `git cherry-pick --no-commit 677d628e8932`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: native/src-tauri/src/ayudante_windows.rs.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "TRM1129W",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46342339413",
+   "dependencias_ya_en_main": [
+    "TRM1129W-d1"
+   ]
+  }
+ ]
+}
