@@ -144,6 +144,118 @@ def recortar_ventana(
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# Lógica pura: criterios B1 — patrones alternativos de enlace vivo
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# PRU1129B: el criterio original "· (abierto|ligado) ·" solo aparece al ABRIR el enlace.
+# Con enlaces estables (lo normal) no sale en 15 s y la prueba queda "parcial".
+# Añadimos patrones alternativos que demuestran que el enlace está VIVO en la ventana:
+#   • BLE:     "ble-enlace.*escrituras/s=\\d"  (medidas de throughput en el propio enlace)
+#   • WiFi:    "control-medio cambio.*a=directo:red-local" (cambio a medio local directo)
+#              "relevo.*entregado destino=" (relevo confirmado en malla local)
+#   • Malla:   "relevo.*(entregado destino=|relevo-pasa)" (tránsito por la malla)
+#   • Cualquiera: intercambio "hola"/"llamada" en control-neuronas.log (prueba de ida-vuelta)
+# Estos patrones se extrajeron de evidencias reales en starseed_memory_root/pruebas/evidencias/.
+
+_RE_B1_BLE = re.compile(r"ble-enlace.*escrituras/s=\d", re.IGNORECASE)
+_RE_B1_WIFI = re.compile(r"control-medio cambio.*a=directo:red-local|relevo.*entregado destino=", re.IGNORECASE)
+_RE_B1_MALLA = re.compile(r"relevo.*(entregado destino=|relevo-pasa)", re.IGNORECASE)
+_RE_B1_HOLA = re.compile(r'"ev":"(hola|llamada)"', re.IGNORECASE)
+
+
+def _es_prueba_b1(prueba_id: str) -> bool:
+    return str(prueba_id).startswith("B1-")
+
+
+def _antena_de_prueba(prueba_id: str) -> str | None:
+    """Extrae la antena del id B1-XXXX-ANTENA."""
+    m = re.match(r"B1-[^-]+-(BLE|WIFI|MALLA)", prueba_id, re.IGNORECASE)
+    return m.group(1).lower() if m else None
+
+
+def expandir_criterios_b1(
+    criterios: dict[str, dict[str, list[str]]], prueba_id: str
+) -> dict[str, dict[str, list[str]]]:
+    """Para pruebas B1, añade patrones alternativos de enlace vivo según la antena.
+
+    No elimina los criterios originales ("· (abierto|ligado) ·"); los complementa.
+    Así una prueba pasa si CUALQUIERA de los patrones de enlace vivo aparece.
+    """
+    if not _es_prueba_b1(prueba_id):
+        return criterios
+    antena = _antena_de_prueba(prueba_id)
+    if not antena:
+        return criterios
+
+    # Patrones extra por antena (se añaden a "debe" de cada aparato)
+    extra_por_antena: dict[str, list[str]] = {
+        "ble": ["ble-enlace.*escrituras/s=\\d"],
+        "wifi": ["control-medio cambio.*a=directo:red-local", "relevo.*entregado destino="],
+        "malla": ["relevo.*(entregado destino=|relevo-pasa)"],
+    }
+    extra = extra_por_antena.get(antena, [])
+    # Patrón universal: intercambio hola/llamada en control-neuronas.log
+    extra_universal = ['"ev":"(hola|llamada)"']
+
+    expandidos: dict[str, dict[str, list[str]]] = {}
+    for aparato, crit in criterios.items():
+        debe_original = list(crit.get("debe", []))
+        # Añadimos los extra SOLO si no están ya (evitar duplicados)
+        debe_nuevo = debe_original + [p for p in extra + extra_universal if p not in debe_original]
+        expandidos[aparato] = {"debe": debe_nuevo, "no_debe": list(crit.get("no_debe", []))}
+    return expandidos
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# PRU1129B: filtrado de evidencias por ID de orden (evita ventanas mezcladas)
+# ──────────────────────────────────────────────────────────────────────────────
+#
+# Las evidencias recogidas pueden contener líneas de OTRAS pruebas (p. ej. "prueba-control fin id=OTRA_PRUEBA").
+# Esta función filtra las líneas para quedarse solo con las de la orden que lanzó ESTA prueba.
+# El ID de orden tiene formato: `<prueba_id>-<HHMMSS>` (p. ej. "B1-MBTB-BLE-101500").
+
+_RE_ORDEN_ID = re.compile(r"\b([A-Z]\d+-[A-Z]+(?:-[A-Z]+)*-\d{6})\b")
+
+
+def _extraer_orden_id_de_evidencia(dir_ev: Path, prueba_id: str) -> str | None:
+    """Intenta extraer el ID de orden de los archivos de evidencia.
+
+    Busca en resumen.json o en el nombre de la carpeta (formato: prueba_id-YYYYMMDD-HHMMSS).
+    """
+    # 1. Intentar desde resumen.json si tiene campo orden_id
+    resumen_path = dir_ev / "resumen.json"
+    if resumen_path.exists():
+        try:
+            resumen = json.loads(resumen_path.read_text(encoding="utf-8"))
+            if isinstance(resumen.get("orden_id"), str):
+                return resumen["orden_id"]
+        except (OSError, ValueError):
+            pass
+    # 2. Inferir del nombre de la carpeta: prueba_id-YYYYMMDD-HHMMSS -> prueba_id-HHMMSS
+    # La carpeta es: B1-MBTB-BLE-20261130-101500
+    # El orden_id es: B1-MBTB-BLE-101500
+    nombre_carpeta = dir_ev.name
+    if nombre_carpeta.startswith(f"{prueba_id}-"):
+        # Formato: prueba_id-YYYYMMDD-HHMMSS
+        partes = nombre_carpeta[len(prueba_id) + 1 :].split("-")
+        if len(partes) >= 2 and partes[-1].isdigit() and len(partes[-1]) == 6:
+            return f"{prueba_id}-{partes[-1]}"
+    return None
+
+
+def filtrar_lineas_por_orden_id(lineas: list[str], orden_id: str | None) -> list[str]:
+    """Filtra líneas quedándose solo con las que contienen el orden_id dado.
+
+    Si orden_id es None, devuelve todas las líneas (sin filtrar).
+    """
+    if not orden_id:
+        return lineas
+    # Patrón: buscamos el orden_id como palabra completa
+    rx = re.compile(rf"\b{re.escape(orden_id)}\b")
+    return [ln for ln in lineas if rx.search(ln)]
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # Lógica pura: evaluación de patrones
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -477,6 +589,70 @@ def motivo_sin_dato(aparato: str, nombre: str, fuente: str | None, detalle: str 
     return "; ".join(partes)
 
 
+# ──────────────────────────────────────────────────────────────────────────────
+# PRU1129B: traducción de códigos de error a lenguaje humano por aparato
+# ────────────___________________________________________________________________
+
+_TRADUCIR_MOTIVO = {
+    "espera-permiso": "enciende Control entre mis neuronas en {aparato}",
+    "sin-aparato": "{aparato} no tiene vinculada a <otro>",
+    "sin-cuenta": "{aparato} no tiene la sesión iniciada",
+    "pausa-local": "{aparato} tiene el control en pausa",
+}
+
+
+def traducir_motivo(codigo: str, aparato: str, nombre: str | None = None) -> str:
+    """Traduce un código de error (p. ej. 'fallo espera-permiso') a mensaje humano por aparato.
+
+    Args:
+        codigo: código crudo del log, p. ej. "fallo espera-permiso"
+        aparato: clave del aparato ("mac", "maggabox", "tableta", "telefono")
+        nombre: nombre legible del aparato (opcional, por defecto se usa APARATOS_DEFECTO)
+
+    Returns:
+        Mensaje traducido listo para mostrar en el informe.
+    """
+    # Extraer la clave tras "fallo " si viene con ese prefijo
+    clave = codigo.removeprefix("fallo ").strip()
+    plantilla = _TRADUCIR_MOTIVO.get(clave)
+    if not plantilla:
+        return f"{aparato}: {codigo} (sin traducción)"
+    nombre_aparato = nombre or APARATOS_DEFECTO.get(aparato, {}).get("nombre", aparato)
+    return plantilla.format(aparato=nombre_aparato)
+
+
+def agrupar_motivos_por_aparato(motivos: dict[str, str], nombres: dict[str, str] | None = None) -> dict[str, list[str]]:
+    """Agrupa y traduce los motivos crudos por aparato.
+
+    Args:
+        motivos: dict {aparato: "fallo espera-permiso", ...}
+        nombres: dict opcional {aparato: "Nombre legible", ...}
+
+    Returns:
+        dict {aparato: ["mensaje traducido 1", ...], ...}
+    """
+    nombres = nombres or {}
+    agrupados: dict[str, list[str]] = {}
+    for aparato, codigo in motivos.items():
+        traducido = traducir_motivo(codigo, aparato, nombres.get(aparato))
+        agrupados.setdefault(aparato, []).append(traducido)
+    return agrupados
+
+
+def formatear_motivos_agrupados(agrupados: dict[str, list[str]]) -> str:
+    """Formatea los motivos agrupados por aparato para el informe final.
+
+    Ejemplo de salida:
+      mac: enciende Control entre mis neuronas en MaggaBook
+      maggabox: Maggabox no tiene vinculada a <otro>
+    """
+    lineas: list[str] = []
+    for aparato, mensajes in sorted(agrupados.items()):
+        for msg in mensajes:
+            lineas.append(f"  {msg}")
+    return "\n".join(lineas)
+
+
 def evaluar_prueba(
     criterios: dict[str, dict[str, list[str]]],
     lineas_por_aparato: dict[str, list[str]],
@@ -554,6 +730,53 @@ def formatear_tabla_pares(filas: list[dict[str, Any]]) -> str:
     lineas = ["", "### Por par y antena", "", "| Par | Antena | ok | parcial | fallo | sin dato | pendiente |", "|-----|--------|----|---------|-------|----------|-----------|"]
     for (par, antena), c in sorted(cuenta.items()):
         lineas.append(f"| {par} | {antena} | {c['ok']} | {c['parcial']} | {c['fallo']} | {c['sin-dato']} | {c['pendiente']} |")
+    return "\n".join(lineas)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# PRU1129B: informe compacto aparato × aparato × medio → ok / qué falta
+# ──────────────────────────────────────────────────────────────────────────────
+
+_MEDIOS_ORDENADOS = ("ble", "wifi", "malla")
+
+
+def formatear_tabla_aparato_medio(filas: list[dict[str, Any]]) -> str:
+    """Genera tabla compacta: filas = pares de aparatos, columnas = medios, celdas = ok / qué falta.
+
+    Ejemplo:
+    | Par              | ble     | wifi    | malla   |
+    |------------------|---------|---------|---------|
+    | mac↔maggabox     | ok      | ok      | parcial |
+    | mac↔tableta      | ok      | fallo   | ok      |
+    """
+    # Recopilar resultados por (par, medio)
+    resultados: dict[tuple[str, str], str] = {}
+    for f in filas:
+        par = str(f.get("par") or "?")
+        antena = str(f.get("antena") or "?").lower()
+        res = str(f.get("resultado") or "pendiente").replace(" ", "-")
+        resultados[(par, antena)] = res
+
+    if not resultados:
+        return ""
+
+    # Determinar todos los pares únicos
+    pares = sorted({par for par, _ in resultados.keys()})
+
+    # Cabecera
+    lineas = ["", "### Estado de la malla por par y medio", "", "| Par | " + " | ".join(_MEDIOS_ORDENADOS) + " |"]
+    lineas.append("|" + "---|" * (len(_MEDIOS_ORDENADOS) + 1))
+
+    # Filas
+    for par in pares:
+        celdas = []
+        for medio in _MEDIOS_ORDENADOS:
+            res = resultados.get((par, medio), "pendiente")
+            # Convertir a formato legible: ok, parcial, fallo, sin-dato, pendiente
+            icono = {"ok": "✅ ok", "parcial": "⚠️ parcial", "fallo": "❌ fallo", "sin-dato": "➖ sin dato", "pendiente": "⏳ pendiente"}.get(res, res)
+            celdas.append(icono)
+        lineas.append(f"| {par} | " + " | ".join(celdas) + " |")
+
     return "\n".join(lineas)
 
 
@@ -676,8 +899,10 @@ def _recoger_logs_tableta(inicio: datetime, fin: datetime) -> dict[str, list[str
     return {"logcat.txt": recortar_ventana(lineas, inicio, fin)}
 
 
-def _guardar_evidencias(prueba_id: str, inicio: datetime, logs: dict[str, dict[str, list[str]]]) -> Path:
-    """Guarda evidencias en pruebas/evidencias/<id>-<fecha>/."""
+def _guardar_evidencias(
+    prueba_id: str, inicio: datetime, logs: dict[str, dict[str, list[str]]], fin: datetime | None = None
+) -> Path:
+    """Guarda evidencias en pruebas/evidencias/<id>-<fecha>/ y escribe resumen.json con la ventana."""
     fecha_str = inicio.strftime("%Y%m%d-%H%M%S")
     dir_ev = EVIDENCIAS_DIR / f"{prueba_id}-{fecha_str}"
     dir_ev.mkdir(parents=True, exist_ok=True)
@@ -686,6 +911,13 @@ def _guardar_evidencias(prueba_id: str, inicio: datetime, logs: dict[str, dict[s
             (dir_ev / f"{aparato}_{nombre}").write_text(
                 "\n".join(lineas) + ("\n" if lineas else ""), encoding="utf-8"
             )
+    if fin is not None:
+        resumen: dict[str, Any] = {
+            "id": prueba_id,
+            "ventana": {"inicio": inicio.isoformat(), "fin": fin.isoformat()},
+            "aparatos": {a: {"lineas": sum(len(v) for v in logs[a].values())} for a in logs},
+        }
+        (dir_ev / "resumen.json").write_text(json.dumps(resumen, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return dir_ev
 
 
@@ -965,7 +1197,8 @@ def cmd_recoger(args: argparse.Namespace) -> int:
     print(f"Recogiendo logs entre {inicio.isoformat()} y {fin.isoformat()}...")
 
     logs, fuentes, motivos = _recoger_aparatos(inicio, fin, _aparatos_de(args.id))
-    dir_ev = _guardar_evidencias(args.id, inicio, logs)
+    dir_ev = _guardar_evidencias(args.id, inicio, logs, fin=fin)
+    # _guardar_evidencias ya escribe resumen.json básico; lo completamos con fuentes y motivos
     resumen: dict[str, Any] = {
         "id": args.id,
         "ventana": {"inicio": inicio.isoformat(), "fin": fin.isoformat()},
@@ -1042,12 +1275,17 @@ def evaluar_directorio(prueba: dict[str, Any], dir_ev: Path) -> dict[str, Any]:
     fuentes = {a: v.get("fuente") for a, v in (resumen.get("aparatos") or {}).items() if isinstance(v, dict)}
     cfg = cargar_aparatos()
     criterios = prueba.get("criterios", {})
+    # PRU1129B: expandir criterios B1 con patrones alternativos de enlace vivo
+    criterios = expandir_criterios_b1(criterios, prueba.get("id", ""))
+    # PRU1129B: filtrar evidencias por ID de orden para evitar ventanas mezcladas
+    orden_id = _extraer_orden_id_de_evidencia(dir_ev, prueba.get("id", ""))
     lineas: dict[str, list[str]] = {}
     for aparato in criterios:
         acum: list[str] = []
         for arch in sorted(dir_ev.glob(f"{aparato}_*")):
             acum.extend(_leer_archivo_log(arch))
-        lineas[aparato] = acum
+        # Filtrar líneas por orden_id para evitar contaminación de otras pruebas
+        lineas[aparato] = filtrar_lineas_por_orden_id(acum, orden_id)
     ev = evaluar_prueba(
         criterios, lineas, fuentes, dict(resumen.get("motivos") or {}),
         {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS}, ids_faltantes(list(criterios), cfg),
@@ -1072,6 +1310,22 @@ def _imprimir_evaluacion(ev: dict[str, Any]) -> None:
             print(f"    VIOLADO: {pat}")
         for pat in r.get("no_medido", []):
             print(f"    NO MEDIDO (necesita control-neuronas.log, fuente {r.get('fuente') or 'sin-acceso'}): {pat}")
+    # PRU1129B: imprimir motivos agrupados y traducidos por aparato
+    if ev.get("faltas"):
+        print("")
+        print("Motivos por aparato:")
+        cfg = cargar_aparatos()
+        nombres = {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS}
+        # Extraer códigos de error de las faltas (formato: "aparato: mensaje")
+        motivos_por_aparato: dict[str, str] = {}
+        for falta in ev["faltas"]:
+            if ": " in falta:
+                aparato_f, codigo = falta.split(": ", 1)
+                if aparato_f in APARATOS and codigo.startswith("fallo "):
+                    motivos_por_aparato[aparato_f] = codigo
+        if motivos_por_aparato:
+            agrupados = agrupar_motivos_por_aparato(motivos_por_aparato, nombres)
+            print(formatear_motivos_agrupados(agrupados))
 
 
 def cmd_evaluar(args: argparse.Namespace) -> int:
@@ -1297,6 +1551,8 @@ def cmd_informe(args: argparse.Namespace) -> int:
         )
 
     md = formatear_informe(filas, args.ronda) + ("\n" + formatear_tabla_pares(filas) if filas else "")
+    # PRU1129B: añadir tabla compacta aparato × aparato × medio
+    md += ("\n" + formatear_tabla_aparato_medio(filas) if filas else "")
     print(md)
     if not getattr(args, "sin_publicar", False):
         _publicar_chat_director(md, "hecho")
