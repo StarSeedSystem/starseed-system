@@ -31,6 +31,9 @@
  *  · Si la persona contesta o cuelga a mano durante una sesión (`intervencionLocal`), la sesión se para
  *    en Rust y la orden siguiente recibe «a-mano» (el banco de llamadas para su serie y lo dice).
  *
+ * CTL1129R: una `abrir-sesion` misma-cuenta que trae su presentación firmada deja al aparato PENDIENTE aunque no
+ * se le acepte; así el «no-autorizado» tiene por dónde volver a su neurona (antes se perdía y se leía «sin-respuesta»).
+ *
  * Pura salvo lo inyectado (reloj, WebCrypto, almacén, ejecutor, registro, azar). Nunca lanza hacia fuera.
  */
 
@@ -496,7 +499,15 @@ export class PuertaControl {
         const cuenta = this.d.cuentaPropia();
         if (!cuenta || c.cuenta.trim().toLowerCase() !== cuenta.trim().toLowerCase()) return this.respuesta(c.nonce, false, "otra-cuenta", nombre, c.de, c.nivel);
         const ctl = permiso.controladores.find((x) => x.huella === c.de);
-        if (!ctl || ctl.cuenta.trim().toLowerCase() !== cuenta.trim().toLowerCase()) return this.respuesta(c.nonce, false, "no-autorizado", nombre, c.de, c.nivel);
+        if (!ctl) {
+            // CTL1129R: quien pide control sin haberse presentado no dejaba rastro aquí, así que `canal.ts` no sabía a qué
+            // neurona devolverle el «no-autorizado» y el controlador esperaba hasta «sin-respuesta». Si la propia
+            // `abrir-sesion` trae su presentación firmada, se recuerda como PENDIENTE (nunca aceptada: sigue haciendo falta
+            // el «Sí» de la persona con su código) para que la respuesta tenga a dónde volver.
+            if (nombre === "abrir-sesion") await this.presentarDesdeApertura(o);
+            return this.respuesta(c.nonce, false, "no-autorizado", nombre, c.de, c.nivel);
+        }
+        if (ctl.cuenta.trim().toLowerCase() !== cuenta.trim().toLowerCase()) return this.respuesta(c.nonce, false, "no-autorizado", nombre, c.de, c.nivel);
         if (!(await verificarFirma(this.d.subtle, ctl.spki, o.bytes, o.firma))) return this.respuesta(c.nonce, false, "firma", nombre, c.de, c.nivel);
         if (c.para !== this.d.neuronaPropia()) return this.respuesta(c.nonce, false, "otro-destino", nombre, c.de, c.nivel);
 
@@ -674,6 +685,23 @@ export class PuertaControl {
             return this.avisar({ de: c.de, nombre: ctl.nombre, tipo: "abrir-sesion", nivel: c.nivel === "ver" ? "ver" : "controlar", estado: "apagado", desde: ahora });
         } catch {
             return null;
+        }
+    }
+
+    /**
+     * CTL1129R: guarda como pendiente a un aparato de la misma cuenta que pide control dentro de su propia
+     * `abrir-sesion` (con su presentación firmada: `spki`, `nombre` y `neurona`). No acepta nada ni cambia quién
+     * está autorizado: solo deja el rastro que `canal.ts` necesita para devolverle el motivo del rechazo.
+     */
+    private async presentarDesdeApertura(o: NonNullable<ReturnType<typeof leerOrden>>): Promise<boolean> {
+        const a = o.carga.accion.args;
+        if (typeof a.spki !== "string" || typeof a.nombre !== "string" || typeof a.neurona !== "string" || !/^[A-Za-z0-9-]{1,100}$/.test(a.neurona)) return false;
+        try {
+            // Ya presentado antes: se reutiliza su rastro (no se vuelve a avisar ni se reescribe nada).
+            if (this.d.leerPermiso().pendientes.some((x) => x.huella === o.carga.de)) return true;
+            return (await this.presentarse(o)).ok;
+        } catch {
+            return false;
         }
     }
 
