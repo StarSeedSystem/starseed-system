@@ -235,3 +235,70 @@ class FichaIde(unittest.TestCase):
         f = medios.ficha_ide("T", registro, {}, 0.0, sesion="01a08a31")
         self.assertEqual(f["proceso"]["enlaceIde"], "codex://threads/01a08a31")
         self.assertEqual(medios.partes_de_medio("raro"), ("raro", "", "", None))
+
+
+class FotoDelLatidoTest(unittest.TestCase):
+    """(ENJ1129A) El latido no puede llevar 2.388 medios muertos: solo los que sirven."""
+
+    def _normalizados(self, crudos, ahora=1_000):
+        return medios.normalizar_medios(crudos, ahora)
+
+    def test_solo_van_los_utilizables_y_los_caidos_recientes(self):
+        crudos = {
+            "vivo": medio("vivo", ahora=1_000),
+            "caido_reciente": medio("caido_reciente", ahora=1_000 - 600),
+            "caido_viejo": medio("caido_viejo", ahora=1_000 - 5 * 86_400),
+        }
+        foto = medios.medios_para_la_foto(self._normalizados(crudos), {}, ahora=1_000)
+        ids = [m["id"] for m in foto["medios"]]
+        self.assertIn("vivo", ids)
+        self.assertIn("caido_reciente", ids)
+        self.assertNotIn("caido_viejo", ids)
+        self.assertEqual(foto["mediosOmitidos"], 1)
+
+    def test_un_medio_con_arriendo_vigente_se_muestra_aunque_este_caido(self):
+        crudos = {"caido": medio("caido", ahora=1_000 - 5 * 86_400)}
+        arriendos = {"T1": {"medio": "caido", "vence": 2_000}}
+        foto = medios.medios_para_la_foto(self._normalizados(crudos), arriendos, ahora=1_000)
+        self.assertEqual([m["id"] for m in foto["medios"]], ["caido"])
+        self.assertEqual(foto["mediosOmitidos"], 0)
+
+    def test_un_arriendo_vencido_no_rescata_al_medio(self):
+        crudos = {"caido": medio("caido", ahora=1_000 - 5 * 86_400)}
+        arriendos = {"T1": {"medio": "caido", "vence": 999}}
+        foto = medios.medios_para_la_foto(self._normalizados(crudos), arriendos, ahora=1_000)
+        self.assertEqual(foto["medios"], [])
+        self.assertEqual(foto["mediosOmitidos"], 1)
+
+    def test_no_muta_los_medios_recibidos(self):
+        crudos = {"caido": medio("caido", ahora=1_000 - 5 * 86_400)}
+        normalizados = self._normalizados(crudos)
+        medios.medios_para_la_foto(normalizados, {}, ahora=1_000)
+        self.assertIn("caido", normalizados)
+
+
+class PodaDelRegistroTest(unittest.TestCase):
+    """(ENJ1129A) `medios.json` crecía para siempre: 2.388 procesos que ya no existen."""
+
+    def test_quita_los_muertos_de_mas_de_siete_dias_y_conserva_el_resto(self):
+        datos = {
+            "medios": {
+                "fresco": medio("fresco", ahora=1_000),
+                "viejo": medio("viejo", ahora=1_000 - 8 * 86_400),
+                "arrendado": medio("arrendado", ahora=1_000 - 8 * 86_400),
+            },
+            "arriendos": {"T1": {"medio": "arrendado", "vence": 2_000}},
+        }
+        quitados = medios.podar_medios(datos, ahora=1_000, max_edad_s=7 * 86_400)
+        self.assertEqual(quitados, 1)
+        self.assertEqual(sorted(datos["medios"]), ["arrendado", "fresco"])
+        self.assertEqual(datos["arriendos"], {"T1": {"medio": "arrendado", "vence": 2_000}})
+
+    def test_un_medio_sin_latido_legible_cuenta_como_viejo(self):
+        datos = {"medios": {"roto": {"id": "roto", "latido": "ayer"}}, "arriendos": {}}
+        self.assertEqual(medios.podar_medios(datos, ahora=1_000, max_edad_s=7 * 86_400), 1)
+        self.assertEqual(datos["medios"], {})
+
+    def test_sin_nada_que_podar_devuelve_cero(self):
+        datos = {"medios": {"fresco": medio("fresco", ahora=1_000)}, "arriendos": {}}
+        self.assertEqual(medios.podar_medios(datos, ahora=1_000, max_edad_s=7 * 86_400), 0)

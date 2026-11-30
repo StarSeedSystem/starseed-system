@@ -40,6 +40,8 @@ from medios import (
     ficha_ide,
     tope_de_silencio,
     normalizar_medios,
+    medios_para_la_foto,
+    podar_medios,
     registrar_resultado,
     renovar_arriendo,
     repartir,
@@ -7319,6 +7321,11 @@ LATIDO_S = int(
 # Cada motor publica SU latido. Un segundo orquestador puede ver morir al primero, vencer sus
 # arriendos y retomar la tarea en el mismo worktree; el JSON no contiene claves ni sus valores.
 MEDIOS_JSON = os.path.join(OLAS, "medios.json")
+# (ENJ1129A) Poda del registro: los medios sin arriendo y sin latido en 7 días se van; como
+# mucho una pasada por hora bajo el mismo cerrojo, con una copia previa la primera vez.
+COPIA_ANTES_DE_PODAR = MEDIOS_JSON + ".antes-de-podar"
+PODA_MAX_EDAD_S = int(os.environ.get("STARSEED_PODA_MEDIOS_S", str(7 * 24 * 3600)))
+PODA_CADA_S = int(os.environ.get("STARSEED_PODA_CADA_S", "3600"))
 LATIDO_MEDIO_MAX_S = int(os.environ.get("STARSEED_LATIDO_MEDIO_MAX_S", "90"))
 ARRIENDO_S = int(os.environ.get("STARSEED_ARRIENDO_S", "120"))
 COLGADO_S = int(
@@ -7367,6 +7374,24 @@ def _leer_medios():
         return {}
 
 
+def _podar_registro(datos, instante):
+    """Una poda por hora del registro de medios, bajo el cerrojo de `_cambiar_medios`."""
+    try:
+        ultima = float(datos.get("poda") or 0)
+    except (TypeError, ValueError):
+        ultima = 0.0
+    if instante - ultima < PODA_CADA_S:
+        return 0
+    if not os.path.exists(COPIA_ANTES_DE_PODAR) and os.path.exists(MEDIOS_JSON):
+        try:
+            shutil.copy2(MEDIOS_JSON, COPIA_ANTES_DE_PODAR)
+        except OSError:
+            pass
+    quitados = podar_medios(datos, instante, PODA_MAX_EDAD_S)
+    datos["poda"] = instante
+    return quitados
+
+
 def _cambiar_medios(cambio):
     """Actualiza el registro bajo cerrojo y reemplazo atómico: ninguna ola pisa a otra."""
     os.makedirs(OLAS, exist_ok=True)
@@ -7376,6 +7401,8 @@ def _cambiar_medios(cambio):
         datos.setdefault("medios", {})
         datos.setdefault("arriendos", {})
         datos.setdefault("historial", {})
+        instante = time.time()
+        _podar_registro(datos, instante)
         resultado = cambio(datos)
         datos["actualizado"] = time.time()
         temporal = "%s.%d.tmp" % (MEDIOS_JSON, os.getpid())
@@ -7872,6 +7899,11 @@ def foto_enjambre(vivas_txt):
     medios_vivos = normalizar_medios(
         registro.get("medios") or {}, ahora_s, LATIDO_MEDIO_MAX_S, COLGADO_S
     )
+    # (ENJ1129A) Al bus solo van los medios que sirven: los vivos, los arrendados y las
+    # caídas de la última hora. Antes viajaban los 2.388 del registro y eso llenó Supabase.
+    foto_medios = medios_para_la_foto(
+        medios_vivos, registro.get("arriendos") or {}, ahora_s
+    )
     # (2026-09-20) Maggasukha: «en cada agente, los datos del servidor de IDE desde donde trabaja,
     # si está en línea, sus alternativas por si ese servidor cae, y el enlace a su proceso en
     # tiempo real». El arriendo de la tarea dice QUÉ medio la tiene (motor:origen:entorno:pid);
@@ -7915,7 +7947,8 @@ def foto_enjambre(vivas_txt):
             }
             for p in CUPOS
         },
-        "medios": list(medios_vivos.values()),
+        "medios": foto_medios["medios"],
+        "mediosOmitidos": foto_medios["mediosOmitidos"],
         "arriendos": list((registro.get("arriendos") or {}).values()),
         "memoriaMb": memoria_libre_mb(),
         "integradas": sum(
