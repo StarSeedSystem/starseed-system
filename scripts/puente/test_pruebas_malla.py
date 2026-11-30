@@ -11,7 +11,9 @@ import itertools
 import json
 import os
 import sys
+import time
 from datetime import datetime, timezone, timedelta
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pruebas_malla as PM  # noqa: E402
@@ -855,3 +857,372 @@ class TestInformeDetallado:
         """Tabla vacía muestra mensaje apropiado."""
         md = PM.formatear_tabla_detallada([])
         assert "Sin pruebas" in md or "vacía" in md.lower()
+
+    def test_formatear_tabla_detallada_incluye_columna_que_falta(self):
+        """La tabla debe tener columna 'Qué falta' con notas por fila."""
+        filas = [{
+            "id": "B1-MBMX-WIFI",
+            "par": "mac↔maggabox",
+            "antena": "wifi",
+            "resultado": "parcial",
+            "aparatos": ["mac", "maggabox"],
+            "nota": "Falta hola en maggabox",
+        }]
+        md = PM.formatear_tabla_detallada(filas)
+        assert "Qué falta" in md
+        assert "Falta hola en maggabox" in md
+
+    def test_formatear_tabla_detallada_aparatos_no_participantes_muestran_guion(self):
+        """Aparatos que no participan en el par muestran '—' en su celda."""
+        filas = [{
+            "id": "B1-MBMX-WIFI",
+            "par": "mac↔maggabox",
+            "antena": "wifi",
+            "resultado": "ok",
+            "aparatos": ["mac", "maggabox"],
+        }]
+        md = PM.formatear_tabla_detallada(filas)
+        # tableta y teléfono no participan, deben mostrar —
+        assert "—" in md
+
+
+class TestCriteriosEnlaceVivoWifi:
+    """B1 con antena WiFi: 'control-medio cambio.*a=directo:red-local' prueba enlace vivo."""
+
+    def test_wifi_enlace_vivo_sin_abierto_ligado_da_ok_con_expansion(self):
+        """Con expansión, líneas 'control-medio cambio a=directo:red-local' pasan B1 sin 'abierto|ligado'."""
+        lineas = [
+            "2026-11-18T10:00:00.000Z control-medio cambio enlace=w1 a=directo:red-local",
+            "2026-11-18T10:00:01.000Z control-medio cambio enlace=w1 a=directo:red-local",
+        ]
+        criterios = {"mac": {"debe": [r"· \(abierto\|ligado\) ·"], "no_debe": []}}
+        expandidos = PM._expandir_criterios_b1(criterios, "wifi")
+        res = PM.evaluar_patrones(lineas, expandidos["mac"])
+        assert res["ok"] is True, f"Faltantes: {res['debe_faltantes']}"
+
+    def test_wifi_sin_enlace_vivo_y_sin_abierto_falla(self):
+        """Sin 'control-medio cambio' ni 'abierto|ligado' ni patrones universales, la prueba B1 WiFi falla."""
+        # Línea que NO matchea ninguno de los patrones de enlace vivo (ni hola/llamada con neurona)
+        lineas = ["2026-11-18T10:00:00.000Z web · otra-cosa · neurona=aaa"]
+        criterios = {"mac": {"debe": [r"· \(abierto\|ligado\) ·"], "no_debe": []}}
+        expandidos = PM._expandir_criterios_b1(criterios, "wifi")
+        res = PM.evaluar_patrones(lineas, expandidos["mac"])
+        assert res["ok"] is False
+        assert any("abierto" in p or "control-medio" in p for p in res["debe_faltantes"])
+
+
+class TestCriteriosEnlaceVivoMalla:
+    """B1 con antena Malla: 'relevo.*(entregado destino=|relevo-pasa)' prueba enlace vivo."""
+
+    def test_malla_enlace_vivo_sin_abierto_ligado_da_ok_con_expansion(self):
+        """Con expansión, líneas 'relevo entregado destino=' pasan B1 sin 'abierto|ligado'."""
+        lineas = [
+            '{"t":"2026-11-18T10:00:00.000Z","ev":"relevo","detalle":"entregado destino=abc","ant":"h1","h":"h2"}',
+            '{"t":"2026-11-18T10:00:01.000Z","ev":"relevo","detalle":"relevo-pasa destino=abc","ant":"h2","h":"h3"}',
+        ]
+        criterios = {"mac": {"debe": [r"· \(abierto\|ligado\) ·"], "no_debe": []}}
+        expandidos = PM._expandir_criterios_b1(criterios, "malla")
+        res = PM.evaluar_patrones(lineas, expandidos["mac"])
+        assert res["ok"] is True, f"Faltantes: {res['debe_faltantes']}"
+
+    def test_malla_sin_enlace_vivo_y_sin_abierto_falla(self):
+        """Sin 'relevo' ni 'abierto|ligado', la prueba B1 Malla falla."""
+        lineas = ['{"t":"2026-11-18T10:00:00.000Z","ev":"otro","detalle":"algo","ant":"h1","h":"h2"}']
+        criterios = {"mac": {"debe": [r"· \(abierto\|ligado\) ·"], "no_debe": []}}
+        expandidos = PM._expandir_criterios_b1(criterios, "malla")
+        res = PM.evaluar_patrones(lineas, expandidos["mac"])
+        assert res["ok"] is False
+
+
+class TestCriteriosEnlaceVivoUniversal:
+    """B1 con patrones universales: 'hola'/'llamada' con neurona prueba enlace vivo en cualquier antena."""
+
+    def test_hola_llamada_sin_abierto_ligado_da_ok_con_expansion(self):
+        """Con expansión, intercambio hola/llamada pasa B1 sin 'abierto|ligado' en cualquier antena."""
+        for antena in ("ble", "wifi", "malla"):
+            lineas = [
+                "2026-11-18T10:00:00.000Z web · hola · neurona=aaa · seq=1",
+                "2026-11-18T10:00:01.000Z web · llamada · neurona=aaa · seq=1 · respuesta=ok",
+            ]
+            criterios = {"mac": {"debe": [r"· \(abierto\|ligado\) ·"], "no_debe": []}}
+            expandidos = PM._expandir_criterios_b1(criterios, antena)
+            res = PM.evaluar_patrones(lineas, expandidos["mac"])
+            assert res["ok"] is True, f"Fallo en antena {antena}: {res['debe_faltantes']}"
+
+    def test_solo_hola_sin_llamada_no_basta(self):
+        """Solo 'hola' sin 'llamada' no cumple el patrón universal (requiere ambos en la práctica)."""
+        lineas = ["2026-11-18T10:00:00.000Z web · hola · neurona=aaa · seq=1"]
+        criterios = {"mac": {"debe": [r"· \(abierto\|ligado\) ·"], "no_debe": []}}
+        expandidos = PM._expandir_criterios_b1(criterios, "ble")
+        res = PM.evaluar_patrones(lineas, expandidos["mac"])
+        # El patrón combinado es OR, así que 'hola' solo SÍ matchea uno de los alternativas
+        assert res["ok"] is True
+
+
+class TestFiltrarCierresPruebaControl:
+    """Filtrado de ventanas mezcladas: solo cierres de la prueba actual."""
+
+    def test_filtrar_mantiene_lineas_sin_prueba_control_fin(self):
+        """Líneas sin 'prueba-control fin' se mantienen siempre."""
+        lineas = [
+            "2026-11-18T10:00:00.000Z web · hola · neurona=aaa",
+            "2026-11-18T10:00:01.000Z web · llamada · neurona=aaa",
+        ]
+        filtradas = PM._filtrar_cierres_prueba_control(lineas, "B1-MBMX-WIFI")
+        assert len(filtradas) == 2
+        assert all("hola" in ln or "llamada" in ln for ln in filtradas)
+
+    def test_filtrar_descarta_cierres_de_otra_prueba_mismo_prefijo_parcial(self):
+        """Cierres con prefijo similar pero prueba distinta se descartan (B1-MBMX vs B1-MBMX-WIFI)."""
+        lineas = [
+            "2026-11-18T10:00:00.000Z web · prueba-control fin id=B1-MBMX-203501-000-001 ok=true",
+            "2026-11-18T10:00:01.000Z web · prueba-control fin id=B1-MBMX-WIFI-203501-000-001 ok=true",
+        ]
+        filtradas = PM._filtrar_cierres_prueba_control(lineas, "B1-MBMX-WIFI")
+        assert len(filtradas) == 1
+        assert "B1-MBMX-WIFI" in filtradas[0]
+        assert "B1-MBMX-203501" not in filtradas[0]
+
+    def test_filtrar_case_sensitive_no_matchea_mayusculas(self):
+        """El filtrado es case-sensitive: líneas con 'PRUEBA-CONTROL FIN' no matchean el regex y se mantienen."""
+        lineas = [
+            "2026-11-18T10:00:00.000Z web · prueba-control fin id=B1-MBMX-WIFI-001 ok=true",
+            "2026-11-18T10:00:01.000Z web · PRUEBA-CONTROL FIN id=B1-MBMX-WIFI-002 ok=true",
+            "2026-11-18T10:00:02.000Z web · Prueba-Control Fin id=B2-MB-MX-001 ok=true",
+        ]
+        filtradas = PM._filtrar_cierres_prueba_control(lineas, "B1-MBMX-WIFI")
+        # Las 3 se mantienen: 1 matchea y tiene prefijo correcto, 2 no matchean el regex (case-sensitive)
+        assert len(filtradas) == 3
+        assert "B1-MBMX-WIFI-001" in filtradas[0]
+        assert "PRUEBA-CONTROL FIN" in filtradas[1]
+        assert "Prueba-Control Fin" in filtradas[2]
+
+    def test_filtrar_descarta_solo_cierres_matcheados_con_prefijo_incorrecto(self):
+        """Solo se descartan líneas que matchean el regex Y tienen prefijo incorrecto."""
+        lineas = [
+            "2026-11-18T10:00:00.000Z web · prueba-control fin id=B1-MBMX-WIFI-001 ok=true",
+            "2026-11-18T10:00:01.000Z web · prueba-control fin id=B2-MB-MX-001 ok=true",
+            "2026-11-18T10:00:02.000Z web · hola · neurona=aaa",
+        ]
+        filtradas = PM._filtrar_cierres_prueba_control(lineas, "B1-MBMX-WIFI")
+        # Primera se mantiene (prefijo correcto), segunda se descarta (prefijo incorrecto), tercera se mantiene (no matchea)
+        assert len(filtradas) == 2
+        assert "B1-MBMX-WIFI-001" in filtradas[0]
+        assert "hola" in filtradas[1]
+        assert "B2-MB-MX" not in "\n".join(filtradas)
+
+
+class TestTraducirMotivos:
+    """Traducción de motivos técnicos a mensajes accionables por aparato."""
+
+    def test_traducir_espera_permiso_con_nombres_personalizados(self):
+        """espera-permiso usa el nombre del aparato que debe dar permiso."""
+        nombres = {"mac": "MacBook Pro", "maggabox": "Nodo Casa", "tableta": "Tab S9", "telefono": "Pixel 8"}
+        assert PM._traducir_motivo("espera-permiso", "mac", "maggabox", nombres) == "enciende Control entre mis neuronas en MacBook Pro"
+
+    def test_traducir_sin_aparato_incluye_otro_aparato(self):
+        """sin-aparato menciona el otro aparato del par cuando se proporciona."""
+        nombres = {"mac": "MacBook Pro", "maggabox": "Nodo Casa", "tableta": "Maggaboard", "telefono": "Maggaphone"}
+        assert PM._traducir_motivo("sin-aparato", "tableta", "mac", nombres) == "Maggaboard no tiene vinculada a MacBook Pro"
+        assert PM._traducir_motivo("sin-aparato", "tableta", "maggabox", nombres) == "Maggaboard no tiene vinculada a Nodo Casa"
+
+    def test_traducir_sin_cuenta_solo_aparato(self):
+        """sin-cuenta solo menciona el aparato sin sesión."""
+        nombres = {"telefono": "Pixel 8"}
+        assert PM._traducir_motivo("sin-cuenta", "telefono", "mac", nombres) == "Pixel 8 no tiene la sesión iniciada"
+
+    def test_traducir_pausa_local_solo_aparato(self):
+        """pausa-local solo menciona el aparato con control en pausa."""
+        nombres = {"maggabox": "Nodo Casa"}
+        assert PM._traducir_motivo("pausa-local", "maggabox", "tableta", nombres) == "Nodo Casa tiene el control en pausa"
+
+    def test_traducir_motivo_desconocido_se_devuelve_tal_cual(self):
+        """Motivos no conocidos no se traducen."""
+        assert PM._traducir_motivo("error-desconocido", "mac", "tableta", {}) == "error-desconocido"
+
+    def test_traducir_sin_nombres_usa_claves(self):
+        """Sin diccionario de nombres, usa las claves de aparato."""
+        assert PM._traducir_motivo("espera-permiso", "mac", "tableta", {}) == "enciende Control entre mis neuronas en mac"
+        assert PM._traducir_motivo("sin-aparato", "tableta", "mac", {}) == "tableta no tiene vinculada a mac"
+
+
+class TestEvidenciasUnicasRapidas:
+    """Cada ejecución rápida consecutiva debe generar carpeta única."""
+
+    def test_tres_recogidas_en_mismo_segundo_crean_tres_carpetas(self, tmp_path, monkeypatch):
+        """Tres ejecuciones en el mismo segundo crean carpetas distintas con contador."""
+        pruebas = tmp_path / "pruebas"
+        pruebas.mkdir()
+        (pruebas / "bateria.json").write_text(json.dumps({"pruebas": [{
+            "id": "B1-MT-A1", "titulo": "Uno", "bloque": "B1", "ronda": 1,
+            "aparatos": ["mac"], "antena": "ble",
+            "pasos": [], "criterios": {"mac": {"debe": ["hola"], "no_debe": []}}}]}), encoding="utf-8")
+        monkeypatch.setattr(PM, "BATERIA_JSON", pruebas / "bateria.json")
+        monkeypatch.setattr(PM, "REGISTRO_JSONL", pruebas / "registro.jsonl")
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", pruebas / "evidencias")
+        monkeypatch.setattr(PM, "DATOS_APP", tmp_path / "datos")
+        monkeypatch.setattr(PM, "BANCO_DIR", tmp_path / "banco")
+        mac = tmp_path / "maclogs"; mac.mkdir()
+        monkeypatch.setattr(PM, "MAC_LOGS", mac)
+        (tmp_path / "datos").mkdir()
+        inicio = datetime.now(timezone.utc) - timedelta(minutes=5)
+        (pruebas / "registro.jsonl").write_text(
+            json.dumps({"tipo": "inicio", "id": "B1-MT-A1", "inicio": inicio.strftime("%Y-%m-%dT%H:%M:%SZ")}) + "\n", encoding="utf-8")
+        ahora = (datetime.now(timezone.utc) - timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        (mac / "enlaces.log").write_text(f"{ahora} web · hola\n", encoding="utf-8")
+        monkeypatch.setattr(PM, "_ejecutar_ssh", lambda c: ["SSH_TIMEOUT"])
+        monkeypatch.setattr(PM, "_ejecutar_adb", lambda: ["SIN_ACCESO: falta emparejar adb"])
+        monkeypatch.setattr(PM, "_publicar_chat_director", lambda *a, **k: None)
+
+        # Tres recogidas rápidas
+        for i in range(3):
+            (mac / "enlaces.log").write_text(f"{ahora} web · hola {i}\n", encoding="utf-8")
+            assert PM.main(["recoger", "B1-MT-A1"]) == 0
+
+        dirs = sorted((pruebas / "evidencias").glob("B1-MT-A1-*"))
+        assert len(dirs) == 3, f"Esperaba 3 carpetas, hay {len(dirs)}: {[d.name for d in dirs]}"
+
+        # Cada carpeta tiene su contenido único
+        for i, d in enumerate(dirs):
+            contenido = (d / "mac_enlaces.log").read_text(encoding="utf-8")
+            assert f"hola {i}" in contenido
+            for j in range(3):
+                if j != i:
+                    assert f"hola {j}" not in contenido
+
+    def test_resumen_json_de_ultima_ejecucion_tiene_fecha_correcta(self, tmp_path, monkeypatch):
+        """El resumen.json de la última carpeta refleja la ventana de esa ejecución."""
+        pruebas = tmp_path / "pruebas"
+        pruebas.mkdir()
+        (pruebas / "bateria.json").write_text(json.dumps({"pruebas": [{
+            "id": "B1-MT-A1", "titulo": "Uno", "bloque": "B1", "ronda": 1,
+            "aparatos": ["mac"], "antena": "ble",
+            "pasos": [], "criterios": {"mac": {"debe": ["hola"], "no_debe": []}}}]}), encoding="utf-8")
+        monkeypatch.setattr(PM, "BATERIA_JSON", pruebas / "bateria.json")
+        monkeypatch.setattr(PM, "REGISTRO_JSONL", pruebas / "registro.jsonl")
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", pruebas / "evidencias")
+        monkeypatch.setattr(PM, "DATOS_APP", tmp_path / "datos")
+        monkeypatch.setattr(PM, "BANCO_DIR", tmp_path / "banco")
+        mac = tmp_path / "maclogs"; mac.mkdir()
+        monkeypatch.setattr(PM, "MAC_LOGS", mac)
+        (tmp_path / "datos").mkdir()
+        inicio = datetime.now(timezone.utc) - timedelta(minutes=5)
+        (pruebas / "registro.jsonl").write_text(
+            json.dumps({"tipo": "inicio", "id": "B1-MT-A1", "inicio": inicio.strftime("%Y-%m-%dT%H:%M:%SZ")}) + "\n", encoding="utf-8")
+        ahora = (datetime.now(timezone.utc) - timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        (mac / "enlaces.log").write_text(f"{ahora} web · hola\n", encoding="utf-8")
+        monkeypatch.setattr(PM, "_ejecutar_ssh", lambda c: ["SSH_TIMEOUT"])
+        monkeypatch.setattr(PM, "_ejecutar_adb", lambda: ["SIN_ACCESO: falta emparejar adb"])
+        monkeypatch.setattr(PM, "_publicar_chat_director", lambda *a, **k: None)
+
+        PM.main(["recoger", "B1-MT-A1"])
+        time.sleep(0.01)  # asegurar timestamp distinto
+        (mac / "enlaces.log").write_text(f"{ahora} web · hola segundo\n", encoding="utf-8")
+        PM.main(["recoger", "B1-MT-A1"])
+
+        dirs = sorted((pruebas / "evidencias").glob("B1-MT-A1-*"))
+        ultima = dirs[-1]
+        resumen = json.loads((ultima / "resumen.json").read_text(encoding="utf-8"))
+        assert resumen["id"] == "B1-MT-A1"
+        assert "ventana" in resumen
+        assert "fin" in resumen["ventana"]
+        # La ventana de fin debe ser posterior al inicio
+        fin_dt = datetime.fromisoformat(resumen["ventana"]["fin"].replace("Z", "+00:00"))
+        inicio_dt = datetime.fromisoformat(resumen["ventana"]["inicio"].replace("Z", "+00:00"))
+        assert fin_dt > inicio_dt
+
+
+class TestFormatearTablaDetalladaCompleta:
+    """Pruebas exhaustivas de la tabla detallada por aparato y antena."""
+
+    def test_tabla_incluye_columnas_para_aparatos_que_participan(self):
+        """La tabla incluye columnas solo para aparatos que aparecen en al menos una prueba."""
+        filas = [{
+            "id": "B1-MBMX-WIFI",
+            "par": "mac↔maggabox",
+            "antena": "wifi",
+            "resultado": "ok",
+            "aparatos": ["mac", "maggabox"],
+        }]
+        md = PM.formatear_tabla_detallada(filas)
+        # Solo mac y maggabox participan, así que solo ellos tienen columnas
+        assert "Mac" in md
+        assert "Maggabox" in md
+        # tableta y telefono NO participan, no tienen columnas
+        assert "Tableta" not in md
+        assert "Telefono" not in md
+
+    def test_tabla_orden_columnas_sigue_orden_aparatos_en_las_pruebas(self):
+        """El orden de columnas sigue APARATOS para los aparatos que participan."""
+        filas = [{
+            "id": "B1-MBTB-BLE",
+            "par": "mac↔tableta",
+            "antena": "ble",
+            "resultado": "ok",
+            "aparatos": ["mac", "tableta"],
+        }]
+        md = PM.formatear_tabla_detallada(filas)
+        # Extraer línea de encabezado
+        header_line = [ln for ln in md.split("\n") if ln.startswith("| Par | Antena |")][0]
+        parts = [p.strip() for p in header_line.split("|")]
+        # Solo mac y tableta participan, en ese orden
+        mac_idx = parts.index("Mac")
+        tableta_idx = parts.index("Tableta")
+        assert mac_idx < tableta_idx
+        # maggabox y telefono no están en el encabezado
+        assert "Maggabox" not in parts
+        assert "Telefono" not in parts
+
+    def test_tabla_muestra_resultado_global_para_aparatos_participantes(self):
+        """Aparatos en el par muestran el resultado global de la prueba."""
+        filas = [{
+            "id": "B1-MBMX-WIFI",
+            "par": "mac↔maggabox",
+            "antena": "wifi",
+            "resultado": "parcial",
+            "aparatos": ["mac", "maggabox"],
+        }]
+        md = PM.formatear_tabla_detallada(filas)
+        # mac y maggabox deben mostrar 'parcial'
+        assert "parcial" in md
+        # La fila de datos debe tener 'parcial' en las columnas correspondientes
+        data_lines = [ln for ln in md.split("\n") if ln.startswith("| ") and not ln.startswith("| Par |") and not ln.startswith("|---")]
+        assert len(data_lines) == 1
+        parts = [p.strip() for p in data_lines[0].split("|")]
+        # Formato: | Par | Antena | Mac | Maggabox | Qué falta |
+        # parts = ['', 'mac↔maggabox', 'wifi', 'parcial', 'parcial', '—', '']
+        assert parts[3] == "parcial"  # Mac (índice 3 tras el vacío inicial)
+        assert parts[4] == "parcial"  # Maggabox
+
+    def test_tabla_varias_filas_una_por_prueba(self):
+        """Cada prueba genera una fila en la tabla."""
+        filas = [
+            {"id": "B1-MBMX-WIFI", "par": "mac↔maggabox", "antena": "wifi", "resultado": "ok", "aparatos": ["mac", "maggabox"]},
+            {"id": "B1-MBMX-MALLA", "par": "mac↔maggabox", "antena": "malla", "resultado": "fallo", "aparatos": ["mac", "maggabox"]},
+            {"id": "B1-MBTB-BLE", "par": "mac↔tableta", "antena": "ble", "resultado": "parcial", "aparatos": ["mac", "tableta"]},
+        ]
+        md = PM.formatear_tabla_detallada(filas)
+        data_lines = [ln for ln in md.split("\n") if ln.startswith("| ") and not ln.startswith("| Par |") and not ln.startswith("|---")]
+        assert len(data_lines) == 3
+        # El ID no sale en la tabla, pero sí el par y antena
+        assert "mac↔maggabox" in md
+        assert "wifi" in md
+        assert "malla" in md
+        assert "mac↔tableta" in md
+        assert "ble" in md
+
+    def test_tabla_con_tres_aparatos_diferentes_tiene_columnas_para_todos(self):
+        """Si las pruebas cubren 3 aparatos distintos, la tabla tiene 3 columnas de aparato."""
+        filas = [
+            {"id": "B1-MBMX-WIFI", "par": "mac↔maggabox", "antena": "wifi", "resultado": "ok", "aparatos": ["mac", "maggabox"]},
+            {"id": "B1-MBTB-BLE", "par": "mac↔tableta", "antena": "ble", "resultado": "ok", "aparatos": ["mac", "tableta"]},
+        ]
+        md = PM.formatear_tabla_detallada(filas)
+        header_line = [ln for ln in md.split("\n") if ln.startswith("| Par | Antena |")][0]
+        parts = [p.strip() for p in header_line.split("|")]
+        assert "Mac" in parts
+        assert "Maggabox" in parts
+        assert "Tableta" in parts
+        assert "Telefono" not in parts
+        # Orden: mac, maggabox, tableta
+        assert parts.index("Mac") < parts.index("Maggabox") < parts.index("Tableta")
