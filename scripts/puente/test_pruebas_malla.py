@@ -7,10 +7,12 @@ evaluación de criterios `debe`/`no_debe`, formato del informe, filtrado de la
 batería y las líneas del registro. Todo se prueba con registros de ejemplo:
 ninguna prueba lee logs reales, abre red ni ejecuta un aparato.
 """
+import itertools
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pruebas_malla as PM  # noqa: E402
@@ -272,12 +274,8 @@ class TestSSHRemoto:
 
         def ssh_simulado(comando: str) -> list[str]:
             vistos.append(comando)
-            if comando.startswith("ls -1"):
-                # El remoto solo tiene el log si la orden lleva `~` literal (lo expande su shell).
-                if "~/.local/share/app.starseed.os" in comando and str(Path.home()) not in comando:
-                    return ["~/.local/share/app.starseed.os/enlaces.log"]
-                return []
-            if comando.startswith("cat "):
+            # El remoto solo devuelve el log si la orden lleva `~` literal (lo expande su shell).
+            if "~/.local/share/app.starseed.os" in comando and str(Path.home()) not in comando:
                 return ["2026-11-18T10:00:00.000Z hola remoto"]
             return []
 
@@ -285,7 +283,7 @@ class TestSSHRemoto:
         logs = PM._recoger_logs_maggabox(dt(9), dt(11))
         assert logs, "el SSH no encontró el registro remoto (ruta expandida en la Mac)"
         assert any("hola remoto" in ln for v in logs.values() for ln in v)
-        assert all(str(Path.home()) not in c for c in vistos if c.startswith("ls -1"))
+        assert all(str(Path.home()) not in c for c in vistos)
 
 
 class TestEspejoMalla:
@@ -335,7 +333,7 @@ class TestEspejoMalla:
         monkeypatch.setattr(PM, "_ejecutar_adb", lambda: ["SIN_ACCESO: falta emparejar adb"])
         assert PM.main(["recoger", "B1-MT-A1"]) == 0
         resumen = json.loads(next((pruebas / "evidencias").glob("B1-MT-A1-*/resumen.json")).read_text(encoding="utf-8"))
-        assert resumen["aparatos"]["tableta"]["fuente"] == "enlaces"
+        assert resumen["aparatos"]["tableta"]["fuente"] == "espejo-mac"
         assert resumen["aparatos"]["tableta"]["lineas"] == 1
         assert resumen["aparatos"]["telefono"]["fuente"] == "sin-acceso"
 
@@ -460,7 +458,8 @@ class TestCorrer:
         monkeypatch.setattr(PM, "_ejecutar_ssh", lambda c: ["SSH_TIMEOUT"])
         monkeypatch.setattr(PM, "_ejecutar_adb", lambda: ["SIN_ACCESO: nada"])
         monkeypatch.setattr(PM.time, "sleep", lambda s: None)
-        assert PM.main(["correr", "B1-MT-A1", "--espera", "0"]) == 0
+        # Sin registros en la ventana no se puede medir: el global es «sin dato» (rc 2), no un fallo.
+        assert PM.main(["correr", "B1-MT-A1", "--espera", "0"]) == 2
         lineas = (pruebas / "registro.jsonl").read_text(encoding="utf-8")
         assert '"tipo":"inicio"' in lineas and '"tipo":"fin"' in lineas
 
@@ -485,3 +484,156 @@ class TestInformePorPar:
         clas = PM.clasificar_pasos(prueba)
         pend = PM._lanzar_pasos_direccion("B1-MT-A1", clas["direccion"])
         assert pend == ["Envía un archivo de pruebas-malla"]
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# PRU1129B · una carpeta por ejecución, criterio de enlace vivo, motivos con
+# dueño, ventanas sin líneas de otras pruebas y tabla corta del informe
+# ──────────────────────────────────────────────────────────────────────────────
+
+class TestEvidenciasPorEjecucion:
+    """Cada vuelta escribe en su carpeta; la anterior no se pisa."""
+
+    def test_el_nombre_lleva_la_hora_de_su_ejecucion(self):
+        cuando = datetime(2026, 11, 30, 0, 56, 28, tzinfo=UTC)
+        assert PM.nombre_evidencia("B4-MB-MX", cuando) == "B4-MB-MX-20261130-005628"
+
+    def test_dos_ejecuciones_en_el_mismo_segundo_no_comparten_carpeta(self):
+        cuando = datetime(2026, 11, 30, 0, 56, 28, tzinfo=UTC)
+        existentes = {"B4-MB-MX-20261130-005628"}
+        assert PM.nombre_evidencia("B4-MB-MX", cuando, existentes) == "B4-MB-MX-20261130-005628-2"
+
+    def test_guardar_no_pisa_las_evidencias_de_la_vuelta_anterior(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", tmp_path / "evidencias")
+        primera = PM._guardar_evidencias(
+            "B4-MB-MX", datetime(2026, 11, 30, 0, 56, 28, tzinfo=UTC),
+            {"mac": {"enlaces.log": ["primera vuelta"]}},
+        )
+        segunda = PM._guardar_evidencias(
+            "B4-MB-MX", datetime(2026, 11, 30, 1, 2, 3, tzinfo=UTC),
+            {"mac": {"enlaces.log": ["segunda vuelta"]}},
+        )
+        assert primera != segunda
+        assert (primera / "mac_enlaces.log").read_text(encoding="utf-8") == "primera vuelta\n"
+        assert (segunda / "mac_enlaces.log").read_text(encoding="utf-8") == "segunda vuelta\n"
+
+    def test_dir_de_evidencias_apunta_a_la_ultima(self, tmp_path, monkeypatch):
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", tmp_path / "evidencias")
+        PM._guardar_evidencias("B4-MB-MX", datetime(2026, 11, 30, 0, 56, 28, tzinfo=UTC), {"mac": {"a.log": []}})
+        ultima = PM._guardar_evidencias("B4-MB-MX", datetime(2026, 11, 30, 1, 2, 3, tzinfo=UTC), {"mac": {"a.log": []}})
+        assert PM._dir_evidencias("B4-MB-MX") == ultima
+
+
+class TestEnlaceVivo:
+    """Los criterios B1 aceptan el enlace ya abierto y estable, no solo el momento de abrirlo."""
+
+    LINEAS_VIVAS = [
+        "2026-11-29T03:45:53.202Z web · ligado · b1 · neurona 62d50afc-6354-414c-9835-028f525b9d4a",
+        "2026-11-29T03:45:53.202Z web (Maggaboard) 2026-11-29T03:45:51.170Z · nativa · ble-enlace · b1 · neurona 62d50afc-6354-414c-9835-028f525b9d4a · escrituras/s=0.2 bytes/escritura=5",
+        "2026-11-29T03:46:20.000Z web · control-medio cambio uso=ordenes de=9a543488 a=directo:red-local causa=mejor-latencia",
+        "2026-11-29T03:45:53.202Z web (Maggaboard) 2026-11-29T03:45:51.168Z · web · hola · b3 · neurona 9a543488-7ba5-4a78-aba4-932b0c2aab5f · saludo firmado",
+    ]
+
+    def test_la_bateria_b1_acepta_cada_prueba_de_enlace_vivo(self):
+        bateria = PM.cargar_bateria()
+        prueba = next(p for p in bateria["pruebas"] if p["id"] == "B1-MBTB-BLE")
+        for linea in self.LINEAS_VIVAS:
+            res = PM.evaluar_patrones([linea], prueba["criterios"]["mac"])
+            assert res["ok"] is True, f"no aceptó: {linea}"
+
+    def test_la_linea_de_apertura_sigue_valiendo(self):
+        bateria = PM.cargar_bateria()
+        prueba = next(p for p in bateria["pruebas"] if p["id"] == "B1-MBMX-WIFI")
+        linea = "2026-11-29T03:45:53.202Z web · abierto · b1 · neurona 62d50afc-6354-414c-9835-028f525b9d4a"
+        assert PM.evaluar_patrones([linea], prueba["criterios"]["mac"])["ok"] is True
+
+
+class TestMotivosConDueno:
+    """Un motivo del conductor dice qué aparato lo provocó y qué hay que hacer."""
+
+    def test_traduce_los_cuatro_motivos(self):
+        assert "enciende «Control entre mis neuronas» en MaggaBook" == PM.traducir_motivo("espera-permiso", "MaggaBook")
+        assert "MaggaBook no tiene vinculada a Maggabox" == PM.traducir_motivo("sin-aparato", "MaggaBook", "Maggabox")
+        assert "Maggabox no tiene la sesión iniciada" == PM.traducir_motivo("sin-cuenta", "Maggabox")
+        assert "Maggabox tiene el control en pausa" == PM.traducir_motivo("pausa-local", "Maggabox")
+        assert PM.traducir_motivo("otro-motivo", "MaggaBook") is None
+
+    def test_agrupa_por_el_aparato_que_lo_dijo(self):
+        lineas = {
+            "mac": [
+                "2026-11-29T03:46:20.929Z web 2026-11-29T03:46:20.865Z prueba-control fin id=B4-MB-MX-005628 destino=9a543488 dur=15 resultado=espera-permiso",
+            ],
+            "maggabox": [
+                '{"t":"2026-11-29T03:46:21.000Z","ev":"sesion-rechazada","detalle":"motivo=pausa-local de=62d50afc"}',
+            ],
+        }
+        nombres = {"mac": "MaggaBook", "maggabox": "Maggabox"}
+        ayuda = PM.ayuda_por_aparato(lineas, nombres, origen="mac", destino="maggabox")
+        assert any("enciende" in a and "MaggaBook" in a for a in ayuda["mac"])
+        assert any("control en pausa" in a and "Maggabox" in a for a in ayuda["maggabox"])
+
+    def test_el_resumen_impreso_agrupa_por_aparato(self):
+        ayuda = {"mac": ["enciende «Control entre mis neuronas» en MaggaBook"]}
+        texto = PM.formatear_ayuda(ayuda, {"mac": "MaggaBook"})
+        assert "MaggaBook (mac)" in texto and "enciende" in texto
+
+    def test_traduce_tambien_el_motivo_que_devuelve_la_app(self):
+        ordenes = [
+            {"motivo": "espera-permiso", "origen": "mac", "destino": "maggabox"},
+            {"motivo": "pausa-local", "origen": "mac", "destino": "maggabox"},
+            {"motivo": "fallo:sin-cuenta", "origen": "mac", "destino": "maggabox"},
+            {"motivo": "ok", "origen": "mac", "destino": "maggabox"},
+        ]
+        ayuda = PM.ayuda_de_ordenes(ordenes, {"mac": "MaggaBook", "maggabox": "Maggabox"})
+        assert any("enciende" in a and "MaggaBook" in a for a in ayuda["mac"])
+        assert any("sesión iniciada" in a and "MaggaBook" in a for a in ayuda["mac"])
+        assert any("control en pausa" in a and "Maggabox" in a for a in ayuda["maggabox"])
+        assert "maggabox" not in ayuda or all("ok" not in a for a in ayuda["maggabox"])
+
+
+class TestVentanaFiltrada:
+    """La evaluación ignora las líneas `prueba-control fin` de otras pruebas."""
+
+    PROPIAS = "2026-11-29T03:46:20.929Z web prueba-control fin id=B4-MB-MX-005628 destino=9a543488 dur=15 resultado=ok"
+    AJENAS = "2026-11-29T03:46:21.000Z web prueba-control fin id=B4-TB-MX-010101 destino=9a543488 dur=15 resultado=espera-permiso"
+    SUELTA = "2026-11-29T03:46:22.000Z web · ligado · b1"
+
+    def test_encuentra_la_orden_de_esta_prueba_y_no_la_de_otra(self):
+        assert PM.orden_de_evidencia({"mac": [self.PROPIAS, self.AJENAS]}, "B4-MB-MX") == "B4-MB-MX-005628"
+
+    def test_filtra_las_lineas_de_otras_ordenes(self):
+        assert PM.filtrar_por_orden([self.PROPIAS, self.AJENAS, self.SUELTA], {"B4-MB-MX-005628"}) == [self.PROPIAS, self.SUELTA]
+
+    def test_sin_orden_propia_descarta_las_de_otros(self):
+        assert PM.filtrar_por_orden([self.AJENAS], set(), exigir=True) == []
+
+    def test_evaluar_directorio_no_se_contamina_de_otra_prueba(self, tmp_path, monkeypatch):
+        pruebas = tmp_path / "pruebas"
+        pruebas.mkdir()
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", pruebas / "evidencias")
+        monkeypatch.setattr(PM, "APARATOS_JSON", pruebas / "aparatos.json")
+        d = pruebas / "evidencias" / "B4-MB-MX-20261129-034620"
+        d.mkdir(parents=True)
+        (d / "mac_enlaces.log").write_text(self.PROPIAS + "\n" + self.AJENAS + "\n", encoding="utf-8")
+        (d / "resumen.json").write_text(json.dumps({"aparatos": {"mac": {"lineas": 2, "fuente": "local"}}}), encoding="utf-8")
+        prueba = {
+            "id": "B4-MB-MX", "aparatos": ["mac", "maggabox"],
+            "manos": {"direccion": [{"tipo": "prueba-control", "origen": "mac", "destino": "maggabox"}]},
+            "criterios": {"mac": {"debe": [r"prueba-control fin id=\S+ .*resultado=ok"], "no_debe": [r"resultado=espera-permiso"]}},
+        }
+        ev = PM.evaluar_directorio(prueba, d)
+        assert ev["aparatos"]["mac"]["estado"] == "ok"
+
+
+class TestTablaCorta:
+    """`informe` saca una tabla aparato × aparato × medio con el estado y qué falta."""
+
+    def test_tabla_con_estado_y_lo_que_falta(self):
+        filas = [{
+            "id": "B1-MBTB-BLE", "par": "mac↔tableta", "antena": "ble", "resultado": "parcial",
+            "aparatos": ["mac", "tableta"], "nota": "tableta: sin dato (Maggaboard no enlazada)",
+        }]
+        md = PM.formatear_tabla_aparatos(filas)
+        assert "| mac | tableta | ble |" in md
+        assert "⚠️ parcial" in md
+        assert "Maggaboard no enlazada" in md

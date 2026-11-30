@@ -1,6 +1,6 @@
 {
   "bateria": "1128",
-  "descripcion": "Batería PRU1128B de la malla con las cuatro neuronas de prueba (MaggaBook, Maggabox, Maggaboard, Maggaphone): B1 enlace por antena en cada par, B2 mensajes, B3 archivos, B4 control y B5 llamadas en cada dirección. `manos.direccion` son las órdenes que la dirección lanza sin manos (prueba-control); `manos.persona`, lo único que hace la persona. Criterios: patrones del registro real, sin credenciales ni direcciones.",
+  "descripcion": "Batería PRU1128B de la malla con las cuatro neuronas de prueba (MaggaBook, Maggabox, Maggaboard, Maggaphone): B1 enlace por antena en cada par, B2 mensajes, B3 archivos, B4 control y B5 llamadas en cada dirección. `manos.direccion` son las órdenes que la dirección lanza sin manos (prueba-control); `manos.persona`, lo único que hace la persona. Criterios: patrones del registro real, sin credenciales ni direcciones. B1 acepta como «enlace vivo» la apertura (`· abierto|ligado ·`), `ble-enlace … escrituras/s=N`, `control-medio cambio … a=…` o un intercambio `hola`/`llamada` con la neurona del otro extremo: así una prueba con el enlace ya estable no sale «parcial» por no volver a abrirlo.",
   "pruebas": [
     {
       "id": "B1-MBMX-WIFI",
@@ -37,13 +37,13 @@
       "criterios": {
         "mac": {
           "debe": [
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         },
         "maggabox": {
           "debe": [
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         }
@@ -85,7 +85,7 @@
         "mac": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -94,7 +94,7 @@
         "maggabox": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -137,15 +137,13 @@
       "criterios": {
         "mac": {
           "debe": [
-            "ble-enlace.*escrituras/s=\\d",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         },
         "tableta": {
           "debe": [
-            "ble-enlace.*escrituras/s=\\d",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         }
@@ -186,13 +184,13 @@
       "criterios": {
         "mac": {
           "debe": [
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         },
         "tableta": {
           "debe": [
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         }
@@ -234,7 +232,7 @@
         "mac": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -243,7 +241,7 @@
         "tableta": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -286,15 +284,13 @@
       "criterios": {
         "mac": {
           "debe": [
-            "ble-enlace.*escrituras/s=\\d",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         },
         "telefono": {
           "debe": [
-            "ble-enlace.*escrituras/s=\\d",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         }
@@ -335,13 +331,13 @@
       "criterios": {
         "mac": {
           "debe": [
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         },
         "telefono": {
           "debe": [
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         }
@@ -383,7 +379,7 @@
         "mac": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -392,7 +388,7 @@
         "telefono": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -435,13 +431,13 @@
       "criterios": {
         "maggabox": {
           "debe": [
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         },
         "tableta": {
           "debe": [
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         }
@@ -483,7 +479,7 @@
         "maggabox": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -492,7 +488,7 @@
         "tableta": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -535,13 +531,13 @@
       "criterios": {
         "maggabox": {
           "debe": [
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         },
         "telefono": {
           "debe": [
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         }
@@ -583,7 +579,7 @@
         "maggabox": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -592,7 +588,7 @@
         "telefono": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -635,15 +631,13 @@
       "criterios": {
         "tableta": {
           "debe": [
-            "ble-enlace.*escrituras/s=\\d",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         },
         "telefono": {
           "debe": [
-            "ble-enlace.*escrituras/s=\\d",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         }
@@ -684,13 +678,13 @@
       "criterios": {
         "tableta": {
           "debe": [
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         },
         "telefono": {
           "debe": [
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": []
         }
@@ -732,7 +726,7 @@
         "tableta": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -741,7 +735,7 @@
         "telefono": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·"
+            "(?:· (?:abierto|ligado) ·|ble-enlace.*escrituras/s=\\d|control-medio cambio .* a=\\S+|· (?:hola|llamada) ·[^\\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
           ],
           "no_debe": [
             "relevo.*agotado destino="

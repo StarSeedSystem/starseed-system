@@ -458,6 +458,184 @@ def estado_global(estados: dict[str, str]) -> str:
     return "parcial"
 
 
+# ──────────────────────────────────────────────────────────────────────────────
+# PRU1129B · evidencias por ejecución, orden propia y motivos con dueño
+# ──────────────────────────────────────────────────────────────────────────────
+
+def nombre_evidencia(prueba_id: str, cuando: datetime, existentes: set[str] | None = None) -> str:
+    """Carpeta de UNA ejecución: `<id>-<AAAAMMDD-HHMMSS>`; si ya existe, añade -2, -3…"""
+    base = f"{prueba_id}-{cuando.strftime('%Y%m%d-%H%M%S')}"
+    vistos = existentes or set()
+    if base not in vistos:
+        return base
+    i = 2
+    while f"{base}-{i}" in vistos:
+        i += 1
+    return f"{base}-{i}"
+
+
+# `prueba-control inicio id=…`, `prueba-control fin id=…` y `prueba-fin id=…`.
+_RE_ORDEN_EVIDENCIA = re.compile(r"\bprueba-(?:control )?(?:inicio|fin) id=(\S+)", re.IGNORECASE)
+
+
+def ordenes_de_evidencia(lineas_por_aparato: dict[str, list[str]], prueba_id: str) -> set[str]:
+    """Ids de orden que empiezan por `<prueba>-`: los de esta prueba, nunca los de otra."""
+    prefijo = f"{prueba_id}-"
+    ids: set[str] = set()
+    for lineas in lineas_por_aparato.values():
+        for linea in lineas:
+            for m in _RE_ORDEN_EVIDENCIA.finditer(linea):
+                if m.group(1).startswith(prefijo):
+                    ids.add(m.group(1))
+    return ids
+
+
+def orden_de_evidencia(lineas_por_aparato: dict[str, list[str]], prueba_id: str) -> str | None:
+    """La orden más reciente (el id lleva la hora) que lanzó esta prueba; None si no hay rastro."""
+    ids = ordenes_de_evidencia(lineas_por_aparato, prueba_id)
+    return max(ids) if ids else None
+
+
+def filtrar_por_orden(lineas: list[str], ordenes: set[str], exigir: bool = False) -> list[str]:
+    """Quita las líneas `prueba-control/prueba-fin id=…` de OTRAS pruebas.
+
+    Las líneas que no hablan de una orden se conservan. Si no hay orden propia y la prueba sí
+    lanza una (`exigir`), se descartan todas las líneas de orden: mejor sin dato que atribuirse
+    el cierre de otra prueba.
+    """
+    if not ordenes:
+        if not exigir:
+            return list(lineas)
+        return [ln for ln in lineas if not _RE_ORDEN_EVIDENCIA.search(ln)]
+    salida: list[str] = []
+    for ln in lineas:
+        ids = [m.group(1) for m in _RE_ORDEN_EVIDENCIA.finditer(ln)]
+        if not ids or any(i in ordenes for i in ids):
+            salida.append(ln)
+    return salida
+
+
+_RE_MOTIVO = re.compile(
+    r"(?:resultado|motivo)=(?:fallo:|rechazo:)?(espera-permiso|sin-aparato|sin-cuenta|pausa-local)\b",
+    re.IGNORECASE,
+)
+
+
+def motivos_en_lineas(lineas: list[str]) -> list[str]:
+    """Motivos del conductor que aparecen en un registro, en el orden en que se leen."""
+    vistos: list[str] = []
+    for linea in lineas:
+        for m in _RE_MOTIVO.finditer(linea):
+            motivo = m.group(1).lower()
+            if motivo not in vistos:
+                vistos.append(motivo)
+    return vistos
+
+
+def traducir_motivo(motivo: str, aparato: str, otro: str | None = None) -> str | None:
+    """Convierte el motivo del conductor en una instrucción con el aparato que lo provocó."""
+    clave = str(motivo or "").strip().lower()
+    for prefijo in ("fallo:", "rechazo:"):
+        if clave.startswith(prefijo):
+            clave = clave[len(prefijo):]
+    if clave == "sin-permiso":
+        clave = "espera-permiso"
+    if clave == "espera-permiso":
+        return f"enciende «Control entre mis neuronas» en {aparato}"
+    if clave == "sin-aparato":
+        return f"{aparato} no tiene vinculada a {otro or 'la otra neurona'}"
+    if clave == "sin-cuenta":
+        return f"{aparato} no tiene la sesión iniciada"
+    if clave == "pausa-local":
+        return f"{aparato} tiene el control en pausa"
+    return None
+
+
+def ayuda_por_aparato(
+    lineas_por_aparato: dict[str, list[str]],
+    nombres: dict[str, str],
+    origen: str | None = None,
+    destino: str | None = None,
+) -> dict[str, list[str]]:
+    """Agrupa los motivos por el aparato que los provoca y los traduce a una instrucción.
+
+    El dueño es el aparato cuyo registro trae la línea; `pausa-local` es del aparato CONTROLADO,
+    así que se atribuye al destino cuando la línea está en el registro del origen.
+    """
+    ayuda: dict[str, list[str]] = {}
+    for aparato, lineas in lineas_por_aparato.items():
+        for motivo in motivos_en_lineas(lineas):
+            dueno = aparato
+            otro = destino if aparato == origen else origen
+            if motivo == "pausa-local" and origen and destino and aparato == origen:
+                dueno, otro = destino, origen
+            texto = traducir_motivo(
+                motivo, nombres.get(dueno, dueno), nombres.get(otro, otro) if otro else None
+            )
+            if texto is None:
+                continue
+            if texto not in ayuda.setdefault(dueno, []):
+                ayuda[dueno].append(texto)
+    return ayuda
+
+
+def ayuda_de_ordenes(ordenes: list[dict[str, Any]], nombres: dict[str, str]) -> dict[str, list[str]]:
+    """Traduce los motivos que devolvió la app en cada orden (origen→destino) y los agrupa por aparato."""
+    ayuda: dict[str, list[str]] = {}
+    for o in ordenes:
+        motivo = str(o.get("motivo") or "")
+        origen = str(o.get("origen") or "")
+        destino = str(o.get("destino") or "")
+        dueno, otro = origen, (destino or None)
+        if motivo.strip().lower() == "pausa-local" and destino:
+            dueno, otro = destino, (origen or None)
+        texto = traducir_motivo(motivo, nombres.get(dueno, dueno), nombres.get(otro, otro) if otro else None)
+        if texto and texto not in ayuda.setdefault(dueno, []):
+            ayuda[dueno].append(texto)
+    return ayuda
+
+
+def formatear_ayuda(ayuda: dict[str, list[str]], nombres: dict[str, str]) -> str:
+    """Bloque de texto «Qué hacer por aparato» para pegar en el chat."""
+    if not ayuda:
+        return ""
+    lineas = ["", "Qué hacer por aparato:"]
+    for aparato in sorted(ayuda):
+        nombre = nombres.get(aparato, aparato)
+        for texto in ayuda[aparato]:
+            lineas.append(f"  - {nombre} ({aparato}): {texto}")
+    return "\n".join(lineas)
+
+
+def formatear_tabla_aparatos(filas: list[dict[str, Any]]) -> str:
+    """Tabla corta aparato × aparato × medio con el estado y qué falta, lista para el chat."""
+    lineas = [
+        "",
+        "### Aparato × aparato × medio",
+        "",
+        "| Aparato A | Aparato B | Medio | Estado | Qué falta |",
+        "|-----------|-----------|-------|--------|-----------|",
+    ]
+    if not filas:
+        lineas.append("| — | — | — | — | Sin pruebas |")
+        return "\n".join(lineas)
+    for f in filas:
+        par = str(f.get("par") or "")
+        if "↔" in par:
+            a, b = par.split("↔", 1)
+        elif "→" in par:
+            a, b = par.split("→", 1)
+        else:
+            aparatos = f.get("aparatos") or []
+            a = str(aparatos[0]) if aparatos else "?"
+            b = str(aparatos[1]) if len(aparatos) > 1 else "?"
+        estado = str(f.get("resultado") or "pendiente")
+        icono = _icono(estado) if estado in ESTADOS else "❓"
+        falta = str(f.get("nota") or "").replace("\n", " ").replace("|", "\\|").strip() or "—"
+        lineas.append(f"| {a} | {b} | {f.get('antena', '?')} | {icono} {estado} | {falta} |")
+    return "\n".join(lineas)
+
+
 def motivo_sin_dato(aparato: str, nombre: str, fuente: str | None, detalle: str | None = None, id_falta: bool = False) -> str:
     """Qué faltó para poder medir un aparato sin líneas."""
     partes: list[str] = []
@@ -562,7 +740,9 @@ def pasos_persona(prueba: dict[str, Any]) -> list[str]:
     manos = prueba.get("manos")
     if isinstance(manos, dict):
         return [str(x) for x in manos.get("persona", [])]
-    return [str(x) for x in prueba.get("pasos", [])]
+    # Sin bloque `manos`: cada paso puede declarar el suyo (`manos: direccion|persona`); los que no,
+    # son de la persona. Así un paso automático nunca se le pide a Maggasukha.
+    return clasificar_pasos(prueba)["persona"]
 
 
 def ordenes_direccion(prueba: dict[str, Any]) -> list[dict[str, Any]]:
@@ -676,11 +856,11 @@ def _recoger_logs_tableta(inicio: datetime, fin: datetime) -> dict[str, list[str
     return {"logcat.txt": recortar_ventana(lineas, inicio, fin)}
 
 
-def _guardar_evidencias(prueba_id: str, inicio: datetime, logs: dict[str, dict[str, list[str]]]) -> Path:
-    """Guarda evidencias en pruebas/evidencias/<id>-<fecha>/."""
-    fecha_str = inicio.strftime("%Y%m%d-%H%M%S")
-    dir_ev = EVIDENCIAS_DIR / f"{prueba_id}-{fecha_str}"
-    dir_ev.mkdir(parents=True, exist_ok=True)
+def _guardar_evidencias(prueba_id: str, cuando: datetime, logs: dict[str, dict[str, list[str]]]) -> Path:
+    """Guarda evidencias en pruebas/evidencias/<id>-<hora de ESTA ejecución>/ (nunca pisa la anterior)."""
+    existentes = {p.name for p in EVIDENCIAS_DIR.glob(f"{prueba_id}-*")} if EVIDENCIAS_DIR.exists() else set()
+    dir_ev = EVIDENCIAS_DIR / nombre_evidencia(prueba_id, cuando, existentes)
+    dir_ev.mkdir(parents=True, exist_ok=False)
     for aparato, archivos in logs.items():
         for nombre, lineas in archivos.items():
             (dir_ev / f"{aparato}_{nombre}").write_text(
@@ -823,6 +1003,7 @@ def _lanzar_automaticos(
         caduca = int((espera_s + MARGEN_CADUCIDAD_S) * 1000) if espera_s is not None else None
         resultado = _escribir_orden(orden_id, origen, destino, dur, fuente, anotar_inicio=False, caduca_ms=caduca)
         salida.append({"estado": "lanzada", "orden_id": orden_id, "resultado": resultado, "duracion_ms": dur,
+                       "origen": str(o.get("origen")), "destino": str(o.get("destino")),
                        "texto": f"{o.get('origen')}→{o.get('destino')}"})
     return salida
 
@@ -953,8 +1134,9 @@ def cmd_recoger(args: argparse.Namespace) -> int:
             try:
                 obj = json.loads(linea)
                 if obj.get("tipo") == "inicio" and obj.get("id") == args.id:
+                    # PRU1129B: el ÚLTIMO inicio es la vuelta actual; el primero era el de la primera
+                    # ejecución y hacía que todas las vueltas escribieran en la misma carpeta.
                     inicio = datetime.fromisoformat(obj["inicio"].replace("Z", "+00:00"))
-                    break
             except Exception:
                 pass
     if inicio is None:
@@ -968,6 +1150,8 @@ def cmd_recoger(args: argparse.Namespace) -> int:
     dir_ev = _guardar_evidencias(args.id, inicio, logs)
     resumen: dict[str, Any] = {
         "id": args.id,
+        "carpeta": dir_ev.name,
+        "ejecucion": fin.isoformat(),
         "ventana": {"inicio": inicio.isoformat(), "fin": fin.isoformat()},
         "aparatos": {a: {"lineas": sum(len(v) for v in logs[a].values()), "fuente": fuentes[a]} for a in logs},
     }
@@ -1029,8 +1213,11 @@ def _evaluar_prueba_control(prueba_id: str, dir_ev: Path) -> int:
 
 
 def _dir_evidencias(prueba_id: str) -> Path | None:
-    dirs = sorted(EVIDENCIAS_DIR.glob(f"{prueba_id}-*"), reverse=True)
-    return dirs[0] if dirs else None
+    """La carpeta de la ÚLTIMA ejecución (por fecha de escritura y, si empatan, por nombre)."""
+    dirs = [p for p in EVIDENCIAS_DIR.glob(f"{prueba_id}-*") if p.is_dir()]
+    if not dirs:
+        return None
+    return max(dirs, key=lambda p: (p.stat().st_mtime, p.name))
 
 
 def evaluar_directorio(prueba: dict[str, Any], dir_ev: Path) -> dict[str, Any]:
@@ -1048,10 +1235,25 @@ def evaluar_directorio(prueba: dict[str, Any], dir_ev: Path) -> dict[str, Any]:
         for arch in sorted(dir_ev.glob(f"{aparato}_*")):
             acum.extend(_leer_archivo_log(arch))
         lineas[aparato] = acum
+    # PRU1129B: la ventana puede traer `prueba-control fin` de otras pruebas; solo cuenta la orden
+    # que lanzó ESTA (su id empieza por `<prueba>-` y lleva la hora).
+    orden = orden_de_evidencia(lineas, str(prueba.get("id") or ""))
+    ordenes = {orden} if orden else set()
+    exigir = bool(ordenes_direccion(prueba))
+    lineas = {a: filtrar_por_orden(v, ordenes, exigir=exigir) for a, v in lineas.items()}
+    nombres = {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS}
+    fuentes_str = {a: str(v) for a, v in fuentes.items() if v is not None}
     ev = evaluar_prueba(
-        criterios, lineas, fuentes, dict(resumen.get("motivos") or {}),
-        {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS}, ids_faltantes(list(criterios), cfg),
+        criterios, lineas, fuentes_str, dict(resumen.get("motivos") or {}),
+        nombres, ids_faltantes(list(criterios), cfg),
     )
+    ordenes_dir = ordenes_direccion(prueba)
+    origen = str(ordenes_dir[0].get("origen")) if ordenes_dir else None
+    destino = str(ordenes_dir[0].get("destino")) if ordenes_dir else None
+    ayuda = ayuda_por_aparato(lineas, nombres, origen, destino)
+    if ayuda:
+        ev["ayuda"] = ayuda
+        ev["ayuda_texto"] = formatear_ayuda(ayuda, nombres)
     (dir_ev / "evaluacion.json").write_text(json.dumps(ev, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return ev
 
@@ -1072,6 +1274,8 @@ def _imprimir_evaluacion(ev: dict[str, Any]) -> None:
             print(f"    VIOLADO: {pat}")
         for pat in r.get("no_medido", []):
             print(f"    NO MEDIDO (necesita control-neuronas.log, fuente {r.get('fuente') or 'sin-acceso'}): {pat}")
+    if ev.get("ayuda_texto"):
+        print(ev["ayuda_texto"])
 
 
 def cmd_evaluar(args: argparse.Namespace) -> int:
@@ -1210,6 +1414,7 @@ def cmd_correr(args: argparse.Namespace) -> int:
     lanzadas = _empezar(prueba, lanzar=True, duracion=args.duracion, espera_s=args.espera)
     notas: list[str] = []
     sin_ejecutar: list[str] = []
+    fallos_orden: list[dict[str, Any]] = []
     hay_que_esperar_cierre = False
     dur_s = 0.0
     for l in lanzadas:
@@ -1227,6 +1432,8 @@ def cmd_correr(args: argparse.Namespace) -> int:
             ok = bool(datos.get("ok"))
             print(f"  {l['orden_id']}: {'ok' if ok else 'fallo'} {datos.get('motivo', '')}")
             notas.append(f"{l['orden_id']} {'ok' if ok else 'fallo'}")
+            if not ok:
+                fallos_orden.append({"motivo": datos.get("motivo", ""), "origen": l.get("origen"), "destino": l.get("destino")})
             if ok:  # el .resultado.json sale al ACEPTAR la orden: la prueba dura aún `duracion` y su espejo llega tarde
                 hay_que_esperar_cierre = True
                 dur_s = max(dur_s, float(l.get("duracion_ms", 0)) / 1000.0)
@@ -1248,6 +1455,18 @@ def cmd_correr(args: argparse.Namespace) -> int:
     ev = evaluar_directorio(prueba, dir_ev)
     if sin_ejecutar:  # la orden no llegó a ejecutarse: sin dato, no fallo (no se probó nada)
         marcar_sin_ejecutar(ev, sin_ejecutar)
+    if fallos_orden:  # el motivo que devolvió la app también cuenta, aunque el registro no lo traiga
+        cfg = cargar_aparatos()
+        nombres = {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS}
+        ayuda = ev.get("ayuda") or {}
+        for aparato, textos in ayuda_de_ordenes(fallos_orden, nombres).items():
+            for texto in textos:
+                if texto not in ayuda.setdefault(aparato, []):
+                    ayuda[aparato].append(texto)
+        if ayuda:
+            ev["ayuda"] = ayuda
+            ev["ayuda_texto"] = formatear_ayuda(ayuda, nombres)
+    if sin_ejecutar or fallos_orden:
         (dir_ev / "evaluacion.json").write_text(json.dumps(ev, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     _imprimir_evaluacion(ev)
     notas.extend(ev["faltas"])
@@ -1296,7 +1515,11 @@ def cmd_informe(args: argparse.Namespace) -> int:
             }
         )
 
-    md = formatear_informe(filas, args.ronda) + ("\n" + formatear_tabla_pares(filas) if filas else "")
+    md = (
+        formatear_informe(filas, args.ronda)
+        + "\n" + formatear_tabla_aparatos(filas)
+        + ("\n" + formatear_tabla_pares(filas) if filas else "")
+    )
     print(md)
     if not getattr(args, "sin_publicar", False):
         _publicar_chat_director(md, "hecho")

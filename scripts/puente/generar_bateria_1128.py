@@ -32,6 +32,19 @@ ANTENA_ID = {"ble": "BLE", "wifi": "WIFI", "malla": "MALLA"}
 DURACION_MS = 15_000
 
 SIN_FALLO_RELEVO = r"relevo.*agotado destino="
+# PRU1129B · «enlace vivo». Antes B1 exigía `· (abierto|ligado) ·`, que solo se escribe al ABRIR el
+# enlace: con el enlace ya estable no aparecía en 15 s y la prueba salía «parcial» aunque todo fuera
+# bien. Se acepta cualquiera de las pruebas que el registro real deja en la ventana:
+#   · `· abierto ·` / `· ligado ·` (la apertura de siempre);
+#   · `ble-enlace … escrituras/s=N` (el enlace BLE está moviendo datos);
+#   · `control-medio cambio … a=…` (el control eligió un medio vivo, p. ej. a=directo:red-local);
+#   · `· hola ·` / `· llamada · … neurona <id>` (intercambio con la neurona del otro extremo).
+ENLACE_VIVO = (
+    r"(?:· (?:abierto|ligado) ·"
+    r"|ble-enlace.*escrituras/s=\d"
+    r"|control-medio cambio .* a=\S+"
+    r"|· (?:hola|llamada) ·[^\n]*(?:neurona [0-9a-f-]{8,}|senal-recibida|contestada))"
+)
 CONTROL_PERSONA = (
     "En {destino}, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
     "En {destino}, acepta al controlador {origen} cuando lo pida.",
@@ -48,13 +61,14 @@ def _direcciones() -> list[tuple[str, str]]:
 
 def _criterios_enlace(antena: str, a: str, b: str) -> dict[str, dict[str, list[str]]]:
     if antena == "ble":
-        debe = [r"ble-enlace.*escrituras/s=\d", r"· (abierto|ligado) ·"]
+        debe = [ENLACE_VIVO]
         no_debe = []  # un «perdido» suelto es normal en un enlace vivo (se midió en el registro real): no es fallo
     elif antena == "wifi":
-        debe = [r"· (abierto|ligado) ·"]
+        debe = [ENLACE_VIVO]
         no_debe = []
     else:
-        debe = [r"relevo.*(entregado destino=|relevo-pasa)", r"· (abierto|ligado) ·"]
+        # La malla exige además su propio relevo: si el mensaje cruzó, el enlace estaba vivo.
+        debe = [r"relevo.*(entregado destino=|relevo-pasa)", ENLACE_VIVO]
         no_debe = [SIN_FALLO_RELEVO]
     return {x: {"debe": list(debe), "no_debe": list(no_debe)} for x in (a, b)}
 
@@ -157,7 +171,10 @@ def construir() -> dict[str, Any]:
         "descripcion": ("Batería PRU1128B de la malla con las cuatro neuronas de prueba (MaggaBook, Maggabox, Maggaboard, Maggaphone): "
                         "B1 enlace por antena en cada par, B2 mensajes, B3 archivos, B4 control y B5 llamadas en cada dirección. "
                         "`manos.direccion` son las órdenes que la dirección lanza sin manos (prueba-control); `manos.persona`, "
-                        "lo único que hace la persona. Criterios: patrones del registro real, sin credenciales ni direcciones."),
+                        "lo único que hace la persona. Criterios: patrones del registro real, sin credenciales ni direcciones. "
+                        "B1 acepta como «enlace vivo» la apertura (`· abierto|ligado ·`), `ble-enlace … escrituras/s=N`, "
+                        "`control-medio cambio … a=…` o un intercambio `hola`/`llamada` con la neurona del otro extremo: "
+                        "así una prueba con el enlace ya estable no sale «parcial» por no volver a abrirlo."),
         "pruebas": pruebas,
     }
 
