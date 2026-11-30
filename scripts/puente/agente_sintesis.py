@@ -39,6 +39,7 @@ import sintesis_telegram as SG
 import suenos as S
 import alcance_recomendaciones as AR
 import agente_alcance as AA
+import higgsfield_brief as HB
 
 def _navegador_estado(raiz: str) -> dict:
     """Estado del navegador propio: sesiones vivas y última comprobación."""
@@ -89,7 +90,9 @@ HGF_PROYECTOS_OFICIALES = (
     "fase-semilla", "videos-4-5", "personajes", "redes"
 )
 HGF_MAX_PROPUESTAS_DIA = 2
-HGF_MODELO_POR_DEFECTO = "seedance-2.0"
+HGF_MODELO_POR_DEFECTO = HB.JOB_FINAL
+HGF_PROMESA_SIN_GASTO = "sin-generacion"
+HGF_PAQUETES = os.path.join(os.path.expanduser("~"), ".starseed", "produccion", "paquetes")
 
 
 def _como_fecha(ahora=None):
@@ -313,106 +316,162 @@ def _guardar_propuestas_higgsfield(raiz: str, propuestas: list):
     os.replace(tmp, ruta)
 
 
-def _generar_propuestas_higgsfield(raiz: str, fecha: str, ahora=None) -> list:
-    """Genera hasta 2 propuestas de Higgsfield para proyectos oficiales.
-    Las propuestas se registran como pendientes en propuestas.json.
-    Solo genera para la fecha de hoy en CDMX (inyectable via `ahora` para tests)."""
-    import higgsfield_aprobado as ha
+def _clave_orden_higgsfield(propuesta: dict) -> tuple:
+    """PURA: dedup por (proyecto, pieza, sha256 de la orden), como pide HGF1129C."""
+    return HB.clave_propuesta(propuesta)
 
+
+def _leer_paquete_proyecto(raiz: str, proyecto: str, base: str | None = None) -> dict:
+    """Lee el paquete de HGF1129E: ~/.starseed/produccion/paquetes/<proyecto>.json."""
+    bases = [base or HGF_PAQUETES,
+             os.path.join(raiz, HGF_DIR, "paquetes")]
+    for carpeta in bases:
+        datos = _leer_json(os.path.join(carpeta, "%s.json" % proyecto), {})
+        if isinstance(datos, dict) and datos.get("etapas"):
+            return datos
+    return {}
+
+
+def _escena_del_paquete(proyecto: str, base: str | None = None) -> dict:
+    carpeta = base or HGF_PAQUETES
+    ruta = os.path.join(carpeta, proyecto, "02 Escenas", "escenas.json")
+    datos = _leer_json(ruta, {})
+    escenas = datos.get("escenas") if isinstance(datos, dict) else []
+    return escenas[0] if escenas and isinstance(escenas[0], dict) else {}
+
+
+def _cotizar_higgsfield(orden: list, cli: str = "higgsfield", lanzar=None):
+    """`generate cost` con los MISMOS argumentos que `create`; nunca lanza create."""
+    import subprocess
+    argv = HB.orden_cotizar([cli] + list(orden[1:]))
+    ejecutar = lanzar or (lambda a: subprocess.run(a, capture_output=True, text=True,
+                                                    stdin=subprocess.DEVNULL, timeout=30))
+    try:
+        resultado = ejecutar(argv)
+    except (OSError, subprocess.SubprocessError):
+        return None, argv
+    if getattr(resultado, "returncode", 1) != 0:
+        return None, argv
+    return HB.creditos_de_salida(getattr(resultado, "stdout", "") or ""), argv
+
+
+def _propuesta_sin_gasto(pid: str, fecha: str, proyecto: str, etapa: str,
+                         nombre: str, motivo: str) -> dict:
+    """Paso del flujo §4 que no gasta: se hace antes de pedir créditos."""
+    return {"id": pid, "proyecto": proyecto,
+            "pieza": "%s · etapa %s · %s" % (proyecto, etapa, nombre),
+            "modelo": HGF_PROMESA_SIN_GASTO, "comando": [], "tomas": 1,
+            "creditos_estimados": 0, "motivo": motivo, "estado": "pendiente",
+            "fecha": fecha, "gasta": False, "siguiente_etapa": str(etapa)}
+
+
+def _sustituir_viejas_higgsfield(raiz: str, aprobaciones: dict | None = None) -> list:
+    """Las propuestas con sintaxis vieja o repetidas pasan a «sustituida» (no se borran)."""
+    propuestas = _leer_propuestas_higgsfield(raiz)
+    aprobaciones = aprobaciones or {}
+    vistas: set[tuple] = set()
+    cambiado = False
+    for propuesta in propuestas:
+        if not isinstance(propuesta, dict):
+            continue
+        pid = str(propuesta.get("id") or "")
+        clave = _clave_orden_higgsfield(propuesta)
+        vieja = str(propuesta.get("estado") or "pendiente") == "pendiente"
+        if vieja and propuesta.get("gasta", True) is not False and (
+                not HB.es_orden_real(propuesta.get("comando")) or clave in vistas):
+            propuesta["estado"] = "sustituida"
+            propuesta["motivo"] = ("%s · sustituida: sintaxis inválida o duplicado; "
+                                   "la nueva orden se cotiza con `generate cost`" %
+                                   propuesta.get("motivo", "")).strip(" ·")
+            propuesta["sustituida_por"] = "HGF1129C"
+            cambiado = True
+        vistas.add(clave)
+        if pid and pid not in aprobaciones:
+            vistas.add(_clave_pieza_higgsfield(propuesta))
+    if cambiado:
+        _guardar_propuestas_higgsfield(raiz, propuestas)
+    return propuestas
+
+
+def _generar_propuestas_higgsfield(raiz: str, fecha: str, ahora=None, *, cli: str = "higgsfield",
+                                   lanzar=None, paquetes_base: str | None = None,
+                                   proyectos=None) -> list:
+    """Hasta 2 propuestas al día: gasto cotizado y con el paquete aprobado, o el
+    siguiente paso del flujo §4 sin gasto. Solo para hoy en CDMX (inyectable)."""
     hoy = _fecha_cdmx(ahora) if ahora else _fecha_cdmx(None)
     if fecha != hoy:
         return []
 
-    existentes = _leer_propuestas_higgsfield(raiz)
-    ids_existentes = {str(p.get("id")) for p in existentes}
-    # (SES1122C) Una pieza que ya espera aprobación no se vuelve a proponer: la
-    # lista de Maggasukha no crece con la misma pieza cada día.
     aprobaciones = _leer_aprobaciones_higgsfield(raiz)
-    pendientes = {_clave_pieza_higgsfield(p) for p in existentes
-                  if str(p.get("id")) not in aprobaciones}
-
-    plantillas = [
-        {
-            "proyecto": "sistema-diseno",
-            "pieza": "referencia de marca animada",
-            "modelo": "seedance-2.0",
-            "comando": ["higgsfield", "generate", "seedance_2_0", "--duration", "5", "--prompt", "Brand reference animation with golden ratio geometry"],
-            "tomas": 1,
-            "creditos_estimados": 12,
-            "motivo": "Actualizar referencias visuales del sistema de diseño con geometría áurea",
-        },
-        {
-            "proyecto": "recorrido-os",
-            "pieza": "walkthrough de Nexus",
-            "modelo": "seedance-2.0",
-            "comando": ["higgsfield", "generate", "seedance_2_0", "--duration", "10", "--prompt", "StarSeed OS Nexus walkthrough crystal liquid interface"],
-            "tomas": 2,
-            "creditos_estimados": 18,
-            "motivo": "Recorrido real de la interfaz principal del OS",
-        },
-        {
-            "proyecto": "manifiesto",
-            "pieza": "intro del manifiesto",
-            "modelo": "seedance-2.0",
-            "comando": ["higgsfield", "generate", "seedance_2_0", "--duration", "8", "--prompt", "Manifesto opening sequence typography and motion"],
-            "tomas": 1,
-            "creditos_estimados": 15,
-            "motivo": "Apertura tipográfica para el manifiesto de la revolución del diseño",
-        },
-        {
-            "proyecto": "fase-semilla",
-            "pieza": "centro social piloto",
-            "modelo": "seedance-2.0",
-            "comando": ["higgsfield", "generate", "seedance_2_0", "--duration", "5", "--prompt", "Seed phase pilot social center organic architecture"],
-            "tomas": 1,
-            "creditos_estimados": 10,
-            "motivo": "Visualización de la fase semilla del centro social piloto",
-        },
-        {
-            "proyecto": "videos-4-5",
-            "pieza": "valor e IA",
-            "modelo": "seedance-2.0",
-            "comando": ["higgsfield", "generate", "seedance_2_0", "--duration", "10", "--prompt", "Value and AI overproduction visual metaphor"],
-            "tomas": 2,
-            "creditos_estimados": 20,
-            "motivo": "Metáfora visual para vídeos 4 y 5 sobre valor e IA",
-        },
-        {
-            "proyecto": "personajes",
-            "pieza": "iconos de personaje",
-            "modelo": "seedance-2.0",
-            "comando": ["higgsfield", "generate", "seedance_2_0", "--duration", "5", "--prompt", "StarSeed character icons animated reveal"],
-            "tomas": 3,
-            "creditos_estimados": 15,
-            "motivo": "Revelación animada de los personajes icono de StarSeed",
-        },
-        {
-            "proyecto": "redes",
-            "pieza": "shorts y reels",
-            "modelo": "seedance-2.0",
-            "comando": ["higgsfield", "generate", "seedance_2_0", "--duration", "5", "--prompt", "Vertical short format for social networks"],
-            "tomas": 4,
-            "creditos_estimados": 16,
-            "motivo": "Formato vertical para shorts, reels y carruseles",
-        },
-    ]
+    existentes = _sustituir_viejas_higgsfield(raiz, aprobaciones)
+    ids_existentes = {str(p.get("id")) for p in existentes}
+    # No repetir lo ya propuesto, aprobado ni rechazado (por pieza y por orden).
+    vistas = {_clave_pieza_higgsfield(p) for p in existentes}
+    vistas.update(_clave_orden_higgsfield(p) for p in existentes)
+    orden_proyectos = list(proyectos or HGF_PROYECTOS_OFICIALES)
+    piezas = {
+        "sistema-diseno": ("plano final del sistema de diseño",
+                           "Geometría áurea en cristal líquido, paleta Trinity, sin símbolo"),
+        "recorrido-os": ("plano final del recorrido OS",
+                         "Recorrido de Nexus en interfaz real, sin logotipo"),
+        "paz": ("plano final de paz", "Vesica piscis y flor de la vida sobre noche"),
+        "manifiesto": ("plano final del manifiesto", "Apertura tipográfica con oro brunido"),
+        "fase-semilla": ("plano final de la fase semilla", "Arquitectura orgánica y materia viva"),
+        "videos-4-5": ("plano final de valor e IA", "Metáfora visual señal frente a ruido"),
+        "personajes": ("plano final de personajes", "Orbe de cristal líquido, sin marca"),
+        "redes": ("plano final para redes", "Vertical 9:16 con gancho en tres segundos"),
+    }
 
     n = 1
     nuevas = []
-    for plantilla in plantillas:
+    for proyecto in orden_proyectos:
         if len(nuevas) >= HGF_MAX_PROPUESTAS_DIA:
             break
-        pid = _generar_id_higgsfield(fecha, n)
-        if pid in ids_existentes:
+        ids = [_generar_id_higgsfield(fecha, n + salto) for salto in range(len(orden_proyectos) + 1)]
+        pid = next((i for i in ids if i not in ids_existentes), None)
+        if not pid:
             n += 1
             continue
-        if _clave_pieza_higgsfield(plantilla) in pendientes:
+        ids_existentes.add(pid)
+        paquete = _leer_paquete_proyecto(raiz, proyecto, paquetes_base)
+        abre_gasto, faltante = HB.puerta_paquete(paquete)
+        etiqueta, prompt = piezas.get(proyecto, ("plano final", "Plano visual de StarSeed"))
+        motivo = "Pieza de producción aprobada; modelo y coste elegidos por plano"
+        if not abre_gasto:
+            numero, nombre = HB.siguiente_paso(paquete)
+            propuesta = _propuesta_sin_gasto(
+                pid, fecha, proyecto, numero, nombre,
+                "El paquete no tiene aprobadas las etapas 1-5 (falta %s); siguiente paso sin gasto" %
+                (faltante or numero))
+        else:
+            escena = _escena_del_paquete(proyecto, paquetes_base)
+            plan = HB.modelo_para_plano(escena)
+            if plan["job_type"] == HB.JOB_FINAL and not plan["imagen"]:
+                numero, nombre = HB.siguiente_paso(paquete)
+                propuesta = _propuesta_sin_gasto(
+                    pid, fecha, proyecto, numero, nombre,
+                    "Falta el fotograma de Blender para el plano final; no se propone gasto")
+            else:
+                orden = HB.orden_generar(plan, prompt)
+                creditos, argv = _cotizar_higgsfield(orden, cli=cli, lanzar=lanzar)
+                if creditos is None or creditos <= 0:
+                    numero, nombre = HB.siguiente_paso(paquete)
+                    propuesta = _propuesta_sin_gasto(
+                        pid, fecha, proyecto, numero, nombre,
+                        "`generate cost` no devolvió créditos para %s; sin cotización no se propone gasto" %
+                        argv[3] if len(argv) > 3 else "la orden")
+                else:
+                    propuesta = {"id": pid, "proyecto": proyecto, "pieza": etiqueta,
+                                 "modelo": plan["job_type"], "comando": [cli] + orden[1:],
+                                 "tomas": 1, "creditos_estimados": creditos,
+                                 "motivo": ("%s · %s" % (motivo, plan["motivo"])).strip(" ·"),
+                                 "estado": "pendiente", "fecha": fecha, "gasta": True,
+                                 "resolucion": plan["resolucion"], "duracion_s": plan["duracion"]}
+        if _clave_pieza_higgsfield(propuesta) in vistas or _clave_orden_higgsfield(propuesta) in vistas:
             n += 1
             continue
-        propuesta = dict(plantilla)
-        propuesta["id"] = pid
-        propuesta["estado"] = "pendiente"
-        propuesta["fecha"] = fecha
+        vistas.add(_clave_pieza_higgsfield(propuesta))
+        vistas.add(_clave_orden_higgsfield(propuesta))
         nuevas.append(propuesta)
         n += 1
 
@@ -428,14 +487,23 @@ def _seccion_higgsfield(propuestas: list) -> str:
         return ""
     lineas = ["", "## Producción con Higgsfield", ""]
     for p in propuestas:
-        lineas.append("### %s · %s" % (p["proyecto"], p["pieza"]))
+        titulo = (p["pieza"] if str(p["pieza"]).startswith(str(p["proyecto"]))
+                  else "%s · %s" % (p["proyecto"], p["pieza"]))
+        lineas.append("### %s" % titulo)
         lineas.append("")
+        gasta = p.get("gasta", True)
+        lineas.append("- **ID:** %s" % p["id"])
         lineas.append("- **Modelo:** %s" % p["modelo"])
-        lineas.append("- **Tomas:** %d" % p["tomas"])
-        lineas.append("- **Créditos estimados:** %d" % p["creditos_estimados"])
+        lineas.append("- **Tomas:** %d" % p.get("tomas", 1))
+        lineas.append("- **Créditos cotizados:** %s" % p["creditos_estimados"])
         lineas.append("- **Motivo:** %s" % p["motivo"])
-        lineas.append("- **Estado:** REQUIERE APROBACIÓN")
-        lineas.append("- **Comando para aprobar:** `/higgsfield aprobar %s`" % p["id"])
+        if gasta:
+            lineas.append("- **Comando exacto:** `%s`" % " ".join(str(x) for x in p["comando"]))
+            lineas.append("- **Estado:** REQUIERE APROBACIÓN (gasto cotizado)")
+            lineas.append("- **Comando para aprobar:** `/higgsfield aprobar %s`" % p["id"])
+        else:
+            lineas.append("- **Estado:** REQUIERE APROBACIÓN · SIN GASTO (siguiente etapa del paquete)")
+            lineas.append("- **Comando para aprobar el paso (sin gasto):** `/higgsfield aprobar %s`" % p["id"])
         lineas.append("")
     return "\n".join(lineas)
 

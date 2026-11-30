@@ -15,7 +15,9 @@ Aprendizaje: guarda en ~/.starseed/produccion/higgsfield/biblioteca.json cada pr
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -424,6 +426,135 @@ def obtener_coste_catalogo(pieza: PiezaVideo, modelo: str | None = None) -> int:
     """
     # Fallback a estimación local
     return estimar_creditos(pieza)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
+# ÓRDENES REALES, COTIZACIÓN Y PUERTA DEL PAQUETE (HGF1129C · §4)
+# ──────────────────────────────────────────────────────────────────────────────
+
+JOB_FINAL = "magi_2"
+JOB_BORRADOR = "seedance_2_0_mini"
+RES_FINAL = "1080p"
+RES_BORRADOR = "720p"
+ETAPAS_FLUJO = {
+    "1": "Guion profesional",
+    "2": "Storyboard",
+    "3": "Plan de escenas",
+    "4": "Bocetos en Blender local",
+    "5": "Referencias y assets",
+    "6": "Aprobación",
+    "7": "Higgsfield",
+    "8": "Montaje",
+}
+
+
+def modelo_para_plano(escena: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Según §4: final MAGI-2 1080p desde el fotograma de Blender; borrador
+    720p barato solo si el plano lo pide; premium solo con motivo escrito."""
+    datos = escena or {}
+    duracion = int(datos.get("duracion_s") or 5)
+    fotograma = str(datos.get("fotograma_inicio") or "")
+    motivo = ""
+    if datos.get("borrador") or datos.get("movimiento_dudoso"):
+        return {"job_type": JOB_BORRADOR, "modelo": "Seedance 2.0 Mini",
+                "resolucion": RES_BORRADOR, "duracion": max(4, min(10, duracion)),
+                "imagen": "", "motivo": "Borrador de movimiento dudoso antes del plano final"}
+    premium = str(datos.get("modelo_premium") or "")
+    if premium and datos.get("motivo_premium"):
+        motivo = str(datos["motivo_premium"])
+        return {"job_type": premium, "modelo": premium, "resolucion": RES_FINAL,
+                "duracion": max(4, min(10, duracion)), "imagen": fotograma, "motivo": motivo}
+    return {"job_type": JOB_FINAL, "modelo": "MAGI-2", "resolucion": RES_FINAL,
+            "duracion": max(4, min(30, duracion)), "imagen": fotograma, "motivo": motivo}
+
+
+def orden_generar(plan: dict[str, Any], prompt: str) -> list[str]:
+    """Sintaxis real de la CLI 1.2.2 (nunca la orden vieja `generate <modelo>`)."""
+    orden = ["higgsfield", "generate", "create", str(plan["job_type"]),
+             "--prompt", " ".join(str(prompt).split()),
+             "--duration", str(plan["duracion"]),
+             "--resolution", str(plan["resolucion"])]
+    if plan.get("imagen"):
+        orden += ["--image", str(plan["imagen"])]
+    return orden
+
+
+def orden_cotizar(orden: list[str]) -> list[str]:
+    """La misma orden, con `cost` en vez de `create`; cotizar no gasta."""
+    salida = [str(x) for x in orden]
+    if len(salida) > 3 and salida[1:3] == ["generate", "create"]:
+        salida[2] = "cost"
+    return salida
+
+
+def es_orden_real(orden: Any) -> bool:
+    partes = [str(x) for x in (orden or [])] if isinstance(orden, (list, tuple)) else []
+    if len(partes) < 9 or partes[:3] != ["higgsfield", "generate", "create"]:
+        return False
+    return "--prompt" in partes and "--duration" in partes and bool(partes[3])
+
+
+def creditos_de_salida(salida: Any) -> float | None:
+    """Lee los créditos de `generate cost` (JSON o texto); None si no cotizó."""
+    texto = str(salida or "").strip()
+    if not texto:
+        return None
+    try:
+        dato = json.loads(texto)
+        if isinstance(dato, dict):
+            for clave in ("credits", "creditos", "creditos_estimados", "costo", "cost"):
+                if dato.get(clave) is not None:
+                    return float(dato[clave])
+            for valor in dato.values():
+                if isinstance(valor, dict):
+                    for clave in ("credits", "creditos", "costo", "cost"):
+                        if valor.get(clave) is not None:
+                            return float(valor[clave])
+        elif isinstance(dato, (int, float)):
+            return float(dato)
+    except (ValueError, TypeError):
+        pass
+    coincidencia = re.search(
+        r"(?:cr[eé]ditos?|credits?|coste|costo|cost)\D{0,12}(\d+(?:[.,]\d+)?)", texto, re.I)
+    if coincidencia:
+        return float(coincidencia.group(1).replace(",", "."))
+    if re.fullmatch(r"\d+(?:[.,]\d+)?", texto):
+        return float(texto.replace(",", "."))
+    return None
+
+
+def _argv(comando: Any) -> list[str]:
+    if isinstance(comando, (list, tuple)):
+        return [str(x) for x in comando]
+    return [str(x) for x in str(comando or "").split()]
+
+
+def clave_propuesta(propuesta: dict[str, Any]) -> tuple[str, str, str]:
+    """Identidad de una pieza: proyecto + pieza + sha256 de la orden exacta."""
+    datos = propuesta or {}
+    crudo = json.dumps(_argv(datos.get("comando")), ensure_ascii=False,
+                       separators=(",", ":"))
+    sha = hashlib.sha256(crudo.encode("utf-8")).hexdigest()
+    return (str(datos.get("proyecto") or ""),
+            " ".join(str(datos.get("pieza") or "").split()), sha)
+
+
+def puerta_paquete(paquete: dict[str, Any] | None) -> tuple[bool, str | None]:
+    """Solo se propone gasto con las etapas 1-5 aprobadas por Maggasukha."""
+    etapas = (paquete or {}).get("etapas") or {}
+    for numero in ("1", "2", "3", "4", "5"):
+        if (etapas.get(numero) or {}).get("estado") != "aprobado":
+            return False, numero
+    return True, None
+
+
+def siguiente_paso(paquete: dict[str, Any] | None) -> tuple[str, str]:
+    """Primera etapa sin aprobar: el paso que se propone sin gastar."""
+    etapas = (paquete or {}).get("etapas") or {}
+    for numero, nombre in ETAPAS_FLUJO.items():
+        if (etapas.get(numero) or {}).get("estado") != "aprobado":
+            return numero, nombre
+    return "7", ETAPAS_FLUJO["7"]
 
 
 # ──────────────────────────────────────────────────────────────────────────────

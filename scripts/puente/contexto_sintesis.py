@@ -11,6 +11,8 @@ import re
 from datetime import datetime, timedelta
 from typing import Any, Callable, Optional
 
+import higgsfield_brief as HB
+
 # ────────────────────────────── constantes ──────────────────────────────
 AGENTES_SINTESIS = ("contactos", "noticias", "referencias", "actividad", "ideas", "guiones", "youtube")
 RUTAS_BASE = {
@@ -206,13 +208,23 @@ def _alcance_propuestas_dia(raiz: str, fecha: str, leer_json: Optional[Callable]
 
 
 def _produccion_higgsfield(raiz: str, leer_json: Optional[Callable] = None) -> list[dict]:
-    """Proyectos de Higgsfield y sus propuestas."""
+    """Propuestas vigentes: nada de sustituidas, rechazadas ni órdenes inválidas."""
     leer_json = leer_json or _leer_json
     ruta = os.path.join(raiz, RUTAS_BASE["produccion_higgsfield"], "propuestas.json")
     data = leer_json(ruta)
     if not data:
         return []
-    return data if isinstance(data, list) else data.get("propuestas", [])
+    lista = data if isinstance(data, list) else data.get("propuestas", [])
+    if not isinstance(lista, list):
+        return []
+    fuera = []
+    for propuesta in lista:
+        if not isinstance(propuesta, dict) or propuesta.get("estado") in ("sustituida", "rechazada"):
+            continue
+        if propuesta.get("gasta", True) is not False and not HB.es_orden_real(propuesta.get("comando")):
+            continue
+        fuera.append(propuesta)
+    return fuera
 
 
 def _produccion_encargos(raiz: str, leer_json: Optional[Callable] = None) -> dict:
