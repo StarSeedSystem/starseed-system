@@ -21,6 +21,7 @@ import type { Args, Nivel } from "./niveles";
 import { abrirRespuesta, esRespuestaSellada, sellarOrden, sellarRespuesta } from "./sellado"; // ORD1114Q
 import { alPararNativo, puenteNativoControl, capacidadesNativas, type CapacidadesNativas } from "./nativo"; // ORD1114Q
 import { RegistroSesiones, registroGlobal, type MandarSesion, type SesionSaliente } from "./registro-sesiones"; // CTL1117A
+import { MOTIVOS_TERMINALES } from "./palabras"; // CTL1129R
 import { puenteNativo } from "@/lib/nativa/puente"; // CTL1119F
 
 export const CLAVE_PERMISO = "starseed.control-neuronas.v1";
@@ -50,6 +51,36 @@ export function accionTrasLatido(motivo: string | null | undefined): AccionLatid
         return "detener";
     }
     return "seguir";
+}
+
+/** CTL1129R: a quién hay que contestar. Basta una identidad que algún enlace alcance (ver `DestinoTransporte`). */
+export interface RumboRespuesta {
+    syncDeviceId?: string;
+    neuronDeviceId?: string;
+}
+
+/**
+ * CTL1129R: el camino de VUELTA de una respuesta de control. Primero se vuelve por donde vino (el aparato que mandó,
+ * por su id de sincronización del sobre); si el origen no lo trae, por la neurona fijada por el dueño y, en
+ * «presentarse», por la neurona que el propio aparato declara dentro de lo firmado. Null solo si no hay ni una cosa
+ * ni la otra.
+ *
+ * Este era el defecto real: para un rechazo «no-autorizado» el aparato controlado no tiene todavía al controlador en
+ * sus listas, así que solo conocía el rumbo por el sobre; sin él la respuesta no salía y quien pidió el control se
+ * quedaba en «sin-respuesta» (como si el otro estuviera apagado). Pura: sin red ni reloj.
+ */
+export function rumboDeRespuesta(
+    origen: { syncDeviceId?: string } | null | undefined,
+    controlador: { neurona?: string } | null | undefined,
+    orden: { nombre?: string; args?: Record<string, unknown> } | null | undefined,
+): RumboRespuesta | null {
+    const sync = typeof origen?.syncDeviceId === "string" ? origen.syncDeviceId.trim() : "";
+    if (sync) return { syncDeviceId: sync };
+    const neurona = typeof controlador?.neurona === "string" ? controlador.neurona.trim() : "";
+    if (neurona) return { neuronDeviceId: neurona };
+    const declarada = orden?.args?.neurona;
+    if (orden?.nombre === "presentarse" && typeof declarada === "string" && declarada.trim()) return { neuronDeviceId: declarada.trim() };
+    return null;
 }
 
 // ── permiso guardado en ESTE aparato ─────────────────────────────────────────────────────────
