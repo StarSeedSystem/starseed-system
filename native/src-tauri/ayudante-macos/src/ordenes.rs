@@ -6,7 +6,6 @@ use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::Command;
 use tokio::time::timeout;
-use tracing::{error, info, warn};
 
 /// Órdenes que acepta el ayudante (coincide con `ayudante_macos_logica.rs::OrdenAyudante`).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

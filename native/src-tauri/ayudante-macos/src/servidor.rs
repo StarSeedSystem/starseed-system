@@ -1,6 +1,5 @@
 //! Estado del servidor del ayudante.
 
-use std::collections::HashMap;
 use std::sync::RwLock;
 
 /// Estado compartido del servidor del ayudante.

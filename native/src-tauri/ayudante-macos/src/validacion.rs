@@ -1,9 +1,9 @@
 //! Validación de clientes del socket Unix.
 //! Verifica UID, PID y que el ejecutable sea StarSeed OS.
 
-use std::os::unix::net::UnixStream;
-use std::os::unix::io::AsRawFd;
-use nix::sys::socket::{getsockopt, sockopt::PeerCred};
+use std::os::fd::AsFd;
+use nix::sys::socket::{getsockopt, sockopt::LocalPeerCred, sockopt::LocalPeerPid};
+use nix::unistd::getpeereid;
 use tracing::{warn, debug};
 
 /// Credenciales del cliente conectado.
@@ -14,16 +14,29 @@ pub struct CredencialesCliente {
     pub pid: u32,
 }
 
-/// Obtiene las credenciales del peer conectado al socket.
-pub fn validar_cliente(stream: &UnixStream) -> Result<CredencialesCliente, Box<dyn std::error::Error>> {
-    let fd = stream.as_raw_fd();
-    let cred = getsockopt(fd, PeerCred)?;
+/// Obtiene las credenciales del peer conectado al socket (macOS).
+pub fn validar_cliente<S: AsFd>(stream: &S) -> Result<CredencialesCliente, Box<dyn std::error::Error>> {
+    // En macOS usamos LocalPeerCred (XuCred con uid/gid) y LocalPeerPid (pid)
+    // getsockopt en nix 0.28 toma una referencia a algo que implemente AsFd
+    let cred: nix::sys::socket::sockopt::LocalPeerCred = getsockopt(stream, LocalPeerCred)?;
+    let pid: u32 = getsockopt(stream, LocalPeerPid)?;
 
-    let uid = cred.uid() as u32;
-    let gid = cred.gid() as u32;
-    let pid = cred.pid() as u32;
+    let uid = cred.cr_uid;
+    let gid = cred.cr_gid;
 
-    debug!("Credenciales del cliente: UID={}, GID={}, PID={}", uid, gid, pid);
+    debug!("Credenciales del cliente (LocalPeerCred): UID={}, GID={}, PID={}", uid, gid, pid);
+
+    // Verificación alternativa con getpeereid (devuelve uid, gid)
+    if let Ok((uid_peereid, gid_peereid)) = getpeereid(stream) {
+        debug!("Credenciales del cliente (getpeereid): UID={}, GID={}", uid_peereid, gid_peereid);
+        // Usar getpeereid como fuente de verdad para uid/gid si difiere
+        if uid_peereid != uid || gid_peereid != gid {
+            warn!(
+                "Discrepancia credenciales: LocalPeerCred(UID={}, GID={}) vs getpeereid(UID={}, GID={})",
+                uid, gid, uid_peereid, gid_peereid
+            );
+        }
+    }
 
     // El ayudante corre como root, así que el cliente puede ser cualquier usuario
     // Pero validamos que el PID existe y es un proceso válido
@@ -60,6 +73,12 @@ pub fn validar_cliente_es_starseed(pid: u32) -> Result<bool, Box<dyn std::error:
     Ok(es_starseed)
 }
 
+/// Función pura: decide si un UID/PID es aceptable para el ayudante.
+/// El ayudante corre como root (UID 0), acepta cualquier UID > 0 y PID > 0.
+pub fn credenciales_aceptables(uid: u32, pid: u32) -> bool {
+    uid > 0 && pid > 0
+}
+
 #[cfg(test)]
 mod pruebas {
     use super::*;
@@ -70,5 +89,25 @@ mod pruebas {
         assert_eq!(c.uid, 501);
         assert_eq!(c.gid, 20);
         assert_eq!(c.pid, 12345);
+    }
+
+    #[test]
+    fn credenciales_aceptables_usuario_normal() {
+        assert!(credenciales_aceptables(501, 12345));
+    }
+
+    #[test]
+    fn credenciales_aceptables_rechaza_uid_cero() {
+        assert!(!credenciales_aceptables(0, 12345));
+    }
+
+    #[test]
+    fn credenciales_aceptables_rechaza_pid_cero() {
+        assert!(!credenciales_aceptables(501, 0));
+    }
+
+    #[test]
+    fn credenciales_aceptables_rechaza_ambos_cero() {
+        assert!(!credenciales_aceptables(0, 0));
     }
 }

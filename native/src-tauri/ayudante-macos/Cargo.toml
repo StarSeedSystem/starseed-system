@@ -13,7 +13,7 @@ name = "ayudante"
 path = "src/main.rs"
 
 [dependencies]
-tokio = { version = "1.40", features = ["rt", "net", "io-std", "signal", "time", "macros", "io-util"] }
+tokio = { version = "1.40", features = ["rt", "net", "io-std", "signal", "time", "macros", "io-util", "process"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 tracing = "0.1"

@@ -7,4 +7,4 @@ pub mod validacion;
 
 pub use ordenes::{OrdenAyudante, EjecutarResultado};
 pub use servidor::ServidorAyudante;
-pub use validacion::{CredencialesCliente, validar_cliente};
+pub use validacion::{CredencialesCliente, validar_cliente, credenciales_aceptables};
