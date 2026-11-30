@@ -18,7 +18,7 @@ publican.
   python3 scripts/puente/archivar_worktrees.py            # solo cuenta (no toca nada)
   python3 scripts/puente/archivar_worktrees.py --aplicar  # archiva y poda
 """
-import datetime, fcntl, json, os, re, subprocess, sys
+import datetime, fcntl, hashlib, json, os, re, shutil, subprocess, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import higiene_worktrees as H  # noqa: E402
@@ -26,6 +26,7 @@ import higiene_worktrees as H  # noqa: E402
 RAIZ = os.environ.get("STARSEED_ROOT") or os.path.expanduser("~/Documents/starseed-os-main")
 WT = os.environ.get("STARSEED_WT") or os.path.join(os.path.dirname(RAIZ), "starseed-wt")
 AUTOR = ["-c", "user.name=Maggasukha Bordón Garrigós", "-c", "user.email=alexbordongarrigos@gmail.com"]
+CUARENTENA = os.path.expanduser("~/.starseed/cuarentena")
 
 
 def git(ruta, *args, timeout=60):
@@ -130,6 +131,54 @@ def tamano_mb(ruta):
         return 0
 
 
+def solo_mensajes(entradas, tiene_git):
+    """PURA (SUP1130B): carpeta sin .git cuyo único contenido es el mensaje del director.
+
+    `.DS_Store` no cuenta. Una carpeta vacía, con `.git` o con cualquier otro archivo da False."""
+    if tiene_git:
+        return False
+    limpias = sorted(e for e in entradas if e != ".DS_Store")
+    return limpias == ["MENSAJES-DEL-DIRECTOR.md"]
+
+
+def _sha256(ruta):
+    h = hashlib.sha256()
+    with open(ruta, "rb") as f:
+        for bloque in iter(lambda: f.read(65536), b""):
+            h.update(bloque)
+    return h.hexdigest()
+
+
+def apartar_solo_mensajes(ruta, tarea, hoy, destino_base=None):
+    """(SUP1130B) Copia y verifica el mensaje, y SOLO entonces mueve la carpeta a cuarentena.
+
+    Destino: `<destino_base>/<hoy>-wt-sin-git/<tarea>` (o `<tarea>-2`, `<tarea>-3`… si ya existe).
+    Nunca borra: si la copia no coincide o hay error de E/S, devuelve None y la original se queda."""
+    base = destino_base or CUARENTENA
+    raiz_destino = os.path.join(base, "%s-wt-sin-git" % hoy)
+    destino = os.path.join(raiz_destino, tarea)
+    n = 2
+    while os.path.exists(destino):
+        destino = os.path.join(raiz_destino, "%s-%d" % (tarea, n))
+        n += 1
+    origen = os.path.join(ruta, "MENSAJES-DEL-DIRECTOR.md")
+    copia = os.path.join(destino, "copia", "MENSAJES-DEL-DIRECTOR.md")
+    try:
+        os.makedirs(os.path.dirname(copia))
+        shutil.copy2(origen, copia)
+        sha = _sha256(origen)
+        if _sha256(copia) != sha:
+            return None
+        shutil.move(ruta, os.path.join(destino, "carpeta-original"))
+        with open(os.path.join(destino, "MANIFIESTO.json"), "w", encoding="utf-8") as f:
+            json.dump({"origen": ruta, "sha256": sha, "cuando": hoy,
+                       "motivo": "carpeta sin .git con solo MENSAJES-DEL-DIRECTOR.md"},
+                      f, ensure_ascii=False, indent=2)
+    except OSError:
+        return None
+    return destino
+
+
 #: (DIR1126F, 26-11) Estados en los que ningún agente de ESTA Mac usa ya el worktree: la tarea
 #: vuelve a crear el suyo si la retoma, y su rama `ola/<tarea>` no se toca. Medido el 26-11: cada
 #: intento fallido vuelve a «pendiente» y el orquestador conserva su worktree (~170 MB,
@@ -227,6 +276,18 @@ def liberar_no_vivas(min_edad_s=600, decir=print, solo=None, trabajadores=None, 
             return []
         for n in elegidos:
             ruta = os.path.join(WT, n)
+            if not os.path.exists(os.path.join(ruta, ".git")):
+                if solo_mensajes(os.listdir(ruta), False):
+                    destino = apartar_solo_mensajes(ruta, n, hoy)
+                    if destino:
+                        podados.append(n)
+                        decir("apartada %s (sin .git, solo MENSAJES-DEL-DIRECTOR.md) → %s"
+                              % (n, destino))
+                    else:
+                        decir("SE QUEDA   %s (no pude apartarla)" % n)
+                else:
+                    decir("SE QUEDA   %s (sin .git y con más archivos: no es un worktree)" % n)
+                continue
             if sucio(ruta) > 0:
                 ok, rama = archivar(ruta, n, hoy)
                 if not ok:
