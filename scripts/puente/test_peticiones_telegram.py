@@ -1967,3 +1967,65 @@ def test_recuerda_sintesis_con_cada_dia_se_guarda_como_rutina(tmp_path, monkeypa
     assert any("Recibido" in r for r in respuestas)
     assert any("Rutina registrada" in r for r in respuestas)
     assert any("cada día" in r.lower() for r in respuestas)
+
+
+# ── PET1130 · el bot llama Maggasukha, no «Alex», en todo lo que envía a un modelo ──
+
+def test_prompt_sistema_incluye_preferencias_con_el_nombre_primero(tmp_path, monkeypatch):
+    """interpretar manda al modelo las preferencias permanentes, empezando por el nombre."""
+    for k, v in (("DIR", str(tmp_path)),
+                 ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
+                 ("COLA", str(tmp_path / "cola.json"))):
+        monkeypatch.setattr(mod, k, v)
+    escribir_json(mod.PREFERENCIAS, {
+        "tono": "formal",
+        "nombre_maggasukha": "Se le llama Maggasukha; nunca «Alex»",
+    })
+    vistos = []
+
+    def mock_llm(mensajes, max_tokens=600):
+        vistos.append(mensajes)
+        return json.dumps({"tipo": "respuesta", "artefactos": [], "fuente": "cuaderno",
+                           "resumen": ""}), "fake"
+
+    monkeypatch.setattr(mod, "llm", mock_llm)
+    mod.interpretar("¿cómo va todo?", excluir_id=None)
+    sistema = vistos[-1][0]["content"]
+    assert "Preferencias permanentes" in sistema
+    assert "Maggasukha" in sistema
+    assert sistema.index("nombre_maggasukha") < sistema.index("tono:")
+
+
+def test_responder_envia_maggasukha_aunque_el_modelo_diga_alex(tmp_path, monkeypatch):
+    """Un modelo falso que responde «Hola Alex» → por Telegram sale «Maggasukha»."""
+    for k, v in (("DIR", str(tmp_path)),
+                 ("PREFERENCIAS", str(tmp_path / "preferencias.json")),
+                 ("COLA", str(tmp_path / "cola.json")),
+                 ("CONVERSACION", str(tmp_path / "conversacion.json"))):
+        monkeypatch.setattr(mod, k, v)
+    escribir_json(mod.PREFERENCIAS, {"nombre_maggasukha": "Se le llama Maggasukha; nunca «Alex»"})
+    escribir_json(mod.COLA, [{"id": 99, "texto": "hola"}])
+    vistos = []
+
+    def mock_llm(mensajes, max_tokens=1500):
+        vistos.append(mensajes)
+        return "¡Hola Alex! Aquí tienes el plan de hoy.", "fake"
+
+    enviados = []
+    monkeypatch.setattr(mod, "llm", mock_llm)
+    monkeypatch.setattr(mod, "tg", lambda metodo, datos=None, timeout=70:
+                        enviados.append(datos["text"]) or {"ok": True})
+    monkeypatch.setattr(mod, "_registrar_mensaje_audiovisual", lambda *a, **k: None)
+    monkeypatch.setattr(mod, "_reflejar_en_mac", lambda *a, **k: None)
+    mod.responder({"id": 99, "texto": "hola"})
+    assert "Maggasukha" in vistos[-1][0]["content"]
+    assert enviados and "Maggasukha" in enviados[0]
+    assert "Alex" not in enviados[0]
+    assert "Alex" not in mod.leer_json(mod.COLA, [])[0]["respuesta"]
+
+
+def test_filtro_nombre_registra_el_caso(capsys):
+    """El filtro final sustituye el saludo y deja constancia en el registro."""
+    assert mod._filtro_nombre("Hola Alex, ¿seguimos?") == "Hola Maggasukha, ¿seguimos?"
+    salida = capsys.readouterr().out
+    assert "PET1130" in salida and "Maggasukha" in salida

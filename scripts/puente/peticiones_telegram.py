@@ -215,6 +215,28 @@ def _guardar_preferencia(clave: str, valor: str) -> None:
     escribir_json(PREFERENCIAS, prefs)
 
 
+def _preferencias_para_sistema() -> str:
+    """PET1130: preferencias permanentes para el prompt de sistema, el nombre primero."""
+    prefs = _leer_preferencias()
+    nombre = ""
+    resto: list[str] = []
+    for clave, valor in prefs.items():
+        if isinstance(valor, (dict, list)):
+            valor = json.dumps(valor, ensure_ascii=False)
+        texto = str(valor or "").strip()
+        if not texto:
+            continue
+        linea = "%s: %s" % (clave, texto)
+        if "nombre" in str(clave).lower() and not nombre:
+            nombre = linea
+        else:
+            resto.append(linea)
+    if not nombre:
+        nombre = "nombre: Maggasukha (nunca «Alex»; su nombre no va en material oficial)"
+    return ("Preferencias permanentes de Maggasukha (cúmplelas siempre):\n- "
+            + "\n- ".join([nombre] + resto))
+
+
 def _leer_rutinas() -> list[dict[str, Any]]:
     """Lee las rutinas desde rutinas.json."""
     return leer_json(RUTINAS, [])
@@ -395,9 +417,19 @@ def tg(metodo: str, datos: dict[str, Any] | None = None, timeout: int = 70) -> d
     return _respuesta_http(lambda: urllib.request.urlopen(url, cuerpo, timeout=timeout))
 
 
+def _filtro_nombre(texto: str) -> str:
+    """PET1130: sustituye «Alex» por «Maggasukha» y deja constancia del caso."""
+    t = str(texto or "")
+    if re.search(r"\bAlex\b", t):
+        veces = len(re.findall(r"\bAlex\b", t))
+        log("PET1130: nombre «Alex» sustituido por «Maggasukha» (%d vez/veces)" % veces)
+        t = re.sub(r"\bAlex\b", "Maggasukha", t)
+    return t
+
+
 def _para_telegram(texto: str) -> str:
     """DIS1126A: nombre correcto (Maggasukha, nunca «Alex») y sin markdown crudo (### , **, * )."""
-    t = re.sub(r"\bAlex\b", "Maggasukha", str(texto or ""))
+    t = _filtro_nombre(texto)
     t = re.sub(r"(?m)^\s{0,3}#{1,6}\s*", "", t)
     t = re.sub(r"\*\*(.+?)\*\*", r"\1", t)
     t = re.sub(r"(?m)^(\s*)[*-]\s+", r"\1• ", t)
@@ -505,7 +537,8 @@ def _historial_conversacion(excluir_id: int | None = None, limite: int = 6) -> l
 def interpretar(texto: str, excluir_id: int | None = None) -> dict[str, Any]:
     reglas = por_reglas(texto)
     historial = _historial_conversacion(excluir_id=excluir_id, limite=4)
-    mensajes_llm = [{"role": "system", "content": INSTRUCCION}, *historial, {"role": "user", "content": texto}]
+    sistema = INSTRUCCION + "\n" + _preferencias_para_sistema()
+    mensajes_llm = [{"role": "system", "content": sistema}, *historial, {"role": "user", "content": texto}]
     crudo, modelo = llm(mensajes_llm, 600)
     plan = None
     m = re.search(r"\{.*\}", crudo or "", re.S)
@@ -968,10 +1001,12 @@ def responder(p: dict[str, Any]) -> None:
         "`/ver <id>`, `/approve <id>`, `/reject <id>` (nada sale al exterior sin aprobación explícita de Maggasukha y huella SHA-256).\n"
         "Responde en español, con memoria de los mensajes anteriores de la conversación, claro, directo y en menos de 1.500 caracteres."
     )
+    sistema = sistema + "\n" + _preferencias_para_sistema()
     historial = _historial_conversacion(excluir_id=p.get("id"), limite=6)
     texto, modelo = llm([{"role": "system", "content": sistema}, *historial, {"role": "user", "content": p["texto"]}])
     if not texto:
         raise RuntimeError("los modelos gratuitos no respondieron")
+    texto = _filtro_nombre(texto)
     actualizar(p["id"], respuesta=texto, modelo=modelo)
     _recordar_pregunta_abierta(texto, p["texto"])
     decir(texto, modelo)
@@ -1189,7 +1224,8 @@ def _generar_con_llm(tipo: str, titulo: str) -> str:
         "data-table": f"Escribe una tabla CSV con los elementos accionables de «{titulo}»: área, acción, responsable, prioridad, estado.",
     }
     prompt = prompts.get(tipo, f"Escribe en español lo esencial de «{titulo}».")
-    texto, _ = llm([{"role": "user", "content": prompt}], 3000)
+    sistema = _preferencias_para_sistema()
+    texto, _ = llm([{"role": "system", "content": sistema}, {"role": "user", "content": prompt}], 3000)
     return f"# {tipo.upper()} - {titulo}\n\n*Generado sin NotebookLM (degradación SES1113A)*\n\n{texto}"
 
 
@@ -1547,6 +1583,7 @@ def _enviar_caso(i: int, casos: list[dict[str, Any]]) -> None:
     c = casos[i]
     sistema = ("Eres «Audiovisual y diseño» de MetaGenesis. Escribe en español para Maggasukha, sin markdown "
                "(sin # ni **), con viñetas «•», el dossier de UN caso: %s. Máximo 1.400 caracteres." % DOSSIER)
+    sistema = sistema + "\n" + _preferencias_para_sistema()
     pedido = "Caso %s · proyecto %s · pieza %s · modelo %s · %s" % (
         c.get("id"), c.get("proyecto"), c.get("pieza"), c.get("modelo"), c.get("motivo", ""))
     cuerpo, modelo = llm([{"role": "system", "content": sistema}, {"role": "user", "content": pedido}], 900)
