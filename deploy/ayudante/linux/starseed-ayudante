@@ -9,22 +9,26 @@ set -euo pipefail
 readonly VERSION="1.0.0"
 readonly ALMACENES_AUTORIZADOS="/etc/starseed/almacenes-autorizados.json"
 
-# Rutas que pueden ser /var/... (instalado) o /tmp/... (desarrollo/sin root)
+# Rutas fijas. Sin respaldo en /tmp: una carpeta que cualquiera escribe no sirve de registro.
+# Solo un usuario SIN privilegios puede apuntarlas a otra carpeta (pruebas); con root se ignoran.
 AYUDANTE_LOG_DIR="/var/log/starseed-ayudante"
-AYUDANTE_LOG_FILE="${AYUDANTE_LOG_DIR}/ordenes.log"
-MODO_COMPLETO_ESTADO="/run/starseed-ayudante/modo-completo.json"
-ULTIMAS_EJECUCIONES="/run/starseed-ayudante/ultimas-ejecuciones"
-
-# Verificar si podemos escribir en los directorios del sistema; si no, usar /tmp
-if ! mkdir -p "${AYUDANTE_LOG_DIR}" /run/starseed-ayudante 2>/dev/null || ! touch "${AYUDANTE_LOG_DIR}/.test_write" 2>/dev/null; then
-    AYUDANTE_LOG_DIR="/tmp/starseed-ayudante"
-    AYUDANTE_LOG_FILE="${AYUDANTE_LOG_DIR}/ordenes.log"
-    MODO_COMPLETO_ESTADO="/tmp/starseed-ayudante/modo-completo.json"
-    ULTIMAS_EJECUCIONES="/tmp/starseed-ayudante/ultimas-ejecuciones"
-    mkdir -p "${AYUDANTE_LOG_DIR}" /tmp/starseed-ayudante
-else
-    rm -f "${AYUDANTE_LOG_DIR}/.test_write" 2>/dev/null
+AYUDANTE_RUN_DIR="/run/starseed-ayudante"
+if [[ ${EUID} -ne 0 ]]; then
+    AYUDANTE_LOG_DIR="${STARSEED_AYUDANTE_LOG_DIR:-${AYUDANTE_LOG_DIR}}"
+    AYUDANTE_RUN_DIR="${STARSEED_AYUDANTE_RUN_DIR:-${AYUDANTE_RUN_DIR}}"
 fi
+AYUDANTE_LOG_FILE="${AYUDANTE_LOG_DIR}/ordenes.log"
+MODO_COMPLETO_ESTADO="${AYUDANTE_RUN_DIR}/modo-completo.json"
+ULTIMAS_EJECUCIONES="${AYUDANTE_RUN_DIR}/ultimas-ejecuciones"
+
+# Códigos de salida propios
+readonly RC_LLAMADOR=77   # quien llama no es el dueño de la sesión de StarSeed OS
+readonly RC_ARGUMENTO=78  # argumento o servicio rechazado por la lista cerrada
+readonly RC_REGISTRO=79   # no se puede escribir el registro: la orden no se ejecuta
+
+ORDEN_ACTUAL=""
+ARGS_ACTUALES=""
+REGISTRADA=0
 
 # ──────────────────────────────────────────────────────────────
 # Utilidades
@@ -37,9 +41,10 @@ log_orden() {
     local codigo="$4"
     local timestamp
     timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+    local usuario="${SUDO_USER:-$(id -un 2>/dev/null || echo desconocido)}"
     local entrada
-    entrada=$(jq -nc --arg t "$timestamp" --arg o "$orden" --arg a "$args" --arg r "$resultado" --arg c "$codigo" \
-        '{timestamp: $t, orden: $o, args: $a, resultado: $r, codigo: ($c|tonumber)}')
+    entrada=$(jq -nc --arg t "$timestamp" --arg u "$usuario" --arg o "$orden" --arg a "$args" --arg r "$resultado" --arg c "$codigo" \
+        '{timestamp: $t, usuario: $u, orden: $o, args: $a, resultado: $r, codigo: ($c|tonumber)}')
     local hash_anterior=""
     if [[ -f "${AYUDANTE_LOG_FILE}" ]]; then
         hash_anterior=$(tail -1 "${AYUDANTE_LOG_FILE}" | jq -r '.hash // ""')
@@ -49,6 +54,38 @@ log_orden() {
     local final
     final=$(jq -nc --argjson e "${entrada}" --arg h "${hash}" '$e + {hash: $h}')
     printf "%s\n" "${final}" >> "${AYUDANTE_LOG_FILE}"
+    REGISTRADA=1
+}
+
+# Cierre 3: sin registro escribible la orden NO se ejecuta (nada de caer a /tmp).
+preparar_registro() {
+    local ok=1
+    (umask 027; mkdir -p "${AYUDANTE_LOG_DIR}" "${AYUDANTE_RUN_DIR}") 2>/dev/null || ok=0
+    if (( ok )); then
+        { : >> "${AYUDANTE_LOG_FILE}"; } 2>/dev/null || ok=0
+    fi
+    if (( ! ok )); then
+        echo "ERROR: no se puede escribir el registro en ${AYUDANTE_LOG_DIR}; la orden no se ejecuta" >&2
+        exit "${RC_REGISTRO}"
+    fi
+}
+
+# Toda orden deja línea, también las que salen con error antes de llegar a su propio registro.
+al_salir() {
+    local rc=$?
+    if (( REGISTRADA == 0 )) && [[ -n "${ORDEN_ACTUAL}" ]]; then
+        local res="fallo"
+        (( rc == 0 )) && res="ok"
+        REGISTRADA=1
+        log_orden "${ORDEN_ACTUAL}" "${ARGS_ACTUALES}" "${res}" "${rc}" 2>/dev/null || true
+    fi
+}
+
+rechazar() {
+    local codigo="$1" motivo="$2"
+    echo "ERROR: ${motivo}" >&2
+    log_orden "${ORDEN_ACTUAL}" "${ARGS_ACTUALES}" "${motivo}" "${codigo}" || true
+    exit "${codigo}"
 }
 
 requiere_root() {
@@ -91,6 +128,83 @@ escribir_json() {
     local contenido="$2"
     mkdir -p "$(dirname "${archivo}")"
     printf "%s" "${contenido}" > "${archivo}"
+}
+
+# ──────────────────────────────────────────────────────────────
+# Cierres de seguridad (TRM1129L): quién llama, listas cerradas, validadores
+# ──────────────────────────────────────────────────────────────
+
+# Cierre 2: identificador de servicio. Solo «starseed-…» con letras, dígitos, guion, punto y @.
+servicio_valido() {
+    local n="${1:-}"
+    [[ ${#n} -le 100 && "${n}" =~ ^starseed-[A-Za-z0-9@.-]+$ ]]
+}
+
+# Cierre 2: verbos en español → verbo de systemctl. Cualquier otro → fallo.
+verbo_systemctl() {
+    case "${1:-}" in
+        iniciar)   echo start ;;
+        parar)     echo stop ;;
+        reiniciar) echo restart ;;
+        estado)    echo status ;;
+        *) return 1 ;;
+    esac
+}
+
+serie_valida() {
+    [[ ${#1} -le 64 && "${1}" =~ ^[A-Za-z0-9._-]+$ ]]
+}
+
+# Cierre 1: dueño de la sesión gráfica de StarSeed OS. Vacío si no se puede decidir
+# (ninguno, o varios usuarios distintos): en la duda se rechaza.
+dueno_sesion() {
+    local candidatos=() pid u
+    while read -r pid; do
+        [[ -n "${pid}" ]] || continue
+        u=$(ps -o user= -p "${pid}" 2>/dev/null | tr -d ' ')
+        [[ -n "${u}" ]] && candidatos+=("${u}")
+    done < <(pgrep -x starseed-native 2>/dev/null || true)
+    if (( ${#candidatos[@]} == 0 )); then
+        local d
+        for d in /home/*/.local/share/app.starseed.os; do
+            [[ -d "${d}" ]] || continue
+            u=$(stat -c %U "${d}" 2>/dev/null || true)
+            [[ -n "${u}" ]] && candidatos+=("${u}")
+        done
+    fi
+    (( ${#candidatos[@]} > 0 )) || return 0
+    local unicos
+    unicos=$(printf "%s\n" "${candidatos[@]}" | sort -u)
+    [[ $(printf "%s\n" "${unicos}" | wc -l) -eq 1 ]] && printf "%s" "${unicos}"
+    return 0
+}
+
+# Con sudo, SUDO_USER y SUDO_UID deben ser el dueño de la sesión. Sin sudo no hay nada que comprobar.
+verificar_llamador() {
+    [[ -n "${SUDO_USER:-}" ]] || return 0
+    local dueno uid_real
+    uid_real=$(id -u "${SUDO_USER}" 2>/dev/null || echo "")
+    if [[ -z "${SUDO_UID:-}" || "${SUDO_UID}" != "${uid_real}" ]]; then
+        rechazar "${RC_LLAMADOR}" "llamador_inconsistente"
+    fi
+    dueno=$(dueno_sesion)
+    if [[ -z "${dueno}" || "${SUDO_USER}" != "${dueno}" ]]; then
+        rechazar "${RC_LLAMADOR}" "llamador_no_es_el_dueno"
+    fi
+}
+
+# Cierre 5: ningún argumento acaba en un intérprete ni lleva saltos de línea.
+argumentos_seguros() {
+    local a
+    for a in "$@"; do
+        if [[ "${a}" == *$'\n'* || "${a}" == *$'\r'* ]]; then
+            return 1
+        fi
+        if [[ "${a}" =~ (^|[/[:space:]])(bash|sh|dash|zsh|ksh|fish|eval|exec|xargs|env|python[0-9.]*|perl|ruby|node)$ ]]; then
+            return 1
+        fi
+    done
+    return 0
 }
 
 # ──────────────────────────────────────────────────────────────
@@ -139,22 +253,28 @@ cmd_almacenes() {
                 log_orden "almacenes formatear" "{\"serie\":\"\"}" "fallo_sin_serie" 1
                 exit 1
             fi
-            local autorizadas
-            autorizadas=$(leer_json "${ALMACENES_AUTORIZADOS}" | jq -r '.series[]?' 2>/dev/null || echo "")
-            if ! grep -qx "${serie}" <<< "${autorizadas}"; then
+            if ! serie_valida "${serie}"; then
+                rechazar "${RC_ARGUMENTO}" "serie_invalida"
+            fi
+            # Cierre 4: comparación EXACTA de cadena (jq), nunca como expresión regular.
+            if ! leer_json "${ALMACENES_AUTORIZADOS}" | jq -e --arg s "${serie}" '(.series // []) | index($s) != null' >/dev/null 2>&1; then
                 echo "ERROR: Serie no autorizada" >&2
-                log_orden "almacenes formatear" "{\"serie\":\"${serie}\"}" "serie_no_autorizada" 1
+                log_orden "almacenes formatear" "$(jq -nc --arg s "${serie}" '{serie: $s}')" "serie_no_autorizada" 1
                 exit 1
             fi
-            local disco
-            disco=$(lsblk -dno NAME,SERIAL | grep "${serie}" | awk '{print $1}')
-            if [[ -z "${disco}" ]]; then
+            local discos disco
+            discos=$(lsblk -dJ -o NAME,SERIAL 2>/dev/null | jq -r --arg s "${serie}" '.blockdevices[]? | select(.serial == $s) | .name' 2>/dev/null || echo "")
+            if [[ -z "${discos}" ]]; then
                 echo "ERROR: Disco no encontrado" >&2
-                log_orden "almacenes formatear" "{\"serie\":\"${serie}\"}" "disco_no_encontrado" 1
+                log_orden "almacenes formatear" "$(jq -nc --arg s "${serie}" '{serie: $s}')" "disco_no_encontrado" 1
                 exit 1
             fi
+            if [[ $(printf "%s\n" "${discos}" | wc -l) -ne 1 || ! "${discos}" =~ ^[A-Za-z0-9]+$ ]]; then
+                rechazar "${RC_ARGUMENTO}" "serie_ambigua_o_nombre_invalido"
+            fi
+            disco="${discos}"
             mkfs.btrfs -f "/dev/${disco}" 2>&1 | tail -5
-            log_orden "almacenes formatear" "{\"serie\":\"${serie}\",\"disco\":\"/dev/${disco}\"}" "ok" 0
+            log_orden "almacenes formatear" "$(jq -nc --arg s "${serie}" --arg d "/dev/${disco}" '{serie: $s, disco: $d}')" "ok" 0
             ;;
         montar)
             requiere_root "almacenes montar" "$*"
@@ -212,9 +332,12 @@ cmd_servicios() {
                 echo "ERROR: nombre de servicio requerido" >&2
                 exit 1
             fi
-            if ! systemctl list-unit-files | grep -q "^${nombre}\.service"; then
+            if ! servicio_valido "${nombre}"; then
+                rechazar "${RC_ARGUMENTO}" "servicio_no_permitido"
+            fi
+            if ! systemctl list-unit-files --type=service --no-legend 2>/dev/null | awk -v n="${nombre}.service" '$1 == n {f=1} END {exit !f}'; then
                 echo "ERROR: Servicio no existe" >&2
-                log_orden "servicios estado" "{\"servicio\":\"${nombre}\"}" "no_existe" 1
+                log_orden "servicios estado" "$(jq -nc --arg s "${nombre}" '{servicio: $s}')" "no_existe" 1
                 exit 1
             fi
             local activo="no"
@@ -234,8 +357,13 @@ cmd_servicios() {
                 echo "ERROR: nombre de servicio requerido" >&2
                 exit 1
             fi
-            systemctl "${sub}" "${nombre}" 2>&1
-            log_orden "servicios ${sub}" "{\"servicio\":\"${nombre}\"}" "ok" 0
+            if ! servicio_valido "${nombre}"; then
+                rechazar "${RC_ARGUMENTO}" "servicio_no_permitido"
+            fi
+            local verbo
+            verbo=$(verbo_systemctl "${sub}") || rechazar "${RC_ARGUMENTO}" "verbo_no_permitido"
+            systemctl "${verbo}" -- "${nombre}" 2>&1
+            log_orden "servicios ${sub}" "$(jq -nc --arg s "${nombre}" '{servicio: $s}')" "ok" 0
             ;;
         *)
             echo "Suborden desconocida: ${sub}" >&2
@@ -267,8 +395,11 @@ cmd_actualizar() {
         buscar)
             local disponible="no"
             local version=""
-            if curl -sf "https://api.starseed-os.vercel.app/v1/version" -o /tmp/starseed_version.json 2>/dev/null; then
-                version=$(jq -r '.version' /tmp/starseed_version.json 2>/dev/null || echo "")
+            local tmp_version
+            tmp_version=$(mktemp)
+            if curl -sf "https://api.starseed-os.vercel.app/v1/version" -o "${tmp_version}" 2>/dev/null; then
+                version=$(jq -r '.version' "${tmp_version}" 2>/dev/null || echo "")
+                if [[ ! "${version}" =~ ^[0-9A-Za-z.+-]{1,40}$ ]]; then version=""; fi
                 local actual
                 actual=$(cat /etc/starseed/version 2>/dev/null || echo "0.0.0")
                 if [[ "${version}" != "${actual}" && -n "${version}" ]]; then
@@ -276,6 +407,7 @@ cmd_actualizar() {
                     echo "${version}" > /var/lib/starseed/actualizacion_disponible
                 fi
             fi
+            rm -f "${tmp_version}"
             jq -nc --arg d "${disponible}" --arg v "${version}" '{disponible: $d, version: $v}'
             log_orden "actualizar buscar" "{}" "ok" 0
             ;;
@@ -318,6 +450,12 @@ cmd_registros() {
                     *) echo "Argumento desconocido: $1" >&2; exit 1 ;;
                 esac
             done
+            if [[ ! "${lineas}" =~ ^[0-9]{1,5}$ ]]; then
+                rechazar "${RC_ARGUMENTO}" "lineas_invalido"
+            fi
+            if [[ -n "${servicio}" ]] && ! servicio_valido "${servicio}"; then
+                rechazar "${RC_ARGUMENTO}" "servicio_no_permitido"
+            fi
             local logs=()
             if [[ -n "${servicio}" ]]; then
                 mapfile -t logs < <(journalctl -u "${servicio}" -n "${lineas}" --no-pager -o cat 2>/dev/null || true)
@@ -332,7 +470,7 @@ cmd_registros() {
             done
             json+="]"
             jq -nc --argjson l "${json}" '{lineas: $l}'
-            log_orden "registros leer" "{\"lineas\":${lineas},\"servicio\":\"${servicio}\"}" "ok" 0
+            log_orden "registros leer" "$(jq -nc --arg l "${lineas}" --arg s "${servicio}" '{lineas: $l, servicio: $s}')" "ok" 0
             ;;
         *)
             echo "Suborden desconocida: ${sub}" >&2
@@ -490,7 +628,13 @@ EJEMPLOS:
     sudo starseed-ayudante modo-completo desactivar
     starseed-ayudante estado
 
+NO DISPONIBLE:
+    terminal-administrador   No existe en Linux: se rechaza siempre.
+
 NOTAS:
+    - Con sudo, solo el dueño de la sesión de StarSeed OS puede llamar al ayudante.
+    - Servicios: solo «starseed-…» y los verbos iniciar|parar|reiniciar|estado.
+    - Sin permiso de escritura en /var/log/starseed-ayudante la orden no se ejecuta.
     - Órdenes que modifican el sistema requieren root (sudo).
     - Modo completo: solo el dueño lo activa en el aparato, con caducidad (1 min - 24 h) y registro encadenado.
     - Todas las órdenes quedan registradas en /var/log/starseed-ayudante/ordenes.log (encadenado por SHA-256).
@@ -509,6 +653,25 @@ main() {
     case "${orden}" in
         --help|-h|ayuda|"")
             mostrar_ayuda
+            return 0
+            ;;
+    esac
+
+    # Desde aquí TODA orden queda registrada (cierre 3) y pasa por las guardas de quien llama (cierre 1)
+    # y de argumentos (cierre 5) antes de tocar nada.
+    ORDEN_ACTUAL="${orden}"
+    ARGS_ACTUALES="$*"
+    preparar_registro
+    trap al_salir EXIT
+    verificar_llamador
+    if ! argumentos_seguros "${orden}" "$@"; then
+        rechazar "${RC_ARGUMENTO}" "argumento_no_permitido"
+    fi
+
+    case "${orden}" in
+        terminal-administrador|terminal_administrador)
+            # Cierre 5: una terminal con privilegios no existe en Linux. Documentado como no disponible.
+            rechazar "${RC_ARGUMENTO}" "terminal_administrador_no_disponible"
             ;;
         almacenes)
             cmd_almacenes "$@"
@@ -539,4 +702,7 @@ main() {
     esac
 }
 
-main "$@"
+# Solo se ejecuta si lo llaman; al hacer «source» (pruebas) quedan las funciones y nada más.
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
+    main "$@"
+fi
