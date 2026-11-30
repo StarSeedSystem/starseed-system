@@ -66,7 +66,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Cambiar dueño a root:root (el proceso ya es root, pero por seguridad)
     #[cfg(target_os = "macos")]
     {
-        let _ = nix::unistd::chown(SOCKET_PATH, nix::unistd::Uid::from_raw(0), nix::unistd::Gid::from_raw(0));
+        let _ = std::os::unix::fs::chown(SOCKET_PATH, Some(0), Some(0));
     }
 
     info!("Socket escuchando en {} con permisos 0600", SOCKET_PATH);
@@ -128,6 +128,10 @@ async fn manejar_conexion(
     stream: tokio::net::UnixStream,
     servidor: Arc<ServidorAyudante>,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    // Validar cliente (UID/PID) antes de separar el stream en lectura/escritura.
+    let peer_cred = validar_cliente(&stream)?;
+    info!("Cliente conectado: UID={}, PID={}", peer_cred.uid, peer_cred.pid);
+
     let (rd, mut wr) = stream.into_split();
     let mut reader = BufReader::new(rd);
     let mut linea = String::new();
@@ -137,10 +141,6 @@ async fn manejar_conexion(
     if bytes_leidos == 0 {
         return Ok(());
     }
-
-    // Validar cliente (UID/PID)
-    let peer_cred = validar_cliente(&stream)?;
-    info!("Cliente conectado: UID={}, PID={}", peer_cred.uid, peer_cred.pid);
 
     // Verificar que el ejecutable del cliente es StarSeed OS
     if !validar_cliente_es_starseed(peer_cred.pid)? {
