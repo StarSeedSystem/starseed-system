@@ -76,12 +76,10 @@ CTX="$(mktemp)"
   python3 "$REPO/scripts/puente/imaginacion_contexto.py" --raiz "$REPO" 2>/dev/null
 } > "$CTX"
 
-# Refrescar el catálogo de modelos gratuitos antes de soñar
-if hermes model --refresh 2>/dev/null; then
-  echo "☁️  Catálogo de modelos actualizado"
-else
-  echo "⚠️  Error al refrescar catálogo de modelos"
-fi
+# Refrescar el catálogo de modelos gratuitos antes de soñar (una vez al día).
+# El refresco va con tope de tiempo y NUNCA tumba al Dream: si la pasarela falla
+# o se cuelga, se sueña igual con el catálogo que haya (auto_refresh_dream.py).
+python3 "$REPO/scripts/puente/auto_refresh_dream.py" --orden "hermes model --refresh" || true
 
 # La MISMA plantilla de propuesta para todos los agentes de Imaginacion (scripts/puente/imaginacion_plantilla.py).
 PLANTILLA="$(python3 "$REPO/scripts/puente/imaginacion_contexto.py" --plantilla linea 2>/dev/null)"
