@@ -171,6 +171,8 @@ de siempre. Detalles y reglas de validación: `architecture/encargos-chats-metag
 - **Claves solo en archivos de entorno** (`~/.hermes/.env`, `~/.starseed/env`). Nunca en el repo,
   ni en documentos, ni en logs, ni en latidos: solo NOMBRES de variable. En `opencode.json`,
   siempre la sintaxis literal `{env:VARIABLE}`.
+- **No ejecutes `npm install/ci/prune` ni añadas dependencias**; si una tarea necesita un paquete
+  nuevo, decláralo en el commit y lo instala la dirección.
 - Nunca `amend`, `rebase` ni `force-push` para cambiar autoría. `git commit -F archivo`, nunca
   `-m` con comillas invertidas.
 - Los `id` de tarea son únicos en todo el histórico **y** entre los archivos de cola vivos: Genesis empareja latido y tarea por `cola|id`, y un id duplicado le hace enseñar «0 en curso».

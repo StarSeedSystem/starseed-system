@@ -11,6 +11,11 @@ import sys
 DIRECTORIO = os.path.dirname(os.path.abspath(__file__))
 if DIRECTORIO not in sys.path:
     sys.path.insert(0, DIRECTORIO)
+ENJAMBRE = os.path.join(DIRECTORIO, "..", "enjambre")
+if ENJAMBRE not in sys.path:
+    sys.path.insert(0, ENJAMBRE)
+# ENT1129A: sanitizar entorno para que NODE_ENV=production no llegue a npm/npx
+import entorno_node as EN  # noqa: E402
 import turno_pesado as TP  # noqa: E402
 
 
@@ -25,8 +30,9 @@ def main() -> int:
     def avisar(segundos):
         print("esperando turno de máquina (%d s): el enjambre está compilando…" % segundos, flush=True)
 
+    env = EN.sanear_env(os.environ)
     with TP.turno(avisar=avisar):
-        return subprocess.call(args)
+        return subprocess.call(args, env=env)
 
 
 if __name__ == "__main__":

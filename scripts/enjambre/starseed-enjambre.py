@@ -9285,6 +9285,13 @@ def ejecutar(t, intento=1):
             )
     # puerta de cableado (2026-09-16): integrado no es aplicado
     _puerta_cableado(tid, t, wt, log, modelo_ok)
+    # ENT1129A: comprobar node_modules antes de las puertas (tsc/vitest)
+    # Los worktrees comparten node_modules por enlace simbólico; si algo ejecutó
+    # `npm install` con NODE_ENV=production, npm poda las devDependencies y
+    # vitest/tsc dejan de existir para todos. Reparar sin red (--offline).
+    reparacion = _entorno_node.reparar(ROOT)
+    if reparacion is not None:
+        evento("aviso", tid, "node_modules reparado: faltaban %s (ok=%s)" % (", ".join(reparacion["faltaban"]), reparacion["ok"]))
     # puerta tsc + reparación
     latir(tid, "tsc", modelo=modelo_ok)
     rc, errs = tsc(wt, log)
