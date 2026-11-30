@@ -500,6 +500,19 @@ remoto** en `os_freno` al 100 % hasta las 00:00 UTC, y alarma de **bucles** (rut
 ruta > 800/h). `scripts/puente/limites_supabase.py` pone los topes del servidor (PostgREST `max_rows`
 1000, límites de Auth y Realtime). Se verifica en el medidor **«Consumo y créditos»** de Genesis.
 
+## 🗂 Historial de la bitácora de eventos: qué pasó antes y cómo consultarlo (HIS1129 · 2026-11-29)
+
+Decisión de Maggasukha: la bitácora de la nube (`relevo_eventos`) se limpia sola a los 7 días, pero antes se guarda una
+copia **resumida** en la Mac y en la Maggabox (capa privada `capas/privadas/historial-eventos`). Sirve para aprender y
+no repetir errores; no para guardar basura. Contrato: `architecture/historial-eventos.md`.
+
+- **Antes de repetir una tarea que ya falló o de diseñar una ola sobre algo que se estancó**, mira:
+  `python3 scripts/puente/historial_eventos.py lecciones --mes AAAA-MM` y
+  `python3 scripts/puente/historial_eventos.py buscar --tipo fallo --texto "…"`.
+- La pasada corre sola una vez al día (la lanza el vigía de consumo). Nunca quita nada de la nube sin copia verificada.
+- Si se acumula basura se sube el listón de las reglas o se retiran partes viejas; retirar partes pide la palabra de
+  Maggasukha. La migración que limpiaba a los 3 días sin copia está descartada (`supabase/migraciones-descartadas/`).
+
 ## 🌐 Navegador de los agentes: extensiones de Claude y de ChatGPT en el Chrome de la fundación (2026-09-08)
 
 En el Chrome de la Mac, con la sesión de **fundacionstarseed@gmail.com**, están instaladas y

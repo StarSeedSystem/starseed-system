@@ -625,8 +625,27 @@ def medir_base(presupuesto_mb, ahora, http=None, cred=None):
             "tablas": tablas, "bus": bus, "cron": cron, "t": _iso(ahora)}
 
 
+def archivar_bus(lanzar=None, toca=None, anotar=None):
+    """(HIS1129) Lanza `historial_eventos.py pasada` si hoy no se hizo ni se intentó hace poco. No espera: tarda
+    minutos. Devuelve "lanzada", "hecha hoy" o "no pude (…)". Nunca lanza una excepción."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import historial_eventos as H
+        if not (toca or H.toca_hoy)():
+            return "hecha hoy"
+        (anotar or H.anotar_intento)()
+        if lanzar is None:
+            import subprocess
+            lanzar = lambda orden: subprocess.Popen(orden, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)  # noqa: E731
+        lanzar([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "historial_eventos.py"), "pasada"])
+        return "lanzada"
+    except Exception as e:  # noqa: BLE001
+        return "no pude (%s)" % type(e).__name__
+
+
 def limpiar_bus(http, cred):
-    """Respaldo sin pg_cron: llama a la función de la migración (si ya está aplicada)."""
+    """(En desuso desde HIS1129: borraba sin copia; la migración que crea la función no se aplica.)
+    Respaldo sin pg_cron: llama a la función de la migración (si ya está aplicada)."""
     if not cred.get("url") or not cred.get("clave"):
         return "sin_credenciales"
     try:
@@ -664,7 +683,7 @@ def _cerrar_ayer(hist, hoy, http, cred):
     return 1
 
 
-def ejecutar(ahora=None, http=None, avisar=None, rutas=None, seco=False, cred=None, jev=None, puerta=None):
+def ejecutar(ahora=None, http=None, avisar=None, rutas=None, seco=False, cred=None, jev=None, puerta=None, archivar=None):
     """Una vuelta completa. Devuelve lo escrito en consumo.json. Nunca lanza."""
     ahora = ahora or dt.datetime.now(dt.timezone.utc)
     red_real = http is None  # (PDA1011) con red simulada (pruebas) no se empuja nada a la puerta
@@ -727,8 +746,13 @@ def ejecutar(ahora=None, http=None, avisar=None, rutas=None, seco=False, cred=No
             elif nueva["nivel"] == "aviso":
                 una_vez("base_aviso", "BASE · Supabase al %d %% de su presupuesto (%s MB de %s MB). Pesa más: %s."
                         % (nueva["mb"] / presup["supabase_base_mb"] * 100, nueva["mb"], miles(presup["supabase_base_mb"]), mayor))
-            if not nueva["cron"] and (nueva["bus"].get("mas_de_2d") or 0) > 0 and not seco:
-                nueva["limpieza"] = limpiar_bus(http, cred)
+            # HIS1129 (29-11, decisión de Maggasukha): la bitácora ya no se borra sin copia. Con eventos de más de 7 días
+            # se lanza la pasada del historial (copia resumida → Maggabox → verificar → borrar), una vez al día y sin
+            # esperarla. Con la red simulada de las pruebas no se lanza nada salvo que se pase `archivar`.
+            if (nueva["bus"].get("mas_de_7d") or 0) > 0 and not seco:
+                lanzador = archivar or (archivar_bus if red_real else None)
+                if lanzador:
+                    nueva["limpieza"] = lanzador()
     if base:
         hist["dias"].setdefault(dia, {})["base_mb"] = base["mb"]
 

@@ -145,6 +145,8 @@ def obtener_destinos() -> Dict[str, str]:
         "desarrollo": "pesado regenerable del enjambre → desarrollo",
         "respaldos": "respaldos y versiones → respaldos",
         "capas_privadas": "capas privadas de la cuenta",
+        # HIS1129: el historial resumido de la bitácora de eventos (lo escribe historial_eventos.py).
+        "historial_eventos": "capas/privadas/historial-eventos · historial resumido de la bitácora de la nube",
         "capas_publicas": "capacidad ofrecida a la malla",
         "nube": "espejo y transferencias a Google Drive",
     }

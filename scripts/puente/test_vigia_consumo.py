@@ -440,16 +440,24 @@ class BaseDeDatos(unittest.TestCase):
         self.assertEqual(d["base"]["nivel"], "ok")
         self.assertFalse(any(a.startswith("BASE") for a in self.avisos))
 
-    def test_sin_cron_el_vigia_limpia_y_con_cron_no(self):
-        sin = BaseFalsa(dia=dia_con(10))
-        self.assertEqual(self.vuelta("2026-11-29T10:00:00", sin)["base"]["limpieza"], "ok")
-        con = BaseFalsa(cron=True, dia=dia_con(10))
-        self.assertNotIn("limpieza", self.vuelta("2026-11-30T10:00:00", con)["base"])
-        self.assertFalse(any("/rpc/" in c[1] for c in con.llamadas))
+    def test_con_eventos_de_mas_de_7_dias_lanza_el_historial_y_ya_no_borra_sin_copia(self):
+        # HIS1129: antes llamaba a /rpc/limpiar_relevo_eventos (borraba sin copia); ahora lanza la pasada del historial.
+        http, lanzadas = BaseFalsa(dia=dia_con(10)), []
+        d = self.vuelta("2026-11-29T10:00:00", http, archivar=lambda: (lanzadas.append(1), "lanzada")[1])
+        self.assertEqual((d["base"]["limpieza"], lanzadas), ("lanzada", [1]))
+        self.assertFalse(any("/rpc/" in c[1] for c in http.llamadas))
 
-    def test_funcion_sin_migrar_no_rompe(self):
-        http = BaseFalsa(rpc=(404, ""), dia=dia_con(10))
-        self.assertEqual(self.vuelta("2026-11-29T10:00:00", http)["base"]["limpieza"], "no_disponible")
+    def test_con_red_simulada_y_sin_lanzador_no_se_lanza_nada(self):
+        http = BaseFalsa(dia=dia_con(10))
+        self.assertNotIn("limpieza", self.vuelta("2026-11-29T10:00:00", http)["base"])
+        self.assertFalse(any("/rpc/" in c[1] for c in http.llamadas))
+
+    def test_archivar_bus_una_vez_al_dia_y_sin_esperar(self):
+        ordenes, intentos = [], []
+        self.assertEqual(V.archivar_bus(lanzar=ordenes.append, toca=lambda: True, anotar=lambda: intentos.append(1)), "lanzada")
+        self.assertTrue(ordenes[0][-2].endswith("historial_eventos.py") and ordenes[0][-1] == "pasada" and intentos == [1])
+        self.assertEqual(V.archivar_bus(lanzar=ordenes.append, toca=lambda: False, anotar=lambda: intentos.append(1)), "hecha hoy")
+        self.assertEqual(len(ordenes), 1)
 
     def test_presupuesto_base_por_defecto_y_columna(self):
         self.assertEqual(V.normalizar_presupuestos({})["supabase_base_mb"], 400)
