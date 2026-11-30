@@ -15,6 +15,7 @@ import {
 } from "../capacidades-nodo";
 import { selectDeliberatorNode, selectReflejoNode } from "../lan-sync";
 import { resolveNetworkCapacities } from "@/ai/astraura/router";
+import { crearOfertaAlmacen, type OfertaCapacidadAlmacen } from "@/lib/almacenes/oferta";
 
 const AHORA = 1000000;
 
@@ -152,5 +153,67 @@ describe("crearFichaNodo · campos nuevos discoLibreGb y almacen", () => {
     expect(ficha.jev).toBe(true);
     expect(ficha.discoLibreGb).toBe(128);
     expect(ficha.almacen).toEqual(["/storage/emulated/0"]);
+  });
+});
+
+describe("ALC1125Fb · oferta de almacenamiento como señal de capa", () => {
+  const AHORA_OFERTA = 10_000_000;
+  const GB = 1_000_000_000;
+
+  function ofertaActiva(extra: Partial<OfertaCapacidadAlmacen> = {}): OfertaCapacidadAlmacen {
+    return crearOfertaAlmacen({
+      activa: true,
+      cuentaId: "cuenta-1",
+      ambito: "publica",
+      bytesOfrecidos: 5 * GB,
+      topeBytes: 5 * GB,
+      cuando: "siempre",
+      ...extra,
+    });
+  }
+
+  it("crearFichaNodo anuncia la oferta activa y la sanea", () => {
+    const ficha = crearFichaNodo({ nodoId: "n-oferta", medio: "mac", ofertaAlmacen: ofertaActiva() });
+    expect(ficha.ofertaAlmacen?.activa).toBe(true);
+    expect(ficha.ofertaAlmacen?.ambito).toBe("publica");
+    expect(ficha.ofertaAlmacen?.bytesOfrecidos).toBe(5 * GB);
+  });
+
+  it("crearFichaNodo no anuncia oferta apagada ni ausente (apagada por defecto)", () => {
+    const sinOferta = crearFichaNodo({ nodoId: "n-sin", medio: "linux" });
+    expect(sinOferta.ofertaAlmacen).toBeUndefined();
+
+    const apagada = crearFichaNodo({
+      nodoId: "n-apagada",
+      medio: "linux",
+      ofertaAlmacen: crearOfertaAlmacen({ activa: false, cuentaId: "c", bytesOfrecidos: 1 }),
+    });
+    expect(apagada.ofertaAlmacen).toBeUndefined();
+  });
+
+  it("fichaCompacta incluye el segmento o<ambito><GB> si la oferta está vigente", () => {
+    const ficha = crearFichaNodo({ nodoId: "n-compacta", medio: "mac", ofertaAlmacen: ofertaActiva() });
+    const linea = fichaCompacta(ficha, AHORA_OFERTA);
+    expect(linea).toContain("|ou5");
+    expect(new TextEncoder().encode(linea).length).toBeLessThanOrEqual(FICHA_COMPACTA_MAX_BYTES);
+  });
+
+  it("fichaCompacta omite el segmento si la ventana de la oferta ya pasó", () => {
+    const oferta = ofertaActiva({ cuando: "ventana", desdeMs: 1_000, hastaMs: 2_000 });
+    const ficha = crearFichaNodo({ nodoId: "n-ventana", medio: "mac", ofertaAlmacen: oferta });
+    expect(ficha.ofertaAlmacen).toBeDefined();
+    expect(fichaCompacta(ficha, AHORA_OFERTA)).not.toContain("|o");
+  });
+
+  it("resumenRed cuenta conAlmacen solo las ofertas vigentes", () => {
+    const vigente = crearFichaNodo({ nodoId: "n-v", medio: "mac", ofertaAlmacen: ofertaActiva() });
+    const caducada = crearFichaNodo({
+      nodoId: "n-c",
+      medio: "linux",
+      ofertaAlmacen: ofertaActiva({ cuando: "ventana", desdeMs: 1_000, hastaMs: 2_000 }),
+    });
+    const sinOferta = crearFichaNodo({ nodoId: "n-s", medio: "nube" });
+    const resumen = resumenRed([vigente, caducada, sinOferta], AHORA_OFERTA);
+    expect(resumen.conAlmacen).toBe(1);
   });
 });
