@@ -37,12 +37,20 @@
       "criterios": {
         "mac": {
           "debe": [
+            "ble-enlace.*escrituras/s=\\d+",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
         },
         "maggabox": {
           "debe": [
+            "ble-enlace.*escrituras/s=\\d+",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
@@ -85,6 +93,10 @@
         "mac": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
+            "ble-enlace.*escrituras/s=\\d+",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": [
@@ -94,6 +106,10 @@
         "maggabox": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
+            "ble-enlace.*escrituras/s=\\d+",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": [
@@ -138,6 +154,9 @@
         "mac": {
           "debe": [
             "ble-enlace.*escrituras/s=\\d",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
@@ -145,6 +164,9 @@
         "tableta": {
           "debe": [
             "ble-enlace.*escrituras/s=\\d",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
@@ -186,12 +208,18 @@
       "criterios": {
         "mac": {
           "debe": [
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
         },
         "tableta": {
           "debe": [
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
@@ -234,6 +262,9 @@
         "mac": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": [
@@ -243,6 +274,9 @@
         "tableta": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": [
@@ -287,6 +321,9 @@
         "mac": {
           "debe": [
             "ble-enlace.*escrituras/s=\\d",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
@@ -294,6 +331,9 @@
         "telefono": {
           "debe": [
             "ble-enlace.*escrituras/s=\\d",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
@@ -335,12 +375,18 @@
       "criterios": {
         "mac": {
           "debe": [
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
         },
         "telefono": {
           "debe": [
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
@@ -383,6 +429,9 @@
         "mac": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": [
@@ -392,6 +441,9 @@
         "telefono": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": [
@@ -435,12 +487,18 @@
       "criterios": {
         "maggabox": {
           "debe": [
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
         },
         "tableta": {
           "debe": [
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
@@ -483,6 +541,9 @@
         "maggabox": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": [
@@ -492,6 +553,9 @@
         "tableta": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": [
@@ -535,12 +599,18 @@
       "criterios": {
         "maggabox": {
           "debe": [
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
         },
         "telefono": {
           "debe": [
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
@@ -583,6 +653,9 @@
         "maggabox": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": [
@@ -592,6 +665,9 @@
         "telefono": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": [
@@ -636,6 +712,9 @@
         "tableta": {
           "debe": [
             "ble-enlace.*escrituras/s=\\d",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
@@ -643,6 +722,9 @@
         "telefono": {
           "debe": [
             "ble-enlace.*escrituras/s=\\d",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
@@ -684,12 +766,18 @@
       "criterios": {
         "tableta": {
           "debe": [
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
         },
         "telefono": {
           "debe": [
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": []
@@ -732,6 +820,9 @@
         "tableta": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": [
@@ -741,6 +832,9 @@
         "telefono": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
+            "control-medio.*cambio.*a=directo:red-local",
+            "hola destino=\\w+",
+            "llamada.*inicio.*origen=\\w+.*destino=\\w+",
             "· (abierto|ligado) ·"
           ],
           "no_debe": [

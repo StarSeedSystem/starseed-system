@@ -7,10 +7,12 @@ evaluación de criterios `debe`/`no_debe`, formato del informe, filtrado de la
 batería y las líneas del registro. Todo se prueba con registros de ejemplo:
 ninguna prueba lee logs reales, abre red ni ejecuta un aparato.
 """
+import itertools
 import json
 import os
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pruebas_malla as PM  # noqa: E402
@@ -485,3 +487,117 @@ class TestInformePorPar:
         clas = PM.clasificar_pasos(prueba)
         pend = PM._lanzar_pasos_direccion("B1-MT-A1", clas["direccion"])
         assert pend == ["Envía un archivo de pruebas-malla"]
+
+
+class TestEvidenciasUnicas:
+    """PRU1129B: cada ejecución crea su propio directorio de evidencias con su hora."""
+
+    def test_guardar_evidencias_usa_hora_actual_no_inicio_prueba(self, tmp_path, monkeypatch):
+        pruebas = tmp_path / "pruebas"
+        pruebas.mkdir()
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", pruebas / "evidencias")
+        monkeypatch.setattr(PM, "BATERIA_JSON", pruebas / "bateria.json")
+        (pruebas / "bateria.json").write_text(json.dumps({"pruebas": []}), encoding="utf-8")
+
+        inicio_prueba = datetime(2026, 11, 18, 10, 0, 0, tzinfo=UTC)
+        ahora = datetime(2026, 11, 18, 10, 5, 30, tzinfo=UTC)
+
+        monkeypatch.setattr(PM, "_ahora_utc", lambda: ahora)
+
+        logs = {"mac": {"enlaces.log": ["2026-11-18T10:00:00.000Z hola"]}}
+        dir_ev = PM._guardar_evidencias("B1-MT-A1", inicio_prueba, logs)
+
+        assert dir_ev.name.startswith("B1-MT-A1-20261118-1005")
+        assert (dir_ev / "mac_enlaces.log").exists()
+
+    def test_dos_ejecuciones_crean_dos_directorios_distintos(self, tmp_path, monkeypatch):
+        pruebas = tmp_path / "pruebas"
+        pruebas.mkdir()
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", pruebas / "evidencias")
+        monkeypatch.setattr(PM, "BATERIA_JSON", pruebas / "bateria.json")
+        (pruebas / "bateria.json").write_text(json.dumps({"pruebas": []}), encoding="utf-8")
+
+        inicio_prueba = datetime(2026, 11, 18, 10, 0, 0, tzinfo=UTC)
+        ahora1 = datetime(2026, 11, 18, 10, 5, 30, tzinfo=UTC)
+        logs1 = {"mac": {"enlaces.log": ["2026-11-18T10:00:00.000Z hola"]}}
+
+        with monkeypatch.context() as m:
+            m.setattr(PM, "_ahora_utc", lambda: ahora1)
+            dir1 = PM._guardar_evidencias("B1-MT-A1", inicio_prueba, logs1)
+
+        ahora2 = datetime(2026, 11, 18, 10, 6, 0, tzinfo=UTC)
+        logs2 = {"mac": {"enlaces.log": ["2026-11-18T10:00:00.000Z hola", "2026-11-18T10:06:00.000Z mundo"]}}
+
+        with monkeypatch.context() as m:
+            m.setattr(PM, "_ahora_utc", lambda: ahora2)
+            dir2 = PM._guardar_evidencias("B1-MT-A1", inicio_prueba, logs2)
+
+        assert dir1 != dir2
+        assert dir1.name == "B1-MT-A1-20261118-100530"
+        assert dir2.name == "B1-MT-A1-20261118-100600"
+        assert (dir1 / "mac_enlaces.log").read_text() == "2026-11-18T10:00:00.000Z hola\n"
+        assert (dir2 / "mac_enlaces.log").read_text() == "2026-11-18T10:00:00.000Z hola\n2026-11-18T10:06:00.000Z mundo\n"
+
+    def test_dir_evidencias_encuentra_el_mas_reciente(self, tmp_path, monkeypatch):
+        pruebas = tmp_path / "pruebas"
+        pruebas.mkdir()
+        monkeypatch.setattr(PM, "EVIDENCIAS_DIR", pruebas / "evidencias")
+        monkeypatch.setattr(PM, "BATERIA_JSON", pruebas / "bateria.json")
+        (pruebas / "bateria.json").write_text(json.dumps({"pruebas": []}), encoding="utf-8")
+
+        inicio = datetime(2026, 11, 18, 10, 0, 0, tzinfo=UTC)
+        for hora in ["100530", "100600", "100545"]:
+            dir_ev = pruebas / "evidencias" / f"B1-MT-A1-20261118-{hora}"
+            dir_ev.mkdir(parents=True)
+            (dir_ev / "mac_enlaces.log").write_text(f"log {hora}\n", encoding="utf-8")
+            (dir_ev / "resumen.json").write_text(json.dumps({"id": "B1-MT-A1", "hora": hora}), encoding="utf-8")
+
+        dir_encontrado = PM._dir_evidencias("B1-MT-A1")
+        assert dir_encontrado is not None
+        assert dir_encontrado.name == "B1-MT-A1-20261118-100600"
+
+
+class TestCriterioEstable:
+    """PRU1129B: criterios B1 aceptan evidencia de enlace vivo, no solo apertura."""
+
+    ENLACES_ESTABLES = [
+        "2026-11-18T10:00:00.000Z ble l2cap-kbps enlace=b1 neurona=aaa · kbps=100",
+        "2026-11-18T10:00:01.000Z ble-enlace escrituras/s=12 kbps=50",
+        "2026-11-18T10:00:02.000Z control-medio cambio a=directo:red-local enlace=b1",
+        "2026-11-18T10:00:03.000Z hola destino=bbb tipo=ping",
+        "2026-11-18T10:00:04.000Z llamada inicio origen=aaa destino=bbb",
+    ]
+
+    def test_ble_escrituras_cumple_criterio_enlace_vivo(self):
+        criterios = {"debe": [r"ble-enlace.*escrituras/s=\d+"], "no_debe": []}
+        res = PM.evaluar_patrones(self.ENLACES_ESTABLES, criterios)
+        assert res["ok"] is True
+        assert res["debe_cumplidos"] == 1
+
+    def test_control_medio_cambio_cumple_criterio_enlace_vivo(self):
+        criterios = {"debe": [r"control-medio.*cambio.*a=directo:red-local"], "no_debe": []}
+        res = PM.evaluar_patrones(self.ENLACES_ESTABLES, criterios)
+        assert res["ok"] is True
+        assert res["debe_cumplidos"] == 1
+
+    def test_hola_llamada_cumple_criterio_intercambio(self):
+        criterios = {"debe": [r"hola destino=\w+"], "no_debe": []}
+        res = PM.evaluar_patrones(self.ENLACES_ESTABLES, criterios)
+        assert res["ok"] is True
+        assert res["debe_cumplidos"] == 1
+
+    def test_llamada_inicio_cumple_criterio_intercambio(self):
+        criterios = {"debe": [r"llamada.*inicio.*origen=\w+.*destino=\w+"], "no_debe": []}
+        res = PM.evaluar_patrones(self.ENLACES_ESTABLES, criterios)
+        assert res["ok"] is True
+        assert res["debe_cumplidos"] == 1
+
+    def test_sin_abierto_ligado_pero_con_ble_escrituras_da_ok(self):
+        criterios = {
+            "debe": [
+                r"ble-enlace.*escrituras/s=\d+",
+            ],
+            "no_debe": [],
+        }
+        res = PM.evaluar_patrones(self.ENLACES_ESTABLES, criterios)
+        assert res["ok"] is True

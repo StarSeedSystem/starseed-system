@@ -677,10 +677,14 @@ def _recoger_logs_tableta(inicio: datetime, fin: datetime) -> dict[str, list[str
 
 
 def _guardar_evidencias(prueba_id: str, inicio: datetime, logs: dict[str, dict[str, list[str]]]) -> Path:
-    """Guarda evidencias en pruebas/evidencias/<id>-<fecha>/."""
-    fecha_str = inicio.strftime("%Y%m%d-%H%M%S")
+    """Guarda evidencias en pruebas/evidencias/<id>-<fecha_ejecucion>/.
+
+    Usa la hora ACTUAL de la ejecución (no el inicio de la prueba) para que cada
+    recoger cree su propio directorio y no pise el anterior.
+    """
+    fecha_str = _ahora_utc().strftime("%Y%m%d-%H%M%S")
     dir_ev = EVIDENCIAS_DIR / f"{prueba_id}-{fecha_str}"
-    dir_ev.mkdir(parents=True, exist_ok=True)
+    dir_ev.mkdir(parents=True, exist_ok=False)
     for aparato, archivos in logs.items():
         for nombre, lineas in archivos.items():
             (dir_ev / f"{aparato}_{nombre}").write_text(
