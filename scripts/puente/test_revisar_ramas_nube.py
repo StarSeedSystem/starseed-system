@@ -18,14 +18,16 @@ def _git_real():
     delante en el PATH. Esta prueba empuja a un origin desnudo LOCAL (un directorio temporal),
     no a GitHub, así que el `push` es legítimo y debe usar el git real; el falso lo bloquea
     indiscriminadamente y hacía fallar el setUp entero."""
-    try:
-        import sin_red_en_pruebas as SIN_RED
-
-        real = SIN_RED._git_real()
-        if real:
-            return real
-    except Exception:  # noqa: BLE001 — sin el módulo, el git del PATH vale
-        pass
+    PREFIJO_BIN = "bin-falso-pruebas-"
+    for base in (os.environ.get("PATH") or "").split(os.pathsep):
+        if not base or os.path.basename(base).startswith(PREFIJO_BIN):
+            continue
+        candidato = os.path.join(base, "git")
+        if os.path.isfile(candidato) and os.access(candidato, os.X_OK):
+            return candidato
+    for candidato in ("/usr/bin/git", "/usr/local/bin/git", "/opt/homebrew/bin/git"):
+        if os.path.isfile(candidato) and os.access(candidato, os.X_OK):
+            return candidato
     return "git"
 
 
