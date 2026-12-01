@@ -21,6 +21,8 @@ tiempos mínimos, con un parte paso a paso:
 
 El parte se escribe tras cada paso en `~/.starseed/reactivador-ultimo.json` (el botón de Genesis
 lo va leyendo) y al final se publica en el Chat Director. Un solo reactivador a la vez.
+El cerrojo y la programación los gestiona `agenda_directores` (reactivador completo cada 1h
+y bajo disparadores: cola con pendientes y 0 en curso, error, servicio caído, compilación terminada).
 
     python3 scripts/puente/reactivar_mando.py [--origen boton|auto] [--json]
 """
@@ -40,7 +42,6 @@ if DIRECTORIO not in sys.path:
     sys.path.insert(0, DIRECTORIO)
 RAIZ = os.environ.get("STARSEED_ROOT") or os.path.dirname(os.path.dirname(DIRECTORIO))
 INFORME = os.path.expanduser("~/.starseed/reactivador-ultimo.json")
-CERROJO = os.path.expanduser("~/.starseed/cerrojos/reactivador.lock")
 AGENTES = os.path.expanduser("~/Library/LaunchAgents")
 PREFIJO = "com.starseed."
 
@@ -282,8 +283,10 @@ def _publicar(texto):
 PASOS = (paso_servicios, paso_autocuracion, paso_orquestador, paso_medidores)
 
 
-def reactivar(origen="boton", pasos=PASOS, guardar=_guardar, publicar=_publicar, reloj=time.time):
-    """Corre los pasos en orden; un paso que lanza no para a los demás."""
+def reactivar(origen="boton", pasos=PASOS, guardar=_guardar, publicar=_publicar, reloj=time.time,
+              agenda_fn=None):
+    """Corre los pasos en orden; un paso que lanza no para a los demás.
+    `agenda_fn`: función que devuelve la agenda (para inyectar en pruebas)."""
     t0 = reloj()
     informe = {"t": time.strftime("%Y-%m-%d %H:%M:%S"), "origen": origen, "enMarcha": True,
                "pasos": [], "resumen": "en marcha…"}
@@ -306,25 +309,30 @@ def reactivar(origen="boton", pasos=PASOS, guardar=_guardar, publicar=_publicar,
     return informe
 
 
+def reactivar_con_agenda(origen="auto", agenda_fn=None, reloj=time.time) -> dict:
+    """Ejecuta el reactivador usando el cerrojo de agenda_directores.
+    Devuelve el informe o {"enMarcha": True, "resumen": "..."} si no pudo adquirir el cerrojo."""
+    if agenda_fn is None:
+        import agenda_directores as AD
+        agenda_fn = AD.agenda
+    agenda = agenda_fn()
+    ahora = reloj()
+    if not agenda.reactivador_iniciar(ahora):
+        return {"enMarcha": True, "resumen": "ya hay un reactivador en marcha (agenda)"}
+    try:
+        return reactivar(origen, reloj=reloj, agenda_fn=agenda_fn)
+    finally:
+        agenda.reactivador_terminar(reloj())
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Reactivador de todos los directores de Genesis")
     ap.add_argument("--origen", default="terminal")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
-    os.makedirs(os.path.dirname(CERROJO), exist_ok=True)
-    with open(CERROJO, "a+") as f:
-        try:
-            fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError:
-            print(json.dumps({"enMarcha": True, "resumen": "ya hay un reactivador en marcha"},
-                             ensure_ascii=False))
-            return 0
-        try:
-            informe = reactivar(args.origen)
-        finally:
-            fcntl.flock(f, fcntl.LOCK_UN)
+    informe = reactivar_con_agenda(args.origen)
     print(json.dumps(informe, ensure_ascii=False) if args.json else
-          informe["resumen"] + "\n" + "\n".join("· %s: %s" % (p["paso"], p["estado"]) for p in informe["pasos"]))
+          informe["resumen"] + "\n" + "\n".join("· %s: %s" % (p["paso"], p["estado"]) for p in informe.get("pasos", [])))
     return 0
 
 

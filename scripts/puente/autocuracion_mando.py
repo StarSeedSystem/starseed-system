@@ -1099,19 +1099,48 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
             buscar_fn=_buscar, traer_fn=_traer_en_fondo, forzar=False, curar_fn=None,
             servicios_fn=_servicios, medidores_fn=_levantar_por_medidores, worktrees_fn=None,
             reparar_fn=None, explabs_fn=None, relevo_fn=None, a1_fn=None, lider_fn=None, estatico_fn=None,
-            orquestador_fn=None, parado_fn=None):
+            orquestador_fn=None, parado_fn=None, agenda_fn=None):
     """Una pasada completa. Devuelve lo que vio y lo que hizo (también queda en ESTADO).
     `forzar` (el botón «Reactivar directores»): todo ya, sin los tiempos mínimos.
-    `lider_fn`: el arriendo de dirección (IND1029Cb); si dirige otra neurona, solo se cuida esta máquina."""
+    `lider_fn`: el arriendo de dirección (IND1029Cb); si dirige otra neurona, solo se cuida esta máquina.
+    `agenda_fn`: función que devuelve la agenda de directores (para inyectar en pruebas)."""
     ahora = ahora if ahora is not None else time.time()
     estado = _leer_json(ESTADO, {}) if ESTADO else {}
     hechos = []
+
+    # ── Agenda de directores ──────────────────────────────────────────────────────
+    if agenda_fn is None:
+        import agenda_directores as AD
+        agenda_fn = AD.agenda
+    agenda = agenda_fn()
+
+    # Disparadores que se detectan en esta pasada (se van añadiendo según lo que pase)
+    disparos_agenda: list[str] = []
+
     # (IND1029Cb) La Mac, el A1 y otras neuronas corren esta misma autocuración. Si otra tiene el arriendo
     # vigente, aquí solo se cuida ESTA máquina (Genesis, disco, worktrees, servicios, marcas locales); lo de
     # la cuenta (huecos del enjambre, nube, traer, medidores, relevo de Claude y el A1) lo hace el líder.
     dirijo, porque_lider = decidir_lider((lider_fn or (_lider if limpiar_fn is limpiar else _lider_local))(), ahora)
     if not dirijo:
         hechos.append("%s: solo cuido esta máquina" % porque_lider)
+
+    # Consultar agenda: ¿qué directores tocan ahora? (incluye reactivador completo si toca)
+    directores_tocan = agenda.schedule(ahora, disparos_agenda)
+    if agenda.reactivador_completo_toca(ahora):
+        directores_tocan.append("reactivador_completo")
+
+    # Ejecutar reactivador completo si toca (usa el cerrojo de la agenda)
+    if "reactivador_completo" in directores_tocan and dirijo:
+        try:
+            import reactivar_mando as RM
+            r = RM.reactivar_con_agenda("auto", agenda_fn=agenda_fn, reloj=lambda: ahora)
+            if r.get("enMarcha"):
+                hechos.append("reactivador completo: ya hay uno en marcha")
+            else:
+                hechos.append("reactivador completo: %s" % r.get("resumen", "hecho"))
+                # Los disparadores del reactivador se procesan en su propia pasada
+        except Exception as e:
+            hechos.append("no pude lanzar reactivador completo: %s: %s" % (type(e).__name__, e))
 
     sondas = []
     for i in range(SONDAS):
