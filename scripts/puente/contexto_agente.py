@@ -10,7 +10,7 @@ texto antes de trabajar: las reglas permanentes que le tocan (con su fuente), c�
 con Jev, las herramientas que tiene con su orden exacta, su área (documentos, rutas y dónde
 vive el código) y por dónde va el relevo. Es compacto a propósito: el contexto es crédito.
 
-  python3 scripts/puente/contexto_agente.py --rol escritor|revisor|analista|supervisor|subagente|investigador-diseno|investigador-alcance
+  python3 scripts/puente/contexto_agente.py --rol escritor|revisor|analista|supervisor|subagente|investigador-diseno|investigador-alcance|produccion|diseno
                                             [--area mando] [--tarea "…"] [--max 6000]
                                             [--excluir relevo,herramientas] [--agente <nombre>] [--json]
 
@@ -32,6 +32,9 @@ if DIRECTORIO not in sys.path:
 
 ROLES = ("escritor", "revisor", "analista", "supervisor", "subagente", "investigador-diseno",
          "investigador-alcance", "sintesis-produccion", "director-audiovisual", "disenador")
+#: (PRO1130F) Alias cortos para el canal de diseño: `--rol produccion` = director audiovisual y
+#: `--rol diseno` = diseñador. No se añaden a `ROLES` para no duplicar la lista pública.
+ALIAS_ROLES = {"produccion": "director-audiovisual", "diseno": "disenador"}
 TODOS = ROLES
 #: (HGF1129I) Los roles de diseño y producción ven el estado de la cuenta de Higgsfield:
 #: saldo y gasto del mes, etapa de cada paquete y modelos sugeridos. Así no recomiendan lo
@@ -310,8 +313,10 @@ ORDEN = {
     "investigador-alcance": ("reglas", "salida", "protocolo", "herramientas", "area", "archivos", "recuerdos"),
     "sintesis-produccion": ("reglas", "salida", "protocolo", "herramientas", "produccion", "area", "archivos",
                             "recuerdos"),
-    "director-audiovisual": ("reglas", "protocolo", "herramientas", "produccion", "area", "archivos", "recuerdos"),
-    "disenador": ("reglas", "protocolo", "herramientas", "produccion", "area", "archivos", "recuerdos"),
+    "director-audiovisual": ("reglas", "protocolo", "herramientas", "produccion", "proyecto-produccion", "area",
+                             "archivos", "recuerdos"),
+    "disenador": ("reglas", "protocolo", "herramientas", "produccion", "proyecto-produccion", "area", "archivos",
+                  "recuerdos"),
 }
 
 #: Lo que cada rol debe devolver, cuando su salida tiene forma fija (solo los roles que la tienen).
@@ -512,6 +517,51 @@ def seccion_area(area, areas, raices, existe):
     return "\n".join(lineas)
 
 
+# ───────────── proyecto en producción (PRO1130F · DAV1201) ─────────────
+#: La capa de MetaGenesis con el mismo árbol que Drive: categoría › #NN proyecto › etapa.
+DIR_PRODUCCION_STARSEED = os.path.join("starseed_memory_root", "produccion", "produccion-starseed")
+_RE_CASO = re.compile(r"^#?\s*0*(\d{1,3})\b")
+
+
+def es_caso(texto):
+    """True si el área es un caso de producción («#3», «03», «3 · Tráiler»). PURA."""
+    return bool(_RE_CASO.match((texto or "").strip()))
+
+
+def _numero_caso(texto):
+    m = _RE_CASO.match((texto or "").strip())
+    return "#%d" % int(m.group(1)) if m else ""
+
+
+def seccion_proyecto_produccion(area, proyecto=None):
+    """«Proyecto en producción»: nombre, estado y fase de `capa.json`, ficha y entregables de la
+    capa de MetaGenesis, para que cualquier agente de producción o diseño trabaje con el estado
+    real del caso (PRO1130F). Vacía sin datos. PURA."""
+    if not isinstance(proyecto, dict) or not proyecto:
+        return ""
+    numero = proyecto.get("numero") or _numero_caso(area) or ""
+    nombre = proyecto.get("nombre") or ""
+    if not (numero or nombre or proyecto.get("ficha") or proyecto.get("entregables")):
+        return ""
+    lineas = ["## Proyecto en producción: %s" % (" ".join(x for x in (numero, nombre) if x) or area)]
+    estado = proyecto.get("estado") or ""
+    fase = proyecto.get("fase")
+    if estado or fase is not None:
+        trozo = estado or "sin estado"
+        if fase is not None:
+            trozo += " · fase %s" % fase
+        lineas.append("Estado: %s." % trozo)
+    if proyecto.get("categoria"):
+        lineas.append("Categoría: %s." % proyecto["categoria"])
+    ficha = " ".join((proyecto.get("ficha") or "").split())
+    if ficha:
+        lineas.append("Ficha: " + ficha[:700])
+    entregables = [str(x) for x in (proyecto.get("entregables") or []) if str(x).strip()]
+    if entregables:
+        lineas.append("Entregables: " + ", ".join("`%s`" % x for x in entregables[:20]) + ".")
+    return "\n".join(lineas)
+
+
 # ───────────────────── producción con Higgsfield (HGF1129I) ─────────────────────
 DIR_PRODUCCION = os.path.expanduser(os.environ.get("HIGGSFIELD_DIR") or "~/.starseed/produccion/higgsfield")
 
@@ -642,6 +692,72 @@ def _leer_json_disco(ruta, defecto):
             return json.load(f)
     except (OSError, ValueError):
         return defecto
+
+
+def _caso_en_capa(capa, numero):
+    """El proyecto de `capa.json` con ese número, con su categoría; {} si no está. PURA."""
+    if not isinstance(capa, dict):
+        return {}
+    for categoria in capa.get("categorias") or []:
+        if not isinstance(categoria, dict):
+            continue
+        for proyecto in categoria.get("proyectos") or []:
+            if not isinstance(proyecto, dict):
+                continue
+            suyo = _numero_caso(proyecto.get("numero") or proyecto.get("id") or proyecto.get("nombre"))
+            if suyo == numero:
+                dato = dict(proyecto)
+                dato.setdefault("categoria", categoria.get("nombre") or categoria.get("id") or "")
+                return dato
+    for proyecto in capa.get("proyectos") or []:
+        if isinstance(proyecto, dict) and _numero_caso(
+                proyecto.get("numero") or proyecto.get("id") or proyecto.get("nombre")) == numero:
+            return dict(proyecto)
+    return {}
+
+
+def _leer_texto(ruta):
+    try:
+        with open(ruta, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def _proyecto_de_directorio(area, raiz=None):
+    """El caso de producción de la capa de MetaGenesis: metadatos de `capa.json`, la ficha y los
+    entregables de `starseed_memory_root/produccion/produccion-starseed/<NN>/`. None si no existe.
+    Lee solo el disco del repo y nunca lanza."""
+    raiz = raiz or RAIZ
+    base = os.path.join(raiz, DIR_PRODUCCION_STARSEED)
+    numero = _numero_caso(area)
+    try:
+        nombres = sorted(os.listdir(base))
+    except OSError:
+        return None
+    carpeta = None
+    for nombre in nombres:
+        if _numero_caso(nombre) == numero and os.path.isdir(os.path.join(base, nombre)):
+            carpeta = os.path.join(base, nombre)
+            break
+    if not carpeta:
+        return None
+    info = {"numero": numero, "nombre": os.path.basename(carpeta), "estado": "", "fase": None,
+            "categoria": "", "ficha": "", "entregables": []}
+    caso = _caso_en_capa(_leer_json_disco(os.path.join(base, "capa.json"), {}), numero)
+    for clave in ("nombre", "estado", "fase", "categoria", "ficha"):
+        if caso.get(clave) not in (None, ""):
+            info[clave] = caso[clave]
+    for nombre in sorted(os.listdir(carpeta)):
+        ruta = os.path.join(carpeta, nombre)
+        if os.path.isdir(ruta):
+            info["entregables"].append(nombre + "/")
+        elif nombre == "ficha.md":
+            info["ficha"] = _leer_texto(ruta)
+        else:
+            info["entregables"].append(nombre)
+    info["ficha"] = " ".join(str(info["ficha"]).split())
+    return info
 
 
 def _produccion_de_directorio(base=None):
@@ -793,14 +909,16 @@ def _recortar(texto, n):
 
 def construir(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, leer=None, existe=None, excluir=(),
               extras=None, raices=None, oracle=None, agente=None, recuerdos=None, archivos=None,
-              produccion=None, hoy=None):
+              produccion=None, hoy=None, proyecto=None):
     """El contexto común de un agente (markdown) y sus metadatos. PURA con `leer`/`existe`.
 
     Devuelve {texto, rol, area, secciones, recortadas, caracteres}. `area` puede inferirse de
     la tarea (si nombra una ruta de código de un área). Con `agente` (o el entorno
     `STARSEED_AGENTE`) intenta añadir «Recuerdos de este agente» desde las cápsulas Memvid
     (`recuerdos` es una función sustituta para las pruebas). Con tarea añade «Archivos que
-    probablemente importan» desde el índice LEANN del repo (o `archivos`, sustituta para pruebas)."""
+    probablemente importan» desde el índice LEANN del repo (o `archivos`, sustituta para pruebas).
+    `proyecto` (PRO1130F) es el caso de producción ya leído para los roles de diseño y producción."""
+    rol = ALIAS_ROLES.get(rol, rol)
     if rol not in ROLES:
         raise ValueError("rol desconocido: %s (%s)" % (rol, " | ".join(ROLES)))
     leer = leer or (lambda ruta: None)
@@ -814,6 +932,9 @@ def construir(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, leer=None, ex
     max_chars = max(400, int(max_chars or MAX_POR_DEFECTO))
     compacto = max_chars < COMPACTO_BAJO
     es_interfaz = _es_interfaz(tarea)
+    excluir = tuple(excluir or ())
+    if rol in ROLES_PRODUCCION and es_caso(area):
+        excluir = excluir + ("area",)
     cabecera = "# Contexto común · rol %s%s\n_El mismo para todos los agentes (scripts/puente/contexto_agente.py)._" % (
         rol, (" · área %s" % area) if area else "")
     if tarea:
@@ -827,6 +948,7 @@ def construir(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, leer=None, ex
         "nube": lambda: seccion_nube(oracle),
         "salida": lambda: seccion_salida(rol),
         "produccion": lambda: seccion_produccion_higgsfield(produccion, hoy=hoy),
+        "proyecto-produccion": lambda: seccion_proyecto_produccion(area, proyecto),
         "recuerdos": lambda: seccion_recuerdos(agente, tarea, recuerdos),
         "archivos": lambda: seccion_archivos(tarea, existe, buscar=archivos),
     }
@@ -867,10 +989,12 @@ def texto(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, raiz=None, exclui
             return None
 
     try:
+        rol = ALIAS_ROLES.get(rol, rol)
         produccion = _produccion_de_directorio() if rol in ROLES_PRODUCCION else None
+        proyecto = _proyecto_de_directorio(area, raiz) if rol in ROLES_PRODUCCION else None
         return construir(rol, area, tarea, max_chars, leer, lambda r: os.path.exists(os.path.join(raiz, r)),
                          excluir, oracle=_oracle_del_disco(), agente=agente,
-                         produccion=produccion)["texto"]
+                         produccion=produccion, proyecto=proyecto)["texto"]
     except Exception:
         return ""
 
@@ -879,7 +1003,7 @@ def main(argv=None, salida=None):
     salida = salida or sys.stdout
     ap = argparse.ArgumentParser(prog="contexto_agente.py", description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--rol", required=True, choices=ROLES)
+    ap.add_argument("--rol", required=True, choices=ROLES + tuple(ALIAS_ROLES))
     ap.add_argument("--area", default=None)
     ap.add_argument("--tarea", default="")
     ap.add_argument("--max", type=int, default=MAX_POR_DEFECTO)
@@ -898,10 +1022,12 @@ def main(argv=None, salida=None):
         except OSError:
             return None
 
-    d = construir(a.rol, a.area, a.tarea, a.max, leer, lambda r: os.path.exists(os.path.join(raiz, r)),
+    rol = ALIAS_ROLES.get(a.rol, a.rol)
+    d = construir(rol, a.area, a.tarea, a.max, leer, lambda r: os.path.exists(os.path.join(raiz, r)),
                   tuple(x.strip() for x in a.excluir.split(",") if x.strip()), oracle=_oracle_del_disco(),
                   agente=a.agente,
-                  produccion=_produccion_de_directorio() if a.rol in ROLES_PRODUCCION else None)
+                  produccion=_produccion_de_directorio() if rol in ROLES_PRODUCCION else None,
+                  proyecto=_proyecto_de_directorio(a.area, raiz) if rol in ROLES_PRODUCCION else None)
     salida.write((json.dumps(d, ensure_ascii=False, indent=1) if a.json else d["texto"]) + "\n")
     return 0
 
