@@ -1010,6 +1010,12 @@ Reglas del área, permanentes:
   defecto —nadie se lleva una recarga por sorpresa a mitad de trabajo— o `automatica` si el usuario
   la enciende.
 
+## 🛰️ Dirección de la semana 01-12 → 05-12: Antigravity al mando, Claude solo supervisa
+
+Hasta el sábado 05-12 a las 4:00 (reinicio del crédito de Claude) el Director presidente lo llevan los agentes de
+Antigravity con el modelo de Gemini adecuado a cada papel (`antigravity_flota.py`, `TABLA_PAPELES`). Plan, listas de
+pruebas, reglas y calendario: **`starseed_memory_root/pruebas/plan-pruebas-1201.md`** (leer antes de actuar).
+
 ## 🕸️ La malla pública directa primero (principio fundamental de Maggasukha · 2026-11-30)
 
 Para MetaGenesis, todos los directores y agentes, en todo contexto donde importe (diseño, código, pruebas, contenido
