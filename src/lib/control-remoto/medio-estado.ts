@@ -16,6 +16,7 @@ import {
 } from "./medio";
 import { enlacesAuto, elegirOrdenesAuto, lineaCambioMedio, tocaReevaluar, type AutoPrevio, type EnlaceAuto } from "./auto-enlace";
 import { planificarAntenasSimultaneas, resumenPlanAntenas, type AntenaDisponible, type PerfilConciencia } from "./multicapa-antenas";
+import { electorCaminos, lineaRegistroSesion, type PlanElector, type EstadoPrevioElector } from "@/lib/malla/elector-caminos";
 import type { CandidatoMedio } from "@/lib/mensajeria/medios/tipos";
 
 export const EVENTO_MEDIO = "starseed:control-medio-cambio";
@@ -65,6 +66,9 @@ interface Interno {
     autoFallidos: Map<string, number>;
     autoEnlace: EnlaceAuto | null;
     ultimoLogMulticapa: string;
+    /** MAL1201A · Elector único de caminos para todas las funciones de la sesión. */
+    electorPlan: PlanElector | null;
+    electorEstadoPrevio: EstadoPrevioElector | null;
 }
 
 const CTX_VACIO: ContextoMedio = { candidatos: [], relevoPorNodo: null, hayTurn: null, wifiDirecto: null };
@@ -95,7 +99,7 @@ function guardar(m: EleccionesGuardadas): void {
 function de(n: string): Interno {
     let i = internos.get(n);
     if (!i) {
-        i = { ctx: CTX_VACIO, ordenes: SIN_DETERMINAR, par: null, parConocido: null, parConocidoHasta: 0, ordenesViejas: false, canalAbierto: () => false, peer: null, ordenFallo: false, giro: 0, snap: null, ultimaLinea: "", autoPrevio: null, autoMirado: 0, autoFallidos: new Map(), autoEnlace: null, ultimoLogMulticapa: "" };
+        i = { ctx: CTX_VACIO, ordenes: SIN_DETERMINAR, par: null, parConocido: null, parConocidoHasta: 0, ordenesViejas: false, canalAbierto: () => false, peer: null, ordenFallo: false, giro: 0, snap: null, ultimaLinea: "", autoPrevio: null, autoMirado: 0, autoFallidos: new Map(), autoEnlace: null, ultimoLogMulticapa: "", electorPlan: null, electorEstadoPrevio: null };
         internos.set(n, i);
     }
     return i;
@@ -218,12 +222,29 @@ export async function refrescarContexto(neurona: string): Promise<void> {
         }
         const enl = wf.enlaceWifiDe(neurona);
         i.ctx = { candidatos, relevoPorNodo, hayTurn, wifiDirecto: enl ? { ipOtro: enl.ipOtro } : null, esWifiDirecto: (id) => wf.esEnlaceWifiDirecto(id) };
+
+        // MAL1201A: Ejecutar el elector único de caminos
+        const ahora = Date.now();
+        const plan = electorCaminos(candidatos, i.ctx.esWifiDirecto ?? (() => false), {}, i.electorEstadoPrevio, ahora);
+        i.electorPlan = plan;
+        i.electorEstadoPrevio = {
+            decisiones: Object.fromEntries(plan.decisiones.map((d) => [d.funcion, d.enlaceId])) as Record<"ordenes" | "entrada" | "video" | "telemetria" | "archivo", string | null>,
+            desde: plan.decisiones.reduce((acc, d) => {
+                if (d.enlaceId) acc[d.enlaceId] = ahora;
+                return acc;
+            }, {} as Record<string, number>),
+            ultimaMedida: ahora,
+        };
+
+        // Log honesto de la sesión
+        anotar(lineaRegistroSesion(plan));
+
         const antenas = candidatosAAntenaDisponible(candidatos);
         if (antenas.length > 0) {
             const perfil: PerfilConciencia = { nombre: "equilibrado", prioridad: ["video", "entrada", "ordenes", "telemetria"], umbralLatenciaMs: 100, umbralAnchoBandaKbps: 2000 };
             try {
-                const plan = planificarAntenasSimultaneas(antenas, perfil);
-                const lineaMulticapa = `control-multicapa ${resumenPlanAntenas(plan)}`;
+                const planMulti = planificarAntenasSimultaneas(antenas, perfil);
+                const lineaMulticapa = `control-multicapa ${resumenPlanAntenas(planMulti)}`;
                 if (lineaMulticapa !== i.ultimoLogMulticapa) {
                     i.ultimoLogMulticapa = lineaMulticapa;
                     anotar(lineaMulticapa);
@@ -387,35 +408,49 @@ export const CASTIGO_FALLO_MS = 15_000;
 export const ESPERA_SALUDO_MS = 1500;
 
 /**
- * CTL1118M · «automático» inteligente de las órdenes. Antes: el transporte probaba los enlaces que YA existían y, si el enlace local nativo aún no se
- * había creado (el faro oye al otro aparato pero nadie lo había saludado: solo la Mensajería lo hacía), iba directo al relevo por otra neurona aunque
- * hubiera red local (`ordenes=capa:nodo`). Ahora: se saluda al otro aparato (acotado), se elige el directo de menor latencia con histéresis, se manda
- * ESE primero y solo si no queda ninguno directo se cae al transporte (que puede usar el relevo). Se reevalúa solo cada pocos segundos y al fallar.
+ * MAL1201A · «automático» inteligente usando el elector único de caminos.
+ * El elector mide todos los carriles a la vez y asigna cada función (ordenes, entrada, video, telemetria, archivo)
+ * a su mejor carril. Se reevalúa solo cada pocos segundos y al fallar, con histéresis.
  */
 async function ordenAutoInteligente(t: Pick<Transporte, "enviarMensaje"> & { prepararEnlaceNativo?: Transporte["prepararEnlaceNativo"] }, i: Interno, para: string, canal: string, cuerpo: unknown): Promise<ResultadoOrdenMedio | null> {
     const ahora = Date.now();
     for (const [k, hasta] of i.autoFallidos) if (hasta <= ahora) i.autoFallidos.delete(k);
     const fallo = i.autoFallidos.size > 0 || i.ordenFallo;
-    const vista = (): EnlaceAuto[] => enlacesAuto(i.ctx.candidatos, { ahora, esWifiDirecto: i.ctx.esWifiDirecto, fallidos: new Set(i.autoFallidos.keys()) });
-    if (tocaReevaluar(i.autoMirado, ahora, fallo) || !i.autoPrevio) {
+
+    // Reevaluar el elector si toca o si hay fallo
+    const reevaluarElector = !i.electorPlan || tocaReevaluar(i.autoMirado, ahora, fallo);
+    if (reevaluarElector) {
         await refrescarContexto(para);
         i.autoMirado = ahora;
     }
-    let lista = vista();
-    if (!lista.some((x) => x.directo) && typeof t.prepararEnlaceNativo === "function") {
-        // Nadie ha saludado todavía a ese aparato por la red local: se hace ya y se espera un momento (acotado).
-        await t.prepararEnlaceNativo(para, ESPERA_SALUDO_MS).catch(() => null);
-        await refrescarContexto(para);
-        lista = vista();
+
+    let plan = i.electorPlan;
+    if (!plan) return null;
+
+    // Usar la decisión para "ordenes"
+    let decision = plan.decisiones.find((d) => d.funcion === "ordenes");
+
+    // Si no hay decisión para órdenes (ej. sin candidatos), intentar preparar enlace nativo y re-evaluar
+    if (!decision || !decision.enlaceId) {
+        if (typeof t.prepararEnlaceNativo === "function") {
+            await t.prepararEnlaceNativo(para, ESPERA_SALUDO_MS).catch(() => null);
+            await refrescarContexto(para);
+            plan = i.electorPlan;
+            if (plan) {
+                decision = plan.decisiones.find((d) => d.funcion === "ordenes");
+            }
+        }
     }
-    const el = elegirOrdenesAuto(lista, i.autoPrevio, { ahora, esWifiDirecto: i.ctx.esWifiDirecto, fallidos: new Set(i.autoFallidos.keys()) });
-    if (el.cambia) {
-        anotar(lineaCambioMedio({ de: i.autoEnlace ?? (i.ordenes.camino === "sin-determinar" ? null : i.ordenes), a: el.enlace, causa: el.causa, ms: el.enlace?.rttMs ?? null, kbps: el.enlace?.kbpsMedido ? el.enlace.kbps : null }));
+
+    if (!decision || !decision.enlaceId) return null;
+
+    // Si el enlace elegido acaba de fallar, usar el respaldo
+    let enlaceId = decision.enlaceId;
+    if (i.autoFallidos.has(enlaceId) && decision.respaldo) {
+        enlaceId = decision.respaldo;
     }
-    i.autoPrevio = el.previo;
-    i.autoEnlace = el.enlace;
-    if (!el.enlace) return null;
-    const r = await t.enviarMensaje({ neuronDeviceId: para, enlaceId: el.enlace.enlaceId }, canal, cuerpo);
+
+    const r = await t.enviarMensaje({ neuronDeviceId: para, enlaceId }, canal, cuerpo);
     if (r.ok) {
         i.ordenFallo = false;
         i.ordenes = realDeResultado(i, r);
@@ -423,7 +458,7 @@ async function ordenAutoInteligente(t: Pick<Transporte, "enviarMensaje"> & { pre
         publicar(para);
         return { ok: true };
     }
-    i.autoFallidos.set(el.enlace.enlaceId, Date.now() + CASTIGO_FALLO_MS);
+    i.autoFallidos.set(enlaceId, Date.now() + CASTIGO_FALLO_MS);
     i.autoMirado = 0; // al fallar, la próxima orden vuelve a elegir
     return null;
 }
