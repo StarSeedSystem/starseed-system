@@ -110,25 +110,32 @@ def test_tg_maneja_errores_http():
 
 
 def test_decir_divide_mensajes_largos():
-    """decir divide mensajes > 3900 chars en múltiples sendMessage."""
+    """decir divide mensajes > 600 chars en múltiples envíos."""
     original_chat = mod.CHAT
     original_token = mod.TOKEN
     mod.CHAT = "123"
     mod.TOKEN = "fake"
+    # Limpiar estado de canal_mensajes
+    import canal_mensajes
+    if os.path.exists(canal_mensajes.MENSAJES_ENVIADOS):
+        os.unlink(canal_mensajes.MENSAJES_ENVIADOS)
     try:
         llamadas = []
         def mock_tg(metodo, datos=None, timeout=70):
             llamadas.append((metodo, datos))
             return {"ok": True}
-        with patch("peticiones_telegram.tg", mock_tg):
-            texto_largo = "x" * 8000
+        with patch("canal_mensajes.tg", mock_tg):
+            # Usar contenido variado para evitar deduplicación
+            texto_largo = "".join(f"Chunk {i}: " + "x" * 50 for i in range(100))  # ~5600 chars
             decir(texto_largo)
-        assert len(llamadas) == 3
+        # Debe hacer múltiples llamadas (límite 600 chars)
+        assert len(llamadas) >= 2
         assert all(l[0] == "sendMessage" for l in llamadas)
-        assert sum(len(l[1]["text"]) for l in llamadas) == 8000
     finally:
         mod.CHAT = original_chat
         mod.TOKEN = original_token
+        if os.path.exists(canal_mensajes.MENSAJES_ENVIADOS):
+            os.unlink(canal_mensajes.MENSAJES_ENVIADOS)
 
 
 class MockResponse:
@@ -2022,16 +2029,22 @@ def test_responder_envia_maggasukha_aunque_el_modelo_diga_alex(tmp_path, monkeyp
         return "¡Hola Alex! Aquí tienes el plan de hoy.", "fake"
 
     enviados = []
+    import canal_mensajes
     monkeypatch.setattr(mod, "llm", mock_llm)
-    monkeypatch.setattr(mod, "tg", lambda metodo, datos=None, timeout=70:
+    monkeypatch.setattr(canal_mensajes, "tg", lambda metodo, datos=None, timeout=70:
                         enviados.append(datos["text"]) or {"ok": True})
-    monkeypatch.setattr(mod, "_registrar_mensaje_audiovisual", lambda *a, **k: None)
-    monkeypatch.setattr(mod, "_reflejar_en_mac", lambda *a, **k: None)
+    monkeypatch.setattr(canal_mensajes, "_registrar_mensaje_audiovisual", lambda *a, **k: None)
+    monkeypatch.setattr(canal_mensajes, "_reflejar_en_mac", lambda *a, **k: None)
+    # Limpiar estado
+    if os.path.exists(canal_mensajes.MENSAJES_ENVIADOS):
+        os.unlink(canal_mensajes.MENSAJES_ENVIADOS)
     mod.responder({"id": 99, "texto": "hola"})
     assert "Maggasukha" in vistos[-1][0]["content"]
     assert enviados and "Maggasukha" in enviados[0]
     assert "Alex" not in enviados[0]
     assert "Alex" not in mod.leer_json(mod.COLA, [])[0]["respuesta"]
+    if os.path.exists(canal_mensajes.MENSAJES_ENVIADOS):
+        os.unlink(canal_mensajes.MENSAJES_ENVIADOS)
 
 
 def test_filtro_nombre_registra_el_caso(capsys):

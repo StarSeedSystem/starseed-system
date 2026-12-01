@@ -7,23 +7,93 @@ import os
 import re
 import time
 import uuid
+import urllib.error
+import urllib.parse
+import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
-from peticiones_telegram import (
-    CHAT,
-    TOKEN,
-    _registrar_mensaje_audiovisual,
-    _reflejar_en_mac,
-    leer_env,
-    tg,
-)
-
-DIR = os.path.join(os.path.expanduser("~"), ".starseed", "peticiones")
+CASA = os.path.expanduser("~")
+DIR = os.path.join(CASA, ".starseed", "peticiones")
 CANAL_DIR = os.path.join(DIR, "canal")
 MENSAJES_ENVIADOS = os.path.join(CANAL_DIR, "mensajes_enviados.json")
 TECNICOS_LOG = os.path.join(DIR, "tecnicos.log")
+AUDIOVISUAL_LOG_MAX = 600
+
+
+def leer_env(ruta: str = os.path.join(CASA, ".starseed", "env")) -> dict[str, str]:
+    datos = {}
+    try:
+        with open(ruta) as f:
+            for linea in f:
+                linea = linea.strip()
+                if not linea or linea.startswith("#") or "=" not in linea:
+                    continue
+                k, v = linea.split("=", 1)
+                datos[k.replace("export ", "").strip()] = v.strip().strip('"').strip("'")
+    except OSError:
+        pass
+    return datos
+
+
+ENV = leer_env()
+TOKEN = ENV.get("TELEGRAM_SINTESIS_BOT_TOKEN", "")
+CHAT = str(ENV.get("TELEGRAM_SINTESIS_CHAT_ID", ""))
+
+
+def _respuesta_http(abrir):
+    try:
+        with abrir() as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        try:
+            return json.load(e)
+        except Exception:
+            return {"ok": False, "description": "HTTP %s" % e.code}
+    except Exception as e:
+        return {"ok": False, "description": type(e).__name__}
+
+
+def tg(metodo: str, datos: dict[str, Any] | None = None, timeout: int = 70) -> dict[str, Any]:
+    url = "https://api.telegram.org/bot%s/%s" % (TOKEN, metodo)
+    cuerpo = urllib.parse.urlencode(datos or {}).encode()
+    return _respuesta_http(lambda: urllib.request.urlopen(url, cuerpo, timeout=timeout))
+
+
+def _audiovisual_log_path() -> str:
+    return os.path.join(DIR, "audiovisual-sync.jsonl")
+
+
+def _registrar_mensaje_audiovisual(direccion: str, msg: dict[str, Any], texto: str) -> None:
+    os.makedirs(DIR, exist_ok=True)
+    registro = {
+        "id": f"a1-{direccion}-{int(time.time() * 1000)}-{uuid.uuid4().hex[:6]}",
+        "t": round(time.time(), 3),
+        "direccion": direccion,
+        "de": "alex" if direccion == "entrante" else "bot",
+        "texto": str(texto or "").strip(),
+    }
+    log_path = _audiovisual_log_path()
+    with open(log_path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(registro, ensure_ascii=False) + "\n")
+    try:
+        with open(log_path, "r", encoding="utf-8") as f:
+            lineas = f.readlines()
+        if len(lineas) > AUDIOVISUAL_LOG_MAX:
+            with open(log_path, "w", encoding="utf-8") as f:
+                f.writelines(lineas[-AUDIOVISUAL_LOG_MAX:])
+    except OSError:
+        pass
+
+
+def _reflejar_en_mac(direccion: str, texto: str) -> None:
+    try:
+        import puerta_datos_cliente as P
+        P.Puerta.desde_entorno(rol="enjambre").publicar_evento(
+            "audiovisual-a1", "audiovisual_mensaje", texto[:1500], datos={"direccion": direccion})
+    except Exception:  # noqa: BLE001
+        pass
 
 LIMITE_TEXTO = 600
 LIMITE_PIE = 1024

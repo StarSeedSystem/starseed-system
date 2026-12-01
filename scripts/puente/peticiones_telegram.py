@@ -68,6 +68,22 @@ import salud_directores as SD
 import canal_direccion as CD  # CAN1201G: los pedidos de trabajo van a la dirección de MetaGenesis
 import peticiones_sintesis_respaldo as PSR
 
+from canal_mensajes import (
+    enviar,
+    editar,
+    foto,
+    caso_nuevo,
+    avance,
+    decision,
+    peticion_recibida,
+    peticion_resultado,
+    no_pude,
+    resumen_dia,
+    respuesta,
+    Tarjeta,
+    _es_tecnico,
+)
+
 CASA = NB_CASA
 DIR = os.path.join(CASA, ".starseed", "peticiones")
 ESTADO = os.path.join(DIR, "estado.json")
@@ -464,17 +480,17 @@ def _reflejar_en_mac(direccion: str, texto: str) -> None:
 
 
 def decir(texto: str, modelo: str = "") -> None:
+    """Envía un mensaje simple usando el nuevo mensajero del canal (plantilla respuesta).
+    Divide mensajes largos en múltiples envíos (límite 600 chars por mensaje)."""
     texto = _para_telegram(texto)
     if modelo and "— Audiovisual y diseño" not in texto:
         texto = "%s\n\n— Audiovisual y diseño · %s" % (texto, modelo)
-    for i in range(0, max(len(texto), 1), 3900):
-        r = tg("sendMessage", {"chat_id": CHAT, "text": texto[i:i + 3900], "disable_web_page_preview": "true"})
-        if not r.get("ok"):
-            log("sendMessage falló:", r.get("description"))
-    # Registrar mensaje saliente en log del canal Audiovisual (DIR1121B)
-    if texto.strip():
-        _registrar_mensaje_audiovisual("saliente", {"texto": texto}, texto)
-        _reflejar_en_mac("saliente", texto)
+    # Dividir en chunks de 600 caracteres (límite del canal)
+    LIMITE = 600
+    for i in range(0, max(len(texto), 1), LIMITE):
+        chunk = texto[i:i + LIMITE]
+        tarjeta = respuesta("", chunk)
+        enviar(tarjeta)
 
 
 def subir(ruta: str, nombre: str) -> str:

@@ -144,8 +144,8 @@ class TestFormatoHTML:
     """Pruebas de escape HTML y límites (§10.1)."""
 
     def test_para_html_escapado(self):
-        assert _para_html("<script>") == "<script>"
-        assert _para_html("Hola & adiós") == "Hola & adiós"
+        assert _para_html("<script>") == '&lt;script&gt;'
+        assert _para_html("Hola & adiós") == 'Hola &amp; adiós'
 
     def test_para_html_markdown_a_html(self):
         assert _para_html("**negrita**") == "<b>negrita</b>"
