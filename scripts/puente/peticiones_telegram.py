@@ -65,6 +65,7 @@ import peticiones_llm as PLLM
 
 import higgsfield_aprobado as hfa
 import salud_directores as SD
+import canal_direccion as CD  # CAN1201G: los pedidos de trabajo van a la dirección de MetaGenesis
 import peticiones_sintesis_respaldo as PSR
 
 CASA = NB_CASA
@@ -723,6 +724,13 @@ def atender(p: dict[str, Any]) -> None:
         plan = p.get("plan") or interpretar(p["texto"], excluir_id=p.get("id"))
         actualizar(p["id"], plan=plan)
         tipo = plan["tipo"]
+        if tipo == "encargo":
+            # CAN1201G: un encargo es trabajo de la dirección de MetaGenesis (talleres multiagente), no de NotebookLM.
+            reg = CD.al_buzon(p.get("texto_encargo") or p["texto"], "telegram", p.get("id"),
+                              motivo=str(p.get("motivo_encargo") or "clasificado como encargo"))
+            decir(CD.tarjeta_entendi(p["texto"], reg["analisis"]))
+            actualizar(p["id"], estado="en_direccion", buzon=reg["id"], terminada=time.time())
+            return
         if tipo == "encargo" and _clientes_de_encargo() is None and not p.get("convertida_a_encargo"):
             # DIR1121B: el modo de encargo aún no tiene clientes reales de NotebookLM y Drive. Antes fallaba
             # tres veces con «'function' object has no attribute 'doc'» y contestaba «petición fallida».
@@ -1137,8 +1145,12 @@ def trabajar() -> None:
             if p.get("estado") not in ("nueva", "en_curso", "reintentar", "esperando_sesion"):
                 continue
             if time.time() - p.get("recibida", 0) > VIDA_S:
-                actualizar(p["id"], estado="caducada")
-                decir("Retiro de la cola tras 24 h sin poder hacerla: «%s»" % p["texto"][:120])
+                # CAN1201G: nada caduca en silencio ni se pierde: pasa a la dirección con su motivo.
+                reg = CD.al_buzon(p.get("texto_encargo") or p["texto"], "telegram", p.get("id"),
+                                  motivo="24 h sin poder hacerla aquí: %s" % str(p.get("error") or p.get("estado"))[:200])
+                actualizar(p["id"], estado="en_direccion", buzon=reg["id"])
+                decir("No pude con «%s» en 24 h: lo pasé a la dirección de MetaGenesis, que lo hará con sus agentes."
+                      % p["texto"][:120])
                 continue
             if p.get("estado") == "esperando_sesion" and not sesion_viva():
                 continue
@@ -1993,6 +2005,21 @@ def recibir(upd: dict[str, Any]) -> None:
     if _avanzar_conjunto(texto):
         return
 
+    # CAN1201G: un pedido de trabajo (aprobación, encargo, producción) lo atiende la DIRECCIÓN de MetaGenesis:
+    # va al buzón del director audiovisual y se contesta con UNA tarjeta. Nunca se degrada a NotebookLM ni se
+    # guarda como preferencia (architecture/direccion-audiovisual-1201.md).
+    if CD.es_pedido_de_trabajo(texto):
+        reg = CD.al_buzon(texto, "telegram", update_id)
+        with bloqueo:
+            cola = leer_json(COLA, [])
+            if not any(p["id"] == update_id for p in cola):
+                cola.append({"id": update_id, "texto": texto, "recibida": time.time(), "estado": "en_direccion",
+                             "buzon": reg["id"], "intentos": 0})
+                escribir_json(COLA, cola[-200:])
+        decir(CD.tarjeta_entendi(texto, reg["analisis"]))
+        _registrar_mensaje_recibido(texto)
+        return
+
     # PET1116E: Para peticiones reales (no comandos), SIEMPRE encolar PRIMERO y responder "Recibido ✓"
     with bloqueo:
         cola = leer_json(COLA, [])
@@ -2008,7 +2035,9 @@ def recibir(upd: dict[str, Any]) -> None:
     try:
         # PSF1113B: Detectar y procesar reglas permanentes (recuerda/cada día/siempre/para cada/a partir de ahora)
         # Si es una regla permanente, guardarla y confirmar, PERO seguir procesando como petición normal
-        if por_reglas_permanente(texto) == "regla_permanente":
+        # CAN1201G: solo cuando EMPIEZA por «recuerda / siempre / a partir de ahora / cada día…» («para cada caso»
+        # dentro de un pedido no es una regla: así se guardaron dos pedidos como «preferencia» el 01-12).
+        if CD.es_regla_permanente(texto):
             _responder_con_regla_permanente(texto)
             # NO return: continuar para procesar también como encargo/petición normal
     

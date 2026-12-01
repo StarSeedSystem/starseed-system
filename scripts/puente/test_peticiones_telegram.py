@@ -2105,30 +2105,24 @@ def test_convertir_en_encargo_conserva_drive_id_previo(tmp_path, monkeypatch):
     assert leer_json(mod.COLA, [])[0]["plan"]["drive_id"] == "abc123"
 
 
-def test_encargo_fallido_tres_veces_avisa_y_no_se_pierde(tmp_path, monkeypatch):
-    """Un encargo que falla se reintenta 3 veces y al final avisa; nunca queda mudo."""
+def test_encargo_fallido_no_se_pierde_va_a_la_direccion(tmp_path, monkeypatch):
+    """CAN1201G (antes PET1130B): un encargo, también el que viene de una petición fallida, no se reintenta con
+    NotebookLM: va al buzón de la dirección de MetaGenesis con una tarjeta y nunca queda mudo ni «fallido»."""
+    import canal_direccion as CD
+    monkeypatch.setattr(CD, "BUZON", str(tmp_path / "buzon.jsonl"))
     p = {"id": 502, "texto": "desarrolla los proyectos", "recibida": time.time(), "estado": "reintentar",
          "intentos": 0, "convertida_a_encargo": True, "reintentos_encargo": 0,
-         "texto_encargo": "desarrolla los proyectos",
+         "texto_encargo": "desarrolla los proyectos", "motivo_encargo": "Drive caído",
          "plan": {"tipo": "encargo", "frentes": [{"id": "F1"}]}}
     _cola_temporal(tmp_path, monkeypatch, [p])
     avisos = []
     monkeypatch.setattr(mod, "decir", avisos.append)
-    monkeypatch.setattr(mod, "_clientes_de_encargo", lambda: (object(), object()))
-    monkeypatch.setattr(mod, "_reportar_peticion_fallida", lambda *a, **k: None)
-
-    def falla(_p, _plan):
-        raise RuntimeError("Drive caído")
-
-    monkeypatch.setattr(mod, "atender_encargo", falla)
-    for _ in range(3):
-        atender(leer_json(mod.COLA, [])[0])
-        if leer_json(mod.COLA, [])[0]["estado"] == "fallida":
-            break
+    monkeypatch.setattr(mod, "atender_encargo", lambda *a: (_ for _ in ()).throw(AssertionError("no debe usarse")))
+    atender(leer_json(mod.COLA, [])[0])
     cola = leer_json(mod.COLA, [])
-    assert cola[0]["estado"] == "fallida"
-    assert cola[0]["reintentos_encargo"] == 3
-    assert any("tras 3 intentos" in a for a in avisos)
+    assert cola[0]["estado"] == "en_direccion" and cola[0]["buzon"].startswith("buz-")
+    assert len(avisos) == 1 and avisos[0].startswith("📝 Entendí")
+    assert "Drive caído" in (tmp_path / "buzon.jsonl").read_text()
 
 
 def test_reencolar_fallidas_del_director_como_encargos(tmp_path, monkeypatch):
@@ -2159,7 +2153,9 @@ def test_reencolar_fallidas_del_director_como_encargos(tmp_path, monkeypatch):
 
 
 def test_encargo_convertido_no_se_degrada_a_respuesta_si_faltan_clientes(tmp_path, monkeypatch):
-    """PET1130B: una petición ya convertida sigue siendo encargo, nunca respuesta libre, y avisa."""
+    """CAN1201G: sin clientes del productor, un encargo tampoco se degrada a respuesta libre: va a la dirección."""
+    import canal_direccion as CD
+    monkeypatch.setattr(CD, "BUZON", str(tmp_path / "buzon.jsonl"))
     p = {"id": 503, "texto": "desarrolla proyecto", "recibida": time.time(), "estado": "reintentar",
          "intentos": 0, "convertida_a_encargo": True, "reintentos_encargo": 0,
          "texto_encargo": "desarrolla proyecto",
@@ -2170,14 +2166,10 @@ def test_encargo_convertido_no_se_degrada_a_respuesta_si_faltan_clientes(tmp_pat
     monkeypatch.setattr(mod, "_clientes_de_encargo", lambda: None)
     llamadas = []
     monkeypatch.setattr(mod, "responder", lambda _p: llamadas.append("respuesta"))
-
-    def falla_sin_clientes(_p, _plan):
-        raise RuntimeError("sin clientes")
-
-    monkeypatch.setattr(mod, "atender_encargo", falla_sin_clientes)
     atender(leer_json(mod.COLA, [])[0])
     cola = leer_json(mod.COLA, [])
     assert llamadas == []
-    assert cola[0]["estado"] == "reintentar"
-    assert cola[0]["reintentos_encargo"] == 1
-    assert any("encargo 1/3" in a for a in avisos)
+    assert cola[0]["estado"] == "en_direccion"
+    assert any("Entendí" in a for a in avisos)
+
+
