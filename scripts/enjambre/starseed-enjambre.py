@@ -1141,6 +1141,18 @@ def validar_modelos():
     if codex_disponible():
         codex_dentro = [m for m in MODELOS_CODEX if m not in MODELOS]
         MODELOS[:0] = codex_dentro
+    # (2026-12-01, DIR1201F) Maggasukha: «usa los demás modelos disponibles». Antigravity (agy) solo escribía
+    # si la tarea lo pedía por nombre; ahora entra en la rotación general justo detrás de Codex: escribe con
+    # la cuota de Antigravity de su cuenta de Google (Gemini 4, sin créditos de API) y `escritor_agy` aparta
+    # el modelo que se quede sin cuota. Desde el 01-12 tiene permiso de escritura SOLO en starseed-wt.
+    agy_dentro = []
+    try:
+        if _escritor_agy is not None and _escritor_agy.agy_disponible():
+            agy_dentro = [m for m in MODELOS_ANTIGRAVITY_DISPONIBLES
+                          if m not in MODELOS and not str(m).startswith("agy/claude")]
+            MODELOS[len(codex_dentro):len(codex_dentro)] = agy_dentro
+    except Exception:
+        agy_dentro = []
     # (2026-09-16) Fuera los modelos de pasarelas que la puerta ACABA de medir como
     # mudas. La rotación reparte entre proveedores para no machacar a ninguno, y eso
     # está bien salvo cuando ya sabemos que uno no escribe: entonces repartir es
@@ -1177,8 +1189,8 @@ def validar_modelos():
     evento(
         "arranque",
         "",
-        "escritores del catálogo: %s · Codex autorizado para escritura (cupo limitado): %d"
-        % (", ".join(m.split("/", 1)[1] for m in MODELOS), len(codex_dentro)),
+        "escritores del catálogo: %s · Codex autorizado para escritura (cupo limitado): %d · Antigravity: %d"
+        % (", ".join(m.split("/", 1)[1] for m in MODELOS), len(codex_dentro), len(agy_dentro)),
     )
 
 

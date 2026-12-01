@@ -74,7 +74,7 @@ SONDAS = [
     ("abliteration", "https://api.abliteration.ai/v1", "ABLITERATION_API_KEY", "abliterated-model"),
     # Antigravity (agy): CLI con cuenta Google, modelos Gemini/Claude/GPT-OSS, sin clave API
     # Se sonda via medios_disponibles.clasificar_agy, no por HTTP directo.
-    ("antigravity", "local", None, "gemini-3.8-flash-medium"),
+    ("antigravity", "local", None, "gemini-4-carbon-medium"),
     # Ollama del A1: modelo privado qwen 4B en Oracle A1, sin clave, red local
     ("ollama-a1", "local", None, "qwen2.5:4b"),
     # Codex: suscripción ChatGPT, se gestiona vía cupo_codex.py (marca agotado 3 h)
