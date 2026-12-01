@@ -8,6 +8,11 @@ APIs de modelos gratuitos de varios proveedores». Hasta hoy `cloudroom_lanzar` 
 con el primer modelo de Codex, que gasta la MISMA cuota de ChatGPT que el enjambre de la Mac.
 
 Las reglas, en el orden en que se prueban los candidatos:
+0. **Solo ids del catálogo, gratis primero** (CLR1201H): un modelo solo entra si `cloud status` lo
+   lista para ESE harness; los del propio harness (sin prefijo o con el suyo: «big-pickle») y los
+   que dicen «free» van primero. Los de otro proveedor («nvidia/…») necesitan su clave EN LA NUBE
+   (`claves` de la config o «PROV_API_KEY» frente a `cloud env list`): sin ella la nube contesta
+   HTTP 400 y se pierde un hilo del ciclo (medido el 01-12: 50 hilos sin usar).
 1. **opencode y pi** (sin cuota de suscripción): sus modelos del catálogo de la nube cuyo proveedor
    (el prefijo «nvidia/…», «xkiro/…»; si no hay, el `provider` del harness) ni es de pago, ni es de
    los que no escriben código del enjambre, ni está retirado, ni consta caído o sin cupo en la salud
@@ -295,10 +300,46 @@ def es_modelo_de_texto(modelo):
     return bool(m) and not any(p in m for p in NO_TEXTO)
 
 
-def evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=None):
+def es_gratis(modelo, harness=""):
+    """PURA (CLR1201H): ¿este id del catálogo es gratis en la nube? Lo son los del PROPIO harness (no
+    llevan prefijo de proveedor, o llevan el suyo: «big-pickle», «opencode/big-pickle») y los que
+    dicen «free» («deepseek-v4.1-flash-free», «xkiro/qwen3-coder-plus:free»). Los de otro proveedor
+    («nvidia/…») necesitan su clave en la nube y la nube los rechaza con HTTP 400."""
+    m = str(modelo or "").strip().lower()
+    if not m or not es_modelo_de_texto(m):
+        return False
+    return "/" not in m or m.split("/", 1)[0] == str(harness or "").strip().lower() or "free" in m
+
+
+def clave_de(prov, claves):
+    """PURA (CLR1201H): el NOMBRE de la variable con la clave del proveedor en la nube: el de la
+    config (`claves`) o la convención «PROV_API_KEY» («nvidia» → «NVIDIA_API_KEY»)."""
+    return str((claves or {}).get(prov, "") or "%s_API_KEY" % prov.upper().replace("-", "_"))
+
+
+def modelo_en_la_nube(modelo, claves, nombres, harness=""):
+    """PURA (CLR1201H): ¿este modelo del catálogo puede abrir un hilo AHORA? Los del propio harness
+    (sin prefijo, o con el suyo) y los que dicen «free» no piden clave; los de otro proveedor
+    («nvidia/…», «xkiro/…») solo si su clave está en la nube. Sin `nombres` (no se pudo leer
+    `cloud env list`) no se filtra nada: mejor probar que dejar la nube sin modelos."""
+    if nombres is None:
+        return True
+    m = str(modelo or "").strip().lower()
+    prov = m.split("/", 1)[0] if "/" in m else ""
+    if not prov or prov == str(harness or "").strip().lower() or "free" in m:
+        return True
+    return clave_de(prov, claves) in nombres
+
+
+def evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=None, nombres=None, claves=None):
     """PURA. {"candidatos": [(harness, modelo, motivo)], "descartes": [(harness, motivo)]}: los
     modelos de la nube que pueden abrir un hilo ahora, en el orden de las reglas del módulo, y por
-    qué se quedan fuera los demás (un motivo por harness y causa, para decirlo en el parte)."""
+    qué se quedan fuera los demás (un motivo por harness y causa, para decirlo en el parte).
+
+    (CLR1201H) `nombres` son los NOMBRES de `cloud env list` y `claves` el mapa proveedor → NOMBRE
+    de la config: un modelo de otro proveedor solo entra si su clave está en la nube. Los gratis
+    del propio harness van PRIMERO (la rueda no gasta un hilo en uno de pago si hay uno gratis)."""
+    claves = claves_declaradas() if claves is None else claves
     ahora_txt = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ahora))
     gratis, codex, otros, claude, descartes = {}, [], [], [], []
 
@@ -321,6 +362,8 @@ def evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=N
                     descartar(h, "%s retirado: %s" % (prov, B.RETIRADOS[prov]))
                 elif apartado:
                     descartar(h, apartado)
+                elif not modelo_en_la_nube(m, claves, nombres, h):
+                    descartar(h, "%s necesita su clave en la nube (room-cli cloud env set)" % (prov or m))
                 else:
                     motivo = "%s · %s, gratis y sin cuota de suscripción" % (h, prov or "proveedor sin nombre")
                     gratis.setdefault((h, prov), []).append((h, m, motivo))
@@ -346,13 +389,22 @@ def evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=N
                     claude.append((h, m, "Claude Code %s (%s)" % (familia, texto)))
         elif modelos:
             otros.extend((h, m, "%s lista modelos en la nube" % h) for m in modelos)
-    return {"candidatos": _intercalar(list(gratis.values())) + codex + otros + claude, "descartes": descartes}
+    return {"candidatos": _gratis_primero(_intercalar(list(gratis.values()))) + codex + otros + claude,
+            "descartes": descartes}
 
 
-def candidatos_modelo(estado_cloud, medidores, limites, salud, ahora):
+def _gratis_primero(candidatos):
+    """(CLR1201H) Los modelos del propio harness (gratis) primero, sin tocar el orden de dentro de
+    cada grupo: la rueda no gasta un hilo del ciclo en uno de pago si queda uno gratis."""
+    return sorted(candidatos, key=lambda c: 0 if es_gratis(c[1], c[0]) else 1)
+
+
+def candidatos_modelo(estado_cloud, medidores, limites, salud, ahora, declarados=None, nombres=None, claves=None):
     """PURA: [(harness, modelo, motivo)] que pueden abrir un hilo de la nube ahora, en orden:
-    opencode/pi (intercalados por proveedor) → codex → los demás que listen modelos → claude-code."""
-    return evaluar_modelos(estado_cloud, medidores, limites, salud, ahora)["candidatos"]
+    opencode/pi (gratis del propio harness primero, intercalados por proveedor) → codex → los demás
+    que listen modelos → claude-code."""
+    return evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=declarados,
+                           nombres=nombres, claves=claves)["candidatos"]
 
 
 def texto_descartes(descartes, maximo=4):

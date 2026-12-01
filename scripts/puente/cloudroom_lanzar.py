@@ -14,6 +14,10 @@ traspaso). Los modelos (CRM1024J, `cloudroom_modelos`): solo los que la cuenta t
 por el modelo, la tarea prueba el siguiente sin gastarse. Ritmo (CAP1025C): lo que QUEDA del ciclo de 30 días
 (100 hilos en el plan gratis) entre los días que faltan, hacia arriba y con `TOPE_DIA`
 (`STARSEED_CLOUDROOM_TOPE_DIA`), un hilo cada 24 h ÷ ritmo y `MAX_VIVOS` hilos abiertos.
+(CLR1201H) Los ids son los EXACTOS del catálogo y van los GRATIS del propio harness primero: uno de
+otro proveedor («nvidia/…») necesita su clave en la nube y, sin ella, `thread spawn` contesta HTTP
+400 (medido el 01-12: 50 hilos del ciclo sin usar). El mensaje del CLI se guarda COMPLETO en el
+estado, no cortado: dice qué modelos acepta la nube y por qué se rechazó este.
 `seguir` no se queda esperando (`thread list`, no `thread wait`): si el agente EMPUJÓ su rama
 `nube/cr-<fecha>/ola/<ID>`, la tarea vuelve a `pendiente` y se lanza `traer_nube`, que la trae con sus
 puertas (tsc, pruebas, revisión); si el hilo terminó sin rama, `environment diff-patch` se convierte
@@ -605,11 +609,19 @@ def _leer_json(ruta, defecto):
         return defecto
 
 
-def pi_disponibles(run, cli):
+def nombres_nube(run, cli):
+    """(CLR1201H) Los NOMBRES de las claves que la cuenta tiene en la nube (`cloud env list --json`,
+    solo nombres); None si no se pudo leer (entonces no se filtra nada)."""
+    lista, _err = _json_cli(run, [cli, "cloud", "env", "list", "--json"]) if cli else (None, "")
+    return CM.nombres_env(lista)
+
+
+def pi_disponibles(run, cli, nombres=None):
     """(CRM1024K) Los modelos de Pi declarados cuya clave está en la nube de Cloudroom (`cloud env
     list`, solo nombres). Un modelo sin su clave abre un hilo que muere con «No API key found»."""
-    lista, _err = _json_cli(run, [cli, "cloud", "env", "list", "--json"]) if cli else (None, "")
-    return CM.pi_con_clave(CM.pi_declarados(), CM.claves_declaradas(), CM.nombres_env(lista))
+    if nombres is None:
+        nombres = nombres_nube(run, cli)
+    return CM.pi_con_clave(CM.pi_declarados(), CM.claves_declaradas(), nombres)
 
 
 def leer_fuentes():
@@ -640,12 +652,14 @@ def _devolver(cambios):
         traer_nube._escribir_json(traer_nube.PROGRESO, p)
 
 
-def _json_cli(run, orden, timeout=30):
-    """(JSON, error) de una orden de room-cli; nunca lanza."""
+def _json_cli(run, orden, timeout=30, maximo=200):
+    """(JSON, error) de una orden de room-cli; nunca lanza. `maximo` recorta el error (0 = el mensaje
+    COMPLETO del CLI: el 400 de la nube se guarda entero en el estado, no en 200 caracteres)."""
     try:
         p = run(orden, cwd=traer_nube.RAIZ, capture_output=True, text=True, timeout=timeout)
         if p.returncode:
-            return None, ((p.stderr or p.stdout or "").strip().splitlines() or ["salió con %s" % p.returncode])[-1][:200]
+            error = ((p.stderr or p.stdout or "").strip().splitlines() or ["salió con %s" % p.returncode])[-1]
+            return None, error[:maximo] if maximo else error
         return json.loads(p.stdout or "null"), ""
     except (OSError, subprocess.SubprocessError, ValueError) as e:
         return None, type(e).__name__
@@ -712,9 +726,10 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     res["motivo"] = pausa_por_medio(registro, ahora)
     if res["motivo"]:
         return res
-    declarados = pi_disponibles(run, cli)
+    nombres = nombres_nube(run, cli)  # (CLR1201H) una sola lectura: qué claves tiene la nube
+    declarados = pi_disponibles(run, cli, nombres)
     estado, err = _json_cli(run, [cli, "cloud", "status", "--json"])
-    evaluado = CM.evaluar_modelos(estado, *leer_fuentes(), ahora, declarados=declarados)
+    evaluado = CM.evaluar_modelos(estado, *leer_fuentes(), ahora, declarados=declarados, nombres=nombres)
     candidatos = evaluado["candidatos"]
     fijo = CM.modelo_fijado(estado, os.environ.get("STARSEED_CLOUDROOM_MODELO", ""))
     fijo = (fijo[0], fijo[1], "fijado por STARSEED_CLOUDROOM_MODELO") if fijo else None
@@ -776,7 +791,9 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
         for k, (h, m, _por) in enumerate(probar):
             # Cada modelo con su `--request-id`: el mismo id sigue siendo idempotente para un reintento.
             peticion = id_peticion(tid, n, k)
-            datos, err = _json_cli(run, orden_spawn(cli, t, texto, h, m, peticion, proyecto), timeout=180)
+            # (CLR1201H) El mensaje del CLI se guarda COMPLETO: el 400 de la nube dice qué modelos
+            # acepta y por qué se rechazó este, y en 200 caracteres se perdía.
+            datos, err = _json_cli(run, orden_spawn(cli, t, texto, h, m, peticion, proyecto), timeout=180, maximo=0)
             hilo = id_hilo(datos)
             if hilo:
                 usado = (h, m)
@@ -885,9 +902,11 @@ def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, c
         return res
     cambios, finales = {}, {}
     if cortes:
-        declarados = pi_disponibles(run, cli)
+        nombres = nombres_nube(run, cli)
+        declarados = pi_disponibles(run, cli, nombres)
         estado, _err = _json_cli(run, [cli, "cloud", "status", "--json"])
-        candidatos = CM.evaluar_modelos(estado, *leer_fuentes(), ahora, declarados=declarados)["candidatos"]
+        candidatos = CM.evaluar_modelos(estado, *leer_fuentes(), ahora, declarados=declarados,
+                                        nombres=nombres)["candidatos"]
         ocupados = CM.vivos_por_proveedor([f for f in filas if estado_hilo((hilos or {}).get(str(f["hilo"]))) != "terminado"])
         topes = CM.simultaneos_declarados()
         for f in filas:
