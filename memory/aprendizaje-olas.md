@@ -7908,3 +7908,61 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
 - `HGF1129B-d2` — otra cosa: reasignada a la nube 20261130
 - `PRU1129B-d2` — otra cosa: reasignada a la nube 20261130
+
+## 2026-11-30 22:12 · direccion-prioridad-1201b
+
+**Lo que se pidió.** rechazada
+
+**Resultado.** 0 de 40 integradas. 40 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 32 tareas se fueron por lo mismo — otra cosa (CAP-skill-coop-sync-testing-usob, CAP-skill-agent-reach-usob, CAP-skill-coop-qa-usob, TRM1129Wc, CAN1130A-d1, PRU1129B-d3). Es 80 % de la ola.
+- 3 tareas se fueron por lo mismo — conflicto al integrar (PRO1130Ab, A11B281ECb, HGF1129Gb). Es 8 % de la ola.
+- 3 tareas se fueron por lo mismo — pruebas en rojo (SEG1130Gb, HGF1129Fb-d2, HGF1129H). Es 8 % de la ola.
+- 2 tareas se fueron por lo mismo — los tipos no compilan (CAN1201D, GEN1201V). Es 5 % de la ola.
+- sin modelo anotado no integró ninguna de sus 31 tareas.
+- codex/gpt-5.6-sol no integró ninguna de sus 4 tareas.
+- agy/gemini-4-neon-medium no integró ninguna de sus 2 tareas.
+- xkiro/qwen/qwen3-coder-plus:free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `CAP-skill-coop-sync-testing-usob` — otra cosa: dirección 01-12 (supervisor): ya se pueden crear archivos en .agent/skills (d4007a1b59)
+- `CAP-skill-agent-reach-usob` — otra cosa: dirección 01-12 (supervisor): ya se pueden crear archivos en .agent/skills (d4007a1b59)
+- `CAP-skill-coop-qa-usob` — otra cosa: dirección 01-12 (supervisor): ya se pueden crear archivos en .agent/skills (d4007a1b59)
+- `PRO1130Ab` — conflicto al integrar: reparación desde la nube: conflicto al traerla sobre el main de hoy: est_produccion_estructura.py Auto-merging scripts/puente/test_huerfanas
+- `SEG1130Gb` — pruebas en rojo: devuelta de la nube 20261130: no quedaba ningún run en marcha que la llevara (envío 3 de 5) · la nube dijo «fallo_tests»: vitest falla (rama
+- `TRM1129Wc` — otra cosa: dirección 01-12 (supervisor): la nube no la integró tras 3 reparaciones; la escribe Antigravity en la Mac
+- `A11B281ECb` — conflicto al integrar: reparación desde la nube: conflicto al traerla sobre el main de hoy: Auto-merging scripts/puente/test_huerfanas_criticas.py CONFLICT (conten
+- `HGF1129Gb` — conflicto al integrar: reparación desde la nube: conflicto al traerla sobre el main de hoy: lict in scripts/puente/test_contexto_agente.py Auto-merging scripts/pue
+- `CAN1130A-d1` — otra cosa: devuelta de la nube: su run terminó
+- `CAN1201D` — los tipos no compilan: tsc no terminó (se pasó de tiempo): la puerta no da el visto bueno sin un tsc completo (rama ola/CAN1201D conservada)
+- `PRU1129B-d3` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «en_curso»
+- `ALC1125G-d1b-d1` — otra cosa: director: reintento gratuito 4/8
+- `CER1201Sa` — otra cosa: dirección 01-12: la escribe Antigravity
+- `ALC1125B-d2s-d1` — otra cosa: dirección 01-12 (supervisor): la flota gratuita falló 8 veces; la escribe Antigravity
+- `BON1201A` — otra cosa: dirección 01-12: la escribe Antigravity
+- `LNX1130R` — otra cosa: director: reintento gratuito 2/8
+- `HGF1129Fb-d2` — pruebas en rojo: devuelta de la nube: su run terminó · la nube dijo «fallo_tests»
+- `HGF1129H` — pruebas en rojo: devuelta de la nube: su run terminó · la nube dijo «fallo_tests»
+- `ESC1201E` — otra cosa: dirección 01-12: la escribe Antigravity
+- `MAN1130P` — otra cosa: director: reintento gratuito 2/8
+- `COL1201D` — otra cosa: dirección 01-12: la escribe Antigravity
+- `APR1201R` — otra cosa: dirección 01-12: la escribe Antigravity
+- `REAPLICAR-20261130-212057` — otra cosa
+- `ESC1130F` — otra cosa
+- `MAL1201A` — otra cosa
+- `PRO1130D` — otra cosa: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 2 archivo(s)): se reescribe como tarea:alcance
+- `PRO1130E` — otra cosa
+- `MV1125Mb-d1b-d3` — otra cosa: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance
+- `SRV1201B` — otra cosa: dirección 01-12: la escribe Antigravity
+- `HGF1129Fc` — otra cosa: reasignada a la nube 20261130
+- `AYU1130Vd` — otra cosa: la nube no la integra tras 3 reparaciones encadenadas (AYU1130Vb, AYU1130Vc, AYU1130Vd): se queda para la Mac y su revisor; el último trabaj
+- `GEN1201V` — los tipos no compilan: dependencia no integrada: CAN1201D (fallo_tsc)
+- `CAN1201M` — otra cosa: dependencia no integrada: GEN1201V (bloqueada)
+- `HGF1129G` — otra cosa: continúa como HGF1129Gb desde la rama nube/46555634810 (traer_nube)
+- `IMG-diaria-api-api-starseed-chat-en-backend` — otra cosa: reasignada a la nube 20261130
+- `IMG-diaria-modo-lite-del-mando` — otra cosa: reasignada a la nube 20261130
+- `DIR1201A` — otra cosa: sin decisión en 0 h; rama ola/DIR1201A conservada
+- `A75A97EDFb` — otra cosa: intento 1
+- `A202358BC` — otra cosa: intento 1
+- `A6F075A8A` — otra cosa: intento 1
