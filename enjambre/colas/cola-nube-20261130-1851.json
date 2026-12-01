@@ -1,0 +1,50 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "HGF1129J",
+   "ola": "HGF1129",
+   "prioridad": 95,
+   "capacidad": "media",
+   "titulo": "Mando: panel de Higgsfield con créditos del mes, propuestas para aprobar y modelos sugeridos",
+   "archivos": [
+    "src/components/mando/panel-higgsfield.tsx",
+    "src/components/mando/__tests__/panel-higgsfield.test.tsx",
+    "src/lib/mando/acciones-alex.ts"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-29 21:45 · Maggasukha (chat de producción): «cambia la cuenta de Higgsfield a @maggasukha con 1000 créditos, CLI en todos los nodos y en la librería, Blender en la malla, Poly Haven, MAGI-2 con sugerencias, solo proyectos aprobados»",
+   "prompt": "Lee AGENTS.md y architecture/higgsfield-cuenta-produccion-1129.md (§2 lo ya hecho fuera del repo, §3 reglas, §4 flujo). NUNCA ejecutes una generación de Higgsfield ni `generate create`: las pruebas usan binarios falsos (`echo`) y directorios temporales; `generate cost` sí se puede usar (no gasta). Ningún correo de cuenta ni token en el repo. Panel integrado con la estética del Mando (sigue panel-te-toca.tsx): saldo y créditos del mes (barra con aviso al 80 %), gasto por proyecto, propuestas pendientes con proyecto, pieza, modelo, cotización y fotograma de Blender, botones Aprobar y Rechazar (la aprobación la hace Maggasukha en persona: queda su nombre y la hora; ningún agente pulsa), etapa del paquete por proyecto y modelos sugeridos. Datos de los ficheros de ~/.starseed/produccion/higgsfield a través de la ruta del puente que ya usan otros paneles. Pruebas con datos falsos.",
+   "dependencias_ya_en_main": [
+    "HGF1129B-d2",
+    "HGF1129C",
+    "HGF1129D"
+   ]
+  },
+  {
+   "id": "HGF1129H",
+   "ola": "HGF1129",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Librería de StarSeed OS: Higgsfield CLI y Blender instalables en cualquier medio",
+   "archivos": [
+    "src/lib/library/packages.ts",
+    "src/lib/library/__tests__/packages-higgsfield-blender.test.ts",
+    "scripts/puente/instalar_higgsfield.py",
+    "scripts/puente/test_instalar_higgsfield.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-29 21:45 · Maggasukha (chat de producción): «cambia la cuenta de Higgsfield a @maggasukha con 1000 créditos, CLI en todos los nodos y en la librería, Blender en la malla, Poly Haven, MAGI-2 con sugerencias, solo proyectos aprobados»",
+   "prompt": "Lee AGENTS.md y architecture/higgsfield-cuenta-produccion-1129.md (§2 lo ya hecho fuera del repo, §3 reglas, §4 flujo). NUNCA ejecutes una generación de Higgsfield ni `generate create`: las pruebas usan binarios falsos (`echo`) y directorios temporales; `generate cost` sí se puede usar (no gasta). Ningún correo de cuenta ni token en el repo. 1) packages.ts: ficha «Higgsfield CLI» (oficial, github.com/higgsfield-ai/cli, npm @higgsfield/cli 1.2.2): mac, linux y windows × x64 y arm64; instalación por npm o por binario `hf_<v>_<os>_<arch>.tar.gz` con sha256 de checksums.json del paquete npm; tras instalar: guardia, `higgsfield auth login` (navegador; en nodos remotos, túnel al puerto 8765) y `higgsfield workspace set`; aviso «gastar créditos requiere la aprobación de Maggasukha». Ficha «Blender» (gratis, GPL) si no existe, enlazada a polyhaven. Sigue el formato y las pruebas de las fichas existentes. 2) instalar_higgsfield.py para nodos: absorbe ~/.starseed/herramientas/a1-guiones/hf-instalar-linux.sh (descarga, sha256, ~/.local/bin/higgsfield-cli sin sudo), instala la guardia de deploy/nodo/higgsfield-guardia.sh como ~/.local/bin/higgsfield, copia proyectos.json y cuenta.json (NUNCA credenciales) y deja el inicio de sesión como paso de Maggasukha con la receta del túnel (hf-login-remoto.sh). Pruebas sin red.",
+   "dependencias_ya_en_main": [
+    "HGF1129B-d2"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-153801.json": [
+   "HGF1129H",
+   "HGF1129J"
+  ]
+ }
+}
