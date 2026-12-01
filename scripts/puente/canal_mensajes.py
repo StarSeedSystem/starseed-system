@@ -1,0 +1,341 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Mensajero único del canal de diseño: plantillas, HTML, límites, voz, sin duplicados y ritmo."""
+import html
+import json
+import os
+import re
+import time
+import uuid
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Optional
+
+from peticiones_telegram import (
+    CHAT,
+    TOKEN,
+    _registrar_mensaje_audiovisual,
+    _reflejar_en_mac,
+    leer_env,
+    tg,
+)
+
+DIR = os.path.join(os.path.expanduser("~"), ".starseed", "peticiones")
+CANAL_DIR = os.path.join(DIR, "canal")
+MENSAJES_ENVIADOS = os.path.join(CANAL_DIR, "mensajes_enviados.json")
+TECNICOS_LOG = os.path.join(DIR, "tecnicos.log")
+
+LIMITE_TEXTO = 600
+LIMITE_PIE = 1024
+MAX_NO_SOLICITADOS_DIA = 8
+DEDUP_HORAS = 24
+
+PALABRAS_PROHIBIDAS = {
+    "ola",
+    "frente",
+    "encargo",
+    "cola",
+    "a1",
+    "mac",
+    "puerta",
+    "commit",
+    "sha",
+    "orquestador",
+    "enjambre",
+    "notebooklm",
+    "canal 3",
+    "canal3",
+    "reintento",
+    "reintent",
+}
+
+FORMATOS_NB = {
+    "infographic",
+    "audio",
+    "video",
+    "slide-deck",
+    "mind-map",
+    "report",
+    "quiz",
+    "flashcards",
+    "data-table",
+}
+
+
+@dataclass
+class Tarjeta:
+    texto: str
+    parse_mode: str = "HTML"
+    reply_to_message_id: Optional[int] = None
+    inline_keyboard: Optional[list[list[dict[str, str]]]] = None
+    disable_web_page_preview: bool = True
+
+
+@dataclass
+class EstadoCanal:
+    hash_enviados: dict[str, float] = field(default_factory=dict)
+    no_solicitados_hoy: int = 0
+    fecha_actual: str = ""
+
+
+def _leer_estado() -> EstadoCanal:
+    try:
+        with open(MENSAJES_ENVIADOS, "r", encoding="utf-8") as f:
+            datos = json.load(f)
+        return EstadoCanal(**datos)
+    except (OSError, json.JSONDecodeError):
+        return EstadoCanal()
+
+
+def _guardar_estado(estado: EstadoCanal) -> None:
+    os.makedirs(CANAL_DIR, exist_ok=True)
+    with open(MENSAJES_ENVIADOS + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(estado.__dict__, f, ensure_ascii=False, indent=1)
+    os.replace(MENSAJES_ENVIADOS + ".tmp", MENSAJES_ENVIADOS)
+
+
+def _hash_texto(texto: str) -> str:
+    return str(hash(texto))[-12:]
+
+
+def _es_tecnico(texto: str) -> bool:
+    t = texto.lower()
+    return any(p in t for p in PALABRAS_PROHIBIDAS)
+
+
+def _es_no_solicitado(tarjeta: Tarjeta) -> bool:
+    return tarjeta.reply_to_message_id is None
+
+
+def _limpiar_antiguos(estado: EstadoCanal) -> None:
+    ahora = time.time()
+    corte = ahora - DEDUP_HORAS * 3600
+    estado.hash_enviados = {h: t for h, t in estado.hash_enviados.items() if t > corte}
+    hoy = time.strftime("%Y-%m-%d")
+    if estado.fecha_actual != hoy:
+        estado.fecha_actual = hoy
+        estado.no_solicitados_hoy = 0
+
+
+def _para_html(texto: str) -> str:
+    t = html.escape(texto)
+    t = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", t)
+    t = re.sub(r"(?m)^\s{0,3}#{1,6}\s+(?!\d)", "", t)
+    t = re.sub(r"(?m)^(\s*)[*-]\s+", r"\1• ", t)
+    return t
+
+
+def _cortar(texto: str, limite: int) -> str:
+    if len(texto) <= limite:
+        return texto
+    return texto[: limite - 1].rstrip() + "…"
+
+
+def caso_nuevo(numero: int, nombre: str, que_es: str, fase: str, siguiente: str) -> Tarjeta:
+    texto = (
+        f"🎬 <b>#{numero} · {_para_html(nombre)}</b>\n"
+        f"{_para_html(que_es)}\n"
+        f"<b>Fase:</b> {_para_html(fase)}\n"
+        f"<b>Siguiente:</b> {_para_html(siguiente)}"
+    )
+    keyboard = [[
+        {"text": "📄 Ver", "callback_data": f"caso:{numero}:ver"},
+        {"text": "✅ Adelante", "callback_data": f"caso:{numero}:si"},
+        {"text": "✏️ Cambiar", "callback_data": f"caso:{numero}:cambios"},
+        {"text": "⏸ Después", "callback_data": f"caso:{numero}:pausa"},
+    ]]
+    return Tarjeta(texto=_cortar(texto, LIMITE_TEXTO), inline_keyboard=keyboard)
+
+
+def avance(numero: int, nombre: str, fase_anterior: str, fase_nueva: str, que_se_hizo: str, te_toca: str) -> Tarjeta:
+    texto = (
+        f"🔄 <b>#{numero} · {_para_html(nombre)}</b> — {_para_html(fase_anterior)} → <b>{_para_html(fase_nueva)}</b>\n"
+        f"{_para_html(que_se_hizo)}\n"
+        f"<b>Te toca:</b> {_para_html(te_toca)}"
+    )
+    keyboard = [[
+        {"text": "📄 Ver", "callback_data": f"caso:{numero}:ver"},
+        {"text": "✅ Aprobar", "callback_data": f"caso:{numero}:si"},
+        {"text": "✏️ Cambios", "callback_data": f"caso:{numero}:cambios"},
+    ]]
+    return Tarjeta(texto=_cortar(texto, LIMITE_TEXTO), inline_keyboard=keyboard)
+
+
+def decision(numero: int, nombre: str, pregunta: str, opcion_a: str, opcion_b: str) -> Tarjeta:
+    texto = (
+        f"❓ <b>#{numero} · {_para_html(nombre)}</b>\n"
+        f"{_para_html(pregunta)}\n"
+        f"A) {_para_html(opcion_a)}  ·  B) {_para_html(opcion_b)}"
+    )
+    keyboard = [[
+        {"text": "A", "callback_data": f"caso:{numero}:a"},
+        {"text": "B", "callback_data": f"caso:{numero}:b"},
+        {"text": "✏️ Otra cosa", "callback_data": f"caso:{numero}:cambios"},
+    ]]
+    return Tarjeta(texto=_cortar(texto, LIMITE_TEXTO), inline_keyboard=keyboard)
+
+
+def peticion_recibida(entendido: str, plan: str, caso_numero: Optional[int] = None) -> Tarjeta:
+    caso = f" · caso #{caso_numero}" if caso_numero else ""
+    texto = (
+        f"📝 <b>Entendí:</b> {_para_html(entendido)}\n"
+        f"<b>Lo hago así:</b> {_para_html(plan)}{caso}"
+    )
+    return Tarjeta(texto=_cortar(texto, LIMITE_TEXTO))
+
+
+def peticion_resultado(titulo: str, resultado: str, enlaces: list[tuple[str, str]]) -> Tarjeta:
+    lineas = [f"✅ <b>{_para_html(titulo)}</b>", _para_html(resultado)]
+    if enlaces:
+        botones = []
+        for tipo, url in enlaces:
+            if tipo == "documento":
+                botones.append({"text": "📄 Documento", "url": url})
+            elif tipo == "imagen":
+                botones.append({"text": "🖼 Imagen", "url": url})
+            elif tipo == "audio":
+                botones.append({"text": "🎧 Audio", "url": url})
+            elif tipo == "video":
+                botones.append({"text": "🖼 Imagen", "url": url})
+        keyboard = [botones] if botones else None
+    else:
+        keyboard = None
+    return Tarjeta(texto=_cortar("\n".join(lineas), LIMITE_TEXTO), inline_keyboard=keyboard)
+
+
+def no_pude(que_no_salio: str, por_que: str, que_hago_ahora: str) -> Tarjeta:
+    texto = (
+        f"⚠️ <b>{_para_html(que_no_salio)}</b>\n"
+        f"{_para_html(por_que)} · {_para_html(que_hago_ahora)}"
+    )
+    keyboard = [[
+        {"text": "🔁 Reintentar ya", "callback_data": "reintentar"},
+        {"text": "⏸ Dejarlo", "callback_data": "pausar"},
+    ]]
+    return Tarjeta(texto=_cortar(texto, LIMITE_TEXTO), inline_keyboard=keyboard)
+
+
+def resumen_dia(fecha: str, avanzo: str, te_toca: str, ideas_nuevas: list[str]) -> Tarjeta:
+    ideas = " | ".join(_para_html(i) for i in ideas_nuevas[:3]) if ideas_nuevas else "ninguna"
+    texto = (
+        f"☀️ <b>Resumen del día · {_para_html(fecha)}</b>\n"
+        f"<b>Avanzó:</b> {_para_html(avanzo)}\n"
+        f"<b>Te toca decidir:</b> {_para_html(te_toca)}\n"
+        f"<b>Ideas nuevas:</b> {ideas}"
+    )
+    keyboard = [[
+        {"text": "📄 Síntesis completa", "callback_data": "sintesis:ver"},
+        {"text": "🎧 Audio, vídeo e infografía", "callback_data": "multiformato:ver"},
+        {"text": "💡 Ver ideas", "callback_data": "ideas:ver"},
+    ]]
+    return Tarjeta(texto=_cortar(texto, LIMITE_TEXTO), inline_keyboard=keyboard)
+
+
+def respuesta(pregunta: str, respuesta_texto: str) -> Tarjeta:
+    texto = f"💬 {_para_html(pregunta)}\n{_para_html(respuesta_texto)}"
+    return Tarjeta(texto=_cortar(texto, LIMITE_TEXTO))
+
+
+def enviar(tarjeta: Tarjeta, chat_id: Optional[str] = None) -> Optional[dict[str, Any]]:
+    _limpiar_antiguos(_leer_estado())
+    estado = _leer_estado()
+    h = _hash_texto(tarjeta.texto)
+    if h in estado.hash_enviados:
+        return None
+    if _es_no_solicitado(tarjeta):
+        if estado.no_solicitados_hoy >= MAX_NO_SOLICITADOS_DIA:
+            _registrar_tecnico(f"Techo de {MAX_NO_SOLICITADOS_DIA} mensajes no solicitados: {tarjeta.texto[:100]}")
+            return None
+        estado.no_solicitados_hoy += 1
+    estado.hash_enviados[h] = time.time()
+    _guardar_estado(estado)
+
+    destino = chat_id or CHAT
+    if _es_tecnico(tarjeta.texto):
+        destino = os.environ.get("TELEGRAM_MANDO_CHAT_ID", CHAT)
+
+    payload: dict[str, Any] = {
+        "chat_id": destino,
+        "text": tarjeta.texto,
+        "parse_mode": tarjeta.parse_mode,
+        "disable_web_page_preview": tarjeta.disable_web_page_preview,
+    }
+    if tarjeta.reply_to_message_id:
+        payload["reply_to_message_id"] = tarjeta.reply_to_message_id
+    if tarjeta.inline_keyboard:
+        payload["reply_markup"] = json.dumps({"inline_keyboard": tarjeta.inline_keyboard})
+
+    r = tg("sendMessage", payload)
+    if r.get("ok"):
+        msg_id = r.get("result", {}).get("message_id")
+        _registrar_mensaje_audiovisual("saliente", {"texto": tarjeta.texto, "message_id": msg_id}, tarjeta.texto)
+        _reflejar_en_mac("saliente", tarjeta.texto)
+        return r.get("result")
+    return None
+
+
+def editar(message_id: int, tarjeta: Tarjeta, chat_id: Optional[str] = None) -> Optional[dict[str, Any]]:
+    destino = chat_id or CHAT
+    payload: dict[str, Any] = {
+        "chat_id": destino,
+        "message_id": message_id,
+        "text": tarjeta.texto,
+        "parse_mode": tarjeta.parse_mode,
+        "disable_web_page_preview": tarjeta.disable_web_page_preview,
+    }
+    if tarjeta.inline_keyboard:
+        payload["reply_markup"] = json.dumps({"inline_keyboard": tarjeta.inline_keyboard})
+    r = tg("editMessageText", payload)
+    if r.get("ok"):
+        _registrar_mensaje_audiovisual("saliente", {"texto": tarjeta.texto, "message_id": message_id, "editado": True}, tarjeta.texto)
+    return r.get("result") if r.get("ok") else None
+
+
+def foto(ruta: str, pie: str, chat_id: Optional[str] = None) -> Optional[dict[str, Any]]:
+    if not os.path.exists(ruta):
+        return None
+    pie_cortado = _cortar(_para_html(pie), LIMITE_PIE)
+    destino = chat_id or CHAT
+    try:
+        import urllib.request
+        frontera = uuid.uuid4().hex
+        with open(ruta, "rb") as f:
+            contenido = f.read()
+        partes = [
+            (f'--{frontera}\r\nContent-Disposition: form-data; name="chat_id"\r\n\r\n{destino}\r\n').encode(),
+            (f'--{frontera}\r\nContent-Disposition: form-data; name="caption"\r\n\r\n{pie_cortado}\r\n').encode(),
+            (f'--{frontera}\r\nContent-Disposition: form-data; name="photo"; filename="{os.path.basename(ruta)}"\r\nContent-Type: image/png\r\n\r\n').encode() + contenido + b'\r\n',
+            (f'--{frontera}--\r\n').encode(),
+        ]
+        url = f"https://api.telegram.org/bot{TOKEN}/sendPhoto"
+        req = urllib.request.Request(url, b"".join(partes), {"Content-Type": f"multipart/form-data; boundary={frontera}"})
+        with urllib.request.urlopen(req, timeout=900) as resp:
+            r = json.loads(resp.read().decode())
+        if r.get("ok"):
+            _registrar_mensaje_audiovisual("saliente", {"texto": f"[foto] {pie_cortado}"}, f"[foto] {pie_cortado}")
+            return r.get("result")
+    except Exception:
+        pass
+    return None
+
+
+def _registrar_tecnico(texto: str) -> None:
+    os.makedirs(DIR, exist_ok=True)
+    with open(TECNICOS_LOG, "a", encoding="utf-8") as f:
+        f.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {texto}\n")
+
+
+__all__ = [
+    "Tarjeta",
+    "caso_nuevo",
+    "avance",
+    "decision",
+    "peticion_recibida",
+    "peticion_resultado",
+    "no_pude",
+    "resumen_dia",
+    "respuesta",
+    "enviar",
+    "editar",
+    "foto",
+]
