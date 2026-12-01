@@ -201,6 +201,12 @@
     "allow-almacenes-formatear",
     "allow-almacenes-montar",
     "allow-almacenes-desmontar",
-    "allow-almacenes-renombrar"
+    "allow-almacenes-renombrar",
+    "allow-origen-local-estado",
+    "allow-malla-local-enviar",
+    "allow-malla-local-estado",
+    "allow-malla-local-recibidos",
+    "allow-llamada-silencios-sincronizar",
+    "allow-llamada-timbre-firmar"
   ]
 }
