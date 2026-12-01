@@ -1010,6 +1010,27 @@ Reglas del área, permanentes:
   defecto —nadie se lleva una recarga por sorpresa a mitad de trabajo— o `automatica` si el usuario
   la enciende.
 
+## 📡 Canales de dirección y sus medios (MetaGenesis los recuerda siempre · Maggasukha, 30-11)
+
+Registro único: `~/.starseed/canales-direccion.json` (nombres de variables, nunca valores secretos). Cada canal es UNA
+conversación sincronizada en TODOS sus medios, potenciados entre sí por las capas de la red StarSeed (malla P2P directa
+primero, router, internet, relevos):
+
+| Medio | Principal | General | Audiovisual y diseño |
+|---|---|---|---|
+| Telegram | @starseed_neurocortex_bot | @starseed_puente_bot | @StarSeed_Design_bot |
+| Hermes (sesión) | «Principal» | «General» | «Audiovisual y diseño» |
+| Antigravity CLI (`agy`) | chat registrado | falta (CAN1201M) | falta (CAN1201M) |
+| Claude | sesión de Cowork de la dirección; `claude -p` en la Mac (apagado hasta el 05-12) | — | — |
+| Codex / ChatGPT | motor de respaldo del presidente | | |
+| Astraura › Genesis (cada neurona) | puente «genesis» | puente «hermes-avisos» | puente «peticiones» |
+| MetaGenesis (localhost:9002) y espejo | `mando/director/chat.jsonl` | `mando/director/general.jsonl` | `mando/director/audiovisual.jsonl` |
+
+Nodos y neuronas que lo sostienen: la Mac (cartero, sincronizador, espejo), el A1 de Oracle (nube; escritura de
+Peticiones pendiente), la Maggabox (nodo Linux) y las neuronas MaggaBook, Maggaboard y Maggaphone. Cada chat de
+MetaGenesis y de Astraura debe mostrar qué medios, neuronas y nodos sostienen su canal, sus capacidades y por qué
+antena, capa o medio viaja cada sincronización (encargo CAN1201M). Un medio nuevo se registra aquí y en el registro.
+
 ## 🛰️ Dirección de la semana 01-12 → 05-12: Antigravity al mando, Claude solo supervisa
 
 Hasta el sábado 05-12 a las 4:00 (reinicio del crédito de Claude) el Director presidente lo llevan los agentes de
