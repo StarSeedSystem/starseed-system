@@ -89,6 +89,28 @@ describe("planetas", () => {
     });
 });
 
+describe("Plutón y nodos lunares (JPL 1800-2050 · Meeus 47)", () => {
+    it("Plutón en valores publicados: Sagitario 2000, Capricornio 2020 y 2024 (±1°)", () => {
+        expect(separacion(lonDe("pluton", "2000-01-01T12:00:00Z").lon, 251.45)).toBeLessThan(1);
+        expect(separacion(lonDe("pluton", "2020-12-21T18:00:00Z").lon, 293.9)).toBeLessThan(1);
+        expect(separacion(lonDe("pluton", "2024-01-01T00:00:00Z").lon, 299.3)).toBeLessThan(1);
+        expect(lonDe("pluton", "2024-01-01T00:00:00Z").signo.nombre).toBe("Capricornio");
+    });
+    it("nodo norte medio: 125,04° en J2000 y ~20,9° en 2024; el sur está a 180°", () => {
+        const j2000 = lonDe("nodo-norte", "2000-01-01T12:00:00Z");
+        expect(separacion(j2000.lon, 125.04)).toBeLessThan(1);
+        const n2024 = lonDe("nodo-norte", "2024-01-01T00:00:00Z");
+        expect(separacion(n2024.lon, 20.9)).toBeLessThan(1);
+        expect(separacion(lonDe("nodo-sur", "2024-01-01T00:00:00Z").lon, n2024.lon + 180)).toBeLessThan(0.01);
+    });
+    it("los nodos retrogradan siempre y no entran en la hora planetaria", () => {
+        expect(lonDe("nodo-norte", "2024-06-01T00:00:00Z").retrogrado).toBe(true);
+        expect(lonDe("nodo-sur", "2024-06-01T00:00:00Z").retrogrado).toBe(true);
+        const h = horaPlanetaria(new Date("2026-09-29T12:00:00Z"), MADRID.lat, MADRID.lon)!;
+        expect(["nodo-norte", "nodo-sur"]).not.toContain(h.planeta);
+    });
+});
+
 describe("ascendente y medio cielo", () => {
     it("el ascendente está en el horizonte, por el este (Madrid, Tokio, Buenos Aires)", () => {
         for (const [lat, lon, iso] of [[40.4168, -3.7038, "2026-09-29T12:00:00Z"], [35.68, 139.69, "2025-01-15T03:30:00Z"], [-34.6, -58.38, "2024-06-21T22:10:00Z"]] as const) {

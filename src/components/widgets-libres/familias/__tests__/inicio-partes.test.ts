@@ -5,7 +5,7 @@ const pedir = vi.fn(async () => respuesta);
 vi.mock("@/lib/weather-mock", () => ({ fetchWeatherData: () => pedir() }));
 vi.mock("@/lib/tasks/quick-tasks", () => ({ readQuickTasks: () => [], QUICK_TASKS_KEY: "k", QUICK_TASKS_EVENT: "e" }));
 
-import { agendaCeleste, colocarGlifos, duracion, fraccionDelDia, proximaFaseDe } from "../reloj-partes";
+import { ASPECTOS, agendaCeleste, calcularAspectos, colocarGlifos, duracion, fraccionDelDia, proximaFaseDe } from "../reloj-partes";
 import { agruparPorDia, claveDia, cuentaAtras, cuentaCorta, etiquetaDia, franjaSemana, prepararEventos, progresoHacia } from "../eventos-partes";
 import { analizarEntrada, diaISO, estadoVence, hechasPorDia, mover, ordenarPendientes, progresoDelDia, resumen, type TareaInicio } from "../tareas-partes";
 import { alternarFijado, claveRuta, coincide, fijadosDe, frecencia, recientesDe, registrarUso, sugeridosDe } from "../accesos-partes";
@@ -50,6 +50,36 @@ describe("reloj · agenda del cielo y glifos", () => {
         expect(fraccionDelDia(T("2026-09-29T12:00:00Z"), T("2026-09-29T06:00:00Z"), T("2026-09-29T18:00:00Z"))).toBeCloseTo(0.5);
         expect(fraccionDelDia(T("2026-09-29T20:00:00Z"), T("2026-09-29T06:00:00Z"), T("2026-09-29T18:00:00Z"))).toBeNull();
         expect(duracion(11 * 3_600_000 + 52 * 60_000)).toBe("11 h 52 min");
+    });
+});
+
+describe("reloj · aspectos mayores del cielo", () => {
+    const pos = (clave: "sol" | "luna" | "mercurio" | "venus" | "marte" | "jupiter" | "saturno" | "urano" | "neptuno" | "pluton" | "nodo-norte" | "nodo-sur", lon: number) => ({ clave, lon });
+    it("reconoce los cinco aspectos con sus orbes estándar", () => {
+        expect(calcularAspectos([pos("sol", 10), pos("luna", 190)])[0].tipo).toBe("oposición");
+        expect(calcularAspectos([pos("sol", 10), pos("marte", 14)])[0].tipo).toBe("conjunción");
+        expect(calcularAspectos([pos("sol", 10), pos("jupiter", 130)])[0].tipo).toBe("trígono");
+        expect(calcularAspectos([pos("sol", 10), pos("saturno", 100)])[0].tipo).toBe("cuadratura");
+        expect(calcularAspectos([pos("sol", 10), pos("venus", 70)])[0].tipo).toBe("sextil");
+    });
+    it("fuera de orbe no hay aspecto; conjunción y oposición admiten 8°", () => {
+        expect(calcularAspectos([pos("sol", 10), pos("mercurio", 50)])).toHaveLength(0);
+        expect(calcularAspectos([pos("sol", 10), pos("mercurio", 18)])[0].tipo).toBe("conjunción");
+        expect(calcularAspectos([pos("sol", 10), pos("mercurio", 197)])[0].tipo).toBe("oposición");
+    });
+    it("ordena del más exacto al más amplio y respeta el máximo", () => {
+        const a = calcularAspectos([pos("sol", 0), pos("luna", 120), pos("marte", 61)]);
+        expect(a[0]).toMatchObject({ tipo: "trígono", orbe: 0 });
+        expect(a.map((x) => x.orbe)).toEqual([0, 1, 1]);
+        expect(calcularAspectos([pos("sol", 0), pos("luna", 120), pos("marte", 61)], 1)).toHaveLength(1);
+    });
+    it("los nodos no forman aspectos con los planetas", () => {
+        const a = calcularAspectos([pos("sol", 0), pos("nodo-norte", 0), pos("nodo-sur", 180)]);
+        expect(a).toHaveLength(0);
+    });
+    it("cada aspecto declara su color y su glifo", () => {
+        expect(ASPECTOS.map((x) => x.tipo)).toEqual(["conjunción", "oposición", "trígono", "cuadratura", "sextil"]);
+        expect(ASPECTOS.every((x) => x.color.startsWith("#") && x.glifo.length > 0)).toBe(true);
     });
 });
 

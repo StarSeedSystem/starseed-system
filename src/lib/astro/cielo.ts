@@ -362,7 +362,7 @@ export function medioCielo(fecha: Date, lon: number): number {
 
 // ── Planetas (elementos aproximados del JPL, eclíptica J2000 → de la fecha) ────────────────
 
-export type ClavePlaneta = "sol" | "luna" | "mercurio" | "venus" | "marte" | "jupiter" | "saturno" | "urano" | "neptuno";
+export type ClavePlaneta = "sol" | "luna" | "mercurio" | "venus" | "marte" | "jupiter" | "saturno" | "urano" | "neptuno" | "pluton" | "nodo-norte" | "nodo-sur";
 
 export const PLANETAS: { clave: ClavePlaneta; nombre: string; glifo: string; color: string }[] = [
     { clave: "sol", nombre: "Sol", glifo: "☉", color: "#FFBF00" },
@@ -374,10 +374,16 @@ export const PLANETAS: { clave: ClavePlaneta; nombre: string; glifo: string; col
     { clave: "saturno", nombre: "Saturno", glifo: "♄", color: "#c9b27a" },
     { clave: "urano", nombre: "Urano", glifo: "♅", color: "#7fe3d8" },
     { clave: "neptuno", nombre: "Neptuno", glifo: "♆", color: "#7c9cff" },
+    { clave: "pluton", nombre: "Plutón", glifo: "♇", color: "#c7b3e5" },
+    { clave: "nodo-norte", nombre: "Nodo norte", glifo: "☊", color: "#8fd694" },
+    { clave: "nodo-sur", nombre: "Nodo sur", glifo: "☋", color: "#c58bd6" },
 ];
 
+/** Los nodos lunares son puntos de la órbita, no planetas: se dibujan y se leen, pero no rigen horas ni forman aspectos. */
+export const esNodoLunar = (clave: ClavePlaneta): boolean => clave === "nodo-norte" || clave === "nodo-sur";
+
 /** a, ȧ, e, ė, I, İ, L, L̇, ϖ, ϖ̇, Ω, Ω̇ (UA, grados; tasas por siglo juliano). */
-const ELEMENTOS: Record<"mercurio" | "venus" | "tierra" | "marte" | "jupiter" | "saturno" | "urano" | "neptuno", number[]> = {
+const ELEMENTOS: Record<"mercurio" | "venus" | "tierra" | "marte" | "jupiter" | "saturno" | "urano" | "neptuno" | "pluton", number[]> = {
     mercurio: [0.38709927, 0.00000037, 0.20563593, 0.00001906, 7.00497902, -0.00594749, 252.2503235, 149472.67411175, 77.45779628, 0.16047689, 48.33076593, -0.12534081],
     venus: [0.72333566, 0.0000039, 0.00677672, -0.00004107, 3.39467605, -0.0007889, 181.9790995, 58517.81538729, 131.60246718, 0.00268329, 76.67984255, -0.27769418],
     tierra: [1.00000261, 0.00000562, 0.01671123, -0.00004392, -0.00001531, -0.01294668, 100.46457166, 35999.37244981, 102.93768193, 0.32327364, 0, 0],
@@ -386,6 +392,13 @@ const ELEMENTOS: Record<"mercurio" | "venus" | "tierra" | "marte" | "jupiter" | 
     saturno: [9.53667594, -0.0012506, 0.05386179, -0.00050991, 2.48599187, 0.00193609, 49.95424423, 1222.49362201, 92.59887831, -0.41897216, 113.66242448, -0.28867794],
     urano: [19.18916464, -0.00196176, 0.04725744, -0.00004397, 0.77263783, -0.00242939, 313.23810451, 428.48202785, 170.9542763, 0.40805281, 74.01692503, 0.04240589],
     neptuno: [30.06992276, 0.00026291, 0.00859048, 0.00005105, 1.77004347, 0.00035372, -55.12002969, 218.45945325, 44.96476227, -0.32241464, 131.78422574, -0.00508664],
+    pluton: [39.48211675, -0.00031596, 0.2488273, 0.0000517, 17.14001206, 0.00004818, 238.92903833, 145.20780515, 224.06891629, -0.04062942, 110.30393684, -0.01183482],
+};
+
+/** Longitud media del nodo ascendente lunar (Meeus, cap. 47): retrograda ~19,3° por año. */
+const nodoLunarMedio = (d: number): number => {
+    const T = d / 36525;
+    return normalizarGrados(125.0445479 - 1934.1362891 * T + 0.0020754 * T * T + T ** 3 / 467441 - T ** 4 / 60616000);
 };
 
 function heliocentrica(el: number[], T: number): [number, number, number] {
@@ -409,6 +422,8 @@ export function longitudGeocentrica(clave: ClavePlaneta, fecha: Date): number {
     const d = dias(fecha);
     if (clave === "sol") return normalizarGrados(coordenadasSol(d).lon / RAD);
     if (clave === "luna") return normalizarGrados(coordenadasLuna(d).lon / RAD);
+    if (clave === "nodo-norte") return nodoLunarMedio(d);
+    if (clave === "nodo-sur") return normalizarGrados(nodoLunarMedio(d) + 180);
     const T = d / 36525;
     const [px, py] = heliocentrica(ELEMENTOS[clave], T), [tx, ty] = heliocentrica(ELEMENTOS.tierra, T);
     return normalizarGrados(Math.atan2(py - ty, px - tx) / RAD + 1.396971 * T);
