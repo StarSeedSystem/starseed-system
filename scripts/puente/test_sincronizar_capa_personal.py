@@ -1,0 +1,482 @@
+"""Pruebas de sincronización Maggabox ↔ Drive (PRO1130D).
+Lógica pura; Drive, Maggabox y Telegram se simulan (nunca sale a la red; el disco es temporal)."""
+import json
+import os
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+from unittest import mock
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import sincronizar_capa_personal as SCP  # noqa: E402
+
+
+AHORA = datetime(2026, 12, 1, 12, 0, 0)
+
+
+class FakeDrive:
+    """Simula Google Drive sin red."""
+
+    def __init__(self):
+        self.archivos: dict[str, dict] = {}  # path -> {id, content, mimeType, size, modifiedTime}
+        self._next_id = 1
+
+    def _nuevo_id(self) -> str:
+        nid = f"drive_id_{self._next_id}"
+        self._next_id += 1
+        return nid
+
+    def buscar_por_ruta(self, ruta: str) -> dict | None:
+        return self.archivos.get(ruta)
+
+    def crear_o_actualizar(self, ruta: str, contenido: str | bytes, mime_type: str) -> dict:
+        existe = self.archivos.get(ruta)
+        ahora_iso = AHORA.isoformat()
+        if existe:
+            existe["content"] = contenido
+            existe["mimeType"] = mime_type
+            existe["size"] = len(contenido) if isinstance(contenido, (str, bytes)) else 0
+            existe["modifiedTime"] = ahora_iso
+            return existe
+        nuevo = {
+            "id": self._nuevo_id(),
+            "path": ruta,
+            "content": contenido,
+            "mimeType": mime_type,
+            "size": len(contenido) if isinstance(contenido, (str, bytes)) else 0,
+            "createdTime": ahora_iso,
+            "modifiedTime": ahora_iso,
+        }
+        self.archivos[ruta] = nuevo
+        return nuevo
+
+    def listar_carpeta(self, ruta_padre: str) -> list[dict]:
+        return [a for p, a in self.archivos.items() if os.path.dirname(p) == ruta_padre]
+
+    def eliminar(self, ruta: str) -> bool:
+        if ruta in self.archivos:
+            del self.archivos[ruta]
+            return True
+        return False
+
+
+class FakeMaggabox:
+    """Simula la Maggabox (acceso por SSH/LAN) sin red real."""
+
+    def __init__(self, base_path: str):
+        self.base = Path(base_path)
+        self.base.mkdir(parents=True, exist_ok=True)
+
+    def leer_archivo(self, ruta_rel: str) -> str | bytes | None:
+        ruta = self.base / ruta_rel
+        if not ruta.exists():
+            return None
+        if ruta.suffix in (".md", ".txt", ".json", ".py", ".sh"):
+            return ruta.read_text(encoding="utf-8")
+        return ruta.read_bytes()
+
+    def escribir_archivo(self, ruta_rel: str, contenido: str | bytes) -> None:
+        ruta = self.base / ruta_rel
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(contenido, str):
+            ruta.write_text(contenido, encoding="utf-8")
+        else:
+            ruta.write_bytes(contenido)
+
+    def existe(self, ruta_rel: str) -> bool:
+        return (self.base / ruta_rel).exists()
+
+    def listar_recursivo(self, ruta_rel: str = "") -> list[dict]:
+        base = self.base / ruta_rel
+        if not base.exists():
+            return []
+        resultado = []
+        for ruta in base.rglob("*"):
+            if ruta.is_file():
+                rel = ruta.relative_to(self.base)
+                stat = ruta.stat()
+                resultado.append({
+                    "ruta": str(rel),
+                    "size": stat.st_size,
+                    "modified": datetime.fromtimestamp(stat.st_mtime),
+                    "is_file": True,
+                })
+        return resultado
+
+    def sha256(self, ruta_rel: str) -> str:
+        import hashlib
+        ruta = self.base / ruta_rel
+        if not ruta.exists():
+            return ""
+        h = hashlib.sha256()
+        with open(ruta, "rb") as f:
+            for chunk in iter(lambda: f.read(8192), b""):
+                h.update(chunk)
+        return h.hexdigest()
+
+
+class FakeA1:
+    """Simula el nodo A1 que tiene el token de Drive."""
+
+    def __init__(self, drive: FakeDrive):
+        self.drive = drive
+        self.fichas_origen = {}  # nombre_ficha -> contenido
+
+    def leer_fichas(self) -> dict[str, str]:
+        return dict(self.fichas_origen)
+
+    def subir_a_drive(self, ruta_drive: str, contenido: str | bytes, mime_type: str) -> dict:
+        return self.drive.crear_o_actualizar(ruta_drive, contenido, mime_type)
+
+
+class TestEstructuraInicial(unittest.TestCase):
+    """Verifica que la estructura de carpetas y archivos esperada existe."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
+        self.drive = FakeDrive()
+        self.a1 = FakeA1(self.drive)
+
+        # Estructura base en Maggabox: capas_privadas/maggasukha/produccion-starseed/
+        self.capa_base = "capas_privadas/maggasukha/produccion-starseed"
+        (self.maggabox.base / self.capa_base).mkdir(parents=True, exist_ok=True)
+
+        # Fichas en A1 (simulando ~/.starseed/canal/fichas/)
+        self.a1.fichas_origen = {
+            "01_pelicula_ficha.md": "# Ficha #01 · Película\n\nEstado: 🟡 En producción\n",
+            "02_explicativo_ficha.md": "# Ficha #02 · Explicativo\n\nEstado: ✅ Listo\n",
+        }
+
+    def test_estructura_maggabox_creada(self):
+        self.assertTrue(self.maggabox.existe(self.capa_base))
+
+    def test_fichas_en_a1_disponibles(self):
+        fichas = self.a1.leer_fichas()
+        self.assertIn("01_pelicula_ficha.md", fichas)
+        self.assertIn("02_explicativo_ficha.md", fichas)
+
+
+class TestCopiaFichasAMaggabox(unittest.TestCase):
+    """Paso 1: Copia las fichas .md del A1 a «00 Ficha y plan» de la Maggabox."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
+        self.drive = FakeDrive()
+        self.a1 = FakeA1(self.drive)
+
+        self.capa_base = "capas_privadas/maggasukha/produccion-starseed"
+        (self.maggabox.base / self.capa_base).mkdir(parents=True, exist_ok=True)
+
+        # Proyecto #01 con etapa 00 Ficha y plan
+        proyecto_dir = self.maggabox.base / self.capa_base / "1_Peliculas_y_ensayos" / "01_Pelicula_principal" / "00_Ficha_y_plan"
+        proyecto_dir.mkdir(parents=True, exist_ok=True)
+
+        self.a1.fichas_origen = {
+            "01_pelicula_ficha.md": "# Ficha #01 · Película principal\n\nEstado: 🟡 En producción\nFase: 2/6\nSiguiente: Guion v2",
+        }
+
+    def test_copia_fichas_a_etapa_00(self):
+        # Ejecutar la sincronización de fichas
+        resultado = SCP.sincronizar_fichas_a_maggabox(self.a1, self.maggabox, self.capa_base, AHORA)
+
+        self.assertTrue(resultado.ok)
+        self.assertEqual(resultado.copiadas, 1)
+
+        # Verificar que el archivo está en Maggabox
+        ruta_esperada = "capas_privadas/maggasukha/produccion-starseed/1_Peliculas_y_ensayos/01_Pelicula_principal/00_Ficha_y_plan/01_pelicula_ficha.md"
+        self.assertTrue(self.maggabox.existe(ruta_esperada))
+        contenido = self.maggabox.leer_archivo(ruta_esperada)
+        self.assertIsNotNone(contenido)
+        if contenido:
+            self.assertIn("Película principal", contenido)
+            self.assertIn("En producción", contenido)
+
+    def test_no_borra_fichas_existentes_solo_actualiza(self):
+        # Pre-crear una ficha antigua
+        ruta_esperada = "capas_privadas/maggasukha/produccion-starseed/1_Peliculas_y_ensayos/01_Pelicula_principal/00_Ficha_y_plan/01_pelicula_ficha.md"
+        self.maggabox.escribir_archivo(ruta_esperada, "# Versión antigua\n")
+
+        # Sincronizar
+        resultado = SCP.sincronizar_fichas_a_maggabox(self.a1, self.maggabox, self.capa_base, AHORA)
+
+        self.assertTrue(resultado.ok)
+        contenido = self.maggabox.leer_archivo(ruta_esperada)
+        self.assertIsNotNone(contenido)
+        if contenido:
+            self.assertIn("Película principal", contenido)
+            self.assertNotIn("Versión antigua", contenido)
+
+
+class TestActualizaPesadosMD(unittest.TestCase):
+    """Paso 2: Recorre la capa personal y crea/actualiza `pesados.md` en la etapa correspondiente de Drive."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
+        self.drive = FakeDrive()
+        self.a1 = FakeA1(self.drive)
+
+        self.capa_base = "capas_privadas/maggasukha/produccion-starseed"
+        (self.maggabox.base / self.capa_base).mkdir(parents=True, exist_ok=True)
+
+        # Crear archivos pesados en Maggabox
+        proyecto_dir = self.maggabox.base / self.capa_base / "1_Peliculas_y_ensayos" / "01_Pelicula_principal"
+        (proyecto_dir / "04_Bocetos_Blender").mkdir(parents=True, exist_ok=True)
+        (proyecto_dir / "06_Assets").mkdir(parents=True, exist_ok=True)
+
+        # Archivo .blend pesado (100 MB)
+        blend_path = proyecto_dir / "04_Bocetos_Blender" / "escena_principal.blend"
+        blend_path.write_bytes(b"B" * (100 * 1024 * 1024))  # 100 MB
+
+        # Archivo EXR pesado (50 MB)
+        exr_path = proyecto_dir / "06_Assets" / "hdri_polyhaven.exr"
+        exr_path.write_bytes(b"E" * (50 * 1024 * 1024))  # 50 MB
+
+        # Archivo ligero (5 MB) - NO debe ir a pesados.md
+        ligero_path = proyecto_dir / "06_Assets" / "textura.jpg"
+        ligero_path.write_bytes(b"T" * (5 * 1024 * 1024))  # 5 MB
+
+    def test_crea_pesados_md_en_drive(self):
+        resultado = SCP.actualizar_pesados_md(self.maggabox, self.a1, self.capa_base, AHORA)
+
+        self.assertTrue(resultado.ok)
+        self.assertGreater(resultado.etapas_actualizadas, 0)
+
+        # Verificar que pesados.md existe en Drive para la etapa 04_Bocetos_Blender
+        ruta_pesados_04 = "Pláticas y videos/Producción StarSeed/1_Peliculas_y_ensayos/01_Pelicula_principal/04_Bocetos_Blender/pesados.md"
+        archivo = self.drive.buscar_por_ruta(ruta_pesados_04)
+        self.assertIsNotNone(archivo)
+        contenido = archivo["content"] if archivo else ""
+        self.assertIn("escena_principal.blend", contenido)
+        self.assertIn("100", contenido)  # tamaño en MB
+        self.assertIn("SHA256", contenido)
+
+    def test_pesados_md_incluye_sha256_y_ruta_maggabox(self):
+        resultado = SCP.actualizar_pesados_md(self.maggabox, self.a1, self.capa_base, AHORA)
+
+        ruta_pesados_04 = "Pláticas y videos/Producción StarSeed/1_Peliculas_y_ensayos/01_Pelicula_principal/04_Bocetos_Blender/pesados.md"
+        archivo = self.drive.buscar_por_ruta(ruta_pesados_04)
+        contenido = archivo["content"] if archivo else ""
+
+        # Debe tener nombre, tamaño, sha256 y ruta en Maggabox
+        self.assertIn("escena_principal.blend", contenido)
+        self.assertIn("SHA256", contenido)
+        self.assertIn("capas_privadas/maggasukha/produccion-starseed", contenido)
+
+    def test_no_incluye_archivos_ligeros_en_pesados_md(self):
+        resultado = SCP.actualizar_pesados_md(self.maggabox, self.a1, self.capa_base, AHORA)
+
+        ruta_pesados_06 = "Pláticas y videos/Producción StarSeed/1_Peliculas_y_ensayos/01_Pelicula_principal/06_Assets/pesados.md"
+        archivo = self.drive.buscar_por_ruta(ruta_pesados_06)
+        self.assertIsNotNone(archivo)
+        contenido = archivo["content"] if archivo else ""
+        self.assertIn("hdri_polyhaven.exr", contenido)
+        self.assertNotIn("textura.jpg", contenido)  # 5 MB es ligero (≤25 MB)
+
+
+class TestSubeArchivosLigeros(unittest.TestCase):
+    """Paso 3: Lo ligero (≤25 MB, documento/imagen) que aparezca en Maggabox se sube a Drive."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
+        self.drive = FakeDrive()
+        self.a1 = FakeA1(self.drive)
+
+        self.capa_base = "capas_privadas/maggasukha/produccion-starseed"
+        (self.maggabox.base / self.capa_base).mkdir(parents=True, exist_ok=True)
+
+        proyecto_dir = self.maggabox.base / self.capa_base / "1_Peliculas_y_ensayos" / "01_Pelicula_principal"
+        (proyecto_dir / "01_Guion").mkdir(parents=True, exist_ok=True)
+        (proyecto_dir / "02_Storyboard").mkdir(parents=True, exist_ok=True)
+
+        # PDF ligero (2 MB) - debe subirse
+        pdf_path = proyecto_dir / "01_Guion" / "guion_v1.pdf"
+        pdf_path.write_bytes(b"P" * (2 * 1024 * 1024))
+
+        # PNG ligero (1 MB) - debe subirse
+        png_path = proyecto_dir / "02_Storyboard" / "escena_1.png"
+        png_path.write_bytes(b"I" * (1 * 1024 * 1024))
+
+        # .blend pesado (100 MB) - NO debe subirse
+        blend_path = proyecto_dir / "04_Bocetos_Blender"
+        blend_path.mkdir(parents=True, exist_ok=True)
+        (blend_path / "escena.blend").write_bytes(b"B" * (100 * 1024 * 1024))
+
+    def test_sube_pdf_y_png_a_drive(self):
+        resultado = SCP.subir_archivos_ligeros(self.maggabox, self.a1, self.capa_base, AHORA)
+
+        self.assertTrue(resultado.ok)
+        self.assertEqual(resultado.subidos, 2)
+
+        # Verificar en Drive
+        ruta_pdf = "Pláticas y videos/Producción StarSeed/1_Peliculas_y_ensayos/01_Pelicula_principal/01_Guion/guion_v1.pdf"
+        archivo_pdf = self.drive.buscar_por_ruta(ruta_pdf)
+        self.assertIsNotNone(archivo_pdf)
+        if archivo_pdf:
+            self.assertEqual(archivo_pdf["mimeType"], "application/pdf")
+
+        ruta_png = "Pláticas y videos/Producción StarSeed/1_Peliculas_y_ensayos/01_Pelicula_principal/02_Storyboard/escena_1.png"
+        archivo_png = self.drive.buscar_por_ruta(ruta_png)
+        self.assertIsNotNone(archivo_png)
+        if archivo_png:
+            self.assertEqual(archivo_png["mimeType"], "image/png")
+
+    def test_no_sube_archivos_pesados(self):
+        resultado = SCP.subir_archivos_ligeros(self.maggabox, self.a1, self.capa_base, AHORA)
+
+        # El .blend no debe estar en Drive
+        ruta_blend = "Pláticas y videos/Producción StarSeed/1_Peliculas_y_ensayos/01_Pelicula_principal/04_Bocetos_Blender/escena.blend"
+        archivo_blend = self.drive.buscar_por_ruta(ruta_blend)
+        self.assertIsNone(archivo_blend)
+
+
+class TestMarcaAusenteDesde(unittest.TestCase):
+    """Nunca borra: si algo desaparece, lo marca como 'ausente desde 〈fecha〉'."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
+        self.drive = FakeDrive()
+        self.a1 = FakeA1(self.drive)
+
+        self.capa_base = "capas_privadas/maggasukha/produccion-starseed"
+        (self.maggabox.base / self.capa_base).mkdir(parents=True, exist_ok=True)
+
+        proyecto_dir = self.maggabox.base / self.capa_base / "1_Peliculas_y_ensayos" / "01_Pelicula_principal" / "01_Guion"
+        proyecto_dir.mkdir(parents=True, exist_ok=True)
+
+        # Crear un pesados.md previo en Drive con un archivo que ya no existe en Maggabox
+        ruta_pesados = "Pláticas y videos/Producción StarSeed/1_Peliculas_y_ensayos/01_Pelicula_principal/01_Guion/pesados.md"
+        pesados_anterior = """# Archivos pesados — actualizado 2026-11-30
+
+| Archivo | Tamaño | SHA256 | Ruta en Maggabox |
+|---------|--------|--------|------------------|
+| guion_antiguo.pdf | 10.0 MB | abc123... | capas_privadas/maggasukha/produccion-starseed/1_Peliculas_y_ensayos/01_Pelicula_principal/01_Guion/guion_antiguo.pdf |
+"""
+        self.drive.crear_o_actualizar(ruta_pesados, pesados_anterior, "text/markdown")
+
+    def test_marca_ausente_en_pesados_md(self):
+        # Ejecutar sincronización - el archivo no está en Maggabox
+        resultado = SCP.actualizar_pesados_md(self.maggabox, self.a1, self.capa_base, AHORA)
+
+        # Verificar que pesados.md menciona "ausente desde"
+        ruta_pesados = "Pláticas y videos/Producción StarSeed/1_Peliculas_y_ensayos/01_Pelicula_principal/01_Guion/pesados.md"
+        archivo = self.drive.buscar_por_ruta(ruta_pesados)
+        self.assertIsNotNone(archivo)
+        contenido = archivo["content"] if archivo else ""
+        self.assertIn("ausente desde", contenido.lower())
+        self.assertIn("2026-12-01", contenido)  # fecha de AHORA
+
+
+class TestSincronizacionCompleta(unittest.TestCase):
+    """Integración: toda la sincronización hora a hora."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
+        self.drive = FakeDrive()
+        self.a1 = FakeA1(self.drive)
+
+        self.capa_base = "capas_privadas/maggasukha/produccion-starseed"
+        (self.maggabox.base / self.capa_base).mkdir(parents=True, exist_ok=True)
+
+        # Estructura completa
+        base_proyecto = self.maggabox.base / self.capa_base / "1_Peliculas_y_ensayos" / "01_Pelicula_principal"
+        for etapa in ["00_Ficha_y_plan", "01_Guion", "04_Bocetos_Blender", "06_Assets"]:
+            (base_proyecto / etapa).mkdir(parents=True, exist_ok=True)
+
+        # Ficha en A1
+        self.a1.fichas_origen = {
+            "01_pelicula_ficha.md": "# Ficha #01 · Película principal\n\nEstado: 🟡 En producción\n",
+        }
+
+        # Archivos en Maggabox
+        (base_proyecto / "04_Bocetos_Blender" / "escena.blend").write_bytes(b"B" * (50 * 1024 * 1024))
+        (base_proyecto / "01_Guion" / "guion.pdf").write_bytes(b"P" * (3 * 1024 * 1024))
+        (base_proyecto / "06_Assets" / "textura.jpg").write_bytes(b"T" * (10 * 1024 * 1024))
+
+    def test_sincronizacion_horaria_completa(self):
+        resultado = SCP.sincronizar_hora(self.a1, self.maggabox, self.capa_base, AHORA)
+
+        self.assertTrue(resultado["ok"])
+        self.assertIn("fichas", resultado)
+        self.assertIn("pesados", resultado)
+        self.assertIn("ligeros", resultado)
+
+        # Verificar ficha copiada
+        ruta_ficha = "capas_privadas/maggasukha/produccion-starseed/1_Peliculas_y_ensayos/01_Pelicula_principal/00_Ficha_y_plan/01_pelicula_ficha.md"
+        self.assertTrue(self.maggabox.existe(ruta_ficha))
+
+        # Verificar pesados.md creado
+        ruta_pesados = "Pláticas y videos/Producción StarSeed/1_Peliculas_y_ensayos/01_Pelicula_principal/04_Bocetos_Blender/pesados.md"
+        self.assertIsNotNone(self.drive.buscar_por_ruta(ruta_pesados))
+
+        # Verificar ligero subido
+        ruta_pdf = "Pláticas y videos/Producción StarSeed/1_Peliculas_y_ensayos/01_Pelicula_principal/01_Guion/guion.pdf"
+        self.assertIsNotNone(self.drive.buscar_por_ruta(ruta_pdf))
+
+    def test_segunda_pasada_no_duplica(self):
+        # Primera pasada
+        SCP.sincronizar_hora(self.a1, self.maggabox, self.capa_base, AHORA)
+
+        # Segunda pasada (misma hora simulada)
+        resultado = SCP.sincronizar_hora(self.a1, self.maggabox, self.capa_base, AHORA)
+
+        self.assertTrue(resultado["ok"])
+        # No debe duplicar archivos
+        ruta_pdf = "Pláticas y videos/Producción StarSeed/1_Peliculas_y_ensayos/01_Pelicula_principal/01_Guion/guion.pdf"
+        archivo = self.drive.buscar_por_ruta(ruta_pdf)
+        self.assertIsNotNone(archivo)
+
+
+class TestUtilidades(unittest.TestCase):
+    """Funciones auxiliares puras."""
+
+    def test_es_archivo_ligero(self):
+        self.assertTrue(SCP.es_archivo_ligero("documento.pdf", 10 * 1024 * 1024))
+        self.assertTrue(SCP.es_archivo_ligero("imagen.png", 5 * 1024 * 1024))
+        self.assertTrue(SCP.es_archivo_ligero("storyboard.jpg", 25 * 1024 * 1024))  # límite
+        self.assertFalse(SCP.es_archivo_ligero("video.mp4", 26 * 1024 * 1024))  # pasa límite
+        self.assertFalse(SCP.es_archivo_ligero("escena.blend", 100 * 1024 * 1024))
+        self.assertFalse(SCP.es_archivo_ligero("render.exr", 50 * 1024 * 1024))
+
+    def test_ruta_drive_desde_maggabox(self):
+        ruta_mb = "capas_privadas/maggasukha/produccion-starseed/1_Peliculas_y_ensayos/01_Pelicula/01_Guion/guion.pdf"
+        esperada = "Pláticas y videos/Producción StarSeed/1_Peliculas_y_ensayos/01_Pelicula/01_Guion/guion.pdf"
+        self.assertEqual(SCP.ruta_drive_desde_maggabox(ruta_mb), esperada)
+
+    def test_formato_pesados_md(self):
+        archivos = [
+            {"nombre": "escena.blend", "size": 100 * 1024 * 1024, "sha256": "abc123", "ruta_maggabox": "capas_privadas/.../escena.blend"},
+            {"nombre": "hdri.exr", "size": 50 * 1024 * 1024, "sha256": "def456", "ruta_maggabox": "capas_privadas/.../hdri.exr"},
+        ]
+        md = SCP.formatear_pesados_md(archivos, "2026-12-01")
+        self.assertIn("| Archivo | Tamaño | SHA256 | Ruta en Maggabox |", md)
+        self.assertIn("escena.blend", md)
+        self.assertIn("100.0 MB", md)
+        self.assertIn("abc123", md)
+        # Sin ausentes, no debe haber sección de ausentes
+        self.assertNotIn("ausente desde", md.lower())
+
+        # Con ausentes
+        md_con_ausentes = SCP.formatear_pesados_md(archivos, "2026-12-01", [{"nombre": "viejo.pdf", "fecha": "2026-12-01"}])
+        self.assertIn("ausente desde", md_con_ausentes.lower())
+        self.assertIn("viejo.pdf", md_con_ausentes)
+
+    def test_mime_type_desde_extension(self):
+        self.assertEqual(SCP.mime_type_desde_extension(".pdf"), "application/pdf")
+        self.assertEqual(SCP.mime_type_desde_extension(".png"), "image/png")
+        self.assertEqual(SCP.mime_type_desde_extension(".jpg"), "image/jpeg")
+        self.assertEqual(SCP.mime_type_desde_extension(".md"), "text/markdown")
+        self.assertEqual(SCP.mime_type_desde_extension(".blend"), "application/octet-stream")
+
+
+if __name__ == "__main__":
+    unittest.main()
