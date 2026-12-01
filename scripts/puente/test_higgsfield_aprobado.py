@@ -162,6 +162,92 @@ def test_presupuesto_mensual_desde_cuenta_json_en_tmp():
                         ahora=AHORA, lanzar=lambda a: {"codigo": 0, "stdout": "{}", "stderr": ""})
         assert not r["ok"] and "mensual" in r["motivo"]
 
+GPU = {"id": "g1", "tipo": "gpu", "proyecto": "demo", "pieza": "render",
+       "gpu": {"modelo": "NVIDIA RTX 4090", "numero": 2},
+       "motivo": "render Cycles de 400 fotogramas para el plano final",
+       "horas_maximas": 5, "precio_hora": 10, "tope_creditos": 90,
+       "cotizacion": "gpu_job_quote:abc123",
+       "por_que_no_local": "la Mac de 8 GB y la Maggabox sin GPU no llegan en plazo",
+       "comando": ["higgsfield", "generate", "gpu", "--job", "abc123"]}
+
+def _gpu(**cambios):
+    return dict(GPU, **cambios)
+
+def test_gpu_con_gpu_numero_motivo_horas_precio_tope_y_justificacion_valida():
+    assert ha.validar_gpu(GPU) == (True, "")
+
+def test_gpu_sin_gpu_o_sin_numero_no_valida():
+    ok, motivo = ha.validar_gpu(_gpu(gpu={"modelo": "", "numero": 2}))
+    assert not ok and "GPU" in motivo
+    ok, motivo = ha.validar_gpu(_gpu(gpu={"modelo": "RTX 4090", "numero": 0}))
+    assert not ok and "cuántas GPU" in motivo
+
+def test_gpu_sin_precio_por_hora_cotizado_no_valida():
+    sin_precio = _gpu()
+    sin_precio.pop("precio_hora")
+    ok, motivo = ha.validar_gpu(sin_precio)
+    assert not ok and "cotizado" in motivo
+
+def test_gpu_sin_horas_maximas_ni_tope_no_valida():
+    sin_horas = _gpu()
+    sin_horas.pop("horas_maximas")
+    ok, motivo = ha.validar_gpu(sin_horas)
+    assert not ok and "horas máximas" in motivo
+    sin_tope = _gpu()
+    sin_tope.pop("tope_creditos")
+    ok, motivo = ha.validar_gpu(sin_tope)
+    assert not ok and "tope de créditos" in motivo
+
+def test_gpu_sin_justificar_blender_local_no_valida():
+    sin_justificar = _gpu()
+    sin_justificar.pop("por_que_no_local")
+    ok, motivo = ha.validar_gpu(sin_justificar)
+    assert not ok and "Blender" in motivo
+
+def test_costo_gpu_multiplica_horas_precio_y_numero_y_respeta_el_tope():
+    assert ha.costo_gpu(GPU) == 90
+    assert ha.costo_gpu(GPU, horas=2) == 40
+
+def test_parada_automatica_al_llegar_a_las_horas_maximas():
+    assert ha.debe_parar_gpu(GPU, horas_usadas=5)[0] is True
+    assert "horas" in ha.debe_parar_gpu(GPU, horas_usadas=5)[1]
+    assert ha.debe_parar_gpu(GPU, horas_usadas=4.9)[0] is False
+
+def test_parada_automatica_al_llegar_al_tope_de_creditos():
+    assert ha.debe_parar_gpu(GPU, creditos_gastados=90)[0] is True
+    assert "tope" in ha.debe_parar_gpu(GPU, creditos_gastados=90)[1]
+    assert ha.debe_parar_gpu(GPU, creditos_gastados=89)[0] is False
+
+def test_proponer_gpu_solo_propone_y_exige_los_campos():
+    p = ha.proponer_gpu(GPU)
+    assert p["tipo"] == "gpu" and p["gpu"]["numero"] == 2
+    invalida = _gpu()
+    invalida.pop("por_que_no_local")
+    try:
+        ha.proponer_gpu(invalida)
+    except ValueError as error:
+        assert "Blender" in str(error)
+    else:
+        raise AssertionError("una propuesta gpu incompleta debe rechazarse")
+
+def test_ejecutar_gpu_incompleta_no_lanza():
+    captura = {}
+    incompleta = _gpu()
+    incompleta.pop("por_que_no_local")
+    r = _ejecutar(propuesta=incompleta, lanzar=_cli(captura=captura))
+    assert not r["ok"] and "Blender" in r["motivo"] and "argv" not in captura
+
+def test_ejecutar_gpu_se_para_al_llegar_a_las_horas():
+    captura = {}
+    r = _ejecutar(propuesta=GPU, lanzar=_cli(captura=captura),
+                  gastos=[{"id": "g1", "proyecto": "demo", "creditos": 10, "horas": 5, "cuando": AHORA_TXT}])
+    assert not r["ok"] and "horas" in r["motivo"] and "argv" not in captura
+
+def test_ejecutar_gpu_anota_horas_y_costo_cotizado():
+    gastos = []
+    r = _ejecutar(propuesta=GPU, lanzar=_cli(), anotar=gastos.append)
+    assert r["ok"] and gastos[0]["horas"] == 5 and gastos[0]["creditos"] == 90
+
 if __name__ == "__main__":
     pruebas = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     fallos = 0

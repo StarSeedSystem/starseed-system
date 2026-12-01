@@ -73,6 +73,74 @@ def presupuesto_mes(gastos, limite, estimado=0.0, ahora=None, usado_real=None):
 
 presupuesto_mensual = presupuesto_mes
 
+TIPO_GPU = "gpu"
+
+def es_gpu(propuesta):
+    return str((propuesta or {}).get("tipo") or "").strip().lower() == TIPO_GPU
+
+def _num(valor):
+    try: return float(valor)
+    except (TypeError, ValueError): return None
+
+def _por_propuesta(gastos, pid, campo):
+    """Suma un campo (horas o créditos) de los gastos ya anotados para esta propuesta."""
+    total = 0.0
+    for g in gastos or []:
+        if not isinstance(g, dict) or str(g.get("id")) != str(pid): continue
+        valor = _num(g.get(campo))
+        if valor is not None: total += valor
+    return round(total, 4)
+
+def validar_gpu(propuesta):
+    """(ok, motivo): una propuesta gpu debe traer GPU y número, motivo, horas máximas,
+    precio por hora cotizado, tope de créditos y por qué no basta Blender gratis local."""
+    if not es_gpu(propuesta): return True, ""
+    gpu = propuesta.get("gpu") if isinstance(propuesta.get("gpu"), dict) else {}
+    if not str(gpu.get("modelo") or "").strip(): return False, "la propuesta gpu no dice qué GPU"
+    numero = _num(gpu.get("numero"))
+    if numero is None or numero < 1: return False, "la propuesta gpu no dice cuántas GPU"
+    if not str(propuesta.get("motivo") or "").strip(): return False, "la propuesta gpu no explica el motivo"
+    horas = _num(propuesta.get("horas_maximas"))
+    if horas is None or horas <= 0: return False, "la propuesta gpu no fija horas máximas"
+    precio = _num(propuesta.get("precio_hora"))
+    if precio is None or precio <= 0: return False, "la propuesta gpu no trae precio por hora cotizado"
+    if not str(propuesta.get("cotizacion") or "").strip(): return False, "la propuesta gpu no cita la cotización"
+    tope = _num(propuesta.get("tope_creditos"))
+    if tope is None or tope <= 0: return False, "la propuesta gpu no fija tope de créditos"
+    if not str(propuesta.get("por_que_no_local") or "").strip():
+        return False, "la propuesta gpu no explica por qué no basta Blender gratis en la Mac, el A1 o la Maggabox"
+    return True, ""
+
+def costo_gpu(propuesta, horas=None):
+    """Créditos cotizados: horas × precio por hora × número de GPU, con el tope como techo."""
+    gpu = propuesta.get("gpu") if isinstance(propuesta.get("gpu"), dict) else {}
+    numero = _num(gpu.get("numero")) or 1
+    precio = _num(propuesta.get("precio_hora")) or 0.0
+    usadas = _num(horas if horas is not None else propuesta.get("horas_maximas")) or 0.0
+    bruto = round(usadas * precio * numero, 4)
+    tope = _num(propuesta.get("tope_creditos"))
+    return min(bruto, round(tope, 4)) if tope is not None else bruto
+
+def debe_parar_gpu(propuesta, horas_usadas=0.0, creditos_gastados=0.0):
+    """(parar, motivo): parada automática al llegar a las horas máximas o al tope de créditos."""
+    if not es_gpu(propuesta): return False, ""
+    horas_max = _num(propuesta.get("horas_maximas")) or 0.0
+    tope = _num(propuesta.get("tope_creditos")) or 0.0
+    if (_num(horas_usadas) or 0.0) >= horas_max:
+        return True, "parada automática: se alcanzaron las %.2f horas máximas" % horas_max
+    if (_num(creditos_gastados) or 0.0) >= tope:
+        return True, "parada automática: se alcanzó el tope de %.2f créditos" % tope
+    return False, ""
+
+def proponer_gpu(datos):
+    """Construye una propuesta de tipo gpu a partir de datos ya cotizados. No alquila ni
+    lanza nada: solo propone. Un agente nunca alquila; Maggasukha aprueba y supervisa."""
+    propuesta = dict(datos or {})
+    propuesta["tipo"] = TIPO_GPU
+    ok, motivo = validar_gpu(propuesta)
+    if not ok: raise ValueError(motivo)
+    return propuesta
+
 def _aprobacion(propuesta, aprobacion):
     if not isinstance(aprobacion, dict) or aprobacion.get("estado") != "aprobada": return False, "sin aprobación de una persona"
     if not aprobacion.get("por") or not aprobacion.get("cuando"): return False, "la aprobación no dice quién ni cuándo"
@@ -228,12 +296,20 @@ def ejecutar(pid, *, propuestas=None, aprobaciones=None, gastos=None, limites=No
     if propuesta is None: return {"ok": False, "motivo": "no existe la propuesta %s" % pid, "reintentado": False}
     if aprobaciones is None: aprobaciones = _leer(base, "aprobaciones.json", {})
     gastos = _gastos(base) if gastos is None else gastos
+    if es_gpu(propuesta):
+        okg, motivog = validar_gpu(propuesta)
+        if not okg: return {"ok": False, "motivo": motivog, "reintentado": False}
+        parar, motivop = debe_parar_gpu(propuesta, _por_propuesta(gastos, pid, "horas"),
+                                        _por_propuesta(gastos, pid, "creditos"))
+        if parar: return {"ok": False, "motivo": motivop, "reintentado": False}
+        propuesta = dict(propuesta, creditos_estimados=costo_gpu(propuesta))
     limites = _leer(base, "presupuestos.json", {}) if limites is None else limites
     cuenta = _leer(base, "cuenta.json", {}) if cuenta is None else cuenta
     ok, motivo = _aprobacion(propuesta, (aprobaciones or {}).get(str(pid)))
     if not ok: return {"ok": False, "motivo": motivo, "reintentado": False}
     proyecto = propuesta.get("proyecto")
-    ok, motivo, aviso = presupuesto(proyecto, gastos, _limite(limites, proyecto), propuesta.get("creditos_estimados"))
+    estimado = _num(propuesta.get("creditos_estimados")) or 0.0
+    ok, motivo, aviso = presupuesto(proyecto, gastos, _limite(limites, proyecto), estimado)
     if not ok: return {"ok": False, "motivo": motivo, "reintentado": False}
     if not (hay_cli or shutil.which)("higgsfield"):
         return {"ok": False, "motivo": "el CLI higgsfield no está instalado", "aviso": aviso, "reintentado": False}
@@ -245,7 +321,7 @@ def ejecutar(pid, *, propuestas=None, aprobaciones=None, gastos=None, limites=No
     datos.update(datos_sesion or {})
     real, aviso_real = _real(gastos, transacciones, lanzar, momento)
     aviso = " · ".join(x for x in (aviso, aviso_real) if x)
-    okm, motivom, avisom = presupuesto_mes(gastos, _limite_mes(datos), propuesta.get("creditos_estimados"), momento, real)
+    okm, motivom, avisom = presupuesto_mes(gastos, _limite_mes(datos), estimado, momento, real)
     aviso = " · ".join(x for x in (aviso, avisom) if x)
     if not okm: return {"ok": False, "motivo": motivom, "aviso": aviso, "reintentado": False}
     envio = dict(entorno or {})
@@ -254,9 +330,10 @@ def ejecutar(pid, *, propuestas=None, aprobaciones=None, gastos=None, limites=No
         resultado = _invocar(lanzar or _lanzar, _argv(propuesta.get("comando")), envio)
     except (OSError, subprocess.SubprocessError) as error:
         return {"ok": False, "motivo": "no se pudo lanzar el CLI: %s" % error, "aviso": aviso, "reintentado": False}
-    creditos = _creditos(resultado, propuesta)
+    creditos = costo_gpu(propuesta) if es_gpu(propuesta) else _creditos(resultado, propuesta)
     gasto = {"id": str(pid), "proyecto": proyecto, "pieza": propuesta.get("pieza"),
              "creditos": creditos, "cuando": momento.isoformat(), "codigo": resultado.get("codigo")}
+    if es_gpu(propuesta): gasto["horas"] = round(_num(propuesta.get("horas_maximas")) or 0.0, 4)
     (anotar or (lambda g: anotar_gasto(g, base)))(gasto)
     codigo = resultado.get("codigo")
     return {"ok": codigo == 0, "codigo": codigo, "creditos": creditos, "saldo": _saldo(datos), "aviso": aviso,
