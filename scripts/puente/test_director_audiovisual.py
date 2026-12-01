@@ -229,3 +229,12 @@ class DAV1201C_VER_y_Bocetos(unittest.TestCase):
         self.assertFalse(B.usar_higgsfield("apruebo storyboard #4"))
         self.assertTrue(B.usar_higgsfield("apruebo y usa higgsfield"))
         self.assertTrue(B.usar_higgsfield("aprobado con higgsfield"))
+
+
+class Regresion0625(unittest.TestCase):
+    def test_en_la_mac_se_publica_por_el_a1_aunque_direccion_a1_se_importe(self):
+        with mock.patch.object(D, "DA1", object()), mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("STARSEED_DIRECCION_LOCAL", None)
+            self.assertFalse(D.usar_a1_local())
+        with mock.patch.object(D, "DA1", object()), mock.patch.dict(os.environ, {"STARSEED_DIRECCION_LOCAL": "1"}):
+            self.assertTrue(D.usar_a1_local())

@@ -70,6 +70,13 @@ try:
     import direccion_a1 as DA1
 except ImportError:
     DA1 = None
+
+
+def usar_a1_local():
+    """El camino local de `direccion_a1` solo vale EN el A1, con sus clientes de Drive, Telegram y NotebookLM
+    (STARSEED_DIRECCION_LOCAL=1). En la Mac, todo pasa por el A1 por SSH (prd1201_a1.py). Regresión del 01-12: el módulo
+    se importaba en la Mac sin clientes y la publicación, los avisos y NotebookLM fallaban desde las 06:25."""
+    return DA1 is not None and os.environ.get("STARSEED_DIRECCION_LOCAL") == "1"
 ETAPAS_PROYECTO = ["00 Ficha y plan", "01 Guion", "02 Storyboard", "03 Plan de escenas", "04 Bocetos Blender",
                    "05 Referencias", "06 Assets (texturas, HDRI, audio, tipografías)", "07 Higgsfield",
                    "08 Montaje y finales", "09 Publicación y difusión"]
@@ -736,10 +743,10 @@ def preparar_contexto(st):
         q = ("Resume los fundamentos de la Sociedad StarSeed y de StarSeed OS para un equipo creativo: propósito, principios, "
              "qué ofrece a personas, comunidades, organizaciones y desarrolladores, fases (Semilla, Fruto, Cosecha), mensajes "
              "clave y lo que la distingue, en 350 palabras como mucho y sin inventar.")
-        if DA1:
+        if usar_a1_local():
             r = nb_a1(0)
         else:
-            r = {"ok": False, "error": "sin direccion_a1"}
+            r = a1("python3 prd1201_a1.py nb 0", entrada=q, timeout=320)
         if r.get("ok") and r.get("respuesta"):
             st["nb_fundamentos"], st["nb_fundamentos_t"] = r["respuesta"], ahora
             log("NotebookLM: fundamentos para el contexto de los talleres")
@@ -901,7 +908,7 @@ def pasada():
             q = ("Para «%s» (StarSeed): ¿qué material de la biblioteca (fundamentos, síntesis, guiones, investigaciones, datos con "
                  "fuente) es relevante? Resume ideas clave, datos citables, decisiones previas y referencias, en 300 palabras como "
                  "mucho." % sobre)
-            if DA1:
+            if usar_a1_local():
                 r = nb_a1(n)
             else:
                 r = a1("python3 prd1201_a1.py nb %d" % n, entrada=q, timeout=320)
@@ -923,13 +930,13 @@ def pasada():
                 md = documento(plan, n, nombre, etapa, bool(st["nb"].get(str(n) if n else "%s:0" % plan["id"])))
                 titulo = "%s · %s · MetaGenesis (%s)" % ("#%02d" % n if n else "Pedido", etapa, plan["id"])
                 if n:
-                    if DA1:
+                    if usar_a1_local():
                         r = publicar_a1(n, etapa, titulo, carpeta_de(etapa), md)
                     else:
                         r = a1("python3 prd1201_a1.py publicar %d %s %s %s" % (n, json.dumps(etapa), json.dumps(titulo), json.dumps(carpeta_de(etapa))),
                                entrada=md, timeout=300)
                 else:
-                    if DA1:
+                    if usar_a1_local():
                         r = publicar_pedido_a1(titulo, md)
                     else:
                         r = a1("python3 prd1201_a1.py publicar_pedido %s" % json.dumps(titulo), entrada=md, timeout=300)
@@ -1007,7 +1014,7 @@ def pasada():
                 "Responde con el número: «#4 sí» · «#4 cambios: …»" % ("\n".join(lineas), hechos, total))
         botones = [["📄 %s · %s" % ("#%d" % a["n"] if a["n"] else "Pedido", a["etapa"][3:] or a["etapa"]), a["enlace"]]
                    for a in st["avisos"][-3:]]
-        if DA1:
+        if usar_a1_local():
             r = avisar_a1(html, botones)
         else:
             import oracle_nodo as O
