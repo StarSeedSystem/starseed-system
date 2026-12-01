@@ -87,6 +87,36 @@ def seleccionar_nodo(
     return candidatos[0][1]
 
 
+def obtener_ruta_blender_nodo(nodo_id: str, nodos: Dict[str, Any]) -> Optional[str]:
+    """Obtiene la ruta de Blender del nodo elegido.
+    
+    Devuelve None si el nodo no tiene Blender registrado.
+    """
+    info = nodos.get(nodo_id, {})
+    blender_info = info.get("blender", {})
+    return blender_info.get("ruta") if isinstance(blender_info, dict) else None
+
+
+def _sanitizar_ruta_comando(ruta: str) -> str:
+    """Sanitiza una ruta para usarse en comandos shell (SSH, rsync, etc.).
+    
+    Reglas estrictas:
+    - Solo permite caracteres seguros: alfanuméricos, /, _, -, ., ~
+    - No permite espacios, comillas, ;, |, &, $, (), <, >, etc.
+    - Lanza ValueError si detecta caracteres peligrosos
+    """
+    if not ruta:
+        return ruta
+    
+    if not isinstance(ruta, str):
+        raise ValueError(f"Ruta de Blender debe ser string, recibido: {type(ruta)}")
+    
+    if not re.match(r"^[\w/_.~-]+$", ruta):
+        raise ValueError(f"Ruta de Blender insegura para comando: contiene caracteres prohibidos: {ruta}")
+    
+    return ruta
+
+
 def _sanitizar_ruta(ruta: str) -> str:
     """Sanitiza una ruta para evitar inyección de código en script Python.
 
@@ -354,9 +384,15 @@ def _ejecutar_render_ssh(
     resolucion: Tuple[int, int],
     ruta_blender_remota: str
 ) -> Dict[str, Any]:
-    """Ejecuta render en nodo remoto vía SSH."""
+    """Ejecuta render en nodo remoto vía SSH.
+    
+    Sanitiza la ruta de Blender para evitar inyección de comandos.
+    """
     inicio = time.time()
     script = generar_script_blender(escena_blend, frame_inicio, frame_fin, salida, motor, resolucion)
+
+    # Sanitizar ruta de Blender para evitar inyección en comando SSH
+    ruta_blender_remota = _sanitizar_ruta_comando(ruta_blender_remota)
 
     # Escapar script para SSH (base64)
     import base64
@@ -416,6 +452,9 @@ def _ejecutar_render_rsync_ssh(
 ) -> Dict[str, Any]:
     """Ejecuta render en nodo remoto: rsync escena -> SSH render -> rsync resultados."""
     inicio = time.time()
+
+    # Sanitizar ruta de Blender para evitar inyección en comando SSH
+    ruta_blender_remota = _sanitizar_ruta_comando(ruta_blender_remota)
 
     # Directorio remoto temporal
     remoto_dir = f"~/starseed-render-{int(time.time())}"
@@ -560,6 +599,9 @@ def procesar_paquete_escenas(
             so_nodo = platform.system().lower()
         motor = "EEVEE" if so_nodo == "darwin" else "CYCLES"
 
+        # Obtener la ruta de Blender del nodo elegido para render remoto
+        ruta_blender_remota = obtener_ruta_blender_nodo(nodo_elegido or "local", nodos) if nodo_elegido else None
+
         try:
             resultado = ejecutar_render(
                 nodo_id=nodo_elegido or "local",
@@ -569,7 +611,8 @@ def procesar_paquete_escenas(
                 salida=salida_patron,
                 motor=motor,
                 resolucion=resolucion,
-                metodo_remoto="rsync+ssh" if nodo_elegido and nodo_elegido != "local" else "local"
+                metodo_remoto="rsync+ssh" if nodo_elegido and nodo_elegido != "local" else "local",
+                ruta_blender_remota=ruta_blender_remota or "blender"
             )
         except ValueError as e:
             # Paquete no confiable (p. ej. ruta insegura): error por escena, sin ejecutar.

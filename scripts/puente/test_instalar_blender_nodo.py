@@ -280,6 +280,48 @@ class RobustezRegistro(unittest.TestCase):
             self.assertEqual(registro["otro-nodo"]["cpu_nucleos"], 8)
             self.assertIn("blender", registro["nodo-nuevo"])
 
+    def test_registrar_conserva_capacidades_no_blender(self):
+        """Al registrar blender, no debe borrar capacidades como gpu, so, etc."""
+        with tempfile.TemporaryDirectory() as d:
+            ruta_registro = os.path.join(d, "capacidades-nodos.json")
+            # Nodo existente con capacidades completas (sin blender aún)
+            registro_previo = {
+                "nodo-test": {
+                    "ram_libre_gb": 3.5,
+                    "cpu_nucleos": 4,
+                    "gpu": "metal",
+                    "so": "darwin",
+                    "es_maggabox": True,
+                    "ultima_actualizacion": "2026-11-29T10:00:00"
+                }
+            }
+            with open(ruta_registro, "w", encoding="utf-8") as f:
+                json.dump(registro_previo, f)
+
+            # Registrar solo blender
+            IBN.registrar_capacidades_nodo(
+                nodo_id="nodo-test",
+                blender_info={
+                    "version": "5.2.3",
+                    "ruta": "/Applications/Blender.app/Contents/MacOS/Blender",
+                    "motores": ["EEVEE", "CYCLES"]
+                },
+                ruta_registro=ruta_registro
+            )
+
+            with open(ruta_registro, "r", encoding="utf-8") as f:
+                registro = json.load(f)
+
+            # Verificar que las capacidades previas se conservan
+            self.assertEqual(registro["nodo-test"]["ram_libre_gb"], 3.5)
+            self.assertEqual(registro["nodo-test"]["cpu_nucleos"], 4)
+            self.assertEqual(registro["nodo-test"]["gpu"], "metal")
+            self.assertEqual(registro["nodo-test"]["so"], "darwin")
+            self.assertEqual(registro["nodo-test"]["es_maggabox"], True)
+            # Verificar que se añadió blender
+            self.assertIn("blender", registro["nodo-test"])
+            self.assertEqual(registro["nodo-test"]["blender"]["version"], "5.2.3")
+
 
 if __name__ == "__main__":
     unittest.main()

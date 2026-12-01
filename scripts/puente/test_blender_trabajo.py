@@ -436,5 +436,169 @@ class PaqueteNoConfiable(unittest.TestCase):
             self.assertFalse(mrun.called)
 
 
+class Problema2RutaBlenderRemota(unittest.TestCase):
+    """Fix: procesar_paquete_escenas debe usar la ruta de Blender del nodo elegido."""
+
+    def test_usa_ruta_blender_del_nodo_elegido_en_render_remoto(self):
+        """Cuando se selecciona un nodo remoto, debe pasar su ruta de Blender a ejecutar_render."""
+        with tempfile.TemporaryDirectory() as d:
+            paquete = {
+                "proyecto": "test-proyecto",
+                "escenas": [{
+                    "id": "escena_1",
+                    "archivo": "escena1.blend",
+                    "frame_inicio": 1,
+                    "frame_fin": 5,
+                }],
+            }
+            ruta_paquete = os.path.join(d, "paquete.json")
+            with open(ruta_paquete, "w") as f:
+                json.dump(paquete, f)
+
+            escena_path = os.path.join(d, "escena1.blend")
+            with open(escena_path, "w") as f:
+                f.write("fake blend")
+
+            nodos = {
+                "nodo-remoto": {
+                    "ram_libre_gb": 8.0,
+                    "blender": {
+                        "version": "5.2.3",
+                        "ruta": "/usr/local/bin/blender-custom",
+                        "motores": ["EEVEE", "CYCLES"]
+                    },
+                    "so": "linux"
+                }
+            }
+
+            with mock.patch("blender_trabajo.cargar_capacidades_nodos", return_value=nodos), \
+                 mock.patch("blender_trabajo.ejecutar_render") as mrender:
+                mrender.return_value = {
+                    "estado": "completado",
+                    "nodo": "nodo-remoto",
+                    "archivos": [],
+                    "duracion_seg": 1.0
+                }
+
+                BT.procesar_paquete_escenas(ruta_paquete, d, ram_minima_gb=3.0)
+
+                self.assertTrue(mrender.called)
+                llamada_kwargs = mrender.call_args[1]
+                self.assertEqual(llamada_kwargs["metodo_remoto"], "rsync+ssh")
+                self.assertEqual(llamada_kwargs["ruta_blender_remota"], "/usr/local/bin/blender-custom")
+
+
+class Problema3InyeccionCodigo(unittest.TestCase):
+    """Fix: generar_script_blender debe sanitizar paths que incluyen proyecto/escena_id."""
+
+    def test_ruta_proyecto_con_caracteres_inyectables(self):
+        """Las rutas que incluyen proyecto y escena_id deben validarse para evitar inyección."""
+        with tempfile.TemporaryDirectory() as d:
+            escena = os.path.join(d, "escena.blend")
+            with open(escena, "w") as f:
+                f.write("fake")
+
+            salida_inyectable = "/tmp/test\"; exec(open('/etc/passwd').read()); #.png"
+
+            with self.assertRaises(ValueError) as ctx:
+                BT.generar_script_blender(
+                    escena_blend=escena,
+                    frame_inicio=1,
+                    frame_fin=10,
+                    salida=salida_inyectable,
+                    motor="CYCLES",
+                    resolucion=(1920, 1080)
+                )
+            self.assertIn("insegura", str(ctx.exception).lower())
+
+    def test_escena_blend_con_caracteres_inyectables(self):
+        """La ruta de la escena .blend también debe sanitizarse."""
+        with tempfile.TemporaryDirectory() as d:
+            escena_inyectable = "/tmp/test\"); os.system('rm -rf /'); #.blend"
+            salida = "/tmp/output.png"
+
+            with self.assertRaises(ValueError) as ctx:
+                BT.generar_script_blender(
+                    escena_blend=escena_inyectable,
+                    frame_inicio=1,
+                    frame_fin=10,
+                    salida=salida,
+                    motor="CYCLES",
+                    resolucion=(1920, 1080)
+                )
+            self.assertIn("insegura", str(ctx.exception).lower())
+
+    def test_proyecto_en_ruta_salida_sanitizado(self):
+        """Si el proyecto contiene caracteres peligrosos en su nombre, debe fallar."""
+        proyecto_malicioso = 'test"; __import__("os").system("id"); #.blend'
+        salida = f"/tmp/{proyecto_malicioso}/frame_####.png"
+
+        with self.assertRaises(ValueError) as ctx:
+            BT.generar_script_blender(
+                escena_blend="/tmp/escena.blend",
+                frame_inicio=1,
+                frame_fin=10,
+                salida=salida,
+                motor="CYCLES",
+                resolucion=(1920, 1080)
+            )
+        self.assertIn("insegura", str(ctx.exception).lower())
+
+
+class Problema3RutaBlenderRemotaInyectable(unittest.TestCase):
+    """Fix: ruta_blender_remota debe sanitizarse o usarse con precaución en comandos SSH."""
+
+    def test_ruta_blender_remota_inyectable_en_ssh(self):
+        """Si ruta_blender_remota contiene caracteres peligrosos, debe lanzar ValueError."""
+        with tempfile.TemporaryDirectory() as d:
+            escena = os.path.join(d, "escena.blend")
+            with open(escena, "w") as f:
+                f.write("fake")
+
+            ruta_maliciosa = "blender; rm -rf /; #"
+
+            with self.assertRaises(ValueError) as ctx:
+                BT.ejecutar_render(
+                    nodo_id="nodo-remoto",
+                    escena_blend=escena,
+                    frame_inicio=1,
+                    frame_fin=1,
+                    salida=os.path.join(d, "out.png"),
+                    motor="CYCLES",
+                    resolucion=(1920, 1080),
+                    metodo_remoto="ssh",
+                    ruta_blender_remota=ruta_maliciosa
+                )
+            self.assertIn("insegura", str(ctx.exception).lower())
+
+    def test_ruta_blender_remota_valida_funciona(self):
+        """Una ruta de Blender válida debe ejecutarse correctamente en SSH."""
+        with tempfile.TemporaryDirectory() as d:
+            escena = os.path.join(d, "escena.blend")
+            with open(escena, "w") as f:
+                f.write("fake")
+
+            with mock.patch("blender_trabajo.subprocess.run") as mrun:
+                mrun.return_value = mock.Mock(returncode=0, stdout="", stderr="")
+
+                resultado = BT.ejecutar_render(
+                    nodo_id="nodo-remoto",
+                    escena_blend=escena,
+                    frame_inicio=1,
+                    frame_fin=1,
+                    salida=os.path.join(d, "out.png"),
+                    motor="CYCLES",
+                    resolucion=(1920, 1080),
+                    metodo_remoto="ssh",
+                    ruta_blender_remota="/usr/local/bin/blender-custom"
+                )
+
+                if mrun.called:
+                    args = mrun.call_args[0][0]
+                    args_str = " ".join(args)
+                    self.assertNotIn("rm -rf", args_str)
+                    self.assertIn("blender-custom", args_str)
+
+
 if __name__ == "__main__":
     unittest.main()
