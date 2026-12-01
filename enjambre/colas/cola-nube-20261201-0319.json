@@ -1,0 +1,91 @@
+{
+ "ola": "nube-20261201",
+ "tareas": [
+  {
+   "id": "PRO1130E",
+   "ola": "PRO1130",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "titulo": "Biblioteca de StarSeed OS: capa personal «Producción StarSeed» local-first desde la neurona del dueño",
+   "archivos": [
+    "src/app/library",
+    "src/components/library",
+    "src/lib/capas-personales"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:40 · Maggasukha (chat de producción): «categorización ordenada y visual de cada proyecto con folders y archivos en Drive y en la Maggabox como capa personal; las síntesis deben explicar cada proyecto: estado, lo que sigue, opciones y pasos con objetivos»",
+   "prompt": "Lee AGENTS.md y architecture/produccion-starseed-1130.md entero; respeta canal-diseno-1130.md y higgsfield-cuenta-produccion-1129.md. Lo provisional de la dirección está en el A1 en ~/.starseed/canal/ (fichas.py, fichas_datos.py, md_html.py, publicar_fichas.py, mapa.py, estructura.json, expedientes.json): pórtalo, no lo reinventes. Pruebas SIN red (Drive, Maggabox y Telegram falsos). §3 PRO1130E. Estudia primero /library, /malla e /instalar. Índice servido por la neurona (capa.json + resumen de casos sin datos privados); si no responde, solo enlaces de Drive. Nada a Supabase. Rótulo «en desarrollo» donde falte. Verificado en localhost.",
+   "revisor_quitadas": [
+    "PRO1130A"
+   ]
+  },
+  {
+   "segundos": 449,
+   "t": "2026-11-11 03:54:20",
+   "modelos_fallidos": [
+    "nvidia/minimaxai/minimax-m3.1-flash",
+    "xkiro/mistralai/devstral-medium",
+    "openrouter/nvidia/nemotron-3-super-120b-a12b:free",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "nvidia/nvidia/nemotron-3-super-120b-a12b",
+    "apinex/free/gemini-3.8-flash"
+   ],
+   "jev_experiencia": "8e759947a71a",
+   "intentos_auto": 6,
+   "reintentos_medio": 0,
+   "corregido": "2026-11-11 03:29:24",
+   "rama": "ola/IMG-diaria-auto-refresh-del-catalogo-de-mode",
+   "sha": "ad6e45f37e42f9324778de285f53b5fbb706db2a",
+   "modelo_siguiente": null,
+   "revisado_por": "revisor-bloqueadas",
+   "id": "IMG-diaria-auto-refresh-del-catalogo-de-modeb",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nno toco NINGUNO de los 1 archivos que declaraba (rama ola/IMG-diaria-auto-refresh-del-catalogo-de-mode conservada)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "CAP1119",
+   "titulo": "Integrar skill awesome-design-md en flujo de trabajo",
+   "archivos": [
+    ".agent/skills/awesome-design-md/SKILL.md"
+   ],
+   "depende": [],
+   "medio": "nube",
+   "t_reasignada": 1795297308.577752,
+   "t": "2026-11-22 21:10:18",
+   "segundos": 2201,
+   "modelos_fallidos": [
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "openrouter/google/gemma-4-31b-it:free",
+    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+   ],
+   "rama": "ola/CAP-skill-awesome-design-md-uso",
+   "sha": "6ee9acfc8f3a7860e488af829d4c7d6bcbfb4674",
+   "id": "CAP-skill-awesome-design-md-usob",
+   "prompt": "Documentar y crear ejemplo de uso de la skill awesome-design-md para que el enjambre la use. (amplía la sección de uso basándote en SKILL.md)\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-22 21:13:39\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:16:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:19:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:43:59\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "CAP-cloudroom-config",
+   "ola": "CAP1119",
+   "titulo": "Configurar y activar Cloudroom",
+   "archivos": [
+    "scripts/puente/cloudroom_config.py"
+   ],
+   "depende": [],
+   "prompt": "usar en próxima ola. Crear script de configuración y prueba de Cloudroom."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-231347.json": [
+   "CAP-skill-awesome-design-md-usob",
+   "IMG-diaria-auto-refresh-del-catalogo-de-modeb",
+   "PRO1130E",
+   "CAP-cloudroom-config"
+  ]
+ }
+}
