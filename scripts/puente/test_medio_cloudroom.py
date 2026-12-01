@@ -1,5 +1,5 @@
 """Pruebas puras de la sonda Cloudroom; nunca ejecuta room-cli."""
-import os, sys, tempfile, unittest
+import os, shutil, sys, tempfile, unittest
 from unittest.mock import patch
 sys.path.insert(0, os.path.dirname(__file__))
 from medio_cloudroom import cli_path, interpretar, sondear
@@ -170,3 +170,53 @@ def test_ent1129b_ocio_cierra_solo_si_la_marca_es_nuestra():
         assert cerradas == [1] and "abierta_por_direccion" not in _M.leer_uso(ruta)
         _M.guardar_uso({"ultima_actividad": _AHORA - 99999}, ruta)  # la abrió la persona: no se toca
         assert _M.tras_la_pasada({"lanzadas": [], "motivo": "x"}, _Cr(), _AHORA, cerrar=_sin_ejecutar, ruta=ruta) == ""
+
+
+def test_ent1129p_ayuda_apaga_agente_y_mueve_plist():
+    """La función apagar_ayudante debe apagar el agente y mover el plist a la carpeta de apagados."""
+    import types as _types
+    import shutil as _shutil
+    with tempfile.TemporaryDirectory() as d:
+        carpeta, agentes, python, acceso = _montar(d, "off")
+        # Eliminar client.py para que no se ejecute la orden de pausa de la app
+        os.remove(os.path.join(carpeta, "client.py"))
+        apagados_dir = os.path.join(d, "agentes-apagados")
+        os.makedirs(apagados_dir)
+        ordenes = []
+        
+        def run(args, **kw):
+            ordenes.append(args)
+            if args[0] == "launchctl":
+                return _types.SimpleNamespace(returncode=0, stdout="", stderr="")
+            return _types.SimpleNamespace(returncode=0, stdout="", stderr="")
+        
+        plists_movidos = []
+        def mover_plist(origen, destino):
+            plists_movidos.append((origen, destino))
+        
+        with patch.object(_M, "AGENTES_SISTEMA", agentes), \
+             patch.object(_M, "CARPETA_AYUDANTE", carpeta), \
+             patch.object(_M, "APAGADOS_DIR", apagados_dir), \
+             patch.object(_shutil, "move", side_effect=mover_plist):
+            result = _M.apagar_ayudante(run=run, nivel="off", carpeta=carpeta, python=python, agentes=agentes, apagados_dir=apagados_dir)
+        
+        assert result == "parado"
+        # Verifica que se ejecutó launchctl bootout y movió el plist
+        assert len(plists_movidos) == 1
+        assert plists_movidos[0][1].endswith("dev.cloudroom.preview.abc123.plist")
+
+
+# ---- ayudante para tests ----
+import json as _json
+
+def _montar(d, nivel):
+    carpeta, agentes = os.path.join(d, "preview"), os.path.join(d, "LaunchAgents")
+    os.makedirs(carpeta); os.makedirs(agentes)
+    open(os.path.join(carpeta, "client.py"), "w").close()
+    python = os.path.join(d, "python3"); open(python, "w").close()
+    open(os.path.join(agentes, "dev.cloudroom.preview.abc123.plist"), "w").close()
+    open(os.path.join(agentes, "com.otra.cosa.plist"), "w").close()
+    acceso = os.path.join(d, "acceso.json")
+    with open(acceso, "w") as f:
+        _json.dump({"level": nivel}, f)
+    return carpeta, agentes, python, acceso

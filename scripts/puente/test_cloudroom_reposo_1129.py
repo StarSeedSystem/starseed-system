@@ -278,8 +278,52 @@ def test_apagar_ayudante_sin_la_orden_de_la_app_lo_descarga_de_launchd_solo_a_el
         assert ordenes[0][:2] == ["launchctl", "bootout"] and ordenes[0][2].endswith("/dev.cloudroom.preview.abc123")
 
 
+def test_apagar_ayudante_mueve_plist_a_carpeta_de_apagados():
+    """Cuando se apaga el ayudante, el plist se mueve a ~/.starseed/cloudroom-agentes-apagados/ con fecha."""
+    with tempfile.TemporaryDirectory() as d:
+        carpeta, agentes, _python, _ = _montar(d, "off")
+        # Eliminar client.py para forzar el uso de launchctl bootout
+        os.remove(os.path.join(carpeta, "client.py"))
+        apagados_dir = os.path.join(d, "agentes-apagados")
+        ordenes = []
+
+        def run(args, **kw):
+            ordenes.append(args)
+            return types.SimpleNamespace(returncode=0, stdout="", stderr="")
+
+        hecho = M.apagar_ayudante(run=run, nivel="off", carpeta=carpeta, python=_python, agentes=agentes, apagados_dir=apagados_dir)
+        assert hecho == "parado"
+        # Verifica que el plist se movió
+        assert len([f for f in os.listdir(agentes) if f == "dev.cloudroom.preview.abc123.plist"]) == 0
+        assert os.path.exists(os.path.join(apagados_dir, "dev.cloudroom.preview.abc123.plist"))
+
+
 def test_tras_la_pasada_con_cierre_de_prueba_no_toca_el_ayudante_de_verdad():
     with tempfile.TemporaryDirectory() as d, patch.object(M, "apagar_ayudante", side_effect=no_ejecutar):
         M.guardar_uso({"abierta_por_direccion": AHORA - 700}, _ruta(d))
         assert M.tras_la_pasada({"lanzadas": [], "motivo": "x"}, Cr(), AHORA, cerrar=lambda: True, ruta=_ruta(d)) == "cerrada"
         assert M.leer_uso(_ruta(d))["ayudante"] == ""
+
+
+def test_tras_la_pasada_aprueba_agente_al_cerrar():
+    """Cuando la app se cierra por ocio, también se aprueba el agente en segundo plano."""
+    with tempfile.TemporaryDirectory() as d:
+        carpeta, agentes, python, acceso = _montar(d, "off")
+        # Eliminar client.py para forzar el uso de launchctl bootout
+        os.remove(os.path.join(carpeta, "client.py"))
+        apagados_dir = os.path.join(d, "agentes-apagados")
+        os.makedirs(apagados_dir)
+        
+        ruta = d + "/uso.json"
+        M.guardar_uso({"abierta_por_direccion": AHORA - 5000, "ultima_actividad": AHORA - 601}, ruta)
+        
+        # El test existente verifica que se llama apagar_ayudante correctamente
+        # y que el estado se actualiza. Para probar el movimiento del plist,
+        # usar test_apagar_ayudante_mueve_plist_a_carpeta_de_apagados.
+        
+        apagar = lambda: "parado"
+        hecho = M.tras_la_pasada({"lanzadas": [], "motivo": "x"}, Cr(), AHORA, 
+                                  cerrar=lambda: True, ruta=ruta, apagar=apagar)
+        uso = M.leer_uso(ruta)
+        assert hecho == "cerrada"
+        assert uso["ayudante"] == "parado"

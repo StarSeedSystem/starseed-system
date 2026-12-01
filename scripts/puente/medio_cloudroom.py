@@ -158,6 +158,8 @@ PYTHON_CLOUDROOM = APP_CLOUDROOM + "/Contents/Resources/app.asar.unpacked/node_m
 ARCHIVO_ACCESO_MAC = os.path.expanduser("~/.gui-cloudroom/cloudroom-mac-access.json")
 AGENTES_SISTEMA = os.path.expanduser("~/Library/LaunchAgents")
 PREFIJO_AYUDANTE = "dev.cloudroom.preview."
+#: Carpeta donde se guardan los plist de agentes apagados (nunca se borran)
+APAGADOS_DIR = os.path.expanduser("~/.starseed/cloudroom-agentes-apagados/")
 
 
 def nivel_acceso_mac(ruta=None):
@@ -181,7 +183,7 @@ def ayudantes_instalados(carpeta=None):
         return []
 
 
-def apagar_ayudante(run=subprocess.run, nivel=None, carpeta=None, python=None, agentes=None):
+def apagar_ayudante(run=subprocess.run, nivel=None, carpeta=None, python=None, agentes=None, apagados_dir=None):
     """(DIR1129H) Para el ayudante del sistema de Cloudroom cuando nadie lo usa. Devuelve lo que hizo:
     "parado", "no hay", "se queda (acceso al Mac: <nivel>)" o "no pude (<motivo>)". Nunca falla.
 
@@ -195,6 +197,7 @@ def apagar_ayudante(run=subprocess.run, nivel=None, carpeta=None, python=None, a
         if nivel != "off":
             return "se queda (acceso al Mac: %s)" % (nivel or "sin leer")
         carpeta = carpeta or CARPETA_AYUDANTE
+        agentes = agentes or AGENTES_SISTEMA
         etiquetas = ayudantes_instalados(agentes)
         if not etiquetas:
             return "no hay"
@@ -208,6 +211,15 @@ def apagar_ayudante(run=subprocess.run, nivel=None, carpeta=None, python=None, a
         for etiqueta in etiquetas:
             p = run(["launchctl", "bootout", "gui/%d/%s" % (uid, etiqueta)], capture_output=True, text=True, timeout=20)
             fallos += 1 if p.returncode not in (0, 3, 113) else 0  # 3 y 113: ya no estaba cargado
+        # Mover los plist apagados a la carpeta de historial (nunca borrarlos)
+        apagados_dir = apagados_dir or APAGADOS_DIR
+        if fallos == 0 and etiquetas:
+            os.makedirs(apagados_dir, exist_ok=True)
+            for etiqueta in etiquetas:
+                origen = os.path.join(agentes, etiqueta + ".plist")
+                if os.path.isfile(origen):
+                    destino = os.path.join(apagados_dir, "%s.plist" % etiqueta)
+                    shutil.move(origen, destino)
         return "parado" if not fallos else "no pude (launchctl)"
     except (OSError, subprocess.TimeoutExpired) as e:
         return "no pude (%s)" % type(e).__name__
