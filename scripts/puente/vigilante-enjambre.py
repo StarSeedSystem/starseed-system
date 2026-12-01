@@ -44,6 +44,11 @@ from vigilante_logica import (
     seleccionar_pendientes,
     ultima_salida,
 )
+from vigilante_enjambre import (
+    cola_auto_del_dia,
+    filtrar_tareas_nuevas,
+    archivar_colas_auto,
+)
 import cerrojos_git
 import config_director
 import higiene_colas
@@ -419,10 +424,34 @@ def _pendientes_sin_correcciones():
 
 
 def lanzar(tareas, trabajadores=None):
+    """Escribe/actualiza la cola-auto del día y lanza el orquestador."""
     trabajadores = trabajadores or TRABAJADORES
-    nombre = "cola-auto-%s.json" % time.strftime("%m%d-%H%M%S")
+    nombre = cola_auto_del_dia()
     ruta = os.path.join(OLAS, nombre)
-    json.dump(tareas, open(ruta, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+
+    # Si el archivo ya existe, leer tareas existentes y fusionar (sin duplicar ids)
+    if os.path.exists(ruta):
+        try:
+            with open(ruta, encoding="utf-8") as f:
+                existentes = json.load(f)
+            if not isinstance(existentes, list):
+                existentes = []
+        except Exception:
+            existentes = []
+        # Fusionar: mantener tareas nuevas que no estén ya por id
+        ids_existentes = {str(t.get("id")) for t in existentes if isinstance(t, dict) and t.get("id")}
+        for t in tareas:
+            tid = str(t.get("id")) if isinstance(t, dict) and t.get("id") else None
+            if tid and tid not in ids_existentes:
+                existentes.append(t)
+        tareas = existentes
+
+    # Escritura atómica
+    tmp = ruta + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(tareas, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, ruta)
+
     guion = os.path.join(RAIZ, "scripts", "puente", "lanzar-enjambre.sh")
     demonio = os.path.join(RAIZ, "scripts", "puente", "demonio.py")
     subprocess.run(
@@ -753,7 +782,26 @@ def _dirijo(lider_fn=None, ahora=None):
     return bool(dirijo)
 
 
-def main():
+def main(archivar: bool = False):
+    # Modo --archivar: mueve colas-auto con todas las tareas terminales a olas/archivo/ y sale
+    if archivar:
+        archivo = os.path.join(OLAS, "archivo")
+        try:
+            prog = json.load(open(os.path.join(OLAS, "progreso.json"), encoding="utf-8"))
+        except Exception:
+            prog = {}
+        movidas = archivar_colas_auto(OLAS, archivo, prog, simular=False)
+        if movidas:
+            print("archivar: %d colas-auto movidas a olas/archivo/: %s" % (len(movidas), ", ".join(movidas)), flush=True)
+            _p.decir(
+                "archivar: %d colas-auto movidas a olas/archivo/" % len(movidas),
+                "vigilante",
+                "hecho",
+            )
+        else:
+            print("archivar: ninguna cola-auto para mover", flush=True)
+        return 0
+
     print(
         "Vigilante del enjambre · cada %ss · tope %d tareas por tanda"
         % (INTERVALO_S, TOPE)
@@ -843,6 +891,29 @@ def main():
                         flush=True,
                     )
             cola = [] if hay else pendientes()
+
+            # Filtrar tareas que ya están en otra cola fuente, en la cola-auto del día,
+            # o tienen progreso terminal (commit, integrada, sustituida, rechazada)
+            if not hay and cola:
+                # Cargar progreso
+                try:
+                    prog = json.load(open(os.path.join(OLAS, "progreso.json"), encoding="utf-8"))
+                except Exception:
+                    prog = {}
+                # Recopilar colas fuente (colas-* pero no cola-auto-*)
+                colas_fuente = []
+                for f in sorted(os.listdir(OLAS), reverse=True):
+                    if not es_cola_de_codigo(f) or f.startswith("cola-auto-"):
+                        continue
+                    try:
+                        d = json.load(open(os.path.join(OLAS, f), encoding="utf-8"))
+                        tareas_f = d if isinstance(d, list) else d.get("tareas", [])
+                        colas_fuente.append((f, tareas_f))
+                    except Exception:
+                        continue
+                # Filtrar
+                cola = filtrar_tareas_nuevas(cola, colas_fuente, prog, OLAS)
+
             cfg, _avisos = config_director.cargar()
             relanzar, trabajadores, tope = decidir_relanzamiento(cfg, hay, len(cola))
             # (OPS1031A) Si dirige otra neurona, el orquestador lo relanza ella.
@@ -902,4 +973,5 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main() or 0)
+    archivar = "--archivar" in sys.argv
+    sys.exit(main(archivar=archivar) or 0)
