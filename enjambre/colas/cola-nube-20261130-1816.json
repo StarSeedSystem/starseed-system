@@ -1,0 +1,31 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "SEN1130T",
+   "ola": "direccion-1130",
+   "prioridad": 86,
+   "capacidad": "media",
+   "titulo": "Ventana de Señales de la barra superior: las pestañas Conexiones, Señales e Internet muestran lo mismo y no cambian",
+   "archivos": [],
+   "depende": [],
+   "prompt": "SEN1130T · PETICIÓN DE MAGGASUKHA (30-11): en la ventana de Señales que se abre desde la barra superior, las pestañas «Conexiones», «Señales» e «Internet» enseñan el mismo contenido y pulsar una no cambia nada. TAREA: localiza ese componente (busca los textos de las tres pestañas en src/components; probablemente en el centro de control o en la barra superior), encuentra por qué la pestaña activa no cambia el contenido (estado no conectado, mismo componente en las tres, clave de pestaña ignorada) y arréglalo en la causa: cada pestaña con su propio contenido (Conexiones: enlaces con otras neuronas; Señales: las antenas y señales de este aparato; Internet: el estado de internet y el internet compartido por la malla). Prueba vitest que pulse cada pestaña y compruebe que cambia el contenido. Captura de las tres pestañas."
+  },
+  {
+   "id": "AST1130W",
+   "ola": "direccion-1130",
+   "prioridad": 70,
+   "capacidad": "media",
+   "titulo": "Widget de la hora con la carta astrológica: todos los planetas y los aspectos",
+   "archivos": [],
+   "depende": [],
+   "prompt": "AST1130W · PETICIÓN DE MAGGASUKHA (30-11): al widget de la hora de la página de Inicio con la rueda de la carta astrológica («El cielo ahora»: Sol, Luna, Ascendente, hora planetaria) le faltan planetas y aspectos. TAREA: localiza el widget (busca «El cielo ahora» en src) y su cálculo; añade Mercurio, Venus, Marte, Júpiter, Saturno, Urano, Neptuno y Plutón (y los nodos lunares si el cálculo lo permite) con su signo, grado y retrogradación, dibujados en la rueda; y los aspectos mayores entre ellos (conjunción, oposición, trígono, cuadratura, sextil, con orbes estándar) como líneas en el centro de la rueda y lista legible. Cálculo local y sin internet (efemérides con una librería abierta ligera o fórmulas propias; nada de servicios externos). Pruebas con una fecha conocida contra valores de referencia publicados (tolerancia de 1°). Que siga legible a 390 px."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-153801.json": [
+   "SEN1130T",
+   "AST1130W"
+  ]
+ }
+}
