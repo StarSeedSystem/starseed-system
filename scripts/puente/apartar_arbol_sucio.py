@@ -54,6 +54,24 @@ except Exception:
     def corregir_configuracion_editor(editor, worktree_ruta):
         return {"metodo": "desconocido", "comando": "", "config": f"No hay instrucción para '{editor}'."}
 
+# (REA1130Q) Huella del contenido en HEAD al apartar: sin ella no se puede saber
+# si un commit posterior cambió el archivo antes de reaplicar la cuarentena.
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from reaplicar_cuarentena import huella_en_head as _huella_head
+except Exception:
+    _huella_head = None
+
+
+def _huella_de(ruta: str) -> Optional[str]:
+    """Huella SHA-256 del contenido de `ruta` en HEAD (None si no está versionado)."""
+    if _huella_head is None:
+        return None
+    try:
+        return _huella_head(ROOT, ruta)
+    except Exception:
+        return None
+
 
 def _git(*args, **kwargs) -> str:
     """Ejecuta git en ROOT y devuelve stdout."""
@@ -215,7 +233,7 @@ def _escribir_manifiesto(carpeta: str, rutas: List[str], copiados: List[str]) ->
         "archivos_totales": len(rutas),
         "archivos_copiados": len(copiados),
         "archivos": [
-            {"ruta": r, "copiado": r in copiados}
+            {"ruta": r, "copiado": r in copiados, "huella_head": _huella_de(r)}
             for r in rutas
         ],
         "raiz_repo": ROOT,
@@ -363,6 +381,11 @@ def _crear_tarea_reaplicar(manifiesto: Dict, carpeta: str) -> bool:
                 f"Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron "
                 f"apartados a cuarentena en {carpeta}. MANIFIESTO.json tiene los detalles.\n\n"
                 f"Archivos: {', '.join([a['ruta'] for a in manifiesto['archivos']])}\n\n"
+                f"Antes de tocar nada, ejecuta "
+                f"`python3 scripts/puente/reaplicar_cuarentena.py {carpeta} --raiz <worktree>`: "
+                f"compara la huella de HEAD con la guardada al apartar y NO reaplica el archivo "
+                f"que un commit posterior cambió (lo anota «sustituido por un commit posterior "
+                f"<sha>» y avisa). No copies los archivos a mano.\n\n"
                 f"Tu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. "
                 f"Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa."
             ),
