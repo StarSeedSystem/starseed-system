@@ -12,7 +12,9 @@
  * el que se firma con cada envío; sin aparato emparejado el cuadro de texto se sustituye por la
  * tarjeta de emparejar; un aparato de nivel «texto» solo ve las órdenes que no despiertan a nadie;
  * antes de enviar algo que despierta a un agente se lee «Va a …» con una descripción FIJA del
- * código (nunca del catálogo). El puente del A1 se lee pero no se escribe hasta la fase 1b.
+ * código (nunca del catálogo). DIR1201: el puente de diseño se escribe ya por la ruta del canal
+ * (`/api/mando/canales-direccion`), sin esperar a la fase 1b del A1: el texto se publica en
+ * `director/audiovisual.jsonl` y llega a Telegram, y la vista lo recupera del espejo filtrado.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -78,9 +80,11 @@ export const TEXTO_AUN_NO = "Aún no disponibles: el bot de peticiones del A1 to
 /**
  * GEN1114F · Fase 1a (contrato GEN1114 §7): escribir al puente del A1 no se enciende hasta que el A1 corra
  * la versión del repo que verifica firmas (fase 1b). La puerta además rechaza `destino: "a1"`.
+ * DIR1201: el canal de diseño ya se escribe por la Mac (ruta del canal), no por el destino «a1»; estas
+ * constantes quedan solo para quien aún las importe y ya no bloquean el compositor.
  */
 export const ESCRITURA_A1 = false;
-export const TEXTO_A1_SIN_ESCRITURA = "Escribir a Peticiones llega cuando el A1 tenga la versión nueva.";
+export const TEXTO_A1_SIN_ESCRITURA = "Escribir al puente del A1 llega cuando el A1 tenga la versión nueva.";
 /** Lo que se dice a un aparato de nivel «texto» en un hilo donde escribir despierta a un agente (§3.9). */
 export const TEXTO_NIVEL_TEXTO = TEXTOS_SIN_RED.nivel ?? "Desde este aparato solo puedes escribir texto en el hilo y pedir el estado. Para hablar con Hermes, aprobar tareas o pedir trabajo, emparéjalo como completo en la Mac.";
 /** «Va a …»: descripción fija del destino (del código, nunca del catálogo) junto al nombre del chat. */
@@ -199,26 +203,32 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
     const chatVisto: ChatVisto | null = firmable ? { id: firmable.id, nombre: firmable.nombre } : null;
     const [info, setInfo] = useState(false);
     const feed = useFeedEspejo(cliente, fuente);
-    // (DIR1125X) El canal Audiovisual (@StarSeed_Design_bot) vive en la Mac (`director/audiovisual.jsonl`); la Mac lo
-    // sube a «direccion» marcado (DIR1125W) porque `puente:peticiones` solo lo escribe el A1. Aquí se juntan las dos.
+    // (DIR1125X · DIR1201) El canal Audiovisual (@StarSeed_Design_bot) vive en la Mac
+    // (`director/audiovisual.jsonl`); la Mac lo sube a «direccion» marcado. Desde DIR1201 se pide
+    // FILTRADO EN LA PUERTA (`canal=audiovisual`): antes llegaba la ventana compartida con el canal
+    // principal y, cuando esa ventana se llenaba, los mensajes de diseño desaparecían del hilo.
     const canalMac = puente === "peticiones" ? "audiovisual" : null;
-    const feedMac = useFeedEspejo(cliente, canalMac ? "direccion" : null);
+    const feedMac = useFeedEspejo(cliente, canalMac ? "direccion" : null, canalMac);
     const registros = useMemo(
         () =>
             canalMac
-                ? (fusionarFeed(
-                      feed.registros,
-                      feedMac.registros.filter((r) => (r as { canalEspecializado?: unknown }).canalEspecializado === canalMac),
-                  ) as RegistroEspejo[])
+                ? (fusionarFeed(feed.registros, feedMac.registros) as RegistroEspejo[])
                 : feed.registros,
         [canalMac, feed.registros, feedMac.registros],
     );
-    const latido = feed.latido ?? (canalMac ? feedMac.latido : null);
+    const latido = (canalMac ? feedMac.latido : null) ?? feed.latido;
     const emparejado = aparato?.estado === "emparejado" ? aparato : null;
     const { envios, enviar, quitar } = useEnvios(cliente, emparejado ? emparejado.codigo.split("-")[0] : null);
     const ahora = useAhora(1000);
     const { logRef, compositorRef, pegadoRef, pegado, bajar, alDesplazar } = useTecladoVisible();
     const origen = puente === "peticiones" ? "a1" : "mac";
+    // Lo que se escribe en el puente de diseño va a la Mac (la ruta del canal), no al A1.
+    const origenEnvio = canalMac ? "mac" : origen;
+    // El chat con el que se firma: para el canal de diseño, el de la dirección (su espejo es el suyo).
+    const chatCanal = canalMac ? chatParaFirmar(catalogo, "direccion") : null;
+    const chatEscritura: ChatVisto | null = canalMac
+        ? (chatCanal ? { id: chatCanal.id, nombre: chatCanal.nombre } : null)
+        : chatVisto;
     // (DIR1125X) Si el A1 no late pero la copia de la Mac sí, la cabecera dice la verdad: «desde la Mac».
     const origenLatido = canalMac && !feed.latido && feedMac.latido ? "mac" : origen;
     const soloLectura = puente === "avisos-directores";
@@ -269,7 +279,7 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
                             </p>
                         ) : null}
                         {registros.map((m) => <TarjetaPuente key={m.id} mensaje={m} ahora={ahora} />)}
-                        {envios.map((e) => <TarjetaEnvio key={e.clave} envio={e} ahora={ahora} destino={origen} onQuitar={quitar} />)}
+                        {envios.map((e) => <TarjetaEnvio key={e.clave} envio={e} ahora={ahora} destino={origenEnvio} onQuitar={quitar} />)}
                     </div>
                 </div>
                 {!pegado ? <BotonBajar onClick={bajar} /> : null}
@@ -277,25 +287,33 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
             <div ref={compositorRef} className="shrink-0 pb-[env(safe-area-inset-bottom)]">
                 {soloLectura ? (
                     <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[12px] leading-snug text-white/55">{PISTA[puente]}</p>
-                ) : puente === "peticiones" && !ESCRITURA_A1 ? (
-                    <p data-testid="a1-sin-escritura" className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[12px] leading-snug text-white/60">{TEXTO_A1_SIN_ESCRITURA} Mientras tanto, aquí se lee y en Telegram sigue funcionando.</p>
                 ) : aparato === undefined ? (
                     <p role="status" className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[12px] text-white/55">Comprobando la clave de este aparato…</p>
                 ) : !emparejado ? (
                     <EmparejarAparato alCambiar={onAparato} />
-                ) : !chatVisto ? (
+                ) : !chatEscritura ? (
                     <p data-testid="sin-chat-firmable" className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-2.5 text-[12px] leading-snug text-amber-100">
                         Aún no se puede escribir aquí: la Mac no ha publicado el nombre real de este puente, y la Mac solo acepta lo que va firmado con el nombre que tiene ella.
                     </p>
                 ) : (
                     <CompositorPuente
                         puente={puente}
-                        chat={chatVisto}
+                        chat={chatEscritura}
                         nivel={emparejado.nivel}
                         esDueno={esDueno}
                         onEnviar={async (entrada, texto) => {
                             bajar();
-                            return enviar(entrada, texto, chatVisto);
+                            // DIR1201: el texto del puente de diseño se publica en el canal «audiovisual»
+                            // por la misma ruta que usa la dirección (`/api/mando/canales-direccion`).
+                            if (canalMac && entrada.accion === "texto") {
+                                const r = await enviar(
+                                    { fuente: "direccion", accion: "decir", texto: entrada.texto, canales: [canalMac] },
+                                    texto,
+                                    chatEscritura,
+                                );
+                                return r.ok ? r : { ok: false, motivo: `No se pudo enviar al canal de diseño: ${r.motivo}` };
+                            }
+                            return enviar(entrada, texto, chatEscritura);
                         }}
                     />
                 )}

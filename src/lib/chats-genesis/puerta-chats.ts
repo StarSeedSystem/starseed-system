@@ -52,7 +52,7 @@ export interface ChatVisto {
 }
 
 export interface ClienteChatsGenesis {
-    feed(f: { fuente: string; desde?: number; esperar?: number; limite?: number }, senal?: AbortSignal): Promise<RespuestaFeed>;
+    feed(f: { fuente: string; desde?: number; esperar?: number; limite?: number; canal?: string }, senal?: AbortSignal): Promise<RespuestaFeed>;
     // GEN1114E · segundo argumento opcional en el tipo (los componentes de GEN1113 siguen compilando)
     // pero necesario para escribir: sin él → {ok:false, estado:0, codigo:"sin-chat"} sin red.
     enviar(e: Omit<EntradaChat, "v" | "nonce" | "t">, chat?: ChatVisto): Promise<RespuestaEnviar>;
@@ -279,7 +279,7 @@ export function crearClienteChatsGenesis(op: OpcionesClienteChats = {}): Cliente
     /** GEN1114E · entradas firmadas que no llegaron a la puerta (fallo de red): un reintento reenvía la misma. */
     const sinConfirmar = new Map<string, { firmada: EntradaFirmada; caduca: number }>();
 
-    async function feed(f: { fuente: string; desde?: number; esperar?: number; limite?: number }, senal?: AbortSignal): Promise<RespuestaFeed> {
+    async function feed(f: { fuente: string; desde?: number; esperar?: number; limite?: number; canal?: string }, senal?: AbortSignal): Promise<RespuestaFeed> {
         if (senal?.aborted) return { ok: false, estado: 0, error: "abortado" };
         if (!(FUENTES_ESPEJO as readonly string[]).includes(f.fuente)) return { ok: false, estado: 0, error: "Fuente de chat desconocida" };
         const d = await destino();
@@ -288,6 +288,8 @@ export function crearClienteChatsGenesis(op: OpcionesClienteChats = {}): Cliente
         const desde = entero(f.desde, 0, Number.MAX_SAFE_INTEGER);
         const limite = entero(f.limite, 1, LIMITE_FEED_MAX);
         const q = new URLSearchParams({ fuente: f.fuente });
+        const canal = (f.canal ?? "").trim();
+        if (canal) q.set("canal", canal);
         if (desde !== undefined) q.set("desde", String(desde));
         if (limite !== undefined) q.set("limite", String(limite));
         if (esperar > 0) q.set("esperar", String(esperar));

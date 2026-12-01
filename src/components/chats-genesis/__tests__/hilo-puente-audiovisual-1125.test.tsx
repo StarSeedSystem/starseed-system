@@ -21,7 +21,8 @@ describe("HiloPuente · canal Audiovisual (DIR1125X)", () => {
 
     it("enseña los mensajes del canal que la Mac subió y no los demás de la dirección", async () => {
         ponerAncho(1440);
-        const { cliente } = clienteFalso({ feeds: { direccion: respuestaFeed([AUD, DIR], 10) } });
+        // (DIR1201) La puerta filtra por canal: «direccion» entera trae de todo; `direccion|audiovisual` solo lo suyo.
+        const { cliente } = clienteFalso({ feeds: { direccion: respuestaFeed([AUD, DIR], 10), "direccion|audiovisual": respuestaFeed([AUD], 10) } });
         render(<HiloPuente cliente={cliente} puente="peticiones" esDueno aparato={APARATO_COMPLETO} catalogo={catalogoDeEjemplo()} />);
         expect(await screen.findByText("Canal Audiovisual y diseño listo.")).toBeInTheDocument();
         expect(screen.queryByText("Mensaje de la dirección general")).toBeNull();

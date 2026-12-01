@@ -9,7 +9,7 @@
 
 export type CanalId =
     | "mando" | "director-presidente" | "claude-cowork" | "claude-mac" | "hermes"
-    | "telegram" | "chatgpt" | "antigravity" | "ide" | "terminal";
+    | "telegram" | "chatgpt" | "antigravity" | "ide" | "terminal" | "audiovisual";
 
 export type TipoMensaje = "mensaje" | "respuesta" | "informe" | "aviso" | "actualizacion" | "uso";
 

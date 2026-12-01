@@ -76,15 +76,47 @@ describe("HiloPuente", () => {
         expect((screen.getByRole("textbox", { name: "Mensaje u orden para el puente" }) as HTMLTextAreaElement).value).toBe("/estado ");
     });
 
-    it("el puente del A1 se lee, pero en la fase 1a no se escribe y se dice por qué", async () => {
+    it("el puente de diseño se lee del canal filtrado y escribe por la ruta del canal", async () => {
         ponerAncho(1440);
-        const { cliente, enviar } = clienteFalso({ feeds: { "puente:peticiones": { ok: true, registros: [], cursor: 0, latido: { t: new Date().toISOString(), de: "a1" } } } });
+        const DISENO: RegistroEspejo = { id: "aud-1", t: haceMin(3), de: "hermes", rol: "director", tipo: "mensaje", texto: "Boceto aprobado", canal: "mando", fuente: "direccion", canalEspecializado: "audiovisual" } as RegistroEspejo;
+        const { cliente, enviar, feed } = clienteFalso({
+            feeds: {
+                "puente:peticiones": respuestaFeed([], 2),
+                "direccion|audiovisual": respuestaFeed([DISENO], 2),
+            },
+        });
         render(<HiloPuente cliente={cliente} puente="peticiones" esDueno aparato={APARATO_COMPLETO} catalogo={catalogoDeEjemplo()} />);
-        await waitFor(() => expect(screen.getByTestId("cabecera-espejo")).toHaveTextContent("En vivo desde el A1"));
-        expect(screen.getByTestId("a1-sin-escritura")).toHaveTextContent("Escribir a Peticiones llega cuando el A1 tenga la versión nueva");
-        expect(screen.queryByRole("textbox")).toBeNull();
-        expect(screen.queryByText("/ayuda")).toBeNull();
-        expect(enviar).not.toHaveBeenCalled();
+        expect(await screen.findByText("Boceto aprobado")).toBeInTheDocument();
+        // (DIR1201) El filtro del canal se pide a la puerta, no se hace en el cliente.
+        expect(feed).toHaveBeenCalledWith(expect.objectContaining({ fuente: "direccion", canal: "audiovisual" }), expect.anything());
+        const area = screen.getByRole("textbox", { name: "Mensaje u orden para el puente" });
+        fireEvent.change(area, { target: { value: "hola diseño" } });
+        fireEvent.keyDown(area, { key: "Enter" });
+        await waitFor(() => expect(enviar).toHaveBeenCalledWith(
+            { fuente: "direccion", accion: "decir", texto: "hola diseño", canales: ["audiovisual"] },
+            { id: "genesis", nombre: "GENESIS · StarSeed OS" },
+        ));
+    });
+
+    it("un canal principal lleno no oculta los mensajes de diseño (DIR1201)", async () => {
+        ponerAncho(1440);
+        // La ventana compartida de «direccion» se llena con 500 del canal principal; el de diseño
+        // ya no cabe. Antes, el filtro se hacía aquí y caía en «Sin mensajes». Ahora lo filtra la puerta.
+        const principal: RegistroEspejo[] = Array.from({ length: 500 }, (_, i) => ({
+            id: `mando-${i}`, t: haceMin(600 - i), de: "director", rol: "director", tipo: "mensaje",
+            texto: `Mensaje ${i} del canal principal`, canal: "mando", fuente: "direccion",
+        }) as RegistroEspejo);
+        const DISENO: RegistroEspejo = { id: "aud-2", t: haceMin(1), de: "hermes", rol: "director", tipo: "mensaje", texto: "Pieza de diseño visible", canal: "mando", fuente: "direccion", canalEspecializado: "audiovisual" } as RegistroEspejo;
+        const { cliente } = clienteFalso({
+            feeds: {
+                "puente:peticiones": respuestaFeed([], 2),
+                direccion: respuestaFeed(principal, 2),
+                "direccion|audiovisual": respuestaFeed([DISENO], 2),
+            },
+        });
+        render(<HiloPuente cliente={cliente} puente="peticiones" esDueno aparato={APARATO_COMPLETO} catalogo={catalogoDeEjemplo()} />);
+        expect(await screen.findByText("Pieza de diseño visible")).toBeInTheDocument();
+        expect(screen.queryByText(/Sin mensajes en la copia/)).toBeNull();
     });
 
     it("«Avisos de los directores» es solo lectura", async () => {

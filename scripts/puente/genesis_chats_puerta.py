@@ -424,6 +424,10 @@ class PuenteGenesis:
                 return "hecho", ("entregado al chat de dirección" + (" · esperando al motor" if pendiente else "")), "ok"
             if estado == 502:
                 return "fallo", "el modelo no pudo responder", "el modelo no pudo responder"
+            # DIR1201: si la ruta local explicó el fallo en palabras llanas (canal de diseño), ese
+            # texto es el que ve la persona en el acuse; nunca un «HTTP 500» a secas.
+            if isinstance(datos, dict) and isinstance(datos.get("error"), str) and datos["error"].strip():
+                return "fallo", datos["error"].strip()[:200], "genesis no la aceptó"
             return "fallo", "Genesis no aceptó la entrada (HTTP %s)" % (estado or "sin respuesta"), "genesis no la aceptó"
         return "fallo", "plan desconocido", "plan desconocido"
 

@@ -95,7 +95,7 @@ function dormir(ms: number, senal: AbortSignal): Promise<void> {
  * 25 s (la puerta contesta en cuanto llega algo). Sin permiso (401/403) no insiste; sin puerta
  * reintenta con 2 → 5 → 15 → 60 s. Nunca toca Supabase: todo va por la puerta del A1.
  */
-export function useFeedEspejo(cliente: ClienteChatsGenesis, fuente: string | null): EstadoFeed & { releer: () => void } {
+export function useFeedEspejo(cliente: ClienteChatsGenesis, fuente: string | null, canal?: string | null): EstadoFeed & { releer: () => void } {
     const [estado, setEstado] = useState<EstadoFeed>(VACIO);
     const [vuelta, setVuelta] = useState(0);
     useEffect(() => {
@@ -111,8 +111,8 @@ export function useFeedEspejo(cliente: ClienteChatsGenesis, fuente: string | nul
                 let r: RespuestaFeed;
                 try {
                     r = cursor === undefined
-                        ? await cliente.feed({ fuente, limite: MAX_REGISTROS }, ctl.signal)
-                        : await cliente.feed({ fuente, desde: cursor, esperar: 25 }, ctl.signal);
+                        ? await cliente.feed({ fuente, limite: MAX_REGISTROS, ...(canal ? { canal } : {}) }, ctl.signal)
+                        : await cliente.feed({ fuente, desde: cursor, esperar: 25, ...(canal ? { canal } : {}) }, ctl.signal);
                 } catch {
                     r = { ok: false, estado: 0, error: "sin respuesta de la puerta" };
                 }
@@ -147,7 +147,7 @@ export function useFeedEspejo(cliente: ClienteChatsGenesis, fuente: string | nul
             }
         })();
         return () => ctl.abort();
-    }, [cliente, fuente, vuelta]);
+    }, [cliente, fuente, canal, vuelta]);
     const releer = useCallback(() => setVuelta((v) => v + 1), []);
     return { ...estado, releer };
 }

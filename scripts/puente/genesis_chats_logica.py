@@ -32,9 +32,10 @@ FUENTES_ENTRADA_MAC = ("direccion", "puente:hermes-avisos")
 ACCIONES = {"direccion": ("decir", "responder", "reenviar"), "puente:hermes-avisos": ("orden", "texto")}
 #: El mismo orden que `CANALES` de director_chat.py y chat-director-tipos.ts.
 CANALES = ("mando", "director-presidente", "claude-cowork", "claude-mac", "hermes", "telegram",
-           "chatgpt", "antigravity", "ide", "terminal")
+           "chatgpt", "antigravity", "ide", "terminal", "audiovisual")
 MODELO_HERMES = "hermes/predeterminado"
 RUTA_DIRECTOR = "/api/mando/director-chat"
+RUTA_CANAL = "/api/mando/canales-direccion"
 RUTA_ESTADO = "/api/mando/estado"
 
 RE_NONCE = re.compile(r"^[A-Za-z0-9_-]{22,32}$")
@@ -324,6 +325,11 @@ def plan_de_entrada(e):
         if solo_hilo(e):
             return {"tipo": "chat-hilo", "texto": e.get("texto"), "quien": quien,
                     "rol": "alex" if _rol_puerta(e.get("rol")) == "dueño" else "agente"}
+        # DIR1201: el canal de diseño se publica por su propia ruta (escribe `director/audiovisual.jsonl`
+        # y habla con Telegram), no por el hilo `mando` del director, que es donde caería un `decir` normal.
+        if e.get("accion") == "decir" and _canales(e.get("canales")) == ["audiovisual"] and not e.get("modelo"):
+            return {"tipo": "http-local", "metodo": "POST", "ruta": RUTA_CANAL,
+                    "cuerpo": {"canal": "audiovisual", "texto": _txt(e.get("texto")).strip(), "origen": "genesis"}}
         accion = e.get("accion")
         cuerpo = {"accion": accion}
         if accion == "decir":

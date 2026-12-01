@@ -272,6 +272,27 @@ test("espejo: la Mac escribe, el miembro lee por cursor; un registro que vuelve 
   assert.equal((await pedir("/v1/genesis/chats/feed?fuente=otra", { cred: sesion(k, { sub: DEV }) })).estado, 400);
 });
 
+test("DIR1201: el feed filtra por canal en la puerta (el principal lleno no oculta el diseño)", async () => {
+  const regs = [
+    { id: "md-1762990010001-aud1", texto: "aud 1", canalEspecializado: "audiovisual" },
+    { id: "md-1762990010002-gen1", texto: "gen 1", canalEspecializado: "general" },
+    { id: "md-1762990010003-aud2", texto: "aud 2", canalEspecializado: "audiovisual" },
+    { id: "md-1762990010004-mando", texto: "mando 1" },
+  ];
+  const e = await pedir("/v1/genesis/chats/espejo", { metodo: "POST", cred: fMac, cuerpo: { fuente: "direccion", registros: regs } });
+  assert.deepEqual([e.estado, e.j.n], [200, 4]);
+  const aud = await pedir("/v1/genesis/chats/feed?fuente=direccion&canal=audiovisual&desde=0", { cred: sesion(k, { sub: DEV }) });
+  assert.deepEqual(aud.j.registros.map((r) => r.texto), ["aud 1", "aud 2"]);
+  assert.ok(aud.j.registros.every((r) => r.canalEspecializado === "audiovisual"));
+  const todos = await pedir("/v1/genesis/chats/feed?fuente=direccion&desde=0&limite=500", { cred: sesion(k, { sub: DEV }) });
+  assert.ok(todos.j.registros.some((r) => r.id === regs[0].id));
+  // «principal» es la copia sin marca de canal especializado: ni el general ni el de diseño.
+  const pri = await pedir("/v1/genesis/chats/feed?fuente=direccion&canal=principal&desde=0&limite=500", { cred: sesion(k, { sub: DEV }) });
+  assert.ok(pri.j.registros.some((r) => r.id === regs[3].id));
+  assert.ok(pri.j.registros.every((r) => r.canalEspecializado === undefined));
+  assert.equal((await pedir("/v1/genesis/chats/feed?fuente=direccion&canal=no-existe", { cred: sesion(k, { sub: DEV }) })).estado, 400);
+});
+
 test("espera larga: la entrada y el espejo responden en cuanto llega algo", async () => {
   const antes = await pedir("/v1/genesis/chats/entrada?destino=mac", { cred: fMac });
   const ultimo = Math.max(0, ...antes.j.entradas.map((e) => e.id));

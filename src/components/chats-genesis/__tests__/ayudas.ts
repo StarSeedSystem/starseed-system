@@ -34,6 +34,8 @@ export function ponerAncho(px: number): void {
 /**
  * Cliente falso: la primera lectura de cada fuente devuelve `feeds[fuente]`; las siguientes (espera
  * larga) se quedan esperando hasta que se cancelan, como una puerta sin novedades.
+ * (DIR1201) Si la lectura pide `canal`, se usa `feeds["fuente|canal"]` cuando exista: así se prueba
+ * que el filtro del canal de diseño llega a la PUERTA y no se hace en el cliente.
  */
 export function clienteFalso(op: {
     feeds?: Record<string, RespFeed>;
@@ -41,8 +43,9 @@ export function clienteFalso(op: {
     acuses?: (ids: number[]) => Promise<RespAcuses>;
 } = {}) {
     const feed = vi.fn((f: Parameters<ClienteChatsGenesis["feed"]>[0], senal?: AbortSignal): Promise<RespFeed> => {
+        const clave = f.canal ? `${f.fuente}|${f.canal}` : f.fuente;
         if (f.desde === undefined) {
-            return Promise.resolve(op.feeds?.[f.fuente] ?? { ok: true, registros: [], cursor: 0, latido: null });
+            return Promise.resolve(op.feeds?.[clave] ?? op.feeds?.[f.fuente] ?? { ok: true, registros: [], cursor: 0, latido: null });
         }
         return new Promise((resolver) => {
             senal?.addEventListener("abort", () => resolver({ ok: false, estado: 0, error: "cancelado" }), { once: true });

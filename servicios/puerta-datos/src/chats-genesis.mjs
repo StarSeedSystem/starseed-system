@@ -21,7 +21,9 @@ import { crearAparatos } from "./chats-genesis-aparatos.mjs";
 import { crearCanon } from "./chats-genesis-canon.mjs";
 
 export const FUENTES = Object.freeze(["direccion", "puente:hermes-avisos", "puente:peticiones", "puente:avisos-directores"]);
-export const CANALES = Object.freeze(["mando", "director-presidente", "claude-cowork", "claude-mac", "hermes", "telegram", "chatgpt", "antigravity", "ide", "terminal"]);
+export const CANALES = Object.freeze(["mando", "director-presidente", "claude-cowork", "claude-mac", "hermes", "telegram", "chatgpt", "antigravity", "ide", "terminal", "audiovisual"]);
+/** Canales de dirección con espejo propio dentro de la fuente `direccion` (DIR1201). */
+export const CANALES_ESPECIALIZADOS = Object.freeze(["principal", "general", "audiovisual"]);
 export const ORDENES = Object.freeze({
   "puente:hermes-avisos": Object.freeze(["estado", "olas", "cola", "puertas", "agentes", "ayuda", "aprobar", "rechazar", "soltar", "reasignar", "decir", "a"]),
   "puente:peticiones": Object.freeze(["estado", "ayuda", "encargos", "pausa", "sigue", "cancela"]),
@@ -283,7 +285,19 @@ export function crearChatsGenesis({ db, esMetagenesis, esMetagenesisDueno, ahora
     const k = leerKv(db, latidoClave(de));
     return k ? { t: new Date(Number(k.valor?.t ?? k.actualizado)).toISOString(), de } : null;
   }
-  const maxCursor = (fuente) => Number(db.prepare("SELECT max(cursor) AS m FROM genesis_espejo WHERE fuente = ?").get(fuente)?.m ?? 0);
+  // DIR1201 · filtro de canal EN LA PUERTA. `principal` es la copia sin marca de canal
+  // especializado (los mensajes de toda la vida); `general` y `audiovisual` van marcados.
+  const filtroCanal = (canal) => {
+    if (canal === "principal") return { sql: " AND (json_extract(datos, '$.canalEspecializado') IS NULL OR json_extract(datos, '$.canalEspecializado') = 'principal')", params: [] };
+    if (canal) return { sql: " AND json_extract(datos, '$.canalEspecializado') = ?", params: [canal] };
+    return { sql: "", params: [] };
+  };
+  const maxCursor = (fuente, canal) => {
+    const { sql: filtro, params } = filtroCanal(canal);
+    const sql = `SELECT max(cursor) AS m FROM genesis_espejo WHERE fuente = ?${filtro}`;
+    const fila = db.prepare(sql).get(fuente, ...params);
+    return Number(fila?.m ?? 0);
+  };
 
   function escribirEspejo(id, cuerpo) {
     if (id.tipo !== "ficha") throw fallo(id.tipo === "nadie" ? 401 : 403, "sin-ficha", "el espejo solo lo escribe una ficha de Genesis");
@@ -316,10 +330,11 @@ export function crearChatsGenesis({ db, esMetagenesis, esMetagenesisDueno, ahora
     return { ok: true, n: limpios.length, cursor: maxCursor(fuente) };
   }
 
-  function leerEspejo(fuente, desde, limite) {
+  function leerEspejo(fuente, desde, limite, canal) {
+    const { sql: filtro, params } = filtroCanal(canal);
     const filas = desde > 0
-      ? db.prepare("SELECT cursor, datos FROM genesis_espejo WHERE fuente = ? AND cursor > ? ORDER BY cursor ASC LIMIT ?").all(fuente, desde, limite)
-      : db.prepare("SELECT * FROM (SELECT cursor, datos FROM genesis_espejo WHERE fuente = ? ORDER BY cursor DESC LIMIT ?) ORDER BY cursor ASC").all(fuente, limite);
+      ? db.prepare(`SELECT cursor, datos FROM genesis_espejo WHERE fuente = ? AND cursor > ?${filtro} ORDER BY cursor ASC LIMIT ?`).all(fuente, desde, ...params, limite)
+      : db.prepare(`SELECT * FROM (SELECT cursor, datos FROM genesis_espejo WHERE fuente = ?${filtro} ORDER BY cursor DESC LIMIT ?) ORDER BY cursor ASC`).all(fuente, ...params, limite);
     return filas.map((f) => ({ ...parsear(f.datos, {}), fuente, cursor: Number(f.cursor) }));
   }
 
@@ -329,10 +344,12 @@ export function crearChatsGenesis({ db, esMetagenesis, esMetagenesisDueno, ahora
     if (!FUENTES.includes(fuente)) throw forma("«fuente» no válida");
     if (fuente === "direccion" || fuente === "puente:avisos-directores") await exigirMiembro(id);
     else await exigirDueno(id);
+    const canal = (q.get("canal") || "").trim();
+    if (canal && !CANALES_ESPECIALIZADOS.includes(canal)) throw forma("«canal» no válido");
     const desde = entero(q.get("desde"), 0, 0, Number.MAX_SAFE_INTEGER);
     const limite = entero(q.get("limite"), 200, 1, 500);
-    await esperarA(() => maxCursor(fuente) > desde, q.get("esperar"), senal);
-    const registros = leerEspejo(fuente, desde, limite);
+    await esperarA(() => maxCursor(fuente, canal) > desde, q.get("esperar"), senal);
+    const registros = leerEspejo(fuente, desde, limite, canal);
     const cursor = registros.length ? registros[registros.length - 1].cursor : desde;
     return { registros, cursor, latido: latido(destinoDe(fuente)) };
   }
