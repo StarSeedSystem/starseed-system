@@ -86,9 +86,9 @@ class TestTareasHuérfanas(unittest.TestCase):
         self.assertEqual(huérfanas[0]["id"], "SIN001")
 
     def test_tarea_reciente_no_es_huérfana(self):
-        """Una tarea de hoy no es huérfana."""
-        fecha_hoy = datetime.now(timezone.utc).isoformat()
-        self._escribir_cola_vieja("cola-suenos.json", [{"id": "SIN001"}], fecha_hoy)
+        """Una tarea reciente no es huérfana."""
+        fecha_reciente = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
+        self._escribir_cola_vieja("cola-suenos.json", [{"id": "SIN001"}], fecha_reciente)
 
         huérfanas = HC.tareas_huerfanas(str(self.raiz), dias_huerto=14)
         self.assertEqual(len(huérfanas), 0)
