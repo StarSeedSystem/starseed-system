@@ -1,0 +1,36 @@
+{
+ "ola": "nube-20261201",
+ "tareas": [
+  {
+   "id": "COL1201D",
+   "ola": "direccion-1201k",
+   "prioridad": 88,
+   "capacidad": "media",
+   "titulo": "Colas automáticas sin duplicados (209 archivos cola-auto repiten las mismas tareas)",
+   "archivos": [
+    "scripts/puente/vigilante-enjambre.py",
+    "scripts/puente/test_vigilante_cola_auto.py"
+   ],
+   "depende": [],
+   "prompt": "En starseed_memory_root/olas hay 209 archivos cola-auto-MMDD-HHMMSS.json y la misma tarea aparece en muchos (LNX1129A en 183, HGF1129A en 179, TRM1129Wd en ~25 en dos horas). 1) El que escribe es scripts/puente/vigilante-enjambre.py (línea ~423, nombre = 'cola-auto-%s.json'); corrígelo: no vuelve a encolar una tarea que ya está en otra cola o cuyo progreso es terminal (commit, integrada, sustituida, rechazada), y usa un solo archivo por día que se actualiza. 2) Añade un modo --archivar que MUEVE (nunca borra) a olas/archivo/ los cola-auto cuyas tareas son todas terminales; sin ejecutarlo tú sobre los datos reales. 3) Pruebas con carpetas temporales. REGLAS: las pruebas automáticas NUNCA tocan red, GitHub, Telegram, Drive, A1 ni credenciales reales (simula subprocess/agy/sh; director_pruebas.en_pruebas() bloquea la red). Sin claves en el repo. No compiles nada en la Mac. Commit solo con scripts/puente/commit-seguro.py. Cambia SOLO los archivos declarados."
+  },
+  {
+   "id": "REAPLICAR-20261130-212057",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    ".vscode/settings.json"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261130-212047. MANIFIESTO.json tiene los detalles.\n\nArchivos: .vscode/settings.json\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261130-212047. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1201-051634.json": [
+   "COL1201D",
+   "REAPLICAR-20261130-212057"
+  ]
+ }
+}
