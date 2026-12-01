@@ -1,0 +1,25 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "DIR1201A",
+   "ola": "direccion-1201",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Los directores de MetaGenesis se activan solos todo el tiempo, cada tipo con su programación propia, y se reparan solos; nadie tiene que pulsar «Reactivar directores»",
+   "archivos": [
+    "scripts/puente/reactivar_mando.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py",
+    "scripts/puente/test_agenda_directores_1201.py"
+   ],
+   "depende": [],
+   "prompt": "DIR1201A · PETICIÓN DE MAGGASUKHA (30-11, ~20:00): «los directores en MetaGenesis aún no aparecen activos automáticamente, aún se tienen que activar manualmente y a veces sí funcionan automático; ahorita en MetaGenesis de localhost dice que la última activación de los directores fue hace 15 horas, cuando debe ser todo el tiempo, autoprogramado cada tipo de director para cada tipo de trabajo, automática e inteligentemente, para todos los procesos de MetaGenesis, con autoenrutamientos y mecanismos autorreparables autoaprendidos para cada caso de los directores y agentes». EVIDENCIA: ~/.starseed/reactivador-ultimo.json, último parte a las 11:08 del 30-11 con origen «auto» («2 reparado(s) · 1 aviso(s) · 1 bien»): el reactivador sí se lanza solo a veces, pero desde las 11:08 nada lo volvió a lanzar. Lo lanzan el botón de Genesis, autocuracion_mando.py (paso_servicios) y nodo_metagenesis_medio.py, sin una agenda propia. Servicios vivos: com.starseed.director (siempre), com.starseed.gobernador (cada 60 s), com.starseed.mando, com.starseed.nodo-metagenesis. TAREA: 1) Diagnostica por qué el reactivador completo no ha vuelto a correr desde las 11:08 (qué condición lo dispara y por qué dejó de cumplirse) y déjalo escrito. 2) Agenda de directores (módulo nuevo agenda_directores.py, puro y con pruebas): cada tipo de director (presidente, producción, pruebas, verificación, diseño, optimizador, capacidad, supervisores, restauradores, protectores…) con su ritmo propio y sus disparadores por hechos (cola con pendientes y 0 en curso, error, servicio caído, compilación terminada, encargo integrado, latido viejo); el gobernador (cada 60 s) la consulta y lanza lo que toca, con enfriamiento y un solo reactivador a la vez. El reactivador completo corre también solo cada cierto tiempo aunque no haya alarmas. 3) Autorreparación aprendida: cada reparación queda en el historial (historial_eventos.py) con causa y arreglo; si la misma causa se repite, la agenda adelanta su comprobación y propone el arreglo de fondo como encargo a la cola. 4) Medidor honesto en Genesis/MetaGenesis: por cada director, su última actividad real y su próxima programada; «Reactivar directores» queda como botón de emergencia, no como lo normal; la etiqueta «última activación» se cambia por lo que de verdad mide. 5) Créditos: ningún paso automático usa Claude (está apagado en el presidente hasta el 05-12): solo modelos gratuitos o Antigravity con su reserva del 20 %; la lectura del medidor de Claude que hace reactivar_mando.py no debe gastar crédito. 6) Pruebas: agenda con reloj simulado (disparos, enfriamientos, uno a la vez), aprendizaje de causas repetidas. Las pruebas no tocan GitHub, Telegram ni credenciales y no lanzan servicios reales."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-153801.json": [
+   "DIR1201A"
+  ]
+ }
+}
