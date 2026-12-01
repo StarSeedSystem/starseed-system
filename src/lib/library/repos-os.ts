@@ -289,7 +289,8 @@ export const FICHAS_REPOS_OS: LibraryPackage[] = [
             "Cycles, EEVEE) y exportación a GLB para el navegador. En StarSeed OS es un MEDIO, no una dependencia: corre como programa " +
             "aparte en las neuronas que lo tengan (tu Mac, tu escritorio), el OS mide qué puede hacer cada una (GPU, memoria, núcleos) y " +
             "se adapta, y un trabajo 3D es un dato con vocabulario cerrado: una IA propone la escena, nunca código. Servirá a la " +
-            "Protomolécula (convertir a GLB), a Astraura (render por chat) y al Estudio audiovisual (intros 3D). Lo que creas es tuyo.",
+            "Protomolécula (convertir a GLB), a Astraura (render por chat) y al Estudio audiovisual (intros 3D). Lo que creas es tuyo. " +
+            "Para texturas, HDRI, modelos y escenarios se apoya en Poly Haven (CC0).",
         icon: "Box",
         tags: ["3d", "render", "glb", "blender", "protomolecula", "astraura", "estudio", "escritorio", "autoadaptable"],
         version: "5.2.3",
@@ -302,6 +303,8 @@ export const FICHAS_REPOS_OS: LibraryPackage[] = [
             canal: "tags",
             patronTag: "^v5\\.2\\.\\d+$",
             licencia: "GPL-3.0-or-later (programa aparte, no va dentro del OS; lo que creas con él es tuyo)",
+            polyhaven: "https://polyhaven.com",
+            polyhavenLicencia: "CC0-1.0 (texturas, HDRI, modelos y escenarios, sin atribución obligatoria)",
             requisitos:
                 "Mac con Apple Silicon (macOS 13+): brew install --cask blender (346 MB de descarga). Linux ARM sin GPU: la distro trae " +
                 "Blender 4.0 para lotes ligeros. Sin Blender el 3D del OS sigue funcionando en el navegador (three.js).",

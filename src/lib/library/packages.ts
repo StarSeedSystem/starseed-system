@@ -798,7 +798,70 @@ export const FONDO_SHADER_REPO: LibraryRepo = {
   builtin: true,
   packages: buildFondosShadersPackages(),
 };
+
+/* ═══════════════ HERRAMIENTAS DE PRODUCCIÓN · Higgsfield CLI ═══════════════ */
+/**
+ * Higgsfield CLI (HGF1129H): el puente de terminal a la cuenta de producción
+ * @maggasukha (plan Plus, 1000 créditos/mes). La ficha declara el efecto REAL:
+ * instalar el binario y su guardia NO gasta créditos; la sesión la abre Maggasukha
+ * y cada generación exige su aprobación (deploy/nodo/higgsfield-guardia.sh).
+ * Mismo contrato que las fichas de repos-os: si no corre aquí, se dice.
+ */
+const HERRAMIENTAS_PRODUCCION_PACKAGES: LibraryPackage[] = [
+  {
+    id: "herramienta-higgsfield-cli",
+    kind: "tool",
+    name: "Higgsfield CLI · vídeo con IA desde la terminal",
+    description:
+      "CLI oficial de Higgsfield (github.com/higgsfield-ai/cli, npm @higgsfield/cli 1.2.2) para preparar y lanzar piezas " +
+      "audiovisuales desde la terminal de cualquier medio: Mac, Linux y Windows, x64 y arm64. Se instala por npm o con el " +
+      "binario oficial hf_<v>_<os>_<arch>.tar.gz, verificando el sha256 de checksums.json del paquete npm. Tras instalar " +
+      "queda activa la guardia: consultar cuenta, modelos, proyectos y costes no gasta; generar exige la aprobación de " +
+      "Maggasukha. La sesión se abre en el navegador y, en un nodo remoto, por túnel al puerto 8765; nunca se copian " +
+      "credenciales entre nodos. Blender y Poly Haven completan el flujo local de bocetos.",
+    icon: "Clapperboard",
+    tags: ["higgsfield", "video", "ia", "cli", "produccion", "audiovisual", "npm", "ola-hgf1129"],
+    version: "1.2.2",
+    author: "Higgsfield",
+    sourceRepoId: "starseed-labs",
+    free: true,
+    payload: {
+      upstream: "https://github.com/higgsfield-ai/cli",
+      externalUrl: "https://github.com/higgsfield-ai/cli",
+      npm: "@higgsfield/cli",
+      licencia: "CLI oficial de uso gratuito; cada generación consume créditos de la cuenta de producción @maggasukha",
+      categoria: "produccion",
+      soporta: [
+        "mac-x64",
+        "mac-arm64",
+        "linux-x64",
+        "linux-arm64",
+        "windows-x64",
+        "windows-arm64",
+      ],
+      instalacion: {
+        npm: "npm install -g @higgsfield/cli@1.2.2",
+        binario: "hf_<v>_<os>_<arch>.tar.gz",
+        checksums: "checksums.json del paquete npm @higgsfield/cli 1.2.2",
+        sha256: "sha256 del artefacto declarado en checksums.json (obligatorio antes de instalar)",
+      },
+      postinstalacion: {
+        guardia: "deploy/nodo/higgsfield-guardia.sh → ~/.local/bin/higgsfield",
+        login: "higgsfield auth login (abre el navegador en el puerto 8765)",
+        tunel: "ssh -N -L 8765:127.0.0.1:8765 <nodo> y luego higgsfield auth login en el nodo",
+        workspace: "higgsfield workspace set (elige el espacio de la cuenta de producción)",
+      },
+      instaladorNodo: "scripts/puente/instalar_higgsfield.py",
+      sesion: "La sesión vive en ~/.config/higgsfield de cada nodo (600); no se copian credenciales entre nodos.",
+      polyhaven: "https://polyhaven.com",
+      aviso: "Gastar créditos requiere la aprobación de Maggasukha; instalar la CLI no gasta nada.",
+      corre_aqui: false,
+    },
+  },
+];
+
 const LABS_PACKAGES: LibraryPackage[] = [
+  ...HERRAMIENTAS_PRODUCCION_PACKAGES,
   /* ── SmolLM3 en el navegador (WebGPU · sin clave) ── */
   {
     id: "ai-smollm3-webgpu", kind: "ai-source", name: "SmolLM3 3B (navegador)",
