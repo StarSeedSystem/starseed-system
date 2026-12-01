@@ -1,0 +1,26 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "CTL1201V",
+   "ola": "direccion-1201",
+   "prioridad": 87,
+   "capacidad": "media",
+   "titulo": "La prueba de control acepta un carril forzado (wifi directo, wifi cercano, Bluetooth rápido…) y dice por cuál viajó de verdad cada cosa",
+   "archivos": [
+    "src/lib/control-remoto/prueba-control.ts",
+    "src/lib/control-remoto/__tests__/prueba-control-carril.test.ts"
+   ],
+   "depende": [],
+   "prompt": "CTL1201V · EVIDENCIA (ronda de control .86, 30-11, 12 de 12 bien): en TODAS las sesiones el vídeo, la entrada y las órdenes viajaron por el router wifi («control-multicapa … Wi‑Fi router (nativo:IP) llevan video, entrada, ordenes»; «control-medio elegido=auto ordenes=directo:red-local entrada=directo:red-local»). Bluetooth solo llevó telemetría. Ningún carril directo sin router (wifi-direct, wifi-aware, ble-l2cap) llevó nada, y la prueba no permite pedirlos: `prueba-control` solo acepta fuente auto|malla. Además, en teléfono → Mac y tableta → Mac el registro dice «pantalla=directo:internet» a la vez que «Wi‑Fi router … lleva video»: aclara cuál es verdad. Maggasukha preguntó si se usaron las antenas P2P directas o el router. TAREA: 1) `prueba-control` acepta `via` con los mismos valores que las órdenes de BAN1130M (auto, lan-tcp, ble-gatt, ble-l2cap, wifi-direct, wifi-aware, cuenta, rele); con un carril forzado, vídeo, entrada y órdenes van SOLO por él; si la pareja no lo tiene (matriz-enlaces.ts), termina `fallo motivo=carril-no-disponible` sin probar otro. 2) La línea `prueba-fin` añade `via-video=… via-entrada=… via-ordenes=…` con el carril REAL usado (no el pedido) y los cuadros por segundo. 3) Corrige la contradicción de «pantalla=directo:internet» frente a «Wi‑Fi router lleva video» (que el registro diga la verdad del camino). 4) Pruebas vitest con transportes simulados. Nunca enciendas antenas ni puntos de acceso ni aceptes permisos por la persona. Las pruebas no tocan GitHub ni usan credenciales.",
+   "dependencias_ya_en_main": [
+    "BAN1130M"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-153801.json": [
+   "CTL1201V"
+  ]
+ }
+}
