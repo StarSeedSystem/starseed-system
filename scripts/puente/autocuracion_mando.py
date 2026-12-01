@@ -119,6 +119,18 @@ LIMPIABLES_CRITICO = ("next-cache",)
 #: Pasos de una publicación en los que Genesis se para o se reinicia a propósito.
 PASOS_QUE_LO_PARAN = ("build", "push", "verificar")
 
+#: Cola de autorreparación para fallos repetidos (SUP1201C).
+COLA_AUTOREPARACION = os.path.join(RAIZ, "starseed_memory_root", "olas", "cola-autorreparacion.json")
+
+#: Piezas que se vigilan por fallos repetidos.
+PIEZAS_VIGILADAS = ("buscar_capacidad", "traer_nube", "llenar_huecos", "servicios")
+
+#: Umbral de fallos seguidos del mismo tipo para disparar alerta y cola de reparación.
+UMBRAL_FALLOS_SEGUIDOS = 2
+
+#: Modelo a usar para las tareas de reparación automática.
+MODELO_REPARACION = "agy/gemini-4-neon-medium"
+
 
 # ── decisiones (puras) ──────────────────────────────────────────────────────────
 
@@ -380,6 +392,111 @@ def perdonar_colgados(colgados, aptos):
             nuevo[m] = dict(e, seguidos=0)
             perdonados.append(m)
     return nuevo, perdonados
+
+
+# ── fallos repetidos y autorreparación (SUP1201C) ─────────────────────────────────
+
+def _clave_fallo(pieza, error):
+    """PURA. Clave única para agrupar fallos por pieza y tipo de error."""
+    if error is None:
+        return None
+    return "%s|%s" % (pieza, type(error).__name__)
+
+
+def actualizar_fallos_seguidos(estado, pieza, error, ahora):
+    """PURA. Actualiza la cuenta de fallos seguidos por pieza y tipo de error.
+    Devuelve (estado_actualizado, cuenta_actual, tipo_error, habia_fallos_previos).
+    `estado` debe tener clave `fallos_seguidos` (dict: clave_fallo -> {cuenta, ultima_vez, primer_aviso}).
+    """
+    clave = _clave_fallo(pieza, error)
+    fallos = dict(estado.get("fallos_seguidos") or {})
+    habia_fallos_previos = any(k.startswith(pieza + "|") for k in fallos)
+
+    if clave is None:
+        # Sin error: limpiar la cuenta de esta pieza
+        claves_pieza = [k for k in fallos if k.startswith(pieza + "|")]
+        for k in claves_pieza:
+            fallos.pop(k, None)
+        return dict(estado, fallos_seguidos=fallos), 0, None, habia_fallos_previos
+
+    entrada = fallos.get(clave) or {"cuenta": 0, "ultima_vez": 0, "primer_aviso": False}
+    entrada["cuenta"] = int(entrada.get("cuenta") or 0) + 1
+    entrada["ultima_vez"] = ahora
+    fallos[clave] = entrada
+    return dict(estado, fallos_seguidos=fallos), entrada["cuenta"], type(error).__name__, habia_fallos_previos
+
+
+def _asegurar_cola_autorreparacion():
+    """Crea el archivo de la cola de autorreparación si no existe."""
+    try:
+        os.makedirs(os.path.dirname(COLA_AUTOREPARACION), exist_ok=True)
+        if not os.path.exists(COLA_AUTOREPARACION):
+            with open(COLA_AUTOREPARACION, "w", encoding="utf-8") as f:
+                json.dump({"ola": "autorreparacion", "tareas": []}, f, ensure_ascii=False, indent=1)
+    except OSError:
+        pass
+
+
+def _leer_cola_autorreparacion():
+    """Lee la cola de autorreparación."""
+    _asegurar_cola_autorreparacion()
+    try:
+        with open(COLA_AUTOREPARACION, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {"ola": "autorreparacion", "tareas": []}
+
+
+def _escribir_cola_autorreparacion(cola):
+    """Escribe la cola de autorreparación atómicamente."""
+    try:
+        tmp = COLA_AUTOREPARACION + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(cola, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, COLA_AUTOREPARACION)
+    except OSError:
+        pass
+
+
+def _tarea_ya_existe(cola, pieza, tipo_error):
+    """PURA. Comprueba si ya hay una tarea abierta para esta pieza y tipo de error."""
+    for t in cola.get("tareas") or []:
+        if isinstance(t, dict) and pieza in str(t.get("titulo") or "") and tipo_error in str(t.get("prompt") or ""):
+            return True
+    return False
+
+
+def _encolar_reparacion(pieza, error, traceback_txt, archivo):
+    """Añade una tarea de reparación a la cola si no existe ya una igual."""
+    if error is None:
+        return
+    cola = _leer_cola_autorreparacion()
+    tipo_error = type(error).__name__
+    if _tarea_ya_existe(cola, pieza, tipo_error):
+        return
+    import uuid
+    tarea = {
+        "id": "auto-%s" % uuid.uuid4().hex[:8],
+        "ola": "autorreparacion",
+        "titulo": "Reparar fallos repetidos en %s (%s)" % (pieza, tipo_error),
+        "archivos": [archivo] if archivo else [],
+        "depende": [],
+        "prompt": ("Fallos repetidos en la pieza '%s': %s: %s\n\nTraceback:\n%s\n\n"
+                   "Arregla la causa raíz para que no vuelva a fallar. "
+                   "La pieza se vigila cada pasada; al 2.º fallo seguido del mismo tipo se avisa y se encola esta tarea. "
+                   "Cuando la pieza vuelva a funcionar, se avisará de recuperación.") % (pieza, tipo_error, error, traceback_txt),
+        "modelo": MODELO_REPARACION,
+    }
+    cola["tareas"] = list(cola.get("tareas") or []) + [tarea]
+    _escribir_cola_autorreparacion(cola)
+
+
+def _avisar_recuperacion(avisar_fn, pieza):
+    """Avisa por el canal principal que una pieza se ha recuperado."""
+    try:
+        avisar_fn("Autocuración: pieza '%s' recuperada (vuelve a funcionar)." % pieza)
+    except Exception:
+        pass
 
 
 # ── la máquina ──────────────────────────────────────────────────────────────────
@@ -1095,8 +1212,17 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
                 estado["ultimo_llenado"] = ahora
                 hechos.append("capacidad: %s" % porque_ll)
                 avisar_fn("Autocuración: %s (%s)." % (porque_ll, "; ".join(hechas)[:400]))
+            # Éxito: verificar recuperación
+            estado, _, _, habia_fallos = actualizar_fallos_seguidos(estado, "llenar_huecos", None, ahora)
+            if habia_fallos:
+                _avisar_recuperacion(avisar_fn, "llenar_huecos")
         except Exception as e:
             hechos.append("no pude llenar los huecos: %s: %s" % (type(e).__name__, e))
+            estado, cuenta, tipo, _ = actualizar_fallos_seguidos(estado, "llenar_huecos", e, ahora)
+            if cuenta >= UMBRAL_FALLOS_SEGUIDOS:
+                import traceback
+                avisar_fn("Autocuración: 2 fallos seguidos en 'llenar_huecos' (%s: %s). Reparación encolada." % (tipo, e))
+                _encolar_reparacion("llenar_huecos", e, traceback.format_exc(), "autocuracion_mando.py")
 
     # Más capacidad fuera de la Mac (la nube), como el botón de Genesis, cada 30 min.
     if any(sondas) and dirijo:
@@ -1107,8 +1233,17 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
                 r = buscar_fn() or {}
                 if r.get("sumados"):
                     hechos.append("capacidad fuera de la Mac: %s" % "; ".join(r.get("hechas") or [])[:300])
+                # Éxito: verificar recuperación
+                estado, _, _, habia_fallos = actualizar_fallos_seguidos(estado, "buscar_capacidad", None, ahora)
+                if habia_fallos:
+                    _avisar_recuperacion(avisar_fn, "buscar_capacidad")
             except Exception as e:
                 hechos.append("no pude buscar capacidad: %s: %s" % (type(e).__name__, e))
+                estado, cuenta, tipo, _ = actualizar_fallos_seguidos(estado, "buscar_capacidad", e, ahora)
+                if cuenta >= UMBRAL_FALLOS_SEGUIDOS:
+                    import traceback
+                    avisar_fn("Autocuración: 2 fallos seguidos en 'buscar_capacidad' (%s: %s). Reparación encolada." % (tipo, e))
+                    _encolar_reparacion("buscar_capacidad", e, traceback.format_exc(), "autocuracion_mando.py")
 
     # Traer a main lo que hizo la nube y reparar lo que dejó a medias (en segundo plano).
     if any(sondas) and dirijo:
@@ -1119,8 +1254,17 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
             try:
                 traer_fn()
                 hechos.append("traer la nube: pasada lanzada en segundo plano")
+                # Éxito: verificar recuperación
+                estado, _, _, habia_fallos = actualizar_fallos_seguidos(estado, "traer_nube", None, ahora)
+                if habia_fallos:
+                    _avisar_recuperacion(avisar_fn, "traer_nube")
             except Exception as e:
                 hechos.append("no pude lanzar traer la nube: %s: %s" % (type(e).__name__, e))
+                estado, cuenta, tipo, _ = actualizar_fallos_seguidos(estado, "traer_nube", e, ahora)
+                if cuenta >= UMBRAL_FALLOS_SEGUIDOS:
+                    import traceback
+                    avisar_fn("Autocuración: 2 fallos seguidos en 'traer_nube' (%s: %s). Reparación encolada." % (tipo, e))
+                    _encolar_reparacion("traer_nube", e, traceback.format_exc(), "autocuracion_mando.py")
 
     # Servicios caídos (cada 10 min; con `forzar` los revisa el propio reactivador).
     if not forzar and ahora - float(estado.get("ultimos_servicios") or 0) >= SERVICIOS_MINIMO_S:
@@ -1130,8 +1274,17 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
             if r.get("estado") in ("reparado", "fallo"):
                 hechos.append("servicios: %s" % r.get("detalle"))
                 avisar_fn("Autocuración: servicios de Genesis — %s." % r.get("detalle"))
+            # Éxito: verificar recuperación
+            estado, _, _, habia_fallos = actualizar_fallos_seguidos(estado, "servicios", None, ahora)
+            if habia_fallos:
+                _avisar_recuperacion(avisar_fn, "servicios")
         except Exception as e:
             hechos.append("no pude revisar los servicios: %s: %s" % (type(e).__name__, e))
+            estado, cuenta, tipo, _ = actualizar_fallos_seguidos(estado, "servicios", e, ahora)
+            if cuenta >= UMBRAL_FALLOS_SEGUIDOS:
+                import traceback
+                avisar_fn("Autocuración: 2 fallos seguidos en 'servicios' (%s: %s). Reparación encolada." % (tipo, e))
+                _encolar_reparacion("servicios", e, traceback.format_exc(), "autocuracion_mando.py")
 
     # (1103 · G) El orquestador al día, en ESTA máquina: si main trae código nuevo del enjambre se instala solo, y el
     # orquestador que corre con el viejo se reinicia en un momento seguro (SIGTERM con el cerrojo del progreso; el
