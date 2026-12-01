@@ -171,14 +171,8 @@ def _acotar(x, n):
 
 # ── interruptor y rutas ──────────────────────────────────────────────────────
 def _en_pruebas():
-    argv0 = (sys.argv[0] if sys.argv else "") or ""
-    base = os.path.basename(argv0)
-    return (
-        "PYTEST_CURRENT_TEST" in os.environ
-        or "pytest" in argv0
-        or "unittest" in argv0
-        or base.startswith("test_")
-    )
+    import sin_red_en_pruebas as SIN_RED
+    return SIN_RED.en_pruebas()
 
 
 def activa():

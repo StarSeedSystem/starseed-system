@@ -2978,6 +2978,32 @@ def _quitar_raiz_pruebas(raiz):
         pass
 
 
+def _entorno_sin_red_pruebas(cmd, e):
+    """SEG1130G: si `cmd` es una corrida de pruebas, envuelve `e` para que no toque GitHub ni haga
+    `git push`. Devuelve el entorno nuevo o None si no era una prueba. Nunca lanza."""
+    try:
+        ruta_puente = os.path.join(ROOT, "scripts", "puente")
+        if ruta_puente not in sys.path:
+            sys.path.insert(0, ruta_puente)
+        import sin_red_en_pruebas as SIN_RED
+
+        if not SIN_RED.es_orden_de_pruebas(cmd):
+            return None
+        return SIN_RED.entorno_sin_red(e)
+    except Exception:  # noqa: BLE001 — sin el módulo, la corrida sigue como antes
+        return None
+
+
+def _limpiar_entorno_sin_red(env):
+    """SEG1130G: quita las carpetas temporales del entorno sin red. Nunca lanza."""
+    try:
+        import sin_red_en_pruebas as SIN_RED
+
+        SIN_RED.limpiar_entorno_sin_red(env)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def sh(cmd, cwd=ROOT, timeout=120, env=None, log=None):
     """Corre una orden y devuelve (código, salida). Con tiempo agotado → 124.
 
@@ -2987,6 +3013,11 @@ def sh(cmd, cwd=ROOT, timeout=120, env=None, log=None):
     `node (vitest N)` de ~2,2 GB cada uno, huérfanos 49 minutos, dejaron la Mac sin RAM
     y Genesis sin contestar."""
     e = entorno_hijo(env)
+    # SEG1130G: toda corrida de pruebas (pytest, unittest, vitest) corre sin credenciales de
+    # GitHub, con un `gh` falso y con `git push` bloqueado. Se limpia al acabar.
+    env_sin_red = _entorno_sin_red_pruebas(cmd, e)
+    if env_sin_red is not None:
+        e = env_sin_red
     # GUA1113A: las puertas que corren en un worktree (tsc, vitest, las pruebas que escribió el
     # agente) también heredan el tope del núcleo y las vigila el worktree entero.
     _en_wt = _en_worktree(cwd) and timeout >= 60
@@ -3036,6 +3067,8 @@ def sh(cmd, cwd=ROOT, timeout=120, env=None, log=None):
         rc, out = _reintentar_index_lock(ejecutar) if git_main else ejecutar()
     finally:
         _quitar_raiz_pruebas(raiz_pruebas)  # TMP1113B
+        if env_sin_red is not None:  # SEG1130G
+            _limpiar_entorno_sin_red(env_sin_red)
     if log:
         with open(log, "a", encoding="utf-8") as f:
             f.write(
