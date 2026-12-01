@@ -109,9 +109,14 @@ const COMANDOS_APP: &[&str] = &[
     "capas_borrar",
     "nas_listar",
     "nas_leer",
-    // (ALC1125B) Almacenes: detección nativa de medios en macOS, Linux, Windows y Android.
-    // Da cada volumen con identidad estable (UUID + serie): etiqueta, sistema de archivos,
-    // extraíble, total, libre, punto de montaje y si es el disco del sistema (src/almacenes.rs).
+    // (ALC1125B) Almacenes: detección nativa de medios en macOS, Linux, Windows y Android
+    // (contrato architecture/almacenes-cerebros.md §1). Da cada volumen con identidad estable
+    // (UUID + serie): etiqueta, sistema de archivos, extraíble, total, libre, punto de montaje y
+    // si es el disco del sistema; nunca la ruta de archivos. El comando vive en src/almacenes.rs
+    // y la interpretación pura en src/almacenes_logica.rs; en Android devuelve lista vacía con
+    // motivo hasta que exista el puente StorageManager. Su permiso es `allow-almacenes-listar`,
+    // concedido en capabilities/default.json e inventariado en
+    // architecture/permisos-y-control-del-dispositivo.md §4.8.1 (lo vigila contrato-rust.test.ts).
     "almacenes_listar",
     // ALC1125H-d1: almacenes — formatear, montar y desmontar medios (parte 1 de 3)
     // ALC1125H-d2: almacenes — renombrar medios (parte 2 de 3)
@@ -254,6 +259,10 @@ fn main() {
     println!("cargo:rerun-if-env-changed=STARSEED_SIN_WIFI_AWARE"); // WFA1109A
     println!("cargo:rerun-if-env-changed=TAURI_ANDROID_PROJECT_PATH");
     println!("cargo:rerun-if-env-changed=STARSEED_SERVIDOR_LOCAL_ANDROID");
+    // (ALC1125B) El manifiesto de permisos de COMANDOS_APP (`allow-almacenes-listar`) se rehace si
+    // cambia el módulo del comando: así el contexto de la app nunca queda con uno viejo.
+    println!("cargo:rerun-if-changed=src/almacenes.rs");
+    println!("cargo:rerun-if-changed=src/almacenes_logica.rs");
     // (AND1107A) Se declara siempre (que rustc no avise de un cfg desconocido); solo se ENCIENDE abajo.
     println!("cargo:rustc-check-cfg=cfg(starseed_servidor_android)");
     println!("cargo:rustc-check-cfg=cfg(starseed_medios_android)");
