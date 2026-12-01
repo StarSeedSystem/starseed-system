@@ -65,9 +65,74 @@ EN_VUELO = 12
 INTERVALO_AVISO_S = 7200
 CLAUDE_VER_DESDE = datetime.date(2026, 12, 5)
 
+
+try:
+    import direccion_a1 as DA1
+except ImportError:
+    DA1 = None
 ETAPAS_PROYECTO = ["00 Ficha y plan", "01 Guion", "02 Storyboard", "03 Plan de escenas", "04 Bocetos Blender",
                    "05 Referencias", "06 Assets (texturas, HDRI, audio, tipografías)", "07 Higgsfield",
                    "08 Montaje y finales", "09 Publicación y difusión"]
+
+
+def _cliente_drive_fake():
+    """Cliente drive falso para pruebas sin red."""
+    return None
+
+
+def _cliente_telegram_fake():
+    """Cliente telegram falso para pruebas sin red."""
+    return None
+
+
+def publicar_a1(n, etapa, titulo, carpeta, contenido, cliente_drive=None):
+    """Publica documento en Drive vía direccion_a1.py o A1.
+
+    Args:
+        n: número de caso (0 para pedidos)
+        etapa: etapa del proyecto
+        titulo: título del documento
+        carpeta: carpeta de Drive
+        contenido: contenido Markdown
+        cliente_drive: cliente Drive real o falso
+
+    Returns:
+        dict con 'ok', 'enlace', 'estado', 'error'
+    """
+    if DA1 is None or cliente_drive is None:
+        return {"ok": False, "error": "sin cliente Drive o sin direccion_a1"}
+    r = DA1.publicar_documento_drive(titulo, contenido, carpeta, cliente_drive)
+    return {"ok": r.ok, "enlace": r.enlace, "estado": r.estado, "error": r.error}
+
+
+def publicar_pedido_a1(titulo, contenido, cliente_drive=None):
+    """Publica pedido/documento en Drive.
+    
+    Lee contenido del stdin y lo publica como Google Doc.
+    """
+    if DA1 is None or cliente_drive is None:
+        return {"ok": False, "error": "sin cliente Drive o sin direccion_a1"}
+    r = DA1.publicar_pedido_drive(titulo, contenido, cliente_drive)
+    return {"ok": r.ok, "enlace": r.enlace, "estado": r.estado, "error": r.error}
+
+
+def avisar_a1(html, botones, cliente_telegram=None):
+    """Envía aviso al chat de Telegram."""
+    if DA1 is None or cliente_telegram is None:
+        return {"ok": False, "error": "sin cliente Telegram o sin direccion_a1"}
+    r = DA1.avisar_telegram(html, botones, cliente_telegram)
+    return {"ok": r.ok, "enlace": r.enlace, "estado": r.estado, "error": r.error}
+
+
+def nb_a1(numero, cliente_nb=None):
+    """Consulta NotebookLM con pregunta de investigación."""
+    if DA1 is None:
+        return {"ok": False, "error": "sin direccion_a1"}
+    pregunta = ("Para caso #%02d (StarSeed): ¿qué material de la biblioteca (fundamentos, síntesis, guiones, "
+                "investigaciones, datos con fuente) es relevante? Resume ideas clave, datos citables, "
+                "decisiones previas y referencias, en 300 palabras como mucho." % numero)
+    respuesta = DA1.nb_consultar(pregunta, cliente_nb=cliente_nb) if cliente_nb else ""
+    return {"ok": True, "respuesta": respuesta}
 ETAPAS_ESPECIALES = {
     10: ["00 Ficha y plan", "01 Investigación del canal", "02 Mensajes", "03 Respuestas y seguimiento"],
     13: ["00 Ficha y plan", "01 Fundamentos y mapa de casos", "02 Plantillas por caso y canal", "03 Fichas de contacto y seguimiento"],
@@ -671,7 +736,10 @@ def preparar_contexto(st):
         q = ("Resume los fundamentos de la Sociedad StarSeed y de StarSeed OS para un equipo creativo: propósito, principios, "
              "qué ofrece a personas, comunidades, organizaciones y desarrolladores, fases (Semilla, Fruto, Cosecha), mensajes "
              "clave y lo que la distingue, en 350 palabras como mucho y sin inventar.")
-        r = a1("python3 prd1201_a1.py nb 0", entrada=q, timeout=320)
+        if DA1:
+            r = nb_a1(0)
+        else:
+            r = {"ok": False, "error": "sin direccion_a1"}
         if r.get("ok") and r.get("respuesta"):
             st["nb_fundamentos"], st["nb_fundamentos_t"] = r["respuesta"], ahora
             log("NotebookLM: fundamentos para el contexto de los talleres")
@@ -833,7 +901,10 @@ def pasada():
             q = ("Para «%s» (StarSeed): ¿qué material de la biblioteca (fundamentos, síntesis, guiones, investigaciones, datos con "
                  "fuente) es relevante? Resume ideas clave, datos citables, decisiones previas y referencias, en 300 palabras como "
                  "mucho." % sobre)
-            r = a1("python3 prd1201_a1.py nb %d" % n, entrada=q, timeout=320)
+            if DA1:
+                r = nb_a1(n)
+            else:
+                r = a1("python3 prd1201_a1.py nb %d" % n, entrada=q, timeout=320)
             st["nb"][clave_nb] = r.get("respuesta") if r.get("ok") else ""
             log("NotebookLM", clave_nb, "ok" if st["nb"][clave_nb] else str(r.get("error", ""))[:160])
         nuevas.append(tarea(plan, n, nombres.get(n, "#%d" % n), etapa, paso, st["nb"].get(clave_nb) or "", tid, ctx))
@@ -852,10 +923,16 @@ def pasada():
                 md = documento(plan, n, nombre, etapa, bool(st["nb"].get(str(n) if n else "%s:0" % plan["id"])))
                 titulo = "%s · %s · MetaGenesis (%s)" % ("#%02d" % n if n else "Pedido", etapa, plan["id"])
                 if n:
-                    r = a1("python3 prd1201_a1.py publicar %d %s %s %s" % (n, json.dumps(etapa), json.dumps(titulo), json.dumps(carpeta_de(etapa))),
-                           entrada=md, timeout=300)
+                    if DA1:
+                        r = publicar_a1(n, etapa, titulo, carpeta_de(etapa), md)
+                    else:
+                        r = a1("python3 prd1201_a1.py publicar %d %s %s %s" % (n, json.dumps(etapa), json.dumps(titulo), json.dumps(carpeta_de(etapa))),
+                               entrada=md, timeout=300)
                 else:
-                    r = a1("python3 prd1201_a1.py publicar_pedido %s" % json.dumps(titulo), entrada=md, timeout=300)
+                    if DA1:
+                        r = publicar_pedido_a1(titulo, md)
+                    else:
+                        r = a1("python3 prd1201_a1.py publicar_pedido %s" % json.dumps(titulo), entrada=md, timeout=300)
                 if not r.get("enlace"):
                     log("no pude publicar", clave, str(r.get("error", ""))[:200])
                     continue
@@ -930,9 +1007,12 @@ def pasada():
                 "Responde con el número: «#4 sí» · «#4 cambios: …»" % ("\n".join(lineas), hechos, total))
         botones = [["📄 %s · %s" % ("#%d" % a["n"] if a["n"] else "Pedido", a["etapa"][3:] or a["etapa"]), a["enlace"]]
                    for a in st["avisos"][-3:]]
-        import oracle_nodo as O
-        O.ssh("cat > /tmp/dav-botones.json && sudo chown starseed /tmp/dav-botones.json", entrada=json.dumps(botones), timeout=60)
-        r = a1("python3 prd1201_a1.py avisar /tmp/dav-botones.json", entrada=html, timeout=60)
+        if DA1:
+            r = avisar_a1(html, botones)
+        else:
+            import oracle_nodo as O
+            O.ssh("cat > /tmp/dav-botones.json && sudo chown starseed /tmp/dav-botones.json", entrada=json.dumps(botones), timeout=60)
+            r = a1("python3 prd1201_a1.py avisar /tmp/dav-botones.json", entrada=html, timeout=60)
         if r.get("ok"):
             st["avisos"], st["ultimo_aviso"] = [], time.time()
         log("aviso", r)
