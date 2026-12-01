@@ -1,0 +1,106 @@
+{
+ "ola": "nube-20261201",
+ "tareas": [
+  {
+   "id": "PRO1130E",
+   "ola": "PRO1130",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "titulo": "Biblioteca de StarSeed OS: capa personal «Producción StarSeed» local-first desde la neurona del dueño",
+   "archivos": [
+    "src/app/library",
+    "src/components/library",
+    "src/lib/capas-personales"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:40 · Maggasukha (chat de producción): «categorización ordenada y visual de cada proyecto con folders y archivos en Drive y en la Maggabox como capa personal; las síntesis deben explicar cada proyecto: estado, lo que sigue, opciones y pasos con objetivos»",
+   "prompt": "Lee AGENTS.md y architecture/produccion-starseed-1130.md entero; respeta canal-diseno-1130.md y higgsfield-cuenta-produccion-1129.md. Lo provisional de la dirección está en el A1 en ~/.starseed/canal/ (fichas.py, fichas_datos.py, md_html.py, publicar_fichas.py, mapa.py, estructura.json, expedientes.json): pórtalo, no lo reinventes. Pruebas SIN red (Drive, Maggabox y Telegram falsos). §3 PRO1130E. Estudia primero /library, /malla e /instalar. Índice servido por la neurona (capa.json + resumen de casos sin datos privados); si no responde, solo enlaces de Drive. Nada a Supabase. Rótulo «en desarrollo» donde falte. Verificado en localhost.",
+   "revisor_quitadas": [
+    "PRO1130A"
+   ]
+  },
+  {
+   "id": "MAL1201A",
+   "ola": "direccion-1201",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "titulo": "Autoenrutamiento directo primero: el control remoto usa a la vez todas las antenas directas entre neuronas cercanas y el router solo como un nodo más",
+   "archivos": [
+    "src/lib/malla/eleccion-enlace.ts",
+    "src/lib/malla/matriz-enlaces.ts",
+    "src/lib/malla/canal-multitrayecto.ts",
+    "architecture/autoenrutamiento-directo-primero.md"
+   ],
+   "depende": [],
+   "prompt": "MAL1201A · PRINCIPIO DE MAGGASUKHA (30-11, palabras suyas resumidas): «la función principal de las capas de conciencia y señales de la malla es el vínculo directo entre los aparatos sin necesidad del router; el router es un nodo más, y la neurona de cada aparato también es un nodo. El autoenrutamiento debe analizar a la vez todas las posibilidades de vínculo directo por cada antena para elegir lo mejor para transmitir y fraccionar la información (internet público de StarSeed, archivos, llamadas, apps y programas compartidos en servidores de nodos), cada antena en su mejor función, lo más directo y eficiente posible; por ejemplo, en el control remoto con neuronas cercanas debe ir directo P2P y no por el router ni por otra capa de internet de StarSeed; multiseñal, simultánea y fraccionada, con el mejor cifrado, como una malla viva». Ver también memoria del proyecto: malla-cristalina (fraccionar envíos por varias antenas con cada fragmento cifrado, relevos por neuronas intermedias). EVIDENCIA (ronda de control .86, 30-11, 12 de 12 bien): en TODAS las sesiones vídeo, entrada y órdenes fueron por el router («control-multicapa … Wi‑Fi router (nativo:IP) llevan video, entrada, ordenes»; «control-medio elegido=auto ordenes=directo:red-local»); Bluetooth solo telemetría; wifi-direct, wifi-aware y ble-l2cap no llevaron nada, aunque matriz-enlaces.ts ya ordena los carriles de más directo a menos (awdl, wifi-aware, wifi-direct, ble-l2cap, ble-gatt, lan-tcp con el router al final). TAREA: 1) Diagnostica por qué el control no usa ese orden: qué carriles anuncia de verdad cada una de las 4 neuronas en su saludo (Mac macOS, Maggabox Linux, tableta y teléfono Android) y dónde decide el control su medio sin pasar por la matriz; déjalo escrito con archivo y línea. 2) Un solo elector de caminos para el control (y reutilizable por archivos, llamadas, internet compartido y apps en nodos): mide a la vez todos los carriles disponibles de la pareja (latencia, caudal, pérdidas) y asigna cada función a su mejor carril — entrada y órdenes al de menor latencia, vídeo al de más caudal, fragmentado por varios carriles a la vez cuando uno no basta (canal-multitrayecto.ts ya existe) —, con preferencia por lo directo cuando los aparatos están cerca y el router solo cuando gana claramente o no hay otro; reevalúa en marcha y cambia sin cortar la sesión. Cada fragmento va cifrado de extremo a extremo (usa canal-sellado / sesion-cifrada existentes). 3) Registro honesto: cada sesión deja qué carriles había, cuáles se midieron, por qué ganó cada uno y por dónde viajó cada función. 4) Contrato nuevo architecture/autoenrutamiento-directo-primero.md con el principio en palabras de Maggasukha, el algoritmo, las métricas y cómo se extiende a archivos, llamadas, internet compartido y apps en nodos (las siguientes tareas). 5) Pruebas vitest con transportes simulados: con carril directo más rápido gana el directo; con router mucho mejor gana el router y lo dice; un carril que cae no corta la sesión; fragmentado por dos carriles reensambla bien. No enciendas antenas ni puntos de acceso ni aceptes permisos por la persona; si el sistema pide un permiso para wifi directo, la app lo pide a la persona con una frase llana. Las pruebas no tocan GitHub ni usan credenciales. No ejecutes cargo ni tsc de todo el proyecto en la Mac.",
+   "dependencias_ya_en_main": [
+    "CTL1201V"
+   ]
+  },
+  {
+   "id": "ALM1201G",
+   "ola": "direccion-1201",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "titulo": "El almacenamiento de la Mac se cuida solo: los revisores y traslados a la Maggabox y a Drive corren por agenda, lo pesado no se queda en la Mac y nada crece sin que un director lo vea",
+   "archivos": [
+    "scripts/puente/revisor_almacenamiento.py",
+    "scripts/puente/almacen_maggabox.py",
+    "scripts/puente/limpieza_datos.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/test_almacen_agenda_1201.py"
+   ],
+   "depende": [],
+   "prompt": "ALM1201G · VA CON LA AGENDA DE DIRECTORES (DIR1201A). PETICIÓN DE MAGGASUKHA (30-11): «limpia el almacenamiento de esta Mac con cuidado trasladando lo útil a la Maggabox, analiza por qué sigue aumentando, por qué no se usa más la Maggabox y Google Drive para los datos pesados que no hacen falta en local, y qué pasó con las limpiezas y revisiones de almacenamiento por los directores que ya había pedido». MEDIDO por la dirección (30-11, 20:00): libre 4,4 GB. Lo más grande: ~/Library/Application Support/Claude 16 G (no tocar sin su palabra), ~/.hermes 14 G (hermes-agent 5 G, state.db 2,3 G, una copia de emergencia de state.db del 29-11 de 2,3 G olvidada, venvs 1,8 G), ~/.starseed 11 G (cargo-target 6,5 G de una compilación de Rust del 27-11 05:09 — en la Mac está PROHIBIDO compilar con cargo —, astraura-voice 3,5 G), ~/Library/Application Support/Google 9,1 G (no tocar sin su palabra), ~/.local 6,9 G (opencode 2 G), ~/.gemini 5,3 G, ~/Documents 20 G (repo 7,1 G, «IA 1.58 bit» 5,6 G en uso por los servicios de Astraura y Needle, una copia vieja «GoogleDrive-… (16-09-26)» de 774 M), /private/var/folders 5,1 G. Maggabox: 385 G libres de 453 G. La dirección ya borró cargo-target y trasladó la copia de emergencia de Hermes a la Maggabox (StarSeed-almacen/respaldos-mac/hermes, con huella comprobada). CAUSA DE FONDO encontrada: revisor_almacenamiento.py, almacen_maggabox.py, limpieza_datos.py y limpiar_medios.py NO los lanza nadie (ningún servicio ni script los llama); solo la autocuración de emergencia limpia cachés cuando el disco ya está casi lleno, y una vez anotó «liberados… fuera de la lista blanca de Genesis: borré /private/var/folders/…/X/com…», es decir, borró fuera de su lista blanca. TAREA: 1) Registra en la agenda de directores (DIR1201A) un director de almacenamiento: revisión diaria y disparo por hechos (menos de 10 GB libres, crecimiento de más de 2 GB en un día) que mide qué crece, lo anota en el historial y actúa. 2) Política escrita en architecture/almacenamiento-mac-maggabox-drive.md: qué es caché regenerable (se borra), qué es dato pesado no necesario en local (se traslada a la Maggabox con huella comprobada antes de borrar, o a Google Drive si es para compartir), qué está en uso (se queda), y qué solo se informa a Maggasukha (datos de la app de Claude, de Google/Chrome, copias de Drive, proyectos suyos). Nunca borrar nada sin copia verificada salvo cachés regenerables. 3) La autocuración no borra jamás fuera de su lista blanca: arregla esa rama y añade prueba. 4) Guardia: si aparece un `cargo-target` o compilaciones de Rust en la Mac, avisar y frenarlo (las compilaciones van al CI o a la nube). 5) Copias de emergencia de Hermes y bases que crecen (state.db) se rotan solas: la copia vieja a la Maggabox, y propone cómo compactar state.db sin perder historia. 6) El medidor de almacenamiento en MetaGenesis muestra Mac, Maggabox y Drive con lo que cada director movió y cuándo. 7) Pruebas con carpetas temporales (nunca la real): traslado con huella, rechazo si la huella no coincide, nada fuera de la lista blanca. Las pruebas no tocan GitHub, Telegram, Drive real ni credenciales.",
+   "revisor_quitadas": [
+    "DIR1201A"
+   ]
+  },
+  {
+   "segundos": 449,
+   "t": "2026-11-11 03:54:20",
+   "modelos_fallidos": [
+    "nvidia/minimaxai/minimax-m3.1-flash",
+    "xkiro/mistralai/devstral-medium",
+    "openrouter/nvidia/nemotron-3-super-120b-a12b:free",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "nvidia/nvidia/nemotron-3-super-120b-a12b",
+    "apinex/free/gemini-3.8-flash"
+   ],
+   "jev_experiencia": "8e759947a71a",
+   "intentos_auto": 6,
+   "reintentos_medio": 0,
+   "corregido": "2026-11-11 03:29:24",
+   "rama": "ola/IMG-diaria-auto-refresh-del-catalogo-de-mode",
+   "sha": "ad6e45f37e42f9324778de285f53b5fbb706db2a",
+   "modelo_siguiente": null,
+   "revisado_por": "revisor-bloqueadas",
+   "id": "IMG-diaria-auto-refresh-del-catalogo-de-modeb",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nno toco NINGUNO de los 1 archivos que declaraba (rama ola/IMG-diaria-auto-refresh-del-catalogo-de-mode conservada)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "CAP-cloudroom-config",
+   "ola": "CAP1119",
+   "titulo": "Configurar y activar Cloudroom",
+   "archivos": [
+    "scripts/puente/cloudroom_config.py"
+   ],
+   "depende": [],
+   "prompt": "usar en próxima ola. Crear script de configuración y prueba de Cloudroom."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-231347.json": [
+   "IMG-diaria-auto-refresh-del-catalogo-de-modeb",
+   "PRO1130E",
+   "MAL1201A",
+   "ALM1201G",
+   "CAP-cloudroom-config"
+  ]
+ }
+}
