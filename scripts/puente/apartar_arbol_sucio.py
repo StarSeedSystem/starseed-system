@@ -195,6 +195,15 @@ def _generar_parche(carpeta: str) -> bool:
         return False
 
 
+def _obtener_hash_blob(ruta: str, commit: str = "HEAD") -> Optional[str]:
+    """Blob SHA de `ruta` en `commit`; None si no existe (p. ej. sin seguimiento)."""
+    try:
+        salida = _git("rev-parse", "--verify", "--quiet", f"{commit}:{ruta}")
+        return salida.strip() or None
+    except subprocess.CalledProcessError:
+        return None
+
+
 def _escribir_manifiesto(carpeta: str, rutas: List[str], copiados: List[str]) -> Dict:
     """Escribe MANIFIESTO.json con metadatos de la cuarentena."""
     # Detectar quién tiene main abierto
@@ -221,6 +230,7 @@ def _escribir_manifiesto(carpeta: str, rutas: List[str], copiados: List[str]) ->
         "raiz_repo": ROOT,
         "rama": _git("branch", "--show-current").strip() or "main",
         "commit_head": _git("log", "--oneline", "-1").strip(),
+        "hashes_blob": {r: _obtener_hash_blob(r, "HEAD") for r in rutas},
         "quien_edita_main": informe_editores,
         "correcciones_sugeridas": correcciones,
     }
@@ -363,6 +373,10 @@ def _crear_tarea_reaplicar(manifiesto: Dict, carpeta: str) -> bool:
                 f"Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron "
                 f"apartados a cuarentena en {carpeta}. MANIFIESTO.json tiene los detalles.\n\n"
                 f"Archivos: {', '.join([a['ruta'] for a in manifiesto['archivos']])}\n\n"
+                f"Antes de tocar nada, usa el reaplicador seguro: "
+                f"python3 scripts/puente/reaplicar_cuarentena.py {carpeta}. "
+                f"Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; "
+                f"si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\n"
                 f"Tu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. "
                 f"Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa."
             ),
