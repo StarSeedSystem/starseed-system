@@ -370,9 +370,14 @@ class TestNadaSaleALaRedEnPruebas(unittest.TestCase):
 
     def test_sh_local_sigue_funcionando(self):
         with tempfile.TemporaryDirectory() as tmpdir:
+<<<<<<< HEAD
             # Sin git: la puerta de publicación corre en un árbol exportado que no es un repositorio.
             rc, out, _ = DP.Medios(dir_estado=tmpdir).sh([sys.executable, "-c", "print('vivo')"])
             self.assertEqual((rc, out), (0, "vivo"))
+=======
+            rc, out, _ = DP.Medios(dir_estado=tmpdir).sh(["echo", "test"])
+            self.assertEqual((rc, out), (0, "test"))
+>>>>>>> dce21c7cf (direccion-1130 · SEG1130G: Ninguna prueba automática puede tocar GitHub ni nada de fuera: las puertas y los agentes corren las pruebas sin credenciales y sin el comando gh)
 
 
 if __name__ == "__main__":

@@ -5404,13 +5404,25 @@ def vitest(cwd, log):
         ]
         if not candidatos or not shutil.which("pytest"):
             return 0, "sin tests de pytest en este repo"
+        # SEG1130G: entorno sin red para las pruebas
+        try:
+            import sin_red_en_pruebas as SIN_RED
+            env_base = env_tsc()
+            env = SIN_RED.entorno_sin_red(env_base)
+        except Exception:
+            env = env_tsc()
         with SEM_PESADO, cerrojo("pesado"):
             rc, out = sh(
                 ["python3", "-m", "pytest", "-q", "-x"] + candidatos,
                 cwd=cwd,
                 timeout=600,
+                env=env,
                 log=log,
             )
+        try:
+            SIN_RED.limpiar_entorno_sin_red(env)
+        except Exception:
+            pass
         return rc, out
     # (2026-09-16) La puerta corría SOLO `src/lib/__tests__`: 87 archivos de 164.
     # PS8 integró `src/lib/network/culture-discovery.test.ts` en rojo y esa prueba
@@ -5418,12 +5430,19 @@ def vitest(cwd, log):
     # una tarea pasa también por las pruebas que ella misma toca.
     tocados = _tocados_por_la_tarea(cwd, log)
     orden = _orden_de_vitest(cwd, tocados)
+    # SEG1130G: entorno sin red para las pruebas
+    try:
+        import sin_red_en_pruebas as SIN_RED
+        env_base = env_tsc()
+        env = SIN_RED.entorno_sin_red(env_base)
+    except Exception:
+        env = env_tsc()
     with SEM_PESADO, cerrojo("pesado"):
         rc, out = sh(
             orden,
             cwd=cwd,
             timeout=600,
-            env=env_tsc(),
+            env=env,
             log=log,
         )
         # (SUP0411C) Sin terminar no es rojo: el verde de GitHub de este mismo árbol, si lo hay; si no, se
@@ -5431,6 +5450,10 @@ def vitest(cwd, log):
         if vitest_sin_terminar(rc, out):
             con_github = _vitest_con_github(cwd, tocados, log)
             if con_github is None or vitest_sin_terminar(*con_github):
+                try:
+                    SIN_RED.limpiar_entorno_sin_red(env)
+                except Exception:
+                    pass
                 return rc, out
             rc, out = con_github
         # (2026-09-07, Ola 271, P9C) Si la ola tocó scripts del enjambre, sus tests de
@@ -5448,6 +5471,10 @@ def vitest(cwd, log):
         # Las pruebas del puente son `unittest`, no pytest: así las corre `publicar.py`.
         toca_puente = any(r.startswith("scripts/puente/") for r in tocados)
         if not toca_enjambre and not toca_puente:
+            try:
+                SIN_RED.limpiar_entorno_sin_red(env)
+            except Exception:
+                pass
             return rc, out
         salidas, rc_extra = [], 0
         if toca_puente:
@@ -5465,6 +5492,7 @@ def vitest(cwd, log):
                 ],
                 cwd=cwd,
                 timeout=600,
+                env=env,
                 log=log,
             )
             rc_extra = rc_extra or rcp
@@ -5479,10 +5507,15 @@ def vitest(cwd, log):
                     ["python3", "-m", "pytest", "-q", "scripts/enjambre/"],
                     cwd=cwd,
                     timeout=600,
+                    env=env,
                     log=log,
                 )
                 rc_extra = rc_extra or rce
                 salidas.append("[puerta enjambre]\n" + (oute or ""))
+        try:
+            SIN_RED.limpiar_entorno_sin_red(env)
+        except Exception:
+            pass
         return rc or rc_extra, (out or "") + "\n" + "\n".join(salidas)
 
 
