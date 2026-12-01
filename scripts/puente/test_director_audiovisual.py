@@ -150,8 +150,9 @@ class DAV1201C_VER_y_Bocetos(unittest.TestCase):
 
     def test_puede_ver_antes_de_05_12_false(self):
         with mock.patch.object(D, "CLAUDE_VER_DESDE", datetime.date(2026, 12, 5)):
-            self.assertFalse(D.puede_ver(datetime.date(2026, 12, 4)))
-            self.assertTrue(D.puede_ver(datetime.date(2026, 12, 5)))
+            with mock.patch.object(D, "limites_claude_permite_ver", lambda: True):
+                self.assertFalse(D.puede_ver(datetime.date(2026, 12, 4)))
+                self.assertTrue(D.puede_ver(datetime.date(2026, 12, 5)))
 
     def test_puede_ver_sin_limites_claude_false(self):
         with mock.patch.object(D, "CLAUDE_VER_DESDE", datetime.date(2026, 12, 5)):
