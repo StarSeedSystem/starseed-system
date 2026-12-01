@@ -2654,6 +2654,11 @@ def entorno_hijo(extra=None):
     e.update(extra or {})
     e = _entorno_node.sanear_env(e)
     e["PATH"] = ":".join(RUTAS_BIN) + ":" + e.get("PATH", "")
+    # SEG1130G: en pruebas, el `gh` falso (y el `git` que corta push) tienen que ir DELANTE de
+    # RUTAS_BIN; si no, un gh de Homebrew los taparía y la prueba volvería a salir a GitHub.
+    _bin_pruebas = e.get("_SIN_RED_BIN_DIR")
+    if _bin_pruebas and os.path.isdir(_bin_pruebas):
+        e["PATH"] = _bin_pruebas + os.pathsep + e["PATH"]
     # Claves para opencode y revisores: salen de .env.local / ~/.hermes/.env /
     # ~/.starseed/env, nunca del repo ni de los logs.
     #
@@ -5386,7 +5391,15 @@ def _vitest_con_github(cwd, tocados, log):
                               "src/lib/mando/__tests__/sin-node-en-cliente.test.ts")
               if os.path.isfile(os.path.join(cwd, g))]
     if extras:
-        rc, out = sh(["npx", "vitest", "run"] + list(extras), cwd=cwd, timeout=600, env=env_tsc(), log=log)
+        # SEG1130G: también esta pasada de vitest corre sin gh ni credenciales de GitHub.
+        try:
+            import sin_red_en_pruebas as SIN_RED
+            env_vitest = SIN_RED.entorno_sin_red(env_tsc())
+        except Exception:
+            SIN_RED, env_vitest = None, env_tsc()
+        rc, out = sh(["npx", "vitest", "run"] + list(extras), cwd=cwd, timeout=600, env=env_vitest, log=log)
+        if SIN_RED is not None:
+            SIN_RED.limpiar_entorno_sin_red(env_vitest)
         if rc != 0:
             return rc, out
     evento("aviso", tid, "puerta vitest: la Mac no terminó src/lib/__tests__ en 600 s; GitHub pasó tsc y vitest "
@@ -5404,13 +5417,25 @@ def vitest(cwd, log):
         ]
         if not candidatos or not shutil.which("pytest"):
             return 0, "sin tests de pytest en este repo"
+        # SEG1130G: entorno sin red para las pruebas
+        try:
+            import sin_red_en_pruebas as SIN_RED
+            env_base = env_tsc()
+            env = SIN_RED.entorno_sin_red(env_base)
+        except Exception:
+            env = env_tsc()
         with SEM_PESADO, cerrojo("pesado"):
             rc, out = sh(
                 ["python3", "-m", "pytest", "-q", "-x"] + candidatos,
                 cwd=cwd,
                 timeout=600,
+                env=env,
                 log=log,
             )
+        try:
+            SIN_RED.limpiar_entorno_sin_red(env)
+        except Exception:
+            pass
         return rc, out
     # (2026-09-16) La puerta corría SOLO `src/lib/__tests__`: 87 archivos de 164.
     # PS8 integró `src/lib/network/culture-discovery.test.ts` en rojo y esa prueba
@@ -5418,12 +5443,19 @@ def vitest(cwd, log):
     # una tarea pasa también por las pruebas que ella misma toca.
     tocados = _tocados_por_la_tarea(cwd, log)
     orden = _orden_de_vitest(cwd, tocados)
+    # SEG1130G: entorno sin red para las pruebas
+    try:
+        import sin_red_en_pruebas as SIN_RED
+        env_base = env_tsc()
+        env = SIN_RED.entorno_sin_red(env_base)
+    except Exception:
+        env = env_tsc()
     with SEM_PESADO, cerrojo("pesado"):
         rc, out = sh(
             orden,
             cwd=cwd,
             timeout=600,
-            env=env_tsc(),
+            env=env,
             log=log,
         )
         # (SUP0411C) Sin terminar no es rojo: el verde de GitHub de este mismo árbol, si lo hay; si no, se
@@ -5431,6 +5463,10 @@ def vitest(cwd, log):
         if vitest_sin_terminar(rc, out):
             con_github = _vitest_con_github(cwd, tocados, log)
             if con_github is None or vitest_sin_terminar(*con_github):
+                try:
+                    SIN_RED.limpiar_entorno_sin_red(env)
+                except Exception:
+                    pass
                 return rc, out
             rc, out = con_github
         # (2026-09-07, Ola 271, P9C) Si la ola tocó scripts del enjambre, sus tests de
@@ -5448,6 +5484,10 @@ def vitest(cwd, log):
         # Las pruebas del puente son `unittest`, no pytest: así las corre `publicar.py`.
         toca_puente = any(r.startswith("scripts/puente/") for r in tocados)
         if not toca_enjambre and not toca_puente:
+            try:
+                SIN_RED.limpiar_entorno_sin_red(env)
+            except Exception:
+                pass
             return rc, out
         salidas, rc_extra = [], 0
         if toca_puente:
@@ -5465,6 +5505,7 @@ def vitest(cwd, log):
                 ],
                 cwd=cwd,
                 timeout=600,
+                env=env,
                 log=log,
             )
             rc_extra = rc_extra or rcp
@@ -5479,10 +5520,15 @@ def vitest(cwd, log):
                     ["python3", "-m", "pytest", "-q", "scripts/enjambre/"],
                     cwd=cwd,
                     timeout=600,
+                    env=env,
                     log=log,
                 )
                 rc_extra = rc_extra or rce
                 salidas.append("[puerta enjambre]\n" + (oute or ""))
+        try:
+            SIN_RED.limpiar_entorno_sin_red(env)
+        except Exception:
+            pass
         return rc or rc_extra, (out or "") + "\n" + "\n".join(salidas)
 
 

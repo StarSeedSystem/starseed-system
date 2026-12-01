@@ -101,17 +101,8 @@ def _en_pruebas():
 
     Mismo criterio que `director_chat.en_pruebas`: no basta `"unittest" in sys.modules`, porque
     `medidor_http_json.py` importa `unittest.mock` en producción."""
-    if os.environ.get("STARSEED_CHAT_EN_PRUEBAS") == "1":
-        return False
-    if "pytest" in sys.modules:
-        return True
-    if "unittest" in sys.modules:
-        senales = sys.modules.get("unittest.signals")
-        if senales is not None and len(getattr(senales, "_results", ())) > 0:
-            return True
-        arg0 = sys.argv[0] if sys.argv else ""
-        return "unittest" in arg0 or os.path.basename(arg0).startswith("test_")
-    return False
+    import sin_red_en_pruebas as SIN_RED
+    return SIN_RED.en_pruebas()
 
 
 def _canal_protegido():

@@ -23,6 +23,7 @@ DIRECTORIO = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, DIRECTORIO)
 import autopublicar as AP  # noqa: E402
 import lanzamientos_logica as L  # noqa: E402
+import sin_red_en_pruebas as SIN_RED  # noqa: E402
 
 RAIZ = AP.RAIZ
 CARPETA = AP.CARPETA
@@ -41,6 +42,9 @@ _TID = re.compile(r"\b([A-Z]{1,7}\d{3,5}[A-Za-z0-9-]*)\b")
 
 class Medios(AP.Medios):
     def sh(self, args, timeout=180):
+        # SEG1130G: en pruebas, bloquear llamadas de red (gh workflow run, gh release, etc.)
+        if SIN_RED.en_pruebas() and args and args[0] == "gh":
+            return 1, "", "bloqueado: una prueba automática no sale a la red real (gh bloqueado)"
         try:
             r = subprocess.run(args, cwd=self.raiz, capture_output=True, text=True, timeout=timeout)
             return r.returncode, (r.stdout or "").strip(), (r.stderr or "").strip()

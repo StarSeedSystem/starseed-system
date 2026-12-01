@@ -94,18 +94,8 @@ def en_pruebas():
     servicio que lo trajera dejaría de publicar en silencio. Un runner de unittest registra su
     resultado en `unittest.signals._results` mientras ejecuta; eso sí distingue una prueba.
     """
-    if os.environ.get("STARSEED_CHAT_EN_PRUEBAS") == "1":
-        return False
-    if "pytest" in sys.modules:
-        return True
-    if "unittest" in sys.modules:
-        senales = sys.modules.get("unittest.signals")
-        if senales is not None and len(getattr(senales, "_results", ())) > 0:
-            return True
-        # Sin resultado registrado aún (carga de módulos de prueba) o prueba lanzada a mano.
-        arg0 = sys.argv[0] if sys.argv else ""
-        return "unittest" in arg0 or os.path.basename(arg0).startswith("test_")
-    return False
+    import sin_red_en_pruebas as SIN_RED
+    return SIN_RED.en_pruebas()
 
 
 def _es_chat_real(ruta):
