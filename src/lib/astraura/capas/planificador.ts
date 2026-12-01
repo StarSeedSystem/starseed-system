@@ -11,6 +11,8 @@ export interface PerfilPlanificador {
   conexion: "sin" | "lenta" | "rapida";
   webgpu?: boolean; ramMb: number; bateriaPct?: number | null;
   saveData?: boolean; visible?: boolean;
+  /** Tipo de dispositivo para selección Bonsai. */
+  tipoDispositivo?: "servidor" | "computadora" | "telefono" | "web";
 }
 export interface PresupuestoCapas { discoMb: number; ramMb: number; }
 export interface CapaInstalada { id: string; capa: Capa; sha256: string; ramMinMb?: number; profundidad?: number; }
@@ -51,9 +53,28 @@ const ORDEN: Record<Capa, readonly string[]> = {
   reflejo: ["needle3-reflejo"],
   juicio: ["colibri-laya", "colibri-gliner-decide", "colibri-clef"],
   memoria: ["bitnet-embedding-0.6b", "bitnet-embedding-270m", "needle3-reflejo"],
-  palabra: ["ternary-bonsai-4b", "ternary-bonsai-1.7b", "bonsai-1bit-1.7b"],
-  razon: ["ternary-bonsai-8b", "bitnet-b1.58-2b-4t", "ternary-bonsai-4b"],
-  profunda: ["ternary-bonsai2-27b", "bonsai-1bit-27b", "ternary-bonsai-8b"],
+  palabra: [
+    "ternary-bonsai2-9b",
+    "ternary-bonsai2-4b",
+    "ternary-bonsai2-2b",
+    "ternary-bonsai-4b",
+    "ternary-bonsai-4b-onnx",
+    "ternary-bonsai-1.7b",
+    "ternary-bonsai-1.7b-onnx",
+    "bonsai-1bit-1.7b",
+  ],
+  razon: [
+    "ternary-bonsai2-9b",
+    "ternary-bonsai-8b",
+    "bitnet-b1.58-2b-4t",
+    "ternary-bonsai-4b",
+  ],
+  profunda: [
+    "ternary-bonsai2.5-27b",
+    "ternary-bonsai2-27b",
+    "bonsai-1bit-27b",
+    "ternary-bonsai-8b",
+  ],
   voz: ["vibeasr-cpp"],
   adaptador: [],
 };
