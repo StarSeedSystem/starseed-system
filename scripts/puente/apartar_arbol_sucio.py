@@ -195,6 +195,33 @@ def _generar_parche(carpeta: str) -> bool:
         return False
 
 
+def _obtener_hash_blob(ruta: str, commit: str = "HEAD") -> Optional[str]:
+    """Obtiene el blob SHA de un archivo en un commit (HEAD por defecto).
+    
+    Devuelve None si el archivo no existe en ese commit.
+    """
+    try:
+        salida = _git("ls-tree", commit, "--", ruta)
+        if not salida.strip():
+            return None
+        # Salida: "100644 blob <sha>\t<ruta>"
+        partes = salida.strip().split()
+        if len(partes) >= 3 and partes[1] == "blob":
+            return partes[2]
+    except subprocess.CalledProcessError:
+        pass
+    return None
+
+
+def _es_untracked(ruta: str) -> bool:
+    """True si el archivo no tiene seguimiento en git."""
+    try:
+        salida = _git("ls-files", "--error-unmatch", ruta)
+        return not salida.strip()
+    except subprocess.CalledProcessError:
+        return True
+
+
 def _escribir_manifiesto(carpeta: str, rutas: List[str], copiados: List[str]) -> Dict:
     """Escribe MANIFIESTO.json con metadatos de la cuarentena."""
     # Detectar quién tiene main abierto
@@ -209,6 +236,14 @@ def _escribir_manifiesto(carpeta: str, rutas: List[str], copiados: List[str]) ->
             wt_base = os.environ.get("STARSEED_WT") or os.path.join(os.path.dirname(ROOT), "starseed-wt")
             correcciones[editor_nombre] = corregir_configuracion_editor(editor_nombre, wt_base)
     
+    # Calcular hashes blob de archivos tracked en HEAD (versión limpia antes de cambios)
+    hashes_blob = {}
+    for r in rutas:
+        if not _es_untracked(r):
+            hash_blob = _obtener_hash_blob(r, "HEAD")
+            if hash_blob:
+                hashes_blob[r] = hash_blob
+    
     manifiesto = {
         "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"),
         "epoch": time.time(),
@@ -221,6 +256,7 @@ def _escribir_manifiesto(carpeta: str, rutas: List[str], copiados: List[str]) ->
         "raiz_repo": ROOT,
         "rama": _git("branch", "--show-current").strip() or "main",
         "commit_head": _git("log", "--oneline", "-1").strip(),
+        "hashes_blob": hashes_blob,
         "quien_edita_main": informe_editores,
         "correcciones_sugeridas": correcciones,
     }
@@ -286,15 +322,6 @@ def _limpiar_main(rutas: List[str]) -> bool:
         return True
     except Exception:
         return False
-
-
-def _es_untracked(ruta: str) -> bool:
-    """True si el archivo no tiene seguimiento en git."""
-    try:
-        salida = _git("ls-files", "--error-unmatch", ruta)
-        return not salida.strip()
-    except subprocess.CalledProcessError:
-        return True
 
 
 def _escribir_json_atomico(ruta: str, datos) -> None:
