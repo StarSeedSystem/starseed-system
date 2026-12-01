@@ -428,7 +428,7 @@ def aplicar(decs):
         c = d["contexto"]
         if accion in ("nada", "esperar"):
             continue
-        if viva and accion in ("liberar", "rechazar", "aprobar", "aprobar_con_seguimiento"):
+        if viva and accion in ("liberar", "rechazar", "aprobar", "aprobar_con_seguimiento", "revisar"):
             if tid in ordenadas:
                 continue
             ordenadas[tid] = time.time()
@@ -452,6 +452,16 @@ def aplicar(decs):
                 _corregir(tid, {"estado": "rechazada", "nota": "aprobador: %s (rama %s conservada)"
                                 % (d["motivo"][:300], c["_rama"]["rama"])})
             frases.append("rechazo %s%s — %s" % (tid, "" if ok else " (sin cola viva: queda anotado)", d["motivo"]))
+            continue
+        if accion == "revisar":
+            if viva:
+                _orden(tid, "rechazar")
+                rev = L.tarea_revision(tid, c["_tarea"], c["_rama"]["sha"], d.get("objecion") or c.get("objecion") or "")
+                _encolar_seguimiento(rev)
+                _corregir(tid, {"estado": "revisar", "nota": "espera revisión humana de un director de otra familia; objeción: %s" % d["motivo"][:200]})
+                frases.append("rechazo automático pendiente de revisión: %s — se encoló revisión en %s; rama conservada" % (tid, rev["id"]))
+            else:
+                _corregir(tid, {"estado": "revisar", "nota": "espera revisión humana de un director de otra familia; objeción: %s" % d["motivo"][:200]})
             continue
         if accion in ("aprobar", "aprobar_con_seguimiento"):
             if viva:

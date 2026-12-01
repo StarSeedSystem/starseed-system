@@ -17,6 +17,8 @@ def decision(tid, accion, estado="esperando_aprobacion", **extra):
          "_rama": {"rama": "ola/%s" % tid, "sha": "a" * 40}, "_tarea": {"id": tid, "titulo": "T"}}
     d = {"tid": tid, "accion": accion, "estado": estado, "motivo": extra.pop("motivo", "m"), "contexto": c}
     d.update(extra)
+    if "objecion" not in d:
+        d["objecion"] = c.get("objecion", "")
     return d
 
 
@@ -102,6 +104,56 @@ class Aplicar(unittest.TestCase):
             texto = f.read()
         # Solo debe aparecer una vez: dentro de _avanzar_main como vuelta atrás
         self.assertEqual(texto.count('["merge", "--ff-only", "-q", nuevo]'), 1)
+
+    def test_revisar_para_rama_viva_encola_tarea_de_revision_y_pone_estado_revisar(self):
+        d = decision("R1c", "revisar", objecion="el revisor dijo que falta X")
+        frases = A.aplicar([d])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertEqual(corr["R1c"]["estado"], "revisar")
+        self.assertIn("espera revisión humana", corr["R1c"]["nota"])
+        with open(os.path.join(A.OLAS, "cola-seguimientos.json"), encoding="utf-8") as f:
+            seg = json.load(f)
+        self.assertTrue(any(t["id"] == "rev-R1c" for t in seg))
+
+    def test_revisar_para_rama_suelta_pone_estado_revisar_sin_orden_en_control(self):
+        d = decision("R2c", "revisar", estado="pendiente_aprobacion", objecion="el revisor dijo que falta X")
+        frases = A.aplicar([d])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertEqual(corr["R2c"]["estado"], "revisar")
+        self.assertIn("espera revisión humana", corr["R2c"]["nota"])
+        self.assertNotIn("R2c", self._control())
+
+
+class Decidir(unittest.TestCase):
+    def test_revisar_cuando_hay_objecion_y_no_pide_jev(self):
+        d = L.decidir({
+            "tid": "R1c",
+            "estado": "esperando_aprobacion",
+            "minutos": 20,
+            "revisor": "bloqueante",
+            "puertas_ok": True,
+            "archivos": ["src/lib/test.ts"],
+            "lineas": 10,
+            "objecion": "falta validar X",
+        })
+        self.assertEqual(d["accion"], "revisar")
+        self.assertIn("objecion", d)
+        self.assertTrue(d["pide_jev"])
+
+    def test_aprobar_con_seguimiento_cuando_no_hay_objecion(self):
+        d = L.decidir({
+            "tid": "L1c",
+            "estado": "esperando_aprobacion",
+            "minutos": 20,
+            "revisor": "bloqueante",
+            "puertas_ok": True,
+            "archivos": ["src/lib/test.ts"],
+            "lineas": 10,
+        })
+        self.assertEqual(d["accion"], "aprobar_con_seguimiento")
+        self.assertNotIn("objecion", d)
 
 
 if __name__ == "__main__":

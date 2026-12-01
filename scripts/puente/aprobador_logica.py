@@ -25,9 +25,9 @@ claves o la publicación de las apps nativas.**
   · sucesora ya escribiendo ...... «liberar»: se rechaza ESTA copia para soltar su trabajador
   · revisión en verde ........... «aprobar» (Jev puede vetar → «reparar»)
   · revisión bloqueante, < 3 ..... «esperar»: la repara el desatascador con la objeción
-  · revisión bloqueante, ≥ 3 ..... «aprobar_con_seguimiento» si las puertas pasaron y el impacto
-    intentos de la cadena          es bajo (lo verde entra; la objeción sale como tarea); si no,
-                                   o si Jev veta, «rechazar» con la objeción a la vista
+  · revisión bloqueante, ≥ 3 ..... «revisar» o «rechazar»: el aprobador encola una tarea de
+    intentos de la cadena          revisión para un director de otra familia; sólo se rechaza
+                                   si ese director confirma o tras 2 revisiones fallidas
 """
 from __future__ import annotations
 
@@ -183,12 +183,13 @@ def _accion(accion: str, motivo: str, **extra: Any) -> Dict[str, Any]:
 
 
 def decidir(c: Dict[str, Any]) -> Dict[str, Any]:
-    """UNA rama en la puerta → {accion, motivo, pide_jev?}.
+    """UNA rama en la puerta → {accion, motivo, pide_jev?, objecion?}.
 
     Claves de `c`: tid, estado, minutos, revisor, faltan, puertas_ok, archivos, lineas, riesgo,
     reserva, sucesora, hermana_en_curso, objecion, jev. Acciones: nada · esperar · reservar_alex · liberar ·
-    aprobar · aprobar_con_seguimiento · rechazar. `pide_jev` = la acción es integrar y falta
-    preguntar a Jev si la veta (la segunda llamada trae `jev`)."""
+    aprobar · aprobar_con_seguimiento · revisar · rechazar. `pide_jev` = la acción es integrar y falta
+    preguntar a Jev si la veta (la segunda llamada trae `jev`). `objecion` se incluye cuando hay objeción
+    que debe revisarse por un director de otra familia."""
     tid = str(c.get("tid") or "")
     estado = str(c.get("estado") or "")
     if estado not in EN_APROBACION:
@@ -196,19 +197,19 @@ def decidir(c: Dict[str, Any]) -> Dict[str, Any]:
     viva = estado == "esperando_aprobacion"
     if viva and float(c.get("minutos") or 0) < ESPERA_MIN:
         return _accion("esperar", "lleva menos de %d min en la puerta: primero actúan el revisor y el "
-                                  "desatascador" % ESPERA_MIN)
+                                   "desatascador" % ESPERA_MIN)
     if c.get("reserva"):
         return _accion("reservar_alex", "la decide Maggasukha: %s" % c["reserva"])
     if c.get("sucesora"):
         if viva:
             return _accion("liberar", "su sucesora %s ya lleva el encargo: suelto este trabajador "
-                                      "(la rama se conserva)" % c["sucesora"])
+                                       "(la rama se conserva)" % c["sucesora"])
         return _accion("nada", "su sucesora %s ya lleva el encargo" % c["sucesora"])
     if c.get("hermana_en_curso"):
         # (medido: S1010-TU-LL1, LL1b y LL1c con los mismos archivos a la vez) Integrar esta
         # mientras otra copia de la cadena escribe los mismos archivos es pedir un conflicto.
         return _accion("esperar", "%s, de su misma cadena, está escribiendo: si entra, esta sobra; "
-                                  "si no, decido al acabar" % c["hermana_en_curso"])
+                                   "si no, decido al acabar" % c["hermana_en_curso"])
     if c.get("faltan"):
         return _accion("nada", "alcance parcial: lo integra con seguimiento el desatascador")
     if c.get("puertas_ok") is not True:
@@ -219,19 +220,24 @@ def decidir(c: Dict[str, Any]) -> Dict[str, Any]:
     veto = jev_veta(c.get("jev"))
     preguntado = "jev" in c
 
-    if revisor == "bloqueante":
+if revisor == "bloqueante":
         intento = intento_de_cadena(tid)
-        objecion = str(c.get("objecion") or "revisión bloqueante confirmada")[:400]
+        objecion_raw = c.get("objecion") or ""
+        objecion = (objecion_raw or "revisión bloqueante confirmada")[:400]
         # Una rama SUELTA que lleva demasiado sin sucesora no espera más al desatascador: su
         # contador de reparaciones sube en cada pasada y escala antes de tiempo, y entonces
         # nadie la recogía (medido: CNS1010Mb, 5 «intentos» en una sola puerta).
         abandonada = (not viva) and float(c.get("minutos") or 0) >= ESPERA_REPARACION_MIN
         if intento < TOPE_INTENTOS and not abandonada:
             return _accion("esperar", "revisión bloqueante en el intento %d de %d: la repara el "
-                                      "desatascador con la objeción" % (intento, TOPE_INTENTOS))
+                                       "desatascador con la objeción" % (intento, TOPE_INTENTOS))
         if impacto != "bajo":
             return _accion("rechazar", "intento %d con la objeción sin resolver e impacto %s: no se "
                                        "integra; objeción: %s" % (intento, impacto, objecion))
+        if objecion_raw:
+            return _accion("revisar", "intento %d, puertas en verde e impacto bajo, con objeción: "
+                                       "espera revisión humana de un director de otra familia" % intento,
+                           pide_jev=True, objecion=objecion)
         if not preguntado:
             return _accion("aprobar_con_seguimiento", "intento %d, puertas en verde e impacto bajo"
                            % intento, pide_jev=True)
@@ -239,8 +245,8 @@ def decidir(c: Dict[str, Any]) -> Dict[str, Any]:
             return _accion("rechazar", "Jev veta integrarla (p=%s); objeción: %s"
                            % (c["jev"].get("p"), objecion))
         return _accion("aprobar_con_seguimiento", "intento %d de la cadena con tsc y pruebas en verde e "
-                                                  "impacto bajo: entra lo verde y la objeción sale como "
-                                                  "tarea de seguimiento" % intento, objecion=objecion)
+                                                   "impacto bajo: entra lo verde y la objeción sale como "
+                                                   "tarea de seguimiento" % intento, objecion=objecion)
 
     # Revisión en verde («respondio») o sin revisor (todos los revisores sin cupo): las puertas
     # deterministas ya pasaron; el impacto alto solo se dice, y Jev puede vetar.
@@ -274,6 +280,29 @@ def tarea_seguimiento(tid: str, tarea: Dict[str, Any], sha: str, objecion: str) 
         "prompt": encargo,
         "depende_de": [],
         "origen": "seguimiento de objeción (aprobador automático)",
+    })
+    base.pop("aprobacion", None)
+    return base
+
+
+def tarea_revision(tid: str, tarea: Dict[str, Any], sha: str, objecion: str) -> Dict[str, Any]:
+    """Tarea de revisión para que un director de otra familia revise y vote sobre rechazar o aprobar."""
+    base = dict(tarea or {})
+    titulo = str(base.get("titulo") or tid)
+    encargo = (
+        "REVISIÓN de %s, con objeción del revisor sin resolver. Puertas en verde, impacto bajo. "
+        "Tu encargo es revisar y decidir: rechazar o aprobar (con la objeción a resolver en una "
+        "tarea de seguimiento posteriores). "
+        "Objeción del revisor (%d intentos de cadena):\n\n%s\n\nTarea original: %s"
+        % (tid, intento_de_cadena(tid), objecion[:1200], titulo))
+    if base.get("prompt"):
+        encargo += "\n\n--- encargo original, como contexto ---\n%s" % str(base["prompt"])[:1500]
+    base.update({
+        "id": "rev-%s" % tid,
+        "titulo": "%s · revisión de objeción" % titulo,
+        "prompt": encargo,
+        "depende_de": [],
+        "origen": "revisión automática (aprobador: espera revisión humana)",
     })
     base.pop("aprobacion", None)
     return base
