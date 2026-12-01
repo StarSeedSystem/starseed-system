@@ -1,0 +1,37 @@
+{
+ "ola": "nube-20261201",
+ "tareas": [
+  {
+   "id": "CLR1201P",
+   "ola": "direccion-1201q",
+   "prioridad": 85,
+   "capacidad": "media",
+   "titulo": "Cloudroom: al cerrar la app, apagar también su agente en segundo plano (preview)",
+   "archivos": [
+    "scripts/puente/medio_cloudroom.py",
+    "scripts/puente/test_cloudroom_agente_1201.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (29-11 y 01-12): no se deja nada encendido que no se use, y aprobó desactivar el agente en segundo plano de Cloudroom. DIR1129F ya abre Cloudroom solo con trabajo y lo cierra al acabar, pero cada vez que se abre, Cloudroom vuelve a crear ~/Library/LaunchAgents/dev.cloudroom.preview.<hash>.plist y macOS avisa «Software from David Ondrejek can run in the background»; el agente sigue vivo tras cerrar la app. En medio_cloudroom.py, justo después de cerrar la app: localiza los plist dev.cloudroom.preview.*.plist, haz `launchctl bootout gui/<uid>/<label>` y muévelos (nunca borrar) a ~/.starseed/cloudroom-agentes-apagados/ con fecha; al volver a abrir Cloudroom para trabajar, no los toques (la app los crea si los necesita). Informe de una línea en el estado del medio. Pruebas con launchctl y rutas simuladas en carpetas temporales. REGLAS: las pruebas NUNCA ejecutan launchctl real, ni abren/cierran apps reales, ni tocan red o credenciales; commit solo con commit-seguro; cambia solo los archivos declarados."
+  },
+  {
+   "id": "APR1201R",
+   "ola": "direccion-1201k",
+   "prioridad": 84,
+   "capacidad": "media",
+   "titulo": "Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director",
+   "archivos": [
+    "scripts/puente/aprobador_automatico.py",
+    "scripts/puente/test_aprobador_automatico.py"
+   ],
+   "depende": [],
+   "prompt": "NOM1125D-d4 se rechazó con la nota «rechazada automáticamente por aprobador (sin revisión humana)». Busca dónde se pone esa nota. Cambia el flujo: la primera vez la tarea pasa a 'revisar' (con la rama conservada) y se encola un seguimiento para un director revisor de otra familia de modelo (Antigravity); solo se rechaza si ese director lo confirma o tras 2 revisiones fallidas, y la nota explica por qué en lenguaje llano. Pruebas nuevas en test_aprobador_automatico.py (créalo si no existe). REGLAS: las pruebas automáticas NUNCA tocan red, GitHub, Telegram, Drive, A1 ni credenciales reales (simula subprocess/agy/sh; director_pruebas.en_pruebas() bloquea la red). Sin claves en el repo. No compiles nada en la Mac. Commit solo con scripts/puente/commit-seguro.py. Cambia SOLO los archivos declarados."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1201-051634.json": [
+   "CLR1201P",
+   "APR1201R"
+  ]
+ }
+}
