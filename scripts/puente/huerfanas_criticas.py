@@ -166,23 +166,31 @@ def tareas_huerfanas(raiz: str = RAIZ, dias_huerto: int = 14) -> list:
     """
     tareas = tareas_encoladas(raiz)
     ahora = datetime.now(timezone.utc)
-    limite = (ahora - timedelta(days=dias_huerto)).isoformat()
+    limite_dt = ahora - timedelta(days=dias_huerto)
 
     huérfanas = []
     for tid, info in tareas.items():
         if not info:
             continue
-        ultima_creacion = info.get("creada", "") or ""
-        if ultima_creacion and ultima_creacion < limite:
-            huérfana_info = {
-                "id": tid,
-                "motivo": "cola_inactiva",
-                "cola_actual": info.get("cola"),
-            }
-            contrato = identificar_contrato(tid, raiz=raiz)
-            if contrato:
-                huérfana_info["contrato"] = contrato
-            huérfanas.append(huérfana_info)
+        creada_str = info.get("creada", "") or ""
+        if not creada_str:
+            continue
+        try:
+            creada_dt = datetime.fromisoformat(creada_str.replace("Z", "+00:00"))
+            if creada_dt.tzinfo is None:
+                creada_dt = creada_dt.replace(tzinfo=timezone.utc)
+            if creada_dt < limite_dt:
+                huérfana_info = {
+                    "id": tid,
+                    "motivo": "cola_inactiva",
+                    "cola_actual": info.get("cola"),
+                }
+                contrato = identificar_contrato(tid, raiz=raiz)
+                if contrato:
+                    huérfana_info["contrato"] = contrato
+                huérfanas.append(huérfana_info)
+        except (ValueError, TypeError):
+            continue
 
     return huérfanas
 
