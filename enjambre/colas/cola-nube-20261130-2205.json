@@ -1,0 +1,52 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "ola": "HGF1129",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "adelantar": "2026-11-29 21:45 · Maggasukha (chat de producción): «cambia la cuenta de Higgsfield a @maggasukha con 1000 créditos, CLI en todos los nodos y en la librería, Blender en la malla, Poly Haven, MAGI-2 con sugerencias, solo proyectos aprobados»",
+   "segundos": 3428,
+   "t": "2026-11-30 14:09:11",
+   "modelos_fallidos": [
+    "claude/sonnet"
+   ],
+   "rama": "ola/HGF1129F",
+   "sha": "2134ab76886b0f1c68fec388a39bb13385d5fca1",
+   "faltan": [],
+   "id": "HGF1129Fc",
+   "titulo": "Blender en la malla (instalador y trabajos sin pantalla) y cliente de Poly Haven (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/instalar_blender_nodo.py",
+    "scripts/puente/blender_trabajo.py",
+    "scripts/puente/polyhaven.py"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md y architecture/higgsfield-cuenta-produccion-1129.md (§2 lo ya hecho fuera del repo, §3 reglas, §4 flujo). NUNCA ejecutes una generación de Higgsfield ni `generate create`: las pruebas usan binarios falsos (`echo`) y directorios temporales; `generate cost` sí se puede usar (no gasta). Ningún correo de cuenta ni token en el repo. 1) instalar_blender_nodo.py: detecta Blender por nodo (Mac: /Applications/Blender.app o brew, hoy 5.2.3 con Metal; Linux x86_64: paquete de la distro o tarball oficial; Linux arm64 (A1): paquete de la distro, no hay tarball oficial). Comprueba librerías X/GL con ldd; si falta sudo, NO lo intenta: deja en «te toca» la orden exacta de una línea (Maggabox Debian 13: `sudo apt install -y blender`). Registra versión y motores (como ~/.starseed/blender-3d/sonda.json) en capacidades-nodos.json. 2) blender_trabajo.py: renderiza sin pantalla (`blender -b escena.blend -P guion.py`) los fotogramas inicio/fin 1920×1080 y la animática de cada escena del paquete (HGF1129E); EEVEE o Cycles GPU en la Mac, Cycles CPU en Linux; elige nodo por capacidad y carga (3 GB de RAM en la Maggabox: resoluciones de prueba); guarda en 03 Bocetos Blender. Ejemplo de escena en el doc del proyecto claude/estudio/escena-dispositivos-blender.py. 3) polyhaven.py: cliente de https://api.polyhaven.com (/types, /assets?t=hdris|textures|models&c=<categoría>, /info/<id>, /files/<id>) con User-Agent identificable `StarSeed-MetaGenesis/1.0 (+https://starseed-os.vercel.app)`, ritmo moderado y caché en la Maggabox `~/StarSeed-almacen/pesados/polyhaven`; devuelve rutas listas para Blender (HDRI → World; texturas → nodos Principled) y anota en el paquete licencia CC0 y URL. Ya existe la ficha en src/lib/protomolecula/catalogo-herramientas.ts (id polyhaven). Pruebas con respuestas falsas, sin red ni Blender real.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. `registrar_capacidades_nodo` reemplaza todo el registro existente del nodo por solo `blender`; al instalarlo puede borrar capacidades como `ram_libre_gb` y dejar el nodo inutilizable para la selección posterior. `scripts/puente/instalar_blender_nodo.py:176-183`\n2. Se selecciona un nodo, pero el render se ejecuta con `ruta_base_blender` en el proceso local; `nodo` solo se añade al resultado. Así, la selección no distribuye trabajos por la malla. `scripts/puente/blender_trabajo.py:265-293`\n3. El paquete puede inyectar código en el script de Blender: `salida` se interpola directamente dentro de una cadena Python, y su ruta incorpora `proyecto` y `escena_id` del JSON. Es ejecución de código si se procesa un paquete no confiable. `scripts/puente/blender_trabajo.py:58-66, 249-260`\n\nSeguimiento: sí, bloqueante — el instalador borra capacidades existentes y la selección de nodo no ejecuta el trabajo en ese nodo.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 2 (la dirección dividió HGF1129Fb: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/instalar_blender_nodo.py, scripts/puente/blender_trabajo.py, scripts/puente/polyhaven.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46527763257`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente:            )\n            if resultado.returncode == 0:\n                # Salida: \"Blender 5.2.3\\n\"\n                lineas = resultado.stdout.strip().split(\"\\n\")\n                if lineas:\n>                   partes = lineas[0].split()\n                             ^^^^^^^^^\nE                   TypeError: 'Mock' object is not subscriptable\n\nscripts/puente/instalar_blender_nodo.py:107: TypeError\n=========================== short test summary info ============================\nFAILED scripts/puente/test_instalar_blender_nodo.py::InstalarBlender::test_macos_brew_install\n1 failed, 49 passed in 1.63s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46527763257:refs/remotes/origin/nube/46527763257\"` y `git cherry-pick --no-commit bf87057bc880`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/blender_trabajo.py, scripts/puente/instalar_blender_nodo.py, scripts/puente/polyhaven.py, scripts/puente/test_blender_trabajo.py, scripts/puente/test_instalar_blender_nodo.py, scripts/puente/test_polyhaven.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "HGF1129Fb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46527763257"
+  },
+  {
+   "id": "IMG-diaria-api-api-starseed-chat-en-backend",
+   "ola": "Imaginación · autodesarrollo 2026-11-30",
+   "titulo": "API `/api/starseed/chat` en backend soberano",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: API `/api/starseed/chat` en backend soberano. hoy OS lo intenta y recibe 404; implementar endpoint que use Astraura 1.58b local + fallback router económico (`tasks abiertas`). Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-direccion-prioridad-1201b.json": [
+   "HGF1129Fc",
+   "IMG-diaria-api-api-starseed-chat-en-backend"
+  ]
+ }
+}
