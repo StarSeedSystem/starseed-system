@@ -457,7 +457,22 @@ def _llamar_hermes_background(prompt, correr, raiz, sesion_hermes=None, modelo=N
     return job_id, hilo
 
 
-def _llamar_agy(prompt, correr, plan=False, segundos=None):
+def chat_agy_del_canal(canal="principal", ruta=None):
+    """DIR1201D. Id del chat de Antigravity IDE asociado al canal (canales-direccion.json), o None.
+    En pruebas automáticas nunca devuelve uno real (no se toca el chat de Maggasukha)."""
+    if ruta is None and director_chat.en_pruebas():
+        return None
+    try:
+        with open(os.path.expanduser(ruta or "~/.starseed/canales-direccion.json"), encoding="utf-8") as f:
+            mapa = json.load(f)
+        canal = canal if isinstance(mapa.get(canal), dict) else "principal"  # el medio (telegram…) no es un canal
+        cid = str(((mapa.get(canal) or {}).get("antigravity_chat_id")) or "").strip()
+        return cid or None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def _llamar_agy(prompt, correr, plan=False, segundos=None, conversacion=None):
     """GEM1118A. Antigravity (`agy`) con la sesión de Google de Maggasukha.
 
     Sin `SIN_ENTRADA` (stdin DEVNULL) agy espera a que alguien escriba y se cuelga. El prompt
@@ -468,12 +483,15 @@ def _llamar_agy(prompt, correr, plan=False, segundos=None):
         else motores_director.MODELO_AGY
     tope = int(segundos or motores_director.SEGUNDOS_AGY)
     rc, salida = correr(
-        motores_director.orden_agy(prompt, modelo, segundos=tope),
+        motores_director.orden_agy(prompt, modelo, segundos=tope, conversacion=conversacion),
         entrada=motores_director.SIN_ENTRADA,
         cwd=str(RAIZ),
         segundos=tope,
     )
     lectura = motores_director.leer_agy(salida, rc)
+    if conversacion and (lectura.get("error") or not lectura.get("texto")):
+        # DIR1201D: si el chat del canal está ocupado o no carga, se responde igual en sesión nueva.
+        return _llamar_agy(prompt, correr, plan=plan, segundos=segundos, conversacion=None)
     if lectura.get("error") or not lectura.get("texto"):
         motivo = lectura.get("error") or salida or "sin salida (rc=%s)" % rc
         return None, director_chat.tachar(str(motivo)[:200]), {}
@@ -1002,7 +1020,8 @@ def atender(mensaje, estado, raiz=None, correr=None, existe=None, limites=None,
                     "Modo headless sin permisos interactivos: responde directo en español usando el contexto "
                     "proporcionado o solo lectura; no ejecutes comandos interactivos.\n\n" + marcar_motor(prompt, "agy")
                 )
-                texto, motivo, uso = _llamar_agy(prompt_agy, correr, plan=es_encargo, segundos=timeout_actual)
+                texto, motivo, uso = _llamar_agy(prompt_agy, correr, plan=es_encargo, segundos=timeout_actual,
+                                                 conversacion=chat_agy_del_canal(mensaje.get("canal") or "principal"))
             else:
                 texto, motivo, uso = _llamar_chatgpt(marcar_motor(prompt, "chatgpt"), correr, segundos=timeout_actual)
         except OSError as e:

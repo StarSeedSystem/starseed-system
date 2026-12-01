@@ -761,7 +761,7 @@ _AGY_TOPE_FALLO = 600
 
 
 def orden_agy(prompt: str, modelo=None, segundos=None, con_permisos=True,
-              canal=None) -> list:
+              canal=None, conversacion=None) -> list:
     """La orden de `agy` con la sesión de Google de Alex (100 % headless sin GUI).
 
     `--mode plan` (nunca `--dangerously-skip-permissions`): la dirección propone, no toca el repo.
@@ -774,8 +774,12 @@ def orden_agy(prompt: str, modelo=None, segundos=None, con_permisos=True,
     if con_permisos:
         prompt = prompt_con_permisos(prompt)
     segundos = int(segundos or SEGUNDOS_AGY)
+    # DIR1201D: `conversacion` continúa el chat de Antigravity del canal (p. ej. el 28bb41f9 del
+    # principal) para que el medio Antigravity IDE vea lo mismo que Hermes, Telegram y MetaGenesis.
+    extra = ["--conversation", str(conversacion)] if conversacion else []
     return [
         "agy",
+        *extra,
         "-p",
         prompt,
         "--model",

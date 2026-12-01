@@ -71,6 +71,7 @@ _ENV_TELEGRAM_POR_CANAL: Dict[str, Tuple[Tuple[str, str], ...]] = {
 
 _PREFIJOS_ECO_INTERNO = (
     "eres el director presidente de genesis",
+    "permisos de la dirección",  # DIR1201D: turno que el presidente manda al chat de Antigravity del canal
     "nota: esta es una sesión nueva de hermes",
     "nota: esta es una sesion nueva de hermes",
     "modo headless sin permisos interactivos",
@@ -1540,6 +1541,8 @@ def sincronizar_desde_antigravity(
     pasos_lista = [] if es_inicial else [str(x) for x in (estado.get("antigravity_sync_steps") or [])]
 
     turnos: List[Dict[str, Any]] = []
+    # DIR1201D: las respuestas a un turno que mandó el propio presidente ya salieron por el canal.
+    tras_eco = bool(estado.get("antigravity_tras_eco")) and not es_inicial
     for idx in range(desde, len(lineas_compact)):
         cruda = lineas_compact[idx].strip()
         if not cruda:
@@ -1558,7 +1561,8 @@ def sincronizar_desde_antigravity(
         if tipo_ev == "USER_INPUT" and fuente_ev == "USER_EXPLICIT":
             bruto = _leer_contenido_completo_antigravity(idx, d, lineas_full)
             limpio = director_chat.tachar(_limpiar_texto_antigravity(bruto))
-            if not limpio or es_eco_interno(limpio):
+            tras_eco = bool(limpio) and es_eco_interno(limpio)
+            if not limpio or tras_eco:
                 continue
             turnos.append({
                 "paso": paso,
@@ -1570,6 +1574,8 @@ def sincronizar_desde_antigravity(
                 "texto": limpio,
             })
         elif tipo_ev == "PLANNER_RESPONSE" and not d.get("tool_calls"):
+            if tras_eco:
+                continue
             bruto = _leer_contenido_completo_antigravity(idx, d, lineas_full)
             limpio = director_chat.tachar(bruto.strip())
             if not limpio or es_eco_interno(limpio):
@@ -1587,6 +1593,7 @@ def sincronizar_desde_antigravity(
 
     estado["antigravity_sync_chat_id"] = chat_id
     estado["antigravity_sync_linea"] = len(lineas_compact)
+    estado["antigravity_tras_eco"] = tras_eco
 
     if not turnos:
         estado["antigravity_sync_steps"] = pasos_lista[-300:]
