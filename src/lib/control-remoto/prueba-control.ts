@@ -1,7 +1,8 @@
 /**
  * PRU1126A · módulo puro de prueba de control entre neuronas (ORD1114P).
  *
- * Puro, sin `node:*`, sin importar `ejecutores`, `sesion` ni `niveles` salvo `import type { Args }`.
+ * Puro, sin `node:*`, sin red ni disco. Solo importa la lista cerrada de vías de BAN1130M y el tipo
+ * `Lana` de la matriz de enlaces; nada de `ejecutores`, `sesion` ni `niveles`.
  * Funciones de validación y generación de informes para la orden `prueba-control`.
  *
  * Validaciones:
@@ -9,9 +10,21 @@
  *   - duración: tope 120 000 ms, mínimo 10 000 ms
  *   - fuente: debe ser "auto", "proyeccion" o "malla"
  *   - si hay nivel, debe ser "controlar" o inferior
+ *   - via (CTL1201V): opcional, la misma lista cerrada que las órdenes de BAN1130M
  *
  * Exporta `rechazoPrueba` para la parte 2 y `finalizarPrueba` que no lanza.
+ *
+ * CTL1201V · carril forzado: con una `via` concreta, el vídeo, la entrada y las órdenes van SOLO
+ * por ese carril; si la pareja no lo tiene (matriz-enlaces.ts) la prueba termina en
+ * `carril-no-disponible` sin probar otro. La línea `prueba-fin` dice el carril REAL de cada flujo.
  */
+
+import { VIAS, esViaMalla, type ViaMalla } from "../banco-llamadas/ordenes-malla";
+import type { Lana } from "../malla/matriz-enlaces";
+
+/** Las mismas vías que las órdenes de BAN1130M: una sola lista cerrada en todo el código. */
+export const VIAS_PRUEBA: readonly ViaMalla[] = VIAS;
+export type ViaPrueba = ViaMalla;
 
 const RE_HUELLA = /^[0-9a-f]{64}$/;
 const RE_UUID_NEURONA = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -50,6 +63,8 @@ export interface ArgsPruebaControl {
     fuente: string;
     /** Nivel concedido: "ver" o "controlar" (fase 1). */
     nivel?: string;
+    /** (CTL1201V) Carril forzado, con la lista cerrada de BAN1130M. Ausente = "auto". */
+    via?: string;
 }
 
 export interface InformePruebaControl {
@@ -78,11 +93,13 @@ export function validarArgsPruebaControl(a: ArgsPruebaControl): ArgsPruebaContro
     if (typeof a.nivel !== "undefined") {
         if (!NIVELES_VALIDOS_FASE1.includes(a.nivel as any)) return null;
     }
+    if (typeof a.via !== "undefined" && !esViaMalla(a.via)) return null;
     return {
         destino: a.destino,
         duracionMs: a.duracionMs,
         fuente: a.fuente,
         nivel: a.nivel as string | undefined,
+        ...(typeof a.via === "string" ? { via: a.via } : {}),
     };
 }
 
@@ -117,4 +134,100 @@ export function finalizarPrueba(
         latenciaMs: estado.latenciaMs,
         retardoMs: estado.retardoMs,
     };
+}
+/* ══════════════════════════ CTL1201V · carril forzado ══════════════════════════ */
+
+const CARRIL_DE_VIA: Readonly<Record<string, Lana>> = {
+    "lan-tcp": "lan-tcp",
+    "ble-gatt": "ble-gatt",
+    "ble-l2cap": "ble-l2cap",
+    "wifi-direct": "wifi-direct",
+    "wifi-aware": "wifi-aware",
+};
+
+/** Carril directo de matriz-enlaces que pide una vía; null para auto/cuenta/rele (no son carriles de la matriz). Pura. */
+export function carrilDeVia(via: ViaMalla | undefined): Lana | null {
+    return via ? (CARRIL_DE_VIA[via] ?? null) : null;
+}
+
+/** ¿La pareja tiene el carril pedido? auto/cuenta/rele no los juzga la matriz. Pura. */
+export function carrilDisponibleEnPareja(via: ViaMalla | undefined, decision: { lanas: readonly { lana: Lana }[] }): boolean {
+    const carril = carrilDeVia(via);
+    if (!carril) return true;
+    return decision.lanas.some((d) => d.lana === carril);
+}
+
+/** Costura de disponibilidad a partir de la decisión de matriz-enlaces (para el ejecutor inyectado). Pura. */
+export function disponibilidadDesdePareja(decision: { lanas: readonly { lana: Lana }[] }): (via: ViaMalla) => boolean {
+    return (via) => carrilDisponibleEnPareja(via, decision);
+}
+
+/** Solo se cree una vía de la lista cerrada; lo raro se dice «auto», nunca se inventa. Pura. */
+export function viaReportada(x: unknown): ViaMalla {
+    return esViaMalla(x) ? x : "auto";
+}
+
+/** La costura: cada flujo dice por qué vía viajó de verdad (lista cerrada; lo raro se sanea a «auto»). */
+export interface MundoPruebaCarril {
+    carrilDisponible(via: ViaMalla): boolean;
+    video(via: ViaMalla): Promise<{ ok: boolean; via: string; cuadros: number; latenciaMs: number; motivo?: string }>;
+    entrada(via: ViaMalla): Promise<{ ok: boolean; via: string; motivo?: string }>;
+    ordenes(via: ViaMalla): Promise<{ ok: boolean; via: string; motivo?: string }>;
+}
+
+export interface ResultadoPruebaCarril {
+    ok: boolean;
+    motivo: string;
+    /** Carril PEDIDO (auto si no se forzó ninguno). */
+    viaPedida: ViaMalla;
+    /** Carriles REALES por los que viajó cada flujo; null si la prueba no llegó a abrirlos. */
+    viaVideo: ViaMalla | null;
+    viaEntrada: ViaMalla | null;
+    viaOrdenes: ViaMalla | null;
+    cuadros: number;
+    latenciaMs: number;
+    duracionMs: number;
+    fps: number;
+}
+
+/**
+ * Ejecuta la prueba con el transporte inyectado. Si se fuerza un carril directo y la pareja no lo
+ * tiene, termina en `carril-no-disponible` SIN abrir ningún flujo (no se prueba otro carril).
+ */
+export async function ejecutarPruebaCarril(
+    args: { via?: ViaMalla; duracionMs: number },
+    mundo: MundoPruebaCarril,
+): Promise<ResultadoPruebaCarril> {
+    const viaPedida = args.via ?? "auto";
+    const vacio: ResultadoPruebaCarril = { ok: false, motivo: "", viaPedida, viaVideo: null, viaEntrada: null, viaOrdenes: null, cuadros: 0, latenciaMs: 0, duracionMs: 0, fps: 0 };
+    if (viaPedida !== "auto" && !mundo.carrilDisponible(viaPedida)) return { ...vacio, motivo: "carril-no-disponible" };
+
+    const v = await mundo.video(viaPedida);
+    const e = await mundo.entrada(viaPedida);
+    const o = await mundo.ordenes(viaPedida);
+    const viaVideo = viaReportada(v.via);
+    const viaEntrada = viaReportada(e.via);
+    const viaOrdenes = viaReportada(o.via);
+    const duracionMs = Math.max(0, Math.round(args.duracionMs));
+    const fps = duracionMs > 0 ? Math.round((v.cuadros / (duracionMs / 1000)) * 10) / 10 : 0;
+    // Solo los carriles de la matriz se pueden exigir: auto/cuenta/rele no son carriles directos.
+    const forzadoDirecto = carrilDeVia(viaPedida) !== null;
+    const reales = [viaVideo, viaEntrada, viaOrdenes];
+    const motivo = forzadoDirecto && reales.some((x) => x !== viaPedida)
+        ? "carril-no-respetado"
+        : v.ok && e.ok && o.ok
+            ? "ok"
+            : v.motivo ?? e.motivo ?? o.motivo ?? "fallo";
+    return { ok: motivo === "ok", motivo, viaPedida, viaVideo, viaEntrada, viaOrdenes, cuadros: v.cuadros, latenciaMs: v.latenciaMs, duracionMs, fps };
+}
+
+/** Línea `prueba-fin` con el carril REAL de cada flujo y los cuadros por segundo. Pura. */
+export function lineaFinPruebaCarril(id: string, destino: string, durS: number, r: ResultadoPruebaCarril): string {
+    const estado = r.ok ? "ok" : "fallo";
+    const d8 = destino.slice(0, 8);
+    const dur = Math.max(0, Math.round(durS));
+    const v = r.viaVideo ?? "sin-determinar";
+    const e = r.viaEntrada ?? "sin-determinar";
+    const o = r.viaOrdenes ?? "sin-determinar";
+    return `prueba-fin id=${id} resultado=${estado} motivo=${r.motivo} destino=${d8} dur=${dur} via-pedida=${r.viaPedida} via-video=${v} via-entrada=${e} via-ordenes=${o} fps=${r.fps} cuadros=${r.cuadros} latencia=${r.latenciaMs}`;
 }
