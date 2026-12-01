@@ -7966,3 +7966,15 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `A75A97EDFb` — otra cosa: intento 1
 - `A202358BC` — otra cosa: intento 1
 - `A6F075A8A` — otra cosa: intento 1
+
+## 2026-12-01 13:21 · mg-oracle-1201-0524
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 2 tareas se fueron por lo mismo — no escribió nada (REAPLICAR-20261130-212057, MV1125Mb-d1b-d3). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261130-212057` — no escribió nada
+- `MV1125Mb-d1b-d3` — no escribió nada
