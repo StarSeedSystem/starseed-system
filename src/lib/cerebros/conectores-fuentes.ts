@@ -119,11 +119,11 @@ export async function leerFuentesConectores(brainId: string | null): Promise<{
     const baseUrl = typeof window !== 'undefined'
       ? (window.location.origin || 'https://starseed-os.vercel.app')
       : 'https://starseed-os.vercel.app';
-    const fetchUrl = typeof window !== 'undefined' && window.fetch
+    const fetchUrl = typeof window !== 'undefined'
       ? `${baseUrl}/api/cerebro/manifiesto-cuenta`
       : '/api/cerebro/manifiesto-cuenta';
 
-    let respuesta;
+    let respuesta: Response | { ok: false };
     try {
       respuesta = await window.fetch(fetchUrl);
     } catch {
