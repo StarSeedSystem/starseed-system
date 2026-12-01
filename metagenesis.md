@@ -1031,6 +1031,14 @@ Peticiones pendiente), la Maggabox (nodo Linux) y las neuronas MaggaBook, Maggab
 MetaGenesis y de Astraura debe mostrar qué medios, neuronas y nodos sostienen su canal, sus capacidades y por qué
 antena, capa o medio viaja cada sincronización (encargo CAN1201M). Un medio nuevo se registra aquí y en el registro.
 
+## 🧭 MetaGenesis lo sabe todo, siempre, desde cualquier medio (Maggasukha, 30-11)
+
+MetaGenesis guarda y sirve en tiempo real el historial y el estado de todo el workflow: servidores, nodos y neuronas
+(almacenamiento y procesamiento), medios de cada canal de producción, contextos y memorias de todos los proyectos,
+permisos y accesos de cada medio y aparato (sin valores secretos) y lo aprendido de cada versión de prueba y de
+producción. Ningún proyecto depende solo de la Mac: copias comprobadas en GitHub, la Maggabox, Google Drive y el A1,
+mantenidas solas. Encargos: EST1201V (estado vivo), RES1201C (copias de proyectos), ALM1201G (almacenamiento).
+
 ## 🛰️ Dirección de la semana 01-12 → 05-12: Antigravity al mando, Claude solo supervisa
 
 Hasta el sábado 05-12 a las 4:00 (reinicio del crédito de Claude) el Director presidente lo llevan los agentes de
