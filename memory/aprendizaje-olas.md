@@ -7966,3 +7966,12 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `A75A97EDFb` — otra cosa: intento 1
 - `A202358BC` — otra cosa: intento 1
 - `A6F075A8A` — otra cosa: intento 1
+
+## 2026-12-01 19:50 · mg-oracle-1201-1249
+
+**Lo que se pidió.** pruebas del puente en rojo
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `MGP1201-2DBC9D` — no escribió nada
