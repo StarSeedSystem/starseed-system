@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { Loader2, Zap, Server, Microchip, User, MessageCircle, AlertTriangle } from "lucide-react";
+import { Loader2, Zap, Server, Microchip, User, MessageCircle, AlertTriangle, Database } from "lucide-react";
 import { leerFuentesConectores, leerJsonLocal, claveConectores, type ConectorCerebro, type TipoConector, type EstadoConector } from "@/lib/cerebros/conectores-fuentes";
 import { pushPreferences } from "@/lib/settings-sync";
 
@@ -91,6 +91,7 @@ export default function ConectoresPanel({ brainId, brainName }: ConectoresPanelP
     mcp: [],
     "cuenta-externa": [],
     canal: [],
+    "cerebro-cuenta": [],
   };
 
   for (const fuente of fuentes) {
@@ -103,6 +104,7 @@ export default function ConectoresPanel({ brainId, brainName }: ConectoresPanelP
     mcp: Microchip,
     "cuenta-externa": User,
     canal: MessageCircle,
+    "cerebro-cuenta": Database,
   };
 
   return (

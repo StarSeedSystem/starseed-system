@@ -207,7 +207,7 @@ describe("leerFuentesConectores", () => {
     beforeEach(() => {
       // Mock all other sources to return empty
       mockedListConnectors.mockReturnValue([]);
-      mockedLoadIntegrationConfig.mockResolvedValue(null);
+      mockedLoadIntegrationConfig.mockResolvedValue(null as any);
       mockedLoadAbilities.mockResolvedValue([]);
       mockedUseRealtimeRows.mockReturnValue({ rows: [], reload: vi.fn(), loading: false });
       // Mock fetch for /api/externos/vinculos
@@ -270,8 +270,9 @@ describe("leerFuentesConectores", () => {
       // Each source should have copia info with medio
       for (const fuente of fuentesCerebroCuenta) {
         expect(fuente.copias).toBeDefined();
-        expect(Array.isArray(fuente.copias)).toBe(true);
-        for (const copia of fuente.copias) {
+        const copias = fuente.copias ?? [];
+        expect(Array.isArray(copias)).toBe(true);
+        for (const copia of copias) {
           expect(copia.medio).toBeDefined();
           expect(typeof copia.medio).toBe('string');
           expect(copia.medio.length).toBeGreaterThan(0);
