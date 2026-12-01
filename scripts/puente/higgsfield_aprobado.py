@@ -8,6 +8,10 @@ mensual de la cuenta (`cuenta.json` → `creditos_mes`, mes natural, aviso al 80
 al 100 %). El gasto real se cruza con `account transactions` y manda Higgsfield.
 Con `lanzar`, `hay_cli`, `hay_sesion`, `transacciones` y datos falsos se prueba sin red.
 Nunca reintenta: una llamada y se registra el gasto en gasto.jsonl.
+Propuestas de tipo «gpu» (Blender profesional u otro trabajo pesado): solo se aprueban y
+ejecutan con GPU, número, motivo, horas máximas, precio por hora cotizado, tope de créditos y
+por qué no basta Blender gratis en la Mac, el A1 o la Maggabox; `debe_parar_gpu` da la parada
+automática al llegar a las horas o al tope. Ningún agente alquila: solo propone.
 """
 from __future__ import annotations
 import hashlib, json, os, shlex, shutil, subprocess
@@ -26,8 +30,53 @@ def hash_comando(comando):
     crudo = json.dumps(_argv(comando), ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(crudo.encode("utf-8")).hexdigest()
 
+def _num(valor, defecto=0.0):
+    try: return float(valor)
+    except (TypeError, ValueError): return defecto
+
+def coste_gpu(propuesta):
+    """Créditos cotizados de la GPU: precio/hora × horas máximas × número de GPU."""
+    horas = _num(propuesta.get("horas_maximas"))
+    precio = _num(propuesta.get("precio_hora_cotizado"))
+    numero = max(1, int(_num(propuesta.get("numero"), 1)))
+    return round(horas * precio * numero, 4)
+
+def _justifica_local(texto):
+    """La propuesta explica por qué no basta Blender gratis en la Mac, el A1 o la Maggabox."""
+    t = str(texto or "").strip().lower()
+    if len(t) < 20 or "blender" not in t: return False
+    return sum(1 for nodo in ("mac", "a1", "maggabox") if nodo in t) >= 2
+
+def validar_gpu(propuesta):
+    """(ok, motivo): GPU con número, motivo, horas, precio cotizado, tope y justificación
+    local; el coste cotizado no puede superar el tope de créditos."""
+    fallos = []
+    if str(propuesta.get("tipo") or "") != "gpu": fallos.append("el tipo no es «gpu»")
+    if not str(propuesta.get("gpu") or "").strip(): fallos.append("falta la GPU (modelo)")
+    if _num(propuesta.get("numero")) < 1: fallos.append("el número de GPU debe ser al menos 1")
+    if not str(propuesta.get("motivo") or "").strip(): fallos.append("falta el motivo")
+    if _num(propuesta.get("horas_maximas")) <= 0: fallos.append("faltan las horas máximas")
+    if _num(propuesta.get("precio_hora_cotizado")) <= 0: fallos.append("falta el precio por hora cotizado (gpu_job_quote)")
+    if _num(propuesta.get("tope_creditos")) <= 0: fallos.append("falta el tope de créditos")
+    if not _justifica_local(propuesta.get("justificacion_local")):
+        fallos.append("falta por qué no basta Blender gratis en la Mac, el A1 o la Maggabox")
+    if not fallos and coste_gpu(propuesta) > _num(propuesta.get("tope_creditos")):
+        fallos.append("el coste cotizado (%.2f) supera el tope de créditos (%.2f)"
+                      % (coste_gpu(propuesta), _num(propuesta.get("tope_creditos"))))
+    return (not fallos), "; ".join(fallos)
+
+def debe_parar_gpu(propuesta, horas_transcurridas=0.0, creditos_gastados=0.0):
+    """(parar, motivo): parada automática al llegar a las horas máximas o al tope de créditos."""
+    horas, tope = _num(propuesta.get("horas_maximas")), _num(propuesta.get("tope_creditos"))
+    if _num(horas_transcurridas) >= horas: return True, "se alcanzaron las %.2f horas máximas" % horas
+    if _num(creditos_gastados) >= tope: return True, "se alcanzó el tope de %.2f créditos" % tope
+    return False, ""
+
 def aprobar(propuesta, por, ahora=None, aprobada=True, motivo=""):
     """Guarda el sha256 del comando, quién aprueba y cuándo."""
+    if aprobada and str(propuesta.get("tipo") or "") == "gpu":
+        ok, fallos = validar_gpu(propuesta)
+        if not ok: raise ValueError("propuesta de GPU inválida: %s" % fallos)
     return {"id": str(propuesta.get("id") or ""), "proyecto": propuesta.get("proyecto"),
             "estado": "aprobada" if aprobada else "rechazada",
             "sha256": hash_comando(propuesta.get("comando")), "por": str(por or "").strip(),
@@ -84,9 +133,10 @@ def puede_ejecutar(propuesta, aprobacion, gastos, limite, limite_mes=None, ahora
     """Solo con aprobación completa, hash intacto y presupuesto de proyecto y de mes disponible."""
     ok, motivo = _aprobacion(propuesta, aprobacion)
     if not ok: return False, motivo, ""
-    ok, motivo, aviso = presupuesto(propuesta.get("proyecto"), gastos, limite, propuesta.get("creditos_estimados"))
+    estimado = coste_gpu(propuesta) if str(propuesta.get("tipo") or "") == "gpu" else propuesta.get("creditos_estimados")
+    ok, motivo, aviso = presupuesto(propuesta.get("proyecto"), gastos, limite, estimado)
     if not ok: return ok, motivo, aviso
-    okm, motivom, avisom = presupuesto_mes(gastos, limite_mes, propuesta.get("creditos_estimados"), ahora, usado_mes_real)
+    okm, motivom, avisom = presupuesto_mes(gastos, limite_mes, estimado, ahora, usado_mes_real)
     if not okm: return okm, motivom, avisom
     return True, "", aviso or avisom
 
@@ -136,7 +186,8 @@ def _creditos(resultado, propuesta):
         for clave in ("credits", "creditos"):
             if isinstance(dato, dict) and clave in dato: return float(dato[clave])
     except (TypeError, ValueError): pass
-    try: return float(propuesta.get("creditos_estimados") or 0)
+    estimado = coste_gpu(propuesta) if str(propuesta.get("tipo") or "") == "gpu" else propuesta.get("creditos_estimados")
+    try: return float(estimado or 0)
     except (TypeError, ValueError): return 0.0
 
 def _lanzar(argv, entorno=None):
@@ -226,6 +277,12 @@ def ejecutar(pid, *, propuestas=None, aprobaciones=None, gastos=None, limites=No
     if isinstance(propuestas, dict): propuestas = propuestas.get("propuestas") or []
     propuesta = next((p for p in propuestas if str(p.get("id")) == str(pid)), None)
     if propuesta is None: return {"ok": False, "motivo": "no existe la propuesta %s" % pid, "reintentado": False}
+    es_gpu = str(propuesta.get("tipo") or "") == "gpu"
+    if es_gpu:
+        ok_gpu, motivo_gpu = validar_gpu(propuesta)
+        if not ok_gpu:
+            return {"ok": False, "motivo": "propuesta de GPU inválida: %s" % motivo_gpu, "reintentado": False}
+    estimado = coste_gpu(propuesta) if es_gpu else propuesta.get("creditos_estimados")
     if aprobaciones is None: aprobaciones = _leer(base, "aprobaciones.json", {})
     gastos = _gastos(base) if gastos is None else gastos
     limites = _leer(base, "presupuestos.json", {}) if limites is None else limites
@@ -233,7 +290,7 @@ def ejecutar(pid, *, propuestas=None, aprobaciones=None, gastos=None, limites=No
     ok, motivo = _aprobacion(propuesta, (aprobaciones or {}).get(str(pid)))
     if not ok: return {"ok": False, "motivo": motivo, "reintentado": False}
     proyecto = propuesta.get("proyecto")
-    ok, motivo, aviso = presupuesto(proyecto, gastos, _limite(limites, proyecto), propuesta.get("creditos_estimados"))
+    ok, motivo, aviso = presupuesto(proyecto, gastos, _limite(limites, proyecto), estimado)
     if not ok: return {"ok": False, "motivo": motivo, "reintentado": False}
     if not (hay_cli or shutil.which)("higgsfield"):
         return {"ok": False, "motivo": "el CLI higgsfield no está instalado", "aviso": aviso, "reintentado": False}
@@ -245,7 +302,7 @@ def ejecutar(pid, *, propuestas=None, aprobaciones=None, gastos=None, limites=No
     datos.update(datos_sesion or {})
     real, aviso_real = _real(gastos, transacciones, lanzar, momento)
     aviso = " · ".join(x for x in (aviso, aviso_real) if x)
-    okm, motivom, avisom = presupuesto_mes(gastos, _limite_mes(datos), propuesta.get("creditos_estimados"), momento, real)
+    okm, motivom, avisom = presupuesto_mes(gastos, _limite_mes(datos), estimado, momento, real)
     aviso = " · ".join(x for x in (aviso, avisom) if x)
     if not okm: return {"ok": False, "motivo": motivom, "aviso": aviso, "reintentado": False}
     envio = dict(entorno or {})
