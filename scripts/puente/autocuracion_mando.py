@@ -116,6 +116,10 @@ LIMPIABLES = ("npm-cache", "playwright", "drivefs-logs", "olas-logs", "node-cach
 #: La caché de builds de Next: solo en disco crítico.
 LIMPIABLES_CRITICO = ("next-cache",)
 
+#: Umbral de espacio libre para limpieza urgente (DIR1201A)
+GB_LIBRE_URGENTE = 3.0
+GB_LIBRE_AVISO = 10.0
+
 #: Pasos de una publicación en los que Genesis se para o se reinicia a propósito.
 PASOS_QUE_LO_PARAN = ("build", "push", "verificar")
 
