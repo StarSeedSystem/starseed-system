@@ -766,6 +766,14 @@ def _correr_en(cwd, orden, timeout, memoria=None):
     env = publicar.entorno()
     if memoria:
         env = dict(env, NODE_OPTIONS=memoria)
+    # SEG1130G: ninguna prueba que se corra aquí puede tocar GitHub.
+    sin_red = None
+    try:
+        import sin_red_en_pruebas as SIN_RED
+        env = SIN_RED.entorno_sin_red(env)
+        sin_red = SIN_RED
+    except Exception:
+        pass
     try:
         # TMP1113B: raíz temporal propia por orden de pruebas, quitada al acabar.
         r = RAIZ_PRUEBAS.correr_con_raiz(orden, env=env, cwd=cwd, capture_output=True, text=True, timeout=timeout)
@@ -774,6 +782,12 @@ def _correr_en(cwd, orden, timeout, memoria=None):
         return 124, "se pasó de %d s sin terminar" % timeout
     except Exception as e:  # noqa: BLE001
         return 1, "%s: %s" % (type(e).__name__, e)
+    finally:
+        try:
+            if sin_red is not None:
+                sin_red.limpiar_entorno_sin_red(env)
+        except Exception:
+            pass
 
 
 def _git_en(cwd, args, timeout=120):

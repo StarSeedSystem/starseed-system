@@ -170,7 +170,10 @@ class PruebasNoEnsucianElChatReal(unittest.TestCase):
         # `medidor_http_json.py` importa unittest.mock en producción: no puede callar el chat.
         import unittest.signals as senales
 
-        with mock.patch.dict(dc.sys.modules), \
+        # (SEG1130G) La puerta pasa STARSEED_EN_PRUEBAS=1 al hijo; aquí se prueba la detección por
+        # los módulos cargados, así que se apaga esa señal explícita para no taparla.
+        with mock.patch.dict(os.environ, {"STARSEED_EN_PRUEBAS": "0"}), \
+                mock.patch.dict(dc.sys.modules), \
                 mock.patch.object(senales, "_results", {}), \
                 mock.patch.object(dc.sys, "argv", ["/Users/alex/.local/bin/servicio.py"]):
             dc.sys.modules.pop("pytest", None)

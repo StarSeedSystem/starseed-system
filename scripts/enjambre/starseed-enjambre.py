@@ -2654,6 +2654,11 @@ def entorno_hijo(extra=None):
     e.update(extra or {})
     e = _entorno_node.sanear_env(e)
     e["PATH"] = ":".join(RUTAS_BIN) + ":" + e.get("PATH", "")
+    # (SEG1130G) El entorno de pruebas sin red trae un `gh`/`git` falsos para que ninguna prueba
+    # toque GitHub: su carpeta tiene que ir DELANTE de RUTAS_BIN (que en la Mac trae /opt/homebrew/bin,
+    # con un gh de verdad que, si no, taparía al falso).
+    if e.get("_SIN_RED_BIN_DIR"):
+        e["PATH"] = e["_SIN_RED_BIN_DIR"] + ":" + e["PATH"]
     # Claves para opencode y revisores: salen de .env.local / ~/.hermes/.env /
     # ~/.starseed/env, nunca del repo ni de los logs.
     #
@@ -2679,7 +2684,29 @@ def entorno_hijo(extra=None):
     return e
 
 
-# CLAVE_GIT_NO_PUSH: (0711, 2026-11-07) Un worktree comparte las referencias con el main vivo:
+def _entorno_pruebas_sin_red(base=None):
+    """(SEG1130G) Env para correr CUALQUIER prueba de la tarea sin que salga a la red.
+
+    Devuelve (env, modulo). `modulo` es `sin_red_en_pruebas` para poder limpiar las carpetas
+    temporales, o None si no está disponible (ahí se devuelve `base`/`entorno_hijo()` tal cual:
+    la puerta sigue funcionando como antes). Lo que hace el módulo: GH_TOKEN y GITHUB_TOKEN
+    vacíos, GH_CONFIG_DIR vacío, PATH con un `gh` falso que falla con su frase, y un `git` que
+    bloquea `push` pero deja pasar los demás comandos.
+    """
+    try:
+        import sin_red_en_pruebas as SIN_RED
+        return SIN_RED.entorno_sin_red(base if base is not None else entorno_hijo()), SIN_RED
+    except Exception:
+        return (base if base is not None else entorno_hijo()), None
+
+
+def _limpiar_entorno_pruebas_sin_red(env, modulo):
+    """(SEG1130G) Borra las carpetas temporales del entorno de pruebas sin red."""
+    try:
+        if modulo is not None:
+            modulo.limpiar_entorno_sin_red(env)
+    except Exception:
+        pass
 # un `git push origin main` desde un agente publicaba main saltándose las puertas de la
 # autopublicación. Los vetos de bash de opencode se saltan con `bash -c`, `timeout` o `git -C`,
 # así que se corta por otro lado: git reescribe toda URL de GitHub (`insteadOf`) hacia un remoto
@@ -5404,13 +5431,25 @@ def vitest(cwd, log):
         ]
         if not candidatos or not shutil.which("pytest"):
             return 0, "sin tests de pytest en este repo"
+        # SEG1130G: entorno sin red para las pruebas
+        try:
+            import sin_red_en_pruebas as SIN_RED
+            env_base = env_tsc()
+            env = SIN_RED.entorno_sin_red(env_base)
+        except Exception:
+            env = env_tsc()
         with SEM_PESADO, cerrojo("pesado"):
             rc, out = sh(
                 ["python3", "-m", "pytest", "-q", "-x"] + candidatos,
                 cwd=cwd,
                 timeout=600,
+                env=env,
                 log=log,
             )
+        try:
+            SIN_RED.limpiar_entorno_sin_red(env)
+        except Exception:
+            pass
         return rc, out
     # (2026-09-16) La puerta corría SOLO `src/lib/__tests__`: 87 archivos de 164.
     # PS8 integró `src/lib/network/culture-discovery.test.ts` en rojo y esa prueba
@@ -5418,12 +5457,19 @@ def vitest(cwd, log):
     # una tarea pasa también por las pruebas que ella misma toca.
     tocados = _tocados_por_la_tarea(cwd, log)
     orden = _orden_de_vitest(cwd, tocados)
+    # SEG1130G: entorno sin red para las pruebas
+    try:
+        import sin_red_en_pruebas as SIN_RED
+        env_base = env_tsc()
+        env = SIN_RED.entorno_sin_red(env_base)
+    except Exception:
+        env = env_tsc()
     with SEM_PESADO, cerrojo("pesado"):
         rc, out = sh(
             orden,
             cwd=cwd,
             timeout=600,
-            env=env_tsc(),
+            env=env,
             log=log,
         )
         # (SUP0411C) Sin terminar no es rojo: el verde de GitHub de este mismo árbol, si lo hay; si no, se
@@ -5431,6 +5477,10 @@ def vitest(cwd, log):
         if vitest_sin_terminar(rc, out):
             con_github = _vitest_con_github(cwd, tocados, log)
             if con_github is None or vitest_sin_terminar(*con_github):
+                try:
+                    SIN_RED.limpiar_entorno_sin_red(env)
+                except Exception:
+                    pass
                 return rc, out
             rc, out = con_github
         # (2026-09-07, Ola 271, P9C) Si la ola tocó scripts del enjambre, sus tests de
@@ -5448,6 +5498,10 @@ def vitest(cwd, log):
         # Las pruebas del puente son `unittest`, no pytest: así las corre `publicar.py`.
         toca_puente = any(r.startswith("scripts/puente/") for r in tocados)
         if not toca_enjambre and not toca_puente:
+            try:
+                SIN_RED.limpiar_entorno_sin_red(env)
+            except Exception:
+                pass
             return rc, out
         salidas, rc_extra = [], 0
         if toca_puente:
@@ -5465,6 +5519,7 @@ def vitest(cwd, log):
                 ],
                 cwd=cwd,
                 timeout=600,
+                env=env,
                 log=log,
             )
             rc_extra = rc_extra or rcp
@@ -5479,10 +5534,15 @@ def vitest(cwd, log):
                     ["python3", "-m", "pytest", "-q", "scripts/enjambre/"],
                     cwd=cwd,
                     timeout=600,
+                    env=env,
                     log=log,
                 )
                 rc_extra = rc_extra or rce
                 salidas.append("[puerta enjambre]\n" + (oute or ""))
+        try:
+            SIN_RED.limpiar_entorno_sin_red(env)
+        except Exception:
+            pass
         return rc or rc_extra, (out or "") + "\n" + "\n".join(salidas)
 
 
@@ -5795,27 +5855,33 @@ def _puerta_python(wt, tid=None, log=None):
     python_bin = shutil.which("python3") or "python3"
     ordenes = _ordenes_puerta_python(wt, py_tocados, python_bin)
     sin_pytest = any(_usa_pytest(o) for o, _ in ordenes) and not _hay_pytest(python_bin)
+    # (SEG1130G) Las pruebas de Python de la tarea corren SIN red: gh/vitest/pytest no deben
+    # poder lanzar una compilación ni tocar GitHub. Mismo entorno que la puerta de vitest.
+    env_pruebas, sin_red = _entorno_pruebas_sin_red(entorno_hijo())
 
-    for orden, plazo in ordenes:
-        if sin_pytest and _usa_pytest(orden):
-            resultados.append((1, _nota_sin_pytest(orden)))
-            continue
-        try:
-            rc, out = sh(orden, cwd=wt, timeout=plazo, log=log)
-            rc, out = _juzgar_pasada_python(orden, plazo, rc, out or "")
-            resultados.append((rc, out or ""))
-        except Exception as e:
-            msg = "puerta python no se pudo lanzar (%s): %s" % (" ".join(map(str, orden))[:80], e)
+    try:
+        for orden, plazo in ordenes:
+            if sin_pytest and _usa_pytest(orden):
+                resultados.append((1, _nota_sin_pytest(orden)))
+                continue
             try:
-                evento("aviso", tid or "", msg)
-            except Exception:
-                pass
-            if log:
+                rc, out = sh(orden, cwd=wt, timeout=plazo, env=env_pruebas, log=log)
+                rc, out = _juzgar_pasada_python(orden, plazo, rc, out or "")
+                resultados.append((rc, out or ""))
+            except Exception as e:
+                msg = "puerta python no se pudo lanzar (%s): %s" % (" ".join(map(str, orden))[:80], e)
                 try:
-                    log(msg)
+                    evento("aviso", tid or "", msg)
                 except Exception:
                     pass
-            return 0, msg
+                if log:
+                    try:
+                        log(msg)
+                    except Exception:
+                        pass
+                return 0, msg
+    finally:
+        _limpiar_entorno_pruebas_sin_red(env_pruebas, sin_red)
 
     rc_total = next((rc for rc, _ in resultados if rc != 0), 0)
     return rc_total, "\n".join(_orden_de_salidas(resultados))

@@ -611,6 +611,7 @@ class Medios(object):
         sin commit en scripts/puente, y probar el árbol vivo vetaba commits buenos por trabajo ajeno a
         medias. Como se prueba ESE sha, que main avance mientras tanto ya no invalida el resultado."""
         import publicar as PUB
+        import sin_red_en_pruebas as SIN_RED
         if self.git(["rev-parse", "HEAD"])[1] != sha:
             return None, "main cambió antes de empezar las pruebas"
         ronda = self.ronda_activa()          # (RON1112C) por si la ronda empezó entre la comprobación y aquí
@@ -621,12 +622,14 @@ class Medios(object):
         arbol = arbol_limpio(self.raiz, sha, lambda a, timeout=180: self.git(a, timeout=timeout), destino)
         if not arbol:
             return None, "no pude preparar un árbol limpio de %s para las pruebas" % sha[:8]
-        env = dict(PUB.entorno(), STARSEED_ROOT=arbol)
+        env_base = dict(PUB.entorno(), STARSEED_ROOT=arbol)
+        env = SIN_RED.entorno_sin_red(env_base)
         try:
             ok, detalle = correr_pruebas(
                 (("el unittest de scripts/puente", [py, "-m", "unittest", "discover", "-s", "scripts/puente", "-p", "test_*.py"]),
                  ("el pytest de scripts/enjambre", [py, "-m", "pytest", "scripts/enjambre", "-q"])), arbol, env)
         finally:
+            SIN_RED.limpiar_entorno_sin_red(env)
             quitar_arbol(self.raiz, arbol, lambda a, timeout=180: self.git(a, timeout=timeout))
         if ok is not True:
             return ok, detalle
