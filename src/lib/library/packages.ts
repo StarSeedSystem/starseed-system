@@ -2095,6 +2095,74 @@ const IA_TOOLS_PACKAGES: LibraryPackage[] = [
     author: "LangChain", sourceRepoId: "starseed-ia-tools", free: true,
     payload: { externalUrl: "https://github.com/langchain-ai/langserve", categoria: "produccion", estado: "archivado · solo referencia", licencia: "MIT", note: "Archivado; su README recomienda LangGraph Platform. Solo el patrón /invoke + /stream + /playground (§9)." },
   },
+  /* ══ HGF1129H · herramientas instalables en cualquier medio ══
+   * Higgsfield CLI y Blender se documentan con sus plataformas, sus métodos de
+   * instalación y sus datos de verificación. En el navegador la Biblioteca
+   * guarda y abre el enlace oficial (no finge ejecutar un binario); el
+   * instalador por nodo es scripts/puente/instalar_higgsfield.py. */
+  {
+    id: "iatool-higgsfield-cli", kind: "tool", name: "Higgsfield CLI",
+    description:
+      "CLI oficial de Higgsfield (github.com/higgsfield-ai/cli, paquete npm @higgsfield/cli 1.2.2) para producir vídeo con la cuenta de producción @maggasukha desde cualquier nodo. Corre en macOS, Linux y Windows, x64 y arm64: se instala con npm o con el binario oficial hf_<versión>_<os>_<arch>.tar.gz, cuyo sha256 se toma de checksums.json del paquete npm. Después se instala la guardia (~/.local/bin/higgsfield), se inicia sesión con higgsfield auth login (navegador; en un nodo remoto, túnel al puerto 8765) y se elige el workspace con higgsfield workspace set. La sesión vive en ~/.config/higgsfield de cada nodo: no se copia entre nodos ni se guarda en el repo. Gastar créditos requiere la aprobación de Maggasukha.",
+    icon: "Terminal",
+    tags: ["produccion", "video", "higgsfield", "cli", "nodos", "instalable"], version: "1.2.2",
+    author: "Higgsfield", sourceRepoId: "starseed-ia-tools", free: true, featured: true,
+    payload: {
+      externalUrl: "https://github.com/higgsfield-ai/cli",
+      githubRepo: "higgsfield-ai/cli",
+      npm: "@higgsfield/cli",
+      categoria: "produccion",
+      cuenta: "cuenta de producción @maggasukha (Plus, 1000 créditos al mes)",
+      plataformas: [
+        { os: "macos", arch: "x64", metodo: "npm o binario", binario: "hf_1.2.2_macos_x64.tar.gz" },
+        { os: "macos", arch: "arm64", metodo: "npm o binario", binario: "hf_1.2.2_macos_arm64.tar.gz" },
+        { os: "linux", arch: "x64", metodo: "npm o binario", binario: "hf_1.2.2_linux_x64.tar.gz" },
+        { os: "linux", arch: "arm64", metodo: "npm o binario", binario: "hf_1.2.2_linux_arm64.tar.gz" },
+        { os: "windows", arch: "x64", metodo: "npm o binario", binario: "hf_1.2.2_windows_x64.tar.gz" },
+        { os: "windows", arch: "arm64", metodo: "npm o binario", binario: "hf_1.2.2_windows_arm64.tar.gz" },
+      ],
+      instalacion: {
+        npm: "npm install -g @higgsfield/cli@1.2.2",
+        binario: "descarga hf_<versión>_<os>_<arch>.tar.gz y descomprímelo sin sudo en ~/.local/bin",
+        checksums: "toma el sha256 de checksums.json del paquete npm @higgsfield/cli@1.2.2 y compruébalo antes de instalar",
+      },
+      guardia: "instala deploy/nodo/higgsfield-guardia.sh como ~/.local/bin/higgsfield; el binario real queda en ~/.local/bin/higgsfield.real",
+      auth: "higgsfield auth login (abre el navegador; en un nodo remoto, túnel SSH al puerto 8765 → ssh -L 8765:127.0.0.1:8765 <nodo>)",
+      workspace: "higgsfield workspace set (elige el workspace de producción)",
+      instaladorNodo: "scripts/puente/instalar_higgsfield.py",
+      aviso: "Gastar créditos requiere la aprobación de Maggasukha por pieza o por presupuesto; la guardia exige HIGGSFIELD_APROBACION con el sha256 de la orden exacta.",
+    },
+  },
+  {
+    id: "iatool-blender", kind: "tool", name: "Blender",
+    description:
+      "Suite 3D libre y gratuita de la Blender Foundation (GPL-3.0-or-later): modelado, materiales, animación y render (Workbench, Cycles, EEVEE), exportación a GLB y render por lotes sin pantalla. Para el flujo profesional de StarSeed se usa primero en local —Mac con Metal, Linux x64 y arm64, Windows x64 y arm64— como paso previo a Higgsfield; las GPU de alquiler solo con aprobación de Maggasukha. Materiales, HDRI, texturas y escenarios se toman de Poly Haven (CC0), con licencia y URL anotadas en el paquete de producción. Lo que creas con Blender es tuyo.",
+    icon: "Box",
+    tags: ["3d", "render", "blender", "polyhaven", "produccion", "instalable"], version: "5.2.3",
+    author: "Blender Foundation", sourceRepoId: "starseed-ia-tools", free: true, featured: true,
+    payload: {
+      externalUrl: "https://www.blender.org/download/",
+      upstream: "https://github.com/blender/blender",
+      licencia: "GPL-3.0-or-later (programa libre y gratuito; lo que creas es tuyo)",
+      categoria: "produccion",
+      plataformas: [
+        { os: "macos", arch: "x64", metodo: "instalador oficial o brew install --cask blender" },
+        { os: "macos", arch: "arm64", metodo: "instalador oficial o brew install --cask blender" },
+        { os: "linux", arch: "x64", metodo: "paquete de la distro o tarball oficial" },
+        { os: "linux", arch: "arm64", metodo: "paquete de la distro" },
+        { os: "windows", arch: "x64", metodo: "instalador oficial o tarball" },
+        { os: "windows", arch: "arm64", metodo: "instalador oficial" },
+      ],
+      polyhavenUrl: "https://polyhaven.com",
+      polyhaven: {
+        url: "https://polyhaven.com",
+        licencia: "CC0-1.0",
+        uso: "texturas, HDRI, modelos y escenarios para las escenas de Blender",
+      },
+      instaladorNodo: "scripts/puente/instalar_blender_nodo.py",
+      note: "Blender local primero y gratis; las GPU de alquiler de Higgsfield solo con aprobación. La sonda por nodo registra versión, motores y GPU antes de repartir renders.",
+    },
+  },
 ];
 
 /** Repo builtin de Herramientas IA & Agentes (caja de herramientas de Aurora). */
