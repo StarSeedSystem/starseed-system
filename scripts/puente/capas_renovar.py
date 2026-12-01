@@ -142,6 +142,26 @@ def _repo_de(fuente: str) -> Optional[str]:
     return repo if repo.count("/") == 1 else None
 
 
+def normalizar_repo(valor: Optional[str]) -> Optional[str]:
+    """id de repo de Hugging Face en MINÚSCULAS, con o sin `https://huggingface.co/`.
+
+    Sirve para COMPARAR (no para pedir la API, que necesita las mayúsculas reales):
+    así «…-GGUF» del catálogo y «…-gguf» detectado son el mismo repo. Devuelve
+    None si no es un id `owner/name`.
+    """
+    if not isinstance(valor, str):
+        return None
+    texto = valor.strip()
+    for prefijo in ("https://huggingface.co/", "http://huggingface.co/"):
+        if texto.startswith(prefijo):
+            texto = texto[len(prefijo):]
+            break
+    texto = texto.split("?", 1)[0].split("#", 1)[0].strip("/")
+    if texto.count("/") != 1:
+        return None
+    return texto.lower()
+
+
 def verificar_capas(config: Dict, getter: Callable[[str], object] | None = None,
                     hoy: Optional[str] = None) -> Tuple[Dict, List[str]]:
     """Rellena `archivo`, `sha256` y `tamano_bytes` de cada capa «por-verificar»
@@ -212,9 +232,21 @@ def verificar_capas(config: Dict, getter: Callable[[str], object] | None = None,
     return (config_nueva, informe)
 
 
-def guardar_estado(estado: Dict) -> None:
-    ESTADO_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with ESTADO_PATH.open("w", encoding="utf-8") as f:
+def cargar_estado(ruta: Optional[Path] = None) -> Dict:
+    """Estado guardado del renovador; `{}` si no existe o no se puede leer."""
+    destino = ruta or ESTADO_PATH
+    try:
+        with Path(destino).open("r", encoding="utf-8") as f:
+            datos = json.load(f)
+        return datos if isinstance(datos, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def guardar_estado(estado: Dict, ruta: Optional[Path] = None) -> None:
+    destino = Path(ruta or ESTADO_PATH)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    with destino.open("w", encoding="utf-8") as f:
         json.dump(estado, f, ensure_ascii=False, indent=2)
 
 def fetch_json(url: str, getter: Callable[[str], object] | None = None) -> object:
@@ -249,6 +281,12 @@ def sha256_stream(url: str, dest: Path, getter: Callable[[str], bytes] | None = 
     return h.hexdigest()
 
 def detectar_nuevas(config: Dict, getter: Callable[[str], Dict] | None = None) -> List[Dict]:
+    """Repos de las familias oficiales que aún no están en el catálogo.
+
+    La comparación se hace con el id de repo en minúsculas y con o sin
+    `https://huggingface.co/` (`normalizar_repo`), así «…-GGUF» y «…-gguf» son
+    el mismo repo y no se anuncia como nueva una capa ya catalogada.
+    """
     import fnmatch
     familias = [
         ("Cactus-Compute", "needle*"),
@@ -256,7 +294,7 @@ def detectar_nuevas(config: Dict, getter: Callable[[str], Dict] | None = None) -
         ("microsoft", "BitNet*"),
         ("onnx-community", "*Bonsai*"),
     ]
-    existentes = {c["fuente_oficial"] for c in config.get("capas", [])}
+    existentes = {normalizar_repo(c.get("fuente_oficial")) for c in config.get("capas", [])}
     nuevas = []
     for autor, patron in familias:
         url = f"{HF_BASE}/models?author={autor}&limit=100"
@@ -267,24 +305,116 @@ def detectar_nuevas(config: Dict, getter: Callable[[str], Dict] | None = None) -
         except Exception:
             continue
         for m in modelos:
+            if not isinstance(m, dict):
+                continue
             repo = m.get("id")
-            if not repo or not fnmatch.fnmatch(repo, f"{autor}/{patron.lstrip('*')}*"):
-                # filtro simple por autor y patrón
-                if not repo.startswith(f"{autor}/"):
-                    continue
-                if patron != "*" and not fnmatch.fnmatch(repo.split("/",1)[1], patron):
-                    continue
+            if not isinstance(repo, str) or "/" not in repo:
+                continue
+            if repo.split("/", 1)[0].lower() != autor.lower():
+                continue
+            nombre = repo.split("/", 1)[1]
+            if patron != "*" and not fnmatch.fnmatch(nombre.lower(), patron.lower()):
+                continue
             fuente = f"https://huggingface.co/{repo}"
-            if fuente in existentes:
+            if normalizar_repo(fuente) in existentes:
                 continue
             # detalle
             try:
                 detalle = fetch_json(f"{HF_BASE}/models/{repo}", getter)
-                last = detalle.get("lastModified") or ""
+                last = detalle.get("lastModified") or "" if isinstance(detalle, dict) else ""
             except Exception:
                 last = ""
             nuevas.append({"repo": repo, "fuente_oficial": fuente, "lastModified": last, "estado": "en-banco"})
     return nuevas
+
+
+def novedades_reales(nuevas: List[Dict], estado: Dict, config: Dict) -> List[Dict]:
+    """Solo lo que NO estaba ya en el catálogo ni en el estado (comparación normalizada).
+
+    `estado` es el `capas-estado.json` (clave `vistas`: ids de repo ya anunciados).
+    No duplica dos detectadas con distinta caja.
+    """
+    vistas = {normalizar_repo(v) for v in (estado.get("vistas") or [])}
+    catalogo = {normalizar_repo(c.get("fuente_oficial")) for c in config.get("capas", [])}
+    salida: List[Dict] = []
+    ya: set = set()
+    for n in nuevas:
+        repo = n.get("repo") if isinstance(n, dict) else None
+        clave = normalizar_repo(repo) or (repo or "")
+        if clave in vistas or clave in catalogo or clave in ya:
+            continue
+        ya.add(clave)
+        salida.append(n)
+    return salida
+
+
+def _ram_min_gb(capa: Dict) -> float:
+    """RAM mínima de una capa en GB: `ram_minima_gb` si existe, si no `ram_min_mb`/1024."""
+    gb = capa.get("ram_minima_gb")
+    if isinstance(gb, (int, float)) and not isinstance(gb, bool):
+        return float(gb)
+    mb = capa.get("ram_min_mb")
+    if isinstance(mb, (int, float)) and not isinstance(mb, bool):
+        return float(mb) / 1024.0
+    return 0.0
+
+
+def leer_neuronas(ruta: Optional[Path] = None) -> List[Dict]:
+    """Fichas de neuronas conocidas (`~/.starseed/capacidades-nodos.json`); `[]` si no hay."""
+    destino = Path(ruta) if ruta else Path(os.path.expanduser("~/.starseed/capacidades-nodos.json"))
+    try:
+        with destino.open("r", encoding="utf-8") as f:
+            datos = json.load(f)
+    except (OSError, ValueError):
+        return []
+    nodos = datos.get("nodos") if isinstance(datos, dict) else None
+    return [n for n in nodos if isinstance(n, dict)] if isinstance(nodos, list) else []
+
+
+def proponer_medios(capas: List[Dict], nodos: List[Dict]) -> List[Dict]:
+    """PURA. En qué neuronas cabe cada capa según su RAM libre (sin descargar nada).
+
+    Devuelve `[{id, modelo, ram_min_gb, cabe_en:[{nodoId, medio, ram_libre_gb}], sin_sitio}]`.
+    """
+    propuestas: List[Dict] = []
+    for capa in capas:
+        minimo = _ram_min_gb(capa)
+        cabe: List[Dict] = []
+        for nodo in nodos:
+            mb = nodo.get("ramLibreMb")
+            libre_gb = round(float(mb) / 1024.0, 1) if isinstance(mb, (int, float)) and not isinstance(mb, bool) else 0.0
+            if libre_gb >= minimo:
+                cabe.append({"nodoId": nodo.get("nodoId", "?"), "medio": nodo.get("medio", "?"),
+                             "ram_libre_gb": libre_gb})
+        propuestas.append({"id": capa.get("id", "?"), "modelo": capa.get("modelo", ""),
+                           "ram_min_gb": minimo, "cabe_en": cabe, "sin_sitio": not cabe})
+    return propuestas
+
+
+def publicar_novedades(novedades: List[Dict], publicar: Callable[..., object] | None = None) -> str:
+    """Avisa en el canal principal SOLO las novedades reales. Inyectable en pruebas.
+
+    Devuelve «sin-novedades» · «avisado» · «sin-canal» · «fallo». Nunca lanza.
+    """
+    if not novedades:
+        return "sin-novedades"
+    lineas = [f"Capas Astraura · {len(novedades)} novedad(es) en Hugging Face:"]
+    for n in novedades:
+        repo = n.get("repo", "?")
+        fecha = n.get("lastModified") or "sin fecha"
+        lineas.append(f"  · {repo} ({fecha})")
+    texto = "\n".join(lineas)
+    if publicar is None:
+        try:
+            import director_chat
+            publicar = director_chat.publicar
+        except Exception:  # noqa: BLE001
+            return "sin-canal"
+    try:
+        publicar(texto, de="capas-renovar", rol="director", tipo="aviso")
+        return "avisado"
+    except Exception:  # noqa: BLE001
+        return "fallo"
 
 def descargar_espejo(config: Dict, ids: Optional[List[str]] = None,
                      getter: Callable[[str], bytes] | None = None) -> List[str]:
@@ -353,6 +483,26 @@ def volcar_json(obj, nivel: int = 0) -> str:
     return d(obj)
 
 
+def ejecutar_programado(config: Dict, estado: Dict, nuevas: List[Dict], nodos: List[Dict],
+                        publicar: Callable[..., object] | None = None,
+                        guardar: Callable[[Dict], object] | None = None) -> Dict:
+    """Una pasada programada (sin descargar pesos): avisa SOLO las novedades
+    reales en el canal principal, guarda el estado y propone en qué neuronas cabe
+    cada capa según su RAM libre. `publicar`/`guardar` se inyectan en pruebas.
+    """
+    novedades = novedades_reales(nuevas, estado, config)
+    aviso = publicar_novedades(novedades, publicar)
+    vistas = {normalizar_repo(v) for v in (estado.get("vistas") or [])}
+    vistas |= {normalizar_repo(n.get("repo")) for n in nuevas}
+    vistas.discard(None)
+    nuevo_estado = {"actualizado": datetime.utcnow().isoformat(),
+                    "vistas": sorted(v for v in vistas if v),
+                    "novedades": [n.get("repo") for n in novedades]}
+    (guardar or guardar_estado)(nuevo_estado)
+    return {"novedades": novedades, "aviso": aviso, "estado": nuevo_estado,
+            "propuestas": proponer_medios(config.get("capas", []), nodos)}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--descargar", action="store_true", help="copia al espejo los pesos verificados (GB)")
@@ -360,6 +510,8 @@ def main() -> None:
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--verificar", action="store_true")
     parser.add_argument("--escribir", action="store_true")
+    parser.add_argument("--programado", action="store_true",
+                        help="pasada automática: guarda estado, avisa novedades reales y propone medios por RAM")
     args = parser.parse_args()
 
     config = cargar_config()
@@ -378,6 +530,16 @@ def main() -> None:
     if args.descargar:
         for linea in descargar_espejo(config, args.capa):
             print(linea)
+        return
+
+    if args.programado:
+        estado = cargar_estado()
+        nuevas = detectar_nuevas(config)
+        res = ejecutar_programado(config, estado, nuevas, leer_neuronas())
+        print(f"programado: {len(res['novedades'])} novedad(es) · canal {res['aviso']}")
+        for p in res["propuestas"]:
+            cabe = ", ".join(n["nodoId"] for n in p["cabe_en"]) or "ninguna"
+            print(f"  {p['id']}: RAM ≥ {p['ram_min_gb']:g} GB → {cabe}")
         return
 
     nuevas = detectar_nuevas(config)

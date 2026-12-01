@@ -26,7 +26,8 @@ describe("catálogo JSON con las 9 capas de Colibri", () => {
     // 22 y no 24: las 2 entradas «oído» de antes ya quedaban fuera del esquema.
     // (2026-10-29, PUB1029D) 23: LNN1028H añadió a propósito `ollama-qwen3-embedding-0.6b` (LEANN).
     // (2026-10-30, CPZ1025J) 26: entraron al banco Ternary Bonsai 2 de 2B, 4B y 9B.
-    expect(catalogo.capas).toHaveLength(26);
+    // (2026-11-24, BON1201A) 28: entraron al banco Ternary Bonsai 2.5 27B (GGUF y MLX 2 bits).
+    expect(catalogo.capas).toHaveLength(28);
   });
 
   it("ninguna capa de Colibri es usable todavía", () => {
