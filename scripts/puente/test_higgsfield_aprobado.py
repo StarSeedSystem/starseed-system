@@ -162,6 +162,91 @@ def test_presupuesto_mensual_desde_cuenta_json_en_tmp():
                         ahora=AHORA, lanzar=lambda a: {"codigo": 0, "stdout": "{}", "stderr": ""})
         assert not r["ok"] and "mensual" in r["motivo"]
 
+GPU = {"id": "g1", "tipo": "gpu", "proyecto": "demo", "pieza": "render",
+       "gpu": "rtx-4090", "numero": 1, "horas_max": 4, "precio_hora_cotizado": 25.0,
+       "creditos_tope": 100, "motivo": "render pesado de Blender profesional",
+       "porque_no_basta_gratis": "la Mac de 8 GB no alcanza y la Maggabox no tiene GPU",
+       "comando": ["higgsfield", "gpu", "job", "start", "--gpu", "rtx-4090"]}
+
+def test_gpu_sin_justificacion_del_gratis_no_pasa():
+    ok, motivo = ha.validar_gpu(dict(GPU, porque_no_basta_gratis=""))
+    assert not ok and "gratis" in motivo
+
+def test_gpu_completa_pasa_y_cotiza_creditos_bajo_el_tope():
+    assert ha.validar_gpu(GPU) == (True, "")
+    assert ha.creditos_gpu(GPU) == 100.0
+    assert ha.creditos_gpu(dict(GPU, creditos_tope=80)) == 80.0
+    assert ha.creditos_gpu(dict(GPU, numero=2, creditos_tope=500)) == 200.0
+
+def test_gpu_tope_por_encima_de_lo_cotizado_no_pasa():
+    ok, motivo = ha.validar_gpu(dict(GPU, creditos_tope=500))
+    assert not ok and "cotizado" in motivo
+
+def test_gpu_sin_gpu_numero_horas_o_precio_no_pasa():
+    assert not ha.validar_gpu(dict(GPU, gpu=""))[0]
+    assert not ha.validar_gpu(dict(GPU, numero=0))[0]
+    assert not ha.validar_gpu(dict(GPU, horas_max=0))[0]
+    assert not ha.validar_gpu(dict(GPU, precio_hora_cotizado=0))[0]
+    assert not ha.validar_gpu(dict(GPU, motivo=""))[0]
+    assert not ha.validar_gpu(dict(GPU, tipo="video"))[0]
+
+def test_propuesta_gpu_se_construye_y_exige_la_justificacion():
+    p = ha.propuesta_gpu("g1", "demo", "render", "rtx-4090", 1, 4, 25.0, 100,
+                         "render pesado", "la Mac no alcanza", comando=GPU["comando"])
+    assert p["tipo"] == "gpu" and p["comando"] == GPU["comando"] and ha.validar_gpu(p)[0]
+    try:
+        ha.propuesta_gpu("g2", "demo", "render", "rtx-4090", 1, 4, 25.0, 100, "render", "")
+    except ValueError as error:
+        assert "gratis" in str(error)
+    else:
+        raise AssertionError("debería rechazar una GPU sin justificación")
+
+def test_gpu_para_al_llegar_a_las_horas_maximas():
+    assert ha.parada_gpu(GPU, 4, 10)[0] and "horas" in ha.parada_gpu(GPU, 4, 10)[1]
+    assert ha.parada_gpu(GPU, 5, 10)[0]
+    assert ha.parada_gpu(GPU, 2, 10) == (False, "", "")
+
+def test_gpu_para_al_llegar_al_tope_y_avisa_al_ochenta():
+    assert ha.parada_gpu(GPU, 1, 100)[0] and "tope" in ha.parada_gpu(GPU, 1, 100)[1]
+    parar, motivo, aviso = ha.parada_gpu(GPU, 1, 80)
+    assert not parar and "80" in aviso
+
+def _ejecutar_gpu(propuesta=None, **cambios):
+    propuesta = propuesta or GPU
+    datos = dict(propuestas=[propuesta],
+                 aprobaciones={str(propuesta["id"]): ha.aprobar(propuesta, "Maggasukha", ahora=AHORA)},
+                 gastos=[], limites={}, cuenta={"creditos_mes": 1000}, lanzar=_cli(),
+                 hay_cli=lambda _n: True, anotar=lambda _g: None, ahora=AHORA)
+    datos.update(cambios)
+    return ha.ejecutar(str(propuesta["id"]), **datos)  # type: ignore[arg-type]
+
+def test_ejecutar_gpu_no_alquila_sin_aprobacion():
+    r = _ejecutar_gpu(aprobaciones={})
+    assert not r["ok"] and "sin aprobación" in r["motivo"]
+
+def test_ejecutar_gpu_usa_el_tope_cotizado_para_el_presupuesto():
+    r = _ejecutar_gpu(limites={"demo": 50})
+    assert not r["ok"] and "presupuesto" in r["motivo"]
+
+def test_ejecutar_gpu_sin_orden_exacta_no_lanza():
+    r = _ejecutar_gpu(dict(GPU, comando=[]))
+    assert not r["ok"] and "orden exacta" in r["motivo"]
+
+def test_ejecutar_gpu_para_si_ya_se_consumieron_las_horas():
+    agotada = dict(GPU, horas_consumidas=4)
+    r = _ejecutar_gpu(agotada)
+    assert not r["ok"] and "horas" in r["motivo"]
+
+def test_ejecutar_gpu_para_si_ya_se_gasto_el_tope():
+    r = _ejecutar_gpu(gastos=[{"id": "g1", "proyecto": "demo", "creditos": 100, "cuando": AHORA_TXT}])
+    assert not r["ok"] and "tope" in r["motivo"]
+
+def test_ejecutar_gpu_con_aprobacion_una_vez_y_anota_tipo():
+    gastos = []
+    p = dict(GPU, creditos_tope=80)
+    r = _ejecutar_gpu(p, limites={"demo": 100}, anotar=gastos.append)
+    assert r["ok"] and gastos and gastos[0]["tipo"] == "gpu" and gastos[0]["id"] == "g1"
+
 if __name__ == "__main__":
     pruebas = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     fallos = 0
