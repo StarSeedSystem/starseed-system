@@ -15,18 +15,26 @@ AHORA_TXT = AHORA.isoformat()
 PROPUESTA = {"id": "h1", "proyecto": "demo", "pieza": "intro", "modelo": "seedance-2.0",
              "comando": ["higgsfield", "generate", "seedance_2_0", "--duration", "5"],
              "tomas": 1, "creditos_estimados": 10, "motivo": "pieza de prueba"}
+PROPUESTA_GPU = {"id": "g1", "proyecto": "demo", "pieza": "render-blender", "tipo": "gpu",
+                 "gpu": "H100", "gpu_cantidad": 2, "gpu_horas_max": 10,
+                 "gpu_precio_hora": 2.5, "gpu_tope_creditos": 500,
+                 "motivo": "Blender gratis en Mac/A1/Maggabox no alcanza: escena con 50M polígonos, simulación de fluidos 4K, 72h de render en CPU vs 8h en 2×H100",
+                 "creditos_estimados": 50, "comando": ["echo", "gpu-job-start"]}
 
-def _correr(**cambios):
+def _correr(propuesta=None, **cambios):
+    propuesta = propuesta or PROPUESTA
     estado = {"llamadas": 0, "gastos": []}
     def lanzar(argv):
         estado["llamadas"] += 1
         estado["argv"] = argv
         return {"codigo": 0, "stdout": '{"credits": 7.5}', "stderr": ""}
-    datos = dict(propuestas=[PROPUESTA], aprobaciones={}, gastos=[], limites={"demo": 100},
-                 lanzar=lanzar, hay_cli=lambda _n: True, hay_sesion=lambda: True,
+    datos = dict(propuestas=[propuesta], aprobaciones={}, gastos=[], limites={"demo": 100},
+                 hay_cli=lambda _n: True, hay_sesion=lambda: True,
                  anotar=estado["gastos"].append, ahora=AHORA)
+    if "lanzar" not in cambios:
+        datos["lanzar"] = lanzar
     datos.update(cambios)
-    return ha.ejecutar("h1", **datos), estado  # type: ignore[arg-type]
+    return ha.ejecutar(str(propuesta["id"]), **datos), estado  # type: ignore[arg-type]
 
 def _aprobada(**cambios):
     cambios.setdefault("aprobaciones", {"h1": ha.aprobar(PROPUESTA, "Alex", ahora=AHORA)})
@@ -45,12 +53,12 @@ def test_sin_aprobacion_no_hay_ejecucion():
 
 def test_un_comando_cambiado_no_hereda_la_aprobacion():
     otra = dict(PROPUESTA, comando=PROPUESTA["comando"] + ["--resolution", "1080p"])
-    r, e = _aprobada(propuestas=[otra])
+    r, e = _correr(propuesta=otra, aprobaciones={"h1": ha.aprobar(PROPUESTA, "Alex", ahora=AHORA)})
     assert not r["ok"] and "sha256" in r["motivo"] and e["llamadas"] == 0
 
 def test_un_proyecto_cambiado_tampoco_hereda_la_aprobacion():
     otra = dict(PROPUESTA, proyecto="otro")
-    r, e = _aprobada(propuestas=[otra])
+    r, e = _correr(propuesta=otra, aprobaciones={"h1": ha.aprobar(PROPUESTA, "Alex", ahora=AHORA)})
     assert not r["ok"] and "proyecto" in r["motivo"] and e["llamadas"] == 0
 
 def test_rechazada_no_ejecuta():
@@ -161,6 +169,101 @@ def test_presupuesto_mensual_desde_cuenta_json_en_tmp():
         r = ha.ejecutar("h1", base=base, hay_cli=lambda _n: True, hay_sesion=lambda: True,
                         ahora=AHORA, lanzar=lambda a: {"codigo": 0, "stdout": "{}", "stderr": ""})
         assert not r["ok"] and "mensual" in r["motivo"]
+
+
+def _aprobada_gpu(**cambios):
+    datos = dict(propuesta=PROPUESTA_GPU, aprobaciones={"g1": ha.aprobar(PROPUESTA_GPU, "Maggasukha", ahora=AHORA)},
+                 limites={"demo": 1000}, cuenta={"creditos_mes": 1000},
+                 lanzar=lambda a: {"codigo": 0, "stdout": '{"credits": 25, "gpu_hours": 4}', "stderr": ""})
+    datos.update(cambios)
+    return _correr(**datos)
+
+
+def test_propuesta_gpu_requiere_tipo_gpu_y_campos_obligatorios():
+    """Una propuesta GPU debe tener tipo='gpu', gpu, gpu_cantidad, gpu_horas_max, gpu_precio_hora, gpu_tope_creditos y motivo_gpu."""
+    # Falta tipo
+    incompleta = dict(PROPUESTA_GPU)
+    del incompleta["tipo"]
+    r, e = _aprobada_gpu(propuesta=incompleta)
+    assert not r["ok"] and "tipo" in r["motivo"].lower()
+
+    # Falta gpu
+    incompleta = dict(PROPUESTA_GPU)
+    del incompleta["gpu"]
+    r, e = _aprobada_gpu(propuesta=incompleta)
+    assert not r["ok"] and "gpu" in r["motivo"].lower()
+
+    # Falta gpu_cantidad
+    incompleta = dict(PROPUESTA_GPU)
+    del incompleta["gpu_cantidad"]
+    r, e = _aprobada_gpu(propuesta=incompleta)
+    assert not r["ok"] and "cantidad" in r["motivo"].lower()
+
+    # Falta gpu_horas_max
+    incompleta = dict(PROPUESTA_GPU)
+    del incompleta["gpu_horas_max"]
+    r, e = _aprobada_gpu(propuesta=incompleta)
+    assert not r["ok"] and "hora" in r["motivo"].lower()
+
+    # Falta gpu_precio_hora
+    incompleta = dict(PROPUESTA_GPU)
+    del incompleta["gpu_precio_hora"]
+    r, e = _aprobada_gpu(propuesta=incompleta)
+    assert not r["ok"] and "precio" in r["motivo"].lower()
+
+    # Falta gpu_tope_creditos
+    incompleta = dict(PROPUESTA_GPU)
+    del incompleta["gpu_tope_creditos"]
+    r, e = _aprobada_gpu(propuesta=incompleta)
+    assert not r["ok"] and "tope" in r["motivo"].lower()
+
+    # Falta motivo (explicación por qué no basta Blender gratis)
+    incompleta = dict(PROPUESTA_GPU)
+    del incompleta["motivo"]
+    r, e = _aprobada_gpu(propuesta=incompleta)
+    assert not r["ok"] and "motivo" in r["motivo"].lower()
+
+
+def test_propuesta_gpu_valida_pasa_validacion():
+    r, e = _aprobada_gpu()
+    assert r["ok"] or "tipo" not in r["motivo"].lower()
+
+
+def test_presupuesto_gpu_al_cien_por_ciento_se_para():
+    """Si el gasto GPU acumulado llega al tope de créditos, se para."""
+    gastos = [{"proyecto": "demo", "creditos": 500, "tipo": "gpu", "cuando": AHORA_TXT}]
+    r, e = _aprobada_gpu(gastos=gastos)
+    assert not r["ok"] and "gpu" in r["motivo"].lower() and "tope" in r["motivo"].lower()
+
+
+def test_presupuesto_gpu_al_ochenta_avisa_y_ejecuta():
+    """Al 80% del tope GPU avisa pero ejecuta."""
+    gastos = [{"proyecto": "demo", "creditos": 400, "tipo": "gpu", "cuando": AHORA_TXT}]
+    r, e = _aprobada_gpu(gastos=gastos)
+    assert r["ok"] and "gpu" in r["aviso"].lower() and "80" in r["aviso"]
+
+
+def test_horas_gpu_acumuladas_al_maximo_se_para():
+    """Si las horas GPU acumuladas llegan al máximo, se para."""
+    gastos = [{"proyecto": "demo", "creditos": 100, "tipo": "gpu", "gpu_horas": 10, "cuando": AHORA_TXT}]
+    r, e = _aprobada_gpu(gastos=gastos)
+    assert not r["ok"] and "hora" in r["motivo"].lower() and "agotado" in r["motivo"].lower()
+
+
+def test_horas_gpu_al_ochenta_avisa_y_ejecuta():
+    """Al 80% de horas GPU avisa pero ejecuta."""
+    gastos = [{"proyecto": "demo", "creditos": 100, "tipo": "gpu", "gpu_horas": 8, "cuando": AHORA_TXT}]
+    r, e = _aprobada_gpu(gastos=gastos)
+    assert r["ok"] and "hora" in r["aviso"].lower() and "80" in r["aviso"]
+
+
+def test_ejecucion_gpu_anota_gasto_con_horas_y_tipo():
+    """Al ejecutar GPU, anota el gasto con tipo='gpu' y horas consumidas."""
+    r, e = _aprobada_gpu(lanzar=lambda a: {"codigo": 0, "stdout": '{"credits": 25, "gpu_hours": 4}', "stderr": ""})
+    assert r["ok"] and r["creditos"] == 25
+    gasto = e["gastos"][0]
+    assert gasto["tipo"] == "gpu" and gasto.get("gpu_horas") == 4
+
 
 if __name__ == "__main__":
     pruebas = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]

@@ -18,6 +18,62 @@ DIR = os.path.join(RAIZ, "starseed_memory_root", "produccion", "higgsfield")
 UMBRAL_AVISO = 0.8
 MES_POR_DEFECTO = 1000.0
 
+CAMPOS_GPU_OBLIGATORIOS = ("tipo", "gpu", "gpu_cantidad", "gpu_horas_max", "gpu_precio_hora", "gpu_tope_creditos", "motivo")
+
+def _es_gpu(propuesta):
+    return str(propuesta.get("tipo") or "").lower() == "gpu"
+
+def _validar_gpu(propuesta):
+    """Valida que una propuesta GPU tenga todos los campos obligatorios."""
+    if not _es_gpu(propuesta):
+        return True, ""
+    for campo in CAMPOS_GPU_OBLIGATORIOS:
+        if propuesta.get(campo) in (None, "", 0):
+            return False, "propuesta GPU incompleta: falta %s" % campo
+    if str(propuesta.get("motivo") or "").strip() == "":
+        return False, "propuesta GPU incompleta: motivo vacío (debe explicar por qué no basta Blender gratis)"
+    try:
+        float(propuesta.get("gpu_precio_hora") or 0)
+        int(propuesta.get("gpu_cantidad") or 0)
+        float(propuesta.get("gpu_horas_max") or 0)
+        float(propuesta.get("gpu_tope_creditos") or 0)
+    except (TypeError, ValueError):
+        return False, "propuesta GPU: campos numéricos inválidos"
+    return True, ""
+
+def _suma_gpu(gastos, proyecto=None, campo="creditos"):
+    total = 0.0
+    for g in gastos or []:
+        if not isinstance(g, dict): continue
+        if str(g.get("tipo") or "").lower() != "gpu": continue
+        if proyecto is not None and str(g.get("proyecto")) != str(proyecto): continue
+        try: total += float(g.get(campo) or 0)
+        except (TypeError, ValueError): pass
+    return round(total, 4)
+
+def presupuesto_gpu(proyecto, gastos, tope_creditos, tope_horas, estimado_creditos=0.0, estimado_horas=0.0):
+    """(pasa, motivo, aviso) para presupuesto GPU: aviso al 80 %, parada al 100 %."""
+    if tope_creditos is None and tope_horas is None:
+        return True, "", ""
+    avisos = []
+    # Créditos
+    if tope_creditos is not None:
+        usado_c = _suma_gpu(gastos, proyecto, "creditos")
+        tope_c = float(tope_creditos)
+        if usado_c >= tope_c or usado_c + max(0.0, float(estimado_creditos or 0)) > tope_c:
+            return False, "tope de créditos GPU de %s agotado: %.2f de %.2f" % (proyecto, usado_c, tope_c), ""
+        if usado_c >= tope_c * UMBRAL_AVISO:
+            avisos.append("créditos GPU de %s al %.0f %% (%.2f de %.2f)" % (proyecto, 100.0 * usado_c / tope_c, usado_c, tope_c))
+    # Horas
+    if tope_horas is not None:
+        usado_h = _suma_gpu(gastos, proyecto, "gpu_horas")
+        tope_h = float(tope_horas)
+        if usado_h >= tope_h or usado_h + max(0.0, float(estimado_horas or 0)) > tope_h:
+            return False, "tope de horas GPU de %s agotado: %.2f de %.2f h" % (proyecto, usado_h, tope_h), ""
+        if usado_h >= tope_h * UMBRAL_AVISO:
+            avisos.append("horas GPU de %s al %.0f %% (%.2f de %.2f h)" % (proyecto, 100.0 * usado_h / tope_h, usado_h, tope_h))
+    return True, "", " · ".join(avisos)
+
 def _argv(comando):
     return shlex.split(comando) if isinstance(comando, str) else [str(x) for x in (comando or [])]
 
@@ -84,8 +140,16 @@ def puede_ejecutar(propuesta, aprobacion, gastos, limite, limite_mes=None, ahora
     """Solo con aprobación completa, hash intacto y presupuesto de proyecto y de mes disponible."""
     ok, motivo = _aprobacion(propuesta, aprobacion)
     if not ok: return False, motivo, ""
-    ok, motivo, aviso = presupuesto(propuesta.get("proyecto"), gastos, limite, propuesta.get("creditos_estimados"))
-    if not ok: return ok, motivo, aviso
+    if _es_gpu(propuesta):
+        ok, motivo = _validar_gpu(propuesta)
+        if not ok: return False, motivo, ""
+        ok, motivo, aviso = presupuesto_gpu(propuesta.get("proyecto"), gastos,
+                                             propuesta.get("gpu_tope_creditos"), propuesta.get("gpu_horas_max"),
+                                             propuesta.get("creditos_estimados"), 0.0)
+        if not ok: return ok, motivo, aviso
+    else:
+        ok, motivo, aviso = presupuesto(propuesta.get("proyecto"), gastos, limite, propuesta.get("creditos_estimados"))
+        if not ok: return ok, motivo, aviso
     okm, motivom, avisom = presupuesto_mes(gastos, limite_mes, propuesta.get("creditos_estimados"), ahora, usado_mes_real)
     if not okm: return okm, motivom, avisom
     return True, "", aviso or avisom
@@ -233,7 +297,14 @@ def ejecutar(pid, *, propuestas=None, aprobaciones=None, gastos=None, limites=No
     ok, motivo = _aprobacion(propuesta, (aprobaciones or {}).get(str(pid)))
     if not ok: return {"ok": False, "motivo": motivo, "reintentado": False}
     proyecto = propuesta.get("proyecto")
-    ok, motivo, aviso = presupuesto(proyecto, gastos, _limite(limites, proyecto), propuesta.get("creditos_estimados"))
+    if _es_gpu(propuesta):
+        ok, motivo = _validar_gpu(propuesta)
+        if not ok: return {"ok": False, "motivo": motivo, "reintentado": False}
+        ok, motivo, aviso = presupuesto_gpu(proyecto, gastos,
+                                             propuesta.get("gpu_tope_creditos"), propuesta.get("gpu_horas_max"),
+                                             propuesta.get("creditos_estimados"), 0.0)
+    else:
+        ok, motivo, aviso = presupuesto(proyecto, gastos, _limite(limites, proyecto), propuesta.get("creditos_estimados"))
     if not ok: return {"ok": False, "motivo": motivo, "reintentado": False}
     if not (hay_cli or shutil.which)("higgsfield"):
         return {"ok": False, "motivo": "el CLI higgsfield no está instalado", "aviso": aviso, "reintentado": False}
@@ -257,6 +328,16 @@ def ejecutar(pid, *, propuestas=None, aprobaciones=None, gastos=None, limites=No
     creditos = _creditos(resultado, propuesta)
     gasto = {"id": str(pid), "proyecto": proyecto, "pieza": propuesta.get("pieza"),
              "creditos": creditos, "cuando": momento.isoformat(), "codigo": resultado.get("codigo")}
+    if _es_gpu(propuesta):
+        gasto["tipo"] = "gpu"
+        gasto["gpu"] = propuesta.get("gpu")
+        gasto["gpu_cantidad"] = propuesta.get("gpu_cantidad")
+        try:
+            dato = json.loads(resultado.get("stdout") or "{}")
+            if isinstance(dato, dict) and "gpu_hours" in dato:
+                gasto["gpu_horas"] = float(dato["gpu_hours"])
+        except (TypeError, ValueError):
+            pass
     (anotar or (lambda g: anotar_gasto(g, base)))(gasto)
     codigo = resultado.get("codigo")
     return {"ok": codigo == 0, "codigo": codigo, "creditos": creditos, "saldo": _saldo(datos), "aviso": aviso,
