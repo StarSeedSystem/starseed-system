@@ -43,6 +43,15 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(AQUI))
 sys.path.insert(0, AQUI)
 
+from bocetos_storyboard import (
+    aprobado as storyboard_aprobado,
+    parsear_storyboard,
+    fotogramas_por_escena,
+    generar_con_hyperframes,
+    entregar_bocetos,
+    usar_higgsfield,
+)
+
 CASA = os.environ.get("STARSEED_DIRECTOR_AV") or os.path.expanduser("~/.starseed/produccion/director-av")
 ESTADO = os.path.join(CASA, "estado.json")
 CANAL = os.path.expanduser("~/.starseed/herramientas/a1-guiones/canal")
@@ -54,6 +63,7 @@ CAPA_MB = "StarSeed-almacen/capas_privadas/maggasukha/produccion-starseed"
 BUZON_A1 = "/home/starseed/.starseed/produccion/buzon-director.jsonl"
 EN_VUELO = 12
 INTERVALO_AVISO_S = 7200
+CLAUDE_VER_DESDE = datetime.date(2026, 12, 5)
 
 ETAPAS_PROYECTO = ["00 Ficha y plan", "01 Guion", "02 Storyboard", "03 Plan de escenas", "04 Bocetos Blender",
                    "05 Referencias", "06 Assets (texturas, HDRI, audio, tipografías)", "07 Higgsfield",
@@ -69,7 +79,7 @@ PLAN_PRD1201 = {"id": "PRD1201", "casos": [3, 4, 5, 6, 7, 8, 9, 10, 11, 13], "et
                 "texto": "Desarrollo 00–03 de #3–#11 y #13 (chat de diseño, 01-12 00:06, 00:16 y 01:15), difusión y próximos pasos",
                 "creado": "2026-12-01"}
 NOMBRE_PASO = {"INV": "Investigación", "VAR": "Tres versiones", "CRI": "Crítica de dirección", "FIN": "Versión recomendada",
-               "CRI2": "Segunda crítica", "FIN2": "Versión final"}
+               "CRI2": "Segunda crítica", "FIN2": "Versión final", "VER": "Verificación de dirección"}
 CREATIVAS = ("01", "02", "09")
 LIMITE_PROMPT = 13800
 DIR_SISTEMA = os.path.join(REPO, "starseed_memory_root", "identidad", "sistema-de-diseno-claude", "sistema-de-diseno")
@@ -213,7 +223,18 @@ def carpeta_de(etapa):
 
 
 def pasos(etapa):
-    return ["INV", "VAR", "CRI", "FIN"] + (["CRI2", "FIN2"] if clave_etapa(etapa) in CREATIVAS + ("pe",) else [])
+    base = ["INV", "VAR", "CRI", "FIN"]
+    if clave_etapa(etapa) in CREATIVAS + ("pe",):
+        base += ["CRI2", "FIN2"]
+    return base
+
+
+def pasos_con_ver(etapa, aprobado_storyboard=False):
+    """Pasos de la etapa, incluyendo VER opcional tras FIN2 en etapas creativas con storyboard aprobado."""
+    ps = pasos(etapa)
+    if "FIN2" in ps and aprobado_storyboard and clave_etapa(etapa) == "02":
+        ps = ps + ["VER"]
+    return ps
 
 
 def base_id(plan_id, n, etapa, paso):
@@ -414,6 +435,41 @@ def ajustar(cabecera, piezas, tarea_txt, limite=LIMITE_PROMPT):
     return cabecera + "\n\n" + "\n\n".join(piezas) + "\n\n## TU TAREA\n" + tarea_txt
 
 
+def limites_claude_permite_ver() -> bool:
+    """True si limites_claude.py permite una revisión de Claude (sesión < 70 %, semana < 85 %)."""
+    try:
+        import limites_claude as LC
+        datos = LC.leer()
+        ahora = datetime.datetime.now().astimezone()
+        estado = LC.estado(datos, ahora)
+        sesion = estado.get("sesion", {})
+        semana = estado.get("semana", {})
+        return (sesion.get("pct") or 0) < 70 and (semana.get("pct") or 0) < 85
+    except Exception:
+        return False
+
+
+def puede_ver(fecha_hoy: datetime.date | None = None) -> bool:
+    """True si se puede ejecutar el paso VER: fecha >= 05-12 y limites_claude.py lo permite."""
+    hoy = fecha_hoy or datetime.date.today()
+    return hoy >= CLAUDE_VER_DESDE and limites_claude_permite_ver()
+
+
+def ejecutar_ver_claude(prompt_ver: str) -> str:
+    """Ejecuta `claude -p` con el prompt de verificación y devuelve la respuesta."""
+    try:
+        r = subprocess.run(["claude", "-p", prompt_ver], capture_output=True, text=True, timeout=300)
+        if r.returncode == 0:
+            return r.stdout.strip()
+        return f"ERROR claude: {r.stderr.strip()[:500]}"
+    except FileNotFoundError:
+        return "ERROR: claude no está en PATH"
+    except subprocess.TimeoutExpired:
+        return "ERROR: claude -p tardó más de 5 min"
+    except Exception as e:
+        return f"ERROR: {e}"
+
+
 def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None):
     pid = plan["id"]
     lista = etapas_del_plan(plan, n)
@@ -474,10 +530,16 @@ def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None):
         tarea_txt = ("SEGUNDA CRÍTICA, más exigente. Rúbrica (1–10, cada nota como «n/10»): %s. Señala cada línea, plano o pieza "
                      "que baja el nivel y cómo subirlo; comprueba coherencia con la etapa anterior, con la identidad de StarSeed "
                      "y viabilidad. Devuelve 1–3 propuestas." % RUBRICA)
-    else:  # FIN2
+    elif paso == "FIN2":
         piezas = [marca, "## Versión recomendada\n" + texto_de(r("FIN"))[:7200], "## Segunda crítica\n" + texto_de(r("CRI2"))[:2600]]
         tarea_txt = ("ESCRIBE LA VERSIÓN FINAL aplicando la segunda crítica, completa (hasta 4 partes si es larga) y una "
                      "propuesta final «Notas de dirección» con los cambios y lo que decide Maggasukha.")
+    else:  # VER
+        piezas = [marca, "## Versión final\n" + texto_de(r("FIN2"))[:7200], "## Segunda crítica\n" + texto_de(r("CRI2"))[:2600]]
+        tarea_txt = ("VERIFICA como director de dirección con Claude Sonnet. Revisa la versión final y la crítica: ¿coherencia total "
+                     "con la identidad StarSeed (filosofía, Matriz, marca Trinity)? ¿Viabilidad real con Blender local, HyperFrames, "
+                     "FFmpeg, sin inventar? ¿Gancho y claridad para cada público? Devuelve «Verificación de dirección»: "
+                     "APROBADA / CON OBSERVACIONES / REQUIERE CAMBIOS, con lista concreta. NO rehagas la etapa.")
     return ajustar("\n".join(cab), piezas, tarea_txt)
 
 
@@ -567,7 +629,12 @@ def maggabox(rel_dir, nombre, contenido):
 def documento(plan, n, nombre, etapa, nb_usado):
     ps = pasos(etapa)
     res = {p: resultado(plan["id"], n, etapa, p) for p in ps}
+    # También buscar VER aunque no esté en ps
+    ver_res = resultado(plan["id"], n, etapa, "VER")
+    tiene_ver = ver_res is not None and ver_res.get("propuestas")
     equipo = " · ".join("%s (%s): %s" % (NOMBRE_PASO[p], agente_de(n, etapa, p), (res[p] or {}).get("modelo") or "?") for p in ps)
+    if tiene_ver:
+        equipo += " · Verificación de dirección (claude-sonnet-verificacion): ?"
     L = ["# %s · %s · %s" % ("#%02d" % n if n else "Pedido", etapa, nombre), "",
          "**MetaGenesis · %s** · %s · para tu revisión" % (plan["id"], datetime.date.today().strftime("%d-%m-%Y")), "",
          "**Equipo de agentes (rol y modelo por paso):** " + equipo, "",
@@ -577,11 +644,13 @@ def documento(plan, n, nombre, etapa, nb_usado):
     L += ["## Versión recomendada" + (" (tras dos vueltas de crítica)" if len(ps) > 4 else ""), "", texto_de(res[ps[-1]]), ""]
     if len(ps) > 4:
         L += ["## Segunda crítica", "", texto_de(res["CRI2"], 6000), ""]
+    if tiene_ver:
+        L += ["## Verificación de dirección", "", texto_de(ver_res), ""]
     L += ["## Crítica de dirección", "", texto_de(res["CRI"], 6000), "", "## Las tres versiones", "", texto_de(res["VAR"]), "",
           "## Investigación y referencias", "", texto_de(res["INV"]), "", "## Cómo decidir", "",
           ("En el chat de diseño: «#%d sí» (seguimos con esta versión) · «#%d cambios: …» · «#%d versión expresiva» (u otra). "
            % (n, n, n) if n else "En el chat de diseño, responde a la tarjeta con «sí» o «cambios: …». ")
-          + "Nada se publica ni se gasta en Higgsfield sin tu palabra."]
+           + "Nada se publica ni se gasta en Higgsfield sin tu palabra."]
     return "\n".join(L) + "\n"
 
 
@@ -799,6 +868,58 @@ def pasada():
                 st["publicado"][clave] = {"enlace": r["enlace"], "ficha": r.get("ficha"), "t": time.time(), "maggabox": ok_mb}
                 st["avisos"].append({"n": n, "etapa": etapa, "enlace": r["enlace"], "estado": r.get("estado")})
                 log("publicada", clave, r["enlace"], "maggabox", ok_mb)
+
+                # Preparar datos de FIN2 para VER y bocetos
+                fin2_data = resultado(plan["id"], n, etapa, "FIN2")
+                texto_fin2 = texto_de(fin2_data) if fin2_data else ""
+
+                # 3b. Paso VER opcional tras FIN2 en etapa 02 Storyboard (si aprobado, fecha >= 05-12 y límites OK)
+                if n and clave_etapa(etapa) == "02" and "FIN2" in pasos(etapa) and fin2_data:
+                    if storyboard_aprobado(texto_fin2) and puede_ver():
+                        log("VER: storyboard aprobado y límites OK, ejecutando verificación con Claude Sonnet")
+                        ver_prompt = prompt(plan, n, nombre, etapa, "VER", st["nb"].get(str(n), ""), ctx)
+                        ver_respuesta = ejecutar_ver_claude(ver_prompt)
+                        ver_salida = salida(plan["id"], n, etapa, "VER")
+                        ver_ruta = os.path.join(REPO, ver_salida)
+                        os.makedirs(os.path.dirname(ver_ruta), exist_ok=True)
+                        escribir(ver_ruta, {"modelo": "claude-sonnet-verificacion", "propuestas": [{"titulo": "Verificación de dirección", "cuerpo": ver_respuesta}]})
+                        st["ids"][base_id(plan["id"], n, etapa, "VER")] = "ver-%s" % base_id(plan["id"], n, etapa, "VER")
+                        log("VER guardado en", ver_salida)
+
+                # 3c. Bocetos de storyboard aprobado → «04 Bocetos Blender» en Drive y Maggabox
+                if n and clave_etapa(etapa) == "02" and storyboard_aprobado(texto_fin2):
+                    log("Storyboard aprobado, generando bocetos para proyecto %d" % n)
+                    if fin2_data:
+                        storyboard_md = texto_de(fin2_data)
+                        escenas = parsear_storyboard(storyboard_md)
+                        if escenas:
+                            frames = fotogramas_por_escena(len(escenas))
+                            tmp_png = os.path.join(CASA, "bocetos", "prd1201", "%02d" % n, "04-bocetos")
+                            tmp_blend = os.path.join(CASA, "bocetos", "prd1201", "%02d" % n, "blend")
+                            os.makedirs(tmp_png, exist_ok=True)
+                            os.makedirs(tmp_blend, exist_ok=True)
+
+                            # Generar con HyperFrames (fallback sin Blender real)
+                            hyper_res = generar_con_hyperframes(escenas, tmp_png, frames)
+                            log("HyperFrames generados:", hyper_res.get("archivos", [])[:5])
+
+                            # Entregar a Drive y Maggabox
+                            drive_base = "/mnt/gdrive/Producción StarSeed"  # ruta real en la Mac
+                            mb_base = CAPA_MB
+                            for i, esc in enumerate(escenas):
+                                blend_path = os.path.join(tmp_blend, "escena_%02d.blend" % esc.numero)
+                                entregar_bocetos(n, esc.numero, tmp_png, blend_path, drive_base, mb_base)
+
+                            # Guardar manifiesto de bocetos en contexto MetaGenesis
+                            destino = os.path.join(CONTEXTO_MG, "%02d" % n)
+                            os.makedirs(destino, exist_ok=True)
+                            manifiesto = {"proyecto": n, "etapa": "04 Bocetos Blender", "escenas": len(escenas),
+                                          "frames_por_escena": frames, "motor": hyper_res.get("motor"),
+                                          "archivos": hyper_res.get("archivos", []), "t": time.time()}
+                            with open(os.path.join(destino, "bocetos-manifiesto.json"), "w", encoding="utf-8") as f:
+                                json.dump(manifiesto, f, ensure_ascii=False, indent=1)
+                            log("Bocetos entregados y manifiesto guardado para proyecto %d" % n)
+
     # 4. Una tarjeta en el chat, como mucho cada 2 h (o al terminar un caso)
     termina = any(a.get("estado") == "decides" for a in st["avisos"])
     if st["avisos"] and (time.time() - st["ultimo_aviso"] >= INTERVALO_AVISO_S or termina):
