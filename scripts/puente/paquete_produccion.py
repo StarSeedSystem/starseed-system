@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Paquete de producción por proyecto (HGF1129E).
+"""Paquete de producción por proyecto (HGF1129E · PRO1130A).
 
-Crea y valida el paquete de una pieza del flujo del §4: carpetas en Drive, copia
-local, almacén pesado en la Maggabox, paquete.json con las etapas 0-8 y
-escenas.json. Solo una persona (Maggasukha) marca una etapa como aprobada.
-Las pruebas usan Drive, SSH y CLI falsos: aquí no se genera nada en Higgsfield.
+Crea y valida el paquete de una pieza del flujo del §4 con la taxonomía de
+Producción StarSeed: 10 etapas por proyecto (4 propias de alcance), árbol en
+Drive por categoría y proyecto, almacén pesado en la capa personal de la
+Maggabox, paquete.json y escenas.json. `crear_proyecto()` es idempotente y
+asigna número, árbol, vínculo de Higgsfield, ficha inicial y tarjeta 🎬.
+Solo una persona (Maggasukha) marca una etapa como aprobada.
+Las pruebas usan Drive, SSH, CLI y canal falsos: aquí no se genera nada en
+Higgsfield y crear un proyecto no gasta créditos.
 """
 from __future__ import annotations
 
+import html
 import json
 import os
 import subprocess
@@ -17,34 +22,24 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
+import produccion_estructura as pe
+
 HOME = Path.home()
 PROYECTOS = HOME / ".starseed" / "produccion" / "higgsfield" / "proyectos.json"
 PAQUETES = HOME / ".starseed" / "produccion" / "paquetes"
 
-CARPETAS = ["00 Guion", "01 Storyboard", "02 Escenas", "03 Bocetos Blender",
-            "04 Referencias", "05 Assets", "06 Higgsfield", "07 Montaje y finales"]
-ETAPAS = [
-    (0, "Idea", "00 Guion"),
-    (1, "Guion profesional", "00 Guion"),
-    (2, "Storyboard", "01 Storyboard"),
-    (3, "Plan de escenas", "02 Escenas"),
-    (4, "Bocetos en Blender local", "03 Bocetos Blender"),
-    (5, "Referencias y assets", "04 Referencias, 05 Assets"),
-    (6, "Aprobación", "paquete.json"),
-    (7, "Higgsfield", "06 Higgsfield"),
-    (8, "Montaje", "07 Montaje y finales"),
-]
+ETAPAS = pe.ETAPAS
+CARPETAS = pe.carpetas_de(1)
 ESTADOS = {"borrador", "en revisión", "aprobado"}
 CAMPOS_ESCENA = ["plano", "lente", "movimiento", "luz", "paleta", "duracion_s",
                  "sonido", "referencias", "modelo_previsto", "fotograma_inicio", "fotograma_fin"]
 PERSONAS = {"maggasukha", "alex"}
 AGENTES = ("agente", "agent", "claude", "codex", "hermes", "antigravity",
            "astra", "opencode", "gpt", "modelo", "bot", "jev")
-SSH_BASE = ["ssh", "-i", os.path.expanduser("~/.ssh/starseed_nodo1"),
-            "-o", "AddressFamily=inet", "-o", "BatchMode=yes",
-            "-o", "ConnectTimeout=8",
-            "-o", "UserKnownHostsFile=" + os.path.expanduser("~/.ssh/known_hosts_starseed_nodo"),
-            "maggasukha@starseed-nodo-1.local"]
+SSH_BASE = pe.SSH_BASE
+CARPETA_HIGGSFIELD = "07 Higgsfield"
+RUTA_ESCENAS = "03 Plan de escenas/escenas.json"
+CARPETA_BOCETOS = "04 Bocetos Blender"
 
 
 def _ahora(ahora: Optional[datetime] = None) -> str:
@@ -160,32 +155,37 @@ def _ssh(argv: List[str]) -> Dict[str, Any]:
         return {"codigo": 1, "stdout": "", "stderr": str(error)}
 
 
-def preparar_almacen(clave: str, ssh: Optional[Callable[..., Any]] = None) -> Dict[str, Any]:
-    """Crea en la Maggabox ~/StarSeed-almacen/pesados/produccion/<clave> por ssh."""
-    ruta = "StarSeed-almacen/pesados/produccion/%s" % clave
-    resultado = (ssh or _ssh)(SSH_BASE + ["mkdir", "-p", ruta])
-    if isinstance(resultado, dict) and resultado.get("codigo", 0) != 0:
-        return {"ok": False, "ruta": ruta,
-                "motivo": resultado.get("stderr") or "no se pudo preparar el almacén"}
-    return {"ok": True, "ruta": ruta}
+def preparar_almacen(clave: str, *, categoria: Any = None, proyecto: Any = None,
+                     etapas: Any = None, ssh: Optional[Callable[..., Any]] = None) -> Dict[str, Any]:
+    """Crea la capa personal de la Maggabox y deja enlace en la ruta vieja."""
+    return pe.mover_almacen(clave, categoria, proyecto or clave,
+                            etapas=etapas or pe.etapas_para(categoria), ssh=ssh)
 
 
-def _carpeta_proyecto(drive: Any, nombre: str) -> Optional[str]:
-    padre = None
-    for tramo in ("Pláticas y videos", "Videos", "Proyectos en desarrollo"):
-        padre = drive.buscar(tramo, padre) or drive.crear_carpeta(tramo, padre)
-    return drive.buscar(nombre, padre) or drive.crear_carpeta(nombre, padre)
+def _carpeta_proyecto(drive: Any, nombre_categoria: str, nombre_proyecto: str,
+                      categoria_id: str = "") -> Optional[str]:
+    padre = categoria_id
+    if not padre:
+        raiz = drive.buscar(pe.NOMBRE_RAIZ) or drive.crear_carpeta(pe.NOMBRE_RAIZ)
+        if not raiz:
+            return None
+        padre = drive.buscar(nombre_categoria, raiz) or drive.crear_carpeta(nombre_categoria, raiz)
+    if not padre:
+        return None
+    return drive.buscar(nombre_proyecto, padre) or drive.crear_carpeta(nombre_proyecto, padre)
 
 
 def paquete_inicial(clave: str, proyecto: Dict[str, Any], ahora: Optional[datetime] = None) -> Dict[str, Any]:
+    categoria = proyecto.get("categoria")
     etapas = {}
-    for numero, nombre, carpeta in ETAPAS:
+    for numero, nombre, carpeta in pe.etapas_para(categoria):
         etapas[str(numero)] = {"nombre": nombre, "carpeta": carpeta, "estado": "borrador",
                                "version": 0, "archivo": "", "aprobador": "", "fecha": ""}
     return {"clave": clave,
             "proyecto": proyecto.get("folder_name") or proyecto.get("nombre") or clave,
+            "numero": proyecto.get("numero"), "categoria": categoria,
             "creado": _ahora(ahora), "actualizado": _ahora(ahora), "etapas": etapas,
-            "escenas": "02 Escenas/escenas.json",
+            "escenas": RUTA_ESCENAS,
             "higgsfield": {"project_id": proyecto.get("project_id") or proyecto.get("id") or "",
                            "carpeta": "00 Bocetos Blender"},
             "drive": {}, "almacen": {}, "bocetos_subidos": []}
@@ -195,44 +195,61 @@ def escenas_iniciales(clave: str) -> Dict[str, Any]:
     return {"version": 1, "clave": clave, "esquema": CAMPOS_ESCENA, "escenas": []}
 
 
-def crear(clave: str, *, drive: Any = None, ssh: Any = None, ruta_proyectos: Any = None,
-          base: Any = None, ahora: Optional[datetime] = None) -> Dict[str, Any]:
+def crear(clave: str, *, proyecto: Any = None, drive: Any = None, ssh: Any = None,
+          ruta_proyectos: Any = None, base: Any = None, ahora: Optional[datetime] = None,
+          categoria: Any = None, estructura: Any = None) -> Dict[str, Any]:
     """Arma el paquete en Drive, la Maggabox y local sin duplicar carpetas."""
-    proyectos = _leer(ruta_proyectos or PROYECTOS, {}) or {}
-    if isinstance(proyectos.get("proyectos"), dict):
-        proyectos = proyectos["proyectos"]
-    proyecto = proyectos.get(clave)
+    if not isinstance(proyecto, dict):
+        proyectos = _leer(ruta_proyectos or PROYECTOS, {}) or {}
+        if isinstance(proyectos.get("proyectos"), dict):
+            proyectos = proyectos["proyectos"]
+        proyecto = proyectos.get(clave)
     if not isinstance(proyecto, dict):
         return {"ok": False, "motivo": "la clave %s no está en proyectos.json" % clave}
     drive = drive or Drive.desde_entorno()
     if drive is None:
         return {"ok": False, "motivo": "falta DRIVE_TOKEN_ALEX_DOCS para la cuenta alex-docs"}
-    nombre = proyecto.get("folder_name") or proyecto.get("nombre") or clave
-    carpeta = _carpeta_proyecto(drive, nombre)
+    categoria_num = categoria if categoria is not None else proyecto.get("categoria")
+    if categoria_num is None:
+        categoria_num = 1
+    nombre_cat = pe.nombre_categoria(categoria_num)
+    if not nombre_cat:
+        return {"ok": False, "motivo": "categoría desconocida: %r" % (categoria_num,)}
+    nombre = proyecto.get("nombre") or proyecto.get("folder_name") or clave
+    numero = proyecto.get("numero")
+    nombre_proyecto = pe.clave_proyecto(numero, nombre) if numero is not None else str(nombre)
+    categoria_id = ""
+    if isinstance(estructura, dict):
+        info_cat = (estructura.get("categorias") or {}).get(str(pe.numero_categoria(categoria_num))) or {}
+        categoria_id = info_cat.get("drive") or ""
+    carpeta = _carpeta_proyecto(drive, nombre_cat, nombre_proyecto, categoria_id)
     if not carpeta:
-        return {"ok": False, "motivo": "no se pudo crear o encontrar la carpeta del vídeo en Drive"}
+        return {"ok": False, "motivo": "no se pudo crear o encontrar la carpeta del proyecto en Drive"}
+    etapas = pe.etapas_para(categoria_num)
     carpetas = {}
-    for sub in CARPETAS:
+    for _numero, _nombre, sub in etapas:
         carpetas[sub] = drive.buscar(sub, carpeta) or drive.crear_carpeta(sub, carpeta)
         if not carpetas[sub]:
             return {"ok": False, "motivo": "no se pudo crear la carpeta %s en Drive" % sub}
-    almacen = preparar_almacen(clave, ssh)
+    almacen = preparar_almacen(clave, categoria=categoria_num, proyecto=nombre_proyecto,
+                               etapas=etapas, ssh=ssh)
     if not almacen["ok"]:
         return {"ok": False, "motivo": almacen["motivo"]}
     drive.crear_texto("Almacén pesado · %s.txt" % clave,
                       "Pesados en la Maggabox: %s" % almacen["ruta"], carpeta)
-    paquete = paquete_inicial(clave, proyecto, ahora)
-    paquete["drive"] = {"carpeta_id": carpeta, "carpetas": carpetas}
+    paquete = paquete_inicial(clave, {**proyecto, "categoria": categoria_num}, ahora)
+    paquete["drive"] = {"carpeta_id": carpeta, "carpetas": carpetas, "categoria_id": categoria_id}
     paquete["almacen"] = {"ruta": almacen["ruta"]}
     local = _carpeta_local(clave, base)
-    for sub in CARPETAS:
+    for _numero, _nombre, sub in etapas:
         (local / sub).mkdir(parents=True, exist_ok=True)
     _escribir(_ruta_paquete(clave, base), paquete)
-    _escribir(local / "02 Escenas" / "escenas.json", escenas_iniciales(clave))
+    ruta_escenas = local / "03 Plan de escenas" / "escenas.json"
+    _escribir(ruta_escenas, escenas_iniciales(clave))
+    carpeta_higgsfield = carpetas.get(CARPETA_HIGGSFIELD) or carpeta
     drive.crear_texto("paquete.json", json.dumps(paquete, ensure_ascii=False, indent=2),
-                      carpetas["06 Higgsfield"])
-    return {"ok": True, "clave": clave, "paquete": paquete,
-            "escenas": str(local / "02 Escenas" / "escenas.json")}
+                      carpeta_higgsfield)
+    return {"ok": True, "clave": clave, "paquete": paquete, "escenas": str(ruta_escenas)}
 
 
 def estado(clave: str, *, base: Any = None) -> Dict[str, Any]:
@@ -241,7 +258,7 @@ def estado(clave: str, *, base: Any = None) -> Dict[str, Any]:
         return {"ok": False, "motivo": "no existe el paquete de %s" % clave}
     etapas = paquete.get("etapas") or {}
     aprobadas = sorted((n for n, i in etapas.items() if i.get("estado") == "aprobado"), key=int)
-    siguiente = next((str(n) for n, _nombre, _carpeta in ETAPAS if str(n) not in aprobadas), None)
+    siguiente = next((n for n in sorted(etapas, key=int) if n not in aprobadas), None)
     return {"ok": True, "clave": clave, "proyecto": paquete.get("proyecto"),
             "etapas": etapas, "aprobadas": aprobadas, "siguiente": siguiente}
 
@@ -285,7 +302,8 @@ def validar(clave: str, *, base: Any = None) -> Dict[str, Any]:
         return {"ok": False, "problemas": ["no existe el paquete de %s" % clave]}
     problemas: List[str] = []
     etapas = paquete.get("etapas") or {}
-    for numero, nombre, _carpeta in ETAPAS:
+    esperadas = pe.etapas_para(paquete.get("categoria"))
+    for numero, nombre, _carpeta in esperadas:
         info = etapas.get(str(numero))
         if not isinstance(info, dict):
             problemas.append("falta la etapa %s (%s)" % (numero, nombre))
@@ -305,9 +323,9 @@ def validar(clave: str, *, base: Any = None) -> Dict[str, Any]:
         if faltan:
             problemas.append("Higgsfield (etapa 7) no se aprueba sin las etapas 1 a 5: faltan %s"
                              % ", ".join(map(str, faltan)))
-    escenas = _leer(_carpeta_local(clave, base) / "02 Escenas" / "escenas.json", None)
+    escenas = _leer(_carpeta_local(clave, base) / "03 Plan de escenas" / "escenas.json", None)
     if escenas is None:
-        problemas.append("falta 02 Escenas/escenas.json")
+        problemas.append("falta 03 Plan de escenas/escenas.json")
     else:
         problemas.extend(validar_escenas(escenas))
     return {"ok": not problemas, "problemas": problemas}
@@ -361,13 +379,13 @@ def subir_bocetos(clave: str, *, lanzar: Any = None, base: Any = None,
     proyecto_id = (paquete.get("higgsfield") or {}).get("project_id")
     if not proyecto_id:
         return {"ok": False, "motivo": "el paquete no tiene project_id de Higgsfield"}
-    carpeta = _carpeta_local(clave, base) / "03 Bocetos Blender"
+    carpeta = _carpeta_local(clave, base) / CARPETA_BOCETOS
     fotos = sorted(p for p in carpeta.glob("*") if p.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp", ".exr")) \
         if carpeta.is_dir() else []
     subidos_pkg = paquete.setdefault("bocetos_subidos", [])
     pendientes = [p for p in fotos if p.name not in subidos_pkg]
     if not pendientes:
-        return {"ok": True, "subidos": [], "motivo": "no hay fotogramas nuevos en 03 Bocetos Blender"}
+        return {"ok": True, "subidos": [], "motivo": "no hay fotogramas nuevos en %s" % CARPETA_BOCETOS}
     lanzar = lanzar or _lanzar
     subidos, fallos = [], []
     for foto in pendientes:
