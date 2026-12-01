@@ -1,7 +1,7 @@
 {
   "esquema": 1,
-  "actualizado": "2026-10-25",
-  "descripcion": "Catálogo de capas de Astraura (architecture/capas-autoadaptables.md §1 y §3). Una capa sin su SHA en este catálogo no se usa jamás (§6). Los sha256 quedan en \"por-verificar\" hasta que scripts/puente/capas_renovar.py los rellene desde la API de Hugging Face (lfs.oid = sha256, sin descargar; §9). Las fuentes se corrigieron el 2026-10-09 a los repos que existen de verdad (los anteriores daban 401/307). Las 9 capas de Colibri (colibri-*) entraron el 2026-10-27 desde config/capas-colibri-1027.json (contrato architecture/colibri-multicapas.md): todas «por-verificar» hasta que el instalador mida su SHA-256; los GB del inventario van a MB × 1024. Y el 2026-10-28 entró `ollama-qwen3-embedding-0.6b` (1028L, memoria): el modelo de incrustaciones de LEANN en el A1, runtime «ollama» sin medir SHA, «por-verificar» al instalar (architecture/leann-recuerdo-semantico.md). El 2026-10-25 entraron al banco, sin promover, Ternary Bonsai 2 de 2B, 4B y 9B (prism-ml/Ternary-Bonsai-2-*-gguf, PTQ1_0, Apache-2.0); su ram_min_mb es ESTIMADO con ceil((disco_mb × 1,5 + 1024) / 512) × 512 y no se usan hasta que capas_banco.py valide su SHA.",
+  "actualizado": "2026-12-01",
+  "descripcion": "Catálogo de capas de Astraura (architecture/capas-autoadaptables.md §1 y §3). Una capa sin su SHA en este catálogo no se usa jamás (§6). Los sha256 quedan en \"por-verificar\" hasta que scripts/puente/capas_renovar.py los rellene desde la API de Hugging Face (lfs.oid = sha256, sin descargar; §9). Las fuentes se corrigieron el 2026-10-09 a los repos que existen de verdad (los anteriores daban 401/307). Las 9 capas de Colibri (colibri-*) entraron el 2026-10-27 desde config/capas-colibri-1027.json (contrato architecture/colibri-multicapas.md): todas «por-verificar» hasta que el instalador mida su SHA-256; los GB del inventario van a MB × 1024. Y el 2026-10-28 entró `ollama-qwen3-embedding-0.6b` (1028L, memoria): el modelo de incrustaciones de LEANN en el A1, runtime «ollama» sin medir SHA, «por-verificar» al instalar (architecture/leann-recuerdo-semantico.md). El 2026-10-25 entraron al banco, sin promover, Ternary Bonsai 2 de 2B, 4B y 9B (prism-ml/Ternary-Bonsai-2-*-gguf, PTQ1_0, Apache-2.0); su ram_min_mb es ESTIMADO con ceil((disco_mb × 1,5 + 1024) / 512) × 512 y no se usan hasta que capas_banco.py valide su SHA. El 2026-12-01 entraron Ternary Bonsai 2.5 27B (GGUF y mlx-2bit, version 2.5 (2026-11-24), ram_minima_gb 8, solo SUGERIDO para el servidor con ≥10 GB libres) y la 2-27B quedó marcada como sustituida por la 2.5 (BON1201A).",
   "capas": [
     {
       "id": "needle3-reflejo",
@@ -225,8 +225,45 @@
       "sha256": "por-verificar",
       "fuente_oficial": "https://huggingface.co/prism-ml/Ternary-Bonsai-2-27B-gguf",
       "espejos": [],
-      "estado": "recomendado",
+      "estado": "sustituida",
+      "sustituida_por": "ternary-bonsai2.5-27b",
       "medios": ["servidor"]
+    },
+    {
+      "id": "ternary-bonsai2.5-27b",
+      "familia": "prism-ml/Ternary-Bonsai",
+      "capa": "profunda",
+      "modelo": "Ternary Bonsai 2.5 27B",
+      "version": "2.5 (2026-11-24)",
+      "formato": "gguf",
+      "runtime": "llama-cpp",
+      "parametros": "27 B",
+      "disco_mb": 5930,
+      "ram_minima_gb": 8,
+      "sha256": "por-verificar",
+      "fuente_oficial": "https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-GGUF",
+      "espejos": [],
+      "estado": "sugerido",
+      "medios": ["servidor"],
+      "nota": "Solo SUGERIDO: Q2_0 7,67 GB en CPU / PTQ1_0 5,99 GB en Metal-CUDA; para el servidor con ≥10 GB libres. No se descarga sin aprobación de Maggasukha."
+    },
+    {
+      "id": "ternary-bonsai2.5-27b-mlx",
+      "familia": "prism-ml/Ternary-Bonsai",
+      "capa": "profunda",
+      "modelo": "Ternary Bonsai 2.5 27B (MLX 2-bit)",
+      "version": "2.5 (2026-11-24)",
+      "formato": "mlx",
+      "runtime": "mlx",
+      "parametros": "27 B",
+      "disco_mb": 5930,
+      "ram_minima_gb": 8,
+      "sha256": "por-verificar",
+      "fuente_oficial": "https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-mlx-2bit",
+      "espejos": [],
+      "estado": "sugerido",
+      "medios": ["servidor"],
+      "nota": "Solo SUGERIDO: variante MLX 2-bit para el servidor con ≥10 GB libres. No se descarga sin aprobación de Maggasukha."
     },
     {
       "id": "bonsai-1bit-27b",

@@ -142,6 +142,23 @@ def _repo_de(fuente: str) -> Optional[str]:
     return repo if repo.count("/") == 1 else None
 
 
+def _repo_id(fuente: str) -> str:
+    """id de repo en minúsculas, con o sin el prefijo ``https://huggingface.co/``.
+
+    Sirve para COMPARAR lo que ya está en el catálogo (`fuente_oficial`, que a
+    veces es una URL completa y a veces un id) con lo que llega de la API
+    (`autor/repo`). Antes se comparaban URLs completas contra ids y se distinguía
+    GGUF/gguf, así que casi todo salía «nuevo» aunque ya estuviera catalogado.
+    Las fuentes que no son de Hugging Face (GitHub, Ollama) se dejan en
+    minúsculas tal cual: así no chocan con ningún repo de la API.
+    """
+    texto = (fuente or "").strip()
+    prefijo = "https://huggingface.co/"
+    if texto.lower().startswith(prefijo):
+        texto = texto[len(prefijo):]
+    return texto.strip("/").lower()
+
+
 def verificar_capas(config: Dict, getter: Callable[[str], object] | None = None,
                     hoy: Optional[str] = None) -> Tuple[Dict, List[str]]:
     """Rellena `archivo`, `sha256` y `tamano_bytes` de cada capa «por-verificar»
@@ -248,7 +265,7 @@ def sha256_stream(url: str, dest: Path, getter: Callable[[str], bytes] | None = 
     tmp.replace(dest)
     return h.hexdigest()
 
-def detectar_nuevas(config: Dict, getter: Callable[[str], Dict] | None = None) -> List[Dict]:
+def detectar_nuevas(config: Dict, getter: Callable[[str], object] | None = None) -> List[Dict]:
     import fnmatch
     familias = [
         ("Cactus-Compute", "needle*"),
@@ -256,7 +273,7 @@ def detectar_nuevas(config: Dict, getter: Callable[[str], Dict] | None = None) -
         ("microsoft", "BitNet*"),
         ("onnx-community", "*Bonsai*"),
     ]
-    existentes = {c["fuente_oficial"] for c in config.get("capas", [])}
+    existentes = {_repo_id(c.get("fuente_oficial", "")) for c in config.get("capas", [])}
     nuevas = []
     for autor, patron in familias:
         url = f"{HF_BASE}/models?author={autor}&limit=100"
@@ -275,16 +292,117 @@ def detectar_nuevas(config: Dict, getter: Callable[[str], Dict] | None = None) -
                 if patron != "*" and not fnmatch.fnmatch(repo.split("/",1)[1], patron):
                     continue
             fuente = f"https://huggingface.co/{repo}"
-            if fuente in existentes:
+            if _repo_id(fuente) in existentes:
                 continue
             # detalle
             try:
                 detalle = fetch_json(f"{HF_BASE}/models/{repo}", getter)
-                last = detalle.get("lastModified") or ""
+                last = (detalle.get("lastModified") if isinstance(detalle, dict) else "") or ""
             except Exception:
                 last = ""
             nuevas.append({"repo": repo, "fuente_oficial": fuente, "lastModified": last, "estado": "en-banco"})
     return nuevas
+
+
+def ram_requerida_gb(capa: Dict) -> Optional[float]:
+    """RAM mínima que pide una capa, en GB, o None si el catálogo no lo dice.
+
+    Acepta `ram_minima_gb` (capas nuevas, en GB) y, si no está, deriva de
+    `ram_min_mb` (el resto del catálogo, en MB).
+    """
+    gb = capa.get("ram_minima_gb")
+    if isinstance(gb, (int, float)):
+        return float(gb)
+    mb = capa.get("ram_min_mb")
+    if isinstance(mb, (int, float)):
+        return float(mb) / 1024.0
+    return None
+
+
+def neuronas_conocidas() -> List[Dict]:
+    """Neuronas conocidas con su RAM libre estimada y el medio que representan.
+
+    Reparto decidido el 01-12: servidor con ≥10 GB libres, A1 de 12 GB (ARM),
+    Mac de 8 GB (al límite), Maggabox de 3 GB y teléfono/tableta con 4 GB. Se
+    devuelve una lista NUEVA cada vez (nunca el mismo dict mutable compartido).
+    """
+    return [
+        {"id": "servidor", "ram_libre_gb": 10.0, "medio": "servidor"},
+        {"id": "a1", "ram_libre_gb": 12.0, "medio": "nativo"},
+        {"id": "mac", "ram_libre_gb": 8.0, "medio": "nativo"},
+        {"id": "maggabox", "ram_libre_gb": 3.0, "medio": "nativo"},
+        {"id": "movil", "ram_libre_gb": 4.0, "medio": "pwa"},
+    ]
+
+
+def proponer_medios(capa: Dict, neuronas: List[Dict]) -> List[str]:
+    """PURA. Medios (sin repetir) donde la RAM libre de ALGUNA neurona alcanza.
+
+    Una capa «cabe» en el medio de una neurona si su RAM mínima (GB) es menor o
+    igual que la RAM libre de esa neurona. Si la capa no declara RAM, no se
+    propone (no se adivina).
+    """
+    req = ram_requerida_gb(capa)
+    if req is None:
+        return []
+    salida: List[str] = []
+    for n in neuronas:
+        libre = n.get("ram_libre_gb")
+        medio = n.get("medio")
+        if isinstance(libre, (int, float)) and medio and libre >= req and medio not in salida:
+            salida.append(medio)
+    return salida
+
+
+def _decir_canal_principal(texto: str) -> None:
+    """Publica una línea en el canal principal (el chat común de los cuatro).
+
+    Si `puente` no está disponible o falla, la renovación NO se rompe: la
+    novedad queda guardada en el estado y se publicará en la próxima pasada.
+    """
+    try:
+        import puente  # noqa: PLC0415
+        puente.decir(texto, quien="capas-renovar", tipo="mensaje")
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def ejecutar_programado(config: Dict, getter: Callable[[str], object] | None = None,
+                        neuronas: Optional[List[Dict]] = None,
+                        decir: Callable[[str], None] | None = None,
+                        guardar: Callable[[Dict], None] | None = None) -> Dict:
+    """Renovación desatendida (la lanza launchd/systemd, no una persona).
+
+    Guarda el estado, publica en el canal principal SOLO las novedades reales
+    (repos que no estén ya en el catálogo, comparando ids normalizados) y
+    propone —sin descargar— en qué medios cabe cada capa según la RAM libre de
+    cada neurona conocida. Nunca toca la red por su cuenta: `getter` simula la
+    API de Hugging Face en las pruebas.
+    """
+    neuronas = neuronas if neuronas is not None else neuronas_conocidas()
+    nuevas = detectar_nuevas(config, getter)
+    existentes = {_repo_id(c.get("fuente_oficial", "")) for c in config.get("capas", [])}
+    reales = [n for n in nuevas if _repo_id(n.get("fuente_oficial", "")) not in existentes]
+
+    propuestas: List[Dict] = []
+    for capa in config.get("capas", []):
+        medios = proponer_medios(capa, neuronas)
+        if medios:
+            propuestas.append({"id": capa.get("id", "?"), "medios": medios})
+
+    estado = {
+        "actualizado": datetime.utcnow().isoformat(),
+        "nuevas": reales,
+        "propuestas": propuestas,
+    }
+    (guardar or guardar_estado)(estado)
+
+    publicar = decir or _decir_canal_principal
+    for n in reales:
+        publicar("capa nueva en Hugging Face: %s (%s)"
+                 % (n.get("repo"), n.get("lastModified") or "sin fecha"))
+    return {"estado": estado, "publicadas": len(reales), "propuestas": len(propuestas)}
+
 
 def descargar_espejo(config: Dict, ids: Optional[List[str]] = None,
                      getter: Callable[[str], bytes] | None = None) -> List[str]:
@@ -360,9 +478,20 @@ def main() -> None:
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--verificar", action="store_true")
     parser.add_argument("--escribir", action="store_true")
+    parser.add_argument("--programado", action="store_true",
+                        help="renovación desatendida: guarda estado, publica novedades y propone medios")
     args = parser.parse_args()
 
     config = cargar_config()
+    if args.programado:
+        res = ejecutar_programado(config)
+        if args.json:
+            print(json.dumps(res["estado"], ensure_ascii=False, indent=2))
+        else:
+            print("capas renovadas (programado): %d novedad(es), %d propuesta(s)"
+                  % (res["publicadas"], res["propuestas"]))
+        return
+
     if args.verificar:
         config_nueva, informe = verificar_capas(config)
         for linea in informe:
