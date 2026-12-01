@@ -1,0 +1,44 @@
+{
+ "ola": "nube-20261201",
+ "tareas": [
+  {
+   "id": "BON1201B",
+   "ola": "direccion-1201m",
+   "prioridad": 90,
+   "capacidad": "media",
+   "titulo": "Astraura: Bonsai como modelo local principal, elegido por aparato según su memoria",
+   "archivos": [
+    "src/lib/astraura/capas/planificador.ts",
+    "src/lib/astraura/capas/catalogo.ts",
+    "src/lib/astraura/modelos/tipos.ts",
+    "src/lib/astraura/capas/__tests__/bonsai-predeterminado.test.ts"
+   ],
+   "depende": [],
+   "prompt": "REPARTO DECIDIDO 01-12 (Maggasukha: si el 27B no cabe, queda como sugerencia automática autoactualizada para las neuronas que lo soporten; las demás usan la Bonsai más nueva que les quepa): servidor con ≥10 GB libres → Ternary Bonsai 2.5 27B (Q2_0 7,67 GB CPU / PTQ1_0 5,99 GB Metal-CUDA), solo SUGERIDO; A1 (12 GB, ARM) → Ternary Bonsai 2 9B Q2_0 2,56 GB como servidor de la malla; Mac (8 GB, Apple Silicon, memoria al límite) → Ternary Bonsai 2 4B (mlx-2bit 1,95 GB o gguf Q2_0 1,21 GB), cargado solo al usarlo; Maggabox (3 GB) y teléfono/tableta → Ternary Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Ternary Bonsai 1.7B ONNX. Q2_0 corre en llama.cpp normal; PTQ1_0/PQ2_0 necesitan el fork de PrismML. Las Bonsai 2 de prism-ml se actualizaron el 2026-11-04: el detector debe marcarlas como actualizadas. Haz de Bonsai el modelo local principal de Astraura con Laya, BitNet y Needle como opciones. En el catálogo añade Ternary Bonsai 2.5 27B (Q2_0 7,67 GB para CPU, PTQ1_0 5,99 GB para Metal/CUDA, mmproj de visión). En el planificador: por aparato y RAM libre, servidor (≥10 GB) → 2.5 27B; computadora (4–10 GB) → Bonsai 2 9B/4B local y 27B a distancia por la malla; teléfono → Bonsai 2 2B/1.7B local y 27B a distancia; web → 1.7B ONNX. Devuelve también si debe instalarse por defecto en versiones instalables (con consentimiento y tamaño) y por qué. El enrutador usa el 27B para código, planes y automejora; los pequeños para respuestas rápidas. Pruebas puras en el test declarado. Contexto: starseed_memory_root/planes/plan-bonsai-astraura-1201.md. REGLAS: las pruebas automáticas NUNCA tocan red, Hugging Face, SSH, la A1, GitHub, Telegram ni credenciales (simula). No descargues pesos ni compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.",
+   "dependencias_ya_en_main": [
+    "BON1201A"
+   ]
+  },
+  {
+   "id": "CER1201Sb",
+   "ola": "direccion-1201l",
+   "prioridad": 89,
+   "capacidad": "media",
+   "titulo": "Cerebro de la cuenta: fuente «Respaldos y desarrollo de MetaGenesis» con apertura por la Biblioteca",
+   "archivos": [
+    "src/lib/cerebros/conectores-fuentes.ts",
+    "src/lib/cerebros/conectores-fuentes.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Añade en src/lib/cerebros/conectores-fuentes.ts una fuente del cerebro de la cuenta que lea starseed_memory_root/cerebro/manifiesto-cuenta.json (servido por el nodo de MetaGenesis o la nube) y lo muestre agrupado por proyecto → canal → tipo, con el medio de cada copia, y que cada archivo se abra con el visor universal de la Biblioteca según su formato desde cualquier neurona. Respeta privado/público de los cerebros (lo privado solo para la cuenta). Pruebas en conectores-fuentes.test.ts. REGLAS: las pruebas automáticas NUNCA tocan red, SSH, GitHub, Telegram, Drive, A1, Supabase ni credenciales reales (usa carpetas temporales y simula). Nunca se sincronizan secretos (.env*, *.pem, *.key, *backup_code*, *credential*, *secret*, id_rsa*, tokens): se excluyen siempre y se cuentan en el informe. Nada se borra; no compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.",
+   "dependencias_ya_en_main": [
+    "CER1201Sa"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-231347.json": [
+   "BON1201B"
+  ]
+ }
+}
