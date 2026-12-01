@@ -1,6 +1,8 @@
 import { guardianMando } from "@/lib/mando/guardian";
+import { normalizarPanelHiggsfield } from "@/lib/mando/acciones-alex";
 import { execFile } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
@@ -8,23 +10,89 @@ export const runtime = "nodejs";
 
 const ejecutarArchivo = promisify(execFile);
 
+const DIR_PRODUCCION = join(homedir(), ".starseed", "produccion");
+const DIR_HIGGSFIELD = join(DIR_PRODUCCION, "higgsfield");
+const DIR_PAQUETES = join(DIR_PRODUCCION, "paquetes");
+
+function leerJson(ruta: string): unknown {
+    try {
+        return JSON.parse(readFileSync(ruta, "utf-8"));
+    } catch {
+        return null;
+    }
+}
+
+function leerJsonl(ruta: string): unknown[] {
+    try {
+        return readFileSync(ruta, "utf-8")
+            .split("\n")
+            .map((linea) => linea.trim())
+            .filter(Boolean)
+            .flatMap((linea) => {
+                try {
+                    return [JSON.parse(linea)];
+                } catch {
+                    return [];
+                }
+            });
+    } catch {
+        return [];
+    }
+}
+
+function leerDirectorioJson(dir: string): Record<string, unknown> {
+    const salida: Record<string, unknown> = {};
+    try {
+        for (const nombre of readdirSync(dir)) {
+            if (!nombre.endsWith(".json")) continue;
+            const valor = leerJson(join(dir, nombre));
+            if (valor !== null) salida[nombre.replace(/\.json$/, "")] = valor;
+        }
+    } catch {
+        return salida;
+    }
+    return salida;
+}
+
+function leerHiggsfield(): Record<string, unknown> {
+    const paquetes = leerDirectorioJson(DIR_PAQUETES);
+    const paqueteSuelto = leerJson(join(DIR_HIGGSFIELD, "paquete.json"));
+    if (paqueteSuelto && typeof paqueteSuelto === "object") paquetes.paquete = paqueteSuelto;
+
+    return {
+        cuenta: leerJson(join(DIR_HIGGSFIELD, "cuenta.json")),
+        proyectos: leerJson(join(DIR_HIGGSFIELD, "proyectos.json")),
+        propuestas: leerJson(join(DIR_HIGGSFIELD, "propuestas.json")),
+        aprobaciones: leerJson(join(DIR_HIGGSFIELD, "aprobaciones.json")),
+        gastos: leerJsonl(join(DIR_HIGGSFIELD, "gasto.jsonl")),
+        presupuestos: leerJson(join(DIR_HIGGSFIELD, "presupuestos.json")),
+        catalogo: leerJson(join(DIR_HIGGSFIELD, "catalogo.json")),
+        paquetes,
+    };
+}
+
 export async function GET(req: Request): Promise<Response> {
     const veto = await guardianMando(req);
     if (veto) return veto;
 
     const raiz = process.env.STARSEED_ROOT ?? "/Users/alex/Documents/starseed-os-main";
     const ruta = join(raiz, "starseed_memory_root", "mando", "acciones-de-alex.json");
+    const higgsfield = normalizarPanelHiggsfield(leerHiggsfield());
 
     if (!existsSync(ruta)) {
-        return Response.json({ generado: new Date().toISOString(), acciones: [] });
+        return Response.json({ generado: new Date().toISOString(), acciones: [], higgsfield });
     }
 
     try {
         const contenido = readFileSync(ruta, "utf-8");
-        const datos = JSON.parse(contenido);
-        return Response.json(datos);
+        const datos: unknown = JSON.parse(contenido);
+        const base =
+            datos && typeof datos === "object" && !Array.isArray(datos)
+                ? (datos as Record<string, unknown>)
+                : { acciones: [] };
+        return Response.json({ ...base, higgsfield });
     } catch {
-        return Response.json({ generado: new Date().toISOString(), acciones: [] });
+        return Response.json({ generado: new Date().toISOString(), acciones: [], higgsfield });
     }
 }
 
