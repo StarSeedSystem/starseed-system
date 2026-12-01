@@ -281,6 +281,20 @@ def _intercalar(grupos):
     return salida
 
 
+#: (DIR1201G) Modelos del catálogo de la nube que NO escriben texto (imagen, audio, vectores, guardianes).
+#: El 01-12 Cloudroom intentaba abrir hilos con FLUX y difusión («opencode/nvidia/black-forest-labs/flux_1-kontext-dev»)
+#: y la nube contestaba HTTP 400 en cada tarea: 50 hilos del ciclo sin usar.
+NO_TEXTO = ("flux", "diffusion", "stable-diffusion", "sdxl", "kontext", "schnell", "imagen", "image-", "-image",
+            "dall-e", "whisper", "parakeet", "canary", "tts", "speech", "audio", "embed", "rerank", "retriever",
+            "guard", "safety", "cosmos", "nemoretriever", "paddleocr", "ocr", "segment", "depth", "trellis", "riva")
+
+
+def es_modelo_de_texto(modelo):
+    """PURA (DIR1201G): ¿este modelo genera texto/código? Falso para imagen, audio, vectores y guardianes."""
+    m = str(modelo or "").lower()
+    return bool(m) and not any(p in m for p in NO_TEXTO)
+
+
 def evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=None):
     """PURA. {"candidatos": [(harness, modelo, motivo)], "descartes": [(harness, motivo)]}: los
     modelos de la nube que pueden abrir un hilo ahora, en el orden de las reglas del módulo, y por
@@ -297,7 +311,9 @@ def evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=N
             for m in modelos:
                 prov = proveedor_de(datos, m)
                 apartado = estado_proveedor(salud, prov, ahora_txt)
-                if prov in B.DE_PAGO:
+                if not es_modelo_de_texto(m):
+                    descartar(h, "modelos de imagen/audio no escriben código (p. ej. %s)" % str(m).split("/")[-1])
+                elif prov in B.DE_PAGO:
                     descartar(h, "%s es de pago" % prov)
                 elif prov in B.NO_ESCRITORES:
                     descartar(h, "%s no escribe código del enjambre" % prov)
