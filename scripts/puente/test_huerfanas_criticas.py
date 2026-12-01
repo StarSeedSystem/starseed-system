@@ -87,7 +87,7 @@ class TestTareasHuérfanas(unittest.TestCase):
 
     def test_tarea_reciente_no_es_huérfana(self):
         """Una tarea de hoy no es huérfana."""
-        fecha_hoy = "2026-11-17T00:00:00+00:00"
+        fecha_hoy = datetime.now(timezone.utc).isoformat()
         self._escribir_cola_vieja("cola-suenos.json", [{"id": "SIN001"}], fecha_hoy)
 
         huérfanas = HC.tareas_huerfanas(str(self.raiz), dias_huerto=14)
@@ -190,11 +190,13 @@ class TestProcesarHuerfanas(unittest.TestCase):
 
         cola_path = self.olas / "cola-suenos.json"
         self.olas.mkdir(parents=True, exist_ok=True)
+        fecha_vieja = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+        fecha_reciente = datetime.now(timezone.utc).isoformat()
         with open(cola_path, "w", encoding="utf-8") as f:
             json.dump([
-                {"id": "SIN001-test", "creada": "2026-11-01T00:00:00+00:00"},
-                {"id": "SIN002-test", "creada": "2026-11-01T00:00:00+00:00"},
-                {"id": "SIN003-test", "creada": "2026-11-17T00:00:00+00:00"},
+                {"id": "SIN001-test", "creada": fecha_vieja},
+                {"id": "SIN002-test", "creada": fecha_vieja},
+                {"id": "SIN003-test", "creada": fecha_reciente},
             ], f)
 
         resultados = HC.procesar_huerfanas(str(self.raiz))
