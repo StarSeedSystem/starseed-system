@@ -78,6 +78,7 @@ import { ControlDirectores } from "@/components/mando/control-directores";
 import { AjustesDirector } from "@/components/mando/ajustes-director";
 import { BannerBloqueosSistema } from "@/components/mando/banner-bloqueos-sistema";
 import { PanelTeToca } from "@/components/mando/panel-te-toca";
+import { PanelHiggsfield } from "@/components/mando/panel-higgsfield";
 import { NavegacionPestanasMetaGenesis } from "@/components/mando/navegacion-pestanas-metagenesis";
 import { PanelConfiguracionMetaGenesis } from "@/components/mando/panel-configuracion-metagenesis";
 // Ola 272 · O3B (2026-09-07): la pestaña «Oficina 3D». El componente carga
@@ -367,6 +368,8 @@ const PESTANAS = [
     // (2026-10-28) El vigía de modelos (vigia-modelos.md §6): lo último que trajo su pasada diaria
     // por área, con «Encolar ficha» y «Descartar».
     { id: "novedades-modelos", etiqueta: "Novedades de modelos", grupo: "Medios" },
+    // HGF1129J: el panel de Higgsfield (créditos del mes, propuestas, paquetes y modelos).
+    { id: "higgsfield", etiqueta: "Higgsfield", grupo: "Medios" },
     { id: "neurona", etiqueta: "Neurona", grupo: "Medios" },
     { id: "servidor", etiqueta: "Servidor 1.58", grupo: "Medios" },
     { id: "produccion-audiovisual", etiqueta: NOMBRES_CANALES_POR_DEFECTO.audiovisual, grupo: "Medios" },
@@ -2354,6 +2357,11 @@ export function CentroMando() {
                 <TabsContent value="novedades-modelos">
                     <VentanaPestana pestana="novedades-modelos" panel="novedades" titulo="Novedades de modelos">
                         <PanelNovedadesModelos />
+                    </VentanaPestana>
+                </TabsContent>
+                <TabsContent value="higgsfield">
+                    <VentanaPestana pestana="higgsfield" panel="higgsfield" titulo="Higgsfield">
+                        <PanelHiggsfield />
                     </VentanaPestana>
                 </TabsContent>
                 <TabsContent value="neurona">

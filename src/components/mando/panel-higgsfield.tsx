@@ -44,7 +44,7 @@ function esObjeto(v: unknown): v is Record<string, unknown> {
 }
 
 /**
- * Panel de Higgsfield del Mando (HGF1129J).
+ * Panel de Higgsfield de Genesis (HGF1129J).
  * Lee las propuestas por la misma ruta del puente que usa «Te toca a ti»
  * (`/api/mando/acciones`) y firma Aprobar/Rechazar por ella: el puente registra
  * el nombre de Maggasukha y la hora. Ningún agente pulsa estos botones.
