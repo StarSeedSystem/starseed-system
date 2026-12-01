@@ -302,10 +302,12 @@ export const FICHAS_REPOS_OS: LibraryPackage[] = [
             canal: "tags",
             patronTag: "^v5\\.2\\.\\d+$",
             licencia: "GPL-3.0-or-later (programa aparte, no va dentro del OS; lo que creas con él es tuyo)",
+            polyhaven: "https://polyhaven.com",
             requisitos:
                 "Mac con Apple Silicon (macOS 13+): brew install --cask blender (346 MB de descarga). Linux ARM sin GPU: la distro trae " +
                 "Blender 4.0 para lotes ligeros. Sin Blender el 3D del OS sigue funcionando en el navegador (three.js).",
             note:
+                "Materiales, HDRI, texturas y escenarios se toman de Poly Haven (CC0, https://polyhaven.com). " +
                 "Llega con la ola 1025B (architecture/blender-3d.md): detección por neurona, trabajo 3D como dato, cola de render " +
                 "local, conversor de la Protomolécula, acción de Astraura y plantilla del Estudio. Se activa cuando el render de " +
                 "punta a punta esté comprobado en la Mac.",

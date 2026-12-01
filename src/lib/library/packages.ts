@@ -798,6 +798,66 @@ export const FONDO_SHADER_REPO: LibraryRepo = {
   builtin: true,
   packages: buildFondosShadersPackages(),
 };
+
+/**
+ * HGF1129H · Herramientas de producción instalables en cualquier medio.
+ * La ficha de Blender YA existe en `repos-os.ts` (`repo-blender`, GPL) y allí
+ * recibe su enlace a Poly Haven; aquí solo se añade la CLI oficial de
+ * Higgsfield, que no tenía ficha. Instalar guarda el enlace y abre su repo:
+ * la instalación real en cada nodo la hace `scripts/puente/instalar_higgsfield.py`.
+ */
+export const FICHA_HIGGSFIELD_CLI: LibraryPackage = {
+  id: "repo-higgsfield-cli",
+  kind: "project",
+  name: "Higgsfield CLI · vídeo e imagen con aprobación",
+  description:
+    "CLI oficial de Higgsfield (MIT, github.com/higgsfield-ai/cli) para generar vídeo e imagen desde la terminal. " +
+    "Corre en macOS, Linux y Windows × x64 y arm64; se instala con `npm install -g @higgsfield/cli` o con el binario " +
+    "oficial `hf_<v>_<os>_<arch>.tar.gz`, cuyo sha256 se comprueba contra el `checksums.json` del paquete npm. " +
+    "Tras instalar: guardia de créditos, `higgsfield auth login` (navegador; en nodos remotos, túnel al puerto 8765) " +
+    "y `higgsfield workspace set`. Gastar créditos requiere la aprobación de Maggasukha.",
+  icon: "Clapperboard",
+  tags: ["produccion", "video", "imagen", "higgsfield", "cli", "magi-2", "aprobacion", "estudio-audiovisual"],
+  version: "1.2.2",
+  author: "Higgsfield AI",
+  sourceRepoId: "starseed-labs",
+  free: true,
+  payload: {
+    upstream: "https://github.com/higgsfield-ai/cli",
+    externalUrl: "https://github.com/higgsfield-ai/cli",
+    oficial: true,
+    npm: "@higgsfield/cli",
+    versionPublicada: "1.2.2",
+    canal: "releases",
+    licencia: "MIT",
+    plataformas: [
+      { so: "mac", arch: "x64" },
+      { so: "mac", arch: "arm64" },
+      { so: "linux", arch: "x64" },
+      { so: "linux", arch: "arm64" },
+      { so: "windows", arch: "x64" },
+      { so: "windows", arch: "arm64" },
+    ],
+    binario: "hf_<v>_<os>_<arch>.tar.gz",
+    checksums: "checksums.json del paquete npm @higgsfield/cli",
+    instalacion: {
+      npm: "npm install -g @higgsfield/cli",
+      binario: "descarga https://github.com/higgsfield-ai/cli/releases/download/v<v>/hf_<v>_<os>_<arch>.tar.gz y compara su sha256 con checksums.json",
+      nodo: "python3 scripts/puente/instalar_higgsfield.py",
+    },
+    guardia: "deploy/nodo/higgsfield-guardia.sh → ~/.local/bin/higgsfield",
+    pasos: [
+      "instalar la guardia de créditos",
+      "higgsfield auth login (navegador; en nodos remotos, túnel al puerto 8765)",
+      "higgsfield workspace set",
+    ],
+    login: { comando: "higgsfield auth login", puertoTunel: 8765, receta: "hf-login-remoto.sh" },
+    aviso: "Aviso: gastar créditos requiere la aprobación de Maggasukha; nada se genera sin una aprobación por pieza o por presupuesto.",
+    note: "Se instala en cualquier medio (Mac, A1, Maggabox y la malla) sin sudo; el inicio de sesión es un paso de Maggasukha y las credenciales nunca se copian entre nodos.",
+    corre_aqui: false,
+  },
+};
+
 const LABS_PACKAGES: LibraryPackage[] = [
   /* ── SmolLM3 en el navegador (WebGPU · sin clave) ── */
   {
@@ -1088,6 +1148,8 @@ const LABS_PACKAGES: LibraryPackage[] = [
     ...FICHAS_REPOS_1101,
     /* ── Tanda del 2026-11-04 (Ola 1104): EGM, OpenUI, BAMA, MotionSites y DeepTutor ── */
     ...FICHAS_REPOS_1104,
+    /* ── HGF1129H: CLI oficial de Higgsfield (Blender ya vive en FICHAS_REPOS_OS) ── */
+    FICHA_HIGGSFIELD_CLI,
 ];
 
 /** Repo builtin de laboratorio (modelos/repos OSS reales del visionario). */
