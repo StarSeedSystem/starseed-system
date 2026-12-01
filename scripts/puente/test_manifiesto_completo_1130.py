@@ -300,10 +300,11 @@ console.log(JSON.stringify(resultado, null, 2));
         Se prueba vía vitest en src/lib/actualizaciones/__tests__/rutas-y-errores-1108b.test.ts
         """
         # Verificar que el test de vitest pasa
-        import subprocess
+        import os
+        cwd = os.getcwd()
         result = subprocess.run(
             ["npx", "vitest", "run", "src/lib/actualizaciones/__tests__/rutas-y-errores-1108b.test.ts"],
-            capture_output=True, text=True, timeout=60, cwd="/Users/alex/Documents/starseed-wt/DAV1201B"
+            capture_output=True, text=True, timeout=60, cwd=cwd
         )
         self.assertEqual(result.returncode, 0, f"vitest falló: {result.stderr}\n{result.stdout}")
 
