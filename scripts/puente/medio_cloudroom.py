@@ -125,9 +125,13 @@ def _pid_principal(run=subprocess.run):
     return None
 
 
-def cerrar_app(run=subprocess.run, esperar=time.sleep, matar=os.kill):
+def cerrar_app(run=subprocess.run, esperar=time.sleep, matar=os.kill, carpetas=None, app_abierta_func=None):
     """Cierra la app con educación: se lo pide; y si en unos segundos sigue ahí, la señal normal de
-    terminar a su proceso principal (nunca a la fuerza). Devuelve si quedó cerrada."""
+    terminar a su proceso principal (nunca a la fuerza). Devuelve si quedó cerrada.
+    
+    `carpetas` es un dict opcional con claves: 'carpeta', 'agentes', 'apagados_dir' (para testing).
+    `app_abierta_func` es una función para testear (cambia app_abierta con return_value=False)."""
+    app_abierta = app_abierta_func or globals().get("app_abierta", lambda r: True)
     if sys.platform != "darwin" or not os.path.isdir(APP_CLOUDROOM):
         return False
     try:
