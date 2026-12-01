@@ -1,0 +1,43 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "HGF1129J",
+   "ola": "HGF1129",
+   "prioridad": 95,
+   "capacidad": "media",
+   "titulo": "Mando: panel de Higgsfield con créditos del mes, propuestas para aprobar y modelos sugeridos",
+   "archivos": [
+    "src/components/mando/panel-higgsfield.tsx",
+    "src/components/mando/__tests__/panel-higgsfield.test.tsx",
+    "src/lib/mando/acciones-alex.ts"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-29 21:45 · Maggasukha (chat de producción): «cambia la cuenta de Higgsfield a @maggasukha con 1000 créditos, CLI en todos los nodos y en la librería, Blender en la malla, Poly Haven, MAGI-2 con sugerencias, solo proyectos aprobados»",
+   "prompt": "Lee AGENTS.md y architecture/higgsfield-cuenta-produccion-1129.md (§2 lo ya hecho fuera del repo, §3 reglas, §4 flujo). NUNCA ejecutes una generación de Higgsfield ni `generate create`: las pruebas usan binarios falsos (`echo`) y directorios temporales; `generate cost` sí se puede usar (no gasta). Ningún correo de cuenta ni token en el repo. Panel integrado con la estética del Mando (sigue panel-te-toca.tsx): saldo y créditos del mes (barra con aviso al 80 %), gasto por proyecto, propuestas pendientes con proyecto, pieza, modelo, cotización y fotograma de Blender, botones Aprobar y Rechazar (la aprobación la hace Maggasukha en persona: queda su nombre y la hora; ningún agente pulsa), etapa del paquete por proyecto y modelos sugeridos. Datos de los ficheros de ~/.starseed/produccion/higgsfield a través de la ruta del puente que ya usan otros paneles. Pruebas con datos falsos.",
+   "dependencias_ya_en_main": [
+    "HGF1129B-d2",
+    "HGF1129C",
+    "HGF1129D"
+   ]
+  },
+  {
+   "id": "INV1201M",
+   "ola": "direccion-1201",
+   "prioridad": 91,
+   "capacidad": "alta",
+   "titulo": "Investigación: Meshtastic, MeshCore y Reticulum frente a la malla pública de StarSeed — qué aprender, cómo ser compatibles por capas predeterminadas y cómo crecer en capacidad con cada aparato",
+   "archivos": [
+    "architecture/investigacion-mallas-abiertas-1201.md"
+   ],
+   "depende": [],
+   "prompt": "INV1201M · ENCARGO DE MAGGASUKHA (30-11), principio fundamental (ver metagenesis.md, sección «🕸️ La malla pública directa primero»): las capas personalizables y el internet público libre e ilimitado de StarSeed por malla P2P multiantena; cualquier nodo o neurona puede ser router de la red pública usando todas sus antenas, a través de las capas públicas que canaliza y de las privadas; el vínculo directo entre aparatos es lo principal y el router es un nodo más. Pide que se investigue a fondo con ejemplos reales — Meshtastic, MeshCore y Reticulum — incluida su compatibilidad AUTOMÁTICA mediante capas predeterminadas para la capa de la red pública de internet de StarSeed, y cómo mejorar la capacidad y la eficiencia de las capas de internet mesh y de todo tipo de transmisiones aprovechando cada aparato y servidor como neurona y nodo, de modo que la red sea más capaz cuantos más aparatos y antenas se conecten (red pública simbiótica, inteligente y autoenrutable). PARTE DE LO QUE YA HAY (léelo primero y no lo repitas): architecture/astraura-mesh-meshtastic.md, architecture/red-sin-dependencias.md, architecture/transporte-universal-sin-internet.md, src/lib/malla/matriz-enlaces.ts, eleccion-enlace.ts (LoRa/Meshtastic ~200 B por paquete), canal-multitrayecto.ts; decisión ya tomada por Maggasukha el 08-11: conector de Reticulum PROPIO sobre su protocolo público (no la implementación de referencia, por su licencia) y motor de fusión de datos propio. TAREA: escribe architecture/investigacion-mallas-abiertas-1201.md, en español llano y con fuentes enlazadas (documentación oficial, especificaciones, repositorios; fecha de consulta), con: 1) por cada sistema: cómo descubre vecinos, cómo enruta (inundación, enrutado por rutas, anuncios, salto a salto), identidad y cifrado, tamaño de paquete y caudal real, qué antenas/medios usa, cómo cruza a internet, licencia exacta y qué permite; 2) tabla comparativa con StarSeed tal como está hoy (según el código, no según los deseos); 3) compatibilidad por capas predeterminadas: cómo sería una capa «puente» por sistema en la capa pública de StarSeed (qué traduce, qué se pierde, qué hardware o permisos hacen falta, si hace falta código de terceros y su licencia), activable por defecto y configurable; 4) ideas concretas para más capacidad y eficiencia: fragmentar por varias antenas a la vez, relevos por neuronas intermedias, caché y reparto tipo enjambre de datos, priorizar lo directo, que cada aparato nuevo sume capacidad, cómo medir y anunciar capacidades sin gastar batería ni datos, y los riesgos (abuso de la red pública, privacidad, consumo, legalidad de radio por país); 5) al final, una lista corta de encargos propuestos (título, archivos, por qué, en qué orden) para que la dirección decida. NO implementes nada en esta tarea; NO metas dependencias; si no tienes acceso a internet para investigar, dilo en la primera línea del documento y no inventes datos. Las pruebas (si alguna) no tocan GitHub ni usan credenciales."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-153801.json": [
+   "HGF1129J",
+   "INV1201M"
+  ]
+ }
+}
