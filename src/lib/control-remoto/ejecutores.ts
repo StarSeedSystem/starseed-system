@@ -15,11 +15,32 @@
  */
 
 import type { Args } from "./niveles";
-import { validarArgsPruebaControl, finalizarPrueba, neuronaDeDestino, type ArgsPruebaControl, type InformePruebaControl } from "./prueba-control";
+import {
+    validarArgsPruebaControl, finalizarPrueba, neuronaDeDestino, carrilDeVia, disponibilidadDesdePareja, viaReportada,
+    ejecutarPruebaCarril, lineaFinPruebaCarril,
+    type ArgsPruebaControl, type InformePruebaControl, type MundoPruebaCarril, type ViaPrueba,
+} from "./prueba-control";
+import { decidirPareja } from "@/lib/malla/matriz-enlaces";
+import { comoNeuronaLanas, lanasDeVecina, lanasPropiasYa } from "@/lib/malla/lanas-propias";
+import type { MedioElegido } from "./medio";
 import { fuentePedidaValida, type FuentePedida } from "./fuente-pantalla";
 
 /** Evento que la banda (montada en el layout, con el enrutador de Next) atiende para abrir una ruta. */
 export const EVENTO_ABRIR_RUTA = "starseed:control-abrir-ruta";
+
+/** (CTL1201V) El carril pedido se aplica con la elección de medio que ya usa el control; sin traducción no se fuerza nada. */
+function medioDeVia(via: ViaPrueba): MedioElegido {
+    switch (via) {
+        case "lan-tcp": return "wifi-router";
+        case "wifi-direct":
+        case "wifi-aware": return "wifi-directo";
+        case "ble-gatt":
+        case "ble-l2cap": return "bluetooth";
+        case "cuenta":
+        case "rele": return "nodos";
+        default: return "auto";
+    }
+}
 
 const ORDENES_PANTALLA = new Set(["pantalla-iniciar", "pantalla-parar", "pantalla-senal", "pantalla-cuadro", "leer-aparato", "gesto", "tecla", "volumen", "brillo", "texto"]);
 function esOrdenDePantalla(nombre: string): boolean {
@@ -47,6 +68,8 @@ export interface CaminoControlPrueba {
     cerrar(): Promise<void>;
     anotar(linea: string): void;
     enSegundoPlano(tarea: () => Promise<void>): void;
+    /** (CTL1201V) Transportes por carril; con esto la prueba mide los tres flujos y dice el carril REAL de cada uno. */
+    mundoCarril?: MundoPruebaCarril;
 }
 
 /** Decide SIN abrir nada. El validador de PRU1126A manda; después permiso y llamada, en ese orden. */
@@ -55,6 +78,7 @@ export function veredictoPruebaControl(args: Args, camino: CaminoControlPrueba):
         destino: typeof args.destino === "string" ? args.destino : "",
         fuente: typeof args.fuente === "string" ? args.fuente : "",
         nivel: typeof args.nivel === "string" ? args.nivel : undefined,
+        via: typeof args.via === "string" ? args.via : undefined,
     };
     const duracionMs = typeof args.duracionMs === "number" ? args.duracionMs : Number.NaN;
     const validas = validarArgsPruebaControl({ ...base, duracionMs });
@@ -112,6 +136,24 @@ export async function ejecutarPruebaControlCon(args: Args, camino: CaminoControl
         throw new Error(v.motivo);
     }
     camino.anotar(lineasPruebaControl(id, v.args.destino, durS, "ok").inicio);
+    if (camino.mundoCarril) {
+        const mundo = camino.mundoCarril;
+        camino.enSegundoPlano(async () => {
+            let fin: MotivoPruebaControl = "ok";
+            try {
+                const r = await ejecutarPruebaCarril({ via: viaReportada(v.args.via), duracionMs: v.args.duracionMs }, mundo);
+                fin = r.ok ? "ok" : (`fallo:${r.motivo}` as MotivoPruebaControl);
+                camino.anotar(lineasPruebaControl(id, v.args.destino, durS, fin).fin);
+                camino.anotar(lineaFinPruebaCarril(id, v.args.destino, durS, r));
+            } catch (e) {
+                fin = `fallo:${e instanceof Error ? e.message.slice(0, 40) : "excepcion"}`;
+                camino.anotar(lineasPruebaControl(id, v.args.destino, durS, fin).fin);
+            } finally {
+                await camino.cerrar().catch(() => undefined);
+            }
+        });
+        return { estado: "aceptada", id };
+    }
     camino.enSegundoPlano(async () => {
         let fin: MotivoPruebaControl = "ok";
         let informe: InformePruebaControl | null = null;
@@ -251,18 +293,91 @@ export async function ejecutarEnApp(
             const anotar = (linea: string): void => {
                 void import("@/lib/llamadas/voz-datos/diagnostico").then((m) => m.anotarLlamada("banco", null, linea)).catch(() => undefined);
             };
+            // (DIR1128I) La pantalla se abre hacia la NEURONA: el destino llega como su id o como la huella de uno de sus aparatos.
+            const resolverNeurona = async (destino: string): Promise<string | null> => {
+                let neurona = neuronaDeDestino(destino, []);
+                if (!neurona) {
+                    const { listNeurons } = await import("@/lib/neurons/neurons");
+                    neurona = neuronaDeDestino(destino, await listNeurons().catch(() => []));
+                }
+                return neurona;
+            };
+            // (CTL1201V) El carril que dice la matriz de enlaces de la PAREJA; sin datos ciertos no se da por disponible.
+            const viaPedida = viaReportada(typeof args.via === "string" ? args.via : undefined);
+            const destinoCrudo = typeof args.destino === "string" ? args.destino : "";
+            const neuronaDestino = carrilDeVia(viaPedida) !== null ? await resolverNeurona(destinoCrudo) : null;
+            const vecina = neuronaDestino ?? destinoCrudo;
+            const decision = lanasDeVecina(vecina)
+                ? decidirPareja(comoNeuronaLanas("yo", lanasPropiasYa()), comoNeuronaLanas(vecina, lanasDeVecina(vecina)!), { mismaRed: true })
+                : null;
+            const disponibleEnPareja = decision ? disponibilidadDesdePareja(decision) : (via: ViaPrueba) => carrilDeVia(via) === null;
+            // El carril REAL de un flujo, tal como lo dice el medio medido (nunca el pedido).
+            const carrilReal = (medio: string | null | undefined): ViaPrueba => {
+                if (medio === "red-local") return "lan-tcp";
+                if (medio === "wifi-directo") return "wifi-direct";
+                if (medio === "bluetooth") return "ble-gatt";
+                return "auto";
+            };
+            const carrilDePantalla = (s: import("./pantalla-destino").InstantaneaPantalla): ViaPrueba =>
+                carrilReal(s.calidad?.medio ?? s.enlace?.split(":").pop() ?? null);
+            const durMs = typeof args.duracionMs === "number" && Number.isFinite(args.duracionMs) ? args.duracionMs : 0;
+            // La elección de medio se cambia SOLO mientras dura la prueba forzada y se devuelve tal como estaba.
+            let eleccionPrevia: MedioElegido | null = null;
+            let neuronaForzada: string | null = null;
+            const mundoCarril: MundoPruebaCarril = {
+                carrilDisponible: (via) => disponibleEnPareja(via),
+                video: async () => {
+                    const neurona = neuronaDestino ?? await resolverNeurona(destinoCrudo);
+                    if (!neurona) return { ok: false, via: "auto", cuadros: 0, latenciaMs: 0, motivo: "destino-desconocido" };
+                    const medio = medioDeVia(viaPedida);
+                    if (medio !== "auto") {
+                        const { eleccionActual, fijarEleccion } = await import("./medio-estado");
+                        const previa = eleccionActual(neurona);
+                        if (previa !== medio) {
+                            fijarEleccion(neurona, medio);
+                            eleccionPrevia = previa;
+                            neuronaForzada = neurona;
+                        }
+                    }
+                    const { crearPantallaDestino } = await import("./pantalla-destino");
+                    pantalla = crearPantallaDestino(neurona, { fuente: fuentePedidaValida(typeof args.fuente === "string" ? args.fuente : "auto") });
+                    await pantalla.iniciar();
+                    const inicio = pantalla.instantanea();
+                    const desde = inicio.cuadrosRecibidos ?? 0;
+                    const t0 = Date.now();
+                    while (Date.now() - t0 < durMs) await new Promise((r) => setTimeout(r, 250));
+                    const s = pantalla.instantanea();
+                    const ok = s.estado === "conectando" || s.estado === "en-vivo" || s.estado === "pausa-local";
+                    return { ok, via: carrilDePantalla(s), cuadros: Math.max(0, (s.cuadrosRecibidos ?? 0) - desde), latenciaMs: s.calidad?.rttMs ?? s.latenciaMs ?? 0, ...(ok ? {} : { motivo: s.motivo ?? "sin-sesion" }) };
+                },
+                entrada: async () => {
+                    const s = pantalla?.instantanea();
+                    if (!s) return { ok: false, via: "auto", motivo: "sin-sesion" };
+                    const medio = (await import("./medio-estado")).instantaneaMedio(neuronaDestino ?? vecina);
+                    const viva = s.estado === "en-vivo" || s.estado === "pausa-local";
+                    return { ok: viva, via: carrilReal(medio.entrada.medio), ...(viva ? {} : { motivo: s.motivo ?? "sin-sesion" }) };
+                },
+                ordenes: async () => {
+                    const neurona = neuronaDestino ?? await resolverNeurona(destinoCrudo);
+                    if (!neurona) return { ok: false, via: "auto", motivo: "destino-desconocido" };
+                    try {
+                        const { SesionHacia } = await import("./canal");
+                        const r = await new SesionHacia(neurona).orden("leer-estado", {});
+                        const medio = (await import("./medio-estado")).instantaneaMedio(neurona);
+                        return { ok: r.ok, via: carrilReal(medio.ordenes.medio), ...(r.ok ? {} : { motivo: r.motivo }) };
+                    } catch (err) {
+                        return { ok: false, via: "auto", motivo: err instanceof Error ? err.message.slice(0, 40) : "fallo" };
+                    }
+                },
+            };
             const camino: CaminoControlPrueba = {
                 permisoEncendido: leerPermisoLocal().encendido,
                 llamadaEnCurso: !!e.activa,
                 id: () => nonceNuevo().slice(0, 16),
                 anotar,
+                mundoCarril,
                 abrir: async (destino, fuente) => {
-                    // (DIR1128I) La pantalla se abre hacia la NEURONA: el destino llega como su id o como la huella de uno de sus aparatos.
-                    let neurona = neuronaDeDestino(destino, []);
-                    if (!neurona) {
-                        const { listNeurons } = await import("@/lib/neurons/neurons");
-                        neurona = neuronaDeDestino(destino, await listNeurons().catch(() => []));
-                    }
+                    const neurona = await resolverNeurona(destino);
                     if (!neurona) return { ok: false, cuadros: 0, latenciaMs: 0, motivo: "destino-desconocido" };
                     const { crearPantallaDestino } = await import("./pantalla-destino");
                     pantalla = crearPantallaDestino(neurona, { fuente });
@@ -277,7 +392,16 @@ export async function ejecutarEnApp(
                     const total = s?.cuadrosRecibidos ?? 0;
                     return { cuadros: Math.max(0, total - desde), latenciaMs: s?.calidad?.rttMs ?? 0 };
                 },
-                cerrar: async () => { await pantalla?.cerrar("prueba-control-fin", true); },
+                cerrar: async () => {
+                    try {
+                        await pantalla?.cerrar("prueba-control-fin", true);
+                    } finally {
+                        if (neuronaForzada && eleccionPrevia) {
+                            const { fijarEleccion } = await import("./medio-estado");
+                            fijarEleccion(neuronaForzada, eleccionPrevia);
+                        }
+                    }
+                },
                 enSegundoPlano: (tarea) => { void tarea(); },
             };
             return ejecutarPruebaControlCon(args, camino);

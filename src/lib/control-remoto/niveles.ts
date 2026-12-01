@@ -199,15 +199,16 @@ function validarTexto(a: Args): Args | null {
 
 /** BAP1127I · la orden de prueba usa el validador puro de PRU1126A, sin duplicar reglas. */
 function validarPruebaControl(a: Args): Args | null {
-    if (!soloClaves(a, ["destino", "duracionMs", "fuente", "nivel"])) return null;
+    if (!soloClaves(a, ["destino", "duracionMs", "fuente", "nivel", "via"])) return null;
     const valida = validarArgsPruebaControl({
         destino: typeof a.destino === "string" ? a.destino : "",
         duracionMs: typeof a.duracionMs === "number" ? a.duracionMs : Number.NaN,
         fuente: typeof a.fuente === "string" ? a.fuente : "",
         nivel: typeof a.nivel === "string" ? a.nivel : undefined,
+        via: typeof a.via === "string" ? a.via : undefined,
     });
     if (!valida) return null;
-    return { destino: valida.destino, duracionMs: valida.duracionMs, fuente: valida.fuente, ...(valida.nivel ? { nivel: valida.nivel } : {}) };
+    return { destino: valida.destino, duracionMs: valida.duracionMs, fuente: valida.fuente, ...(valida.nivel ? { nivel: valida.nivel } : {}), ...(valida.via ? { via: valida.via } : {}) };
 }
 
 export const ACCIONES: Readonly<Record<string, DefAccion>> = {

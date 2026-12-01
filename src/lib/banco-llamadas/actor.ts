@@ -14,6 +14,7 @@
 
 import type { RespuestaOrden } from "@/lib/control-remoto/orden";
 import type { Args } from "@/lib/control-remoto/niveles";
+import { esViaMalla, type ViaMalla } from "./ordenes-malla";
 
 export const SONDEO_MS = 5_000;
 export const VIDA_SONDEO_MS = 60_000;
@@ -75,6 +76,8 @@ export interface OrdenPruebaControl {
     duracion_ms: number;
     fuente: "auto" | "proyeccion" | "malla";
     caduca_ms: number;
+    /** (CTL1201V) Carril forzado: la misma lista cerrada que las órdenes de BAN1130M. */
+    via?: ViaMalla;
 }
 
 const RE_HUELLA = /^[0-9a-f]{64}$/;
@@ -96,6 +99,7 @@ export function leerOrdenPruebaControl(x: unknown): OrdenPruebaControl | null {
     if (o.duracion_ms < MIN_DURACION_MS || o.duracion_ms > MAX_DURACION_MS) return null;
     if (typeof o.fuente !== "string" || !["auto", "proyeccion", "malla"].includes(o.fuente)) return null;
     if (typeof o.caduca_ms !== "number" || !Number.isFinite(o.caduca_ms)) return null;
+    if (o.via !== undefined && !esViaMalla(o.via)) return null;
     return {
         v: 1,
         tipo: "prueba-control",
@@ -105,6 +109,7 @@ export function leerOrdenPruebaControl(x: unknown): OrdenPruebaControl | null {
         duracion_ms: o.duracion_ms,
         fuente: o.fuente as OrdenPruebaControl["fuente"],
         caduca_ms: o.caduca_ms,
+        ...(o.via ? { via: o.via } : {}),
     };
 }
 
@@ -366,6 +371,7 @@ export class ActorBanco {
                 destino: o.destino,
                 duracionMs: o.duracion_ms,
                 fuente: o.fuente,
+                ...(o.via ? { via: o.via } : {}),
             };
             const r = await sesion.orden("prueba-control", args);
             if (r.ok) {
