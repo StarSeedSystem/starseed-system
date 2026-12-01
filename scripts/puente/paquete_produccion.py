@@ -61,6 +61,75 @@ def _escribir(ruta: Any, datos: Any) -> None:
         json.dump(datos, f, ensure_ascii=False, indent=2)
 
 
+def _proyectos_path() -> Path:
+    return PROYECTOS
+
+
+def _paquetes_path() -> Path:
+    return PAQUETES
+
+
+def _leer_proyectos(ruta: Any = None) -> Dict[str, Any]:
+    datos = _leer(ruta or _proyectos_path(), {}) or {}
+    if isinstance(datos.get("proyectos"), dict):
+        return datos["proyectos"]
+    return datos if isinstance(datos, dict) else {}
+
+
+def _escribir_proyectos(proyectos: Dict[str, Any], ruta: Any = None) -> None:
+    _escribir(ruta or _proyectos_path(), {"proyectos": proyectos})
+
+
+def _sin_numero(texto: Any) -> str:
+    """«#03 · Demo» y «Demo» se comparan igual: no duplica proyectos."""
+    limpio = str(texto or "").strip()
+    if limpio.startswith("#") and "·" in limpio:
+        limpio = limpio.split("·", 1)[1].strip()
+    return pe.normalizar_nombre(limpio)
+
+
+def _buscar_en_proyectos(proyectos: Dict[str, Any], nombre: Any) -> Any:
+    objetivo = _sin_numero(nombre)
+    if not objetivo:
+        return None, None
+    for clave, proyecto in proyectos.items():
+        if not isinstance(proyecto, dict):
+            continue
+        candidatos = (proyecto.get("nombre"), proyecto.get("folder_name"), clave)
+        if any(_sin_numero(candidato) == objetivo for candidato in candidatos if candidato):
+            return str(clave), proyecto
+    return None, None
+
+
+def _buscar_en_estructura(estructura: Dict[str, Any], nombre: Any) -> Any:
+    clave, proyecto = pe.buscar_proyecto(estructura, nombre)
+    if proyecto is not None:
+        return clave, proyecto
+    objetivo = _sin_numero(nombre)
+    if not objetivo:
+        return None, None
+    for clave, proyecto in (estructura.get("proyectos") or {}).items():
+        if not isinstance(proyecto, dict):
+            continue
+        if _sin_numero(proyecto.get("nombre") or clave) == objetivo:
+            return str(clave), proyecto
+    return None, None
+
+
+def _siguiente_numero(estructura: Dict[str, Any], proyectos: Dict[str, Any]) -> int:
+    numeros: List[int] = []
+    for fuente in (estructura.get("proyectos") or {}, proyectos):
+        for clave, proyecto in fuente.items():
+            valor = proyecto.get("numero") if isinstance(proyecto, dict) else None
+            if valor is None:
+                valor = str(clave).split("-")[-1].lstrip("#")
+            try:
+                numeros.append(int(valor))
+            except (TypeError, ValueError):
+                continue
+    return max(numeros, default=0) + 1
+
+
 def es_persona(por: Any) -> bool:
     """Solo Maggasukha (o el identificador histórico Alex) aprueba; un agente no."""
     nombre = str(por or "").strip().lower()
@@ -185,7 +254,7 @@ def paquete_inicial(clave: str, proyecto: Dict[str, Any], ahora: Optional[dateti
             "proyecto": proyecto.get("folder_name") or proyecto.get("nombre") or clave,
             "numero": proyecto.get("numero"), "categoria": categoria,
             "creado": _ahora(ahora), "actualizado": _ahora(ahora), "etapas": etapas,
-            "escenas": RUTA_ESCENAS,
+            "escenas": "" if pe.es_alcance(categoria) else RUTA_ESCENAS,
             "higgsfield": {"project_id": proyecto.get("project_id") or proyecto.get("id") or "",
                            "carpeta": "00 Bocetos Blender"},
             "drive": {}, "almacen": {}, "bocetos_subidos": []}
@@ -244,12 +313,15 @@ def crear(clave: str, *, proyecto: Any = None, drive: Any = None, ssh: Any = Non
     for _numero, _nombre, sub in etapas:
         (local / sub).mkdir(parents=True, exist_ok=True)
     _escribir(_ruta_paquete(clave, base), paquete)
-    ruta_escenas = local / "03 Plan de escenas" / "escenas.json"
-    _escribir(ruta_escenas, escenas_iniciales(clave))
+    ruta_escenas = None
+    if not pe.es_alcance(categoria_num):
+        ruta_escenas = local / RUTA_ESCENAS
+        _escribir(ruta_escenas, escenas_iniciales(clave))
     carpeta_higgsfield = carpetas.get(CARPETA_HIGGSFIELD) or carpeta
     drive.crear_texto("paquete.json", json.dumps(paquete, ensure_ascii=False, indent=2),
                       carpeta_higgsfield)
-    return {"ok": True, "clave": clave, "paquete": paquete, "escenas": str(ruta_escenas)}
+    return {"ok": True, "clave": clave, "paquete": paquete,
+            "escenas": str(ruta_escenas) if ruta_escenas else ""}
 
 
 def estado(clave: str, *, base: Any = None) -> Dict[str, Any]:
@@ -323,11 +395,12 @@ def validar(clave: str, *, base: Any = None) -> Dict[str, Any]:
         if faltan:
             problemas.append("Higgsfield (etapa 7) no se aprueba sin las etapas 1 a 5: faltan %s"
                              % ", ".join(map(str, faltan)))
-    escenas = _leer(_carpeta_local(clave, base) / "03 Plan de escenas" / "escenas.json", None)
-    if escenas is None:
-        problemas.append("falta 03 Plan de escenas/escenas.json")
-    else:
-        problemas.extend(validar_escenas(escenas))
+    if not pe.es_alcance(paquete.get("categoria")):
+        escenas = _leer(_carpeta_local(clave, base) / RUTA_ESCENAS, None)
+        if escenas is None:
+            problemas.append("falta %s" % RUTA_ESCENAS)
+        else:
+            problemas.extend(validar_escenas(escenas))
     return {"ok": not problemas, "problemas": problemas}
 
 
@@ -407,12 +480,272 @@ def subir_bocetos(clave: str, *, lanzar: Any = None, base: Any = None,
             "proyecto_id": str(proyecto_id)}
 
 
+def crear_proyecto_higgsfield(nombre: str, *, cli: str = "higgsfield",
+                              lanzar: Optional[Callable[..., Any]] = None) -> Dict[str, Any]:
+    """Crea el proyecto de Higgsfield por la guardia (crear no gasta créditos)."""
+    lanzar = lanzar or _lanzar
+    resultado = lanzar([cli, "project", "create", "--name", nombre, "--json"])
+    if resultado.get("codigo") != 0:
+        return {"ok": False, "motivo": resultado.get("stderr") or "project create falló"}
+    try:
+        datos = json.loads(resultado.get("stdout") or "{}")
+    except ValueError:
+        return {"ok": False, "motivo": "respuesta project create no es JSON válido"}
+    project_id = datos.get("id") or datos.get("project_id")
+    if not project_id:
+        return {"ok": False, "motivo": "project create no devolvió id"}
+    return {"ok": True, "project_id": str(project_id), "nombre": nombre}
+
+
+def generar_ficha_inicial(numero_proyecto: Any, nombre: str, categoria: str,
+                          proyecto_higgsfield_id: str,
+                          ahora: Optional[datetime] = None) -> str:
+    """Ficha y plan inicial con las diez secciones del contrato §2."""
+    numero = str(numero_proyecto)
+    etapas = pe.etapas_para(pe.numero_categoria(categoria))
+    nombres_etapas = [nombre_etapa for _n, nombre_etapa, _c in etapas]
+    lineas = [
+        "# %s" % nombre,
+        "**Categoría:** %s  \n**Estado:** 🟡 En desarrollo  \n"
+        "**Fase:** 0/6 ⬜⬜⬜⬜⬜⬜  \n**Siguiente paso:** Guion profesional" % categoria,
+        "## 1. Qué es y para qué",
+        "- **Propósito:** [Definir en una frase]",
+        "- **Objetivo:** [Qué se quiere lograr]",
+        "- **Público:** [A quién va dirigido]",
+        "- **Idea fuerza:** [Concepto central]",
+        "- **Registro visual de la Matriz:** [Fase y color]",
+        "- **Formatos:** 16:9 (principal) y 9:16 (redes)",
+        "## 2. Lo que ya está hecho",
+        "- [ ] Idea aprobada",
+        "## 3. En producción ahora",
+        "- Guion profesional (etapa 01)",
+        "## 4. Te toca decidir",
+        "- Validar el concepto y el propósito → «#%s sí» o «#%s cambios: …»" % (numero, numero),
+        "## 5. Plan paso a paso",
+        "| Paso | Para qué | Resultado esperado | Herramienta | Quién lo hace | Quién decide |",
+        "|---|---|---|---|---|---|",
+        "| 00 Ficha y plan | Definir alcance y criterios | Ficha aprobada | Docs | Agente | Maggasukha |",
+        "| 01 Guion | Guion por escenas con voz, texto y sonido | Guion v1 | Editor | Agente | Maggasukha |",
+        "| 02 Storyboard | Viñetas por plano y animática | Storyboard PDF | Dibujo/IA | Agente | Maggasukha |",
+        "| 03 Plan de escenas | Plano, lente, movimiento, luz, paleta, duración y sonido | escenas.json | Editor | Agente | Maggasukha |",
+        "| 04 Bocetos Blender | .blend y fotogramas inicio/fin 1920×1080 | Bocetos listos | Blender | Agente | Maggasukha |",
+        "| 05 Referencias | Imágenes, texturas, HDRI y audio con licencia | Carpeta 05 | Poly Haven/IA | Agente | Maggasukha |",
+        "| 06 Assets | Texturas, HDRI, audio y tipografías | Carpeta 06 | Poly Haven | Agente | Maggasukha |",
+        "| 07 Higgsfield | Borradores 720p y planos finales MAGI-2 | Clips | Higgsfield CLI | Agente | Maggasukha |",
+        "| 08 Montaje y finales | Montaje, etalonaje, mezcla y exportes | Máster final | Editor | Agente | Maggasukha |",
+        "| 09 Publicación y difusión | Subida, miniatura y metadatos | Publicado | Canales | Agente | Maggasukha |",
+        "## 6. Opciones y variaciones por faceta",
+        "- **Guion:** lineal / modular / sin diálogos",
+        "- **Imagen:** realista / estilizada / abstracta",
+        "- **Sonido:** banda original / librería / diseño sonoro",
+        "- **Formato:** 16:9 / 9:16 / 4:5 / 1:1",
+        "- **Difusión:** orgánica / pagada / colaborativa",
+        "## 7. Higgsfield",
+        "- **Proyecto:** %s" % (proyecto_higgsfield_id or "por vincular"),
+        "- **Modelo sugerido:** MAGI-2 (12,5 créditos por 5 s, 1080p, audio)",
+        "- **Presupuesto:** se cotiza con `generate cost` tras aprobar el paquete",
+        "- **Solo propuestas:** nada se genera sin el «sí» de Maggasukha",
+        "## 8. Criterios de calidad",
+        "- [ ] Guion con estructura clara (inicio, nudo y desenlace)",
+        "- [ ] Storyboard cubre todas las escenas del guion",
+        "- [ ] Plan de escenas con paleta de tokens y referencias",
+        "- [ ] Bocetos Blender a 1920×1080 con materiales de Poly Haven",
+        "- [ ] Assets con licencia verificada (CC0, CC-BY o propia)",
+        "- [ ] Higgsfield con cotización real y modelo justificado",
+        "- [ ] Montaje a −14 LUFS y pico −1 dBTP, exportes 16:9 y 9:16",
+        "- [ ] Publicación con miniatura, título, descripción y subtítulos",
+        "## 9. Archivos y enlaces",
+        "- **Carpeta Drive:** Producción StarSeed › %s › %s" % (categoria, nombre),
+        "- **Etapas:** %s" % ", ".join(nombres_etapas),
+        "- **Maggabox:** capas_privadas/maggasukha/produccion-starseed/%s/%s/"
+        % (categoria, nombre),
+        "- **Higgsfield:** proyecto %s, carpeta «00 Bocetos Blender»"
+        % (proyecto_higgsfield_id or "por vincular"),
+        "- **Origen:** %s (%s)" % ("idea o petición", _ahora(ahora)[:10]),
+    ]
+    return "\n".join(lineas)
+
+
+def crear_tarjeta_canal(numero_proyecto: Any, nombre: str, fase: str = "Idea",
+                        siguiente: str = "Guion profesional (agente)",
+                        descripcion: str = "Producción StarSeed") -> str:
+    """Tarjeta 🎬 de CAN1130, en HTML y por debajo de 600 caracteres."""
+    display = str(nombre)
+    if not display.startswith("#"):
+        display = "#%s · %s" % (numero_proyecto, display)
+    lineas = [
+        "🎬 <b>%s</b>" % html.escape(display),
+        html.escape(str(descripcion or "Producción StarSeed")),
+        "<b>Fase:</b> %s" % html.escape(str(fase)),
+        "<b>Siguiente:</b> %s" % html.escape(str(siguiente)),
+        "[📄 Ver] [✅ Adelante] [✏️ Cambiar] [⏸ Después]",
+    ]
+    return "\n".join(lineas)
+
+
+def crear_proyecto(nombre: str, tipo: str, categoria: Any, origen: str, *,
+                   drive: Any = None, ssh: Any = None, higgsfield_cli: Any = None,
+                   enviar: Any = None, base: Any = None,
+                   ahora: Optional[datetime] = None, ruta_proyectos: Any = None,
+                   ruta_estructura: Any = None, estructura: Any = None) -> Dict[str, Any]:
+    """Crea un proyecto completo de una vez y sin duplicarlo (PRO1130A).
+
+    1. Número de caso y entrada en la estructura.
+    2. Árbol en Drive y en la capa personal de la Maggabox.
+    3. Vínculo con el proyecto de Higgsfield (crear no gasta créditos).
+    4. Ficha inicial en «00 Ficha y plan».
+    5. Tarjeta 🎬 para el canal.
+
+    Si el proyecto ya existe por nombre, devuelve el existente sin volver a
+    crear número, carpetas ni proyecto de Higgsfield.
+    """
+    nombre = str(nombre or "").strip()
+    if not nombre:
+        return {"ok": False, "motivo": "falta el nombre del proyecto"}
+    categoria_num = pe.numero_categoria(categoria)
+    if categoria_num is None:
+        return {"ok": False, "motivo": "categoría no reconocida: %s" % categoria}
+    nombre_categoria = pe.nombre_categoria(categoria_num) or str(categoria)
+
+    raiz_base = Path(base).parent if base else None
+    ruta_proy = Path(ruta_proyectos) if ruta_proyectos else (
+        raiz_base / "proyectos.json" if raiz_base else _proyectos_path())
+    if estructura is None:
+        ruta_est = Path(ruta_estructura) if ruta_estructura else (
+            raiz_base / "estructura.json" if raiz_base else pe.RUTA_ESTRUCTURA)
+        estructura = pe.cargar_estructura(ruta_est)
+    else:
+        ruta_est = Path(ruta_estructura) if ruta_estructura else None
+    proyectos = _leer_proyectos(ruta_proy)
+
+    clave_est, proyecto_est = _buscar_en_estructura(estructura, nombre)
+    clave_map, proyecto_map = _buscar_en_proyectos(proyectos, nombre)
+    existente = proyecto_est or proyecto_map
+    if existente:
+        numero = existente.get("numero")
+        if numero is None:
+            numero = str(clave_est or clave_map or "").split("-")[-1].lstrip("#")
+        try:
+            numero_int = int(numero)
+        except (TypeError, ValueError):
+            numero_int = None
+        display = existente.get("folder_name") or existente.get("nombre") or nombre
+        if numero_int is None and str(display).startswith("#"):
+            digitos = "".join(c for c in str(display).split("·", 1)[0][1:] if c.isdigit())
+            if digitos:
+                numero_int = int(digitos)
+        candidatos = [c for c in (clave_est, clave_map) if c]
+        clave = next((c for c in candidatos if _ruta_paquete(c, base).exists()), None)
+        if clave is None:
+            clave = (candidatos[0] if candidatos else "%d-%s" % (
+                categoria_num, numero_int if numero_int is not None else numero))
+        if numero_int is not None and not str(display).startswith("#"):
+            display = pe.clave_proyecto(numero_int, display)
+        project_id = (existente.get("project_id") or existente.get("id")
+                      or existente.get("higgsfield") or "")
+        if isinstance(project_id, dict):
+            project_id = project_id.get("project_id") or project_id.get("id") or ""
+        paquete = _leer(_ruta_paquete(clave, base), None)
+        if isinstance(paquete, dict):
+            local = _carpeta_local(clave, base)
+            ficha_path = local / "00 Ficha y plan" / "ficha.md"
+            return {"ok": True, "existente": True, "caso": "#%s" % numero_int,
+                    "nombre": display, "clave": clave, "categoria": nombre_categoria,
+                    "tipo": existente.get("tipo") or tipo,
+                    "origen": existente.get("origen") or origen,
+                    "project_id_higgsfield": project_id,
+                    "ficha": ficha_path.read_text(encoding="utf-8")
+                    if ficha_path.exists() else "",
+                    "ficha_path": str(ficha_path),
+                    "tarjeta_canal": crear_tarjeta_canal(
+                        numero_int, display, descripcion=tipo or "Producción StarSeed"),
+                    "enviado": False, "paquete": paquete,
+                    "drive_carpeta_id": (paquete.get("drive") or {}).get("carpeta_id", ""),
+                    "maggabox_ruta": (paquete.get("almacen") or {}).get("ruta", "")}
+    else:
+        numero_int = _siguiente_numero(estructura, proyectos)
+        clave = "%d-%d" % (categoria_num, numero_int)
+        display = pe.clave_proyecto(numero_int, nombre)
+        project_id = ""
+
+    drive = drive or Drive.desde_entorno()
+    if drive is None:
+        return {"ok": False, "motivo": "falta DRIVE_TOKEN_ALEX_DOCS para la cuenta alex-docs"}
+
+    if not project_id:
+        higgsfield = crear_proyecto_higgsfield(display, lanzar=higgsfield_cli)
+        if not higgsfield.get("ok"):
+            return {"ok": False, "motivo": "Higgsfield: %s" % higgsfield.get("motivo")}
+        project_id = higgsfield["project_id"]
+
+    proyecto = {"nombre": nombre, "folder_name": display, "numero": numero_int,
+                "categoria": categoria_num, "tipo": tipo, "origen": origen,
+                "project_id": project_id, "id": project_id}
+    proyectos[clave] = proyecto
+    _escribir_proyectos(proyectos, ruta_proy)
+
+    resultado = crear(clave, proyecto=proyecto, drive=drive, ssh=ssh, base=base,
+                      ahora=ahora, categoria=categoria_num, estructura=estructura,
+                      ruta_proyectos=ruta_proy)
+    if not resultado.get("ok"):
+        return {"ok": False, "motivo": "crear paquete: %s" % resultado.get("motivo")}
+    paquete = resultado["paquete"]
+
+    info = {"numero": numero_int, "nombre": display, "categoria": categoria_num,
+            "tipo": tipo, "origen": origen,
+            "drive": (paquete.get("drive") or {}).get("carpeta_id", ""),
+            "maggabox": (paquete.get("almacen") or {}).get("ruta", ""),
+            "higgsfield": project_id}
+    proyectos_estructura = estructura.setdefault("proyectos", {})
+    if clave_est and isinstance(proyectos_estructura.get(clave_est), dict):
+        proyectos_estructura[clave_est].update(info)
+    else:
+        proyectos_estructura[clave] = info
+    categoria_info = (estructura.get("categorias") or {}).get(str(categoria_num))
+    if isinstance(categoria_info, dict):
+        lista = categoria_info.setdefault("proyectos", [])
+        if numero_int not in lista:
+            lista.append(numero_int)
+    if ruta_est:
+        pe.guardar_estructura(estructura, ruta_est)
+
+    ficha = generar_ficha_inicial(numero_int, display, nombre_categoria, project_id, ahora)
+    local = _carpeta_local(clave, base)
+    ficha_path = local / "00 Ficha y plan" / "ficha.md"
+    ficha_path.parent.mkdir(parents=True, exist_ok=True)
+    ficha_path.write_text(ficha, encoding="utf-8")
+    carpeta_ficha = ((paquete.get("drive") or {}).get("carpetas") or {}).get("00 Ficha y plan")
+    carpeta_ficha = carpeta_ficha or (paquete.get("drive") or {}).get("carpeta_id")
+    drive.crear_texto("ficha.md", ficha, carpeta_ficha)
+
+    tarjeta = crear_tarjeta_canal(numero_int, display, descripcion=tipo or "Producción StarSeed")
+    mensaje = None
+    if enviar is not None:
+        mensaje = enviar(tarjeta)
+    return {"ok": True, "existente": False, "caso": "#%s" % numero_int,
+            "nombre": display, "clave": clave, "categoria": nombre_categoria,
+            "tipo": tipo, "origen": origen,
+            "project_id_higgsfield": project_id, "ficha": ficha,
+            "ficha_path": str(ficha_path), "tarjeta_canal": tarjeta,
+            "mensaje": mensaje, "enviado": enviar is not None, "paquete": paquete,
+            "drive_carpeta_id": (paquete.get("drive") or {}).get("carpeta_id", ""),
+            "maggabox_ruta": (paquete.get("almacen") or {}).get("ruta", "")}
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     args = list(argv if argv is not None else sys.argv[1:])
     if not args:
-        print("uso: paquete_produccion.py crear|estado|validar|subir-bocetos <clave>")
+        print("uso: paquete_produccion.py crear|estado|validar|subir-bocetos|crear-proyecto <args>")
         return 2
-    accion, clave = args[0], (args[1] if len(args) > 1 else "")
+    accion = args[0]
+    if accion == "crear-proyecto":
+        if len(args) < 5:
+            print("uso: paquete_produccion.py crear-proyecto <nombre> <tipo> <categoría> <origen>")
+            return 2
+        resultado = crear_proyecto(args[1], args[2], args[3], args[4])
+        print(json.dumps(resultado, ensure_ascii=False, indent=2))
+        return 0 if resultado.get("ok") else 1
+    clave = args[1] if len(args) > 1 else ""
     acciones = {"crear": crear, "estado": estado, "validar": validar, "subir-bocetos": subir_bocetos}
     if accion not in acciones:
         print("acción desconocida: %s" % accion)
