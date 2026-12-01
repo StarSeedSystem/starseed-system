@@ -1,0 +1,22 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "PRO1130D",
+   "ola": "PRO1130",
+   "prioridad": 97,
+   "capacidad": "media",
+   "titulo": "Sincronización Maggabox ↔ Drive: fichas .md, pesados.md por etapa y subida de lo ligero",
+   "archivos": [
+    "scripts/puente/sincronizar_capa_personal.py",
+    "scripts/puente/test_sincronizar_capa_personal.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:40 · Maggasukha (chat de producción): «categorización ordenada y visual de cada proyecto con folders y archivos en Drive y en la Maggabox como capa personal; las síntesis deben explicar cada proyecto: estado, lo que sigue, opciones y pasos con objetivos»",
+   "prompt": "Lee AGENTS.md y architecture/produccion-starseed-1130.md entero; respeta canal-diseno-1130.md y higgsfield-cuenta-produccion-1129.md. Lo provisional de la dirección está en el A1 en ~/.starseed/canal/ (fichas.py, fichas_datos.py, md_html.py, publicar_fichas.py, mapa.py, estructura.json, expedientes.json): pórtalo, no lo reinventes. Pruebas SIN red (Drive, Maggabox y Telegram falsos). §3 PRO1130D. Corre en el nodo con LAN a la Maggabox (ssh con la clave de mb.sh); escrituras a Drive por el A1. Nunca borra; marca «ausente desde». Timer horario (launchd en la Mac) instalado por orden, no en las pruebas.",
+   "revisor_quitadas": [
+    "PRO1130A"
+   ]
+  }
+ ]
+}
