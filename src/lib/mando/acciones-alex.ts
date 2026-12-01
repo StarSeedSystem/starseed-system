@@ -37,7 +37,7 @@ export interface AccionAlex {
     etapa_paquete?: string;
 }
 
-/** Una propuesta de Higgsfield ya normalizada para el panel del Mando. */
+/** Una propuesta de Higgsfield ya normalizada para el panel de Genesis. */
 export interface PropuestaHiggsfield {
     /** Id de la propuesta en `propuestas.json` (sin el prefijo `higgsfield-`). */
     id: string;
