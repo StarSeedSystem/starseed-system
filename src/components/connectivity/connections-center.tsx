@@ -37,8 +37,8 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { InternetRadarWidget } from "@/components/dashboard/widgets/internet-radar-widget";
-import { RedMeshCenter } from "@/components/mesh/red-mesh-center";
 import { SignalsCenter } from "@/components/mesh/signals-center";
+import { SeccionInternet } from "@/components/mesh/mapa-senales/internet/seccion-internet";
 import { ConnectivityConfigPanel } from "@/components/connectivity/connectivity-config-panel";
 import { CanalesTelegram } from "@/components/connectivity/canales-telegram";
 // Malla de neuronas (Ola 366): dispositivos de la cuenta auto-vinculados por
@@ -172,7 +172,7 @@ export function ConnectionsCenter({ compact = false }: { compact?: boolean }) {
       {/* Controles maestros de la neurona (Adenda 100): antena de malla local +
           internet público StarSeed + servidor activo + privacidad del radar. Se
           auto-persisten en esta neurona; integrados también en el Centro de Control. */}
-      <ConnectivityConfigPanel mode="account" compact={compact} title="Señales de esta neurona" />
+      <ConnectivityConfigPanel mode="account" compact={compact} title="Internet público y compartido" />
 
       {/* Red externa */}
       <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
@@ -317,11 +317,11 @@ export function ConnectionsCenter({ compact = false }: { compact?: boolean }) {
     </div>
   );
 
-  // UNIFICADO (Adenda 101): una sola sección de «Señales» con sus propias
-  // pestañas (Antenas y señales · Red Mesh). Antes había 3 pestañas
-  // (Conexiones/Señales/Internet) que duplicaban el radar y los ajustes de la
-  // neurona; ahora todo vive en SignalsCenter, sin duplicación. La pestaña
-  // «Canales» (Adenda 281 · E7) es la única superficie propia de este hub.
+  // SEN1130T: cada pestaña tiene SU contenido. Antes «Conexiones», «Señales» e
+  // «Internet» montaban el mismo SignalsCenter y pulsar no cambiaba nada.
+  //   · Conexiones → enlaces vivos con otras neuronas (tu cuenta y cercanas).
+  //   · Señales   → antenas y señales de ESTE aparato (SignalsCenter).
+  //   · Internet  → estado de la conexión + internet compartido por la malla.
   return (
     <div className={cn(compact ? "text-[12px]" : "text-sm")}>
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
@@ -351,6 +351,18 @@ export function ConnectionsCenter({ compact = false }: { compact?: boolean }) {
           <PanelMallaUniversal compact={compact} />
           <VincularSinInternet compact={compact} />
           <MallaNeuronasPanel compact={compact} />
+        </div>
+      ) : tab === "conexiones" ? (
+        <div className="space-y-3">
+          <p className="text-[10px] leading-snug text-white/45">
+            Enlaces vivos con las demás neuronas de tu cuenta y con las cercanas de otras cuentas.
+          </p>
+          <MallaNeuronasPanel compact={compact} />
+        </div>
+      ) : tab === "internet" ? (
+        <div className="space-y-3">
+          {connectionsCards}
+          <SeccionInternet />
         </div>
       ) : (
         <SignalsCenter embedded compact={compact} />
