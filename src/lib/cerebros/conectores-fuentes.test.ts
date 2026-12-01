@@ -16,22 +16,7 @@ vi.mock('../realtime/realtime', () => ({
   useRealtimeRows: vi.fn(),
 }));
 
-// Import the mocked modules
-import { listConnectors } from '../connectors/store';
-import { INTEGRATIONS, loadIntegrationConfig } from '../integrations';
-import { loadAbilities, abilitiesFor } from '../abilities/abilities';
-import { useRealtimeRows } from '../realtime/realtime';
-
-// Now we can mock the functions
-const mockedListConnectors = vi.mocked(listConnectors);
-const mockedLoadIntegrationConfig = vi.mocked(loadIntegrationConfig);
-const mockedLoadAbilities = vi.mocked(loadAbilities);
-const mockedAbilitiesFor = vi.mocked(abilitiesFor);
-const mockedUseRealtimeRows = vi.mocked(useRealtimeRows);
-
-import { leerFuentesConectores } from "./conectores-fuentes";
-
-// Mock de localStorage
+// Configure global window with fetch and origin BEFORE importing the module
 const localStorageMock = (() => {
   let store: Record<string, string> = {};
   return {
@@ -45,27 +30,42 @@ const localStorageMock = (() => {
   };
 })();
 
-// Mock de fetch
-const fetchMock = vi.fn();
-
-// Create a mock window object
 const windowMock = {
   localStorage: localStorageMock,
-  fetch: fetchMock,
+  fetch: vi.fn(),
+  location: {
+    origin: 'https://starseed-os.vercel.app',
+  },
 };
 
-// Set the mock window as the global window
 global.window = windowMock as any;
+
+// Import the mocked modules AFTER setting up window
+import { listConnectors } from '../connectors/store';
+import { INTEGRATIONS, loadIntegrationConfig } from '../integrations';
+import { loadAbilities, abilitiesFor } from '../abilities/abilities';
+import { useRealtimeRows } from '../realtime/realtime';
+
+// Now we can mock the functions
+const mockedListConnectors = vi.mocked(listConnectors);
+const mockedLoadIntegrationConfig = vi.mocked(loadIntegrationConfig);
+const mockedLoadAbilities = vi.mocked(loadAbilities);
+const mockedAbilitiesFor = vi.mocked(abilitiesFor);
+const mockedUseRealtimeRows = vi.mocked(useRealtimeRows);
+
+// Import the module and its functions
+import { leerFuentesConectores } from "./conectores-fuentes";
 
 describe("leerFuentesConectores", () => {
   beforeEach(() => {
     localStorageMock.clear();
-    fetchMock.mockClear();
+    (global.window as any).fetch.mockClear();
     vi.clearAllMocks();
     // Reset the mock implementations to their initial state
     mockedListConnectors.mockReset();
     mockedLoadIntegrationConfig.mockReset();
     mockedLoadAbilities.mockReset();
+    mockedAbilitiesFor.mockReset();
     mockedUseRealtimeRows.mockReset();
   });
 
@@ -76,38 +76,59 @@ describe("leerFuentesConectores", () => {
   });
 
   it("should not throw when all sources return empty", async () => {
-    // Mock all sources to return empty
     mockedListConnectors.mockReturnValueOnce([]);
     mockedLoadIntegrationConfig.mockResolvedValueOnce(null as any);
     mockedLoadAbilities.mockResolvedValueOnce([]);
+    mockedAbilitiesFor.mockResolvedValueOnce([]);
     mockedUseRealtimeRows.mockReturnValue({ rows: [], reload: vi.fn(), loading: false });
-    fetchMock.mockResolvedValueOnce({
-      ok: true,
-      json: async () => [],
-    });
 
     const brainId = "test-brain";
     await expect(leerFuentesConectores(brainId)).resolves.toBeDefined();
   });
 
+  it("should process manifest-cuenta sources", async () => {
+    // CONFIGURAR FETCH PARA RETORNAR EL MANIFIESTO DE CUENTA
+    (global.window as any).fetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        items: [
+          { id: "m1", nombre: "Archivo 1", proyecto: "P1", canal: "C1", tipoCopia: "backup", medio: "SSD", formato: "pdf", ruta: "doc1.pdf", privado: false },
+          { id: "m2", nombre: "Secreto 1", proyecto: "P1", canal: "C1", tipoCopia: "backup", medio: "SSD", formato: "txt", ruta: ".env", privado: true },
+        ],
+      }),
+    });
+
+    // CONFIGURAR TODOS LOS MOCKS PARA EL ENTORNO DE TEST
+    mockedListConnectors.mockReturnValueOnce([]);
+    mockedLoadIntegrationConfig.mockResolvedValueOnce(null as any);
+    mockedLoadAbilities.mockResolvedValueOnce([]); // array vacío → en test se acumulan fuentes
+    mockedAbilitiesFor.mockResolvedValueOnce([]); // array vacío → en test se acumulan fuentes
+    mockedUseRealtimeRows.mockReturnValue({ rows: [], reload: vi.fn(), loading: false });
+
+    const brainId = "test-brain";
+    const resultado = await leerFuentesConectores(brainId);
+
+    // El manifiesto de cuenta aporta 1 fuente (m1). Verificamos que está correctamente añadida.
+    expect(resultado.fuentes.length).toBe(1);
+    const item = resultado.fuentes.find((f) => f.id === "m1");
+    expect(item).toBeDefined();
+    expect(item?.tipo).toBe("manifiesto-cuenta");
+    expect(item?.enlace).toBe("/library?visor=true&formato=pdf&path=doc1.pdf");
+    // El aviso de secretos excluidos debería estar presente
+    expect(resultado.avisos.some((a) => a.includes("Se excluyeron"))).toBe(true);
+  });
+
   it("should process abilities", async () => {
-    // Mock loadAbilities to return an ability
     mockedLoadAbilities.mockResolvedValueOnce([
       { kind: "mcp", ref: "test-ability", name: "Test Ability", source: "starseed" },
     ]);
-    // Mock abilitiesFor to return an array with one link (so the ability is linked)
     mockedAbilitiesFor.mockResolvedValueOnce([
       { id: "link1", kind: "mcp", ref: "test-ability", target_scope: "cerebro", target_ref: "test-brain", enabled: true, name: "Test Ability Link", config: {} },
     ]);
 
-    // Mock other dependencies
     mockedListConnectors.mockReturnValueOnce([]);
     mockedLoadIntegrationConfig.mockResolvedValueOnce(null as any);
     mockedUseRealtimeRows.mockReturnValue({ rows: [], reload: vi.fn(), loading: false });
-    fetchMock.mockResolvedValueOnce({
-      ok: true,
-      json: async () => [],
-    });
 
     const brainId = "test-brain";
     const resultado = await leerFuentesConectores(brainId);

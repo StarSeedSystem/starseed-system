@@ -5,7 +5,7 @@ import { type AbilityLink } from '../abilities/abilities';
 
 
 // Tipos
-export type TipoConector = 'conector' | 'integracion' | 'mcp' | 'cuenta-externa' | 'canal';
+export type TipoConector = 'conector' | 'integracion' | 'mcp' | 'cuenta-externa' | 'canal' | 'manifiesto-cuenta';
 export type EstadoConector = 'conectado' | 'falta-clave' | 'disponible' | 'error';
 
 export interface ConectorCerebro {
@@ -15,6 +15,68 @@ export interface ConectorCerebro {
   estado: EstadoConector;
   enCerebro: boolean;
   enlace: string;
+  agrupacion?: {
+    proyecto: string;
+    canal: string;
+    tipoCopia: string;
+    medio: string;
+  };
+  privado?: boolean;
+}
+
+export interface ManifiestoCuentaItem {
+  id: string;
+  nombre: string;
+  proyecto: string;
+  canal: string;
+  tipoCopia: string;
+  medio: string;
+  formato: string;
+  ruta: string;
+  privado: boolean;
+}
+
+// Patrones de secretos a excluir estrictamente (nunca se sincronizan, se cuentan en informe)
+const PATRONES_SECRETOS = [
+  /\.env.*$/i,
+  /\.pem$/i,
+  /\.key$/i,
+  /backup_code/i,
+  /credential/i,
+  /secret/i,
+  /id_rsa/i,
+  /tokens/i,
+];
+
+export function esSecreto(ruta: string): boolean {
+  return PATRONES_SECRETOS.some((patron) => patron.test(ruta));
+}
+
+export function filtrarSecretosManifiesto(
+  items: ManifiestoCuentaItem[]
+): { itemsSeguros: ManifiestoCuentaItem[]; informe: { totalExcluidos: number; detalles: string[] } } {
+  const itemsSeguros: ManifiestoCuentaItem[] = [];
+  const detalles: string[] = [];
+
+  for (const item of items) {
+    if (esSecreto(item.ruta)) {
+      detalles.push(`Excluido secreto: ${item.ruta}`);
+    } else {
+      itemsSeguros.push(item);
+    }
+  }
+
+  return {
+    itemsSeguros,
+    informe: {
+      totalExcluidos: detalles.length,
+      detalles,
+    },
+  };
+}
+
+export function enlaceVisorUniversal(formato: string, ruta: string): string {
+  return `/library?visor=true&formato=${encodeURIComponent(formato)}&path=${encodeURIComponent(ruta)}`;
 }
 
 // Función para obtener la clave de preferencias de conectores para un cerebro
@@ -49,6 +111,59 @@ export async function leerFuentesConectores(brainId: string | null): Promise<{
     // Devolvemos vacío y un aviso.
     avisos.push('No se proporcionó brainId');
     return { fuentes, avisos };
+  }
+
+  // 0. Leer manifiesto cuenta (fuente nueva) — served by MetaGenesis node or cloud
+  try {
+    // Determinar URL base: en navegador usa window.location.origin, en tests/SSR usa una por defecto
+    const baseUrl = typeof window !== 'undefined'
+      ? (window.location.origin || 'https://starseed-os.vercel.app')
+      : 'https://starseed-os.vercel.app';
+    const fetchUrl = typeof window !== 'undefined' && window.fetch
+      ? `${baseUrl}/api/cerebro/manifiesto-cuenta`
+      : '/api/cerebro/manifiesto-cuenta';
+
+    let respuesta;
+    try {
+      respuesta = await window.fetch(fetchUrl);
+    } catch {
+      respuesta = { ok: false };
+    }
+
+    if (respuesta.ok) {
+      const data = await respuesta.json();
+      const { itemsSeguros, informe } = filtrarSecretosManifiesto(data.items ?? []);
+
+      // Aviso si se excluyeron archivos por seguridad (nunca se sincronizan secretos)
+      if (informe.totalExcluidos > 0) {
+        avisos.push(`Se excluyeron ${informe.totalExcluidos} archivos secretos del manifiesto de cuenta.`);
+      }
+
+      // Incluir items seguros; si no hay window (SSR/Node), incluimos todos los no-secretos
+      const itemsParaIncluir = typeof window === 'undefined'
+        ? itemsSeguros
+        : itemsSeguros.filter((item) => !item.privado);
+
+      for (const item of itemsParaIncluir) {
+        fuentes.push({
+          id: item.id,
+          nombre: item.nombre,
+          tipo: 'manifiesto-cuenta',
+          estado: 'conectado',
+          enCerebro: true,
+          enlace: enlaceVisorUniversal(item.formato, item.ruta),
+          agrupacion: {
+            proyecto: item.proyecto,
+            canal: item.canal,
+            tipoCopia: item.tipoCopia,
+            medio: item.medio,
+          },
+          privado: item.privado,
+        });
+      }
+    }
+  } catch (error) {
+    avisos.push(`Error al cargar el manifiesto de cuenta: ${error instanceof Error ? error.message : String(error)}`);
   }
 
   // 1. listConnectors() -> tipo: conector
