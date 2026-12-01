@@ -105,6 +105,36 @@ Son 180 pasos.
 - **Pruebas sin red:** un archivo nuevo en una etapa de la Maggabox aparece en el manifiesto del cerebro y en la
   Biblioteca, y el agente lo recibe en su contexto.
 
+## 3b. Ampliación del 01-12 01:15 (hecha por Claude, director_audiovisual.py)
+
+Pedido de Maggasukha: «mejora los bots y agentes de diseño con los contextos, memorias, fundamentos de la identidad y
+sistemas de diseño de StarSeed; los mejores modelos de IA de diseño para 00–03; sugerencias listas para los próximos
+pasos; contenido profesional para cada red social y formato, con mensajes inspiradores que llamen a usar StarSeed OS y
+formar parte, para todo tipo de público».
+
+- **Contexto StarSeed en cada paso:** `contexto_starseed()` lo arma una vez al día. Entra en cada paso con su tope y
+  según la etapa; la tarea no se recorta nunca (`ajustar`). Incluye:
+  - la filosofía y los principios (`01-fundamentos.md`);
+  - el ecosistema y sus registros (`02`), la composición y el movimiento (`03`/`04`) y la capa de vídeo (`08`);
+  - las áreas reales del OS (`areas.ts`);
+  - los fundamentos de la biblioteca, vía NotebookLM, una vez por semana;
+  - los públicos, las redes y sus formatos, y las herramientas de la Librería por etapa.
+- **Identidad breve para todos los agentes de diseño de MetaGenesis:**
+  - `starseed_memory_root/produccion/contexto-marca-breve.md` → sección «identidad» de `contexto_agente.py` para los
+    roles investigador-diseno, investigador-alcance, sintesis-produccion, director-audiovisual y disenador;
+  - copia en el A1 → `canal_direccion.contexto_marca()` en las respuestas del bot.
+- **PRD1201 crece:** a 00–03 se suman 09 Publicación y difusión (paquete multiformato por red y por público) y
+  «Próximos pasos» (04–09 con tres rutas: local, mixta y premium, y Higgsfield con su cotización). El Doc de los
+  próximos pasos va a la carpeta «00 Ficha y plan». Son 288 pasos.
+- **Los mejores modelos de diseño, medidos:** las notas «n/10» de cada crítica (CRI → VAR, CRI2 → FIN; nunca un modelo
+  juzgándose a sí mismo) se acumulan por modelo en `~/.starseed/diseno/recomendacion-rotacion.json`:
+  - en `medias`, la que lee `analista.orden_diseno`;
+  - en `creatividad`, con su número de críticas.
+  Las notas del director de diseño mandan, porque aquí solo se rellenan los modelos que él no ha medido. La flota de
+  diseño pone primero a quien mejor crea.
+- **Pendiente para el enjambre (DAV1201C):** cuando vuelva el cupo de Claude (05-12), un paso VER con Sonnet sobre cada
+  FIN2, si `limites_claude.py` lo permite; y bocetos visuales (Blender e HyperFrames) de los storyboards aprobados.
+
 ## 4. Reglas
 
 - Nada se publica, envía ni genera en Higgsfield sin la palabra de Maggasukha. Su nombre civil no aparece.

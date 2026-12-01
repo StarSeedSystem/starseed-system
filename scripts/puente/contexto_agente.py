@@ -52,6 +52,8 @@ MAX_POR_DEFECTO = 6000
 COMPACTO_BAJO = 2500
 AREAS_TS = "src/lib/mando/areas.ts"
 RELEVO = "starseed_memory_root/relevo/relevo.md"
+#: Identidad breve de StarSeed (filosofía, principios y públicos) que deja el director audiovisual (DAV1201A).
+IDENTIDAD = "starseed_memory_root/produccion/contexto-marca-breve.md"
 
 # ─────────────────────────────── reglas permanentes ───────────────────────────────
 # (id, roles, regla, fuente). La fuente es «ruta · sección»: la prueba de deriva exige que la
@@ -306,12 +308,12 @@ ORDEN = {
     "analista": ("reglas", "area", "protocolo", "herramientas", "archivos", "recuerdos"),
     "supervisor": ("reglas", "protocolo", "herramientas", "nube", "area", "relevo", "archivos", "recuerdos"),
     "subagente": ("reglas", "protocolo", "herramientas", "nube", "relevo", "area", "archivos", "recuerdos"),
-    "investigador-diseno": ("reglas", "salida", "protocolo", "herramientas", "area", "archivos", "recuerdos"),
-    "investigador-alcance": ("reglas", "salida", "protocolo", "herramientas", "area", "archivos", "recuerdos"),
-    "sintesis-produccion": ("reglas", "salida", "protocolo", "herramientas", "produccion", "area", "archivos",
+    "investigador-diseno": ("reglas", "salida", "identidad", "protocolo", "herramientas", "area", "archivos", "recuerdos"),
+    "investigador-alcance": ("reglas", "salida", "identidad", "protocolo", "herramientas", "area", "archivos", "recuerdos"),
+    "sintesis-produccion": ("reglas", "salida", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos",
                             "recuerdos"),
-    "director-audiovisual": ("reglas", "protocolo", "herramientas", "produccion", "area", "archivos", "recuerdos"),
-    "disenador": ("reglas", "protocolo", "herramientas", "produccion", "area", "archivos", "recuerdos"),
+    "director-audiovisual": ("reglas", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos", "recuerdos"),
+    "disenador": ("reglas", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos", "recuerdos"),
 }
 
 #: Lo que cada rol debe devolver, cuando su salida tiene forma fija (solo los roles que la tienen).
@@ -597,6 +599,15 @@ def _sugerencias_de(catalogo):
     return [texto for _, texto in orden[:3]]
 
 
+def seccion_identidad(texto):
+    """La identidad de StarSeed para los roles de diseño, alcance y producción (DAV1201A): filosofía, principios y públicos,
+    tal como la deja el director audiovisual desde el sistema de diseño. "" si aún no está. PURA."""
+    t = (texto or "").strip()
+    if not t:
+        return ""
+    return "## Identidad StarSeed\n" + t.split("\n", 1)[-1].strip()[:1500]
+
+
 def seccion_produccion_higgsfield(produccion=None, hoy=None):
     """Bloque breve «Producción con Higgsfield» para los roles de diseño y producción.
     `produccion` = {cuenta, gastos, paquetes, catalogo} (inyectable). PURA."""
@@ -827,6 +838,7 @@ def construir(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, leer=None, ex
         "nube": lambda: seccion_nube(oracle),
         "salida": lambda: seccion_salida(rol),
         "produccion": lambda: seccion_produccion_higgsfield(produccion, hoy=hoy),
+        "identidad": lambda: seccion_identidad(leer(IDENTIDAD)),
         "recuerdos": lambda: seccion_recuerdos(agente, tarea, recuerdos),
         "archivos": lambda: seccion_archivos(tarea, existe, buscar=archivos),
     }

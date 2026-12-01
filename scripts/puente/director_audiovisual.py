@@ -62,11 +62,42 @@ ETAPAS_ESPECIALES = {
     10: ["00 Ficha y plan", "01 Investigación del canal", "02 Mensajes", "03 Respuestas y seguimiento"],
     13: ["00 Ficha y plan", "01 Fundamentos y mapa de casos", "02 Plantillas por caso y canal", "03 Fichas de contacto y seguimiento"],
 }
-PLAN_PRD1201 = {"id": "PRD1201", "casos": [3, 4, 5, 6, 7, 8, 9, 10, 11, 13], "etapas": [0, 1, 2, 3],
-                "texto": "Desarrollo 00–03 de #3–#11 y #13 (chat de diseño, 01-12 00:06 y 00:16)", "creado": "2026-12-01"}
+#: «Próximos pasos»: una etapa de sugerencias (04–09) al final de cada plan con `siguientes`; su Doc va a «00 Ficha y plan».
+SIGUIENTES = "Próximos pasos"
+#: PRD1201 (01-12): 00–03 de cada proyecto + 09 (paquete de difusión multiformato para redes) + Próximos pasos.
+PLAN_PRD1201 = {"id": "PRD1201", "casos": [3, 4, 5, 6, 7, 8, 9, 10, 11, 13], "etapas": [0, 1, 2, 3, 9], "siguientes": True,
+                "texto": "Desarrollo 00–03 de #3–#11 y #13 (chat de diseño, 01-12 00:06, 00:16 y 01:15), difusión y próximos pasos",
+                "creado": "2026-12-01"}
 NOMBRE_PASO = {"INV": "Investigación", "VAR": "Tres versiones", "CRI": "Crítica de dirección", "FIN": "Versión recomendada",
                "CRI2": "Segunda crítica", "FIN2": "Versión final"}
-CREATIVAS = ("01", "02")
+CREATIVAS = ("01", "02", "09")
+LIMITE_PROMPT = 13800
+DIR_SISTEMA = os.path.join(REPO, "starseed_memory_root", "identidad", "sistema-de-diseno-claude", "sistema-de-diseno")
+MARCA_BREVE_MG = os.path.join(REPO, "starseed_memory_root", "produccion", "contexto-marca-breve.md")
+MARCA_BREVE_A1 = "/home/starseed/.starseed/produccion/contexto-marca-breve.md"
+NOTAS_MODELOS = os.path.expanduser("~/.starseed/diseno/recomendacion-rotacion.json")
+
+HERRAMIENTAS = {
+    "00": "deckcraft (presentación del proyecto), diagram-design (mapa de producción), gridcraft (calendario y presupuesto)",
+    "01": "faceless-explainer y product-launch-video (estructura de pieza), slopmonster (pulir el texto), vidIQ (ganchos y títulos)",
+    "02": "figcraft (storyboard editable), hyperframes y motion-graphics (animática), diagram-design, frontend-slides",
+    "03": "Blender local con texturas y HDRI de Poly Haven, hyperframes y transitions (portales), shaders, Higgsfield solo como propuesta",
+    "09": "embedded-captions y talking-head-recut (subtítulos y cápsulas), motion-graphics, slideshow (carruseles), music-to-video, "
+          "vidIQ (ganchos, títulos, miniaturas), Postiz (programar, solo con la palabra de Maggasukha)",
+    "ps": "Blender en Mac, A1 y Maggabox; Poly Haven; Higgsfield (MAGI-2 u otro, con cotización); HyperFrames; FFmpeg; voces del OS",
+}
+REDES = ("Redes y formatos: YouTube (pieza larga 16:9 + Shorts 9:16 ≤ 60 s), Instagram (Reels 9:16, carrusel 4:5 de 7–10 "
+         "láminas, historias), TikTok (9:16, gancho en 1–3 s), X, Bluesky y Mastodon (hilos de 5–8 mensajes con imagen), LinkedIn "
+         "(post + documento PDF para organizaciones), Facebook (comunidades y eventos), Telegram (canal y comunidad), PeerTube "
+         "(soberanía del vídeo). Cada pieza: gancho, texto completo, subtítulos, llamada a la acción honesta y a qué público va.")
+PUBLICOS = ("Públicos y qué les ofrece StarSeed OS (código abierto, libre, sin fines de lucro, en desarrollo voluntario): "
+            "personas (escritorio soberano, IA Astraura local, voz directa en las decisiones, red que funciona sin internet, "
+            "Biblioteca libre); desarrolladores (código abierto, malla P2P, agentes, Rust/TypeScript, apps para la Biblioteca); "
+            "aportadores, artistas y creadores (Centro de Creación Trinity, lienzo universal, procomún); comunidades, colectivos y "
+            "ecoaldeas (gobernanza ontocrática, presupuestos transparentes, Fase Semilla); organizaciones, ONG y cooperativas "
+            "(canales, decisiones y publicación propios); educadores y estudiantes (Biblioteca universal, IA tutora); activistas y "
+            "movimientos pacíficos (comunicación soberana y malla). Tono: empático, carismático, inspirador, sin presión ni "
+            "promesas que el OS aún no cumple.")
 
 BRIEF = """Formas parte del equipo de DIRECCIÓN AUDIOVISUAL de MetaGenesis (Sociedad StarSeed). Escribes en español, como un
 profesional de primer nivel. Principios del canal: una revolución de diseño, no de conflicto (Buckminster Fuller); periodismo
@@ -88,7 +119,9 @@ ESPECIALISTA = {"00": ("productor-ejecutivo", "productor ejecutivo y estratega d
                 "04": ("artista-3d", "artista 3D en Blender"), "05": ("documentalista", "documentalista de referencias"),
                 "06": ("supervisor-assets", "supervisor de assets (Poly Haven, audio, tipografías)"),
                 "07": ("productor-ia", "productor de generación con IA (Higgsfield, solo propuestas)"),
-                "08": ("editor-montaje", "editor y colorista"), "09": ("estratega-difusion", "estratega de difusión")}
+                "08": ("editor-montaje", "editor y colorista"),
+                "09": ("estratega-difusion", "estratega de difusión y comunidades en redes sociales"),
+                "ps": ("director-produccion", "director de producción")}
 ESPECIALISTA_CASO = {10: {"01": ("investigador-alcance", "investigador de canales y audiencias"),
                           "02": ("redactor-alcance", "redactor de alcance"), "03": ("estratega-seguimiento", "estratega de seguimiento")},
                      13: {"01": ("investigador-alcance", "investigador de fundamentos y mapa de audiencias"),
@@ -107,6 +140,15 @@ ENTREGABLE = {
           "iluminación (K, CRI), cámara y lente, animación, tiempo de render estimado en CPU, nodo donde se hace (Mac, A1, "
           "Maggabox), dependencias, riesgos, lista de archivos y carpetas a crear y coste estimado de Higgsfield si alguna toma "
           "lo necesitara (solo propuesta).",
+    "09": "PAQUETE DE DIFUSIÓN MULTIFORMATO: por red (YouTube largo y Shorts, Instagram Reels y carrusel, TikTok, hilos en X, "
+          "Bluesky y Mastodon, LinkedIn, Facebook, Telegram, PeerTube): pieza, formato y duración, gancho de 1–3 s, guion o texto "
+          "completo, copy, etiquetas y llamada a la acción; mensajes inspiradores por público (personas, desarrolladores, "
+          "aportadores, comunidades, organizaciones, educadores, artistas, activistas) que muestren con empatía para qué sirve "
+          "StarSeed OS y cómo formar parte; calendario de 4 semanas y métricas. Nada se publica sin la palabra de Maggasukha.",
+    "ps": "PRÓXIMOS PASOS 04–09 con opciones listas para decidir: 04 bocetos Blender (escenas, assets de Poly Haven, tiempo de "
+          "render y nodo), 05 referencias, 06 assets, 07 Higgsfield (qué tomas lo necesitarían, modelo sugerido —MAGI-2 u otro— y "
+          "créditos estimados, solo propuesta), 08 montaje (voz, música, subtítulos, color), 09 publicación; tres rutas "
+          "(local gratuita, mixta, premium), riesgos, calendario y qué decide Maggasukha.",
 }
 ENTREGABLE_GENERICO = ("PLAN DE EJECUCIÓN de la etapa «%s»: pasos concretos, herramientas (Blender, HyperFrames, FFmpeg, OS "
                        "real), nodo donde se hace, archivos a crear y criterios de aceptación. Lo que haya que ejecutar o "
@@ -157,11 +199,17 @@ def etapas_del_plan(plan, n):
     if n == 0:
         return ["Pedido"]
     todas = etapas(n)
-    return [todas[i] for i in plan.get("etapas", [0, 1, 2, 3]) if i < len(todas)]
+    lista = [todas[i] for i in plan.get("etapas", [0, 1, 2, 3]) if i < len(todas)]
+    return lista + ([SIGUIENTES] if plan.get("siguientes") else [])
 
 
 def clave_etapa(etapa):
-    return "pe" if etapa == "Pedido" else etapa[:2]
+    return {"Pedido": "pe", SIGUIENTES: "ps"}.get(etapa, etapa[:2])
+
+
+def carpeta_de(etapa):
+    """La carpeta de Drive donde vive el Doc de una etapa (los próximos pasos van con la ficha)."""
+    return "00 Ficha y plan" if etapa == SIGUIENTES else etapa
 
 
 def pasos(etapa):
@@ -290,7 +338,83 @@ def guion_previo(n, tope):
     return open(r, encoding="utf-8").read()[:tope] if os.path.exists(r) else ""
 
 
-def prompt(plan, n, nombre, etapa, paso, nb_txt):
+def _seccion_md(texto, titulo_ini, tope):
+    """Un trozo de un documento del sistema de diseño desde un encabezado (o desde el principio)."""
+    if not texto:
+        return ""
+    i = texto.find(titulo_ini) if titulo_ini else 0
+    return texto[i if i >= 0 else 0:][:tope].strip()
+
+
+def contexto_starseed(leer_archivo=None, fundamentos_nb=""):
+    """{sección: texto} con la identidad, el sistema de diseño, el OS, los públicos, las redes y las herramientas. PURA con
+    `leer_archivo(ruta) -> str | None`. Lo leen todos los pasos de los talleres (cada paso toma lo que necesita)."""
+    leer_archivo = leer_archivo or (lambda r: None)
+    fund = leer_archivo(os.path.join(DIR_SISTEMA, "01-fundamentos.md")) or ""
+    eco = leer_archivo(os.path.join(DIR_SISTEMA, "02-ecosistema.md")) or ""
+    comp = leer_archivo(os.path.join(DIR_SISTEMA, "03-composicion.md")) or ""
+    mov = leer_archivo(os.path.join(DIR_SISTEMA, "04-movimiento.md")) or ""
+    video = leer_archivo(os.path.join(DIR_SISTEMA, "08-capa-de-video.md")) or ""
+    areas_ts = leer_archivo(os.path.join(REPO, "src", "lib", "mando", "areas.ts")) or ""
+    i = areas_ts.find("AREAS_TRABAJO")
+    areas = re.findall(r"nombre:\s*['\"]([^'\"]+)['\"][\s\S]{0,400}?descripcion:\s*['\"]([^'\"]+)['\"]", areas_ts[i:i + 20000] if i >= 0 else "")
+    return {
+        "marca": _seccion_md(fund, "## La filosofía como firma", 1900),
+        "ecosistema": _seccion_md(eco, "", 1300),
+        "composicion": (_seccion_md(comp, "", 1100) + "\n" + _seccion_md(mov, "", 700)).strip(),
+        "video": _seccion_md(video, "", 1200),
+        "os": ("Qué hace StarSeed OS hoy (áreas reales; lo que no está terminado se dice «en desarrollo»):\n"
+               + "\n".join("- %s: %s" % (a, d[:130]) for a, d in areas[:14])) if areas else "",
+        "fundamentos": ("Fundamentos de la Sociedad StarSeed (biblioteca, vía NotebookLM):\n" + fundamentos_nb[:1800]) if fundamentos_nb else "",
+        "publicos": PUBLICOS,
+        "redes": REDES,
+    }
+
+
+#: Qué secciones del contexto lleva cada etapa (en orden de importancia; el presupuesto corta por el final).
+CONTEXTO_POR_ETAPA = {"00": ("marca", "fundamentos", "os", "publicos", "ecosistema"),
+                      "01": ("marca", "fundamentos", "publicos", "os"),
+                      "02": ("marca", "composicion", "video", "ecosistema"),
+                      "03": ("marca", "video", "composicion"),
+                      "09": ("marca", "redes", "publicos", "fundamentos", "os"),
+                      "ps": ("marca", "video", "redes"),
+                      "pe": ("marca", "fundamentos", "publicos", "redes", "os")}
+TOPE_CONTEXTO = {"INV": 4200, "VAR": 3000, "CRI": 1500, "FIN": 1800, "CRI2": 1500, "FIN2": 1800}
+
+
+def bloque_contexto(ctx, etapa, paso):
+    """El bloque de contexto StarSeed de un paso, dentro de su tope. PURA."""
+    tope = TOPE_CONTEXTO.get(paso, 2000)
+    partes, usado = [], 0
+    for clave in CONTEXTO_POR_ETAPA.get(clave_etapa(etapa), ("marca",)):
+        t = (ctx or {}).get(clave) or ""
+        if not t:
+            continue
+        queda = tope - usado
+        if queda < 300:
+            break
+        t = t[:queda]
+        partes.append(t)
+        usado += len(t) + 2
+    return ("## Contexto StarSeed (identidad, sistema de diseño, OS y públicos)\n" + "\n\n".join(partes)) if partes else ""
+
+
+def ajustar(cabecera, piezas, tarea_txt, limite=LIMITE_PROMPT):
+    """Monta el prompt sin cortar NUNCA la tarea ni la cabecera: si no cabe, recorta la pieza más larga. PURA."""
+    piezas = [p for p in piezas if p]
+    fijo = len(cabecera) + len(tarea_txt) + 40
+    while piezas and fijo + sum(len(p) + 2 for p in piezas) > limite:
+        k = max(range(len(piezas)), key=lambda j: len(piezas[j]))
+        exceso = fijo + sum(len(p) + 2 for p in piezas) - limite
+        nuevo_largo = max(300, len(piezas[k]) - exceso - 10)
+        if nuevo_largo >= len(piezas[k]):
+            piezas.pop(k)
+            continue
+        piezas[k] = piezas[k][:nuevo_largo] + "\n[…]"
+    return cabecera + "\n\n" + "\n\n".join(piezas) + "\n\n## TU TAREA\n" + tarea_txt
+
+
+def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None):
     pid = plan["id"]
     lista = etapas_del_plan(plan, n)
     e2 = clave_etapa(etapa)
@@ -301,57 +425,70 @@ def prompt(plan, n, nombre, etapa, paso, nb_txt):
     if n in ENFOQUE:
         cab.append("ENFOQUE DEL PROYECTO: " + ENFOQUE[n])
     cab.append("ENTREGABLE DE ESTA ETAPA: " + entregable(n, etapa, plan.get("texto", "")))
+    if e2 in HERRAMIENTAS and paso in ("INV", "VAR", "FIN", "FIN2"):
+        cab.append("HERRAMIENTAS DE METAGENESIS Y DE LA LIBRERÍA DE STARSEED OS PARA ESTA ETAPA: " + HERRAMIENTAS[e2])
     k = lista.index(etapa)
-    previa = texto_de(resultado(pid, n, lista[k - 1], pasos(lista[k - 1])[-1]), 3200) if k > 0 else ""
+    previa = texto_de(resultado(pid, n, lista[k - 1], pasos(lista[k - 1])[-1])) if k > 0 else ""
     contexto = ficha(n, 3800) if n else ("Pedido literal de Maggasukha:\n" + plan.get("texto", "")[:3800])
+    marca = bloque_contexto(ctx, etapa, paso)
 
     def r(p):
         return resultado(pid, n, etapa, p)
 
     if paso == "INV":
-        cuerpo = ["## Contexto del proyecto\n" + contexto]
+        piezas = [marca, "## Ficha del proyecto\n" + contexto[:3000]]
         if previa:
-            cuerpo.append("## Resultado de la etapa anterior (%s)\n%s" % (lista[k - 1], previa))
+            piezas.append("## Resultado de la etapa anterior (%s)\n%s" % (lista[k - 1], previa[:2600]))
         if e2 == "01" and guion_previo(n, 1):
-            cuerpo.append("## Guion v2.1 existente\n" + guion_previo(n, 2500))
-        cuerpo.append("## Biblioteca de StarSeed (respuesta de NotebookLM, herramienta del director)\n" + (nb_txt or "(sin respuesta hoy)")[:2400])
+            piezas.append("## Guion v2.1 existente\n" + guion_previo(n, 2000))
+        piezas.append("## Biblioteca de StarSeed (respuesta de NotebookLM, herramienta del director)\n" + (nb_txt or "(sin respuesta hoy)")[:1800])
         tarea_txt = ("INVESTIGA para esta etapa. Devuelve 3 propuestas: (1) «Hallazgos y referencias»: lo que hay que saber, con "
                      "≥ 6 referencias (obras, artistas, estudios, canales) y por qué sirve cada una; (2) «Ideas y opciones»: al "
-                     "menos 8 ideas concretas y variaciones para el entregable; (3) «Riesgos y preguntas»: lo que puede fallar y "
-                     "qué conviene decidir.")
+                     "menos 8 ideas concretas y variaciones para el entregable, pensadas para atraer a cada público; (3) «Riesgos "
+                     "y preguntas»: lo que puede fallar y qué conviene decidir.")
     elif paso == "VAR":
-        cuerpo = ["## Contexto (resumen)\n" + contexto[:2400], "## Investigación\n" + texto_de(r("INV"), 3800)]
+        piezas = [marca, "## Ficha (resumen)\n" + contexto[:2000], "## Investigación\n" + texto_de(r("INV"))[:3600]]
         if previa:
-            cuerpo.append("## Etapa anterior (%s)\n%s" % (lista[k - 1], previa[:2800]))
+            piezas.append("## Etapa anterior (%s)\n%s" % (lista[k - 1], previa[:2800]))
         if e2 == "01" and guion_previo(n, 1):
-            cuerpo.append("## Guion v2.1 existente (mejóralo, no lo copies)\n" + guion_previo(n, 2200))
+            piezas.append("## Guion v2.1 existente (mejóralo, no lo copies)\n" + guion_previo(n, 1800))
         tarea_txt = ("ESCRIBE TRES VERSIONES COMPLETAS del entregable, cada una lista para usar: una propuesta titulada «Versión "
-                     "sobria · …», otra «Versión expresiva · …» y otra «Versión experimental · …». Cada versión ≤ 7.500 caracteres.")
+                     "sobria · …», otra «Versión expresiva · …» y otra «Versión experimental · …». Cada versión ≤ 7.500 caracteres, "
+                     "coherente con la identidad y el sistema de diseño de StarSeed, estética y funcional.")
     elif paso == "CRI":
-        cuerpo = ["## Idea fuerza y objetivo\n" + contexto[:1200], "## Las tres versiones\n" + texto_de(r("VAR"), 9000)]
-        tarea_txt = ("CRITICA como director de dirección (no eres quien las escribió). Rúbrica (1–10 por criterio): %s. Devuelve "
-                     "una propuesta por versión con su puntuación, fallos concretos y mejoras precisas, y una última titulada "
-                     "«Recomendada: sobria|expresiva|experimental» con qué tomar de las otras dos." % RUBRICA)
+        piezas = [marca, "## Idea fuerza y objetivo\n" + contexto[:1000], "## Las tres versiones\n" + texto_de(r("VAR"))]
+        tarea_txt = ("CRITICA como director de dirección (no eres quien las escribió). Rúbrica (1–10 por criterio, escribe cada "
+                     "nota como «n/10»): %s · coherencia con la identidad y el sistema de diseño de StarSeed · atractivo para "
+                     "los públicos. Devuelve una propuesta por versión con sus notas, fallos concretos y mejoras precisas, y una "
+                     "última titulada «Recomendada: sobria|expresiva|experimental» con qué tomar de las otras dos." % RUBRICA)
     elif paso == "FIN":
         clave, elegida = elegir_version(texto_de(r("CRI")), r("VAR"))
-        cuerpo = ["## Versión elegida por la crítica (%s)\n%s" % (clave, elegida[:6800]),
-                  "## Crítica de dirección\n" + texto_de(r("CRI"), 3000)]
+        piezas = [marca, "## Versión elegida por la crítica (%s)\n%s" % (clave, elegida[:7000]),
+                  "## Crítica de dirección\n" + texto_de(r("CRI"))[:2800]]
         tarea_txt = ("ESCRIBE LA VERSIÓN RECOMENDADA final del entregable integrando la crítica y lo mejor de las otras versiones: "
                      "completa, pulida y lista para producir (si es larga, repártela en hasta 4 propuestas «Parte 1…»). Añade "
                      "una última propuesta «Notas de dirección»: qué se tomó de cada versión, qué cambió y por qué, y qué decide "
                      "Maggasukha.")
     elif paso == "CRI2":
-        cuerpo = ["## Idea fuerza y objetivo\n" + contexto[:1200], "## Versión recomendada\n" + texto_de(r("FIN"), 9500)]
-        tarea_txt = ("SEGUNDA CRÍTICA, más exigente. Rúbrica (1–10): %s. Señala cada línea o plano que baja el nivel y cómo "
-                     "subirlo; comprueba coherencia con la etapa anterior y viabilidad. Devuelve 1–3 propuestas." % RUBRICA)
+        piezas = [marca, "## Idea fuerza y objetivo\n" + contexto[:1000], "## Versión recomendada\n" + texto_de(r("FIN"))]
+        tarea_txt = ("SEGUNDA CRÍTICA, más exigente. Rúbrica (1–10, cada nota como «n/10»): %s. Señala cada línea, plano o pieza "
+                     "que baja el nivel y cómo subirlo; comprueba coherencia con la etapa anterior, con la identidad de StarSeed "
+                     "y viabilidad. Devuelve 1–3 propuestas." % RUBRICA)
     else:  # FIN2
-        cuerpo = ["## Versión recomendada\n" + texto_de(r("FIN"), 7600), "## Segunda crítica\n" + texto_de(r("CRI2"), 2600)]
+        piezas = [marca, "## Versión recomendada\n" + texto_de(r("FIN"))[:7200], "## Segunda crítica\n" + texto_de(r("CRI2"))[:2600]]
         tarea_txt = ("ESCRIBE LA VERSIÓN FINAL aplicando la segunda crítica, completa (hasta 4 partes si es larga) y una "
                      "propuesta final «Notas de dirección» con los cambios y lo que decide Maggasukha.")
-    return ("\n".join(cab) + "\n\n" + "\n\n".join(cuerpo) + "\n\n## TU TAREA\n" + tarea_txt)[:13800]
+    return ajustar("\n".join(cab), piezas, tarea_txt)
 
 
-def tarea(plan, n, nombre, etapa, paso, nb_txt, tid):
+def notas_de_critica(texto):
+    """Media 0–100 de las notas «n/10» de una crítica (None si no trae ninguna). PURA."""
+    notas = [float(x.replace(",", ".")) for x in re.findall(r"\b(\d{1,2}(?:[.,]\d)?)\s*/\s*10\b", texto or "")]
+    notas = [x for x in notas if 0 <= x <= 10]
+    return round(sum(notas) / len(notas) * 10, 1) if notas else None
+
+
+def tarea(plan, n, nombre, etapa, paso, nb_txt, tid, ctx=None):
     agente = agente_de(n, etapa, paso)
     return {"id": tid, "ola": "%s · Dirección audiovisual" % plan["id"],
             "titulo": "%s · %s · %s · %s" % ("#%02d" % n if n else "Pedido", etapa, NOMBRE_PASO[paso], agente),
@@ -359,7 +496,7 @@ def tarea(plan, n, nombre, etapa, paso, nb_txt, tid):
             "contexto": "%s:%02d:%s:%s" % (plan["id"].lower(), n, clave_etapa(etapa), paso.lower()), "ambito": "produccion",
             "sesion": time.strftime("%Y-%m-%d"), "privado": False, "archivos": [], "salida": salida(plan["id"], n, etapa, paso),
             "formato_salida": "starseed-imaginacion-agentes/1", "depende": [], "prioridad": 96, "tope_analisis": 8,
-            "prompt": prompt(plan, n, nombre, etapa, paso, nb_txt), "estimado": {"llamadas": 2},
+            "prompt": prompt(plan, n, nombre, etapa, paso, nb_txt, ctx), "estimado": {"llamadas": 2},
             "creada": time.strftime("%Y-%m-%dT%H:%M:%S")}
 
 
@@ -448,6 +585,82 @@ def documento(plan, n, nombre, etapa, nb_usado):
     return "\n".join(L) + "\n"
 
 
+def leer_texto(ruta):
+    try:
+        with open(ruta, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return None
+
+
+def preparar_contexto(st):
+    """Una vez al día: el contexto StarSeed de los talleres (identidad, sistema de diseño, OS, públicos, redes) y, una vez a la
+    semana, los fundamentos de la biblioteca vía NotebookLM. Deja la marca breve para MetaGenesis (contexto_agente) y para el
+    bot del A1 (sus respuestas)."""
+    ahora = time.time()
+    if ahora - st.get("nb_fundamentos_t", 0) > 7 * 86400:
+        q = ("Resume los fundamentos de la Sociedad StarSeed y de StarSeed OS para un equipo creativo: propósito, principios, "
+             "qué ofrece a personas, comunidades, organizaciones y desarrolladores, fases (Semilla, Fruto, Cosecha), mensajes "
+             "clave y lo que la distingue, en 350 palabras como mucho y sin inventar.")
+        r = a1("python3 prd1201_a1.py nb 0", entrada=q, timeout=320)
+        if r.get("ok") and r.get("respuesta"):
+            st["nb_fundamentos"], st["nb_fundamentos_t"] = r["respuesta"], ahora
+            log("NotebookLM: fundamentos para el contexto de los talleres")
+    ctx = contexto_starseed(leer_texto, st.get("nb_fundamentos", ""))
+    if ahora - st.get("ctx_t", 0) > 86400:
+        breve = ("# Identidad StarSeed (breve)\n\n" + (ctx.get("marca") or "")[:1100] + "\n\n" + PUBLICOS[:700]).strip()
+        os.makedirs(os.path.dirname(MARCA_BREVE_MG), exist_ok=True)
+        with open(MARCA_BREVE_MG, "w", encoding="utf-8") as f:
+            f.write(breve + "\n")
+        try:
+            import oracle_nodo as O
+            O.ssh("sudo -u starseed mkdir -p %s && sudo -u starseed tee %s >/dev/null" % (os.path.dirname(MARCA_BREVE_A1), MARCA_BREVE_A1),
+                  entrada=breve + "\n", timeout=60)
+        except Exception as e:  # noqa: BLE001
+            log("marca breve al A1:", str(e)[:120])
+        st["ctx_t"] = ahora
+        log("contexto StarSeed al día:", {k: len(v) for k, v in ctx.items()})
+    return ctx
+
+
+def aprender_de_las_criticas(st):
+    """Las notas «n/10» de cada crítica cuentan para el modelo que escribió lo criticado (VAR ← CRI, FIN ← CRI2). Con ellas
+    la flota de diseño ordena primero a los modelos que mejor crean (analista.orden_diseno lee `medias`). Las notas medidas
+    por el director de diseño mandan: aquí solo se rellenan los modelos que él aún no ha medido."""
+    acum = st.setdefault("notas_modelos", {})
+    vistas = set(st.setdefault("notas_vistas", []))
+    cambio = False
+    for plan in st.get("planes", []):
+        for n in plan["casos"]:
+            for etapa in etapas_del_plan(plan, n):
+                for critica, autor in (("CRI", "VAR"), ("CRI2", "FIN")):
+                    clave = base_id(plan["id"], n, etapa, critica)
+                    if clave in vistas or critica not in pasos(etapa):
+                        continue
+                    c, a = resultado(plan["id"], n, etapa, critica), resultado(plan["id"], n, etapa, autor)
+                    if not (c and a):
+                        continue
+                    vistas.add(clave)
+                    nota, modelo = notas_de_critica(texto_de(c)), (a.get("modelo") or "").strip()
+                    if nota is None or not modelo or modelo == (c.get("modelo") or "").strip():
+                        continue  # sin notas, o el mismo modelo se juzgó a sí mismo
+                    m = acum.setdefault(modelo, {"suma": 0.0, "n": 0})
+                    m["suma"], m["n"] = m["suma"] + nota, m["n"] + 1
+                    cambio = True
+    st["notas_vistas"] = sorted(vistas)[-3000:]
+    if not cambio:
+        return
+    rot = leer(NOTAS_MODELOS, {}) or {}
+    medias, origen = rot.setdefault("medias", {}), rot.setdefault("origen_medias", {})
+    for modelo, m in acum.items():
+        if m["n"] and (modelo not in medias or origen.get(modelo) == "critica-cruzada"):
+            medias[modelo], origen[modelo] = round(m["suma"] / m["n"], 1), "critica-cruzada"
+    rot["creatividad"] = {k: {"media": round(v["suma"] / v["n"], 1), "n": v["n"]} for k, v in acum.items() if v["n"]}
+    os.makedirs(os.path.dirname(NOTAS_MODELOS), exist_ok=True)
+    escribir(NOTAS_MODELOS, rot)
+    log("notas de creatividad por modelo:", rot["creatividad"])
+
+
 def vigilar_bot(st):
     """El bot del A1 corre el código de su copia del repo al arrancar. Si su copia ya trae CAN1201G (`st["bot_sha"]`) y
     el proceso en marcha es anterior, se reinicia el servicio una vez; si la copia aún no lo trae, se espera."""
@@ -479,8 +692,16 @@ def pasada():
     for k, v in (("ids", {}), ("nb", {}), ("publicado", {}), ("avisos", []), ("ultimo_aviso", 0), ("intentos", {}),
                  ("t", {}), ("planes", []), ("buzon_vistos", [])):
         st.setdefault(k, v)
-    if not any(p["id"] == "PRD1201" for p in st["planes"]):
+    previo = next((p for p in st["planes"] if p["id"] == "PRD1201"), None)
+    if previo is None:
         st["planes"].insert(0, dict(PLAN_PRD1201))
+    else:  # el plan crece con el código (01-12 01:15: + 09 difusión y próximos pasos), sin perder lo hecho
+        previo.update({k: PLAN_PRD1201[k] for k in ("etapas", "siguientes", "texto")})
+    try:
+        ctx = preparar_contexto(st)
+    except Exception as e:  # noqa: BLE001
+        log("contexto:", str(e)[:160])
+        ctx = contexto_starseed(leer_texto, st.get("nb_fundamentos", ""))
     exp = leer(os.path.join(CANAL, "a1", "expedientes.json"), {"casos": []})
     nombres = {c["id"]: c["nombre"] for c in exp.get("casos", [])}
     nombres[0] = "Pedido del chat de diseño"
@@ -546,7 +767,7 @@ def pasada():
             r = a1("python3 prd1201_a1.py nb %d" % n, entrada=q, timeout=320)
             st["nb"][clave_nb] = r.get("respuesta") if r.get("ok") else ""
             log("NotebookLM", clave_nb, "ok" if st["nb"][clave_nb] else str(r.get("error", ""))[:160])
-        nuevas.append(tarea(plan, n, nombres.get(n, "#%d" % n), etapa, paso, st["nb"].get(clave_nb) or "", tid))
+        nuevas.append(tarea(plan, n, nombres.get(n, "#%d" % n), etapa, paso, st["nb"].get(clave_nb) or "", tid, ctx))
         b = base_id(plan["id"], n, etapa, paso)
         st["ids"][b], st["t"][b] = tid, time.time()
     if nuevas:
@@ -562,13 +783,14 @@ def pasada():
                 md = documento(plan, n, nombre, etapa, bool(st["nb"].get(str(n) if n else "%s:0" % plan["id"])))
                 titulo = "%s · %s · MetaGenesis (%s)" % ("#%02d" % n if n else "Pedido", etapa, plan["id"])
                 if n:
-                    r = a1("python3 prd1201_a1.py publicar %d %s %s" % (n, json.dumps(etapa), json.dumps(titulo)), entrada=md, timeout=300)
+                    r = a1("python3 prd1201_a1.py publicar %d %s %s %s" % (n, json.dumps(etapa), json.dumps(titulo), json.dumps(carpeta_de(etapa))),
+                           entrada=md, timeout=300)
                 else:
                     r = a1("python3 prd1201_a1.py publicar_pedido %s" % json.dumps(titulo), entrada=md, timeout=300)
                 if not r.get("enlace"):
                     log("no pude publicar", clave, str(r.get("error", ""))[:200])
                     continue
-                rel = ("%s/#%02d · %s/%s" % (cats.get(n, ""), n, nombre, etapa)) if n else "0 · Índice y tablero/Pedidos del canal"
+                rel = ("%s/#%02d · %s/%s" % (cats.get(n, ""), n, nombre, carpeta_de(etapa))) if n else "0 · Índice y tablero/Pedidos del canal"
                 ok_mb = maggabox(rel, "%s-%s.md" % (plan["id"].lower(), clave_etapa(etapa)), md)
                 destino = os.path.join(CONTEXTO_MG, "%02d" % n)
                 os.makedirs(destino, exist_ok=True)
@@ -593,6 +815,10 @@ def pasada():
         if r.get("ok"):
             st["avisos"], st["ultimo_aviso"] = [], time.time()
         log("aviso", r)
+    try:
+        aprender_de_las_criticas(st)
+    except Exception as e:  # noqa: BLE001
+        log("notas de creatividad:", str(e)[:160])
     try:
         vigilar_bot(st)
     except Exception as e:  # noqa: BLE001

@@ -73,3 +73,60 @@ class Talleres(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Contexto01Dic(unittest.TestCase):
+    """01-12 01:15: identidad y sistema de diseño en cada paso, difusión multiformato, próximos pasos y mejores modelos."""
+
+    def test_prd1201_crece_con_difusion_y_proximos_pasos(self):
+        lista = D.etapas_del_plan(D.PLAN_PRD1201, 4)
+        self.assertEqual(lista[-2:], ["09 Publicación y difusión", D.SIGUIENTES])
+        self.assertEqual(D.deps(D.PLAN_PRD1201, 4, "09 Publicación y difusión", "INV"), [(4, "03 Plan de escenas", "FIN")])
+        self.assertEqual(D.deps(D.PLAN_PRD1201, 4, D.SIGUIENTES, "INV"), [(4, "09 Publicación y difusión", "FIN2")])
+        self.assertEqual(D.etapas_del_plan(D.PLAN_PRD1201, 10)[-1], D.SIGUIENTES)  # sin 09 en el alcance
+        self.assertEqual(D.carpeta_de(D.SIGUIENTES), "00 Ficha y plan")
+        self.assertEqual(D.agente_de(4, "09 Publicación y difusión", "VAR"), "estratega-difusion")
+        self.assertEqual(D.agente_de(4, D.SIGUIENTES, "FIN"), "director-produccion")
+        self.assertIn("PAQUETE DE DIFUSIÓN", D.entregable(4, "09 Publicación y difusión"))
+
+    def test_contexto_desde_el_sistema_de_diseno_y_el_os(self):
+        archivos = {os.path.join(D.DIR_SISTEMA, "01-fundamentos.md"): "intro\n## La filosofía como firma\nOntocracia y cristal líquido",
+                    os.path.join(D.REPO, "src", "lib", "mando", "areas.ts"):
+                        "AREAS_TRABAJO = [{ nombre: 'Biblioteca', descripcion: 'Biblioteca universal' }]"}
+        ctx = D.contexto_starseed(archivos.get, "Fundamentos: abundancia colectiva")
+        self.assertTrue(ctx["marca"].startswith("## La filosofía como firma"))
+        self.assertIn("Biblioteca universal", ctx["os"])
+        bloque = D.bloque_contexto(ctx, "09 Publicación y difusión", "INV")
+        self.assertIn("Redes y formatos", bloque)
+        self.assertIn("Públicos", bloque)
+        self.assertLessEqual(len(bloque), D.TOPE_CONTEXTO["INV"] + 120)
+
+    def test_la_tarea_nunca_se_corta(self):
+        p = D.ajustar("CABECERA", ["x" * 20000, "y" * 9000], "HAZ ESTO ENTERO", limite=8000)
+        self.assertLessEqual(len(p), 8000)
+        self.assertTrue(p.endswith("## TU TAREA\nHAZ ESTO ENTERO"))
+        self.assertIn("CABECERA", p)
+
+    def test_notas_de_la_critica(self):
+        self.assertEqual(D.notas_de_critica("Impacto 8/10 · Claridad 6/10 · Marca 7,5/10"), 71.7)
+        self.assertIsNone(D.notas_de_critica("sin notas"))
+
+    def test_aprender_de_las_criticas_premia_al_autor_y_no_pisa_al_director_de_diseno(self):
+        with tempfile.TemporaryDirectory() as d:
+            def poner(paso, modelo, cuerpo):
+                ruta = os.path.join(d, D.salida("PRD1201", 4, "00 Ficha y plan", paso))
+                os.makedirs(os.path.dirname(ruta), exist_ok=True)
+                json.dump({"modelo": modelo, "propuestas": [{"titulo": "t", "cuerpo": cuerpo}]}, open(ruta, "w"))
+            poner("VAR", "nim/moonshotai/kimi-k3", "tres versiones")
+            poner("CRI", "nim/z-ai/glm-5.3", "Sobria 9/10 · Expresiva 8/10")
+            notas = os.path.join(d, "rot.json")
+            json.dump({"medias": {"otro-modelo": 88}}, open(notas, "w"))
+            st = {"planes": [dict(D.PLAN_PRD1201, casos=[4], etapas=[0], siguientes=False)]}
+            with mock.patch.object(D, "REPO", d), mock.patch.object(D, "NOTAS_MODELOS", notas), \
+                    mock.patch.object(D, "CASA", d):
+                D.aprender_de_las_criticas(st)
+                D.aprender_de_las_criticas(st)  # la misma crítica no cuenta dos veces
+            rot = json.load(open(notas))
+        self.assertEqual(rot["medias"]["nim/moonshotai/kimi-k3"], 85.0)
+        self.assertEqual(rot["medias"]["otro-modelo"], 88)
+        self.assertEqual(rot["creatividad"]["nim/moonshotai/kimi-k3"]["n"], 1)

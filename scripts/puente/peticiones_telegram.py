@@ -1125,6 +1125,10 @@ def responder(p: dict[str, Any]) -> None:
         "Responde en español, con memoria de los mensajes anteriores de la conversación, claro, directo y en menos de 1.500 caracteres."
     )
     sistema = sistema + "\n" + _preferencias_para_sistema()
+    # CAN1201G: las respuestas hablan con la identidad y el sistema de diseño de StarSeed (lo deja el director audiovisual).
+    marca = CD.contexto_marca()
+    if marca:
+        sistema += "\n\nIdentidad de StarSeed (úsala en el tono y en las propuestas):\n" + marca
     historial = _historial_conversacion(excluir_id=p.get("id"), limite=6)
     texto, modelo = llm([{"role": "system", "content": sistema}, *historial, {"role": "user", "content": p["texto"]}])
     if not texto:

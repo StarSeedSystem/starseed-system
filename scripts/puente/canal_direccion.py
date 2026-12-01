@@ -114,6 +114,19 @@ def al_buzon(texto: str, origen: str, pid: Any = None, motivo: str = "", ruta: s
     return reg
 
 
+MARCA_BREVE = os.path.expanduser("~/.starseed/produccion/contexto-marca-breve.md")
+
+
+def contexto_marca(ruta: str | None = None, tope: int = 1800) -> str:
+    """La identidad breve de StarSeed (filosofía, principios y públicos) que deja el director audiovisual cada día, para
+    que las respuestas del bot hablen con la voz y el sistema de diseño de StarSeed. "" si aún no está."""
+    try:
+        with open(ruta or MARCA_BREVE, encoding="utf-8") as f:
+            return f.read()[:tope]
+    except OSError:
+        return ""
+
+
 def leer_buzon(ruta: str | None = None) -> list[dict[str, Any]]:
     fuera = []
     try:
