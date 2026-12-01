@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-11-30 15:37:05 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-11-30 22:13:04 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -9,37 +9,18 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 
 ## Estado ahora mismo
 
-| | |
-|---|---|
-| Genesis | **encendido** en http://127.0.0.1:9002/mando |
-| Ola arriba | Ola A-desbloqueo · publicacion-991401763 |
-| Agentes escribiendo | **0** |
-| En esta ola | integradas 0 · en curso 0 · esperando aprobación 0 · pendientes 0 |
-| Últimas 4 olas | en curso 0 · pendientes 0 · integradas 3 |
-| HEAD | `f9d2a2e363 chore(memoria): aprendizaje de la ola auto-1130-114000` |
-| Sin publicar | 11 commits |
+Genesis está **apagado**. Levántalo con `bash scripts/puente/arrancar-mando.sh`
+y vuelve a ejecutar este script; sin él los cuatro entornos van a ciegas.
+| HEAD | `4cfb87bd0c chore(memoria): aprendizaje de la ola direccion-prioridad-1201b` |
+| Sin publicar | 7 commits |
 | Árbol | limpio |
 
-## Quién escribe ahora (latido de `cola-auto-1130-114000.json`, hace 7s)
+## Quién escribe ahora (latido de `cola-direccion-prioridad-1201b.json`, hace 13s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `ALC1125G-d1b-d1` | hecho | openrouter/liquid/lfm-3-1.7b:free | 3 min | 167 s | 74037 |
-| `AYU1130Vd` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 3 min | 170 s | 19495 |
-| `HGF1129Fb` | hecho | openrouter/nvidia/nemotron-3.5-sup | 3 min | 173 s | 261928 |
-| `LNX1129A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 10 min | 610 s | 131955 |
-| `PRU1129B-d1b` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 29 min | 1750 s | 172422 |
-| `HGF1129B-d1-d3c` | hecho | claude/opus | 38 min | 2308 s | 3295 |
-| `AND1130Cb` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 54 min | 3247 s | 140756 |
-| `HGF1129B-d1-d3b` | hecho | openrouter/nvidia/nemotron-3.5-sup | 62 min | 3723 s | 109853 |
-| `PRU1129B-d1` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 72 min | 4291 s | 173967 |
-| `HGF1129F` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 88 min | 5274 s | 176582 |
-| `AND1130C` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 94 min | 5659 s | 130575 |
-| `HGF1129B-d1-d3` | hecho | openrouter/liquid/lfm-3-1.7b:free | 124 min | 7447 s | 65746 |
-| `A1M1130A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 144 min | 8644 s | 214372 |
-| `AED27396D` | hecho | openrouter/liquid/lfm-3-1.7b:free | 151 min | 9042 s | 162859 |
-| `HGF1129A` | hecho | nvidia/nvidia/nemotron-3-ultra-550 | 166 min | 9977 s | 102171 |
-| `RIM-diaria-arreglar-el-lector-637b19-v2` | hecho |  | 204 min | 12266 s | 2823 |
+| `DIR1201A` | hecho | agy/gemini-4-neon-medium | 7 min | 446 s | 174585 |
+| `CAN1201D` | hecho | agy/gemini-4-neon-medium | 11 min | 671 s | 30464 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
