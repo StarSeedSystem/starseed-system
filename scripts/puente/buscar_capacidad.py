@@ -63,6 +63,9 @@ from freno_mismo_motivo import frenar_por_mismo_motivo
 
 ESTADO = os.path.expanduser("~/.starseed/buscar-capacidad.json")
 CANDADO = os.path.expanduser("~/.starseed/buscar-capacidad.lock")
+# DIR1201E: se usaba sin definir (NameError en cada búsqueda con --aplicar y candado ocupado). Una búsqueda
+# «en curso» más vieja que esto es un candado huérfano y se fuerza.
+RESULTADO_VIGENTE_S = 15 * 60
 SALUD = os.path.expanduser("~/.starseed/salud-proveedores.json")
 LATIDOS = os.path.join(RAIZ, "starseed_memory_root", "olas")
 REGISTRO = "/tmp/starseed-capacidad.log"

@@ -25,3 +25,8 @@ class TestEpoca(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCandado(unittest.TestCase):
+    def test_constante_definida(self):
+        self.assertGreater(B.RESULTADO_VIGENTE_S, 0)
