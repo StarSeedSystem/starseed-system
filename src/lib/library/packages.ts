@@ -798,6 +798,99 @@ export const FONDO_SHADER_REPO: LibraryRepo = {
   builtin: true,
   packages: buildFondosShadersPackages(),
 };
+/* ═══════════════════ HGF1129H · Higgsfield CLI y Poly Haven ═══════════════════ */
+/**
+ * Fichas para que la producción audiovisual sea instalable en CUALQUIER medio.
+ * La CLI oficial se instala por npm (con Node) o por el binario
+ * `hf_<v>_<os>_<arch>.tar.gz`, comprobando su sha256 contra el
+ * `checksums.json` del paquete npm. Nada gasta créditos sin la aprobación de
+ * Maggasukha; el instalador para nodos es `scripts/puente/instalar_higgsfield.py`.
+ * Poly Haven es el banco CC0 de texturas, HDRI y modelos con el que se visten
+ * los bocetos locales de Blender (gratis, GPL, ya presente como repo-blender).
+ */
+const FICHAS_HGF1129: LibraryPackage[] = [
+  {
+    id: "herramienta-higgsfield-cli",
+    kind: "tool",
+    name: "Higgsfield CLI",
+    description:
+      "CLI oficial de Higgsfield (MIT, github.com/higgsfield-ai/cli) para llevar la producción audiovisual a cualquier medio: "
+      + "se instala por npm o con el binario hf_<v>_<os>_<arch>.tar.gz, sin sudo, y trae la guardia que exige aprobación. "
+      + "Gastar créditos requiere la aprobación de Maggasukha por pieza o por presupuesto de proyecto; la CLI sola no ejecuta nada que cueste.",
+    icon: "Terminal",
+    tags: ["produccion", "higgsfield", "cli", "video", "audio", "npm", "macos", "linux", "windows"],
+    version: "1.2.2",
+    author: "Higgsfield AI",
+    sourceRepoId: "starseed-labs",
+    free: true,
+    payload: {
+      categoria: "produccion",
+      oficial: true,
+      githubRepo: "higgsfield-ai/cli",
+      externalUrl: "https://github.com/higgsfield-ai/cli",
+      npmPaquete: "@higgsfield/cli",
+      version: "1.2.2",
+      licencia: "MIT",
+      plataformas: [
+        "macos-x64", "macos-arm64",
+        "linux-x64", "linux-arm64",
+        "windows-x64", "windows-arm64",
+      ],
+      instalacion: {
+        npm: "npm install -g @higgsfield/cli@1.2.2",
+        binario: "hf_1.2.2_<os>_<arch>.tar.gz",
+        checksums: "checksums.json (dentro del paquete npm @higgsfield/cli 1.2.2)",
+        sha256: "el sha256 del .tar.gz debe coincidir con checksums.json antes de extraerlo o ejecutarlo",
+        sinSudo: true,
+      },
+      despues: [
+        "Instalar la guardia v2: deploy/nodo/higgsfield-guardia.sh como ~/.local/bin/higgsfield (sin aprobación solo deja lo que no gasta).",
+        "higgsfield auth login (abre el navegador; en nodos remotos, túnel al puerto 8765).",
+        "higgsfield workspace set (elige el espacio de trabajo de la cuenta de producción).",
+      ],
+      aviso: "Gastar créditos requiere la aprobación de Maggasukha por pieza o por presupuesto de proyecto.",
+      corre_aqui: false,
+      note: "Instalador de nodos: scripts/puente/instalar_higgsfield.py. Copia proyectos.json y cuenta.json, nunca credenciales.",
+    },
+  },
+  {
+    id: "recurso-polyhaven",
+    kind: "tool",
+    name: "Poly Haven · texturas, HDRI y modelos CC0",
+    description:
+      "Biblioteca pública de texturas PBR, HDRI y modelos 3D en CC0 (dominio público), con API abierta en api.polyhaven.com. "
+      + "Es la fuente de referencia para vestir los bocetos locales de Blender antes de pasar a Higgsfield: descargar no gasta créditos.",
+    icon: "Layers",
+    tags: ["produccion", "polyhaven", "cc0", "texturas", "hdri", "modelos", "blender", "diseno"],
+    version: "1.0.0",
+    author: "Poly Haven",
+    sourceRepoId: "starseed-labs",
+    free: true,
+    payload: {
+      categoria: "produccion",
+      externalUrl: "https://polyhaven.com",
+      api: "https://api.polyhaven.com",
+      licencia: "CC0-1.0",
+      enlazadaCon: ["repo-blender"],
+      note: "Texturas PBR, HDRI y modelos 3D CC0 para los bocetos de Blender; la API pide un User-Agent identificable.",
+      corre_aqui: false,
+    },
+  },
+];
+
+/** Blender ya vive en repos-os.ts: aquí solo se enlaza con Poly Haven (sin duplicarlo). */
+function blenderConPolyhaven(pkg: LibraryPackage): LibraryPackage {
+  if (pkg.id !== "repo-blender") return pkg;
+  return {
+    ...pkg,
+    payload: {
+      ...pkg.payload,
+      polyhaven: "https://polyhaven.com",
+      polyhavenId: "recurso-polyhaven",
+    },
+  };
+}
+
 const LABS_PACKAGES: LibraryPackage[] = [
   /* ── SmolLM3 en el navegador (WebGPU · sin clave) ── */
   {
@@ -1073,7 +1166,9 @@ const LABS_PACKAGES: LibraryPackage[] = [
     /* ── Modelos locales que se descargan tras comprobar dónde caben (Recursos de IA) ── */
     ...FICHAS_IA_LOCALES,
     /* ── Repos que Alex trajo para el OS (Hono, React Native Zalo Kit) ── */
-    ...FICHAS_REPOS_OS,
+    ...FICHAS_REPOS_OS.map(blenderConPolyhaven),
+    /* ── HGF1129H: Higgsfield CLI y Poly Haven (producción instalable en cualquier medio) ── */
+    ...FICHAS_HGF1129,
     /* ── Tanda del 2026-10-25 (Ola 1025R): «todas las repos y habilidades, preinstaladas y autoactualizadas» ── */
     ...FICHAS_REPOS_1025,
     /* ── Tanda del 2026-10-26 (Ola 1025U · REP1026): contenido audiovisual, conocimiento, proyectos y grabación ── */
