@@ -66,6 +66,10 @@ import { PanelNeurona } from "@/components/mando/panel-neurona";
 import { PanelServidor } from "@/components/mando/panel-servidor";
 import { PanelAprendizaje } from "@/components/mando/panel-aprendizaje";
 import { PanelPublicaciones } from "@/components/mando/panel-publicaciones";
+// HGF1129J · higgsfield-cuenta-produccion-1129.md: el panel de Higgsfield
+// (créditos del mes, gasto por proyecto, propuestas para aprobar o rechazar,
+// etapa del paquete y modelos sugeridos) montado en su pestaña de Genesis.
+import { PanelHiggsfield } from "@/components/mando/panel-higgsfield";
 import { PanelPublicacion } from "@/components/mando/panel-publicacion";
 // Ola p323 · p323D: la pestaña «Reportes» monta la bandeja curada. La insignia
 // de la pestaña consulta la misma API y compara contra el último «visto» en
@@ -370,6 +374,9 @@ const PESTANAS = [
     { id: "neurona", etiqueta: "Neurona", grupo: "Medios" },
     { id: "servidor", etiqueta: "Servidor 1.58", grupo: "Medios" },
     { id: "produccion-audiovisual", etiqueta: NOMBRES_CANALES_POR_DEFECTO.audiovisual, grupo: "Medios" },
+    // (2026-11-30 · HGF1129J) La cuenta de producción @maggasukha: créditos, gasto,
+    // propuestas de gasto y modelos sugeridos, leídos de ~/.starseed/produccion/higgsfield.
+    { id: "higgsfield", etiqueta: "Higgsfield", grupo: "Medios" },
     { id: "voces", etiqueta: "Voces", grupo: "Medios" },
     { id: "aprendizaje", etiqueta: "Aprendizaje", grupo: "Medios" },
     // Cómo piensan y qué saben los agentes.
@@ -2375,6 +2382,11 @@ export function CentroMando() {
                         {pestana === "produccion-audiovisual" ? (
                             <PanelChatEspecializado canal="audiovisual" modo="completo" />
                         ) : null}
+                    </VentanaPestana>
+                </TabsContent>
+                <TabsContent value="higgsfield">
+                    <VentanaPestana pestana="higgsfield" panel="higgsfield" titulo="Higgsfield">
+                        {pestana === "higgsfield" ? <PanelHiggsfield /> : null}
                     </VentanaPestana>
                 </TabsContent>
                 <TabsContent value="voces">
