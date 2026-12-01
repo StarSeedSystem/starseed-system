@@ -11,12 +11,12 @@ Cómo trabaja (una pasada cada 5 min, launchd `com.starseed.director-av` en la M
      cubre un plan activo no se duplica.
   2. Cada etapa es un TALLER de agentes especializados del enjambre (tareas `analisis`, `modo: libre`, `rol: diseno`,
      `capacidad: alta`):
-       INV  investigador · con NotebookLM como HERRAMIENTA (el director le pregunta y pasa la respuesta)
-       VAR  el especialista de la etapa (productor, guionista, storyboarder, jefe de producción 3D…) · 3 versiones
-       CRI  crítico de dirección · rúbrica y puntuación
-       FIN  el especialista · versión recomendada + notas de dirección
-       CRI2/FIN2  segunda vuelta en las etapas creativas (01 y 02, y los pedidos sin caso)
-     La etapa siguiente parte del resultado de la anterior. Hasta 12 pasos en vuelo; reintentos `-rN` (3 como mucho).
+     INV  investigador · con NotebookLM como HERRAMIENTA (el director le pregunta y pasa la respuesta)
+     VAR  el especialista de la etapa (productor, guionista, storyboarder, jefe de producción 3D…) · 3 versiones
+     CRI  crítico de dirección · rúbrica y puntuación
+     FIN  el especialista · versión recomendada + notas de dirección
+     CRI2/FIN2  segunda vuelta en las etapas creativas (01 y 02, y los pedidos sin caso)
+   La etapa siguiente parte del resultado de la anterior. Hasta 12 pasos en vuelo; reintentos `-rN` (3 como mucho).
   3. Al cerrar una etapa: Google Doc en su carpeta de Drive y ficha al día (lado A1: `~/.starseed/canal/prd1201_a1.py`),
      copia en la capa personal de la Maggabox y en `starseed_memory_root/produccion/produccion-starseed/<NN>/`
      (contexto de MetaGenesis), y tarjeta en el chat (como mucho una cada 2 h, salvo un caso que termina).
@@ -27,6 +27,8 @@ Cómo trabaja (una pasada cada 5 min, launchd `com.starseed.director-av` en la M
 
 Claude no interviene en los pasos automáticos (los directores no lo usan hasta el 05-12); la calidad la sostienen la
 crítica cruzada entre modelos y la segunda vuelta. El plan PRD1201 conserva sus ids y salidas.
+
+bocetos_storyboard.py (DAV1201C): generación de bocetos visuales para storyboards aprobados (4-8 fotogramas por escena).
 """
 from __future__ import annotations
 
@@ -40,6 +42,14 @@ import sys
 import time
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(AQUI))
+sys.path.insert(0, AQUI)
+
+from bocetos_storyboard import (
+    BocetoConfig, EscenaStoryboard, GeneradorBocetos,
+    verificar_aprobacion_mensaje, generar_bocetos_desde_storyboard,
+    ESTADO_APROBADO, ESTADO_PENDIENTE
+)
 REPO = os.path.dirname(os.path.dirname(AQUI))
 sys.path.insert(0, AQUI)
 
