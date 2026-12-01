@@ -222,9 +222,10 @@ describe("elector-camino-directo — registro honesto de sesión", () => {
       { carrilId: "c2", latenciaMs: 5, caudalKbps: 100000, perdidasPct: 0, estable: true, muestras: 5 },
     ];
     const elecciones = {
-      ordenes: { funcion: "ordenes" as const, carrilId: "c2", motivo: "menor latencia (5 ms) gana claramente" },
-      video: { funcion: "video" as const, carrilId: "c2", motivo: "mayor caudal (100000 kbps)" },
-      entrada: { funcion: "entrada" as const, carrilId: "c2", motivo: "menor latencia (5 ms)" },
+      ordenes: { funcion: "ordenes" as const, carrilId: "c2", motivo: "menor latencia (5 ms) gana claramente", fragmentado: false, directo: false },
+      video: { funcion: "video" as const, carrilId: "c2", motivo: "mayor caudal (100000 kbps)", fragmentado: false, directo: false },
+      entrada: { funcion: "entrada" as const, carrilId: "c2", motivo: "menor latencia (5 ms)", fragmentado: false, directo: false },
+      telemetria: { funcion: "telemetria" as const, carrilId: "c2", motivo: "menor latencia (5 ms)", fragmentado: false, directo: false },
     };
 
     const registro = registrarSesion({

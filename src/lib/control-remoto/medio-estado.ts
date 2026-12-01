@@ -27,8 +27,11 @@ import {
   type EleccionPorFuncion,
   type RegistroSesion,
   type FuncionControl,
+  type ContextoEleccion,
 } from "@/lib/malla/elector-camino-directo";
-import type { EnlaceDisponible } from "@/lib/malla/eleccion-enlace";
+import { decidirPareja, lanaDeEnlace, type NeuronaLanas, type Lana } from "@/lib/malla/matriz-enlaces";
+import { alcanzaDestino, type EnlaceDisponible } from "@/lib/malla/eleccion-enlace";
+import { lanasPropiasYa, lanasDeVecina, comoNeuronaLanas, refrescarLanasSiViejas } from "@/lib/malla/lanas-propias";
 
 export const EVENTO_MEDIO = "starseed:control-medio-cambio";
 const REFRESCO_MS = 4000;
@@ -273,6 +276,7 @@ function candidatosAEnlacesDisponibles(candidatos: readonly CandidatoMedio[], de
         .map((c) => {
             const real = medioDeEnlaceUsado(c, (id) => false); // esWifiDirecto se resuelve aparte
             const directo = real.camino === "directo";
+            const ruta = c.ruta ?? (directo ? "misma-red-local" : null);
             return {
                 id: c.enlaceId,
                 tipo: c.enlaceId.startsWith("ble:") ? "ble" : c.enlaceId.startsWith("nativo:") || c.enlaceId.startsWith("local:") ? "nativo" : "cuenta",
@@ -280,7 +284,7 @@ function candidatosAEnlacesDisponibles(candidatos: readonly CandidatoMedio[], de
                 alcanza: { neuronDeviceId: destinoNeurona },
                 abierto: true,
                 sinInternet: directo && c.medio !== "p2p-internet",
-                ruta: c.ruta ?? (directo ? "misma-red-local" : null),
+                ruta: (ruta === "misma-red-local" || ruta === "internet-directo" || ruta === "reenviado-turn" || ruta === "desconocida") ? ruta : null,
                 rttMs: typeof c.rttMs === "number" && Number.isFinite(c.rttMs) ? c.rttMs : null,
                 capacidadKbps: typeof c.capacidadKbps === "number" && c.capacidadKbps > 0 ? c.capacidadKbps : null,
                 admite: { mensaje: true, archivo: true, flujo: directo },
@@ -426,8 +430,167 @@ export const CASTIGO_FALLO_MS = 15_000;
 /** CTL1118M · cuánto se espera, como mucho, a que la red local nativa saluda al otro aparato antes de irse por relevo. */
 export const ESPERA_SALUDO_MS = 1500;
 
+/** Contexto para el elector: umbral de mejora, preferencia directa, caudal requerido para vídeo. */
+const ELECTOR_CONTEXTO: ContextoEleccion = {
+  umbralMejoraFraccion: 0.3,
+  umbralMejoraAbsoluto: 10,
+  preferirDirecto: true,
+  margenRouterGanaClaramente: 0.3,
+  caudalRequeridoKbps: 4000, // 720p base
+};
+
 /**
- * CTL1118M · «automático» inteligente de las órdenes. Antes: el transporte probaba los enlaces que YA existían y, si el enlace local nativo aún no se
+ * MAL1201A · Elector único de caminos para el modo "auto".
+ * Mide TODOS los carriles válidos de la pareja (según matriz-enlaces), elige por función,
+ * registra la sesión honesta y reevalúa en marcha sin cortar.
+ */
+async function ordenAutoElector(
+  t: Pick<Transporte, "enviarMensaje"> & { prepararEnlaceNativo?: Transporte["prepararEnlaceNativo"] },
+  i: Interno,
+  para: string,
+  canal: string,
+  cuerpo: unknown
+): Promise<ResultadoOrdenMedio | null> {
+  const ahora = Date.now();
+
+  // Limpiar fallidos expirados
+  for (const [k, hasta] of i.autoFallidos) if (hasta <= ahora) i.autoFallidos.delete(k);
+
+  // 1) Asegurar lanas propias y de la vecina
+  await refrescarLanasSiViejas(ahora);
+  const propias = lanasPropiasYa();
+  const vecina = lanasDeVecina(para);
+  if (!vecina || !propias.lanas) {
+    // Sin datos de matriz: caer al método anterior
+    return ordenAutoInteligente(t, i, para, canal, cuerpo);
+  }
+
+  // 2) Decidir pareja según matriz (carriles válidos en orden)
+  const neuronaLocal = comoNeuronaLanas("local", propias);
+  const neuronaRemota = comoNeuronaLanas(para, { plataforma: vecina.plataforma, lanas: vecina.lanas });
+  const caidas = new Set<Lana>();
+  for (const id of i.autoFallidos.keys()) {
+    const lana = id === "awdl" || id === "wifi-aware" || id === "wifi-direct" || id === "ble-l2cap" || id === "ble-gatt" || id === "lan-tcp"
+      ? id
+      : /^nativo:awdl:/i.test(id) ? "awdl"
+      : /^nativo:fe[89ab][0-9a-f]:/i.test(id) ? "wifi-aware"
+      : id.startsWith("nativo:") || id.startsWith("local:") ? "lan-tcp"
+      : id.startsWith("ble:") ? "ble-gatt"
+      : null;
+    if (lana) caidas.add(lana);
+  }
+  const decision = decidirPareja(neuronaLocal, neuronaRemota, { mismaRed: true, caidas });
+  const carrilesValidos = decision.lanas.map((l) => l.lana);
+  if (!carrilesValidos.length) {
+    // Sin carriles directos comunes: caer al método anterior (puede usar relevo)
+    return ordenAutoInteligente(t, i, para, canal, cuerpo);
+  }
+
+  // 3) Mapear a enlaces reales disponibles hacia esa neurona
+  const enlaces = await (await import("@/lib/malla/transporte-universal")).enlacesDisponibles();
+  const enlacesPareja = enlaces
+    .filter((e) => alcanzaDestino(e, { neuronDeviceId: para }))
+    .filter((e) => {
+      const lana = lanaDeEnlace(e.id, e.tipo);
+      return lana && carrilesValidos.includes(lana);
+    });
+
+  if (!enlacesPareja.length) {
+    // No hay enlaces abiertos para los carriles válidos: caer al anterior
+    return ordenAutoInteligente(t, i, para, canal, cuerpo);
+  }
+
+  // 4) Medir TODOS los carriles a la vez
+  const mediciones = await medirCarriles(enlacesPareja, { duracionMs: 2000, intervaloMs: 200 });
+  if (!mediciones.length) {
+    return ordenAutoInteligente(t, i, para, canal, cuerpo);
+  }
+
+  // 5) Elegir por función
+  const eleccionOrdenes = elegirPorFuncion(mediciones, "ordenes", ELECTOR_CONTEXTO);
+  const eleccionVideo = elegirPorFuncion(mediciones, "video", ELECTOR_CONTEXTO);
+  const eleccionEntrada = elegirPorFuncion(mediciones, "entrada", ELECTOR_CONTEXTO);
+  const eleccionTelemetria = elegirPorFuncion(mediciones, "telemetria", ELECTOR_CONTEXTO);
+
+  // 6) Registrar sesión si es nueva
+  if (!i.electorSesion) {
+    i.electorSesion = registrarSesion({
+      sesionId: crypto.randomUUID(),
+      aparatos: [neuronaLocal.id, neuronaRemota.id],
+      carrilesDisponibles: carrilesValidos,
+      carrilesMedidos: mediciones.map((m) => m.carrilId),
+      mediciones,
+      elecciones: {
+        ordenes: eleccionOrdenes,
+        video: eleccionVideo,
+        entrada: eleccionEntrada,
+        telemetria: eleccionTelemetria,
+      },
+      timestamp: ahora,
+    });
+    anotar(`elector-sesion inicio id=${i.electorSesion.sesionId} carriles=${carrilesValidos.join(",")} ordenes=${eleccionOrdenes.carrilId}(${eleccionOrdenes.motivo}) video=${eleccionVideo.carrilId}(${eleccionVideo.motivo})`);
+  }
+
+  // 7) Re-evaluar si toca (cada 4s o tras fallo)
+  const REEVAL_MS = 4000;
+  const fallo = i.autoFallidos.size > 0 || i.ordenFallo;
+  if (fallo || ahora - i.electorUltimaReevaluacion >= REEVAL_MS) {
+    i.electorUltimaReevaluacion = ahora;
+    // Re-medir y re-elegir
+    const nuevasMediciones = await medirCarriles(enlacesPareja, { duracionMs: 1000, intervaloMs: 200 });
+    if (nuevasMediciones.length) {
+      i.electorMediciones = nuevasMediciones;
+      const funciones: FuncionControl[] = ["ordenes", "video", "entrada", "telemetria"];
+      for (const fn of funciones) {
+        const actual = i.electorElecciones[fn];
+        if (!actual) continue;
+        const medActual = nuevasMediciones.find((m) => m.carrilId === actual.carrilId) ?? null;
+        const medNueva = nuevasMediciones.find((m) => m.carrilId !== actual.carrilId && m.estable);
+        if (medNueva) {
+          const cambio = debeCambiarCarril(actual, medNueva, medActual, ahora - (i.electorSesion?.timestamp ?? ahora), ELECTOR_CONTEXTO);
+          if (cambio) {
+            i.electorElecciones[fn] = cambio.nuevaEleccion;
+            registrarCambio(i.electorSesion!, { funcion: fn, de: actual.carrilId, a: cambio.nuevaEleccion.carrilId, causa: cambio.causa });
+            anotar(`elector-cambio fn=${fn} de=${actual.carrilId} a=${cambio.nuevaEleccion.carrilId} causa=${cambio.causa}`);
+          }
+        }
+        // Si el carril actual cayó, saltar al mejor disponible
+        if (medActual && !medActual.estable) {
+          const mejor = elegirPorFuncion(nuevasMediciones, fn, ELECTOR_CONTEXTO);
+          if (mejor.carrilId !== actual.carrilId) {
+            i.electorElecciones[fn] = mejor;
+            registrarCambio(i.electorSesion!, { funcion: fn, de: actual.carrilId, a: mejor.carrilId, causa: "fallo-del-anterior" });
+            anotar(`elector-cambio fn=${fn} de=${actual.carrilId} a=${mejor.carrilId} causa=fallo-del-anterior`);
+          }
+        }
+      }
+    }
+  }
+
+  // 8) Usar la elección actualizada para órdenes
+  const eleccionActualOrdenes = i.electorElecciones.ordenes ?? eleccionOrdenes;
+  if (!eleccionActualOrdenes.carrilId) return null;
+
+  // Enviar por el carril elegido
+  const r = await t.enviarMensaje({ neuronDeviceId: para, enlaceId: eleccionActualOrdenes.carrilId }, canal, cuerpo);
+  if (r.ok) {
+    i.ordenFallo = false;
+    i.ordenes = realDeResultado(i, r);
+    i.ordenesViejas = false;
+    publicar(para);
+    return { ok: true };
+  }
+
+  // Fallo: castigar este enlace y forzar re-evaluación
+  i.autoFallidos.set(eleccionActualOrdenes.carrilId, Date.now() + CASTIGO_FALLO_MS);
+  i.electorUltimaReevaluacion = 0;
+  i.autoMirado = 0;
+  return null;
+}
+
+/**
+ * CTL1118M · «automático» inteligente de las órdenes (método anterior, mantenido como fallback).
+ * Antes: el transporte probaba los enlaces que YA existían y, si el enlace local nativo aún no se
  * había creado (el faro oye al otro aparato pero nadie lo había saludado: solo la Mensajería lo hacía), iba directo al relevo por otra neurona aunque
  * hubiera red local (`ordenes=capa:nodo`). Ahora: se saluda al otro aparato (acotado), se elige el directo de menor latencia con histéresis, se manda
  * ESE primero y solo si no queda ninguno directo se cae al transporte (que puede usar el relevo). Se reevalúa solo cada pocos segundos y al fallar.
@@ -473,7 +636,7 @@ export async function enviarOrdenPorMedio(t: Pick<Transporte, "enviarMensaje">, 
     const e = eleccionActual(para);
     if (e === "auto") {
         if (typeof (t as { prepararEnlaceNativo?: unknown }).prepararEnlaceNativo === "function") {
-            const dir = await ordenAutoInteligente(t as Parameters<typeof ordenAutoInteligente>[0], i, para, canal, cuerpo).catch(() => null);
+            const dir = await ordenAutoElector(t as Parameters<typeof ordenAutoElector>[0], i, para, canal, cuerpo).catch(() => null);
             if (dir) return dir;
         }
         const r = await t.enviarMensaje({ neuronDeviceId: para }, canal, cuerpo);
