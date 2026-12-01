@@ -1,0 +1,158 @@
+{
+ "ola": "nube-20261201",
+ "tareas": [
+  {
+   "id": "DIR1201A",
+   "ola": "direccion-1201",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "Los directores de MetaGenesis se activan solos todo el tiempo, cada tipo con su programación propia, y se reparan solos; nadie tiene que pulsar «Reactivar directores»",
+   "archivos": [
+    "scripts/puente/reactivar_mando.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py",
+    "scripts/puente/test_agenda_directores_1201.py"
+   ],
+   "depende": [],
+   "prompt": "DIR1201A · PETICIÓN DE MAGGASUKHA (30-11, ~20:00): «los directores en MetaGenesis aún no aparecen activos automáticamente, aún se tienen que activar manualmente y a veces sí funcionan automático; ahorita en MetaGenesis de localhost dice que la última activación de los directores fue hace 15 horas, cuando debe ser todo el tiempo, autoprogramado cada tipo de director para cada tipo de trabajo, automática e inteligentemente, para todos los procesos de MetaGenesis, con autoenrutamientos y mecanismos autorreparables autoaprendidos para cada caso de los directores y agentes». EVIDENCIA: ~/.starseed/reactivador-ultimo.json, último parte a las 11:08 del 30-11 con origen «auto» («2 reparado(s) · 1 aviso(s) · 1 bien»): el reactivador sí se lanza solo a veces, pero desde las 11:08 nada lo volvió a lanzar. Lo lanzan el botón de Genesis, autocuracion_mando.py (paso_servicios) y nodo_metagenesis_medio.py, sin una agenda propia. Servicios vivos: com.starseed.director (siempre), com.starseed.gobernador (cada 60 s), com.starseed.mando, com.starseed.nodo-metagenesis. TAREA: 1) Diagnostica por qué el reactivador completo no ha vuelto a correr desde las 11:08 (qué condición lo dispara y por qué dejó de cumplirse) y déjalo escrito. 2) Agenda de directores (módulo nuevo agenda_directores.py, puro y con pruebas): cada tipo de director (presidente, producción, pruebas, verificación, diseño, optimizador, capacidad, supervisores, restauradores, protectores…) con su ritmo propio y sus disparadores por hechos (cola con pendientes y 0 en curso, error, servicio caído, compilación terminada, encargo integrado, latido viejo); el gobernador (cada 60 s) la consulta y lanza lo que toca, con enfriamiento y un solo reactivador a la vez. El reactivador completo corre también solo cada cierto tiempo aunque no haya alarmas. 3) Autorreparación aprendida: cada reparación queda en el historial (historial_eventos.py) con causa y arreglo; si la misma causa se repite, la agenda adelanta su comprobación y propone el arreglo de fondo como encargo a la cola. 4) Medidor honesto en Genesis/MetaGenesis: por cada director, su última actividad real y su próxima programada; «Reactivar directores» queda como botón de emergencia, no como lo normal; la etiqueta «última activación» se cambia por lo que de verdad mide. 5) Créditos: ningún paso automático usa Claude (está apagado en el presidente hasta el 05-12): solo modelos gratuitos o Antigravity con su reserva del 20 %; la lectura del medidor de Claude que hace reactivar_mando.py no debe gastar crédito. 6) Pruebas: agenda con reloj simulado (disparos, enfriamientos, uno a la vez), aprendizaje de causas repetidas. Las pruebas no tocan GitHub, Telegram ni credenciales y no lanzan servicios reales.",
+   "modelo": "agy/gemini-4-neon-medium"
+  },
+  {
+   "id": "CAN1201D",
+   "ola": "direccion-1201",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "Canal de diseño (Audiovisual y diseño · @StarSeed_Design_bot): que se vean sus mensajes y se pueda escribir en él desde todos los medios",
+   "archivos": [
+    "src/components/chats-genesis/hilo-puente.tsx",
+    "src/lib/chats-genesis/puerta-chats.ts",
+    "scripts/puente/genesis_chats_logica.py",
+    "scripts/puente/sincronizador_direccion.py"
+   ],
+   "depende": [],
+   "prompt": "CAN1201D · PETICIÓN DE MAGGASUKHA (30-11, 19:20, con captura): «arregla el canal de diseño en todos sus medios». EVIDENCIA: en la app (Astraura IA y Orquestación › Genesis › «Síntesis de producción StarSeed», canal «Audiovisual y diseño · @StarSeed_Design_bot») se ve «Sin mensajes en la copia de «Síntesis de producción StarSeed» (último latido: 19:20)» y la caja de escribir está bloqueada con «Escribir a Peticiones llega cuando el A1 tenga la versión nueva. Mientras tanto, aquí se lee y en Telegram sigue funcionando.» (TEXTO_A1_SIN_ESCRITURA, hilo-puente.tsx:83). Pero la fuente SÍ tiene mensajes: starseed_memory_root/mando/director/audiovisual.jsonl tiene 28, el último a las 17:22 del 30-11 («Canal de diseño ordenado: 12 casos con número en el tablero…»), y el espejo de la Mac los sube (/tmp/starseed-genesis-chats.log: «espejo: canal audiovisual · N registro(s) a direccion»; genesis_chats_logica.py:556 los mete en la fuente compartida `direccion` con canalEspecializado=audiovisual). La vista (hilo-puente.tsx:202–216) pide el feed `direccion` y filtra en el cliente por canalEspecializado === 'audiovisual': si el canal principal llena la ventana del feed, los del canal de diseño quedan fuera y se ve vacío. Confírmalo antes de arreglar. TAREA, en la causa y para TODOS los medios (app de la Mac, Android, Linux, web y Telegram): 1) Ver: los mensajes del canal de diseño se piden por su propia fuente o filtrados en el servidor (no filtrando una ventana compartida); la conversación completa aparece en orden, con autor y hora, igual en todos los medios. 2) Escribir: la caja se habilita ya, sin esperar al A1: lo escrito sale por el mismo camino que usa la dirección (`sincronizador_direccion.py publicar-canal --canal audiovisual`, que publica en la sesión de Hermes del canal, en `director/audiovisual.jsonl` y en Telegram por `@StarSeed_Design_bot` con sendMessage) y vuelve a la vista; si algo falla, dilo en palabras llanas en la caja, nunca en silencio. Cuando el A1 tenga la versión nueva, puede usar su vía propia sin cambiar lo que ve la persona. 3) Nombre: un solo nombre visible en todos los medios, el del registro ~/.starseed/canales-direccion.json (corre `sincronizador_direccion.py nombres` y arregla lo que marque). 4) Pruebas: vitest de la vista con un feed donde el principal llena la ventana y el de diseño sigue apareciendo; prueba de escribir (envío simulado, nunca un Telegram real en una prueba); pytest del espejo. PROHIBIDO en pruebas: tocar Telegram, GitHub o cualquier red real o credencial. En Zapier › Telegram nunca usar «New Message» ni la lista de chats de @StarSeed_Design_bot. Captura final de la vista con mensajes en escritorio y a 390 px.",
+   "modelo": "agy/gemini-4-neon-medium"
+  },
+  {
+   "id": "PRO1130F",
+   "ola": "DAV1201",
+   "prioridad": 96,
+   "capacidad": "media",
+   "titulo": "Producción StarSeed en las capas de almacenamiento de la cuenta: cerebro, Biblioteca y contexto de MetaGenesis",
+   "archivos": [
+    "scripts/puente/cerebro_fuentes_sync.py",
+    "scripts/puente/contexto_agente.py",
+    "scripts/puente/test_contexto_produccion_1201.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 00:21 · Maggasukha (chat de producción): «el canal de diseño sigue sin responder con los directores y procesos multiagénticos completos de MetaGenesis, solo con archivos de NotebookLM… usa toda MetaGenesis en todos sus medios (Mac, A1, Maggabox)… y las carpetas de cada proyecto sincronizadas en las capas de almacenamiento de mi cuenta»",
+   "prompt": "Lee AGENTS.md y architecture/direccion-audiovisual-1201.md entero (diagnóstico §1 con evidencias, principio §2, tareas §3). Lo provisional de la dirección está en la Mac (~/.starseed/produccion/director-av/director_av.py, launchd com.starseed.director-av) y en el A1 (~/.starseed/canal/prd1201_a1.py): pórtalo, no lo reinventes, y no rompas el PRD1201 en marcha (mismos ids de tarea y mismas rutas de salida). Pruebas SIN red. §3 PRO1130F. La capa produccion-starseed como fuente del cerebro (CER1201Sa) y almacén de la Biblioteca; contexto_agente con --rol produccion|diseno lee ficha, entregables y capa.json. Si cerebro_fuentes_sync.py aún no existe en main, espera a CER1201Sa y amplíalo."
+  },
+  {
+   "ola": "direccion-1201",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Los directores de MetaGenesis se activan solos todo el tiempo, cada tipo con su programación propia, y se reparan solos; nadie tiene que pulsar «Reactivar directores»",
+   "archivos": [
+    "scripts/puente/reactivar_mando.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py",
+    "scripts/puente/test_agenda_directores_1201.py"
+   ],
+   "depende": [],
+   "medio": null,
+   "t_reasignada": 1796090085.872319,
+   "t": "2026-11-30 22:05:38",
+   "segundos": 1667,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "agy/gemini-4-neon-medium",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "claude/opus"
+   ],
+   "rama": "ola/DIR1201A",
+   "sha": null,
+   "faltan": [
+    "scripts/puente/reactivar_mando.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py"
+   ],
+   "id": "DIR1201Ab",
+   "prompt": "DIR1201A · PETICIÓN DE MAGGASUKHA (30-11, ~20:00): «los directores en MetaGenesis aún no aparecen activos automáticamente, aún se tienen que activar manualmente y a veces sí funcionan automático; ahorita en MetaGenesis de localhost dice que la última activación de los directores fue hace 15 horas, cuando debe ser todo el tiempo, autoprogramado cada tipo de director para cada tipo de trabajo, automática e inteligentemente, para todos los procesos de MetaGenesis, con autoenrutamientos y mecanismos autorreparables autoaprendidos para cada caso de los directores y agentes». EVIDENCIA: ~/.starseed/reactivador-ultimo.json, último parte a las 11:08 del 30-11 con origen «auto» («2 reparado(s) · 1 aviso(s) · 1 bien»): el reactivador sí se lanza solo a veces, pero desde las 11:08 nada lo volvió a lanzar. Lo lanzan el botón de Genesis, autocuracion_mando.py (paso_servicios) y nodo_metagenesis_medio.py, sin una agenda propia. Servicios vivos: com.starseed.director (siempre), com.starseed.gobernador (cada 60 s), com.starseed.mando, com.starseed.nodo-metagenesis. TAREA: 1) Diagnostica por qué el reactivador completo no ha vuelto a correr desde las 11:08 (qué condición lo dispara y por qué dejó de cumplirse) y déjalo escrito. 2) Agenda de directores (módulo nuevo agenda_directores.py, puro y con pruebas): cada tipo de director (presidente, producción, pruebas, verificación, diseño, optimizador, capacidad, supervisores, restauradores, protectores…) con su ritmo propio y sus disparadores por hechos (cola con pendientes y 0 en curso, error, servicio caído, compilación terminada, encargo integrado, latido viejo); el gobernador (cada 60 s) la consulta y lanza lo que toca, con enfriamiento y un solo reactivador a la vez. El reactivador completo corre también solo cada cierto tiempo aunque no haya alarmas. 3) Autorreparación aprendida: cada reparación queda en el historial (historial_eventos.py) con causa y arreglo; si la misma causa se repite, la agenda adelanta su comprobación y propone el arreglo de fondo como encargo a la cola. 4) Medidor honesto en Genesis/MetaGenesis: por cada director, su última actividad real y su próxima programada; «Reactivar directores» queda como botón de emergencia, no como lo normal; la etiqueta «última activación» se cambia por lo que de verdad mide. 5) Créditos: ningún paso automático usa Claude (está apagado en el presidente hasta el 05-12): solo modelos gratuitos o Antigravity con su reserva del 20 %; la lectura del medidor de Claude que hace reactivar_mando.py no debe gastar crédito. 6) Pruebas: agenda con reloj simulado (disparos, enfriamientos, uno a la vez), aprendizaje de causas repetidas. Las pruebas no tocan GitHub, Telegram ni credenciales y no lanzan servicios reales.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Lógica de ritmo rota:** En `agenda_directors.py:138`, `int(info[\"ritmo\"].split()[0].replace(\"s\", \"\"))` falla para ritmos en minutos/horas (ej. \"15min\", \"3h\"). El `ValueError` se captura y fuerza `secs = 60`, ignorando la configuración real de `agenda.json` y `DIRECTORES`. Esto rompe la programación específica por tipo.\n2. **Falta de integración:** El módulo crea la agenda pero no se invoca desde `reactivar_mando.py` ni `autocuracion_mando.py` (ausentes en el diff). Sin esta conexión, los directores no se activan solos, incumpliendo el objetivo central de la tarea.\n3. **Duplicidad de estado:** `agenda.json` se genera estáticamente al importar/ejecutar el módulo, pero `DirectorSchedule` no lo lee para su lógica de `schedule()`, usando solo el diccionario en memoria. Esto crea dos fuentes de verdad desincronizadas.\n\nSeguimiento: sí, bloqueante — falta la integración en el flujo de reactivación y la lógica de parseo de ritmos es incorrecta para unidades distintas de segundos.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "CLR1201H",
+   "ola": "direccion-1201r",
+   "prioridad": 94,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Cloudroom: los hilos de la nube fallan con HTTP 400 y se pierden 3 agentes a la vez (50 hilos del ciclo sin usar)",
+   "archivos": [
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/cloudroom_modelos.py",
+    "scripts/puente/test_cloudroom_hilos_400_1201.py"
+   ],
+   "depende": [],
+   "prompt": "Cada `room-cli thread spawn --machine cloud --provider opencode --model <m>` devuelve «Failed to create thread: HTTP 400: Cloud supports new Codex, Pi, Cursor, fx, opencode, Hermes Agent, Devin, Droid, Kimi Code, Antigravity, OpenClaw, Agent Zero and Claude Code threads in a clou…» (el texto se guarda cortado: guarda el mensaje COMPLETO del CLI en el estado). Datos del 01-12: room-cli v179; `provider list` local: pi, codex, claude-code, acp-antigravity, acp-cursor (no hay opencode); `cloud status` lista los harness codex, pi (sin modelos), cursor, claude-code, fx, opencode (304 modelos, incluidos gratis de Zen: opencode/big-pickle, opencode/deepseek-v4.1-flash-free, opencode/glm-5.3-flash-free…), hermes, devin, droid, kimi, antigravity, openclaw, agent-zero. Se probaron modelos nvidia/* (texto e imagen; DIR1201G ya quita los de imagen). Averigua con la ayuda del CLI (`thread spawn --help`, `cloud status`, `updates`) qué combinación de --provider y --model acepta la nube (probablemente los ids exactos del catálogo de `cloud status`, p. ej. opencode/big-pickle, y no los de nvidia que necesitan clave allí) y haz que la rueda de candidatos use solo esas, gratis primero. Pruebas con el CLI simulado. REGLAS: las pruebas NUNCA llaman a room-cli de verdad ni abren hilos; commit solo con commit-seguro; cambia solo los archivos declarados."
+  },
+  {
+   "id": "MAL1201A",
+   "ola": "direccion-1201",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "titulo": "Autoenrutamiento directo primero: el control remoto usa a la vez todas las antenas directas entre neuronas cercanas y el router solo como un nodo más",
+   "archivos": [
+    "src/lib/malla/eleccion-enlace.ts",
+    "src/lib/malla/matriz-enlaces.ts",
+    "src/lib/malla/canal-multitrayecto.ts",
+    "architecture/autoenrutamiento-directo-primero.md"
+   ],
+   "depende": [],
+   "prompt": "MAL1201A · PRINCIPIO DE MAGGASUKHA (30-11, palabras suyas resumidas): «la función principal de las capas de conciencia y señales de la malla es el vínculo directo entre los aparatos sin necesidad del router; el router es un nodo más, y la neurona de cada aparato también es un nodo. El autoenrutamiento debe analizar a la vez todas las posibilidades de vínculo directo por cada antena para elegir lo mejor para transmitir y fraccionar la información (internet público de StarSeed, archivos, llamadas, apps y programas compartidos en servidores de nodos), cada antena en su mejor función, lo más directo y eficiente posible; por ejemplo, en el control remoto con neuronas cercanas debe ir directo P2P y no por el router ni por otra capa de internet de StarSeed; multiseñal, simultánea y fraccionada, con el mejor cifrado, como una malla viva». Ver también memoria del proyecto: malla-cristalina (fraccionar envíos por varias antenas con cada fragmento cifrado, relevos por neuronas intermedias). EVIDENCIA (ronda de control .86, 30-11, 12 de 12 bien): en TODAS las sesiones vídeo, entrada y órdenes fueron por el router («control-multicapa … Wi‑Fi router (nativo:IP) llevan video, entrada, ordenes»; «control-medio elegido=auto ordenes=directo:red-local»); Bluetooth solo telemetría; wifi-direct, wifi-aware y ble-l2cap no llevaron nada, aunque matriz-enlaces.ts ya ordena los carriles de más directo a menos (awdl, wifi-aware, wifi-direct, ble-l2cap, ble-gatt, lan-tcp con el router al final). TAREA: 1) Diagnostica por qué el control no usa ese orden: qué carriles anuncia de verdad cada una de las 4 neuronas en su saludo (Mac macOS, Maggabox Linux, tableta y teléfono Android) y dónde decide el control su medio sin pasar por la matriz; déjalo escrito con archivo y línea. 2) Un solo elector de caminos para el control (y reutilizable por archivos, llamadas, internet compartido y apps en nodos): mide a la vez todos los carriles disponibles de la pareja (latencia, caudal, pérdidas) y asigna cada función a su mejor carril — entrada y órdenes al de menor latencia, vídeo al de más caudal, fragmentado por varios carriles a la vez cuando uno no basta (canal-multitrayecto.ts ya existe) —, con preferencia por lo directo cuando los aparatos están cerca y el router solo cuando gana claramente o no hay otro; reevalúa en marcha y cambia sin cortar la sesión. Cada fragmento va cifrado de extremo a extremo (usa canal-sellado / sesion-cifrada existentes). 3) Registro honesto: cada sesión deja qué carriles había, cuáles se midieron, por qué ganó cada uno y por dónde viajó cada función. 4) Contrato nuevo architecture/autoenrutamiento-directo-primero.md con el principio en palabras de Maggasukha, el algoritmo, las métricas y cómo se extiende a archivos, llamadas, internet compartido y apps en nodos (las siguientes tareas). 5) Pruebas vitest con transportes simulados: con carril directo más rápido gana el directo; con router mucho mejor gana el router y lo dice; un carril que cae no corta la sesión; fragmentado por dos carriles reensambla bien. No enciendas antenas ni puntos de acceso ni aceptes permisos por la persona; si el sistema pide un permiso para wifi directo, la app lo pide a la persona con una frase llana. Las pruebas no tocan GitHub ni usan credenciales. No ejecutes cargo ni tsc de todo el proyecto en la Mac.",
+   "dependencias_ya_en_main": [
+    "CTL1201V"
+   ]
+  },
+  {
+   "id": "ESC1201E",
+   "ola": "direccion-1201k",
+   "prioridad": 92,
+   "capacidad": "media",
+   "titulo": "Escalera de reintentos: Antigravity antes de «requiere una persona»",
+   "archivos": [
+    "scripts/puente/escalada_logica.py",
+    "scripts/puente/test_escalada_logica.py",
+    "scripts/puente/director-orquestacion.py"
+   ],
+   "depende": [],
+   "prompt": "Hoy 10 tareas acabaron en «escalada agotada tras 8 intentos (libre×8): requiere una persona» sin probar nunca Antigravity. En escalada_logica.py: niveles_de(config, codex_ok=False, agy_ok=False) añade config['escalada'].get('agy', 2) peldaños 'agy' DESPUÉS de los gratuitos y ANTES de codex (si la configuración ya nombra 'agy', manda la configuración; si agy_ok es False se quitan). siguiente_paso(..., agy_ok=False) para el nivel 'agy' devuelve estado 'pendiente', modelo 'agy/gemini-4-neon-medium', cuenta 'agy' y un motivo claro ('escalada a Antigravity k/n tras m intentos gratuitos'). reabrible() ya reabre bloqueantes del director cuando hay peldaños nuevos: comprueba que funciona con 'agy'. En director-orquestacion.py pasa agy_ok = escritor_agy.agy_disponible() (con try/except: si falla, False). Pruebas nuevas en test_escalada_logica.py: escalera con y sin agy, orden libre→agy→codex, reabrible con agy, y que ninguna llama a agy de verdad. REGLAS: las pruebas automáticas NUNCA tocan red, GitHub, Telegram, Drive, A1 ni credenciales reales (simula subprocess/agy/sh; director_pruebas.en_pruebas() bloquea la red). Sin claves en el repo. No compiles nada en la Mac. Commit solo con scripts/puente/commit-seguro.py. Cambia SOLO los archivos declarados."
+  },
+  {
+   "id": "BON1201A",
+   "ola": "direccion-1201m",
+   "prioridad": 91,
+   "capacidad": "media",
+   "titulo": "Capas de Astraura: autodetección de modelos nuevos que funcione sola (Ternary Bonsai 2.5 27B no se detectó)",
+   "archivos": [
+    "scripts/puente/capas_renovar.py",
+    "scripts/puente/test_capas_renovar_dir1201.py",
+    "config/capas-astraura.json"
+   ],
+   "depende": [],
+   "prompt": "Ternary Bonsai 2.5 27B salió el 24-11 (prism-ml/Ternary-Bonsai-2.5-27B-GGUF, 5,93 GB, y -mlx-2bit) y nadie lo detectó: capas_renovar.py nunca corre solo (no existe ~/.starseed/capas-estado.json) y, al correrlo a mano, marca como «nueva» casi todo porque compara URLs completas de fuente_oficial con ids de repo y distingue GGUF/gguf. 1) Normaliza la comparación (id de repo en minúsculas, con o sin https://huggingface.co/). 2) Añade en config/capas-astraura.json las capas ternary-bonsai2.5-27b (GGUF) y ternary-bonsai2.5-27b-mlx (mlx 2 bit) con version '2.5 (2026-11-24)', medios ['servidor'], ram_minima_gb 8, y marca la ternary-bonsai2-27b como sustituida por la 2.5 (no la borres). 3) Añade un modo --programado que guarda el estado, publica en el canal principal solo las novedades reales y propone (sin descargar) en qué medios cabe cada capa según la RAM libre de cada neurona conocida. 4) Pruebas nuevas en test_capas_renovar_dir1201.py. Indica en el commit que la programación (launchd cada 6 h en la Mac y systemd en la Maggabox) queda para la dirección. REGLAS: las pruebas automáticas NUNCA tocan red ni Hugging Face (simula fetch_json y la descarga), ni SSH, GitHub, Telegram o credenciales. No descargues pesos (son GB): eso lo autoriza Maggasukha aparte. No compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-231347.json": [
+   "DIR1201A",
+   "CAN1201D",
+   "DIR1201Ab",
+   "BON1201A",
+   "ESC1201E",
+   "MAL1201A",
+   "PRO1130F",
+   "CLR1201H"
+  ]
+ }
+}
