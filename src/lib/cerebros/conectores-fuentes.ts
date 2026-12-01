@@ -2,7 +2,7 @@ import { listConnectors } from '../connectors/store';
 import { INTEGRATIONS, loadIntegrationConfig } from '../integrations';
 import { loadAbilities, type Ability, abilitiesFor } from '../abilities/abilities';
 import { type AbilityLink } from '../abilities/abilities';
-import { leerManifiestoCuenta, type ArchivoManifiesto } from './manifiesto-cuenta';
+import { leerManifiestoCuenta, agruparManifiesto, urlVisorBiblioteca, type ArchivoManifiesto, type ProyectoManifiesto } from './manifiesto-cuenta';
 
 // Tipos
 export type TipoConector = 'conector' | 'integracion' | 'mcp' | 'cuenta-externa' | 'canal' | 'manifiesto-cuenta';
@@ -176,13 +176,27 @@ export async function leerFuentesConectores(brainId: string | null): Promise<{
   // 5. starseed_memory_root/cerebro/manifiesto-cuenta.json -> tipo: manifiesto-cuenta
   try {
     const manifiesto = await leerManifiestoCuenta();
-    if (manifiesto && Array.isArray(manifiesto.archivos)) {
-      for (const archivo of manifiesto.archivos) {
-        if (!manifiestoAccesible(archivo, brainId)) continue;
+    if (manifiesto && Array.isArray(manifiesto.proyectos)) {
+      // Usar agruparManifiesto si quisiéramos estructurado, pero aquí mostramos la lista plana
+      // para cumplir con ConectorCerebro[]
+      const todosLosArchivos: ArchivoManifiesto[] = [];
+      for (const proyecto of manifiesto.proyectos) {
+        for (const canal of proyecto.canales) {
+          for (const tipoGrupo of canal.tipos) {
+            for (const archivo of tipoGrupo.archivos) {
+              if (manifiestoAccesible(archivo, brainId)) {
+                todosLosArchivos.push(archivo);
+              }
+            }
+          }
+        }
+      }
+
+      for (const archivo of todosLosArchivos) {
         const tipo: TipoConector = 'manifiesto-cuenta';
         const estado: EstadoConector = 'conectado';
         // El enlace apunta al visor universal de la Biblioteca con la ruta del archivo
-        const enlace = `/biblioteca/visor?ruta=${encodeURIComponent(archivo.ruta)}`;
+        const enlace = urlVisorBiblioteca(archivo.ruta);
         fuentes.push({
           id: `manifiesto:${archivo.ruta}`,
           nombre: archivo.ruta.split('/').pop() || archivo.ruta,
@@ -192,7 +206,17 @@ export async function leerFuentesConectores(brainId: string | null): Promise<{
           enlace,
         });
       }
-      if (manifiesto.archivos.some((a) => esExcluido(a.ruta))) {
+      
+      // Chequeo de excluidos
+      const archivosPlanos: ArchivoManifiesto[] = [];
+      for (const proyecto of manifiesto.proyectos) {
+        for (const canal of proyecto.canales) {
+          for (const tipoGrupo of canal.tipos) {
+            archivosPlanos.push(...tipoGrupo.archivos);
+          }
+        }
+      }
+      if (archivosPlanos.some((a) => esExcluido(a.ruta))) {
         avisos.push('El manifiesto de cuenta contiene archivos excluidos por seguridad (secretos). No se sincronizan ni se muestran.');
       }
     }

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { Loader2, Zap, Server, Microchip, User, MessageCircle, AlertTriangle } from "lucide-react";
+import { Loader2, Zap, Server, Microchip, User, MessageCircle, AlertTriangle, FileText } from "lucide-react";
 import { leerFuentesConectores, leerJsonLocal, claveConectores, type ConectorCerebro, type TipoConector, type EstadoConector } from "@/lib/cerebros/conectores-fuentes";
 import { pushPreferences } from "@/lib/settings-sync";
 
@@ -91,6 +91,7 @@ export default function ConectoresPanel({ brainId, brainName }: ConectoresPanelP
     mcp: [],
     "cuenta-externa": [],
     canal: [],
+    "manifiesto-cuenta": [],
   };
 
   for (const fuente of fuentes) {
@@ -103,6 +104,7 @@ export default function ConectoresPanel({ brainId, brainName }: ConectoresPanelP
     mcp: Microchip,
     "cuenta-externa": User,
     canal: MessageCircle,
+    "manifiesto-cuenta": FileText,
   };
 
   return (
@@ -114,9 +116,9 @@ export default function ConectoresPanel({ brainId, brainName }: ConectoresPanelP
           <div key={tipo} className="rounded-xl border border-white/10 bg-black/20 p-4">
             <div className="flex items-center gap-2 flex-wrap">
               <div className="flex items-center gap-1.5">
-                <Icon className={`w-5 h-5 text-${tipo === "conector" ? "cyan-300" : tipo === "integracion" ? "blue-300" : tipo === "mcp" ? "green-300" : tipo === "cuenta-externa" ? "purple-300" : "orange-300"}`} />
+                <Icon className={`w-5 h-5 text-${tipo === "conector" ? "cyan-300" : tipo === "integracion" ? "blue-300" : tipo === "mcp" ? "green-300" : tipo === "cuenta-externa" ? "purple-300" : tipo === "manifiesto-cuenta" ? "pink-300" : "orange-300"}`} />
                 <h3 className="text-base font-semibold text-white/80">
-                  {tipo === "conector" ? "Conectores" : tipo === "integracion" ? "Integraciones" : tipo === "mcp" ? "Servidores MCP" : tipo === "cuenta-externa" ? "Cuentas externas" : "Canales de mensajería"}
+                  {tipo === "conector" ? "Conectores" : tipo === "integracion" ? "Integraciones" : tipo === "mcp" ? "Servidores MCP" : tipo === "cuenta-externa" ? "Cuentas externas" : tipo === "manifiesto-cuenta" ? "Manifiesto de cuenta" : "Canales de mensajería"}
                 </h3>
                 <Badge variant="outline" className="ml-auto border-white/20 text-white/50">
                   {fuentesDelTipo.length}
@@ -124,7 +126,7 @@ export default function ConectoresPanel({ brainId, brainName }: ConectoresPanelP
               </div>
             </div>
             <p className="mt-2 text-sm text-white/60">
-              Lista de {tipo === "conector" ? "conectores disponibles" : tipo === "integracion" ? "integraciones configuradas" : tipo === "mcp" ? "servidores MCP vinculados" : tipo === "cuenta-externa" ? "cuentas externas vinculadas" : "canales de mensajería"} para{" "}
+              Lista de {tipo === "conector" ? "conectores disponibles" : tipo === "integracion" ? "integraciones configuradas" : tipo === "mcp" ? "servidores MCP vinculados" : tipo === "cuenta-externa" ? "cuentas externas vinculadas" : tipo === "manifiesto-cuenta" ? "archivos del manifiesto de cuenta" : "canales de mensajería"} para{" "}
               <span className="text-white/80">{brainName ?? "este cerebro"}</span>.
             </p>
             <div className="mt-4 space-y-2">
