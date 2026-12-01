@@ -39,6 +39,7 @@ from vigilante_logica import (
     es_motivo_de_arbol_sucio,
     ids_colisionados,
     es_cola_de_codigo,
+    id_en_asuntos,
     motivo_de_salida,
     reaperturas_de_la_tanda,
     seleccionar_pendientes,
@@ -418,11 +419,109 @@ def _pendientes_sin_correcciones():
     return seleccionar_pendientes(colas, prog, asuntos, ahora=datetime.datetime.now())
 
 
+#: (COL1201D) Cierre irreversible de una tarea: ya no es demanda. Se usa para no
+#: reencolar lo que ya está hecho y para archivar las colas `cola-auto-*` muertas.
+ESTADOS_TERMINALES = frozenset(
+    {"commit", "integrada", "hecho", "sustituida", "rechazada", "descartada", "bloqueante"}
+)
+
+
+def _leer_json(ruta):
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def _leer_tareas(ruta):
+    """Tareas de una cola (lista o {tareas: [...]}); lista vacía si no se entiende."""
+    d = _leer_json(ruta)
+    if isinstance(d, list):
+        return d
+    return d.get("tareas") or [] if isinstance(d, dict) else []
+
+
+def tarea_terminal(tarea, progreso, asuntos_main):
+    """PURA: ¿la tarea ya está cerrada? Vale su estado terminal en `progreso` o que su
+    id ya viva en `main` (token entero). Sin id no hay trabajo vivo: cuenta como terminal."""
+    if not isinstance(tarea, dict) or not tarea.get("id"):
+        return True
+    tid = str(tarea["id"])
+    estado = (progreso or {}).get(tid)
+    actual = estado.get("estado") if isinstance(estado, dict) else ""
+    return actual in ESTADOS_TERMINALES or id_en_asuntos(tid, asuntos_main or [])
+
+
+def ids_ya_encolados(olas, excluir=None):
+    """ids presentes en cualquier OTRA copia de ejecución `cola-auto-*.json` de `olas`
+    (salvo `excluir`, la del día). NO cuenta las colas fuente: ahí vive la demanda y
+    deben poder relanzarse. Las colas ilegibles se ignoran."""
+    ids = set()
+    try:
+        nombres = os.listdir(olas)
+    except OSError:
+        return ids
+    for f in nombres:
+        if not (f.startswith("cola-auto-") and f.endswith(".json")) or f == excluir:
+            continue
+        for t in _leer_tareas(os.path.join(olas, f)):
+            if isinstance(t, dict) and t.get("id"):
+                ids.add(str(t["id"]))
+    return ids
+
+
+def filtrar_demandas(tareas, ya_encolados, progreso, asuntos_main):
+    """PURA: quita duplicados, los ya encolados en otra cola y los terminales."""
+    salida, vistos = [], set()
+    for t in tareas or []:
+        if not isinstance(t, dict) or not t.get("id"):
+            continue
+        tid = str(t["id"])
+        if tid in vistos or tid in (ya_encolados or set()):
+            continue
+        if tarea_terminal(t, progreso, asuntos_main):
+            continue
+        vistos.add(tid)
+        salida.append(t)
+    return salida
+
+
+def _asuntos_main():
+    try:
+        return subprocess.run(
+            ["git", "log", "main", "--format=%s"],
+            cwd=RAIZ,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        ).stdout.splitlines()
+    except Exception:
+        return []
+
+
+def escribir_cola_dia(tareas, olas=None, progreso=None, asuntos_main=None):
+    """(COL1201D) Funde `tareas` en la ÚNICA cola del día (`cola-auto-MMDD.json`):
+    descarta lo ya encolado en otra cola y lo terminal, y conserva lo que ya hubiera
+    en el archivo del día (se actualiza, no se pisa). Devuelve (nombre, escritas)."""
+    olas = olas or OLAS
+    progreso = progreso if progreso is not None else (_leer_json(os.path.join(olas, "progreso.json")) or {})
+    asuntos_main = asuntos_main if asuntos_main is not None else _asuntos_main()
+    nombre = "cola-auto-%s.json" % time.strftime("%m%d")
+    ruta = os.path.join(olas, nombre)
+    ya = ids_ya_encolados(olas, excluir=nombre)
+    previas = _leer_tareas(ruta)
+    escritas = filtrar_demandas(list(previas) + list(tareas or []), ya, progreso, asuntos_main)
+    tmp = ruta + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(escritas, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, ruta)
+    return nombre, escritas
+
+
 def lanzar(tareas, trabajadores=None):
     trabajadores = trabajadores or TRABAJADORES
-    nombre = "cola-auto-%s.json" % time.strftime("%m%d-%H%M%S")
-    ruta = os.path.join(OLAS, nombre)
-    json.dump(tareas, open(ruta, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    nombre, _ = escribir_cola_dia(tareas)
     guion = os.path.join(RAIZ, "scripts", "puente", "lanzar-enjambre.sh")
     demonio = os.path.join(RAIZ, "scripts", "puente", "demonio.py")
     subprocess.run(
@@ -439,6 +538,42 @@ def lanzar(tareas, trabajadores=None):
         timeout=60,
     )
     return nombre
+
+
+ARCHIVO = os.path.join(OLAS, "archivo")
+
+
+def archivar(olas=None, progreso=None, asuntos_main=None, simular=False):
+    """(COL1201D) MUEVE (nunca borra) a `olas/archivo/` las `cola-auto-*` cuyas tareas
+    son TODAS terminales. Devuelve los nombres movidos (o los que movería en simular)."""
+    olas = olas or OLAS
+    progreso = progreso if progreso is not None else (_leer_json(os.path.join(olas, "progreso.json")) or {})
+    asuntos_main = asuntos_main if asuntos_main is not None else _asuntos_main()
+    movidos = []
+    try:
+        nombres = sorted(os.listdir(olas))
+    except OSError:
+        return movidos
+    for f in nombres:
+        if not (f.startswith("cola-auto-") and f.endswith(".json")):
+            continue
+        tareas = _leer_tareas(os.path.join(olas, f))
+        if not isinstance(tareas, list) or not tareas:
+            continue
+        if all(tarea_terminal(t, progreso, asuntos_main) for t in tareas):
+            movidos.append(f)
+    if simular:
+        return movidos
+    destino = os.path.join(olas, "archivo")
+    os.makedirs(destino, exist_ok=True)
+    hechos = []
+    for f in movidos:
+        try:
+            os.replace(os.path.join(olas, f), os.path.join(destino, f))
+            hechos.append(f)
+        except OSError as e:
+            print("no pude mover %s: %s" % (f, e), flush=True)
+    return hechos
 
 
 def comprobar_arranque():
@@ -754,6 +889,14 @@ def _dirijo(lider_fn=None, ahora=None):
 
 
 def main():
+    if "--archivar" in sys.argv:
+        movidos = archivar(simular="--simular" in sys.argv)
+        print(
+            "archivar: %d colas auto movidas a olas/archivo/" % len(movidos)
+            if "--simular" not in sys.argv
+            else "archivar (simular): %d colas auto serían movidas" % len(movidos)
+        )
+        return 0
     print(
         "Vigilante del enjambre · cada %ss · tope %d tareas por tanda"
         % (INTERVALO_S, TOPE)
