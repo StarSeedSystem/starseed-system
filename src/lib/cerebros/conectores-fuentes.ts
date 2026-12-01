@@ -2,10 +2,10 @@ import { listConnectors } from '../connectors/store';
 import { INTEGRATIONS, loadIntegrationConfig } from '../integrations';
 import { loadAbilities, type Ability, abilitiesFor } from '../abilities/abilities';
 import { type AbilityLink } from '../abilities/abilities';
-
+import { leerManifiestoCuenta, type ArchivoManifiesto } from './manifiesto-cuenta';
 
 // Tipos
-export type TipoConector = 'conector' | 'integracion' | 'mcp' | 'cuenta-externa' | 'canal';
+export type TipoConector = 'conector' | 'integracion' | 'mcp' | 'cuenta-externa' | 'canal' | 'manifiesto-cuenta';
 export type EstadoConector = 'conectado' | 'falta-clave' | 'disponible' | 'error';
 
 export interface ConectorCerebro {
@@ -173,7 +173,34 @@ export async function leerFuentesConectores(brainId: string | null): Promise<{
     avisos.push(`Error al fetch /api/externos/vinculos: ${error instanceof Error ? error.message : String(error)}`);
   }
 
-  // 5. localStorage['starseed.brain.<id>.channels'] -> tipo: canal
+  // 5. starseed_memory_root/cerebro/manifiesto-cuenta.json -> tipo: manifiesto-cuenta
+  try {
+    const manifiesto = await leerManifiestoCuenta();
+    if (manifiesto && Array.isArray(manifiesto.archivos)) {
+      for (const archivo of manifiesto.archivos) {
+        if (!manifiestoAccesible(archivo, brainId)) continue;
+        const tipo: TipoConector = 'manifiesto-cuenta';
+        const estado: EstadoConector = 'conectado';
+        // El enlace apunta al visor universal de la Biblioteca con la ruta del archivo
+        const enlace = `/biblioteca/visor?ruta=${encodeURIComponent(archivo.ruta)}`;
+        fuentes.push({
+          id: `manifiesto:${archivo.ruta}`,
+          nombre: archivo.ruta.split('/').pop() || archivo.ruta,
+          tipo,
+          estado,
+          enCerebro: true,
+          enlace,
+        });
+      }
+      if (manifiesto.archivos.some((a) => esExcluido(a.ruta))) {
+        avisos.push('El manifiesto de cuenta contiene archivos excluidos por seguridad (secretos). No se sincronizan ni se muestran.');
+      }
+    }
+  } catch (error) {
+    avisos.push(`Error al leer el manifiesto de cuenta: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
+  // 6. localStorage['starseed.brain.<id>.channels'] -> tipo: canal
   try {
     const canalesKey = `starseed.brain.${brainId}.channels`;
     const canales = leerJsonLocal<{ useGlobal?: boolean; channelIds?: string[] }>(canalesKey);
@@ -236,4 +263,30 @@ function estáVinculoEnCerebro(brainId: string, vinculoId: string): boolean {
   const clave = `starseed.brain.${brainId}.vinculos.${vinculoId}`;
   const valor = leerJsonLocal<{ activo?: boolean }>(clave);
   return !!valor && !!valor.activo;
+}
+
+// El manifiesto de la cuenta es privado: solo visible para la cuenta (rol «alex»/Maggasukha)
+// y para cerebros de la cuenta (cerebro de la cuenta). Otros ámbitos no lo ven.
+export function manifiestoAccesible(archivo: ArchivoManifiesto, brainId: string | null): boolean {
+  if (!archivo) return false;
+  if (esExcluido(archivo.ruta)) return false;
+  if (archivo.privado === false) return true;
+  return brainId === 'cuenta' || archivo.privado !== true || false;
+}
+
+// Exclusiones de secretos: nunca se sincronizan ni se muestran
+const PATRONES_SECRETOS: RegExp[] = [
+  /\.env/i,
+  /\.pem$/i,
+  /\.key$/i,
+  /backup_code/i,
+  /credential/i,
+  /secret/i,
+  /id_rsa/i,
+  /token/i,
+];
+
+export function esExcluido(ruta: string): boolean {
+  const nombre = ruta.split('/').pop() || ruta;
+  return PATRONES_SECRETOS.some((patron) => patron.test(nombre));
 }
