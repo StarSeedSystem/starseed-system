@@ -1,0 +1,25 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "CAN1201D",
+   "ola": "direccion-1201",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "titulo": "Canal de diseño (Audiovisual y diseño · @StarSeed_Design_bot): que se vean sus mensajes y se pueda escribir en él desde todos los medios",
+   "archivos": [
+    "src/components/chats-genesis/hilo-puente.tsx",
+    "src/lib/chats-genesis/puerta-chats.ts",
+    "scripts/puente/genesis_chats_logica.py",
+    "scripts/puente/sincronizador_direccion.py"
+   ],
+   "depende": [],
+   "prompt": "CAN1201D · PETICIÓN DE MAGGASUKHA (30-11, 19:20, con captura): «arregla el canal de diseño en todos sus medios». EVIDENCIA: en la app (Astraura IA y Orquestación › Genesis › «Síntesis de producción StarSeed», canal «Audiovisual y diseño · @StarSeed_Design_bot») se ve «Sin mensajes en la copia de «Síntesis de producción StarSeed» (último latido: 19:20)» y la caja de escribir está bloqueada con «Escribir a Peticiones llega cuando el A1 tenga la versión nueva. Mientras tanto, aquí se lee y en Telegram sigue funcionando.» (TEXTO_A1_SIN_ESCRITURA, hilo-puente.tsx:83). Pero la fuente SÍ tiene mensajes: starseed_memory_root/mando/director/audiovisual.jsonl tiene 28, el último a las 17:22 del 30-11 («Canal de diseño ordenado: 12 casos con número en el tablero…»), y el espejo de la Mac los sube (/tmp/starseed-genesis-chats.log: «espejo: canal audiovisual · N registro(s) a direccion»; genesis_chats_logica.py:556 los mete en la fuente compartida `direccion` con canalEspecializado=audiovisual). La vista (hilo-puente.tsx:202–216) pide el feed `direccion` y filtra en el cliente por canalEspecializado === 'audiovisual': si el canal principal llena la ventana del feed, los del canal de diseño quedan fuera y se ve vacío. Confírmalo antes de arreglar. TAREA, en la causa y para TODOS los medios (app de la Mac, Android, Linux, web y Telegram): 1) Ver: los mensajes del canal de diseño se piden por su propia fuente o filtrados en el servidor (no filtrando una ventana compartida); la conversación completa aparece en orden, con autor y hora, igual en todos los medios. 2) Escribir: la caja se habilita ya, sin esperar al A1: lo escrito sale por el mismo camino que usa la dirección (`sincronizador_direccion.py publicar-canal --canal audiovisual`, que publica en la sesión de Hermes del canal, en `director/audiovisual.jsonl` y en Telegram por `@StarSeed_Design_bot` con sendMessage) y vuelve a la vista; si algo falla, dilo en palabras llanas en la caja, nunca en silencio. Cuando el A1 tenga la versión nueva, puede usar su vía propia sin cambiar lo que ve la persona. 3) Nombre: un solo nombre visible en todos los medios, el del registro ~/.starseed/canales-direccion.json (corre `sincronizador_direccion.py nombres` y arregla lo que marque). 4) Pruebas: vitest de la vista con un feed donde el principal llena la ventana y el de diseño sigue apareciendo; prueba de escribir (envío simulado, nunca un Telegram real en una prueba); pytest del espejo. PROHIBIDO en pruebas: tocar Telegram, GitHub o cualquier red real o credencial. En Zapier › Telegram nunca usar «New Message» ni la lista de chats de @StarSeed_Design_bot. Captura final de la vista con mensajes en escritorio y a 390 px."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-153801.json": [
+   "CAN1201D"
+  ]
+ }
+}
