@@ -1,0 +1,69 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "id": "CAN1130A-d1",
+   "titulo": "Mensajero único del canal de diseño: plantillas, HTML, límites, voz, sin duplicados y ritmo (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/canal_mensajes.py",
+    "scripts/puente/test_canal_mensajes.py",
+    "scripts/puente/peticiones_telegram.py"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. Crea canal_mensajes.py (toma como base ~/.starseed/canal/canal.py del A1, de la dirección): enviar(tarjeta), editar(message_id, tarjeta), foto(ruta, pie), con parse_mode=HTML escapado, inline_keyboard, reply_to_message_id del caso, límite 600/1024 caracteres, deduplicación 24 h por hash, techo de 8 mensajes no pedidos al día (el resto se agrupa en el resumen) y enrutado de lo técnico al Mando (canal general) en vez del chat de diseño. Las 7 plantillas del §4 como funciones (caso_nuevo, avance, decision, peticion, resultado, no_pude, resumen_dia, respuesta). Sustituye TODOS los decir()/tg('sendMessage') hacia TELEGRAM_SINTESIS_CHAT_ID en los archivos listados (y en cualquier otro que grep encuentre) por este mensajero. Pruebas del §10.1 y §10.5.\n\n## PARTE 1 DE 2 (la dirección dividió CAN1130A: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/canal_mensajes.py, scripts/puente/test_canal_mensajes.py, scripts/puente/peticiones_telegram.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CAN1130A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  },
+  {
+   "id": "HGF1129G",
+   "ola": "HGF1129",
+   "prioridad": 95,
+   "capacidad": "media",
+   "titulo": "GPU de alquiler de Higgsfield solo con aprobación supervisada",
+   "archivos": [
+    "scripts/puente/higgsfield_aprobado.py",
+    "scripts/puente/test_higgsfield_aprobado.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-29 21:45 · Maggasukha (chat de producción): «cambia la cuenta de Higgsfield a @maggasukha con 1000 créditos, CLI en todos los nodos y en la librería, Blender en la malla, Poly Haven, MAGI-2 con sugerencias, solo proyectos aprobados»",
+   "prompt": "Lee AGENTS.md y architecture/higgsfield-cuenta-produccion-1129.md (§2 lo ya hecho fuera del repo, §3 reglas, §4 flujo). NUNCA ejecutes una generación de Higgsfield ni `generate create`: las pruebas usan binarios falsos (`echo`) y directorios temporales; `generate cost` sí se puede usar (no gasta). Ningún correo de cuenta ni token en el repo. Añade un tipo de propuesta «gpu» (para Blender profesional u otros trabajos pesados): GPU y número, motivo, horas máximas, precio por hora COTIZADO (catálogo de GPU de Higgsfield; el conector de Claude tiene gpu_list_gpus/gpu_job_quote), tope de créditos y parada automática al llegar a las horas o al tope. Ningún agente alquila: solo propone; Maggasukha aprueba y supervisa; el gasto entra en el presupuesto mensual (HGF1129B). Antes de proponer GPU, la propuesta debe explicar por qué no basta Blender gratis en la Mac, el A1 o la Maggabox.",
+   "dependencias_ya_en_main": [
+    "HGF1129B-d2"
+   ]
+  },
+  {
+   "ola": "direccion-1129",
+   "prioridad": 87,
+   "capacidad": "media",
+   "id": "PRU1129B-d3",
+   "titulo": "Batería de la malla: evidencias por ejecución, criterio de enlace que se pueda cumplir y un resumen que diga qué tocar en cada aparato (parte 3 de 3)",
+   "archivos": [
+    "starseed_memory_root/pruebas/bateria-1128.json"
+   ],
+   "depende": [],
+   "prompt": "PRU1129B · LO QUE VIO LA DIRECCIÓN AL CORRER LAS 27 PRUEBAS AUTOMÁTICAS EL 29-11 (registros en /tmp/bateria-1129c.log; resultado: 6 ok, 21 parcial).\n\n1) EVIDENCIAS PISADAS: la carpeta de una prueba conserva la fecha de su PRIMERA ejecución (`B4-MB-MX-20261130-005628`) y las ejecuciones siguientes escriben dentro. No se puede comparar una vuelta con otra. Cada ejecución debe tener su carpeta con su propia hora, y `resumen.json` debe apuntar a la última.\n\n2) CRITERIO IMPOSIBLE: las pruebas B1 exigen en cada aparato la línea `· (abierto|ligado) ·`, que solo sale cuando un enlace se ABRE. Con el enlace ya abierto y estable (lo normal) no sale ninguna en 15 s y la prueba queda «parcial» aunque todo funcione. El criterio debe aceptar también la prueba de que el enlace está vivo en la ventana: por ejemplo líneas `ble-enlace ... escrituras/s=`, `control-medio cambio ... a=directo:red-local`, o un intercambio `hola`/`llamada` con la neurona del otro extremo. Mira los registros reales en starseed_memory_root/pruebas/evidencias antes de elegir el patrón y documenta cuál elegiste y por qué.\n\n3) MOTIVOS SIN DUEÑO: el conductor imprime `fallo espera-permiso`, `fallo sin-aparato`, `fallo sin-cuenta`, `fallo pausa-local` sin decir QUÉ aparato lo dijo ni qué hay que hacer. Que el resumen final agrupe por aparato y traduzca: espera-permiso → «enciende Control entre mis neuronas en <aparato>»; sin-aparato → «<aparato> no tiene vinculada a <otro>»; sin-cuenta → «<aparato> no tiene la sesión iniciada»; pausa-local → «<aparato> tiene el control en pausa».\n\n4) VENTANAS MEZCLADAS: en la evidencia de una prueba aparecen líneas `prueba-control fin id=...` de OTRAS pruebas. La evaluación debe filtrar por el id de la orden que lanzó esta prueba.\n\n5) `informe` debe sacar una tabla corta (aparato × aparato × medio) con ok / qué falta, apta para pegar en el chat.\n\nPRUEBAS: unitarias de cada punto con registros de ejemplo copiados de las evidencias reales (sin direcciones IP: sustitúyelas). No ejecutes la batería contra los aparatos; eso lo hace la dirección.\n\nREGLAS: nunca aceptes diálogos ni enciendas permisos en ningún aparato; el conductor solo lanza, recoge y evalúa.\n\n## PARTE 3 DE 3 (la dirección dividió PRU1129B: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: starseed_memory_root/pruebas/bateria-1128.json. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "PRU1129B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "dependencias_ya_en_main": [
+    "PRU1129B-d2"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-153801.json": [
+   "PRU1129B-d3",
+   "HGF1129G",
+   "CAN1130A-d1"
+  ]
+ }
+}
