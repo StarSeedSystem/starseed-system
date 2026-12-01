@@ -7966,3 +7966,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `A75A97EDFb` — otra cosa: intento 1
 - `A202358BC` — otra cosa: intento 1
 - `A6F075A8A` — otra cosa: intento 1
+
+## 2026-12-01 06:51 · mg-oracle-1201-0006
+
+**Lo que se pidió.** Usar como contenedor
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (COL1201E, PRO1130E, LNX1130R, ALC1125B-d2s-d1, A75A97EDFc, CAP-skill-coop-qa-usob). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `COL1201E` — no escribió nada
+- `PRO1130E` — no escribió nada
+- `LNX1130R` — no escribió nada
+- `ALC1125B-d2s-d1` — no escribió nada
+- `A75A97EDFc` — no escribió nada
+- `CAP-skill-coop-qa-usob` — no escribió nada
