@@ -7908,3 +7908,12 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
 - `HGF1129B-d2` — otra cosa: reasignada a la nube 20261130
 - `PRU1129B-d2` — otra cosa: reasignada a la nube 20261130
+
+## 2026-12-01 00:10 · mg-oracle-1130-1752
+
+**Lo que se pidió.** /tmp/.mount_StarSe…/AppRun.wrapped: línea 2: error sintáctico cerca del elemento inesperado `newline'
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `LNX1130R` — no escribió nada
