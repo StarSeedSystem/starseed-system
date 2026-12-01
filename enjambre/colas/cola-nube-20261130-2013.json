@@ -1,0 +1,22 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "MGP1130-A67079",
+   "ola": "MetaGenesis · que lo integrado llegue a producción",
+   "titulo": "Puerta de publicación en rojo: pruebas del puente en rojo",
+   "archivos": [
+    "scripts/puente/test_huerfanas_criticas.py"
+   ],
+   "depende": [],
+   "origen": "metagenesis",
+   "sha_rojo": "2bf13b9d2465",
+   "prompt": "NOTA DE METAGENESIS (2026-11-30 20:10): la autopublicación lleva más de 60 min frenada en 2bf13b9d por «pruebas del puente en rojo» y ningún commit nuevo lo ha arreglado. Esta es la salida de la puerta (recortada):\n```\n.....................................................................................................................\n======================================================================\nFAIL: test_procesa_multiple_huerfanas (test_huerfanas_criticas.TestProcesarHuerfanas.test_procesa_multiple_huerfanas)\nProcesa varias tareas huérfanas a la vez.\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/alex/.starseed/produccion/arbol-pruebas/scripts/puente/test_huerfanas_criticas.py\", line 201, in test_procesa_multiple_huerfanas\n    self.assertEqual(resultados[\"total_huerfanas\"], 2)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 3 != 2\n\n======================================================================\nFAIL: test_tarea_reciente_no_es_huérfana (test_huerfanas_criticas.TestTareasHuérfanas.test_tarea_reciente_no_es_huérfana)\nUna tarea de hoy no es huérfana.\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/alex/.starseed/produccion/arbol-pruebas/scripts/puente/test_huerfanas_criticas.py\", line 94, in test_tarea_reciente_no_es_huérfana\n    self.assertEqual(len(huérfanas), 0)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^\nAssertionError: 1 != 0\n\n----------------------------------------------------------------------\nRan 7692 tests in 909.002s\n\nFAILED (failures=2, skipped=11, expected failures=4)\n<sys>:0: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 57066)>\n<sys>:0: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=0, laddr=('127.0.0.1', 57077)>\n<sys>:0: ResourceWarning: unclosed <socket.socket fd=7, family=2, type=1, proto=0, laddr=('127.0.0.1', 57081)>\n\n```\nArregla la CAUSA en estos archivos: el código si la prueba describe bien lo que debe pasar, o la prueba si quedó desfasada respecto a un cambio intencionado (dilo en el mensaje del commit). No toques autopublicar.py, produccion_puertas.py ni el escáner de secretos; no relajes ni borres una prueba para que pase; nada de claves en el código. Comprueba con: `python3 -m unittest scripts/puente/test_huerfanas_criticas.py`."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-153801.json": [
+   "MGP1130-A67079"
+  ]
+ }
+}
