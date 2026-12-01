@@ -1,0 +1,124 @@
+{
+ "ola": "nube-20261201",
+ "tareas": [
+  {
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "id": "CAN1130A-d2",
+   "titulo": "Mensajero único del canal de diseño: plantillas, HTML, límites, voz, sin duplicados y ritmo (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/sintesis_telegram.py",
+    "scripts/puente/sincronizador_direccion.py",
+    "scripts/puente/peticiones_notebooklm.py"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. Crea canal_mensajes.py (toma como base ~/.starseed/canal/canal.py del A1, de la dirección): enviar(tarjeta), editar(message_id, tarjeta), foto(ruta, pie), con parse_mode=HTML escapado, inline_keyboard, reply_to_message_id del caso, límite 600/1024 caracteres, deduplicación 24 h por hash, techo de 8 mensajes no pedidos al día (el resto se agrupa en el resumen) y enrutado de lo técnico al Mando (canal general) en vez del chat de diseño. Las 7 plantillas del §4 como funciones (caso_nuevo, avance, decision, peticion, resultado, no_pude, resumen_dia, respuesta). Sustituye TODOS los decir()/tg('sendMessage') hacia TELEGRAM_SINTESIS_CHAT_ID en los archivos listados (y en cualquier otro que grep encuentre) por este mensajero. Pruebas del §10.1 y §10.5.\n\n## PARTE 2 DE 2 (la dirección dividió CAN1130A: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/sintesis_telegram.py, scripts/puente/sincronizador_direccion.py, scripts/puente/peticiones_notebooklm.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CAN1130A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "dependencias_ya_en_main": [
+    "CAN1130A-d1"
+   ]
+  },
+  {
+   "id": "RES1201C",
+   "ola": "direccion-1201",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "titulo": "Ningún proyecto depende solo de la Mac: copias automáticas y comprobadas de todos los proyectos en GitHub, la Maggabox, Google Drive y el A1, mantenidas por MetaGenesis",
+   "archivos": [
+    "scripts/puente/respaldo_proyectos.py",
+    "scripts/puente/test_respaldo_proyectos_1201.py",
+    "architecture/copias-de-proyectos.md"
+   ],
+   "depende": [],
+   "prompt": "RES1201C · PETICIÓN DE MAGGASUKHA (30-11): «que haya más copias de lo importante: verifica que los programas de StarSeed OS, omnifrecuencias y Audiomorphic no tengan ninguna dependencia única de esta Mac y estén completos en sus demás medios (GitHub, Maggabox, Google Drive, Oracle A1) con sus copias sincronizadas automáticamente mediante MetaGenesis». INVENTARIO de la dirección (30-11, 20:30): proyectos con git en ~/Documents: starseed-os-main (GitHub StarSeedSystem/starseed-system; 21 commits locales aún sin subir, los sube la autopublicación; la Maggabox refleja ese repositorio desde GitHub en StarSeed-almacen/espejo/git), «IA 1.58 bit» (GitHub StarSeedSystem/astraura; 40 archivos de datos sin confirmar: aprendizaje, túnel, malla), «Invitación de Evento Manifiesto StarSeed» (17 sin confirmar), omni-frecuencias-holográficas (alexbordongarrigos/omnifrecuencias; 4 archivos de código sin confirmar: index.html, deploy.yml, dos funciones de Supabase…), MaggaAnanda, StarSeed-Nexus, Starseed-Cafe-Fresh, hand-tracking-cursor (al día con GitHub). SIN GIT y solo en la Mac: «Audiomorphic FULL» (64 MB) y starseed-opus (886 MB). Ninguno estaba en Drive ni en la Maggabox (salvo el espejo de starseed-system). El A1 no tiene copias. La dirección copió hoy todos a la Maggabox (StarSeed-almacen/proyectos/<nombre>, sin node_modules ni .env) con comprobación por huella (/tmp/copias-1201.log en la Mac). respaldo_maggabox.py existe pero no está instalado como servicio. TAREA: 1) respaldo_proyectos.py: descubre solo los proyectos (carpetas con git o marcadas en un registro), y para cada uno mantiene copias en la Maggabox (rsync con huella), en Google Drive (carpeta «StarSeed · copias de proyectos», sin node_modules) y en el A1 (copia ligera: git bundle + archivos no versionados), con agenda en DIR1201A y por hechos (cambios sin copiar de más de 24 h). 2) GitHub — AUTORIZACIÓN DE MAGGASUKHA (30-11): los cambios sin confirmar de cada proyecto se suben SIEMPRE a una rama de respaldo aparte (`respaldo/automatico`), que no publica nada; a la rama principal solo según el caso, y en omnifrecuencias y Audiomorphic sí, asegurando que suban las últimas actualizaciones hechas desde Antigravity (omnifrecuencias ya se subió el 30-11: 3ef6b6c). Antes de subir: revisar que no vaya ninguna clave (archivos .env, *backup_code*, *.pem, credenciales; en «Audiomorphic FULL» hay .env.local y stripe_backup_code.txt, que NUNCA suben ni viajan en claro). La Maggabox ya refleja desde GitHub 14 repositorios (StarSeed-almacen/espejo/repos.txt); el privado audiomorphic-ar necesitará acceso de solo lectura. Proyectos sin git → crearles repositorio PRIVADO y subirlos sin claves. 3) Las claves (.env y similares) nunca viajan en claro: solo en el repositorio restic cifrado que ya prevé respaldo_maggabox.py. 4) Estado en MetaGenesis: tabla por proyecto con cada medio, fecha de la última copia comprobada y lo que falta. 5) architecture/copias-de-proyectos.md con la política. 6) Pruebas con carpetas y remotos simulados; ninguna prueba toca GitHub, Drive, el A1 ni credenciales reales.",
+   "revisor_quitadas": [
+    "DIR1201A"
+   ]
+  },
+  {
+   "id": "DAV1201C",
+   "ola": "DAV1201",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "titulo": "Talleres de diseño: verificación con Claude (desde el 05-12) y bocetos visuales de los storyboards aprobados",
+   "archivos": [
+    "scripts/puente/director_audiovisual.py",
+    "scripts/puente/test_director_audiovisual.py",
+    "scripts/puente/bocetos_storyboard.py",
+    "scripts/puente/test_bocetos_storyboard.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 01:15 · Maggasukha: «que se usen los mejores modelos de IA de diseño… cada paso puede usar múltiples agentes, bots y directores con todas las habilidades de MetaGenesis y herramientas de la Librería»",
+   "prompt": "Lee architecture/direccion-audiovisual-1201.md §3b. 1) Paso VER opcional tras cada FIN2: Claude Sonnet por `claude -p` SOLO si limites_claude.py lo permite (sesión < 70 %, semana < 85 %) y nunca antes del 05-12; deja «Verificación de dirección» en el Doc sin rehacer la etapa. 2) bocetos_storyboard.py: cuando Maggasukha aprueba un storyboard («#n sí»), genera 4–8 fotogramas de boceto por escena con Blender sin pantalla (Mac, A1 o Maggabox, texturas y HDRI de Poly Haven) o HyperFrames, y los deja en «04 Bocetos Blender» de Drive (PNG ligeros) y en la Maggabox (.blend y renders). Nada de Higgsfield sin aprobación. Pruebas sin red y sin Blender real."
+  },
+  {
+   "id": "ALM1201G",
+   "ola": "direccion-1201",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "titulo": "El almacenamiento de la Mac se cuida solo: los revisores y traslados a la Maggabox y a Drive corren por agenda, lo pesado no se queda en la Mac y nada crece sin que un director lo vea",
+   "archivos": [
+    "scripts/puente/revisor_almacenamiento.py",
+    "scripts/puente/almacen_maggabox.py",
+    "scripts/puente/limpieza_datos.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/test_almacen_agenda_1201.py"
+   ],
+   "depende": [],
+   "prompt": "ALM1201G · VA CON LA AGENDA DE DIRECTORES (DIR1201A). PETICIÓN DE MAGGASUKHA (30-11): «limpia el almacenamiento de esta Mac con cuidado trasladando lo útil a la Maggabox, analiza por qué sigue aumentando, por qué no se usa más la Maggabox y Google Drive para los datos pesados que no hacen falta en local, y qué pasó con las limpiezas y revisiones de almacenamiento por los directores que ya había pedido». MEDIDO por la dirección (30-11, 20:00): libre 4,4 GB. Lo más grande: ~/Library/Application Support/Claude 16 G (no tocar sin su palabra), ~/.hermes 14 G (hermes-agent 5 G, state.db 2,3 G, una copia de emergencia de state.db del 29-11 de 2,3 G olvidada, venvs 1,8 G), ~/.starseed 11 G (cargo-target 6,5 G de una compilación de Rust del 27-11 05:09 — en la Mac está PROHIBIDO compilar con cargo —, astraura-voice 3,5 G), ~/Library/Application Support/Google 9,1 G (no tocar sin su palabra), ~/.local 6,9 G (opencode 2 G), ~/.gemini 5,3 G, ~/Documents 20 G (repo 7,1 G, «IA 1.58 bit» 5,6 G en uso por los servicios de Astraura y Needle, una copia vieja «GoogleDrive-… (16-09-26)» de 774 M), /private/var/folders 5,1 G. Maggabox: 385 G libres de 453 G. La dirección ya borró cargo-target y trasladó la copia de emergencia de Hermes a la Maggabox (StarSeed-almacen/respaldos-mac/hermes, con huella comprobada). CAUSA DE FONDO encontrada: revisor_almacenamiento.py, almacen_maggabox.py, limpieza_datos.py y limpiar_medios.py NO los lanza nadie (ningún servicio ni script los llama); solo la autocuración de emergencia limpia cachés cuando el disco ya está casi lleno, y una vez anotó «liberados… fuera de la lista blanca de Genesis: borré /private/var/folders/…/X/com…», es decir, borró fuera de su lista blanca. TAREA: 1) Registra en la agenda de directores (DIR1201A) un director de almacenamiento: revisión diaria y disparo por hechos (menos de 10 GB libres, crecimiento de más de 2 GB en un día) que mide qué crece, lo anota en el historial y actúa. 2) Política escrita en architecture/almacenamiento-mac-maggabox-drive.md: qué es caché regenerable (se borra), qué es dato pesado no necesario en local (se traslada a la Maggabox con huella comprobada antes de borrar, o a Google Drive si es para compartir), qué está en uso (se queda), y qué solo se informa a Maggasukha (datos de la app de Claude, de Google/Chrome, copias de Drive, proyectos suyos). Nunca borrar nada sin copia verificada salvo cachés regenerables. 3) La autocuración no borra jamás fuera de su lista blanca: arregla esa rama y añade prueba. 4) Guardia: si aparece un `cargo-target` o compilaciones de Rust en la Mac, avisar y frenarlo (las compilaciones van al CI o a la nube). 5) Copias de emergencia de Hermes y bases que crecen (state.db) se rotan solas: la copia vieja a la Maggabox, y propone cómo compactar state.db sin perder historia. 6) El medidor de almacenamiento en MetaGenesis muestra Mac, Maggabox y Drive con lo que cada director movió y cuándo. 7) Pruebas con carpetas temporales (nunca la real): traslado con huella, rechazo si la huella no coincide, nada fuera de la lista blanca. Las pruebas no tocan GitHub, Telegram, Drive real ni credenciales.",
+   "revisor_quitadas": [
+    "DIR1201A"
+   ]
+  },
+  {
+   "id": "BON1201B",
+   "ola": "direccion-1201m",
+   "prioridad": 90,
+   "capacidad": "media",
+   "titulo": "Astraura: Bonsai como modelo local principal, elegido por aparato según su memoria",
+   "archivos": [
+    "src/lib/astraura/capas/planificador.ts",
+    "src/lib/astraura/capas/catalogo.ts",
+    "src/lib/astraura/modelos/tipos.ts",
+    "src/lib/astraura/capas/__tests__/bonsai-predeterminado.test.ts"
+   ],
+   "depende": [],
+   "prompt": "REPARTO DECIDIDO 01-12 (Maggasukha: si el 27B no cabe, queda como sugerencia automática autoactualizada para las neuronas que lo soporten; las demás usan la Bonsai más nueva que les quepa): servidor con ≥10 GB libres → Ternary Bonsai 2.5 27B (Q2_0 7,67 GB CPU / PTQ1_0 5,99 GB Metal-CUDA), solo SUGERIDO; A1 (12 GB, ARM) → Ternary Bonsai 2 9B Q2_0 2,56 GB como servidor de la malla; Mac (8 GB, Apple Silicon, memoria al límite) → Ternary Bonsai 2 4B (mlx-2bit 1,95 GB o gguf Q2_0 1,21 GB), cargado solo al usarlo; Maggabox (3 GB) y teléfono/tableta → Ternary Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Ternary Bonsai 1.7B ONNX. Q2_0 corre en llama.cpp normal; PTQ1_0/PQ2_0 necesitan el fork de PrismML. Las Bonsai 2 de prism-ml se actualizaron el 2026-11-04: el detector debe marcarlas como actualizadas. Haz de Bonsai el modelo local principal de Astraura con Laya, BitNet y Needle como opciones. En el catálogo añade Ternary Bonsai 2.5 27B (Q2_0 7,67 GB para CPU, PTQ1_0 5,99 GB para Metal/CUDA, mmproj de visión). En el planificador: por aparato y RAM libre, servidor (≥10 GB) → 2.5 27B; computadora (4–10 GB) → Bonsai 2 9B/4B local y 27B a distancia por la malla; teléfono → Bonsai 2 2B/1.7B local y 27B a distancia; web → 1.7B ONNX. Devuelve también si debe instalarse por defecto en versiones instalables (con consentimiento y tamaño) y por qué. El enrutador usa el 27B para código, planes y automejora; los pequeños para respuestas rápidas. Pruebas puras en el test declarado. Contexto: starseed_memory_root/planes/plan-bonsai-astraura-1201.md. REGLAS: las pruebas automáticas NUNCA tocan red, Hugging Face, SSH, la A1, GitHub, Telegram ni credenciales (simula). No descargues pesos ni compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.",
+   "dependencias_ya_en_main": [
+    "BON1201A"
+   ]
+  },
+  {
+   "id": "CER1201Sb",
+   "ola": "direccion-1201l",
+   "prioridad": 89,
+   "capacidad": "media",
+   "titulo": "Cerebro de la cuenta: fuente «Respaldos y desarrollo de MetaGenesis» con apertura por la Biblioteca",
+   "archivos": [
+    "src/lib/cerebros/conectores-fuentes.ts",
+    "src/lib/cerebros/conectores-fuentes.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Añade en src/lib/cerebros/conectores-fuentes.ts una fuente del cerebro de la cuenta que lea starseed_memory_root/cerebro/manifiesto-cuenta.json (servido por el nodo de MetaGenesis o la nube) y lo muestre agrupado por proyecto → canal → tipo, con el medio de cada copia, y que cada archivo se abra con el visor universal de la Biblioteca según su formato desde cualquier neurona. Respeta privado/público de los cerebros (lo privado solo para la cuenta). Pruebas en conectores-fuentes.test.ts. REGLAS: las pruebas automáticas NUNCA tocan red, SSH, GitHub, Telegram, Drive, A1, Supabase ni credenciales reales (usa carpetas temporales y simula). Nunca se sincronizan secretos (.env*, *.pem, *.key, *backup_code*, *credential*, *secret*, id_rsa*, tokens): se excluyen siempre y se cuentan en el informe. Nada se borra; no compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.",
+   "dependencias_ya_en_main": [
+    "CER1201Sa"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-231347.json": [
+   "CAN1130A-d2",
+   "DAV1201C",
+   "BON1201B",
+   "CER1201Sb",
+   "RES1201C",
+   "ALM1201G"
+  ]
+ }
+}
