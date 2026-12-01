@@ -46,21 +46,8 @@ NIVELES = ("libre", "libre", "haiku", "haiku", "sonnet")
 #: El escritor capaz que no gasta créditos de API: Codex con la suscripción de ChatGPT de Alex.
 MODELO_CODEX = "codex/gpt-5.6-sol"
 
-#: (ESC1201E) El escritor gratuito por cuota: Antigravity (`agy`) con la sesión de Google de Alex.
-#: Va DESPUÉS de los gratuitos y ANTES de Codex: hoy 10 tareas se rindieron sin probarlo.
-MODELO_AGY = "agy/gemini-4-neon-medium"
 
-
-def _insertar_tras_libres(base, bloque):
-    """PURA: coloca `bloque` tras el último peldaño «libre» (o al principio si no hay ninguno)."""
-    pos = 0
-    for i, x in enumerate(base):
-        if x == "libre":
-            pos = i + 1
-    return tuple(base[:pos]) + tuple(bloque) + tuple(base[pos:])
-
-
-def niveles_de(config, codex_ok=False, agy_ok=False):
+def niveles_de(config, codex_ok=False):
     """Escalera efectiva. Manda config['escalada']['niveles']; si no, NIVELES.
 
     Regla del area (memoria): el trabajo lo hace la flota gratuita. Los
@@ -73,34 +60,18 @@ def niveles_de(config, codex_ok=False, agy_ok=False):
     créditos— libre y con cupo. Ahora, cuando Codex puede escribir, la escalera suma
     `escalada.codex` peldaños (2 por defecto; 0 los quita) DESPUÉS de los gratuitos y antes
     de rendirse. Si la configuración ya nombra «codex», manda la configuración.
-
-    (ESC1201E) Igual con Antigravity (`agy`): suma `escalada.agy` peldaños (2 por defecto;
-    0 los quita) DESPUÉS de los gratuitos y ANTES de codex, cuando `agy_ok`. Si la
-    configuración ya nombra «agy», manda la configuración; si `agy_ok` es False se quitan.
     """
-    escalada = (config or {}).get("escalada", {}) or {}
-    niveles = escalada.get("niveles")
+    niveles = (config or {}).get("escalada", {}).get("niveles")
     if isinstance(niveles, (list, tuple)) and niveles:
         base = tuple(str(x) for x in niveles)
     else:
         base = NIVELES
-
-    # Antigravity (agy): peldaños gratuitos por cuota, tras los libres y antes de codex.
-    if "agy" in base:
-        ladder = base if agy_ok else tuple(x for x in base if x != "agy")
-    else:
-        n_agy = escalada.get("agy", 2)
-        if agy_ok and isinstance(n_agy, int) and not isinstance(n_agy, bool) and n_agy > 0:
-            ladder = _insertar_tras_libres(base, ("agy",) * n_agy)
-        else:
-            ladder = base
-
-    if "codex" in ladder:
-        return ladder if codex_ok else tuple(x for x in ladder if x != "codex")
-    n_codex = escalada.get("codex", 2)
+    if "codex" in base:
+        return base if codex_ok else tuple(x for x in base if x != "codex")
+    n_codex = (config or {}).get("escalada", {}).get("codex", 2)
     if codex_ok and isinstance(n_codex, int) and not isinstance(n_codex, bool) and n_codex > 0:
-        return ladder + ("codex",) * n_codex
-    return ladder
+        return base + ("codex",) * n_codex
+    return base
 
 
 def reabrible(entrada, niveles):
@@ -122,7 +93,7 @@ def reabrible(entrada, niveles):
     )
 
 
-def siguiente_paso(entrada, gasto, config, hoy, modelos_anthropic, ahora=None, codex_ok=False, agy_ok=False):
+def siguiente_paso(entrada, gasto, config, hoy, modelos_anthropic, ahora=None, codex_ok=False):
     """Calcula el siguiente paso para reintentar una tarea estancada.
 
     Args:
@@ -132,8 +103,6 @@ def siguiente_paso(entrada, gasto, config, hoy, modelos_anthropic, ahora=None, c
         hoy: str 'YYYY-MM-DD'
         modelos_anthropic: list de ids de modelos [haiku, sonnet, ...] para Anthropic
         ahora: str 'YYYY-MM-DD HH:MM:SS' (por defecto: se ignora y se genera si es None)
-        codex_ok: bool, ¿puede Codex escribir ahora? (suscripción de ChatGPT)
-        agy_ok: bool, ¿puede Antigravity (`agy`) escribir ahora? (cuota de Google)
 
     Devuelve:
         dict con campos {estado, modelo, cuenta, motivo} — y `alta_capacidad: True`
@@ -143,7 +112,7 @@ def siguiente_paso(entrada, gasto, config, hoy, modelos_anthropic, ahora=None, c
     El estado devuelto puede ser 'pendiente' (seguir reintentando) o
     'bloqueante' (requiere una persona).
     """
-    niveles = niveles_de(config, codex_ok, agy_ok)
+    niveles = niveles_de(config, codex_ok)
     if not reabrible(entrada, niveles):
         return None
 
@@ -181,17 +150,6 @@ def siguiente_paso(entrada, gasto, config, hoy, modelos_anthropic, ahora=None, c
             "modelo": None,
             "cuenta": None,
             "motivo": "reintento gratuito %d/%d" % (n + 1, niveles.count("libre")),
-        }
-
-    # Nivel "agy": escritor gratuito por cuota (Antigravity), antes de Codex.
-    if nivel == "agy":
-        k = niveles[: n + 1].count("agy")
-        return {
-            "estado": "pendiente",
-            "modelo": MODELO_AGY,
-            "cuenta": "agy",
-            "motivo": "escalada a Antigravity %d/%d tras %d intentos gratuitos"
-            % (k, niveles.count("agy"), niveles.count("libre")),
         }
 
     # Nivel "codex": escritor capaz por suscripción (sin créditos de API).

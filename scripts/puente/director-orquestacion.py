@@ -391,18 +391,6 @@ def codex_puede_escribir():
         return False
 
 
-def agy_puede_escribir():
-    """¿Puede Antigravity (`agy`) escribir AHORA en esta Mac? Instalado y con sesión de
-    Google iniciada (lo comprueba `escritor_agy.agy_disponible`). Cualquier duda = no;
-    nunca tumba al director."""
-    try:
-        import escritor_agy
-
-        return bool(escritor_agy.agy_disponible())
-    except Exception:
-        return False
-
-
 def correccion_de(entrada):
     """PURA. Los campos que la escalera cambió, con la forma de `progreso-correcciones.json`.
     `modelo_siguiente` va siempre (None = sin modelo clavado: lo elige el orquestador) y
@@ -524,12 +512,8 @@ def continuar_estancadas(tope=20):
         # «requiere una persona». Solo si de verdad puede escribir ahora: binario, sesión de
         # ChatGPT y cupo. Y una «bloqueante» que puso la propia escalera vuelve a subir cuando
         # aparece un peldaño que entonces no estaba.
-        # (ESC1201E) Antigravity (`agy`) es un peldaño gratuito por cuota ANTES de rendirse:
-        # hoy 10 tareas acabaron en «escalada agotada» sin probarlo. Solo si de verdad puede
-        # escribir ahora (binario + sesión de Google).
-        agy_ok = agy_puede_escribir()
         codex_ok = codex_puede_escribir()
-        niveles = niveles_de(cfg, codex_ok, agy_ok)
+        niveles = niveles_de(cfg, codex_ok)
         candidatas = [
             tid
             for tid, entrada in p.items()
@@ -546,7 +530,7 @@ def continuar_estancadas(tope=20):
         gasto_nuevo = dict(gasto)
         tocadas = []
         bloqueantes_motivos = {}
-        cuenta_por_tipo = {"libre": [], "agy": [], "codex": [], "haiku": [], "sonnet": [], "bloqueante": []}
+        cuenta_por_tipo = {"libre": [], "codex": [], "haiku": [], "sonnet": [], "bloqueante": []}
 
         for tid in ordenadas:
             entrada = p.get(tid)
@@ -556,7 +540,7 @@ def continuar_estancadas(tope=20):
                 break
 
             paso = siguiente_paso(
-                entrada, gasto_nuevo, cfg, hoy, modelos_anthropic, ahora, codex_ok=codex_ok, agy_ok=agy_ok
+                entrada, gasto_nuevo, cfg, hoy, modelos_anthropic, ahora, codex_ok=codex_ok
             )
             if paso is None:
                 continue
@@ -596,8 +580,6 @@ def continuar_estancadas(tope=20):
             partes = []
             if cuenta_por_tipo["libre"]:
                 partes.append("libre: %s" % ", ".join(cuenta_por_tipo["libre"][:3]))
-            if cuenta_por_tipo["agy"]:
-                partes.append("agy: %s" % ", ".join(cuenta_por_tipo["agy"][:3]))
             if cuenta_por_tipo["codex"]:
                 partes.append("codex: %s" % ", ".join(cuenta_por_tipo["codex"][:3]))
             if cuenta_por_tipo["haiku"]:
