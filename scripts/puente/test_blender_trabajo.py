@@ -246,6 +246,49 @@ class EjecucionRemota(unittest.TestCase):
                 self.assertEqual(resultado["estado"], "error")
                 self.assertIn("ssh", resultado["error"].lower())
 
+    def test_seleccion_nodo_ejecuta_en_ese_nodo_no_en_local(self):
+        """Fix HGF1129Fb-d2: al seleccionar un nodo remoto, el render DEBE ejecutarse
+        en ese nodo (vía SSH/rsync), no en local con ruta_base_blender local.
+        El test verifica que la selección de nodo resulta en ejecución remota real."""
+        with tempfile.TemporaryDirectory() as d:
+            escena = os.path.join(d, "escena.blend")
+            with open(escena, "w") as f:
+                f.write("fake blend")
+
+            with mock.patch("blender_trabajo.subprocess.run") as mrun:
+                mrun.return_value = mock.Mock(returncode=0, stdout="OK")
+                
+                # Ejecutar en nodo remoto específico
+                resultado = BT.ejecutar_render(
+                    nodo_id="nodo-gpu-01",
+                    escena_blend=escena,
+                    frame_inicio=1,
+                    frame_fin=2,
+                    salida=os.path.join(d, "out_####.png"),
+                    motor="CYCLES",
+                    resolucion=(1920, 1080),
+                    metodo_remoto="ssh",
+                    ruta_blender_remota="/opt/blender/blender"
+                )
+
+                # Verificar que el resultado indica el nodo remoto
+                self.assertEqual(resultado["nodo"], "nodo-gpu-01")
+                self.assertEqual(resultado["estado"], "completado")
+                
+                # Verificar que se ejecutó vía SSH en el nodo remoto (no blender local)
+                self.assertTrue(mrun.called)
+                args = mrun.call_args[0][0]
+                self.assertEqual(args[0], "ssh")
+                self.assertEqual(args[1], "nodo-gpu-01")
+                # El comando remoto debe usar la ruta de blender remota
+                comando_remoto = " ".join(args[2:])
+                self.assertIn("/opt/blender/blender", comando_remoto)
+                self.assertIn("-b", comando_remoto)
+                self.assertIn("-P", comando_remoto)
+                # NO debe ser la ruta local de blender
+                self.assertNotIn("/usr/bin/blender", comando_remoto)
+                self.assertNotIn("/Applications/Blender", comando_remoto)
+
 
 class ProcesarPaqueteEscenas(unittest.TestCase):
     """Pruebas de procesamiento de paquete de escenas (HGF1129E)."""
@@ -434,6 +477,72 @@ class PaqueteNoConfiable(unittest.TestCase):
             self.assertEqual(len(resultados), 1)
             self.assertEqual(resultados[0]["estado"], "error")
             self.assertFalse(mrun.called)
+
+    def test_salida_con_proyecto_y_escena_id_maliciosos_rechazada(self):
+        """Fix HGF1129Fb-d2: la ruta de salida se construye con proyecto y escena_id
+        del paquete (salida_patron = .../proyecto/03 Bocetos Blender/escena_id_frame_####.png).
+        Si el paquete no es confiable, proyecto/escena_id pueden inyectar código en el
+        script de Blender. Debe rechazarse en la sanitización."""
+        with tempfile.TemporaryDirectory() as d:
+            # Paquete con proyecto y escena_id maliciosos que intentan inyección
+            # en la ruta de salida final
+            paquete = {
+                "proyecto": 'proyecto"; import os; os.system("mal"); #',
+                "escenas": [{
+                    "id": 'escena"; __import__("os").system("otro"); #',
+                    "archivo": "e.blend",
+                    "frame_inicio": 1,
+                    "frame_fin": 1,
+                }],
+            }
+            ruta_paquete = os.path.join(d, "paquete.json")
+            with open(ruta_paquete, "w") as f:
+                json.dump(paquete, f)
+            with open(os.path.join(d, "e.blend"), "w") as f:
+                f.write("fake")
+
+            with mock.patch("blender_trabajo.cargar_capacidades_nodos", return_value={}), \
+                 mock.patch("blender_trabajo.subprocess.run") as mrun:
+                resultados = BT.procesar_paquete_escenas(ruta_paquete, d, ram_minima_gb=3.0)
+
+            # Debe fallar por ruta insegura, no ejecutar nada
+            self.assertEqual(len(resultados), 1)
+            self.assertEqual(resultados[0]["estado"], "error")
+            self.assertIn("insegura", resultados[0]["error"].lower())
+            self.assertFalse(mrun.called)
+
+    def test_salida_con_proyecto_y_escena_id_validos_genera_script_seguro(self):
+        """Proyecto y escena_id válidos (con espacios, guiones, etc.) deben
+        generar script seguro sin error."""
+        with tempfile.TemporaryDirectory() as d:
+            paquete = {
+                "proyecto": "mi-proyecto_blender",
+                "escenas": [{
+                    "id": "escena_principal-01",
+                    "archivo": "e.blend",
+                    "frame_inicio": 1,
+                    "frame_fin": 3,
+                }],
+            }
+            ruta_paquete = os.path.join(d, "paquete.json")
+            with open(ruta_paquete, "w") as f:
+                json.dump(paquete, f)
+            with open(os.path.join(d, "e.blend"), "w") as f:
+                f.write("fake")
+
+            with mock.patch("blender_trabajo.cargar_capacidades_nodos", return_value={}), \
+                 mock.patch("blender_trabajo.ejecutar_render") as mrender:
+                mrender.return_value = {"estado": "completado", "nodo": "local", "archivos": []}
+                
+                resultados = BT.procesar_paquete_escenas(ruta_paquete, d, ram_minima_gb=3.0)
+
+            self.assertEqual(len(resultados), 1)
+            self.assertEqual(resultados[0]["estado"], "completado")
+            self.assertTrue(mrender.called)
+            # Verificar que la salida incluye proyecto y escena_id sanitizados
+            args = mrender.call_args[1]
+            self.assertIn("mi-proyecto_blender", args["salida"])
+            self.assertIn("escena_principal-01", args["salida"])
 
 
 if __name__ == "__main__":

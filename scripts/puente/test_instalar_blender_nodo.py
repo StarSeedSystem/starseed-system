@@ -280,6 +280,50 @@ class RobustezRegistro(unittest.TestCase):
             self.assertEqual(registro["otro-nodo"]["cpu_nucleos"], 8)
             self.assertIn("blender", registro["nodo-nuevo"])
 
+    def test_registrar_no_reemplaza_entrada_nodo_completa(self):
+        """Fix HGF1129Fb-d2: registrar_capacidades_nodo no debe reemplazar la entrada
+        completa del nodo (borrando ram_libre_gb, cpu_nucleos, etc.), solo mergear blender."""
+        with tempfile.TemporaryDirectory() as d:
+            ruta_registro = os.path.join(d, "capacidades-nodos.json")
+            # Nodo con capacidades completas previas
+            registro_previo = {
+                "nodo-produccion": {
+                    "ram_libre_gb": 32.0,
+                    "cpu_nucleos": 16,
+                    "gpu": "nvidia-rtx-4090",
+                    "so": "linux",
+                    "blender": {"version": "4.0.0", "ruta": "/usr/bin/blender", "motores": ["CYCLES"]},
+                    "ultima_actualizacion": "2026-11-20T10:00:00",
+                    "etiquetas": ["render", "gpu"]
+                }
+            }
+            with open(ruta_registro, "w", encoding="utf-8") as f:
+                json.dump(registro_previo, f)
+
+            # Actualizar solo blender (simula re-instalación o actualización)
+            IBN.registrar_capacidades_nodo(
+                nodo_id="nodo-produccion",
+                blender_info={"version": "5.2.3", "ruta": "/opt/blender/blender", "motores": ["EEVEE", "CYCLES", "WORKBENCH"]},
+                ruta_registro=ruta_registro
+            )
+
+            with open(ruta_registro, "r", encoding="utf-8") as f:
+                registro = json.load(f)
+
+            nodo = registro["nodo-produccion"]
+            # Capacidades previas DEBEN conservarse
+            self.assertEqual(nodo["ram_libre_gb"], 32.0, "ram_libre_gb no debe borrarse")
+            self.assertEqual(nodo["cpu_nucleos"], 16, "cpu_nucleos no debe borrarse")
+            self.assertEqual(nodo["gpu"], "nvidia-rtx-4090", "gpu no debe borrarse")
+            self.assertEqual(nodo["so"], "linux", "so no debe borrarse")
+            self.assertEqual(nodo["etiquetas"], ["render", "gpu"], "etiquetas no debe borrarse")
+            # Blender DEBE actualizarse
+            self.assertEqual(nodo["blender"]["version"], "5.2.3")
+            self.assertEqual(nodo["blender"]["ruta"], "/opt/blender/blender")
+            self.assertEqual(set(nodo["blender"]["motores"]), {"EEVEE", "CYCLES", "WORKBENCH"})
+            # Timestamp debe actualizarse
+            self.assertNotEqual(nodo["ultima_actualizacion"], "2026-11-20T10:00:00")
+
 
 if __name__ == "__main__":
     unittest.main()
