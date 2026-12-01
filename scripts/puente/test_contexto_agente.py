@@ -291,7 +291,7 @@ class ProduccionHiggsfield(unittest.TestCase):
 
     def test_los_tres_roles_ven_saldo_gasto_paquetes_y_modelos(self):
         for rol in ("director-audiovisual", "disenador", "sintesis-produccion"):
-            t = construir(rol, produccion=self.PRODUCCION, hoy="2026-11-21")["texto"]
+            t = construir(rol, produccion=self.PRODUCCION, hoy="2026-11-25")["texto"]
             self.assertIn("## Producción con Higgsfield", t, rol)
             self.assertIn("Cuenta de producción @maggasukha", t, rol)
             self.assertIn("1000 créditos al mes", t, rol)
