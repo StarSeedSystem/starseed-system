@@ -24,12 +24,14 @@ import {
     Scissors, ClipboardPaste, CopyPlus, Layers, Plus, MessageSquare, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Desktop, DesktopIcon, DesktopSortMode, DesktopIconSize, TileMode } from "./desktop-store";
+import type {
+    Desktop, DesktopIcon, DesktopSortMode, DesktopIconSize, DesktopIconForm, TileMode,
+} from "./desktop-store";
 import {
     addIcon, createNoteIcon, sortIcons, autoArrangeIcons, setSnap, updateIcon,
     duplicateIcon, removeIcon, moveIconToFolder, setDesktopView, DEFAULT_DESKTOP_VIEW,
     moveIconToPage, desktopPageCount, iconPage, addDesktopPage, removeDesktopPage,
-    MAX_DESKTOP_PAGES,
+    MAX_DESKTOP_PAGES, setIconForm, setAllIconForm, formaDeElemento,
 } from "./desktop-store";
 import { useDesktopClipboard, copyIcon, cutIcon, pasteClipboard } from "./desktop-clipboard";
 import { canEditIcon } from "./desktop-open";
@@ -244,6 +246,15 @@ export function CanvasContextMenu({
                 <MenuItem icon={Grid3x3} label="Rejilla visible" active={view.showGrid === true} onClick={() => run(() => setDesktopView(desktop.id, { showGrid: true }))} />
                 <MenuItem icon={List} label="Rejilla oculta" active={!view.showGrid} onClick={() => run(() => setDesktopView(desktop.id, { showGrid: false }))} />
             </SubMenu>
+            <SubMenu icon={Frame} label="Forma de los elementos">
+                {(["icono", "tarjeta", "ventana"] as DesktopIconForm[]).map((forma) => (
+                    <MenuItem
+                        key={forma}
+                        label={forma.charAt(0).toUpperCase() + forma.slice(1)}
+                        onClick={() => run(() => setAllIconForm(desktop.id, forma))}
+                    />
+                ))}
+            </SubMenu>
             <MenuItem icon={Magnet} label="Rejilla magnética" active={snap} onClick={() => run(() => setSnap(!snap))} />
             <MenuItem
                 icon={PictureInPicture2}
@@ -350,6 +361,18 @@ export function IconContextMenu({
                     onClick={() => run(() => updateIcon(desktop.id, icon.id, { viewMode: icon.viewMode === "preview" ? "icon" : "preview" }))}
                 />
             )}
+
+            <MenuDivider />
+            <SubMenu icon={Frame} label="Forma">
+                {(["icono", "tarjeta", "ventana"] as DesktopIconForm[]).map((forma) => (
+                    <MenuItem
+                        key={forma}
+                        label={forma.charAt(0).toUpperCase() + forma.slice(1)}
+                        active={formaDeElemento(icon) === forma}
+                        onClick={() => run(() => setIconForm(desktop.id, icon.id, forma))}
+                    />
+                ))}
+            </SubMenu>
 
             <MenuDivider />
             <MenuLabel>Tamaño</MenuLabel>

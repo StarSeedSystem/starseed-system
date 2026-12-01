@@ -17,7 +17,7 @@ import {
     Box, FileCode2, File as FileIcon, Link2, Settings2, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { DesktopIcon, DesktopIconSize } from "./desktop-store";
+import { formaDeElemento, type DesktopIcon, type DesktopIconSize } from "./desktop-store";
 import { getApp } from "@/components/dashboard/apps/app-catalog";
 import { DesktopWidgetHost, widgetAccent } from "./desktop-widget-host";
 import { DesktopWidgetConfigPanel } from "./desktop-widget-config-panel";
@@ -137,9 +137,11 @@ export function DesktopIconTile({
     const { iconUrl, Lucide, accent } = resolveIconVisual(icon);
     const px = compact ? ICON_TILE_PX.sm : ICON_TILE_PX[icon.size];
     const labelW = compact ? ICON_LABEL_W.sm : ICON_LABEL_W[icon.size];
+    const forma = formaDeElemento(icon);
+    const showImg = Boolean(iconUrl) && !imgFailed;
 
     // ── Preview vivo: widget real en miniatura ──
-    if (!compact && icon.kind === "widget" && icon.viewMode === "preview" && icon.refId) {
+    if (!compact && icon.kind === "widget" && (forma === "tarjeta" || forma === "ventana") && icon.refId) {
         const dims = icon.widgetSpan
             ? { w: icon.widgetSpan.cols * SPAN_CELL_PX, h: icon.widgetSpan.rows * SPAN_CELL_PX }
             : PREVIEW_PX[icon.size];
@@ -167,6 +169,16 @@ export function DesktopIconTile({
                         className="pointer-events-none absolute inset-x-3 top-0 h-px opacity-70"
                         style={{ background: `linear-gradient(90deg, transparent, ${tint}, transparent)` }}
                     />
+                    {forma === "ventana" && (
+                        <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-1.5 border-b border-white/12 bg-black/55 px-2 py-1 backdrop-blur">
+                            <Lucide className="size-3 shrink-0 text-white" />
+                            <span className="truncate text-[10px] font-bold text-white/90">{icon.name}</span>
+                            <span className="ml-auto flex shrink-0 items-center gap-1" aria-hidden>
+                                <i className="size-1.5 rounded-full bg-white/35" />
+                                <i className="size-1.5 rounded-full bg-white/25" />
+                            </span>
+                        </div>
+                    )}
                     <DesktopWidgetHost type={icon.refId} instanceId={`prev-${icon.id}`} interactive={false} />
                     {/* Engranaje: hover en ratón, siempre visible en táctil (touch:opacity-100) */}
                     {desktopId && (
@@ -182,7 +194,7 @@ export function DesktopIconTile({
                             onPointerLeave={() => { if (gearTimer.current) clearTimeout(gearTimer.current); }}
                             title="Configurar widget"
                             aria-label={`Configurar ${icon.name}`}
-                            className="absolute right-1.5 top-1.5 z-20 grid size-6 place-items-center rounded-full border border-white/20 bg-black/60 text-white/80 opacity-0 backdrop-blur transition-opacity hover:bg-black/80 hover:text-white group-hover/widget:opacity-100 cursor-pointer sm:opacity-0"
+                            className={cn("absolute right-1.5 z-20 grid size-6 place-items-center rounded-full border border-white/20 bg-black/60 text-white/80 opacity-0 backdrop-blur transition-opacity hover:bg-black/80 hover:text-white group-hover/widget:opacity-100 cursor-pointer sm:opacity-0", forma === "ventana" ? "top-8" : "top-1.5")}
                         >
                             <Settings2 className="size-3.5" />
                         </button>
@@ -207,18 +219,78 @@ export function DesktopIconTile({
     // Ahora la tarjeta grande muestra la miniatura REAL de CUALQUIER tipo:
     // vídeo (primer fotograma), pdf (primera página), audio (onda/portada),
     // código/texto/markdown (fragmento renderizado).
-    if (!compact && icon.kind === "file" && icon.viewMode === "preview" && hasRichThumb(icon)) {
+    if (!compact && icon.kind === "file" && (forma === "tarjeta" || forma === "ventana") && hasRichThumb(icon)) {
         const dims = PREVIEW_PX[icon.size];
         return (
             <div className="flex flex-col items-center" style={{ width: dims.w }}>
                 <div
                     style={{ width: dims.w, height: dims.h }}
                     className={cn(
-                        "overflow-hidden rounded-2xl border bg-black/35 shadow-xl transition-all duration-200",
+                        "relative overflow-hidden rounded-2xl border bg-black/35 shadow-xl transition-all duration-200",
                         selected ? "border-sky-300/70 ring-2 ring-sky-300/50" : "border-white/12 hover:border-white/25",
                     )}
                 >
+                    {forma === "ventana" && (
+                        <div className="absolute inset-x-0 top-0 z-10 flex items-center gap-1.5 border-b border-white/12 bg-black/55 px-2 py-1 backdrop-blur">
+                            <Lucide className="size-3 shrink-0 text-white" />
+                            <span className="truncate text-[10px] font-bold text-white/90">{icon.name}</span>
+                            <span className="ml-auto flex shrink-0 items-center gap-1" aria-hidden>
+                                <i className="size-1.5 rounded-full bg-white/35" />
+                                <i className="size-1.5 rounded-full bg-white/25" />
+                            </span>
+                        </div>
+                    )}
                     <FileThumb icon={icon} rich />
+                </div>
+                <IconLabel icon={icon} selected={selected} renaming={renaming} onRenameCommit={onRenameCommit} onRenameCancel={onRenameCancel} />
+            </div>
+        );
+    }
+
+    // ── Tarjeta / ventana genérica: cualquier elemento con su forma elegida ──
+    if (!compact && (forma === "tarjeta" || forma === "ventana")) {
+        const dims = PREVIEW_PX[icon.size];
+        const tipoTexto =
+            icon.kind === "app" ? "App"
+                : icon.kind === "widget" ? "Widget"
+                    : icon.kind === "folder" ? "Carpeta"
+                        : icon.kind === "link" ? "Navegador"
+                            : "Archivo";
+        return (
+            <div className="flex flex-col items-center" style={{ width: dims.w }}>
+                <div
+                    style={{ width: dims.w, height: dims.h }}
+                    className={cn(
+                        "relative overflow-hidden rounded-2xl border bg-black/35 shadow-xl transition-all duration-200",
+                        selected ? "border-sky-300/70 ring-2 ring-sky-300/50" : "border-white/12 hover:border-white/25",
+                    )}
+                >
+                    <span
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0"
+                        style={{ background: `radial-gradient(circle at 30% 20%, color-mix(in srgb, ${accent} 32%, transparent), transparent 70%)` }}
+                    />
+                    {forma === "ventana" && (
+                        <div className="relative z-10 flex items-center gap-1.5 border-b border-white/12 bg-black/55 px-2 py-1 backdrop-blur">
+                            <Lucide className="size-3 shrink-0 text-white" />
+                            <span className="truncate text-[10px] font-bold text-white/90">{icon.name}</span>
+                            <span className="ml-auto flex shrink-0 items-center gap-1" aria-hidden>
+                                <i className="size-1.5 rounded-full bg-white/35" />
+                                <i className="size-1.5 rounded-full bg-white/25" />
+                            </span>
+                        </div>
+                    )}
+                    <div className="relative grid h-full place-items-center gap-2 p-4 text-center">
+                        {showImg ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={iconUrl} alt="" draggable={false} className="max-h-[52%] max-w-[52%] object-contain" />
+                        ) : (
+                            <Lucide className="text-white drop-shadow" style={{ width: dims.h * 0.3, height: dims.h * 0.3 }} strokeWidth={1.7} />
+                        )}
+                        <span className="rounded-full border border-white/15 bg-black/40 px-2 py-0.5 text-[9px] font-black uppercase tracking-[0.14em] text-white/80">
+                            {tipoTexto}
+                        </span>
+                    </div>
                 </div>
                 <IconLabel icon={icon} selected={selected} renaming={renaming} onRenameCommit={onRenameCommit} onRenameCancel={onRenameCancel} />
             </div>
@@ -228,7 +300,6 @@ export function DesktopIconTile({
     // ── Tile clásico: placa squircle de cristal ──
     // Los ARCHIVOS con miniatura real la enseñan aquí también (H-4): la placa
     // deja de ser un icono genérico y pasa a ser una ventana a su contenido.
-    const showImg = Boolean(iconUrl) && !imgFailed;
     const useFileThumb = icon.kind === "file" && !showImg && hasRichThumb(icon);
     return (
         <div className="flex flex-col items-center" style={{ width: labelW }}>

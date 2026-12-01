@@ -18,11 +18,15 @@ import { useSyncExternalStore, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { mergeUserPrefs } from "@/lib/sync/user-prefs";
 import { geometriaVentana } from "@/lib/design/composicion";
+import { getApp } from "@/components/dashboard/apps/app-catalog";
+import { WIDGET_MANIFEST } from "@/components/dashboard/widget-manifest";
 
 // ── Tipos del modelo ─────────────────────────────────────────────
 export type DesktopIconKind = "app" | "file" | "folder" | "widget" | "link";
 export type DesktopIconSize = "sm" | "md" | "lg";
 export type DesktopIconViewMode = "icon" | "preview";
+/** Forma visible de un elemento: icono, tarjeta (preview) o ventana. */
+export type DesktopIconForm = "icono" | "tarjeta" | "ventana";
 
 /**
  * Apariencia personalizable de un widget (icono en vista previa viva o
@@ -62,6 +66,8 @@ export interface DesktopIcon {
     y: number;
     size: DesktopIconSize;
     viewMode: DesktopIconViewMode;
+    /** Forma editable del elemento (v1.5, opcional): icono · tarjeta · ventana. */
+    form?: DesktopIconForm;
     accent?: string;
     /** Pista de ContentKind para 'file' (image, video, pdf…). */
     fileKind?: string;
@@ -316,11 +322,59 @@ function normalizeWidgetSpan(raw: unknown): DesktopWidgetSpan | undefined {
     return { cols: Math.round(cols) as 1 | 2 | 3 | 4, rows: Math.round(rows) as 1 | 2 | 3 | 4 };
 }
 
+function esTipoElemento(v: unknown): v is DesktopIconKind {
+    return v === "app" || v === "file" || v === "folder" || v === "widget" || v === "link";
+}
+
+/**
+ * Migración de lo ya guardado (regla StarSeed: toda mejora migra lo antiguo).
+ * Versiones anteriores guardaban casi todo como `kind: "app"`; aquí se
+ * reconstruye el tipo REAL a partir de las pistas que el elemento conserva:
+ * hijos → carpeta · huella/apariencia de widget → widget · fileKind/texto/
+ * miniatura → archivo · URL web sin app del catálogo → enlace (navegador).
+ * Una app real (refId del catálogo) nunca se toca. Puro y defensivo.
+ */
+export function inferirTipoElemento(raw: Record<string, unknown>): DesktopIconKind | null {
+    const explicito = raw.kind ?? raw.type;
+    const declarado = esTipoElemento(explicito) ? explicito : null;
+    const refId = typeof raw.refId === "string" ? raw.refId : "";
+    const url = typeof raw.url === "string" ? raw.url : "";
+    if (Array.isArray(raw.children)) return "folder";
+    if (raw.widgetSpan !== undefined || raw.appearance !== undefined) return "widget";
+    if (typeof raw.fileKind === "string" || raw.text !== undefined || raw.thumbUrl !== undefined) return "file";
+    if (refId && Object.prototype.hasOwnProperty.call(WIDGET_MANIFEST, refId)) return "widget";
+    if (refId && getApp(refId)) return "app";
+    if (/^https?:\/\//i.test(url)) return "link";
+    return declarado;
+}
+
+/** Forma efectiva de un elemento (retrocompatible: sin `form`, se deduce). */
+export function formaDeElemento(icon: Pick<DesktopIcon, "form" | "viewMode">): DesktopIconForm {
+    if (icon.form === "icono" || icon.form === "tarjeta" || icon.form === "ventana") return icon.form;
+    return icon.viewMode === "preview" ? "tarjeta" : "icono";
+}
+
+/** Cambios que guarda cada forma; `ventana` conserva la vista interior. */
+export function cambiosDeForma(
+    icon: Pick<DesktopIcon, "viewMode">,
+    forma: DesktopIconForm,
+): Partial<DesktopIcon> {
+    if (forma === "tarjeta") return { form: "tarjeta", viewMode: "preview" };
+    if (forma === "icono") return { form: "icono", viewMode: "icon" };
+    return { form: "ventana", viewMode: icon.viewMode };
+}
+
 function normalizeIcon(raw: unknown, depth = 0): DesktopIcon | null {
     if (!raw || typeof raw !== "object") return null;
     const r = raw as Record<string, unknown>;
-    const kind = r.kind;
-    if (kind !== "app" && kind !== "file" && kind !== "folder" && kind !== "widget" && kind !== "link") return null;
+    const kind = inferirTipoElemento(r);
+    if (!kind) return null;
+    const form: DesktopIconForm | undefined =
+        r.form === "icono" || r.form === "tarjeta" || r.form === "ventana" ? r.form : undefined;
+    const viewMode: DesktopIconViewMode =
+        form === "tarjeta" ? "preview"
+            : form === "icono" ? "icon"
+                : r.viewMode === "preview" ? "preview" : "icon";
     const icon: DesktopIcon = {
         id: str(r.id, newId("icon")),
         kind,
@@ -331,7 +385,8 @@ function normalizeIcon(raw: unknown, depth = 0): DesktopIcon | null {
         x: Math.min(0.98, Math.max(0, num(r.x, 0.05))),
         y: Math.min(0.98, Math.max(0, num(r.y, 0.05))),
         size: r.size === "sm" || r.size === "lg" ? r.size : "md",
-        viewMode: r.viewMode === "preview" ? "preview" : "icon",
+        viewMode,
+        form,
         accent: typeof r.accent === "string" ? r.accent : undefined,
         fileKind: typeof r.fileKind === "string" ? r.fileKind : undefined,
         thumbUrl: typeof r.thumbUrl === "string" ? r.thumbUrl : undefined,
@@ -777,14 +832,24 @@ export interface NewIconInput {
     text?: string;
     size?: DesktopIconSize;
     viewMode?: DesktopIconViewMode;
+    form?: DesktopIconForm;
     x?: number;
     y?: number;
     /** Página destino (H-3). Ausente → la página ACTIVA del escritorio. */
     page?: number;
 }
 
-/** Construye un DesktopIcon a partir de un input (posición ya resuelta). */
-function buildIcon(input: NewIconInput, id: string, spot: { x: number; y: number }, page: number): DesktopIcon {
+/**
+ * Construye un DesktopIcon a partir de un input (posición ya resuelta).
+ * Exportada para probar que CADA tipo conserva el suyo y su forma inicial.
+ */
+export function crearElemento(
+    input: NewIconInput,
+    id: string,
+    spot: { x: number; y: number },
+    page: number,
+): DesktopIcon {
+    const viewMode = input.viewMode ?? "icon";
     return {
         id,
         kind: input.kind,
@@ -800,7 +865,8 @@ function buildIcon(input: NewIconInput, id: string, spot: { x: number; y: number
         x: spot.x,
         y: spot.y,
         size: input.size ?? "md",
-        viewMode: input.viewMode ?? "icon",
+        viewMode,
+        form: input.form ?? (viewMode === "preview" ? "tarjeta" : "icono"),
         ...(page > 0 ? { page } : {}),
         ...(input.kind === "folder" ? { children: [] } : {}),
     };
@@ -821,7 +887,7 @@ export function addIcon(desktopId: string, input: NewIconInput, folderId?: strin
         const spot = input.x !== undefined && input.y !== undefined
             ? { x: input.x, y: input.y }
             : findFreeSpot(d, page);
-        const icon = buildIcon(input, id, spot, page);
+        const icon = crearElemento(input, id, spot, page);
         if (folderId && findIconInTree(d.icons, folderId)?.kind === "folder") {
             // Dentro de un folder la página no aplica (el folder ya vive en una).
             return { ...d, icons: insertIntoFolder(d.icons, folderId, { ...icon, page: undefined }) };
@@ -837,6 +903,24 @@ export function updateIcon(desktopId: string, iconId: string, patch: Partial<Des
         icons: mapIconTree(d.icons, (i) =>
             i.id === iconId ? { ...i, ...patch, id: i.id, kind: i.kind } : i,
         ),
+    }));
+}
+
+/** Cambia la FORMA de un elemento (icono · tarjeta · ventana) y la guarda. */
+export function setIconForm(desktopId: string, iconId: string, forma: DesktopIconForm): void {
+    mutateDesktop(desktopId, (d) => ({
+        ...d,
+        icons: mapIconTree(d.icons, (i) =>
+            i.id === iconId ? { ...i, ...cambiosDeForma(i, forma) } : i,
+        ),
+    }));
+}
+
+/** Aplica una forma a TODO el escritorio (raíz y folders, en todos los niveles). */
+export function setAllIconForm(desktopId: string, forma: DesktopIconForm): void {
+    mutateDesktop(desktopId, (d) => ({
+        ...d,
+        icons: mapIconTree(d.icons, (i) => ({ ...i, ...cambiosDeForma(i, forma) })),
     }));
 }
 
