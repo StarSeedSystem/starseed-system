@@ -12,6 +12,7 @@ import urllib.request
 from contextlib import contextmanager
 from typing import Any
 
+from canal_mensajes import _es_tecnico
 from peticiones_reglas import TIPOS, INDICACIONES
 
 CASA = os.path.expanduser("~")
@@ -329,7 +330,10 @@ def subir(metodo: str, campo: str, ruta: str, pie: str) -> dict[str, Any]:
     import uuid
     frontera = uuid.uuid4().hex
     partes = []
-    for k, v in (("chat_id", os.environ.get("TELEGRAM_SINTESIS_CHAT_ID", "")), ("caption", pie[:1000])):
+    destino_chat = os.environ.get("TELEGRAM_SINTESIS_CHAT_ID", "")
+    if _es_tecnico(pie):
+        destino_chat = os.environ.get("TELEGRAM_MANDO_CHAT_ID", "")
+    for k, v in (("chat_id", destino_chat), ("caption", pie[:1000])):
         partes.append(('--%s\r\nContent-Disposition: form-data; name="%s"\r\n\r\n%s\r\n' % (frontera, k, v)).encode())
     with open(ruta, "rb") as f:
         contenido = f.read()
@@ -339,7 +343,7 @@ def subir(metodo: str, campo: str, ruta: str, pie: str) -> dict[str, Any]:
     partes.append(("--%s--\r\n" % frontera).encode())
     token = os.environ.get("TELEGRAM_SINTESIS_BOT_TOKEN", "")
     req = urllib.request.Request("https://api.telegram.org/bot%s/%s" % (token, metodo), b"".join(partes),
-                                 {"Content-Type": "multipart/form-data; boundary=%s" % frontera})
+                                  {"Content-Type": "multipart/form-data; boundary=%s" % frontera})
     return _respuesta_http(lambda: urllib.request.urlopen(req, timeout=900))
 
 

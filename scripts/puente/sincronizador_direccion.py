@@ -38,6 +38,8 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
+from canal_mensajes import _es_tecnico
+
 AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
@@ -479,6 +481,11 @@ _RESERVADAS_LLANO = (
     ("aceptar_a_nombre_de_alex", r"\b(acepta|aceptar|concede|conceder)\b.*\bnombre de alex\b"),
     ("cerrar_apps", r"\b(cierra|cerrar)\b.*\b(apps|aplicaciones)\b"),
 )
+
+
+def _obtener_chat_mando() -> str:
+    """Obtiene el chat_id del Mando desde las variables de entorno, o vacío."""
+    return os.environ.get("TELEGRAM_MANDO_CHAT_ID", "").strip()
 
 
 def _id_tarea(texto: str) -> str:
@@ -1712,7 +1719,15 @@ def publicar_en_canal_especializado(
     tg_ok = False
     tg_det = "envío a Telegram desactivado"
     if enviar_telegram:
-        if canal_clave == "audiovisual":
+        if _es_tecnico(limpio):
+            # Contenido técnico: enviar al Mando en lugar de canales de diseño
+            tg_ok, tg_det = enviar_telegram_canal(
+                "mando", limpio, prefijo=_obtener_chat_mando() and f"[Maggasukha · Mando]" or "",
+                token=None,
+                chat_id=_obtener_chat_mando(),
+                enviar_fn=enviar_fn,
+            )
+        elif canal_clave == "audiovisual":
             # Verificar si ya existe en audiovisual.jsonl con canal="telegram-a1" y mismo texto
             ruta_av = _archivo_canal_jsonl("audiovisual", raiz=raiz)
             existentes = _leer_jsonl_canal(ruta_av, limite=100)

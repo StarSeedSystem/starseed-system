@@ -19,6 +19,7 @@ import os
 import sys
 import time
 import urllib.request
+from canal_mensajes import _es_tecnico
 
 RUTA_ENV = os.path.expanduser("~/.starseed/env")
 API_BASE = "https://api.telegram.org"
@@ -138,6 +139,14 @@ def avisos_pendientes(filas, fecha=None, ruta=RUTA_AVISOS):
     return pendientes
 
 
+def _resolver_mando(env):
+    """Lee TELEGRAM_MANDO_CHAT_ID del entorno si está disponible."""
+    mando_chat = os.environ.get("TELEGRAM_MANDO_CHAT_ID", "").strip()
+    if mando_chat:
+        return mando_chat
+    return env.get("TELEGRAM_MANDO_CHAT_ID", "")
+
+
 def _enviar_con(env, texto, boton_url, pedir, fecha=None):
     """Envía con credenciales ya resueltas; `pedir` es inyectable para las pruebas."""
     pedir = pedir or _pedir
@@ -146,6 +155,11 @@ def _enviar_con(env, texto, boton_url, pedir, fecha=None):
         return {"ok": False, "motivo": "sin token"}
     if prefijo:
         texto = prefijo + texto
+    # Ruta contenido técnico al Mando (canal general) en lugar de diseño
+    if _es_tecnico(texto):
+        mando_chat = _resolver_mando(env)
+        if mando_chat:
+            chat_id = mando_chat
     trozos = partir(texto, TOPE_TROZO)
     for trozo in trozos:
         cuerpo = {"chat_id": chat_id, "text": trozo, "disable_web_page_preview": True}
