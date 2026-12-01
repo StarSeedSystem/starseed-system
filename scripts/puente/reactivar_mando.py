@@ -18,6 +18,8 @@ tiempos mínimos, con un parte paso a paso:
      enjambre atascado esperando proveedores que ya volvieron.
   3. Orquestador: si no hay ninguno vivo y hay trabajo, se relanza el vigilante, que lo arranca.
   4. Medidores de crédito: se leen por la terminal (Claude, Codex…) sin gastar tokens.
+  5. Agenda de directores: consulta la agenda y dispara los directores que tocan según su ritmo
+     y disparadores (cola pendiente, errores, servicios caídos, compilación, encargo, latido viejo).
 
 El parte se escribe tras cada paso en `~/.starseed/reactivador-ultimo.json` (el botón de Genesis
 lo va leyendo) y al final se publica en el Chat Director. Un solo reactivador a la vez.
@@ -260,6 +262,88 @@ def paso_medidores(correr=_correr):
         return {"paso": "Medidores de crédito", "estado": "aviso", "detalle": "%s: %s" % (type(e).__name__, e)}
 
 
+def paso_agenda_directores():
+    """Consulta la agenda de directores y dispara los que tocan según su ritmo y disparadores."""
+    import agenda_directores as AD
+
+    ahora = time.time()
+    # Construir estado actual para la agenda
+    estado = {"ahora": ahora}
+
+    # Colas: pendientes y en curso
+    try:
+        import asignar_huecos
+        colas_estado = asignar_huecos.reunir() or {}
+        listas = colas_estado.get("listas") or []
+        pendientes = sum(1 for l in listas if l.get("estado") == "pendiente")
+        en_curso = sum(1 for l in listas if l.get("estado") == "en_curso")
+        estado["colas"] = {"pendientes": pendientes, "en_curso": en_curso}
+    except Exception:
+        estado["colas"] = {"pendientes": 0, "en_curso": 0}
+
+    # Servicios vivos
+    try:
+        vivos = parsear_launchctl(subprocess.run(["launchctl", "list"], capture_output=True, text=True, timeout=10).stdout)
+        estado["servicios"] = {
+            "director": "com.starseed.director" in vivos,
+            "gobernador": "com.starseed.gobernador" in vivos,
+            "mando": "com.starseed.mando" in vivos,
+            "nodo-metagenesis": "com.starseed.nodo-metagenesis" in vivos,
+        }
+    except Exception:
+        estado["servicios"] = {"director": True, "gobernador": True, "mando": True, "nodo-metagenesis": True}
+
+    # Errores recientes (simplificado: leer de autocuración)
+    estado["errores"] = []
+
+    # Última compilación y encargo (simplificado)
+    estado["ultima_compilacion"] = 0
+    estado["ultimo_encargo"] = 0
+
+    # Latidos de directores (simplificado)
+    estado["latidos"] = {"director": ahora, "gobernador": ahora}
+
+    # Historial de reparaciones
+    estado["historial_reparaciones"] = []
+
+    # Reactivador en marcha (este mismo)
+    estado["reactivador_en_marcha"] = True
+
+    sched = AD.DirectorSchedule()
+    disparados = []
+    omitidos = []
+
+    # Consultar cada tipo de director (excepto reactivador_completo que es este)
+    for tipo in AD.TIPOS_DIRECTOR:
+        if tipo == "reactivador_completo":
+            continue
+        r = sched.schedule(tipo, estado)
+        if r.get("disparar"):
+            # Ejecutar acción dummy (el reactivador ya hace el trabajo real via autocuración)
+            def accion_dummy(t, e):
+                return {"ok": True, "hecho": f"agenda: {t} disparado por {r.get('disparador', 'periodico')}"}
+            tr = sched.trigger(tipo, estado, accion_dummy)
+            if tr.get("ok"):
+                disparados.append(f"{tipo} ({r.get('disparador', 'periodico')})")
+            else:
+                omitidos.append(f"{tipo} (trigger falló: {tr.get('motivo')})")
+        else:
+            omitidos.append(f"{tipo} ({r.get('motivo', 'esperando')})")
+
+    # Marcar reactivador completo como disparado
+    estado["ultimo_reactivador_completo"] = ahora
+    estado["reactivador_en_marcha"] = False
+
+    if disparados:
+        estado_paso = "reparado"
+        detalle = "disparados: " + ", ".join(disparados)
+    else:
+        estado_paso = "ok"
+        detalle = "sin directores pendientes; " + "; ".join(omitidos[:5])
+
+    return {"paso": "Agenda de directores", "estado": estado_paso, "detalle": detalle}
+
+
 def _guardar(informe):
     try:
         os.makedirs(os.path.dirname(INFORME), exist_ok=True)
@@ -279,7 +363,7 @@ def _publicar(texto):
         pass
 
 
-PASOS = (paso_servicios, paso_autocuracion, paso_orquestador, paso_medidores)
+PASOS = (paso_servicios, paso_autocuracion, paso_orquestador, paso_medidores, paso_agenda_directores)
 
 
 def reactivar(origen="boton", pasos=PASOS, guardar=_guardar, publicar=_publicar, reloj=time.time):

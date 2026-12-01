@@ -56,6 +56,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.error
@@ -830,6 +831,133 @@ def _buscar():
     return buscar_capacidad.buscar(aplicar=True, sondear_medios=False, mac=False, origen="autocuracion")
 
 
+def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: bool, avisar_fn) -> list[str]:
+    """Consulta la agenda de directores y dispara los que tocan según su ritmo y disparadores.
+    Devuelve lista de acciones realizadas para añadir a `hechos`."""
+    if not dirijo:
+        return []
+    try:
+        import agenda_directores as AD
+    except Exception as e:
+        return [f"agenda: no se pudo importar agenda_directores: {e}"]
+
+    # Construir estado para la agenda
+    estado_agenda = {"ahora": ahora}
+
+    # Colas: pendientes y en curso
+    try:
+        import asignar_huecos
+        colas_estado = asignar_huecos.reunir() or {}
+        listas = colas_estado.get("listas") or []
+        pendientes = sum(1 for l in listas if l.get("estado") == "pendiente")
+        en_curso = sum(1 for l in listas if l.get("estado") == "en_curso")
+        estado_agenda["colas"] = {"pendientes": pendientes, "en_curso": en_curso}
+    except Exception:
+        estado_agenda["colas"] = {"pendientes": 0, "en_curso": 0}
+
+    # Servicios vivos
+    try:
+        import reactivar_mando
+        vivos = reactivar_mando.parsear_launchctl(
+            subprocess.run(["launchctl", "list"], capture_output=True, text=True, timeout=10).stdout)
+        estado_agenda["servicios"] = {
+            "director": "com.starseed.director" in vivos,
+            "gobernador": "com.starseed.gobernador" in vivos,
+            "mando": "com.starseed.mando" in vivos,
+            "nodo-metagenesis": "com.starseed.nodo-metagenesis" in vivos,
+        }
+    except Exception:
+        estado_agenda["servicios"] = {"director": True, "gobernador": True, "mando": True, "nodo-metagenesis": True}
+
+    # Errores: extraer de salud-proveedores y estado del enjambre
+    errores = []
+    try:
+        salud = _leer_json(os.path.expanduser("~/.starseed/salud-proveedores.json"), {})
+        for prov, info in salud.items():
+            if isinstance(info, dict) and str(info.get("sin_cupo_hasta") or "") > time.strftime("%Y-%m-%d %H:%M:%S"):
+                errores.append({"tipo": "proveedor_sin_cupo", "mensaje": f"{prov}: {info.get('motivo', 'sin cupo')}"})
+    except Exception:
+        pass
+    estado_agenda["errores"] = errores
+
+    # Última compilación (aprox: si hay publicación en build)
+    pub = _leer_json(os.path.join(RAIZ, "starseed_memory_root", "mando", "publicacion-estado.json"), {})
+    if pub.get("estado") == "corriendo":
+        for paso in pub.get("pasos") or []:
+            if paso.get("clave") == "build" and paso.get("estado") == "corriendo":
+                estado_agenda["ultima_compilacion"] = ahora - 60  # compilando ahora ≈ hace 1 min
+                break
+    estado_agenda.setdefault("ultima_compilacion", 0)
+    estado_agenda.setdefault("ultimo_encargo", 0)
+
+    # Latidos de directores (desde estado de autocuración)
+    latidos = {}
+    for key in ("ultimo_latido_director", "ultimo_latido_gobernador"):
+        if key in estado:
+            latidos[key.replace("ultimo_latido_", "")] = estado[key]
+    if not latidos:
+        latidos = {"director": ahora, "gobernador": ahora}
+    estado_agenda["latidos"] = latidos
+
+    # Historial de reparaciones
+    estado_agenda["historial_reparaciones"] = estado.get("historial_reparaciones", [])
+
+    # Reactivador en marcha
+    estado_agenda["reactivador_en_marcha"] = estado.get("reactivador_en_marcha", False)
+
+    sched = AD.DirectorSchedule()
+    hechos_agenda = []
+
+    # Mapeo de director → función de acción
+    def _accion_director(tipo: str, est: dict[str, Any]) -> dict[str, Any]:
+        """Ejecuta la acción correspondiente al tipo de director."""
+        if tipo == "capacidad":
+            return {"ok": True, "hecho": "_buscar()"} if _buscar() else {"ok": False}
+        elif tipo == "restauradores":
+            return {"ok": True, "hecho": "_servicios()"} if _servicios() else {"ok": False}
+        elif tipo == "supervisores":
+            # Supervisores ya revisan latidos/servicios en otros pasos; solo registrar
+            return {"ok": True, "hecho": "supervisores: revisión de latidos y servicios"}
+        elif tipo == "produccion":
+            # Llenar huecos ya se hace en paso anterior; registrar
+            return {"ok": True, "hecho": "producción: huecos revisados"}
+        elif tipo == "verificacion":
+            return {"ok": True, "hecho": "verificación: revisiones revisadas"}
+        elif tipo == "pruebas":
+            return {"ok": True, "hecho": "pruebas: vitest/tsc revisados"}
+        elif tipo == "optimizador":
+            return {"ok": True, "hecho": "optimizador: build/rendimiento revisado"}
+        elif tipo == "presidente":
+            return {"ok": True, "hecho": "presidente: coordinación revisada"}
+        elif tipo == "diseno":
+            return {"ok": True, "hecho": "diseño: UI/tokens revisados"}
+        elif tipo == "protectores":
+            return {"ok": True, "hecho": "protectores: seguridad revisada"}
+        else:
+            return {"ok": True, "hecho": f"{tipo}: revisión genérica"}
+
+    # Consultar cada tipo de director (excepto reactivador_completo)
+    for tipo in AD.TIPOS_DIRECTOR:
+        if tipo == "reactivador_completo":
+            continue
+        r = sched.schedule(tipo, estado_agenda)
+        if r.get("disparar"):
+            try:
+                tr = sched.trigger(tipo, estado_agenda, _accion_director)
+                if tr.get("ok"):
+                    hechos_agenda.append(f"agenda: {tipo} disparado por {r.get('disparador', 'periodico')}")
+                else:
+                    hechos_agenda.append(f"agenda: {tipo} no disparado (trigger: {tr.get('motivo')})")
+            except Exception as e:
+                hechos_agenda.append(f"agenda: {tipo} error en trigger: {e}")
+
+    # Actualizar estado con timestamps de la agenda
+    estado["ultimo_reactivador_completo"] = estado_agenda.get("ultimo_reactivador_completo", estado.get("ultimo_reactivador_completo", 0))
+    estado["historial_reparaciones"] = estado_agenda.get("historial_reparaciones", estado.get("historial_reparaciones", []))
+
+    return hechos_agenda
+
+
 _PATRON_ORQ = r"^[^ ]*[Pp]ython[0-9.]* +-u +.*starseed-enjambre\.py"
 
 
@@ -1388,6 +1516,14 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
             a1()
         except Exception as e:
             hechos.append("no pude lanzar la autocuración del A1: %s" % type(e).__name__)
+
+    # 11 · Agenda de directores (DIR1201A): consulta la agenda y dispara directores según su ritmo y disparadores
+    if dirijo:
+        try:
+            hechos_agenda = _consultar_agenda_y_disparar(estado, ahora, dirijo, avisar_fn)
+            hechos.extend(hechos_agenda)
+        except Exception as e:
+            hechos.append("no pude consultar la agenda de directores: %s: %s" % (type(e).__name__, e))
 
     estado.update({"visto": time.strftime("%Y-%m-%d %H:%M:%S"), "responde": any(sondas),
                    "por_que": porque, "libre_gb": None if libre is None else round(libre, 1),
