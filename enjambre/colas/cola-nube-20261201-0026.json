@@ -1,0 +1,40 @@
+{
+ "ola": "nube-20261201",
+ "tareas": [
+  {
+   "ola": "CAP1119",
+   "titulo": "Conectar servidor MCP brave-search (parte 2 de 2)",
+   "archivos": [
+    ".agent/skills/mcp-brave-search/"
+   ],
+   "depende": [],
+   "medio": "nube",
+   "t_reasignada": 1795559240.121297,
+   "t": "2026-11-24 16:29:19",
+   "por": "supervision-1107",
+   "antes": {
+    "estado": "reasignada",
+    "t": "2026-11-24 02:37:49"
+   },
+   "id": "CAP-mcp-brave-search-conectar-d2b",
+   "prompt": "Configurar y probar conexión MCP brave-search para uso en tareas.\n\n## PARTE 2 DE 2 (la dirección dividió CAP-mcp-brave-search-conectar: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: .agent/skills/mcp-brave-search/. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nSUP1124 (supervisión): imposible tal como está: su carpeta (.agent/skills/mcp-brave-search/) la ignora .gitignore (.agent/) y la nube volvía «sin_cambios»; la parte 1 (mcp_director.py) ya está en main (991401763). El generador se arregla en SUP1124F.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol",
+   "dependencias_ya_en_main": [
+    "CAP-mcp-brave-search-conectar-d1"
+   ]
+  },
+  {
+   "id": "MGP1130-A67079b",
+   "ola": "MetaGenesis · que lo integrado llegue a producción",
+   "titulo": "Puerta de publicación en rojo: pruebas del puente en rojo",
+   "archivos": [
+    "scripts/puente/test_huerfanas_criticas.py"
+   ],
+   "depende": [],
+   "sha_rojo": "2bf13b9d2465",
+   "prompt": "NOTA DE METAGENESIS (2026-11-30 20:10): la autopublicación lleva más de 60 min frenada en 2bf13b9d por «pruebas del puente en rojo» y ningún commit nuevo lo ha arreglado. Esta es la salida de la puerta (recortada):\n```\n.....................................................................................................................\n======================================================================\nFAIL: test_procesa_multiple_huerfanas (test_huerfanas_criticas.TestProcesarHuerfanas.test_procesa_multiple_huerfanas)\nProcesa varias tareas huérfanas a la vez.\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/alex/.starseed/produccion/arbol-pruebas/scripts/puente/test_huerfanas_criticas.py\", line 201, in test_procesa_multiple_huerfanas\n    self.assertEqual(resultados[\"total_huerfanas\"], 2)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 3 != 2\n\n======================================================================\nFAIL: test_tarea_reciente_no_es_huérfana (test_huerfanas_criticas.TestTareasHuérfanas.test_tarea_reciente_no_es_huérfana)\nUna tarea de hoy no es huérfana.\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/Users/alex/.starseed/produccion/arbol-pruebas/scripts/puente/test_huerfanas_criticas.py\", line 94, in test_tarea_reciente_no_es_huérfana\n    self.assertEqual(len(huérfanas), 0)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^\nAssertionError: 1 != 0\n\n----------------------------------------------------------------------\nRan 7692 tests in 909.002s\n\nFAILED (failures=2, skipped=11, expected failures=4)\n<sys>:0: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 57066)>\n<sys>:0: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=0, laddr=('127.0.0.1', 57077)>\n<sys>:0: ResourceWarning: unclosed <socket.socket fd=7, family=2, type=1, proto=0, laddr=('127.0.0.1', 57081)>\n\n```\nArregla la CAUSA en estos archivos: el código si la prueba describe bien lo que debe pasar, o la prueba si quedó desfasada respecto a un cambio intencionado (dilo en el mensaje del commit). No toques autopublicar.py, produccion_puertas.py ni el escáner de secretos; no relajes ni borres una prueba para que pase; nada de claves en el código. Comprueba con: `python3 -m unittest scripts/puente/test_huerfanas_criticas.py`.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46559390352`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: Auto-merging scripts/puente/test_huerfanas_criticas.py\nCONFLICT (content): Merge conflict in scripts/puente/test_huerfanas_criticas.py\nerror: could not apply 5274f47ba6... salvavidas · MGP1130-A67079: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46559390352:refs/remotes/origin/nube/46559390352\"` y `git cherry-pick --no-commit 5274f47ba61a a1b417e4b0cc`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/test_contexto_agente.py, scripts/puente/test_huerfanas_criticas.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46559390352"
+  }
+ ]
+}
