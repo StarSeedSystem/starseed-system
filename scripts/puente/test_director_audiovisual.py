@@ -1,4 +1,5 @@
-"""DAV1201A: talleres multiagente por caso × etapa, con agentes especializados y sin duplicar pedidos ya cubiertos."""
+"""DAV1201A/DAV1201C: talleres multiagente, paso VER opcional y bocetos de storyboard."""
+import datetime
 import json
 import os
 import tempfile
@@ -6,6 +7,7 @@ import unittest
 from unittest import mock
 
 import director_audiovisual as D
+import bocetos_storyboard as B
 
 
 class Talleres(unittest.TestCase):
@@ -130,3 +132,100 @@ class Contexto01Dic(unittest.TestCase):
         self.assertEqual(rot["medias"]["nim/moonshotai/kimi-k3"], 85.0)
         self.assertEqual(rot["medias"]["otro-modelo"], 88)
         self.assertEqual(rot["creatividad"]["nim/moonshotai/kimi-k3"]["n"], 1)
+
+
+class DAV1201C_VER_y_Bocetos(unittest.TestCase):
+    """Pruebas para DAV1201C: paso VER opcional y bocetos de storyboard sin red ni Blender real."""
+
+    def test_paso_ver_en_pasos_con_ver(self):
+        # VER solo se añade en etapa 02 (Storyboard) cuando está aprobado
+        self.assertEqual(D.pasos_con_ver("00 Ficha y plan"), ["INV", "VAR", "CRI", "FIN"])
+        self.assertEqual(D.pasos_con_ver("01 Guion"), ["INV", "VAR", "CRI", "FIN", "CRI2", "FIN2"])
+        self.assertEqual(D.pasos_con_ver("02 Storyboard"), ["INV", "VAR", "CRI", "FIN", "CRI2", "FIN2"])
+        self.assertEqual(D.pasos_con_ver("02 Storyboard", aprobado_storyboard=True),
+                         ["INV", "VAR", "CRI", "FIN", "CRI2", "FIN2", "VER"])
+
+    def test_nombre_paso_ver(self):
+        self.assertEqual(D.NOMBRE_PASO["VER"], "Verificación de dirección")
+
+    def test_puede_ver_antes_de_05_12_false(self):
+        with mock.patch.object(D, "CLAUDE_VER_DESDE", datetime.date(2026, 12, 5)):
+            self.assertFalse(D.puede_ver(datetime.date(2026, 12, 4)))
+            self.assertTrue(D.puede_ver(datetime.date(2026, 12, 5)))
+
+    def test_puede_ver_sin_limites_claude_false(self):
+        with mock.patch.object(D, "CLAUDE_VER_DESDE", datetime.date(2026, 12, 5)):
+            with mock.patch.object(D, "limites_claude_permite_ver", lambda: False):
+                self.assertFalse(D.puede_ver(datetime.date(2026, 12, 10)))
+
+    def test_prompt_ver_incluye_verificacion(self):
+        with tempfile.TemporaryDirectory() as d:
+            ruta = os.path.join(d, D.salida("PRD1201", 4, "02 Storyboard", "FIN2"))
+            os.makedirs(os.path.dirname(ruta), exist_ok=True)
+            json.dump({"propuestas": [{"titulo": "Storyboard final", "cuerpo": "escena 1…"}]}, open(ruta, "w"))
+            ruta2 = os.path.join(d, D.salida("PRD1201", 4, "02 Storyboard", "CRI2"))
+            os.makedirs(os.path.dirname(ruta2), exist_ok=True)
+            json.dump({"propuestas": [{"titulo": "Crítica 2", "cuerpo": "notas…"}]}, open(ruta2, "w"))
+            with mock.patch.object(D, "REPO", d):
+                p = D.prompt(D.PLAN_PRD1201, 4, "Proyecto", "02 Storyboard", "VER", "nb", {})
+        self.assertIn("VERIFICA como director", p)
+        self.assertIn("Verificación de dirección", p)
+        self.assertIn("APROBADA / CON OBSERVACIONES / REQUIERE CAMBIOS", p)
+        self.assertIn("NO rehagas la etapa", p)
+
+    def test_documento_incluye_ver_si_existe(self):
+        with tempfile.TemporaryDirectory() as d:
+            for paso in ["INV", "VAR", "CRI", "FIN", "CRI2", "FIN2", "VER"]:
+                ruta = os.path.join(d, D.salida("PRD1201", 4, "02 Storyboard", paso))
+                os.makedirs(os.path.dirname(ruta), exist_ok=True)
+                json.dump({"propuestas": [{"titulo": paso, "cuerpo": "contenido"}]}, open(ruta, "w"))
+            with mock.patch.object(D, "REPO", d):
+                md = D.documento(D.PLAN_PRD1201, 4, "Proyecto", "02 Storyboard", True)
+        self.assertIn("## Verificación de dirección", md)
+        self.assertIn("contenido", md)
+
+    # --- bocetos_storyboard ---
+
+    def test_aprobado_detecta_sí(self):
+        self.assertTrue(B.aprobado("#4 sí"))
+        self.assertTrue(B.aprobado("apruebo el storyboard #4"))
+        self.assertTrue(B.aprobado("storyboard #4 aprobado"))
+        self.assertFalse(B.aprobado("no me gusta"))
+        self.assertFalse(B.aprobado("#4 cambios: ..."))
+
+    def test_fotogramas_por_escena(self):
+        self.assertEqual(B.fotogramas_por_escena(1), 4)
+        self.assertEqual(B.fotogramas_por_escena(3), 4)
+        self.assertEqual(B.fotogramas_por_escena(4), 6)
+        self.assertEqual(B.fotogramas_por_escena(6), 6)
+        self.assertEqual(B.fotogramas_por_escena(7), 8)
+        self.assertEqual(B.fotogramas_por_escena(10), 8)
+
+    def test_parsear_storyboard_tabla_markdown(self):
+        md = """| Nº | Duración | Encuadre | Movimiento | Descripción | Prompt Blender |
+|---|---|---|---|---|---|
+| 1 | 5s | Plano general | Estática | Amanecer en la biblioteca | library dawn |
+| 2 | 3s | Primer plano | Zoom | Manos sobre el cristal | crystal hands |"""
+        escenas = B.parsear_storyboard(md)
+        self.assertEqual(len(escenas), 2)
+        self.assertEqual(escenas[0].numero, 1)
+        self.assertEqual(escenas[0].prompt_blender, "library dawn")
+        self.assertEqual(escenas[1].numero, 2)
+        self.assertEqual(escenas[1].descripcion, "Manos sobre el cristal")
+
+    def test_generar_con_hyperframes_sin_blender_real(self):
+        with tempfile.TemporaryDirectory() as d:
+            escenas = [B.EscenaStoryboard(1, "5s", "PG", "Estática", "Escena 1", "prompt 1")]
+            res = B.generar_con_hyperframes(escenas, d, 4)
+            self.assertTrue(res["ok"])
+            self.assertEqual(res["motor"], "hyperframes")
+            self.assertEqual(len(res["archivos"]), 4)
+            for f in res["archivos"]:
+                self.assertTrue(f.endswith(".svg"))
+                self.assertTrue(os.path.exists(f))
+
+    def test_usar_higgsfield_solo_con_aprobación_explícita(self):
+        self.assertFalse(B.usar_higgsfield("#4 sí"))
+        self.assertFalse(B.usar_higgsfield("apruebo storyboard #4"))
+        self.assertTrue(B.usar_higgsfield("apruebo y usa higgsfield"))
+        self.assertTrue(B.usar_higgsfield("aprobado con higgsfield"))

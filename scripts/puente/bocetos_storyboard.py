@@ -247,7 +247,7 @@ def entregar_bocetos(
                 drive_archivos.append(f)
 
     return {
-        "drive": f"04 Bocetos Blender → {drive_dest}",
+        "drive": {"04 Bocetos Blender": drive_dest, "archivos": drive_archivos},
         "maggabox": f"{mb_dest} (incluye {os.path.basename(blend_path)})",
     }
 
