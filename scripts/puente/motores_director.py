@@ -79,7 +79,7 @@ ORDEN_MOTORES_PRESIDENTE = (
 )
 #: GEM1118A · Antigravity CLI (`agy`) con la cuenta de Google de Alex: cuota de Antigravity,
 #: sin clave de API ni plan de Claude. El modelo de plan es para mensajes largos o de plan.
-MODELO_AGY = "gemini-3.8-flash-medium"
+MODELO_AGY = "gemini-4-neon-medium"  # 01-12: Antigravity retiró gemini-3.8-flash
 MODELO_AGY_PLAN = "gemini-4-neon-medium"
 
 _CLAVES_PROHIBIDAS = ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")

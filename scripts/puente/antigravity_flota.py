@@ -103,7 +103,7 @@ TABLA_PAPELES: tuple[PapelModelo, ...] = (
     ),
     PapelModelo(
         papel="escritores_enjambre",
-        modelo_principal="gemini-3.8-flash-medium",
+        modelo_principal="gemini-4-carbon-medium",
         alternativa_agy=None,
         alternativas_fuera_agy=["nim/kimi-k3", "nim/deepseek-v4-flash", "xkiro/qwen3-coder-plus"],
         descripcion="Escritores del enjambre; tras 2 fallos → claude-sonnet-5-5-medium",
@@ -117,7 +117,7 @@ TABLA_PAPELES: tuple[PapelModelo, ...] = (
     ),
     PapelModelo(
         papel="tareas_mecanicas",
-        modelo_principal="gemini-3.8-flash-low",
+        modelo_principal="gemini-4-carbon-low",
         alternativa_agy=None,
         alternativas_fuera_agy=["nim/gpt-oss-20b", "llm7/minimax-m2.7", "openrouter:free"],
         descripcion="Tareas mecánicas: renombrar, formatear, resumir, scrape",
@@ -341,7 +341,7 @@ def obtener_modelo_para_papel(papel: str, modelo_actual: str | None = None) -> t
                 return alternativas[0], [principal] + alternativas[1:]
             return principal, alternativas
     # Papel desconocido: fallback a tareas mecánicas
-    return "gemini-3.8-flash-low", ["nim/gpt-oss-20b", "llm7/minimax-m2.7"]
+    return "gemini-4-carbon-low", ["nim/gpt-oss-20b", "llm7/minimax-m2.7"]
 
 
 def medir_tiempo_arranque_agy(modelo: str, prompt: str = "OK") -> tuple[float, int]:

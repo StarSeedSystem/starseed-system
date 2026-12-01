@@ -75,7 +75,7 @@ def escalera_motores(
     escalera.append({
         "tipo": "agy",
         "cuenta": "agy_mecanicos",
-        "modelo": "agy/gemini-3.8-flash-medium",
+        "modelo": "agy/gemini-4-carbon-medium",
         "tope_diario": calcular_tope_diario(DEFAULT_TIende_DIARIO["agy_mecanicos"]),
         "clave_entorno": "STARSEED_PASARELA_FREELLMAPI_KEY",
         "prioridad": 2,

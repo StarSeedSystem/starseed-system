@@ -100,7 +100,7 @@ class TestTablaPapeles:
 
     def test_escritores_enjambre_fallo_dos_veces(self):
         ee = next(p for p in TABLA_PAPELES if p.papel == "escritores_enjambre")
-        assert ee.modelo_principal == "gemini-3.8-flash-medium"
+        assert ee.modelo_principal == "gemini-4-carbon-medium"
         # La descripción menciona el fallback tras 2 fallos
         assert "claude-sonnet-5-5-medium" in ee.descripcion
 
@@ -112,7 +112,7 @@ class TestTablaPapeles:
 
     def test_tareas_mecanicas_low(self):
         tm = next(p for p in TABLA_PAPELES if p.papel == "tareas_mecanicas")
-        assert tm.modelo_principal == "gemini-3.8-flash-low"
+        assert tm.modelo_principal == "gemini-4-carbon-low"
         assert tm.nivel == "low" if hasattr(tm, 'nivel') else True
 
 
@@ -416,7 +416,7 @@ class TestObtenerModeloParaPapel:
 
     def test_escritores_enjambre(self):
         principal, alts = obtener_modelo_para_papel("escritores_enjambre")
-        assert principal == "gemini-3.8-flash-medium"
+        assert principal == "gemini-4-carbon-medium"
         assert "nim/kimi-k3" in alts
         assert "nim/deepseek-v4-flash" in alts
 
@@ -427,12 +427,12 @@ class TestObtenerModeloParaPapel:
 
     def test_tareas_mecanicas(self):
         principal, alts = obtener_modelo_para_papel("tareas_mecanicas")
-        assert principal == "gemini-3.8-flash-low"
+        assert principal == "gemini-4-carbon-low"
         assert "nim/gpt-oss-20b" in alts
 
     def test_papel_desconocido_fallback(self):
         principal, alts = obtener_modelo_para_papel("papel_inexistente")
-        assert principal == "gemini-3.8-flash-low"
+        assert principal == "gemini-4-carbon-low"
         assert "nim/gpt-oss-20b" in alts
 
 

@@ -7,7 +7,7 @@ como un escritor más del enjambre, con los mismos permisos que los demás:
 trabaja SOLO dentro del worktree de la tarea, sin `--dangerously-skip-permissions`.
 
 Modelos por coste (cuota de Antigravity, no del plan de Claude de Alex):
-  - Tareas mecánicas: gemini-3.8-flash-medium
+  - Tareas mecánicas: gemini-4-carbon-medium
   - Tareas complejas: gemini-4-neon-high
   - Fallback tras 2 fallos: claude-sonnet-5-5-medium (por Antigravity)
 
@@ -26,7 +26,7 @@ from pathlib import Path
 
 # ── Constantes ────────────────────────────────────────────────────────────────
 
-MODELO_MECANICO = "gemini-3.8-flash-medium"
+MODELO_MECANICO = "gemini-4-carbon-medium"  # 01-12: gemini-3.8-flash ya no existe en agy
 MODELO_COMPLEJO = "gemini-4-neon-high"
 MODELO_FALLBACK = "claude-sonnet-5-5-medium"
 
