@@ -13,7 +13,7 @@ import * as React from "react";
 import { MapPin } from "lucide-react";
 import { COLOR_ELEMENTO, SIGNOS } from "@/lib/astro/cielo";
 import { ASTRO, FUENTE_GLIFOS, LunaSVG, NOMBRE_FASE, SolSVG, coloresCielo, falta, fechaCorta, type CieloAqui } from "./celeste";
-import { agendaCeleste, colocarGlifos, type Acontecimiento } from "./reloj-partes";
+import { ASPECTOS, agendaCeleste, calcularAspectos, colocarGlifos, type Acontecimiento } from "./reloj-partes";
 import { ArcoDelDia } from "./reloj-linea";
 import { Rotulo } from "./comun";
 import { Accion, horaCorta } from "./inicio-piezas";
@@ -30,7 +30,7 @@ export interface CartaProps {
     lado: number;
     cielo: CieloAqui;
     id: string;
-    /** xl: marcas cada 5°, Urano y Neptuno. */
+    /** xl: marcas cada 5°; l: cada 10°. Todos los planetas y nodos se dibujan en ambos. */
     detalle: "l" | "xl";
     vivo: boolean;
 }
@@ -46,9 +46,10 @@ export const CartaCeleste = React.memo(function CartaCeleste({ lado, cielo, id, 
     const col = coloresCielo(cielo.altura);
     const noche = cielo.altura === null ? 0.5 : Math.max(0, Math.min(1, (-cielo.altura - 4) / 10));
     const fsGlifo = Math.max(12, R * (detalle === "xl" ? 0.078 : 0.092));
-    const astros = cielo.planetas.filter((p) => detalle === "xl" || (p.clave !== "urano" && p.clave !== "neptuno"));
+    const astros = cielo.planetas;
     const sep = ((fsGlifo * 1.3) / rPlan) * (180 / Math.PI);
     const dibujo = colocarGlifos(astros.map((p) => ({ clave: p.clave, lon: p.lon })), sep);
+    const aspectos = calcularAspectos(cielo.planetas);
     const signoSol = cielo.signos.sol.nombre;
 
     // Cajas de los rótulos de los ejes (AC a la izquierda, DC a la derecha, MC donde toque): un glifo
@@ -100,6 +101,22 @@ export const CartaCeleste = React.memo(function CartaCeleste({ lado, cielo, id, 
                     style={{ ["--ss-dur" as string]: `${3 + (i % 5) * 0.7}s`, transformBox: "fill-box", transformOrigin: "center" }} />
             ))}
             <circle r={rCentro} fill={`url(#centro-${id})`} />
+
+            {/* los aspectos mayores: cuerdas dentro del anillo, con el color de cada ángulo */}
+            <g aria-hidden>
+                {aspectos.map((a) => {
+                    const pa = astros.find((p) => p.clave === a.a), pb = astros.find((p) => p.clave === a.b);
+                    if (!pa || !pb) return null;
+                    const meta = ASPECTOS.find((x) => x.tipo === a.tipo)!;
+                    const [x1, y1] = punto(pa.lon, rCentro), [x2, y2] = punto(pb.lon, rCentro);
+                    if (a.tipo === "conjunción") {
+                        const [cx, cy] = punto(pa.lon, rCentro);
+                        return <circle key={`${a.a}-${a.b}`} cx={f(cx)} cy={f(cy)} r={Math.max(1.6, R * 0.014)} fill={meta.color} opacity={0.35 + 0.45 * a.exacto} />;
+                    }
+                    return <line key={`${a.a}-${a.b}-${a.tipo}`} x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)}
+                        stroke={meta.color} strokeOpacity={0.14 + 0.4 * a.exacto} strokeWidth={1} strokeLinecap="round" />;
+                })}
+            </g>
 
             {/* el anillo del zodiaco: un sector por signo, en el color de su elemento */}
             <circle r={(rExt + rInt) / 2} fill="none" stroke={`url(#anillo-${id})`} strokeWidth={rExt - rInt} />
@@ -176,9 +193,11 @@ export const CartaCeleste = React.memo(function CartaCeleste({ lado, cielo, id, 
 
 /** Descripción para lectores de pantalla de lo que dibuja la rueda. */
 export function describirCarta(c: CieloAqui): string {
-    const astros = c.planetas.filter((p) => p.clave !== "urano" && p.clave !== "neptuno")
+    const astros = c.planetas
         .map((p) => `${p.nombre} en ${p.signo.nombre} ${p.grado}°${p.retrogrado ? ", retrógrado" : ""}`).join("; ");
-    return `${astros}.${c.ascendente ? ` Ascendente en ${c.ascendente.signo.nombre} ${c.ascendente.grado}°.` : " Sin ubicación: sin ascendente."}`;
+    const aspectos = calcularAspectos(c.planetas, 5)
+        .map((a) => `${ASTRO[a.a].nombre} ${a.tipo} ${ASTRO[a.b].nombre}`).join("; ");
+    return `${astros}.${aspectos ? ` Aspectos: ${aspectos}.` : ""}${c.ascendente ? ` Ascendente en ${c.ascendente.signo.nombre} ${c.ascendente.grado}°.` : " Sin ubicación: sin ascendente."}`;
 }
 
 /** Línea de un astro: glifo con halo, nombre y dónde está. */
@@ -214,6 +233,8 @@ export function PanelCielo({ cielo, ahora, ancho, proximos, zonas, acciones, col
         proximoSigno: cielo.proximoSigno, eclipse: cielo.eclipse, estacion: cielo.estacion, lat: cielo.ubicacion?.lat ?? null,
     }, ahora, { max: proximos });
     const lugar = cielo.ubicacion;
+    const otros = cielo.planetas.filter((p) => p.clave !== "sol" && p.clave !== "luna");
+    const aspectos = calcularAspectos(cielo.planetas, columnas ? 6 : 4);
 
     const astros = (
         <div className="flex min-w-0 flex-col gap-1.5">
@@ -234,6 +255,37 @@ export function PanelCielo({ cielo, ahora, ancho, proximos, zonas, acciones, col
                     ? <FilaAstro glifo={<b className="text-[10px] font-bold tracking-wide">AC</b>} color="#FFBF00" nombre="Ascendente" detalle={`${cielo.ascendente.signo.nombre} ${cielo.ascendente.grado}°`} />
                     : <li className="text-[11.5px] text-white/55">Sin ubicación: ascendente, orto y hora planetaria sin dato.</li>}
             </ul>
+            <ul className="grid grid-cols-2 gap-x-2 gap-y-0.5" aria-label="Planetas y nodos del cielo">
+                {otros.map((p) => (
+                    <li key={p.clave} className="flex min-w-0 items-baseline gap-1 leading-tight">
+                        <span aria-hidden className="w-3.5 shrink-0 text-center text-[13px]" style={{ color: p.color, fontFamily: FUENTE_GLIFOS }}>{p.glifo}</span>
+                        <span className="min-w-0 truncate text-[11.5px] text-white/85" title={`${p.nombre} en ${p.signo.nombre} ${p.grado}°${p.retrogrado ? " (retrógrado)" : ""}`}>
+                            {p.nombre} <span className="text-white/55">{p.signo.nombre} {p.grado}°{p.retrogrado ? " ℞" : ""}</span>
+                        </span>
+                    </li>
+                ))}
+            </ul>
+            {aspectos.length > 0 && (
+                <div className="flex min-w-0 flex-col gap-0.5">
+                    <Rotulo>Aspectos mayores</Rotulo>
+                    <ul className="flex flex-col gap-0.5" aria-label="Aspectos mayores del cielo">
+                        {aspectos.map((a) => {
+                            const meta = ASPECTOS.find((x) => x.tipo === a.tipo)!;
+                            return (
+                                <li key={`${a.a}-${a.b}-${a.tipo}`} className="flex min-w-0 items-baseline justify-between gap-2 text-[11.5px] leading-tight">
+                                    <span className="min-w-0 truncate" title={`${ASTRO[a.a].nombre} ${a.tipo} ${ASTRO[a.b].nombre} (orbe ${a.orbe.toFixed(1)}°)`}>
+                                        <span aria-hidden style={{ color: ASTRO[a.a].color }}>{ASTRO[a.a].glifo}</span>{" "}
+                                        <span aria-hidden style={{ color: meta.color }}>{meta.glifo}</span>{" "}
+                                        <span aria-hidden style={{ color: ASTRO[a.b].color }}>{ASTRO[a.b].glifo}</span>{" "}
+                                        <span className="text-white/70">{a.tipo}</span>
+                                    </span>
+                                    <span className="shrink-0 tabular-nums text-white/45">{a.orbe.toFixed(1)}°</span>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+            )}
             {hp ? (
                 <p className="text-[12px] leading-snug text-white/75" title="Hora planetaria: el día y la noche se parten en doce horas desiguales; cada una la rige un planeta en orden caldeo">
                     <span style={{ color: ASTRO[hp.planeta].color, fontFamily: FUENTE_GLIFOS }} aria-hidden>{ASTRO[hp.planeta].glifo} </span>

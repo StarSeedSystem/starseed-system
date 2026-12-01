@@ -3,7 +3,7 @@
  * del orto de mañana al próximo eclipse) y cómo repartir los glifos de los planetas en la rueda
  * sin que se pisen. Sin React: se prueba sola.
  */
-import { nombreEclipse, nombreEstacion, type Eclipse, type Tramo, type TipoFase, type Signo } from "@/lib/astro/cielo";
+import { esNodoLunar, nombreEclipse, nombreEstacion, type ClavePlaneta, type Eclipse, type Tramo, type TipoFase, type Signo } from "@/lib/astro/cielo";
 
 export type ClaseAcontecimiento = "sol" | "dorada" | "luna" | "fase" | "signo" | "eclipse" | "estacion";
 
@@ -101,4 +101,51 @@ export function duracion(ms: number): string {
     const min = Math.max(0, Math.round(ms / 60_000));
     const h = Math.floor(min / 60), m = min % 60;
     return h ? `${h} h ${String(m).padStart(2, "0")} min` : `${m} min`;
+}
+
+// ── Aspectos mayores (entre planetas; los nodos no cuentan) ───────────────────────────────
+
+export type TipoAspecto = "conjunción" | "oposición" | "trígono" | "cuadratura" | "sextil";
+
+export interface Aspecto {
+    a: ClavePlaneta;
+    b: ClavePlaneta;
+    tipo: TipoAspecto;
+    /** Diferencia con el ángulo exacto, en grados. */
+    orbe: number;
+    /** 1 = exacto, 0 = en el borde del orbe. */
+    exacto: number;
+}
+
+export const ASPECTOS: { tipo: TipoAspecto; angulo: number; orbe: number; color: string; glifo: string }[] = [
+    { tipo: "conjunción", angulo: 0, orbe: 8, color: "#fde68a", glifo: "☌" },
+    { tipo: "oposición", angulo: 180, orbe: 8, color: "#f43f5e", glifo: "☍" },
+    { tipo: "trígono", angulo: 120, orbe: 6, color: "#34d399", glifo: "△" },
+    { tipo: "cuadratura", angulo: 90, orbe: 6, color: "#fb7185", glifo: "□" },
+    { tipo: "sextil", angulo: 60, orbe: 4, color: "#38bdf8", glifo: "⚹" },
+];
+
+const separacionAngular = (a: number, b: number): number => {
+    const d = Math.abs((((a - b) % 360) + 360) % 360);
+    return d > 180 ? 360 - d : d;
+};
+
+/** Aspectos mayores entre los planetas del cielo, del más exacto al más amplio. Los nodos
+ *  lunares no forman aspectos: son puntos de la órbita, no cuerpos. */
+export function calcularAspectos(posiciones: { clave: ClavePlaneta; lon: number }[], max = Infinity): Aspecto[] {
+    const cuerpos = posiciones.filter((p) => !esNodoLunar(p.clave));
+    const salida: Aspecto[] = [];
+    for (let i = 0; i < cuerpos.length; i++) {
+        for (let j = i + 1; j < cuerpos.length; j++) {
+            const sep = separacionAngular(cuerpos[i].lon, cuerpos[j].lon);
+            for (const asp of ASPECTOS) {
+                const orbe = Math.abs(sep - asp.angulo);
+                if (orbe <= asp.orbe) {
+                    salida.push({ a: cuerpos[i].clave, b: cuerpos[j].clave, tipo: asp.tipo, orbe, exacto: 1 - orbe / asp.orbe });
+                    break;
+                }
+            }
+        }
+    }
+    return salida.sort((x, y) => x.orbe - y.orbe).slice(0, max);
 }
