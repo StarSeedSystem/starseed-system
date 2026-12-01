@@ -17,7 +17,11 @@ tiempos mínimos, con un parte paso a paso:
      el disco, los huecos de trabajadores, la capacidad en la nube, traer la nube y el
      enjambre atascado esperando proveedores que ya volvieron.
   3. Orquestador: si no hay ninguno vivo y hay trabajo, se relanza el vigilante, que lo arranca.
-  4. Medidores de crédito: se leen por la terminal (Claude, Codex…) sin gastar tokens.
+  4. Medidores de crédito: se leen SOLO del archivo ya guardado (cero crédito; nunca se
+     ejecuta `claude -p /usage` desde un paso automático).
+
+Cada reparación queda en el historial local (`historial_eventos.anotar_reparacion`) con su
+causa y su arreglo, para que la agenda aprenda de las causas que se repiten.
 
 El parte se escribe tras cada paso en `~/.starseed/reactivador-ultimo.json` (el botón de Genesis
 lo va leyendo) y al final se publica en el Chat Director. Un solo reactivador a la vez.
@@ -40,6 +44,7 @@ if DIRECTORIO not in sys.path:
     sys.path.insert(0, DIRECTORIO)
 RAIZ = os.environ.get("STARSEED_ROOT") or os.path.dirname(os.path.dirname(DIRECTORIO))
 INFORME = os.path.expanduser("~/.starseed/reactivador-ultimo.json")
+ARCHIVO_MEDIDORES = os.path.expanduser("~/.starseed/medidores-credito.json")
 CERROJO = os.path.expanduser("~/.starseed/cerrojos/reactivador.lock")
 AGENTES = os.path.expanduser("~/Library/LaunchAgents")
 PREFIJO = "com.starseed."
@@ -230,34 +235,55 @@ def paso_orquestador(correr=_correr):
             % ("varias" if listas < 0 else listas)}
 
 
-def paso_medidores(correr=_correr):
-    recolector = os.path.join(DIRECTORIO, "medidores_credito.py")
-    if os.path.exists(recolector):
-        r = correr([sys.executable, recolector, "recoger"], tope_s=150)
-        lineas = [l for l in (r.stdout or "").splitlines() if l.strip()]
-        return {"paso": "Medidores de crédito", "estado": "ok" if r.returncode == 0 else "aviso",
-                "detalle": " · ".join(lineas[-4:]) or "recogidos"}
+def resumen_medidor_guardado(med):
+    """PURA. Una línea de un medidor YA guardado. No lanza ningún modelo ni gasta crédito.
+
+    La lectura de Claude por terminal (`claude -p /usage`) se hace en su propio servicio; el
+    reactivador solo LEE lo último guardado. Así un paso automático nunca consume cuota.
+    """
+    med = med if isinstance(med, dict) else {}
+    partes = [str(med.get("nombre") or med.get("id") or "medidor")]
+    for w in med.get("ventanas") or []:
+        if isinstance(w, dict) and isinstance(w.get("usado_pct"), (int, float)):
+            partes.append("%s %g%%" % (w.get("id"), round(w["usado_pct"])))
+    if med.get("saldo") is not None and isinstance(med.get("saldo"), dict):
+        partes.append("saldo %s %s" % (med["saldo"].get("valor"), med["saldo"].get("unidad") or ""))
+    partes.append("ok" if med.get("ok") else "error: %s" % (med.get("error") or "sin detalle"))
+    if med.get("obsoleto"):
+        partes.append("(obsoleto)")
+    if med.get("leido"):
+        partes.append("leído %s" % med["leido"])
+    return " · ".join(partes).strip()
+
+
+def _leer_medidores_guardados(ruta=ARCHIVO_MEDIDORES):
+    """Lee `medidores-credito.json` sin ejecutar nada: cero créditos."""
     try:
-        import limites_claude
-        import medidor_claude_terminal
-        m = medidor_claude_terminal.leer()
-        if not m.get("ok"):
-            return {"paso": "Medidores de crédito", "estado": "aviso",
-                    "detalle": "Claude por terminal: %s" % m.get("error")}
-        v = {x["id"]: x for x in m.get("ventanas") or []}
-        lectura = {"t": m["leido"], "fuente": "terminal",
-                   "sesion_pct": v["sesion"]["usado_pct"], "sesion_reinicio": v["sesion"]["reinicia"],
-                   "semana_pct": v["semana"]["usado_pct"], "semana_reinicio": v["semana"]["reinicia"]}
-        modelo = next((x for x in m["ventanas"] if x["id"].startswith("semana-")), None)
-        if modelo:
-            lectura.update({"modelo_nombre": modelo["etiqueta"][len("Semana ("):-1],
-                            "modelo_pct": modelo["usado_pct"], "modelo_reinicio": modelo["reinicia"]})
-        limites_claude._guardar(limites_claude.anadir_lectura(limites_claude.leer(), lectura))
-        return {"paso": "Medidores de crédito", "estado": "ok",
-                "detalle": "Claude: sesión %s %% · semana %s %% (leído por terminal; el recolector "
-                           "completo llega con la ola 1007M)" % (lectura["sesion_pct"], lectura["semana_pct"])}
-    except Exception as e:
-        return {"paso": "Medidores de crédito", "estado": "aviso", "detalle": "%s: %s" % (type(e).__name__, e)}
+        with open(ruta, encoding="utf-8") as f:
+            doc = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return doc if isinstance(doc, dict) else None
+
+
+def paso_medidores(leer=_leer_medidores_guardados):
+    """Medidores de crédito: SOLO lectura de lo guardado (el paso automático no gasta crédito).
+
+    Antes, si no existía el recolector, este paso ejecutaba `claude -p /usage` en cada pasada
+    automática. Ahora Claude está apagado en el presidente hasta el 05-12 y ningún paso
+    automático debe gastar cuota: si no hay lectura guardada, se dice y se sigue.
+    """
+    doc = leer()
+    if not doc:
+        return {"paso": "Medidores de crédito", "estado": "aviso",
+                "detalle": "sin lectura guardada; no lanzo `claude -p /usage` (gastaría crédito). "
+                           "La renueva su propio servicio de medidores."}
+    medidores = doc.get("medidores") if isinstance(doc.get("medidores"), dict) else {}
+    if not medidores:
+        return {"paso": "Medidores de crédito", "estado": "aviso",
+                "detalle": "el archivo de medidores no trae lecturas; no gasto crédito en leerlos"}
+    lineas = [resumen_medidor_guardado(medidores[k]) for k in sorted(medidores)]
+    return {"paso": "Medidores de crédito", "estado": "ok", "detalle": " · ".join(lineas[:4])}
 
 
 def _guardar(informe):
@@ -282,8 +308,22 @@ def _publicar(texto):
 PASOS = (paso_servicios, paso_autocuracion, paso_orquestador, paso_medidores)
 
 
-def reactivar(origen="boton", pasos=PASOS, guardar=_guardar, publicar=_publicar, reloj=time.time):
-    """Corre los pasos en orden; un paso que lanza no para a los demás."""
+def _registrar_reparacion(causa, arreglo, director, origen):
+    """Guarda la reparación en el historial local. Nunca rompe el reactivador."""
+    try:
+        import historial_eventos
+        historial_eventos.anotar_reparacion(causa, arreglo, director=director, origen=origen)
+    except Exception:
+        pass
+
+
+def reactivar(origen="boton", pasos=PASOS, guardar=_guardar, publicar=_publicar, reloj=time.time,
+              registrar_fn=None):
+    """Corre los pasos en orden; un paso que lanza no para a los demás.
+
+    `registrar_fn(causa, arreglo, director, origen)` apunta cada reparación en el historial
+    (lo pasa `main`; las pruebas no escriben en disco).
+    """
     t0 = reloj()
     informe = {"t": time.strftime("%Y-%m-%d %H:%M:%S"), "origen": origen, "enMarcha": True,
                "pasos": [], "resumen": "en marcha…"}
@@ -299,6 +339,11 @@ def reactivar(origen="boton", pasos=PASOS, guardar=_guardar, publicar=_publicar,
     informe.update({"enMarcha": False, "resumen": resumen(informe["pasos"]),
                     "segundos": round(reloj() - t0, 1)})
     guardar(informe)
+    if registrar_fn:
+        for p in informe["pasos"]:
+            if p.get("estado") == "reparado":
+                registrar_fn(p.get("paso") or "reparación", str(p.get("detalle") or ""),
+                             str(p.get("paso") or ""), origen)
     lineas = ["Reactivador de directores (%s): %s" % (origen, informe["resumen"])]
     lineas += ["· %s — %s: %s" % (p["paso"], p["estado"], str(p.get("detalle") or "")[:300])
                for p in informe["pasos"]]
@@ -312,6 +357,8 @@ def main(argv=None):
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     os.makedirs(os.path.dirname(CERROJO), exist_ok=True)
+    # Estamos DENTRO del reactivador completo: la agenda no debe relanzarlo en bucle.
+    os.environ["STARSEED_EN_REACTIVADOR"] = "1"
     with open(CERROJO, "a+") as f:
         try:
             fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -320,7 +367,7 @@ def main(argv=None):
                              ensure_ascii=False))
             return 0
         try:
-            informe = reactivar(args.origen)
+            informe = reactivar(args.origen, registrar_fn=_registrar_reparacion)
         finally:
             fcntl.flock(f, fcntl.LOCK_UN)
     print(json.dumps(informe, ensure_ascii=False) if args.json else

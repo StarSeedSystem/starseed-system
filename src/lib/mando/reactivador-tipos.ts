@@ -64,3 +64,45 @@ export function haceCuanto(t: string, ahora: number): string {
     if (min < 60) return `hace ${min} min`;
     return `hace ${Math.round(min / 60)} h`;
 }
+
+/** Una fila del medidor honesto de la agenda (DIR1201A). Mide ACTIVIDAD REAL, no botones. */
+export interface FilaAgendaDirector {
+    director: string;
+    ultima_actividad: number | null;
+    hace_s: number | null;
+    proxima_programada: number | null;
+    en_s: number | null;
+    causa: string;
+    arreglo: string;
+    estado: string;
+}
+
+/** Agenda de directores que escribe `scripts/puente/agenda_directores.py`. */
+export interface AgendaDirectores {
+    generado: number;
+    directores: FilaAgendaDirector[];
+    reactivador_completo: {
+        ultima_pasada: number | null;
+        hace_s: number | null;
+        proxima_programada: number | null;
+        es_boton_de_emergencia: boolean;
+    };
+}
+
+/** PURA. «hace 3 min», «hace 2 h» o «sin actividad registrada». */
+export function haceCuantoSegundos(segundos: number | null): string {
+    if (segundos === null || !Number.isFinite(segundos)) return "sin actividad registrada";
+    const min = Math.max(0, Math.round(segundos / 60));
+    if (min < 1) return "ahora";
+    if (min < 60) return `hace ${min} min`;
+    return `hace ${Math.round(min / 60)} h`;
+}
+
+/** PURA. «toca ahora», «en 12 min» o «en 2 h». */
+export function enCuanto(segundos: number | null): string {
+    if (segundos === null || !Number.isFinite(segundos)) return "sin programar";
+    if (segundos <= 0) return "toca ahora";
+    const min = Math.max(1, Math.round(segundos / 60));
+    if (min < 60) return `en ${min} min`;
+    return `en ${Math.round(min / 60)} h`;
+}

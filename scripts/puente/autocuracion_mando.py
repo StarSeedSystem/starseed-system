@@ -977,12 +977,110 @@ def _lider_local():
     return {"soy": True, "motivo": "líder en local"}
 
 
+AGENDA = os.path.expanduser("~/.starseed/agenda-directores.json")
+INFORME_REACTIVADOR = os.path.expanduser("~/.starseed/reactivador-ultimo.json")
+
+
+def _reactivador_en_marcha(ahora, ruta=INFORME_REACTIVADOR, tope_s=10 * 60):
+    """¿Hay un reactivador completo corriendo? (un parte «en marcha» viejo es un proceso muerto)."""
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            d = json.load(f)
+    except (OSError, ValueError):
+        return False
+    if not isinstance(d, dict) or not d.get("enMarcha"):
+        return False
+    try:
+        t = time.mktime(time.strptime(str(d.get("t")), "%Y-%m-%d %H:%M:%S"))
+    except (TypeError, ValueError):
+        return True
+    return (ahora - t) < tope_s
+
+
+def _hechos_agenda(ahora, hay_latido):
+    """Los hechos que despiertan a los directores. Solo lee; nunca lanza ni gasta crédito."""
+    hechos = {"pendientes": 0, "en_curso": 0, "errores": 0, "servicios_caidos": [],
+              "compilacion_terminada": False, "encargos_integrados": 0,
+              "latido_viejo_s": 0 if hay_latido else 24 * 3600}
+    progreso = _leer_json(os.path.join(OLAS, "progreso.json"), {})
+    if isinstance(progreso, dict):
+        for v in progreso.values():
+            estado = str((v or {}).get("estado") or "") if isinstance(v, dict) else ""
+            if estado in ("pendiente", "listo", "esperando"):
+                hechos["pendientes"] += 1
+            elif estado in ("fallida", "fallo", "error"):
+                hechos["errores"] += 1
+    try:
+        import nodo_metagenesis_medio as Nm
+        caidos, _guardianes = Nm.servicios_mac()
+        hechos["servicios_caidos"] = caidos
+        vivas = Nm.en_curso_de(RAIZ, Nm.colas_vivas())
+        if isinstance(vivas, list):
+            hechos["en_curso"] = len(vivas)
+    except Exception:
+        pass
+    hechos["reactivador_en_marcha"] = _reactivador_en_marcha(ahora)
+    return hechos
+
+
+def _lanzar_agenda(trabajo):
+    """Lanza el trabajo que pidió la agenda, desacoplado. Solo modelos/procesos gratuitos."""
+    import subprocess
+    ordenes = {
+        "reactivador": [os.path.join(DIRECTORIO, "reactivar_mando.py"), "--origen", "agenda", "--json"],
+        "capacidad": [os.path.join(DIRECTORIO, "buscar_capacidad.py"), "buscar"],
+        "bloqueadas": [os.path.join(DIRECTORIO, "revisor_bloqueadas.py")],
+    }
+    orden = ordenes.get(trabajo)
+    if not orden:
+        return False
+    logdir = os.path.expanduser("~/.starseed/logs")
+    os.makedirs(logdir, exist_ok=True)
+    try:
+        with open(os.path.join(logdir, "agenda-%s.log" % trabajo), "ab") as log:
+            subprocess.Popen([sys.executable] + orden, cwd=RAIZ, stdin=subprocess.DEVNULL,
+                             stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
+                             env=dict(os.environ, STARSEED_ROOT=RAIZ))
+        return True
+    except OSError:
+        return False
+
+
+def _agenda(ahora, forzar, hay_latido):
+    """Consulta la agenda de directores y lanza lo que toca (una sola pasada a la vez).
+
+    Enfriamientos, ritmos y disparadores viven en `agenda_directores` (puro y con pruebas).
+    Dentro de un reactivador completo (env `STARSEED_EN_REACTIVADOR`) solo se anota: no se
+    relanza a sí mismo.
+    """
+    import agenda_directores as AG
+    estado = AG.cargar(AGENDA)
+    aprendiz = AG.aprendizaje(estado.get("historial") or [])
+    hechos = _hechos_agenda(ahora, hay_latido)
+    plan = AG.planificar(estado, hechos, ahora, aprendiz)
+    dentro = bool(os.environ.get("STARSEED_EN_REACTIVADOR"))
+    lanzadas, fallidas = [], []
+    if plan and not dentro:
+        for a in plan:
+            if a["trabajo"] in lanzadas or a["trabajo"] in fallidas:
+                continue
+            (lanzadas if _lanzar_agenda(a["trabajo"]) else fallidas).append(a["trabajo"])
+    for a in plan:
+        arreglo = "lanzado: %s" % a["trabajo"] if a["trabajo"] in lanzadas else "anotado"
+        estado = AG.registrar(estado, a["clave"], ahora, causa=a["motivo"], arreglo=arreglo)
+    if plan:
+        AG.guardar(estado, AGENDA)
+    return {"plan": plan, "lanzadas": lanzadas, "fallidas": fallidas,
+            "encargos": aprendiz["encargos"], "medidor": AG.medidor(estado, ahora, aprendiz),
+            "resumen": AG.resumen_plan(plan)}
+
+
 def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=limpiar,
             libre_fn=espacio_libre_gb, avisar_fn=_avisar, dormir=time.sleep, asignar_fn=_asignar,
             buscar_fn=_buscar, traer_fn=_traer_en_fondo, forzar=False, curar_fn=None,
             servicios_fn=_servicios, medidores_fn=_levantar_por_medidores, worktrees_fn=None,
             reparar_fn=None, explabs_fn=None, relevo_fn=None, a1_fn=None, lider_fn=None, estatico_fn=None,
-            orquestador_fn=None, parado_fn=None):
+            orquestador_fn=None, parado_fn=None, agenda_fn=None):
     """Una pasada completa. Devuelve lo que vio y lo que hizo (también queda en ESTADO).
     `forzar` (el botón «Reactivar directores»): todo ya, sin los tiempos mínimos.
     `lider_fn`: el arriendo de dirección (IND1029Cb); si dirige otra neurona, solo se cuida esta máquina."""
@@ -1236,9 +1334,28 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
         except Exception as e:
             hechos.append("no pude lanzar la autocuración del A1: %s" % type(e).__name__)
 
+    # 11 · Agenda de directores (DIR1201A): cada tipo con su ritmo y sus hechos, y el reactivador
+    # completo también por reloj. No es un botón: esto es lo normal. Solo con la pasada real.
+    ag_fn = agenda_fn if agenda_fn is not None else (_agenda if limpiar_fn is limpiar else None)
+    agenda = {}
+    if ag_fn and dirijo:
+        try:
+            agenda = ag_fn(ahora, forzar, any(sondas)) or {}
+            if agenda.get("lanzadas"):
+                hechos.append("agenda: %s" % agenda.get("resumen"))
+                avisar_fn("Autocuración · agenda de directores: %s" % agenda.get("resumen"))
+            elif agenda.get("plan"):
+                hechos.append("agenda: %s" % agenda.get("resumen"))
+            for enc in (agenda.get("encargos") or [])[:3]:
+                hechos.append("agenda: causa repetida «%s» (%d×): propongo arreglo de fondo «%s»" % (
+                    str(enc.get("causa"))[:80], enc.get("veces"), str(enc.get("arreglo"))[:120]))
+        except Exception as e:
+            hechos.append("no pude consultar la agenda de directores: %s: %s" % (type(e).__name__, e))
+
     estado.update({"visto": time.strftime("%Y-%m-%d %H:%M:%S"), "responde": any(sondas),
                    "por_que": porque, "libre_gb": None if libre is None else round(libre, 1),
-                   "dirijo": dirijo, "lider": porque_lider, "hechos": hechos})
+                   "dirijo": dirijo, "lider": porque_lider, "hechos": hechos,
+                   "agenda": agenda})
     _guardar(estado)
     return estado
 

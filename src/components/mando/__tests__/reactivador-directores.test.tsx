@@ -19,18 +19,20 @@ function respuesta(cuerpo: unknown, status = 200) {
 describe("ReactivadorDirectores", () => {
     let llamadas: { url: string; metodo: string }[];
     let parteActual: unknown;
+    let agendaActual: unknown;
 
     beforeEach(() => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
         llamadas = [];
         parteActual = null;
+        agendaActual = null;
         vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
             llamadas.push({ url, metodo: init?.method ?? "GET" });
             if (init?.method === "POST") {
                 parteActual = { ...hecho, enMarcha: true, pasos: hecho.pasos.slice(0, 1), resumen: "en marcha…" };
                 return respuesta({ lanzado: true }, 202);
             }
-            return respuesta({ informe: parteActual });
+            return respuesta({ informe: parteActual, agenda: agendaActual });
         }));
     });
 
@@ -65,6 +67,25 @@ describe("ReactivadorDirectores", () => {
         await act(async () => {});
         expect(screen.getByRole("button", { name: /Reactivando/ })).toHaveProperty("disabled", true);
         expect(llamadas.every((l) => l.metodo === "GET")).toBe(true);
+    });
+
+    it("mide la actividad real de cada director y deja el botón como emergencia", async () => {
+        agendaActual = {
+            generado: 1000,
+            directores: [
+                { director: "pruebas", ultima_actividad: 800, hace_s: 600, proxima_programada: 2600, en_s: 1600, causa: "error", arreglo: "reintentado", estado: "programado" },
+                { director: "supervisores", ultima_actividad: 900, hace_s: 100, proxima_programada: 900, en_s: -1, estado: "toca ahora" },
+            ],
+            reactivador_completo: { ultima_pasada: 900, hace_s: 100, proxima_programada: 3700, en_s: 2700, es_boton_de_emergencia: true },
+        };
+        render(<ReactivadorDirectores />);
+        await act(async () => {});
+        expect(screen.getByText("Reactivar directores · emergencia")).toBeTruthy();
+        const lista = screen.getByRole("list", { name: "Agenda de directores" });
+        expect(lista.textContent).toContain("pruebas");
+        expect(lista.textContent).toContain("hace 10 min");
+        expect(lista.textContent).toContain("en 27 min");
+        expect(lista.textContent).toContain("toca ahora");
     });
 
     it("dice por qué no pudo lanzarlo", async () => {

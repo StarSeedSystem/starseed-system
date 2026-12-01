@@ -13,8 +13,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CircleDashed, RefreshCw } from "lucide-react";
 import {
+    enCuanto,
     haceCuanto,
+    haceCuantoSegundos,
     tonoDelInforme,
+    type AgendaDirectores,
     type EstadoPaso,
     type InformeReactivador,
 } from "@/lib/mando/reactivador-tipos";
@@ -39,6 +42,7 @@ const TOPE_MS = 6 * 60_000;
 
 export function ReactivadorDirectores() {
     const [informe, setInforme] = useState<InformeReactivador | null>(null);
+    const [agenda, setAgenda] = useState<AgendaDirectores | null>(null);
     const [lanzando, setLanzando] = useState(false);
     const [abierto, setAbierto] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -50,8 +54,9 @@ export function ReactivadorDirectores() {
         try {
             const r = await fetch("/api/mando/reactivar", { cache: "no-store" });
             if (!r.ok) return null;
-            const d = (await r.json()) as { informe?: InformeReactivador | null };
+            const d = (await r.json()) as { informe?: InformeReactivador | null; agenda?: AgendaDirectores | null };
             setInforme(d.informe ?? null);
+            setAgenda(d.agenda ?? null);
             setAhora(Date.now());
             return d.informe ?? null;
         } catch {
@@ -111,13 +116,13 @@ export function ReactivadorDirectores() {
         <section aria-label="Reactivador de directores" className={`rounded-xl border p-3 ${ESTILO[tono]}`}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0 text-sm">
-                    <p className="font-semibold">Reactivar directores</p>
+                    <p className="font-semibold">Reactivar directores · emergencia</p>
                     <p className="truncate text-xs opacity-80" aria-live="polite">
                         {enMarcha
                             ? "Verificando y reparando: servicios, Genesis, disco, enjambre, nube y medidores…"
                             : informe
-                              ? `Último: ${haceCuanto(informe.t, ahora)} · ${informe.resumen}`
-                              : "Verifica y repara todo Genesis ahora, sin esperar a los directores."}
+                              ? `Último reactivador COMPLETO: ${haceCuanto(informe.t, ahora)} · ${informe.resumen}. No es la actividad de cada director: eso lo mide la agenda de abajo.`
+                              : "Los directores ya se activan solos por su agenda. Este botón es solo para forzar una pasada completa ahora."}
                     </p>
                 </div>
                 <div className="flex shrink-0 gap-2">
@@ -151,6 +156,21 @@ export function ReactivadorDirectores() {
                 <p role="alert" className="mt-2 text-xs text-rose-200">
                     No pude lanzarlo: {error}
                 </p>
+            )}
+            {agenda && agenda.directores.length > 0 && (
+                <div className="mt-3 border-t border-white/10 pt-2 text-xs">
+                    <p className="font-semibold opacity-80">Agenda de directores · actividad real y próxima pasada</p>
+                    <ul className="mt-1 grid gap-1 sm:grid-cols-2" aria-label="Agenda de directores">
+                        {agenda.directores.map((f) => (
+                            <li key={f.director} className="flex items-center justify-between gap-2 rounded border border-white/10 px-2 py-1">
+                                <span className="truncate capitalize">{f.director}</span>
+                                <span className="shrink-0 opacity-70">
+                                    {haceCuantoSegundos(f.hace_s)} · {enCuanto(f.en_s)}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             )}
             {abierto && informe && informe.pasos.length > 0 && (
                 <ol className="mt-3 space-y-1.5 text-xs" aria-label="Parte del reactivador">

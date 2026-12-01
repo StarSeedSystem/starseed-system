@@ -54,6 +54,8 @@ HUECO_CAIDA_S = 20 * 60
 BASE_URGENTE_MB = 400
 TANDA_LEER = 2000
 TANDA_BORRAR = 2500
+#: Reparaciones locales que se conservan para aprendizaje de los directores (DIR1201A).
+HISTORIAL_LOCAL_MAX = 400
 
 CARPETA = os.path.expanduser("~/.starseed/historial-eventos")
 REMOTO = "StarSeed-almacen/capas/privadas/historial-eventos"
@@ -162,6 +164,55 @@ def causa(texto) -> str:
     s = _RAMA.sub(r"\1/…", s)
     s = _HEX.sub("#", s)
     return _NUM.sub("N", s)[:160]
+
+
+REPARACIONES = "reparaciones.jsonl"
+
+
+def normalizar_reparacion(causa_txt, arreglo, director="", origen="", t=None):
+    """PURA. Una reparación con su causa y su arreglo, lista para el historial local (DIR1201A).
+
+    Se guarda lo justo para aprender: la causa normalizada (misma causa = mismo texto), el
+    arreglo que se aplicó, qué director la hizo y cuándo. Sin claves, sin rutas del disco.
+    """
+    return {"t": float(t) if t is not None else time.time(),
+            "director": str(director or "")[:80], "origen": str(origen or "")[:40],
+            "causa": causa(str(causa_txt or ""))[:200], "arreglo": recortar_campo(str(arreglo or ""))}
+
+
+def anotar_reparacion(causa_txt, arreglo, director="", origen="", t=None, carpeta=CARPETA):
+    """Añade una reparación al historial local (`reparaciones.jsonl`), una línea por reparación.
+
+    Es la memoria que consulta `agenda_directores.aprendizaje`: si la misma causa se repite,
+    adelanta la comprobación y propone el arreglo de fondo como encargo. Nunca lanza.
+    """
+    fila = normalizar_reparacion(causa_txt, arreglo, director, origen, t)
+    try:
+        os.makedirs(carpeta, exist_ok=True)
+        with open(os.path.join(carpeta, REPARACIONES), "a", encoding="utf-8") as f:
+            f.write(json.dumps(fila, ensure_ascii=False) + "\n")
+        return fila
+    except OSError:
+        return None
+
+
+def leer_reparaciones(carpeta=CARPETA, maximo=HISTORIAL_LOCAL_MAX):
+    """Las últimas reparaciones guardadas (las más nuevas al final)."""
+    ruta = os.path.join(carpeta, REPARACIONES)
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            lineas = f.readlines()[-maximo:]
+    except OSError:
+        return []
+    filas = []
+    for linea in lineas:
+        try:
+            d = json.loads(linea)
+            if isinstance(d, dict):
+                filas.append(d)
+        except ValueError:
+            continue
+    return filas
 
 
 def lecciones(conservadas, cifras, mes: str) -> str:

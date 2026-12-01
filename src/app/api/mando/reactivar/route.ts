@@ -7,7 +7,7 @@ import { spawn } from "node:child_process";
 
 import { guardianMando } from "@/lib/mando/guardian";
 import { raizDelProyecto } from "@/lib/mando/raiz";
-import { informeVigente, leerInformeReactivador, puedeLanzar } from "@/lib/mando/reactivador";
+import { informeVigente, leerAgendaDirectores, leerInformeReactivador, puedeLanzar } from "@/lib/mando/reactivador";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,8 +17,10 @@ const SIN_CACHE = { "Cache-Control": "no-store" };
 export async function GET(peticion: Request): Promise<Response> {
     const veto = await guardianMando(peticion);
     if (veto) return veto;
-    const informe = informeVigente(await leerInformeReactivador(), Date.now());
-    return Response.json({ informe }, { headers: SIN_CACHE });
+    const ahora = Date.now();
+    const [informeCrudo, agenda] = await Promise.all([leerInformeReactivador(), leerAgendaDirectores()]);
+    const informe = informeVigente(informeCrudo, ahora);
+    return Response.json({ informe, agenda }, { headers: SIN_CACHE });
 }
 
 export async function POST(peticion: Request): Promise<Response> {
