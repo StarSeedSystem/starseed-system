@@ -14,9 +14,16 @@ import {
     medioDeEstadisticas, opcionesDeMedio, planOrdenes, politicaIce, serializarElecciones, SIN_DETERMINAR,
     type ContextoMedio, type EleccionesGuardadas, type MedioElegido, type MedioReal, type OpcionMedio, type PoliticaIce,
 } from "./medio";
-import { enlacesAuto, elegirOrdenesAuto, lineaCambioMedio, tocaReevaluar, type AutoPrevio, type EnlaceAuto } from "./auto-enlace";
+import {
+    enlacesAuto, elegirOrdenesAuto, lineaCambioMedio, tocaReevaluar, type AutoPrevio, type EnlaceAuto,
+    elegirCarrilesSesion, carrilParaOrdenes, carrilParaEntrada, carrilesParaVideo, lineaCaminos,
+    candidatosAEnlacesTransporte,
+    type EleccionSesion, type FuncionSesion, type CarrilMedido, type ContextoElector,
+} from "./auto-enlace";
 import { planificarAntenasSimultaneas, resumenPlanAntenas, type AntenaDisponible, type PerfilConciencia } from "./multicapa-antenas";
 import type { CandidatoMedio } from "@/lib/mensajeria/medios/tipos";
+import { type NeuronaLanas, lanasDeSaludo } from "@/lib/malla/matriz-enlaces";
+import { type EnlaceDisponible, type DestinoTransporte } from "@/lib/malla/eleccion-enlace";
 
 export const EVENTO_MEDIO = "starseed:control-medio-cambio";
 const REFRESCO_MS = 4000;
@@ -65,6 +72,20 @@ interface Interno {
     autoFallidos: Map<string, number>;
     autoEnlace: EnlaceAuto | null;
     ultimoLogMulticapa: string;
+    /** Elector único de caminos (MAL1201A): elección completa de la sesión con todos los carriles. */
+    eleccionSesion: EleccionSesion | null;
+    /** Neurona controladora (para el elector). */
+    neuronaA: NeuronaLanas | null;
+    /** Funciones activas en esta sesión. */
+    funcionesActivas: FuncionSesion[];
+    /** Medidas de caudal por enlaceId (de envíos previos). */
+    caudalMedido: Map<string, number>;
+    /** Medidas de latencia por enlaceId. */
+    latenciaMedida: Map<string, number>;
+    /** Medidas de pérdidas por enlaceId. */
+    perdidasMedida: Map<string, number>;
+    /** Carriles caídos recientemente. */
+    caidasRecientes: Set<string>;
 }
 
 const CTX_VACIO: ContextoMedio = { candidatos: [], relevoPorNodo: null, hayTurn: null, wifiDirecto: null };
@@ -95,7 +116,32 @@ function guardar(m: EleccionesGuardadas): void {
 function de(n: string): Interno {
     let i = internos.get(n);
     if (!i) {
-        i = { ctx: CTX_VACIO, ordenes: SIN_DETERMINAR, par: null, parConocido: null, parConocidoHasta: 0, ordenesViejas: false, canalAbierto: () => false, peer: null, ordenFallo: false, giro: 0, snap: null, ultimaLinea: "", autoPrevio: null, autoMirado: 0, autoFallidos: new Map(), autoEnlace: null, ultimoLogMulticapa: "" };
+        i = {
+            ctx: CTX_VACIO,
+            ordenes: SIN_DETERMINAR,
+            par: null,
+            parConocido: null,
+            parConocidoHasta: 0,
+            ordenesViejas: false,
+            canalAbierto: () => false,
+            peer: null,
+            ordenFallo: false,
+            giro: 0,
+            snap: null,
+            ultimaLinea: "",
+            autoPrevio: null,
+            autoMirado: 0,
+            autoFallidos: new Map(),
+            autoEnlace: null,
+            ultimoLogMulticapa: "",
+            eleccionSesion: null,
+            neuronaA: null,
+            funcionesActivas: ["ordenes", "entrada", "video", "telemetria"],
+            caudalMedido: new Map(),
+            latenciaMedida: new Map(),
+            perdidasMedida: new Map(),
+            caidasRecientes: new Set(),
+        };
         internos.set(n, i);
     }
     return i;
@@ -199,7 +245,7 @@ export async function refrescarContexto(neurona: string): Promise<void> {
             import("@/lib/llamadas/ice").catch(() => null),
         ]);
         const enlaces = await t.enlacesDisponibles();
-        const destino = { neuronDeviceId: neurona };
+        const destino: DestinoTransporte = { neuronDeviceId: neurona };
         const candidatos: CandidatoMedio[] = mm.candidatosDesdeEnlaces(enlaces as Parameters<typeof mm.candidatosDesdeEnlaces>[0], (e) => el.alcanzaDestino(e as Parameters<typeof el.alcanzaDestino>[0], destino));
         let relevoPorNodo: boolean | null = null;
         try {
@@ -218,6 +264,29 @@ export async function refrescarContexto(neurona: string): Promise<void> {
         }
         const enl = wf.enlaceWifiDe(neurona);
         i.ctx = { candidatos, relevoPorNodo, hayTurn, wifiDirecto: enl ? { ipOtro: enl.ipOtro } : null, esWifiDirecto: (id) => wf.esEnlaceWifiDirecto(id) };
+
+        // Elector único de caminos (MAL1201A): construye neuronas y elige carriles
+        if (i.neuronaA && candidatos.length > 0) {
+            const enlacesTransporte = candidatosAEnlacesTransporte(candidatos, destino);
+            const ctxElector: ContextoElector = {
+                neuronaA: i.neuronaA,
+                neuronaB: { id: neurona, plataforma: "android", lanas: {} as any }, // Se completa con datos reales si están disponibles
+                enlaces: enlacesTransporte,
+                destino,
+                funciones: i.funcionesActivas,
+                caidas: i.caidasRecientes,
+                mismaRed: enl !== null,
+                caudalPrevisto: i.caudalMedido,
+                latenciaPrevia: i.latenciaMedida,
+                perdidasPrevia: i.perdidasMedida,
+            };
+            const eleccion = elegirCarrilesSesion(ctxElector, i.eleccionSesion);
+            if (eleccion !== i.eleccionSesion) {
+                i.eleccionSesion = eleccion;
+                anotar(lineaCaminos(eleccion, i.neuronaA.id, neurona));
+            }
+        }
+
         const antenas = candidatosAAntenaDisponible(candidatos);
         if (antenas.length > 0) {
             const perfil: PerfilConciencia = { nombre: "equilibrado", prioridad: ["video", "entrada", "ordenes", "telemetria"], umbralLatenciaMs: 100, umbralAnchoBandaKbps: 2000 };
@@ -387,35 +456,44 @@ export const CASTIGO_FALLO_MS = 15_000;
 export const ESPERA_SALUDO_MS = 1500;
 
 /**
- * CTL1118M · «automático» inteligente de las órdenes. Antes: el transporte probaba los enlaces que YA existían y, si el enlace local nativo aún no se
- * había creado (el faro oye al otro aparato pero nadie lo había saludado: solo la Mensajería lo hacía), iba directo al relevo por otra neurona aunque
- * hubiera red local (`ordenes=capa:nodo`). Ahora: se saluda al otro aparato (acotado), se elige el directo de menor latencia con histéresis, se manda
- * ESE primero y solo si no queda ninguno directo se cae al transporte (que puede usar el relevo). Se reevalúa solo cada pocos segundos y al fallar.
+ * CTL1118M · «automático» inteligente de las órdenes (MAL1201A: elector único de caminos).
+ * Usa elector-caminos.ts que mide TODOS los carriles a la vez según matriz-enlaces.ts
+ * y asigna cada función a su mejor carril (órdenes→menor latencia, vídeo→más caudal,
+ * fragmentado cuando uno no basta). Reevalúa con histéresis y cambia sin cortar la sesión.
  */
 async function ordenAutoInteligente(t: Pick<Transporte, "enviarMensaje"> & { prepararEnlaceNativo?: Transporte["prepararEnlaceNativo"] }, i: Interno, para: string, canal: string, cuerpo: unknown): Promise<ResultadoOrdenMedio | null> {
     const ahora = Date.now();
     for (const [k, hasta] of i.autoFallidos) if (hasta <= ahora) i.autoFallidos.delete(k);
     const fallo = i.autoFallidos.size > 0 || i.ordenFallo;
-    const vista = (): EnlaceAuto[] => enlacesAuto(i.ctx.candidatos, { ahora, esWifiDirecto: i.ctx.esWifiDirecto, fallidos: new Set(i.autoFallidos.keys()) });
-    if (tocaReevaluar(i.autoMirado, ahora, fallo) || !i.autoPrevio) {
+
+    // Refresca contexto y ejecuta elector único
+    if (tocaReevaluar(i.autoMirado, ahora, fallo) || !i.eleccionSesion) {
         await refrescarContexto(para);
         i.autoMirado = ahora;
     }
-    let lista = vista();
-    if (!lista.some((x) => x.directo) && typeof t.prepararEnlaceNativo === "function") {
-        // Nadie ha saludado todavía a ese aparato por la red local: se hace ya y se espera un momento (acotado).
-        await t.prepararEnlaceNativo(para, ESPERA_SALUDO_MS).catch(() => null);
-        await refrescarContexto(para);
-        lista = vista();
+
+    const eleccion = i.eleccionSesion;
+    if (!eleccion) return null;
+
+    const carrilOrdenes = carrilParaOrdenes(eleccion);
+    if (!carrilOrdenes) return null;
+
+    // Comprueba si el carril cambió (para log)
+    const carrilAnterior = i.autoEnlace;
+    if (carrilAnterior && carrilAnterior.enlaceId !== carrilOrdenes.enlaceId) {
+        anotar(lineaCambioMedio({
+            de: carrilAnterior,
+            a: { enlaceId: carrilOrdenes.enlaceId, medio: carrilOrdenes.lana as any, directo: true, rttMs: carrilOrdenes.latenciaMs, kbps: carrilOrdenes.caudalKbps ?? 0, kbpsMedido: carrilOrdenes.fuente !== "sin-medir" },
+            causa: "mejor-latencia",
+            ms: carrilOrdenes.latenciaMs,
+            kbps: carrilOrdenes.caudalKbps,
+            uso: "ordenes",
+        }));
     }
-    const el = elegirOrdenesAuto(lista, i.autoPrevio, { ahora, esWifiDirecto: i.ctx.esWifiDirecto, fallidos: new Set(i.autoFallidos.keys()) });
-    if (el.cambia) {
-        anotar(lineaCambioMedio({ de: i.autoEnlace ?? (i.ordenes.camino === "sin-determinar" ? null : i.ordenes), a: el.enlace, causa: el.causa, ms: el.enlace?.rttMs ?? null, kbps: el.enlace?.kbpsMedido ? el.enlace.kbps : null }));
-    }
-    i.autoPrevio = el.previo;
-    i.autoEnlace = el.enlace;
-    if (!el.enlace) return null;
-    const r = await t.enviarMensaje({ neuronDeviceId: para, enlaceId: el.enlace.enlaceId }, canal, cuerpo);
+    i.autoEnlace = { enlaceId: carrilOrdenes.enlaceId, medio: carrilOrdenes.lana as any, directo: true, rttMs: carrilOrdenes.latenciaMs, kbps: carrilOrdenes.caudalKbps ?? 0, kbpsMedido: carrilOrdenes.fuente !== "sin-medir" };
+
+    // Envía por el carril elegido
+    const r = await t.enviarMensaje({ neuronDeviceId: para, enlaceId: carrilOrdenes.enlaceId }, canal, cuerpo);
     if (r.ok) {
         i.ordenFallo = false;
         i.ordenes = realDeResultado(i, r);
@@ -423,8 +501,11 @@ async function ordenAutoInteligente(t: Pick<Transporte, "enviarMensaje"> & { pre
         publicar(para);
         return { ok: true };
     }
-    i.autoFallidos.set(el.enlace.enlaceId, Date.now() + CASTIGO_FALLO_MS);
-    i.autoMirado = 0; // al fallar, la próxima orden vuelve a elegir
+
+    // Fallo: castiga este carril y fuerza reevaluación
+    i.autoFallidos.set(carrilOrdenes.enlaceId, Date.now() + CASTIGO_FALLO_MS);
+    i.autoMirado = 0;
+    i.caidasRecientes.add(carrilOrdenes.lana);
     return null;
 }
 
@@ -490,6 +571,48 @@ export function __olvidarMedio(): void {
     relojes.clear();
     elecciones = null;
     internos.clear();
+}
+
+/** Registra la neurona controladora (A) para el elector único. */
+export function registrarNeuronaControladora(neuronaControlada: string, neuronaA: NeuronaLanas): void {
+    const i = de(neuronaControlada);
+    i.neuronaA = neuronaA;
+}
+
+/** Actualiza las funciones activas en la sesión. */
+export function actualizarFuncionesActivas(neuronaControlada: string, funciones: FuncionSesion[]): void {
+    const i = de(neuronaControlada);
+    i.funcionesActivas = funciones;
+    i.eleccionSesion = null; // Fuerza reevaluación
+}
+
+/** Registra una medida de caudal para un enlace (de envío de archivos/cuadros). */
+export function registrarMedidaCaudal(neuronaControlada: string, enlaceId: string, kbps: number): void {
+    const i = de(neuronaControlada);
+    i.caudalMedido.set(enlaceId, kbps);
+}
+
+/** Registra una medida de latencia para un enlace. */
+export function registrarMedidaLatencia(neuronaControlada: string, enlaceId: string, ms: number): void {
+    const i = de(neuronaControlada);
+    i.latenciaMedida.set(enlaceId, ms);
+}
+
+/** Registra una medida de pérdidas para un enlace. */
+export function registrarMedidaPerdidas(neuronaControlada: string, enlaceId: string, pct: number): void {
+    const i = de(neuronaControlada);
+    i.perdidasMedida.set(enlaceId, pct);
+}
+
+/** Marca un carril como caído recientemente. */
+export function marcarCarrilCaido(neuronaControlada: string, lana: string): void {
+    const i = de(neuronaControlada);
+    i.caidasRecientes.add(lana);
+}
+
+/** Obtiene la elección actual de la sesión (para logging/UI). */
+export function eleccionSesionActual(neuronaControlada: string): EleccionSesion | null {
+    return de(neuronaControlada).eleccionSesion;
 }
 
 // ── React ────────────────────────────────────────────────────────────────────────────────────

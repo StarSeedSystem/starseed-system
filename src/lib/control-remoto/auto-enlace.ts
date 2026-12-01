@@ -2,17 +2,31 @@
  * CTL1118M · el modo «automático» inteligente del control entre neuronas. Módulo PURO (sin red, sin DOM, sin reloj propio).
  *
  * Qué decide, sin que la persona elija nada:
- *   · ÓRDENES (gestos, teclas, lecturas): el enlace directo vivo de MENOR latencia medida. Un enlace directo gana SIEMPRE a un relevo por otra
+ *   · ÓRDENES (gestos, teclas, lecturas): el carril directo vivo de MENOR latencia medida. Un carril directo gana SIEMPRE a un relevo por otra
  *     neurona, a un TURN o al servidor mientras exista y esté abierto: lo que no es directo solo se usa si no queda ninguno directo.
- *   · PANTALLA (cuadros por la malla): el enlace directo de MÁS caudal (medido; si no hay medida, el nominal de su tipo, dicho como estimado).
- *   · Se reevalúa solo (al fallar y cada pocos segundos) con HISTÉRESIS: un enlace en uso no se deja por otro que no sea claramente mejor
+ *   · PANTALLA (cuadros por la malla): el carril directo de MÁS caudal (medido; si no hay medida, el nominal de su tipo, dicho como estimado).
+ *   · ENTRADA: el carril de menor latencia (puede ser distinto al de órdenes).
+ *   · Se reevalúa solo (al fallar y cada pocos segundos) con HISTÉRESIS: un carril en uso no se deja por otro que no sea claramente mejor
  *     (≥ 30 % y ≥ 15 ms mejor en latencia; ≥ 50 % más de caudal) ni antes de `PERMANENCIA_MS`, salvo que el actual falle o desaparezca.
+ *   · FRAGMENTACIÓN: vídeo y archivos se fragmentan por varios carriles a la vez cuando uno no basta (canal-multitrayecto).
  *
- * Nada se inventa: sin medida, el enlace cuenta como «sin medir» y queda detrás de uno medido de su misma clase.
+ * Nada se inventa: sin medida, el carril cuenta como «sin medir» y queda detrás de uno medido de su misma clase.
+ * Usa el elector único de caminos (elector-caminos.ts) que mide TODOS los carriles a la vez según matriz-enlaces.ts.
  */
 
 import type { CandidatoMedio } from "@/lib/mensajeria/medios/tipos";
 import { medioDeEnlaceUsado, type MedioReal, type TipoMedio } from "./medio";
+import {
+	elegirCaminosSesion,
+	reevaluarCaminos,
+	type EleccionSesion,
+	type FuncionSesion,
+	type CarrilMedido,
+	type OpcionesEleccionSesion,
+	crearNeuronaTest,
+} from "@/lib/malla/elector-caminos";
+import { decidirPareja, type NeuronaLanas, type DecisionPareja, lanasDeSaludo, type LanasAnunciadas } from "@/lib/malla/matriz-enlaces";
+import { type EnlaceDisponible, type DestinoTransporte, alcanzaDestino } from "@/lib/malla/eleccion-enlace";
 
 /** Un enlace no se deja por otro antes de tanto tiempo (salvo que falle o se caiga). */
 export const PERMANENCIA_MS = 6_000;
@@ -176,3 +190,134 @@ export function lineaCambioMedio(p: { de: EnlaceAuto | MedioReal | null; a: Enla
     const num = (n: number | null) => (n === null || !Number.isFinite(n) ? "sin-medir" : String(Math.max(0, Math.round(n))));
     return `control-medio cambio uso=${p.uso ?? "ordenes"} de=${ficha(p.de)} a=${ficha(p.a)} causa=${/^[a-z-]{1,32}$/.test(p.causa) ? p.causa : "otra"} ms=${num(p.ms)} kbps=${num(p.kbps)}`;
 }
+
+/* ══════════════════════════ Integración con elector único de caminos ══════════════════════════ */
+
+export interface ContextoElector {
+	/** Neurona controladora (A). */
+	neuronaA: NeuronaLanas;
+	/** Neurona controlada (B). */
+	neuronaB: NeuronaLanas;
+	/** Enlaces reales disponibles del transporte universal hacia B. */
+	enlaces: EnlaceDisponible[];
+	/** Destino del envío. */
+	destino: DestinoTransporte;
+	/** Funciones activas en esta sesión. */
+	funciones: FuncionSesion[];
+	/** Carriles que fallaron recientemente. */
+	caidas?: ReadonlySet<string>;
+	/** ¿Están en la misma red local? */
+	mismaRed?: boolean;
+	/** Medidas previas de caudal por enlaceId. */
+	caudalPrevisto?: Map<string, number>;
+	/** Medidas previas de latencia por enlaceId. */
+	latenciaPrevia?: Map<string, number>;
+	/** Medidas previas de pérdidas por enlaceId. */
+	perdidasPrevia?: Map<string, number>;
+}
+
+/** Convierte candidatos de mensajería a enlaces de transporte para el elector. */
+export function candidatosAEnlacesTransporte(candidatos: readonly CandidatoMedio[], destino: DestinoTransporte): EnlaceDisponible[] {
+	return candidatos
+		.filter((c) => c.abierto && c.llega && !c.enlaceId.startsWith("relevo:"))
+		.map((c) => ({
+			id: c.enlaceId,
+			tipo: medioATipoEnlace(c.medio),
+			etiqueta: c.etiqueta,
+			abierto: true,
+			alcanza: { syncDeviceId: destino.syncDeviceId, neuronDeviceId: destino.neuronDeviceId, uid: destino.uid },
+			sinInternet: c.medio === "local" || c.medio === "bluetooth" || c.medio === "wifi-local",
+			ruta: c.ruta ?? null,
+			rttMs: c.rttMs ?? null,
+			capacidadKbps: c.capacidadKbps ?? null,
+			admite: { mensaje: true, archivo: true, flujo: c.medio !== "bluetooth" && c.medio !== "lora" },
+		}));
+}
+
+function medioATipoEnlace(medio: CandidatoMedio["medio"]): EnlaceDisponible["tipo"] {
+	switch (medio) {
+		case "local":
+		case "wifi-local":
+			return "cuenta";
+		case "bluetooth":
+			return "ble";
+		case "p2p-internet":
+			return "par";
+		case "turn":
+			return "cuenta";
+		case "rele":
+		case "servidor":
+			return "rele";
+		case "lora":
+			return "local";
+		default:
+			return "cuenta";
+	}
+}
+
+/** Elige los carriles para una sesión completa (órdenes, entrada, vídeo, telemetría) usando el elector único. */
+export function elegirCarrilesSesion(
+	ctx: ContextoElector,
+	eleccionPrevia: EleccionSesion | null,
+): EleccionSesion {
+	const opciones: OpcionesEleccionSesion = {
+		neuronaA: ctx.neuronaA,
+		neuronaB: ctx.neuronaB,
+		enlaces: ctx.enlaces,
+		destino: ctx.destino,
+		funciones: ctx.funciones,
+		caidas: ctx.caidas,
+		mismaRed: ctx.mismaRed,
+		caudalPrevisto: ctx.caudalPrevisto,
+		latenciaPrevia: ctx.latenciaPrevia,
+		perdidasPrevia: ctx.perdidasPrevia,
+	};
+
+	if (eleccionPrevia) {
+		const reevaluada = reevaluarCaminos(eleccionPrevia, opciones);
+		if (reevaluada) return reevaluada;
+		return eleccionPrevia;
+	}
+
+	return elegirCaminosSesion(opciones);
+}
+
+/** Extrae el mejor carril para órdenes de una elección de sesión. */
+export function carrilParaOrdenes(e: EleccionSesion): CarrilMedido | null {
+	return e.asignaciones.find((a) => a.funcion === "ordenes")?.carril ?? null;
+}
+
+/** Extrae el mejor carril para entrada de una elección de sesión. */
+export function carrilParaEntrada(e: EleccionSesion): CarrilMedido | null {
+	return e.asignaciones.find((a) => a.funcion === "entrada")?.carril ?? null;
+}
+
+/** Extrae los carriles para vídeo (pueden ser varios si fragmentado). */
+export function carrilesParaVideo(e: EleccionSesion): CarrilMedido[] {
+	const asig = e.asignaciones.find((a) => a.funcion === "video");
+	return asig?.carrilesFragmento ?? (asig?.carril ? [asig.carril] : []);
+}
+
+/** Extrae los carriles para archivo (pueden ser varios si fragmentado). */
+export function carrilesParaArchivo(e: EleccionSesion): CarrilMedido[] {
+	const asig = e.asignaciones.find((a) => a.funcion === "archivo");
+	return asig?.carrilesFragmento ?? (asig?.carril ? [asig.carril] : []);
+}
+
+/** Convierte EleccionSesion al formato de log `control-caminos`. */
+export function lineaCaminos(e: EleccionSesion, neuronaAId: string, neuronaBId: string): string {
+	const partes = e.asignaciones.map((a) => {
+		if (!a.carril) return `${a.funcion}=ninguno`;
+		if (a.fragmentada) {
+			const lanes = a.carrilesFragmento.map((c) => c.lana).join("+");
+			return `${a.funcion}=fragmentado:${lanes}`;
+		}
+		const metrica = a.carril.latenciaMs !== null ? `${a.carril.latenciaMs}ms` : `${a.carril.caudalKbps ?? 0}kbps`;
+		return `${a.funcion}=${a.carril.lana}:${metrica}`;
+	});
+	return `control-caminos ${neuronaAId}→${neuronaBId} ${partes.join(" ")} carriles=${e.pareja.lanas.map((d) => d.lana).join(",")}`;
+}
+
+/** Crea neuronas de prueba para tests (re-export). */
+export { crearNeuronaTest };
+export type { EleccionSesion, FuncionSesion, CarrilMedido, OpcionesEleccionSesion, ContextoElector };
