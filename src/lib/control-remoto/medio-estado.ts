@@ -17,6 +17,18 @@ import {
 import { enlacesAuto, elegirOrdenesAuto, lineaCambioMedio, tocaReevaluar, type AutoPrevio, type EnlaceAuto } from "./auto-enlace";
 import { planificarAntenasSimultaneas, resumenPlanAntenas, type AntenaDisponible, type PerfilConciencia } from "./multicapa-antenas";
 import type { CandidatoMedio } from "@/lib/mensajeria/medios/tipos";
+import {
+  medirCarriles,
+  elegirPorFuncion,
+  debeCambiarCarril,
+  registrarSesion,
+  registrarCambio,
+  type MedicionCarril,
+  type EleccionPorFuncion,
+  type RegistroSesion,
+  type FuncionControl,
+} from "@/lib/malla/elector-camino-directo";
+import type { EnlaceDisponible } from "@/lib/malla/eleccion-enlace";
 
 export const EVENTO_MEDIO = "starseed:control-medio-cambio";
 const REFRESCO_MS = 4000;
@@ -65,6 +77,11 @@ interface Interno {
     autoFallidos: Map<string, number>;
     autoEnlace: EnlaceAuto | null;
     ultimoLogMulticapa: string;
+    /** MAL1201A · Elector único de caminos: sesión, mediciones y elecciones por función. */
+    electorSesion: RegistroSesion | null;
+    electorMediciones: MedicionCarril[];
+    electorElecciones: Record<FuncionControl, EleccionPorFuncion>;
+    electorUltimaReevaluacion: number;
 }
 
 const CTX_VACIO: ContextoMedio = { candidatos: [], relevoPorNodo: null, hayTurn: null, wifiDirecto: null };
@@ -95,7 +112,7 @@ function guardar(m: EleccionesGuardadas): void {
 function de(n: string): Interno {
     let i = internos.get(n);
     if (!i) {
-        i = { ctx: CTX_VACIO, ordenes: SIN_DETERMINAR, par: null, parConocido: null, parConocidoHasta: 0, ordenesViejas: false, canalAbierto: () => false, peer: null, ordenFallo: false, giro: 0, snap: null, ultimaLinea: "", autoPrevio: null, autoMirado: 0, autoFallidos: new Map(), autoEnlace: null, ultimoLogMulticapa: "" };
+        i = { ctx: CTX_VACIO, ordenes: SIN_DETERMINAR, par: null, parConocido: null, parConocidoHasta: 0, ordenesViejas: false, canalAbierto: () => false, peer: null, ordenFallo: false, giro: 0, snap: null, ultimaLinea: "", autoPrevio: null, autoMirado: 0, autoFallidos: new Map(), autoEnlace: null, ultimoLogMulticapa: "", electorSesion: null, electorMediciones: [], electorElecciones: {} as Record<FuncionControl, EleccionPorFuncion>, electorUltimaReevaluacion: 0 };
         internos.set(n, i);
     }
     return i;
@@ -247,6 +264,29 @@ function candidatosAAntenaDisponible(candidatos: readonly CandidatoMedio[]): Ant
             latenciaMs: typeof c.rttMs === "number" && Number.isFinite(c.rttMs) ? c.rttMs : 400,
             anchoBandaKbps: typeof c.capacidadKbps === "number" && c.capacidadKbps > 0 ? c.capacidadKbps : caudalNominalPorMedio(c.medio),
         }));
+}
+
+/** Convierte `CandidatoMedio[]` a `EnlaceDisponible[]` para el elector. */
+function candidatosAEnlacesDisponibles(candidatos: readonly CandidatoMedio[], destinoNeurona: string): EnlaceDisponible[] {
+    return candidatos
+        .filter((c) => c.abierto && c.llega)
+        .map((c) => {
+            const real = medioDeEnlaceUsado(c, (id) => false); // esWifiDirecto se resuelve aparte
+            const directo = real.camino === "directo";
+            return {
+                id: c.enlaceId,
+                tipo: c.enlaceId.startsWith("ble:") ? "ble" : c.enlaceId.startsWith("nativo:") || c.enlaceId.startsWith("local:") ? "nativo" : "cuenta",
+                etiqueta: c.enlaceId,
+                alcanza: { neuronDeviceId: destinoNeurona },
+                abierto: true,
+                sinInternet: directo && c.medio !== "p2p-internet",
+                ruta: c.ruta ?? (directo ? "misma-red-local" : null),
+                rttMs: typeof c.rttMs === "number" && Number.isFinite(c.rttMs) ? c.rttMs : null,
+                capacidadKbps: typeof c.capacidadKbps === "number" && c.capacidadKbps > 0 ? c.capacidadKbps : null,
+                admite: { mensaje: true, archivo: true, flujo: directo },
+                maxBytes: 100 * 1024 * 1024,
+            };
+        });
 }
 
 function medioAAntena(medio: CandidatoMedio["medio"], ruta: CandidatoMedio["ruta"]): AntenaDisponible["tipo"] {
