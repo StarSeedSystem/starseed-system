@@ -5,12 +5,13 @@
 La decisión vive en `aprobador_logica.py` (puro, con sus pruebas); aquí solo se REÚNEN los
 datos de cada rama y se APLICA lo decidido por los caminos que ya existen:
 
-  · rama viva (`esperando_aprobacion`, el orquestador la espera) → orden `aprobar`/`rechazar`
-    en `olas/control-<cola>.json`, la misma que escribe Genesis o `starseed-puente`;
+  · rama viva (`esperando_aprobacion`, el orquestador la espera) → orden `aprobar` en
+    `olas/control-<cola>.json`, la misma que escribe Genesis o `starseed-puente`;
+    rechazar → pasa a 'revisar' y encola seguimiento en `cola-seguimientos.json`;
   · rama suelta (`pendiente_aprobacion`, el orquestador ya no la espera) → aprobar = traerla a
     main con el cerrojo `integrar` y las mismas puertas que `traer_nube.py` (tsc + pruebas
-    relacionadas; si no pasan, `reset --keep` y no se toca nada); rechazar = corrección
-    «rechazada» en `progreso-correcciones.json` (rama conservada);
+    relacionadas; si no pasan, `reset --keep` y no se toca nada); rechazar → pasa a 'revisar'
+    y encola seguimiento en `cola-seguimientos.json`;
   · seguimiento de la objeción → `olas/cola-seguimientos.json` (la del desatascador).
 
 Lo llama el director de orquestación en cada pasada (`aprobador_automatico.pasada()`); a mano:
@@ -447,11 +448,22 @@ def aplicar(decs):
                 frases.append("suelto el trabajador de %s: %s" % (tid, d["motivo"]))
             continue
         if accion == "rechazar":
-            ok = _orden(tid, "rechazar") if viva else True
-            if not viva:
-                _corregir(tid, {"estado": "rechazada", "nota": "aprobador: %s (rama %s conservada)"
-                                % (d["motivo"][:300], c["_rama"]["rama"])})
-            frases.append("rechazo %s%s — %s" % (tid, "" if ok else " (sin cola viva: queda anotado)", d["motivo"]))
+            seguimiento = {
+                "id": "%s-revisar" % tid,
+                "titulo": "%s · revisión de rechazo automático" % (str(c.get("_tarea", {}).get("titulo") or tid)),
+                "prompt": "REVISIÓN de %s, que el aprobador automático marcó para rechazar (sin revisión humana). "
+                          "La objeción fue: %s\n\nTu encargo es revisar esta tarea con una visión humana "
+                          "de otra familia (preferiblemente Antigravity) y decidir: integrar, aprobar_con_seguimiento "
+                          "o confirmar el rechazo. La rama se conserva en ola/%s.\n\nMotivo del rechazo: %s"
+                          % (tid, str(c.get("objecion") or c.get("contexto", {}).get("objecion", "") or "sin objeción explícita")[:500],
+                             tid, d["motivo"][:300]),
+                "depende_de": [],
+                "origen": "seguimiento de rechazo automático (aprobador)",
+            }
+            _encolar_seguimiento(seguimiento)
+            frases.append("revisión %s-revisar encolada: rechazo automático — %s" % (tid, d["motivo"]))
+            _corregir(tid, {"estado": "revisar", "nota": "pendiente revisión humana (seg: %s-revisar, rama %s conservada)"
+                            % (tid, c["_rama"]["rama"])})
             continue
         if accion in ("aprobar", "aprobar_con_seguimiento"):
             if viva:

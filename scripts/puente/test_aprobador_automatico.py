@@ -85,10 +85,29 @@ class Aplicar(unittest.TestCase):
             self.assertEqual(A.aplicar([d]), [])
         self.assertFalse(os.path.exists(os.path.join(A.OLAS, "progreso-correcciones.json")))
 
-    def test_rechazo_de_rama_suelta_queda_como_correccion(self):
-        A.aplicar([decision("R1c", "rechazar", estado="pendiente_aprobacion", motivo="Jev veta")])
+    def test_rechazo_de_rama_viva_pasa_a_revisar_y_encola_seguimiento(self):
+        frases = A.aplicar([decision("X1", "rechazar", motivo="Jev veta")])
+        self.assertEqual(len(frases), 1)
+        self.assertIn("X1-revisar", frases[0])
         with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["R1c"]["estado"], "rechazada")
+            corr = json.load(f)
+        self.assertEqual(corr["X1"]["estado"], "revisar")
+        self.assertIn("X1-revisar", corr["X1"]["nota"])
+        with open(os.path.join(A.OLAS, "cola-seguimientos.json"), encoding="utf-8") as f:
+            seg = json.load(f)
+        self.assertEqual(seg[0]["id"], "X1-revisar")
+        self.assertIn("Antigravity", seg[0]["prompt"])
+
+    def test_rechazo_de_rama_suelta_pasa_a_revisar_y_encola_seguimiento(self):
+        A.aplicar([decision("R1c", "rechazar", estado="pendiente_aprobacion", motivo="Jev veta")])
+        with open(os.path.join(A.OLAS, "cola-seguimientos.json"), encoding="utf-8") as f:
+            seg = json.load(f)
+        self.assertEqual(seg[0]["id"], "R1c-revisar")
+        self.assertIn("Antigravity", seg[0]["prompt"])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertEqual(corr["R1c"]["estado"], "revisar")
+        self.assertIn("R1c-revisar", corr["R1c"]["nota"])
 
     def test_avanzar_main_usa_ff_seguro_cuando_esta_disponible(self):
         import ff_seguro
