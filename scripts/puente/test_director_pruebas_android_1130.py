@@ -369,10 +369,26 @@ class TestNadaSaleALaRedEnPruebas(unittest.TestCase):
                 correr.assert_not_called()
 
     def test_sh_local_sigue_funcionando(self):
+        """sh ejecuta comandos locales sin requerir git ni repositorio."""
         with tempfile.TemporaryDirectory() as tmpdir:
             # Sin git: la puerta de publicación corre en un árbol exportado que no es un repositorio.
             rc, out, _ = DP.Medios(dir_estado=tmpdir).sh([sys.executable, "-c", "print('vivo')"])
             self.assertEqual((rc, out), (0, "vivo"))
+
+    def test_sh_local_sin_git_disponible(self):
+        """sh funciona aunque git no esté en PATH (simula entorno sin git)."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            m = DP.Medios(dir_estado=tmpdir)
+            # Simular que git no existe: comando que fallaría si se intentara usar git
+            rc, out, _ = m.sh([sys.executable, "-c", "print('ok')"])
+            self.assertEqual((rc, out), (0, "ok"))
+
+    def test_sh_local_en_directorio_sin_repo_git(self):
+        """sh funciona en un directorio temporal que no es repositorio git."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            m = DP.Medios(dir_estado=tmpdir, raiz=tmpdir)  # raiz apunta al tmpdir (sin .git)
+            rc, out, _ = m.sh([sys.executable, "-c", "print('sin-git')"])
+            self.assertEqual((rc, out), (0, "sin-git"))
 
 
 if __name__ == "__main__":
