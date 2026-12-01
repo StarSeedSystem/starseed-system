@@ -67,6 +67,8 @@ import higgsfield_aprobado as hfa
 import salud_directores as SD
 import peticiones_sintesis_respaldo as PSR
 
+import canal_mensajes as CM
+
 CASA = NB_CASA
 DIR = os.path.join(CASA, ".starseed", "peticiones")
 ESTADO = os.path.join(DIR, "estado.json")
@@ -126,6 +128,60 @@ def leer_env(ruta: str = os.path.join(CASA, ".starseed", "env")) -> dict[str, st
 ENV = leer_env()
 TOKEN = ENV.get("TELEGRAM_SINTESIS_BOT_TOKEN", "")
 CHAT = str(ENV.get("TELEGRAM_SINTESIS_CHAT_ID", ""))
+CHAT_MANDO = str(ENV.get("TELEGRAM_MANDO_CHAT_ID", CHAT))
+
+
+class _TgClientAdapter:
+    """Adaptador que usa la función tg existente para enviar mensajes."""
+
+    def sendMessage(self, chat_id: str, text: str, parse_mode: str = None, reply_markup: str = None, reply_to_message_id: int = None):
+        datos = {"chat_id": chat_id, "text": text, "disable_web_page_preview": "true"}
+        if parse_mode:
+            datos["parse_mode"] = parse_mode
+        if reply_markup:
+            datos["reply_markup"] = reply_markup
+        if reply_to_message_id:
+            datos["reply_to_message_id"] = reply_to_message_id
+        return tg("sendMessage", datos)
+
+    def editMessageText(self, chat_id: str, message_id: int, text: str, parse_mode: str = None, reply_markup: str = None):
+        datos = {"chat_id": chat_id, "message_id": message_id, "text": text}
+        if parse_mode:
+            datos["parse_mode"] = parse_mode
+        if reply_markup:
+            datos["reply_markup"] = reply_markup
+        return tg("editMessageText", datos)
+
+    def sendPhoto(self, chat_id: str, photo: str, caption: str = None, parse_mode: str = None, reply_markup: str = None, reply_to_message_id: int = None):
+        import uuid
+        boundary = uuid.uuid4().hex
+        # Para sendPhoto necesitamos multipart, usamos el método directo
+        import urllib.request, json
+        url = f"https://api.telegram.org/bot{TOKEN}/sendPhoto"
+        # Simplificado: delegamos a tg con datos codificados
+        return {"ok": False, "description": "sendPhoto via adapter not implemented"}
+
+    def answerCallbackQuery(self, callback_query_id: str, text: str = None, show_alert: bool = False):
+        datos = {"callback_query_id": callback_query_id}
+        if text:
+            datos["text"] = text
+        if show_alert:
+            datos["show_alert"] = "true"
+        return tg("answerCallbackQuery", datos)
+
+
+_mensajero: CM.MensajeroCanal | None = None
+
+
+def _get_mensajero() -> CM.MensajeroCanal:
+    global _mensajero
+    if _mensajero is None:
+        _mensajero = CM.MensajeroCanal(
+            cliente=_TgClientAdapter(),
+            chat_diseño=CHAT,
+            chat_mando=CHAT_MANDO,
+        )
+    return _mensajero
 
 
 def log(*partes: Any) -> None:
@@ -462,18 +518,28 @@ def _reflejar_en_mac(direccion: str, texto: str) -> None:
         pass
 
 
+def _decir_canal(tarjeta: CM.Tarjeta) -> None:
+    """Envía una tarjeta por el mensajero único del canal."""
+    mensajero = _get_mensajero()
+    r = mensajero.enviar(tarjeta)
+    if not r.get("ok"):
+        log("sendMessage falló:", r.get("motivo"))
+    # Registrar mensaje saliente en log del canal Audiovisual (DIR1121B)
+    if tarjeta.texto.strip():
+        _registrar_mensaje_audiovisual("saliente", {"texto": tarjeta.texto}, tarjeta.texto)
+        _reflejar_en_mac("saliente", tarjeta.texto)
+
+
 def decir(texto: str, modelo: str = "") -> None:
+    """Compatibilidad: envía texto plano como tarjeta de respuesta."""
     texto = _para_telegram(texto)
     if modelo and "— Audiovisual y diseño" not in texto:
         texto = "%s\n\n— Audiovisual y diseño · %s" % (texto, modelo)
-    for i in range(0, max(len(texto), 1), 3900):
-        r = tg("sendMessage", {"chat_id": CHAT, "text": texto[i:i + 3900], "disable_web_page_preview": "true"})
-        if not r.get("ok"):
-            log("sendMessage falló:", r.get("description"))
-    # Registrar mensaje saliente en log del canal Audiovisual (DIR1121B)
-    if texto.strip():
-        _registrar_mensaje_audiovisual("saliente", {"texto": texto}, texto)
-        _reflejar_en_mac("saliente", texto)
+    # Dividir en chunks de 600 chars (límite del canal)
+    for i in range(0, max(len(texto), 1), 600):
+        chunk = texto[i:i + 600]
+        tarjeta = CM.respuesta(chunk)
+        _decir_canal(tarjeta)
 
 
 def subir(ruta: str, nombre: str) -> str:
