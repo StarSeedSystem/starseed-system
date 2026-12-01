@@ -49,7 +49,8 @@ class DriveFalso:
 def _entorno(tmp_path, proyectos=None):
     base = tmp_path / "paquetes"
     ruta = tmp_path / "proyectos.json"
-    datos = proyectos if proyectos is not None else {"demo": {"folder_name": "Demo", "project_id": "p-123"}}
+    datos = proyectos if proyectos is not None else {
+        "demo": {"folder_name": "Demo", "project_id": "p-123", "numero": 3, "categoria": 1}}
     ruta.write_text(json.dumps(datos), encoding="utf-8")
     return base, ruta
 
@@ -78,13 +79,14 @@ def test_crear_arma_carpetas_etapas_y_escenas(tmp_path):
     r, base, _registro = _crear(tmp_path, drive=drive)
     assert r["ok"]
     paquete = _paquete(base)
-    assert list(paquete["etapas"]) == [str(n) for n in range(9)]
+    assert list(paquete["etapas"]) == [str(n) for n in range(10)]
     assert all(e["estado"] == "borrador" for e in paquete["etapas"].values())
     assert paquete["higgsfield"]["project_id"] == "p-123"
     for carpeta in pp.CARPETAS:
         assert (base / "demo" / carpeta).is_dir()
         assert any(nombre == carpeta for nombre, _padre in drive.creadas)
-    escenas = json.loads((base / "demo" / "02 Escenas" / "escenas.json").read_text(encoding="utf-8"))
+    escenas = json.loads(
+        (base / "demo" / pp.CARPETA_ESCENAS / "escenas.json").read_text(encoding="utf-8"))
     assert escenas["esquema"] == pp.CAMPOS_ESCENA
     assert escenas["escenas"] == []
 
@@ -101,16 +103,18 @@ def test_crear_prepara_almacen_y_enlace_en_drive(tmp_path):
     drive = DriveFalso()
     r, _base, registro = _crear(tmp_path, drive=drive)
     assert r["ok"]
-    planos = [arg for argv in registro for arg in argv]
-    assert "StarSeed-almacen/pesados/produccion/demo" in planos
-    assert any("StarSeed-almacen/pesados/produccion/demo" in c for _n, c, _p in drive.textos)
+    plano = " ".join(arg for argv in registro for arg in argv)
+    assert "StarSeed-almacen/pesados/produccion/demo" in plano
+    assert "capas_privadas/maggasukha/produccion-starseed" in plano
+    assert "#03 · Demo" in plano
+    assert any("capas_privadas/maggasukha/produccion-starseed" in c for _n, c, _p in drive.textos)
 
 
 def test_crear_copia_paquete_en_drive(tmp_path):
     drive = DriveFalso()
     r, _base, _registro = _crear(tmp_path, drive=drive)
     assert r["ok"]
-    carpeta_06 = r["paquete"]["drive"]["carpetas"]["06 Higgsfield"]
+    carpeta_06 = r["paquete"]["drive"]["carpetas"]["07 Higgsfield"]
     assert any(n == "paquete.json" and p == carpeta_06 for n, _c, p in drive.textos)
 
 
@@ -124,7 +128,7 @@ def test_crear_sin_clave_devuelve_motivo(tmp_path):
 def test_estado_resume_las_etapas(tmp_path):
     _r, base, _registro = _crear(tmp_path)
     r = pp.estado("demo", base=base)
-    assert r["ok"] and len(r["etapas"]) == 9
+    assert r["ok"] and len(r["etapas"]) == 10
     assert r["aprobadas"] == [] and r["siguiente"] == "0"
     assert not pp.estado("otra", base=base)["ok"]
 
@@ -148,7 +152,7 @@ def test_validar_detecta_escena_incompleta(tmp_path):
     _r, base, _registro = _crear(tmp_path)
     escenas = {"version": 1, "clave": "demo", "esquema": pp.CAMPOS_ESCENA,
                "escenas": [{"plano": "general"}]}
-    (base / "demo" / "02 Escenas" / "escenas.json").write_text(json.dumps(escenas), encoding="utf-8")
+    (base / "demo" / pp.CARPETA_ESCENAS / "escenas.json").write_text(json.dumps(escenas), encoding="utf-8")
     r = pp.validar("demo", base=base)
     assert not r["ok"] and any("sin campos" in p for p in r["problemas"])
 
@@ -175,7 +179,7 @@ def test_validar_no_aprueba_higgsfield_sin_las_etapas_1_a_5(tmp_path):
 
 
 def _frames(base):
-    carpeta = base / "demo" / "03 Bocetos Blender"
+    carpeta = base / "demo" / pp.CARPETA_BOCETOS
     (carpeta / "frame_001.png").write_bytes(b"png")
     (carpeta / "frame_002.jpg").write_bytes(b"jpg")
     (carpeta / "nota.txt").write_text("no es fotograma", encoding="utf-8")
@@ -239,3 +243,117 @@ def test_subir_bocetos_registra_fallo_sin_reintentar(tmp_path):
     assert not r["ok"] and len(r["fallos"]) == 2
     assert len(registro) == 2
     assert _paquete(base)["bocetos_subidos"] == []
+
+
+def _proyecto(tmp_path, drive=None, nombre="Órbita", categoria=1, tipo="video",
+              canal_registro=None, ssh_registro=None):
+    registro = {"higgsfield": [], "ficha": [], "canal": canal_registro if canal_registro is not None else []}
+
+    def higgsfield(n, d):
+        registro["higgsfield"].append((n, d))
+        return "hf-99"
+
+    def ficha(caso, etapas):
+        registro["ficha"].append((caso["id"], len(etapas)))
+        return str(tmp_path / ("ficha-%02d.md" % caso["id"]))
+
+    def canal(texto, botones):
+        registro["canal"].append((texto, botones))
+        return {"mensaje_raiz": "m-1"}
+
+    r = pp.crear_proyecto(nombre, tipo, categoria, "Una idea", drive=drive or DriveFalso(),
+                          ssh=_ssh_que_apunta(ssh_registro if ssh_registro is not None else []),
+                          higgsfield=higgsfield, ficha=ficha, canal=canal,
+                          ruta_expedientes=tmp_path / "expedientes.json",
+                          estructura_ruta=tmp_path / "estructura.json",
+                          base=tmp_path / "paquetes", ahora=AHORA)
+    return r, registro
+
+
+def test_crear_proyecto_arma_arbol_y_asigna_numero(tmp_path):
+    drive = DriveFalso()
+    r, _registro = _proyecto(tmp_path, drive=drive)
+    assert r["ok"] and r["numero"] == 1 and r["nuevo"]
+    nombres = [nombre for nombre, _padre in drive.creadas]
+    assert "1 · Películas y ensayos" in nombres
+    assert "#01 · Órbita" in nombres
+    for etapa in pp.CARPETAS:
+        assert etapa in nombres
+    expedientes = json.loads((tmp_path / "expedientes.json").read_text(encoding="utf-8"))
+    assert expedientes["casos"][0]["id"] == 1
+    estructura = json.loads((tmp_path / "estructura.json").read_text(encoding="utf-8"))
+    assert estructura["proyectos"]["1"]["categoria"] == 1
+
+
+def test_crear_proyecto_vincula_higgsfield_y_ficha(tmp_path):
+    r, registro = _proyecto(tmp_path)
+    assert r["ok"] and r["higgsfield"] == "hf-99"
+    assert registro["higgsfield"] == [("Órbita", "Una idea")]
+    assert registro["ficha"] == [(1, 10)]
+    assert r["ficha"].endswith("ficha-01.md")
+
+
+def test_crear_proyecto_manda_tarjeta_corta(tmp_path):
+    r, registro = _proyecto(tmp_path)
+    texto, botones = registro["canal"][0]
+    assert "🎬" in texto and "#1 · Órbita" in texto and len(texto) <= 600
+    assert "ver" in botones and "adelante" in botones
+    assert r["caso"]["mensaje_raiz"] == "m-1"
+
+
+def test_crear_proyecto_usa_etapas_de_alcance(tmp_path):
+    drive = DriveFalso()
+    r, registro = _proyecto(tmp_path, drive=drive, nombre="Canal", categoria=5, tipo="alcance")
+    assert r["ok"]
+    assert registro["ficha"] == [(1, 4)]
+    nombres = [nombre for nombre, _padre in drive.creadas]
+    assert "5 · Alcance y comunidad" in nombres
+    assert "01 Investigación del canal" in nombres
+    assert "01 Guion" not in nombres
+    assert list(r["paquete"]["etapas"]) == ["0", "1", "2", "3"]
+    assert r["paquete"]["escenas"] == ""
+    validacion = pp.validar("caso-01", base=tmp_path / "paquetes")
+    assert validacion["ok"] and validacion["problemas"] == []
+
+
+def test_crear_proyecto_mueve_el_almacen_a_la_capa_personal(tmp_path):
+    registro = []
+    r, _registro = _proyecto(tmp_path, ssh_registro=registro)
+    assert r["ok"]
+    plano = " ".join(arg for argv in registro for arg in argv)
+    assert "capas_privadas/maggasukha/produccion-starseed" in plano
+    assert "#01 · Órbita" in plano and "ln -s " in plano
+
+
+def test_crear_proyecto_es_idempotente(tmp_path):
+    drive = DriveFalso()
+    r1, _reg1 = _proyecto(tmp_path, drive=drive)
+    r2, reg2 = _proyecto(tmp_path, drive=drive)
+    assert r1["ok"] and r2["ok"]
+    assert r2["numero"] == r1["numero"] and not r2["nuevo"]
+    assert reg2["higgsfield"] == [] and reg2["ficha"] == [] and reg2["canal"] == []
+    expedientes = json.loads((tmp_path / "expedientes.json").read_text(encoding="utf-8"))
+    assert len(expedientes["casos"]) == 1
+
+
+def test_crear_proyecto_numera_despues_de_los_existentes(tmp_path):
+    (tmp_path / "expedientes.json").write_text(
+        json.dumps({"casos": [{"id": 12, "nombre": "Viejo"}]}), encoding="utf-8")
+    r, _registro = _proyecto(tmp_path)
+    assert r["ok"] and r["numero"] == 13
+
+
+def test_crear_proyecto_sin_nombre(tmp_path):
+    r, _registro = _proyecto(tmp_path, nombre="  ")
+    assert not r["ok"] and "nombre" in r["motivo"]
+
+
+def test_ficha_inicial_sigue_el_formato_del_contrato(tmp_path):
+    caso = {"id": 4, "nombre": "Órbita", "tipo": "video", "categoria": 1,
+            "descripcion": "Una idea"}
+    ruta = pp.ficha_inicial(caso, [{"nombre": "Ficha y plan", "carpeta": "00 Ficha y plan"}],
+                            destino=tmp_path)
+    texto = Path(ruta).read_text(encoding="utf-8")
+    assert "#04 · Órbita" in texto
+    assert "## 5. Plan paso a paso" in texto and "## Historial" in texto
+    assert "Te toca decidir" in texto
