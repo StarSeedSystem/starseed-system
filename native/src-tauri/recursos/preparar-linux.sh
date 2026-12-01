@@ -8,15 +8,109 @@
 # Lo que hace (lo que antes se hacía a mano en el nodo):
 #   · añade tu cuenta a los grupos netdev, bluetooth, audio, video, render, input, plugdev y dialout;
 #   · pone /dev/uinput para el grupo input (regla udev + módulo del núcleo);
-#   · deja que el grupo netdev gestione NetworkManager (regla de polkit);
+#   · deja que el grupo netdev gestiona NetworkManager (regla de polkit);
 #   · enciende el servicio Bluetooth;
 #   · instala gstreamer1.0-nice y gstreamer1.0-plugins-bad si no están (solo con apt);
 #   · con --sin-reposo, apaga el reposo y el bloqueo de pantalla; con --con-reposo, los devuelve
 #     (--solo-reposo hace únicamente eso, sin volver a tocar grupos, udev, polkit ni paquetes).
 #
 # Aviso que la persona ve antes de aceptar: hay que CERRAR SESIÓN para que los grupos entren.
+#
+# Modos de validación (LNX1130R): --es-elf, --validar-appimage, --validar-cache
+# Estos modos se ejecutan SIN requerir PKEXEC_UID y salen tras la validación.
 
 set -eu
+
+# ── Modos de validación (se procesan ANTES de cualquier otra cosa) ─────────────
+case "${1:-}" in
+    --es-elf)
+        # es_elf <archivo> — devuelve 0 si el archivo empieza con magic ELF (7f 45 4c 46)
+        es_elf() {
+            local archivo="$1"
+            [ -f "$archivo" ] || return 1
+            head -c4 "$archivo" 2>/dev/null | od -An -tx1 2>/dev/null | grep -q "7f 45 4c 46"
+        }
+        es_elf "${2:-}"
+        exit $?
+        ;;
+    --validar-appimage)
+        # validar_appimage <appimage> — valida que el AppImage y su AppRun.wrapped son ELF
+        validar_appimage() {
+            local appimage="$1"
+            [ -f "$appimage" ] || { echo "AppImage no encontrado: $appimage" >&2; return 1; }
+
+            es_elf() {
+                local archivo="$1"
+                [ -f "$archivo" ] || return 1
+                head -c4 "$archivo" 2>/dev/null | od -An -tx1 2>/dev/null | grep -q "7f 45 4c 46"
+            }
+
+            if ! es_elf "$appimage"; then
+                echo "AppImage no es un binario ELF válido" >&2
+                head -c4 "$appimage" 2>/dev/null | od -An -tx1 2>/dev/null | sed 's/^/  Primeros bytes: /' >&2
+                return 1
+            fi
+
+            local tmpdir
+            tmpdir=$(mktemp -d)
+            trap 'rm -rf "$tmpdir"' EXIT
+
+            if ! "$appimage" --appimage-extract usr/bin/AppRun.wrapped >"$tmpdir/extract.log" 2>&1; then
+                echo "Falló la extracción de AppRun.wrapped del AppImage" >&2
+                cat "$tmpdir/extract.log" >&2
+                return 1
+            fi
+
+            local apprun="$tmpdir/squashfs-root/usr/bin/AppRun.wrapped"
+            [ -f "$apprun" ] || { echo "AppRun.wrapped no encontrado tras extracción" >&2; return 1; }
+
+            if ! es_elf "$apprun"; then
+                echo "AppRun.wrapped no es un binario ELF válido" >&2
+                head -c4 "$apprun" 2>/dev/null | od -An -tx1 2>/dev/null | sed 's/^/  Primeros bytes: /' >&2
+                return 1
+            fi
+
+            echo "✓ AppImage y AppRun.wrapped son ELF válidos"
+            return 0
+        }
+        validar_appimage "${2:-}"
+        exit $?
+        ;;
+    --validar-cache)
+        # validar_herramientas_cache — valida y limpia herramientas no-ELF en ~/.tauri
+        validar_herramientas_cache() {
+            local cache_dir="${HOME}/.tauri"
+            [ -d "$cache_dir" ] || return 0
+
+            local herramientas
+            herramientas=$(find "$cache_dir" -type f \( -name "linuxdeploy*" -o -name "AppRun*" -o -name "appimagetool*" -o -name "linuxdeploy-plugin-*" \) 2>/dev/null)
+
+            [ -n "$herramientas" ] || return 0
+
+            echo "Validando herramientas en caché: $cache_dir" >&2
+            local limpiadas=0
+            while IFS= read -r herramienta; do
+                [ -f "$herramienta" ] || continue
+                es_elf() {
+                    local archivo="$1"
+                    [ -f "$archivo" ] || return 1
+                    head -c4 "$archivo" 2>/dev/null | od -An -tx1 2>/dev/null | grep -q "7f 45 4c 46"
+                }
+                if ! es_elf "$herramienta"; then
+                    echo "::warning::Herramienta en caché no es ELF, se descarta: $herramienta" >&2
+                    rm -f "$herramienta"
+                    limpiadas=$((limpiadas + 1))
+                fi
+            done <<< "$herramientas"
+
+            [ "$limpiadas" -eq 0 ] || echo "Se descartaron $limpiadas herramienta(s) no-ELF de la caché" >&2
+            echo "✓ Caché de herramientas validada" >&2
+            return 0
+        }
+        validar_herramientas_cache
+        exit $?
+        ;;
+esac
 
 GRUPOS="netdev bluetooth audio video render input plugdev dialout"
 SIN_REPOSO=0
