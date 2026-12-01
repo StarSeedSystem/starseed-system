@@ -370,8 +370,9 @@ class TestNadaSaleALaRedEnPruebas(unittest.TestCase):
 
     def test_sh_local_sigue_funcionando(self):
         with tempfile.TemporaryDirectory() as tmpdir:
-            # Sin git: la puerta de publicación corre en un árbol exportado que no es un repositorio.
-            rc, out, _ = DP.Medios(dir_estado=tmpdir).sh([sys.executable, "-c", "print('vivo')"])
+            # Sin git y sin depender de dónde viva el repo: la puerta de publicación corre en un
+            # árbol exportado (sin .git) y a veces fuera de ~/Documents. La costura es `sh` local.
+            rc, out, _ = DP.Medios(dir_estado=tmpdir, raiz=tmpdir).sh([sys.executable, "-c", "print('vivo')"])
             self.assertEqual((rc, out), (0, "vivo"))
 
 
