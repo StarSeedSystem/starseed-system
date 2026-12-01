@@ -1,0 +1,44 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "ESC1130E",
+   "ola": "direccion-1130",
+   "prioridad": 88,
+   "capacidad": "alta",
+   "titulo": "Escritorio: Apps, Widgets, Archivos, Navegador y Carpeta se agregan como lo que son (con su icono y su forma), y todo elemento agregado se puede editar",
+   "archivos": [
+    "src/components/desktop/"
+   ],
+   "depende": [],
+   "prompt": "ESC1130E · PETICIÓN DE MAGGASUKHA (30-11, repetida: ya lo había pedido el 25-11). En el escritorio (`/escritorios`, código en src/components/desktop/ y src/app/(main)/escritorios/), al agregar un elemento desde los botones Apps, Widgets, Archivos, Navegador y Carpeta TODOS aparecen como una app genérica, sin su icono correcto, y lo agregado NO se puede editar. TAREA: 1) localiza el menú de agregar y el modelo de elemento guardado (persistencia starseed.desktops.v1 y su espejo user_settings.prefs.desktops) y encuentra por qué cada tipo acaba pintado como app; cada tipo debe pintarse con su propio componente y su icono: widget con su contenido vivo, archivo con la vista del archivo, navegador como ventana con su barra de dirección, carpeta como carpeta que se abre, app con su icono real. 2) Todo elemento agregado se puede editar: mover, cambiar tamaño, cambiar su forma (icono, tarjeta, ventana) y sus opciones, quitar; individualmente y para todo el escritorio. 3) Los elementos ya guardados con el tipo mal puesto se migran solos al cargar (regla de StarSeed: toda mejora migra lo ya guardado). 4) Pruebas vitest por tipo: agregar → se pinta con su componente e icono; editar → se guarda; un elemento viejo mal guardado → se corrige al cargar. Verifica con capturas en un ancho de escritorio y en 390 px. No toques lo que no sea del escritorio."
+  },
+  {
+   "id": "SEN1130T",
+   "ola": "direccion-1130",
+   "prioridad": 86,
+   "capacidad": "media",
+   "titulo": "Ventana de Señales de la barra superior: las pestañas Conexiones, Señales e Internet muestran lo mismo y no cambian",
+   "archivos": [],
+   "depende": [],
+   "prompt": "SEN1130T · PETICIÓN DE MAGGASUKHA (30-11): en la ventana de Señales que se abre desde la barra superior, las pestañas «Conexiones», «Señales» e «Internet» enseñan el mismo contenido y pulsar una no cambia nada. TAREA: localiza ese componente (busca los textos de las tres pestañas en src/components; probablemente en el centro de control o en la barra superior), encuentra por qué la pestaña activa no cambia el contenido (estado no conectado, mismo componente en las tres, clave de pestaña ignorada) y arréglalo en la causa: cada pestaña con su propio contenido (Conexiones: enlaces con otras neuronas; Señales: las antenas y señales de este aparato; Internet: el estado de internet y el internet compartido por la malla). Prueba vitest que pulse cada pestaña y compruebe que cambia el contenido. Captura de las tres pestañas."
+  },
+  {
+   "id": "AST1130W",
+   "ola": "direccion-1130",
+   "prioridad": 70,
+   "capacidad": "media",
+   "titulo": "Widget de la hora con la carta astrológica: todos los planetas y los aspectos",
+   "archivos": [],
+   "depende": [],
+   "prompt": "AST1130W · PETICIÓN DE MAGGASUKHA (30-11): al widget de la hora de la página de Inicio con la rueda de la carta astrológica («El cielo ahora»: Sol, Luna, Ascendente, hora planetaria) le faltan planetas y aspectos. TAREA: localiza el widget (busca «El cielo ahora» en src) y su cálculo; añade Mercurio, Venus, Marte, Júpiter, Saturno, Urano, Neptuno y Plutón (y los nodos lunares si el cálculo lo permite) con su signo, grado y retrogradación, dibujados en la rueda; y los aspectos mayores entre ellos (conjunción, oposición, trígono, cuadratura, sextil, con orbes estándar) como líneas en el centro de la rueda y lista legible. Cálculo local y sin internet (efemérides con una librería abierta ligera o fórmulas propias; nada de servicios externos). Pruebas con una fecha conocida contra valores de referencia publicados (tolerancia de 1°). Que siga legible a 390 px."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-153801.json": [
+   "ESC1130E",
+   "SEN1130T",
+   "AST1130W"
+  ]
+ }
+}
