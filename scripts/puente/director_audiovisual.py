@@ -812,9 +812,11 @@ def vigilar_bot(st):
     if not sha:
         return
     import oracle_nodo as O
-    rc, out = O.ssh("cd /home/starseed/starseed-system && corre=$(cut -d' ' -f1 /var/lib/starseed/nodo/peticiones-commit.txt) && "
-                    "(sudo -u starseed git merge-base --is-ancestor %s HEAD && echo COPIA_SI || echo COPIA_NO) && "
-                    "(sudo -u starseed git merge-base --is-ancestor %s $corre && echo CORRE_SI || echo CORRE_NO)" % (sha, sha), timeout=60)
+    # La copia es de starseed: ubuntu no puede hacer `cd` dentro (por eso se usa `git -C` como starseed).
+    g = "sudo -u starseed git -C /home/starseed/starseed-system"
+    rc, out = O.ssh("corre=$(cut -d' ' -f1 /var/lib/starseed/nodo/peticiones-commit.txt) && "
+                    "(%s merge-base --is-ancestor %s HEAD && echo COPIA_SI || echo COPIA_NO) && "
+                    "(%s merge-base --is-ancestor %s $corre && echo CORRE_SI || echo CORRE_NO)" % (g, sha, g, sha), timeout=60)
     out = out or ""
     if "CORRE_SI" in out:
         if not st.get("bot_al_dia"):
