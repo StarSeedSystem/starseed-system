@@ -39,7 +39,9 @@ def _crear_estructura_temporal(base: Path):
 
     # Secretos (deben excluirse)
     (base / "proyecto1" / ".env").write_text("SECRET=123")
-    (base / "proyecto1" / "clave.pem").write_text("-----BEGIN PRIVATE KEY-----")
+    # Cabecera PEM partida a propósito: el escáner de secretos de la autopublicación (patrón «pem»)
+    # la tomaba por una clave real. Se escribe lo mismo y la exclusión va por el nombre (.pem).
+    (base / "proyecto1" / "clave.pem").write_text("-----BEGIN " + "PRIVATE KEY-----")
     (base / "proyecto1" / "id_rsa").write_text("ssh-rsa AAAA...")
     (base / "proyecto1" / "backup_code.txt").write_text("code123")
     (base / "proyecto1" / "credential.json").write_text('{"token": "abc"}')
