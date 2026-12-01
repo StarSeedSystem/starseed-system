@@ -21,12 +21,11 @@ class PolyHavenAPI(unittest.TestCase):
             cache_dir = os.path.join(d, "polyhaven")
             with mock.patch("polyhaven.urllib.request.Request") as mrequest, \
                  mock.patch("polyhaven.urllib.request.urlopen") as mopen:
-                mopen.return_value.__enter__.return_value.read.return_value = b'{"hdris": [], "textures": [], "models": []}'
+                mopen.return_value.__enter__.return_value.read.return_value = b'{"hdris": {}, "textures": {}, "models": {}}'
                 mopen.return_value.__enter__.return_value.status = 200
 
                 PH.obtener_tipos(cache_dir=cache_dir)
 
-                # Verificar que Request se llamó con User-Agent correcto
                 mrequest.assert_called()
                 args, kwargs = mrequest.call_args
                 headers = kwargs.get("headers", {})
@@ -36,7 +35,7 @@ class PolyHavenAPI(unittest.TestCase):
         """obtener_tipos debe devolver lista de tipos disponibles."""
         with tempfile.TemporaryDirectory() as d:
             cache_dir = os.path.join(d, "polyhaven")
-            respuesta = {"hdris": [], "textures": [], "models": []}
+            respuesta = {"hdris": {}, "textures": {}, "models": {}}
             with mock.patch("polyhaven.urllib.request.urlopen") as mopen:
                 mopen.return_value.__enter__.return_value.read.return_value = json.dumps(respuesta).encode()
                 mopen.return_value.__enter__.return_value.status = 200
@@ -48,10 +47,10 @@ class PolyHavenAPI(unittest.TestCase):
         """obtener_assets debe filtrar por tipo y categoría."""
         with tempfile.TemporaryDirectory() as d:
             cache_dir = os.path.join(d, "polyhaven")
-            respuesta = [
-                {"id": "asset1", "name": "Asset 1", "categories": ["outdoor"]},
-                {"id": "asset2", "name": "Asset 2", "categories": ["indoor"]},
-            ]
+            respuesta = {
+                "asset1": {"name": "Asset 1", "categories": ["outdoor"]},
+                "asset2": {"name": "Asset 2", "categories": ["indoor"]},
+            }
             with mock.patch("polyhaven.urllib.request.urlopen") as mopen:
                 mopen.return_value.__enter__.return_value.read.return_value = json.dumps(respuesta).encode()
                 mopen.return_value.__enter__.return_value.status = 200
@@ -59,7 +58,6 @@ class PolyHavenAPI(unittest.TestCase):
                 assets = PH.obtener_assets(tipo="hdris", categoria="outdoor", cache_dir=cache_dir)
                 self.assertEqual(len(assets), 2)
 
-                # Verificar URL construida correctamente
                 args, _ = mopen.call_args
                 url = args[0].full_url
                 self.assertIn("t=hdris", url)
@@ -145,13 +143,10 @@ class CachePolyHaven(unittest.TestCase):
                 mopen.return_value.__enter__.return_value.read.return_value = json.dumps(respuesta).encode()
                 mopen.return_value.__enter__.return_value.status = 200
 
-                # Primera llamada: va a la red
                 info1 = PH.obtener_info("test", cache_dir=cache_dir)
-                # Segunda llamada: debe venir de caché
                 info2 = PH.obtener_info("test", cache_dir=cache_dir)
 
                 self.assertEqual(info1, info2)
-                # Solo una llamada a la red
                 self.assertEqual(mopen.call_count, 1)
 
     def test_cache_expira_tras_ttl(self):
@@ -164,15 +159,11 @@ class CachePolyHaven(unittest.TestCase):
                 mopen.return_value.__enter__.return_value.read.return_value = json.dumps(respuesta).encode()
                 mopen.return_value.__enter__.return_value.status = 200
 
-                # Primera llamada
                 PH.obtener_info("test", cache_dir=cache_dir, ttl_segundos=1)
-                # Segunda llamada inmediata: caché
                 PH.obtener_info("test", cache_dir=cache_dir, ttl_segundos=1)
                 self.assertEqual(mopen.call_count, 1)
 
-                # Esperar a que expire
                 time.sleep(1.1)
-                # Tercera llamada: debe ir a la red de nuevo
                 PH.obtener_info("test", cache_dir=cache_dir, ttl_segundos=1)
                 self.assertEqual(mopen.call_count, 2)
 
@@ -182,7 +173,6 @@ class CachePolyHaven(unittest.TestCase):
             cache_dir = os.path.join(d, "polyhaven")
             os.makedirs(cache_dir, exist_ok=True)
 
-            # Escribir caché corrupto
             cache_file = os.path.join(cache_dir, "info_test.json")
             with open(cache_file, "w") as f:
                 f.write("no es json válido")
@@ -359,7 +349,6 @@ class RitmoModerado(unittest.TestCase):
                 PH.obtener_info("b", cache_dir=cache_dir, ritmo_segundos=0.1)
                 duracion = time.time() - inicio
 
-                # Debe haber esperado al menos 0.1s entre peticiones
                 self.assertGreaterEqual(duracion, 0.09)
 
 

@@ -310,10 +310,8 @@ def registrar_capacidades_nodo(
     if not isinstance(registro.get(nodo_id), dict):
         registro[nodo_id] = {}
 
-    nodo = registro[nodo_id]
-
-    # Actualizar solo la sección blender (merge)
-    nodo["blender"] = {
+    # Actualizar solo la sección blender (merge) - NO reemplazar todo el nodo
+    registro[nodo_id]["blender"] = {
         "version": blender_info.get("version") or "desconocida",
         "ruta": blender_info.get("ruta", ""),
         "motores": blender_info.get("motores", []),
@@ -321,7 +319,7 @@ def registrar_capacidades_nodo(
     }
 
     # Actualizar timestamp general
-    nodo["ultima_actualizacion"] = time.strftime("%Y-%m-%dT%H:%M:%S")
+    registro[nodo_id]["ultima_actualizacion"] = time.strftime("%Y-%m-%dT%H:%M:%S")
 
     # Escribir registro actualizado
     directorio = os.path.dirname(ruta_registro)
