@@ -31,7 +31,7 @@ def _git_real():
     return "git"
 
 
-GIT = _git_real()
+GIT = None  # Se inicializa en setUp para reflejar PATH modificado
 
 TS_MAIN = '''import { describe, it, expect } from "vitest";
 describe("x", () => {
@@ -221,10 +221,12 @@ class ArchivarYBorrar(unittest.TestCase):
     """Un origin desnudo con dos ramas nube/*: se archivan, se verifican y solo entonces se borran."""
 
     def setUp(self):
+        global GIT
         # La puerta sin red (SEG1130G) pone un `git` falso delante en el PATH que bloquea TODO
         # `push`. Esta prueba archiva y borra ramas de un origin desnudo LOCAL (un directorio
         # temporal), no de GitHub, así que el `push` es legítimo: ponemos el git real delante
         # para que también `T._git` (ls-remote, fetch, push --delete) use el de verdad.
+        GIT = _git_real()  # Reevaluar después de que PATH esté establecido
         self._path_previo = os.environ.get("PATH", "")
         dir_real = os.path.dirname(GIT)
         if dir_real:
