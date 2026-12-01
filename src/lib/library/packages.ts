@@ -1070,6 +1070,56 @@ const LABS_PACKAGES: LibraryPackage[] = [
         corre_aqui: false,
       },
     },
+    /* ═══════════════════ HERRAMIENTAS DE PRODUCCIÓN AUDIOVISUAL (HGF1129H) ═══════════════════
+       Higgsfield CLI (oficial, npm @higgsfield/cli 1.2.2) y Blender (GPL, gratis).
+       kind "tool": instalación real por script Python (instalar_higgsfield.py), la ficha
+       declara metadatos y aviso de aprobación; install() guarda el enlace y abre la ref. */
+    {
+      id: "tool-higgsfield-cli",
+      kind: "tool",
+      name: "Higgsfield CLI",
+      description:
+        "CLI oficial de Higgsfield (npm @higgsfield/cli 1.2.2, github.com/higgsfield-ai/cli) para generación de vídeo profesional con créditos (cuenta @maggasukha, plan Plus, 1000 créditos/mes). Instalación por npm o binario hf_<v>_<os>_<arch>.tar.gz con sha256 de checksums.json. Tras instalar: guardia (higgsfield-guardia.sh), higgsfield auth login (navegador; nodos remotos → túnel puerto 8765), higgsfield workspace set. AVISO: gastar créditos requiere la aprobación de Maggasukha por pieza/proyecto.",
+      icon: "Terminal",
+      tags: ["cli", "higgsfield", "video", "produccion", "creditos", "aprobacion"],
+      version: "1.2.2",
+      author: "Higgsfield AI",
+      sourceRepoId: "starseed-labs",
+      free: true,
+      payload: {
+        npmPackage: "@higgsfield/cli",
+        githubRepo: "higgsfield-ai/cli",
+        binaryPattern: "hf_<version>_<os>_<arch>.tar.gz",
+        checksumsUrl: "https://registry.npmjs.org/@higgsfield/cli/1.2.2/checksums.json",
+        guardScript: "higgsfield-guardia.sh",
+        authCommand: "higgsfield auth login",
+        workspaceCommand: "higgsfield workspace set",
+        approvalWarning: "Gastar créditos en Higgsfield requiere la aprobación de Maggasukha por pieza o presupuesto de proyecto. Sin aprobación, la guardia bloquea la generación.",
+        platforms: ["mac-x64", "mac-arm64", "linux-x64", "linux-arm64", "windows-x64", "windows-arm64"],
+        externalUrl: "https://github.com/higgsfield-ai/cli",
+      },
+    },
+    {
+      id: "tool-blender",
+      kind: "tool",
+      name: "Blender",
+      description:
+        "Suite 3D libre y open source (GPL-3.0-or-later) para modelado, rigging, animación, simulación, render, composición y tracking. Herramienta principal de bocetos en el flujo de producción audiovisual (Blender local primero, GPU de Higgsfield solo con aprobación). Enlazado a Poly Haven (CC0) para texturas, HDRI, modelos y escenarios. gratis en todos los nodos (Mac, Oracle A1, malla p2p).",
+      icon: "Box",
+      tags: ["blender", "3d", "modelado", "animacion", "render", "polyhaven", "gratis", "gpl"],
+      version: "4.3.2",
+      author: "Blender Foundation",
+      sourceRepoId: "starseed-labs",
+      free: true,
+      featured: true,
+      payload: {
+        githubRepo: "blender/blender",
+        license: "GPL-3.0-or-later",
+        polyhavenUrl: "https://polyhaven.com",
+        downloadUrl: "https://www.blender.org/download/",
+        externalUrl: "https://www.blender.org",
+      },
+    },
     /* ── Modelos locales que se descargan tras comprobar dónde caben (Recursos de IA) ── */
     ...FICHAS_IA_LOCALES,
     /* ── Repos que Alex trajo para el OS (Hono, React Native Zalo Kit) ── */
