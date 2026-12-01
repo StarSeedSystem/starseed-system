@@ -1010,6 +1010,30 @@ Reglas del área, permanentes:
   defecto —nadie se lleva una recarga por sorpresa a mitad de trabajo— o `automatica` si el usuario
   la enciende.
 
+## 🕸️ La malla pública directa primero (principio fundamental de Maggasukha · 2026-11-30)
+
+Para MetaGenesis, todos los directores y agentes, en todo contexto donde importe (diseño, código, pruebas, contenido
+y todos los canales de producción en todos los medios):
+
+- **Lo principal de las capas de conciencia y de señales es el vínculo DIRECTO entre aparatos, sin necesidad del
+  router.** El router es un nodo más; la neurona de cada aparato también es un nodo.
+- **Cualquier nodo o neurona puede ser router de la red pública** usando todas sus antenas, a través de las capas
+  públicas que canaliza y de las privadas, con capas personalizables.
+- **El internet público de StarSeed es libre e ilimitado por malla P2P multiantena:** el autoenrutamiento analiza a la
+  vez todos los vínculos posibles por cada antena y reparte cada cosa (internet compartido, archivos, llamadas,
+  control remoto, apps y programas en nodos) por su mejor camino, fraccionada por varias antenas cuando conviene y
+  cifrada de extremo a extremo. Ejemplo: control remoto entre neuronas cercanas → directo P2P, no por el router.
+- **Cuantos más aparatos y antenas se conectan, más capaz es la red** (red pública simbiótica, inteligente y
+  autoenrutable): cada aparato y servidor suma como neurona y como nodo.
+- **Compatibilidad con mallas abiertas** (Meshtastic, MeshCore, Reticulum) mediante capas predeterminadas en la capa
+  pública. Conector de Reticulum propio sobre su protocolo público (decisión del 08-11).
+
+Estado real a 30-11: en la ronda de control .86 (12 de 12 bien) TODO viajó por el router; Bluetooth solo llevó
+telemetría. Encargos: CTL1201V (forzar y anotar el carril real), MAL1201A (elector directo primero, contrato
+`architecture/autoenrutamiento-directo-primero.md`), INV1201M (investigación de Meshtastic, MeshCore y Reticulum,
+`architecture/investigacion-mallas-abiertas-1201.md`). Contratos previos: `architecture/astraura-mesh-meshtastic.md`,
+`architecture/red-sin-dependencias.md`, `architecture/transporte-universal-sin-internet.md`.
+
 ## 🌍 El OS universal, libre y seguro: editable por la IA, compartible, con núcleo intocable (rumbo permanente · 2026-09-09)
 
 Alex fijó el norte con estas palabras, y valen para toda decisión de arquitectura de aquí en
