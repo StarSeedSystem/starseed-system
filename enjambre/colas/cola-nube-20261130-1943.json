@@ -1,0 +1,143 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "A75A97EDFb",
+   "ola": "Ola A-desbloqueo · publicacion-7bc92543e",
+   "titulo": "URGENTE · Desbloquear la publicación (7bc92543e)",
+   "archivos": [
+    "scripts/puente/test_director_pruebas_android_1130.py"
+   ],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-7bc92543e",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: pruebas del puente en rojo\n\nEl archivo que señala la evidencia es `scripts/puente/test_director_pruebas_android_1130.py`. (El log nombra una copia generada; el archivo fuente del repo es ese.)\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> ................................................................................................................................................................................................................................................................................................................................................................................................................\n> […]\n> as/scripts/puente/test_director_pruebas_android_1130.py\", line 374, in test_sh_local_sigue_funcionando\n>     self.assertEqual((rc, out), (0, \"true\"))\n>     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n> AssertionError: Tuples differ: (128, '') != (0, 'true')\n> \n> First differing element 0:\n> 128\n> 0\n> \n> - (128, '')\n> + (0, 'true')\n> \n> ----------------------------------------------------------------------\n> Ran 7692 tests in 336.977s\n> \n> FAILED (failures=1, skipped=11, expected failures=4)\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 57152)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 57161)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=0, laddr=('127.0.0.1', 57167)>\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46526543445`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: Auto-merging scripts/puente/test_director_pruebas_android_1130.py\nCONFLICT (content): Merge conflict in scripts/puente/test_director_pruebas_android_1130.py\nerror: could not apply 7b9081e8ab... salvavidas · A75A97EDF: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46526543445:refs/remotes/origin/nube/46526543445\"` y `git cherry-pick --no-commit 7b9081e8ab32`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/test_director_pruebas_android_1130.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46526543445"
+  },
+  {
+   "id": "HGF1129G",
+   "ola": "HGF1129",
+   "prioridad": 95,
+   "capacidad": "media",
+   "titulo": "GPU de alquiler de Higgsfield solo con aprobación supervisada",
+   "archivos": [
+    "scripts/puente/higgsfield_aprobado.py",
+    "scripts/puente/test_higgsfield_aprobado.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-29 21:45 · Maggasukha (chat de producción): «cambia la cuenta de Higgsfield a @maggasukha con 1000 créditos, CLI en todos los nodos y en la librería, Blender en la malla, Poly Haven, MAGI-2 con sugerencias, solo proyectos aprobados»",
+   "prompt": "Lee AGENTS.md y architecture/higgsfield-cuenta-produccion-1129.md (§2 lo ya hecho fuera del repo, §3 reglas, §4 flujo). NUNCA ejecutes una generación de Higgsfield ni `generate create`: las pruebas usan binarios falsos (`echo`) y directorios temporales; `generate cost` sí se puede usar (no gasta). Ningún correo de cuenta ni token en el repo. Añade un tipo de propuesta «gpu» (para Blender profesional u otros trabajos pesados): GPU y número, motivo, horas máximas, precio por hora COTIZADO (catálogo de GPU de Higgsfield; el conector de Claude tiene gpu_list_gpus/gpu_job_quote), tope de créditos y parada automática al llegar a las horas o al tope. Ningún agente alquila: solo propone; Maggasukha aprueba y supervisa; el gasto entra en el presupuesto mensual (HGF1129B). Antes de proponer GPU, la propuesta debe explicar por qué no basta Blender gratis en la Mac, el A1 o la Maggabox.",
+   "dependencias_ya_en_main": [
+    "HGF1129B-d2"
+   ]
+  },
+  {
+   "ola": "HGF1129",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "adelantar": "2026-11-29 21:45 · Maggasukha (chat de producción): «cambia la cuenta de Higgsfield a @maggasukha con 1000 créditos, CLI en todos los nodos y en la librería, Blender en la malla, Poly Haven, MAGI-2 con sugerencias, solo proyectos aprobados»",
+   "segundos": 3428,
+   "t": "2026-11-30 14:09:11",
+   "modelos_fallidos": [
+    "claude/sonnet"
+   ],
+   "rama": "ola/HGF1129F",
+   "sha": "2134ab76886b0f1c68fec388a39bb13385d5fca1",
+   "faltan": [],
+   "id": "HGF1129Fc",
+   "titulo": "Blender en la malla (instalador y trabajos sin pantalla) y cliente de Poly Haven (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/instalar_blender_nodo.py",
+    "scripts/puente/blender_trabajo.py",
+    "scripts/puente/polyhaven.py"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md y architecture/higgsfield-cuenta-produccion-1129.md (§2 lo ya hecho fuera del repo, §3 reglas, §4 flujo). NUNCA ejecutes una generación de Higgsfield ni `generate create`: las pruebas usan binarios falsos (`echo`) y directorios temporales; `generate cost` sí se puede usar (no gasta). Ningún correo de cuenta ni token en el repo. 1) instalar_blender_nodo.py: detecta Blender por nodo (Mac: /Applications/Blender.app o brew, hoy 5.2.3 con Metal; Linux x86_64: paquete de la distro o tarball oficial; Linux arm64 (A1): paquete de la distro, no hay tarball oficial). Comprueba librerías X/GL con ldd; si falta sudo, NO lo intenta: deja en «te toca» la orden exacta de una línea (Maggabox Debian 13: `sudo apt install -y blender`). Registra versión y motores (como ~/.starseed/blender-3d/sonda.json) en capacidades-nodos.json. 2) blender_trabajo.py: renderiza sin pantalla (`blender -b escena.blend -P guion.py`) los fotogramas inicio/fin 1920×1080 y la animática de cada escena del paquete (HGF1129E); EEVEE o Cycles GPU en la Mac, Cycles CPU en Linux; elige nodo por capacidad y carga (3 GB de RAM en la Maggabox: resoluciones de prueba); guarda en 03 Bocetos Blender. Ejemplo de escena en el doc del proyecto claude/estudio/escena-dispositivos-blender.py. 3) polyhaven.py: cliente de https://api.polyhaven.com (/types, /assets?t=hdris|textures|models&c=<categoría>, /info/<id>, /files/<id>) con User-Agent identificable `StarSeed-MetaGenesis/1.0 (+https://starseed-os.vercel.app)`, ritmo moderado y caché en la Maggabox `~/StarSeed-almacen/pesados/polyhaven`; devuelve rutas listas para Blender (HDRI → World; texturas → nodos Principled) y anota en el paquete licencia CC0 y URL. Ya existe la ficha en src/lib/protomolecula/catalogo-herramientas.ts (id polyhaven). Pruebas con respuestas falsas, sin red ni Blender real.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. `registrar_capacidades_nodo` reemplaza todo el registro existente del nodo por solo `blender`; al instalarlo puede borrar capacidades como `ram_libre_gb` y dejar el nodo inutilizable para la selección posterior. `scripts/puente/instalar_blender_nodo.py:176-183`\n2. Se selecciona un nodo, pero el render se ejecuta con `ruta_base_blender` en el proceso local; `nodo` solo se añade al resultado. Así, la selección no distribuye trabajos por la malla. `scripts/puente/blender_trabajo.py:265-293`\n3. El paquete puede inyectar código en el script de Blender: `salida` se interpola directamente dentro de una cadena Python, y su ruta incorpora `proyecto` y `escena_id` del JSON. Es ejecución de código si se procesa un paquete no confiable. `scripts/puente/blender_trabajo.py:58-66, 249-260`\n\nSeguimiento: sí, bloqueante — el instalador borra capacidades existentes y la selección de nodo no ejecuta el trabajo en ese nodo.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 2 (la dirección dividió HGF1129Fb: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/instalar_blender_nodo.py, scripts/puente/blender_trabajo.py, scripts/puente/polyhaven.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46527763257`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente:            )\n            if resultado.returncode == 0:\n                # Salida: \"Blender 5.2.3\\n\"\n                lineas = resultado.stdout.strip().split(\"\\n\")\n                if lineas:\n>                   partes = lineas[0].split()\n                             ^^^^^^^^^\nE                   TypeError: 'Mock' object is not subscriptable\n\nscripts/puente/instalar_blender_nodo.py:107: TypeError\n=========================== short test summary info ============================\nFAILED scripts/puente/test_instalar_blender_nodo.py::InstalarBlender::test_macos_brew_install\n1 failed, 49 passed in 1.63s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46527763257:refs/remotes/origin/nube/46527763257\"` y `git cherry-pick --no-commit bf87057bc880`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/blender_trabajo.py, scripts/puente/instalar_blender_nodo.py, scripts/puente/polyhaven.py, scripts/puente/test_blender_trabajo.py, scripts/puente/test_instalar_blender_nodo.py, scripts/puente/test_polyhaven.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "HGF1129Fb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46527763257"
+  },
+  {
+   "id": "HGF1129H",
+   "ola": "HGF1129",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Librería de StarSeed OS: Higgsfield CLI y Blender instalables en cualquier medio",
+   "archivos": [
+    "src/lib/library/packages.ts",
+    "src/lib/library/__tests__/packages-higgsfield-blender.test.ts",
+    "scripts/puente/instalar_higgsfield.py",
+    "scripts/puente/test_instalar_higgsfield.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-29 21:45 · Maggasukha (chat de producción): «cambia la cuenta de Higgsfield a @maggasukha con 1000 créditos, CLI en todos los nodos y en la librería, Blender en la malla, Poly Haven, MAGI-2 con sugerencias, solo proyectos aprobados»",
+   "prompt": "Lee AGENTS.md y architecture/higgsfield-cuenta-produccion-1129.md (§2 lo ya hecho fuera del repo, §3 reglas, §4 flujo). NUNCA ejecutes una generación de Higgsfield ni `generate create`: las pruebas usan binarios falsos (`echo`) y directorios temporales; `generate cost` sí se puede usar (no gasta). Ningún correo de cuenta ni token en el repo. 1) packages.ts: ficha «Higgsfield CLI» (oficial, github.com/higgsfield-ai/cli, npm @higgsfield/cli 1.2.2): mac, linux y windows × x64 y arm64; instalación por npm o por binario `hf_<v>_<os>_<arch>.tar.gz` con sha256 de checksums.json del paquete npm; tras instalar: guardia, `higgsfield auth login` (navegador; en nodos remotos, túnel al puerto 8765) y `higgsfield workspace set`; aviso «gastar créditos requiere la aprobación de Maggasukha». Ficha «Blender» (gratis, GPL) si no existe, enlazada a polyhaven. Sigue el formato y las pruebas de las fichas existentes. 2) instalar_higgsfield.py para nodos: absorbe ~/.starseed/herramientas/a1-guiones/hf-instalar-linux.sh (descarga, sha256, ~/.local/bin/higgsfield-cli sin sudo), instala la guardia de deploy/nodo/higgsfield-guardia.sh como ~/.local/bin/higgsfield, copia proyectos.json y cuenta.json (NUNCA credenciales) y deja el inicio de sesión como paso de Maggasukha con la receta del túnel (hf-login-remoto.sh). Pruebas sin red.",
+   "dependencias_ya_en_main": [
+    "HGF1129B-d2"
+   ]
+  },
+  {
+   "id": "SEG1130Gb",
+   "ola": "direccion-1130",
+   "prioridad": 93,
+   "capacidad": "media",
+   "titulo": "Ninguna prueba automática puede tocar GitHub ni nada de fuera: las puertas y los agentes corren las pruebas sin credenciales y sin el comando gh",
+   "archivos": [
+    "scripts/puente/autopublicar.py",
+    "scripts/puente/sin_red_en_pruebas.py",
+    "scripts/puente/test_sin_red_en_pruebas_1130.py",
+    "scripts/puente/director_lanzamientos.py"
+   ],
+   "depende": [],
+   "prompt": "SEG1130G · INCIDENTE REAL (30-11, 14:29–15:29 hora local). El agente de AND1130Cb escribió scripts/puente/test_director_pruebas_android_1130.py con una prueba «de integración» que atendía una petición `compilar` usando `director_pruebas.Medios` DE VERDAD y sin simular `lanzar()`. Cada vez que esa prueba corrió ejecutó `gh workflow run native-build.yml -f canal=pruebas …` contra GitHub: 8 veces mientras el agente iteraba (20:29–20:38Z), otra al pasar sus puertas (20:42Z) y una más en cada pasada de la puerta de publicación (21:04, 21:14, 21:29Z). Doce compilaciones reales del canal de pruebas en una hora. Como el número de versión es el número de ejecución, la versión de prueba saltó de la .74 a la .86, Linux y Android se actualizaron a una .83 que nadie pidió y la Mac se quedó sin poder actualizar (ver MAN1130P). La dirección ya tapó ese agujero concreto en b0ec1e61b8 (DIR1130A): `Medios.sh(..., red=True)` no ejecuta nada dentro de una prueba (`en_pruebas()`), y esa prueba simula lanzar/cancelar/reintentar/publicar. FALTA LA DEFENSA GENERAL, que es esta tarea: 1) módulo nuevo scripts/puente/sin_red_en_pruebas.py con UNA función que prepara el entorno de cualquier ejecución de pruebas: GH_TOKEN y GITHUB_TOKEN vacíos, GH_CONFIG_DIR apuntando a una carpeta vacía recién creada, y un PATH que empieza por una carpeta con un `gh` falso que sale con error y la frase «gh bloqueado: las pruebas no tocan GitHub»; y la misma idea para `git push` (GIT_TERMINAL_PROMPT=0 y un remoto imposible no: basta con que `gh` y las credenciales no estén). 2) scripts/puente/autopublicar.py: las dos puertas de pruebas en la Mac (unittest de scripts/puente y pytest de scripts/enjambre, hacia la línea 627) corren con ese entorno. 3) Busca dónde el orquestador del enjambre y traer_nube corren pruebas de los agentes (pytest, unittest, vitest) y aplícales el mismo entorno; si está en un archivo que no es tuyo, dilo en el informe con archivo y línea en vez de tocarlo. 4) Lleva `en_pruebas()` a un sitio común y aplícalo a las llamadas de red de los otros directores que lanzan cosas de verdad (scripts/puente/director_lanzamientos.py: `gh workflow run`, `gh release …`); no cambies su comportamiento fuera de pruebas. 5) Prueba que recorra scripts/puente/test_*.py y falle si alguna construye un `Medios(` real de un director sin simular sus métodos de red (lista blanca explícita y corta para las que ya lo hacen bien). 6) Prueba de regresión del entorno: con él puesto, `gh --version` falla con la frase de bloqueo. PROHIBIDO en esta tarea ejecutar pruebas que puedan lanzar algo real: antes de correr cualquier prueba del director, exporta tú mismo GH_TOKEN vacío y quita gh del PATH. Informe para personas, sin siglas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46526143090`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: \nCONFLICT (content): Merge conflict in scripts/puente/test_director_pruebas_android_1130.py\nerror: could not apply dce21c7cf6... direccion-1130 · SEG1130G: Ninguna prueba automática puede tocar GitHub ni nada de fuera: las puertas y los agentes corren las pruebas sin credenciales y sin el comando gh). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46526143090:refs/remotes/origin/nube/46526143090\"` y `git cherry-pick --no-commit 9d7608eb6761 dce21c7cf69a`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/enjambre/starseed-enjambre.py, scripts/puente/autopublicar.py, scripts/puente/director_chat.py, scripts/puente/director_lanzamientos.py, scripts/puente/director_pruebas.py, scripts/puente/jev_captura.py, scripts/puente/puente.py, scripts/puente/sin_red_en_pruebas.py, scripts/puente/test_director_pruebas_android_1130.py, scripts/puente/test_sin_red_en_pruebas_1130.py, scripts/puente/traer_nube.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46526143090"
+  },
+  {
+   "id": "AGY1201S",
+   "ola": "direccion-1201",
+   "prioridad": 92,
+   "capacidad": "alta",
+   "titulo": "El chat de Antigravity del canal principal recibe los mismos mensajes que Hermes, Telegram y MetaGenesis (hoy la sincronización solo va de Antigravity hacia el canal)",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py",
+    "scripts/puente/test_sincronizador_agy_entrada_1201.py",
+    "architecture/canal-antigravity-bidireccional.md"
+   ],
+   "depende": [],
+   "prompt": "AGY1201S · PETICIÓN DE MAGGASUKHA (30-11): «el medio del canal principal desde Antigravity IDE no está actualizado del chat 28bb41f9-d02c-4cf3-bca4-d1db26ce1521 con el mismo de Hermes, Telegram y MetaGenesis». EVIDENCIA: sincronizador_direccion.py:1507–1515 solo LEE ese chat (turnos de usuario y respuestas finales) y los vuelca al canal; nada escribe hacia Antigravity. La conversación ~/.gemini/antigravity/conversations/28bb41f9-….db (134 MB) no cambia desde el 28-11 01:49, mientras el canal principal (starseed_memory_root/mando/director/chat.jsonl) tiene mensajes de hoy 19:35. TAREA: 1) Investiga en la documentación y en la orden `agy` instalada qué vía OFICIAL permite que un chat de Antigravity reciba mensajes de fuera o los lea en vivo: añadir turnos a una conversación desde la CLI, un servidor MCP que el IDE consulte (ya existe ~/.starseed/antigravity-mcp-minimal.json), un archivo de contexto o reglas del espacio de trabajo que el IDE recargue, o lo que Antigravity ofrezca. Déjalo escrito con fuentes en architecture/canal-antigravity-bidireccional.md. 2) Implementa la mejor vía para que en ese chat aparezcan los mensajes del canal principal (de Hermes, Telegram, MetaGenesis, Claude y los directores) con autor y hora, sin duplicar los que vienen del propio Antigravity, y deja el mismo mecanismo listo para los chats de Antigravity de General y Audiovisual (CAN1201M). 3) PROHIBIDO escribir a mano dentro de la base de datos .db de Antigravity (riesgo de corromper la conversación); si la única vía fuera esa, no la hagas y explica por qué en el documento. 4) Pruebas pytest con la orden agy y los archivos simulados; ninguna prueba toca Antigravity real, Telegram, GitHub ni credenciales. Informe para personas, sin siglas."
+  },
+  {
+   "ola": "direccion-1129",
+   "prioridad": 87,
+   "capacidad": "media",
+   "id": "PRU1129B-d3",
+   "titulo": "Batería de la malla: evidencias por ejecución, criterio de enlace que se pueda cumplir y un resumen que diga qué tocar en cada aparato (parte 3 de 3)",
+   "archivos": [
+    "starseed_memory_root/pruebas/bateria-1128.json"
+   ],
+   "depende": [],
+   "prompt": "PRU1129B · LO QUE VIO LA DIRECCIÓN AL CORRER LAS 27 PRUEBAS AUTOMÁTICAS EL 29-11 (registros en /tmp/bateria-1129c.log; resultado: 6 ok, 21 parcial).\n\n1) EVIDENCIAS PISADAS: la carpeta de una prueba conserva la fecha de su PRIMERA ejecución (`B4-MB-MX-20261130-005628`) y las ejecuciones siguientes escriben dentro. No se puede comparar una vuelta con otra. Cada ejecución debe tener su carpeta con su propia hora, y `resumen.json` debe apuntar a la última.\n\n2) CRITERIO IMPOSIBLE: las pruebas B1 exigen en cada aparato la línea `· (abierto|ligado) ·`, que solo sale cuando un enlace se ABRE. Con el enlace ya abierto y estable (lo normal) no sale ninguna en 15 s y la prueba queda «parcial» aunque todo funcione. El criterio debe aceptar también la prueba de que el enlace está vivo en la ventana: por ejemplo líneas `ble-enlace ... escrituras/s=`, `control-medio cambio ... a=directo:red-local`, o un intercambio `hola`/`llamada` con la neurona del otro extremo. Mira los registros reales en starseed_memory_root/pruebas/evidencias antes de elegir el patrón y documenta cuál elegiste y por qué.\n\n3) MOTIVOS SIN DUEÑO: el conductor imprime `fallo espera-permiso`, `fallo sin-aparato`, `fallo sin-cuenta`, `fallo pausa-local` sin decir QUÉ aparato lo dijo ni qué hay que hacer. Que el resumen final agrupe por aparato y traduzca: espera-permiso → «enciende Control entre mis neuronas en <aparato>»; sin-aparato → «<aparato> no tiene vinculada a <otro>»; sin-cuenta → «<aparato> no tiene la sesión iniciada»; pausa-local → «<aparato> tiene el control en pausa».\n\n4) VENTANAS MEZCLADAS: en la evidencia de una prueba aparecen líneas `prueba-control fin id=...` de OTRAS pruebas. La evaluación debe filtrar por el id de la orden que lanzó esta prueba.\n\n5) `informe` debe sacar una tabla corta (aparato × aparato × medio) con ok / qué falta, apta para pegar en el chat.\n\nPRUEBAS: unitarias de cada punto con registros de ejemplo copiados de las evidencias reales (sin direcciones IP: sustitúyelas). No ejecutes la batería contra los aparatos; eso lo hace la dirección.\n\nREGLAS: nunca aceptes diálogos ni enciendas permisos en ningún aparato; el conductor solo lanza, recoge y evalúa.\n\n## PARTE 3 DE 3 (la dirección dividió PRU1129B: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: starseed_memory_root/pruebas/bateria-1128.json. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "PRU1129B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "dependencias_ya_en_main": [
+    "PRU1129B-d2"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-153801.json": [
+   "HGF1129H",
+   "PRU1129B-d3",
+   "HGF1129G"
+  ]
+ }
+}
