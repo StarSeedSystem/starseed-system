@@ -23,7 +23,7 @@ describe("error de plataforma ausente en el manifiesto (UPD1118A)", () => {
     if (!formateado) return;
     expect(formateado.tipo).toBe("ámbar");
     expect(formateado.texto).toBe(
-      `Esta versión de prueba aún no tiene paquete para tu sistema; sigues en la ${versionInstalada}. Vuelve a comprobar más tarde.`
+      `Esta versión todavía no tiene archivo para tu sistema; sigues en la ${versionInstalada}, que funciona. Se volverá a mirar sola.`
     );
   });
 

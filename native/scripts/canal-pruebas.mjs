@@ -148,11 +148,14 @@ export function siguienteVersionPrueba(versionOficial, ejecucion, ultimaPublicad
 /** PURA. El plan de una prueba (lo que sale como outputs del job). */
 export function plan(versionOficial, ejecucion, anterior, ultimaPublicada) {
   const base = baseDePrueba(versionOficial);
+  const version = siguienteVersionPrueba(versionOficial, ejecucion, ultimaPublicada);
+  // Extraer el número de prueba de la versión para el MSI (x.y.z.n)
+  const numPrueba = extraerNumeroPrueba(version) ?? ejecucion;
   return {
-    version: siguienteVersionPrueba(versionOficial, ejecucion, ultimaPublicada),
+    version,
     base,
     codigo: codigoAndroidPrueba(base, anterior),
-    wix: versionWix(base, siguienteVersionPrueba(versionOficial, ejecucion, ultimaPublicada)),
+    wix: versionWix(base, numPrueba),
   };
 }
 
