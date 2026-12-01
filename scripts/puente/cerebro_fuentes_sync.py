@@ -346,6 +346,14 @@ def cargar_configuracion(ruta_config: str) -> ConfigFuentes:
             canal="configuracion",
             medio="mac",
         ),
+        "produccion_starseed": FuenteConfig(
+            tipo="local",
+            ruta="~/starseed_memory_root/produccion/produccion-starseed",
+            proyecto="produccion-starseed",
+            canal="produccion",
+            medio="mac",
+            patrones_incluir=["**/*.md", "**/*.json", "**/*.txt", "**/*.yaml", "**/*.yml"],
+        ),
     }
 
     if not ruta.exists():

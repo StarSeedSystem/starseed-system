@@ -31,12 +31,13 @@ if DIRECTORIO not in sys.path:
     sys.path.insert(0, DIRECTORIO)
 
 ROLES = ("escritor", "revisor", "analista", "supervisor", "subagente", "investigador-diseno",
-         "investigador-alcance", "sintesis-produccion", "director-audiovisual", "disenador")
+         "investigador-alcance", "sintesis-produccion", "director-audiovisual", "disenador",
+         "produccion", "diseno")
 TODOS = ROLES
 #: (HGF1129I) Los roles de diseño y producción ven el estado de la cuenta de Higgsfield:
 #: saldo y gasto del mes, etapa de cada paquete y modelos sugeridos. Así no recomiendan lo
 #: que ya existe ni proponen gasto sin paquete aprobado.
-ROLES_PRODUCCION = ("director-audiovisual", "disenador", "sintesis-produccion")
+ROLES_PRODUCCION = ("director-audiovisual", "disenador", "sintesis-produccion", "produccion", "diseno")
 #: (IMG1024D) El investigador de referencias de diseño de MetaGenesis (`agente_referencias_diseno.py`):
 #: lo carga el encargo libre de la flota y cualquier IDE o subagente que haga ese papel.
 INVESTIGADOR = ("investigador-diseno",)
@@ -314,6 +315,8 @@ ORDEN = {
                             "recuerdos"),
     "director-audiovisual": ("reglas", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos", "recuerdos"),
     "disenador": ("reglas", "identidad", "protocolo", "herramientas", "produccion", "area", "archivos", "recuerdos"),
+    "produccion": ("reglas", "identidad", "protocolo", "herramientas", "produccion-starseed", "area", "archivos", "recuerdos"),
+    "diseno": ("reglas", "identidad", "protocolo", "herramientas", "produccion-starseed", "area", "archivos", "recuerdos"),
 }
 
 #: Lo que cada rol debe devolver, cuando su salida tiene forma fija (solo los roles que la tienen).
@@ -692,6 +695,91 @@ def _produccion_de_directorio(base=None):
             "catalogo": catalogo if isinstance(catalogo, dict) else {}}
 
 
+def _produccion_starseed_de_directorio(base=None):
+    """Lee capa.json, las fichas y los entregables de la capa de producción StarSeed.
+    `base` = directorio de la capa (por defecto PRODUCCION_STARSEED_DIR). Nunca lanza."""
+    base = base or PRODUCCION_STARSEED_DIR
+    capa = _leer_json_disco(os.path.join(base, "capa.json"), {})
+    proyectos = []
+    if isinstance(capa, dict):
+        for cat in capa.get("categorias", []):
+            for proj in cat.get("proyectos", []):
+                num = proj.get("numero", "")
+                nombre = proj.get("nombre", "")
+                if not num or not nombre:
+                    continue
+                # Construir ruta del proyecto (ej: "# 3 · Tráiler")
+                ruta_proyecto = os.path.join(base, f"{num} · {nombre}")
+                ficha_path = os.path.join(ruta_proyecto, "ficha.md")
+                ficha = ""
+                try:
+                    if os.path.exists(ficha_path):
+                        with open(ficha_path, encoding="utf-8") as f:
+                            ficha = f.read()
+                except OSError:
+                    pass
+                # Entregables: recorrer subcarpetas (etapas)
+                entregables = []
+                try:
+                    if os.path.isdir(ruta_proyecto):
+                        for entrada in sorted(os.listdir(ruta_proyecto)):
+                            ruta_entrada = os.path.join(ruta_proyecto, entrada)
+                            if os.path.isdir(ruta_entrada):
+                                archivos_etapa = []
+                                for arch in sorted(os.listdir(ruta_entrada)):
+                                    ruta_arch = os.path.join(ruta_entrada, arch)
+                                    if os.path.isfile(ruta_arch):
+                                        try:
+                                            with open(ruta_arch, encoding="utf-8") as f:
+                                                contenido = f.read()
+                                            archivos_etapa.append({"archivo": arch, "contenido": contenido[:2000]})
+                                        except OSError:
+                                            pass
+                                if archivos_etapa:
+                                    entregables.append({"etapa": entrada, "archivos": archivos_etapa})
+                except OSError:
+                    pass
+                proyectos.append({
+                    "numero": num,
+                    "nombre": nombre,
+                    "estado": proj.get("estado", ""),
+                    "fase": proj.get("fase", 0),
+                    "categoria": cat.get("nombre", ""),
+                    "ficha": ficha[:3000] if ficha else "",
+                    "entregables": entregables,
+                })
+    return {"capa": capa, "proyectos": proyectos}
+
+
+def seccion_produccion_starseed(produccion_starseed=None):
+    """Bloque «Producción StarSeed» para los roles de producción y diseño.
+    `produccion_starseed` = {capa, proyectos} (inyectable). PURA."""
+    if not isinstance(produccion_starseed, dict):
+        return ""
+    proyectos = produccion_starseed.get("proyectos") or []
+    if not proyectos:
+        return ""
+    lineas = ["## Producción StarSeed (capa produccion-starseed)"]
+    for p in proyectos[:5]:
+        trozo = f"{p['numero']} · {p['nombre']} ({p.get('categoria', '')})"
+        if p.get("estado"):
+            trozo += f" · {p['estado']}"
+        if p.get("fase"):
+            trozo += f" · fase {p['fase']}"
+        lineas.append("- " + trozo)
+        if p.get("ficha"):
+            # Primera línea de la ficha como resumen
+            resumen = p["ficha"].split("\n")[0][:200]
+            if resumen:
+                lineas.append(f"  Ficha: {resumen}")
+        if p.get("entregables"):
+            for e in p["entregables"][:3]:
+                archivos = ", ".join(a["archivo"] for a in e.get("archivos", [])[:3])
+                lineas.append(f"  {e['etapa']}: {archivos}")
+    lineas.append("Úsalo como contexto real del proyecto; no inventes estados ni entregables.")
+    return "\n".join(lineas)
+
+
 def seccion_nube(oracle):
     """(OC1010) Oracle medido (capacidad libre del A1, gasto, prueba, riesgo de reclamación) para que
     directores y subagentes enruten al A1 cuando hay margen gratis y frenen si el gasto pasa de 0.
@@ -759,6 +847,9 @@ def seccion_recuerdos(agente, consulta, buscar=None):
 ARCHIVOS_INDICE = "repo-starseed"
 ARCHIVOS_TOPE = 8
 
+# (DAV1201A) Capa de producción StarSeed en el memory root
+PRODUCCION_STARSEED_DIR = os.path.expanduser(os.environ.get("PRODUCCION_STARSEED_DIR") or "~/starseed_memory_root/produccion/produccion-starseed")
+
 
 def _archivos_reales(consulta):
     """La búsqueda real en el índice del repo (A1 o túnel, 2 s); None sin servidor."""
@@ -804,7 +895,7 @@ def _recortar(texto, n):
 
 def construir(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, leer=None, existe=None, excluir=(),
               extras=None, raices=None, oracle=None, agente=None, recuerdos=None, archivos=None,
-              produccion=None, hoy=None):
+              produccion=None, hoy=None, produccion_starseed=None):
     """El contexto común de un agente (markdown) y sus metadatos. PURA con `leer`/`existe`.
 
     Devuelve {texto, rol, area, secciones, recortadas, caracteres}. `area` puede inferirse de
@@ -838,6 +929,7 @@ def construir(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, leer=None, ex
         "nube": lambda: seccion_nube(oracle),
         "salida": lambda: seccion_salida(rol),
         "produccion": lambda: seccion_produccion_higgsfield(produccion, hoy=hoy),
+        "produccion-starseed": lambda: seccion_produccion_starseed(produccion_starseed),
         "identidad": lambda: seccion_identidad(leer(IDENTIDAD)),
         "recuerdos": lambda: seccion_recuerdos(agente, tarea, recuerdos),
         "archivos": lambda: seccion_archivos(tarea, existe, buscar=archivos),
@@ -880,9 +972,10 @@ def texto(rol, area=None, tarea="", max_chars=MAX_POR_DEFECTO, raiz=None, exclui
 
     try:
         produccion = _produccion_de_directorio() if rol in ROLES_PRODUCCION else None
+        produccion_starseed = _produccion_starseed_de_directorio() if rol in ("produccion", "diseno") else None
         return construir(rol, area, tarea, max_chars, leer, lambda r: os.path.exists(os.path.join(raiz, r)),
                          excluir, oracle=_oracle_del_disco(), agente=agente,
-                         produccion=produccion)["texto"]
+                         produccion=produccion, produccion_starseed=produccion_starseed)["texto"]
     except Exception:
         return ""
 
@@ -913,7 +1006,8 @@ def main(argv=None, salida=None):
     d = construir(a.rol, a.area, a.tarea, a.max, leer, lambda r: os.path.exists(os.path.join(raiz, r)),
                   tuple(x.strip() for x in a.excluir.split(",") if x.strip()), oracle=_oracle_del_disco(),
                   agente=a.agente,
-                  produccion=_produccion_de_directorio() if a.rol in ROLES_PRODUCCION else None)
+                  produccion=_produccion_de_directorio() if a.rol in ROLES_PRODUCCION else None,
+                  produccion_starseed=_produccion_starseed_de_directorio() if a.rol in ("produccion", "diseno") else None)
     salida.write((json.dumps(d, ensure_ascii=False, indent=1) if a.json else d["texto"]) + "\n")
     return 0
 

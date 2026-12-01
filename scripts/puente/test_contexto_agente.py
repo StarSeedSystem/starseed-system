@@ -91,8 +91,8 @@ class Roles(unittest.TestCase):
 
     def test_lista_de_roles_incluye_los_investigadores(self):
         self.assertEqual(C.ROLES, ("escritor", "revisor", "analista", "supervisor", "subagente",
-                                   "investigador-diseno", "investigador-alcance", "sintesis-produccion",
-                                   "director-audiovisual", "disenador"))
+                                    "investigador-diseno", "investigador-alcance", "sintesis-produccion",
+                                    "director-audiovisual", "disenador", "produccion", "diseno"))
         self.assertEqual(len(C.ROLES), len(set(C.ROLES)))
 
 
