@@ -162,6 +162,72 @@ def test_presupuesto_mensual_desde_cuenta_json_en_tmp():
                         ahora=AHORA, lanzar=lambda a: {"codigo": 0, "stdout": "{}", "stderr": ""})
         assert not r["ok"] and "mensual" in r["motivo"]
 
+PROPUESTA_GPU = {"id": "g1", "proyecto": "demo", "pieza": "render final", "tipo": "gpu",
+                 "gpu": "rtx-4090", "gpus": 1, "motivo": "render Cycles 4K de 120 planos",
+                 "motivo_local": "la Mac de 8 GB y la Maggabox de 3 GB no caben; el A1 no tiene GPU",
+                 "horas_maximas": 4, "precio_hora_cotizado": 12.5, "tope_creditos": 60,
+                 "comando": ["higgsfield", "gpu", "job"], "creditos_estimados": 50}
+
+
+def test_propuesta_gpu_es_valida_y_cotiza_su_tope():
+    ok, motivo = ha.validar_gpu(PROPUESTA_GPU)
+    assert ok and motivo == ""
+    assert ha.es_gpu(PROPUESTA_GPU) and not ha.es_gpu(PROPUESTA)
+    assert ha.creditos_maximos_gpu(PROPUESTA_GPU) == 50.0
+
+
+def test_propuesta_gpu_sin_motivo_local_no_pasa():
+    sin_local = {k: v for k, v in PROPUESTA_GPU.items() if k != "motivo_local"}
+    ok, motivo = ha.validar_gpu(sin_local)
+    assert not ok and "Blender" in motivo
+
+
+def test_propuesta_gpu_sin_horas_precio_o_tope_no_pasa():
+    for campo in ("horas_maximas", "precio_hora_cotizado", "tope_creditos", "gpu", "motivo"):
+        sin_campo = {k: v for k, v in PROPUESTA_GPU.items() if k != campo}
+        ok, _motivo = ha.validar_gpu(sin_campo)
+        assert not ok, campo
+
+
+def test_parada_automatica_por_horas_y_por_tope():
+    parar, motivo = ha.gpu_debe_parar(PROPUESTA_GPU, horas_usadas=4, creditos_usados=10)
+    assert parar and "horas" in motivo
+    parar, motivo = ha.gpu_debe_parar(PROPUESTA_GPU, horas_usadas=1, creditos_usados=60)
+    assert parar and "tope" in motivo
+    parar, _motivo = ha.gpu_debe_parar(PROPUESTA_GPU, horas_usadas=2, creditos_usados=25)
+    assert not parar
+
+
+def test_parada_automatica_al_llegar_a_los_creditos_cotizados():
+    caro = dict(PROPUESTA_GPU, precio_hora_cotizado=20, tope_creditos=100)
+    assert ha.creditos_maximos_gpu(caro) == 80.0
+    parar, motivo = ha.gpu_debe_parar(caro, horas_usadas=2, creditos_usados=80)
+    assert parar and "créditos" in motivo
+
+
+def test_propuesta_gpu_solo_propone_y_queda_pendiente():
+    p = ha.propuesta_gpu(proyecto="demo", pieza="render final", gpu="rtx-4090", gpus=1,
+                         horas_maximas=4, precio_hora_cotizado=12.5, tope_creditos=60,
+                         motivo="render pesado", motivo_local="no cabe en la Mac ni en la Maggabox",
+                         comando=["higgsfield", "gpu", "job"], id="g2", ahora=AHORA)
+    assert p["tipo"] == "gpu" and p["estado"] == "pendiente"
+    assert p["creditos_estimados"] == 50.0 and p["id"] == "g2"
+
+
+def test_gpu_sin_motivo_local_no_se_ejecuta_aunque_este_aprobada():
+    captura = {}
+    sin_local = {k: v for k, v in PROPUESTA_GPU.items() if k != "motivo_local"}
+    r = _ejecutar(propuesta=sin_local, lanzar=_cli(captura=captura))
+    assert not r["ok"] and "Blender" in r["motivo"] and "argv" not in captura
+
+
+def test_gpu_valida_usa_su_cotizacion_para_el_presupuesto_mensual():
+    r = _ejecutar(propuesta=PROPUESTA_GPU)
+    assert r["ok"]
+    r = _ejecutar(propuesta=PROPUESTA_GPU, cuenta={"creditos_mes": 30})
+    assert not r["ok"] and "mensual" in r["motivo"]
+
+
 if __name__ == "__main__":
     pruebas = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     fallos = 0
