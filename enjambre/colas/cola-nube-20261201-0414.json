@@ -1,0 +1,26 @@
+{
+ "ola": "nube-20261201",
+ "tareas": [
+  {
+   "id": "DAV1201C",
+   "ola": "DAV1201",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "titulo": "Talleres de diseño: verificación con Claude (desde el 05-12) y bocetos visuales de los storyboards aprobados",
+   "archivos": [
+    "scripts/puente/director_audiovisual.py",
+    "scripts/puente/test_director_audiovisual.py",
+    "scripts/puente/bocetos_storyboard.py",
+    "scripts/puente/test_bocetos_storyboard.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 01:15 · Maggasukha: «que se usen los mejores modelos de IA de diseño… cada paso puede usar múltiples agentes, bots y directores con todas las habilidades de MetaGenesis y herramientas de la Librería»",
+   "prompt": "Lee architecture/direccion-audiovisual-1201.md §3b. 1) Paso VER opcional tras cada FIN2: Claude Sonnet por `claude -p` SOLO si limites_claude.py lo permite (sesión < 70 %, semana < 85 %) y nunca antes del 05-12; deja «Verificación de dirección» en el Doc sin rehacer la etapa. 2) bocetos_storyboard.py: cuando Maggasukha aprueba un storyboard («#n sí»), genera 4–8 fotogramas de boceto por escena con Blender sin pantalla (Mac, A1 o Maggabox, texturas y HDRI de Poly Haven) o HyperFrames, y los deja en «04 Bocetos Blender» de Drive (PNG ligeros) y en la Maggabox (.blend y renders). Nada de Higgsfield sin aprobación. Pruebas sin red y sin Blender real."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-231347.json": [
+   "DAV1201C"
+  ]
+ }
+}
