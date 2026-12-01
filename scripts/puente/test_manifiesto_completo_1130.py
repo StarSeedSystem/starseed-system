@@ -301,9 +301,10 @@ console.log(JSON.stringify(resultado, null, 2));
         """
         # Verificar que el test de vitest pasa
         import subprocess
+        repo_root = Path(__file__).parent.parent.parent
         result = subprocess.run(
             ["npx", "vitest", "run", "src/lib/actualizaciones/__tests__/rutas-y-errores-1108b.test.ts"],
-            capture_output=True, text=True, timeout=60, cwd="/Users/alex/Documents/starseed-wt/DAV1201B"
+            capture_output=True, text=True, timeout=60, cwd=str(repo_root)
         )
         self.assertEqual(result.returncode, 0, f"vitest falló: {result.stderr}\n{result.stdout}")
 
