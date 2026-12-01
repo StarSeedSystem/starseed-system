@@ -89,7 +89,7 @@ def app_abierta(run=subprocess.run):
         return True
 
 
-def abrir_app(run=subprocess.run, anotar=True, ahora=None):
+def abrir_app(run=subprocess.run, anotar=True, ahora=None, agentes=None):
     """(DIR1126K, 26-11) Si `room-cli` no contesta es casi siempre porque la app está cerrada: la
     dirección la abre ella misma en segundo plano (`open -g`, sin quitarle el foco) y vuelve a
     preguntar; nunca se le pide a él.
@@ -97,7 +97,10 @@ def abrir_app(run=subprocess.run, anotar=True, ahora=None):
     (DIR1129F, 29-11) Maggasukha: «no tiene caso que MetaGenesis abra Cloudroom si no lo va a usar o si
     ya no tiene créditos y lo deje en segundo plano encendido gastando capacidad y memoria; no se debe
     abrir lo que no se usa». Ahora solo se llama cuando hay trabajo que darle (`decidir_uso`), queda
-    anotado que la abrió la dirección y `tras_la_pasada` la cierra cuando ya no hace falta."""
+    anotado que la abrió la dirección y `tras_la_pasada` la cierra cuando ya no hace falta.
+
+    (CLR1201P, 01-12) Al abrirla para trabajar NO se toca su agente en segundo plano (`agentes` solo
+    se acepta para dejar claro que no se usa): la app crea los plist que necesite."""
     if sys.platform != "darwin" or not os.path.isdir(APP_CLOUDROOM):
         return False
     try:
@@ -213,6 +216,57 @@ def apagar_ayudante(run=subprocess.run, nivel=None, carpeta=None, python=None, a
         return "no pude (%s)" % type(e).__name__
 
 
+#: (CLR1201P, 01-12) Dónde se GUARDAN (nunca se borran) los plist del agente en segundo plano
+#: que se apagan al cerrar la app, con su fecha. La app los vuelve a crear si los necesita.
+AGENTES_APAGADOS = os.path.expanduser("~/.starseed/cloudroom-agentes-apagados")
+#: (CLR1201P) Los `launchctl` del agente: ya no estaba cargado.
+CODIGOS_YA_CARGADO = (0, 3, 113)
+
+
+def apagar_agente(run=subprocess.run, agentes=None, guardados=None, ahora=None, uid=None):
+    """(CLR1201P) Apaga el agente en segundo plano que Cloudroom deja encendido con la app cerrada.
+    Devuelve "apagado", "no hay" o "no pude (<motivo>)". Nunca falla.
+
+    Maggasukha (29-11 y 01-12): «no se deja encendido nada que no se usa». Cada vez que la app
+    arranca vuelve a instalar `dev.cloudroom.preview.<hash>.plist`; se descarga su etiqueta con
+    `launchctl bootout gui/<uid>/<etiqueta>` y su plist se MUEVE (nunca se borra) a
+    `~/.starseed/cloudroom-agentes-apagados/` con la fecha. Al abrir la app para trabajar NO se
+    llama a esto: la app los crea si los necesita."""
+    try:
+        carpeta = agentes or AGENTES_SISTEMA
+        guardados = guardados or AGENTES_APAGADOS
+        uid = os.getuid() if uid is None else uid
+        etiquetas = [n[:-6] for n in sorted(os.listdir(carpeta))
+                     if n.startswith(PREFIJO_AYUDANTE) and n.endswith(".plist")]
+        if not etiquetas:
+            return "no hay"
+        fallos = []
+        for etiqueta in etiquetas:
+            p = run(["launchctl", "bootout", "gui/%d/%s" % (uid, etiqueta)],
+                    capture_output=True, text=True, timeout=20)
+            if p.returncode in CODIGOS_YA_CARGADO:
+                mover_plist(carpeta, etiqueta, guardados, ahora)
+            else:
+                fallos.append(etiqueta)
+        return "apagado" if not fallos else "no pude (%s)" % ", ".join(fallo[:40] for fallo in fallos)
+    except (OSError, subprocess.TimeoutExpired) as e:
+        return "no pude (%s)" % type(e).__name__
+
+
+def mover_plist(carpeta, etiqueta, guardados, ahora=None):
+    """PURA de I/O: mueve `<carpeta>/<etiqueta>.plist` a `<guardados>/AAAA-MM-DD-<etiqueta>.plist`.
+    Nunca borra: si no se puede mover, el plist se queda donde estaba. Devuelve la ruta final o None."""
+    origen = os.path.join(carpeta, etiqueta + ".plist")
+    try:
+        os.makedirs(guardados, exist_ok=True)
+        fecha = time.strftime("%Y-%m-%d", time.localtime(time.time() if ahora is None else ahora))
+        destino = os.path.join(guardados, "%s-%s.plist" % (fecha, etiqueta))
+        shutil.move(origen, destino)
+        return destino
+    except OSError:
+        return None
+
+
 def reposo(ahora=None, uso=None):
     """PURA (con `uso` dado): el medio cuando la app está cerrada y no hay nada que darle. Si la cuenta
     contestó bien hace poco, sigue contando como usable: se abrirá sola cuando haya trabajo."""
@@ -229,6 +283,10 @@ def reposo(ahora=None, uso=None):
     else:
         m = medio("no_disponible", "app cerrada: la dirección la abre cuando haya trabajo que darle", CAPACIDAD)
     m["reposo"] = True
+    # CLR1201P (01-12): una línea del estado del agente en segundo plano, si se apagó al cerrar la app.
+    linea = (leer_uso().get("agente") or "") if uso is None else (uso.get("agente") or "")
+    if linea.startswith("apagado"):
+        m["detalle"] = "%s · agente en segundo plano apagado" % m["detalle"]
     return m
 
 
@@ -266,9 +324,10 @@ def decidir_uso(aplicar, elegibles, ahora, cr, uso=None):
         return {"abrir": False, "motivo": "no pude decidir (%s)" % type(e).__name__}
 
 
-def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None, apagar=None):
+def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None, apagar=None, apagar_agente_fn=None):
     """Después de usarla: si no cupo nada, no se vuelve a abrir en un rato; y si la abrió la dirección
-    y no queda ningún hilo que seguir, se cierra. Devuelve lo que hizo ("cerrada", "abierta", "")."""
+    y no queda ningún hilo que seguir, se cierra (y con ella su agente en segundo plano). Devuelve
+    lo que hizo ("cerrada", "abierta", "")."""
     try:
         uso = leer_uso(ruta)
         lanzado = lanzado if isinstance(lanzado, dict) else {}
@@ -298,6 +357,11 @@ def tras_la_pasada(lanzado, cr, ahora, cerrar=None, ruta=None, apagar=None):
                     # DIR1129H: y con la app, el ayudante del sistema que deja encendido (si nadie pidió acceso al Mac).
                     # Con un `cerrar` de prueba y sin `apagar`, no se toca el ayudante de verdad.
                     uso["ayudante"] = (apagar or (apagar_ayudante if cerrar is None else (lambda: "")))()
+                    # CLR1201P (01-12): y su agente en segundo plano, que la app reinstala en cada arranque.
+                    # Se descarga de launchd y su plist se guarda con fecha; en el estado del medio queda
+                    # una línea: "agente: apagado" / "agente: no hay" / "agente: no pude (…)".
+                    # Con un `cerrar` de prueba no se apaga nada: `apagar_agente_fn` lo dice.
+                    uso["agente"] = (apagar_agente_fn or (apagar_agente if cerrar is None else (lambda: "no hay")))()
         guardar_uso(uso, ruta)
         return hecho
     except Exception:  # noqa: BLE001
