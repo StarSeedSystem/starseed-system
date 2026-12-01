@@ -17,7 +17,7 @@ import tempfile
 import unittest
 
 
-CLAVE_ENTRADA = "url.nopush://bloqueado-por-starseed/.pushInsteadOf"
+CLAVE_ENTRADA = None  # Se inicializa con la constante del módulo importado
 VALORES = ("https://github.com/", "git@github.com:", "ssh://git@github.com/")
 
 RUTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "starseed-enjambre.py")
@@ -25,6 +25,7 @@ ESPEC = importlib.util.spec_from_file_location("enjambre_sin_push_0711", RUTA)
 enjambre = importlib.util.module_from_spec(ESPEC)
 sys.modules["enjambre_sin_push_0711"] = enjambre
 ESPEC.loader.exec_module(enjambre)
+CLAVE_ENTRADA = enjambre.CLAVE_GIT_NO_PUSH
 
 
 class EntornoSinPushTest(unittest.TestCase):
