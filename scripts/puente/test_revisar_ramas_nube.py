@@ -211,7 +211,7 @@ class ArchivarYBorrar(unittest.TestCase):
             self.g(["config", k, v])
         self.g(["remote", "add", "origin", self.origen])
         self.commit("a.txt", "base\n")
-        self.g(["push", "-q", "origin", "main"])
+        self.g(["push", "-q", "-u", "origin", "main"])
         self.shas = {}
         for rama in ("nube/1/ola/X1", "nube/2"):
             self.g(["checkout", "-q", "-b", rama, "main"])
