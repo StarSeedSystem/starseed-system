@@ -1,0 +1,140 @@
+{
+ "ola": "nube-20261201",
+ "tareas": [
+  {
+   "ola": "Ola A-desbloqueo · publicacion-7bc92543e",
+   "titulo": "URGENTE · Desbloquear la publicación (7bc92543e)",
+   "archivos": [
+    "scripts/puente/test_director_pruebas_android_1130.py"
+   ],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-7bc92543e",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46526543445",
+   "adelantar": true,
+   "medio": null,
+   "t_reasignada": 1796089387.992227,
+   "t": "2026-11-30 22:44:51",
+   "segundos": 1807,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+   ],
+   "rama": "ola/A75A97EDFb",
+   "sha": null,
+   "faltan": [],
+   "id": "A75A97EDFc",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: pruebas del puente en rojo\n\nEl archivo que señala la evidencia es `scripts/puente/test_director_pruebas_android_1130.py`. (El log nombra una copia generada; el archivo fuente del repo es ese.)\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> ................................................................................................................................................................................................................................................................................................................................................................................................................\n> […]\n> as/scripts/puente/test_director_pruebas_android_1130.py\", line 374, in test_sh_local_sigue_funcionando\n>     self.assertEqual((rc, out), (0, \"true\"))\n>     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n> AssertionError: Tuples differ: (128, '') != (0, 'true')\n> \n> First differing element 0:\n> 128\n> 0\n> \n> - (128, '')\n> + (0, 'true')\n> \n> ----------------------------------------------------------------------\n> Ran 7692 tests in 336.977s\n> \n> FAILED (failures=1, skipped=11, expected failures=4)\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=3, family=2, type=1, proto=0, laddr=('127.0.0.1', 57152)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 57161)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=0, laddr=('127.0.0.1', 57167)>\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46526543445`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: Auto-merging scripts/puente/test_director_pruebas_android_1130.py\nCONFLICT (content): Merge conflict in scripts/puente/test_director_pruebas_android_1130.py\nerror: could not apply 7b9081e8ab... salvavidas · A75A97EDF: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46526543445:refs/remotes/origin/nube/46526543445\"` y `git cherry-pick --no-commit 7b9081e8ab32`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/test_director_pruebas_android_1130.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Dependencia implícita de `git`** – El test ahora invoca `git rev-parse`. Si la máquina de CI/localhost no tiene el binario o la versión esperada, el proceso abortará con *exit‑code 128* y romperá la suite.  \n2. **Suposición de repositorio Git en `tmpdir`** – `tempfile.TemporaryDirectory()` crea un directorio vacío. En un árbol sin `.git` el comando devuelve *fatal: not a git repository* y el `assertEqual` fallará, provocando un error de test que no está relacionado con la funcionalidad bajo prueba.  \n3. **Cambio de semántica del test** – Antes se verificaba que `DP.Medios.sh` ejecutara cualquier comando sin requerir entorno; ahora se valida un comportamiento que depende de la inicialización de un repo, lo que puede ocultar regresiones reales de `sh`.\n\n---\n\nSeguimiento: sí, bloqueante — la asunción de que `tmpdir` es un repositorio Git es falsa y la nueva dependencia de `git` rompe la suite de pruebas. El test debe volver a usar un comando independiente de Git o inicializar explícitamente un repo dentro del directorio temporal antes de la aserción.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "COL1201E",
+   "ola": "direccion-1201p",
+   "prioridad": 96,
+   "capacidad": "media",
+   "titulo": "Colmena: emparejar un aparato como contenedor de agentes (falta el servidor del código)",
+   "archivos": [
+    "scripts/puente/colmena_emparejar.py",
+    "scripts/puente/test_colmena_emparejar.py"
+   ],
+   "depende": [],
+   "prompt": "scripts/puente/instalar_trabajador.sh ya instala el trabajador (Maggabox lista el 01-12: Debian 13, Podman 5.4.2 rootless, Node 20.19, git, python 3.13), pero su último paso --emparejar <código> necesita STARSEED_EMPAREJAR_URL y NO existe ni el botón «Usar como contenedor» que da el código ni el servidor que lo recibe (solo aparece en las pruebas). Crea colmena_emparejar.py: `codigo` emite un código de un uso (caduca a 15 min, guardado con huella, nunca la llave) y `servir` atiende el POST {codigo,nodo,huella} desde el túnel/servidor del Mando y registra el nodo como contenedor de la colmena (colmena_logica) con su tope de agentes según su RAM; así el enjambre le reparte tareas por arriendo como a la Mac. Sin secretos en claro: lo que el contenedor necesite viaja cifrado. Pruebas con red simulada. REGLAS: las pruebas NUNCA tocan red, SSH, Supabase ni credenciales reales; commit solo con commit-seguro; cambia solo los archivos declarados."
+  },
+  {
+   "id": "MAL1201A",
+   "ola": "direccion-1201",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "titulo": "Autoenrutamiento directo primero: el control remoto usa a la vez todas las antenas directas entre neuronas cercanas y el router solo como un nodo más",
+   "archivos": [
+    "src/lib/malla/eleccion-enlace.ts",
+    "src/lib/malla/matriz-enlaces.ts",
+    "src/lib/malla/canal-multitrayecto.ts",
+    "architecture/autoenrutamiento-directo-primero.md"
+   ],
+   "depende": [],
+   "prompt": "MAL1201A · PRINCIPIO DE MAGGASUKHA (30-11, palabras suyas resumidas): «la función principal de las capas de conciencia y señales de la malla es el vínculo directo entre los aparatos sin necesidad del router; el router es un nodo más, y la neurona de cada aparato también es un nodo. El autoenrutamiento debe analizar a la vez todas las posibilidades de vínculo directo por cada antena para elegir lo mejor para transmitir y fraccionar la información (internet público de StarSeed, archivos, llamadas, apps y programas compartidos en servidores de nodos), cada antena en su mejor función, lo más directo y eficiente posible; por ejemplo, en el control remoto con neuronas cercanas debe ir directo P2P y no por el router ni por otra capa de internet de StarSeed; multiseñal, simultánea y fraccionada, con el mejor cifrado, como una malla viva». Ver también memoria del proyecto: malla-cristalina (fraccionar envíos por varias antenas con cada fragmento cifrado, relevos por neuronas intermedias). EVIDENCIA (ronda de control .86, 30-11, 12 de 12 bien): en TODAS las sesiones vídeo, entrada y órdenes fueron por el router («control-multicapa … Wi‑Fi router (nativo:IP) llevan video, entrada, ordenes»; «control-medio elegido=auto ordenes=directo:red-local»); Bluetooth solo telemetría; wifi-direct, wifi-aware y ble-l2cap no llevaron nada, aunque matriz-enlaces.ts ya ordena los carriles de más directo a menos (awdl, wifi-aware, wifi-direct, ble-l2cap, ble-gatt, lan-tcp con el router al final). TAREA: 1) Diagnostica por qué el control no usa ese orden: qué carriles anuncia de verdad cada una de las 4 neuronas en su saludo (Mac macOS, Maggabox Linux, tableta y teléfono Android) y dónde decide el control su medio sin pasar por la matriz; déjalo escrito con archivo y línea. 2) Un solo elector de caminos para el control (y reutilizable por archivos, llamadas, internet compartido y apps en nodos): mide a la vez todos los carriles disponibles de la pareja (latencia, caudal, pérdidas) y asigna cada función a su mejor carril — entrada y órdenes al de menor latencia, vídeo al de más caudal, fragmentado por varios carriles a la vez cuando uno no basta (canal-multitrayecto.ts ya existe) —, con preferencia por lo directo cuando los aparatos están cerca y el router solo cuando gana claramente o no hay otro; reevalúa en marcha y cambia sin cortar la sesión. Cada fragmento va cifrado de extremo a extremo (usa canal-sellado / sesion-cifrada existentes). 3) Registro honesto: cada sesión deja qué carriles había, cuáles se midieron, por qué ganó cada uno y por dónde viajó cada función. 4) Contrato nuevo architecture/autoenrutamiento-directo-primero.md con el principio en palabras de Maggasukha, el algoritmo, las métricas y cómo se extiende a archivos, llamadas, internet compartido y apps en nodos (las siguientes tareas). 5) Pruebas vitest con transportes simulados: con carril directo más rápido gana el directo; con router mucho mejor gana el router y lo dice; un carril que cae no corta la sesión; fragmentado por dos carriles reensambla bien. No enciendas antenas ni puntos de acceso ni aceptes permisos por la persona; si el sistema pide un permiso para wifi directo, la app lo pide a la persona con una frase llana. Las pruebas no tocan GitHub ni usan credenciales. No ejecutes cargo ni tsc de todo el proyecto en la Mac.",
+   "dependencias_ya_en_main": [
+    "CTL1201V"
+   ]
+  },
+  {
+   "id": "CER1201Sa",
+   "ola": "direccion-1201l",
+   "prioridad": 90,
+   "capacidad": "media",
+   "titulo": "Cerebro de la cuenta: manifiesto vivo de respaldos, proyectos, canales y memorias de MetaGenesis",
+   "archivos": [
+    "scripts/puente/cerebro_fuentes_sync.py",
+    "scripts/puente/test_cerebro_fuentes_sync.py"
+   ],
+   "depende": [],
+   "prompt": "Petición de Maggasukha (01-12): todos los folders de respaldos vivos y todos los archivos completos de desarrollo, producción y de cada canal de producción de todos los proyectos, y las memorias de contexto de MetaGenesis, deben estar sincronizados con el cerebro StarSeed de su cuenta y abrirse desde cualquier medio con formatos universales de la Biblioteca. Crea scripts/puente/cerebro_fuentes_sync.py: recorre (rutas configurables en ~/.starseed/cerebro-fuentes.json, con valores por defecto) los respaldos vivos (Maggabox ~/StarSeed-almacen/{respaldos,respaldos-mac,versiones,proyectos,espejo} por SSH ya configurado, Maggabit, carpeta de Drive espejo), los repos de proyectos, los chats de cada canal (starseed_memory_root/mando/director/*.jsonl y ~/.starseed/canales-direccion.json) y las memorias de MetaGenesis (starseed_memory_root, metagenesis.md). Produce starseed_memory_root/cerebro/manifiesto-cuenta.json: por archivo ruta relativa, proyecto, canal, tipo (desarrollo/producción/respaldo/memoria), formato universal (extensión y tipo MIME), tamaño, sha256, fecha y en qué medios hay copia (mac, maggabox, maggabit, drive, github, a1). Usa los fragmentos y la sincronía de src/lib/almacenes (fragmentos.ts, sincronia.ts, manifiesto.ts) como modelo del formato para que el cerebro lo lea sin traducir. Incremental (solo lo que cambió), con informe corto en el canal principal. Pruebas con carpetas temporales: exclusión de secretos, incremental, medios por archivo. REGLAS: las pruebas automáticas NUNCA tocan red, SSH, GitHub, Telegram, Drive, A1, Supabase ni credenciales reales (usa carpetas temporales y simula). Nunca se sincronizan secretos (.env*, *.pem, *.key, *backup_code*, *credential*, *secret*, id_rsa*, tokens): se excluyen siempre y se cuentan en el informe. Nada se borra; no compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados."
+  },
+  {
+   "id": "SRV1201B",
+   "ola": "direccion-1201m",
+   "prioridad": 88,
+   "capacidad": "media",
+   "titulo": "Servidor Bonsai en la A1 para la malla: 2 9B ahora, 2.5 27B cuando quepa",
+   "archivos": [
+    "scripts/puente/a1_bonsai.py",
+    "scripts/puente/test_a1_bonsai.py"
+   ],
+   "depende": [],
+   "prompt": "REPARTO DECIDIDO 01-12 (Maggasukha: si el 27B no cabe, queda como sugerencia automática autoactualizada para las neuronas que lo soporten; las demás usan la Bonsai más nueva que les quepa): servidor con ≥10 GB libres → Ternary Bonsai 2.5 27B (Q2_0 7,67 GB CPU / PTQ1_0 5,99 GB Metal-CUDA), solo SUGERIDO; A1 (12 GB, ARM) → Ternary Bonsai 2 9B Q2_0 2,56 GB como servidor de la malla; Mac (8 GB, Apple Silicon, memoria al límite) → Ternary Bonsai 2 4B (mlx-2bit 1,95 GB o gguf Q2_0 1,21 GB), cargado solo al usarlo; Maggabox (3 GB) y teléfono/tableta → Ternary Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Ternary Bonsai 1.7B ONNX. Q2_0 corre en llama.cpp normal; PTQ1_0/PQ2_0 necesitan el fork de PrismML. Las Bonsai 2 de prism-ml se actualizaron el 2026-11-04: el detector debe marcarlas como actualizadas. Script para la A1 (ARM, CPU): instala/actualiza llama.cpp normal (y el fork de PrismML si su CPU soporta PTQ1_0), descarga con huella verificada Ternary-Bonsai-2-9B Q2_0 (2,56 GB) y arranca llama-server con él si hay ≥ 3,5 GB libres; si un día hay ≥ 10 GB libres, propone (sin hacerlo) pasar a Ternary-Bonsai-2.5-27B-Q2_0 desde el almacén de la Maggabox (~/StarSeed-almacen/modelos/bonsai-2.5-27b); si no, lo dice y no arranca. Expone salud (tokens/s, RAM, versión) para MetaGenesis y la capa «servidor» de la malla; servicio systemd de usuario con reinicio y tope de memoria. Modos: estado, preparar, arrancar, parar (por defecto: estado). Pruebas con simulaciones. Contexto: starseed_memory_root/planes/plan-bonsai-astraura-1201.md. REGLAS: las pruebas automáticas NUNCA tocan red, Hugging Face, SSH, la A1, GitHub, Telegram ni credenciales (simula). No descargues pesos ni compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados."
+  },
+  {
+   "id": "COL1201D",
+   "ola": "direccion-1201k",
+   "prioridad": 88,
+   "capacidad": "media",
+   "titulo": "Colas automáticas sin duplicados (209 archivos cola-auto repiten las mismas tareas)",
+   "archivos": [
+    "scripts/puente/vigilante-enjambre.py",
+    "scripts/puente/test_vigilante_cola_auto.py"
+   ],
+   "depende": [],
+   "prompt": "En starseed_memory_root/olas hay 209 archivos cola-auto-MMDD-HHMMSS.json y la misma tarea aparece en muchos (LNX1129A en 183, HGF1129A en 179, TRM1129Wd en ~25 en dos horas). 1) El que escribe es scripts/puente/vigilante-enjambre.py (línea ~423, nombre = 'cola-auto-%s.json'); corrígelo: no vuelve a encolar una tarea que ya está en otra cola o cuyo progreso es terminal (commit, integrada, sustituida, rechazada), y usa un solo archivo por día que se actualiza. 2) Añade un modo --archivar que MUEVE (nunca borra) a olas/archivo/ los cola-auto cuyas tareas son todas terminales; sin ejecutarlo tú sobre los datos reales. 3) Pruebas con carpetas temporales. REGLAS: las pruebas automáticas NUNCA tocan red, GitHub, Telegram, Drive, A1 ni credenciales reales (simula subprocess/agy/sh; director_pruebas.en_pruebas() bloquea la red). Sin claves en el repo. No compiles nada en la Mac. Commit solo con scripts/puente/commit-seguro.py. Cambia SOLO los archivos declarados."
+  },
+  {
+   "id": "CLR1201P",
+   "ola": "direccion-1201q",
+   "prioridad": 85,
+   "capacidad": "media",
+   "titulo": "Cloudroom: al cerrar la app, apagar también su agente en segundo plano (preview)",
+   "archivos": [
+    "scripts/puente/medio_cloudroom.py",
+    "scripts/puente/test_cloudroom_agente_1201.py"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (29-11 y 01-12): no se deja nada encendido que no se use, y aprobó desactivar el agente en segundo plano de Cloudroom. DIR1129F ya abre Cloudroom solo con trabajo y lo cierra al acabar, pero cada vez que se abre, Cloudroom vuelve a crear ~/Library/LaunchAgents/dev.cloudroom.preview.<hash>.plist y macOS avisa «Software from David Ondrejek can run in the background»; el agente sigue vivo tras cerrar la app. En medio_cloudroom.py, justo después de cerrar la app: localiza los plist dev.cloudroom.preview.*.plist, haz `launchctl bootout gui/<uid>/<label>` y muévelos (nunca borrar) a ~/.starseed/cloudroom-agentes-apagados/ con fecha; al volver a abrir Cloudroom para trabajar, no los toques (la app los crea si los necesita). Informe de una línea en el estado del medio. Pruebas con launchctl y rutas simuladas en carpetas temporales. REGLAS: las pruebas NUNCA ejecutan launchctl real, ni abren/cierran apps reales, ni tocan red o credenciales; commit solo con commit-seguro; cambia solo los archivos declarados."
+  },
+  {
+   "id": "APR1201R",
+   "ola": "direccion-1201k",
+   "prioridad": 84,
+   "capacidad": "media",
+   "titulo": "Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director",
+   "archivos": [
+    "scripts/puente/aprobador_automatico.py",
+    "scripts/puente/test_aprobador_automatico.py"
+   ],
+   "depende": [],
+   "prompt": "NOM1125D-d4 se rechazó con la nota «rechazada automáticamente por aprobador (sin revisión humana)». Busca dónde se pone esa nota. Cambia el flujo: la primera vez la tarea pasa a 'revisar' (con la rama conservada) y se encola un seguimiento para un director revisor de otra familia de modelo (Antigravity); solo se rechaza si ese director lo confirma o tras 2 revisiones fallidas, y la nota explica por qué en lenguaje llano. Pruebas nuevas en test_aprobador_automatico.py (créalo si no existe). REGLAS: las pruebas automáticas NUNCA tocan red, GitHub, Telegram, Drive, A1 ni credenciales reales (simula subprocess/agy/sh; director_pruebas.en_pruebas() bloquea la red). Sin claves en el repo. No compiles nada en la Mac. Commit solo con scripts/puente/commit-seguro.py. Cambia SOLO los archivos declarados."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-231347.json": [
+   "A75A97EDFc",
+   "CER1201Sa",
+   "COL1201D",
+   "SRV1201B",
+   "APR1201R",
+   "COL1201E",
+   "MAL1201A",
+   "CLR1201P"
+  ]
+ }
+}
