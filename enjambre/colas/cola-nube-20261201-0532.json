@@ -1,0 +1,46 @@
+{
+ "ola": "nube-20261201",
+ "tareas": [
+  {
+   "id": "ALM1201G",
+   "ola": "direccion-1201",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "titulo": "El almacenamiento de la Mac se cuida solo: los revisores y traslados a la Maggabox y a Drive corren por agenda, lo pesado no se queda en la Mac y nada crece sin que un director lo vea",
+   "archivos": [
+    "scripts/puente/revisor_almacenamiento.py",
+    "scripts/puente/almacen_maggabox.py",
+    "scripts/puente/limpieza_datos.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/test_almacen_agenda_1201.py"
+   ],
+   "depende": [],
+   "prompt": "ALM1201G · VA CON LA AGENDA DE DIRECTORES (DIR1201A). PETICIÓN DE MAGGASUKHA (30-11): «limpia el almacenamiento de esta Mac con cuidado trasladando lo útil a la Maggabox, analiza por qué sigue aumentando, por qué no se usa más la Maggabox y Google Drive para los datos pesados que no hacen falta en local, y qué pasó con las limpiezas y revisiones de almacenamiento por los directores que ya había pedido». MEDIDO por la dirección (30-11, 20:00): libre 4,4 GB. Lo más grande: ~/Library/Application Support/Claude 16 G (no tocar sin su palabra), ~/.hermes 14 G (hermes-agent 5 G, state.db 2,3 G, una copia de emergencia de state.db del 29-11 de 2,3 G olvidada, venvs 1,8 G), ~/.starseed 11 G (cargo-target 6,5 G de una compilación de Rust del 27-11 05:09 — en la Mac está PROHIBIDO compilar con cargo —, astraura-voice 3,5 G), ~/Library/Application Support/Google 9,1 G (no tocar sin su palabra), ~/.local 6,9 G (opencode 2 G), ~/.gemini 5,3 G, ~/Documents 20 G (repo 7,1 G, «IA 1.58 bit» 5,6 G en uso por los servicios de Astraura y Needle, una copia vieja «GoogleDrive-… (16-09-26)» de 774 M), /private/var/folders 5,1 G. Maggabox: 385 G libres de 453 G. La dirección ya borró cargo-target y trasladó la copia de emergencia de Hermes a la Maggabox (StarSeed-almacen/respaldos-mac/hermes, con huella comprobada). CAUSA DE FONDO encontrada: revisor_almacenamiento.py, almacen_maggabox.py, limpieza_datos.py y limpiar_medios.py NO los lanza nadie (ningún servicio ni script los llama); solo la autocuración de emergencia limpia cachés cuando el disco ya está casi lleno, y una vez anotó «liberados… fuera de la lista blanca de Genesis: borré /private/var/folders/…/X/com…», es decir, borró fuera de su lista blanca. TAREA: 1) Registra en la agenda de directores (DIR1201A) un director de almacenamiento: revisión diaria y disparo por hechos (menos de 10 GB libres, crecimiento de más de 2 GB en un día) que mide qué crece, lo anota en el historial y actúa. 2) Política escrita en architecture/almacenamiento-mac-maggabox-drive.md: qué es caché regenerable (se borra), qué es dato pesado no necesario en local (se traslada a la Maggabox con huella comprobada antes de borrar, o a Google Drive si es para compartir), qué está en uso (se queda), y qué solo se informa a Maggasukha (datos de la app de Claude, de Google/Chrome, copias de Drive, proyectos suyos). Nunca borrar nada sin copia verificada salvo cachés regenerables. 3) La autocuración no borra jamás fuera de su lista blanca: arregla esa rama y añade prueba. 4) Guardia: si aparece un `cargo-target` o compilaciones de Rust en la Mac, avisar y frenarlo (las compilaciones van al CI o a la nube). 5) Copias de emergencia de Hermes y bases que crecen (state.db) se rotan solas: la copia vieja a la Maggabox, y propone cómo compactar state.db sin perder historia. 6) El medidor de almacenamiento en MetaGenesis muestra Mac, Maggabox y Drive con lo que cada director movió y cuándo. 7) Pruebas con carpetas temporales (nunca la real): traslado con huella, rechazo si la huella no coincide, nada fuera de la lista blanca. Las pruebas no tocan GitHub, Telegram, Drive real ni credenciales.",
+   "revisor_quitadas": [
+    "DIR1201A"
+   ]
+  },
+  {
+   "id": "CER1201Sb",
+   "ola": "direccion-1201l",
+   "prioridad": 89,
+   "capacidad": "media",
+   "titulo": "Cerebro de la cuenta: fuente «Respaldos y desarrollo de MetaGenesis» con apertura por la Biblioteca",
+   "archivos": [
+    "src/lib/cerebros/conectores-fuentes.ts",
+    "src/lib/cerebros/conectores-fuentes.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Añade en src/lib/cerebros/conectores-fuentes.ts una fuente del cerebro de la cuenta que lea starseed_memory_root/cerebro/manifiesto-cuenta.json (servido por el nodo de MetaGenesis o la nube) y lo muestre agrupado por proyecto → canal → tipo, con el medio de cada copia, y que cada archivo se abra con el visor universal de la Biblioteca según su formato desde cualquier neurona. Respeta privado/público de los cerebros (lo privado solo para la cuenta). Pruebas en conectores-fuentes.test.ts. REGLAS: las pruebas automáticas NUNCA tocan red, SSH, GitHub, Telegram, Drive, A1, Supabase ni credenciales reales (usa carpetas temporales y simula). Nunca se sincronizan secretos (.env*, *.pem, *.key, *backup_code*, *credential*, *secret*, id_rsa*, tokens): se excluyen siempre y se cuentan en el informe. Nada se borra; no compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.",
+   "dependencias_ya_en_main": [
+    "CER1201Sa"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1201-051634.json": [
+   "ALM1201G",
+   "CER1201Sb"
+  ]
+ }
+}
