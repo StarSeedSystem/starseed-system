@@ -1,0 +1,20 @@
+{
+ "ola": "nube-20261130",
+ "tareas": [
+  {
+   "id": "REA1130Q",
+   "ola": "direccion-1130",
+   "prioridad": 90,
+   "capacidad": "media",
+   "titulo": "La reaplicación de cuarentenas no puede deshacer commits posteriores: comprobar que el archivo no cambió desde que se apartó",
+   "archivos": [],
+   "depende": [],
+   "prompt": "REA1130Q · EVIDENCIA: el commit a19c1222ea («salvavidas · REAPLICAR-20261129-220700») reaplicó un parche apartado a cuarentena el 29-11 a las 22:07 sobre starseed_memory_root/pruebas/aparatos-1128.json y DESHIZO el commit posterior 15bd5e4ccc (la neurona de Maggaphone volvió a null). Consecuencia: el 30-11 la ronda de control dejó sin lanzar las 6 direcciones del teléfono («falta el id de la neurona de Maggaphone»). Ya pasó antes con otros archivos de la dirección. TAREA: localiza el código que reaplica parches de ~/.starseed/cuarentena/<ts>/ (parche.patch + MANIFIESTO.json) y haz que, antes de aplicar, compruebe por cada archivo que su contenido en HEAD es el mismo que tenía cuando se apartó (guarda la huella al apartar si hoy no se guarda); si cambió después, NO lo reaplica, lo anota «sustituido por un commit posterior <sha>» y avisa en el canal. Nunca reaplicar en sentido inverso. Prueba con un repositorio temporal: apartar → commit posterior → reaplicar no toca el archivo. Las pruebas no tocan GitHub ni usan credenciales."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-153801.json": [
+   "REA1130Q"
+  ]
+ }
+}
