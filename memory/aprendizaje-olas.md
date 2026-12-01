@@ -7908,3 +7908,19 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `RIM-diaria-arreglar-el-lector-637b19-v2` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/reimaginada-diaria-arreglar-el-lector-637b19-v1.json (ya estaba)
 - `HGF1129B-d2` — otra cosa: reasignada a la nube 20261130
 - `PRU1129B-d2` — otra cosa: reasignada a la nube 20261130
+
+## 2026-12-01 03:33 · relevo-oracle-a1-cd000b
+
+**Lo que se pidió.** te toca
+
+**Resultado.** 0 de 4 integradas. 4 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 4 tareas se fueron por lo mismo — no escribió nada (A202358BC, HGF1129Fb-d2, HGF1129G, AYU1130Vd). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 4 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `A202358BC` — no escribió nada
+- `HGF1129Fb-d2` — no escribió nada
+- `HGF1129G` — no escribió nada
+- `AYU1130Vd` — no escribió nada
