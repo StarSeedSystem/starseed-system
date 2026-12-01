@@ -1,0 +1,134 @@
+{
+ "ola": "nube-20261201",
+ "tareas": [
+  {
+   "id": "AD8B5136F",
+   "ola": "Ola A-desbloqueo · publicacion-c5773be67",
+   "titulo": "URGENTE · Desbloquear la publicación (c5773be67)",
+   "archivos": [
+    "scripts/puente/test_revisar_ramas_nube.py"
+   ],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-c5773be67",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: pruebas del puente en rojo\n\nEl archivo que señala la evidencia es `scripts/puente/test_revisar_ramas_nube.py`. (El log nombra una copia generada; el archivo fuente del repo es ese.)\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> File \"/Users/alex/.starseed/produccion/arbol-pruebas/scripts/puente/test_revisar_ramas_nube.py\", line 230, in g\n>     return subprocess.run([\"git\", *args], cwd=cwd or self.repo, check=True, capture_output=True, text=True).stdout\n>            ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n>   File \"/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python\n> […]\n> meworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py\", line 578, in run\n>     raise CalledProcessError(retcode, process.args,\n>                              output=stdout, stderr=stderr)\n> subprocess.CalledProcessError: Command '['git', 'push', '-q', 'origin', 'main']' returned non-zero exit status 1.\n> \n> ----------------------------------------------------------------------\n> Ran 7821 tests in 497.619s\n> \n> FAILED (errors=5, skipped=11, expected failures=4)\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 50109)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=0, laddr=('127.0.0.1', 50123)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=7, family=2, type=1, proto=0, laddr=('127.0.0.1', 50126)>\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué."
+  },
+  {
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "id": "CAN1130A-d2",
+   "titulo": "Mensajero único del canal de diseño: plantillas, HTML, límites, voz, sin duplicados y ritmo (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/sintesis_telegram.py",
+    "scripts/puente/sincronizador_direccion.py",
+    "scripts/puente/peticiones_notebooklm.py"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. Crea canal_mensajes.py (toma como base ~/.starseed/canal/canal.py del A1, de la dirección): enviar(tarjeta), editar(message_id, tarjeta), foto(ruta, pie), con parse_mode=HTML escapado, inline_keyboard, reply_to_message_id del caso, límite 600/1024 caracteres, deduplicación 24 h por hash, techo de 8 mensajes no pedidos al día (el resto se agrupa en el resumen) y enrutado de lo técnico al Mando (canal general) en vez del chat de diseño. Las 7 plantillas del §4 como funciones (caso_nuevo, avance, decision, peticion, resultado, no_pude, resumen_dia, respuesta). Sustituye TODOS los decir()/tg('sendMessage') hacia TELEGRAM_SINTESIS_CHAT_ID en los archivos listados (y en cualquier otro que grep encuentre) por este mensajero. Pruebas del §10.1 y §10.5.\n\n## PARTE 2 DE 2 (la dirección dividió CAN1130A: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/sintesis_telegram.py, scripts/puente/sincronizador_direccion.py, scripts/puente/peticiones_notebooklm.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CAN1130A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "dependencias_ya_en_main": [
+    "CAN1130A-d1"
+   ]
+  },
+  {
+   "id": "PRO1130E",
+   "ola": "PRO1130",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "titulo": "Biblioteca de StarSeed OS: capa personal «Producción StarSeed» local-first desde la neurona del dueño",
+   "archivos": [
+    "src/app/library",
+    "src/components/library",
+    "src/lib/capas-personales"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:40 · Maggasukha (chat de producción): «categorización ordenada y visual de cada proyecto con folders y archivos en Drive y en la Maggabox como capa personal; las síntesis deben explicar cada proyecto: estado, lo que sigue, opciones y pasos con objetivos»",
+   "prompt": "Lee AGENTS.md y architecture/produccion-starseed-1130.md entero; respeta canal-diseno-1130.md y higgsfield-cuenta-produccion-1129.md. Lo provisional de la dirección está en el A1 en ~/.starseed/canal/ (fichas.py, fichas_datos.py, md_html.py, publicar_fichas.py, mapa.py, estructura.json, expedientes.json): pórtalo, no lo reinventes. Pruebas SIN red (Drive, Maggabox y Telegram falsos). §3 PRO1130E. Estudia primero /library, /malla e /instalar. Índice servido por la neurona (capa.json + resumen de casos sin datos privados); si no responde, solo enlaces de Drive. Nada a Supabase. Rótulo «en desarrollo» donde falte. Verificado en localhost.",
+   "revisor_quitadas": [
+    "PRO1130A"
+   ]
+  },
+  {
+   "id": "DAV1201C",
+   "ola": "DAV1201",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "titulo": "Talleres de diseño: verificación con Claude (desde el 05-12) y bocetos visuales de los storyboards aprobados",
+   "archivos": [
+    "scripts/puente/director_audiovisual.py",
+    "scripts/puente/test_director_audiovisual.py",
+    "scripts/puente/bocetos_storyboard.py",
+    "scripts/puente/test_bocetos_storyboard.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 01:15 · Maggasukha: «que se usen los mejores modelos de IA de diseño… cada paso puede usar múltiples agentes, bots y directores con todas las habilidades de MetaGenesis y herramientas de la Librería»",
+   "prompt": "Lee architecture/direccion-audiovisual-1201.md §3b. 1) Paso VER opcional tras cada FIN2: Claude Sonnet por `claude -p` SOLO si limites_claude.py lo permite (sesión < 70 %, semana < 85 %) y nunca antes del 05-12; deja «Verificación de dirección» en el Doc sin rehacer la etapa. 2) bocetos_storyboard.py: cuando Maggasukha aprueba un storyboard («#n sí»), genera 4–8 fotogramas de boceto por escena con Blender sin pantalla (Mac, A1 o Maggabox, texturas y HDRI de Poly Haven) o HyperFrames, y los deja en «04 Bocetos Blender» de Drive (PNG ligeros) y en la Maggabox (.blend y renders). Nada de Higgsfield sin aprobación. Pruebas sin red y sin Blender real."
+  },
+  {
+   "segundos": 449,
+   "t": "2026-11-11 03:54:20",
+   "modelos_fallidos": [
+    "nvidia/minimaxai/minimax-m3.1-flash",
+    "xkiro/mistralai/devstral-medium",
+    "openrouter/nvidia/nemotron-3-super-120b-a12b:free",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "nvidia/nvidia/nemotron-3-super-120b-a12b",
+    "apinex/free/gemini-3.8-flash"
+   ],
+   "jev_experiencia": "8e759947a71a",
+   "intentos_auto": 6,
+   "reintentos_medio": 0,
+   "corregido": "2026-11-11 03:29:24",
+   "rama": "ola/IMG-diaria-auto-refresh-del-catalogo-de-mode",
+   "sha": "ad6e45f37e42f9324778de285f53b5fbb706db2a",
+   "modelo_siguiente": null,
+   "revisado_por": "revisor-bloqueadas",
+   "id": "IMG-diaria-auto-refresh-del-catalogo-de-modeb",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nno toco NINGUNO de los 1 archivos que declaraba (rama ola/IMG-diaria-auto-refresh-del-catalogo-de-mode conservada)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "CAP1119",
+   "titulo": "Integrar skill awesome-design-md en flujo de trabajo",
+   "archivos": [
+    ".agent/skills/awesome-design-md/SKILL.md"
+   ],
+   "depende": [],
+   "medio": "nube",
+   "t_reasignada": 1795297308.577752,
+   "t": "2026-11-22 21:10:18",
+   "segundos": 2201,
+   "modelos_fallidos": [
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "openrouter/google/gemma-4-31b-it:free",
+    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+   ],
+   "rama": "ola/CAP-skill-awesome-design-md-uso",
+   "sha": "6ee9acfc8f3a7860e488af829d4c7d6bcbfb4674",
+   "id": "CAP-skill-awesome-design-md-usob",
+   "prompt": "Documentar y crear ejemplo de uso de la skill awesome-design-md para que el enjambre la use. (amplía la sección de uso basándote en SKILL.md)\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-22 21:13:39\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:16:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:19:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:43:59\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1130-231347.json": [
+   "CAP-skill-awesome-design-md-usob",
+   "IMG-diaria-auto-refresh-del-catalogo-de-modeb",
+   "CAN1130A-d2",
+   "PRO1130E",
+   "DAV1201C",
+   "AD8B5136F"
+  ]
+ }
+}
