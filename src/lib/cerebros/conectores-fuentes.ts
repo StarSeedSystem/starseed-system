@@ -5,8 +5,15 @@ import { type AbilityLink } from '../abilities/abilities';
 
 
 // Tipos
-export type TipoConector = 'conector' | 'integracion' | 'mcp' | 'cuenta-externa' | 'canal';
+export type TipoConector = 'conector' | 'integracion' | 'mcp' | 'cuenta-externa' | 'canal' | 'cerebro-cuenta';
 export type EstadoConector = 'conectado' | 'falta-clave' | 'disponible' | 'error';
+
+export interface CopiaArchivo {
+  medio: string;
+  url?: string;
+  ruta?: string;
+  fecha: string;
+}
 
 export interface ConectorCerebro {
   id: string;
@@ -15,6 +22,13 @@ export interface ConectorCerebro {
   estado: EstadoConector;
   enCerebro: boolean;
   enlace: string;
+  // Campos específicos para cerebro-cuenta
+  proyecto?: string;
+  canal?: string;
+  tipoArchivo?: string;
+  mime?: string;
+  copias?: CopiaArchivo[];
+  privado?: boolean;
 }
 
 // Función para obtener la clave de preferencias de conectores para un cerebro
@@ -201,6 +215,24 @@ export async function leerFuentesConectores(brainId: string | null): Promise<{
     avisos.push(`Error al leer canales del cerebro: ${error instanceof Error ? error.message : String(error)}`);
   }
 
+  // 6. fetch manifiesto-cuenta.json desde nodo MetaGenesis / nube -> tipo: cerebro-cuenta
+  try {
+    const manifiestoUrl = await obtenerUrlManifiestoCuenta();
+    if (manifiestoUrl) {
+      const respuesta = await fetch(manifiestoUrl);
+      if (!respuesta.ok) {
+        throw new Error(`HTTP ${respuesta.status}: ${respuesta.statusText}`);
+      }
+      const manifiesto = await respuesta.json();
+      const fuentesCerebroCuenta = procesarManifiestoCuenta(manifiesto, brainId);
+      fuentes.push(...fuentesCerebroCuenta);
+    } else {
+      avisos.push('No se pudo determinar la URL del manifiesto de la cuenta');
+    }
+  } catch (error) {
+    avisos.push(`Error al leer manifiesto-cuenta.json: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
   // Eliminar duplicados por id (manteniendo la primera aparición)
   const idsVistos = new Set<string>();
   const fuentesUnicas: ConectorCerebro[] = [];
@@ -236,4 +268,109 @@ function estáVinculoEnCerebro(brainId: string, vinculoId: string): boolean {
   const clave = `starseed.brain.${brainId}.vinculos.${vinculoId}`;
   const valor = leerJsonLocal<{ activo?: boolean }>(clave);
   return !!valor && !!valor.activo;
+}
+
+// Funciones para el manifiesto de la cuenta (cerebro-cuenta)
+
+interface ManifiestoCuenta {
+  proyectos: Record<string, ProyectoManifiesto>;
+}
+
+interface ProyectoManifiesto {
+  nombre: string;
+  privado: boolean;
+  canales: Record<string, CanalManifiesto>;
+}
+
+interface CanalManifiesto {
+  nombre: string;
+  tipos: Record<string, ArchivoManifiesto[]>;
+}
+
+interface ArchivoManifiesto {
+  id: string;
+  nombre: string;
+  formato: string;
+  mime: string;
+  copias: CopiaArchivo[];
+}
+
+async function obtenerUrlManifiestoCuenta(): Promise<string | null> {
+  // En producción, esto vendría de una variable de entorno o configuración del nodo MetaGenesis
+  // Para desarrollo local, usamos la ruta relativa servida por el nodo
+  // El nodo MetaGenesis o la nube sirven starseed_memory_root/cerebro/manifiesto-cuenta.json
+  if (typeof window !== 'undefined') {
+    // En el navegador, usamos el proxy del OS o la URL directa del nodo
+    const baseUrl = process.env.NEXT_PUBLIC_METAGENESIS_NODE_URL || '';
+    if (baseUrl) {
+      return `${baseUrl}/cerebro/manifiesto-cuenta.json`;
+    }
+    // Fallback: ruta relativa servida por el OS (proxy a MetaGenesis)
+    return '/api/cerebro/manifiesto-cuenta';
+  }
+  // En servidor (Node) o tests, usamos una URL que pueda ser mockeada
+  // En tests, el fetch se mockea para interceptar esta URL
+  return '/api/cerebro/manifiesto-cuenta';
+}
+
+function construirEnlaceVisorBiblioteca(archivo: ArchivoManifiesto, proyectoId: string, canalId: string): string {
+  // El visor universal de la Biblioteca abre archivos según su formato/MIME
+  // Usamos la ruta /library con parámetros para identificar el archivo
+  const params = new URLSearchParams({
+    proyecto: proyectoId,
+    canal: canalId,
+    archivo: archivo.id,
+    formato: archivo.formato,
+    mime: archivo.mime,
+  });
+  return `/library/visor?${params.toString()}`;
+}
+
+function procesarManifiestoCuenta(manifiesto: ManifiestoCuenta, brainId: string): ConectorCerebro[] {
+  const fuentes: ConectorCerebro[] = [];
+
+  for (const [proyectoId, proyecto] of Object.entries(manifiesto.proyectos)) {
+    // Verificar si el proyecto es privado y si el cerebro tiene acceso
+    // Los proyectos privados solo son accesibles para la cuenta propietaria
+    const esPrivado = proyecto.privado === true;
+    const tieneAcceso = !esPrivado || esCuentaPropietaria(brainId);
+
+    if (!tieneAcceso) {
+      continue; // Saltar proyectos privados a los que no se tiene acceso
+    }
+
+    for (const [canalId, canal] of Object.entries(proyecto.canales)) {
+      for (const [tipoArchivo, archivos] of Object.entries(canal.tipos)) {
+        for (const archivo of archivos) {
+          // Crear una entrada por cada archivo en el manifiesto
+          const id = `cerebro-cuenta:${proyectoId}:${canalId}:${tipoArchivo}:${archivo.id}`;
+          const enlace = construirEnlaceVisorBiblioteca(archivo, proyectoId, canalId);
+
+          fuentes.push({
+            id,
+            nombre: `${proyecto.nombre} / ${canal.nombre} / ${archivo.nombre}`,
+            tipo: 'cerebro-cuenta',
+            estado: 'conectado',
+            enCerebro: true,
+            enlace,
+            proyecto: proyectoId,
+            canal: canalId,
+            tipoArchivo,
+            mime: archivo.mime,
+            copias: archivo.copias,
+            privado: esPrivado,
+          });
+        }
+      }
+    }
+  }
+
+  return fuentes;
+}
+
+function esCuentaPropietaria(brainId: string): boolean {
+  // Verificar si el brainId corresponde a la cuenta propietaria
+  // En una implementación real, esto verificaría contra la cuenta actual del usuario
+  // Por ahora, asumimos que si hay un brainId, es la cuenta del usuario
+  return !!brainId;
 }

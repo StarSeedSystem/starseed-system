@@ -56,6 +56,8 @@ const windowMock = {
 
 // Set the mock window as the global window
 global.window = windowMock as any;
+// Also mock global fetch
+global.fetch = fetchMock;
 
 describe("leerFuentesConectores", () => {
   beforeEach(() => {
@@ -119,5 +121,193 @@ describe("leerFuentesConectores", () => {
     expect(ability?.estado).toBe("conectado"); // because linked
     expect(ability?.enlace).toBe(`/habilidades/test-ability`);
     expect(ability?.enCerebro).toBe(true);
+  });
+
+  describe("fuente cerebro-cuenta (manifiesto-cuenta.json)", () => {
+    const manifiestoCuentaMock = {
+      proyectos: {
+        "produccion-starseed": {
+          nombre: "Producción StarSeed",
+          privado: true,
+          canales: {
+            "00-ficha-y-plan": {
+              nombre: "00 Ficha y plan",
+              tipos: {
+                documento: [
+                  {
+                    id: "doc-001",
+                    nombre: "PRD1201.md",
+                    formato: "markdown",
+                    mime: "text/markdown",
+                    copias: [
+                      { medio: "drive", url: "https://drive.google.com/file/d/abc123", fecha: "2026-11-30T10:00:00Z" },
+                      { medio: "maggabox", ruta: "/capas_privadas/maggasukha/produccion-starseed/00-ficha-y-plan/PRD1201.md", fecha: "2026-11-30T10:05:00Z" },
+                      { medio: "memory-root", ruta: "starseed_memory_root/produccion/produccion-starseed/00/PRD1201.md", fecha: "2026-11-30T10:10:00Z" }
+                    ]
+                  }
+                ],
+                imagen: [
+                  {
+                    id: "img-001",
+                    nombre: "storyboard-01.png",
+                    formato: "png",
+                    mime: "image/png",
+                    copias: [
+                      { medio: "drive", url: "https://drive.google.com/file/d/def456", fecha: "2026-11-30T11:00:00Z" },
+                      { medio: "maggabox", ruta: "/capas_privadas/maggasukha/produccion-starseed/00-ficha-y-plan/storyboard-01.png", fecha: "2026-11-30T11:05:00Z" }
+                    ]
+                  }
+                ]
+              }
+            },
+            "01-investigacion": {
+              nombre: "01 Investigación",
+              tipos: {
+                documento: [
+                  {
+                    id: "doc-002",
+                    nombre: "investigacion-mercado.md",
+                    formato: "markdown",
+                    mime: "text/markdown",
+                    copias: [
+                      { medio: "drive", url: "https://drive.google.com/file/d/ghi789", fecha: "2026-11-29T10:00:00Z" }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "biblioteca-mensajes": {
+          nombre: "Biblioteca de mensajes de difusión",
+          privado: false,
+          canales: {
+            "02-variaciones": {
+              nombre: "02 Variaciones",
+              tipos: {
+                video: [
+                  {
+                    id: "vid-001",
+                    nombre: "promo-vertical.mp4",
+                    formato: "mp4",
+                    mime: "video/mp4",
+                    copias: [
+                      { medio: "drive", url: "https://drive.google.com/file/d/jkl012", fecha: "2026-11-28T10:00:00Z" },
+                      { medio: "maggabox", ruta: "/capas_publicas/biblioteca-mensajes/02-variaciones/promo-vertical.mp4", fecha: "2026-11-28T10:05:00Z" }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    };
+
+    beforeEach(() => {
+      // Mock all other sources to return empty
+      mockedListConnectors.mockReturnValue([]);
+      mockedLoadIntegrationConfig.mockResolvedValue(null);
+      mockedLoadAbilities.mockResolvedValue([]);
+      mockedUseRealtimeRows.mockReturnValue({ rows: [], reload: vi.fn(), loading: false });
+      // Mock fetch for /api/externos/vinculos
+      fetchMock.mockImplementation((url: string) => {
+        if (url === '/api/externos/vinculos') {
+          return Promise.resolve({
+            ok: true,
+            json: async () => [],
+          });
+        }
+        if (url.includes('/api/cerebro/manifiesto-cuenta') || url.includes('manifiesto-cuenta.json')) {
+          return Promise.resolve({
+            ok: true,
+            json: async () => manifiestoCuentaMock,
+          });
+        }
+        return Promise.resolve({
+          ok: true,
+          json: async () => [],
+        });
+      });
+    });
+
+    it("should fetch and process manifiesto-cuenta.json from MetaGenesis node/cloud", async () => {
+      const brainId = "test-brain";
+      const resultado = await leerFuentesConectores(brainId);
+
+      // Should have fetched the manifiesto
+      expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('manifiesto-cuenta'));
+      
+      // Should have sources of type 'cerebro-cuenta'
+      const fuentesCerebroCuenta = resultado.fuentes.filter(f => f.tipo === 'cerebro-cuenta');
+      expect(fuentesCerebroCuenta.length).toBeGreaterThan(0);
+    });
+
+    it("should group by project → canal → tipo", async () => {
+      const brainId = "test-brain";
+      const resultado = await leerFuentesConectores(brainId);
+
+      const fuentesCerebroCuenta = resultado.fuentes.filter(f => f.tipo === 'cerebro-cuenta');
+      
+      // Should have entries for each project
+      const proyectos = new Set(fuentesCerebroCuenta.map(f => f.proyecto));
+      expect(proyectos.has("produccion-starseed")).toBe(true);
+      expect(proyectos.has("biblioteca-mensajes")).toBe(true);
+
+      // Should have entries for each canal within a project
+      const canalesProduccion = fuentesCerebroCuenta.filter(f => f.proyecto === "produccion-starseed");
+      const canalesNombres = new Set(canalesProduccion.map(f => f.canal));
+      expect(canalesNombres.has("00-ficha-y-plan")).toBe(true);
+      expect(canalesNombres.has("01-investigacion")).toBe(true);
+    });
+
+    it("should include medio of each copy", async () => {
+      const brainId = "test-brain";
+      const resultado = await leerFuentesConectores(brainId);
+
+      const fuentesCerebroCuenta = resultado.fuentes.filter(f => f.tipo === 'cerebro-cuenta');
+      
+      // Each source should have copia info with medio
+      for (const fuente of fuentesCerebroCuenta) {
+        expect(fuente.copias).toBeDefined();
+        expect(Array.isArray(fuente.copias)).toBe(true);
+        for (const copia of fuente.copias) {
+          expect(copia.medio).toBeDefined();
+          expect(typeof copia.medio).toBe('string');
+          expect(copia.medio.length).toBeGreaterThan(0);
+        }
+      }
+    });
+
+    it("should have links to Library universal viewer based on format", async () => {
+      const brainId = "test-brain";
+      const resultado = await leerFuentesConectores(brainId);
+
+      const fuentesCerebroCuenta = resultado.fuentes.filter(f => f.tipo === 'cerebro-cuenta');
+      
+      for (const fuente of fuentesCerebroCuenta) {
+        expect(fuente.enlace).toBeDefined();
+        expect(typeof fuente.enlace).toBe('string');
+        // Link should point to library viewer with the file info
+        expect(fuente.enlace).toContain('/library');
+      }
+    });
+
+    it("should respect private/public (private only for the account)", async () => {
+      const brainId = "test-brain";
+      const resultado = await leerFuentesConectores(brainId);
+
+      const fuentesCerebroCuenta = resultado.fuentes.filter(f => f.tipo === 'cerebro-cuenta');
+      
+      // Private project should be marked as private
+      const privadas = fuentesCerebroCuenta.filter(f => f.privado === true);
+      expect(privadas.length).toBeGreaterThan(0);
+      expect(privadas.every(f => f.proyecto === "produccion-starseed")).toBe(true);
+
+      // Public project should be marked as public
+      const publicas = fuentesCerebroCuenta.filter(f => f.privado === false);
+      expect(publicas.length).toBeGreaterThan(0);
+      expect(publicas.every(f => f.proyecto === "biblioteca-mensajes")).toBe(true);
+    });
   });
 });
