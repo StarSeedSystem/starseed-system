@@ -270,57 +270,6 @@ No duplicar trabajo: verifica primero si ya está integrado.
             "mensaje": f"Tarea {tarea_id} sin contrato: se escala al Mando",
         }
 
-    nueva_cola = "cola-suenos-huerfanas.json"
-    ruta_cola = os.path.join(raiz, REL_OLAS, nueva_cola)
-
-    try:
-        previas = []
-        if os.path.exists(ruta_cola):
-            with open(ruta_cola, encoding="utf-8") as f:
-                datos = json.load(f)
-            previas = datos if isinstance(datos, list) else datos.get("tareas", [])
-
-        nueva_tarea = {
-            "id": f"R{tarea_id[1:]}",
-            "ola": f"Recuperación {tarea_id}",
-            "titulo": f"[{tarea_id}] Recuperación de tarea huérfana",
-            "archivos": contrato.get("archivos_clave", []),
-            "depende": [],
-            "prompt": f"""Tarea crítica huérfana: {tarea_id}
-
-Este es un reintegro de una tarea que se perdió en el orquestador.
-Contrato: {contrato['ruta']}
-Título: {contrato['titulo']}
-
-Vuelve a redactar o procesar según el contrato original.
-No duplicar trabajo: verifica primero si ya está integrado.
-""",
-            "creada": datetime.now(timezone.utc).isoformat(),
-            "estado": "pendiente",
-        }
-
-        todas = previas + [nueva_tarea]
-        Path(ruta_cola).parent.mkdir(parents=True, exist_ok=True)
-        with open(ruta_cola + ".tmp", "w", encoding="utf-8") as f:
-            json.dump(todas, f, ensure_ascii=False, indent=1)
-        os.replace(ruta_cola + ".tmp", ruta_cola)
-
-        return {
-            "ok": True,
-            "accion": "reencolada",
-            "id": tarea_id,
-            "nueva_cola": nueva_cola,
-            "mensaje": f"Tarea {tarea_id} reencolada en {nueva_cola}",
-        }
-    except Exception as e:
-        return {
-            "ok": False,
-            "accion": "error",
-            "id": tarea_id,
-            "error": str(e),
-            "mensaje": f"Error al reencolar {tarea_id}: {e}",
-        }
-
 
 def procesar_huerfanas(raiz: str = RAIZ) -> dict:
     """Procesa todas las tareas huérfanas detectadas.
