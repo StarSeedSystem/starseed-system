@@ -7966,3 +7966,12 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `A75A97EDFb` — otra cosa: intento 1
 - `A202358BC` — otra cosa: intento 1
 - `A6F075A8A` — otra cosa: intento 1
+
+## 2026-12-01 17:15 · mg-oracle-1201-1002
+
+**Lo que se pidió.** arregla el canal de diseño en todos sus medios
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `CAN1201Dc-d1` — no escribió nada
