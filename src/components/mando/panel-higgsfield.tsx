@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * HGF1129J · panel de Higgsfield del Mando.
+ * HGF1129J · panel de Higgsfield de Genesis.
  * ─────────────────────────────────────────────────────────────────────────────
  * Enseña lo que el puente deja leer de `~/.starseed/produccion/higgsfield`:
  * créditos del mes con aviso al 80 %, gasto por proyecto, propuestas pendientes

@@ -78,6 +78,7 @@ import { ControlDirectores } from "@/components/mando/control-directores";
 import { AjustesDirector } from "@/components/mando/ajustes-director";
 import { BannerBloqueosSistema } from "@/components/mando/banner-bloqueos-sistema";
 import { PanelTeToca } from "@/components/mando/panel-te-toca";
+import { PanelHiggsfield } from "@/components/mando/panel-higgsfield";
 import { NavegacionPestanasMetaGenesis } from "@/components/mando/navegacion-pestanas-metagenesis";
 import { PanelConfiguracionMetaGenesis } from "@/components/mando/panel-configuracion-metagenesis";
 // Ola 272 · O3B (2026-09-07): la pestaña «Oficina 3D». El componente carga
@@ -2120,6 +2121,16 @@ export function CentroMando() {
                                 : medidorAbierto
                                   ? (LUGAR_EN_PULSO[medidorAbierto]?.[0] ?? "trabajo")
                                   : null;
+                        const recargarAcciones = () => {
+                            // Una acción que acaba de darse por hecha tiene que
+                            // desaparecer de la lista sin esperar al minuto del sondeo.
+                            void fetch("/api/mando/acciones", { cache: "no-store" })
+                                .then((r) => (r.ok ? r.json() : null))
+                                .then((d) => {
+                                    if (d) setAccionesAlex(d as typeof accionesAlex);
+                                })
+                                .catch(() => {});
+                        };
                         const panel = (
                             <>{idesAbierto ? (
                         <PanelIdes alCerrar={() => setIdesAbierto(false)} />
@@ -2136,20 +2147,20 @@ export function CentroMando() {
                             alAbrirMedidor={(c) => setMedidorAbierto(c)}
                         />
                     ) : accionesAlexAbierto ? (
-                        <PanelTeToca
-                            acciones={accionesAlex?.acciones ?? []}
-                            alCerrar={() => setAccionesAlexAbierto(false)}
-                            alCambiar={() => {
-                                // Una acción que acaba de darse por hecha tiene que
-                                // desaparecer de la lista sin esperar al minuto del sondeo.
-                                void fetch("/api/mando/acciones", { cache: "no-store" })
-                                    .then((r) => (r.ok ? r.json() : null))
-                                    .then((d) => {
-                                        if (d) setAccionesAlex(d as typeof accionesAlex);
-                                    })
-                                    .catch(() => {});
-                            }}
-                        />
+                        <>
+                            <PanelTeToca
+                                acciones={(accionesAlex?.acciones ?? []).filter(
+                                    (a) => !a.id.startsWith("higgsfield-"),
+                                )}
+                                alCerrar={() => setAccionesAlexAbierto(false)}
+                                alCambiar={recargarAcciones}
+                            />
+                            <PanelHiggsfield
+                                acciones={accionesAlex?.acciones ?? []}
+                                alCerrar={() => setAccionesAlexAbierto(false)}
+                                alCambiar={recargarAcciones}
+                            />
+                        </>
                     ) : null}</>
                         );
                         return (
