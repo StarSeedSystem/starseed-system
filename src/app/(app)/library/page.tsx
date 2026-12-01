@@ -122,6 +122,7 @@ import { STARSEED_APP_LISTINGS } from "@/data/starseed-apps-listings";
 import { articles, courses, files } from "@/lib/data";
 import { samplePages } from "@/data/sample-entities";
 import { ReferenciasPanel } from '@/components/library/referencias/referencias-panel';
+import { ProduccionStarSeedPanel } from '@/components/library/produccion-starseed-panel';
 
 // ── Interconexión aditiva (Módulo 8) ──
 import { useSavedLibrary, type SavedResource } from "@/lib/library-store";
@@ -173,7 +174,7 @@ type AssetType = "FILE" | "FOLDER" | "LIBRARY" | "PROGRAM" | "PAGE" | "CONCEPT";
 type ResourceType = "todos" | "articulos" | "cursos" | "documentos" | "comunidades";
 type SortMode = "recientes" | "valorados" | "populares";
 /** Pestañas de nivel superior (la tienda viva + la colección de siempre). */
-type LibraryTab = "instalar-starseed" | "destacado" | "categorias" | "repos" | "comunidad" | "coleccion" | "disenos" | "referencias" | "instalado" | "modelos-ia"; // MOD1110A: «modelos-ia»
+type LibraryTab = "instalar-starseed" | "destacado" | "categorias" | "repos" | "comunidad" | "coleccion" | "disenos" | "referencias" | "instalado" | "modelos-ia" | "produccion-starseed"; // PRO1130E: capa personal Producción StarSeed
 /** Pestañas internas de «Mi colección» (la Biblioteca anterior, intacta). */
 type CollectionTab = "explorar" | "personal" | "fuentes" | "updates";
 
@@ -1589,6 +1590,7 @@ function resolveInitialTab(
     return { top: "instalar-starseed", inner: "explorar" };
   }
   if (t === "modelos-ia" || t === "modelos") return { top: "modelos-ia", inner: "explorar" }; // MOD1110A
+  if (t === "produccion-starseed" || t === "produccion" || t === "production") return { top: "produccion-starseed", inner: "explorar" }; // PRO1130E
   if (t === "destacado" || t === "categorias" || t === "repos" || t === "instalado" || t === "comunidad" || t === "disenos") {
     return { top: t as LibraryTab, inner: "explorar" };
   }
@@ -1774,6 +1776,10 @@ function LibraryContent() {
           <TabsTrigger value="modelos-ia" className={PESTANA}>
             <IconoModelosIa className="h-4 w-4" aria-hidden /> Modelos de IA
           </TabsTrigger>
+          {/* PRO1130E · Capa personal Producción StarSeed */}
+          <TabsTrigger value="produccion-starseed" className={PESTANA}>
+            <Sparkles className="h-4 w-4" aria-hidden /> Producción StarSeed
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="modelos-ia" className="mt-6">
@@ -1806,6 +1812,11 @@ function LibraryContent() {
          {/* ── REFERENCIAS E INSPIRACIÓN: panel con pestañas por tema, buscador y filtros ── */}
          <TabsContent value="referencias" className="mt-6">
            <ReferenciasPanel />
+         </TabsContent>
+
+         {/* ── PRODUCCIÓN STARSEED: capa personal local-first (PRO1130E) ── */}
+         <TabsContent value="produccion-starseed" className="mt-6">
+           <ProduccionStarSeedPanel />
          </TabsContent>
 
          {/* ── MI COLECCIÓN: la Biblioteca de siempre, intacta ── */}
