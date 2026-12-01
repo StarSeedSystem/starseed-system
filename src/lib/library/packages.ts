@@ -798,6 +798,27 @@ export const FONDO_SHADER_REPO: LibraryRepo = {
   builtin: true,
   packages: buildFondosShadersPackages(),
 };
+/**
+ * HGF1129H · Blender ya tiene su ficha (`repo-blender`, en repos-os.ts, GPL-3.0-or-later).
+ * No se duplica: se enlaza con Poly Haven (CC0), la fuente de texturas, HDRI, modelos y
+ * escenarios con la que se visten los bocetos locales antes de pasar a Higgsfield
+ * (architecture/higgsfield-cuenta-produccion-1129.md §4).
+ */
+function conPolyHaven(pkg: LibraryPackage): LibraryPackage {
+  if (pkg.id !== "repo-blender") return pkg;
+  return {
+    ...pkg,
+    payload: {
+      ...pkg.payload,
+      polyhaven: "https://polyhaven.com",
+      polyhavenLicencia: "CC0",
+      polyhavenNota:
+        "Texturas, HDRI, modelos y escenarios libres (CC0) para los bocetos de Blender; " +
+        "ninguno gasta créditos de Higgsfield.",
+    },
+  };
+}
+
 const LABS_PACKAGES: LibraryPackage[] = [
   /* ── SmolLM3 en el navegador (WebGPU · sin clave) ── */
   {
@@ -1073,7 +1094,7 @@ const LABS_PACKAGES: LibraryPackage[] = [
     /* ── Modelos locales que se descargan tras comprobar dónde caben (Recursos de IA) ── */
     ...FICHAS_IA_LOCALES,
     /* ── Repos que Alex trajo para el OS (Hono, React Native Zalo Kit) ── */
-    ...FICHAS_REPOS_OS,
+    ...FICHAS_REPOS_OS.map(conPolyHaven),
     /* ── Tanda del 2026-10-25 (Ola 1025R): «todas las repos y habilidades, preinstaladas y autoactualizadas» ── */
     ...FICHAS_REPOS_1025,
     /* ── Tanda del 2026-10-26 (Ola 1025U · REP1026): contenido audiovisual, conocimiento, proyectos y grabación ── */
@@ -2094,6 +2115,66 @@ const IA_TOOLS_PACKAGES: LibraryPackage[] = [
     icon: "Archive", tags: ["produccion", "referencia", "archivado", "api-rest"], version: "1.0.0",
     author: "LangChain", sourceRepoId: "starseed-ia-tools", free: true,
     payload: { externalUrl: "https://github.com/langchain-ai/langserve", categoria: "produccion", estado: "archivado · solo referencia", licencia: "MIT", note: "Archivado; su README recomienda LangGraph Platform. Solo el patrón /invoke + /stream + /playground (§9)." },
+  },
+  /* ── HGF1129H · Higgsfield CLI oficial: instalable en cualquier medio ──
+     La ficha informa y enlaza; el binario se instala en cada nodo con
+     scripts/puente/instalar_higgsfield.py (sin sudo, con sha256 y guardia).
+     Nada aquí gasta créditos: generar exige la aprobación de Maggasukha. */
+  {
+    id: "iatool-higgsfield-cli",
+    kind: "tool",
+    name: "Higgsfield CLI · vídeo e imagen con IA desde la terminal",
+    description:
+      "CLI oficial de Higgsfield (MIT, github.com/higgsfield-ai/cli, npm @higgsfield/cli 1.2.2) para generar " +
+      "vídeo, imagen, 3D y audio desde la terminal y desde los agentes. Se instala con npm o con el binario " +
+      "hf_<v>_<os>_<arch>.tar.gz (sha256 de checksums.json del paquete npm) en macOS, Linux y Windows, x64 y " +
+      "arm64, sin sudo. Tras instalar se pone la guardia, se inicia sesión con `higgsfield auth login` (navegador; " +
+      "en nodos remotos, túnel al puerto 8765) y se fija el espacio de trabajo con `higgsfield workspace set`. " +
+      "Gastar créditos requiere la aprobación de Maggasukha.",
+    icon: "Terminal",
+    tags: ["produccion", "audiovisual", "video", "imagen", "cli", "higgsfield", "instalable", "ola-hgf1129"],
+    version: "1.2.2",
+    author: "Higgsfield AI",
+    sourceRepoId: "starseed-ia-tools",
+    free: true,
+    payload: {
+      externalUrl: "https://github.com/higgsfield-ai/cli",
+      githubRepo: "higgsfield-ai/cli",
+      npm: "@higgsfield/cli",
+      canal: "releases",
+      categoria: "produccion",
+      estado: "activo",
+      licencia: "MIT (CLI) · los créditos de generación se pagan aparte",
+      instalacion: {
+        npm: "npm install -g @higgsfield/cli@1.2.2",
+        binario: "hf_<v>_<os>_<arch>.tar.gz",
+        checksums: "checksums.json del paquete npm @higgsfield/cli",
+        sinSudo: true,
+        destino: "~/.local/bin/higgsfield-cli",
+      },
+      plataformas: [
+        { so: "macos", arch: "x64", binario: "hf_1.2.2_macos_x64.tar.gz" },
+        { so: "macos", arch: "arm64", binario: "hf_1.2.2_macos_arm64.tar.gz" },
+        { so: "linux", arch: "x64", binario: "hf_1.2.2_linux_x64.tar.gz" },
+        { so: "linux", arch: "arm64", binario: "hf_1.2.2_linux_arm64.tar.gz" },
+        { so: "windows", arch: "x64", binario: "hf_1.2.2_windows_x64.tar.gz" },
+        { so: "windows", arch: "arm64", binario: "hf_1.2.2_windows_arm64.tar.gz" },
+      ],
+      trasInstalar: [
+        "Instalar la guardia deploy/nodo/higgsfield-guardia.sh como ~/.local/bin/higgsfield (solo deja pasar lo que no gasta).",
+        "Iniciar sesión: higgsfield auth login (navegador; en nodos remotos, túnel ssh al puerto 8765).",
+        "Fijar el espacio de trabajo: higgsfield workspace set.",
+      ],
+      guardia: "deploy/nodo/higgsfield-guardia.sh",
+      instaladorNodo: "scripts/puente/instalar_higgsfield.py",
+      gastaCreditos: true,
+      aviso:
+        "Gastar créditos requiere la aprobación de Maggasukha: sin HIGGSFIELD_APROBACION válida la guardia " +
+        "bloquea toda generación; el inicio de sesión es un paso suyo.",
+      note:
+        "En la Mac y la Maggabox ya corre la 1.2.2 verificada por sha256; el A1 queda pendiente. Cada nodo " +
+        "inicia su propia sesión (nunca se copian credenciales).",
+    },
   },
 ];
 
