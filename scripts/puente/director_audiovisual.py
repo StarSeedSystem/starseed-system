@@ -626,7 +626,9 @@ def tarea(plan, n, nombre, etapa, paso, nb_txt, tid, ctx=None):
     agente = agente_de(n, etapa, paso)
     return {"id": tid, "ola": "%s · Dirección audiovisual" % plan["id"],
             "titulo": "%s · %s · %s · %s" % ("#%02d" % n if n else "Pedido", etapa, NOMBRE_PASO[paso], agente),
-            "tipo": "analisis", "modo": "libre", "rol": "diseno", "capacidad": "alta", "agente": agente, "fuente": "agentes",
+            "tipo": "analisis", "modo": "libre", "capacidad": "alta", "agente": agente, "fuente": "agentes",
+            # La crítica va SIN el orden de diseño: así la flota rota y critica otro modelo, no el que escribió.
+            **({} if paso in ("CRI", "CRI2") else {"rol": "diseno"}),
             "contexto": "%s:%02d:%s:%s" % (plan["id"].lower(), n, clave_etapa(etapa), paso.lower()), "ambito": "produccion",
             "sesion": time.strftime("%Y-%m-%d"), "privado": False, "archivos": [], "salida": salida(plan["id"], n, etapa, paso),
             "formato_salida": "starseed-imaginacion-agentes/1", "depende": [], "prioridad": 96, "tope_analisis": 8,
@@ -635,6 +637,12 @@ def tarea(plan, n, nombre, etapa, paso, nb_txt, tid, ctx=None):
 
 
 # ─────────────────────────────── medios: A1, Maggabox, enjambre ───────────────────────────────
+
+def _arg(texto):
+    """Un argumento entre comillas dobles para la orden del A1, SIN escapar los acentos ni el «·» (json.dumps los volvía
+    «\\u00f3» y «\\u00b7»: títulos de Doc rotos y «01 Investigación del canal» no encontraba su carpeta). PURA."""
+    return json.dumps(str(texto), ensure_ascii=False).replace("'", "")
+
 
 def a1(orden, entrada=None, timeout=300):
     import oracle_nodo as O
@@ -935,13 +943,13 @@ def pasada():
                     if usar_a1_local():
                         r = publicar_a1(n, etapa, titulo, carpeta_de(etapa), md)
                     else:
-                        r = a1("python3 prd1201_a1.py publicar %d %s %s %s" % (n, json.dumps(etapa), json.dumps(titulo), json.dumps(carpeta_de(etapa))),
+                        r = a1("python3 prd1201_a1.py publicar %d %s %s %s" % (n, _arg(etapa), _arg(titulo), _arg(carpeta_de(etapa))),
                                entrada=md, timeout=300)
                 else:
                     if usar_a1_local():
                         r = publicar_pedido_a1(titulo, md)
                     else:
-                        r = a1("python3 prd1201_a1.py publicar_pedido %s" % json.dumps(titulo), entrada=md, timeout=300)
+                        r = a1("python3 prd1201_a1.py publicar_pedido %s" % _arg(titulo), entrada=md, timeout=300)
                 if not r.get("enlace"):
                     log("no pude publicar", clave, str(r.get("error", ""))[:200])
                     continue

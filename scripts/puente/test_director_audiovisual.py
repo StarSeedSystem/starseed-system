@@ -238,3 +238,15 @@ class Regresion0625(unittest.TestCase):
             self.assertFalse(D.usar_a1_local())
         with mock.patch.object(D, "DA1", object()), mock.patch.dict(os.environ, {"STARSEED_DIRECCION_LOCAL": "1"}):
             self.assertTrue(D.usar_a1_local())
+
+
+class Regresion0901(unittest.TestCase):
+    def test_los_argumentos_al_a1_conservan_acentos_y_punto_medio(self):
+        self.assertEqual(D._arg("01 Investigación · canal"), '"01 Investigación · canal"')
+        self.assertNotIn("\\u00", D._arg("Publicación · difusión"))
+
+    def test_la_critica_no_usa_el_orden_de_diseno(self):
+        cri = D.tarea(D.PLAN_PRD1201, 4, "M", "01 Guion", "CRI", "", "X-CRI")
+        var = D.tarea(D.PLAN_PRD1201, 4, "M", "01 Guion", "VAR", "", "X-VAR")
+        self.assertNotIn("rol", cri)
+        self.assertEqual(var["rol"], "diseno")
