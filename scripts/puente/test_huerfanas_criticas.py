@@ -77,8 +77,8 @@ class TestTareasHuérfanas(unittest.TestCase):
 
     def test_tarea_vieja_se_detecta_como_huérfana(self):
         """Una tarea de hace 15 días es huérfana."""
-        # Fecha fija clara: 15 días antes de una referencia conocida
-        fecha_pasada = "2026-11-01T00:00:00+00:00"
+        # Fecha relativa: 15 días antes de ahora, fuera del umbral de 14
+        fecha_pasada = (datetime.now(timezone.utc) - timedelta(days=15)).isoformat()
         self._escribir_cola_vieja("cola-suenos.json", [{"id": "SIN001"}], fecha_pasada)
 
         huérfanas = HC.tareas_huerfanas(str(self.raiz), dias_huerto=14)
@@ -86,9 +86,17 @@ class TestTareasHuérfanas(unittest.TestCase):
         self.assertEqual(huérfanas[0]["id"], "SIN001")
 
     def test_tarea_reciente_no_es_huérfana(self):
-        """Una tarea reciente no es huérfana."""
-        fecha_reciente = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
-        self._escribir_cola_vieja("cola-suenos.json", [{"id": "SIN001"}], fecha_reciente)
+        """Una tarea de hoy no es huérfana."""
+        fecha_hoy = datetime.now(timezone.utc).isoformat()
+        self._escribir_cola_vieja("cola-suenos.json", [{"id": "SIN001"}], fecha_hoy)
+
+        huérfanas = HC.tareas_huerfanas(str(self.raiz), dias_huerto=14)
+        self.assertEqual(len(huérfanas), 0)
+
+    def test_tarea_cerca_del_umbral_no_es_huérfana(self):
+        """Una tarea de hace 13 días aún está dentro del umbral."""
+        fecha_reciente = (datetime.now(timezone.utc) - timedelta(days=13)).isoformat()
+        self._escribir_cola_vieja("cola-suenos.json", [{"id": "SIN004"}], fecha_reciente)
 
         huérfanas = HC.tareas_huerfanas(str(self.raiz), dias_huerto=14)
         self.assertEqual(len(huérfanas), 0)
