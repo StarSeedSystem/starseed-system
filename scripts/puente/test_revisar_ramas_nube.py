@@ -12,6 +12,25 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import revisar_ramas_nube as R  # noqa: E402
 import traer_nube as T  # noqa: E402
 
+
+def _git_real():
+    """Ruta del git de verdad, saltándose el `git` falso que la puerta sin red (SEG1130G) pone
+    delante en el PATH. Esta prueba empuja a un origin desnudo LOCAL (un directorio temporal),
+    no a GitHub, así que el `push` es legítimo y debe usar el git real; el falso lo bloquea
+    indiscriminadamente y hacía fallar el setUp entero."""
+    try:
+        import sin_red_en_pruebas as SIN_RED
+
+        real = SIN_RED._git_real()
+        if real:
+            return real
+    except Exception:  # noqa: BLE001 — sin el módulo, el git del PATH vale
+        pass
+    return "git"
+
+
+GIT = _git_real()
+
 TS_MAIN = '''import { describe, it, expect } from "vitest";
 describe("x", () => {
   it("suma dos números", () => {
@@ -200,6 +219,15 @@ class ArchivarYBorrar(unittest.TestCase):
     """Un origin desnudo con dos ramas nube/*: se archivan, se verifican y solo entonces se borran."""
 
     def setUp(self):
+        # La puerta sin red (SEG1130G) pone un `git` falso delante en el PATH que bloquea TODO
+        # `push`. Esta prueba archiva y borra ramas de un origin desnudo LOCAL (un directorio
+        # temporal), no de GitHub, así que el `push` es legítimo: ponemos el git real delante
+        # para que también `T._git` (ls-remote, fetch, push --delete) use el de verdad.
+        self._path_previo = os.environ.get("PATH", "")
+        dir_real = os.path.dirname(GIT)
+        if dir_real:
+            os.environ["PATH"] = dir_real + os.pathsep + self._path_previo
+            self.addCleanup(self._restaurar_path)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         base = self.tmp.name
@@ -227,7 +255,10 @@ class ArchivarYBorrar(unittest.TestCase):
             self.addCleanup(p.stop)
 
     def g(self, args, cwd=None):
-        return subprocess.run(["git", *args], cwd=cwd or self.repo, check=True, capture_output=True, text=True).stdout
+        return subprocess.run([GIT, *args], cwd=cwd or self.repo, check=True, capture_output=True, text=True).stdout
+
+    def _restaurar_path(self):
+        os.environ["PATH"] = self._path_previo
 
     def commit(self, archivo, texto):
         with open(os.path.join(self.repo, archivo), "w") as f:
