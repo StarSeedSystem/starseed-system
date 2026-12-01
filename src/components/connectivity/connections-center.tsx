@@ -45,6 +45,10 @@ import { CanalesTelegram } from "@/components/connectivity/canales-telegram";
 // WebRTC + radar de neuronas cercanas de otras cuentas. Panel de solo lectura
 // (el motor ya corre globalmente vía MallaNeuronasMount).
 import { MallaNeuronasPanel } from "@/components/network/malla-neuronas-panel";
+// Internet de este aparato y su reparto por la malla (estado real + con quién
+// se comparte). Antes la pestaña «Internet» montaba el mismo panel que Señales
+// y pulsarla no cambiaba nada (SEN1130T).
+import { SeccionInternet } from "@/components/mesh/mapa-senales/internet/seccion-internet";
 import dynamic from "next/dynamic";
 import {
   bluetoothLink,
@@ -317,11 +321,13 @@ export function ConnectionsCenter({ compact = false }: { compact?: boolean }) {
     </div>
   );
 
-  // UNIFICADO (Adenda 101): una sola sección de «Señales» con sus propias
-  // pestañas (Antenas y señales · Red Mesh). Antes había 3 pestañas
-  // (Conexiones/Señales/Internet) que duplicaban el radar y los ajustes de la
-  // neurona; ahora todo vive en SignalsCenter, sin duplicación. La pestaña
-  // «Canales» (Adenda 281 · E7) es la única superficie propia de este hub.
+  // SEN1130T · cada pestaña con lo suyo (antes las tres montaban SignalsCenter
+  // y pulsarlas no cambiaba nada):
+  //   · Conexiones → enlaces con otras neuronas (tu malla + vincular sin internet)
+  //   · Señales    → antenas y señales de ESTE aparato (SignalsCenter)
+  //   · Internet   → estado de internet y su reparto por la malla
+  //   · Malla      → protocolos P2P multiantena (ajustes de transmisión)
+  //   · Canales    → canales y grupos de Telegram de la cuenta (Adenda 281 · E7)
   return (
     <div className={cn(compact ? "text-[12px]" : "text-sm")}>
       <div className="mb-2 flex flex-wrap items-center gap-1.5">
@@ -349,11 +355,26 @@ export function ConnectionsCenter({ compact = false }: { compact?: boolean }) {
       ) : tab === "malla" ? (
         <div className="space-y-3">
           <PanelMallaUniversal compact={compact} />
-          <VincularSinInternet compact={compact} />
-          <MallaNeuronasPanel compact={compact} />
         </div>
-      ) : (
+      ) : tab === "conexiones" ? (
+        <div data-testid="hub-conexiones" className="space-y-3">
+          <MallaNeuronasPanel compact={compact} />
+          <VincularSinInternet compact={compact} />
+        </div>
+      ) : tab === "senales" ? (
         <SignalsCenter embedded compact={compact} />
+      ) : (
+        <div data-testid="hub-internet" className="space-y-3">
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
+            <p className="flex items-center gap-2 text-[12px] font-semibold text-white/90">
+              <Globe className="h-4 w-4 shrink-0 text-sky-300" /> Internet y su reparto por la malla
+            </p>
+            <p className="mt-0.5 text-[10px] leading-snug text-white/45">
+              Estado real de la conexión de este aparato y con quién compartes internet por la malla.
+            </p>
+          </div>
+          <SeccionInternet />
+        </div>
       )}
     </div>
   );
