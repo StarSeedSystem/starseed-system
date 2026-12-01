@@ -1198,6 +1198,27 @@ def _texto_preguntas(preguntas):
         return ""
 
 
+def _epoca(valor):
+    """PURA (DIR1201E). «visto» se guarda como texto «AAAA-MM-DD HH:MM:SS» (líneas ~962/1539/1583) y aquí se
+    restaba como número: float('2026-11-30 11:09:46') rompía TODA búsqueda con --aplicar desde el 30-11 11:09, y
+    con ella el director de capacidad. Acepta número, texto con fecha o nada (0 = muy viejo)."""
+    if isinstance(valor, (int, float)) and not isinstance(valor, bool):
+        return float(valor)
+    texto = str(valor or "").strip()
+    if not texto:
+        return 0.0
+    try:
+        return float(texto)
+    except ValueError:
+        pass
+    for formato in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S"):
+        try:
+            return time.mktime(time.strptime(texto[:19], formato))
+        except ValueError:
+            continue
+    return 0.0
+
+
 def buscar(aplicar=False, sondear_medios=True, mac=True, origen="boton", ahora=None):
     """Una pasada por todos los medios. Devuelve {resumen, lineas, sumados, hechas, nube, ...}."""
     from concurrent.futures import ThreadPoolExecutor
@@ -1212,7 +1233,7 @@ def buscar(aplicar=False, sondear_medios=True, mac=True, origen="boton", ahora=N
         if not candado_tomado:
             estado_actual = _leer_json(ESTADO, {})
             if estado_actual.get("en_curso"):
-                ya = time.time() - float(estado_actual.get("visto", 0) or 0)
+                ya = time.time() - _epoca(estado_actual.get("visto"))
                 if ya <= RESULTADO_VIGENTE_S:
                     return {
                         "ok": True,
