@@ -17,6 +17,9 @@ import {
 import { enlacesAuto, elegirOrdenesAuto, lineaCambioMedio, tocaReevaluar, type AutoPrevio, type EnlaceAuto } from "./auto-enlace";
 import { planificarAntenasSimultaneas, resumenPlanAntenas, type AntenaDisponible, type PerfilConciencia } from "./multicapa-antenas";
 import type { CandidatoMedio } from "@/lib/mensajeria/medios/tipos";
+import { elegirPorFuncion, reevaluar, type CarrilMedido, type ResultadoElector, PERFILES, type FuncionSesion } from "@/lib/malla/elector-caminos";
+import { decidirPareja, type DecisionPareja, type Lana } from "@/lib/malla/matriz-enlaces";
+import { comoNeuronaLanas, lanasDeVecina, lanasPropiasYa } from "@/lib/malla/lanas-propias";
 
 export const EVENTO_MEDIO = "starseed:control-medio-cambio";
 const REFRESCO_MS = 4000;
@@ -65,6 +68,10 @@ interface Interno {
     autoFallidos: Map<string, number>;
     autoEnlace: EnlaceAuto | null;
     ultimoLogMulticapa: string;
+    /** MAL1201A · Elector de caminos: resultado de elegirPorFuncion para esta neurona. */
+    elector: ResultadoElector | null;
+    /** Métricas actuales por carril (lana) para reevaluación. */
+    metricasCarriles: Record<Lana, Partial<CarrilMedido>>;
 }
 
 const CTX_VACIO: ContextoMedio = { candidatos: [], relevoPorNodo: null, hayTurn: null, wifiDirecto: null };
@@ -95,7 +102,7 @@ function guardar(m: EleccionesGuardadas): void {
 function de(n: string): Interno {
     let i = internos.get(n);
     if (!i) {
-        i = { ctx: CTX_VACIO, ordenes: SIN_DETERMINAR, par: null, parConocido: null, parConocidoHasta: 0, ordenesViejas: false, canalAbierto: () => false, peer: null, ordenFallo: false, giro: 0, snap: null, ultimaLinea: "", autoPrevio: null, autoMirado: 0, autoFallidos: new Map(), autoEnlace: null, ultimoLogMulticapa: "" };
+        i = { ctx: CTX_VACIO, ordenes: SIN_DETERMINAR, par: null, parConocido: null, parConocidoHasta: 0, ordenesViejas: false, canalAbierto: () => false, peer: null, ordenFallo: false, giro: 0, snap: null, autoPrevio: null, autoMirado: 0, autoFallidos: new Map(), autoEnlace: null, ultimaLinea: "", ultimoLogMulticapa: "", elector: null, metricasCarriles: {} as Record<Lana, Partial<CarrilMedido>> };
         internos.set(n, i);
     }
     return i;
@@ -114,6 +121,24 @@ function anotar(linea: string): void {
     }
 }
 
+/** Convierte una lana de matriz-enlaces a MedioReal para el estado. */
+function lanaAMedioReal(lana: Lana | null, candidatos: readonly CandidatoMedio[], esWifiDirecto: (id: string) => boolean): MedioReal {
+    if (!lana) return SIN_DETERMINAR;
+    // Buscar un candidato que coincida con esta lana
+    const c = candidatos.find((x) => lanaDeEnlaceTransporte(x) === lana);
+    if (c) return medioDeEnlaceUsado({ enlaceId: c.enlaceId, medio: c.medio, ruta: c.ruta }, esWifiDirecto);
+    // Fallback: construir MedioReal básico
+    const medioMap: Record<Lana, MedioReal["medio"]> = {
+        awdl: "wifi-directo",
+        "wifi-aware": "wifi-directo",
+        "wifi-direct": "wifi-directo",
+        "ble-l2cap": "bluetooth",
+        "ble-gatt": "bluetooth",
+        "lan-tcp": "red-local",
+    };
+    return { camino: "directo", medio: medioMap[lana] ?? null };
+}
+
 function calcular(neurona: string): EstadoMedio {
     const i = de(neurona);
     const elegido = eleccionActual(neurona);
@@ -123,13 +148,42 @@ function calcular(neurona: string): EstadoMedio {
     const viaPantalla = i.canalAbierto() && canalDatosPermitido(elegido, i.par ?? SIN_DETERMINAR);
     const enseñadoPar = i.par ?? i.parConocido ?? SIN_DETERMINAR;
     const comprobandoPantalla = i.par === null && i.parConocido !== null;
-    const entrada = viaPantalla ? enseñadoPar : i.ordenes;
+
+    // MAL1201A: Usar elector para asignar carriles a funciones cuando está en "auto"
+    let ordenes = i.ordenes;
+    let entrada = viaPantalla ? enseñadoPar : i.ordenes;
+    let pantalla = enseñadoPar;
+
+    if (elegido === "auto" && i.elector) {
+        const elect = i.elector;
+        // Órdenes → carril de la función "ordenes"
+        const aOrdenes = elect.asignaciones.find((x) => x.funcion === "ordenes");
+        if (aOrdenes?.lana) {
+            ordenes = lanaAMedioReal(aOrdenes.lana, i.ctx.candidatos, i.ctx.esWifiDirecto ?? (() => false));
+        }
+        // Entrada → carril de la función "entrada" (si va por pantalla, usa el de "video")
+        const aEntrada = elect.asignaciones.find((x) => x.funcion === "entrada");
+        if (viaPantalla) {
+            const aVideo = elect.asignaciones.find((x) => x.funcion === "video");
+            if (aVideo?.lana) {
+                entrada = lanaAMedioReal(aVideo.lana, i.ctx.candidatos, i.ctx.esWifiDirecto ?? (() => false));
+            }
+        } else if (aEntrada?.lana) {
+            entrada = lanaAMedioReal(aEntrada.lana, i.ctx.candidatos, i.ctx.esWifiDirecto ?? (() => false));
+        }
+        // Pantalla → carril de la función "video"
+        const aVideo = elect.asignaciones.find((x) => x.funcion === "video");
+        if (aVideo?.lana) {
+            pantalla = lanaAMedioReal(aVideo.lana, i.ctx.candidatos, i.ctx.esWifiDirecto ?? (() => false));
+        }
+    }
+
     const comprobandoEntrada = viaPantalla ? comprobandoPantalla : i.ordenesViejas && i.ordenes.camino !== "sin-determinar";
     const disponible = opciones.find((o) => o.id === elegido)?.disponible ?? true;
     // «Perdido»: lo elegido ya no sirve (no hay camino, un envío falló por eso, o el camino real de la conexión no lo cumple).
     const parIncumple = elegido !== "auto" && pol.forzada && !!i.par && i.par.camino !== "sin-determinar" && !cumpleEleccion(elegido, i.par);
     const perdido = elegido !== "auto" && (!disponible || i.ordenFallo || parIncumple);
-    return { elegido, opciones, ordenes: i.ordenes, entrada, entradaPorPantalla: viaPantalla, comprobandoEntrada, comprobandoPantalla, pantalla: enseñadoPar, pantallaForzada: pol.forzada, perdido };
+    return { elegido, opciones, ordenes, entrada, entradaPorPantalla: viaPantalla, comprobandoEntrada, comprobandoPantalla, pantalla, pantallaForzada: pol.forzada, perdido };
 }
 
 function clave(e: EstadoMedio): unknown[] {
@@ -188,6 +242,48 @@ export function cambiaLaPantalla(neurona: string, antes: MedioElegido, ahora: Me
 
 // ── los caminos que hay ahora ────────────────────────────────────────────────────────────────
 
+/** Convierte candidatos del transporte a métricas por carril (lana) para el elector. */
+function candidatosAMetricasCarriles(candidatos: readonly CandidatoMedio[]): Record<Lana, Partial<CarrilMedido>> {
+    const metricas: Record<Lana, Partial<CarrilMedido>> = {} as any;
+    for (const c of candidatos) {
+        if (!c.abierto || !c.llega) continue;
+        const lana = lanaDeEnlaceTransporte(c);
+        if (!lana) continue;
+        const actual = metricas[lana] ?? {};
+        // Tomar la mejor medición (menor RTT, mayor caudal)
+        if (c.rttMs != null && (actual.rttMs === undefined || c.rttMs < (actual.rttMs ?? Infinity))) {
+            actual.rttMs = c.rttMs;
+        }
+        if (c.capacidadKbps != null && (actual.throughputKbps === undefined || c.capacidadKbps > (actual.throughputKbps ?? 0))) {
+            actual.throughputKbps = c.capacidadKbps;
+        }
+        // lossPct, jitterMs, cifrado: valores por defecto si no vienen del transporte
+        actual.cifrado ??= "cifrado";
+        metricas[lana] = actual;
+    }
+    return metricas;
+}
+
+/** Mapea un CandidatoMedio a su lana de matriz-enlaces. */
+function lanaDeEnlaceTransporte(c: CandidatoMedio): Lana | null {
+    switch (c.medio) {
+        case "bluetooth":
+            return c.ruta === "misma-red-local" ? "ble-l2cap" : "ble-gatt"; // heurística: L2CAP en red local, GATT en internet
+        case "local":
+        case "wifi-local":
+            if (c.ruta === "wifi-directo") return "wifi-direct"; // AWDL/WiFi-Aware se distinguen por plataforma, no por transporte
+            return "lan-tcp";
+        case "p2p-internet":
+            return c.ruta === "misma-red-local" ? "lan-tcp" : null; // internet no es carril de matriz
+        case "turn":
+        case "rele":
+        case "servidor":
+            return null; // no son carriles directos de la matriz
+        default:
+            return null;
+    }
+}
+
 export async function refrescarContexto(neurona: string): Promise<void> {
     const i = de(neurona);
     try {
@@ -218,18 +314,51 @@ export async function refrescarContexto(neurona: string): Promise<void> {
         }
         const enl = wf.enlaceWifiDe(neurona);
         i.ctx = { candidatos, relevoPorNodo, hayTurn, wifiDirecto: enl ? { ipOtro: enl.ipOtro } : null, esWifiDirecto: (id) => wf.esEnlaceWifiDirecto(id) };
-        const antenas = candidatosAAntenaDisponible(candidatos);
-        if (antenas.length > 0) {
-            const perfil: PerfilConciencia = { nombre: "equilibrado", prioridad: ["video", "entrada", "ordenes", "telemetria"], umbralLatenciaMs: 100, umbralAnchoBandaKbps: 2000 };
-            try {
-                const plan = planificarAntenasSimultaneas(antenas, perfil);
-                const lineaMulticapa = `control-multicapa ${resumenPlanAntenas(plan)}`;
-                if (lineaMulticapa !== i.ultimoLogMulticapa) {
-                    i.ultimoLogMulticapa = lineaMulticapa;
-                    anotar(lineaMulticapa);
+
+        // MAL1201A: Elector de caminos - construye DecisionPareja y elige por función
+        const vecinaLanas = lanasDeVecina(neurona);
+        const propias = lanasPropiasYa();
+        if (vecinaLanas && propias.plataforma !== "web") {
+            const decision = decidirPareja(
+                comoNeuronaLanas("yo", propias),
+                comoNeuronaLanas(neurona, vecinaLanas),
+                { mismaRed: true }
+            );
+            const metricas = candidatosAMetricasCarriles(candidatos);
+            // Guardar métricas para reevaluación
+            i.metricasCarriles = metricas;
+            // Ejecutar elector (o reevaluar si ya había uno)
+            if (i.elector) {
+                const { nuevo, cambios } = reevaluar(i.elector, metricas, PERFILES.equilibrado);
+                i.elector = nuevo;
+                // Log honesto de cambios
+                for (const c of cambios) {
+                    anotar(`control-elector cambio ${c.funcion}: ${c.de} → ${c.a} causa=${c.causa} score=${c.nuevoScore.toFixed(2)}`);
                 }
-            } catch {
-                /* sin plan: no se registra */
+                if (cambios.length === 0) {
+                    anotar(`control-elector reevaluacion sin cambios`);
+                }
+            } else {
+                const elector = elegirPorFuncion(decision, metricas, PERFILES.equilibrado, `ctl-${neurona}`, { a: "yo", b: neurona });
+                i.elector = elector;
+                // Log honesto del elector inicial
+                anotar(`control-elector ${JSON.stringify(elector.log)}`);
+            }
+        } else {
+            // Fallback: planificador multicapa antiguo
+            const antenas = candidatosAAntenaDisponible(candidatos);
+            if (antenas.length > 0) {
+                const perfil: PerfilConciencia = { nombre: "equilibrado", prioridad: ["video", "entrada", "ordenes", "telemetria"], umbralLatenciaMs: 100, umbralAnchoBandaKbps: 2000 };
+                try {
+                    const plan = planificarAntenasSimultaneas(antenas, perfil);
+                    const lineaMulticapa = `control-multicapa ${resumenPlanAntenas(plan)}`;
+                    if (lineaMulticapa !== i.ultimoLogMulticapa) {
+                        i.ultimoLogMulticapa = lineaMulticapa;
+                        anotar(lineaMulticapa);
+                    }
+                } catch {
+                    /* sin plan: no se registra */
+                }
             }
         }
     } catch {
@@ -387,35 +516,35 @@ export const CASTIGO_FALLO_MS = 15_000;
 export const ESPERA_SALUDO_MS = 1500;
 
 /**
- * CTL1118M · «automático» inteligente de las órdenes. Antes: el transporte probaba los enlaces que YA existían y, si el enlace local nativo aún no se
- * había creado (el faro oye al otro aparato pero nadie lo había saludado: solo la Mensajería lo hacía), iba directo al relevo por otra neurona aunque
- * hubiera red local (`ordenes=capa:nodo`). Ahora: se saluda al otro aparato (acotado), se elige el directo de menor latencia con histéresis, se manda
- * ESE primero y solo si no queda ninguno directo se cae al transporte (que puede usar el relevo). Se reevalúa solo cada pocos segundos y al fallar.
+ * MAL1201A · «automático» inteligente de las órdenes usando el elector de caminos.
+ * El elector mide todos los carriles directos a la vez y asigna "ordenes" al de menor latencia.
+ * Reevalúa cada REFRESCO_MS (4 s) o al fallar, con histéresis (cambio solo si claramente mejor).
  */
 async function ordenAutoInteligente(t: Pick<Transporte, "enviarMensaje"> & { prepararEnlaceNativo?: Transporte["prepararEnlaceNativo"] }, i: Interno, para: string, canal: string, cuerpo: unknown): Promise<ResultadoOrdenMedio | null> {
     const ahora = Date.now();
+    // Limpiar fallos expirados
     for (const [k, hasta] of i.autoFallidos) if (hasta <= ahora) i.autoFallidos.delete(k);
     const fallo = i.autoFallidos.size > 0 || i.ordenFallo;
-    const vista = (): EnlaceAuto[] => enlacesAuto(i.ctx.candidatos, { ahora, esWifiDirecto: i.ctx.esWifiDirecto, fallidos: new Set(i.autoFallidos.keys()) });
-    if (tocaReevaluar(i.autoMirado, ahora, fallo) || !i.autoPrevio) {
+
+    // Reevaluar elector si toca (cada REFRESCO_MS o al fallar)
+    if (tocaReevaluar(i.autoMirado, ahora, fallo) || !i.elector) {
         await refrescarContexto(para);
         i.autoMirado = ahora;
     }
-    let lista = vista();
-    if (!lista.some((x) => x.directo) && typeof t.prepararEnlaceNativo === "function") {
-        // Nadie ha saludado todavía a ese aparato por la red local: se hace ya y se espera un momento (acotado).
-        await t.prepararEnlaceNativo(para, ESPERA_SALUDO_MS).catch(() => null);
-        await refrescarContexto(para);
-        lista = vista();
-    }
-    const el = elegirOrdenesAuto(lista, i.autoPrevio, { ahora, esWifiDirecto: i.ctx.esWifiDirecto, fallidos: new Set(i.autoFallidos.keys()) });
-    if (el.cambia) {
-        anotar(lineaCambioMedio({ de: i.autoEnlace ?? (i.ordenes.camino === "sin-determinar" ? null : i.ordenes), a: el.enlace, causa: el.causa, ms: el.enlace?.rttMs ?? null, kbps: el.enlace?.kbpsMedido ? el.enlace.kbps : null }));
-    }
-    i.autoPrevio = el.previo;
-    i.autoEnlace = el.enlace;
-    if (!el.enlace) return null;
-    const r = await t.enviarMensaje({ neuronDeviceId: para, enlaceId: el.enlace.enlaceId }, canal, cuerpo);
+
+    // Usar elector para elegir carril de órdenes
+    const elect = i.elector;
+    if (!elect) return null;
+
+    const aOrdenes = elect.asignaciones.find((x) => x.funcion === "ordenes");
+    if (!aOrdenes?.lana) return null;
+
+    // Buscar el enlaceId del candidato que corresponde a esta lana
+    const candidato = i.ctx.candidatos.find((c) => lanaDeEnlaceTransporte(c) === aOrdenes.lana && c.abierto && c.llega && !i.autoFallidos.has(c.enlaceId));
+    if (!candidato) return null;
+
+    const enlaceId = candidato.enlaceId;
+    const r = await t.enviarMensaje({ neuronDeviceId: para, enlaceId }, canal, cuerpo);
     if (r.ok) {
         i.ordenFallo = false;
         i.ordenes = realDeResultado(i, r);
@@ -423,8 +552,9 @@ async function ordenAutoInteligente(t: Pick<Transporte, "enviarMensaje"> & { pre
         publicar(para);
         return { ok: true };
     }
-    i.autoFallidos.set(el.enlace.enlaceId, Date.now() + CASTIGO_FALLO_MS);
-    i.autoMirado = 0; // al fallar, la próxima orden vuelve a elegir
+    // Fallo: castigar este enlace y forzar reevaluación
+    i.autoFallidos.set(enlaceId, Date.now() + CASTIGO_FALLO_MS);
+    i.autoMirado = 0;
     return null;
 }
 
