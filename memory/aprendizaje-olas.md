@@ -7966,3 +7966,12 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `A75A97EDFb` — otra cosa: intento 1
 - `A202358BC` — otra cosa: intento 1
 - `A6F075A8A` — otra cosa: intento 1
+
+## 2026-12-01 05:38 · mg-oracle-1130-2237
+
+**Lo que se pidió.** no pude buscar capacidad: …
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `SUP1201C` — no escribió nada
