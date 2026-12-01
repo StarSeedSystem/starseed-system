@@ -521,3 +521,88 @@ class PeldanoCodex(unittest.TestCase):
     def test_codex_0_quita_el_peldano(self):
         cfg = {"escalada": dict(self.CFG["escalada"], codex=0)}
         self.assertNotIn("codex", E.niveles_de(cfg, True))
+
+
+class PeldanoAntigravity(unittest.TestCase):
+    """(ESC1201E) 10 tareas acabaron en «requiere una persona» sin probar Antigravity.
+    `agy` (cuenta de Google de Alex, sin créditos de API) es un peldaño capaz DESPUÉS de
+    los gratuitos y ANTES de codex. Ninguna prueba ejecuta `agy` de verdad."""
+
+    CFG = {"escalada": {"activa": False, "niveles": ["libre"] * 8, "tope_haiku_dia": 0, "tope_sonnet_dia": 0}}
+
+    def entrada(self, n, estado="fallo_tests", nota="vitest falla (rama conservada)"):
+        return {"estado": estado, "intentos_auto": n, "nota": nota}
+
+    def test_sin_agy_la_escalera_no_cambia(self):
+        self.assertEqual(E.niveles_de(self.CFG, False, False), ("libre",) * 8)
+        self.assertEqual(E.niveles_de(self.CFG, False), ("libre",) * 8)
+
+    def test_con_agy_suma_dos_peldanos_tras_los_gratuitos(self):
+        niveles = E.niveles_de(self.CFG, agy_ok=True)
+        self.assertEqual(niveles, ("libre",) * 8 + ("agy",) * 2)
+        self.assertEqual(niveles.count("agy"), 2)
+
+    def test_orden_libre_agy_codex(self):
+        niveles = E.niveles_de(self.CFG, codex_ok=True, agy_ok=True)
+        self.assertEqual(niveles, ("libre",) * 8 + ("agy",) * 2 + ("codex",) * 2)
+        pos = {n: [i for i, x in enumerate(niveles) if x == n] for n in ("libre", "agy", "codex")}
+        self.assertLess(max(pos["libre"]), min(pos["agy"]))
+        self.assertLess(max(pos["agy"]), min(pos["codex"]))
+
+    def test_la_config_nombra_agy_manda_la_config(self):
+        cfg = {"escalada": {"niveles": ["libre"] * 3 + ["agy"] + ["codex"]}}
+        self.assertEqual(E.niveles_de(cfg, codex_ok=True, agy_ok=True),
+                         ("libre",) * 3 + ("agy",) + ("codex",))
+        self.assertEqual(E.niveles_de(cfg, codex_ok=True, agy_ok=False),
+                         ("libre",) * 3 + ("codex",))
+
+    def test_agy_0_quita_el_peldano(self):
+        cfg = {"escalada": dict(self.CFG["escalada"], agy=0)}
+        self.assertNotIn("agy", E.niveles_de(cfg, agy_ok=True))
+
+    def test_agotados_los_gratuitos_sube_a_agy(self):
+        paso = E.siguiente_paso(self.entrada(8), {}, self.CFG, "2026-10-09", [], agy_ok=True)
+        self.assertEqual("pendiente", paso["estado"])
+        self.assertEqual(E.MODELO_AGY, paso["modelo"])
+        self.assertEqual("agy/gemini-4-neon-medium", paso["modelo"])
+        self.assertEqual("agy", paso["cuenta"])
+        self.assertIn("Antigravity", paso["motivo"])
+        self.assertIn("1/2", paso["motivo"])
+        self.assertIn("8 intentos gratuitos", paso["motivo"])
+
+    def test_segundo_peldano_de_agy(self):
+        paso = E.siguiente_paso(self.entrada(9), {}, self.CFG, "2026-10-09", [], agy_ok=True)
+        self.assertEqual("pendiente", paso["estado"])
+        self.assertEqual(E.MODELO_AGY, paso["modelo"])
+        self.assertIn("2/2", paso["motivo"])
+
+    def test_tras_los_dos_de_agy_sube_a_codex(self):
+        paso = E.siguiente_paso(self.entrada(10), {}, self.CFG, "2026-10-09", [], codex_ok=True, agy_ok=True)
+        self.assertEqual("pendiente", paso["estado"])
+        self.assertEqual(E.MODELO_CODEX, paso["modelo"])
+
+    def test_sin_agy_se_rinde_como_antes(self):
+        paso = E.siguiente_paso(self.entrada(8), {}, self.CFG, "2026-10-09", [], agy_ok=False)
+        self.assertEqual("bloqueante", paso["estado"])
+
+    def test_una_bloqueante_de_la_escalera_vuelve_a_subir_si_aparece_agy(self):
+        e = self.entrada(8, "bloqueante", "director: escalada agotada tras 8 intentos (libre×8): requiere una persona")
+        self.assertTrue(E.reabrible(e, E.niveles_de(self.CFG, agy_ok=True)))
+        self.assertFalse(E.reabrible(e, E.niveles_de(self.CFG, agy_ok=False)))
+        paso = E.siguiente_paso(e, {}, self.CFG, "2026-10-09", [], agy_ok=True)
+        self.assertEqual(E.MODELO_AGY, paso["modelo"])
+
+    def test_una_bloqueante_puesta_por_una_persona_no_se_toca(self):
+        e = self.entrada(2, "bloqueante", "Maggasukha: no la quiero así")
+        self.assertIsNone(E.siguiente_paso(e, {}, self.CFG, "2026-10-09", [], agy_ok=True))
+
+    def test_ninguna_llama_a_agy_de_verdad(self):
+        """La escalera es pura: no lanza procesos ni toca la red aunque haya peldaño `agy`."""
+        import subprocess
+        from unittest import mock
+
+        with mock.patch.object(subprocess, "Popen", side_effect=AssertionError("no debe lanzar procesos")), \
+                mock.patch.object(subprocess, "run", side_effect=AssertionError("no debe lanzar procesos")):
+            paso = E.siguiente_paso(self.entrada(8), {}, self.CFG, "2026-10-09", [], agy_ok=True)
+        self.assertEqual("pendiente", paso["estado"])
+        self.assertEqual(E.MODELO_AGY, paso["modelo"])

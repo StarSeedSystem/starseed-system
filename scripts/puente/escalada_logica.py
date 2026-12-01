@@ -46,8 +46,26 @@ NIVELES = ("libre", "libre", "haiku", "haiku", "sonnet")
 #: El escritor capaz que no gasta créditos de API: Codex con la suscripción de ChatGPT de Alex.
 MODELO_CODEX = "codex/gpt-5.6-sol"
 
+#: El escritor capaz que no gasta créditos de API: Antigravity (`agy`) con la cuenta de
+#: Google de Alex. La cuota es de Antigravity, no del plan de Claude ni de una clave de API.
+MODELO_AGY = "agy/gemini-4-neon-medium"
 
-def niveles_de(config, codex_ok=False):
+
+def _insertar_peldanos(base, nivel, n):
+    """Inserta `n` peldaños `nivel` tras el último 'libre' (o al inicio si no hay ninguno).
+
+    Así el peldaño queda DESPUÉS de los gratuitos y ANTES de codex, que va al final.
+    """
+    if n <= 0:
+        return base
+    try:
+        pos = len(base) - 1 - base[::-1].index("libre") + 1
+    except ValueError:
+        pos = 0
+    return base[:pos] + (nivel,) * n + base[pos:]
+
+
+def niveles_de(config, codex_ok=False, agy_ok=False):
     """Escalera efectiva. Manda config['escalada']['niveles']; si no, NIVELES.
 
     Regla del area (memoria): el trabajo lo hace la flota gratuita. Los
@@ -60,12 +78,27 @@ def niveles_de(config, codex_ok=False):
     créditos— libre y con cupo. Ahora, cuando Codex puede escribir, la escalera suma
     `escalada.codex` peldaños (2 por defecto; 0 los quita) DESPUÉS de los gratuitos y antes
     de rendirse. Si la configuración ya nombra «codex», manda la configuración.
+
+    (ESC1201E) Mismo caso con Antigravity (`agy`): un escritor capaz que va por la cuenta de
+    Google de Alex, sin créditos de API. Cuando `agy` puede escribir, la escalera suma
+    `escalada.agy` peldaños (2 por defecto; 0 los quita) DESPUÉS de los gratuitos y ANTES de
+    codex. Si la configuración ya nombra «agy», manda la configuración; si `agy_ok` es False,
+    se quitan.
     """
     niveles = (config or {}).get("escalada", {}).get("niveles")
     if isinstance(niveles, (list, tuple)) and niveles:
         base = tuple(str(x) for x in niveles)
     else:
         base = NIVELES
+
+    # Antigravity (`agy`): peldaño capaz sin créditos de API, tras los gratuitos y antes de codex.
+    if "agy" in base:
+        base = base if agy_ok else tuple(x for x in base if x != "agy")
+    else:
+        n_agy = (config or {}).get("escalada", {}).get("agy", 2)
+        if agy_ok and isinstance(n_agy, int) and not isinstance(n_agy, bool) and n_agy > 0:
+            base = _insertar_peldanos(base, "agy", n_agy)
+
     if "codex" in base:
         return base if codex_ok else tuple(x for x in base if x != "codex")
     n_codex = (config or {}).get("escalada", {}).get("codex", 2)
@@ -93,7 +126,7 @@ def reabrible(entrada, niveles):
     )
 
 
-def siguiente_paso(entrada, gasto, config, hoy, modelos_anthropic, ahora=None, codex_ok=False):
+def siguiente_paso(entrada, gasto, config, hoy, modelos_anthropic, ahora=None, codex_ok=False, agy_ok=False):
     """Calcula el siguiente paso para reintentar una tarea estancada.
 
     Args:
@@ -103,6 +136,8 @@ def siguiente_paso(entrada, gasto, config, hoy, modelos_anthropic, ahora=None, c
         hoy: str 'YYYY-MM-DD'
         modelos_anthropic: list de ids de modelos [haiku, sonnet, ...] para Anthropic
         ahora: str 'YYYY-MM-DD HH:MM:SS' (por defecto: se ignora y se genera si es None)
+        codex_ok: ¿Codex puede escribir ahora? (peldaño capaz por suscripción, sin créditos)
+        agy_ok: ¿Antigravity (`agy`) puede escribir ahora? (peldaño capaz por cuenta de Google)
 
     Devuelve:
         dict con campos {estado, modelo, cuenta, motivo} — y `alta_capacidad: True`
@@ -112,7 +147,7 @@ def siguiente_paso(entrada, gasto, config, hoy, modelos_anthropic, ahora=None, c
     El estado devuelto puede ser 'pendiente' (seguir reintentando) o
     'bloqueante' (requiere una persona).
     """
-    niveles = niveles_de(config, codex_ok)
+    niveles = niveles_de(config, codex_ok, agy_ok)
     if not reabrible(entrada, niveles):
         return None
 
@@ -150,6 +185,17 @@ def siguiente_paso(entrada, gasto, config, hoy, modelos_anthropic, ahora=None, c
             "modelo": None,
             "cuenta": None,
             "motivo": "reintento gratuito %d/%d" % (n + 1, niveles.count("libre")),
+        }
+
+    # Nivel "agy": escritor capaz por la cuenta de Google de Alex (sin créditos de API).
+    if nivel == "agy":
+        k = niveles[: n + 1].count("agy")
+        return {
+            "estado": "pendiente",
+            "modelo": MODELO_AGY,
+            "cuenta": "agy",
+            "motivo": "escalada a Antigravity %d/%d tras %d intentos gratuitos"
+            % (k, niveles.count("agy"), niveles.count("libre")),
         }
 
     # Nivel "codex": escritor capaz por suscripción (sin créditos de API).
