@@ -1,6 +1,6 @@
 export * from './modelo';
 export * from './agrupar';
-export * from './capas';
+export { filtrarPorCapas } from './capas';
 export * from './alcance';
 export * from './fuentes/tipos';
 export { fuenteCerebros, crearFuenteCerebros } from './fuentes/cerebros';

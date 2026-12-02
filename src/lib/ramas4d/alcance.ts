@@ -1,4 +1,5 @@
 import type { Grafo4D, Nodo } from './modelo';
+import { filtrarGrafoPorCapasQuintaDimension } from './capas';
 
 export type Identificadores = readonly string[] | ReadonlySet<string>;
 
@@ -90,4 +91,78 @@ export function podarGrafo(grafo: Grafo4D, observador: Observador): Grafo4D {
   }
 
   return { nodos, aristas, ramas };
+}
+
+export interface CentroPerspectiva {
+  tipo: 'persona' | 'grupo' | 'comunidad' | 'neurona';
+  id: string;
+  alcancePropio?: 'privado' | 'contactos' | 'grupo' | 'comunidad' | 'publico';
+}
+
+export function perspectiva(
+  grafo: Grafo4D,
+  centro: CentroPerspectiva,
+  observador: Observador
+): Grafo4D {
+  const centroId = centro.id;
+  const centroNodo = grafo.nodos.get(centroId);
+
+  if (!centroNodo) {
+    return { nodos: new Map(), aristas: [], ramas: new Map() };
+  }
+
+  const sistemaCentro = capaNombreASistema(centroNodo.capas[0] ?? 'general');
+  const filtroCapas = { sistema: [sistemaCentro] };
+
+  return filtrarGrafoPorCapasQuintaDimension(grafo, filtroCapas, observador);
+}
+
+function capaNombreASistema(capa: string): string {
+  const mapa: Record<string, string> = {
+    politico: 'politico',
+    educativo: 'educativo',
+    cultural: 'cultural',
+    social: 'social',
+    ia: 'ia',
+    creacion: 'creacion',
+    metagenesis: 'metagenesis',
+  };
+  return mapa[capa] || capa;
+}
+
+export function filtrarPorCapas(grafo: Grafo4D, capasFiltro: string[]): Grafo4D {
+  if (capasFiltro.length === 0) {
+    return { ...grafo };
+  }
+
+  const nodosFiltrados = new Map<string, Nodo>();
+  grafo.nodos.forEach((nodo, id) => {
+    const coincide = capasFiltro.some((capa) => nodo.capas.some((c) => c.startsWith(capa)));
+    if (coincide) {
+      nodosFiltrados.set(id, copiarReferencia(nodo));
+    }
+  });
+
+  const idsFiltrados = new Set(nodosFiltrados.keys());
+
+  const aristasFiltradas = grafo.aristas.filter(
+    (arista) => idsFiltrados.has(arista.de) && idsFiltrados.has(arista.a)
+  );
+
+  const ramasFiltradas = new Map<string, string[]>();
+  grafo.ramas.forEach((hijos, padreId) => {
+    if (!idsFiltrados.has(padreId)) {
+      return;
+    }
+    const hijosVisibles = hijos.filter((hijoId) => idsFiltrados.has(hijoId));
+    if (hijosVisibles.length > 0) {
+      ramasFiltradas.set(padreId, hijosVisibles);
+    }
+  });
+
+  return {
+    nodos: nodosFiltrados,
+    aristas: aristasFiltradas,
+    ramas: ramasFiltradas,
+  };
 }
