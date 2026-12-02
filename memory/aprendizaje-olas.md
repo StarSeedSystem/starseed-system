@@ -8087,3 +8087,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `GEN1201W` — otra cosa: intento 1
 - `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+
+## 2026-12-02 18:00 · mg-oracle-1202-1004
+
+**Lo que se pidió.** jugada rara
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (CAN1130A-d2-d2c, IMG-agentes-referencias-diseno-agentes-refer, IMG-agentes-guionista-version-expresiva-audi, CAP-cloudroom-config, ALC1125B-d2s-d2, RTMGP1011-1ECCC4dobjb). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `CAN1130A-d2-d2c` — no escribió nada
+- `IMG-agentes-referencias-diseno-agentes-refer` — no escribió nada
+- `IMG-agentes-guionista-version-expresiva-audi` — no escribió nada
+- `CAP-cloudroom-config` — no escribió nada
+- `ALC1125B-d2s-d2` — no escribió nada
+- `RTMGP1011-1ECCC4dobjb` — no escribió nada
