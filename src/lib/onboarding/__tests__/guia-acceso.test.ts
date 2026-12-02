@@ -2,8 +2,8 @@
  * GUI1021I (Ola 1021G, §5 de architecture/guias-introduccion.md) — puerta
  * común `abrirGuia` y reglas del modo invitado. Todo son funciones puras: la
  * coincidencia del evento se comprueba LEYENDO el texto de
- * `aurora-guide.tsx` (sin importarlo, para no tirar el componente al grafo de
- * la prueba) y el despacho se comprueba con un `EventTarget` de verdad como
+ * `aurora-guide.tsx` (sin importarlo, para no tirar el componente al grafo
+ * de la prueba) y el despacho se comprueba con un `EventTarget` de verdad como
  * `window` (sin jsdom, sin archivos del navegador).
  */
 import { readFileSync } from "node:fs";
@@ -101,6 +101,11 @@ describe("modoGuia", () => {
     expect(modoGuia(true)).toBe("cuenta");
     expect(modoGuia(false)).toBe("invitado");
   });
+
+  it("mientras no se sepa si hay sesión (null/undefined), no se le quita nada: solo un «no» claro es invitado (§6.3)", () => {
+    expect(modoGuia(null)).toBe("cuenta");
+    expect(modoGuia(undefined)).toBe("cuenta");
+  });
 });
 
 describe("accionesDelPaso", () => {
@@ -155,13 +160,6 @@ describe("zGuia", () => {
   });
 });
 
-describe("modo desconocido", () => {
-  it("mientras no se sepa si hay sesión (null/undefined), no se le quita nada: solo un «no» claro es invitado (§6.3)", () => {
-    expect(modoGuia(null)).toBe("cuenta");
-    expect(modoGuia(undefined)).toBe("cuenta");
-  });
-});
-
 describe("unirVistas", () => {
   it("lo visto como invitado se une a la marca de la cuenta sin perder nada ni repetir", () => {
     expect(unirVistas(["malla", "protomolecula"], ["protomolecula", "genesis"])).toEqual([
@@ -195,7 +193,7 @@ describe("unirVistas", () => {
 });
 
 describe("pureza del módulo", () => {
-  it("guia-acceso.ts no importa node:*, ni Supabase, ni componentes, ni nada de valor en tiempo de ejecución", () => {
+  it("guia-acceso.ts no importa node:*, ni Supabase, ni componentes; solo imports de tipo", () => {
     const fuente = leer("src/lib/onboarding/guia-acceso.ts");
     expect(fuente).not.toMatch(/from\s+"node:/);
     expect(fuente).not.toMatch(/from\s+"(?!node:)[^"]*"/);
@@ -206,5 +204,3 @@ describe("pureza del módulo", () => {
     expect(deValor, "nada de valor: solo imports de tipo").toEqual([]);
   });
 });
-
-
