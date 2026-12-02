@@ -8087,3 +8087,22 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `GEN1201W` — otra cosa: intento 1
 - `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+
+## 2026-12-02 09:35 · relevo-oracle-a1-cd000b
+
+**Lo que se pidió.** el guion del A1 murió sin dejar rc: heap=4096 MB (MemAvailable 938 MB)
+
+**Resultado.** 0 de 7 integradas. 7 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 7 tareas se fueron por lo mismo — no escribió nada (A4D842525, CAN1130A-d2-d2c, GEN1201W-d1b, DIR1201L, CI1201R, PRD1201-09-01-FIN2-r1). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 7 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `A4D842525` — no escribió nada
+- `CAN1130A-d2-d2c` — no escribió nada
+- `GEN1201W-d1b` — no escribió nada
+- `DIR1201L` — no escribió nada
+- `CI1201R` — no escribió nada
+- `PRD1201-09-01-FIN2-r1` — no escribió nada
+- `PRD1201-13-ps-INV-r1` — no escribió nada
