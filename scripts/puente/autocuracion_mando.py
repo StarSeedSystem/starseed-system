@@ -1009,8 +1009,8 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
         else:
             return {"ok": True, "hecho": f"{tipo}: revisión genérica"}
 
-    # Consultar cada tipo de director (excepto reactivador_completo)
-    for tipo in AD.TIPOS_DIRECTOR:
+    # Consultar cada tipo de director desde la agenda cargada (excepto reactivador_completo)
+    for tipo in sched._tipos_director:
         if tipo == "reactivador_completo":
             continue
         r = sched.schedule(tipo, estado_agenda)

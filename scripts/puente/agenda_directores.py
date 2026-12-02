@@ -23,7 +23,7 @@ import json
 import os
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 # ── configuración de directores ────────────────────────────────────────────────
 
@@ -44,6 +44,86 @@ CERROJO_REACTIVADOR = os.path.expanduser("~/.starseed/cerrojos/reactivador.lock"
 
 # Archivo de agenda generada
 AGENDA_JSON = os.path.expanduser("~/.starseed/agenda_directores.json")
+
+
+def parsear_ritmo(valor: str | int) -> int:
+    """Convierte un ritmo a segundos.
+    
+    Acepta:
+    - Entero: segundos directos (compatibilidad)
+    - String con unidad: "30s", "15min", "3h", "1d", "2min", etc.
+    
+    Lanza ValueError si el formato no es válido.
+    """
+    if isinstance(valor, int):
+        if valor <= 0:
+            raise ValueError(f"Ritmo debe ser positivo: {valor}")
+        return valor
+    
+    if not isinstance(valor, str):
+        raise ValueError(f"Ritmo debe ser string o int, recibido {type(valor).__name__}")
+    
+    valor = valor.strip().lower()
+    if not valor:
+        raise ValueError("Ritmo vacío")
+    
+    # Si es solo dígitos, asumir segundos
+    if valor.isdigit():
+        return int(valor)
+    
+    # Parsear número + unidad
+    import re
+    match = re.match(r"^(\d+)\s*(s|seg|segundo|segundos|min|mins|minuto|minutos|h|hr|hrs|hora|horas|d|dia|dias|día|días)$", valor)
+    if not match:
+        raise ValueError(f"Formato de ritmo inválido: '{valor}'. Use ej: '30s', '15min', '3h', '1d'")
+    
+    numero = int(match.group(1))
+    unidad = match.group(2)
+    
+    if unidad.startswith("s"):  # segundos
+        return numero
+    elif unidad.startswith("min"):  # minutos
+        return numero * 60
+    elif unidad.startswith("h"):  # horas
+        return numero * 3600
+    elif unidad.startswith("d"):  # días
+        return numero * 86400
+    else:
+        raise ValueError(f"Unidad de ritmo desconocida: '{unidad}'")
+
+
+def _cargar_agenda(ruta: str | None = None) -> dict[str, Any]:
+    """Carga la agenda desde archivo JSON. Si no existe, usa TIPOS_DIRECTOR por defecto.
+    Si el archivo existe pero es parcial, combina con los valores por defecto."""
+    ruta = ruta or AGENDA_JSON
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            data = json.load(f)
+        # Convertir ritmos a segundos enteros para uso interno
+        directores = {}
+        # Empezar con valores por defecto
+        for nombre, cfg in TIPOS_DIRECTOR.items():
+            directores[nombre] = dict(cfg)
+        # Sobrescribir con valores del archivo (si existen)
+        for nombre, cfg in data.get("directores", {}).items():
+            directores[nombre] = {
+                "ritmo_s": parsear_ritmo(cfg["ritmo_s"]),
+                "disparadores": cfg["disparadores"],
+                "enfriamiento_s": cfg["enfriamiento_s"],
+                "descripcion": cfg["descripcion"],
+            }
+        return {
+            "gobernador_intervalo_s": data.get("gobernador_intervalo_s", GOBERNADOR_INTERVALO_S),
+            "reactivador_completo_intervalo_s": data.get("reactivador_completo_intervalo_s", REACTIVADOR_COMPLETO_INTERVALO_S),
+            "directores": directores,
+        }
+    except (OSError, ValueError, KeyError):
+        # Fallback a configuración por defecto
+        return {
+            "gobernador_intervalo_s": GOBERNADOR_INTERVALO_S,
+            "reactivador_completo_intervalo_s": REACTIVADOR_COMPLETO_INTERVALO_S,
+            "directores": {k: dict(v) for k, v in TIPOS_DIRECTOR.items()},
+        }
 
 
 TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
@@ -352,8 +432,10 @@ def _calcular_ritmo_efectivo(cfg: dict[str, Any], historial: list[dict[str, Any]
 class DirectorSchedule:
     """Gestiona la agenda de directores: ritmos, disparadores, enfriamiento, cerrojo."""
 
-    def __init__(self):
+    def __init__(self, ruta_agenda: str | None = None):
         self._ultimo_disparo: dict[str, float] = {}
+        self._agenda = _cargar_agenda(ruta_agenda)
+        self._tipos_director = self._agenda["directores"]
 
     def _obtener_ultimo_disparo(self, estado: dict[str, Any], tipo: str) -> float:
         """Obtiene el timestamp del último disparo desde el estado persistente."""
@@ -365,7 +447,7 @@ class DirectorSchedule:
         Devuelve dict con: ok, disparar (bool), motivo, ritmo_efectivo, enfriamiento_restante.
         """
         ahora = estado.get("ahora", time.time())
-        cfg = TIPOS_DIRECTOR.get(tipo)
+        cfg = self._tipos_director.get(tipo)
 
         if not cfg:
             return {"ok": True, "mensaje": f"director '{tipo}' desconocido", "disparar": False}
@@ -461,7 +543,7 @@ class DirectorSchedule:
             "enfriamiento_restante": 0,
         }
 
-    def trigger(self, tipo: str, estado: dict[str, Any], accion: callable) -> dict[str, Any]:
+    def trigger(self, tipo: str, estado: dict[str, Any], accion: Callable[[str, dict[str, Any]], dict[str, Any]]) -> dict[str, Any]:
         """Ejecuta la acción del director si procede, actualiza estado y enfriamiento."""
         ahora = estado.get("ahora", time.time())
         r = self.schedule(tipo, estado)
@@ -500,6 +582,17 @@ class DirectorSchedule:
         estado["historial_reparaciones"] = historial
 
 
+def _segundos_a_legible(segundos: int) -> str:
+    """Convierte segundos a formato legible: 30s, 15min, 3h, 1d."""
+    if segundos >= 86400 and segundos % 86400 == 0:
+        return f"{segundos // 86400}d"
+    if segundos >= 3600 and segundos % 3600 == 0:
+        return f"{segundos // 3600}h"
+    if segundos >= 60 and segundos % 60 == 0:
+        return f"{segundos // 60}min"
+    return f"{segundos}s"
+
+
 def generar_agenda(ruta: str = AGENDA_JSON) -> dict[str, Any]:
     """Genera agenda.json con la programación completa de todos los directores."""
     agenda = {
@@ -510,7 +603,7 @@ def generar_agenda(ruta: str = AGENDA_JSON) -> dict[str, Any]:
     }
     for nombre, cfg in TIPOS_DIRECTOR.items():
         agenda["directores"][nombre] = {
-            "ritmo_s": cfg["ritmo_s"],
+            "ritmo_s": _segundos_a_legible(cfg["ritmo_s"]),
             "disparadores": cfg["disparadores"],
             "enfriamiento_s": cfg["enfriamiento_s"],
             "descripcion": cfg["descripcion"],

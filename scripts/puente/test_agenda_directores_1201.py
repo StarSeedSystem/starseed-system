@@ -280,5 +280,100 @@ def test_schedule_devuelve_ritmo_efectivo():
     assert r["ritmo_efectivo"] <= AD.TIPOS_DIRECTOR["produccion"]["ritmo_s"]
 
 
+# ── pruebas de parsing de ritmo ────────────────────────────────────────────────
+
+def test_parsear_ritmo_segundos():
+    """parsear_ritmo('30s') → 30."""
+    assert AD.parsear_ritmo("30s") == 30
+    assert AD.parsear_ritmo("60s") == 60
+
+
+def test_parsear_ritmo_minutos():
+    """parsear_ritmo('15min') → 900."""
+    assert AD.parsear_ritmo("15min") == 15 * 60
+    assert AD.parsear_ritmo("5min") == 5 * 60
+    assert AD.parsear_ritmo("1min") == 60
+
+
+def test_parsear_ritmo_horas():
+    """parsear_ritmo('3h') → 10800."""
+    assert AD.parsear_ritmo("3h") == 3 * 3600
+    assert AD.parsear_ritmo("1h") == 3600
+    assert AD.parsear_ritmo("24h") == 24 * 3600
+
+
+def test_parsear_ritmo_dias():
+    """parsear_ritmo('1d') → 86400."""
+    assert AD.parsear_ritmo("1d") == 86400
+    assert AD.parsear_ritmo("7d") == 7 * 86400
+
+
+def test_parsear_ritmo_entero_es_segundos():
+    """Si ya es entero, se devuelve tal cual (compatibilidad)."""
+    assert AD.parsear_ritmo(300) == 300
+    assert AD.parsear_ritmo(3600) == 3600
+
+
+def test_parsear_ritmo_invalido_lanza():
+    """Formato inválido lanza ValueError con mensaje claro."""
+    try:
+        AD.parsear_ritmo("invalido")
+        assert False, "Debía lanzar ValueError"
+    except ValueError as e:
+        assert "ritmo" in str(e).lower()
+
+
+def test_generar_agenda_usa_strings_legibles():
+    """generar_agenda escribe ritmos en formato legible (ej. '15min', '3h')."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda.json"
+        AD.generar_agenda(str(ruta))
+        data = json.loads(ruta.read_text(encoding="utf-8"))
+        # Verificar que los ritmos son strings legibles
+        for nombre, cfg in data["directores"].items():
+            ritmo = cfg["ritmo_s"]
+            assert isinstance(ritmo, str), f"{nombre}: ritmo_s debería ser string, es {type(ritmo)}"
+            # Debe ser parseable
+            segundos = AD.parsear_ritmo(ritmo)
+            assert isinstance(segundos, int) and segundos > 0
+
+
+def test_director_schedule_lee_desde_agenda_json():
+    """DirectorSchedule lee la configuración desde agenda.json, no desde TIPOS_DIRECTOR en memoria."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda.json"
+        # Generar agenda con ritmos personalizados
+        agenda_personalizada = {
+            "generado": "2026-01-01 00:00:00",
+            "gobernador_intervalo_s": 60,
+            "reactivador_completo_intervalo_s": 1800,
+            "directores": {
+                "produccion": {
+                    "ritmo_s": "2min",  # 2 min en lugar de 5 min
+                    "disparadores": ["cola_pendiente_sin_en_curso"],
+                    "enfriamiento_s": 60,
+                    "descripcion": "Test",
+                },
+                "reactivador_completo": {
+                    "ritmo_s": "10min",
+                    "disparadores": ["periodico"],
+                    "enfriamiento_s": 300,
+                    "descripcion": "Test",
+                },
+            },
+        }
+        ruta.write_text(json.dumps(agenda_personalizada, ensure_ascii=False, indent=1), encoding="utf-8")
+
+        # DirectorSchedule debe leer desde el archivo
+        sched = AD.DirectorSchedule(ruta_agenda=str(ruta))
+        estado = _estado_limpio()
+        estado["colas"] = {"pendientes": 1, "en_curso": 0}
+
+        # Verificar que usa el ritmo del archivo (2 min = 120s) no el de memoria (5 min = 300s)
+        r = sched.schedule("produccion", estado)
+        assert r["ok"] is True
+        assert r["ritmo_efectivo"] == 120, f"Esperado 120s (2min), got {r['ritmo_efectivo']}"
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
