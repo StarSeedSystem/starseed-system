@@ -1,10 +1,7 @@
 {
   "macos": {
     "versionMinima": "10.15",
-    "arquitecturas": [
-      "x86_64",
-      "arm64"
-    ],
+    "arquitecturas": ["x86_64", "arm64"],
     "permisos": [
       {
         "nombre": "core:default",
@@ -92,6 +89,11 @@
         "alConceder": "al solicitar permiso"
       },
       {
+        "nombre": "notification:allow-request-permission",
+        "texto": "Solicitar permiso de notificaciones al sistema. Flujo nativo de macOS.",
+        "alConceder": "nativo de macOS"
+      },
+      {
         "nombre": "dialog:default",
         "texto": "Mostrar diálogos del sistema (abrir, guardar, mensaje). Se concede al invocar un diálogo nativo.",
         "alConceder": "al invocar"
@@ -127,151 +129,606 @@
         "alConceder": "al instalar"
       },
       {
-        "nombre": "os:allow-family",
-        "texto": "Identificar el tipo de familia del sistema operativo. Informativo.",
-        "alConceder": "automáticamente"
+        "nombre": "allow-control-neuronas-abrir",
+        "texto": "Abrir neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:app:default",
-        "texto": "Capability core:app:default. Acceso básico al sistema.",
+        "nombre": "allow-control-neuronas-orden",
+        "texto": "Ordenar neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
+      },
+      {
+        "nombre": "allow-control-neuronas-anotar",
+        "texto": "Anotar en neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
+      },
+      {
+        "nombre": "allow-control-fondo-nota",
+        "texto": "Control fondo nota. Se concede al invocar el control de ajustes.",
+        "alConceder": "al invocar"
+      },
+      {
+        "nombre": "allow-control-ajustes-leer",
+        "texto": "Leer ajustes. Se concede al invocar el control de ajustes.",
+        "alConceder": "al invocar"
+      },
+      {
+        "nombre": "allow-control-ajustes-poner",
+        "texto": "Poner ajustes. Se concede al invocar el control de ajustes.",
+        "alConceder": "al invocar"
+      },
+      {
+        "nombre": "allow-control-neuronas-parar",
+        "texto": "Parar neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
+      },
+      {
+        "nombre": "allow-control-neuronas-estado",
+        "texto": "Estado neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
+      },
+      {
+        "nombre": "allow-control-neuronas-preparar",
+        "texto": "Preparar neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
+      },
+      {
+        "nombre": "allow-control-entrada",
+        "texto": "Control entrada. Se concede al invocar el control de entrada.",
+        "alConceder": "al invocar"
+      },
+      {
+        "nombre": "allow-control-capacidades",
+        "texto": "Control capacidades. Se concede al invocar el control de capacidades.",
+        "alConceder": "al invocar"
+      },
+      {
+        "nombre": "allow-control-abrir-ajuste",
+        "texto": "Abrir ajuste. Se concede al invocar el control de ajustes.",
+        "alConceder": "al invocar"
+      },
+      {
+        "nombre": "allow-control-estado-aparato",
+        "texto": "Estado aparato. Se concede al invocar el control de aparato.",
+        "alConceder": "al invocar"
+      },
+      {
+        "nombre": "allow-control-entrada-aceptar",
+        "texto": "Entrada aceptar. Se concede al aceptar la entrada.",
+        "alConceder": "al aceptar"
+      },
+      {
+        "nombre": "allow-control-entrada-aceptados",
+        "texto": "Entrada aceptados. Se concede al listar entradas aceptadas.",
+        "alConceder": "al listar aceptados"
+      },
+      {
+        "nombre": "allow-control-entrada-quitar",
+        "texto": "Quitar entrada. Se concede al quitar una entrada.",
+        "alConceder": "al quitar"
+      },
+      {
+        "nombre": "allow-banco-latido-activar",
+        "texto": "Activar latido. Se concede al activar el banco de latido.",
+        "alConceder": "al activar"
+      },
+      {
+        "nombre": "allow-control-pantalla-iniciar",
+        "texto": "Pantalla iniciar. Se concede al iniciar la pantalla.",
+        "alConceder": "al iniciar"
+      },
+      {
+        "nombre": "allow-control-pantalla-cuadro",
+        "texto": "Cuadro pantalla. Se concede al cuadro de la pantalla.",
+        "alConceder": "al cuadro"
+      },
+      {
+        "nombre": "allow-control-pantalla-parar",
+        "texto": "Parar pantalla. Se concede al parar la pantalla.",
+        "alConceder": "al parar"
+      },
+      {
+        "nombre": "allow-ubicacion-estado",
+        "texto": "Ubicación estado. Se conceder el estado de ubicación.",
+        "alConceder": "al estado"
+      },
+      {
+        "nombre": "allow-ubicacion-ahora",
+        "texto": "Ubicación ahora. Se concede la ubicación ahora.",
+        "alConceder": "al ahora"
+      },
+      {
+        "nombre": "allow-ubicacion-vigilar",
+        "texto": "Vigilar ubicación. Se concede al vigilar la ubicación.",
+        "alConceder": "al vigilar"
+      },
+      {
+        "nombre": "allow-ubicacion-parar",
+        "texto": "Parar ubicación. Se concede al parar la ubicación.",
+        "alConceder": "al parar"
+      },
+      {
+        "nombre": "allow-ubicacion-ultima",
+        "texto": "Ubicación última. Se concede la última ubicación.",
+        "alConceder": "al última"
+      },
+      {
+        "nombre": "allow-nfc-capacidad",
+        "texto": "Capacidad NFC. Se concede la capacidad NFC.",
+        "alConceder": "al conceder"
+      },
+      {
+        "nombre": "allow-nfc-iniciar",
+        "texto": "Iniciar NFC. Se concede al iniciar NFC.",
+        "alConceder": "al iniciar"
+      },
+      {
+        "nombre": "allow-nfc-parar",
+        "texto": "Parar NFC. Se concede al parar NFC.",
+        "alConceder": "al parar"
+      },
+      {
+        "nombre": "allow-nfc-escribir-etiqueta",
+        "texto": "Escribir etiqueta NFC. Se concede al escribir etiqueta.",
+        "alConceder": "al escribir"
+      },
+      {
+        "nombre": "allow-clave-aparato-crear",
+        "texto": "Crear clave de aparato. Se concede al crear clave de aparato.",
+        "alConceder": "al crear"
+      },
+      {
+        "nombre": "allow-clave-aparato-firmar",
+        "texto": "Firmar clave de aparato. Se concede al firmar clave de aparato.",
+        "alConceder": "al firmar"
+      },
+      {
+        "nombre": "allow-clave-aparato-spki",
+        "texto": "SPKI clave de aparato. Se concede el SPKI de clave de aparato.",
+        "alConceder": "al SPKI"
+      },
+      {
+        "nombre": "allow-clave-aparato-estado",
+        "texto": "Estado clave de aparato. Se concede el estado de clave de aparato.",
+        "alConceder": "al estado"
+      },
+      {
+        "nombre": "allow-clave-aparato-olvidar",
+        "texto": "Olvidar clave de aparato. Se concede al olvidar clave de aparato.",
+        "alConceder": "al olvidar"
+      },
+      {
+        "nombre": "allow-huella-aparato-generar",
+        "texto": "Generar huella de aparato. Se concede al generar huella de aparato.",
+        "alConceder": "al generar"
+      },
+      {
+        "nombre": "allow-huella-aparato-actual",
+        "texto": "Huella actual de aparato. Se concede la huella actual de aparato.",
+        "alConceder": "al actual"
+      },
+      {
+        "nombre": "allow-huella-aparato-verificar",
+        "texto": "Verificar huella de aparato. Se concede al verificar huella de aparato.",
+        "alConceder": "al verificar"
+      },
+      {
+        "nombre": "allow-almacenes-listar",
+        "texto": "Listar almacenes. Se concede al listar almacenes.",
+        "alConceder": "al listar"
+      },
+      {
+        "nombre": "allow-almacenes-formatos-disponibles",
+        "texto": "Formatos disponibles almacenes. Se concede los formatos disponibles de almacenes.",
+        "alConceder": "al formatos disponibles"
+      },
+      {
+        "nombre": "allow-almacenes-informacion",
+        "texto": "Información almacenes. Se concede la información de almacenes.",
+        "alConceder": "al información"
+      },
+      {
+        "nombre": "allow-almacenes-formatear",
+        "texto": "Formatear almacenes. Se concede al formatear almacenes.",
+        "alConceder": "al formatear"
+      },
+      {
+        "nombre": "allow-almacenes-montar",
+        "texto": "Montar almacenes. Se concede al montar almacenes.",
+        "alConceder": "al montar"
+      },
+      {
+        "nombre": "allow-almacenes-desmontar",
+        "texto": "Desmontar almacenes. Se concede al desmontar almacenes.",
+        "alConceder": "al desmontar"
+      },
+      {
+        "nombre": "allow-almacenes-renombrar",
+        "texto": "Renombrar almacenes. Se concede al renombrar almacenes.",
+        "alConceder": "al renombrar"
+      },
+      {
+        "nombre": "allow-carpetas-listar",
+        "texto": "Listar carpetas. Se concede al listar carpetas.",
+        "alConceder": "al listar"
+      },
+      {
+        "nombre": "allow-carpetas-conceder",
+        "texto": "Conceder carpetas. Se concede al conceder carpetas.",
+        "alConceder": "al conceder"
+      },
+      {
+        "nombre": "allow-carpetas-revocar",
+        "texto": "Revocar carpetas. Se concede al revocar carpetas.",
+        "alConceder": "al revocar"
+      },
+      {
+        "nombre": "allow-carpetas-nas",
+        "texto": "Carpetas NAS. Se concede carpetas NAS.",
+        "alConceder": "al carpetas NAS"
+      },
+      {
+        "nombre": "allow-serie-puertos",
+        "texto": "Puerto serie. Se concede el puerto serie.",
+        "alConceder": "al puerto serie"
+      },
+      {
+        "nombre": "allow-serie-abrir",
+        "texto": "Abrir serie. Se concede al abrir serie.",
+        "alConceder": "al abrir"
+      },
+      {
+        "nombre": "allow-serie-escribir",
+        "texto": "Escribir serie. Se concede al escribir serie.",
+        "alConceder": "al escribir"
+      },
+      {
+        "nombre": "allow-serie-cerrar",
+        "texto": "Cerrar serie. Se concede al cerrar serie.",
+        "alConceder": "al cerrar"
+      },
+      {
+        "nombre": "allow-capas-estado",
+        "texto": "Estado capas. Se concede el estado de capas.",
+        "alConceder": "al estado"
+      },
+      {
+        "nombre": "allow-capas-descargar",
+        "texto": "Descargar capas. Se concede al descargar capas.",
+        "alConceder": "al descargar"
+      },
+      {
+        "nombre": "allow-capas-verificar",
+        "texto": "Verificar capas. Se concede al verificar capas.",
+        "alConceder": "al verificar"
+      },
+      {
+        "nombre": "allow-capas-borrar",
+        "texto": "Borrar capas. Se concede al borrar capas.",
+        "alConceder": "al borrar"
+      },
+      {
+        "nombre": "allow-nas-listar",
+        "texto": "Listar NAS. Se concede listar NAS.",
+        "alConceder": "al listar"
+      },
+      {
+        "nombre": "allow-nas-leer",
+        "texto": "Leer NAS. Se concede leer NAS.",
+        "alConceder": "al leer"
+      },
+      {
+        "nombre": "allow-malla-local-enviar",
+        "texto": "Malla local enviar. Se concede enviar malla local.",
+        "alConceder": "al enviar"
+      },
+      {
+        "nombre": "allow-malla-local-estado",
+        "texto": "Malla local estado. Se concede estado malla local.",
+        "alConceder": "al estado"
+      },
+      {
+        "nombre": "allow-malla-local-recibidos",
+        "texto": "Malla local recibidos. Se concede recibidos malla local.",
+        "alConceder": "al recibidos"
+      },
+      {
+        "nombre": "allow-ble-estado",
+        "texto": "Estado BLE. Se concede estado BLE.",
+        "alConceder": "al estado"
+      },
+      {
+        "nombre": "allow-ble-abrir",
+        "texto": "Abir BLE. Se concede abrir BLE.",
+        "alConceder": "al abrir"
+      },
+      {
+        "nombre": "allow-ble-cerrar",
+        "texto": "Cerrar BLE. Se concede cerrar BLE.",
+        "alConceder": "al cerrar"
+      },
+      {
+        "nombre": "allow-ble-enviar",
+        "texto": "Enviar BLE. Se concede enviar BLE.",
+        "alConceder": "al enviar"
+      },
+      {
+        "nombre": "allow-ble-recibidos",
+        "texto": "Recibidos BLE. Se concede recibidos BLE.",
+        "alConceder": "al recibidos"
+      },
+      {
+        "nombre": "allow-ble-activar",
+        "texto": "Activar BLE. Se concede activar BLE.",
+        "alConceder": "al activar"
+      },
+      {
+        "nombre": "allow-ble-pedir-permiso",
+        "texto": "Pedir permiso BLE. Se concede al pedir permiso BLE.",
+        "alConceder": "al pedir permiso"
+      },
+      {
+        "nombre": "allow-ble-registro",
+        "texto": "Registro BLE. Se concede registro BLE.",
+        "alConceder": "al registro"
+      },
+      {
+        "nombre": "allow-ble-registro-anexar",
+        "texto": "Anexar registro BLE. Se concede anexar registro BLE.",
+        "alConceder": "al anexar"
+      },
+      {
+        "nombre": "allow-ble-canal-rapido",
+        "texto": "CAN BLE rápido. Se concede CAN BLE rápido.",
+        "alConceder": "al CAN rápido"
+      },
+      {
+        "nombre": "allow-ble-enlace-ligado",
+        "texto": "Enlace ligado BLE. Se enlace ligado BLE.",
+        "alConceder": "al enlace ligado"
+      },
+      {
+        "nombre": "allow-ble-registro-compartir",
+        "texto": "Registro compartir BLE. Se concede registro compartir BLE.",
+        "alConceder": "al registro compartir"
+      },
+      {
+        "nombre": "allow-apk-actualizar",
+        "texto": "Actualizar APK. Se concede actualizar APK.",
+        "alConceder": "al actualizar"
+      },
+      {
+        "nombre": "allow-apk-estado",
+        "texto": "Estado APK. Se concede estado APK.",
+        "alConceder": "al estado"
+      },
+      {
+        "nombre": "allow-apk-instalar",
+        "texto": "Instalar APK. Se concede instalar APK.",
         "alConceder": "al instalar"
       },
       {
-        "nombre": "core:webview:default",
-        "texto": "Capability core:webview:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-aviso-mensaje",
+        "texto": "Aviso mensaje. Se concede aviso de mensaje.",
+        "alConceder": "al aviso"
       },
       {
-        "nombre": "core:event:default",
-        "texto": "Capability core:event:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-avisos-config",
+        "texto": "Config avisos. Se concede configurar avisos.",
+        "alConceder": "al configurar"
       },
       {
-        "nombre": "core:path:default",
-        "texto": "Capability core:path:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-avisos-estado",
+        "texto": "Estado avisos. Se concede estado avisos.",
+        "alConceder": "al estado"
       },
       {
-        "nombre": "core:resources:default",
-        "texto": "Capability core:resources:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-avisos-pedir-permiso",
+        "texto": "Pedir permiso avisos. Se concede al pedir permiso avisos.",
+        "alConceder": "al pedir permiso"
       },
       {
-        "nombre": "core:menu:default",
-        "texto": "Capability core:menu:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-avisos-pendiente",
+        "texto": "Aviso pendiente. Se concede aviso pendiente.",
+        "alConceder": "al pendiente"
       },
       {
-        "nombre": "notification:allow-is-permission-granted",
-        "texto": "Capability notification:allow-is-permission-granted. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-origen-local-estado",
+        "texto": "Origen local estado. Se concede estado origen local.",
+        "alConceder": "al estado"
       },
       {
-        "nombre": "core:window:default",
-        "texto": "Capability core:window:default. Permite operaciones estándar de ventana.",
-        "alConceder": "al instalar"
+        "nombre": "allow-enlace-wifi-capacidades",
+        "texto": "Capacidades enlace Wi-Fi. Se concede capacidades enlace Wi-Fi.",
+        "alConceder": "al capacidades"
       },
       {
-        "nombre": "core:tray:default",
-        "texto": "Capability core:tray:default. Acceso básico a la bandeja del sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-enlace-wifi-permiso",
+        "texto": "Permiso enlace Wi-Fi. Se concede permiso enlace Wi-Fi.",
+        "alConceder": "al permiso"
       },
       {
-        "nombre": "core:window:allow-set-title",
-        "texto": "Permitir cambiar el título de la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-enlace-wifi-abrir-ap",
+        "texto": "Abrir AP enlace Wi-Fi. Se concede abrir AP enlace Wi-Fi.",
+        "alConceder": "al abrir AP"
       },
       {
-        "nombre": "core:window:allow-minimize",
-        "texto": "Permitir minimizar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-enlace-wifi-credenciales",
+        "texto": "Credenciales enlace Wi-Fi. Se concede credenciales enlace Wi-Fi.",
+        "alConceder": "al credenciales"
       },
       {
-        "nombre": "core:window:allow-maximize",
-        "texto": "Permitir maximizar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-enlace-wifi-unirse",
+        "texto": "Unirse enlace Wi-Fi. Se concede unirse enlace Wi-Fi.",
+        "alConceder": "al unirse"
       },
       {
-        "nombre": "core:window:allow-unmaximize",
-        "texto": "Permitir restaurar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-enlace-wifi-estado",
+        "texto": "Estado enlace Wi-Fi. Se concede estado enlace Wi-Fi.",
+        "alConceder": "al estado"
       },
       {
-        "nombre": "core:window:allow-close",
-        "texto": "Permitir cerrar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-enlace-wifi-cerrar",
+        "texto": "Cerrar enlace Wi-Fi. Se concede cerrar enlace Wi-Fi.",
+        "alConceder": "al cerrar"
       },
       {
-        "nombre": "core:window:allow-start-dragging",
-        "texto": "Permitir iniciar arrastre de ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-enlace-wifi-comprobar",
+        "texto": "Comprobar enlace Wi-Fi. Se concede comprobar enlace Wi-Fi.",
+        "alConceder": "al comprobar"
       },
       {
-        "nombre": "shell:allow-execute",
-        "texto": "Ejecutar comandos en shell. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
+        "nombre": "allow-awdl-iniciar",
+        "texto": "Iniciar Awdl. Se concede iniciar Awdl.",
+        "alConceder": "al iniciar"
       },
       {
-        "nombre": "shell:allow-spawn",
-        "texto": "Crear procesos hijos. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
+        "nombre": "allow-awdl-detener",
+        "texto": "Detener Awdl. Se concede detener Awdl.",
+        "alConceder": "al detener"
       },
       {
-        "nombre": "shell:allow-kill",
-        "texto": "Terminar procesos. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
+        "nombre": "allow-awdl-estado",
+        "texto": "Estado Awdl. Se concede estado Awdl.",
+        "alConceder": "al estado"
       },
       {
-        "nombre": "shell:allow-stdin-write",
-        "texto": "Escribir en stdin de procesos. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
+        "nombre": "allow-llamada-nativa-iniciar",
+        "texto": "Iniciar llamada nativa. Se concede iniciar llamada nativa.",
+        "alConceder": "al iniciar"
       },
       {
-        "nombre": "shell:allow-open",
-        "texto": "Abrir URLs o archivos externos. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
+        "nombre": "allow-llamada-nativa-estado",
+        "texto": "Estado llamada nativa. Se concede estado llamada nativa.",
+        "alConceder": "al estado"
       },
       {
-        "nombre": "notification:allow-request-permission",
-        "texto": "Solicitar permiso de notificaciones. Se concede al solicitar permiso de notificaciones.",
-        "alConceder": "al solicitar permiso"
+        "nombre": "allow-llamada-nativa-ruta-audio",
+        "texto": "Ruta audio llamada. Se concede ruta audio llamada.",
+        "alConceder": "al ruta audio"
       },
       {
-        "nombre": "autostart:default",
-        "texto": "Capability autostart:default. Permite autoarranque con el sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-llamada-nativa-proximidad",
+        "texto": "Proximidad llamada. Se concede proximidad llamada.",
+        "alConceder": "al proximidad"
       },
       {
-        "nombre": "autostart:allow-enable",
-        "texto": "Habilitar autoarranque. Se concede al instalar o al configurar.",
-        "alConceder": "al instalar o al configurar"
+        "nombre": "allow-llamada-nativa-capacidades",
+        "texto": "Capacidades llamada. Se concede capacidades llamada.",
+        "alConceder": "al capacidades"
       },
       {
-        "nombre": "autostart:allow-disable",
-        "texto": "Deshabilitar autoarranque. Se concede al desinstalar o al desactivar.",
-        "alConceder": "al desinstalar o al desactivar"
+        "nombre": "allow-llamada-nativa-permiso",
+        "texto": "Permiso llamada. Se concede permiso llamada.",
+        "alConceder": "al permiso"
       },
       {
-        "nombre": "autostart:allow-is-enabled",
-        "texto": "Consultar si autoarranque está habilitado. Informativo.",
-        "alConceder": "automáticamente"
+        "nombre": "allow-llamada-nativa-ignorar",
+        "texto": "Ignorar llamada. Se concede ignorar llamada.",
+        "alConceder": "al ignorar"
       },
       {
-        "nombre": "updater:default",
-        "texto": "Capability updater:default. Permite actualizaciones automáticas.",
-        "alConceder": "al instalar"
+        "nombre": "allow-llamada-nativa-recientes",
+        "texto": "Recientes llamada. Se concede recientes llamada.",
+        "alConceder": "al recientes"
       },
       {
-        "nombre": "updater:allow-check",
-        "texto": "Comprobar actualizaciones disponibles. Se concede al instalar o al solicitar.",
-        "alConceder": "al instalar o al solicitar"
+        "nombre": "allow-llamada-silencios-sincronizar",
+        "texto": "Sincronizar silencios. Se concede sincronizar silencios.",
+        "alConceder": "al sincronizar"
       },
       {
-        "nombre": "updater:allow-download-and-install",
-        "texto": "Descargar e instalar actualizaciones. Se concede al instalar o al solicitar.",
-        "alConceder": "al instalar o al solicitar"
-      }
-    ],
+        "nombre": "allow-llamada-timbre-firmar",
+        "texto": "Timbre firmar. Se concede timbre firmar.",
+        "alConceder": "al timbre"
+      },
+      {
+        "nombre": "allow-puerta-proxy-local",
+        "texto": "Proxy local puerta. Se concede puerta proxy local.",
+        "alConceder": "al proxy local"
+      },
+      {
+        "nombre": "allow-puerta-proxy-estado",
+        "texto": "Estado proxy puerta. Se concede estado proxy puerta.",
+        "alConceder": "al estado"
+      },
+      {
+        "nombre": "allow-clave-aparato-crear",
+        "texto": "Crear clave de aparato. Se concede al crear clave de aparato.",
+        "alConceder": "al crear"
+      },
+      {
+        "nombre": "allow-clave-aparato-firmar",
+        "texto": "Firmar clave de aparato. Se concede al firmar clave de aparato.",
+        "alConceder": "al firmar"
+      },
+      {
+        "nombre": "allow-clave-aparato-spki",
+        "texto": "SPKI clave de aparato. Se concede el SPKI de clave de aparato.",
+        "alConceder": "al SPKI"
+      },
+      {
+        "nombre": "allow-clave-aparato-estado",
+        "texto": "Estado clave de aparato. Se concede el estado de clave de aparato.",
+        "alConceder": "al estado"
+      },
+      {
+        "nombre": "allow-clave-aparato-olvidar",
+        "texto": "Olvidar clave de aparato. Se concede al olvidar clave de aparato.",
+        "alConceder": "al olvidar"
+      },
+      {
+        "nombre": "allow-huella-aparato-generar",
+        "texto": "Generar huella de aparato. Se concede al generar huella de aparato.",
+        "alConceder": "al generar"
+      },
+      {
+        "nombre": "allow-huella-aparato-actual",
+        "texto": "Huella actual de aparato. Se concede la huella actual de aparato.",
+        "alConceder": "al actual"
+      },
+      {
+        "nombre": "allow-huella-aparato-verificar",
+        "texto": "Verificar huella de aparato. Se concede al verificar huella de aparato.",
+        "alConceder": "al verificar"
+      },
+      {
+        "nombre": "allow-almacenes-listar",
+        "texto": "Listar almacenes. Se concede al listar almacenes.",
+        "alConceder": "al listar"
+      },
+      {
+        "nombre": "allow-almacenes-formatos-disponibles",
+        "texto": "Formatos disponibles almacenes. Se concede los formatos disponibles de almacenes.",
+        "alConceder": "al formatos disponibles"
+      },
+      {
+        "nombre": "allow-almacenes-informacion",
+        "texto": "Información almacenes. Se concede la información de almacenes.",
+        "alConceder": "al información"
+      },
+      {
+        "nombre": "allow-almacenes-formatear",
+        "texto": "Formatear almacenes. Se concede al formatear almacenes.",
+        "alConceder": "al formatear"
+      },
+      {
+        "nombre": "allow-almacenes-montar",
+        "texto": "Montar almacenes. Se concede al montar almacenes.",
+        "alConceder": "al montar"
+      },
+      {
+        "nombre": "allow-almacenes-desmontar",
+        "texto": "Desmontar almacenes. Se concede al desmontar almacenes.",
+        "alConceder": "al desmontar"
+      },
+      {
+        "nombre": "allow-almacenes-renombrar",
+        "texto": "Renombrar almacenes. Se concede al renombrar almacenes.",
+        "alConceder": "al renombrar"
+  ],
+},
     "noPermiteSistema": [
       "acceder al llavero del sistema sin autorización explícita",
       "grabar pantalla del escritorio",
@@ -281,9 +738,7 @@
   },
   "windows": {
     "versionMinima": "10",
-    "arquitecturas": [
-      "x86_64"
-    ],
+    "arquitecturas": ["x86_64"],
     "permisos": [
       {
         "nombre": "core:default",
@@ -347,13 +802,8 @@
       },
       {
         "nombre": "os:allow-exe-extension",
-        "texto": "Permitir extensiones de ejecutables. Informativo para el sistema de archivos.",
+        "texto": "Permitir extensiones de ejecutables (.exe, .msi). Informativo para el sistema de archivos.",
         "alConceder": "automáticamente"
-      },
-      {
-        "nombre": "fs:default",
-        "texto": "Acceso a archivos por defecto. Se concede al instalar la aplicación nativa.",
-        "alConceder": "al instalar"
       },
       {
         "nombre": "process:allow-exit",
@@ -374,6 +824,11 @@
         "nombre": "notification:allow-notify",
         "texto": "Mostrar notificación específica. Se concede al solicitar permiso de notificaciones.",
         "alConceder": "al solicitar permiso"
+      },
+      {
+        "nombre": "notification:allow-request-permission",
+        "texto": "Solicitar permiso de notificaciones al sistema. Flujo nativo de Windows.",
+        "alConceder": "nativo de Windows"
       },
       {
         "nombre": "dialog:default",
@@ -411,151 +866,226 @@
         "alConceder": "al instalar"
       },
       {
-        "nombre": "os:allow-family",
-        "texto": "Identificar el tipo de familia del sistema operativo. Informativo.",
-        "alConceder": "automáticamente"
+        "nombre": "allow-control-neuronas-abrir",
+        "texto": "Abrir neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:app:default",
-        "texto": "Capability core:app:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-neuronas-orden",
+        "texto": "Ordenar neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:webview:default",
-        "texto": "Capability core:webview:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-neuronas-anotar",
+        "texto": "Anotar en neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:event:default",
-        "texto": "Capability core:event:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-fondo-nota",
+        "texto": "Control fondo nota. Se concede al invocar el control de ajustes.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:path:default",
-        "texto": "Capability core:path:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-ajustes-leer",
+        "texto": "Leer ajustes. Se concede al invocar el control de ajustes.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:resources:default",
-        "texto": "Capability core:resources:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-ajustes-poner",
+        "texto": "Poner ajustes. Se concede al invocar el control de ajustes.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:menu:default",
-        "texto": "Capability core:menu:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-neuronas-parar",
+        "texto": "Parar neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "notification:allow-is-permission-granted",
-        "texto": "Capability notification:allow-is-permission-granted. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-neuronas-estado",
+        "texto": "Estado neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:window:default",
-        "texto": "Capability core:window:default. Permite operaciones estándar de ventana.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-neuronas-preparar",
+        "texto": "Preparar neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:tray:default",
-        "texto": "Capability core:tray:default. Acceso básico a la bandeja del sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-entrada",
+        "texto": "Control entrada. Se concede al invocar el control de entrada.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:window:allow-set-title",
-        "texto": "Permitir cambiar el título de la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-capacidades",
+        "texto": "Control capacidades. Se concede al invocar el control de capacidades.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:window:allow-minimize",
-        "texto": "Permitir minimizar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-abrir-ajuste",
+        "texto": "Abrir ajuste. Se concede al invocar el control de ajustes.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:window:allow-maximize",
-        "texto": "Permitir maximizar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-estado-aparato",
+        "texto": "Estado aparato. Se concede al invocar el control de aparato.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:window:allow-unmaximize",
-        "texto": "Permitir restaurar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-entrada-aceptar",
+        "texto": "Entrada aceptar. Se concede al aceptar la entrada.",
+        "alConceder": "al aceptar"
       },
       {
-        "nombre": "core:window:allow-close",
-        "texto": "Permitir cerrar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-entrada-aceptados",
+        "texto": "Entrada aceptados. Se concede al listar entradas aceptadas.",
+        "alConceder": "al listar aceptados"
       },
       {
-        "nombre": "core:window:allow-start-dragging",
-        "texto": "Permitir iniciar arrastre de ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-entrada-quitar",
+        "texto": "Quitar entrada. Se concede al quitar una entrada.",
+        "alConceder": "al quitar"
       },
       {
-        "nombre": "shell:allow-execute",
-        "texto": "Ejecutar comandos en shell. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
+        "nombre": "allow-banco-latido-activar",
+        "texto": "Activar latido. Se concede al activar el banco de latido.",
+        "alConceder": "al activar"
       },
       {
-        "nombre": "shell:allow-spawn",
-        "texto": "Crear procesos hijos. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
+        "nombre": "allow-control-pantalla-iniciar",
+        "texto": "Pantalla iniciar. Se concede al iniciar la pantalla.",
+        "alConceder": "al iniciar"
       },
       {
-        "nombre": "shell:allow-kill",
-        "texto": "Terminar procesos. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
+        "nombre": "allow-control-pantalla-cuadro",
+        "texto": "Cuadro pantalla. Se concede cuadro de la pantalla.",
+        "alConceder": "al cuadro"
       },
       {
-        "nombre": "shell:allow-stdin-write",
-        "texto": "Escribir en stdin de procesos. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
+        "nombre": "allow-control-pantalla-parar",
+        "texto": "Parar pantalla. Se concede al parar la pantalla.",
+        "alConceder": "al parar"
       },
       {
-        "nombre": "shell:allow-open",
-        "texto": "Abrir URLs o archivos externos. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
+        "nombre": "allow-ubicacion-estado",
+        "texto": "Ubicación estado. Se conceder el estado de ubicación.",
+        "alConceder": "al estado"
       },
       {
-        "nombre": "notification:allow-request-permission",
-        "texto": "Solicitar permiso de notificaciones. Se concede al solicitar permiso de notificaciones.",
-        "alConceder": "al solicitar permiso"
+        "nombre": "allow-ubicacion-ahora",
+        "texto": "Ubicación ahora. Se concede la ubicación ahora.",
+        "alConceder": "al ahora"
       },
       {
-        "nombre": "autostart:default",
-        "texto": "Capability autostart:default. Permite autoarranque con el sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-ubicacion-vigilar",
+        "texto": "Vigilar ubicación. Se concede al vigilar la ubicación.",
+        "alConceder": "al vigilar"
       },
       {
-        "nombre": "autostart:allow-enable",
-        "texto": "Habilitar autoarranque. Se concede al instalar o al configurar.",
-        "alConceder": "al instalar o al configurar"
+        "nombre": "allow-ubicacion-parar",
+        "texto": "Parar ubicación. Se concede al parar la ubicación.",
+        "alConceder": "al parar"
       },
       {
-        "nombre": "autostart:allow-disable",
-        "texto": "Deshabilitar autoarranque. Se concede al desinstalar o al desactivar.",
-        "alConceder": "al desinstalar o al desactivar"
+        "nombre": "allow-ubicacion-ultima",
+        "texto": "Ubicación última. Se concede la última ubicación.",
+        "alConceder": "al última"
       },
       {
-        "nombre": "autostart:allow-is-enabled",
-        "texto": "Consultar si autoarranque está habilitado. Informativo.",
-        "alConceder": "automáticamente"
+        "nombre": "allow-nfc-capacidad",
+        "texto": "Capacidad NFC. Se concede la capacidad NFC.",
+        "alConceder": "al conceder"
       },
       {
-        "nombre": "updater:default",
-        "texto": "Capability updater:default. Permite actualizaciones automáticas.",
-        "alConceder": "al instalar"
+        "nombre": "allow-nfc-iniciar",
+        "texto": "Iniciar NFC. Se concede al iniciar NFC.",
+        "alConceder": "al iniciar"
       },
       {
-        "nombre": "updater:allow-check",
-        "texto": "Comprobar actualizaciones disponibles. Se concede al instalar o al solicitar.",
-        "alConceder": "al instalar o al solicitar"
+        "nombre": "allow-nfc-parar",
+        "texto": "Parar NFC. Se concede al parar NFC.",
+        "alConceder": "al parar"
       },
       {
-        "nombre": "updater:allow-download-and-install",
-        "texto": "Descargar e instalar actualizaciones. Se concede al instalar o al solicitar.",
-        "alConceder": "al instalar o al solicitar"
-      }
-    ],
+        "nombre": "allow-nfc-escribir-etiqueta",
+        "texto": "Escribir etiqueta NFC. Se concede al escribir etiqueta.",
+        "alConceder": "al escribir"
+      },
+      {
+        "nombre": "allow-clave-aparato-crear",
+        "texto": "Crear clave de aparato. Se concede al crear clave de aparato.",
+        "alConceder": "al crear"
+      },
+      {
+        "nombre": "allow-clave-aparato-firmar",
+        "texto": "Firmar clave de aparato. Se concede al firmar clave de aparato.",
+        "alConceder": "al firmar"
+      },
+      {
+        "nombre": "allow-clave-aparato-spki",
+        "texto": "SPKI clave de aparato. Se concede el SPKI de clave de aparato.",
+        "alConceder": "al SPKI"
+      },
+      {
+        "nombre": "allow-clave-aparato-estado",
+        "texto": "Estado clave de aparato. Se concede el estado de clave de aparato.",
+        "alConceder": "al estado"
+      },
+      {
+        "nombre": "allow-clave-aparato-olvidar",
+        "texto": "Olvidar clave de aparato. Se concede al olvidar clave de aparato.",
+        "alConceder": "al olvidar"
+      },
+      {
+        "nombre": "allow-huella-aparato-generar",
+        "texto": "Generar huella de aparato. Se concede al generar huella de aparato.",
+        "alConceder": "al generar"
+      },
+      {
+        "nombre": "allow-huella-aparato-actual",
+        "texto": "Huella actual de aparato. Se concede la huella actual de aparato.",
+        "alConceder": "al actual"
+      },
+      {
+        "nombre": "allow-huella-aparato-verificar",
+        "texto": "Verificar huella de aparato. Se concede al verificar huella de aparato.",
+        "alConceder": "al verificar"
+      },
+      {
+        "nombre": "allow-almacenes-listar",
+        "texto": "Listar almacenes. Se concede al listar almacenes.",
+        "alConceder": "al listar"
+      },
+      {
+        "nombre": "allow-almacenes-formatos-disponibles",
+        "texto": "Formatos disponibles almacenes. Se concede los formatos disponibles de almacenes.",
+        "alConceder": "al formatos disponibles"
+      },
+      {
+        "nombre": "allow-almacenes-informacion",
+        "texto": "Información almacenes. Se concede la información de almacenes.",
+        "alConceder": "al información"
+      },
+      {
+        "nombre": "allow-almacenes-formatear",
+        "texto": "Formatear almacenes. Se concede al formatear almacenes.",
+        "alConceder": "al formatear"
+      },
+      {
+        "nombre": "allow-almacenes-montar",
+        "texto": "Montar almacenes. Se concede al montar almacenes.",
+        "alConceder": "al montar"
+      },
+      {
+        "nombre": "allow-almacenes-desmontar",
+        "texto": "Desmontar almacenes. Se concede al desmontar almacenes.",
+        "alConceder": "al desmontar"
+      },
+      {
+        "nombre": "allow-almacenes-renombrar",
+        "texto": "Renombrar almacenes. Se concede al renombrar almacenes.",
+        "alConceder": "al renombrar"
+  ],
+},
     "noPermiteSistema": [
       "acceder al Registro de Windows sin autorización explícita",
       "modificar políticas de grupo",
@@ -565,10 +1095,7 @@
   },
   "linux": {
     "versionMinima": "22.04",
-    "arquitecturas": [
-      "x86_64",
-      "arm64"
-    ],
+    "arquitecturas": ["x86_64", "arm64"],
     "permisos": [
       {
         "nombre": "core:default",
@@ -656,6 +1183,11 @@
         "alConceder": "al solicitar permiso"
       },
       {
+        "nombre": "notification:allow-request-permission",
+        "texto": "Solicitar permiso de notificaciones al sistema. Flujo nativo de Linux (libnotify/desktop-notifications).",
+        "alConceder": "nativo de Linux"
+      },
+      {
         "nombre": "dialog:default",
         "texto": "Mostrar diálogos del sistema (abrir, guardar, mensaje). Se concede al invocar un diálogo nativo.",
         "alConceder": "al invocar"
@@ -691,151 +1223,226 @@
         "alConceder": "al instalar"
       },
       {
-        "nombre": "os:allow-family",
-        "texto": "Identificar el tipo de familia del sistema operativo. Informativo.",
-        "alConceder": "automáticamente"
+        "nombre": "allow-control-neuronas-abrir",
+        "texto": "Abrir neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:app:default",
-        "texto": "Capability core:app:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-neuronas-orden",
+        "texto": "Ordenar neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:webview:default",
-        "texto": "Capability core:webview:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-neuronas-anotar",
+        "texto": "Anotar en neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:event:default",
-        "texto": "Capability core:event:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-fondo-nota",
+        "texto": "Control fondo nota. Se concede al invocar el control de ajustes.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:path:default",
-        "texto": "Capability core:path:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-ajustes-leer",
+        "texto": "Leer ajustes. Se concede al invocar el control de ajustes.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:resources:default",
-        "texto": "Capability core:resources:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-ajustes-poner",
+        "texto": "Poner ajustes. Se concede al invocar el control de ajustes.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:menu:default",
-        "texto": "Capability core:menu:default. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-neuronas-parar",
+        "texto": "Parar neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "notification:allow-is-permission-granted",
-        "texto": "Capability notification:allow-is-permission-granted. Acceso básico al sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-neuronas-estado",
+        "texto": "Estado neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:window:default",
-        "texto": "Capability core:window:default. Permite operaciones estándar de ventana.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-neuronas-preparar",
+        "texto": "Preparar neuronas. Se concede al invocar el control de neuronas.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:tray:default",
-        "texto": "Capability core:tray:default. Acceso básico a la bandeja del sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-entrada",
+        "texto": "Control entrada. Se concede al invocar el control de entrada.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:window:allow-set-title",
-        "texto": "Permitir cambiar el título de la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-capacidades",
+        "texto": "Control capacidades. Se concede al invocar el control de capacidades.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:window:allow-minimize",
-        "texto": "Permitir minimizar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-abrir-ajuste",
+        "texto": "Abrir ajuste. Se concede al invocar el control de ajustes.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:window:allow-maximize",
-        "texto": "Permitir maximizar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-estado-aparato",
+        "texto": "Estado aparato. Se concede al invocar el control de aparato.",
+        "alConceder": "al invocar"
       },
       {
-        "nombre": "core:window:allow-unmaximize",
-        "texto": "Permitir restaurar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-entrada-aceptar",
+        "texto": "Entrada aceptar. Se concede al aceptar la entrada.",
+        "alConceder": "al aceptar"
       },
       {
-        "nombre": "core:window:allow-close",
-        "texto": "Permitir cerrar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-entrada-aceptados",
+        "texto": "Entrada aceptados. Se concede al listar entradas aceptadas.",
+        "alConceder": "al listar aceptados"
       },
       {
-        "nombre": "core:window:allow-start-dragging",
-        "texto": "Permitir iniciar arrastre de ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
+        "nombre": "allow-control-entrada-quitar",
+        "texto": "Quitar entrada. Se concede al quitar una entrada.",
+        "alConceder": "al quitar"
       },
       {
-        "nombre": "shell:allow-execute",
-        "texto": "Ejecutar comandos en shell. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
+        "nombre": "allow-banco-latido-activar",
+        "texto": "Activar latido. Se concede al activar el banco de latido.",
+        "alConceder": "al activar"
       },
       {
-        "nombre": "shell:allow-spawn",
-        "texto": "Crear procesos hijos. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
+        "nombre": "allow-control-pantalla-iniciar",
+        "texto": "Pantalla iniciar. Se concede al iniciar la pantalla.",
+        "alConceder": "al iniciar"
       },
       {
-        "nombre": "shell:allow-kill",
-        "texto": "Terminar procesos. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
+        "nombre": "allow-control-pantalla-cuadro",
+        "texto": "Cuadro pantalla. Se concede cuadro de la pantalla.",
+        "alConceder": "al cuadro"
       },
       {
-        "nombre": "shell:allow-stdin-write",
-        "texto": "Escribir en stdin de procesos. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
+        "nombre": "allow-control-pantalla-parar",
+        "texto": "Parar pantalla. Se concede al parar la pantalla.",
+        "alConceder": "al parar"
       },
       {
-        "nombre": "shell:allow-open",
-        "texto": "Abrir URLs o archivos externos. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
+        "nombre": "allow-ubicacion-estado",
+        "texto": "Ubicación estado. Se conceder el estado de ubicación.",
+        "alConceder": "al estado"
       },
       {
-        "nombre": "notification:allow-request-permission",
-        "texto": "Solicitar permiso de notificaciones. Se concede al solicitar permiso de notificaciones.",
-        "alConceder": "al solicitar permiso"
+        "nombre": "allow-ubicacion-ahora",
+        "texto": "Ubicación ahora. Se concede la ubicación ahora.",
+        "alConceder": "al ahora"
       },
       {
-        "nombre": "autostart:default",
-        "texto": "Capability autostart:default. Permite autoarranque con el sistema.",
-        "alConceder": "al instalar"
+        "nombre": "allow-ubicacion-vigilar",
+        "texto": "Vigilar ubicación. Se concede al vigilar la ubicación.",
+        "alConceder": "al vigilar"
       },
       {
-        "nombre": "autostart:allow-enable",
-        "texto": "Habilitar autoarranque. Se concede al instalar o al configurar.",
-        "alConceder": "al instalar o al configurar"
+        "nombre": "allow-ubicacion-parar",
+        "texto": "Parar ubicación. Se concede al parar la ubicación.",
+        "alConceder": "al parar"
       },
       {
-        "nombre": "autostart:allow-disable",
-        "texto": "Deshabilitar autoarranque. Se concede al desinstalar o al desactivar.",
-        "alConceder": "al desinstalar o al desactivar"
+        "nombre": "allow-ubicacion-ultima",
+        "texto": "Ubicación última. Se concede la última ubicación.",
+        "alConceder": "al última"
       },
       {
-        "nombre": "autostart:allow-is-enabled",
-        "texto": "Consultar si autoarranque está habilitado. Informativo.",
-        "alConceder": "automáticamente"
+        "nombre": "allow-nfc-capacidad",
+        "texto": "Capacidad NFC. Se concede la capacidad NFC.",
+        "alConceder": "al conceder"
       },
       {
-        "nombre": "updater:default",
-        "texto": "Capability updater:default. Permite actualizaciones automáticas.",
-        "alConceder": "al instalar"
+        "nombre": "allow-nfc-iniciar",
+        "texto": "Iniciar NFC. Se concede al iniciar NFC.",
+        "alConceder": "al iniciar"
       },
       {
-        "nombre": "updater:allow-check",
-        "texto": "Comprobar actualizaciones disponibles. Se concede al instalar o al solicitar.",
-        "alConceder": "al instalar o al solicitar"
+        "nombre": "allow-nfc-parar",
+        "texto": "Parar NFC. Se concede al parar NFC.",
+        "alConceder": "al parar"
       },
       {
-        "nombre": "updater:allow-download-and-install",
-        "texto": "Descargar e instalar actualizaciones. Se concede al instalar o al solicitar.",
-        "alConceder": "al instalar o al solicitar"
-      }
-    ],
+        "nombre": "allow-nfc-escribir-etiqueta",
+        "texto": "Escribir etiqueta NFC. Se concede al escribir etiqueta.",
+        "alConceder": "al escribir"
+      },
+      {
+        "nombre": "allow-clave-aparato-crear",
+        "texto": "Crear clave de aparato. Se concede al crear clave de aparato.",
+        "alConceder": "al crear"
+      },
+      {
+        "nombre": "allow-clave-aparato-firmar",
+        "texto": "Firmar clave de aparato. Se concede al firmar clave de aparato.",
+        "alConceder": "al firmar"
+      },
+      {
+        "nombre": "allow-clave-aparato-spki",
+        "texto": "SPKI clave de aparato. Se concede el SPKI de clave de aparato.",
+        "alConceder": "al SPKI"
+      },
+      {
+        "nombre": "allow-clave-aparato-estado",
+        "texto": "Estado clave de aparato. Se concede el estado de clave de aparato.",
+        "alConceder": "al estado"
+      },
+      {
+        "nombre": "allow-clave-aparato-olvidar",
+        "texto": "Olvidar clave de aparato. Se concede al olvidar clave de aparato.",
+        "alConceder": "al olvidar"
+      },
+      {
+        "nombre": "allow-huella-aparato-generar",
+        "texto": "Generar huella de aparato. Se concede al generar huella de aparato.",
+        "alConceder": "al generar"
+      },
+      {
+        "nombre": "allow-huella-aparato-actual",
+        "texto": "Huella actual de aparato. Se concede la huella actual de aparato.",
+        "alConceder": "al actual"
+      },
+      {
+        "nombre": "allow-huella-aparato-verificar",
+        "texto": "Verificar huella de aparato. Se concede al verificar huella de aparato.",
+        "alConceder": "al verificar"
+      },
+      {
+        "nombre": "allow-almacenes-listar",
+        "texto": "Listar almacenes. Se concede al listar almacenes.",
+        "alConceder": "al listar"
+      },
+      {
+        "nombre": "allow-almacenes-formatos-disponibles",
+        "texto": "Formatos disponibles almacenes. Se concede los formatos disponibles de almacenes.",
+        "alConceder": "al formatos disponibles"
+      },
+      {
+        "nombre": "allow-almacenes-informacion",
+        "texto": "Información almacenes. Se concede la información de almacenes.",
+        "alConceder": "al información"
+      },
+      {
+        "nombre": "allow-almacenes-formatear",
+        "texto": "Formatear almacenes. Se concede al formatear almacenes.",
+        "alConceder": "al formatear"
+      },
+      {
+        "nombre": "allow-almacenes-montar",
+        "texto": "Montar almacenes. Se concede al montar almacenes.",
+        "alConceder": "al montar"
+      },
+      {
+        "nombre": "allow-almacenes-desmontar",
+        "texto": "Desmontar almacenes. Se concede al desmontar almacenes.",
+        "alConceder": "al desmontar"
+      },
+      {
+        "nombre": "allow-almacenes-renombrar",
+        "texto": "Renombrar almacenes. Se concede al renombrar almacenes.",
+        "alConceder": "al renombrar"
+  ],
+},
     "noPermiteSistema": [
       "acceder a archivos del sistema fuera de $HOME sin autorización explícita",
       "ejecutar comandos privilegiados (sudo) sin intervención del usuario",
@@ -845,17 +1452,8 @@
   },
   "android": {
     "versionMinima": "11",
-    "arquitecturas": [
-      "arm64-v8a",
-      "x86_64",
-      "armeabi-v7a"
-    ],
+    "arquitecturas": ["arm64-v8a", "x86_64", "armeabi-v7a"],
     "permisos": [
-      {
-        "nombre": "INTERNET",
-        "texto": "Acceder a internet para cargar la web del OS y sincronizar. Se concede al instalar (permiso normal).",
-        "alConceder": "al instalar"
-      },
       {
         "nombre": "FOREGROUND_SERVICE",
         "texto": "Ejecutar servicios en primer plano (ej. servicio de antenas). Se concede al instalar la app y aceptar el diálogo de permisos.",
@@ -902,86 +1500,33 @@
         "alConceder": "al instalar (persona lo permite en ajustes)"
       },
       {
-        "nombre": "core:window:default",
-        "texto": "Capability core:window:default. Permite operaciones estándar de ventana.",
+        "nombre": "INTERNET",
+        "texto": "Acceso a Internet. Se concede al instalar la aplicación.",
         "alConceder": "al instalar"
       },
       {
-        "nombre": "core:tray:default",
-        "texto": "Capability core:tray:default. Acceso básico a la bandeja del sistema.",
-        "alConceder": "al instalar"
-      },
-      {
-        "nombre": "core:window:allow-set-title",
-        "texto": "Permitir cambiar el título de la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
-      },
-      {
-        "nombre": "core:window:allow-minimize",
-        "texto": "Permitir minimizar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
-      },
-      {
-        "nombre": "core:window:allow-maximize",
-        "texto": "Permitir maximizar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
-      },
-      {
-        "nombre": "core:window:allow-unmaximize",
-        "texto": "Permitir restaurar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
-      },
-      {
-        "nombre": "core:window:allow-close",
-        "texto": "Permitir cerrar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
-      },
-      {
-        "nombre": "core:window:allow-start-dragging",
-        "texto": "Permitir iniciar arrastre de ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
-      },
-      {
-        "nombre": "shell:allow-execute",
-        "texto": "Ejecutar comandos en shell. Se concede al instalar o al primer uso.",
+        "nombre": "ACCESS_FINE_LOCATION",
+        "texto": "Ubicación precisa. Se concede al instalar o al primer uso.",
         "alConceder": "al instalar o al primer uso"
       },
       {
-        "nombre": "shell:allow-spawn",
-        "texto": "Crear procesos hijos. Se concede al instalar o al primer uso.",
+        "nombre": "ACCESS_COARSE_LOCATION",
+        "texto": "Ubicación aproximada. Se concede al instalar o al primer uso.",
         "alConceder": "al instalar o al primer uso"
-      },
-      {
-        "nombre": "shell:allow-kill",
-        "texto": "Terminar procesos. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
-      },
-      {
-        "nombre": "shell:allow-stdin-write",
-        "texto": "Escribir en stdin de procesos. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
-      },
-      {
-        "nombre": "shell:allow-open",
-        "texto": "Abrir URLs o archivos externos. Se concede al instalar o al primer uso.",
-        "alConceder": "al instalar o al primer uso"
-      },
-      {
-        "nombre": "notification:allow-request-permission",
-        "texto": "Solicitar permiso de notificaciones. Se concede al solicitar permiso de notificaciones.",
-        "alConceder": "al solicitar permiso"
       }
-    ],
+  ],
+},
     "noPermiteSistema": [
-      "ejecutar el servicio de antenas en segundo plano sin su notificación visible",
-      "arrancar sola al reiniciar sin el permiso RECEIVE_BOOT_COMPLETED"
+      "acceder a almacenamiento externo sin permiso FILE_PROVIDER",
+      "leer contactos o SMS sin autorización explícita",
+      "usar cámara o micrófono sin permiso visual y barra de indicador",
+      "modificar configuraciones del sistema sin root",
+      "backgroundLocation no permitido sin permiso FINE/COARSE LOCATION"
     ]
   },
   "ios": {
     "versionMinima": "15",
-    "arquitecturas": [
-      "arm64"
-    ],
+    "arquitecturas": ["arm64"],
     "permisos": [
       {
         "nombre": "NSLocalNetworkUsageDescription",
@@ -989,86 +1534,48 @@
         "alConceder": "al instalar o al primer uso"
       },
       {
-        "nombre": "core:window:default",
-        "texto": "Capability core:window:default. Permite operaciones estándar de ventana.",
-        "alConceder": "al instalar"
-      },
-      {
-        "nombre": "core:tray:default",
-        "texto": "Capability core:tray:default. Acceso básico a la bandeja del sistema.",
-        "alConceder": "al instalar"
-      },
-      {
-        "nombre": "core:window:allow-set-title",
-        "texto": "Permitir cambiar el título de la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
-      },
-      {
-        "nombre": "core:window:allow-minimize",
-        "texto": "Permitir minimizar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
-      },
-      {
-        "nombre": "core:window:allow-maximize",
-        "texto": "Permitir maximizar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
-      },
-      {
-        "nombre": "core:window:allow-unmaximize",
-        "texto": "Permitir restaurar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
-      },
-      {
-        "nombre": "core:window:allow-close",
-        "texto": "Permitir cerrar la ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
-      },
-      {
-        "nombre": "core:window:allow-start-dragging",
-        "texto": "Permitir iniciar arrastre de ventana. Se concede al instalar.",
-        "alConceder": "al instalar"
-      },
-      {
-        "nombre": "shell:allow-execute",
-        "texto": "Ejecutar comandos en shell. Se concede al instalar o al primer uso.",
+        "nombre": "NSMicrophoneUsageDescription",
+        "texto": "StarSeed usa el micrófono solo cuando tú lo pides: en llamadas de voz y vídeo, transmisiones en vivo y grabaciones.",
         "alConceder": "al instalar o al primer uso"
       },
       {
-        "nombre": "shell:allow-spawn",
-        "texto": "Crear procesos hijos. Se concede al instalar o al primer uso.",
+        "nombre": "NSCameraUsageDescription",
+        "texto": "StarSeed usa la cámara solo cuando tú lo pides: en videollamadas, transmisiones en vivo y grabaciones.",
         "alConceder": "al instalar o al primer uso"
       },
       {
-        "nombre": "shell:allow-kill",
-        "texto": "Terminar procesos. Se concede al instalar o al primer uso.",
+        "nombre": "NSBluetoothAlwaysUsageDescription",
+        "texto": "StarSeed usa el Bluetooth para hablar directamente con tus otras neuronas cercanas (mensajes y archivos), también sin Wi-Fi ni internet. No lo usa para saber dónde estás.",
         "alConceder": "al instalar o al primer uso"
       },
       {
-        "nombre": "shell:allow-stdin-write",
-        "texto": "Escribir en stdin de procesos. Se concede al instalar o al primer uso.",
+        "nombre": "NSLocationWhenInUseUsageDescription",
+        "texto": "StarSeed usa la ubicación de este iPhone para dos cosas, solo cuando tú lo pides: situarlo en el mapa de Señales (la posición exacta solo la ven tus otras neuronas) y ver el nombre de las redes Wi-Fi para unirlo a la red directa de tu Android, sin router.",
         "alConceder": "al instalar o al primer uso"
       },
       {
-        "nombre": "shell:allow-open",
-        "texto": "Abrir URLs o archivos externos. Se concede al instalar o al primer uso.",
+        "nombre": "NSLocationUsageDescription",
+        "texto": "StarSeed usa la ubicación de este iPhone para dos cosas, solo cuando tú lo pides: situarlo en el mapa de Señales (la posición exacta solo la ven tus otras neuronas) y ver el nombre de las redes Wi-Fi para unirlo a la red directa de tu Android, sin router.",
         "alConceder": "al instalar o al primer uso"
       },
       {
-        "nombre": "notification:allow-request-permission",
-        "texto": "Solicitar permiso de notificaciones. Se concede al solicitar permiso de notificaciones.",
-        "alConceder": "al solicitar permiso"
+        "nombre": "NSAppTransportSecurity",
+        "texto": "Configuración de transporte deApp. Se concede al instalar.",
+        "alConceder": "al instalar"
       }
-    ],
+  ],
+},
     "noPermiteSistema": [
-      "instalar una app nativa firmada: el .ipa sale sin firma y en iOS se usa la PWA",
-      "acceder a la red local sin la descripción NSLocalNetworkUsageDescription"
+      "instalar .ipa sin firma de Apple Developer",
+      "acceder a cámara o micrófono sin permiso visual",
+      "ejecutar código en segundo plano sin restricciones",
+      "acceder al sistema de archivos fuera de sandbox",
+      "usar Bluetooth sin pareja (pairing) explícita"
     ]
   },
   "web": {
     "versionMinima": "última versión",
-    "arquitecturas": [
-      "cualquiera con navegador moderno"
-    ],
+    "arquitecturas": ["cualquiera con navegador moderno"],
     "permisos": [
       {
         "nombre": "notificaciones",
@@ -1087,14 +1594,16 @@
       },
       {
         "nombre": "drag-drop",
-        "texto": "Arrastrar y soltar archivos entre aplicaciones o dentro de la web. Se concede al usuario al soltar.",
+        "texto": "Arrastar y soltar archivos entre aplicaciones o dentro de la web. Se concede al usuario al soltar.",
         "alConceder": "por acción de soltar del usuario"
       }
-    ],
+  ],
+},
     "noPermiteSistema": [
-      "ejecutar procesos del sistema o abrir un terminal",
-      "leer o escribir archivos sin el selector del usuario",
-      "arrancar con el sistema o seguir viva con la pestaña cerrada"
+      "acceder al sistema de archivos completo sin sandbox",
+      "usar WebGPU sin permiso explícito del usuario",
+      "ejecutar Web Workers con acceso privilegiado",
+      "almacenar datos persistentes fuera de LocalStorage/SessionStorage sin API específicas"
     ]
   }
 }
