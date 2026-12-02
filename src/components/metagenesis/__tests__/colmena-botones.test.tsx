@@ -123,6 +123,80 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
         expect(con.contenedor.confirmar).toBe(true);
     });
 
+    it("mostrar botón de desconectar cuando hay trabajo en curso con 2 agentes", () => {
+        const b = botonesNeurona({
+            nodo: "mac-a1b2c3",
+            vivo: true,
+            so: "macos",
+            enCurso: 2,
+            relevoActivo: true,
+        });
+        expect(b.desconectar).toMatchObject({
+            visible: true,
+            habilitado: true,
+            etiqueta: "Desconectar",
+            confirmar: true,
+        });
+        expect(b.desconectar.explica).toContain("2 agente(s)");
+    });
+
+    it("mostrar botón de desconectar cuando hay trabajo en curso con 3 agentes", () => {
+        const b = botonesNeurona({
+            nodo: "mac-a1b2c3",
+            vivo: true,
+            so: "macos",
+            enCurso: 3,
+            relevoActivo: true,
+        });
+        expect(b.desconectar).toMatchObject({
+            visible: true,
+            habilitado: true,
+            etiqueta: "Desconectar",
+            confirmar: true,
+        });
+        expect(b.desconectar.explica).toContain("3 agente(s)");
+    });
+
+    it("mostrar botón de desconectar cuando hay tareas en fase de 'esperando proveedor'", () => {
+        const b = botonesNeurona({
+            nodo: "mac-a1b2c3",
+            vivo: true,
+            so: "macos",
+            enCurso: [
+                tarea("t1", null, "escribiendo"),
+                tarea("t2", null, "esperando proveedor")
+            ],
+            relevoActivo: true,
+        });
+        expect(b.desconectar).toMatchObject({
+            visible: true,
+            habilitado: true,
+            etiqueta: "Desconectar",
+            confirmar: true,
+        });
+        expect(b.desconectar.explica).toContain("2 tarea(s) en curso");
+    });
+
+    it("mostrar botón de desconectar cuando hay tareas en fase de 'integrando'", () => {
+        const b = botonesNeurona({
+            nodo: "mac-a1b2c3",
+            vivo: true,
+            so: "macos",
+            enCurso: [
+                tarea("t1", null, "escribiendo"),
+                tarea("t2", null, "integrando")
+            ],
+            relevoActivo: true,
+        });
+        expect(b.desconectar).toMatchObject({
+            visible: true,
+            habilitado: true,
+            etiqueta: "Desconectar",
+            confirmar: true,
+        });
+        expect(b.desconectar.explica).toContain("2 tarea(s) en curso");
+    });
+
     it("sin trabajador: «Instalar el trabajador» visible y habilitado (explica Terminal / Termux)", () => {
         const linux = botonesNeurona({ nodo: null, vivo: true, so: "linux", enCurso: 0 });
         expect(linux.instalar).toMatchObject({
