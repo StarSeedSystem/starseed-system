@@ -6,12 +6,12 @@ afterEach(() => {
 
 describe("asegurarPerfilPorDefecto", () => {
     it("debe exportar la función", async () => {
-        const { asegurarPerfilPorDefecto } = await import("../profiles.ts")
+        const { asegurarPerfilPorDefecto } = await import("../profiles")
         expect(typeof asegurarPerfilPorDefecto).toBe("function")
     })
 
     it("debe ser idempotente - no lanza, devuelve null sin sesión", async () => {
-        const { asegurarPerfilPorDefecto } = await import("../profiles.ts")
+        const { asegurarPerfilPorDefecto } = await import("../profiles")
         const result = await asegurarPerfilPorDefecto(null)
         expect(result).toBeNull()
     })
@@ -19,7 +19,7 @@ describe("asegurarPerfilPorDefecto", () => {
 
 describe("profileKindLabel", () => {
     it("retorna etiquetas correctas en español", async () => {
-        const { profileKindLabel } = await import("../profiles.ts")
+        const { profileKindLabel } = await import("../profiles")
         expect(profileKindLabel("personal")).toBe("Personal")
         expect(profileKindLabel("grupal")).toBe("Grupal")
         expect(profileKindLabel("publico")).toBe("Público")
@@ -33,7 +33,7 @@ describe("profileKindLabel", () => {
 
 describe("profileKindHint", () => {
     it("retorna pistas correctas en español", async () => {
-        const { profileKindHint } = await import("../profiles.ts")
+        const { profileKindHint } = await import("../profiles")
         expect(profileKindHint("personal")).toBe("Tu faceta individual: lo tuyo, a tu ritmo.")
         expect(profileKindHint("grupal")).toBe("Una identidad llevada entre varias cuentas.")
         expect(profileKindHint("publico")).toBe("Cara pública abierta a toda la red.")

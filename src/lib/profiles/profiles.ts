@@ -340,7 +340,7 @@ export async function asegurarPerfilPorDefecto(userId?: string | null): Promise<
             ? baseHandle.replace(/^@/, "")
             : null;
 
-        const { data: inserted, error } = await supabase
+        let { data: inserted, error } = await supabase
             .from("os_account_profiles")
             .insert({
                 account: uid,
@@ -356,10 +356,28 @@ export async function asegurarPerfilPorDefecto(userId?: string | null): Promise<
             .select("*")
             .maybeSingle();
 
+        if (error && error.code === "23505" && safeHandle !== null) {
+            // Choque de handle: reintenta sin handle (regla BIB1201A).
+            const retry = await supabase
+                .from("os_account_profiles")
+                .insert({
+                    account: uid,
+                    handle: null,
+                    name: profileRow.display_name || profileRow.username || "Sin nombre",
+                    kind: "personal",
+                    avatar_url: profileRow.avatar_url || null,
+                    cover_url: profileRow.cover_url || null,
+                    bio: profileRow.bio || null,
+                    visibility: profileRow.visibility || "public",
+                    is_default: true,
+                })
+                .select("*")
+                .maybeSingle();
+            inserted = retry.data;
+            error = retry.error;
+        }
+
         if (error) {
-            if (error.code === "23505") {
-                return null;
-            }
             console.error("asegurarPerfilPorDefecto error:", error);
             return null;
         }
@@ -658,15 +676,24 @@ export function useMyProfiles(): UseMyProfiles {
     const [loading, setLoading] = useState(true);
     const [preparingDefaultProfile, setPreparingDefaultProfile] = useState(false);
 
-    const reload = useCallback(() => {
+    const reload = useCallback(async () => {
         setLoading(true);
-        void listMyProfiles().then((list) => {
-            if (list.length === 0) {
-                setPreparingDefaultProfile(true);
+        const uid = await getUserId();
+        const list = await listMyProfiles();
+        if (list.length === 0) {
+            setPreparingDefaultProfile(true);
+            const ensured = uid ? await asegurarPerfilPorDefecto(uid) : null;
+            if (ensured) {
+                setProfiles([ensured]);
+            } else {
+                setProfiles([]);
             }
+            setLoading(false);
+            setPreparingDefaultProfile(false);
+        } else {
             setProfiles(list);
             setLoading(false);
-        });
+        }
     }, []);
 
     useEffect(() => {
