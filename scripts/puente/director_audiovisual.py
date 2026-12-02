@@ -159,8 +159,8 @@ WEB_ESPERA_S = 24 * 3600
 #: PAZ1201 (01-12 17:52): Maggasukha aprueba 00–03 de #3 y sus recomendaciones → v3 de 00–03, material y referencias (05),
 #: assets (06) y bocetos de Blender (04). 07 Higgsfield solo se prepara como próximo paso, tras su aprobación de 04–06.
 PLAN_PAZ1201 = {
-    "id": "PAZ1201", "casos": [3], "etapas": [0, 1, 2, 3, 5, 6, 4], "siguientes": True, "base": "PRD1201", "web": ["05"],
-    "prioridad": 98, "creado": "2026-12-01 17:52", "web_hasta": 1796169840 + WEB_ESPERA_S,
+    "id": "PAZ1201", "casos": [3], "etapas": [0, 1, 2, 3], "siguientes": False, "base": "PRD1201", "web": [],
+    "prioridad": 90, "avisar": False, "creado": "2026-12-01 17:52", "web_hasta": 1796169840 + WEB_ESPERA_S,
     "texto": ("#3 «Una solución para la paz :)»: aprobados 00–03 y sus recomendaciones (chat de producción, 01-12 17:52). "
               "v3 de 00–03 con más desarrollo de la misión y los objetivos de cada paso; material de producción (investigación, "
               "noticias públicas con cita literal, referencias de diseño, bocetos de formato y estilo por escena), assets y "
@@ -216,6 +216,18 @@ PLAN_PAZ1201 = {
                "publicación por red; (4) qué aprueba Maggasukha y en qué orden. Nada se genera ni se publica sin su palabra."),
     },
 }
+#: PAZ1202 (01-12 19:48): lo que Maggasukha pidió como SIGUIENTE para #3, sin esperar a la v3 de 00–03: 05 Referencias y
+#: material (investigación web con citas literales verificadas) y 06 Assets en paralelo, después 04 Bocetos Blender y la
+#: PREPARACIÓN de 07 Higgsfield (sin gastar créditos), sobre las versiones de 00–03 que él aprobó en PRD1201.
+PLAN_PAZ1202 = {
+    "id": "PAZ1202", "casos": [3], "etapas": [5, 6, 4, 7], "siguientes": True, "base": "PRD1201", "web": ["05"],
+    "paralelas": ["06"], "prioridad": 99, "creado": "2026-12-01 19:48", "web_hasta": 1796180000 + WEB_ESPERA_S,
+    "etiqueta": "próximos pasos 04–07",
+    "texto": ("#3 «Una solución para la paz :)»: próximos pasos aprobados por Maggasukha (01-12 17:52 y 19:48): 05 "
+              "Referencias y material, 06 Assets, 04 Bocetos Blender y preparación de 07 Higgsfield, sobre 00–03 aprobados."),
+    "enfoque": None,  # se rellena abajo con el de PAZ1201
+    "entregables": {},  # ídem
+}
 #: IDA1201 (01-12 17:52): identidad gráfica audiovisual de toda la producción (#14), nacida de la intro del símbolo.
 PLAN_IDA1201 = {
     "id": "IDA1201", "casos": [14], "etapas": [0, 1, 2, 3, 4, 5], "siguientes": True, "web": ["01"], "prioridad": 97,
@@ -257,7 +269,25 @@ PLAN_IDA1201 = {
         "05": "diagram-design (mapa de carpetas), gridcraft (inventario), deckcraft (presentación del kit)",
     },
 }
-PLANES_FIJOS = (PLAN_PAZ1201, PLAN_IDA1201, PLAN_PRD1201)
+PLAN_PAZ1202["enfoque"] = PLAN_PAZ1201["enfoque"] + (" AHORA (01-12 19:48) toca lo SIGUIENTE, no repetir lo aprobado: "
+                                                      "se parte de las versiones de 00–03 aprobadas en PRD1201.")
+PLAN_PAZ1202["entregables"] = {k: v for k, v in PLAN_PAZ1201["entregables"].items() if k in ("05", "06", "04")}
+PLAN_PAZ1202["entregables"]["07"] = (
+    "PREPARACIÓN DE 07 HIGGSFIELD (NO se genera nada ni se gasta un crédito: lo aprueba Maggasukha): (1) qué tomas de la "
+    "película, de la versión de 5 min y de las cápsulas necesitan de verdad generación con IA y por qué no bastan Blender, "
+    "HyperFrames o el OS real; (2) por toma: modelo sugerido de Higgsfield (MAGI-2, Kling, Veo, Seedance u otro) y por qué, "
+    "modo (texto a vídeo, imagen a vídeo, primer y último fotograma, control de movimiento), prompt completo en inglés, "
+    "imágenes de entrada (bocetos de 04, referencias de 05, assets de 06, con su carpeta), relación de aspecto por formato "
+    "(16:9, 9:16, 4:5), duración, semilla y variaciones, y créditos estimados; (3) contexto fijo para todas las tomas: "
+    "paleta y estilo de la Matriz, elementos y personajes reutilizables (sin rostros de personas reales), proyecto y "
+    "carpetas en el espacio de Higgsfield de @maggasukha (proyecto «paz»), y nombre de cada archivo de salida; (4) total de "
+    "créditos (cuenta Plus, 1000 al mes), una ruta mínima, una media y una completa, y la ruta sin Higgsfield; (5) la "
+    "lista de lo que Maggasukha aprueba toma por toma.")
+PLAN_PAZ1202["entregables"]["ps"] = (
+    "PRÓXIMOS PASOS tras 04–07 para que Maggasukha decida: qué aprobar de los bocetos, referencias, assets y de la "
+    "preparación de Higgsfield (toma por toma, con créditos), qué falta para 08 montaje (voz, música, subtítulos, color por "
+    "fase, mezcla a −14 LUFS) y 09 publicación, calendario y riesgos. Nada se genera ni se publica sin su palabra.")
+PLANES_FIJOS = (PLAN_PAZ1202, PLAN_IDA1201, PLAN_PRD1201, PLAN_PAZ1201)
 NOMBRE_PASO = {"INV": "Investigación", "VAR": "Tres versiones", "CRI": "Crítica de dirección", "FIN": "Versión recomendada",
                "CRI2": "Segunda crítica", "FIN2": "Versión final", "VER": "Verificación de dirección"}
 CREATIVAS = ("01", "02", "09")
@@ -277,6 +307,8 @@ HERRAMIENTAS = {
     "04": "Blender 4.x sin pantalla (Mac, A1, Maggabox) con HDRI, texturas y modelos de Poly Haven; hyperframes para style frames",
     "05": "investigación web con cita literal verificada, NotebookLM (biblioteca), awesome-design-md, diagram-design, la Biblioteca",
     "06": "Poly Haven (CC0), gridcraft (inventario), media-use (música, efectos, voces del OS), la capa de la Maggabox",
+    "07": "Higgsfield (cuenta @maggasukha: modelos de vídeo e imagen, elementos reutilizables, proyecto «paz»; solo propuesta "
+          "con créditos estimados), bocetos de 04 como imagen de entrada, HyperFrames y Blender para lo que no necesita IA",
     "ps": "Blender en Mac, A1 y Maggabox; Poly Haven; Higgsfield (MAGI-2 u otro, con cotización); HyperFrames; FFmpeg; voces del OS",
 }
 REDES = ("Redes y formatos: YouTube (pieza larga 16:9 + Shorts 9:16 ≤ 60 s), Instagram (Reels 9:16, carrusel 4:5 de 7–10 "
@@ -460,6 +492,8 @@ def deps(plan, n, etapa, paso):
         return [(n, etapa, ps[i - 1])]
     lista = etapas_del_plan(plan, n)
     k = lista.index(etapa)
+    if clave_etapa(etapa) in (plan.get("paralelas") or []):
+        return []  # arranca a la vez que la etapa anterior (PAZ1202: 06 Assets junto a 05 Referencias)
     return [(n, lista[k - 1], pasos(lista[k - 1])[-1])] if k > 0 else []
 
 
@@ -587,6 +621,7 @@ CONTEXTO_POR_ETAPA = {"00": ("marca", "fundamentos", "os", "publicos", "ecosiste
                       "04": ("marca", "video", "composicion"),
                       "05": ("marca", "fundamentos", "ecosistema", "video", "publicos"),
                       "06": ("marca", "video"),
+                      "07": ("marca", "video", "composicion"),
                       "ps": ("marca", "video", "redes"),
                       "pe": ("marca", "fundamentos", "publicos", "redes", "os")}
 TOPE_CONTEXTO = {"INV": 4200, "VAR": 3000, "CRI": 1500, "FIN": 1800, "CRI2": 1500, "FIN2": 1800}
@@ -678,14 +713,28 @@ def piezas_de_base(plan, n, etapa, paso):
         rec = resultado(base, n, SIGUIENTES, "FIN") or resultado(base, n, SIGUIENTES, "INV")
         if rec:
             out.append("## Recomendaciones aprobadas por Maggasukha (%s · Próximos pasos)\n%s" % (base, texto_de(rec)[:2200]))
-    if e2 in ("04", "05", "06"):
-        lista = etapas_del_plan(plan, n)
-        for e in lista:
-            if clave_etapa(e) in ("02", "03"):
-                r = resultado(plan["id"], n, e, pasos(e)[-1])
-                if r:
-                    out.append("## %s (v3 de este plan)\n%s" % (e, texto_de(r)[:2600]))
+    fuentes = {"05": ("01", "02", "03"), "06": ("02", "03", "05"), "04": ("02", "03", "05", "06"),
+               "07": ("02", "03", "04", "05", "06")}.get(e2, ())
+    for clave in fuentes:
+        r, origen = resultado_de_etapa(plan, n, clave)
+        if r:
+            out.append("## %s (%s)\n%s" % (nombre_etapa(n, clave), origen, texto_de(r)[:2200]))
     return out
+
+
+def nombre_etapa(n, clave):
+    return next((e for e in etapas(n) if e[:2] == clave), clave)
+
+
+def resultado_de_etapa(plan, n, clave):
+    """(resultado, origen) de la última versión de una etapa: la de este plan si existe; si no, la aprobada en el plan base."""
+    e = nombre_etapa(n, clave)
+    for pid, origen in ((plan["id"], "de este plan"), (plan.get("base"), "aprobado en %s" % plan.get("base"))):
+        if pid:
+            r = resultado(pid, n, e, pasos(e)[-1]) or resultado(pid, n, e, "FIN")
+            if r:
+                return r, origen
+    return None, ""
 
 
 #: Estados del enjambre que ya no van a dejar resultado: el paso se reintenta (hasta 3 veces). «sustituida» faltaba: el
@@ -695,10 +744,10 @@ TERMINALES = ("fallo", "sin_cambios", "informe", "hecha", "cancelada", "sustitui
 
 def es_perdida(estado, en_cola_viva, edad_s):
     """¿Un paso encargado se perdió? Sin estado y fuera de las colas vivas (30 min), o «en_curso» fuera de las colas vivas
-    más de 3 h (su orquestador murió). PURA."""
+    más de 45 min (su orquestador murió: el 01-12 PAZ1201 00 se quedó así 1,5 h). PURA."""
     if en_cola_viva:
         return False
-    return (estado is None and edad_s > 1800) or (estado == "en_curso" and edad_s > 3 * 3600)
+    return (estado is None and edad_s > 1800) or (estado == "en_curso" and edad_s > 45 * 60)
 
 
 def web_espera(plan, etapa, paso, ahora=None):
@@ -815,6 +864,12 @@ def tarea(plan, n, nombre, etapa, paso, nb_txt, tid, ctx=None):
 # escribía código. El director (que launchd relanza cada 5 min, así que el cambio vale ya) llama a `agy` en modo texto
 # para los pasos que le tocan; el resto, o si Antigravity no está, sin cuota o con sus huecos llenos, sigue al enjambre.
 AGY_BIN = os.path.expanduser("~/.local/bin/agy")
+HERMES_BIN = os.path.expanduser("~/.local/bin/hermes")
+HERMES_MAX = 2
+INSTRUCCION_WEB = ("INVESTIGACIÓN WEB OBLIGATORIA: haz al menos 10 búsquedas web y lee las páginas. Cada dato, informe o "
+                   "noticia lleva su CITA LITERAL entre comillas (≤ 25 palabras, copiada tal cual de la página), el medio o "
+                   "autor, la fecha de publicación, la URL exacta y la fecha de consulta. Noticias de los últimos 12 meses. "
+                   "No inventes nada: si no lo encuentras, dilo.")
 AGY_DIR = os.path.join(CASA, "agy")
 AGY_MAX = 3                      # llamadas de Antigravity a la vez desde el director
 AGY_TIMEOUT_S = 900
@@ -880,6 +935,9 @@ def ruta_paso(plan, n, etapa, paso, autor="", notas=None):
         if es_codex(autor):
             return ["agy:" + AGY_CRITICA, "enjambre"]
         return ["agy:" + AGY_CRITICA, cx, "enjambre"]
+    if paso == "INV" and e2 in (plan.get("web") or []):
+        # La investigación con citas literales necesita la web de verdad: Hermes busca; si no, se espera hasta web_hasta.
+        return ["hermes:web"] + (["agy:" + AGY_INVESTIGA, "enjambre"] if not web_espera(plan, etapa, paso) else [])
     if paso == "INV":
         return ["agy:" + AGY_INVESTIGA, cx, "enjambre"]
     modelo = AGY_PLANIFICA if e2 in ("00", "ps", "pe") else AGY_CREA
@@ -913,6 +971,8 @@ def motor_libre(motor, en_vuelo):
         return en_vuelo.get("agy", 0) < AGY_MAX and agy_listo(modelo)
     if tipo == "codex":
         return en_vuelo.get("codex", 0) < CODEX_MAX and codex_listo()
+    if tipo == "hermes":
+        return en_vuelo.get("hermes", 0) < HERMES_MAX and os.path.exists(HERMES_BIN)
     return False
 
 
@@ -1012,6 +1072,8 @@ def trabajo_agy(ruta):
     trabajo = leer(ruta, {})
     if trabajo.get("motor") == "codex":
         return trabajo_codex(ruta, trabajo)
+    if trabajo.get("motor") == "hermes":
+        return trabajo_hermes(ruta, trabajo)
     modelo, t0 = trabajo["modelo"], time.time()
     # Sin `--mode plan`: ese modo carga herramientas extra y una con esquema roto tumbaba la petición (400 de Gemini). Con
     # las órdenes de barra apagadas, en sandbox y en una carpeta vacía que se borra al acabar, no hay nada que editar.
@@ -1070,6 +1132,88 @@ def trabajo_agy(ruta):
     escribir(ruta, trabajo)
     log("antigravity", trabajo["tid"], modelo, trabajo["estado"], error or "%d propuesta(s)" % len(propuestas),
         "%ds" % trabajo["segundos"])
+    return 0 if not error else 1
+
+
+def _normal(s):
+    return re.sub(r"\s+", " ", re.sub(r"[«»“”\"'‘’]", "", str(s or ""))).strip().lower()
+
+
+def verificar_citas(texto, bajar=None, tope=20):
+    """[(url, estado, citas_halladas)] y un resumen: cada URL https del texto se descarga y cada cita entre comillas que
+    tenga al lado (misma línea o la anterior) se busca en la página. `bajar(url) -> (código, texto)`."""
+    import html as H
+    import urllib.request
+
+    def _bajar(url):
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (StarSeed MetaGenesis verificador)"})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return r.status, r.read(1_500_000).decode("utf-8", "replace")
+    bajar = bajar or _bajar
+    lineas = str(texto or "").splitlines()
+    filas = []
+    vistos = set()
+    for i, linea in enumerate(lineas):
+        for url in re.findall(r"https://[^\s)\]>»\"']+", linea):
+            url = url.rstrip(".,;")
+            if url in vistos or len(vistos) >= tope:
+                continue
+            vistos.add(url)
+            cerca = " ".join(lineas[max(0, i - 1):i + 1])
+            citas = [c for c in re.findall(r"[«“\"]([^«»“”\"]{25,220})[»”\"]", cerca)]
+            try:
+                codigo, pagina = bajar(url)
+                pagina = _normal(H.unescape(re.sub(r"<[^>]+>", " ", pagina)))
+                halladas = sum(1 for c in citas if _normal(c) and _normal(c) in pagina)
+                estado = "verificada" if (codigo == 200 and (halladas or not citas)) else ("url viva, cita por verificar" if codigo == 200 else "por verificar (%s)" % codigo)
+            except Exception as e:  # noqa: BLE001
+                halladas, estado = 0, "por verificar (%s)" % type(e).__name__
+            filas.append((url, estado, halladas, len(citas)))
+    ok = sum(1 for f in filas if f[1] == "verificada")
+    return filas, "%d de %d fuentes verificadas (URL viva y cita literal hallada en la página)" % (ok, len(filas))
+
+
+def trabajo_hermes(ruta, trabajo):
+    """Hermes (flota gratuita con búsqueda web) para la investigación con citas literales; después se verifican las URL y las
+    citas desde la Mac y se añade la tabla de verificación como última propuesta."""
+    import tempfile
+    t0, error, propuestas, texto = time.time(), None, [], ""
+    prompt = trabajo["prompt"].replace(CIERRE_JSON, "").rstrip() + "\n\n" + INSTRUCCION_WEB + "\n\n" + CIERRE_JSON
+    with tempfile.TemporaryDirectory(prefix="hermes-dav-") as vacia:
+        try:
+            r = subprocess.run([HERMES_BIN, "-z", prompt], cwd=vacia, capture_output=True, text=True,
+                               timeout=AGY_TIMEOUT_S + 600, stdin=subprocess.DEVNULL)
+            texto = (r.stdout or "").strip()
+            if not texto:
+                error = "Hermes no devolvió texto (código %d)" % r.returncode
+        except subprocess.TimeoutExpired:
+            error = "tiempo agotado"
+        except Exception as e:  # noqa: BLE001
+            error = "%s: %s" % (type(e).__name__, e)
+    if texto:
+        with open(ruta[:-5] + ".respuesta.txt", "w", encoding="utf-8") as f:
+            f.write(texto)
+    if not error:
+        propuestas = propuestas_de_texto(texto)
+        if not propuestas:
+            error = "sin el JSON de propuestas"
+    if not error:
+        filas, resumen = verificar_citas("\n".join(p["cuerpo"] for p in propuestas))
+        tabla = "\n".join("| %s | %s | %d/%d |" % (u, e, h, c) for u, e, h, c in filas)
+        propuestas.append({"titulo": "Verificación de fuentes y citas (MetaGenesis)",
+                           "cuerpo": ("%s.\n\n| URL | Estado | Citas halladas |\n|---|---|---|\n%s" % (resumen, tabla))[:8000]})
+        doc = {"formato": "starseed-imaginacion-agentes", "version": 1, "fuente": "agentes", "agente": trabajo.get("agente"),
+               "tarea": trabajo["tid"], "contexto": trabajo.get("contexto") or "", "modo": "libre",
+               "generado": time.strftime("%Y-%m-%dT%H:%M:%S"), "modelo": "hermes/web", "motor": "hermes",
+               "verificacion": resumen, "propuestas": propuestas}
+        destino = os.path.join(REPO, trabajo["salida"])
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        escribir(destino, doc)
+    trabajo.update({"estado": "fallo" if error else "informe", "error": error, "segundos": int(time.time() - t0),
+                    "propuestas": len(propuestas)})
+    trabajo.pop("prompt", None)
+    escribir(ruta, trabajo)
+    log("hermes", trabajo["tid"], trabajo["estado"], error or "%d propuesta(s)" % len(propuestas), "%ds" % trabajo["segundos"])
     return 0 if not error else 1
 
 
@@ -1410,16 +1554,14 @@ def pasada():
                             vuelo += 1
                         continue
                     if all(resultado(plan["id"], *d) for d in deps(plan, n, etapa, paso)):
-                        if web_espera(plan, etapa, paso):
-                            continue  # espera a la investigación web con citas literales (MAT1201C)
                         listas.append((plan, n, etapa, paso, b))
     preguntas, nuevas, a_agy = 0, [], 0
     for plan, n, etapa, paso, tid in listas:
         b = base_id(plan["id"], n, etapa, paso)
         ruta = ["enjambre"] if b in st.get("solo_enjambre", []) else ruta_paso(
             plan, n, etapa, paso, autor_de(plan, n, etapa, paso), st.get("notas_modelos"))
-        motor = next((r for r in ruta if motor_libre(r, vuelo_motor)), "enjambre")
-        if motor == "enjambre" and vuelo + len(nuevas) >= EN_VUELO:
+        motor = next((r for r in ruta if motor_libre(r, vuelo_motor)), None)
+        if motor is None or (motor == "enjambre" and vuelo + len(nuevas) >= EN_VUELO):
             continue
         clave_nb = str(n) if n else "%s:0" % plan["id"]
         if paso == "INV" and clave_nb not in st["nb"]:
@@ -1481,7 +1623,9 @@ def pasada():
                 with open(os.path.join(destino, "%s-%s.md" % (plan["id"].lower(), etapa)), "w", encoding="utf-8") as f:
                     f.write(md)
                 st["publicado"][clave] = {"enlace": r["enlace"], "ficha": r.get("ficha"), "t": time.time(), "maggabox": ok_mb}
-                st["avisos"].append({"n": n, "etapa": etapa, "enlace": r["enlace"], "estado": r.get("estado")})
+                if plan.get("avisar", True):
+                    st["avisos"].append({"n": n, "etapa": etapa, "enlace": r["enlace"], "estado": r.get("estado"),
+                                         "plan": plan["id"], "etiqueta": plan.get("etiqueta") or ""})
                 log("publicada", clave, r["enlace"], "maggabox", ok_mb)
 
                 # Preparar datos de FIN2 para VER y bocetos
@@ -1540,8 +1684,9 @@ def pasada():
     # 4. Una tarjeta en el chat, como mucho cada 2 h (o al terminar un caso)
     termina = any(a.get("estado") == "decides" for a in st["avisos"])
     if st["avisos"] and (time.time() - st["ultimo_aviso"] >= INTERVALO_AVISO_S or termina):
-        lineas = ["• %s · %s%s" % ("#%d" % a["n"] if a["n"] else "Pedido", a["etapa"],
-                                   " — <b>00–03 completo</b>" if a.get("estado") == "decides" else "") for a in st["avisos"][:10]]
+        lineas = ["• %s · %s%s%s" % ("#%d" % a["n"] if a["n"] else "Pedido", a["etapa"],
+                                     " (%s)" % a["etiqueta"] if a.get("etiqueta") else "",
+                                     " — <b>00–03 completo</b>" if a.get("estado") == "decides" else "") for a in st["avisos"][:10]]
         html = ("<b>🔄 MetaGenesis · dirección audiovisual</b>\n\nListo para tu revisión, en su carpeta y en la Maggabox:\n%s\n\n"
                 "Avance: <b>%d de %d pasos</b> (investigación, versiones, crítica y versión final por etapa).\n"
                 "Responde con el número: «#4 sí» · «#4 cambios: …»" % ("\n".join(lineas), hechos, total))

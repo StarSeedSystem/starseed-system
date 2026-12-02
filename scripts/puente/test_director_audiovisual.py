@@ -257,22 +257,24 @@ class Planes1201b(unittest.TestCase):
     """01-12 17:52: #3 aprobado → PAZ1201 (v3 de 00–03, 05, 06, 04); #14 identidad gráfica audiovisual → IDA1201."""
 
     def test_planes_fijos_y_orden_de_etapas(self):
-        self.assertEqual([p["id"] for p in D.PLANES_FIJOS], ["PAZ1201", "IDA1201", "PRD1201"])
-        self.assertEqual([D.clave_etapa(e) for e in D.etapas_del_plan(D.PLAN_PAZ1201, 3)],
-                         ["00", "01", "02", "03", "05", "06", "04", "ps"])
+        # 01-12 19:48: los próximos pasos de #3 (PAZ1202) van primero; la v3 de 00–03 (PAZ1201) al final y sin avisos.
+        self.assertEqual([p["id"] for p in D.PLANES_FIJOS], ["PAZ1202", "IDA1201", "PRD1201", "PAZ1201"])
+        self.assertEqual([D.clave_etapa(e) for e in D.etapas_del_plan(D.PLAN_PAZ1202, 3)], ["05", "06", "04", "07", "ps"])
+        self.assertEqual([D.clave_etapa(e) for e in D.etapas_del_plan(D.PLAN_PAZ1201, 3)], ["00", "01", "02", "03"])
+        self.assertFalse(D.PLAN_PAZ1201["avisar"])
         self.assertEqual(D.etapas_del_plan(D.PLAN_IDA1201, 14)[2], "02 Manual de identidad audiovisual")
-        self.assertNotIn("07 Higgsfield", D.etapas_del_plan(D.PLAN_PAZ1201, 3))
 
     def test_ids_del_paz_no_chocan_con_los_del_prd1201(self):
         self.assertEqual(D.base_id("PAZ1201", 3, "00 Ficha y plan", "INV"), "PAZ1201-03-00-INV")
         self.assertNotEqual(D.salida("PAZ1201", 3, "00 Ficha y plan", "FIN"), D.salida("PRD1201", 3, "00 Ficha y plan", "FIN"))
 
     def test_entregable_y_enfoque_por_plan(self):
-        self.assertIn("CITA LITERAL", D.entregable(3, "05 Referencias", "", D.PLAN_PAZ1201))
+        self.assertIn("CITA LITERAL", D.entregable(3, "05 Referencias", "", D.PLAN_PAZ1202))
+        self.assertIn("NO se genera nada", D.entregable(3, "07 Higgsfield", "", D.PLAN_PAZ1202))
         self.assertIn("MANUAL DE IDENTIDAD", D.entregable(14, "02 Manual de identidad audiovisual", "", D.PLAN_IDA1201))
         self.assertIn("PLAN DE EJECUCIÓN", D.entregable(3, "05 Referencias"))  # sin plan, el genérico de siempre
         with mock.patch.object(D, "resultado", return_value=None):
-            p = D.prompt(D.PLAN_PAZ1201, 3, "Una solución para la paz :)", "04 Bocetos Blender", "VAR", "", {})
+            p = D.prompt(D.PLAN_PAZ1202, 3, "Una solución para la paz :)", "04 Bocetos Blender", "VAR", "", {})
         self.assertIn("aprobó (01-12 17:52)", p)
         self.assertIn("guion bpy", p)
 
@@ -288,7 +290,7 @@ class Planes1201b(unittest.TestCase):
         self.assertIn("Recomendaciones aprobadas", p)
 
     def test_espera_a_la_web_solo_en_el_inv_marcado_y_con_caducidad(self):
-        plan = dict(D.PLAN_PAZ1201, web_hasta=1000)
+        plan = dict(D.PLAN_PAZ1202, web_hasta=1000)
         with mock.patch.object(D, "WEB_DISPONIBLE", False):
             self.assertTrue(D.web_espera(plan, "05 Referencias", "INV", ahora=999))
             self.assertFalse(D.web_espera(plan, "05 Referencias", "VAR", ahora=999))
@@ -298,8 +300,8 @@ class Planes1201b(unittest.TestCase):
             self.assertFalse(D.web_espera(plan, "05 Referencias", "INV", ahora=999))
 
     def test_prioridad_por_plan_y_sin_higgsfield_en_04(self):
-        t = D.tarea(D.PLAN_PAZ1201, 3, "Paz", "04 Bocetos Blender", "FIN", "", "PAZ1201-03-04-FIN")
-        self.assertEqual(t["prioridad"], 98)
+        t = D.tarea(D.PLAN_PAZ1202, 3, "Paz", "04 Bocetos Blender", "FIN", "", "PAZ1202-03-04-FIN")
+        self.assertEqual(t["prioridad"], 99)
         self.assertIn("Sin Higgsfield", t["prompt"])
         self.assertLessEqual(len(t["prompt"]), D.LIMITE_PROMPT + 200)
 
@@ -310,9 +312,9 @@ class Atasco1201(unittest.TestCase):
     def test_sustituida_es_terminal(self):
         self.assertIn("sustituida", D.TERMINALES)
 
-    def test_en_curso_sin_cola_viva_se_pierde_a_las_3_h(self):
-        self.assertTrue(D.es_perdida("en_curso", False, 4 * 3600))
-        self.assertFalse(D.es_perdida("en_curso", False, 3600))
+    def test_en_curso_sin_cola_viva_se_pierde_a_los_45_min(self):
+        self.assertTrue(D.es_perdida("en_curso", False, 50 * 60))
+        self.assertFalse(D.es_perdida("en_curso", False, 30 * 60))
         self.assertFalse(D.es_perdida("en_curso", True, 40 * 3600))
         self.assertTrue(D.es_perdida(None, False, 3600))
         self.assertFalse(D.es_perdida(None, False, 600))
@@ -413,3 +415,63 @@ class Lector1201g(unittest.TestCase):
         ps = D.propuestas_de_texto(md)
         self.assertEqual([p["titulo"] for p in ps], ["Versión sobria · Raíz", "Versión expresiva · Luz", "Versión experimental · Red"])
         self.assertEqual(D.propuestas_de_texto("corto y sin json"), [])
+
+
+class ProximosPasos1201c(unittest.TestCase):
+    """01-12 19:48: «me están enviando mensajes de los mismos pasos ya aprobados, no de los próximos (04, 05, 06 y 07)»."""
+
+    def test_05_y_06_arrancan_ya_y_04_espera_a_06(self):
+        P = D.PLAN_PAZ1202
+        self.assertEqual(D.deps(P, 3, "05 Referencias", "INV"), [])
+        self.assertEqual(D.deps(P, 3, "06 Assets (texturas, HDRI, audio, tipografías)", "INV"), [])
+        self.assertEqual(D.deps(P, 3, "04 Bocetos Blender", "INV"), [(3, "06 Assets (texturas, HDRI, audio, tipografías)", "FIN")])
+        self.assertEqual(D.deps(P, 3, "07 Higgsfield", "INV"), [(3, "04 Bocetos Blender", "FIN")])
+
+    def test_parte_de_lo_aprobado_y_de_lo_producido(self):
+        def falso(pid, n, etapa, paso):
+            if pid == "PRD1201" and etapa[:2] in ("01", "02", "03"):
+                return {"propuestas": [{"titulo": "x", "cuerpo": "APROBADO-%s" % etapa[:2]}]}
+            if pid == "PAZ1202" and etapa[:2] == "05" and paso == "FIN":
+                return {"propuestas": [{"titulo": "x", "cuerpo": "REFERENCIAS-NUEVAS"}]}
+            return None
+        with mock.patch.object(D, "resultado", side_effect=falso):
+            p5 = D.prompt(D.PLAN_PAZ1202, 3, "Paz", "05 Referencias", "INV", "", {})
+            p7 = D.prompt(D.PLAN_PAZ1202, 3, "Paz", "07 Higgsfield", "VAR", "", {})
+        self.assertIn("APROBADO-01", p5)
+        self.assertIn("aprobado en PRD1201", p5)
+        self.assertIn("REFERENCIAS-NUEVAS", p7)
+        self.assertIn("NO se genera nada", p7)
+
+    def test_la_investigacion_con_citas_va_a_hermes_y_espera_si_no_hay_hueco(self):
+        P = dict(D.PLAN_PAZ1202, web_hasta=10 ** 12)
+        self.assertEqual(D.ruta_paso(P, 3, "05 Referencias", "INV"), ["hermes:web"])
+        self.assertEqual(D.ruta_paso(dict(P, web_hasta=0), 3, "05 Referencias", "INV")[0], "hermes:web")
+        self.assertEqual(D.ruta_paso(P, 3, "06 Assets (texturas, HDRI, audio, tipografías)", "INV")[0], "agy:gemini-4-neon-high")
+        with mock.patch.object(D.os.path, "exists", return_value=True):
+            self.assertFalse(D.motor_libre("hermes:web", {"hermes": D.HERMES_MAX}))
+            self.assertTrue(D.motor_libre("hermes:web", {}))
+
+    def test_verificacion_de_citas(self):
+        texto = ('- «El nuevo plan incluye 46 actuaciones y más de 3,5 millones de euros» — Ajuntament, 2026 '
+                 'https://ejemplo.org/plan\n- Dato inventado «esta frase no existe en ninguna parte del mundo real» '
+                 'https://ejemplo.org/otra')
+        paginas = {"https://ejemplo.org/plan": (200, "<p>El nuevo plan incluye 46 actuaciones y más de 3,5 millones de euros.</p>"),
+                   "https://ejemplo.org/otra": (200, "<p>nada</p>")}
+        filas, resumen = D.verificar_citas(texto, bajar=lambda u: paginas[u])
+        self.assertEqual(filas[0][1], "verificada")
+        self.assertEqual(filas[1][1], "url viva, cita por verificar")
+        self.assertIn("1 de 2", resumen)
+
+    def test_trabajador_hermes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = os.path.join(tmp, "t.json")
+            D.escribir(ruta, {"tid": "PAZ1202-03-05-INV", "motor": "hermes", "modelo": "web", "estado": "en_curso", "t": 0,
+                              "salida": "starseed_memory_root/imaginacion/agentes/paz1202-03-05-inv.json", "prompt": "P"})
+            r = mock.Mock(returncode=0, stdout='{"propuestas":[{"titulo":"Hallazgos","cuerpo":"«una cita bastante larga para verificar aquí» https://x.org/a"}]}')
+            with mock.patch.object(D, "REPO", tmp), mock.patch.object(D, "log"), \
+                    mock.patch.object(D.subprocess, "run", return_value=r), \
+                    mock.patch.object(D, "verificar_citas", return_value=([("https://x.org/a", "verificada", 1, 1)], "1 de 1 fuentes verificadas")):
+                self.assertEqual(D.trabajo_agy(ruta), 0)
+            doc = D.leer(os.path.join(tmp, "starseed_memory_root/imaginacion/agentes/paz1202-03-05-inv.json"), {})
+            self.assertEqual(doc["modelo"], "hermes/web")
+            self.assertEqual(doc["propuestas"][-1]["titulo"], "Verificación de fuentes y citas (MetaGenesis)")
