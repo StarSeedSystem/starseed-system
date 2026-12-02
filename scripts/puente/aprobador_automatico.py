@@ -5,8 +5,10 @@
 La decisión vive en `aprobador_logica.py` (puro, con sus pruebas); aquí solo se REÚNEN los
 datos de cada rama y se APLICA lo decidido por los caminos que ya existen:
 
-  · rama viva (`esperando_aprobacion`, el orquestador la espera) → orden `aprobar`/`rechazar`
-    en `olas/control-<cola>.json`, la misma que escribe Genesis o `starseed-puente`;
+  · rama viva (`esperando_aprobacion`, el orquestador la espera) → orden `aprobar`/`revisar`
+    en `olas/control-<cola>.json`. Si se rechaza, va a `revisar` (espera revisión humana)
+    y se encola seguimiento para un director de otra familia (Antigravity);
+    solo se rechaza definitivamente si ese director confirma o tras 2 revisiones fallidas;
   · rama suelta (`pendiente_aprobacion`, el orquestador ya no la espera) → aprobar = traerla a
     main con el cerrojo `integrar` y las mismas puertas que `traer_nube.py` (tsc + pruebas
     relacionadas; si no pasan, `reset --keep` y no se toca nada); rechazar = corrección
@@ -38,7 +40,7 @@ import aprobador_logica as L  # noqa: E402
 RAIZ = os.environ.get("STARSEED_ROOT") or os.path.dirname(os.path.dirname(DIRECTORIO))
 OLAS = os.path.join(RAIZ, "starseed_memory_root", "olas")
 ESTADO = os.path.join(RAIZ, "starseed_memory_root", "mando", "aprobador-automatico.json")
-CERRADOS = ("commit", "hecho", "sustituida", "rechazada", "descartada")
+CERRADOS = ("commit", "hecho", "sustituida", "rechazada", "descartada", "revisar")
 
 
 def _git(args, timeout=60):
@@ -428,7 +430,7 @@ def aplicar(decs):
         c = d["contexto"]
         if accion in ("nada", "esperar"):
             continue
-        if viva and accion in ("liberar", "rechazar", "aprobar", "aprobar_con_seguimiento"):
+        if viva and accion in ("liberar", "rechazar", "aprobar", "aprobar_con_seguimiento", "revisar"):
             if tid in ordenadas:
                 continue
             ordenadas[tid] = time.time()
@@ -447,11 +449,24 @@ def aplicar(decs):
                 frases.append("suelto el trabajador de %s: %s" % (tid, d["motivo"]))
             continue
         if accion == "rechazar":
-            ok = _orden(tid, "rechazar") if viva else True
-            if not viva:
+            if viva:
+                ok = _orden(tid, "revisar")
+                if ok:
+                    nota = "rechazada: %s; rama ola/%s conservada" % (d["motivo"][:300], c["_rama"]["rama"][4:])
+                    _corregir(tid, {"estado": "revisar", "nota": nota})
+                    if c.get("_tarea"):
+                        seg = L.tarea_seguimiento(tid, c["_tarea"], c["_rama"]["sha"], d.get("motivo", ""))
+                        _encolar_seguimiento(seg)
+                        frases.append("rechazo %s → revisión: %s (objeción sale como %s)" % (tid, d["motivo"][:100], seg["id"]))
+                    else:
+                        frases.append("rechazo %s → revisión: %s" % (tid, d["motivo"][:100]))
+                else:
+                    frases.append("rechazo %s (sin cola viva: quedo anotado) — %s" % (tid, d["motivo"][:100]))
+            else:
+                ok = True
                 _corregir(tid, {"estado": "rechazada", "nota": "aprobador: %s (rama %s conservada)"
                                 % (d["motivo"][:300], c["_rama"]["rama"])})
-            frases.append("rechazo %s%s — %s" % (tid, "" if ok else " (sin cola viva: queda anotado)", d["motivo"]))
+                frases.append("rechazo %s — %s" % (tid, d["motivo"]))
             continue
         if accion in ("aprobar", "aprobar_con_seguimiento"):
             if viva:

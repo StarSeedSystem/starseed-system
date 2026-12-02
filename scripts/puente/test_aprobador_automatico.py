@@ -90,6 +90,43 @@ class Aplicar(unittest.TestCase):
         with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
             self.assertEqual(json.load(f)["R1c"]["estado"], "rechazada")
 
+    def test_rama_viva_que_el_aprobador_quiere_rechazar_va_a_revisar(self):
+        """Una rama VIVA (esperando_aprobacion) que el aprobador quiere rechazar debe ir a 'revisar'
+        con la rama conservada, y se encola un seguimiento para un director de otra familia (Antigravity).
+        Solo se rechaza si ese director confirma o tras 2 revisiones fallidas."""
+        d = decision("RV1", "rechazar", estado="esperando_aprobacion", motivo="Jev veta integrarla")
+        frases = A.aplicar([d])
+        control = self._control()
+        self.assertEqual(control["RV1"]["accion"], "revisar")
+        self.assertEqual(control["RV1"]["quien"], "aprobador")
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertEqual(corr["RV1"]["estado"], "revisar")
+        self.assertIn("conservada", corr["RV1"]["nota"])
+        with open(os.path.join(A.OLAS, "cola-seguimientos.json"), encoding="utf-8") as f:
+            seg = json.load(f)
+        seg_ids = [t["id"] for t in seg if isinstance(t, dict)]
+        self.assertIn("RV1obj", seg_ids)
+
+    def test_rama_suelta_rechazada_sale_sin_nota_de_aprobador_automatico(self):
+        """Una rama SUelta (pendiente_aprobacion) que recibe 'rechazar' queda rechazada
+        con la nota del aprobador, sin sugerir que fue automático sin revisión humana."""
+        A.aplicar([decision("R2c", "rechazar", estado="pendiente_aprobacion", motivo="Jev veta integrarla")])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertEqual(corr["R2c"]["estado"], "rechazada")
+        self.assertNotIn("automáticamente", corr["R2c"]["nota"].lower())
+
+    def test_rechazar_connota_explica_por_que_sin_automaticidad(self):
+        """La nota de rechazo explica claramente por qué, en lenguaje llano, sin sugiere
+        que fue un aprobador automático que la rechazó sin revisión humana."""
+        d = decision("RV2", "rechazar", estado="esperando_aprobacion", motivo="Jev veta a un 0.85")
+        frases = A.aplicar([d])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertNotIn("automáticamente", corr["RV2"]["nota"].lower())
+        self.assertIn("Jev veta", corr["RV2"]["nota"])
+
     def test_avanzar_main_usa_ff_seguro_cuando_esta_disponible(self):
         import ff_seguro
         with mock.patch.object(ff_seguro, "avanzar_ff", return_value=(0, "ok")) as m:
