@@ -78,12 +78,16 @@ export function crearCapaAlcance(L: LeafletNS, map: any, id: string, zIndex: num
   canvas.setAttribute("aria-hidden", "true");
   canvas.style.position = "absolute";
   canvas.style.pointerEvents = "none";
+
+  const estaOculta = () => typeof document !== "undefined" && document.hidden === true;
+
   let campos: readonly Campo[] = [];
   let raf = 0;
 
   const dibujar = () => {
     raf = 0;
     try {
+      if (estaOculta()) return;
       const size = map.getSize();
       const dpr = window.devicePixelRatio || 1;
       L.DomUtil.setPosition(canvas, map.containerPointToLayerPoint([0, 0]));
@@ -104,8 +108,11 @@ export function crearCapaAlcance(L: LeafletNS, map: any, id: string, zIndex: num
       }
     } catch { /* el mapa se está destruyendo */ }
   };
-  const pedir = () => { if (!raf) raf = requestAnimationFrame(dibujar); };
+  const pedir = () => { if (!raf && !estaOculta()) raf = requestAnimationFrame(dibujar); };
+  const alCambiarVisibilidad = () => { if (!estaOculta()) pedir(); };
+
   map.on("move zoom moveend zoomend resize viewreset", pedir);
+  if (typeof document !== "undefined") document.addEventListener("visibilitychange", alCambiarVisibilidad);
   pedir();
 
   return {
@@ -113,6 +120,7 @@ export function crearCapaAlcance(L: LeafletNS, map: any, id: string, zIndex: num
     opacidad: (o) => { canvas.style.opacity = String(o); },
     quitar: () => {
       map.off("move zoom moveend zoomend resize viewreset", pedir);
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", alCambiarVisibilidad);
       if (raf) cancelAnimationFrame(raf);
       try { canvas.remove(); pane.remove(); } catch { /* */ }
     },

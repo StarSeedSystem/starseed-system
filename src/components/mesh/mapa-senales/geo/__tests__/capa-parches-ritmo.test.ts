@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { crearCapaParches } from "../geo/capa-parches";
 import type { LeafletNS } from "@/lib/map/leaflet-loader";
+import { crearCapaParches } from "../capa-parches";
 
 type Oyente = () => void;
 
@@ -17,7 +17,7 @@ function montar(oculta: boolean) {
   vi.stubGlobal("window", { devicePixelRatio: 1 });
   vi.stubGlobal("requestAnimationFrame", raf);
   vi.stubGlobal("cancelAnimationFrame", vi.fn());
-  const canvas = { setAttribute: vi.fn(), style: {}, remove: vi.fn(), getContext: () => null, width: 0, height: 0 };
+  const canvas = { setAttribute: vi.fn(), style: {}, remove: vi.fn(), getContext: () => ({ clearRect: vi.fn() }), width: 0, height: 0 };
   const pane = { style: {}, remove: vi.fn() };
   const manejadores: Oyente[] = [];
   const map = {
