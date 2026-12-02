@@ -12,7 +12,8 @@ Una sola función, `entorno_sin_red(base)`, devuelve un entorno con:
 - `GH_CONFIG_DIR` apuntando a una carpeta vacía recién creada;
 - un `PATH` que empieza por una carpeta con un `gh` falso que sale con error y la frase
   «gh bloqueado: las pruebas no tocan GitHub»;
-- un `git` falso que bloquea `push` (los demás subcomandos pasan al git real);
+- un `git` falso que bloquea `push` (los demás subcomandos pasan al git real); su frase nombra el
+  freno `nopush` (0711) para que la prueba del entorno sin push vea el mismo testigo;
 - `GIT_TERMINAL_PROMPT=0`.
 
 `es_orden_de_pruebas(orden)` dice si una orden es una corrida de pruebas (para no envolver
@@ -23,7 +24,7 @@ import sys
 import tempfile
 
 FRASE_BLOQUEO = "gh bloqueado: las pruebas no tocan GitHub"
-FRASE_GIT_PUSH = "git push bloqueado: las pruebas no tocan remotos"
+FRASE_GIT_PUSH = "git push bloqueado (nopush): las pruebas no tocan remotos"
 PREFIJO_BIN = "bin-falso-pruebas-"
 PREFIJO_GH_CONFIG = "gh-config-pruebas-"
 VAR_EN_PRUEBAS = "STARSEED_EN_PRUEBAS"
