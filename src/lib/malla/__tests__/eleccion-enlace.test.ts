@@ -7,10 +7,14 @@ import {
   crearSelectorPonderado,
   elegirEnlaces,
   enlacesParaReparto,
+  tipoEleccionEnlace,
   LORA_MAX_BYTES,
   planReparto,
   rangoEnlace,
+  mejorCarrilPara,
+  type Eleccion,
   type EnlaceDisponible,
+  type FuncionControl,
 } from "@/lib/malla/eleccion-enlace";
 
 function enlace(p: Partial<EnlaceDisponible> & Pick<EnlaceDisponible, "id" | "tipo">): EnlaceDisponible {

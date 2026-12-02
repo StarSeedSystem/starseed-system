@@ -84,6 +84,8 @@ export interface EnlaceDisponible {
   ruta?: ClaseRuta | null;
   rttMs?: number | null;
   capacidadKbps?: number | null;
+  /** Pérdida de paquetes medida (0..1, fracción). Sin medida: null. */
+  perdidas?: number | null;
   /** Tamaño máximo de un envío por este enlace (bytes). */
   maxBytes?: number;
   admite: Record<ClaseEnvio, boolean>;
@@ -356,4 +358,57 @@ export function crearSelectorPonderado(pesos: Array<{ id: string; peso: number }
       return mejor.id;
     },
   };
+}
+
+/**
+ * Función de una sesión de control para la que se elige el mejor carril.
+ */
+export type FuncionControl = "ordenes" | "entrada" | "video" | "telemetria";
+
+/** Los tipos de enlace que son vínculo directo P2P (sin router, TURN, relé ni servidor intermedio). */
+const TIPOS_DIRECTO: TipoEnlace[] = ["local", "nativo", "ble"];
+
+function esDirecto(e: EnlaceDisponible): boolean {
+  if (TIPOS_DIRECTO.includes(e.tipo)) return true;
+  if ((e.tipo === "cuenta" || e.tipo === "par") && e.ruta === "misma-red-local") return true;
+  return false;
+}
+
+function rttOAlto(e: EnlaceDisponible): number {
+  const r = e.rttMs;
+  return typeof r === "number" && Number.isFinite(r) ? r : 1e6;
+}
+
+function capOAlto(e: EnlaceDisponible): number {
+  const c = e.capacidadKbps;
+  return typeof c === "number" && Number.isFinite(c) && c > 0 ? c : 0;
+}
+
+function perdidos(e: EnlaceDisponible): number {
+  const p = e.perdidas;
+  return typeof p === "number" && Number.isFinite(p) ? p : 1;
+}
+
+/**
+ * De los enlaces ya ordenados por `elegirEnlaces`, el mejor para una función del control:
+ * - `ordenes` / `entrada`: el directo de menor latencia (luego menor pérdida, luego mayor capacidad).
+ * - `video`: el directo de mayor capacidad (luego menor pérdida, luego menor latencia).
+ * - `telemetria`: el primer directo disponible (flexible).
+ * Devuelve null si no hay ningún directo apto: el llamador decide si usa el router o espera.
+ */
+export function mejorCarrilPara(
+  eleccion: Eleccion,
+  funcion: FuncionControl,
+): EnlaceElegido | null {
+  const directos = eleccion.elegidos.filter((x) => esDirecto(x.enlace));
+  if (!directos.length) return null;
+  if (funcion === "telemetria") return directos[0];
+  if (funcion === "video") {
+    return [...directos].sort(
+      (a, b) => capOAlto(b.enlace) - capOAlto(a.enlace) || perdidos(a.enlace) - perdidos(b.enlace) || rttOAlto(a.enlace) - rttOAlto(b.enlace),
+    )[0];
+  }
+  return [...directos].sort(
+    (a, b) => rttOAlto(a.enlace) - rttOAlto(b.enlace) || perdidos(a.enlace) - perdidos(b.enlace) || capOAlto(b.enlace) - capOAlto(a.enlace),
+  )[0];
 }
