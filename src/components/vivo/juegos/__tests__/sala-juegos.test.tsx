@@ -80,6 +80,7 @@ function textoContienePalabra(texto: string | null, palabra: string): boolean {
     }
     return false;
 }
+}
 
 /** ¿El texto contiene el trozo tal cual, pegado a lo que sea? Para fugas sin separador («Beto»+palabra). */
 function textoContienePegado(texto: string | null, trozo: string): boolean {
