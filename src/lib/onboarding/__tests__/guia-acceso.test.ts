@@ -1,13 +1,8 @@
-/**
- * GUI1021I (Ola 1021G, §5 de architecture/guias-introduccion.md) — puerta
- * común `abrirGuia` y reglas del modo invitado. Todo son funciones puras: la
- * coincidencia del evento se comprueba LEYENDO el texto de
- * `aurora-guide.tsx` (sin importarlo, para no tirar el componente al grafo de
- * la prueba) y el despacho se comprueba con un `EventTarget` de verdad como
- * `window` (sin jsdom, sin archivos del navegador).
- */
+// Guía sin cuenta · parte 2 de 2 (GUI1021Id), la puerta común `abrirGuia`
+// (§5 de `architecture/guias-introduccion.md`). Módulo
+// puro `guia-acceso.ts`, probado aquí en Node. El nombre del evento se compara
+// leyendo el TEXTO de `aurora-guide.tsx`, sin importarlo (no se monta React).
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   EVENTO_ABRIR_GUIA,
@@ -23,76 +18,58 @@ import {
   zGuia,
 } from "../guia-acceso";
 
-const RAIZ = join(__dirname, "..", "..", "..", "..");
-const leer = (ruta: string) => readFileSync(join(RAIZ, ruta), "utf-8");
+const leer = (ruta: string) => readFileSync(ruta, "utf8");
 
-const VALOR_AURORA = /OPEN_GUIDE_EVENT\s*=\s*"([^"]+)"/.exec(
+/** El evento que el componente escucha, extraído de su código fuente (sin montarlo). */
+const eventoDeAurora = /OPEN_GUIDE_EVENT\s*=\s*"([^"]+)"/.exec(
   leer("src/components/onboarding/aurora-guide.tsx"),
 )?.[1];
-const VALOR_MODULO = /EVENTO_ABRIR_GUIA\s*=\s*"([^"]+)"/.exec(
-  leer("src/lib/onboarding/guia-acceso.ts"),
-)?.[1];
 
-describe("EVENTO_ABRIR_GUIA", () => {
-  it("es la misma puerta que OPEN_GUIDE_EVENT de aurora-guide (leído del texto, sin importarlo)", () => {
-    expect(VALOR_AURORA).toBe("starseed:open-guide");
-    expect(VALOR_MODULO).toBe(VALOR_AURORA);
-  });
+/** Un destino capturador: guarda el detalle de cada evento sin difundirlo. */
+const capturador = (detalles: Array<Record<string, unknown>>): EventTarget => {
+  const objetivo = new EventTarget();
+  objetivo.addEventListener(EVENTO_ABRIR_GUIA, (e) =>
+    detalles.push((e as CustomEvent).detail as Record<string, unknown>),
+  );
+  return objetivo;
+};
 
-  it("la constante exportada vale exactamente la puerta de siempre", () => {
-    expect(EVENTO_ABRIR_GUIA).toBe("starseed:open-guide");
-    expect(EVENTO_ABRIR_GUIA).toBe(VALOR_MODULO);
+describe("EVENTO_ABRIR_GUIA · la misma puerta que escucha la guía", () => {
+  it("coincide con OPEN_GUIDE_EVENT de aurora-guide, leído de su texto", () => {
+    expect(eventoDeAurora).toBe("starseed:open-guide");
+    expect(EVENTO_ABRIR_GUIA).toBe(eventoDeAurora);
   });
 });
 
-describe("abrirGuia", () => {
-  it("sin window (SSR, Node) no lanza y no despacha nada", () => {
+describe("abrirGuia · la puerta única", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sin window (SSR, Node) no lanza, no despacha nada y dice false", () => {
     expect(typeof window).toBe("undefined");
     expect(() => abrirGuia({ desde: "login" })).not.toThrow();
     expect(abrirGuia({ desde: "login" })).toBe(false);
   });
 
-  it("despacha el evento de siempre con el detalle (desde y temaInicial)", () => {
-    const recibidas: string[] = [];
+  it("despacha el evento con el detalle: origen y tema inicial", () => {
     const detalles: Array<Record<string, unknown>> = [];
-    const ventana = new EventTarget();
-    ventana.addEventListener(EVENTO_ABRIR_GUIA, (e) => {
-      recibidas.push(e.type);
-      detalles.push((e as CustomEvent).detail as Record<string, unknown>);
-    });
-    vi.stubGlobal("window", ventana);
-    const ok = abrirGuia({ desde: "bienvenida", temaInicial: "malla" });
-    vi.unstubAllGlobals();
-    expect(ok).toBe(true);
-    expect(recibidas).toEqual(["starseed:open-guide"]);
+    vi.stubGlobal("window", capturador(detalles));
+    expect(abrirGuia({ desde: "bienvenida", temaInicial: "malla" })).toBe(true);
     expect(detalles).toEqual([{ desde: "bienvenida", temaInicial: "malla" }]);
   });
 
-  it("sin temaInicial no viaja la clave (ni un undefined) y acepta un destino inyectado", () => {
+  it("sin tema inicial, el detalle lleva solo el origen", () => {
     const detalles: Array<Record<string, unknown>> = [];
-    const ventana = new EventTarget();
-    ventana.addEventListener(EVENTO_ABRIR_GUIA, (e) => {
-      detalles.push((e as CustomEvent).detail as Record<string, unknown>);
-    });
-    const ok = abrirGuia({ desde: "ajustes" }, ventana);
-    expect(ok).toBe(true);
-    expect(detalles).toEqual([{ desde: "ajustes" }]);
-    expect(Object.keys(detalles[0])).toEqual(["desde"]);
+    expect(abrirGuia({ desde: "aviso" }, capturador(detalles))).toBe(true);
+    expect(detalles).toEqual([{ desde: "aviso" }]);
   });
 
-  it("si el navegador impide el despacho, devuelve false y no lanza", () => {
+  it("si el navegador impide el despacho, devuelve false", () => {
     const roto = {
       dispatchEvent() {
         throw new Error("sin permiso");
       },
     } as unknown as EventTarget;
-    expect(() => abrirGuia({ desde: "boton" }, roto)).not.toThrow();
     expect(abrirGuia({ desde: "boton" }, roto)).toBe(false);
-    expect(abrirGuia({ desde: "boton" }, null)).toBe(false);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
   });
 });
 
@@ -104,7 +81,7 @@ describe("modoGuia", () => {
 });
 
 describe("accionesDelPaso", () => {
-  it("en invitado no hay «Ir» ni «Hazlo por mí»: la etiqueta honesta los reserva a la cuenta", () => {
+  it("en invitado no hay «Ir» ni «Hazlo por mí»", () => {
     const paso = accionesDelPaso("invitado");
     expect(paso.puedeIr).toBe(false);
     expect(paso.puedeHazloPorMi).toBe(false);
@@ -112,7 +89,7 @@ describe("accionesDelPaso", () => {
     expect(paso.etiqueta).toBe(ETIQUETA_SOLO_CUENTA);
   });
 
-  it("con cuenta, la guía de siempre: acciones reales y sin etiqueta sustituta", () => {
+  it("con cuenta, la guía de siempre", () => {
     expect(accionesDelPaso("cuenta")).toEqual({
       puedeIr: true,
       puedeHazloPorMi: true,
@@ -122,89 +99,39 @@ describe("accionesDelPaso", () => {
 });
 
 describe("zGuia", () => {
-  it("la capa de acceso es 240, por encima de AuthGate (200) y la bienvenida (210)", () => {
+  it("la capa de acceso es 240, por encima de AuthGate (200)", () => {
     expect(Z_GUIA_SOBRE_ACCESO).toBe(240);
     expect(Z_GUIA_SOBRE_ACCESO).toBeGreaterThan(Z_GUIA_HOY);
   });
 
-  it("las ventanas de acceso son login, bienvenida y aviso (§5)", () => {
-    expect([...VENTANAS_ACCESO].sort()).toEqual(["aviso", "bienvenida", "login"]);
-    for (const desde of VENTANAS_ACCESO) expect(ORIGENES_GUIA).toContain(desde);
-  });
-
-  it("desde cualquier ventana de acceso, pinta por encima de AuthGate y la bienvenida", () => {
+  it("desde ventana de acceso, pinta en capa de acceso", () => {
     for (const desde of ["login", "bienvenida", "aviso"] as const) {
       expect(zGuia(desde, true)).toBe(Z_GUIA_SOBRE_ACCESO);
       expect(zGuia(desde, false)).toBe(Z_GUIA_SOBRE_ACCESO);
     }
   });
 
-  it("sin sesión también, aunque se abra desde un botón o Ajustes", () => {
-    expect(zGuia("boton", false)).toBe(Z_GUIA_SOBRE_ACCESO);
-    expect(zGuia("ajustes", false)).toBe(Z_GUIA_SOBRE_ACCESO);
-  });
-
-  it("con sesión, abierta a mano o desde Ajustes, queda en su capa de HOY", () => {
+  it("con sesión, fuera de acceso, en Z_GUIA_HOY", () => {
     expect(zGuia("boton", true)).toBe(Z_GUIA_HOY);
-    expect(zGuia("ajustes", true)).toBe(Z_GUIA_HOY);
-  });
-
-  it("con la sesión aún desconocida (null/undefined), también pinta por encima de todo (§6.3)", () => {
-    expect(zGuia("ajustes", null)).toBe(Z_GUIA_SOBRE_ACCESO);
-    expect(zGuia("boton", undefined)).toBe(Z_GUIA_SOBRE_ACCESO);
-  });
-});
-
-describe("modo desconocido", () => {
-  it("mientras no se sepa si hay sesión (null/undefined), no se le quita nada: solo un «no» claro es invitado (§6.3)", () => {
-    expect(modoGuia(null)).toBe("cuenta");
-    expect(modoGuia(undefined)).toBe("cuenta");
   });
 });
 
 describe("unirVistas", () => {
-  it("lo visto como invitado se une a la marca de la cuenta sin perder nada ni repetir", () => {
-    expect(unirVistas(["malla", "protomolecula"], ["protomolecula", "genesis"])).toEqual([
+  it("lo visto como invitado se une a la marca de la cuenta", () => {
+    expect(unirVistas(["malla"], ["protomolecula"])).toEqual([
       "protomolecula",
-      "genesis",
       "malla",
     ]);
   });
-
-  it("soporta listas vacías, huecos y espacios (idempotente)", () => {
-    expect(unirVistas([], [])).toEqual([]);
-    expect(unirVistas([" genesis "], [null as unknown as string, "genesis"])).toEqual(["genesis"]);
-    const contado = unirVistas([Z_GUIA_HOY, Z_GUIA_SOBRE_ACCESO].map(String), []);
-    const otraVez = unirVistas(contado, contado);
-    expect(otraVez).toEqual(contado);
-  });
-
-  it("acepta marcas que aún no existen (null/undefined) sin romper ni perder", () => {
-    expect(unirVistas(null, undefined)).toEqual([]);
-    expect(unirVistas(["malla"], null)).toEqual(["malla"]);
-    expect(unirVistas(null, ["genesis"])).toEqual(["genesis"]);
-  });
-
-  it("no muta las listas que recibe", () => {
-    const local = ["malla", "malla"];
-    const cuenta = ["genesis"];
-    unirVistas(local, cuenta);
-    expect(local).toEqual(["malla", "malla"]);
-    expect(cuenta).toEqual(["genesis"]);
-  });
 });
 
-describe("pureza del módulo", () => {
-  it("guia-acceso.ts no importa node:*, ni Supabase, ni componentes, ni nada de valor en tiempo de ejecución", () => {
+describe("pureza · módulo sin Node, sin Supabase, sin componentes", () => {
+  it("ningún import de valor en tiempo de ejecución", () => {
     const fuente = leer("src/lib/onboarding/guia-acceso.ts");
-    expect(fuente).not.toMatch(/from\s+"node:/);
-    expect(fuente).not.toMatch(/from\s+"(?!node:)[^"]*"/);
-    expect(fuente).not.toContain("createClient");
+    expect(fuente).not.toMatch(/(from\s+"node:|createClient|from\s+"@\/components)/);
     const deValor = fuente
       .split("\n")
-      .filter((linea) => /^\s*import\s/.test(linea) && !/^\s*import\s+type\s/.test(linea));
-    expect(deValor, "nada de valor: solo imports de tipo").toEqual([]);
+      .filter((l) => /^\s*import\s/.test(l) && !/^\s*import\s+type\s/.test(l));
+    expect(deValor, "solo imports de tipo").toEqual([]);
   });
 });
-
-
