@@ -2159,6 +2159,8 @@ CUPOS_RPM = {
     "xkiro": 25,
     "llm7": 8,
     "freetheai": 8,
+    "antigravity": 10,
+    "codex": 5,
 }
 # (2026-09-14) Cuántos modelos llega a PROBAR una tarea antes de rendirse.
 # Estaba clavado en 2. Con 6 proveedores vivos y ~15 escritores en la rotación, una
@@ -3975,6 +3977,62 @@ def llamar_llm(
             # modelos, clave por Discord (/signup + /checkin diario), 10-35 req/min, 250/día.
             key = key or ENV.get("FREETHEAI_API_KEY")
             url = "https://api.freetheai.xyz/v1/chat/completions"
+        elif proveedor == "antigravity":
+            # Antigravity (agy): usa la CLI `agy` con --output-format json y mode plan.
+            # El texto está en el campo "response". No necesita clave API (sesión de Google).
+            if _escritor_agy is None or not _escritor_agy.agy_disponible():
+                raise RuntimeError("antigravity no disponible: agy no instalado o sin sesión de Google")
+            modelo_agy = _escritor_agy.modelo_agy_sin_prefijo(modelo)
+            with tempfile.TemporaryDirectory() as tmpdir:
+                cmd = _escritor_agy.orden_agy(modelo_agy, tmpdir, prompt, timeout)
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, cwd=tmpdir)
+                if proc.returncode != 0:
+                    salida_err = (proc.stdout or "") + (proc.stderr or "")
+                    bajo = salida_err.lower()
+                    if any(p in bajo for p in _escritor_agy.PISTAS_CUOTA):
+                        return "", True, "cuota"
+                    if any(p in bajo for p in _escritor_agy.PISTAS_TIEMPO):
+                        return "", False, ""
+                    raise RuntimeError("agy falló: " + salida_err[:200])
+                try:
+                    datos = json.loads(proc.stdout or "{}")
+                except json.JSONDecodeError:
+                    raise RuntimeError("agy no devolvió JSON válido")
+                parseado = _escritor_agy.leer_salida_agy(proc.stdout, proc.returncode)
+                if parseado.get("error"):
+                    if _escritor_agy.es_error_cuota(parseado["error"]):
+                        return "", True, "cuota"
+                    raise RuntimeError("agy error: " + parseado["error"])
+                return parseado["texto"], False, ""
+        elif proveedor == "codex":
+            # Codex CLI: usa `codex exec -s read-only --ephemeral --skip-git-repo-check -C <vacío> -o <archivo>`
+            # Requiere cupo_codex.puede_escribir() y binario codex con sesión ChatGPT.
+            if not _cupo_codex.puede_escribir():
+                raise RuntimeError("codex sin cupo: suscripción de ChatGPT agotada")
+            codex_bin = ruta_codex()
+            if not codex_bin:
+                raise RuntimeError("codex no está instalado en esta máquina")
+            with tempfile.TemporaryDirectory() as tmpdir:
+                salida_archivo = os.path.join(tmpdir, "salida.txt")
+                modelo_codex = _cupo_codex.modelo_vigente(modelo)
+                cmd = comando_codex(modelo_codex, tmpdir) + ["-o", salida_archivo]
+                proc = subprocess.run(cmd, input=prompt, capture_output=True, text=True, timeout=timeout, cwd=tmpdir)
+                if proc.returncode != 0:
+                    salida_err = (proc.stdout or "") + (proc.stderr or "")
+                    bajo = salida_err.lower()
+                    if _cupo_codex.agotado_en(salida_err):
+                        return "", True, "cuota"
+                    if _cupo_codex.sin_modelo_en(salida_err):
+                        return "", True, "sin_modelo"
+                    raise RuntimeError("codex falló: " + salida_err[:200])
+                try:
+                    with open(salida_archivo, encoding="utf-8") as f:
+                        texto = f.read()
+                except OSError:
+                    texto = ""
+                if not texto:
+                    raise RuntimeError("codex no produjo salida")
+                return texto, False, ""
         elif proveedor in PASARELAS:
             key = PASARELAS[proveedor]["key"]
             url = PASARELAS[proveedor]["url"]

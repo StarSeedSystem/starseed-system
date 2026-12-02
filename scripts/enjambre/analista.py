@@ -1266,12 +1266,12 @@ def triar(t, obs, consejo, log=None):
 # («puerta de pasarelas» del arranque), la rotación de escritores (MODELOS, filtrada por ese
 # informe), los revisores y las sondas. La flota de los sueños sale de ahí, no de una lista
 # fija que caduca: `flota_desde` es PURA y el orquestador la recalcula cada pocos minutos.
-PROVEEDOR_LLAMADA = {"nvidia": "nim", "google": "gemini"}
+PROVEEDOR_LLAMADA = {"nvidia": "nim", "google": "gemini", "antigravity": "antigravity", "codex": "codex"}
 EXCLUIDOS = PROVEEDORES_DE_PAGO | {"neurona", "deepseek"}
 UTILIZABLES = ("escribe", "lenta")
 _CAPAZ = re.compile(
     r"kimi|deepseek-v4-pro|deepseek-v4(?!-flash)|qwen3?\.?8-max|qwen-3\.8-max|glm-5\.3(?!-flash)|"
-    r"gemini-3\.[5-9]-flash(?!-lite)|gemini-3\.\d-pro|gpt-oss-120b|muse-spark|nemotron-3-ultra|minimax-m3|"
+    r"gemini-3\.[5-9]-flash(?!-lite)|gemini-3\.\d-pro|gemini-4-(neon|hydrogen|carbon)|gpt-oss-120b|muse-spark|nemotron-3-ultra|minimax-m3|"
     r"qwen3-coder-plus|devstral|nex-n2|inkling|north-mini|qwen3\.7-plus|gemma-4", re.I)
 _RAPIDO = re.compile(
     r"flash-lite|gpt-oss-20b|nemotron-3-super|glm-5\.3-flash|minimax-m2\.7|^gpt-oss$|deepseek-v4-flash|"
@@ -1968,13 +1968,38 @@ def orden_diseno(pares, notas, umbral=UMBRAL_NOTA_DISENO):
 def flota_libre(t, flota=None, notas=None):
     """(pares, motivo, por_notas): la lista de síntesis de la flota viva (o la fija); con `capacidad:
     "alta"`, SOLO los capaces; con `rol: "diseno"`, ordenados por lo que la casa sabe de cada modelo en
-    diseño (`por_notas` dice si alguna nota casó: entonces ese orden manda sobre el reparto por turnos). PURA."""
+    diseño (`por_notas` dice si alguna nota casó: entonces ese orden manda sobre el reparto por turnos).
+    Si `t["ruta"]` existe (la pone el director: `["agy:<modelo>", "codex:<modelo>", "enjambre"]`), ese
+    orden va delante. En CRI/CRI2 se evita la familia de la autora. PURA."""
     try:
         d = flota() if callable(flota) else (flota or {})
     except Exception:
         d = {}
     base = [tuple(x) for x in ((d.get("sintesis") if isinstance(d, dict) else None) or flota_fija()["sintesis"])]
     motivo, por_notas = "síntesis de la flota", False
+    
+    # Respeta t['ruta'] si el director la puso: ["agy:<modelo>", "codex:<modelo>", "enjambre"]
+    ruta = t.get("ruta")
+    if isinstance(ruta, list) and ruta:
+        delante = []
+        for item in ruta:
+            if isinstance(item, str) and ":" in item:
+                prov, modelo = item.split(":", 1)
+                # Normaliza proveedor antigravity → antigravity
+                if prov in ("agy", "antigravity"):
+                    prov = "antigravity"
+                delante.append((prov, modelo))
+        # Quita duplicados manteniendo orden
+        vistas = set()
+        delante_unicos = []
+        for par in delante:
+            if par not in vistas:
+                vistas.add(par)
+                delante_unicos.append(par)
+        # El resto de la flota, sin los que ya están en delante
+        base = delante_unicos + [par for par in base if par not in vistas]
+        motivo = "ruta del director: " + " → ".join("%s/%s" % p for p in delante_unicos)
+    
     if str(t.get("capacidad") or "").strip().lower() == "alta":
         capaces = [x for x in base if _CAPAZ.search(x[1])] or [x for x in flota_fija()["sintesis"] if _CAPAZ.search(x[1])]
         base, motivo = capaces, "capacidad alta: solo los modelos capaces"
@@ -1982,7 +2007,35 @@ def flota_libre(t, flota=None, notas=None):
         por_notas = any((notas or {}).get(_nucleo_modelo(par[1])) is not None for par in base)
         base, m = orden_diseno(base, notas)
         motivo += " · " + m
+    
+    # En CRI/CRI2 evita la familia de la autora
+    if str(t.get("lente") or "").strip().lower() in ("cri", "cri2"):
+        autora = str(t.get("autora") or "").strip().lower()
+        if autora:
+            base = [par for par in base if not _misma_familia(par[1], autora)]
+            motivo += " · sin familia de la autora (%s)" % autora
+    
     return base, motivo, por_notas
+
+
+def _misma_familia(modelo, autora):
+    """PURA: True si el modelo pertenece a la misma familia que la autora.
+    autora puede ser 'gemini', 'codex', 'claude', 'antigravity', etc."""
+    modelo_lower = str(modelo or "").lower()
+    autora_lower = str(autora or "").lower()
+    if not autora_lower:
+        return False
+    # Familia gemini: gemini-*, antigravity usa gemini
+    if autora_lower in ("gemini", "antigravity", "agy"):
+        return modelo_lower.startswith("gemini") or modelo_lower.startswith("antigravity/") or modelo_lower.startswith("agy/")
+    # Familia codex
+    if autora_lower == "codex":
+        return modelo_lower.startswith("codex/")
+    # Familia claude
+    if autora_lower == "claude":
+        return modelo_lower.startswith("claude/")
+    # Otras familias: coincidencia por prefijo
+    return modelo_lower.startswith(autora_lower + "/") or modelo_lower.startswith(autora_lower + "-")
 
 
 def prompt_reimaginar(t):
