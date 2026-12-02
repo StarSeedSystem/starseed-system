@@ -40,7 +40,7 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
     // Los textos del contrato (traspaso a otro contenedor) solo son verdad con el relevo cableado: estas pruebas
     // lo declaran. Sin la bandera se asume que NO está activo (ver el bloque «sin traspaso» más abajo).
     it("sin trabajo en curso, el botón de desconectar está deshabilitado", () => {
-        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0 } as NeuronaColmena);
+        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0 });
         expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: "Desconectar" });
         expect(b.desconectar.explica).toBe("No tiene trabajo en curso: puedes apagarlo sin más.");
         expect(b.desconectar.confirmar).toBeFalsy();
@@ -54,7 +54,7 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
             enCurso: 0,
             contenedor: { activo: true, agentes: 3, apto: true, motivo: "" },
             relevoActivo: true,
-        } as NeuronaColmena);
+        });
         expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: "Desconectar" });
         expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: "Dejar de usar como contenedor" });
     });
@@ -122,30 +122,30 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
     });
 
     it("con trabajo en curso y contenedor activo, ambos botones requieren confirmación", () => {
-        const b = botonesNeurona({ 
-            nodo: "mac-a1b2c3", 
-            vivo: true, 
-            so: "macos", 
-            enCurso: 1, 
+        const b = botonesNeurona({
+            nodo: "mac-a1b2c3",
+            vivo: true,
+            so: "macos",
+            enCurso: 1,
             contenedor: { activo: true, agentes: 2, apto: true, motivo: "" },
             relevoActivo: true,
         });
-        // Desconectar button: enabled, requires confirmation because of work in course
-        expect(b.desconectar).toMatchObject({ 
-            visible: true, 
-            habilitado: true, 
-            etiqueta: "Desconectar", 
-            confirmar: true 
+        // Desconectar: habilitado y pide confirmar, porque el nodo lleva trabajo a medias.
+        expect(b.desconectar).toMatchObject({
+            visible: true,
+            habilitado: true,
+            etiqueta: "Desconectar",
+            confirmar: true,
         });
         expect(b.desconectar.explica).toBe(
-            "Guarda el trabajo a medias de sus 1 agente(s) y lo pasa a otro contenedor antes de que este aparato se quede sin internet."
+            "Guarda el trabajo a medias de sus 1 agente(s) y lo pasa a otro contenedor antes de que este aparato se quede sin internet.",
         );
-        // Contenedor button: enabled to stop being a container, and requires confirmation because of work in course
-        expect(b.contenedor).toMatchObject({ 
-            visible: true, 
-            habilitado: true, 
-            etiqueta: "Dejar de usar como contenedor", 
-            confirmar: true 
+        // «Dejar de usar como contenedor»: habilitado para apagar el ofrecimiento, y pide confirmar por el trabajo en curso.
+        expect(b.contenedor).toMatchObject({
+            visible: true,
+            habilitado: true,
+            etiqueta: "Dejar de usar como contenedor",
+            confirmar: true,
         });
     });
 
@@ -197,6 +197,50 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
             contenedor: { activo: true, agentes: 2, apto: true, motivo: "Listo para trabajar" },
         });
         expect(con.contenedor.confirmar).toBe(false);
+    });
+
+    it("con el relevo activo y un orquestador en marcha, Desconectar se puede pulsar sin pedir confirmar", () => {
+        const b = botonesNeurona({
+            nodo: "mac-a1b2c3",
+            vivo: true,
+            so: "macos",
+            enCurso: 0,
+            orquestadorVivo: true,
+            relevoActivo: true,
+        });
+        // Hay un orquestador corriendo: el aparato no está libre, pero no lleva tareas que confirmar.
+        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: "Desconectar" });
+        expect(b.desconectar.explica).toBe(
+            "Pasa a otro contenedor lo que tenga a medias antes de que este aparato se quede sin internet.",
+        );
+        expect(b.desconectar.confirmar).toBe(false);
+    });
+
+    it("«Desconectando…»: el latido lo dice y el botón no se pulsa", () => {
+        const b = botonesNeurona({
+            nodo: "mac-a1b2c3",
+            vivo: true,
+            so: "macos",
+            enCurso: 1,
+            desconectando: true,
+            relevoActivo: true,
+        });
+        expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: "Desconectando…" });
+        expect(b.desconectar.explica).toBe("Guarda el trabajo a medias y lo pasa a otro contenedor.");
+    });
+
+    it("instalar el trabajador: Windows lo dice con WSL2 y en iPhone o tablet no se ofrece", () => {
+        const windows = botonesNeurona({ nodo: null, vivo: true, so: "windows", enCurso: 0 });
+        expect(windows.instalar).toMatchObject({
+            visible: true,
+            habilitado: true,
+            etiqueta: "Instalar el trabajador",
+            explica: "En Windows se instala dentro de WSL2.",
+        });
+        const movil = botonesNeurona({ nodo: null, vivo: true, so: "ios", enCurso: 0 });
+        expect(movil.instalar.visible).toBe(false);
+        const otro = botonesNeurona({ nodo: null, vivo: true, so: "otro", enCurso: 0 });
+        expect(otro.instalar.visible).toBe(false);
     });
 
 });
@@ -561,7 +605,7 @@ describe("TarjetaNodo · botones de la colmena (COL1012I)", () => {
         expect(infoNode).toBeInTheDocument();
         expect(infoNode).toHaveTextContent("2 agentes · contenedor activo");
         expect(infoNode).toHaveTextContent("2 tareas en curso");
-        // Motivo no se muestra en `id("info")` segun `lineaDeNodo`
+        // El motivo del contenedor no sale aquí: este nodo sí es apto, así que no hay ninguno.
     });
 
     it("muestra información de tarea a medias cuando existe", async () => {
