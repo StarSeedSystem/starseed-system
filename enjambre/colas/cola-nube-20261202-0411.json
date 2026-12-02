@@ -1,0 +1,122 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "BIB1201A",
+   "ola": "BIB1201",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "Biblioteca: el perfil de la cuenta se detecta solo (faceta por defecto desde os_profiles) y Cerebros de contexto deja de decir «sin perfil»",
+   "archivos": [
+    "src/lib/profiles/profiles.ts",
+    "src/lib/profiles/__tests__/perfil-por-defecto.test.ts",
+    "src/components/library/library-brains-popover.tsx",
+    "supabase/migrations/20261201180000_bib1201a_perfil_por_defecto.sql"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «en la biblioteca hay un error, dice que mi cuenta todavía no tiene un perfil en el botón de Cerebros de contexto; debería detectar mi cuenta con mi perfil…»",
+   "prompt": "Lee AGENTS.md y architecture/biblioteca-capas-cuenta-1201.md entero (§1 diagnóstico con evidencias SQL, §3 BIB1201A). os_account_profiles estaba vacía para todas las cuentas; los perfiles reales están en os_profiles. Implementa asegurarPerfilPorDefecto() en profiles.ts (idempotente, nunca lanza, choque del UNIQUE de handle → sin handle), úsala en la primera carga de useMyProfiles, estado «Preparando tu perfil…» en library-brains-popover.tsx, y la migración SIN APLICAR (relleno + disparador AFTER INSERT ON os_profiles). Pruebas vitest con Supabase simulado. tsc limpio."
+  },
+  {
+   "id": "CAN1201M",
+   "ola": "direccion-1201",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "Cada canal de dirección conoce y sincroniza TODOS sus medios (Telegram, Hermes, Antigravity CLI, Claude, Codex, Astraura en cada neurona, nodos) y cada chat muestra por qué neuronas, nodos, antenas y capas viaja la sincronización",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py",
+    "scripts/puente/test_sincronizador_medios_1201.py",
+    "src/components/chats-genesis/",
+    "src/lib/mando/canales-especializados.ts"
+   ],
+   "depende": [],
+   "prompt": "CAN1201M · PETICIÓN DE MAGGASUKHA (30-11): «MetaGenesis debe recordar los canales y los medios de cada canal — también Hermes y Antigravity CLI y todos los demás — en cada nodo y medio de desarrollo y producción, como medios sincronizados y potenciados entre sí usando las capas de la red StarSeed de todo tipo (malla P2P y todas las capas); desde cada chat de MetaGenesis y de Astraura deben mostrarse, en las capas de conciencia y señales, los medios de neuronas y nodos disponibles con las capacidades que ofrecen y a través de qué antenas, capas de señales y medios de transmisión van las sincronizaciones en tiempo real de todos los medios por los canales, para cada caso y desde cualquier medio». ESTADO REAL (registro ~/.starseed/canales-direccion.json, 30-11): los tres canales (Principal @starseed_neurocortex_bot, General @starseed_puente_bot, Audiovisual y diseño @StarSeed_Design_bot) tienen sesión de Hermes, bot de Telegram, puente de Astraura y espejo jsonl; SOLO el principal tiene chat de Antigravity (antigravity_chat_id); ninguno registra Claude (Cowork y claude -p), Codex/ChatGPT, ni los nodos que lo mueven (Mac, A1 de Oracle, Maggabox) ni las neuronas (MaggaBook, Maggaboard, Maggaphone). La tabla canónica está en metagenesis.md, sección «📡 Canales de dirección y sus medios». TAREA: 1) Registro completo por canal en canales-direccion.json (sin valores secretos: solo nombres de variables): medios (telegram, hermes, antigravity_cli con su chat por canal — crea los que faltan con la orden agy del propio sistema, sin pedir nada a la persona —, claude_cowork, claude_cli, codex, astraura por neurona, metagenesis localhost, espejo jsonl) y nodos que lo sirven, cada uno con su papel. 2) `sincronizador_direccion.py medios [--canal X]`: lista por canal cada medio con su estado vivo (última señal, si recibe y si envía) y avisa en llano del que esté caído o sin nombre igual. 3) `publicar-canal` entrega a TODOS los medios del canal (incluidos Hermes y el chat de Antigravity) y anota en cada mensaje por qué medio llegó a cada uno. 4) En cada chat de canal de MetaGenesis y de Astraura (pestaña Genesis), un panel plegable «Medios del canal» en tiempo real: cada medio y cada neurona/nodo que lo sostiene, sus capacidades (las que ya anuncian por anuncio-capas.ts y la sección Señales), y por qué antena, capa de señales o medio de transmisión va su sincronización (wifi directo, Bluetooth, router, internet, relevo…), con el principio «directo primero» de metagenesis.md. 5) Pruebas: pytest del registro y de `medios` con medios simulados; vitest del panel. PROHIBIDO en pruebas: Telegram, GitHub, Antigravity o cualquier red real y credenciales; nunca imprimir tokens ni ids de chat de Telegram.",
+   "modelo": "agy/gemini-4-neon-medium"
+  },
+  {
+   "id": "MAT1201B",
+   "ola": "MAT1201",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "titulo": "Bocetos de Blender reales y seguros desde «04 Bocetos Blender» (#3) y «04 Style frames» (#14), entregados en Drive y la Maggabox",
+   "archivos": [
+    "scripts/puente/bocetos_storyboard.py",
+    "scripts/puente/test_bocetos_storyboard.py",
+    "scripts/puente/director_audiovisual.py",
+    "scripts/puente/direccion_a1.py",
+    "scripts/puente/test_direccion_a1.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…después de aprobar lo desarrollado en las propuestas de los pasos de bocetos de Blender, referencias, assets…»",
+   "prompt": "Lee architecture/material-produccion-1201.md (MAT1201B). El paso 3c del director está desactivado (plan.get('bocetos_auto')): leía «aprobado» del texto del modelo y entregaba a /mnt/gdrive. Rehazlo: aprobación real, guiones bpy del FIN de la etapa 04, análisis estático de seguridad antes de ejecutar, Blender 4.x --background --factory-startup con tiempo máximo en carpeta temporal, renders en la Mac o el A1, PNG a Drive por una orden nueva subir_archivo del lado A1 (prd1201_a1.py vive en ~/.starseed/herramientas/a1-guiones/canal y direccion_a1.py en el repo), .blend y renders a la Maggabox, Doc índice con imágenes. direccion_a1.publicar recibe el plan (como prd1201_a1.py) para no pisar Docs de otro plan. Sin Higgsfield. Pruebas sin red y sin Blender real."
+  },
+  {
+   "id": "AGY1201C",
+   "ola": "AGY1201",
+   "prioridad": 95,
+   "capacidad": "media",
+   "titulo": "Los mejores modelos gratuitos de la API de Gemini en la flota capaz (no solo flash-lite)",
+   "archivos": [
+    "scripts/puente/pasarelas.py",
+    "scripts/puente/test_pasarelas.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 18:46 · Maggasukha: «…y los modelos de Gemini de Google…»",
+   "prompt": "Lee architecture/motores-diseno-1201.md §3 AGY1201C. El informe de pasarelas da a google solo gemini-3.5-flash-lite (fuera de la flota capaz). En el renovador, consulta models de la API de Gemini con la clave del nodo (sin escribirla nunca), elige los mejores gratuitos vivos (flash antes que flash-lite; pro solo si es gratuito) con una sonda barata, y publícalos en modelos_extra de la pasarela google. Nunca modelos de pago. Pruebas sin red."
+  },
+  {
+   "id": "COL1201F",
+   "ola": "direccion-1201t",
+   "prioridad": 95,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Colmena: aparatos con poca memoria (Maggabox, 3,9 GB) también aportan agentes; las puertas pesadas van a otro medio",
+   "archivos": [
+    "scripts/puente/colmena_logica.py",
+    "scripts/puente/test_colmena_ligeros_1201.py"
+   ],
+   "depende": [],
+   "prompt": "El 01-12 la Maggabox (Debian 13, 4 núcleos, 3,9 GB RAM, Podman, Node 20.19, opencode) quedó con «Capacidad 0 agentes: con menos de 6 GB de RAM no cabe la comprobación de tipos (pico 3,7 GB)». En colmena_logica.capacidad_contenedor: un aparato sin RAM para tsc sigue siendo apto con agentes «ligeros» (1 por cada 1,2 GB libres, máx. 2) que solo toman tareas cuyos archivos no necesitan tsc (scripts/**/*.py, *.md, *.json de datos, *.sh) o que delegan sus puertas pesadas a la nube (GitHub Actions) antes de integrarse; devuelve también la lista de tipos de tarea que acepta y el motivo en una frase. Pruebas puras con medidas simuladas (3,9 GB → apto con 2 ligeros; 1 GB → no apto). REGLAS: las pruebas NUNCA tocan red, SSH ni credenciales; commit solo con commit-seguro; cambia solo los archivos declarados."
+  },
+  {
+   "id": "TPR1201C",
+   "ola": "TPR1201",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Taller de producción: primer montaje por bloques y cápsulas 9:16 con animáticas, tarjetas y rótulos",
+   "archivos": [
+    "scripts/puente/montaje_referencia.py",
+    "scripts/puente/test_montaje_referencia.py",
+    "scripts/puente/taller_produccion.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…en formatos de producción audiovisual profesional en cada folder de cada paso…»",
+   "prompt": "Lee architecture/taller-produccion-1201.md TPR1201C. Con las animáticas de 04, las tarjetas y rótulos de 05 y la línea de tiempo del guion aprobado, arma con ffmpeg un montaje de referencia por bloque y las tres cápsulas 9:16, con la intro canónica delante en las piezas de ≥ 60 s. Sin Higgsfield. Pruebas sin red."
+  },
+  {
+   "id": "TPR1201D",
+   "ola": "TPR1201",
+   "prioridad": 94,
+   "capacidad": "media",
+   "titulo": "Taller de producción: render de bocetos repartido entre la Mac, el A1 y la Maggabox",
+   "archivos": [
+    "scripts/puente/taller_produccion.py",
+    "scripts/puente/test_taller_produccion.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…y todas las capacidades computacionales vinculadas…»",
+   "prompt": "Lee architecture/taller-produccion-1201.md TPR1201D. Si la Mac está ocupada o apagada, bocetos_motor.py corre en el A1 (o la Maggabox con Blender instalado): mismo motor y salidas, medio elegido por disponibilidad, CPU y disco. Pruebas sin red ni Blender real."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-011927.json": [
+   "AGY1201C",
+   "BIB1201A",
+   "MAT1201B",
+   "CAN1201M",
+   "TPR1201C",
+   "TPR1201D",
+   "COL1201F"
+  ]
+ }
+}
