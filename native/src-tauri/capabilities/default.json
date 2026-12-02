@@ -201,6 +201,8 @@
     "allow-almacenes-formatear",
     "allow-almacenes-montar",
     "allow-almacenes-desmontar",
-    "allow-almacenes-renombrar"
-  ]
+ "allow-almacenes-renombrar",
+    "allow-terminal-ejecutar",
+    "allow-terminal-cancelar"
+]
 }
