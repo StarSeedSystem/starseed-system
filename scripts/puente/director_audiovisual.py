@@ -52,6 +52,8 @@ from bocetos_storyboard import (
     usar_higgsfield,
 )
 
+import style_frames as SF
+
 import investigacion_web as IW
 
 CASA = os.environ.get("STARSEED_DIRECTOR_AV") or os.path.expanduser("~/.starseed/produccion/director-av")
@@ -1638,6 +1640,56 @@ def pasada():
                         escribir(ver_ruta, {"modelo": "claude-sonnet-verificacion", "propuestas": [{"titulo": "Verificación de dirección", "cuerpo": ver_respuesta}]})
                         st["ids"][base_id(plan["id"], n, etapa, "VER")] = "ver-%s" % base_id(plan["id"], n, etapa, "VER")
                         log("VER guardado en", ver_salida)
+
+                # 3d. Style frames IDA1201 → «04 Style frames» en Drive y Maggabox (MAT1201D)
+                # Del storyboard v3 de PAZ1201 y plantillas de IDA1201 «03», compone style frames
+                # en HyperFrames CLI y renderiza a PNG en 16:9, 9:16, 4:5 con tokens Trinity Liquid Crystal.
+                if plan["id"] == "IDA1201" and n and clave_etapa(etapa) == "04":
+                    log("Generando style frames para IDA1201 proyecto %d" % n)
+                    # Obtener storyboard v3 de PAZ1201 (caso 3, etapa 02)
+                    storyboard_res = resultado("PAZ1201", 3, "02 Storyboard", "FIN2") or resultado("PAZ1201", 3, "02 Storyboard", "FIN")
+                    storyboard_md = texto_de(storyboard_res) if storyboard_res else ""
+                    # Obtener plantilla de IDA1201 etapa 03
+                    plantilla_res = resultado("IDA1201", n, "03 Plantillas por formato y red", "FIN2") or resultado("IDA1201", n, "03 Plantillas por formato y red", "FIN")
+                    plantilla_md = texto_de(plantilla_res) if plantilla_res else ""
+                    
+                    if storyboard_md:
+                        tmp_styleframes = os.path.join(CASA, "styleframes", "ida1201", "%02d" % n, "04-styleframes")
+                        os.makedirs(tmp_styleframes, exist_ok=True)
+                        
+                        disponible, info = SF.hyperframes_disponible()
+                        if not disponible:
+                            log("HyperFrames CLI no disponible: %s" % info)
+                        else:
+                            log("HyperFrames disponible: %s" % info)
+                            res_sf = SF.procesar_style_frames(storyboard_md, tmp_styleframes, plantilla_md)
+                            if res_sf.get("ok"):
+                                # Entregar a Drive y Maggabox
+                                drive_base = "/mnt/gdrive/Producción StarSeed"  # ruta base de Drive
+                                maggabox_base = CAPA_MB
+                                entrega = SF.entregar_style_frames(res_sf, drive_base, maggabox_base, proyecto=n)
+                                if entrega.get("ok"):
+                                    log("Style frames entregados: Drive=%d, Maggabox=%d" % (
+                                        len(entrega["drive"]["archivos"]), len(entrega["maggabox"]["archivos"])))
+                                    # Manifiesto MetaGenesis
+                                    destino = os.path.join(CONTEXTO_MG, "%02d" % n)
+                                    os.makedirs(destino, exist_ok=True)
+                                    m = {
+                                        "proyecto": n, "etapa": "04 Style frames y bocetos", "plan": "IDA1201",
+                                        "escenas": len(res_sf["escenas"]), "formatos": res_sf["formatos"],
+                                        "hyperframes": info, "archivos_drive": entrega["drive"]["archivos"],
+                                        "archivos_maggabox": entrega["maggabox"]["archivos"],
+                                        "tokens": "Trinity Liquid Crystal", "t": time.time(),
+                                    }
+                                    with open(os.path.join(destino, "styleframes-manifiesto.json"), "w", encoding="utf-8") as f:
+                                        json.dump(m, f, ensure_ascii=False, indent=1)
+                                    log("Manifiesto style frames guardado para %d" % n)
+                                else:
+                                    log("Error entregando style frames: %s" % entrega.get("error"))
+                            else:
+                                log("Error procesando style frames: %s" % res_sf.get("error"))
+                    else:
+                        log("No hay storyboard PAZ1201 v3 para generar style frames")
 
                 # 3c. Bocetos de storyboard aprobado → «04 Bocetos Blender» en Drive y Maggabox
                 # Con verificación real de aprobación de Maggasukha y análisis de seguridad
