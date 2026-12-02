@@ -8833,6 +8833,16 @@ def ejecutar(t, intento=1):
         if tid in SOLTADAS:
             limpiar_worktree(tid)
             return
+        # (2026-12-01, DIR1201H) rc 126 = este escritor NO PUEDE escribir aquí/ahora (Claude con la semana
+        # ≥ 85 %, Codex o agy sin instalar o sin sesión). No es un «sin cambios» de la tarea: antes contaba
+        # como intento y, con Codex y Claude al frente, una tarea gastaba sus intentos en 9 s, acababa
+        # «sin_cambios» y el revisor la partía en trozos que fallaban igual (APR1201R-d1b, GEN1201Vb,
+        # COL1201D-d1b, BON1201B-d2, CAN1201Dc-d1-d1b). Se aparta sin gastar intento y sigue la rotación.
+        if rc == 126:
+            _motivo126 = (str(out or "").strip().splitlines() or ["no disponible"])[0][:140]
+            evento("reenrutado", tid, "%s no puede escribir ahora (%s) → lo aparto sin gastar intento"
+                   % (modelo, _motivo126))
+            continue
         if tid in CORTADOS and tid in REASIGNADOS:
             # Lo cortó Genesis para cambiar de modelo/API: lo que dejó a medias el modelo
             # anterior se descarta (estaba escribiendo cuando se le cortó), el nuevo va
