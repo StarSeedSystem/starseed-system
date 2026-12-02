@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "actualizado": "2026-12-01T21:15:50-06:00",
+  "nota": "Modelos de frontera del enjambre. Solo se activan rutas GRATIS: las de pago se listan como desactivadas y NUNCA se usan ni se pagan créditos.",
+  "frontera": {
+    "ergo": {
+      "id": "ergo",
+      "nombre": "Amazon Ergo",
+      "descripcion": "MoE de 1,1 billones de parámetros con 55 000 millones activos, contexto de 1M tokens, salida máx. 128K, solo texto, siempre razona. Muy bueno en ingeniería de software y tareas agénticas largas.",
+      "fuente": "https://huggingface.co/Amazon-FMR/Ergo",
+      "licencia": "Amazon Ergo Open-Weights License (gratuita, uso comercial permitido con su política de uso aceptable)",
+      "ids_buscar": "/ergo/i",
+      "rutas_candidatas": ["nvidia", "xkiro", "tokenrouter", "aihubmix", "groq", "openrouter:free", "huggingface"],
+      "rutas_de_pago_desactivadas": ["openrouter sin sufijo :free", "Amazon Bedrock"],
+      "datos": {
+        "parametros_total": 1100000000000,
+        "parametros_activos": 55000000000,
+        "contexto_max_tokens": 1000000,
+        "salida_max_tokens": 128000,
+        "modalidad": "solo_texto",
+        "razona_siempre": true,
+        "capacidad": "alta",
+        "para_tareas": ["varios archivos", "horizonte largo", "mucho contexto"]
+      },
+      "simultaneos": 2,
+      "estado": "por detectar"
+    }
+  }
+}

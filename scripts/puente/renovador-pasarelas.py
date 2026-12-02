@@ -87,6 +87,180 @@ SONDAS = [
 
 ARCHIVOS_DE_CLAVES = ("~/.hermes/.env", "~/.starseed/env")
 
+# ── modelos de frontera (Amazon Ergo, etc.) ──────────────────────────────
+# Solo rutas gratuitas. Las de pago se listan como desactivadas y nunca se usan.
+RAIZ = os.environ.get("STARSEED_ROOT") or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+MODELOS_FRONTERA = os.path.join(RAIZ, "config", "modelos-frontera.json")
+ESTADO_FRONTERA = os.path.expanduser("~/.starseed/modelos-frontera-activos.json")
+ID_ERGO = "ergo"
+
+
+def cargar_frontera(ruta=MODELOS_FRONTERA):
+    """Lee config/modelos-frontera.json. Sin archivo o JSON roto: {}."""
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def entrada_frontera(frontera, id_modelo=ID_ERGO):
+    """La entrada de un modelo de frontera, o {}."""
+    return (frontera or {}).get("frontera", {}).get(id_modelo, {}) or {}
+
+
+def rutas_candidatas(entrada):
+    """Las pasaderas donde buscar el modelo, en el orden del config."""
+    return list(entrada.get("rutas_candidatas") or [])
+
+
+def _compilar_patron(patron):
+    """PURA: '/ergo/i' → re.compile('ergo', re.I). Sin delimiters: busca la subcadena."""
+    import re as _re
+
+    p = str(patron or "")
+    if p.startswith("/") and p.count("/") >= 2:
+        cuerpo, _, banderas = p[1:].rpartition("/")
+        flags = 0
+        for b in banderas:
+            if b == "i":
+                flags |= _re.IGNORECASE
+            elif b == "m":
+                flags |= _re.MULTILINE
+        return _re.compile(cuerpo, flags)
+    return _re.compile(p, _re.I)
+
+
+def fila_gratis(fila):
+    """PURA: ¿una fila de /v1/models es gratuita? Precio 0 declarado o id que lo dice."""
+    p = fila.get("pricing") or {}
+    try:
+        prompt = float(p.get("prompt", 1))
+        completion = float(p.get("completion", 1))
+    except (TypeError, ValueError):
+        prompt = completion = 1
+    if prompt == 0 and completion == 0:
+        return True
+    mid = str(fila.get("id") or "").lower()
+    return (
+        fila.get("free") is True
+        or "free" in mid.replace(":", "/").replace("-", "/").replace("_", "/").split("/")
+    )
+
+
+def ruta_exige_free(ruta):
+    """PURA: openrouter solo se usa con ids que acaban en :free (nunca paga)."""
+    return str(ruta or "").lower() == "openrouter"
+
+
+def ergo_en_catalogo(datos, entrada, ruta=""):
+    """PURA: de una respuesta /v1/models, las entradas que coinciden con el patrón de Ergo.
+
+    Devuelve [{id, gratis, contexto}] ordenadas: gratis primero, más contexto primero.
+    openrouter solo vale con sufijo :free; todo lo demás de esa pasarela se descarta.
+    """
+    patron = _compilar_patron(entrada.get("ids_buscar") or "/ergo/i")
+    filas = (
+        datos
+        if isinstance(datos, list)
+        else (datos or {}).get("data") or (datos or {}).get("models") or []
+    )
+    fuera = []
+    for m in filas:
+        if not isinstance(m, dict):
+            continue
+        mid = str(m.get("id") or m.get("model") or m.get("name") or "").strip()
+        if not mid or not patron.search(mid):
+            continue
+        if ruta_exige_free(ruta) and not mid.endswith(":free"):
+            continue  # openrouter: solo :free, nunca paga
+        gratis = fila_gratis(m)
+        if ruta_exige_free(ruta) and gratis:
+            gratis = mid.endswith(":free")
+        try:
+            contexto = int(m.get("context_length") or 0)
+        except (TypeError, ValueError):
+            contexto = 0
+        fuera.append({"id": mid, "gratis": gratis, "contexto": contexto})
+    fuera.sort(key=lambda e: (not e["gratis"], -e["contexto"], e["id"]))
+    return fuera
+
+
+def leer_estado_frontera(ruta=ESTADO_FRONTERA):
+    """Lee el estado de frontera activo. Sin archivo: {}."""
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def escribir_estado_frontera(estado, ruta=ESTADO_FRONTERA):
+    """Escribe el estado de frontera de forma atómica. Nunca guarda claves."""
+    try:
+        os.makedirs(os.path.dirname(ruta), exist_ok=True)
+        tmp = ruta + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(estado, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, ruta)
+    except OSError:
+        pass
+
+
+def registrar_ergo_activo(ruta_pasarela, modelo_id, entrada, estado_path=ESTADO_FRONTERA):
+    """Marca a Ergo como escritora activa en la ruta gratuita.
+
+    Devuelve True si es la primera vez que se activa (o cambió de ruta/modelo).
+    """
+    estado = leer_estado_frontera(estado_path)
+    prev = estado.get(ID_ERGO, {})
+    primera = (
+        not prev.get("activo")
+        or prev.get("ruta") != ruta_pasarela
+        or prev.get("modelo") != modelo_id
+    )
+    estado[ID_ERGO] = {
+        "activo": True,
+        "ruta": ruta_pasarela,
+        "modelo": modelo_id,
+        "gratis": True,
+        "capacidad": "alta",
+        "simultaneos": int(entrada.get("simultaneos") or 2),
+        "detectado_en": time.strftime("%Y-%m-%d %H:%M:%S"),
+    }
+    escribir_estado_frontera(estado, estado_path)
+    return primera
+
+
+def _import_director_chat():
+    try:
+        import director_chat as _DC
+
+        return _DC
+    except Exception:
+        return None
+
+
+def avisar_ergo_activo(ruta_pasarela, modelo_id, primera_vez=False, director_chat=None):
+    """Avisa en el canal principal SOLO la primera vez que se detecta Ergo gratis."""
+    if not primera_vez:
+        return
+    dc = director_chat or _import_director_chat()
+    if dc is None:
+        return
+    try:
+        dc.publicar(
+            "Ergo (Amazon) detectado en ruta gratuita %s: %s. Escritor activo para tareas de "
+            "capacidad alta (varios archivos, horizonte largo, mucho contexto). Solo ruta gratis; "
+            "las de pago nunca se usan." % (ruta_pasarela, modelo_id),
+            de="renovador-pasarelas",
+            rol="director",
+            tipo="informe",
+            canal="mando",
+        )
+    except Exception:
+        pass
+
 
 def entorno_con_claves():
     """Lee los archivos de claves a un dict. No imprime ni guarda ningún valor.
@@ -332,6 +506,51 @@ def pasada(segundos=25):
                               open(GRATUITOS_OPENROUTER, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
                 except OSError:
                     pass
+
+    # Frontera: en cada pasada, buscar Ergo en los catálogos de las pasaderas candidatas.
+    # Cuando aparece una ruta GRATIS, se activa como escritora para tareas de capacidad «alta»,
+    # respetando cuotas (sólo pasaderas que escriben). Las de pago nunca se activan.
+    try:
+        frontera = cargar_frontera()
+        entrada = entrada_frontera(frontera, ID_ERGO)
+        if entrada:
+            rutas = {str(r).lower() for r in rutas_candidatas(entrada)}
+            for nombre, url, var, _modelo in SONDAS:
+                if str(nombre).lower() not in rutas or not str(url or "").startswith("http"):
+                    continue
+                clave = entorno.get(var)
+                datos = _catalogo_pasarela(url, clave, segundos)
+                if datos is None:
+                    continue
+                encontrados = ergo_en_catalogo(datos, entrada, ruta=nombre)
+                gratis = [e for e in encontrados if e["gratis"]]
+                if not gratis:
+                    continue
+                fila_estado = next(
+                    (f for f in fuera if str(f.get("clave")).lower() == str(nombre).lower()),
+                    None,
+                )
+                if fila_estado is None or fila_estado.get("estado") not in P.UTILIZABLES:
+                    continue  # sin cupo, caída o sin clave: no se activa
+                modelo_elegido = gratis[0]["id"]
+                primera = registrar_ergo_activo(nombre, modelo_elegido, entrada)
+                avisar_ergo_activo(nombre, modelo_elegido, primera)
+                if primera:
+                    fuera.append(
+                        {
+                            "clave": nombre,
+                            "modelo": modelo_elegido,
+                            "variable": var,
+                            "tiene_clave": bool(clave),
+                            "http": fila_estado.get("http") if fila_estado else 0,
+                            "estado": P.ESCRIBE,
+                            "segundos": 0.0,
+                            "mensaje": "ergo en ruta gratuita: escritor activo para tareas de alta capacidad",
+                        }
+                    )
+                break  # una sola ruta activa a la vez
+    except Exception:
+        pass
     return fuera
 
 

@@ -44,24 +44,39 @@ def escalera_motores(
     tarea: Dict[str, Any],
     es_arquitectura: bool = False,
     es_diseño: bool = False,
+    ergo_activo: bool = False,
+    ergo_modelo: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
     """Construye la escalera de motores para una tarea.
 
     Cada peldaño es un dict con:
-    - tipo: 'gratuito' | 'agy' | 'claude_mac' | 'codex' | 'a1'
+    - tipo: 'gratuito' | 'agy' | 'claude_mac' | 'codex' | 'a1' | 'ergo'
     - cuenta: nombre de la cuenta (para contar uso)
     - modelo: id del modelo si está disponible
     - tope_diario: cuántas tareas puede atender hoy
     - clave_entorno: nombre de variable de entorno para disponibilidad
 
     Reglas:
-    - Los gratuitos van primero: modelos libres del enjambre
+    - Ergo (ruta gratuita, capacidad alta) va primero cuando se detectó una ruta gratis.
+    - Los gratuitos van después: modelos libres del enjambre
     - agy va después: gemini-4 y claude-sonnet-5-5 con créditos
     - Opus de claude_mac SOLO para diseño o arquitectura
     - Codex con suscripción de Maggasukha
     - A1 como último recurso
     """
     escalera: List[Dict[str, Any]] = []
+
+    if ergo_activo and ergo_modelo:
+        escalera.append({
+            "tipo": "ergo",
+            "cuenta": "ergo",
+            "modelo": ergo_modelo,
+            "tope_diario": 100,
+            "clave_entorno": None,
+            "prioridad": 0,
+            "capacidad": "alta",
+            "simultaneos": 2,
+        })
 
     escalera.append({
         "tipo": "gratuito",
@@ -180,6 +195,8 @@ def siguiente_motor(
     presupuesto: Dict[str, Any],
     es_arquitectura: bool = False,
     es_diseño: bool = False,
+    ergo_activo: bool = False,
+    ergo_modelo: Optional[str] = None,
 ) -> Optional[Dict[str, Any]]:
     """Determina el siguiente motor para escribir una tarea bloqueada.
 
@@ -227,7 +244,10 @@ def siguiente_motor(
             "a1": 0,
         }
 
-    escalera = escalera_motores(tarea, es_arquitectura, es_diseño)
+    escalera = escalera_motores(
+        tarea, es_arquitectura, es_diseño,
+        ergo_activo=ergo_activo, ergo_modelo=ergo_modelo,
+    )
 
     modelo_actual = (tarea.get("modelo") or "").lower()
     salud = disponibilidad.get("salud_proveedores", {})
@@ -237,6 +257,21 @@ def siguiente_motor(
         cuenta = peldaño["cuenta"]
         modelo = peldaño.get("modelo")
         tope_diario = peldaño["tope_diario"]
+
+        if tipo == "ergo":
+            if not disponibilidad.get("ergo_activo"):
+                continue
+            usados = presupuesto.get("ergo", 0)
+            if usados >= tope_diario * 0.8:
+                continue
+            if modelo_actual and "ergo" in modelo_actual:
+                continue
+            return {
+                "tipo": "ergo",
+                "modelo": modelo,
+                "cuenta": "ergo",
+                "motivo": "escritor de frontera Ergo (ruta gratuita, capacidad alta)",
+            }
 
         if tipo == "gratuito":
             usados = presupuesto.get("libre", 0)

@@ -67,6 +67,7 @@ CANDADO = os.path.expanduser("~/.starseed/buscar-capacidad.lock")
 # «en curso» más vieja que esto es un candado huérfano y se fuerza.
 RESULTADO_VIGENTE_S = 15 * 60
 SALUD = os.path.expanduser("~/.starseed/salud-proveedores.json")
+ESTADO_FRONTERA = os.path.expanduser("~/.starseed/modelos-frontera-activos.json")
 LATIDOS = os.path.join(RAIZ, "starseed_memory_root", "olas")
 REGISTRO = "/tmp/starseed-capacidad.log"
 WORKFLOW = "enjambre-nube.yml"
@@ -381,6 +382,34 @@ def escritores_en_la_nube(resultados=None, salud=None, ahora_txt=""):
             continue
         vivos.append(prov)
     return vivos
+
+
+#: Modelo de frontera Amazon Ergo: sólo cuenta como capacidad si su ruta es gratuita.
+ERGO = "ergo"
+
+
+def ergo_activa_para(estado_frontera):
+    """PURA: ¿Ergo está activa como escritora gratuita según el estado de frontera?"""
+    e = (estado_frontera or {}).get(ERGO) if isinstance(estado_frontera, dict) else None
+    return bool(e and isinstance(e, dict) and e.get("activo") and e.get("gratis"))
+
+
+def ergo_modelo(estado_frontera):
+    """PURA: (ruta, modelo) de Ergo si está activa, o (None, None)."""
+    e = (estado_frontera or {}).get(ERGO) if isinstance(estado_frontera, dict) else None
+    if not isinstance(e, dict) or not e.get("activo"):
+        return None, None
+    return e.get("ruta"), e.get("modelo")
+
+
+def escritores_con_ergo(escritores, estado_frontera):
+    """PURA: escritores de la nube, sumando Ergo cuando su ruta es gratuita."""
+    salida = list(escritores or [])
+    if ergo_activa_para(estado_frontera):
+        ruta, _modelo = ergo_modelo(estado_frontera)
+        if ruta and ruta not in salida:
+            salida.append(ruta)
+    return salida
 
 
 def plan_nube(elegibles, agotadas, runs_vivos, pausa, reaperturas, ahora, listas_mac=0, tope_mac=0,
@@ -1378,6 +1407,11 @@ def buscar(aplicar=False, sondear_medios=True, mac=True, origen="boton", ahora=N
             escritores_nube = escritores_en_la_nube(
                 sondas, _leer_json(SALUD, {}), time.strftime("%Y-%m-%d %H:%M:%S")
             )
+            try:
+                _estado_frontera = _leer_json(ESTADO_FRONTERA, {})
+                escritores_nube = escritores_con_ergo(escritores_nube, _estado_frontera)
+            except Exception:
+                pass
             # (CAP1025D) Lo que la nube ya integró no se reabre: se trae (`traer_nube`), no se vuelve a escribir.
             por_traer = set(nube.get("por_traer") or ())
             # (1103) Por prioridad (capacidad, y lo que más desbloquea) y sin gastar intentos lo no intentado.
