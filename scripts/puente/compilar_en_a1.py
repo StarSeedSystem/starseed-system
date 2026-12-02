@@ -285,12 +285,13 @@ def guion_compilar(raiz=RAIZ_A1, dist=DIST_BUILD, heap=None, marca=None):
         compilacion += " && echo %s > %s/%s" % (marca, shlex.quote(dist), MARCA_A1)
     
     # Asegurar con trap que los servicios se reanudan siempre al acabar (sea éxito o error/corte)
+    reanudar_escapado = reanudar.replace('\\', '\\\\').replace('"', '\\"')
     guion = (
-        "trap '%s' EXIT; "
-        "%s; "
-        "echo '=== Iniciando compilación de Genesis en el A1 ==='; "
-        "%s"
-    ) % (reanudar, pausa, compilacion)
+        'trap "%s" EXIT\n'
+        '%s\n'
+        'echo "=== Iniciando compilación de Genesis en el A1 ==="\n'
+        '%s'
+    ) % (reanudar_escapado, pausa, compilacion)
     return guion
 
 
