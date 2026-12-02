@@ -97,7 +97,7 @@ export function LibraryBrainsPopover({ ref }: { ref: EntityRef | null }) {
 
                     {resolvingProfile ? (
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Resolviendo tu perfil…
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Preparando tu perfil…
                         </div>
                     ) : noProfilesYet ? (
                         <p className="text-[11px] text-amber-300/80 rounded-lg border border-amber-400/20 bg-amber-400/5 p-2">
