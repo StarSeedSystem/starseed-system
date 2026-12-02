@@ -39,6 +39,13 @@ export interface CanalMultitrayecto extends CanalArchivos {
   reparto(): Record<string, number>;
   /** Ids de los enlaces que componen el canal, el principal primero. */
   enlaces(): string[];
+  /**
+   * (MAL1201A) Reevalúa en marcha sin cortar la sesión: cambia el peso de los enlaces que sigan
+   * vivos (los ids que no estén se ignoran). El selector se reconstruye con los pesos nuevos.
+   */
+  repesar?(pesos: Array<{ id: string; peso: number }>): void;
+  /** (MAL1201A) Retira del reparto un enlace caído; el canal sigue con los demás. */
+  retirar?(id: string): void;
 }
 
 /** Por encima de esto (bytes en cola) un enlace se salta en esa vuelta. 1 MiB, como el motor. */
@@ -52,9 +59,9 @@ export function esTrozo(texto: string): boolean {
 }
 
 export function crearCanalMultitrayecto(subcanales: SubcanalArchivos[], opts: { umbralCola?: number } = {}): CanalMultitrayecto {
-  const subs = subcanales.filter((s) => s && s.canal && typeof s.canal.enviar === "function");
+  let subs = subcanales.filter((s) => s && s.canal && typeof s.canal.enviar === "function");
   const umbral = opts.umbralCola ?? UMBRAL_COLA_MULTI;
-  const selector = crearSelectorPonderado(pesosPorCapacidad(subs.map((s) => ({ id: s.id, capacidadKbps: s.capacidadKbps }))));
+  let selector = crearSelectorPonderado(pesosPorCapacidad(subs.map((s) => ({ id: s.id, capacidadKbps: s.capacidadKbps }))));
   const cuenta: Record<string, number> = {};
   for (const s of subs) cuenta[s.id] = 0;
   const porId = new Map(subs.map((s) => [s.id, s] as const));
@@ -166,6 +173,19 @@ export function crearCanalMultitrayecto(subcanales: SubcanalArchivos[], opts: { 
     },
     reparto: () => ({ ...cuenta }),
     enlaces: () => subs.map((s) => s.id),
+    // (MAL1201A) Reevalúa en marcha: reconstruye el selector con pesos nuevos sin tocar los trozos
+    // ya enviados ni la cola (la sesión no se corta).
+    repesar(pesos) {
+      const vivos = new Set(subs.map((s) => s.id));
+      selector = crearSelectorPonderado(pesos.filter((p) => vivos.has(p.id) && Number.isFinite(p.peso) && p.peso > 0));
+    },
+    // (MAL1201A) Un carril que cae se retira del reparto; los demás siguen llevando trozos.
+    retirar(id) {
+      if (!porId.has(id)) return;
+      subs = subs.filter((s) => s.id !== id);
+      porId.delete(id);
+      selector = crearSelectorPonderado(pesosPorCapacidad(subs.map((s) => ({ id: s.id, capacidadKbps: s.capacidadKbps }))));
+    },
   };
   return canal;
 }

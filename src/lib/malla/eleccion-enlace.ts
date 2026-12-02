@@ -33,6 +33,7 @@
 import { fragmentosPorMtu } from "@/ai/astraura/mesh/camr/planificador";
 import type { ClaseRuta } from "@/lib/network/estadisticas-enlace";
 import { evaluarEnlaces } from "./conectores/planificador-vias";
+import { ORDEN_LANAS, esLanaDirecta, type Lana } from "./matriz-enlaces";
 
 // (BLE1108A) `ble`: Bluetooth directo entre dos apps nativas (`ble:<id>`, bluetooth-directo-motor.ts).
 export type TipoEnlace = "local" | "nativo" | "ble" | "cuenta" | "par" | "rele" | "lora";
@@ -356,4 +357,213 @@ export function crearSelectorPonderado(pesos: Array<{ id: string; peso: number }
       return mejor.id;
     },
   };
+}
+
+/* ══════════════════ Autoenrutamiento directo primero (MAL1201A) ══════════════════
+ * Un solo elector de caminos para el control remoto, reutilizable por archivos, llamadas, internet
+ * compartido y apps en nodos. Mide a la vez todos los carriles de la pareja (latencia, caudal,
+ * pérdidas) y asigna cada función a su mejor carril: entrada y órdenes al de MENOR latencia, vídeo y
+ * archivos al de MAYOR caudal, fragmentado por varios carriles a la vez cuando uno no basta. Prefiere
+ * lo DIRECTO cuando los aparatos están cerca; el router (`lan-tcp`) solo cuando gana CLARAMENTE o no
+ * hay otro. Puro: la medición es I/O y vive fuera; aquí solo se decide con lo ya medido.
+ */
+
+/** Lo que una función necesita del carril: latencia baja o caudal alto. */
+export type RequisitoFuncion = "latencia" | "caudal";
+
+/** Funciones que el elector reparte entre carriles (el control y lo que lo reutiliza). */
+export type FuncionControl = "entrada" | "ordenes" | "video" | "audio" | "archivo" | "internet" | "app";
+
+/** Lo MEDIDO de un carril de la pareja en una ronda (null/ausente = sin medir). */
+export interface CarrilMedido {
+  lana: Lana;
+  /** RTT medido en ms (menor es mejor). */
+  latenciaMs?: number | null;
+  /** Ancho de banda medido en kbps (mayor es mejor). */
+  caudalKbps?: number | null;
+  /** Pérdida de paquetes 0..1. */
+  perdidas?: number;
+  /** ¿Disponible ahora? Ausente = sí. */
+  disponible?: boolean;
+  /** ¿Admite cifrado de extremo a extremo? Ausente = sí. */
+  cifrable?: boolean;
+}
+
+/** A qué carril(es) va una función, con el motivo honesto. */
+export interface AsignacionFuncion {
+  funcion: FuncionControl;
+  requisito: RequisitoFuncion;
+  /** Carril elegido: uno, o varios si va fragmentado. */
+  lanas: Lana[];
+  fragmentado: boolean;
+  motivo: string;
+}
+
+/** Lo que la sesión deja escrito de cada carril (qué había, qué se midió). */
+export interface RegistroCarril {
+  lana: Lana;
+  disponible: boolean;
+  medida: boolean;
+  latenciaMs: number | null;
+  caudalKbps: number | null;
+  perdidas: number;
+  directo: boolean;
+  cifrable: boolean;
+}
+
+/** Resultado del elector: asignaciones, registro honesto y ganadores por función. */
+export interface EleccionCaminos {
+  asignaciones: AsignacionFuncion[];
+  registro: RegistroCarril[];
+  ganadorEntrada: Lana | null;
+  ganadorVideo: Lana | null;
+  routerUsado: boolean;
+  cerca: boolean;
+  motivoGlobal: string;
+}
+
+export interface OpcionesCaminos {
+  /** ¿Están cerca los aparatos? Endurece el umbral para que el router gane (se prefiere directo). */
+  cerca?: boolean;
+  /** Demanda de la función de caudal en kbps (p. ej. el vídeo). Si el mejor carril no llega, fragmenta. */
+  demandaKbps?: number;
+  /** Margen (0..1) con el que el router debe superar al directo para ganarle. Defecto: 0,7 cerca, 0,85 lejos. */
+  margenRouter?: number;
+}
+
+/** Qué requisito pide cada función. */
+const REQUISITO: Record<FuncionControl, RequisitoFuncion> = {
+  entrada: "latencia",
+  ordenes: "latencia",
+  audio: "latencia",
+  app: "latencia",
+  video: "caudal",
+  archivo: "caudal",
+  internet: "caudal",
+};
+
+/** Valor medido de un carril para un requisito, o null si no está medido. */
+function valorMedido(c: CarrilMedido, req: RequisitoFuncion): number | null {
+  const v = req === "latencia" ? c.latenciaMs : c.caudalKbps;
+  return typeof v === "number" && Number.isFinite(v) ? v : null;
+}
+
+/** Mejor carril por su métrica; sin ninguna medida, el más directo (orden de la matriz). */
+function mejorPor(carriles: CarrilMedido[], req: RequisitoFuncion): CarrilMedido | null {
+  const vivos = carriles.filter((c) => c.disponible !== false);
+  if (!vivos.length) return null;
+  const conMedida = vivos.filter((c) => valorMedido(c, req) !== null);
+  const lista = conMedida.length ? conMedida : vivos;
+  return [...lista].sort((a, b) => {
+    const va = valorMedido(a, req);
+    const vb = valorMedido(b, req);
+    if (va !== null && vb !== null && va !== vb) return req === "latencia" ? va - vb : vb - va;
+    return ORDEN_LANAS.indexOf(a.lana) - ORDEN_LANAS.indexOf(b.lana);
+  })[0];
+}
+
+/** ¿El router gana CLARAMENTE al mejor directo (o no hay directo)? Sin medida no se finge. */
+function routerGana(mejorDirecto: CarrilMedido | null, router: CarrilMedido | null, req: RequisitoFuncion, margen: number): boolean {
+  if (!router) return false;
+  if (!mejorDirecto) return true;
+  const vd = valorMedido(mejorDirecto, req);
+  const vr = valorMedido(router, req);
+  if (vd === null || vr === null) return false;
+  return req === "latencia" ? vr < vd * margen : vr > vd / margen;
+}
+
+/**
+ * elegirCaminosControl — el elector único de caminos. Con lo MEDIDO de cada carril de la pareja,
+ * asigna cada función a su mejor carril (menor latencia o mayor caudal), fragmenta por varios
+ * carriles cuando uno no basta para la demanda, y deja un registro honesto de qué había, qué se midió
+ * y por qué ganó cada uno. Pura y determinista.
+ */
+export function elegirCaminosControl(
+  carriles: CarrilMedido[],
+  funciones: FuncionControl[] = ["entrada", "ordenes", "video"],
+  opciones: OpcionesCaminos = {},
+): EleccionCaminos {
+  const cerca = opciones.cerca ?? false;
+  const margen = opciones.margenRouter ?? (cerca ? 0.7 : 0.85);
+  const disponibles = carriles.filter((c) => c.disponible !== false);
+  const directos = disponibles.filter((c) => esLanaDirecta(c.lana));
+  const router = disponibles.find((c) => c.lana === "lan-tcp") ?? null;
+
+  const registro: RegistroCarril[] = carriles.map((c) => ({
+    lana: c.lana,
+    disponible: c.disponible !== false,
+    medida: valorMedido(c, "latencia") !== null || valorMedido(c, "caudal") !== null,
+    latenciaMs: typeof c.latenciaMs === "number" && Number.isFinite(c.latenciaMs) ? c.latenciaMs : null,
+    caudalKbps: typeof c.caudalKbps === "number" && Number.isFinite(c.caudalKbps) ? c.caudalKbps : null,
+    perdidas: typeof c.perdidas === "number" && Number.isFinite(c.perdidas) ? c.perdidas : 0,
+    directo: esLanaDirecta(c.lana),
+    cifrable: c.cifrable !== false,
+  }));
+
+  const asignaciones: AsignacionFuncion[] = [];
+  let ganadorEntrada: Lana | null = null;
+  let ganadorVideo: Lana | null = null;
+
+  for (const f of funciones) {
+    const req = REQUISITO[f];
+    const mejorDirecto = mejorPor(directos, req);
+    let elegido: CarrilMedido | null;
+    let motivo: string;
+
+    if (routerGana(mejorDirecto, router, req, margen) && router) {
+      elegido = router;
+      const vd = mejorDirecto ? valorMedido(mejorDirecto, req) : null;
+      const vr = valorMedido(router, req);
+      motivo =
+        vd !== null && vr !== null
+          ? req === "latencia"
+            ? `el router gana claramente (${vr} ms < ${vd} ms del mejor directo)`
+            : `el router gana claramente (${vr} kbps > ${vd} kbps del mejor directo)`
+          : "no hay carril directo: va por el router";
+    } else {
+      elegido = mejorDirecto ?? mejorPor(disponibles, req);
+      motivo = mejorDirecto
+        ? cerca
+          ? "directo preferido por cercanía; el router no gana claramente"
+          : "directo preferido; el router no gana claramente"
+        : "sin carriles disponibles";
+    }
+
+    let lanas: Lana[] = elegido ? [elegido.lana] : [];
+    let fragmentado = false;
+    const demanda = opciones.demandaKbps ?? 0;
+    if (req === "caudal" && elegido && demanda > 0) {
+      const v = valorMedido(elegido, "caudal");
+      if (v !== null && v < demanda) {
+        const otros = disponibles
+          .filter((c) => c.lana !== elegido?.lana && valorMedido(c, "caudal") !== null)
+          .sort((a, b) => (valorMedido(b, "caudal") ?? 0) - (valorMedido(a, "caudal") ?? 0));
+        const multi: Lana[] = [elegido.lana];
+        let suma = v;
+        for (const o of otros) {
+          if (suma >= demanda) break;
+          multi.push(o.lana);
+          suma += valorMedido(o, "caudal") ?? 0;
+        }
+        if (multi.length > 1) {
+          lanas = multi;
+          fragmentado = true;
+          motivo += `; fragmentado por ${multi.length} carriles (uno no basta para ${demanda} kbps)`;
+        }
+      }
+    }
+
+    asignaciones.push({ funcion: f, requisito: req, lanas, fragmentado, motivo: motivo || "sin carriles" });
+    if ((f === "entrada" || f === "ordenes") && ganadorEntrada === null) ganadorEntrada = lanas[0] ?? null;
+    if (f === "video") ganadorVideo = lanas[0] ?? null;
+  }
+
+  const routerUsado = !!router && asignaciones.some((a) => a.lanas.includes("lan-tcp"));
+  const motivoGlobal = routerUsado
+    ? "el router llevó alguna función porque ganó claramente o no había carril directo"
+    : cerca
+      ? "todo por carriles directos (aparatos cerca); el router no ganó claramente"
+      : "todo por carriles directos; el router no ganó claramente";
+
+  return { asignaciones, registro, ganadorEntrada, ganadorVideo, routerUsado, cerca, motivoGlobal };
 }
