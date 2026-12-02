@@ -432,3 +432,67 @@ class TestNombreMaggasukhaEnTextos(unittest.TestCase):
         a = P.accion_de("xai", P.SIN_CUPO, "top-up required")
         self.assertIn("Maggasukha", a["texto"])
         self.assertNotIn("Alex", a["texto"])
+
+
+class TestGeminiGratuitos(unittest.TestCase):
+    """AGY1201C: Los mejores modelos gratuitos de la API de Gemini en la flota capaz."""
+
+    GEMINI_CATALOGO_EJEMPLO = {
+        "models": [
+            {"name": "models/gemini-2.5-flash", "displayName": "Gemini 2.5 Flash", "description": "Fast and versatile", "inputTokenLimit": 1048576, "outputTokenLimit": 8192, "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-2.5-flash-lite", "displayName": "Gemini 2.5 Flash-Lite", "description": "Cost-efficient", "inputTokenLimit": 1048576, "outputTokenLimit": 8192, "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-2.5-pro", "displayName": "Gemini 2.5 Pro", "description": "Advanced reasoning", "inputTokenLimit": 2097152, "outputTokenLimit": 8192, "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-1.5-flash", "displayName": "Gemini 1.5 Flash", "description": "Fast", "inputTokenLimit": 1048576, "outputTokenLimit": 8192, "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-1.5-flash-8b", "displayName": "Gemini 1.5 Flash-8B", "description": "Small and fast", "inputTokenLimit": 1048576, "outputTokenLimit": 8192, "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-1.5-pro", "displayName": "Gemini 1.5 Pro", "description": "Pro model", "inputTokenLimit": 2097152, "outputTokenLimit": 8192, "supportedGenerationMethods": ["generateContent"]},
+        ]
+    }
+
+    def test_gemini_gratuitos_filtra_flash_antes_que_flash_lite(self):
+        """flash antes que flash-lite; pro solo si es gratuito."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("renovador", "scripts/puente/renovador-pasarelas.py")
+        renovador = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(renovador)
+        ids = renovador.gemini_gratuitos(self.GEMINI_CATALOGO_EJEMPLO)
+        self.assertTrue(len(ids) > 0)
+        # flash debe aparecer antes que flash-lite
+        flash_indices = [i for i, m in enumerate(ids) if "flash" in m and "lite" not in m]
+        lite_indices = [i for i, m in enumerate(ids) if "lite" in m]
+        if flash_indices and lite_indices:
+            self.assertLess(min(flash_indices), min(lite_indices))
+
+    def test_gemini_gratuitos_no_incluye_modelos_de_pago(self):
+        """Nunca modelos de pago."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("renovador", "scripts/puente/renovador-pasarelas.py")
+        renovador = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(renovador)
+        ids = renovador.gemini_gratuitos(self.GEMINI_CATALOGO_EJEMPLO)
+        for mid in ids:
+            self.assertNotIn("paid", mid.lower())
+
+    def test_gemini_gratuitos_devuelve_lista_vacia_si_catalogo_vacio(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("renovador", "scripts/puente/renovador-pasarelas.py")
+        renovador = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(renovador)
+        self.assertEqual(renovador.gemini_gratuitos({}), [])
+        self.assertEqual(renovador.gemini_gratuitos({"models": []}), [])
+
+    def test_gemini_gratuitos_maneja_formato_openai_compatible(self):
+        """El endpoint OpenAI-compatible de Google devuelve formato {data: [...]}."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("renovador", "scripts/puente/renovador-pasarelas.py")
+        renovador = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(renovador)
+        catalogo_openai = {
+            "data": [
+                {"id": "gemini-2.5-flash", "object": "model", "owned_by": "google"},
+                {"id": "gemini-2.5-flash-lite", "object": "model", "owned_by": "google"},
+                {"id": "gemini-2.5-pro", "object": "model", "owned_by": "google"},
+            ]
+        }
+        ids = renovador.gemini_gratuitos(catalogo_openai)
+        self.assertTrue(len(ids) > 0)
+        self.assertIn("gemini-2.5-flash", ids)

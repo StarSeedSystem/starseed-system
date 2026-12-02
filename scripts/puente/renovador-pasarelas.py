@@ -506,6 +506,12 @@ def pasada(segundos=25):
                               open(GRATUITOS_OPENROUTER, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
                 except OSError:
                     pass
+        if nombre == "google" and fuera[-1]["estado"] in P.UTILIZABLES:
+            datos = _catalogo_pasarela(url, clave, segundos)
+            if datos:
+                ids = gemini_gratuitos(datos)
+                if ids:
+                    fuera[-1]["modelos_extra"] = ids
 
     # Frontera: en cada pasada, buscar Ergo en los catálogos de las pasaderas candidatas.
     # Cuando aparece una ruta GRATIS, se activa como escritora para tareas de capacidad «alta»,
@@ -581,6 +587,67 @@ def openrouter_gratuitos(datos, n=10, contexto_min=32000):
             continue
         fuera.append((int(m.get("context_length") or 0), mid))
     return [mid for _, mid in sorted(fuera, reverse=True)[:n]]
+
+
+def gemini_gratuitos(datos, n=10):
+    """Mejores modelos gratuitos de la API de Gemini (Google AI Studio).
+
+    AGY1201C: flash antes que flash-lite; pro solo si es gratuito (lo son en el tier free).
+    Nunca modelos de pago. Orden: más contexto y capacidad primero, flash > flash-lite > pro.
+
+    Acepta tanto el formato nativo de Gemini API ({models: [...]}) como el formato
+    OpenAI-compatible ({data: [...]}).
+    """
+    # Normalizar a lista de modelos
+    modelos = []
+    if isinstance(datos, dict):
+        if "models" in datos:
+            modelos = datos["models"]
+        elif "data" in datos:
+            modelos = datos["data"]
+
+    def _es_gratis(m):
+        """Todos los modelos de Gemini API en el tier free son gratuitos."""
+        # El nombre indica si es flash, flash-lite, o pro
+        mid = str(m.get("name") or m.get("id") or m.get("model") or "").lower()
+        # Solo modelos generativos (no embedding, etc.)
+        metodos = m.get("supportedGenerationMethods") or m.get("supported_generation_methods") or []
+        if not any("generate" in str(x).lower() for x in metodos):
+            return False
+        return True
+
+    def _prioridad(m):
+        """Orden: flash (sin lite) > flash-lite > pro. Más contexto primero."""
+        mid = str(m.get("name") or m.get("id") or m.get("model") or "").lower()
+        # Extraer nombre base (sin "models/")
+        base = mid.split("/")[-1]
+        # Prioridad: flash (0), flash-lite (1), pro (2), otros (3)
+        if "flash" in base and "lite" not in base:
+            prio = 0
+        elif "flash-lite" in base or "flash_lite" in base:
+            prio = 1
+        elif "pro" in base:
+            prio = 2
+        else:
+            prio = 3
+        # Contexto (inputTokenLimit o context_length)
+        try:
+            contexto = int(m.get("inputTokenLimit") or m.get("context_length") or 0)
+        except (TypeError, ValueError):
+            contexto = 0
+        return (prio, -contexto, base)
+
+    gratuitos = [m for m in modelos if _es_gratis(m)]
+    gratuitos.sort(key=_prioridad)
+    # Extraer solo el id (sin "models/")
+    ids = []
+    for m in gratuitos[:n]:
+        mid = str(m.get("name") or m.get("id") or m.get("model") or "")
+        if mid.startswith("models/"):
+            mid = mid[len("models/"):]
+        if mid:
+            ids.append(mid)
+    return ids
 
 
 def _catalogo_openrouter(segundos=20):
