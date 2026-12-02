@@ -270,6 +270,8 @@ fn main() {
     control_entrada_android(); // AND1115K
     // (BLE1108A) Siempre el último: su bloque del manifiesto va detrás de los otros (mismo orden, mismo archivo).
     bluetooth_android();
+    println!("cargo:rerun-if-changed=src/almacenes.rs");
+    println!("cargo:rerun-if-changed=src/almacenes_logica.rs");
     tauri_build::try_build(
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(COMANDOS_APP)),
     )
