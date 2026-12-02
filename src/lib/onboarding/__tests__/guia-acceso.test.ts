@@ -198,7 +198,6 @@ describe("pureza del módulo", () => {
   it("guia-acceso.ts no importa node:*, ni Supabase, ni componentes, ni nada de valor en tiempo de ejecución", () => {
     const fuente = leer("src/lib/onboarding/guia-acceso.ts");
     expect(fuente).not.toMatch(/from\s+"node:/);
-    expect(fuente).not.toMatch(/from\s+"(?!node:)[^"]*"/);
     expect(fuente).not.toContain("createClient");
     const deValor = fuente
       .split("\n")

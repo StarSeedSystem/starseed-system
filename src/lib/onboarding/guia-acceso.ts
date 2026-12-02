@@ -33,10 +33,12 @@ export type OrigenGuia = (typeof ORIGENES_GUIA)[number];
 /** Las ventanas de acceso que cubren la pantalla (§5: AuthGate de entrada, la bienvenida y el aviso de retomar sesión). */
 export const VENTANAS_ACCESO: readonly OrigenGuia[] = ["login", "bienvenida", "aviso"];
 
+import type { TemaGuia } from "./guia-temas-sistema";
+
 /** Lo que viaja en el evento: de dónde se abre y, opcionalmente, el id del paso por el que empezar. */
 export interface PeticionGuia {
   desde: OrigenGuia;
-  temaInicial?: string;
+  temaInicial?: TemaGuia["key"];
 }
 
 /**
