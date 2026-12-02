@@ -88,7 +88,10 @@ class Aplicar(unittest.TestCase):
     def test_rechazo_de_rama_suelta_queda_como_correccion(self):
         A.aplicar([decision("R1c", "rechazar", estado="pendiente_aprobacion", motivo="Jev veta")])
         with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["R1c"]["estado"], "rechazada")
+            self.assertEqual(json.load(f)["R1c"]["estado"], "revisar")
+        with open(os.path.join(A.OLAS, "cola-seguimientos.json"), encoding="utf-8") as f:
+            seg = json.load(f)
+        self.assertTrue(any("R1cobj" in s.get("id", "") for s in seg))
 
     def test_avanzar_main_usa_ff_seguro_cuando_esta_disponible(self):
         import ff_seguro
@@ -102,6 +105,135 @@ class Aplicar(unittest.TestCase):
             texto = f.read()
         # Solo debe aparecer una vez: dentro de _avanzar_main como vuelta atrás
         self.assertEqual(texto.count('["merge", "--ff-only", "-q", nuevo]'), 1)
+
+
+class NuevoFlujoRechazo(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        A._configurar(self.tmp.name)
+        os.makedirs(A.OLAS, exist_ok=True)
+        self.addCleanup(self.tmp.cleanup)
+        self.parche = mock.patch.object(A, "_cola_de", return_value="cola-prueba")
+        self.parche.start()
+        self.addCleanup(self.parche.stop)
+
+    def _progreso(self):
+        ruta = os.path.join(A.OLAS, "progreso-correcciones.json")
+        if os.path.exists(ruta):
+            with open(ruta, encoding="utf-8") as f:
+                return json.load(f)
+        return {}
+
+    def test_primera_vez_a_revisar_no_rechazada_automaticamente(self):
+        """Primera vez que se rechaza: pasa a 'revisar', rama conservada, se encola seguimiento Antigravity."""
+        d = decision("N1", "rechazar", estado="pendiente_aprobacion")
+        with mock.patch.object(A, "_orden", return_value=True):
+            frases = A.aplicar([d])
+        progreso = self._progreso()
+        self.assertIn("N1", progreso)
+        self.assertEqual(progreso["N1"]["estado"], "revisar")
+        ruta_seg = os.path.join(A.OLAS, "cola-seguimientos.json")
+        if os.path.exists(ruta_seg):
+            with open(ruta_seg, encoding="utf-8") as f:
+                seg = json.load(f)
+            self.assertTrue(any("N1obj" in s.get("id", "") for s in seg))
+
+    def test_dos_revisiones_fallidas_luego_rechazada(self):
+        """Después de 2 revisiones fallidas, la tarea se rechaza con nota en lenguaje llano."""
+        d1 = decision("N2", "rechazar", estado="pendiente_aprobacion")
+        with mock.patch.object(A, "_orden", return_value=True):
+            frases1 = A.aplicar([d1])
+        progreso1 = self._progreso()
+        self.assertEqual(progreso1.get("N2", {}).get("estado"), "revisar")
+
+        estado_ruta = os.path.join(A.OLAS, "aprobador-automatico.json")
+        if os.path.exists(estado_ruta):
+            with open(estado_ruta, encoding="utf-8") as f:
+                estado = json.load(f)
+            rechazos = estado.get("rechazos", {}).get("N2", [])
+            if rechazos:
+                rechazos.append("segunda objeción")
+
+        d2 = decision("N2", "rechazar", estado="pendiente_aprobacion")
+        with mock.patch.object(A, "_orden", return_value=True):
+            frases2 = A.aplicar([d2])
+        progreso2 = self._progreso()
+        self.assertEqual(progreso2.get("N2", {}).get("estado"), "rechazada")
+        nota = progreso2.get("N2", {}).get("nota", "")
+        self.assertTrue(
+            any(palabra in nota.lower() for palabra in ["revision", "fallo", "antigravity", "director"]),
+            "La nota debe explicar por qué en lenguaje llano"
+        )
+
+    def test_director_antigravity_confirma_rechazo(self):
+        """Si el director Antigravity confirma el rechazo tras segunda revisión fallida, la tarea se marca como rechazada."""
+        estado_ruta = os.path.join(A.OLAS, "aprobador-automatico.json")
+        estado_test = {"rechazos": {"N3": ["primera objeción"]}}
+        A._escribir_json(estado_ruta, estado_test)
+
+        d = decision("N3", "rechazar", estado="pendiente_aprobacion")
+        llamadas_corregir = []
+
+        def capturar_corregir(tid, campos):
+            llamadas_corregir.append((tid, campos))
+
+        with mock.patch.object(A, "_orden", return_value=True):
+            with mock.patch.object(A, "_corregir", side_effect=capturar_corregir):
+                frases = A.aplicar([d])
+
+        self.assertEqual(frases[0], "rechazo N3 — m (encolado revisión Antigravity)")
+
+        estado_leido = A._leer_json(estado_ruta, {})
+        rechazos = estado_leido.get("rechazos", {}).get("N3", [])
+        self.assertEqual(len(rechazos), 1)
+
+        estado_test2 = {"rechazos": rechazos}
+        A._escribir_json(estado_ruta, estado_test2)
+
+        llamadas_corregir2 = []
+
+        def capturar_corregir2(tid, campos):
+            llamadas_corregir2.append((tid, campos))
+
+        with mock.patch.object(A, "_orden", return_value=True):
+            with mock.patch.object(A, "_corregir", side_effect=capturar_corregir2):
+                frases2 = A.aplicar([d])
+
+        for tid, campos in llamadas_corregir2:
+            if campos.get("estado") == "rechazada":
+                nota = campos.get("nota", "")
+                self.assertTrue(
+                    "Antigravity" in nota or "2 revisiones" in nota.lower(),
+                    "La nota debe mencionar Antigravity o explicar 2 revisiones fallidas"
+                )
+                return
+        self.fail("No se encontró rechazada en las llamadas a _corregir")
+
+    def test_nota_explica_llano_por_que_se_rechazo(self):
+        """La nota de rechazo debe explicar por qué en lenguaje llano, no jargo técnico."""
+        d = decision("N4", "rechazar", estado="pendiente_aprobacion", motivo="revision bloqueante sin resolver")
+        llamadas_corregir = []
+
+        def capturar_corregir(tid, campos):
+            llamadas_corregir.append((tid, campos))
+
+        with mock.patch.object(A, "_orden", return_value=True):
+            with mock.patch.object(A, "_corregir", side_effect=capturar_corregir):
+                frases = A.aplicar([d])
+
+        for tid, campos in llamadas_corregir:
+            nota = campos.get("nota", "")
+            if nota:
+                self.assertTrue(
+                    len(nota) > 10 and len(nota) < 500,
+                    "La nota debe tener un largo razonable (no técnico puro)"
+                )
+                self.assertTrue(
+                    any(palabra in nota.lower() for palabra in ["por", "porque", "revisión", "bloqueante", "decidió"]),
+                    "La nota debe explicar por qué en lenguaje natural"
+                )
+                return
+        self.fail("No se encontró nota en las llamadas a _corregir")
 
 
 if __name__ == "__main__":

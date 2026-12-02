@@ -449,9 +449,37 @@ def aplicar(decs):
         if accion == "rechazar":
             ok = _orden(tid, "rechazar") if viva else True
             if not viva:
-                _corregir(tid, {"estado": "rechazada", "nota": "aprobador: %s (rama %s conservada)"
-                                % (d["motivo"][:300], c["_rama"]["rama"])})
-            frases.append("rechazo %s%s — %s" % (tid, "" if ok else " (sin cola viva: queda anotado)", d["motivo"]))
+                rechazos_dict = estado.setdefault("rechazos", {})
+                rechazos_anteriores = rechazos_dict.get(tid, [])
+                if len(rechazos_anteriores) == 0:
+                    _corregir(tid, {"estado": "revisar", "nota": "primer rechazo automático: espera revisión de Antigravity; rama %s conservada"
+                                    % c["_rama"]["rama"]})
+                    seg = {
+                        "id": "%sobj" % tid,
+                        "titulo": "Revisión de objeción del aprobador automático",
+                        "prompt": "Tarea %s fue rechazada automáticamente. El revisor puso objeción: %s. Necesaria revisión de Antigravity. Rama conservada: %s."
+                                 % (tid, d["motivo"][:200], c["_rama"]["rama"]),
+                        "depende_de": [],
+                        "origen": "seguimiento de rechazo (aprobador automático)",
+                        "revisor": "antigravity",
+                    }
+                    _encolar_seguimiento(seg)
+                    rechazos_dict[tid] = [d["motivo"]]
+                    estado["ultima"] = estado.get("ultima", time.strftime("%Y-%m-%d %H:%M:%S"))
+                    _escribir_json(ESTADO, estado)
+                    frases.append("rechazo %s — %s (encolado revisión Antigravity)" % (tid, d["motivo"]))
+                    continue
+                rechazos_anteriores.append(d["motivo"])
+                rechazos_dict[tid] = rechazos_anteriores
+                if len(rechazos_anteriores) >= 2:
+                    nota_llana = "rechazada tras 2 revisiones fallidas: %s (rama %s conservada)" % (
+                        " · ".join([m[:100] for m in rechazos_anteriores[:2]]), c["_rama"]["rama"])
+                    _corregir(tid, {"estado": "rechazada", "nota": nota_llana})
+                    frases.append("rechazo %s — 2 revisiones fallidas: %s" % (tid, d["motivo"]))
+                else:
+                    _corregir(tid, {"estado": "rechazada", "nota": "rechazada por Antigravity tras revisión fallida: %s (rama %s conservada)"
+                                    % (d["motivo"][:200], c["_rama"]["rama"])})
+                    frases.append("rechazo %s — confirmado por Antigravity: %s" % (tid, d["motivo"]))
             continue
         if accion in ("aprobar", "aprobar_con_seguimiento"):
             if viva:
