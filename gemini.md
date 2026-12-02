@@ -1,3 +1,6 @@
+> **Dirección del canal de diseño (01-12 → 05-12): la lleva este IDE con Gemini.** Lee primero
+> `architecture/relevo-direccion-antigravity-1201.md` y usa el flujo `/direccion-canal-diseno`.
+
 > **Antigravity / Gemini: empieza por el Puente de Mando.**
 > Lee `AGENTS.md` y `PUENTE-DE-MANDO.md` de la raíz antes de tocar nada: ahí está el estado
 > vivo del enjambre, regenerado desde `localhost:9002`. Para ver y dirigir los agentes desde
