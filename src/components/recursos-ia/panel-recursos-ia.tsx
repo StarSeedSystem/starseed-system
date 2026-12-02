@@ -10,14 +10,14 @@
  */
 
 import { useMemo, useState, type ReactNode } from "react";
-import { BookOpen, CircleHelp, Cpu, HardDrive, Layers, Loader2, Network, Orbit, RefreshCw, TriangleAlert, type LucideIcon } from "lucide-react";
+import { BookOpen, CircleHelp, Cpu, HardDrive, Layers, Loader2, Network, Orbit, RefreshCw, Server, TriangleAlert, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { BTN, CARD, Empty, PILL, PILL_OFF, PILL_ON, SectionTitle, SELECT, INPUT, Stat, fmtTs } from "@/components/astraura/s158/shared";
 import { cn } from "@/lib/utils";
 import { asignar, claveAlcance, claveElemento, confirmarTamano, declararAlmacen, fijarTopologia } from "@/lib/recursos-ia/asignaciones";
-import { catalogoRecursos } from "@/lib/recursos-ia/catalogo";
-import { sugerirPlan, topologiaSugerida } from "@/lib/recursos-ia/sugerencias";
+import { AMAZON_ERGO, FRONTERA_MODELOS, MODELOS_FRONTERA, catalogoRecursos, rutasNubeGratuitas } from "@/lib/recursos-ia/catalogo";
+import { cabeEnServidor, sugerirPlan, topologiaSugerida } from "@/lib/recursos-ia/sugerencias";
 import { CAPACIDADES, NOMBRE_TOPOLOGIA, type Alcance, type ConfigTopologia, type MedioAlmacen } from "@/lib/recursos-ia/tipos";
 import { useRecursosIa } from "@/lib/recursos-ia/use-recursos-ia";
 import { ConstelacionRecursos } from "./constelacion-recursos";
@@ -118,6 +118,13 @@ export function PanelRecursosIa({ alcance: alcanceInicial }: { alcance?: Alcance
     };
     const procesadores = useMemo(() => (inv ? todosLosProcesadores(inv) : []), [inv]);
     const almacenes = useMemo(() => (inv ? todosLosAlmacenes(inv) : []), [inv]);
+    // Frontera: solo se ofrece a un servidor que cumpla el mínimo; si no, se dice y se enseña
+    // la ruta gratuita detectada (nunca una de pago como predeterminada).
+    const fronteraSinServidor = MODELOS_FRONTERA.filter(
+        (m) => !procesadores.some((p) => almacenes.some((a) => cabeEnServidor(m, p, a))),
+    );
+    const rutasFrontera = rutasNubeGratuitas(FRONTERA_MODELOS);
+    const rutasDeFrontera = rutasFrontera.filter((r) => fronteraSinServidor.some((m) => m.id === r.modeloId));
     const esta = inv?.neuronas.find((n) => n.esEsta) ?? inv?.neuronas[0];
     const libreEsta = esta?.almacenes.filter((a) => a.tipo === "neurona-local").reduce((s, a) => s + (a.libreGb ?? 0), 0);
     // Una descarga ya confirmada (su asignación está guardada) deja de preguntarse.
@@ -190,8 +197,20 @@ export function PanelRecursosIa({ alcance: alcanceInicial }: { alcance?: Alcance
                         <Stat label="Libre aquí" value={typeof libreEsta === "number" && esta?.almacenes.some((a) => typeof a.libreGb === "number") ? fmtGb(libreEsta) : "—"} hint={esta?.nombre} />
                     </div>
                 )}
-                {(inv?.avisos.length || preguntas.length > 0) && (
+                {(inv?.avisos.length || preguntas.length > 0 || (inv && fronteraSinServidor.length > 0)) && (
                     <ul className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap" aria-label="Avisos">
+                        {inv && fronteraSinServidor.length > 0 && (
+                            <li className="flex min-w-0 items-start gap-1.5 rounded-lg border border-[#FF6B6B]/30 bg-[#FF6B6B]/[0.06] px-2 py-1 text-[10px] leading-snug text-rose-100/90">
+                                <Server className="mt-0.5 h-3 w-3 shrink-0 text-[#FF6B6B]" aria-hidden="true" />
+                                <span className="min-w-0">
+                                    {fronteraSinServidor.map((m) => (m.id === AMAZON_ERGO.id ? AMAZON_ERGO.nombre : m.nombre)).join(", ")}{" "}
+                                    no cabe en tus servidores
+                                    {rutasDeFrontera.length
+                                        ? `; ruta gratuita detectada: ${[...new Set(rutasDeFrontera.flatMap((r) => r.rutas))].join(", ")}`
+                                        : "; sin ruta gratuita detectada, nunca se propone una de pago"}.
+                                </span>
+                            </li>
+                        )}
                         {preguntas.length > 0 && (
                             <li>
                                 <a
