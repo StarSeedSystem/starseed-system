@@ -169,12 +169,18 @@ export interface EtiquetaNdef {
   bytes: number;
 }
 
+export type ResultadoEtiqueta =
+  | { ok: true; etiqueta: EtiquetaNdef }
+  | { ok: false; errores: string[] };
+
 export const TIPO_MIME_NODO = "application/vnd.starseed.nodo";
 
 /** Prepara el contenido de `nfc_escribir_etiqueta`: revalida y comprueba que cabe en la etiqueta. */
-export function prepararEtiqueta(c: ConfigNodo): { ok: true; etiqueta: EtiquetaNdef } | { ok: false; errores: string[] } {
+export function prepararEtiqueta(c: ConfigNodo): ResultadoEtiqueta {
   const r = validarConfig(c);
-  if (!r.ok) return r;
+  if (r.ok === false) {
+    return { ok: false, errores: r.errores };
+  }
   const carga = JSON.stringify(r.config);
   const bytes = new TextEncoder().encode(carga).length;
   if (bytes > MAX_BYTES_ETIQUETA) {

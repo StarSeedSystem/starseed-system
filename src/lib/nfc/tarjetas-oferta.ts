@@ -161,8 +161,8 @@ export function validarTarjetaOferta(
     emitidaEn: t.emitidaEn as number,
   };
   if (t.caducidad !== undefined) validad.caducidad = t.caducidad as number;
-  if (t.firma !== undefined) validad.firma = t.firma;
-  if (t.marcaComercial !== undefined) validad.marcaComercial = t.marcaComercial;
+  if (t.firma !== undefined) validad.firma = t.firma as string;
+  if (t.marcaComercial !== undefined) validad.marcaComercial = t.marcaComercial as boolean;
 
   if (clavePublica && validad.firma) {
     if (!verificarFirmaTarjetaOferta(validad, clavePublica)) {

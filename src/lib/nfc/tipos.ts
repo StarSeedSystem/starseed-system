@@ -47,3 +47,5 @@ export {
   tipoAudioValido,
   modoReproduccionValido,
 } from "./nodo-audio";
+
+export type { ResultadoEtiqueta } from "./nodo-oferta";
