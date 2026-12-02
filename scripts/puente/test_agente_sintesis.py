@@ -87,6 +87,8 @@ class TestCiclo(unittest.TestCase):
         self.raiz = os.path.join(self.tmp, "repo")
         os.makedirs(self.raiz)
         self.home = os.path.join(self.tmp, "home")
+        import guardia_pruebas as G
+        self.G = G
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -136,7 +138,7 @@ class TestCiclo(unittest.TestCase):
         try:
             r = A.ciclo(self.raiz, AHORA_CDMX_07, encargar=False, jev=False,
                             enviar=enviar_falso, home=self.home, seco=False,
-                            subir_drive=lambda f, t: "doc-falso")
+                            subir_drive=lambda f, t: 'doc-falso')
         finally:
             # Restaura los métodos originales
             urllib.request.urlopen = original_urlopen
@@ -152,6 +154,7 @@ class TestCiclo(unittest.TestCase):
         estado = A.cargar_estado(self.raiz)
         self.assertTrue(estado["entregada"])
         self.assertEqual(estado["sintesis_path"], ruta)
+        self.assertTrue(estado["respaldo"])
 
     def test_solo_una_entrega_al_dia(self):
         os.makedirs(os.path.join(self.raiz, A.REL_SINTESIS), exist_ok=True)
