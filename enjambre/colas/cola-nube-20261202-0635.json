@@ -1,0 +1,156 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "A35AD363E",
+   "ola": "Ola A-desbloqueo · publicacion-b7684a113",
+   "titulo": "URGENTE · Desbloquear la publicación (b7684a113)",
+   "archivos": [
+    "scripts/puente/test_director_audiovisual.py"
+   ],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-b7684a113",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: pruebas del puente en rojo · espero a que llegue un commit nuevo\n\nEl archivo que señala la evidencia es `scripts/puente/test_director_audiovisual.py`. (El log nombra una copia generada; el archivo fuente del repo es ese.)\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> ................................................................................................................................................................................................................................................................................................................................................................................................................\n> […]\n> t):\n>   File \"/Users/alex/.starseed/produccion/arbol-pruebas/scripts/puente/test_director_audiovisual.py\", line 154, in test_puede_ver_antes_de_05_12_false\n>     self.assertTrue(D.puede_ver(datetime.date(2026, 12, 5)))\n>     ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n> AssertionError: False is not true\n> \n> ----------------------------------------------------------------------\n> Ran 7983 tests in 274.239s\n> \n> FAILED (failures=1, skipped=11, expected failures=4)\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 61811)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=0, laddr=('127.0.0.1', 61819)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=7, family=2, type=1, proto=0, laddr=('127.0.0.1', 61822)>\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué."
+  },
+  {
+   "id": "AA179A134",
+   "ola": "Ola A-desbloqueo · publicacion-a2ee8516e",
+   "titulo": "URGENTE · Desbloquear la publicación (a2ee8516e)",
+   "archivos": [
+    "src/lib/astraura/capas/__tests__/catalogo-colibri-json.test.ts"
+   ],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-a2ee8516e",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: CI en rojo · espero a que llegue un commit nuevo\n\nEl archivo que señala la evidencia es `src/lib/astraura/capas/__tests__/catalogo-colibri-json.test.ts`.\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> .1932912Z  FAIL  src/lib/astraura/capas/__tests__/catalogo-colibri-json.test.ts > catálogo JSON con las 9 capas de Colibri > leerCatalogo lee las 9 y todas pasan el esquema de EntradaCapa\n> 2026-12-02T08:48:16.1946181Z AssertionError: expected [ …(25) ] to have a length of 26 but got 25\n> 2026-12-02T08:48:16.1946695Z\n> 2026-12-02T08:48:16.1947079Z - Expected\n> 2026-12-02T08:48:16.1947338Z + Received\n> 2026-\n> […]\n> -12-02T08:48:16.2068483Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯\n> 2026-12-02T08:48:16.2068694Z\n> 2026-12-02T08:48:16.2183176Z  Test Files  1 failed | 2651 passed (2652)\n> 2026-12-02T08:48:16.2326648Z       Tests  1 failed | 30168 passed | 18 skipped (30187)\n> 2026-12-02T08:48:16.2327575Z    Start at  08:36:15\n> 2026-12-02T08:48:16.2363670Z    Duration  720.85s (transform 82.21s, setup 82.63s, collect 452.63s, tests 742.07s, environment 322.76s, prepare 149.58s)\n> 2026-12-02T08:48:16.2364323Z\n> 2026-12-02T08:48:16.2552217Z\n> 2026-12-02T08:48:16.2562618Z ##[error]AssertionError: expected [ …(25) ] to have a length of 26 but got 25\n> \n> - Expected\n> + Received\n> \n> - 26\n> + 25\n> \n>  ❯ src/lib/astraura/capas/__tests__/catalogo-colibri-json.test.ts:29:28\n> \n> \n> 2026-12-02T08:48:16.8890483Z ##[error]Process completed with exit code 1.\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué."
+  },
+  {
+   "ola": "neurona-aparato-1125",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "titulo": "Un aparato nuevo no hereda en silencio la neurona de otro: huella nativa del aparato y ventana «aparato nuevo» (parte 1 de 3)",
+   "archivos": [
+    "native/src-tauri/src/aparato_huella.rs",
+    "native/src-tauri/src/lib.rs",
+    "native/src-tauri/build.rs"
+   ],
+   "depende": [],
+   "segundos": 1357,
+   "t": "2026-11-26 07:01:08",
+   "intentos_auto": 1,
+   "rama": "ola/NEU1125A-d1",
+   "sha": null,
+   "faltan": [],
+   "id": "NEU1125A-d1b",
+   "prompt": "Medido el 25-11 (23:40) por Maggasukha: al actualizar a la 0.5.1-prueba.64 el smartphone Android «Maggadroid», la app entró como la neurona «Maggaboard» (la tableta Android) sin preguntar nada. Ya pasó el 15-11. La identidad de neurona vive en localStorage (`starseed.neuron.device-id`, src/lib/network/identidad-dispositivo.ts) y hay adopción automática por pista (`pista_neurona`, src/lib/neurons/aparato-este-medio.ts) y por huella aproximada (src/lib/neurons/huella.ts, adopcion-neurona.ts). (1) Diagnostica y escribe en la nota cuál de estas vías lo hizo: copia de seguridad automática de Android que restaura los datos de la app de otro aparato de la misma cuenta de Google, la pista de la web, la huella aproximada (dos Android de la misma cuenta) o la sincronización de ajustes de la cuenta. (2) Arreglo: comando nativo aparato_huella (Android: Settings.Secure.ANDROID_ID; macOS: IOPlatformUUID; Linux: /etc/machine-id; Windows: MachineGuid), siempre con hash SHA-256 y sal propia de la app, nunca el valor en claro; guarda junto al id de neurona la huella del aparato que lo creó; al arrancar, si la huella guardada no es la de este aparato, NO se adopta nada solo: se marca «aparato nuevo» para la ventana de NEU1125B. Ninguna adopción automática sin que la persona lo elija. Regístralo en COMANDOS_APP, capability e inventario. Pruebas: misma neurona en el mismo aparato tras reinstalar; aparato distinto con datos copiados → aparato nuevo; sin app nativa (web) → comportamiento actual.\n\n## PARTE 1 DE 3 (la dirección dividió NEU1125A: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: native/src-tauri/src/aparato_huella.rs, native/src-tauri/src/lib.rs, native/src-tauri/build.rs. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Fuga de identidad en `huella_aparato_actual`**: El comando expone `id_guardado` (el `ANDROID_ID` en claro) al frontend. Aunque la huella sea hash, devolver el identificador nativo original vulnera el principio de \"nunca devuelve el valor en claro\" declarado en los comentarios y expone un identificador persistente del dispositivo a cualquier script JS malicioso o XSS.\n2. **Inconsistencia de estado en `generar_huella`**: La función `guardar_huella` escribe un timestamp (`creado`) en disco, pero el `HuellaEstado` devuelto al frontend tiene `creado: None`. Esto crea una discrepancia entre el estado persistido y el retornado, pudiendo confundir a la UI si depende de ese campo para lógica de \"primera vez\".\n\nSeguimiento: sí, bloqueante — eliminar `id_guardado` de la respuesta de `huella_aparato_actual` o enmascararlo, ya que expone el identificador nativo en claro al frontend.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "neurona-aparato-1125",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "titulo": "Un aparato nuevo no hereda en silencio la neurona de otro: huella nativa del aparato y ventana «aparato nuevo» (parte 3 de 3)",
+   "archivos": [
+    "src/lib/neurons/adopcion-neurona.ts",
+    "src/lib/network/identidad-dispositivo.ts",
+    "src/lib/neurons/__tests__/aparato-nuevo-neu1125a.test.ts"
+   ],
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "NEU1125A-d2"
+   ],
+   "segundos": 1584,
+   "t": "2026-11-26 08:45:35",
+   "rama": "ola/NEU1125A-d3",
+   "sha": "713bc9b154ca0e4b155872d422e8ed73514ef8c1",
+   "intentos_auto": 1,
+   "faltan": [],
+   "id": "NEU1125A-d3b",
+   "prompt": "Medido el 25-11 (23:40) por Maggasukha: al actualizar a la 0.5.1-prueba.64 el smartphone Android «Maggadroid», la app entró como la neurona «Maggaboard» (la tableta Android) sin preguntar nada. Ya pasó el 15-11. La identidad de neurona vive en localStorage (`starseed.neuron.device-id`, src/lib/network/identidad-dispositivo.ts) y hay adopción automática por pista (`pista_neurona`, src/lib/neurons/aparato-este-medio.ts) y por huella aproximada (src/lib/neurons/huella.ts, adopcion-neurona.ts). (1) Diagnostica y escribe en la nota cuál de estas vías lo hizo: copia de seguridad automática de Android que restaura los datos de la app de otro aparato de la misma cuenta de Google, la pista de la web, la huella aproximada (dos Android de la misma cuenta) o la sincronización de ajustes de la cuenta. (2) Arreglo: comando nativo aparato_huella (Android: Settings.Secure.ANDROID_ID; macOS: IOPlatformUUID; Linux: /etc/machine-id; Windows: MachineGuid), siempre con hash SHA-256 y sal propia de la app, nunca el valor en claro; guarda junto al id de neurona la huella del aparato que lo creó; al arrancar, si la huella guardada no es la de este aparato, NO se adopta nada solo: se marca «aparato nuevo» para la ventana de NEU1125B. Ninguna adopción automática sin que la persona lo elija. Regístralo en COMANDOS_APP, capability e inventario. Pruebas: misma neurona en el mismo aparato tras reinstalar; aparato distinto con datos copiados → aparato nuevo; sin app nativa (web) → comportamiento actual.\n\n## PARTE 3 DE 3 (la dirección dividió NEU1125A: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/neurons/adopcion-neurona.ts, src/lib/network/identidad-dispositivo.ts, src/lib/neurons/__tests__/aparato-nuevo-neu1125a.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\nREVISIÓN DE LA DIRECCIÓN (26-11, 08:35 CST) · el intento anterior (98d9d8a21) NO vale y no se integra: inventaba la huella («mac-io-platform-uuid», «linux-etc-machine-id» fijos: todos los Mac o Linux tendrían la misma; en Android `navigator.androidId || \"android-\" + Math.random()`: cambia en cada arranque y bloquearía la adopción al azar) con un hash de 32 bits. Hazlo así: la huella real ya existe en el nativo (NEU1125A-d1, native/src-tauri/src/aparato_huella.rs): comandos Tauri `huella_aparato_actual`, `huella_aparato_generar` y `huella_aparato_verificar` (invoke de @tauri-apps/api/core, como hacen los demás comandos nativos del proyecto). En la web, la huella de src/lib/neurons/huella.ts. Nada de Math.random ni cadenas fijas. adoptarNeurona: si la huella guardada de la neurona existe y NO coincide con la de este aparato → motivo «aparato-nuevo» (no adopta) y se abre la ventana de NEU1125B; si no hay huella guardada (versiones viejas) → no bloquea, guarda la de ahora. Pruebas con el invoke falso: misma huella adopta; distinta no; sin nativo usa la web; dos arranques dan la misma huella.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Falsa negativa en adopción legítima:** La lógica `huellaCoincide` compara una huella determinista (basada en `navigator.platform` y salt fijo) contra una guardada. Si el usuario cambia de navegador, actualiza el SO o el `platform` cambia sutilmente, la huella no coincidirá y bloqueará la adopción de su propia neurona, forzando una reconfiguración manual innecesaria.\n2. **Inconsistencia de estado en error:** En `adopcion-neurona.ts`, si `motivo` es `\"aparato-nuevo\"`, se retorna un objeto literal sin extender `...r`. Si `ResultadoAdopcion` tuviera otros campos opcionales (aunque no se vean aquí), se perderían. Además, no se limpia ni se marca la huella como \"requiere revisión\", dejando al usuario en un estado limbo si la ventana de \"aparato nuevo\" no se dispara correctamente.\n\nSeguimiento: sí, bloqueante — La huella determinista basada en `navigator.platform` es frágil; un cambio menor en el entorno del usuario bloqueará la adopción de su propia identidad. Se necesita una estrategia de reconciliación más robusta o un mecanismo de \"confianza\" explícito antes de fusionar.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "AGY1201C",
+   "ola": "AGY1201",
+   "prioridad": 95,
+   "capacidad": "media",
+   "titulo": "Los mejores modelos gratuitos de la API de Gemini en la flota capaz (no solo flash-lite)",
+   "archivos": [
+    "scripts/puente/pasarelas.py",
+    "scripts/puente/test_pasarelas.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 18:46 · Maggasukha: «…y los modelos de Gemini de Google…»",
+   "prompt": "Lee architecture/motores-diseno-1201.md §3 AGY1201C. El informe de pasarelas da a google solo gemini-3.5-flash-lite (fuera de la flota capaz). En el renovador, consulta models de la API de Gemini con la clave del nodo (sin escribirla nunca), elige los mejores gratuitos vivos (flash antes que flash-lite; pro solo si es gratuito) con una sonda barata, y publícalos en modelos_extra de la pasarela google. Nunca modelos de pago. Pruebas sin red."
+  },
+  {
+   "ola": "direccion-1201",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "medio": null,
+   "t_reasignada": 1796090085.872319,
+   "t": "2026-11-30 22:05:38",
+   "segundos": 1667,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "agy/gemini-4-neon-medium",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "claude/opus"
+   ],
+   "rama": "ola/DIR1201A",
+   "sha": null,
+   "faltan": [
+    "scripts/puente/reactivar_mando.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py"
+   ],
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "DIR1201Ab-d1",
+   "titulo": "Los directores de MetaGenesis se activan solos todo el tiempo, cada tipo con su programación propia, y se reparan solos; nadie tiene que pul (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/reactivar_mando.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py"
+   ],
+   "depende": [],
+   "prompt": "DIR1201A · PETICIÓN DE MAGGASUKHA (30-11, ~20:00): «los directores en MetaGenesis aún no aparecen activos automáticamente, aún se tienen que activar manualmente y a veces sí funcionan automático; ahorita en MetaGenesis de localhost dice que la última activación de los directores fue hace 15 horas, cuando debe ser todo el tiempo, autoprogramado cada tipo de director para cada tipo de trabajo, automática e inteligentemente, para todos los procesos de MetaGenesis, con autoenrutamientos y mecanismos autorreparables autoaprendidos para cada caso de los directores y agentes». EVIDENCIA: ~/.starseed/reactivador-ultimo.json, último parte a las 11:08 del 30-11 con origen «auto» («2 reparado(s) · 1 aviso(s) · 1 bien»): el reactivador sí se lanza solo a veces, pero desde las 11:08 nada lo volvió a lanzar. Lo lanzan el botón de Genesis, autocuracion_mando.py (paso_servicios) y nodo_metagenesis_medio.py, sin una agenda propia. Servicios vivos: com.starseed.director (siempre), com.starseed.gobernador (cada 60 s), com.starseed.mando, com.starseed.nodo-metagenesis. TAREA: 1) Diagnostica por qué el reactivador completo no ha vuelto a correr desde las 11:08 (qué condición lo dispara y por qué dejó de cumplirse) y déjalo escrito. 2) Agenda de directores (módulo nuevo agenda_directores.py, puro y con pruebas): cada tipo de director (presidente, producción, pruebas, verificación, diseño, optimizador, capacidad, supervisores, restauradores, protectores…) con su ritmo propio y sus disparadores por hechos (cola con pendientes y 0 en curso, error, servicio caído, compilación terminada, encargo integrado, latido viejo); el gobernador (cada 60 s) la consulta y lanza lo que toca, con enfriamiento y un solo reactivador a la vez. El reactivador completo corre también solo cada cierto tiempo aunque no haya alarmas. 3) Autorreparación aprendida: cada reparación queda en el historial (historial_eventos.py) con causa y arreglo; si la misma causa se repite, la agenda adelanta su comprobación y propone el arreglo de fondo como encargo a la cola. 4) Medidor honesto en Genesis/MetaGenesis: por cada director, su última actividad real y su próxima programada; «Reactivar directores» queda como botón de emergencia, no como lo normal; la etiqueta «última activación» se cambia por lo que de verdad mide. 5) Créditos: ningún paso automático usa Claude (está apagado en el presidente hasta el 05-12): solo modelos gratuitos o Antigravity con su reserva del 20 %; la lectura del medidor de Claude que hace reactivar_mando.py no debe gastar crédito. 6) Pruebas: agenda con reloj simulado (disparos, enfriamientos, uno a la vez), aprendizaje de causas repetidas. Las pruebas no tocan GitHub, Telegram ni credenciales y no lanzan servicios reales.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Lógica de ritmo rota:** En `agenda_directors.py:138`, `int(info[\"ritmo\"].split()[0].replace(\"s\", \"\"))` falla para ritmos en minutos/horas (ej. \"15min\", \"3h\"). El `ValueError` se captura y fuerza `secs = 60`, ignorando la configuración real de `agenda.json` y `DIRECTORES`. Esto rompe la programación específica por tipo.\n2. **Falta de integración:** El módulo crea la agenda pero no se invoca desde `reactivar_mando.py` ni `autocuracion_mando.py` (ausentes en el diff). Sin esta conexión, los directores no se activan solos, incumpliendo el objetivo central de la tarea.\n3. **Duplicidad de estado:** `agenda.json` se genera estáticamente al importar/ejecutar el módulo, pero `DirectorSchedule` no lo lee para su lógica de `schedule()`, usando solo el diccionario en memoria. Esto crea dos fuentes de verdad desincronizadas.\n\nSeguimiento: sí, bloqueante — falta la integración en el flujo de reactivación y la lógica de parseo de ritmos es incorrecta para unidades distintas de segundos.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 2 (la dirección dividió DIR1201Ab: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/reactivar_mando.py, scripts/puente/autocuracion_mando.py, scripts/puente/agenda_directores.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "DIR1201Ab",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  },
+  {
+   "ola": "fondos-1126",
+   "prioridad": 92,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "id": "FON1126A-d1",
+   "titulo": "«Elige tu fondo»: vista previa de cada fondo, se elige uno solo, todo el catálogo modificable y «añadir más» desde la Librería o archivos pr (parte 1 de 2)",
+   "archivos": [
+    "src/components/onboarding/elegir-fondo-inicial.tsx",
+    "src/components/onboarding/onboarding-wizard.tsx",
+    "src/components/onboarding/miniatura-fondo.tsx"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (26-11) sobre la ventana «Elige tu fondo» de la guía, la que sale al configurar la neurona (`elegir-fondo-inicial.tsx`, usada en `onboarding-wizard.tsx`). Contrato de fondos: architecture/fondos-shaders.md. Hoy: cada opción muestra el mismo icono genérico de imagen y se pueden marcar varias a la vez (`alternar` hace una lista; en su captura salían tres marcadas). Pide: (1) **vista previa real de cada fondo** en su tarjeta: miniatura del efecto o set (con el componente de `shaders` ya instalado en pequeño, quieto o a pocos cuadros, respetando el modo de rendimiento y «movimiento reducido»; si no hay WebGPU, una imagen fija generada del mismo efecto), y al pasar el cursor o enfocar, la animación; (2) **se elige uno solo** (como radio): al tocar otro se desmarca el anterior; el elegido se ve grande arriba como vista previa antes de «Guardar y seguir»; (3) **todo el catálogo predeterminado disponible** (Fondo actual, los sets oficiales y todos los efectos de `CATALOGO_FONDOS`), y en cada uno un botón «Personalizar» que abre su edición (colores, velocidad, capas) en el editor de fondos/Protomolécula y vuelve con el resultado; (4) siempre al final, dos tarjetas: «Añadir desde la Librería» (fondos y sets publicados) y «Desde mis archivos» (imagen, vídeo o set de la Biblioteca local o del aparato), que entran al catálogo del perfil y se pueden elegir y modificar igual; (5) se mantienen «Se aplica a» (Perfil / Apps), «Ahora no · 7 días» y guardar el set en la carpeta «Fondos» de la Biblioteca. Rejilla que no se sale en pantallas chicas (2 columnas en escritorio, 1 en móvil) y accesible (teclado, etiquetas, contraste). Pruebas: una sola selección, vista previa del elegido, tarjetas de añadir, personalizar.\n\n## PARTE 1 DE 2 (la dirección dividió FON1126A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/onboarding/elegir-fondo-inicial.tsx, src/components/onboarding/onboarding-wizard.tsx, src/components/onboarding/miniatura-fondo.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "FON1126A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-011927.json": [
+   "NEU1125A-d1b",
+   "NEU1125A-d3b",
+   "AGY1201C",
+   "FON1126A-d1",
+   "DIR1201Ab-d1",
+   "A35AD363E",
+   "AA179A134"
+  ]
+ }
+}
