@@ -288,7 +288,7 @@ def bateria_valida(datos: Any) -> bool:
     return isinstance(pruebas, list) and bool(pruebas) and all(isinstance(p, dict) and p.get("id") for p in pruebas)
 
 
-def _leer_json(ruta: Path) -> Any:
+def _leer_json(ruta: Path) -> dict[str, Any] | None:
     try:
         return json.loads(ruta.read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -299,7 +299,7 @@ def cargar_bateria() -> dict[str, Any]:
     """La 1128 por defecto; si falta o no es válida (PRU1128B: llegó a ser un resto sin pruebas), la 1118, y lo dice."""
     if BATERIA_JSON == BATERIA_DEFECTO and BATERIA_RESPALDO.exists():
         datos = _leer_json(BATERIA_JSON) if BATERIA_JSON.exists() else None
-        if bateria_valida(datos):
+        if datos is not None and bateria_valida(datos):
             return datos
         if BATERIA_JSON.exists():
             print(f"AVISO: {BATERIA_JSON.name} no trae pruebas válidas; uso {BATERIA_RESPALDO.name}. "
@@ -1202,7 +1202,11 @@ def evaluar_directorio(prueba: dict[str, Any], dir_ev: Path) -> dict[str, Any]:
         resumen = json.loads((dir_ev / "resumen.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         resumen = {}
-    fuentes = {a: v.get("fuente") for a, v in (resumen.get("aparatos") or {}).items() if isinstance(v, dict)}
+    aparatos_resumen = resumen.get("aparatos") or {}
+    fuentes: dict[str, str] = {}
+    for a, v in aparatos_resumen.items():
+        if isinstance(v, dict) and isinstance(v.get("fuente"), str):
+            fuentes[a] = v["fuente"]
     cfg = cargar_aparatos()
     criterios = prueba.get("criterios", {})
     prueba_id = prueba.get("id", "")
@@ -1316,6 +1320,23 @@ def _retirar_orden(orden_id: str) -> bool:
     return True
 
 
+def _esperar_buzon_libre(timeout_s: float = 10.0) -> bool:
+    """Espera a que el buzón del banco (orden.json) esté libre (no exista o sea de otra orden ya procesada).
+    
+    Returns True si el buzón se libera, False si timeout.
+    """
+    ruta = BANCO_DIR / "orden.json"
+    limite = time.monotonic() + timeout_s
+    while True:
+        if not ruta.exists():
+            return True
+        # Buzón ocupado: esperar un poco y reintentar
+        resto = limite - time.monotonic()
+        if resto <= 0:
+            return False
+        time.sleep(min(0.5, max(0.1, resto / 10)))
+
+
 def _hay_cierre(inicio: datetime) -> bool:
     """¿Ya hay en el registro de la Mac (propio o espejo) una línea `prueba-fin id=… resultado=…` desde `inicio`?"""
     lineas = recortar_ventana(_leer_archivo_log(MAC_LOGS / "enlaces.log"), inicio, None)
@@ -1334,7 +1355,8 @@ def _esperar_cierre(inicio: datetime, limite_s: float) -> bool:
         time.sleep(min(2.0, max(0.05, resto)))
 
 
-def _esperar_resultado(resultado: Path, espera_s: float) -> dict[str, Any] | None:
+def _esperar_resultado(resultado: Path, espera_s: float, orden_id: str | None = None) -> dict[str, Any] | None:
+    """Espera el .resultado.json PROPIO de esta orden (verifica el id interno si viene)."""
     limite = time.monotonic() + espera_s
     while True:
         if resultado.exists():
@@ -1343,7 +1365,10 @@ def _esperar_resultado(resultado: Path, espera_s: float) -> dict[str, Any] | Non
             except (OSError, ValueError):
                 datos = None
             if isinstance(datos, dict):
-                return datos
+                # Verificar que el resultado pertenece a esta orden (si el id viene en el JSON)
+                if orden_id is None or datos.get("id") == orden_id:
+                    return datos
+                # Resultado ajeno (escrito antes de lanzar esta orden): ignorar y seguir esperando
         if time.monotonic() >= limite:
             return None
         time.sleep(min(0.5, max(espera_s, 0.1) / 10))
@@ -1368,7 +1393,7 @@ def cmd_lanzar(args: argparse.Namespace) -> int:
         args.id, args.origen, args.destino, args.duracion, args.fuente,
         caduca_ms=int((ESPERA_RESULTADO_S + MARGEN_CADUCIDAD_S) * 1000),
     )
-    datos = _esperar_resultado(resultado, ESPERA_RESULTADO_S)
+    datos = _esperar_resultado(resultado, ESPERA_RESULTADO_S, orden_id=args.id)
     if datos is None:
         retirada = _retirar_orden(args.id)
         print("sin respuesta de la app de dirección" + (" (orden retirada del buzón)" if retirada else ""))
@@ -1398,7 +1423,7 @@ def cmd_correr(args: argparse.Namespace) -> int:
         if l["estado"] != "lanzada":
             notas.append(f"automático no lanzado: {l['motivo']}")
             continue
-        datos = _esperar_resultado(l["resultado"], args.espera)
+        datos = _esperar_resultado(l["resultado"], args.espera, orden_id=l["orden_id"])
         if datos is None:
             retirada = _retirar_orden(l["orden_id"])
             print(f"  {l['orden_id']}: sin respuesta de la app de dirección en {args.espera:.0f} s"
