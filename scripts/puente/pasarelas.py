@@ -479,6 +479,93 @@ def elegir_modelo_gratuito(datos, anterior=""):
     return fuera[0][1] if fuera else ""
 
 
+def obtener_modelos_gratuito_gemini(datos=None):
+    """PURA: elige los mejores modelos gratuitos de Gemini desde los datos del catálogo.
+
+    Si se proveen `datos`, usa esos (para pruebas sin red). Si no, habría que
+    obtenerlos de https://generativelanguage.googleapis.com/v1beta/models?key=GEMINI_API_KEY.
+    Prioriza gemini-1.5-flash sobre gemini-1.5-flash-lite; incluye pro solo si tiene
+    pricing de precio 0. Para Gemini, todos los modelos bajo clave son gratuitos por
+    cupo diario, pero respetamos el orden de preferencia.
+
+    Devuelve lista de ids en formato `google/{nombre}` ordenados de mejor a peor.
+    """
+    if datos is None:
+        return []
+    filas = datos if isinstance(datos, list) else (
+        datos or {}).get("data") or (datos or {}).get("models") or []
+    elegidos = []
+    for m in filas:
+        if not isinstance(m, dict):
+            continue
+        mid = str(m.get("id") or m.get("model") or m.get("name") or "").strip()
+        if not mid:
+            continue
+        # Para Gemini, todos los modelos bajo API key son gratuitos por cupo diario.
+        # Aplicamos orden de preferencia: flash > flash-lite > pro (si es 0).
+        if mid == "gemini-1.5-flash":
+            pass  # siempre incluye
+        elif mid == "gemini-1.5-flash-lite":
+            pass  # siempre incluye, después de flash
+        elif mid == "gemini-1.5-pro":
+            # Incluye solo si precio 0 (gratis). Usar .get(n) en lugar de n or 1
+            # para no convertir 0 en 1.
+            p = m.get("pricing") or {}
+            prompt_val = p.get("prompt")
+            completion_val = p.get("completion")
+            try:
+                if prompt_val is not None:
+                    prompt_ok = float(prompt_val) == 0
+                else:
+                    prompt_ok = False
+                if completion_val is not None:
+                    completion_ok = float(completion_val) == 0
+                else:
+                    completion_ok = False
+                if not (prompt_ok and completion_ok):
+                    continue
+            except (TypeError, ValueError):
+                continue
+        else:
+            # Modelos desconocidos: solo incluimos si tienen :free o pricing 0
+            if not _modelo_es_gratuito(m, mid):
+                continue
+        clave = "google/" + mid
+        if any(e[0] == clave for e in elegidos):
+            continue
+        contexto = 0
+        try:
+            contexto = int(m.get("context_length") or 0)
+        except (TypeError, ValueError):
+            pass
+        # Prioridad: flash=4, flash-lite=3, pro=2, otros=1
+        if mid == "gemini-1.5-flash":
+            peso = 4
+        elif mid == "gemini-1.5-flash-lite":
+            peso = 3
+        elif mid == "gemini-1.5-pro":
+            peso = 2
+        else:
+            peso = 1
+        elegidos.append((peso, contexto, clave))
+    elegidos.sort(key=lambda t: (-t[0], t[1], t[2]))
+    return [e[2] for e in elegidos]
+
+
+def modelo_gratuito_gemini_a_extra(modelos, datos=None):
+    """PURA: publica los modelos gratuitos de Gemini en `modelos_extra` de la pasarela google.
+
+    Toma la lista `modelos` (ids tipo `openrouter/x:free`) y agrega detrás de ellos
+    los mejores gratuitos de Gemini, sin repetidos.
+    """
+    gratuitos = obtener_modelos_gratuito_gemini(datos)
+    resultado = list(modelos or [])
+    for g in gratuitos:
+        if g not in resultado:
+            resultado.append(g)
+    return resultado
+
+
 def sello(informe):
     """La marca de tiempo del informe, para saber si hay uno nuevo que leer."""
     return ((informe or {}).get("t") or "").strip()

@@ -432,3 +432,63 @@ class TestNombreMaggasukhaEnTextos(unittest.TestCase):
         a = P.accion_de("xai", P.SIN_CUPO, "top-up required")
         self.assertIn("Maggasukha", a["texto"])
         self.assertNotIn("Alex", a["texto"])
+
+
+class TestModeloGratuitoGemini(unittest.TestCase):
+    """Pruebas para la selección de modelos gratuitos de Gemini (AGY1201C)."""
+
+    DATA_MOCK = {
+        "data": [
+            {"id": "gemini-1.5-flash", "name": "Gemini 1.5 Flash", "context_length": 1048576},
+            {"id": "gemini-1.5-flash-lite", "name": "Gemini 1.5 Flash Lite", "context_length": 8192},
+            {"id": "gemini-1.5-pro", "name": "Gemini 1.5 Pro", "context_length": 2097152},
+            {"id": "gemini-1.5-flash-8b", "name": "Gemini 1.5 Flash 8B", "context_length": 1048576},
+            {"id": "other-model", "name": "Other Model", "context_length": 4096},
+        ]
+    }
+
+    def test_elige_flash_sobre_flash_lite(self):
+        resultado = P.obtener_modelos_gratuito_gemini(self.DATA_MOCK)
+        self.assertIn("google/gemini-1.5-flash", resultado)
+        self.assertIn("google/gemini-1.5-flash-lite", resultado)
+        idx_flash = resultado.index("google/gemini-1.5-flash")
+        idx_lite = resultado.index("google/gemini-1.5-flash-lite")
+        self.assertLess(idx_flash, idx_lite)
+
+    def test_pro_solo_si_es_gratuito(self):
+        datos_pro = {
+            "data": [
+                {"id": "gemini-1.5-pro", "name": "Gemini 1.5 Pro", "pricing": {"prompt": 0, "completion": 0}},
+            ]
+        }
+        resultado = P.obtener_modelos_gratuito_gemini(datos_pro)
+        self.assertIn("google/gemini-1.5-pro", resultado)
+
+    def test_pro_no_incluido_si_no_es_gratuito(self):
+        datos_pago = {
+            "data": [
+                {"id": "gemini-1.5-pro", "name": "Gemini 1.5 Pro", "pricing": {"prompt": 1, "completion": 1}},
+            ]
+        }
+        resultado = P.obtener_modelos_gratuito_gemini(datos_pago)
+        self.assertNotIn("google/gemini-1.5-pro", resultado)
+
+    def test_sin_datos_vacia(self):
+        resultado = P.obtener_modelos_gratuito_gemini(None)
+        self.assertEqual(resultado, [])
+        resultado = P.obtener_modelos_gratuito_gemini({})
+        self.assertEqual(resultado, [])
+
+    def test_modelo_gratuito_gemini_a_extra(self):
+        modelos = ["openrouter/x:free"]
+        datos = self.DATA_MOCK
+        resultado = P.modelo_gratuito_gemini_a_extra(modelos, datos)
+        self.assertIn("google/gemini-1.5-flash", resultado)
+        self.assertIn("google/gemini-1.5-flash-lite", resultado)
+        self.assertEqual(resultado[0], "openrouter/x:free")
+
+    def test_sin_repetidos(self):
+        modelos = ["google/gemini-1.5-flash", "google/gemini-1.5-flash-lite"]
+        datos = self.DATA_MOCK
+        resultado = P.modelo_gratuito_gemini_a_extra(modelos, datos)
+        self.assertEqual(len(resultado), 2)
