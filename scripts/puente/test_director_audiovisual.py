@@ -444,11 +444,15 @@ class ProximosPasos1201c(unittest.TestCase):
         self.assertIn("REFERENCIAS-NUEVAS", p7)
         self.assertIn("NO se genera nada", p7)
 
-    def test_la_investigacion_con_citas_va_a_hermes_y_espera_si_no_hay_hueco(self):
+    def test_la_investigacion_con_citas_va_solo_por_hermes_web(self):
         P = dict(D.PLAN_PAZ1202, web_hasta=10 ** 12)
+        self.assertTrue(D.WEB_DISPONIBLE)
         self.assertEqual(D.ruta_paso(P, 3, "05 Referencias", "INV"), ["hermes:web"])
-        self.assertEqual(D.ruta_paso(dict(P, web_hasta=0), 3, "05 Referencias", "INV")[0], "hermes:web")
-        self.assertEqual(D.ruta_paso(P, 3, "06 Assets (texturas, HDRI, audio, tipografías)", "INV")[0], "agy:gemini-4-neon-high")
+        self.assertEqual(D.ruta_paso(dict(P, web_hasta=0), 3, "05 Referencias", "INV"), ["hermes:web"])
+        self.assertEqual(D.ruta_paso(D.PLAN_IDA1201, 14, "01 Auditoría y referencias de identidad", "INV"),
+                         ["hermes:web"])
+        self.assertEqual(D.ruta_paso(P, 3, "06 Assets (texturas, HDRI, audio, tipografías)", "INV")[0],
+                         "agy:gemini-4-neon-high")
         with mock.patch.object(D.os.path, "exists", return_value=True):
             self.assertFalse(D.motor_libre("hermes:web", {"hermes": D.HERMES_MAX}))
             self.assertTrue(D.motor_libre("hermes:web", {}))
@@ -475,7 +479,10 @@ class ProximosPasos1201c(unittest.TestCase):
                     mock.patch.object(D, "verificar_citas", return_value=([("https://x.org/a", "verificada", 1, 1)], "1 de 1 fuentes verificadas")):
                 self.assertEqual(D.trabajo_agy(ruta), 0)
             doc = D.leer(os.path.join(tmp, "starseed_memory_root/imaginacion/agentes/paz1202-03-05-inv.json"), {})
+            self.assertEqual((doc["formato"], doc["version"], doc["tarea"]),
+                             ("starseed-imaginacion-agentes", 1, "PAZ1202-03-05-INV"))
             self.assertEqual(doc["modelo"], "hermes/web")
+            self.assertEqual(doc["verificacion"], "1 de 1 fuentes verificadas")
             self.assertEqual(doc["propuestas"][-1]["titulo"], "Verificación de fuentes y citas (MetaGenesis)")
 
 

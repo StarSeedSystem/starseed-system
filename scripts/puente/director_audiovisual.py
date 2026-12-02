@@ -51,6 +51,7 @@ from bocetos_storyboard import (
     entregar_bocetos,
     usar_higgsfield,
 )
+import investigacion_web as IW
 
 CASA = os.environ.get("STARSEED_DIRECTOR_AV") or os.path.expanduser("~/.starseed/produccion/director-av")
 ESTADO = os.path.join(CASA, "estado.json")
@@ -152,9 +153,10 @@ SIGUIENTES = "Próximos pasos"
 PLAN_PRD1201 = {"id": "PRD1201", "casos": [3, 4, 5, 6, 7, 8, 9, 10, 11, 13], "etapas": [0, 1, 2, 3, 9], "siguientes": True,
                 "texto": "Desarrollo 00–03 de #3–#11 y #13 (chat de diseño, 01-12 00:06, 00:16 y 01:15), difusión y próximos pasos",
                 "creado": "2026-12-01"}
-#: ¿Hay ya un paso de investigación web con citas literales verificadas (MAT1201C)? Hasta entonces, el INV de las etapas
-#: que un plan marca en «web» espera hasta «web_hasta» y después sigue sin web, con cada referencia «por verificar».
-WEB_DISPONIBLE = False
+#: MAT1201C: la investigación web con citas literales verificadas ya está disponible
+#: (`investigacion_web.py`). El INV de las etapas que un plan marca en «web» va por ese camino, nunca por la flota
+#: sin búsqueda; si aún no hubiera web, espera hasta «web_hasta» y después sigue con cada referencia «por verificar».
+WEB_DISPONIBLE = True
 WEB_ESPERA_S = 24 * 3600
 #: PAZ1201 (01-12 17:52): Maggasukha aprueba 00–03 de #3 y sus recomendaciones → v3 de 00–03, material y referencias (05),
 #: assets (06) y bocetos de Blender (04). 07 Higgsfield solo se prepara como próximo paso, tras su aprobación de 04–06.
@@ -881,10 +883,7 @@ AGY_BIN = os.path.expanduser("~/.local/bin/agy")
 HERMES_BIN = os.path.expanduser("~/.local/bin/hermes")
 HERMES_MAX = 1          # dos a la vez se pelean por ~/.hermes/state.db («writer mutex unavailable») y caen con código 1
 HERMES_REINTENTOS = 3   # una investigación con web que falla se repite con Hermes; no cae a la flota sin web
-INSTRUCCION_WEB = ("INVESTIGACIÓN WEB OBLIGATORIA: haz al menos 10 búsquedas web y lee las páginas. Cada dato, informe o "
-                   "noticia lleva su CITA LITERAL entre comillas (≤ 25 palabras, copiada tal cual de la página), el medio o "
-                   "autor, la fecha de publicación, la URL exacta y la fecha de consulta. Noticias de los últimos 12 meses. "
-                   "No inventes nada: si no lo encuentras, dilo.")
+INSTRUCCION_WEB = IW.INSTRUCCION_WEB
 AGY_DIR = os.path.join(CASA, "agy")
 AGY_MAX = 3                      # llamadas de Antigravity a la vez desde el director
 AGY_TIMEOUT_S = 900
@@ -899,9 +898,7 @@ CODEX_PEDIDO = "gpt-5.6-sol"
 CODEX_BIN = os.path.expanduser("~/.local/bin/codex")
 #: Margen (0–100) con el que la crítica cruzada puede mandar a la flota por delante de Gemini en un paso creativo.
 AGY_MARGEN_NOTAS = 8
-CIERRE_JSON = ("FORMATO DE LA RESPUESTA: SOLO JSON, sin texto alrededor ni bloques de código: "
-               '{"propuestas": [{"titulo": "≤ 200 caracteres", "cuerpo": "Markdown ≤ 8000 caracteres"}, …]}. '
-               "Referencias solo https. No edites archivos ni ejecutes herramientas: solo responde.")
+CIERRE_JSON = IW.CIERRE_JSON
 
 
 def es_gemini(modelo):
@@ -951,8 +948,9 @@ def ruta_paso(plan, n, etapa, paso, autor="", notas=None):
             return ["agy:" + AGY_CRITICA, "enjambre"]
         return ["agy:" + AGY_CRITICA, cx, "enjambre"]
     if paso == "INV" and e2 in (plan.get("web") or []):
-        # La investigación con citas literales necesita la web de verdad: Hermes busca; si no, se espera hasta web_hasta.
-        return ["hermes:web"] + (["agy:" + AGY_INVESTIGA, "enjambre"] if not web_espera(plan, etapa, paso) else [])
+        # MAT1201C: la investigación con citas literales va por `investigacion_web` (Hermes con búsqueda + verificación),
+        # nunca por la flota sin web. Si aún no hubiera web, se espera a que venza «web_hasta» (ruta vacía = esperar).
+        return ["hermes:web"] if (WEB_DISPONIBLE or not web_espera(plan, etapa, paso)) else []
     if paso == "INV":
         return ["agy:" + AGY_INVESTIGA, cx, "enjambre"]
     modelo = AGY_PLANIFICA if e2 in ("00", "ps", "pe") else AGY_CREA
@@ -1189,41 +1187,20 @@ def verificar_citas(texto, bajar=None, tope=20):
 
 
 def trabajo_hermes(ruta, trabajo):
-    """Hermes (flota gratuita con búsqueda web) para la investigación con citas literales; después se verifican las URL y las
-    citas desde la Mac y se añade la tabla de verificación como última propuesta."""
-    import tempfile
-    t0, error, propuestas, texto = time.time(), None, [], ""
-    prompt = trabajo["prompt"].replace(CIERRE_JSON, "").rstrip() + "\n\n" + INSTRUCCION_WEB + "\n\n" + CIERRE_JSON
-    with tempfile.TemporaryDirectory(prefix="hermes-dav-") as vacia:
-        try:
-            r = subprocess.run([HERMES_BIN, "-z", prompt], cwd=vacia, capture_output=True, text=True,
-                               timeout=AGY_TIMEOUT_S + 600, stdin=subprocess.DEVNULL)
-            texto = (r.stdout or "").strip()
-            if not texto:
-                error = "Hermes no devolvió texto (código %d)" % r.returncode
-        except subprocess.TimeoutExpired:
-            error = "tiempo agotado"
-        except Exception as e:  # noqa: BLE001
-            error = "%s: %s" % (type(e).__name__, e)
-    if texto:
+    """MAT1201C: investigación web con citas literales verificadas. Delega en `investigacion_web` (Hermes con
+    búsqueda, lectura de `~/.hermes/state.db` si stdout llega vacío y verificación de cada cita)."""
+    t0 = time.time()
+    r = IW.investigar(trabajo.get("prompt") or "", tid=trabajo.get("tid") or "", agente=trabajo.get("agente"),
+                      contexto=trabajo.get("contexto") or "")
+    if r.get("texto"):
         with open(ruta[:-5] + ".respuesta.txt", "w", encoding="utf-8") as f:
-            f.write(texto)
-    if not error:
-        propuestas = propuestas_de_texto(texto)
-        if not propuestas:
-            error = "sin el JSON de propuestas"
-    if not error:
-        filas, resumen = verificar_citas("\n".join(p["cuerpo"] for p in propuestas))
-        tabla = "\n".join("| %s | %s | %d/%d |" % (u, e, h, c) for u, e, h, c in filas)
-        propuestas.append({"titulo": "Verificación de fuentes y citas (MetaGenesis)",
-                           "cuerpo": ("%s.\n\n| URL | Estado | Citas halladas |\n|---|---|---|\n%s" % (resumen, tabla))[:8000]})
-        doc = {"formato": "starseed-imaginacion-agentes", "version": 1, "fuente": "agentes", "agente": trabajo.get("agente"),
-               "tarea": trabajo["tid"], "contexto": trabajo.get("contexto") or "", "modo": "libre",
-               "generado": time.strftime("%Y-%m-%dT%H:%M:%S"), "modelo": "hermes/web", "motor": "hermes",
-               "verificacion": resumen, "propuestas": propuestas}
+            f.write(r["texto"])
+    if r.get("doc"):
         destino = os.path.join(REPO, trabajo["salida"])
         os.makedirs(os.path.dirname(destino), exist_ok=True)
-        escribir(destino, doc)
+        escribir(destino, r["doc"])
+    propuestas = r.get("propuestas") or []
+    error = r.get("error")
     trabajo.update({"estado": "fallo" if error else "informe", "error": error, "segundos": int(time.time() - t0),
                     "propuestas": len(propuestas)})
     trabajo.pop("prompt", None)
