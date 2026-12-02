@@ -7,7 +7,22 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { normalizarSenal, type SenalEspectro } from "./modelo";
 
+/** Detecta error crítico de esquema o validación que impide la consulta. */
+export function esErrorCritical(error: unknown): boolean {
+  const e = error as { code?: string; message?: string } | null | undefined;
+  if (!e) return false;
+  const code = String(e.code ?? "");
+  // Errores de tabla/columna inexistente
+  if (["PGRST205", "42P01", "42703"].includes(code)) return true;
+  const msg = (e.message ?? "").toLowerCase();
+  if (msg.includes("column does not exist") || msg.includes("relation does not exist")) return true;
+  if (msg.includes("bad request") && msg.includes("column")) return true;
+  return false;
+}
+
 export const MOTIVO_SIN_TABLA = "la tabla os_senales_publicas no existe en este proyecto";
+
+export const MOTIVO_ERROR_CRITICO = "error crítico en la consulta (posible esquema incompatible):";
 
 export type EstadoLectura = "ok" | "sin-tabla" | "sin-sesion" | "error";
 
@@ -107,6 +122,9 @@ export async function leerSenalesPublicadas(deps: DepsLectura): Promise<Resultad
   if (error) {
     if (error.code === "PGRST205" || error.message?.includes("relation") && error.message?.includes("does not exist")) {
       return fallar({ senales: [], estado: "sin-tabla", motivo: MOTIVO_SIN_TABLA });
+    }
+    if (esErrorCritical(error)) {
+      return fallar({ senales: [], estado: "error", motivo: `${MOTIVO_ERROR_CRITICO} ${error.message}` });
     }
     return fallar({ senales: [], estado: "error", motivo: error.message });
   }

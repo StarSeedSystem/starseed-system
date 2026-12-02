@@ -254,6 +254,31 @@ describe("freno de lectura y consulta", () => {
     expect(cliente.from).toHaveBeenCalledTimes(2);
   });
 
+  it("tras un error 400 (bad request) activa el freno de espera creciente", async () => {
+    const cliente = crearClienteMock({ error: { code: "400", message: "bad request: column X does not exist" } });
+    let t = 1_000;
+    const freno = nuevoFreno();
+    const deps = { cliente: cliente as any, uid: UID_PROPIO, freno, ahora: () => t };
+    
+    // Primer intento: falla y activa espera de 45s
+    const r1 = await leerSenalesPublicadas(deps);
+    expect(r1.estado).toBe("error");
+    expect(freno.fallos).toBe(1);
+    expect(freno.hastaMs).toBe(1_000 + 45_000);
+
+    // Intento inmediato: debe estar en espera
+    const r2 = await leerSenalesPublicadas(deps);
+    expect(r2.motivo).toContain("lectura en espera");
+    expect(cliente.from).toHaveBeenCalledTimes(1);
+
+    // Segundo intento tras espera: falla y activa espera de 90s
+    t += 45_001;
+    const r3 = await leerSenalesPublicadas(deps);
+    expect(r3.estado).toBe("error");
+    expect(freno.fallos).toBe(2);
+    expect(freno.hastaMs).toBe(t + 90_000);
+  });
+
   it("un éxito reinicia el freno", async () => {
     const cliente = crearClienteMock({ data: [] });
     const freno = { fallos: 3, hastaMs: 0 };
