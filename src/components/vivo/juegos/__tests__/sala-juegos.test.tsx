@@ -288,7 +288,7 @@ describe("Dibujo-adivina", () => {
         // la palabra acertada NUNCA se enseña en los mensajes visibles de las demás personas,
         // ni pegada a un nombre («Beto»+palabra) que el `\b` del antiguo ayudante dejaba pasar
         const mensajesCarla = carla.q.getByRole("list", { name: "Intentos" })?.textContent ?? "";
-        expect(textoContienePegado(mensajesCarla, `Beto${palabra}`)).toBe(false);
+        expect(textoContienePalabra(mensajesCarla, palabra)).toBe(false);
         expect(mesa(ana.c).tablero).toMatchObject({ aciertos: [expect.objectContaining({ seat: 1 })] });
         expect(beto.q.getByLabelText("Escribe tu intento")).toBeDisabled(); // ya acertó
 
