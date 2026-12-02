@@ -8056,3 +8056,12 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `PAZ1202-03-06-CRI` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/paz1202-03-06-cri.json
 - `PRD1201-06-09-FIN2-e8` — otra cosa
 - `ENT-agentes-gestor-relaciones-agentes-ges-3ba695-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+
+## 2026-12-01 20:37 · direccion-1201v
+
+**Lo que se pidió.** Cloud: You started 10 new cloud threads this month, the Free plan's limit
+
+**Resultado.** 0 de 1 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `CLR1201Q` — otra cosa: intento 1
