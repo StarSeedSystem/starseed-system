@@ -483,7 +483,7 @@ aquí, si una fila no está concedida o si los orígenes o plataformas de una fi
 | `allow-nfc-capacidad` `allow-nfc-iniciar` `allow-nfc-parar` `allow-nfc-escribir-etiqueta` | (NFC1126B) NFC de las neuronas: decir si el aparato tiene lector o emulador (HCE) sin encender nada; turnarse lector/tarjeta con la tarjeta de neurona que da la página (base64 ≤ 1 KB y YA firmada: Rust no firma ni guarda nada) y avisar de cada encuentro (`nfc://encuentro`; la firma y los 30 s de vida los comprueba la web con `nfc/tarjeta.ts`); apagar los dos papeles; escribir la tarjeta en la PRÓXIMA etiqueta NDEF que se acerque. Alcance de centímetros; Kotlin en Android, «ninguno» donde no hay NFC | OS+local · todas | `neurona/ajustes-nfc.tsx`, `nfc/configurar-nodo-nfc.tsx`, `nfc/nodo-oferta.ts`, `nfc/respaldo.ts` | solo-app |
 <!-- inventario:fin -->
 
-**En números:** **210 permisos** llegan hoy a un origen remoto (163 de comandos propios, 47 de plugins): **56 inofensivos**, **132 solo-app** y **22 con concesión** de la persona en el aparato (recontado con la tabla el 27-11, SUP1127A). Antes de este cambio eran 13 orígenes (con Nexus y Café) y, además, `shell:allow-execute/spawn/kill/stdin-write`, la lectura en `**`, la escritura en `$HOME/**`, `core:tray`/`core:menu` y `fs:default`.
+**En números:** **212 permisos** llegan hoy a un origen remoto (165 de comandos propios, 47 de plugins): **56 inofensivos**, **132 solo-app** y **24 con concesión** de la persona en el aparato. Antes de este cambio eran 13 orígenes (con Nexus y Café) y, además, `shell:allow-execute/spawn/kill/stdin-write`, la lectura en `**`, la escritura en `$HOME/**`, `core:tray`/`core:menu` y `fs:default`.
 
 #### §4.8.2 Lo que queda expuesto después de este cambio
 

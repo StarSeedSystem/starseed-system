@@ -9,15 +9,23 @@
  */
 
 import type {
+  Almacen,
+  AlmacenesListarResultado,
   CarpetaConcedida,
   ConfigAntenas,
   EntradaNas,
   EstadoAntenas,
   EstadoCapasDisco,
   EstadoFondo,
+  Formato,
+  InformacionAlmacen,
   ModoCarpeta,
   PeticionDescarga,
   Resultado,
+  ResultadoDesmontaje,
+  ResultadoFormato,
+  ResultadoMontaje,
+  ResultadoRenombrado,
   Verificacion,
   ClaveAparatoNativaEstado,
   HuellaAparatoEstado,
@@ -74,6 +82,16 @@ export interface PuenteNativo {
   nasListar(ruta: string): Promise<Resultado<EntradaNas[]>>;
   /** Trozo ≤ 256 KiB de un archivo compartido (la app lo manda como ArrayBuffer). */
   nasLeer(ruta: string, desde: number, largo: number): Promise<Resultado<Uint8Array>>;
+
+  // ALC1125B-d2: Almacenes — detección nativa de medios.
+  almacenesListar(): Promise<Resultado<AlmacenesListarResultado>>;
+  almacenesFormatosDisponibles(): Promise<Resultado<Formato[]>>;
+  almacenesInformacion(puntoMontaje: string): Promise<Resultado<InformacionAlmacen>>;
+  almacenesFormatear(puntoMontaje: string, formato: string, confirmacion: string): Promise<Resultado<ResultadoFormato>>;
+  almacenesMontar(identificador: string, puntoMontaje: string): Promise<Resultado<ResultadoMontaje>>;
+  almacenesDesmontar(puntoMontaje: string): Promise<Resultado<ResultadoDesmontaje>>;
+  almacenesRenombrar(puntoMontaje: string, nuevoNombre: string, confirmacion: string): Promise<Resultado<ResultadoRenombrado>>;
+
   alCambiarAntenas(cb: (e: EstadoAntenas) => void): Promise<Desuscribir>;
   alRecibirSerie(cb: (datos: Uint8Array) => void): Promise<Desuscribir>;
   alCerrarSerie(cb: (ruta: string) => void): Promise<Desuscribir>;
@@ -169,6 +187,18 @@ export function crearPuente(tauri: TauriMinimo | null | undefined): PuenteNativo
       const b = aBytes(r.valor);
       return b ? { ok: true, valor: b } : { ok: false, motivo: "La app devolvió algo que no son bytes." };
     },
+
+    // ALC1125B-d2: Almacenes — detección nativa de medios.
+    almacenesListar: () => llamar("almacenes_listar"),
+    almacenesFormatosDisponibles: () => llamar("almacenes_formatos_disponibles"),
+    almacenesInformacion: (puntoMontaje) => llamar("almacenes_informacion", { punto_montaje }),
+    almacenesFormatear: (puntoMontaje, formato, confirmacion) =>
+      llamar("almacenes_formatear", { punto_montaje, formato, confirmacion }),
+    almacenesMontar: (identificador, puntoMontaje) => llamar("almacenes_montar", { identificador, punto_montaje }),
+    almacenesDesmontar: (puntoMontaje) => llamar("almacenes_desmontar", { punto_montaje }),
+    almacenesRenombrar: (puntoMontaje, nuevoNombre, confirmacion) =>
+      llamar("almacenes_renombrar", { punto_montaje, nuevo_nombre: nuevoNombre, confirmacion }),
+
     alCambiarAntenas: (cb) => escuchar(EVENTO_ANTENAS, (p) => cb(p as EstadoAntenas)),
     alRecibirSerie: (cb) =>
       escuchar(EVENTO_SERIE, (p) => {

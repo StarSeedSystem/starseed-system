@@ -198,3 +198,46 @@ export interface AlmacenesListarResultado {
   plataforma: string;
   motivo: string | null;
 }
+
+// ALC1125H: Tipos para gestión de almacenes (formatear, montar, renombrar)
+
+/** Sistema de archivos compatible con la plataforma actual. */
+export type Formato = "ext4" | "btrfs" | "xfs" | "exfat" | "fat32" | "ntfs" | "apfs" | "hfs_plus";
+
+/** Información básica de un almacén antes de operaciones. */
+export interface InformacionAlmacen {
+  punto_montaje: string;
+  total_bytes: number;
+  libre_bytes: number;
+  usa: string;
+  particiones: string[];
+}
+
+/** Resultado de formatear un medio. */
+export interface ResultadoFormato {
+  ok: boolean;
+  mensaje: string;
+  punto_montaje?: string;
+}
+
+/** Resultado de montar un medio. */
+export interface ResultadoMontaje {
+  ok: boolean;
+  punto_montaje?: string;
+  mensaje: string;
+}
+
+/** Resultado de desmontar un medio. */
+export interface ResultadoDesmontaje {
+  ok: boolean;
+  mensaje: string;
+  punto_montaje: string;
+}
+
+/** Resultado de renombrar un medio. */
+export interface ResultadoRenombrado {
+  ok: boolean;
+  mensaje: string;
+  punto_montaje: string;
+  nuevo_nombre?: string;
+}
