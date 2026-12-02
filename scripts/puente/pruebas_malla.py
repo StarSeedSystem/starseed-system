@@ -960,13 +960,14 @@ def _lanzar_automaticos(
 ) -> list[dict[str, Any]]:
     """PRU1128B: lanza SIN manos las órdenes `prueba-control` de la prueba (el buzón es único: una cada vez).
 
+    Cada orden espera SU propio .resultado.json (por id) y nunca acepta uno escrito antes de lanzarla.
+    Antes de lanzar, espera a que la orden anterior haya sido recogida (buzón libre) con un tope claro;
+    si no se libera, no lanza y devuelve un motivo explícito.
+
     No espera el resultado. Cada elemento: {estado: lanzada|omitida, orden_id, resultado (ruta), motivo}.
     """
     salida: list[dict[str, Any]] = []
     for i, o in enumerate(ordenes_direccion(prueba)):
-        if salida and salida[-1]["estado"] == "lanzada":
-            salida.append({"estado": "omitida", "motivo": "el buzón del banco admite una orden a la vez"})
-            continue
         if o.get("tipo") != ORDEN_PRUEBA_CONTROL:
             salida.append({"estado": "omitida", "motivo": f"orden desconocida: {o.get('tipo')}"})
             continue
@@ -983,6 +984,17 @@ def _lanzar_automaticos(
         if not (_RE_NOMBRE.match(orden_id) and MIN_DURACION_MS <= dur <= MAX_DURACION_MS and fuente in FUENTES_VALIDAS):
             salida.append({"estado": "omitida", "motivo": "orden no válida (id, duración o fuente)"})
             continue
+        
+        if salida and salida[-1]["estado"] == "lanzada":
+            if espera_s is not None:
+                libere = _esperar_buzon_libre(espera_s)
+                if not libere:
+                    salida.append({"estado": "omitida", "motivo": "el buzón del banco no se liberó a tiempo; no se lanzó la orden siguiente"})
+                    continue
+            else:
+                salida.append({"estado": "omitida", "motivo": "el buzón del banco admite una orden a la vez"})
+                continue
+        
         caduca = int((espera_s + MARGEN_CADUCIDAD_S) * 1000) if espera_s is not None else None
         resultado = _escribir_orden(orden_id, origen, destino, dur, fuente, anotar_inicio=False, caduca_ms=caduca)
         salida.append({"estado": "lanzada", "orden_id": orden_id, "resultado": resultado, "duracion_ms": dur,
@@ -1286,10 +1298,11 @@ def _escribir_orden(
     BANCO_DIR.mkdir(parents=True, exist_ok=True)
     if anotar_inicio:
         _anotar_inicio_si_falta(prueba_id)  # PRU1128A: así `recoger` y `evaluar` encuentran la ventana
-    resultado = BANCO_DIR / f"{prueba_id}.resultado.json"
+    orden_id = prueba_id  # El prueba_id ya es único por orden (ej: B4-MB-MX-042010)
+    resultado = BANCO_DIR / f"{orden_id}.resultado.json"
     resultado.unlink(missing_ok=True)
     orden = {
-        "v": 1, "tipo": ORDEN_PRUEBA_CONTROL, "id": prueba_id, "origen": origen, "destino": destino,
+        "v": 1, "tipo": ORDEN_PRUEBA_CONTROL, "id": orden_id, "origen": origen, "destino": destino,
         "duracion_ms": duracion, "fuente": fuente,
         "caduca_ms": int(time.time() * 1000) + (CADUCA_ORDEN_MS if caduca_ms is None else int(caduca_ms)),
     }
@@ -1314,6 +1327,36 @@ def _retirar_orden(orden_id: str) -> bool:
     except OSError:
         return False
     return True
+
+
+def _esperar_buzon_libre(espera_s: float) -> bool:
+    """Espera a que el buzón del banco esté libre (sin orden.json).
+    
+    Devuelve True si el buzón se libera, False si timeout.
+    """
+    fin = time.monotonic() + espera_s
+    while True:
+        if not (BANCO_DIR / "orden.json").exists():
+            return True
+        resto = fin - time.monotonic()
+        if resto <= 0:
+            return False
+        time.sleep(min(0.5, max(0.1, resto)))
+
+
+def _leer_resultado_orden(orden_id: str) -> dict[str, Any] | None:
+    """Lee el .resultado.json de una orden específica.
+    
+    Devuelve None si no existe o no es válido.
+    """
+    ruta = BANCO_DIR / f"{orden_id}.resultado.json"
+    try:
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+        if isinstance(datos, dict) and "ok" in datos:
+            return datos
+    except (OSError, ValueError):
+        pass
+    return None
 
 
 def _hay_cierre(inicio: datetime) -> bool:
