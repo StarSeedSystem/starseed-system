@@ -353,4 +353,191 @@ describe("neuronasAtrasadas", () => {
     expect(atrasos.map((a) => a.neuronaId)).toEqual(["n1", "n3", "n2"]);
     expect(atrasos.map((a) => a.nombre)).toEqual(["Alpha", "Alpha", "Beta"]);
   });
+
+  it("neurona al día no aparece", () => {
+    const neuronas: EstadoNeuronaActualizacion[] = [
+      {
+        neuronaId: "1",
+        nombre: "Neurona al día",
+        online: true,
+        versiones: { datos: "2026.01.01" },
+      },
+    ];
+    const result = neuronasAtrasadas(neuronas, { datos: "2026.01.01" });
+    expect(result).toHaveLength(0);
+  });
+
+  it("versión ausente -> motivo sin-dato", () => {
+    const neuronas: EstadoNeuronaActualizacion[] = [
+      {
+        neuronaId: "1",
+        nombre: "Neurona sin versión",
+        online: true,
+        versiones: {},
+      },
+    ];
+    const result = neuronasAtrasadas(neuronas, ULTIMA_SEIS);
+    expect(result).toHaveLength(ULTIMA_SEIS.datos ? 6 : 0);
+    result.forEach((atraso) => {
+      expect(atraso.motivo).toBe("sin-motivo");
+      expect(atraso.tiene).toBeNull();
+      expect(atraso.texto).toContain("no declara qué versión tiene");
+    });
+  });
+
+  it("prioridad de motivos: fallo > offline > espera-wifi > pospuesta > manual > sin-dato > sin-motivo", () => {
+    const base: EstadoNeuronaActualizacion = {
+      neuronaId: "1",
+      nombre: "Neurona de prueba",
+      online: true,
+      versiones: { datos: "2026.01.01" },
+    };
+
+    expect(neuronasAtrasadas([{ ...base, fallo: "algo" }], ULTIMA_SEIS)[0].motivo).toBe("fallo");
+    expect(neuronasAtrasadas([{ ...base, online: false }], ULTIMA_SEIS)[0].motivo).toBe("offline");
+    expect(neuronasAtrasadas([{ ...base, pospuestaPor: "espera-wifi" }], ULTIMA_SEIS)[0].motivo).toBe("espera-wifi");
+    expect(neuronasAtrasadas([{ ...base, pospuestaPor: "llamada" }], ULTIMA_SEIS)[0].motivo).toBe("pospuesta");
+    expect(neuronasAtrasadas([{ ...base, manual: true }], ULTIMA_SEIS)[0].motivo).toBe("manual");
+
+    const sinVersion: EstadoNeuronaActualizacion = {
+      neuronaId: "2",
+      nombre: "Neurona sin versión",
+      online: true,
+      versiones: {},
+    };
+    const resultSinVersion = neuronasAtrasadas([sinVersion], ULTIMA_SEIS);
+    expect(resultSinVersion[0].motivo).toBe("sin-motivo");
+
+    const sinMotivo: EstadoNeuronaActualizacion = {
+      neuronaId: "3",
+      nombre: "Neurona sin motivo",
+      online: true,
+      versiones: { datos: "2026.01.01" },
+    };
+    expect(neuronasAtrasadas([sinMotivo], ULTIMA_SEIS)[0].motivo).toBe("sin-motivo");
+  });
+
+  it("capa sin ultima se ignora", () => {
+    const neuronas: EstadoNeuronaActualizacion[] = [
+      {
+        neuronaId: "1",
+        nombre: "Neurona",
+        online: true,
+        versiones: { datos: "2026.01.01" },
+      },
+    ];
+    const { datos: _, ...ultimaSinDatos } = ULTIMA_SEIS as typeof ULTIMA_SEIS & { datos: never };
+    const result = neuronasAtrasadas(neuronas, ultimaSinDatos);
+    expect(result).toHaveLength(5);
+    result.forEach((atraso) => {
+      expect(atraso.capa).not.toBe("datos");
+    });
+  });
+
+  it("lista vacía de neuronas devuelve vacío", () => {
+    expect(neuronasAtrasadas([], ULTIMA_SEIS)).toHaveLength(0);
+  });
+
+  it("versión igual a la última no es atraso", () => {
+    const neuron = {
+      neuronaId: "1",
+      nombre: "Exacto",
+      online: true,
+      versiones: { datos: "2026.01.01" },
+    };
+    const result = neuronasAtrasadas([neuron], ULTIMA_SEIS);
+    expect(result.some((r) => r.capa === "datos")).toBe(false);
+  });
+
+  it("versión mayor a la última no es atraso", () => {
+    const neuron = {
+      neuronaId: "1",
+      nombre: "Adelantada",
+      online: true,
+      versiones: { datos: "2026.02.01" },
+    };
+    const result = neuronasAtrasadas([neuron], ULTIMA_SEIS);
+    expect(result.some((r) => r.capa === "datos")).toBe(false);
+  });
+
+  it("solo una capa atrasada entre varias presentes", () => {
+    const neuron = {
+      neuronaId: "1",
+      nombre: "Parcial",
+      online: true,
+      versiones: { datos: "2026.01.01", interfaz: "2026.01.01", sw: "2026.01.01", servicios: "2026.01.01", modelos: "2026.01.01", nativa: "2026.01.01" },
+    };
+    const result = neuronasAtrasadas([neuron], ULTIMA_SEIS);
+    expect(result).toHaveLength(0);
+  });
+
+  it("offline sin versión da prioridad a offline, no sin-motivo", () => {
+    const neuron = {
+      neuronaId: "1",
+      nombre: "Offline",
+      online: false,
+      versiones: {},
+    };
+    const result = neuronasAtrasadas([neuron], ULTIMA_SEIS);
+    expect(result.every((r) => r.motivo === "offline")).toBe(true);
+  });
+
+  it("manual con versión antigua mantiene manual", () => {
+    const neuron = {
+      neuronaId: "1",
+      nombre: "Manual",
+      online: true,
+      versiones: { datos: "2025.12.01" },
+      manual: true,
+    };
+    const result = neuronasAtrasadas([neuron], ULTIMA_SEIS);
+    const datos = result.find((r) => r.capa === "datos");
+    expect(datos?.motivo).toBe("manual");
+  });
+
+  it("texto de atraso en español con fechas", () => {
+    const neuron = {
+      neuronaId: "1",
+      nombre: "Pixel",
+      online: true,
+      versiones: { interfaz: "2025.12.01" },
+      pospuestaPor: "espera-wifi" as const,
+    };
+    const result = neuronasAtrasadas([neuron], ULTIMA_SEIS);
+    const atraso = result.find((r) => r.capa === "interfaz");
+    expect(atraso?.texto).toContain("Pixel");
+    expect(atraso?.texto).toContain("interfaz");
+    expect(atraso?.texto).toContain("esperando Wi-Fi");
+  });
+
+  it("orden estable por nombre y luego capa", () => {
+    const neuronas: EstadoNeuronaActualizacion[] = [
+      {
+        neuronaId: "2",
+        nombre: "Beta",
+        online: true,
+        versiones: { datos: "2025.12.01" },
+      },
+      {
+        neuronaId: "1",
+        nombre: "Alpha",
+        online: true,
+        versiones: { datos: "2025.12.01" },
+      },
+      {
+        neuronaId: "3",
+        nombre: "Alpha",
+        online: true,
+        versiones: { datos: "2025.12.01" },
+      },
+    ];
+    const result = neuronasAtrasadas(neuronas, { datos: "2026.01.01" });
+    expect(result).toHaveLength(3);
+    expect(result[0].neuronaId).toBe("1");
+    expect(result[0].nombre).toBe("Alpha");
+    expect(result[1].neuronaId).toBe("3");
+    expect(result[1].nombre).toBe("Alpha");
+    expect(result[2].neuronaId).toBe("2");
+    expect(result[2].nombre).toBe("Beta");
+  });
 });
