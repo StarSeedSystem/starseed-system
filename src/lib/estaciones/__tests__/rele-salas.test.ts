@@ -132,7 +132,20 @@ describe('crearSalas', () => {
     expect(destino.length).toBe(0);
   });
 
-  it('debería descartar texto demasiado largo en difundir', () => {
+    it('debería descartar texto demasiado largo en difundir', () => {)
+
+    it('debería rechazar texto con caracteres no permitidos en difundir', () => {
+      const salas = crearSalas();
+      const tema = 'estacion-vivo:Tema112345678';
+      const conexion = {};
+      salas.entrar(tema, conexion);
+      // Texto con caracteres especiales no permitidos
+      const textoInvalido = '{"t":"est","datos":"hola@test.com"}';
+      const destino = salas.difundir(conexion, textoInvalido);
+      expect(destino.length).toBe(0);
+    });
+
+
     const salas = crearSalas({ maxSalas: 100, maxPorSala: 100, maxBytes: 10 });
     const tema = 'estacion-vivo:Tema112345678';
     const conexion = {};
