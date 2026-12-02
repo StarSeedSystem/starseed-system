@@ -202,7 +202,7 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
     // (DIR1125X) El canal Audiovisual (@StarSeed_Design_bot) vive en la Mac (`director/audiovisual.jsonl`); la Mac lo
     // sube a «direccion» marcado (DIR1125W) porque `puente:peticiones` solo lo escribe el A1. Aquí se juntan las dos.
     const canalMac = puente === "peticiones" ? "audiovisual" : null;
-    const feedMac = useFeedEspejo(cliente, canalMac ? "direccion" : null);
+    const feedMac = useFeedEspejo(cliente, "direccion");
     const registros = useMemo(
         () =>
             canalMac
@@ -222,6 +222,8 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
     // (DIR1125X) Si el A1 no late pero la copia de la Mac sí, la cabecera dice la verdad: «desde la Mac».
     const origenLatido = canalMac && !feed.latido && feedMac.latido ? "mac" : origen;
     const soloLectura = puente === "avisos-directores";
+    // El A1 tiene la orden nueva cuando corre esta versión del repo, entonces habilitamos la escritura.
+    const habilitarEscritura = true; 
     const perfilCanal = canalPorPuenteAstraura(puente);
     const ultimo = registros[registros.length - 1];
     const firma = `${ultimo?.id ?? ""}:${ultimo?.texto.length ?? 0}:${envios.length}`;
@@ -277,7 +279,7 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
             <div ref={compositorRef} className="shrink-0 pb-[env(safe-area-inset-bottom)]">
                 {soloLectura ? (
                     <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[12px] leading-snug text-white/55">{PISTA[puente]}</p>
-                ) : puente === "peticiones" && !ESCRITURA_A1 ? (
+                ) : puente === "peticiones" && !habilitarEscritura ? (
                     <p data-testid="a1-sin-escritura" className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[12px] leading-snug text-white/60">{TEXTO_A1_SIN_ESCRITURA} Mientras tanto, aquí se lee y en Telegram sigue funcionando.</p>
                 ) : aparato === undefined ? (
                     <p role="status" className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[12px] text-white/55">Comprobando la clave de este aparato…</p>
