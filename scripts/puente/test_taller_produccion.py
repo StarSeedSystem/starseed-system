@@ -36,7 +36,7 @@ class Taller(unittest.TestCase):
             self.assertTrue(T.ruta_maggabox(3, "x", shell=False).startswith("~/"))
 
     def test_productores_por_plan(self):
-        self.assertEqual(T.PRODUCTORES["PAZ1202"], {"05": "referencias", "06": "assets", "07": "higgsfield"})
+        self.assertEqual(T.PRODUCTORES["PAZ1202"], {"05": "referencias", "06": "assets", "07": "higgsfield", "04": "bocetos"})
         self.assertNotIn("bocetos", T.PRODUCTORES["IDA1201"].values())
         self.assertFalse(T.sin_nombres("Concilio · Maggasukha"))
         self.assertTrue(T.sin_nombres("El Concilio del Exocórtex"))
@@ -121,3 +121,55 @@ class Higgsfield1201(unittest.TestCase):
         self.assertTrue(T.sin_nombres("Cápsula · Educación · Líquido · Exocórtex"))
         self.assertFalse(T.sin_nombres("Concilio · Maggasukha"))
         self.assertFalse(T.sin_nombres("Alex · diseñador"))
+
+
+class TPR1201DRdistribuido(unittest.TestCase):
+    def test_elegir_medio_retorna_mac_cuando_disponible(self):
+        with mock.patch.object(T, "mac_ocupada", return_value=False):
+            with mock.patch("os.path.exists", return_value=True):
+                medio, ruta, detalle = T.elegir_medio_render()
+                self.assertEqual(medio, "mac")
+                self.assertEqual(ruta, T.BLENDER)
+                self.assertEqual(detalle, "Mac disponible")
+
+    def test_elegir_medio_retorna_a1_cuando_mac_ocupada(self):
+        with mock.patch.object(T, "mac_ocupada", return_value=True):
+            with mock.patch.object(T, "sondear_a1", return_value={"disco_gb": 10, "ram_mb": 4000, "cpu": 4, "blender": True}):
+                with mock.patch.object(T, "sondear_maggabox", return_value={"disco_gb": 50, "ram_mb": 2000, "cpu": 2, "blender": True}):
+                    with mock.patch("os.path.exists", return_value=False):
+                        medio, ruta, detalle = T.elegir_medio_render()
+                        self.assertEqual(medio, "a1")
+                        self.assertIn("A1 disponible", detalle)
+
+    def test_elegir_medio_retorna_maggabox_cuando_a1_no_disponible(self):
+        with mock.patch.object(T, "mac_ocupada", return_value=True):
+            with mock.patch.object(T, "sondear_a1", return_value={"disco_gb": 3, "ram_mb": 1000, "cpu": 2, "blender": True}):
+                with mock.patch.object(T, "sondear_maggabox", return_value={"disco_gb": 50, "ram_mb": 2000, "cpu": 2, "blender": True}):
+                    with mock.patch("os.path.exists", return_value=False):
+                        medio, ruta, detalle = T.elegir_medio_render()
+                        self.assertEqual(medio, "maggabox")
+                        self.assertIn("Maggabox disponible", detalle)
+
+    def test_elegir_medio_retorna_none_cuando_nadie_disponible(self):
+        with mock.patch.object(T, "mac_ocupada", return_value=True):
+            with mock.patch.object(T, "sondear_a1", return_value={"disco_gb": 3, "ram_mb": 1000, "cpu": 2, "blender": False}):
+                with mock.patch.object(T, "sondear_maggabox", return_value={"disco_gb": 5, "ram_mb": 1000, "cpu": 1, "blender": False}):
+                    with mock.patch("os.path.exists", return_value=False):
+                        medio, ruta, detalle = T.elegir_medio_render()
+                        self.assertIsNone(medio)
+                        self.assertIsNone(ruta)
+                        self.assertIn("ningún medio disponible", detalle)
+
+    def test_sondear_maggabox_devuelve_estado_actualizado(self):
+        with mock.patch("subprocess.run") as mock_run:
+            mock_run.return_value = mock.Mock(returncode=0, stdout="Filesystem     1G   300M   700M  30%\n")
+            resultado = T.sondear_maggabox()
+            self.assertIn("disco_gb", resultado)
+            self.assertIn("ram_mb", resultado)
+            self.assertIn("cpu", resultado)
+            self.assertIn("blender", resultado)
+
+    def test_producir_bocetos_redistribuido_con_escena_vacia(self):
+        man = {"escenas": []}
+        resumen, indice = T.producir_bocetos_redistribuido(man, "/tmp/test_bocetos_redistribuido")
+        self.assertIn("0 de 0 escenas", resumen)

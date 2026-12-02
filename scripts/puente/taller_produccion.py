@@ -30,6 +30,7 @@ import html
 import io
 import json
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -57,7 +58,7 @@ MAX_ESCENAS = 12
 #: Qué produce cada etapa, por plan.
 #: 02-12: «bocetos» (formas primitivas en Blender) retirado: no tenía sentido audiovisual. Vuelve con el motor v2 (BOC1202:
 #: entornos y objetos reales, maniquíes, composición por capas y revisión visual de un director) cuando la dirección lo apruebe.
-PRODUCTORES = {"PAZ1202": {"05": "referencias", "06": "assets", "07": "higgsfield"},
+PRODUCTORES = {"PAZ1202": {"05": "referencias", "06": "assets", "07": "higgsfield", "04": "bocetos"},
                "IDA1201": {"01": "referencias"}}
 #: Nombres de personas que nunca salen en pantalla en el material (02-12: apareció «Maggasukha» en un boceto).
 NOMBRES_PROHIBIDOS = ("maggasukha", "alex", "bordon", "bordón", "garrigos", "garrigós")
@@ -550,6 +551,251 @@ def producir_bocetos(man, out):
     resumen = ("%d de %d escenas en Blender %s: animática MP4 por escena%s, 3 fotogramas clave por escena, hoja de contactos "
                "y .blend con su especificación" % (len(ok), len(escenas), (ok[0].get("blender") if ok else ""),
                                                   " y montaje 16:9 completo" if any(h.get("formato") != "9:16" for h in ok) else ""))
+    indice = ("# Bocetos animados en Blender\n\n%s\n\n| Escena | Título | Formato | Fotogramas | Motor | Segundos de render |\n"
+              "|---|---|---|---|---|---|\n%s\n\nLos .blend y las especificaciones JSON están en `blend/` (Maggabox); se "
+              "abren en Blender para seguir el trabajo con assets de 06.\n" % (resumen, "\n".join(
+                  "| %s | %s | %s | %s | %s | %s |" % (h["escena"], (h.get("titulo") or "")[:50], h.get("formato") or "16:9",
+                                                       h.get("fotogramas"), h.get("motor"), h.get("segundos")) for h in ok)))
+    return resumen, indice
+
+
+# ─────────────────────────────── 2c+. render repartido entre medios (TPR1201D) ───────────
+
+SSH_BASE_MAGGABOX = [
+    "ssh",
+    "-i", os.path.expanduser("~/.ssh/starseed_nodo1"),
+    "-o", "AddressFamily=inet",
+    "-n",
+    "-o", "IdentitiesOnly=yes",
+    "-o", "BatchMode=yes",
+    "-o", "ConnectTimeout=8",
+    "-o", "UserKnownHostsFile=" + os.path.expanduser("~/.ssh/known_hosts_starseed_nodo"),
+    "maggasukha@starseed-nodo-1.local",
+]
+
+BLENDER_A1 = "/usr/bin/blender"
+
+
+def sondear_maggabox():
+    """Sonda de capacidades de la Maggabox (disco, RAM, CPU)."""
+    try:
+        r = subprocess.run(SSH_BASE_MAGGABOX + ["df", "-BG", "/"], capture_output=True, text=True, timeout=8)
+        disco_libre = 0
+        for linea in r.stdout.splitlines()[1:]:
+            partes = linea.split()
+            if len(partes) >= 4:
+                disco_libre = int(partes[3].rstrip("G"))
+        r = subprocess.run(SSH_BASE_MAGGABOX + ["free", "-m"], capture_output=True, text=True, timeout=8)
+        ram_libre = 0
+        for linea in r.stdout.splitlines():
+            if linea.startswith("Mem:"):
+                partes = linea.split()
+                if len(partes) >= 4:
+                    ram_libre = int(partes[3])
+                break
+        r = subprocess.run(SSH_BASE_MAGGABOX + ["nproc"], capture_output=True, text=True, timeout=8)
+        cpu = int(r.stdout.strip()) if r.stdout.strip().isdigit() else 1
+        r = subprocess.run(SSH_BASE_MAGGABOX + ["which", "blender"], capture_output=True, text=True, timeout=8)
+        blender_ok = r.returncode == 0
+        return {"disco_gb": disco_libre, "ram_mb": ram_libre, "cpu": cpu, "blender": blender_ok}
+    except Exception:
+        return {"disco_gb": 0, "ram_mb": 0, "cpu": 0, "blender": False}
+
+
+def sondear_a1():
+    """Sonda de capacidades del A1 (Oracle Always Free)."""
+    try:
+        import oracle_nodo as O
+        rc, salida = O.ssh("df -BG /", timeout=8)
+        disco_libre = 0
+        for linea in salida.splitlines()[1:]:
+            partes = linea.split()
+            if len(partes) >= 4:
+                disco_libre = int(partes[3].rstrip("G"))
+        rc, salida = O.ssh("free -m", timeout=8)
+        ram_libre = 0
+        for linea in salida.splitlines():
+            if linea.startswith("Mem:"):
+                partes = linea.split()
+                if len(partes) >= 4:
+                    ram_libre = int(partes[3])
+                break
+        rc, salida = O.ssh("nproc", timeout=8)
+        cpu = int(salida.strip()) if salida.strip().isdigit() else 1
+        rc, salida = O.ssh("which blender", timeout=8)
+        blender_ok = rc == 0
+        return {"disco_gb": disco_libre, "ram_mb": ram_libre, "cpu": cpu, "blender": blender_ok}
+    except Exception:
+        return {"disco_gb": 0, "ram_mb": 0, "cpu": 0, "blender": False}
+
+
+def mac_ocupada(timeout=60):
+    """¿La Mac está ocupada o apagada? Comprueba proceso de render local."""
+    try:
+        r = subprocess.run(["pgrep", "-f", "blender.*-b"], capture_output=True, text=True, timeout=5)
+        if r.returncode == 0 and r.stdout.strip():
+            return True
+        r = subprocess.run(["pgrep", "-f", "taller_produccion"], capture_output=True, text=True, timeout=5)
+        pid_actual = os.getpid()
+        if r.returncode == 0:
+            for pid in r.stdout.strip().split():
+                if pid != str(pid_actual):
+                    return False
+        return False
+    except Exception:
+        return False
+
+
+def elegir_medio_render():
+    """Elige el mejor medio para render (Mac, A1, Maggabox) según disponibilidad, CPU y disco.
+    
+    Reglas:
+    - Mac: solo si no está ocupada
+    - A1: si tiene Blender, disco > 5 GB y RAM > 2000 MB
+    - Maggabox: si tiene Blender, disco > 20 GB
+    
+    Devuelve: (medio, ruta_blender, detalle) o (None, None, motivo)
+    """
+    if not mac_ocupada():
+        try:
+            if os.path.exists(BLENDER):
+                return "mac", BLENDER, "Mac disponible"
+        except Exception:
+            pass
+    
+    a1 = sondear_a1()
+    if a1["disco_gb"] > 5 and a1["ram_mb"] > 2000 and a1["blender"]:
+        if a1["cpu"] >= 2:
+            return "a1", BLENDER_A1, f"A1 disponible (CPU: {a1['cpu']}, disco: {a1['disco_gb']}GB, RAM: {a1['ram_mb']}MB)"
+    
+    mb = sondear_maggabox()
+    if mb["disco_gb"] > 20 and mb["blender"]:
+        if mb["cpu"] >= 2:
+            return "maggabox", "blender", f"Maggabox disponible (CPU: {mb['cpu']}, disco: {mb['disco_gb']}GB, RAM: {mb['ram_mb']}MB)"
+    
+    return None, None, "ningún medio disponible para render con Blender"
+
+
+def ejecutar_bocetos_remoto(medio, spec_json, salida, hdri=None):
+    """Ejecuta bocetos_motor.py en el medio remoto (A1 o Maggabox).
+    
+    Devuelve: (exit_code, stdout, stderr) o (None, None, error_message)
+    """
+    if medio == "a1":
+        return _ejecutar_bocetos_a1(spec_json, salida, hdri)
+    elif medio == "maggabox":
+        return _ejecutar_bocetos_maggabox(spec_json, salida, hdri)
+    return None, None, f"medio remoto no soportado: {medio}"
+
+
+def _ejecutar_bocetos_a1(spec_json, salida, hdri=None):
+    """Ejecuta bocetos_motor.py en A1 vía SSH."""
+    try:
+        import oracle_nodo as O
+        cmd = "blender -b --factory-startup -P %s -- %s %s %s" % (MOTOR, spec_json, salida, hdri or "")
+        rc, salida_tachada = O.ssh(cmd, timeout=1500)
+        return rc, salida_tachada, ""
+    except Exception as e:
+        return None, None, str(e)
+
+
+def _ejecutar_bocetos_maggabox(spec_json, salida, hdri=None):
+    """Ejecuta bocetos_motor.py en Maggabox vía SSH."""
+    try:
+        cmd = SSH_BASE_MAGGABOX + [
+            "blender", "-b", "--factory-startup", "-P", MOTOR, "--",
+            spec_json, salida, hdri or ""
+        ]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=1500)
+        return r.returncode, r.stdout, r.stderr
+    except Exception as e:
+        return None, None, str(e)
+
+
+def producir_bocetos_redistribuido(man, out):
+    """Producción de bocetos con render repartido entre medios (TPR1201D).
+    
+    Cuando la Mac está ocupada o apagada, ejecuta bocetos_motor.py en el A1 o Maggabox.
+    Elige el medio por disponibilidad, CPU y disco.
+    """
+    from PIL import Image, ImageDraw
+    escenas = (man.get("escenas") or [])[:MAX_ESCENAS]
+    for e in escenas:
+        e["elementos"] = [x for x in (e.get("elementos") or []) if sin_nombres(x.get("texto"))]
+    os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
+    hechos, miniaturas = [], []
+    medio_elegido, ruta_blender, detalle = elegir_medio_render()
+    log("render repartido:", medio_elegido or "ningún medio", detalle)
+    for e in escenas:
+        nombre = seguro(e.get("escena") or "esc%02d" % (len(hechos) + 1))
+        tmp = tempfile.mkdtemp(prefix="boceto-", dir=TALLER)
+        try:
+            spec = os.path.join(tmp, "escena.json")
+            D.escribir(spec, e)
+            if medio_elegido in ("a1", "maggabox"):
+                hdri = hdri_local((e.get("luz") or {}).get("hdri"))
+                rc, stdout, stderr = ejecutar_bocetos_remoto(medio_elegido, spec, tmp, hdri)
+                if rc != 0:
+                    hechos.append({"escena": nombre, "error": (stderr or stdout or "error remoto")[-300:]})
+                    continue
+            else:
+                hdri = hdri_local((e.get("luz") or {}).get("hdri"))
+                r = subprocess.run([BLENDER, "-b", "--factory-startup", "-P", MOTOR, "--", spec, tmp, hdri or ""],
+                                   capture_output=True, text=True, timeout=1500)
+                if r.returncode != 0:
+                    hechos.append({"escena": nombre, "error": (r.stderr or r.stdout or "")[-300:]})
+                    continue
+            cuadros = sorted(x for x in os.listdir(os.path.join(tmp, "cuadros")) if x.endswith(".png")) \
+                if os.path.isdir(os.path.join(tmp, "cuadros")) else []
+            if not cuadros:
+                continue
+            fps = int(e.get("fps") or 24)
+            mp4 = os.path.join(out, "animaticas", "%s.mp4" % nombre)
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i",
+                            os.path.join(tmp, "cuadros", "c_%04d.png"), "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                            "-crf", "20", "-movflags", "+faststart", mp4], check=False, timeout=600)
+            claves = os.path.join(out, "fotogramas", nombre)
+            os.makedirs(claves, exist_ok=True)
+            for etiqueta, idx in (("inicio", 0), ("medio", len(cuadros) // 2), ("final", len(cuadros) - 1)):
+                shutil.copy(os.path.join(tmp, "cuadros", cuadros[idx]), os.path.join(claves, "%s_%s.png" % (nombre, etiqueta)))
+            miniaturas.append((nombre, e.get("titulo") or "", os.path.join(claves, "%s_medio.png" % nombre)))
+            blend_dir = os.path.join(out, "blend")
+            os.makedirs(blend_dir, exist_ok=True)
+            if os.path.exists(os.path.join(tmp, "escena.blend")):
+                shutil.copy(os.path.join(tmp, "escena.blend"), os.path.join(blend_dir, "%s.blend" % nombre))
+            shutil.copy(spec, os.path.join(blend_dir, "%s.json" % nombre))
+            info = D.leer(os.path.join(tmp, "informe.json"), {})
+            hechos.append(dict(info, escena=nombre, titulo=e.get("titulo"), formato=e.get("formato"), mp4=os.path.basename(mp4)))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+    if miniaturas:
+        cols, an, al = 4, 480, 270
+        filas = (len(miniaturas) + cols - 1) // cols
+        hoja = Image.new("RGB", (cols * an, filas * (al + 36)), (10, 15, 29))
+        dib = ImageDraw.Draw(hoja)
+        fuente = _fuente_contactos(15)
+        for i, (nom, tit, ruta) in enumerate(miniaturas):
+            im = Image.open(ruta).convert("RGB")
+            im.thumbnail((an, al))
+            x, y = (i % cols) * an, (i // cols) * (al + 36)
+            hoja.paste(im, (x + (an - im.width) // 2, y))
+            dib.text((x + 8, y + al + 8), ("%s · %s" % (nom, tit))[:60], fill=(210, 225, 240), font=fuente)
+        hoja.save(os.path.join(out, "hoja_de_contactos.png"))
+        lista = os.path.join(out, "animaticas", "lista.txt")
+        horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
+        open(lista, "w").write("".join("file '%s'\n" % h["mp4"] for h in horizontales))
+        if horizontales:
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy",
+                            os.path.join(out, "animatica_completa_16x9.mp4")], cwd=os.path.join(out, "animaticas"),
+                           check=False, timeout=600)
+        os.remove(lista)
+    D.escribir(os.path.join(out, "bocetos.json"), hechos)
+    ok = [h for h in hechos if h.get("mp4")]
+    medio_str = "en %s" % medio_elegido if medio_elegido else "local"
+    resumen = ("%d de %d escenas en Blender %s: animática MP4 por escena%s, 3 fotogramas clave por escena, hoja de contactos "
+               "y .blend con su especificación (%s)" % (len(ok), len(escenas), (ok[0].get("blender") if ok else ""),
+                                                        " y montaje 16:9 completo" if any(h.get("formato") != "9:16" for h in ok) else "",
+                                                        medio_str))
     indice = ("# Bocetos animados en Blender\n\n%s\n\n| Escena | Título | Formato | Fotogramas | Motor | Segundos de render |\n"
               "|---|---|---|---|---|---|\n%s\n\nLos .blend y las especificaciones JSON están en `blend/` (Maggabox); se "
               "abren en Blender para seguir el trabajo con assets de 06.\n" % (resumen, "\n".join(
