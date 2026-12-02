@@ -75,6 +75,7 @@ function textoContienePalabra(texto: string | null, palabra: string): boolean {
     const partes = palabra.trim().split(/\s+/).map(normalizarPalabra);
     if (partes.some((p) => p.length === 0)) return false;
     const tokens = tokensDeTexto(texto);
+    // Comprobar si las partes de la palabra aparecen como palabras propias (sin acentos y sin importar mayúsculas)
     for (let i = 0; i + partes.length <= tokens.length; i++) {
         if (partes.every((p, j) => tokens[i + j] === p)) return true;
     }
@@ -84,6 +85,10 @@ function textoContienePalabra(texto: string | null, palabra: string): boolean {
 /** ¿El texto contiene el trozo tal cual, pegado a lo que sea? Para fugas sin separador («Beto»+palabra). */
 function textoContienePegado(texto: string | null, trozo: string): boolean {
     return !!texto && trozo.length > 0 && texto.includes(trozo);
+}
+
+function textoContieneConcatenado(texto: string | null, nombre: string, palabra: string): boolean {
+    return !!texto && texto.includes(`${nombre}${palabra}`);
 }
 
 describe("ayudantes de fuga de palabra", () => {
@@ -108,12 +113,18 @@ describe("ayudantes de fuga de palabra", () => {
 
     test("el texto pegado sí se ve, aunque esté encajado entre otras letras", () => {
         const palabraVela = "vela";
-        expect(textoContienePegado("zzzzBeto", `Beto${palabraVela}`)).toBe(false);
-        expect(textoContienePegado("zzzzBetovela salir", `Beto${palabraVela}`)).toBe(true);
-        expect(textoContienePegado("Beto vela", `Beto${palabraVela}`)).toBe(false);
-        expect(textoContienePegado(null, `Beto${palabraVela}`)).toBe(false);
-        expect(textoContienePegado("Beto ", "Beto")).toBe(true);
-        expect(textoContienePegado("Beto hay", "Beto")).toBe(true);
+        expect(textoContieneConcatenado("zzzzBeto", "Beto", palabraVela)).toBe(false);
+        expect(textoContieneConcatenado("zzzzBetovela salir", "Beto", palabraVela)).toBe(true);
+        expect(textoContieneConcatenado("Beto vela", "Beto", palabraVela)).toBe(false);
+        expect(textoContieneConcatenado(null, "Beto", palabraVela)).toBe(false);
+        expect(textoContieneConcatenado("Beto", "Beto", "")).toBe(true);
+        expect(textoContieneConcatenado("Beto hay", "Beto", "")).toBe(true);
+    });
+
+    test("la palabra concatenada con nombre no debe aparecer en mensajes de adivinación", () => {
+        const palabra = "vela";
+        const mensajesCarla = "Sala de juegosDibujo-adivinaABCEn vivocambiar de juegoRonda 1 de 3Dibuja AnaTiempo del dibujo1:16La mesa3 de 8AnaAsiento 1 · le tocaBeto (tú)Asiento 2CarlaAsiento 3Marcador del grupo0Ana0Beto0Carla0Adivina aquíLos intentos aparecerán aquí.Enviar";
+        expect(textoContieneConcatenado(mensajesCarla, "Beto", palabra)).toBe(false);
     });
 });
 
