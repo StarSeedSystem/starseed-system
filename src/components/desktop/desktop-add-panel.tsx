@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { APP_CATALOG } from "@/components/dashboard/apps/app-catalog";
 import { useSavedLibrary } from "@/lib/library-store";
 import { detectKind } from "@/components/dashboard/apps/content/content-types";
-import { addIcon, openWindow, type Desktop, type NewIconInput } from "./desktop-store";
+import { addIcon, inferirKindElemento, openWindow, type Desktop, type NewIconInput } from "./desktop-store";
 import { getWidgetCatalog, widgetAccent, widgetWindowSize, DesktopWidgetHost } from "./desktop-widget-host";
 import { useOpenDesktopIcon } from "./desktop-open";
 
@@ -90,7 +90,10 @@ export function DesktopAddPanel({
 
     const doAdd = (key: string, input: NewIconInput) => {
         if (!desktop) return;
-        addIcon(desktop.id, input, targetFolderId ?? undefined);
+        // El tipo se resuelve por sus señales reales: un widget no puede acabar
+        // guardado (ni pintado) como una app genérica.
+        const kind = inferirKindElemento({ ...input });
+        addIcon(desktop.id, { ...input, kind }, targetFolderId ?? undefined);
         markAdded(key);
     };
 
@@ -344,22 +347,22 @@ function WidgetsTab({ added, onAdd, onOpenWindow }: {
                                     {previewing ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
                                 </MiniAction>
                                 <MiniAction
-                                    title="Añadir como icono"
+                                    title="Añadir como tarjeta viva"
                                     added={added.has(keyIcon)}
                                     onClick={() =>
-                                        onAdd(keyIcon, { kind: "widget", refId: w.type, name: w.label, accent, viewMode: "icon" })
-                                    }
-                                >
-                                    <Plus className="size-3.5" />
-                                </MiniAction>
-                                <MiniAction
-                                    title="Añadir con vista previa viva"
-                                    added={added.has(`${keyIcon}:prev`)}
-                                    onClick={() =>
-                                        onAdd(`${keyIcon}:prev`, { kind: "widget", refId: w.type, name: w.label, accent, viewMode: "preview" })
+                                        onAdd(keyIcon, { kind: "widget", refId: w.type, name: w.label, accent, viewMode: "preview" })
                                     }
                                 >
                                     <MonitorPlay className="size-3.5" />
+                                </MiniAction>
+                                <MiniAction
+                                    title="Añadir como icono"
+                                    added={added.has(`${keyIcon}:prev`)}
+                                    onClick={() =>
+                                        onAdd(`${keyIcon}:prev`, { kind: "widget", refId: w.type, name: w.label, accent, viewMode: "icon" })
+                                    }
+                                >
+                                    <LayoutGrid className="size-3.5" />
                                 </MiniAction>
                                 <MiniAction title="Abrir en ventana" onClick={() => onOpenWindow(w.type, w.label)}>
                                     <ExternalLink className="size-3.5" />

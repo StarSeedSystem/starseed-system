@@ -24,12 +24,13 @@ import {
     Scissors, ClipboardPaste, CopyPlus, Layers, Plus, MessageSquare, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Desktop, DesktopIcon, DesktopSortMode, DesktopIconSize, TileMode } from "./desktop-store";
+import type { Desktop, DesktopIcon, DesktopSortMode, DesktopIconSize, DesktopIconForma, TileMode } from "./desktop-store";
 import {
     addIcon, createNoteIcon, sortIcons, autoArrangeIcons, setSnap, updateIcon,
     duplicateIcon, removeIcon, moveIconToFolder, setDesktopView, DEFAULT_DESKTOP_VIEW,
     moveIconToPage, desktopPageCount, iconPage, addDesktopPage, removeDesktopPage,
-    MAX_DESKTOP_PAGES,
+    MAX_DESKTOP_PAGES, aplicarForma, formaDeIcono, aplicarFormaATodos,
+    aplicarTamanoATodos, quitarTodosLosElementos,
 } from "./desktop-store";
 import { useDesktopClipboard, copyIcon, cutIcon, pasteClipboard } from "./desktop-clipboard";
 import { canEditIcon } from "./desktop-open";
@@ -235,6 +236,18 @@ export function CanvasContextMenu({
                 </SubMenu>
             )}
             <MenuItem icon={LayoutGrid} label="Auto-organizar" onClick={() => run(() => autoArrangeIcons(desktop.id))} />
+            <SubMenu icon={Layers} label="Todo el escritorio">
+                <MenuLabel>Forma</MenuLabel>
+                {([["icono", "Iconos"], ["tarjeta", "Tarjetas"], ["ventana", "Ventanas"]] as Array<[DesktopIconForma, string]>).map(([f, lbl]) => (
+                    <MenuItem key={f} label={lbl} onClick={() => run(() => aplicarFormaATodos(desktop.id, f))} />
+                ))}
+                <MenuLabel>Tamaño</MenuLabel>
+                {([["sm", "Pequeño"], ["md", "Mediano"], ["lg", "Grande"]] as Array<[DesktopIconSize, string]>).map(([s, lbl]) => (
+                    <MenuItem key={s} label={lbl} onClick={() => run(() => aplicarTamanoATodos(desktop.id, s))} />
+                ))}
+                <MenuDivider />
+                <MenuItem icon={Trash2} label="Quitar todos los elementos" danger onClick={() => run(() => quitarTodosLosElementos(desktop.id))} />
+            </SubMenu>
             <SubMenu icon={ArrowUpDown} label="Ordenar por">
                 {([["name", "Nombre"], ["type", "Tipo"], ["date", "Fecha"]] as Array<[DesktopSortMode, string]>).map(([m, lbl]) => (
                     <MenuItem key={m} label={lbl} active={view.sortMode === m} onClick={() => run(() => sortIcons(desktop.id, m))} />
@@ -298,6 +311,7 @@ export function IconContextMenu({
     const pages = desktopPageCount(desktop);
     const myPage = iconPage(icon);
     const editable = canEditIcon(icon);
+    const formaActual = formaDeIcono(icon);
     // Pegar DENTRO de este folder (destino natural del portapapeles).
     const canPasteHere = Boolean(clip) && icon.kind === "folder";
 
@@ -365,6 +379,24 @@ export function IconContextMenu({
                         )}
                     >
                         {s === "sm" ? "Peq" : s === "md" ? "Med" : "Gr"}
+                    </button>
+                ))}
+            </div>
+
+            <MenuDivider />
+            <MenuLabel>Forma</MenuLabel>
+            <div className="flex gap-1 px-2 pb-1">
+                {([["icono", "Icono"], ["tarjeta", "Tarjeta"], ["ventana", "Ventana"]] as Array<[DesktopIconForma, string]>).map(([f, lbl]) => (
+                    <button
+                        key={f}
+                        type="button"
+                        onClick={() => run(() => aplicarForma(desktop.id, icon.id, f))}
+                        className={cn(
+                            "flex-1 rounded-md border py-1 text-[10px] font-black uppercase transition-colors cursor-pointer",
+                            formaActual === f ? "border-cyan-300/60 bg-cyan-400/20 text-cyan-100" : "border-white/10 text-muted-foreground hover:bg-white/10",
+                        )}
+                    >
+                        {lbl}
                     </button>
                 ))}
             </div>

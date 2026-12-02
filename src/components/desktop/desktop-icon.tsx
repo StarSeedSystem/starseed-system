@@ -17,7 +17,7 @@ import {
     Box, FileCode2, File as FileIcon, Link2, Settings2, type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { DesktopIcon, DesktopIconSize } from "./desktop-store";
+import type { DesktopIcon, DesktopIconKind, DesktopIconSize } from "./desktop-store";
 import { getApp } from "@/components/dashboard/apps/app-catalog";
 import { DesktopWidgetHost, widgetAccent } from "./desktop-widget-host";
 import { DesktopWidgetConfigPanel } from "./desktop-widget-config-panel";
@@ -34,6 +34,16 @@ export const PREVIEW_PX: Record<DesktopIconSize, { w: number; h: number }> = {
     md: { w: 236, h: 172 },
     lg: { w: 316, h: 224 },
 };
+
+function etiquetaTipo(kind: DesktopIconKind): string {
+    switch (kind) {
+        case "app": return "App";
+        case "widget": return "Widget";
+        case "folder": return "Folder";
+        case "link": return "Navegador";
+        default: return "Archivo";
+    }
+}
 
 function fileLucide(kind?: string): LucideIcon {
     switch (kind) {
@@ -152,7 +162,7 @@ export function DesktopIconTile({
             setConfigAt({ x: Math.min(e.clientX, window.innerWidth - 280), y: Math.min(e.clientY, window.innerHeight - 320) });
         };
         return (
-            <div className="group/widget flex flex-col items-center" style={{ width: dims.w }}>
+            <div className="group/widget flex flex-col items-center" style={{ width: dims.w }} data-kind={icon.kind} data-forma="tarjeta">
                 <div
                     style={{ width: dims.w, height: dims.h, borderRadius: radius, opacity }}
                     className={cn(
@@ -210,7 +220,7 @@ export function DesktopIconTile({
     if (!compact && icon.kind === "file" && icon.viewMode === "preview" && hasRichThumb(icon)) {
         const dims = PREVIEW_PX[icon.size];
         return (
-            <div className="flex flex-col items-center" style={{ width: dims.w }}>
+            <div className="flex flex-col items-center" style={{ width: dims.w }} data-kind={icon.kind} data-forma="tarjeta">
                 <div
                     style={{ width: dims.w, height: dims.h }}
                     className={cn(
@@ -225,13 +235,89 @@ export function DesktopIconTile({
         );
     }
 
+    // ── Forma TARJETA para cualquier tipo (app · folder · enlace · archivo) ──
+    if (!compact && icon.viewMode === "preview") {
+        const dims = PREVIEW_PX[icon.size];
+        const showCardImg = Boolean(iconUrl) && !imgFailed;
+        return (
+            <div className="flex flex-col items-center" style={{ width: dims.w }} data-kind={icon.kind} data-forma="tarjeta">
+                <div
+                    style={{ width: dims.w, height: dims.h }}
+                    className={cn(
+                        "flex flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border bg-black/35 p-3 shadow-xl backdrop-blur-xl transition-all duration-200",
+                        selected ? "border-sky-300/70 ring-2 ring-sky-300/50" : "border-white/12 hover:border-white/25",
+                    )}
+                >
+                    <span
+                        className="grid size-12 place-items-center overflow-hidden rounded-2xl border border-white/15"
+                        style={{ background: `linear-gradient(135deg, ${accent}, color-mix(in srgb, ${accent} 30%, transparent))` }}
+                    >
+                        {showCardImg ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={iconUrl} alt="" draggable={false} onError={() => setImgFailed(true)} className="h-full w-full object-contain" />
+                        ) : (
+                            <Lucide className="size-6 text-white" strokeWidth={1.8} />
+                        )}
+                    </span>
+                    <span className="line-clamp-2 text-center text-[11px] font-bold leading-tight text-white">{icon.name}</span>
+                    <span className="text-[9px] font-black uppercase tracking-[0.14em] text-white/60">{etiquetaTipo(icon.kind)}</span>
+                </div>
+                <IconLabel icon={icon} selected={selected} renaming={renaming} onRenameCommit={onRenameCommit} onRenameCancel={onRenameCancel} />
+            </div>
+        );
+    }
+
+    // ── Forma VENTANA: marco con barra de título y su contenido real ──
+    if (!compact && icon.viewMode === "window") {
+        const dims = PREVIEW_PX[icon.size];
+        const showWinImg = Boolean(iconUrl) && !imgFailed;
+        return (
+            <div className="flex flex-col items-center" style={{ width: dims.w }} data-kind={icon.kind} data-forma="ventana">
+                <div
+                    style={{ width: dims.w, height: dims.h }}
+                    className={cn(
+                        "flex flex-col overflow-hidden rounded-2xl border bg-black/40 shadow-2xl backdrop-blur-xl transition-all duration-200",
+                        selected ? "border-sky-300/70 ring-2 ring-sky-300/50" : "border-white/12 hover:border-white/25",
+                    )}
+                >
+                    <div className="flex shrink-0 items-center gap-1.5 border-b border-white/10 bg-white/[0.07] px-2 py-1">
+                        <span className="grid size-4 shrink-0 place-items-center overflow-hidden rounded" style={{ background: accent }}>
+                            {showWinImg ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={iconUrl} alt="" draggable={false} onError={() => setImgFailed(true)} className="h-full w-full object-contain" />
+                            ) : (
+                                <Lucide className="size-2.5 text-white" strokeWidth={2.2} />
+                            )}
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-[10px] font-bold text-white/90">{icon.name}</span>
+                    </div>
+                    <div className="relative min-h-0 flex-1 overflow-hidden">
+                        {icon.kind === "widget" && icon.refId ? (
+                            <DesktopWidgetHost type={icon.refId} instanceId={`win-${icon.id}`} interactive={false} />
+                        ) : icon.kind === "file" && hasRichThumb(icon) ? (
+                            <FileThumb icon={icon} rich />
+                        ) : (
+                            <div
+                                className="grid h-full w-full place-items-center"
+                                style={{ background: `linear-gradient(135deg, color-mix(in srgb, ${accent} 30%, transparent), transparent)` }}
+                            >
+                                <Lucide className="size-7 text-white/90" strokeWidth={1.6} />
+                            </div>
+                        )}
+                    </div>
+                </div>
+                <IconLabel icon={icon} selected={selected} renaming={renaming} onRenameCommit={onRenameCommit} onRenameCancel={onRenameCancel} />
+            </div>
+        );
+    }
+
     // ── Tile clásico: placa squircle de cristal ──
     // Los ARCHIVOS con miniatura real la enseñan aquí también (H-4): la placa
     // deja de ser un icono genérico y pasa a ser una ventana a su contenido.
     const showImg = Boolean(iconUrl) && !imgFailed;
     const useFileThumb = icon.kind === "file" && !showImg && hasRichThumb(icon);
     return (
-        <div className="flex flex-col items-center" style={{ width: labelW }}>
+        <div className="flex flex-col items-center" style={{ width: labelW }} data-kind={icon.kind} data-forma="icono">
             <div
                 style={{ width: px, height: px }}
                 className={cn(

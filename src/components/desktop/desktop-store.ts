@@ -18,11 +18,15 @@ import { useSyncExternalStore, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { mergeUserPrefs } from "@/lib/sync/user-prefs";
 import { geometriaVentana } from "@/lib/design/composicion";
+import { APP_CATALOG } from "@/components/dashboard/apps/app-catalog";
+import { WIDGET_MANIFEST } from "@/components/dashboard/widget-manifest";
 
 // ── Tipos del modelo ─────────────────────────────────────────────
 export type DesktopIconKind = "app" | "file" | "folder" | "widget" | "link";
 export type DesktopIconSize = "sm" | "md" | "lg";
-export type DesktopIconViewMode = "icon" | "preview";
+/** Forma en la que se pinta un elemento: icono, tarjeta viva o ventana. */
+export type DesktopIconViewMode = "icon" | "preview" | "window";
+export type DesktopIconForma = "icono" | "tarjeta" | "ventana";
 
 /**
  * Apariencia personalizable de un widget (icono en vista previa viva o
@@ -316,11 +320,59 @@ function normalizeWidgetSpan(raw: unknown): DesktopWidgetSpan | undefined {
     return { cols: Math.round(cols) as 1 | 2 | 3 | 4, rows: Math.round(rows) as 1 | 2 | 3 | 4 };
 }
 
+const APP_IDS = new Set(APP_CATALOG.map((a) => a.id));
+const WIDGET_TYPES = new Set(Object.keys(WIDGET_MANIFEST));
+
+/**
+ * Tipo REAL de un elemento a partir de sus señales (no del `kind` guardado).
+ * Arregla los escritorios antiguos donde TODO se guardó como `app`: si la
+ * referencia es un widget, un archivo con URL, un enlace o una carpeta, se
+ * corrige aquí al cargar. Puro y tolerante a datos corruptos.
+ */
+export function inferirKindElemento(raw: Record<string, unknown>): DesktopIconKind {
+    const declared = raw.kind;
+    const refId = typeof raw.refId === "string" ? raw.refId : "";
+    const url = typeof raw.url === "string" ? raw.url.trim() : "";
+    const fileKind = typeof raw.fileKind === "string" ? raw.fileKind : "";
+    const hasChildren = Array.isArray(raw.children);
+    const esApp = APP_IDS.has(refId);
+    const esWidget = WIDGET_TYPES.has(refId);
+
+    // Señales inequívocas por encima del tipo declarado.
+    if (hasChildren) return "folder";
+    if (esWidget && !esApp) return "widget";
+    if (esApp && !esWidget) return "app";
+
+    if (declared === "folder") return "folder";
+    if (declared === "file") return "file";
+    if (declared === "link") return "link";
+    if (declared === "widget") return "widget";
+
+    // El caso que motivó la migración: todo guardado como app genérica.
+    if (declared === "app") {
+        if (url && fileKind) return "file";
+        if (url) return "link";
+        if (fileKind) return "file";
+        return "app";
+    }
+
+    if (url && fileKind) return "file";
+    if (url) return "link";
+    if (fileKind) return "file";
+    return "app";
+}
+
 function normalizeIcon(raw: unknown, depth = 0): DesktopIcon | null {
-    if (!raw || typeof raw !== "object") return null;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
     const r = raw as Record<string, unknown>;
-    const kind = r.kind;
-    if (kind !== "app" && kind !== "file" && kind !== "folder" && kind !== "widget" && kind !== "link") return null;
+    const kind = inferirKindElemento(r);
+    // Un widget que quedó guardado como app genérica nace con su tarjeta viva.
+    const eraAppGenerica = r.kind === "app" && kind !== "app";
+    const viewMode: DesktopIconViewMode =
+        r.viewMode === "preview" ? "preview"
+            : r.viewMode === "window" ? "window"
+                : eraAppGenerica && kind === "widget" ? "preview"
+                    : "icon";
     const icon: DesktopIcon = {
         id: str(r.id, newId("icon")),
         kind,
@@ -331,7 +383,7 @@ function normalizeIcon(raw: unknown, depth = 0): DesktopIcon | null {
         x: Math.min(0.98, Math.max(0, num(r.x, 0.05))),
         y: Math.min(0.98, Math.max(0, num(r.y, 0.05))),
         size: r.size === "sm" || r.size === "lg" ? r.size : "md",
-        viewMode: r.viewMode === "preview" ? "preview" : "icon",
+        viewMode,
         accent: typeof r.accent === "string" ? r.accent : undefined,
         fileKind: typeof r.fileKind === "string" ? r.fileKind : undefined,
         thumbUrl: typeof r.thumbUrl === "string" ? r.thumbUrl : undefined,
@@ -669,11 +721,27 @@ function makeDesktop(name: string): Desktop {
     return { id: newId("desk"), name, icons: [], windows: [] };
 }
 
-/** Siembra el primer escritorio si no hay ninguno (solo cliente). */
+/**
+ * Siembra el primer escritorio si no hay ninguno (solo cliente) y PERSISTE la
+ * migración de tipos: un doc viejo con todo guardado como `app` queda corregido
+ * en disco al cargar, no solo en memoria.
+ */
 export function seedIfEmpty(): void {
     if (!isClient()) return;
+    const raw = readRaw();
     const s = readDesktopsSnapshot();
-    if (s.desktops.length > 0) return;
+    if (s.desktops.length > 0) {
+        if (!raw) return;
+        try {
+            const migrado = JSON.stringify(s);
+            if (migrado !== raw) {
+                localStorage.setItem(LS_KEY, migrado);
+                cache = { raw: migrado, value: s };
+                emitChange();
+            }
+        } catch { /* cuota / modo privado: la migración vive en memoria */ }
+        return;
+    }
     const first = makeDesktop("Escritorio 1");
     write({ desktops: [first], activeId: first.id, snap: true, savedAt: Date.now() });
 }
@@ -863,6 +931,48 @@ export function setWidgetSpan(desktopId: string, iconId: string, span: DesktopWi
     mutateDesktop(desktopId, (d) => ({
         ...d,
         icons: mapIconTree(d.icons, (i) => (i.id === iconId ? { ...i, widgetSpan: span } : i)),
+    }));
+}
+
+/** Forma visible de un elemento a partir de su modo de vista. */
+export function formaDeIcono(icon: Pick<DesktopIcon, "viewMode">): DesktopIconForma {
+    if (icon.viewMode === "preview") return "tarjeta";
+    if (icon.viewMode === "window") return "ventana";
+    return "icono";
+}
+
+/** Modo de vista que corresponde a una forma elegida por la persona. */
+export function viewModeDeForma(forma: DesktopIconForma): DesktopIconViewMode {
+    return forma === "tarjeta" ? "preview" : forma === "ventana" ? "window" : "icon";
+}
+
+/** Cambia la forma de UN elemento (icono · tarjeta · ventana). */
+export function aplicarForma(desktopId: string, iconId: string, forma: DesktopIconForma): void {
+    updateIcon(desktopId, iconId, { viewMode: viewModeDeForma(forma) });
+}
+
+/** Cambia la forma de TODOS los elementos del escritorio. */
+export function aplicarFormaATodos(desktopId: string, forma: DesktopIconForma): void {
+    mutateDesktop(desktopId, (d) => ({
+        ...d,
+        icons: mapIconTree(d.icons, (i) => ({ ...i, viewMode: viewModeDeForma(forma) })),
+    }));
+}
+
+/** Cambia el tamaño de TODOS los elementos del escritorio. */
+export function aplicarTamanoATodos(desktopId: string, size: DesktopIconSize): void {
+    mutateDesktop(desktopId, (d) => ({
+        ...d,
+        icons: mapIconTree(d.icons, (i) => ({ ...i, size })),
+    }));
+}
+
+/** Quita todos los elementos del escritorio y cierra sus folders abiertos. */
+export function quitarTodosLosElementos(desktopId: string): void {
+    mutateDesktop(desktopId, (d) => ({
+        ...d,
+        icons: [],
+        windows: d.windows.filter((w) => w.contentRef.type !== "folder"),
     }));
 }
 

@@ -48,8 +48,7 @@ import { CursorSettingsPanel } from "./cursor-fx";
 import { BienvenidaEscritorio } from "./desktop-empty"; // ESC1110B: bienvenida con salida y vuelta
 import { useSimboloEscritorio, usePerfilActivoId } from "@/components/brand/simbolo-almacen"; // ESC1110B
 import type { DestinoSimbolo } from "@/components/brand/simbolo-registro"; // ESC1110B
-import { CanvasContextMenu } from "./desktop-context-menu";
-import DesktopIconMenu from "./desktop-icon-menu";
+import { CanvasContextMenu, IconContextMenu } from "./desktop-context-menu";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -1553,7 +1552,7 @@ export function DesktopCanvas({ spaceId = null, entidadSimbolo = null }: {
                 <>
                     <div className="absolute inset-0 z-[58]" onPointerDown={() => setCtxMenu(null)} onContextMenu={(e) => { e.preventDefault(); setCtxMenu(null); }} aria-hidden />
                     {ctxMenu.icon ? (
-                        <DesktopIconMenu
+                        <IconContextMenu
                             x={ctxMenu.x}
                             y={ctxMenu.y}
                             desktop={desktop}
