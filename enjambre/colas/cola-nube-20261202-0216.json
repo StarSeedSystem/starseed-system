@@ -1,0 +1,130 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "ola": "direccion-1201y",
+   "prioridad": 99,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "id": "GEN1201W-d1",
+   "titulo": "Que la build de Genesis en el A1 tenga memoria: pausar los servicios propios pesados del A1 durante la build y reanudarlos al acabar (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/compilar_en_a1.py"
+   ],
+   "depende": [],
+   "prompt": "Medido el 01-12 a las 21:17: la build urgente de Genesis en el A1 (pedida con scripts/puente/reconstruir_urgente.py para llevar a la app nativa el arreglo de CORS de src/middleware.ts, commit 8b5e0239c6) murió: «el guion del A1 murió sin dejar rc: heap=4096 MB (MemAvailable 938 MB)» y «espero memoria: 1016 MB disponibles, hacen falta 5120». El A1 tiene 12 GB pero sus servicios propios (Ollama, ComfyUI, stirling-pdf, Laya, BitNet, nodo guardián) se los comen. Sin build, la app nativa de la Mac sigue diciendo «La Mac está apagada o sin túnel».\nQUÉ HACER en compilar_en_a1.py: antes de compilar, si MemAvailable < lo necesario, pausar en el A1 los servicios PROPIOS de StarSeed más pesados y prescindibles un rato (ComfyUI, stirling-pdf, modelos cargados de Ollama con `ollama stop`), nunca el nodo guardián ni lo que sostiene la malla; anotar cuáles se pausaron y REANUDARLOS siempre al acabar (también si la build falla o se corta: trap en el guion del A1 y comprobación en la siguiente pasada). Registrar en el canal principal qué se pausó y cuánto. Después relanzar: `python3 scripts/puente/reconstruir_urgente.py \"CORS de /api/mando para la app nativa\"` (nunca compila en la Mac) y verificar con `curl -X OPTIONS -H 'Origin: http://127.0.0.1:47610' -H 'Access-Control-Request-Method: GET' http://127.0.0.1:9002/api/mando/latido` que vuelve Access-Control-Allow-Origin.\nNunca `next build` en la Mac. Las pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles de ssh y tempfile).\n\n## PARTE 1 DE 2 (la dirección dividió GEN1201W: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/compilar_en_a1.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "GEN1201W",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   }
+  },
+  {
+   "id": "BIB1201A",
+   "ola": "BIB1201",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "Biblioteca: el perfil de la cuenta se detecta solo (faceta por defecto desde os_profiles) y Cerebros de contexto deja de decir «sin perfil»",
+   "archivos": [
+    "src/lib/profiles/profiles.ts",
+    "src/lib/profiles/__tests__/perfil-por-defecto.test.ts",
+    "src/components/library/library-brains-popover.tsx",
+    "supabase/migrations/20261201180000_bib1201a_perfil_por_defecto.sql"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «en la biblioteca hay un error, dice que mi cuenta todavía no tiene un perfil en el botón de Cerebros de contexto; debería detectar mi cuenta con mi perfil…»",
+   "prompt": "Lee AGENTS.md y architecture/biblioteca-capas-cuenta-1201.md entero (§1 diagnóstico con evidencias SQL, §3 BIB1201A). os_account_profiles estaba vacía para todas las cuentas; los perfiles reales están en os_profiles. Implementa asegurarPerfilPorDefecto() en profiles.ts (idempotente, nunca lanza, choque del UNIQUE de handle → sin handle), úsala en la primera carga de useMyProfiles, estado «Preparando tu perfil…» en library-brains-popover.tsx, y la migración SIN APLICAR (relleno + disparador AFTER INSERT ON os_profiles). Pruebas vitest con Supabase simulado. tsc limpio."
+  },
+  {
+   "id": "DIR1201L",
+   "ola": "direccion-1201s",
+   "prioridad": 98,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Capacidad máxima: cuando falta trabajo listo, el director de capacidad lo crea (en paralelo) y desatasca cadenas",
+   "archivos": [
+    "scripts/puente/buscar_capacidad.py",
+    "scripts/puente/test_capacidad_trabajo_1201.py"
+   ],
+   "depende": [],
+   "prompt": "01-12, Maggasukha: «no puede ser que haya solo 2 agentes si hay tantos medios, modelos y proveedores». Medido a las 18:40: Mac 3 de 2 (memoria), nube 0 jobs porque «no hay tareas que la nube pueda coger», tanda de la Mac 268 tareas pero solo 2 listas; 26 esperan a otra; 51 pendientes en total. El límite real es el TRABAJO LISTO, no los medios. En buscar_capacidad.py añade un paso `trabajo` (puro + aplicación) que, si las tareas listas < huecos libres sumados de todos los medios (Mac, nube, Cloudroom, Maggabox): 1) detecta cadenas atascadas (dependencia que acabó sin_cambios/rechazada o sustituida sin sucesora viva) y las reabre o reescribe por el canal existente (aprobador_automatico._corregir), 2) pide al planificador (motores_director con Antigravity en modo plan) N encargos NUEVOS e INDEPENDIENTES (archivos distintos, sin `depende`) a partir de starseed_memory_root/planes/*.md, starseed_memory_root/pruebas/plan-pruebas-1201.md y las peticiones abiertas de Maggasukha, y los escribe en una cola nueva cola-capacidad-<fecha>.json (máx. 8 por pasada, sin duplicar ids ni títulos), 3) lo cuenta en su línea («creé N encargos porque había H huecos y L listas»). Pruebas puras. REGLAS: las pruebas NUNCA tocan red, GitHub, Telegram, Supabase, room-cli, agy ni credenciales reales (simula); no compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados."
+  },
+  {
+   "ola": "PRO1130",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-11-30 17:40 · Maggasukha (chat de producción): «categorización ordenada y visual de cada proyecto con folders y archivos en Drive y en la Maggabox como capa personal; las síntesis deben explicar cada proyecto: estado, lo que sigue, opciones y pasos con objetivos»",
+   "revisor_quitadas": [
+    "PRO1130A"
+   ],
+   "titulo": "Biblioteca de StarSeed OS: capa personal «Producción StarSeed» local-first desde la neurona del dueño (parte 1 de 3)",
+   "archivos": [
+    "src/app/library"
+   ],
+   "depende": [],
+   "segundos": 17,
+   "t": "2026-12-01 11:29:27",
+   "rama": "ola/PRO1130E-d1",
+   "sha": null,
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "medio": "nube",
+   "t_reasignada": 1796172987.74059,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-01 18:53:27",
+   "id": "PRO1130E-d1c",
+   "prompt": "Lee AGENTS.md y architecture/produccion-starseed-1130.md entero; respeta canal-diseno-1130.md y higgsfield-cuenta-produccion-1129.md. Lo provisional de la dirección está en el A1 en ~/.starseed/canal/ (fichas.py, fichas_datos.py, md_html.py, publicar_fichas.py, mapa.py, estructura.json, expedientes.json): pórtalo, no lo reinventes. Pruebas SIN red (Drive, Maggabox y Telegram falsos). §3 PRO1130E. Estudia primero /library, /malla e /instalar. Índice servido por la neurona (capa.json + resumen de casos sin datos privados); si no responde, solo enlaces de Drive. Nada a Supabase. Rótulo «en desarrollo» donde falte. Verificado en localhost.\n\n## PARTE 1 DE 3 (la dirección dividió PRO1130E: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/app/library. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\ndirector: escalada agotada tras 10 intentos (libre×8, agy×2): requiere una persona\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "neurona-aparato-1125",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "titulo": "Un aparato nuevo no hereda en silencio la neurona de otro: huella nativa del aparato y ventana «aparato nuevo» (parte 1 de 3)",
+   "archivos": [
+    "native/src-tauri/src/aparato_huella.rs",
+    "native/src-tauri/src/lib.rs",
+    "native/src-tauri/build.rs"
+   ],
+   "depende": [],
+   "segundos": 1357,
+   "t": "2026-11-26 07:01:08",
+   "intentos_auto": 1,
+   "rama": "ola/NEU1125A-d1",
+   "sha": null,
+   "faltan": [],
+   "id": "NEU1125A-d1b",
+   "prompt": "Medido el 25-11 (23:40) por Maggasukha: al actualizar a la 0.5.1-prueba.64 el smartphone Android «Maggadroid», la app entró como la neurona «Maggaboard» (la tableta Android) sin preguntar nada. Ya pasó el 15-11. La identidad de neurona vive en localStorage (`starseed.neuron.device-id`, src/lib/network/identidad-dispositivo.ts) y hay adopción automática por pista (`pista_neurona`, src/lib/neurons/aparato-este-medio.ts) y por huella aproximada (src/lib/neurons/huella.ts, adopcion-neurona.ts). (1) Diagnostica y escribe en la nota cuál de estas vías lo hizo: copia de seguridad automática de Android que restaura los datos de la app de otro aparato de la misma cuenta de Google, la pista de la web, la huella aproximada (dos Android de la misma cuenta) o la sincronización de ajustes de la cuenta. (2) Arreglo: comando nativo aparato_huella (Android: Settings.Secure.ANDROID_ID; macOS: IOPlatformUUID; Linux: /etc/machine-id; Windows: MachineGuid), siempre con hash SHA-256 y sal propia de la app, nunca el valor en claro; guarda junto al id de neurona la huella del aparato que lo creó; al arrancar, si la huella guardada no es la de este aparato, NO se adopta nada solo: se marca «aparato nuevo» para la ventana de NEU1125B. Ninguna adopción automática sin que la persona lo elija. Regístralo en COMANDOS_APP, capability e inventario. Pruebas: misma neurona en el mismo aparato tras reinstalar; aparato distinto con datos copiados → aparato nuevo; sin app nativa (web) → comportamiento actual.\n\n## PARTE 1 DE 3 (la dirección dividió NEU1125A: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: native/src-tauri/src/aparato_huella.rs, native/src-tauri/src/lib.rs, native/src-tauri/build.rs. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Fuga de identidad en `huella_aparato_actual`**: El comando expone `id_guardado` (el `ANDROID_ID` en claro) al frontend. Aunque la huella sea hash, devolver el identificador nativo original vulnera el principio de \"nunca devuelve el valor en claro\" declarado en los comentarios y expone un identificador persistente del dispositivo a cualquier script JS malicioso o XSS.\n2. **Inconsistencia de estado en `generar_huella`**: La función `guardar_huella` escribe un timestamp (`creado`) en disco, pero el `HuellaEstado` devuelto al frontend tiene `creado: None`. Esto crea una discrepancia entre el estado persistido y el retornado, pudiendo confundir a la UI si depende de ese campo para lógica de \"primera vez\".\n\nSeguimiento: sí, bloqueante — eliminar `id_guardado` de la respuesta de `huella_aparato_actual` o enmascararlo, ya que expone el identificador nativo en claro al frontend.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "GOB1201L",
+   "ola": "direccion-1201s",
+   "prioridad": 96,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Gobernador: más trabajadores ligeros cuando los escritores son remotos (Antigravity y APIs)",
+   "archivos": [
+    "scripts/puente/gobernador-recursos.py",
+    "scripts/puente/test_gobernador_ligeros_1201.py"
+   ],
+   "depende": [],
+   "prompt": "El gobernador baja la Mac (8 GB) a 2 trabajadores por memoria, pero un escritor remoto (agy, opencode con API) usa 40–300 MB; lo pesado son las puertas (tsc/vitest), que ya van de una en una por turno_pesado. En decidir(): separa el tope en «pesados» (como hoy) y «ligeros»: con swap < 95 % y RAM pura > 120 MB permite hasta +2 trabajadores ligeros si sus escritores son remotos, y nunca más de 5 en total; con swap llena o RAM pura < 120 MB vuelve al tope actual. Explica la decisión en una línea como hoy. Pruebas puras con lecturas simuladas. REGLAS: las pruebas NUNCA tocan red, GitHub, Telegram, Supabase, room-cli, agy ni credenciales reales (simula); no compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-011927.json": [
+   "PRO1130E-d1c",
+   "NEU1125A-d1b",
+   "GOB1201L",
+   "BIB1201A",
+   "GEN1201W-d1",
+   "DIR1201L"
+  ]
+ }
+}
