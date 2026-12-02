@@ -1725,5 +1725,289 @@ def main(argv):
     return 0
 
 
+# ── paso trabajo (capacidad) ────────────────────────────────────────────────────
+
+MODELO_AGY_PLAN = "gemini-4-neon-medium"
+
+def calcular_huecos_totales(
+    mac_tope: int = 0,
+    mac_ocupados: int = 0,
+    nube_tope_jobs: int = 0,
+    nube_jobs_vivos: int = 0,
+    tareas_por_run: int = TAREAS_POR_RUN,
+    cloudroom_total: int = 0,
+    cloudroom_usados: int = 0,
+    maggabox_tope: int = 0,
+    maggabox_ocupados: int = 0,
+) -> int:
+    """PURA: suma huecos de todos los medios. Nunca devuelve negativos."""
+    mac = max(0, int(mac_tope) - int(mac_ocupados))
+    nube = max(0, (int(nube_tope_jobs) - int(nube_jobs_vivos)) * int(tareas_por_run))
+    cr = max(0, int(cloudroom_total) - int(cloudroom_usados))
+    mg = max(0, int(maggabox_tope) - int(maggabox_ocupados))
+    return mac + nube + cr + mg
+
+
+def contar_tareas_listas(estado_mac: dict | None = None) -> int:
+    """PURA: cuántas tareas están en 'listas' en el estado de la Mac."""
+    if not isinstance(estado_mac, dict):
+        return 0
+    listas = estado_mac.get("listas") or []
+    return len(listas)
+
+
+def detectar_cadenas_atascadas(progreso: dict, colas: list) -> list[str]:
+    """PURA: detecta tareas cuya cadena está atascada (última en sin_cambios/rechazada/sustituida sin sucesora viva).
+    Una sucesora 'pendiente' NO cuenta como viva: solo 'en_curso' o 'escribiendo'."""
+    if not isinstance(progreso, dict):
+        return []
+    atascadas = []
+    for tid, info in progreso.items():
+        if not isinstance(info, dict):
+            continue
+        estado = str(info.get("estado") or "")
+        if estado not in ("sin_cambios", "rechazada", "sustituida"):
+            continue
+        tiene_sucesora_viva = False
+        for _nombre, tareas in colas or []:
+            for t in tareas or []:
+                if not isinstance(t, dict):
+                    continue
+                deps = t.get("depende") or []
+                if isinstance(deps, str):
+                    deps = [deps]
+                if tid in deps:
+                    estado_suc = str((progreso.get(str(t.get("id"))) or {}).get("estado") or "")
+                    if estado_suc in ("en_curso", "escribiendo"):
+                        tiene_sucesora_viva = True
+                        break
+            if tiene_sucesora_viva:
+                break
+        if not tiene_sucesora_viva:
+            atascadas.append(tid)
+    return atascadas
+
+
+def reabrir_cadenas_atascadas(
+    atascadas: list[str],
+    progreso: dict,
+    colas: list,
+    cola_path: str,
+    ahora: float,
+) -> list[str]:
+    """Reabre tareas atascadas (vuelven a pendiente implícitamente al quitar su estado en progreso)."""
+    reabiertas = []
+    for tid in atascadas:
+        if tid in progreso:
+            progreso[tid]["estado"] = "pendiente"
+            progreso[tid]["fin"] = ahora
+            progreso[tid]["nota"] = "reabierta por capacidad: cadena atascada"
+            reabiertas.append(tid)
+    try:
+        existing = {}
+        if os.path.exists(cola_path):
+            with open(cola_path, encoding="utf-8") as f:
+                existing = json.load(f) or {}
+        existing["progreso"] = progreso
+        with open(cola_path, "w", encoding="utf-8") as f:
+            json.dump(existing, f, ensure_ascii=False, indent=1)
+    except OSError:
+        pass
+    return reabiertas
+
+
+def orden_planificador(prompt: str, ahora: float) -> str:
+    """PURA: la orden para llamar al planificador (agy -p con --mode plan)."""
+    fecha = time.strftime("%Y%m%d", time.localtime(ahora))
+    return (
+        f"agy -p --mode plan --model {MODELO_AGY_PLAN} "
+        f'--prompt "{prompt}" '
+        f"--session capacidad-{fecha}"
+    )
+
+
+def construir_prompt_planificador(
+    huecos_libres: int,
+    tareas_listas: int,
+    planes: list[str],
+    peticiones_abiertas: list[str],
+    ahora: float,
+) -> str:
+    """PURA: construye el prompt para el planificador."""
+    fecha = time.strftime("%Y-%m-%d", time.localtime(ahora))
+    partes = [
+        f"Fecha: {fecha}",
+        f"{huecos_libres} huecos libres",
+        f"{tareas_listas} tareas listas",
+        "",
+        "PLANES DISPONIBLES:",
+    ]
+    for p in planes or []:
+        partes.append(f"- {p}")
+    if not planes:
+        partes.append("- (ninguno)")
+    partes.append("")
+    partes.append("PETICIONES ABIERTAS:")
+    for p in peticiones_abiertas or []:
+        partes.append(f"- {p}")
+    if not peticiones_abiertas:
+        partes.append("- (ninguna)")
+    partes.append("")
+    partes.append(
+        "Genera HASTA 8 encargos NUEVOS e INDEPENDIENTES (sin 'depende' entre sí, archivos distintos), "
+        "que suban la capacidad del sistema. Cada encargo: id único (prefijo CAP-), título, archivos, "
+        "depende=[], prompt. Responde SOLO con JSON: {\"encargos\": [...]} (máx. 8)"
+    )
+    return "\n".join(partes)
+
+
+def correr_planificador(orden: str) -> str:
+    """Ejecuta la orden del planificador y devuelve su stdout (JSON esperado)."""
+    try:
+        r = subprocess.run(
+            orden,
+            shell=True,
+            capture_output=True,
+            text=True,
+            timeout=300,
+            cwd=RAIZ,
+        )
+        return r.stdout.strip()
+    except subprocess.TimeoutExpired:
+        return '{"encargos": [], "error": "timeout"}'
+    except Exception as e:
+        return f'{{"encargos": [], "error": "{type(e).__name__}: {e}"}}'
+
+
+def _ids_existentes(progreso: dict, colas: list) -> set[str]:
+    ids = set(progreso.keys()) if isinstance(progreso, dict) else set()
+    for _nombre, tareas in colas or []:
+        for t in tareas or []:
+            if isinstance(t, dict) and t.get("id"):
+                ids.add(str(t["id"]))
+    return ids
+
+
+def _titulos_existentes(colas: list) -> set[str]:
+    titulos = set()
+    for _nombre, tareas in colas or []:
+        for t in tareas or []:
+            if isinstance(t, dict) and t.get("titulo"):
+                titulos.add(str(t["titulo"]).strip().lower())
+    return titulos
+
+
+def pedir_encargos_nuevos(
+    huecos_libres: int,
+    tareas_listas: int,
+    planes: list[str],
+    peticiones_abiertas: list[str],
+    progreso: dict | None = None,
+    colas: list | None = None,
+    ahora: float | None = None,
+) -> list[dict]:
+    """Llama al planificador, parsea la respuesta y filtra duplicados (id o título). Máx 8."""
+    if ahora is None:
+        ahora = time.time()
+    prompt = construir_prompt_planificador(huecos_libres, tareas_listas, planes, peticiones_abiertas, ahora)
+    orden = orden_planificador(prompt, ahora)
+    salida = correr_planificador(orden)
+    try:
+        data = json.loads(salida)
+    except json.JSONDecodeError:
+        return []
+    encargos = data.get("encargos") or []
+    if not isinstance(encargos, list):
+        return []
+    ids_exist = _ids_existentes(progreso or {}, colas or [])
+    titulos_exist = _titulos_existentes(colas or [])
+    filtrados = []
+    for e in encargos:
+        if not isinstance(e, dict):
+            continue
+        eid = str(e.get("id") or "").strip()
+        titulo = str(e.get("titulo") or "").strip().lower()
+        if not eid or not titulo:
+            continue
+        if eid in ids_exist:
+            continue
+        if titulo in titulos_exist:
+            continue
+        filtrados.append(e)
+        ids_exist.add(eid)
+        titulos_exist.add(titulo)
+        if len(filtrados) >= 8:
+            break
+    return filtrados
+
+
+def escribir_cola_capacidad(encargos: list[dict], directorio: str, ahora: float) -> str:
+    """Escribe la cola capacidad-<fecha>.json con ola, tareas y metadata."""
+    fecha = time.strftime("%Y%m%d", time.localtime(ahora))
+    ruta = os.path.join(directorio, f"cola-capacidad-{fecha}.json")
+    cola = {
+        "ola": f"capacidad-{fecha}",
+        "tareas": encargos,
+        "creada": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ahora)),
+        "motivo": f"hay {len(encargos)} huecos más que tareas listas; pide al planificador",
+    }
+    try:
+        with open(ruta, "w", encoding="utf-8") as f:
+            json.dump(cola, f, ensure_ascii=False, indent=1)
+    except OSError:
+        pass
+    return ruta
+
+
+def paso_trabajo(origen: str = "autocuracion", ahora: float | None = None) -> dict:
+    """Paso integrado de trabajo: calcula huecos, detecta atascadas, reabre, pide encargos, escribe cola."""
+    if ahora is None:
+        ahora = time.time()
+
+    huecos = calcular_huecos_totales()
+    if huecos <= 0:
+        return {"creados": 0, "reabiertas": 0, "linea": "no hay huecos libres"}
+
+    estado_mac = _leer_json(os.path.join(LATIDOS, "estado-mac.json"), {})
+    listas = contar_tareas_listas(estado_mac)
+    if listas <= 0:
+        return {"creados": 0, "reabiertas": 0, "linea": "no hay tareas listas"}
+
+    progreso = _leer_json(os.path.join(LATIDOS, "progreso.json"), {})
+    colas_raw = _leer_json(os.path.join(LATIDOS, "colas.json"), {})
+    colas = [(k, v) for k, v in colas_raw.items()] if isinstance(colas_raw, dict) else []
+
+    atascadas = detectar_cadenas_atascadas(progreso, colas)
+    reabiertas = []
+    if atascadas:
+        cola_path = os.path.join(LATIDOS, "progreso.json")
+        reabiertas = reabrir_cadenas_atascadas(atascadas, progreso, colas, cola_path, ahora)
+
+    planes = _leer_json(os.path.join(RAIZ, "starseed_memory_root", "mando", "planes.json"), [])
+    peticiones = _leer_json(os.path.join(RAIZ, "starseed_memory_root", "mando", "peticiones.json"), [])
+
+    encargos = pedir_encargos_nuevos(
+        huecos_libres=huecos,
+        tareas_listas=listas,
+        planes=planes if isinstance(planes, list) else [],
+        peticiones_abiertas=peticiones if isinstance(peticiones, list) else [],
+        progreso=progreso,
+        colas=colas,
+        ahora=ahora,
+    )
+
+    escritos = 0
+    if encargos:
+        dir_colas = os.path.join(RAIZ, "starseed_memory_root", "olas")
+        escribir_cola_capacidad(encargos, dir_colas, ahora)
+        escritos = len(encargos)
+
+    return {
+        "creados": escritos,
+        "reabiertas": len(reabiertas),
+        "linea": f"creé {escritos} encargos porque había {huecos} huecos y {listas} listas",
+    }
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv))
