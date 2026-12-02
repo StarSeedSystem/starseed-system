@@ -171,6 +171,37 @@ def ids_a_limpiar(libre_gb, aviso_gb=DISCO_AVISO_GB, critico_gb=DISCO_CRITICO_GB
     return ids
 
 
+def ruta_en_lista_blanca(ruta, home=None):
+    """PURA. Solo lo que la autocuración declara regenerable y suyo: nada de datos ni proyectos."""
+    home = home or os.path.expanduser("~")
+    texto = str(ruta or "")
+    if not texto.startswith("/") or ".." in texto.split("/"):
+        return False
+    partes = texto.split("/")
+    if texto.startswith("/private/tmp/npm-cache-") and "/_cacache" in texto:
+        return True
+    if (len(partes) >= 8 and partes[1:4] == ["private", "var", "folders"]
+            and partes[6] == "X" and partes[7].startswith("com.google.Chrome.code_sign_clone")):
+        return True
+    prefijos = (
+        home + "/.gradle/caches/",
+        home + "/.gradle/wrapper/",
+        home + "/.hermes/logs/",
+        home + "/.local/share/claude/versions/",
+        home + "/.codex/packages/standalone/releases/",
+    )
+    if any(texto.startswith(p) and len(texto) > len(p) for p in prefijos):
+        return True
+    return texto == home + "/Documents/IA 1.58 bit/backend/bitnet-server.log"
+
+
+def solo_en_lista_blanca(acciones, home=None):
+    """PURA. Deja pasar solo las acciones cuya ruta está en la lista blanca de la autocuración."""
+    return [dict(a) for a in (acciones or [])
+            if isinstance(a, dict) and a.get("accion") in ("borrar", "recortar", "al_drive")
+            and ruta_en_lista_blanca(a.get("ruta", ""), home)]
+
+
 def publicacion_en_marcha(datos):
     """PURA. ¿La publicación está en un paso que para o reinicia Genesis?"""
     if not isinstance(datos, dict) or datos.get("estado") != "corriendo":
@@ -831,7 +862,21 @@ def _buscar():
     return buscar_capacidad.buscar(aplicar=True, sondear_medios=False, mac=False, origen="autocuracion")
 
 
-def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: bool, avisar_fn) -> list[str]:
+def _revisor_almacenamiento_en_fondo() -> bool:
+    """Lanza la revisión y la rotación de respaldos de Hermes sin bloquear al gobernador."""
+    try:
+        with open("/tmp/starseed-revisor-almacenamiento.log", "a", encoding="utf-8") as log:
+            for orden in ("proponer", "rotar-respaldos"):
+                subprocess.Popen(
+                    [sys.executable, os.path.join(DIRECTORIO, "revisor_almacenamiento.py"), orden],
+                    stdout=log, stderr=log, start_new_session=True)
+        return True
+    except OSError:
+        return False
+
+
+def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: bool, avisar_fn,
+                                 real: bool = True) -> list[str]:
     """Consulta la agenda de directores y dispara los que tocan según su ritmo y disparadores.
     Devuelve lista de acciones realizadas para añadir a `hechos`."""
     if not dirijo:
@@ -841,8 +886,8 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
     except Exception as e:
         return [f"agenda: no se pudo importar agenda_directores: {e}"]
 
-    # Construir estado para la agenda
-    estado_agenda = {"ahora": ahora}
+    # Construir estado para la agenda (con los últimos disparos para respetar el enfriamiento)
+    estado_agenda = {"ahora": ahora, "ultimo_disparo": dict(estado.get("ultimo_disparo") or {})}
 
     # Colas: pendientes y en curso
     try:
@@ -902,6 +947,20 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
     # Historial de reparaciones
     estado_agenda["historial_reparaciones"] = estado.get("historial_reparaciones", [])
 
+    # Almacenamiento (ALM1201G): disco libre, crecimiento en 24 h y cargo-target, medidos aquí
+    # para que el director de almacenamiento tenga hechos reales con los que dispararse.
+    if real:  # con medios inyectados (pruebas) no se escribe el historial real ni se lanzan procesos
+        try:
+            import revisor_almacenamiento as RA
+            libre_gb, usado_gb = RA.medir_disco("/")
+            medicion = RA.director_almacenamiento(ahora, libre_gb, usado_gb, RA.leer_historial())
+            RA.guardar_historial(medicion["mediciones"])
+            estado_agenda["disco_libre_gb"] = libre_gb
+            estado_agenda["crecimiento_gb_dia"] = medicion["crecimiento_gb"]
+            estado_agenda["cargo_target"] = RA.detectar_cargo_target(os.path.expanduser("~"))
+        except Exception:
+            pass
+
     # Reactivador en marcha
     estado_agenda["reactivador_en_marcha"] = estado.get("reactivador_en_marcha", False)
 
@@ -933,6 +992,20 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
             return {"ok": True, "hecho": "diseño: UI/tokens revisados"}
         elif tipo == "protectores":
             return {"ok": True, "hecho": "protectores: seguridad revisada"}
+        elif tipo == "almacenamiento":
+            try:
+                import revisor_almacenamiento as RA
+                guardia = RA.guardia_cargo(est.get("cargo_target") or [])
+                if guardia.get("frenar"):
+                    avisar_fn("Almacenamiento: " + str(guardia.get("aviso")))
+                lanzado = _revisor_almacenamiento_en_fondo() if real else False
+                libre = est.get("disco_libre_gb")
+                crec = est.get("crecimiento_gb_dia")
+                detalle = "%.1f GB libres, %.1f GB/día" % (float(libre or 0), float(crec or 0))
+                return {"ok": True, "hecho": "almacenamiento: %s%s" % (
+                    detalle, "; revisión lanzada" if lanzado else "; no pude lanzar la revisión")}
+            except Exception as e:
+                return {"ok": False, "hecho": "almacenamiento: %s" % e}
         else:
             return {"ok": True, "hecho": f"{tipo}: revisión genérica"}
 
@@ -954,6 +1027,7 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
     # Actualizar estado con timestamps de la agenda
     estado["ultimo_reactivador_completo"] = estado_agenda.get("ultimo_reactivador_completo", estado.get("ultimo_reactivador_completo", 0))
     estado["historial_reparaciones"] = estado_agenda.get("historial_reparaciones", estado.get("historial_reparaciones", []))
+    estado["ultimo_disparo"] = estado_agenda.get("ultimo_disparo", {})
 
     return hechos_agenda
 
@@ -1320,14 +1394,22 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
         hechos.append("disco con %.1f GB: limpiado %s" % (libre, ", ".join(limpiados) or (r.get("detalle") or "nada")))
         if limpiados:
             avisar_fn("Autocuración: quedaban %.1f GB libres y limpié lo regenerable (%s)." % (libre, ", ".join(limpiados)))
-        try:  # y lo que su lista blanca no ve; con una limpiar_fn inyectada (pruebas) no se toca el disco real
+        try:  # y lo regenerable que Genesis no ve, SIEMPRE filtrado por nuestra lista blanca
+            # (ALM1201G) La rama anterior aplicaba el plan de `limpieza_caches` sin volver a
+            # comprobarlo y llegó a borrar una ruta fuera de la lista blanca. Ahora todo pasa
+            # por `solo_en_lista_blanca`; lo rechazado se queda y se anota.
             import limpieza_caches as LC
-            hecho = LC.aplicar(LC.plan(**LC.recoger(libre_fn())), LC.borrar, LC.recortar) if limpiar_fn is limpiar else []
+            plan_lc = LC.plan(**LC.recoger(libre_fn())) if limpiar_fn is limpiar else []
+            seguras = solo_en_lista_blanca(plan_lc)
+            if len(seguras) != len(plan_lc):
+                hechos.append("almacenamiento: %d acción(es) fuera de la lista blanca no se ejecutan"
+                              % (len(plan_lc) - len(seguras)))
+            hecho = LC.aplicar(seguras, LC.borrar, LC.recortar)
             if hecho:
                 hechos.append("disco con %.1f GB: %s" % (libre, LC.resumen(hecho)))
                 avisar_fn("Autocuración: %s." % LC.resumen(hecho))
         except Exception as e:
-            hechos.append("no pude limpiar las cachés fuera de la lista blanca: %s: %s" % (type(e).__name__, e))
+            hechos.append("no pude limpiar las cachés de la lista blanca: %s: %s" % (type(e).__name__, e))
 
     # Trabajadores parados con trabajo que se puede desatascar: se llenan solos.
     if any(sondas) and dirijo:
@@ -1520,7 +1602,8 @@ def revisar(ahora=None, sondear_fn=sondear, reiniciar_fn=_reiniciar, limpiar_fn=
     # 11 · Agenda de directores (DIR1201A): consulta la agenda y dispara directores según su ritmo y disparadores
     if dirijo:
         try:
-            hechos_agenda = _consultar_agenda_y_disparar(estado, ahora, dirijo, avisar_fn)
+            hechos_agenda = _consultar_agenda_y_disparar(estado, ahora, dirijo, avisar_fn,
+                                                         limpiar_fn is limpiar)
             hechos.extend(hechos_agenda)
         except Exception as e:
             hechos.append("no pude consultar la agenda de directores: %s: %s" % (type(e).__name__, e))
