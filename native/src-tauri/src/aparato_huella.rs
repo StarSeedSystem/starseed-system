@@ -161,7 +161,12 @@ pub async fn generar_huella(app: tauri::AppHandle) -> Result<HuellaEstado, Strin
     Ok(HuellaEstado {
         huella: Some(huella),
         id_guardado: Some(id),
-        creado: None,
+        creado: Some(
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_millis().to_string())
+                .unwrap_or_else(|_| "0".to_string()),
+        ),
     })
 }
 
@@ -193,10 +198,18 @@ pub async fn huella_aparato_generar(app: tauri::AppHandle) -> Result<HuellaEstad
     generar_huella(app).await
 }
 
-/// Devuelve la huella actual del aparato (hasheada con sal propia).
+/// Devuelve la huella actual del aparato (hasheada con sal propia),
+/// sin exponer el id_guardado al frontend por seguridad.
 #[tauri::command]
 pub async fn huella_aparato_actual(app: tauri::AppHandle) -> Result<Option<HuellaEstado>, String> {
-    huella_actual(app).await
+    match huella_actual(app).await? {
+        Some(estado) => Ok(Some(HuellaEstado {
+            huella: estado.huella.clone(),
+            id_guardado: None,
+            creado: estado.creado.clone(),
+        })),
+        None => Ok(None),
+    }
 }
 
 /// Verifica si la huella del aparato coincide con la guardada.
