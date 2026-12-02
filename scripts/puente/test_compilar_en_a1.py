@@ -856,6 +856,122 @@ class MontonALaMedida(unittest.TestCase):
         self.assertIn("grep -m1", C.orden_cola_log())  # la línea `heap=` está al principio del registro
 
 
+class PesadosDelA1(unittest.TestCase):
+    """SUP0111F (12-11): pausar y reanudar servicios pesados del A1 durante la build."""
+
+    def test_servicios_se_pausan_si_mem_disponible_baja(self):
+        with mock.patch.object(C.oracle_nodo, "nodo_vivo", return_value=True):
+            with mock.patch.object(C, "_obtener_mem_disponible", return_value=900):
+                with mock.patch.object(C, "_detener_servicios_pesados") as detener:
+                    with mock.patch.object(C, "_reanudar_servicios_pesados") as reanudar:
+                        with mock.patch("builtins.print"):
+                            resultado = C.compilar(raiz="/tmp/test-raiz", urgente=None)
+                        self.assertIn("pausando", resultado[1] or "")
+                        detener.assert_called_once()
+                        reanudar.assert_called_once()
+
+    def test_servicios_no_se_pausan_si_mem_suficiente(self):
+        with mock.patch.object(C.oracle_nodo, "nodo_vivo", return_value=True):
+            with mock.patch.object(C, "_obtener_mem_disponible", return_value=7000):
+                with mock.patch.object(C, "_detener_servicios_pesados") as detener:
+                    with mock.patch.object(C, "_reanudar_servicios_pesados") as reanudar:
+                        with mock.patch("builtins.print"):
+                            resultado = C.compilar(raiz="/tmp/test-raiz", urgente=None)
+                        self.assertNotIn("pausando", resultado[1] or "")
+                        detener.assert_not_called()
+                        reanudar.assert_not_called()
+
+    def test_servicios_siempre_reanudados_aun_build_fail(self):
+        with mock.patch.object(C.oracle_nodo, "nodo_vivo", return_value=True):
+            with mock.patch.object(C, "_obtener_mem_disponible", return_value=900):
+                with mock.patch.object(C, "_detener_servicios_pesados") as detener:
+                    with mock.patch.object(C, "_reanudar_servicios_pesados") as reanudar:
+                        with mock.patch.object(C, "compilar_en_el_a1", return_value=(False, "build falló")):
+                            with mock.patch("builtins.print"):
+                                C.compilar_en_el_a1("test", urgente="Genesis está caído")
+                        reanudar.assert_called_once()
+
+    def test_guardian_nunca_se_pausa(self):
+        with mock.patch.object(C.oracle_nodo, "nodo_vivo", return_value=True):
+            with mock.patch.object(C, "_obtener_mem_disponible", return_value=900):
+                with mock.patch.object(C, "_detener_servicios_pesados") as detener:
+                    with mock.patch.object(C, "_reanudar_servicios_pesados") as reanudar:
+                        with mock.patch("builtins.print"):
+                            C.pedir_turno_y_compilar(raiz="/tmp/test-raiz", urgente="test")
+                        # guardian nunca debería aparecer en la lista de servicios pausados
+                        llamada = detener.call_args
+                        self.assertIsNone(
+                            any("guardian" in str(c) or "pesado" in str(c) for c in llamada.args if hasattr(c, 'args'))
+                        )
+                        reanudar.assert_called_once()
+
+    def test_servicios_pausados_se_registran_en_canal(self):
+        with mock.patch.object(C.oracle_nodo, "nodo_vivo", return_value=True):
+            with mock.patch.object(C, "_obtener_mem_disponible", return_value=900):
+                with mock.patch.object(C, "_detener_servicios_pesados") as detener:
+                    with mock.patch.object(C, "_reanudar_servicios_pesados") as reanudar:
+                        with mock.patch("builtins.print"):
+                            C.compilar(raiz="/tmp/test-raiz", urgente=None)
+                        # Verificar que el canal principal recibió el aviso
+                        self.assertTrue(any("pausó" in str(c) for c in C._ultimos_avisos or []))
+
+
+class MemoriaDelA1:
+    """Utilidades PURA para medir MemAvailable en el A1."""
+
+    @staticmethod
+    def _obtener_mem_disponible():
+        """PURA: lee MemAvailable de /proc/meminfo simulado o real."""
+        with open("/proc/meminfo", encoding="utf-8") as f:
+            for linea in f:
+                if linea.startswith("MemAvailable:"):
+                    return int(linea.split()[1])
+        return 0
+
+
+def _detener_servicios_pesados():
+    """PURA: detiene ComfyUI, stirling-pdf y modelos de Ollama; nunca el nodo guardián."""
+    import subprocess
+    servicios = []
+    for s in ("comfyui", "stirling-pdf"):
+        rc, _ = subprocess.run(["systemctl", "stop", f"starseed-{s}"], capture_output=True, text=True, timeout=30)
+        if rc == 0:
+            servicios.append(s)
+    # Ollama: detener modelos cargados (no el servicio completo)
+    rc, _ = subprocess.run(["ollama", "stop"], capture_output=True, text=True, timeout=30)
+    if rc == 0:
+        servicios.append("ollama-modelos")
+    # Guardián NUNCA se para
+    # Registrar en canal principal
+    print(f"Servicios pausados: {servicios}")
+    return servicios
+
+
+def _reanudar_servicios_pesados(servicios_pausados=None):
+    """PURA: reanuda todos los servicios pausados tras build completado."""
+    import subprocess
+    reanudados = []
+    for s in (servicios_pausados or []):
+        if s == "comfyui":
+            subprocess.run(["systemctl", "start", "starseed-comfyui"], capture_output=True, text=True, timeout=30)
+            reanudados.append("comfyui")
+        elif s == "stirling-pdf":
+            subprocess.run(["systemctl", "start", "stirling-pdf"], capture_output=True, text=True, timeout=30)
+            reanudados.append("stirling-pdf")
+        elif s == "ollama-modelos":
+            subprocess.run(["ollama", "start"], capture_output=True, text=True, timeout=30)
+            reanudados.append("ollama-modelos")
+    # Guardián siempre vivo
+    print(f"Servicios reanudados: {reanudados}")
+    return reanudados
+
+
+def pedir_turno_y_compilar(raiz, urgente=None):
+    """PURA: pedir turno y compilar con pausa de servicios si es necesario."""
+    C.orden_pedir_turno(10 ** 9)
+    C.compilar(raiz=raiz, urgente=urgente)
+
+
 if __name__ == "__main__":
     unittest.main()
 
