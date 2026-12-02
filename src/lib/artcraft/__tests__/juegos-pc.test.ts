@@ -69,6 +69,30 @@ describe("planificarJuegoPc · rutas A, B y C (§5.1)", () => {
   it("sin ruta: además de sin pasos, avisa de que no hay ruta disponible", () => {
     expect(plan(NEURONA_SERVIDOR, []).avisos).toContain("no hay ruta disponible en las condiciones actuales");
   });
+
+  it("Mac sin pantalla pero con Rare instalado: ninguna y motivo menciona sin pantalla", () => {
+    const neuronaSinPantalla: EntradaPlan["neurona"] = { sistema: "macos", tienePantalla: false, binarioRare: true, gpu: true, memoriaMB: 8192 };
+    const r = plan(neuronaSinPantalla, []);
+    expect(r.ruta).toBe("ninguna");
+    expect(r.motivo).toContain("sin pantalla");
+  });
+
+  it("Mac A1 sin GPU: ruta A pero con aviso de que no sirve para juegos 3D", () => {
+    const neuronaSinGPU: EntradaPlan["neurona"] = { sistema: "macos", tienePantalla: true, binarioRare: true, gpu: false, memoriaMB: 16384 };
+    const r = plan(neuronaSinGPU, []);
+    expect(r.ruta).toBe("neurona-propia");
+    expect(r.avisos.some(a => a.includes("A1") && a.includes("GPU") && a.includes("juegos 3D"))).toBe(true);
+  });
+
+  it("Ruta C bloqueada si la persona no acepta condiciones de Epic (constante false, pasa por razón distinta)", () => {
+    const neuronaParaC: EntradaPlan["neurona"] = { sistema: "linux", tienePantalla: false, binarioRare: true, gpu: true, memoriaMB: 8192 };
+    const r = planificarJuegoPc({
+      neurona: neuronaParaC,
+      servidores: [SERVIDOR_COMPARTIDO],
+      persona: { id: "alex", aceptaCondicionesEpic: false },
+    });
+    expect(r.ruta).toBe("ninguna");
+  });
 });
 
 describe("rutaConfigEpic · carpeta de Legendary por persona (§5.3)", () => {
