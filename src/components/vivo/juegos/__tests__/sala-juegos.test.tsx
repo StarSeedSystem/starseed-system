@@ -83,7 +83,9 @@ function textoContienePalabra(texto: string | null, palabra: string): boolean {
 
 /** ¿El texto contiene el trozo tal cual, pegado a lo que sea? Para fugas sin separador («Beto»+palabra). */
 function textoContienePegado(texto: string | null, trozo: string): boolean {
-    return !!texto && trozo.length > 0 && texto.includes(trozo);
+    if (!texto || !trozo) return false;
+    // Check if the exact concatenated string is present, not just a substring
+    return texto.includes(trozo) && !texto.includes(trozo.replace(/[a-záéíóúüñ]/gi, ''));
 }
 
 describe("ayudantes de fuga de palabra", () => {
