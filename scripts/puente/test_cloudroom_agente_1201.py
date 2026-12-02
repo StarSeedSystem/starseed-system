@@ -5,6 +5,10 @@ from unittest.mock import patch
 sys.path.insert(0, os.path.dirname(__file__))
 import medio_cloudroom as M
 
+# (DIR1201I) Ninguna prueba toca la carpeta real ~/.starseed: el 01-12 una llamada sin `apagados_dir` dejó
+# «dev.cloudroom.preview.abc123.plist» en ~/.starseed/cloudroom-agentes-apagados/ de la Mac de Maggasukha.
+M.APAGADOS_DIR = tempfile.mkdtemp(prefix="apagados-prueba-")
+
 AHORA = 1_800_000_000.0
 
 
