@@ -1,0 +1,146 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "PRD1201-06-09-CRI",
+   "ola": "PRD1201 · Dirección audiovisual",
+   "titulo": "#06 · 09 Publicación y difusión · Crítica de dirección · critico-direccion",
+   "tipo": "analisis",
+   "modo": "libre",
+   "capacidad": "alta",
+   "agente": "critico-direccion",
+   "fuente": "agentes",
+   "contexto": "prd1201:06:09:cri",
+   "ambito": "produccion",
+   "sesion": "2026-12-01",
+   "privado": false,
+   "archivos": [],
+   "salida": "starseed_memory_root/imaginacion/agentes/prd1201-06-09-cri.json",
+   "formato_salida": "starseed-imaginacion-agentes/1",
+   "depende": [],
+   "prioridad": 96,
+   "tope_analisis": 8,
+   "prompt": "Formas parte del equipo de DIRECCIÓN AUDIOVISUAL de MetaGenesis (Sociedad StarSeed). Escribes en español, como un\nprofesional de primer nivel. Principios del canal: una revolución de diseño, no de conflicto (Buckminster Fuller); periodismo\nde soluciones; nada de «pornografía del desastre»; futuros alcanzables, cálidos y regenerativos. Matriz visual: Fase Semilla\n(Arts & Crafts, madera, verde salvia, luz 2700–3000 K), Fruto y Cosecha (Solarpunk, Art Nouveau, hora dorada, esmeralda),\nMente Digital (data art bioluminiscente, glassmorphism, cian y violeta). Marca Trinity Liquid Crystal: zenith #007FFF,\nhorizonte #10B981, lógica #FFBF00, noche #0A0F1D; el símbolo se usa con criterio de dirección, SIN «regla estricta del\nsímbolo». Reglas: lo que no existe aún se rotula «en desarrollo» o «visualización»; cifras con fuente y fecha; el nombre\ncivil del fundador nunca aparece (se le llama Maggasukha); la intro canónica «Génesis del símbolo» (29,6 s) abre las piezas\nde 60 s o más; Blender local primero (texturas y HDRI de Poly Haven); Higgsfield solo como propuesta con créditos estimados\n(cuenta @maggasukha, la aprueba él); HyperFrames para interfaces y portales; FFmpeg para color y sonido. Referencias: solo\nURLs https reales que conozcas con seguridad; si dudas, nombra la obra sin URL. No inventes datos.\n\nPROYECTO #06 · Vídeo 4 · «Qué vale cuando todo lo hace la IA» · ETAPA «09 Publicación y difusión» · PASO: Crítica de dirección · tu rol: crítico de dirección.\nENFOQUE DEL PROYECTO: Tema fijado: el original, «Qué vale cuando todo lo hace la IA». Las ideas técnicas de las síntesis (BitNet, enjambre…) solo como ejemplos dentro del ensayo si suman.\nENTREGABLE DE ESTA ETAPA: PAQUETE DE DIFUSIÓN MULTIFORMATO: por red (YouTube largo y Shorts, Instagram Reels y carrusel, TikTok, hilos en X, Bluesky y Mastodon, LinkedIn, Facebook, Telegram, PeerTube): pieza, formato y duración, gancho de 1–3 s, guion o texto completo, copy, etiquetas y llamada a la acción; mensajes inspiradores por público (personas, desarrolladores, aportadores, comunidades, organizaciones, educadores, artistas, activistas) que muestren con empatía para qué sirve StarSeed OS y cómo formar parte; calendario de 4 semanas y métricas. Nada se publica sin la palabra de Maggasukha.\n\n## Contexto StarSeed (identidad, sistema de diseño, OS y públicos)\n## La filosofía como firma\n\nEl diseño es la expresión visible de la Ontocracia Ciberdélica Transhumanista Comunista (Documento Maestro §2). Traduce cada término así:\n\n- **Ontocracia:** da visibilidad a la profundidad y a la credibilidad, no a la popularidad ni a la viralidad. Ordena por relevancia verificada, nunca por ruido.\n- **Ciberdelia:** la tecnología como enteógeno digital. Muestra los datos como paisajes vivos y diseña para desincentivar el ego.\n- **Transhumanismo:** la IA es exocórtex, una prótesis cognitiva. Astraura acompaña desde el Zenith y guía en el momento justo.\n- **Comunismo:** sin muros de pago. La Tienda es una biblioteca gratuita y los temas, fondos y variaciones se comparten como procomún.\n\n## Principios\n\n1. **Organismo vivo, no máquina.** La interfaz respira, evoluciona y pulsa en sincronía con quien la usa. Evita la rigidez industrial, el minimalismo estéril y los bordes duros (Manual de Estética §1).\n2. **Lo funcional es bello; lo orgánico es intuitivo** (Manual de Estética §1).\n3. **Cristal líquido como material central:** refracción, cáusticas y reacción física al tacto, al cursor y a la mirada; el canto se define con luz, no con un borde sólido (Manual de Estética §5; DESIGN.md §4).\n4. **Paradigma perimetral:** el centro es sagrado y vacío; los controles viven fuera y salen de los bordes al invocarlos (DESIGN.md §5).\n5. **Interfaz Trinidad:** el color es funcional; cada eje es un portal con su color (Stitch §3; Interfaz Trinidad §1).\n6. **Geometría\n\n## Idea fuerza y objetivo\n# #06 · Vídeo 4 · «Qué vale cuando todo lo hace la IA»\n\n**Ficha y plan** · 1 · Películas y ensayos · Ensayo con datos · actualizada el 01-12-2026\n\n**Estado:** 🔄 En trabajo · **Fase:** Storyboard\n\n● Idea ● Guion **● Storyboard** ○ Bocetos 3D ○ Producción ○ Entrega\n\n**Siguiente paso:** MetaGenesis desarrolla las etapas 00–03 (PRD1201)\n\n## 1. Qué es y para qué\n\n| | |\n|---|---|\n| **Propósito** | Ensayo con datos sobre el valor cuando la IA y los robots hacen la mayor parte del trabajo. |\n| **Objetivo** | Explicar el problema con datos verificables y presentar alternativas prácticas (periodismo de soluciones). |\n| **Público** | Quien teme por su empleo o su futuro con la IA. |\n| **Idea fuerza** | «Si la IA hace el trabajo, el valor está en lo que compartimos.» |\n| **Registro visual** | Mente Digital: data art bioluminiscente, glassmorphism y cian y violeta. |\n| **Formatos** | Ensayo de 13 a 16 min propuesto; cápsulas por sector. |\n\n## 2. Lo que ya está hecho\n\n- Guion v1, storyboard v1, vari\n\n## Las tres versiones\n### Versión sobria · Paquete de difusión multiformato para «Qué vale cuando todo lo hace la IA»\n## Estrategia de difusión sobria\nEnfoque en periodismo de soluciones, datos verificables y claridad. La IA como exocórtex que libera tiempo; el valor reside en el cuidado y el procomún. Nada se publica sin la palabra de Maggasukha.\n\n### 1. Piezas por red\n\n**YouTube (Largo 16:9, 12:00–12:30)**\n- **Gancho (1-3 s):** «Si las máquinas hacen el trabajo, ¿qué nos queda a nosotros?»\n- **Guion base:** Voz en off plural cívica. Bloques: Detonante, Génesis del símbolo (intro canónica 29,6 s obligatoria), Oficio y duplicación, Vacío y savia, Dato reescrito. Cierre: StarSeed OS como visualización de un futuro alcanzable.\n- **Copy:** Cuando la automatización absorbe la producción, el valor humano se desplaza al cuidado, la creatividad y la gobernanza compartida. Este ensayo audiovisual explora cómo un sistema operativo libre puede articular ese tránsito. Todo dato está fechado. Las interfaces mostradas son visualizaciones en desarrollo.\n- **Etiquetas:** #InteligenciaArtificial #Procomún #StarSeedOS #PeriodismoDeSoluciones #FuturoDelTrabajo\n- **CTA:** Explora la Biblioteca libre de StarSeed y únete al desarrollo voluntario.\n- **Herramientas:** Blender local (HDRI Poly Haven), HyperFrames para rótulos perimetrales, FFmpeg para color AgX. Subtítulos con `embedded-captions` (Inter 500, máx 42 caracteres).\n\n**YouTube Shorts / TikTok / Instagram Reels (9:16, ≤ 60 s)**\n- **Gancho (1-3 s):** «Tu trabajo cambia. Tu valor no.»\n- **Guion:** Cápsula extraída con `talking-head-recut`. Ejemplo: El dato de la OIT (junio 2026) sobre la paradoja de la productividad (+3,2 % PIB vs <1 % empleo). Visual: data art bioluminiscente cian/violeta.\n- **Copy:** La automatización no elimina el propósito, lo redefine. Datos: ILO WESO 2026. Interfaz en desarrollo.\n- **CTA:** Mira el ensayo completo en nuestro canal.\n\n**Instagram Carrusel (4:5, 7 láminas)**\n- **Formato:** `slideshow` exportado. Lámina 1: Pregunta gancho. Láminas 2-5: Datos (NBER mar-2026, Cambridge jul-2026). Lámina 6: Filosofía StarSeed. Lámina 7: CTA.\n- **Copy:** Desliza para entender dónde reside el valor cuando la IA asume la producción. Fuentes verificadas, diseño regenerativo.\n\n**X / Bluesky / Mastodon (Hilo de 6 mensajes)**\n- **Texto:** 1/ Si la IA hace el trabajo, el valor está en lo que compartimos. Ensayo nuevo de MetaGenesis. 🧵 2/ Datos: la automatización reduce empleo juvenil un 12% en economías de alta adopción (NBER, mar-2026). 3/ Pero el valor se desplaza a cuidados y gobernanza (Cambridge, jul-2026). 4/ StarSeed OS propone una infraestructura libre para este tránsito. 5/ Sin muros de pago. Procomún. 6/ Vídeo completo aquí [enlace]. Nada es oráculo, todo es herramienta.\n\n**LinkedIn (Post + PDF)**\n- **Enfoque:** Organizaciones y educadores. Cómo preparar instituciones para la transición post-automatización usando principios de ontocracia.\n\n**PeerTube / Telegram / Facebook**\n- **PeerTube:** Réplica exacta de YouTube largo para soberanía de red.\n- **Telegram:** Audio resumen + enlace. Comunidad directa.\n- **Facebook:** Publicación en grupos de ecoaldeas y cooperativas.\n\n### 2. Mensajes inspiradores por público\n- **Personas:** Un escritorio soberano donde Astraura te acompaña sin vigilar. Tu voz decide.\n- **Desarrolladores:** Código abierto, Rust/TypeScript, malla P2P. Construye agentes para el procomún.\n- **Aportadores/Artistas:** Centro de Creación Trinity. Lienzo universal sin fines de lucro.\n- **Comunidades/Ecoaldeas:** Gobernanza ontocrática y presupuestos transparentes (Fase Semilla).\n- **Organizaciones:** Canales propios, decisiones verificables, publicación libre.\n- **Educadores:** Biblioteca gratuita para enseñar el futuro, no solo el presente.\n- **Activistas:** Tecnología como enteógeno digital que desincentiva el ego y visibiliza la profundidad.\n\n### 3. Calendario de 4 semanas (Programación vía Postiz)\n- **Semana 1 (Expectativa):** Carrusel IG, Hilo X/Bluesky/Mastodon, Teaser TikTok.\n- **Semana 2 (Estreno):** Vídeo largo YouTube y PeerTube. Post LinkedIn. Envío Telegram.\n- **Semana 3 (Profundización):** Shorts/Reels diarios con datos específicos. Historias IG.\n- **Semana 4 (Comunidad):** Llamados a colaboración abierta. Eventos Facebook.\n\n### 4. Métricas\nRetención media >50 % (YouTube), Tasa de clics >3 %, Crecimiento orgánico en nodos P2P, Descargas de assets libres.\n\n*Nota estética:* Matriz Mente Digital. Centro vacío sagrado. Paleta Trinity Liquid Crystal (#007FFF, #10B981, #FFBF00, #0A0F1D). VidIQ usado para validar ganchos. Modelos gratuitos o :free para síntesis mecánica.\n\n### Versión expresiva · Difusión empática y solar para «Qué vale cuando todo lo hace la IA»\n## Estrategia de difusión expresiva\nEl tono es cálido, regenerativo y cercano. Abordamos el miedo a la obsolescencia laboral no con más tecnología fría, sino con la promesa de un organismo vivo: StarSeed OS. La luz es semántica y circadiana. Cada pieza respira.\n\n### 1. Piezas por red\n\n**YouTube (Largo 16:9, 12:00–12:30)**\n- **Gancho (1-3 s):** «Respira. Si la máquina produce, tú puedes vivir.»\n- **Guion base:** Narrativa envolvente. Transiciones fluidas entre el data art bioluminiscente (Mente Digital) y los paisajes cálidos de la Fase Semilla (verde salvia, madera, luz 2700 K). La intro canónica «Génesis del símbolo» (29,6 s) entra como un amanecer tras la pregunta inicial. Los datos (ILO jun-2026, Banco Mundial oct-2026) no se lanzan como golpes, sino como semillas que explican por qué necesitamos cambiar de paradigma.\n- **Copy:** Hemos creído que nuestro valor dependía de lo que producíamos. ¿Y si dependiera de lo que cuidamos? Este ensayo visual de MetaGenesis explora un futuro alcanzable donde la IA es nuestra prótesis cognitiva y la comunidad, nuestro refugio. StarSeed OS es un procomún en desarrollo voluntario.\n- **Etiquetas:** #Solarpunk #BienestarDigital #StarSeed #Cuidados #IAÉtica\n- **CTA:** Ven a cultivar el futuro con nosotros. Únete a la comunidad.\n- **Herramientas:** Blender con HDRI de Poly Haven para texturas orgánicas. `music-to-video` para sincronizar la banda sonora con los pulsos de la interfaz Trinidad. Color grading en FFmpeg respetando AgX.\n\n**YouTube Shorts / TikTok / Instagram Reels (9:16, ≤ 60 s)**\n- **Gancho (1-3 s):** «La IA no viene a quitarte nada. Viene a devolverte el tiempo.»\n- **Guion:** Uso intensivo de `motion-graphics`. Formas orgánicas basadas en la Flor de la Vida y la espiral de Fibonacci (proporción áurea φ = 1.618). Colores: Zenith #007FFF fundiéndose en Horizonte #10B981. Texto breve: «Datos de Cambridge (jul-2026): el valor vuelve a los cuidados».\n- **Copy:** El tiempo recuperado es el verdadero lujo. Una visualización de cómo StarSeed OS redistribuye el esfuerzo. Sin muros de pago.\n- **CTA:** Descubre cómo funciona en el enlace de nuestro perfil.\n\n**Instagram Carrusel (4:5, 8 láminas)**\n- **Formato:** Ilustraciones estilo Art Nouveau mezcladas con glassmorphism. Cada lámina es un portal perimetral. Centro limpio.\n- **Contenido:** 1. Portada poética. 2-4. El problema (datos NBER mar-2026 humanizados). 5-7. La solución (Ontocracia, procomún, Astraura). 8. Invitación cálida.\n\n**X / Bluesky / Mastodon (Hilo de 5 mensajes)**\n- **Texto:** 1/ Nos dijeron que valíamos por nuestro trabajo. La IA cambió la ecuación. 🌱 2/ Hoy, la automatización polariza habilidades (NBER, 2026). Pero hay otra vía. 3/ Imagina un sistema donde la tecnología es un enteógeno digital que expande tu mente, no tu jornada. 4/ StarSeed OS es esa visualización hecha código abierto. 5/ Lee nuestro ensayo audiovisual. Todo es biblioteca gratuita.\n\n**LinkedIn (Post + Documento)**\n- **Enfoque:** Liderazgo compasivo. Para organizaciones y ONG: cómo adoptar herramientas de gobernanza ontocrática sin perder la calidez humana.\n\n**PeerTube / Telegram / Facebook**\n- **PeerTube:** Refugio soberano para quienes buscan la pieza lejos del ruido algorítmico.\n- **Telegram:** Mensaje de voz corto de bienvenida + enlace al vídeo. Tono de fogata digital.\n- **Facebook:** Compartir en grupos de arte, activismo y transición ecológica.\n\n### 2. Mensajes inspiradores por público\n- **Personas:** Tu atención es sagrada. StarSeed\n[…]\n\n## TU TAREA\nCRITICA como director de dirección (no eres quien las escribió). Rúbrica (1–10 por criterio, escribe cada nota como «n/10»): coherencia con la idea fuerza y el objetivo · impacto emocional y gancho · claridad para quien llega por primera vez · fidelidad a la Matriz y a la marca · honestidad («en desarrollo», cifras con fuente) · viabilidad con Blender local y las herramientas de MetaGenesis · nivel profesional · coherencia con la identidad y el sistema de diseño de StarSeed · atractivo para los públicos. Devuelve una propuesta por versión con sus notas, fallos concretos y mejoras precisas, y una última titulada «Recomendada: sobria|expresiva|experimental» con qué tomar de las otras dos.",
+   "estimado": {
+    "llamadas": 2
+   },
+   "creada": "2026-12-01T18:16:23"
+  },
+  {
+   "ola": "AGY1201",
+   "prioridad": 95,
+   "capacidad": "media",
+   "adelantar": "2026-12-01 18:46 · Maggasukha: «…y los modelos de Gemini de Google…»",
+   "id": "AGY1201C-d1",
+   "titulo": "Los mejores modelos gratuitos de la API de Gemini en la flota capaz (no solo flash-lite) (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/pasarelas.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/motores-diseno-1201.md §3 AGY1201C. El informe de pasarelas da a google solo gemini-3.5-flash-lite (fuera de la flota capaz). En el renovador, consulta models de la API de Gemini con la clave del nodo (sin escribirla nunca), elige los mejores gratuitos vivos (flash antes que flash-lite; pro solo si es gratuito) con una sonda barata, y publícalos en modelos_extra de la pasarela google. Nunca modelos de pago. Pruebas sin red.\n\n## PARTE 1 DE 2 (la dirección dividió AGY1201C: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/pasarelas.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "AGY1201C",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   }
+  },
+  {
+   "id": "MAT1201D",
+   "ola": "MAT1201",
+   "prioridad": 94,
+   "capacidad": "media",
+   "titulo": "Style frames de formato por escena (16:9, 9:16, 4:5) con HyperFrames desde el storyboard v3 de #3 y las plantillas de #14",
+   "archivos": [
+    "scripts/puente/style_frames.py",
+    "scripts/puente/test_style_frames.py",
+    "scripts/puente/director_audiovisual.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…bocetos de formatos y estilos para cada video de cada escena, y referencias de diseño… para comenzar a generar una identidad gráfica para la producción audiovisual de StarSeed»",
+   "prompt": "Lee architecture/material-produccion-1201.md (MAT1201D) y el sistema de diseño (starseed_memory_root/identidad/sistema-de-diseno-claude). Compón style frames con el CLI de HyperFrames y renderízalos a PNG en 16:9, 9:16 y 4:5 con los tokens de la marca Trinity Liquid Crystal; entrega como MAT1201B. Si el CLI no está, dilo; no lo finjas. Pruebas sin red.",
+   "dependencias_ya_en_main": [
+    "MAT1201B"
+   ]
+  },
+  {
+   "ola": "fondos-1126",
+   "prioridad": 92,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "id": "FON1126A-d1",
+   "titulo": "«Elige tu fondo»: vista previa de cada fondo, se elige uno solo, todo el catálogo modificable y «añadir más» desde la Librería o archivos pr (parte 1 de 2)",
+   "archivos": [
+    "src/components/onboarding/elegir-fondo-inicial.tsx",
+    "src/components/onboarding/onboarding-wizard.tsx",
+    "src/components/onboarding/miniatura-fondo.tsx"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha (26-11) sobre la ventana «Elige tu fondo» de la guía, la que sale al configurar la neurona (`elegir-fondo-inicial.tsx`, usada en `onboarding-wizard.tsx`). Contrato de fondos: architecture/fondos-shaders.md. Hoy: cada opción muestra el mismo icono genérico de imagen y se pueden marcar varias a la vez (`alternar` hace una lista; en su captura salían tres marcadas). Pide: (1) **vista previa real de cada fondo** en su tarjeta: miniatura del efecto o set (con el componente de `shaders` ya instalado en pequeño, quieto o a pocos cuadros, respetando el modo de rendimiento y «movimiento reducido»; si no hay WebGPU, una imagen fija generada del mismo efecto), y al pasar el cursor o enfocar, la animación; (2) **se elige uno solo** (como radio): al tocar otro se desmarca el anterior; el elegido se ve grande arriba como vista previa antes de «Guardar y seguir»; (3) **todo el catálogo predeterminado disponible** (Fondo actual, los sets oficiales y todos los efectos de `CATALOGO_FONDOS`), y en cada uno un botón «Personalizar» que abre su edición (colores, velocidad, capas) en el editor de fondos/Protomolécula y vuelve con el resultado; (4) siempre al final, dos tarjetas: «Añadir desde la Librería» (fondos y sets publicados) y «Desde mis archivos» (imagen, vídeo o set de la Biblioteca local o del aparato), que entran al catálogo del perfil y se pueden elegir y modificar igual; (5) se mantienen «Se aplica a» (Perfil / Apps), «Ahora no · 7 días» y guardar el set en la carpeta «Fondos» de la Biblioteca. Rejilla que no se sale en pantallas chicas (2 columnas en escritorio, 1 en móvil) y accesible (teclado, etiquetas, contraste). Pruebas: una sola selección, vista previa del elegido, tarjetas de añadir, personalizar.\n\n## PARTE 1 DE 2 (la dirección dividió FON1126A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/onboarding/elegir-fondo-inicial.tsx, src/components/onboarding/onboarding-wizard.tsx, src/components/onboarding/miniatura-fondo.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "FON1126A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "id": "REAPLICAR-20261202-061916",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "vitest.config.ts"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-061904. MANIFIESTO.json tiene los detalles.\n\nArchivos: vitest.config.ts\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-061904. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "REAPLICAR-20261202-091623",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "capacidades-tareas.json"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-091612. MANIFIESTO.json tiene los detalles.\n\nArchivos: capacidades-tareas.json\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-091612. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "REAPLICAR-20261202-031603",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (2 archivos)",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py",
+    "architecture/canal-diseno-metagenesis-principal-1202.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-031549. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/puente/sincronizador_direccion.py, architecture/canal-diseno-metagenesis-principal-1202.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-031549. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "IMG-agentes-critico-direccion-viabilidad-tec",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Viabilidad técnica y blindaje de veracidad: pipeline Blender/HyperFrames/FFmpeg, derechos visuales y puerta de salida real",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Viabilidad técnica y blindaje de veracidad: pipeline Blender/HyperFrames/FFmpeg, derechos visuales y puerta de salida real. ## Diagnóstico de viabilidad y riesgos ocultos\n\nLa Parte 1/4 subestima tres cuellos de botella que suelen frenar o comprometer un lanzamiento real en MetaGenesis: (1) el **volumen de render y versionado** para 12 redes en hardware local con Blender, (2) la **paradoja visual de los casos verificables** si se prohíbe todo material de terceros sin plan de cesión/licencias abiertas, y (3) las **limitaciones prácticas de Postiz** y del directo de Facebook. Esta propuesta blinda los tres frentes para que el paquete sea ejecutable sin humo ni retrasos.\n\n---\n\n## 1. Arquitectura de producción local (un Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "MAT1201D",
+   "IMG-agentes-critico-direccion-viabilidad-tec",
+   "PRD1201-06-09-CRI",
+   "AGY1201C-d1",
+   "REAPLICAR-20261202-061916",
+   "REAPLICAR-20261202-031603",
+   "REAPLICAR-20261202-091623",
+   "FON1126A-d1"
+  ]
+ }
+}
