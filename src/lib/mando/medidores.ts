@@ -110,9 +110,13 @@ export type ClaveMedidor =
     // reimaginar». Sustituye a IMN1021H/J (architecture/imaginacion-autodesarrollo.md §6).
     | "imaginacion"
     // (2026-11-05, VER1105D) Centro de Versiones: versión publicada, versión en curso y tono.
+<<<<<<< HEAD
     | "versiones"
     // PRB1111V: el medidor «Pruebas» (compilaciones 0.5.1-prueba.N); su panel propio lo lee en vivo.
     | "pruebas";
+=======
+    | "versiones";
+>>>>>>> 7e70d7763 (salvavidas · VER1105D: trabajo del agente antes de las puertas (tsc / vitest))
 
 export type ClaseAccion =
     | "descartar"
@@ -248,6 +252,7 @@ export interface DetalleMedidor {
     imaginacion?: ResumenImaginacionMedidor;
     /** (2026-11-05, VER1105D) Tono de la pastilla: normal · aviso · peligro. */
     tono?: "normal" | "aviso" | "peligro";
+<<<<<<< HEAD
     /**
      * (MED1113A) La cifra de la pastilla, calculada aquí y no contada en el navegador: pastilla, ventana
      * («N en total», «N en marcha») y «Comprobar ahora» leen este mismo número. Solo en «Agentes» y «En curso».
@@ -261,6 +266,8 @@ export interface DetalleMedidor {
  */
 export function cifraDePastilla(detalle: Pick<DetalleMedidor, "cuenta" | "filas">): number {
     return typeof detalle.cuenta === "number" && Number.isFinite(detalle.cuenta) ? detalle.cuenta : detalle.filas.length;
+=======
+>>>>>>> 7e70d7763 (salvavidas · VER1105D: trabajo del agente antes de las puertas (tsc / vitest))
 }
 
 /** La pastilla «Imaginación» y lo que necesita su panel, calculado en un solo sitio (puro). */
@@ -1768,6 +1775,7 @@ export interface DatosMedidores {
         pausado?: boolean;
         tono?: "normal" | "aviso" | "peligro";
     } | null;
+<<<<<<< HEAD
     /** (CAP1119E) Estado de la búsqueda de capacidad (`~/.starseed/buscar-capacidad.json`). */
     buscarCapacidad?: {
         resumen: string;
@@ -1778,6 +1786,8 @@ export interface DatosMedidores {
         error?: string;
         visto?: string;
     } | null;
+=======
+>>>>>>> 7e70d7763 (salvavidas · VER1105D: trabajo del agente antes de las puertas (tsc / vitest))
 }
 
 const FASE_VERIFICANDO: Record<string, string> = {
@@ -2846,6 +2856,7 @@ export function detalleDeMedidor(
             };
         }
 
+<<<<<<< HEAD
         // PRB1111V: el panel «Pruebas» trae sus propios datos; esto es solo el respaldo barato.
         case "pruebas":
             return {
@@ -2857,6 +2868,8 @@ export function detalleDeMedidor(
                 vacio: "Abre el panel para ver las pruebas en vivo.",
             };
 
+=======
+>>>>>>> 7e70d7763 (salvavidas · VER1105D: trabajo del agente antes de las puertas (tsc / vitest))
         case "versiones": {
             const estado = d.lanzamientosEstado;
             if (!estado) {
@@ -3934,7 +3947,10 @@ export const ORDEN_POR_DEFECTO: ClaveMedidor[] = [
     "en-cadena",
     "sin-publicar",
     "versiones",
+<<<<<<< HEAD
     "pruebas", // PRB1111V
+=======
+>>>>>>> 7e70d7763 (salvavidas · VER1105D: trabajo del agente antes de las puertas (tsc / vitest))
     "proveedores",
     "memoria",
     "disco",
