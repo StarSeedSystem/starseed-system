@@ -1,0 +1,126 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "BIB1201B",
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "titulo": "Biblioteca: «Capas de mi cuenta» — Producción StarSeed y las áreas de StarSeed con su árbol vivo (Maggabox y Drive) en cualquier medio",
+   "archivos": [
+    "src/lib/library/capas-cuenta.ts",
+    "src/lib/library/__tests__/capas-cuenta.test.ts",
+    "src/components/library/capas-cuenta-panel.tsx",
+    "src/components/library/__tests__/capas-cuenta-panel.test.tsx",
+    "src/app/(app)/library/page.tsx"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «deberían venir los folders completos organizados de todo StarSeed de cada área de cada canal de producción, como los de Google Drive, sincronizados desde la Maggabox, actualizados automáticamente desde cualquier medio»",
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §2 y §3 BIB1201B. Registro por cuenta en entity_state(user:<uid>,'library-capas') SOLO con punteros (nada de contenido privado en Supabase), semilla Producción StarSeed. Vista en «Mi biblioteca»: árbol categorías → proyectos → etapas → archivos desde el manifiesto.json de la capa, por el transporte de neurona/relevo que ya existe (búscalo en src/lib/storage y src/lib/almacenes, no inventes otro) y, sin nodo, de Drive con el token del usuario (carpetas-remotas.ts). Insignias Maggabox · Drive · en ambos · difiere · fuera de línea; nunca lista vacía fingida. Estética del sistema de diseño (glassmorphism Trinity). Pruebas y tsc.",
+   "dependencias_ya_en_main": [
+    "BIB1201A"
+   ]
+  },
+  {
+   "id": "MAT1201D",
+   "ola": "MAT1201",
+   "prioridad": 94,
+   "capacidad": "media",
+   "titulo": "Style frames de formato por escena (16:9, 9:16, 4:5) con HyperFrames desde el storyboard v3 de #3 y las plantillas de #14",
+   "archivos": [
+    "scripts/puente/style_frames.py",
+    "scripts/puente/test_style_frames.py",
+    "scripts/puente/director_audiovisual.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…bocetos de formatos y estilos para cada video de cada escena, y referencias de diseño… para comenzar a generar una identidad gráfica para la producción audiovisual de StarSeed»",
+   "prompt": "Lee architecture/material-produccion-1201.md (MAT1201D) y el sistema de diseño (starseed_memory_root/identidad/sistema-de-diseno-claude). Compón style frames con el CLI de HyperFrames y renderízalos a PNG en 16:9, 9:16 y 4:5 con los tokens de la marca Trinity Liquid Crystal; entrega como MAT1201B. Si el CLI no está, dilo; no lo finjas. Pruebas sin red.",
+   "dependencias_ya_en_main": [
+    "MAT1201B"
+   ]
+  },
+  {
+   "id": "REAPLICAR-20261202-061916",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "vitest.config.ts"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-061904. MANIFIESTO.json tiene los detalles.\n\nArchivos: vitest.config.ts\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-061904. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "REAPLICAR-20261202-091623",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "capacidades-tareas.json"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-091612. MANIFIESTO.json tiene los detalles.\n\nArchivos: capacidades-tareas.json\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-091612. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "REAPLICAR-20261202-111843",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "capacidad-1002-red-basica.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-111832. MANIFIESTO.json tiene los detalles.\n\nArchivos: capacidad-1002-red-basica.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-111832. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "REAPLICAR-20261202-031603",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (2 archivos)",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py",
+    "architecture/canal-diseno-metagenesis-principal-1202.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-031549. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/puente/sincronizador_direccion.py, architecture/canal-diseno-metagenesis-principal-1202.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-031549. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "IMG-agentes-documentalista-parte-3-bocetos-d",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 · (d) Bocetos de formato y estilo por escena (16:9, 9:16, 4:5) y dramaturgia de cápsulas",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · (d) Bocetos de formato y estilo por escena (16:9, 9:16, 4:5) y dramaturgia de cápsulas. # (d) Bocetos de formato y estilo por escena (16:9, 9:16, 4:5)\n\n## Reglas transversales de dirección visual y color\n\n- **Regla cromática inviolable:** *Nunca mezclar iluminación de hora dorada (2700–3500 K) con luz cian/violeta de Mente Digital dentro del mismo plano.* El tránsito entre fases se resuelve siempre por corte limpio, respiración lumínica o pasaje cromático gradual en transición (esmeralda `#10B981` como puente).\n- **Cadencia y apertura (alineado con PRD1201):**\n  - **Máster 8:51 y versión 5:00 (16:9, 24 fps):** Abren con la intro canónica **«Génesis del símbolo» (29,6 s)**.\n  - ** Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-documentalista-parte-4-inventari",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 4 · (e) Inventario de archivos, licencias, flujo Blender/Poly Haven y propuesta opcional Higgsfield",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 · (e) Inventario de archivos, licencias, flujo Blender/Poly Haven y propuesta opcional Higgsfield. # (e) Archivos e imágenes a reunir, licencias y arquitectura de almacenamiento\n\nEste inventario garantiza producción **100 % legal, trazable y viable en Blender local primero**, resolviendo la ausencia del bloque (e) y la falta de integración de Poly Haven detectadas en la crítica.\n\n---\n\n## 1. Activos 3D, texturas y entornos · Blender local primero (CC0)\n\nTodo entorno base, taller Semilla, arquitectura Solarpunk y cámara del Concilio se construye en **Blender** (https://www.blender.org) priorizando activos **CC0** de **Poly Haven** (https://polyhaven.com):\n\n| Categoría | Activos concretos a re Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "BIB1201B",
+   "IMG-agentes-documentalista-parte-3-bocetos-d",
+   "IMG-agentes-documentalista-parte-4-inventari",
+   "REAPLICAR-20261202-061916",
+   "REAPLICAR-20261202-031603",
+   "REAPLICAR-20261202-091623",
+   "MAT1201D",
+   "REAPLICAR-20261202-111843"
+  ]
+ }
+}
