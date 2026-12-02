@@ -33,10 +33,23 @@ export function planificarJuegoPc(e: NeuronaInfo): ResultadoPlanificacion {
 
   // Ruta A: Neurona propia con pantalla y Rare instalado
   if (neurona.tienePantalla && neurona.binarioRare) {
+    if (neurona.sistema === "macos" && !neurona.gpu) {
+      avisos.push("Mac A1 (Apple Silicon) sin GPU dedicada: no sirve para juegos 3D");
+    }
     return {
       ruta: "neurona-propia",
       motivo: "Rare instalado y pantalla disponible",
       pasos: ["abre Rare", "inicia sesión en Epic tú mismo"],
+      avisos,
+    };
+  }
+
+  // Sin pantalla pero con Rare en macOS: motivo específico
+  if (!neurona.tienePantalla && neurona.binarioRare && neurona.sistema === "macos") {
+    return {
+      ruta: "ninguna",
+      motivo: "sin pantalla: la Qt de Rare no funciona sin pantalla",
+      pasos: [],
       avisos,
     };
   }
