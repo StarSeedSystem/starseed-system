@@ -313,8 +313,8 @@ def paso_agenda_directores():
     disparados = []
     omitidos = []
 
-    # Consultar cada tipo de director (excepto reactivador_completo que es este)
-    for tipo in AD.TIPOS_DIRECTOR:
+    # Consultar cada tipo de director desde la agenda cargada (excepto reactivador_completo que es este)
+    for tipo in sched._tipos_director:
         if tipo == "reactivador_completo":
             continue
         r = sched.schedule(tipo, estado)
