@@ -104,6 +104,9 @@ describe("ayudantes de fuga de palabra", () => {
         expect(textoContienePalabra("hola", "   ")).toBe(false);
         expect(textoContienePalabra("", "hola")).toBe(false);
         expect(textoContienePalabra("hola mundo", "  mundo  ")).toBe(true);
+        // la palabra concatenada a otra sin separador no cuenta (p.ej. "Betovela" no contiene "vela")
+        expect(textoContienePalabra("Betovela", "vela")).toBe(false);
+        expect(textoContienePalabra("Beto vela", "vela")).toBe(true);
     });
 
     test("el texto pegado sí se ve, aunque esté encajado entre otras letras", () => {
