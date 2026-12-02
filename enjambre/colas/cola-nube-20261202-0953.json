@@ -1,0 +1,116 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "IMG-agentes-director-produccion-parte-4-tres",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 4 · Tres rutas, Riesgos, Calendario con checkpoints y Decisiones",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 · Tres rutas, Riesgos, Calendario con checkpoints y Decisiones. # Plan de Producción 04–09 · Versión recomendada (Parte 4)\n\n## Tres rutas de producción listas para decidir\n| Ruta | Alcance técnico | Presupuesto externo / Créditos | Cuándo elegirla |\n| :--- | :--- | :--- | :--- |\n| **Ruta A · Local gratuita** | 100 % Blender (Mac, A1, Maggabox) + HyperFrames + FFmpeg. Sustituye Higgsfield por *Geometry Nodes* (vapor), *rig* simple de manos y báscula animada. | **0 € / 0 créditos** | Máxima soberanía local y presupuesto cero sin renunciar a presencia humana sugerida. |\n| **Ruta B · Mixta (Recomendada)** | Arquitectura, vidrio e interfaces 100 % locales + **2 Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-parte-2-bocetos-esc-0",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2 · Bocetos Esc. 06–10 (Acto V), cápsulas 9:16 y presupuesto de render por nodo",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2 · Bocetos Esc. 06–10 (Acto V), cápsulas 9:16 y presupuesto de render por nodo. # 04 · Bocetos Blender — Versión recomendada (Parte 2)\n\n## 1. Especificación de bocetos · Escenas 06 a 10 y Acto V (960×540 · 24 fps)\n\n| Esc. y Matriz | Blocking con primitivas y proporción áurea (φ = 1.618) | Cámara, lente y DOF | Luz, HDRI y materiales Poly Haven | Fotogramas clave (960×540 + safe 9:16) | Est. / frame (Mac · A1 · Maggabox) |\n|---|---|---|---|---|---| \n| **Esc. 06 · Madera a Cristal Líquido** (0:50–1:15 · *Semilla → Mente Digital*) | Tablero de roble cálido en tercio inferior (**siempre visible** como ancla táctil) con ranura de luz `#10B981` de la que emerge una lámina delga Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-productor-ia-version-sobria-ciru",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión sobria · Cirugía mínima en Higgsfield (4 tomas táctiles, control desde Blender y bajo consumo)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión sobria · Cirugía mínima en Higgsfield (4 tomas táctiles, control desde Blender y bajo consumo). # 07 · Preparación de Higgsfield — Versión sobria\n\n**Proyecto:** #03 · «Una solución para la paz :)» · **Cuenta:** `@maggasukha` (Higgsfield Plus, 1.000 créditos/mes) · **Estado:** Propuesta previa (**0 créditos consumidos** hasta aprobación expresa de Maggasukha).\n\n**Alcance cubierto:** Máster **8:51** (16:9, 24 fps, abre con intro canónica *Génesis del símbolo* de 29,6 s), versión **5:00** (16:9, 24 fps, con intro de 29,6 s), **tres cápsulas 9:16** (< 60 s: 45 s, 50 s y 55 s, 30 fps; omiten la intro de 29,6 s y cierran con sello) y adaptaciones **4:5** para redes. En paralelo se integra la c Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-productor-ia-version-expresiva-a",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión expresiva · Arco emocional cinematográfico y difusión empática multiformato (6 tomas en 16:9, 9:16 y 4:5)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión expresiva · Arco emocional cinematográfico y difusión empática multiformato (6 tomas en 16:9, 9:16 y 4:5). # 07 · Preparación de Higgsfield — Versión expresiva\n\n**Proyecto:** #03 · «Una solución para la paz :)» · **Cuenta:** `@maggasukha` (Higgsfield Plus, 1.000 créditos/mes) · **Estado:** Propuesta para validación (**0 créditos gastados**).\n\n**Intención cinematográfica:** acompañar el tránsito emocional completo —*fatiga cotidiana → pausa habitable → oficio compartido → democracia directa → prosperidad Solarpunk → salto al OS*— con encuadres nativos para el máster **8:51** (16:9, con intro *Génesis del símbolo* 29,6 s), el corte **5:00** (16:9, con intro 29,6 s), las **tres cápsulas 9:16** (< 60 s Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-productor-ia-version-experimenta",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión experimental · Poética híbrida Blender + IA + HyperFrames (metamorfosis material y continuidad física)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión experimental · Poética híbrida Blender + IA + HyperFrames (metamorfosis material y continuidad física). # 07 · Preparación de Higgsfield — Versión experimental\n\n**Proyecto:** #03 · «Una solución para la paz :)» · **Cuenta:** `@maggasukha` (Higgsfield Plus, 1.000 créditos/mes) · **Estado:** Laboratorio en fase de propuesta (**0 créditos gastados** hasta aprobación).\n\n**Tesis estética:** usar [Blender](https://www.blender.org/) (etapa 04) como ancla geométrica exacta —primer y último fotograma— y reservar [Higgsfield](https://higgsfield.ai/) para **metamorfosis orgánicas y microfísica viva** (rocío, veta de madera, germinación, condensación en invernadero geodésico y filamentos bioluminiscentes) q Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "segundos": 1806,
+   "t": "2026-11-18 02:17:23",
+   "rama": "ola/PET1116A-d1-d2",
+   "sha": "45aced00dfdb0071ef134b09293500519e92f465",
+   "id": "PET1116A-d1-d2b",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-19 07:12:49\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-19 07:28:09\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-19 17:46:46\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 07:53:44\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 07:53:47\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:21:52\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:22:12\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "segundos": 899,
+   "t": "2026-11-21 20:46:39",
+   "rama": "ola/AF26FCCD1",
+   "sha": null,
+   "intentos_auto": 0,
+   "reintentos_medio": 1,
+   "id": "AF26FCCD1b",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-21 19:45:15\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"AF26FCCD1\", \"texto\": \"URGENTE · Desbloquear la publicación (60dc6e227)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 20:31:45\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"AF26FCCD1\", \"texto\": \"URGENTE · Desbloquear la publicación (60dc6e227)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 20:50:32\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"AF26FCCD1\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 20:50:33\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"AF26FCCD1\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 20:59:14\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"AF26FCCD1\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 21:00:44\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"AF26FCCD1\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "Notas de dirección · Síntesis editorial, cambios aplicados y decisiones de Maggasukha (parte 1 de 3)",
+   "archivos": [
+    "tokens-audiovisuales.yaml"
+   ],
+   "depende": [],
+   "t": "2026-12-02 06:44:44",
+   "intentos_auto": 4,
+   "id": "IMG-agentes-guionista-notas-de-direccion-sin-d1b",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Notas de dirección · Síntesis editorial, cambios aplicados y decisiones de Maggasukha. # Notas de dirección · Etapa 01 (Proyecto #14)\n**Rol:** Guionista principal · Dirección Audiovisual de MetaGenesis\n\n---\n\n## 1. Qué se tomó de cada versión\n- **De la versión sobria (base elegida por la crítica):** se mantuvo intacta su columna vertebral: rigor documental, inventario verificable de activos, respeto absoluto al máster de «Génesis del símbolo» (29,6 s, aprobada el 25-10), honestidad en las etiquetas («en desarrollo», «visualización»), defensa del pipeline libre y claridad para quien entra por primera vez al proyecto.\n- **De la versión expresiva (rescate sensorial):** se incorporó  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 3 (la dirección dividió IMG-agentes-guionista-notas-de-direccion-sin: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: tokens-audiovisuales.yaml. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "AF26FCCD1b",
+   "PET1116A-d1-d2b",
+   "IMG-agentes-guionista-notas-de-direccion-sin-d1b",
+   "IMG-agentes-productor-ia-version-experimenta",
+   "IMG-agentes-artista-3d-parte-2-bocetos-esc-0",
+   "IMG-agentes-productor-ia-version-expresiva-a",
+   "IMG-agentes-productor-ia-version-sobria-ciru",
+   "IMG-agentes-director-produccion-parte-4-tres"
+  ]
+ }
+}
