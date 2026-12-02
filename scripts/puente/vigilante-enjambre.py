@@ -43,6 +43,7 @@ from vigilante_logica import (
     reaperturas_de_la_tanda,
     seleccionar_pendientes,
     ultima_salida,
+    id_en_asuntos,
 )
 import cerrojos_git
 import config_director
@@ -386,16 +387,25 @@ def _pendientes_sin_correcciones():
         ).stdout.splitlines()
     except Exception:
         asuntos = []
-    colas = []
+
+    # Usar _colas_validas para obtener tareas válidas de colas-auto, filtrando
+    # duplicados, estados terminales e integrados
+    tareas_validas = _colas_validas(OLAS, prog, asuntos)
+
+    # Para las colas fuente (no auto), usar la lógica anterior
+    colas_fuente = []
     for f in sorted(os.listdir(OLAS), reverse=True):  # las colas nuevas primero
         if not es_cola_de_codigo(f):
             continue
+        if f.startswith("cola-auto-"):
+            continue  # ya procesadas con _colas_validas
         try:
             d = json.load(open(os.path.join(OLAS, f), encoding="utf-8"))
         except Exception:
             continue
-        colas.append((f, d if isinstance(d, list) else d.get("tareas", [])))
-    for nombre, tareas in colas:
+        colas_fuente.append((f, d if isinstance(d, list) else d.get("tareas", [])))
+
+    for nombre, tareas in colas_fuente:
         chocan = ids_colisionados(tareas, asuntos, prog)
         if chocan and not _AVISADAS.issuperset(chocan):
             _AVISADAS.update(chocan)
@@ -404,6 +414,7 @@ def _pendientes_sin_correcciones():
                 % (nombre, ", ".join(chocan)),
                 flush=True,
             )
+
     # (2026-09-21) Aquí faltaba `ahora`, y costó DIEZ HORAS de Mac parada.
     # `seleccionar_pendientes` solo aplica el orden por importancia —y solo aparta
     # las tareas bloqueadas por dependencias abiertas— cuando se le pasa la hora;
@@ -415,14 +426,153 @@ def _pendientes_sin_correcciones():
     # Con la hora puesta, esa tarea cae en «bloqueadas», la lista queda vacía y
     # `decidir_relanzamiento` ya no relanza (n_pendientes <= 0). De paso entra el
     # orden por importancia que pidió Alex: primero lo que amplía capacidad.
-    return seleccionar_pendientes(colas, prog, asuntos, ahora=datetime.datetime.now())
+
+    # Combinar tareas de colas fuente con las válidas de colas-auto (deduplicadas)
+    todas = list(tareas_validas)
+
+    # Usar seleccionar_pendientes con las tareas consolidadas
+    # Necesitamos pasar como colas una lista con el formato esperado
+    colas_consolidadas = [("cola-consolidada", tareas_validas)]
+    return seleccionar_pendientes(colas_consolidadas, prog, asuntos, ahora=datetime.datetime.now())
+
+
+_ESTADOS_TERMINALES = frozenset({
+    "commit",
+    "integrada",
+    "sustituida",
+    "rechazada",
+    "sin_cambios",
+    "fallo",
+    "fallo_tsc",
+    "fallo_tests",
+    "conflicto",
+    "reasignada",
+    "pendiente_aprobacion",
+    "esperando_aprobacion",
+    "bloqueada",
+    "descartada",
+    "informe",
+    "no_aplica",
+    "no-aplica",
+})
+
+
+def _es_estado_terminal(estado):
+    """True si el estado indica que la tarea ya no debe reencolarse."""
+    return estado in _ESTADOS_TERMINALES
+
+
+def _tareas_validas_para_encolar(cola, progreso, asuntos):
+    """Filtra una cola dejando solo tareas que NO tienen estado terminal ni están en git."""
+    validas = []
+    for tarea in cola or []:
+        if not isinstance(tarea, dict) or not tarea.get("id"):
+            continue
+        tid = str(tarea["id"])
+        e = progreso.get(tid) if isinstance(progreso, dict) else None
+        actual = e.get("estado") if isinstance(e, dict) else ""
+        if _es_estado_terminal(actual):
+            continue
+        if id_en_asuntos(tid, asuntos):
+            continue
+        validas.append(tarea)
+    return validas
+
+
+def _colas_validas(olas_path, progreso, asuntos):
+    """Obtiene tareas válidas de todas las colas-auto, deduplicando por id (gana la más nueva).
+
+    Devuelve una lista plana de tareas (no de pares nombre-tareas), ya que las colas-auto
+    se usan para consolidar en una sola cola por día.
+    """
+    vistas = set()
+    salida = []
+    for f in sorted(os.listdir(olas_path), reverse=True):
+        if not f.startswith("cola-auto-") or not f.endswith(".json"):
+            continue
+        try:
+            d = json.load(open(os.path.join(olas_path, f), encoding="utf-8"))
+        except Exception:
+            continue
+        tareas = d if isinstance(d, list) else d.get("tareas", [])
+        for tarea in _tareas_validas_para_encolar(tareas, progreso, asuntos):
+            tid = str(tarea["id"])
+            if tid in vistas:
+                continue
+            vistas.add(tid)
+            salida.append(tarea)
+    return salida
+
+
+def _cola_auto_del_dia(olas_path):
+    """Nombre del archivo cola-auto para hoy (p. ej. cola-auto-1201.json)."""
+    return "cola-auto-%s.json" % time.strftime("%m%d")
+
+
+def limpiar_colas_duplicadas(olas_path, progreso, asuntos):
+    """Deja solo una cola-auto por día con las tareas válidas deduplicadas."""
+    tareas = _colas_validas(olas_path, progreso, asuntos)
+    if not tareas:
+        return
+    nombre = _cola_auto_del_dia(olas_path)
+    ruta = os.path.join(olas_path, nombre)
+    json.dump(tareas, open(ruta, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    for f in os.listdir(olas_path):
+        if f.startswith("cola-auto-") and f.endswith(".json") and f != nombre:
+            try:
+                os.remove(os.path.join(olas_path, f))
+            except OSError:
+                pass
+
+
+def _tarea_terminada(tarea, progreso, asuntos):
+    """True si la tarea tiene estado terminal o ya está en git."""
+    tid = str(tarea.get("id") or "")
+    if not tid:
+        return True
+    e = progreso.get(tid) if isinstance(progreso, dict) else None
+    estado = e.get("estado") if isinstance(e, dict) else ""
+    return _es_estado_terminal(estado) or id_en_asuntos(tid, asuntos)
+
+
+def archivar_colas_terminales(olas_path, progreso, asuntos):
+    """Mueve a olas/archivo/ las cola-auto cuyas tareas son TODAS terminales o en git."""
+    archivo = os.path.join(olas_path, "archivo")
+    for f in sorted(os.listdir(olas_path)):
+        if not f.startswith("cola-auto-") or not f.endswith(".json"):
+            continue
+        try:
+            d = json.load(open(os.path.join(olas_path, f), encoding="utf-8"))
+        except Exception:
+            continue
+        tareas = d if isinstance(d, list) else d.get("tareas", [])
+        if not tareas:
+            continue
+        if all(_tarea_terminada(t, progreso, asuntos) for t in tareas):
+            os.makedirs(archivo, exist_ok=True)
+            shutil.move(os.path.join(olas_path, f), os.path.join(archivo, f))
 
 
 def lanzar(tareas, trabajadores=None):
     trabajadores = trabajadores or TRABAJADORES
-    nombre = "cola-auto-%s.json" % time.strftime("%m%d-%H%M%S")
+    limpiar_colas_duplicadas(OLAS, progreso={}, asuntos=[])  # siempre limpiar antes de lanzar
+    nombre = _cola_auto_del_dia(OLAS)  # usa cola-auto-DDMM.json (un solo archivo por día)
+    # Si el archivo ya existe y tiene contenido, mantenlo; si está vacío o no existe, crea nuevo
     ruta = os.path.join(OLAS, nombre)
-    json.dump(tareas, open(ruta, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    if os.path.exists(ruta):
+        try:
+            existentes = json.load(open(ruta, encoding="utf-8"))
+            if not isinstance(existentes, list):
+                existentes = []
+        except Exception:
+            existentes = []
+    else:
+        existentes = []
+    # Fusionar: añadir tareas nuevas que no estén ya presentes
+    ids_existentes = {str(t.get("id")) for t in existentes if isinstance(t, dict) and t.get("id")}
+    nuevas = [t for t in tareas if isinstance(t, dict) and t.get("id") and str(t.get("id")) not in ids_existentes]
+    todos = existentes + nuevas
+    json.dump(todos, open(ruta, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     guion = os.path.join(RAIZ, "scripts", "puente", "lanzar-enjambre.sh")
     demonio = os.path.join(RAIZ, "scripts", "puente", "demonio.py")
     subprocess.run(
@@ -901,5 +1051,31 @@ def main():
         time.sleep(INTERVALO_S)
 
 
+def main_archivar():
+    """Modo --archivar: mueve colas-auto terminales a olas/archivo/."""
+    prog = {}
+    try:
+        prog = json.load(open(os.path.join(OLAS, "progreso.json"), encoding="utf-8"))
+    except Exception:
+        pass
+    asuntos = []
+    try:
+        asuntos = subprocess.run(
+            ["git", "log", "main", "--format=%s"],
+            cwd=RAIZ,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        ).stdout.splitlines()
+    except Exception:
+        pass
+
+    archivar_colas_terminales(OLAS, prog, asuntos)
+    print("archivado: colas terminales movidas a olas/archivo/")
+
+
 if __name__ == "__main__":
-    sys.exit(main() or 0)
+    if "--archivar" in sys.argv:
+        sys.exit(main_archivar() or 0)
+    else:
+        sys.exit(main() or 0)
