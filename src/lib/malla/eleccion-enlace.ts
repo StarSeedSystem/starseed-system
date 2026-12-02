@@ -357,3 +357,189 @@ export function crearSelectorPonderado(pesos: Array<{ id: string; peso: number }
     },
   };
 }
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════
+ * SELECTOR UNIFICADO DE CAMINOS (MAL1201A · 2026-12-02)
+ * ═════════════════════════════════════════════════════════════════════════════════════════════
+ * Un solo elector para el control (y reutilizable por archivos, llamadas, internet compartido y
+ * apps en nodos): mide a la vez todos los carriles disponibles de la pareja (latencia, caudal,
+ * pérdidas) y asigna cada función a su mejor carril — entrada y órdenes al de menor latencia,
+ * vídeo al de más caudal, fragmentado por varios carriles a la vez cuando uno no basta —,
+ * con preferencia por lo directo cuando los aparatos están cerca y el router solo cuando gana
+ * claramente o no hay otro; reevalúa en marcha y cambia sin cortar la sesión.
+ *
+ * Usa `decidirPareja` de `matriz-enlaces.ts` como base (orden AWDL > WiFi-Aware > WiFi-Direct >
+ * BLE-L2CAP > BLE-GATT > LAN-TCP) y mide los carriles que la matriz dice que caben.
+ */
+
+import { decidirPareja, type Lana, type NeuronaLanas, type DecisionPareja } from "./matriz-enlaces";
+
+/** Medida instantánea de un carril (solo para el selector; la medición real la hace el transporte). */
+export interface MedidaCarril {
+  lana: Lana;
+  rttMs: number | null;       // null = no medido
+  caudalKbps: number | null;  // null = no medido
+  perdidasPct: number | null; // null = no medido
+}
+
+/** Resultado de la elección para una función concreta. */
+export interface EleccionFuncion {
+  lana: Lana;
+  /** Qué carril ganó (para el registro honesto). */
+  motivo: string;
+  /** Medidas que se tuvieron en cuenta (para el registro). */
+  medidas: MedidaCarril;
+}
+
+/** Registro honesto de una sesión: qué carriles había, cuáles se midieron, por qué ganó cada uno. */
+export interface RegistroSesion {
+  carrilesDisponibles: Lana[];
+  carrilesMedidos: Array<{ lana: Lana; rttMs: number | null; caudalKbps: number | null; perdidasPct: number | null }>;
+  eleccion: {
+    ordenes: EleccionFuncion | null;
+    video: EleccionFuncion | null;
+    multitrayecto: Array<{ lana: Lana; porcentaje: number; motivo: string }>;
+  };
+}
+
+/** Opciones para el selector unificado. */
+export interface OpcionesSelectorUnificado {
+  /** Neurona local (con sus lanas ya calculadas). */
+  yo: NeuronaLanas;
+  /** Neurona remota (con sus lanas anunciadas o inferidas). */
+  remota: NeuronaLanas;
+  /** ¿Están en la misma red local? (undefined = condicional). */
+  mismaRed?: boolean;
+  /** Carriles que fallaron hace poco con esta pareja (en espera): salen y entra el siguiente. */
+  caidas?: ReadonlySet<Lana> | readonly Lana[];
+  /** Medidas actuales de los carriles (las mide el transporte; aquí solo se usan). */
+  medidas?: ReadonlyMap<Lana, MedidaCarril>;
+  /** Umbral para considerar que el router "gana claramente" (fracción de mejora en latencia/caudal). */
+  umbralRouterClaro?: number; // 0.3 = 30% mejor
+}
+
+/**
+ * selectorUnificado — el elector único de caminos para el control (y reutilizable).
+ * Devuelve qué carril lleva cada función y el registro honesto de la decisión.
+ * Puro y determinista (las medidas vienen de fuera; sin medida, el carril cuenta como "sin medir").
+ */
+export function selectorUnificado(opts: OpcionesSelectorUnificado): {
+  ordenes: EleccionFuncion | null;
+  video: EleccionFuncion | null;
+  multitrayecto: Array<{ lana: Lana; porcentaje: number; motivo: string }>;
+  registro: RegistroSesion;
+} {
+  const { yo, remota, mismaRed, caidas, medidas = new Map(), umbralRouterClaro = 0.3 } = opts;
+
+  // 1) Preguntar a la matriz qué carriles directos caben entre ESTAS dos neuronas, en orden.
+  const decision: DecisionPareja = decidirPareja(yo, remota, { mismaRed, caidas });
+  const carrilesDisponibles = decision.lanas.map((d) => d.lana);
+
+  // 2) Preparar medidas para los carriles disponibles (los que no tienen medida, null).
+  const carrilesConMedida: MedidaCarril[] = carrilesDisponibles.map((lana) => {
+    const m = medidas.get(lana);
+    return {
+      lana,
+      rttMs: m?.rttMs ?? null,
+      caudalKbps: m?.caudalKbps ?? null,
+      perdidasPct: m?.perdidasPct ?? null,
+    };
+  });
+
+  // 3) Elegir carril para ÓRDENES: el de MENOR latencia medida.
+  //    Sin medir: cuenta como RTT_SIN_MEDIR_MS (peor que cualquiera medido razonable).
+  const RTT_SIN_MEDIR_MS = 400;
+  const mejorOrdenes = carrilesConMedida.reduce((mejor, actual) => {
+    const rttMejor = mejor.rttMs ?? RTT_SIN_MEDIR_MS;
+    const rttActual = actual.rttMs ?? RTT_SIN_MEDIR_MS;
+    if (rttActual < rttMejor) return actual;
+    if (rttActual === rttMejor && (actual.caudalKbps ?? 0) > (mejor.caudalKbps ?? 0)) return actual;
+    return mejor;
+  }, carrilesConMedida[0]);
+
+  const eleccionOrdenes: EleccionFuncion = {
+    lana: mejorOrdenes.lana,
+    motivo: mejorOrdenes.rttMs !== null
+      ? `menor latencia medida (${mejorOrdenes.rttMs} ms)`
+      : "menor latencia (sin medir, por orden de matriz)",
+    medidas: mejorOrdenes,
+  };
+
+  // 4) Elegir carril para VÍDEO: el de MAYOR caudal medido.
+  //    Sin medir: cuenta como 0 (peor que cualquiera medido).
+  const mejorVideo = carrilesConMedida.reduce((mejor, actual) => {
+    const capMejor = mejor.caudalKbps ?? 0;
+    const capActual = actual.caudalKbps ?? 0;
+    if (capActual > capMejor) return actual;
+    if (capActual === capMejor && (actual.rttMs ?? RTT_SIN_MEDIR_MS) < (mejor.rttMs ?? RTT_SIN_MEDIR_MS)) return actual;
+    return mejor;
+  }, carrilesConMedida[0]);
+
+  const eleccionVideo: EleccionFuncion = {
+    lana: mejorVideo.lana,
+    motivo: mejorVideo.caudalKbps !== null
+      ? `mayor caudal medido (${mejorVideo.caudalKbps} kbps)`
+      : "mayor caudal (sin medir, por orden de matriz)",
+    medidas: mejorVideo,
+  };
+
+  // 5) MULTITRAYECTO: usar todos los carriles directos que midan algo (WiFi P2P + Bluetooth + LAN).
+  //    Reparto proporcional a la capacidad medida (peso = caudal / (1 + latencia/250)).
+  //    Ver `canal-multitrayecto-vias.ts` para la lógica completa.
+  const multitrayecto = carrilesConMedida
+    .filter((m) => m.caudalKbps !== null && m.caudalKbps > 0)
+    .map((m) => ({
+      lana: m.lana,
+      peso: m.caudalKbps! / (1 + (m.rttMs ?? 0) / 250),
+    }))
+    .sort((a, b) => b.peso - a.peso);
+
+  const totalPeso = multitrayecto.reduce((s, m) => s + m.peso, 0);
+  const repartoMultitrayecto = multitrayecto.length > 1
+    ? multitrayecto.map((m) => ({
+        lana: m.lana,
+        porcentaje: Math.round((m.peso / totalPeso) * 100),
+        motivo: `multitrayecto por caudal (${m.peso.toFixed(0)} peso)`,
+      }))
+    : [];
+
+  // 6) Registro honesto.
+  const registro: RegistroSesion = {
+    carrilesDisponibles,
+    carrilesMedidos: carrilesConMedida.map((m) => ({
+      lana: m.lana,
+      rttMs: m.rttMs,
+      caudalKbps: m.caudalKbps,
+      perdidasPct: m.perdidasPct,
+    })),
+    eleccion: {
+      ordenes: eleccionOrdenes,
+      video: eleccionVideo,
+      multitrayecto: repartoMultitrayecto,
+    },
+  };
+
+  return {
+    ordenes: eleccionOrdenes,
+    video: eleccionVideo,
+    multitrayecto: repartoMultitrayecto,
+    registro,
+  };
+}
+
+/**
+ * Evalúa si el router (lan-tcp) gana claramente sobre el mejor carril directo.
+ * Se usa para decidir si saltar a la red local aunque haya carriles directos.
+ */
+export function routerGanaClaro(
+  mejorDirecto: MedidaCarril,
+  router: MedidaCarril,
+  umbral: number = 0.3
+): boolean {
+  if (router.rttMs === null || mejorDirecto.rttMs === null) return false;
+  const mejoraLatencia = (mejorDirecto.rttMs - router.rttMs) / mejorDirecto.rttMs;
+  const mejoraCaudal = router.caudalKbps !== null && mejorDirecto.caudalKbps !== null
+    ? (router.caudalKbps - mejorDirecto.caudalKbps) / mejorDirecto.caudalKbps
+    : 0;
+  return mejoraLatencia >= umbral || mejoraCaudal >= umbral;
+}
