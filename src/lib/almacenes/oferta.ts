@@ -29,7 +29,10 @@ export interface SolicitanteOferta {
 }
 export const AMBITOS_OFERTA: readonly AmbitoOferta[] = ["privada", "grupo", "comunidad", "publica"];
 export const CUANDOS_OFERTA: readonly CuandoOferta[] = ["siempre", "ventana", "a-mano"];
+<<<<<<< HEAD
 
+=======
+>>>>>>> 10c34d118 (salvavidas · ALC1125Fb-d1: trabajo del agente antes de las puertas (tsc / vitest))
 /** Número de bytes saneado: entero, finito y nunca negativo. */
 function bytes(v: unknown): number {
   const n = typeof v === "number" ? v : Number(v);
@@ -39,7 +42,10 @@ function bytes(v: unknown): number {
 function texto(v: unknown): string {
   return typeof v === "string" ? v.trim() : "";
 }
+<<<<<<< HEAD
 
+=======
+>>>>>>> 10c34d118 (salvavidas · ALC1125Fb-d1: trabajo del agente antes de las puertas (tsc / vitest))
 export function crearOfertaAlmacen(parcial: Partial<OfertaCapacidadAlmacen> = {}): OfertaCapacidadAlmacen {
   const cuentaId = texto(parcial.cuentaId);
   const pedidos = bytes(parcial.bytesOfrecidos);
@@ -75,7 +81,10 @@ export function normalizarOfertaAlmacen(x: unknown): OfertaCapacidadAlmacen | un
   const oferta = crearOfertaAlmacen(r as Partial<OfertaCapacidadAlmacen>);
   return oferta.activa ? oferta : undefined;
 }
+<<<<<<< HEAD
 
+=======
+>>>>>>> 10c34d118 (salvavidas · ALC1125Fb-d1: trabajo del agente antes de las puertas (tsc / vitest))
 export function ofertaVigente(oferta: OfertaCapacidadAlmacen, ahoraMs: number): boolean {
   if (!oferta.activa || oferta.bytesOfrecidos <= 0) return false;
   if (oferta.cuando === "siempre" || oferta.cuando === "a-mano") return true;
@@ -90,7 +99,10 @@ export function disponibleBytes(oferta: OfertaCapacidadAlmacen, usoBytes = 0): n
   const tope = Math.min(oferta.bytesOfrecidos, oferta.topeBytes);
   return Math.max(0, tope - bytes(usoBytes));
 }
+<<<<<<< HEAD
 
+=======
+>>>>>>> 10c34d118 (salvavidas · ALC1125Fb-d1: trabajo del agente antes de las puertas (tsc / vitest))
 export function puedeServirOferta(
   oferta: OfertaCapacidadAlmacen,
   solicitante: SolicitanteOferta,
@@ -112,7 +124,10 @@ export function puedeServirOferta(
       return false;
   }
 }
+<<<<<<< HEAD
 
+=======
+>>>>>>> 10c34d118 (salvavidas · ALC1125Fb-d1: trabajo del agente antes de las puertas (tsc / vitest))
 const ETIQUETAS_AMBITO: Record<AmbitoOferta, string> = {
   privada: "Privada (solo mi cuenta)",
   grupo: "Grupo",
@@ -122,4 +137,8 @@ const ETIQUETAS_AMBITO: Record<AmbitoOferta, string> = {
 
 export function etiquetaAmbito(ambito: AmbitoOferta): string {
   return ETIQUETAS_AMBITO[ambito] ?? ETIQUETAS_AMBITO.privada;
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 10c34d118 (salvavidas · ALC1125Fb-d1: trabajo del agente antes de las puertas (tsc / vitest))
