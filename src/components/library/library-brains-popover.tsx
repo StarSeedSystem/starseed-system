@@ -42,7 +42,7 @@ import type { EntityRef } from "@/lib/library/entity-library";
 
 export function LibraryBrainsPopover({ ref }: { ref: EntityRef | null }) {
     // Perfil activo de la cuenta (mismo que usa Aurora vía activeProfileId()).
-    const { profile: activeProfile, loading: profilesLoading } = useActiveProfile();
+    const { profile: activeProfile, loading: profilesLoading, preparingDefaultProfile } = useActiveProfile();
 
     // ¿Es esta una biblioteca PERSONAL (mía)? `user` = "Mi biblioteca";
     // `profile` = biblioteca de una faceta concreta. En ambos casos los
@@ -61,10 +61,8 @@ export function LibraryBrainsPopover({ ref }: { ref: EntityRef | null }) {
     const selectedSet = useMemo(() => new Set(config.brains), [config.brains]);
 
     // Aplicable = biblioteca personal CON perfil resuelto. Mientras los perfiles
-    // cargan no mostramos el aviso (mostramos "Cargando…"), para no acusar en
-    // falso a una biblioteca que sí es de perfil.
-    const resolvingProfile = isPersonal && !profileId && profilesLoading;
-    const noProfilesYet = isPersonal && !profileId && !profilesLoading;
+    // cargan o se prepara el perfil por defecto, mostramos el spinner.
+    const preparingProfile = isPersonal && preparingDefaultProfile;
     const applicable = isPersonal && !!profileId;
 
     return (
@@ -95,14 +93,10 @@ export function LibraryBrainsPopover({ ref }: { ref: EntityRef | null }) {
                         )}
                     </div>
 
-                    {resolvingProfile ? (
+                    {preparingProfile ? (
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Resolviendo tu perfil…
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Preparando tu perfil…
                         </div>
-                    ) : noProfilesYet ? (
-                        <p className="text-[11px] text-amber-300/80 rounded-lg border border-amber-400/20 bg-amber-400/5 p-2">
-                            Tu cuenta todavía no tiene ningún perfil. Crea uno en Ajustes → Perfiles y sus cerebros de contexto se configurarán aquí.
-                        </p>
                     ) : !applicable ? (
                         <p className="text-[11px] text-amber-300/80 rounded-lg border border-amber-400/20 bg-amber-400/5 p-2">
                             Los cerebros de contexto se configuran por perfil. Cambia a «Mi biblioteca» en el selector para ajustar los de tu perfil activo.

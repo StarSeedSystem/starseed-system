@@ -282,6 +282,96 @@ export async function getDefaultProfile(): Promise<AccountProfile | null> {
     }
 }
 
+/**
+ * Interfaz de entrada para os_profiles (perfil soberano de la cuenta).
+ * Se mapea a AccountProfile para crear la faceta por defecto.
+ */
+interface OsProfileRow {
+    user_id: string;
+    handle?: string | null;
+    display_name?: string | null;
+    username?: string | null;
+    avatar_url?: string | null;
+    cover_url?: string | null;
+    bio?: string | null;
+    visibility?: string | null;
+}
+
+/**
+ * Asegura que la cuenta tenga al menos un perfil (faceta) en os_account_profiles.
+ * Si no tiene facetas, crea una a partir del perfil soberano en os_profiles.
+ *
+ * Idempotente: nunca lanza; si ya tiene facetas, no modifica nada.
+ * Si el handle choca con el UNIQUE global, asigna null (el cliente lo deduce).
+ *
+ * @param userId - ID de usuario opcional (si no se pasa, usa la sesión actual)
+ * @returns El perfil creado/existente, o null sin sesión/error
+ */
+export async function asegurarPerfilPorDefecto(userId?: string | null): Promise<AccountProfile | null> {
+    try {
+        const uid = userId ?? await getUserId();
+        if (!uid) return null;
+
+        const supabase = createClient();
+
+        const { data: existingProfiles } = await supabase
+            .from("os_account_profiles")
+            .select("*")
+            .eq("account", uid)
+            .order("is_default", { ascending: false })
+            .order("created_at", { ascending: true });
+
+        if (Array.isArray(existingProfiles) && existingProfiles.length > 0) {
+            return mapRow(existingProfiles[0] as Record<string, unknown>);
+        }
+
+        const { data: osProfile } = await supabase
+            .from("os_profiles")
+            .select("*")
+            .eq("user_id", uid)
+            .maybeSingle();
+
+        if (!osProfile) return null;
+
+        const profileRow = osProfile as unknown as OsProfileRow;
+        const baseHandle = profileRow.handle?.trim().toLowerCase() || profileRow.username?.trim().toLowerCase() || null;
+
+        const safeHandle = baseHandle && /^@?[a-z0-9_.-]+$/.test(baseHandle)
+            ? baseHandle.replace(/^@/, "")
+            : null;
+
+        const { data: inserted, error } = await supabase
+            .from("os_account_profiles")
+            .insert({
+                account: uid,
+                handle: safeHandle,
+                name: profileRow.display_name || profileRow.username || "Sin nombre",
+                kind: "personal",
+                avatar_url: profileRow.avatar_url || null,
+                cover_url: profileRow.cover_url || null,
+                bio: profileRow.bio || null,
+                visibility: profileRow.visibility || "public",
+                is_default: true,
+            })
+            .select("*")
+            .maybeSingle();
+
+        if (error) {
+            if (error.code === "23505") {
+                return null;
+            }
+            console.error("asegurarPerfilPorDefecto error:", error);
+            return null;
+        }
+
+        if (!inserted) return null;
+        emitListChange();
+        return mapRow(inserted as Record<string, unknown>);
+    } catch {
+        return null;
+    }
+}
+
 /* ─────────────────────────── Escritura ─────────────────────────── */
 
 export interface CreateProfileInput {
@@ -557,6 +647,8 @@ function subscribeMyProfilesRealtime(uid: string, onChange: () => void): () => v
 export interface UseMyProfiles {
     profiles: AccountProfile[];
     loading: boolean;
+    reloading: boolean;
+    preparingDefaultProfile: boolean;
     reload: () => void;
 }
 
@@ -564,10 +656,14 @@ export interface UseMyProfiles {
 export function useMyProfiles(): UseMyProfiles {
     const [profiles, setProfiles] = useState<AccountProfile[]>([]);
     const [loading, setLoading] = useState(true);
+    const [preparingDefaultProfile, setPreparingDefaultProfile] = useState(false);
 
     const reload = useCallback(() => {
         setLoading(true);
         void listMyProfiles().then((list) => {
+            if (list.length === 0) {
+                setPreparingDefaultProfile(true);
+            }
             setProfiles(list);
             setLoading(false);
         });
@@ -577,16 +673,46 @@ export function useMyProfiles(): UseMyProfiles {
         let alive = true;
         void (async () => {
             const uid = await getUserId();
-            const list = await listMyProfiles();
             if (!alive) return;
+            if (!uid) {
+                setProfiles([]);
+                setLoading(false);
+                return () => {};
+            }
+            let list = await listMyProfiles();
+            if (!alive) return;
+            if (list.length === 0) {
+                setPreparingDefaultProfile(true);
+                const ensured = await asegurarPerfilPorDefecto(uid);
+                if (alive) {
+                    setProfiles(ensured ? [ensured] : []);
+                }
+                setLoading(false);
+                setPreparingDefaultProfile(false);
+                return () => {};
+            }
             setProfiles(list);
             setLoading(false);
-            if (!uid) return () => {};
         })();
 
         const onListEvent = () => {
             void listMyProfiles().then((list) => {
-                if (alive) setProfiles(list);
+                if (alive) {
+                    if (list.length === 0) {
+                        setPreparingDefaultProfile(true);
+                        void asegurarPerfilPorDefecto().then((ensured) => {
+                            if (alive) {
+                                if (ensured) {
+                                    setProfiles([ensured]);
+                                }
+                                setLoading(false);
+                                setPreparingDefaultProfile(false);
+                            }
+                        });
+                    } else {
+                        setProfiles(list);
+                    }
+                }
             });
         };
         window.addEventListener(PROFILES_LIST_EVENT, onListEvent);
@@ -603,19 +729,20 @@ export function useMyProfiles(): UseMyProfiles {
         };
     }, []);
 
-    return { profiles, loading, reload };
+    return { profiles, loading, reloading: loading, preparingDefaultProfile, reload };
 }
 
 export interface UseActiveProfile {
     profile: AccountProfile | null;
     profiles: AccountProfile[];
     loading: boolean;
+    preparingDefaultProfile: boolean;
     setActive: (id: string) => void;
 }
 
 /** Hook: perfil activo (resuelto/persistido) + lista completa + cambiarlo. */
 export function useActiveProfile(): UseActiveProfile {
-    const { profiles, loading } = useMyProfiles();
+    const { profiles, loading, preparingDefaultProfile } = useMyProfiles();
     const [activeId, setActiveId] = useState<string | null>(() => activeProfileId());
 
     useEffect(() => {
@@ -636,5 +763,5 @@ export function useActiveProfile(): UseActiveProfile {
     const setActive = useCallback((id: string) => setActiveProfile(id), []);
 
     const profile = profiles.find((p) => p.id === activeId) ?? null;
-    return { profile, profiles, loading, setActive };
+    return { profile, profiles, loading, preparingDefaultProfile, setActive };
 }
