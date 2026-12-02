@@ -86,6 +86,11 @@ function textoContienePegado(texto: string | null, trozo: string): boolean {
     return !!texto && trozo.length > 0 && texto.includes(trozo);
 }
 
+/** ¿El texto contiene el trozo tal cual, pegado a lo que sea? Para fugas sin separador («Beto»+palabra). */
+function textoContienePegado(texto: string | null, trozo: string): boolean {
+    return !!texto && trozo.length > 0 && texto.includes(trozo);
+}
+
 describe("ayudantes de fuga de palabra", () => {
     test("la palabra se detecta como palabra propia, con acentos y en cualquier caja", () => {
         expect(textoContienePalabra("La era vela", "vela")).toBe(true);
@@ -289,6 +294,7 @@ describe("Dibujo-adivina", () => {
         // ni pegada a un nombre («Beto»+palabra) que el `\b` del antiguo ayudante dejaba pasar
         const mensajesCarla = carla.q.getByRole("list", { name: "Intentos" })?.textContent ?? "";
         expect(textoContienePegado(mensajesCarla, `Beto${palabra}`)).toBe(false);
+        expect(textoContienePalabra(mensajesCarla, palabra)).toBe(false);
         expect(mesa(ana.c).tablero).toMatchObject({ aciertos: [expect.objectContaining({ seat: 1 })] });
         expect(beto.q.getByLabelText("Escribe tu intento")).toBeDisabled(); // ya acertó
 
