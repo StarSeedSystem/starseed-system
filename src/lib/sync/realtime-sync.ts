@@ -1112,7 +1112,7 @@ let temporizadorBroadcast: ReturnType<typeof setTimeout> | null = null;
 /** Envía por el websocket ya unido; si no lo está, se une y luego envía. */
 async function emitirPorSocket(channel: RealtimeChannel, event: string, payload: unknown): Promise<void> {
     if (channel.state !== "joined") {
-        await channel.join();
+        await channel.subscribe();
     }
     void channel.send({ type: "broadcast", event, payload }).catch(() => { /* best-effort */ });
   }

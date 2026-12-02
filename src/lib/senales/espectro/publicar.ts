@@ -92,6 +92,11 @@ export async function publicarSenales(deps: {
         proximoReintento = ahoraMs + 5 * 60000;
         return { ok: false, publicadas: 0, motivo: "las señales públicas aún no están activadas en este servidor" };
       }
+      if (upsertErr.code === "42P01") {
+        esquemaAusente = true;
+        proximoReintento = ahoraMs + 5 * 60000;
+        return { ok: false, publicadas: 0, motivo: "las señales públicas aún no están activadas en este servidor" };
+      }
       return fallar(upsertErr.message);
     }
 
