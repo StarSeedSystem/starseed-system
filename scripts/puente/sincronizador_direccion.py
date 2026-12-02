@@ -38,7 +38,20 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
-from canal_mensajes import _es_tecnico
+from canal_mensajes import (
+    _es_tecnico,
+    Tarjeta,
+    enviar as enviar_canal,
+    editar as editar_canal,
+    caso_nuevo,
+    avance,
+    decision,
+    peticion_recibida,
+    peticion_resultado,
+    no_pude,
+    resumen_dia,
+    respuesta,
+)
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
@@ -1099,11 +1112,19 @@ def sincronizar_canal_secundario_hermes(
             respuesta = atender(contenido, canal=canal_clave, medio="telegram")
             if respuesta:
                 pref = f"{nombre_de_canal(canal_clave, cargar_canales_direccion())} · Director"
-                enviar_telegram_canal(canal_clave, respuesta, prefijo=pref, enviar_fn=enviar_fn)
+                if canal_clave == "audiovisual":
+                    tarjeta = Tarjeta(texto=respuesta)
+                    enviar_canal(tarjeta)
+                else:
+                    enviar_telegram_canal(canal_clave, respuesta, prefijo=pref, enviar_fn=enviar_fn)
 
         if enviar_tg and not es_user and sync_cfg.get("telegram", True):
             pref = f"{nombre_de_canal(canal_clave, cargar_canales_direccion())} · Hermes"
-            enviar_telegram_canal(canal_clave, contenido, prefijo=pref, enviar_fn=enviar_fn)
+            if canal_clave == "audiovisual":
+                tarjeta = Tarjeta(texto=contenido)
+                enviar_canal(tarjeta)
+            else:
+                enviar_telegram_canal(canal_clave, contenido, prefijo=pref, enviar_fn=enviar_fn)
     return importados
 
 
@@ -1720,13 +1741,11 @@ def publicar_en_canal_especializado(
     tg_det = "envío a Telegram desactivado"
     if enviar_telegram:
         if _es_tecnico(limpio):
-            # Contenido técnico: enviar al Mando en lugar de canales de diseño
-            tg_ok, tg_det = enviar_telegram_canal(
-                "mando", limpio, prefijo=_obtener_chat_mando() and f"[Maggasukha · Mando]" or "",
-                token=None,
-                chat_id=_obtener_chat_mando(),
-                enviar_fn=enviar_fn,
-            )
+            # Contenido técnico: enviar al Mando en lugar de canales de diseño usando canal_mensajes
+            tarjeta = Tarjeta(texto=limpio)
+            resultado = enviar_canal(tarjeta)
+            tg_ok = resultado is not None
+            tg_det = "enviado a Mando via canal_mensajes" if tg_ok else "fallo al enviar a Mando"
         elif canal_clave == "audiovisual":
             # Verificar si ya existe en audiovisual.jsonl con canal="telegram-a1" y mismo texto
             ruta_av = _archivo_canal_jsonl("audiovisual", raiz=raiz)
@@ -1742,7 +1761,10 @@ def publicar_en_canal_especializado(
                 tg_ok = True
                 tg_det = "deduplicado: ya existe en log del bot A1"
             else:
-                tg_ok, tg_det = enviar_telegram_canal(canal_clave, limpio, prefijo=prefijo, enviar_fn=enviar_fn)
+                tarjeta = Tarjeta(texto=limpio)
+                resultado = enviar_canal(tarjeta)
+                tg_ok = resultado is not None
+                tg_det = "enviado via canal_mensajes" if tg_ok else "fallo al enviar"
         else:
             tg_ok, tg_det = enviar_telegram_canal(canal_clave, limpio, prefijo=prefijo, enviar_fn=enviar_fn)
 
