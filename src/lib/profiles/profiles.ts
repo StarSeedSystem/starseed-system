@@ -282,6 +282,115 @@ export async function getDefaultProfile(): Promise<AccountProfile | null> {
     }
 }
 
+/**
+ * Asegura que la cuenta tenga un perfil por defecto.
+ * Idempotente: si ya existe un perfil (is_default), no hace nada.
+ * Si listMyProfiles() devuelve [] con sesión, crea la faceta desde os_profiles
+ * (handle: si choca con UNIQUE, se deja sin handle; name = display_name, kind = personal).
+ * Nunca lanza, siempre devuelve el perfil creado o el que ya existía.
+ * 
+ * Se llama en la primera carga de useMyProfiles (SOP §10).
+ */
+export async function asegurarPerfilPorDefecto(): Promise<AccountProfile | null> {
+    try {
+        const uid = await getUserId();
+        if (!uid) return null;
+
+        // Primero intentamos obtener perfiles existentes.
+        const existing = await listMyProfiles();
+        if (existing.length > 0) {
+            // Ya hay perfiles: devuelve el is_default si existe, sino el primero.
+            const defaultProfile = existing.find((p) => p.isDefault);
+            if (defaultProfile) return defaultProfile;
+            return existing[0];
+        }
+
+        // No hay perfiles: intenta crear uno desde os_profiles.
+        // Buscamos el perfil soberano de esta cuenta en os_profiles.
+        const supabase = createClient();
+        const { data: profileData, error: fetchError } = await supabase
+            .from("os_profiles")
+            .select("*")
+            .eq("user_id", uid)
+            .maybeSingle();
+
+        if (fetchError || !profileData) {
+            // Si no hay os_profiles, creamos uno mínimo sin handle para evitar
+            // colisión UNIQUE. El nombre viene de display_name o un valor por defecto.
+            const { data: inserted, error: insertError } = await supabase
+                .from("os_account_profiles")
+                .insert({
+                    account: uid,
+                    name: "Perfil por defecto",
+                    kind: "personal",
+                    is_default: true,
+                    visibility: "public",
+                })
+                .select("*")
+                .maybeSingle();
+
+            if (insertError) {
+                console.error("asegurarPerfilPorDefecto insert error:", insertError);
+                return null;
+            }
+            emitListChange();
+            return mapRow(inserted as Record<string, unknown>);
+        }
+
+        // Ya tiene registro en os_profiles: creamos la faceta con sus datos.
+        const handle = profileData.username
+            ? profileData.username
+                .trim()
+                .toLowerCase()
+                .replace(/[^a-z0-9_.-]/g, "")
+            : null;
+
+        // Intentamos crear el perfil. Si el handle choca con UNIQUE, continuamos
+        // sin handle (el único campo que puede colisionar a nivel global).
+        const createPayload: Record<string, unknown> = {
+            account: uid,
+            name: profileData.display_name || "Perfil por defecto",
+            kind: "personal",
+            is_default: true,
+            visibility: "public",
+            avatar_url: profileData.avatar_url || null,
+            cover_url: profileData.cover_url || null,
+            bio: profileData.bio || null,
+            handle: handle,
+        };
+
+        let { data, error } = await supabase
+            .from("os_account_profiles")
+            .insert(createPayload)
+            .select("*")
+            .maybeSingle();
+
+        // Choque de handle (UNIQUE global): reintentamos sin handle.
+        if (error && error.code === '23505') {
+            const retryPayload = { ...createPayload };
+            delete retryPayload.handle;
+            ;({ data, error } = await supabase
+                .from("os_account_profiles")
+                .insert(retryPayload)
+                .select("*")
+                .maybeSingle());
+        }
+
+        if (error) {
+            console.error("asegurarPerfilPorDefecto error:", error);
+            // Si aún falla por alguna otra razón, retornamos null sin romper.
+            return null;
+        }
+        if (!data) return null;
+
+        emitListChange();
+        return mapRow(data as Record<string, unknown>);
+    } catch {
+        // Nunca lanza: cualquier error se captura y devuelve null.
+        return null;
+    }
+}
+
 /* ─────────────────────────── Escritura ─────────────────────────── */
 
 export interface CreateProfileInput {
@@ -576,6 +685,8 @@ export function useMyProfiles(): UseMyProfiles {
     useEffect(() => {
         let alive = true;
         void (async () => {
+            // Asegura que la cuenta tenga un perfil por defecto antes de mostrar la lista.
+            await asegurarPerfilPorDefecto();
             const uid = await getUserId();
             const list = await listMyProfiles();
             if (!alive) return;
