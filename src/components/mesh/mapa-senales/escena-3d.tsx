@@ -27,6 +27,7 @@ import { Centro3D } from "./centro-3d";
 import { Marcador3D } from "./marcador-3d";
 import { Medio3D } from "./medio-3d";
 import { FACTOR_ETIQUETA } from "./etiqueta-3d";
+import { faseDelPulso, tocaActualizarPulso } from "./marcador-3d";
 
 export type VistaCamara = "inclinada" | "cenital";
 export interface OrdenCamara { vista: VistaCamara; n: number }
@@ -61,6 +62,15 @@ export interface EscenaProps {
   onApuntar: (id: string | null) => void;
   /** El contexto WebGL se perdió: el contenedor decide qué enseñar en su lugar. */
   onPerdido?: () => void;
+}
+
+function usePulsoRitmo() {
+  const ultimo = useRef(-1);
+  useFrame(({ clock }) => {
+    if (!tocaActualizarPulso(clock.elapsedTime, ultimo.current)) return;
+    ultimo.current = clock.elapsedTime;
+  });
+  return null;
 }
 
 interface ControlesOrbita {
@@ -148,6 +158,23 @@ function usePestanaVisible(): boolean {
   return visible;
 }
 
+/* ── IntersectionObserver para detector cuando el lienzo sale de la vista ───────────────────── */
+function useInterseccionObservable(ref: React.RefObject<HTMLDivElement | null>) {
+  if (typeof window === "undefined") return;
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const elemento = ref.current;
+    if (!elemento) return;
+    const observer = new IntersectionObserver(
+      ([e]) => setVisible(e.isIntersecting),
+      { threshold: 1.0 }
+    );
+    observer.observe(elemento);
+    return () => observer.disconnect();
+  }, [ref]);
+  return visible;
+}
+
 /* ── Etiquetas sin pisarse ────────────────────────────────────────────────── */
 
 interface Caja { x0: number; y0: number; x1: number; y1: number }
@@ -228,14 +255,17 @@ function GestorEtiquetas({ marcadores, candidatas, prioritarias, onVisibles }: {
 }
 
 export default function Escena3D(p: EscenaProps) {
+  usePulsoRitmo();
   const sel = p.marcadores.find((m) => m.id === p.seleccionId) ?? null;
   const selMedio = p.medios.find((m) => m.id === p.seleccionId) ?? null;
   const foco: [number, number, number] | null = sel
     ? [sel.x, sel.y * 0.6, sel.z]
     : selMedio ? [selMedio.x, selMedio.y * 0.6, selMedio.z] : p.seleccionId === "yo" ? [0, 0, 0] : null;
   const visible = usePestanaVisible();
-  // Solo se pinta sin parar si algo se mueve de verdad Y la pestaña se ve.
-  const animado = visible && !p.reducido && (p.girar || p.marcadores.some((m) => m.reciente && !m.tenue));
+  const canvasContainerRef = useRef<HTMLDivElement>(null);
+  const interseccionVisible = useInterseccionObservable(canvasContainerRef);
+  // Solo se pinta sin parar si algo se mueve de verdad Y la pestaña se ve Y el lienzo está en vista.
+  const animado = interseccionVisible && !p.reducido && (p.girar || p.marcadores.some((m) => m.reciente && !m.tenue));
   const [conEtiqueta, setConEtiqueta] = useState<ReadonlySet<string>>(() => new Set(p.seleccionId ? [p.seleccionId] : []));
   const prioritarias = useMemo(() => [p.seleccionId, p.apuntadaId], [p.seleccionId, p.apuntadaId]);
 
@@ -245,69 +275,71 @@ export default function Escena3D(p: EscenaProps) {
   }, [p.apuntadaId]);
 
   return (
-    <Canvas
-      role="img"
-      aria-label={p.descripcion}
-      camera={{ position: [0, 13.2, 18.2], fov: FOV_V, near: 0.1, far: 220 }}
-      dpr={p.ligero ? [1, 1.25] : [1, 1.5]}
-      frameloop={animado ? "always" : "demand"}
-      gl={{ antialias: !p.ligero, alpha: true, powerPreference: "low-power" }}
-      onPointerMissed={() => p.onSeleccionar(null)}
-      onCreated={({ gl }) => {
-        gl.domElement.addEventListener("webglcontextlost", (e) => {
-          e.preventDefault();
-          p.onPerdido?.();
-        });
-      }}
-    >
-      <ambientLight intensity={0.9} />
-      <directionalLight position={[6, 12, 8]} intensity={1.6} />
-      <Suelo />
-      <SectoresSuelo sectores={p.sectores} />
-      <AnillosAlcance anillos={p.anillos} />
-      {p.hayGps && <MarcaNorte />}
-      <Centro3D
-        centro={p.centro}
-        seleccionado={p.seleccionId === "yo"}
-        apuntado={p.apuntadaId === "yo"}
-        onSeleccionar={() => p.onSeleccionar("yo")}
-        onApuntar={(sobre) => p.onApuntar(sobre ? "yo" : null)}
-      />
-      {p.antenas.map((a) => <AntenaPropiaMarca key={a.kind} antena={a} />)}
-      {p.marcadores.map((m) => (
-        <Marcador3D
-          key={m.id}
-          m={m}
-          seleccionada={m.id === p.seleccionId}
-          apuntada={m.id === p.apuntadaId}
-          conEtiqueta={conEtiqueta.has(m.id)}
-          reducido={p.reducido}
-          onSeleccionar={p.onSeleccionar}
-          onApuntar={p.onApuntar}
+    <div ref={canvasContainerRef}>
+      <Canvas
+        role="img"
+        aria-label={p.descripcion}
+        camera={{ position: [0, 13.2, 18.2], fov: FOV_V, near: 0.1, far: 220 }}
+        dpr={p.ligero ? [1, 1.25] : [1, 1.5]}
+        frameloop={animado ? "always" : "demand"}
+        gl={{ antialias: !p.ligero, alpha: true, powerPreference: "low-power" }}
+        onPointerMissed={() => p.onSeleccionar(null)}
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener("webglcontextlost", (e) => {
+            e.preventDefault();
+            p.onPerdido?.();
+          });
+        }}
+      >
+        <ambientLight intensity={0.9} />
+        <directionalLight position={[6, 12, 8]} intensity={1.6} />
+        <Suelo />
+        <SectoresSuelo sectores={p.sectores} />
+        <AnillosAlcance anillos={p.anillos} />
+        {p.hayGps && <MarcaNorte />}
+        <Centro3D
+          centro={p.centro}
+          seleccionado={p.seleccionId === "yo"}
+          apuntado={p.apuntadaId === "yo"}
+          onSeleccionar={() => p.onSeleccionar("yo")}
+          onApuntar={(sobre) => p.onApuntar(sobre ? "yo" : null)}
         />
-      ))}
-      {p.medios.map((m) => (
-        <Medio3D
-          key={m.id}
-          m={m}
-          seleccionado={m.id === p.seleccionId}
-          apuntado={m.id === p.apuntadaId}
-          onSeleccionar={p.onSeleccionar}
-          onApuntar={p.onApuntar}
+        {p.antenas.map((a) => <AntenaPropiaMarca key={a.kind} antena={a} />)}
+        {p.marcadores.map((m) => (
+          <Marcador3D
+            key={m.id}
+            m={m}
+            seleccionada={m.id === p.seleccionId}
+            apuntada={m.id === p.apuntadaId}
+            conEtiqueta={conEtiqueta.has(m.id)}
+            reducido={p.reducido}
+            onSeleccionar={p.onSeleccionar}
+            onApuntar={p.onApuntar}
+          />
+        ))}
+        {p.medios.map((m) => (
+          <Medio3D
+            key={m.id}
+            m={m}
+            seleccionado={m.id === p.seleccionId}
+            apuntado={m.id === p.apuntadaId}
+            onSeleccionar={p.onSeleccionar}
+            onApuntar={p.onApuntar}
+          />
+        ))}
+        <GestorEtiquetas marcadores={p.marcadores} candidatas={p.conEtiqueta} prioritarias={prioritarias} onVisibles={setConEtiqueta} />
+        <Camara orden={p.orden} seleccionId={p.seleccionId} foco={foco} reducido={p.reducido} />
+        <OrbitControls
+          makeDefault
+          enableDamping
+          dampingFactor={0.09}
+          minDistance={4}
+          maxDistance={42}
+          maxPolarAngle={Math.PI / 2 - 0.03}
+          autoRotate={p.girar && !p.reducido}
+          autoRotateSpeed={0.7}
         />
-      ))}
-      <GestorEtiquetas marcadores={p.marcadores} candidatas={p.conEtiqueta} prioritarias={prioritarias} onVisibles={setConEtiqueta} />
-      <Camara orden={p.orden} seleccionId={p.seleccionId} foco={foco} reducido={p.reducido} />
-      <OrbitControls
-        makeDefault
-        enableDamping
-        dampingFactor={0.09}
-        minDistance={4}
-        maxDistance={42}
-        maxPolarAngle={Math.PI / 2 - 0.03}
-        autoRotate={p.girar && !p.reducido}
-        autoRotateSpeed={0.7}
-      />
-    </Canvas>
+      </Canvas>
+    </div>
   );
 }
