@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """Carril de alta capacidad: candidatas y cupo de Claude para la dirección. Solo lee.
 
-Uso: alta-capacidad.py [--en-marcha N] [--json] [--olas DIR] [--progreso F] [--limites F]
+Uso: alta-capacidad.py [--en-marcha N] [--json] [--raiz R] [--olas DIR] [--progreso F] [--limites F]
 
 La lógica pura vive en `alta_capacidad_logica.py` (necesita_alta · cupo_claude · elegir);
 aquí solo se lee disco (progreso, colas fuente del puente y límites de Claude) y se imprime.
@@ -112,14 +112,16 @@ def resumen(progreso, colas, limites, en_marcha=0, ahora=None):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Carril de alta capacidad (lista y cupo).")
+    parser.add_argument("--raiz")
     parser.add_argument("--olas")
     parser.add_argument("--progreso")
     parser.add_argument("--limites")
     parser.add_argument("--en-marcha", type=int, default=0)
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
-    olas = os.path.expanduser(args.olas) if args.olas else OLAS
-    progreso = os.path.expanduser(args.progreso) if args.progreso else PROGRESO
+    raiz = os.path.expanduser(args.raiz) if args.raiz else RAIZ
+    olas = os.path.expanduser(args.olas) if args.olas else (os.path.join(raiz, "starseed_memory_root", "olas") if args.raiz else OLAS)
+    progreso = os.path.expanduser(args.progreso) if args.progreso else (os.path.join(olas, "progreso.json") if args.raiz else PROGRESO)
     if args.limites:
         limites_claude.ARCHIVO = os.path.expanduser(args.limites)
     asignar_huecos.OLAS = olas
