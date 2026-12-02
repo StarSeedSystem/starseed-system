@@ -1,0 +1,151 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "ola": "direccion-1201",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "medio": null,
+   "t_reasignada": 1796090085.872319,
+   "t": "2026-11-30 22:05:38",
+   "segundos": 1667,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "agy/gemini-4-neon-medium",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "claude/opus"
+   ],
+   "rama": "ola/DIR1201A",
+   "sha": null,
+   "faltan": [
+    "scripts/puente/reactivar_mando.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py"
+   ],
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "DIR1201Ab-d2",
+   "titulo": "Los directores de MetaGenesis se activan solos todo el tiempo, cada tipo con su programación propia, y se reparan solos; nadie tiene que pul (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_agenda_directores_1201.py"
+   ],
+   "depende": [],
+   "prompt": "DIR1201A · PETICIÓN DE MAGGASUKHA (30-11, ~20:00): «los directores en MetaGenesis aún no aparecen activos automáticamente, aún se tienen que activar manualmente y a veces sí funcionan automático; ahorita en MetaGenesis de localhost dice que la última activación de los directores fue hace 15 horas, cuando debe ser todo el tiempo, autoprogramado cada tipo de director para cada tipo de trabajo, automática e inteligentemente, para todos los procesos de MetaGenesis, con autoenrutamientos y mecanismos autorreparables autoaprendidos para cada caso de los directores y agentes». EVIDENCIA: ~/.starseed/reactivador-ultimo.json, último parte a las 11:08 del 30-11 con origen «auto» («2 reparado(s) · 1 aviso(s) · 1 bien»): el reactivador sí se lanza solo a veces, pero desde las 11:08 nada lo volvió a lanzar. Lo lanzan el botón de Genesis, autocuracion_mando.py (paso_servicios) y nodo_metagenesis_medio.py, sin una agenda propia. Servicios vivos: com.starseed.director (siempre), com.starseed.gobernador (cada 60 s), com.starseed.mando, com.starseed.nodo-metagenesis. TAREA: 1) Diagnostica por qué el reactivador completo no ha vuelto a correr desde las 11:08 (qué condición lo dispara y por qué dejó de cumplirse) y déjalo escrito. 2) Agenda de directores (módulo nuevo agenda_directores.py, puro y con pruebas): cada tipo de director (presidente, producción, pruebas, verificación, diseño, optimizador, capacidad, supervisores, restauradores, protectores…) con su ritmo propio y sus disparadores por hechos (cola con pendientes y 0 en curso, error, servicio caído, compilación terminada, encargo integrado, latido viejo); el gobernador (cada 60 s) la consulta y lanza lo que toca, con enfriamiento y un solo reactivador a la vez. El reactivador completo corre también solo cada cierto tiempo aunque no haya alarmas. 3) Autorreparación aprendida: cada reparación queda en el historial (historial_eventos.py) con causa y arreglo; si la misma causa se repite, la agenda adelanta su comprobación y propone el arreglo de fondo como encargo a la cola. 4) Medidor honesto en Genesis/MetaGenesis: por cada director, su última actividad real y su próxima programada; «Reactivar directores» queda como botón de emergencia, no como lo normal; la etiqueta «última activación» se cambia por lo que de verdad mide. 5) Créditos: ningún paso automático usa Claude (está apagado en el presidente hasta el 05-12): solo modelos gratuitos o Antigravity con su reserva del 20 %; la lectura del medidor de Claude que hace reactivar_mando.py no debe gastar crédito. 6) Pruebas: agenda con reloj simulado (disparos, enfriamientos, uno a la vez), aprendizaje de causas repetidas. Las pruebas no tocan GitHub, Telegram ni credenciales y no lanzan servicios reales.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Lógica de ritmo rota:** En `agenda_directors.py:138`, `int(info[\"ritmo\"].split()[0].replace(\"s\", \"\"))` falla para ritmos en minutos/horas (ej. \"15min\", \"3h\"). El `ValueError` se captura y fuerza `secs = 60`, ignorando la configuración real de `agenda.json` y `DIRECTORES`. Esto rompe la programación específica por tipo.\n2. **Falta de integración:** El módulo crea la agenda pero no se invoca desde `reactivar_mando.py` ni `autocuracion_mando.py` (ausentes en el diff). Sin esta conexión, los directores no se activan solos, incumpliendo el objetivo central de la tarea.\n3. **Duplicidad de estado:** `agenda.json` se genera estáticamente al importar/ejecutar el módulo, pero `DirectorSchedule` no lo lee para su lógica de `schedule()`, usando solo el diccionario en memoria. Esto crea dos fuentes de verdad desincronizadas.\n\nSeguimiento: sí, bloqueante — falta la integración en el flujo de reactivación y la lógica de parseo de ritmos es incorrecta para unidades distintas de segundos.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 2 DE 2 (la dirección dividió DIR1201Ab: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/test_agenda_directores_1201.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "DIR1201Ab",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "dependencias_ya_en_main": [
+    "DIR1201Ab-d1"
+   ]
+  },
+  {
+   "id": "REAPLICAR-20261202-111843",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "capacidad-1002-red-basica.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-111832. MANIFIESTO.json tiene los detalles.\n\nArchivos: capacidad-1002-red-basica.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-111832. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "IMG-agentes-documentalista-parte-2-referenci",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2 · (c) Referencias de diseño por escena, Matriz Visual y principios StarSeed",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2 · (c) Referencias de diseño por escena, Matriz Visual y principios StarSeed. # (c) Referencias de diseño por escena y traducción al sistema StarSeed\n\nCada referencia establece **qué principio visual o rítmico se estudia y qué se transforma sin copiar**, alineando la película con la **Matriz Visual de MetaGenesis**, la filosofía de la **Ontocracia Ciberdélica Transhumanista Comunista** y la identidad gráfica audiovisual que se construye en paralelo en **`#14`**. Las obras sin URL institucional segura se rotulan explícitamente como **`(obra nombrada, sin URL)`**; las herramientas internas como **`(herramienta interna MetaGenesis / StarSeed OS, sin URL pública)`**.\n\n---\n\n Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "segundos": 1806,
+   "t": "2026-11-18 02:17:23",
+   "rama": "ola/PET1116A-d1-d2",
+   "sha": "45aced00dfdb0071ef134b09293500519e92f465",
+   "id": "PET1116A-d1-d2b",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-19 07:12:49\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-19 07:28:09\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-19 17:46:46\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 07:53:44\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 07:53:47\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:21:52\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:22:12\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "EQ1002",
+   "ola": "capacidad-1002",
+   "titulo": "Equilibrio de carga por peso de cola",
+   "archivos": [
+    "starseed_memory_root/pruebas/equilibrio-carga-EQ1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que pruebe el equilibrio de carga del enjambre cuando las colas de trabajo tienen pesos distintos. El módulo debe: 1) Simular 4 colas con pesos distintos (por ejemplo 40%, 30%, 20%, 10%) y 200 tareas entrantes, 2) Repartir las tareas entre las colas según su peso y verificar que el reparto real se desvía menos de un 5% del teórico, 3) Simular que una cola se bloquea y verificar que sus tareas se redirigen a las demás manteniendo la proporción, 4) Exportar resultados en JSON con campos: tareas_totales, reparto_teorico, reparto_real, desviacion_maxima_pct, cola_bloqueada, tareas_redirigidas, equilibrio_ok. Sin red externa, sin credenciales, sin git. Pruebas puras con vitest: testear que la función equilibraCarga devuelve objetos con los campos esperados, que desviacion_maxima_pct sea menor o igual a 5 y que equilibrio_ok sea verdadero tras el bloqueo. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "Notas de dirección · Síntesis editorial, cambios aplicados y decisiones de Maggasukha (parte 1 de 3)",
+   "archivos": [
+    "tokens-audiovisuales.yaml"
+   ],
+   "depende": [],
+   "t": "2026-12-02 06:44:44",
+   "intentos_auto": 4,
+   "id": "IMG-agentes-guionista-notas-de-direccion-sin-d1b",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Notas de dirección · Síntesis editorial, cambios aplicados y decisiones de Maggasukha. # Notas de dirección · Etapa 01 (Proyecto #14)\n**Rol:** Guionista principal · Dirección Audiovisual de MetaGenesis\n\n---\n\n## 1. Qué se tomó de cada versión\n- **De la versión sobria (base elegida por la crítica):** se mantuvo intacta su columna vertebral: rigor documental, inventario verificable de activos, respeto absoluto al máster de «Génesis del símbolo» (29,6 s, aprobada el 25-10), honestidad en las etiquetas («en desarrollo», «visualización»), defensa del pipeline libre y claridad para quien entra por primera vez al proyecto.\n- **De la versión expresiva (rescate sensorial):** se incorporó  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 3 (la dirección dividió IMG-agentes-guionista-notas-de-direccion-sin: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: tokens-audiovisuales.yaml. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "Parte 3 · Tokens audiovisuales (YAML), Chrome, HyperFrames y cadena FFmpeg (parte 1 de 2)",
+   "archivos": [
+    "tokens-audiovisuales.yaml"
+   ],
+   "depende": [],
+   "t": "2026-12-02 06:46:32",
+   "intentos_auto": 4,
+   "id": "IMG-agentes-guionista-parte-3-tokens-audiovi-d1b",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · Tokens audiovisuales (YAML), Chrome, HyperFrames y cadena FFmpeg. # Especificación de tokens y lenguaje gráfico producible\n**Proyecto #14 · Etapa 01** | **Estado:** en desarrollo (esqueleto listo para versionar en Drive y Maggabox) | **Herramientas:** `awesome-design-md` (esquema), `diagram-design`, Chrome sin pantalla, HyperFrames y [FFmpeg](https://ffmpeg.org).\n\n---\n\n## 1. Convención de nombres para agentes de MetaGenesis\nTodo archivo producido bajo este kit sigue la convención: `ss-{proyecto}-{area}-{fase}-{formato}-{estado}-v{NN}.{ext}`\n- Ejemplo para el primer caso de uso: `ss-p03-fundacion-fruto-16x9-endesarrollo-v01.mp4`\n- Estados permitidos en nombre Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 2 (la dirección dividió IMG-agentes-guionista-parte-3-tokens-audiovi: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: tokens-audiovisuales.yaml. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "10 ideas y variaciones concretas para los bocetos Blender 4.x y style frames por público (parte 1 de 3)",
+   "archivos": [
+    "starseed_boceto_lib.py"
+   ],
+   "depende": [],
+   "t": "2026-12-02 06:44:59",
+   "intentos_auto": 4,
+   "id": "IMG-agentes-investigador-audiovisual-10-idea-d1b",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: 10 ideas y variaciones concretas para los bocetos Blender 4.x y style frames por público. Cada idea propone una solución ejecutable en **Blender 4.x headless** (primitivas + Poly Haven + HyperFrames, sin Higgsfield) a **960×540**, pensada para validar la fuerza cinematográfica del plano y su atractivo para un público específico:\n\n### 1. Escena 01 («La pausa del pulgar») — Contraste térmico sin conflicto explícito\n- **Público objetivo:** audiencia general y escépticos en redes (gancho emocional de los primeros 5 s).\n- **Propuesta de boceto:** blocking a escala real (mesa de madera PBR, dos tazas verde salvia, silla vacía en el eje central, mano/pulgar estilizado sobre un rectángulo  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 3 (la dirección dividió IMG-agentes-investigador-audiovisual-10-idea: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: starseed_boceto_lib.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG-agentes-guionista-parte-3-tokens-audiovi-d1b",
+   "PET1116A-d1-d2b",
+   "EQ1002",
+   "IMG-agentes-guionista-notas-de-direccion-sin-d1b",
+   "IMG-agentes-investigador-audiovisual-10-idea-d1b",
+   "DIR1201Ab-d2",
+   "IMG-agentes-documentalista-parte-2-referenci",
+   "REAPLICAR-20261202-111843"
+  ]
+ }
+}
