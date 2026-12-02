@@ -25,13 +25,24 @@
  */
 
 import { TAM_TROZO_POR_DEFECTO, trozoBinarioATexto, type CanalArchivos } from "@/lib/network/archivos-malla";
-import { crearSelectorPonderado, pesosPorCapacidad } from "@/lib/malla/eleccion-enlace";
+import {
+  crearSelectorPonderado,
+  elegirCaminosControl,
+  pesosPorCapacidad,
+  type CarrilMedido,
+  type EleccionCaminos,
+  type FuncionControl,
+  type OpcionesCaminos,
+} from "@/lib/malla/eleccion-enlace";
+import type { Lana } from "@/lib/malla/matriz-enlaces";
 
 export interface SubcanalArchivos {
   id: string;
   canal: CanalArchivos;
   /** Capacidad medida (kbps) para el peso del reparto; null = sin medir. */
   capacidadKbps?: number | null;
+  /** (MAL1201A) Carril de la matriz que lleva este subcanal, si se conoce: el elector lo reevalúa. */
+  lana?: Lana;
 }
 
 export interface CanalMultitrayecto extends CanalArchivos {
@@ -46,6 +57,12 @@ export interface CanalMultitrayecto extends CanalArchivos {
   repesar?(pesos: Array<{ id: string; peso: number }>): void;
   /** (MAL1201A) Retira del reparto un enlace caído; el canal sigue con los demás. */
   retirar?(id: string): void;
+  /**
+   * (MAL1201A) Aplica el elector único de caminos (`elegirCaminosControl`): con lo MEDIDO de cada
+   * carril de la pareja decide qué carril(es) llevan el archivo y reevalúa el reparto en marcha,
+   * retirando los caídos sin cortar la sesión. Devuelve la elección para el registro honesto.
+   */
+  reevaluar?(carriles: CarrilMedido[], funciones?: FuncionControl[], opciones?: OpcionesCaminos): EleccionCaminos;
 }
 
 /** Por encima de esto (bytes en cola) un enlace se salta en esa vuelta. 1 MiB, como el motor. */
@@ -185,6 +202,26 @@ export function crearCanalMultitrayecto(subcanales: SubcanalArchivos[], opts: { 
       subs = subs.filter((s) => s.id !== id);
       porId.delete(id);
       selector = crearSelectorPonderado(pesosPorCapacidad(subs.map((s) => ({ id: s.id, capacidadKbps: s.capacidadKbps }))));
+    },
+    // (MAL1201A) El elector único decide y el canal lo aplica: reparte el peso entre los carriles
+    // elegidos para el archivo (su caudal medido) y retira los caídos, sin cortar la sesión.
+    reevaluar(carriles, funciones = ["archivo"], opciones = {}) {
+      const eleccion = elegirCaminosControl(carriles, funciones, opciones);
+      const asign = eleccion.asignaciones.find((a) => a.funcion === "archivo") ?? eleccion.asignaciones[0];
+      const lanas = new Set<Lana>(asign?.lanas ?? []);
+      const pesos: Array<{ id: string; peso: number }> = [];
+      for (const s of subs) {
+        if (!s.lana || !lanas.has(s.lana)) continue;
+        const c = carriles.find((x) => x.lana === s.lana)?.caudalKbps;
+        pesos.push({ id: s.id, peso: typeof c === "number" && Number.isFinite(c) && c > 0 ? c : 1 });
+      }
+      if (pesos.length) canal.repesar?.(pesos);
+      for (const c of carriles) {
+        if (c.disponible !== false) continue;
+        const caido = subs.find((s) => s.lana === c.lana);
+        if (caido) canal.retirar?.(caido.id);
+      }
+      return eleccion;
     },
   };
   return canal;

@@ -36,7 +36,7 @@ export const LANAS_DIRECTAS: readonly Lana[] = ["awdl", "wifi-aware", "wifi-dire
 
 /** ¿Este carril es directo (sin router)? `lan-tcp` es el router; el resto son P2P. Puro. */
 export function esLanaDirecta(l: Lana): boolean {
-  return l !== "lan-tcp";
+  return LANAS_DIRECTAS.includes(l);
 }
 
 export type PlataformaMatriz = "macos" | "windows" | "linux" | "android" | "ios" | "web";
