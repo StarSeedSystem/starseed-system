@@ -497,10 +497,13 @@ def pasada(segundos=25):
                 fila["segundos"] = round(time.time() - t0, 1)
                 fila["mensaje"] = "" if tokens else P.extraer_mensaje_error(cuerpo)
         fuera.append(fila)
-        if nombre == "openrouter" and fuera[-1]["estado"] in P.UTILIZABLES:
-            ids = openrouter_gratuitos(_catalogo_openrouter())
-            if ids:
-                fuera[-1]["modelos_extra"] = ids
+    if nombre == "openrouter" and fuera[-1]["estado"] in P.UTILIZABLES:
+        ids = openrouter_gratuitos(_catalogo_openrouter())
+        if ids:
+            fuera[-1]["modelos_extra"] = ids
+        # AGY1201C (2026-12-02): los mejores gratuitos vivos de la API de Gemini
+        # (flash antes que flash-lite; pro solo si es gratuito) van a `modelos_extra`
+        # de la pasarela google, para que la flota capaz los use. Nunca de pago.
                 try:
                     json.dump({"t": time.strftime("%Y-%m-%d %H:%M:%S"), "modelos": ids},
                               open(GRATUITOS_OPENROUTER, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
