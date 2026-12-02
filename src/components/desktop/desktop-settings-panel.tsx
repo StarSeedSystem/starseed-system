@@ -30,7 +30,7 @@ import type {
 import {
     setWallpaper, setDesktopView, setSnap, renameDesktop, duplicateDesktop,
     deleteDesktop, createDesktop, setActiveDesktop, reorderDesktops,
-    DEFAULT_DESKTOP_VIEW, readDesktopsSnapshot,
+    setDesktopIconSize, DEFAULT_DESKTOP_VIEW, readDesktopsSnapshot,
 } from "./desktop-store";
 // Bloque "Sincronización" (SOP §10-11): perfiles que sincronizan + compartir
 // como espacio + lista de escritorios compartidos (Adenda 65).
@@ -207,7 +207,7 @@ export function DesktopSettingsPanel({
                             <Section icon={Maximize} title="Tamaño de iconos">
                                 <div className="flex gap-1.5">
                                     {(["sm", "md", "lg"] as DesktopIconSize[]).map((s) => (
-                                        <SegBtn key={s} active={view.iconSize === s} onClick={() => setDesktopView(desktop.id, { iconSize: s })}>
+                                        <SegBtn key={s} active={view.iconSize === s} onClick={() => setDesktopIconSize(desktop.id, s)}>
                                             {s === "sm" ? "Pequeño" : s === "md" ? "Mediano" : "Grande"}
                                         </SegBtn>
                                     ))}
