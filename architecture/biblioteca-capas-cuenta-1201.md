@@ -12,11 +12,13 @@ cualquier medio». Se apoya en lo que existe: `src/lib/profiles/profiles.ts`, `s
 ## 1. Diagnóstico (medido el 01-12 con SQL de solo lectura)
 
 1. **«Tu cuenta todavía no tiene ningún perfil»**: `LibraryBrainsPopover` usa `useActiveProfile()` → `listMyProfiles()`
-   → tabla `os_account_profiles`. Esa tabla estaba **vacía para las 3 cuentas**; los perfiles reales viven en
-   `os_profiles` (`handle`, `display_name`, `avatar_url`, `cover_url`, `bio`, `visibility`, `kind = sovereign`,
-   `is_default`) y en `profiles`. Las facetas nunca se migraron ni se crean solas.
-   - Reparación de datos hecha por la dirección (aditiva): faceta por defecto de `maggasukha` (id `93d1022b…`,
-     `kind personal`, `is_default`). Las otras cuentas siguen sin faceta hasta BIB1201A.
+   → tabla `os_account_profiles`. En la base REAL del OS (la de `NEXT_PUBLIC_SUPABASE_URL` de `.env.local`) esa tabla
+   está **vacía: 0 facetas para las 4 cuentas** (`alexbordon`, `maleespejel`, `maggasukha`, `terrancecarter3607`); los
+   perfiles reales viven en `os_profiles` (`handle`, `display_name`, `avatar_url`, `cover_url`, `bio`, `visibility`,
+   `kind = sovereign`, `is_default`) y en `profiles`. Las facetas nunca se migraron ni se crean solas.
+   - Nada se reparó a mano en la base de producción (la escritura con la clave de servicio no está autorizada): la
+     faceta la crea BIB1201A desde la sesión de cada cuenta (RLS `account = auth.uid()`), o la persona en Ajustes →
+     Perfiles. Ojo: el proyecto de Supabase «StarSeed OS» del conector de Claude NO es el que usa la app.
 2. **Sin carpetas de la cuenta en la Biblioteca**: las carpetas vinculadas se guardan en `localStorage` del aparato
    (`starseed.almacenamiento…`, `carpetas-vinculadas.ts`): no viajan con la cuenta ni a otros medios. La capa
    «Producción StarSeed» existe en la Maggabox (`~/StarSeed-almacen/capas_privadas/maggasukha/produccion-starseed`,
