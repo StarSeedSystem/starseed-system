@@ -8074,3 +8074,16 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 
 **Lo que quedó fuera, una por una:**
 - `ERG1201B` — otra cosa: revisor: el fallo fue del medio (medio:tiempo), no de la tarea: vuelve a la cola sin gastar un intento
+
+## 2026-12-01 22:40 · direccion-1201y
+
+**Lo que se pidió.** el guion del A1 murió sin dejar rc: heap=4096 MB (MemAvailable 938 MB)
+
+**Resultado.** 0 de 2 integradas. 2 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- sin modelo anotado no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `GEN1201W` — otra cosa: intento 1
+- `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
