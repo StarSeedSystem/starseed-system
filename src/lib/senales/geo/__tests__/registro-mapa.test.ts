@@ -117,3 +117,5 @@ describe("registro-mapa · el registro no admite nada fuera de las tres formas",
     expect(sinCoordenadas(lineas)).toBe(true);
   });
 });
+=======
+>>>>>>> 484f0812b (salvavidas · AQ00: trabajo del agente antes de las puertas (tsc / vitest))

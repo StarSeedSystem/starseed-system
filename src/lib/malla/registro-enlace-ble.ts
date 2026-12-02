@@ -33,8 +33,15 @@ export type TipoEventoEnlace =
   | "mensaje-malla"
   /** (BLE1109A) Cambios de carril: `l2cap-abierto|l2cap-cerrado` (el enlace sigue por GATT). */
   | "canal-rapido"
+<<<<<<< HEAD
   /** (AUD1117 · F4) El enlace envía latidos y no recibe ni un byte: `mudo=si` / `mudo=no`. */
-  | "mudo";
+  | "mudo"
+  /** (AUD1117) Un cambio de estado del Mapa de señales: sin posiciones, sin nombres, solo el estado. */
+  | "mapa";
+=======
+  /** (AUD1117) Un cambio de estado del Mapa de señales: sin posiciones, sin nombres, solo el estado. */
+  | "mapa";
+>>>>>>> 484f0812b (salvavidas · AQ00: trabajo del agente antes de las puertas (tsc / vitest))
 
 export interface EventoEnlaceBle {
   seq: number;
