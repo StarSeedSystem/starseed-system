@@ -101,7 +101,7 @@ export function ElegirFondoInicial({
   }, []);
 
   const elegir = useCallback((id: string) => {
-    setElegido((a) => elegirFondoUnico(a, id));
+    setElegido(id);
   }, []);
 
   const anadir = async (origen: OrigenAnadirFondo): Promise<void> => {
