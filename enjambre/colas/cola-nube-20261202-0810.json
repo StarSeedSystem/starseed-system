@@ -1,0 +1,84 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "AYU1130Vd",
+   "ola": "direccion-1130",
+   "prioridad": 70,
+   "capacidad": "media",
+   "titulo": "El ayudante de macOS sigue sin compilar: tipos equivocados al leer quién se conecta (validacion.rs, líneas 21 y 22)",
+   "archivos": [
+    "native/src-tauri/ayudante-macos/src/validacion.rs"
+   ],
+   "depende": [],
+   "prompt": "AYU1130V · NO ES TRM1129M NI TRM1129M2 (se dieron por hechas y el fallo sigue). EVIDENCIA: CI 46360504997 sobre cef0b4086, job «Tauri · cargo check (macos-latest)», paso «Cargo check (ayudante-macos)»: `error[E0308]: ? operator has incompatible types` en native/src-tauri/ayudante-macos/src/validacion.rs:21:58 y :22:20, «could not compile starseed-ayudante-macos (lib) due to 2 previous errors». El mismo paso falló en d4d2fe21f; en fc588ba47 y 15bd5e4cc salió verde solo porque el job se salta cuando el empuje no toca native/**. Código actual: línea 21 `let cred: nix::sys::socket::sockopt::LocalPeerCred = getsockopt(stream, LocalPeerCred)?;` (declara como tipo la OPCIÓN, no el valor que devuelve: getsockopt devuelve el valor asociado a la opción, unas credenciales con uid y gid) y línea 22 `let pid: u32 = getsockopt(stream, LocalPeerPid)?;` (el valor no es u32). La función devuelve Result<CredencialesCliente, Box<dyn std::error::Error>> con uid, gid y pid en u32. TAREA: mira en la versión de `nix` fijada en ese Cargo.toml (y su Cargo.lock) qué tipo devuelve exactamente cada opción, corrige las dos líneas sin cambiar el contrato de la función (convierte con comprobación, sin `as` que trunque en silencio un pid negativo: si no cabe, error) y revisa que las líneas siguientes (cred.cr_uid, cred.cr_gid) usen los métodos o campos reales de ese tipo. No puedes compilar para macOS en la Mac de Maggasukha (prohibido cargo ahí): razónalo contra el código fuente de nix de esa versión y deja que lo confirme el job de CI, que SÍ correrá porque tocas native/**. No des la tarea por hecha hasta ver verde ese paso concreto en el CI de tu commit; si no puedes verlo, dilo. El ayudante sigue fuera del instalador: no lo metas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46403444654`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: cargo check falló: error: could not find `Cargo.toml` in `/Users/alex/Documents/starseed-wt/_traer/AYU1130Vc` or any parent directory\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46403444654:refs/remotes/origin/nube/46403444654\"` y `git cherry-pick --no-commit 5915d1eeeace`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: native/src-tauri/ayudante-macos/Cargo.toml, native/src-tauri/ayudante-macos/src/main.rs, native/src-tauri/ayudante-macos/src/validacion.rs.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46403444654"
+  },
+  {
+   "id": "IMG-agentes-estratega-difusion-parte-1-estra",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 · Estrategia editorial, pipeline técnico, YouTube largo y PeerTube",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 · Estrategia editorial, pipeline técnico, YouTube largo y PeerTube. # Paquete de difusión multiformato · Versión final (Parte 1/4)\n\n**Proyecto:** #04 · Manifiesto «La Revolución del Diseño» · Etapa 09 (Publicación y difusión)  \n**Estado:** Propuesta final lista para revisión ejecutiva. **Nada se publica ni se programa sin la palabra de Maggasukha.**  \n**Estatuto de honestidad:** StarSeed OS está **en desarrollo**. Todas las demostraciones de interfaz son **visualizaciones**. No se proyectan ni prometen cifras de alcance.\n\n---\n\n## 1. Traducción cotidiana de la filosofía y reglas de dirección\n\nPara que quien llega por primera vez comprenda StarSeed OS en segundo Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-director-produccion-parte-1-crit",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 · Criterio unificado, 04 Bocetos Blender, presupuesto de render y rótulos",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 · Criterio unificado, 04 Bocetos Blender, presupuesto de render y rótulos. # Próximos pasos 04–09 · Versión recomendada (Parte 1)\n**Proyecto #04 · Manifiesto «La Revolución del Diseño»** | Ficha: `01-12-2026` | Rol: Dirección de Producción (MetaGenesis / StarSeed)\n\n**Formato maestro:** 16:9 de **3:59,6** (intro canónica «Génesis del símbolo» de **29,6 s** + **3:30** de cuerpo a 30 fps = **6.300 fotogramas**) + **3 shorts 9:16 (< 60 s)**.\n\n---\n\n## Criterio editorial unificado\nEsta versión recomendada integra el **pulso orgánico e inmersivo** de la versión expresiva con la **precisión arquitectónica y el rigor de marca** de la versión sobria, resolviendo el gancho tard Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-director-produccion-parte-2-05-r",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2 · 05 Referencias, 06 Assets y 07 Propuesta Higgsfield",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2 · 05 Referencias, 06 Assets y 07 Propuesta Higgsfield. # Próximos pasos 04–09 · Versión recomendada (Parte 2)\n**Proyecto #04 · Manifiesto «La Revolución del Diseño»** | Ficha: `01-12-2026`\n\n---\n\n## 05 · Referencias (verificadas)\n\n### Herramientas y fuentes técnicas (URLs verificadas)\n- **Motor 3D principal:** [Blender](https://www.blender.org) — modelado, *Geometry Nodes*, simulaciones VDB, EEVEE y Cycles.\n- **Flujo de producción e iluminación atmosférica:** [Blender Studio](https://studio.blender.org) — referencia de *pipeline* abierto, gestión de planos y lookdev volumétrico.\n- **Texturas PBR e iluminación HDRI:** [Poly Haven](https://polyhaven. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-investigador-audiovisual-opcione",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Opciones ejecutables 04–09, tres rutas de producción y calendario",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Opciones ejecutables 04–09, tres rutas de producción y calendario. ## 1. Diez ideas y opciones concretas para el entregable (Pasos 04–09)\n\n### Paso 04 · Bocetos en Blender (escenas, Poly Haven, nodos y render)\n1. **Bloqueo modular en cuatro escenas maestras:** construir un archivo `.blend` ligero por acto antes de detallar texturas: *Acto I* (célula y redes miceliales procedurales en Geometry Nodes), *Acto II* (café Arts & Crafts con madera, cerámica y luz HDRI interior cálida de 2700–3000 K de Poly Haven), *Acto III* (envolvente de cristal líquido y cáusticas sutiles alrededor de las pantallas reales del OS) y *Acto IV* (cúpula geodésica e invernadero con HD Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-director-produccion-version-sobr",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión sobria · Hoja de ruta 04–09 de precisión arquitectónica y soberanía local",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión sobria · Hoja de ruta 04–09 de precisión arquitectónica y soberanía local. # Hoja de ruta 04–09 · Versión sobria\n**Proyecto #04 · Manifiesto «La Revolución del Diseño»** | Ficha 01-12-2026 | Duración 16:9: **3:59,6** (intro 29,6 s + 3:30 de cuerpo) + 3 shorts (< 60 s).\n\n**Criterio editorial:** tono contemplativo, periodismo de soluciones y serenidad táctil. Cámara estable, luz natural calibrada y cero artificio innecesario. La filosofía de StarSeed se expresa sin jerga: relevancia sin ruido, tecnología que calma la mirada, IA que acompaña desde el Zenith (`#007FFF`) y procomún sin muros de pago.\n\n---\n\n## 04 · Bocetos Blender (escenas, Poly Haven, tiempos y nodos)\nLa  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "AYU1130Vd",
+   "IMG-agentes-investigador-audiovisual-opcione",
+   "IMG-agentes-director-produccion-parte-1-crit",
+   "IMG-agentes-director-produccion-parte-2-05-r",
+   "IMG-agentes-director-produccion-version-sobr",
+   "IMG-agentes-estratega-difusion-parte-1-estra"
+  ]
+ }
+}
