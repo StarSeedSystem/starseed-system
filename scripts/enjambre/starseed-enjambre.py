@@ -3824,29 +3824,27 @@ def fusionar_progreso(memoria, disco, propias):
         estado = valor.get("estado") if isinstance(valor, dict) else ""
         en_memoria = salida.get(tid)
         prestada = isinstance(en_memoria, dict) and en_memoria.get("estado") == "reasignada"
-<<<<<<< HEAD
         # (AF26FCCD1 + RST06c) Un rechazo mecánico no es irreversible en una tarea MÍA: si no,
         # `guardar_prog` revertía a «rechazada» el «pendiente» de la reapertura. En una ajena
         # manda el disco, como siempre: otro medio la cerró y este orquestador no la reabre.
         reapertura_propia = tid in (propias or ()) and es_rechazo_mecanico(valor)
-        cerrada = (
-            estado in (PROGRESO_IRREVERSIBLE | CERRADAS_SIN_CODIGO)
-            and not reapertura_propia
-        )
-=======
         # Reapertura explícita del director/revisor: si esta tanda puso la tarea en
         # pendiente (p. ej. rechazo mecánico reescrito como tarea:alcance) no puede
         # ganar un «rechazada» viejo del disco, o el reabrir se deshace en bucle.
+        # Solo para rechazos mecánicos; una decisión real (commit, bloqueante, Maggasukha decidió…)
+        # sigue ganando aunque la memoria tenga pendiente.
         reabierta = (
-            bool(propias)
-            and tid in propias
+            reapertura_propia
             and isinstance(en_memoria, dict)
             and en_memoria.get("estado") == "pendiente"
             and estado == "rechazada"
         )
         if reabierta:
             continue
->>>>>>> 5fe6d1240 (salvavidas · RST06-d2c: trabajo del agente antes de las puertas (tsc / vitest))
+        cerrada = (
+            estado in (PROGRESO_IRREVERSIBLE | CERRADAS_SIN_CODIGO)
+            and not reapertura_propia
+        )
         if (
             tid not in salida
             or (propias and tid not in propias)
