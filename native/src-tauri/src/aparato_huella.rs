@@ -122,19 +122,15 @@ fn ruta_huella(app: &tauri::AppHandle) -> Option<PathBuf> {
 }
 
 /// Guarda la huella en disco.
-fn guardar_huella(app: &tauri::AppHandle, huella: &str, id: &str) -> Result<(), String> {
+fn guardar_huella(app: &tauri::AppHandle, huella: &str, id: &str, creado: &str) -> Result<(), String> {
     let ruta = ruta_huella(app).ok_or("Sin ruta de datos")?;
     if let Some(parent) = ruta.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("Crear directorio: {e}"))?;
     }
-    let ahora = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis().to_string())
-        .unwrap_or_else(|_| "0".to_string());
     let estado = HuellaEstado {
         huella: Some(huella.to_string()),
         id_guardado: Some(id.to_string()),
-        creado: Some(ahora),
+        creado: Some(creado.to_string()),
     };
     let texto = serde_json::to_string(&estado).map_err(|e| format!("Serializar: {e}"))?;
     std::fs::write(&ruta, texto).map_err(|e| format!("Escribir huella: {e}"))?;
@@ -161,7 +157,7 @@ pub async fn generar_huella(app: tauri::AppHandle) -> Result<HuellaEstado, Strin
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_millis().to_string())
         .unwrap_or_else(|_| "0".to_string());
-    guardar_huella(&app, &huella, &id)?;
+    guardar_huella(&app, &huella, &id, &ahora)?;
     Ok(HuellaEstado {
         huella: Some(huella),
         id_guardado: None,

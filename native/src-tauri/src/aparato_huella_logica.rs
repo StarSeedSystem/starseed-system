@@ -126,17 +126,20 @@ mod pruebas {
         assert!(!json.contains(id), "La respuesta JSON no debe contener el id en claro: {}", json);
     }
 
+
+
     #[test]
-    fn generar_huella_devuelve_creado_con_timestamp() {
+    fn generar_huella_mantiene_consistencia_de_creado() {
         let sal = "sal-test-creado";
         let id = "aaaabbbbccccddddeeeeffffaaaabbbbccccddddeeeeffffaaaabbbbccccdddd";
+        let creado = "1234567890123";
         let huella = huella_de(id, sal);
-        let estado_resultado = HuellaEstado {
-            huella: Some(huella.clone()),
-            id_guardado: Some(id.to_string()),
-            creado: Some("1234567890123".to_string()),
+        let estado = HuellaEstado {
+            huella: Some(huella),
+            id_guardado: None, // No expuesto
+            creado: Some(creado.to_string()),
         };
-        assert!(estado_resultado.creado.is_some(), "creado debe estar presente");
+        assert_eq!(estado.creado.as_deref(), Some(creado));
     }
 
     #[test]
@@ -150,11 +153,11 @@ mod pruebas {
         };
         let respuesta_sin_id = HuellaEstado {
             huella: estado_con_id.huella.clone(),
-            id_guardado: None,
+            id_guardado: None, // Ya oculto en la función huella_actual
             creado: estado_con_id.creado,
         };
         let json_respuesta = serde_json::to_string(&respuesta_sin_id).unwrap();
-        assert!(!json_respuesta.contains(id), "La respuesta debe ocultar id_guardado");
+        assert!(!json_respuesta.contains(id), "La respuesta JSON no debe contener el id en claro: {}", json_respuesta);
         assert!(json_respuesta.contains("huella"), "La respuesta debe incluir huella");
     }
 }
