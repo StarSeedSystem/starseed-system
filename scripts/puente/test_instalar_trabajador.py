@@ -73,9 +73,9 @@ class TestInstalarTrabajador(unittest.TestCase):
         self.assertEqual((rc, self.faltan(["[seco] haría: git clone https://github.com/StarSeedSystem/starseed-system.git",
                                            "Capacidad (gobernador_generico): 4 agente(s)", "nunca la llave"], out)), (0, []), out)
         self.assertEqual((self.llamadas(), os.listdir(self.home)), ("", []))
-        self.gobernador(4 * 1024)  # aparato pequeño: lo dice colmena_logica y no se instala el nodo
+        self.gobernador(4 * 1024)  # 4 GB: agentes ligeros (1 por 1,2 GB, máx 2)
         rc, out = self.correr("--seco")
-        self.assertEqual((rc, "menos de 6 GB" in out, "no instalo el nodo" in out), (1, True, True), out)
+        self.assertEqual((rc, "2 agente(s) ligeros" in out, "no instalo el nodo" in out), (0, True, False), out)
     @unittest.skipIf(os.path.exists(os.path.join(AQUI, "gobernador_generico.py")), "ya existe el gobernador real")
     def test_sin_gobernador_mide_lo_basico_y_lo_dice(self):
         os.remove(os.path.join(self.mods, "gobernador_generico.py"))
