@@ -52,8 +52,17 @@ class CapacidadContenedor(unittest.TestCase):
         self.assertFalse(r["apto"])
         self.assertEqual(r["falta"], ["python3", "opencode"])
 
-    def test_menos_de_6_gb_no_cabe_tsc(self):
-        self.assertFalse(C.capacidad_contenedor(aparato(ram_total_mb=4096))["apto"])
+    def test_menos_de_6_gb_cabe_ligeros(self):
+        # 4 GB: apto con agentes ligeros (1 por cada 1.2 GB, máx. 2)
+        r = C.capacidad_contenedor(aparato(ram_total_mb=4096))
+        self.assertTrue(r["apto"])
+        self.assertEqual(r["agentes"], 2)
+        self.assertIn("ligero", r["motivo"])
+
+    def test_1gb_no_es_apto_para_ligeros(self):
+        # 1 GB: no apto ni para ligeros
+        r = C.capacidad_contenedor(aparato(ram_total_mb=1000))
+        self.assertFalse(r["apto"])
 
     def test_android_con_termux_un_agente(self):
         r = C.capacidad_contenedor(aparato(so="android", ram_total_mb=12 * 1024))

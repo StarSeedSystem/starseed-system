@@ -14,6 +14,7 @@ SILENCIO_MIN_S = 900
 GRACIA_DESCONECTAR_S = 120
 #: Medido en la Mac el 2026-10-11: tsc con pico de 3,7 GB, node_modules 1,4 GB, .git 0,25 GB, worktree ~75 MB.
 RAM_MIN_MB = 6 * 1024
+RAM_LIGERO_MB = 1024
 DISCO_BASE_GB = 5.0
 DISCO_POR_AGENTE_GB = 0.1
 TOPE_AGENTES = 4
@@ -59,7 +60,12 @@ def capacidad_contenedor(cap: Dict[str, Any]) -> Dict[str, Any]:
         return _no("Faltan herramientas: %s." % ", ".join(falta), falta)
     ram_mb = _num(cap.get("ram_total_mb"))
     if ram_mb < RAM_MIN_MB:
-        return _no("Con menos de 6 GB de RAM no cabe la comprobación de tipos (pico medido 3,7 GB).")
+        if ram_mb < RAM_LIGERO_MB:
+            return _no("Muy poca RAM para agentes ligeros: %d MB (necesita al menos 1 GB)." % ram_mb)
+        # Lógica ligera: 1 agente por cada 1.2 GB libres, máximo 2
+        n = min(2, int(ram_mb / 1228))  # 1.2 GB = 1228.8 MB
+        motivo = "%d agente(s) ligero(s) por memoria limitada (%d MB)." % (n, ram_mb)
+        return {"apto": True, "agentes": n, "motivo": motivo, "falta": []}
     n = min(TOPE_AGENTES, int((ram_mb / 1024 - 2) // 2), int(_num(cap.get("nucleos"), 1)) or 1)
     motivo = "%d agente(s) por la memoria y los núcleos." % n
     if so == "android":
