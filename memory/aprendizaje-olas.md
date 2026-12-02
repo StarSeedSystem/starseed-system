@@ -8087,3 +8087,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `GEN1201W` — otra cosa: intento 1
 - `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+
+## 2026-12-02 15:08 · mg-oracle-1202-0740
+
+**Lo que se pidió.** Génesis del símbolo
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (AGY1201C-d1, IMG-agentes-supervisor-assets-parte-4-orden-d1b, IMG-agentes-artista-3d-notas-de-direccion-si-d1b, IMG-agentes-guionista-version-experimental-a-d1, IMG-agentes-artista-3d-parte-1-estandares-de-d1b, IMG-agentes-artista-3d-parte-4-guion-bpy-eje-d1b). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `AGY1201C-d1` — no escribió nada
+- `IMG-agentes-supervisor-assets-parte-4-orden-d1b` — no escribió nada
+- `IMG-agentes-artista-3d-notas-de-direccion-si-d1b` — no escribió nada
+- `IMG-agentes-guionista-version-experimental-a-d1` — no escribió nada
+- `IMG-agentes-artista-3d-parte-1-estandares-de-d1b` — no escribió nada
+- `IMG-agentes-artista-3d-parte-4-guion-bpy-eje-d1b` — no escribió nada
