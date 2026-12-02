@@ -1,0 +1,118 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "DIR1201L",
+   "ola": "direccion-1201s",
+   "prioridad": 98,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Capacidad máxima: cuando falta trabajo listo, el director de capacidad lo crea (en paralelo) y desatasca cadenas",
+   "archivos": [
+    "scripts/puente/buscar_capacidad.py",
+    "scripts/puente/test_capacidad_trabajo_1201.py"
+   ],
+   "depende": [],
+   "prompt": "01-12, Maggasukha: «no puede ser que haya solo 2 agentes si hay tantos medios, modelos y proveedores». Medido a las 18:40: Mac 3 de 2 (memoria), nube 0 jobs porque «no hay tareas que la nube pueda coger», tanda de la Mac 268 tareas pero solo 2 listas; 26 esperan a otra; 51 pendientes en total. El límite real es el TRABAJO LISTO, no los medios. En buscar_capacidad.py añade un paso `trabajo` (puro + aplicación) que, si las tareas listas < huecos libres sumados de todos los medios (Mac, nube, Cloudroom, Maggabox): 1) detecta cadenas atascadas (dependencia que acabó sin_cambios/rechazada o sustituida sin sucesora viva) y las reabre o reescribe por el canal existente (aprobador_automatico._corregir), 2) pide al planificador (motores_director con Antigravity en modo plan) N encargos NUEVOS e INDEPENDIENTES (archivos distintos, sin `depende`) a partir de starseed_memory_root/planes/*.md, starseed_memory_root/pruebas/plan-pruebas-1201.md y las peticiones abiertas de Maggasukha, y los escribe en una cola nueva cola-capacidad-<fecha>.json (máx. 8 por pasada, sin duplicar ids ni títulos), 3) lo cuenta en su línea («creé N encargos porque había H huecos y L listas»). Pruebas puras. REGLAS: las pruebas NUNCA tocan red, GitHub, Telegram, Supabase, room-cli, agy ni credenciales reales (simula); no compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados."
+  },
+  {
+   "id": "MAT1201C",
+   "ola": "MAT1201",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "titulo": "Investigación web con citas literales verificadas para los talleres de diseño (#3 · 05 Referencias, #14 · 01 Auditoría)",
+   "archivos": [
+    "scripts/puente/investigacion_web.py",
+    "scripts/puente/test_investigacion_web.py",
+    "scripts/puente/director_audiovisual.py",
+    "scripts/puente/test_director_audiovisual.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…investigaciones, informes y noticias públicas actualizadas con referencias literales…»",
+   "prompt": "Lee architecture/material-produccion-1201.md (MAT1201C) y director_audiovisual.py (PLAN_PAZ1201, PLAN_IDA1201, WEB_DISPONIBLE, web_espera). El INV de las etapas en plan['web'] espera como mucho hasta plan['web_hasta'] (~24 h desde el 01-12 18:04 CST): entrega antes. Investigación con Hermes y búsqueda web (flota gratuita), cita literal ≤ 25 palabras con medio, fecha, URL y fecha de consulta, verificación en el A1 (200 + la cita aparece en la página) → verificada / por verificar; salida en el JSON estándar del paso; WEB_DISPONIBLE = True y el director usa este camino para esos INV. Pruebas sin red; no rompas los ids ni las salidas de PRD1201."
+  },
+  {
+   "id": "AGY1201A",
+   "ola": "AGY1201",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "titulo": "Antigravity (Gemini 4) y Codex (con crédito) como proveedores de texto de toda la flota de análisis, con la ruta que pone el director",
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py",
+    "scripts/enjambre/analista.py",
+    "scripts/enjambre/test_analista.py",
+    "scripts/enjambre/test_llamar_llm_motores.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 18:46 · Maggasukha: «asegura que el proveedor Antigravity y los modelos de Gemini de Google estén siendo utilizados en la dirección y producción principal del canal de diseño en todos los medios…» · 18:50 «y también de Codex de ChatGPT si es que tiene crédito disponible»",
+   "prompt": "Lee architecture/motores-diseno-1201.md entero (§1 diagnóstico, §2 lo hecho en director_audiovisual.py: ruta_paso, trabajo_agy, trabajo_codex; §3 AGY1201A). Añade los proveedores de texto antigravity y codex a llamar_llm reutilizando escritor_agy, antigravity_flota y cupo_codex (no dupliques lógica), mételos en flota_desde/flota_libre y en _CAPAZ, y haz que flota_libre respete t['ruta'] y evite en CRI/CRI2 la familia de la autora. Claude por Antigravity no entra. Pruebas sin red ni binarios reales; no rompas las pruebas existentes de analista ni del enjambre."
+  },
+  {
+   "ola": "PRO1130",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-11-30 17:40 · Maggasukha (chat de producción): «categorización ordenada y visual de cada proyecto con folders y archivos en Drive y en la Maggabox como capa personal; las síntesis deben explicar cada proyecto: estado, lo que sigue, opciones y pasos con objetivos»",
+   "revisor_quitadas": [
+    "PRO1130A"
+   ],
+   "titulo": "Biblioteca de StarSeed OS: capa personal «Producción StarSeed» local-first desde la neurona del dueño (parte 1 de 3)",
+   "archivos": [
+    "src/app/library"
+   ],
+   "depende": [],
+   "segundos": 17,
+   "t": "2026-12-01 11:29:27",
+   "rama": "ola/PRO1130E-d1",
+   "sha": null,
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "medio": "nube",
+   "t_reasignada": 1796172987.74059,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-01 18:53:27",
+   "id": "PRO1130E-d1c",
+   "prompt": "Lee AGENTS.md y architecture/produccion-starseed-1130.md entero; respeta canal-diseno-1130.md y higgsfield-cuenta-produccion-1129.md. Lo provisional de la dirección está en el A1 en ~/.starseed/canal/ (fichas.py, fichas_datos.py, md_html.py, publicar_fichas.py, mapa.py, estructura.json, expedientes.json): pórtalo, no lo reinventes. Pruebas SIN red (Drive, Maggabox y Telegram falsos). §3 PRO1130E. Estudia primero /library, /malla e /instalar. Índice servido por la neurona (capa.json + resumen de casos sin datos privados); si no responde, solo enlaces de Drive. Nada a Supabase. Rótulo «en desarrollo» donde falte. Verificado en localhost.\n\n## PARTE 1 DE 3 (la dirección dividió PRO1130E: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/app/library. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\ndirector: escalada agotada tras 10 intentos (libre×8, agy×2): requiere una persona\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "PRD1201-08-09-FIN2",
+   "ola": "PRD1201 · Dirección audiovisual",
+   "titulo": "#08 · 09 Publicación y difusión · Versión final · estratega-difusion",
+   "tipo": "analisis",
+   "modo": "libre",
+   "capacidad": "alta",
+   "agente": "estratega-difusion",
+   "fuente": "agentes",
+   "rol": "diseno",
+   "contexto": "prd1201:08:09:fin2",
+   "ambito": "produccion",
+   "sesion": "2026-12-01",
+   "privado": false,
+   "archivos": [],
+   "salida": "starseed_memory_root/imaginacion/agentes/prd1201-08-09-fin2.json",
+   "formato_salida": "starseed-imaginacion-agentes/1",
+   "depende": [],
+   "prioridad": 96,
+   "tope_analisis": 8,
+   "prompt": "Formas parte del equipo de DIRECCIÓN AUDIOVISUAL de MetaGenesis (Sociedad StarSeed). Escribes en español, como un\nprofesional de primer nivel. Principios del canal: una revolución de diseño, no de conflicto (Buckminster Fuller); periodismo\nde soluciones; nada de «pornografía del desastre»; futuros alcanzables, cálidos y regenerativos. Matriz visual: Fase Semilla\n(Arts & Crafts, madera, verde salvia, luz 2700–3000 K), Fruto y Cosecha (Solarpunk, Art Nouveau, hora dorada, esmeralda),\nMente Digital (data art bioluminiscente, glassmorphism, cian y violeta). Marca Trinity Liquid Crystal: zenith #007FFF,\nhorizonte #10B981, lógica #FFBF00, noche #0A0F1D; el símbolo se usa con criterio de dirección, SIN «regla estricta del\nsímbolo». Reglas: lo que no existe aún se rotula «en desarrollo» o «visualización»; cifras con fuente y fecha; el nombre\ncivil del fundador nunca aparece (se le llama Maggasukha); la intro canónica «Génesis del símbolo» (29,6 s) abre las piezas\nde 60 s o más; Blender local primero (texturas y HDRI de Poly Haven); Higgsfield solo como propuesta con créditos estimados\n(cuenta @maggasukha, la aprueba él); HyperFrames para interfaces y portales; FFmpeg para color y sonido. Referencias: solo\nURLs https reales que conozcas con seguridad; si dudas, nombra la obra sin URL. No inventes datos.\n\nPROYECTO #08 · Redes · shorts, reels y carruseles · ETAPA «09 Publicación y difusión» · PASO: Versión final · tu rol: estratega de difusión y comunidades en redes sociales.\nENFOQUE DEL PROYECTO: Son las piezas cortas I3–I9 y su calendario: cada etapa cubre todas las piezas, priorizando las que derivan de obras ya montadas (#2, #3) y del Manifiesto.\nENTREGABLE DE ESTA ETAPA: PAQUETE DE DIFUSIÓN MULTIFORMATO: por red (YouTube largo y Shorts, Instagram Reels y carrusel, TikTok, hilos en X, Bluesky y Mastodon, LinkedIn, Facebook, Telegram, PeerTube): pieza, formato y duración, gancho de 1–3 s, guion o texto completo, copy, etiquetas y llamada a la acción; mensajes inspiradores por público (personas, desarrolladores, aportadores, comunidades, organizaciones, educadores, artistas, activistas) que muestren con empatía para qué sirve StarSeed OS y cómo formar parte; calendario de 4 semanas y métricas. Nada se publica sin la palabra de Maggasukha.\nHERRAMIENTAS DE METAGENESIS Y DE LA LIBRERÍA DE STARSEED OS PARA ESTA ETAPA: embedded-captions y talking-head-recut (subtítulos y cápsulas), motion-graphics, slideshow (carruseles), music-to-video, vidIQ (ganchos, títulos, miniaturas), Postiz (programar, solo con la palabra de Maggasukha)\n\n## Contexto StarSeed (identidad, sistema de diseño, OS y públicos)\n## La filosofía como firma\n\nEl diseño es la expresión visible de la Ontocracia Ciberdélica Transhumanista Comunista (Documento Maestro §2). Traduce cada término así:\n\n- **Ontocracia:** da visibilidad a la profundidad y a la credibilidad, no a la popularidad ni a la viralidad. Ordena por relevancia verificada, nunca por ruido.\n- **Ciberdelia:** la tecnología como enteógeno digital. Muestra los datos como paisajes vivos y diseña para desincentivar el ego.\n- **Transhumanismo:** la IA es exocórtex, una prótesis cognitiva. Astraura acompaña desde el Zenith y guía en el momento justo.\n- **Comunismo:** sin muros de pago. La Tienda es una biblioteca gratuita y los temas, fondos y variaciones se comparten como procomún.\n\n## Principios\n\n1. **Organismo vivo, no máquina.** La interfaz respira, evoluciona y pulsa en sincronía con quien la usa. Evita la rigidez industrial, el minimalismo estéril y los bordes duros (Manual de Estética §1).\n2. **Lo funcional es bello; lo orgánico es intuitivo** (Manual de Estética §1).\n3. **Cristal líquido como material central:** refracción, cáusticas y reacción física al tacto, al cursor y a la mirada; el canto se define con luz, no con un borde sólido (Manual de Estética §5; DESIGN.md §4).\n4. **Paradigma perimetral:** el centro es sagrado y vacío; los controles viven fuera y salen de los bordes al invocarlos (DESIGN.md §5).\n5. **Interfaz Trinidad:** el color es funcional; cada eje es un portal con su color (Stitch §3; Interfaz Trinidad §1).\n6. **Geometría sagrada y proporción áurea:** Flor de la Vida, espiral de Fibonacci y escala por φ = 1.618 (Manual de Estética §7). El ADN del ecosistema une Solarpunk, Art Nouveau, cristal líquido y geometría sagrada.\n7. **Soberanía atencional:** un Foco Consciente por vista; el elemento activo brilla y el resto \n\n## Versión recomendada\n### Paquete de difusión I3–I9 · Parte 1: sistema editorial, formatos y fichas de producción\n# Paquete de difusión I3–I9 · Versión recomendada\n\n**Estado:** propuesta editorial lista para producir. I3–I5 en desarrollo; I6–I9 pendientes de cierre. **Nada se publica sin la palabra de Maggasukha.** Postiz solo se usa tras esa aprobación.\n\n## 1. Principios de publicación\n\n- Una idea por pieza; el corto abre una puerta concreta: obra #2, obra #3, Manifiesto, Biblioteca o nodo.\n- **Gancho de 1–3 s:** promesa verificable, no clickbait. Subtítulos incrustados y legibles sin audio.\n- Maestro 2160×2160; reencuadres 9:16, 4:5 y 1:1. Audio −14 LUFS, pico ≤ −1 dBTP.\n- Toda función no disponible se rotula **«en desarrollo»** o **«visualización»**. Cifras con fuente y fecha.\n- CTA honesto: «Conoce la obra», «Lee el Manifiesto», «Entra en la Biblioteca», «Únete al nodo».\n- **Accesibilidad:** contraste mínimo 4.5:1 en texto sobre imagen; subtítulos incrustados; texto alternativo en todas las publicaciones; descripción de la imagen en carruseles; sin depender del color para transmitir estado; tipografía mínima 32 px en 9:16 y 28 px en 4:5.\n- **Sonido:** guion de sonido por pieza (voz serena, sin épica grandilocuente; música de fondo bajo la voz; sin autotune). La música no se usa como copyrighted asset: solo librerías libres o música original generada en Blender/FFmpeg.\n- **Recursos gráficos:** madera y verde salvia (Semilla), hora dorada y esmeralda (Cosecha), data art bioluminiscente, cian y violeta (Mente Digital); caústicas de cristal líquido; geometría sagrada y proporción áurea; HDRI y texturas de Poly Haven (Blender local primero). El símbolo Trinity se usa con criterio de dirección, no como sello automático.\n\n## 2. Fichas por pieza\n\n### I3 · Umbral\n**Formatos:** YouTube largo 16:9 (60 s) · Shorts/Reels/TikTok 9:16 (54 s) · Facebook 4:5 (54 s) · PeerTube 16:9 (60 s) · Telegram 1:1 (54 s) · X/Bluesky/Mastodon: video 16:9 (54 s) + texto.\n**Gancho (0–3 s):** «Tu escritorio puede respirar.»\n**Guion:**\n1. (0–3 s) Madera, verde salvia, luz 2700–3000 K. Texto: «Un escritorio que respira».\n2. (3–12 s) «StarSeed OS nace como un organismo vivo, no como una máquina rígida.»\n3. (12–24 s) «Astraura te acompaña desde el Zenith; la interfaz se organiza alrededor de tu foco.»\n4. (24–36 s) «La red sigue funcionando sin internet. Estado: en desarrollo.»\n5. (36–46 s) «Biblioteca libre, sin muros de pago. Estado: en desarrollo.»\n6. (46–54 s) «Conoce la obra #2. Lee el Manifiesto.»\n**Copy:** «Un escritorio soberano, con IA local y una biblioteca libre. StarSeed OS está en desarrollo voluntario. Conoce la obra #2 y el Manifiesto.»\n**Etiquetas:** #StarSeedOS #SoftwareLibre #InteligenciaArtificial #TecnologíaSoberana\n**CTA:** «Lee el Manifiesto y sigue el desarrollo.»\n**Público:** personas, desarrolladores, artistas.\n\n### I4 · Cosecha\n**Formatos:** YouTube largo 16:9 (60 s) · Shorts/Reels/TikTok 9:16 (54 s) · Facebook 4:5 (54 s) · PeerTube 16:9 (60 s) · Telegram 1:1 (54 s) · X/Bluesky/Mastodon: video 16:9 (54 s) + texto.\n**Gancho:** «¿Qué crece cuando la tecnología deja de competir?»\n**Guion:**\n1. (0–3 s) Hora dorada, esmeralda, curva Art Nouveau. «Una revolución de diseño, no de conflicto.»\n2. (3–14 s) «El procomún: recursos compartidos —temas, fondos, variaciones— que cualquiera puede usar y mejorar.»\n3. (14–26 s) «El Centro de Creación Trinity: lienzo universal para artistas. En desarrollo.»\n4. (26–38 s) «Comunismo digital: la Tienda es una biblioteca gratuita. En desarrollo.»\n5. (38–48 s) «Gobernanza ontocrática: relevancia verificada, no ruido.»\n6. (48–54 s) «Conoce la obra #3. Únete al nodo.»\n**Copy:** «Futuros alcanzables, cálidos y regenerativos. Así imaginamos el procomún digital. StarSeed OS, en desarrollo.»\n**Etiquetas:** #Procomún #Solarpunk #ArteDigital #Cooperativas\n**CTA:** «Conoce la obra #3 y comparte qué te falta.»\n**Público:** artistas, comunidades, aportadores.\n\n### I5 · Mente digital\n**Formatos:** YouTube largo 16:9 (60 s) · Shorts/Reels/TikTok 9:16 (54 s) · Facebook 4:5 (54 s) · PeerTube 16:9 (60 s) · Telegram 1:1 (54 s) · X/Bluesky/Mastodon: video 16:9 (54 s) + texto.\n**Gancho:** «La IA como exocórtex, no como oráculo.»\n**Guion:**\n1. (0–3 s) Data art bioluminiscente, cian y violeta. «Astraura guía en el momento justo.»\n2. (3–14 s) «Malla P2P y agentes en Rust/TypeScript. En desarrollo.»\n3. (14–26 s) «Apps para la Biblioteca. En desarrollo.»\n4. (26–38 s) «Soberanía atencional: un Foco Consciente por vista.»\n5. (38–48 s) «El centro es sagrado y vacío; los controles viven fuera.»\n6. (48–54 s) «Conoce la obra #3. Entra en la Biblioteca.»\n**Copy:** «La IA como prótesis cognitiva, con soberanía atencional y control periférico. StarSeed OS está en desarrollo.»\n**Etiquetas:** #IA #SoftwareLibre #Rust #TypeScript #UX\n**CTA:** «Entra en la Biblioteca y sigue el desarrollo.»\n**Público:** desarrolladores, investigadores, personas.\n\n### I6 · Carrusel «7 preguntas»\n**Formatos:** Instagram 4:5 (9 láminas) · Facebook 4:5 (9 láminas) · Telegram 1:1 (9 láminas) · LinkedIn 1:1 (9 láminas) · X/Bluesky/Mastodon: PDF de 9 páginas + imagen de portada.\n**Gancho (portada):** «7 preguntas para entender StarSeed OS.» *(Portada explicativa; el gancho de publicación es «Lo que StarSeed OS promete — y lo que aún no existe».)*\n**Láminas:**\n1. Portada: «¿Qué es StarSeed OS? 7 preguntas.»\n2. «¿Qué es? Un escritorio soberano de IA local. En desarrollo.»\n3. «¿Qué ofrece? Biblioteca libre, sin muros de pago.»\n4. «¿Cómo se organiza? Foco Consciente; controles en el borde.»\n5. «¿Qué es Astraura? Una guía que aparece en el momento justo.»\n6. «¿Cómo se conecta? Malla P2P; funciona sin internet. En desarrollo.»\n7. «¿Quién decide? Gobernanza ontocrática: relevancia verificada.»\n8. «¿Cómo participar? Código abierto, apps, arte, nodo.»\n9. «Lee el Manifiesto. Comparte qué te falta.»\n**Copy:** «9 láminas para entender StarSeed OS sin jerga. Todo lo que aún no existe está marcado como «en desarrollo». Guarda el carrusel y lee el Manifiesto.»\n**Etiquetas:** #StarSeedOS #SoftwareLibre #TecnologíaSoberana\n**CTA:** «Guarda y comparte.»\n**Público:** personas, educadores, comunidades.\n\n### I7 · Hilo «Red viva sin internet»\n**Formatos:** X (6 mensajes + imagen) · Bluesky (6 mensajes + imagen) · Mastodon (6 mensajes + imagen) · Telegram (6 mensajes + imagen) · Facebook (publicación larga + imagen) · LinkedIn (6 bloques + imagen).\n**Gancho (mensaje 1):** «¿Y si tu red siguiera viva sin internet?»\n**Texto:**\n1. «StarSeed OS propone una malla P2\n[…]\n\n## Segunda crítica\n### Rúbrica de dirección y 3 propuestas para elevar el paquete I3–I9\n## Rúbrica de crítica de dirección (1–10)\n\n- **Coherencia con la idea fuerza y el objetivo:** 7/10. Se cumple «una idea por pieza», pero el calendario de 4 semanas, las métricas y los mensajes por público exigidos en el entregable están ausentes o truncados en la Parte 2.\n- **Impacto emocional y gancho:** 6/10. Ganchos como «Tu escritorio puede respirar» son poéticos pero pasivos. Faltan verbos de acción que anclen la ciberdelia a una sensación física inmediata.\n- **Claridad para quien llega por primera vez:** 8/10. El carrusel I6 es excelente pedagógicamente. Los guiones de video asumen familiaridad previa con términos como «Zenith» o «Foco Consciente» sin contexto visual suficiente.\n- **Fidelidad a la Matriz y a la marca:** 7/10. Se citan las fases (Semilla, Cosecha, Mente Digital) y los colores, pero falta la instrucción explícita de la intro canónica «Génesis del símbolo» (29,6 s) para las versiones de YouTube largo y PeerTube de 60 s. El símbolo Trinity se menciona, pero no se dirige su aparición.\n- **Honestidad («en desarrollo», cifras con fuente):** 10/10. Impecable. Todo lo no terminado está rotulado. No hay cifras inventadas.\n- **Viabilidad con Blender local y herramientas MetaGenesis:** 8/10. Poly Haven y FFmpeg están bien integrados. Higgsfield se menciona en las reglas pero no se propone formalmente con créditos estimados para ninguna pieza, lo cual deja un vacío si se requiere IA generativa de video.\n- **Nivel profesional:** 6/10. La Parte 2 está cortada. Entregar un paquete de difusión truncado invalida la ejecución. Además, faltan los mensajes inspiradores segmentados por los 8 públicos solicitados.\n\n---\n\n## Observaciones críticas (qué baja el nivel y cómo subirlo)\n\n**1. Omisión de la intro canónica en piezas de 60 s**\nLa regla exige: «la intro canónica 'Génesis del símbolo' (29,6 s) abre las piezas de 60 s o más». Las fichas I3, I4 e I5 tienen versiones de YouTube largo y PeerTube de exactamente 60 s, pero el guion arranca directamente con el gancho de la pieza. \n*Subirlo:* Reestructurar las versiones de 60 s. Segundos 0–29,6: Intro canónica «Génesis del símbolo». Segundos 29,6–60: Guion condensado de la pieza. Ajustar el máster de audio para que la transición musical de la intro al cuerpo sea orgánica mediante FFmpeg.\n\n**2. Ganchos de 1–3 s contemplativos en lugar de viscerales**\nEn I5, el gancho «La IA como exocórtex, no como oráculo» es un concepto intelectual, no una experiencia audiovisual de 3 segundos. La Ontocracia Ciberdélica debe sentirse, no solo leerse.\n*Subi\n\n## TU TAREA\nESCRIBE LA VERSIÓN FINAL aplicando la segunda crítica, completa (hasta 4 partes si es larga) y una propuesta final «Notas de dirección» con los cambios y lo que decide Maggasukha.",
+   "estimado": {
+    "llamadas": 2
+   },
+   "creada": "2026-12-01T18:16:23"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-direccion-audiovisual.json": [
+   "PRO1130E-d1c",
+   "DIR1201L",
+   "MAT1201C",
+   "AGY1201A",
+   "PRD1201-08-09-FIN2"
+  ]
+ }
+}
