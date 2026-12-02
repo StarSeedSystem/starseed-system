@@ -451,6 +451,12 @@ class ProximosPasos1201c(unittest.TestCase):
             self.assertFalse(D.motor_libre("hermes:web", {"hermes": D.HERMES_MAX}))
             self.assertTrue(D.motor_libre("hermes:web", {}))
 
+    def test_la_web_ya_esta_disponible_y_el_inv_web_no_cae_al_enjambre(self):
+        self.assertTrue(D.WEB_DISPONIBLE)
+        self.assertEqual(D.ruta_paso(dict(D.PLAN_PAZ1202, web_hasta=10 ** 12), 3, "05 Referencias", "INV"), ["hermes:web"])
+        p = D.prompt(D.PLAN_IDA1201, 14, "Identidad", "01 Auditoría y referencias de identidad", "INV", "", {})
+        self.assertNotIn("SIN BÚSQUEDA WEB EN ESTE PASO", p)
+
     def test_verificacion_de_citas(self):
         texto = ('- «El nuevo plan incluye 46 actuaciones y más de 3,5 millones de euros» — Ajuntament, 2026 '
                  'https://ejemplo.org/plan\n- Dato inventado «esta frase no existe en ninguna parte del mundo real» '

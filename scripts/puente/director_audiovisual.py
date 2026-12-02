@@ -52,6 +52,8 @@ from bocetos_storyboard import (
     usar_higgsfield,
 )
 
+import investigacion_web as IW
+
 CASA = os.environ.get("STARSEED_DIRECTOR_AV") or os.path.expanduser("~/.starseed/produccion/director-av")
 ESTADO = os.path.join(CASA, "estado.json")
 CANAL = os.path.expanduser("~/.starseed/herramientas/a1-guiones/canal")
@@ -152,9 +154,10 @@ SIGUIENTES = "Próximos pasos"
 PLAN_PRD1201 = {"id": "PRD1201", "casos": [3, 4, 5, 6, 7, 8, 9, 10, 11, 13], "etapas": [0, 1, 2, 3, 9], "siguientes": True,
                 "texto": "Desarrollo 00–03 de #3–#11 y #13 (chat de diseño, 01-12 00:06, 00:16 y 01:15), difusión y próximos pasos",
                 "creado": "2026-12-01"}
-#: ¿Hay ya un paso de investigación web con citas literales verificadas (MAT1201C)? Hasta entonces, el INV de las etapas
-#: que un plan marca en «web» espera hasta «web_hasta» y después sigue sin web, con cada referencia «por verificar».
-WEB_DISPONIBLE = False
+#: MAT1201C: ya hay investigación web con citas literales verificadas (`investigacion_web`), así que el INV de las etapas
+#: que un plan marca en «web» va por Hermes con búsqueda y verificación en el A1, sin esperar a «web_hasta» ni caer al
+#: enjambre sin web. Cada URL y su cita quedan «verificada» o «por verificar».
+WEB_DISPONIBLE = True
 WEB_ESPERA_S = 24 * 3600
 #: PAZ1201 (01-12 17:52): Maggasukha aprueba 00–03 de #3 y sus recomendaciones → v3 de 00–03, material y referencias (05),
 #: assets (06) y bocetos de Blender (04). 07 Higgsfield solo se prepara como próximo paso, tras su aprobación de 04–06.
@@ -939,7 +942,10 @@ def ruta_paso(plan, n, etapa, paso, autor="", notas=None):
             return ["agy:" + AGY_CRITICA, "enjambre"]
         return ["agy:" + AGY_CRITICA, cx, "enjambre"]
     if paso == "INV" and e2 in (plan.get("web") or []):
-        # La investigación con citas literales necesita la web de verdad: Hermes busca; si no, se espera hasta web_hasta.
+        # La investigación con citas literales necesita la web de verdad: Hermes busca y el A1 verifica. Con
+        # WEB_DISPONIBLE no se cae al enjambre sin web; sin él se espera a web_hasta y luego se reintenta con la flota.
+        if WEB_DISPONIBLE:
+            return ["hermes:web"]
         return ["hermes:web"] + (["agy:" + AGY_INVESTIGA, "enjambre"] if not web_espera(plan, etapa, paso) else [])
     if paso == "INV":
         return ["agy:" + AGY_INVESTIGA, cx, "enjambre"]
@@ -1138,86 +1144,17 @@ def trabajo_agy(ruta):
     return 0 if not error else 1
 
 
-def _normal(s):
-    return re.sub(r"\s+", " ", re.sub(r"[«»“”\"'‘’]", "", str(s or ""))).strip().lower()
-
-
 def verificar_citas(texto, bajar=None, tope=20):
-    """[(url, estado, citas_halladas)] y un resumen: cada URL https del texto se descarga y cada cita entre comillas que
-    tenga al lado (misma línea o la anterior) se busca en la página. `bajar(url) -> (código, texto)`."""
-    import html as H
-    import urllib.request
-
-    def _bajar(url):
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (StarSeed MetaGenesis verificador)"})
-        with urllib.request.urlopen(req, timeout=15) as r:
-            return r.status, r.read(1_500_000).decode("utf-8", "replace")
-    bajar = bajar or _bajar
-    lineas = str(texto or "").splitlines()
-    filas = []
-    vistos = set()
-    for i, linea in enumerate(lineas):
-        for url in re.findall(r"https://[^\s)\]>»\"']+", linea):
-            url = url.rstrip(".,;")
-            if url in vistos or len(vistos) >= tope:
-                continue
-            vistos.add(url)
-            cerca = " ".join(lineas[max(0, i - 1):i + 1])
-            citas = [c for c in re.findall(r"[«“\"]([^«»“”\"]{25,220})[»”\"]", cerca)]
-            try:
-                codigo, pagina = bajar(url)
-                pagina = _normal(H.unescape(re.sub(r"<[^>]+>", " ", pagina)))
-                halladas = sum(1 for c in citas if _normal(c) and _normal(c) in pagina)
-                estado = "verificada" if (codigo == 200 and (halladas or not citas)) else ("url viva, cita por verificar" if codigo == 200 else "por verificar (%s)" % codigo)
-            except Exception as e:  # noqa: BLE001
-                halladas, estado = 0, "por verificar (%s)" % type(e).__name__
-            filas.append((url, estado, halladas, len(citas)))
-    ok = sum(1 for f in filas if f[1] == "verificada")
-    return filas, "%d de %d fuentes verificadas (URL viva y cita literal hallada en la página)" % (ok, len(filas))
+    """[(url, estado, citas_halladas, citas)] y un resumen (delegado a `investigacion_web`)."""
+    return IW.verificar_citas(texto, bajar=bajar, tope=tope)
 
 
 def trabajo_hermes(ruta, trabajo):
     """Hermes (flota gratuita con búsqueda web) para la investigación con citas literales; después se verifican las URL y las
-    citas desde la Mac y se añade la tabla de verificación como última propuesta."""
-    import tempfile
-    t0, error, propuestas, texto = time.time(), None, [], ""
-    prompt = trabajo["prompt"].replace(CIERRE_JSON, "").rstrip() + "\n\n" + INSTRUCCION_WEB + "\n\n" + CIERRE_JSON
-    with tempfile.TemporaryDirectory(prefix="hermes-dav-") as vacia:
-        try:
-            r = subprocess.run([HERMES_BIN, "-z", prompt], cwd=vacia, capture_output=True, text=True,
-                               timeout=AGY_TIMEOUT_S + 600, stdin=subprocess.DEVNULL)
-            texto = (r.stdout or "").strip()
-            if not texto:
-                error = "Hermes no devolvió texto (código %d)" % r.returncode
-        except subprocess.TimeoutExpired:
-            error = "tiempo agotado"
-        except Exception as e:  # noqa: BLE001
-            error = "%s: %s" % (type(e).__name__, e)
-    if texto:
-        with open(ruta[:-5] + ".respuesta.txt", "w", encoding="utf-8") as f:
-            f.write(texto)
-    if not error:
-        propuestas = propuestas_de_texto(texto)
-        if not propuestas:
-            error = "sin el JSON de propuestas"
-    if not error:
-        filas, resumen = verificar_citas("\n".join(p["cuerpo"] for p in propuestas))
-        tabla = "\n".join("| %s | %s | %d/%d |" % (u, e, h, c) for u, e, h, c in filas)
-        propuestas.append({"titulo": "Verificación de fuentes y citas (MetaGenesis)",
-                           "cuerpo": ("%s.\n\n| URL | Estado | Citas halladas |\n|---|---|---|\n%s" % (resumen, tabla))[:8000]})
-        doc = {"formato": "starseed-imaginacion-agentes", "version": 1, "fuente": "agentes", "agente": trabajo.get("agente"),
-               "tarea": trabajo["tid"], "contexto": trabajo.get("contexto") or "", "modo": "libre",
-               "generado": time.strftime("%Y-%m-%dT%H:%M:%S"), "modelo": "hermes/web", "motor": "hermes",
-               "verificacion": resumen, "propuestas": propuestas}
-        destino = os.path.join(REPO, trabajo["salida"])
-        os.makedirs(os.path.dirname(destino), exist_ok=True)
-        escribir(destino, doc)
-    trabajo.update({"estado": "fallo" if error else "informe", "error": error, "segundos": int(time.time() - t0),
-                    "propuestas": len(propuestas)})
-    trabajo.pop("prompt", None)
-    escribir(ruta, trabajo)
-    log("hermes", trabajo["tid"], trabajo["estado"], error or "%d propuesta(s)" % len(propuestas), "%ds" % trabajo["segundos"])
-    return 0 if not error else 1
+    citas desde el A1 y se añade la tabla de verificación como última propuesta (MAT1201C)."""
+    return IW.trabajo(ruta, trabajo, repo=REPO, run=subprocess.run, verificar=verificar_citas, hermes_bin=HERMES_BIN,
+                      instruccion=INSTRUCCION_WEB, cierre=CIERRE_JSON, log=log, escribir=escribir, leer=leer,
+                      timeout=AGY_TIMEOUT_S + 600)
 
 
 def trabajo_codex(ruta, trabajo):
