@@ -32,6 +32,8 @@ export interface SubcanalArchivos {
   canal: CanalArchivos;
   /** Capacidad medida (kbps) para el peso del reparto; null = sin medir. */
   capacidadKbps?: number | null;
+  /** ms de ida y vuelta medidos; null = sin medir. */
+  latenciaMs?: number | null;
 }
 
 export interface CanalMultitrayecto extends CanalArchivos {
@@ -118,6 +120,22 @@ export function crearCanalMultitrayecto(subcanales: SubcanalArchivos[], opts: { 
       menor = Math.min(menor, typeof t === "number" && Number.isFinite(t) && t > 0 ? t : TAM_TROZO_POR_DEFECTO);
     }
     return Number.isFinite(menor) ? menor : TAM_TROZO_POR_DEFECTO;
+  };
+
+  const actualizarMedida = (id: string, cambios: { capacidadKbps?: number | null; latenciaMs?: number | null }): void => {
+    const e = estados.get(id);
+    if (!e) return;
+    if ("capacidadKbps" in cambios) e.v.capacidadKbps = cambios.capacidadKbps;
+    if ("latenciaMs" in cambios) e.v.latenciaMs = cambios.latenciaMs;
+    const pesos = pesosPorCapacidad(Array.from(estados.values()).map((x) => ({
+      id: x.v.id,
+      capacidadKbps: x.v.capacidadKbps,
+    })));
+    const firma = pesos.map((p) => `${p.id}:${Math.round(Math.log(Math.max(p.peso, 1e-6)) / Math.log(1.1))}`).join("|");
+    if (firma !== firmaSelector) {
+      selector = crearSelectorPonderado(pesos);
+      firmaSelector = firma;
+    }
   };
 
   const canal: CanalMultitrayecto = {

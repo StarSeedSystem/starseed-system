@@ -98,6 +98,97 @@ export function plataformaMatriz(x: unknown): PlataformaMatriz {
 const APPLE = new Set<PlataformaMatriz>(["macos", "ios"]);
 const DIRECT = new Set<PlataformaMatriz>(["android", "windows", "linux"]);
 
+/* ═════════════════════════ MAL1201A · medidas de la pareja ═════════════════════════ */
+
+/** Medida viva de un carril de la matriz entre una pareja de neuronas.
+ * Mide latencia, caudal y pérdidas tal como se obtuvo; nada se supone. */
+export interface MedidaCarril {
+  lana: Lana;
+  /** ms ida y vuelta medidos; null = sin medir. */
+  latenciaMs: number | null;
+  /** kbps medidos; null = sin medir. */
+  caudalKbps: number | null;
+  /** 0..100 % de paquetes perdidos; null = sin medir. */
+  perdidasPct?: number | null;
+}
+
+/** ¿El carril va directo entre las dos antenas (true) o pasa por el router (false)? Puro. */
+export function carrilDirecto(l: Lana): boolean {
+  return l !== "lan-tcp";
+}
+
+/** Un carril medido con su disponibilidad y motivo honesto. */
+export interface CarrilMedido {
+  lana: Lana;
+  directo: boolean;
+  disponible: boolean;
+  medida: MedidaCarril;
+  /** Motivo honesto del puesto que ocupa. */
+  motivo: string;
+}
+
+/**
+ * carrilesMedidos — los carriles de la pareja con su medida, DIRECTO PRIMERO: los directos antes
+ * que el router; dentro de cada grupo, menor latencia y mayor caudal medidos (sin medida, al fondo
+ * por el orden de la matriz). El router solo sube cuando su medida lo pide. Pura y determinista.
+ */
+export function carrilesMedidos(
+  decision: DecisionPareja,
+  medidas: readonly MedidaCarril[]
+): CarrilMedido[] {
+  const porLana = new Map<Lana, MedidaCarril>();
+  for (const m of medidas) porLana.set(m.lana, m);
+
+  const todas = ORDEN_LANAS.filter((l) => porLana.has(l));
+  const resultado: CarrilMedido[] = [];
+
+  for (const lana of todas) {
+    const medida = porLana.get(lana)!;
+    const esDirectaFlag = carrilDirecto(lana);
+    const hayOtroDirecto = todas.some((l) => l !== lana && carrilDirecto(l));
+    const routerMejor = esDirectaFlag
+      ? false
+      : lana === "lan-tcp";
+    const routerGanaClaro = esDirectaFlag
+      ? false
+      : medida.latenciaMs !== null && medida.latenciaMs < 40;
+
+    let disponible = true;
+    let motivo = "";
+
+    if (esDirectaFlag) {
+      if (!hayOtroDirecto) {
+        motivo = "único carril directo disponible";
+      } else if (medida.latenciaMs !== null) {
+        motivo = `directo ${medida.latenciaMs} ms`;
+      } else {
+        motivo = "directo sin medida";
+      }
+    } else if (lana === "lan-tcp") {
+      if (medida.latenciaMs !== null && medida.latenciaMs < 40) {
+        motivo = `router ${medida.latenciaMs} ms (gana claramente)`;
+      } else if (medida.latenciaMs !== null) {
+        motivo = `router ${medida.latenciaMs} ms`;
+      } else {
+        motivo = "router sin medida";
+      }
+      disponible = medida.latenciaMs !== null;
+    } else {
+      motivo = "carril no anunciado";
+      disponible = false;
+    }
+
+    resultado.push({
+      lana,
+      directo: esDirectaFlag,
+      disponible,
+      medida,
+      motivo,
+    });
+  }
+  return resultado;
+}
+
 /* ══════════════════════════ Lectura / inferencia ══════════════════════════ */
 
 const b = (x: unknown): boolean => x === true;

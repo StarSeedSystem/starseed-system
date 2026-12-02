@@ -1,6 +1,6 @@
 /**
  * eleccion-enlace — qué enlace usa el transporte universal y cómo reparte un archivo (2026-10-10).
- * ═══════════════════════════════════════════════════════════════════════════════════════════
+ * ══════════════════════════════════════════════════════════════════════════════════════════
  * Módulo PURO (sin red, sin DOM, sin `node:*`): lo importan el transporte universal, la interfaz
  * y las pruebas. Contrato: `architecture/transporte-universal-sin-internet.md`.
  *
@@ -32,6 +32,7 @@
 
 import { fragmentosPorMtu } from "@/ai/astraura/mesh/camr/planificador";
 import type { ClaseRuta } from "@/lib/network/estadisticas-enlace";
+import type { DecisionPareja, Lana } from "@/lib/malla/matriz-enlaces";
 import { evaluarEnlaces } from "./conectores/planificador-vias";
 
 // (BLE1108A) `ble`: Bluetooth directo entre dos apps nativas (`ble:<id>`, bluetooth-directo-motor.ts).
@@ -72,6 +73,7 @@ export interface AlcanceEnlace {
   difusion?: boolean;
 }
 
+/** Lo que un enlace sabe del otro extremo (para enrutar; nunca para dar permisos). */
 export interface EnlaceDisponible {
   id: string;
   tipo: TipoEnlace;
@@ -233,11 +235,247 @@ export function motivoLocalSend(e: EnlaceDisponible): string {
 
 export interface OpcionesEleccion {
   clase?: "interno" | "privado" | "publico";
-  /** Dónde corre este extremo. Sin declararlo, LocalSend no se usa: no se supone. */
+  /** Dónde corre este extremo (LocalSend solo desde la app nativa o un servidor). */
   medioEmisor?: MedioEmisor;
   /** Cuenta de este aparato, para reconocer «misma cuenta» en LocalSend. */
   miUid?: string;
   puntuar?: (e: EnlaceDisponible) => number;
+}
+
+/* ═════════════════════════ MAL1201A · elector de caminos ═════════════════════════ */
+
+/** Lana de la matriz de enlaces. */
+export type Lana = "awdl" | "wifi-aware" | "wifi-direct" | "ble-l2cap" | "ble-gatt" | "lan-tcp";
+
+/** Funciones que el elector reparte entre carriles en una sesión remota. */
+export type FuncionElectoral = "entrada" | "ordenes" | "video" | "telemetria";
+
+/** Qué requiere cada función: latencia (baja) o caudal (alto). */
+export function requisitoDeFuncion(f: FuncionElectoral): "latencia" | "caudal" {
+  if (f === "entrada" || f === "ordenes") return "latencia";
+  return "caudal";
+}
+
+/** Medida viva de un carril de la matriz entre una pareja de neuronas. */
+export interface MedidaCarril {
+  lana: Lana;
+  /** ms ida y vuelta medidos; null = sin medir. */
+  latenciaMs: number | null;
+  /** kbps medidos; null = sin medir. */
+  caudalKbps: number | null;
+  /** 0..100 % de paquetes perdidos; null = sin medir. */
+  perdidasPct?: number | null;
+}
+
+/** Un carril medido con su disponibilidad y motivo honesto. */
+export interface CarrilMedido {
+  lana: Lana;
+  directo: boolean;
+  disponible: boolean;
+  medida: MedidaCarril;
+  /** Motivo honesto del puesto que ocupa. */
+  motivo: string;
+}
+
+/** Resultado de asignar una función a un carril. */
+export interface AsignacionFuncion {
+  /** La función asignada. */
+  funcion: FuncionElectoral;
+  /** El carril Lana que la lleva (null si ninguna la lleva). */
+  lana: Lana | null;
+  /** true si el carril es directo (true) o pasa por router (false). */
+  directo: boolean;
+  /** ¿Por qué ganó este carril? Frase honesta para el registro. */
+  motivo: string;
+  /** Si la función se fracciona, los carriles Lana que la reparten. */
+  reparto: Lana[];
+}
+
+/** El resultado completo del elector: asignaciones + carriles medidos + resumen. */
+export interface EleccionCaminos {
+  asignaciones: AsignacionFuncion[];
+  /** Carriles que había con sus medidas (honesto: algunos pueden faltar). */
+  carriles: CarrilMedido[];
+  /** Frase honesta para el registro de sesión. */
+  resumen: string;
+}
+
+/** Opciones para el elector. */
+export interface OpcionesElector {
+  /** ¿Los aparatos están cerca (misma red/casa)? Con cerca, directo prefiere aunque router sea similar. */
+  cerca?: boolean;
+  /** kbps que pide la función pesada (vídeo/archivo); si el mejor no alcanza, se fracciona. */
+  caudalNecesarioKbps?: number;
+}
+
+/**
+ * carrilDirectoAlternativo — encuentra un carril directo distinto al mejor actual, si existe.
+ */
+function carrilDirectoAlternativo(carriles: readonly CarrilMedido[], actual: CarrilMedido): CarrilMedido | null {
+  return carriles.find((c) => c.disponible && c.lana !== actual.lana && c.directo && c !== actual);
+}
+
+/**
+ * elegirCaminos — asigna cada función a su mejor carril medido.
+ * reglas: entrada/órdenes → menor latencia (directo preferido si está cerca); vídeo → mayor caudal
+ * (fragmenta si el mejor < necesario). Router gana solo cuando claramente mejor o no hay otro.
+ * Pura y determinista.
+ */
+export function elegirCaminos(
+  decision: DecisionPareja,
+  medidas: readonly MedidaCarril[],
+  funciones: readonly FuncionElectoral[],
+  opciones?: OpcionesElector
+): EleccionCaminos {
+  const carriles = carrilesMedidos(decision, medidas);
+  const cerca = opciones?.cerca ?? true;
+  const caudalNecesario = opciones?.caudalNecesarioKbps ?? 0;
+
+  const latenciaFuncs = funciones.filter((f) => requisitoDeFuncion(f) === "latencia");
+  const caudalFuncs = funciones.filter((f) => requisitoDeFuncion(f) === "caudal");
+
+  const latenciaOrden = (a: CarrilMedido, b: CarrilMedido): number => {
+    const aLat = a.medida.latenciaMs ?? Infinity;
+    const bLat = b.medida.latenciaMs ?? Infinity;
+    if (aLat !== bLat) return aLat - bLat;
+    // Empate: directo antes que router
+    if (a.directo && !b.directo) return -1;
+    if (!a.directo && b.directo) return 1;
+    return 0;
+  };
+
+  const latenciaMejor = latenciaFuncs.length > 0
+    ? latenciaOrden(...carriles.filter((c) => c.disponible).sort(latenciaOrden))[0]
+    : null;
+
+  const latanciaGanaRouter = latenciaMejor?.lana === "lan-tcp"
+    && latenciaMejor.medida.latenciaMs !== null
+    && !carrilDirectoAlternativo(carriles, latenciaMejor);
+
+  const asignaciones: AsignacionFuncion[] = [];
+
+  // Asignar funciones de latencia (entrada, órdenes)
+  for (const f of latenciaFuncs) {
+    const candidaturas = carriles.filter((c) => c.disponible);
+    const mejor = candidaturas.length > 0 ? latenciaOrden(...candidaturas) : null;
+    if (!mejor) {
+      asignaciones.push({
+        funcion: f,
+        lana: null,
+        directo: false,
+        motivo: "ningún carril disponible",
+        reparto: [],
+      });
+    } else {
+      const esDirecto = mejor.lana !== "lan-tcp";
+      const routerClaro = !esDirecto && latanciaGanaRouter;
+      asignaciones.push({
+        funcion: f,
+        lana: mejor.lana,
+        directo: esDirecto,
+        motivo: esDirecto
+          ? `directo ${mejor.medida.latenciaMs} ms`
+          : routerClaro
+              ? `router ${latenciaMejor.medida.latenciaMs} ms (gana claramente)`
+              : `router ${latenciaMejor.medida.latenciaMs} ms`,
+        reparto: [],
+      });
+    }
+  }
+
+  // Asignar funciones de caudal (video, telemetria)
+  const caudalOrden = (a: CarrilMedido, b: CarrilMedido): number => {
+    const aCa = a.medida.caudalKbps ?? 0;
+    const bCa = b.medida.caudalKbps ?? 0;
+    if (aCa !== bCa) return bCa - aCa; // mayor primero
+    return 0;
+  };
+
+  const carrilesCaudal = carriles.filter((c) => c.disponible);
+
+  for (const f of caudalFuncs) {
+    if (carrilesCaudal.length === 0) {
+      asignaciones.push({
+        funcion: f,
+        lana: null,
+        directo: false,
+        motivo: "ningún carril disponible",
+        reparto: [],
+      });
+      continue;
+    }
+    const mejor = carrilesCaudal.sort(caudalOrden)[0];
+    const esDirecto = mejor.lana !== "lan-tcp";
+    if (esDirecto) {
+      if (mejor.medida.caudalKbps < caudalNecesario && carrilesCaudal.length > 1) {
+        const reparto: Lana[] = carrilesCaudal.map((c) => c.lana);
+        asignaciones.push({
+          funcion: f,
+          lana: mejor.lana,
+          directo: true,
+          motivo: `directo ${mejor.medida.caudalKbps} kbps (fragmentado ${carrilesCaudal.length} carriles)`,
+          reparto,
+        });
+      } else {
+        asignaciones.push({
+          funcion: f,
+          lana: mejor.lana,
+          directo: true,
+          motivo: `directo ${mejor.medida.caudalKbps} kbps`,
+          reparto: [],
+        });
+      }
+    } else if (mejor.medida.caudalKbps >= caudalNecesario) {
+      asignaciones.push({
+        funcion: f,
+        lana: mejor.lana,
+        directo: false,
+        motivo: `router ${mejor.medida.caudalKbps} kbps (gana claramente)`,
+        reparto: [],
+      });
+    } else if (caudalNecesario > 0) {
+      const reparto: Lana[] = carrilesCaudal.map((c) => c.lana);
+      asignaciones.push({
+        funcion: f,
+        lana: mejor.lana,
+        directo: false,
+        motivo: `router ${mejor.medida.caudalKbps} kbps (no suficiente, fragmentar)`,
+        reparto,
+      });
+    } else {
+      asignaciones.push({
+        funcion: f,
+        lana: mejor.lana,
+        directo: false,
+        motivo: `router ${mejor.medida.caudalKbps} kbps`,
+        reparto: [],
+      });
+    }
+  }
+
+  /** Frase honesta para el registro de la sesión. */
+  function resumenSesion(asig: AsignacionFuncion[]): string {
+    const partes: string[] = [];
+    for (const a of asig) {
+      if (a.lana === null) {
+        partes.push(`${a.función}: sin carril`);
+      } else {
+        const carril = `${nombreLanaMatriz(a.lana)} ${a.motivo}`;
+        if (a.directo) {
+          partes.push(`${a.función}: ${carril} (directo)`);
+        } else {
+          partes.push(`${a.función}: ${carril} (router)`);
+        }
+      }
+    }
+    return partes.join(" · ");
+  }
+
+  return {
+    asignaciones,
+    carriles,
+    resumen: resumenSesion(asignaciones),
+  };
 }
 
 /**
@@ -253,107 +491,4 @@ export function elegirEnlaces(
 ): Eleccion {
   // (MED1108B) La regla vive en el planificador único de vías; el resultado es el mismo de siempre.
   return evaluarEnlaces(enlaces, destino, clase, bytes, opciones);
-}
-
-/** ¿Dos enlaces llegan al MISMO aparato? (por id de sincronización o de neurona). Puro. */
-export function mismoAparato(a: AlcanceEnlace, b: AlcanceEnlace): boolean {
-  if (a.syncDeviceId && b.syncDeviceId) return a.syncDeviceId === b.syncDeviceId;
-  if (a.neuronDeviceId && b.neuronDeviceId) return a.neuronDeviceId === b.neuronDeviceId;
-  return false;
-}
-
-/**
- * Enlaces P2P que pueden llevar trozos del MISMO archivo a la vez: nunca relé ni LoRa, y solo los
- * que llegan al mismo aparato que el mejor (un destino «persona» puede tener varios aparatos, y
- * repartir un archivo entre aparatos distintos lo rompería). El mejor va primero.
- *
- * El canal TCP de la app nativa (`nativo`) NUNCA reparte con otros: va a su propio ritmo (el limitador
- * del otro) y frenaría a un canal WebRTC. Si es el mejor y hay un canal WebRTC al MISMO aparato, el
- * archivo va por el WebRTC; si no lo hay, va solo por el TCP.
- */
-export function enlacesParaReparto(eleccion: Eleccion): EnlaceDisponible[] {
-  const p2p = eleccion.elegidos
-    .map((x) => x.enlace)
-    .filter((e) => e.tipo === "local" || e.tipo === "nativo" || e.tipo === "ble" || e.tipo === "cuenta" || e.tipo === "par");
-  if (p2p.length <= 1) return p2p;
-  const primero = p2p[0];
-  // (BLE1108A) El Bluetooth directo nunca reparte (a decenas de KB/s frenaría a los demás): si es el mejor
-  // —archivo pequeño, o ningún P2P más rápido llega—, va solo por él; si no, se queda fuera del reparto.
-  if (primero.tipo === "ble") return [primero];
-  if (p2p.some((e) => e.tipo === "ble")) return enlacesParaReparto({ ...eleccion, elegidos: eleccion.elegidos.filter((x) => x.enlace.tipo !== "ble") });
-  const webrtc = p2p.filter((e) => e.tipo !== "nativo");
-  const candidatos = primero.tipo === "nativo" ? webrtc.filter((e) => mismoAparato(primero.alcanza, e.alcanza)) : webrtc;
-  if (!candidatos.length) return [primero];
-  const [mejor, ...resto] = candidatos;
-  return [mejor, ...resto.filter((e) => mismoAparato(mejor.alcanza, e.alcanza))];
-}
-
-/** Peso de cada enlace para el reparto: su capacidad medida, o la mediana de los medidos, o 1. */
-export function pesosPorCapacidad(enlaces: Array<{ id: string; capacidadKbps?: number | null }>): Array<{ id: string; peso: number }> {
-  const medidas = enlaces
-    .map((e) => e.capacidadKbps)
-    .filter((c): c is number => typeof c === "number" && Number.isFinite(c) && c > 0)
-    .sort((a, b) => a - b);
-  const mediana = medidas.length ? medidas[Math.floor((medidas.length - 1) / 2)] : 1;
-  return enlaces.map((e) => {
-    const c = e.capacidadKbps;
-    return { id: e.id, peso: typeof c === "number" && Number.isFinite(c) && c > 0 ? c : mediana };
-  });
-}
-
-/**
- * planReparto — cuántos trozos de `bytes` (en trozos de `tamTrozo`) lleva cada enlace, en
- * proporción a su peso (método del mayor resto). Siempre suma el total. Puro.
- */
-export function planReparto(
-  bytes: number,
-  tamTrozo: number,
-  enlaces: Array<{ id: string; capacidadKbps?: number | null }>,
-): { trozos: number; porEnlace: Record<string, number> } {
-  const trozos = Math.max(bytes > 0 ? 1 : 0, fragmentosPorMtu(bytes, tamTrozo));
-  const porEnlace: Record<string, number> = {};
-  if (!enlaces.length || trozos === 0) return { trozos, porEnlace };
-  const pesos = pesosPorCapacidad(enlaces);
-  const total = pesos.reduce((s, p) => s + p.peso, 0);
-  const cuotas = pesos.map((p) => ({ id: p.id, exacta: (trozos * p.peso) / total }));
-  let asignados = 0;
-  for (const c of cuotas) {
-    porEnlace[c.id] = Math.floor(c.exacta);
-    asignados += porEnlace[c.id];
-  }
-  const restos = [...cuotas].sort((a, b) => b.exacta - Math.floor(b.exacta) - (a.exacta - Math.floor(a.exacta)) || (a.id < b.id ? -1 : 1));
-  for (let i = 0; asignados < trozos; i = (i + 1) % restos.length) {
-    porEnlace[restos[i].id] += 1;
-    asignados += 1;
-  }
-  return { trozos, porEnlace };
-}
-
-/**
- * Selector ponderado suave (el de nginx): reparte en el ORDEN de envío intercalando enlaces según
- * su peso (con 3:1 sale A A B A A A B A…, no AAA…B). `excluir` salta enlaces llenos o caídos en esa
- * vuelta sin perder la proporción del resto. Determinista.
- */
-export interface SelectorPonderado {
-  siguiente(excluir?: ReadonlySet<string>): string | null;
-}
-
-export function crearSelectorPonderado(pesos: Array<{ id: string; peso: number }>): SelectorPonderado {
-  const estado = pesos
-    .filter((p) => Number.isFinite(p.peso) && p.peso > 0)
-    .map((p) => ({ id: p.id, peso: p.peso, actual: 0 }));
-  return {
-    siguiente(excluir) {
-      const vivos = estado.filter((e) => !excluir?.has(e.id));
-      if (!vivos.length) return null;
-      const total = vivos.reduce((s, e) => s + e.peso, 0);
-      let mejor = vivos[0];
-      for (const e of vivos) {
-        e.actual += e.peso;
-        if (e.actual > mejor.actual) mejor = e;
-      }
-      mejor.actual -= total;
-      return mejor.id;
-    },
-  };
 }
