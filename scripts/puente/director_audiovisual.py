@@ -984,7 +984,8 @@ def propuestas_de_texto(texto):
         if i < 0 or j <= i:
             continue
         try:
-            d = json.loads(s[i:j + 1])
+            # strict=False: los modelos meten saltos de línea literales dentro de «cuerpo» (01-12: primer VAR de Gemini 4)
+            d = json.loads(s[i:j + 1], strict=False)
         except ValueError:
             continue
         lista = d.get("propuestas") if isinstance(d, dict) else d
@@ -993,6 +994,15 @@ def propuestas_de_texto(texto):
                    for p in lista if isinstance(p, dict) and str(p.get("cuerpo") or "").strip()]
             if out:
                 return out
+    # Sin JSON utilizable: un Markdown largo se corta por sus encabezados (nunca se tira un trabajo bueno por el formato).
+    if len(s) >= 800 and not s.lstrip().startswith(("{", "[")):
+        partes = [p.strip() for p in re.split(r"\n(?=#{1,3} )", "\n" + s) if p.strip()]
+        out = []
+        for p in partes[:5]:
+            lineas = p.splitlines()
+            titulo = lineas[0].lstrip("# ").strip() if lineas[0].startswith("#") else "Propuesta"
+            out.append({"titulo": titulo[:200], "cuerpo": p[:8000]})
+        return out
     return []
 
 
@@ -1024,6 +1034,9 @@ def trabajo_agy(ruta):
             error, texto = "tiempo agotado", ""
         except Exception as e:  # noqa: BLE001
             error, texto = "%s: %s" % (type(e).__name__, e), ""
+    if texto:  # la respuesta cruda se guarda para diagnosticar (solo en la Mac, junto al trabajo)
+        with open(ruta[:-5] + ".respuesta.txt", "w", encoding="utf-8") as f:
+            f.write(texto)
     if not error:
         propuestas = propuestas_de_texto(texto)
         if not propuestas:

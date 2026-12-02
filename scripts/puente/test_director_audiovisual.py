@@ -398,3 +398,17 @@ class Motores1201g(unittest.TestCase):
     def test_estado_de_un_trabajo_muerto_es_fallo(self):
         self.assertEqual(D.agy_estado({"estado": "en_curso", "pid": 999999, "t": 0}), "fallo")
         self.assertEqual(D.agy_estado({"estado": "informe"}), "informe")
+
+
+class Lector1201g(unittest.TestCase):
+    """01-12 18:55: el primer VAR de Gemini 4 (226 s) se perdió por el formato, no por el contenido."""
+
+    def test_json_con_saltos_de_linea_literales_en_cuerpo(self):
+        crudo = '{"propuestas": [{"titulo": "Versión sobria", "cuerpo": "línea 1\nlínea 2\n| a | b |"}]}'
+        self.assertEqual(D.propuestas_de_texto(crudo)[0]["titulo"], "Versión sobria")
+
+    def test_markdown_largo_sin_json_se_corta_por_encabezados(self):
+        md = "\n".join(["# Versión sobria · Raíz", "x" * 400, "## Versión expresiva · Luz", "y" * 400, "## Versión experimental · Red", "z" * 300])
+        ps = D.propuestas_de_texto(md)
+        self.assertEqual([p["titulo"] for p in ps], ["Versión sobria · Raíz", "Versión expresiva · Luz", "Versión experimental · Red"])
+        self.assertEqual(D.propuestas_de_texto("corto y sin json"), [])
