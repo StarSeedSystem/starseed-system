@@ -5,6 +5,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { FAMILIA_AMAZON_ERGO, cambiosEnArbolModelo, clasificarRamaModelo } from "@/lib/actualizaciones/manifiesto";
 import { REPO_DECISIONES } from "@/lib/library/fuentes-decision";
 import { FICHAS_IA_LOCALES, fichasIaConUpstreamGitHub } from "@/lib/library/fuentes-ia-locales";
 import { FICHAS_REPOS_OS } from "@/lib/library/repos-os";
@@ -72,6 +73,16 @@ const MS_PLAZO_TOTAL = 8000;
 
 /** Upstream de GitHub con dueño y repo: lo único que la ruta puede consultar. */
 const RE_UPSTREAM_GITHUB = /^https?:\/\/github\.com\/[^/\s]+\/[^/\s]+/;
+
+/** Árbol público de Amazon-FMR en Hugging Face: las ramas de Ergo, no una versión suelta. */
+const URL_ARBOL_ERGO =
+    `https://huggingface.co/api/models?author=${encodeURIComponent(FAMILIA_AMAZON_ERGO.organizacion)}` +
+    "&sort=createdAt&direction=-1&limit=100";
+const REPOS_CONOCIDOS_ERGO = [
+    "Amazon-FMR/Ergo",
+    "Amazon-FMR/Ergo-mxfp8",
+    "Amazon-FMR/Ergo-bf16",
+];
 
 export interface FuenteActualizacion {
     id: string;
@@ -183,6 +194,39 @@ async function consultarUpstream(
     }
 }
 
+/**
+ * Vigila el árbol de Amazon-FMR/Ergo: pide la lista pública de repos y deja como fuentes solo
+ * las ramas nuevas (versión, cuantización o ajuste fino). Sin red o sin cambios devuelve [].
+ */
+async function consultarArbolErgo(tope: AbortSignal): Promise<FuenteActualizacion[]> {
+    try {
+        const respuesta = await fetch(URL_ARBOL_ERGO, {
+            headers: { Accept: "application/json", "User-Agent": "starseed-os-biblioteca" },
+            signal: tope,
+        });
+        if (!respuesta.ok) return [];
+        const json: unknown = await respuesta.json();
+        if (!Array.isArray(json)) return [];
+        const arbol = json
+            .map((m) => (m && typeof m === "object" && typeof (m as { id?: unknown }).id === "string" ? (m as { id: string }).id : null))
+            .filter((id): id is string => !!id);
+        return cambiosEnArbolModelo(arbol, REPOS_CONOCIDOS_ERGO, FAMILIA_AMAZON_ERGO).map((cambio) => {
+            const clases = clasificarRamaModelo(cambio.repo, FAMILIA_AMAZON_ERGO);
+            return {
+                id: `ergo:${cambio.repo}`,
+                instalada: "",
+                remota: cambio.repo,
+                estado: "hay-actualizacion" as const,
+                fecha: null,
+                upstream: `https://huggingface.co/${cambio.repo}`,
+                aviso: `Rama nueva en ${FAMILIA_AMAZON_ERGO.organizacion}/${FAMILIA_AMAZON_ERGO.modelo} (${clases.join(", ")}).`,
+            };
+        });
+    } catch {
+        return [];
+    }
+}
+
 /** Consulta el lote con concurrencia acotada y se detiene al agotar el límite. */
 async function consultarPendientes(
     pendientes: EntradaFuente[],
@@ -281,7 +325,10 @@ export async function GET(): Promise<Response> {
         });
         const porId = new Set(idsLote);
         const pendientes = entradas.filter((entrada) => porId.has(entrada.id));
-        const { leídas, limite } = await consultarPendientes(pendientes, tope.signal);
+        const [{ leídas, limite }, cambiosErgo] = await Promise.all([
+            consultarPendientes(pendientes, tope.signal),
+            consultarArbolErgo(tope.signal),
+        ]);
         const resultados: ResultadoConsulta[] = [...leídas.entries()].map(([id, leída]) => ({
             id,
             remota: leída.remota,
@@ -290,7 +337,7 @@ export async function GET(): Promise<Response> {
         const sabidas = fusionar(previas, resultados, ahora);
         conocidas = sabidas;
         guardarConocidas(sabidas);
-        const fuentes = entradas.map((entrada): FuenteActualizacion => {
+        const fuentes = [...entradas.map((entrada): FuenteActualizacion => {
             const guardada = sabidas[entrada.id];
             const leída = leídas.get(entrada.id);
             const patronTag = entrada.payload?.patronTag;
@@ -315,7 +362,7 @@ export async function GET(): Promise<Response> {
                 upstream: entrada.upstream,
                 aviso,
             };
-        });
+        }), ...cambiosErgo];
         const datos: Respuesta = { generado: new Date(ahora).toISOString(), fuentes };
         const completa = fuentes.every(
             (fuente) => urlDeConsulta(fuente.upstream) === null || fuente.remota !== null,

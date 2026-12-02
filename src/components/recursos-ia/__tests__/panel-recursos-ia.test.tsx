@@ -19,12 +19,23 @@ vi.mock("@/lib/recursos-ia/deteccion", async () => {
 });
 vi.mock("@/lib/recursos-ia/catalogo", async () => {
     const F = await import("@/components/recursos-ia/__fixtures__/recursos");
+    const ergo = {
+        id: "ergo",
+        nombre: "Amazon Ergo",
+        clase: "servidor",
+        upstream: "https://huggingface.co/Amazon-FMR/Ergo",
+        servidorRequisitos: { gpusMin: 8, vramMinGbPorGpu: 80, libreMinGb: 700 },
+    };
     return {
         MODELOS_EXTRA: [],
         catalogoRecursos: () => F.CATALOGO,
         modeloPorId: (id: string) => F.CATALOGO.find((m) => m.id === id),
         bitsDeModelo: () => 4,
         ordenarPorPrioridad: <T,>(l: T[]) => l,
+        AMAZON_ERGO: ergo,
+        MODELOS_FRONTERA: [ergo],
+        FRONTERA_MODELOS: {},
+        rutasNubeGratuitas: () => [],
     };
 });
 vi.mock("@/lib/recursos-ia/sugerencias", async () => {
@@ -33,6 +44,7 @@ vi.mock("@/lib/recursos-ia/sugerencias", async () => {
         topologiaSugerida: (_inv: unknown, alcance: Parameters<typeof F.sugerida>[0]) => F.sugerida(alcance),
         sugerirPlan: (_inv: unknown, _cat: unknown, o: { alcance: Parameters<typeof F.sugerida>[0]; topologia?: Parameters<typeof F.plan>[0] }) => F.plan(o.topologia ?? F.sugerida(o.alcance)),
         candidatos: () => ({ procesadores: [], almacenes: [] }),
+        cabeEnServidor: () => false,
     };
 });
 vi.mock("@/lib/recursos-ia/compatibilidad", () => ({
