@@ -1,0 +1,132 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "ola": "direccion-1129",
+   "prioridad": 80,
+   "capacidad": "media",
+   "id": "BAT1129S-d2",
+   "titulo": "La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_pruebas_malla_ordenes_1129.py"
+   ],
+   "depende": [],
+   "prompt": "BAT1129S · VA DESPUÉS DE PRU1129B (mismo archivo). EVIDENCIA REAL (29-11, 22:20 hora local = 30-11 04:20 UTC): la dirección lanzó seguidas, con 5 s entre ellas, tres pruebas de control con `pruebas_malla.py correr <id> --margen 45 --presupuesto 200 --sin-cerrar`: B4-TB-MB-042010 (tableta → Mac), B4-TF-MB-042014 (teléfono → Mac) y B4-TB-TF-042019 (tableta → teléfono). El conductor imprimió para las TRES «fallo sin-aparato» a los 4 s de lanzar cada una. Los archivos de ~/.starseed/produccion/banco-llamadas dicen otra cosa: 042010.resultado.json = {ok:false, motivo:'sin-aparato'} con hora 04:20:13.9Z; 042014 y 042019 = {ok:true, motivo:'aceptada'} con hora 04:20:25.5Z, es decir, escritos DESPUÉS de que el conductor ya hubiera dado su veredicto. El conductor leyó el resultado de la orden anterior y se lo colgó a la nueva. Además el buzón del banco admite una orden a la vez: la segunda y la tercera se quedaron esperando y la app las recogió juntas. Y el veredicto real de cada prueba llegó por el registro de los aparatos mucho después (teléfono → Mac: «fallo:sin-respuesta» a las 04:20:58Z; tableta → teléfono: «fallo:sin-respuesta» a las 04:21:38Z) y el informe no lo recogió. TAREA: 1) cada orden espera SU propio .resultado.json (por id) y nunca acepta uno escrito antes de lanzarla; si no aparece dentro del presupuesto, el veredicto es «sin-dato: la app no recogió la orden», no un motivo heredado. 2) Antes de lanzar una orden, espera a que la anterior haya sido recogida (buzón libre) con un tope claro; si no se libera, dilo en palabras llanas y no lances. 3) El veredicto final de una prueba de control sale de la línea «prueba-fin id=… resultado=… motivo=…» del aparato que controla (propia o reflejada), esperándola duración + margen; «aceptada» solo significa que la orden se entregó. 4) Tabla previa de parejas: con lo que ya se puede leer sin tocar nada (registros de control de la Mac y de la Maggabox), el informe dice en una frase por pareja si el aparato controlado ya aceptó al que controla; si no, la prueba se marca «pendiente de la persona: acepta <controlador> en <controlado> con su código» en vez de «fallo». Nunca aceptes tú un controlador. 5) Pruebas con archivos de resultado simulados que reproduzcan el caso de arriba (resultado viejo presente, el nuevo llega tarde) y fallen sin el arreglo. Informe para personas: sin siglas, diciendo qué aparato y qué hacer.\n\n## PARTE 2 DE 2 (la dirección dividió BAT1129S: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_pruebas_malla_ordenes_1129.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BAT1129S",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "BAT1129S-d1"
+   ]
+  },
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 72,
+   "id": "ALC1125Fc",
+   "titulo": "Almacenes: la capacidad de almacenamiento como señal de capa (privada, grupo, comunidad, pública) (parte 1 de 3)",
+   "archivos": [
+    "src/lib/almacenes/oferta.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). Sección 5 (última parte): la oferta de almacenamiento se anuncia como las demás capacidades de la neurona (reutiliza capacidades-nodo.ts y el patrón de internet compartido y capacidad por malla): cuánto, a quién (privada, grupo, comunidad, pública), cuándo y con qué tope; apagada por defecto. Pruebas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46189142275`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 46123533769) falla «pruebas TS»: 235:60\n ❯ mountStateImpl node_modules/react-dom/cjs/react-dom-client.development.js:6355:24\n ❯ mountState node_modules/react-dom/cjs/react-dom-client.development.js:6376:22\n ❯ Object.useState node_modules/react-dom/cjs/react-dom-client.development.js:22784:18\n ❯ Proxy.process.env.NODE_ENV.exports.useState node_modules/react/cjs/react.development.js:1500:34\n ❯ AjustesNeurona src/components/mesh/mapa-senales/ajustes-centro.tsx:235:45\n ❯ Object.react-stack-bottom-frame node_modules/react-dom/cjs/react-dom-client.development.js:22428:20\n ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:5757:22\n\n\n2026-11-28T08:06:01.9855454Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46189142275:refs/remotes/origin/nube/46189142275\"` y `git cherry-pick --no-commit 10c34d118485`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/almacenes/__tests__/oferta.test.ts, src/lib/almacenes/oferta.ts, src/lib/network/capacidades-nodo.ts, src/lib/network/ficha-propia.ts, src/lib/recursos/adaptadores.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "ALC1125Fb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46189142275",
+   "dependencias_ya_en_main": [
+    "ALC1125A",
+    "ALC1125E-d2"
+   ]
+  },
+  {
+   "segundos": 1806,
+   "t": "2026-11-18 02:17:23",
+   "rama": "ola/PET1116A-d1-d2",
+   "sha": "45aced00dfdb0071ef134b09293500519e92f465",
+   "id": "PET1116A-d1-d2b",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-19 07:12:49\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-19 07:28:09\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-19 17:46:46\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 07:53:44\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 07:53:47\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:21:52\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:22:12\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "adelantar": "2026-11-21 06:36:55",
+   "segundos": 1343,
+   "t": "2026-11-21 08:04:25",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "llm7/minimax-m2.7",
+    "freellmapi/auto",
+    "opencode/deepseek-v4.1-flash-free"
+   ],
+   "rama": "ola/RST06-d2b",
+   "sha": "c848e26afb4d37cfdacd9ca0ff7c5358efd189bb",
+   "id": "RST06-d2c",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-21 08:10:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:10:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:16:00\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:16:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "segundos": 899,
+   "t": "2026-11-21 20:46:39",
+   "rama": "ola/AF26FCCD1",
+   "sha": null,
+   "intentos_auto": 0,
+   "reintentos_medio": 1,
+   "id": "AF26FCCD1b",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-21 19:45:15\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"AF26FCCD1\", \"texto\": \"URGENTE · Desbloquear la publicación (60dc6e227)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 20:31:45\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"AF26FCCD1\", \"texto\": \"URGENTE · Desbloquear la publicación (60dc6e227)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 20:50:32\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"AF26FCCD1\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 20:50:33\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"AF26FCCD1\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 20:59:14\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"AF26FCCD1\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 21:00:44\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"AF26FCCD1\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "segundos": 851,
+   "t": "2026-11-22 00:36:40",
+   "rama": "ola/A018C6A91",
+   "sha": "94af7a42248c5acc4dd07596b5f49628198d945a",
+   "id": "A018C6A91b",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-22 00:22:29\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"A018C6A91\", \"texto\": \"URGENTE · Desbloquear la publicación (70f48b3c2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 00:39:31\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"A018C6A91\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 00:45:14\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"A018C6A91\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 13:18:46\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"A018C6A91\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "CAP1002",
+   "ola": "capacidad-1002",
+   "titulo": "Validador de modelos Bonsai locales",
+   "archivos": [
+    "scripts/validar-bonsai.py"
+   ],
+   "depende": [],
+   "prompt": "Implementa un módulo puro en Python que escanee directorios locales de modelos Ternary Bonsai, verifique la existencia y tamaño de los archivos .GGUF, y reporte cuáles son compatibles con el aparato actual (Mac con ~8GB RAM, A1 con 12GB, Maggabox con 3GB). El módulo debe: (1) leer solo rutas locales, (2) no acceder a red ni credenciales, (3) output JSON con nombre, tamaño y GB estimados, (4) usar solo stdlib. Nueva ruta de archivo, no repetir scripts existentes.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-011927.json": [
+   "RST06-d2c",
+   "PET1116A-d1-d2b",
+   "A018C6A91b",
+   "AF26FCCD1b",
+   "CAP1002",
+   "ALC1125Fc",
+   "BAT1129S-d2"
+  ]
+ }
+}
