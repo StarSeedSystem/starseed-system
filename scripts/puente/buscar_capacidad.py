@@ -512,6 +512,251 @@ def cadenas_del_lote(lote, colas):
     return len({raiz(x) for x in lote})
 
 
+# ── DIR1201L · paso `trabajo`: cuando falta trabajo listo, se crea ──────────────────
+#: Una dependencia en estos estados ya no va a llegar. `sustituida` solo cuenta como muerta
+#: si su cadena no tiene ninguna sucesora viva (la regla de `asignar_huecos._cadena_de`).
+DEP_MUERTA_CAPACIDAD = ("sin_cambios", "rechazada", "descartada", "sustituida")
+DEP_CUMPLIDA_CAPACIDAD = ("commit", "hecho", "integrada", "informe")
+#: Tope de encargos nuevos por pasada: lo pidió la dirección (8) para no inundar las colas.
+MAX_ENCARGOS_CAPACIDAD = 8
+
+
+def _estado_tarea(progreso, tid):
+    """PURA: estado de una tarea en `progreso` (acepta dict o texto)."""
+    v = (progreso or {}).get(str(tid))
+    if isinstance(v, dict):
+        return str(v.get("estado") or "")
+    return str(v or "")
+
+
+def _base_de_cadena(tid):
+    """PURA: «RM6b» → «RM6», la misma regla que el vigilante y Genesis."""
+    tid = str(tid or "")
+    if len(tid) > 1 and tid[-1] in "bcdefghijklmnopqrstuvwxyz" and (tid[-2].isdigit() or tid[-2].isupper()):
+        return tid[:-1]
+    return tid
+
+
+def _orden_en_cadena(tid):
+    """PURA: posición dentro de la cadena (0 la cabeza)."""
+    return 0 if _base_de_cadena(tid) == str(tid) else ord(str(tid)[-1]) - 97
+
+
+def _por_id(tareas):
+    """PURA: {id: tarea} a partir de una lista o de un diccionario."""
+    if isinstance(tareas, dict):
+        return {str(k): v for k, v in tareas.items() if isinstance(v, dict)}
+    return {str(t.get("id")): t for t in (tareas or ()) if isinstance(t, dict) and t.get("id")}
+
+
+def _sucesora_viva(dep, progreso, tareas):
+    """PURA: ¿la cadena de `dep` tiene alguna sucesora que aún pueda llegar?"""
+    base, propio = _base_de_cadena(dep), _orden_en_cadena(dep)
+    for k in set(_por_id(tareas)) | set(progreso or {}):
+        if str(k) == str(dep) or _base_de_cadena(k) != base or _orden_en_cadena(k) <= propio:
+            continue
+        if _estado_tarea(progreso, k) not in DEP_MUERTA_CAPACIDAD:
+            return True
+    return False
+
+
+def cadenas_atascadas(tareas, progreso):
+    """PURA (DIR1201L): tareas abiertas cuyas dependencias ya no van a llegar.
+
+    Una dependencia en `sin_cambios`/`rechazada`/`descartada` es muerte; una `sustituida`
+    solo lo es si su cadena no tiene ninguna sucesora viva. Se devuelven solo las tareas que
+    esperan EXCLUSIVAMENTE a muertas (las que esperan a algo vivo no están atascadas).
+    → [{"tid", "muertas": [ids], "accion": "reabrir"|"reescribir"}]."""
+    tareas = _por_id(tareas)
+    fuera = []
+    for tid, t in tareas.items():
+        if _estado_tarea(progreso, tid) not in ("", "pendiente", "bloqueada"):
+            continue
+        deps = t.get("depende") or t.get("depende_de") or []
+        if isinstance(deps, str):
+            deps = [deps]
+        muertas, vivas, accion = [], [], ""
+        for d in deps:
+            d = str(d)
+            est = _estado_tarea(progreso, d)
+            if est in DEP_CUMPLIDA_CAPACIDAD:
+                continue
+            if est not in DEP_MUERTA_CAPACIDAD:
+                vivas.append(d)
+                continue
+            if est == "sustituida" and _sucesora_viva(d, progreso, tareas):
+                vivas.append(d)
+                continue
+            muertas.append(d)
+            accion = "reescribir" if est == "sustituida" else "reabrir"
+        if muertas and not vivas:
+            fuera.append({"tid": str(tid), "muertas": muertas, "accion": accion or "reabrir"})
+    return fuera
+
+
+def huecos_de_medios(medios):
+    """PURA (DIR1201L): suma de huecos libres de todos los medios (Mac, nube, Cloudroom, Maggabox)."""
+    total = 0
+    for v in (medios or {}).values():
+        if isinstance(v, dict):
+            total += max(0, int(v.get("libres") or 0))
+        elif isinstance(v, (int, float)) and not isinstance(v, bool):
+            total += max(0, int(v))
+    return total
+
+
+def contar_listas(colas, progreso):
+    """PURA (DIR1201L): tareas que se pueden coger YA (estado abierto y dependencias cumplidas)."""
+    total, vistos = 0, set()
+    for _nombre, tareas in colas or ():
+        for t in tareas or ():
+            if not isinstance(t, dict) or not t.get("id"):
+                continue
+            tid = str(t["id"])
+            if tid in vistos:
+                continue
+            vistos.add(tid)
+            if _estado_tarea(progreso, tid) not in ("", "pendiente"):
+                continue
+            deps = t.get("depende") or t.get("depende_de") or []
+            if isinstance(deps, str):
+                deps = [deps]
+            if any(_estado_tarea(progreso, str(d)) not in DEP_CUMPLIDA_CAPACIDAD for d in deps):
+                continue
+            total += 1
+    return total
+
+
+def _archivos_de(t):
+    """PURA: los archivos declarados por una tarea, siempre como lista de textos."""
+    a = (t or {}).get("archivos") or (t or {}).get("destino") or (t or {}).get("ruta")
+    if isinstance(a, str):
+        return [a]
+    return [str(x) for x in (a or ()) if str(x).strip()]
+
+
+def _titulo_normal(titulo):
+    return re.sub(r"\s+", " ", str(titulo or "").strip().lower())
+
+
+def encargos_nuevos(candidatos, existentes=(), n=MAX_ENCARGOS_CAPACIDAD, maximo=MAX_ENCARGOS_CAPACIDAD):
+    """PURA (DIR1201L): de `candidatos`, los N encargos NUEVOS e INDEPENDIENTES que caben.
+
+    Independiente = sin `depende`, con archivos propios (ni de lo existente ni de otro nuevo) y
+    con id y título únicos (también frente a lo existente). Se respeta el orden de los candidatos.
+    """
+    limite = max(0, min(int(n or 0), int(maximo or 0)))
+    ids = {str(t.get("id")) for t in existentes or () if isinstance(t, dict)}
+    titulos = {_titulo_normal(t.get("titulo")) for t in existentes or () if isinstance(t, dict)}
+    archivos = set()
+    for t in existentes or ():
+        if isinstance(t, dict):
+            archivos.update(_archivos_de(t))
+    salida = []
+    for c in candidatos or ():
+        if len(salida) >= limite:
+            break
+        if not isinstance(c, dict) or c.get("depende") or c.get("depende_de"):
+            continue
+        tid = str(c.get("id") or "").strip()
+        tit = _titulo_normal(c.get("titulo"))
+        if not tid or not tit or tid in ids or tit in titulos:
+            continue
+        arch = _archivos_de(c)
+        if not arch or any(a in archivos for a in arch):
+            continue
+        salida.append(dict(c, depende=[]))
+        ids.add(tid)
+        titulos.add(tit)
+        archivos.update(arch)
+    return salida
+
+
+def plan_trabajo(listas, huecos, cadenas=(), maximo=MAX_ENCARGOS_CAPACIDAD):
+    """PURA (DIR1201L): ¿hay que crear trabajo? Compara tareas listas con huecos libres.
+
+    Si las listas no llenan los huecos, primero se reabren las cadenas atascadas (esas ya son
+    trabajo) y solo lo que falte se pide como encargos nuevos, como mucho `maximo` por pasada.
+    → {"actuar", "falta", "crear", "reabrir", "por_que"}."""
+    listas = max(0, int(listas or 0))
+    huecos = max(0, int(huecos or 0))
+    falta = max(0, huecos - listas)
+    reabrir = [str(c["tid"]) for c in (cadenas or ()) if isinstance(c, dict) and c.get("tid")]
+    crear = min(max(0, falta - len(reabrir)), max(0, int(maximo or 0)))
+    if falta <= 0:
+        porque = "hay %d lista(s) para %d hueco(s): no falta trabajo" % (listas, huecos)
+    else:
+        porque = "faltan %d para llenar %d hueco(s) con %d lista(s)" % (falta, huecos, listas)
+    return {"actuar": falta > 0, "falta": falta, "crear": crear, "reabrir": reabrir, "por_que": porque}
+
+
+def texto_trabajo(creados, huecos, listas, reabiertas=(), aplicado=True):
+    """PURA (DIR1201L): la línea del paso «trabajo».
+
+    Con `aplicado` dice lo hecho («creé N encargos porque había H huecos y L listas»); sin él,
+    lo que haría. Añade las cadenas atascadas reabiertas, si hubo.
+    """
+    def plural(n, uno, varios):
+        return "%d %s" % (n, uno if n == 1 else varios)
+
+    frase = "%s %s porque había %s y %s" % (
+        "creé" if aplicado else "crearía",
+        plural(int(creados or 0), "encargo", "encargos"),
+        plural(int(huecos or 0), "hueco", "huecos"),
+        plural(int(listas or 0), "lista", "listas"),
+    )
+    if reabiertas:
+        frase += "; reabrí %s atascada(s) (%s)" % (
+            plural(len(reabiertas), "cadena", "cadenas"), ", ".join(str(t) for t in reabiertas))
+    return frase
+
+
+def prompt_planificador(fuentes, n, existentes=()):
+    """PURA (DIR1201L): el encargo al planificador para que proponga N tareas nuevas.
+
+    `fuentes`: [{"nombre", "texto"}] (planes, plan de pruebas y peticiones abiertas). Se le
+    enseñan también los ids y archivos ya usados para que no repita trabajo.
+    """
+    partes = [
+        "Eres el planificador de capacidad de StarSeed OS. Faltan tareas listas: propón %d "
+        "encargos NUEVOS e INDEPENDIENTES." % int(n),
+        "Reglas: módulo puro nuevo y pequeño (≤3 archivos, ≤120 líneas), sin `depende`, con "
+        "archivos distintos entre sí y de los ya existentes; ids y títulos únicos.",
+        'Devuelve SOLO un JSON: [{"id","ola","titulo","area","archivos","prompt"}].',
+    ]
+    existentes = [t for t in (existentes or ()) if isinstance(t, dict)]
+    if existentes:
+        ids = sorted({str(t.get("id")) for t in existentes if t.get("id")})
+        arch = sorted({a for t in existentes for a in _archivos_de(t)})
+        if ids:
+            partes.append("Ids ya usados: " + ", ".join(ids[:60]))
+        if arch:
+            partes.append("Archivos ya usados: " + ", ".join(arch[:60]))
+    for f in fuentes or ():
+        if not isinstance(f, dict):
+            continue
+        partes.append("### %s\n%s" % (f.get("nombre") or "fuente", str(f.get("texto") or "")[:4000]))
+    return "\n\n".join(partes)
+
+
+def parsear_encargos(texto):
+    """PURA (DIR1201L): saca la lista de encargos del texto del planificador.
+
+    Tolera cercas de código y prosa alrededor del JSON; si no hay lista válida, devuelve [].
+    """
+    texto = str(texto or "")
+    inicio, fin = texto.find("["), texto.rfind("]")
+    if inicio < 0 or fin <= inicio:
+        return []
+    try:
+        datos = json.loads(texto[inicio:fin + 1])
+    except ValueError:
+        return []
+    if not isinstance(datos, list):
+        return []
+    return [d for d in datos if isinstance(d, dict)]
+
+
 def _frase_cesion(mac):
     """PURA. « y cede N…» del botón. Con `cadenas` (lo pone `reunir_nube` desde CAPC1011Ccsc) separa
     sueltas y cadenas como el reparto; un `mac` anterior, sin ese dato, conserva la frase de antes."""
@@ -1251,6 +1496,190 @@ def _epoca(valor):
     return 0.0
 
 
+def _leer_texto(ruta):
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def _colas_de_codigo(raiz=None):
+    """Las colas de código vivas (para no duplicar ids ni títulos al crear encargos)."""
+    from vigilante_logica import es_cola_de_codigo
+
+    olas = os.path.join(raiz or RAIZ, "starseed_memory_root", "olas")
+    salida = []
+    try:
+        nombres = sorted(os.listdir(olas), reverse=True)
+    except OSError:
+        return salida
+    for nombre in nombres:
+        if not es_cola_de_codigo(nombre):
+            continue
+        d = _leer_json(os.path.join(olas, nombre), None)
+        if d is None:
+            continue
+        tareas = d.get("tareas", d) if isinstance(d, dict) else d
+        if isinstance(tareas, list):
+            salida.append((nombre, tareas))
+    return salida
+
+
+def _fuentes_del_plan(raiz=None):
+    """PURA salvo disco (DIR1201L): planes, plan de pruebas 1201 y peticiones abiertas de Maggasukha."""
+    raiz = raiz or RAIZ
+    fuentes = []
+    dir_planes = os.path.join(raiz, "starseed_memory_root", "planes")
+    try:
+        for nombre in sorted(os.listdir(dir_planes)):
+            if nombre.endswith(".md"):
+                fuentes.append({"nombre": nombre, "texto": _leer_texto(os.path.join(dir_planes, nombre))})
+    except OSError:
+        pass
+    plan = os.path.join(raiz, "starseed_memory_root", "pruebas", "plan-pruebas-1201.md")
+    if os.path.exists(plan):
+        fuentes.append({"nombre": "plan-pruebas-1201.md", "texto": _leer_texto(plan)})
+    peticiones = _leer_json(os.path.join(os.path.expanduser("~/.starseed/peticiones"), "cola.json"), None)
+    if isinstance(peticiones, list) and peticiones:
+        abiertas = [p for p in peticiones if isinstance(p, dict) and str(p.get("estado") or "pendiente") in
+                    ("pendiente", "abierta", "nueva", "en_curso")]
+        if abiertas:
+            fuentes.append({"nombre": "peticiones abiertas de Maggasukha",
+                            "texto": json.dumps(abiertas[:40], ensure_ascii=False)})
+    return fuentes
+
+
+def _ruta_cola_capacidad(ahora=None, raiz=None):
+    fecha = time.strftime("%Y%m%d", time.localtime(ahora or time.time()))
+    return os.path.join(raiz or RAIZ, "starseed_memory_root", "olas", "cola-capacidad-%s.json" % fecha)
+
+
+def _escribir_cola_capacidad(ruta, nuevos):
+    """Añade `nuevos` a la cola de capacidad del día sin duplicar ids."""
+    previos = _leer_json(ruta, [])
+    previos = previos if isinstance(previos, list) else []
+    ids = {str(t.get("id")) for t in previos if isinstance(t, dict)}
+    for t in nuevos or ():
+        if isinstance(t, dict) and str(t.get("id")) not in ids:
+            previos.append(t)
+            ids.add(str(t.get("id")))
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    tmp = ruta + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(previos, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, ruta)
+
+
+def _corregir_capacidad(tid, campos):
+    import aprobador_automatico as AA
+
+    AA._corregir(tid, campos)
+
+
+def _pedir_al_planificador(prompt, n, segundos=600):
+    """Pregunta al planificador (Antigravity en modo plan) y devuelve sus encargos."""
+    import motores_director as MD
+
+    r = MD.correr_agy_fondo(prompt, papel="directores_produccion_pruebas_capacidad", segundos=segundos)
+    return parsear_encargos(getattr(r, "texto", ""))
+
+
+def _medios_de_capacidad(estado_mac, tope_nube, vivos, ahora):
+    """Huecos libres de Mac, nube, Cloudroom y Maggabox; lo que no se pueda medir cuenta 0."""
+    medios = {
+        "mac": {"libres": max(0, int((estado_mac or {}).get("tope") or 0)
+                              - len((estado_mac or {}).get("ocupados") or []))},
+        "nube": {"libres": max(0, int(tope_nube or 0) - int(vivos or 0))},
+    }
+    try:
+        import cloudroom_lanzar as CRL
+
+        registro = _leer_json(os.path.expanduser("~/.starseed/cloudroom-hilos.json"), [])
+        medios["cloudroom"] = {"libres": int((CRL.ritmo(registro, ahora) or {}).get("hoy") or 0)}
+    except Exception:  # noqa: BLE001
+        medios["cloudroom"] = {"libres": 0}
+    try:
+        mb = _leer_json(os.path.expanduser("~/.starseed/maggabox-capacidad.json"), {})
+        medios["maggabox"] = {"libres": int((mb or {}).get("libres") or 0)}
+    except Exception:  # noqa: BLE001
+        medios["maggabox"] = {"libres": 0}
+    return medios
+
+
+def trabajo(aplicar=False, listas=None, huecos=None, colas=None, progreso=None, ahora=None,
+            cadenas=None, candidatos=None, medios=None, maximo=MAX_ENCARGOS_CAPACIDAD,
+            escribir=None, corregir=None, planificador=None, raiz=None):
+    """Paso `trabajo` (DIR1201L): si faltan tareas listas para los huecos, crea trabajo.
+
+    Con `aplicar`: (1) reabre por el canal de siempre (`aprobador_automatico._corregir`) las
+    cadenas atascadas; (2) pide al planificador N encargos nuevos e independientes y los deja en
+    `cola-capacidad-<fecha>.json`. Sin `aplicar` solo dice lo que haría. Las dependencias de
+    disco/agy se pueden inyectar (`escribir`, `corregir`, `planificador`) para probarlo sin red.
+    → {"actuar", "creados", "reabiertas", "linea", "plan"}.
+    """
+    ahora = time.time() if ahora is None else ahora
+    raiz = raiz or RAIZ
+    if colas is None:
+        colas = _colas_de_codigo(raiz)
+    if progreso is None:
+        progreso = _leer_json(os.path.join(raiz, "starseed_memory_root", "olas", "progreso.json"), {})
+    tareas = {}
+    for _nombre, lista in colas or ():
+        for t in lista or ():
+            if isinstance(t, dict) and t.get("id") and str(t["id"]) not in tareas:
+                tareas[str(t["id"])] = t
+    if listas is None:
+        listas = contar_listas(colas, progreso)
+    if huecos is None:
+        huecos = huecos_de_medios(medios or {})
+    if cadenas is None:
+        cadenas = cadenas_atascadas(tareas, progreso)
+    plan = plan_trabajo(listas, huecos, cadenas, maximo)
+    if not plan["actuar"]:
+        return {"actuar": False, "creados": [], "reabiertas": [], "linea": "", "plan": plan}
+
+    reabiertas = []
+    if aplicar and plan["reabrir"]:
+        corregir = corregir or _corregir_capacidad
+        for c in cadenas:
+            if str(c.get("tid")) not in plan["reabrir"]:
+                continue
+            campos = {
+                "estado": "pendiente",
+                "quitar_dependencias": list(c.get("muertas") or []),
+                "nota": "DIR1201L: cadena atascada reabierta (dependencias muertas: %s)"
+                        % ", ".join(c.get("muertas") or []),
+            }
+            try:
+                corregir(str(c["tid"]), campos)
+                reabiertas.append(str(c["tid"]))
+            except Exception:  # noqa: BLE001 — una reapertura fallida no frena las demás
+                pass
+
+    nuevos = []
+    if plan["crear"] > 0:
+        existentes = list(tareas.values())
+        if candidatos is None and aplicar:
+            prompt = prompt_planificador(_fuentes_del_plan(raiz), plan["crear"], existentes)
+            planificador = planificador or _pedir_al_planificador
+            try:
+                candidatos = planificador(prompt, plan["crear"])
+            except Exception:  # noqa: BLE001 — sin planificador se sigue con lo reabierto
+                candidatos = []
+        nuevos = encargos_nuevos(candidatos or [], existentes, plan["crear"], maximo)
+        if aplicar and nuevos:
+            escribir = escribir or _escribir_cola_capacidad
+            try:
+                escribir(_ruta_cola_capacidad(ahora, raiz), nuevos)
+            except Exception:  # noqa: BLE001 — no se cuentan como creados si no se guardaron
+                nuevos = []
+
+    linea = texto_trabajo(len(nuevos) if aplicar else plan["crear"], huecos, listas,
+                          reabiertas, aplicado=aplicar)
+    return {"actuar": True, "creados": nuevos, "reabiertas": reabiertas, "linea": linea, "plan": plan}
+
+
 def buscar(aplicar=False, sondear_medios=True, mac=True, origen="boton", ahora=None):
     """Una pasada por todos los medios. Devuelve {resumen, lineas, sumados, hechas, nube, ...}."""
     from concurrent.futures import ThreadPoolExecutor
@@ -1519,6 +1948,30 @@ def buscar(aplicar=False, sondear_medios=True, mac=True, origen="boton", ahora=N
                 )
             )
             lineas.append(linea_cr)
+
+            # 2c · Trabajo (DIR1201L): si hay más huecos que tareas listas, crear encargos.
+            # Lo hace el director de capacidad (origen «boton», cada 30 min); la autocuración
+            # ligera no despierta al planificador.
+            if origen == "boton":
+                try:
+                    medios_cap = _medios_de_capacidad(estado_mac, tope[0], vivos, ahora)
+                    trabajo_res = trabajo(
+                        aplicar=aplicar,
+                        listas=len(estado_mac.get("listas") or []) + len(nube["clases"].get("elegibles") or []),
+                        medios=medios_cap,
+                        colas=_colas_de_codigo(),
+                        progreso=_leer_json(os.path.join(LATIDOS, "progreso.json"), {}),
+                        ahora=ahora,
+                    )
+                    if trabajo_res.get("linea"):
+                        lineas.append(trabajo_res["linea"])
+                    if trabajo_res.get("creados"):
+                        hechas.append("encargos de capacidad: %s" % ", ".join(
+                            str(t.get("id")) for t in trabajo_res["creados"]))
+                    if trabajo_res.get("reabiertas"):
+                        hechas.append("cadenas atascadas reabiertas: %s" % ", ".join(trabajo_res["reabiertas"]))
+                except Exception as e:  # noqa: BLE001 — crear trabajo nunca tumba la búsqueda
+                    lineas.append("Trabajo: no pude crear encargos (%s)" % type(e).__name__)
 
             # 2b · Sesiones de Claude Code en la nube (crédito propio, no el límite semanal).
             try:
