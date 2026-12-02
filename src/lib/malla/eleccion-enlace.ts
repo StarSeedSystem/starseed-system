@@ -33,7 +33,7 @@
 import { fragmentosPorMtu } from "@/ai/astraura/mesh/camr/planificador";
 import type { ClaseRuta } from "@/lib/network/estadisticas-enlace";
 import { evaluarEnlaces } from "./conectores/planificador-vias";
-import type { Lana } from "./matriz-enlaces";
+import { lanaDeEnlace, type Lana } from "./matriz-enlaces";
 
 // (BLE1108A) `ble`: Bluetooth directo entre dos apps nativas (`ble:<id>`, bluetooth-directo-motor.ts).
 export type TipoEnlace = "local" | "nativo" | "ble" | "cuenta" | "par" | "rele" | "lora";
@@ -114,6 +114,10 @@ export interface Descartado {
 export interface Eleccion {
   elegidos: EnlaceElegido[];
   descartados: Descartado[];
+  /** (MAL1201A) Registro honesto del elector de caminos cuando se pidió una `funcion`. */
+  auto?: RegistroAutoenrutado;
+  /** (MAL1201A) Reparto fragmentado por varios carriles cuando la funcion es vídeo o archivo. */
+  reparto?: PlanFragmentado;
 }
 
 /** Rango de un enlace (0 = el más directo). Ver la cabecera. */
@@ -239,11 +243,33 @@ export interface OpcionesEleccion {
   /** Cuenta de este aparato, para reconocer «misma cuenta» en LocalSend. */
   miUid?: string;
   puntuar?: (e: EnlaceDisponible) => number;
+  /**
+   * (MAL1201A) Función que viaja por este envío. Con ella, `elegirEnlaces` aplica el elector único de
+   * caminos (directo primero, medido, con histéresis y fragmentado) en vez del orden estático.
+   */
+  funcion?: FuncionCamino;
+  /** (MAL1201A) Carril en uso en la ronda anterior (para la histéresis). */
+  previo?: PrevioCarril | null;
+  /** (MAL1201A) Reloj lógico (ms epoch) para la permanencia del carril. */
+  ahora?: number;
+  /** (MAL1201A) Carriles que acaban de fallar: se saltan. */
+  fallidos?: ReadonlySet<string>;
+  /** (MAL1201A) Caudal que necesita la función (kbps): si el mejor carril no llega, fragmenta. */
+  umbralKbps?: number;
 }
+
+/** (MAL1201A) Trozo por defecto del reparto fragmentado del elector (32 KiB, como el planificador). */
+const TROZO_FRAGMENTACION_AUTO_BYTES = 32 * 1024;
 
 /**
  * elegirEnlaces — candidatos ORDENADOS para un envío de `clase` y `bytes` a `destino`, con el
  * motivo de cada descarte (para decirlo en la interfaz). Pura y determinista.
+ *
+ * (MAL1201A) Si `opciones.funcion` viene dada, el orden lo decide el ELECTOR ÚNICO DE CAMINOS
+ * (`elegirCarrilAuto`): mide lo conocido de cada carril de la pareja y prefiere lo directo, con
+ * histéresis; para vídeo/archivo reparte por varios carriles cifrados cuando uno no basta
+ * (`planFragmentado`) y deja un registro honesto (`registroAutoenrutado`). Sin `funcion`, el
+ * resultado es exactamente el de siempre (planificador único de vías).
  */
 export function elegirEnlaces(
   enlaces: EnlaceDisponible[],
@@ -253,7 +279,45 @@ export function elegirEnlaces(
   opciones?: OpcionesEleccion
 ): Eleccion {
   // (MED1108B) La regla vive en el planificador único de vías; el resultado es el mismo de siempre.
-  return evaluarEnlaces(enlaces, destino, clase, bytes, opciones);
+  const base = evaluarEnlaces(enlaces, destino, clase, bytes, opciones);
+  const funcion = opciones?.funcion;
+  if (!funcion || !base.elegidos.length) return base;
+
+  // (MAL1201A) Traducimos los enlaces elegidos a los carriles de la matriz con lo ya MEDIDO (nada se
+  // inventa: sin medida, null). `lan-tcp` es el router; el resto de carriles van directos.
+  const ahora = opciones.ahora ?? 0;
+  const fallidos = opciones.fallidos;
+  const carriles: CarrilMedido[] = [];
+  for (const x of base.elegidos) {
+    const lana = lanaDeEnlace(x.enlace.id, x.enlace.tipo);
+    if (!lana) continue;
+    const rtt = x.enlace.rttMs;
+    const kbps = x.enlace.capacidadKbps;
+    carriles.push({
+      lana,
+      enlaceId: x.enlace.id,
+      directo: lana !== "lan-tcp",
+      abierto: x.enlace.abierto,
+      cifrado: x.enlace.cifrado === "cifrado",
+      rttMs: typeof rtt === "number" && Number.isFinite(rtt) ? rtt : null,
+      kbps: typeof kbps === "number" && Number.isFinite(kbps) && kbps > 0 ? kbps : null,
+      perdidas: null,
+    });
+  }
+
+  const asignacion = elegirCarrilAuto(carriles, funcion, opciones.previo ?? null, { ahora, fallidos });
+  const reparto =
+    funcion === "video" || funcion === "archivo"
+      ? planFragmentado(carriles, funcion, bytes, TROZO_FRAGMENTACION_AUTO_BYTES, { ahora, fallidos, umbralKbps: opciones.umbralKbps })
+      : undefined;
+  const auto = registroAutoenrutado(carriles, [{ funcion, asignacion }]);
+
+  // El carril elegido va primero; el resto conserva el orden del planificador.
+  const elegidoId = asignacion.carril?.enlaceId;
+  const elegido = elegidoId ? base.elegidos.find((x) => x.enlace.id === elegidoId) : undefined;
+  const elegidos = elegido ? [elegido, ...base.elegidos.filter((x) => x.enlace.id !== elegidoId)] : base.elegidos;
+
+  return { ...base, elegidos, auto, ...(reparto ? { reparto } : {}) };
 }
 
 /** ¿Dos enlaces llegan al MISMO aparato? (por id de sincronización o de neurona). Puro. */
