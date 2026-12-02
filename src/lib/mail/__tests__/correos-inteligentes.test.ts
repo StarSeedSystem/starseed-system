@@ -88,6 +88,7 @@ describe("reglas de correo como datos", () => {
     expect(validarRegla(regla({ id: "r", cuando: { tieneAdjunto: "sí" as unknown as boolean } }))).toBeNull();
     expect(validarRegla(regla({ id: "r", cuando: { antiguedadHorasMin: -1 } }))).toBeNull();
     expect(validarRegla(null)).toBeNull();
+    expect(validarRegla(undefined)).toBeNull();
     expect(validarRegla("hola")).toBeNull();
     expect(validarRegla([])).toBeNull();
   });
@@ -147,6 +148,17 @@ describe("aplicarReglas", () => {
     expect(aplicarReglas(reglas, h)).toEqual([
       { reglaId: "a", hacer: "etiquetar", parametro: "revisar" },
       { reglaId: "c", hacer: "destacar" },
+    ]);
+  });
+
+  it("una misma acción con distinto parámetro propone las dos (solo se repite acción+parámetro)", () => {
+    const reglas: ReglaCorreo[] = [
+      regla({ id: "a", hacer: "etiquetar", parametro: "revisar" }),
+      regla({ id: "b", hacer: "etiquetar", parametro: "urgente" }),
+    ];
+    expect(aplicarReglas(reglas, hilo({ id: "h1" }))).toEqual([
+      { reglaId: "a", hacer: "etiquetar", parametro: "revisar" },
+      { reglaId: "b", hacer: "etiquetar", parametro: "urgente" },
     ]);
   });
 });
