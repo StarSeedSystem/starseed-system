@@ -680,6 +680,12 @@ def tar_b64(out, rutas):
     return base64.b64encode(buf.getvalue()).decode()
 
 
+def _rel_capa_etapa(n, etapa):
+    exp = D.leer(os.path.join(D.CANAL, "a1", "expedientes.json"), {"casos": []})
+    c = next((x for x in exp.get("casos", []) if x["id"] == n), {})
+    return ("%s/#%02d · %s/%s/%s" % (c.get("categoria", ""), n, c.get("nombre", ""), D.carpeta_de(etapa), SUBCARPETA)).strip("/")
+
+
 def entregar(out, n, etapa, plan_id, resumen, indice):
     # Maggabox: todo
     buf = io.BytesIO()
@@ -700,18 +706,57 @@ def entregar(out, n, etapa, plan_id, resumen, indice):
                        entrada=tar_b64(out, lote), timeout=1800)
             drive = res if res.get("ok") else drive
             lote, tam = [], 0
-    md = "%s\n\n**En la Maggabox:** `%s`%s\n\n%s" % (
-        resumen, ruta_maggabox(n, etapa, shell=False), "\n\n**En Drive:** %s" % drive.get("carpeta") if drive.get("carpeta") else "", indice)
+    rel_capa = _rel_capa_etapa(n, etapa)
+    url_bib = D.enlace_biblioteca_capa(rel_capa)
+    md = "%s\n\n**En Biblioteca (Maggabox):** %s\n\n**En la Maggabox:** `%s`%s\n\n%s" % (
+        resumen, url_bib, ruta_maggabox(n, etapa, shell=False), "\n\n**Copia en Drive:** %s" % drive.get("carpeta") if drive.get("carpeta") else "", indice)
     titulo = "#%02d · %s · Material de producción (MetaGenesis)" % (n, etapa)
     doc = D.a1("python3 prd1201_a1.py publicar %d %s %s %s %s" % (n, D._arg(etapa), D._arg(titulo), D._arg(D.carpeta_de(etapa)),
                                                                    D._arg("MAT-" + plan_id)), entrada=md, timeout=300)
-    return {"maggabox": en_mb, "drive": drive.get("carpeta"), "doc": doc.get("enlace")}
+    return {"maggabox": en_mb, "rel_capa": rel_capa, "biblioteca": url_bib, "drive": drive.get("carpeta"), "doc": doc.get("enlace")}
 
 
-def avisar(n, etapa, resumen, enlaces):
-    html_txt = ("<b>📦 MetaGenesis · material de producción</b>\n\n#%d · %s\n%s\n\nEn su carpeta de Drive («%s») y en la "
-                "Maggabox." % (n, html.escape(etapa), html.escape(resumen), SUBCARPETA))
-    botones = [[t, u] for t, u in (("📄 Índice", enlaces.get("doc")), ("📁 Carpeta", enlaces.get("drive"))) if u]
+def _adjuntos_taller(out, enlaces):
+    rel_capa = enlaces.get("rel_capa") or ""
+    drive_url = enlaces.get("drive") or enlaces.get("doc") or ""
+    salida = []
+    for raiz, _, archivos in os.walk(out):
+        for a in sorted(archivos):
+            ruta = os.path.join(raiz, a)
+            rel_arch = os.path.relpath(ruta, out).replace(os.sep, "/")
+            ruta_capa = ("%s/%s" % (rel_capa, rel_arch)).strip("/")
+            ext = os.path.splitext(a.lower())[1]
+            fmt = {".md": "markdown", ".json": "json", ".csv": "csv", ".png": "imagen", ".jpg": "imagen", ".mp4": "video"}.get(ext, "archivo")
+            salida.append({
+                "nombre": rel_arch,
+                "formato": fmt,
+                "tamano": os.path.getsize(ruta),
+                "ruta_capa": ruta_capa,
+                "url_biblioteca": D.enlace_biblioteca_capa(rel_capa, rel_arch),
+                "url_visor": "/biblioteca/visor?ruta=%s" % urllib.parse.quote(ruta_capa, safe=""),
+                "url_drive": drive_url,
+            })
+            if len(salida) >= 12:
+                return salida
+    return salida
+
+
+def avisar(n, etapa, resumen, enlaces, out=None):
+    url_bib = enlaces.get("biblioteca") or ""
+    adjuntos = _adjuntos_taller(out, enlaces) if out and os.path.isdir(out) else []
+    texto_mg = (
+        "📦 MetaGenesis · material verificado — #%d · %s\n%s\n"
+        "📂 Biblioteca (Maggabox): %s\n"
+        "☁️ Copia en Drive: %s · 📄 Índice: %s"
+        % (n, etapa, resumen, url_bib or "(Maggabox)", enlaces.get("drive") or "—", enlaces.get("doc") or "—")
+    )
+    try:
+        D.publicar_entrega_en_metagenesis(texto_mg, adjuntos, de="taller-produccion")
+    except Exception as e_mg:  # noqa: BLE001
+        log("metagenesis taller:", str(e_mg)[:120])
+    html_txt = ("<b>📦 MetaGenesis · material verificado</b>\n\n#%d · %s\n%s\n\nEn Biblioteca (Maggabox) y copia en Drive («%s»)."
+                % (n, html.escape(etapa), html.escape(resumen), SUBCARPETA))
+    botones = [[t, u] for t, u in (("📄 Índice", enlaces.get("doc")), ("📁 Copia Drive", enlaces.get("drive"))) if u]
     import oracle_nodo as O
     O.ssh("cat > /tmp/taller-botones.json && sudo chown starseed /tmp/taller-botones.json", entrada=json.dumps(botones), timeout=60)
     return D.a1("python3 prd1201_a1.py avisar /tmp/taller-botones.json", entrada=html_txt, timeout=60)
@@ -813,7 +858,7 @@ def entregar_verificado(plan_id, n, clave, director):
                 raise RuntimeError("%s nombra a una persona: no se entrega" % a)
     indice = open(os.path.join(out, "LEEME.md"), encoding="utf-8").read() if os.path.exists(os.path.join(out, "LEEME.md")) else ""
     enlaces = entregar(out, n, etapa, plan_id, estado.get("resumen", ""), indice)
-    avisar(n, etapa, estado.get("resumen", ""), enlaces)
+    avisar(n, etapa, estado.get("resumen", ""), enlaces, out=out)
     estado.update({"fase": "entregado", "verificado_por": director, "entregado": ahora(), "enlaces": enlaces})
     D.escribir(os.path.join(base, "estado.json"), estado)
     return estado

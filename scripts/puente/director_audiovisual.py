@@ -38,6 +38,7 @@ import re
 import subprocess
 import sys
 import time
+import urllib.parse
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(AQUI))
@@ -74,6 +75,79 @@ try:
     import direccion_a1 as DA1
 except ImportError:
     DA1 = None
+
+
+def enlace_biblioteca_capa(rel: str, archivo: str = "") -> str:
+    """PURA. Construye el enlace principal a la Biblioteca de StarSeed OS sobre la capa `Producción StarSeed` en Maggabox."""
+    ruta_limpia = str(rel or "").strip().strip("/")
+    q = "tab=personal&capa=produccion-starseed&ruta=%s" % urllib.parse.quote(ruta_limpia, safe="")
+    if archivo:
+        ruta_arch = ("%s/%s" % (ruta_limpia, archivo.lstrip("/"))) if ruta_limpia else archivo.lstrip("/")
+        q += "&archivo=%s" % urllib.parse.quote(ruta_arch, safe="")
+    return "/library?" + q
+
+
+def _extracto_markdown(md: str, tope: int = 420) -> str:
+    """PURA. Extrae las primeras líneas sustantivas de un documento Markdown libre."""
+    lineas = []
+    for cruda in str(md or "").splitlines():
+        s = cruda.strip()
+        if not s or s.startswith("#") or s.startswith("---"):
+            continue
+        lineas.append(s)
+        if sum(len(x) for x in lineas) >= tope:
+            break
+    return " ".join(lineas)[:tope]
+
+
+def adjunto_desarrollo_libre(
+    plan_id: str,
+    n: int,
+    etapa: str,
+    rel: str,
+    nombre_archivo: str,
+    md: str,
+    enlace_drive: str,
+) -> dict:
+    """PURA. Construye el descriptor del archivo entregado por los agentes de formato libre para MetaGenesis."""
+    ruta_capa = ("%s/%s" % (str(rel or "").strip("/"), nombre_archivo)).strip("/")
+    ruta_local = "%02d/%s-%s.md" % (n, plan_id.lower(), etapa)
+    return {
+        "nombre": nombre_archivo,
+        "formato": "markdown",
+        "mime": "text/markdown",
+        "tamano": len((md or "").encode("utf-8")),
+        "ruta_capa": ruta_capa,
+        "ruta_local": ruta_local,
+        "url_biblioteca": enlace_biblioteca_capa(rel, nombre_archivo),
+        "url_visor": "/biblioteca/visor?ruta=%s" % urllib.parse.quote(ruta_capa, safe=""),
+        "url_drive": str(enlace_drive or ""),
+        "extracto": _extracto_markdown(md),
+    }
+
+
+def publicar_entrega_en_metagenesis(
+    texto: str,
+    archivos: list[dict],
+    de: str = "director-audiovisual",
+    raiz_repo: str | None = None,
+) -> dict:
+    """Publica la entrega primero en el canal principal `audiovisual` de MetaGenesis con sus archivos directos."""
+    from pathlib import Path
+    import sincronizador_direccion as SD
+    en_test = os.environ.get("STARSEED_PRUEBAS") == "1"
+    raiz_p = Path(raiz_repo or REPO) if (en_test or raiz_repo) else None
+    return SD.publicar_en_canal_especializado(
+        "audiovisual",
+        texto,
+        de=de,
+        origen="metagenesis",
+        enviar_telegram=False,
+        raiz=raiz_p,
+        espejar_hermes=not en_test,
+        archivos=archivos,
+        enrutar_direccion=False,
+    )
 
 
 def usar_a1_local():
@@ -1613,16 +1687,41 @@ def pasada():
                     log("no pude publicar", clave, str(r.get("error", ""))[:200])
                     continue
                 rel = ("%s/#%02d · %s/%s" % (cats.get(n, ""), n, nombre, carpeta_de(etapa))) if n else "0 · Índice y tablero/Pedidos del canal"
-                ok_mb = maggabox(rel, "%s-%s.md" % (plan["id"].lower(), clave_etapa(etapa)), md)
+                nombre_md = "%s-%s.md" % (plan["id"].lower(), clave_etapa(etapa))
+                ok_mb = maggabox(rel, nombre_md, md)
                 destino = os.path.join(CONTEXTO_MG, "%02d" % n)
                 os.makedirs(destino, exist_ok=True)
                 with open(os.path.join(destino, "%s-%s.md" % (plan["id"].lower(), etapa)), "w", encoding="utf-8") as f:
                     f.write(md)
-                st["publicado"][clave] = {"enlace": r["enlace"], "ficha": r.get("ficha"), "t": time.time(), "maggabox": ok_mb}
+                url_bib_carpeta = enlace_biblioteca_capa(rel)
+                url_bib_archivo = enlace_biblioteca_capa(rel, nombre_md)
+                adjunto = adjunto_desarrollo_libre(plan["id"], n, etapa, rel, nombre_md, md, r["enlace"])
+                st["publicado"][clave] = {
+                    "enlace": r["enlace"],
+                    "ficha": r.get("ficha"),
+                    "biblioteca": url_bib_carpeta,
+                    "archivo_biblioteca": url_bib_archivo,
+                    "t": time.time(),
+                    "maggabox": ok_mb,
+                }
                 if plan.get("avisar", True):
-                    st["avisos"].append({"n": n, "etapa": etapa, "enlace": r["enlace"], "estado": r.get("estado"),
-                                         "plan": plan["id"], "etiqueta": plan.get("etiqueta") or ""})
-                log("publicada", clave, r["enlace"], "maggabox", ok_mb)
+                    etiqueta_txt = " (%s)" % plan["etiqueta"] if plan.get("etiqueta") else ""
+                    cabecera = ("#%d · %s" % (n, nombre)) if n else "Pedido"
+                    texto_mg = (
+                        "🔄 %s — %s%s\n"
+                        "Desarrollo multiagente entregado en la Biblioteca de tu cuenta (Maggabox) con su archivo adjunto aquí mismo.\n"
+                        "📂 Biblioteca (Maggabox): %s\n"
+                        "📄 Archivo directo: %s\n"
+                        "☁️ Copia en Google Drive: %s"
+                        % (cabecera, etapa, etiqueta_txt, url_bib_carpeta, url_bib_archivo, r["enlace"])
+                    )
+                    try:
+                        publicar_entrega_en_metagenesis(texto_mg, [adjunto])
+                    except Exception as e_mg:  # noqa: BLE001
+                        log("metagenesis canal:", str(e_mg)[:160])
+                    st["avisos"].append({"n": n, "etapa": etapa, "enlace": r["enlace"], "biblioteca": url_bib_carpeta,
+                                         "estado": r.get("estado"), "plan": plan["id"], "etiqueta": plan.get("etiqueta") or ""})
+                log("publicada", clave, url_bib_carpeta, r["enlace"], "maggabox", ok_mb)
 
                 # Preparar datos de FIN2 para VER y bocetos
                 fin2_data = resultado(plan["id"], n, etapa, "FIN2")
@@ -1821,9 +1920,9 @@ def pasada():
         lineas = ["• %s · %s%s%s" % ("#%d" % a["n"] if a["n"] else "Pedido", a["etapa"],
                                      " (%s)" % a["etiqueta"] if a.get("etiqueta") else "",
                                      " — <b>00–03 completo</b>" if a.get("estado") == "decides" else "") for a in st["avisos"][:10]]
-        html = ("<b>🔄 MetaGenesis · dirección audiovisual</b>\n\nListo para tu revisión, en su carpeta y en la Maggabox:\n%s\n\n"
+        html = ("<b>🔄 MetaGenesis · dirección audiovisual</b>\n\nPublicado en el canal principal de MetaGenesis y en la Biblioteca (Maggabox), con copia en Drive:\n%s\n\n"
                 "Avance: <b>%d de %d pasos</b> (investigación, versiones, crítica y versión final por etapa).\n"
-                "Responde con el número: «#4 sí» · «#4 cambios: …»" % ("\n".join(lineas), hechos, total))
+                "Responde en MetaGenesis o aquí con el número: «#4 sí» · «#4 cambios: …»" % ("\n".join(lineas), hechos, total))
         botones = [["📄 %s · %s" % ("#%d" % a["n"] if a["n"] else "Pedido", a["etapa"][3:] or a["etapa"]), a["enlace"]]
                    for a in st["avisos"][-3:]]
         if usar_a1_local():

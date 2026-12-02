@@ -46,6 +46,10 @@ if AQUI not in sys.path:
 
 import director_chat
 import director_presidente
+try:
+    import canal_direccion
+except ImportError:
+    canal_direccion = None  # type: ignore[assignment]
 
 ARCHIVOS_ENV_DEFECTO = ("~/.starseed/env", "~/.hermes/.env")
 DB_HERMES_DEFECTO = os.path.expanduser("~/.hermes/state.db")
@@ -1182,7 +1186,7 @@ def sincronizar_desde_a1_audiovisual(
             continue
 
         texto = str(reg.get("texto") or "").strip()
-        if not texto:
+        if not texto or _es_tecnico(texto):
             vistos.add(msg_id)
             nuevos_vistos.append(msg_id)
             continue
@@ -1205,9 +1209,11 @@ def sincronizar_desde_a1_audiovisual(
             rol = "director"
             tipo = "respuesta"
 
+        t_real = reg.get("t")
+        t_val = round(float(t_real), 3) if isinstance(t_real, (int, float)) and float(t_real) > 0 else round(time.time(), 3)
         registro = {
-            "id": f"av-a1-{int(time.time() * 1000)}-{uuid.uuid4().hex[:6]}",
-            "t": round(time.time(), 3),
+            "id": f"av-a1-{int(t_val * 1000)}-{uuid.uuid4().hex[:6]}",
+            "t": t_val,
             "de": de,
             "rol": rol,
             "tipo": tipo,
@@ -1664,6 +1670,188 @@ def sincronizar_desde_antigravity(
     return importados
 
 
+def _sanear_archivos_adjuntos(archivos: Optional[List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
+    """PURA. Limpia y acota los adjuntos de un mensaje de MetaGenesis."""
+    if not archivos or not isinstance(archivos, list):
+        return []
+    salida: List[Dict[str, Any]] = []
+    for item in archivos[:24]:
+        if not isinstance(item, dict):
+            continue
+        nombre = str(item.get("nombre") or "").strip()[:180]
+        if not nombre:
+            continue
+        limpio: Dict[str, Any] = {"nombre": director_chat.tachar(nombre)}
+        for k in ("formato", "mime", "ruta_capa", "ruta_local", "url_biblioteca", "url_visor", "url_drive"):
+            v = item.get(k)
+            if isinstance(v, str) and v.strip():
+                limpio[k] = director_chat.tachar(v.strip())[:1000]
+        if isinstance(item.get("tamano"), (int, float)) and int(item["tamano"]) >= 0:
+            limpio["tamano"] = int(item["tamano"])
+        extracto = item.get("extracto")
+        if isinstance(extracto, str) and extracto.strip():
+            limpio["extracto"] = director_chat.tachar(extracto.strip())[:1200]
+        salida.append(limpio)
+    return salida
+
+
+def _replicar_buzon_a1(reg: Dict[str, Any]) -> None:
+    """Añade una línea al buzón del A1 sin bloquear ni romper si el túnel SSH no responde."""
+    try:
+        import oracle_nodo as O
+        linea = json.dumps(reg, ensure_ascii=False) + "\n"
+        O.ssh(
+            "sudo -u starseed bash -c 'mkdir -p ~/.starseed/produccion && cat >> ~/.starseed/produccion/buzon-director.jsonl'",
+            entrada=linea,
+            timeout=15,
+        )
+    except Exception:
+        pass
+
+
+def _enrutar_pedido_audiovisual(
+    texto: str,
+    origen: str,
+    msg_id: str,
+    raiz: Optional[Path] = None,
+    buzon_ruta: Optional[str] = None,
+) -> Optional[Dict[str, Any]]:
+    """Si un mensaje de Maggasukha en `audiovisual` es un pedido de trabajo, lo encola en dirección."""
+    if canal_direccion is None or not canal_direccion.es_pedido_de_trabajo(texto):
+        return None
+    ruta = buzon_ruta or (str(Path(raiz) / "starseed_memory_root" / "produccion" / "buzon-director.jsonl") if raiz else None)
+    reg = canal_direccion.al_buzon(
+        texto,
+        origen=origen or "metagenesis",
+        pid=msg_id,
+        motivo="pedido desde MetaGenesis",
+        ruta=ruta,
+    )
+    if raiz is None and buzon_ruta is None and not director_chat.en_pruebas():
+        _replicar_buzon_a1(reg)
+    return reg
+
+
+def sincronizar_antigravity_canal_secundario(
+    canal_clave: str,
+    estado: Dict[str, Any],
+    cfg: Optional[Dict[str, Any]] = None,
+    canales_cfg: Optional[Dict[str, Dict[str, Any]]] = None,
+    raiz: Optional[Path] = None,
+    brain_dir: Optional[str] = None,
+    max_inicial: int = 8,
+) -> int:
+    """Sincroniza turnos de un chat Antigravity configurado en `canales_cfg[canal_clave].antigravity_chat_id`."""
+    if canal_clave not in ("general", "audiovisual"):
+        return 0
+    sync_cfg = (cfg or {}).get("sincronizar_canales") or {}
+    if not sync_cfg.get("antigravity", True):
+        return 0
+    if brain_dir is None and (director_chat.en_pruebas() or raiz is not None):
+        return 0
+    mapa = canales_cfg if canales_cfg is not None else cargar_canales_direccion()
+    chat_id = str((mapa.get(canal_clave) or {}).get("antigravity_chat_id") or "").strip()
+    if not chat_id:
+        return 0
+
+    logs_dir = Path(os.path.expanduser(brain_dir or "~/.gemini/antigravity/brain")) / chat_id / ".system_generated" / "logs"
+    ruta_compact = logs_dir / "transcript.jsonl"
+    if not ruta_compact.exists():
+        return 0
+    ruta_full = logs_dir / "transcript_full.jsonl"
+    try:
+        lineas_compact = ruta_compact.read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return 0
+    try:
+        lineas_full = ruta_full.read_text(encoding="utf-8", errors="replace").splitlines() if ruta_full.exists() else []
+    except OSError:
+        lineas_full = []
+
+    k_chat = f"antigravity_{canal_clave}_sync_chat_id"
+    k_lin = f"antigravity_{canal_clave}_sync_linea"
+    k_steps = f"antigravity_{canal_clave}_sync_steps"
+    k_eco = f"antigravity_{canal_clave}_tras_eco"
+
+    es_inicial = k_lin not in estado or str(estado.get(k_chat) or "") != chat_id
+    desde = 0 if es_inicial else max(0, min(int(estado.get(k_lin) or 0), len(lineas_compact)))
+    pasos_vistos = set() if es_inicial else {str(x) for x in (estado.get(k_steps) or [])}
+    pasos_lista = [] if es_inicial else [str(x) for x in (estado.get(k_steps) or [])]
+
+    turnos: List[Dict[str, Any]] = []
+    tras_eco = bool(estado.get(k_eco)) and not es_inicial
+    for idx in range(desde, len(lineas_compact)):
+        cruda = lineas_compact[idx].strip()
+        if not cruda:
+            continue
+        try:
+            d = json.loads(cruda)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(d, dict):
+            continue
+        paso = str(d.get("step_index") if d.get("step_index") is not None else f"l{idx}")
+        if paso in pasos_vistos:
+            continue
+        tipo_ev = str(d.get("type") or "")
+        fuente_ev = str(d.get("source") or "")
+        if tipo_ev == "USER_INPUT" and fuente_ev == "USER_EXPLICIT":
+            bruto = _leer_contenido_completo_antigravity(idx, d, lineas_full)
+            limpio = director_chat.tachar(_limpiar_texto_antigravity(bruto))
+            tras_eco = bool(limpio) and es_eco_interno(limpio)
+            if not limpio or tras_eco:
+                continue
+            turnos.append({"paso": paso, "de": "alex", "texto": limpio})
+        elif tipo_ev == "PLANNER_RESPONSE" and not d.get("tool_calls"):
+            if tras_eco:
+                continue
+            bruto = _leer_contenido_completo_antigravity(idx, d, lineas_full)
+            limpio = director_chat.tachar(bruto.strip())
+            if not limpio or es_eco_interno(limpio):
+                continue
+            turnos.append({"paso": paso, "de": "antigravity", "texto": limpio})
+
+    estado[k_chat] = chat_id
+    estado[k_lin] = len(lineas_compact)
+    estado[k_eco] = tras_eco
+    if not turnos:
+        estado[k_steps] = pasos_lista[-300:]
+        return 0
+    for t in turnos:
+        if t["paso"] not in pasos_vistos:
+            pasos_vistos.add(t["paso"])
+            pasos_lista.append(t["paso"])
+    estado[k_steps] = pasos_lista[-300:]
+    if es_inicial and max_inicial > 0:
+        turnos = turnos[-max_inicial:]
+
+    existentes = _leer_jsonl_canal(_archivo_canal_jsonl(canal_clave, raiz=raiz), limite=120)
+    huellas = {
+        ("alex" if r.get("rol") == "alex" else "director", _norm_dedupe(r.get("texto") or ""))
+        for r in existentes
+        if isinstance(r, dict) and r.get("texto")
+    }
+    importados = 0
+    for t in turnos:
+        rol_h = "alex" if t["de"] == "alex" else "director"
+        h = (rol_h, _norm_dedupe(t["texto"]))
+        if h in huellas:
+            continue
+        publicar_en_canal_especializado(
+            canal_clave,
+            t["texto"],
+            de=t["de"],
+            origen="antigravity",
+            enviar_telegram=not es_inicial,
+            raiz=raiz,
+            canales_cfg=mapa,
+            enrutar_direccion=not es_inicial,
+        )
+        huellas.add(h)
+        importados += 1
+    return importados
+
+
 def publicar_en_canal_especializado(
     canal_clave: str,
     texto: str,
@@ -1675,6 +1863,9 @@ def publicar_en_canal_especializado(
     db_path: Optional[str] = None,
     espejar_hermes: Optional[bool] = None,
     canales_cfg: Optional[Dict[str, Dict[str, Any]]] = None,
+    archivos: Optional[List[Dict[str, Any]]] = None,
+    enrutar_direccion: bool = True,
+    responder_entendi: bool = False,
 ) -> Dict[str, Any]:
     """Publica un mensaje en `principal`, `general` o `audiovisual` y lo espeja al bot y Hermes."""
     if canal_clave not in CANALES_ESPECIALIZADOS:
@@ -1703,6 +1894,7 @@ def publicar_en_canal_especializado(
         msg_id = str((reg or {}).get("id") or "")
     else:
         msg_id = f"{canal_clave[:3]}-{int(time.time() * 1000)}-{uuid.uuid4().hex[:6]}"
+        adjuntos = _sanear_archivos_adjuntos(archivos)
         reg = {
             "id": msg_id,
             "t": round(time.time(), 3),
@@ -1712,7 +1904,30 @@ def publicar_en_canal_especializado(
             "canal": origen,
             "texto": limpio,
         }
+        if adjuntos:
+            reg["archivos"] = adjuntos
         _escribir_jsonl_canal(canal_clave, reg, raiz=raiz)
+
+    # MGD1202: los pedidos de trabajo escritos desde MetaGenesis (o cualquier medio enlazado) entran directo al buzón
+    # del director audiovisual; si responder_entendi=True, deja tarjeta de confirmación en el hilo de MetaGenesis.
+    if canal_clave == "audiovisual" and rol == "alex" and enrutar_direccion:
+        enrutado = _enrutar_pedido_audiovisual(limpio, origen, msg_id, raiz=raiz)
+        if responder_entendi and enrutado is not None and canal_direccion is not None:
+            respuesta_dir = canal_direccion.tarjeta_entendi(limpio, enrutado.get("analisis") or {})
+            publicar_en_canal_especializado(
+                "audiovisual",
+                respuesta_dir,
+                de="metagenesis-diseno",
+                origen="metagenesis",
+                enviar_telegram=False,
+                raiz=raiz,
+                enviar_fn=enviar_fn,
+                db_path=db_path,
+                espejar_hermes=espejar_hermes,
+                canales_cfg=canales_cfg,
+                enrutar_direccion=False,
+                responder_entendi=False,
+            )
 
     # DIR1121B: Dedupe para canal Audiovisual - si el mensaje ya vino del bot A1 (canal "telegram-a1"),
     # no reenviar por Telegram para evitar eco.
@@ -1808,7 +2023,18 @@ def sincronizar_todos_los_canales(
         enviar_tg=False,
     )
 
-    # Canal 3 (`audiovisual`): Hermes dedicado; respuestas se envían por sendMessage a @StarSeed_Design_bot.
+    # Canal 3 (`audiovisual`): Hermes dedicado + A1 audiovisual-sync + Antigravity de diseño.
+    n_a1_av = 0
+    if raiz is None and not director_chat.en_pruebas():
+        n_a1_av = sincronizar_desde_a1_audiovisual(
+            estado,
+            log_a1_path="~/.starseed/peticiones/audiovisual-sync.jsonl",
+            raiz=raiz,
+            cfg=cfg,
+        )
+    n_ag_av = sincronizar_antigravity_canal_secundario(
+        "audiovisual", estado, cfg=cfg, canales_cfg=mapa, raiz=raiz, brain_dir=brain_dir
+    )
     n_audiovisual = sincronizar_canal_secundario_hermes(
         "audiovisual",
         ses_audiovisual,
@@ -1836,6 +2062,8 @@ def sincronizar_todos_los_canales(
 
     return {
         "antigravity": n_antigravity,
+        "antigravity_audiovisual": n_ag_av,
+        "a1_audiovisual": n_a1_av,
         "principal_hermes": n_hermes_prin,
         "principal_maggacortex": n_magga,
         "general": n_general,
@@ -2003,6 +2231,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             de=args.de,
             origen=args.origen,
             enviar_telegram=not args.sin_telegram,
+            responder_entendi=args.canal == "audiovisual" and args.de == "alex",
         )
         print(json.dumps(res, ensure_ascii=False))
         return 0 if res.get("ok") else 1
