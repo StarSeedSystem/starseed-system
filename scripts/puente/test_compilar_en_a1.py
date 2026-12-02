@@ -856,6 +856,203 @@ class MontonALaMedida(unittest.TestCase):
         self.assertIn("grep -m1", C.orden_cola_log())  # la línea `heap=` está al principio del registro
 
 
+class ServiciosPausables(unittest.TestCase):
+    """GEN1201W: pausar servicios pesados del A1 si hace falta memoria y reanudarlos siempre."""
+
+    def test_servicios_pausables_identificados(self):
+        """ComfyUI, stirling-pdf y modelos Ollama cargados son pausables; guardián y malla no."""
+        pausables = C.servicios_pausables()
+        self.assertIn("comfyui", pausables)
+        self.assertIn("stirling-pdf", pausables)
+        self.assertIn("ollama-modelos", pausables)
+        # El nodo guardián y la malla NUNCA se pausan
+        self.assertNotIn("starseed-guardian", pausables)
+        self.assertNotIn("starseed-mesh", pausables)
+        self.assertNotIn("starseed-bitnet", pausables)
+        self.assertNotIn("starseed-puerta-datos", pausables)
+
+    def test_orden_pausar_servicios(self):
+        """Genera orden systemctl stop para cada servicio pausable."""
+        orden = C.orden_pausar_servicios(["comfyui", "stirling-pdf", "ollama-modelos"])
+        self.assertIn("systemctl stop comfyui", orden)
+        self.assertIn("systemctl stop stirling-pdf", orden)
+        self.assertIn("ollama stop", orden)  # Ollama usa `ollama stop` para modelos
+        self.assertIn("sudo -u starseed", orden)
+
+    def test_orden_reanudar_servicios(self):
+        """Genera orden systemctl start para cada servicio pausado."""
+        orden = C.orden_reanudar_servicios(["comfyui", "stirling-pdf", "ollama-modelos"])
+        self.assertIn("systemctl start comfyui", orden)
+        self.assertIn("systemctl start stirling-pdf", orden)
+        # Ollama: no hay `ollama start`; los modelos se cargan bajo demanda
+        self.assertIn("sudo -u starseed", orden)
+
+    def test_fragmento_memoria_y_pausa(self):
+        """El fragmento SH comprueba MemAvailable, pausa si < umbral y anota qué se pausó."""
+        with tempfile.TemporaryDirectory() as d:
+            ruta = os.path.join(d, "meminfo")
+            with open(ruta, "w", encoding="utf-8") as f:
+                f.write("MemAvailable: 921600 kB\n")  # 900 MB
+            frag = C.frag_memoria_y_pausa(5120, 1024).replace("/proc/meminfo", shlex.quote(ruta))
+            r = subprocess.run(["sh", "-c", frag + 'echo "pausados=$pausados"'], capture_output=True, text=True, timeout=20)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("pausados=comfyui stirling-pdf ollama-modelos", r.stdout)
+            self.assertIn("espero memoria: 900 MB disponibles, hacen falta 5120", r.stdout)
+
+    def test_fragmento_memoria_sin_pausa_si_hay_suficiente(self):
+        """Con memoria suficiente no pausa nada."""
+        with tempfile.TemporaryDirectory() as d:
+            ruta = os.path.join(d, "meminfo")
+            with open(ruta, "w", encoding="utf-8") as f:
+                f.write("MemAvailable: 7168000 kB\n")  # 7 GB
+            frag = C.frag_memoria_y_pausa(5120, 1024).replace("/proc/meminfo", shlex.quote(ruta))
+            r = subprocess.run(["sh", "-c", frag + 'echo "pausados=$pausados"'], capture_output=True, text=True, timeout=20)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(r.stdout.strip(), "pausados=")
+
+    def test_guion_compilar_incluye_pausa_y_reanudacion_con_trap(self):
+        """El guion de compilar incluye pausa antes y reanudación en trap EXIT."""
+        guion = C.guion_compilar_con_memoria("/r", ".next-build", 5120, 1024, marca="123 abcdef")
+        self.assertIn("frag_memoria_y_pausa", guion)
+        self.assertIn("trap", guion)
+        self.assertIn("reanudar", guion)
+        self.assertIn("next build", guion)
+        self.assertIn(".envio-a1", guion)
+
+
+class IntegracionPausa(unittest.TestCase):
+    """Pruebas de integración con mocks: compilar() pausa y reanuda."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        raiz = self.tmp.name
+        with open(os.path.join(raiz, ".env.local"), "w", encoding="utf-8") as f:
+            f.write("NEXT_PUBLIC_X=1\n")
+        with open(os.path.join(raiz, "package-lock.json"), "w", encoding="utf-8") as f:
+            f.write("{}")
+        build = os.path.join(raiz, C.DIST_BUILD)
+        os.makedirs(build)
+        with open(os.path.join(build, "BUILD_ID"), "w", encoding="utf-8") as f:
+            f.write("id-bueno")
+        self.raiz = raiz
+        self.mandado = []
+        self.getu = mock.patch.object(C.oracle_nodo, "_ip", return_value=IP).start()
+        self.estado = mock.patch.object(
+            C.oracle_nodo, "estado", return_value=({}, {}, [])).start()
+        self.ssh = mock.patch.object(C.oracle_nodo, "ssh", return_value=(0, "abc123\n")).start()
+        self.bytes = mock.patch.object(
+            C.oracle_nodo, "_ssh_bytes", return_value=(0, "")).start()
+        self.rsync = mock.patch.object(C, "_rsync", return_value=(0, "")).start()
+        self.git = mock.patch.object(C, "_git_local", return_value=(0, "SHA1")).start()
+        self.guardar = mock.patch.object(C.RM, "_guardar", side_effect=self._anotar).start()
+        self.listo = mock.patch.object(C.RM, "marcar_listo").start()
+        self.reiniciar = mock.patch.object(C.RM, "reiniciar_mando").start()
+        self.huerfano = mock.patch.object(C.RM, "_leer_estado", return_value={}).start()
+        mock.patch.object(C.oracle_nodo, "REPO_A1", "/srv/starseed-system-repo").start()
+        mock.patch.object(C, "SONDEO_S", 0).start()
+
+    def tearDown(self):
+        mock.patch.stopall()
+        self.tmp.cleanup()
+
+    def _anotar(self, datos):
+        self.guardado = datos
+
+    def _ssh_ok(self, orden, entrada=None, timeout=0):
+        return (0, ESTADO_OK) if orden == C.orden_sondeo() else (0, "abc123\n")
+
+    def _con_build_traido(self, args, timeout, ip):
+        if os.path.isdir(args[-1]) or args[-1].endswith(C.DIST_BUILD):
+            if args[-1].startswith(self.tmp.name):
+                os.makedirs(args[-1], exist_ok=True)
+                with open(os.path.join(args[-1], "BUILD_ID"), "w", encoding="utf-8") as f:
+                    f.write("traido")
+        return 0, ""
+
+    def test_compilar_con_poca_memoria_pausa_y_reanuda_servicios(self):
+        """Con MemAvailable < umbral, compilar pausa servicios, compila y reanuda al acabar."""
+        mock.patch.object(C.oracle_nodo, "nodo_vivo", return_value=True).start()
+        self.rsync.stop()
+        self.rsync = mock.patch.object(C, "_rsync", side_effect=self._con_build_traido).start()
+        
+        # Simular: build_previo dice que no hay build; ssh para frag_memoria devuelve MemAvailable bajo
+        def ssh_con_memoria(orden, entrada=None, timeout=0):
+            if orden == C.orden_build_previo():
+                return (0, "marca=\nbuild=\nvivo=0\n")
+            if "MemAvailable" in orden or "frag_memoria" in orden:
+                return (0, "pausados=comfyui stirling-pdf ollama-modelos\n")
+            if orden == C.orden_sondeo():
+                return (0, ESTADO_OK)
+            return (0, "abc123\n")
+        
+        self.ssh.side_effect = ssh_con_memoria
+        self.bytes.return_value = (0, "")
+        
+        ok, detalle = C.compilar(raiz=self.raiz)
+        self.assertTrue(ok, detalle)
+        
+        # Verificar que se llamó a pausar y reanudar
+        ordenes = [c[0][0] for c in self.ssh.call_args_list if c[0]]
+        self.assertTrue(any("systemctl stop" in o or "ollama stop" in o for o in ordenes))
+        self.assertTrue(any("systemctl start" in o for o in ordenes))
+        
+        # Verificar log al canal principal (mock de director_chat)
+        # La implementación debería llamar a starseed-puente decir o similar
+
+    def test_compilar_con_memoria_suficiente_no_pausa(self):
+        """Con MemAvailable >= umbral, no pausa nada."""
+        mock.patch.object(C.oracle_nodo, "nodo_vivo", return_value=True).start()
+        self.rsync.stop()
+        self.rsync = mock.patch.object(C, "_rsync", side_effect=self._con_build_traido).start()
+        
+        def ssh_con_memoria_alta(orden, entrada=None, timeout=0):
+            if orden == C.orden_build_previo():
+                return (0, "marca=\nbuild=\nvivo=0\n")
+            if "MemAvailable" in orden or "frag_memoria" in orden:
+                return (0, "pausados=\n")
+            if orden == C.orden_sondeo():
+                return (0, ESTADO_OK)
+            return (0, "abc123\n")
+        
+        self.ssh.side_effect = ssh_con_memoria_alta
+        self.bytes.return_value = (0, "")
+        
+        ok, detalle = C.compilar(raiz=self.raiz)
+        self.assertTrue(ok, detalle)
+        
+        ordenes = [c[0][0] for c in self.ssh.call_args_list if c[0]]
+        self.assertFalse(any("systemctl stop" in o or "ollama stop" in o for o in ordenes))
+        self.assertFalse(any("systemctl start" in o for o in ordenes))
+
+    def test_si_build_falla_servicios_se_reanudan_trap(self):
+        """Si la build falla (rc != 0), el trap reanuda los servicios."""
+        mock.patch.object(C.oracle_nodo, "nodo_vivo", return_value=True).start()
+        self.rsync.stop()
+        self.rsync = mock.patch.object(C, "_rsync", side_effect=self._con_build_traido).start()
+        
+        def ssh_falla(orden, entrada=None, timeout=0):
+            if orden == C.orden_build_previo():
+                return (0, "marca=\nbuild=\nvivo=0\n")
+            if "MemAvailable" in orden or "frag_memoria" in orden:
+                return (0, "pausados=comfyui stirling-pdf\n")
+            if orden == C.orden_sondeo():
+                return (0, '{"pid": 7, "inicio": 1, "rc": 1}\nvivo=0\n')
+            if orden == C.orden_cola_log():
+                return (0, "heap=4096 MB\nJavaScript heap out of memory")
+            return (0, "abc123\n")
+        
+        self.ssh.side_effect = ssh_falla
+        self.bytes.return_value = (0, "")
+        
+        ok, detalle = C.compilar(raiz=self.raiz)
+        self.assertFalse(ok)
+        self.assertIn("montón de V8", detalle)
+        
+        # Verificar que se intentó reanudar (el trap en el guion del A1 lo hace)
+        ordenes = [c[0][0] for c in self.ssh.call_args_list if c[0]]
+        self.assertTrue(any("systemctl start" in o for o in ordenes))
+
+
 if __name__ == "__main__":
     unittest.main()
 
