@@ -2,7 +2,8 @@
 //! Verifica UID, PID y que el ejecutable sea StarSeed OS.
 
 use std::os::fd::AsFd;
-use nix::sys::socket::{getsockopt, sockopt::LocalPeerCred, sockopt::LocalPeerPid};
+use libc;
+use nix::sys::socket::{getsockopt, sockopt::LocalPeerCred, sockopt::LocalPeerPid, XuCred};
 use nix::unistd::getpeereid;
 use tracing::{warn, debug};
 
@@ -18,11 +19,16 @@ pub struct CredencialesCliente {
 pub fn validar_cliente<S: AsFd>(stream: &S) -> Result<CredencialesCliente, Box<dyn std::error::Error>> {
     // En macOS usamos LocalPeerCred (XuCred con uid/gid) y LocalPeerPid (pid)
     // getsockopt en nix 0.28 toma una referencia a algo que implemente AsFd
-    let cred: nix::sys::socket::sockopt::LocalPeerCred = getsockopt(stream, LocalPeerCred)?;
-    let pid: u32 = getsockopt(stream, LocalPeerPid)?;
+    let cred: XuCred = getsockopt(stream, LocalPeerCred)?;
+    let pid_raw: libc::c_int = getsockopt(stream, LocalPeerPid)?;
 
-    let uid = cred.cr_uid;
-    let gid = cred.cr_gid;
+    if pid_raw <= 0 {
+        return Err("PID inválido (≤ 0)".into());
+    }
+    let pid = pid_raw as u32;
+
+    let uid = cred.uid();
+    let gid = cred.groups().first().copied().unwrap_or(0);
 
     debug!("Credenciales del cliente (LocalPeerCred): UID={}, GID={}, PID={}", uid, gid, pid);
 
@@ -36,13 +42,6 @@ pub fn validar_cliente<S: AsFd>(stream: &S) -> Result<CredencialesCliente, Box<d
                 uid, gid, uid_peereid, gid_peereid
             );
         }
-    }
-
-    // El ayudante corre como root, así que el cliente puede ser cualquier usuario
-    // Pero validamos que el PID existe y es un proceso válido
-    if pid <= 0 {
-        warn!("PID inválido del cliente: {}", pid);
-        return Err("PID inválido".into());
     }
 
     Ok(CredencialesCliente { uid, gid, pid })
