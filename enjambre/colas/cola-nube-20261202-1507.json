@@ -1,0 +1,126 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "ola": "direccion-1201y",
+   "prioridad": 99,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "id": "GEN1201W-d2",
+   "titulo": "Que la build de Genesis en el A1 tenga memoria: pausar los servicios propios pesados del A1 durante la build y reanudarlos al acabar (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_compilar_en_a1.py"
+   ],
+   "depende": [],
+   "prompt": "Medido el 01-12 a las 21:17: la build urgente de Genesis en el A1 (pedida con scripts/puente/reconstruir_urgente.py para llevar a la app nativa el arreglo de CORS de src/middleware.ts, commit 8b5e0239c6) murió: «el guion del A1 murió sin dejar rc: heap=4096 MB (MemAvailable 938 MB)» y «espero memoria: 1016 MB disponibles, hacen falta 5120». El A1 tiene 12 GB pero sus servicios propios (Ollama, ComfyUI, stirling-pdf, Laya, BitNet, nodo guardián) se los comen. Sin build, la app nativa de la Mac sigue diciendo «La Mac está apagada o sin túnel».\nQUÉ HACER en compilar_en_a1.py: antes de compilar, si MemAvailable < lo necesario, pausar en el A1 los servicios PROPIOS de StarSeed más pesados y prescindibles un rato (ComfyUI, stirling-pdf, modelos cargados de Ollama con `ollama stop`), nunca el nodo guardián ni lo que sostiene la malla; anotar cuáles se pausaron y REANUDARLOS siempre al acabar (también si la build falla o se corta: trap en el guion del A1 y comprobación en la siguiente pasada). Registrar en el canal principal qué se pausó y cuánto. Después relanzar: `python3 scripts/puente/reconstruir_urgente.py \"CORS de /api/mando para la app nativa\"` (nunca compila en la Mac) y verificar con `curl -X OPTIONS -H 'Origin: http://127.0.0.1:47610' -H 'Access-Control-Request-Method: GET' http://127.0.0.1:9002/api/mando/latido` que vuelve Access-Control-Allow-Origin.\nNunca `next build` en la Mac. Las pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles de ssh y tempfile).\n\n## PARTE 2 DE 2 (la dirección dividió GEN1201W: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/test_compilar_en_a1.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "GEN1201W",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "revisor_quitadas": [
+    "GEN1201W-d1b"
+   ]
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "id": "IMG-agentes-jefe-produccion-3d-version-expre-d1",
+   "titulo": "Versión expresiva · Plan de escenas 3D cinematográfico con luz semántica y cáusticas guiadas (parte 1 de 3)",
+   "archivos": [
+    "guion_biblia.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión expresiva · Plan de escenas 3D cinematográfico con luz semántica y cáusticas guiadas. # Plan de escenas 3D · Proyecto #09 · Personajes icono de StarSeed\n\n**Estado:** visualización cinematográfica en desarrollo (01-12-2026). Modelos 3D, *shaders* y portales aún no operativos; todo rótulo de pantalla declara «visualización» o «en desarrollo». El tercer personaje es propuesta provisional sujeta a `#9 elijo` de Maggasukha (Ficha #09, 01-12-2026).\n\n**Enfoque expresivo:** dar calidez, gestualidad viva y atractivo juvenil a la idea fuerza («cada personaje es una cualidad de la comunidad»). Combina óptica teleobjetivo cinematográfica, profundidad de campo selectiva (Soberanía Atenciona Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 3 (la dirección dividió IMG-agentes-jefe-produccion-3d-version-expre: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: guion_biblia.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "IMG-agentes-jefe-produccion-3d-version-expre",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "id": "IMG-agentes-jefe-produccion-3d-version-expre-d2",
+   "titulo": "Versión expresiva · Plan de escenas 3D cinematográfico con luz semántica y cáusticas guiadas (parte 2 de 3)",
+   "archivos": [
+    "storyboard_02.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión expresiva · Plan de escenas 3D cinematográfico con luz semántica y cáusticas guiadas. # Plan de escenas 3D · Proyecto #09 · Personajes icono de StarSeed\n\n**Estado:** visualización cinematográfica en desarrollo (01-12-2026). Modelos 3D, *shaders* y portales aún no operativos; todo rótulo de pantalla declara «visualización» o «en desarrollo». El tercer personaje es propuesta provisional sujeta a `#9 elijo` de Maggasukha (Ficha #09, 01-12-2026).\n\n**Enfoque expresivo:** dar calidez, gestualidad viva y atractivo juvenil a la idea fuerza («cada personaje es una cualidad de la comunidad»). Combina óptica teleobjetivo cinematográfica, profundidad de campo selectiva (Soberanía Atenciona Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 2 DE 3 (la dirección dividió IMG-agentes-jefe-produccion-3d-version-expre: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: storyboard_02.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "IMG-agentes-jefe-produccion-3d-version-expre",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "revisor_quitadas": [
+    "IMG-agentes-jefe-produccion-3d-version-expre-d1"
+   ]
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "Notas de dirección · Síntesis editorial, cambios aplicados y decisiones de Maggasukha (parte 1 de 3)",
+   "archivos": [
+    "tokens-audiovisuales.yaml"
+   ],
+   "depende": [],
+   "t": "2026-12-02 06:44:44",
+   "intentos_auto": 4,
+   "id": "IMG-agentes-guionista-notas-de-direccion-sin-d1b",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Notas de dirección · Síntesis editorial, cambios aplicados y decisiones de Maggasukha. # Notas de dirección · Etapa 01 (Proyecto #14)\n**Rol:** Guionista principal · Dirección Audiovisual de MetaGenesis\n\n---\n\n## 1. Qué se tomó de cada versión\n- **De la versión sobria (base elegida por la crítica):** se mantuvo intacta su columna vertebral: rigor documental, inventario verificable de activos, respeto absoluto al máster de «Génesis del símbolo» (29,6 s, aprobada el 25-10), honestidad en las etiquetas («en desarrollo», «visualización»), defensa del pipeline libre y claridad para quien entra por primera vez al proyecto.\n- **De la versión expresiva (rescate sensorial):** se incorporó  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 3 (la dirección dividió IMG-agentes-guionista-notas-de-direccion-sin: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: tokens-audiovisuales.yaml. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "10 ideas y variaciones concretas para los bocetos Blender 4.x y style frames por público (parte 1 de 3)",
+   "archivos": [
+    "starseed_boceto_lib.py"
+   ],
+   "depende": [],
+   "t": "2026-12-02 06:44:59",
+   "intentos_auto": 4,
+   "id": "IMG-agentes-investigador-audiovisual-10-idea-d1b",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: 10 ideas y variaciones concretas para los bocetos Blender 4.x y style frames por público. Cada idea propone una solución ejecutable en **Blender 4.x headless** (primitivas + Poly Haven + HyperFrames, sin Higgsfield) a **960×540**, pensada para validar la fuerza cinematográfica del plano y su atractivo para un público específico:\n\n### 1. Escena 01 («La pausa del pulgar») — Contraste térmico sin conflicto explícito\n- **Público objetivo:** audiencia general y escépticos en redes (gancho emocional de los primeros 5 s).\n- **Propuesta de boceto:** blocking a escala real (mesa de madera PBR, dos tazas verde salvia, silla vacía en el eje central, mano/pulgar estilizado sobre un rectángulo  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 3 (la dirección dividió IMG-agentes-investigador-audiovisual-10-idea: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: starseed_boceto_lib.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "Versión experimental · Auditoría de comportamientos y referentes de identidad generativa (#14 · Etapa 01) (parte 1 de 2)",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "t": "2026-12-02 08:34:01",
+   "intentos_auto": 10,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-02 07:12:38",
+   "id": "IMG-agentes-guionista-version-experimental-a-d1b",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión experimental · Auditoría de comportamientos y referentes de identidad generativa (#14 · Etapa 01). # Auditoría y referencias de identidad audiovisual · Enfoque experimental\n**Proyecto #14 · Identidad gráfica audiovisual · Etapa 01** | **Estado:** en desarrollo (semilla inmutable: intro «Génesis del símbolo», 29,6 s, aprobada el 25-10) | **Piloto:** #3 «Una solución para la paz :)»\n\n---\n\n## 1. Tesis de auditoría: codificar comportamiento, no decoración\nLa investigación de partida recoge una premisa decisiva (Design Week, 29 sep 2026): *las identidades en movimiento más fuertes codifican comportamiento, no estética*. Para una **Ontocracia Ciberdélica Transhumanista Comunista**, esto significa Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 2 (la dirección dividió IMG-agentes-guionista-version-experimental-a: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: DESIGN.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG-agentes-guionista-version-experimental-a-d1b",
+   "IMG-agentes-guionista-notas-de-direccion-sin-d1b",
+   "IMG-agentes-investigador-audiovisual-10-idea-d1b",
+   "IMG-agentes-jefe-produccion-3d-version-expre-d2",
+   "IMG-agentes-jefe-produccion-3d-version-expre-d1",
+   "GEN1201W-d2"
+  ]
+ }
+}
