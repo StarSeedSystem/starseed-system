@@ -506,6 +506,15 @@ def pasada(segundos=25):
                               open(GRATUITOS_OPENROUTER, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
                 except OSError:
                     pass
+        if nombre == "google" and fuera[-1]["estado"] in P.UTILIZABLES:
+            ids = google_gratuitos(_catalogo_pasarela(url, clave, segundos))
+            if ids:
+                fuera[-1]["modelos_extra"] = ids
+                try:
+                    json.dump({"t": time.strftime("%Y-%m-%d %H:%M:%S"), "modelos": ids},
+                              open(GRATUITOS_GOOGLE, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+                except OSError:
+                    pass
 
     # Frontera: en cada pasada, buscar Ergo en los catálogos de las pasaderas candidatas.
     # Cuando aparece una ruta GRATIS, se activa como escritora para tareas de capacidad «alta»,
@@ -556,6 +565,50 @@ def pasada(segundos=25):
 
 CATALOGO_OPENROUTER = "https://openrouter.ai/api/v1/models"
 GRATUITOS_OPENROUTER = os.path.expanduser("~/.starseed/openrouter-gratuitos.json")
+GRATUITOS_GOOGLE = os.path.expanduser("~/.starseed/google-gratuitos.json")
+
+
+def google_gratuitos(datos, n=10, contexto_min=32000):
+    """Ids gratuitos de Google AI Studio con herramientas, los de más contexto primero.
+
+    Filtra modelos con precio 0 (prompt=0 y completion=0) o free: true, que admitan
+    herramientas y que tengan contexto suficiente. Orden descendente por contexto_length.
+    """
+    fuera = []
+    for m in (datos or {}).get("data") or []:
+        if not isinstance(m, dict):
+            continue
+        mid = str(m.get("id") or m.get("model") or m.get("name") or "").strip()
+        if not mid:
+            continue
+        p = m.get("pricing") or {}
+        try:
+            prompt_gratis = float(p.get("prompt") or 1) == 0
+            completion_gratis = float(p.get("completion") or 1) == 0
+        except (TypeError, ValueError):
+            prompt_gratis = False
+            completion_gratis = False
+        gratuito = prompt_gratis and completion_gratis
+        if not gratuito and m.get("free") is not True:
+            #También acepta si el id lleva ':free' o '-free' como convenio
+            piezas = mid.lower().replace(":", "/").replace("-", "/").replace("_", "/").split("/")
+            gratuito = "free" in piezas
+        if not gratuito:
+            continue
+        # Google Gemini siempre tiene herramientas; verificamos supported_parameters si viene
+        if "supported_parameters" in m:
+            params = m.get("supported_parameters") or ""
+            if "tools" not in str(params).lower():
+                continue
+        try:
+            contexto = int(m.get("context_length") or 0)
+        except (TypeError, ValueError):
+            contexto = 0
+        if contexto < contexto_min:
+            continue
+        fuera.append((contexto, mid))
+    fuera.sort(key=lambda t: t[0], reverse=True)
+    return [mid for _, mid in fuera[:n]]
 
 
 def openrouter_gratuitos(datos, n=10, contexto_min=32000):
@@ -625,6 +678,9 @@ def _modelo_vigente(nombre, url, clave, anterior, segundos=20):
         return ""
     if nombre == "openrouter":
         return (next((m for m in openrouter_gratuitos(datos) if m != anterior), "")
+                or P.elegir_modelo_gratuito(datos, anterior))
+    if nombre == "google":
+        return (next((m for m in google_gratuitos(datos) if m != anterior), "")
                 or P.elegir_modelo_gratuito(datos, anterior))
     return P.elegir_modelo_gratuito(datos, anterior)
 
