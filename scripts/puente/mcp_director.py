@@ -87,7 +87,10 @@ _P_ARGUMENTOS = _s("object", "Argumentos de la orden; se validan antes de llamar
 _P_SQLITE_RUTA = _s("string", "Ruta de la base sqlite (por defecto STARSEED_SQLITE_RUTA).")
 _P_SQLITE_TABLA = _s("string", "Nombre de una tabla listada por sqlite_tablas.")
 _P_SQLITE_SQL = _s("string", "Consulta SELECT o WITH; la conexión es de solo lectura.")
-_P_SQLITE_PARAMETROS = _s("array", "Parámetros de la consulta en orden; nunca interpolados en el SQL.")
+# (01-12) Con `items`: sin él, Gemini rechaza TODA petición de Antigravity que cargue este servidor MCP
+# («function_declarations[32].parameters.properties[parametros].items: missing field», 400).
+_P_SQLITE_PARAMETROS = _s("array", "Parámetros de la consulta en orden; nunca interpolados en el SQL.",
+                          items={"type": "string"})
 _P_SQLITE_LIMITE = _s(
     "integer", "Máximo de filas a devolver (por defecto 50).", minimum=1, maximum=200
 )

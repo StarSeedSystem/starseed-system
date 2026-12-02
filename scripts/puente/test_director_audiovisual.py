@@ -373,7 +373,8 @@ class Motores1201g(unittest.TestCase):
                 self.assertEqual(D.trabajo_agy(ruta), 0)
             cmd = run.call_args[0][0]
             self.assertIn("--sandbox", cmd)
-            self.assertEqual(cmd[cmd.index("--mode") + 1], "plan")
+            self.assertIn("--disable-slash-commands", cmd)
+            self.assertNotIn("--dangerously-skip-permissions", cmd)
             doc = D.leer(os.path.join(tmp, "starseed_memory_root/imaginacion/agentes/paz1201-03-01-var.json"), {})
             self.assertEqual(doc["modelo"], "antigravity/gemini-4-neon-high")
             self.assertEqual(D.leer(ruta, {})["estado"], "informe")

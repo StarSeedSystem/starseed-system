@@ -1013,7 +1013,9 @@ def trabajo_agy(ruta):
     if trabajo.get("motor") == "codex":
         return trabajo_codex(ruta, trabajo)
     modelo, t0 = trabajo["modelo"], time.time()
-    cmd = [AGY_BIN, "-p", trabajo["prompt"], "--model", modelo, "--mode", "plan", "--sandbox",
+    # Sin `--mode plan`: ese modo carga herramientas extra y una con esquema roto tumbaba la petición (400 de Gemini). Con
+    # las órdenes de barra apagadas, en sandbox y en una carpeta vacía que se borra al acabar, no hay nada que editar.
+    cmd = [AGY_BIN, "-p", trabajo["prompt"], "--model", modelo, "--sandbox", "--disable-slash-commands",
            "--output-format", "json", "--print-timeout", "%ds" % AGY_TIMEOUT_S]
     error, propuestas, uso = None, [], (0, 0)
     try:
