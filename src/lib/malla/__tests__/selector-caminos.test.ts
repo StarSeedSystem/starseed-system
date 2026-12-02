@@ -6,7 +6,7 @@ import {
     planReparto,
     type MedidaCarril,
 } from "../eleccion-enlace";
-import { lanasPlenas, decidirPareja, type NeuronaLanas } from "../matriz-enlaces";
+import { lanasPlenas, decidirPareja, type NeuronaLanas, type Lana } from "../matriz-enlaces";
 
 describe("Selector de caminos unificado", () => {
     it("elige según pesos", () => {
@@ -44,7 +44,7 @@ describe("selectorUnificado - elección de caminos para el control", () => {
     const linux: NeuronaLanas = { id: "linux", plataforma: "linux", lanas: lanasPlenas("linux") };
 
     it("elige el carril de menor latencia para órdenes", () => {
-        const medidas = new Map<string, MedidaCarril>([
+        const medidas = new Map<Lana, MedidaCarril>([
             ["wifi-direct", { lana: "wifi-direct", rttMs: 15, caudalKbps: 20000, perdidasPct: null }],
             ["ble-gatt", { lana: "ble-gatt", rttMs: 5, caudalKbps: 100, perdidasPct: null }],
             ["lan-tcp", { lana: "lan-tcp", rttMs: 20, caudalKbps: 18000, perdidasPct: null }],
@@ -57,7 +57,7 @@ describe("selectorUnificado - elección de caminos para el control", () => {
     });
 
     it("elige el carril de mayor caudal para vídeo", () => {
-        const medidas = new Map<string, MedidaCarril>([
+        const medidas = new Map<Lana, MedidaCarril>([
             ["wifi-direct", { lana: "wifi-direct", rttMs: 15, caudalKbps: 20000, perdidasPct: null }],
             ["ble-gatt", { lana: "ble-gatt", rttMs: 5, caudalKbps: 100, perdidasPct: null }],
             ["lan-tcp", { lana: "lan-tcp", rttMs: 20, caudalKbps: 18000, perdidasPct: null }],
@@ -70,7 +70,7 @@ describe("selectorUnificado - elección de caminos para el control", () => {
     });
 
     it("no elige un carril que la matriz dice que no cabe", () => {
-        const medidas = new Map<string, MedidaCarril>();
+        const medidas = new Map<Lana, MedidaCarril>();
         const decision = decidirPareja(mac, android, { mismaRed: true });
 
         const resultado = selectorUnificado({ yo: mac, remota: android, medidas });
@@ -80,7 +80,7 @@ describe("selectorUnificado - elección de caminos para el control", () => {
     });
 
     it("registro honesto muestra qué carriles había y cuáles se midieron", () => {
-        const medidas = new Map<string, MedidaCarril>([
+        const medidas = new Map<Lana, MedidaCarril>([
             ["wifi-direct", { lana: "wifi-direct", rttMs: 15, caudalKbps: 20000, perdidasPct: null }],
         ]);
 
@@ -93,7 +93,7 @@ describe("selectorUnificado - elección de caminos para el control", () => {
     });
 
     it("sin medidas usa el orden de la matriz como criterio", () => {
-        const medidas = new Map<string, MedidaCarril>();
+        const medidas = new Map<Lana, MedidaCarril>();
 
         const resultado = selectorUnificado({ yo: linux, remota: android, medidas });
 
@@ -102,7 +102,7 @@ describe("selectorUnificado - elección de caminos para el control", () => {
     });
 
     it("AWDL es el primero entre Mac-Mac", () => {
-        const medidas = new Map<string, MedidaCarril>();
+        const medidas = new Map<Lana, MedidaCarril>();
         const mac2 = { id: "mac2", plataforma: "macos" as const, lanas: lanasPlenas("macos") };
 
         const resultado = selectorUnificado({ yo: mac, remota: mac2, medidas });
@@ -111,7 +111,7 @@ describe("selectorUnificado - elección de caminos para el control", () => {
     });
 
     it("Android-Android prioriza WiFi-Aware", () => {
-        const medidas = new Map<string, MedidaCarril>();
+        const medidas = new Map<Lana, MedidaCarril>();
         const android2 = { id: "android2", plataforma: "android" as const, lanas: lanasPlenas("android") };
 
         const resultado = selectorUnificado({ yo: android, remota: android2, medidas });
@@ -136,7 +136,7 @@ describe("Tests con transportes simulados (MAL1201A)", () => {
     describe("Con carril directo más rápido gana el directo", () => {
         it("si el directo tiene menor latencia, gana para órdenes", () => {
             // WiFi-Direct: 10ms, LAN: 50ms
-            const medidas = new Map<string, MedidaCarril>([
+            const medidas = new Map<Lana, MedidaCarril>([
                 ["wifi-direct", { lana: "wifi-direct", rttMs: 10, caudalKbps: 20000, perdidasPct: null }],
                 ["lan-tcp", { lana: "lan-tcp", rttMs: 50, caudalKbps: 18000, perdidasPct: null }],
             ]);
@@ -149,7 +149,7 @@ describe("Tests con transportes simulados (MAL1201A)", () => {
         });
 
         it("si el directo tiene mayor caudal, gana para vídeo", () => {
-            const medidas = new Map<string, MedidaCarril>([
+            const medidas = new Map<Lana, MedidaCarril>([
                 ["wifi-direct", { lana: "wifi-direct", rttMs: 20, caudalKbps: 50000, perdidasPct: null }],
                 ["lan-tcp", { lana: "lan-tcp", rttMs: 15, caudalKbps: 18000, perdidasPct: null }],
             ]);
@@ -164,7 +164,7 @@ describe("Tests con transportes simulados (MAL1201A)", () => {
     describe("Con router mucho mejor gana el router y lo dice", () => {
         it("si el router tiene latencia 75% mejor, el director decide por él", () => {
             // WiFi-Direct: 100ms, LAN: 25ms = 75% mejor
-            const medidas = new Map<string, MedidaCarril>([
+            const medidas = new Map<Lana, MedidaCarril>([
                 ["wifi-direct", { lana: "wifi-direct", rttMs: 100, caudalKbps: 20000, perdidasPct: null }],
                 ["lan-tcp", { lana: "lan-tcp", rttMs: 25, caudalKbps: 18000, perdidasPct: null }],
             ]);
@@ -185,7 +185,7 @@ describe("Tests con transportes simulados (MAL1201A)", () => {
 
     describe("Un carril que cae no corta la sesión", () => {
         it("el multitrayecto seguira usando otros carriles si uno falla", () => {
-            const medidas = new Map<string, MedidaCarril>([
+            const medidas = new Map<Lana, MedidaCarril>([
                 ["wifi-direct", { lana: "wifi-direct", rttMs: 10, caudalKbps: 50000, perdidasPct: null }],
                 ["ble-gatt", { lana: "ble-gatt", rttMs: 5, caudalKbps: 1000, perdidasPct: null }],
             ]);
