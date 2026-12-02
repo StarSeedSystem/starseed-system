@@ -53,6 +53,18 @@ function crearCtx(overrides: Partial<{ cuentaDe: (neuronaId: string) => string |
 
 describe('viabilidad', () => {
   describe('vetos', () => {
+    it('veto interno: origen cuenta desconocida (no veto)', () => {
+      const dato = crearDato({ origen: 'neurona1' });
+      const senal = crearSenal({ de: 'neurona2', a: 'neurona3' });
+      const ctx = crearCtx({
+        cuentaDe: () => null, // no conocemos ninguna cuenta
+        cifradoE2E: true,
+      });
+      const result = viabilidad(dato, senal, ctx);
+      // No debería ser veto interno porque no sabemos la cuenta del origen
+      expect(result.apto).toBe(true);
+    });
+
     it('debe veto por interno cuando una punta no es de la misma cuenta', () => {
       const dato = crearDato({ clase: 'interno' })
       const senal = crearSenal({ a: 'neurona3' }) // neurona3 is in different account
