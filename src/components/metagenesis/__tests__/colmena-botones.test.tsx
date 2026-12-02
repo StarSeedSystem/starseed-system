@@ -162,10 +162,7 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
             nodo: "mac-a1b2c3",
             vivo: true,
             so: "macos",
-            enCurso: [
-                tarea("t1", null, "escribiendo"),
-                tarea("t2", null, "esperando proveedor")
-            ],
+            enCurso: 2,
             relevoActivo: true,
         });
         expect(b.desconectar).toMatchObject({
@@ -174,7 +171,7 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
             etiqueta: "Desconectar",
             confirmar: true,
         });
-        expect(b.desconectar.explica).toContain("2 tarea(s) en curso");
+        expect(b.desconectar.explica).toContain("2 agente(s)");
     });
 
     it("mostrar botón de desconectar cuando hay tareas en fase de 'integrando'", () => {
@@ -182,10 +179,7 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
             nodo: "mac-a1b2c3",
             vivo: true,
             so: "macos",
-            enCurso: [
-                tarea("t1", null, "escribiendo"),
-                tarea("t2", null, "integrando")
-            ],
+            enCurso: 2,
             relevoActivo: true,
         });
         expect(b.desconectar).toMatchObject({
@@ -194,7 +188,7 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
             etiqueta: "Desconectar",
             confirmar: true,
         });
-        expect(b.desconectar.explica).toContain("2 tarea(s) en curso");
+        expect(b.desconectar.explica).toContain("2 agente(s)");
     });
 
     it("sin trabajador: «Instalar el trabajador» visible y habilitado (explica Terminal / Termux)", () => {
