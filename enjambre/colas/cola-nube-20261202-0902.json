@@ -1,0 +1,131 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "ola": "direccion-1201",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "medio": null,
+   "t_reasignada": 1796090085.872319,
+   "t": "2026-11-30 22:05:38",
+   "segundos": 1667,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "agy/gemini-4-neon-medium",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "claude/opus"
+   ],
+   "rama": "ola/DIR1201A",
+   "sha": null,
+   "faltan": [
+    "scripts/puente/reactivar_mando.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py"
+   ],
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "DIR1201Ab-d1",
+   "titulo": "Los directores de MetaGenesis se activan solos todo el tiempo, cada tipo con su programación propia, y se reparan solos; nadie tiene que pul (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/reactivar_mando.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py"
+   ],
+   "depende": [],
+   "prompt": "DIR1201A · PETICIÓN DE MAGGASUKHA (30-11, ~20:00): «los directores en MetaGenesis aún no aparecen activos automáticamente, aún se tienen que activar manualmente y a veces sí funcionan automático; ahorita en MetaGenesis de localhost dice que la última activación de los directores fue hace 15 horas, cuando debe ser todo el tiempo, autoprogramado cada tipo de director para cada tipo de trabajo, automática e inteligentemente, para todos los procesos de MetaGenesis, con autoenrutamientos y mecanismos autorreparables autoaprendidos para cada caso de los directores y agentes». EVIDENCIA: ~/.starseed/reactivador-ultimo.json, último parte a las 11:08 del 30-11 con origen «auto» («2 reparado(s) · 1 aviso(s) · 1 bien»): el reactivador sí se lanza solo a veces, pero desde las 11:08 nada lo volvió a lanzar. Lo lanzan el botón de Genesis, autocuracion_mando.py (paso_servicios) y nodo_metagenesis_medio.py, sin una agenda propia. Servicios vivos: com.starseed.director (siempre), com.starseed.gobernador (cada 60 s), com.starseed.mando, com.starseed.nodo-metagenesis. TAREA: 1) Diagnostica por qué el reactivador completo no ha vuelto a correr desde las 11:08 (qué condición lo dispara y por qué dejó de cumplirse) y déjalo escrito. 2) Agenda de directores (módulo nuevo agenda_directores.py, puro y con pruebas): cada tipo de director (presidente, producción, pruebas, verificación, diseño, optimizador, capacidad, supervisores, restauradores, protectores…) con su ritmo propio y sus disparadores por hechos (cola con pendientes y 0 en curso, error, servicio caído, compilación terminada, encargo integrado, latido viejo); el gobernador (cada 60 s) la consulta y lanza lo que toca, con enfriamiento y un solo reactivador a la vez. El reactivador completo corre también solo cada cierto tiempo aunque no haya alarmas. 3) Autorreparación aprendida: cada reparación queda en el historial (historial_eventos.py) con causa y arreglo; si la misma causa se repite, la agenda adelanta su comprobación y propone el arreglo de fondo como encargo a la cola. 4) Medidor honesto en Genesis/MetaGenesis: por cada director, su última actividad real y su próxima programada; «Reactivar directores» queda como botón de emergencia, no como lo normal; la etiqueta «última activación» se cambia por lo que de verdad mide. 5) Créditos: ningún paso automático usa Claude (está apagado en el presidente hasta el 05-12): solo modelos gratuitos o Antigravity con su reserva del 20 %; la lectura del medidor de Claude que hace reactivar_mando.py no debe gastar crédito. 6) Pruebas: agenda con reloj simulado (disparos, enfriamientos, uno a la vez), aprendizaje de causas repetidas. Las pruebas no tocan GitHub, Telegram ni credenciales y no lanzan servicios reales.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Lógica de ritmo rota:** En `agenda_directors.py:138`, `int(info[\"ritmo\"].split()[0].replace(\"s\", \"\"))` falla para ritmos en minutos/horas (ej. \"15min\", \"3h\"). El `ValueError` se captura y fuerza `secs = 60`, ignorando la configuración real de `agenda.json` y `DIRECTORES`. Esto rompe la programación específica por tipo.\n2. **Falta de integración:** El módulo crea la agenda pero no se invoca desde `reactivar_mando.py` ni `autocuracion_mando.py` (ausentes en el diff). Sin esta conexión, los directores no se activan solos, incumpliendo el objetivo central de la tarea.\n3. **Duplicidad de estado:** `agenda.json` se genera estáticamente al importar/ejecutar el módulo, pero `DirectorSchedule` no lo lee para su lógica de `schedule()`, usando solo el diccionario en memoria. Esto crea dos fuentes de verdad desincronizadas.\n\nSeguimiento: sí, bloqueante — falta la integración en el flujo de reactivación y la lógica de parseo de ritmos es incorrecta para unidades distintas de segundos.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 2 (la dirección dividió DIR1201Ab: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/reactivar_mando.py, scripts/puente/autocuracion_mando.py, scripts/puente/agenda_directores.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "DIR1201Ab",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  },
+  {
+   "id": "IMG-agentes-critico-direccion-critica-versio",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Crítica · Versión sobria (Ficha y plan #14)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Crítica · Versión sobria (Ficha y plan #14). ## Evaluación por rúbrica\n- **Coherencia con la idea fuerza y el objetivo:** 8/10\n- **Impacto emocional y gancho:** 4/10\n- **Claridad para quien llega por primera vez:** 8/10\n- **Fidelidad a la Matriz y a la marca:** 6/10\n- **Honestidad («en desarrollo», cifras con fuente):** 6/10\n- **Viabilidad con Blender local y las herramientas de MetaGenesis:** 3/10\n- **Nivel profesional:** 7/10\n- **Coherencia con la identidad y el sistema de diseño de StarSeed:** 6/10\n- **Atractivo para los públicos:** 5/10\n\n## Fallos concretos\n1. **Desconexión total con el pipeline audiovisual real:** en el apartado 7 s Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-investigador-audiovisual-riesgos",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Riesgos técnicos, editoriales y legales de la Etapa 06 y decisiones que conviene cerrar",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Riesgos técnicos, editoriales y legales de la Etapa 06 y decisiones que conviene cerrar. ## 1. Riesgos principales (qué puede fallar si no se previene en Etapa 06)\n\n1. **Slugs de Poly Haven inexistentes o con temperatura de color desviada:** Nombres heredados del Plan de Escenas (`studio_small_01`, `sunny_field_02`, `forest_edge_01`, `village_square_01`, `studio_dark_01`) pueden actuar como placeholders y provocar fallos en los agentes de descarga o entregar iluminaciones frías en escenas que exigen 2700–3500 K. *Control:* validación previa contra el catálogo real de Poly Haven y tabla de equivalencias aprobada antes de descargar.\n2. **Contradicción documental sobre la duración e  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-director-produccion-notas-de-dir",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Notas de dirección · Síntesis de versiones, cambios aplicados y decisiones",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Notas de dirección · Síntesis de versiones, cambios aplicados y decisiones. # Notas de dirección · Cómo se construyó la Versión Recomendada\n\n## 1. Qué se tomó de cada versión\n\n- **De la Versión expresiva:**\n  - La identidad sensorial de las tres fases de la Matriz Visual (calidez Arts & Crafts a 2700–3000 K en *Semilla*; hora dorada y esmeralda en *Fruto*; cian/violeta bioluminiscente sobre noche `#0A0F1D` en *Mente Digital*).\n  - La integración filosófica de StarSeed: cristal líquido con refracción y cáusticas, geometría sagrada (φ = 1.618), soberanía atencional (un Foco Consciente) y el tono constructivo de procomún.\n  - La arquitectura comparada en tres rutas clara Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-estratega-difusion-notas-de-dire",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Notas de dirección · Cambios aplicados tras la segunda crítica y decisiones de Maggasukha",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Notas de dirección · Cambios aplicados tras la segunda crítica y decisiones de Maggasukha. # Notas de dirección · Cierre de versión final\n\n**Proyecto:** #04 · Manifiesto «La Revolución del Diseño» · Etapa 09 (Publicación y difusión)  \n**Estado:** Listo para revisión y decisión final de **Maggasukha**. Ninguna acción de publicación, programación en `Postiz` ni consumo de créditos externos ha sido ejecutada.\n\n---\n\n## 1. Cambios aplicados a partir de la Segunda Crítica\n\n| Observación de la Segunda Crítica | Corrección aplicada en la Versión Final |\n| :--- | :--- |\n| **1. Coherencia / Entregable incompleto (7–8/10):** faltaban redes, mensajes por público, calendario de 4 semanas y métri Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-estratega-difusion-parte-2-carru",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2 · Carruseles, hilos, texto profesional y comunidad (Instagram, X, Bluesky, Mastodon, LinkedIn, Facebook y Telegram)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2 · Carruseles, hilos, texto profesional y comunidad (Instagram, X, Bluesky, Mastodon, LinkedIn, Facebook y Telegram). # Piezas editoriales, visuales y de comunidad\n\n## 1. Instagram · Carrusel educativo (8 láminas)\n- **Pieza:** *Cómo late económicamente un centro social piloto* (producido con `slideshow`, estética *Arts & Crafts*, fondos crema cálido y verde salvia, acentos `#10B981` y `#FFBF00`, tipografía legible WCAG AA).\n- **Formato y duración:** 4:5 (1080×1350), **8 láminas** (lectura media 45–60 s).\n- **Gancho (1–3 s de lectura / Lámina 1):** imagen cálida de una taza junto a un brote sobre madera + titular: *«¿Cómo se sostiene un espacio comunitario sin muros de pago? Desliza el plano»*.\n- **Texto compl Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-estratega-difusion-parte-3-mensa",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 · Mensajes inspiradores para los 8 públicos y cómo formar parte de StarSeed OS",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · Mensajes inspiradores para los 8 públicos y cómo formar parte de StarSeed OS. # Voces para cada público · Empatía, utilidad real y puertas de entrada\n\nCada mensaje traduce la filosofía de **StarSeed OS** (Ontocracia, ciberdelia lúcida, IA como exocórtex con Astraura, procomún sin muros de pago, organismo vivo en cristal líquido y soberanía atencional) al lenguaje cotidiano de cada persona. Todos llevan la marca de honestidad: *StarSeed OS y el piloto Fase Semilla están en desarrollo abierto*.\n\n---\n\n## 1. Personas (vida cotidiana y cuidado de la atención)\n- **Para qué les sirve StarSeed OS:** devuelve un escritorio sereno que respira con tu ritmo, sin notificaciones mani Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-estratega-difusion-parte-4-calen",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 4 · Calendario de 4 semanas, pipeline técnico y métricas de cuidado",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 · Calendario de 4 semanas, pipeline técnico y métricas de cuidado. # Calendario de siembra, producción técnica y métricas de cuidado\n\n## 1. Calendario de siembra (4 semanas)\n> **Regla de compuerta:** ninguna semana se ejecuta ni se programa en `Postiz` sin el visto bueno previo de **Maggasukha** en la revisión del viernes anterior.\n\n| Semana | Fase narrativa | Piezas y redes | Herramientas MetaGenesis / StarSeed OS | Puerta de aprobación |\n| :--- | :--- | :--- | :--- | :--- |\n| **Semana 1 · La Semilla** | Presentación honesta del concepto y plano general | Mar: Vídeo madre (YouTube + PeerTube) · Mié: Hilo fundacional (X, Bluesky, Mastodon) · Jue: Carrusel 8 l Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "DIR1201Ab-d1",
+   "IMG-agentes-estratega-difusion-notas-de-dire",
+   "IMG-agentes-estratega-difusion-parte-2-carru",
+   "IMG-agentes-estratega-difusion-parte-3-mensa",
+   "IMG-agentes-estratega-difusion-parte-4-calen",
+   "IMG-agentes-critico-direccion-critica-versio",
+   "IMG-agentes-investigador-audiovisual-riesgos",
+   "IMG-agentes-director-produccion-notas-de-dir"
+  ]
+ }
+}
