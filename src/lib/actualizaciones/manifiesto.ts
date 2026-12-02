@@ -149,3 +149,78 @@ export function validarManifiesto(x: unknown): Validacion<ManifiestoVersion> {
 export function capasEnOrden(capas: readonly CapaActualizacion[]): CapaActualizacion[] {
   return CAPAS_ORDEN.filter((c) => capas.includes(c));
 }
+
+/* ───────────────────────────── Vigilancia del árbol de modelos ───────────────────────────── */
+
+/** Familia de modelos de frontera cuyo árbol de Hugging Face se vigila (Amazon Ergo). */
+export interface FamiliaVigilada {
+  /** Organización en Hugging Face. */
+  organizacion: string;
+  /** Nombre base del modelo; las ramas cuelgan de él. */
+  modelo: string;
+  /** Cuantizaciones conocidas de la ficha (no son versiones nuevas). */
+  ramas: readonly string[];
+}
+
+export const FAMILIA_AMAZON_ERGO: FamiliaVigilada = {
+  organizacion: "Amazon-FMR",
+  modelo: "Ergo",
+  ramas: ["mxfp4", "mxfp8", "bf16"],
+};
+
+export type ClaseCambioModelo = "version" | "cuantizacion" | "ajuste-fino";
+
+export interface CambioModelo {
+  /** Rama o repositorio nuevo, tal como lo devuelve el árbol de Hugging Face. */
+  repo: string;
+  clases: ClaseCambioModelo[];
+}
+
+const CUANTIZACIONES = [
+  "mxfp4", "mxfp8", "fp8", "fp4", "bf16", "fp16", "int8", "int4",
+  "gguf", "awq", "gptq", "q8", "q6", "q5", "q4", "q3", "q2",
+] as const;
+const AJUSTE_FINO = /(instruct|chat|coder|code|sft|lora|dpo|reason|thinking|agent)/i;
+const VERSION_MODELO = /^[-_ ]?v?\d+(?:\.\d+){0,2}(?=$|[-_ ])/;
+
+/**
+ * Qué es una rama del árbol de la familia: versión (v2, 2.1), cuantización (mxfp4, bf16…) o
+ * ajuste fino (code, instruct, lora…). Una rama puede ser varias cosas a la vez. Puro.
+ */
+export function clasificarRamaModelo(rama: string, familia: FamiliaVigilada = FAMILIA_AMAZON_ERGO): ClaseCambioModelo[] {
+  const nombre = String(rama ?? "").trim();
+  if (!nombre) return [];
+  const partes = nombre.toLowerCase().split("/");
+  const base = partes[partes.length - 1];
+  if (!base.includes(familia.modelo.toLowerCase())) return [];
+  const clases = new Set<ClaseCambioModelo>();
+  // Una versión es un número pegado al nombre base: Ergo-2, Ergo-v1.1, Ergo2.
+  const resto = base.slice(base.indexOf(familia.modelo.toLowerCase()) + familia.modelo.length);
+  if (VERSION_MODELO.test(resto)) clases.add("version");
+  if (CUANTIZACIONES.some((c) => resto.includes(c))) clases.add("cuantizacion");
+  if (AJUSTE_FINO.test(resto)) clases.add("ajuste-fino");
+  return [...clases];
+}
+
+/**
+ * Compara el árbol actual con las ramas ya conocidas y devuelve solo lo nuevo, clasificado.
+ * Sin dependencia de red ni de disco: el árbol lo trae quien llama. Puro.
+ */
+export function cambiosEnArbolModelo(
+  arbol: unknown,
+  conocidos: readonly string[],
+  familia: FamiliaVigilada = FAMILIA_AMAZON_ERGO,
+): CambioModelo[] {
+  if (!Array.isArray(arbol)) return [];
+  const ya = new Set(conocidos.map((x) => String(x).trim().toLowerCase()));
+  const salida: CambioModelo[] = [];
+  for (const x of arbol) {
+    if (typeof x !== "string") continue;
+    const repo = x.trim();
+    if (!repo || ya.has(repo.toLowerCase())) continue;
+    const clases = clasificarRamaModelo(repo, familia);
+    if (!clases.length) continue;
+    salida.push({ repo, clases });
+  }
+  return salida.sort((a, b) => (a.repo < b.repo ? -1 : a.repo > b.repo ? 1 : 0));
+}

@@ -16,6 +16,7 @@
  * `gb: null` = desconocido o depende de la variante: hay que PREGUNTAR (regla de Alex).
  */
 import capasJson from "../../../config/capas-astraura.json";
+import fronteraJson from "../../../config/modelos-frontera.json";
 import { LOCAL_LLM_SPECS, LOCAL_VOICE_SPECS, type ModelSpec } from "@/ai/astraura/model-requirements";
 import { MODELOS_IMAGEN, type ModeloImagen } from "@/lib/imagenes/modelos";
 import type { Acelerador, Arquitectura, Bits, Capacidad, MedioApp, RequisitosModelo } from "./tipos";
@@ -331,6 +332,108 @@ export const MODELOS_EXTRA: RequisitosModelo[] = [
     },
 ];
 
+/* ───────────────────────────── 2 bis. Frontera (servidor) ───────────────────────────── */
+
+/**
+ * Amazon Ergo (ERG1201B): MoE de frontera de la Biblioteca. No es una capa instalable: pide
+ * varias GPU y ≥ 700 GB libres, así que solo lo sugiere `sugerencias.ts` a un servidor de
+ * cerebro que cumpla `servidorRequisitos`; una neurona normal nunca lo recibe.
+ *
+ * Las tres variantes del árbol de Amazon-FMR/Ergo viven en `notas` (no se descargan desde el
+ * navegador). El precio no existe: los pesos son gratis con su política de uso aceptable.
+ */
+export const AMAZON_ERGO: RequisitosModelo = {
+    id: "ergo",
+    nombre: "Amazon Ergo",
+    familia: "Amazon-FMR/Ergo",
+    capacidades: ["razon", "texto", CAPACIDAD_CODIGO],
+    bits: 4,
+    formato: "mxfp4",
+    runtime: "sglang",
+    parametrosB: 1100,
+    activosB: 55,
+    disco: { gb: 626, verificado: false, descargaGb: 626 },
+    ramMinGb: 64,
+    vramMinGb: 80,
+    so: ["Linux"],
+    arquitecturas: ["x86_64"],
+    aceleradoresRequeridos: ["cuda", "rocm"],
+    almacenamiento: { modo: "carga-completa", soloLocal: false },
+    medios: ["servidor"],
+    licencia: "Amazon Ergo Open-Weights License (gratuita; uso comercial con política de uso aceptable)",
+    upstream: "https://huggingface.co/Amazon-FMR/Ergo",
+    notas:
+        "MoE de 1,1 billones de parámetros (55 000 millones activos, 256 expertos con 8 activos y 1 " +
+        "compartido), contexto de 1M tokens, salida máxima de 128K, solo texto y siempre razona. " +
+        "Corte de conocimiento: junio de 2026. Especialidad: código y flujos agénticos largos. " +
+        "Categoría: modelos de IA → frontera/código. Variantes del árbol Amazon-FMR/Ergo: `Ergo` " +
+        "MXFP4 (626 GB, https://huggingface.co/Amazon-FMR/Ergo), `Ergo-mxfp8` (1,17 TB, " +
+        "https://huggingface.co/Amazon-FMR/Ergo-mxfp8) y `Ergo-bf16` (2,22 TB, " +
+        "https://huggingface.co/Amazon-FMR/Ergo-bf16); se sirven con SGLang o vLLM. Ninguna neurona actual lo " +
+        "puede instalar: hace falta un servidor con varias GPU y ≥ 700 GB libres. Licencia de pesos " +
+        "abiertos de Amazon, gratis y con uso comercial permitido bajo su política de uso aceptable; " +
+        "nunca se propone una ruta de pago como predeterminada.",
+    estado: "experimental",
+    origen: "biblioteca",
+    clase: "servidor",
+    servidorRequisitos: { gpusMin: 8, vramMinGbPorGpu: 80, libreMinGb: 700 },
+};
+
+/** Modelos de frontera que la Biblioteca conoce aunque el hardware local no los instale. */
+export const MODELOS_FRONTERA: RequisitosModelo[] = [AMAZON_ERGO];
+
+/**
+ * Lo que ERG1201A dejó en `config/modelos-frontera.json` (si existe, se usa; el catálogo base
+ * de Ergo no depende de él). El estado «por detectar» no produce ninguna ruta.
+ */
+export const FRONTERA_MODELOS: unknown = fronteraJson;
+
+/** Una ruta gratuita detectada por MetaGenesis (`config/modelos-frontera.json`). */
+export interface RutaNubeGratis {
+    modeloId: string;
+    nombre: string;
+    rutas: string[];
+}
+
+const RUTA_DE_PAGO = /pago|bedrock|openrouter(?!\S*:free)/i;
+const ESTADOS_DETECTADO = new Set(["detectada", "detectado", "disponible", "activa", "activo", "lista"]);
+
+function listaDeTexto(x: unknown): string[] {
+    return Array.isArray(x) ? x.filter((v): v is string => typeof v === "string" && v.trim().length > 0) : [];
+}
+
+function esRutaGratis(ruta: string): boolean {
+    const t = ruta.trim();
+    if (!t) return false;
+    if (RUTA_DE_PAGO.test(t)) return false;
+    return true;
+}
+
+/**
+ * Rutas de nube GRATIS que MetaGenesis ya detectó. Si el archivo aún no existe o el estado sigue
+ * «por detectar», devuelve []: nunca se propone una ruta de pago como predeterminada.
+ */
+export function rutasNubeGratuitas(frontera: unknown): RutaNubeGratis[] {
+    if (!frontera || typeof frontera !== "object") return [];
+    const raiz = (frontera as Record<string, unknown>).frontera;
+    if (!raiz || typeof raiz !== "object") return [];
+    const salida: RutaNubeGratis[] = [];
+    for (const valor of Object.values(raiz as Record<string, unknown>)) {
+        if (!valor || typeof valor !== "object") continue;
+        const e = valor as Record<string, unknown>;
+        const modeloId = typeof e.id === "string" && e.id ? e.id : undefined;
+        if (!modeloId) continue;
+        const nombre = typeof e.nombre === "string" && e.nombre ? e.nombre : modeloId;
+        const explicitas = [...listaDeTexto(e.rutas_gratis), ...listaDeTexto(e.rutasGratuitas), ...listaDeTexto(e.rutas_activas)];
+        const estado = typeof e.estado === "string" ? e.estado.toLowerCase() : "";
+        const candidatas = listaDeTexto(e.rutas_candidatas);
+        const base = explicitas.length ? explicitas : ESTADOS_DETECTADO.has(estado) ? candidatas : [];
+        const rutas = [...new Set(base.filter(esRutaGratis))];
+        if (rutas.length) salida.push({ modeloId, nombre, rutas });
+    }
+    return salida.sort((a, b) => (a.modeloId < b.modeloId ? -1 : a.modeloId > b.modeloId ? 1 : 0));
+}
+
 /* ───────────────────────────── 3. Especificaciones locales ───────────────────────────── */
 
 /** Lo que `ModelSpec` no dice (bits, formato, runtime…), por id. `generico` = tramo de modelos. */
@@ -583,6 +686,7 @@ export function catalogoRecursos(): RequisitosModelo[] {
         const todos = [
             ...modelosDeCapas(capasJson),
             ...MODELOS_EXTRA,
+            ...MODELOS_FRONTERA,
             ...MODELOS_POWERINFER,
             ...modelosLocales([...LOCAL_LLM_SPECS, ...LOCAL_VOICE_SPECS]),
             SUPERTONIC_3,

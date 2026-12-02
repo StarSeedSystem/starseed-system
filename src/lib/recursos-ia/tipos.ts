@@ -111,6 +111,24 @@ export interface MedioAlmacen {
 
 export type TipoProcesador = "cpu" | "gpu" | "npu" | "webgpu" | "servidor";
 
+/**
+ * Clase de un modelo según dónde puede correr:
+ * - `local`: cabe en una neurona normal (Mac, móvil, PC).
+ * - `servidor`: modelo de frontera que exige varias GPU y cientos de GB (Amazon Ergo). Ninguna
+ *   neurona actual de 8 GB lo instala; solo un servidor de cerebro que cumpla el mínimo.
+ */
+export type ClaseModelo = "local" | "servidor";
+
+/** Mínimo que debe cumplir un procesador con su almacén para alojar un modelo de servidor. */
+export interface RequisitosServidor {
+    /** Número de GPU del procesador. */
+    gpusMin: number;
+    /** VRAM mínima por GPU (GB). */
+    vramMinGbPorGpu: number;
+    /** Espacio libre mínimo en el almacén (GB). */
+    libreMinGb: number;
+}
+
 export type Acelerador =
     | "metal"
     | "metal4"
@@ -140,6 +158,8 @@ export interface Procesador {
     ramGb?: number;
     ramLibreGb?: number;
     vramGb?: number;
+    /** GPUs del procesador (un servidor de 8 × H100 declara 8). Si falta, se cuenta una. */
+    gpus?: number;
     memoriaUnificada?: boolean;
     aceleradores: Acelerador[];
     /** Runtimes instalados o instalables aquí: "llama-cpp", "bitnet-cpp", "mlx", "swift-metal", "ollama", "webgpu-onnx", "onnx", "coreml", "needle-wasm"… */
@@ -229,6 +249,10 @@ export interface RequisitosModelo {
     notas?: string;
     estado: "recomendado" | "respaldo" | "experimental" | "en-pruebas";
     origen: "capas" | "catalogo-local" | "biblioteca" | "propio";
+    /** Por defecto `local`. `servidor` = frontera: no se ofrece a una neurona normal. */
+    clase?: ClaseModelo;
+    /** Solo para `clase: "servidor"`: lo que tiene que tener el servidor donde corra. */
+    servidorRequisitos?: RequisitosServidor;
 }
 
 export type NivelCompat = "optimo" | "bueno" | "justo" | "preguntar" | "no-cabe" | "incompatible";
