@@ -72,6 +72,24 @@ describe("corregirConGlosario", () => {
     expect(resultado.cambios).toEqual([]);
   });
 
+  it("no cambia 'star' suelta en inglés", () => {
+    const resultado = corregirConGlosario("star", glosario, "en");
+    expect(resultado.texto).toBe("star");
+    expect(resultado.cambios).toEqual([]);
+  });
+
+  it("no cambia 'said' suelta en inglés", () => {
+    const resultado = corregirConGlosario("said", glosario, "en");
+    expect(resultado.texto).toBe("said");
+    expect(resultado.cambios).toEqual([]);
+  });
+
+  it("no cambia 'sed' suelta en inglés", () => {
+    const resultado = corregirConGlosario("sed", glosario, "en");
+    expect(resultado.texto).toBe("sed");
+    expect(resultado.cambios).toEqual([]);
+  });
+
   it.each(PALABRAS_QUE_NO_SE_TOCAN)(
     "no muerde palabras comunes ni reales: «%s» (%s)",
     (palabra, idioma) => {
@@ -158,6 +176,13 @@ describe("corregirConGlosario", () => {
     const resultado = corregirConGlosario("Test Nam", glosarioPersonalizado, "es");
     expect(resultado.texto).toBe("TestName");
     expect(resultado.cambios).toEqual(["Test Nam → TestName"]);
+  });
+
+  it("acepta glosario adicional con coincidencia exacta (sin cambios)", () => {
+    const glosarioPersonalizado = ["StarSeed", "Astraura", "Mundo"];
+    const resultado = corregirConGlosario("Hola Mundo", glosarioPersonalizado, "es");
+    expect(resultado.texto).toBe("Hola Mundo");
+    expect(resultado.cambios).toEqual([]);
   });
 
   it("corrige los nombres propios del usuario, sus bots y su grupo vía glosarioBase", () => {
