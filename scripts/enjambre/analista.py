@@ -193,6 +193,7 @@ MAP_RAPIDOS = [
     ("openrouter", "nvidia/nemotron-3-super-120b-a12b:free"),
     ("llm7", "minimax-m2.7"),
     ("gemini", "gemini-2.5-flash-lite"),
+    ("antigravity", "gemini-4-carbon-medium"),
 ]
 REDUCE_CAPACES = [
     ("nim", "moonshotai/kimi-k3"),
@@ -203,6 +204,9 @@ REDUCE_CAPACES = [
     ("nim", "z-ai/glm-5.3"),
     ("xkiro", "qwen/qwen3.7-plus:free"),
     ("gemini", "gemini-2.5-flash-lite"),
+    ("antigravity", "gemini-4-neon-high"),
+    ("antigravity", "gemini-4-hydrogen-high"),
+    ("antigravity", "gemini-4-carbon-medium"),
 ]
 CONTRASTE = [
     ("xkiro", "qwen/qwen3.7-plus:free"),
@@ -212,8 +216,11 @@ CONTRASTE = [
     ("llm7", "minimax-m2.7"),
     ("openrouter", "nvidia/nemotron-3-super-120b-a12b:free"),
     ("gemini", "gemini-2.5-flash-lite"),
+    ("antigravity", "gemini-4-neon-high"),
+    ("antigravity", "gemini-4-hydrogen-high"),
+    ("antigravity", "gemini-4-carbon-medium"),
 ]
-PROVEEDORES_DE_PAGO = {"anthropic", "xai", "codex", "openai"}
+PROVEEDORES_DE_PAGO = {"anthropic", "xai", "openai"}
 # Plazo de espera del contraste: sin un SEGUNDO proveedor el informe sale igual (con menos
 # confianza y dicho), no se queda 45 min esperando.
 ESPERA_CONTRASTE_S = 10 * 60
@@ -1266,12 +1273,13 @@ def triar(t, obs, consejo, log=None):
 # («puerta de pasarelas» del arranque), la rotación de escritores (MODELOS, filtrada por ese
 # informe), los revisores y las sondas. La flota de los sueños sale de ahí, no de una lista
 # fija que caduca: `flota_desde` es PURA y el orquestador la recalcula cada pocos minutos.
-PROVEEDOR_LLAMADA = {"nvidia": "nim", "google": "gemini"}
+PROVEEDOR_LLAMADA = {"nvidia": "nim", "google": "gemini", "antigravity": "antigravity", "codex": "codex"}
 EXCLUIDOS = PROVEEDORES_DE_PAGO | {"neurona", "deepseek"}
 UTILIZABLES = ("escribe", "lenta")
 _CAPAZ = re.compile(
     r"kimi|deepseek-v4-pro|deepseek-v4(?!-flash)|qwen3?\.?8-max|qwen-3\.8-max|glm-5\.3(?!-flash)|"
-    r"gemini-3\.[5-9]-flash(?!-lite)|gemini-3\.\d-pro|gpt-oss-120b|muse-spark|nemotron-3-ultra|minimax-m3|"
+    r"gemini-3\.[5-9]-flash(?!-lite)|gemini-3\.\d-pro|gemini-4-(neon|hydrogen|carbon)-(high|medium)|"
+    r"gpt-oss-120b|muse-spark|nemotron-3-ultra|minimax-m3|"
     r"qwen3-coder-plus|devstral|nex-n2|inkling|north-mini|qwen3\.7-plus|gemma-4", re.I)
 _RAPIDO = re.compile(
     r"flash-lite|gpt-oss-20b|nemotron-3-super|glm-5\.3-flash|minimax-m2\.7|^gpt-oss$|deepseek-v4-flash|"
@@ -1965,19 +1973,136 @@ def orden_diseno(pares, notas, umbral=UMBRAL_NOTA_DISENO):
     return orden, "diseño: primero lo que mejor puntúa el director de diseño (%s)" % vistos
 
 
+def _familia_modelo(proveedor, modelo):
+    """Extrae la familia del modelo: 'gemini', 'codex', 'nim', 'xkiro', etc.
+    
+    Acepta tanto tupla (proveedor, modelo) como string completo 'proveedor/modelo'.
+    """
+    if isinstance(proveedor, tuple):
+        proveedor, modelo = proveedor
+    prov = str(proveedor or "").lower()
+    mod = str(modelo or "").lower()
+    
+    # Primero chequear por proveedor
+    if prov in ("antigravity", "agy"):
+        return "gemini"
+    if prov in ("codex",):
+        return "codex"
+    if prov in ("nim", "nvidia"):
+        return "nim"
+    if prov in ("xkiro",):
+        return "xkiro"
+    if prov in ("gemini", "google"):
+        return "gemini"
+    if prov in ("openrouter",):
+        return "openrouter"
+    if prov in ("aihubmix",):
+        return "aihubmix"
+    if prov in ("tokenrouter",):
+        return "tokenrouter"
+    if prov in ("llm7",):
+        return "llm7"
+    if prov in ("groq",):
+        return "groq"
+    if prov in ("freetheai",):
+        return "freetheai"
+    
+    # Fallback: chequear por prefijo en el nombre del modelo
+    if mod.startswith("antigravity/") or mod.startswith("agy/"):
+        return "gemini"
+    if mod.startswith("codex/"):
+        return "codex"
+    if "/" in mod:
+        prov2 = mod.split("/", 1)[0]
+        if prov2 in ("nim", "nvidia"):
+            return "nim"
+        if prov2 in ("xkiro",):
+            return "xkiro"
+        if prov2 in ("gemini", "google"):
+            return "gemini"
+        if prov2 in ("openrouter",):
+            return "openrouter"
+        if prov2 in ("aihubmix",):
+            return "aihubmix"
+        if prov2 in ("tokenrouter",):
+            return "tokenrouter"
+        if prov2 in ("llm7",):
+            return "llm7"
+        if prov2 in ("groq",):
+            return "groq"
+        if prov2 in ("freetheai",):
+            return "freetheai"
+    return "desconocido"
+
+
 def flota_libre(t, flota=None, notas=None):
     """(pares, motivo, por_notas): la lista de síntesis de la flota viva (o la fija); con `capacidad:
     "alta"`, SOLO los capaces; con `rol: "diseno"`, ordenados por lo que la casa sabe de cada modelo en
-    diseño (`por_notas` dice si alguna nota casó: entonces ese orden manda sobre el reparto por turnos). PURA."""
+    diseño (`por_notas` dice si alguna nota casó: entonces ese orden manda sobre el reparto por turnos).
+    Si la tarea trae `ruta` (p. ej. ["agy:gemini-4-neon-high", "codex:gpt-5.6-sol", "enjambre"]),
+    ese orden va delante. En CRI/CRI2 se evita la familia de la autora. PURA."""
     try:
         d = flota() if callable(flota) else (flota or {})
     except Exception:
         d = {}
     base = [tuple(x) for x in ((d.get("sintesis") if isinstance(d, dict) else None) or flota_fija()["sintesis"])]
     motivo, por_notas = "síntesis de la flota", False
+    
+    # 1. Si la tarea trae `ruta`, anteponer esos modelos en ese orden
+    ruta = t.get("ruta") if isinstance(t, dict) else None
+    if isinstance(ruta, list) and ruta:
+        orden_ruta = []
+        for item in ruta:
+            if not isinstance(item, str):
+                continue
+            # Parsear "agy:modelo" o "codex:modelo" o "enjambre"
+            if item.startswith("agy:") or item.startswith("antigravity:"):
+                modelo = item.split(":", 1)[1]
+                orden_ruta.append(("antigravity", modelo))
+            elif item.startswith("codex:"):
+                modelo = item.split(":", 1)[1]
+                orden_ruta.append(("codex", modelo))
+            elif item == "enjambre":
+                # Marcar para insertar la flota base aquí
+                orden_ruta.append(("__FLOTA_BASE__", ""))
+        # Construir nueva base con la ruta delante
+        if orden_ruta:
+            nueva_base = []
+            flota_insertada = False
+            for prov, mod in orden_ruta:
+                if prov == "__FLOTA_BASE__":
+                    nueva_base.extend(base)
+                    flota_insertada = True
+                else:
+                    # Solo añadir si no está ya en base
+                    if not any(p == prov and m == mod for p, m in base):
+                        nueva_base.append((prov, mod))
+            if not flota_insertada:
+                nueva_base.extend(base)
+            base = nueva_base
+            motivo = "ruta de la tarea: " + " → ".join(ruta)
+    
+    # 2. Filtrado por capacidad alta
     if str(t.get("capacidad") or "").strip().lower() == "alta":
         capaces = [x for x in base if _CAPAZ.search(x[1])] or [x for x in flota_fija()["sintesis"] if _CAPAZ.search(x[1])]
         base, motivo = capaces, "capacidad alta: solo los modelos capaces"
+    
+    # 3. En CRI/CRI2, evitar la familia de la autora
+    paso = str(t.get("paso") or t.get("tipo_paso") or "").strip().upper()
+    if paso in ("CRI", "CRI2") and isinstance(ruta, list) and ruta:
+        # La autora es el primer modelo de la ruta
+        primer = ruta[0]
+        familia_autora = None
+        if isinstance(primer, str):
+            if primer.startswith("agy:") or primer.startswith("antigravity:"):
+                familia_autora = "gemini"
+            elif primer.startswith("codex:"):
+                familia_autora = "codex"
+        if familia_autora:
+            base = [par for par in base if _familia_modelo(par[0], par[1]) != familia_autora]
+            motivo += f" · CRI/CRI2: evitando familia {familia_autora}"
+    
+    # 4. Orden por diseño
     if str(t.get("rol") or "").strip().lower() == "diseno":
         por_notas = any((notas or {}).get(_nucleo_modelo(par[1])) is not None for par in base)
         base, m = orden_diseno(base, notas)
