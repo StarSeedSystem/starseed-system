@@ -143,6 +143,8 @@ def nb_a1(numero, cliente_nb=None):
 ETAPAS_ESPECIALES = {
     10: ["00 Ficha y plan", "01 Investigación del canal", "02 Mensajes", "03 Respuestas y seguimiento"],
     13: ["00 Ficha y plan", "01 Fundamentos y mapa de casos", "02 Plantillas por caso y canal", "03 Fichas de contacto y seguimiento"],
+    14: ["00 Ficha y plan", "01 Auditoría y referencias de identidad", "02 Manual de identidad audiovisual",
+         "03 Plantillas por formato y red", "04 Style frames y bocetos", "05 Paquete de producción por área"],
 }
 #: «Próximos pasos»: una etapa de sugerencias (04–09) al final de cada plan con `siguientes`; su Doc va a «00 Ficha y plan».
 SIGUIENTES = "Próximos pasos"
@@ -150,6 +152,112 @@ SIGUIENTES = "Próximos pasos"
 PLAN_PRD1201 = {"id": "PRD1201", "casos": [3, 4, 5, 6, 7, 8, 9, 10, 11, 13], "etapas": [0, 1, 2, 3, 9], "siguientes": True,
                 "texto": "Desarrollo 00–03 de #3–#11 y #13 (chat de diseño, 01-12 00:06, 00:16 y 01:15), difusión y próximos pasos",
                 "creado": "2026-12-01"}
+#: ¿Hay ya un paso de investigación web con citas literales verificadas (MAT1201C)? Hasta entonces, el INV de las etapas
+#: que un plan marca en «web» espera hasta «web_hasta» y después sigue sin web, con cada referencia «por verificar».
+WEB_DISPONIBLE = False
+WEB_ESPERA_S = 24 * 3600
+#: PAZ1201 (01-12 17:52): Maggasukha aprueba 00–03 de #3 y sus recomendaciones → v3 de 00–03, material y referencias (05),
+#: assets (06) y bocetos de Blender (04). 07 Higgsfield solo se prepara como próximo paso, tras su aprobación de 04–06.
+PLAN_PAZ1201 = {
+    "id": "PAZ1201", "casos": [3], "etapas": [0, 1, 2, 3, 5, 6, 4], "siguientes": True, "base": "PRD1201", "web": ["05"],
+    "prioridad": 98, "creado": "2026-12-01 17:52", "web_hasta": 1796169840 + WEB_ESPERA_S,
+    "texto": ("#3 «Una solución para la paz :)»: aprobados 00–03 y sus recomendaciones (chat de producción, 01-12 17:52). "
+              "v3 de 00–03 con más desarrollo de la misión y los objetivos de cada paso; material de producción (investigación, "
+              "noticias públicas con cita literal, referencias de diseño, bocetos de formato y estilo por escena), assets y "
+              "bocetos de Blender. 07 Higgsfield se prepara tras su aprobación de 04–06."),
+    "enfoque": ("Maggasukha aprobó (01-12 17:52) las etapas 00–03 de PRD1201 y sus recomendaciones: esta v3 las integra TODAS y "
+                "profundiza la misión y los objetivos de cada paso. La película existe (8:51, con el Acto V «El Concilio del "
+                "Exocórtex»): se trabaja su versión final, una versión de 5 min y tres cápsulas 9:16. Cada pieza es una obra "
+                "cinematográfica: estética atractiva, llamativa y equilibrada, escenas para todos los formatos de redes, con un "
+                "propósito fundamentado para su difusión empática y un crecimiento consciente y natural: mostrar a cada "
+                "comunidad, grupo o persona la utilidad de StarSeed para crecer en abundancia y prosperidad colectiva desde la "
+                "democracia directa, la educación libre y la cultura interconectada. Corrección obligatoria del Acto V: la "
+                "síntesis de Aurora debe decir «Maggasukha». La identidad gráfica audiovisual se construye en paralelo (#14)."),
+    "entregables": {
+        "00": ("FICHA Y PLAN DE PRODUCCIÓN v3. Integra, una por una, las recomendaciones aprobadas de PRD1201 y di dónde queda "
+               "cada una. Misión y objetivo de cada etapa 00–09 con su criterio de aceptación medible; mapa de piezas (película "
+               "final 16:9, versión de 5 min, tres cápsulas 9:16, carrusel 4:5, hilo) con duración y propósito de difusión de "
+               "cada una; qué siente, aprende y hace cada público; plan de material (qué investigar, qué datos y noticias con "
+               "cita literal, qué referencias de diseño, qué bocetos por escena); identidad aplicada (intro «Génesis del "
+               "símbolo», paletas por fase, rótulos, subtítulos); calendario por etapas con nodo (Mac, A1, Maggabox) y horas; "
+               "riesgos; qué decide Maggasukha en cada puerta (04–06 antes de 07)."),
+        "01": ("GUION v3 en tabla (tiempo · imagen · texto en pantalla · voz · sonido · fuente del dato con fecha), desde el guion "
+               "aprobado en PRD1201 y sus recomendaciones: cada bloque con su misión (qué cambia en quien mira), gancho de 5 s, "
+               "la corrección del Acto V («Maggasukha») y los derivados: escaleta de la versión de 5 min y guiones de las tres "
+               "cápsulas 9:16 (≤ 60 s, gancho en 1–3 s). Marca cada afirmación que necesita dato o cita literal (se reúne en 05)."),
+        "02": ("STORYBOARD v3 plano a plano de la película y de las cápsulas: nº, escena, duración, encuadre y lente, movimiento, "
+               "composición, descripción visual, fase de la Matriz y paleta (tokens), transición, sonido, herramienta (Blender, "
+               "HyperFrames, OS real, archivo con licencia) y, por escena, un BOCETO DE FORMATO Y ESTILO: cómo se ve en 16:9, "
+               "9:16 y 4:5 (zona segura, rótulos, subtítulos), el style frame descrito con precisión y un prompt de boceto para "
+               "Blender (Higgsfield solo como propuesta, sin gasto)."),
+        "03": ("PLAN DE ESCENAS v3 para producir: por escena, escenografía, assets (Poly Haven: HDRI, texturas y modelos con su "
+               "nombre exacto), iluminación (K, CRI), cámara y lente, animación, render (Eevee o Cycles, muestras, tiempo "
+               "estimado en la CPU de la Mac, el A1 o la Maggabox), dependencias, archivos y carpetas (Drive y Maggabox), qué "
+               "material de 05 necesita, y las tomas que quizá necesitarían Higgsfield (solo propuesta, con modelo y créditos)."),
+        "05": ("MATERIAL DE PRODUCCIÓN Y REFERENCIAS (dossier profesional): (a) investigación por bloque del guion: datos, "
+               "informes y estudios con CITA LITERAL entre comillas (≤ 25 palabras), autor o medio, fecha de publicación, URL y "
+               "fecha de consulta; (b) noticias públicas recientes (últimos 12 meses) que conectan cada escena con el presente, "
+               "también con cita literal, URL y fecha; (c) referencias de diseño por escena (obras, artistas, películas, data "
+               "art, arquitectura) con enlace y qué se toma de cada una, sin copiar; (d) bocetos de formato y estilo por escena "
+               "(16:9, 9:16, 4:5): style frame descrito, paleta en tokens, tipografía y rótulos; (e) archivos e imágenes a reunir "
+               "con licencia (CC0, CC-BY, dominio público) y dónde se guardan. Lo que no esté verificado se marca «por verificar»."),
+        "06": ("ASSETS Y ARCHIVOS: inventario por escena y por carpeta (Drive › 06 Assets y la Maggabox): HDRI, texturas y "
+               "modelos de Poly Haven (nombre exacto y resolución), tipografías, música y sonido, imágenes de archivo, capturas "
+               "del OS real a grabar (pantalla y acción), voces (motor del OS y personalidad de Astraura). De cada uno: fuente, "
+               "licencia, tamaño estimado, nodo y ruta de destino, y el orden de descarga para los agentes."),
+        "04": ("BOCETOS BLENDER: por escena, la especificación del boceto (blocking con primitivas, cámara y lente, luz, HDRI y "
+               "materiales de Poly Haven, 1–4 fotogramas clave con su encuadre a 960×540) y un guion bpy para Blender 4.x, "
+               "completo y ejecutable sin pantalla, que monte la escena y renderice esos fotogramas (Eevee, o Cycles con pocas "
+               "muestras) con rutas relativas a la carpeta de la escena; tiempo de render estimado por nodo. Sin Higgsfield."),
+        "ps": ("PRÓXIMOS PASOS tras 04–06, para que Maggasukha decida: (1) PREPARACIÓN DE 07 HIGGSFIELD: qué tomas lo necesitan "
+               "de verdad y por qué no basta Blender, modelo sugerido (MAGI-2 u otro), prompt, referencias e imágenes de entrada "
+               "de cada toma, duración, créditos estimados por toma y en total (cuenta @maggasukha, 1000 créditos al mes) y una "
+               "ruta sin Higgsfield; (2) 08 montaje (voz, música, subtítulos, color por fase, mezcla a −14 LUFS); (3) 09 "
+               "publicación por red; (4) qué aprueba Maggasukha y en qué orden. Nada se genera ni se publica sin su palabra."),
+    },
+}
+#: IDA1201 (01-12 17:52): identidad gráfica audiovisual de toda la producción (#14), nacida de la intro del símbolo.
+PLAN_IDA1201 = {
+    "id": "IDA1201", "casos": [14], "etapas": [0, 1, 2, 3, 4, 5], "siguientes": True, "web": ["01"], "prioridad": 97,
+    "creado": "2026-12-01 17:52", "web_hasta": 1796169840 + WEB_ESPERA_S,
+    "texto": ("Identidad gráfica audiovisual profesional para la producción de StarSeed en cada área, desde la intro del "
+              "símbolo animado, y los folders de producción de diseño (chat de producción, 01-12 17:52)."),
+    "enfoque": ("Kit de identidad gráfica audiovisual para TODA la producción de StarSeed, nacido de la intro canónica «Génesis "
+                "del símbolo» (29,6 s, aprobada el 25-10; el máster no se toca) y del sistema de diseño. Sirve a cada área "
+                "(StarSeed OS, Astraura, la Biblioteca, MetaGenesis, la Fundación, StarSeed Café y Nexus…) y a cada canal de "
+                "producción; su primer caso de uso es #3 «Una solución para la paz :)»."),
+    "entregables": {
+        "00": ("FICHA Y PLAN del kit de identidad gráfica audiovisual: objetivo, quién lo usa (directores y agentes de "
+               "MetaGenesis, colaboradores), alcance por área y por red, piezas del kit, criterios de aceptación, calendario y nodos."),
+        "01": ("AUDITORÍA Y REFERENCIAS DE IDENTIDAD: inventario de lo que existe (intro de 29,6 s; sistema de diseño: "
+               "fundamentos, composición, movimiento y capa de vídeo; marca Trinity Liquid Crystal), qué funciona y qué falta; "
+               "referentes reales de identidad audiovisual y motion branding con enlace y qué se toma de cada uno, sin copiar."),
+        "02": ("MANUAL DE IDENTIDAD AUDIOVISUAL: símbolo animado (intro de 29,6 s, sello de 3–4 s, loop y cierre) y su uso con "
+               "criterio de dirección (sin «regla estricta del símbolo»); paletas por fase de la Matriz con tokens y etalonaje "
+               "(LUT) descrito; tipografía de títulos, rótulos y subtítulos; retícula y zonas seguras por formato; movimiento "
+               "(curvas, duraciones, transiciones tipo portal); glassmorphism y data art; firma y paleta sonora; cartelas, "
+               "tercios inferiores, subtítulos, finales y llamadas a la acción."),
+        "03": ("PLANTILLAS POR FORMATO Y RED: 16:9 (YouTube, PeerTube), 9:16 (Shorts, Reels, TikTok), 4:5 (carrusel y feed) y "
+               "1:1, por tipo de pieza (película-ensayo, explicativo del OS, cápsula, carrusel, evento, cita): estructura, capas, "
+               "rótulos, subtítulos, zona segura y especificación para construirlas en HyperFrames y figcraft."),
+        "04": ("STYLE FRAMES Y BOCETOS: por área y por fase (Semilla, Fruto y Cosecha, Mente Digital), 3–5 style frames descritos "
+               "con precisión (composición, paleta en tokens, luz, tipografía, símbolo) y un guion bpy de Blender 4.x o una "
+               "composición HyperFrames para renderizarlos sin pantalla a 1920×1080 y 1080×1920. Sin Higgsfield."),
+        "05": ("PAQUETE DE PRODUCCIÓN POR ÁREA: estructura de carpetas del kit en Drive y en la Maggabox (por área y por formato), "
+               "qué archivo va en cada una (máster del símbolo y derivados, plantillas, LUT, tipografías con licencia, sonidos), "
+               "convención de nombres y versiones, y cómo lo usan los directores de MetaGenesis y la Biblioteca de StarSeed OS."),
+        "ps": ("PRÓXIMOS PASOS del kit: qué producir primero (sello de 4 s, versiones 9:16 y 1:1 de la intro, plantillas en "
+               "HyperFrames), qué tomas quizá necesitarían Higgsfield (solo propuesta, con créditos) y qué decide Maggasukha."),
+    },
+    "herramientas": {
+        "01": "awesome-design-md (cómo resuelven otros), diagram-design, la Biblioteca y el sistema de diseño de StarSeed",
+        "02": "starseed-estudio-audiovisual, hyperframes-creative y hyperframes-animation, shaders, transitions-dev",
+        "03": "hyperframes, motion-graphics, figcraft, frontend-slides, embedded-captions (estilos de subtítulo)",
+        "04": "Blender local (Mac, A1, Maggabox) con HDRI y texturas de Poly Haven, hyperframes, shaders",
+        "05": "diagram-design (mapa de carpetas), gridcraft (inventario), deckcraft (presentación del kit)",
+    },
+}
+PLANES_FIJOS = (PLAN_PAZ1201, PLAN_IDA1201, PLAN_PRD1201)
 NOMBRE_PASO = {"INV": "Investigación", "VAR": "Tres versiones", "CRI": "Crítica de dirección", "FIN": "Versión recomendada",
                "CRI2": "Segunda crítica", "FIN2": "Versión final", "VER": "Verificación de dirección"}
 CREATIVAS = ("01", "02", "09")
@@ -166,6 +274,9 @@ HERRAMIENTAS = {
     "03": "Blender local con texturas y HDRI de Poly Haven, hyperframes y transitions (portales), shaders, Higgsfield solo como propuesta",
     "09": "embedded-captions y talking-head-recut (subtítulos y cápsulas), motion-graphics, slideshow (carruseles), music-to-video, "
           "vidIQ (ganchos, títulos, miniaturas), Postiz (programar, solo con la palabra de Maggasukha)",
+    "04": "Blender 4.x sin pantalla (Mac, A1, Maggabox) con HDRI, texturas y modelos de Poly Haven; hyperframes para style frames",
+    "05": "investigación web con cita literal verificada, NotebookLM (biblioteca), awesome-design-md, diagram-design, la Biblioteca",
+    "06": "Poly Haven (CC0), gridcraft (inventario), media-use (música, efectos, voces del OS), la capa de la Maggabox",
     "ps": "Blender en Mac, A1 y Maggabox; Poly Haven; Higgsfield (MAGI-2 u otro, con cotización); HyperFrames; FFmpeg; voces del OS",
 }
 REDES = ("Redes y formatos: YouTube (pieza larga 16:9 + Shorts 9:16 ≤ 60 s), Instagram (Reels 9:16, carrusel 4:5 de 7–10 "
@@ -332,8 +443,11 @@ def agente_de(n, etapa, paso):
     return especialista(n, etapa)[0]
 
 
-def entregable(n, etapa, texto_pedido=""):
+def entregable(n, etapa, texto_pedido="", plan=None):
     e2 = clave_etapa(etapa)
+    propio = ((plan or {}).get("entregables") or {}).get(e2)
+    if propio:
+        return propio
     if e2 == "pe":
         return "EL ENTREGABLE QUE PIDE MAGGASUKHA, completo y profesional, a partir de su pedido: «%s»" % texto_pedido[:900]
     return ENTREGABLE_CASO.get(n, {}).get(e2) or ENTREGABLE.get(e2) or ENTREGABLE_GENERICO % etapa
@@ -470,6 +584,9 @@ CONTEXTO_POR_ETAPA = {"00": ("marca", "fundamentos", "os", "publicos", "ecosiste
                       "02": ("marca", "composicion", "video", "ecosistema"),
                       "03": ("marca", "video", "composicion"),
                       "09": ("marca", "redes", "publicos", "fundamentos", "os"),
+                      "04": ("marca", "video", "composicion"),
+                      "05": ("marca", "fundamentos", "ecosistema", "video", "publicos"),
+                      "06": ("marca", "video"),
                       "ps": ("marca", "video", "redes"),
                       "pe": ("marca", "fundamentos", "publicos", "redes", "os")}
 TOPE_CONTEXTO = {"INV": 4200, "VAR": 3000, "CRI": 1500, "FIN": 1800, "CRI2": 1500, "FIN2": 1800}
@@ -542,6 +659,55 @@ def ejecutar_ver_claude(prompt_ver: str) -> str:
         return f"ERROR: {e}"
 
 
+def piezas_de_base(plan, n, etapa, paso):
+    """Lo aprobado en el plan «base» (p. ej. PRD1201) para esta etapa y sus recomendaciones, y, en 04–06, el storyboard y el
+    plan de escenas v3 del propio plan. Solo en INV, VAR y FIN. PURA salvo la lectura de resultados."""
+    if paso not in ("INV", "VAR", "FIN"):
+        return []
+    out = []
+    base = plan.get("base")
+    e2 = clave_etapa(etapa)
+    if base:
+        lista_b = etapas_del_plan({"etapas": [0, 1, 2, 3, 9], "siguientes": True}, n)
+        mismo = next((e for e in lista_b if clave_etapa(e) == e2), None)
+        if mismo:
+            r = resultado(base, n, mismo, pasos(mismo)[-1]) or resultado(base, n, mismo, "FIN")
+            if r:
+                out.append("## Versión aprobada en %s de «%s» (base: profundízala e intégrala, no la repitas)\n%s"
+                           % (base, mismo, texto_de(r)[:3200]))
+        rec = resultado(base, n, SIGUIENTES, "FIN") or resultado(base, n, SIGUIENTES, "INV")
+        if rec:
+            out.append("## Recomendaciones aprobadas por Maggasukha (%s · Próximos pasos)\n%s" % (base, texto_de(rec)[:2200]))
+    if e2 in ("04", "05", "06"):
+        lista = etapas_del_plan(plan, n)
+        for e in lista:
+            if clave_etapa(e) in ("02", "03"):
+                r = resultado(plan["id"], n, e, pasos(e)[-1])
+                if r:
+                    out.append("## %s (v3 de este plan)\n%s" % (e, texto_de(r)[:2600]))
+    return out
+
+
+#: Estados del enjambre que ya no van a dejar resultado: el paso se reintenta (hasta 3 veces). «sustituida» faltaba: el
+#: 01-12 nueve pasos quedaron así horas, contados «en vuelo», y PRD1201 se paró en 209/288 con solo 2 huecos libres.
+TERMINALES = ("fallo", "sin_cambios", "informe", "hecha", "cancelada", "sustituida")
+
+
+def es_perdida(estado, en_cola_viva, edad_s):
+    """¿Un paso encargado se perdió? Sin estado y fuera de las colas vivas (30 min), o «en_curso» fuera de las colas vivas
+    más de 3 h (su orquestador murió). PURA."""
+    if en_cola_viva:
+        return False
+    return (estado is None and edad_s > 1800) or (estado == "en_curso" and edad_s > 3 * 3600)
+
+
+def web_espera(plan, etapa, paso, ahora=None):
+    """¿Este INV espera a la investigación web con citas literales? PURA."""
+    if paso != "INV" or WEB_DISPONIBLE or clave_etapa(etapa) not in (plan.get("web") or []):
+        return False
+    return (ahora or time.time()) < float(plan.get("web_hasta") or 0)
+
+
 def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None):
     pid = plan["id"]
     lista = etapas_del_plan(plan, n)
@@ -550,21 +716,26 @@ def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None):
     rol_paso = "investigador" if paso == "INV" else "crítico de dirección" if paso in ("CRI", "CRI2") else rol
     cab = [BRIEF, "", "PROYECTO %s · ETAPA «%s» · PASO: %s · tu rol: %s." % (
         "#%02d · %s" % (n, nombre) if n else "pedido del chat de diseño", etapa, NOMBRE_PASO[paso], rol_paso)]
-    if n in ENFOQUE:
-        cab.append("ENFOQUE DEL PROYECTO: " + ENFOQUE[n])
-    cab.append("ENTREGABLE DE ESTA ETAPA: " + entregable(n, etapa, plan.get("texto", "")))
-    if e2 in HERRAMIENTAS and paso in ("INV", "VAR", "FIN", "FIN2"):
-        cab.append("HERRAMIENTAS DE METAGENESIS Y DE LA LIBRERÍA DE STARSEED OS PARA ESTA ETAPA: " + HERRAMIENTAS[e2])
+    if plan.get("enfoque") or n in ENFOQUE:
+        cab.append("ENFOQUE DEL PROYECTO: " + (plan.get("enfoque") or ENFOQUE[n]))
+    cab.append("ENTREGABLE DE ESTA ETAPA: " + entregable(n, etapa, plan.get("texto", ""), plan))
+    herr = (plan.get("herramientas") or {}).get(e2) or HERRAMIENTAS.get(e2)
+    if herr and paso in ("INV", "VAR", "FIN", "FIN2"):
+        cab.append("HERRAMIENTAS DE METAGENESIS Y DE LA LIBRERÍA DE STARSEED OS PARA ESTA ETAPA: " + herr)
+    if paso == "INV" and e2 in (plan.get("web") or []) and not WEB_DISPONIBLE:
+        cab.append("SIN BÚSQUEDA WEB EN ESTE PASO: cada cita, dato, noticia o URL que no puedas garantizar se marca «por "
+                   "verificar»; no inventes citas literales ni enlaces.")
     k = lista.index(etapa)
     previa = texto_de(resultado(pid, n, lista[k - 1], pasos(lista[k - 1])[-1])) if k > 0 else ""
     contexto = ficha(n, 3800) if n else ("Pedido literal de Maggasukha:\n" + plan.get("texto", "")[:3800])
     marca = bloque_contexto(ctx, etapa, paso)
+    heredado = piezas_de_base(plan, n, etapa, paso)
 
     def r(p):
         return resultado(pid, n, etapa, p)
 
     if paso == "INV":
-        piezas = [marca, "## Ficha del proyecto\n" + contexto[:3000]]
+        piezas = [marca, "## Ficha del proyecto\n" + contexto[:3000]] + heredado
         if previa:
             piezas.append("## Resultado de la etapa anterior (%s)\n%s" % (lista[k - 1], previa[:2600]))
         if e2 == "01" and guion_previo(n, 1):
@@ -575,7 +746,7 @@ def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None):
                      "menos 8 ideas concretas y variaciones para el entregable, pensadas para atraer a cada público; (3) «Riesgos "
                      "y preguntas»: lo que puede fallar y qué conviene decidir.")
     elif paso == "VAR":
-        piezas = [marca, "## Ficha (resumen)\n" + contexto[:2000], "## Investigación\n" + texto_de(r("INV"))[:3600]]
+        piezas = [marca, "## Ficha (resumen)\n" + contexto[:2000], "## Investigación\n" + texto_de(r("INV"))[:3600]] + heredado
         if previa:
             piezas.append("## Etapa anterior (%s)\n%s" % (lista[k - 1], previa[:2800]))
         if e2 == "01" and guion_previo(n, 1):
@@ -592,7 +763,7 @@ def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None):
     elif paso == "FIN":
         clave, elegida = elegir_version(texto_de(r("CRI")), r("VAR"))
         piezas = [marca, "## Versión elegida por la crítica (%s)\n%s" % (clave, elegida[:7000]),
-                  "## Crítica de dirección\n" + texto_de(r("CRI"))[:2800]]
+                  "## Crítica de dirección\n" + texto_de(r("CRI"))[:2800]] + heredado[:1]
         tarea_txt = ("ESCRIBE LA VERSIÓN RECOMENDADA final del entregable integrando la crítica y lo mejor de las otras versiones: "
                      "completa, pulida y lista para producir (si es larga, repártela en hasta 4 propuestas «Parte 1…»). Añade "
                      "una última propuesta «Notas de dirección»: qué se tomó de cada versión, qué cambió y por qué, y qué decide "
@@ -631,7 +802,7 @@ def tarea(plan, n, nombre, etapa, paso, nb_txt, tid, ctx=None):
             **({} if paso in ("CRI", "CRI2") else {"rol": "diseno"}),
             "contexto": "%s:%02d:%s:%s" % (plan["id"].lower(), n, clave_etapa(etapa), paso.lower()), "ambito": "produccion",
             "sesion": time.strftime("%Y-%m-%d"), "privado": False, "archivos": [], "salida": salida(plan["id"], n, etapa, paso),
-            "formato_salida": "starseed-imaginacion-agentes/1", "depende": [], "prioridad": 96, "tope_analisis": 8,
+            "formato_salida": "starseed-imaginacion-agentes/1", "depende": [], "prioridad": plan.get("prioridad", 96), "tope_analisis": 8,
             "prompt": prompt(plan, n, nombre, etapa, paso, nb_txt, ctx), "estimado": {"llamadas": 2},
             "creada": time.strftime("%Y-%m-%dT%H:%M:%S")}
 
@@ -846,11 +1017,15 @@ def pasada():
     for k, v in (("ids", {}), ("nb", {}), ("publicado", {}), ("avisos", []), ("ultimo_aviso", 0), ("intentos", {}),
                  ("t", {}), ("planes", []), ("buzon_vistos", [])):
         st.setdefault(k, v)
-    previo = next((p for p in st["planes"] if p["id"] == "PRD1201"), None)
-    if previo is None:
-        st["planes"].insert(0, dict(PLAN_PRD1201))
-    else:  # el plan crece con el código (01-12 01:15: + 09 difusión y próximos pasos), sin perder lo hecho
-        previo.update({k: PLAN_PRD1201[k] for k in ("etapas", "siguientes", "texto")})
+    # Planes fijos (PAZ1201 e IDA1201 primero: Maggasukha los prioriza el 01-12 17:52). Crecen con el código sin perder lo hecho.
+    for fijo in reversed(PLANES_FIJOS):
+        previo = next((p for p in st["planes"] if p["id"] == fijo["id"]), None)
+        if previo is None:
+            st["planes"].insert(0, json.loads(json.dumps(fijo)))
+        else:
+            previo.update({k: v for k, v in json.loads(json.dumps(fijo)).items() if k not in ("id", "creado", "web_hasta")})
+    orden = {p["id"]: i for i, p in enumerate(PLANES_FIJOS)}
+    st["planes"].sort(key=lambda p: orden.get(p["id"], len(orden)))
     try:
         ctx = preparar_contexto(st)
     except Exception as e:  # noqa: BLE001
@@ -892,8 +1067,8 @@ def pasada():
                     if tid:
                         v = prog.get(tid)
                         e = v.get("estado") if isinstance(v, dict) else v
-                        perdida = e is None and tid not in vivos_ids and time.time() - st["t"].get(b, 0) > 1800
-                        if e in ("fallo", "sin_cambios", "informe", "hecha", "cancelada") or perdida:
+                        perdida = es_perdida(e, tid in vivos_ids, time.time() - st["t"].get(b, 0))
+                        if e in TERMINALES or perdida:
                             k = st["intentos"].get(b, 0) + 1
                             st["intentos"][b] = k
                             if k <= 3:
@@ -904,6 +1079,8 @@ def pasada():
                             vuelo += 1
                         continue
                     if all(resultado(plan["id"], *d) for d in deps(plan, n, etapa, paso)):
+                        if web_espera(plan, etapa, paso):
+                            continue  # espera a la investigación web con citas literales (MAT1201C)
                         listas.append((plan, n, etapa, paso, b))
     preguntas, nuevas = 0, []
     for plan, n, etapa, paso, tid in listas:
@@ -943,8 +1120,8 @@ def pasada():
                     if usar_a1_local():
                         r = publicar_a1(n, etapa, titulo, carpeta_de(etapa), md)
                     else:
-                        r = a1("python3 prd1201_a1.py publicar %d %s %s %s" % (n, _arg(etapa), _arg(titulo), _arg(carpeta_de(etapa))),
-                               entrada=md, timeout=300)
+                        r = a1("python3 prd1201_a1.py publicar %d %s %s %s %s" % (n, _arg(etapa), _arg(titulo), _arg(carpeta_de(etapa)),
+                                                                              _arg(plan["id"])), entrada=md, timeout=300)
                 else:
                     if usar_a1_local():
                         r = publicar_pedido_a1(titulo, md)
@@ -981,7 +1158,9 @@ def pasada():
                         log("VER guardado en", ver_salida)
 
                 # 3c. Bocetos de storyboard aprobado → «04 Bocetos Blender» en Drive y Maggabox
-                if n and clave_etapa(etapa) == "02" and storyboard_aprobado(texto_fin2):
+                # Desactivado el 01-12: «aprobado» se leía del texto del MODELO, no de Maggasukha, y la entrega iba a una ruta
+                # de Drive falsa. MAT1201B lo rehace con la aprobación real (expedientes) y Blender sin pantalla.
+                if plan.get("bocetos_auto") and n and clave_etapa(etapa) == "02" and storyboard_aprobado(texto_fin2):
                     log("Storyboard aprobado, generando bocetos para proyecto %d" % n)
                     if fin2_data:
                         storyboard_md = texto_de(fin2_data)

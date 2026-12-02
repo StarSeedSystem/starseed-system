@@ -251,3 +251,68 @@ class Regresion0901(unittest.TestCase):
         var = D.tarea(D.PLAN_PRD1201, 4, "M", "01 Guion", "VAR", "", "X-VAR")
         self.assertNotIn("rol", cri)
         self.assertEqual(var["rol"], "diseno")
+
+
+class Planes1201b(unittest.TestCase):
+    """01-12 17:52: #3 aprobado → PAZ1201 (v3 de 00–03, 05, 06, 04); #14 identidad gráfica audiovisual → IDA1201."""
+
+    def test_planes_fijos_y_orden_de_etapas(self):
+        self.assertEqual([p["id"] for p in D.PLANES_FIJOS], ["PAZ1201", "IDA1201", "PRD1201"])
+        self.assertEqual([D.clave_etapa(e) for e in D.etapas_del_plan(D.PLAN_PAZ1201, 3)],
+                         ["00", "01", "02", "03", "05", "06", "04", "ps"])
+        self.assertEqual(D.etapas_del_plan(D.PLAN_IDA1201, 14)[2], "02 Manual de identidad audiovisual")
+        self.assertNotIn("07 Higgsfield", D.etapas_del_plan(D.PLAN_PAZ1201, 3))
+
+    def test_ids_del_paz_no_chocan_con_los_del_prd1201(self):
+        self.assertEqual(D.base_id("PAZ1201", 3, "00 Ficha y plan", "INV"), "PAZ1201-03-00-INV")
+        self.assertNotEqual(D.salida("PAZ1201", 3, "00 Ficha y plan", "FIN"), D.salida("PRD1201", 3, "00 Ficha y plan", "FIN"))
+
+    def test_entregable_y_enfoque_por_plan(self):
+        self.assertIn("CITA LITERAL", D.entregable(3, "05 Referencias", "", D.PLAN_PAZ1201))
+        self.assertIn("MANUAL DE IDENTIDAD", D.entregable(14, "02 Manual de identidad audiovisual", "", D.PLAN_IDA1201))
+        self.assertIn("PLAN DE EJECUCIÓN", D.entregable(3, "05 Referencias"))  # sin plan, el genérico de siempre
+        with mock.patch.object(D, "resultado", return_value=None):
+            p = D.prompt(D.PLAN_PAZ1201, 3, "Una solución para la paz :)", "04 Bocetos Blender", "VAR", "", {})
+        self.assertIn("aprobó (01-12 17:52)", p)
+        self.assertIn("guion bpy", p)
+
+    def test_hereda_lo_aprobado_en_prd1201(self):
+        def falso(pid, n, etapa, paso):
+            if pid == "PRD1201":
+                return {"propuestas": [{"titulo": "x", "cuerpo": "TEXTO-%s-%s" % (D.clave_etapa(etapa), paso)}]}
+            return None
+        with mock.patch.object(D, "resultado", side_effect=falso):
+            p = D.prompt(D.PLAN_PAZ1201, 3, "Paz", "01 Guion", "INV", "", {})
+        self.assertIn("Versión aprobada en PRD1201", p)
+        self.assertIn("TEXTO-01-FIN2", p)
+        self.assertIn("Recomendaciones aprobadas", p)
+
+    def test_espera_a_la_web_solo_en_el_inv_marcado_y_con_caducidad(self):
+        plan = dict(D.PLAN_PAZ1201, web_hasta=1000)
+        with mock.patch.object(D, "WEB_DISPONIBLE", False):
+            self.assertTrue(D.web_espera(plan, "05 Referencias", "INV", ahora=999))
+            self.assertFalse(D.web_espera(plan, "05 Referencias", "VAR", ahora=999))
+            self.assertFalse(D.web_espera(plan, "01 Guion", "INV", ahora=999))
+            self.assertFalse(D.web_espera(plan, "05 Referencias", "INV", ahora=1001))
+        with mock.patch.object(D, "WEB_DISPONIBLE", True):
+            self.assertFalse(D.web_espera(plan, "05 Referencias", "INV", ahora=999))
+
+    def test_prioridad_por_plan_y_sin_higgsfield_en_04(self):
+        t = D.tarea(D.PLAN_PAZ1201, 3, "Paz", "04 Bocetos Blender", "FIN", "", "PAZ1201-03-04-FIN")
+        self.assertEqual(t["prioridad"], 98)
+        self.assertIn("Sin Higgsfield", t["prompt"])
+        self.assertLessEqual(len(t["prompt"]), D.LIMITE_PROMPT + 200)
+
+
+class Atasco1201(unittest.TestCase):
+    """01-12: pasos «sustituida» o «en_curso» sin cola viva bloqueaban los huecos del director durante horas."""
+
+    def test_sustituida_es_terminal(self):
+        self.assertIn("sustituida", D.TERMINALES)
+
+    def test_en_curso_sin_cola_viva_se_pierde_a_las_3_h(self):
+        self.assertTrue(D.es_perdida("en_curso", False, 4 * 3600))
+        self.assertFalse(D.es_perdida("en_curso", False, 3600))
+        self.assertFalse(D.es_perdida("en_curso", True, 40 * 3600))
+        self.assertTrue(D.es_perdida(None, False, 3600))
+        self.assertFalse(D.es_perdida(None, False, 600))
