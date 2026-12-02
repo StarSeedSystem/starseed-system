@@ -53,6 +53,7 @@ from bocetos_storyboard import (
 )
 
 import investigacion_web as IW
+import assets_produccion as AP
 
 CASA = os.environ.get("STARSEED_DIRECTOR_AV") or os.path.expanduser("~/.starseed/produccion/director-av")
 ESTADO = os.path.join(CASA, "estado.json")
@@ -1622,11 +1623,33 @@ def pasada():
                                          "plan": plan["id"], "etiqueta": plan.get("etiqueta") or ""})
                 log("publicada", clave, r["enlace"], "maggabox", ok_mb)
 
+                # 3b. MAT1201A: Al cerrarse «06 Assets», descargar assets de Poly Haven a Maggabox
+                if clave_etapa(etapa) == "06" and clave not in st.get("assets_descargados", []):
+                    try:
+                        capa_mb = CAPA_MB
+                        for tipo in ("hdri", "texturas", "modelos"):
+                            inventario = AP.inventario_de(plan, tipo)
+                            if not inventario:
+                                continue
+                            resultados = AP.pasar_a_maggabox(
+                                inventario=inventario,
+                                tipo=tipo,
+                                proyecto=n,
+                                capa_mb=capa_mb,
+                                resolucion="1k"
+                            )
+                            log("MAT1201A: %s descargados %s: %s" % (tipo, n, resultados.get("exitosos", [])))
+                            if resultados.get("fallidos"):
+                                log("MAT1201A: %s fallidos para %s: %s" % (tipo, n, resultados["fallidos"]))
+                        st.setdefault("assets_descargados", []).append(clave)
+                    except Exception as e:
+                        log("MAT1201A: error descargando assets para %s: %s" % (n, str(e)[:200]))
+
                 # Preparar datos de FIN2 para VER y bocetos
                 fin2_data = resultado(plan["id"], n, etapa, "FIN2")
                 texto_fin2 = texto_de(fin2_data) if fin2_data else ""
 
-                # 3b. Paso VER opcional tras FIN2 en etapa 02 Storyboard (si aprobado, fecha >= 05-12 y límites OK)
+                # 3c. Paso VER opcional tras FIN2 en etapa 02 Storyboard (si aprobado, fecha >= 05-12 y límites OK)
                 if n and clave_etapa(etapa) == "02" and "FIN2" in pasos(etapa) and fin2_data:
                     if storyboard_aprobado(texto_fin2) and puede_ver():
                         log("VER: storyboard aprobado y límites OK, ejecutando verificación con Claude Sonnet")
@@ -1639,7 +1662,7 @@ def pasada():
                         st["ids"][base_id(plan["id"], n, etapa, "VER")] = "ver-%s" % base_id(plan["id"], n, etapa, "VER")
                         log("VER guardado en", ver_salida)
 
-                # 3c. Bocetos de storyboard aprobado → «04 Bocetos Blender» en Drive y Maggabox
+                # 3d. Bocetos de storyboard aprobado → «04 Bocetos Blender» en Drive y Maggabox
                 # Desactivado el 01-12: «aprobado» se leía del texto del MODELO, no de Maggasukha, y la entrega iba a una ruta
                 # de Drive falsa. MAT1201B lo rehace con la aprobación real (expedientes) y Blender sin pantalla.
                 if plan.get("bocetos_auto") and n and clave_etapa(etapa) == "02" and storyboard_aprobado(texto_fin2):
@@ -1674,6 +1697,7 @@ def pasada():
                             with open(os.path.join(destino, "bocetos-manifiesto.json"), "w", encoding="utf-8") as f:
                                 json.dump(manifiesto, f, ensure_ascii=False, indent=1)
                             log("Bocetos entregados y manifiesto guardado para proyecto %d" % n)
+
 
     # 4. Una tarjeta en el chat, como mucho cada 2 h (o al terminar un caso)
     termina = any(a.get("estado") == "decides" for a in st["avisos"])
