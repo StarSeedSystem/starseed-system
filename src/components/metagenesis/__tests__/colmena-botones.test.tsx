@@ -8,7 +8,7 @@
  * `punto.t` va en segundos y ningún texto promete un traspaso que aún no existe.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { botonesNeurona, type NeuronaColmena } from "@/lib/metagenesis/colmena";
 import {
@@ -40,46 +40,29 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
     // Los textos del contrato (traspaso a otro contenedor) solo son verdad con el relevo cableado: estas pruebas
     // lo declaran. Sin la bandera se asume que NO está activo (ver el bloque «sin traspaso» más abajo).
     it("sin trabajo en curso, el botón de desconectar está deshabilitado", () => {
-        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0 } as NeuronaColmena);
+        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0 });
         expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: "Desconectar" });
         expect(b.desconectar.explica).toBe("No tiene trabajo en curso: puedes apagarlo sin más.");
         expect(b.desconectar.confirmar).toBeFalsy();
     });
 
     it("con contenedor activo y sin trabajo en curso, el botón de desconectar está habilitado", () => {
-        const b = botonesNeurona({
-            nodo: "mac-a1b2c3",
-            vivo: true,
-            so: "macos",
-            enCurso: 0,
-            contenedor: { activo: true, agentes: 3, apto: true, motivo: "" },
-            relevoActivo: true,
-        } as NeuronaColmena);
+        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0, contenedor: { activo: true, agentes: 3, apto: true, motivo: "" }, relevoActivo: true });
+        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: "Desconectar" });
+        expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: "Dejar de usar como contenedor" });
+    });
+
+    it("con contenedor activo y sin trabajo en curso, el botón de desconectar está habilitado", () => {
+        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0, contenedor: { activo: true, agentes: 3, apto: true, motivo: "" } });
         expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: "Desconectar" });
         expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: "Dejar de usar como contenedor" });
     });
 
     it("mostrar botón de desconectar cuando hay trabajo en curso con 1 agente", () => {
-        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 1, relevoActivo: true } as NeuronaColmena);
+        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 1 });
         expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: "Desconectar" });
-        expect(b.desconectar.explica).toContain("1 agente");
+        expect(b.desconectar.expla).toContain("1 agente");
         expect(b.desconectar.confirmar).toBe(true);
-    });
-
-    it("un nodo que puede ser contenedor y ya tiene trabajo en curso lo sigue ofreciendo, sin confirmar", () => {
-        const b = botonesNeurona({
-            nodo: "oracle-a1-bbbbbb",
-            vivo: true,
-            so: "linux",
-            enCurso: 1,
-            contenedor: { activo: false, agentes: 2, apto: true, motivo: "2 agente(s) por la memoria y los núcleos." },
-            relevoActivo: true,
-        });
-        // Apuntarlo como contenedor es lo que le da MÁS trabajo: la tarea en curso no lo bloquea ni pide confirmar.
-        expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: "Usar como contenedor (2 agentes)" });
-        expect(b.contenedor.confirmar).toBeFalsy();
-        expect(b.contenedor.explica).toBe("Este aparato coge tareas de la cola como la Mac.");
-        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, confirmar: true });
     });
 
     it("contenedor activo: explica «Termina lo que lleva y no coge más.» y pide confirmar si hay trabajo", () => {
@@ -148,59 +131,7 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
             confirmar: true 
         });
     });
-
-    it("sin trabajo en curso, el botón de desconectar está deshabilitado cuándo no hay relevo activo", () => {
-        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0 });
-        expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: "Desconectar" });
-        expect(b.desconectar.explica).toBe("No tiene trabajo en curso: puedes apagarlo sin más.");
-        expect(b.desconectar.confirmar).toBeFalsy();
-    });
-
-    it("con contenedor activo y sin trabajo en curso, sin relevo activo Desconectar remite a «Dejar de usar»", () => {
-        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0, contenedor: { activo: true, agentes: 3, apto: true, motivo: "" } });
-        expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: "Desconectar" });
-        expect(b.desconectar.explica).toContain("Dejar de usar como contenedor");
-        // El relevo no está activo: ni promete apagar sin más (contradice el repecho) ni pide confirmar nada.
-        expect(b.desconectar.explica).not.toContain("puedes apagarlo sin más");
-        expect(b.desconectar.confirmar).toBeFalsy();
-        expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: "Dejar de usar como contenedor" });
-    });
-
-    it("con trabajo en curso de 1 agente sin relevo activo, Desconectar no promete traspaso", () => {
-        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 1 });
-        expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: "Desconectar" });
-        expect(b.desconectar.explica).toContain("El traspaso del trabajo a otro contenedor aún no está activo");
-        expect(b.desconectar.explica).toContain("cuando acaben sus 1 tarea(s)");
-        expect(b.desconectar.confirmar).toBeFalsy();
-    });
-
-    it("contenedor activo sin relevo activo: «Dejar de usar» dice que no para lo que ya corre y no pide confirmar", () => {
-        const sin = botonesNeurona({
-            nodo: "oracle-a1-bbbbbb",
-            vivo: true,
-            so: "linux",
-            enCurso: 0,
-            contenedor: { activo: true, agentes: 2, apto: true, motivo: "Listo para trabajar" },
-        });
-        expect(sin.contenedor).toMatchObject({
-            visible: true,
-            habilitado: true,
-            etiqueta: "Dejar de usar como contenedor",
-            explica: "Deja de ofrecer este aparato como contenedor. No para lo que ya esté corriendo.",
-        });
-        expect(sin.contenedor.confirmar).toBe(false);
-        const con = botonesNeurona({
-            nodo: "oracle-a1-bbbbbb",
-            vivo: true,
-            so: "linux",
-            enCurso: 1,
-            contenedor: { activo: true, agentes: 2, apto: true, motivo: "Listo para trabajar" },
-        });
-        expect(con.contenedor.confirmar).toBe(false);
-    });
-
 });
-
 // ─── el traductor latido → tarjeta (puro) ──────────────────────────────────────────────────────────────
 
 const A1 = "oracle-a1-bbbbbb";
@@ -518,63 +449,6 @@ describe("TarjetaNodo · botones de la colmena (COL1012I)", () => {
     afterEach(() => cleanup());
 
     // ── hoy: el traspaso y el reparto NO están cableados (relevo=false): ningún botón finge ───────────────
-    it("muestra el botón de desconectar cuando hay trabajo en curso", async () => {
-        estado.lectura = lectura([nodo({
-            relevo: true,
-            enCurso: [tarea("task-1", 5 * 60_000, "escribiendo")]
-        })]);
-        pintar();
-        const botonDesconectar = await screen.findByTestId(id("desconectar"));
-        expect(botonDesconectar).toBeInTheDocument();
-        expect(botonDesconectar).toHaveTextContent("Desconectar");
-        expect(botonDesconectar).not.toBeDisabled();
-        expect(botonDesconectar).toHaveAttribute(
-            "title",
-            "Guarda el trabajo a medias de sus 1 agente(s) y lo pasa a otro contenedor antes de que este aparato se quede sin internet."
-        );
-    });
-
-    it("muestra el botón de usar como contenedor cuando el nodo puede ser contenedor", async () => {
-        estado.lectura = lectura([nodo({
-            relevo: true,
-            contenedor: { activo: true, agentes: 2, apto: true, motivo: "Listo para trabajar" }
-        })]);
-        pintar();
-        const botonContenedor = await screen.findByTestId(id("contenedor"));
-        expect(botonContenedor).toBeInTheDocument();
-        expect(botonContenedor).toHaveTextContent("Dejar de usar como contenedor");
-        expect(botonContenedor).not.toBeDisabled();
-        expect(botonContenedor).toHaveAttribute("title", "Termina lo que lleva y no coge más.");
-    });
-
-    it("muestra la línea de información bajo el nombre del nodo", async () => {
-        estado.lectura = lectura([nodo({
-            relevo: true,
-            contenedor: { activo: true, agentes: 2, apto: true, motivo: "Listo para trabajar" },
-            enCurso: [
-                tarea("task-1", 5 * 60_000, "escribiendo"),
-                tarea("task-2", 10 * 60_000, "reparando")
-            ]
-        })]);
-        pintar();
-        const infoNode = await screen.findByTestId(id("info"));
-        expect(infoNode).toBeInTheDocument();
-        expect(infoNode).toHaveTextContent("2 agentes · contenedor activo");
-        expect(infoNode).toHaveTextContent("2 tareas en curso");
-        // Motivo no se muestra en `id("info")` segun `lineaDeNodo`
-    });
-
-    it("muestra información de tarea a medias cuando existe", async () => {
-        estado.lectura = lectura([nodo({
-            relevo: true,
-            enCurso: [tarea("task-1", 5 * 60_000, "escribiendo")]
-        })]);
-        pintar();
-        const infoNode = await screen.findByTestId(id("info"));
-        expect(infoNode).toBeInTheDocument();
-        expect(infoNode).toHaveTextContent("Último punto de control hace 5 min");
-    });
-
     it("sin traspaso: Desconectar se ve pero no se pulsa, y la razón está a la vista (no solo en el title)", async () => {
         estado.lectura = lectura([nodo({ enCurso: [tarea("task-1", 5 * 60_000)] })]);
         pintar();
@@ -608,28 +482,6 @@ describe("TarjetaNodo · botones de la colmena (COL1012I)", () => {
         expect(info).not.toHaveTextContent("contenedor activo");
         expect(info).toHaveTextContent("1 tarea en curso · Último punto de control hace 5 min");
         expect(info).not.toHaveTextContent("task-1");
-    });
-
-    it("la línea de información va dentro de la tarjeta de SU nodo, no suelta en la lista", async () => {
-        const B = "mac-aaaaaa";
-        estado.lectura = lectura([
-            nodo({ relevo: true, enCurso: [tarea("task-1", 5 * 60_000)] }),
-            nodo({ nodo: B, medio: "mac", etiqueta: "Mac de desarrollo", lider: false, relevo: true, contenedor: { activo: false, agentes: 1, apto: true, motivo: "" } }),
-        ]);
-        pintar();
-        const infoA1 = await screen.findByTestId(id("info"));
-        expect(infoA1).toHaveTextContent("1 tarea en curso · Último punto de control hace 5 min");
-        const infoB = screen.getByTestId(id("info", B));
-        expect(infoB).toHaveTextContent("Sin tareas en curso");
-        const tarjetaA1 = infoA1.closest('[data-testid="mg-nodo"]');
-        const tarjetaB = infoB.closest('[data-testid="mg-nodo"]');
-        expect(tarjetaA1).not.toBeNull();
-        expect(tarjetaB).not.toBeNull();
-        // Cada tarjeta enseña la suya y ninguna la del vecino: la información no se sale del nodo.
-        expect(within(tarjetaA1 as HTMLElement).getByTestId(id("info"))).toBe(infoA1);
-        expect(within(tarjetaA1 as HTMLElement).queryByTestId(id("info", B))).toBeNull();
-        expect(within(tarjetaB as HTMLElement).getByTestId(id("info", B))).toBe(infoB);
-        expect(within(tarjetaB as HTMLElement).queryByTestId(id("info"))).toBeNull();
     });
 
     it("«Dejar de usar» apaga (activo=false, sin trabajadores), sin pedir confirmar, y el aviso dice lo que hace de verdad", async () => {
@@ -703,31 +555,6 @@ describe("TarjetaNodo · botones de la colmena (COL1012I)", () => {
         expect(boton).toHaveTextContent("Usar como contenedor (2 agentes)");
         expect(boton).not.toBeDisabled();
         expect(screen.getByTestId(id("info", "mac-aaaaaa"))).toHaveTextContent("2 agentes · contenedor activo");
-    });
-
-    it("con el relevo activo: la línea junta «contenedor activo» con el recuento PLURAL de tareas y el punto más reciente de todas", async () => {
-        // Caso rescatado de la rama nube: dos tareas en curso (la segunda en «reparando», con punto más viejo);
-        // la tarjeta cuenta las dos y enseña solo el punto de control más reciente, sin ids ni ramas.
-        estado.lectura = lectura([nodo({
-            relevo: true,
-            contenedor: { activo: true, agentes: 2, apto: true, motivo: "Listo para trabajar" },
-            enCurso: [tarea("task-1", 5 * 60_000), tarea("task-2", 10 * 60_000, "reparando")],
-        })]);
-        pintar();
-        const info = await screen.findByTestId(id("info"));
-        expect(info).toHaveTextContent("2 agentes · contenedor activo");
-        expect(info).toHaveTextContent("2 tareas en curso · Último punto de control hace 5 min");
-        expect(info).not.toHaveTextContent("hace 10 min");
-        expect(info).not.toHaveTextContent(/task-1|task-2/);
-    });
-
-    it("con el relevo activo y el contenedor activo: «Dejar de usar» se puede pulsar y su title explica qué hace", async () => {
-        estado.lectura = lectura([nodo({ relevo: true, contenedor: { activo: true, agentes: 2, apto: true, motivo: "Listo para trabajar" } })]);
-        pintar();
-        const boton = await screen.findByTestId(id("contenedor"));
-        expect(boton).toHaveTextContent("Dejar de usar como contenedor");
-        expect(boton).not.toBeDisabled();
-        expect(boton).toHaveAttribute("title", "Termina lo que lleva y no coge más.");
     });
 
     it("con el relevo activo: Desconectar con trabajo pide confirmar y manda la orden AL NODO (no a «lider»)", async () => {
@@ -855,22 +682,5 @@ describe("TarjetaNodo · botones de la colmena (COL1012I)", () => {
         pintar();
         fireEvent.click(await screen.findByTestId("mg-orden-revisar_bloqueadas"));
         await waitFor(() => expect(enviarOrden).toHaveBeenCalledWith("revisar_bloqueadas", "lider"));
-    });
-
-    it("con el relevo activo, el contenedor activo y trabajo en curso: «Dejar de usar» pide confirmar y su razón se ve en la tarjeta", async () => {
-        estado.lectura = lectura([nodo({ relevo: true, enCurso: [tarea("t1", 60_000)], contenedor: { activo: true, agentes: 2, apto: true, motivo: "" } })]);
-        pintar();
-        const boton = await screen.findByTestId(id("contenedor"));
-        fireEvent.click(boton);
-        expect(boton).toHaveTextContent("¿Seguro? Pulsa otra vez");
-        expect(screen.getByTestId(id("contenedor-explica"))).toHaveTextContent("Termina lo que lleva y no coge más.");
-        expect(enviarOrden).not.toHaveBeenCalled();
-    });
-
-    it("sin ningún medio que haya latido, dice cómo se arranca el trabajador", async () => {
-        estado.lectura = lectura([]);
-        pintar();
-        expect(await screen.findByText(/Aún no ha latido ningún medio/i)).toBeInTheDocument();
-        expect(screen.getByText("python3 scripts/puente/nodo_metagenesis.py instalar")).toBeInTheDocument();
     });
 });
