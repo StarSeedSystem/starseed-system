@@ -24,7 +24,7 @@ declare
   v_existing integer;
 begin
   -- Solo actúa en inserciones reales a os_profiles (no a os_account_profiles).
-  ifTG_op <> 'INSERT' then
+  if TG_op <> 'INSERT' then
     return new;
   end if;
 
