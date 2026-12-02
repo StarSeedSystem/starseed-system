@@ -4356,6 +4356,9 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 ## 2026-10-13 15:06 · mg-oracle-1013-0708
 
 **Lo que se pidió.** Rescate de pruebas · Rescate de pruebas · Relé de estaciones (lógica pura de salas) con pruebas
+## 2026-10-13 09:59 · mg-oracle-1013-0130
+
+**Lo que se pidió.** Rescate de pruebas · Relé de estaciones (lógica pura de salas) con pruebas
 
 **Resultado.** 1 de 4 integradas. 3 tareas se quedaron fuera.
 
@@ -8087,3 +8090,9 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `GEN1201W` — otra cosa: intento 1
 - `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+- sin modelo anotado no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `RTRTS1010-EV-ORACLE-1ac` — otra cosa: ningún proveedor respondió (todos caídos)
+- `RTIMG1011Gc` — pruebas en rojo: vitest falla (rama conservada)
+- `RTCOL1012Ae` — no escribió nada
