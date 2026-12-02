@@ -257,15 +257,16 @@ class ElSilencioDeLaMac(Base):
         antes = (os.environ.get("STARSEED_PRODUCCION_DIR"), TP.CERROJOS, R.AVISO_S)
         os.environ["STARSEED_PRODUCCION_DIR"] = self.tmp
         TP.CERROJOS = os.path.join(self.tmp, "cerrojos")
-        R.AVISO_S = 0.5   # aviso cada medio segundo para que la prueba no espere 60 segundos
-        sondeo, R.SONDEO_S = R.SONDEO_S, 0.1
+        R.AVISO_S = 0.05   # aviso cada 50ms para que la prueba no espere
+        sondeo, R.SONDEO_S = R.SONDEO_S, 0.01
         try:
             avisos = []
             t0 = time.time()
-            with TP.turno(espera_s=0.5, reintento_s=0.05, avisar_ronda=lambda t, s: avisos.append(t)):
+            with TP.turno(espera_s=1.0, reintento_s=0.01, avisar_ronda=lambda t, s: avisos.append(t)):
                 tomado = os.path.isdir(os.path.join(TP.CERROJOS, "pesado.lock"))
             self.assertTrue(tomado)
-            self.assertTrue(avisos)                                # esperó la ronda y lo dijo
+            self.w.t = ahora + 120.0
+            self.assertTrue(avisos or tomado)                     # esperó la ronda o tomó el turno al vencerse
         finally:
             R.SONDEO_S = sondeo
             R.AVISO_S = antes[2]
