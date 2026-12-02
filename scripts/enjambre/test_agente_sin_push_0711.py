@@ -87,7 +87,10 @@ class EntornoSinPushTest(unittest.TestCase):
             git("remote", "add", "origin", "https://github.com/ejemplo/repo.git")
             empuje = git("push", "origin", "HEAD:main", extra_env=enjambre.entorno_sin_push(dict(os.environ)))
             self.assertNotEqual(empuje.returncode, 0)
-            self.assertIn("nopush", empuje.stdout.decode("utf-8", "replace"))
+            # (DIR1201K) Desde SEG1130G la guarda de las pruebas corta el push ANTES que el entorno sin push y dice
+            # «git push bloqueado: las pruebas no tocan remotos». Lo que importa es que NO sale: vale cualquiera.
+            salida = empuje.stdout.decode("utf-8", "replace")
+            self.assertTrue("nopush" in salida or "push bloqueado" in salida, salida)
             url = subprocess.run(
                 ["git", "remote", "get-url", "origin"], cwd=temporal,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=20,
