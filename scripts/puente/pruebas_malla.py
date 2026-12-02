@@ -299,7 +299,7 @@ def cargar_bateria() -> dict[str, Any]:
     """La 1128 por defecto; si falta o no es válida (PRU1128B: llegó a ser un resto sin pruebas), la 1118, y lo dice."""
     if BATERIA_JSON == BATERIA_DEFECTO and BATERIA_RESPALDO.exists():
         datos = _leer_json(BATERIA_JSON) if BATERIA_JSON.exists() else None
-        if bateria_valida(datos):
+        if datos is not None and bateria_valida(datos):
             return datos
         if BATERIA_JSON.exists():
             print(f"AVISO: {BATERIA_JSON.name} no trae pruebas válidas; uso {BATERIA_RESPALDO.name}. "
@@ -955,38 +955,153 @@ def _id_orden(prueba_id: str, i: int = 0) -> str:
         ahora += timedelta(seconds=1)
 
 
-def _lanzar_automaticos(
-    prueba: dict[str, Any], cfg: dict[str, dict[str, Any]], duracion: int | None = None, espera_s: float | None = None
-) -> list[dict[str, Any]]:
-    """PRU1128B: lanza SIN manos las órdenes `prueba-control` de la prueba (el buzón es único: una cada vez).
+def _leer_resultado_anterior(prueba_id: str, orden_id: str) -> bool:
+    """Comprueba si existe un .resultado.json viejo (para el mismo id de prueba o id de orden)."""
+    resultado_viejo = BANCO_DIR / f"{prueba_id}.resultado.json"
+    if resultado_viejo.exists():
+        return True
+    orden_resultado = BANCO_DIR / f"{orden_id}.resultado.json"
+    if orden_resultado.exists():
+        datos = _leer_json(orden_resultado)
+        if isinstance(datos, dict) and datos.get("t"):
+            return True
+    return False
 
-    No espera el resultado. Cada elemento: {estado: lanzada|omitida, orden_id, resultado (ruta), motivo}.
+
+def _esperar_resultado_nuevo(
+    orden_id: str, espera_s: float, prueba_id: str, presupuesto_usado_s: float, presupuesto_s: float
+) -> tuple[dict[str, Any] | None, str | None]:
+    """Espera .resultado.json específico por orden_id, con validación de que sea nuevo.
+    
+    Devuelve (datos, motivo_no_respetado) donde datos=None indica timeout o error,
+    y motivo_no_respetado indica por qué no se aceptó el resultado (ej: era de otra orden).
+    """
+    resultado = BANCO_DIR / f"{orden_id}.resultado.json"
+    limite = time.monotonic() + min(espera_s, max(0.0, presupuesto_s - presupuesto_usado_s - 10.0))
+    while True:
+        if resultado.exists():
+            try:
+                datos = json.loads(resultado.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                datos = None
+            if isinstance(datos, dict):
+                if datos.get("t"):
+                    return datos, None
+                return datos, "resultado sin timestamp"
+        if time.monotonic() >= limite:
+            break
+        time.sleep(min(0.5, max(espera_s, 0.1) / 10))
+    return None, "timeout"
+
+
+def _comprobar_buzon_libre(prueba_id: str, orden_id: str) -> bool:
+    """Comprueba si el buzón está libre (no hay orden pendiente). El buzón está libre si:
+    1. No existe orden.json, O
+    2. El orden.json pertenece a esta prueba/orden y el .resultado.json ya existe.
+    """
+    orden_ruta = BANCO_DIR / "orden.json"
+    if not orden_ruta.exists():
+        return True
+    datos = _leer_json(orden_ruta)
+    if not isinstance(datos, dict):
+        return True
+    if datos.get("id") == orden_id:
+        resultado_ruta = BANCO_DIR / f"{orden_id}.resultado.json"
+        return resultado_ruta.exists()
+    return False
+
+
+def _lanzar_orden(
+    prueba: dict[str, Any],
+    o: dict[str, Any],
+    i: int,
+    cfg: dict[str, dict[str, Any]],
+    espera_s: float | None = None,
+    presupuesto_s: float = PRESUPUESTO_CORRER_S,
+) -> dict[str, Any]:
+    """Lanza UNA orden de prueba-control para el aparato destino.
+    
+    Verifica que el buzón está libre antes de escribir. Espera y valida que el
+    .resultado.json es el correcto (no un resultado heredado de otra orden).
+    Devuelve {estado, orden_id, datos, motivo}.
+    """
+    faltan = ids_faltantes([str(o.get("origen")), str(o.get("destino"))], cfg)
+    if faltan:
+        nombres = ", ".join(str(cfg.get(a, {}).get("nombre", a)) for a in faltan)
+        return {"estado": "omitida", "motivo": f"falta el id de la neurona de {nombres} en aparatos-1128.json"}
+    
+    orden_id = _id_orden(str(prueba["id"]), i)
+    dur = int(o.get("duracion", 15_000))
+    fuente = str(o.get("fuente", "auto"))
+    origen = str(cfg[o["origen"]]["neurona"]).lower()
+    destino = str(cfg[o["destino"]]["neurona"]).lower()
+    
+    if not (_RE_NOMBRE.match(orden_id) and MIN_DURACION_MS <= dur <= MAX_DURACION_MS and fuente in FUENTES_VALIDAS):
+        return {"estado": "omitida", "motivo": "orden no válida (id, duración o fuente)"}
+    
+    if espera_s is not None:
+        tiempo_espera = 0.0
+        max_espera = min(espera_s, max(0.0, presupuesto_s - 15.0))
+        tiempo_inicio = time.monotonic()
+        while not _comprobar_buzon_libre(orden_id, orden_id) and time.monotonic() - tiempo_inicio < max_espera:
+            time.sleep(0.5)
+            tiempo_espera = time.monotonic() - tiempo_inicio
+        
+        if tiempo_espera >= max_espera:
+            return {"estado": "omitida", "motivo": "el buzón del banco no se libera en el tiempo límite"}
+    
+    resultado = _escribir_orden(
+        orden_id, origen, destino, dur, fuente,
+        caduca_ms=int((espera_s + MARGEN_CADUCIDAD_S) * 1000) if espera_s is not None else None,
+    )
+    
+    if espera_s is None:
+        return {"estado": "lanzada", "orden_id": orden_id, "resultado": resultado, "duracion_ms": dur,
+                "texto": f"{o.get('origen')}→{o.get('destino')}"}
+    
+    datos, error = _esperar_resultado_nuevo(orden_id, espera_s, str(prueba["id"]), 0.0, presupuesto_s)
+    if datos is None:
+        if error == "timeout":
+            retirada = _retirar_orden(orden_id)
+            return {"estado": "omitida", "motivo": f"sin respuesta de la app de dirección en {espera_s:.0f} s" +
+                            (" (orden retirada del buzón)" if retirada else "")}
+        return {"estado": "omitida", "motivo": f"error al leer resultado: {error}"}
+    
+    ok = bool(datos.get("ok"))
+    return {"estado": "lanzada" if ok else "fallo", "orden_id": orden_id, "datos": datos,
+            "resultado": resultado, "duracion_ms": dur, "texto": f"{o.get('origen')}→{o.get('destino')}"}
+
+
+def _lanzar_automaticos(
+    prueba: dict[str, Any], cfg: dict[str, dict[str, Any]], duracion: int | None = None, espera_s: float | None = None,
+    presupuesto_s: float = PRESUPUESTO_CORRER_S
+) -> list[dict[str, Any]]:
+    """PRU1128B: lanza SIN manos las órdenes `prueba-control` de la prueba.
+    
+    El buzón admite una orden a la vez: si la orden anterior no ha sido aceptada,
+    se avisa. Cada orden espera su propio .resultado.json (por id de orden).
+    Valida que el resultado es nuevo (no heredado).
+    
+    Cada elemento: {estado: lanzada|omitida|fallo, orden_id, datos (opcional), motivo}.
     """
     salida: list[dict[str, Any]] = []
     for i, o in enumerate(ordenes_direccion(prueba)):
-        if salida and salida[-1]["estado"] == "lanzada":
-            salida.append({"estado": "omitida", "motivo": "el buzón del banco admite una orden a la vez"})
-            continue
         if o.get("tipo") != ORDEN_PRUEBA_CONTROL:
             salida.append({"estado": "omitida", "motivo": f"orden desconocida: {o.get('tipo')}"})
             continue
-        faltan = ids_faltantes([str(o.get("origen")), str(o.get("destino"))], cfg)
-        if faltan:
-            nombres = ", ".join(str(cfg.get(a, {}).get("nombre", a)) for a in faltan)
-            salida.append({"estado": "omitida", "motivo": f"falta el id de la neurona de {nombres} en aparatos-1128.json"})
+        
+        resultado = _lanzar_orden(prueba, o, i, cfg, espera_s, presupuesto_s)
+        salida.append(resultado)
+        
+        if resultado["estado"] in ("omitida", "fallo"):
             continue
-        orden_id = _id_orden(str(prueba["id"]), i)
-        dur = int(duracion if duracion is not None else o.get("duracion", 15_000))
-        fuente = str(o.get("fuente", "auto"))
-        origen = str(cfg[o["origen"]]["neurona"]).lower()
-        destino = str(cfg[o["destino"]]["neurona"]).lower()
-        if not (_RE_NOMBRE.match(orden_id) and MIN_DURACION_MS <= dur <= MAX_DURACION_MS and fuente in FUENTES_VALIDAS):
-            salida.append({"estado": "omitida", "motivo": "orden no válida (id, duración o fuente)"})
-            continue
-        caduca = int((espera_s + MARGEN_CADUCIDAD_S) * 1000) if espera_s is not None else None
-        resultado = _escribir_orden(orden_id, origen, destino, dur, fuente, anotar_inicio=False, caduca_ms=caduca)
-        salida.append({"estado": "lanzada", "orden_id": orden_id, "resultado": resultado, "duracion_ms": dur,
-                       "texto": f"{o.get('origen')}→{o.get('destino')}"})
+        
+        for j in range(i + 1, len(ordenes_direccion(prueba))):
+            o2 = ordenes_direccion(prueba)[j]
+            if o2.get("tipo") == ORDEN_PRUEBA_CONTROL:
+                salida.append({"estado": "omitida", "motivo": "el buzón del banco admite una orden a la vez"})
+        break
+    
     return salida
 
 
@@ -1191,6 +1306,38 @@ def _evaluar_prueba_control(prueba_id: str, dir_ev: Path) -> int:
     return 0
 
 
+_RE_PRUEBA_FIN = re.compile(r"prueba-fin id=(\S+)\s+resultado=(\S+)\s+motivo=(.+?)(?:\s*$)", re.IGNORECASE)
+
+
+def obtener_veredicto_controlador(
+    prueba: dict[str, Any],
+    lineas_por_aparato: dict[str, list[str]],
+    orden: dict[str, Any],
+) -> tuple[str, str | None]:
+    """Busca la línea 'prueba-fin id=… resultado=… motivo=…' del aparato controlador (origen).
+    
+    Devuelve (resultado, motivo) o ("sin-dato", None) si no se encuentra.
+    El veredicto real viene del controlador (origen), no del archivo .resultado.json
+    que puede estar viejo o ser de una orden anterior.
+    """
+    origen = orden.get("origen", "")
+    if origen not in lineas_por_aparato:
+        return "sin-dato", None
+    
+    lineas = lineas_por_aparato.get(origen, [])
+    orden_id = orden.get("id", "")
+    
+    for ln in lineas:
+        if f"prueba-fin id={orden_id}" in ln.lower():
+            m = _RE_PRUEBA_FIN.search(ln)
+            if m:
+                resultado = m.group(2).lower()
+                motivo = m.group(3).strip()
+                return resultado, motivo
+    
+    return "sin-dato", None
+
+
 def _dir_evidencias(prueba_id: str) -> Path | None:
     dirs = sorted(EVIDENCIAS_DIR.glob(f"{prueba_id}-*"), reverse=True)
     return dirs[0] if dirs else None
@@ -1202,7 +1349,12 @@ def evaluar_directorio(prueba: dict[str, Any], dir_ev: Path) -> dict[str, Any]:
         resumen = json.loads((dir_ev / "resumen.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         resumen = {}
-    fuentes = {a: v.get("fuente") for a, v in (resumen.get("aparatos") or {}).items() if isinstance(v, dict)}
+    fuentes: dict[str, str] = {}
+    for a, v in (resumen.get("aparatos") or {}).items():
+        if isinstance(v, dict):
+            fuente_val = v.get("fuente")
+            if isinstance(fuente_val, str):
+                fuentes[a] = fuente_val
     cfg = cargar_aparatos()
     criterios = prueba.get("criterios", {})
     prueba_id = prueba.get("id", "")
@@ -1394,6 +1546,7 @@ def cmd_correr(args: argparse.Namespace) -> int:
     sin_ejecutar: list[str] = []
     hay_que_esperar_cierre = False
     dur_s = 0.0
+    orden_lanzada: dict[str, Any] | None = None
     for l in lanzadas:
         if l["estado"] != "lanzada":
             notas.append(f"automático no lanzado: {l['motivo']}")
@@ -1409,13 +1562,14 @@ def cmd_correr(args: argparse.Namespace) -> int:
             ok = bool(datos.get("ok"))
             print(f"  {l['orden_id']}: {'ok' if ok else 'fallo'} {datos.get('motivo', '')}")
             notas.append(f"{l['orden_id']} {'ok' if ok else 'fallo'}")
-            if ok:  # el .resultado.json sale al ACEPTAR la orden: la prueba dura aún `duracion` y su espejo llega tarde
+            if ok:
                 hay_que_esperar_cierre = True
                 dur_s = max(dur_s, float(l.get("duracion_ms", 0)) / 1000.0)
+                orden_lanzada = l
     if args.margen > 0 and hay_que_esperar_cierre:
         limite = min(dur_s + args.margen, max(0.0, args.presupuesto - (time.monotonic() - t0) - 15.0))
         if _esperar_cierre(inicio, limite):
-            time.sleep(min(3.0, args.margen))  # lo que el espejo trae junto al cierre
+            time.sleep(min(3.0, args.margen))
             print("  cierre de la prueba visto en el registro de la Mac")
         else:
             print(f"  sin línea «prueba-fin» en {limite:.0f} s: se recoge lo que haya (el espejo puede ir con más retraso)")
@@ -1428,16 +1582,39 @@ def cmd_correr(args: argparse.Namespace) -> int:
         print("No quedaron evidencias.")
         return 1
     ev = evaluar_directorio(prueba, dir_ev)
-    if sin_ejecutar:  # la orden no llegó a ejecutarse: sin dato, no fallo (no se probó nada)
+    if sin_ejecutar:
         marcar_sin_ejecutar(ev, sin_ejecutar)
         (dir_ev / "evaluacion.json").write_text(json.dumps(ev, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    
+    veredicto_controlador = ev["global"]
+    motivo_controlador = None
+    if orden_lanzada and orden_lanzada.get("estado") == "lanzada":
+        orden_info = orden_lanzada
+        origen = None
+        for o in ordenes_direccion(prueba):
+            if o.get("tipo") == ORDEN_PRUEBA_CONTROL:
+                origen = o.get("origen", "")
+                break
+        if origen:
+            lineas_origen = []
+            for arch in sorted(dir_ev.glob(f"{origen}_*")):
+                lineas_origen.extend(_leer_archivo_log(arch))
+            if lineas_origen:
+                veredicto, motivo = obtener_veredicto_controlador(prueba, {origen: lineas_origen}, orden_info)
+                if veredicto != "sin-dato":
+                    veredicto_controlador = veredicto
+                    motivo_controlador = motivo
+                    print(f"  Veredicto del controlador ({origen}): {veredicto} - {motivo}")
+    
     cfg = cargar_aparatos()
     nombres = {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS}
     _imprimir_evaluacion(ev, nombres)
     notas.extend(ev["faltas"])
+    if motivo_controlador:
+        notas.append(f"veredicto controlador: {motivo_controlador}")
     if not getattr(args, "sin_cerrar", False):
-        cmd_cerrar(argparse.Namespace(id=args.id, resultado=ev["global"], nota=" | ".join(notas)[:600]))
-    return {"ok": 0, "fallo": 1}.get(ev["global"], 2)
+        cmd_cerrar(argparse.Namespace(id=args.id, resultado=veredicto_controlador, nota=" | ".join(notas)[:600]))
+    return {"ok": 0, "fallo": 1}.get(veredicto_controlador, 2)
 
 
 def cmd_cerrar(args: argparse.Namespace) -> int:
