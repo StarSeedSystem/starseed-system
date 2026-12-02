@@ -3756,9 +3756,10 @@ PROG = cargar_prog()
 # anterior en memoria, la verdad persistida manda (2026-09-10 · Puente).
 PROGRESO_IRREVERSIBLE = {"commit", "bloqueante", "sustituida", "rechazada"}
 
-#: (PRM1119B-d3) Un rechazo MECÁNICO de las puertas no es una decisión de la dirección: el
-#: revisor lo reescribe como «tarea:alcance». La misma regla que usa el revisor se aplica aquí
-#: para que una reapertura no se pierda al fundir progresos ni se aparte como «ya cerró otra ola».
+#: (PRM1119B-d3 + A018C6A91) Un rechazo MECÁNICO de las puertas no es una decisión de la
+#: dirección: el revisor lo reescribe como «tarea:alcance». La misma regla que usa el revisor
+#: se aplica aquí para que una reapertura no se pierda al fundir progresos ni se aparte como
+#: «ya cerró otra ola»: si la reescritura nunca corre, sus dependientes esperan para siempre.
 _RECHAZO_MECANICO = re.compile(r"no toc[óo]\s+NINGUNO|rechazo mecánico de las puertas", re.I)
 
 
