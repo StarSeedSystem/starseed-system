@@ -53,6 +53,8 @@ class BocetosStoryboard(unittest.TestCase):
             )
         self.assertIn("blender", cmd[0].lower())
         self.assertIn("--background", cmd)
+        self.assertIn("--factory-startup", cmd)
+        self.assertIn("--python-exit-code", cmd)
         self.assertIn("--python", cmd)
         self.assertTrue(any(arg.endswith(".py") for arg in cmd))
 
@@ -72,6 +74,25 @@ class BocetosStoryboard(unittest.TestCase):
         self.assertIn("camera", script.lower())
         self.assertIn("render", script.lower())
         self.assertIn("escena_01.blend", script)
+
+    def test_script_blender_con_resolucion_personalizada(self):
+        """Script soporta resoluciones personalizadas (1920x1080 para style frames)."""
+        with tempfile.TemporaryDirectory() as d:
+            script = B.script_blender_escena(
+                numero=1,
+                prompt="test",
+                frames=4,
+                salida_dir=os.path.join(d, "png"),
+                blend_path=os.path.join(d, "escena_01.blend"),
+                resolucion_x=1920,
+                resolucion_y=1080,
+                motor="CYCLES",
+                muestras=64,
+            )
+        self.assertIn("1920", script)
+        self.assertIn("1080", script)
+        self.assertIn("CYCLES", script)
+        self.assertIn("samples = 64", script)
 
     def test_hyperframes_fallback(self):
         """Si no hay Blender, HyperFrames genera SVGs/PNGs ligeros por escena."""
@@ -114,6 +135,89 @@ class BocetosStoryboard(unittest.TestCase):
         self.assertFalse(B.usar_higgsfield("#3 sí"))
         self.assertTrue(B.usar_higgsfield("#3 sí, usa Higgsfield para las tomas 2 y 5"))
         self.assertTrue(B.usar_higgsfield("Maggasukha aprueba Higgsfield"))
+
+    def test_analisis_seguridad_script_seguro(self):
+        """Script sin imports peligrosos pasa el análisis."""
+        script_seguro = """
+import bpy
+import math
+bpy.ops.object.select_all(action='SELECT')
+"""
+        seguro, problemas = B.analisis_seguridad_script(script_seguro)
+        self.assertTrue(seguro)
+        self.assertEqual(problemas, [])
+
+    def test_analisis_seguridad_detecta_import_os(self):
+        """Import de os detectado como inseguro."""
+        script = "import os\nos.system('rm -rf /')"
+        seguro, problemas = B.analisis_seguridad_script(script)
+        self.assertFalse(seguro)
+        self.assertTrue(any("os" in p for p in problemas))
+
+    def test_analisis_seguridad_detecta_subprocess(self):
+        """Import de subprocess detectado como inseguro."""
+        script = "import subprocess\nsubprocess.run(['ls'])"
+        seguro, problemas = B.analisis_seguridad_script(script)
+        self.assertFalse(seguro)
+        self.assertTrue(any("subprocess" in p for p in problemas))
+
+    def test_analisis_seguridad_detecta_exec_eval(self):
+        """exec() y eval() detectados como inseguros."""
+        script = "exec('print(1)')"
+        seguro, problemas = B.analisis_seguridad_script(script)
+        self.assertFalse(seguro)
+        self.assertTrue(any("exec" in p for p in problemas))
+
+        script2 = "eval('1+1')"
+        seguro2, problemas2 = B.analisis_seguridad_script(script2)
+        self.assertFalse(seguro2)
+        self.assertTrue(any("eval" in p for p in problemas2))
+
+    def test_analisis_seguridad_detecta_ruta_peligrosa(self):
+        """open() con ruta absoluta o con .. detectado."""
+        script = "open('/etc/passwd').read()"
+        seguro, problemas = B.analisis_seguridad_script(script)
+        self.assertFalse(seguro)
+        self.assertTrue(any("Ruta peligrosa" in p for p in problemas))
+
+        script2 = "open('../../secreto.txt').read()"
+        seguro2, problemas2 = B.analisis_seguridad_script(script2)
+        self.assertFalse(seguro2)
+        self.assertTrue(any("Ruta peligrosa" in p for p in problemas2))
+
+    def test_aprobado_real_desde_expedientes(self):
+        """Aprobación real se lee de expedientes.json."""
+        with tempfile.TemporaryDirectory() as d:
+            exp_path = os.path.join(d, "expedientes.json")
+            exp_data = {
+                "expedientes": [
+                    {"caso": 3, "aprobaciones": [{"etapa": "04 Bocetos Blender", "aprobado": True}]},
+                    {"caso": 4, "aprobaciones": [{"etapa": "04 Bocetos Blender", "aprobado": False}]},
+                ]
+            }
+            with open(exp_path, "w") as f:
+                json.dump(exp_data, f)
+
+            self.assertTrue(B.aprobado_real(exp_path, 3, "04 Bocetos Blender"))
+            self.assertFalse(B.aprobado_real(exp_path, 4, "04 Bocetos Blender"))
+            self.assertFalse(B.aprobado_real(exp_path, 5, "04 Bocetos Blender"))
+
+    def test_crear_doc_indice_bocetos(self):
+        """Genera Markdown del índice con imágenes."""
+        escenas = [
+            B.EscenaStoryboard(1, "4s", "Plano general", "Travelling", "Amanecer", "prompt1"),
+            B.EscenaStoryboard(2, "3s", "Primer plano", "Estático", "Manos", "prompt2"),
+        ]
+        png_por_escena = {
+            1: ["/tmp/escena_01_0001.png", "/tmp/escena_01_0002.png"],
+            2: ["/tmp/escena_02_0001.png"],
+        }
+        doc = B.crear_doc_indice_bocetos(3, escenas, png_por_escena, "PAZ1201", "#03/04 Bocetos Blender")
+        self.assertIn("Índice de Bocetos Blender", doc)
+        self.assertIn("Proyecto #03", doc)
+        self.assertIn("PAZ1201", doc)
+        self.assertIn("escena_01_0001.png", doc)
+        self.assertIn("escena_02_0001.png", doc)
 
 
 class IntegracionDirectorAudiovisual(unittest.TestCase):

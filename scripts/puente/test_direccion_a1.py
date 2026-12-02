@@ -4,6 +4,7 @@
 import json
 import os
 import sys
+import tempfile
 import unittest
 from datetime import datetime
 from typing import Any
@@ -34,6 +35,16 @@ class FakeDriveClient:
 
     def buscar_por_ruta(self, ruta):
         return self.archivos.get(ruta)
+
+    def subir_archivo(self, archivo_local, carpeta_drive):
+        """Simula subida de archivo a Drive."""
+        if not os.path.exists(archivo_local):
+            return {"ok": False, "error": "archivo no existe"}
+        nombre = os.path.basename(archivo_local)
+        archivo_id = "drive_id_%d" % self._next_id
+        self._next_id += 1
+        self.archivos[f"{carpeta_drive}/{nombre}"] = {"id": archivo_id, "path": f"{carpeta_drive}/{nombre}"}
+        return {"ok": True, "id": archivo_id, "enlace": f"https://drive.google.com/file/d/{archivo_id}"}
 
 
 class FakeTelegramClient:
@@ -135,14 +146,62 @@ class TestContextoMarcaBreve(unittest.TestCase):
         self.assertIn("Identidad StarSeed", r)
 
 
+class TestSubirArchivo(unittest.TestCase):
+    def test_subir_archivo_sin_cliente_falla(self):
+        r = DA1.subir_archivo("/tmp/noexiste.png", "carpeta")
+        self.assertFalse(r.ok)
+        self.assertIn("sin cliente", r.error)
+
+    def test_subir_archivo_no_existe_falla(self):
+        cliente = FakeDriveClient()
+        r = DA1.subir_archivo("/tmp/noexiste.png", "carpeta", cliente)
+        self.assertFalse(r.ok)
+        self.assertIn("no existe", r.error)
+
+    def test_subir_archivo_con_cliente_real(self):
+        with tempfile.TemporaryDirectory() as d:
+            archivo = os.path.join(d, "test.png")
+            with open(archivo, "wb") as f:
+                f.write(b"fake png content")
+
+            cliente = FakeDriveClient()
+            r = DA1.subir_archivo(archivo, "#01/04 Bocetos Blender/escena_01", cliente)
+            self.assertTrue(r.ok)
+            self.assertIn("drive.google.com", r.enlace)
+            self.assertIn("drive_id_1", r.enlace)
+            self.assertEqual(r.estado, "subido")
+
+    def test_subir_archivo_cliente_sin_metodo_falla(self):
+        with tempfile.TemporaryDirectory() as d:
+            archivo = os.path.join(d, "test.png")
+            with open(archivo, "wb") as f:
+                f.write(b"fake png content")
+
+            class ClienteSinMetodo:
+                pass
+
+            cliente = ClienteSinMetodo()
+            r = DA1.subir_archivo(archivo, "carpeta", cliente)
+            self.assertFalse(r.ok)
+            self.assertIn("sin método subir_archivo", r.error)
+
+
 class TestCLI(unittest.TestCase):
-    def test_main_sin_argументos_muestra_info(self):
+    def test_main_sin_argumentos_muestra_info(self):
         r = DA1.main([])
         self.assertEqual(r, 0)
 
     def test_main_seco_muestra_prompt(self):
         r = DA1.main(["--seco"])
         self.assertEqual(r, 0)
+
+    def test_cli_subir_archivo_requiere_args(self):
+        r = DA1.main(["subir_archivo"])
+        self.assertEqual(r, 1)
+
+    def test_cli_subir_archivo_sin_cliente_falla(self):
+        r = DA1.main(["subir_archivo", "/tmp/noexiste.png", "carpeta"])
+        self.assertEqual(r, 1)
 
 
 if __name__ == "__main__":

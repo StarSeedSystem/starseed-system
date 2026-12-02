@@ -28,6 +28,7 @@ class ResultadoPublicar:
     ficha: str = ""
     estado: str = ""
     error: str = ""
+    id: str = ""
 
 
 def leer_token_google(alias: str = "alex") -> str | None:
@@ -177,6 +178,41 @@ def nb_consultar(
         return cliente_nb.consultar(pregunta, timeout=timeout)
     except Exception:
         return ""
+
+
+def subir_archivo(
+    archivo_local: str,
+    carpeta_drive: str,
+    cliente_drive: Any = None,
+) -> ResultadoPublicar:
+    """Sube un archivo local a Google Drive en la carpeta especificada.
+
+    Args:
+        archivo_local: Ruta al archivo local
+        carpeta_drive: Carpeta de Drive destino (ej: "#01/04 Bocetos Blender/escena_01")
+        cliente_drive: Cliente Drive con method subir_archivo(ruta_local, carpeta) -> dict
+
+    Returns:
+        ResultadoPublicar con ok, enlace, id, estado, error
+    """
+    if cliente_drive is None:
+        return ResultadoPublicar(ok=False, error="sin cliente Drive")
+
+    if not os.path.exists(archivo_local):
+        return ResultadoPublicar(ok=False, error=f"archivo no existe: {archivo_local}")
+
+    try:
+        if hasattr(cliente_drive, "subir_archivo"):
+            r = cliente_drive.subir_archivo(archivo_local, carpeta_drive)
+            return ResultadoPublicar(
+                ok=True,
+                enlace=r.get("enlace", f"https://drive.google.com/file/d/{r.get('id', '')}"),
+                id=r.get("id", ""),
+                estado="subido",
+            )
+        return ResultadoPublicar(ok=False, error="cliente sin método subir_archivo")
+    except Exception as e:
+        return ResultadoPublicar(ok=False, error=str(e)[:200])
 
 
 def contexto_marca_breve(
@@ -337,6 +373,26 @@ def cli_nb(args: list[str]) -> int:
     return 0
 
 
+def cli_subir_archivo(args: list[str]) -> int:
+    """CLI: subir archivo a Drive.
+
+    Uso: direccion_a1.py subir_archivo <archivo_local> <carpeta_drive>
+    """
+    if len(args) < 2:
+        print("uso: direccion_a1.py subir_archivo <archivo_local> <carpeta_drive>")
+        return 1
+
+    archivo_local = args[0]
+    carpeta_drive = args[1]
+
+    r = subir_archivo(archivo_local, carpeta_drive)
+    if r.ok:
+        print(json.dumps({"ok": True, "enlace": r.enlace, "id": r.id, "estado": r.estado}, ensure_ascii=False))
+        return 0
+    print(json.dumps({"ok": False, "error": r.error}, ensure_ascii=False))
+    return 1
+
+
 def main(argv: list[str]) -> int:
     if not argv:
         print(json.dumps({"ok": True, "mensaje": "Módulo direccion_a1.py cargado"}, ensure_ascii=False, indent=2))
@@ -353,6 +409,8 @@ def main(argv: list[str]) -> int:
         return cli_avisar(rest_args)
     if cmd == "nb":
         return cli_nb(rest_args)
+    if cmd == "subir_archivo":
+        return cli_subir_archivo(rest_args)
 
     return 0
 

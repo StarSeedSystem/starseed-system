@@ -37,6 +37,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 import time
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -50,6 +51,11 @@ from bocetos_storyboard import (
     generar_con_hyperframes,
     entregar_bocetos,
     usar_higgsfield,
+    aprobado_real,
+    script_blender_escena,
+    analisis_seguridad_script,
+    ejecutar_blender_seguro,
+    crear_doc_indice_bocetos,
 )
 
 import investigacion_web as IW
@@ -1640,40 +1646,128 @@ def pasada():
                         log("VER guardado en", ver_salida)
 
                 # 3c. Bocetos de storyboard aprobado → «04 Bocetos Blender» en Drive y Maggabox
-                # Desactivado el 01-12: «aprobado» se leía del texto del MODELO, no de Maggasukha, y la entrega iba a una ruta
-                # de Drive falsa. MAT1201B lo rehace con la aprobación real (expedientes) y Blender sin pantalla.
-                if plan.get("bocetos_auto") and n and clave_etapa(etapa) == "02" and storyboard_aprobado(texto_fin2):
-                    log("Storyboard aprobado, generando bocetos para proyecto %d" % n)
+                # MAT1201B: aprobación real desde expedientes.json, Blender seguro (headless, factory-startup, timeout),
+                # PNGs a Drive vía subir_archivo del A1, .blend+renders a Maggabox, Doc índice con imágenes.
+                expedientes_path = os.path.join(CANAL, "a1", "expedientes.json")
+                if n and clave_etapa(etapa) == "02" and aprobado_real(expedientes_path, n, "04 Bocetos Blender"):
+                    log("Storyboard aprobado (real), generando bocetos para proyecto %d" % n)
                     if fin2_data:
                         storyboard_md = texto_de(fin2_data)
                         escenas = parsear_storyboard(storyboard_md)
                         if escenas:
                             frames = fotogramas_por_escena(len(escenas))
-                            tmp_png = os.path.join(CASA, "bocetos", "prd1201", "%02d" % n, "04-bocetos")
-                            tmp_blend = os.path.join(CASA, "bocetos", "prd1201", "%02d" % n, "blend")
-                            os.makedirs(tmp_png, exist_ok=True)
-                            os.makedirs(tmp_blend, exist_ok=True)
+                            with tempfile.TemporaryDirectory(prefix="bocetos-") as tmp:
+                                tmp_png = os.path.join(tmp, "png")
+                                tmp_blend = os.path.join(tmp, "blend")
+                                os.makedirs(tmp_png, exist_ok=True)
+                                os.makedirs(tmp_blend, exist_ok=True)
 
-                            # Generar con HyperFrames (fallback sin Blender real)
-                            hyper_res = generar_con_hyperframes(escenas, tmp_png, frames)
-                            log("HyperFrames generados:", hyper_res.get("archivos", [])[:5])
+                                # Generar scripts de Blender y ejecutar en modo seguro
+                                png_por_escena = {}
+                                blend_por_escena = {}
+                                for esc in escenas:
+                                    blend_path = os.path.join(tmp_blend, f"escena_{esc.numero:02d}.blend")
+                                    script_path = os.path.join(tmp, f"render_escena_{esc.numero:02d}.py")
+                                    salida_escena = os.path.join(tmp_png, f"escena_{esc.numero:02d}")
+                                    os.makedirs(salida_escena, exist_ok=True)
 
-                            # Entregar a Drive y Maggabox
-                            drive_base = "/mnt/gdrive/Producción StarSeed"  # ruta real en la Mac
-                            mb_base = CAPA_MB
-                            for i, esc in enumerate(escenas):
-                                blend_path = os.path.join(tmp_blend, "escena_%02d.blend" % esc.numero)
-                                entregar_bocetos(n, esc.numero, tmp_png, blend_path, drive_base, mb_base)
+                                    # Resolución: 960x540 para bocetos, 1920x1080 para style frames (IDA1201)
+                                    es_style_frames = plan["id"] == "IDA1201"
+                                    res_x = 1920 if es_style_frames else 960
+                                    res_y = 1080 if es_style_frames else 540
+                                    motor = "CYCLES" if es_style_frames else "BLENDER_EEVEE_NEXT"
+                                    muestras = 64 if es_style_frames else 32
 
-                            # Guardar manifiesto de bocetos en contexto MetaGenesis
-                            destino = os.path.join(CONTEXTO_MG, "%02d" % n)
-                            os.makedirs(destino, exist_ok=True)
-                            manifiesto = {"proyecto": n, "etapa": "04 Bocetos Blender", "escenas": len(escenas),
-                                          "frames_por_escena": frames, "motor": hyper_res.get("motor"),
-                                          "archivos": hyper_res.get("archivos", []), "t": time.time()}
-                            with open(os.path.join(destino, "bocetos-manifiesto.json"), "w", encoding="utf-8") as f:
-                                json.dump(manifiesto, f, ensure_ascii=False, indent=1)
-                            log("Bocetos entregados y manifiesto guardado para proyecto %d" % n)
+                                    script = script_blender_escena(
+                                        numero=esc.numero,
+                                        prompt=esc.prompt_blender,
+                                        frames=frames,
+                                        salida_dir=salida_escena,
+                                        blend_path=blend_path,
+                                        resolucion_x=res_x,
+                                        resolucion_y=res_y,
+                                        motor=motor,
+                                        muestras=muestras,
+                                    )
+
+                                    # Análisis de seguridad antes de ejecutar
+                                    seguro, problemas = analisis_seguridad_script(script)
+                                    if not seguro:
+                                        log("Script inseguro para escena %d:" % esc.numero, problemas)
+                                        continue
+
+                                    # Guardar script
+                                    with open(script_path, "w") as f:
+                                        f.write(script)
+
+                                    # Ejecutar Blender de forma segura
+                                    ok, msg = ejecutar_blender_seguro(script_path, blend_path, frames, salida_escena, timeout_s=300)
+                                    if ok:
+                                        pngs = sorted([f for f in os.listdir(salida_escena) if f.endswith(".png")])
+                                        png_por_escena[esc.numero] = [os.path.join(salida_escena, p) for p in pngs]
+                                        blend_por_escena[esc.numero] = blend_path
+                                        log("Bocetos generados escena %d: %d frames" % (esc.numero, len(pngs)))
+                                    else:
+                                        log("Error generando bocetos escena %d: %s" % (esc.numero, msg))
+                                        # Fallback a HyperFrames
+                                        hyper_res = generar_con_hyperframes([esc], salida_escena, frames, res_x, res_y)
+                                        pngs = hyper_res.get("archivos", [])
+                                        png_por_escena[esc.numero] = pngs
+                                        blend_por_escena[esc.numero] = blend_path
+
+                                # Subir PNGs a Drive vía A1 (subir_archivo)
+                                for esc in escenas:
+                                    pngs = png_por_escena.get(esc.numero, [])
+                                    blend_path = blend_por_escena.get(esc.numero, "")
+                                    if not pngs or not blend_path:
+                                        continue
+
+                                    carpeta_drive = f"#0{n}/04 Bocetos Blender/escena_{esc.numero:02d}"
+                                    for png in pngs:
+                                        if usar_a1_local():
+                                            r = DA1.subir_archivo(png, carpeta_drive, cliente_drive=None)
+                                        else:
+                                            r = a1("python3 prd1201_a1.py subir_archivo %s %s" % (_arg(png), _arg(carpeta_drive)), timeout=120)
+                                        log("Subida PNG a Drive:", r.get("enlace", r.get("error", "ok")))
+
+                                # Copiar .blend y renders a Maggabox
+                                mb_base = CAPA_MB
+                                for esc in escenas:
+                                    blend_path = blend_por_escena.get(esc.numero, "")
+                                    pngs = png_por_escena.get(esc.numero, [])
+                                    if blend_path and os.path.exists(blend_path):
+                                        rel = f"produccion-starseed/{plan['id'].lower()}/#0{n}/04 Bocetos Blender/escena_{esc.numero:02d}"
+                                        maggabox(rel, os.path.basename(blend_path), open(blend_path, "rb").read())
+                                        for png in pngs:
+                                            if os.path.exists(png):
+                                                maggabox(rel, os.path.basename(png), open(png, "rb").read())
+
+                                # Guardar manifiesto de bocetos en contexto MetaGenesis
+                                destino = os.path.join(CONTEXTO_MG, "%02d" % n)
+                                os.makedirs(destino, exist_ok=True)
+                                manifiesto = {
+                                    "proyecto": n,
+                                    "plan": plan["id"],
+                                    "etapa": "04 Bocetos Blender" if not es_style_frames else "04 Style frames y bocetos",
+                                    "escenas": len(escenas),
+                                    "frames_por_escena": frames,
+                                    "resolucion": f"{res_x}x{res_y}",
+                                    "motor": "blender" if any(png.endswith(".png") for pngs in png_por_escena.values() for png in pngs) else "hyperframes",
+                                    "png_por_escena": {str(k): [os.path.basename(p) for p in v] for k, v in png_por_escena.items()},
+                                    "t": time.time(),
+                                }
+                                with open(os.path.join(destino, "bocetos-manifiesto.json"), "w", encoding="utf-8") as f:
+                                    json.dump(manifiesto, f, ensure_ascii=False, indent=1)
+
+                                # Crear y subir Doc índice con imágenes
+                                doc_indice = crear_doc_indice_bocetos(n, escenas, png_por_escena, plan["id"], carpeta_drive)
+                                if usar_a1_local():
+                                    r_doc = DA1.publicar_documento_drive(f"Indice_Bocetos_#{n:02d}", doc_indice, f"#0{n}/04 Bocetos Blender", cliente_drive=None)
+                                else:
+                                    r_doc = a1("python3 prd1201_a1.py publicar %d %s %s %s %s" % (n, _arg("04 Bocetos Blender"), _arg(f"Indice_Bocetos_#{n:02d}"), _arg(f"#0{n}/04 Bocetos Blender"), _arg(plan["id"])), entrada=doc_indice, timeout=300)
+                                log("Doc índice de bocetos:", r_doc.get("enlace", r_doc.get("error", "ok")))
+
+                                log("Bocetos completados y entregados para proyecto %d" % n)
 
     # 4. Una tarjeta en el chat, como mucho cada 2 h (o al terminar un caso)
     termina = any(a.get("estado") == "decides" for a in st["avisos"])
