@@ -50,12 +50,14 @@ EVIDENCIAS_DIR = PRUEBAS_DIR / "evidencias"
 APARATOS = ("mac", "maggabox", "tableta", "telefono")
 ANTenas = ("ble", "wifi", "malla")
 
+# Nombre con el que cada aparato aparece entre paréntesis en el espejo de enlaces.log (BAP1127D).
+NOMBRE_ESPEJO = {"tableta": "Maggaboard", "telefono": "Maggaphone"}
+
 MAC_LOGS = Path.home() / "Library/Logs/app.starseed.os"
 MAGGABOX_HOST = "maggasukha@starseed-nodo-1.local"
 MAGGABOX_KEY = Path.home() / ".ssh/starseed_nodo1"
-# PRU1128B: la ruta es REMOTA y la expande el shell de la Maggabox. Antes se hacía expanduser() en la
-# Mac (/Users/…), una ruta que en Linux no existe: `ls` no listaba nada y «recoger» daba sin-acceso.
-MAGGABOX_RUTA_LOGS = "~/.local/share/app.starseed.os"
+# OJO: `~` literal. Lo expande el shell REMOTO de Maggabox, nunca Path.home() de la Mac.
+MAGGABOX_LOGS = "~/.local/share/app.starseed.os"
 MAGGABOX_ARCHIVOS = (("enlaces.log", ("enlaces.log.1", "enlaces.log")), ("control-neuronas.log", ("control-neuronas.log",)))
 EJECUTOR_SSH = subprocess.run  # sustituible en pruebas
 # El espejo de la tableta llega a la Mac con unos 20 s de retraso (y lleva la hora de llegada a la Mac):
@@ -297,22 +299,19 @@ def _leer_json(ruta: Path) -> Any:
 
 def cargar_bateria() -> dict[str, Any]:
     """La 1128 por defecto; si falta o no es válida (PRU1128B: llegó a ser un resto sin pruebas), la 1118, y lo dice."""
-    if BATERIA_JSON == BATERIA_DEFECTO and BATERIA_RESPALDO.exists():
-        datos = _leer_json(BATERIA_JSON) if BATERIA_JSON.exists() else None
-        if bateria_valida(datos):
-            return datos
-        if BATERIA_JSON.exists():
-            print(f"AVISO: {BATERIA_JSON.name} no trae pruebas válidas; uso {BATERIA_RESPALDO.name}. "
-                  "Regenérala con: python3 scripts/puente/generar_bateria_1128.py", file=sys.stderr)
-        with BATERIA_RESPALDO.open("r", encoding="utf-8") as f:
-            return json.load(f)
-    if not BATERIA_JSON.exists():
-        raise FileNotFoundError(
-            f"Batería no encontrada: {BATERIA_JSON}. "
-            f"Genera el archivo con: python3 scripts/puente/generar_bateria_1128.py"
-        )
-    with BATERIA_JSON.open("r", encoding="utf-8") as f:
-        return json.load(f)
+    datos = _leer_json(BATERIA_JSON)
+    if bateria_valida(datos):
+        assert datos is not None
+        return datos
+    if BATERIA_JSON.exists():
+        print(f"AVISO: {BATERIA_JSON.name} no trae pruebas válidas; uso {BATERIA_RESPALDO.name}. "
+              "Regenérala con: python3 scripts/puente/generar_bateria_1128.py", file=sys.stderr)
+    if not BATERIA_RESPALDO.exists():
+        raise FileNotFoundError(f"Batería no encontrada o inválida: {BATERIA_JSON} (y sin respaldo {BATERIA_RESPALDO}).")
+    with BATERIA_RESPALDO.open("r", encoding="utf-8") as f:
+        respaldo = json.load(f)
+    assert isinstance(respaldo, dict)
+    return respaldo
 
 
 def filtrar_bateria(
@@ -814,7 +813,7 @@ def _recoger_logs_maggabox(inicio: datetime, fin: datetime) -> dict[str, list[st
     """
     out: dict[str, list[str]] = {}
     for nombre, archivos in MAGGABOX_ARCHIVOS:
-        partes = "; ".join(f"cat {MAGGABOX_RUTA_LOGS}/{a} 2>/dev/null" for a in archivos)
+        partes = "; ".join(f"cat {MAGGABOX_LOGS}/{a} 2>/dev/null" for a in archivos)
         lineas = _ejecutar_ssh("{ " + partes + "; true; }")
         if lineas and lineas[0].startswith(_ERRORES_FUENTE):
             out[nombre] = lineas
@@ -1202,7 +1201,7 @@ def evaluar_directorio(prueba: dict[str, Any], dir_ev: Path) -> dict[str, Any]:
         resumen = json.loads((dir_ev / "resumen.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         resumen = {}
-    fuentes = {a: v.get("fuente") for a, v in (resumen.get("aparatos") or {}).items() if isinstance(v, dict)}
+    fuentes = {a: str(v.get("fuente") or "") for a, v in (resumen.get("aparatos") or {}).items() if isinstance(v, dict)}
     cfg = cargar_aparatos()
     criterios = prueba.get("criterios", {})
     prueba_id = prueba.get("id", "")
