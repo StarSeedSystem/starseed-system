@@ -127,17 +127,19 @@ function idiomaBaseDeVoz(lang: string | undefined): string {
   return (lang || "es").split("-")[0];
 }
 
-/**
- * Medidas REALES de esta neurona para el elector del oído (VOZ1024A). La lectura
- * es local y el helper nunca lanza: si no hay nada medido devuelve `{}` y el
- * elector sigue con su orden de siempre, sin retrasar el arranque del reconocimiento.
- */
-function medidasOidoDeEstaNeurona(lang: string | undefined): Record<string, number> {
-  try {
-    return medidasOido(leerMedidas(neuronDeviceIdActual()), { idioma: idiomaBaseDeVoz(lang) });
-  } catch {
-    return {};
+  /**
+   * Medidas REALES de esta neurona para el elector del oído (VOZ1024A). La lectura
+   * es local y el helper nunca lanza: si no hay nada medido devuelve `{}` y el
+   * elector sigue con su orden de siempre, sin retrasar el arranque del reconocimiento.
+   */
+  function medidasOidoDeEstaNeurona(lang: string | undefined): Record<string, number> {
+    try {
+      return medidasOido(leerMedidas(neuronDeviceIdActual()), { idioma: idiomaBaseDeVoz(lang) });
+    } catch {
+      return {};
+    }
   }
+
 }
 
 // ── EAR1023C · registro del oído ambiental ───────────────────────────────────
