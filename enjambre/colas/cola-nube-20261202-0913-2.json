@@ -1,0 +1,120 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "PRO1130B",
+   "ola": "PRO1130",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "titulo": "Fichas vivas: produccion_fichas.py con Docs en HTML, datos editoriales en JSON y mapa/índice actualizados en sitio",
+   "archivos": [
+    "scripts/puente/produccion_fichas.py",
+    "scripts/puente/test_produccion_fichas.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:40 · Maggasukha (chat de producción): «categorización ordenada y visual de cada proyecto con folders y archivos en Drive y en la Maggabox como capa personal; las síntesis deben explicar cada proyecto: estado, lo que sigue, opciones y pasos con objetivos»",
+   "prompt": "Lee AGENTS.md y architecture/produccion-starseed-1130.md entero; respeta canal-diseno-1130.md y higgsfield-cuenta-produccion-1129.md. Lo provisional de la dirección está en el A1 en ~/.starseed/canal/ (fichas.py, fichas_datos.py, md_html.py, publicar_fichas.py, mapa.py, estructura.json, expedientes.json): pórtalo, no lo reinventes. Pruebas SIN red (Drive, Maggabox y Telegram falsos). §2 y §3 PRO1130B. Siembra ~/.starseed/produccion/fichas/NN.json desde fichas_datos.py. Doc reescrito en el mismo id; sección Historial al final; mapa por PATCH de media sobre indice.mapa_id. Prueba del conversor: tablas con negrita y enlaces en celdas, emojis fuera del BMP como entidad, listas con casillas.",
+   "dependencias_ya_en_main": [
+    "PRO1130A"
+   ]
+  },
+  {
+   "ola": "direccion-1201m",
+   "prioridad": 90,
+   "capacidad": "media",
+   "id": "BON1201B-d2",
+   "titulo": "Astraura: Bonsai como modelo local principal, elegido por aparato según su memoria (parte 2 de 2)",
+   "archivos": [
+    "src/lib/astraura/capas/__tests__/bonsai-predeterminado.test.ts"
+   ],
+   "depende": [],
+   "prompt": "REPARTO DECIDIDO 01-12 (Maggasukha: si el 27B no cabe, queda como sugerencia automática autoactualizada para las neuronas que lo soporten; las demás usan la Bonsai más nueva que les quepa): servidor con ≥10 GB libres → Ternary Bonsai 2.5 27B (Q2_0 7,67 GB CPU / PTQ1_0 5,99 GB Metal-CUDA), solo SUGERIDO; A1 (12 GB, ARM) → Ternary Bonsai 2 9B Q2_0 2,56 GB como servidor de la malla; Mac (8 GB, Apple Silicon, memoria al límite) → Ternary Bonsai 2 4B (mlx-2bit 1,95 GB o gguf Q2_0 1,21 GB), cargado solo al usarlo; Maggabox (3 GB) y teléfono/tableta → Ternary Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Ternary Bonsai 1.7B ONNX. Q2_0 corre en llama.cpp normal; PTQ1_0/PQ2_0 necesitan el fork de PrismML. Las Bonsai 2 de prism-ml se actualizaron el 2026-11-04: el detector debe marcarlas como actualizadas. Haz de Bonsai el modelo local principal de Astraura con Laya, BitNet y Needle como opciones. En el catálogo añade Ternary Bonsai 2.5 27B (Q2_0 7,67 GB para CPU, PTQ1_0 5,99 GB para Metal/CUDA, mmproj de visión). En el planificador: por aparato y RAM libre, servidor (≥10 GB) → 2.5 27B; computadora (4–10 GB) → Bonsai 2 9B/4B local y 27B a distancia por la malla; teléfono → Bonsai 2 2B/1.7B local y 27B a distancia; web → 1.7B ONNX. Devuelve también si debe instalarse por defecto en versiones instalables (con consentimiento y tamaño) y por qué. El enrutador usa el 27B para código, planes y automejora; los pequeños para respuestas rápidas. Pruebas puras en el test declarado. Contexto: starseed_memory_root/planes/plan-bonsai-astraura-1201.md. REGLAS: las pruebas automáticas NUNCA tocan red, Hugging Face, SSH, la A1, GitHub, Telegram ni credenciales (simula). No descargues pesos ni compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.\n\n## PARTE 2 DE 2 (la dirección dividió BON1201B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/astraura/capas/__tests__/bonsai-predeterminado.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BON1201B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "BON1201B-d1"
+   ]
+  },
+  {
+   "ola": "multiverso-1125",
+   "prioridad": 78,
+   "id": "MV1125D-d1",
+   "titulo": "Ramas 4D: zoom semántico (galaxias que se abren en sistemas, planetas y contenido) (parte 1 de 2)",
+   "archivos": [
+    "src/lib/ramas4d/agrupar.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). Agrupación jerárquica para el zoom semántico del contrato: por dueño, cerebro, entidad, carpeta o comunidad; nivelDeDetalle(distancia) → qué grupos se muestran colapsados (un cuerpo con tamaño = suma de pesos) y cuáles abiertos; respeta un tope de cuerpos visibles. Funciones puras. Pruebas con grafos de 10, 1 000 y 20 000 nodos.\n\n## PARTE 1 DE 2 (la dirección dividió MV1125D: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/ramas4d/agrupar.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MV1125D",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "MV1125B"
+   ]
+  },
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 74,
+   "id": "NOM1125A-d2",
+   "titulo": "Maggasukha en vez de «Alex» en la interfaz de Genesis, MetaGenesis y Astraura (parte 2 de 5)",
+   "archivos": [
+    "src/components/mando/medios-computo.tsx",
+    "src/components/seleccion/selector-color-seleccion.tsx",
+    "src/lib/metageminis/consulta.ts"
+   ],
+   "depende": [],
+   "prompt": "Petición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota. En la interfaz: etiquetas como «Requiere Alex», «Necesitan a Alex», «Alex (tú)», «Lo envía Alex», «Mac de Alex», «la decide Alex», el remitente por defecto «Alex · StarSeed OS» y las citas de las pistas (hint='Alex: \"…\"'). Si un valor como «aviso: decide Alex» lo produce un script de scripts/puente, acepta los dos textos al comparar. Pruebas con vitest de lo que cambie.\n\n## PARTE 2 DE 5 (la dirección dividió NOM1125A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/mando/medios-computo.tsx, src/components/seleccion/selector-color-seleccion.tsx, src/lib/metageminis/consulta.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NOM1125A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "NOM1125A-d1"
+   ]
+  },
+  {
+   "id": "AYU1130Vc",
+   "ola": "direccion-1130",
+   "prioridad": 70,
+   "capacidad": "media",
+   "titulo": "El ayudante de macOS sigue sin compilar: tipos equivocados al leer quién se conecta (validacion.rs, líneas 21 y 22)",
+   "archivos": [
+    "native/src-tauri/ayudante-macos/src/validacion.rs"
+   ],
+   "depende": [],
+   "prompt": "AYU1130V · NO ES TRM1129M NI TRM1129M2 (se dieron por hechas y el fallo sigue). EVIDENCIA: CI 46360504997 sobre cef0b4086, job «Tauri · cargo check (macos-latest)», paso «Cargo check (ayudante-macos)»: `error[E0308]: ? operator has incompatible types` en native/src-tauri/ayudante-macos/src/validacion.rs:21:58 y :22:20, «could not compile starseed-ayudante-macos (lib) due to 2 previous errors». El mismo paso falló en d4d2fe21f; en fc588ba47 y 15bd5e4cc salió verde solo porque el job se salta cuando el empuje no toca native/**. Código actual: línea 21 `let cred: nix::sys::socket::sockopt::LocalPeerCred = getsockopt(stream, LocalPeerCred)?;` (declara como tipo la OPCIÓN, no el valor que devuelve: getsockopt devuelve el valor asociado a la opción, unas credenciales con uid y gid) y línea 22 `let pid: u32 = getsockopt(stream, LocalPeerPid)?;` (el valor no es u32). La función devuelve Result<CredencialesCliente, Box<dyn std::error::Error>> con uid, gid y pid en u32. TAREA: mira en la versión de `nix` fijada en ese Cargo.toml (y su Cargo.lock) qué tipo devuelve exactamente cada opción, corrige las dos líneas sin cambiar el contrato de la función (convierte con comprobación, sin `as` que trunque en silencio un pid negativo: si no cabe, error) y revisa que las líneas siguientes (cred.cr_uid, cred.cr_gid) usen los métodos o campos reales de ese tipo. No puedes compilar para macOS en la Mac de Maggasukha (prohibido cargo ahí): razónalo contra el código fuente de nix de esa versión y deja que lo confirme el job de CI, que SÍ correrá porque tocas native/**. No des la tarea por hecha hasta ver verde ese paso concreto en el CI de tu commit; si no puedes verlo, dilo. El ayudante sigue fuera del instalador: no lo metas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46372662096`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: cargo check falló: error: could not find `Cargo.toml` in `/Users/alex/Documents/starseed-wt/_traer/AYU1130Vb` or any parent directory\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46372662096:refs/remotes/origin/nube/46372662096\"` y `git cherry-pick --no-commit 00d5131e24df`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: native/src-tauri/ayudante-macos/src/validacion.rs.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46372662096"
+  },
+  {
+   "id": "AYU1130Vb",
+   "ola": "direccion-1130",
+   "prioridad": 70,
+   "capacidad": "media",
+   "titulo": "El ayudante de macOS sigue sin compilar: tipos equivocados al leer quién se conecta (validacion.rs, líneas 21 y 22)",
+   "archivos": [
+    "native/src-tauri/ayudante-macos/src/validacion.rs"
+   ],
+   "depende": [],
+   "prompt": "AYU1130V · NO ES TRM1129M NI TRM1129M2 (se dieron por hechas y el fallo sigue). EVIDENCIA: CI 46360504997 sobre cef0b4086, job «Tauri · cargo check (macos-latest)», paso «Cargo check (ayudante-macos)»: `error[E0308]: ? operator has incompatible types` en native/src-tauri/ayudante-macos/src/validacion.rs:21:58 y :22:20, «could not compile starseed-ayudante-macos (lib) due to 2 previous errors». El mismo paso falló en d4d2fe21f; en fc588ba47 y 15bd5e4cc salió verde solo porque el job se salta cuando el empuje no toca native/**. Código actual: línea 21 `let cred: nix::sys::socket::sockopt::LocalPeerCred = getsockopt(stream, LocalPeerCred)?;` (declara como tipo la OPCIÓN, no el valor que devuelve: getsockopt devuelve el valor asociado a la opción, unas credenciales con uid y gid) y línea 22 `let pid: u32 = getsockopt(stream, LocalPeerPid)?;` (el valor no es u32). La función devuelve Result<CredencialesCliente, Box<dyn std::error::Error>> con uid, gid y pid en u32. TAREA: mira en la versión de `nix` fijada en ese Cargo.toml (y su Cargo.lock) qué tipo devuelve exactamente cada opción, corrige las dos líneas sin cambiar el contrato de la función (convierte con comprobación, sin `as` que trunque en silencio un pid negativo: si no cabe, error) y revisa que las líneas siguientes (cred.cr_uid, cred.cr_gid) usen los métodos o campos reales de ese tipo. No puedes compilar para macOS en la Mac de Maggasukha (prohibido cargo ahí): razónalo contra el código fuente de nix de esa versión y deja que lo confirme el job de CI, que SÍ correrá porque tocas native/**. No des la tarea por hecha hasta ver verde ese paso concreto en el CI de tu commit; si no puedes verlo, dilo. El ayudante sigue fuera del instalador: no lo metas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46363712227`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: cargo check falló: error: could not find `Cargo.toml` in `/Users/alex/Documents/starseed-wt/_traer/AYU1130V` or any parent directory\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46363712227:refs/remotes/origin/nube/46363712227\"` y `git cherry-pick --no-commit 3f25b23421ba`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: native/src-tauri/ayudante-macos/src/validacion.rs.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46363712227"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "AYU1130Vb",
+   "AYU1130Vc",
+   "NOM1125A-d2",
+   "PRO1130B",
+   "BON1201B-d2",
+   "MV1125D-d1"
+  ]
+ }
+}
