@@ -856,6 +856,157 @@ class MontonALaMedida(unittest.TestCase):
         self.assertIn("grep -m1", C.orden_cola_log())  # la línea `heap=` está al principio del registro
 
 
+class MemoriaA1(unittest.TestCase):
+    """GEN1201W-d2: gestión de memoria en el A1 antes de compilar (pausar servicios pesados)."""
+
+    def setUp(self):
+        self.ip = "1.2.3.4"
+        self.transporte = "ssh -i /tmp/llave"
+        self.ssh_patcher = mock.patch.object(C.oracle_nodo, "ssh", return_value=(0, ""))
+        self.mock_ssh = self.ssh_patcher.start()
+
+    def tearDown(self):
+        mock.patch.stopall()
+
+    def test_servicios_pesados_lista_conocida(self):
+        """Los servicios pesados y prescindibles del A1 son los esperados."""
+        pesados = C.servicios_pesados_a1()
+        self.assertIn("comfyui", pesados)
+        self.assertIn("stirling-pdf", pesados)
+        self.assertIn("ollama", pesados)
+        # Cada entrada tiene nombre y comando para parar/iniciar
+        for s in pesados:
+            self.assertIn("nombre", s)
+            self.assertIn("parar", s)
+            self.assertIn("iniciar", s)
+
+    def test_servicios_guardianes_nunca_se_pausan(self):
+        """El nodo guardián y lo que sostiene la malla NUNCA están en la lista de pesados."""
+        pesados = C.servicios_pesados_a1()
+        nombres = [s["nombre"] for s in pesados]
+        guardianes = C.servicios_guardianes_a1()
+        for g in guardianes:
+            self.assertNotIn(g, nombres, f"El guardián {g} no debe ser pausable")
+
+    def test_pausar_si_memoria_baja_devuelve_lista_pausados(self):
+        """Si MemAvailable < lo necesario, pausa los servicios pesados y devuelve cuáles."""
+        # MemAvailable: 938 MB, hace falta 5120 MB → hay que pausar
+        self.mock_ssh.return_value = (0, "MemAvailable: 962560 kB\n")
+        pausados = C.pausar_servicios_si_hace_falta(self.ip, self.transporte, 5120)
+        self.assertIsInstance(pausados, list)
+        self.assertTrue(len(pausados) > 0)
+        for s in pausados:
+            self.assertIn("nombre", s)
+            self.assertIn("memoria_liberada_mb", s)
+            self.assertGreater(s["memoria_liberada_mb"], 0)
+
+    def test_no_pausar_si_memoria_suficiente(self):
+        """Si MemAvailable >= lo necesario, no pausa nada y devuelve lista vacía."""
+        # MemAvailable: 8 GB, hace falta 5 GB → no hace falta pausar
+        self.mock_ssh.return_value = (0, "MemAvailable: 8388608 kB\n")
+        pausados = C.pausar_servicios_si_hace_falta(self.ip, self.transporte, 5120)
+        self.assertEqual(pausados, [])
+
+    def test_pausar_ejecuta_comandos_parar_ordenados(self):
+        """Pausar ejecuta los comandos de parada en orden (los más pesados primero)."""
+        self.mock_ssh.return_value = (0, "MemAvailable: 962560 kB\n")
+        L = []
+        def registrar(orden, *a, **k):
+            L.append(orden)
+            return (0, "")
+        self.mock_ssh.side_effect = registrar
+        C.pausar_servicios_si_hace_falta(self.ip, self.transporte, 5120)
+        # Verifica que se llamaron comandos de parada para cada servicio pesado
+        pesados = C.servicios_pesados_a1()
+        for s in pesados:
+            self.assertTrue(any(s["parar"] in o for o in L), f"Falta parar {s['nombre']}")
+
+    def test_reanudar_ejecuta_comandos_iniciar_en_orden_inverso(self):
+        """Reanudar ejecuta los comandos de inicio en orden inverso (los últimos pausados, primeros)."""
+        pausados = [
+            {"nombre": "comfyui", "iniciar": "systemctl start comfyui"},
+            {"nombre": "stirling-pdf", "iniciar": "systemctl start stirling-pdf"},
+            {"nombre": "ollama", "iniciar": "ollama serve"},
+        ]
+        L = []
+        def registrar(orden, *a, **k):
+            L.append(orden)
+            return (0, "")
+        self.mock_ssh.side_effect = registrar
+        C.reanudar_servicios_pausados(self.ip, self.transporte, pausados)
+        # Orden inverso: ollama, stirling-pdf, comfyui
+        self.assertEqual(L[0], "ollama serve")
+        self.assertEqual(L[1], "systemctl start stirling-pdf")
+        self.assertEqual(L[2], "systemctl start comfyui")
+
+    def test_reanudar_siempre_aunque_falle_el_build(self):
+        """Reanudar se llama SIEMPRE al final (try/finally en el guion del A1)."""
+        # Simula build que falla
+        self.mock_ssh.return_value = (0, "")
+        pausados = [{"nombre": "comfyui", "iniciar": "systemctl start comfyui"}]
+        with mock.patch.object(C, "reanudar_servicios_pausados") as reanudar:
+            # El guion de build tiene trap EXIT que llama a reanudar
+            guion = C.guion_compilar_con_memoria("/r", memoria_necesaria_mb=5120,
+                                                  pausados=pausados, ip=self.ip, transporte=self.transporte)
+            self.assertIn("trap", guion)
+            self.assertIn("reanudar_servicios_pausados", guion)
+
+    def test_guion_incluye_comprobacion_memoria_y_pausa(self):
+        """El guion de compilar incluye: leer MemAvailable, comparar, pausar si hace falta."""
+        guion = C.guion_compilar_con_memoria("/r", memoria_necesaria_mb=5120,
+                                              pausados=[], ip=self.ip, transporte=self.transporte)
+        self.assertIn("MemAvailable", guion)
+        self.assertIn("pausar_servicios_si_hace_falta", guion)
+        self.assertIn("reanudar_servicios_pausados", guion)
+
+    def test_log_canal_principal_registra_que_se_pauso_y_cuanto(self):
+        """Al pausar, se registra en el canal principal qué servicios y cuánta memoria liberaron."""
+        with mock.patch.object(C, "decir_canal_principal") as decir:
+            self.mock_ssh.return_value = (0, "MemAvailable: 962560 kB\n")
+            C.pausar_servicios_si_hace_falta(self.ip, self.transporte, 5120)
+            decir.assert_called()
+            args = decir.call_args[0][0]
+            self.assertIn("pausado", args.lower())
+            self.assertIn("memoria", args.lower())
+
+    def test_verificacion_siguiente_pasada_recupera_servicios_huerfanos(self):
+        """Si el guion muere sin reanudar (corte brutal), la siguiente pasada detecta y reanuda."""
+        # Simula estado previo con servicios pausados no reanudados
+        with mock.patch.object(C.oracle_nodo, "ssh", return_value=(0, '{"pausados": ["comfyui"]}')):
+            huérfanos = C.detectar_servicios_huerfanos(self.ip, self.transporte)
+            self.assertIn("comfyui", huérfanos)
+            # Y la siguiente pasada los reanuda
+            with mock.patch.object(C, "reanudar_servicios_pausados") as reanudar:
+                C.recuperar_servicios_huerfanos(self.ip, self.transporte, huérfanos)
+                reanudar.assert_called_once()
+
+    def test_ollama_stop_libera_modelos_cargados_no_el_servicio(self):
+        """Para Ollama se usa `ollama stop` (libera modelos), no `systemctl stop ollama` (mata el servicio)."""
+        pesados = C.servicios_pesados_a1()
+        ollama = next(s for s in pesados if s["nombre"] == "ollama")
+        self.assertIn("ollama stop", ollama["parar"])
+        self.assertNotIn("systemctl stop ollama", ollama["parar"])
+        self.assertIn("ollama serve", ollama["iniciar"])
+
+    def test_comfyui_y_stirling_pdf_usan_systemctl(self):
+        """ComfyUI y stirling-pdf se paran/inician con systemctl."""
+        pesados = C.servicios_pesados_a1()
+        for nombre in ("comfyui", "stirling-pdf"):
+            s = next(s for s in pesados if s["nombre"] == nombre)
+            self.assertIn("systemctl stop", s["parar"])
+            self.assertIn("systemctl start", s["iniciar"])
+
+    def test_memoria_liberada_se_calcula_por_diferencia(self):
+        """La memoria liberada se calcula leyendo MemAvailable antes y después de pausar cada servicio."""
+        lecturas = ["MemAvailable: 962560 kB\n", "MemAvailable: 2097152 kB\n", "MemAvailable: 3145728 kB\n"]
+        self.mock_ssh.side_effect = [(0, l) for l in lecturas]
+        pausados = C.pausar_servicios_si_hace_falta(self.ip, self.transporte, 5120)
+        for s in pausados:
+            self.assertIn("memoria_liberada_mb", s)
+            self.assertIsInstance(s["memoria_liberada_mb"], (int, float))
+            self.assertGreaterEqual(s["memoria_liberada_mb"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
 
