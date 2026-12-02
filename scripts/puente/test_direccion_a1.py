@@ -4,6 +4,7 @@
 import json
 import os
 import sys
+import tempfile
 import unittest
 from datetime import datetime
 from typing import Any
@@ -118,6 +119,39 @@ class TestNbConsultar(unittest.TestCase):
         cliente = FakeNBClient()
         respuesta = DA1.nb_consultar("test", cliente_nb=cliente)
         self.assertIn("Respuesta de NotebookLM", respuesta)
+
+
+class FakeDriveClientConArchivos(FakeDriveClient):
+    """Cliente Drive con soporte para subir archivos."""
+
+    def subir_archivo(self, path_local, ruta_drive):
+        """Simula subida de archivo binario."""
+        if not os.path.exists(path_local):
+            return None
+        return {
+            "id": f"file_id_{len(self.archivos) + 1}",
+            "path": ruta_drive,
+            "mimeType": "image/png" if path_local.endswith(".png") else "application/octet-stream",
+        }
+
+
+class TestSubirArchivo(unittest.TestCase):
+    def test_subir_archivo_sin_cliente_falla(self):
+        r = DA1.subir_archivo_drive("/tmp/test.png", "test.png", "Carpeta/Etapa")
+        self.assertFalse(r.ok)
+        self.assertIn("sin cliente", r.error)
+
+    def test_subir_archivo_con_cliente_real(self):
+        cliente = FakeDriveClientConArchivos()
+        with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as f:
+            f.write(b"fake png content")
+            temp_path = f.name
+        try:
+            r = DA1.subir_archivo_drive(temp_path, "test.png", "04 Bocetos Blender/#01", cliente)
+            self.assertTrue(r.ok)
+            self.assertIn("docs.google.com", r.enlace)
+        finally:
+            os.unlink(temp_path)
 
 
 class TestContextoMarcaBreve(unittest.TestCase):
