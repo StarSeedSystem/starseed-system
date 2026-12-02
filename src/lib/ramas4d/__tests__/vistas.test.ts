@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { SYNCED_KEYS } from '@/lib/settings-sync';
 import { validarVariacionPublica } from '../../variaciones/fuentes';
 import {
   CLAVE_VISTAS,
@@ -30,6 +31,11 @@ function conVentana() {
 }
 
 describe('vistas de Ramas 4D · guardado', () => {
+  it('viaja con la cuenta: su clave está entre las sincronizadas del OS', () => {
+    expect(CLAVE_VISTAS).toBe('starseed.ramas4d.vistas.v1');
+    expect(SYNCED_KEYS).toContain(CLAVE_VISTAS);
+  });
+
   it('guarda por persona y por grupo bajo la clave del OS y avisa al sincronizador', () => {
     const { datos, eventos, restaurar } = conVentana();
     try {
