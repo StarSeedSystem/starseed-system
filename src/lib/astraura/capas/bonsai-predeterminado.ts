@@ -148,7 +148,7 @@ export function bonsaiPredeterminado(medio: Medio, ramLibresMb: number): Resulta
   };
 }
 
-const FORMATO_POR_MODELO: Record<string, string> = {
+const FORMATO_POR_MODELO: Record<string, "gguf" | "onnx" | "mlx"> = {
   "ternary-bonsai2.5-27b": "gguf",
   "ternary-bonsai2-27b": "gguf",
   "ternary-bonsai-8b": "gguf",
