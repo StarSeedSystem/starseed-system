@@ -20,14 +20,15 @@ radio de impacto, intento de la cadena— y Jev solo puede VETAR (p ≥ 0,8, nun
 claves o la publicación de las apps nativas.**
 
   · reservada para Alex ......... dependencias de producción (salvo AÑADIR paquetes con licencia
-                                   libre en un diff que solo toca package.json/package-lock),
-                                   migraciones, claves (.env o posible secreto), publicación nativa
+                                    libre en un diff que solo toca package.json/package-lock),
+                                    migraciones, claves (.env o posible secreto), publicación nativa
   · sucesora ya escribiendo ...... «liberar»: se rechaza ESTA copia para soltar su trabajador
   · revisión en verde ........... «aprobar» (Jev puede vetar → «reparar»)
   · revisión bloqueante, < 3 ..... «esperar»: la repara el desatascador con la objeción
   · revisión bloqueante, ≥ 3 ..... «aprobar_con_seguimiento» si las puertas pasaron y el impacto
     intentos de la cadena          es bajo (lo verde entra; la objeción sale como tarea); si no,
-                                   o si Jev veta, «rechazar» con la objeción a la vista
+                                    o si Jev veta, «revisar» (primera vez) → «rechazar» (tras 2
+                                    revisiones fallidas o confirmación de director Antigravity)
 """
 from __future__ import annotations
 
@@ -38,7 +39,8 @@ ESPERA_MIN = 8            # el desatascador repara a los 6 min: se le deja actua
 TOPE_INTENTOS = 3         # mismo tope que el desatascador (TOPE_INTENTOS_REPARACION)
 ESPERA_REPARACION_MIN = 45  # rama suelta sin sucesora: pasado esto, se decide aunque sea intento 1-2
 UMBRAL_JEV = 0.8          # mismo umbral que el revisor de bloqueadas
-EN_APROBACION = ("esperando_aprobacion", "pendiente_aprobacion")
+EN_APROBACION = ("esperando_aprobacion", "pendiente_aprobacion", "revisar")
+TOPE_REVISIONES = 2       # tras 2 revisiones fallidas, se rechaza
 
 #: Impacto «alto»: no se integra solo algo bloqueado por el revisor si además toca mucho.
 MAX_ARCHIVOS_BAJO = 6
@@ -182,13 +184,27 @@ def _accion(accion: str, motivo: str, **extra: Any) -> Dict[str, Any]:
     return d
 
 
+def _revisar_o_rechazar(c: Dict[str, Any], motivo_base: str, objecion: str = "") -> Dict[str, Any]:
+    """Decide entre 'revisar' (primera/segunda vez) o 'rechazar' (tras 2 revisiones o confirmación director)."""
+    intento_revision = int(c.get("intento_revision") or 0)
+    confirmacion_director = bool(c.get("confirmacion_director"))
+    if confirmacion_director:
+        return _accion("rechazar", "director confirmó el rechazo: %s" % motivo_base)
+    if intento_revision >= TOPE_REVISIONES:
+        return _accion("rechazar", "tras %d revisiones fallidas se rechaza: %s" % (TOPE_REVISIONES, motivo_base))
+    # Primera o segunda vez: va a revisar
+    ordinal = "primera" if intento_revision == 0 else "segunda"
+    return _accion("revisar", "%s revisión humana requerida (Antigravity): %s" % (ordinal, motivo_base),
+                   objecion=objecion, intento_revision=intento_revision + 1)
+
+
 def decidir(c: Dict[str, Any]) -> Dict[str, Any]:
     """UNA rama en la puerta → {accion, motivo, pide_jev?}.
 
     Claves de `c`: tid, estado, minutos, revisor, faltan, puertas_ok, archivos, lineas, riesgo,
-    reserva, sucesora, hermana_en_curso, objecion, jev. Acciones: nada · esperar · reservar_alex · liberar ·
-    aprobar · aprobar_con_seguimiento · rechazar. `pide_jev` = la acción es integrar y falta
-    preguntar a Jev si la veta (la segunda llamada trae `jev`)."""
+    reserva, sucesora, hermana_en_curso, objecion, jev, intento_revision, confirmacion_director.
+    Acciones: nada · esperar · reservar_alex · liberar · aprobar · aprobar_con_seguimiento · revisar · rechazar.
+    `pide_jev` = la acción es integrar y falta preguntar a Jev si la veta (la segunda llamada trae `jev`)."""
     tid = str(c.get("tid") or "")
     estado = str(c.get("estado") or "")
     if estado not in EN_APROBACION:
@@ -230,17 +246,16 @@ def decidir(c: Dict[str, Any]) -> Dict[str, Any]:
             return _accion("esperar", "revisión bloqueante en el intento %d de %d: la repara el "
                                       "desatascador con la objeción" % (intento, TOPE_INTENTOS))
         if impacto != "bajo":
-            return _accion("rechazar", "intento %d con la objeción sin resolver e impacto %s: no se "
-                                       "integra; objeción: %s" % (intento, impacto, objecion))
+            return _revisar_o_rechazar(c, "intento %d con la objeción sin resolver e impacto %s"
+                                       % (intento, impacto), objecion)
         if not preguntado:
             return _accion("aprobar_con_seguimiento", "intento %d, puertas en verde e impacto bajo"
                            % intento, pide_jev=True)
         if veto:
-            return _accion("rechazar", "Jev veta integrarla (p=%s); objeción: %s"
-                           % (c["jev"].get("p"), objecion))
+            return _revisar_o_rechazar(c, "Jev veta integrarla (p=%s)" % c["jev"].get("p"), objecion)
         return _accion("aprobar_con_seguimiento", "intento %d de la cadena con tsc y pruebas en verde e "
-                                                  "impacto bajo: entra lo verde y la objeción sale como "
-                                                  "tarea de seguimiento" % intento, objecion=objecion)
+                                              "impacto bajo: entra lo verde y la objeción sale como "
+                                              "tarea de seguimiento" % intento, objecion=objecion)
 
     # Revisión en verde («respondio») o sin revisor (todos los revisores sin cupo): las puertas
     # deterministas ya pasaron; el impacto alto solo se dice, y Jev puede vetar.
@@ -250,7 +265,7 @@ def decidir(c: Dict[str, Any]) -> Dict[str, Any]:
                        % (" (sin revisor disponible)" if sin_revisor else " y revisión sin pegas", impacto),
                        pide_jev=True)
     if veto:
-        return _accion("rechazar", "Jev veta integrarla (p=%s) aunque las puertas pasaron" % c["jev"].get("p"))
+        return _revisar_o_rechazar(c, "Jev veta integrarla (p=%s) aunque las puertas pasaron" % c["jev"].get("p"))
     if sin_revisor and impacto != "bajo":
         return _accion("esperar", "sin revisor disponible e impacto %s: espero a que vuelva un revisor" % impacto)
     return _accion("aprobar", "puertas en verde%s; impacto %s"

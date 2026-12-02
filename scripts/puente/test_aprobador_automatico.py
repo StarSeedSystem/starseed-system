@@ -90,6 +90,45 @@ class Aplicar(unittest.TestCase):
         with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
             self.assertEqual(json.load(f)["R1c"]["estado"], "rechazada")
 
+    def test_primer_rechazo_va_a_revisar_y_encola_seguimiento_antigravity(self):
+        d = decision("R2c", "rechazar", estado="pendiente_aprobacion", motivo="impacto alto")
+        A.aplicar([d])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertEqual(corr["R2c"]["estado"], "revisar")
+        self.assertIn("revisión humana", corr["R2c"]["nota"].lower())
+        with open(os.path.join(A.OLAS, "cola-seguimientos.json"), encoding="utf-8") as f:
+            seg = json.load(f)
+        self.assertEqual(len(seg), 1)
+        self.assertEqual(seg[0]["id"], "R2c-revision")
+        self.assertIn("antigravity", seg[0].get("modelo", "").lower())
+
+    def test_segundo_rechazo_va_a_rechazada_despues_de_dos_revisiones_fallidas(self):
+        # Primera vez: va a revisar
+        d1 = decision("R3c", "rechazar", estado="pendiente_aprobacion", motivo="impacto alto")
+        A.aplicar([d1])
+        # Simular que ya pasó por una revisión (contador en progreso-correcciones)
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        corr["R3c"]["intentos_revision"] = 1
+        A._escribir_json(os.path.join(A.OLAS, "progreso-correcciones.json"), corr)
+        # Segunda vez: va a rechazada
+        d2 = decision("R3c", "rechazar", estado="pendiente_aprobacion", motivo="impacto alto")
+        A.aplicar([d2])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertEqual(corr["R3c"]["estado"], "rechazada")
+        self.assertIn("2 revisiones", corr["R3c"]["nota"])
+
+    def test_rechazo_con_confirmacion_director_va_a_rechazada_inmediatamente(self):
+        d = decision("R4c", "rechazar", estado="pendiente_aprobacion", motivo="Jev veta",
+                     confirmacion_director=True)
+        A.aplicar([d])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertEqual(corr["R4c"]["estado"], "rechazada")
+        self.assertIn("director confirmó", corr["R4c"]["nota"].lower())
+
     def test_avanzar_main_usa_ff_seguro_cuando_esta_disponible(self):
         import ff_seguro
         with mock.patch.object(ff_seguro, "avanzar_ff", return_value=(0, "ok")) as m:
@@ -102,6 +141,47 @@ class Aplicar(unittest.TestCase):
             texto = f.read()
         # Solo debe aparecer una vez: dentro de _avanzar_main como vuelta atrás
         self.assertEqual(texto.count('["merge", "--ff-only", "-q", nuevo]'), 1)
+
+
+class LogicaRevisar(unittest.TestCase):
+    def test_en_aprobacion_incluye_revisar(self):
+        self.assertIn("revisar", L.EN_APROBACION)
+
+    def test_primer_intento_bloqueante_va_a_revisar_no_rechazar(self):
+        c = {"tid": "T1b", "estado": "esperando_aprobacion", "minutos": 20,
+             "revisor": "bloqueante", "puertas_ok": True, "archivos": ["a.ts"], "lineas": 100,
+             "riesgo": None, "reserva": "", "sucesora": None, "hermana_en_curso": None,
+             "faltan": [], "objecion": "falta test"}
+        d = L.decidir(c)
+        self.assertEqual(d["accion"], "revisar")
+        self.assertIn("primera revisión", d["motivo"].lower())
+
+    def test_segundo_intento_bloqueante_va_a_revisar_con_contador(self):
+        c = {"tid": "T2c", "estado": "esperando_aprobacion", "minutos": 20,
+             "revisor": "bloqueante", "puertas_ok": True, "archivos": ["a.ts"], "lineas": 100,
+             "riesgo": None, "reserva": "", "sucesora": None, "hermana_en_curso": None,
+             "faltan": [], "objecion": "falta test", "intento_revision": 1}
+        d = L.decidir(c)
+        self.assertEqual(d["accion"], "revisar")
+        self.assertIn("segunda revisión", d["motivo"].lower())
+
+    def test_tercer_intento_bloqueante_va_a_rechazada(self):
+        c = {"tid": "T3d", "estado": "esperando_aprobacion", "minutos": 20,
+             "revisor": "bloqueante", "puertas_ok": True, "archivos": ["a.ts"], "lineas": 100,
+             "riesgo": None, "reserva": "", "sucesora": None, "hermana_en_curso": None,
+             "faltan": [], "objecion": "falta test", "intento_revision": 2}
+        d = L.decidir(c)
+        self.assertEqual(d["accion"], "rechazar")
+        self.assertIn("2 revisiones fallidas", d["motivo"].lower())
+
+    def test_confirmacion_director_va_a_rechazada_inmediatamente(self):
+        c = {"tid": "T4b", "estado": "esperando_aprobacion", "minutos": 20,
+             "revisor": "bloqueante", "puertas_ok": True, "archivos": ["a.ts"], "lineas": 100,
+             "riesgo": None, "reserva": "", "sucesora": None, "hermana_en_curso": None,
+             "faltan": [], "objecion": "falta test", "confirmacion_director": True}
+        d = L.decidir(c)
+        self.assertEqual(d["accion"], "rechazar")
+        self.assertIn("director confirmó", d["motivo"].lower())
 
 
 if __name__ == "__main__":
