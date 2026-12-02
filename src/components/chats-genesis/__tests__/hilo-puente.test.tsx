@@ -76,15 +76,19 @@ describe("HiloPuente", () => {
         expect((screen.getByRole("textbox", { name: "Mensaje u orden para el puente" }) as HTMLTextAreaElement).value).toBe("/estado ");
     });
 
-    it("el puente del A1 se lee, pero en la fase 1a no se escribe y se dice por qué", async () => {
+    it("el puente del A1 (canal de diseño) ya se escribe: el cuadro aparece y lo escrito sale por la puerta", async () => {
         ponerAncho(1440);
         const { cliente, enviar } = clienteFalso({ feeds: { "puente:peticiones": { ok: true, registros: [], cursor: 0, latido: { t: new Date().toISOString(), de: "a1" } } } });
         render(<HiloPuente cliente={cliente} puente="peticiones" esDueno aparato={APARATO_COMPLETO} catalogo={catalogoDeEjemplo()} />);
         await waitFor(() => expect(screen.getByTestId("cabecera-espejo")).toHaveTextContent("En vivo desde el A1"));
-        expect(screen.getByTestId("a1-sin-escritura")).toHaveTextContent("Escribir a Peticiones llega cuando el A1 tenga la versión nueva");
-        expect(screen.queryByRole("textbox")).toBeNull();
-        expect(screen.queryByText("/ayuda")).toBeNull();
-        expect(enviar).not.toHaveBeenCalled();
+        const area = screen.getByRole("textbox", { name: "Mensaje u orden para el puente" });
+        fireEvent.change(area, { target: { value: "hola diseño" } });
+        fireEvent.keyDown(area, { key: "Enter" });
+        await waitFor(() => expect(enviar).toHaveBeenCalledWith(
+            { fuente: "puente:peticiones", accion: "texto", texto: "hola diseño" },
+            { id: "telegram.sintesis_starseed_bot", nombre: "Síntesis StarSeed" },
+        ));
+        expect(screen.queryByTestId("a1-sin-escritura")).toBeNull();
     });
 
     it("«Avisos de los directores» es solo lectura", async () => {

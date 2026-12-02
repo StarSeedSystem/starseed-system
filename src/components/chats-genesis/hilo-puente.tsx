@@ -76,10 +76,14 @@ export const AUN_NO_DISPONIBLES: Partial<Record<Exclude<PuenteTelegram, "avisos-
 export const TEXTO_AUN_NO = "Aún no disponibles: el bot de peticiones del A1 todavía no tiene estas órdenes.";
 
 /**
- * GEN1114F · Fase 1a (contrato GEN1114 §7): escribir al puente del A1 no se enciende hasta que el A1 corra
- * la versión del repo que verifica firmas (fase 1b). La puerta además rechaza `destino: "a1"`.
+ * (CAN1201D) Escribir al canal de diseño (Audiovisual y diseño · @StarSeed_Design_bot, puente
+ * «peticiones») se enciende YA, sin esperar a que el A1 corra la versión nueva: lo escrito sale por la
+ * misma puerta que usa la dirección y, si el A1 todavía no lo recoge, la puerta responde con el código
+ * `destino-cerrado` y la caja lo dice en palabras llanas (nunca en silencio). Cuando el A1 tenga la
+ * versión nueva, usará su vía propia sin cambiar lo que ve la persona.
  */
-export const ESCRITURA_A1 = false;
+export const ESCRITURA_A1 = true;
+/** Lo que la puerta dice cuando el A1 aún no tiene la versión que recoge lo escrito en su canal. */
 export const TEXTO_A1_SIN_ESCRITURA = "Escribir a Peticiones llega cuando el A1 tenga la versión nueva.";
 /** Lo que se dice a un aparato de nivel «texto» en un hilo donde escribir despierta a un agente (§3.9). */
 export const TEXTO_NIVEL_TEXTO = TEXTOS_SIN_RED.nivel ?? "Desde este aparato solo puedes escribir texto en el hilo y pedir el estado. Para hablar con Hermes, aprobar tareas o pedir trabajo, emparéjalo como completo en la Mac.";
@@ -90,6 +94,15 @@ export function lineaVaA(fuente: FuenteEspejo, chat: ChatVisto): string {
 
 const RE_ID = /^[A-Za-z0-9_.-]{2,40}$/;
 const RE_MODELO = /^[a-z0-9._/:-]{3,120}$/;
+
+/**
+ * (CAN1201D) Los registros del espejo que pertenecen a un canal especializado (p. ej. «audiovisual»).
+ * Puro: lo prueban las pruebas sin montar nada. El canal de diseño vive en la copia compartida
+ * `direccion` marcado con `canalEspecializado`; aquí se separa del resto para no perderlo.
+ */
+export function registrosDeCanal(registros: readonly RegistroEspejo[], canal: string): RegistroEspejo[] {
+    return registros.filter((r) => (r as { canalEspecializado?: unknown }).canalEspecializado === canal);
+}
 
 /** Convierte lo escrito en una entrada para la puerta, o dice por qué no (puro). */
 export function analizarEscrito(texto: string, puente: Exclude<PuenteTelegram, "avisos-directores">): { ok: true; entrada: EntradaEnvio } | { ok: false; motivo: string } {
@@ -208,7 +221,7 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
             canalMac
                 ? (fusionarFeed(
                       feed.registros,
-                      feedMac.registros.filter((r) => (r as { canalEspecializado?: unknown }).canalEspecializado === canalMac),
+                      registrosDeCanal(feedMac.registros, canalMac),
                   ) as RegistroEspejo[])
                 : feed.registros,
         [canalMac, feed.registros, feedMac.registros],
@@ -277,8 +290,6 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
             <div ref={compositorRef} className="shrink-0 pb-[env(safe-area-inset-bottom)]">
                 {soloLectura ? (
                     <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[12px] leading-snug text-white/55">{PISTA[puente]}</p>
-                ) : puente === "peticiones" && !ESCRITURA_A1 ? (
-                    <p data-testid="a1-sin-escritura" className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[12px] leading-snug text-white/60">{TEXTO_A1_SIN_ESCRITURA} Mientras tanto, aquí se lee y en Telegram sigue funcionando.</p>
                 ) : aparato === undefined ? (
                     <p role="status" className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[12px] text-white/55">Comprobando la clave de este aparato…</p>
                 ) : !emparejado ? (
