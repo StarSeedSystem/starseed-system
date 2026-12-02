@@ -375,5 +375,207 @@ def test_director_schedule_lee_desde_agenda_json():
         assert r["ritmo_efectivo"] == 120, f"Esperado 120s (2min), got {r['ritmo_efectivo']}"
 
 
+# ── pruebas para objeciones DIR1201A ──────────────────────────────────────────────
+
+def test_parsear_ritmo_formatos_que_rompian_codigo_antiguo():
+    """Formatos que el código antiguo (split+replace) no parseaba: '15min', '3h', '30min', '2min'."""
+    # El código viejo: int(info["ritmo"].split()[0].replace("s", "")) fallaba en estos
+    assert AD.parsear_ritmo("15min") == 900
+    assert AD.parsear_ritmo("3h") == 10800
+    assert AD.parsear_ritmo("30min") == 1800
+    assert AD.parsear_ritmo("2min") == 120
+    assert AD.parsear_ritmo("1h") == 3600
+    assert AD.parsear_ritmo("1d") == 86400
+    assert AD.parsear_ritmo("7d") == 604800
+
+
+def test_parsear_ritmo_con_espacios_y_mayusculas():
+    """parsear_ritmo tolera espacios y mayúsculas: ' 15min ', '3H', '2Min'."""
+    assert AD.parsear_ritmo(" 15min ") == 900
+    assert AD.parsear_ritmo("3H") == 10800
+    assert AD.parsear_ritmo("2Min") == 120
+    assert AD.parsear_ritmo(" 1H ") == 3600
+
+
+def test_parsear_ritmo_string_numerico_puro():
+    """String numérico puro se interpreta como segundos (compatibilidad)."""
+    assert AD.parsear_ritmo("300") == 300
+    assert AD.parsear_ritmo("3600") == 3600
+
+
+def test_parsear_ritmo_decimal_lanza_error():
+    """Formato decimal '1.5h' lanza ValueError (no soportado)."""
+    try:
+        AD.parsear_ritmo("1.5h")
+        assert False, "Debía lanzar ValueError"
+    except ValueError as e:
+        assert "ritmo" in str(e).lower()
+
+
+def test_director_schedule_sin_ruta_usa_agenda_json_por_defecto():
+    """DirectorSchedule() sin argumentos lee desde AGENDA_JSON por defecto."""
+    # No creamos el archivo, así que debe caer en defaults
+    sched = AD.DirectorSchedule()
+    estado = _estado_limpio()
+    estado["colas"] = {"pendientes": 1, "en_curso": 0}
+    r = sched.schedule("produccion", estado)
+    # Debe usar el ritmo por defecto de TIPOS_DIRECTOR (5 min = 300s)
+    assert r["ok"] is True
+    assert r["ritmo_efectivo"] == 300
+
+
+def test_director_schedule_lee_agenda_json_existente_en_ruta_por_defecto():
+    """Si AGENDA_JSON existe, DirectorSchedule() lo usa en vez de defaults."""
+    import shutil
+    # Backup del archivo real si existe
+    ruta_real = Path(AD.AGENDA_JSON)
+    backup = None
+    if ruta_real.exists():
+        backup = ruta_real.with_suffix(".json.bak")
+        shutil.move(str(ruta_real), str(backup))
+    
+    try:
+        # Crear agenda.json con ritmo personalizado
+        ruta_real.parent.mkdir(parents=True, exist_ok=True)
+        agenda_test = {
+            "generado": "2026-01-01 00:00:00",
+            "gobernador_intervalo_s": 60,
+            "reactivador_completo_intervalo_s": 1800,
+            "directores": {
+                "produccion": {
+                    "ritmo_s": "1min",  # 1 min = 60s
+                    "disparadores": ["cola_pendiente_sin_en_curso"],
+                    "enfriamiento_s": 30,
+                    "descripcion": "Test",
+                },
+            },
+        }
+        ruta_real.write_text(json.dumps(agenda_test, ensure_ascii=False, indent=1), encoding="utf-8")
+        
+        # Nueva instancia debe leer el archivo
+        sched = AD.DirectorSchedule()
+        estado = _estado_limpio()
+        estado["colas"] = {"pendientes": 1, "en_curso": 0}
+        r = sched.schedule("produccion", estado)
+        assert r["ok"] is True
+        assert r["ritmo_efectivo"] == 60, f"Esperado 60s (1min), got {r['ritmo_efectivo']}"
+    finally:
+        # Restaurar
+        if ruta_real.exists():
+            ruta_real.unlink()
+        if backup and backup.exists():
+            shutil.move(str(backup), str(ruta_real))
+
+
+def test_modulo_no_genera_agenda_al_importar():
+    """Importar agenda_directores NO genera agenda.json automáticamente."""
+    import importlib
+    # Verificar que no existe antes (o contar archivos)
+    ruta = Path(AD.AGENDA_JSON)
+    existia_antes = ruta.exists()
+    mtime_antes = ruta.stat().st_mtime if existia_antes else None
+    
+    # Re-importar (simular importación fresca)
+    importlib.reload(AD)
+    
+    # El archivo no debe haberse creado/modificado por la importación
+    if not existia_antes:
+        assert not ruta.exists(), "La importación no debe crear agenda.json"
+    else:
+        mtime_despues = ruta.stat().st_mtime
+        assert mtime_despues == mtime_antes, "La importación no debe modificar agenda.json"
+
+
+def test_generar_agenda_y_leer_ida_vuelta():
+    """Round-trip: generar_agenda → leer con DirectorSchedule → ritmos coinciden."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda.json"
+        # Generar
+        agenda_generada = AD.generar_agenda(str(ruta))
+        # Leer con DirectorSchedule
+        sched = AD.DirectorSchedule(ruta_agenda=str(ruta))
+        estado = _estado_limpio()
+        estado["colas"] = {"pendientes": 1, "en_curso": 0}
+        
+        for nombre, cfg_orig in AD.TIPOS_DIRECTOR.items():
+            if nombre not in agenda_generada["directores"]:
+                continue
+            cfg_archivo = agenda_generada["directores"][nombre]
+            ritmo_esperado = AD.parsear_ritmo(cfg_archivo["ritmo_s"])
+            r = sched.schedule(nombre, estado)
+            assert r["ok"] is True, f"{nombre}: schedule falló"
+            assert r["ritmo_efectivo"] == ritmo_esperado, \
+                f"{nombre}: ritmo_efectivo={r['ritmo_efectivo']}, esperado={ritmo_esperado}"
+
+
+def test_agenda_json_malformado_cae_en_defaults():
+    """agenda.json malformado (JSON inválido, claves faltantes) cae en defaults sin error."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda.json"
+        # JSON inválido
+        ruta.write_text("{ invalid json }", encoding="utf-8")
+        sched = AD.DirectorSchedule(ruta_agenda=str(ruta))
+        estado = _estado_limpio()
+        estado["colas"] = {"pendientes": 1, "en_curso": 0}
+        r = sched.schedule("produccion", estado)
+        assert r["ok"] is True
+        assert r["ritmo_efectivo"] == 300  # default de TIPOS_DIRECTOR
+        
+        # JSON válido pero estructura incompleta
+        ruta.write_text('{"directores": {}}', encoding="utf-8")
+        sched2 = AD.DirectorSchedule(ruta_agenda=str(ruta))
+        r2 = sched2.schedule("produccion", estado)
+        assert r2["ok"] is True
+        assert r2["ritmo_efectivo"] == 300
+
+
+def test_agenda_json_parcial_combina_con_defaults():
+    """agenda.json con solo algunos directores combina con defaults para el resto."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda.json"
+        # Solo definir 'produccion' con ritmo custom
+        agenda_parcial = {
+            "generado": "2026-01-01 00:00:00",
+            "gobernador_intervalo_s": 60,
+            "reactivador_completo_intervalo_s": 1800,
+            "directores": {
+                "produccion": {
+                    "ritmo_s": "1min",
+                    "disparadores": ["cola_pendiente_sin_en_curso"],
+                    "enfriamiento_s": 30,
+                    "descripcion": "Test",
+                },
+            },
+        }
+        ruta.write_text(json.dumps(agenda_parcial, ensure_ascii=False, indent=1), encoding="utf-8")
+        sched = AD.DirectorSchedule(ruta_agenda=str(ruta))
+        estado = _estado_limpio()
+        estado["colas"] = {"pendientes": 1, "en_curso": 0}
+        
+        # produccion usa el ritmo del archivo
+        r1 = sched.schedule("produccion", estado)
+        assert r1["ritmo_efectivo"] == 60
+        
+        # verificacion usa el default (no está en el archivo)
+        r2 = sched.schedule("verificacion", estado)
+        assert r2["ritmo_efectivo"] == AD.TIPOS_DIRECTOR["verificacion"]["ritmo_s"]
+
+
+def test_ritmo_efectivo_con_aprendizaje_respeta_limite_inferior():
+    """ritmo_efectivo con aprendizaje no baja de un mínimo razonable (ej. 30s)."""
+    sched = AD.DirectorSchedule()
+    estado = _estado_limpio()
+    # Muchas repeticiones de la misma causa en la última hora
+    ahora = estado["ahora"]
+    estado["historial_reparaciones"] = [
+        {"causa": "cola_bloqueada", "arreglo": "reintentar", "t": ahora - i * 100}
+        for i in range(10)  # 10 repeticiones
+    ]
+    r = sched.schedule("produccion", estado)
+    # ritmo base 300s, factor 0.5 → 150s mínimo (no baja de 30s por implementación actual)
+    assert r["ritmo_efectivo"] >= 30
+    assert r["ritmo_efectivo"] <= 300
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
