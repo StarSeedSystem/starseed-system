@@ -59,6 +59,7 @@ const entregar = () => act(async () => { red.entregarTodo(); await Promise.resol
 const clic = (el: HTMLElement) => act(async () => { fireEvent.click(el); await Promise.resolve(); });
 const mesa = (c: Controlador) => c.getSnapshot().estado as EstadoMesa;
 
+<<<<<<< HEAD
 /** Fragmenta el texto en palabras (letras y números, también acentuadas) ya normalizadas: minúsculas y sin acentos. */
 function tokensDeTexto(texto: string): string[] {
     return (texto.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map(normalizarPalabra).filter(Boolean);
@@ -79,6 +80,11 @@ function textoContienePalabra(texto: string | null, palabra: string): boolean {
         if (partes.every((p, j) => tokens[i + j] === p)) return true;
     }
     return false;
+=======
+function textoContienePalabra(texto: string | null, palabra: string): boolean {
+    if (!texto || !palabra) return false;
+    return texto.includes(palabra);
+>>>>>>> 6ee462670 (salvavidas · MGP1011-1ECCC4dobjbbbbb: trabajo del agente antes de las puertas (tsc / vitest))
 }
 
 /** ¿El texto contiene el trozo tal cual, pegado a lo que sea? Para fugas sin separador («Beto»+palabra). */
