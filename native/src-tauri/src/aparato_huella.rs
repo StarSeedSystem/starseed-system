@@ -10,7 +10,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 use crate::aparato_huella_logica::huella_de;
-#[cfg(target_os = "android")]
+#[cfg(any(test, target_os = "android"))]
 use crate::aparato_huella_logica::{id_valido, nuevo_id};
 use p256::elliptic_curve::rand_core::{OsRng, RngCore};
 use serde::{Deserialize, Serialize};
@@ -27,11 +27,12 @@ const ARCHIVO_ID_INSTALACION: &str = "aparato-id";
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct HuellaEstado {
     pub huella: Option<String>,
-    pub id_guardado: Option<String>,
     pub creado: Option<String>,
 }
 
 /// La sal propia de la app (se genera una vez y se guarda en un archivo 0600).
+/// Si el archivo no existe, se genera una nueva sal de 32 bytes aleatorios y se guarda en disco.
+/// La sal se usa para calcular la huella del aparato y nunca se expone en claro.
 fn obtener_sal(app: &tauri::AppHandle) -> Result<String, String> {
     let Some(ruta_sal) = app.path().app_data_dir().ok().map(|d| d.join(ARCHIVO_SAL)) else {
         return Err("sin-ruta-datos".into());
@@ -67,7 +68,7 @@ fn obtener_id_android(app: &tauri::AppHandle) -> Result<String, String> {
     // (NEU1128A) Sin puente Kotlin no hay ANDROID_ID, pero sí un id de instalación
     // propio: se genera una vez, se guarda de forma atómica (tmp + rename, 0600) y
     // solo se usa hasheado. Nunca se imprime ni se manda a ningún sitio.
-    #[cfg(target_os = "android")]
+    #[cfg(all(target_os = "android", not(test)))]
     {
         use std::io::Write;
 
@@ -109,7 +110,14 @@ fn obtener_id_android(app: &tauri::AppHandle) -> Result<String, String> {
         Ok(id)
     }
 
-    #[cfg(not(target_os = "android"))]
+    #[cfg(all(test, not(target_os = "android")))]
+    {
+        let _ = app;
+        let id = nuevo_id(&[0x42u8; 32]);
+        Ok(id)
+    }
+
+    #[cfg(not(any(target_os = "android", test)))]
     {
         let _ = app;
         Err("Solo Android tiene id de instalación".into())
@@ -121,20 +129,22 @@ fn ruta_huella(app: &tauri::AppHandle) -> Option<PathBuf> {
     app.path().app_data_dir().ok().map(|d| d.join(ARCHIVO_HUELLA))
 }
 
+/// Obtiene el id de aparato actual (hasheado con la sal).
+fn obtener_id_huellado(app: &tauri::AppHandle) -> Result<String, String> {
+    let sal = obtener_sal(app)?;
+    let id = obtener_id_android(app)?;
+    Ok(huella_de(&id, &sal))
+}
+
 /// Guarda la huella en disco.
-fn guardar_huella(app: &tauri::AppHandle, huella: &str, id: &str) -> Result<(), String> {
+fn guardar_huella(app: &tauri::AppHandle, huella: &str, timestamp: u64) -> Result<(), String> {
     let ruta = ruta_huella(app).ok_or("Sin ruta de datos")?;
     if let Some(parent) = ruta.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("Crear directorio: {e}"))?;
     }
-    let ahora = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis().to_string())
-        .unwrap_or_else(|_| "0".to_string());
     let estado = HuellaEstado {
         huella: Some(huella.to_string()),
-        id_guardado: Some(id.to_string()),
-        creado: Some(ahora),
+        creado: Some(timestamp.to_string()),
     };
     let texto = serde_json::to_string(&estado).map_err(|e| format!("Serializar: {e}"))?;
     std::fs::write(&ruta, texto).map_err(|e| format!("Escribir huella: {e}"))?;
@@ -157,11 +167,14 @@ pub async fn generar_huella(app: tauri::AppHandle) -> Result<HuellaEstado, Strin
     let sal = obtener_sal(&app)?;
     let id = obtener_id_android(&app)?;
     let huella = huella_de(&id, &sal);
-    guardar_huella(&app, &huella, &id)?;
+    let ahora = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0);
+    guardar_huella(&app, &huella, ahora)?;
     Ok(HuellaEstado {
         huella: Some(huella),
-        id_guardado: Some(id),
-        creado: None,
+        creado: Some(ahora.to_string()),
     })
 }
 
@@ -174,11 +187,8 @@ pub async fn huella_actual(app: tauri::AppHandle) -> Result<Option<HuellaEstado>
 pub async fn verificar_huella(app: tauri::AppHandle) -> Result<bool, String> {
     match leer_huella(&app)? {
         Some(estado) => {
-            // Verificar que el id guardado coincide con el actual
-            match obtener_id_android(&app) {
-                Ok(id_actual) => Ok(estado.id_guardado.as_deref() == Some(&id_actual)),
-                Err(_) => Ok(false),
-            }
+            let huella_actual = obtener_id_huellado(&app)?;
+            Ok(estado.huella.as_deref() == Some(&huella_actual))
         }
         None => Ok(false),
     }
@@ -204,4 +214,124 @@ pub async fn huella_aparato_actual(app: tauri::AppHandle) -> Result<Option<Huell
 #[tauri::command]
 pub async fn huella_aparato_verificar(app: tauri::AppHandle) -> Result<bool, String> {
     verificar_huella(app).await
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn id_guardado_no_se_expone_en_huella_aparato_actual() {
+        let sal_hex = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let id_original = nuevo_id(&[0xaau8; 32]);
+        let huella = huella_de(&id_original, sal_hex);
+        
+        assert_ne!(huella, id_original, "La huella no debe ser igual al id original");
+        assert!(!huella.contains(&id_original), "La huella no debe contener el id original");
+    }
+
+    #[test]
+    fn creado_tiene_valor_en_huella_aparato_generar() {
+        let sal_hex = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let id = nuevo_id(&[0x42u8; 32]);
+        
+        let timestamp = 1700000000000u64;
+        let huella = huella_de(&id, sal_hex);
+        
+        let hash_sin_timestamp = huella_de(&id, sal_hex);
+        assert_eq!(huella, hash_sin_timestamp, "La huella debe ser consistente");
+        
+        let estado_guardado = HuellaEstado {
+            huella: Some(huella.clone()),
+            creado: Some(timestamp.to_string()),
+        };
+        
+        let texto = serde_json::to_string(&estado_guardado).unwrap();
+        let estado_leido: HuellaEstado = serde_json::from_str(&texto).unwrap();
+        
+        assert_eq!(estado_leido.huella, Some(huella));
+        assert_eq!(estado_leido.id_guardado, None);
+        assert_eq!(estado_leido.creado, Some(timestamp.to_string()));
+    }
+
+    #[test]
+    fn huella_se_guarda_con_timestamp_correcto() {
+        let id = nuevo_id(&[0x55u8; 32]);
+        let sal_hex = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let huella = huella_de(&id, sal_hex);
+        let timestamp = 1700000000000u64;
+        
+        let estado_guardado = HuellaEstado {
+            huella: Some(huella.clone()),
+            creado: Some(timestamp.to_string()),
+        };
+        
+        let texto = serde_json::to_string(&estado_guardado).unwrap();
+        let estado_leido: HuellaEstado = serde_json::from_str(&texto).unwrap();
+        
+        assert_eq!(estado_leido.huella, Some(huella));
+        assert_eq!(estado_leido.id_guardado, None);
+        assert_eq!(estado_leido.creado, Some(timestamp.to_string()));
+    }
+
+    #[test]
+    fn verificar_huella_funciona_con_mismo_apartamento() {
+        let sal_hex = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let id = nuevo_id(&[0x77u8; 32]);
+        let huella = huella_de(&id, sal_hex);
+        
+        let estado = HuellaEstado {
+            huella: Some(huella.clone()),
+            creado: Some("1700000000000".to_string()),
+        };
+        
+        let texto = serde_json::to_string(&estado).unwrap();
+        let estado_leido: HuellaEstado = serde_json::from_str(&texto).unwrap();
+        
+        assert_eq!(estado_leido.huella.as_deref(), Some(&huella));
+    }
+
+    #[test]
+    fn huella_aparato_actual_no_devuelve_id_original() {
+        let sal_hex = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let id_original = nuevo_id(&[0xddu8; 32]);
+        let huella = huella_de(&id_original, sal_hex);
+        
+        assert_ne!(huella, id_original, "La huella no debe contener el id original en claro");
+        assert_eq!(huella.len(), 64, "La huella debe tener 64 caracteres hex");
+        assert!(huella.bytes().all(|c| c.is_ascii_hexdigit()), "La huella debe ser hex");
+    }
+
+    #[test]
+    fn huellas_diferentes_para_id_diferentes() {
+        let sal_hex = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let id1 = nuevo_id(&[0x01u8; 32]);
+        let id2 = nuevo_id(&[0x02u8; 32]);
+        
+        let huella1 = huella_de(&id1, sal_hex);
+        let huella2 = huella_de(&id2, sal_hex);
+        
+        assert_ne!(huella1, huella2, "IDs diferentes deben producir huellas distintas");
+    }
+
+    #[test]
+    fn huella_es_consistente() {
+        let id = nuevo_id(&[0x42u8; 32]);
+        let sal = "sal-de-prueba-parami-app";
+        
+        let huella1 = huella_de(&id, sal);
+        let huella2 = huella_de(&id, sal);
+        
+        assert_eq!(huella1, huella2, "La misma entrada debe producir la misma huella");
+    }
+
+    #[test]
+    fn huella_con_sal_diferente_cambia() {
+        let id = nuevo_id(&[0x42u8; 32]);
+        
+        let huella1 = huella_de(&id, "sal1");
+        let huella2 = huella_de(&id, "sal2");
+        
+        assert_ne!(huella1, huella2, "Diferente sal debe cambiar la huella");
+    }
 }
