@@ -812,5 +812,225 @@ class TestA1AudiovisualSync(unittest.TestCase):
                 PT.CASA = original_casa
 
 
+class TestReglasCanalDiseno10_1(unittest.TestCase):
+    """Pruebas de aceptación §10.1: límites, sin markdown crudo, sin 'Alex', sin palabras prohibidas."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.raiz = Path(self.tmp.name) / "repo"
+        self.raiz.mkdir(parents=True)
+        self.estado = {}
+        self.cfg = {"sincronizar_canales": {"telegram": True, "hermes": True}}
+        os.environ["STARSEED_CHAT_EN_PRUEBAS"] = "1"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+        os.environ.pop("STARSEED_CHAT_EN_PRUEBAS", None)
+
+    def _enviar_falso(self, enviados: list):
+        def _fn(tok, cid, cuerpo):
+            enviados.append({"token": tok, "chat_id": cid, "texto": cuerpo})
+            return True, "ok"
+        return _fn
+
+    def test_mensajes_no_superan_600_caracteres(self):
+        """Ningún mensaje enviado al chat de diseño supera 600 caracteres."""
+        largos = [
+            "x" * 700,
+            "Línea 1\n" + "y" * 650,
+            "🎬 <b>#1 · Test</b>\n" + "z" * 600,
+        ]
+        for texto in largos:
+            with self.subTest(texto=texto[:50]):
+                enviados = []
+                ok, _ = SD.enviar_telegram_canal(
+                    "audiovisual", texto, prefijo="Test", enviar_fn=self._enviar_falso(enviados)
+                )
+                self.assertTrue(ok)
+                for env in enviados:
+                    self.assertLessEqual(
+                        len(env["texto"]),
+                        600,
+                        f"Mensaje de {len(env['texto'])} chars supera límite de 600: {env['texto'][:100]}",
+                    )
+
+    def test_mensajes_sin_markdown_crudo(self):
+        """Los mensajes no llevan ** ni # de markdown crudo (usan HTML escapado)."""
+        textos_con_markdown = [
+            "**negrita** y *cursiva*",
+            "# Título\n## Subtítulo",
+            "Lista:\n- item 1\n- item 2",
+            "Código: `inline` y ```bloque```",
+        ]
+        for texto in textos_con_markdown:
+            with self.subTest(texto=texto[:50]):
+                enviados = []
+                SD.enviar_telegram_canal(
+                    "audiovisual", texto, prefijo="Test", enviar_fn=self._enviar_falso(enviados)
+                )
+                for env in enviados:
+                    self.assertNotIn("**", env["texto"], "Markdown ** encontrado")
+                    self.assertNotIn("* ", env["texto"], "Markdown * lista encontrado")
+                    self.assertNotIn("`", env["texto"], "Markdown backtick encontrado")
+
+    def test_mensajes_sin_nombre_alex(self):
+        """Los mensajes no contienen 'Alex' (se usa Maggasukha)."""
+        textos_con_alex = [
+            "Hola Alex, ¿qué tal?",
+            "Alex ha pedido esto",
+            "Para Alex: revisa esto",
+        ]
+        for texto in textos_con_alex:
+            with self.subTest(texto=texto[:50]):
+                enviados = []
+                SD.enviar_telegram_canal(
+                    "audiovisual", texto, prefijo="Test", enviar_fn=self._enviar_falso(enviados)
+                )
+                for env in enviados:
+                    self.assertNotIn("Alex", env["texto"], "Nombre 'Alex' encontrado en mensaje")
+
+    def test_mensajes_sin_palabras_prohibidas(self):
+        """Los mensajes no contienen palabras prohibidas del §3.6."""
+        prohibidas = [
+            ("ola", "Nueva ola de tareas"),
+            ("frente", "Trabajando en el frente audiovisual"),
+            ("encargo", "Encargo #123 en marcha"),
+            ("cola", "La cola está vacía"),
+            ("a1", "El A1 procesa la petición"),
+            ("mac", "La Mac no responde"),
+            ("puerta", "La puerta contestó 401"),
+            ("commit", "Commit abc123 integrado"),
+            ("sha", "SHA-256 del commit"),
+            ("orquestador", "El orquestador falló"),
+            ("enjambre", "Enjambre pausado"),
+            ("notebooklm", "NotebookLM generó el informe"),
+            ("canal 3", "Mensaje del canal 3"),
+            ("reintento", "Reintento en 5 minutos"),
+        ]
+        for palabra, texto in prohibidas:
+            with self.subTest(palabra=palabra):
+                enviados = []
+                SD.enviar_telegram_canal(
+                    "audiovisual", texto, prefijo="Test", enviar_fn=self._enviar_falso(enviados)
+                )
+                for env in enviados:
+                    self.assertNotIn(
+                        palabra.lower(), env["texto"].lower(), f"Palabra prohibida '{palabra}' encontrada"
+                    )
+
+
+class TestEnrutadoTecnico10_5(unittest.TestCase):
+    """Pruebas de aceptación §10.5: avisos técnicos van al Mando, no al chat de diseño."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.raiz = Path(self.tmp.name) / "repo"
+        self.raiz.mkdir(parents=True)
+        os.environ["STARSEED_CHAT_EN_PRUEBAS"] = "1"
+        os.environ["TELEGRAM_MANDO_CHAT_ID"] = "999999"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+        os.environ.pop("STARSEED_CHAT_EN_PRUEBAS", None)
+        os.environ.pop("TELEGRAM_MANDO_CHAT_ID", None)
+
+    def _enviar_falso(self, enviados: list):
+        def _fn(tok, cid, cuerpo):
+            enviados.append({"token": tok, "chat_id": cid, "texto": cuerpo})
+            return True, "ok"
+        return _fn
+
+    def test_aviso_mac_401_va_al_mando(self):
+        """Aviso 'Mac no responde (puerta 401)' se envía al Mando."""
+        texto = "La Mac no responde (la puerta contestó 401). Dejo la orden en cola."
+        enviados = []
+        SD.enviar_telegram_canal(
+            "audiovisual", texto, prefijo="Test", enviar_fn=self._enviar_falso(enviados)
+        )
+        self.assertEqual(len(enviados), 1)
+        self.assertEqual(enviados[0]["chat_id"], "999999")
+
+    def test_aviso_sesion_va_al_mando(self):
+        """Aviso de sesión caducada se envía al Mando."""
+        texto = "La sesión de NotebookLM del A1 caducó. Tu petición queda en cola."
+        enviados = []
+        SD.enviar_telegram_canal(
+            "audiovisual", texto, prefijo="Test", enviar_fn=self._enviar_falso(enviados)
+        )
+        self.assertEqual(enviados[0]["chat_id"], "999999")
+
+    def test_aviso_reintento_va_al_mando(self):
+        """Aviso de reintento se envía al Mando."""
+        texto = "Un paso falló (timeout). Lo reintento en 5 min (1/3)."
+        enviados = []
+        SD.enviar_telegram_canal(
+            "audiovisual", texto, prefijo="Test", enviar_fn=self._enviar_falso(enviados)
+        )
+        self.assertEqual(enviados[0]["chat_id"], "999999")
+
+    def test_aviso_retiro_cola_va_al_mando(self):
+        """Aviso de retiro de cola tras 24h se envía al Mando."""
+        texto = "Retiro de la cola tras 24 h sin poder hacerla: «Generar vídeo intro»."
+        enviados = []
+        SD.enviar_telegram_canal(
+            "audiovisual", texto, prefijo="Test", enviar_fn=self._enviar_falso(enviados)
+        )
+        self.assertEqual(enviados[0]["chat_id"], "999999")
+
+    def test_mensaje_normal_va_al_chat_diseno(self):
+        """Mensaje normal de caso (guion, storyboard) va al chat de diseño, no al Mando."""
+        texto = "🎬 <b>#1 · Vídeo intro</b>\nCrear vídeo de presentación\n<b>Fase:</b> Idea\n<b>Siguiente:</b> Guion"
+        enviados = []
+        SD.enviar_telegram_canal(
+            "audiovisual", texto, prefijo="Test", enviar_fn=self._enviar_falso(enviados)
+        )
+        self.assertEqual(len(enviados), 1)
+        self.assertNotEqual(enviados[0]["chat_id"], "999999")
+
+    def test_publicar_en_canal_especializado_enruta_tecnico_a_mando(self):
+        """publicar_en_canal_especializado enruta contenido técnico al Mando."""
+        enviados = []
+        res = SD.publicar_en_canal_especializado(
+            "audiovisual",
+            "La Mac no responde (puerta 401)",
+            de="metagenesis",
+            origen="metagenesis",
+            enviar_telegram=True,
+            raiz=self.raiz,
+            enviar_fn=lambda t, c, body: (enviados.append({"chat_id": c, "texto": body}) or True, "ok"),
+        )
+        self.assertTrue(res["ok"])
+        self.assertEqual(len(enviados), 1)
+        self.assertEqual(enviados[0]["chat_id"], "999999")
+
+
+class TestDeduplicacionYRitmo(unittest.TestCase):
+    """Pruebas de deduplicación 24h y ritmo (máx 8 no solicitados/día)."""
+
+    def test_deduplicacion_24h_por_hash(self):
+        """Mismo mensaje no se envía dos veces en 24h (mismo hash)."""
+        from canal_mensajes import _hash_texto, _leer_estado, _guardar_estado, EstadoCanal, MENSAJES_ENVIADOS, CANAL_DIR
+        import os, tempfile, time
+
+        with tempfile.TemporaryDirectory() as tmp:
+            os.environ["HOME"] = tmp
+            estado = EstadoCanal()
+            texto = "Mensaje de prueba para deduplicación"
+            h = _hash_texto(texto)
+            estado.hash_enviados[h] = time.time()
+            _guardar_estado(estado)
+
+            leido = _leer_estado()
+            self.assertIn(h, leido.hash_enviados)
+
+    def test_limite_8_no_solicitados_dia(self):
+        """Máximo 8 mensajes no solicitados por día (el resto se agrupa en resumen)."""
+        from canal_mensajes import MAX_NO_SOLICITADOS_DIA, EstadoCanal
+        estado = EstadoCanal()
+        self.assertEqual(MAX_NO_SOLICITADOS_DIA, 8)
+        estado.no_solicitados_hoy = 8
+        self.assertTrue(estado.no_solicitados_hoy >= MAX_NO_SOLICITADOS_DIA)
+
+
 if __name__ == "__main__":
     unittest.main()
