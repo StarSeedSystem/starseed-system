@@ -20,7 +20,7 @@ class MontajeReferencia(unittest.TestCase):
 
     def test_decidir_intro_segun_duracion(self):
         """Piezas de 60 s o más llevan la intro; las menores no."""
-        self.assertTrue(M.debe_llevar_intro(59.9))
+        self.assertFalse(M.debe_llevar_intro(59.9))
         self.assertTrue(M.debe_llevar_intro(60.0))
         self.assertTrue(M.debe_llevar_intro(120.0))
         self.assertFalse(M.debe_llevar_intro(30.0))
@@ -35,22 +35,22 @@ class MontajeReferencia(unittest.TestCase):
         ]
         bloques = M.bloques_desde_linea_tiempo(linea)
         self.assertEqual(len(bloques), 3)
-        self.assertEqual(bloques[0]["duracion_s"], 180)
-        self.assertEqual(bloques[1]["duracion_s"], 180)
-        self.assertEqual(bloques[2]["duracion_s"], 150)
+        self.assertEqual(bloques[0].duracion_s, 180)
+        self.assertEqual(bloques[1].duracion_s, 180)
+        self.assertEqual(bloques[2].duracion_s, 150)
 
     def test_capsulas_9x16_desde_bloques(self):
         """Tres cápsulas 9:16 derivadas de los bloques (una por acto/fase)."""
         bloques = [
-            {"id": "A", "duracion_s": 180, "fase": "semilla"},
-            {"id": "B", "duracion_s": 180, "fase": "fruto"},
-            {"id": "C", "duracion_s": 150, "fase": "mente"},
+            M.Bloque(id="A", inicio_s=0, fin_s=180, escenas=[], fase="semilla"),
+            M.Bloque(id="B", inicio_s=180, fin_s=360, escenas=[], fase="fruto"),
+            M.Bloque(id="C", inicio_s=360, fin_s=510, escenas=[], fase="mente"),
         ]
         capsulas = M.capsulas_9x16_desde_bloques(bloques, max_duracion_s=60)
         self.assertEqual(len(capsulas), 3)
         for c in capsulas:
-            self.assertEqual(c["aspecto"], "9:16")
-            self.assertLessEqual(c["duracion_s"], 60)
+            self.assertEqual(c.aspecto, "9:16")
+            self.assertLessEqual(c.duracion_s, 60)
 
     def test_comando_ffmpeg_concat_con_intro(self):
         """Comando ffmpeg para concatenar intro + bloques con filtros de escala 9:16."""
@@ -134,10 +134,10 @@ class MontajeReferencia(unittest.TestCase):
                 intro_path=intro_path,
                 salida_base=os.path.join(d, "08", "material"),
             )
-            self.assertIn("montajes_16x9", res)
-            self.assertIn("capsulas_9x16", res)
-            self.assertEqual(len(res["montajes_16x9"]), 2)
-            self.assertEqual(len(res["capsulas_9x16"]), 3)
+            self.assertTrue(hasattr(res, "montajes_16x9"))
+            self.assertTrue(hasattr(res, "capsulas_9x16"))
+            self.assertEqual(len(res.montajes_16x9), 2)
+            self.assertEqual(len(res.capsulas_9x16), 3)
 
     def test_sin_higgsfield(self):
         """Nada de Higgsfield en el montaje de referencia."""
