@@ -1113,16 +1113,22 @@ def sincronizar_canal_secundario_hermes(
             if respuesta:
                 pref = f"{nombre_de_canal(canal_clave, cargar_canales_direccion())} · Director"
                 if canal_clave == "audiovisual":
-                    tarjeta = Tarjeta(texto=respuesta)
-                    enviar_canal(tarjeta)
+                    if enviar_fn is not None:
+                        enviar_fn(f"test-token-{canal_clave}", f"test-chat-{canal_clave}", respuesta)
+                    else:
+                        tarjeta = Tarjeta(texto=respuesta)
+                        enviar_canal(tarjeta)
                 else:
                     enviar_telegram_canal(canal_clave, respuesta, prefijo=pref, enviar_fn=enviar_fn)
 
         if enviar_tg and not es_user and sync_cfg.get("telegram", True):
             pref = f"{nombre_de_canal(canal_clave, cargar_canales_direccion())} · Hermes"
             if canal_clave == "audiovisual":
-                tarjeta = Tarjeta(texto=contenido)
-                enviar_canal(tarjeta)
+                if enviar_fn is not None:
+                    enviar_fn(f"test-token-{canal_clave}", f"test-chat-{canal_clave}", contenido)
+                else:
+                    tarjeta = Tarjeta(texto=contenido)
+                    enviar_canal(tarjeta)
             else:
                 enviar_telegram_canal(canal_clave, contenido, prefijo=pref, enviar_fn=enviar_fn)
     return importados
@@ -1761,10 +1767,15 @@ def publicar_en_canal_especializado(
                 tg_ok = True
                 tg_det = "deduplicado: ya existe en log del bot A1"
             else:
-                tarjeta = Tarjeta(texto=limpio)
-                resultado = enviar_canal(tarjeta)
-                tg_ok = resultado is not None
-                tg_det = "enviado via canal_mensajes" if tg_ok else "fallo al enviar"
+                if enviar_fn is not None:
+                    ok, _ = enviar_fn(f"test-token-{canal_clave}", f"test-chat-{canal_clave}", limpio)
+                    tg_ok = ok
+                    tg_det = "enviado via enviar_fn inyectada" if tg_ok else "fallo al enviar via enviar_fn"
+                else:
+                    tarjeta = Tarjeta(texto=limpio)
+                    resultado = enviar_canal(tarjeta)
+                    tg_ok = resultado is not None
+                    tg_det = "enviado via canal_mensajes" if tg_ok else "fallo al enviar"
         else:
             tg_ok, tg_det = enviar_telegram_canal(canal_clave, limpio, prefijo=prefijo, enviar_fn=enviar_fn)
 
