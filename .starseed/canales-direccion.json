@@ -1,0 +1,122 @@
+{
+  "principal": {
+    "nombre": "Principal",
+    "telegram_env_token": "TELEGRAM_MAGGACORTEX_BOT_TOKEN",
+    "telegram_env_chat_id": "TELEGRAM_MAGGACORTEX_CHAT_ID",
+    "telegram_bot": "@starseed_neurocortex_bot",
+    "hermes_sesion": "hermes_sesion_principal",
+    "hermes_sesion_titulo": "Dirección MetaGenesis",
+    "antigravity_chat_id": "antigravity_chat_principal",
+    "claude_cowork": true,
+    "claude_cli_mac": true,
+    "codex_chatgpt": true,
+    "astraura_puente": "genesis",
+    "espejo_jsonl": "mando/director/chat.jsonl",
+    "nodos": [
+      {
+        "id": "mac",
+        "nombre": "Mac M1 (cartero, sincronizador, espejo)",
+        "papel": "cartero,sincronizador,espejo",
+        "neuronas": ["MaggaBook", "Maggaboard", "Maggaphone"]
+      },
+      {
+        "id": "a1",
+        "nombre": "A1 Oracle Free Tier (nube; escritura de Peticiones pendiente)",
+        "papel": "nube,escritura_peticiones",
+        "neuronas": []
+      },
+      {
+        "id": "maggabox",
+        "nombre": "Maggabox (nodo Linux P2P, respaldo)",
+        "papel": "almacenamiento_p2p,respaldo",
+        "neuronas": []
+      }
+    ],
+    "capas_sincronizacion": {
+      "directo_p2p": ["wifi_directo", "bluetooth", "webrtc_malla_neuronas"],
+      "router": ["wifi_router", "ethernet"],
+      "internet": ["tunel_cloudflare", "cloud_run", "vercel"],
+      "relevo": ["synaptic_relay", "os_mesh_relay"]
+    }
+  },
+  "general": {
+    "nombre": "General",
+    "telegram_env_token": "TELEGRAM_BOT_TOKEN",
+    "telegram_env_chat_id": "TELEGRAM_CHAT_ID",
+    "telegram_bot": "@starseed_puente_bot",
+    "hermes_sesion": "hermes_sesion_general",
+    "hermes_sesion_titulo": "StarSeed · Enlace general de dirección (chat oficial)",
+    "antigravity_chat_id": "antigravity_chat_general",
+    "claude_cowork": false,
+    "claude_cli_mac": false,
+    "codex_chatgpt": false,
+    "astraura_puente": "hermes-avisos",
+    "espejo_jsonl": "mando/director/general.jsonl",
+    "nodos": [
+      {
+        "id": "mac",
+        "nombre": "Mac M1 (cartero, sincronizador, espejo)",
+        "papel": "cartero,sincronizador,espejo",
+        "neuronas": ["MaggaBook", "Maggaboard", "Maggaphone"]
+      },
+      {
+        "id": "a1",
+        "nombre": "A1 Oracle Free Tier (nube; escritura de Peticiones pendiente)",
+        "papel": "nube,escritura_peticiones",
+        "neuronas": []
+      },
+      {
+        "id": "maggabox",
+        "nombre": "Maggabox (nodo Linux P2P, respaldo)",
+        "papel": "almacenamiento_p2p,respaldo",
+        "neuronas": []
+      }
+    ],
+    "capas_sincronizacion": {
+      "directo_p2p": ["wifi_directo", "bluetooth", "webrtc_malla_neuronas"],
+      "router": ["wifi_router", "ethernet"],
+      "internet": ["tunel_cloudflare", "cloud_run", "vercel"],
+      "relevo": ["synaptic_relay", "os_mesh_relay"]
+    }
+  },
+  "audiovisual": {
+    "nombre": "Audiovisual y diseño",
+    "telegram_env_token": "TELEGRAM_SINTESIS_BOT_TOKEN",
+    "telegram_env_chat_id": "TELEGRAM_SINTESIS_CHAT_ID",
+    "telegram_bot": "@StarSeed_Design_bot",
+    "hermes_sesion": "hermes_sesion_audiovisual",
+    "hermes_sesion_titulo": "StarSeed · Producción Audiovisual, Diseño y Promoción (@StarSeed_Design_bot)",
+    "antigravity_chat_id": "antigravity_chat_audiovisual",
+    "claude_cowork": false,
+    "claude_cli_mac": false,
+    "codex_chatgpt": false,
+    "astraura_puente": "peticiones",
+    "espejo_jsonl": "mando/director/audiovisual.jsonl",
+    "nodos": [
+      {
+        "id": "mac",
+        "nombre": "Mac M1 (cartero, sincronizador, espejo)",
+        "papel": "cartero,sincronizador,espejo",
+        "neuronas": ["MaggaBook", "Maggaboard", "Maggaphone"]
+      },
+      {
+        "id": "a1",
+        "nombre": "A1 Oracle Free Tier (nube; escritura de Peticiones pendiente)",
+        "papel": "nube,escritura_peticiones",
+        "neuronas": []
+      },
+      {
+        "id": "maggabox",
+        "nombre": "Maggabox (nodo Linux P2P, respaldo)",
+        "papel": "almacenamiento_p2p,respaldo",
+        "neuronas": []
+      }
+    ],
+    "capas_sincronizacion": {
+      "directo_p2p": ["wifi_directo", "bluetooth", "webrtc_malla_neuronas"],
+      "router": ["wifi_router", "ethernet"],
+      "internet": ["tunel_cloudflare", "cloud_run", "vercel"],
+      "relevo": ["synaptic_relay", "os_mesh_relay"]
+    }
+  }
+}

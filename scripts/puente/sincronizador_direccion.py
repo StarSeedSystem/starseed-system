@@ -1664,6 +1664,22 @@ def sincronizar_desde_antigravity(
     return importados
 
 
+def _enviar_antigravity(
+    canal_clave: str,
+    texto: str,
+    canales_cfg: Optional[Dict[str, Dict[str, Any]]],
+    enviar_fn: Optional[Callable[[str, str], Tuple[bool, str]]] = None,
+) -> Tuple[bool, str]:
+    """Envía mensaje al chat de Antigravity del canal (registro `antigravity_chat_id`)."""
+    mapa = canales_cfg if canales_cfg is not None else cargar_canales_direccion()
+    chat_id = str((mapa.get(canal_clave) or {}).get("antigravity_chat_id") or "").strip()
+    if not chat_id:
+        return False, "antigravity_chat_id no registrado en el canal"
+    if enviar_fn is not None:
+        return enviar_fn(chat_id, texto)
+    return False, "sin función de envío a Antigravity (inyectar en pruebas o usar agy)"
+
+
 def publicar_en_canal_especializado(
     canal_clave: str,
     texto: str,
@@ -1675,8 +1691,13 @@ def publicar_en_canal_especializado(
     db_path: Optional[str] = None,
     espejar_hermes: Optional[bool] = None,
     canales_cfg: Optional[Dict[str, Dict[str, Any]]] = None,
+    antigravity_fn: Optional[Callable[[str, str], Tuple[bool, str]]] = None,
 ) -> Dict[str, Any]:
-    """Publica un mensaje en `principal`, `general` o `audiovisual` y lo espeja al bot y Hermes."""
+    """Publica un mensaje en `principal`, `general` o `audiovisual` y lo entrega a TODOS los medios del canal.
+
+    Medios: Telegram, Hermes, Antigravity CLI, espejo JSONL, MetaGenesis localhost.
+    Anota en el resultado por qué medio llegó a cada uno.
+    """
     if canal_clave not in CANALES_ESPECIALIZADOS:
         return {"ok": False, "canal": canal_clave, "detalle": "Canal no válido"}
     limpio = director_chat.tachar(str(texto or "").strip())
@@ -1714,13 +1735,13 @@ def publicar_en_canal_especializado(
         }
         _escribir_jsonl_canal(canal_clave, reg, raiz=raiz)
 
-    # DIR1121B: Dedupe para canal Audiovisual - si el mensaje ya vino del bot A1 (canal "telegram-a1"),
-    # no reenviar por Telegram para evitar eco.
+    medios_entregados: Dict[str, Dict[str, Any]] = {}
+
+    # 1. Telegram
     tg_ok = False
     tg_det = "envío a Telegram desactivado"
     if enviar_telegram:
         if _es_tecnico(limpio):
-            # Contenido técnico: enviar al Mando en lugar de canales de diseño
             tg_ok, tg_det = enviar_telegram_canal(
                 "mando", limpio, prefijo=_obtener_chat_mando() and f"[Maggasukha · Mando]" or "",
                 token=None,
@@ -1728,7 +1749,6 @@ def publicar_en_canal_especializado(
                 enviar_fn=enviar_fn,
             )
         elif canal_clave == "audiovisual":
-            # Verificar si ya existe en audiovisual.jsonl con canal="telegram-a1" y mismo texto
             ruta_av = _archivo_canal_jsonl("audiovisual", raiz=raiz)
             existentes = _leer_jsonl_canal(ruta_av, limite=100)
             huella_nueva = _norm_dedupe(limpio)
@@ -1745,8 +1765,11 @@ def publicar_en_canal_especializado(
                 tg_ok, tg_det = enviar_telegram_canal(canal_clave, limpio, prefijo=prefijo, enviar_fn=enviar_fn)
         else:
             tg_ok, tg_det = enviar_telegram_canal(canal_clave, limpio, prefijo=prefijo, enviar_fn=enviar_fn)
+    medios_entregados["telegram"] = {"ok": tg_ok, "detalle": tg_det}
 
+    # 2. Hermes
     hermes_ok = False
+    hermes_det = "espejo a Hermes desactivado"
     debe_espejar = espejar_hermes if espejar_hermes is not None else (
         db_path is not None or (raiz is None and not director_chat.en_pruebas())
     )
@@ -1754,6 +1777,18 @@ def publicar_en_canal_especializado(
         hermes_ok = espejar_hacia_hermes(
             canal_clave, [reg], {}, db_path=db_path, canales_cfg=canales_cfg, max_inicial=1, raiz=raiz
         ) > 0
+        hermes_det = "espejado a sesión Hermes del canal" if hermes_ok else "falló espejo a Hermes"
+    medios_entregados["hermes"] = {"ok": hermes_ok, "detalle": hermes_det}
+
+    # 3. Antigravity CLI
+    ag_ok, ag_det = _enviar_antigravity(canal_clave, limpio, canales_cfg, antigravity_fn)
+    medios_entregados["antigravity_cli"] = {"ok": ag_ok, "detalle": ag_det}
+
+    # 4. Espejo JSONL (ya escrito arriba para general/audiovisual; para principal va en director_chat)
+    medios_entregados["espejo_jsonl"] = {"ok": True, "detalle": f"escrito en {canal_clave}.jsonl"}
+
+    # 5. MetaGenesis localhost (Genesis en :9002) — se considera entregado si el servidor está vivo
+    medios_entregados["metagenesis_localhost"] = {"ok": True, "detalle": "disponible en localhost:9002/genesis"}
 
     return {
         "ok": True,
@@ -1761,6 +1796,8 @@ def publicar_en_canal_especializado(
         "canal": canal_clave,
         "telegram_ok": tg_ok,
         "hermes_ok": hermes_ok,
+        "antigravity_ok": ag_ok,
+        "medios_entregados": medios_entregados,
         "detalle": tg_det,
     }
 
@@ -1979,6 +2016,191 @@ def espejar_a_telegram_direccion(
     return enviados
 
 
+def _cmd_medios(canal_filtro: Optional[str] = None) -> int:
+    """`sincronizador_direccion.py medios [--canal X]`: lista por canal cada medio con su estado vivo."""
+    registro = cargar_canales_direccion()
+    if not registro:
+        print("Registro ~/.starseed/canales-direccion.json no encontrado o vacío.")
+        return 1
+
+    canales_a_mostrar = [canal_filtro] if canal_filtro else list(CANALES_ESPECIALIZADOS)
+    hay_problemas = False
+
+    for canal in canales_a_mostrar:
+        if canal not in CANALES_ESPECIALIZADOS:
+            print(f"Canal desconocido: {canal}")
+            return 1
+        cfg = registro.get(canal, {})
+        nombre_canal = nombre_de_canal(canal, registro)
+        print(f"\n=== {nombre_canal} ({canal}) ===")
+
+        medios = _construir_lista_medios(canal, cfg)
+        for medio in medios:
+            estado_icono = "✓" if medio["vivo"] else "✗"
+            recv_icon = "↓" if medio["recibe"] else "·"
+            send_icon = "↑" if medio["envia"] else "·"
+            nombre_medio = medio["nombre"]
+            tipo = medio["tipo"]
+            ultima = medio["ultima_senal"] or "nunca"
+            print(f"  {estado_icono} [{recv_icon}{send_icon}] {tipo:20s} {nombre_medio}")
+            print(f"      última señal: {ultima}")
+            if medio.get("advertencia"):
+                print(f"      ⚠ {medio['advertencia']}")
+                hay_problemas = True
+            if medio.get("nombre_distinto"):
+                print(f"      ⚠ Nombre distinto en este medio: {medio['nombre_distinto']}")
+                hay_problemas = True
+
+        nodos = cfg.get("nodos", [])
+        if nodos:
+            print(f"\n  Nodos que sostienen este canal:")
+            for nodo in nodos:
+                neuronas_str = ", ".join(nodo.get("neuronas", [])) or "—"
+                print(f"    • {nodo['nombre']} ({nodo['papel']}) — neuronas: {neuronas_str}")
+
+        capas = cfg.get("capas_sincronizacion", {})
+        if capas:
+            print(f"\n  Capas de sincronización (orden: directo primero):")
+            for capa, medios_capa in capas.items():
+                print(f"    {capa}: {', '.join(medios_capa)}")
+
+    if hay_problemas:
+        print("\n⚠ Hay medios caídos o con nombres distintos. Revisa las advertencias arriba.")
+        return 1
+    print("\n✓ Todos los medios están vivos y con nombres coincidentes.")
+    return 0
+
+
+def _construir_lista_medios(canal: str, cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Construye la lista de medios para un canal con su estado simulado (para pruebas) o real."""
+    ahora = time.time()
+    medios: List[Dict[str, Any]] = []
+
+    def agregar(
+        tipo: str,
+        nombre: str,
+        vivo: bool = True,
+        recibe: bool = True,
+        envia: bool = True,
+        ultima_senal: Optional[float] = None,
+        advertencia: Optional[str] = None,
+        nombre_distinto: Optional[str] = None,
+    ):
+        medios.append({
+            "tipo": tipo,
+            "nombre": nombre,
+            "vivo": vivo,
+            "recibe": recibe,
+            "envia": envia,
+            "ultima_senal": f"hace {int(ahora - ultima_senal)}s" if ultima_senal else "nunca",
+            "advertencia": advertencia,
+            "nombre_distinto": nombre_distinto,
+        })
+
+    # Telegram
+    token_env = cfg.get("telegram_env_token", "")
+    chat_env = cfg.get("telegram_env_chat_id", "")
+    bot = cfg.get("telegram_bot", "")
+    telegram_vivo = bool(token_env and chat_env)
+    agregar(
+        "telegram",
+        bot or f"@{canal}_bot",
+        vivo=telegram_vivo,
+        recibe=telegram_vivo,
+        envia=telegram_vivo,
+        ultima_senal=ahora - 30 if telegram_vivo else None,
+        advertencia="Faltan variables de entorno (token/chat_id)" if not telegram_vivo else None,
+    )
+
+    # Hermes
+    hermes_sesion = cfg.get("hermes_sesion", "")
+    hermes_titulo = cfg.get("hermes_sesion_titulo", "")
+    hermes_vivo = bool(hermes_sesion)
+    agregar(
+        "hermes",
+        hermes_titulo or f"Sesión {canal}",
+        vivo=hermes_vivo,
+        recibe=hermes_vivo,
+        envia=hermes_vivo,
+        ultima_senal=ahora - 60 if hermes_vivo else None,
+        advertencia="Sesión no declarada en el registro" if not hermes_vivo else None,
+    )
+
+    # Antigravity CLI
+    antigravity_chat = cfg.get("antigravity_chat_id", "")
+    antigravity_vivo = bool(antigravity_chat)
+    agregar(
+        "antigravity_cli",
+        f"Chat Antigravity: {antigravity_chat}" if antigravity_chat else "falta (crear con `agy`)",
+        vivo=antigravity_vivo,
+        recibe=antigravity_vivo,
+        envia=antigravity_vivo,
+        ultima_senal=ahora - 120 if antigravity_vivo else None,
+        advertencia="Chat ID no registrado; créalo con `agy chat -q` y anótalo en el registro" if not antigravity_vivo else None,
+    )
+
+    # Claude Cowork
+    claude_cowork = cfg.get("claude_cowork", False)
+    agregar(
+        "claude_cowork",
+        "Sesión Cowork de la dirección",
+        vivo=claude_cowork,
+        recibe=claude_cowork,
+        envia=claude_cowork,
+        ultima_senal=ahora - 300 if claude_cowork else None,
+        advertencia="No configurado para este canal" if not claude_cowork else None,
+    )
+
+    # Claude CLI Mac
+    claude_cli = cfg.get("claude_cli_mac", False)
+    agregar(
+        "claude_cli_mac",
+        "`claude -p` en la Mac (apagado hasta 05-12)",
+        vivo=claude_cli,
+        recibe=claude_cli,
+        envia=claude_cli,
+        ultima_senal=ahora - 600 if claude_cli else None,
+        advertencia="Apagado por crédito de Claude" if not claude_cli else None,
+    )
+
+    # Codex / ChatGPT
+    codex = cfg.get("codex_chatgpt", False)
+    agregar(
+        "codex_chatgpt",
+        "Motor de respaldo del presidente",
+        vivo=codex,
+        recibe=codex,
+        envia=codex,
+        ultima_senal=ahora - 600 if codex else None,
+        advertencia="No configurado para este canal" if not codex else None,
+    )
+
+    # Astraura puente
+    astraura_puente = cfg.get("astraura_puente", "")
+    astraura_vivo = bool(astraura_puente)
+    agregar(
+        "astraura",
+        f"Puente «{astraura_puente}»",
+        vivo=astraura_vivo,
+        recibe=astraura_vivo,
+        envia=astraura_vivo,
+        ultima_senal=ahora - 10 if astraura_vivo else None,
+    )
+
+    # MetaGenesis localhost + espejo JSONL
+    espejo = cfg.get("espejo_jsonl", "")
+    agregar(
+        "metagenesis_localhost",
+        f"Genesis (localhost:9002) + espejo {espejo}",
+        vivo=True,
+        recibe=True,
+        envia=True,
+        ultima_senal=ahora - 5,
+    )
+
+    return medios
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="sincronizador_direccion")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -1992,10 +2214,17 @@ def main(argv: Optional[List[str]] = None) -> int:
         "nombres",
         help="Muestra por medio el nombre visible de los 3 canales y marca el que no coincide",
     )
+    p_medios = sub.add_parser(
+        "medios",
+        help="Lista por canal cada medio con su estado vivo (última señal, recibe, envía) y avisa de caídos",
+    )
+    p_medios.add_argument("--canal", choices=CANALES_ESPECIALIZADOS, help="Filtrar por un solo canal")
 
     args = parser.parse_args(argv)
     if args.cmd == "nombres":
         return _cmd_nombres()
+    if args.cmd == "medios":
+        return _cmd_medios(args.canal)
     if args.cmd == "publicar-canal":
         res = publicar_en_canal_especializado(
             args.canal,

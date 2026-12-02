@@ -24,7 +24,8 @@ import { riesgoDeEntrada, type AparatoLocal } from "@/lib/chats-genesis/firma-ap
 import type { ClienteChatsGenesis } from "@/lib/chats-genesis/puerta-chats";
 import { TEXTOS_SIN_RED, desfaseRelojMs } from "@/lib/chats-genesis/puerta-chats";
 import type { FuenteEspejo, PuenteTelegram } from "@/lib/chats-genesis/tipos";
-import { canalPorPuenteAstraura } from "@/lib/mando/canales-especializados";
+import { canalPorPuenteAstraura, type IdCanalEspecializado } from "@/lib/mando/canales-especializados";
+import { PanelMediosCanal } from "./panel-medios-canal";
 import { fusionarFeed, nombreDeAutor } from "@/lib/mando/chat-director-feed";
 import { cn } from "@/lib/utils";
 
@@ -258,6 +259,16 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
                     ) : null}
                 </div>
             ) : null}
+
+            <PanelMediosCanal
+                canalId={(
+                    puente === "hermes-avisos" ? "general" :
+                    puente === "peticiones" ? "audiovisual" :
+                    "principal"
+                ) as IdCanalEspecializado}
+                className="mb-2"
+            />
+
             <div className="relative flex min-h-0 flex-1 flex-col">
                 <div ref={logRef} role="log" aria-label={`Mensajes de ${nombre}`} onScroll={alDesplazar} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain rounded-xl border border-white/5 bg-black/20 p-2">
                     <div className="mt-auto flex flex-col gap-2">

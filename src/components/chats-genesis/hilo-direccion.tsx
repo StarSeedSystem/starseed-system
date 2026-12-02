@@ -27,7 +27,8 @@ import { ArrowDown, Filter, LayoutList, MoreHorizontal, Reply, Route, Send } fro
 import { DESTINO_DE_FUENTE } from "@/lib/chats-genesis/alias-gen1113";
 import { chatDeFuente, chatParaFirmar, nombreDeChat, type CatalogoCanon } from "@/lib/chats-genesis/canon";
 import { riesgoDeEntrada, type AparatoLocal } from "@/lib/chats-genesis/firma-aparato";
-import { perfilDePestana } from "@/lib/mando/canales-especializados";
+import { perfilDePestana, type IdCanalEspecializado } from "@/lib/mando/canales-especializados";
+import { PanelMediosCanal } from "./panel-medios-canal";
 import {
     FILTRO_TODOS,
     aplicarFiltro,
@@ -657,6 +658,8 @@ export function HiloDireccion({ cliente, esDueno, aparato, catalogo = null, onAp
                     </span>
                 ))}
             </div>
+
+            <PanelMediosCanal canalId="principal" className="mb-2" />
 
             <div className="relative flex min-h-0 flex-1 flex-col">
                 <div ref={logRef} role="log" aria-label="Mensajes de dirección" onScroll={alDesplazar} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain rounded-xl border border-white/5 bg-black/20 p-2">
