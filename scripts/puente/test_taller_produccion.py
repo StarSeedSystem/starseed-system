@@ -36,7 +36,10 @@ class Taller(unittest.TestCase):
             self.assertTrue(T.ruta_maggabox(3, "x", shell=False).startswith("~/"))
 
     def test_productores_por_plan(self):
-        self.assertEqual(T.PRODUCTORES["PAZ1202"], {"05": "referencias", "06": "assets", "04": "bocetos", "07": "higgsfield"})
+        self.assertEqual(T.PRODUCTORES["PAZ1202"], {"05": "referencias", "06": "assets", "07": "higgsfield"})
+        self.assertNotIn("bocetos", T.PRODUCTORES["IDA1201"].values())
+        self.assertFalse(T.sin_nombres("Concilio · Maggasukha"))
+        self.assertTrue(T.sin_nombres("El Concilio del Exocórtex"))
         self.assertIn("01", T.PRODUCTORES["IDA1201"])
 
     def test_seguro(self):

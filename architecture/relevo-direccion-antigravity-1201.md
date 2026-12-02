@@ -6,6 +6,29 @@ como si fuera el mismo chat de dirección de Claude. Claude se queda casi sin cr
 dirección principal vuelve a Claude (chat del proyecto «Producción audiovisual StarSeed» en claude.ai) y este relevo se le
 devuelve con su bitácora.
 
+## 0. Reglas nuevas de Maggasukha (02-12 00:00) — por encima de todo lo demás
+
+- **Nada entra en las carpetas del proyecto (Drive, Maggabox, Biblioteca) sin la verificación de un director principal de
+  diseño.** Lo que produce el taller queda «en revisión» (`~/.starseed/produccion/taller/<plan>/<nn>/<etapa>/material` y,
+  en la Maggabox, `~/StarSeed-almacen/revision-taller/`). Solo tras mirar cada pieza y comprobar que tiene propósito,
+  sentido audiovisual, estética y coherencia con la intención del plano, se entrega con
+  `python3 scripts/puente/taller_produccion.py <plan> <caso> <etapa> --entregar "<director que verificó>"`.
+- **Ningún nombre de persona en pantalla** (ni el civil ni «Maggasukha»): ni en rótulos, ni en bocetos, ni en tarjetas. En el
+  Acto V, «Maggasukha» va solo en la VOZ de la síntesis de Aurora.
+- **Los bocetos v1 (formas primitivas en Blender) se retiraron:** «no tienen sentido ni propósito, no son útiles, nada tiene
+  estética ni razón». El material de 04, 05 y 06 salió de las carpetas (Drive a la papelera; 04 borrado de la Maggabox; 05 y 06
+  en `revision-taller/PAZ1202-03/` sin verificar). El taller ya NO se lanza solo (`TALLER_AUTOMATICO = False`).
+- **04 se rehace** con el entregable «BOCETOS v2 · PREVISUALIZACIÓN PROFESIONAL» (intención de cada plano, composición por
+  capas, entornos y objetos REALES de Poly Haven o del OS, personas como siluetas o maniquíes, cámara y luz con motivo, texto
+  solo el del guion, criterios de aceptación visuales). 07 y «Próximos pasos» de PAZ1202 se rehacen después.
+- **Motor de bocetos v2 (primera tarea de esta dirección):** no vuelvas a producir bocetos hasta tener uno que componga planos
+  con sentido: entornos HDRI y modelos reales de Poly Haven (ya hay 17 en `revision-taller/PAZ1202-03/06-sin-verificar`),
+  maniquíes para las personas, composición por capas con encuadre de cine, la luz de la fase, y el storyboard como guía. O, si
+  es más honesto, **paneles de storyboard ilustrados y animática** a partir de material real (obras libres, capturas del OS,
+  fotografía con licencia) en vez de 3D. Cada fotograma lo revisa un director (Gemini 4 Neon o Hydrogen mirando la imagen
+  contra la intención del plano) y se rehace hasta 3 veces; lo que no pasa no se entrega. Muéstrale a Maggasukha 2–3 planos
+  de prueba verificados antes de producir el resto.
+
 ## 1. Quién manda y cómo se trabaja (no se negocia)
 
 - Se le llama **Maggasukha**. Su nombre civil NUNCA aparece en material oficial (ni en guiones, voces, rótulos o Docs).
@@ -90,7 +113,7 @@ devuelve con su bitácora.
 
 ## 6. Lo próximo
 
-1. Verificar la entrega de 04 (11 escenas) y de 05 (rehecho) y enviar a Maggasukha el resumen con los enlaces.
+1. §0: motor de bocetos v2 (o paneles de storyboard y animática) con revisión visual, 2–3 planos de prueba para Maggasukha; verificar 05 y 06 en revisión y entregar solo lo que pase.
 2. Cuando cierre 07 en los talleres, comprobar los paquetes por toma y las cotizaciones del taller; preparar la propuesta de
    aprobación toma por toma (ruta mínima, media y completa) — sin generar nada.
 3. Llevar #14 hasta 05 y su material (style frames) y aplicar la identidad a #3.

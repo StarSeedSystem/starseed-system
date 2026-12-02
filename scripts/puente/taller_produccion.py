@@ -55,8 +55,18 @@ UA = "StarSeed-MetaGenesis-taller/1.0 (produccion audiovisual; contacto via Star
 LIGERO_MB = 20
 MAX_ESCENAS = 12
 #: Qué produce cada etapa, por plan.
-PRODUCTORES = {"PAZ1202": {"05": "referencias", "06": "assets", "04": "bocetos", "07": "higgsfield"},
-               "IDA1201": {"01": "referencias", "04": "bocetos"}}
+#: 02-12: «bocetos» (formas primitivas en Blender) retirado: no tenía sentido audiovisual. Vuelve con el motor v2 (BOC1202:
+#: entornos y objetos reales, maniquíes, composición por capas y revisión visual de un director) cuando la dirección lo apruebe.
+PRODUCTORES = {"PAZ1202": {"05": "referencias", "06": "assets", "07": "higgsfield"},
+               "IDA1201": {"01": "referencias"}}
+#: Nombres de personas que nunca salen en pantalla en el material (02-12: apareció «Maggasukha» en un boceto).
+NOMBRES_PROHIBIDOS = ("maggasukha", "alex", "bordon", "bordón", "garrigos", "garrigós")
+
+
+def sin_nombres(texto):
+    """¿El texto no nombra a ninguna persona de la lista? PURA."""
+    t = str(texto or "").lower()
+    return not any(n in t for n in NOMBRES_PROHIBIDOS)
 MARCA = {"noche": "#0A0F1D", "zenith": "#007FFF", "horizonte": "#10B981", "logica": "#FFBF00"}
 
 ESQUEMAS = {
@@ -477,6 +487,8 @@ def _fuente_contactos(tam=15):
 def producir_bocetos(man, out):
     from PIL import Image, ImageDraw
     escenas = (man.get("escenas") or [])[:MAX_ESCENAS]
+    for e in escenas:  # nunca nombres de personas en pantalla
+        e["elementos"] = [x for x in (e.get("elementos") or []) if sin_nombres(x.get("texto"))]
     os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
     hechos, miniaturas = [], []
     for e in escenas:
@@ -738,11 +750,13 @@ def producir(plan_id, n, clave, rehacer=False, nuevo_manifiesto=False):
             resumen, indice = producir_higgsfield(man, out, plan_id, n)
         D.escribir(os.path.join(out, "manifiesto.json"), man)
         open(os.path.join(out, "LEEME.md"), "w", encoding="utf-8").write(indice)
-        enlaces = entregar(out, n, etapa, plan_id, resumen, indice)
-        try:
-            avisar(n, etapa, resumen, enlaces)
-        except Exception as e:  # noqa: BLE001
-            log("aviso", str(e)[:120])
+        # 02-12: NADA se entrega ni se avisa sin la verificación de un director principal de diseño: queda en revisión
+        # (TALLER/<plan>/<nn>/<etapa>/material) y se entrega con `--entregar <director>` cuando esté verificado.
+        estado.update({"fase": "en_revision", "fin": ahora(), "segundos": int(time.time() - t0), "resumen": resumen})
+        D.escribir(estado_ruta, estado)
+        log("en revisión", plan_id, n, clave, resumen[:160])
+        return estado
+        enlaces = entregar(out, n, etapa, plan_id, resumen, indice)  # noqa: F821 (solo con --entregar)
         # En la Mac solo quedan los ligeros (la Mac va justa de disco): lo pesado vive en la Maggabox
         for raiz, _, archivos in os.walk(out):
             for a in archivos:
@@ -784,7 +798,33 @@ def pendientes():
     return fuera
 
 
+def entregar_verificado(plan_id, n, clave, director):
+    """Entrega lo que un director principal de diseño verificó (nombre del director y fecha quedan en el estado)."""
+    etapa = D.nombre_etapa(n, clave)
+    base = os.path.join(TALLER, plan_id, "%02d" % n, clave)
+    estado = D.leer(os.path.join(base, "estado.json"), {})
+    if estado.get("fase") != "en_revision":
+        raise RuntimeError("no está en revisión: %s" % estado.get("fase"))
+    out = os.path.join(base, "material")
+    for raiz, _, archivos in os.walk(out):
+        for a in archivos:
+            if a.endswith((".md", ".csv", ".json")) and not sin_nombres(open(os.path.join(raiz, a), encoding="utf-8",
+                                                                             errors="ignore").read()):
+                raise RuntimeError("%s nombra a una persona: no se entrega" % a)
+    indice = open(os.path.join(out, "LEEME.md"), encoding="utf-8").read() if os.path.exists(os.path.join(out, "LEEME.md")) else ""
+    enlaces = entregar(out, n, etapa, plan_id, estado.get("resumen", ""), indice)
+    avisar(n, etapa, estado.get("resumen", ""), enlaces)
+    estado.update({"fase": "entregado", "verificado_por": director, "entregado": ahora(), "enlaces": enlaces})
+    D.escribir(os.path.join(base, "estado.json"), estado)
+    return estado
+
+
 def main(argv):
+    if "--entregar" in argv:
+        i = argv.index("--entregar")
+        e = entregar_verificado(argv[0], int(argv[1]), argv[2], argv[i + 1])
+        print(json.dumps({k: e.get(k) for k in ("fase", "verificado_por", "enlaces")}, ensure_ascii=False))
+        return 0
     if "--pendientes" in argv:
         print(json.dumps(pendientes()))
         return 0

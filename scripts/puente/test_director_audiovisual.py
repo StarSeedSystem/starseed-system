@@ -276,7 +276,8 @@ class Planes1201b(unittest.TestCase):
         with mock.patch.object(D, "resultado", return_value=None):
             p = D.prompt(D.PLAN_PAZ1202, 3, "Una solución para la paz :)", "04 Bocetos Blender", "VAR", "", {})
         self.assertIn("aprobó (01-12 17:52)", p)
-        self.assertIn("guion bpy", p)
+        self.assertIn("PREVISUALIZACIÓN PROFESIONAL", p)
+        self.assertIn("NUNCA nombres", p)
 
     def test_hereda_lo_aprobado_en_prd1201(self):
         def falso(pid, n, etapa, paso):
@@ -302,7 +303,8 @@ class Planes1201b(unittest.TestCase):
     def test_prioridad_por_plan_y_sin_higgsfield_en_04(self):
         t = D.tarea(D.PLAN_PAZ1202, 3, "Paz", "04 Bocetos Blender", "FIN", "", "PAZ1202-03-04-FIN")
         self.assertEqual(t["prioridad"], 99)
-        self.assertIn("Sin Higgsfield", t["prompt"])
+        self.assertIn("INTENCIÓN", t["prompt"])
+        self.assertIn("solo en esa voz", t["prompt"])
         self.assertLessEqual(len(t["prompt"]), D.LIMITE_PROMPT + 200)
 
 

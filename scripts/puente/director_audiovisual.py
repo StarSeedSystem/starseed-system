@@ -171,8 +171,9 @@ PLAN_PAZ1201 = {
                 "cinematográfica: estética atractiva, llamativa y equilibrada, escenas para todos los formatos de redes, con un "
                 "propósito fundamentado para su difusión empática y un crecimiento consciente y natural: mostrar a cada "
                 "comunidad, grupo o persona la utilidad de StarSeed para crecer en abundancia y prosperidad colectiva desde la "
-                "democracia directa, la educación libre y la cultura interconectada. Corrección obligatoria del Acto V: la "
-                "síntesis de Aurora debe decir «Maggasukha». La identidad gráfica audiovisual se construye en paralelo (#14)."),
+                "democracia directa, la educación libre y la cultura interconectada. Corrección obligatoria del Acto V: en la "
+                "VOZ de la síntesis de Aurora se dice «Maggasukha» (solo en esa voz: ningún nombre de persona aparece "
+                "escrito en pantalla, en rótulos ni en bocetos). La identidad gráfica audiovisual se construye en paralelo (#14)."),
     "entregables": {
         "00": ("FICHA Y PLAN DE PRODUCCIÓN v3. Integra, una por una, las recomendaciones aprobadas de PRD1201 y di dónde queda "
                "cada una. Misión y objetivo de cada etapa 00–09 con su criterio de aceptación medible; mapa de piezas (película "
@@ -272,6 +273,17 @@ PLAN_IDA1201 = {
 PLAN_PAZ1202["enfoque"] = PLAN_PAZ1201["enfoque"] + (" AHORA (01-12 19:48) toca lo SIGUIENTE, no repetir lo aprobado: "
                                                       "se parte de las versiones de 00–03 aprobadas en PRD1201.")
 PLAN_PAZ1202["entregables"] = {k: v for k, v in PLAN_PAZ1201["entregables"].items() if k in ("05", "06", "04")}
+PLAN_PAZ1202["entregables"]["04"] = (
+    "BOCETOS v2 · PREVISUALIZACIÓN PROFESIONAL (la v1 se retiró el 02-12: formas sueltas sin sentido ni estética). Un boceto "
+    "sirve si quien lo ve entiende la toma final. Por cada plano del storyboard aprobado (02) y su escena (03): (1) INTENCIÓN: "
+    "qué cuenta y qué debe sentir el público, en una frase; (2) COMPOSICIÓN por capas (primer plano, medio, fondo) con la "
+    "regla de tercios o la proporción áurea y el punto de interés; (3) ENTORNO REAL: el HDRI concreto de Poly Haven y por qué; "
+    "(4) OBJETOS REALES: modelos concretos de Poly Haven o pantallas reales del OS, con su escala y posición, nunca figuras "
+    "abstractas sueltas; (5) PERSONAS como siluetas o maniquíes, sin rostros reales; (6) cámara, lente y movimiento con su "
+    "motivo; (7) luz de la fase (Kelvin) y paleta en tokens; (8) TEXTO EN PANTALLA solo el del guion aprobado y NUNCA nombres "
+    "de personas (tampoco «Maggasukha»); (9) CRITERIOS DE ACEPTACIÓN visuales que un director pueda comprobar mirando el "
+    "fotograma. Sin código: datos que un artista o el motor puedan producir. Nada se sube a las carpetas sin la verificación "
+    "de un director principal de diseño.")
 PLAN_PAZ1202["entregables"]["07"] = (
     "PREPARACIÓN DE 07 HIGGSFIELD (NO se genera nada ni se gasta un crédito: lo aprueba Maggasukha): (1) qué tomas de la "
     "película, de la versión de 5 min y de las cápsulas necesitan de verdad generación con IA y por qué no bastan Blender, "
@@ -1273,15 +1285,22 @@ def trabajo_codex(ruta, trabajo):
 
 # ─────────────────── TPR1201 · el taller de producción convierte cada etapa cerrada en material real ───────────────────
 TALLER_MAX = 2
-NOTA_TALLER = ("DESPUÉS DE TI, EL TALLER DE PRODUCCIÓN DE METAGENESIS convierte este entregable en archivos reales (Blender 5.2 "
-               "sin pantalla, Chrome para tarjetas y rótulos de marca, Poly Haven y Wikimedia Commons, ffmpeg) en la carpeta "
-               "del paso en Drive y en la Maggabox: escribe datos EXACTOS y producibles (slugs de Poly Haven, citas literales "
-               "con su URL, por escena: cámara, lente, luz en Kelvin, elementos, materiales y animación; por toma de Higgsfield: "
-               "modelo, prompt en inglés, entradas y créditos).")
+#: 02-12: el taller ya NO se lanza solo. Lo pide la dirección de diseño, y lo que produce queda en revisión hasta que un
+#: director principal lo verifica (Maggasukha: «solo lo verificado por los mejores directores principales de diseño puede
+#: subirse a los folders»).
+TALLER_AUTOMATICO = False
+NOTA_TALLER = ("DESPUÉS DE TI, el taller de producción de MetaGenesis puede convertir este entregable en archivos (Blender, "
+               "Chrome para tarjetas y rótulos de marca, Poly Haven, Wikimedia Commons, ffmpeg), pero NADA entra en las "
+               "carpetas del proyecto sin la verificación de un director principal de diseño: escribe datos exactos, con "
+               "propósito y sentido audiovisual (slugs reales de Poly Haven, citas literales con su URL, intención y "
+               "composición de cada plano; por toma de Higgsfield: modelo, prompt en inglés, entradas y créditos), nunca "
+               "nombres de personas en pantalla.")
 
 
 def lanzar_taller(st):
     """Lanza (en su propia sesión) el taller para las etapas cerradas sin material, como mucho TALLER_MAX a la vez."""
+    if not TALLER_AUTOMATICO:
+        return
     import taller_produccion as TP
     vivos = 0
     for raiz, _, archivos in os.walk(TP.TALLER):
