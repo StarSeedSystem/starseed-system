@@ -78,6 +78,19 @@ function textoContienePalabra(texto: string | null, palabra: string): boolean {
     for (let i = 0; i + partes.length <= tokens.length; i++) {
         if (partes.every((p, j) => tokens[i + j] === p)) return true;
     }
+    if (partes.length === 1) {
+        const textoLower = texto.toLowerCase();
+        const palabraLower = partes[0];
+        const idx = textoLower.indexOf(palabraLower);
+        if (idx !== -1) {
+            const charAntes = idx > 0 ? textoLower.charAt(idx - 1) : '';
+            const charDepues = idx + palabraLower.length < textoLower.length
+                ? textoLower.charAt(idx + palabraLower.length)
+                : '';
+            const esLimite = (c: string) => !c || !/[a-z0-9]/i.test(c);
+            if (esLimite(charAntes) && esLimite(charDepues)) return true;
+        }
+    }
     return false;
 }
 
