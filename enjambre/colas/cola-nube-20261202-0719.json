@@ -1,0 +1,166 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "GEN1201W",
+   "ola": "direccion-1201y",
+   "prioridad": 99,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Que la build de Genesis en el A1 tenga memoria: pausar los servicios propios pesados del A1 durante la build y reanudarlos al acabar",
+   "archivos": [
+    "scripts/puente/compilar_en_a1.py",
+    "scripts/puente/test_compilar_en_a1.py"
+   ],
+   "depende": [],
+   "prompt": "Medido el 01-12 a las 21:17: la build urgente de Genesis en el A1 (pedida con scripts/puente/reconstruir_urgente.py para llevar a la app nativa el arreglo de CORS de src/middleware.ts, commit 8b5e0239c6) murió: «el guion del A1 murió sin dejar rc: heap=4096 MB (MemAvailable 938 MB)» y «espero memoria: 1016 MB disponibles, hacen falta 5120». El A1 tiene 12 GB pero sus servicios propios (Ollama, ComfyUI, stirling-pdf, Laya, BitNet, nodo guardián) se los comen. Sin build, la app nativa de la Mac sigue diciendo «La Mac está apagada o sin túnel».\nQUÉ HACER en compilar_en_a1.py: antes de compilar, si MemAvailable < lo necesario, pausar en el A1 los servicios PROPIOS de StarSeed más pesados y prescindibles un rato (ComfyUI, stirling-pdf, modelos cargados de Ollama con `ollama stop`), nunca el nodo guardián ni lo que sostiene la malla; anotar cuáles se pausaron y REANUDARLOS siempre al acabar (también si la build falla o se corta: trap en el guion del A1 y comprobación en la siguiente pasada). Registrar en el canal principal qué se pausó y cuánto. Después relanzar: `python3 scripts/puente/reconstruir_urgente.py \"CORS de /api/mando para la app nativa\"` (nunca compila en la Mac) y verificar con `curl -X OPTIONS -H 'Origin: http://127.0.0.1:47610' -H 'Access-Control-Request-Method: GET' http://127.0.0.1:9002/api/mando/latido` que vuelve Access-Control-Allow-Origin.\nNunca `next build` en la Mac. Las pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles de ssh y tempfile)."
+  },
+  {
+   "ola": "supabase-ahorro-1126",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "id": "NUB1126A-d3",
+   "titulo": "Supabase deja de gastarse en bucles: señales públicas con error 400 repetido, getUser en cada petición del servidor y broadcast por REST (parte 3 de 3)",
+   "archivos": [
+    "src/app/api/movimiento/salud/route.ts",
+    "src/lib/supabase"
+   ],
+   "depende": [],
+   "prompt": "El 26-11 a las 17:00 CST saltó el freno diario de Supabase (25.310 peticiones de 25.000; las lecturas de la nube paradas hasta las 00:00 UTC). El tráfico en bytes va bien (22 MB hoy, 586 MB de 5 GB en el ciclo): el problema son peticiones repetidas que no sirven. Medido por `scripts/puente/vigia_consumo.py` (~/.starseed/consumo.json): (1) `/rest/v1/os_senales_publicas` 4.143 hoy y casi todas con **400** (desde la Maggabox, Linux, 159/h, y desde la Mac, 78/h): la consulta está mal formada y se reintenta sin parar; arreglar la consulta (`src/lib/senales/espectro/leer-senales.ts` / `publicar.ts`) y que un 4xx no se reintente en bucle (espera creciente y tope). (2) `/auth/v1/user` 3.689 desde `node` (260/h): las rutas del servidor llaman a `auth.getUser` en cada petición; validar el JWT localmente o guardar el usuario unos minutos. (3) `/realtime/v1/api/broadcast` 6.124 desde el navegador de la Mac (484/h; ya hubo un bucle de 910/h): enviar por el canal de websocket ya abierto, agrupar y limitar la frecuencia, y no mandar si nada cambió. (4) 243 consultas pesadas por hora (`limit ≥ 500` sin `id=gt`): paginar por cursor. (5) `relevo_eventos` (2.113) y `os_mesh_relay` (1.373): sondeos a un ritmo razonable o por realtime. Meta medible: bajar de ~1.500 a menos de 500 peticiones por hora con el mismo uso, sin perder funciones (todo sigue funcionando sin conexión y se sincroniza al volver). Pruebas de cada arreglo y una línea en el informe con la medición antes y después.\n\n## PARTE 3 DE 3 (la dirección dividió NUB1126A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/app/api/movimiento/salud/route.ts, src/lib/supabase. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NUB1126A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "NUB1126A-d2"
+   ]
+  },
+  {
+   "ola": "supabase-ahorro-1126",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "id": "NUB1126A-d1",
+   "titulo": "Supabase deja de gastarse en bucles: señales públicas con error 400 repetido, getUser en cada petición del servidor y broadcast por REST (parte 1 de 3)",
+   "archivos": [
+    "src/lib/senales/espectro/leer-senales.ts",
+    "src/lib/senales/espectro/publicar.ts",
+    "src/lib/sync/realtime-sync.ts"
+   ],
+   "depende": [],
+   "prompt": "El 26-11 a las 17:00 CST saltó el freno diario de Supabase (25.310 peticiones de 25.000; las lecturas de la nube paradas hasta las 00:00 UTC). El tráfico en bytes va bien (22 MB hoy, 586 MB de 5 GB en el ciclo): el problema son peticiones repetidas que no sirven. Medido por `scripts/puente/vigia_consumo.py` (~/.starseed/consumo.json): (1) `/rest/v1/os_senales_publicas` 4.143 hoy y casi todas con **400** (desde la Maggabox, Linux, 159/h, y desde la Mac, 78/h): la consulta está mal formada y se reintenta sin parar; arreglar la consulta (`src/lib/senales/espectro/leer-senales.ts` / `publicar.ts`) y que un 4xx no se reintente en bucle (espera creciente y tope). (2) `/auth/v1/user` 3.689 desde `node` (260/h): las rutas del servidor llaman a `auth.getUser` en cada petición; validar el JWT localmente o guardar el usuario unos minutos. (3) `/realtime/v1/api/broadcast` 6.124 desde el navegador de la Mac (484/h; ya hubo un bucle de 910/h): enviar por el canal de websocket ya abierto, agrupar y limitar la frecuencia, y no mandar si nada cambió. (4) 243 consultas pesadas por hora (`limit ≥ 500` sin `id=gt`): paginar por cursor. (5) `relevo_eventos` (2.113) y `os_mesh_relay` (1.373): sondeos a un ritmo razonable o por realtime. Meta medible: bajar de ~1.500 a menos de 500 peticiones por hora con el mismo uso, sin perder funciones (todo sigue funcionando sin conexión y se sincroniza al volver). Pruebas de cada arreglo y una línea en el informe con la medición antes y después.\n\n## PARTE 1 DE 3 (la dirección dividió NUB1126A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/senales/espectro/leer-senales.ts, src/lib/senales/espectro/publicar.ts, src/lib/sync/realtime-sync.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NUB1126A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "id": "PRU1128Bb",
+   "ola": "direccion-1128",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Conductor de pruebas: recoger de las 4 neuronas (SSH y espejo), sin dato no es fallo, batería 1128 y pasos sin manos",
+   "archivos": [
+    "scripts/puente/pruebas_malla.py",
+    "scripts/puente/test_pruebas_malla.py",
+    "starseed_memory_root/pruebas/bateria-1128.json"
+   ],
+   "depende": [],
+   "prompt": "PRU1128B · HALLAZGOS DE LA DIRECCIÓN al empezar la ronda con la 0.5.1-prueba.70 (28-11, prueba B4-MT-A1, evidencias en `starseed_memory_root/pruebas/evidencias/B4-MT-A1-20261129-010923/`):\n(1) `pruebas_malla.py recoger` dejó `maggabox: sin-acceso` aunque el SSH documentado funciona desde esta Mac en ese mismo minuto (`ssh -i ~/.ssh/starseed_nodo1 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=8 -o UserKnownHostsFile=$HOME/.ssh/known_hosts_starseed_nodo maggasukha@starseed-nodo-1.local`, registro en `~/.local/share/app.starseed.os/enlaces.log`). Encuentra por qué (opciones de ssh, nombre de host, ruta del registro, ventana de tiempo) y arréglalo.\n(2) `tableta: sin-acceso` (no hay adb emparejado), pero el registro de la Mac YA trae las líneas espejo de la tableta (BAP1127D): llegan dentro de `enlaces.log` con el prefijo `web (Maggaboard) <hora> …`. `recoger` debe usar ese espejo como fuente de cualquier neurona que no tenga acceso directo (tableta, teléfono) separando las líneas por el nombre entre paréntesis, y decir en `resumen.json` la fuente real de cada aparato.\n(3) `evaluar` pintó `tableta: ❌ debe=0/2` con CERO líneas recogidas. Sin dato no es fallo: un aparato sin líneas debe salir como «sin dato» y el resultado global como «sin dato» o «parcial», nunca «fallo», y debe decir qué faltó para poder medir.\n(4) La batería (`starseed_memory_root/pruebas/bateria-1118.json`) solo conoce mac, tableta y maggabox. Hoy la cuenta tiene CUATRO neuronas de prueba: MaggaBook (macOS), Maggabox (Linux), Maggaboard (tableta Android) y Maggaphone (teléfono Android). Crea `bateria-1128.json` válida (hoy ese archivo es un resto con forma de tarea, sin pruebas) con los cuatro aparatos y todos los pares y direcciones, y haz que el conductor la use por defecto.\n(5) Los pasos de la batería son manuales («Mantén la sesión…», «Envía un archivo…»). La regla de Maggasukha (26-11) es que las pruebas las hace MetaGenesis sola y él solo hace lo que la IA no puede. Para cada prueba marca qué pasos puede lanzar la dirección sin manos (orden `prueba-control` de PRU1128A, mensaje de malla de prueba, envío de un archivo de `~/.starseed/pruebas-malla/`, llamada del banco) y cuáles exigen a la persona (encender «Control entre mis neuronas», aceptar a un controlador, apagar una antena). `empezar` debe publicar SOLO los pasos de la persona y lanzar el resto.\n(6) `empezar` + `recoger` + `evaluar` + `cerrar` en un solo subcomando `correr <id>` con la espera incluida, y `informe` con una tabla por par y antena.\nPRUEBAS: pytest de cada punto (el de SSH con un ejecutor simulado; el del espejo con un registro real recortado de la carpeta de evidencias citada, sin datos personales). No inventes resultados: lo que no se pueda medir se dice. No toques el código de la app salvo que sea imprescindible para un paso sin manos, y en ese caso dilo en el informe.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46223848352`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: Auto-merging scripts/puente/pruebas_malla.py\nCONFLICT (content): Merge conflict in scripts/puente/pruebas_malla.py\nerror: could not apply 4d43bb41d... salvavidas · PRU1128B: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46223848352:refs/remotes/origin/nube/46223848352\"` y `git cherry-pick --no-commit 4d43bb41dd08 0318ad890a79`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: .gitignore, scripts/puente/pruebas_malla.py, scripts/puente/test_pruebas_malla.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46223848352"
+  },
+  {
+   "ola": "direccion-1201",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "id": "MAL1201A-d1",
+   "titulo": "Autoenrutamiento directo primero: el control remoto usa a la vez todas las antenas directas entre neuronas cercanas y el router solo como un (parte 1 de 2)",
+   "archivos": [
+    "src/lib/malla/eleccion-enlace.ts",
+    "src/lib/malla/matriz-enlaces.ts",
+    "src/lib/malla/canal-multitrayecto.ts"
+   ],
+   "depende": [],
+   "prompt": "MAL1201A · PRINCIPIO DE MAGGASUKHA (30-11, palabras suyas resumidas): «la función principal de las capas de conciencia y señales de la malla es el vínculo directo entre los aparatos sin necesidad del router; el router es un nodo más, y la neurona de cada aparato también es un nodo. El autoenrutamiento debe analizar a la vez todas las posibilidades de vínculo directo por cada antena para elegir lo mejor para transmitir y fraccionar la información (internet público de StarSeed, archivos, llamadas, apps y programas compartidos en servidores de nodos), cada antena en su mejor función, lo más directo y eficiente posible; por ejemplo, en el control remoto con neuronas cercanas debe ir directo P2P y no por el router ni por otra capa de internet de StarSeed; multiseñal, simultánea y fraccionada, con el mejor cifrado, como una malla viva». Ver también memoria del proyecto: malla-cristalina (fraccionar envíos por varias antenas con cada fragmento cifrado, relevos por neuronas intermedias). EVIDENCIA (ronda de control .86, 30-11, 12 de 12 bien): en TODAS las sesiones vídeo, entrada y órdenes fueron por el router («control-multicapa … Wi‑Fi router (nativo:IP) llevan video, entrada, ordenes»; «control-medio elegido=auto ordenes=directo:red-local»); Bluetooth solo telemetría; wifi-direct, wifi-aware y ble-l2cap no llevaron nada, aunque matriz-enlaces.ts ya ordena los carriles de más directo a menos (awdl, wifi-aware, wifi-direct, ble-l2cap, ble-gatt, lan-tcp con el router al final). TAREA: 1) Diagnostica por qué el control no usa ese orden: qué carriles anuncia de verdad cada una de las 4 neuronas en su saludo (Mac macOS, Maggabox Linux, tableta y teléfono Android) y dónde decide el control su medio sin pasar por la matriz; déjalo escrito con archivo y línea. 2) Un solo elector de caminos para el control (y reutilizable por archivos, llamadas, internet compartido y apps en nodos): mide a la vez todos los carriles disponibles de la pareja (latencia, caudal, pérdidas) y asigna cada función a su mejor carril — entrada y órdenes al de menor latencia, vídeo al de más caudal, fragmentado por varios carriles a la vez cuando uno no basta (canal-multitrayecto.ts ya existe) —, con preferencia por lo directo cuando los aparatos están cerca y el router solo cuando gana claramente o no hay otro; reevalúa en marcha y cambia sin cortar la sesión. Cada fragmento va cifrado de extremo a extremo (usa canal-sellado / sesion-cifrada existentes). 3) Registro honesto: cada sesión deja qué carriles había, cuáles se midieron, por qué ganó cada uno y por dónde viajó cada función. 4) Contrato nuevo architecture/autoenrutamiento-directo-primero.md con el principio en palabras de Maggasukha, el algoritmo, las métricas y cómo se extiende a archivos, llamadas, internet compartido y apps en nodos (las siguientes tareas). 5) Pruebas vitest con transportes simulados: con carril directo más rápido gana el directo; con router mucho mejor gana el router y lo dice; un carril que cae no corta la sesión; fragmentado por dos carriles reensambla bien. No enciendas antenas ni puntos de acceso ni aceptes permisos por la persona; si el sistema pide un permiso para wifi directo, la app lo pide a la persona con una frase llana. Las pruebas no tocan GitHub ni usan credenciales. No ejecutes cargo ni tsc de todo el proyecto en la Mac.\n\n## PARTE 1 DE 2 (la dirección dividió MAL1201A: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/malla/eleccion-enlace.ts, src/lib/malla/matriz-enlaces.ts, src/lib/malla/canal-multitrayecto.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MAL1201A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "CTL1201V"
+   ]
+  },
+  {
+   "id": "ESC1130F",
+   "ola": "direccion-1130",
+   "prioridad": 80,
+   "capacidad": "alta",
+   "titulo": "Escritorio: tipos nuevos de elemento — ventana de cualquier cosa (control remoto, app abierta), ajustes rápidos y opciones inteligentes",
+   "archivos": [
+    "src/components/desktop/"
+   ],
+   "depende": [],
+   "prompt": "ESC1130F · VA DESPUÉS DE ESC1130E (mismo código). PETICIÓN DE MAGGASUKHA (30-11): además de Apps, Widgets, Archivos, Navegador y Carpeta, el escritorio debe poder alojar: ventanas de lo que sea (la ventana de control remoto de otra neurona, cualquier app abierta de forma dinámica en cualquier formato), ajustes rápidos (los del centro de control) y opciones inteligentes (sugerencias de Astraura según lo que se está haciendo). Cada una con los formatos de interfaz universales del sistema de diseño (icono, tarjeta, ventana, panel), editable como el resto. TAREA: añade esos tipos al menú de agregar y al modelo guardado, reutilizando los componentes que ya existen (ventana de control remoto, centro de control, Astraura) en vez de hacer copias; migración de lo guardado; pruebas vitest por tipo; capturas en escritorio y 390 px.",
+   "dependencias_ya_en_main": [
+    "ESC1130E"
+   ]
+  },
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 78,
+   "capacidad": "alta",
+   "revisor": {
+    "origen": "ALC1125B-d2s",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial",
+   "id": "ALC1125B-d2s-d2",
+   "titulo": "Almacenes: detección nativa de medios en macOS, Linux, Windows y Android (comando almacenes_listar) (parte 2 de 3) · lo que faltó: native/sr (parte 2 de 2)",
+   "archivos": [
+    "native/src-tauri/capabilities/default.json"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de ALC1125B-d2, que ya está integrada (sha 12c2d612dbda). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: native/src-tauri/build.rs, native/src-tauri/capabilities/default.json.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Almacenes: detección nativa de medios en macOS, Linux, Windows y Android (comando almacenes_listar) (parte 2 de 3)\n\n--- encargo original, como contexto ---\nContrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). Comando Tauri almacenes_listar: volúmenes con etiqueta, UUID, serie, sistema de archivos, extraíble, total, libre, punto de montaje y si es el disco del sistema (Linux: /proc/mounts + /sys/block + lsblk -J si está; macOS: diskutil info -plist; Windows: Get-Volume/Get-Disk; Android: StorageManager por el puente que ya exista o lista vacía con motivo). La lógica de interpretación va en almacenes_logica.rs como funciones puras con pruebas. Regístralo en COMANDOS_APP (build.rs), en la capability y en el inventario de permisos. Cliente TS con prueba.\n\n## PARTE 2 DE 3 (la dirección dividió ALC1125B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: native/src-tauri/build.rs, native/src-tauri/capabilities/default.json, architecture/permisos-y-control-del-dispositivo.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 2 DE 2 (la dirección dividió ALC1125B-d2s: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: native/src-tauri/capabilities/default.json. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main."
+  },
+  {
+   "ola": "nombre-maggasukha-1125",
+   "prioridad": 74,
+   "id": "NOM1125A-d2",
+   "titulo": "Maggasukha en vez de «Alex» en la interfaz de Genesis, MetaGenesis y Astraura (parte 2 de 5)",
+   "archivos": [
+    "src/components/mando/medios-computo.tsx",
+    "src/components/seleccion/selector-color-seleccion.tsx",
+    "src/lib/metageminis/consulta.ts"
+   ],
+   "depende": [],
+   "prompt": "Petición de Maggasukha (25-11, la ha repetido muchas veces): su nombre es Maggasukha y debe usarse en vez de «Alex» en todos los medios y canales de MetaGenesis. Regla permanente en metagenesis.md (DIR1125AH). Cambia «Alex» por «Maggasukha» SOLO en textos que lee una persona o un modelo (mensajes, avisos, etiquetas, botones, títulos, prompts, motivos). NO cambies: identificadores (rol \"alex\", claves como requiere_alex o reservar_alex, rutas /Users/alex, nombres de archivo como acciones-de-alex.py), comentarios ni docstrings históricos, ni el nombre completo de autor en créditos de paquetes. Si un texto se compara o se busca con una expresión en otro sitio (p. ej. «la decide Alex», «aviso: decide Alex», «es de Alex», «Acciones de Alex»), cambia el que lo produce y los que lo leen a la vez, y haz que los lectores acepten también el texto viejo (hay datos guardados con él). Actualiza las pruebas que comprueban esos textos (sin debilitarlas). Toca solo los archivos listados; si un lector está fuera de la lista, deja el texto viejo en ese caso y dilo en la nota. En la interfaz: etiquetas como «Requiere Alex», «Necesitan a Alex», «Alex (tú)», «Lo envía Alex», «Mac de Alex», «la decide Alex», el remitente por defecto «Alex · StarSeed OS» y las citas de las pistas (hint='Alex: \"…\"'). Si un valor como «aviso: decide Alex» lo produce un script de scripts/puente, acepta los dos textos al comparar. Pruebas con vitest de lo que cambie.\n\n## PARTE 2 DE 5 (la dirección dividió NOM1125A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/mando/medios-computo.tsx, src/components/seleccion/selector-color-seleccion.tsx, src/lib/metageminis/consulta.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NOM1125A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "NOM1125A-d1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "GEN1201W",
+   "NUB1126A-d3",
+   "NUB1126A-d1",
+   "PRU1128Bb",
+   "MAL1201A-d1",
+   "ESC1130F",
+   "ALC1125B-d2s-d2",
+   "NOM1125A-d2"
+  ]
+ }
+}
