@@ -1109,34 +1109,37 @@ let colaBroadcast: Array<{ event: string; payload: unknown }> = [];
 let cambiosPendientes: BroadcastPayload | null = null;
 let temporizadorBroadcast: ReturnType<typeof setTimeout> | null = null;
 
-/** Envía solo por el websocket ya unido; si aún no lo está, lo guarda y sale al unirse. */
-function emitirPorSocket(channel: RealtimeChannel, event: string, payload: unknown): void {
-    if (channel.state === "joined") {
-        void channel.send({ type: "broadcast", event, payload }).catch(() => { /* best-effort */ });
-        return;
+/** Envía por el websocket ya unido; si no lo está, se une y luego envía. */
+async function emitirPorSocket(channel: RealtimeChannel, event: string, payload: unknown): Promise<void> {
+    if (channel.state !== "joined") {
+        await channel.join();
     }
-    colaBroadcast = encolarAcotado(colaBroadcast, { event, payload });
-}
+    void channel.send({ type: "broadcast", event, payload }).catch(() => { /* best-effort */ });
+  }
 
-function vaciarColaBroadcast(channel: RealtimeChannel): void {
+async function vaciarColaBroadcast(channel: RealtimeChannel): Promise<void> {
     const pendientes = colaBroadcast;
     colaBroadcast = [];
-    for (const e of pendientes) emitirPorSocket(channel, e.event, e.payload);
-}
+    for (const e of pendientes) {
+        await emitirPorSocket(channel, e.event, e.payload);
+    }
+  }
 
 /** Agrupa los parches de ajustes de {@link BROADCAST_AGRUPA_MS}: un solo mensaje por ventana. */
 function programarBroadcastCambios(userId: string, payload: BroadcastPayload): void {
     cambiosPendientes = fusionarPayloadsBroadcast(cambiosPendientes, payload);
     if (temporizadorBroadcast) return;
-    temporizadorBroadcast = setTimeout(() => {
+    temporizadorBroadcast = setTimeout(async () => {
         temporizadorBroadcast = null;
         const p = cambiosPendientes;
         cambiosPendientes = null;
         if (!p) return;
         const channel = getOrCreateBroadcastChannel(userId);
-        if (channel) emitirPorSocket(channel, "changes", p);
+        if (channel) {
+            await emitirPorSocket(channel, "changes", p);
+        }
     }, BROADCAST_AGRUPA_MS);
-}
+  }
 
 function getOrCreateBroadcastChannel(userId: string): RealtimeChannel | null {
     if (broadcastChannel && broadcastUserId === userId) return broadcastChannel;
@@ -1159,7 +1162,7 @@ function getOrCreateBroadcastChannel(userId: string): RealtimeChannel | null {
             ensureAccountEventWiring(broadcastChannel, event);
         }
         const canal = broadcastChannel;
-        canal.subscribe((estado) => { if (estado === "SUBSCRIBED") vaciarColaBroadcast(canal); });
+        canal.subscribe((estado) => { if (estado === "SUBSCRIBED") { void vaciarColaBroadcast(canal); } });
         return canal;
     } catch {
         return null;
@@ -1224,12 +1227,14 @@ export async function sendAccountBroadcast(event: string, payload: unknown): Pro
         const userId = await getUserId();
         if (!userId) return;
         const channel = getOrCreateBroadcastChannel(userId);
-        if (channel) ensureAccountEventWiring(channel, event);
-        if (channel) emitirPorSocket(channel, event, payload);
+        if (channel) {
+            ensureAccountEventWiring(channel, event);
+            await emitirPorSocket(channel, event, payload);
+        }
     } catch {
         /* best-effort */
     }
-}
+  }
 
 // ── Suscripción postgres_changes sobre la propia fila de user_settings ──────
 let postgresChannel: RealtimeChannel | null = null;
