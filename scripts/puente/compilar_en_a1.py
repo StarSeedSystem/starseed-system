@@ -30,6 +30,15 @@ Lo que hace (el mismo camino que la Mac, pero compilando fuera):
    la build deja en el A1 la marca `.envio-a1` («t_envio huella», solo si `next build`
    salió bien), y la siguiente pasada TRAE ese build sin recompilar si es más nuevo
    que el de la Mac (`build_previo`), aunque el nodo del A1 no lata.
+9. MEMORIA · (GEN1201W, 02-12, medido el 01-12 a las 21:17) La build del A1 murió con
+   «heap=4096 MB (MemAvailable 938 MB)» y «espero memoria: 1016 MB disponibles, hacen
+   falta 5120»: el A1 tiene 12 GB pero sus servicios propios (Ollama, ComfyUI,
+   stirling-pdf, Laya…) se los comen. Ahora el guion PAUSA antes de compilar los
+   servicios PROPIOS prescindibles (`SERVICIOS_PAUSABLES` + modelos cargados de
+   Ollama con `ollama stop`; NUNCA el nodo guardián ni lo que sostiene la malla),
+   anota cuáles en `~/.starseed/servicios-pausados.txt` y los REANUDA SIEMPRE al
+   acabar — también si la build falla o se corta: trap EXIT en el guion del A1, y
+   la siguiente pasada reanuda de nuevo lo que quedara anotado.
 """
 from __future__ import annotations
 
@@ -229,16 +238,59 @@ def motivo_fallo(texto):
     return None
 
 
+#: (GEN1201W-d1) Servicios PROPIOS de StarSeed en el A1 que se pueden pausar un rato para que
+#: la build quepa: los más pesados y prescindibles. NUNCA el nodo guardián ni lo que sostiene
+#: la malla (relevo, genesis, nodo). Los nombres son de unidad systemd del A1.
+SERVICIOS_PAUSABLES = ("starseed-comfyui.service", "stirling-pdf.service")
+
+
+def pausas_servicios_a1(ruta=HOME_A1 + "/.starseed/servicios-pausados.txt"):
+    """PURA: trozo de `sh` que deja anotados los servicios propios que pausa (y los detiene):
+    los de `SERVICIOS_PAUSABLES` (systemd) y los modelos cargados de Ollama (`ollama stop`).
+    Sin `command -v`, todo con `|| true`: nunca revienta. Sin comillas simples: viaja en
+    `sh -c '…'` (o dentro del guion del A1). Guarda lo pausado en `ruta` para reanudarlo."""
+    q = shlex.quote
+    lista = q(ruta)
+    modelos = ('if command -v ollama >/dev/null 2>&1; then '
+               'for m in $(ollama ps 2>/dev/null | tail -n +2 | awk \'{print $1}\'); do '
+               'echo "pausado: modelo ollama $m"; ollama stop "$m" 2>/dev/null || true; done; fi; ')
+    unidades = "".join(
+        'if systemctl is-active --quiet %s 2>/dev/null; then '
+        'echo "pausado: servicio %s"; systemctl stop %s 2>/dev/null || true; '
+        'echo %s >> %s; fi; ' % (s, s, s, q(s), lista)
+        for s in SERVICIOS_PAUSABLES)
+    return ('mkdir -p "$(dirname %s)" && : > %s; %s%s'
+            % (lista, lista, modelos, unidades))
+
+
+def reanudar_servicios_a1(ruta=HOME_A1 + "/.starseed/servicios-pausados.txt"):
+    """PURA: trozo de `sh` que reanuda lo anotado en `ruta` (servicios systemd) y la borra.
+    Los modelos de Ollama se recargan solos al pedirlos: no hace falta nada. Nunca falla."""
+    lista = shlex.quote(ruta)
+    return ('if [ -f %s ]; then while read -r s; do systemctl start "$s" 2>/dev/null || true; '
+            'done < %s; rm -f %s; fi; echo "servicios del A1 reanudados"' % (lista, lista, lista))
+
+
 def guion_compilar(raiz=RAIZ_A1, dist=DIST_BUILD, heap=None, marca=None):
     """PURA: la build como la Mac: dist aparte, nice 10 y STARSEED_BUILD_LIGERO=1 (30-10: OOM).
     (REC1113A) `heap=None`: montón a la medida del A1 (`frag_heap`); un número lo fija.
     (SUP0111A) Con `marca`, al acabar BIEN deja `dist/.envio-a1`: la próxima pasada puede traerlo sin recompilar."""
     previo, techo = (frag_heap(), "$h") if heap is None else ("", "%d" % int(heap))
-    guion = ("%scd %s && rm -rf %s && STARSEED_BUILD_LIGERO=1 STARSEED_DIST=%s "
-             "NODE_OPTIONS=--max-old-space-size=%s nice -n 10 npx next build"
-             % (previo, shlex.quote(raiz), shlex.quote(dist), shlex.quote(dist), techo))
+    pausa = pausas_servicios_a1()
+    reanudar = reanudar_servicios_a1()
+    compilacion = ("%scd %s && rm -rf %s && STARSEED_BUILD_LIGERO=1 STARSEED_DIST=%s "
+                   "NODE_OPTIONS=--max-old-space-size=%s nice -n 10 npx next build"
+                   % (previo, shlex.quote(raiz), shlex.quote(dist), shlex.quote(dist), techo))
     if marca and re.fullmatch(r"\d+ [0-9a-f]{16,64}", str(marca)):
-        guion += " && echo %s > %s/%s" % (marca, shlex.quote(dist), MARCA_A1)
+        compilacion += " && echo %s > %s/%s" % (marca, shlex.quote(dist), MARCA_A1)
+    
+    # Asegurar con trap que los servicios se reanudan siempre al acabar (sea éxito o error/corte)
+    guion = (
+        "trap '%s' EXIT; "
+        "%s; "
+        "echo '=== Iniciando compilación de Genesis en el A1 ==='; "
+        "%s"
+    ) % (reanudar, pausa, compilacion)
     return guion
 
 

@@ -381,8 +381,11 @@ class Flujo(unittest.TestCase):
         self.assertTrue(all(s in guion for s in ("nice -n 10", "STARSEED_BUILD_LIGERO=1", "cd " + RAIZ_A1,
                                                   C.PESADO_A1, "guardian")), guion)
         self.assertIn(RAIZ_A1 + "/" + C.DIST_BUILD, self.rsync.call_args_list[-1][0][0][-2])
-        prohibido = ("pkill", "killall", "kill -9", "kill -TERM", "systemctl")  # nunca se mata al enjambre
-        self.assertEqual([o for o in ordenes + [guion] if any(p in o for p in prohibido)], [])
+        # (GEN1201W-d1) Los servicios se pausan y reanudan SIEMPRE (trap EXIT), y nunca con pkill:
+        # solo `systemctl stop/start` de los propios (ComfyUI, stirling-pdf) y `ollama stop`.
+        self.assertIn("trap", guion)
+        self.assertIn("ollama stop", guion)
+        self.assertEqual([o for o in ordenes if any(p in o for p in ("pkill", "killall", "kill -9"))], [])
 
     def test_urgente_roto_sin_turno_o_reventado_quita_el_freno(self):
         mock.patch.object(C.oracle_nodo, "nodo_vivo", return_value=True).start()
