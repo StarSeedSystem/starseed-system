@@ -1,0 +1,127 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "MAT1201B",
+   "ola": "MAT1201",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "titulo": "Bocetos de Blender reales y seguros desde «04 Bocetos Blender» (#3) y «04 Style frames» (#14), entregados en Drive y la Maggabox",
+   "archivos": [
+    "scripts/puente/bocetos_storyboard.py",
+    "scripts/puente/test_bocetos_storyboard.py",
+    "scripts/puente/director_audiovisual.py",
+    "scripts/puente/direccion_a1.py",
+    "scripts/puente/test_direccion_a1.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…después de aprobar lo desarrollado en las propuestas de los pasos de bocetos de Blender, referencias, assets…»",
+   "prompt": "Lee architecture/material-produccion-1201.md (MAT1201B). El paso 3c del director está desactivado (plan.get('bocetos_auto')): leía «aprobado» del texto del modelo y entregaba a /mnt/gdrive. Rehazlo: aprobación real, guiones bpy del FIN de la etapa 04, análisis estático de seguridad antes de ejecutar, Blender 4.x --background --factory-startup con tiempo máximo en carpeta temporal, renders en la Mac o el A1, PNG a Drive por una orden nueva subir_archivo del lado A1 (prd1201_a1.py vive en ~/.starseed/herramientas/a1-guiones/canal y direccion_a1.py en el repo), .blend y renders a la Maggabox, Doc índice con imágenes. direccion_a1.publicar recibe el plan (como prd1201_a1.py) para no pisar Docs de otro plan. Sin Higgsfield. Pruebas sin red y sin Blender real."
+  },
+  {
+   "id": "COL1201F",
+   "ola": "direccion-1201t",
+   "prioridad": 95,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Colmena: aparatos con poca memoria (Maggabox, 3,9 GB) también aportan agentes; las puertas pesadas van a otro medio",
+   "archivos": [
+    "scripts/puente/colmena_logica.py",
+    "scripts/puente/test_colmena_ligeros_1201.py"
+   ],
+   "depende": [],
+   "prompt": "El 01-12 la Maggabox (Debian 13, 4 núcleos, 3,9 GB RAM, Podman, Node 20.19, opencode) quedó con «Capacidad 0 agentes: con menos de 6 GB de RAM no cabe la comprobación de tipos (pico 3,7 GB)». En colmena_logica.capacidad_contenedor: un aparato sin RAM para tsc sigue siendo apto con agentes «ligeros» (1 por cada 1,2 GB libres, máx. 2) que solo toman tareas cuyos archivos no necesitan tsc (scripts/**/*.py, *.md, *.json de datos, *.sh) o que delegan sus puertas pesadas a la nube (GitHub Actions) antes de integrarse; devuelve también la lista de tipos de tarea que acepta y el motivo en una frase. Pruebas puras con medidas simuladas (3,9 GB → apto con 2 ligeros; 1 GB → no apto). REGLAS: las pruebas NUNCA tocan red, SSH ni credenciales; commit solo con commit-seguro; cambia solo los archivos declarados."
+  },
+  {
+   "id": "TPR1201C",
+   "ola": "TPR1201",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Taller de producción: primer montaje por bloques y cápsulas 9:16 con animáticas, tarjetas y rótulos",
+   "archivos": [
+    "scripts/puente/montaje_referencia.py",
+    "scripts/puente/test_montaje_referencia.py",
+    "scripts/puente/taller_produccion.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…en formatos de producción audiovisual profesional en cada folder de cada paso…»",
+   "prompt": "Lee architecture/taller-produccion-1201.md TPR1201C. Con las animáticas de 04, las tarjetas y rótulos de 05 y la línea de tiempo del guion aprobado, arma con ffmpeg un montaje de referencia por bloque y las tres cápsulas 9:16, con la intro canónica delante en las piezas de ≥ 60 s. Sin Higgsfield. Pruebas sin red."
+  },
+  {
+   "id": "TPR1201D",
+   "ola": "TPR1201",
+   "prioridad": 94,
+   "capacidad": "media",
+   "titulo": "Taller de producción: render de bocetos repartido entre la Mac, el A1 y la Maggabox",
+   "archivos": [
+    "scripts/puente/taller_produccion.py",
+    "scripts/puente/test_taller_produccion.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…y todas las capacidades computacionales vinculadas…»",
+   "prompt": "Lee architecture/taller-produccion-1201.md TPR1201D. Si la Mac está ocupada o apagada, bocetos_motor.py corre en el A1 (o la Maggabox con Blender instalado): mismo motor y salidas, medio elegido por disponibilidad, CPU y disco. Pruebas sin red ni Blender real."
+  },
+  {
+   "id": "CLR1201N",
+   "ola": "direccion-1201u",
+   "prioridad": 93,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Cloudroom: lanzar los hilos en un proyecto de NUBE (carpeta en la nube), no en el proyecto local de la Mac",
+   "archivos": [
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/test_cloudroom_proyecto_nube_1201.py"
+   ],
+   "depende": [],
+   "prompt": "CLR1201H se cerró sin cambios (commit vacío). Causa real medida el 01-12 con room-cli v180: «HTTP 400: Cloud supports new Codex, Pi, Cursor, fx, opencode, Hermes Agent, Devin, Droid, Kimi Code, Antigravity, OpenClaw, Agent Zero and Claude Code threads in a cloud folder. Forks, scheduling and native machine targets are not supported.» proyecto_del_repo() elige el proyecto LOCAL starseed-os-main (fuente en la Mac). Los hilos de nube necesitan un proyecto cuya fuente sea una carpeta en la nube (GitHub ya está conectado: `room-cli cloud github status` = connected). En cloudroom_lanzar.py: elige SOLO un proyecto de nube para --machine cloud (lee `room-cli project list --json` y los campos que indiquen nube; si no hay ninguno, no lances y di en la línea del medio «falta un proyecto de nube: créalo en Cloudroom desde el repo StarSeedSystem/starseed-system»); respeta STARSEED_CLOUDROOM_PROYECTO. Guarda el mensaje de error completo. Pruebas con el CLI simulado. REGLAS: las pruebas NUNCA llaman a room-cli real ni abren hilos; commit solo con commit-seguro; cambia solo los archivos declarados."
+  },
+  {
+   "ola": "direccion-1201k",
+   "prioridad": 84,
+   "capacidad": "media",
+   "id": "APR1201R-d1",
+   "titulo": "Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/aprobador_automatico.py"
+   ],
+   "depende": [],
+   "prompt": "NOM1125D-d4 se rechazó con la nota «rechazada automáticamente por aprobador (sin revisión humana)». Busca dónde se pone esa nota. Cambia el flujo: la primera vez la tarea pasa a 'revisar' (con la rama conservada) y se encola un seguimiento para un director revisor de otra familia de modelo (Antigravity); solo se rechaza si ese director lo confirma o tras 2 revisiones fallidas, y la nota explica por qué en lenguaje llano. Pruebas nuevas en test_aprobador_automatico.py (créalo si no existe). REGLAS: las pruebas automáticas NUNCA tocan red, GitHub, Telegram, Drive, A1 ni credenciales reales (simula subprocess/agy/sh; director_pruebas.en_pruebas() bloquea la red). Sin claves en el repo. No compiles nada en la Mac. Commit solo con scripts/puente/commit-seguro.py. Cambia SOLO los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió APR1201R: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/aprobador_automatico.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "APR1201R",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "ola": "direccion-1201k",
+   "prioridad": 84,
+   "capacidad": "media",
+   "id": "APR1201R-d2",
+   "titulo": "Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_aprobador_automatico.py"
+   ],
+   "depende": [],
+   "prompt": "NOM1125D-d4 se rechazó con la nota «rechazada automáticamente por aprobador (sin revisión humana)». Busca dónde se pone esa nota. Cambia el flujo: la primera vez la tarea pasa a 'revisar' (con la rama conservada) y se encola un seguimiento para un director revisor de otra familia de modelo (Antigravity); solo se rechaza si ese director lo confirma o tras 2 revisiones fallidas, y la nota explica por qué en lenguaje llano. Pruebas nuevas en test_aprobador_automatico.py (créalo si no existe). REGLAS: las pruebas automáticas NUNCA tocan red, GitHub, Telegram, Drive, A1 ni credenciales reales (simula subprocess/agy/sh; director_pruebas.en_pruebas() bloquea la red). Sin claves en el repo. No compiles nada en la Mac. Commit solo con scripts/puente/commit-seguro.py. Cambia SOLO los archivos declarados.\n\n## PARTE 2 DE 2 (la dirección dividió APR1201R: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_aprobador_automatico.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "APR1201R",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "APR1201R-d1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-011927.json": [
+   "MAT1201B",
+   "APR1201R-d1",
+   "TPR1201C",
+   "TPR1201D",
+   "COL1201F",
+   "APR1201R-d2",
+   "CLR1201N"
+  ]
+ }
+}
