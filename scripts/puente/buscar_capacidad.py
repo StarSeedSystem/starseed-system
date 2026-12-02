@@ -35,9 +35,15 @@ sea solo uno fusionado funcional»—, y la autocuración de Genesis cada 30 min
    `medios_disponibles` con lo que falta para encenderlos, y con ese mismo sondeo se vuelve a
    medir el inventario de contenedores (`contenedores_nube`). Desde aquí no se encienden: o
    requieren a Alex o un medio que aún no existe, y se dice cuál.
+5. **Trabajo (DIR1201L)**: cuando las tareas listas no llenan los huecos de TODOS los medios,
+   reabre por `aprobador_automatico._corregir` las cadenas atascadas y pide al planificador
+   (Antigravity, modo plan) encargos nuevos e independientes, que escribe en
+   `cola-capacidad-<fecha>.json` (≤ 8 por pasada, sin repetir ids ni títulos).
 
 Las decisiones son PURAS (`plan_nube`, `puede_reabrir`, `texto_mac`, `texto_nube`,
-`texto_cloudroom`, `resumen`) y tienen sus pruebas en `test_buscar_capacidad.py`.
+`texto_cloudroom`, `resumen`, `huecos_por_medio`, `cadenas_atascadas`, `plan_trabajo`,
+`parsear_encargos`, `texto_trabajo`) y tienen sus pruebas en `test_buscar_capacidad.py` y
+`test_capacidad_trabajo_1201.py`.
 
 Uso: python3 buscar_capacidad.py buscar [--aplicar] [--sin-medios] [--sin-mac] [--json]
                                          [--origen boton|autocuracion]
@@ -45,6 +51,7 @@ Uso: python3 buscar_capacidad.py buscar [--aplicar] [--sin-medios] [--sin-mac] [
 """
 from __future__ import annotations
 
+import glob
 import json
 import math
 import re
@@ -945,6 +952,326 @@ def resumen(lineas, sumados, sin_escritores=False, sin_trabajo=False, causas=(),
     return "\n".join([cabeza] + ["· " + l for l in lineas if l])
 
 
+# ── DIR1201L · el trabajo listo también es un medio ─────────────────────────────
+# Dirección, 01-12: «no puede ser que haya solo 2 agentes si hay tantos medios, modelos y
+# proveedores». El límite real no eran los medios: era el TRABAJO LISTO. Cuando las tareas
+# listas no llenan los huecos de todos los medios, la capacidad se crea en paralelo.
+
+ESTADOS_MUERTOS_TRABAJO = {"sin_cambios", "rechazada"}
+ESTADOS_CERRADOS_TRABAJO = {
+    "commit", "hecho", "integrada", "no_aplica", "descartada", "duplicada",
+    "sin_cambios", "rechazada", "sustituida",
+}
+ENCARGOS_POR_PASADA_MAX = 8
+ARCHIVOS_MAX_ENCARGO = 3
+
+
+def _entero(valor, defecto=0):
+    """PURA: entero tolerante (None, vacío o basura → defecto), nunca lanza."""
+    try:
+        return int(valor)
+    except (TypeError, ValueError):
+        return int(defecto)
+
+
+def huecos_por_medio(medios):
+    """PURA: suma los huecos libres de TODOS los medios y los devuelve por medio.
+    Cada medio declara `libres`/`huecos`/`huecos_libres`, o `tope` con `ocupados`/`vivos`/`runs`.
+    Acepta una lista de dicts o un dict {nombre: datos}. → (total, {id: huecos})."""
+    if isinstance(medios, dict):
+        entradas = []
+        for clave, valor in medios.items():
+            if isinstance(valor, dict):
+                entradas.append(dict(valor, id=str(valor.get("id") or clave)))
+            else:
+                entradas.append({"id": str(clave)})
+    else:
+        entradas = [m for m in (medios or []) if isinstance(m, dict)]
+    por_medio, total = {}, 0
+    for m in entradas:
+        nombre = str(m.get("id") or m.get("nombre") or "medio")
+        libre = None
+        for clave in ("libres", "huecos", "huecos_libres"):
+            if m.get(clave) is not None:
+                libre = _entero(m.get(clave))
+                break
+        if libre is None and m.get("tope") is not None:
+            ocupados = m.get("ocupados")
+            if ocupados is None:
+                ocupados = m.get("vivos") if m.get("vivos") is not None else m.get("runs")
+            libre = _entero(m.get("tope")) - _entero(ocupados)
+        libre = max(0, libre or 0)
+        por_medio[nombre] = por_medio.get(nombre, 0) + libre
+        total += libre
+    return total, por_medio
+
+
+def listas_de_trabajo(estado_mac=None, nube=None):
+    """PURA: el trabajo listo de verdad, sin contar dos veces la misma tarea. Une las listas de
+    la Mac con las elegibles de la nube (la nube las saca de las mismas colas)."""
+    ids = {str(t) for t in ((estado_mac or {}).get("listas") or [])}
+    ids |= {str(t) for t in (((nube or {}).get("clases") or {}).get("elegibles") or [])}
+    return len(ids)
+
+
+def _estado_trabajo(progreso, tid):
+    e = (progreso or {}).get(tid)
+    return str(e.get("estado") or e.get("paso") or "") if isinstance(e, dict) else ""
+
+
+def _depende_de(tarea):
+    d = (tarea or {}).get("depende")
+    if isinstance(d, str):
+        return [d] if d.strip() else []
+    if isinstance(d, (list, tuple)):
+        return [str(x) for x in d if str(x).strip()]
+    return []
+
+
+def _sucesora_viva(sucesora, tareas, progreso):
+    """PURA: la sucesora existe y no está cerrada ni muerta."""
+    if not sucesora:
+        return False
+    if sucesora in (tareas or {}) or sucesora in (progreso or {}):
+        return _estado_trabajo(progreso, sucesora) not in ESTADOS_CERRADOS_TRABAJO
+    return False
+
+
+def cadenas_atascadas(tareas, progreso):
+    """PURA: cadenas que ya no avanzarán solas. Una dependencia acabada en
+    `sin_cambios`/`rechazada` con dependientes abiertos, o una `sustituida` cuya sucesora no
+    existe o también murió. → [{"id", "motivo", "dependientes": [..]}]."""
+    tareas = {str(k): v for k, v in (tareas or {}).items() if isinstance(v, dict)}
+    progreso = progreso if isinstance(progreso, dict) else {}
+    abiertas = [
+        tid for tid in tareas
+        if _estado_trabajo(progreso, tid) not in ESTADOS_CERRADOS_TRABAJO
+    ]
+    salida = []
+    for tid in sorted(tareas):
+        estado = _estado_trabajo(progreso, tid)
+        if estado not in ESTADOS_MUERTOS_TRABAJO and estado != "sustituida":
+            continue
+        dependientes = [
+            otro for otro in abiertas
+            if otro != tid and tid in _depende_de(tareas.get(otro))
+        ]
+        if estado == "sustituida":
+            sucesora = str(((progreso.get(tid) or {}).get("por")) or "")
+            if _sucesora_viva(sucesora, tareas, progreso):
+                continue
+            motivo = "sustituida sin sucesora viva"
+        else:
+            if not dependientes:
+                continue
+            motivo = "acabó en %s y bloquea a %s" % (estado, ", ".join(dependientes[:3]))
+        salida.append({"id": tid, "motivo": motivo, "dependientes": dependientes})
+    return salida
+
+
+def plan_trabajo(listas, huecos, cadenas=(), maximo=ENCARGOS_POR_PASADA_MAX):
+    """PURA: si hay más huecos que trabajo listo, pide encargos nuevos (hasta `maximo`) y dice
+    qué cadenas reabrir. `crear` = huecos - listas: ni uno de más ni por debajo del umbral."""
+    listas = max(0, _entero(listas))
+    huecos = max(0, _entero(huecos))
+    falta = max(0, huecos - listas)
+    # Las cadenas solo se reabren cuando de verdad faltan tareas: si ya hay trabajo de sobra,
+    # reabrir añadiría más sin desatascar nada que frene la tanda.
+    reabrir = ([str(c.get("id")) for c in (cadenas or [])
+                if isinstance(c, dict) and c.get("id")] if falta else [])
+    crear = min(falta, max(0, _entero(maximo, ENCARGOS_POR_PASADA_MAX)))
+    if not falta:
+        motivo = "hay trabajo listo para los huecos (%d listas, %d huecos)" % (listas, huecos)
+    else:
+        motivo = "faltan %d encargo(s): %d huecos y solo %d listas" % (crear, huecos, listas)
+    return {"huecos": huecos, "listas": listas, "crear": crear,
+            "reabrir": reabrir, "motivo": motivo}
+
+
+def _archivos_existentes(existentes):
+    """PURA: rutas ya usadas, a partir de nombres sueltos o de tareas con `archivos`."""
+    archivos = set()
+    for e in existentes or ():
+        if isinstance(e, dict):
+            for a in e.get("archivos") or ():
+                if isinstance(a, str) and a.strip():
+                    archivos.add(a.strip())
+        elif isinstance(e, str) and e.strip():
+            archivos.add(e.strip())
+    return archivos
+
+
+def _titulos_existentes(titulos):
+    return {str(t).strip().casefold() for t in (titulos or ()) if str(t).strip()}
+
+
+def _archivos_seguros(valor):
+    """PURA: rutas relativas, sin saltos de carpeta, sin repetir y como mucho 3."""
+    if isinstance(valor, str):
+        valor = [valor]
+    if not isinstance(valor, (list, tuple)):
+        return []
+    salida = []
+    for a in valor:
+        if not isinstance(a, str):
+            continue
+        a = a.strip()
+        if not a or a.startswith("/") or a.startswith("~") or ".." in a:
+            continue
+        if a not in salida:
+            salida.append(a)
+    return salida[:ARCHIVOS_MAX_ENCARGO]
+
+
+def _json_de_texto(texto):
+    """PURA: saca el primer JSON útil (lista o dict) del texto del planificador, aunque venga
+    dentro de un bloque de código o con prosa alrededor. None si no hay."""
+    if isinstance(texto, (list, dict)):
+        return texto
+    if not isinstance(texto, str):
+        return None
+    texto = texto.strip()
+    intentos = [texto]
+    for m in re.finditer(r"```(?:json)?\s*(.+?)```", texto, re.S):
+        intentos.append(m.group(1).strip())
+    for inicio, cierre in (("[", "]"), ("{", "}")):
+        a, b = texto.find(inicio), texto.rfind(cierre)
+        if a != -1 and b > a:
+            intentos.append(texto[a:b + 1])
+    for intento in intentos:
+        try:
+            return json.loads(intento)
+        except (ValueError, TypeError):
+            continue
+    return None
+
+
+def _tareas_del_json(datos):
+    if isinstance(datos, list):
+        return [t for t in datos if isinstance(t, dict)]
+    if isinstance(datos, dict):
+        for clave in ("tareas", "encargos", "tasks"):
+            if isinstance(datos.get(clave), list):
+                return [t for t in datos[clave] if isinstance(t, dict)]
+        if datos.get("titulo") or datos.get("prompt"):
+            return [datos]
+    return []
+
+
+def _id_libre(prefijo, fecha, usados):
+    """PURA: un id único con la forma que exige el enjambre («CAP1202», «CAP1202a»…)."""
+    letras = re.sub(r"[^A-Z]", "", str(prefijo or "CAP").upper())[:4] or "CAP"
+    digitos = re.sub(r"[^0-9]", "", str(fecha or ""))[-4:] or time.strftime("%m%d")
+    base = letras if len(letras) >= 2 else "CAP"
+    base += digitos
+    candidato, i = base, 0
+    while candidato in usados:
+        i += 1
+        sufijo = chr(ord("a") + (i - 1)) if i <= 26 else str(i)
+        candidato = base + sufijo
+    return candidato
+
+
+def parsear_encargos(texto, existentes=(), titulos=(), ids=(),
+                     maximo=ENCARGOS_POR_PASADA_MAX, prefijo="CAP", fecha=""):
+    """PURA: normaliza los encargos del planificador. Solo valen los INDEPENDIENTES (sin
+    `depende`), con archivos seguros y distintos de los ya usados, id y título únicos, ≤ 3
+    archivos y hasta `maximo` tareas. Rellena id/ola/prompt/archivos de forma segura."""
+    archivos_usados = set(_archivos_existentes(existentes))
+    titulos_usados = _titulos_existentes(titulos)
+    ids_usados = {str(i).strip() for i in (ids or ()) if str(i).strip()}
+    salida = []
+    limite = max(1, _entero(maximo, ENCARGOS_POR_PASADA_MAX))
+    for t in _tareas_del_json(_json_de_texto(texto)):
+        if _depende_de(t):
+            continue
+        titulo = str(t.get("titulo") or t.get("title") or "").strip()
+        clave_titulo = titulo.casefold()
+        if not titulo or clave_titulo in titulos_usados:
+            continue
+        archivos = _archivos_seguros(t.get("archivos") or t.get("files"))
+        if not archivos or any(a in archivos_usados for a in archivos):
+            continue
+        tid = str(t.get("id") or "").strip()
+        if not re.fullmatch(r"[A-Z]{2,4}\d{4}[A-Z0-9-]*", tid) or tid in ids_usados:
+            tid = _id_libre(prefijo, fecha, ids_usados)
+        prompt = str(t.get("prompt") or "").strip()
+        if not prompt:
+            prompt = ("Encargo independiente: %s. Escribe un módulo puro nuevo (máximo 3 "
+                      "archivos, ≤ 120 líneas), con pruebas puras y sin red ni credenciales." % titulo)
+        salida.append({
+            "id": tid,
+            "ola": str(t.get("ola") or ("capacidad-%s" % (fecha or "0000"))),
+            "titulo": titulo[:160],
+            "archivos": archivos,
+            "depende": [],
+            "prompt": prompt[:6000],
+            "origen": "capacidad",
+            "importancia": "capacidad",
+        })
+        ids_usados.add(tid)
+        titulos_usados.add(clave_titulo)
+        archivos_usados.update(archivos)
+        if len(salida) >= limite:
+            break
+    return salida
+
+
+def prompt_encargos(fuentes, n, existentes=(), ola="", tope_caracteres=9000):
+    """PURA: el prompt para que el planificador (Antigravity en modo plan) proponga `n` encargos
+    nuevos e independientes a partir de los planes y las peticiones abiertas."""
+    n = max(1, _entero(n))
+    archivos = sorted(_archivos_existentes(existentes))
+    bloques, gastado = [], 0
+    for fuente in fuentes or ():
+        if isinstance(fuente, (list, tuple)) and len(fuente) == 2:
+            nombre, texto = fuente
+        else:
+            nombre, texto = "fuente", fuente
+        texto = str(texto or "").strip()
+        if not texto:
+            continue
+        hueco = int(tope_caracteres) - gastado
+        if hueco <= 200:
+            break
+        recorte = texto[:min(3000, hueco)]
+        bloques.append("### %s\n%s" % (nombre, recorte))
+        gastado += len(recorte)
+    lista_archivos = "\n".join("- " + a for a in archivos[:60]) or "(ninguno)"
+    return (
+        "Eres la dirección de capacidad de StarSeed OS. Planifica TRABAJO para el enjambre.\n"
+        "Propón exactamente %d encargos NUEVOS e INDEPENDIENTES (ninguno depende de otro).\n"
+        "Cada uno: id (2-4 letras y 4 dígitos), ola %r, titulo corto, archivos (1-3 rutas "
+        "relativas NUEVAS y distintas), depende [] y prompt en español.\n"
+        "Un módulo puro y pequeño por encargo; pruebas puras; sin red, sin credenciales, sin git.\n"
+        "No repitas estos archivos ya usados:\n%s\n"
+        "Devuelve SOLO un array JSON con las tareas, sin prosa alrededor.\n\n%s"
+    ) % (n, str(ola or "capacidad"), lista_archivos, "\n\n".join(bloques))
+
+
+def texto_trabajo(plan, creados=None, reabiertos=None, aplicado=True):
+    """PURA: la línea del paso `trabajo` para el medidor. Con `aplicado` dice lo que hizo
+    («creé N encargos porque había H huecos y L listas»); sin él, lo que haría."""
+    plan = plan if isinstance(plan, dict) else {}
+    huecos, listas = _entero(plan.get("huecos")), _entero(plan.get("listas"))
+    creados = _entero(creados if creados is not None else plan.get("crear"))
+    nombre = "encargo" if creados == 1 else "encargos"
+    if creados > 0:
+        linea = "%s %d %s porque había %d huecos y %d listas" % (
+            "creé" if aplicado else "crearía", creados, nombre, huecos, listas)
+    else:
+        linea = "%s encargos: %d huecos y %d listas" % (
+            "no creé" if aplicado else "no crearía", huecos, listas)
+    reabiertos = [str(x) for x in (reabiertos or ())]
+    pendientes = [str(x) for x in (plan.get("reabrir") or ())]
+    if reabiertos:
+        linea += " · reabrí %d cadena(s) atascada(s): %s" % (
+            len(reabiertos), ", ".join(reabiertos[:6]))
+    elif not aplicado and pendientes:
+        linea += " · reabriría %d cadena(s): %s" % (len(pendientes), ", ".join(pendientes[:6]))
+    return "Trabajo: " + linea
+
+
 # ── la máquina ──────────────────────────────────────────────────────────────────
 
 def _leer_json(ruta, defecto):
@@ -1017,6 +1344,188 @@ def _repartidor():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def _tareas_y_progreso():
+    """La foto de todas las colas vivas y su progreso, o ({}, {}) si no se puede leer."""
+    tareas, progreso = {}, {}
+    try:
+        ran = _repartidor()
+        for _nombre, lista in ran.colas_fuente():
+            for t in lista:
+                if isinstance(t, dict) and t.get("id"):
+                    tareas[str(t["id"])] = t
+        datos = _leer_json(ran.PROGRESO, {})
+        progreso = datos if isinstance(datos, dict) else {}
+    except Exception:  # noqa: BLE001 — medir el trabajo nunca tumba la búsqueda
+        return {}, {}
+    return tareas, progreso
+
+
+def _leer_fuentes_plan(raiz):
+    """Los planes de dirección, el plan de pruebas de 1201 y las peticiones abiertas de
+    Maggasukha, recortados. Lo que no exista se salta sin ruido."""
+    rutas = sorted(glob.glob(os.path.join(raiz, "starseed_memory_root", "planes", "*.md")))
+    rutas.append(os.path.join(raiz, "starseed_memory_root", "pruebas", "plan-pruebas-1201.md"))
+    rutas.append(os.path.expanduser("~/.starseed/peticiones/cola.json"))
+    fuentes = []
+    for ruta in rutas:
+        try:
+            with open(ruta, encoding="utf-8") as f:
+                fuentes.append((os.path.basename(ruta), f.read(4000)))
+        except OSError:
+            continue
+    return fuentes
+
+
+def _pedir_encargos_agy(prompt, crear, ahora=None):
+    """La llamada real al planificador: Antigravity en modo plan (`agy`), con su cadena de
+    relevo de motores_director. En pruebas se inyecta otra cosa y no se toca `agy`."""
+    import motores_director as MD
+
+    resultado = MD.correr_agy_fondo(prompt, segundos=getattr(MD, "SEGUNDOS_AGY_FONDO", 600))
+    return getattr(resultado, "texto", "") or ""
+
+
+def _corregir_aprobador(tid, campos):
+    """El canal de siempre para reabrir/reescribir una tarea cerrada."""
+    import aprobador_automatico as AA
+
+    return AA._corregir(tid, campos)
+
+
+def _escribir_cola_capacidad(raiz, encargos, ola, ahora):
+    """Añade los encargos al `cola-capacidad-<fecha>.json` del día, sin repetir ids ni títulos
+    con lo que ya hubiera. Nunca lanza."""
+    fecha = time.strftime("%Y%m%d", time.localtime(ahora))
+    carpeta = os.path.join(raiz, "starseed_memory_root", "olas")
+    ruta = os.path.join(carpeta, "cola-capacidad-%s.json" % fecha)
+    previo = _leer_json(ruta, [])
+    if isinstance(previo, dict):
+        previas = previo.get("tareas") or []
+    elif isinstance(previo, list):
+        previas = previo
+    else:
+        previas = []
+    ids = {str(t.get("id")) for t in previas if isinstance(t, dict)}
+    titulos = _titulos_existentes(t.get("titulo") for t in previas if isinstance(t, dict))
+    nuevas = []
+    for t in encargos or ():
+        if not isinstance(t, dict):
+            continue
+        clave = str(t.get("titulo") or "").strip().casefold()
+        if str(t.get("id")) in ids or clave in titulos:
+            continue
+        nuevas.append(t)
+        ids.add(str(t.get("id")))
+        titulos.add(clave)
+    if not nuevas:
+        return ruta
+    datos = {"ola": ola or ("capacidad-%s" % fecha), "tareas": list(previas) + nuevas}
+    try:
+        os.makedirs(carpeta, exist_ok=True)
+        tmp = ruta + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(datos, f, ensure_ascii=False, indent=1)
+            f.write("\n")
+        os.replace(tmp, ruta)
+    except OSError:
+        return ruta
+    return ruta
+
+
+def _medios_de_capacidad(estado_mac, tope_nube, vivos, ahora):
+    """Los cuatro medios con sus huecos libres, con lo que se pueda medir sin red. Cloudroom usa
+    su ritmo del día; Maggabox (espejo/almacén) solo sumaría si declarara huecos propios."""
+    estado_mac = estado_mac or {}
+    medios = [
+        {"id": "mac", "tope": estado_mac.get("tope"),
+         "ocupados": len(estado_mac.get("ocupados") or [])},
+        {"id": "nube", "tope": tope_nube, "ocupados": vivos},
+    ]
+    libres_cr = 0
+    try:
+        import cloudroom_lanzar as CR
+
+        libres_cr = max(0, _entero(CR.ritmo(CR.leer_registro(), ahora).get("hoy")))
+    except Exception:  # noqa: BLE001 — su ritmo no es imprescindible para medir
+        libres_cr = 0
+    medios.append({"id": "cloudroom", "libres": libres_cr})
+    medios.append({"id": "maggabox", "libres": 0})
+    return medios
+
+
+def _pendientes_capacidad_hoy(raiz, ahora):
+    """Encargos que ya creó el paso `trabajo` hoy y aún no se han consumido: evita pedir al
+    planificador cada 30 min mientras el enjambre no ha cogido los anteriores."""
+    fecha = time.strftime("%Y%m%d", time.localtime(ahora))
+    ruta = os.path.join(raiz, "starseed_memory_root", "olas", "cola-capacidad-%s.json" % fecha)
+    datos = _leer_json(ruta, [])
+    tareas = datos.get("tareas") if isinstance(datos, dict) else datos
+    return [t for t in (tareas or []) if isinstance(t, dict) and t.get("id")]
+
+
+def trabajo(aplicar, ahora, medios=None, listas=0, raiz=None, ola=None,
+            corregir=None, pedir_plan=None, tareas=None, progreso=None,
+            existentes=None, titulos=None, ids=None, maximo=ENCARGOS_POR_PASADA_MAX):
+    """Paso DIR1201L: con más huecos que trabajo listo, reabre cadenas atascadas y pide al
+    planificador encargos nuevos e independientes. Sin `aplicar` solo dice lo que haría; con
+    `aplicar` reabre con `aprobador_automatico._corregir` y escribe la cola del día. Nunca
+    lanza: los fallos van en la línea y en `error`."""
+    raiz = raiz or RAIZ
+    salida = {"huecos": 0, "listas": 0, "crear": 0, "creados": 0, "reabiertos": [],
+              "por_medio": {}, "linea": "", "error": None}
+    try:
+        huecos, por_medio = huecos_por_medio(medios or [])
+        if tareas is None or progreso is None:
+            tareas_leidas, progreso_leido = _tareas_y_progreso()
+            tareas = tareas if tareas is not None else tareas_leidas
+            progreso = progreso if progreso is not None else progreso_leido
+        cadenas = cadenas_atascadas(tareas, progreso)
+        plan = plan_trabajo(listas, huecos, cadenas, maximo)
+        pendientes_hoy = _pendientes_capacidad_hoy(raiz, ahora)
+        if pendientes_hoy:
+            plan["crear"] = max(0, plan["crear"] - len(pendientes_hoy))
+        salida["huecos"] = plan["huecos"]
+        salida["listas"] = plan["listas"]
+        salida["crear"] = plan["crear"]
+        salida["por_medio"] = por_medio
+        if not aplicar:
+            salida["linea"] = texto_trabajo(plan, aplicado=False)
+            return salida
+        motivo = {c["id"]: c.get("motivo", "") for c in cadenas if isinstance(c, dict)}
+        corregir = corregir or _corregir_aprobador
+        for tid in plan["reabrir"]:
+            try:
+                corregir(tid, {"estado": "pendiente",
+                               "nota": "reabierta por capacidad (DIR1201L): %s" % motivo.get(tid, "")})
+                salida["reabiertos"].append(tid)
+            except Exception:  # noqa: BLE001 — una cadena no frena a las demás
+                pass
+        if plan["crear"] > 0:
+            archivos = (set(_archivos_existentes(existentes))
+                        if existentes is not None else _archivos_existentes((tareas or {}).values()))
+            titulos_previos = (titulos if titulos is not None
+                               else [(t or {}).get("titulo") for t in (tareas or {}).values()
+                                     if isinstance(t, dict)])
+            ids_previos = (ids if ids is not None else list((tareas or {}).keys()))
+            fecha = time.strftime("%m%d", time.localtime(ahora))
+            prompt = prompt_encargos(_leer_fuentes_plan(raiz), plan["crear"], archivos,
+                                     ola or ("capacidad-%s" % fecha))
+            pedir_plan = pedir_plan or _pedir_encargos_agy
+            texto = pedir_plan(prompt, plan["crear"], ahora)
+            encargos = parsear_encargos(texto, existentes=archivos, titulos=titulos_previos,
+                                        ids=ids_previos, maximo=plan["crear"],
+                                        prefijo="CAP", fecha=fecha)
+            if encargos:
+                _escribir_cola_capacidad(raiz, encargos, ola, ahora)
+                salida["creados"] = len(encargos)
+        salida["linea"] = texto_trabajo(plan, salida["creados"], salida["reabiertos"], aplicado=True)
+    except Exception as e:  # noqa: BLE001 — la capacidad nunca tumba la búsqueda
+        salida["error"] = "%s: %s" % (type(e).__name__, e)
+        if not salida["linea"]:
+            salida["linea"] = "Trabajo: no pude mirarlo (%s)" % type(e).__name__
+    return salida
 
 
 def reunir_nube(ahora, estado_mac=None, ceder=True):
@@ -1287,6 +1796,7 @@ def buscar(aplicar=False, sondear_medios=True, mac=True, origen="boton", ahora=N
     plan = {"lanzar": 0, "reabrir": [], "trabajadores": 0, "por_que": ""}
     escritores_nube = []
     vivo = 0
+    res_trabajo = {}
 
     try:
         # Estado inicial: "en curso"
@@ -1557,10 +2067,30 @@ def buscar(aplicar=False, sondear_medios=True, mac=True, origen="boton", ahora=N
             except Exception as e:
                 lineas.append("Agentes potentes: no se pudieron calcular (%s)" % type(e).__name__)
 
-            sin_trabajo = (
+            # 5 · Trabajo listo (DIR1201L): los huecos no sirven si no hay nada que poner en ellos.
+            res_trabajo = {}
+            try:
+                res_trabajo = trabajo(
+                    aplicar,
+                    ahora,
+                    medios=_medios_de_capacidad(estado_mac, tope[0], vivos, ahora),
+                    listas=listas_de_trabajo(estado_mac, nube),
+                    raiz=RAIZ,
+                )
+                if res_trabajo.get("creados"):
+                    hechas.append("encargos de capacidad creados: %d" % res_trabajo["creados"])
+                if res_trabajo.get("reabiertos"):
+                    hechas.append("cadenas reabiertas: %s" % ", ".join(res_trabajo["reabiertos"]))
+                if res_trabajo.get("linea"):
+                    lineas.append(res_trabajo["linea"])
+            except Exception as e:  # noqa: BLE001 — el paso de trabajo nunca tumba la búsqueda
+                lineas.append("Trabajo: no pude mirarlo (%s: %s)" % (type(e).__name__, e))
+
+        sin_trabajo = (
             not (estado_mac.get("listas") or [])
             and not (nube["clases"].get("elegibles") or [])
             and not plan.get("reabrir")
+            and not (res_trabajo or {}).get("creados")
         )
         if sin_trabajo:
             try:
