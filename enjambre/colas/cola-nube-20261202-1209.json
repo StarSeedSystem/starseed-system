@@ -1,0 +1,140 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "ola": "direccion-1201",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "medio": null,
+   "t_reasignada": 1796090085.872319,
+   "t": "2026-11-30 22:05:38",
+   "segundos": 1667,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "agy/gemini-4-neon-medium",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "claude/opus"
+   ],
+   "rama": "ola/DIR1201A",
+   "sha": null,
+   "faltan": [
+    "scripts/puente/reactivar_mando.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py"
+   ],
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "DIR1201Ab-d2",
+   "titulo": "Los directores de MetaGenesis se activan solos todo el tiempo, cada tipo con su programación propia, y se reparan solos; nadie tiene que pul (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_agenda_directores_1201.py"
+   ],
+   "depende": [],
+   "prompt": "DIR1201A · PETICIÓN DE MAGGASUKHA (30-11, ~20:00): «los directores en MetaGenesis aún no aparecen activos automáticamente, aún se tienen que activar manualmente y a veces sí funcionan automático; ahorita en MetaGenesis de localhost dice que la última activación de los directores fue hace 15 horas, cuando debe ser todo el tiempo, autoprogramado cada tipo de director para cada tipo de trabajo, automática e inteligentemente, para todos los procesos de MetaGenesis, con autoenrutamientos y mecanismos autorreparables autoaprendidos para cada caso de los directores y agentes». EVIDENCIA: ~/.starseed/reactivador-ultimo.json, último parte a las 11:08 del 30-11 con origen «auto» («2 reparado(s) · 1 aviso(s) · 1 bien»): el reactivador sí se lanza solo a veces, pero desde las 11:08 nada lo volvió a lanzar. Lo lanzan el botón de Genesis, autocuracion_mando.py (paso_servicios) y nodo_metagenesis_medio.py, sin una agenda propia. Servicios vivos: com.starseed.director (siempre), com.starseed.gobernador (cada 60 s), com.starseed.mando, com.starseed.nodo-metagenesis. TAREA: 1) Diagnostica por qué el reactivador completo no ha vuelto a correr desde las 11:08 (qué condición lo dispara y por qué dejó de cumplirse) y déjalo escrito. 2) Agenda de directores (módulo nuevo agenda_directores.py, puro y con pruebas): cada tipo de director (presidente, producción, pruebas, verificación, diseño, optimizador, capacidad, supervisores, restauradores, protectores…) con su ritmo propio y sus disparadores por hechos (cola con pendientes y 0 en curso, error, servicio caído, compilación terminada, encargo integrado, latido viejo); el gobernador (cada 60 s) la consulta y lanza lo que toca, con enfriamiento y un solo reactivador a la vez. El reactivador completo corre también solo cada cierto tiempo aunque no haya alarmas. 3) Autorreparación aprendida: cada reparación queda en el historial (historial_eventos.py) con causa y arreglo; si la misma causa se repite, la agenda adelanta su comprobación y propone el arreglo de fondo como encargo a la cola. 4) Medidor honesto en Genesis/MetaGenesis: por cada director, su última actividad real y su próxima programada; «Reactivar directores» queda como botón de emergencia, no como lo normal; la etiqueta «última activación» se cambia por lo que de verdad mide. 5) Créditos: ningún paso automático usa Claude (está apagado en el presidente hasta el 05-12): solo modelos gratuitos o Antigravity con su reserva del 20 %; la lectura del medidor de Claude que hace reactivar_mando.py no debe gastar crédito. 6) Pruebas: agenda con reloj simulado (disparos, enfriamientos, uno a la vez), aprendizaje de causas repetidas. Las pruebas no tocan GitHub, Telegram ni credenciales y no lanzan servicios reales.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Lógica de ritmo rota:** En `agenda_directors.py:138`, `int(info[\"ritmo\"].split()[0].replace(\"s\", \"\"))` falla para ritmos en minutos/horas (ej. \"15min\", \"3h\"). El `ValueError` se captura y fuerza `secs = 60`, ignorando la configuración real de `agenda.json` y `DIRECTORES`. Esto rompe la programación específica por tipo.\n2. **Falta de integración:** El módulo crea la agenda pero no se invoca desde `reactivar_mando.py` ni `autocuracion_mando.py` (ausentes en el diff). Sin esta conexión, los directores no se activan solos, incumpliendo el objetivo central de la tarea.\n3. **Duplicidad de estado:** `agenda.json` se genera estáticamente al importar/ejecutar el módulo, pero `DirectorSchedule` no lo lee para su lógica de `schedule()`, usando solo el diccionario en memoria. Esto crea dos fuentes de verdad desincronizadas.\n\nSeguimiento: sí, bloqueante — falta la integración en el flujo de reactivación y la lógica de parseo de ritmos es incorrecta para unidades distintas de segundos.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 2 DE 2 (la dirección dividió DIR1201Ab: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/test_agenda_directores_1201.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "DIR1201Ab",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "dependencias_ya_en_main": [
+    "DIR1201Ab-d1"
+   ]
+  },
+  {
+   "ola": "AGY1201",
+   "prioridad": 95,
+   "capacidad": "media",
+   "adelantar": "2026-12-01 18:46 · Maggasukha: «…y los modelos de Gemini de Google…»",
+   "id": "AGY1201C-d1",
+   "titulo": "Los mejores modelos gratuitos de la API de Gemini en la flota capaz (no solo flash-lite) (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/pasarelas.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/motores-diseno-1201.md §3 AGY1201C. El informe de pasarelas da a google solo gemini-3.5-flash-lite (fuera de la flota capaz). En el renovador, consulta models de la API de Gemini con la clave del nodo (sin escribirla nunca), elige los mejores gratuitos vivos (flash antes que flash-lite; pro solo si es gratuito) con una sonda barata, y publícalos en modelos_extra de la pasarela google. Nunca modelos de pago. Pruebas sin red.\n\n## PARTE 1 DE 2 (la dirección dividió AGY1201C: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/pasarelas.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "AGY1201C",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   }
+  },
+  {
+   "id": "REAPLICAR-20261202-111843",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "capacidad-1002-red-basica.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-111832. MANIFIESTO.json tiene los detalles.\n\nArchivos: capacidad-1002-red-basica.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-111832. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "IMG-agentes-director-produccion-parte-1-arco",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 · Arco narrativo, sistema visual StarSeed y 04 Bocetos Blender",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 · Arco narrativo, sistema visual StarSeed y 04 Bocetos Blender. # Próximos pasos 04–09 · Vídeo 5 · «Cómo transformar el capitalismo para evitar el colapso»\n\n**Etapa:** Próximos pasos · **Rol:** Dirección de producción · **Regla madre:** nada se contrata, genera ni publica sin aprobación expresa de Maggasukha.\n\n---\n\n## Arco narrativo y progresión sensorial\n\nEl vídeo evita la «pornografía del desastre» y responde a la tesis de Buckminster Fuller (*una revolución de diseño, no de conflicto*) con un arco claro para quien llega por primera vez: **de lo pequeño que ya funciona en el territorio a la red viva y al exocórtex digital**.\n\n1. **Apertura (0:00–0:29,6)  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-estratega-difusion-paquete-de-di",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Paquete de difusión I3–I9 · Parte 1/4: Sistema editorial, flujo técnico, matriz por red y fichas I3–I5",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Paquete de difusión I3–I9 · Parte 1/4: Sistema editorial, flujo técnico, matriz por red y fichas I3–I5. # Paquete de difusión multiformato I3–I9 · Parte 1/4\n\n**Proyecto:** #08 · Redes (shorts, reels, hilos y carruseles) · **Etapa:** 09 Publicación y difusión (Versión final)\n**Estado:** I3–I5 derivan de obras montadas (#2 y #3); I6–I9 derivan del Manifiesto y la arquitectura comunitaria. **Nada se programa ni se publica sin la palabra expresa de Maggasukha.**\n\n## 1. Principios editoriales y estándares de producción\n\n- **Una idea por pieza:** cada entrega abre una puerta verificable (obra #2, obra #3, Manifiesto, Biblioteca o nodo). Periodismo de soluciones y diseño regenerativo (Buckminster Fulle Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-director-produccion-version-reco",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión recomendada · Parte 1: Fichas I3–I9, criterio visual y 04 Bocetos Blender",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión recomendada · Parte 1: Fichas I3–I9, criterio visual y 04 Bocetos Blender. # Próximos pasos 04–09 · I3–I9 · Versión recomendada\n\n**Proyecto #08 · Redes (shorts, reels y carruseles)** · Etapa «Próximos pasos» · Rol: Dirección de producción.\n**Principio rector:** una revolución de diseño, no de conflicto (Buckminster Fuller); periodismo de soluciones, futuros cálidos y regenerativos, sin pornografía del desastre. En clave ontocrática: visibilidad a la profundidad verificable, nunca al ruido. **Regla madre:** nada se publica sin la palabra de **Maggasukha**.\n\n---\n\n## Fichas de dirección por pieza (I3–I9)\n\n> [!IMPORTANT]\n> Ninguna pieza entra en render final sin su víncu Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-investigador-audiovisual-verific",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Verificación de fuentes y citas (MetaGenesis)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Verificación de fuentes y citas (MetaGenesis). 4 de 6 fuentes verificadas (URL viva y cita literal hallada en la página).\n\n| URL | Estado | Citas halladas |\n|---|---|---|\n| https://ri-ng.uaq.mx/handle/123456789/11928 | verificada | 1/1 |\n| https://arstechnica.com/ai/2025/04/microsoft-researchers-create-super%E2%80%91efficient-ai-that-uses-up-to-96-less-energy | verificada | 1/1 |\n| https://revistaespejo.com/2024/10/23/construccion-de-paz-necesitamos-restablecer-un-sentido-comunitario-alerta-cesar-burgos | url viva, cita por verificar | 0/1 |\n| https://blockclubchicago.org/2024/02/05/el-arbol-mutual-aid-group-opens-free-store-in-logan-squar Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-supervisor-assets-parte-2-invent",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2 · Inventario maestro por escena y catálogo auditado de Poly Haven (CC0)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2 · Inventario maestro por escena y catálogo auditado de Poly Haven (CC0). # Etapa 06 · Assets y Archivos — Parte 2: Inventario por escena y Poly Haven\n\n### 1. Mapa emocional y técnico por escena (Máster 8:51, Versión 5:00 y Cápsulas 9:16)\nCada fila conecta la intención cinematográfica con los activos exactos, su nodo de ejecución y su peso estimado. La transición entre fases guía al espectador desde la intimidad cotidiana hasta la cooperación planetaria sin estridencias.\n\n| Escena / Tramo | Fase y propósito narrativo | Assets Poly Haven (slug / res.) | Tipografía, Archivo, OS y Subtítulos | Audio y Voces (`media-use`) | Nodo | Peso est. |\n|---|---|---|---|---|---|-- Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG-agentes-director-produccion-version-reco",
+   "IMG-agentes-estratega-difusion-paquete-de-di",
+   "IMG-agentes-investigador-audiovisual-verific",
+   "IMG-agentes-supervisor-assets-parte-2-invent",
+   "DIR1201Ab-d2",
+   "IMG-agentes-director-produccion-parte-1-arco",
+   "AGY1201C-d1",
+   "REAPLICAR-20261202-111843"
+  ]
+ }
+}
