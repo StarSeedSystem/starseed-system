@@ -1,0 +1,156 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "ola": "direccion-1201y",
+   "prioridad": 99,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "id": "GEN1201W-d2",
+   "titulo": "Que la build de Genesis en el A1 tenga memoria: pausar los servicios propios pesados del A1 durante la build y reanudarlos al acabar (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_compilar_en_a1.py"
+   ],
+   "depende": [],
+   "prompt": "Medido el 01-12 a las 21:17: la build urgente de Genesis en el A1 (pedida con scripts/puente/reconstruir_urgente.py para llevar a la app nativa el arreglo de CORS de src/middleware.ts, commit 8b5e0239c6) murió: «el guion del A1 murió sin dejar rc: heap=4096 MB (MemAvailable 938 MB)» y «espero memoria: 1016 MB disponibles, hacen falta 5120». El A1 tiene 12 GB pero sus servicios propios (Ollama, ComfyUI, stirling-pdf, Laya, BitNet, nodo guardián) se los comen. Sin build, la app nativa de la Mac sigue diciendo «La Mac está apagada o sin túnel».\nQUÉ HACER en compilar_en_a1.py: antes de compilar, si MemAvailable < lo necesario, pausar en el A1 los servicios PROPIOS de StarSeed más pesados y prescindibles un rato (ComfyUI, stirling-pdf, modelos cargados de Ollama con `ollama stop`), nunca el nodo guardián ni lo que sostiene la malla; anotar cuáles se pausaron y REANUDARLOS siempre al acabar (también si la build falla o se corta: trap en el guion del A1 y comprobación en la siguiente pasada). Registrar en el canal principal qué se pausó y cuánto. Después relanzar: `python3 scripts/puente/reconstruir_urgente.py \"CORS de /api/mando para la app nativa\"` (nunca compila en la Mac) y verificar con `curl -X OPTIONS -H 'Origin: http://127.0.0.1:47610' -H 'Access-Control-Request-Method: GET' http://127.0.0.1:9002/api/mando/latido` que vuelve Access-Control-Allow-Origin.\nNunca `next build` en la Mac. Las pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles de ssh y tempfile).\n\n## PARTE 2 DE 2 (la dirección dividió GEN1201W: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/test_compilar_en_a1.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "GEN1201W",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "revisor_quitadas": [
+    "GEN1201W-d1b"
+   ]
+  },
+  {
+   "id": "RTCOL1012Bdsbbbbbbbbb",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido · lo que faltó: src/components/metagenesis/__tests__/colmena-botones.test.tsx",
+   "archivos": [
+    "src/components/metagenesis/__tests__/colmena-botones.test.tsx"
+   ],
+   "prompt": "SEGUIMIENTO de RTCOL1012Bd, que ya está integrada (sha 447110773b52). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido\n\n--- encargo original, como contexto ---\nORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea COL1012B («MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido») se hizo en main por otro camino; su rama nube/a1-20261012-151906-COL1012I queda archivada en `refs/archivo/nube/a1-20261012-151906-COL1012I` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.96)\n\nTU TAREA (RTCOL1012Bc · solo estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx, src/lib/metagenesis/__tests__/remoto-nodos.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n     it(\"muestra el botón de desconectar cuando hay trabajo en curso\", async () => {\n         // Modify the first node to have work in progress\n         const nodoConTrabajo = {\n             ...estado.lectura.estado.nodos[0],\n             enCurso: [\n                 {\n                     id: \"task-1\",\n                     fase: \"escribiendo\",\n                     punto: {\n                         rama: \"main\",\n                         sha: \"abc123\",\n                         t: Date.now() - 5 * 60_000, // 5 minutes ago\n                     },\n                 },\n             ],\n         };\n         estado.lectura = {\n\n## CONTINÚA DESDE LA NUBE (rama `nube/38666773105`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/38666773105:refs/remotes/origin/nube/38666773105\"` y `git cherry-pick --no-commit 385841c41753`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/metagenesis/__tests__/colmena-botones.test.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "depende_de": [],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/38666773105"
+  },
+  {
+   "id": "RTRTCOL1012Bdsbbbbbbbc",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido · lo que fa",
+   "archivos": [
+    "src/components/metagenesis/__tests__/colmena-botones.test.tsx"
+   ],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea RTCOL1012Bdsbbbbbbb («Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido · lo que faltó: src/components/metagenesis/__tests__/colmena-botones.test.tsx») se hizo en main por otro camino; su rama nube/38622533724 queda archivada en `refs/archivo/nube/38622533724` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.95)\n\nTU TAREA (RTRTCOL1012Bdsbbbbbbb · solo estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"sin trabajo en curso, el botón de desconectar está deshabilitado\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 0 });\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: \"Desconectar\" });\n        expect(b.desconectar.explica).toBe(\"No tiene trabajo en curso: puedes apagarlo sin más.\");\n        expect(b.desconectar.confirmar).toBe(false);\n    });\n\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"con contenedor activo y sin trabajo en curso, el botón de desconectar está habilitado\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 0, contenedor: { activo: true, agentes: 3, apto: true, motivo: \"\" } });\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Desconectar\" });\n        expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Dejar de usar como contenedor\" });\n    });\n\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"mostrar botón de desconectar cuando hay trabajo en curso con 1 agente\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 1 });\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Desconectar\" });\n        expect(b.desconectar.explica).toContain(\"1 agente\");\n        expect(b.desconectar.confirmar).toBe(true);\n    });\n```\n\n## CONTINÚA DESDE LA NUBE (rama `nube/38666773105`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/38666773105:refs/remotes/origin/nube/38666773105\"` y `git cherry-pick --no-commit 31a6aed82c43`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/metagenesis/__tests__/colmena-botones.test.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/38666773105"
+  },
+  {
+   "importancia": "capacidad",
+   "ola": "0511 · Seguimiento de la supervisión",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/42080536103",
+   "id": "SUP0511Cb-d1",
+   "titulo": "Genesis · leerColasCompletas no vuelve a leer ni parsear las colas que no cambiaron (23 MB por llamada) (parte 1 de 2)",
+   "archivos": [
+    "src/lib/mando/colas.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave; nunca rutas de un worktree; nunca la IP del A1; nunca pkill, kill -9 ni systemctl; nunca `next build` en la Mac; nunca borrar: lo que sobre se MUEVE a ~/.starseed/cuarentena/ (las pruebas sí quitan lo que ellas mismas crean en su temporal). Nunca subas JS compilado bajo src/ (ni `npx tsc` a pelo, que lo genera). Funciones de decisión PURAS con pruebas; solo vitest de lo tocado; tipos con `bash scripts/enjambre/tsc-turno.sh`.\n\nMedido el 05-11 con `GET /api/mando/memoria-servidor`: el servidor de Genesis llega a 1135 MB de montón vivo (techo 2096 MB) y 731 MB son `large_object_space` (cadenas y arrays grandes); murió seis veces entre el 04-11 y el 05-11 por «JavaScript heap out of memory». Ya no se leen enteros `canal.jsonl` (SUP0411K) ni `eventos.jsonl` (SUP0511A, el lector incremental de src/lib/mando/publicacion.ts). Queda esto: `leerColasCompletas()` (src/lib/mando/colas.ts; la usan `GET /api/mando/colas` y varias acciones del mando) hace `readFile` + `JSON.parse` de TODAS las `cola-*.json` de `starseed_memory_root/olas/` en cada llamada: 30 archivos y 23 MB el 05-11 (cola-suenos-2026-10-31.json 6,8 MB, cola-reparar-nube.json 5,5 MB, cola-suenos-2026-10-24.json 5,4 MB). Cambio: una caché en el módulo por archivo, `Map<string, { mtimeMs: number; size: number; cola: ColaCompleta }>`, como `CACHE_COLAS` de src/lib/mando/lector-local.ts (`leerColas`): para cada nombre, `stat` primero; si `mtimeMs` y `size` coinciden con la caché se reutiliza la cola ya interpretada; si no, se lee e interpreta como ahora y se guarda. Las entradas de archivos que ya no están en el directorio salen de la caché. Lo que se DEVUELVE son copias (`{ ...cola, tareas: cola.tareas.map((t) => ({ ...t, archivos: [...t.archivos], depende: [...t.depende] })) }`): quien llama puede mutar lo que recibe sin tocar la caché. El orden, los campos, `modificada` y `colasDelBus()` no cambian; una cola ilegible se salta como ahora y no se guarda. Pruebas vitest en el archivo nuevo listado (`// @vitest-environment node`): `OLAS` sale de `raizDelProyecto()` al cargar el módulo y vitest.config.ts pone STARSEED_ROOT en un temporal, así que la prueba escribe sus colas en `path.join(raizDelProyecto(), \"starseed_memory_root\", \"olas\", \"cola-prueba-1105-<n>.json\")` y las quita en afterEach. Espía `readFile` con `vi.mock(\"node:fs/promises\", async (orig) => ({ ...(await orig()), readFile: vi.fn((await orig()).readFile) }))`. Casos: (a) dos llamadas seguidas sin cambios: en la segunda `readFile` no se llama para esas colas; (b) tras reescribir una cola con otro contenido (y `utimes` a otra hora), la siguiente llamada la relee y devuelve lo nuevo; (c) mutar lo devuelto (`colas[i].tareas.push(...)`, `tareas[0].archivos.push(...)`) no cambia lo que devuelve la siguiente llamada; (d) una cola quitada del directorio desaparece del resultado. Corre también las de `src/lib/mando/__tests__/colas-*.test.ts`: siguen en verde.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/42080536103`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 42093334624) falla «tsc»: 19:23:47.4112725Z env:\n2026-11-05T19:23:47.4112851Z   OPENUI_TELEMETRY_DISABLED: 1\n2026-11-05T19:23:47.4112998Z   DO_NOT_TRACK: 1\n2026-11-05T19:23:47.4113212Z   NODE_OPTIONS: --max-old-space-size=8192\n2026-11-05T19:23:47.4113446Z ##[endgroup]\n2026-11-05T19:25:24.8370892Z ##[error]vitest.setup-dom.ts(16,14): error TS7017: Element implicitly has an 'any' type because type 'typeof globalThis' has no index signature.\n2026-11-05T19:25:24.8377397Z ##[error]vitest.setup-dom.ts(17,16): error TS2306: File '/home/runner/work/starseed-system/starseed-system/node_modules/@testing-library/jest-dom/types/index.d.ts' is not a module.\n2026-11-05T19:25:25.2599991Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/42080536103:refs/remotes/origin/nube/42080536103\"` y `git cherry-pick --no-commit 86a8f5c71379`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/mando/__tests__/colas-cache-1105.test.ts, src/lib/mando/colas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## PARTE 1 DE 2 (la dirección dividió SUP0511Cb: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/mando/colas.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "SUP0511Cb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   }
+  },
+  {
+   "ola": "1028L · Recuerdo semántico (LEANN)",
+   "revisor_quitadas": [
+    "MTN1027L2"
+   ],
+   "id": "LNN1028I2-d1",
+   "titulo": "Biblioteca · registrar la tanda 1028 (parte 1 de 3)",
+   "archivos": [
+    "src/lib/library/packages.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (metagenesis.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-28): LEANN (StarTrail-org/LEANN, MIT) «para todo lo de Astraura multicapas con los demás sistemas; todos deben ser fusionados». Contratos: `architecture/leann-recuerdo-semantico.md` (léelo entero) y el mapa `architecture/astraura-multicapas-fusion.md` (ningún sistema aparte: entra por una puerta que ya existe). API de LEANN en `integraciones-de-codigo/leann/README-starseed.md`. LEANN corre SOLO en el A1 (127.0.0.1:4495, token en `~/.starseed/leann.token`); en la Mac no se instala. Sin servidor, todo sigue con Memvid y nada falla.\n\nComo MTN1027L2 con la 1027b: `FICHAS_REPOS_1028` en el catálogo, sus ids en la siembra (sube `SEED_VERSION` en 1) y en `fichasIaConUpstreamGitHub([...])`.\n\n## PARTE 1 DE 3 (la dirección dividió LNN1028I2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/library/packages.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "LNN1028I2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "LNN1028I"
+   ]
+  },
+  {
+   "ola": "1028L · Recuerdo semántico (LEANN)",
+   "revisor_quitadas": [
+    "MTN1027L2"
+   ],
+   "id": "LNN1028I2-d2",
+   "titulo": "Biblioteca · registrar la tanda 1028 (parte 2 de 3)",
+   "archivos": [
+    "src/lib/library/defaults-seed.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (metagenesis.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-28): LEANN (StarTrail-org/LEANN, MIT) «para todo lo de Astraura multicapas con los demás sistemas; todos deben ser fusionados». Contratos: `architecture/leann-recuerdo-semantico.md` (léelo entero) y el mapa `architecture/astraura-multicapas-fusion.md` (ningún sistema aparte: entra por una puerta que ya existe). API de LEANN en `integraciones-de-codigo/leann/README-starseed.md`. LEANN corre SOLO en el A1 (127.0.0.1:4495, token en `~/.starseed/leann.token`); en la Mac no se instala. Sin servidor, todo sigue con Memvid y nada falla.\n\nComo MTN1027L2 con la 1027b: `FICHAS_REPOS_1028` en el catálogo, sus ids en la siembra (sube `SEED_VERSION` en 1) y en `fichasIaConUpstreamGitHub([...])`.\n\n## PARTE 2 DE 3 (la dirección dividió LNN1028I2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/library/defaults-seed.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "LNN1028I2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "LNN1028I2-d1b"
+   ]
+  },
+  {
+   "ola": "CAP1119",
+   "titulo": "Integrar skill awesome-design-md en flujo de trabajo",
+   "archivos": [
+    ".agent/skills/awesome-design-md/SKILL.md"
+   ],
+   "depende": [],
+   "medio": "nube",
+   "t_reasignada": 1795297308.577752,
+   "t": "2026-11-22 21:10:18",
+   "segundos": 2201,
+   "modelos_fallidos": [
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "openrouter/google/gemma-4-31b-it:free",
+    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+   ],
+   "rama": "ola/CAP-skill-awesome-design-md-uso",
+   "sha": "6ee9acfc8f3a7860e488af829d4c7d6bcbfb4674",
+   "id": "CAP-skill-awesome-design-md-usob",
+   "prompt": "Documentar y crear ejemplo de uso de la skill awesome-design-md para que el enjambre la use. (amplía la sección de uso basándote en SKILL.md)\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-22 21:13:39\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:16:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:19:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:43:59\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "CAP-cloudroom-config",
+   "ola": "CAP1119",
+   "titulo": "Configurar y activar Cloudroom",
+   "archivos": [
+    "scripts/puente/cloudroom_config.py"
+   ],
+   "depende": [],
+   "prompt": "usar en próxima ola. Crear script de configuración y prueba de Cloudroom."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "CAP-skill-awesome-design-md-usob",
+   "SUP0511Cb-d1",
+   "RTCOL1012Bdsbbbbbbbbb",
+   "RTRTCOL1012Bdsbbbbbbbc",
+   "LNN1028I2-d2",
+   "LNN1028I2-d1",
+   "CAP-cloudroom-config",
+   "GEN1201W-d2"
+  ]
+ }
+}
