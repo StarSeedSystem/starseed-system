@@ -458,7 +458,7 @@ export const RECOMMENDED_FREE_SOURCES: string[] = [
 
 /* ─────────────────────── Estado de la siembra ─────────────────────── */
 
-/** La versión de la siembra incluye ahora a Meta^n, Memvid (1027b) y el Traductor Universal (TU31). */
+/** La versión de la siembra incluye ahora a Meta^n, Memvid (1027b), el Traductor Universal (TU31) y LEANN (1028). */
 
 interface SeedState {
   /** Última versión de siembra aplicada en este dispositivo/cuenta. */

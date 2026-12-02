@@ -9,7 +9,7 @@ import { FICHAS_REPOS_1025, IDS_SIEMBRA_1025, TANDA_1025_FICHAS } from "../repos
 import { FICHAS_REPOS_1026, IDS_SIEMBRA_1026, TANDA_1026_FICHAS } from "../repos-1026";
 import { FICHAS_REPOS_1027, IDS_SIEMBRA_1027, TANDA_1027_FICHAS } from "../repos-1027";
 import { IDS_SIEMBRA_1027B } from "../repos-1027b";
-import { IDS_SIEMBRA_1028 } from "../repos-1028";
+import { FICHAS_REPOS_1028, IDS_SIEMBRA_1028, TANDA_1028_FICHAS } from "../repos-1028";
 import { IDS_SIEMBRA_1101 } from "../repos-1101";
 import { IDS_SIEMBRA_1104 } from "../repos-1104";
 
@@ -285,6 +285,44 @@ describe("defaults-seed · tanda 1027 (OpenMausBot, Insomnia y Colibri) · remac
 
   it("ninguna ficha de la tanda es descargable ni comingSoon: instalar solo registra su enlace", () => {
     for (const f of FICHAS_REPOS_1027) {
+      expect(f.comingSoon, f.id).toBeFalsy();
+      expect(f.payload.downloadable, f.id).toBeUndefined();
+      expect(String(f.payload.route ?? ""), f.id).toBe("");
+    }
+  });
+});
+
+describe("defaults-seed · tanda 1028 (LEANN · el recuerdo semántico) · LNN1028", () => {
+  const nuevas = FICHAS_REPOS_1028.map((f) => f.id);
+
+  it("la única ficha LEANN (lib-leann) está en la recomendación con su id y sin repetir", () => {
+    expect(TANDA_1028_FICHAS).toHaveLength(1);
+    expect([...IDS_SIEMBRA_1028]).toEqual(["lib-leann"]);
+    for (const id of nuevas) expect(RECOMMENDED_PACKAGE_IDS).toContain(id);
+    expect(new Set(RECOMMENDED_PACKAGE_IDS).size).toBe(RECOMMENDED_PACKAGE_IDS.length);
+  });
+
+  it("toda la ficha «siempre» del JSON acaba sembrada (con su id o el de la ficha que la absorbe)", () => {
+    for (const f of TANDA_1028_FICHAS) {
+      if (f.preinstalar !== "siempre" || f.id_en_catalogo !== undefined) continue;
+      expect(RECOMMENDED_PACKAGE_IDS).toContain(f.fusionar_en ?? f.id);
+    }
+  });
+
+  it("quien ya tenía la 25 recibe solo el delta: LEANN no vuelve a sembrarse", () => {
+    const plan = selectSeedIds({
+      currentVersion: 25,
+      seedVersion: SEED_VERSION,
+      recommendedIds: RECOMMENDED_PACKAGE_IDS,
+      catalog: FICHAS_REPOS_1028.map((f) => ({ id: f.id, comingSoon: f.comingSoon })),
+      alreadyOffered: [...RECOMMENDED_PACKAGE_IDS],
+      installedIds: [...RECOMMENDED_PACKAGE_IDS],
+    });
+    expect(plan).toEqual([]);
+  });
+
+  it("LEANN no es descargable ni comingSoon: instalar solo registra el enlace", () => {
+    for (const f of FICHAS_REPOS_1028) {
       expect(f.comingSoon, f.id).toBeFalsy();
       expect(f.payload.downloadable, f.id).toBeUndefined();
       expect(String(f.payload.route ?? ""), f.id).toBe("");
