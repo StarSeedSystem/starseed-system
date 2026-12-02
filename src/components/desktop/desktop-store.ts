@@ -18,6 +18,7 @@ import { useSyncExternalStore, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { mergeUserPrefs } from "@/lib/sync/user-prefs";
 import { geometriaVentana } from "@/lib/design/composicion";
+import { WIDGET_MANIFEST } from "@/components/dashboard/widget-manifest";
 
 // ── Tipos del modelo ─────────────────────────────────────────────
 export type DesktopIconKind = "app" | "file" | "folder" | "widget" | "link";
@@ -61,6 +62,12 @@ export interface DesktopIcon {
     x: number;
     y: number;
     size: DesktopIconSize;
+    /**
+     * El usuario fijó EL TAMAÑO DE ESTE icono a mano (menú «Tamaño»). Manda
+     * sobre el tamaño del escritorio; sin la marca, el ajuste global se aplica
+     * también a los escritorios antiguos que no tenían tamaño individual.
+     */
+    sizeExplicit?: boolean;
     viewMode: DesktopIconViewMode;
     accent?: string;
     /** Pista de ContentKind para 'file' (image, video, pdf…). */
@@ -216,6 +223,66 @@ export function iconPage(icon: DesktopIcon): number {
         : 0;
 }
 
+// ── Tipo REAL de un elemento (y reparación de lo ya guardado) ────
+// Regla StarSeed: toda mejora migra lo guardado. Los escritorios antiguos
+// guardaron TODO como `kind: "app"`, así que cada elemento se pintaba como
+// una app genérica sin su icono y sin sus opciones. Aquí se deduce el tipo
+// por sus huellas, conservando el tipo cuando ya era correcto.
+const TIPOS_ICONO: ReadonlySet<string> = new Set(["app", "file", "folder", "widget", "link"]);
+
+/** ¿El `refId` es un widget real del registro? */
+function esWidgetDeRegistro(refId: string | undefined): boolean {
+    return Boolean(refId && Object.prototype.hasOwnProperty.call(WIDGET_MANIFEST, refId));
+}
+
+/** Deduce el tipo real de un icono guardado (migración en la carga). */
+export function tipoRealDeIcono(raw: {
+    kind?: unknown;
+    refId?: unknown;
+    url?: unknown;
+    fileKind?: unknown;
+    text?: unknown;
+    thumbUrl?: unknown;
+    children?: unknown;
+}): DesktopIconKind {
+    const guardado = typeof raw.kind === "string" && TIPOS_ICONO.has(raw.kind)
+        ? raw.kind as DesktopIconKind
+        : null;
+    const refId = typeof raw.refId === "string" ? raw.refId : undefined;
+    const url = typeof raw.url === "string" && raw.url.length > 0 ? raw.url : undefined;
+    const fileKind = typeof raw.fileKind === "string" && raw.fileKind.length > 0 ? raw.fileKind : undefined;
+    const tieneTexto = typeof raw.text === "string" && raw.text.length > 0;
+    const tieneMiniatura = typeof raw.thumbUrl === "string" && raw.thumbUrl.length > 0;
+
+    // Folder: lo delata su contenido (aunque viniera como app).
+    if (guardado === "folder" || Array.isArray(raw.children)) return "folder";
+    // Widget: su refId existe en el registro de widgets del OS.
+    if (guardado === "widget" || esWidgetDeRegistro(refId)) return "widget";
+    // Archivo: huella de tipo de contenido, texto de nota o miniatura.
+    if (guardado === "file" || fileKind || tieneTexto || tieneMiniatura) return "file";
+    // Enlace: una URL suelta, sin `refId` de app (si tiene app, manda la app).
+    if (guardado === "link" || (url && !refId)) return "link";
+    // App real del catálogo (o lo ya guardado si era un tipo válido).
+    if (guardado === "app" || refId) return "app";
+    return guardado ?? "app";
+}
+
+/** Qué componente del escritorio pinta este elemento (contrato de forma). */
+export type ComponenteElemento = "app" | "widget" | "archivo" | "navegador" | "carpeta";
+
+export const COMPONENTE_POR_KIND: Record<DesktopIconKind, ComponenteElemento> = {
+    app: "app",
+    widget: "widget",
+    file: "archivo",
+    link: "navegador",
+    folder: "carpeta",
+};
+
+/** Componente real de un elemento según su tipo ya migrado. */
+export function componenteDeIcono(icon: Pick<DesktopIcon, "kind">): ComponenteElemento {
+    return COMPONENTE_POR_KIND[icon.kind] ?? "app";
+}
+
 /** Nº de páginas efectivo (retrocompatible: sin `pageCount` ⇒ 1). */
 export function desktopPageCount(d: Desktop): number {
     const raw = typeof d.pageCount === "number" && Number.isFinite(d.pageCount) ? Math.floor(d.pageCount) : 1;
@@ -319,8 +386,8 @@ function normalizeWidgetSpan(raw: unknown): DesktopWidgetSpan | undefined {
 function normalizeIcon(raw: unknown, depth = 0): DesktopIcon | null {
     if (!raw || typeof raw !== "object") return null;
     const r = raw as Record<string, unknown>;
-    const kind = r.kind;
-    if (kind !== "app" && kind !== "file" && kind !== "folder" && kind !== "widget" && kind !== "link") return null;
+    // Migración: repara el tipo aunque el escritorio viejo lo guardara como app.
+    const kind = tipoRealDeIcono(r);
     const icon: DesktopIcon = {
         id: str(r.id, newId("icon")),
         kind,
@@ -331,6 +398,7 @@ function normalizeIcon(raw: unknown, depth = 0): DesktopIcon | null {
         x: Math.min(0.98, Math.max(0, num(r.x, 0.05))),
         y: Math.min(0.98, Math.max(0, num(r.y, 0.05))),
         size: r.size === "sm" || r.size === "lg" ? r.size : "md",
+        sizeExplicit: r.sizeExplicit === true ? true : undefined,
         viewMode: r.viewMode === "preview" ? "preview" : "icon",
         accent: typeof r.accent === "string" ? r.accent : undefined,
         fileKind: typeof r.fileKind === "string" ? r.fileKind : undefined,
@@ -764,6 +832,20 @@ export function setDesktopView(desktopId: string, patch: Partial<DesktopView>): 
     mutateDesktop(desktopId, (d) => ({ ...d, view: { ...(d.view ?? {}), ...patch } }));
 }
 
+/**
+ * Tamaño para TODO el escritorio: deja `view.iconSize` como valor por
+ * defecto de lo nuevo y aplica el tamaño a cada icono ya presente (también
+ * dentro de folders). El ajuste individual posterior sigue mandando.
+ */
+export function setDesktopIconSize(desktopId: string, size: DesktopIconSize): void {
+    mutateDesktop(desktopId, (d) => ({
+        ...d,
+        view: { ...(d.view ?? {}), iconSize: size },
+        // El ajuste global vuelve a mandar: se limpia la marca individual.
+        icons: mapIconTree(d.icons, (i) => ({ ...i, size, sizeExplicit: undefined })),
+    }));
+}
+
 // ── Acciones: iconos ─────────────────────────────────────────────
 export interface NewIconInput {
     kind: DesktopIconKind;
@@ -785,9 +867,16 @@ export interface NewIconInput {
 
 /** Construye un DesktopIcon a partir de un input (posición ya resuelta). */
 function buildIcon(input: NewIconInput, id: string, spot: { x: number; y: number }, page: number): DesktopIcon {
+    // Un input con huellas de otro tipo (URL, widget, hijos…) se corrige aquí:
+    // nada entra al escritorio con el tipo equivocado.
+    const kind = tipoRealDeIcono({
+        kind: input.kind, refId: input.refId, url: input.url,
+        fileKind: input.fileKind, text: input.text, thumbUrl: input.thumbUrl,
+        children: input.kind === "folder" ? [] : undefined,
+    });
     return {
         id,
-        kind: input.kind,
+        kind,
         refId: input.refId,
         url: input.url,
         name: input.name,
@@ -821,7 +910,11 @@ export function addIcon(desktopId: string, input: NewIconInput, folderId?: strin
         const spot = input.x !== undefined && input.y !== undefined
             ? { x: input.x, y: input.y }
             : findFreeSpot(d, page);
-        const icon = buildIcon(input, id, spot, page);
+        // Hereda el tamaño que el escritorio tenga elegido para lo nuevo.
+        const icon = buildIcon(
+            { ...input, size: input.size ?? d.view?.iconSize },
+            id, spot, page,
+        );
         if (folderId && findIconInTree(d.icons, folderId)?.kind === "folder") {
             // Dentro de un folder la página no aplica (el folder ya vive en una).
             return { ...d, icons: insertIntoFolder(d.icons, folderId, { ...icon, page: undefined }) };
@@ -835,7 +928,11 @@ export function updateIcon(desktopId: string, iconId: string, patch: Partial<Des
     mutateDesktop(desktopId, (d) => ({
         ...d,
         icons: mapIconTree(d.icons, (i) =>
-            i.id === iconId ? { ...i, ...patch, id: i.id, kind: i.kind } : i,
+            i.id === iconId
+                // Un tamaño elegido a mano para ESTE icono queda marcado y manda
+                // sobre el ajuste global; el resto de cambios no toca la marca.
+                ? { ...i, ...patch, id: i.id, kind: i.kind, ...(patch.size ? { sizeExplicit: true } : {}) }
+                : i,
         ),
     }));
 }

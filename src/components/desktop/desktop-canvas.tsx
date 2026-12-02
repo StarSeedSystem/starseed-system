@@ -139,7 +139,7 @@ function PositionedIcon({
     snap: boolean;
     selected: boolean;
     renaming: boolean;
-    /** Tamaño efectivo del escritorio (sobrescribe icon.size en el render). */
+    /** Tamaño del escritorio; un tamaño individual explícito manda sobre él. */
     sizeOverride?: DesktopIconSize;
     /** Marcado para CORTAR (se pinta atenuado hasta que se pega). */
     cut?: boolean;
@@ -304,7 +304,7 @@ function PositionedIcon({
             )}
         >
             <DesktopIconTile
-                icon={sizeOverride ? { ...icon, size: sizeOverride } : icon}
+                icon={sizeOverride && !icon.sizeExplicit ? { ...icon, size: sizeOverride } : icon}
                 selected={selected}
                 renaming={renaming}
                 onRenameCommit={onRenameCommit}
