@@ -157,17 +157,28 @@ pub async fn generar_huella(app: tauri::AppHandle) -> Result<HuellaEstado, Strin
     let sal = obtener_sal(&app)?;
     let id = obtener_id_android(&app)?;
     let huella = huella_de(&id, &sal);
+    let ahora = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis().to_string())
+        .unwrap_or_else(|_| "0".to_string());
     guardar_huella(&app, &huella, &id)?;
     Ok(HuellaEstado {
         huella: Some(huella),
-        id_guardado: Some(id),
-        creado: None,
+        id_guardado: None,
+        creado: Some(ahora),
     })
 }
 
 /// Devuelve la huella actual del aparato.
 pub async fn huella_actual(app: tauri::AppHandle) -> Result<Option<HuellaEstado>, String> {
-    leer_huella(&app)
+    match leer_huella(&app)? {
+        Some(estado) => Ok(Some(HuellaEstado {
+            huella: estado.huella,
+            id_guardado: None,
+            creado: estado.creado,
+        })),
+        None => Ok(None),
+    }
 }
 
 /// Verifica si la huella actual coincide con la guardada.
@@ -194,6 +205,7 @@ pub async fn huella_aparato_generar(app: tauri::AppHandle) -> Result<HuellaEstad
 }
 
 /// Devuelve la huella actual del aparato (hasheada con sal propia).
+/// No expone el id nativo del dispositivo (id_guardado) al frontend.
 #[tauri::command]
 pub async fn huella_aparato_actual(app: tauri::AppHandle) -> Result<Option<HuellaEstado>, String> {
     huella_actual(app).await

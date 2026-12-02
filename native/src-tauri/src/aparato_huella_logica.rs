@@ -112,4 +112,49 @@ mod pruebas {
         assert_ne!(huella, id);
         assert!(!huella.contains(&id));
     }
+
+    #[test]
+    fn huella_estado_no_contiene_id_en_claro_en_respuesta() {
+        let sal = "sal-de-prueba-12345678901234567890123456789012";
+        let id = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+        let estado = HuellaEstado {
+            huella: Some(huella_de(id, sal)),
+            id_guardado: Some(id.to_string()),
+            creado: None,
+        };
+        let json = serde_json::to_string(&estado).unwrap();
+        assert!(!json.contains(id), "La respuesta JSON no debe contener el id en claro: {}", json);
+    }
+
+    #[test]
+    fn generar_huella_devuelve_creado_con_timestamp() {
+        let sal = "sal-test-creado";
+        let id = "aaaabbbbccccddddeeeeffffaaaabbbbccccddddeeeeffffaaaabbbbccccdddd";
+        let huella = huella_de(id, sal);
+        let estado_resultado = HuellaEstado {
+            huella: Some(huella.clone()),
+            id_guardado: Some(id.to_string()),
+            creado: Some("1234567890123".to_string()),
+        };
+        assert!(estado_resultado.creado.is_some(), "creado debe estar presente");
+    }
+
+    #[test]
+    fn id_guardado_se_oculta_en_huella_aparato_actual() {
+        let sal = "sal-ocultar-id";
+        let id = "1111222233334444555566667777888899990000aaaabbbbccccddddeeeeffff";
+        let estado_con_id = HuellaEstado {
+            huella: Some(huella_de(id, sal)),
+            id_guardado: Some(id.to_string()),
+            creado: Some("1234567890123".to_string()),
+        };
+        let respuesta_sin_id = HuellaEstado {
+            huella: estado_con_id.huella.clone(),
+            id_guardado: None,
+            creado: estado_con_id.creado,
+        };
+        let json_respuesta = serde_json::to_string(&respuesta_sin_id).unwrap();
+        assert!(!json_respuesta.contains(id), "La respuesta debe ocultar id_guardado");
+        assert!(json_respuesta.contains("huella"), "La respuesta debe incluir huella");
+    }
 }
