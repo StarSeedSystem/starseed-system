@@ -768,6 +768,8 @@ def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None):
     if plan.get("enfoque") or n in ENFOQUE:
         cab.append("ENFOQUE DEL PROYECTO: " + (plan.get("enfoque") or ENFOQUE[n]))
     cab.append("ENTREGABLE DE ESTA ETAPA: " + entregable(n, etapa, plan.get("texto", ""), plan))
+    if e2 in ({"PAZ1202": ("05", "06", "04", "07"), "IDA1201": ("01", "04")}.get(pid) or ()) and paso in ("VAR", "FIN", "FIN2"):
+        cab.append(NOTA_TALLER)
     herr = (plan.get("herramientas") or {}).get(e2) or HERRAMIENTAS.get(e2)
     if herr and paso in ("INV", "VAR", "FIN", "FIN2"):
         cab.append("HERRAMIENTAS DE METAGENESIS Y DE LA LIBRERÍA DE STARSEED OS PARA ESTA ETAPA: " + herr)
@@ -1269,6 +1271,35 @@ def trabajo_codex(ruta, trabajo):
     return 0 if not error else 1
 
 
+# ─────────────────── TPR1201 · el taller de producción convierte cada etapa cerrada en material real ───────────────────
+TALLER_MAX = 2
+NOTA_TALLER = ("DESPUÉS DE TI, EL TALLER DE PRODUCCIÓN DE METAGENESIS convierte este entregable en archivos reales (Blender 5.2 "
+               "sin pantalla, Chrome para tarjetas y rótulos de marca, Poly Haven y Wikimedia Commons, ffmpeg) en la carpeta "
+               "del paso en Drive y en la Maggabox: escribe datos EXACTOS y producibles (slugs de Poly Haven, citas literales "
+               "con su URL, por escena: cámara, lente, luz en Kelvin, elementos, materiales y animación; por toma de Higgsfield: "
+               "modelo, prompt en inglés, entradas y créditos).")
+
+
+def lanzar_taller(st):
+    """Lanza (en su propia sesión) el taller para las etapas cerradas sin material, como mucho TALLER_MAX a la vez."""
+    import taller_produccion as TP
+    vivos = 0
+    for raiz, _, archivos in os.walk(TP.TALLER):
+        if "estado.json" in archivos:
+            e = leer(os.path.join(raiz, "estado.json"), {})
+            if e.get("fase") in ("manifiesto", "produciendo") and _pid_vivo(e.get("pid")):
+                vivos += 1
+    for plan_id, n, clave in TP.pendientes():
+        if vivos >= TALLER_MAX:
+            break
+        os.makedirs(TP.TALLER, exist_ok=True)
+        with open(os.path.join(TP.TALLER, "taller.log"), "a") as salida_log:
+            subprocess.Popen([sys.executable, os.path.join(AQUI, "taller_produccion.py"), plan_id, str(n), clave], cwd=AQUI,
+                             stdout=salida_log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+        vivos += 1
+        log("taller", plan_id, n, clave)
+
+
 # ─────────────────────────────── medios: A1, Maggabox, enjambre ───────────────────────────────
 
 def _arg(texto):
@@ -1716,6 +1747,10 @@ def pasada():
         vigilar_bot(st)
     except Exception as e:  # noqa: BLE001
         log("vigilar bot:", str(e)[:160])
+    try:
+        lanzar_taller(st)
+    except Exception as e:  # noqa: BLE001
+        log("taller:", str(e)[:160])
     st["buzon_vistos"] = st["buzon_vistos"][-500:]
     st["resumen"] = {"total": total, "hechos": hechos, "en_vuelo": vuelo + len(nuevas), "antigravity": vuelo_agy + a_agy,
                      "planes": [p["id"] for p in st["planes"]],

@@ -1,0 +1,43 @@
+"""TPR1201: taller de producción (sin red, sin Blender, sin Chrome)."""
+import os
+import unittest
+from unittest import mock
+
+import taller_produccion as T
+
+
+class Taller(unittest.TestCase):
+    def test_json_de_texto_tolerante(self):
+        self.assertEqual(T.json_de_texto('```json\n{"escenas": [{"escena": "esc01", "titulo": "a\nb"}]}\n```')["escenas"][0]["escena"], "esc01")
+        self.assertIsNone(T.json_de_texto("nada"))
+
+    def test_validar_por_tipo(self):
+        self.assertTrue(T.validar("bocetos", {"escenas": [{"escena": "esc01"}]}))
+        self.assertFalse(T.validar("bocetos", {"escenas": []}))
+        self.assertTrue(T.validar("referencias", {"referencias": [{"id": "R01"}]}))
+        self.assertFalse(T.validar("assets", {"tipografias": [{}]}))
+        self.assertTrue(T.validar("higgsfield", {"tomas": [{"toma": "T01"}]}))
+
+    def test_tarjeta_escapa_la_cita_y_lleva_la_fuente(self):
+        h = T.html_tarjeta({"cita": "Plan <b>46</b> actuaciones", "autor_medio": "Ajuntament", "fecha": "2026",
+                            "url": "https://ajuntament.barcelona.cat/x"}, 1920, 1080)
+        self.assertIn("Plan &lt;b&gt;46&lt;/b&gt; actuaciones", h)
+        self.assertIn("ajuntament.barcelona.cat", h)
+        self.assertIn("starseed-simbolo.png", h)
+        rot = T.html_tarjeta({"titulo": "Ostrom"}, 1920, 1080, rotulo=True)
+        self.assertIn("background:transparent", rot)
+
+    def test_ruta_de_la_maggabox_con_home_para_el_shell(self):
+        exp = {"casos": [{"id": 3, "nombre": "«Una solución para la paz :)»", "categoria": "1 · Películas y ensayos"}]}
+        with mock.patch.object(T.D, "leer", return_value=exp):
+            r = T.ruta_maggabox(3, "04 Bocetos Blender")
+            self.assertTrue(r.startswith("$HOME/StarSeed-almacen/"))
+            self.assertTrue(r.endswith("#03 · «Una solución para la paz :)»/04 Bocetos Blender/Material de producción"))
+            self.assertTrue(T.ruta_maggabox(3, "x", shell=False).startswith("~/"))
+
+    def test_productores_por_plan(self):
+        self.assertEqual(T.PRODUCTORES["PAZ1202"], {"05": "referencias", "06": "assets", "04": "bocetos", "07": "higgsfield"})
+        self.assertIn("01", T.PRODUCTORES["IDA1201"])
+
+    def test_seguro(self):
+        self.assertEqual(T.seguro("esc 01/«a»"), "esc_01_a")
