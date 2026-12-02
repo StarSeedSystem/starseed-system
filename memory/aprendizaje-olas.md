@@ -7966,3 +7966,93 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `A75A97EDFb` — otra cosa: intento 1
 - `A202358BC` — otra cosa: intento 1
 - `A6F075A8A` — otra cosa: intento 1
+
+## 2026-12-01 20:33 · direccion-1201w
+
+**Lo que se pidió.** la función principal de las capas de conciencia y señales de la malla es el vínculo directo entre los aparatos sin necesidad del router; el router es un nodo más, y la neurona de cada aparato también es un nodo. El autoenrutamiento debe analizar a la vez todas las posibilidades de vínculo directo por cada antena para elegir lo mejor para transmitir y fraccionar la información (internet público de StarSeed, archivos, llamadas, apps y programas compartidos en servidores de nodos), cada antena en su mejor función, lo más directo y eficiente posible; por ejemplo, en el control remoto con neuronas cercanas debe ir directo P2P y no por el router ni por otra capa de internet de StarSeed; multiseñal, simultánea y fraccionada, con el mejor cifrado, como una malla viva
+
+**Resultado.** 1 de 76 integradas. 75 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 73 tareas se fueron por lo mismo — otra cosa (MAL1201A-d1-d1c, CAN1201Dc-d1-d1c, GEN1201Vc, PRO1130E-d1c, BON1201B-d1b-d1c, VID1130F-d1c). Es 96 % de la ola.
+- 2 tareas se fueron por lo mismo — no escribió nada (A200F0A74, A6B4E5EE1). Es 3 % de la ola.
+- sin modelo anotado no integró ninguna de sus 66 tareas.
+- explabs/deepseek-v4.1-flash no integró ninguna de sus 5 tareas.
+- openrouter/nvidia/nemotron-3-ultra-550b-a55b:free no integró ninguna de sus 3 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `MAL1201A-d1-d1c` — otra cosa
+- `CAN1201Dc-d1-d1c` — otra cosa
+- `GEN1201Vc` — otra cosa: intento 1
+- `PRO1130E-d1c` — otra cosa
+- `BON1201B-d1b-d1c` — otra cosa
+- `VID1130F-d1c` — otra cosa
+- `BAT1129S-d1c` — otra cosa
+- `COL1201D-d1c` — otra cosa
+- `APR1201R-d1c` — otra cosa
+- `GOB1201L` — otra cosa: dirección 01-12: la escribe Antigravity
+- `AGY1201C` — otra cosa
+- `MAT1201B` — otra cosa
+- `ESC1130E` — otra cosa: reasignada a la nube 20261201
+- `A200F0A74` — no escribió nada
+- `DIR1201L` — otra cosa: dirección 01-12: la escribe Antigravity
+- `AGY1201A` — otra cosa
+- `MAT1201C` — otra cosa
+- `BIB1201C` — otra cosa
+- `IDA1201-14-00-VAR-e2` — otra cosa: la salida starseed_memory_root/imaginacion/agentes/ida1201-14-00-var.json ya es de otra tarea: no la piso
+- `AGY1201B` — otra cosa
+- `MAT1201A` — otra cosa
+- `PRD1201-09-01-FIN2-r1` — otra cosa: la salida starseed_memory_root/imaginacion/agentes/prd1201-09-01-fin2.json ya es de otra tarea: no la piso
+- `PRD1201-08-09-FIN2-r1` — otra cosa: la salida starseed_memory_root/imaginacion/agentes/prd1201-08-09-fin2.json ya es de otra tarea: no la piso
+- `PRD1201-06-09-CRI` — otra cosa: la salida starseed_memory_root/imaginacion/agentes/prd1201-06-09-cri.json ya es de otra tarea: no la piso
+- `PRD1201-07-09-FIN` — otra cosa: la salida starseed_memory_root/imaginacion/agentes/prd1201-07-09-fin.json ya es de otra tarea: no la piso
+- `PRD1201-08-09-FIN2` — otra cosa: la salida starseed_memory_root/imaginacion/agentes/prd1201-08-09-fin2.json ya es de otra tarea: no la piso
+- `PRD1201-05-09-CRI` — otra cosa: la salida starseed_memory_root/imaginacion/agentes/prd1201-05-09-cri.json ya es de otra tarea: no la piso
+- `COL1201F` — otra cosa: dirección 01-12: la escribe Antigravity
+- `CLR1201N` — otra cosa: dirección 01-12: la escribe Antigravity
+- `ALC1125B-d2s-d2` — otra cosa: dependencia(s) que no llegarán quitadas desde Genesis: ALC1125B-d2s-d1
+- `IRD12013` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-critico-direccion-agentes-cri-b619b8-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-redactor-alcance-agentes-reda-807589-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-redactor-alcance-agentes-reda-a5ac2f-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-redactor-alcance-agentes-reda-e65625-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-redactor-alcance-agentes-reda-f38b1a-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-referencias-diseno-agentes-re-d8abbe-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-referencias-diseno-agentes-re-f73137-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
+- `ENT-agentes-director-audiovisual-agentes-1bf038-v1` — otra cosa: director: reintento gratuito 1/8
+- `ENT-agentes-director-audiovisual-agentes-30c72b-v1` — otra cosa: director: reintento gratuito 1/8
+- `ENT-agentes-director-audiovisual-agentes-387470-v1` — otra cosa: director: reintento gratuito 1/8
+- `ENT-agentes-director-audiovisual-agentes-3fc04b-v1` — otra cosa: director: reintento gratuito 1/8
+- `ENT-agentes-director-audiovisual-agentes-42cb1d-v1` — otra cosa: director: reintento gratuito 1/8
+- `ENT-agentes-director-audiovisual-agentes-5cdbdf-v1` — otra cosa: director: reintento gratuito 1/8
+- `ENT-agentes-director-audiovisual-agentes-6adab9-v1` — otra cosa: devuelta del A1 de Oracle 20261201: no quedaba ningún run en marcha que la llevara (envío 1 de 5)
+- `ENT-agentes-director-audiovisual-agentes-6ea586-v1` — otra cosa: reasignada a la nube 20261201
+- `ENT-agentes-director-audiovisual-agentes-759cf4-v1` — otra cosa: director: reintento gratuito 1/8
+- `ENT-agentes-director-audiovisual-agentes-c454bc-v1` — otra cosa: director: reintento gratuito 1/8
+- `ENT-agentes-director-audiovisual-agentes-d7ce48-v1` — otra cosa: director: reintento gratuito 1/8
+- `ENT-agentes-director-audiovisual-agentes-e8fc5e-v1` — otra cosa: director: reintento gratuito 1/8
+- `ENT-agentes-director-audiovisual-agentes-f0f47d-v1` — otra cosa: director: reintento gratuito 1/8
+- `ENT-agentes-director-audiovisual-agentes-f9b5ae-v1` — otra cosa: director: reintento gratuito 1/8
+- `PRD1201-05-ps-CRI` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-05-ps-cri.json
+- `PRD1201-08-ps-CRI` — otra cosa: 2 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-08-ps-cri.json
+- `PRD1201-11-09-FIN` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-11-09-fin.json
+- `PAZ1201-03-00-VAR-r1` — otra cosa
+- `CLR1201R` — otra cosa: dependencia no integrada: CLR1201Q (en_curso)
+- `A6B4E5EE1` — no escribió nada
+- `CAN1130A-d2-d2c` — otra cosa: intento 1
+- `BIB1201A` — otra cosa: intento 1
+- `CLR1201Q` — otra cosa: intento 1
+- `PRD1201-08-ps-VAR-e6` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-08-ps-var.json
+- `PRD1201-09-02-CRI` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-09-02-cri.json
+- `PRD1201-11-09-CRI-e7` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-11-09-cri.json
+- `PRD1201-13-ps-CRI` — otra cosa: 3 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-13-ps-cri.json
+- `PRD1201-03-ps-CRI-e3` — otra cosa: la salida starseed_memory_root/imaginacion/agentes/prd1201-03-ps-cri.json ya es de otra tarea: no la piso
+- `PRD1201-09-01-FIN2` — otra cosa: la salida starseed_memory_root/imaginacion/agentes/prd1201-09-01-fin2.json ya es de otra tarea: no la piso
+- `PRD1201-10-ps-FIN` — otra cosa: la salida starseed_memory_root/imaginacion/agentes/prd1201-10-ps-fin.json ya es de otra tarea: no la piso
+- `PRD1201-13-ps-INV-r1` — otra cosa: la salida starseed_memory_root/imaginacion/agentes/prd1201-13-ps-inv.json ya es de otra tarea: no la piso
+- `PRD1201-04-09-FIN2` — otra cosa: la salida starseed_memory_root/imaginacion/agentes/prd1201-04-09-fin2.json ya es de otra tarea: no la piso
+- `PRD1201-09-02-FIN` — otra cosa: 1 propuesta(s) · starseed_memory_root/imaginacion/agentes/prd1201-09-02-fin.json
+- `PRD1201-13-ps-FIN` — otra cosa: análisis libre · #13 · Próximos pasos · Versión recomendada · director-produccion
+- `PAZ1202-03-06-CRI` — otra cosa: 4 propuesta(s) · starseed_memory_root/imaginacion/agentes/paz1202-03-06-cri.json
+- `PRD1201-06-09-FIN2-e8` — otra cosa
+- `ENT-agentes-gestor-relaciones-agentes-ges-3ba695-v1` — otra cosa: devuelta de la nube: su run terminó · la nube dijo «informe»
