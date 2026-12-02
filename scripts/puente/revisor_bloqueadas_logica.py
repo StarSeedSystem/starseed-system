@@ -812,6 +812,9 @@ def decidir(foto: Dict[str, Any]) -> Dict[str, Any]:
                 tocadas.add(tid)
                 continue
 
+            if "desbloquear la publicación" in t.get("titulo", "").lower():
+                continue
+
             if cuenta >= TOPE_RECHAZO_MECANICO:
                 # Tercera vez: usar escalada automática al mejor motor disponible.
                 from escalada_motores import siguiente_motor

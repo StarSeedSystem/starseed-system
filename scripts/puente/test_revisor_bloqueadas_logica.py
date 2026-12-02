@@ -98,7 +98,13 @@ class SoloPideAAlexComoUltimoRecurso(unittest.TestCase):
 
 
 class PublicacionesSuperadas(unittest.TestCase):
-    """«Desbloquear la publicación <sha>» se cierra sola si ese sha ya está en main."""
+    """«Desbloquear la publicación <sha>» se cierra sola si ese sha ya está en main.
+    
+    REP ARACIÓN A018C6A91: Si el SHA no está en main, NO se reescribe automáticamente.
+    Las publicaciones pendientes deben esperar a que el SHA aparezca en los asuntos,
+    evitando bucles de reescritura que generan confusión. La tarea quedará rechazada
+    hasta que un director revise manualmente.
+    """
 
     SHA = "a1b2c3d4"
 
@@ -112,9 +118,9 @@ class PublicacionesSuperadas(unittest.TestCase):
         self.assertEqual(a["accion"], "ya_hecha")
         self.assertIn(self.SHA, a["motivo"])
 
-    def test_viva_sigue_escalando(self):
-        a = accion_de(self._decidir(["Ola 21 · otro commit"]), "PUB1")[0]
-        self.assertEqual(a["accion"], "reasignar")
+    def test_sin_sha_en_main_no_se_reescribe(self):
+        a = accion_de(self._decidir(["Ola 21 · otro commit"]), "PUB1")
+        self.assertEqual(len(a), 0)
 
 
 class PublicacionSuperadaAlPrimerRechazo(unittest.TestCase):
@@ -144,9 +150,9 @@ class PublicacionSuperadaAlPrimerRechazo(unittest.TestCase):
         self.assertEqual(a["accion"], "ya_hecha")
         self.assertIn(self.SHA, a["motivo"])
 
-    def test_primer_rechazo_sin_sha_en_main_sigue_su_curso(self):
-        a = accion_de(self._decidir(["otro commit sin el sha"]), "AF26FCCD1")[0]
-        self.assertNotEqual(a["accion"], "ya_hecha")
+    def test_primer_rechazo_sin_sha_en_main_no_se_reescribe(self):
+        a = accion_de(self._decidir(["otro commit sin el sha"]), "AF26FCCD1")
+        self.assertEqual(len(a), 0)
 
 
 class PublicacionRechazadaMecanicamente(unittest.TestCase):
@@ -171,9 +177,9 @@ class PublicacionRechazadaMecanicamente(unittest.TestCase):
         a = accion_de(self._decidir([]), "A018C6A91")[0]
         self.assertNotEqual(a["accion"], "reescribir")
 
-    def test_sin_sha_en_main_sigue_reescribiendo(self):
-        a = accion_de(self._decidir([], asuntos=["Ola 22 · otro commit"]), "A018C6A91")[0]
-        self.assertEqual(a["accion"], "reescribir")
+    def test_sin_sha_en_main_no_se_reescribe(self):
+        a = accion_de(self._decidir([], asuntos=["Ola 22 · otro commit"]), "A018C6A91")
+        self.assertEqual(len(a), 0)
 
 
 if __name__ == "__main__":
