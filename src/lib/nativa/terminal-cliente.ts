@@ -101,3 +101,221 @@ export function resumenResultado(r: ResultadoTerminal): string {
   const fin = r.success ? "terminó bien" : `terminó con código ${r.code ?? "desconocido"}`;
   return r.truncada ? `${fin}; la salida se recortó.` : `${fin}.`;
 }
+
+export const TIEMPO_MAX_DEFECTO_MS = 30_000;
+export const SALIDA_MAX_DEFECTO_BYTES = 100_000;
+
+export type NivelTerminal = "usuario" | "administrador";
+
+export type tipoClaseOrden =
+  | "borrar"
+  | "sistema"
+  | "credenciales"
+  | "mensajes"
+  | "instalar"
+  | "opaca";
+
+export type tipoDecisionTerminal = {
+  permite: boolean;
+  clases: tipoClaseOrden[];
+  motivo: string | null;
+  nivel_requerido: NivelTerminal;
+};
+
+const BORRAR: readonly string[] = [
+  "rm", "rmdir", "unlink", "shred", "srm", "del", "erase", "rd", "dd", "truncate",
+  "wipefs", "format", "trash", "remove-item", "clear-content", "diskpart",
+];
+const SISTEMA: readonly string[] = [
+  "sudo", "su", "doas", "runas", "defaults", "systemsetup", "networksetup", "scutil",
+  "pmset", "launchctl", "csrutil", "spctl", "nvram", "tccutil", "kextload", "kmutil",
+  "softwareupdate", "crontab", "chmod", "chown", "chflags", "chattr", "xattr", "sysctl",
+  "reg", "regedit", "netsh", "sc", "bcdedit", "schtasks", "setx", "systemctl", "service",
+  "ufw", "iptables", "nft", "firewall-cmd", "mount", "umount", "shutdown", "reboot",
+  "halt", "poweroff", "kill", "killall", "pkill", "taskkill", "dscl", "profiles",
+  "set-executionpolicy", "set-itemproperty", "new-itemproperty", "stop-process",
+  "gsettings", "dconf", "visudo", "usermod", "useradd", "userdel", "passwd",
+];
+const CREDENCIALES_ORDENES: readonly string[] = [
+  "security", "ssh-keygen", "ssh-add", "gpg", "gpg2", "keytool", "cmdkey", "pass",
+  "keyring", "secret-tool",
+];
+const CREDENCIALES_RUTAS: readonly string[] = [
+  ".ssh", "id_rsa", "id_ed25519", "id_ecdsa", ".gnupg", ".aws", ".azure", ".kube",
+  ".docker/config", ".netrc", ".npmrc", ".pypirc", ".git-credentials", ".env",
+  "keychain", "credentials", "password", "passwd", "shadow", "token", "secret",
+  "cookies", "login data", "wallet", ".hermes", ".starseed/env", ".oci", "1password",
+  "bitwarden", "keepass",
+];
+const MENSAJES: readonly string[] = [
+  "mail", "mailx", "sendmail", "msmtp", "ssh", "scp", "sftp", "rsync", "nc", "ncat",
+  "netcat", "socat", "telnet", "ftp", "tftp", "smbclient", "gh", "send-mailmessage",
+  "invoke-webrequest", "invoke-restmethod", "iwr", "irm",
+];
+const INSTALAR: readonly string[] = [
+  "brew", "port", "apt", "apt-get", "dpkg", "dnf", "yum", "rpm", "pacman", "zypper",
+  "snap", "flatpak", "installer", "msiexec", "winget", "choco", "scoop", "add-appxpackage",
+  "pkgutil",
+];
+const OPACA: readonly string[] = [
+  "eval", "exec", "source", "iex", "invoke-expression", "osascript", "xargs", "sh",
+  "bash", "zsh", "fish", "dash", "ksh", "cmd", "powershell", "pwsh",
+];
+const INTERPRETES: readonly string[] = [
+  "python", "python3", "python2", "node", "deno", "bun", "perl", "ruby", "php", "lua",
+  "osascript", "powershell", "pwsh",
+];
+
+function extraerPalabras(orden: string): string[] {
+  const separadores = /[ \t\n\r]+|[;&|(){}`<>]/g;
+  const palabras: string[] = [];
+  for (const crudo of orden.split(separadores)) {
+    const limpiado = crudo.trim().replace(/^["']|['"]$/g, "").replace(/[$<>&]/g, "").toLowerCase();
+    if (limpiado.isEmpty()) continue;
+    const base = limpiado.split(/[\\/]/).pop()?.replace(/\.exe$/i, "") ?? limpiado;
+    if (base) palabras.push(base);
+  }
+  return palabras;
+}
+
+function sobrescribeArchivo(orden: string): boolean {
+  const b = orden;
+  for (let i = 0; i < b.length; i++) {
+    if (b[i] === ">") {
+      const antes = i > 0 ? b[i - 1] : " ";
+      const despues = b[i + 1] ?? " ";
+      if (despues === ">") { i += 2; continue; }
+      if (antes === ">" || antes === "&" || /[0-9]/.test(antes) || despues === "&") { i++; continue; }
+      const resto = b.slice(i + 1).trimStart();
+      const destino = resto.split(/[\s;|&]/)[0];
+      if (destino && destino !== "/dev/null" && !/^nul$/i.test(destino)) return true;
+    }
+  }
+  return false;
+}
+
+export function clasificarOrdenTerminal(orden: string): tipoClaseOrden[] {
+  const minus = orden.toLowerCase();
+  const palabras = extraerPalabras(orden);
+  const tiene = (lista: readonly string[]) => palabras.some(p => lista.includes(p));
+  const clases = new Set<tipoClaseOrden>();
+
+  if (tiene(BORRAR)
+    || palabras.some(p => p.startsWith("mkfs") || p.startsWith("newfs"))
+    || (palabras.some(p => p === "diskutil") && minus.includes("erase"))
+    || (palabras.some(p => p === "find") && minus.includes("-delete"))
+    || (palabras.some(p => p === "git") && (minus.includes("clean") || minus.includes("reset --hard")))
+    || sobrescribeArchivo(orden)) {
+    clases.add("borrar");
+  }
+
+  if (tiene(SISTEMA)) clases.add("sistema");
+
+  if (tiene(CREDENCIALES_ORDENES) || CREDENCIALES_RUTAS.some(r => minus.includes(r))) {
+    clases.add("credenciales");
+  }
+
+  const crudas = orden.split(/\s+/);
+  const curlEnvia = palabras.some(p => p === "curl")
+    && crudas.some(p => ["-d", "--data", "--data-binary", "--data-raw", "--data-urlencode", "-F", "--form", "-T", "--upload-file", "--json"].includes(p)
+      || p.startsWith("--data") || p.startsWith("-d"))
+    || (palabras.some(p => p === "curl")
+      && (minus.includes("-x post") || minus.includes("-x put") || minus.includes("-xpost")
+        || minus.includes("--request post") || minus.includes("-x delete")));
+  const wgetEnvia = palabras.some(p => p === "wget") && minus.includes("--post");
+  const gitEnvia = palabras.some(p => p === "git")
+    && palabras.some(p => p === "push" || p === "send-email");
+
+  if (tiene(MENSAJES) || curlEnvia || wgetEnvia || gitEnvia) {
+    clases.add("mensajes");
+  }
+
+  const gestorInstala = (gestor: string, verbos: readonly string[]) => {
+    return palabras.some((par, i) => par === gestor && verbos.includes(palabras[i + 1] ?? ""))
+      || (palabras.includes(gestor) && (palabras.includes("-g") || palabras.includes("--global")) && gestor.endsWith("npm"));
+  };
+  const descargaYEjecuta = (minus.includes("curl") || minus.includes("wget") || minus.includes("iwr"))
+    && palabras.some(p => OPACA.includes(p) && p !== "xargs");
+
+  if (tiene(INSTALAR)
+    || gestorInstala("pip", ["install"])
+    || gestorInstala("pip3", ["install"])
+    || gestorInstala("npm", ["install", "i", "add", "ci"])
+    || gestorInstala("pnpm", ["install", "i", "add"])
+    || gestorInstala("yarn", ["add", "install"])
+    || gestorInstala("cargo", ["install"])
+    || gestorInstala("gem", ["install"])
+    || gestorInstala("go", ["install"])
+    || (palabras.some(p => p === "hdiutil") && minus.includes("attach"))
+    || (palabras.some(p => p === "open") && (minus.includes(".pkg") || minus.includes(".dmg") || minus.includes(".app")))
+    || (palabras.some(p => p === "start-process") && minus.includes(".exe"))
+    || descargaYEjecuta) {
+    clases.add("instalar");
+  }
+
+  const interpreteEnLinea = palabras.some((par, i) => {
+    return i + 1 < palabras.length && INTERPRETES.includes(par)
+      && ["-c", "-e", "--eval", "-command", "-encodedcommand", "-enc", "-ec", "-p", "-"].includes(palabras[i + 1]);
+  });
+
+  if (tiene(OPACA)
+    || interpreteEnLinea
+    || orden.includes("`")
+    || orden.includes("$(")
+    || minus.includes("base64 -d")
+    || minus.includes("base64 --decode")
+    || minus.includes("frombase64string")) {
+    clases.add("opaca");
+  }
+
+  return Array.from(clases).sort();
+}
+
+export function decidirOrdenTerminal(orden: string, nivel: NivelTerminal): tipoDecisionTerminal {
+  if (orden.trim() === "" || orden.length > ORDEN_MAX_CHARS) {
+    return {
+      permite: false,
+      clases: [],
+      motivo: orden.trim() === "" ? "La orden está vacía." : `La orden pasa de ${ORDEN_MAX_CHARS} caracteres.`,
+      nivel_requerido: "usuario",
+    };
+  }
+
+  const clases = clasificarOrdenTerminal(orden);
+
+  if (nivel === "usuario") {
+    if (clases.length === 0) {
+      return {
+        permite: true,
+        clases,
+        motivo: null,
+        nivel_requerido: "usuario",
+      };
+    }
+    return {
+      permite: false,
+      clases,
+      motivo: clases.map(c => `· ${textoClase(c)}`).join("\n"),
+      nivel_requerido: "administrador",
+    };
+  }
+
+  return {
+    permite: true,
+    clases,
+    motivo: null,
+    nivel_requerido: "administrador",
+  };
+}
+
+const textoClase = (clase: tipoClaseOrden): string => {
+  const textos: Record<tipoClaseOrden, string> = {
+    borrar: "borra o sobrescribe datos",
+    sistema: "cambia ajustes del sistema, permisos o procesos (o pide privilegios)",
+    credenciales: "toca contraseñas, claves o credenciales",
+    mensajes: "envía datos o mensajes fuera de este aparato",
+    instalar: "instala software",
+    opaca: "construye o descifra otra orden al ejecutarse: no se puede saber de antemano qué hará",
+  };
+  return textos[clase];
+};
