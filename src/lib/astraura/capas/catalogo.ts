@@ -107,7 +107,7 @@ const ORDEN_POR_CAPA: Record<Capa, readonly string[]> = {
     "bonsai-1bit-1.7b",
   ],
   razon: ["ternary-bonsai-8b", "bitnet-b1.58-2b-4t", "ternary-bonsai-4b"],
-  profunda: ["ternary-bonsai2-27b", "bonsai-1bit-27b", "ternary-bonsai-8b"],
+  profunda: ["ternary-bonsai2.5-27b", "ternary-bonsai2.5-27b-mlx", "ternary-bonsai2-27b", "bonsai-1bit-27b", "ternary-bonsai-8b"],
   voz: ["vibeasr-cpp"],
   adaptador: [],
 };

@@ -15,7 +15,7 @@ const TODAS: CapaInstalada[] = [
   capa("bitnet-embedding-0.6b", "memoria", 512),
   capa("ternary-bonsai-4b", "palabra", 3072),
   capa("ternary-bonsai-8b", "razon", 6144),
-  capa("ternary-bonsai2-27b", "profunda", 16384),
+  capa("ternary-bonsai2.5-27b", "profunda", 8192),
 ];
 const nodo = (id: string, tipo: NodoCapas["tipo"], propio = false, latenciaMs = 40): NodoCapas =>
   ({ id, tipo, propio, conectado: true, capas: TODAS, latenciaMs });
