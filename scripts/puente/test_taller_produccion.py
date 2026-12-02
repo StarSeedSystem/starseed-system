@@ -6,6 +6,14 @@ from unittest import mock
 import taller_produccion as T
 
 
+def _pil_disponible() -> bool:
+    try:
+        from PIL import Image, ImageDraw  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
 class Taller(unittest.TestCase):
     def test_json_de_texto_tolerante(self):
         self.assertEqual(T.json_de_texto('```json\n{"escenas": [{"escena": "esc01", "titulo": "a\nb"}]}\n```')["escenas"][0]["escena"], "esc01")
@@ -45,6 +53,7 @@ class Taller(unittest.TestCase):
     def test_seguro(self):
         self.assertEqual(T.seguro("esc 01/«a»"), "esc_01_a")
 
+    @unittest.skipUnless(_pil_disponible(), "PIL no instalado")
     def test_fuente_contactos_soporta_acentos(self):
         from PIL import Image, ImageDraw
         im = Image.new("RGB", (400, 40), (10, 15, 29))
