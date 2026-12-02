@@ -547,6 +547,56 @@ describe("TarjetaNodo · botones de la colmena (COL1012I)", () => {
             "Guarda el trabajo a medias de sus 1 agente(s) y lo pasa a otro contenedor antes de que este aparato se quede sin internet."
         );
     });
+    
+    it("muestra el botón de desconectar cuando hay trabajo en curso", async () => {
+        // Modify the first node to have work in progress
+        const nodoConTrabajo = {
+            ...estado.lectura.estado.nodos[0],
+            enCurso: [
+                {
+                    id: "task-1",
+                    fase: "escribiendo",
+                    punto: {
+                        rama: "main",
+                        sha: "abc123",
+                        t: Date.now() - 5 * 60_000,
+                    },
+                },
+            ],
+        };
+        estado.lectura = {
+            ok: true,
+            estado: {
+                ...estado.lectura.estado,
+                nodos: [nodoConTrabajo],
+            },
+        };
+        pintar();
+        const botonDesconectar = await screen.findByTestId(id("desconectar"));
+        expect(botonDesconectar).toBeInTheDocument();
+        expect(botonDesconectar).toHaveTextContent("Desconectar");
+        expect(botonDesconectar).not.toBeDisabled();
+        expect(botonDesconectar).toHaveAttribute(
+            "title",
+            "Guarda el trabajo a medias de sus 1 agente(s) y lo pasa a otro contenedor antes de que este aparato se quede sin internet."
+        );
+    });
+
+    it("muestra el botón de desconectar cuando hay trabajo en curso (relevo activo)", async () => {
+        estado.lectura = lectura([nodo({
+            relevo: true,
+            enCurso: [tarea("task-1", 5 * 60_000, "escribiendo")]
+        })]);
+        pintar();
+        const botonDesconectar = await screen.findByTestId(id("desconectar"));
+        expect(botonDesconectar).toBeInTheDocument();
+        expect(botonDesconectar).toHaveTextContent("Desconectar");
+        expect(botonDesconectar).not.toBeDisabled();
+        expect(botonDesconectar).toHaveAttribute(
+            "title",
+            "Guarda el trabajo a medias de sus 1 agente(s) y lo pasa a otro contenedor antes de que este aparato se quede sin internet."
+        );
+    });
 
     it("muestra el botón de usar como contenedor cuando el nodo puede ser contenedor", async () => {
         estado.lectura = lectura([nodo({
