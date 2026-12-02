@@ -22,6 +22,7 @@ export interface DepsLectura {
   uid: string;
   freno?: FrenoLectura;
   ahora?: () => number;
+  desdeId?: string;
 }
 
 /** Solo columnas que existen en `os_senales_publicas` (una inexistente da 400 en cada sondeo). */
@@ -98,14 +99,23 @@ export async function leerSenalesPublicadas(deps: DepsLectura): Promise<Resultad
     return r;
   };
 
-  const { data, error } = await cliente
+  const query = cliente
     .from("os_senales_publicas")
     .select(CAMPOS_SENAL)
     .order("medido_en", { ascending: false })
-    .limit(500);
+    .limit(100);
+
+  if (deps.desdeId) {
+    query.gt("id", deps.desdeId);
+  }
+
+  const { data, error } = await query;
 
   if (error) {
     if (error.code === "PGRST205" || error.message?.includes("relation") && error.message?.includes("does not exist")) {
+      return fallar({ senales: [], estado: "sin-tabla", motivo: MOTIVO_SIN_TABLA });
+    }
+    if (error.code === "42P01") {
       return fallar({ senales: [], estado: "sin-tabla", motivo: MOTIVO_SIN_TABLA });
     }
     return fallar({ senales: [], estado: "error", motivo: error.message });
