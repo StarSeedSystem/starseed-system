@@ -8087,3 +8087,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `GEN1201W` — otra cosa: intento 1
 - `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+
+## 2026-12-02 22:39 · mg-oracle-1202-1453
+
+**Lo que se pidió.** Rescate de pruebas · Canal de señalización de llamadas sobre un enlace local · objeción del revisor
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (REAPLICAR-20261202-111843, IMG-agentes-reimaginada-profunda-validar-ent, RTRTS1010-TU-LL1cobjd, RTOPS1024Bb, RTCOL1012Ie, RTCLB1027E). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `REAPLICAR-20261202-111843` — no escribió nada
+- `IMG-agentes-reimaginada-profunda-validar-ent` — no escribió nada
+- `RTRTS1010-TU-LL1cobjd` — no escribió nada
+- `RTOPS1024Bb` — no escribió nada
+- `RTCOL1012Ie` — no escribió nada
+- `RTCLB1027E` — no escribió nada
