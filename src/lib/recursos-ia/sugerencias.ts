@@ -5,6 +5,7 @@
  * el orden en que llegaron los datos ni por `localeCompare`, que depende del ICU del entorno).
  */
 import { bonoBits, duracionEs, espacioNecesarioGb, numeroEs, potenciaB, tamanoEs, verificar } from "./compatibilidad";
+import { FRONTERA_MODELOS, rutasNubeGratuitas } from "./catalogo";
 import { cuantizacionesPara, FUENTE_METODOS_HF, NOTA_BITNET, type DispositivoHF } from "./cuantizacion-hf";
 import type {
     Alcance,
@@ -40,6 +41,11 @@ export interface OpcionesPlan {
      * sugerencia pide confirmación (regla: toda descarga se confirma con tamaño y destino).
      */
     instalados?: { modeloId: string; almacenId?: string; procesadorId?: string }[];
+    /**
+     * (`config/modelos-frontera.json`, opcional) Lo que MetaGenesis ya detectó. Si falta o aún
+     * está «por detectar», un modelo de frontera sin hardware solo dice que no cabe.
+     */
+    frontera?: unknown;
 }
 
 /** Vías por defecto: antena solo si no hay otra, y nunca para pesos. */
@@ -255,6 +261,28 @@ export function candidatos(
     return { procesadores, almacenes };
 }
 
+/* ───────────────────────────── modelos de servidor ───────────────────────────── */
+
+function gpusDe(p: Procesador): number {
+    if (typeof p.gpus === "number" && p.gpus > 0) return p.gpus;
+    return p.tipo === "gpu" || p.tipo === "servidor" ? 1 : 0;
+}
+
+/**
+ * Un modelo de frontera (`clase: "servidor"`, p. ej. Amazon Ergo) solo se ofrece a una neurona o
+ * servidor de cerebro que cumpla su mínimo: varias GPU con VRAM y cientos de GB libres. Todo lo
+ * demás es `local` y no pasa por aquí. Puro.
+ */
+export function cabeEnServidor(m: RequisitosModelo, p: Procesador, a: MedioAlmacen): boolean {
+    if (m.clase !== "servidor") return true;
+    const r = m.servidorRequisitos;
+    if (!r) return true;
+    if (gpusDe(p) < r.gpusMin) return false;
+    if ((p.vramGb ?? 0) < r.vramMinGbPorGpu) return false;
+    if ((a.libreGb ?? 0) < r.libreMinGb) return false;
+    return true;
+}
+
 /* ───────────────────────────── plan ───────────────────────────── */
 
 interface Opcion {
@@ -356,6 +384,7 @@ function dispositivoHF(p: Procesador): DispositivoHF | null {
 function porQueDe(cap: Capacidad, o: Opcion, viables: Opcion[], preferir158: boolean, confirmado: number | undefined, instalado: boolean): string[] {
     const { m, p, a, compat } = o;
     const f: string[] = [];
+    if (m.clase === "servidor") f.push("modelo de frontera: se sirve en un servidor con varias GPU, no se instala en una neurona");
     if (m.bits === 1.58) f.push("1.58-bit: el doble de rápido y la mitad de memoria");
     else if (m.bits === 1) f.push("1-bit: lo más ligero que hay");
     // La tabla de cuantización de transformers se aplica según el dispositivo del procesador y
@@ -494,6 +523,7 @@ export function sugerirPlan(inv: InventarioRecursos, catalogo: RequisitosModelo[
         for (const m of deCap) {
             for (const p of procs) {
                 for (const a of alms) {
+                    if (!cabeEnServidor(m, p, a)) continue;
                     if (!permitida(topologia, m, a, confirmados[m.id])) continue;
                     const compat = verificar(m, p, a, {
                         tamanoConfirmadoGb: confirmados[m.id],
@@ -509,7 +539,15 @@ export function sugerirPlan(inv: InventarioRecursos, catalogo: RequisitosModelo[
         todas.sort(comparador(preferir158, cap));
         const viables = todas.filter((o) => ORDEN_NIVEL[o.compat.nivel] <= ORDEN_NIVEL.preguntar);
         if (!viables.length) {
-            sinOpcion.push({ capacidad: cap, motivo: motivoMasClaro(cap, todas) });
+            const ruta = rutasNubeGratuitas(opciones.frontera ?? FRONTERA_MODELOS).find((r) => deCap.some((m) => m.id === r.modeloId));
+            if (ruta) {
+                sinOpcion.push({
+                    capacidad: cap,
+                    motivo: `${ruta.nombre} no cabe en el hardware disponible (necesita un servidor con varias GPU y almacén propio); hay una ruta gratuita en la nube: ${ruta.rutas.join(", ")}.`,
+                });
+            } else {
+                sinOpcion.push({ capacidad: cap, motivo: motivoMasClaro(cap, todas) });
+            }
             continue;
         }
 
