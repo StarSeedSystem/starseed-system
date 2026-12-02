@@ -75,6 +75,9 @@ export async function publicarSenales(deps: {
           .eq("owner_id", deps.uid!)
           .eq("device_id", deviceId);
         if (delErr && !esFaltaDeEsquema(delErr)) {
+          if (typeof delErr.status === "number" && delErr.status >= 400 && delErr.status < 500) {
+            return fallar(delErr.message ?? "Error de cliente al eliminar");
+          }
           return fallar("Error al eliminar filas antiguas");
         }
       }
@@ -91,6 +94,9 @@ export async function publicarSenales(deps: {
         esquemaAusente = true;
         proximoReintento = ahoraMs + 5 * 60000;
         return { ok: false, publicadas: 0, motivo: "las señales públicas aún no están activadas en este servidor" };
+      }
+      if (typeof upsertErr.status === "number" && upsertErr.status >= 400 && upsertErr.status < 500) {
+        return fallar(upsertErr.message ?? "Error de cliente");
       }
       return fallar(upsertErr.message);
     }

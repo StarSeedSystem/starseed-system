@@ -12,21 +12,16 @@
  * del cliente y jamás expone rutas absolutas del disco.
  */
 
-import { createClient } from "@/utils/supabase/server";
 import { PUERTO_MOVIMIENTO, saludDaemonMovimiento } from "@/lib/avatares/movimiento/daemon";
+import { validarJwtAuth } from "@/lib/supabase/server-auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(): Promise<Response> {
-    try {
-        const supabase = await createClient();
-        const { data, error } = await supabase.auth.getUser();
-        if (error || !data.user) {
-            return Response.json({ error: "Necesitas iniciar sesión." }, { status: 401 });
-        }
-    } catch {
-        return Response.json({ error: "No se pudo verificar la sesión." }, { status: 401 });
+export async function GET(request: Request): Promise<Response> {
+    const authResult = await validarJwtAuth(request);
+    if (!authResult.valido) {
+        return Response.json({ error: "Necesitas iniciar sesión." }, { status: 401 });
     }
 
     const salud = await saludDaemonMovimiento(800);

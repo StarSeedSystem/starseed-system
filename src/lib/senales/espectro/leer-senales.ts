@@ -108,6 +108,9 @@ export async function leerSenalesPublicadas(deps: DepsLectura): Promise<Resultad
     if (error.code === "PGRST205" || error.message?.includes("relation") && error.message?.includes("does not exist")) {
       return fallar({ senales: [], estado: "sin-tabla", motivo: MOTIVO_SIN_TABLA });
     }
+    if (typeof error.status === "number" && error.status >= 400 && error.status < 500) {
+      return fallar({ senales: [], estado: "error", motivo: error.message ?? "Error de cliente" });
+    }
     return fallar({ senales: [], estado: "error", motivo: error.message });
   }
 
