@@ -2159,6 +2159,8 @@ CUPOS_RPM = {
     "xkiro": 25,
     "llm7": 8,
     "freetheai": 8,
+    "antigravity": 3,
+    "codex": 1,
 }
 # (2026-09-14) Cuántos modelos llega a PROBAR una tarea antes de rendirse.
 # Estaba clavado en 2. Con 6 proveedores vivos y ~15 escritores en la rotación, una
@@ -3857,6 +3859,201 @@ MODO_JSON = {"groq", "openrouter", "gemini", "nim"}
 _SIN_MODO_JSON = set()
 
 
+def _peticion_antigravity(modelo, prompt, max_tokens, modo_json, timeout):
+    """Llama a Antigravity CLI (`agy`) para generar texto.
+    
+    Usa: `agy -p <prompt> --model <modelo> --mode plan --sandbox --output-format json`
+    en carpeta temporal vacía. Extrae el texto del campo `response` del JSON de salida.
+    
+    Devuelve (texto, agota, motivo) compatible con _peticion.
+    """
+    import tempfile
+    import subprocess
+    import json as _json
+    import os
+    
+    # Obtener el modelo sin prefijo agy/ o antigravity/
+    modelo_agy = modelo
+    if modelo_agy.startswith("antigravity/"):
+        modelo_agy = modelo_agy.split("/", 1)[1]
+    elif modelo_agy.startswith("agy/"):
+        modelo_agy = modelo_agy.split("/", 1)[1]
+    
+    # Verificar que agy está disponible
+    if _escritor_agy is None or not _escritor_agy.agy_disponible():
+        raise RuntimeError("Antigravity no disponible: agy no instalado o sin sesión de Google")
+    
+    # Verificar cupo via antigravity_flota y escritor_agy
+    try:
+        import antigravity_flota as _agy_flota
+        if _agy_flota.en_reserva(modelo_agy):
+            raise RuntimeError(f"Antigravity modelo {modelo_agy} en reserva (cuota)")
+    except Exception:
+        pass  # Si no se puede importar, seguimos
+    
+    # Verificar cupo via escritor_agy (pausado por cuota)
+    try:
+        if _escritor_agy.modelo_pausado(modelo_agy):
+            raise RuntimeError(f"Antigravity modelo {modelo_agy} pausado por cuota")
+    except Exception:
+        pass
+    
+    with tempfile.TemporaryDirectory() as tmpdir:
+        cmd = [
+            _escritor_agy.shutil.which("agy") or os.path.expanduser("~/.local/bin/agy"),
+            "-p", prompt,
+            "--model", modelo_agy,
+            "--mode", "plan",
+            "--sandbox",
+            "--output-format", "json",
+            "--print-timeout", f"{timeout}s",
+        ]
+        try:
+            result = subprocess.run(
+                cmd,
+                cwd=tmpdir,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                stdin=subprocess.DEVNULL,
+                env={**os.environ, "STARSEED_IDE": "enjambre"},
+            )
+        except subprocess.TimeoutExpired:
+            return "", True, "tiempo"
+        except Exception as e:
+            raise RuntimeError(f"Error ejecutando agy: {e}")
+    
+    if result.returncode != 0:
+        stderr = (result.stderr or "").lower()
+        stdout = (result.stdout or "").lower()
+        salida = stderr + stdout
+        # Detectar cuota
+        if any(p in salida for p in ("quota", "cuota", "rate limit", "429", "402", "resource exhausted", "too many requests", "insufficient", "limit exceeded", "daily limit")):
+            # Pausar modelo en escritor_agy
+            try:
+                _escritor_agy.pausar_modelo_por_cuota(modelo_agy)
+            except Exception:
+                pass
+            return "", True, "cuota"
+        raise RuntimeError(f"agy falló (rc={result.returncode}): {result.stderr[:200]}")
+    
+    # Parsear salida JSON
+    try:
+        datos = _json.loads(result.stdout.strip())
+        texto = datos.get("response") or datos.get("result") or datos.get("text") or datos.get("output") or datos.get("content") or datos.get("message") or ""
+        if isinstance(texto, dict):
+            for k in ("content", "text", "output"):
+                if isinstance(texto.get(k), str) and texto[k].strip():
+                    texto = texto[k]
+                    break
+        if not texto:
+            raise RuntimeError("Respuesta vacía de agy")
+        # Registrar uso exitoso
+        try:
+            uso = datos.get("usage") or {}
+            tokens_in = int(uso.get("input_tokens", uso.get("prompt_tokens", 0)))
+            tokens_out = int(uso.get("output_tokens", uso.get("completion_tokens", 0)))
+            _escritor_agy.registrar_uso(modelo_agy, tokens_in, tokens_out)
+        except Exception:
+            pass
+        return texto, False, ""
+    except _json.JSONDecodeError:
+        # Si no es JSON, devolver stdout como texto
+        texto = (result.stdout or "").strip()
+        if not texto:
+            raise RuntimeError("Respuesta vacía de agy")
+        return texto, False, ""
+
+
+def _peticion_codex(modelo, prompt, max_tokens, modo_json, timeout):
+    """Llama a Codex CLI (`codex exec`) para generar texto.
+    
+    Usa: `codex exec -s read-only --ephemeral --skip-git-repo-check -C <vacía> -o <archivo>`
+    El prompt se pasa por stdin.
+    
+    Devuelve (texto, agota, motivo) compatible con _peticion.
+    """
+    import tempfile
+    import subprocess
+    import os
+    import shutil
+    
+    # Obtener el modelo sin prefijo codex/
+    modelo_codex = modelo
+    if modelo_codex.startswith("codex/"):
+        modelo_codex = modelo_codex.split("/", 1)[1]
+    
+    # Verificar que codex está disponible y tiene cupo
+    if not codex_disponible():
+        raise RuntimeError("Codex no disponible: sin binario, sin sesión ChatGPT o cupo agotado")
+    
+    # Usar modelo vigente según cupo_codex
+    try:
+        modelo_vigente = _cupo_codex.modelo_vigente(modelo_codex)
+    except Exception:
+        modelo_vigente = modelo_codex
+    
+    codex_bin = shutil.which("codex") or os.path.expanduser("~/.local/bin/codex")
+    if not os.path.exists(codex_bin):
+        raise RuntimeError("Codex no encontrado en PATH")
+    
+    with tempfile.TemporaryDirectory() as tmpdir:
+        output_file = os.path.join(tmpdir, "output.txt")
+        cmd = [
+            codex_bin,
+            "exec",
+            "-m", modelo_vigente,
+            "-s", "read-only",
+            "--ephemeral",
+            "--skip-git-repo-check",
+            "-C", tmpdir,
+            "-o", output_file,
+        ]
+        try:
+            result = subprocess.run(
+                cmd,
+                input=prompt,
+                cwd=tmpdir,
+                capture_output=True,
+                text=True,
+                timeout=timeout,
+                env={**os.environ, "STARSEED_IDE": "enjambre"},
+            )
+        except subprocess.TimeoutExpired:
+            return "", True, "tiempo"
+        except Exception as e:
+            raise RuntimeError(f"Error ejecutando codex: {e}")
+    
+    if result.returncode != 0:
+        stderr = (result.stderr or "").lower()
+        stdout = (result.stdout or "").lower()
+        salida = stderr + stdout
+        # Detectar cuota
+        if any(p in salida for p in ("usage limit", "rate limit exceeded", "quota exceeded", "upgrade to pro", "insufficient_quota")):
+            try:
+                _cupo_codex.anotar(motivo=salida[:160])
+            except Exception:
+                pass
+            return "", True, "cuota"
+        # Detectar modelo no soportado
+        if any(p in salida for p in ("not supported when using codex with a chatgpt account", "model_not_found")):
+            return "", True, "sin_modelo"
+        raise RuntimeError(f"codex falló (rc={result.returncode}): {result.stderr[:200]}")
+    
+    # Leer archivo de salida
+    try:
+        with open(output_file, encoding="utf-8") as f:
+            texto = f.read().strip()
+    except Exception:
+        # Fallback a stdout
+        texto = (result.stdout or "").strip()
+    
+    if not texto:
+        raise RuntimeError("Respuesta vacía de codex")
+    
+    return texto, False, ""
+
+
 def llamar_llm(
     proveedor, modelo, prompt, timeout=120, max_tokens=2500, json_mode=False
 ):
@@ -3947,6 +4144,10 @@ def llamar_llm(
                 "",
             )
         modelo_real = modelo
+        if proveedor == "antigravity":
+            return _peticion_antigravity(modelo, prompt, max_tokens, modo_json[0], timeout)
+        if proveedor == "codex":
+            return _peticion_codex(modelo, prompt, max_tokens, modo_json[0], timeout)
         if proveedor == "xkiro":
             key = key or ENV.get("XKIRO_API_KEY")
             url = "https://api.xkiro.com/v1/chat/completions"

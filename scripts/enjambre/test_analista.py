@@ -762,7 +762,7 @@ class Orquestador(unittest.TestCase):
             self.assertTrue(roles[rol], rol)
             for p, m in roles[rol]:
                 self.assertIn(p, E.CUPOS)  # solo lo que llamar_llm sabe llamar
-                self.assertNotIn(p, ("xai", "anthropic", "codex"))
+                self.assertNotIn(p, ("xai", "anthropic"))  # codex permitido cuando tiene crédito
                 if p == "openrouter":
                     self.assertTrue(m.endswith(":free"))
         self.assertTrue(E._cupo_libre("llm7"))
