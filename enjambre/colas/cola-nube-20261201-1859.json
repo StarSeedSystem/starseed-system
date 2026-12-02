@@ -1,0 +1,219 @@
+{
+ "ola": "nube-20261201",
+ "tareas": [
+  {
+   "ola": "direccion-1201k",
+   "prioridad": 88,
+   "capacidad": "media",
+   "titulo": "Colas automáticas sin duplicados (209 archivos cola-auto repiten las mismas tareas) (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/vigilante-enjambre.py"
+   ],
+   "depende": [],
+   "segundos": 11,
+   "t": "2026-12-01 13:11:08",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "id": "COL1201D-d1b",
+   "prompt": "En starseed_memory_root/olas hay 209 archivos cola-auto-MMDD-HHMMSS.json y la misma tarea aparece en muchos (LNX1129A en 183, HGF1129A en 179, TRM1129Wd en ~25 en dos horas). 1) El que escribe es scripts/puente/vigilante-enjambre.py (línea ~423, nombre = 'cola-auto-%s.json'); corrígelo: no vuelve a encolar una tarea que ya está en otra cola o cuyo progreso es terminal (commit, integrada, sustituida, rechazada), y usa un solo archivo por día que se actualiza. 2) Añade un modo --archivar que MUEVE (nunca borra) a olas/archivo/ los cola-auto cuyas tareas son todas terminales; sin ejecutarlo tú sobre los datos reales. 3) Pruebas con carpetas temporales. REGLAS: las pruebas automáticas NUNCA tocan red, GitHub, Telegram, Drive, A1 ni credenciales reales (simula subprocess/agy/sh; director_pruebas.en_pruebas() bloquea la red). Sin claves en el repo. No compiles nada en la Mac. Commit solo con scripts/puente/commit-seguro.py. Cambia SOLO los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió COL1201D: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/vigilante-enjambre.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: scripts/puente/vigilante-enjambre.py no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "direccion-1130",
+   "prioridad": 87,
+   "capacidad": "alta",
+   "titulo": "Entre computadoras el control va a 1 cuadro por segundo: usa el modo de pedir cuadro a cuadro aunque el vídeo fluido está disponible (parte 1 de 3)",
+   "archivos": [
+    "src/lib/control-remoto/modo-pantalla.ts"
+   ],
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "PRU1129A"
+   ],
+   "segundos": 10,
+   "t": "2026-12-01 10:51:06",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "id": "VID1130F-d1b",
+   "prompt": "VID1130F · EVIDENCIA REAL con la versión de prueba .73 (30-11, 05:03–05:10 UTC), MaggaBook (macOS, 62d50afc) ↔ Maggabox (Linux X11, 9a543488), misma wifi. Cuatro controles Mac → Maggabox y dos Maggabox → Mac. En la Maggabox (~/.local/share/app.starseed.os/enlaces.log): «control-pantalla · marca paso=sonda-gstreamer ms=1610 gstreamer=si vp8_webrtc=si» (la sonda dice que el vídeo fluido SÍ se puede) y, acto seguido, «banco control-pantalla modo=malla so=linux webrtc=no gracia-ms=30000 vigencia-ms=8000». Resultado de cada sesión: «control-pantalla · fin fuente=linux-pantalla ancho=1280 alto=720 fps=1.4 capturas_fps=6.4 cuadros=25 via=xshm» (y 1.1, 1.2 y 1.1 en las otras tres): captura a 6 por segundo y entrega a 1. Entre medias, por cada «banco orden pantalla-cuadro … resultado=ok» hay casi otra «resultado=rechazo:cuadro-cambiado» (42 ok y 27 rechazos en esos minutos): el que controla pide un cuadro, el cuadro ya cambió, se rechaza y hay que volver a pedir. En el otro sentido igual: la Mac controlada anota «pantalla-parada fin fuente=mac-pantalla ancho=1280 alto=800 fps=0.9 capturas_fps=5.8 cuadros=24 via=xcap». En cambio Mac → teléfono Android llegó a 15,6 cuadros por segundo el 29-11. El primer cuadro tarda entre 621 ms y 12.511 ms según la sesión. Meta del contrato (architecture/automejora-pruebas-malla.md, sección D): 5 cuadros por segundo en el anillo de pruebas y 15 para versión pública. TAREA: 1) encuentra dónde se decide `webrtc=no` para so=linux y para macOS como aparato controlado y por qué no se usa el resultado de la sonda (gstreamer=si vp8_webrtc=si); si la sonda dice que se puede, el modo por defecto debe ser el fluido, con el de pedir cuadros solo como respaldo cuando el fluido falla, y dejando escrito el motivo exacto cuando se cae al respaldo. 2) En el modo de respaldo, un «cuadro-cambiado» no debe costar una vuelta entera: que la respuesta traiga ya el cuadro nuevo (o que la petición no ate el cuadro a una versión que caduca), de modo que la entrega se acerque a la captura (≥5 por segundo en red local). 3) El primer cuadro no debe tardar más de 2 s en red local: mira qué espera cuando tarda 5–12 s. 4) Pruebas automáticas de la decisión de modo (sonda sí → fluido; sonda no → respaldo con motivo) y del respaldo sin la vuelta perdida. Los nombres de archivo de arriba son orientativos: usa los módulos reales de src/lib/control-remoto y de native/src-tauri/src que deciden el modo; no toques ejecutores.ts (PRU1129A) y coordina con LNX1129A si sigue abierta (su evidencia era «GStreamer element appsink not found», que con la .73 ya no aparece en la sonda). No ejecutes cargo ni tsc de todo el proyecto en la Mac.\n\n## PARTE 1 DE 3 (la dirección dividió VID1130F: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/control-remoto/modo-pantalla.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/control-remoto/modo-pantalla.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "direccion-1201k",
+   "prioridad": 84,
+   "capacidad": "media",
+   "titulo": "Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/aprobador_automatico.py"
+   ],
+   "depende": [],
+   "segundos": 10,
+   "t": "2026-12-01 13:51:47",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "id": "APR1201R-d1b",
+   "prompt": "NOM1125D-d4 se rechazó con la nota «rechazada automáticamente por aprobador (sin revisión humana)». Busca dónde se pone esa nota. Cambia el flujo: la primera vez la tarea pasa a 'revisar' (con la rama conservada) y se encola un seguimiento para un director revisor de otra familia de modelo (Antigravity); solo se rechaza si ese director lo confirma o tras 2 revisiones fallidas, y la nota explica por qué en lenguaje llano. Pruebas nuevas en test_aprobador_automatico.py (créalo si no existe). REGLAS: las pruebas automáticas NUNCA tocan red, GitHub, Telegram, Drive, A1 ni credenciales reales (simula subprocess/agy/sh; director_pruebas.en_pruebas() bloquea la red). Sin claves en el repo. No compiles nada en la Mac. Commit solo con scripts/puente/commit-seguro.py. Cambia SOLO los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió APR1201R: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/aprobador_automatico.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: scripts/puente/aprobador_automatico.py no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "direccion-1129",
+   "prioridad": 80,
+   "capacidad": "media",
+   "titulo": "La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/pruebas_malla.py"
+   ],
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "PRU1129B-d3"
+   ],
+   "segundos": 10,
+   "t": "2026-12-01 14:02:05",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "id": "BAT1129S-d1b",
+   "prompt": "BAT1129S · VA DESPUÉS DE PRU1129B (mismo archivo). EVIDENCIA REAL (29-11, 22:20 hora local = 30-11 04:20 UTC): la dirección lanzó seguidas, con 5 s entre ellas, tres pruebas de control con `pruebas_malla.py correr <id> --margen 45 --presupuesto 200 --sin-cerrar`: B4-TB-MB-042010 (tableta → Mac), B4-TF-MB-042014 (teléfono → Mac) y B4-TB-TF-042019 (tableta → teléfono). El conductor imprimió para las TRES «fallo sin-aparato» a los 4 s de lanzar cada una. Los archivos de ~/.starseed/produccion/banco-llamadas dicen otra cosa: 042010.resultado.json = {ok:false, motivo:'sin-aparato'} con hora 04:20:13.9Z; 042014 y 042019 = {ok:true, motivo:'aceptada'} con hora 04:20:25.5Z, es decir, escritos DESPUÉS de que el conductor ya hubiera dado su veredicto. El conductor leyó el resultado de la orden anterior y se lo colgó a la nueva. Además el buzón del banco admite una orden a la vez: la segunda y la tercera se quedaron esperando y la app las recogió juntas. Y el veredicto real de cada prueba llegó por el registro de los aparatos mucho después (teléfono → Mac: «fallo:sin-respuesta» a las 04:20:58Z; tableta → teléfono: «fallo:sin-respuesta» a las 04:21:38Z) y el informe no lo recogió. TAREA: 1) cada orden espera SU propio .resultado.json (por id) y nunca acepta uno escrito antes de lanzarla; si no aparece dentro del presupuesto, el veredicto es «sin-dato: la app no recogió la orden», no un motivo heredado. 2) Antes de lanzar una orden, espera a que la anterior haya sido recogida (buzón libre) con un tope claro; si no se libera, dilo en palabras llanas y no lances. 3) El veredicto final de una prueba de control sale de la línea «prueba-fin id=… resultado=… motivo=…» del aparato que controla (propia o reflejada), esperándola duración + margen; «aceptada» solo significa que la orden se entregó. 4) Tabla previa de parejas: con lo que ya se puede leer sin tocar nada (registros de control de la Mac y de la Maggabox), el informe dice en una frase por pareja si el aparato controlado ya aceptó al que controla; si no, la prueba se marca «pendiente de la persona: acepta <controlador> en <controlado> con su código» en vez de «fallo». Nunca aceptes tú un controlador. 5) Pruebas con archivos de resultado simulados que reproduzcan el caso de arriba (resultado viejo presente, el nuevo llega tarde) y fallen sin el arreglo. Informe para personas: sin siglas, diciendo qué aparato y qué hacer.\n\n## PARTE 1 DE 2 (la dirección dividió BAT1129S: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/pruebas_malla.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: scripts/puente/pruebas_malla.py no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "direccion-1129",
+   "prioridad": 58,
+   "capacidad": "alta",
+   "id": "TRM1129Wc",
+   "titulo": "Ayudante privilegiado · Windows: el servicio de verdad (binario propio, tubería con permisos, sin PowerShell desde la app) (parte 3 de 3)",
+   "archivos": [
+    "native/src-tauri/windows/hooks.nsh"
+   ],
+   "depende": [],
+   "prompt": "TRM1129W · PEDIDO DE MAGGASUKHA (29-11): «los instaladores deben funcionar completos en todos los sistemas». La revisión de la dirección (claude/direccion-1128-retoma.md, sección del 29-11; architecture/ayudante-privilegiado-estado.md §5.5 y §6 «Windows») dice qué falta. Hazlo SIN conectar el instalador (no toques tauri.conf.json, build.rs, lib.rs ni capabilities: eso lo hace la dirección tras revisar).\n\n(1) Crate propio native/src-tauri/ayudante-windows (Cargo.toml aparte, `[[bin]] name = \"ayudante\"`, dependencias windows-service, windows, serde, serde_json; `#![cfg(windows)]` y un `main` vacío en otros sistemas para que `cargo check` del espacio de trabajo no se rompa). (2) src/main.rs: service_dispatcher con el nombre que ya usa hooks.nsh; tubería con nombre `\\\\.\\pipe\\starseed-ayudante` con ACL SOLO para SYSTEM y el SID del usuario que instaló (guardado en el registro por el instalador), PIPE_REJECT_REMOTE_CLIENTS, y comprobación del proceso cliente (GetNamedPipeClientProcessId → ruta del ejecutable = la de StarSeed OS instalada). (3) Protocolo: una línea JSON por orden con el mismo `enum OrdenAyudante` y validación de ayudante_windows_logica (`decidir_orden`, `identificador_seguro`); lista CERRADA, sin shell: cada orden llama a la API de Windows o a un ejecutable del sistema con argumentos separados (nunca `cmd /c` ni `powershell -Command` con texto del cliente). (4) Registro de cada orden (hora, orden, resultado, SID del cliente) en %ProgramData%\\StarSeed OS\\ayudante.log con rotación. (5) ayudante_windows.rs deja de lanzar PowerShell: habla con la tubería (con tiempo límite) y exige `acceso_equipo::exigir` con nivel administrador ANTES de enviar nada. (6) hooks.nsh: `IfFileExists \"$INSTDIR\\ayudante.exe\"` → si falta, OMITE el servicio sin cuadro de mensaje; al desinstalar para y borra el servicio y el .exe. (7) Pruebas: las de lógica en ayudante_windows_logica y, en el crate nuevo, pruebas del analizador de órdenes que corran en cualquier sistema. El CI ya compila Windows (trabajo «Tauri · cargo check (windows-latest)»): añade el crate nuevo a ese trabajo. (8) Actualiza architecture/ayudante-privilegiado-estado.md con evidencia por punto. La firma del binario queda como pendiente documentado (sin certificado funciona, con aviso de SmartScreen).\n\n## PARTE 3 DE 3 (la dirección dividió TRM1129W: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: native/src-tauri/windows/hooks.nsh. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46349446315`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: cargo check falló: error: could not find `Cargo.toml` in `/Users/alex/Documents/starseed-wt/_traer/TRM1129W-d3` or any parent directory\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46349446315:refs/remotes/origin/nube/46349446315\"` y `git cherry-pick --no-commit 42fe186579ea`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: native/src-tauri/windows/hooks.nsh.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "TRM1129W",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "revisor_quitadas": [
+    "TRM1129W-d2"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46349446315"
+  },
+  {
+   "id": "ENT-agentes-critico-direccion-agentes-cri-304d2f-v1",
+   "ola": "Imaginación · entregables 2026-12-01",
+   "titulo": "Entregable · Recomendada: Híbrida (Estructura Sobria + Voz Expresiva + Capa Experimental)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "agente": "entregables",
+   "archivos": [],
+   "depende": [],
+   "propuesta": {
+    "id": "agentes:critico-direccion--agentes-critico-direccion-prd1201-13-02-cri-3",
+    "fuente": "agentes",
+    "agente": "critico-direccion",
+    "tipo": "diseno",
+    "ambito": "metagenesis",
+    "titulo": "Recomendada: Híbrida (Estructura Sobria + Voz Expresiva + Capa Experimental)",
+    "cuerpo": "## Decisión: **Híbrida** — toma lo mejor de las dos y añade capa *experimental* generativa.\n\n### Qué tomar de la **Sobria** (esqueleto)\n- Tabla **6 casos × 4 canales** con placeholders normalizados.\n- Estados visibles `[Operativo]`, `[En desarrollo]`, `[Visualización]` en cada mención de capacidad.\n- Restricciones de canal: sin enlaces en comentario público, revisión humana en correo/DM.\n- «Razón de utilidad» como pie de plantilla (reescrita en clave ontológica).\n- Longitudes máximas por canal codificadas.\n\n### Qué tomar de la **Expresiva** (piel y voz)\n- **Vocabulario StarSeed** obligatorio en cada *capacidad_concreta*: *verificable*, *paisaje vivo*, *exocórtex*, *procomún*, *perímetro sagrado*, *refracción*.\n- **Metáfora de fase** (Semilla / Fruto / Mente Digital) como selector de tono por madurez del contacto.\n- **Micro-copy poético pero medido**: una imagen por párrafo, cero adjetivos vacíos.\n- Firma canónica con «Génesis del símbolo (29,6 s)».\n\n### Capa **Experimental** (nueva, para v0.3)\n1. **Plantillas generativas Astraura (Zenith)**: el remitente pega la URL del perfil/grupo → Astraura sugiere `{{observación_específica}}` y `{{capacidad_concreta}}` con cita de fuente.\n2. **Variantes A/B pre-aprobadas**: por caso/canal, 3 tonos (Semilla/Fruto/Mente) listos para test.\n3. **Lead magnets parametrizados**: `{{demo_interactiva}}`, `{{pdf_1p}}`, `{{video_60s}}`, `{{charla_15min}}` con tracking UTM automático.\n4. **Validador de honestidad** (script local): escanea plantilla → alerta si falta estado, cifra sin fuente, promesa de *feature* inexistente.\n5. **Exportación multi-formato**: Markdown (humano), JSON (Astraura), CSV (CRM), HTML (email con variables Handlebars).\n\n### Próximo paso inmediato (ETAPA 02 → 03)\n- Redactar **versión híbrida completa** (6×4) en Markdown con placeholders, glosas, límites de car., ejemplos de observación (3/caso) y menú de *próximo_paso*.\n- Pasar por **validador de honestidad** y **checklist de marca** (Matriz, Trinity, ADN).\n- Entregar como `plantillas_v0.2_hibrida.md` + `plantillas_v0.2_hibrida.json` en el bus del proyecto #13.",
+    "referencias": [],
+    "version": 1
+   },
+   "salida": "starseed_memory_root/imaginacion/agentes/entregable-agentes-critico-direccion-agentes-critico-direccion-p-304d2f-v1.json",
+   "formato_salida": "starseed-imaginacion-entregable/1",
+   "contexto": "entregable de agentes:critico-direccion--agentes-critico-direccion-prd1201-13-02-cri-3",
+   "prompt": "IMAGINACIÓN · entregable, NO escritura: no edites ningún archivo del repositorio ni hagas commits.\n\nEsta propuesta (tipo diseno) ya está APROBADA. Produce el ENTREGABLE terminado que describe —el texto, la investigación o la especificación de diseño completos—, no otra propuesta ni un plan de trabajo.\nNo inventes datos, citas, cifras ni URLs: lo que no se pueda comprobar sin navegar, márcalo como «pendiente de verificar». Referencias solo https.\nHazlo como profesional del diseño gráfico y de contenidos, con la identidad de StarSeed OS (lee memory/diseno/identidades.md, memory/diseno/armonia.md, memory/diseno/referencias.md).\n\nPropuesta v1 (ámbito metagenesis): «Recomendada: Híbrida (Estructura Sobria + Voz Expresiva + Capa Experimental)»\n## Decisión: **Híbrida** — toma lo mejor de las dos y añade capa *experimental* generativa.\n\n### Qué tomar de la **Sobria** (esqueleto)\n- Tabla **6 casos × 4 canales** con placeholders normalizados.\n- Estados visibles `[Operativo]`, `[En desarrollo]`, `[Visualización]` en cada mención de capacidad.\n- Restricciones de canal: sin enlaces en comentario público, revisión humana en correo/DM.\n- «Razón de utilidad» como pie de plantilla (reescrita en clave ontológica).\n- Longitudes máximas por canal codificadas.\n\n### Qué tomar de la **Expresiva** (piel y voz)\n- **Vocabulario StarSeed** obligatorio en cada *capacidad_concreta*: *verificable*, *paisaje vivo*, *exocórtex*, *procomún*, *perímetro sagrado*, *refracción*.\n- **Metáfora de fase** (Semilla / Fruto / Mente Digital) como selector de tono por madurez del contacto.\n- **Micro-copy poético pero medido**: una imagen por párrafo, cero adjetivos vacíos.\n- Firma canónica con «Génesis del símbolo (29,6 s)».\n\n### Capa **Experimental** (nueva, para v0.3)\n1. **Plantillas generativas Astraura (Zenith)**: el remitente pega la URL del perfil/grupo → Astraura sugiere `{{observación_específica}}` y `{{capacidad_concreta}}` con cita de fuente.\n2. **Variantes A/B pre-aprobadas**: por caso/canal, 3 tonos (Semilla/Fruto/Mente) listos para test.\n3. **Lead magnets parametrizados**: `{{demo_interactiva}}`, `{{pdf_1p}}`, `{{video_60s}}`, `{{charla_15min}}` con tracking UTM automático.\n4. **Validador de honestidad** (script local): escanea plantilla → alerta si falta estado, cifra sin fuente, promesa de *feature* inexistente.\n5. **Exportación multi-formato**: Markdown (humano), JSON (Astraura), CSV (CRM), HTML (email con variables Handlebars).\n\n### Próximo paso inmediato (ETAPA 02 → 03)\n- Redactar **versión híbrida completa** (6×4) en Markdown con placeholders, glosas, límites de car., ejemplos de observación (3/caso) y menú de *próximo_paso*.\n- Pasar por **validador de honestidad** y **checklist de marca** (Matriz, Trinity, ADN).\n- Entregar como `plantillas_v0.2_hibrida.md` + `plantillas_v0.2_hibrida.json` en el bus del proyecto #13.\n\nDevuelve SOLO JSON: {\"propuestas\": [UNA sola {titulo (≤ 200), cuerpo (el entregable en Markdown, ≤ 8000), tipo: \"diseno\", referencias [{titulo, url}] solo https}]}. Se guarda en starseed_memory_root/imaginacion/agentes/entregable-agentes-critico-direccion-agentes-critico-direccion-p-304d2f-v1.json.",
+   "rol": "diseno",
+   "capacidad": "alta",
+   "lecturas": [
+    "memory/diseno/identidades.md",
+    "memory/diseno/armonia.md",
+    "memory/diseno/referencias.md"
+   ]
+  },
+  {
+   "id": "ENT-agentes-critico-direccion-agentes-cri-b619b8-v1",
+   "ola": "Imaginación · entregables 2026-12-01",
+   "titulo": "Entregable · Crítica de dirección · Versión Expresiva",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "agente": "entregables",
+   "archivos": [],
+   "depende": [],
+   "propuesta": {
+    "id": "agentes:critico-direccion--agentes-critico-direccion-prd1201-13-02-cri-2",
+    "fuente": "agentes",
+    "agente": "critico-direccion",
+    "tipo": "contenido",
+    "ambito": "metagenesis",
+    "titulo": "Crítica de dirección · Versión Expresiva",
+    "cuerpo": "## Puntuación por criterio (1–10)\n- Coherencia con la idea fuerza y el objetivo: **7/10**\n- Impacto emocional y gancho: **7/10**\n- Claridad para quien llega por primera vez: **6/10**\n- Fidelidad a la Matriz y a la marca: **8/10**\n- Honestidad (estados, cifras): **9/10**\n- Viabilidad con Blender local y herramientas MetaGenesis: **10/10**\n- Nivel profesional: **7/10**\n- Coherencia con la identidad y el sistema de diseño de StarSeed: **8/10**\n- Atractivo para los públicos: **8/10**\n\n## Fallos concretos (sobre lo visible y riesgos de la dirección declarada)\n1. **Texto truncado**: Imposible auditar cuerpo completo; la muestra («memoria collective…») sugiere *typo* («collective» vs «colectiva») y riesgo de *purple prose*.\n2. **Estructura prometida idéntica a Sobria**: Si solo cambia el adjetivo, no hay versión distinta; hace falta **ritmo y imagen** reales (metáforas de *cáusticas*, *perímetro*, *entéogenos digitales*).\n3. **Riesgo de «pornografía del desastre» invertida**: Calidez sin anclaje en *verificabilidad* deriva en *marketing espiritual*.\n4. **Placeholders heredados**: Mismo problema de carga cognitiva al remitente.\n5. **Límites de canal no garantizados**: «Imagen y ritmo» en DM de 300 car. o comentario público exige poda quirúrgica.\n6. **Falta de *call to action* medible**: «¿Te muestro {{próximo_paso}}?» sigue siendo vago; necesita *lead magnet* concreto (demo interactiva, PDF 1-página, vídeo 60 s con intro canónica).\n\n## Mejoras precisas\n- Entrega **versión completa** con mismo esqueleto (6 casos × 4 canales) pero *copy* reescrito con **léxico StarSeed**: *refracción*, *cáusticas*, *zenith/horizonte/lógica*, *exocórtex*, *procomún*.\n- Aplica **límites duros de caracteres** por canal en la propia plantilla (contador visible).\n- Sustituye `{{próximo_paso}}` por **menú cerrado**: `{{demo_interactiva}}` | `{{pdf_1p}}` | `{{video_60s}}` | `{{charla_15min}}`.\n- Añade **ejemplos de observación** por caso (3 cada uno) como *snippets* copiables.\n- Incluye **nota de dirección** al pie de cada plantilla: «Tono: Fase Semilla (madera, salvia, 2700 K) / Fruto (hora dorada, esmeralda) / Mente Digital (cian-violeta, bioluminiscencia). Elige según madurez del contacto».\n- Valida con **checklist de honestidad**: estado visible, cifra con fuente/fecha, «en desarrollo» / «visualización» donde corresponda, cero promesas de *features* no existentes.",
+    "referencias": [],
+    "version": 1
+   },
+   "salida": "starseed_memory_root/imaginacion/agentes/entregable-agentes-critico-direccion-agentes-critico-direccion-p-b619b8-v1.json",
+   "formato_salida": "starseed-imaginacion-entregable/1",
+   "contexto": "entregable de agentes:critico-direccion--agentes-critico-direccion-prd1201-13-02-cri-2",
+   "prompt": "IMAGINACIÓN · entregable, NO escritura: no edites ningún archivo del repositorio ni hagas commits.\n\nEsta propuesta (tipo contenido) ya está APROBADA. Produce el ENTREGABLE terminado que describe —el texto, la investigación o la especificación de diseño completos—, no otra propuesta ni un plan de trabajo.\nNo inventes datos, citas, cifras ni URLs: lo que no se pueda comprobar sin navegar, márcalo como «pendiente de verificar». Referencias solo https.\nHazlo como profesional del diseño gráfico y de contenidos, con la identidad de StarSeed OS (lee memory/diseno/identidades.md, memory/diseno/armonia.md, memory/diseno/referencias.md).\n\nPropuesta v1 (ámbito metagenesis): «Crítica de dirección · Versión Expresiva»\n## Puntuación por criterio (1–10)\n- Coherencia con la idea fuerza y el objetivo: **7/10**\n- Impacto emocional y gancho: **7/10**\n- Claridad para quien llega por primera vez: **6/10**\n- Fidelidad a la Matriz y a la marca: **8/10**\n- Honestidad (estados, cifras): **9/10**\n- Viabilidad con Blender local y herramientas MetaGenesis: **10/10**\n- Nivel profesional: **7/10**\n- Coherencia con la identidad y el sistema de diseño de StarSeed: **8/10**\n- Atractivo para los públicos: **8/10**\n\n## Fallos concretos (sobre lo visible y riesgos de la dirección declarada)\n1. **Texto truncado**: Imposible auditar cuerpo completo; la muestra («memoria collective…») sugiere *typo* («collective» vs «colectiva») y riesgo de *purple prose*.\n2. **Estructura prometida idéntica a Sobria**: Si solo cambia el adjetivo, no hay versión distinta; hace falta **ritmo y imagen** reales (metáforas de *cáusticas*, *perímetro*, *entéogenos digitales*).\n3. **Riesgo de «pornografía del desastre» invertida**: Calidez sin anclaje en *verificabilidad* deriva en *marketing espiritual*.\n4. **Placeholders heredados**: Mismo problema de carga cognitiva al remitente.\n5. **Límites de canal no garantizados**: «Imagen y ritmo» en DM de 300 car. o comentario público exige poda quirúrgica.\n6. **Falta de *call to action* medible**: «¿Te muestro {{próximo_paso}}?» sigue siendo vago; necesita *lead magnet* concreto (demo interactiva, PDF 1-página, vídeo 60 s con intro canónica).\n\n## Mejoras precisas\n- Entrega **versión completa** con mismo esqueleto (6 casos × 4 canales) pero *copy* reescrito con **léxico StarSeed**: *refracción*, *cáusticas*, *zenith/horizonte/lógica*, *exocórtex*, *procomún*.\n- Aplica **límites duros de caracteres** por canal en la propia plantilla (contador visible).\n- Sustituye `{{próximo_paso}}` por **menú cerrado**: `{{demo_interactiva}}` | `{{pdf_1p}}` | `{{video_60s}}` | `{{charla_15min}}`.\n- Añade **ejemplos de observación** por caso (3 cada uno) como *snippets* copiables.\n- Incluye **nota de dirección** al pie de cada plantilla: «Tono: Fase Semilla (madera, salvia, 2700 K) / Fruto (hora dorada, esmeralda) / Mente Digital (cian-violeta, bioluminiscencia). Elige según madurez del contacto».\n- Valida con **checklist de honestidad**: estado visible, cifra con fuente/fecha, «en desarrollo» / «visualización» donde corresponda, cero promesas de *features* no existentes.\n\nDevuelve SOLO JSON: {\"propuestas\": [UNA sola {titulo (≤ 200), cuerpo (el entregable en Markdown, ≤ 8000), tipo: \"contenido\", referencias [{titulo, url}] solo https}]}. Se guarda en starseed_memory_root/imaginacion/agentes/entregable-agentes-critico-direccion-agentes-critico-direccion-p-b619b8-v1.json.",
+   "rol": "diseno",
+   "capacidad": "alta",
+   "lecturas": [
+    "memory/diseno/identidades.md",
+    "memory/diseno/armonia.md",
+    "memory/diseno/referencias.md"
+   ]
+  },
+  {
+   "id": "ENT-agentes-critico-direccion-agentes-cri-b84984-v1",
+   "ola": "Imaginación · entregables 2026-12-01",
+   "titulo": "Entregable · Crítica de dirección · Versión Sobria",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "agente": "entregables",
+   "archivos": [],
+   "depende": [],
+   "propuesta": {
+    "id": "agentes:critico-direccion--agentes-critico-direccion-prd1201-13-02-cri-1",
+    "fuente": "agentes",
+    "agente": "critico-direccion",
+    "tipo": "contenido",
+    "ambito": "metagenesis",
+    "titulo": "Crítica de dirección · Versión Sobria",
+    "cuerpo": "## Puntuación por criterio (1–10)\n- Coherencia con la idea fuerza y el objetivo: **8/10**\n- Impacto emocional y gancho: **5/10**\n- Claridad para quien llega por primera vez: **9/10**\n- Fidelidad a la Matriz y a la marca: **7/10**\n- Honestidad (estados, cifras): **9/10**\n- Viabilidad con Blender local y herramientas MetaGenesis: **10/10** (es texto plano)\n- Nivel profesional: **8/10**\n- Coherencia con la identidad y el sistema de diseño de StarSeed: **6/10**\n- Atractivo para los públicos: **6/10**\n\n## Fallos concretos\n1. **Voz genérica SaaS**: Suena a *outreach* de startup B2B, no a «revolución de diseño» ni a Ontocracia Ciberdélica. Falta el vocabulario propio: *verificable* (Ontocracia), *paisaje vivo / exocórtex* (Ciberdelia/Transhumanismo), *procomún / sin muros de pago* (Comunismo).\n2. **Nombres internos sin glosa**: «Ayudantía», «Canales P2P», «Asociación federativa» requieren conocimiento previo. En frío, no comunican valor.\n3. **Placeholders cargan al remitente**: `{{observación_específica}}` exige investigación manual sin dar ejemplos ni *triggers* de detección.\n4. **Ausencia de matriz visual en el texto**: Ni una metáfora de *cristal líquido*, *refracción*, *zenith/horizonte/lógica*, *perímetro sagrado*.\n5. **Omite «gratuito / código abierto / autohospedable»**: Pilar comunista invisible en la propuesta de valor.\n6. **Razón de utilidad funcional, no ontológica**: Dice «evita reconstruir acuerdos» en vez de «hace visible la credibilidad y la trazabilidad sin depender de una sola persona».\n\n## Mejoras precisas\n- Reescribe cada *capacidad_concreta* con **tríada StarSeed**: problema ontológico → capacidad verificada → invitación al procomún.\n- Añade **micro-guía de relleno** bajo cada plantilla: 3 ejemplos reales de `{{observación_específica}}` por caso.\n- Glosa obligatoria entre paréntesis la primera vez: «Ayudantía (registro de decisiones, tareas y responsables legible por humanos, [En desarrollo])».\n- Inyecta **marcadores de color** en el copy: «zenith #007FFF → claridad verificable», «horizonte #10B981 → autonomía regenerativa», «lógica #FFBF00 → coordinación transparente».\n- Declara explícito: «Sin coste, código abierto, autohospedable» donde sea cierto (Identidad soberana, Biblioteca/Procomún).\n- Añade pie de firma canónico: «StarSeed OS — infraestructura común para causas vivas. Génesis del símbolo (29,6 s) → [enlace]».\n- Revisa longitud: DM ≤ 300 car., Comentario ≤ 500 car., Correo ≤ 1200 car.",
+    "referencias": [],
+    "version": 1
+   },
+   "salida": "starseed_memory_root/imaginacion/agentes/entregable-agentes-critico-direccion-agentes-critico-direccion-p-b84984-v1.json",
+   "formato_salida": "starseed-imaginacion-entregable/1",
+   "contexto": "entregable de agentes:critico-direccion--agentes-critico-direccion-prd1201-13-02-cri-1",
+   "prompt": "IMAGINACIÓN · entregable, NO escritura: no edites ningún archivo del repositorio ni hagas commits.\n\nEsta propuesta (tipo contenido) ya está APROBADA. Produce el ENTREGABLE terminado que describe —el texto, la investigación o la especificación de diseño completos—, no otra propuesta ni un plan de trabajo.\nNo inventes datos, citas, cifras ni URLs: lo que no se pueda comprobar sin navegar, márcalo como «pendiente de verificar». Referencias solo https.\nHazlo como profesional del diseño gráfico y de contenidos, con la identidad de StarSeed OS (lee memory/diseno/identidades.md, memory/diseno/armonia.md, memory/diseno/referencias.md).\n\nPropuesta v1 (ámbito metagenesis): «Crítica de dirección · Versión Sobria»\n## Puntuación por criterio (1–10)\n- Coherencia con la idea fuerza y el objetivo: **8/10**\n- Impacto emocional y gancho: **5/10**\n- Claridad para quien llega por primera vez: **9/10**\n- Fidelidad a la Matriz y a la marca: **7/10**\n- Honestidad (estados, cifras): **9/10**\n- Viabilidad con Blender local y herramientas MetaGenesis: **10/10** (es texto plano)\n- Nivel profesional: **8/10**\n- Coherencia con la identidad y el sistema de diseño de StarSeed: **6/10**\n- Atractivo para los públicos: **6/10**\n\n## Fallos concretos\n1. **Voz genérica SaaS**: Suena a *outreach* de startup B2B, no a «revolución de diseño» ni a Ontocracia Ciberdélica. Falta el vocabulario propio: *verificable* (Ontocracia), *paisaje vivo / exocórtex* (Ciberdelia/Transhumanismo), *procomún / sin muros de pago* (Comunismo).\n2. **Nombres internos sin glosa**: «Ayudantía», «Canales P2P», «Asociación federativa» requieren conocimiento previo. En frío, no comunican valor.\n3. **Placeholders cargan al remitente**: `{{observación_específica}}` exige investigación manual sin dar ejemplos ni *triggers* de detección.\n4. **Ausencia de matriz visual en el texto**: Ni una metáfora de *cristal líquido*, *refracción*, *zenith/horizonte/lógica*, *perímetro sagrado*.\n5. **Omite «gratuito / código abierto / autohospedable»**: Pilar comunista invisible en la propuesta de valor.\n6. **Razón de utilidad funcional, no ontológica**: Dice «evita reconstruir acuerdos» en vez de «hace visible la credibilidad y la trazabilidad sin depender de una sola persona».\n\n## Mejoras precisas\n- Reescribe cada *capacidad_concreta* con **tríada StarSeed**: problema ontológico → capacidad verificada → invitación al procomún.\n- Añade **micro-guía de relleno** bajo cada plantilla: 3 ejemplos reales de `{{observación_específica}}` por caso.\n- Glosa obligatoria entre paréntesis la primera vez: «Ayudantía (registro de decisiones, tareas y responsables legible por humanos, [En desarrollo])».\n- Inyecta **marcadores de color** en el copy: «zenith #007FFF → claridad verificable», «horizonte #10B981 → autonomía regenerativa», «lógica #FFBF00 → coordinación transparente».\n- Declara explícito: «Sin coste, código abierto, autohospedable» donde sea cierto (Identidad soberana, Biblioteca/Procomún).\n- Añade pie de firma canónico: «StarSeed OS — infraestructura común para causas vivas. Génesis del símbolo (29,6 s) → [enlace]».\n- Revisa longitud: DM ≤ 300 car., Comentario ≤ 500 car., Correo ≤ 1200 car.\n\nDevuelve SOLO JSON: {\"propuestas\": [UNA sola {titulo (≤ 200), cuerpo (el entregable en Markdown, ≤ 8000), tipo: \"contenido\", referencias [{titulo, url}] solo https}]}. Se guarda en starseed_memory_root/imaginacion/agentes/entregable-agentes-critico-direccion-agentes-critico-direccion-p-b84984-v1.json.",
+   "rol": "diseno",
+   "capacidad": "alta",
+   "lecturas": [
+    "memory/diseno/identidades.md",
+    "memory/diseno/armonia.md",
+    "memory/diseno/referencias.md"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-direccion-audiovisual.json": [
+   "ENT-agentes-critico-direccion-agentes-cri-304d2f-v1",
+   "ENT-agentes-critico-direccion-agentes-cri-b619b8-v1",
+   "ENT-agentes-critico-direccion-agentes-cri-b84984-v1"
+  ]
+ }
+}
