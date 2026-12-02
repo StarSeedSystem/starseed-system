@@ -3,7 +3,7 @@
 """Aprobador automático de las ramas que esperan un visto bueno (DSB1010, 2026-10-10).
 
 La decisión vive en `aprobador_logica.py` (puro, con sus pruebas); aquí solo se REÚNEN los
-datos de cada rama y se APLICA lo decidido por los caminos que ya existen:
+datos de cada rama y se APLICAN lo decidido por los caminos que ya existen:
 
   · rama viva (`esperando_aprobacion`, el orquestador la espera) → orden `aprobar`/`rechazar`
     en `olas/control-<cola>.json`, la misma que escribe Genesis o `starseed-puente`;
@@ -12,6 +12,12 @@ datos de cada rama y se APLICA lo decidido por los caminos que ya existen:
     relacionadas; si no pasan, `reset --keep` y no se toca nada); rechazar = corrección
     «rechazada» en `progreso-correcciones.json` (rama conservada);
   · seguimiento de la objeción → `olas/cola-seguimientos.json` (la del desatascador).
+
+Flujo de rechazos (APR1201R):
+  · Cuando se genera una acción `rechazar`, la tarea pasa a estado `revisar` con la rama conservada;
+    se encola una tarea de seguimiento para un director de Antigravity;
+  · Solo se rechaza definitivamente tras 2 revisiones fallidas del director;
+  · La nota explica el motivo en lenguaje llano.
 
 Lo llama el director de orquestación en cada pasada (`aprobador_automatico.pasada()`); a mano:
 
@@ -411,12 +417,37 @@ def _integrar_suelta(c):
             pass
 
 
+def _tarea_revisar_antigravity(tid: str, tarea: dict, sha: str, motivo: str) -> dict:
+    """Crea la tarea pequeña que envía a revisar a un director de Antigravity."""
+    base = dict(tarea or {})
+    titulo = str(base.get("titulo") or tid)
+    encargo = (
+        "REVISIÓN de %s, sha %s. El aprobador automático detectó una objeción sin resolver con "
+        "impacto alto y el director de Antigravity debe resolverla. No se rechaza automáticamente; "
+        "primera revisión pasa a 'revisar'. Tras 2 revisiones fallidas se rechaza definitivamente.\n\n"
+        "Objeción: %s\n\nTarea original: %s"
+        % (tid, sha[:12], motivo[:800], titulo))
+    if base.get("prompt"):
+        encargo += "\n\n--- encargo original, como contexto ---\n%s" % str(base["prompt"])[:1500]
+    base.update({
+        "id": "%s-revisar-ag" % tid,
+        "titulo": "%s · revisión para Antigravity" % titulo,
+        "prompt": encargo,
+        "depende_de": [],
+        "origen": "seguimiento de rechazo automático (aprobador)",
+        "director": "antigravity",
+    })
+    base.pop("aprobacion", None)
+    return base
+
+
 def aplicar(decs):
     """Aplica las decisiones. Devuelve frases para el canal (una por rama tocada)."""
     estado = _leer_json(ESTADO, {})
     estado = estado if isinstance(estado, dict) else {}
     avisadas = estado.setdefault("reservadas_avisadas", {})
     fallidas = estado.setdefault("integracion_fallida", {})
+    rechazos_temporal = estado.setdefault("rechazos_temporal", {})
     # Una orden por rama viva cada 15 min: el orquestador la recoge en ≤ 20 s; repetirla en cada
     # pasada solo llenaría el canal (y una rama sin cola viva no debe avisar cada 3 min).
     ordenadas = {k: v for k, v in (estado.get("ordenadas") or {}).items() if time.time() - float(v) < 900}
@@ -448,10 +479,26 @@ def aplicar(decs):
             continue
         if accion == "rechazar":
             ok = _orden(tid, "rechazar") if viva else True
-            if not viva:
-                _corregir(tid, {"estado": "rechazada", "nota": "aprobador: %s (rama %s conservada)"
-                                % (d["motivo"][:300], c["_rama"]["rama"])})
-            frases.append("rechazo %s%s — %s" % (tid, "" if ok else " (sin cola viva: queda anotado)", d["motivo"]))
+            rechazos_t = rechazos_temporal.setdefault(tid, {"intentos": 0, "nota_original": ""})
+            rechazos_t["intentos"] += 1
+            rechazos_t["nota_original"] = d["motivo"][:300]
+            if rechazos_t["intentos"] >= 2 and not viva:
+                _corregir(tid, {"estado": "rechazada", "nota": "rechazada definitivamente: dos revisiones fallidas del director de Antigravity; motivo: %s; rama %s conservada"
+                                % (rechazos_t["nota_original"][:200], c["_rama"]["rama"])})
+                frases.append("rechazo definitivo %s: dos revisiones fallidas; rama conservada" % tid)
+                del rechazos_temporal[tid]
+            elif viva:
+                _corregir(tid, {"estado": "revisar", "por": "antigravity", "intentos_rechazo": rechazos_t["intentos"],
+                                "nota": "NOM1125D pasa a revisión: el aprobador automático detecta una objeción sin resolver con impacto alto. El director de Antigravity debe resolverla. Tras 2 revisiones fallidas se rechaza definitivamente (intentos: %d). Motivo: %s; rama %s conservada"
+                                % (rechazos_t["intentos"], rechazos_t["nota_original"][:200], c["_rama"]["rama"])})
+                seg = _tarea_revisar_antigravity(tid, c["_tarea"], c["_rama"]["sha"], d["motivo"])
+                _encolar_seguimiento(seg)
+                frases.append("paso a revisión %s: encolada tarea de revisión para Antigravity; motivo: %s" % (tid, d["motivo"][:100]))
+            else:
+                _corregir(tid, {"estado": "revisar", "por": "antigravity", "intentos_rechazo": rechazos_t["intentos"],
+                                "nota": "revisión pendiente: motivo original: %s; rama %s conservada"
+                                % (rechazos_t["nota_original"][:200], c["_rama"]["rama"])})
+                frases.append("rechazo %s (pasando a revisión): %s" % (tid, d["motivo"][:100]))
             continue
         if accion in ("aprobar", "aprobar_con_seguimiento"):
             if viva:
