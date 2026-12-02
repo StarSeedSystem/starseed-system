@@ -41,3 +41,12 @@ class Taller(unittest.TestCase):
 
     def test_seguro(self):
         self.assertEqual(T.seguro("esc 01/«a»"), "esc_01_a")
+
+
+class Higgsfield1201(unittest.TestCase):
+    def test_emparejar_modelo_con_el_catalogo(self):
+        cat = [{"job_type": "kling_3_0", "display_name": "Kling 3.0"}, {"job_type": "veo_4", "display_name": "Google Veo 4"},
+               {"job_type": "seedance_2_0", "display_name": "Seedance 2.0"}]
+        self.assertEqual(T.emparejar_modelo("Kling 3.0 (image-to-video)", cat), "kling_3_0")
+        self.assertEqual(T.emparejar_modelo("Veo", cat), "veo_4")
+        self.assertIsNone(T.emparejar_modelo("MAGI-2", cat))

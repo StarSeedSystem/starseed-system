@@ -532,8 +532,61 @@ def producir_bocetos(man, out):
 
 # ─────────────────────────────── 2d. paquetes de Higgsfield ───────────────────────────────
 
+HIGGSFIELD = os.path.expanduser("~/.local/bin/higgsfield")
+
+
+def emparejar_modelo(nombre, catalogo):
+    """El job_type del catálogo de vídeo de Higgsfield que mejor casa con el modelo que propone el agente. PURA."""
+    pal = set(re.findall(r"[a-z0-9]+", str(nombre or "").lower())) - {"higgsfield", "video", "model"}
+    letras = {w for w in pal if not w.isdigit()}
+    if not letras or not catalogo:
+        return None
+
+    def nota(m):  # una palabra en común vale más que cualquier número (01-12: «MAGI-2» casaba con Seedance 2.0 por el «2»)
+        texto = set(re.findall(r"[a-z0-9]+", (m.get("job_type", "") + " " + m.get("display_name", "")).lower()))
+        return 10 * len(letras & texto) + len((pal - letras) & texto)
+    mejor = max(catalogo, key=nota)
+    return mejor.get("job_type") if nota(mejor) >= 10 else None
+
+
+def cotizar(tomas):
+    """Coste EXACTO de cada toma con `higgsfield generate cost` (estima sin crear trabajos ni subir imágenes)."""
+    if not os.path.exists(HIGGSFIELD):
+        return {}
+    try:
+        cat = json.loads(subprocess.run([HIGGSFIELD, "model", "list", "--video", "--json"], capture_output=True, text=True,
+                                        timeout=60).stdout or "[]")
+    except Exception:
+        return {}
+    fuera = {}
+    for t in tomas:
+        job = emparejar_modelo(t.get("modelo"), cat)
+        if not job:
+            fuera[t.get("toma")] = {"estado": "modelo sin equivalente en el catálogo", "propuesto": t.get("modelo")}
+            continue
+        prompt = str(t.get("prompt_en") or "")[:1500]
+        intentos = [["--prompt", prompt, "--duration", str(t.get("duration_s") or t.get("duracion_s") or 5)], ["--prompt", prompt]]
+        for extra in intentos:
+            r = subprocess.run([HIGGSFIELD, "generate", "cost", job] + extra + ["--json"], capture_output=True, text=True,
+                               timeout=90)
+            d = json_de_texto(r.stdout) or {}
+            creditos = next((d[k] for k in ("credits", "cost", "total_credits", "price") if isinstance(d.get(k), (int, float))), None)
+            if creditos is not None:
+                fuera[t.get("toma")] = {"estado": "cotizado", "job_type": job, "creditos": creditos}
+                break
+        else:
+            fuera[t.get("toma")] = {"estado": "cotización pendiente", "job_type": job, "detalle": (r.stderr or r.stdout)[-200:]}
+    return fuera
+
+
 def producir_higgsfield(man, out, plan_id, n):
     tomas = (man.get("tomas") or [])[:40]
+    cotizaciones = cotizar(tomas)
+    for t in tomas:
+        c = cotizaciones.get(t.get("toma")) or {}
+        if c.get("estado") == "cotizado":
+            t["creditos_cotizados"], t["job_type_higgsfield"] = c["creditos"], c["job_type"]
+        t["cotizacion"] = c.get("estado", "sin cotizar")
     base4 = os.path.join(TALLER, plan_id, "%02d" % n, "04", "material")
     base5 = os.path.join(TALLER, plan_id, "%02d" % n, "05", "material")
     for t in tomas:
@@ -561,15 +614,18 @@ def producir_higgsfield(man, out, plan_id, n):
                             shutil.copy(os.path.join(d, f), os.path.join(carpeta, "entradas", f))
     D.escribir(os.path.join(out, "contexto_fijo.json"), man.get("contexto_fijo") or {})
     with open(os.path.join(out, "tomas.csv"), "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["toma", "escena", "modelo", "modo", "aspecto", "duracion_s", "creditos_estimados",
-                                          "ruta", "por_que_ia"], extrasaction="ignore")
+        w = csv.DictWriter(f, fieldnames=["toma", "escena", "modelo", "job_type_higgsfield", "modo", "aspecto", "duracion_s",
+                                          "creditos_estimados", "creditos_cotizados", "cotizacion", "ruta", "por_que_ia"],
+                           extrasaction="ignore")
         w.writeheader()
         for t in tomas:
             w.writerow(t)
     tot = man.get("total_creditos") or {}
-    resumen = ("%d tomas preparadas para Higgsfield (prompt, parámetros e imágenes de entrada de 04 y 05); créditos estimados: "
-               "ruta mínima %s, media %s, completa %s. Nada generado." % (len(tomas), tot.get("minima"), tot.get("media"),
-                                                                          tot.get("completa")))
+    cotizadas = [t for t in tomas if t.get("creditos_cotizados") is not None]
+    resumen = ("%d tomas preparadas para Higgsfield (prompt, parámetros e imágenes de entrada de 04 y 05); %d cotizadas con "
+               "la CLI de Higgsfield (%s créditos en total, sin generar nada); estimación del agente: ruta mínima %s, media %s, "
+               "completa %s." % (len(tomas), len(cotizadas), sum(t["creditos_cotizados"] for t in cotizadas), tot.get("minima"),
+                                 tot.get("media"), tot.get("completa")))
     indice = ("# Preparación de Higgsfield\n\n%s\n\n| Toma | Escena | Modelo | Modo | Aspecto | s | Créditos | Ruta |\n"
               "|---|---|---|---|---|---|---|---|\n%s\n" % (resumen, "\n".join(
                   "| %s | %s | %s | %s | %s | %s | %s | %s |" % (t.get("toma"), t.get("escena"), t.get("modelo"), t.get("modo"),
