@@ -40,6 +40,12 @@ import produccion_puertas as PP  # noqa: E402
 import raiz_pruebas as RAIZ_PRUEBAS  # noqa: E402  # TMP1113B
 import oracle_nodo as ON  # noqa: E402
 
+# DIR1121C: cuarentena de main sucio para no bloquear la publicación
+try:
+    import apartar_arbol_sucio as CUARENTENA
+except Exception:
+    CUARENTENA = None
+
 RAIZ = os.environ.get("STARSEED_ROOT") or os.path.dirname(os.path.dirname(DIRECTORIO))
 CARPETA = os.path.expanduser("~/.starseed/produccion")
 INTERRUPTOR = os.path.join(CARPETA, "autopublicar.json")
@@ -849,6 +855,12 @@ def _nuevo_lote(m, est, ahora):
     pendientes = int(n) if rc == 0 and n.isdigit() else 0
     if pendientes == 0:
         return con_fase(est, "al-dia", "Producción al día con main.", ahora, pendientes=0)
+    # DIR1121C: asegurar que main esté limpio antes de publicar (cuarentena de cambios >15 min)
+    if CUARENTENA is not None:
+        try:
+            CUARENTENA.apartar_si_lleva_tiempo()
+        except Exception:
+            pass  # nunca fallar la publicación por la cuarentena
     # (PUB1115P) Con una puerta de integración probando, `main` local lleva una unión TEMPORAL (la puerta une y luego
     # prueba; si sale en rojo, la deshace). Ese head no se juzga, no se sube y no se prueba.
     datos_puerta, edad_puerta = m.puerta_estado() if hasattr(m, "puerta_estado") else (None, None)

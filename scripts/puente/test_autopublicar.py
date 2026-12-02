@@ -842,5 +842,53 @@ class PuertaDeIntegracion(unittest.TestCase):
         self.assertTrue(A.puerta_en_marcha({"nombre": "x", "paso": "unir"}, 5)[0])
 
 
+class CuarentenaMain(unittest.TestCase):
+    """(DIR1121C) La autopublicación llama a la cuarentena de main sucio antes de publicar."""
+
+    def test_llama_cuarentena_antes_de_nuevo_lote(self):
+        import unittest.mock as umock
+        # Mock del módulo CUARENTENA en autopublicar
+        mock_cuarentena = umock.MagicMock()
+        mock_cuarentena.apartar_si_lleva_tiempo.return_value = False
+        original_cuarentena = A.CUARENTENA
+        A.CUARENTENA = mock_cuarentena
+        try:
+            m = Falso()
+            e = A.pasada(m, {}, T0)
+            # Verificar que se llamó a la cuarentena
+            mock_cuarentena.apartar_si_lleva_tiempo.assert_called_once()
+            # La publicación debe continuar normalmente (fase "ci")
+            self.assertEqual(e["fase"], "ci")
+        finally:
+            A.CUARENTENA = original_cuarentena
+
+    def test_cuarentena_con_excepcion_no_frena_publicacion(self):
+        import unittest.mock as umock
+        # Mock que lanza excepción
+        mock_cuarentena = umock.MagicMock()
+        mock_cuarentena.apartar_si_lleva_tiempo.side_effect = RuntimeError("error cuarentena")
+        original_cuarentena = A.CUARENTENA
+        A.CUARENTENA = mock_cuarentena
+        try:
+            m = Falso()
+            e = A.pasada(m, {}, T0)
+            # La publicación debe continuar aunque la cuarentena falle
+            self.assertEqual(e["fase"], "ci")
+        finally:
+            A.CUARENTENA = original_cuarentena
+
+    def test_sin_cuarentena_disponible_publicacion_normal(self):
+        import unittest.mock as umock
+        # Simular que CUARENTENA es None (módulo no disponible)
+        original_cuarentena = A.CUARENTENA
+        A.CUARENTENA = None
+        try:
+            m = Falso()
+            e = A.pasada(m, {}, T0)
+            self.assertEqual(e["fase"], "ci")
+        finally:
+            A.CUARENTENA = original_cuarentena
+
+
 if __name__ == "__main__":
     unittest.main()
