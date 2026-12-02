@@ -46,6 +46,9 @@ const ContentViewerLazy = dynamic(
     },
 );
 
+import { DesktopQuickSettings } from "./desktop-quick-settings";
+import { DesktopSmartOptions } from "./desktop-smart-options";
+
 // ── Chrome (título/acento/icono) por tipo de contenido ───────────
 export function resolveWindowChrome(ref: DesktopWindowContentRef): WindowChrome {
     switch (ref.type) {
@@ -74,6 +77,20 @@ export function resolveWindowChrome(ref: DesktopWindowContentRef): WindowChrome 
                 iconEl: <LayoutGrid className="size-3 text-white" strokeWidth={2.2} />,
             };
         }
+        case "quick-settings":
+            return {
+                title: "Ajustes rápidos",
+                subtitle: "Centro de Control",
+                accent: "#6366F1",
+                iconEl: <LayoutGrid className="size-3 text-white" strokeWidth={2.2} />,
+            };
+        case "smart-options":
+            return {
+                title: "Opciones inteligentes",
+                subtitle: "Astraura IA",
+                accent: "#A855F7",
+                iconEl: <LayoutGrid className="size-3 text-white" strokeWidth={2.2} />,
+            };
         case "file":
             return {
                 title: ref.name ?? "Archivo",
@@ -142,6 +159,10 @@ export function DesktopWindowContent({
                     onRequestAddInto={onRequestAddInto}
                 />
             );
+        case "quick-settings":
+            return <DesktopQuickSettings />;
+        case "smart-options":
+            return <DesktopSmartOptions />;
     }
 }
 

@@ -15,6 +15,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
     X, Rocket, LayoutGrid, FolderOpen, Globe, FolderPlus, Search, Plus,
     Check, ExternalLink, MonitorPlay, Library as LibraryIcon, Eye, EyeOff,
+    Settings, Brain,
     type LucideIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -25,8 +26,10 @@ import { detectKind } from "@/components/dashboard/apps/content/content-types";
 import { addIcon, openWindow, type Desktop, type NewIconInput } from "./desktop-store";
 import { getWidgetCatalog, widgetAccent, widgetWindowSize, DesktopWidgetHost } from "./desktop-widget-host";
 import { useOpenDesktopIcon } from "./desktop-open";
+import { DesktopQuickSettings } from "./desktop-quick-settings";
+import { DesktopSmartOptions } from "./desktop-smart-options";
 
-export type AddPanelTab = "apps" | "widgets" | "files" | "web" | "folder";
+export type AddPanelTab = "apps" | "widgets" | "files" | "web" | "folder" | "quick-settings" | "smart-options";
 
 const TABS: Array<{ id: AddPanelTab; label: string; icon: LucideIcon }> = [
     { id: "apps", label: "Apps", icon: Rocket },
@@ -34,6 +37,8 @@ const TABS: Array<{ id: AddPanelTab; label: string; icon: LucideIcon }> = [
     { id: "files", label: "Archivos", icon: FolderOpen },
     { id: "web", label: "Navegador", icon: Globe },
     { id: "folder", label: "Folder", icon: FolderPlus },
+    { id: "quick-settings", label: "Ajustes rápidos", icon: Settings },
+    { id: "smart-options", label: "Opciones inteligentes", icon: Brain },
 ];
 
 const CONTENT_KINDS = new Set([
@@ -210,6 +215,16 @@ export function DesktopAddPanel({
                                         doAdd(`folder:${name}`, { kind: "folder", name });
                                     }}
                                 />
+                            )}
+                            {tab === "quick-settings" && (
+                                <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+                                    <DesktopQuickSettings />
+                                </div>
+                            )}
+                            {tab === "smart-options" && (
+                                <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
+                                    <DesktopSmartOptions />
+                                </div>
                             )}
                         </div>
                     </motion.aside>

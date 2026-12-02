@@ -95,7 +95,7 @@ export interface DesktopIcon {
     page?: number;
 }
 
-export type DesktopWindowContentType = "app" | "file" | "widget" | "browser" | "folder";
+export type DesktopWindowContentType = "app" | "file" | "widget" | "browser" | "folder" | "quick-settings" | "smart-options";
 
 export interface DesktopWindowContentRef {
     type: DesktopWindowContentType;
