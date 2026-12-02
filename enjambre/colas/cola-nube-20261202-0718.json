@@ -1,0 +1,179 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "PRO1130B",
+   "ola": "PRO1130",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "titulo": "Fichas vivas: produccion_fichas.py con Docs en HTML, datos editoriales en JSON y mapa/índice actualizados en sitio",
+   "archivos": [
+    "scripts/puente/produccion_fichas.py",
+    "scripts/puente/test_produccion_fichas.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:40 · Maggasukha (chat de producción): «categorización ordenada y visual de cada proyecto con folders y archivos en Drive y en la Maggabox como capa personal; las síntesis deben explicar cada proyecto: estado, lo que sigue, opciones y pasos con objetivos»",
+   "prompt": "Lee AGENTS.md y architecture/produccion-starseed-1130.md entero; respeta canal-diseno-1130.md y higgsfield-cuenta-produccion-1129.md. Lo provisional de la dirección está en el A1 en ~/.starseed/canal/ (fichas.py, fichas_datos.py, md_html.py, publicar_fichas.py, mapa.py, estructura.json, expedientes.json): pórtalo, no lo reinventes. Pruebas SIN red (Drive, Maggabox y Telegram falsos). §2 y §3 PRO1130B. Siembra ~/.starseed/produccion/fichas/NN.json desde fichas_datos.py. Doc reescrito en el mismo id; sección Historial al final; mapa por PATCH de media sobre indice.mapa_id. Prueba del conversor: tablas con negrita y enlaces en celdas, emojis fuera del BMP como entidad, listas con casillas.",
+   "dependencias_ya_en_main": [
+    "PRO1130A"
+   ]
+  },
+  {
+   "ola": "direccion-1201m",
+   "prioridad": 90,
+   "capacidad": "media",
+   "id": "BON1201B-d2",
+   "titulo": "Astraura: Bonsai como modelo local principal, elegido por aparato según su memoria (parte 2 de 2)",
+   "archivos": [
+    "src/lib/astraura/capas/__tests__/bonsai-predeterminado.test.ts"
+   ],
+   "depende": [],
+   "prompt": "REPARTO DECIDIDO 01-12 (Maggasukha: si el 27B no cabe, queda como sugerencia automática autoactualizada para las neuronas que lo soporten; las demás usan la Bonsai más nueva que les quepa): servidor con ≥10 GB libres → Ternary Bonsai 2.5 27B (Q2_0 7,67 GB CPU / PTQ1_0 5,99 GB Metal-CUDA), solo SUGERIDO; A1 (12 GB, ARM) → Ternary Bonsai 2 9B Q2_0 2,56 GB como servidor de la malla; Mac (8 GB, Apple Silicon, memoria al límite) → Ternary Bonsai 2 4B (mlx-2bit 1,95 GB o gguf Q2_0 1,21 GB), cargado solo al usarlo; Maggabox (3 GB) y teléfono/tableta → Ternary Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Ternary Bonsai 1.7B ONNX. Q2_0 corre en llama.cpp normal; PTQ1_0/PQ2_0 necesitan el fork de PrismML. Las Bonsai 2 de prism-ml se actualizaron el 2026-11-04: el detector debe marcarlas como actualizadas. Haz de Bonsai el modelo local principal de Astraura con Laya, BitNet y Needle como opciones. En el catálogo añade Ternary Bonsai 2.5 27B (Q2_0 7,67 GB para CPU, PTQ1_0 5,99 GB para Metal/CUDA, mmproj de visión). En el planificador: por aparato y RAM libre, servidor (≥10 GB) → 2.5 27B; computadora (4–10 GB) → Bonsai 2 9B/4B local y 27B a distancia por la malla; teléfono → Bonsai 2 2B/1.7B local y 27B a distancia; web → 1.7B ONNX. Devuelve también si debe instalarse por defecto en versiones instalables (con consentimiento y tamaño) y por qué. El enrutador usa el 27B para código, planes y automejora; los pequeños para respuestas rápidas. Pruebas puras en el test declarado. Contexto: starseed_memory_root/planes/plan-bonsai-astraura-1201.md. REGLAS: las pruebas automáticas NUNCA tocan red, Hugging Face, SSH, la A1, GitHub, Telegram ni credenciales (simula). No descargues pesos ni compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.\n\n## PARTE 2 DE 2 (la dirección dividió BON1201B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/astraura/capas/__tests__/bonsai-predeterminado.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BON1201B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "BON1201B-d1"
+   ]
+  },
+  {
+   "ola": "terminal-neuronas-1125",
+   "prioridad": 90,
+   "capacidad": "alta",
+   "id": "TRM1125B-d3",
+   "titulo": "Terminal entre neuronas: ejecución nativa con salida en vivo (comando terminal_ejecutar) (parte 3 de 3)",
+   "archivos": [
+    "src/lib/nativa/terminal-cliente.ts",
+    "src/lib/nativa/__tests__/terminal-cliente.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee architecture/terminal-entre-neuronas.md y architecture/control-remoto-entre-neuronas.md (sus reglas siguen en pie: permiso apagado por defecto y encendido en el propio aparato, aviso visible, «Terminar» y «Quitar permiso», órdenes selladas con anti-repetición y topes, nada entra con el aparato bloqueado, las contraseñas nunca viajan). Toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm ni crates nuevos; comandos nativos nuevos en COMANDOS_APP, capability e inventario. Ejecuta en el aparato controlado lo que permite el nivel concedido, con salida en vivo por tuberías (sin PTY si no hay crate), tope de tiempo y de salida, cancelación con «Terminar», y registro. La lógica de decisión (¿se permite esta orden con este permiso?) en terminal_remota_logica.rs con pruebas. Nivel administrador: solo a través del ayudante con privilegios (TRM1125C), nunca sudo con contraseña.\n\n## PARTE 3 DE 3 (la dirección dividió TRM1125B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/nativa/terminal-cliente.ts, src/lib/nativa/__tests__/terminal-cliente.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "TRM1125B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "TRM1125B-d2-d3"
+   ]
+  },
+  {
+   "ola": "nfc-1126",
+   "prioridad": 90,
+   "capacidad": "alta",
+   "id": "NFC1126A-d1",
+   "titulo": "NFC de las neuronas (1/8): lógica pura — tarjeta de neurona firmada, preferencias por relación y decisión de opciones (parte 1 de 2)",
+   "archivos": [
+    "src/lib/nfc/tarjeta.ts",
+    "src/lib/nfc/preferencias.ts",
+    "src/lib/nfc/decidir.ts"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/nfc-neuronas.md (contrato de Maggasukha, 26-11). Implementa solo la lógica pura, sin interfaz ni nativo: (1) `tarjeta.ts`: formato de la tarjeta de neurona (§1: versión, id de neurona, identidad de cuenta según privacidad, clave efímera, firma, nonce, hora con validez 30 s, ofertas, transportes), codificar/decodificar a bytes NDEF (≤ 1 KB) y verificar (firma, caducidad, nonce repetido) usando las utilidades de firma que ya tenga el repo (busca Ed25519/X25519 en src/lib); (2) `preferencias.ts`: modelo de preferencias por relación (misma cuenta, otra cuenta reconocida, otra nueva, nodo propio, nodo público, etiqueta) con excepciones por neurona concreta, valores por defecto seguros del §3, ignorar y recordar; (3) `decidir.ts`: dada la tarjeta propia, la ajena, la relación y las preferencias, devuelve qué se muestra, qué acciones se ofrecen y cuáles son automáticas (catálogo del §4); nunca automático con desconocidas salvo mostrar opciones. Pruebas exhaustivas de cada caso.\n\n## PARTE 1 DE 2 (la dirección dividió NFC1126A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/nfc/tarjeta.ts, src/lib/nfc/preferencias.ts, src/lib/nfc/decidir.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NFC1126A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "ola": "direccion-1201m",
+   "prioridad": 90,
+   "capacidad": "media",
+   "id": "BON1201B-d1",
+   "titulo": "Astraura: Bonsai como modelo local principal, elegido por aparato según su memoria (parte 1 de 2)",
+   "archivos": [
+    "src/lib/astraura/capas/planificador.ts",
+    "src/lib/astraura/capas/catalogo.ts",
+    "src/lib/astraura/modelos/tipos.ts"
+   ],
+   "depende": [],
+   "prompt": "REPARTO DECIDIDO 01-12 (Maggasukha: si el 27B no cabe, queda como sugerencia automática autoactualizada para las neuronas que lo soporten; las demás usan la Bonsai más nueva que les quepa): servidor con ≥10 GB libres → Ternary Bonsai 2.5 27B (Q2_0 7,67 GB CPU / PTQ1_0 5,99 GB Metal-CUDA), solo SUGERIDO; A1 (12 GB, ARM) → Ternary Bonsai 2 9B Q2_0 2,56 GB como servidor de la malla; Mac (8 GB, Apple Silicon, memoria al límite) → Ternary Bonsai 2 4B (mlx-2bit 1,95 GB o gguf Q2_0 1,21 GB), cargado solo al usarlo; Maggabox (3 GB) y teléfono/tableta → Ternary Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Ternary Bonsai 1.7B ONNX. Q2_0 corre en llama.cpp normal; PTQ1_0/PQ2_0 necesitan el fork de PrismML. Las Bonsai 2 de prism-ml se actualizaron el 2026-11-04: el detector debe marcarlas como actualizadas. Haz de Bonsai el modelo local principal de Astraura con Laya, BitNet y Needle como opciones. En el catálogo añade Ternary Bonsai 2.5 27B (Q2_0 7,67 GB para CPU, PTQ1_0 5,99 GB para Metal/CUDA, mmproj de visión). En el planificador: por aparato y RAM libre, servidor (≥10 GB) → 2.5 27B; computadora (4–10 GB) → Bonsai 2 9B/4B local y 27B a distancia por la malla; teléfono → Bonsai 2 2B/1.7B local y 27B a distancia; web → 1.7B ONNX. Devuelve también si debe instalarse por defecto en versiones instalables (con consentimiento y tamaño) y por qué. El enrutador usa el 27B para código, planes y automejora; los pequeños para respuestas rápidas. Pruebas puras en el test declarado. Contexto: starseed_memory_root/planes/plan-bonsai-astraura-1201.md. REGLAS: las pruebas automáticas NUNCA tocan red, Hugging Face, SSH, la A1, GitHub, Telegram ni credenciales (simula). No descargues pesos ni compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió BON1201B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/astraura/capas/planificador.ts, src/lib/astraura/capas/catalogo.ts, src/lib/astraura/modelos/tipos.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BON1201B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "BON1201A"
+   ]
+  },
+  {
+   "ola": "direccion-1201m",
+   "prioridad": 90,
+   "capacidad": "media",
+   "titulo": "Astraura: Bonsai como modelo local principal, elegido por aparato según su memoria (parte 1 de 2)",
+   "archivos": [
+    "src/lib/astraura/capas/planificador.ts",
+    "src/lib/astraura/capas/catalogo.ts",
+    "src/lib/astraura/modelos/tipos.ts"
+   ],
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "BON1201A"
+   ],
+   "segundos": 8,
+   "t": "2026-12-01 10:35:17",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "id": "BON1201B-d1b",
+   "prompt": "REPARTO DECIDIDO 01-12 (Maggasukha: si el 27B no cabe, queda como sugerencia automática autoactualizada para las neuronas que lo soporten; las demás usan la Bonsai más nueva que les quepa): servidor con ≥10 GB libres → Ternary Bonsai 2.5 27B (Q2_0 7,67 GB CPU / PTQ1_0 5,99 GB Metal-CUDA), solo SUGERIDO; A1 (12 GB, ARM) → Ternary Bonsai 2 9B Q2_0 2,56 GB como servidor de la malla; Mac (8 GB, Apple Silicon, memoria al límite) → Ternary Bonsai 2 4B (mlx-2bit 1,95 GB o gguf Q2_0 1,21 GB), cargado solo al usarlo; Maggabox (3 GB) y teléfono/tableta → Ternary Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Ternary Bonsai 1.7B ONNX. Q2_0 corre en llama.cpp normal; PTQ1_0/PQ2_0 necesitan el fork de PrismML. Las Bonsai 2 de prism-ml se actualizaron el 2026-11-04: el detector debe marcarlas como actualizadas. Haz de Bonsai el modelo local principal de Astraura con Laya, BitNet y Needle como opciones. En el catálogo añade Ternary Bonsai 2.5 27B (Q2_0 7,67 GB para CPU, PTQ1_0 5,99 GB para Metal/CUDA, mmproj de visión). En el planificador: por aparato y RAM libre, servidor (≥10 GB) → 2.5 27B; computadora (4–10 GB) → Bonsai 2 9B/4B local y 27B a distancia por la malla; teléfono → Bonsai 2 2B/1.7B local y 27B a distancia; web → 1.7B ONNX. Devuelve también si debe instalarse por defecto en versiones instalables (con consentimiento y tamaño) y por qué. El enrutador usa el 27B para código, planes y automejora; los pequeños para respuestas rápidas. Pruebas puras en el test declarado. Contexto: starseed_memory_root/planes/plan-bonsai-astraura-1201.md. REGLAS: las pruebas automáticas NUNCA tocan red, Hugging Face, SSH, la A1, GitHub, Telegram ni credenciales (simula). No descargues pesos ni compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió BON1201B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/astraura/capas/planificador.ts, src/lib/astraura/capas/catalogo.ts, src/lib/astraura/modelos/tipos.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/astraura/capas/planificador.ts, src/lib/astraura/capas/catalogo.ts, src/lib/astraura/modelos/tipos.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "multiverso-1125",
+   "prioridad": 82,
+   "id": "MV1125F-d3",
+   "titulo": "Ramas 4D: capas, perspectiva relativa y alcance (privacidad) del Multiverso (parte 3 de 3)",
+   "archivos": [
+    "src/lib/ramas4d/__tests__/alcance.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). capas.ts: catálogo de capas de la quinta dimensión (conciencia, capacidades, señales, alcance, sistema: político, educativo, cultural, social, IA, creación, MetaGenesis; universos paralelos = variaciones y versiones) y filtrarPorCapas. perspectiva(grafo, centro) recentra en una persona, grupo, comunidad o neurona. alcance.ts: visiblePara(nodo, observador) con la regla del contrato: lo privado ajeno NO aparece ni cuenta; podarGrafo(grafo, observador) quita nodos y aristas que el observador no puede ver (una arista visible nunca revela un nodo invisible). Pruebas de privacidad exhaustivas: dueño, contacto, miembro de grupo, extraño, público.\n\n## PARTE 3 DE 3 (la dirección dividió MV1125F: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/ramas4d/__tests__/alcance.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MV1125F",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "MV1125F-d2"
+   ]
+  },
+  {
+   "ola": "multiverso-1125",
+   "prioridad": 78,
+   "id": "MV1125D-d1",
+   "titulo": "Ramas 4D: zoom semántico (galaxias que se abren en sistemas, planetas y contenido) (parte 1 de 2)",
+   "archivos": [
+    "src/lib/ramas4d/agrupar.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). Agrupación jerárquica para el zoom semántico del contrato: por dueño, cerebro, entidad, carpeta o comunidad; nivelDeDetalle(distancia) → qué grupos se muestran colapsados (un cuerpo con tamaño = suma de pesos) y cuáles abiertos; respeta un tope de cuerpos visibles. Funciones puras. Pruebas con grafos de 10, 1 000 y 20 000 nodos.\n\n## PARTE 1 DE 2 (la dirección dividió MV1125D: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/ramas4d/agrupar.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MV1125D",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "MV1125B"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "PRO1130B",
+   "TRM1125B-d3",
+   "BON1201B-d1b",
+   "NFC1126A-d1",
+   "BON1201B-d2",
+   "BON1201B-d1",
+   "MV1125F-d3",
+   "MV1125D-d1"
+  ]
+ }
+}
