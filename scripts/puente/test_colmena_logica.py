@@ -52,12 +52,11 @@ class CapacidadContenedor(unittest.TestCase):
         self.assertFalse(r["apto"])
         self.assertEqual(r["falta"], ["python3", "opencode"])
 
-    def test_menos_de_6_gb_cabe_ligeros(self):
-        # 4 GB: apto con agentes ligeros (1 por cada 1.2 GB, máx. 2)
+    def test_menos_de_6_gb_no_es_apto(self):
+        # 4 GB: no apto (menos de 6 GB necesarios)
         r = C.capacidad_contenedor(aparato(ram_total_mb=4096))
-        self.assertTrue(r["apto"])
-        self.assertEqual(r["agentes"], 2)
-        self.assertIn("ligero", r["motivo"])
+        self.assertFalse(r["apto"])
+        self.assertIn("6 GB", r["motivo"])
 
     def test_1gb_no_es_apto_para_ligeros(self):
         # 1 GB: no apto ni para ligeros

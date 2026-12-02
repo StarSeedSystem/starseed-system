@@ -8,13 +8,11 @@ def aparato(**k):
     return base
 
 class CapacidadLigeros(unittest.TestCase):
-    def test_aparato_con_poca_ram_es_apto_como_ligero(self):
-        # 3.9 GB < 6 GB, no apto normalmente pero debería serlo con lógica ligera
+    def test_aparato_con_poca_ram_no_es_apto(self):
+        # 3.9 GB < 6 GB, no apto
         r = C.capacidad_contenedor(aparato(ram_total_mb=3900))
-        # Esto fallará hasta que modifiquemos capacidad_contenedor
-        self.assertTrue(r["apto"])
-        self.assertEqual(r["agentes"], 2) # 3.9 / 1.2 = 3.25, máx 2
-        self.assertIn("ligero", r["motivo"])
+        self.assertFalse(r["apto"])
+        self.assertIn("6 GB", r["motivo"])
 
     def test_muy_poca_ram_no_es_apto(self):
         r = C.capacidad_contenedor(aparato(ram_total_mb=1000))

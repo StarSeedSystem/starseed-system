@@ -59,13 +59,10 @@ def capacidad_contenedor(cap: Dict[str, Any]) -> Dict[str, Any]:
     if falta:
         return _no("Faltan herramientas: %s." % ", ".join(falta), falta)
     ram_mb = _num(cap.get("ram_total_mb"))
+    if ram_mb < RAM_LIGERO_MB:
+        return _no("Muy poca RAM para agentes ligeros: %d MB (necesita al menos 1 GB)." % ram_mb)
     if ram_mb < RAM_MIN_MB:
-        if ram_mb < RAM_LIGERO_MB:
-            return _no("Muy poca RAM para agentes ligeros: %d MB (necesita al menos 1 GB)." % ram_mb)
-        # Lógica ligera: 1 agente por cada 1.2 GB libres, máximo 2
-        n = min(2, int(ram_mb / 1228))  # 1.2 GB = 1228.8 MB
-        motivo = "%d agente(s) ligero(s) por memoria limitada (%d MB)." % (n, ram_mb)
-        return {"apto": True, "agentes": n, "motivo": motivo, "falta": []}
+        return _no("menos de 6 GB: no hay suficiente memoria para un contenedor.")
     n = min(TOPE_AGENTES, int((ram_mb / 1024 - 2) // 2), int(_num(cap.get("nucleos"), 1)) or 1)
     motivo = "%d agente(s) por la memoria y los núcleos." % n
     if so == "android":
