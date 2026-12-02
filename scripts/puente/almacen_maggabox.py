@@ -5,6 +5,7 @@ Soporta snapshots diarios de solo lectura de subvolúmenes btrfs
 y la orden 'destinos' que asigna cada subvolumen."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -196,6 +197,71 @@ def listar_estado_almacen(ssh_fn: Callable[..., Any]) -> Dict[str, Any]:
 
     return {"discoLibreGb": libre, "discoTotalGb": total, "usadoGb": usado,
             "subvolúmenes": subvolumes, "destinos": obtener_destinos()}
+
+
+def huella_sha256(ruta: str, abrir=open, bloque: int = 1 << 20) -> str:
+    """SHA-256 de un archivo (local o montado) por trozos, sin cargarlo en memoria."""
+    h = hashlib.sha256()
+    with abrir(ruta, "rb") as archivo:
+        for trozo in iter(lambda: archivo.read(bloque), b""):
+            h.update(trozo)
+    return h.hexdigest()
+
+
+def trasladar_verificado(origen: str, destino: str, copiar_fn, huella_fn, borrar_fn) -> Dict[str, Any]:
+    """Copia y SOLO borra el origen si la huella del destino coincide exactamente.
+
+    `copiar_fn(origen, destino)` devuelve True si la copia se hizo; `huella_fn(ruta)` sirve
+    tanto para la Mac como para la Maggabox (en producción, la remota va por SSH).
+    Ante cualquier duda (copia cortada, huella distinta, error al borrar) el origen se queda.
+    """
+    def ficha(estado: str, verificado: bool, **extra: Any) -> Dict[str, Any]:
+        return {"origen": origen, "destino": destino, "estado": estado,
+                "verificado": verificado, **extra}
+
+    try:
+        huella_local = str(huella_fn(origen) or "")
+    except OSError:
+        huella_local = ""
+    if not huella_local:
+        return ficha("error_huella_local", False)
+    try:
+        copiado = bool(copiar_fn(origen, destino))
+    except OSError:
+        copiado = False
+    if not copiado:
+        return ficha("error_copia", False)
+    try:
+        huella_remota = str(huella_fn(destino) or "")
+    except OSError:
+        huella_remota = ""
+    if huella_remota != huella_local:
+        return ficha("error_huella", False, huella_local=huella_local, huella_remota=huella_remota)
+    try:
+        borrar_fn(origen)
+    except OSError:
+        return ficha("error_borrar", False, huella=huella_local)
+    return ficha("movido", True, huella=huella_local)
+
+
+def resumen_movimientos(movimientos, limite: int = 20) -> List[Dict[str, Any]]:
+    """PURA: los últimos movimientos del historial, en orden de tiempo."""
+    limpios = [dict(m) for m in (movimientos or []) if isinstance(m, dict)]
+    limpios.sort(key=lambda m: float(m.get("en") or 0))
+    return limpios[-limite:] if limite > 0 else []
+
+
+def medidor_almacenamiento(mac_gb, maggabox_gb, drive_gb, movimientos,
+                           limite: int = 20) -> Dict[str, Any]:
+    """PURA: Mac, Maggabox y Drive con lo que cada director movió y cuándo."""
+    return {
+        "destinos": {
+            "mac": {"nombre": "Mac", "libre_gb": mac_gb},
+            "maggabox": {"nombre": "Maggabox", "libre_gb": maggabox_gb},
+            "drive": {"nombre": "Google Drive", "libre_gb": drive_gb},
+        },
+        "movimientos": resumen_movimientos(movimientos, limite),
+    }
 
 
 if __name__ == "__main__":

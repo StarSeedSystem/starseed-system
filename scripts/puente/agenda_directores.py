@@ -101,6 +101,12 @@ TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
         "enfriamiento_s": 3 * 60,
         "descripcion": "Restauradores: reparan servicios, disco, memoria, worktrees",
     },
+    "almacenamiento": {
+        "ritmo_s": 24 * 60 * 60,  # revisión diaria; los hechos lo adelantan
+        "disparadores": ["disco_bajo", "crecimiento_rapido", "cargo_target_detectado"],
+        "enfriamiento_s": 60 * 60,
+        "descripcion": "Director de almacenamiento: mide qué crece, traslada con huella y avisa",
+    },
     "protectores": {
         "ritmo_s": 60,  # cada 1 min
         "disparadores": ["ataque_detectado", "acceso_invalido", "credenciales_expuestas"],
@@ -257,6 +263,27 @@ def _eval_disparador(nombre: str, estado: dict[str, Any], cfg: dict[str, Any]) -
     if nombre == "orquestador_parado":
         # Se detecta en autocuración; aquí simplificado
         return False, "orquestador activo"
+
+    if nombre == "disco_bajo":
+        libre = estado.get("disco_libre_gb")
+        if isinstance(libre, (int, float)) and libre < 10:
+            return True, f"disco bajo: {float(libre):.1f} GB libres"
+        return False, "disco con espacio"
+
+    if nombre == "crecimiento_rapido":
+        try:
+            crecimiento = float(estado.get("crecimiento_gb_dia") or 0)
+        except (TypeError, ValueError):
+            crecimiento = 0.0
+        if crecimiento > 2:
+            return True, f"crecimiento rápido: {crecimiento:.1f} GB en un día"
+        return False, "crecimiento normal"
+
+    if nombre == "cargo_target_detectado":
+        rutas = estado.get("cargo_target") or []
+        if rutas:
+            return True, "cargo-target detectado: %s" % ", ".join(str(r) for r in rutas[:3])
+        return False, "sin compilaciones Rust en la Mac"
 
     if nombre == "disco_lleno":
         libre = estado.get("disco_libre_gb", 100)
