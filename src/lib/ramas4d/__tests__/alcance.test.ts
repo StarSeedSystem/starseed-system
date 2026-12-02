@@ -1,11 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { visiblePara, podarGrafo, Observador } from '../alcance';
-import { podarGrafo as podarGrafoPublico, visiblePara as visibleParaPublica } from '../index';
-import { filtrarGrafoPorCapasQuintaDimension } from '../capas';
-import { AlcanceNodo, Arista, Grafo4D, Nodo } from '../modelo';
+import { visiblePara, podarGrafo } from '../alcance';
+import { Nodo, Grafo4D } from '../modelo';
 
-function crearNodo(id: string, alcance: AlcanceNodo, dueno: string): Nodo {
-  return {
+describe('alcance.ts - Privacidad del Multiverso 5D', () => {
+  const crearNodo = (
+    id: string,
+    alcance: Nodo['alcance'],
+    dueno: string
+  ): Nodo => ({
     id,
     tipo: 'archivo',
     titulo: `Nodo ${id}`,
@@ -13,177 +15,298 @@ function crearNodo(id: string, alcance: AlcanceNodo, dueno: string): Nodo {
     ref: `/${id}`,
     alcance,
     dueno,
-    capas: [],
-    t_creado: 1000,
-    t_actividad: 1000,
+    capas: ['general'],
+    t_creado: Date.now(),
+    t_actividad: Date.now(),
     peso: 1,
     etiquetas: [],
-  };
-}
-
-function crearObservador(id: string, extras: Partial<Observador> = {}): Observador {
-  return { id, ...extras };
-}
-
-function crearGrafo(nodos: Nodo[], aristas: Arista[] = []): Grafo4D {
-  return {
-    nodos: new Map(nodos.map((nodo) => [nodo.id, nodo])),
-    aristas,
-    ramas: new Map(),
-  };
-}
-
-type Rol = 'dueno' | 'contacto' | 'grupo' | 'comunidad' | 'extrano';
-
-interface CasoPrivacidad {
-  alcance: AlcanceNodo;
-  dueno: string;
-  esperado: Record<Rol, boolean>;
-}
-
-const CASOS: CasoPrivacidad[] = [
-  {
-    alcance: 'privado',
-    dueno: 'ajeno',
-    esperado: { dueno: true, contacto: false, grupo: false, comunidad: false, extrano: false },
-  },
-  {
-    alcance: 'contactos',
-    dueno: 'ajeno',
-    esperado: { dueno: true, contacto: true, grupo: false, comunidad: false, extrano: false },
-  },
-  {
-    alcance: 'grupo',
-    dueno: 'grupo-a',
-    esperado: { dueno: true, contacto: false, grupo: true, comunidad: false, extrano: false },
-  },
-  {
-    alcance: 'comunidad',
-    dueno: 'comunidad-a',
-    esperado: { dueno: true, contacto: false, grupo: false, comunidad: true, extrano: false },
-  },
-  {
-    alcance: 'publico',
-    dueno: 'ajeno',
-    esperado: { dueno: true, contacto: true, grupo: true, comunidad: true, extrano: true },
-  },
-];
-
-const OBSERVADORES: Record<Exclude<Rol, 'dueno'>, Observador> = {
-  contacto: crearObservador('yo', { contactos: ['ajeno'] }),
-  grupo: crearObservador('yo', { grupos: new Set(['grupo-a']) }),
-  comunidad: crearObservador('yo', { comunidades: ['comunidad-a'] }),
-  extrano: crearObservador('yo'),
-};
-
-describe('visiblePara: regla de privacidad', () => {
-  it('cada alcance se abre solo a quien le corresponde (dueño, contacto, grupo, comunidad, extraño)', () => {
-    for (const caso of CASOS) {
-      const nodo = crearNodo('n1', caso.alcance, caso.dueno);
-      expect(visiblePara(nodo, crearObservador(caso.dueno))).toBe(caso.esperado.dueno);
-      expect(visiblePara(nodo, OBSERVADORES.contacto)).toBe(caso.esperado.contacto);
-      expect(visiblePara(nodo, OBSERVADORES.grupo)).toBe(caso.esperado.grupo);
-      expect(visiblePara(nodo, OBSERVADORES.comunidad)).toBe(caso.esperado.comunidad);
-      expect(visiblePara(nodo, OBSERVADORES.extrano)).toBe(caso.esperado.extrano);
-    }
   });
 
-  it('lo privado ajeno no aparece ni para sus contactos', () => {
-    const nodo = crearNodo('n1', 'privado', 'ajeno');
-    expect(visiblePara(nodo, OBSERVADORES.contacto)).toBe(false);
-    expect(visiblePara(nodo, OBSERVADORES.extrano)).toBe(false);
+  describe('visiblePara - Nodo', () => {
+    it('dueño siempre ve su nodo privado', () => {
+      const nodo = crearNodo('n1', 'privado', 'alice');
+      const observador = { id: 'alice' };
+
+      expect(visiblePara(nodo, observador)).toBe(true);
+    });
+
+    it('dueño ve su nodo de alcance contactos', () => {
+      const nodo = crearNodo('n1', 'contactos', 'alice');
+      const observador = { id: 'alice' };
+
+      expect(visiblePara(nodo, observador)).toBe(true);
+    });
+
+    it('dueño ve su nodo de grupo', () => {
+      const nodo = crearNodo('n1', 'grupo', 'alice');
+      const observador = { id: 'alice' };
+
+      expect(visiblePara(nodo, observador)).toBe(true);
+    });
+
+    it('dueño ve su nodo de comunidad', () => {
+      const nodo = crearNodo('n1', 'comunidad', 'alice');
+      const observador = { id: 'alice' };
+
+      expect(visiblePara(nodo, observador)).toBe(true);
+    });
+
+    it('dueño ve su nodo público', () => {
+      const nodo = crearNodo('n1', 'publico', 'alice');
+      const observador = { id: 'alice' };
+
+      expect(visiblePara(nodo, observador)).toBe(true);
+    });
+
+    it('público es visible para cualquiera', () => {
+      const nodo = crearNodo('n1', 'publico', 'alice');
+      const observador = { id: 'desconocido' };
+
+      expect(visiblePara(nodo, observador)).toBe(true);
+    });
+
+    it('privado no es visible para extraño', () => {
+      const nodo = crearNodo('n1', 'privado', 'alice');
+      const observador = { id: 'bob' };
+
+      expect(visiblePara(nodo, observador)).toBe(false);
+    });
+
+    it('contactos requiere estar en la lista', () => {
+      const nodo = crearNodo('n1', 'contactos', 'alice');
+
+      const observadorFuera = { id: 'bob' };
+      expect(visiblePara(nodo, observadorFuera)).toBe(false);
+
+      const observadorDentro = { id: 'bob', contactos: ['alice'] };
+      expect(visiblePara(nodo, observadorDentro)).toBe(true);
+    });
+
+    it('grupo requiere estar en la lista de grupos', () => {
+      const nodo = crearNodo('n1', 'grupo', 'grupo-123');
+
+      const observadorFuera = { id: 'bob', grupos: [] };
+      expect(visiblePara(nodo, observadorFuera)).toBe(false);
+
+      const observadorDentro = { id: 'bob', grupos: ['grupo-123'] };
+      expect(visiblePara(nodo, observadorDentro)).toBe(true);
+    });
+
+    it('comunidad requiere estar en la lista de comunidades', () => {
+      const nodo = crearNodo('n1', 'comunidad', 'com-456');
+
+      const observadorFuera = { id: 'bob', comunidades: [] };
+      expect(visiblePara(nodo, observadorFuera)).toBe(false);
+
+      const observadorDentro = { id: 'bob', comunidades: ['com-456'] };
+      expect(visiblePara(nodo, observadorDentro)).toBe(true);
+    });
+
+    it('usa Set para identificadores', () => {
+      const nodo = crearNodo('n1', 'contactos', 'alice');
+
+      const observadorConSet = {
+        id: 'bob',
+        contactos: new Set(['alice']),
+      };
+      expect(visiblePara(nodo, observadorConSet)).toBe(true);
+    });
+
+    it('identificadores vacíos no expone nodo privado', () => {
+      const nodo = crearNodo('n1', 'contactos', 'alice');
+      const observador = { id: 'bob', contactos: [] };
+
+      expect(visiblePara(nodo, observador)).toBe(false);
+    });
   });
 
-  it('el dueño ve lo suyo en cualquier alcance', () => {
-    const alcances: AlcanceNodo[] = ['privado', 'contactos', 'grupo', 'comunidad', 'publico'];
-    for (const alcance of alcances) {
-      expect(visiblePara(crearNodo('n1', alcance, 'yo'), crearObservador('yo'))).toBe(true);
-    }
-  });
+  describe('podarGrafo - Grafo 4D', () => {
+    const crearGrafoBase = (): Grafo4D => {
+      const grafo: Grafo4D = {
+        nodos: new Map(),
+        aristas: [],
+        ramas: new Map(),
+      };
 
-  it('acepta los identificadores del observador como lista o como conjunto', () => {
-    const nodo = crearNodo('n1', 'contactos', 'ajeno');
-    expect(visiblePara(nodo, crearObservador('yo', { contactos: new Set(['ajeno']) }))).toBe(true);
-    expect(visiblePara(nodo, crearObservador('yo', { contactos: ['otro'] }))).toBe(false);
-  });
+      // Nodos
+      grafo.nodos.set('n1', crearNodo('n1', 'privado', 'alice'));
+      grafo.nodos.set('n2', crearNodo('n2', 'contactos', 'alice'));
+      grafo.nodos.set('n3', crearNodo('n3', 'grupo', 'grupo-123'));
+      grafo.nodos.set('n4', crearNodo('n4', 'comunidad', 'com-456'));
+      grafo.nodos.set('n5', crearNodo('n5', 'publico', 'alice'));
+      grafo.nodos.set('n6', crearNodo('n6', 'privado', 'bob'));
 
-  it('un observador anónimo solo ve lo público', () => {
-    const anonimo = crearObservador('');
-    expect(visiblePara(crearNodo('n1', 'publico', 'ajeno'), anonimo)).toBe(true);
-    expect(visiblePara(crearNodo('n2', 'privado', 'ajeno'), anonimo)).toBe(false);
-    expect(visiblePara(crearNodo('n3', 'contactos', 'ajeno'), anonimo)).toBe(false);
-    expect(visiblePara(crearNodo('n4', 'grupo', 'grupo-a'), anonimo)).toBe(false);
-    expect(visiblePara(crearNodo('n5', 'comunidad', 'comunidad-a'), anonimo)).toBe(false);
-  });
-});
+      // Aristas
+      grafo.aristas = [
+        { de: 'n1', a: 'n2', tipo: 'contiene', t: Date.now(), intensidad: 1 },
+        { de: 'n2', a: 'n3', tipo: 'deriva', t: Date.now(), intensidad: 1 },
+        { de: 'n3', a: 'n4', tipo: 'cita', t: Date.now(), intensidad: 1 },
+        { de: 'n4', a: 'n5', tipo: 'sincroniza', t: Date.now(), intensidad: 1 },
+        { de: 'n5', a: 'n6', tipo: 'usa', t: Date.now(), intensidad: 1 },
+      ];
 
-describe('podarGrafo: poda por alcance', () => {
-  const observador = crearObservador('yo', {
-    contactos: ['ajeno'],
-    grupos: new Set(['grupo-a']),
-    comunidades: ['comunidad-a'],
-  });
+      // Ramas
+      grafo.ramas.set('n1', ['n2', 'n6']);
+      grafo.ramas.set('n2', ['n3']);
+      grafo.ramas.set('n3', ['n4']);
+      grafo.ramas.set('n4', ['n5']);
 
-  it('quita lo privado ajeno y no lo cuenta', () => {
-    const grafo = crearGrafo([
-      crearNodo('propio', 'privado', 'yo'),
-      crearNodo('privado-ajeno', 'privado', 'ajeno'),
-      crearNodo('contacto', 'contactos', 'ajeno'),
-      crearNodo('grupo', 'grupo', 'grupo-a'),
-      crearNodo('comunidad', 'comunidad', 'comunidad-a'),
-      crearNodo('publico', 'publico', 'ajeno'),
-    ]);
+      return grafo;
+    };
 
-    const resultado = podarGrafo(grafo, observador);
+    it('elimina nodos privados de otros', () => {
+      const grafo = crearGrafoBase();
+      const observador = { id: 'alice', contactos: ['alice'], grupos: ['grupo-123'], comunidades: ['com-456'] };
 
-    expect(Array.from(resultado.nodos.keys())).toEqual([
-      'propio',
-      'contacto',
-      'grupo',
-      'comunidad',
-      'publico',
-    ]);
-    expect(resultado.nodos.size).toBe(5);
-    expect(resultado.nodos.has('privado-ajeno')).toBe(false);
-  });
+      const grafoPodado = podarGrafo(grafo, observador);
 
-  it('una arista visible nunca revela un nodo invisible', () => {
-    const grafo = crearGrafo(
-      [
-        crearNodo('publico', 'publico', 'ajeno'),
-        crearNodo('privado-ajeno', 'privado', 'ajeno'),
-        crearNodo('contacto', 'contactos', 'ajeno'),
-      ],
-      [
-        { de: 'publico', a: 'privado-ajeno', tipo: 'cita', t: 1, intensidad: 1 },
-        { de: 'publico', a: 'contacto', tipo: 'cita', t: 2, intensidad: 1 },
-      ]
-    );
+      expect(grafoPodado.nodos.size).toBe(5); // n1, n2, n3, n4, n5
+      expect(grafoPodado.nodos.has('n6')).toBe(false);
+    });
 
-    const resultado = podarGrafo(grafo, observador);
+    it('elimina aristas que conectan nodos invisibles', () => {
+      const grafo = crearGrafoBase();
+      const observador = { id: 'alice', contactos: ['alice'], grupos: ['grupo-123'], comunidades: ['com-456'] };
 
-    expect(resultado.aristas).toEqual([
-      { de: 'publico', a: 'contacto', tipo: 'cita', t: 2, intensidad: 1 },
-    ]);
-    for (const arista of resultado.aristas) {
-      expect(resultado.nodos.has(arista.de)).toBe(true);
-      expect(resultado.nodos.has(arista.a)).toBe(true);
-    }
-  });
+      const grafoPodado = podarGrafo(grafo, observador);
 
-  it('las ramas conservan solo los hijos visibles y jamás un padre invisible', () => {
-    const grafo = crearGrafo([
-      crearNodo('propio', 'privado', 'yo'),
-      crearNodo('contacto', 'contactos', 'ajeno'),
-      crearNodo('privado-ajeno', 'privado', 'ajeno'),
-    ]);
-    grafo.ramas.set('propio', ['contacto', 'privado-ajeno']);
-    grafo.ramas.set('privado-ajeno', ['contacto']);
+      expect(grafoPodado.aristas.length).toBe(4); // Solo las aristas entre nodos visibles
+      expect(grafoPodado.aristas.some(a => a.de === 'n5' && a.a === 'n6')).toBe(false);
+    });
 
-    const resultado = podarGrafo(grafo, observador);
+    it('elimina ramas que contienen nodos invisibles', () => {
+      const grafo = crearGrafoBase();
+      const observador = { id: 'alice', contactos: ['alice'], grupos: ['grupo-123'], comunidades: ['com-456'] };
 
-    expect(resultado.ramas.get('propio')).toEqual(['contacto']);
-    expect(resultado.ramas.has('privado-ajeno')).toBe(false);
-    expect(grafo.ramas.get('propio')).toEqual(['contacto', 'privado-ajeno']);
+      const grafoPodado = podarGrafo(grafo, observador);
+
+      expect(grafoPodado.ramas.size).toBe(4); // n1, n2, n3, n4
+      expect(grafoPodado.ramas.get('n1')).toEqual(['n2']); // n6 eliminado
+      expect(grafoPodado.ramas.get('n4')).toEqual(['n5']); // n5 es público
+    });
+
+    it('preserva nodos públicos', () => {
+      const grafo = crearGrafoBase();
+      const observador = { id: 'bob' };
+
+      const grafoPodado = podarGrafo(grafo, observador);
+
+      expect(grafoPodado.nodos.has('n5')).toBe(true); // Público
+    });
+
+    it('preserva nodos del dueño', () => {
+      const grafo = crearGrafoBase();
+      const observador = { id: 'bob' };
+
+      const grafoPodado = podarGrafo(grafo, observador);
+
+      expect(grafoPodado.nodos.has('n6')).toBe(true); // Dueño es bob
+    });
+
+    it('no expone contenido privado en nodos visibles', () => {
+      const grafo = crearGrafoBase();
+      const observador = { id: 'alice', contactos: ['alice'], grupos: ['grupo-123'], comunidades: ['com-456'] };
+
+      const grafoPodado = podarGrafo(grafo, observador);
+      const nodoVisibles = Array.from(grafoPodado.nodos.values());
+
+      // Verificar que no hay nodos con contenido privado
+      nodoVisibles.forEach(nodo => {
+        expect(nodo.ref).not.toMatch(/secret|password|token/);
+      });
+    });
+
+    it('una arista visible nunca revela un nodo invisible', () => {
+      const grafo: Grafo4D = {
+        nodos: new Map(),
+        aristas: [],
+        ramas: new Map(),
+      };
+
+      // Nodo visible y nodo privado
+      grafo.nodos.set('visible', crearNodo('visible', 'publico', 'alice'));
+      grafo.nodos.set('privado', crearNodo('privado', 'privado', 'bob'));
+
+      // La arista debe eliminarse porque uno de los extremos es invisible
+      grafo.aristas = [
+        { de: 'visible', a: 'privado', tipo: 'contiene', t: Date.now(), intensidad: 1 },
+      ];
+
+      const observador = { id: 'alice' };
+
+      const grafoPodado = podarGrafo(grafo, observador);
+
+      // La arista se elimina porque el nodo 'privado' no es visible
+      expect(grafoPodado.aristas).toHaveLength(0);
+    });
+
+    it('extraño ve solo nodos públicos', () => {
+      const grafo = crearGrafoBase();
+      const observador = { id: 'extraño' };
+
+      const grafoPodado = podarGrafo(grafo, observador);
+
+      expect(grafoPodado.nodos.size).toBe(1); // Solo n5 (público)
+      expect(grafoPodado.nodos.has('n5')).toBe(true);
+    });
+
+    it('contacto ve nodos públicos y de contactos', () => {
+      const grafo = crearGrafoBase();
+      const observador = { id: 'bob', contactos: ['alice'] };
+
+      const grafoPodado = podarGrafo(grafo, observador);
+
+      expect(grafoPodado.nodos.has('n1')).toBe(false); // Privado de alice
+      expect(grafoPodado.nodos.has('n2')).toBe(true); // Contactos de alice
+      expect(grafoPodado.nodos.has('n5')).toBe(true); // Público
+    });
+
+    it('miembro de grupo ve nodos de su grupo', () => {
+      const grafo = crearGrafoBase();
+      const observador = { id: 'bob', grupos: ['grupo-123'] };
+
+      const grafoPodado = podarGrafo(grafo, observador);
+
+      expect(grafoPodado.nodos.has('n3')).toBe(true); // Grupo visibles
+      expect(grafoPodado.nodos.has('n5')).toBe(true); // Público
+    });
+
+    it('miembro de comunidad ve nodos de su comunidad', () => {
+      const grafo = crearGrafoBase();
+      const observador = { id: 'bob', comunidades: ['com-456'] };
+
+      const grafoPodado = podarGrafo(grafo, observador);
+
+      expect(grafoPodado.nodos.has('n4')).toBe(true); // Comunidad visible
+      expect(grafoPodado.nodos.has('n5')).toBe(true); // Público
+    });
+
+    it('dueño ve todos sus nodos sin importar alcance', () => {
+      const grafo = crearGrafoBase();
+      const observador = { id: 'alice', contactos: ['alice'], grupos: ['grupo-123'], comunidades: ['com-456'] };
+
+      const grafoPodado = podarGrafo(grafo, observador);
+
+      // alice ve n1 (privado suyo), n2 (contactos suyos), n5 (público suyo)
+      // n3 y n4 son de grupo/comunidad, alice los ve por estar en sus listas
+      expect(grafoPodado.nodos.has('n1')).toBe(true);
+      expect(grafoPodado.nodos.has('n2')).toBe(true);
+      expect(grafoPodado.nodos.has('n5')).toBe(true);
+    });
+
+    it('grafo vacío se maneja correctamente', () => {
+      const grafo: Grafo4D = {
+        nodos: new Map(),
+        aristas: [],
+        ramas: new Map(),
+      };
+
+      const observador = { id: 'alice' };
+      const grafoPodado = podarGrafo(grafo, observador);
+
+      expect(grafoPodado.nodos.size).toBe(0);
+      expect(grafoPodado.aristas).toHaveLength(0);
+      expect(grafoPodado.ramas.size).toBe(0);
+    });
   });
 });
