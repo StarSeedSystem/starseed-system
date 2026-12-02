@@ -91,7 +91,14 @@ export function ayudaFluida(real: FuenteReal | null): string | null {
 }
 
 /** CTL1124C: si el aparato es Linux y no tiene WebRTC utilizable, la pantalla no se para por «sin oferta»;
- *  sigue sirviendo cuadros por la malla (misma vía que el Mac controlado). Pura: sin E/S, sin red. */
+ *  sigue sirviendo cuadros por la malla (misma vía que el Mac controlado). Pura: sin E/S, sin red.
+ *
+ *  Nota importante (VID1130F): la decisión del modo FLUIDO vs MALLA debe considerar también
+ *  el resultado de la sonda del aparato CONTROLADO (gstreamer=si vp8_webrtc=si). Esa sonda
+ *  indica si la pantalla fluida está disponible en el aparato controlado, no solo si el
+ *  controlador tiene WebRTC. La función decidirModoCaptura en modo-pantalla.ts maneja
+ *  esta lógica completa.
+ */
 export function esModoMalla(sistemaOperativo: string, hayWebRtc: boolean): boolean {
     return sistemaOperativo === "linux" && !hayWebRtc;
 }
