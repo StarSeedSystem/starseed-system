@@ -21,7 +21,7 @@ import { geometriaVentana } from "@/lib/design/composicion";
 import { WIDGET_MANIFEST } from "@/components/dashboard/widget-manifest";
 
 // ── Tipos del modelo ─────────────────────────────────────────────
-export type DesktopIconKind = "app" | "file" | "folder" | "widget" | "link";
+export type DesktopIconKind = "app" | "file" | "folder" | "widget" | "link" | "window" | "settings" | "suggestion";
 export type DesktopIconSize = "sm" | "md" | "lg";
 export type DesktopIconViewMode = "icon" | "preview";
 
@@ -228,7 +228,7 @@ export function iconPage(icon: DesktopIcon): number {
 // guardaron TODO como `kind: "app"`, así que cada elemento se pintaba como
 // una app genérica sin su icono y sin sus opciones. Aquí se deduce el tipo
 // por sus huellas, conservando el tipo cuando ya era correcto.
-const TIPOS_ICONO: ReadonlySet<string> = new Set(["app", "file", "folder", "widget", "link"]);
+const TIPOS_ICONO: ReadonlySet<string> = new Set(["app", "file", "folder", "widget", "link", "window", "settings", "suggestion"]);
 
 /** ¿El `refId` es un widget real del registro? */
 function esWidgetDeRegistro(refId: string | undefined): boolean {
@@ -276,6 +276,9 @@ export const COMPONENTE_POR_KIND: Record<DesktopIconKind, ComponenteElemento> = 
     file: "archivo",
     link: "navegador",
     folder: "carpeta",
+    window: "app",
+    settings: "app",
+    suggestion: "app",
 };
 
 /** Componente real de un elemento según su tipo ya migrado. */

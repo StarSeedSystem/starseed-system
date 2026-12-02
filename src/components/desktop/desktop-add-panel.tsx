@@ -26,7 +26,7 @@ import { addIcon, openWindow, type Desktop, type NewIconInput } from "./desktop-
 import { getWidgetCatalog, widgetAccent, widgetWindowSize, DesktopWidgetHost } from "./desktop-widget-host";
 import { useOpenDesktopIcon } from "./desktop-open";
 
-export type AddPanelTab = "apps" | "widgets" | "files" | "web" | "folder";
+export type AddPanelTab = "apps" | "widgets" | "files" | "web" | "folder" | "system";
 
 const TABS: Array<{ id: AddPanelTab; label: string; icon: LucideIcon }> = [
     { id: "apps", label: "Apps", icon: Rocket },
@@ -34,6 +34,7 @@ const TABS: Array<{ id: AddPanelTab; label: string; icon: LucideIcon }> = [
     { id: "files", label: "Archivos", icon: FolderOpen },
     { id: "web", label: "Navegador", icon: Globe },
     { id: "folder", label: "Folder", icon: FolderPlus },
+    { id: "system", label: "Sistema", icon: MonitorPlay },
 ];
 
 const CONTENT_KINDS = new Set([
@@ -211,11 +212,48 @@ export function DesktopAddPanel({
                                     }}
                                 />
                             )}
+                            {tab === "system" && (
+                                <SystemTab onAdd={doAdd} />
+                            )}
                         </div>
                     </motion.aside>
                 </>
             )}
         </AnimatePresence>
+    );
+}
+
+// ── Pestaña: Sistema (Ajustes, sugerencias, ventanas) ───────────
+function SystemTab({ onAdd }: {
+    onAdd: (key: string, input: NewIconInput) => void;
+}): React.ReactElement {
+    const items = [
+        { id: "settings", label: "Ajustes rápidos", icon: LayoutGrid, color: "#6366f1" },
+        { id: "suggestion", label: "Sugerencia Astraura", icon: MonitorPlay, color: "#e11d48" },
+        { id: "window", label: "Ventana activa", icon: ExternalLink, color: "#06b6d4" },
+    ];
+    return (
+        <div className="grid grid-cols-1 gap-2">
+            {items.map((item) => {
+                const key = `sys:${item.id}`;
+                return (
+                    <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => onAdd(key, { kind: item.id as any, name: item.label, accent: item.color })}
+                        className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3 transition-colors hover:bg-white/[0.06] cursor-pointer"
+                    >
+                        <span
+                            className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/15"
+                            style={{ background: `linear-gradient(135deg, ${item.color}, color-mix(in srgb, ${item.color} 30%, transparent))` }}
+                        >
+                            <item.icon className="size-4 text-white" />
+                        </span>
+                        <span className="text-[12px] font-bold">{item.label}</span>
+                    </button>
+                );
+            })}
+        </div>
     );
 }
 
