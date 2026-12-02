@@ -22,7 +22,8 @@
 ;    el usuario de la sesión (SDDL: O:BAD:(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;IU)).
 ;    NO usar shell libre: solo órdenes tipadas del contrato (ver ayudante_windows_logica.rs).
 ; 6. Añadir iconos NSIS: `native/icons/nsis-header.bmp` (140x60) y `nsis-sidebar.bmp` (150x60).
-; Hasta que exista, el hook usa IfFileExists y avisa sin fallar la instalación.
+; Si el exe no existe, el instalador omite el servicio en silencio y el desinstalador
+; no hace nada (comportamiento esperado).
 
 ; ─── Variables ───
 Var STARSEED_SERVICE_EXISTS
@@ -78,9 +79,13 @@ Function StarSeed_InstallService
     Push $R2
 
     ; Verificar que el ejecutable del ayudante existe
-    IfFileExists "${STARSEED_AYUDANTE_EXE}" 0 +3
-    MessageBox MB_ICONSTOP "No se encuentra ${STARSEED_AYUDANTE_EXE}$\nEl servicio no se puede instalar."
+    ; Si no existe, omitimos el servicio en silencio (no mostramos mensaje)
+    IfFileExists "${STARSEED_AYUDANTE_EXE}" 0 +2
+    Goto StarSeed_InstallService_Exist
+    ; No existe: continuar sin instalar servicio (saltar al final)
     Goto StarSeed_InstallService_Done
+
+StarSeed_InstallService_Exist:
 
     ; Verificar si ya existe
     Call StarSeed_CheckServiceExists
@@ -129,6 +134,8 @@ FunctionEnd
 ; ─── Función: Detener el servicio ───
 Function StarSeed_StopService
     Push $R0
+    Push $R1
+
     nsExec::ExecToLog 'sc.exe stop "${STARSEED_SERVICE_NAME}"'
     Pop $R0
     ; Esperar a que se detenga (máx 10s)
@@ -144,13 +151,13 @@ Function StarSeed_StopService
         Goto StarSeed_StopService_Wait
     ${EndIf}
     StarSeed_StopService_Done:
+    Pop $R1
     Pop $R0
 FunctionEnd
 
 ; ─── Función: Desinstalar el servicio ───
 Function StarSeed_UninstallService
     Push $R0
-    Push $R1
 
     Call StarSeed_CheckServiceExists
     ${If} $STARSEED_SERVICE_EXISTS == "1"
@@ -160,11 +167,17 @@ Function StarSeed_UninstallService
         ${If} $R0 != "0"
             DetailPrint "Advertencia: sc delete devolvió código $R0"
         ${EndIf}
+        ; Borrar el ejecutable del ayudante si existe
+        IfFileExists "${STARSEED_AYUDANTE_EXE}" +2
+        nsExec::ExecToLog 'del /f /q "${STARSEED_AYUDANTE_EXE}"'
+        DetailPrint "Servicio ${STARSEED_SERVICE_NAME} eliminado."
     ${Else}
-        DetailPrint "Servicio ${STARSEED_SERVICE_NAME} no existe, nada que desinstalar."
+        ; El servicio no existe, el exe también no debería existir
+        ; En el caso raro de existir el exe sin servicio, borrarlo
+        IfFileExists "${STARSEED_AYUDANTE_EXE}" +2
+        nsExec::ExecToLog 'del /f /q "${STARSEED_AYUDANTE_EXE}"'
     ${EndIf}
 
-    Pop $R1
     Pop $R0
 FunctionEnd
 

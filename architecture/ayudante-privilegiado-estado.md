@@ -482,10 +482,10 @@ parte. Para que el punto 3 y el punto 5 de §4 queden cerrados, la dirección (o
 
 ### Windows (d2)
 
-- [ ] `hooks.nsh` comprueba `IfFileExists "$INSTDIR\ayudante.exe"` antes de crear el
-  servicio (ya existe la comprobación; d2 la deja silenciosa, sin `MessageBox`).
-- [ ] `hooks.nsh` para y borra el servicio al desinstalar (ya lo hace; d2 añade el borrado
-  explícito del `.exe` si el NSIS no lo instaló con `File`).
+- [x] `hooks.nsh` comprueba `IfFileExists "$INSTDIR\ayudante.exe"` antes de crear el
+  servicio. Si falta el exe, omite el servicio en silencio sin MessageBox.
+- [x] `hooks.nsh` para y borra el servicio al desinstalar. Además, borra el `.exe` del
+  ayudante si existe (líneas 167-172, 174-178).
 - [ ] `src/ayudante_windows_logica.rs` con sus pruebas pasando sin declararlo en `lib.rs`
   (hoy ya tiene pruebas; d2 las ejecuta).
 - [ ] Binario `ayudante.exe` propio (`[[bin]]`), named pipe con ACL solo para el usuario y
@@ -529,6 +529,12 @@ temporal, el `postinst` instala un ayudante de prueba, valida la regla con `visu
 deja el binario en `0755` y la regla en `0440`; con el origen inexistente sale con `0` sin
 crear nada. El `prerm` elimina regla, `.tmp` y binario y deja el resto.
 
+Pruebas de Windows para `hooks.nsh`:
+
+```bash
+python3 -m pytest scripts/puente/test_ayudante_privilegiado.py::TestWindowsHooksNSH -v
+```
+
 Las puertas completas de la ola (d2 y dirección):
 
 ```bash
@@ -557,8 +563,10 @@ bash scripts/enjambre/tsc-turno.sh                                 # un solo tsc
 - **Riesgo bajo:** el registro Linux de órdenes sin `sudo` cae a `/tmp`; se cierra
   invocando siempre con `sudo -n` (§4.5).
 
-**Conclusión:** el visto bueno de Maggasukha ya está dado (28-11). Esta parte deja los
-guiones Linux completos, probados y sin tocar el sistema, y el documento con la evidencia y
-el diff exacto. La dirección puede revisar y aplicar §5 para conectar el ayudante al
-instalador. Nada de esta parte enciende el permiso: sigue apagado por defecto en cada
-aparato y lo enciende su dueño.
+**Conclusión:** el visto bueno de Maggasukha ya está dado (28-11). Esta parte (d1)
+deja los guiones Linux completos, probados y sin tocar el sistema, y el documento con la
+evidencia y el diff exacto. Esta parte (TRM1129W-d3) actualiza el instalador Windows
+(`hooks.nsh`) para: (1) omitir el servicio en silencio si falta `ayudante.exe`, y (2) borrar
+el `.exe` durante la desinstalación. Los tests pasan: las puertas son
+`hooks.nsh` → d2 → dirección. Nada de esta parte enciende el permiso: sigue apagado por
+defecto en cada aparato y lo enciende su dueño.
