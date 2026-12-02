@@ -61,7 +61,9 @@ const mesa = (c: Controlador) => c.getSnapshot().estado as EstadoMesa;
 
 /** Fragmenta el texto en palabras (letras y números, también acentuadas) ya normalizadas: minúsculas y sin acentos. */
 function tokensDeTexto(texto: string): string[] {
-    return (texto.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map(normalizarPalabra).filter(Boolean);
+    // Usar expresiones regulares que no dependan de \b para detectar palabras concatenadas
+    const regex = /[\p{L}\p{N}][\p{L}\p{N}’’-]*[\p{L}\p{N}]/gu;
+    return (texto.toLowerCase().match(regex) ?? []).map(normalizarPalabra).filter(Boolean);
 }
 
 /**
@@ -107,6 +109,13 @@ describe("ayudantes de fuga de palabra", () => {
         // la palabra concatenada a otra sin separador no cuenta (p.ej. "Betovela" no contiene "vela")
         expect(textoContienePalabra("Betovela", "vela")).toBe(false);
         expect(textoContienePalabra("Beto vela", "vela")).toBe(true);
+        
+        // Caso de prueba para palabras concatenadas como "Beto${palabra}"
+        const palabraVela = "vela";
+        expect(textoContienePalabra("Beto" + palabraVela, palabraVela)).toBe(false);
+        expect(textoContienePalabra("Beto vela", palabraVela)).toBe(true);
+        expect(textoContienePalabra("Beto" + " " + palabraVela, palabraVela)).toBe(true);
+        expect(textoContienePalabra("Beto" + " " + "otra", palabraVela)).toBe(false);
     });
 
     test("el texto pegado sí se ve, aunque esté encajado entre otras letras", () => {
