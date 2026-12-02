@@ -6,11 +6,12 @@ export interface PermisoSO {
   nombre: string;
   texto: string;
   alConceder: string;
+  noPermite?: string[];
 }
 
 export interface ConfigSO {
   versionMinima: string;
-  arquitecturas: string[];
+  arquiteturas: string[];
   permisos: PermisoSO[];
   noPermiteSistema?: string[];
 }
@@ -34,3 +35,4 @@ export function validarPermisoEnJson(nombre: string): boolean {
   return identificadores.has(nombre);
 }
 
+export type { ConfigSO, PermisoSO, SistemaOperativo };
