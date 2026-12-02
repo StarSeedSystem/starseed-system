@@ -1,5 +1,37 @@
-import { describe, expect, it } from "vitest";
-import { dibujarCampo, RADIO_MINIMO_PX } from "../capa-alcance";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { dibujarCampo, RADIO_MINIMO_PX, crearCapaAlcance } from "../capa-alcance";
+import type { LeafletNS } from "@/lib/map/leaflet-loader";
+
+type Oyente = () => void;
+
+function montar(oculta: boolean) {
+  const cuadros: Array<() => void> = [];
+  const oyentes: Oyente[] = [];
+  const doc = {
+    hidden: oculta,
+    addEventListener: (_: string, f: Oyente) => { oyentes.push(f); },
+    removeEventListener: (_: string, f: Oyente) => { const i = oyentes.indexOf(f); if (i >= 0) oyentes.splice(i, 1); },
+  };
+  const raf = vi.fn((f: () => void) => { cuadros.push(f); return cuadros.length; });
+  vi.stubGlobal("document", doc);
+  vi.stubGlobal("window", { devicePixelRatio: 1 });
+  vi.stubGlobal("requestAnimationFrame", raf);
+  vi.stubGlobal("cancelAnimationFrame", vi.fn());
+  const canvas = { setAttribute: vi.fn(), style: {}, remove: vi.fn(), getContext: () => null, width: 0, height: 0 };
+  const pane = { style: {}, remove: vi.fn() };
+  const manejadores: Oyente[] = [];
+  const map = {
+    getPane: () => pane,
+    createPane: () => pane,
+    on: (_: string, f: Oyente) => { manejadores.push(f); },
+    off: vi.fn(),
+    getSize: () => ({ x: 10, y: 10 }),
+    containerPointToLayerPoint: () => ({ x: 0, y: 0 }),
+    getZoom: () => 10,
+  };
+  const L = { DomUtil: { create: () => canvas, setPosition: vi.fn() } } as unknown as LeafletNS;
+  return { raf, cuadros, doc, oyentes, manejadores, map, L };
+}
 
 function ctxFalso() {
   const llamadas: string[] = [];
@@ -35,5 +67,22 @@ describe("dibujarCampo: el alcance estimado se ve rayado y con borde discontinuo
     const b = ctxFalso();
     dibujarCampo(b.ctx, 200, 150, 1_000_000, "#f59e0b", 400, 300);
     expect(b.llamadas.filter((l) => l === "lineTo").length).toBeLessThan(200);
+  });
+});
+
+describe("capa-alcance · ritmo de cuadros", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+  it("con la página oculta no pide ningún cuadro; al volver pinta una vez", () => {
+    const m = montar(true);
+    const capa = crearCapaAlcance(m.L, m.map, "t", 1);
+    m.manejadores.forEach((f) => f());
+    capa.poner([]);
+    vi.advanceTimersByTime(5000);
+    expect(m.raf).not.toHaveBeenCalled();
+    m.doc.hidden = false;
+    m.oyentes.forEach((f) => f());
+    expect(m.raf).toHaveBeenCalledTimes(1);
   });
 });
