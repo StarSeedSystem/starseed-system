@@ -480,7 +480,9 @@ def _obtener_version_opencode() -> str:
             ["opencode", "--version"],
             capture_output=True,
             text=True,
-            timeout=5
+            # DIR1201J: en la Maggabox (Mac mini 2011, Debian) `opencode --version` tarda 6,5 s en frío;
+            # con 5 s el instalador decía «Faltan herramientas: opencode» y no la dejaba ser contenedor.
+            timeout=30
         )
         if result.returncode == 0:
             # Asumimos que opencode --version devuelve algo como "opencode 0.1.0"
