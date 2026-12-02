@@ -1,0 +1,27 @@
+{
+ "ola": "nube-20261201",
+ "tareas": [
+  {
+   "id": "ERG1201B",
+   "ola": "direccion-1201x",
+   "prioridad": 88,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Biblioteca y Astraura: ficha de Amazon Ergo (modelo de servidor) con autoactualización de versiones y sugerencia automática",
+   "archivos": [
+    "src/lib/recursos-ia/catalogo.ts",
+    "src/lib/recursos-ia/sugerencias.ts",
+    "src/lib/recursos-ia/tipos.ts",
+    "src/lib/actualizaciones/manifiesto.ts",
+    "src/lib/recursos-ia/__tests__/ergo-1201.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Integra Amazon Ergo en la Biblioteca de StarSeed OS y en el catálogo de recursos de IA de Astraura, siguiendo el patrón de las fichas de Bonsai en src/lib/recursos-ia/catalogo.ts.\nDatos: repos Hugging Face Amazon-FMR/Ergo (MXFP4, 626 GB), Amazon-FMR/Ergo-mxfp8 (1,17 TB), Amazon-FMR/Ergo-bf16 (2,22 TB); MoE 1,1T parámetros, 55B activos, 256 expertos (8 activos + 1 compartido), contexto 1M, salida 128K, solo texto, siempre razona, corte de conocimiento junio 2026; servidores compatibles SGLang y vLLM; licencia «Amazon Ergo Open-Weights License» (gratis, uso comercial con política de uso aceptable); especialidad: código y flujos agénticos largos.\nQUÉ HACER: (1) Ficha en la Biblioteca (categoría modelos de IA → frontera/código) con estos datos, enlaces y licencia. (2) En recursos-ia: tipo «modelo de servidor»: ninguna neurona actual lo puede instalar (hace falta un servidor con varias GPU y ≥ 700 GB); sugerencias.ts lo sugiere automáticamente solo a neuronas o servidores de cerebro que cumplan el requisito, y como «ruta en la nube» cuando MetaGenesis detecte una ruta gratuita (ERG1201A escribe config/modelos-frontera.json; léelo si existe, sin depender de que exista). (3) Autoactualización: manifiesto.ts vigila el árbol de modelos de Amazon-FMR/Ergo (nuevas versiones, cuantizaciones y ajustes finos) igual que con Bonsai. (4) Nunca proponer rutas de pago como predeterminadas; si se muestran, marcadas «de pago».\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa. No compiles el proyecto entero en la Mac: pruebas vitest de los archivos tocados."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-direccion-audiovisual.json": [
+   "ERG1201B"
+  ]
+ }
+}
