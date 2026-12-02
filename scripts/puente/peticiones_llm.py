@@ -334,8 +334,12 @@ RUTA_FREELLM = "freellmapi"
 RUTA_NIM = "nim"
 RUTA_OPENROUTER = "openrouter_free"
 RUTA_HERMES = "hermes"
+RUTA_AGY = "antigravity"
 
 MODELOS_NIM = ["minimax-m3.1-flash", "nemotron-3.5-lightning"]
+
+MODELO_CARBN_LOW = "gemini-4-carbon-low"
+MODELO_NEON_HIGH = "gemini-4-neon-high"
 
 def _llamar_freellmapi(
     modelo: str,
@@ -468,6 +472,68 @@ def _llamar_hermes(
     return "", ""
 
 
+def _determinar_modelo_agy(texto: str) -> tuple[str, str]:
+    """Determina qué modelo de Antigravity usar según el tipo de mensaje.
+    
+    - Mensaje breve (≤ 500 chars, sin palabras clave de análisis) → gemini-4-carbon-low
+    - Mensaje largo, análisis o propuesta → gemini-4-neon-high
+    
+    Returns (modelo_id, descripcion_tipo)
+    """
+    texto_lower = texto.strip().lower()
+    es_breve = len(texto) <= 500
+    es_analisis_o_propuesta = any(
+        palabra in texto_lower
+        for palabra in ["analiza", "analizar", "propuesta", "proponer", "diseña", "diseñar", 
+                       "investiga", "investigar", "investigación", "análisis", "analisis"]
+    )
+    
+    if es_breve and not es_analisis_o_propuesta:
+        return MODELO_CARBN_LOW, "breve"
+    else:
+        return MODELO_NEON_HIGH, "largo/analisis"
+
+
+def _llamar_agy(modelo: str, texto: str, http_post: HttpPostFn, leer_clave: LeerClaveFn, log_fn: LogFn | None = None) -> tuple[str, str]:
+    """Llama a la API de Gemini vía Antigravity."""
+    try:
+        cuerpo = json.dumps({
+            "model": modelo,
+            "messages": [{"role": "user", "content": texto}],
+            "max_tokens": 1500,
+            "temperature": 0.2,
+        }).encode()
+        
+        api_url = (
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-carbon-low:generateContent"
+            if modelo == MODELO_CARBN_LOW
+            else "https://generativelanguage.googleapis.com/v1/models/gemini-4-neon-high:generateContent"
+        )
+        
+        clave = leer_clave('GOOGLE_API_KEY') or leer_clave('GEMINI_API_KEY') or ''
+        resp = http_post(api_url, cuerpo, {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {clave}",
+        })
+        
+        usado = str(resp.get("model") or modelo)
+        texto_resp = ""
+        candidates = resp.get("candidates", [])
+        if candidates:
+            texto_resp = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "")
+        
+        if texto_resp.strip():
+            return texto_resp.strip(), usado
+        if log_fn:
+            err = (resp.get("error") or {}).get("message", "") if isinstance(resp.get("error"), dict) else ""
+            log_fn(f"Antigravity sin respuesta: {err}")
+    except Exception as e:
+        if log_fn:
+            log_fn(f"Antigravity falló: {e}")
+    
+    return "", modelo
+
+
 # ─────────────────────────────── Enrutador principal ───────────────────────────────
 
 ESPERA_DESPUES_FALLO_S = 5
@@ -486,19 +552,24 @@ def llm(
     ahora_fn: AhoraFn | None = None,
     leer_clave: LeerClaveFn | None = None,
     log_fn: LogFn | None = None,
+    leer_clave_agy: LeerClaveFn | None = None,
+    agy_disponible: bool = False,
 ) -> tuple[str, str]:
     """
     Enrutador de modelos con catálogo vivo, salud de rutas y ordenación por salud reciente.
 
     Orden de rutas: decidido por salud reciente (éxito reciente primero), penalizadas al final.
-    Rutas: FreeLLMAPI, NIM, OpenRouter :free, Hermes.
+    Rutas: FreeLLMAPI, NIM, OpenRouter :free, Hermes, Antigravity.
 
     Nunca "auto" ni modelos Claude.
     Espera tras cada fallo, último éxito primero.
     Salud en salud/estado.json compartida con el sanador.
     Si ninguno responde: lanza ModeloNoDisponible.
+
+    Parámetros adicionales para Antigravity:
+    - leer_clave_agy: función para leer claves de Google API
+    - agy_disponible: si True, Antigravity entra en la rotación (Mac o A1 con sesión válida)
     """
-    # Inyección de dependencias con valores por defecto
     if http_get is None:
         def http_get_def(url: str) -> dict[str, Any]:
             return _respuesta_http(lambda: urllib.request.urlopen(url, timeout=30))
@@ -523,6 +594,9 @@ def llm(
             print(f"[peticiones_llm] {msg}", flush=True)
         log_fn = log_fn_def
 
+    if leer_clave_agy is None:
+        leer_clave_agy = leer_clave
+
     ahora = ahora_fn()
 
     # 1. Obtener catálogos vivos
@@ -532,7 +606,7 @@ def llm(
     orden_rutas = obtener_orden_rutas_por_salud(ahora_fn)
 
     # 3. Construir lista ordenada de intentos según salud de rutas
-    intentos: list[tuple[str, str, Callable]] = []  # (modelo, ruta, funcion_llamada)
+    intentos: list[tuple[str, str, Callable]] = []
 
     # Último éxito global primero (si su ruta no está penalizada)
     ultimo = obtener_ultimo_exito()
@@ -545,6 +619,14 @@ def llm(
             elif ruta_ultimo == RUTA_NIM and modelo_ultimo in MODELOS_NIM:
                 intentos.append((modelo_ultimo, RUTA_NIM, _llamar_nim))
 
+    # 4. Si Antigravity está disponible, verificar cuota y añadir modelos Agy
+    agy_modelos = []
+    if agy_disponible:
+        agy_modelos = [
+            (MODELO_CARBN_LOW, RUTA_AGY),
+            (MODELO_NEON_HIGH, RUTA_AGY),
+        ]
+
     # Añadir modelos por cada ruta en orden de salud
     for ruta in orden_rutas:
         if ruta == RUTA_FREELLM:
@@ -556,21 +638,23 @@ def llm(
                 if not modelo_con_cuota_agotada(modelo):
                     intentos.append((modelo, RUTA_NIM, _llamar_nim))
         elif ruta == RUTA_OPENROUTER:
-            # OpenRouter usa catálogo vivo, se pasa http_get y ahora_fn
             intentos.append(("openrouter_free", RUTA_OPENROUTER,
                            lambda m, msgs, mt, hp, lc, lg, hg=http_get, af=ahora_fn: _llamar_openrouter_free(msgs, mt, hp, hg, af, lc, lg)))
         elif ruta == RUTA_HERMES:
             intentos.append(("hermes", RUTA_HERMES, _llamar_hermes))
 
+    # Añadir Antigravity al final (como alternativa cuando el resto falla)
+    for modelo, ruta in agy_modelos:
+        if not modelo_con_cuota_agotada(modelo):
+            intentos.append((modelo, ruta, lambda m, msgs, mt, hp, lc, lg: _llamar_agy(m, msgs, hp, lc, lg)))
+
     # Ejecutar intentos en orden
-    for modelo, ruta, llamar in intentos:
-        # Saltar si la ruta está penalizada
+    for modelo, ruta, handler in intentos:
         if ruta_saltada(ruta, ahora_fn):
             if log_fn:
                 log_fn(f"Saltando ruta {ruta}: penalizada 30 min")
             continue
 
-        # Saltar si el modelo tiene cuota agotada (2+ fallos consecutivos)
         if modelo_con_cuota_agotada(modelo):
             if log_fn:
                 log_fn(f"Saltando {modelo} ({ruta}): cuota agotada probable")
@@ -581,13 +665,25 @@ def llm(
 
         try:
             if ruta == RUTA_FREELLM:
-                texto, usado = llamar(modelo, mensajes, max_tokens, http_post, leer_clave, log_fn)
+                texto, usado = _llamar_freellmapi(modelo, mensajes, max_tokens, http_post, leer_clave, log_fn)
             elif ruta == RUTA_NIM:
-                texto, usado = llamar(modelo, mensajes, max_tokens, http_post, leer_clave, log_fn)
+                texto, usado = _llamar_nim(modelo, mensajes, max_tokens, http_post, leer_clave, log_fn)
             elif ruta == RUTA_OPENROUTER:
-                texto, usado = llamar(mensajes, max_tokens, http_post, http_get, ahora_fn, leer_clave, log_fn)
-            else:  # HERMES
-                texto, usado = llamar(mensajes, max_tokens, http_post, log_fn)
+                texto, usado = _llamar_openrouter_free(mensajes, max_tokens, http_post, http_get, ahora_fn, leer_clave, log_fn)
+            elif ruta == RUTA_HERMES:
+                texto, usado = _llamar_hermes(mensajes, max_tokens, http_post, log_fn)
+            elif ruta == RUTA_AGY:
+                texto_usuario = mensajes[-1]["content"] if mensajes else ""
+                modelo_seleccionado, _ = _determinar_modelo_agy(texto_usuario)
+                texto, usado = _llamar_agy(
+                    modelo_seleccionado,
+                    texto_usuario,
+                    http_post,
+                    leer_clave_agy if leer_clave_agy else leer_clave,
+                    log_fn,
+                )
+            else:
+                texto, usado = "", modelo
         except Exception as e:
             if log_fn:
                 log_fn(f"Excepción en {modelo} ({ruta}): {e}")
@@ -600,14 +696,12 @@ def llm(
                 log_fn(f"Éxito con {usado} vía {ruta}")
             return texto, usado
 
-        # Fallo: registrar a nivel modelo y ruta, y esperar
         registrar_fallo(modelo, ruta, ahora_fn)
         registrar_fallo_ruta(ruta, ahora_fn)
         if log_fn:
             log_fn(f"Fallo {modelo} ({ruta}), esperando {ESPERA_DESPUES_FALLO_S}s...")
         time.sleep(ESPERA_DESPUES_FALLO_S)
 
-    # Ningún modelo respondió
     raise ModeloNoDisponible("Ningún modelo disponible en ninguna ruta")
 
 
@@ -650,15 +744,22 @@ def llm_con_fallback(
     ahora_fn: AhoraFn | None = None,
     leer_clave: LeerClaveFn | None = None,
     log_fn: LogFn | None = None,
+    leer_clave_agy: LeerClaveFn | None = None,
+    agy_disponible: bool = False,
 ) -> tuple[str, str]:
     """
     Llama al enrutador; si falla, usa interpretación por reglas y devuelve mensaje de reintento.
     Nunca lanza excepción: siempre devuelve (texto, modelo_usado).
+    
+    Parámetros adicionales para Antigravity:
+    - leer_clave_agy: función para leer claves de Google API
+    - agy_disponible: si True, Antigravity entra en la rotación (Mac o A1 con sesión válida)
     """
     try:
         return llm(mensajes, max_tokens,
                    http_get=http_get, http_post=http_post,
-                   ahora_fn=ahora_fn, leer_clave=leer_clave, log_fn=log_fn)
+                   ahora_fn=ahora_fn, leer_clave=leer_clave, log_fn=log_fn,
+                   leer_clave_agy=leer_clave_agy, agy_disponible=agy_disponible)
     except ModeloNoDisponible:
         if log_fn:
             log_fn("Todos los modelos fallaron: usando interpretación por reglas")
