@@ -149,6 +149,17 @@ describe("aplicarReglas", () => {
       { reglaId: "c", hacer: "destacar" },
     ]);
   });
+
+  it("solo repite cuando coinciden acción y parámetro: otro parámetro sí se propone", () => {
+    const reglas: ReglaCorreo[] = [
+      regla({ id: "a", hacer: "etiquetar", parametro: "revisar" }),
+      regla({ id: "b", hacer: "etiquetar", parametro: "archivar" }),
+    ];
+    expect(aplicarReglas(reglas, hilo({ id: "h1" }))).toEqual([
+      { reglaId: "a", hacer: "etiquetar", parametro: "revisar" },
+      { reglaId: "b", hacer: "etiquetar", parametro: "archivar" },
+    ]);
+  });
 });
 
 describe("seguimiento de respuestas («Reply Zero»)", () => {
