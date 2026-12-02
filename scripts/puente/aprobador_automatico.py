@@ -411,6 +411,43 @@ def _integrar_suelta(c):
             pass
 
 
+def _encolar_revision(tid, tarea, motivo, numero_intento):
+    """Encola una tarea de revisión para Antigravity."""
+    seg = {
+        "id": "%srevisar%d" % (tid, numero_intento),
+        "titulo": "%s · revisión %d" % (tarea.get("titulo", tid), numero_intento),
+        "prompt": "REVISIÓN AUTOMÁTICA %d de %s\n\nEl aprobador automático decidió no integrar esta rama y la pasa a revisión.\nMotivo: %s\n\nTu encargo es revisar si el rechazo es correcto. Si confirmas el rechazo, la tarea se marcará como rechazada. Si no, la tarea vuelve a la cola.\n\nTarea original: %s" % (numero_intento, tid, motivo, tarea.get("titulo", tid)),
+        "depende_de": [],
+        "origen": "revisión automática (aprobador automático)",
+        "familia": "antigravity",
+    }
+    ruta = os.path.join(OLAS, "cola-revisiones.json")
+    previas = _leer_json(ruta, [])
+    previas = previas if isinstance(previas, list) else []
+    if seg["id"] not in {t.get("id") for t in previas if isinstance(t, dict)}:
+        previas.append(seg)
+        _escribir_json(ruta, previas)
+    return seg
+
+
+def _contar_intentos_revision(tid):
+    """Cuenta cuántas revisiones fallidas lleva una tarea desde progreso-correcciones.json."""
+    corr = _leer_json(os.path.join(OLAS, "progreso-correcciones.json"), {})
+    if tid and (corr or {}).get(tid):
+        return int((corr[tid].get("intentos_rechazo") or 0))
+    return 0
+
+
+def _leer_escribir_correccion(tid, datos):
+    """Lee y escribe en progreso-correcciones.json para un tid específico."""
+    ruta = os.path.join(OLAS, "progreso-correcciones.json")
+    d = _leer_json(ruta, {})
+    d = d if isinstance(d, dict) else {}
+    d[tid] = {**(d.get(tid) or {}), **datos, "t": time.strftime("%Y-%m-%d %H:%M:%S")}
+    _escribir_json(ruta, d)
+    return d.get(tid, {})
+
+
 def aplicar(decs):
     """Aplica las decisiones. Devuelve frases para el canal (una por rama tocada)."""
     estado = _leer_json(ESTADO, {})
@@ -447,11 +484,37 @@ def aplicar(decs):
                 frases.append("suelto el trabajador de %s: %s" % (tid, d["motivo"]))
             continue
         if accion == "rechazar":
-            ok = _orden(tid, "rechazar") if viva else True
-            if not viva:
-                _corregir(tid, {"estado": "rechazada", "nota": "aprobador: %s (rama %s conservada)"
-                                % (d["motivo"][:300], c["_rama"]["rama"])})
-            frases.append("rechazo %s%s — %s" % (tid, "" if ok else " (sin cola viva: queda anotado)", d["motivo"]))
+            # NUEVO FLUJO: primera vez pasa a 'revisar' con director Antigravity
+            # Solo se rechaza si el director confirma o tras 2 revisiones fallidas
+            if viva and not _orden(tid, "rechazar"):
+                # Sin cola viva, no se puede ni poner en revisión
+                continue
+
+            # Contar intentos de revisión previos desde progreso-correcciones.json
+            numero_intento = _contar_intentos_revision(tid) + 1
+
+            if numero_intento <= 2:
+                # Primera o segunda vez: pasa a revisar con Antigravity
+                _leer_escribir_correccion(tid, {
+                    "estado": "revisar",
+                    "por": "Antigravity",
+                    "nota": "pasa a revisión (%d/2): %s (rama %s conservada)"
+                            % (numero_intento, d["motivo"][:200], c["_rama"]["rama"]),
+                    "intentos_rechazo": numero_intento,
+                })
+                # Encolar tarea de revisión para Antigravity
+                seg = _encolar_revision(tid, c["_tarea"], d["motivo"], numero_intento)
+                frases.append("%s pasa a revisión (%d/2) con Antigravity — %s" % (tid, numero_intento, d["motivo"]))
+            else:
+                # Tercera vez o más: confirmar rechazo
+                if viva:
+                    ok = _orden(tid, "rechazar")
+                    if ok:
+                        frases.append("%s rechazado tras %d revisiones fallidas — %s" % (tid, numero_intento, d["motivo"]))
+                    else:
+                        frases.append("%s rechazado (sin cola viva) tras %d revisiones fallidas — %s" % (tid, numero_intento, d["motivo"]))
+                _corregir(tid, {"estado": "rechazada", "nota": "rechazo confirmado por Antigravity tras %d revisiones: %s (rama %s conservada)"
+                                    % (numero_intento, d["motivo"][:300], c["_rama"]["rama"])})
             continue
         if accion in ("aprobar", "aprobar_con_seguimiento"):
             if viva:

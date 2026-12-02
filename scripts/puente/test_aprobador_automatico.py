@@ -85,10 +85,13 @@ class Aplicar(unittest.TestCase):
             self.assertEqual(A.aplicar([d]), [])
         self.assertFalse(os.path.exists(os.path.join(A.OLAS, "progreso-correcciones.json")))
 
-    def test_rechazo_de_rama_suelta_queda_como_correccion(self):
+    def test_rechazo_de_rama_suelta_pasa_a_revisar(self):
+        """Una rama suelta (pendiente_aprobacion) que se decide rechazar pasa a revisar con Antigravity."""
         A.aplicar([decision("R1c", "rechazar", estado="pendiente_aprobacion", motivo="Jev veta")])
         with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
-            self.assertEqual(json.load(f)["R1c"]["estado"], "rechazada")
+            corr = json.load(f)
+        self.assertEqual(corr["R1c"]["estado"], "revisar")
+        self.assertEqual(corr["R1c"]["por"], "Antigravity")
 
     def test_avanzar_main_usa_ff_seguro_cuando_esta_disponible(self):
         import ff_seguro
@@ -102,6 +105,120 @@ class Aplicar(unittest.TestCase):
             texto = f.read()
         # Solo debe aparecer una vez: dentro de _avanzar_main como vuelta atrás
         self.assertEqual(texto.count('["merge", "--ff-only", "-q", nuevo]'), 1)
+
+
+class RechazarSinRevisionHumana(unittest.TestCase):
+    """Tests para el cambio de flujo: rechazar → revisar con director Antigravity."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        A._configurar(self.tmp.name)
+        os.makedirs(A.OLAS)
+        self.addCleanup(self.tmp.cleanup)
+        self.parche = mock.patch.object(A, "_cola_de", return_value="cola-prueba")
+        self.parche.start()
+        self.addCleanup(self.parche.stop)
+
+    def _control(self):
+        with open(os.path.join(A.OLAS, "control-cola-prueba.json"), encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_rechazar_rama_viva_pasa_a_revisar_y_encola_seguimiento_con_antigravity(self):
+        """Cuando el aprobador decide rechazar una rama viva, pasa a 'revisar' y encola seguimiento."""
+        d = decision("NOM1125D-d4", "rechazar", estado="esperando_aprobacion",
+                     motivo="cambia claves de producción", revisor="bloqueante")
+        frases = A.aplicar([d])
+
+        # La rama debe pasar a 'revisar' en progreso-correcciones.json
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertEqual(corr["NOM1125D-d4"]["estado"], "revisar")
+        self.assertEqual(corr["NOM1125D-d4"]["por"], "Antigravity")
+
+        # Debe encolarse una tarea de revisión en cola-revisiones.json
+        with open(os.path.join(A.OLAS, "cola-revisiones.json"), encoding="utf-8") as f:
+            seg = json.load(f)
+        self.assertEqual(len(seg), 1)
+        self.assertEqual(seg[0]["id"], "NOM1125D-d4revisar1")
+
+        # La frase debe indicar que se pasa a revisión, no que es rechazado automáticamente
+        self.assertEqual(len(frases), 1)
+        self.assertIn("NOM1125D-d4 pasa a revisión", frases[0])
+        self.assertIn("Antigravity", frases[0])
+        # No debe decir "rechazada automáticamente"
+        self.assertNotIn("automáticamente", frases[0])
+
+    def test_rechazar_rama_viva_incluye_motivo_en_lenguaje_llano(self):
+        """La nota del rechazo debe explicar por qué en lenguaje llano (no automático)."""
+        motivo = "el diff lleva 3 posible(s) clave(s)"
+        d = decision("R2c", "rechazar", estado="esperando_aprobacion",
+                     motivo=motivo, revisor="bloqueante")
+        A.aplicar([d])
+
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        # La nota debe explicar el motivo sin "automáticamente"
+        nota = corr["R2c"]["nota"]
+        self.assertIn(motivo, nota)
+        self.assertNotIn("automáticamente", nota.lower())
+
+    def test_two_rechazos_fallidos_confirman_rechazo(self):
+        """Tras 2 revisiones fallidas, el director confirma el rechazo."""
+        tid = "TRESFRAC"
+
+        # Primera revisión fallida - pasa a revisar
+        A.aplicar([decision(tid, "rechazar", estado="esperando_aprobacion",
+                          motivo="bloqueo del revisor", revisor="bloqueante")])
+
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr1 = json.load(f)
+        self.assertEqual(corr1[tid]["estado"], "revisar")
+        self.assertEqual(corr1[tid]["intentos_rechazo"], 1)
+        self.assertIn("1/2", corr1[tid]["nota"])
+
+        # Segunda revisión fallida - vuelve a pasar a revisar con contador 2
+        # El contador se incrementa automáticamente desde progreso-correcciones.json
+        with mock.patch.object(A, "_cola_de", return_value="cola-prueba"):
+            A.aplicar([decision(tid, "rechazar", estado="revisar",
+                              motivo="segunda objeción")])
+
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr2 = json.load(f)
+        self.assertEqual(corr2[tid]["estado"], "revisar")
+        self.assertEqual(corr2[tid]["intentos_rechazo"], 2)
+        self.assertIn("2/2", corr2[tid]["nota"])
+
+        # Tercera revisión fallida - ahora se confirma el rechazo
+        with mock.patch.object(A, "_cola_de", return_value="cola-prueba"):
+            A.aplicar([decision(tid, "rechazar", estado="revisar",
+                              motivo="tercera objeción")])
+
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr3 = json.load(f)
+        self.assertEqual(corr3[tid]["estado"], "rechazada")
+        self.assertIn("confirmado por Antigravity", corr3[tid]["nota"])
+
+    def test_rechazar_rama_suelta_sin_revisar_pasa_a_revisar(self):
+        """Una rama suelta (pendiente_aprobacion) que se decide rechazar pasa a revisar."""
+        d = decision("S1c", "rechazar", estado="pendiente_aprobacion",
+                     motivo="Jev veta", revisor="bloqueante")
+        A.aplicar([d])
+
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertEqual(corr["S1c"]["estado"], "revisar")
+        self.assertEqual(corr["S1c"]["por"], "Antigravity")
+
+    def test_no_rama_viva_sin_cola_no_se_rechaza_automaticamente(self):
+        """Si no hay cola viva, la rama no se rechaza automáticamente."""
+        with mock.patch.object(A, "_cola_de", return_value=None):
+            d = decision("SN1", "rechazar", estado="esperando_aprobacion",
+                         motivo="rechazar", revisor="bloqueante")
+            frases = A.aplicar([d])
+            # No debe haber frase de rechazo
+            self.assertEqual(frases, [])
+            # No debe haber progreso-correcciones
+            self.assertFalse(os.path.exists(os.path.join(A.OLAS, "progreso-correcciones.json")))
 
 
 if __name__ == "__main__":
