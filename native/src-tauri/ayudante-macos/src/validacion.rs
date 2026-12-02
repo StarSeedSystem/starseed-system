@@ -2,9 +2,18 @@
 //! Verifica UID, PID y que el ejecutable sea StarSeed OS.
 
 use std::os::fd::AsFd;
-use nix::sys::socket::{getsockopt, sockopt::LocalPeerCred, sockopt::LocalPeerPid};
-use nix::unistd::getpeereid;
+use std::mem;
+use std::os::unix::io::AsRawFd;
 use tracing::{warn, debug};
+use std::os::unix::io::AsFd as UnixAsFd;
+
+#[cfg(target_os = "macos")]
+use libc::{c_int, socklen_t, xucred};
+
+#[cfg(target_os = "macos")]
+fn io_error_last() -> i32 {
+    *libc::__errno_location()
+}
 
 /// Credenciales del cliente conectado.
 #[derive(Debug, Clone)]
@@ -15,50 +24,115 @@ pub struct CredencialesCliente {
 }
 
 /// Obtiene las credenciales del peer conectado al socket (macOS).
+#[cfg(target_os = "macos")]
 pub fn validar_cliente<S: AsFd>(stream: &S) -> Result<CredencialesCliente, Box<dyn std::error::Error>> {
-    // En macOS usamos LocalPeerCred (devuelve un XuCred) y LocalPeerPid (devuelve
-    // un libc::c_int). getsockopt en nix 0.28 toma una referencia a algo que
-    // implemente AsFd.
-    let cred: nix::sys::socket::XuCred = getsockopt(stream, LocalPeerCred)?;
-    let pid_crudo: libc::c_int = getsockopt(stream, LocalPeerPid)?;
+    // En macOS usamos LOCAL_PEERCRED (devuelve un xucred de libc) y LOCAL_PEERPID (devuelve c_int).
+    let (uid, gid, pid) = unsafe {
+        let mut cred: xucred = mem::zeroed();
+        cred.cr_version = 1;
+        let mut cred_len: socklen_t = mem::size_of::<xucred>() as socklen_t;
 
-    // XuCred expone el uid como método y los gid como lista (el primero es el
-    // gid efectivo); no tiene campo cr_gid.
-    let uid = cred.uid();
-    let gid = *cred
-        .groups()
-        .first()
-        .ok_or("El peer no informó ningún gid efectivo")?;
+        let res = libc::getsockopt(
+            stream.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::LOCAL_PEERCRED,
+            &mut cred as *mut xucred as *mut libc::c_void,
+            &mut cred_len as *mut socklen_t as *mut libc::socklen_t,
+        );
 
-    // LocalPeerPid puede venir negativo; convertir con comprobación, nunca con
-    // `as`, para no truncar en silencio.
-    let pid = convertir_pid(pid_crudo)
-        .ok_or("PID del cliente fuera de rango")?;
-
-    debug!("Credenciales del cliente (LocalPeerCred): UID={}, GID={}, PID={}", uid, gid, pid);
-
-    // Verificación alternativa con getpeereid (devuelve newtypes Uid/Gid)
-    if let Ok((uid_peereid, gid_peereid)) = getpeereid(stream) {
-        let uid_peereid = uid_peereid.as_raw();
-        let gid_peereid = gid_peereid.as_raw();
-        debug!("Credenciales del cliente (getpeereid): UID={}, GID={}", uid_peereid, gid_peereid);
-        // Usar getpeereid como fuente de verdad para uid/gid si difiere
-        if uid_peereid != uid || gid_peereid != gid {
-            warn!(
-                "Discrepancia credenciales: LocalPeerCred(UID={}, GID={}) vs getpeereid(UID={}, GID={})",
-                uid, gid, uid_peereid, gid_peereid
-            );
+        if res < 0 {
+            return Err(format!("getsockopt LOCAL_PEERCRED falló: error {}", io_error_last()).into());
         }
-    }
 
-    // El ayudante corre como root, así que el cliente puede ser cualquier usuario
-    // Pero validamos que el PID existe y es un proceso válido
+        let uid = cred.cr_uid as u32;
+        let ngroups = cred.cr_ngroups as usize;
+        let gid = if ngroups > 0 {
+            cred.cr_groups[0] as u32
+        } else {
+            return Err("El peer no informó ningún gid efectivo".into());
+        };
+
+        let mut pid_raw: c_int = 0;
+        let mut pid_len: socklen_t = mem::size_of::<c_int>() as socklen_t;
+
+        let res_pid = libc::getsockopt(
+            stream.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::LOCAL_PEERPID,
+            &mut pid_raw as *mut c_int as *mut libc::c_void,
+            &mut pid_len as *mut socklen_t as *mut libc::socklen_t,
+        );
+
+        if res_pid < 0 {
+            return Err(format!("getsockopt LOCAL_PEERPID falló: error {}", io_error_last()).into());
+        }
+
+        let pid = convertir_pid(pid_raw)
+            .ok_or("PID del cliente fuera de rango")?;
+
+        debug!("Credenciales del cliente: UID={}, GID={}, PID={}", uid, gid, pid);
+
+        (uid, gid, pid)
+    };
+
     if pid == 0 {
         warn!("PID inválido del cliente: {}", pid);
         return Err("PID inválido".into());
     }
 
     Ok(CredencialesCliente { uid, gid, pid })
+}
+
+/// Obtiene las credenciales del peer conectado al socket (Linux).
+#[cfg(target_os = "linux")]
+pub fn validar_cliente<S: AsFd>(stream: &S) -> Result<CredencialesCliente, Box<dyn std::error::Error>> {
+    // En Linux usamos LOCAL_PEERCRED (devuelve un ucred de libc) y LOCAL_PEERPID.
+    unsafe {
+        let mut cred: ucred = mem::zeroed();
+        cred.len = mem::size_of::<ucred>() as c_int;
+        
+        let res = libc::getsockopt(
+            stream.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::LOCAL_PEERCRED,
+            &mut cred as *mut ucred as *mut libc::c_void,
+            &mut cred.len as *mut c_int as *mut libc::socklen_t,
+        );
+
+        if res < 0 {
+            return Err(format!("getsockopt LOCAL_PEERCRED falló: error {}", io_error_last()).into());
+        }
+
+        let uid = cred.uid as u32;
+        let gid = cred.gid as u32;
+
+        let mut pid_raw: c_int = 0;
+        let mut pid_len: socklen_t = mem::size_of::<c_int>() as socklen_t;
+
+        let res_pid = libc::getsockopt(
+            stream.as_raw_fd(),
+            libc::SOL_SOCKET,
+            libc::LOCAL_PEERPID,
+            &mut pid_raw as *mut c_int as *mut libc::c_void,
+            &mut pid_len as *mut socklen_t as *mut libc::socklen_t,
+        );
+
+        if res_pid < 0 {
+            return Err(format!("getsockopt LOCAL_PEERPID falló: error {}", io_error_last()).into());
+        }
+
+        let pid = convertir_pid(pid_raw)
+            .ok_or("PID del cliente fuera de rango")?;
+
+        debug!("Credenciales del cliente: UID={}, GID={}, PID={}", uid, gid, pid);
+
+        if pid == 0 {
+            warn!("PID inválido del cliente: {}", pid);
+            return Err("PID inválido".into());
+        }
+
+        return Ok(CredencialesCliente { uid, gid, pid });
+    }
 }
 
 /// Verifica que el cliente es el proceso de StarSeed OS.
