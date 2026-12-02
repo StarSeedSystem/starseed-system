@@ -5,6 +5,12 @@ from unittest import mock
 
 import taller_produccion as T
 
+try:  # Pillow solo está disponible en entornos con herramientas de diseño
+    from PIL import Image, ImageDraw  # noqa: F401
+    PIL_DISPONIBLE = True
+except ModuleNotFoundError:
+    PIL_DISPONIBLE = False
+
 
 class Taller(unittest.TestCase):
     def test_json_de_texto_tolerante(self):
@@ -45,6 +51,7 @@ class Taller(unittest.TestCase):
     def test_seguro(self):
         self.assertEqual(T.seguro("esc 01/«a»"), "esc_01_a")
 
+    @unittest.skipIf(not PIL_DISPONIBLE, "PIL (Pillow) no está instalado")
     def test_fuente_contactos_soporta_acentos(self):
         from PIL import Image, ImageDraw
         im = Image.new("RGB", (400, 40), (10, 15, 29))
