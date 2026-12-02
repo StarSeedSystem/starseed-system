@@ -507,6 +507,19 @@ def pasada(segundos=25):
                 except OSError:
                     pass
 
+        if nombre == "google" and fuera[-1]["estado"] in P.UTILIZABLES:
+            catalogo = _catalogo_gemini(clave, segundos)
+            ids = modelos_gratis_gemini(catalogo)
+            if ids:
+                ids_str = [m["id"] for m in ids]
+                fuera[-1]["modelos_extra"] = ids_str
+                try:
+                    GRATUITOS_GEMINI = os.path.expanduser("~/.starseed/gemini-gratuitos.json")
+                    json.dump({"t": time.strftime("%Y-%m-%d %H:%M:%S"), "modelos": ids_str},
+                              open(GRATUITOS_GEMINI, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+                except OSError:
+                    pass
+
     # Frontera: en cada pasada, buscar Ergo en los catálogos de las pasaderas candidatas.
     # Cuando aparece una ruta GRATIS, se activa como escritora para tareas de capacidad «alta»,
     # respetando cuotas (sólo pasaderas que escriben). Las de pago nunca se activan.
@@ -586,6 +599,94 @@ def openrouter_gratuitos(datos, n=10, contexto_min=32000):
 def _catalogo_openrouter(segundos=20):
     try:
         with urllib.request.urlopen(urllib.request.Request(CATALOGO_OPENROUTER), timeout=segundos) as r:
+            return json.load(r)
+    except Exception:
+        return None
+
+
+CATALGO_GEMINI = "https://generativelanguage.googleapis.com/v1/models"
+
+
+def modelos_gratis_gemini(datos, n=10, contexto_min=32000):
+    """Los mejores modelos gratuitos de Gemini: flash antes que flash-lite; pro si es free.
+    
+    (AGY1201C-d1 Parte 1) Los modelos gratuitos de la API de Gemini van en modelos_extra
+    de la pasarela google para que la flota capaz los use. Nunca modelos de pago.
+    
+    Reglas:
+    - Precio 0 declarado (prompt=0, completion=0)
+    - 'free' en el id (flash, flash-lite, pro si tiene free)
+    - flash antes que flash-lite (el nombre contiene 'flash' pero no 'flash-lite')
+    - mayor contexto primero entre modelos con mismo gratuito
+    """
+    filas = (datos or {}).get("data") or (datos or {}).get("models") or []
+    gratuitos = []
+    
+    for m in filas:
+        if not isinstance(m, dict):
+            continue
+        mid = str(m.get("id") or "").strip()
+        if not mid or not mid.startswith("google/"):
+            continue
+        
+        if not _modelo_es_gemini_gratuito(m, mid):
+            continue
+        
+        try:
+            contexto = int(m.get("context_length") or 0)
+        except (TypeError, ValueError):
+            contexto = 0
+        
+        gratuitos.append({"id": mid, "context_length": contexto})
+    
+    gratuitos.sort(key=lambda e: (
+        _orden_prioridad_gemini(e["id"]),
+        -e["context_length"],
+        e["id"]
+    ))
+    return gratuitos[:n]
+
+
+def _modelo_es_gemini_gratuito(fila, mid):
+    """PURA: ¿este id de Gemini se puede usar sin pagar?"""
+    p = fila.get("pricing") or {}
+    try:
+        if p and float(p.get("prompt") or 1) == 0 and float(p.get("completion") or 1) == 0:
+            return True
+    except (TypeError, ValueError):
+        pass
+    
+    piezas = mid.lower().replace(":", "/").replace("-", "/").replace("_", "/").split("/")
+    return "free" in piezas
+
+
+def _orden_prioridad_gemini(mid):
+    """Prioridad para ordenar modelos gratuitos de Gemini.
+    
+    flash > flash-lite > otros gratuitos
+    Devuelve un número: menor = mejor prioridad.
+    """
+    mid_lower = mid.lower()
+    if "flash" in mid_lower and "lite" not in mid_lower:
+        return 0
+    if "lite" in mid_lower:
+        return 1
+    return 2
+
+
+def _catalogo_gemini(clave, segundos=20):
+    """GET <url>/models de la API de Gemini. Devuelve el JSON o None.
+    
+    Usa el endpoint oficial de Google AI Studio, no el OpenAI-compatible.
+    """
+    if not clave:
+        return None
+    url = "%s?key=%s" % (CATALGO_GEMINI, clave)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={
+            "Accept": "application/json",
+            "User-Agent": "starseed-renovador/1.0"
+        }), timeout=segundos) as r:
             return json.load(r)
     except Exception:
         return None

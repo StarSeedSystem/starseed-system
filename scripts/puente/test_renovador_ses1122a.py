@@ -142,3 +142,91 @@ def test_la_segunda_sonda_tambien_fuera_no_se_repite_una_tercera_vez(monkeypatch
     assert visto["chat"] == ["viejo/retirado:free", "nuevo/vivo:free"]
     assert fila["modelo"] == "nuevo/vivo:free"
     assert fila["modelo_anterior"] == "viejo/retirado:free"
+
+
+# ── modelos gratuitos de Gemini (AGY1201C-d1 Parte 1) ────────────────────────
+# Los mejores modelos gratuitos de la API de Gemini van en modelos_extra de google.
+
+CATALGO_GEMINI = {
+    "data": [
+        # De pago (sin free, sin pricing 0) - no entran
+        {"id": "google/gemini-1.5-pro", "pricing": {"prompt": "0.0001", "completion": "0.0002"}, "context_length": 1000000},
+        {"id": "google/gemini-2.0-flash-lite-preview", "context_length": 1000000},  # sin pricing, no es free
+        # Gratuito con pricing 0 - entran
+        {"id": "google/gemini-1.5-flash", "pricing": {"prompt": "0", "completion": "0"}, "context_length": 1000000},
+        {"id": "google/gemini-1.5-flash-lite", "pricing": {"prompt": "0", "completion": "0"}, "context_length": 1000000},
+        # Con 'free' en el id - entran (más baratos)
+        {"id": "google/gemini-3.5-flash-free", "context_length": 1000000},
+        {"id": "google/gemini-3.5-flash-lite-free", "context_length": 1000000},
+    ]
+}
+
+
+def test_modelos_gratis_gemini_prefiere_flash_sobre_flash_lite():
+    """flash antes que flash-lite; flash sin flash-lite."""
+    gratuitos = R.modelos_gratis_gemini(CATALGO_GEMINI)
+    ids = [m["id"] for m in gratuitos]
+    assert "google/gemini-1.5-flash" in ids
+    assert ids.index("google/gemini-1.5-flash") < ids.index("google/gemini-1.5-flash-lite")
+
+
+def test_modelos_gratis_gemini_requieren_precio_cero_o_free():
+    """Sin pricing 0 y sin 'free' en el id, no entra."""
+    gratuitos = R.modelos_gratis_gemini(CATALGO_GEMINI)
+    ids = [m["id"] for m in gratuitos]
+    assert "google/gemini-2.0-flash-lite-preview" not in ids  # sin pricing, no 'free' en id
+
+
+def test_modelos_gratis_gemini_no_incluye_pro_de_pago():
+    """gemini-1.5-pro de pago (sin free, con precio) no entra."""
+    gratuitos = R.modelos_gratis_gemini(CATALGO_GEMINI)
+    ids = [m["id"] for m in gratuitos]
+    assert "google/gemini-1.5-pro" not in ids
+    assert "google/gemini-2.0-flash-lite-preview" not in ids
+
+
+def test_modelos_gratis_gemini_prioriza_contexto():
+    """Misma gratuidad, mayor contexto primero."""
+    gratuitos = R.modelos_gratis_gemini(CATALGO_GEMINI)
+    # gemini-1.5-flash y -flash-lite tienen contexto similar, pero flash gana
+    ids = [m["id"] for m in gratuitos]
+    # Verificar que están ordenados
+    for i in range(len(ids) - 1):
+        assert gratuitos[i]["context_length"] >= gratuitos[i + 1]["context_length"]
+
+
+def test_modelos_gratis_gemini_respeta_free_en_el_id():
+    """Los que tienen 'free' en el id son gratuitos incluso sin pricing."""
+    gratuitos = R.modelos_gratis_gemini(CATALGO_GEMINI)
+    ids = [m["id"] for m in gratuitos]
+    assert "google/gemini-3.5-flash-free" in ids
+    assert "google/gemini-3.5-flash-lite-free" in ids
+
+
+def test_google_obtiene_modelos_extra_cuando_esta_viva(monkeypatch):
+    """Cuando la pasarela google escribe, se publica modelos_extra con los gratuitos."""
+    catalogo = CATALGO_GEMINI
+    CUERPO_VIVO = '{"choices":[{"message":{"content":"ok"}}]}'
+    
+    visto = {"catalogo": 0}
+    
+    def falso(peticion, timeout=0):
+        url = peticion.full_url
+        if url.endswith("/models"):
+            visto["catalogo"] += 1
+            return _Resp(json.dumps(catalogo).encode())
+        modelo = json.loads(peticion.data.decode("utf-8"))["model"]
+        return _Resp(CUERPO_VIVO.encode())
+    
+    monkeypatch.setattr(R.urllib.request, "urlopen", falso)
+    monkeypatch.setattr(R, "entorno_con_claves", lambda: {"GEMINI_API_KEY": "clave"})
+    monkeypatch.setattr(R, "_consejero_jev", lambda: None)
+    
+    resultados = R.pasada(25)
+    google_fila = next((f for f in resultados if f["clave"] == "google"), None)
+    assert google_fila is not None
+    assert google_fila["estado"] == P.ESCRIBE
+    assert "modelos_extra" in google_fila
+    assert len(google_fila["modelos_extra"]) > 0
+    # El mejor gratuito debe ir primero
+    assert "google/gemini-1.5-flash" in google_fila["modelos_extra"][:3]
