@@ -1,0 +1,22 @@
+{
+ "ola": "nube-20261201",
+ "tareas": [
+  {
+   "id": "ESC1130E",
+   "ola": "direccion-1130",
+   "prioridad": 88,
+   "capacidad": "alta",
+   "titulo": "Escritorio: Apps, Widgets, Archivos, Navegador y Carpeta se agregan como lo que son (con su icono y su forma), y todo elemento agregado se puede editar",
+   "archivos": [
+    "src/components/desktop/"
+   ],
+   "depende": [],
+   "prompt": "ESC1130E · PETICIÓN DE MAGGASUKHA (30-11, repetida: ya lo había pedido el 25-11). En el escritorio (`/escritorios`, código en src/components/desktop/ y src/app/(main)/escritorios/), al agregar un elemento desde los botones Apps, Widgets, Archivos, Navegador y Carpeta TODOS aparecen como una app genérica, sin su icono correcto, y lo agregado NO se puede editar. TAREA: 1) localiza el menú de agregar y el modelo de elemento guardado (persistencia starseed.desktops.v1 y su espejo user_settings.prefs.desktops) y encuentra por qué cada tipo acaba pintado como app; cada tipo debe pintarse con su propio componente y su icono: widget con su contenido vivo, archivo con la vista del archivo, navegador como ventana con su barra de dirección, carpeta como carpeta que se abre, app con su icono real. 2) Todo elemento agregado se puede editar: mover, cambiar tamaño, cambiar su forma (icono, tarjeta, ventana) y sus opciones, quitar; individualmente y para todo el escritorio. 3) Los elementos ya guardados con el tipo mal puesto se migran solos al cargar (regla de StarSeed: toda mejora migra lo ya guardado). 4) Pruebas vitest por tipo: agregar → se pinta con su componente e icono; editar → se guarda; un elemento viejo mal guardado → se corrige al cargar. Verifica con capturas en un ancho de escritorio y en 390 px. No toques lo que no sea del escritorio."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-direccion-audiovisual.json": [
+   "ESC1130E"
+  ]
+ }
+}
