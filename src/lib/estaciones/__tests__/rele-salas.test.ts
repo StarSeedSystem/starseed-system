@@ -113,6 +113,21 @@ describe('crearSalas', () => {
     expect(destino.includes(receptor2)).toBe(true);
   });
 
+  it('difundir: retorna lista de conexiones destino cuando el texto es válido', () => {
+    const salas = crearSalas({ maxSalas: 100, maxPorSala: 3, maxBytes: 100 });
+    const emisor = {};
+    const receptor1 = {};
+    const receptor2 = {};
+    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', emisor);
+    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', receptor1);
+    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', receptor2);
+    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(3);
+    const destinatarios = salas.difundir(emisor, '{"t":"est","d":"hola"}');
+    expect(destinatarios).toEqual(expect.arrayContaining([receptor1, receptor2]));
+    expect(destinatarios.length).toBe(2);
+    expect(destinatarios).not.toContain(emisor);
+  });
+
   it('debería descartar texto no string en difundir', () => {
     const salas = crearSalas();
     const tema = 'estacion-vivo:Tema112345678';
