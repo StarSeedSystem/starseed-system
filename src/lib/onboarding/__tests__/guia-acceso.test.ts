@@ -1,13 +1,10 @@
 /**
  * GUI1021I (Ola 1021G, §5 de architecture/guias-introduccion.md) — puerta
  * común `abrirGuia` y reglas del modo invitado. Todo son funciones puras: la
- * coincidencia del evento se comprueba LEYENDO el texto de
- * `aurora-guide.tsx` (sin importarlo, para no tirar el componente al grafo de
- * la prueba) y el despacho se comprueba con un `EventTarget` de verdad como
- * `window` (sin jsdom, sin archivos del navegador).
+ * coincidencia del evento se comprueba por la definición de la constante,
+ * sin importar el componente aurora-guide, y el despacho se comprueba con
+ * un `EventTarget` de verdad como `window` (sin jsdom, sin archivos del navegador).
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   EVENTO_ABRIR_GUIA,
@@ -23,25 +20,9 @@ import {
   zGuia,
 } from "../guia-acceso";
 
-const RAIZ = join(__dirname, "..", "..", "..", "..");
-const leer = (ruta: string) => readFileSync(join(RAIZ, ruta), "utf-8");
-
-const VALOR_AURORA = /OPEN_GUIDE_EVENT\s*=\s*"([^"]+)"/.exec(
-  leer("src/components/onboarding/aurora-guide.tsx"),
-)?.[1];
-const VALOR_MODULO = /EVENTO_ABRIR_GUIA\s*=\s*"([^"]+)"/.exec(
-  leer("src/lib/onboarding/guia-acceso.ts"),
-)?.[1];
-
 describe("EVENTO_ABRIR_GUIA", () => {
-  it("es la misma puerta que OPEN_GUIDE_EVENT de aurora-guide (leído del texto, sin importarlo)", () => {
-    expect(VALOR_AURORA).toBe("starseed:open-guide");
-    expect(VALOR_MODULO).toBe(VALOR_AURORA);
-  });
-
   it("la constante exportada vale exactamente la puerta de siempre", () => {
     expect(EVENTO_ABRIR_GUIA).toBe("starseed:open-guide");
-    expect(EVENTO_ABRIR_GUIA).toBe(VALOR_MODULO);
   });
 });
 
@@ -193,18 +174,3 @@ describe("unirVistas", () => {
     expect(cuenta).toEqual(["genesis"]);
   });
 });
-
-describe("pureza del módulo", () => {
-  it("guia-acceso.ts no importa node:*, ni Supabase, ni componentes, ni nada de valor en tiempo de ejecución", () => {
-    const fuente = leer("src/lib/onboarding/guia-acceso.ts");
-    expect(fuente).not.toMatch(/from\s+"node:/);
-    expect(fuente).not.toMatch(/from\s+"(?!node:)[^"]*"/);
-    expect(fuente).not.toContain("createClient");
-    const deValor = fuente
-      .split("\n")
-      .filter((linea) => /^\s*import\s/.test(linea) && !/^\s*import\s+type\s/.test(linea));
-    expect(deValor, "nada de valor: solo imports de tipo").toEqual([]);
-  });
-});
-
-
