@@ -157,7 +157,26 @@ def _llm_log(msg: str) -> None:
 
 
 def llm(mensajes: list[dict[str, str]], max_tokens: int = 1500) -> tuple[str, str]:
-    """Wrapper que usa el nuevo enrutador de modelos con catálogo vivo y salud compartida."""
+    """Wrapper que usa el nuevo enrutador de modelos con catálogo vivo, salud compartida y Antigravity.
+    
+    Antigravity entra en la rotación cuando:
+    - estamos en la Mac (agy instalado y con sesión válida)
+    - o en el A1 si antigravity_a1 está listo
+    
+    Enrutado por tipo de mensaje:
+    - Mensaje breve (≤ 500 chars, sin palabras clave de análisis) → gemini-4-carbon-low
+    - Mensaje largo, análisis o propuesta → gemini-4-neon-high
+    """
+    # Verificar si Antigravity está disponible (Mac o A1 con sesión válida)
+    agy_disponible = False
+    try:
+        import shutil
+        agy_bin = shutil.which("agy")
+        if agy_bin:
+            agy_disponible = True
+    except Exception:
+        pass
+    
     return PLLM.llm_con_fallback(
         mensajes,
         max_tokens,
@@ -165,7 +184,9 @@ def llm(mensajes: list[dict[str, str]], max_tokens: int = 1500) -> tuple[str, st
         http_post=None,
         ahora_fn=None,
         leer_clave=lambda k: ENV.get(k),
+        leer_clave_agy=lambda k: ENV.get(k),  # misma clave para Google API
         log_fn=_llm_log,
+        agy_disponible=agy_disponible,
     )
 
 

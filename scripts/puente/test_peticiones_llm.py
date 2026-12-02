@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Pruebas de peticiones_llm: catálogo vivo, enrutador, salud compartida, fallback."""
+"""Pruebas de peticiones_llm: catálogo vivo, enrutador, salud compartida, fallback, Antigravity."""
 import json
 import os
 import sys
@@ -760,6 +760,83 @@ class PeticionesLLMTest(unittest.TestCase):
             self.assertIn("test-model", output)
         finally:
             sys.stdout = old_stdout
+
+    # ─────────────────────────────── Antigravity (agy) ───────────────────────────────
+
+    def test_determinar_modelo_agy_breve(self):
+        """Un mensaje breve usa gemini-4-carbon-low."""
+        modelo, tipo = PL._determinar_modelo_agy("Resumen rápido de esta tarea")
+        self.assertEqual(modelo, PL.MODELO_CARBN_LOW)
+        self.assertEqual(tipo, "breve")
+
+    def test_determinar_modelo_agy_largo(self):
+        """Un mensaje largo usa gemini-4-neon-high."""
+        texto_largo = "Esta es una propuesta completa de diseño para el canal de diseño con " * 5
+        modelo, tipo = PL._determinar_modelo_agy(texto_largo)
+        self.assertEqual(modelo, PL.MODELO_NEON_HIGH)
+
+    def test_determinar_modelo_agy_analisis(self):
+        """Un mensaje de tipo 'análisis' o 'propuesta' usa gemini-4-neon-high."""
+        modelo, tipo = PL._determinar_modelo_agy("Analiza este canal y propón una estrategia de diseño")
+        self.assertEqual(modelo, PL.MODELO_NEON_HIGH)
+
+    def test_agy_en_ruta_cuando_disponible(self):
+        """Antigravity entra en la ruta cuando está disponible (Mac o A1)."""
+        ahora = datetime(2026, 11, 17, 12, 0, 0)
+        
+        # Configurar último éxito de FreeLLMAPI
+        PL.registrar_exito("gemini-flash", PL.RUTA_FREELLM, self._ahora_fijo(ahora - timedelta(seconds=30)))
+        
+        # Mock: FreeLLMAPI falla, NIM falla, OpenRouter falla, Hermes falla, pero agy responde
+        http_post = self._http_post_sequence([
+            {"error": {"message": "Rate limit"}},  # FreeLLMAPI
+            {"error": {"message": "NIM down"}},    # NIM
+            {"error": {"message": "OR down"}},     # OpenRouter
+            {"error": {"message": "Hermes down"}}, # Hermes
+            {"candidates": [{"content": {"parts": [{"text": "Respuesta de Antigravity"}]}}], "model": "gemini-4-carbon-low"},
+        ])
+        
+        texto, modelo = PL.llm(
+            [{"role": "user", "content": "Test breve"}],
+            http_get=self._http_get_ok({"data": [{"id": "gemini-flash"}]}),
+            http_post=http_post,
+            ahora_fn=self._ahora_fijo(ahora),
+            leer_clave=self._leer_clave_mock({
+                "FREELLMAPI_KEY": "test", "NIM_KEY": "test", "OPENROUTER_KEY": "test",
+                "GOOGLE_API_KEY": "test-agy",
+            }),
+            log_fn=self._log_fn,
+            agy_disponible=True,
+        )
+        
+        self.assertEqual(modelo, PL.MODELO_CARBN_LOW)
+        self.assertIn("antigravity", str(self.logs).lower())
+
+    def test_agy_no_se_usa_sin_disponibilidad(self):
+        """Antigravity no se usa si no está disponible (sin sesión válida)."""
+        ahora = datetime(2026, 11, 17, 12, 0, 0)
+        
+        # Todos los modelos fallan excepto OpenRouter
+        http_post = self._http_post_sequence([
+            {"error": {"message": "Rate limit"}},  # FreeLLMAPI
+            {"error": {"message": "NIM down"}},    # NIM
+            {"choices": [{"message": {"content": "OpenRouter ok"}}], "model": "meta-llama/llama-3.1-8b-instruct:free"},  # OpenRouter
+        ])
+        
+        texto, modelo = PL.llm(
+            [{"role": "user", "content": "Test"}],
+            http_get=self._http_get_ok({"data": [{"id": "gemini-flash"}]}),
+            http_post=http_post,
+            ahora_fn=self._ahora_fijo(ahora),
+            leer_clave=self._leer_clave_mock({
+                "FREELLMAPI_KEY": "test", "NIM_KEY": "test", "OPENROUTER_KEY": "test"
+            }),
+            log_fn=self._log_fn,
+            agy_disponible=False,  # agy no disponible
+        )
+        
+        # No debe usar agy
+        self.assertEqual(modelo, "meta-llama/llama-3.1-8b-instruct:free")
 
 
 if __name__ == "__main__":
