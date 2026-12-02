@@ -23,7 +23,7 @@ import json
 import os
 import time
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 # ── configuración de directores ────────────────────────────────────────────────
 
@@ -161,7 +161,7 @@ def _liberar_cerrojo(f) -> None:
 
 # ── decisiones puras ──────────────────────────────────────────────────────────
 
-def _eval_disparador(nombre: str, estado: dict[str, Any], cfg: dict[str, Any]) -> tuple[bool, str]:
+def _eval_disparador(nombre: str, estado: dict[str, Any], cfg: dict[str, Any], tipo: str) -> tuple[bool, str]:
     """Evalúa si un disparador específico se cumple. Devuelve (se_cumple, motivo)."""
     ahora = estado.get("ahora", time.time())
     colas = estado.get("colas", {})
@@ -179,14 +179,13 @@ def _eval_disparador(nombre: str, estado: dict[str, Any], cfg: dict[str, Any]) -
         return False, "no hay cola pendiente sin tareas en curso"
 
     if nombre == "cola_bloqueada":
-        # Cola con pendientes pero en_curso > 0 y sin avance (simplificado)
         if pendientes > 0 and en_curso > 0:
             return True, f"cola bloqueada: {pendientes} pendientes, {en_curso} en curso"
         return False, "cola no bloqueada"
 
     if nombre == "encargo_integrado":
         ult = estado.get("ultimo_encargo", 0)
-        if ahora - ult < 5 * 60:  # último encargo hace menos de 5 min
+        if ahora - ult < 5 * 60:
             return True, f"encargo integrado hace {int((ahora - ult) // 60)} min"
         return False, "sin encargo reciente"
 
@@ -322,9 +321,29 @@ def _eval_disparador(nombre: str, estado: dict[str, Any], cfg: dict[str, Any]) -
     return False, f"disparador desconocido: {nombre}"
 
 
+def _parsear_ritmo(ritmo_str: str) -> int:
+    """Parsea ritmos como "15min", "3h", "60s" en segundos."""
+    if "s" in ritmo_str:
+        return int(ritmo_str.replace("s", ""))
+    elif "min" in ritmo_str:
+        return int(float(ritmo_str.replace("min", ""))) * 60
+    elif "h" in ritmo_str:
+        return int(float(ritmo_str.replace("h", ""))) * 3600
+    else:
+        return int(ritmo_str)
+
 def _calcular_ritmo_efectivo(cfg: dict[str, Any], historial: list[dict[str, Any]], ahora: float | None = None) -> int:
     """Calcula el ritmo efectivo considerando aprendizaje por causas repetidas."""
-    ritmo_base = cfg["ritmo_s"]
+    ritmo_base = _parsear_ritmo(str(cfg["ritmo_s"]))
+    
+    # Check if agenda.json is loaded and use it for rhythm
+    try:
+        agenda = _leer_json(AGENDA_JSON)
+        if "directores" in agenda and cfg.get("nombre") in agenda["directores"]:
+            ritmo_base = _parsear_ritmo(str(agenda["directores"][cfg.get("nombre")]["ritmo_s"]))
+    except Exception:
+        pass
+    
     if not historial:
         return ritmo_base
 
@@ -340,8 +359,6 @@ def _calcular_ritmo_efectivo(cfg: dict[str, Any], historial: list[dict[str, Any]
     # Si alguna causa se repite ≥ UMBRAL_APRENDIZAJE, adelantar
     for causa, cuenta in causas_recientes.items():
         if cuenta >= UMBRAL_APRENDIZAJE:
-            # Verificar que la causa es relevante para este director
-            # (simplificado: cualquier causa repetida adelanta)
             return int(ritmo_base * FACTOR_ADELANTO)
 
     return ritmo_base
@@ -365,13 +382,26 @@ class DirectorSchedule:
         Devuelve dict con: ok, disparar (bool), motivo, ritmo_efectivo, enfriamiento_restante.
         """
         ahora = estado.get("ahora", time.time())
-        cfg = TIPOS_DIRECTOR.get(tipo)
-
+        
+        # Cargar configuración desde agenda.json si existe para obtener disparadores actualizados
+        cfg_directores = TIPOS_DIRECTOR
+        try:
+            agenda = _leer_json(AGENDA_JSON)
+            if agenda and "directores" in agenda:
+                cfg_directores = {k: {**v, "nombre": k} for k, v in agenda["directores"].items()}
+        except Exception:
+            pass
+        
+        cfg = cfg_directores.get(tipo)
         if not cfg:
-            return {"ok": True, "mensaje": f"director '{tipo}' desconocido", "disparar": False}
+            cfg = TIPOS_DIRECTOR.get(tipo)
+            if not cfg:
+                return {"ok": True, "mensaje": f"director '{tipo}' desconocido", "disparar": False}
 
         ritmo_efectivo = _calcular_ritmo_efectivo(cfg, estado.get("historial_reparaciones", []), ahora)
-        enfriamiento = cfg["enfriamiento_s"]
+        enfriamiento = cfg.get("enfriamiento_s", 0)
+        # Parse ritmo_s for comparison
+        ritmo_base_para_comparar = _parsear_ritmo(str(cfg.get("ritmo_s", 0)))
         # Usar estado persistente, no solo memoria de la instancia
         ultimo = self._obtener_ultimo_disparo(estado, tipo)
 
@@ -395,10 +425,15 @@ class DirectorSchedule:
                 "enfriamiento_restante": 0,
             }
 
-        # Evaluar disparadores
-        aprendizaje_activo = ritmo_efectivo < cfg["ritmo_s"]
-        for disparador in cfg["disparadores"]:
-            cumple, motivo = _eval_disparador(disparador, estado, cfg)
+            # Evaluate triggers based on rhythm-compliant logic
+        aprendizaje_activo = ritmo_efectivo < ritmo_base_para_comparar
+        
+        # Get active triggers
+        # Important: re-check triggers from the active config (agenda or TIPOS_DIRECTOR)
+        disparadores_activos = cfg.get("disparadores", [])
+        
+        for disparador in disparadores_activos:
+            cumple, motivo = _eval_disparador(disparador, estado, cfg, tipo)
             if cumple:
                 motivo_completo = f"{disparador}: {motivo}"
                 if aprendizaje_activo:
@@ -461,7 +496,7 @@ class DirectorSchedule:
             "enfriamiento_restante": 0,
         }
 
-    def trigger(self, tipo: str, estado: dict[str, Any], accion: callable) -> dict[str, Any]:
+    def trigger(self, tipo: str, estado: dict[str, Any], accion: Callable[[str, dict[str, Any]], dict[str, Any]]) -> dict[str, Any]:
         """Ejecuta la acción del director si procede, actualiza estado y enfriamiento."""
         ahora = estado.get("ahora", time.time())
         r = self.schedule(tipo, estado)
