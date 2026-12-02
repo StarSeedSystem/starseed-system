@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 // @vitest-environment-options {"url": "https://starseed-os.vercel.app/metagenesis"}
 /**
  * Los botones «Desconectar» y «Usar como contenedor» de la tarjeta de cada neurona (COL1012I).
@@ -55,17 +56,37 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
             contenedor: { activo: true, agentes: 3, apto: true, motivo: "" },
             relevoActivo: true,
         } as NeuronaColmena);
+=======
+import { describe, expect, it } from "vitest";
+import { botonesNeurona, type NeuronaColmena } from "@/lib/metagenesis/colmena";
+
+describe("colmena-botones · botones de una neurona (rescatado de rama nube)", () => {
+    it("sin trabajo en curso, el botón de desconectar está deshabilitado", () => {
+        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0 });
+        expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: "Desconectar" });
+        expect(b.desconectar.explica).toBe("No tiene trabajo en curso: puedes apagarlo sin más.");
+        expect(b.desconectar.confirmar).toBe(false);
+    });
+
+    it("con contenedor activo y sin trabajo en curso, el botón de desconectar está habilitado", () => {
+        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0, contenedor: { activo: true, agentes: 3, apto: true, motivo: "" } });
+>>>>>>> 1d7578f3f (salvavidas · RTCOL1012Bdsbbbbbbbbbbbb: trabajo del agente antes de las puertas (tsc / vitest))
         expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: "Desconectar" });
         expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: "Dejar de usar como contenedor" });
     });
 
     it("mostrar botón de desconectar cuando hay trabajo en curso con 1 agente", () => {
+<<<<<<< HEAD
         const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 1, relevoActivo: true } as NeuronaColmena);
+=======
+        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 1 });
+>>>>>>> 1d7578f3f (salvavidas · RTCOL1012Bdsbbbbbbbbbbbb: trabajo del agente antes de las puertas (tsc / vitest))
         expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: "Desconectar" });
         expect(b.desconectar.explica).toContain("1 agente");
         expect(b.desconectar.confirmar).toBe(true);
     });
 
+<<<<<<< HEAD
     it("un nodo que puede ser contenedor y ya tiene trabajo en curso lo sigue ofreciendo, sin confirmar", () => {
         const b = botonesNeurona({
             nodo: "oracle-a1-bbbbbb",
@@ -82,6 +103,8 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
         expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, confirmar: true });
     });
 
+=======
+>>>>>>> 1d7578f3f (salvavidas · RTCOL1012Bdsbbbbbbbbbbbb: trabajo del agente antes de las puertas (tsc / vitest))
     it("contenedor activo: explica «Termina lo que lleva y no coge más.» y pide confirmar si hay trabajo", () => {
         const sin = botonesNeurona({
             nodo: "oracle-a1-bbbbbb",
@@ -89,7 +112,10 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
             so: "linux",
             enCurso: 0,
             contenedor: { activo: true, agentes: 2, apto: true, motivo: "Listo para trabajar" },
+<<<<<<< HEAD
             relevoActivo: true,
+=======
+>>>>>>> 1d7578f3f (salvavidas · RTCOL1012Bdsbbbbbbbbbbbb: trabajo del agente antes de las puertas (tsc / vitest))
         });
         expect(sin.contenedor).toMatchObject({
             visible: true,
@@ -104,7 +130,10 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
             so: "linux",
             enCurso: 1,
             contenedor: { activo: true, agentes: 2, apto: true, motivo: "Listo para trabajar" },
+<<<<<<< HEAD
             relevoActivo: true,
+=======
+>>>>>>> 1d7578f3f (salvavidas · RTCOL1012Bdsbbbbbbbbbbbb: trabajo del agente antes de las puertas (tsc / vitest))
         });
         expect(con.contenedor.confirmar).toBe(true);
     });
@@ -127,8 +156,12 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
             vivo: true, 
             so: "macos", 
             enCurso: 1, 
+<<<<<<< HEAD
             contenedor: { activo: true, agentes: 2, apto: true, motivo: "" },
             relevoActivo: true,
+=======
+            contenedor: { activo: true, agentes: 2, apto: true, motivo: "" } 
+>>>>>>> 1d7578f3f (salvavidas · RTCOL1012Bdsbbbbbbbbbbbb: trabajo del agente antes de las puertas (tsc / vitest))
         });
         // Desconectar button: enabled, requires confirmation because of work in course
         expect(b.desconectar).toMatchObject({ 
@@ -148,6 +181,7 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
             confirmar: true 
         });
     });
+<<<<<<< HEAD
 
     it("sin trabajo en curso, el botón de desconectar está deshabilitado cuándo no hay relevo activo", () => {
         const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0 });
@@ -874,3 +908,6 @@ describe("TarjetaNodo · botones de la colmena (COL1012I)", () => {
         expect(screen.getByText("python3 scripts/puente/nodo_metagenesis.py instalar")).toBeInTheDocument();
     });
 });
+=======
+});
+>>>>>>> 1d7578f3f (salvavidas · RTCOL1012Bdsbbbbbbbbbbbb: trabajo del agente antes de las puertas (tsc / vitest))
