@@ -384,7 +384,6 @@ export function FinderView({ entityRef, accent = "#7FB8FF", aclContext, compact 
                         type: source.type,
                         refId: source.refId,
                         route: source.route,
-                        url: source.url,
                         title: source.title,
                         note: source.note,
                         tags: source.tags,
