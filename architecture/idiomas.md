@@ -41,4 +41,4 @@ Contrato de la parte A: `architecture/traductor-universal.md` (apartado «PARTE 
 - **Almacén local y carga**: `paquete/almacen.ts` guarda los paquetes en `starseed.idiomas.paquetes.v1` (tope de 12 paquetes y 6 MB, evento de cambio); `catalogos/cargar.ts` suma a los cargadores integrados (`en`, `pt`, `fr`) los paquetes instalados, con memoria por idioma.
 - **Clic derecho** (`entradas-idioma.ts` define las entradas y `montaje-idioma.tsx` las registra una vez): traducir la selección, reemplazarla solo en campos editables, leerla en voz alta, añadirla al paquete en edición y abrirla en el Traductor. Cada una dice qué motor usa y respeta el modo privado.
 
-**Lo que sigue y no está hecho:** compartir por malla desde la interfaz y la revisión humana de paquetes.
+**Lo que sigue y no está hecho:** compartir por malla en la interfaz, y revisión humana de paquetes.
