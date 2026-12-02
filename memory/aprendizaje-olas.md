@@ -8065,3 +8065,12 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 
 **Lo que quedó fuera, una por una:**
 - `CLR1201Q` — otra cosa: intento 1
+
+## 2026-12-01 22:28 · direccion-1201x
+
+**Lo que se pidió.** Amazon Ergo Open-Weights License
+
+**Resultado.** 1 de 2 integradas. 1 tarea se quedaron fuera.
+
+**Lo que quedó fuera, una por una:**
+- `ERG1201B` — otra cosa: revisor: el fallo fue del medio (medio:tiempo), no de la tarea: vuelve a la cola sin gastar un intento
