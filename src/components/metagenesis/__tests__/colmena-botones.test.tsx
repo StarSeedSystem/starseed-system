@@ -39,6 +39,17 @@ import { MetaGenesisAutonoma } from "../metagenesis-autonoma";
 describe("colmena-botones · botones de una neurona (rescatado de rama nube)", () => {
     // Los textos del contrato (traspaso a otro contenedor) solo son verdad con el relevo cableado: estas pruebas
     // lo declaran. Sin la bandera se asume que NO está activo (ver el bloque «sin traspaso» más abajo).
+    it("con 2 tareas en curso y relevo activo, el botón de desconectar está habilitado y pide confirmar", () => {
+        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 2, relevoActivo: true } as NeuronaColmena);
+        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: "Desconectar" });
+        expect(b.desconectar.explica).toBe(
+            "Guarda el trabajo a medias de sus 2 agente(s) y lo pasa a otro contenedor antes de que este aparato se quede sin internet."
+        );
+        expect(b.desconectar.confirmar).toBe(true);
+    });
+
+    // Los textos del contrato (traspaso a otro contenedor) solo son verdad con el relevo cableado: estas pruebas
+    // lo declaran. Sin la bandera se asume que NO está activo (ver el bloque «sin traspaso» más abajo).
     it("sin trabajo en curso, el botón de desconectar está deshabilitado", () => {
         const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0 } as NeuronaColmena);
         expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: "Desconectar" });
