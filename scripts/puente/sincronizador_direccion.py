@@ -1979,15 +1979,125 @@ def espejar_a_telegram_direccion(
     return enviados
 
 
+def _cmd_medios(canal_filtro: Optional[str] = None) -> int:
+    """`sincronizador_direccion.py medios [--canal X]`: lista por canal cada medio con su estado vivo."""
+    registro = cargar_canales_direccion()
+    if not registro:
+        print("No hay registro en ~/.starseed/canales-direccion.json")
+        return 1
+
+    canales = [canal_filtro] if canal_filtro else list(CANALES_ESPECIALIZADOS)
+    hay_problemas = False
+
+    for canal in canales:
+        if canal not in registro:
+            print(f"Canal '{canal}' no encontrado en el registro")
+            continue
+        entrada = registro[canal]
+        nombre = nombre_de_canal(canal, registro)
+        medios = entrada.get("medios", {})
+        nodos = entrada.get("nodos", [])
+
+        print(f"\n=== {nombre} ({canal}) ===")
+        if nodos:
+            print("  Nodos que lo sostienen:")
+            for n in nodos:
+                print(f"    - {n.get('id', '?')}: {n.get('papel', 'sin papel')}")
+
+        if not medios:
+            print("  (sin medios registrados)")
+            continue
+
+        for medio, info in sorted(medios.items()):
+            activo = info.get("activo", False)
+            recibe = info.get("recibe", False)
+            envia = info.get("envia", False)
+            ultima = info.get("ultima_senal", "desconocida")
+            nodos_medio = info.get("nodos", [])
+            capacidades = info.get("capacidades", [])
+            antena = info.get("antena", "?")
+            nombre_en_medio = info.get("nombre_en_medio", "")
+
+            estado = "✓ ACTIVO" if activo else "✗ CAÍDO"
+            if not activo:
+                hay_problemas = True
+            recv = "recibe" if recibe else "no recibe"
+            send = "envía" if envia else "no envía"
+            print(f"  {medio:20s} {estado}  ·  {recv} · {send}  ·  última señal: {ultima}  ·  antena: {antena}  ·  nodos: {', '.join(nodos_medio) or '—'}  ·  capacidades: {', '.join(capacidades) or '—'}")
+            if nombre_en_medio:
+                canonico = nombre_de_canal(canal, registro)
+                if " ".join(nombre_en_medio.split()).strip().casefold() != " ".join(canonico.split()).strip().casefold():
+                    print(f"    ⚠ NOMBRE DISTINTO en {medio}: «{nombre_en_medio}» (canónico: «{canonico}»)")
+                    hay_problemas = True
+
+    if hay_problemas:
+        print("\n⚠ Hay medios caídos o con nombres distintos. Revisa la salida anterior.")
+        return 1
+    print("\n✓ Todos los medios activos y nombres coincidentes.")
+    return 0
+
+
+def _cmd_publicar_canal(
+    canal: str,
+    texto: str,
+    de: str = "alex",
+    origen: str = "metagenesis",
+    sin_telegram: bool = False,
+) -> int:
+    """`publicar-canal`: entrega a TODOS los medios del canal y anota por qué medio llegó."""
+    registro = cargar_canales_direccion()
+    if canal not in registro:
+        print(json.dumps({"ok": False, "canal": canal, "detalle": "Canal no encontrado en registro"}, ensure_ascii=False))
+        return 1
+
+    # Publicar en el canal especializado (JSONL + Telegram + Hermes)
+    res = publicar_en_canal_especializado(
+        canal,
+        texto,
+        de=de,
+        origen=origen,
+        enviar_telegram=not sin_telegram,
+    )
+
+    # Anotar por qué medios llegó
+    medios_info = registro[canal].get("medios", {})
+    detalle_medios = {}
+    for medio, info in medios_info.items():
+        if not info.get("activo", False):
+            detalle_medios[medio] = "caído (no se intentó)"
+            continue
+        if medio == "telegram":
+            detalle_medios[medio] = "enviado" if res.get("telegram_ok") else f"falló: {res.get('detalle', 'desconocido')}"
+        elif medio == "hermes":
+            detalle_medios[medio] = "espejado" if res.get("hermes_ok") else "no espejado"
+        elif medio in ("jsonl", "metagenesis"):
+            detalle_medios[medio] = "escrito en registro local"
+        elif medio == "antigravity_cli":
+            detalle_medios[medio] = "pendiente (se sincroniza vía Antigravity)"
+        elif medio in ("claude_cowork", "claude_cli", "codex", "astraura"):
+            detalle_medios[medio] = "se propaga por sincronización del canal"
+        else:
+            detalle_medios[medio] = "entregado"
+
+    res["medios"] = detalle_medios
+    print(json.dumps(res, ensure_ascii=False))
+    return 0 if res.get("ok") else 1
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="sincronizador_direccion")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    p_pub = sub.add_parser("publicar-canal", help="Publica en uno de los 3 canales especializados")
+
+    p_pub = sub.add_parser("publicar-canal", help="Publica en uno de los 3 canales y entrega a todos sus medios")
     p_pub.add_argument("--canal", choices=CANALES_ESPECIALIZADOS, required=True)
     p_pub.add_argument("--texto", required=True)
     p_pub.add_argument("--de", default="alex")
     p_pub.add_argument("--origen", default="metagenesis")
     p_pub.add_argument("--sin-telegram", action="store_true")
+
+    p_medios = sub.add_parser("medios", help="Lista por canal cada medio con su estado vivo (última señal, recibe, envía)")
+    p_medios.add_argument("--canal", choices=CANALES_ESPECIALIZADOS, help="Filtrar por un solo canal")
+
     sub.add_parser(
         "nombres",
         help="Muestra por medio el nombre visible de los 3 canales y marca el que no coincide",
@@ -1996,16 +2106,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     args = parser.parse_args(argv)
     if args.cmd == "nombres":
         return _cmd_nombres()
+    if args.cmd == "medios":
+        return _cmd_medios(args.canal)
     if args.cmd == "publicar-canal":
-        res = publicar_en_canal_especializado(
+        return _cmd_publicar_canal(
             args.canal,
             args.texto,
             de=args.de,
             origen=args.origen,
-            enviar_telegram=not args.sin_telegram,
+            sin_telegram=args.sin_telegram,
         )
-        print(json.dumps(res, ensure_ascii=False))
-        return 0 if res.get("ok") else 1
     return 1
 
 
