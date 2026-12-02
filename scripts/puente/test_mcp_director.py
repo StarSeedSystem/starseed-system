@@ -829,6 +829,55 @@ class PruebaProcesoReal(unittest.TestCase):
                 proc.kill()
                 proc.wait()
 
+    def test_canal_leer_audiovisual_fuera_de_raiz_repo(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            entorno = dict(os.environ, STARSEED_ROOT=tmp)
+            proc = subprocess.Popen(
+                [sys.executable, str(_CARPETA / "mcp_director.py")],
+                cwd=tmp,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                env=entorno,
+                text=True,
+            )
+            try:
+                peticiones = [
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "initialize",
+                        "params": {"protocolVersion": "2025-03-26"},
+                    },
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "canal_leer",
+                            "arguments": {"canal": "audiovisual", "limite": 5},
+                        },
+                    },
+                ]
+                for p in peticiones:
+                    proc.stdin.write(json.dumps(p) + "\n")
+                proc.stdin.flush()
+                listo, _, _ = select.select([proc.stdout], [], [], PLAZO_PROCESO_REAL_S)
+                self.assertTrue(listo, "el servidor no respondió a initialize")
+                _ = json.loads(proc.stdout.readline())
+                listo2, _, _ = select.select([proc.stdout], [], [], PLAZO_PROCESO_REAL_S)
+                self.assertTrue(listo2, "el servidor no respondió a canal_leer")
+                resp = json.loads(proc.stdout.readline())
+                self.assertEqual(resp["id"], 2)
+                self.assertFalse(resp["result"].get("isError"))
+                self.assertEqual(
+                    resp["result"]["content"][0]["text"],
+                    "Todavía no hay mensajes.",
+                )
+            finally:
+                proc.kill()
+                proc.wait()
+
 
 if __name__ == "__main__":
     unittest.main()

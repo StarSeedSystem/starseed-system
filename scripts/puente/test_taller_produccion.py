@@ -42,6 +42,14 @@ class Taller(unittest.TestCase):
     def test_seguro(self):
         self.assertEqual(T.seguro("esc 01/«a»"), "esc_01_a")
 
+    def test_fuente_contactos_soporta_acentos(self):
+        from PIL import Image, ImageDraw
+        im = Image.new("RGB", (400, 40), (10, 15, 29))
+        dib = ImageDraw.Draw(im)
+        fuente = T._fuente_contactos(15)
+        dib.text((8, 8), "Cápsula · Educación · Líquido · Exocórtex", fill=(210, 225, 240), font=fuente)
+        self.assertNotEqual(im.getextrema(), ((10, 10), (15, 15), (29, 29)))
+
 
 class Higgsfield1201(unittest.TestCase):
     def test_emparejar_modelo_con_el_catalogo(self):

@@ -44,6 +44,9 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
+_RAIZ_MCP = str(Path(__file__).resolve().parents[2])
+if _RAIZ_MCP not in sys.path:
+    sys.path.insert(0, _RAIZ_MCP)
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import director_chat
@@ -834,15 +837,11 @@ def _llamar(nombre, args):
         limite = 20 if limite is None else int(limite)
         if not 1 <= limite <= 200:
             raise ValueError("limite fuera de rango (1-200): %d" % limite)
-        from scripts.puente.sincronizador_direccion import _leer_jsonl_canal
+        from scripts.puente.sincronizador_direccion import _archivo_canal_jsonl, _leer_jsonl_canal
         if canal == "principal":
             registros = director_chat.leer(desde=args.get("desde"), limite=limite)
-        elif canal == "general":
-            import pathlib
-            registros = _leer_jsonl_canal(pathlib.Path(_archivo_canal_jsonl("general")))
         else:
-            import pathlib
-            registros = _leer_jsonl_canal(pathlib.Path(_archivo_canal_jsonl("audiovisual")))
+            registros = _leer_jsonl_canal(_archivo_canal_jsonl(canal), limite=limite)
         return _listar(registros, "Todavía no hay mensajes.")
     if nombre == "canal_decir":
         canal = args["canal"]

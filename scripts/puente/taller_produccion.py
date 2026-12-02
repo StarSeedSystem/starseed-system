@@ -459,6 +459,21 @@ def hdri_local(slug):
         return None
 
 
+def _fuente_contactos(tam=15):
+    from PIL import ImageFont
+    for ruta in (
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "/System/Library/Fonts/Helvetica.ttc",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ):
+        if os.path.exists(ruta):
+            try:
+                return ImageFont.truetype(ruta, tam)
+            except Exception:
+                continue
+    return ImageFont.load_default()
+
+
 def producir_bocetos(man, out):
     from PIL import Image, ImageDraw
     escenas = (man.get("escenas") or [])[:MAX_ESCENAS]
@@ -502,12 +517,13 @@ def producir_bocetos(man, out):
         filas = (len(miniaturas) + cols - 1) // cols
         hoja = Image.new("RGB", (cols * an, filas * (al + 36)), (10, 15, 29))
         dib = ImageDraw.Draw(hoja)
+        fuente = _fuente_contactos(15)
         for i, (nom, tit, ruta) in enumerate(miniaturas):
             im = Image.open(ruta).convert("RGB")
             im.thumbnail((an, al))
             x, y = (i % cols) * an, (i // cols) * (al + 36)
             hoja.paste(im, (x + (an - im.width) // 2, y))
-            dib.text((x + 8, y + al + 8), ("%s · %s" % (nom, tit))[:60], fill=(210, 225, 240))
+            dib.text((x + 8, y + al + 8), ("%s · %s" % (nom, tit))[:60], fill=(210, 225, 240), font=fuente)
         hoja.save(os.path.join(out, "hoja_de_contactos.png"))
         lista = os.path.join(out, "animaticas", "lista.txt")
         horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
