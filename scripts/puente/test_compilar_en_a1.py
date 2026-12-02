@@ -768,6 +768,67 @@ class Desacoplado(unittest.TestCase):
                 self.assertIn("hola", f.read())
 
 
+class MemoriaA1(unittest.TestCase):
+    """GEN1201W: pausar servicios pesados del A1 si falta memoria antes de compilar."""
+
+    def test_servicios_pesados_y_ligeros(self):
+        """Los servicios a pausar son los pesados y prescindibles; guardián y malla nunca."""
+        pesados = C.SERVICIOS_PESADOS_A1
+        self.assertIn("comfyui", [s.lower() for s in pesados])
+        self.assertIn("stirling-pdf", [s.lower() for s in pesados])
+        self.assertIn("ollama", [s.lower() for s in pesados])
+        # El nodo guardián y la malla NO están en la lista
+        for prohibido in ("guardián", "guardian", "mesh", "malla", "starseed-medio"):
+            self.assertNotIn(prohibido, [s.lower() for s in pesados])
+
+    def test_orden_pausar_servicios(self):
+        """La orden para pausar usa systemctl stop y ollama stop, y anota qué se paró."""
+        orden = C.orden_pausar_servicios(["comfyui", "ollama"])
+        self.assertIn("systemctl stop comfyui", orden)
+        self.assertIn("ollama stop", orden)
+        self.assertIn("pausados=", orden)  # registra qué se paró
+
+    def test_orden_reanudar_servicios(self):
+        """La orden para reanudar usa systemctl start y ollama serve, solo los que se pausaron."""
+        orden = C.orden_reanudar_servicios(["comfyui", "ollama"])
+        self.assertIn("systemctl start comfyui", orden)
+        self.assertIn("ollama serve", orden)
+
+    def test_guion_con_pausa_y_reanudacion_con_trap(self):
+        """El guion de build incluye pausa, trap para reanudar siempre, y registro de tiempos."""
+        cuerpo = "echo 'build ok'"
+        guion = C.guion_con_memoria(cuerpo, ["comfyui", "stirling-pdf"])
+        self.assertIn("pausados=comfyui,stirling-pdf", guion)
+        self.assertIn("trap", guion)
+        self.assertIn("reanudar", guion)
+        self.assertIn("inicio_pausa=", guion)
+        self.assertIn("fin_pausa=", guion)
+
+    def test_frag_memoria_anota_y_espera(self):
+        """El fragmento sh lee MemAvailable, compara con lo necesario y espera si hace falta."""
+        # Sin /proc/meminfo: usa el piso y no espera
+        frag = C.frag_memoria_necesaria(5120)
+        self.assertNotIn("espero memoria", frag)  # sin meminfo no sabe
+        # Con meminfo suficiente: no espera
+        with tempfile.TemporaryDirectory() as d:
+            ruta = os.path.join(d, "meminfo")
+            with open(ruta, "w") as f:
+                f.write("MemAvailable: 7168000 kB\n")  # 7 GB
+            frag2 = C.frag_memoria_necesaria(5120).replace("/proc/meminfo", shlex.quote(ruta))
+            r = subprocess.run(["sh", "-c", frag2 + 'echo "fin=$necesario"'], capture_output=True, text=True, timeout=10)
+            self.assertEqual(r.returncode, 0)
+            self.assertNotIn("espero", r.stdout)
+
+    def test_servicios_pausados_se_reanudan_tambien_si_falla(self):
+        """Aunque la build falle (rc != 0), el trap reanuda los servicios."""
+        cuerpo = "exit 1"
+        guion = C.guion_con_memoria(cuerpo, ["ollama"])
+        r = subprocess.run(["sh", "-c", guion], capture_output=True, text=True, timeout=10)
+        self.assertEqual(r.returncode, 1)
+        # El trap ejecuta la reanudación aunque falle
+        self.assertIn("ollama serve", r.stdout + r.stderr)
+
+
 class MontonALaMedida(unittest.TestCase):
     """REC1113A: la build del A1 murió por SU techo de montón (4096), no por la RAM del A1."""
 

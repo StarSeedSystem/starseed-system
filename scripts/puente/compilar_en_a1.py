@@ -91,6 +91,18 @@ LOG_GUION = DIR_GUION + "/build.log"
 SONDEO_S = int(os.environ.get("STARSEED_A1_SONDEO_S", "30"))
 GRACIA_ESTADO_S = 120  # tiempo que se le da al guion para escribir su primer estado
 
+#: (GEN1201W) Servicios PROPIOS de StarSeed en el A1 que se pueden pausar si falta memoria.
+#: Son pesados y prescindibles para una build: ComfyUI, stirling-pdf, modelos cargados de Ollama.
+#: NUNCA el nodo guardián (starseed-guardian) ni lo que sostiene la malla (starseed-medio, mesh).
+SERVICIOS_PESADOS_A1 = ("comfyui", "stirling-pdf", "ollama")
+
+#: Memoria mínima necesaria (MB) para lanzar la build sin pausar servicios.
+#: 5120 MB = 5 GB (piso 4096 + margen 1024).
+MEMORIA_NECESARIA_MB = int(os.environ.get("STARSEED_A1_MEMORIA_NECESARIA_MB", "5120"))
+
+#: Tiempo máximo (s) que se espera a que se libere memoria pausando servicios.
+ESPERA_MEMORIA_SERVICIOS_S = int(os.environ.get("STARSEED_A1_ESPERA_MEMORIA_SERVICIOS_S", "120"))
+
 
 def exclusiones(extra=()):
     """PURA: lista `--exclude=…` de rsync, con lo prohibido y lo añadido al llamar."""
@@ -206,7 +218,82 @@ def frag_heap(piso=HEAP_PISO_MB, techo=HEAP_TECHO_MB, margen=HEAP_MARGEN_MB,
             'h=$(( ${d:-0} - %d )); if [ "$h" -gt %d ]; then h=%d; fi; if [ "$h" -lt %d ]; then h=%d; fi; '
             'echo "heap=$h MB (MemAvailable ${d:-?} MB)"; '
             % (int(piso) + int(margen), int(espera_s), int(piso) + int(margen), int(paso_s), int(paso_s), medir,
-               int(margen), int(techo), int(techo), int(piso), int(piso)))
+                int(margen), int(techo), int(techo), int(piso), int(piso)))
+
+
+def orden_pausar_servicios(servicios):
+    """PURA: orden remota que para los servicios indicados y devuelve la lista de los que se pararon.
+    `servicios`: subconjunto de `SERVICIOS_PESADOS_A1`. Usa `systemctl stop` y `ollama stop`.
+    Anota en `pausados=` (CSV) qué se paró realmente (solo los que estaban activos)."""
+    if not servicios:
+        return "echo 'pausados='"
+    partes = []
+    for s in servicios:
+        if s == "ollama":
+            partes.append("ollama stop 2>/dev/null && echo 'ollama' || true")
+        else:
+            partes.append("systemctl is-active --quiet %s && systemctl stop %s && echo '%s' || true" % (s, s, s))
+    pausa = "pausados=$({ %s; } | paste -sd, -); echo \"pausados=${pausados:-}\"" % "; ".join(partes)
+    return "sudo -u starseed -H sh -c %s" % shlex.quote(pausa)
+
+
+def orden_reanudar_servicios(servicios):
+    """PURA: orden remota que reanuda SOLO los servicios que estaban en la lista `servicios`.
+    Usa `systemctl start` y `ollama serve` (en background)."""
+    if not servicios:
+        return "true"
+    partes = []
+    for s in servicios:
+        if s == "ollama":
+            partes.append("nohup ollama serve >/dev/null 2>&1 &")
+        else:
+            partes.append("systemctl start %s" % s)
+    reanudar = "; ".join(partes)
+    return "sudo -u starseed -H sh -c %s" % shlex.quote(reanudar)
+
+
+def frag_memoria_necesaria(necesaria_mb=MEMORIA_NECESARIA_MB,
+                           espera_s=ESPERA_MEMORIA_SERVICIOS_S, paso_s=10):
+    """PURA: `sh` que lee MemAvailable, si es menor que `necesaria_mb` espera hasta `espera_s`
+    a que se liberen (p. ej. tras pausar servicios). Imprime `memoria=X MB` al final.
+    Sin `/proc/meminfo` (o sin awk): `memoria=0` y no espera."""
+    medir = 'd=$(awk "/^MemAvailable:/{print int(\\$2/1024)}" /proc/meminfo 2>/dev/null); '
+    return (medir +
+            'if [ ! -r /proc/meminfo ]; then echo "memoria=0 MB"; exit 0; fi; '
+            'n=0; while [ "${d:-0}" -lt %d ] && [ "$n" -lt %d ]; do '
+            'if [ "$n" -eq 0 ]; then echo "espero memoria: ${d:-?} MB disponibles, hacen falta %d"; fi; '
+            'sleep %d; n=$(( n + %d )); %sdone; '
+            'echo "memoria=${d:-0} MB"; '
+            % (int(necesaria_mb), int(espera_s), int(necesaria_mb), int(paso_s), int(paso_s), medir))
+
+
+def guion_con_memoria(cuerpo, servicios_pausar=None, necesaria_mb=MEMORIA_NECESARIA_MB,
+                      espera_s=ESPERA_MEMORIA_SERVICIOS_S):
+    """PURA: envuelve `cuerpo` (el guion de build) con:
+    1. Pausa de `servicios_pausar` (subconjunto de `SERVICIOS_PESADOS_A1`) si MemAvailable < necesaria_mb.
+    2. `trap` que SIEMPRE reanuda los servicios pausados al salir (éxito, error, señal).
+    3. Registro de `inicio_pausa` y `fin_pausa` (epoch seconds) para medir cuánto estuvieron parados.
+    `servicios_pausar=None` → usa `SERVICIOS_PESADOS_A1` completo.
+    Devuelve el guion `sh` listo para `guion_desacoplado`."""
+    if servicios_pausar is None:
+        servicios_pausar = SERVICIOS_PESADOS_A1
+    if not servicios_pausar:
+        return cuerpo
+    pausa = orden_pausar_servicios(servicios_pausar)
+    reanudar = orden_reanudar_servicios(servicios_pausar)
+    frag_mem = frag_memoria_necesaria(necesaria_mb, espera_s)
+    nec = int(necesaria_mb)
+    return "\n".join((
+        "inicio_pausa=$(date +%s)",
+        frag_mem,
+        'd=${d:-0}; if [ "$d" -lt %d ]; then' % nec,
+        "  %s" % pausa,
+        '  echo "pausados en $(date +%%s) (MemAvailable $d MB < %d MB)"' % nec,
+        "fi",
+        'trap "fin_pausa=$(date +%%s); %s; echo \\"reanudados en $fin_pausa (duración $((fin_pausa - inicio_pausa)) s)\\"" EXIT' % reanudar,
+        "trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM",
+        cuerpo,
+    )) + "\n"
 
 
 _HEAP_AGOTADO = re.compile(r"heap out of memory|reached heap limit|ineffective mark-compacts", re.I)
@@ -229,22 +316,31 @@ def motivo_fallo(texto):
     return None
 
 
-def guion_compilar(raiz=RAIZ_A1, dist=DIST_BUILD, heap=None, marca=None):
+def guion_compilar(raiz=RAIZ_A1, dist=DIST_BUILD, heap=None, marca=None,
+                   servicios_pausar=None, necesaria_mb=MEMORIA_NECESARIA_MB,
+                   espera_s=ESPERA_MEMORIA_SERVICIOS_S):
     """PURA: la build como la Mac: dist aparte, nice 10 y STARSEED_BUILD_LIGERO=1 (30-10: OOM).
     (REC1113A) `heap=None`: montón a la medida del A1 (`frag_heap`); un número lo fija.
-    (SUP0111A) Con `marca`, al acabar BIEN deja `dist/.envio-a1`: la próxima pasada puede traerlo sin recompilar."""
+    (SUP0111A) Con `marca`, al acabar BIEN deja `dist/.envio-a1`: la próxima pasada puede traerlo sin recompilar.
+    (GEN1201W) Con `servicios_pausar` (subconjunto de `SERVICIOS_PESADOS_A1`), si MemAvailable < `necesaria_mb`
+    pausa esos servicios antes de compilar y SIEMPRE los reanuda al acabar (trap en EXIT)."""
     previo, techo = (frag_heap(), "$h") if heap is None else ("", "%d" % int(heap))
-    guion = ("%scd %s && rm -rf %s && STARSEED_BUILD_LIGERO=1 STARSEED_DIST=%s "
-             "NODE_OPTIONS=--max-old-space-size=%s nice -n 10 npx next build"
-             % (previo, shlex.quote(raiz), shlex.quote(dist), shlex.quote(dist), techo))
+    cuerpo = ("%scd %s && rm -rf %s && STARSEED_BUILD_LIGERO=1 STARSEED_DIST=%s "
+              "NODE_OPTIONS=--max-old-space-size=%s nice -n 10 npx next build"
+              % (previo, shlex.quote(raiz), shlex.quote(dist), shlex.quote(dist), techo))
     if marca and re.fullmatch(r"\d+ [0-9a-f]{16,64}", str(marca)):
-        guion += " && echo %s > %s/%s" % (marca, shlex.quote(dist), MARCA_A1)
-    return guion
+        cuerpo += " && echo %s > %s/%s" % (marca, shlex.quote(dist), MARCA_A1)
+    return guion_con_memoria(cuerpo, servicios_pausar, necesaria_mb, espera_s)
 
 
-def orden_compilar(raiz=RAIZ_A1, dist=DIST_BUILD, heap=None, marca=None):
-    """PURA: build con `nice` y el montón de `guion_compilar`, en dist aparte, igual que la Mac."""
-    return "sudo -u starseed -H sh -c '%s'" % guion_compilar(raiz, dist, heap, marca=marca)
+def orden_compilar(raiz=RAIZ_A1, dist=DIST_BUILD, heap=None, marca=None,
+                   servicios_pausar=None, necesaria_mb=MEMORIA_NECESARIA_MB,
+                   espera_s=ESPERA_MEMORIA_SERVICIOS_S):
+    """PURA: build con `nice` y el montón de `guion_compilar`, en dist aparte, igual que la Mac.
+    (GEN1201W) Con `servicios_pausar`, pausa servicios pesados si falta memoria."""
+    return "sudo -u starseed -H sh -c '%s'" % guion_compilar(
+        raiz, dist, heap, marca=marca, servicios_pausar=servicios_pausar,
+        necesaria_mb=necesaria_mb, espera_s=espera_s)
 
 
 def _frag_vivo(estado=ESTADO_GUION):
@@ -597,7 +693,8 @@ def _enviar_y_compilar(ip, raiz, tope, raiz_a1=RAIZ_A1, espera_turno=None):
             return False, "npm ci en el A1: %s" % cola(salida)
         oracle_nodo.ssh(orden_marcar_lock(actual, raiz_a1), timeout=60)
     marca = marca_envio(t_envio, huella)  # (SUP0111A) solo se escribe si `next build` acaba bien
-    cuerpo = guion_compilar(raiz_a1, marca=marca)
+    # (GEN1201W) Pausar servicios pesados si falta memoria antes de compilar
+    cuerpo = guion_compilar(raiz_a1, marca=marca, servicios_pausar=SERVICIOS_PESADOS_A1)
     if espera_turno is not None:
         cuerpo = guion_turno(cuerpo, espera_turno)
     rc, salida = oracle_nodo._ssh_bytes(orden_lanzar(), guion_desacoplado(cuerpo).encode("utf-8"), timeout=120)
