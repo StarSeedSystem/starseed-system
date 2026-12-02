@@ -225,6 +225,56 @@ export function DesktopIconTile({
         );
     }
 
+    // ── Tarjeta genérica (ESC1130E): toda entidad puede cambiar de forma ──
+    // Apps, folders, enlaces y archivos sin miniatura rica también se ven como
+    // tarjeta, no solo los widgets y las imágenes. Conserva su icono REAL.
+    if (!compact && icon.viewMode === "preview") {
+        const dims = PREVIEW_PX[icon.size];
+        const app = icon.kind === "app" && icon.refId ? getApp(icon.refId) : undefined;
+        const detalle = app?.description
+            ?? (icon.kind === "folder"
+                ? `${icon.children?.length ?? 0} elemento${(icon.children?.length ?? 0) === 1 ? "" : "s"}`
+                : icon.kind === "link"
+                    ? (icon.url ?? "").replace(/^https?:\/\//i, "")
+                    : icon.kind === "widget" ? "Widget del sistema" : "Archivo");
+        const imagen = Boolean(iconUrl) && !imgFailed;
+        return (
+            <div className="flex flex-col items-center" style={{ width: dims.w }}>
+                <div
+                    style={{ width: dims.w, height: dims.h }}
+                    className={cn(
+                        "relative overflow-hidden rounded-2xl border bg-black/35 p-4 shadow-xl transition-all duration-200",
+                        selected ? "border-sky-300/70 ring-2 ring-sky-300/50" : "border-white/12 hover:border-white/25",
+                    )}
+                >
+                    <span
+                        aria-hidden
+                        className="pointer-events-none absolute inset-x-3 top-0 h-px opacity-70"
+                        style={{ background: `linear-gradient(90deg, transparent, ${accent}, transparent)` }}
+                    />
+                    <div className="flex items-start gap-3">
+                        <span
+                            className="grid size-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/15 shadow"
+                            style={{ background: `linear-gradient(135deg, ${accent}, color-mix(in srgb, ${accent} 30%, transparent))` }}
+                        >
+                            {imagen ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={iconUrl} alt="" className="h-full w-full object-contain" draggable={false} onError={() => setImgFailed(true)} />
+                            ) : (
+                                <Lucide className="size-6 text-white" strokeWidth={2} />
+                            )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            <span className="line-clamp-2 break-words text-[13px] font-black leading-tight text-white">{icon.name}</span>
+                            <span className="mt-1 line-clamp-2 break-words text-[11px] leading-snug text-muted-foreground">{detalle}</span>
+                        </span>
+                    </div>
+                </div>
+                <IconLabel icon={icon} selected={selected} renaming={renaming} onRenameCommit={onRenameCommit} onRenameCancel={onRenameCancel} />
+            </div>
+        );
+    }
+
     // ── Tile clásico: placa squircle de cristal ──
     // Los ARCHIVOS con miniatura real la enseñan aquí también (H-4): la placa
     // deja de ser un icono genérico y pasa a ser una ventana a su contenido.

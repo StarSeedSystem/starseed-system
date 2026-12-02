@@ -18,6 +18,9 @@ import { useSyncExternalStore, useEffect } from "react";
 import { createClient } from "@/utils/supabase/client";
 import { mergeUserPrefs } from "@/lib/sync/user-prefs";
 import { geometriaVentana } from "@/lib/design/composicion";
+import { getApp } from "@/components/dashboard/apps/app-catalog";
+import { WIDGET_MANIFEST } from "@/components/dashboard/widget-manifest";
+import type { WidgetType } from "@/components/dashboard/dashboard-types";
 
 // ── Tipos del modelo ─────────────────────────────────────────────
 export type DesktopIconKind = "app" | "file" | "folder" | "widget" | "link";
@@ -316,11 +319,61 @@ function normalizeWidgetSpan(raw: unknown): DesktopWidgetSpan | undefined {
     return { cols: Math.round(cols) as 1 | 2 | 3 | 4, rows: Math.round(rows) as 1 | 2 | 3 | 4 };
 }
 
+/**
+ * Formas de un elemento del escritorio: icono (placa compacta) o tarjeta
+ * (placa con vista previa). «Ventana» no es una forma persistida: es abrir el
+ * elemento en una DesktopWindow (ver desktop-open.ts).
+ */
+export type FormaElemento = "icono" | "tarjeta";
+
+export const FORMAS_ELEMENTO: ReadonlyArray<{ id: FormaElemento; etiqueta: string; viewMode: DesktopIconViewMode }> = [
+    { id: "icono", etiqueta: "Icono", viewMode: "icon" },
+    { id: "tarjeta", etiqueta: "Tarjeta", viewMode: "preview" },
+];
+
+/** Forma efectiva guardada en el icono (retrocompatible: sin viewMode ⇒ icono). */
+export function formaDeIcono(icon: Pick<DesktopIcon, "viewMode">): FormaElemento {
+    return icon.viewMode === "preview" ? "tarjeta" : "icono";
+}
+
+/**
+ * Infiere el tipo REAL de un elemento guardado. Migra, al cargar, los datos
+ * viejos que quedaron todos con `kind: "app"` (el fallo ESC1130E): lo que
+ * tiene hijos es folder; lo que referencia un widget es widget; lo que trae
+ * fileKind/texto/miniatura es archivo; lo que trae URL sin archivo es enlace.
+ * Puro: no toca DOM ni disco.
+ */
+export function inferirTipoIcono(raw: Record<string, unknown>): DesktopIconKind | null {
+    const kind = raw.kind;
+    const refId = typeof raw.refId === "string" && raw.refId ? raw.refId : undefined;
+    const url = typeof raw.url === "string" && raw.url ? raw.url : undefined;
+    const fileKind = typeof raw.fileKind === "string" && raw.fileKind ? raw.fileKind : undefined;
+    const tieneTexto = typeof raw.text === "string";
+    const tieneMiniatura = typeof raw.thumbUrl === "string";
+    const esFolder = Array.isArray(raw.children);
+
+    // Señales inequívocas: mandan sobre un `kind` mal puesto.
+    if (esFolder) return "folder";
+    if (kind === "folder") return "folder";
+    if (kind === "widget") return "widget";
+    if (kind === "link") return "link";
+    if (kind === "file") return "file";
+    if (refId && WIDGET_MANIFEST[refId as WidgetType]) return "widget";
+
+    // `kind: "app"` (el caso roto) o ausente/desconocido: se deduce por datos.
+    if (refId && getApp(refId)) return "app";
+    if (fileKind || tieneTexto || tieneMiniatura) return "file";
+    if (url) return "link";
+    if (refId) return "app"; // referencia sin catálogo: ventana explicativa, no se pierde
+    if (kind === "app") return "app";
+    return null;
+}
+
 function normalizeIcon(raw: unknown, depth = 0): DesktopIcon | null {
     if (!raw || typeof raw !== "object") return null;
     const r = raw as Record<string, unknown>;
-    const kind = r.kind;
-    if (kind !== "app" && kind !== "file" && kind !== "folder" && kind !== "widget" && kind !== "link") return null;
+    const kind = inferirTipoIcono(r);
+    if (kind === null) return null;
     const icon: DesktopIcon = {
         id: str(r.id, newId("icon")),
         kind,
@@ -540,7 +593,20 @@ export function readDesktopsSnapshot(): DesktopsState {
             value = EMPTY_STATE;
         }
     }
-    cache = { raw, value };
+    // ESC1130E: la migración de tipos/forma se PERSISTE al cargar. Así un doc
+    // viejo con todo `kind: "app"` queda corregido en disco y no se re-migra
+    // en cada lectura. Sin evento: solo se normaliza lo ya guardado.
+    let cacheRaw = raw;
+    if (raw) {
+        try {
+            const serializado = JSON.stringify(value);
+            if (serializado !== raw) {
+                localStorage.setItem(LS_KEY, serializado);
+                cacheRaw = serializado;
+            }
+        } catch { /* cuota / modo privado: se queda en memoria */ }
+    }
+    cache = { raw: cacheRaw, value };
     return value;
 }
 
@@ -838,6 +904,19 @@ export function updateIcon(desktopId: string, iconId: string, patch: Partial<Des
             i.id === iconId ? { ...i, ...patch, id: i.id, kind: i.kind } : i,
         ),
     }));
+}
+
+/** Aplica una forma (icono | tarjeta) a TODOS los elementos del escritorio. */
+export function setAllIconsViewMode(desktopId: string, viewMode: DesktopIconViewMode): void {
+    mutateDesktop(desktopId, (d) => ({
+        ...d,
+        icons: mapIconTree(d.icons, (i) => ({ ...i, viewMode })),
+    }));
+}
+
+/** Quita TODOS los iconos del escritorio (las ventanas abiertas no se tocan). */
+export function clearDesktopIcons(desktopId: string): void {
+    mutateDesktop(desktopId, (d) => ({ ...d, icons: [] }));
 }
 
 /** Fija (mezcla) la apariencia personalizada de un widget (icono con preview). */

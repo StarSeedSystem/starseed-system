@@ -29,11 +29,11 @@ import {
     addIcon, createNoteIcon, sortIcons, autoArrangeIcons, setSnap, updateIcon,
     duplicateIcon, removeIcon, moveIconToFolder, setDesktopView, DEFAULT_DESKTOP_VIEW,
     moveIconToPage, desktopPageCount, iconPage, addDesktopPage, removeDesktopPage,
-    MAX_DESKTOP_PAGES,
+    MAX_DESKTOP_PAGES, setAllIconsViewMode, FORMAS_ELEMENTO, formaDeIcono,
+    clearDesktopIcons,
 } from "./desktop-store";
 import { useDesktopClipboard, copyIcon, cutIcon, pasteClipboard } from "./desktop-clipboard";
 import { canEditIcon } from "./desktop-open";
-import { hasRichThumb } from "./desktop-thumbs";
 import type { QuickLookTab } from "./desktop-quick-look";
 import { accionVariaciones } from "@/components/variaciones/accion-variaciones";
 
@@ -244,6 +244,27 @@ export function CanvasContextMenu({
                 <MenuItem icon={Grid3x3} label="Rejilla visible" active={view.showGrid === true} onClick={() => run(() => setDesktopView(desktop.id, { showGrid: true }))} />
                 <MenuItem icon={List} label="Rejilla oculta" active={!view.showGrid} onClick={() => run(() => setDesktopView(desktop.id, { showGrid: false }))} />
             </SubMenu>
+            {/* ESC1130E: la forma también se aplica a TODO el escritorio. */}
+            <SubMenu icon={MonitorPlay} label="Forma de los elementos">
+                {FORMAS_ELEMENTO.map((f) => (
+                    <MenuItem
+                        key={f.id}
+                        icon={f.id === "icono" ? Grid3x3 : LayoutGrid}
+                        label={f.etiqueta}
+                        onClick={() => run(() => setAllIconsViewMode(desktop.id, f.viewMode))}
+                    />
+                ))}
+            </SubMenu>
+            <SubMenu icon={Grid3x3} label="Tamaño de los elementos">
+                {([["sm", "Pequeño"], ["md", "Mediano"], ["lg", "Grande"]] as Array<[DesktopIconSize, string]>).map(([s, lbl]) => (
+                    <MenuItem
+                        key={s}
+                        label={lbl}
+                        active={(view.iconSize ?? "md") === s}
+                        onClick={() => run(() => setDesktopView(desktop.id, { iconSize: s }))}
+                    />
+                ))}
+            </SubMenu>
             <MenuItem icon={Magnet} label="Rejilla magnética" active={snap} onClick={() => run(() => setSnap(!snap))} />
             <MenuItem
                 icon={PictureInPicture2}
@@ -255,6 +276,17 @@ export function CanvasContextMenu({
             <MenuDivider />
             <MenuItem icon={ImageIcon} label="Cambiar fondo…" onClick={() => run(onChangeBackground)} />
             <MenuItem icon={Settings2} label="Ajustes del escritorio…" onClick={() => run(onOpenSettings)} />
+            {desktop.icons.length > 0 && (
+                <MenuItem
+                    icon={Trash2}
+                    label="Quitar todos los elementos…"
+                    danger
+                    onClick={() => run(() => {
+                        const si = typeof window === "undefined" || window.confirm("¿Quitar todos los elementos de este escritorio? Las ventanas abiertas no se cierran.");
+                        if (si) clearDesktopIcons(desktop.id);
+                    })}
+                />
+            )}
             {/* (Ola 1019S · contrato architecture/variaciones-publicas.md §3) Variaciones públicas del lienzo: la misma clave para todos los escritorios. */}
             <MenuDivider />
             <MenuItem icon={lienzoVa.icon} label={lienzoVa.label} onClick={() => run(lienzoVa.onClick)} />
@@ -289,8 +321,6 @@ export function IconContextMenu({
     const run = (fn: () => void) => { fn(); onClose(); };
     // (Ola 1019S) Variaciones públicas del TIPO de icono — la clave no deja la instancia ni datos privados.
     const iconoVa = accionVariaciones("escritorio:icono", { nombre: icon.name });
-    const canLivePreview =
-        icon.kind === "widget" || (icon.kind === "file" && hasRichThumb(icon));
     // Folders raíz destino (no la propia si es folder).
     const folders = desktop.icons.filter((i) => i.kind === "folder" && i.id !== icon.id);
     // ¿Está dentro de un folder? Entonces puede volver a la raíz del escritorio.
@@ -343,13 +373,19 @@ export function IconContextMenu({
             {onQuickLook && (
                 <MenuItem icon={Info} label="Información" onClick={() => run(() => onQuickLook(icon, "info"))} />
             )}
-            {canLivePreview && (
-                <MenuItem
-                    icon={MonitorPlay}
-                    label={icon.viewMode === "preview" ? "Ver como icono" : "Vista previa viva"}
-                    onClick={() => run(() => updateIcon(desktop.id, icon.id, { viewMode: icon.viewMode === "preview" ? "icon" : "preview" }))}
-                />
-            )}
+            {/* ESC1130E: toda entidad cambia de forma (icono · tarjeta · ventana). */}
+            <SubMenu icon={MonitorPlay} label="Forma">
+                {FORMAS_ELEMENTO.map((f) => (
+                    <MenuItem
+                        key={f.id}
+                        icon={f.id === "icono" ? Grid3x3 : LayoutGrid}
+                        label={f.etiqueta}
+                        active={formaDeIcono(icon) === f.id}
+                        onClick={() => run(() => updateIcon(desktop.id, icon.id, { viewMode: f.viewMode }))}
+                    />
+                ))}
+                <MenuItem icon={ExternalLink} label="Ventana" onClick={() => run(() => onOpen(icon))} />
+            </SubMenu>
 
             <MenuDivider />
             <MenuLabel>Tamaño</MenuLabel>

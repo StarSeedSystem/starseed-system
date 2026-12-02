@@ -27,6 +27,7 @@ import {
 } from "./desktop-store";
 import { useOpenDesktopIcon } from "./desktop-open";
 import { desktopIconVisual, thumbnailUrl, countFolderItems } from "./desktop-file-icons";
+import { getApp } from "@/components/dashboard/apps/app-catalog";
 
 type FolderViewMode = "grid" | "list";
 const VIEW_KEY = "starseed.desktops.folderview";
@@ -56,6 +57,9 @@ function ItemGlyph({ icon, size }: { icon: DesktopIcon; size: number }): React.R
     const [failed, setFailed] = useState(false);
     const { Icon, accent } = desktopIconVisual(icon);
     const thumb = thumbnailUrl(icon);
+    // El icono oficial de una app (ESC1130E): dentro del folder también es el real.
+    const officialUrl = icon.iconUrl
+        ?? (icon.kind === "app" && icon.refId ? getApp(icon.refId)?.iconUrl : undefined);
     if (thumb && !failed) {
         return (
             <div
@@ -84,7 +88,18 @@ function ItemGlyph({ icon, size }: { icon: DesktopIcon; size: number }): React.R
                 style={{ background: `linear-gradient(135deg, ${accent}, color-mix(in srgb, ${accent} 30%, rgba(10,14,26,0.9)))` }}
             />
             <span aria-hidden className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/25 to-transparent" />
-            <Icon className="relative text-white drop-shadow" style={{ width: size * 0.5, height: size * 0.5 }} strokeWidth={1.8} />
+            {officialUrl && !failed ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                    src={officialUrl}
+                    alt=""
+                    draggable={false}
+                    onError={() => setFailed(true)}
+                    className="relative h-full w-full object-contain"
+                />
+            ) : (
+                <Icon className="relative text-white drop-shadow" style={{ width: size * 0.5, height: size * 0.5 }} strokeWidth={1.8} />
+            )}
             {icon.kind === "folder" && countFolderItems(icon) > 0 && (
                 <span className="absolute bottom-0.5 right-0.5 grid min-w-3.5 place-items-center rounded-full border border-white/25 bg-black/60 px-0.5 text-[8px] font-black text-white">
                     {countFolderItems(icon)}
