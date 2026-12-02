@@ -78,6 +78,8 @@
     "allow-control-pantalla-iniciar",
     "allow-control-pantalla-cuadro",
     "allow-control-pantalla-parar",
+    "allow-terminal-ejecutar",
+    "allow-terminal-cancelar",
     "notification:allow-notify",
     "notification:allow-request-permission",
     "notification:allow-is-permission-granted",
