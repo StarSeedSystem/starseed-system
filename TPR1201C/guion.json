@@ -1,0 +1,126 @@
+{
+  " proyecto": "StarSeed OS · MetaGenesis",
+  " caso": "#03 · Una solución para la paz :)",
+  " etapa": "08 Montaje y finales",
+  " fecha_aprobacion": "2026-12-02",
+  " director": "Maggasukha",
+  " intro_canonica": {
+    "archivo": "starseed_memory_root/identidad/intro/escena1-v4.mp4",
+    "duracion_s": 29,
+    " formato": "16:9"
+  },
+  " bloques": [
+    {
+      "id": "B01",
+      "titulo": "Introducción simbólica",
+      "formato": "16:9",
+      "duracion_s": 15,
+      "escena": "Intro canónica + símbolo",
+      "fondo": "#0A0F1D",
+      "camara": {"lente_mm": 35, "pos": [0, 0, 1.6], "mira": [0, 0, 0], "movimiento": "static"},
+      "luz": {"kelvin": 5600, "intensidad": 1.0},
+      "elementos": [
+        {"nombre": "símbolo", "tipo": "domo", "pos": [0, 0, 0.5], "escala": [1, 1, 1],
+         "material": {"color": "#007FFF", "metal": 0.8, "rugosidad": 0.2, "emision": 5}}
+      ]
+    },
+    {
+      "id": "B02",
+      "titulo": "Acto I: La crisis",
+      "formato": "16:9",
+      "duracion_s": 45,
+      "escena": "Presentación del problema",
+      "fondo": "#0A0F1D",
+      "camara": {"lente_mm": 50, "pos": [-3, -2, 2], "mira": [0, 0, 0.8], "movimiento": "dolly_in"},
+      "luz": {"kelvin": 3500, "intensidad": 0.8},
+      "elementos": [
+        {"nombre": "ciudad", "tipo": "plano", "pos": [0, 0, 0], "escala": [5, 5, 1],
+         "material": {"color": "#10B981", "metal": 0.3, "rugosidad": 0.7}},
+        {"nombre": "texto", "tipo": "texto", "texto": "¿Y si todo lo que hacemos la IA...",
+         "pos": [0, 1.5, 0.8], "material": {"color": "#FFFFFF", "vidrio": true}}
+      ]
+    },
+    {
+      "id": "B03",
+      "titulo": "Acto II: La solución",
+      "formato": "16:9",
+      "duracion_s": 55,
+      "escena": "StarSeed OS como respuesta",
+      "fondo": "#0A0F1D",
+      "camara": {"lente_mm": 35, "pos": [0, -4, 1.5], "mira": [0, 0, 0.6], "movimiento": "orbit"},
+      "luz": {"kelvin": 6500, "intensidad": 1.2},
+      "elementos": [
+        {"nombre": "interfaz", "tipo": "plano", "pos": [0, 0, 0], "escala": [3, 2, 0.1],
+         "material": {"color": "#007FFF", "metal": 0.5, "rugosidad": 0.1, "vidrio": true}},
+        {"nombre": "red", "tipo": "esfera", "pos": [0, 0, 0], "escala": [0.3, 0.3, 0.3],
+         "material": {"color": "#FFBF00", "metal": 0.9, "rugosidad": 0.05}}
+      ]
+    },
+    {
+      "id": "B04",
+      "titulo": "Acto III: El futuro",
+      "formato": "16:9",
+      "duracion_s": 35,
+      "escena": "Visión de abundancia",
+      "fondo": "#0A0F1D",
+      "camara": {"lente_mm": 24, "pos": [0, 0, 3], "mira": [0, 0, 0], "movimiento": "crane_up"},
+      "luz": {"kelvin": 2700, "intensidad": 0.6},
+      "elementos": [
+        {"nombre": "comunidad", "tipo": "columna", "pos": [-1, -1, 0], "escala": [0.5, 0.5, 2],
+         "material": {"color": "#10B981", "metal": 0.7, "rugosidad": 0.4}},
+        {"nombre": "texto", "tipo": "texto", "texto": "Juntos, construimos el futuro",
+         "pos": [0, 2, 0.5], "material": {"color": "#FFFFFF"}}
+      ]
+    }
+  ],
+  "cápsulas": [
+    {
+      "id": "C01",
+      "titulo": "La cuestión principal",
+      "formato": "9:16",
+      "duracion_s": 55,
+      "bloque_referencia": "B01",
+      "pitch": "Descubre por qué la IA transforma el capitalismo",
+      "objetivo": "Mostrar la crisis actual y la necesidad de cambio",
+      "público": "Profesionales, activistas, educadores"
+    },
+    {
+      "id": "C02",
+      "titulo": "StarSeed OS al rescate",
+      "formato": "9:16",
+      "duracion_s": 62,
+      "bloque_referencia": "B03",
+      "pitch": "Cómo StarSeed OS ofrece soluciones democráticas y libres",
+      "objetivo": "Presentar el sistema operativo como respuesta",
+      "público": "Desarrolladores, comunidades, organizaciones"
+    },
+    {
+      "id": "C03",
+      "titulo": "Un futuro abundante",
+      "formato": "9:16",
+      "duracion_s": 68,
+      "bloque_referencia": "B04",
+      "pitch": "Imagina una sociedad basada en abundancia y democracia directa",
+      "objetivo": "Inspirar acción colectiva",
+      "público": "Todos"
+    }
+  ],
+  "montaje_final": {
+    "pelicula": {
+      "formato": "16:9",
+      "duracion_s": 150,
+      "titulo": "Una solución para la paz :)"
+    },
+    "version_5_min": {
+      "formato": "16:9",
+      "duracion_s": 300,
+      "titulo": "StarSeed OS: Versión resumida"
+    }
+  },
+  "reglas": {
+    "intro_canonica": "Se incluye en piezas de ≥ 60s con formato 9:16",
+    "fondo": "Todo pieza usa el color de fondo #0A0F1D (noche)",
+    "paleta": "Zenith #007FFF, Horizonte #10B981, Lógica #FFBF00",
+    "tipografia": "Rajdhani para títulos, Inter para cuerpo"
+  }
+}

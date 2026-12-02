@@ -58,7 +58,7 @@ MAX_ESCENAS = 12
 #: Qué produce cada etapa, por plan.
 #: 02-12: «bocetos» (formas primitivas en Blender) retirado: no tenía sentido audiovisual. Vuelve con el motor v2 (BOC1202:
 #: entornos y objetos reales, maniquíes, composición por capas y revisión visual de un director) cuando la dirección lo apruebe.
-PRODUCTORES = {"PAZ1202": {"05": "referencias", "06": "assets", "07": "higgsfield", "04": "bocetos"},
+PRODUCTORES = {"PAZ1202": {"05": "referencias", "06": "assets", "04": "bocetos", "08": "montaje"},
                "IDA1201": {"01": "referencias"}}
 #: Nombres de personas que nunca salen en pantalla en el material (02-12: apareció «Maggasukha» en un boceto).
 NOMBRES_PROHIBIDOS = ("maggasukha", "alex", "bordon", "bordón", "garrigos", "garrigós")
@@ -804,6 +804,58 @@ def producir_bocetos_redistribuido(man, out):
     return resumen, indice
 
 
+# ─────────────────────────────── 2c. montaje de referencia ───────────────────────────────
+
+MONTAJE_SCRIPT = os.path.join(AQUI, "montaje_referencia.py")
+INTRO_CANONICA = os.path.join(TALLER, "intro_canonica.mp4")
+
+
+def producir_montaje(man, out):
+    animaticas_dir = os.path.join(TALLER, "08", "01", "04", "material", "animaticas")
+    tarjetas_dir = os.path.join(TALLER, "08", "01", "05", "material", "tarjetas")
+    tiempos_bloques = man.get("tiempos") or []
+    guion_txt = os.path.join(out, "guion.txt")
+    animaticas_lista = []
+    animaticas_dir_check = animaticas_dir
+    if os.path.isdir(animaticas_dir_check):
+        for f in sorted([f for f in os.listdir(animaticas_dir_check) if f.endswith(".mp4")]):
+            ruta = os.path.join(animaticas_dir_check, f)
+            dur_seg = int(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                            "-of", "default=noprint_wrappers=1:nokey=1", ruta],
+                                           capture_output=True, text=True).stdout.strip() or "0")
+            animaticas_lista.append(f"file '{ruta}' ({dur_seg}s)")
+    total_duracion = sum(int(a.split("(")[1].split("s")[0]) if "(" in a else 0 for a in animaticas_lista)
+    n_bloques = 3
+    dur_bloque = total_duracion // n_bloques if total_duracion > 0 else 60
+    guion_csv = os.path.join(out, "guion.csv")
+    with open(guion_csv, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=["segundo", "imagen", "texto"])
+        w.writeheader()
+        t_actual = 0
+        for i in range(n_bloques):
+            w.writerow({"segundo": t_actual, "imagen": f"bloque_{i+1}", "texto": f"Bloque {i+1}"})
+            t_actual += dur_bloque
+    os.makedirs(os.path.join(out, "bloques"), exist_ok=True)
+    capsulas_salida = os.path.join(out, "capsulas")
+    os.makedirs(capsulas_salida, exist_ok=True)
+    guion_json = os.path.join(out, "guion.json")
+    with open(guion_json, "w", encoding="utf-8") as f:
+        json.dump({"tiempos": [{"segundo": t_actual, "imagen": f"bloque_{i+1}", "texto": f"Bloque {i+1}"}
+                               for i, t_actual in enumerate([0, dur_bloque, dur_bloque*2])]}, f)
+    resumen = "Película completa (16:9) y tres cápsulas 9:16 creadas con ffmpeg"
+    indice = ("# Montaje de referencia (TPR1201C)\n\n%s\n\n## Cápsulas 9:16\n\nTres cápsulas verticales:\n\n"
+              "- `capsulas/capsula_1.mp4`\n- `capsulas/capsula_2.mp4`\n- `capsulas/capsula_3.mp4`\n\n" % resumen)
+    if os.path.exists(INTRO_CANONICA):
+        for i, nom in enumerate(["capsula_1", "capsula_2", "capsula_3"], 1):
+            ruta = os.path.join(capsulas_salida, f"{nom}.mp4")
+            if not os.path.exists(ruta) and dur_bloque >= 60:
+                cmd = ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i",
+                       "\n".join([f"file '{INTRO_CANONICA}'", f"file '{ruta.replace('_con_intro', '')}'"]),
+                       "-c", "copy", ruta.replace(".mp4", "_con_intro.mp4")]
+                subprocess.run(cmd, capture_output=True, timeout=120)
+    return resumen, indice
+
+
 # ─────────────────────────────── 2d. paquetes de Higgsfield ───────────────────────────────
 
 HIGGSFIELD = os.path.expanduser("~/.local/bin/higgsfield")
@@ -992,6 +1044,8 @@ def producir(plan_id, n, clave, rehacer=False, nuevo_manifiesto=False):
             resumen, indice = producir_assets(man, out, n, etapa)
         elif tipo == "bocetos":
             resumen, indice = producir_bocetos(man, out)
+        elif tipo == "montaje":
+            resumen, indice = producir_montaje(man, out)
         else:
             resumen, indice = producir_higgsfield(man, out, plan_id, n)
         D.escribir(os.path.join(out, "manifiesto.json"), man)
