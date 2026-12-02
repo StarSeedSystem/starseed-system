@@ -1,0 +1,116 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "adelantar": "2026-11-21 06:36:55",
+   "segundos": 1343,
+   "t": "2026-11-21 08:04:25",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "llm7/minimax-m2.7",
+    "freellmapi/auto",
+    "opencode/deepseek-v4.1-flash-free"
+   ],
+   "rama": "ola/RST06-d2b",
+   "sha": "c848e26afb4d37cfdacd9ca0ff7c5358efd189bb",
+   "id": "RST06c",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-21 08:10:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:10:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:16:00\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:16:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/45744667050`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente: ST06-d2b\": {\"estado\": \"rechazada\", \"nota\": NOTA, \"t\": _t(5)}}\n        fundido = enjambre.fusionar_progreso(memoria, disco, set())\n>       self.assertEqual(fundido[\"RST06-d2b\"][\"estado\"], \"rechazada\")\nE       AssertionError: 'pendiente' != 'rechazada'\nE       - pendiente\nE       + rechazada\n\nscripts/enjambre/test_rst06_rechazo_mecanico.py:50: AssertionError\n=========================== short test summary info ============================\nFAILED scripts/enjambre/test_rst06_rechazo_mecanico.py::ReaperturaMecanicaNoSePisa::test_rechazada_en_disco_si_gana_si_no_es_propia\n1 failed, 4 passed in 0.95s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/45744667050:refs/remotes/origin/nube/45744667050\"` y `git cherry-pick --no-commit 5fe6d1240862`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/enjambre/starseed-enjambre.py, scripts/enjambre/test_rst06_rechazo_mecanico.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/45744667050"
+  },
+  {
+   "id": "IMG-agentes-critico-direccion-recomendada-ex",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Recomendada: expresiva",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Recomendada: expresiva. ## Por qué elegir la versión expresiva como base\nLa **versión expresiva** es la única que combina **entrega completa** (cubre todos los apartados exigidos por la etapa 00), **alma editorial coherente con StarSeed** («organismo vivo, no máquina», futuros cálidos y alcanzables, tono inspirador sin caer en retórica vacía) y **claridad inmediata** para quien llega por primera vez (colaboradores externos y responsables de área). La **sobria** es correcta pero plana y administrativa; la **experimental** aporta la mejor idea estructural del lote (pensar el kit como sistema modular con herencia y perm Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-productor-ejecutivo-parte-2-usua",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2 · Usuarios, alcance, piezas del kit y pipeline (#14)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2 · Usuarios, alcance, piezas del kit y pipeline (#14). ## 4. Para quién es este kit\n- **Directores y agentes de MetaGenesis:** Su mesa de trabajo diaria. Les permite montar piezas completas en Blender, HyperFrames y FFmpeg manteniendo unidad estética sin rehacer decisiones base.\n- **Colaboradores externos y creadores de áreas:** Reciben carpetas cerradas con plantillas listas para usar, guías claras y reglas de marca sin fricción técnica.\n- **Las áreas del ecosistema:** StarSeed OS, Astraura, la Biblioteca, MetaGenesis, la Fundación, StarSeed Café y Nexus.\n- **El público:** No percibe un manual; percibe continuidad, calma, rigor verificable y un f Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-productor-ejecutivo-notas-de-dir",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Notas de dirección",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Notas de dirección. ### Qué se tomó de cada versión\n- **De la versión expresiva:** Se conservó el núcleo poético y el titular **«Del punto nace la red»**, la idea fuerza (*«un solo lenguaje para todas las voces»*), la apertura conectada al pulso de 29,6 s de «Génesis del símbolo» (aprobado el 25-10), el tono cálido/regenerativo orientado al público y el listado claro de las 10 piezas del kit junto con la fórmula directa de aprobación (`#14 sí` / `#14 cambios`).\n- **De la versión sobria y su crítica:** Se rescató la estructura ejecutiva por apartados (objetivo, públicos, alcance, criterios, calendario y gobernanza Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-investigador-audiovisual-hallazg",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Hallazgos clave y referencias para el inventario de assets (Etapa 06 · Proyecto #03)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Hallazgos clave y referencias para el inventario de assets (Etapa 06 · Proyecto #03). ## 1. Hallazgos críticos antes de descargar un solo archivo\n\nLa Etapa 06 debe abastecer simultáneamente tres entregables —máster final **8:51** (16:9, 24 fps), versión **5:00** (16:9, 24 fps) y **tres cápsulas 9:16** (30 fps)— manteniendo continuidad con el primer corte existente (mezclado a −14 LUFS) y absorbiendo la corrección obligatoria del Acto V (síntesis de **Aurora** pronunciando **«Maggasukha»**).\n\n1. **Auditoría previa de slugs de Poly Haven:** El Plan de Escenas (03) menciona nombres de trabajo para HDRI (`studio_small_01`, `sunny_field_02`, `forest_edge_01`, `village_square_01`, `s Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-investigador-audiovisual-ideas-y",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Ideas y opciones concretas para estructurar y potenciar los assets por formato y público",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Ideas y opciones concretas para estructurar y potenciar los assets por formato y público. Se proponen **9 ideas accionables y variaciones** para que el paquete de `Drive › 06 Assets` y `Maggabox` no sea un simple almacén de archivos, sino una caja de herramientas cinematográfica diseñada para conectar con cada audiencia (personas cansadas de la polarización, comunidades locales, perfiles tecnológicos open-source y público móvil 9:16).\n\n### 1. Tres «Maletas de Materiales» + Kit puente de transición (Escena 06)\nEmpaquetar en `gridcraft` tres colecciones cerradas (`PKG_SEMILLA`, `PKG_FRUTO`, `PKG_MENTE`) calibradas al mismo espacio de color, más un asset-estrella para la Escena 06: un Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-investigador-audiovisual-riesgos",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Riesgos técnicos, editoriales y legales de la Etapa 06 y decisiones que conviene cerrar",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Riesgos técnicos, editoriales y legales de la Etapa 06 y decisiones que conviene cerrar. ## 1. Riesgos principales (qué puede fallar si no se previene en Etapa 06)\n\n1. **Slugs de Poly Haven inexistentes o con temperatura de color desviada:** Nombres heredados del Plan de Escenas (`studio_small_01`, `sunny_field_02`, `forest_edge_01`, `village_square_01`, `studio_dark_01`) pueden actuar como placeholders y provocar fallos en los agentes de descarga o entregar iluminaciones frías en escenas que exigen 2700–3500 K. *Control:* validación previa contra el catálogo real de Poly Haven y tabla de equivalencias aprobada antes de descargar.\n2. **Contradicción documental sobre la duración e  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-supervisor-assets-version-expres",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión expresiva · Inventario sensorial cinematográfico para narrativa cálida, inmersiva y multi-formato 16:9 / 9:16",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión expresiva · Inventario sensorial cinematográfico para narrativa cálida, inmersiva y multi-formato 16:9 / 9:16. # Etapa 06 · Assets y Archivos — Proyecto #03 «Una solución para la paz :)» (Versión expresiva)\n\n## 1. Visión de dirección de assets\nEsta versión concibe el banco de assets como la paleta táctil de una obra cinematográfica cálida, cercana y magnética. Cada textura, luz y capa sonora acompaña la transformación emocional del espectador: del recogimiento artesanal de la **Fase Semilla** (Arts & Crafts, madera cálida 2700–3000 K, verde salvia) al vigor luminoso de **Fruto y Cosecha** (Solarpunk, Art Nouveau, hora dorada, esmeralda `#10B981`), hasta la claridad serena de la **Mente Digital** (crist Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG-agentes-investigador-audiovisual-riesgos",
+   "IMG-agentes-supervisor-assets-version-expres",
+   "IMG-agentes-critico-direccion-recomendada-ex",
+   "RST06c",
+   "IMG-agentes-investigador-audiovisual-hallazg",
+   "IMG-agentes-investigador-audiovisual-ideas-y",
+   "IMG-agentes-productor-ejecutivo-notas-de-dir",
+   "IMG-agentes-productor-ejecutivo-parte-2-usua"
+  ]
+ }
+}
