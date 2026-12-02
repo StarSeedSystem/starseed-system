@@ -2727,7 +2727,7 @@ def entorno_hijo(extra=None):
 # autopublicación. Los vetos de bash de opencode se saltan con `bash -c`, `timeout` o `git -C`,
 # así que se corta por otro lado: git reescribe toda URL de GitHub (`insteadOf`) hacia un remoto
 # inexexistente y el `git push` del agente muere al instante (rc 128); `git fetch` no cambia.
-CLAVE_GIT_NO_PUSH = "url.nopush.pushInsteadOf"
+CLAVE_GIT_NO_PUSH = "url.pushInsteadOf"
 URLS_GITHUB_NO_PUSH = ("https://github.com/", "git@github.com:", "ssh://git@github.com/")
 
 
