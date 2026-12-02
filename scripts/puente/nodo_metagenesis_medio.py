@@ -360,7 +360,10 @@ def contenedor_de(disco_gb: Optional[float], ram_mb: Optional[int]) -> Optional[
     elegidos = dato.get("trabajadores")
     if activo and isinstance(elegidos, int) and not isinstance(elegidos, bool) and elegidos >= 1:
         agentes = min(agentes, elegidos)
-    return {"activo": activo, "agentes": agentes, "apto": bool(r.get("apto")), "motivo": str(r.get("motivo") or "")[:160]}
+    resultado = {"activo": activo, "agentes": agentes, "apto": bool(r.get("apto")), "motivo": str(r.get("motivo") or "")[:160]}
+    if "tipos_tarea" in r:
+        resultado["tipos_tarea"] = r["tipos_tarea"]
+    return resultado
 
 
 def desconectando_ahora(ahora: float) -> bool:

@@ -191,11 +191,17 @@ class TestColmenaLatido(Base):
         self.assertEqual(salud["nucleos"], 8)
         self.assertEqual(salud["contenedor"], {"activo": False, "agentes": 3, "apto": True, "motivo": "3 agente(s) por la memoria y los núcleos."})
 
-    def test_menos_de_6gb_no_es_apto_y_dice_por_que(self):
+    def test_4gb_apto_con_agentes_ligeros(self):
         c = self.medir(ram_mb=4096)["contenedor"]
+        self.assertTrue(c["apto"])
+        self.assertEqual(c["agentes"], 2)
+        self.assertIn("liger", c["motivo"].lower())
+        self.assertIn("tipos_tarea", c)
+
+    def test_1gb_no_apto_ni_ligeros(self):
+        c = self.medir(ram_mb=1024)["contenedor"]
         self.assertFalse(c["apto"])
         self.assertEqual(c["agentes"], 0)
-        self.assertIn("6 GB", c["motivo"])
 
     def test_faltan_herramientas_no_es_apto(self):
         c = self.medir(herramientas=False)["contenedor"]

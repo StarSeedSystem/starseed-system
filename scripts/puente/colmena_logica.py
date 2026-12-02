@@ -14,6 +14,10 @@ SILENCIO_MIN_S = 900
 GRACIA_DESCONECTAR_S = 120
 #: Medido en la Mac el 2026-10-11: tsc con pico de 3,7 GB, node_modules 1,4 GB, .git 0,25 GB, worktree ~75 MB.
 RAM_MIN_MB = 6 * 1024
+#: Agentes ligeros: 1 por cada 1,2 GB libres, máx. 2; solo tareas sin tsc (scripts/**/*.py, *.md, *.json, *.sh) o que delegan a GitHub Actions.
+RAM_LIGERO_MB = int(1.2 * 1024)
+MAX_AGENTES_LIGEROS = 2
+TIPOS_TAREA_LIGEROS = ("scripts/**/*.py", "*.md", "*.json", "*.sh")
 DISCO_BASE_GB = 5.0
 DISCO_POR_AGENTE_GB = 0.1
 TOPE_AGENTES = 4
@@ -45,7 +49,7 @@ def _num(x: Any, defecto: float = 0.0) -> float:
 
 
 def capacidad_contenedor(cap: Dict[str, Any]) -> Dict[str, Any]:
-    """PURA. ¿Puede este aparato ser contenedor de agentes, y con cuántos? → {apto, agentes, motivo, falta}."""
+    """PURA. ¿Puede este aparato ser contenedor de agentes, y con cuántos? → {apto, agentes, motivo, falta, tipos_tarea?}."""
     so = str(cap.get("so") or "otro")
     herr = cap.get("herramientas") or {}
     falta = [h for h in HERRAMIENTAS if not herr.get(h)]
@@ -58,26 +62,42 @@ def capacidad_contenedor(cap: Dict[str, Any]) -> Dict[str, Any]:
     if falta:
         return _no("Faltan herramientas: %s." % ", ".join(falta), falta)
     ram_mb = _num(cap.get("ram_total_mb"))
-    if ram_mb < RAM_MIN_MB:
-        return _no("Con menos de 6 GB de RAM no cabe la comprobación de tipos (pico medido 3,7 GB).")
-    n = min(TOPE_AGENTES, int((ram_mb / 1024 - 2) // 2), int(_num(cap.get("nucleos"), 1)) or 1)
-    motivo = "%d agente(s) por la memoria y los núcleos." % n
-    if so == "android":
-        n, motivo = min(n, 1), "Android con Termux: 1 agente (experimental)."
     disco = _num(cap.get("disco_libre_gb"))
     if disco < DISCO_BASE_GB + DISCO_POR_AGENTE_GB:
         return _no("Poco disco: hacen falta %.1f GB libres y hay %.1f." % (DISCO_BASE_GB + DISCO_POR_AGENTE_GB, disco))
-    caben = int(round((disco - DISCO_BASE_GB) / DISCO_POR_AGENTE_GB, 6))
-    if caben < n:
-        n, motivo = caben, "%d agente(s) por el disco libre." % caben
-    bat = cap.get("bateria") or {}
-    if bat and bat.get("cargando") is False:
-        if _num(bat.get("nivel"), 1.0) < 0.2:
-            return {"apto": True, "agentes": 0, "motivo": "Batería baja sin cargador: en espera hasta que lo enchufes.", "falta": []}
-        n, motivo = min(n, 1), "Con batería sin cargador: 1 agente."
-    if (cap.get("red") or {}).get("medida") and n > 1:
-        n, motivo = 1, "Con datos móviles o red medida: 1 agente."
-    return {"apto": True, "agentes": n, "motivo": motivo, "falta": []}
+    # Agentes normales (necesitan RAM para tsc)
+    if ram_mb >= RAM_MIN_MB:
+        n = min(TOPE_AGENTES, int((ram_mb / 1024 - 2) // 2), int(_num(cap.get("nucleos"), 1)) or 1)
+        motivo = "%d agente(s) por la memoria y los núcleos." % n
+        if so == "android":
+            n, motivo = min(n, 1), "Android con Termux: 1 agente (experimental)."
+        caben = int(round((disco - DISCO_BASE_GB) / DISCO_POR_AGENTE_GB, 6))
+        if caben < n:
+            n, motivo = caben, "%d agente(s) por el disco libre." % caben
+        bat = cap.get("bateria") or {}
+        if bat and bat.get("cargando") is False:
+            if _num(bat.get("nivel"), 1.0) < 0.2:
+                return {"apto": True, "agentes": 0, "motivo": "Batería baja sin cargador: en espera hasta que lo enchufes.", "falta": []}
+            n, motivo = min(n, 1), "Con batería sin cargador: 1 agente."
+        if (cap.get("red") or {}).get("medida") and n > 1:
+            n, motivo = 1, "Con datos móviles o red medida: 1 agente."
+        return {"apto": True, "agentes": n, "motivo": motivo, "falta": []}
+    # Agentes ligeros (sin tsc, delegan puertas pesadas a GitHub Actions)
+    if ram_mb >= RAM_LIGERO_MB:
+        n = min(MAX_AGENTES_LIGEROS, int(ram_mb // RAM_LIGERO_MB), int(_num(cap.get("nucleos"), 1)) or 1)
+        motivo = "%d agente(s) ligeros: 1 por 1,2 GB RAM, máx 2; tareas sin tsc (scripts/*.py, *.md, *.json, *.sh) o delegan a GitHub Actions." % n
+        caben = int(round((disco - DISCO_BASE_GB) / DISCO_POR_AGENTE_GB, 6))
+        if caben < n:
+            n, motivo = caben, "%d agente(s) ligeros por el disco libre." % caben
+        bat = cap.get("bateria") or {}
+        if bat and bat.get("cargando") is False:
+            if _num(bat.get("nivel"), 1.0) < 0.2:
+                return {"apto": True, "agentes": 0, "motivo": "Batería baja sin cargador: en espera hasta que lo enchufes.", "falta": []}
+            n, motivo = min(n, 1), "Con batería sin cargador: 1 agente ligero."
+        if (cap.get("red") or {}).get("medida") and n > 1:
+            n, motivo = 1, "Con datos móviles o red medida: 1 agente ligero."
+        return {"apto": True, "agentes": n, "motivo": motivo, "falta": [], "tipos_tarea": list(TIPOS_TAREA_LIGEROS)}
+    return _no("Con menos de 1,2 GB de RAM no cabe ni un agente ligero.")
 
 
 def _no(motivo: str, falta: Optional[List[str]] = None) -> Dict[str, Any]:
