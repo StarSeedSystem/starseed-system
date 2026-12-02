@@ -506,6 +506,12 @@ def pasada(segundos=25):
                               open(GRATUITOS_OPENROUTER, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
                 except OSError:
                     pass
+        if nombre == "google" and entorno.get("GEMINI_API_KEY"):
+            ids = google_gratuitos(_catalogo_pasarela(
+                "https://generativelanguage.googleapis.com/v1beta/models",
+                entorno.get("GEMINI_API_KEY"), segundos))
+            if ids:
+                fuera[-1]["modelos_extra"] = ids
 
     # Frontera: en cada pasada, buscar Ergo en los catálogos de las pasaderas candidatas.
     # Cuando aparece una ruta GRATIS, se activa como escritora para tareas de capacidad «alta»,
@@ -581,6 +587,48 @@ def openrouter_gratuitos(datos, n=10, contexto_min=32000):
             continue
         fuera.append((int(m.get("context_length") or 0), mid))
     return [mid for _, mid in sorted(fuera, reverse=True)[:n]]
+
+
+def google_gratuitos(datos, n=10, contexto_min=32000):
+    """Ids gratuitos de Google AI Studio (Gemini) CON herramientas, los de más contexto primero.
+
+    Selecciona modelos con precio 0 (prompt=0 y completion=0) o `free: true` en el id,
+    que soporten herramientas (`tools` en supported_parameters) y tengan suficiente contexto.
+    Los ordena por contexto descendente y devuelve los n primeros."""
+    fuera = []
+    for m in (datos or {}).get("data") or []:
+        if not isinstance(m, dict):
+            continue
+        mid = str(m.get("id") or m.get("model") or "").strip()
+        if not mid:
+            continue
+        # Verificar precio 0 o id con :free / -free
+        p = m.get("pricing") or {}
+        try:
+            prompt_gratis = float(p.get("prompt") or 1) == 0
+            completion_gratis = float(p.get("completion") or 1) == 0
+        except (TypeError, ValueError):
+            prompt_gratis = completion_gratis = False
+        id_es_gratuito = prompt_gratis and completion_gratis
+        if not id_es_gratuito:
+            # Verificar si el id lleva :free, -free o free-
+            piezas = mid.lower().replace(":", "/").replace("-", "/").replace("_", "/").split("/")
+            id_es_gratuito = "free" in piezas
+        if not id_es_gratuito:
+            continue
+        # Verificar que soporte herramientas
+        if "tools" not in (m.get("supported_parameters") or []):
+            continue
+        # Verificar contexto suficiente
+        try:
+            contexto = int(m.get("context_length") or 0)
+        except (TypeError, ValueError):
+            contexto = 0
+        if contexto < contexto_min:
+            continue
+        fuera.append((contexto, mid))
+    fuera.sort(key=lambda t: t[0], reverse=True)
+    return [mid for _, mid in fuera[:n]]
 
 
 def _catalogo_openrouter(segundos=20):
