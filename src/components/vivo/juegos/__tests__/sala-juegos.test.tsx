@@ -69,16 +69,23 @@ function tokensDeTexto(texto: string): string[] {
  * A diferencia de `\b` de JS, que se basa en [A-Za-z0-9_], no se queda ciega ante los acentos
  * («árbol», donde la á no es límite de palabra) ni se fía de límites que textContent no da.
  * Palabras de varias partes («globo aerostático») se casan aunque el texto las parta.
+ * Cuando useWordBoundaries=false, detecta la palabra aunque esté pegada a otro texto
+ * (como "Beto"+palabra), útil para verificar que algo NO está pegado.
  */
-function textoContienePalabra(texto: string | null, palabra: string): boolean {
+function textoContienePalabra(texto: string | null, palabra: string, useWordBoundaries = true): boolean {
     if (!texto || !palabra) return false;
-    const partes = palabra.trim().split(/\s+/).map(normalizarPalabra);
-    if (partes.some((p) => p.length === 0)) return false;
-    const tokens = tokensDeTexto(texto);
-    for (let i = 0; i + partes.length <= tokens.length; i++) {
-        if (partes.every((p, j) => tokens[i + j] === p)) return true;
+    const textoNormalizado = normalizarPalabra(texto);
+    const palabraNormalizada = normalizarPalabra(palabra);
+    if (useWordBoundaries) {
+        const partes = palabra.trim().split(/\s+/).map(normalizarPalabra);
+        if (partes.some((p) => p.length === 0)) return false;
+        const tokens = tokensDeTexto(texto);
+        for (let i = 0; i + partes.length <= tokens.length; i++) {
+            if (partes.every((p, j) => tokens[i + j] === p)) return true;
+        }
+        return false;
     }
-    return false;
+    return textoNormalizado.includes(palabraNormalizada);
 }
 
 /** ¿El texto contiene el trozo tal cual, pegado a lo que sea? Para fugas sin separador («Beto»+palabra). */
@@ -288,7 +295,7 @@ describe("Dibujo-adivina", () => {
         // la palabra acertada NUNCA se enseña en los mensajes visibles de las demás personas,
         // ni pegada a un nombre («Beto»+palabra) que el `\b` del antiguo ayudante dejaba pasar
         const mensajesCarla = carla.q.getByRole("list", { name: "Intentos" })?.textContent ?? "";
-        expect(textoContienePegado(mensajesCarla, `Beto${palabra}`)).toBe(false);
+        expect(textoContienePalabra(mensajesCarla, `Beto${palabra}`, false)).toBe(false);
         expect(mesa(ana.c).tablero).toMatchObject({ aciertos: [expect.objectContaining({ seat: 1 })] });
         expect(beto.q.getByLabelText("Escribe tu intento")).toBeDisabled(); // ya acertó
 
