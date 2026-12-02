@@ -16,6 +16,10 @@ const TODAS: CapaInstalada[] = [
   capa("ternary-bonsai-4b", "palabra", 3072),
   capa("ternary-bonsai-8b", "razon", 6144),
   capa("ternary-bonsai2-27b", "profunda", 16384),
+  capa("ternary-bonsai2.5-27b", "profunda", 16384),
+  capa("ternary-bonsai2-9b", "razon", 4096),
+  capa("ternary-bonsai2-4b", "palabra", 2560),
+  capa("ternary-bonsai2-2b", "palabra", 2048),
 ];
 const nodo = (id: string, tipo: NodoCapas["tipo"], propio = false, latenciaMs = 40): NodoCapas =>
   ({ id, tipo, propio, conectado: true, capas: TODAS, latenciaMs });
@@ -65,6 +69,10 @@ describe("planificar", () => {
     ["herramientas", caso({ tarea: "tools" }), { capa: "reflejo" }],
     ["latencia deseada", caso({ instaladas: [], latenciaMs: 100, nodos: [nodo("lento", "par", false, 900), nodo("rápido", "servidor-starseed", false, 20)] }), { nodo: "rápido" }],
     ["SHA ausente", caso({ perfil: { ...BASE.perfil, conexion: "sin" }, instaladas: [{ ...TODAS[2], sha256: "por-verificar" }] }), { modelo: "ninguno" }],
+    ["servidor ≥10 GB → 2.5 27B local", caso({ tarea: "long", perfil: { ...BASE.perfil, medio: "servidor", ramMb: 32768 }, presupuesto: { discoMb: 12000, ramMb: 32768 }, instaladas: [TODAS[5]] }), { modelo: "ternary-bonsai2.5-27b", donde: "local", capa: "profunda", primarioLocal: "ternary-bonsai2.5-27b", instalacionPorDefecto: "con-consentimiento", tamanoInstalacionGb: 5.93 }],
+    ["computadora 8 GB → Bonsai 2 9B local", caso({ tarea: "reasoning", perfil: { ...BASE.perfil, medio: "nativo", ramMb: 8192 }, instaladas: [TODAS[6]] }), { modelo: "ternary-bonsai2-9b", donde: "local", capa: "razon", primarioLocal: "ternary-bonsai2-9b", instalacionPorDefecto: "nunca" }],
+    ["teléfono 2 GB → Bonsai 2 2B local", caso({ perfil: { ...BASE.perfil, medio: "nativo", ramMb: 2048 }, instaladas: [TODAS[8]] }), { modelo: "ternary-bonsai2-2b", donde: "local", capa: "palabra", primarioLocal: "ternary-bonsai2-2b", instalacionPorDefecto: "nunca" }],
+    ["web → 1.7B ONNX como primario", caso({ perfil: { ...BASE.perfil, medio: "web", ramMb: 4096, webgpu: true }, instaladas: [TODAS[2], TODAS[3]] }), { capa: "palabra", primarioLocal: "ternary-bonsai-1.7b-onnx", instalacionPorDefecto: "nunca" }],
   ];
 
   it.each(escenarios)("resuelve %s", (_nombre, entrada, esperado) => {
@@ -79,5 +87,28 @@ describe("planificar", () => {
 
   it("ajusta la profundidad de Needle al presupuesto", () => {
     expect(planificar(caso({ tarea: "fast", presupuesto: { discoMb: 12, ramMb: 8192 } })).profundidad).toBe(6);
+  });
+
+  describe("escalada agotada", () => {
+    it("sin red, sin capas locales y sin nodos: modelo ninguno y requiere una persona", () => {
+      const plan = planificar(caso({ perfil: { ...BASE.perfil, conexion: "sin" }, instaladas: [], nodos: [] }));
+      expect(plan.modelo).toBe("ninguno");
+      expect(plan.escaladaAgotada).toBe(true);
+      expect(plan.motivo).toContain("requiere una persona");
+      expect(plan.motivo).toContain("Escalada agotada");
+    });
+
+    it("servidor ≥10 GB sin 2.5 27B instalado: primario sigue siendo 2.5 27B con consentimiento", () => {
+      const plan = planificar(caso({
+        tarea: "long",
+        perfil: { ...BASE.perfil, medio: "servidor", ramMb: 32768 },
+        presupuesto: { discoMb: 12000, ramMb: 32768 },
+        instaladas: [TODAS[4]], // ternary-bonsai2-27b, no el 2.5
+      }));
+      expect(plan.primarioLocal).toBe("ternary-bonsai2.5-27b");
+      expect(plan.instalacionPorDefecto).toBe("con-consentimiento");
+      expect(plan.tamanoInstalacionGb).toBe(5.93);
+      expect(plan.motivoInstalacion).toContain("5,93 GB");
+    });
   });
 });

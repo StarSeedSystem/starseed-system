@@ -142,6 +142,18 @@ export const ETIQUETA_VEREDICTO: Record<Veredicto, string> = {
   "falta-disco": "Falta disco",
 };
 
+/** ¿Un modelo local se instala por defecto en una versión instalable? */
+export type InstalacionPorDefecto = "siempre" | "con-consentimiento" | "nunca";
+
+/** Decisión de instalación por defecto: si, con consentimiento (tamaño) o nunca, y por qué. */
+export interface DecisionInstalacion {
+  porDefecto: InstalacionPorDefecto;
+  /** Tamaño de descarga en GB. */
+  tamanoGb: number;
+  /** Motivo legible para mostrar al usuario. */
+  motivo: string;
+}
+
 export type MotivoEncaje =
   | "ok"
   | "memoria-justa"

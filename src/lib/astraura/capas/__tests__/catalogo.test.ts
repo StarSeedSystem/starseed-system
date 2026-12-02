@@ -114,6 +114,55 @@ describe("candidatosDe", () => {
       "desconocido-grande",
     ]);
   });
+
+  describe("Ternary Bonsai 2.5 27B en el catálogo", () => {
+    const bonsai25: EntradaCapa = {
+      ...entradaBase,
+      id: "ternary-bonsai2.5-27b",
+      capa: "profunda",
+      modelo: "Ternary Bonsai 2.5 27B",
+      version: "2.5 (2026-11-24)",
+      formato: "gguf",
+      runtime: "llama-cpp",
+      parametros: "27 B",
+      disco_mb: 5930,
+      ram_min_mb: 10240,
+      estado: "recomendado",
+      medios: ["servidor"],
+    };
+    const bonsai227: EntradaCapa = {
+      ...entradaBase,
+      id: "ternary-bonsai2-27b",
+      capa: "profunda",
+      modelo: "Ternary Bonsai 2 27B",
+      version: "2 (2026-09-25)",
+      formato: "gguf",
+      runtime: "llama-cpp",
+      parametros: "27 B",
+      disco_mb: 5930,
+      ram_min_mb: 16384,
+      estado: "en-banco",
+      medios: ["servidor"],
+    };
+
+    it("el 2.5 27B es la primera preferencia de la capa profunda", () => {
+      const catalogo = leerCatalogo({ capas: [bonsai227, bonsai25] });
+      expect(candidatosDe(catalogo, "profunda", "servidor").map((e) => e.id)).toEqual([
+        "ternary-bonsai2.5-27b",
+        "ternary-bonsai2-27b",
+      ]);
+    });
+
+    it("el 2.5 27B es la primera preferencia de la capa razon", () => {
+      const razon25 = { ...bonsai25, id: "ternary-bonsai2.5-27b", capa: "razon" as const };
+      const razon8 = { ...entradaBase, id: "ternary-bonsai-8b", capa: "razon" as const, medios: ["servidor"] };
+      const catalogo = leerCatalogo({ capas: [razon8, razon25] });
+      expect(candidatosDe(catalogo, "razon", "servidor").map((e) => e.id)).toEqual([
+        "ternary-bonsai2.5-27b",
+        "ternary-bonsai-8b",
+      ]);
+    });
+  });
 });
 
 describe("usable", () => {
