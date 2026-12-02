@@ -110,8 +110,6 @@ export function plantillaRefine(op: OpcionesPlantillaRefine): AppFile[] {
   archivos.push(archivo("LEEME.md", leeme(recursos) + "\n"));
   return archivos;
 }
-
-// ────────────────────────────────────────────────────────────────────────────
 // Contenidos fijos
 // ────────────────────────────────────────────────────────────────────────────
 
