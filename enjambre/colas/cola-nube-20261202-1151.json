@@ -1,0 +1,177 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "A4D842525",
+   "ola": "Ola A-desbloqueo · publicacion-09f58c92b",
+   "titulo": "URGENTE · Desbloquear la publicación (09f58c92b)",
+   "archivos": [],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-09f58c92b",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: CI en rojo · espero a que llegue un commit nuevo\n\nLa evidencia no señala un archivo del repo: búscalo por el nombre de la prueba o del símbolo que cita y dilo en tu respuesta.\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> Z   DO_NOT_TRACK: 1\n> 2026-12-02T06:47:09.7295430Z   CARGO_HOME: /home/runner/.cargo\n> 2026-12-02T06:47:09.7295874Z   CARGO_INCREMENTAL: 0\n> 2026-12-02T06:47:09.7296259Z   CARGO_TERM_COLOR: always\n> 2026-12-02T06:47:09.7296654Z   CACHE_ON_FAILURE: false\n> 2026-12-02T06:47:09.7297042Z ##[endgroup]\n> 2026-12-02T06:47:09.8505029Z Found preinstalled sdkmanager in /usr/local/lib/android/sdk/cmdline-tools/latest wi\n> […]\n> setup-android/v3/dist/index.js:1823:25)\n> 2026-12-02T06:47:11.8527397Z     at ExecState.CheckComplete (/home/runner/work/_actions/android-actions/setup-android/v3/dist/index.js:1806:18)\n> 2026-12-02T06:47:11.8528404Z     at ChildProcess.<anonymous> (/home/runner/work/_actions/android-actions/setup-android/v3/dist/index.js:1700:27)\n> 2026-12-02T06:47:11.8528996Z     at ChildProcess.emit (node:events:514:28)\n> 2026-12-02T06:47:11.8529374Z     at maybeClose (node:internal/child_process:1172:16)\n> 2026-12-02T06:47:11.8529791Z     at Socket.<anonymous> (node:internal/child_process:527:11)\n> 2026-12-02T06:47:11.8530158Z     at Socket.emit (node:events:514:28)\n> 2026-12-02T06:47:11.8531054Z     at Pipe.<anonymous> (node:net:362:12)\n> 2026-12-02T06:47:11.8531258Z\n> 2026-12-02T06:47:11.8531355Z Node.js v24.22.1\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué."
+  },
+  {
+   "ola": "SIN1114",
+   "segundos": 1135,
+   "t": "2026-11-14 21:13:11",
+   "rama": "ola/SIN1114Ab",
+   "sha": "44d36a6ac4d6f5fdab41ce04c33d3fd3f4fcdf4e",
+   "modelo": "codex/gpt-5.6-sol",
+   "revisor": {
+    "origen": "SIN1114Ac-d1",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "id": "SIN1114Ac-d1-d1",
+   "titulo": "URGENTE · Cortar de verdad la fuga a Drive de las pruebas (las culpables reales) (parte 1 de 3) (parte 1 de 3)",
+   "archivos": [
+    "scripts/puente/test_agente_sintesis.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/sintesis-diaria-arreglo-1114.md §4.1. Verificado por Claude el 2026-11-15 a las 02:49 UTC: la rama ola/SIN1114A (66 pruebas en verde) SIGUE creando 2 Google Docs reales «Síntesis diaria 2026-11-11» por corrida. El contrato nombraba mal las pruebas. Con la red cortada, las que suben a Drive son test_entregar_con_sintesis_envia_resumen_y_completa (línea 120) y test_solo_una_entrega_al_dia (línea 141) de test_agente_sintesis.py: llaman a ciclo/entregar sin subir_drive y _subir_doc usa los tokens reales. Además STARSEED_PRUEBAS no está puesto mientras corren, porque desactivar() en test_guardia_pruebas lo quita del entorno global. Arreglo, partiendo de la rama ola/SIN1114A (incorpora también lo que pidió su revisor): (1) inyecta subir_drive=lambda f, t: 'doc-falso' en esas dos pruebas (y asegurar_fuente falso si hace falta). (2) scripts/puente/conftest.py (pytest, alcance de sesión): pone STARSEED_PRUEBAS=1 y sustituye urllib.request.urlopen, http.client.HTTPSConnection.connect y socket.create_connection por funciones que lanzan ErrorRedEnPruebas para todo lo que no sea localhost; las pruebas de la guardia restauran el estado anterior con monkeypatch y nunca quitan la variable del entorno de sesión. (3) _subir_doc, cuentas_google.token y sintesis_telegram.enviar se niegan con STARSEED_PRUEBAS=1 (ya en la rama). (4) Prueba de humo: corre test_agente_sintesis.py completo con un urlopen falso que cuente las llamadas y exige 0. Comprueba con el método de /tmp/rastrear_red.py en la Mac (urlopen y socket parcheados antes de pytest.main) que no queda ninguna llamada de red en test_agente_sintesis.py, test_sintesis_multiformato.py ni test_peticiones_*.py. Sustituye a SIN1114A.\n\n## REPARACIÓN\nRepara las pruebas que fallaron y conserva las que ya pasan:\n/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_director_suenos.py:151: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/n7/32t0h2194vjdrh2ptl2n657w0000gn/T/ssp-817-cd28/suenos-dir-k86kr08e/profundo/2026-09-29/voz--arquitectura-deuda.json' mode='w' encoding='UTF-8'>\n/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_director_suenos.py:293: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/n7/32t0h2194vjdrh2ptl2n657w0000gn/T/ssp-817-cd28/hermes-vu9fg963/args' mode='r' encoding='UTF-8'>\nerror: PROMPT.md pesaria 3532 bytes (tope 2048). Recorta: junta dos firmas en una (el tope son 9, no el minimo de texto); quita comportamientos; quedate con rol y cobertura.\nerror: sin imagen de referencia: el prompt nunca va sin ella\n/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_diseno_adn_a_design_md.py:81: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/alex/Documents/starseed-wt/SIN1114Ab/memory/diseno/adn/cafe/PROMPT.md' mode='r' encoding='utf-8'>\nusage: python3.14 -m unittest [-h] (--slug SLUG | --todos) [--raiz RAIZ]\npython3.14 -m unittest: error: one of the arguments --slug --todos is required\n/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 401: 'Unauthorized'>\n/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_guardia_pruebas.py:134: ResourceWarning: unclosed <ssl.SSLSocket fd=7, family=2, type=1, proto=0, laddr=('192.168.0.15', 52016), raddr=('149.154.166.110', 443)>\n/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_guardia_pruebas.py:141: ResourceWarning: unclosed <socket.socket fd=7, family=2, type=1, proto=6, laddr=('192.168.0.15', 52019), raddr=('149.154.166.110', 443)>\n/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 404: 'Not Found'>\n/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 503: 'Service Unavailable'>\n/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/case.py:615: ResourceWarning: unclosed file <_io.TextIOWrapper name=11 encoding='UTF-8'>\n/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/case.py:615: ResourceWarning: unclosed file <_io.TextIOWrapper name=8 encoding='UTF-8'>\n/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/case.py:615: ResourceWarning: unclosed file <_io.TextIOWrapper name=9 encoding='UTF-8'>\n/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 401: 'Unauthorized'>\n/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 403: 'Forbidden'>\n/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_ronda.py:351: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/n7/32t0h2194vjdrh2ptl2n657w0000gn/T/ssp-817-cd28/tmpxwip5t3t/salida.txt' mode='r' encoding='UTF-8'>\nConnectionResetError: [Errno 54] Connection reset by peer\nError al intentar generar catálogo: Error al ejecutar\nError al procesar opción opcion1: Error de conexión\nERROR: test_urlopen_externo_falla (test_guardia_pruebas.TestParchesRed.test_urlopen_externo_falla)\nurlopen a host externo debe fallar con ErrorRedEnPruebas.\n  File \"/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_guardia_pruebas.py\", line 127, in test_urlopen_externo_falla\n  File \"/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_guardia_pruebas.py\", line 85, in _llamar_urlopen\n    response = self.parent.error(\n  File \"/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py\", line 531, in error\n  File \"/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py\", line 611, in http_error_default\n    raise HTTPError(req.full_url, code, msg, hdrs, fp)\nurllib.error.HTTPError: HTTP Error 404: Not Found\nFAIL: test_https_connect_externo_falla (test_guardia_pruebas.TestParchesRed.test_https_connect_externo_falla)\n  File \"/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_guardia_pruebas.py\", line 133, in test_https_connect_externo_falla\n    with self.assertRaises(RuntimeError) as cm:\nAssertionError: RuntimeError not raised\nFAIL: test_socket_create_externo_falla (test_guardia_pruebas.TestParchesRed.test_socket_create_externo_falla)\n  File \"/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_guardia_pruebas.py\", line 140, in test_socket_create_externo_falla\n    with self.assertRaises(RuntimeError) as cm:\nAssertionError: RuntimeError not raised\nRan 5941 tests in 263.605s\nFAILED (failures=2, errors=1, skipped=4, expected failures=4)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 3 (la dirección dividió SIN1114Ac: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/test_agente_sintesis.py, scripts/puente/conftest.py, scripts/puente/guardia_pruebas.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 1 DE 3 (la dirección dividió SIN1114Ac-d1: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/test_agente_sintesis.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main."
+  },
+  {
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "revisor": {
+    "origen": "CAN1130A-d2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "id": "CAN1130A-d2-d2",
+   "titulo": "Mensajero único del canal de diseño: plantillas, HTML, límites, voz, sin duplicados y ritmo (parte 2 de 2) (parte 2 de 3)",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. Crea canal_mensajes.py (toma como base ~/.starseed/canal/canal.py del A1, de la dirección): enviar(tarjeta), editar(message_id, tarjeta), foto(ruta, pie), con parse_mode=HTML escapado, inline_keyboard, reply_to_message_id del caso, límite 600/1024 caracteres, deduplicación 24 h por hash, techo de 8 mensajes no pedidos al día (el resto se agrupa en el resumen) y enrutado de lo técnico al Mando (canal general) en vez del chat de diseño. Las 7 plantillas del §4 como funciones (caso_nuevo, avance, decision, peticion, resultado, no_pude, resumen_dia, respuesta). Sustituye TODOS los decir()/tg('sendMessage') hacia TELEGRAM_SINTESIS_CHAT_ID en los archivos listados (y en cualquier otro que grep encuentre) por este mensajero. Pruebas del §10.1 y §10.5.\n\n## PARTE 2 DE 2 (la dirección dividió CAN1130A: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/sintesis_telegram.py, scripts/puente/sincronizador_direccion.py, scripts/puente/peticiones_notebooklm.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 2 DE 3 (la dirección dividió CAN1130A-d2: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/sincronizador_direccion.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "dependencias_ya_en_main": [
+    "CAN1130A-d2-d1"
+   ]
+  },
+  {
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "titulo": "Mensajero único del canal de diseño: plantillas, HTML, límites, voz, sin duplicados y ritmo (parte 2 de 2) (parte 2 de 3)",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py"
+   ],
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "CAN1130A-d2-d1"
+   ],
+   "segundos": 12,
+   "t": "2026-12-01 10:18:11",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "claude/opus",
+    "freellmapi/auto"
+   ],
+   "intentos_auto": 10,
+   "id": "CAN1130A-d2-d2b",
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. Crea canal_mensajes.py (toma como base ~/.starseed/canal/canal.py del A1, de la dirección): enviar(tarjeta), editar(message_id, tarjeta), foto(ruta, pie), con parse_mode=HTML escapado, inline_keyboard, reply_to_message_id del caso, límite 600/1024 caracteres, deduplicación 24 h por hash, techo de 8 mensajes no pedidos al día (el resto se agrupa en el resumen) y enrutado de lo técnico al Mando (canal general) en vez del chat de diseño. Las 7 plantillas del §4 como funciones (caso_nuevo, avance, decision, peticion, resultado, no_pude, resumen_dia, respuesta). Sustituye TODOS los decir()/tg('sendMessage') hacia TELEGRAM_SINTESIS_CHAT_ID en los archivos listados (y en cualquier otro que grep encuentre) por este mensajero. Pruebas del §10.1 y §10.5.\n\n## PARTE 2 DE 2 (la dirección dividió CAN1130A: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/sintesis_telegram.py, scripts/puente/sincronizador_direccion.py, scripts/puente/peticiones_notebooklm.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 2 DE 3 (la dirección dividió CAN1130A-d2: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/sincronizador_direccion.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: scripts/puente/sincronizador_direccion.py no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "neurona-aparato-1125",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "titulo": "Un aparato nuevo no hereda en silencio la neurona de otro: huella nativa del aparato y ventana «aparato nuevo» (parte 1 de 3)",
+   "archivos": [
+    "native/src-tauri/src/aparato_huella.rs",
+    "native/src-tauri/src/lib.rs",
+    "native/src-tauri/build.rs"
+   ],
+   "depende": [],
+   "segundos": 1357,
+   "t": "2026-11-26 07:01:08",
+   "intentos_auto": 1,
+   "rama": "ola/NEU1125A-d1",
+   "sha": null,
+   "faltan": [],
+   "id": "NEU1125A-d1b",
+   "prompt": "Medido el 25-11 (23:40) por Maggasukha: al actualizar a la 0.5.1-prueba.64 el smartphone Android «Maggadroid», la app entró como la neurona «Maggaboard» (la tableta Android) sin preguntar nada. Ya pasó el 15-11. La identidad de neurona vive en localStorage (`starseed.neuron.device-id`, src/lib/network/identidad-dispositivo.ts) y hay adopción automática por pista (`pista_neurona`, src/lib/neurons/aparato-este-medio.ts) y por huella aproximada (src/lib/neurons/huella.ts, adopcion-neurona.ts). (1) Diagnostica y escribe en la nota cuál de estas vías lo hizo: copia de seguridad automática de Android que restaura los datos de la app de otro aparato de la misma cuenta de Google, la pista de la web, la huella aproximada (dos Android de la misma cuenta) o la sincronización de ajustes de la cuenta. (2) Arreglo: comando nativo aparato_huella (Android: Settings.Secure.ANDROID_ID; macOS: IOPlatformUUID; Linux: /etc/machine-id; Windows: MachineGuid), siempre con hash SHA-256 y sal propia de la app, nunca el valor en claro; guarda junto al id de neurona la huella del aparato que lo creó; al arrancar, si la huella guardada no es la de este aparato, NO se adopta nada solo: se marca «aparato nuevo» para la ventana de NEU1125B. Ninguna adopción automática sin que la persona lo elija. Regístralo en COMANDOS_APP, capability e inventario. Pruebas: misma neurona en el mismo aparato tras reinstalar; aparato distinto con datos copiados → aparato nuevo; sin app nativa (web) → comportamiento actual.\n\n## PARTE 1 DE 3 (la dirección dividió NEU1125A: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: native/src-tauri/src/aparato_huella.rs, native/src-tauri/src/lib.rs, native/src-tauri/build.rs. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Fuga de identidad en `huella_aparato_actual`**: El comando expone `id_guardado` (el `ANDROID_ID` en claro) al frontend. Aunque la huella sea hash, devolver el identificador nativo original vulnera el principio de \"nunca devuelve el valor en claro\" declarado en los comentarios y expone un identificador persistente del dispositivo a cualquier script JS malicioso o XSS.\n2. **Inconsistencia de estado en `generar_huella`**: La función `guardar_huella` escribe un timestamp (`creado`) en disco, pero el `HuellaEstado` devuelto al frontend tiene `creado: None`. Esto crea una discrepancia entre el estado persistido y el retornado, pudiendo confundir a la UI si depende de ese campo para lógica de \"primera vez\".\n\nSeguimiento: sí, bloqueante — eliminar `id_guardado` de la respuesta de `huella_aparato_actual` o enmascararlo, ya que expone el identificador nativo en claro al frontend.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "direccion-1201",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "medio": null,
+   "t_reasignada": 1796090085.872319,
+   "t": "2026-11-30 22:05:38",
+   "segundos": 1667,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "agy/gemini-4-neon-medium",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "claude/opus"
+   ],
+   "rama": "ola/DIR1201A",
+   "sha": null,
+   "faltan": [
+    "scripts/puente/reactivar_mando.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py"
+   ],
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "DIR1201Ab-d2",
+   "titulo": "Los directores de MetaGenesis se activan solos todo el tiempo, cada tipo con su programación propia, y se reparan solos; nadie tiene que pul (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_agenda_directores_1201.py"
+   ],
+   "depende": [],
+   "prompt": "DIR1201A · PETICIÓN DE MAGGASUKHA (30-11, ~20:00): «los directores en MetaGenesis aún no aparecen activos automáticamente, aún se tienen que activar manualmente y a veces sí funcionan automático; ahorita en MetaGenesis de localhost dice que la última activación de los directores fue hace 15 horas, cuando debe ser todo el tiempo, autoprogramado cada tipo de director para cada tipo de trabajo, automática e inteligentemente, para todos los procesos de MetaGenesis, con autoenrutamientos y mecanismos autorreparables autoaprendidos para cada caso de los directores y agentes». EVIDENCIA: ~/.starseed/reactivador-ultimo.json, último parte a las 11:08 del 30-11 con origen «auto» («2 reparado(s) · 1 aviso(s) · 1 bien»): el reactivador sí se lanza solo a veces, pero desde las 11:08 nada lo volvió a lanzar. Lo lanzan el botón de Genesis, autocuracion_mando.py (paso_servicios) y nodo_metagenesis_medio.py, sin una agenda propia. Servicios vivos: com.starseed.director (siempre), com.starseed.gobernador (cada 60 s), com.starseed.mando, com.starseed.nodo-metagenesis. TAREA: 1) Diagnostica por qué el reactivador completo no ha vuelto a correr desde las 11:08 (qué condición lo dispara y por qué dejó de cumplirse) y déjalo escrito. 2) Agenda de directores (módulo nuevo agenda_directores.py, puro y con pruebas): cada tipo de director (presidente, producción, pruebas, verificación, diseño, optimizador, capacidad, supervisores, restauradores, protectores…) con su ritmo propio y sus disparadores por hechos (cola con pendientes y 0 en curso, error, servicio caído, compilación terminada, encargo integrado, latido viejo); el gobernador (cada 60 s) la consulta y lanza lo que toca, con enfriamiento y un solo reactivador a la vez. El reactivador completo corre también solo cada cierto tiempo aunque no haya alarmas. 3) Autorreparación aprendida: cada reparación queda en el historial (historial_eventos.py) con causa y arreglo; si la misma causa se repite, la agenda adelanta su comprobación y propone el arreglo de fondo como encargo a la cola. 4) Medidor honesto en Genesis/MetaGenesis: por cada director, su última actividad real y su próxima programada; «Reactivar directores» queda como botón de emergencia, no como lo normal; la etiqueta «última activación» se cambia por lo que de verdad mide. 5) Créditos: ningún paso automático usa Claude (está apagado en el presidente hasta el 05-12): solo modelos gratuitos o Antigravity con su reserva del 20 %; la lectura del medidor de Claude que hace reactivar_mando.py no debe gastar crédito. 6) Pruebas: agenda con reloj simulado (disparos, enfriamientos, uno a la vez), aprendizaje de causas repetidas. Las pruebas no tocan GitHub, Telegram ni credenciales y no lanzan servicios reales.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Lógica de ritmo rota:** En `agenda_directors.py:138`, `int(info[\"ritmo\"].split()[0].replace(\"s\", \"\"))` falla para ritmos en minutos/horas (ej. \"15min\", \"3h\"). El `ValueError` se captura y fuerza `secs = 60`, ignorando la configuración real de `agenda.json` y `DIRECTORES`. Esto rompe la programación específica por tipo.\n2. **Falta de integración:** El módulo crea la agenda pero no se invoca desde `reactivar_mando.py` ni `autocuracion_mando.py` (ausentes en el diff). Sin esta conexión, los directores no se activan solos, incumpliendo el objetivo central de la tarea.\n3. **Duplicidad de estado:** `agenda.json` se genera estáticamente al importar/ejecutar el módulo, pero `DirectorSchedule` no lo lee para su lógica de `schedule()`, usando solo el diccionario en memoria. Esto crea dos fuentes de verdad desincronizadas.\n\nSeguimiento: sí, bloqueante — falta la integración en el flujo de reactivación y la lógica de parseo de ritmos es incorrecta para unidades distintas de segundos.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 2 DE 2 (la dirección dividió DIR1201Ab: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/test_agenda_directores_1201.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "DIR1201Ab",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "dependencias_ya_en_main": [
+    "DIR1201Ab-d1"
+   ]
+  },
+  {
+   "id": "REAPLICAR-20261202-031603",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (2 archivos)",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py",
+    "architecture/canal-diseno-metagenesis-principal-1202.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-031549. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/puente/sincronizador_direccion.py, architecture/canal-diseno-metagenesis-principal-1202.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-031549. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "IMG-agentes-critico-direccion-critica-versio",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Crítica · Versión sobria (Ficha y plan #14)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Crítica · Versión sobria (Ficha y plan #14). ## Evaluación por rúbrica\n- **Coherencia con la idea fuerza y el objetivo:** 8/10\n- **Impacto emocional y gancho:** 4/10\n- **Claridad para quien llega por primera vez:** 8/10\n- **Fidelidad a la Matriz y a la marca:** 6/10\n- **Honestidad («en desarrollo», cifras con fuente):** 6/10\n- **Viabilidad con Blender local y las herramientas de MetaGenesis:** 3/10\n- **Nivel profesional:** 7/10\n- **Coherencia con la identidad y el sistema de diseño de StarSeed:** 6/10\n- **Atractivo para los públicos:** 5/10\n\n## Fallos concretos\n1. **Desconexión total con el pipeline audiovisual real:** en el apartado 7 s Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "NEU1125A-d1b",
+   "SIN1114Ac-d1-d1",
+   "CAN1130A-d2-d2b",
+   "CAN1130A-d2-d2",
+   "IMG-agentes-critico-direccion-critica-versio",
+   "A4D842525",
+   "REAPLICAR-20261202-031603",
+   "DIR1201Ab-d2"
+  ]
+ }
+}
