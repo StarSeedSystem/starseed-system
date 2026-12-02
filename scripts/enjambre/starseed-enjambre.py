@@ -3888,13 +3888,19 @@ def _peticion_antigravity(modelo, prompt, max_tokens, modo_json, timeout):
         import antigravity_flota as _agy_flota
         if _agy_flota.en_reserva(modelo_agy):
             raise RuntimeError(f"Antigravity modelo {modelo_agy} en reserva (cuota)")
-    except Exception:
+    except ImportError:
         pass  # Si no se puede importar, seguimos
+    except RuntimeError:
+        raise
+    except Exception:
+        pass
     
     # Verificar cupo via escritor_agy (pausado por cuota)
     try:
         if _escritor_agy.modelo_pausado(modelo_agy):
             raise RuntimeError(f"Antigravity modelo {modelo_agy} pausado por cuota")
+    except RuntimeError:
+        raise
     except Exception:
         pass
     
