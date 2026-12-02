@@ -353,4 +353,59 @@ describe("neuronasAtrasadas", () => {
     expect(atrasos.map((a) => a.neuronaId)).toEqual(["n1", "n3", "n2"]);
     expect(atrasos.map((a) => a.nombre)).toEqual(["Alpha", "Alpha", "Beta"]);
   });
+
+  it("versión igual a la última no es atraso", () => {
+    const neuronas: EstadoNeuronaActualizacion[] = [
+      {
+        neuronaId: "eq1",
+        nombre: "Exacta",
+        online: true,
+        versiones: { datos: "2026.01.01" }
+      }
+    ];
+    const ultima: VersionesPorCapa = { datos: "2026.01.01" };
+    const atrasos = neuronasAtrasadas(neuronas, ultima);
+    expect(atrasos.some((a) => a.capa === "datos")).toBe(false);
+  });
+
+  it("solo una capa atrasada entre varias presentes", () => {
+    const neuronas: EstadoNeuronaActualizacion[] = [
+      {
+        neuronaId: "parcial1",
+        nombre: "Parcial",
+        online: true,
+        versiones: {
+          datos: "2026.01.01",
+          interfaz: "2025.12.01",
+          sw: "2026.01.01",
+          servicios: "2026.01.01",
+          modelos: "2026.01.01",
+          nativa: "2026.01.01"
+        }
+      }
+    ];
+    const atrasos = neuronasAtrasadas(neuronas, ULTIMA_SEIS);
+    expect(atrasos).toHaveLength(1);
+    expect(atrasos[0].capa).toBe("interfaz");
+    expect(atrasos[0].motivo).toBe("sin-motivo");
+  });
+
+  it("texto de atraso con pospuestaPor espera-wifi dice «esperando Wi-Fi»", () => {
+    const neuronas: EstadoNeuronaActualizacion[] = [
+      {
+        neuronaId: "txt1",
+        nombre: "Pixel",
+        online: true,
+        versiones: { interfaz: "2025.12.01" },
+        pospuestaPor: "espera-wifi"
+      }
+    ];
+    const ultima: VersionesPorCapa = { interfaz: "2026.01.01" };
+    const atrasos = neuronasAtrasadas(neuronas, ultima);
+    const atraso = atrasos.find((a) => a.capa === "interfaz");
+    expect(atraso).toBeDefined();
+    expect(atraso!.texto).toContain("Pixel");
+    expect(atraso!.texto).toContain("interfaz");
+    expect(atraso!.texto).toContain("esperando Wi-Fi");
+  });
 });
