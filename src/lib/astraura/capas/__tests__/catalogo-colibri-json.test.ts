@@ -26,7 +26,14 @@ describe("catálogo JSON con las 9 capas de Colibri", () => {
     // 22 y no 24: las 2 entradas «oído» de antes ya quedaban fuera del esquema.
     // (2026-10-29, PUB1029D) 23: LNN1028H añadió a propósito `ollama-qwen3-embedding-0.6b` (LEANN).
     // (2026-10-30, CPZ1025J) 26: entraron al banco Ternary Bonsai 2 de 2B, 4B y 9B.
-    expect(catalogo.capas).toHaveLength(26);
+    // (2026-12-02, SUP1202A) 28: BON1201A pasó `ternary-bonsai2-27b` a «sustituida» y añadió dos
+    // Ternary Bonsai 2.5 27B «sugerido»; con estados que el esquema no conocía, se perdían en silencio.
+    // El catálogo crece solo: se exige la base y que fuera del esquema sigan quedando solo 2 (las «oído»).
+    expect(catalogo.capas.length).toBeGreaterThanOrEqual(28);
+    expect(catalogoCrudo.capas.length - catalogo.capas.length).toBe(2);
+    expect(catalogo.capas.map((e) => e.id)).toEqual(
+      expect.arrayContaining(["ternary-bonsai2-27b", "ternary-bonsai2.5-27b", "ternary-bonsai2.5-27b-mlx"]),
+    );
   });
 
   it("ninguna capa de Colibri es usable todavía", () => {

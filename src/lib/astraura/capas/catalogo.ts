@@ -26,8 +26,17 @@ export type RuntimeCapa =
   | "ollama"
   | "mlx";
 
-/** «por-verificar»: entra al catálogo sin SHA medido y no se usa hasta que el instalador lo anote. */
-export type EstadoCapa = "recomendado" | "respaldo" | "en-banco" | "retirado" | "por-verificar";
+/** «por-verificar»: entra al catálogo sin SHA medido y no se usa hasta que el instalador lo anote.
+ * «sugerido»: propuesta que no se descarga sin la aprobación de Maggasukha; «sustituida»: dejó paso
+ * a la de `sustituida_por` (BON1201A). Ninguna de las dos es usable (ver `usable`). */
+export type EstadoCapa =
+  | "recomendado"
+  | "respaldo"
+  | "en-banco"
+  | "retirado"
+  | "por-verificar"
+  | "sugerido"
+  | "sustituida";
 
 export interface ProfundidadNeedle {
   capas: number;
@@ -91,6 +100,8 @@ const ESTADOS: readonly EstadoCapa[] = [
   "en-banco",
   "retirado",
   "por-verificar",
+  "sugerido",
+  "sustituida",
 ];
 
 // Preferencia de §3 por capa: ids de mejor a más ligero.
