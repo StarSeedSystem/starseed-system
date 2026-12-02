@@ -780,7 +780,30 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     proyecto = os.environ.get("STARSEED_CLOUDROOM_PROYECTO", "")
     if not proyecto:
         lista, _err = _json_cli(run, [cli, "project", "list", "--json"])
-        proyecto = proyecto_del_repo(lista, traer_nube.RAIZ)
+        # Buscar proyecto de nube (con fuente GitHub/cloud, no local)
+        proyecto = None
+        if isinstance(lista, dict) and lista.get("projects"):
+            for p in lista["projects"]:
+                if not isinstance(p, dict):
+                    continue
+                # Proyecto de nube: tiene campo cloud o github en sources
+                es_nube = False
+                for fuente in p.get("sources") or []:
+                    if isinstance(fuente, dict):
+                        if fuente.get("type") == "github" or fuente.get("cloud") is True:
+                            es_nube = True
+                            break
+                        # También si la path apunta a github.com o no es ruta local absoluta
+                        path = fuente.get("path") or ""
+                        if "github.com" in path or (not os.path.isabs(path) and not path.startswith("/")):
+                            es_nube = True
+                            break
+                if es_nube and p.get("id"):
+                    proyecto = str(p["id"])
+                    break
+        if not proyecto:
+            res["motivo"] = "falta un proyecto de nube: créalo en Cloudroom desde el repo StarSeedSystem/starseed-system"
+            return res
     rechazados = set()  # (harness, modelo) que la nube rechazó en esta pasada: no se prueban más
     for t, intentos in zip(elegidas, ordenes):
         tid = str(t["id"])
