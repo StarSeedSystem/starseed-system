@@ -1,0 +1,183 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "TPR1201B",
+   "ola": "TPR1201",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "titulo": "Taller de producción: capturas reales de StarSeed OS con Playwright (06 · capturas_os)",
+   "archivos": [
+    "scripts/puente/taller_produccion.py",
+    "scripts/puente/capturas_os.js",
+    "scripts/puente/test_capturas_os.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…de lo que se va a usar para la producción oficial…»",
+   "prompt": "Lee architecture/taller-produccion-1201.md TPR1201B. Graba con Playwright (Chromium ya instalado) las pantallas y acciones de capturas_os del manifiesto de 06 en https://starseed-os.vercel.app, vídeo 1920×1080 y PNG, sin datos privados; entrega como el taller. Pruebas sin red."
+  },
+  {
+   "ola": "direccion-1201",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "medio": null,
+   "t_reasignada": 1796112685.0850828,
+   "t": "2026-12-01 05:25:02",
+   "segundos": 458,
+   "modelos_fallidos": [
+    "agy/gemini-4-neon-medium"
+   ],
+   "rama": "ola/CAN1201D",
+   "sha": null,
+   "sustituida_por": "CAN1201Db",
+   "modelo_siguiente": null,
+   "intentos_auto": 0,
+   "reintentos_medio": 1,
+   "corregido": "2026-11-30 22:12:52",
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "CAN1201Dc-d1",
+   "titulo": "Canal de diseño (Audiovisual y diseño · @StarSeed_Design_bot): que se vean sus mensajes y se pueda escribir en él desde todos los medios (parte 1 de 2)",
+   "archivos": [
+    "src/components/chats-genesis/hilo-puente.tsx",
+    "src/lib/chats-genesis/puerta-chats.ts",
+    "scripts/puente/genesis_chats_logica.py"
+   ],
+   "depende": [],
+   "prompt": "CAN1201D · PETICIÓN DE MAGGASUKHA (30-11, 19:20, con captura): «arregla el canal de diseño en todos sus medios». EVIDENCIA: en la app (Astraura IA y Orquestación › Genesis › «Síntesis de producción StarSeed», canal «Audiovisual y diseño · @StarSeed_Design_bot») se ve «Sin mensajes en la copia de «Síntesis de producción StarSeed» (último latido: 19:20)» y la caja de escribir está bloqueada con «Escribir a Peticiones llega cuando el A1 tenga la versión nueva. Mientras tanto, aquí se lee y en Telegram sigue funcionando.» (TEXTO_A1_SIN_ESCRITURA, hilo-puente.tsx:83). Pero la fuente SÍ tiene mensajes: starseed_memory_root/mando/director/audiovisual.jsonl tiene 28, el último a las 17:22 del 30-11 («Canal de diseño ordenado: 12 casos con número en el tablero…»), y el espejo de la Mac los sube (/tmp/starseed-genesis-chats.log: «espejo: canal audiovisual · N registro(s) a direccion»; genesis_chats_logica.py:556 los mete en la fuente compartida `direccion` con canalEspecializado=audiovisual). La vista (hilo-puente.tsx:202–216) pide el feed `direccion` y filtra en el cliente por canalEspecializado === 'audiovisual': si el canal principal llena la ventana del feed, los del canal de diseño quedan fuera y se ve vacío. Confírmalo antes de arreglar. TAREA, en la causa y para TODOS los medios (app de la Mac, Android, Linux, web y Telegram): 1) Ver: los mensajes del canal de diseño se piden por su propia fuente o filtrados en el servidor (no filtrando una ventana compartida); la conversación completa aparece en orden, con autor y hora, igual en todos los medios. 2) Escribir: la caja se habilita ya, sin esperar al A1: lo escrito sale por el mismo camino que usa la dirección (`sincronizador_direccion.py publicar-canal --canal audiovisual`, que publica en la sesión de Hermes del canal, en `director/audiovisual.jsonl` y en Telegram por `@StarSeed_Design_bot` con sendMessage) y vuelve a la vista; si algo falla, dilo en palabras llanas en la caja, nunca en silencio. Cuando el A1 tenga la versión nueva, puede usar su vía propia sin cambiar lo que ve la persona. 3) Nombre: un solo nombre visible en todos los medios, el del registro ~/.starseed/canales-direccion.json (corre `sincronizador_direccion.py nombres` y arregla lo que marque). 4) Pruebas: vitest de la vista con un feed donde el principal llena la ventana y el de diseño sigue apareciendo; prueba de escribir (envío simulado, nunca un Telegram real en una prueba); pytest del espejo. PROHIBIDO en pruebas: tocar Telegram, GitHub o cualquier red real o credencial. En Zapier › Telegram nunca usar «New Message» ni la lista de chats de @StarSeed_Design_bot. Captura final de la vista con mensajes en escritorio y a 390 px.\n\n## REPARACIÓN\nCorrige todos los errores de TypeScript de los archivos declarados:\n{\"t\": \"2026-11-30 22:01:45\", \"tarea\": \"CAN1201D\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-01 05:25:02\", \"tarea\": \"CAN1201D\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n$ npx tsc --noEmit --skipLibCheck\n 7: 0x105299190 v8::internal::Handle<v8::internal::FixedArray> v8::internal::TaggedArrayBase<v8::internal::FixedArray, v8::internal::TaggedArrayShape, v8::internal::HeapObject>::Allocate<v8::internal::Isolate>(v8::internal::Isolate*, int, std::__1::optional<v8::internal::CombinationAssertScope<v8::internal::PerThreadAssertScopeDebugOnly<(v8::internal::PerThreadAssertType)0, false>, v8::internal::PerThreadAssertScopeDebugOnly<(v8::internal::PerThreadAssertType)1, false>>>*, v8::internal::AllocationType) [/opt/homebrew/Cellar/node@22/22.23.3/lib/libnode.127.dylib]\n$ npx tsc --noEmit --skipLibCheck\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 2 (la dirección dividió CAN1201Dc: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/chats-genesis/hilo-puente.tsx, src/lib/chats-genesis/puerta-chats.ts, scripts/puente/genesis_chats_logica.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CAN1201Dc",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "ola": "capacidad-potente-1126",
+   "prioridad": 92,
+   "rol": "diseno",
+   "id": "CAP1126D-d1",
+   "titulo": "Mando: aprobar o rechazar cada sugerencia de agente potente desde «Buscar más capacidad» (parte 1 de 2)",
+   "archivos": [
+    "src/components/mando/sugerencias-potentes.tsx",
+    "src/app/api/mando/sugerencias-potentes/route.ts",
+    "src/components/mando/medidor-abrible.tsx"
+   ],
+   "depende": [],
+   "prompt": "En el panel de «Buscar más capacidad» (medidor-abrible.tsx) aparece «Agentes potentes sugeridos»: una tarjeta por sugerencia de ~/.starseed/capacidad-sugerencias.json con la tarea, el agente y modelo, el modo (plan o escribir), el motivo, el coste estimado y el cupo que queda (Antigravity, Claude semana/sesión, créditos de cada proveedor), y botones «Aprobar», «Rechazar» y «Aprobar las de este tipo durante… (1 h, 8 h, 24 h)». Lo aprobado va a ~/.starseed/capacidad-aprobadas.json (lo leen CAP1126B/C) y se ve su resultado (en curso, integrada, falló, plan dejado). Lo de pago por token pide confirmación con el coste estimado. Identidad Trinity Liquid Crystal, pantallas chicas. Prueba de montaje y de la ruta.\n\n## PARTE 1 DE 2 (la dirección dividió CAP1126D: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/components/mando/sugerencias-potentes.tsx, src/app/api/mando/sugerencias-potentes/route.ts, src/components/mando/medidor-abrible.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CAP1126D",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "CAP1126A"
+   ]
+  },
+  {
+   "ola": "terminal-neuronas-1125",
+   "prioridad": 90,
+   "capacidad": "alta",
+   "revisor": {
+    "origen": "TRM1125B-d2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "id": "TRM1125B-d2-d2",
+   "titulo": "Terminal entre neuronas: ejecución nativa con salida en vivo (comando terminal_ejecutar) (parte 2 de 3) (parte 2 de 3)",
+   "archivos": [
+    "native/src-tauri/capabilities/default.json"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee architecture/terminal-entre-neuronas.md y architecture/control-remoto-entre-neuronas.md (sus reglas siguen en pie: permiso apagado por defecto y encendido en el propio aparato, aviso visible, «Terminar» y «Quitar permiso», órdenes selladas con anti-repetición y topes, nada entra con el aparato bloqueado, las contraseñas nunca viajan). Toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm ni crates nuevos; comandos nativos nuevos en COMANDOS_APP, capability e inventario. Ejecuta en el aparato controlado lo que permite el nivel concedido, con salida en vivo por tuberías (sin PTY si no hay crate), tope de tiempo y de salida, cancelación con «Terminar», y registro. La lógica de decisión (¿se permite esta orden con este permiso?) en terminal_remota_logica.rs con pruebas. Nivel administrador: solo a través del ayudante con privilegios (TRM1125C), nunca sudo con contraseña.\n\n## PARTE 2 DE 3 (la dirección dividió TRM1125B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: native/src-tauri/build.rs, native/src-tauri/capabilities/default.json, architecture/permisos-y-control-del-dispositivo.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 2 DE 3 (la dirección dividió TRM1125B-d2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: native/src-tauri/capabilities/default.json. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor_quitadas": [
+    "TRM1125B-d2-d1"
+   ]
+  },
+  {
+   "ola": "direccion-1201m",
+   "prioridad": 90,
+   "capacidad": "media",
+   "dependencias_ya_en_main": [
+    "BON1201A"
+   ],
+   "segundos": 8,
+   "t": "2026-12-01 10:35:17",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "BON1201B-d1b-d1",
+   "titulo": "Astraura: Bonsai como modelo local principal, elegido por aparato según su memoria (parte 1 de 2) (parte 1 de 3)",
+   "archivos": [
+    "src/lib/astraura/capas/planificador.ts"
+   ],
+   "depende": [],
+   "prompt": "REPARTO DECIDIDO 01-12 (Maggasukha: si el 27B no cabe, queda como sugerencia automática autoactualizada para las neuronas que lo soporten; las demás usan la Bonsai más nueva que les quepa): servidor con ≥10 GB libres → Ternary Bonsai 2.5 27B (Q2_0 7,67 GB CPU / PTQ1_0 5,99 GB Metal-CUDA), solo SUGERIDO; A1 (12 GB, ARM) → Ternary Bonsai 2 9B Q2_0 2,56 GB como servidor de la malla; Mac (8 GB, Apple Silicon, memoria al límite) → Ternary Bonsai 2 4B (mlx-2bit 1,95 GB o gguf Q2_0 1,21 GB), cargado solo al usarlo; Maggabox (3 GB) y teléfono/tableta → Ternary Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Ternary Bonsai 1.7B ONNX. Q2_0 corre en llama.cpp normal; PTQ1_0/PQ2_0 necesitan el fork de PrismML. Las Bonsai 2 de prism-ml se actualizaron el 2026-11-04: el detector debe marcarlas como actualizadas. Haz de Bonsai el modelo local principal de Astraura con Laya, BitNet y Needle como opciones. En el catálogo añade Ternary Bonsai 2.5 27B (Q2_0 7,67 GB para CPU, PTQ1_0 5,99 GB para Metal/CUDA, mmproj de visión). En el planificador: por aparato y RAM libre, servidor (≥10 GB) → 2.5 27B; computadora (4–10 GB) → Bonsai 2 9B/4B local y 27B a distancia por la malla; teléfono → Bonsai 2 2B/1.7B local y 27B a distancia; web → 1.7B ONNX. Devuelve también si debe instalarse por defecto en versiones instalables (con consentimiento y tamaño) y por qué. El enrutador usa el 27B para código, planes y automejora; los pequeños para respuestas rápidas. Pruebas puras en el test declarado. Contexto: starseed_memory_root/planes/plan-bonsai-astraura-1201.md. REGLAS: las pruebas automáticas NUNCA tocan red, Hugging Face, SSH, la A1, GitHub, Telegram ni credenciales (simula). No descargues pesos ni compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió BON1201B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/astraura/capas/planificador.ts, src/lib/astraura/capas/catalogo.ts, src/lib/astraura/modelos/tipos.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/astraura/capas/planificador.ts, src/lib/astraura/capas/catalogo.ts, src/lib/astraura/modelos/tipos.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 3 (la dirección dividió BON1201B-d1b: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/astraura/capas/planificador.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BON1201B-d1b",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "ola": "direccion-1201m",
+   "prioridad": 90,
+   "capacidad": "media",
+   "dependencias_ya_en_main": [
+    "BON1201A"
+   ],
+   "segundos": 13,
+   "t": "2026-12-01 12:00:10",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "claude/sonnet",
+    "claude/opus",
+    "nvidia/minimaxai/minimax-m3.1-flash",
+    "opencode/big-pickle",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+   ],
+   "intentos_auto": 10,
+   "titulo": "Astraura: Bonsai como modelo local principal, elegido por aparato según su memoria (parte 1 de 2) (parte 1 de 3)",
+   "archivos": [
+    "src/lib/astraura/capas/planificador.ts"
+   ],
+   "depende": [],
+   "id": "BON1201B-d1b-d1b",
+   "prompt": "REPARTO DECIDIDO 01-12 (Maggasukha: si el 27B no cabe, queda como sugerencia automática autoactualizada para las neuronas que lo soporten; las demás usan la Bonsai más nueva que les quepa): servidor con ≥10 GB libres → Ternary Bonsai 2.5 27B (Q2_0 7,67 GB CPU / PTQ1_0 5,99 GB Metal-CUDA), solo SUGERIDO; A1 (12 GB, ARM) → Ternary Bonsai 2 9B Q2_0 2,56 GB como servidor de la malla; Mac (8 GB, Apple Silicon, memoria al límite) → Ternary Bonsai 2 4B (mlx-2bit 1,95 GB o gguf Q2_0 1,21 GB), cargado solo al usarlo; Maggabox (3 GB) y teléfono/tableta → Ternary Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Ternary Bonsai 1.7B ONNX. Q2_0 corre en llama.cpp normal; PTQ1_0/PQ2_0 necesitan el fork de PrismML. Las Bonsai 2 de prism-ml se actualizaron el 2026-11-04: el detector debe marcarlas como actualizadas. Haz de Bonsai el modelo local principal de Astraura con Laya, BitNet y Needle como opciones. En el catálogo añade Ternary Bonsai 2.5 27B (Q2_0 7,67 GB para CPU, PTQ1_0 5,99 GB para Metal/CUDA, mmproj de visión). En el planificador: por aparato y RAM libre, servidor (≥10 GB) → 2.5 27B; computadora (4–10 GB) → Bonsai 2 9B/4B local y 27B a distancia por la malla; teléfono → Bonsai 2 2B/1.7B local y 27B a distancia; web → 1.7B ONNX. Devuelve también si debe instalarse por defecto en versiones instalables (con consentimiento y tamaño) y por qué. El enrutador usa el 27B para código, planes y automejora; los pequeños para respuestas rápidas. Pruebas puras en el test declarado. Contexto: starseed_memory_root/planes/plan-bonsai-astraura-1201.md. REGLAS: las pruebas automáticas NUNCA tocan red, Hugging Face, SSH, la A1, GitHub, Telegram ni credenciales (simula). No descargues pesos ni compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió BON1201B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/astraura/capas/planificador.ts, src/lib/astraura/capas/catalogo.ts, src/lib/astraura/modelos/tipos.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/astraura/capas/planificador.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "terminal-neuronas-1125",
+   "prioridad": 90,
+   "capacidad": "alta",
+   "id": "TRM1125B-d3",
+   "titulo": "Terminal entre neuronas: ejecución nativa con salida en vivo (comando terminal_ejecutar) (parte 3 de 3)",
+   "archivos": [
+    "src/lib/nativa/terminal-cliente.ts",
+    "src/lib/nativa/__tests__/terminal-cliente.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee architecture/terminal-entre-neuronas.md y architecture/control-remoto-entre-neuronas.md (sus reglas siguen en pie: permiso apagado por defecto y encendido en el propio aparato, aviso visible, «Terminar» y «Quitar permiso», órdenes selladas con anti-repetición y topes, nada entra con el aparato bloqueado, las contraseñas nunca viajan). Toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm ni crates nuevos; comandos nativos nuevos en COMANDOS_APP, capability e inventario. Ejecuta en el aparato controlado lo que permite el nivel concedido, con salida en vivo por tuberías (sin PTY si no hay crate), tope de tiempo y de salida, cancelación con «Terminar», y registro. La lógica de decisión (¿se permite esta orden con este permiso?) en terminal_remota_logica.rs con pruebas. Nivel administrador: solo a través del ayudante con privilegios (TRM1125C), nunca sudo con contraseña.\n\n## PARTE 3 DE 3 (la dirección dividió TRM1125B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/nativa/terminal-cliente.ts, src/lib/nativa/__tests__/terminal-cliente.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "TRM1125B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "TRM1125B-d2-d3"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-011927.json": [
+   "BON1201B-d1b-d1b",
+   "CAN1201Dc-d1",
+   "CAP1126D-d1",
+   "TRM1125B-d3",
+   "TRM1125B-d2-d2",
+   "BON1201B-d1b-d1",
+   "TPR1201B"
+  ]
+ }
+}
