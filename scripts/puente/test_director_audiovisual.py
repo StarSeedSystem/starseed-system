@@ -316,3 +316,85 @@ class Atasco1201(unittest.TestCase):
         self.assertFalse(D.es_perdida("en_curso", True, 40 * 3600))
         self.assertTrue(D.es_perdida(None, False, 3600))
         self.assertFalse(D.es_perdida(None, False, 600))
+
+
+class Motores1201g(unittest.TestCase):
+    """DAV1201G: Antigravity (Gemini 4) y Codex (ChatGPT, con crédito) en la dirección, con enrutado por paso."""
+
+    def test_rutas_por_paso(self):
+        P = D.PLAN_PAZ1201
+        self.assertEqual(D.ruta_paso(P, 3, "05 Referencias", "INV"), ["agy:gemini-4-neon-high", "codex:gpt-5.6-sol", "enjambre"])
+        self.assertEqual(D.ruta_paso(P, 3, "00 Ficha y plan", "VAR")[0], "agy:gemini-4-hydrogen-high")
+        self.assertEqual(D.ruta_paso(P, 3, "Próximos pasos", "FIN")[0], "agy:gemini-4-hydrogen-high")
+        self.assertEqual(D.ruta_paso(P, 3, "02 Storyboard", "FIN2")[0], "agy:gemini-4-neon-high")
+
+    def test_la_critica_siempre_es_de_otra_familia(self):
+        P = D.PLAN_PAZ1201
+        self.assertEqual(D.ruta_paso(P, 3, "01 Guion", "CRI", autor="antigravity/gemini-4-neon-high"), ["codex:gpt-5.6-sol", "enjambre"])
+        self.assertEqual(D.ruta_paso(P, 3, "01 Guion", "CRI", autor="codex/gpt-5.6-terra"), ["agy:gemini-4-neon-high", "enjambre"])
+        self.assertEqual(D.ruta_paso(P, 3, "01 Guion", "CRI2", autor="nim/minimaxai/minimax-m3.1-flash")[0], "agy:gemini-4-neon-high")
+
+    def test_aprende_de_las_notas(self):
+        notas = {"antigravity/gemini-4-neon-high": {"suma": 180.0, "n": 3}, "nim/minimaxai/minimax-m3.1-flash": {"suma": 1206.4, "n": 16}}
+        self.assertEqual(D.ruta_paso(D.PLAN_PAZ1201, 3, "01 Guion", "VAR", notas=notas)[0], "enjambre")
+        self.assertEqual(D.ruta_paso(D.PLAN_PAZ1201, 3, "01 Guion", "INV", notas=notas)[0], "agy:gemini-4-neon-high")
+        buenas = {"antigravity/gemini-4-neon-high": {"suma": 240.0, "n": 3}, "nim/minimaxai/minimax-m3.1-flash": {"suma": 1206.4, "n": 16}}
+        self.assertEqual(D.ruta_paso(D.PLAN_PAZ1201, 3, "01 Guion", "VAR", notas=buenas)[0], "agy:gemini-4-neon-high")
+
+    def test_motor_libre_respeta_cupo_y_huecos(self):
+        with mock.patch.object(D, "codex_listo", return_value=False), mock.patch.object(D, "agy_listo", return_value=True):
+            self.assertFalse(D.motor_libre("codex:gpt-5.6-sol", {}))
+            self.assertTrue(D.motor_libre("agy:gemini-4-neon-high", {"agy": D.AGY_MAX - 1}))
+            self.assertFalse(D.motor_libre("agy:gemini-4-neon-high", {"agy": D.AGY_MAX}))
+            self.assertTrue(D.motor_libre("enjambre", {}))
+        with mock.patch.object(D, "codex_listo", return_value=True):
+            self.assertTrue(D.motor_libre("codex:gpt-5.6-sol", {}))
+            self.assertFalse(D.motor_libre("codex:gpt-5.6-sol", {"codex": D.CODEX_MAX}))
+
+    def test_propuestas_de_texto(self):
+        self.assertEqual(D.propuestas_de_texto('```json\n{"propuestas":[{"titulo":"a","cuerpo":"b"}]}\n```')[0]["cuerpo"], "b")
+        self.assertEqual(len(D.propuestas_de_texto('Aquí va: [{"titulo":"x","cuerpo":"y"},{"titulo":"z","cuerpo":""}] fin')), 1)
+        self.assertEqual(D.propuestas_de_texto("sin json"), [])
+
+    def _trabajo(self, tmp, motor, modelo):
+        ruta = os.path.join(tmp, "t.json")
+        D.escribir(ruta, {"tid": "PAZ1201-03-01-VAR", "motor": motor, "modelo": modelo, "estado": "en_curso", "t": 0,
+                          "salida": "starseed_memory_root/imaginacion/agentes/paz1201-03-01-var.json", "agente": "guionista",
+                          "prompt": "P"})
+        return ruta
+
+    def test_trabajador_antigravity_escribe_la_salida_del_paso(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = self._trabajo(tmp, "agy", "gemini-4-neon-high")
+            r = mock.Mock(returncode=0, stdout=json.dumps({"response": '{"propuestas":[{"titulo":"V","cuerpo":"texto"}]}'}))
+            with mock.patch.object(D, "REPO", tmp), mock.patch.object(D, "log"), \
+                    mock.patch.dict("sys.modules", {"escritor_agy": None, "antigravity_flota": None}), \
+                    mock.patch.object(D.subprocess, "run", return_value=r) as run:
+                self.assertEqual(D.trabajo_agy(ruta), 0)
+            cmd = run.call_args[0][0]
+            self.assertIn("--sandbox", cmd)
+            self.assertEqual(cmd[cmd.index("--mode") + 1], "plan")
+            doc = D.leer(os.path.join(tmp, "starseed_memory_root/imaginacion/agentes/paz1201-03-01-var.json"), {})
+            self.assertEqual(doc["modelo"], "antigravity/gemini-4-neon-high")
+            self.assertEqual(D.leer(ruta, {})["estado"], "informe")
+            self.assertNotIn("prompt", D.leer(ruta, {}))
+
+    def test_trabajador_codex_sin_cuota_anota_y_devuelve_el_paso(self):
+        cc = mock.Mock()
+        cc.modelo_vigente.return_value = "gpt-5.6-terra"
+        cc.agotado_en.return_value = True
+        cc.horas_de_cuota.return_value = 5.0
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = self._trabajo(tmp, "codex", "gpt-5.6-sol")
+            r = mock.Mock(returncode=1, stdout="", stderr="You've hit your usage limit. Try again at Dec 22nd, 2026 8:12 PM")
+            with mock.patch.object(D, "REPO", tmp), mock.patch.object(D, "log"), \
+                    mock.patch.dict("sys.modules", {"cupo_codex": cc}), mock.patch.object(D.subprocess, "run", return_value=r) as run:
+                self.assertEqual(D.trabajo_agy(ruta), 1)
+            self.assertIn("read-only", run.call_args[0][0])
+            cc.anotar.assert_called_once()
+            self.assertEqual(D.leer(ruta, {})["estado"], "fallo")
+            self.assertFalse(os.path.exists(os.path.join(tmp, "starseed_memory_root")))
+
+    def test_estado_de_un_trabajo_muerto_es_fallo(self):
+        self.assertEqual(D.agy_estado({"estado": "en_curso", "pid": 999999, "t": 0}), "fallo")
+        self.assertEqual(D.agy_estado({"estado": "informe"}), "informe")

@@ -807,6 +807,308 @@ def tarea(plan, n, nombre, etapa, paso, nb_txt, tid, ctx=None):
             "creada": time.strftime("%Y-%m-%dT%H:%M:%S")}
 
 
+# ─────────────────── DAV1201G · Antigravity (Gemini 4) en la dirección, con enrutado por paso ───────────────────
+# Maggasukha (01-12 18:46): «asegura que el proveedor Antigravity y los modelos de Gemini de Google estén siendo utilizados
+# en la dirección y producción principal del canal de diseño en todos los medios, con su selección de modelos y
+# autoenrutamiento inteligente adecuado para cada caso, junto con los demás proveedores». Hasta hoy los talleres solo iban
+# a la flota HTTP del enjambre: Gemini por API daba solo «flash-lite» (fuera de la flota capaz) y Antigravity solo
+# escribía código. El director (que launchd relanza cada 5 min, así que el cambio vale ya) llama a `agy` en modo texto
+# para los pasos que le tocan; el resto, o si Antigravity no está, sin cuota o con sus huecos llenos, sigue al enjambre.
+AGY_BIN = os.path.expanduser("~/.local/bin/agy")
+AGY_DIR = os.path.join(CASA, "agy")
+AGY_MAX = 3                      # llamadas de Antigravity a la vez desde el director
+AGY_TIMEOUT_S = 900
+AGY_INVESTIGA = "gemini-4-neon-high"      # investigación y síntesis larga
+AGY_CREA = "gemini-4-neon-high"           # versiones y versión final de etapas visuales y de identidad
+AGY_PLANIFICA = "gemini-4-hydrogen-high"  # fichas, planes y próximos pasos (papel «director_presidente» de la flota agy)
+AGY_CRITICA = "gemini-4-neon-high"        # crítica cuando escribió otra familia
+#: Codex (suscripción de ChatGPT de Maggasukha): solo con crédito (cupo_codex.puede_escribir) y uno a la vez, porque la
+#: misma cuota escribe código en el enjambre. El 01-12 está agotada hasta el 22-12 20:12: entra sola al volver.
+CODEX_MAX = 1
+CODEX_PEDIDO = "gpt-5.6-sol"
+CODEX_BIN = os.path.expanduser("~/.local/bin/codex")
+#: Margen (0–100) con el que la crítica cruzada puede mandar a la flota por delante de Gemini en un paso creativo.
+AGY_MARGEN_NOTAS = 8
+CIERRE_JSON = ("FORMATO DE LA RESPUESTA: SOLO JSON, sin texto alrededor ni bloques de código: "
+               '{"propuestas": [{"titulo": "≤ 200 caracteres", "cuerpo": "Markdown ≤ 8000 caracteres"}, …]}. '
+               "Referencias solo https. No edites archivos ni ejecutes herramientas: solo responde.")
+
+
+def es_gemini(modelo):
+    m = str(modelo or "").lower()
+    return "gemini" in m or m.startswith(("antigravity/", "agy/"))
+
+
+def es_codex(modelo):
+    m = str(modelo or "").lower()
+    return m.startswith("codex/") or "gpt-5" in m
+
+
+def autor_de(plan, n, etapa, paso):
+    """El modelo que escribió lo que critica este paso (CRI ← VAR, CRI2 ← FIN), o ""."""
+    autor = {"CRI": "VAR", "CRI2": "FIN"}.get(paso)
+    r = resultado(plan["id"], n, etapa, autor) if autor else None
+    return str((r or {}).get("modelo") or "")
+
+
+def medias_por_familia(notas):
+    """(media de Gemini 4, mejor media del resto con ≥ 3 notas) de `st["notas_modelos"]` ({modelo: {suma, n}}). PURA."""
+    gem, otros = [], []
+    for modelo, m in (notas or {}).items():
+        if not isinstance(m, dict) or not m.get("n"):
+            continue
+        media = float(m.get("suma") or 0) / m["n"]
+        (gem if es_gemini(modelo) else otros).append((media, m["n"]))
+    g = round(sum(x * k for x, k in gem) / sum(k for _, k in gem), 1) if gem else None
+    o = max((x for x, k in otros if k >= 3), default=None)
+    return g, o
+
+
+def ruta_paso(plan, n, etapa, paso, autor="", notas=None):
+    """Motores por orden para un paso: «agy:<modelo>» (Antigravity) o «enjambre» (flota capaz por notas de diseño). PURA.
+    · INV → Gemini 4 Neon (investigación y síntesis de contexto largo).
+    · 00, Próximos pasos y pedidos → Gemini 4 Hydrogen (planificación y decisiones largas).
+    · VAR, FIN y FIN2 → Gemini 4 Neon; si la crítica cruzada puntúa a Gemini más de AGY_MARGEN_NOTAS por debajo del mejor
+      de la flota, la flota va primero (el canal aprende quién crea mejor).
+    · CRI y CRI2 → siempre otra familia que la autora (Gemini, Codex/GPT o la flota se critican entre sí).
+    · Codex (ChatGPT) es el segundo motor de cada paso, solo si tiene crédito; si no, la flota."""
+    e2 = clave_etapa(etapa)
+    cx = "codex:" + CODEX_PEDIDO
+    if paso in ("CRI", "CRI2"):
+        if es_gemini(autor):
+            return [cx, "enjambre"]
+        if es_codex(autor):
+            return ["agy:" + AGY_CRITICA, "enjambre"]
+        return ["agy:" + AGY_CRITICA, cx, "enjambre"]
+    if paso == "INV":
+        return ["agy:" + AGY_INVESTIGA, cx, "enjambre"]
+    modelo = AGY_PLANIFICA if e2 in ("00", "ps", "pe") else AGY_CREA
+    orden = ["agy:" + modelo, cx, "enjambre"]
+    g, o = medias_por_familia(notas)
+    if g is not None and o is not None and g + AGY_MARGEN_NOTAS < o:
+        orden = ["enjambre", "agy:" + modelo, cx]
+    return orden
+
+
+def codex_listo():
+    """¿Codex tiene crédito ahora? (binario, sesión de ChatGPT y cupo_codex sin agotar)."""
+    if not os.path.exists(CODEX_BIN) or os.environ.get("STARSEED_CODEX_ESCRITOR", "1").lower() in ("0", "no", "false"):
+        return False
+    try:
+        import cupo_codex as CC
+        if not CC.puede_escribir():
+            return False
+        with open(os.path.expanduser("~/.codex/auth.json"), encoding="utf-8") as f:
+            return json.load(f).get("auth_mode") == "chatgpt"
+    except Exception:
+        return False
+
+
+def motor_libre(motor, en_vuelo):
+    """¿Este motor puede tomar un paso ahora? `en_vuelo` = {"agy": n, "codex": n}."""
+    if motor == "enjambre":
+        return True
+    tipo, _, modelo = motor.partition(":")
+    if tipo == "agy":
+        return en_vuelo.get("agy", 0) < AGY_MAX and agy_listo(modelo)
+    if tipo == "codex":
+        return en_vuelo.get("codex", 0) < CODEX_MAX and codex_listo()
+    return False
+
+
+def agy_trabajos():
+    """{tid: trabajo} de los trabajos de Antigravity del director (archivos de AGY_DIR)."""
+    fuera = {}
+    try:
+        nombres = os.listdir(AGY_DIR)
+    except OSError:
+        return fuera
+    for nombre in nombres:
+        if nombre.endswith(".json"):
+            d = leer(os.path.join(AGY_DIR, nombre), None)
+            if isinstance(d, dict) and d.get("tid"):
+                fuera[d["tid"]] = d
+    return fuera
+
+
+def _pid_vivo(pid):
+    try:
+        os.kill(int(pid), 0)
+        return True
+    except (OSError, ValueError, TypeError):
+        return False
+
+
+def agy_estado(trabajo, ahora=None):
+    """en_curso | informe | fallo de un trabajo (un en_curso con el proceso muerto o pasado de tiempo es fallo). PURA salvo el pid."""
+    e = (trabajo or {}).get("estado")
+    if e != "en_curso":
+        return e or "fallo"
+    vivo = _pid_vivo(trabajo.get("pid"))
+    viejo = (ahora or time.time()) - float(trabajo.get("t") or 0) > AGY_TIMEOUT_S + 180
+    return "en_curso" if vivo and not viejo else "fallo"
+
+
+def agy_listo(modelo):
+    """¿Antigravity puede atender este modelo ahora? (binario, sin pausa por cuota)."""
+    if not os.path.exists(AGY_BIN):
+        return False
+    try:
+        import escritor_agy as EA
+        return not EA.modelo_pausado(modelo)
+    except Exception:
+        return True
+
+
+def lanzar_agy(t, modelo, motor="agy"):
+    """Deja el trabajo en AGY_DIR y lanza un trabajador en su propia sesión (launchd no lo mata al acabar la pasada)."""
+    os.makedirs(AGY_DIR, exist_ok=True)
+    ruta = os.path.join(AGY_DIR, re.sub(r"[^A-Za-z0-9_.-]", "_", t["id"]) + ".json")
+    trabajo = {"tid": t["id"], "motor": motor, "modelo": modelo, "estado": "en_curso", "t": time.time(), "salida": t["salida"],
+               "agente": t.get("agente"), "contexto": t.get("contexto"), "prompt": t["prompt"] + "\n\n" + CIERRE_JSON}
+    escribir(ruta, trabajo)
+    with open(os.path.join(AGY_DIR, "trabajos.log"), "a") as salida_log:
+        p = subprocess.Popen([sys.executable, os.path.abspath(__file__), "--agy-trabajo", ruta], cwd=REPO,
+                             stdout=salida_log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+    trabajo["pid"] = p.pid
+    escribir(ruta, trabajo)
+    return ruta
+
+
+def propuestas_de_texto(texto):
+    """Las propuestas de una respuesta de Antigravity (JSON, quizá entre ``` o con texto alrededor), o []. PURA."""
+    s = str(texto or "").strip()
+    s = re.sub(r"^```(?:json)?\s*|\s*```$", "", s)
+    for ini, fin in (("{", "}"), ("[", "]")):
+        i, j = s.find(ini), s.rfind(fin)
+        if i < 0 or j <= i:
+            continue
+        try:
+            d = json.loads(s[i:j + 1])
+        except ValueError:
+            continue
+        lista = d.get("propuestas") if isinstance(d, dict) else d
+        if isinstance(lista, list):
+            out = [{"titulo": str(p.get("titulo") or "")[:200], "cuerpo": str(p.get("cuerpo") or "")[:8000]}
+                   for p in lista if isinstance(p, dict) and str(p.get("cuerpo") or "").strip()]
+            if out:
+                return out
+    return []
+
+
+def trabajo_agy(ruta):
+    """El trabajador: llama a `agy` en modo texto (plan, sandbox, carpeta vacía), valida y escribe la salida del paso."""
+    import tempfile
+    trabajo = leer(ruta, {})
+    if trabajo.get("motor") == "codex":
+        return trabajo_codex(ruta, trabajo)
+    modelo, t0 = trabajo["modelo"], time.time()
+    cmd = [AGY_BIN, "-p", trabajo["prompt"], "--model", modelo, "--mode", "plan", "--sandbox",
+           "--output-format", "json", "--print-timeout", "%ds" % AGY_TIMEOUT_S]
+    error, propuestas, uso = None, [], (0, 0)
+    try:
+        import escritor_agy as EA
+    except Exception:
+        EA = None
+    with tempfile.TemporaryDirectory(prefix="agy-dav-") as vacia:
+        try:
+            r = subprocess.run(cmd, cwd=vacia, capture_output=True, text=True, timeout=AGY_TIMEOUT_S + 60, stdin=subprocess.DEVNULL)
+            if EA:
+                leido = EA.leer_salida_agy(r.stdout, r.returncode)
+                error, texto = leido["error"], leido["texto"]
+                uso = (leido.get("tokens_entrada") or 0, leido.get("tokens_salida") or 0)
+            else:
+                texto = json.loads(r.stdout or "{}").get("response") or ""
+                error = None if texto else "respuesta vacía"
+        except subprocess.TimeoutExpired:
+            error, texto = "tiempo agotado", ""
+        except Exception as e:  # noqa: BLE001
+            error, texto = "%s: %s" % (type(e).__name__, e), ""
+    if not error:
+        propuestas = propuestas_de_texto(texto)
+        if not propuestas:
+            error = "sin el JSON de propuestas"
+    if EA:
+        try:
+            if error and EA.es_error_cuota(error):
+                EA.pausar_modelo_por_cuota(modelo)
+            elif not error:
+                EA.registrar_uso(modelo, uso[0], uso[1])
+        except Exception:
+            pass
+    try:
+        import antigravity_flota as AF
+        AF.registrar_uso(modelo, time.time() - t0, error if (error and EA and EA.es_error_cuota(error)) else None)
+    except Exception:
+        pass
+    if not error:
+        doc = {"formato": "starseed-imaginacion-agentes", "version": 1, "fuente": "agentes", "agente": trabajo.get("agente"),
+               "tarea": trabajo["tid"], "contexto": trabajo.get("contexto") or "", "modo": "libre",
+               "generado": time.strftime("%Y-%m-%dT%H:%M:%S"), "modelo": "antigravity/" + modelo, "motor": "antigravity",
+               "tokens": {"entrada": uso[0], "salida": uso[1]}, "propuestas": propuestas}
+        destino = os.path.join(REPO, trabajo["salida"])
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        escribir(destino, doc)
+    trabajo.update({"estado": "fallo" if error else "informe", "error": error, "segundos": int(time.time() - t0),
+                    "propuestas": len(propuestas)})
+    trabajo.pop("prompt", None)
+    escribir(ruta, trabajo)
+    log("antigravity", trabajo["tid"], modelo, trabajo["estado"], error or "%d propuesta(s)" % len(propuestas),
+        "%ds" % trabajo["segundos"])
+    return 0 if not error else 1
+
+
+def trabajo_codex(ruta, trabajo):
+    """Codex (ChatGPT) en modo texto: `codex exec` de solo lectura en una carpeta vacía; si la cuota se agota, se anota en
+    cupo_codex hasta la hora que da la CLI y el paso vuelve a la flota."""
+    import tempfile
+    t0, error, propuestas = time.time(), None, []
+    try:
+        import cupo_codex as CC
+        modelo = CC.modelo_vigente(trabajo["modelo"]) or trabajo["modelo"]
+    except Exception:
+        CC, modelo = None, trabajo["modelo"]
+    with tempfile.TemporaryDirectory(prefix="codex-dav-") as vacia:
+        fin = os.path.join(vacia, ".respuesta.txt")
+        cmd = [CODEX_BIN, "exec", "-m", modelo, "-s", "read-only", "--skip-git-repo-check", "--ephemeral", "--color", "never",
+               "-C", vacia, "-o", fin, trabajo["prompt"]]
+        try:
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=AGY_TIMEOUT_S + 60, stdin=subprocess.DEVNULL)
+            salida = (r.stdout or "") + (r.stderr or "")
+            texto = open(fin, encoding="utf-8").read() if os.path.exists(fin) else ""
+            if CC and CC.agotado_en(salida):
+                try:
+                    CC.anotar("dirección audiovisual: cuota de ChatGPT agotada", horas=CC.horas_de_cuota(salida, time.time()))
+                except Exception:
+                    CC.anotar("dirección audiovisual: cuota de ChatGPT agotada")
+                error = "cuota de ChatGPT agotada"
+            elif r.returncode != 0 and not texto:
+                error = "codex salió con código %d" % r.returncode
+        except subprocess.TimeoutExpired:
+            error, texto = "tiempo agotado", ""
+        except Exception as e:  # noqa: BLE001
+            error, texto = "%s: %s" % (type(e).__name__, e), ""
+    if not error:
+        propuestas = propuestas_de_texto(texto)
+        if not propuestas:
+            error = "sin el JSON de propuestas"
+    if not error:
+        doc = {"formato": "starseed-imaginacion-agentes", "version": 1, "fuente": "agentes", "agente": trabajo.get("agente"),
+               "tarea": trabajo["tid"], "contexto": trabajo.get("contexto") or "", "modo": "libre",
+               "generado": time.strftime("%Y-%m-%dT%H:%M:%S"), "modelo": "codex/" + modelo, "motor": "codex",
+               "propuestas": propuestas}
+        destino = os.path.join(REPO, trabajo["salida"])
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        escribir(destino, doc)
+    trabajo.update({"estado": "fallo" if error else "informe", "error": error, "segundos": int(time.time() - t0),
+                    "propuestas": len(propuestas), "modelo": modelo})
+    trabajo.pop("prompt", None)
+    escribir(ruta, trabajo)
+    log("codex", trabajo["tid"], modelo, trabajo["estado"], error or "%d propuesta(s)" % len(propuestas),
+        "%ds" % trabajo["segundos"])
+    return 0 if not error else 1
+
+
 # ─────────────────────────────── medios: A1, Maggabox, enjambre ───────────────────────────────
 
 def _arg(texto):
@@ -1052,7 +1354,9 @@ def pasada():
     # 2. Pasos listos → enjambre
     prog = leer(os.path.join(OLAS, "progreso.json"), {})
     vivos_ids = ids_en_colas_vivas()
-    total = hechos = vuelo = 0
+    agy = agy_trabajos()
+    total = hechos = vuelo = vuelo_agy = 0
+    vuelo_motor = {}
     listas = []
     for plan in st["planes"]:
         for n in plan["casos"]:
@@ -1064,6 +1368,18 @@ def pasada():
                         hechos += 1
                         continue
                     tid = st["ids"].get(b)
+                    if tid and tid.startswith("agy:"):
+                        e_agy = agy_estado(agy.get(tid[4:]))
+                        if e_agy == "en_curso":
+                            vuelo_agy += 1
+                            k_motor = (agy.get(tid[4:]) or {}).get("motor") or "agy"
+                            vuelo_motor[k_motor] = vuelo_motor.get(k_motor, 0) + 1
+                        else:  # sin salida: el paso vuelve a la flota del enjambre (nunca se pierde)
+                            st["ids"].pop(b)
+                            st.setdefault("solo_enjambre", []).append(b)
+                            log("antigravity sin salida, a la flota:", b, (agy.get(tid[4:]) or {}).get("error"))
+                            listas.append((plan, n, etapa, paso, "%s-e%d" % (b, len(st["solo_enjambre"]))))
+                        continue
                     if tid:
                         v = prog.get(tid)
                         e = v.get("estado") if isinstance(v, dict) else v
@@ -1082,10 +1398,14 @@ def pasada():
                         if web_espera(plan, etapa, paso):
                             continue  # espera a la investigación web con citas literales (MAT1201C)
                         listas.append((plan, n, etapa, paso, b))
-    preguntas, nuevas = 0, []
+    preguntas, nuevas, a_agy = 0, [], 0
     for plan, n, etapa, paso, tid in listas:
-        if vuelo + len(nuevas) >= EN_VUELO:
-            break
+        b = base_id(plan["id"], n, etapa, paso)
+        ruta = ["enjambre"] if b in st.get("solo_enjambre", []) else ruta_paso(
+            plan, n, etapa, paso, autor_de(plan, n, etapa, paso), st.get("notas_modelos"))
+        motor = next((r for r in ruta if motor_libre(r, vuelo_motor)), "enjambre")
+        if motor == "enjambre" and vuelo + len(nuevas) >= EN_VUELO:
+            continue
         clave_nb = str(n) if n else "%s:0" % plan["id"]
         if paso == "INV" and clave_nb not in st["nb"]:
             if preguntas >= 4:
@@ -1101,8 +1421,17 @@ def pasada():
                 r = a1("python3 prd1201_a1.py nb %d" % n, entrada=q, timeout=320)
             st["nb"][clave_nb] = r.get("respuesta") if r.get("ok") else ""
             log("NotebookLM", clave_nb, "ok" if st["nb"][clave_nb] else str(r.get("error", ""))[:160])
-        nuevas.append(tarea(plan, n, nombres.get(n, "#%d" % n), etapa, paso, st["nb"].get(clave_nb) or "", tid, ctx))
-        b = base_id(plan["id"], n, etapa, paso)
+        t_paso = tarea(plan, n, nombres.get(n, "#%d" % n), etapa, paso, st["nb"].get(clave_nb) or "", tid, ctx)
+        t_paso["ruta"] = ruta
+        if motor != "enjambre":
+            tipo_motor, _, modelo_motor = motor.partition(":")
+            lanzar_agy(t_paso, modelo_motor, tipo_motor)
+            vuelo_motor[tipo_motor] = vuelo_motor.get(tipo_motor, 0) + 1
+            a_agy += 1
+            st["ids"][b], st["t"][b] = "agy:" + tid, time.time()
+            log("motor", motor, tid)
+            continue
+        nuevas.append(t_paso)
         st["ids"][b], st["t"][b] = tid, time.time()
     if nuevas:
         log("encoladas", len(nuevas), "→", encolar(nuevas), [t["id"] for t in nuevas])
@@ -1221,7 +1550,8 @@ def pasada():
     except Exception as e:  # noqa: BLE001
         log("vigilar bot:", str(e)[:160])
     st["buzon_vistos"] = st["buzon_vistos"][-500:]
-    st["resumen"] = {"total": total, "hechos": hechos, "en_vuelo": vuelo + len(nuevas), "planes": [p["id"] for p in st["planes"]],
+    st["resumen"] = {"total": total, "hechos": hechos, "en_vuelo": vuelo + len(nuevas), "antigravity": vuelo_agy + a_agy,
+                     "planes": [p["id"] for p in st["planes"]],
                      "t": time.strftime("%Y-%m-%d %H:%M")}
     escribir(ESTADO, st)
     return st["resumen"]
@@ -1229,6 +1559,8 @@ def pasada():
 
 def main(argv):
     os.makedirs(CASA, exist_ok=True)
+    if "--agy-trabajo" in argv:
+        return trabajo_agy(argv[argv.index("--agy-trabajo") + 1])
     if "--estado" in argv:
         print(json.dumps(leer(ESTADO, {}).get("resumen", {}), ensure_ascii=False))
         return 0
