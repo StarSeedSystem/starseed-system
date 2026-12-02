@@ -117,6 +117,34 @@ class Aplicar(unittest.TestCase):
         seg_ids = [t["id"] for t in seg]
         self.assertIn("NOM1125D-revisar-ag", seg_ids)
 
+    def test_rechazar_rama_viva_no_cambia_estado_si_orden_falla(self):
+        d = decision("FAIL1", "rechazar", estado="esperando_aprobacion", motivo="intento con objeción alta")
+        with mock.patch.object(A, "_orden", return_value=False):
+            frases = A.aplicar([d])
+        corr = A._leer_json(os.path.join(A.OLAS, "progreso-correcciones.json"), {})
+        self.assertNotIn("FAIL1", corr)
+        seg = A._leer_json(os.path.join(A.OLAS, "cola-seguimientos.json"), [])
+        self.assertEqual(len(seg), 0)
+        self.assertEqual(len(frases), 0)
+
+    def test_rechazar_rama_viva_no_encola_seguimiento_si_tarea_es_none(self):
+        d = decision("FAIL2", "rechazar", estado="esperando_aprobacion", motivo="intento con objeción alta")
+        with mock.patch.object(A, "_tarea_revisar_antigravity", return_value=None):
+            frases = A.aplicar([d])
+        self.assertEqual(len(frases), 1)
+        self.assertIn("paso a revisión", frases[0])
+        seg = A._leer_json(os.path.join(A.OLAS, "cola-seguimientos.json"), [])
+        self.assertEqual(len(seg), 0)
+
+    def test_rechazar_rama_viva_no_encola_seguimiento_si_tarea_sin_id(self):
+        d = decision("FAIL3", "rechazar", estado="esperando_aprobacion", motivo="intento con objeción alta")
+        with mock.patch.object(A, "_tarea_revisar_antigravity", return_value={"titulo": "sin id"}):
+            frases = A.aplicar([d])
+        self.assertEqual(len(frases), 1)
+        self.assertIn("paso a revisión", frases[0])
+        seg = A._leer_json(os.path.join(A.OLAS, "cola-seguimientos.json"), [])
+        self.assertEqual(len(seg), 0)
+
     def test_rechazar_rama_viva_mantiene_cola_viva_en_control(self):
         d = decision("X3r", "rechazar", estado="esperando_aprobacion", motivo="intento 3 con la objeción sin resolver e impacto alto")
         frases = A.aplicar([d])

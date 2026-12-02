@@ -480,6 +480,8 @@ def aplicar(decs):
         if accion == "rechazar":
             ok = _orden(tid, "rechazar") if viva else True
             rechazos_t = rechazos_temporal.setdefault(tid, {"intentos": 0, "nota_original": ""})
+            if not ok:
+                continue
             rechazos_t["intentos"] += 1
             rechazos_t["nota_original"] = d["motivo"][:300]
             if rechazos_t["intentos"] >= 2 and not viva:
@@ -492,7 +494,8 @@ def aplicar(decs):
                                 "nota": "NOM1125D pasa a revisión: el aprobador automático detecta una objeción sin resolver con impacto alto. El director de Antigravity debe resolverla. Tras 2 revisiones fallidas se rechaza definitivamente (intentos: %d). Motivo: %s; rama %s conservada"
                                 % (rechazos_t["intentos"], rechazos_t["nota_original"][:200], c["_rama"]["rama"])})
                 seg = _tarea_revisar_antigravity(tid, c["_tarea"], c["_rama"]["sha"], d["motivo"])
-                _encolar_seguimiento(seg)
+                if seg and seg.get("id"):
+                    _encolar_seguimiento(seg)
                 frases.append("paso a revisión %s: encolada tarea de revisión para Antigravity; motivo: %s" % (tid, d["motivo"][:100]))
             else:
                 _corregir(tid, {"estado": "revisar", "por": "antigravity", "intentos_rechazo": rechazos_t["intentos"],
