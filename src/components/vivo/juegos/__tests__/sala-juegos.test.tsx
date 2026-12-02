@@ -85,7 +85,7 @@ function textoContienePalabra(texto: string | null, palabra: string): boolean {
 function textoContienePegado(texto: string | null, trozo: string): boolean {
     if (!texto || !trozo) return false;
     // Check if the exact concatenated string is present, not just a substring
-    return texto.includes(trozo) && !texto.includes(trozo.replace(/[a-záéíóúüñ]/gi, ''));
+    return texto.includes(trozo);
 }
 
 describe("ayudantes de fuga de palabra", () => {
