@@ -1,0 +1,107 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "A13BE11E4",
+   "ola": "Ola A-desbloqueo · publicacion-82f591d2a",
+   "titulo": "URGENTE · Desbloquear la publicación (82f591d2a)",
+   "archivos": [
+    "scripts/puente/test_ronda.py"
+   ],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-82f591d2a",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: pruebas del puente en rojo\n\nEl archivo que señala la evidencia es `scripts/puente/test_ronda.py`. (El log nombra una copia generada; el archivo fuente del repo es ese.)\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> eadinto\n>     return self._sock.recv_into(b)\n>            ~~~~~~~~~~~~~~~~~~~~^^^\n> ConnectionResetError: [Errno 54] Connection reset by peer\n> ----------------------------------------\n> ...............................................................................................................................................................................................................................\n> […]\n> /Users/alex/.starseed/produccion/arbol-pruebas/scripts/puente/test_ronda.py\", line 312, in test_turno_pesado_no_toma_el_turno_mientras_hay_ronda_y_no_gasta_su_plazo\n>     self.assertTrue(avisos)                                # esperó la ronda y lo dijo\n>     ~~~~~~~~~~~~~~~^^^^^^^^\n> AssertionError: [] is not true\n> \n> ----------------------------------------------------------------------\n> Ran 6634 tests in 778.570s\n> \n> FAILED (failures=2, skipped=5, expected failures=4)\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 60393)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=0, laddr=('127.0.0.1', 60403)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=7, family=2, type=1, proto=0, laddr=('127.0.0.1', 60407)>\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué."
+  },
+  {
+   "ola": "medidor-almacen-1126",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "segundos": 5,
+   "t": "2026-11-26 18:22:23",
+   "modelos_fallidos": [],
+   "intentos_auto": 2,
+   "modelo": "claude/sonnet",
+   "id": "MED1126A-d1b-d2",
+   "titulo": "MetaGenesis: el medidor de almacenamiento de los nodos se ve en el pulso (Maggabox interno 500 GB principal y disco externo secundario) (par (parte 2 de 3)",
+   "archivos": [
+    "src/lib/mando/medidores.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha lo ha pedido muchísimas veces (25-11 y 26-11): ver en MetaGenesis el almacenamiento del nodo Maggabox. Diagnóstico de la dirección (26-11, 16:25): el medidor existe en la API (`/api/mando/medidores?clave=almacenamiento` devuelve «Mac 13 GB de 228,3 · Maggabox 397 GB de 453 · A1 9,1 · Drive 0 de 2048») y `medidor-abrible.tsx` sabe abrirlo (rama `clave === \"almacenamiento\"`), pero NINGUNA pastilla del pulso lo abre: en `centro-mando.tsx` la lista `pastillas` solo tiene memoria, BitNet, disco y Google Drive en la familia «maquina», y `LUGAR_EN_PULSO` no tiene `almacenamiento`. Por eso en /metagenesis no aparece la palabra «Almacenamiento» en ningún sitio. Hacer: (1) en `centro-mando.tsx`, una pastilla con `clave: \"almacenamiento\"`, título «Nodos y almacenamiento», valor «Maggabox N GB libres» y detalle corto con los demás (Mac, disco externo, A1, Drive); `LUGAR_EN_PULSO.almacenamiento = [\"maquina\", 2]`; la familia «maquina» se titula «Esta Mac y los nodos»; al pulsarla se abre el medidor `almacenamiento` debajo de su familia, como las demás. Los datos salen de la misma API (como mucho una petición cada 60 s, no en cada render). (2) El disco externo de la Maggabox (`/srv/starseed-almacen`, btrfs, por USB 2.0) entra como fila propia y SECUNDARIA: `sonda_maggabox.py` ya hace `df -BG /srv/starseed-almacen`; `recopilar-capacidades-nodos.py` debe sacar en el nodo maggabox una lista `discos` con el interno (`/`, rol «principal», el de 500 GB) y el externo (rol «secundario: respaldos y datos no fundamentales», con el estado que da el ayudante `starseed-almacen estado` de la Maggabox: montado, errores, SMART). Si el externo no está montado o da errores, su fila lo dice en ámbar o rojo y nada lo usa como destino. (3) En `medidores.ts` (`leerAlmacenamientoNodos`, `NodoAlmacenamiento` y las filas del medidor) las filas «Maggabox · interno (principal)» y «Maggabox · disco externo (secundario)» con libres y total. (4) Pruebas: vitest de que la pastilla aparece con datos simulados y abre el medidor; prueba de Python del recolector con salidas de df y del ayudante simuladas. Sustituye a ALC1125Js.\n\n## PARTE 1 DE 3 (la dirección dividió MED1126A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/mando/centro-mando.tsx, src/lib/mando/medidores.ts, src/app/api/mando/medidores/route.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/components/mando/centro-mando.tsx, src/lib/mando/medidores.ts, src/app/api/mando/medidores/route.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 2 DE 3 (la dirección dividió MED1126A-d1b: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: src/lib/mando/medidores.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MED1126A-d1b",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "dependencias_ya_en_main": [
+    "MED1126A-d1b-d1"
+   ]
+  },
+  {
+   "id": "GEN1201W",
+   "ola": "direccion-1201y",
+   "prioridad": 99,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Que la build de Genesis en el A1 tenga memoria: pausar los servicios propios pesados del A1 durante la build y reanudarlos al acabar",
+   "archivos": [
+    "scripts/puente/compilar_en_a1.py",
+    "scripts/puente/test_compilar_en_a1.py"
+   ],
+   "depende": [],
+   "prompt": "Medido el 01-12 a las 21:17: la build urgente de Genesis en el A1 (pedida con scripts/puente/reconstruir_urgente.py para llevar a la app nativa el arreglo de CORS de src/middleware.ts, commit 8b5e0239c6) murió: «el guion del A1 murió sin dejar rc: heap=4096 MB (MemAvailable 938 MB)» y «espero memoria: 1016 MB disponibles, hacen falta 5120». El A1 tiene 12 GB pero sus servicios propios (Ollama, ComfyUI, stirling-pdf, Laya, BitNet, nodo guardián) se los comen. Sin build, la app nativa de la Mac sigue diciendo «La Mac está apagada o sin túnel».\nQUÉ HACER en compilar_en_a1.py: antes de compilar, si MemAvailable < lo necesario, pausar en el A1 los servicios PROPIOS de StarSeed más pesados y prescindibles un rato (ComfyUI, stirling-pdf, modelos cargados de Ollama con `ollama stop`), nunca el nodo guardián ni lo que sostiene la malla; anotar cuáles se pausaron y REANUDARLOS siempre al acabar (también si la build falla o se corta: trap en el guion del A1 y comprobación en la siguiente pasada). Registrar en el canal principal qué se pausó y cuánto. Después relanzar: `python3 scripts/puente/reconstruir_urgente.py \"CORS de /api/mando para la app nativa\"` (nunca compila en la Mac) y verificar con `curl -X OPTIONS -H 'Origin: http://127.0.0.1:47610' -H 'Access-Control-Request-Method: GET' http://127.0.0.1:9002/api/mando/latido` que vuelve Access-Control-Allow-Origin.\nNunca `next build` en la Mac. Las pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles de ssh y tempfile)."
+  },
+  {
+   "ola": "supabase-ahorro-1126",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "id": "NUB1126A-d3",
+   "titulo": "Supabase deja de gastarse en bucles: señales públicas con error 400 repetido, getUser en cada petición del servidor y broadcast por REST (parte 3 de 3)",
+   "archivos": [
+    "src/app/api/movimiento/salud/route.ts",
+    "src/lib/supabase"
+   ],
+   "depende": [],
+   "prompt": "El 26-11 a las 17:00 CST saltó el freno diario de Supabase (25.310 peticiones de 25.000; las lecturas de la nube paradas hasta las 00:00 UTC). El tráfico en bytes va bien (22 MB hoy, 586 MB de 5 GB en el ciclo): el problema son peticiones repetidas que no sirven. Medido por `scripts/puente/vigia_consumo.py` (~/.starseed/consumo.json): (1) `/rest/v1/os_senales_publicas` 4.143 hoy y casi todas con **400** (desde la Maggabox, Linux, 159/h, y desde la Mac, 78/h): la consulta está mal formada y se reintenta sin parar; arreglar la consulta (`src/lib/senales/espectro/leer-senales.ts` / `publicar.ts`) y que un 4xx no se reintente en bucle (espera creciente y tope). (2) `/auth/v1/user` 3.689 desde `node` (260/h): las rutas del servidor llaman a `auth.getUser` en cada petición; validar el JWT localmente o guardar el usuario unos minutos. (3) `/realtime/v1/api/broadcast` 6.124 desde el navegador de la Mac (484/h; ya hubo un bucle de 910/h): enviar por el canal de websocket ya abierto, agrupar y limitar la frecuencia, y no mandar si nada cambió. (4) 243 consultas pesadas por hora (`limit ≥ 500` sin `id=gt`): paginar por cursor. (5) `relevo_eventos` (2.113) y `os_mesh_relay` (1.373): sondeos a un ritmo razonable o por realtime. Meta medible: bajar de ~1.500 a menos de 500 peticiones por hora con el mismo uso, sin perder funciones (todo sigue funcionando sin conexión y se sincroniza al volver). Pruebas de cada arreglo y una línea en el informe con la medición antes y después.\n\n## PARTE 3 DE 3 (la dirección dividió NUB1126A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/app/api/movimiento/salud/route.ts, src/lib/supabase. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NUB1126A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "NUB1126A-d2"
+   ]
+  },
+  {
+   "ola": "supabase-ahorro-1126",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "id": "NUB1126A-d1",
+   "titulo": "Supabase deja de gastarse en bucles: señales públicas con error 400 repetido, getUser en cada petición del servidor y broadcast por REST (parte 1 de 3)",
+   "archivos": [
+    "src/lib/senales/espectro/leer-senales.ts",
+    "src/lib/senales/espectro/publicar.ts",
+    "src/lib/sync/realtime-sync.ts"
+   ],
+   "depende": [],
+   "prompt": "El 26-11 a las 17:00 CST saltó el freno diario de Supabase (25.310 peticiones de 25.000; las lecturas de la nube paradas hasta las 00:00 UTC). El tráfico en bytes va bien (22 MB hoy, 586 MB de 5 GB en el ciclo): el problema son peticiones repetidas que no sirven. Medido por `scripts/puente/vigia_consumo.py` (~/.starseed/consumo.json): (1) `/rest/v1/os_senales_publicas` 4.143 hoy y casi todas con **400** (desde la Maggabox, Linux, 159/h, y desde la Mac, 78/h): la consulta está mal formada y se reintenta sin parar; arreglar la consulta (`src/lib/senales/espectro/leer-senales.ts` / `publicar.ts`) y que un 4xx no se reintente en bucle (espera creciente y tope). (2) `/auth/v1/user` 3.689 desde `node` (260/h): las rutas del servidor llaman a `auth.getUser` en cada petición; validar el JWT localmente o guardar el usuario unos minutos. (3) `/realtime/v1/api/broadcast` 6.124 desde el navegador de la Mac (484/h; ya hubo un bucle de 910/h): enviar por el canal de websocket ya abierto, agrupar y limitar la frecuencia, y no mandar si nada cambió. (4) 243 consultas pesadas por hora (`limit ≥ 500` sin `id=gt`): paginar por cursor. (5) `relevo_eventos` (2.113) y `os_mesh_relay` (1.373): sondeos a un ritmo razonable o por realtime. Meta medible: bajar de ~1.500 a menos de 500 peticiones por hora con el mismo uso, sin perder funciones (todo sigue funcionando sin conexión y se sincroniza al volver). Pruebas de cada arreglo y una línea en el informe con la medición antes y después.\n\n## PARTE 1 DE 3 (la dirección dividió NUB1126A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/senales/espectro/leer-senales.ts, src/lib/senales/espectro/publicar.ts, src/lib/sync/realtime-sync.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NUB1126A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-011927.json": [
+   "GEN1201W",
+   "NUB1126A-d3",
+   "NUB1126A-d1",
+   "MED1126A-d1b-d2",
+   "A13BE11E4"
+  ]
+ }
+}
