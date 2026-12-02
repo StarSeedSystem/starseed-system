@@ -1,6 +1,6 @@
 # Genesis · contexto compartido de los cuatro entornos
 
-> Generado por `scripts/puente/sincronizar-ides.py` el 2026-11-30 22:13:04 desde Genesis vivo.
+> Generado por `scripts/puente/sincronizar-ides.py` el 2026-12-01 20:38:01 desde Genesis vivo.
 > **No lo edites a mano: se regenera.** Lo permanente va en `metagenesis.md` y en `AGENTS.md`.
 
 Este archivo es el primer mensaje del chat principal en **Claude (Cowork)**, **Codex**,
@@ -9,18 +9,61 @@ mismo canal, así que ninguno necesita que otro le resuma nada.
 
 ## Estado ahora mismo
 
-Genesis está **apagado**. Levántalo con `bash scripts/puente/arrancar-mando.sh`
-y vuelve a ejecutar este script; sin él los cuatro entornos van a ciegas.
-| HEAD | `4cfb87bd0c chore(memoria): aprendizaje de la ola direccion-prioridad-1201b` |
-| Sin publicar | 7 commits |
-| Árbol | limpio |
+| | |
+|---|---|
+| Genesis | **encendido** en http://127.0.0.1:9002/mando |
+| Ola arriba | direccion-1201v |
+| Agentes escribiendo | **3** |
+| En esta ola | integradas 0 · en curso 1 · esperando aprobación 0 · pendientes 0 |
+| Últimas 7 olas | en curso 3 · pendientes 10 · integradas 5 |
+| HEAD | `a18c4ba900 chore(memoria): aprendizaje de la ola direccion-1201v` |
+| Sin publicar | 107 commits |
+| Árbol | 1 archivos sin commitear |
 
-## Quién escribe ahora (latido de `cola-direccion-prioridad-1201b.json`, hace 13s)
+## Quién escribe ahora (latido de `cola-direccion-audiovisual.json`, hace 1s)
 
 | tarea | fase | modelo | lleva | quieto | bytes |
 |---|---|---|---|---|---|
-| `DIR1201A` | hecho | agy/gemini-4-neon-medium | 7 min | 446 s | 174585 |
-| `CAN1201D` | hecho | agy/gemini-4-neon-medium | 11 min | 671 s | 30464 |
+| `PRD1201-06-09-FIN2-e8` | analizando | explabs/deepseek-v4.1-flash | 4 min | 2 s | 983 |
+| `PRD1201-13-ps-FIN` | hecho | explabs/deepseek-v4.1-flash | 4 min | 234 s | 703 |
+| `CAN1130A-d2-d2c` | escribiendo | freellmapi/auto | 34 min | 245 s | 152557 |
+| `PRD1201-09-02-FIN` | hecho | openrouter/nvidia/nemotron-3-ultra | 5 min | 275 s | 887 |
+| `GEN1201Vc` | escribiendo | freellmapi/auto | 5 min | 292 s | 147 |
+| `A200F0A74` | hecho | freellmapi/auto | 5 min | 312 s | 363845 |
+| `PAZ1202-03-06-CRI` | hecho | explabs/deepseek-v4.1-flash | 10 min | 595 s | 516 |
+| `PRD1201-11-09-FIN` | hecho | openrouter/nvidia/nemotron-3-ultra | 16 min | 954 s | 871 |
+| `PRD1201-08-ps-CRI` | hecho | explabs/deepseek-v4.1-flash | 30 min | 1798 s | 406 |
+| `PRD1201-05-ps-CRI` | hecho | openrouter/nvidia/nemotron-3-ultra | 31 min | 1876 s | 889 |
+| `A6B4E5EE1` | hecho | freellmapi/auto | 32 min | 1901 s | 46134 |
+| `PRD1201-09-02-CRI` | hecho | tokenrouter/deepseek/deepseek-v4.1 | 33 min | 1959 s | 429 |
+| `PRD1201-13-ps-CRI` | hecho | explabs/deepseek-v4.1-flash | 37 min | 2230 s | 406 |
+| `A1A8B6A3E` | hecho | claude/sonnet | 38 min | 2268 s | 261044 |
+| `PRD1201-11-09-CRI-e7` | hecho | explabs/deepseek-v4.1-flash | 39 min | 2338 s | 406 |
+| `PRD1201-08-ps-VAR-e6` | hecho | explabs/deepseek-v4.1-flash | 39 min | 2350 s | 814 |
+| `PRD1201-07-ps-VAR-e5` | hecho | explabs/deepseek-v4.1-flash | 41 min | 2449 s | 605 |
+| `PRD1201-06-09-FIN-e4` | hecho | explabs/deepseek-v4.1-flash | 42 min | 2493 s | 826 |
+| `PRD1201-04-ps-CRI` | hecho | explabs/deepseek-v4.1-flash | 46 min | 2765 s | 762 |
+| `PRD1201-05-09-CRI2` | hecho | explabs/deepseek-v4.1-flash | 58 min | 3459 s | 533 |
+| `PRD1201-03-ps-CRI-e3` | hecho |  | 58 min | 3493 s | 0 |
+| `PRD1201-13-ps-INV-r1` | hecho |  | 59 min | 3537 s | 0 |
+| `PRD1201-10-ps-FIN` | hecho |  | 59 min | 3555 s | 0 |
+| `PRD1201-09-01-FIN2` | hecho |  | 60 min | 3592 s | 0 |
+| `PRD1201-08-09-FIN2` | hecho |  | 60 min | 3629 s | 0 |
+| `PRD1201-07-09-FIN` | hecho |  | 61 min | 3680 s | 0 |
+| `PRD1201-06-09-CRI` | hecho |  | 61 min | 3687 s | 0 |
+| `PRD1201-09-01-FIN2-r1` | hecho | tokenrouter/deepseek/deepseek-v4.1 | 64 min | 3828 s | 1770 |
+| `PRD1201-13-ps-INV-r2` | hecho | explabs/deepseek-v4.1-flash | 64 min | 3837 s | 1455 |
+| `PRD1201-03-ps-CRI` | hecho | tokenrouter/deepseek/deepseek-v4.1 | 67 min | 4032 s | 818 |
+| `PRD1201-11-09-VAR-e1` | hecho | explabs/deepseek-v4.1-flash | 73 min | 4368 s | 673 |
+| `PRD1201-10-ps-FIN-r1` | hecho | explabs/deepseek-v4.1-flash | 74 min | 4452 s | 673 |
+| `PRD1201-04-09-FIN2` | hecho |  | 76 min | 4535 s | 0 |
+| `PRD1201-05-09-CRI` | hecho |  | 76 min | 4535 s | 0 |
+| `PRD1201-08-09-FIN2-r1` | hecho | tokenrouter/deepseek/deepseek-v4.1 | 80 min | 4790 s | 1323 |
+| `PRD1201-07-09-FIN-r1` | hecho | explabs/deepseek-v4.1-flash | 89 min | 5360 s | 720 |
+| `PRD1201-06-09-CRI-r1` | hecho | openrouter/nvidia/nemotron-3-ultra | 90 min | 5407 s | 428 |
+| `IDA1201-14-00-VAR-e2` | hecho |  | 91 min | 5486 s | 0 |
+| `IDA1201-14-00-VAR` | hecho | explabs/deepseek-v4.1-flash | 92 min | 5523 s | 948 |
+| `PRD1201-05-09-CRI-r1` | hecho | groq/openai/gpt-oss-120b | 96 min | 5770 s | 626 |
 
 **Quieto por encima de 300 s con los bytes parados = API colgada, no modelo lento.**
 Suéltala y dásela a un agente del IDE: `starseed-puente soltar <id>`.
