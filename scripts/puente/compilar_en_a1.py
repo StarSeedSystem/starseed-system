@@ -209,6 +209,260 @@ def frag_heap(piso=HEAP_PISO_MB, techo=HEAP_TECHO_MB, margen=HEAP_MARGEN_MB,
                int(margen), int(techo), int(techo), int(piso), int(piso)))
 
 
+# ─── GEN1201W: gestión de memoria del A1 antes de compilar ──────────────────────────────
+#: Servicios pesados y prescindibles del A1 que se pueden pausar para liberar memoria.
+#: El guardián (starseed-metagenesis), la malla (starseed-relevo-medios) y la red (starseed-bitnet, starseed-freellmapi)
+#: NUNCA se pausan. Tampoco starseed-genesis (es lo que compilamos) ni starseed-direccion (arranque del enjambre).
+SERVICIOS_PAUSABLES = (
+    "starseed-medio.service",      # 4G - olás pesadas, va a Mac/nube
+    "starseed-colibri.service",    # 2G - Laya
+    "starseed-hermes.service",     # 3G - gateway Telegram
+    "starseed-leann.service",      # 1.5G - recuerdo semántico
+    "starseed-peticiones-telegram.service",  # 900M - bot @StarSeed_Design_bot
+    "starseed-memvid.service",     # 512M - BM25 cápsulas
+    "starseed-metageminis.service",  # 512M - borradores
+    "starseed-parte-diario.service",  # 512M - parte diario
+    "starseed-sanador.service",    # 500M - sanador sesiones
+    "starseed-vigia-modelos.service",  # 1G - oneshot diario
+    "starseed-navegador.service",  # 1.5G - oneshot diario
+    "starseed-leann-noche.service",  # 1.5G - oneshot nocturno
+    "starseed-automejora.service",  # 1.5G - oneshot nocturno (Docker)
+)
+#: Servicios que NUNCA se pausan (guardián, malla, red, build, dirección)
+SERVICIOS_PROTEGIDOS = (
+    "starseed-metagenesis.service",  # nodo guardián
+    "starseed-relevo-medios.service",  # malla
+    "starseed-bitnet.service",       # llama-server (red)
+    "starseed-freellmapi.service",   # modelos gratuitos (red)
+    "starseed-genesis.service",      # lo que compilamos
+    "starseed-direccion.service",    # arranque enjambre
+    "starseed-cuentas-dueno.service",  # oneshot root, sin límite
+)
+
+#: Servicios externos (no systemd starseed-*) que se pueden pausar
+SERVICIOS_EXTERNOS_PAUSABLES = (
+    ("comfyui", "systemctl stop comfyui 2>/dev/null || true", "systemctl start comfyui 2>/dev/null || true"),
+    ("stirling-pdf", "systemctl stop stirling-pdf 2>/dev/null || true", "systemctl start stirling-pdf 2>/dev/null || true"),
+)
+#: Para Ollama: `ollama stop` detiene modelos cargados; `ollama serve` sigue corriendo
+OLLAMA_STOP = "ollama stop 2>/dev/null || true"
+OLLAMA_START = ""  # no hace falta: ollama serve sigue, los modelos se cargan bajo demanda
+
+
+def mem_available_mb(texto_meminfo):
+    """PURA: extrae MemAvailable en MB de /proc/meminfo (texto). None si no se puede."""
+    for linea in str(texto_meminfo or "").splitlines():
+        if linea.startswith("MemAvailable:"):
+            partes = linea.split()
+            if len(partes) >= 2 and partes[1].isdigit():
+                return int(partes[1]) // 1024
+    return None
+
+
+def memoria_necesaria_mb(piso=HEAP_PISO_MB, margen=HEAP_MARGEN_MB):
+    """PURA: memoria mínima necesaria (MB) para compilar con margen."""
+    return int(piso) + int(margen)
+
+
+def hay_memoria_suficiente(disponible_mb, necesaria_mb):
+    """PURA: True si hay memoria suficiente para compilar sin pausar servicios."""
+    try:
+        return int(disponible_mb) >= int(necesaria_mb)
+    except (TypeError, ValueError):
+        return False
+
+
+def servicios_a_pausar(activos):
+    """PURA: dada la lista de servicios systemd activos (nombres), devuelve los que se pueden pausar.
+    Solo devuelve los que están en SERVICIOS_PAUSABLES y están activos."""
+    activos_set = set(str(s).strip() for s in (activos or []))
+    return [s for s in SERVICIOS_PAUSABLES if s in activos_set]
+
+
+def orden_listar_servicios_activos():
+    """PURA: orden ssh para listar servicios starseed-* activos en el A1."""
+    return ("sudo systemctl list-units 'starseed-*.service' --state=active --no-legend --plain "
+            "| awk '{print $1}'")
+
+
+def orden_pausar_servicios(servicios):
+    """PURA: órdenes para pausar una lista de servicios systemd (systemctl stop)."""
+    if not servicios:
+        return ""
+    return " && ".join("sudo systemctl stop %s" % shlex.quote(s) for s in servicios)
+
+
+def orden_reanudar_servicios(servicios):
+    """PURA: órdenes para reanudar una lista de servicios systemd (systemctl start)."""
+    if not servicios:
+        return ""
+    return " && ".join("sudo systemctl start %s" % shlex.quote(s) for s in servicios)
+
+
+def orden_pausar_externos():
+    """PURA: órdenes para pausar servicios externos (ComfyUI, stirling-pdf) y modelos Ollama."""
+    partes = []
+    for nombre, stop, _ in SERVICIOS_EXTERNOS_PAUSABLES:
+        partes.append(stop)
+    partes.append(OLLAMA_STOP)
+    return " && ".join(partes)
+
+
+def orden_reanudar_externos():
+    """PURA: órdenes para reanudar servicios externos y modelos Ollama."""
+    partes = []
+    for nombre, _, start in SERVICIOS_EXTERNOS_PAUSABLES:
+        partes.append(start)
+    if OLLAMA_START:
+        partes.append(OLLAMA_START)
+    return " && ".join(partes) if partes else ""
+
+
+def fragmento_pausar_y_reanudar(servicios_sistema, pausa_externos=True):
+    """PURA: fragmento `sh` que pausa servicios, ejecuta un cuerpo y SIEMPRE los reanuda (trap EXIT).
+    `servicios_sistema`: lista de nombres de servicios systemd starseed-* a pausar.
+    Devuelve (preambulo, trap_salida) para envolver el cuerpo de compilación."""
+    preambulo = []
+    if servicios_sistema:
+        preambulo.append(orden_pausar_servicios(servicios_sistema))
+    if pausa_externos:
+        preambulo.append(orden_pausar_externos())
+    preambulo_str = " && ".join(p for p in preambulo if p)
+    # trap que SIEMPRE reanuda, aunque falle el cuerpo o se corte la conexión
+    trap_partes = []
+    if servicios_sistema:
+        trap_partes.append(orden_reanudar_servicios(servicios_sistema))
+    if pausa_externos:
+        trap_partes.append(orden_reanudar_externos())
+    trap_salida = "trap '%s' EXIT" % (" && ".join(trap_partes)) if trap_partes else ""
+    return preambulo_str, trap_salida
+
+
+def mensaje_pausa(servicios_sistema, externos=True, duracion_s=None):
+    """PURA: mensaje para el canal principal sobre qué se pausó y cuánto."""
+    partes = []
+    if servicios_sistema:
+        partes.append("servicios StarSeed: %s" % ", ".join(s.replace(".service", "") for s in servicios_sistema))
+    if externos:
+        partes.append("servicios externos (ComfyUI, stirling-pdf, modelos Ollama)")
+    txt = "Build Genesis en A1: pausados %s" % "; ".join(partes)
+    if duracion_s is not None:
+        txt += " durante %.0f min" % (duracion_s / 60)
+    return txt
+
+
+def mensaje_reanudacion(servicios_sistema, externos=True, duracion_s=None):
+    """PURA: mensaje para el canal principal sobre reanudación."""
+    partes = []
+    if servicios_sistema:
+        partes.append("servicios StarSeed: %s" % ", ".join(s.replace(".service", "") for s in servicios_sistema))
+    if externos:
+        partes.append("servicios externos")
+    txt = "Build Genesis en A1: reanudados %s" % "; ".join(partes)
+    if duracion_s is not None:
+        txt += " tras %.0f min" % (duracion_s / 60)
+    return txt
+
+
+def _leer_meminfo_a1():
+    """Lee /proc/meminfo del A1 via SSH. (texto, rc)."""
+    rc, salida = oracle_nodo.ssh("cat /proc/meminfo", timeout=30)
+    return salida, rc
+
+
+def _listar_servicios_activos_a1():
+    """Lista servicios starseed-* activos en el A1. (lista, rc)."""
+    rc, salida = oracle_nodo.ssh(orden_listar_servicios_activos(), timeout=30)
+    if rc != 0:
+        return [], rc
+    return [l.strip() for l in salida.splitlines() if l.strip()], 0
+
+
+def _publicar_canal(texto, tipo="mensaje"):
+    """Publica un mensaje en el canal principal (Genesis chat). No lanza si falla."""
+    try:
+        import director_chat
+        director_chat.publicar(texto, de="compilar-a1", rol="director", tipo=tipo)
+    except Exception:
+        pass
+
+
+def envolver_build_con_memoria(cuerpo, servicios_sistema, pausa_externos=True):
+    """PURA: envuelve el cuerpo de compilación con pausa/reanudación de servicios (trap EXIT).
+    Devuelve el nuevo cuerpo con preámbulo y trap. Si no hay nada que pausar, devuelve el cuerpo sin cambios."""
+    preambulo, trap = fragmento_pausar_y_reanudar(servicios_sistema, pausa_externos)
+    if not preambulo and not trap:
+        return cuerpo
+    lineas = [cuerpo.rstrip("\n")]
+    if preambulo:
+        lineas.insert(0, preambulo)
+    if trap:
+        lineas.insert(1 if preambulo else 0, trap)
+    return "\n".join(lineas) + "\n"
+
+
+def gestionar_memoria_pre_build(necesaria_mb=None, piso=HEAP_PISO_MB, margen=HEAP_MARGEN_MB):
+    """Antes de compilar: comprueba memoria en A1, pausa servicios si hace falta.
+    Devuelve (servicios_pausados, pausa_externos, mensaje_pausa, error).
+    `servicios_pausados`: lista de servicios systemd que se pausaron (vacía si no hizo falta).
+    `pausa_externos`: True si se pausaron externos (ComfyUI, stirling-pdf, Ollama).
+    `mensaje_pausa`: texto para el canal principal (None si no pausó nada).
+    `error`: None si ok, string si hubo error comprobando memoria."""
+    if necesaria_mb is None:
+        necesaria_mb = memoria_necesaria_mb(piso, margen)
+    meminfo, rc = _leer_meminfo_a1()
+    if rc != 0:
+        return [], False, None, "no se pudo leer /proc/meminfo del A1: %s" % meminfo[-200:]
+    disponible = mem_available_mb(meminfo)
+    if disponible is None:
+        return [], False, None, "no se pudo parsear MemAvailable del A1"
+    if hay_memoria_suficiente(disponible, necesaria_mb):
+        return [], False, None, None
+    # Memoria insuficiente: pausar servicios
+    activos, rc = _listar_servicios_activos_a1()
+    if rc != 0:
+        return [], False, None, "no se pudo listar servicios activos del A1"
+    pausar = servicios_a_pausar(activos)
+    if not pausar and not any(s in " ".join(activos) for s in ["comfyui", "stirling-pdf"]):
+        # Nada que pausar, pero memoria baja: advertir
+        return [], False, None, "memoria insuficiente (%d MB < %d MB) y no hay servicios pausables activos" % (disponible, necesaria_mb)
+    # Pausar servicios systemd
+    if pausar:
+        orden_pausar = orden_pausar_servicios(pausar)
+        rc, salida = oracle_nodo.ssh(orden_pausar, timeout=120)
+        if rc != 0:
+            return [], False, None, "fallo al pausar servicios: %s" % cola(salida)
+    # Pausar externos + Ollama
+    pausa_externos = True
+    orden_pausar_ext = orden_pausar_externos()
+    rc, salida = oracle_nodo.ssh(orden_pausar_ext, timeout=60)
+    if rc != 0:
+        # No es crítico, seguimos
+        pass
+    msg = mensaje_pausa(pausar, externos=pausa_externos)
+    _publicar_canal(msg, tipo="aviso")
+    return pausar, pausa_externos, msg, None
+
+
+def gestionar_memoria_post_build(servicios_pausados, pausa_externos, inicio_pausa, mensaje_pausa=None):
+    """Después de compilar (éxito o fallo): reanuda servicios y publica en canal.
+    `inicio_pausa`: timestamp (time.time()) de cuando se pausó.
+    No lanza excepciones. Si no se pausó nada, no hace nada."""
+    if not servicios_pausados and not pausa_externos:
+        return
+    # Reanudar servicios systemd
+    if servicios_pausados:
+        orden_reanudar = orden_reanudar_servicios(servicios_pausados)
+        oracle_nodo.ssh(orden_reanudar, timeout=120)
+    # Reanudar externos + Ollama
+    if pausa_externos:
+        orden_reanudar_ext = orden_reanudar_externos()
+        oracle_nodo.ssh(orden_reanudar_ext, timeout=60)
+    duracion = time.time() - inicio_pausa if inicio_pausa else None
+    msg = mensaje_reanudacion(servicios_pausados, externos=pausa_externos, duracion_s=duracion)
+    _publicar_canal(msg, tipo="hecho")
+
+
 _HEAP_AGOTADO = re.compile(r"heap out of memory|reached heap limit|ineffective mark-compacts", re.I)
 
 
@@ -560,7 +814,8 @@ def compilar(raiz=RAIZ, tope=7200, urgente=None):
 
 
 def _enviar_y_compilar(ip, raiz, tope, raiz_a1=RAIZ_A1, espera_turno=None):
-    """El camino de siempre en `raiz_a1`; con `espera_turno`, la build va dentro de `guion_turno`."""
+    """El camino de siempre en `raiz_a1`; con `espera_turno`, la build va dentro de `guion_turno`.
+    GEN1201W: antes de compilar, gestiona memoria en el A1 pausando servicios pesados si hace falta."""
     rc, cabeza = _git_local(["rev-parse", "HEAD"], raiz)
     if rc != 0:
         return False, "sin git de la Mac: %s" % cola(cabeza)
@@ -600,14 +855,31 @@ def _enviar_y_compilar(ip, raiz, tope, raiz_a1=RAIZ_A1, espera_turno=None):
     cuerpo = guion_compilar(raiz_a1, marca=marca)
     if espera_turno is not None:
         cuerpo = guion_turno(cuerpo, espera_turno)
-    rc, salida = oracle_nodo._ssh_bytes(orden_lanzar(), guion_desacoplado(cuerpo).encode("utf-8"), timeout=120)
-    if rc != 0:
-        return False, "lanzar la build en el A1: %s" % cola(salida)
-    rc_build, detalle = esperar_guion(tope + (espera_turno or 0))
-    rc_build, detalle = _veredicto(rc_build, detalle, "next build en el A1", sin_turno=espera_turno is not None)
-    if rc_build is None:
-        return False, detalle
-    return traer_y_cambiar(ip, huella, t_envio, raiz, raiz_a1)
+    
+    # GEN1201W: gestionar memoria antes de compilar
+    servicios_pausados, pausa_externos, msg_pausa, err_mem = gestionar_memoria_pre_build()
+    if err_mem:
+        # Si hay error gestionando memoria, lo avisamos pero continuamos (no bloqueamos la build)
+        _publicar_canal("Build Genesis en A1: aviso memoria: %s" % err_mem, tipo="aviso")
+    inicio_pausa = time.time() if (servicios_pausados or pausa_externos) else None
+    
+    # Envolver el cuerpo con pausa/reanudación si se pausaron servicios
+    if servicios_pausados or pausa_externos:
+        cuerpo = envolver_build_con_memoria(cuerpo, servicios_pausados, pausa_externos)
+    
+    try:
+        rc, salida = oracle_nodo._ssh_bytes(orden_lanzar(), guion_desacoplado(cuerpo).encode("utf-8"), timeout=120)
+        if rc != 0:
+            return False, "lanzar la build en el A1: %s" % cola(salida)
+        rc_build, detalle = esperar_guion(tope + (espera_turno or 0))
+        rc_build, detalle = _veredicto(rc_build, detalle, "next build en el A1", sin_turno=espera_turno is not None)
+        if rc_build is None:
+            return False, detalle
+        return traer_y_cambiar(ip, huella, t_envio, raiz, raiz_a1)
+    finally:
+        # SIEMPRE reanudar servicios, aunque la build falle o se corte
+        if servicios_pausados or pausa_externos:
+            gestionar_memoria_post_build(servicios_pausados, pausa_externos, inicio_pausa, msg_pausa)
 
 
 def traer_y_cambiar(ip, huella, t_envio, raiz=RAIZ, raiz_a1=RAIZ_A1, intentos=None, pausa_s=None):

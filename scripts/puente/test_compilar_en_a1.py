@@ -326,10 +326,12 @@ class Flujo(unittest.TestCase):
     def test_build_muerto_no_cambia_nada(self):
         mock.patch.object(C.oracle_nodo, "nodo_vivo", return_value=True).start()
         # (SUP0111A) la primera orden pregunta por un build previo del A1: sin marca, se compila.
-        ssh = mock.patch.object(C.oracle_nodo, "ssh", side_effect=[(0, "marca=\nbuild=\n"), (0, ""), (0, "abc123\n"),
-                                                                  (0, ""), (0, ""),
-                                                                  (0, '{"pid": 7, "inicio": 1, "rc": 1}\nvivo=0\n'),
-                                                                  (0, "muerte a los 814 s")]).start()
+        # GEN1201W: primer ssh es cat /proc/meminfo (gestión memoria), devuelve 8GB disponibles -> no pausa
+        ssh = mock.patch.object(C.oracle_nodo, "ssh", side_effect=[(0, "MemAvailable: 8000000 kB\n"),
+                                                                   (0, "marca=\nbuild=\n"), (0, ""), (0, "abc123\n"),
+                                                                   (0, ""), (0, ""),
+                                                                   (0, '{"pid": 7, "inicio": 1, "rc": 1}\nvivo=0\n'),
+                                                                   (0, "muerte a los 814 s")]).start()
         ok, detalle = C.compilar(raiz=self.raiz)
         self.assertFalse(ok)
         self.assertIn("next build en el A1", detalle)
@@ -854,6 +856,237 @@ class MontonALaMedida(unittest.TestCase):
         self.assertTrue(detalle.startswith("next build en el A1: se agotó el montón de V8"), detalle)
         self.assertEqual(ssh.call_args[0][0], C.orden_cola_log())
         self.assertIn("grep -m1", C.orden_cola_log())  # la línea `heap=` está al principio del registro
+
+
+# ─── GEN1201W: tests para gestión de memoria del A1 ─────────────────────────────────────
+class MemoriaA1(unittest.TestCase):
+    """Pruebas para las funciones puras de gestión de memoria del A1 (GEN1201W)."""
+
+    def test_mem_available_mb(self):
+        meminfo = "MemTotal: 12211460 kB\nMemAvailable: 7168000 kB\nMemFree: 1000000 kB\n"
+        self.assertEqual(C.mem_available_mb(meminfo), 7000)
+        self.assertEqual(C.mem_available_mb("MemAvailable: 921600 kB\n"), 900)
+        self.assertIsNone(C.mem_available_mb("MemFree: 1000 kB\n"))
+        self.assertIsNone(C.mem_available_mb(""))
+        self.assertIsNone(C.mem_available_mb(None))
+
+    def test_memoria_necesaria_mb(self):
+        self.assertEqual(C.memoria_necesaria_mb(4096, 1024), 5120)
+        self.assertEqual(C.memoria_necesaria_mb(4096, 0), 4096)
+
+    def test_hay_memoria_suficiente(self):
+        self.assertTrue(C.hay_memoria_suficiente(7000, 5120))
+        self.assertTrue(C.hay_memoria_suficiente(5120, 5120))
+        self.assertFalse(C.hay_memoria_suficiente(4000, 5120))
+        self.assertFalse(C.hay_memoria_suficiente(None, 5120))
+        self.assertFalse(C.hay_memoria_suficiente("abc", 5120))
+
+    def test_servicios_pausables_y_protegidos(self):
+        # Comprobar que las listas no se solapan
+        pausables = set(C.SERVICIOS_PAUSABLES)
+        protegidos = set(C.SERVICIOS_PROTEGIDOS)
+        self.assertEqual(pausables & protegidos, set())
+        # Servicios clave que NO deben pausarse
+        self.assertIn("starseed-metagenesis.service", protegidos)
+        self.assertIn("starseed-relevo-medios.service", protegidos)
+        self.assertIn("starseed-bitnet.service", protegidos)
+        self.assertIn("starseed-freellmapi.service", protegidos)
+        self.assertIn("starseed-genesis.service", protegidos)
+        self.assertIn("starseed-direccion.service", protegidos)
+        # Servicios que SÍ pueden pausarse
+        self.assertIn("starseed-medio.service", pausables)
+        self.assertIn("starseed-colibri.service", pausables)
+        self.assertIn("starseed-hermes.service", pausables)
+        self.assertIn("starseed-leann.service", pausables)
+
+    def test_servicios_a_pausar(self):
+        activos = ["starseed-medio.service", "starseed-bitnet.service", "starseed-colibri.service",
+                   "starseed-hermes.service", "starseed-metagenesis.service"]
+        pausar = C.servicios_a_pausar(activos)
+        self.assertIn("starseed-medio.service", pausar)
+        self.assertIn("starseed-colibri.service", pausar)
+        self.assertIn("starseed-hermes.service", pausar)
+        self.assertNotIn("starseed-bitnet.service", pausar)  # protegido
+        self.assertNotIn("starseed-metagenesis.service", pausar)  # protegido
+        # Vacío si no hay activos
+        self.assertEqual(C.servicios_a_pausar([]), [])
+        self.assertEqual(C.servicios_a_pausar(None), [])
+
+    def test_orden_listar_servicios_activos(self):
+        orden = C.orden_listar_servicios_activos()
+        self.assertIn("systemctl list-units", orden)
+        self.assertIn("starseed-*.service", orden)
+        self.assertIn("--state=active", orden)
+        self.assertIn("awk", orden)
+
+    def test_orden_pausar_reanudar_servicios(self):
+        servicios = ["starseed-medio.service", "starseed-colibri.service"]
+        pausar = C.orden_pausar_servicios(servicios)
+        self.assertIn("sudo systemctl stop starseed-medio.service", pausar)
+        self.assertIn("sudo systemctl stop starseed-colibri.service", pausar)
+        self.assertIn(" && ", pausar)
+        reanudar = C.orden_reanudar_servicios(servicios)
+        self.assertIn("sudo systemctl start starseed-medio.service", reanudar)
+        self.assertIn("sudo systemctl start starseed-colibri.service", reanudar)
+        # Vacío
+        self.assertEqual(C.orden_pausar_servicios([]), "")
+        self.assertEqual(C.orden_reanudar_servicios([]), "")
+
+    def test_orden_pausar_reanudar_externos(self):
+        pausar = C.orden_pausar_externos()
+        self.assertIn("systemctl stop comfyui", pausar)
+        self.assertIn("systemctl stop stirling-pdf", pausar)
+        self.assertIn("ollama stop", pausar)
+        reanudar = C.orden_reanudar_externos()
+        self.assertIn("systemctl start comfyui", reanudar)
+        self.assertIn("systemctl start stirling-pdf", reanudar)
+        # Ollama no necesita start (serve sigue corriendo)
+
+    def test_fragmento_pausar_y_reanudar(self):
+        servicios = ["starseed-medio.service", "starseed-colibri.service"]
+        preambulo, trap = C.fragmento_pausar_y_reanudar(servicios, pausa_externos=True)
+        self.assertIn("systemctl stop starseed-medio.service", preambulo)
+        self.assertIn("systemctl stop starseed-colibri.service", preambulo)
+        self.assertIn("systemctl stop comfyui", preambulo)
+        self.assertIn("ollama stop", preambulo)
+        self.assertIn("trap", trap)
+        self.assertIn("systemctl start starseed-medio.service", trap)
+        self.assertIn("systemctl start starseed-colibri.service", trap)
+        self.assertIn("systemctl start comfyui", trap)
+        self.assertIn("systemctl start stirling-pdf", trap)
+        # Sin servicios, solo externos
+        preambulo2, trap2 = C.fragmento_pausar_y_reanudar([], pausa_externos=True)
+        self.assertIn("systemctl stop comfyui", preambulo2)
+        self.assertIn("trap", trap2)
+        # Sin nada
+        preambulo3, trap3 = C.fragmento_pausar_y_reanudar([], pausa_externos=False)
+        self.assertEqual(preambulo3, "")
+        self.assertEqual(trap3, "")
+
+    def test_mensaje_pausa_reanudacion(self):
+        servicios = ["starseed-medio.service", "starseed-colibri.service"]
+        msg = C.mensaje_pausa(servicios, externos=True, duracion_s=300)
+        self.assertIn("starseed-medio", msg)
+        self.assertIn("starseed-colibri", msg)
+        self.assertIn("ComfyUI", msg)
+        self.assertIn("stirling-pdf", msg)
+        self.assertIn("Ollama", msg)
+        self.assertIn("5 min", msg)
+        msg2 = C.mensaje_reanudacion(servicios, externos=True, duracion_s=300)
+        self.assertIn("reanudados", msg2)
+        self.assertIn("5 min", msg2)
+        # Sin duración
+        msg3 = C.mensaje_pausa([], externos=False)
+        self.assertIn("pausados", msg3)
+
+
+class GestionMemoriaIntegracion(unittest.TestCase):
+    """Tests de integración para la gestión de memoria (GEN1201W) con mocks de SSH."""
+
+    def setUp(self):
+        self.meminfo_ok = "MemAvailable: 8000000 kB\n"  # 8 GB disponibles
+        self.meminfo_bajo = "MemAvailable: 3000000 kB\n"  # 3 GB disponibles (< 5120 necesarios)
+        self.servicios_activos = "starseed-medio.service\nstarseed-colibri.service\nstarseed-bitnet.service\nstarseed-metagenesis.service\n"
+        self.servicios_solo_protegidos = "starseed-bitnet.service\nstarseed-metagenesis.service\nstarseed-relevo-medios.service\n"
+
+    def test_gestionar_memoria_pre_build_suficiente(self):
+        """Si hay memoria suficiente, no pausa nada y devuelve listas vacías."""
+        with mock.patch.object(C.oracle_nodo, "ssh", return_value=(0, self.meminfo_ok)), \
+             mock.patch.object(C, "_publicar_canal") as pub:
+            pausados, externos, msg, err = C.gestionar_memoria_pre_build()
+            self.assertEqual(pausados, [])
+            self.assertFalse(externos)
+            self.assertIsNone(msg)
+            self.assertIsNone(err)
+            pub.assert_not_called()
+
+    def test_gestionar_memoria_pre_build_insuficiente_pausa_servicios(self):
+        """Si falta memoria, pausa servicios pausables y externos."""
+        with mock.patch.object(C.oracle_nodo, "ssh", side_effect=[
+            (0, self.meminfo_bajo),  # meminfo
+            (0, self.servicios_activos),  # listar activos
+            (0, ""),  # pausar servicios systemd
+            (0, ""),  # pausar externos + ollama
+        ]), mock.patch.object(C, "_publicar_canal") as pub:
+            pausados, externos, msg, err = C.gestionar_memoria_pre_build()
+            self.assertIn("starseed-medio.service", pausados)
+            self.assertIn("starseed-colibri.service", pausados)
+            self.assertNotIn("starseed-bitnet.service", pausados)  # protegido
+            self.assertNotIn("starseed-metagenesis.service", pausados)  # protegido
+            self.assertTrue(externos)
+            self.assertIsNotNone(msg)
+            self.assertIn("pausados", msg)
+            self.assertIsNone(err)
+            pub.assert_called_once()
+
+    def test_gestionar_memoria_pre_build_solo_protegidos_activos(self):
+        """Si solo hay servicios protegidos activos, no puede pausar nada."""
+        with mock.patch.object(C.oracle_nodo, "ssh", side_effect=[
+            (0, self.meminfo_bajo),  # meminfo
+            (0, self.servicios_solo_protegidos),  # listar activos
+        ]), mock.patch.object(C, "_publicar_canal") as pub:
+            pausados, externos, msg, err = C.gestionar_memoria_pre_build()
+            self.assertEqual(pausados, [])
+            self.assertFalse(externos)
+            self.assertIsNone(msg)
+            self.assertIsNotNone(err)
+            self.assertIn("no hay servicios pausables", err)
+            pub.assert_not_called()
+
+    def test_gestionar_memoria_pre_build_error_meminfo(self):
+        """Si falla la lectura de meminfo, devuelve error."""
+        with mock.patch.object(C.oracle_nodo, "ssh", return_value=(1, "Connection refused")), \
+             mock.patch.object(C, "_publicar_canal") as pub:
+            pausados, externos, msg, err = C.gestionar_memoria_pre_build()
+            self.assertEqual(pausados, [])
+            self.assertFalse(externos)
+            self.assertIsNone(msg)
+            self.assertIsNotNone(err)
+            self.assertIn("no se pudo leer", err)
+            pub.assert_not_called()
+
+    def test_gestionar_memoria_post_build_reanuda(self):
+        """Post-build reanuda servicios y publica mensaje."""
+        pausados = ["starseed-medio.service", "starseed-colibri.service"]
+        inicio = time.time() - 60  # 1 min atrás
+        with mock.patch.object(C.oracle_nodo, "ssh", return_value=(0, "")) as ssh, \
+             mock.patch.object(C, "_publicar_canal") as pub:
+            C.gestionar_memoria_post_build(pausados, True, inicio, "mensaje pausa")
+            # Debe llamar a ssh para reanudar systemd y externos
+            self.assertEqual(ssh.call_count, 2)
+            pub.assert_called_once()
+            msg = pub.call_args[0][0]
+            self.assertIn("reanudados", msg)
+            self.assertIn("starseed-medio", msg)
+            self.assertIn("1 min", msg)
+
+    def test_gestionar_memoria_post_build_sin_pausa(self):
+        """Si no se pausó nada, no hace nada."""
+        with mock.patch.object(C.oracle_nodo, "ssh") as ssh, \
+             mock.patch.object(C, "_publicar_canal") as pub:
+            C.gestionar_memoria_post_build([], False, None, None)
+            ssh.assert_not_called()
+            pub.assert_not_called()
+
+    def test_envolver_build_con_memoria(self):
+        """El cuerpo de build se envuelve con preámbulo y trap."""
+        cuerpo = "echo 'compilando'\nnpx next build"
+        servicios = ["starseed-medio.service"]
+        envuelto = C.envolver_build_con_memoria(cuerpo, servicios, pausa_externos=True)
+        self.assertIn("systemctl stop starseed-medio.service", envuelto)
+        self.assertIn("systemctl stop comfyui", envuelto)
+        self.assertIn("ollama stop", envuelto)
+        self.assertIn("trap", envuelto)
+        self.assertIn("systemctl start starseed-medio.service", envuelto)
+        self.assertIn("systemctl start comfyui", envuelto)
+        self.assertIn("echo 'compilando'", envuelto)
+        self.assertIn("npx next build", envuelto)
+
+    def test_envolver_build_con_memoria_sin_servicios(self):
+        """Si no hay servicios que pausar, devuelve el cuerpo original sin cambios."""
+        cuerpo = "echo 'compilando'\nnpx next build"
+        envuelto = C.envolver_build_con_memoria(cuerpo, [], pausa_externos=False)
+        self.assertEqual(envuelto, cuerpo)
 
 
 if __name__ == "__main__":
