@@ -186,7 +186,7 @@ def turno(espera_s=ESPERA_S, reintento_s=REINTENTO_S, avisar=None, avisar_ronda=
     while True:
         # (RON1112C) Con una ronda de aparatos no se toma el turno; esperarla no cuenta para el plazo de forzarlo.
         if esperar_ronda(avisar_ronda, aviso_s=aviso_s):
-            t0 = ultimo_aviso = time.time()
+            ultimo_aviso = time.time()
         if os.path.isdir(ruta) and es_huerfano(_leer_dueno(ruta), _pids_vivos(), time.time()):
             shutil.rmtree(ruta, ignore_errors=True)
         try:
