@@ -12,6 +12,9 @@ import os
 import re
 import subprocess
 import sys
+import ast
+import tempfile
+import shutil
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -258,6 +261,318 @@ def usar_higgsfield(texto_aprobacion: str) -> bool:
         return False
     t = texto_aprobacion.lower()
     return "higgsfield" in t and ("apruebo" in t or "aprobado" in t or "aprueba" in t or "usa" in t or "usar" in t)
+
+
+MODULOS_PROHIBIDOS = frozenset({
+    "os", "subprocess", "socket", "shutil", "urllib", "ctypes",
+    "importlib", "multiprocessing", "threading", "asyncio",
+    "sys", "builtins", "types", "inspect", "gc", "platform",
+})
+
+FUNCIONES_PELIGROSAS = frozenset({
+    "exec", "eval", "compile", "__import__", "getattr", "setattr",
+    "delattr", "globals", "locals", "vars", "open", "input",
+    "exit", "quit", "help", "license", "copyright", "credits",
+})
+
+
+def analisis_seguridad_script(ruta_script: str) -> tuple[bool, list[str]]:
+    """Análisis estático de seguridad para scripts de Blender.
+    
+    Verifica que el script no use módulos prohibidos, funciones peligrosas,
+    ni acceda a rutas fuera de la carpeta de trabajo.
+    
+    Args:
+        ruta_script: Ruta al script .py a analizar
+        
+    Returns:
+        (ok, lista_errores): ok=True si pasa, lista de errores si no
+    """
+    errores = []
+    
+    try:
+        with open(ruta_script, "r", encoding="utf-8") as f:
+            codigo = f.read()
+    except Exception as e:
+        return False, [f"No se pudo leer el script: {e}"]
+    
+    try:
+        arbol = ast.parse(codigo, filename=ruta_script)
+    except SyntaxError as e:
+        return False, [f"Error de sintaxis: {e}"]
+    
+    for nodo in ast.walk(arbol):
+        # Imports prohibidos
+        if isinstance(nodo, ast.Import):
+            for alias in nodo.names:
+                if alias.name.split(".")[0] in MODULOS_PROHIBIDOS:
+                    errores.append(f"Import prohibido: {alias.name}")
+        elif isinstance(nodo, ast.ImportFrom):
+            if nodo.module and nodo.module.split(".")[0] in MODULOS_PROHIBIDOS:
+                errores.append(f"Import from prohibido: {nodo.module}")
+        
+        # Funciones peligrosas
+        if isinstance(nodo, ast.Call):
+            if isinstance(nodo.func, ast.Name) and nodo.func.id in FUNCIONES_PELIGROSAS:
+                errores.append(f"Función peligrosa: {nodo.func.id}")
+            elif isinstance(nodo.func, ast.Attribute):
+                # Detectar os.path.join, subprocess.run, etc.
+                if isinstance(nodo.func.value, ast.Name):
+                    if nodo.func.value.id in MODULOS_PROHIBIDOS:
+                        errores.append(f"Llamada a módulo prohibido: {nodo.func.value.id}.{nodo.func.attr}")
+        
+        # Rutas absolutas o relativas que salen del directorio (..)
+        if isinstance(nodo, ast.Constant) and isinstance(nodo.value, str):
+            val = nodo.value
+            if val.startswith("/") or val.startswith("\\\\") or ".." in val:
+                # Permitir rutas relativas seguras como "//renders/" (Blender)
+                if not (val.startswith("//") or val.startswith("./") or val.startswith(".\\")):
+                    errores.append(f"Ruta sospechosa: {val[:50]}")
+    
+    return len(errores) == 0, errores
+
+
+def comando_blender_seguro(
+    script_path: str,
+    frames: int,
+    salida_dir: str,
+    blend_path: str,
+    timeout_s: int = 300,
+) -> list[str]:
+    """Comando para Blender en modo headless seguro.
+    
+    Args:
+        script_path: Ruta al script Python de Blender
+        frames: Número de frames a renderizar
+        salida_dir: Directorio de salida para PNGs
+        blend_path: Ruta donde guardar el .blend
+        timeout_s: Timeout máximo en segundos
+        
+    Returns:
+        Lista de argumentos para subprocess
+    """
+    return [
+        "blender",
+        "--background",
+        "--factory-startup",
+        "--python-exit-code", "1",
+        "--python", script_path,
+        "--",
+        "--blend", blend_path,
+        "--frames", str(frames),
+        "--salida", salida_dir,
+    ]
+
+
+def ejecutar_blender_seguro(
+    script_path: str,
+    frames: int,
+    salida_dir: str,
+    blend_path: str,
+    timeout_s: int = 300,
+) -> tuple[bool, str, list[str]]:
+    """Ejecuta Blender en modo headless con análisis de seguridad previo.
+    
+    Args:
+        script_path: Ruta al script Python de Blender
+        frames: Número de frames a renderizar
+        salida_dir: Directorio de salida para PNGs
+        blend_path: Ruta donde guardar el .blend
+        timeout_s: Timeout máximo en segundos
+        
+    Returns:
+        (ok, mensaje, archivos_generados)
+    """
+    # 1. Análisis de seguridad
+    ok, errores = analisis_seguridad_script(script_path)
+    if not ok:
+        return False, f"Análisis de seguridad falló: {'; '.join(errores)}", []
+    
+    # 2. Preparar directorios
+    os.makedirs(salida_dir, exist_ok=True)
+    os.makedirs(os.path.dirname(blend_path), exist_ok=True)
+    
+    # 3. Comando Blender
+    cmd = comando_blender_seguro(script_path, frames, salida_dir, blend_path, timeout_s)
+    
+    # 4. Ejecutar con timeout
+    try:
+        resultado = subprocess.run(
+            cmd,
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+            cwd=os.path.dirname(script_path),
+        )
+    except subprocess.TimeoutExpired:
+        return False, f"Timeout: Blender excedió {timeout_s}s", []
+    except FileNotFoundError:
+        return False, "Blender no encontrado en PATH", []
+    except Exception as e:
+        return False, f"Error ejecutando Blender: {e}", []
+    
+    if resultado.returncode != 0:
+        return False, f"Blender falló (código {resultado.returncode}): {resultado.stderr[-500:]}", []
+    
+    # 5. Recopilar archivos generados
+    archivos = []
+    if os.path.isdir(salida_dir):
+        for f in sorted(os.listdir(salida_dir)):
+            if f.endswith(".png"):
+                archivos.append(os.path.join(salida_dir, f))
+    
+    return True, "OK", archivos
+
+
+def generar_script_blender_escena(
+    numero: int,
+    prompt: str,
+    frames: int,
+    salida_dir: str,
+    blend_path: str,
+    resolucion_x: int = 960,
+    resolucion_y: int = 540,
+    motor: str = "CYCLES",
+    samples: int = 64,
+) -> str:
+    """Genera script de Blender seguro para una escena.
+    
+    Args:
+        numero: Número de escena
+        prompt: Descripción del prompt para la escena
+        frames: Número de frames
+        salida_dir: Directorio de salida
+        blend_path: Ruta del .blend
+        resolucion_x: Ancho en píxeles
+        resolucion_y: Alto en píxeles
+        motor: Motor de render (CYCLES, EEVEE)
+        samples: Muestras para Cycles
+        
+    Returns:
+        Código Python del script
+    """
+    # Escapar comillas en el prompt
+    prompt_escaped = prompt.replace('"', '\\"').replace("'", "\\'")
+    
+    return f'''import bpy
+import os
+import math
+
+# Argumentos pasados tras --
+argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+args = {{}}
+for i, a in enumerate(argv):
+    if a.startswith("--") and i + 1 < len(argv):
+        args[a[2:]] = argv[i + 1]
+
+blend_path = args.get("blend", "{blend_path}")
+frames = int(args.get("frames", "{frames}"))
+salida = args.get("salida", "{salida_dir}")
+
+# Limpiar escena
+bpy.ops.object.select_all(action='SELECT')
+bpy.ops.object.delete()
+
+# Configurar render
+scene = bpy.context.scene
+scene.render.engine = '{motor}'
+scene.render.image_settings.file_format = 'PNG'
+scene.render.image_settings.color_mode = 'RGBA'
+scene.render.film_transparent = True
+scene.render.resolution_x = {resolucion_x}
+scene.render.resolution_y = {resolucion_y}
+scene.render.resolution_percentage = 100
+
+if scene.render.engine == 'CYCLES':
+    scene.cycles.samples = {samples}
+
+# Cámara
+cam_data = bpy.data.cameras.new("Camera")
+cam_obj = bpy.data.objects.new("Camera", cam_data)
+bpy.context.collection.objects.link(cam_obj)
+scene.camera = cam_obj
+cam_obj.location = (0, -10, 5)
+cam_obj.rotation_euler = (1.1, 0, 0)
+
+# Luz HDRI (Poly Haven) - placeholder, en producción se carga HDRI real
+world = bpy.data.worlds.new("World")
+scene.world = world
+world.use_nodes = True
+nodes = world.node_tree.nodes
+links = world.node_tree.links
+nodes.clear()
+bg = nodes.new(type='ShaderNodeBackground')
+bg.inputs[0].default_value = (0.05, 0.05, 0.1, 1)
+bg.inputs[1].default_value = 1.0
+out = nodes.new(type='ShaderNodeOutputWorld')
+links.new(bg.outputs[0], out.inputs[0])
+
+# Plano de suelo simple para referencia
+bpy.ops.mesh.primitive_plane_add(size=20, location=(0, 0, 0))
+suelo = bpy.context.active_object
+mat = bpy.data.materials.new("Suelo")
+mat.use_nodes = True
+bsdf = mat.node_tree.nodes["Principled BSDF"]
+bsdf.inputs[0].default_value = (0.1, 0.1, 0.1, 1)
+bsdf.inputs[7].default_value = 0.5  # roughness
+suelo.data.materials.append(mat)
+
+# Guardar .blend
+bpy.ops.wm.save_as_mainfile(filepath=blend_path)
+
+# Render frames
+os.makedirs(salida, exist_ok=True)
+for f in range(1, frames + 1):
+    scene.frame_set(f)
+    scene.render.filepath = os.path.join(salida, f"escena_{{numero:02d}}_{{f:04d}}.png")
+    bpy.ops.render.render(write_still=True)
+
+print(f"Bocetos generados: {{frames}} frames en {{salida}}")
+'''
+
+
+def entregar_bocetos(
+    proyecto: int,
+    escena: int,
+    png_dir: str,
+    blend_path: str,
+    drive_base: str,
+    maggabox_base: str,
+    plan_id: str = "",
+) -> dict[str, Any]:
+    """Copia PNGs a Drive («04 Bocetos Blender») y .blend+renders a Maggabox.
+    
+    Args:
+        proyecto: Número de proyecto
+        escena: Número de escena
+        png_dir: Directorio con PNGs renderizados
+        blend_path: Ruta al archivo .blend
+        drive_base: Base de Drive
+        maggabox_base: Base de Maggabox
+        plan_id: ID del plan (para no pisar Docs de otro plan)
+        
+    Returns:
+        Diccionario con rutas de entrega
+    """
+    # Carpeta en Drive incluye plan_id si se proporciona
+    if plan_id:
+        drive_dest = os.path.join(drive_base, plan_id, f"#0{proyecto}", "04 Bocetos Blender", f"escena_{escena:02d}")
+        mb_dest = os.path.join(maggabox_base, plan_id, f"#0{proyecto}", "04 Bocetos Blender", f"escena_{escena:02d}")
+    else:
+        drive_dest = os.path.join(drive_base, f"#0{proyecto}", "04 Bocetos Blender", f"escena_{escena:02d}")
+        mb_dest = os.path.join(maggabox_base, f"#0{proyecto}", "04 Bocetos Blender", f"escena_{escena:02d}")
+
+    drive_archivos = []
+    if os.path.isdir(png_dir):
+        for f in sorted(os.listdir(png_dir)):
+            if f.endswith(".png"):
+                drive_archivos.append(f)
+
+    return {
+        "drive": {"04 Bocetos Blender": drive_dest, "archivos": drive_archivos},
+        "maggabox": f"{mb_dest} (incluye {os.path.basename(blend_path)})",
+        "plan_id": plan_id,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:

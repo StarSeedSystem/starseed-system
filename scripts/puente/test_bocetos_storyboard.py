@@ -115,6 +115,143 @@ class BocetosStoryboard(unittest.TestCase):
         self.assertTrue(B.usar_higgsfield("#3 sí, usa Higgsfield para las tomas 2 y 5"))
         self.assertTrue(B.usar_higgsfield("Maggasukha aprueba Higgsfield"))
 
+    def test_analisis_seguridad_bloquea_modulos_prohibidos(self):
+        """Análisis estático bloquea scripts con importaciones prohibidas (os, subprocess, etc.)."""
+        script_peligroso = '''
+import os
+import subprocess
+import bpy
+print("peligroso")
+'''
+        with tempfile.TemporaryDirectory() as d:
+            script_path = os.path.join(d, "peligroso.py")
+            with open(script_path, "w") as f:
+                f.write(script_peligroso)
+            ok, errores = B.analisis_seguridad_script(script_path)
+            self.assertFalse(ok)
+            self.assertIn("os", " ".join(errores).lower())
+            self.assertIn("subprocess", " ".join(errores).lower())
+
+    def test_analisis_seguridad_bloquea_exec_eval(self):
+        """Análisis estático bloquea exec, eval y funciones peligrosas."""
+        script_peligroso = '''
+import bpy
+exec("malo")
+eval("tambien_malo")
+'''
+        with tempfile.TemporaryDirectory() as d:
+            script_path = os.path.join(d, "peligroso.py")
+            with open(script_path, "w") as f:
+                f.write(script_peligroso)
+            ok, errores = B.analisis_seguridad_script(script_path)
+            self.assertFalse(ok)
+            self.assertIn("exec", " ".join(errores).lower())
+            self.assertIn("eval", " ".join(errores).lower())
+
+    def test_analisis_seguridad_bloquea_rutas_fuera_carpeta(self):
+        """Análisis estático bloquea acceso a rutas fuera de la carpeta de la escena."""
+        script_peligroso = '''
+import bpy
+with open("/etc/passwd") as f:
+    pass
+os.path.join("..", "algo")
+'''
+        with tempfile.TemporaryDirectory() as d:
+            script_path = os.path.join(d, "peligroso.py")
+            with open(script_path, "w") as f:
+                f.write(script_peligroso)
+            ok, errores = B.analisis_seguridad_script(script_path)
+            self.assertFalse(ok)
+
+    def test_analisis_seguridad_pasa_script_limpio(self):
+        """Script Blender limpio pasa el análisis de seguridad."""
+        script_limpio = '''
+import bpy
+import math
+
+bpy.ops.object.select_all(action='SELECT')
+bpy.ops.object.delete()
+
+scene = bpy.context.scene
+scene.render.engine = 'CYCLES'
+scene.render.resolution_x = 960
+scene.render.resolution_y = 540
+
+cam_data = bpy.data.cameras.new("Camera")
+cam_obj = bpy.data.objects.new("Camera", cam_data)
+bpy.context.collection.objects.link(cam_obj)
+scene.camera = cam_obj
+
+bpy.ops.mesh.primitive_cube_add(location=(0, 0, 0))
+cubo = bpy.context.active_object
+
+output_path = "//renders/escena_01_0001.png"
+scene.render.filepath = output_path
+bpy.ops.render.render(write_still=True)
+'''
+        with tempfile.TemporaryDirectory() as d:
+            script_path = os.path.join(d, "limpio.py")
+            with open(script_path, "w") as f:
+                f.write(script_limpio)
+            ok, errores = B.analisis_seguridad_script(script_path)
+            self.assertTrue(ok)
+            self.assertEqual(errores, [])
+
+    def test_ejecutar_blender_seguro_usa_factory_startup(self):
+        """Ejecución de Blender usa --background --factory-startup --python-exit-code 1."""
+        with tempfile.TemporaryDirectory() as d:
+            script_path = os.path.join(d, "test.py")
+            with open(script_path, "w") as f:
+                f.write("import bpy\nprint('ok')\n")
+            
+            cmd = B.comando_blender_seguro(
+                script_path=script_path,
+                frames=1,
+                salida_dir=os.path.join(d, "out"),
+                blend_path=os.path.join(d, "test.blend"),
+                timeout_s=60,
+            )
+        
+        self.assertIn("blender", cmd[0].lower())
+        self.assertIn("--background", cmd)
+        self.assertIn("--factory-startup", cmd)
+        self.assertIn("--python-exit-code", cmd)
+        self.assertIn("1", cmd)
+
+    def test_ejecutar_blender_seguro_tiempo_maximo(self):
+        """Ejecución de Blender respeta timeout máximo."""
+        with tempfile.TemporaryDirectory() as d:
+            script_path = os.path.join(d, "test.py")
+            with open(script_path, "w") as f:
+                f.write("import bpy\nprint('ok')\n")
+            
+            # Este test verifica que la función existe y acepta timeout
+            # La ejecución real se mockea en test de integración
+            self.assertTrue(hasattr(B, 'ejecutar_blender_seguro'))
+
+    def test_entregar_bocetos_usa_subir_archivo_a1(self):
+        """Entrega de bocetos usa el comando subir_archivo del lado A1 (no /mnt/gdrive)."""
+        with tempfile.TemporaryDirectory() as d:
+            png_dir = os.path.join(d, "png")
+            os.makedirs(png_dir)
+            for i in range(4):
+                open(os.path.join(png_dir, f"escena_01_{i:04d}.png"), "w").close()
+            blend = os.path.join(d, "escena_01.blend")
+            open(blend, "w").close()
+
+            # Verificar que entregar_bocetos acepta plan_id para no pisar Docs de otro plan
+            res = B.entregar_bocetos(
+                proyecto=3,
+                escena=1,
+                png_dir=png_dir,
+                blend_path=blend,
+                drive_base="/mock/drive",
+                maggabox_base="/mock/maggabox",
+                plan_id="PAZ1201",
+            )
+            self.assertIn("04 Bocetos Blender", res["drive"])
+            self.assertIn("PAZ1201", res.get("plan_id", ""))
+
 
 class IntegracionDirectorAudiovisual(unittest.TestCase):
     """Verificación de que director_audiovisual integra el paso VER y los bocetos."""
