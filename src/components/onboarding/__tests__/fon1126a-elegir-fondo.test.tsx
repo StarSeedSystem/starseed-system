@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { render, screen } from "@testing-library/react";
 import {
   TARJETAS_ANADIR_FONDO, elegirFondoUnico, incorporarFondo, modoVistaPrevia, opcionElegida, opcionesFondoCompletas,
 } from "@/lib/onboarding/fondo-inicial";
@@ -11,6 +12,20 @@ describe("«Elige tu fondo» · lógica", () => {
   it("elige uno solo: el nuevo sustituye al anterior", () => {
     expect(elegirFondoUnico("aurora", "cristal")).toBe("cristal");
     expect(elegirFondoUnico(null, "actual")).toBe("actual");
+  });
+
+  it("una sola selección a la vez en la rejilla (radio behavior)", () => {
+    const opciones = [a, b, c];
+    // Simular: el usuario elige primero "aurora", luego "cristal"
+    const resultado1 = elegirFondoUnico(null, "aurora");
+    expect(resultado1).toBe("aurora");
+    const resultado2 = elegirFondoUnico("aurora", "cristal");
+    expect(resultado2).toBe("cristal");
+    // Después de elegir "cristal", "aurora" ya no está en el resultado
+    const resultado3 = elegirFondoUnico("cristal", "aurora");
+    expect(resultado3).toBe("aurora"); // toca otro, sustituye
+    // Solo debe haber un elegido: el último tocado
+    expect(resultado3).not.toBe("cristal");
   });
 
   it("junta todo el catálogo sin repetir ids", () => {
