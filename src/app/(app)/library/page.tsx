@@ -165,6 +165,7 @@ import { PublicCatalogSection } from "@/components/library/finder/public-catalog
 import { LibraryTopicsExplorer } from "@/components/library/topics-explorer";
 // ── Pestaña "Diseños" (Adenda 72 C1): archivos .ssdesign.json del sistema/red/biblioteca ──
 import { DesignsLibraryPanel } from "@/components/library/designs-library-panel";
+import { CapasCuentaPanel } from "@/components/library/capas-cuenta-panel";
 
 // --- Types ---
 
@@ -175,7 +176,7 @@ type SortMode = "recientes" | "valorados" | "populares";
 /** Pestañas de nivel superior (la tienda viva + la colección de siempre). */
 type LibraryTab = "instalar-starseed" | "destacado" | "categorias" | "repos" | "comunidad" | "coleccion" | "disenos" | "referencias" | "instalado" | "modelos-ia"; // MOD1110A: «modelos-ia»
 /** Pestañas internas de «Mi colección» (la Biblioteca anterior, intacta). */
-type CollectionTab = "explorar" | "personal" | "fuentes" | "updates";
+type CollectionTab = "explorar" | "personal" | "fuentes" | "updates" | "capas";
 
 interface AssetItem {
   id: string;
@@ -1618,6 +1619,7 @@ function LibraryContent() {
   const [area, setArea] = useState<LibraryArea>(() => resolveInitialArea(searchParams.get("area")));
   const [tab, setTab] = useState<LibraryTab>(initial.top);
   const [collectionTab, setCollectionTab] = useState<CollectionTab>(initial.inner);
+  const [uid, setUid] = useState<string | null>(null);
   // Buscador grande del hero: filtra los paquetes instalables en vivo.
   const [storeQuery, setStoreQuery] = useState("");
 
@@ -1629,6 +1631,22 @@ function LibraryContent() {
     setDetailItem(item);
     setDetailOpen(true);
   };
+
+  // Obtener uid de la sesión
+  useEffect(() => {
+    let alive = true;
+    createClient()
+      .auth.getUser()
+      .then((res: { data: { user: { id: string } | null } }) => {
+        if (alive) setUid(res.data.user?.id ?? null);
+      })
+      .catch(() => {
+        if (alive) setUid(null);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   // Reacciona a cambios de query (?view / ?tab / ?area) sin recargar.
   useEffect(() => {
@@ -1824,6 +1842,9 @@ function LibraryContent() {
               <TabsTrigger value="updates" className={PESTANA}>
                 <RefreshCw className="w-4 h-4" /> Actualizaciones
               </TabsTrigger>
+              <TabsTrigger value="capas" className={PESTANA}>
+                <Layers className="w-4 h-4" /> Capas de mi cuenta
+              </TabsTrigger>
             </TabsList>
 
             {/* EXPLORAR — catálogo unificado + intercambio + conocimiento */}
@@ -1886,6 +1907,17 @@ function LibraryContent() {
             {/* ACTUALIZACIONES inteligentes */}
             <TabsContent value="updates" className="mt-6">
               <LibraryUpdatesPanel />
+            </TabsContent>
+
+            {/* CAPAS DE MI CUENTA — árbol categorías → proyectos → etapas → archivos desde manifiesto.json */}
+            <TabsContent value="capas" className="mt-6">
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Layers className="w-4 h-4 text-indigo-300" />
+                  Árbol de capas sincronizadas desde Maggabox y Google Drive. Solo punteros en Supabase; contenido se lee en vivo.
+                </div>
+                <CapasCuentaPanel uid={uid ?? undefined} />
+              </div>
             </TabsContent>
           </Tabs>
         </TabsContent>
