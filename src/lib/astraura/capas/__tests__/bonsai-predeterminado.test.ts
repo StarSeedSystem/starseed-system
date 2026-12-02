@@ -1,5 +1,4 @@
 import { describe, it, expect } from "vitest";
-
 // Función pura extraída para pruebas
 export function obtenerModeloBonsai(ramMb: number, esServidor: boolean, esWeb: boolean): string {
   if (esWeb) return "ternary-bonsai-1.7b-onnx";
