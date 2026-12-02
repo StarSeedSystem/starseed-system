@@ -55,6 +55,7 @@
 import { createClient } from "@/utils/supabase/client";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { deviceId } from "@/lib/sync/entity-state";
+import { esErrorCritical, MOTIVO_ERROR_CRITICO } from "@/lib/senales/espectro/leer-senales";
 import {
     SYNCED_KEYS,
     SYNCED_PREFIXES,
@@ -387,7 +388,12 @@ async function readCloudMeta(userId: string): Promise<MetaMap> {
             .select("meta:prefs->__meta")
             .eq("user_id", userId)
             .maybeSingle();
-        if (error) return {};
+        if (error) {
+            if (esErrorCritical(error)) {
+                console.error(`${MOTIVO_ERROR_CRITICO} readCloudMeta: ${error.message}`);
+            }
+            return {};
+        }
         return cloudMetaOf({ [CLOUD_META_FIELD]: (data as { meta?: unknown } | null)?.meta });
     } catch { /* sin red: local-first */ }
     return {};
@@ -410,7 +416,12 @@ async function readCloudPrefs(userId: string): Promise<{ prefs: Record<string, u
             ? consulta.abortSignal(senalEsencial())
             : consulta;
         const { data, error } = await marcada.maybeSingle();
-        if (error) return { prefs: {}, ok: false };
+        if (error) {
+            if (esErrorCritical(error)) {
+                console.error(`${MOTIVO_ERROR_CRITICO} readCloudPrefs: ${error.message}`);
+            }
+            return { prefs: {}, ok: false };
+        }
         if (data?.prefs && typeof data.prefs === "object") {
             return { prefs: data.prefs as Record<string, unknown>, ok: true };
         }

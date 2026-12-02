@@ -10,7 +10,7 @@
 
 import { createClient } from "@/utils/supabase/client";
 import { esFaltaDeEsquema } from "@/lib/mensajeria/sesiones-vivas";
-import { esperaTrasFallos, esErrorCritical } from "./leer-senales";
+import { esperaTrasFallos, esErrorCritical, MOTIVO_ERROR_CRITICO } from "./leer-senales";
 
 const TABLA = "os_senales_publicas";
 const PERIODO_MS = 45000;
@@ -93,7 +93,7 @@ export async function publicarSenales(deps: {
         return { ok: false, publicadas: 0, motivo: "las señales públicas aún no están activadas en este servidor" };
       }
       if (esErrorCritical(upsertErr)) {
-        return fallar(upsertErr.message);
+        return fallar(`${MOTIVO_ERROR_CRITICO} ${upsertErr.message}`);
       }
       return fallar(upsertErr.message);
     }

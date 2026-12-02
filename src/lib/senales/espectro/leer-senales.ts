@@ -13,9 +13,9 @@ export function esErrorCritical(error: unknown): boolean {
   if (!e) return false;
   const code = String(e.code ?? "");
   // Errores de tabla/columna inexistente
-  if (["PGRST205", "42P01", "42703"].includes(code)) return true;
+  if (["PGRST205", "42P01", "42703", "PGRST100", "400"].includes(code)) return true;
   const msg = (e.message ?? "").toLowerCase();
-  if (msg.includes("column does not exist") || msg.includes("relation does not exist")) return true;
+  if (msg.includes("column does not exist") || msg.includes("relation does not exist") || msg.includes("400") || msg.includes("bad request")) return true;
   if (msg.includes("bad request") && msg.includes("column")) return true;
   return false;
 }
@@ -41,7 +41,7 @@ export interface DepsLectura {
 
 /** Solo columnas que existen en `os_senales_publicas` (una inexistente da 400 en cada sondeo). */
 export const CAMPOS_SENAL =
-  "id,owner_id,device_id,medio,banda,frecuencia_khz,ancho_khz,fuerza_dbm,calidad,origen,capa,medido_en,zona";
+  "id,owner_id,device_id,medio,banda,frecuencia_khz,ancho_khz,fuerza_dbm,calidad,origen,capa,medido_en,zona,ancho_banda,ancho_banda_efectivo";
 
 /** Espera entre lecturas tras fallos seguidos: 45 s × 2^(fallos-1), tope 15 min. */
 export const ESPERA_BASE_MS = 45_000;

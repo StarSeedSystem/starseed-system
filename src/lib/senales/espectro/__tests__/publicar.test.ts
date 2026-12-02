@@ -149,7 +149,7 @@ describe("publicarSenales", () => {
     const base = Date.now() + 60000;
     const r1 = await publicarSenales({ cliente: mockSupabase as any, uid: "u", filas: [], ahora: new Date(base) });
     expect(r1.ok).toBe(false);
-    expect(r1.motivo).toBe("bad request");
+    expect(r1.motivo).toContain("bad request");
 
     const r2 = await publicarSenales({ cliente: mockSupabase as any, uid: "u", filas: [], ahora: new Date(base + 30000) });
     expect(r2.motivo).toBe("En espera tras un fallo anterior");
