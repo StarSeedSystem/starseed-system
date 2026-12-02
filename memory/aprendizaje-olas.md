@@ -8065,3 +8065,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 
 **Lo que quedó fuera, una por una:**
 - `CLR1201Q` — otra cosa: intento 1
+
+## 2026-12-02 05:22 · mg-oracle-1201-2146
+
+**Lo que se pidió.** 06 Assets
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (AGY1201B, MAT1201A, AGY1201C, BAT1129S-d1c, PRO1130E-d1c, CAN1201Dc-d1-d1c). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `AGY1201B` — no escribió nada
+- `MAT1201A` — no escribió nada
+- `AGY1201C` — no escribió nada
+- `BAT1129S-d1c` — no escribió nada
+- `PRO1130E-d1c` — no escribió nada
+- `CAN1201Dc-d1-d1c` — no escribió nada
