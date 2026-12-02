@@ -61,3 +61,63 @@ class Higgsfield1201(unittest.TestCase):
         self.assertEqual(T.emparejar_modelo("Kling 3.0 (image-to-video)", cat), "kling_3_0")
         self.assertEqual(T.emparejar_modelo("Veo", cat), "veo_4")
         self.assertIsNone(T.emparejar_modelo("MAGI-2", cat))
+
+    def test_emparejar_modelo_con_catalogo_vacio(self):
+        self.assertIsNone(T.emparejar_modelo("Kling 3.0", []))
+        self.assertIsNone(T.emparejar_modelo(None, []))
+
+    def test_emparejar_modelo_con_nombre_nulo(self):
+        cat = [{"job_type": "kling_3_0", "display_name": "Kling 3.0"}]
+        self.assertIsNone(T.emparejar_modelo(None, cat))
+        self.assertIsNone(T.emparejar_modelo("", cat))
+
+    def test_cotizar_sin_higgsfield_cli(self):
+        self.assertEqual(T.cotizar([]), {})
+        self.assertEqual(T.cotizar(None), {})
+
+    def test_cotizar_tomas_sin_modelo(self):
+        tomas = [{"toma": "T01", "modelo": "MAGI-2", "prompt_en": "test"}]
+        with mock.patch.object(T, "HIGGSFIELD", "/no/existe"):
+            self.assertEqual(T.cotizar(tomas), {})
+
+    def test_producir_higgsfield_crea_paquetes(self):
+        man = {"tomas": [{"toma": "T01", "escena": "esc01", "por_que_ia": "test", "modelo": "Kling 3.0", "modo": "text-to-video",
+                          "prompt_en": "a" * 100, "negativo_en": "", "entradas": [], "aspecto": "16:9", "duracion_s": 5,
+                          "creditos_estimados": 10, "ruta": "minima"}]}
+        with mock.patch.object(T, "cotizar", return_value={}):
+            resumen, indice = T.producir_higgsfield(man, "/tmp/test_hf", "PAZ1202", 3)
+            self.assertIn("tomas preparadas", resumen)
+            self.assertIn("T01", indice)
+
+    def test_producir_bocetos_con_escena_vacia(self):
+        man = {"escenas": []}
+        resumen, indice = T.producir_bocetos(man, "/tmp/test_bocetos_vacio")
+        self.assertIn("0 de 0 escenas", resumen)
+
+    def test_validar_rechaza_formatos_incorrectos(self):
+        self.assertFalse(T.validar("bocetos", None))
+        self.assertFalse(T.validar("referencias", None))
+        self.assertFalse(T.validar("assets", None))
+        self.assertFalse(T.validar("higgsfield", None))
+
+    def test_validar_referencias_requiere_cita(self):
+        self.assertTrue(T.validar("referencias", {"referencias": [{"id": "R01", "cita": "texto"}]}))
+        self.assertTrue(T.validar("referencias", {"referencias": [{"id": "R01"}]}))
+        self.assertFalse(T.validar("referencias", {}))
+
+    def test_json_de_texto_tolerante_con_espaciado(self):
+        texto = "Algun texto antes ```  {\"referencias\": [{\"id\": \"R01\"}]}  ``` algun texto después"
+        self.assertEqual(T.json_de_texto(texto)["referencias"][0]["id"], "R01")
+
+    def test_higgsfield_sin_entrada(self):
+        man = {"tomas": [{"toma": "T01", "escena": "esc01", "por_que_ia": "test", "modelo": "Kling 3.0", "modo": "text-to-video",
+                          "prompt_en": "test", "negativo_en": "", "entradas": None, "aspecto": "16:9", "duracion_s": 5,
+                          "creditos_estimados": 10, "ruta": "minima"}]}
+        with mock.patch.object(T, "cotizar", return_value={}):
+            resumen, indice = T.producir_higgsfield(man, "/tmp/test_hf2", "PAZ1202", 3)
+            self.assertIn("tomas preparadas", resumen)
+
+    def test_producir_bocetos_filtra_elementos_con_nombres_prohibidos(self):
+        self.assertTrue(T.sin_nombres("Cápsula · Educación · Líquido · Exocórtex"))
+        self.assertFalse(T.sin_nombres("Concilio · Maggasukha"))
+        self.assertFalse(T.sin_nombres("Alex · diseñador"))
