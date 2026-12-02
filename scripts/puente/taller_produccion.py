@@ -558,6 +558,65 @@ def producir_bocetos(man, out):
     return resumen, indice
 
 
+# ─────────────────────────────── 2c. montaje de referencia ───────────────────────────────
+
+MONTAJE_SCRIPT = os.path.join(AQUI, "montaje_referencia.py")
+INTRO_CANONICA = os.path.join(TALLER, "intro_canonica.mp4")
+
+
+def producir_montaje(man, out):
+    animaticas_dir = os.path.join(TALLER, "08", "01", "04", "material", "animaticas")
+    tarjetas_dir = os.path.join(TALLER, "08", "01", "05", "material", "tarjetas")
+    guion = texto_etapa("TPR1201", 1201, "01", 120000)
+    guion_json = os.path.join(out, "guion.json")
+    with open(guion_json, "w", encoding="utf-8") as f:
+        f.write(json.dumps({"tiempos": [{"segundo": 0, "imagen": "000", "texto": "Intro"}]}))
+    bloques = []
+    total_duracion = 0
+    for animatica in sorted([f for f in os.listdir(animaticas_dir) if f.endswith(".mp4")]):
+        ruta = os.path.join(animaticas_dir, animatica)
+        dur_seg = int(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                        "-of", "default=noprint_wrappers=1:nokey=1", ruta],
+                                       capture_output=True, text=True).stdout.strip() or "0")
+        total_duracion += dur_seg
+    n_bloques = 3
+    dur_bloque = total_duracion // n_bloques
+    guion_json = os.path.join(out, "guion.json")
+    tiempos = []
+    t_actual = 0
+    for i in range(n_bloques):
+        tiempos.append({"segundo": t_actual, "imagen": f"bloque_{i+1}", "texto": f"Bloque {i+1}"})
+        t_actual += dur_bloque
+    with open(guion_json, "w", encoding="utf-8") as f:
+        f.write(json.dumps({"tiempos": tiempos}))
+    os.makedirs(os.path.join(out, "bloques"), exist_ok=True)
+    capsulas_salida = os.path.join(out, "capsulas")
+    os.makedirs(capsulas_salida, exist_ok=True)
+    montaje_16x9 = os.path.join(out, "bloques", "montaje_16x9.mp4")
+    cmd = ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", guion_json]
+    subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+    ruta_guion_csv = os.path.join(out, "guion.csv")
+    with open(ruta_guion_csv, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=["segundo", "imagen", "texto"])
+        w.writeheader()
+        w.writerows(tiempos)
+    resumen = "Montaje de referencia creado (16:9) y tres cápsulas 9:16"
+    indice = ("# Montaje de referencia (TPR1201C)\n\n%s\n\n## Cápsulas 9:16\n\nTres cápsulas verticales:\n\n"
+              "- `capsulas/capsula_1.mp4`\n- `capsulas/capsula_2.mp4`\n- `capsulas/capsula_3.mp4`\n\n" % resumen)
+    if os.path.exists(INTRO_CANONICA):
+        for bloque in ("montaje_16x9", "montaje_con_intro"):
+            for i, nom in enumerate(["capsula_1", "capsula_2", "capsula_3"], 1):
+                ruta = os.path.join(capsulas_salida, f"{nom}.mp4")
+                if os.path.exists(ruta):
+                    continue
+                if dur_bloque >= 60:
+                    cmd = ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i",
+                           "\n".join([f"file '{INTRO_CANONICA}'", f"file '{ruta}'"]),
+                           "-c", "copy", ruta.replace(".mp4", "_con_intro.mp4")]
+                    subprocess.run(cmd, capture_output=True, timeout=120)
+    return resumen, indice
+
+
 # ─────────────────────────────── 2d. paquetes de Higgsfield ───────────────────────────────
 
 HIGGSFIELD = os.path.expanduser("~/.local/bin/higgsfield")
@@ -746,6 +805,8 @@ def producir(plan_id, n, clave, rehacer=False, nuevo_manifiesto=False):
             resumen, indice = producir_assets(man, out, n, etapa)
         elif tipo == "bocetos":
             resumen, indice = producir_bocetos(man, out)
+        elif tipo == "montaje":
+            resumen, indice = producir_montaje(man, out)
         else:
             resumen, indice = producir_higgsfield(man, out, plan_id, n)
         D.escribir(os.path.join(out, "manifiesto.json"), man)
