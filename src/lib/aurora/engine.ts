@@ -140,8 +140,6 @@ function idiomaBaseDeVoz(lang: string | undefined): string {
     }
   }
 
-}
-
 // ── EAR1023C · registro del oído ambiental ───────────────────────────────────
 // Las etiquetas que el servicio de oído (earshot) devuelve en ESTA neurona.
 // Nada sale de aquí: solo se lee en local para la línea «Se oye: …» del prompt.
