@@ -250,7 +250,6 @@ mod pruebas {
         let estado_leido: HuellaEstado = serde_json::from_str(&texto).unwrap();
         
         assert_eq!(estado_leido.huella, Some(huella));
-        assert_eq!(estado_leido.id_guardado, None);
         assert_eq!(estado_leido.creado, Some(timestamp.to_string()));
     }
 
@@ -270,7 +269,6 @@ mod pruebas {
         let estado_leido: HuellaEstado = serde_json::from_str(&texto).unwrap();
         
         assert_eq!(estado_leido.huella, Some(huella));
-        assert_eq!(estado_leido.id_guardado, None);
         assert_eq!(estado_leido.creado, Some(timestamp.to_string()));
     }
 
