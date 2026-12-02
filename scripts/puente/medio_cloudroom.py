@@ -6,7 +6,22 @@ import json, os, shutil, subprocess, sys, time
 def cli_path(env=None, which=shutil.which):
     env = env or os.environ
     ruta = env.get("CLOUDROOM_CLI")
-    return (ruta if ruta and os.path.isfile(ruta) else which(ruta) if ruta else "") or which("room-cli") or (os.path.expanduser("~/.local/bin/room-cli") if os.path.isfile(os.path.expanduser("~/.local/bin/room-cli")) else "")
+    return ((ruta if ruta and os.path.isfile(ruta) else which(ruta) if ruta else "") or which("room-cli")
+            or (os.path.expanduser("~/.local/bin/room-cli") if os.path.isfile(os.path.expanduser("~/.local/bin/room-cli")) else "")
+            or cli_en_la_app())
+
+
+#: (DIR1201M) Cloudroom 180 movió room-cli de node_modules/bb-app/host-daemon a node_modules/room-runtime/host-daemon
+#: y el enlace ~/.local/bin/room-cli quedó roto: la sonda decía «app sin instalar» con la app instalada y 50 hilos libres.
+APP_CLOUDROOM = "/Applications/Cloudroom.app/Contents/Resources/app.asar.unpacked/node_modules"
+
+
+def cli_en_la_app(base=None, glob_fn=None):
+    """Busca room-cli dentro de la app (cualquier paquete `*/host-daemon/dist/room-cli`); "" si no está."""
+    import glob as _glob
+    base = base or APP_CLOUDROOM
+    candidatos = sorted((glob_fn or _glob.glob)(os.path.join(base, "*", "host-daemon", "dist", "room-cli")))
+    return next((c for c in candidatos if os.path.isfile(c)), "")
 
 #: (1103) Tope de cada orden de `room-cli`: `status` tarda 12 s con la Mac tranquila y más de 15 s con la Mac cargada.
 TOPE_CLI_S = int(os.environ.get("STARSEED_CLOUDROOM_TOPE_S", "45") or 45)
