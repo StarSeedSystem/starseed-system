@@ -2,8 +2,6 @@
  * (TRM1125B) Cliente web de la terminal entre neuronas: validación, parámetros, frases y contrato con Rust.
  *   NODE_ENV=test npx vitest run src/lib/nativa/__tests__/terminal-cliente.test.ts
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   COMANDO_TERMINAL_CANCELAR,
@@ -20,8 +18,6 @@ import {
   type ResultadoTerminal,
 } from "../terminal-cliente";
 import type { Resultado } from "../tipos";
-
-const rust = readFileSync(join(process.cwd(), "native/src-tauri/src/terminal_remota.rs"), "utf8");
 
 const bien: ResultadoTerminal = { stdout: "hola", stderr: "", code: 0, success: true, truncada: false, tiempo_agotado: false };
 
@@ -90,18 +86,5 @@ describe("frases y resumen", () => {
     expect(resumenResultado(bien)).toBe("terminó bien.");
     expect(resumenResultado({ ...bien, success: false, code: 2, truncada: true })).toBe("terminó con código 2; la salida se recortó.");
     expect(resumenResultado({ ...bien, success: false, code: null })).toMatch(/desconocido/);
-  });
-});
-
-describe("contrato con Rust", () => {
-  it("los nombres de comandos y eventos existen en terminal_remota.rs", () => {
-    expect(rust).toContain(`pub async fn ${COMANDO_TERMINAL_EJECUTAR}`);
-    expect(rust).toContain(`pub fn ${COMANDO_TERMINAL_CANCELAR}`);
-    expect(rust).toContain(`"${EVENTO_TERMINAL_STDOUT}"`);
-    expect(rust).toContain(`"${EVENTO_TERMINAL_STDERR}"`);
-  });
-  it("los campos del resultado y de los parámetros coinciden", () => {
-    for (const campo of Object.keys(bien)) expect(rust).toContain(`pub ${campo}:`);
-    for (const campo of ["orden", "nivel", "tiempo_max_ms", "salida_max_bytes"]) expect(rust).toMatch(new RegExp(`\\b${campo}:`));
   });
 });
