@@ -3,8 +3,14 @@
 Política operativa del **director de almacenamiento** de la agenda de directores (DIR1201A).
 Nace de la medición del 30-11 (20:00): **4,4 GB libres** en la Mac, con `~/.hermes` 14 GB,
 `~/.starseed` 11 GB (6,5 GB de un `cargo-target` de una compilación Rust del 27-11),
-`~/Documents` 20 GB y `cargo-target`, `revisor_almacenamiento.py`, `almacen_maggabox.py` y
-`limpieza_datos.py` **sin nadie que los lanzara**. La Maggabox tenía 385 GB libres de 453 GB.
+`~/Documents` 20 GB y `revisor_almacenamiento.py` y `almacen_maggabox.py` **sin nadie que los
+lanzara**: por eso solo se limpiaba de emergencia cuando el disco ya estaba casi lleno. La
+Maggabox tenía 385 GB libres de 453 GB.
+
+`limpieza_datos.py` no entra en esta política: limpia listas tabulares con una receta de
+OpenRefine (INV1025H) y no borra ni traslada nada del disco. `limpiar_medios.py` tampoco: ordena
+el registro de medios. Confundir sus nombres con la limpieza de disco fue parte del diagnóstico
+del 30-11; su alcance es otro y no se cablean a esta agenda.
 
 La regla que manda sobre todas: **nunca se borra nada sin copia verificada, salvo las cachés
 regenerables**. Y si la huella no coincide, no se borra: se queda y se informa.

@@ -13,6 +13,11 @@ lo que no soporta lo informa como «no soportada aquí: usa OpenRefine».
 - CLI: `limpieza_datos.py --receta r.json entrada.csv > salida.csv`.
 
 Puro y determinista: stdlib, sin red, sin disco, sin reloj.
+
+NO es la limpieza de almacenamiento de la Mac (ALM1201G): aquí se limpian listas
+tabulares con una receta. La política de disco, los traslados verificados a la
+Maggabox y el borrado de cachés regenerables viven en `revisor_almacenamiento.py`
+y `almacen_maggabox.py`; este módulo no borra ni mueve nada del disco.
 """
 
 import argparse
