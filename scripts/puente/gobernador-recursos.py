@@ -166,13 +166,19 @@ def maximo_por_hardware(ram_total_mb, nucleos) -> int:
 
 def decidir(idle_s, ram_libre_mb, swap_mb, maximo, *,
             ram_pura_mb=None, swap_total_mb=None, disco_libre_mb=None, presion=None,
+            escritores_remotos=0,
             interactivo_s=UMBRAL_INTERACTIVO_S, swap_rojo=SWAP_ROJO_MB,
             swap_ambar=SWAP_AMBAR_MB, ram_roja=RAM_ROJA_MB,
             ram_bitnet=RAM_PARA_BITNET_MB) -> dict:
-    """Devuelve {'trabajadores', 'motivo', 'interactivo', 'bitnet'}.
+    """Devuelve {'trabajadores', 'motivo', 'interactivo', 'bitnet', 'pesados', 'ligeros'}.
 
     `bitnet` es 'despertar' cuando Alex está delante y hay RAM para el motor,
     'dejar' en cualquier otro caso (Astraura duerme sola por inactividad).
+
+    GOB1201L: separa el tope en «pesados» (como hoy) y «ligeros»:
+    con swap < 95 % y RAM pura > 120 MB permite hasta +2 trabajadores ligeros
+    si sus escritores son remotos, y nunca más de 5 en total;
+    con swap llena o RAM pura < 120 MB vuelve al tope actual.
     """
     maximo = max(1, int(maximo))
     interactivo = idle_s is not None and idle_s < interactivo_s
@@ -195,12 +201,44 @@ def decidir(idle_s, ram_libre_mb, swap_mb, maximo, *,
             "crítica" if presion >= 4 else "en aviso", "?" if ram_pura_mb is None else int(ram_pura_mb))
     if not colapso and disco_libre_mb is not None and disco_libre_mb < 2048:
         colapso, causa = True, "disco libre %d MB" % disco_libre_mb
+
+    # ─── TOPE BASE (pesados) ───
     if colapso:
-        n, motivo = max(2 if maximo >= 2 else 1, maximo - 1), "recursos al límite (%s): un trabajador menos" % causa
+        pesados = max(2 if maximo >= 2 else 1, maximo - 1)
+        motivo_base = "recursos al límite (%s): un trabajador menos" % causa
     else:
-        n, motivo = maximo, "máximo (%s)" % ("Maggasukha al teclado" if interactivo else "máquina libre")
+        pesados = maximo
+        motivo_base = "máximo (%s)" % ("Maggasukha al teclado" if interactivo else "máquina libre")
+
+    # ─── TRABAJADORES LIGEROS (GOB1201L) ───
+    ligeros = 0
+    if not colapso and escritores_remotos > 0:
+        swap_ok = swap_total_mb is not None and swap < 0.95 * swap_total_mb
+        ram_pura_ok = ram_pura_mb is not None and ram_pura_mb > 120
+        if swap_ok and ram_pura_ok:
+            ligeros = min(2, escritores_remotos, 5 - pesados)
+            if ligeros > 0:
+                motivo_base += " + %d ligeros (remotos, swap %d%%, RAM pura %d MB)" % (
+                    ligeros, int(100 * swap / swap_total_mb), ram_pura_mb)
+            else:
+                motivo_base += " (ligeros: tope 5 alcanzado)"
+        elif not swap_ok and swap_total_mb is not None:
+            motivo_base += " (sin ligeros: swap %d%% ≥ 95%%)" % int(100 * swap / swap_total_mb)
+        elif not ram_pura_ok and ram_pura_mb is not None:
+            motivo_base += " (sin ligeros: RAM pura %d MB ≤ 120)" % ram_pura_mb
+        else:
+            motivo_base += " (sin ligeros: medidas incompletas)"
+
+    total = pesados + ligeros
     bitnet = "despertar" if interactivo and ram >= ram_bitnet else "dejar"
-    return {"trabajadores": n, "motivo": motivo, "interactivo": interactivo, "bitnet": bitnet}
+    return {
+        "trabajadores": total,
+        "motivo": motivo_base,
+        "interactivo": interactivo,
+        "bitnet": bitnet,
+        "pesados": pesados,
+        "ligeros": ligeros,
+    }
 
 
 # ───────────────────────── efectos ─────────────────────────
