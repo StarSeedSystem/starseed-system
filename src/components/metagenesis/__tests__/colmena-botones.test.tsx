@@ -149,7 +149,7 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
         });
     });
 
-    it("sin trabajo en curso, el botón de desconectar está deshabilitado cuándo no hay relevo activo", () => {
+    it("sin trabajo en curso, el botón de desconectar está deshabilitado", () => {
         const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0 });
         expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: "Desconectar" });
         expect(b.desconectar.explica).toBe("No tiene trabajo en curso: puedes apagarlo sin más.");
