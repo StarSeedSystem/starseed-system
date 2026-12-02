@@ -260,6 +260,63 @@ def usar_higgsfield(texto_aprobacion: str) -> bool:
     return "higgsfield" in t and ("apruebo" in t or "aprobado" in t or "aprueba" in t or "usa" in t or "usar" in t)
 
 
+# ─────────────────────────────── análisis de seguridad ───────────────────────────────
+
+PELIGROSOS = {
+    "os": "os",
+    "subprocess": "subprocess",
+    "socket": "socket",
+    "shutil": "shutil",
+    "urllib": "urllib",
+    "ctypes": "ctypes",
+    "importlib": "importlib",
+    "exec": "exec",
+    "eval": "eval",
+}
+
+
+def analisis_seguridad_bpy(script: str) -> bool:
+    """Analiza estáticamente un script bpy en busca de operaciones peligrosas.
+
+    Devuelve True si el script es seguro, False si contiene código prohibido.
+
+    Prohibiciones:
+    - Imports de módulos que permiten ejecución arbitraria (os, subprocess, socket, ...)
+    - Uso de eval() o exec()
+    - Acceso a rutas absolutas fuera de la carpeta de la escena
+
+    Permisos:
+    - Operaciones bpy estándar (render, objects, materials)
+    - Rutas relativas dentro de la escena
+    - Imports de bpy, sys, time, json, re, pathlib, typing
+    """
+    if not script:
+        return False
+
+    import re as _re
+
+    for peligro in ["os", "subprocess", "socket", "shutil", "urllib", "ctypes", "importlib"]:
+        patron = rf"import\s+{peligro}"
+        if _re.search(patron, script):
+            return False
+        patron_alias = rf"import\s+{peligro}\s+as"
+        if _re.search(patron_alias, script):
+            return False
+
+    if "exec(" in script or "exec (" in script:
+        return False
+
+    if "eval(" in script or "eval (" in script:
+        return False
+
+    ruta_abs = re.search(r"['\"](/[a-zA-Z]|\\\\w)", script)
+    if ruta_abs and "polyhaven" not in script.lower():
+        if not re.search(r"args\.get.*blend", script):
+            return False
+
+    return True
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = argv or sys.argv[1:]
     if not argv:

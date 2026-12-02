@@ -115,6 +115,48 @@ class BocetosStoryboard(unittest.TestCase):
         self.assertTrue(B.usar_higgsfield("#3 sí, usa Higgsfield para las tomas 2 y 5"))
         self.assertTrue(B.usar_higgsfield("Maggasukha aprueba Higgsfield"))
 
+    def test_analisis_seguridad_prohibe_os(self):
+        """Análisis de seguridad rechaza imports de os no controlados."""
+        self.assertFalse(B.analisis_seguridad_bpy("import os\nbpy.ops.object.delete()"))
+        self.assertTrue(B.analisis_seguridad_bpy("import bpy\nbpy.ops.object.select_all(action='SELECT'))"))
+
+    def test_analisis_seguridad_prohibe_subprocess(self):
+        """Análisis de seguridad rechaza subprocess."""
+        self.assertFalse(B.analisis_seguridad_bpy("import subprocess\nsubprocess.run(['blender'])"))
+
+    def test_analisis_seguridad_prohibe_socket(self):
+        """Análisis de seguridad rechaza socket."""
+        self.assertFalse(B.analisis_seguridad_bpy("import socket\nsocket.socket()"))
+
+    def test_analisis_seguridad_prohibe_eval(self):
+        """Análisis de seguridad rechaza eval y exec."""
+        self.assertFalse(B.analisis_seguridad_bpy("eval('code')"))
+        self.assertFalse(B.analisis_seguridad_bpy("exec('code')"))
+
+    def test_analisis_seguridad_prohibe_importlib(self):
+        """Análisis de seguridad rechaza importlib."""
+        self.assertFalse(B.analisis_seguridad_bpy("import importlib\nimportlib.import_module('os')"))
+
+    def test_analisis_seguridad_prohibe_urllib(self):
+        """Análisis de seguridad rechaza urllib para evitar peticiones externas."""
+        self.assertFalse(B.analisis_seguridad_bpy("import urllib\nurllib.request.urlopen('http://evil.com')"))
+
+    def test_analisis_seguridad_prohibe_shutil(self):
+        """Análisis de seguridad rechaza shutil para evitar manipulación de archivos fuera de la escena."""
+        self.assertFalse(B.analisis_seguridad_bpy("import shutil\nshutil.copy('evil', 'dest')"))
+
+    def test_analisis_seguridad_prohibe_ctypes(self):
+        """Análisis de seguridad rechaza ctypes."""
+        self.assertFalse(B.analisis_seguridad_bpy("import ctypes\nctypes.CDLL('evil')"))
+
+    def test_analisis_seguridad_permite_rutas_relativas(self):
+        """Rutas relativas dentro de la carpeta de la escena son permitidas."""
+        self.assertTrue(B.analisis_seguridad_bpy("bpy.data.images.load('assets/hdri.exr')"))
+
+    def test_analisis_seguridad_prohibe_rutas_absolutas_externas(self):
+        """Rutas absolutas fuera de la carpeta de la escena están prohibidas."""
+        self.assertFalse(B.analisis_seguridad_bpy("bpy.data.images.load('/tmp/evil.exr')"))
+
 
 class IntegracionDirectorAudiovisual(unittest.TestCase):
     """Verificación de que director_audiovisual integra el paso VER y los bocetos."""

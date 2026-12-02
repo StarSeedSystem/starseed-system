@@ -195,6 +195,44 @@ def contexto_marca_breve(
     return combinado.strip()
 
 
+def subir_archivo_drive(
+    archivo_local: str,
+    nombre_archivo: str,
+    carpeta: str,
+    cliente_drive: Any = None,
+) -> ResultadoPublicar:
+    """Sube un archivo binario (PNG, .blend) a Drive vía A1.
+
+    Args:
+        archivo_local: Ruta del archivo local a subir
+        nombre_archivo: Nombre del archivo en Drive
+        carpeta: Ruta de Drive donde subir (ej: "04 Bocetos Blender/#01")
+        cliente_drive: Cliente Drive con method subir_archivo(path_local, ruta_drive) -> dict
+
+    Si cliente_drive es None, falla gracefulmente (modo prueba o sin red).
+    """
+    if cliente_drive is None:
+        return ResultadoPublicar(ok=False, error="sin cliente Drive")
+
+    if not os.path.exists(archivo_local):
+        return ResultadoPublicar(ok=False, error=f"archivo no existe: {archivo_local}")
+
+    ruta_drive = f"{DRIVE_CARPETA}/{carpeta}/{nombre_archivo}"
+    try:
+        doc = cliente_drive.subir_archivo(archivo_local, ruta_drive)
+        if doc and doc.get("id"):
+            enlace = f"https://docs.google.com/document/d/{doc['id']}"
+            return ResultadoPublicar(
+                ok=True,
+                enlace=enlace,
+                ficha=enlace,
+                estado="subido",
+            )
+        return ResultadoPublicar(ok=False, error="sin id de Drive")
+    except Exception as e:
+        return ResultadoPublicar(ok=False, error=str(e)[:200])
+
+
 def preparar_contexto_starseed(
     marca: str,
     fundamentos_nb: str,
