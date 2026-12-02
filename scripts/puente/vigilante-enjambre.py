@@ -76,8 +76,11 @@ APARTADO = os.path.join(OLAS, "_apartado")
 _spec = importlib.util.spec_from_file_location(
     "puente", os.path.join(DIRECTORIO, "puente.py")
 )
-_p = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(_p)
+if _spec is not None and _spec.loader is not None:
+    _p = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_p)
+else:
+    raise ImportError("No se pudo cargar puente.py")
 
 
 def orquestador_vivo():
@@ -180,12 +183,12 @@ def orden_reabrir(correccion):
     }
     n = v.get("intentos_auto")
     if isinstance(n, int) and not isinstance(n, bool) and n >= 0:
-        orden["intentos_auto"] = n
+        orden["intentos_auto"] = str(n)
     if isinstance(v.get("modelo_siguiente"), str) and "/" in v["modelo_siguiente"]:
         orden["modelo"] = v["modelo_siguiente"]
     m = v.get("reintentos_medio")
     if isinstance(m, int) and not isinstance(m, bool) and m > 0:
-        orden["reintentos_medio"] = m
+        orden["reintentos_medio"] = str(m)
     return orden
 
 
@@ -395,6 +398,17 @@ def _pendientes_sin_correcciones():
         except Exception:
             continue
         colas.append((f, d if isinstance(d, list) else d.get("tareas", [])))
+    # Filtrar tareas ya con estado terminal (commit, integrado, sustituida, rechazada)
+    # para evitar re-encolarlas.
+    tareas_ignorar = set()
+    for nombre, tareas in colas:
+        for tarea in tareas:
+            if not isinstance(tarea, dict) or not tarea.get("id"):
+                continue
+            tid = str(tarea["id"])
+            estado = prog.get(tid, {}).get("estado") if isinstance(prog.get(tid), dict) else ""
+            if estado in ("commit", "integrada", "sustituida", "rechazada", "hecho", "sin_cambios"):
+                tareas_ignorar.add(tid)
     for nombre, tareas in colas:
         chocan = ids_colisionados(tareas, asuntos, prog)
         if chocan and not _AVISADAS.issuperset(chocan):
@@ -404,6 +418,21 @@ def _pendientes_sin_correcciones():
                 % (nombre, ", ".join(chocan)),
                 flush=True,
             )
+        # Filtrar tareas terminales de esta cola
+        tareas_filtradas = []
+        for tarea in tareas:
+            if not isinstance(tarea, dict) or not tarea.get("id"):
+                continue
+            tid = str(tarea["id"])
+            if tid in tareas_ignorar:
+                continue
+            estado = prog.get(tid, {}).get("estado") if isinstance(prog.get(tid), dict) else ""
+            if estado in ("commit", "integrada", "sustituida", "rechazada", "hecho", "sin_cambios"):
+                continue
+            tareas_filtradas.append(tarea)
+        # Reemplazar la lista original con la filtrada
+        idx = colas.index((nombre, tareas))
+        colas[idx] = (nombre, tareas_filtradas)
     # (2026-09-21) Aquí faltaba `ahora`, y costó DIEZ HORAS de Mac parada.
     # `seleccionar_pendientes` solo aplica el orden por importancia —y solo aparta
     # las tareas bloqueadas por dependencias abiertas— cuando se le pasa la hora;
@@ -420,9 +449,26 @@ def _pendientes_sin_correcciones():
 
 def lanzar(tareas, trabajadores=None):
     trabajadores = trabajadores or TRABAJADORES
-    nombre = "cola-auto-%s.json" % time.strftime("%m%d-%H%M%S")
+    fecha = time.strftime("%Y-%m-%d")
+    nombre = "cola-auto-%s.json" % fecha
     ruta = os.path.join(OLAS, nombre)
-    json.dump(tareas, open(ruta, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    
+    # Solo añadir si no existe ya o actualizar
+    if os.path.exists(ruta):
+        with open(ruta, "r", encoding="utf-8") as f:
+            existentes = json.load(f)
+        ids_existentes = {str(t.get("id")) for t in existentes}
+        nuevas = [t for t in tareas if str(t.get("id")) not in ids_existentes]
+        if not nuevas:
+            return nombre
+        existentes.extend(nuevas)
+        tareas = existentes
+
+    tmp = ruta + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(tareas, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, ruta)
+    
     guion = os.path.join(RAIZ, "scripts", "puente", "lanzar-enjambre.sh")
     demonio = os.path.join(RAIZ, "scripts", "puente", "demonio.py")
     subprocess.run(
@@ -753,7 +799,78 @@ def _dirijo(lider_fn=None, ahora=None):
     return bool(dirijo)
 
 
+def archivar_colas_auto():
+    """MUEVE (nunca borra) cola-auto-* cuyas TODAS tareas tienen estado terminal
+    (commit, integrado, sustituida, rechazada, hecho, sin_cambios) a olas/archivo/.
+    No afecta a colas con tareas pendientes."""
+    import os as _os
+    import json as _json
+    
+    olas = os.path.join(os.environ.get("STARSEED_ROOT", "/Users/alex/Documents/starseed-os-main"),
+                        "starseed_memory_root", "olas")
+    RAIZ = os.environ.get("STARSEED_ROOT") or "/Users/alex/Documents/starseed-os-main"
+    
+    # Cargar progreso.json
+    progreso_path = os.path.join(olas, "progreso.json")
+    try:
+        with open(progreso_path, encoding="utf-8") as f:
+            prog = _json.load(f)
+    except Exception:
+        prog = {}
+    
+    # Cargar asuntos de main
+    try:
+        asuntos_main = subprocess.run(
+            ["git", "log", "main", "--format=%s"],
+            cwd=RAIZ,
+            capture_output=True, text=True,
+        ).stdout.splitlines()
+    except Exception:
+        asuntos_main = []
+    
+    # Estados terminales que indican que la tarea ya no necesita re-encolarse
+    ESTADOS_TERMINALES = {"commit", "integrada", "sustituida", "rechazada", "hecho", "sin_cambios"}
+    
+    archivo_dir = os.path.join(olas, "archivo")
+    _os.makedirs(archivo_dir, exist_ok=True)
+    
+    movidas = 0
+    for f in sorted(os.listdir(olas), reverse=True):
+        if not f.startswith("cola-auto-") or not f.endswith(".json"):
+            continue
+        ruta = os.path.join(olas, f)
+        try:
+            d = _json.load(open(ruta, encoding="utf-8"))
+        except Exception:
+            continue
+        tareas = d if isinstance(d, list) else d.get("tareas", [])
+        if not isinstance(tareas, list):
+            continue
+        # Verificar que TODAS las tareas estén cerradas/terminales
+        todas_cerradas = True
+        for tarea in tareas:
+            if not isinstance(tarea, dict) or not tarea.get("id"):
+                todas_cerradas = False
+                break
+            tid = str(tarea["id"])
+            estado = prog.get(tid, {}).get("estado") if isinstance(prog.get(tid), dict) else ""
+            if estado not in ESTADOS_TERMINALES:
+                todas_cerradas = False
+                break
+        if todas_cerradas:
+            dest = os.path.join(archivo_dir, f)
+            _os.replace(ruta, dest)
+            movidas += 1
+    return movidas
+
+
 def main():
+    import sys as _sys
+    if len(_sys.argv) > 1 and _sys.argv[1] == "--archivar":
+        movidas = archivar_colas_auto()
+        print("archivar: %d cola-auto movidos a olas/archivo/" % movidas, flush=True)
+        return
+    
     print(
         "Vigilante del enjambre · cada %ss · tope %d tareas por tanda"
         % (INTERVALO_S, TOPE)
