@@ -44,13 +44,14 @@ export function tocaActualizarPulso(t: number, ultimo: number): boolean {
 }
 
 /** Onda que nace del marcador y se desvanece: solo para lo oído «ahora mismo». */
-function Pulso({ radio, color }: { radio: number; color: string }) {
+function Pulso({ radio, color, reducido }: { radio: number; color: string; reducido: boolean }) {
   const malla = useRef<THREE.Mesh>(null);
   const ultimo = useRef(-1);
   useFrame(({ clock, invalidate }) => {
     const m = malla.current;
     if (!m) return;
-    // Un pulso no necesita 60 cuadros: se actualiza como mucho a ~24 por segundo.
+    if (reducido) return;
+    // Un pulso no necesita 60 cuadros: se actualiza como máximo a ~24 por segundo.
     if (!tocaActualizarPulso(clock.elapsedTime, ultimo.current)) return;
     ultimo.current = clock.elapsedTime;
     const t = faseDelPulso(clock.elapsedTime);
@@ -162,7 +163,7 @@ export function Marcador3D({ m, seleccionada, apuntada, conEtiqueta, reducido, o
               <meshBasicMaterial color="#ffffff" transparent opacity={0.9} />
             </mesh>
           )}
-          {m.reciente && !reducido && !m.tenue && <Pulso radio={r} color={colorAro} />}
+          {m.reciente && !reducido && !m.tenue && <Pulso radio={r} color={colorAro} reducido={reducido} />}
           {/* Zona de pulsación cómoda (invisible): también para el dedo en móvil */}
           <mesh
             onClick={(e) => { e.stopPropagation(); onSeleccionar(m.id); }}

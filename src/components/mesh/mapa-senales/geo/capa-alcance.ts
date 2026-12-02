@@ -8,6 +8,7 @@
 import type { LeafletNS } from "@/lib/map/leaflet-loader";
 import type { Campo } from "@/lib/senales/geo/cobertura";
 import { radioEnPixeles } from "@/lib/senales/geo/alcances";
+import { faseDelPulso, tocaActualizarPulso } from "../marcador-3d";
 
 function rgba(hex: string, a: number): string {
   const h = hex.replace("#", "");
@@ -80,6 +81,19 @@ export function crearCapaAlcance(L: LeafletNS, map: any, id: string, zIndex: num
   canvas.style.pointerEvents = "none";
   let campos: readonly Campo[] = [];
   let raf = 0;
+  let ultimoPulso = -1;
+  let interseccionVisible = true;
+
+  const oculta = () => typeof document !== "undefined" && document.hidden === true;
+
+  let interseccionObserver: IntersectionObserver | undefined;
+  if (typeof IntersectionObserver !== "undefined") {
+    interseccionObserver = new IntersectionObserver(
+      ([e]) => { interseccionVisible = e.isIntersecting; },
+      { threshold: 1.0 }
+    );
+    interseccionObserver.observe(canvas);
+  }
 
   const dibujar = () => {
     raf = 0;
@@ -104,9 +118,14 @@ export function crearCapaAlcance(L: LeafletNS, map: any, id: string, zIndex: num
       }
     } catch { /* el mapa se está destruyendo */ }
   };
-  const oculta = () => typeof document !== "undefined" && document.hidden === true;
-  const pedir = () => { if (!raf && !oculta()) raf = requestAnimationFrame(dibujar); };
-  const alCambiarVisibilidad = () => { if (!oculta()) pedir(); };
+  const pedir = () => {
+    const ahora = performance.now() / 1000;
+    if (!raf && !oculta() && interseccionVisible && tocaActualizarPulso(ahora, ultimoPulso)) {
+      ultimoPulso = ahora;
+      raf = requestAnimationFrame(dibujar);
+    }
+  };
+  const alCambiarVisibilidad = () => { if (!oculta() && interseccionVisible) pedir(); };
   map.on("move zoom moveend zoomend resize viewreset", pedir);
   if (typeof document !== "undefined") document.addEventListener("visibilitychange", alCambiarVisibilidad);
   pedir();
@@ -117,6 +136,7 @@ export function crearCapaAlcance(L: LeafletNS, map: any, id: string, zIndex: num
     quitar: () => {
       map.off("move zoom moveend zoomend resize viewreset", pedir);
       if (typeof document !== "undefined") document.removeEventListener("visibilitychange", alCambiarVisibilidad);
+      interseccionObserver?.disconnect();
       if (raf) cancelAnimationFrame(raf);
       try { canvas.remove(); pane.remove(); } catch { /* */ }
     },
