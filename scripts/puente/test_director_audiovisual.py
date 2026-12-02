@@ -475,3 +475,13 @@ class ProximosPasos1201c(unittest.TestCase):
             doc = D.leer(os.path.join(tmp, "starseed_memory_root/imaginacion/agentes/paz1202-03-05-inv.json"), {})
             self.assertEqual(doc["modelo"], "hermes/web")
             self.assertEqual(doc["propuestas"][-1]["titulo"], "Verificación de fuentes y citas (MetaGenesis)")
+
+
+class Hermes1201(unittest.TestCase):
+    """01-12 20:06: dos `hermes -z` a la vez caen por ~/.hermes/state.db; la investigación con web no cae a la flota sin web."""
+
+    def test_un_hermes_a_la_vez_y_reintentos_con_web(self):
+        self.assertEqual(D.HERMES_MAX, 1)
+        self.assertGreaterEqual(D.HERMES_REINTENTOS, 2)
+        with mock.patch.object(D.os.path, "exists", return_value=True):
+            self.assertFalse(D.motor_libre("hermes:web", {"hermes": 1}))

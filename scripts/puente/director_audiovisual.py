@@ -865,7 +865,8 @@ def tarea(plan, n, nombre, etapa, paso, nb_txt, tid, ctx=None):
 # para los pasos que le tocan; el resto, o si Antigravity no está, sin cuota o con sus huecos llenos, sigue al enjambre.
 AGY_BIN = os.path.expanduser("~/.local/bin/agy")
 HERMES_BIN = os.path.expanduser("~/.local/bin/hermes")
-HERMES_MAX = 2
+HERMES_MAX = 1          # dos a la vez se pelean por ~/.hermes/state.db («writer mutex unavailable») y caen con código 1
+HERMES_REINTENTOS = 3   # una investigación con web que falla se repite con Hermes; no cae a la flota sin web
 INSTRUCCION_WEB = ("INVESTIGACIÓN WEB OBLIGATORIA: haz al menos 10 búsquedas web y lee las páginas. Cada dato, informe o "
                    "noticia lleva su CITA LITERAL entre comillas (≤ 25 palabras, copiada tal cual de la página), el medio o "
                    "autor, la fecha de publicación, la URL exacta y la fecha de consulta. Noticias de los últimos 12 meses. "
@@ -1533,6 +1534,12 @@ def pasada():
                             vuelo_agy += 1
                             k_motor = (agy.get(tid[4:]) or {}).get("motor") or "agy"
                             vuelo_motor[k_motor] = vuelo_motor.get(k_motor, 0) + 1
+                        elif (agy.get(tid[4:]) or {}).get("motor") == "hermes" and \
+                                st.setdefault("intentos_web", {}).get(b, 0) < HERMES_REINTENTOS:
+                            st["intentos_web"][b] = st["intentos_web"].get(b, 0) + 1
+                            st["ids"].pop(b)
+                            log("hermes sin salida, se repite con web:", b, (agy.get(tid[4:]) or {}).get("error"))
+                            listas.append((plan, n, etapa, paso, "%s-w%d" % (b, st["intentos_web"][b])))
                         else:  # sin salida: el paso vuelve a la flota del enjambre (nunca se pierde)
                             st["ids"].pop(b)
                             st.setdefault("solo_enjambre", []).append(b)
