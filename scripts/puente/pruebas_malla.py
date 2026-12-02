@@ -39,9 +39,10 @@ import registro_pruebas_logica as RPL  # noqa: E402
 RAIZ_REPO = Path(__file__).resolve().parents[2]
 MEMORIA_ROOT = RAIZ_REPO / "starseed_memory_root"
 PRUEBAS_DIR = MEMORIA_ROOT / "pruebas"
-# PRU1128B: la batería por defecto es la de cuatro neuronas; la 1118 queda de respaldo si falta.
+# PRU1118A: la batería por defecto es la de bloques B1-B5; la 1128 es respaldo si falta.
 BATERIA_DEFECTO = PRUEBAS_DIR / "bateria-1128.json"
 BATERIA_RESPALDO = PRUEBAS_DIR / "bateria-1118.json"
+# Por defecto usa 1128; la función cargar_bateria() hará fallback a 1118 si es necesario.
 BATERIA_JSON = BATERIA_DEFECTO
 APARATOS_JSON = PRUEBAS_DIR / "aparatos-1128.json"
 REGISTRO_JSONL = PRUEBAS_DIR / "registro.jsonl"
