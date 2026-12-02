@@ -366,8 +366,6 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
         expect(con.contenedor.confirmar).toBe(false);
     });
 
-});
-
 // ─── el traductor latido → tarjeta (puro) ──────────────────────────────────────────────────────────────
 
 const A1 = "oracle-a1-bbbbbb";
