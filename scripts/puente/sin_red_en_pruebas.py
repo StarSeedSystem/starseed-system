@@ -23,7 +23,7 @@ import sys
 import tempfile
 
 FRASE_BLOQUEO = "gh bloqueado: las pruebas no tocan GitHub"
-FRASE_GIT_PUSH = "git push bloqueado: las pruebas no tocan remotos"
+FRASE_GIT_PUSH = "git push bloqueado: las pruebas no tocan remotos (nopush)"
 PREFIJO_BIN = "bin-falso-pruebas-"
 PREFIJO_GH_CONFIG = "gh-config-pruebas-"
 VAR_EN_PRUEBAS = "STARSEED_EN_PRUEBAS"
