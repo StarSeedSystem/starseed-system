@@ -14,10 +14,15 @@ SILENCIO_MIN_S = 900
 GRACIA_DESCONECTAR_S = 120
 #: Medido en la Mac el 2026-10-11: tsc con pico de 3,7 GB, node_modules 1,4 GB, .git 0,25 GB, worktree ~75 MB.
 RAM_MIN_MB = 6 * 1024
+#: Umbral para agentes ligeros: 1 por cada 1,2 GB libres, máx. 2 (COL1201F).
+RAM_LIGERO_MB = 1200
+MAX_AGENTES_LIGEROS = 2
 DISCO_BASE_GB = 5.0
 DISCO_POR_AGENTE_GB = 0.1
 TOPE_AGENTES = 4
 HERRAMIENTAS = ("git", "node", "python3", "opencode")
+#: Tipos de tarea que aceptan agentes ligeros (no necesitan tsc).
+TIPOS_TAREA_LIGEROS = ("scripts/**/*.py", "*.md", "*.json", "*.sh")
 #: Las fases en las que un agente ESCRIBE en su worktree (las dos que emite `latir` del orquestador: la primera
 #: pasada y «completando», la segunda del mismo modelo). Solo ahí hay trabajo a medias que sacar con un punto de
 #: control. «reparando» y «corrigiendo» NO existen: el orquestador nunca las emite.
