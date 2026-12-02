@@ -686,7 +686,7 @@ def _reanudar(run, cli, fila, plan, mensaje):
 
 
 def proyecto_del_repo(proyectos, raiz):
-    """PURA: id del proyecto de Cloudroom cuya fuente local es `raiz` («--project» es obligatorio en
+    """PURA: id del proyecto de Cloudroom cuya fuente local es `raiz` («--project` es obligatorio en
     `thread spawn`; sin él cada lanzamiento fallaba: medido el 2026-10-24). "" si no hay ninguno."""
     lista = proyectos if isinstance(proyectos, list) else (proyectos or {}).get("projects", []) if isinstance(proyectos, dict) else []
     destino = os.path.realpath(raiz)
@@ -695,6 +695,35 @@ def proyecto_del_repo(proyectos, raiz):
             continue
         for fuente in p.get("sources") or []:
             if isinstance(fuente, dict) and fuente.get("path") and os.path.realpath(str(fuente["path"])) == destino:
+                return str(p.get("id") or "")
+    return ""
+
+
+def fuente_es_nube(fuente):
+    """PURA: ¿esta fuente de un proyecto de Cloudroom es una carpeta en la nube (no una carpeta local
+    de la Mac)? Los campos que indican nube: cloud/nube verdadero, tipo/origen "cloud"/"github",
+    o una ruta remota (URL/git)."""
+    if not isinstance(fuente, dict):
+        return False
+    if fuente.get("cloud") is True or fuente.get("nube") is True:
+        return True
+    tipo = str(fuente.get("tipo") or fuente.get("source_type") or fuente.get("origen")
+               or fuente.get("fuente_tipo") or "").strip().lower()
+    if tipo in ("cloud", "github", "remoto", "remote"):
+        return True
+    path = str(fuente.get("path") or "")
+    return path.startswith(("http://", "https://", "cloud://", "git@")) or "github.com" in path
+
+
+def proyecto_de_nube(proyectos):
+    """PURA: id de un proyecto de Cloudroom cuya fuente es una carpeta en la nube (no la carpeta
+    local de la Mac). Lee `project list --json` y los campos que indican nube. "" si no hay ninguno."""
+    lista = proyectos if isinstance(proyectos, list) else (proyectos or {}).get("projects", []) if isinstance(proyectos, dict) else []
+    for p in lista:
+        if not isinstance(p, dict):
+            continue
+        for fuente in p.get("sources") or []:
+            if fuente_es_nube(fuente):
                 return str(p.get("id") or "")
     return ""
 
@@ -780,7 +809,11 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     proyecto = os.environ.get("STARSEED_CLOUDROOM_PROYECTO", "")
     if not proyecto:
         lista, _err = _json_cli(run, [cli, "project", "list", "--json"])
-        proyecto = proyecto_del_repo(lista, traer_nube.RAIZ)
+        proyecto = proyecto_de_nube(lista)
+    if not proyecto:
+        res["motivo"] = ("falta un proyecto de nube: créalo en Cloudroom desde el repo "
+                         "StarSeedSystem/starseed-system")
+        return res
     rechazados = set()  # (harness, modelo) que la nube rechazó en esta pasada: no se prueban más
     for t, intentos in zip(elegidas, ordenes):
         tid = str(t["id"])
