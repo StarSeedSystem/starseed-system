@@ -56,7 +56,10 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
             relevoActivo: true,
         } as NeuronaColmena);
         expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: "Desconectar" });
+        // Sin trabajo a medias no hay nada que confirmar: el aparato solo deja de ofrecerse.
+        expect(b.desconectar.confirmar).toBe(false);
         expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: "Dejar de usar como contenedor" });
+        expect(b.contenedor.confirmar).toBe(false);
     });
 
     it("mostrar botón de desconectar cuando hay trabajo en curso con 1 agente", () => {
@@ -390,6 +393,8 @@ describe("colmena-tarjeta · del latido a la tarjeta", () => {
         const orden = (extra: Partial<OrdenVista> = {}): OrdenVista => ({ clave: "n1", accion: "desconectar", para: A1, t: AHORA - 30_000, estado: "pendiente", resultado: "", nodo: null, ...extra });
         const con = nodo({ enCurso: [tarea("a", 60_000)] });
         expect(botonesDeNodo(con, [orden()], AHORA).desconectar).toMatchObject({ etiqueta: "Desconectando…", habilitado: false });
+        // Una orden «tomada» (la tiene un nodo, aún sin contestar) también sigue en camino.
+        expect(botonesDeNodo(con, [orden({ estado: "tomada" })], AHORA).desconectar.etiqueta).toBe("Desconectando…");
         expect(botonesDeNodo(con, [orden({ estado: "hecha" })], AHORA).desconectar.etiqueta).toBe("Desconectar");
         expect(botonesDeNodo(con, [orden({ t: AHORA - 20 * 60_000 })], AHORA).desconectar.etiqueta).toBe("Desconectar");
         expect(botonesDeNodo(con, [orden({ para: "otro-nodo-1" })], AHORA).desconectar.etiqueta).toBe("Desconectar");
