@@ -177,10 +177,10 @@ async function leerEnMarcha(autopublicacion?: DatosMedidores["autopublicacion"] 
 /** (2026-11-05, VER1105D) Estado del director de lanzamientos (Centro de Versiones).
  *  Lee `~/.starseed/produccion/lanzamientos-estado.json` — el mismo archivo que usa
  *  `director_lanzamientos.py` y la API `/api/mando/lanzamientos`. */
-async function leerLanzamientosEstado(): Promise<any> {
+async function leerLanzamientosEstado(): Promise<DatosMedidores["lanzamientosEstado"]> {
     try {
         const crudo = await readFile(path.join(os.homedir(), ".starseed", "produccion", "lanzamientos-estado.json"), "utf8");
-        const d = JSON.parse(crudo);
+        const d = JSON.parse(crudo) as DatosMedidores["lanzamientosEstado"];
         return d && typeof d === "object" ? d : null;
     } catch {
         return null;
