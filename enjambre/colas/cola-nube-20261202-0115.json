@@ -1,0 +1,184 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "ola": "direccion-1201y",
+   "prioridad": 99,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "id": "GEN1201W-d1",
+   "titulo": "Que la build de Genesis en el A1 tenga memoria: pausar los servicios propios pesados del A1 durante la build y reanudarlos al acabar (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/compilar_en_a1.py"
+   ],
+   "depende": [],
+   "prompt": "Medido el 01-12 a las 21:17: la build urgente de Genesis en el A1 (pedida con scripts/puente/reconstruir_urgente.py para llevar a la app nativa el arreglo de CORS de src/middleware.ts, commit 8b5e0239c6) murió: «el guion del A1 murió sin dejar rc: heap=4096 MB (MemAvailable 938 MB)» y «espero memoria: 1016 MB disponibles, hacen falta 5120». El A1 tiene 12 GB pero sus servicios propios (Ollama, ComfyUI, stirling-pdf, Laya, BitNet, nodo guardián) se los comen. Sin build, la app nativa de la Mac sigue diciendo «La Mac está apagada o sin túnel».\nQUÉ HACER en compilar_en_a1.py: antes de compilar, si MemAvailable < lo necesario, pausar en el A1 los servicios PROPIOS de StarSeed más pesados y prescindibles un rato (ComfyUI, stirling-pdf, modelos cargados de Ollama con `ollama stop`), nunca el nodo guardián ni lo que sostiene la malla; anotar cuáles se pausaron y REANUDARLOS siempre al acabar (también si la build falla o se corta: trap en el guion del A1 y comprobación en la siguiente pasada). Registrar en el canal principal qué se pausó y cuánto. Después relanzar: `python3 scripts/puente/reconstruir_urgente.py \"CORS de /api/mando para la app nativa\"` (nunca compila en la Mac) y verificar con `curl -X OPTIONS -H 'Origin: http://127.0.0.1:47610' -H 'Access-Control-Request-Method: GET' http://127.0.0.1:9002/api/mando/latido` que vuelve Access-Control-Allow-Origin.\nNunca `next build` en la Mac. Las pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles de ssh y tempfile).\n\n## PARTE 1 DE 2 (la dirección dividió GEN1201W: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/compilar_en_a1.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "GEN1201W",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   }
+  },
+  {
+   "id": "BIB1201A",
+   "ola": "BIB1201",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "Biblioteca: el perfil de la cuenta se detecta solo (faceta por defecto desde os_profiles) y Cerebros de contexto deja de decir «sin perfil»",
+   "archivos": [
+    "src/lib/profiles/profiles.ts",
+    "src/lib/profiles/__tests__/perfil-por-defecto.test.ts",
+    "src/components/library/library-brains-popover.tsx",
+    "supabase/migrations/20261201180000_bib1201a_perfil_por_defecto.sql"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «en la biblioteca hay un error, dice que mi cuenta todavía no tiene un perfil en el botón de Cerebros de contexto; debería detectar mi cuenta con mi perfil…»",
+   "prompt": "Lee AGENTS.md y architecture/biblioteca-capas-cuenta-1201.md entero (§1 diagnóstico con evidencias SQL, §3 BIB1201A). os_account_profiles estaba vacía para todas las cuentas; los perfiles reales están en os_profiles. Implementa asegurarPerfilPorDefecto() en profiles.ts (idempotente, nunca lanza, choque del UNIQUE de handle → sin handle), úsala en la primera carga de useMyProfiles, estado «Preparando tu perfil…» en library-brains-popover.tsx, y la migración SIN APLICAR (relleno + disparador AFTER INSERT ON os_profiles). Pruebas vitest con Supabase simulado. tsc limpio."
+  },
+  {
+   "id": "PRD1201-11-09-CRI2-e9",
+   "ola": "PRD1201 · Dirección audiovisual",
+   "titulo": "#11 · 09 Publicación y difusión · Segunda crítica · critico-direccion",
+   "tipo": "analisis",
+   "modo": "libre",
+   "capacidad": "alta",
+   "agente": "critico-direccion",
+   "fuente": "agentes",
+   "contexto": "prd1201:11:09:cri2",
+   "ambito": "produccion",
+   "sesion": "2026-12-01",
+   "privado": false,
+   "archivos": [],
+   "salida": "starseed_memory_root/imaginacion/agentes/prd1201-11-09-cri2.json",
+   "formato_salida": "starseed-imaginacion-agentes/1",
+   "depende": [],
+   "prioridad": 96,
+   "tope_analisis": 8,
+   "prompt": "Formas parte del equipo de DIRECCIÓN AUDIOVISUAL de MetaGenesis (Sociedad StarSeed). Escribes en español, como un\nprofesional de primer nivel. Principios del canal: una revolución de diseño, no de conflicto (Buckminster Fuller); periodismo\nde soluciones; nada de «pornografía del desastre»; futuros alcanzables, cálidos y regenerativos. Matriz visual: Fase Semilla\n(Arts & Crafts, madera, verde salvia, luz 2700–3000 K), Fruto y Cosecha (Solarpunk, Art Nouveau, hora dorada, esmeralda),\nMente Digital (data art bioluminiscente, glassmorphism, cian y violeta). Marca Trinity Liquid Crystal: zenith #007FFF,\nhorizonte #10B981, lógica #FFBF00, noche #0A0F1D; el símbolo se usa con criterio de dirección, SIN «regla estricta del\nsímbolo». Reglas: lo que no existe aún se rotula «en desarrollo» o «visualización»; cifras con fuente y fecha; el nombre\ncivil del fundador nunca aparece (se le llama Maggasukha); la intro canónica «Génesis del símbolo» (29,6 s) abre las piezas\nde 60 s o más; Blender local primero (texturas y HDRI de Poly Haven); Higgsfield solo como propuesta con créditos estimados\n(cuenta @maggasukha, la aprueba él); HyperFrames para interfaces y portales; FFmpeg para color y sonido. Referencias: solo\nURLs https reales que conozcas con seguridad; si dudas, nombra la obra sin URL. No inventes datos.\n\nPROYECTO #11 · Short «Cómo redondear las puntas» · ETAPA «09 Publicación y difusión» · PASO: Segunda crítica · tu rol: crítico de dirección.\nENFOQUE DEL PROYECTO: Short de diseño de 30–45 s: «Between the dot and the line there's a spark». Extremos rectos frente a redondeados, con utilidad práctica y belleza.\nENTREGABLE DE ESTA ETAPA: PAQUETE DE DIFUSIÓN MULTIFORMATO: por red (YouTube largo y Shorts, Instagram Reels y carrusel, TikTok, hilos en X, Bluesky y Mastodon, LinkedIn, Facebook, Telegram, PeerTube): pieza, formato y duración, gancho de 1–3 s, guion o texto completo, copy, etiquetas y llamada a la acción; mensajes inspiradores por público (personas, desarrolladores, aportadores, comunidades, organizaciones, educadores, artistas, activistas) que muestren con empatía para qué sirve StarSeed OS y cómo formar parte; calendario de 4 semanas y métricas. Nada se publica sin la palabra de Maggasukha.\n\n## Contexto StarSeed (identidad, sistema de diseño, OS y públicos)\n## La filosofía como firma\n\nEl diseño es la expresión visible de la Ontocracia Ciberdélica Transhumanista Comunista (Documento Maestro §2). Traduce cada término así:\n\n- **Ontocracia:** da visibilidad a la profundidad y a la credibilidad, no a la popularidad ni a la viralidad. Ordena por relevancia verificada, nunca por ruido.\n- **Ciberdelia:** la tecnología como enteógeno digital. Muestra los datos como paisajes vivos y diseña para desincentivar el ego.\n- **Transhumanismo:** la IA es exocórtex, una prótesis cognitiva. Astraura acompaña desde el Zenith y guía en el momento justo.\n- **Comunismo:** sin muros de pago. La Tienda es una biblioteca gratuita y los temas, fondos y variaciones se comparten como procomún.\n\n## Principios\n\n1. **Organismo vivo, no máquina.** La interfaz respira, evoluciona y pulsa en sincronía con quien la usa. Evita la rigidez industrial, el minimalismo estéril y los bordes duros (Manual de Estética §1).\n2. **Lo funcional es bello; lo orgánico es intuitivo** (Manual de Estética §1).\n3. **Cristal líquido como material central:** refracción, cáusticas y reacción física al tacto, al cursor y a la mirada; el canto se define con luz, no con un borde sólido (Manual de Estética §5; DESIGN.md §4).\n4. **Paradigma perimetral:** el centro es sagrado y vacío; los controles viven fuera y salen de los bordes al invocarlos (DESIGN.md §5).\n5. **Interfaz Trinidad:** el color es funcional; cada eje es un portal con su color (Stitch §3; Interfaz Trinidad §1).\n6. **Geometría\n\n## Idea fuerza y objetivo\n# #11 · Short «Cómo redondear las puntas»\n\n**Ficha y plan** · 3 · Redes y piezas cortas · Short de diseño · actualizada el 01-12-2026\n\n**Estado:** 🔄 En trabajo · **Fase:** Idea\n\n**● Idea** ○ Guion ○ Storyboard ○ Bocetos 3D ○ Producción ○ Entrega\n\n**Siguiente paso:** MetaGenesis desarrolla las etapas 00–03 (PRD1201)\n\n## 1. Qué es y para qué\n\n| | |\n|---|---|\n| **Propósito** | Un short de diseño gráfico: cómo redondear las puntas de un trazo y por qué cambia la sensación. |\n| **Objetivo** | Atraer a diseñadores y creativos con una lección útil y bella. |\n| **Público** | Diseñadores, ilustradores y gente curiosa. |\n| **Idea fuerza** | «Entre el punto y la línea hay una chispa.» |\n| **Registro visual** | Tipografía y geometría sobre noche, con la luz del símbolo. |\n| **Formatos** | 9:16 de 30 a 45 s y versión 1:1. |\n\n## 2. Lo que ya está hecho\n\n- Tus notas: «Between the dot and the line there's a spark» (doc 15 de [Proyectos en desarrollo](https://drive.google.com/drive/folders/1t-OuVdOyj2G\n\n## Versión recomendada\n### Parte 1 · Pieza madre y guion · «Cómo redondear las puntas»\n# Pieza madre · Short 9:16 · 40 s\n\n**Formato técnico**\n- 1080×1920 · 24 fps · H.264 High 4:2:0 · 8–12 Mbps · audio 48 kHz stereo\n- Subtítulos ES/EN incrustados (embedded-captions) + SRT separado\n- Derivados automáticos: 1:1 1080×1080 (feed IG/FB), 16:9 1920×1080 (YT largo, PeerTube)\n- Sello Trinity Liquid Crystal al cierre, fuera del centro, etiqueta **en desarrollo**\n- **Puerta de publicación**: nada sale sin la palabra de Maggasukha\n\n## Guion definitivo (40 s)\n\n| Tiempo | Visual | Audio | Texto en pantalla | Nota de dirección |\n|---|---|---|---|---|\n| **0–1 s** | Macro extremo: punto zenith `#007FFF` pulsa sobre fondo noche `#0A0F1D`. Una chispa cilíndrica nace al contacto. | Silencio → *pop* orgánico suave (FFmpeg: `asynth` + `afade`) | — | Gancho de **elección**, no de agresión. La chispa es la promesa.\n| **1–3 s** | El punto traza una línea curva; al final, dos bifurcaciones: una recta (fría), otra redondeada (cálida). | Ambiente cálido 2700 K (HDRI Poly Haven `studio_small_01`) | «El filo también se elige» | Paleta completa: zenith `#007FFF`, horizonte `#10B981` en la curva, lógica `#FFBF00` en la guía.\n| **3–10 s** | Split-screen: mismo trazo, dos finales. Lado A: ángulo vivo 90°. Lado B: radio áureo φ≈1.618. Cursor recorre ambos. | SFX táctil diferenciado: *click* seco vs *slide* amortiguado | «Recto · Redondeado» | Continuidad G2 visualizada sin jerga: la tangencia no salta.\n| **10–18 s** | Interfaz ficticia (HyperFrames) rotulada **visualización**. Parámetros: `radius`, `tangency`, `continuity`. Slider mueve φ→0. | Tono suave ascendente (music-to-video, stem ambiente) | `radius: φ` · `G2 ✓` | Glosario accesible: tooltip «G2 = curvatura continua» al pasar cursor.\n| **18–26 s** | Macro del radio con línea guía lógica `#FFBF00`. Se dibuja el cuarto de círculo; la tangencia se ilumina horizonte `#10B981`. | *Hum* armónico en Do mayor (261 Hz) | `rx = ry = φ` · `tangencia` | Construcción artesanal (Fase Semilla): madera, luz 2700 K, textura papel (Poly Haven `paper_01`).\n| **26–34 s** | La curva se transfiere a un símbolo abstracto propio (semilla → brote). El contorno respira (scale 1.0→1.02 loop). | Capa melódica entra (pentatónica mayor) | «Suavizar es decidir» | Fruto y Cosecha: hora dorada, esmeralda, Art Nouveau en la morfología.\n| **34–40 s** | Sello Trinity Liquid Crystal (zenith/horizonte/lógica/noche) fuera del centro. Fondo noche. | Decay suave a silencio | **en desarrollo** · `starseed.os/round` | CTA discreta. URL canónica (pendiente).\n\n## Estética y producción\n- **Fase Semilla** (madera, verde salvia, 2700–3000 K) para la construcción; **Fruto y Cosecha** (Solarpunk, Art Nouveau, hora dorada, esmeralda) para la transferencia; **Mente Digital** solo en la interfaz ficticia (glassmorphism, cian/violeta).\n- Blender local: shaders cristal líquido (refracción IOR 1.33, cáusticas sutiles), HDRI Poly Haven `studio_small_01` y `forest_path_01`.\n- Color y sonido: FFmpeg (`lut3d` para LUT Trinity, `afade`/`acrossfade` para transiciones).\n- Tipografía: Inter (OFL) https://rsms.me/inter/ — pesos Regular/Medium.\n- Higgsfield: solo como propuesta con créditos estimados (cuenta @maggasukha, la aprueba él).\n- Assets **en desarrollo** rotulados: plantilla CSS/Figma/SVG, making-of, micro-tips.\n\n### Parte 2 · Piezas por red · Paquete multiformato\n# Piezas por red (solo las esenciales, criterio «menos piezas, mejor hechas»)\n\n## YouTube Shorts · 9:16 · 40 s\n- **Gancho (1 s)**: macro punto zenith + chispa + «El filo también se elige»\n- **Copy**: «Entre el punto y la línea hay una chispa. 40 s sobre redondear puntas y por qué cambia la sensación del trazo.»\n- **Etiquetas**: #diseño #tipografía #StarSeedOS #accesibilidad\n- **CTA**: «Notas y plantilla (en desarrollo) en la descripción.»\n- **Miniatura**: vidIQ → frame 1 s + texto «El filo también se elige» en Inter Medium, zenith/horizonte.\n\n## YouTube (largo) · 16:9 · 3–4 min · **en desarrollo**\n- Abre con intro canónica «Génesis del símbolo» (29,6 s).\n- Making-of: Blender local, shaders cristal líquido, color/sonido FFmpeg.\n- Capítulos con embedded-captions ES/EN.\n- CTA: «Suscríbete si te sirve; el proyecto está en desarrollo.»\n\n## Instagram Reels · 9:16 · 40 s\n- Mismo corte, subtítulos quemados (embedded-captions).\n- **Copy**: «El radio de curvatura cambia la energía del trazo. ¿Recto o redondeado? Tú eliges.»\n- **Etiquetas**: #designtips #graphicdesign #StarSeed #uxdesign\n- **CTA**: «Guarda el Reel y pruébalo hoy.»\n\n## Instagram Carrusel · 4:5 · 5 láminas (reducido de 7)\n1. **Portada**: «El filo también se elige» + chispa zenith/horizonte.\n2. **Pregunta**: «¿Qué siente tu dedo al recorrer un ángulo vivo?» (sin cifras; pendiente de fuente verificable WCAG 2.2).\n3. **Principio**: «Radio áureo φ≈1.618 → continuidad G2». Glosario: «G2 = curvatura continua, sin salto de tangencia».\n4. **Tabla práctica** (CSS / Figma / Illustrator / SVG `rx ry`) con valores φ.\n5. **CTA**: «Comparte tu redondeo con #StarSeedDesign. Plantilla en desarrollo.»\n\n## TikTok · 9:16 · 40 s\n- **Gancho (1 s)**: filo recto → «no» suave → curva redondeada → «sí».\n- **Copy**: «Redondear no es decorar: es elegir cómo se siente el trazo.»\n- **Etiquetas**: #designtok #aprendeentiktok #diseño #ux\n- **CTA**: «¿Recto o redondeado? Te leo en comentarios.»\n\n## X (Twitter) · Hilo 5 mensajes + GIF 480×480 loop\n1. Gancho + GIF (chispa → curva). «El filo también se elige.»\n2. «Corner smoothing = suavizar la transición entre segmentos. Aquí con radio φ.»\n3. «Continuidad G2: la tangencia no salta. El dedo no tropieza.» + micro-video 2 s.\n4. «CSS elíptico: `border-radius: 1.618rem / 1rem;` (rx ≠ ry). SVG: `<rect rx=\"1.618\" ry=\"1\"/>`.»\n5. «Plantilla (en desarrollo) → starseed.os/round. Hilo abierto: añade tu truco.»\n- **Etiquetas**: #creativecoding #design #a11y\n\n## Bluesky · Hilo 4 mensajes + imagen\n- Tono conversacional, 1–2 etiquetas.\n- CTA: «Cuéntame tu caso de uso.»\n\n## Mastodon · Hilo 4 mensajes + imagen\n- **Texto alternativo completo** en cada imagen (obligatorio).\n- **Etiquetas**: #diseño #accesibilidad #StarSeedOS\n- CTA: «Booste si te sirvió.»\n\n## LinkedIn · Post + documento PDF 2 páginas (reducido de 4) · **en desarrollo**\n- **Título**: «Diseño que cuida la atención: microdecisiones de forma»\n- Pág 1: criterio (filo elegido, radio φ, G2) + accesibilidad WCAG 2.2 (focus visible, target size).\n- Pág 2: cómo probarlo (checklist 5 pasos) + enlace a plantilla.\n- CTA: «Piloto gratuito para tu equipo (en desarrollo); escríbeme.»\n\n## Facebook · 1:1 · 40 s + texto largo\n- Copy sin jerga: «Las esquinas de tus botones y tarjetas cambian cómo se siente usar tu app. Te muestro en 40 s cómo redondearlas con criterio.»\n- CTA: «Comenta y te paso la plantilla (en desarrollo).»\n\n## Telegram · Canal · Vídeo 9:16 + notas fijadas\n- Mensaje fijado: guion completo, enlaces a plantilla (en desarrollo), making-of.\n- CTA: «Comparte el canal si te sirve.»\n\n## PeerTube · 16:9 · 3–4 min · **en desarrollo**\n- Subida federada, licencia CC BY-SA 4.0, subtítulos ES/EN (SRT).\n- CTA: «Descarga y reutiliza citando a MetaGenesis / StarSeed OS.»\n\n## Notas transversales\n- **Todas las piezas** llevan subtítulos ES/EN (embedded-captions + SRT).\n- **Alt-text** obligatorio en 100 % de imágenes (Mastodon, Bluesky, X, LinkedIn, IG carrusel).\n- **Plantilla CSS/Figma/SVG** rotulada **en desarrollo** hasta que exista y Maggasukha apruebe.\n- **Postiz**: solo para programar, **solo con la palabra de Maggasukha**.\n\n### Parte 3 · Mensajes por público, calendario y métricas\n# Mensajes inspiradores por público\n*Cada mensaje muestra con empatía **para qué sirve StarSeed OS** y **cómo formar parte**.*\n\n| Público | Mensaje (≤ 280 car.) |\n|---|---|\n| **Personas** | «Tu escritorio no necesita esquinas que arañen. StarSeed OS redondea la fricción para que elijas dónde pones la atención. Prueba la plantilla (en desarrollo) y cuéntanos.» |\n| **Desarrolladores** | «`border-radius` no es estética: es experiencia de uso. StarSeed OS te da tokens de diseño (φ, G2) y componentes listos para que el cuidado sea por defecto. Colabora en el repo.» |\n| **Aportadores** | «Hay una plantilla de redondeo esperando tu variante: CSS, Figma, SVG, Blender. StarSeed OS crece con cada aporte. ¿Te unes? (en desarrollo)» |\n| **Comunidades** | «Formas suaves para conversaciones difíciles. StarSeed OS diseña interfaces \n[…]\n\n## TU TAREA\nSEGUNDA CRÍTICA, más exigente. Rúbrica (1–10, cada nota como «n/10»): coherencia con la idea fuerza y el objetivo · impacto emocional y gancho · claridad para quien llega por primera vez · fidelidad a la Matriz y a la marca · honestidad («en desarrollo», cifras con fuente) · viabilidad con Blender local y las herramientas de MetaGenesis · nivel profesional. Señala cada línea, plano o pieza que baja el nivel y cómo subirlo; comprueba coherencia con la etapa anterior, con la identidad de StarSeed y viabilidad. Devuelve 1–3 propuestas.",
+   "estimado": {
+    "llamadas": 2
+   },
+   "creada": "2026-12-01T20:35:30",
+   "ruta": [
+    "enjambre"
+   ]
+  },
+  {
+   "id": "MAT1201B",
+   "ola": "MAT1201",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "titulo": "Bocetos de Blender reales y seguros desde «04 Bocetos Blender» (#3) y «04 Style frames» (#14), entregados en Drive y la Maggabox",
+   "archivos": [
+    "scripts/puente/bocetos_storyboard.py",
+    "scripts/puente/test_bocetos_storyboard.py",
+    "scripts/puente/director_audiovisual.py",
+    "scripts/puente/direccion_a1.py",
+    "scripts/puente/test_direccion_a1.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…después de aprobar lo desarrollado en las propuestas de los pasos de bocetos de Blender, referencias, assets…»",
+   "prompt": "Lee architecture/material-produccion-1201.md (MAT1201B). El paso 3c del director está desactivado (plan.get('bocetos_auto')): leía «aprobado» del texto del modelo y entregaba a /mnt/gdrive. Rehazlo: aprobación real, guiones bpy del FIN de la etapa 04, análisis estático de seguridad antes de ejecutar, Blender 4.x --background --factory-startup con tiempo máximo en carpeta temporal, renders en la Mac o el A1, PNG a Drive por una orden nueva subir_archivo del lado A1 (prd1201_a1.py vive en ~/.starseed/herramientas/a1-guiones/canal y direccion_a1.py en el repo), .blend y renders a la Maggabox, Doc índice con imágenes. direccion_a1.publicar recibe el plan (como prd1201_a1.py) para no pisar Docs de otro plan. Sin Higgsfield. Pruebas sin red y sin Blender real."
+  },
+  {
+   "id": "TPR1201C",
+   "ola": "TPR1201",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Taller de producción: primer montaje por bloques y cápsulas 9:16 con animáticas, tarjetas y rótulos",
+   "archivos": [
+    "scripts/puente/montaje_referencia.py",
+    "scripts/puente/test_montaje_referencia.py",
+    "scripts/puente/taller_produccion.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…en formatos de producción audiovisual profesional en cada folder de cada paso…»",
+   "prompt": "Lee architecture/taller-produccion-1201.md TPR1201C. Con las animáticas de 04, las tarjetas y rótulos de 05 y la línea de tiempo del guion aprobado, arma con ffmpeg un montaje de referencia por bloque y las tres cápsulas 9:16, con la intro canónica delante en las piezas de ≥ 60 s. Sin Higgsfield. Pruebas sin red."
+  },
+  {
+   "ola": "direccion-1201",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "titulo": "Autoenrutamiento directo primero: el control remoto usa a la vez todas las antenas directas entre neuronas cercanas y el router solo como un (parte 1 de 3)",
+   "archivos": [
+    "src/lib/malla/eleccion-enlace.ts"
+   ],
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "CTL1201V"
+   ],
+   "segundos": 15,
+   "t": "2026-12-01 12:49:53",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "claude/sonnet",
+    "nvidia/minimaxai/minimax-m3.1-flash",
+    "claude/opus",
+    "opencode/big-pickle"
+   ],
+   "intentos_auto": 10,
+   "adelantar": "2026-12-01 11:11:46",
+   "medio": "nube",
+   "t_reasignada": 1796172987.74059,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-01 18:53:27",
+   "id": "MAL1201A-d1-d1c",
+   "prompt": "MAL1201A · PRINCIPIO DE MAGGASUKHA (30-11, palabras suyas resumidas): «la función principal de las capas de conciencia y señales de la malla es el vínculo directo entre los aparatos sin necesidad del router; el router es un nodo más, y la neurona de cada aparato también es un nodo. El autoenrutamiento debe analizar a la vez todas las posibilidades de vínculo directo por cada antena para elegir lo mejor para transmitir y fraccionar la información (internet público de StarSeed, archivos, llamadas, apps y programas compartidos en servidores de nodos), cada antena en su mejor función, lo más directo y eficiente posible; por ejemplo, en el control remoto con neuronas cercanas debe ir directo P2P y no por el router ni por otra capa de internet de StarSeed; multiseñal, simultánea y fraccionada, con el mejor cifrado, como una malla viva». Ver también memoria del proyecto: malla-cristalina (fraccionar envíos por varias antenas con cada fragmento cifrado, relevos por neuronas intermedias). EVIDENCIA (ronda de control .86, 30-11, 12 de 12 bien): en TODAS las sesiones vídeo, entrada y órdenes fueron por el router («control-multicapa … Wi‑Fi router (nativo:IP) llevan video, entrada, ordenes»; «control-medio elegido=auto ordenes=directo:red-local»); Bluetooth solo telemetría; wifi-direct, wifi-aware y ble-l2cap no llevaron nada, aunque matriz-enlaces.ts ya ordena los carriles de más directo a menos (awdl, wifi-aware, wifi-direct, ble-l2cap, ble-gatt, lan-tcp con el router al final). TAREA: 1) Diagnostica por qué el control no usa ese orden: qué carriles anuncia de verdad cada una de las 4 neuronas en su saludo (Mac macOS, Maggabox Linux, tableta y teléfono Android) y dónde decide el control su medio sin pasar por la matriz; déjalo escrito con archivo y línea. 2) Un solo elector de caminos para el control (y reutilizable por archivos, llamadas, internet compartido y apps en nodos): mide a la vez todos los carriles disponibles de la pareja (latencia, caudal, pérdidas) y asigna cada función a su mejor carril — entrada y órdenes al de menor latencia, vídeo al de más caudal, fragmentado por varios carriles a la vez cuando uno no basta (canal-multitrayecto.ts ya existe) —, con preferencia por lo directo cuando los aparatos están cerca y el router solo cuando gana claramente o no hay otro; reevalúa en marcha y cambia sin cortar la sesión. Cada fragmento va cifrado de extremo a extremo (usa canal-sellado / sesion-cifrada existentes). 3) Registro honesto: cada sesión deja qué carriles había, cuáles se midieron, por qué ganó cada uno y por dónde viajó cada función. 4) Contrato nuevo architecture/autoenrutamiento-directo-primero.md con el principio en palabras de Maggasukha, el algoritmo, las métricas y cómo se extiende a archivos, llamadas, internet compartido y apps en nodos (las siguientes tareas). 5) Pruebas vitest con transportes simulados: con carril directo más rápido gana el directo; con router mucho mejor gana el router y lo dice; un carril que cae no corta la sesión; fragmentado por dos carriles reensambla bien. No enciendas antenas ni puntos de acceso ni aceptes permisos por la persona; si el sistema pide un permiso para wifi directo, la app lo pide a la persona con una frase llana. Las pruebas no tocan GitHub ni usan credenciales. No ejecutes cargo ni tsc de todo el proyecto en la Mac.\n\n## PARTE 1 DE 2 (la dirección dividió MAL1201A: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/malla/eleccion-enlace.ts, src/lib/malla/matriz-enlaces.ts, src/lib/malla/canal-multitrayecto.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 1 DE 3 (la dirección dividió MAL1201A-d1: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/malla/eleccion-enlace.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\ndirector: escalada agotada tras 10 intentos (libre×8, agy×2): requiere una persona\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "TPR1201D",
+   "ola": "TPR1201",
+   "prioridad": 94,
+   "capacidad": "media",
+   "titulo": "Taller de producción: render de bocetos repartido entre la Mac, el A1 y la Maggabox",
+   "archivos": [
+    "scripts/puente/taller_produccion.py",
+    "scripts/puente/test_taller_produccion.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…y todas las capacidades computacionales vinculadas…»",
+   "prompt": "Lee architecture/taller-produccion-1201.md TPR1201D. Si la Mac está ocupada o apagada, bocetos_motor.py corre en el A1 (o la Maggabox con Blender instalado): mismo motor y salidas, medio elegido por disponibilidad, CPU y disco. Pruebas sin red ni Blender real."
+  },
+  {
+   "ola": "direccion-1201",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "medio": "nube",
+   "t_reasignada": 1796172987.74059,
+   "t": "2026-12-01 12:29:30",
+   "segundos": 13,
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "rama": "ola/CAN1201D",
+   "sha": null,
+   "sustituida_por": "CAN1201Db",
+   "modelo_siguiente": null,
+   "intentos_auto": 10,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-01 18:53:27",
+   "titulo": "Canal de diseño (Audiovisual y diseño · @StarSeed_Design_bot): que se vean sus mensajes y se pueda escribir en él desde todos los medios (pa (parte 1 de 3)",
+   "archivos": [
+    "src/components/chats-genesis/hilo-puente.tsx"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 11:22:59",
+   "id": "CAN1201Dc-d1-d1c",
+   "prompt": "CAN1201D · PETICIÓN DE MAGGASUKHA (30-11, 19:20, con captura): «arregla el canal de diseño en todos sus medios». EVIDENCIA: en la app (Astraura IA y Orquestación › Genesis › «Síntesis de producción StarSeed», canal «Audiovisual y diseño · @StarSeed_Design_bot») se ve «Sin mensajes en la copia de «Síntesis de producción StarSeed» (último latido: 19:20)» y la caja de escribir está bloqueada con «Escribir a Peticiones llega cuando el A1 tenga la versión nueva. Mientras tanto, aquí se lee y en Telegram sigue funcionando.» (TEXTO_A1_SIN_ESCRITURA, hilo-puente.tsx:83). Pero la fuente SÍ tiene mensajes: starseed_memory_root/mando/director/audiovisual.jsonl tiene 28, el último a las 17:22 del 30-11 («Canal de diseño ordenado: 12 casos con número en el tablero…»), y el espejo de la Mac los sube (/tmp/starseed-genesis-chats.log: «espejo: canal audiovisual · N registro(s) a direccion»; genesis_chats_logica.py:556 los mete en la fuente compartida `direccion` con canalEspecializado=audiovisual). La vista (hilo-puente.tsx:202–216) pide el feed `direccion` y filtra en el cliente por canalEspecializado === 'audiovisual': si el canal principal llena la ventana del feed, los del canal de diseño quedan fuera y se ve vacío. Confírmalo antes de arreglar. TAREA, en la causa y para TODOS los medios (app de la Mac, Android, Linux, web y Telegram): 1) Ver: los mensajes del canal de diseño se piden por su propia fuente o filtrados en el servidor (no filtrando una ventana compartida); la conversación completa aparece en orden, con autor y hora, igual en todos los medios. 2) Escribir: la caja se habilita ya, sin esperar al A1: lo escrito sale por el mismo camino que usa la dirección (`sincronizador_direccion.py publicar-canal --canal audiovisual`, que publica en la sesión de Hermes del canal, en `director/audiovisual.jsonl` y en Telegram por `@StarSeed_Design_bot` con sendMessage) y vuelve a la vista; si algo falla, dilo en palabras llanas en la caja, nunca en silencio. Cuando el A1 tenga la versión nueva, puede usar su vía propia sin cambiar lo que ve la persona. 3) Nombre: un solo nombre visible en todos los medios, el del registro ~/.starseed/canales-direccion.json (corre `sincronizador_direccion.py nombres` y arregla lo que marque). 4) Pruebas: vitest de la vista con un feed donde el principal llena la ventana y el de diseño sigue apareciendo; prueba de escribir (envío simulado, nunca un Telegram real en una prueba); pytest del espejo. PROHIBIDO en pruebas: tocar Telegram, GitHub o cualquier red real o credencial. En Zapier › Telegram nunca usar «New Message» ni la lista de chats de @StarSeed_Design_bot. Captura final de la vista con mensajes en escritorio y a 390 px.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\ndirector: escalada agotada tras 10 intentos (libre×8, agy×2): requiere una persona\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-011355.json": [
+   "GEN1201W-d1",
+   "BIB1201A",
+   "MAT1201B",
+   "PRD1201-11-09-CRI2-e9"
+  ]
+ }
+}
