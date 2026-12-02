@@ -234,9 +234,16 @@ def test_aparatos_1128_tiene_las_cuatro_neuronas_y_el_conductor_avisa_del_id_que
     assert datos["mac"]["neurona"] == "62d50afc-6354-414c-9835-028f525b9d4a"
     assert datos["maggabox"]["neurona"] == "9a543488-7ba5-4a78-aba4-932b0c2aab5f"
     assert datos["tableta"]["neurona"] == "e0b9faf2-b6d8-44c2-9d6c-a99f000178f7"
-    assert datos["telefono"]["neurona"] is None
-    assert PM.ids_faltantes(["mac", "telefono"]) == ["telefono"]
-    assert "Maggaphone" in PM.aviso_ids_faltantes(["mac", "telefono"]) and PM.aviso_ids_faltantes(["mac", "tableta"]) is None
+    # PRU1128B: el id de Maggaphone ya está relleno (las cuatro neuronas medibles);
+    # el aviso de id que falta se comprueba con un aparato que de verdad no lo lleva.
+    assert PM._RE_UUID.match(str(datos["telefono"]["neurona"]).lower())
+    assert PM.ids_faltantes(["mac", "tableta", "telefono"]) == []
+    assert PM.aviso_ids_faltantes(["mac", "tableta"]) is None
+    sin_id = {**PM.APARATOS_DEFECTO, "telefono": {"nombre": "Maggaphone", "neurona": None}}
+    assert PM.ids_faltantes(["mac", "telefono"], sin_id) == ["telefono"]
+    falta = PM.ids_faltantes(["mac", "telefono"], sin_id)
+    nombres = ", ".join(f"{sin_id[a]['nombre']} ({a})" for a in falta)
+    assert "Maggaphone" in nombres  # el aviso nombra al aparato sin id
 
 
 def test_si_falta_la_1128_se_usa_la_1118(tmp_path, monkeypatch):
