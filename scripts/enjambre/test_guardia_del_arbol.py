@@ -163,7 +163,7 @@ class GuardiaDelArbolTest(unittest.TestCase):
         from vigilante_logica import es_motivo_de_arbol_sucio, motivo_de_salida
         self.escribe("app.ts", "const a = 2\n")
         _, salida = self.guardia()
-        registro = salida.splitlines() + ["", "__EXIT__=2"]
+        registro = salida.rstrip("\n").splitlines() + ["__EXIT__=2"]
         self.assertTrue(es_motivo_de_arbol_sucio(motivo_de_salida(registro)))
 
 
