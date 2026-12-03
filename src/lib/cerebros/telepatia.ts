@@ -1,3 +1,9 @@
+<<<<<<< HEAD
+=======
+// src/lib/cerebros/telepatia.ts
+// Tipos para el sistema de Telepatía de cerebros (Contrato CB1013 §5)
+
+>>>>>>> ebd54b37f (salvavidas · CB1013F: trabajo del agente antes de las puertas (tsc / vitest))
 export type DestinoTelepatia =
   | { tipo: "cerebro"; id: string }
   | { tipo: "grupo" | "comunidad" | "pagina"; id: string }
@@ -6,12 +12,16 @@ export type DestinoTelepatia =
 export interface VinculoTelepatico {
   id: string;
   destino: DestinoTelepatia;
+<<<<<<< HEAD
   alcance: {
     completo: boolean;
     memorias: string[];
     carpetas: string[];
     configuraciones: string[];
   };
+=======
+  alcance: { completo: boolean; memorias: string[]; carpetas: string[]; configuraciones: string[] };
+>>>>>>> ebd54b37f (salvavidas · CB1013F: trabajo del agente antes de las puertas (tsc / vitest))
   direccion: "enviar" | "recibir" | "ambas";
   acceso: "leer" | "escribir";
   auto: boolean;
@@ -20,6 +30,7 @@ export interface VinculoTelepatico {
   expiraEn?: string | null;
   ultimaSync?: string | null;
 }
+<<<<<<< HEAD
 
 export const CONFIGURACIONES_TELEPATIA = ['servers','runtimes','skills','storage','apps','moa','channels','conectores','includes.personalities'] as const;
 
@@ -315,3 +326,5 @@ export function estadoConMotivo(v: VinculoTelepatico, ahora: number = Date.now()
   if (!v.ultimaSync) return { estado: "activo", motivo: "Activo; todavía no se ha sincronizado." };
   return { estado: "activo", motivo: `Activo; última sincronización ${fechaCorta(v.ultimaSync)}.` };
 }
+=======
+>>>>>>> ebd54b37f (salvavidas · CB1013F: trabajo del agente antes de las puertas (tsc / vitest))

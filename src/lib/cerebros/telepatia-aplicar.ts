@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 "use client";
 
 /**
@@ -321,4 +322,20 @@ export async function aplicarVinculoTelepatia(
   const entidad = opciones.entidades.find((e) => e.id === vinculo.destino.id && e.tipo === vinculo.destino.tipo);
   if (!entidad) return { ...vacio(), ok: false, errores: ["No se encontró el grupo, la comunidad o la página de destino."] };
   return registrarPermiso(vinculo, cerebro, entidad);
+=======
+// src/lib/cerebros/telepatia-aplicar.ts
+import { type Brain, saveBrain } from "@/lib/brains/brains";
+import { type VinculoTelepatico } from "./telepatia";
+
+export async function guardarVinculo(cerebro: Brain, v: VinculoTelepatico): Promise<Brain | null> {
+  const telepatia = (cerebro.config.telepatia as VinculoTelepatico[]) || [];
+  const next = [...telepatia.filter((vt) => vt.id !== v.id), v];
+  return saveBrain({ ...cerebro, config: { ...cerebro.config, telepatia: next } });
+}
+
+export async function quitarVinculo(cerebro: Brain, id: string): Promise<Brain | null> {
+  const telepatia = (cerebro.config.telepatia as VinculoTelepatico[]) || [];
+  const next = telepatia.filter((v) => v.id !== id);
+  return saveBrain({ ...cerebro, config: { ...cerebro.config, telepatia: next } });
+>>>>>>> ebd54b37f (salvavidas · CB1013F: trabajo del agente antes de las puertas (tsc / vitest))
 }
