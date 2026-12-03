@@ -1,0 +1,115 @@
+{
+ "ola": "nube-20261203",
+ "tareas": [
+  {
+   "ola": "direccion-1201",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Los directores de MetaGenesis se activan solos todo el tiempo, cada tipo con su programación propia, y se reparan solos; nadie tiene que pulsar «Reactivar directores»",
+   "archivos": [
+    "scripts/puente/reactivar_mando.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py",
+    "scripts/puente/test_agenda_directores_1201.py"
+   ],
+   "depende": [],
+   "medio": null,
+   "t_reasignada": 1796090085.872319,
+   "t": "2026-11-30 22:05:38",
+   "segundos": 1667,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "agy/gemini-4-neon-medium",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "claude/opus"
+   ],
+   "rama": "ola/DIR1201A",
+   "sha": null,
+   "faltan": [
+    "scripts/puente/reactivar_mando.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py"
+   ],
+   "id": "DIR1201Ab",
+   "prompt": "DIR1201A · PETICIÓN DE MAGGASUKHA (30-11, ~20:00): «los directores en MetaGenesis aún no aparecen activos automáticamente, aún se tienen que activar manualmente y a veces sí funcionan automático; ahorita en MetaGenesis de localhost dice que la última activación de los directores fue hace 15 horas, cuando debe ser todo el tiempo, autoprogramado cada tipo de director para cada tipo de trabajo, automática e inteligentemente, para todos los procesos de MetaGenesis, con autoenrutamientos y mecanismos autorreparables autoaprendidos para cada caso de los directores y agentes». EVIDENCIA: ~/.starseed/reactivador-ultimo.json, último parte a las 11:08 del 30-11 con origen «auto» («2 reparado(s) · 1 aviso(s) · 1 bien»): el reactivador sí se lanza solo a veces, pero desde las 11:08 nada lo volvió a lanzar. Lo lanzan el botón de Genesis, autocuracion_mando.py (paso_servicios) y nodo_metagenesis_medio.py, sin una agenda propia. Servicios vivos: com.starseed.director (siempre), com.starseed.gobernador (cada 60 s), com.starseed.mando, com.starseed.nodo-metagenesis. TAREA: 1) Diagnostica por qué el reactivador completo no ha vuelto a correr desde las 11:08 (qué condición lo dispara y por qué dejó de cumplirse) y déjalo escrito. 2) Agenda de directores (módulo nuevo agenda_directores.py, puro y con pruebas): cada tipo de director (presidente, producción, pruebas, verificación, diseño, optimizador, capacidad, supervisores, restauradores, protectores…) con su ritmo propio y sus disparadores por hechos (cola con pendientes y 0 en curso, error, servicio caído, compilación terminada, encargo integrado, latido viejo); el gobernador (cada 60 s) la consulta y lanza lo que toca, con enfriamiento y un solo reactivador a la vez. El reactivador completo corre también solo cada cierto tiempo aunque no haya alarmas. 3) Autorreparación aprendida: cada reparación queda en el historial (historial_eventos.py) con causa y arreglo; si la misma causa se repite, la agenda adelanta su comprobación y propone el arreglo de fondo como encargo a la cola. 4) Medidor honesto en Genesis/MetaGenesis: por cada director, su última actividad real y su próxima programada; «Reactivar directores» queda como botón de emergencia, no como lo normal; la etiqueta «última activación» se cambia por lo que de verdad mide. 5) Créditos: ningún paso automático usa Claude (está apagado en el presidente hasta el 05-12): solo modelos gratuitos o Antigravity con su reserva del 20 %; la lectura del medidor de Claude que hace reactivar_mando.py no debe gastar crédito. 6) Pruebas: agenda con reloj simulado (disparos, enfriamientos, uno a la vez), aprendizaje de causas repetidas. Las pruebas no tocan GitHub, Telegram ni credenciales y no lanzan servicios reales.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Lógica de ritmo rota:** En `agenda_directors.py:138`, `int(info[\"ritmo\"].split()[0].replace(\"s\", \"\"))` falla para ritmos en minutos/horas (ej. \"15min\", \"3h\"). El `ValueError` se captura y fuerza `secs = 60`, ignorando la configuración real de `agenda.json` y `DIRECTORES`. Esto rompe la programación específica por tipo.\n2. **Falta de integración:** El módulo crea la agenda pero no se invoca desde `reactivar_mando.py` ni `autocuracion_mando.py` (ausentes en el diff). Sin esta conexión, los directores no se activan solos, incumpliendo el objetivo central de la tarea.\n3. **Duplicidad de estado:** `agenda.json` se genera estáticamente al importar/ejecutar el módulo, pero `DirectorSchedule` no lo lee para su lógica de `schedule()`, usando solo el diccionario en memoria. Esto crea dos fuentes de verdad desincronizadas.\n\nSeguimiento: sí, bloqueante — falta la integración en el flujo de reactivación y la lógica de parseo de ritmos es incorrecta para unidades distintas de segundos.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "IMG-agentes-productor-ejecutivo-parte-4-fich",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 4 — Ficha y plan v3: Calendario por nodos, riesgos y puertas de decisión",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 — Ficha y plan v3: Calendario por nodos, riesgos y puertas de decisión. ## 1. Calendario por etapas, nodos, horas y dependencias\n\nDado que la película de 8:51 **ya existe**, el presupuesto de tiempo refleja **cirugía de actualización sobre el máster (32 h)** más **producción de piezas derivadas y bloques 09–10 (44 h)** = **76 h totales**, distribuidas entre tres nodos especializados y en paralelo con **#14 (Identidad gráfica audiovisual)**.\n\n| Etapa | Nodo responsable | Horas (Act. 8:51 / Derivadas) | Dependencias y paralelismo |\n|---|---|---|---|\n| **00 Ficha y plan** | **Mac** | 6 h (2 h / 4 h) | Arranque inmediato; genera entregables en `deckcraft`, `diagram-de Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-guionista-parte-1-de-4-guion-v3",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 de 4 · Guion v3 Maestro (8:51): Arquitectura, Gancho, Intro y Actos I–II (0:00–3:35)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 de 4 · Guion v3 Maestro (8:51): Arquitectura, Gancho, Intro y Actos I–II (0:00–3:35). # Guion v3 · «Una solución para la paz :)» — Maestra 8:51 (16:9, 24 fps)\n\n**Etapa:** 01 Guion · **Fecha vigente:** 02-12-2026 · **Estructura:** `faceless-explainer` (diagnóstico y demostración) + `product-launch-video` (revelación de herramienta y llamado a acción). **Pulido:** criterio `slopmonster` (frases concretas, cero relleno).\n\n**Ritmo de voz:** 135 ppm en gancho, promesa y cierre · 132 ppm en cuerpo narrativo · 128 ppm en la síntesis de Aurora (Acto V). **Extensión total de locución:** ~955 palabras (rango óptimo para 8:51 con intro canónica de 29,6 s y respiros musicales).\n\n**Reglas f Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-guionista-parte-3-de-4-escaleta",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 de 4 · Escaleta completa de la versión de 5:00 (300 s) derivada de la Maestra 8:51",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 de 4 · Escaleta completa de la versión de 5:00 (300 s) derivada de la Maestra 8:51. # Derivado 1 · Escaleta de la versión de 5:00 (300 s · 16:9, 24 fps)\n\n**Objetivo del corte de 5:00:** Conservar el 100 % del arco emocional, las 9 mejoras aprobadas en PRD1201 y la corrección orgánica del Acto V («Maggasukha» solo en voz de Aurora), optimizando el ritmo para audiencias nuevas en YouTube y presentaciones comunitarias. **Locución objetivo:** ~545 palabras (135 ppm en gancho/cierre, 132 ppm en cuerpo, 128 ppm en Aurora).\n\n**Criterio de montaje (reutilización desde Maestra 8:51):** El 90 % de los planos se heredan directamente de la Maestra de 8:51 (Blender local + Poly Haven + Hy Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-guionista-notas-de-direccion-que",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Notas de dirección · Qué se tomó de cada versión, qué cambió y qué decide Maggasukha",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Notas de dirección · Qué se tomó de cada versión, qué cambió y qué decide Maggasukha. # Notas de dirección · Consolidación Guion v3 («Una solución para la paz :)»)\n\n## 1. Qué se tomó de cada versión\n\n### De la versión aprobada en PRD1201 (5:00)\n- **Gancho humano en 0:00–0:05:** El pulgar detenido sobre el muro de noticias con la mesa y la silla vacía detrás (tensión reconocible al instante, cerrando el arco visual en el epílogo cuando esa misma silla se ocupa).\n- **Promesa explícita antes de cualquier dato (0:05–0:12):** La tesis queda enunciada antes de mostrar cifras.\n- **Integración inteligente de la intro canónica (0:12–0:41,6):** Se conserva intacta la pieza de 29,6 s con  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-guionista-parte-3-de-4-guion-v3",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 de 4 · Guion v3 Maestro (8:51): Acto V «El Concilio del Exocórtex» y Cierre (6:50–8:51)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 de 4 · Guion v3 Maestro (8:51): Acto V «El Concilio del Exocórtex» y Cierre (6:50–8:51). # Guion v3 Final · Parte 3 de 4 — Acto V y Cierre (6:50–8:51)\n\nEl Acto V conserva su identidad original (**«El Concilio del Exocórtex»**) y aplica la **corrección obligatoria**: en la voz de la síntesis de **Aurora** (128 ppm) se pronuncia **«Maggasukha»**. **Regla absoluta cumplida:** ningún nombre de persona aparece escrito en pantalla, en rótulos ni en bocetos.\n\n---\n\n## Acto V · El Concilio del Exocórtex (6:50–8:20)\n**Misión del bloque:** Elevar el sentido humano de la inteligencia artificial como exocórtex (prótesis cognitiva al servicio de la vida, nunca sustituto de la conciencia) y ancl Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-guionista-parte-4-de-4-derivados",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 4 de 4 · Derivados: Escaleta 5:00 y Guiones de las Tres Cápsulas 9:16 (≤ 60 s)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 de 4 · Derivados: Escaleta 5:00 y Guiones de las Tres Cápsulas 9:16 (≤ 60 s). # Derivados de Guion v3 · Versión 5:00 y Tres Cápsulas 9:16\n\nTodos los derivados mantienen la cromática estricta por plano, cero nombres de personas escritos en pantalla, el rótulo **«en desarrollo»** para módulos no lanzados y el propósito de difusión empática.\n\n---\n\n## 1. Escaleta quirúrgica · Versión 5:00 (16:9, 24 fps)\n**Regla cumplida:** Al superar 60 s, abre con gancho (5 s), promesa (7 s) e **intro canónica «Génesis del símbolo» (29,6 s)**, seguida de un ritmo compacto de ~50 s por acto y la **voz de Aurora nombrando a «Maggasukha»** en el Acto V. **Extensión de voz:** ~510 palabras.\n\n| Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "DIR1201Ab",
+   "IMG-agentes-guionista-notas-de-direccion-que",
+   "IMG-agentes-guionista-parte-1-de-4-guion-v3",
+   "IMG-agentes-guionista-parte-3-de-4-escaleta",
+   "IMG-agentes-guionista-parte-3-de-4-guion-v3",
+   "IMG-agentes-guionista-parte-4-de-4-derivados",
+   "IMG-agentes-productor-ejecutivo-parte-4-fich"
+  ]
+ }
+}
