@@ -327,9 +327,9 @@ const LUGAR_EN_PULSO: Record<string, [GrupoPulso, number]> = {
     imaginacion: ["trabajo", 7],
     integradas: ["entrega", 0],
     "sin-publicar": ["entrega", 1],
-    versiones: ["entrega", 2],
-    pruebas: ["entrega", 2.5], // PRB1111V: justo después de «Versiones»
-    "Tu visto bueno": ["entrega", 3],
+                            versiones: ["entrega", 2],
+                            pruebas: ["entrega", 2.5], // PRB1111V: justo después de «Versiones»
+                            "Tu visto bueno": ["entrega", 3],
     "Te toca a ti": ["entrega", 4],
     proveedores: ["modelos", 0],
     tokens: ["modelos", 1],
@@ -1859,7 +1859,7 @@ export function CentroMando() {
                                       ? `OS ${sinPublicar.os} · Astraura ${sinPublicar.astraura}`
                                        : "solo OS",
                                  cargando: Boolean(publicando),
-                             },
+                              },
                               {
                                   clave: "versiones" as const,
                                   titulo: "Versiones",
@@ -1869,32 +1869,32 @@ export function CentroMando() {
                                         ? "v… en curso"
                                         : "—",
                                    tono: (lanzamientoEstado?.tono === "peligro"
-                                       ? "peligro"
-                                       : lanzamientoEstado?.tono === "aviso"
-                                         ? "aviso"
-                                         : lanzamientoEstado?.tono === "ok"
-                                           ? "ok"
-                                           : "normal") as TonoMedidor,
-                                  detalle: lanzamientoEstado?.detalle ?? "leyendo estado del lanzamiento…",
-                              },
-                              {
-                                  clave: "pruebas" as const,
-                                  titulo: "Pruebas",
-                                  valor:
-                                      pruebasPulso === undefined
-                                          ? "leyendo las pruebas…"
-                                          : pruebasPulso === null
-                                            ? "no se pudieron leer las pruebas"
-                                            : pruebasPulso.resumen,
-                                  tono: (pruebasPulso ? tonoDePruebas(versionEnFoco(pruebasPulso.versiones), null) : "normal") as TonoMedidor,
-                                  detalle: pruebasPulso ? detalleDePastilla(versionEnFoco(pruebasPulso.versiones), null) : undefined,
-                                  valorLargo: true,
-                              },
-                              {
-                                  clave: "proveedores" as const,
-                                // (2026-10-09) «Proveedores agotados 10» contaba lo que NO hay. Lo que
-                                // decide si el enjambre escribe es cuántos modelos tienen cupo.
-                                titulo: "Modelos con cupo",
+                                      ? "peligro"
+                                      : lanzamientoEstado?.tono === "aviso"
+                                        ? "aviso"
+                                        : lanzamientoEstado?.tono === "ok"
+                                          ? "ok"
+                                          : "normal") as TonoMedidor,
+                                   detalle: lanzamientoEstado?.detalle ?? "leyendo estado del lanzamiento…",
+                               },
+                               {
+                                   clave: "pruebas" as const,
+                                   titulo: "Pruebas",
+                                   valor:
+                                       pruebasPulso === undefined
+                                           ? "leyendo las pruebas…"
+                                           : pruebasPulso === null
+                                             ? "no se pudieron leer las pruebas"
+                                             : pruebasPulso.resumen,
+                                   tono: (pruebasPulso ? tonoDePruebas(versionEnFoco(pruebasPulso.versiones), null) : "normal") as TonoMedidor,
+                                   detalle: pruebasPulso ? detalleDePastilla(versionEnFoco(pruebasPulso.versiones), null) : undefined,
+                                   valorLargo: true,
+                               },
+                               {
+                                   clave: "proveedores" as const,
+                                   // (2026-10-09) «Proveedores agotados 10» contaba lo que NO hay. Lo que
+                                   // decide si el enjambre escribe es cuántos modelos tienen cupo.
+                                   titulo: "Modelos con cupo",
                                 valor:
                                     medidoresResumen?.agotados !== null && medidoresResumen?.agotados !== undefined
                                         ? `${medidoresResumen.vivos ?? 0} de ${(medidoresResumen.vivos ?? 0) + medidoresResumen.agotados}`

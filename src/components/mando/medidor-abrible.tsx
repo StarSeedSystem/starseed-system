@@ -897,7 +897,7 @@ export function PanelMedidor({
                     <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
                     Leyendo…
                 </p>
-            ) : null}
+             ) : null}
 
             {(clave as ClaveMedidor | "capacidad") === "capacidad" ? (
                 <SugerenciasPotentes />
