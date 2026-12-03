@@ -147,20 +147,32 @@ def profundidad_rescate(tid):
 CERRADOS = {"sustituida", "descartada", "duplicada", "commit", "hecho", "integrada", "rechazada", "informe"}
 
 
+def _rama_de(tid):
+    """Extrae el prefijo de rama (-d1, -d2, etc.) de un id con división.
+    Ej: RDM1113D-d1c → d1, RDM1113D-d2 → d2, RDM1113D → None."""
+    m = re.match(r"^.+?(-d\d+)[a-z]?$", tid or "")
+    return m.group(1) if m else None
+
+
 def cadena_viva(tid, progreso):
     """PURA: ids de la MISMA cadena (`X`, `Xb`, `Xc`…) que siguen abiertos. Si hay alguno, esa
     tarea lleva el trabajo y rescatar pruebas de una rama vieja suya solo lo duplica (2026-10-06:
     RTRSC1006Q, Qb, Qc y RTRSC1006S salieron de ramas viejas de RSC1006Q/S mientras RSC1006Qe y Se
-    seguían vivas)."""
+    seguían vivas).
+
+    SUP1114B: si el tid tiene una rama (-d1, -d2...), solo cuenta los vivos de ESA rama.
+    Desde la raíz (sin -dN) ve todas las ramas."""
     if not tid:
         return []
     base = T.base_de(tid)
+    rama = _rama_de(tid)
     vivos = []
     for k, v in (progreso or {}).items():
         if k != base and T.base_de(k) != base:
             continue
-        if T.hermanas_de_division(tid, k):  # (SUP1114B) la otra parte de una división no lleva este trabajo
-            continue
+        if rama:
+            if _rama_de(k) != rama:
+                continue
         estado = v.get("estado") if isinstance(v, dict) else v
         if estado not in CERRADOS:
             vivos.append(k)
@@ -320,18 +332,6 @@ def _casos_de(rama_ref):
     return salida
 
 
-def archivos_diff_comparten(archivos_diff, archivos_tarea, id_rama, id_tarea):
-    """¿Los archivos del diff de la rama comparten al menos uno con los archivos de la tarea?
-    
-    RESTRICCIÓN DE SEGURIDAD: Una rama cuyo ID es de otra tarea no se rescata nunca para esta.
-    """
-    if not archivos_diff or not archivos_tarea:
-        return False
-    if id_rama and id_tarea and _extraer_id_de_rama(id_rama) != id_tarea:
-        return False
-    return any(af in archivos_tarea for af in archivos_diff)
-
-
 def _extraer_id_de_rama(rama):
     """Extrae el ID base de una rama (ej. nube/1/ola/X1 → X1)."""
     if not rama:
@@ -340,15 +340,37 @@ def _extraer_id_de_rama(rama):
     if not partes:
         return ""
     id_parte = partes[-1]
-    # Si es un ID de rescate como RTOPT1004Cb, obtener el base (como `obtenerBaseId` de Genesis)
     if id_parte.startswith("RT"):
-        # Obtener la base: si es RTOPT1004Cb → OPT1004C (sin el "RT" y la letra del sufijo)
         if len(id_parte) > 2:
             sin_rt = id_parte[2:]
             if len(sin_rt) > 1 and sin_rt[-1] in "bcdefghijklmnopqrstuvwxyz":
                 return sin_rt[:-1]
             return sin_rt
     return id_parte
+
+
+def archivos_diff_comparten(archivos_diff, archivos_tarea, id_rama, id_tarea):
+    """¿Los archivos del diff de la rama comparten al menos uno con los archivos de la tarea?
+    
+    RESTRICCIÓN DE SEGURIDAD: Una rama cuyo ID es de otra tarea no se rescata nunca para esta.
+    """
+    if not archivos_diff or not archivos_tarea:
+        return False
+    id_rama_base = _extraer_id_de_rama(id_rama) if id_rama else ""
+    id_tarea_base = T.base_de(id_tarea) if id_tarea else ""
+    if id_rama_base and id_tarea_base and id_rama_base != id_tarea_base:
+        return False
+    return any(af in archivos_tarea for af in archivos_diff)
+
+
+def rescatable(archivos_diff, archivos_tarea, id_rama, id_tarea):
+    """Decisión PURA: ¿es rescatable una rama para esta tarea?
+    
+    True solo si:
+    - El ID base de la rama coincide con el ID base de la tarea
+    - Al menos un archivo del diff está en los archivos de la tarea
+    """
+    return archivos_diff_comparten(archivos_diff, archivos_tarea, id_rama, id_tarea)
 
 
 def _consultar_jev(tid, titulo, por_archivo, base):
@@ -388,7 +410,7 @@ def _revisar(aplicar, borrar):
     progreso = T._progreso()
     cola = T._leer_json(COLA_RESCATE, {"ola": OLA_RESCATE, "tareas": []})
     cola = cola if isinstance(cola, dict) else {"ola": OLA_RESCATE, "tareas": cola}
-    conocidos = set(progreso) | set(titulos_cola) | {str(t.get("id")) for t in (cola.get("tareas") or [])}
+    conocidos = set(progreso) | set(titulos_cola) | {str(t.get("id")) for t in cola.get("tareas") or []}
     if aplicar:
         T._git(["fetch", "-q", "origin", "+refs/heads/nube/*:refs/remotes/origin/nube/*"], timeout=300)
     notas, nuevas_tareas, por_rama = [], [], {}
@@ -396,25 +418,27 @@ def _revisar(aplicar, borrar):
         por_rama.setdefault(s["rama"], []).append(s)
     for rama, filas in por_rama.items():
         ref = "refs/remotes/origin/" + rama
-        casos = _casos_de(ref) or {}
+        casos = _casos_de(ref)
+        archivos_diff = list(casos.keys())
         for s in filas:
             tid = s.get("tid") or ""
-            archivos_tarea = s.get("archivos", []) if s else []
+            archivos_tarea = s.get("archivos", [])
             n = sum(len(v) for v in casos.values())
-            vivos = cadena_viva(tid, progreso)
-            if vivos:
+            if not archivos_diff_comparten(archivos_diff, archivos_tarea, rama, tid):
                 base, d = "archivar", {}
-                final, motivo = "archivar", "la cadena sigue viva en %s: ella lleva el trabajo" % ", ".join(vivos[:4])
-            elif profundidad_rescate(tid) >= TOPE_RESCATE:
-                base, d = "archivar", {}
-                final, motivo = "archivar", "%s ya es un rescate: no se rescata otra vez (0 de 144 integrados)" % tid
-            elif casos and not archivos_diff_comparten(list(casos.keys()), archivos_tarea, rama, tid):
-                base, d = "archivar", {}
-                final, motivo = "archivar", "archivar rama %s de la tarea %s: los archivos del diff (%s) no comparten ninguno con los archivos de la tarea (%s)" % (rama, tid, ", ".join(list(casos.keys())), ", ".join(archivos_tarea))
+                final, motivo = "archivar", "no comparten archivos con la tarea"
             else:
-                base = regla(n)
-                d = _consultar_jev(tid, titulos_cola.get(tid, ""), casos, base) if (aplicar and n) else {}
-                final, motivo = con_jev(base, d)
+                vivos = cadena_viva(tid, progreso)
+                if vivos:
+                    base, d = "archivar", {}
+                    final, motivo = "archivar", "la cadena sigue viva en %s: ella lleva el trabajo" % ", ".join(vivos[:4])
+                elif profundidad_rescate(tid) >= TOPE_RESCATE:
+                    base, d = "archivar", {}
+                    final, motivo = "archivar", "%s ya es un rescate: no se rescata otra vez (0 de 144 integrados)" % tid
+                else:
+                    base = regla(n)
+                    d = _consultar_jev(tid, titulos_cola.get(tid, ""), casos, base) if (aplicar and n) else {}
+                    final, motivo = con_jev(base, d)
             rescate = None
             if final == "rescatar" and casos and tid:
                 rescate = id_rescate(tid, conocidos)
