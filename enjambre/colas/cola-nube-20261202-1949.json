@@ -1,0 +1,108 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "IMG1020Cb",
+   "ola": "1020U",
+   "titulo": "Astraura · la generación con ComfyUI deja de mandar texto suelto y usa un flujo de verdad",
+   "archivos": [
+    "src/ai/astraura/media/media-gen.ts",
+    "src/ai/astraura/media/__tests__/media-gen-comfyui.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). `comfyuiImage` manda hoy `{prompt: texto}` a `/prompt`, que un ComfyUI real rechaza. Cámbialo: construye `textoAImagen` (IMG1020A) con el checkpoint de las preferencias si existe o el primero de `checkpointsDisponibles()`; si no hay ninguno, error honesto («instala un checkpoint en tu ComfyUI»); con `opciones > 1`, `variaciones` con semillas distintas; devuelve el `MediaGenResult` de siempre con la URL de `/view` (y la galería si hay varias). Conserva el mensaje actual cuando no hay endpoint. Pruebas con fetch simulado: una imagen, varias opciones, sin checkpoint, error del flujo. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261027-101913-IMG1020C`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261027-101913-IMG1020C:refs/remotes/origin/nube/a1-20261027-101913-IMG1020C\"` y `git cherry-pick --no-commit 155b149b637a 7ed3c966d03f a8346bf25c6f 6f7cb84d760f`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/ai/astraura/media/__tests__/media-gen-comfyui.test.ts, src/ai/astraura/media/media-gen.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "IMG1020B"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261027-101913-IMG1020C"
+  },
+  {
+   "id": "OHS1020Ac",
+   "ola": "1020U",
+   "titulo": "OpenHands · cliente puro del Agent Server (conversaciones, mensajes, ejecutar, pausar, eventos y confirmación)",
+   "archivos": [
+    "src/lib/agentes/openhands-servidor.ts",
+    "src/lib/agentes/__tests__/openhands-servidor.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md (§2 y §7). La API del Agent Server ya está VERIFICADA: su descripción real (OpenAPI de la versión 1.7.1 instalada en el A1) está en docs/referencias/openhands-agent-server-1.7.1-openapi.json; búscala con grep, no la cargues entera. Escribe un cliente puro con `fetch` inyectado, `redirect: \"manual\"` y tope de tiempo: `salud()` (GET /health), `crearConversacion(cfg)` (POST /api/conversations, con los campos que pide su esquema), `enviarMensaje(id, texto)` (POST /api/conversations/{id}/events con el esquema de mensaje del archivo), `ejecutar(id)` (POST …/run), `pausar(id)` (POST …/pause), `eventos(id, desde?)` (GET …/events/search) y `politicaConfirmacion(id, politica)` (POST …/confirmation_policy). Usa SOLO rutas y campos que estén en ese archivo; si algo no está, no lo pongas. La clave del modelo la pasa quien llama y nunca aparece en errores. Por defecto, política de confirmación que pide permiso antes de acciones (los agentes no actúan sin aprobación). Pruebas con fetch simulado de cada función y de los errores. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40404199319`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40404199319:refs/remotes/origin/nube/40404199319\"` y `git cherry-pick --no-commit 7b9618349a98 9c3256a7948d`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/protomolecula/gobierno/__tests__/ayudas-prueba.ts, src/components/protomolecula/gobierno/__tests__/gobierno-proto-resumen.test.tsx, src/components/protomolecula/gobierno/__tests__/seccion-gobierno-proto.test.tsx, src/components/protomolecula/gobierno/ayudas-prueba.ts, src/lib/agentes/__tests__/openhands-servidor.test.ts, src/lib/agentes/openhands-servidor.ts, src/lib/integrations/__tests__/openhands-conector.test.ts, src/lib/integrations/clients/openhands.ts, src/lib/integrations/registry.ts, src/lib/integrations/run.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40404199319"
+  },
+  {
+   "id": "MOV1026Ab",
+   "ola": "Verificación 1026",
+   "titulo": "Motor de movimiento: el cuerpo que se manda a /api/movimiento/generar cumple su contrato",
+   "archivos": [
+    "src/lib/avatares/movimiento/motor.ts",
+    "src/lib/avatares/movimiento/__tests__/contrato-generar.test.ts"
+   ],
+   "depende": [],
+   "importancia": "normal",
+   "prompt": "Verificado por Claude en localhost:9002 el 2026-10-26: TODAS las peticiones del motor de movimiento a POST /api/movimiento/generar responden 400, así que los niveles «vivo» y «fluido» (Kimodo) nunca funcionan y el avatar siempre cae al clip procedural. Causa: `pedirAKimodo` en src/lib/avatares/movimiento/motor.ts manda {prompt, emocion, energia, duracionMs, bucle, nivel}, y la ruta src/app/api/movimiento/generar/route.ts exige {prompt (texto no vacío, ≤ 300), esqueleto ('smplx22' | 'soma30' | 'g1-34'), segundos (número entre 0,5 y 10), semilla (entero, opcional)}.\n\nHaz SOLO esto en motor.ts: el cuerpo pasa a ser {prompt: g.prompt.trim().slice(0, 300), esqueleto: 'smplx22', segundos: el de g.duracionMs/1000 (2,4 si no viene) acotado a [0,5, 10] y redondeado a 2 decimales, semilla: el mismo hash del prompt que usa generarClipProcedural (sácalo a una función pura y úsala en los dos sitios)}. NO toques el freno de la vía (caché por gesto, peticiones compartidas, máximo 2 en vuelo, pausa con Retry-After: kimodoEnPausaHasta / reiniciarFrenoKimodo) ni la ruta.\n\nPrueba nueva src/lib/avatares/movimiento/__tests__/contrato-generar.test.ts (// @vitest-environment jsdom; mockea '@/lib/aurora/voz-starseed/capacidades' con detectarCapacidades: async () => ({}) y capacidadesEnCache: () => null, como en __tests__/freno-kimodo.test.ts; vi.stubGlobal('fetch', …); reiniciarFrenoKimodo() en beforeEach): con moverAvatar(g, {nivel:'vivo'}) el cuerpo enviado tiene exactamente esas cuatro claves; duracionMs 200 → segundos 0.5; 60000 → 10; sin duración → 2.4; un prompt de 400 caracteres llega con 300; la semilla es un entero estable para el mismo prompt. Las pruebas de freno-kimodo.test.ts deben seguir en verde. Como mucho 120 líneas nuevas por archivo; comentarios en español; nada de any.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40284003578`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40284003578:refs/remotes/origin/nube/40284003578\"` y `git cherry-pick --no-commit 29290d09d565 faf7bbe4921a`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/protomolecula/gobierno/__tests__/ayudas-prueba.ts, src/components/protomolecula/gobierno/__tests__/gobierno-proto-resumen.test.tsx, src/components/protomolecula/gobierno/__tests__/seccion-gobierno-proto.test.tsx, src/components/protomolecula/gobierno/ayudas-prueba.ts, src/lib/avatares/movimiento/__tests__/contrato-generar.test.ts, src/lib/avatares/movimiento/motor.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40284003578"
+  },
+  {
+   "id": "VZF1015Vd",
+   "ola": "Ola 1015V · Voz fusionada de Astraura: un oído, una voz y una plática en directo (Phonon-2 + Parakeet + los motores de hoy)",
+   "titulo": "Oído · corrector por glosario de nombres propios (StarSeed, Astraura, Genesis…) tras cualquier motor",
+   "archivos": [
+    "src/lib/aurora/stt-oss/glosario-oido.ts",
+    "src/lib/aurora/stt-oss/__tests__/glosario-oido.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Medido el 2026-10-15: Phonon-2 escribió «Star Sed», «StarSead» (con hotwords) y «Estora»; Parakeet v3 «Star Said» y «Astora». Crea `corregirConGlosario(texto, glosario: string[], idioma)` PURO: cambia una forma cercana por la del glosario solo si la distancia de edición normalizada es pequeña (≤ 0,34 sobre la forma sin espacios ni mayúsculas, juntando hasta dos palabras seguidas) y la forma original NO es una palabra común del idioma (lista corta de palabras frecuentes de es/en para no romper «star», «said», «sed»…); `glosarioBase()` = Astraura, StarSeed, Genesis, MetaGenesis, PoliGenesis, ProtoGenesis, Aurora, Hermes, más los nombres que se le pasen (usuario, bots, grupo). Devuelve el texto y la lista de cambios. Pruebas con las salidas reales de arriba. Contrato: architecture/voz-fusionada-astraura.md (léelo entero antes de empezar) y los que amplía (aurora-voz-motores.md: «Aurora SIEMPRE habla», ninguna función de la capa lanza). Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; nada de `any`; comentarios y textos en español con acentos; las pruebas sin red, sin micrófono y sin procesos (todo inyectable); nunca valores de claves, solo nombres de variables.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40436539080`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40436539080:refs/remotes/origin/nube/40436539080\"` y `git cherry-pick --no-commit bf157cba3544 8a8056af78ab`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/protomolecula/gobierno/__tests__/ayudas-prueba.ts, src/components/protomolecula/gobierno/__tests__/gobierno-proto-resumen.test.tsx, src/components/protomolecula/gobierno/__tests__/seccion-gobierno-proto.test.tsx, src/components/protomolecula/gobierno/ayudas-prueba.ts, src/lib/aurora/stt-oss/__tests__/glosario-oido.test.ts, src/lib/aurora/stt-oss/glosario-oido.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40436539080",
+   "dependencias_ya_en_main": [
+    "VZF1015A"
+   ]
+  },
+  {
+   "id": "GUI1021Fb",
+   "ola": "1021G",
+   "titulo": "Guías · conectar las diez demostraciones con el tour",
+   "archivos": [
+    "src/components/onboarding/aurora-guide-demos.tsx",
+    "src/components/onboarding/__tests__/aurora-guide-demos-temas.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/guias-introduccion.md (§ indicado); los textos de §3 son la fuente de verdad: cópialos tal cual, sin inventar ni añadir funciones. §2. En `StepDemo` añade un caso por cada clave de los diez temas que monta su demostración de `demos-sistema.tsx` o `demos-red.tsx`; `neuronas-cerebro` y `libreria-biblioteca` sustituyen a las de `cerebros` y `libreria` (deja esas dos claves viejas apuntando a las nuevas por compatibilidad). Nada más cambia. Pruebas: cada clave de `TODOS_LOS_TEMAS` monta algo. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; nada de `any`; textos en español con acentos; animaciones con framer-motion que respetan reduced-motion; dianas de 44 px y cursor pointer; honestidad radical (lo que no existe no se presenta como hecho).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40254896212`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40254896212:refs/remotes/origin/nube/40254896212\"` y `git cherry-pick --no-commit 3d5a4962ef5f b5f3ab75f5e5`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/onboarding/__tests__/aurora-guide-demos-temas.test.tsx, src/components/onboarding/aurora-guide-demos.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "GUI1021C"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40254896212",
+   "dependencias_ya_en_main": [
+    "GUI1021D",
+    "GUI1021E"
+   ]
+  },
+  {
+   "id": "SP092941d",
+   "ola": "Imaginación profunda 2026-09-29 · 2.ª tanda",
+   "titulo": "Vincular labels e inputs en formularios de creación",
+   "archivos": [
+    "src/components/creation/source-picker.tsx",
+    "src/components/creation/pizarras-panel.tsx"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta: la recomendación es de la imaginación profunda del 2026-09-29 y el código ha cambiado desde entonces; si ya está hecho o ya no aplica, responde «NO APLICA: <motivo>» y para. ORIGEN: sueño profundo SA092938 (creacion × ux-accesibilidad-diseno) del 2026-09-29, ajustado por claude-opus-5-5. Informe: `starseed_memory_root/dream/profundo/2026-09-29/creacion--ux-accesibilidad-diseno.md`.\n\nHALLAZGO: Asociar etiquetas a campos con htmlFor e id — Los <label> de URL y Etiqueta no tienen htmlFor ni los Input id; también el textarea de comentario y las opciones de votación carecen de label asociado. Los lectores de pantalla no anuncian el propósito de cada campo.\nCITA: src/components/creation/source-picker.tsx:292 · impacto 3 · esfuerzo 1 · confianza 1.00\nPROPUESTA: Añadir id único a cada Input/textarea y htmlFor en su label; donde no haya label visible, usar aria-label fijo.\nCONSEJO DE JEV: regla: alta\n\nANTES DE ESCRIBIR NADA: abre la cita y comprueba que sigue siendo cierto. Si ya está resuelto o no aplica, no inventes trabajo: responde `NO APLICA: <motivo>` y para.\n\nSi aplica: toca SOLO src/components/creation/source-picker.tsx, src/components/creation/pizarras-panel.tsx, máximo 120 líneas por archivo; si no cabe, haz el primer paso y dilo en el commit. Reglas de la casa en `memory/workflow-actual.md`: si una prueba falla se arregla el código, no la prueba; integrado no es aplicado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40253286863`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40253286863:refs/remotes/origin/nube/40253286863\"` y `git cherry-pick --no-commit abbc2e2d90c8`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/creation/__tests__/pizarras-panel-form.test.tsx, src/components/creation/__tests__/selector-fuente-form.test.tsx, src/components/creation/pizarras-panel.tsx, src/components/creation/source-picker.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "aprobacion": false,
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40253286863"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "OHS1020Ac",
+   "SP092941d",
+   "VZF1015Vd",
+   "IMG1020Cb",
+   "MOV1026Ab",
+   "GUI1021Fb"
+  ]
+ }
+}
