@@ -46,18 +46,25 @@ visto persiste prefs y silencia, catálogo cambiado reaparece con motivo novedad
 newModelIds` detectan omisiones sin inflar en la primera ejecución.
 
 ## Pendiente / próximos pasos
-- Aplicar la estrategia/selección directamente a la config real de voz (`voice-config`) y LLM
-  (`router`) además de guardar la preferencia (hoy `handleApply` en el modal llama a `saveModelPreferences`
-  ✅, que persiste las prefs y `startup-updates.ts` reconoce el catálogo; el motor lee las prefs
-  existentes). (hecho: persiste prefs + reconoce catálogo + enlaza a Neuronas/Integraciones,
-  `src/components/astraura/astraura-omnivoice-config.tsx` + `src/lib/astraura/model-preferences.ts`,
-  9b3bed477)
+- Aplicar la estrategia/selección directamente a la config real de voz (`voice-config.ts`) y LLM
+  (`router.ts`) además de guardar la preferencia (hoy persiste prefs + reconoce el catálogo, y enlaza
+  al detalle en Neuronas/Integraciones).
+  ✅ Hecho (`f320f06ad`, `eb07b8f0e`: `src/ai/astraura/router.ts:99,729` usa `accessBias`/`llmSourceAccessClass`,
+  `src/lib/aurora/tts-oss/engine-registry.ts:73,867` usa `accessBias`/`voiceEngineAccessClass`, y `persist()`
+  en `src/components/astraura/astraura-omnivoice-config.tsx:725` llama a `saveModelPreferences`)
 - Instalación de modelos locales desde el propio modal (roadmap item #3: descarga en segundo plano +
-  notificaciones + gating por instalación del OS). (a medias: hay `install-model-modal.tsx` y el gestor
-  de descargas `model-downloads.ts` con test asociado, pero el modal no está integrado dentro de
-  `startup-updates-modal.tsx`, 9b3bed477)
+  notificaciones + gating por instalación del OS). (a medias: existe `src/components/aurora/install-model-modal.tsx`
+  con `InstallModelModalHost` montado en `src/components/aurora/aurora-provider.tsx:763`, pero no está
+  integrado en `startup-updates-modal.tsx` ni en `astraura-omnivoice-config.tsx`; falta el disparo desde
+  el modal de inicio)
 - Auto-actualización efectiva (cuando `autoUpdate` está ON) aplicando el nuevo top sin intervención.
-  (hecho: `auto-actualizar-modelos.ts` + `AutoUpdateWatcher` montado en el layout raíz, 9b3bed477)
+  (a medias: `src/lib/astraura/auto-actualizar-modelos.ts::queAplicar` y
+  `src/lib/astraura/modelos/actualizar-catalogo.ts::decidirAplicarMejora` existen (puros), pero
+  `decidirAplicarMejora` solo se usa en pruebas; el `AutoUpdateWatcher` montado en `src/app/layout.tsx:447`
+  auto-actualiza paquetes de la Biblioteca (`src/lib/notifications/available-updates.ts`), no el top de
+  modelos de Astraura; falta cablear la aplicación automática del top)
+
+Revisado el 2026-12-03 contra main (`bb998994b`): 1 hecho, 2 a medias, 0 pendientes.
 
 *Relacionado: 109 (capacidades + recomendador de modelos), 110 (registro de integraciones),
 `astraura-inteligencia.md`.*
