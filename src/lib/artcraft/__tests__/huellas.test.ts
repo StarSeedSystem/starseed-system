@@ -85,6 +85,14 @@ describe("nombreActivoRare", () => {
     expect(nombreActivoRare("1.12.0.237", "arm64.dmg")).toBe("Rare-1.12.0.237-arm64.dmg");
   });
 
+  it("genera nombre con dmg x86_64", () => {
+    expect(nombreActivoRare("1.12.0.237", "x86_64.dmg")).toBe("Rare-1.12.0.237-x86_64.dmg");
+  });
+
+  it("genera nombre con AppImage arm64", () => {
+    expect(nombreActivoRare("1.12.0.237", "arm64.AppImage")).toBe("Rare-1.12.0.237-arm64.AppImage");
+  });
+
   it("genera nombre con AppImage x86_64", () => {
     expect(nombreActivoRare("1.12.0.237", "x86_64.AppImage")).toBe("Rare-1.12.0.237-x86_64.AppImage");
   });
