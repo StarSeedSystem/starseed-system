@@ -298,9 +298,10 @@ export async function runIntegration(
         }
         if (a === "estado") {
           const estado = await estadoDeeptutor(config, pedirDeeptutor);
-          return estado.disponible
-            ? { ok: true, data: { estado: "responde", url: estado.url } }
-            : { ok: false, error: estado.motivo };
+          if ("motivo" in estado) {
+            return { ok: false, error: estado.motivo };
+          }
+          return { ok: true, data: { estado: "responde", url: estado.url } };
         }
         if (a === "preguntar") {
           const entrada = (input ?? {}) as Record<string, unknown>;
@@ -499,9 +500,10 @@ export async function testIntegration(id: string, cfg?: IntegrationConfig): Prom
           return { ok: false, error: "DeepTutor no está configurado: falta DEEPTUTOR_URL o el endpoint." };
         }
         const estado = await estadoDeeptutor(config, pedirDeeptutor);
-        return estado.disponible
-          ? { ok: true, data: { estado: "responde", url: estado.url } }
-          : { ok: false, error: estado.motivo };
+        if ("motivo" in estado) {
+          return { ok: false, error: estado.motivo };
+        }
+        return { ok: true, data: { estado: "responde", url: estado.url } };
       }
       case "databasement":
         return await Databasement.health(c);

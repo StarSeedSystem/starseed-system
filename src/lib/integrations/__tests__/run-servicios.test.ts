@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { resolverEndpointServicio } from "../run";
-import type { Contexto, ServicioId } from "@/lib/recursos/servicios-pesados";
-import { SERVICIOS_INSTALADOS } from "@/lib/recursos/servicios-pesados";
-import type { OfertaNeurona } from "@/lib/recursos/oferta";
+import type { Contexto, ServicioId } from "../../recursos/servicios-pesados";
+import { SERVICIOS_INSTALADOS } from "../../recursos/servicios-pesados";
+import type { OfertaNeurona } from "../../recursos/oferta";
 
 const SIN_OFERTAS: OfertaNeurona[] = [];
 
