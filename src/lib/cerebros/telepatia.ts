@@ -88,6 +88,55 @@ export function validarVinculo(v: unknown): { ok: true; vinculo: VinculoTelepati
   return { ok: true, vinculo: v as VinculoTelepatico };
 }
 
+export function normalizarVinculos(config: Record<string, unknown> | null | undefined): VinculoTelepatico[] {
+  if (!config || typeof config !== 'object') return [];
+  const lista = (config as Record<string, unknown>).telepatia;
+  if (!Array.isArray(lista)) return [];
+  const validos: VinculoTelepatico[] = [];
+  for (const item of lista) {
+    const r = validarVinculo(item);
+    if (r.ok) validos.push(r.vinculo);
+  }
+  return validos;
+}
+
+export function conVinculo(config: Record<string, unknown>, v: VinculoTelepatico): Record<string, unknown> {
+  const nuevo = { ...config };
+  const existentesRaw = (config as Record<string, unknown>).telepatia;
+  const existentes = Array.isArray(existentesRaw) ? [...existentesRaw] : [];
+  const idx = existentes.findIndex((x) => {
+    if (!x || typeof x !== 'object') return false;
+    const r = x as Record<string, unknown>;
+    return r.id === v.id;
+  });
+  if (idx >= 0) {
+    existentes[idx] = v;
+  } else {
+    existentes.push(v);
+  }
+  nuevo.telepatia = existentes;
+  return nuevo;
+}
+
+export function sinVinculo(config: Record<string, unknown>, id: string): Record<string, unknown> {
+  const nuevo = { ...config };
+  const existentesRaw = (config as Record<string, unknown>).telepatia;
+  const existentes = Array.isArray(existentesRaw) ? existentesRaw : [];
+  nuevo.telepatia = existentes.filter((x) => {
+    if (!x || typeof x !== 'object') return true;
+    const r = x as Record<string, unknown>;
+    return r.id !== id;
+  });
+  return nuevo;
+}
+
+export function estaCaducado(v: VinculoTelepatico, ahora: number): boolean {
+  if (!v.expiraEn) return false;
+  const ts = Date.parse(v.expiraEn);
+  if (Number.isNaN(ts)) return false;
+  return ahora >= ts;
+}
+
 export function planSincronizacion(
   v: VinculoTelepatico,
   origen: { archivos: Array<{ name: string; content: string; updated_at?: string | null }>; prefs: Record<string, unknown> },
@@ -156,54 +205,6 @@ export function planSincronizacion(
   }
 
   return ops;
-}
-export function normalizarVinculos(config: Record<string, unknown> | null | undefined): VinculoTelepatico[] {
-  if (!config || typeof config !== 'object') return [];
-  const lista = (config as Record<string, unknown>).telepatia;
-  if (!Array.isArray(lista)) return [];
-  const validos: VinculoTelepatico[] = [];
-  for (const item of lista) {
-    const r = validarVinculo(item);
-    if (r.ok) validos.push(r.vinculo);
-  }
-  return validos;
-}
-
-export function conVinculo(config: Record<string, unknown>, v: VinculoTelepatico): Record<string, unknown> {
-  const nuevo = { ...config };
-  const existentesRaw = (config as Record<string, unknown>).telepatia;
-  const existentes = Array.isArray(existentesRaw) ? [...existentesRaw] : [];
-  const idx = existentes.findIndex((x) => {
-    if (!x || typeof x !== 'object') return false;
-    const r = x as Record<string, unknown>;
-    return r.id === v.id;
-  });
-  if (idx >= 0) {
-    existentes[idx] = v;
-  } else {
-    existentes.push(v);
-  }
-  nuevo.telepatia = existentes;
-  return nuevo;
-}
-
-export function sinVinculo(config: Record<string, unknown>, id: string): Record<string, unknown> {
-  const nuevo = { ...config };
-  const existentesRaw = (config as Record<string, unknown>).telepatia;
-  const existentes = Array.isArray(existentesRaw) ? existentesRaw : [];
-  nuevo.telepatia = existentes.filter((x) => {
-    if (!x || typeof x !== 'object') return true;
-    const r = x as Record<string, unknown>;
-    return r.id !== id;
-  });
-  return nuevo;
-}
-
-export function estaCaducado(v: VinculoTelepatico, ahora: number): boolean {
-  if (!v.expiraEn) return false;
-  const ts = Date.parse(v.expiraEn);
-  if (Number.isNaN(ts)) return false;
-  return ahora >= ts;
 }
 
 /** Etiquetas legibles de cada configuración que un vínculo puede compartir (§5). */
