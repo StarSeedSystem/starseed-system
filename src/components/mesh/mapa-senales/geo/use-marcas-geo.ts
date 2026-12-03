@@ -226,12 +226,12 @@ export function useMarcasGeo(): MarcasGeo {
       union: canal.union,
       motivo: canal.motivo,
       permiso,
-      total: totalMarcas,
-      colocadas: colocadasMarcas,
+      total: marcas.length,
+      colocadas: marcas.filter((m) => coordenadasDeVista(m.posicion)).length,
     };
     for (const linea of lineasDeCambio(fotoRegistro.current, foto)) anotarMapa(linea);
     fotoRegistro.current = foto;
-  }, [canal.union, canal.motivo, permiso, totalMarcas, colocadasMarcas]);
+  }, [canal.union, canal.motivo, permiso, marcas]);
 
   return {
     marcas, presenciaConectada: presencia.conectado, ahora, permiso, compartir,
