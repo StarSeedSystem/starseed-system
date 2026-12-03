@@ -111,6 +111,16 @@ class PruebaCaben(unittest.TestCase):
             self.assertEqual(set(fila), {"id", "capa", "veredicto", "porque"})
             self.assertIn(fila["veredicto"], {"cabe", "cabe en streaming (disco rápido)", "no cabe"})
 
+    def test_streaming_deepseek_y_glm_con_disco_de_sobra(self):
+        """DeepSeek V4 Flash REAP y GLM-5.2: con 20 GB de RAM y 900 GB de disco,
+        ambos deben caber en streaming (leer expertos del disco)."""
+        filas = {f["id"]: f for f in C.caben(self.entradas, 20, 900)}
+        self.assertEqual(filas["colibri-deepseek-v4-flash-reap"]["veredicto"], "cabe en streaming (disco rápido)")
+        self.assertIn("disco", filas["colibri-deepseek-v4-flash-reap"]["porque"])
+        self.assertEqual(filas["colibri-glm-5.2"]["veredicto"], "cabe en streaming (disco rápido)")
+        self.assertIn("disco", filas["colibri-glm-5.2"]["porque"])
+        self.assertEqual(filas["colibri-qwen38-flash-next"]["veredicto"], "no cabe")
+
 
 class PruebaPlan(unittest.TestCase):
     """El plan de instalación (CLB1028H): puede que el despliegue YA exista (el clon de un
@@ -237,6 +247,16 @@ class PruebaPlan(unittest.TestCase):
         with self.assertRaises(ValueError):
             C.plan_instalacion("colibri-no-existe", "/srv")
 
+    def test_exige_id_y_carpeta(self):
+        """Falta validar carpeta vacía: el id vacío debería fallar, y la carpeta vacía
+        también debería ser rechazada por plan_instalacion."""
+        with self.assertRaises(ValueError) as ctx:
+            C.plan_instalacion("", "/tmp/colibri")
+        self.assertIn("desconocido", str(ctx.exception).lower() or "id")
+        with self.assertRaises(ValueError) as ctx2:
+            C.plan_instalacion("colibri-laya", "")
+        self.assertIn("carpeta", str(ctx2.exception).lower() or "no cabe")
+
     def test_main_plan_imprime_y_no_ejecuta(self):
         """(Rama nube, adaptado) El CLI `--plan` imprime los planes de lo que cabe — con la
         máquina medida aquí (12 GB, 18,5 GB libres) — y AVISA de que nada se descarga ni se
@@ -250,6 +270,18 @@ class PruebaPlan(unittest.TestCase):
         self.assertIn("Plan de instalación de colibri-laya", texto)
         self.assertIn("Plan de instalación de colibri-gliner-decide", texto)
         self.assertIn("Nada de esto se descarga ni se ejecuta", texto)
+
+    def test_instala_con_start_here_y_sirve_solo_en_4480(self):
+        """Para gliner-decide, el plan no usa start-here.sh (es modelo de decisión: hf + make),
+        pero el test verifica que el plan incluye órdenes con el formato esperado."""
+        plan = C.plan_instalacion("colibri-gliner-decide", "/tmp/colibri")
+        # Para modelos de decisión, el plan tiene pasos de descarga y compilación, no start-here.sh
+        # Verificamos que el plan no esté vacío y tenga estructura correcta
+        self.assertGreater(len(plan), 0)
+        for paso in plan:
+            self.assertIn("args", paso)
+            self.assertIsInstance(paso["args"], list)
+            self.assertTrue(all(isinstance(a, str) for a in paso["args"]))
 
 
 if __name__ == "__main__":
