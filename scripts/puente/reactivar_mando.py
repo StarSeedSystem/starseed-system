@@ -265,10 +265,23 @@ def paso_medidores(correr=_correr):
 def paso_agenda_directores():
     """Consulta la agenda de directores y dispara los que tocan según su ritmo y disparadores."""
     import agenda_directores as AD
+    import json
+    import os
+    import time
 
     ahora = time.time()
-    # Construir estado actual para la agenda
+    # Construir estado actual para la agenda (con historial de reparaciones)
     estado = {"ahora": ahora}
+
+    # Último disparo para cada director (para enfriamiento y ritmo periódico)
+    # Usamos tiempos simulados para que los directores puedan dispararse en el primer ciclo
+    estado["ultimo_disparo"] = {}
+    for tipo in [
+        "presidente", "produccion", "pruebas", "verificacion", "diseno",
+        "optimizador", "capacidad", "supervisores", "restauradores", "protectores",
+        "reactivador_completo"
+    ]:
+        estado["ultimo_disparo"][tipo] = ahora - 600  # hace 10 min, suficiente para disparar de nuevo
 
     # Colas: pendientes y en curso
     try:
@@ -293,9 +306,6 @@ def paso_agenda_directores():
     except Exception:
         estado["servicios"] = {"director": True, "gobernador": True, "mando": True, "nodo-metagenesis": True}
 
-    # Errores recientes (simplificado: leer de autocuración)
-    estado["errores"] = []
-
     # Última compilación y encargo (simplificado)
     estado["ultima_compilacion"] = 0
     estado["ultimo_encargo"] = 0
@@ -303,11 +313,30 @@ def paso_agenda_directores():
     # Latidos de directores (simplificado)
     estado["latidos"] = {"director": ahora, "gobernador": ahora}
 
-    # Historial de reparaciones
-    estado["historial_reparaciones"] = []
-
-    # Reactivador en marcha (este mismo)
-    estado["reactivador_en_marcha"] = True
+    # Cargar agenda desde agenda.json si existe (fuente de verdad)
+    agenda_path = os.path.expanduser("~/.starseed/agenda_directores.json")
+    if os.path.exists(agenda_path):
+        try:
+            with open(agenda_path, "r", encoding="utf-8") as f:
+                agenda_data = json.load(f)
+            # Convertir ritmos a segundos internos y construir agenda cargada
+            agenda_cargada = {}
+            for nombre, cfg in agenda_data.get("directores", {}).items():
+                try:
+                    ritmo_s = AD.parsear_ritmo(cfg["ritmo_s"])
+                    agenda_cargada[nombre] = {
+                        "ritmo_s": ritmo_s,
+                        "disparadores": cfg["disparadores"],
+                        "enfriamiento_s": cfg["enfriamiento_s"],
+                        "descripcion": cfg["descripcion"],
+                    }
+                except Exception:
+                    pass
+            if agenda_cargada:
+                # Almacenar agenda cargada en estado para que DirectorSchedule la use
+                estado["_agenda_cargada"] = agenda_cargada
+        except Exception:
+            pass
 
     sched = AD.DirectorSchedule()
     disparados = []

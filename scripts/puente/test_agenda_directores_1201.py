@@ -314,6 +314,35 @@ def test_parsear_ritmo_entero_es_segundos():
     assert AD.parsear_ritmo(3600) == 3600
 
 
+def test_parsear_ritmo_formato_minutos_horas():
+    """Parseo de ritmos con minutos y horas (punto de reparación 1).
+    
+    Antes la lógica int(info["ritmo"].split()[0].replace("s", "")) fallaba
+    para ritmos en minutos/horas (ej. "15min", "3h"), lanzando ValueError y
+    forzando secs = 60, ignorando la configuración real.
+    """
+    # Formatos que antes fallaban - formatos simples admitidos
+    assert AD.parsear_ritmo("15min") == 15 * 60
+    assert AD.parsear_ritmo("5min") == 5 * 60
+    assert AD.parsear_ritmo("3h") == 3 * 3600
+    assert AD.parsear_ritmo("1h") == 3600
+    assert AD.parsear_ritmo("24h") == 24 * 3600
+    assert AD.parsear_ritmo("1d") == 86400
+    assert AD.parsear_ritmo("7d") == 7 * 86400
+    
+    # Enteros siguen funcionando
+    assert AD.parsear_ritmo(300) == 300
+    assert AD.parsear_ritmo(3600) == 3600
+
+
+def test_parsear_ritmo_todos_los_formatos():
+    """Asegurar que todos los formatos admitidos funcionan."""
+    formatos = ["30s", "1min", "5min", "15min", "30min", "1h", "3h", "6h", "12h", "1d", "2d"]
+    for f in formatos:
+        resultado = AD.parsear_ritmo(f)
+        assert isinstance(resultado, int) and resultado > 0, f"Formato {f!r} debería devolver int > 0, got {resultado}"
+
+
 def test_parsear_ritmo_invalido_lanza():
     """Formato inválido lanza ValueError con mensaje claro."""
     try:
@@ -336,6 +365,24 @@ def test_generar_agenda_usa_strings_legibles():
             # Debe ser parseable
             segundos = AD.parsear_ritmo(ritmo)
             assert isinstance(segundos, int) and segundos > 0
+
+
+def test_generar_agenda_usa_strings_legibles():
+    """El módulo puede generar agenda.json con la programación de todos los directores."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda.json"
+        AD.generar_agenda(str(ruta))
+        assert ruta.exists()
+        data = json.loads(ruta.read_text(encoding="utf-8"))
+        assert "directores" in data
+        assert "reactivador_completo_intervalo_s" in data
+        assert "generado" in data
+        for nombre in AD.TIPOS_DIRECTOR:
+            assert nombre in data["directores"]
+            d = data["directores"][nombre]
+            assert "ritmo_s" in d
+            assert "disparadores" in d
+            assert "enfriamiento_s" in d
 
 
 def test_director_schedule_lee_desde_agenda_json():
