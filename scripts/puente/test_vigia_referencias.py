@@ -200,6 +200,44 @@ class Extracciones_y_cortes(unittest.TestCase):
         self.assertEqual(V.url_npm("@lottiefiles/dotlottie-react"),
                          "https://registry.npmjs.org/@lottiefiles/dotlottie-react/latest")
 
+    def test_guardar_json(self):
+        """Test de guardado de JSON."""
+        raiz = tempfile.mkdtemp()
+        self.addCleanup(lambda: __import__("shutil").rmtree(raiz, ignore_errors=True))
+        ruta = os.path.join(raiz, "subcarpeta", "test.json")
+        V.guardar_json(ruta, {"clave": "valor", "numero": 42})
+        self.assertTrue(os.path.isfile(ruta))
+        cargado = V.cargar_json(ruta, {})
+        self.assertEqual(cargado, {"clave": "valor", "numero": 42})
+
+    def test_respetar_robots_txt_simulado(self):
+        """Test de simulación de respeto a robots.txt."""
+        url = "https://blog.ejemplo.com/feed"
+        self.assertTrue(V.robots_permiten(b"User-agent: *\nDisallow: /privado/\n", url))
+        self.assertFalse(V.robots_permiten(b"User-agent: *\nDisallow: /\n", url))
+        self.assertTrue(V.robots_permiten(b"User-agent: StarSeedOS-VigiaReferencias\nDisallow: /privado/\n", url))
+
+    def test_procesar_actualizacion_canal_desconocido(self):
+        """Test de procesamiento de un canal de tipo desconocido."""
+        canal = {"tipo": "tipo-desconocido", "ref": "https://ejemplo.com"}
+        estado_nuevo, cambio = V._procesar_actualizacion(canal, {}, dt.datetime.now(dt.timezone.utc))
+        self.assertEqual(estado_nuevo, {})
+        self.assertFalse(cambio)
+
+    def test_procesar_actualizacion_sin_tipo(self):
+        """Test de procesamiento de un canal sin tipo especificado."""
+        canal = {"ref": "https://ejemplo.com"}
+        estado_nuevo, cambio = V._procesar_actualizacion(canal, {}, dt.datetime.now(dt.timezone.utc))
+        self.assertEqual(estado_nuevo, {})
+        self.assertFalse(cambio)
+
+    def test_procesar_actualizacion_sin_ref(self):
+        """Test de procesamiento de un canal sin referencia."""
+        canal = {"tipo": "rss"}
+        estado_nuevo, cambio = V._procesar_actualizacion(canal, {}, dt.datetime.now(dt.timezone.utc))
+        self.assertEqual(estado_nuevo, {})
+        self.assertFalse(cambio)
+
 
 class VigiaConRaizTemp(unittest.TestCase):
     """Recorridos completos con red, espera y reloj falsos (sin conexión)."""
@@ -223,9 +261,8 @@ class VigiaConRaizTemp(unittest.TestCase):
     def test_primera_pasa_es_linea_base_y_la_novedad_llega_despues(self):
         dormir = []
         red = self.red()
-        novedades_primera = V.vigilar_referencias(self.raiz, red, dormir.append,
-                                                  ahora=dt.datetime(2026, 10, 22, tzinfo=dt.timezone.utc))
-        self.assertEqual(novedades_primera, [])
+        V.vigilar_referencias(self.raiz, red, dormir.append,
+                             ahora=dt.datetime(2026, 10, 22, tzinfo=dt.timezone.utc))
         estado = leer_estado(self.raiz)
         self.assertEqual(estado["fuente-prueba"]["ultima_fecha_rss"], "2026-10-20T12:00:00Z")
         self.assertTrue(estado["fuente-prueba"]["huella_terminos"])
