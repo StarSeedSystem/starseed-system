@@ -8087,3 +8087,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `GEN1201W` — otra cosa: intento 1
 - `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+
+## 2026-12-03 21:09 · mg-oracle-1203-1305
+
+**Lo que se pidió.** Nodo de MetaGenesis: órdenes «desconectar
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (CX1002, RTCOL1012Ae, CTL1119B, RTLSD1020Bb, RTART1025Lc, RTAPM1017Ub). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `CX1002` — no escribió nada
+- `RTCOL1012Ae` — no escribió nada
+- `CTL1119B` — no escribió nada
+- `RTLSD1020Bb` — no escribió nada
+- `RTART1025Lc` — no escribió nada
+- `RTAPM1017Ub` — no escribió nada
