@@ -4,6 +4,10 @@ import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import {
+    normalizarAdjuntosDiseno,
+    type AdjuntoCanalDiseno,
+} from "@/lib/mando/archivos-canal-diseno";
+import {
     perfilDeCanal,
     type IdCanalEspecializado,
     type PerfilCanalEspecializado,
@@ -33,6 +37,7 @@ export interface MensajeCanalEspecializado {
     tipo?: string;
     canal?: string;
     texto: string;
+    archivos?: AdjuntoCanalDiseno[];
 }
 
 export interface ResumenAlcanceEspecializado {
@@ -107,6 +112,7 @@ function leerMensajesJsonl(ruta: string, limite = 60): MensajeCanalEspecializado
                 if (reg.tipo === "entrega") continue;
                 const texto = typeof reg.texto === "string" ? sanearLineaRegistro(reg.texto.trim()) : "";
                 if (!texto) continue;
+                const archivos = normalizarAdjuntosDiseno(reg.archivos);
                 salida.push({
                     id: typeof reg.id === "string" ? reg.id : `msg-${salida.length}`,
                     ...(typeof reg.t === "number" ? { t: reg.t } : {}),
@@ -115,6 +121,7 @@ function leerMensajesJsonl(ruta: string, limite = 60): MensajeCanalEspecializado
                     ...(typeof reg.tipo === "string" ? { tipo: reg.tipo } : {}),
                     ...(typeof reg.canal === "string" ? { canal: reg.canal } : {}),
                     texto,
+                    ...(archivos.length > 0 ? { archivos } : {}),
                 });
             } catch {
                 continue;

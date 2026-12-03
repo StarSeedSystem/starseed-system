@@ -2,6 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, Send, ShieldAlert, Sparkles } from "lucide-react";
+import {
+    FORMATOS_DISENO,
+    agruparAdjuntosPorFormato,
+    etiquetaFormatoDiseno,
+    type AdjuntoCanalDiseno,
+} from "@/lib/mando/archivos-canal-diseno";
 import type { IdCanalEspecializado, PerfilCanalEspecializado } from "@/lib/mando/canales-especializados";
 import { nombreDeCanal } from "@/lib/mando/canales-nombres";
 
@@ -13,6 +19,7 @@ interface MensajeHilo {
     tipo?: string;
     canal?: string;
     texto: string;
+    archivos?: AdjuntoCanalDiseno[];
 }
 
 interface ResumenAlcance {
@@ -58,6 +65,55 @@ function claseAcento(tono: PerfilCanalEspecializado["tono"]): string {
         return "border-sky-400/30 bg-sky-500/10 text-sky-100";
     }
     return "border-violet-400/30 bg-violet-500/10 text-violet-100";
+}
+
+function AdjuntosMensaje({ archivos }: { archivos: readonly AdjuntoCanalDiseno[] }) {
+    const grupos = agruparAdjuntosPorFormato(archivos);
+    return (
+        <div className="mt-2 space-y-1.5">
+            {FORMATOS_DISENO.map((formato) => {
+                const lista = grupos[formato];
+                if (!lista.length) return null;
+                return (
+                    <div key={formato}>
+                        <p className="text-[10px] font-medium text-white/50">
+                            {etiquetaFormatoDiseno(formato)}
+                        </p>
+                        <ul className="mt-0.5 space-y-0.5">
+                            {lista.map((a, i) => (
+                                <li
+                                    key={`${a.ruta_capa}-${a.nombre}-${i}`}
+                                    className="flex flex-wrap items-center gap-x-2 gap-y-0.5"
+                                >
+                                    <span className="truncate text-white/85">{a.nombre}</span>
+                                    {a.url_biblioteca ? (
+                                        <a
+                                            href={a.url_biblioteca}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="cursor-pointer text-emerald-300 hover:underline"
+                                        >
+                                            Biblioteca · Maggabox
+                                        </a>
+                                    ) : null}
+                                    {a.url_drive ? (
+                                        <a
+                                            href={a.url_drive}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className="cursor-pointer text-sky-300 hover:underline"
+                                        >
+                                            Copia en Drive
+                                        </a>
+                                    ) : null}
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                );
+            })}
+        </div>
+    );
 }
 
 export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
@@ -271,6 +327,7 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                                 ) : null}
                             </div>
                             <p className="whitespace-pre-wrap leading-relaxed">{m.texto}</p>
+                            {m.archivos?.length ? <AdjuntosMensaje archivos={m.archivos} /> : null}
                         </div>
                     ))
                 ) : (
