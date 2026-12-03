@@ -8087,3 +8087,8 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `GEN1201W` — otra cosa: intento 1
 - `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+## 2026-10-13 02:16 · mg-oracle-1012-1954
+
+**Lo que se pidió.** Genesis
+
+**Resultado.** 1 de 1 integradas.
