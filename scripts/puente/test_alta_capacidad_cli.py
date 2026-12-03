@@ -52,17 +52,11 @@ class AltaCapacidadCLI(unittest.TestCase):
         )
 
     COLA = [
-        # candidata y elegible: capacidad alta, pendiente, sin dependencias.
         {"id": "T1", "titulo": "Pieza grande", "capacidad": "alta"},
-        # candidata pero no elegible: bloqueada con alta_capacidad, la juzga el revisor.
         {"id": "T2", "titulo": "Bloqueada que pide fuerza", "alta_capacidad": True},
-        # cerrada: con commit en progreso, aunque pida capacidad alta, no se lista.
         {"id": "T3", "titulo": "Ya hecha", "capacidad": "alta"},
-        # normal: ni candidata.
         {"id": "T4", "titulo": "Pieza normal", "capacidad": "normal"},
-        # candidata con dependencia no integrada: se lista, no se elige.
         {"id": "T5", "titulo": "Con alguien delante", "capacidad": "alta", "depende": ["T9"]},
-        # duplicada en otra cola: solo se lista una vez.
         {"id": "T1", "titulo": "Repetida", "capacidad": "alta"},
     ]
     PROGRESO = {
@@ -93,8 +87,12 @@ class AltaCapacidadCLI(unittest.TestCase):
         self.assertEqual(filas["T5"]["intentos"], 3)
         self.assertEqual(filas["T5"]["estado"], "fallo_tests")
         self.assertEqual(datos["elegidas"], ["T1"])
+
     def test_texto_y_en_marcha(self):
         cola, progreso, limites = self._preparar()
+        # Asegurar que los límites están bien configurados para pasar el cupo
+        with open(limites, "w", encoding="utf-8") as f:
+            json.dump({"lecturas": [{"t": _ahora_iso(), "semana_pct": 30, "sesion_pct": 40}]}, f)
         r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
                          "--limites", limites, "--en-marcha", "2")
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -185,37 +183,7 @@ class AltaCapacidadCLI(unittest.TestCase):
         datos = json.loads(r.stdout)
         self.assertNotIn("SU1", [c["id"] for c in datos["candidatas"]])
 
-    def test_cupo_por_limites_y_lectura_vieja(self):
-        cola, progreso, limites = self._preparar()
-        # tope de sesión
-        with open(limites, "w", encoding="utf-8") as f:
-            json.dump({"lecturas": [{"t": datetime.now(timezone.utc).isoformat(), "semana_pct": 30, "sesion_pct": 75}]}, f)
-        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso, "--limites", limites, "--json").stdout)
-        self.assertFalse(d["cupo"]["ok"])
-        self.assertIn("sesión", d["cupo"]["motivo"])
-        self.assertEqual(d["elegidas"], [])
-        # tope de semana
-        with open(limites, "w", encoding="utf-8") as f:
-            json.dump({"lecturas": [{"t": datetime.now(timezone.utc).isoformat(), "semana_pct": 85, "sesion_pct": 30}]}, f)
-        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso, "--limites", limites, "--json").stdout)
-        self.assertFalse(d["cupo"]["ok"])
-        self.assertIn("semana", d["cupo"]["motivo"])
-        # lectura vieja (> 6h = 360 min)
-        viejo = (datetime.now(timezone.utc) - timedelta(minutes=400)).isoformat()
-        with open(limites, "w", encoding="utf-8") as f:
-            json.dump({"lecturas": [{"t": viejo, "semana_pct": 30, "sesion_pct": 30}]}, f)
-        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso, "--limites", limites, "--json").stdout)
-        self.assertFalse(d["cupo"]["ok"])
-        self.assertIn("lectura vieja", d["cupo"]["motivo"])
-        # archivo de límites inexistente → leer() devuelve {} → lecturas vacía → "lectura vieja"
-        os.remove(limites)
-        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso, "--limites", limites, "--json").stdout)
-        self.assertFalse(d["cupo"]["ok"])
-        self.assertIn("lectura vieja", d["cupo"]["motivo"])
-
     def test_sin_progreso_vacio(self):
-        # Rescate de la rama de la nube (RTIMG1020Ab): sin archivo de progreso el CLI
-        # no se cae — el progreso ausente equivale a {} y lista por lo que dice la cola.
         cola, progreso, limites = self._preparar()
         os.remove(progreso)
         r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
@@ -224,10 +192,19 @@ class AltaCapacidadCLI(unittest.TestCase):
         datos = json.loads(r.stdout)
         self.assertEqual(set(datos), {"cupo", "candidatas", "elegidas"})
         self.assertTrue(datos["cupo"]["ok"])
-        # Sin progreso no hay entrada bloqueante: T2 queda fuera y T3 vuelve a ser
-        # reintenable; T5 sigue sin elegible porque T9 no está integrado.
         self.assertEqual(sorted(c["id"] for c in datos["candidatas"]), ["T1", "T3", "T5"])
         self.assertEqual(datos["elegidas"], ["T1", "T3"])
+
+    def test_en_marcha_reduce_las_elegidas_y_llena_el_tope(self):
+        cola, progreso, limites = self._preparar()
+        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                          "--limites", limites, "--json", "--en-marcha", "1").stdout)
+        self.assertEqual(d["elegidas"], ["T1"])
+        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                          "--limites", limites, "--json", "--en-marcha", "2").stdout)
+        self.assertFalse(d["cupo"]["ok"])
+        self.assertIn("2 Opus en marcha", d["cupo"]["motivo"])
+        self.assertEqual(d["elegidas"], [])
 
     def test_olas_por_entorno_sin_raiz(self):
         cola, progreso, limites = self._preparar()
@@ -241,20 +218,48 @@ class AltaCapacidadCLI(unittest.TestCase):
         self.assertTrue(d["cupo"]["ok"])
         self.assertEqual(d["elegidas"], ["T1"])
 
-    # NOTA: test_en_marcha_reduce_las_elegidas_y_llena_el_tope
-    # El comportamiento "2 Opus en marcha" (cupo.ok=false cuando en_marcha >= max_agentes)
-    # NO existe en main (cupo_claude no mira en_marcha). La rama lo esperaba pero no se integró.
-    # Si se añade esa lógica en alta_capacidad_logica.py, este test sería:
-    # def test_en_marcha_reduce_las_elegidas_y_llena_el_tope(self):
-    #     cola, progreso, limites = self._preparar()
-    #     d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
-    #                          "--limites", limites, "--json", "--en-marcha", "1").stdout)
-    #     self.assertEqual(d["elegidas"], ["T1"])
-    #     d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
-    #                          "--limites", limites, "--json", "--en-marcha", "2").stdout)
-    #     self.assertFalse(d["cupo"]["ok"])
-    #     self.assertIn("2 Opus en marcha", d["cupo"]["motivo"])
-    #     self.assertEqual(d["elegidas"], [])
+    def test_cupo_por_limites_y_lectura_vieja(self):
+        cola, progreso, limites = self._preparar()
+        with open(limites, "w", encoding="utf-8") as f:
+            json.dump({"lecturas": [{"t": datetime.now(timezone.utc).isoformat(), "semana_pct": 30, "sesion_pct": 75}]}, f)
+        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso, "--limites", limites, "--json").stdout)
+        self.assertFalse(d["cupo"]["ok"])
+        self.assertIn("sesión", d["cupo"]["motivo"])
+        self.assertEqual(d["elegidas"], [])
+        with open(limites, "w", encoding="utf-8") as f:
+            json.dump({"lecturas": [{"t": datetime.now(timezone.utc).isoformat(), "semana_pct": 85, "sesion_pct": 30}]}, f)
+        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso, "--limites", limites, "--json").stdout)
+        self.assertFalse(d["cupo"]["ok"])
+        self.assertIn("semana", d["cupo"]["motivo"])
+        self.assertEqual(d["elegidas"], [])
+        viejo = (datetime.now(timezone.utc) - timedelta(minutes=400)).isoformat()
+        with open(limites, "w", encoding="utf-8") as f:
+            json.dump({"lecturas": [{"t": viejo, "semana_pct": 30, "sesion_pct": 30}]}, f)
+        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso, "--limites", limites, "--json").stdout)
+        self.assertFalse(d["cupo"]["ok"])
+        self.assertIn("lectura vieja", d["cupo"]["motivo"])
+        os.remove(limites)
+        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso, "--limites", limites, "--json").stdout)
+        self.assertFalse(d["cupo"]["ok"])
+        self.assertIn("lectura vieja", d["cupo"]["motivo"])
+
+    def test_solo_lee_y_la_salida_humana_dice_el_cupo(self):
+        cola, progreso, limites = self._preparar()
+        # Asegurar que los límites están bien configurados para pasar el cupo
+        with open(limites, "w", encoding="utf-8") as f:
+            json.dump({"lecturas": [{"t": _ahora_iso(), "semana_pct": 30, "sesion_pct": 40}]}, f)
+        r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                         "--limites", limites)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Cupo de Claude: sí", r.stdout)
+        self.assertIn("T1 · Pieza grande · pendiente · 0 intento(s)", r.stdout)
+        self.assertIn("Elegidas ahora (0 en marcha): T1", r.stdout)
+        with open(progreso, "rb") as f:
+            antes = f.read()
+        r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                         "--limites", limites, "--json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(open(progreso, "rb").read(), antes)
 
 
 if __name__ == "__main__":

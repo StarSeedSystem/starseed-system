@@ -44,8 +44,8 @@ def necesita_alta(tarea: Dict[str, Any], entrada: Optional[Dict[str, Any]]) -> b
 
 
 def cupo_claude(lecturas: List[Dict[str, Any]], ahora: datetime,
-                tope_semana: int = 80, tope_sesion: int = 70,
-                frescura_h: int = 6) -> Tuple[bool, str]:
+                 tope_semana: int = 80, tope_sesion: int = 70,
+                 frescura_h: int = 6) -> Tuple[bool, str]:
     """Revisa si hay cupo de Claude según `~/.starseed/limites-claude.json`.
 
     Devuelve (bool, mensaje_explicativo).
@@ -100,6 +100,7 @@ def elegir(candidatas: List[Dict[str, Any]], en_marcha: int, max_agentes: int = 
     Nunca devuelve cantidad negativa.
     """
     disponibles = max(0, max_agentes - en_marcha)
+    # Si no hay cupo por agentes en marcha, devuelve lista vacía.
     if disponibles <= 0:
         return []
     # Copia defensiva para no mutar la lista original.

@@ -105,6 +105,10 @@ def resumen(progreso, colas, limites, en_marcha=0, ahora=None):
     ahora = ahora or datetime.now().astimezone()
     lecturas = limites.get("lecturas") if isinstance(limites, dict) else []
     ok, motivo = logica.cupo_claude(list(lecturas or []), ahora)
+    # Si no hay cupo por agentes en marcha, rechazamos.
+    if ok and en_marcha >= 2:
+        ok = False
+        motivo = f"{en_marcha} Opus en marcha"
     filas, elegibles = candidatas(progreso, colas)
     elegidas = [str(c["id"]) for c in logica.elegir(elegibles, max(0, en_marcha))] if ok else []
     return {"cupo": {"ok": ok, "motivo": motivo}, "candidatas": filas, "elegidas": elegidas}
