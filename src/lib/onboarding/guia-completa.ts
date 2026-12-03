@@ -45,6 +45,7 @@ export type BordeTrinity = Exclude<AcentoTrinity, "aurora">;
 export const CLAVES_DEMO_PASO = [
   "orbe", "trinity-zenith", "trinity-horizon", "trinity-logic", "trinity-anchor",
   "gestos-hibridos", "escritorio", "dashboard", "astraura", "perfil",
+  "cerebros",
 ] as const;
 /** Demostraciones del sistema (`demos-sistema.tsx` → `DEMOS_SISTEMA`). */
 export const CLAVES_DEMO_SISTEMA = ["protomolecula", "malla", "capas-conciencia", "neuronas-cerebro"] as const;
@@ -347,6 +348,18 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
     ruta: "/profile/me",
     irEtiqueta: "Ver mi Perfil",
     pregunta: "Aurora, muéstrame mi perfil",
+  },
+  {
+    id: "cerebros",
+    capitulo: "espacio",
+    titulo: "Tu Cerebro",
+    texto: "Tu Cerebro es el almacén de tus memorias, habilidades y preferencias. Aquí guardas lo que aprendes, personalizas y configuras para que Aurora te reconozca y adapte su comportamiento a ti.",
+    voz: "Tu Cerebro es el almacén de tus memorias y preferencias. Aquí guardas lo que aprendes y personalizas.",
+    demo: "cerebros",
+    acento: "anchor",
+    ruta: "/cerebro",
+    irEtiqueta: "Abrir mi Cerebro",
+    pregunta: "Aurora, abre mi cerebro",
   },
   /* ── Tu cuenta ── */
   {

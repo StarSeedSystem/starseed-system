@@ -447,6 +447,7 @@ function PerfilDemo({ accent, reduce }: { accent: string; reduce: boolean }) {
 export const CLAVES_STEPDEMO = [
   "orbe", "trinity-zenith", "trinity-horizon", "trinity-logic", "trinity-anchor",
   "gestos-hibridos", "escritorio", "dashboard", "astraura", "perfil",
+  "cerebros",
   "protomolecula", "malla", "capas-conciencia", "neuronas-cerebro",
   "pilar-politica", "pilar-educacion", "pilar-cultura", "libreria-biblioteca",
   "genesis", "personalizacion-segura",
