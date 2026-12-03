@@ -56,7 +56,10 @@ import {
   imagenAImagen,
   ladosFormato,
   textoAImagen,
+<<<<<<< HEAD
   variaciones,
+=======
+>>>>>>> 036d92616 (salvavidas · IMG1020Ac: trabajo del agente antes de las puertas (tsc / vitest))
   type EscalaImagen,
   type FormatoPublicacion,
   type GrafoComfyUI,
@@ -64,9 +67,13 @@ import {
   type PlanificadorComfyUI,
   type PeticionFlujo,
 } from "@/lib/imagenes/flujos-comfyui";
+<<<<<<< HEAD
 import type { GaleriaImagenes, OpcionGaleria } from "./proveedor-neuronas";
 import type { CapaImg } from "@/lib/imagenes/plan";
 import type { UsoLicencia } from "@/lib/avatares/adn/adn";
+=======
+import type { GaleriaImagenes } from "./proveedor-neuronas";
+>>>>>>> 036d92616 (salvavidas · IMG1020Ac: trabajo del agente antes de las puertas (tsc / vitest))
 
 // ────────────────────────────────────────────────────────────────────────────
 // Tipos base del catálogo de proveedores
@@ -893,6 +900,7 @@ export function formatoComfyuiMasCercano(ancho?: number, alto?: number): Formato
   );
 }
 
+<<<<<<< HEAD
 /** Obtiene la lista de checkpoints disponibles en el servidor ComfyUI (GET /object_info/CheckpointLoaderSimple). */
 export async function checkpointsDisponibles(endpoint: string): Promise<string[]> {
   if (!isClient() || typeof fetch === "undefined") return [];
@@ -1001,6 +1009,8 @@ async function comfyuiEjecutarGrafos(
   return urls;
 }
 
+=======
+>>>>>>> 036d92616 (salvavidas · IMG1020Ac: trabajo del agente antes de las puertas (tsc / vitest))
 /** Traduce la petición de imagen del OS a una plantilla pura del flujo (los lados son del formato; pasos/CFG/muestreo: valores sanos por defecto, acotados como pide la plantilla). */
 export function peticionFlujoComfyui(opts: GenerateImageOptions): PeticionFlujo {
   const checkpoint = (opts.model || "").trim() || COMFYUI_CHECKPOINT_DEFECTO;
@@ -1049,9 +1059,16 @@ export function grafoComfyuiDe(opts: GenerateImageOptions): GrafoComfyUI {
     : textoAImagen(base);
 }
 
+<<<<<<< HEAD
 export async function comfyuiImage(opts: GenerateImageOptions): Promise<MediaGenResult> {
   const endpoint = resolveEndpoint("comfyui", getMediaPrefs());
   if (!endpoint) {
+=======
+async function comfyuiImage(opts: GenerateImageOptions): Promise<MediaGenResult> {
+  const endpoint = resolveEndpoint("comfyui", getMediaPrefs());
+  if (!endpoint) {
+    // Mensaje honesto con lo que el flujo ABRÍA hecho: el formato de publicación, sus lados reales (ladosFormato) y el megapíxel objetivo (MEGAPIXELES: ≈1 MP general, ≈0,26 MP en la gama SD 1.5).
+>>>>>>> 036d92616 (salvavidas · IMG1020Ac: trabajo del agente antes de las puertas (tsc / vitest))
     const p = peticionFlujoComfyui(opts);
     const lados = ladosFormato(p.formato, p.escala ?? "estandar");
     const mp = String(MEGAPIXELES[p.escala ?? "estandar"]).replace(".", ",");
@@ -1061,6 +1078,7 @@ export async function comfyuiImage(opts: GenerateImageOptions): Promise<MediaGen
       error: `No hay un endpoint de ComfyUI configurado (aquí o en /servicios). El flujo habría sido ${p.formato} a ${lados.ancho}×${lados.alto} (≈${mp} MP).`,
     };
   }
+<<<<<<< HEAD
   const checkpointPref = (opts.model || "").trim();
   const checkpoints = checkpointPref ? [checkpointPref] : await checkpointsDisponibles(endpoint);
   if (!checkpoints.length) {
@@ -1090,6 +1108,14 @@ export async function comfyuiImage(opts: GenerateImageOptions): Promise<MediaGen
   const fuera = Array.from(
     new Set(grafos.flatMap((g) => Object.values(g).map((n) => n.class_type))),
   ).filter((tipo) => !(NODOS_NUCLEO as readonly string[]).includes(tipo));
+=======
+  // Un ComfyUI real no admite {prompt: "texto"}: pide el GRAFO en formato API, que se construye aquí con las plantillas puras de flujos-comfyui — texto a imagen, o imagen a imagen cuando llega `imagenEntrada`. Seguir /history y bajar por /view lo completa el cliente de flujos (IMG1020B).
+  const grafo = grafoComfyuiDe(opts);
+  // Lista blanca ANTES de enviar: solo nodos del núcleo de ComfyUI (ningún nodo personalizado de terceros, que ejecuta código). Si una plantilla dejara colar uno, fallo legible y no envío.
+  const fuera = [...new Set(Object.values(grafo).map((n) => n.class_type))].filter(
+    (tipo) => !(NODOS_NUCLEO as readonly string[]).includes(tipo),
+  );
+>>>>>>> 036d92616 (salvavidas · IMG1020Ac: trabajo del agente antes de las puertas (tsc / vitest))
   if (fuera.length) {
     return {
       ok: false,
@@ -1097,6 +1123,7 @@ export async function comfyuiImage(opts: GenerateImageOptions): Promise<MediaGen
       error: `El grafo lleva nodos fuera de la lista blanca del núcleo (${fuera.join(", ")}): no se envía.`,
     };
   }
+<<<<<<< HEAD
   const urls = await comfyuiEjecutarGrafos(endpoint, grafos, LOCAL_TIMEOUT_MS);
   if (!urls.length) {
     return {
@@ -1126,6 +1153,9 @@ export async function comfyuiImage(opts: GenerateImageOptions): Promise<MediaGen
     descartes: [],
   };
   return { ok: true, url: urls[0], provider: "comfyui", galeria };
+=======
+  return postForMedia(joinUrl(endpoint, "/prompt"), "comfyui", "image", { prompt: grafo }, LOCAL_TIMEOUT_MS, true);
+>>>>>>> 036d92616 (salvavidas · IMG1020Ac: trabajo del agente antes de las puertas (tsc / vitest))
 }
 
 async function customEndpointImage(opts: GenerateImageOptions): Promise<MediaGenResult> {

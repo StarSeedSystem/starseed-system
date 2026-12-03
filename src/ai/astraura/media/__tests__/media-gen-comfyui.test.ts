@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 // Mock window for isClient() check before importing the module
 const mockLocalStorage = {
   length: 0,
@@ -11,12 +12,19 @@ globalThis.window = { localStorage: mockLocalStorage } as unknown as Window & ty
 
 import { describe, expect, it, vi, beforeEach, afterEach, type MockInstance } from "vitest";
 import { NODOS_NUCLEO, ladosFormato, type GrafoComfyUI } from "@/lib/imagenes/flujos-comfyui";
+=======
+import { describe, expect, it } from "vitest";
+import { NODOS_NUCLEO, type GrafoComfyUI } from "@/lib/imagenes/flujos-comfyui";
+>>>>>>> 036d92616 (salvavidas · IMG1020Ac: trabajo del agente antes de las puertas (tsc / vitest))
 import {
   formatoComfyuiMasCercano,
   grafoComfyuiDe,
   peticionFlujoComfyui,
+<<<<<<< HEAD
   checkpointsDisponibles,
   comfyuiImage,
+=======
+>>>>>>> 036d92616 (salvavidas · IMG1020Ac: trabajo del agente antes de las puertas (tsc / vitest))
 } from "../media-gen";
 
 describe("formatoComfyuiMasCercano", () => {
@@ -88,6 +96,7 @@ describe("peticionFlujoComfyui · muestreo según la lista blanca", () => {
   });
 });
 
+<<<<<<< HEAD
 describe("grafoComfyuiDe · validación de estructura", () => {
   it("el grafo de texto a imagen está contenido en NODOS_NUCLEO", () => {
     const grafo = grafoComfyuiDe({ prompt: "paisaje lunar" });
@@ -97,6 +106,8 @@ describe("grafoComfyuiDe · validación de estructura", () => {
   });
 });
 
+=======
+>>>>>>> 036d92616 (salvavidas · IMG1020Ac: trabajo del agente antes de las puertas (tsc / vitest))
 describe("grafoComfyuiDe · texto a imagen o imagen a imagen", () => {
   const base = { prompt: "retrato con niebla", seed: 5 };
 
@@ -129,6 +140,7 @@ describe("grafoComfyuiDe · texto a imagen o imagen a imagen", () => {
       expect(NODOS_NUCLEO as readonly string[]).toContain(nodo.class_type);
     }
   });
+<<<<<<< HEAD
 
   it("el latente de texto a imagen toma los lados del formato pedido y la escala SD 1.5 (≈0,26 MP)", () => {
     const grafo = grafoComfyuiDe({ prompt: "una plaza", width: 800, height: 1000 });
@@ -407,4 +419,6 @@ describe("comfyuiImage · flujo real con fetch simulado", () => {
     expect(result.error).toContain("1:1");
     expect(result.error).toContain("MP");
   });
+=======
+>>>>>>> 036d92616 (salvavidas · IMG1020Ac: trabajo del agente antes de las puertas (tsc / vitest))
 });
