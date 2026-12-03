@@ -120,6 +120,7 @@ import { crearTurnoNatural } from "@/lib/aurora/turno-natural";
 import { oidoNubeDisponible, oidoNubeListoYa } from "@/lib/aurora/stt-oss/oido-nube";
 import { trocearTexto } from "@/lib/voces/trocear";
 import { cronometroHabla, cronometroOido, leerMedidas } from "@/lib/aurora/medidas-voz";
+import type { MedidaVoz } from "@/lib/aurora/medidas-voz";
 import { neuronDeviceIdActual } from "@/lib/network/identidad-dispositivo";
 
 /** «es-MX» → «es»: la misma base para elegir el motor y para filtrar lo medido. */
@@ -128,13 +129,18 @@ function idiomaBaseDeVoz(lang: string | undefined): string {
 }
 
 /**
- * Medidas REALES de esta neurona para el elector del oído (VOZ1024A). La lectura
- * es local y el helper nunca lanza: si no hay nada medido devuelve `{}` y el
- * elector sigue con su orden de siempre, sin retrasar el arranque del reconocimiento.
+ * Medidas REALES de esta neurona para el elector del oído (VOZ1024A).
+ * Recibe las medidas directamente (como hace `vozMedida` en
+ * `capacidades-nodo.ts`); si no hay medidas pasa `undefined` y el elector
+ * sigue con su orden de siempre, sin retrasar el arranque del reconocimiento.
+ * Si no se pasan medidas, intenta leer del almacén local pero nunca lanza.
  */
-function medidasOidoDeEstaNeurona(lang: string | undefined): Record<string, number> {
+function medidasOidoDeEstaNeurona(
+  lang: string | undefined,
+  medidas?: readonly MedidaVoz[] | undefined,
+): Record<string, number> {
   try {
-    return medidasOido(leerMedidas(neuronDeviceIdActual()), { idioma: idiomaBaseDeVoz(lang) });
+    return medidasOido(medidas ?? leerMedidas(neuronDeviceIdActual()), { idioma: idiomaBaseDeVoz(lang) });
   } catch {
     return {};
   }
@@ -2169,6 +2175,9 @@ export function useAuroraEngine(): AuroraEngine {
     if (typeof window === "undefined") return null;
     // Idioma de la voz activa.
     const langVoz = activeRef.current.voice?.lang;
+    // Medidas reales de esta neurona (mediana por motor de las últimas),
+    // inyectadas para que el elector del oído aprenda sin bloquear el arranque.
+    const medidasNeurona = leerMedidas(neuronDeviceIdActual());
     // Elector del oído (contrato voz-fusionada-astraura.md §3): Phonon-2 es el
     // OÍDO EN FLUJO (WebSocket /v1/audio/stream); cualquier otro motor usa la
     // Web Speech del navegador (el resto de motores se conectan en sus tareas).
@@ -2179,7 +2188,7 @@ export function useAuroraEngine(): AuroraEngine {
       ).map((m) => m.id),
       fase: "parcial",
       // (VOZ1024A) Lo medido en ESTA neurona, no la ficha del motor.
-      medidas: medidasOidoDeEstaNeurona(langVoz),
+      medidas: medidasOidoDeEstaNeurona(langVoz, medidasNeurona),
     });
     if (eleccionOido.motor === "phonon-2") return buildFlujoOido();
     // (1105 · VOZ) MÓVIL: una línea de micrófono estable con oído por tramos. El reconocedor del
@@ -2199,17 +2208,17 @@ export function useAuroraEngine(): AuroraEngine {
     // endpoint MEDIDO aquí gana al navegador (pareja de medidas: solo supo-
     // nestos mandan). El navegador queda DE SUELO: parcial si está, final del
     // más preciso. Sin tocar el cerrojo de dueño único ni `esEcoPropio`.
-    const medidasNeurona = medidasOidoDeEstaNeurona(langVoz);
+    // Usa las medidas ya computadas arriba.
     const motorFinal = elegirOido({
       idioma: idiomaBaseDeVoz(langVoz),
       disponibles: MOTORES_OIDO.filter(
         (m) => m.id !== "navegador" && !(m.id === "phonon-2" && phononCaidoRef.current),
       ).map((m) => m.id),
       fase: "final",
-      medidas: medidasNeurona,
+      medidas: medidasOidoDeEstaNeurona(langVoz, medidasNeurona),
     }).motor;
-    const msFinal = medidasNeurona[motorFinal];
-    const msNavegador = medidasNeurona["navegador"];
+    const msFinal = (medidasNeurona as unknown as Record<string, number>)[motorFinal];
+    const msNavegador = (medidasNeurona as unknown as Record<string, number>)["navegador"];
     const motorLocalMedidoMejor =
       typeof msFinal === "number" &&
       (typeof msNavegador !== "number" || msFinal < msNavegador);
