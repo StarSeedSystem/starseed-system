@@ -77,6 +77,11 @@ describe("normalizarCapa · rechazos", () => {
     expect(problemasDe(normalizarCapa({ forma: "resaltar", objetivo: "a".repeat(121) }))[0]).toMatch(/identificador/);
     expect(esCapaValida(normalizarCapa({ forma: "resaltar", objetivo: "a".repeat(120) }))).toBe(true);
   });
+  it("un objetivo vacío se rechaza como identificador inválido, no como objetivo ausente", () => {
+    expect(problemasDe(normalizarCapa({ forma: "resaltar", objetivo: "" }))).toEqual([
+      "El objetivo no es un identificador de elemento válido.",
+    ]);
+  });
   it("un texto que no es cadena se rechaza con el mismo aviso que el vacío", () => {
     expect(problemasDe(normalizarCapa({ forma: "nota", texto: 5 }))).toEqual(["El texto debe ser una frase no vacía."]);
     expect(problemasDe(normalizarCapa({ forma: "nota", texto: null }))).toEqual(["El texto debe ser una frase no vacía."]);
