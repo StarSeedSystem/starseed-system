@@ -66,6 +66,12 @@ describe("ladosFormato · formatos de publicación", () => {
     expect(() => ladosFormato("2:3" as FormatoPublicacion)).toThrow(/formato.*no es de publicación/);
     expect(() => ladosFormato("1:1", "xl" as EscalaImagen)).toThrow(/escala.*no existe/);
   });
+  it("no confunde propiedades heredadas del objeto con formatos ni escalas válidos", () => {
+    for (const heredada of ["toString", "constructor", "__proto__"]) {
+      expect(() => ladosFormato(heredada as FormatoPublicacion)).toThrow(/formato.*no es de publicación/);
+      expect(() => ladosFormato("1:1", heredada as EscalaImagen)).toThrow(/escala.*no existe/);
+    }
+  });
 });
 
 describe("listas del núcleo · contrato de §2", () => {

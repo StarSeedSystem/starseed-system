@@ -64,8 +64,8 @@ function validarPeticion(p: PeticionFlujo): void {
 
 /** Lados de un formato de publicación: múltiplos de 8, proporción fiel y área cerca del objetivo. */
 export function ladosFormato(formato: FormatoPublicacion, escala: EscalaImagen = "estandar"): Lados {
-  if (!(formato in PROPORCION)) throw new Error(`El formato «${formato}» no es de publicación: usa ${FORMATOS_PUBLICACION.join(", ")}.`);
-  if (!(escala in MEGAPIXELES)) throw new Error(`La escala «${escala}» no existe: usa "estandar" (≈1 MP) o "sd15" (≈0,26 MP).`);
+  if (!Object.prototype.hasOwnProperty.call(PROPORCION, formato)) throw new Error(`El formato «${formato}» no es de publicación: usa ${FORMATOS_PUBLICACION.join(", ")}.`);
+  if (!Object.prototype.hasOwnProperty.call(MEGAPIXELES, escala)) throw new Error(`La escala «${escala}» no existe: usa "estandar" (≈1 MP) o "sd15" (≈0,26 MP).`);
   const prop = PROPORCION[formato], alto = aMultiplo8(Math.sqrt((MEGAPIXELES[escala] * 1_000_000) / prop)), ancho = aMultiplo8(alto * prop);
   if (ancho > 2048 || alto > 2048) throw new Error(`Los lados ${ancho}×${alto} pasan de 2048, el tope del núcleo.`);
   return { ancho, alto };
