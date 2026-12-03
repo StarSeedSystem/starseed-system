@@ -6,6 +6,7 @@
  * color de las señales y la ficha de cada aparato. No hay otro mapa. Centra en la ubicación de este aparato.
  * Solo se pinta lo medido, con su hora. Contrato: architecture/mapa-de-senales.md (corrección de Alex, 14-11-2026, tarde).
  * Incluye filtros de señales por banda, ancho, capa, medio y origen (AQ03).
+ * (MRA10b) Pasa `camposRed` a `MarcasEnMapa` para dibujar zonas publicadas como celdas, nunca puntos exactos.
  */
 
 import dynamic from "next/dynamic";
@@ -96,7 +97,7 @@ export function PestanaMapa({ compacto }: { compacto?: boolean }) {
 }
 
 export interface VistaMapaProps {
-  datos: Pick<MarcasGeo, "marcas" | "presenciaConectada" | "ahora" | "permiso" | "compartir" | "fijarCompartir" | "alMiPosicion" | "errorUbicacion" | "alErrorUbicacion" | "desde" | "canal" | "enlaces" | "publicadas" | "senales" | "deviceId" | "medio">;
+  datos: Pick<MarcasGeo, "marcas" | "presenciaConectada" | "ahora" | "permiso" | "compartir" | "fijarCompartir" | "alMiPosicion" | "errorUbicacion" | "alErrorUbicacion" | "desde" | "canal" | "enlaces" | "publicadas" | "senales" | "deviceId" | "medio" | "camposRed">;
   enLinea: boolean;
   sinRedDesde?: number | null;
   compacto?: boolean;
@@ -110,7 +111,7 @@ export function VistaMapa({ datos, enLinea, sinRedDesde, compacto, red, mediosSi
   const [capas, alternar, opacidad] = useCapasSenales();
   const [sel, setSel] = useState<string | null>(null);
   const [pestana, setPestana] = useState<"mapa" | "espectro">("mapa");
-  const { marcas, ahora, permiso, presenciaConectada, senales, deviceId, medio } = datos;
+  const { marcas, ahora, permiso, presenciaConectada, senales, deviceId, medio, camposRed } = datos;
 
   const hayEspectro = red && red.senales.length > 0;
 
@@ -213,13 +214,14 @@ export function VistaMapa({ datos, enLinea, sinRedDesde, compacto, red, mediosSi
         enlaces={datos.enlaces}
         publicadas={datos.publicadas}
         senalesFiltradas={senalesFiltradas}
+        camposRed={camposRed}
         aviso={<Avisos enLinea={enLinea} sinRedDesde={sinRedDesde ?? null} presenciaConectada={presenciaConectada} errorUbicacion={datos.errorUbicacion} />}
         vacio={colocadas.length === 0 ? <EstadoVacio yo={yo} permiso={permiso} desde={datos.desde} total={marcas.length} onUbicarme={ctx.ubicarme} /> : null}
       >
         {marcaSel && <FichaGeo marca={marcaSel} ahora={ahora} compacto={estrecho} onCerrar={() => setSel(null)} />}
       </MarcasEnMapa>
     ),
-  }), [permiso, datos.alMiPosicion, datos.alErrorUbicacion, datos.compartir, datos.canal, datos.enlaces, datos.fijarCompartir, datos.errorUbicacion, datos.desde, datos.publicadas, capas, alternar, opacidad, marcas, ahora, sel, estrecho, enLinea, sinRedDesde, presenciaConectada, colocadas.length, yo, marcaSel, publicacion, onPublicacion, todasLasSenales, filtroSenales, senalesFiltradas, guardarFiltro]);
+  }), [permiso, datos.alMiPosicion, datos.alErrorUbicacion, datos.compartir, datos.canal, datos.enlaces, datos.fijarCompartir, datos.errorUbicacion, datos.desde, datos.publicadas, datos.camposRed, capas, alternar, opacidad, marcas, ahora, sel, estrecho, enLinea, sinRedDesde, presenciaConectada, colocadas.length, yo, marcaSel, publicacion, onPublicacion, todasLasSenales, filtroSenales, senalesFiltradas, guardarFiltro]);
 
   const ocultasSinDato = useMemo(() => todasLasSenales.filter((s) => s.frecuenciaKhz === null).length, [todasLasSenales]);
   const filtrosActivos = useMemo(() => (
