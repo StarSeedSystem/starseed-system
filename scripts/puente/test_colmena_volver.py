@@ -85,6 +85,45 @@ class TestSilencioMax(unittest.TestCase):
         self.assertEqual(C.silencio_max({}), 900)
 
 
+class TestAlVolverPura(unittest.TestCase):
+    """Pruebas de la función pura `C.al_volver` (sin nodo, sin disco, sin red)."""
+
+    def test_al_volver_calcula_soltar_y_seguir(self):
+        # Simula un nodo que vuelve después de silencio: tiene 4 tareas, 1 ya la siguió otro.
+        asignadas = {
+            "A1": {"a": "oracle-a1", "t": 1_800_000_000 - 500},
+            "A2": {"a": "mac-1", "t": 1_800_000_000 - 1000},
+            "A3": {"a": None, "t": 0},
+        }
+        soltar, seguir = C.al_volver("mac-1", ["A1", "A2", "A3", "A4"], asignadas, 1_800_000_000 - 1000)
+        self.assertEqual(soltar, ["A1"])
+        self.assertCountEqual(seguir, ["A2", "A3", "A4"])
+
+    def test_al_volver_sin_asignaciones_recientes_sigue_todo(self):
+        # Si nadie tomó las tareas después de mi último latido, me quedo con todas.
+        asignadas = {
+            "A1": {"a": "oracle-a1", "t": 1_800_000_000 - 2000},
+            "A2": {"a": "mac-1", "t": 1_800_000_000 - 1500},
+        }
+        soltar, seguir = C.al_volver("mac-1", ["A1", "A2", "A3"], asignadas, 1_800_000_000 - 1000)
+        self.assertEqual(soltar, [])
+        self.assertCountEqual(seguir, ["A1", "A2", "A3"])
+
+    def test_al_volver_tarea_sin_asignacion_se_sigue(self):
+        # Tarea que nunca tuvo asignación (a=None, t=0) se sigue.
+        asignadas = {"A1": {"a": None, "t": 0}}
+        soltar, seguir = C.al_volver("mac-1", ["A1"], asignadas, 1_800_000_000 - 1000)
+        self.assertEqual(soltar, [])
+        self.assertEqual(seguir, ["A1"])
+
+    def test_al_volver_asignacion_a_mi_mismo_no_suelta(self):
+        # Si la asignación es a mí mismo (a==yo), no suelto aunque sea reciente.
+        asignadas = {"A1": {"a": "mac-1", "t": 1_800_000_000 - 10}}
+        soltar, seguir = C.al_volver("mac-1", ["A1"], asignadas, 1_800_000_000 - 1000)
+        self.assertEqual(soltar, [])
+        self.assertEqual(seguir, ["A1"])
+
+
 class TestTareasEnCursoPorCola(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="volver-mapa-")
