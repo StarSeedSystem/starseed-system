@@ -349,12 +349,24 @@ def consultar_agenda_y_disparar(ahora: float | None = None) -> list[str]:
             return {"ok": True, "hecho": "diseño: UI/tokens revisados"}
         elif tipo == "protectores":
             return {"ok": True, "hecho": "protectores: seguridad revisada"}
+        elif tipo == "reactivador_completo":
+            # El reactivador completo se lanza en segundo plano para no bloquear al gobernador
+            import subprocess
+            import sys
+            try:
+                subprocess.Popen(
+                    [sys.executable, os.path.join(os.path.dirname(__file__), "reactivar_mando.py"), "--origen", "auto"],
+                    cwd=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
+                    start_new_session=True
+                )
+                return {"ok": True, "hecho": "reactivador_completo: lanzado en segundo plano"}
+            except Exception as e:
+                return {"ok": False, "hecho": f"reactivador_completo: error al lanzar: {e}"}
         else:
             return {"ok": True, "hecho": f"{tipo}: revisión genérica"}
     
     for tipo in sched._tipos_director:
-        if tipo == "reactivador_completo":
-            continue
         r = sched.schedule(tipo, estado)
         if r.get("disparar"):
             try:

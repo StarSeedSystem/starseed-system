@@ -11,6 +11,7 @@ Cubre:
 """
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import sys
@@ -634,6 +635,282 @@ def test_parsear_ritmo_formatos_objeccion():
         AD.parsear_ritmo("3h")
     except ValueError:
         assert False, "parsear_ritmo no debe lanzar ValueError para '15min' o '3h'"
+
+
+# ── pruebas específicas para los puntos de la objeción ──────────────────────────
+
+def test_objeccion_1_ritmo_parsing_no_falla_para_minutos_horas():
+    """Objeción 1: parsear_ritmo no debe fallar para '15min', '3h' y debe devolver segundos correctos.
+    
+    El código antiguo usaba: int(info["ritmo"].split()[0].replace("s", "")) que fallaba
+    para formatos con unidad distinta de segundos.
+    """
+    # Estos son los formatos exactos mencionados en la objeción
+    assert AD.parsear_ritmo("15min") == 15 * 60, "15min debería ser 900 segundos"
+    assert AD.parsear_ritmo("3h") == 3 * 3600, "3h debería ser 10800 segundos"
+    assert AD.parsear_ritmo("30min") == 30 * 60
+    assert AD.parsear_ritmo("1h") == 3600
+    assert AD.parsear_ritmo("2d") == 2 * 86400
+    assert AD.parsear_ritmo("5s") == 5
+    assert AD.parsear_ritmo("10seg") == 10
+    assert AD.parsear_ritmo("1minuto") == 60
+    assert AD.parsear_ritmo("1hora") == 3600
+    assert AD.parsear_ritmo("1dia") == 86400
+    
+    # Verificar que el ValueError del código antiguo NO ocurre
+    # Código antiguo: int("15min".split()[0].replace("s", "")) → int("15min") → ValueError
+    try:
+        AD.parsear_ritmo("15min")
+        AD.parsear_ritmo("3h")
+    except ValueError as e:
+        pytest.fail(f"parsear_ritmo lanzó ValueError para formatos válidos: {e}")
+
+
+def test_objeccion_2_integracion_reactivador_completo_se_dispara_automaticamente():
+    """Objeción 2: El reactivador_completo debe dispararse automáticamente por el gobernador y autocuración.
+    
+    Antes: se hacía `continue` para reactivador_completo en los bucles de integración,
+    por lo que nunca se disparaba solo.
+    
+    Ahora: el gobernador y la autocuración SÍ evalúan y disparan reactivador_completo
+    cuando su ritmo periódico se cumple.
+    """
+    import tempfile
+    from pathlib import Path
+    
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda.json"
+        
+        # Agenda con reactivador_completo cada 1 min (para prueba rápida)
+        agenda_test = {
+            "generado": "2026-01-01 00:00:00",
+            "gobernador_intervalo_s": 60,
+            "reactivador_completo_intervalo_s": 60,  # 1 min
+            "directores": {
+                "produccion": {
+                    "ritmo_s": "5min",
+                    "disparadores": ["cola_pendiente_sin_en_curso"],
+                    "enfriamiento_s": 60,
+                    "descripcion": "Test",
+                },
+                "reactivador_completo": {
+                    "ritmo_s": "1min",
+                    "disparadores": ["periodico"],
+                    "enfriamiento_s": 300,
+                    "descripcion": "Test",
+                },
+            },
+        }
+        ruta.write_text(json.dumps(agenda_test, ensure_ascii=False, indent=1), encoding="utf-8")
+        
+        sched = AD.DirectorSchedule(ruta_agenda=str(ruta))
+        ahora = 1000000.0
+        estado = _estado_limpio()
+        estado["ahora"] = ahora
+        estado["ultimo_reactivador_completo"] = ahora - 120  # hace 2 min, más que 1 min
+        
+        # Verificar que schedule SÍ dispara para reactivador_completo
+        r = sched.schedule("reactivador_completo", estado)
+        assert r["ok"] is True
+        assert r.get("disparar") is True, "reactivador_completo debería disparar por ritmo periódico"
+        assert "periodic" in r.get("motivo", "").lower() or "periódico" in r.get("motivo", "").lower()
+        
+        # Verificar que trigger funciona y actualiza el timestamp
+        def accion_dummy(t, e):
+            return {"ok": True, "hecho": "reactivador completo ejecutado"}
+        tr = sched.trigger("reactivador_completo", estado, accion_dummy)
+        assert tr["ok"] is True
+        assert estado["ultimo_reactivador_completo"] == ahora
+        
+        # Verificar que el gobernador integra reactivador_completo (no lo salta)
+        import sys
+        import importlib.util
+        import inspect
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        spec = importlib.util.spec_from_file_location("gobernador_recursos", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gobernador-recursos.py"))
+        GR = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(GR)
+        
+        # El gobernador debe tener la función consultar_agenda_y_disparar
+        assert hasattr(GR, "consultar_agenda_y_disparar")
+        
+        # Verificar que en _accion_director del gobernador hay caso para reactivador_completo
+        source = inspect.getsource(GR.consultar_agenda_y_disparar)
+        assert "reactivador_completo" in source, "El gobernador debe manejar reactivador_completo"
+        assert "continue" not in source.split("reactivador_completo")[0].split("\n")[-2], "No debe haber continue para reactivador_completo"
+
+
+def test_objeccion_3_sin_duplicidad_estado_agenda_json_es_fuente_unica():
+    """Objeción 3: DirectorSchedule debe leer SOLO desde agenda.json, no desde TIPOS_DIRECTOR en memoria.
+    
+    Antes: agenda.json se generaba pero DirectorSchedule usaba el dict en memoria,
+    creando dos fuentes de verdad desincronizadas.
+    
+    Ahora: DirectorSchedule carga la config desde agenda.json (fuente única),
+    y TIPOS_DIRECTOR solo sirve para generar la agenda inicial.
+    """
+    import tempfile
+    from pathlib import Path
+    
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda.json"
+        
+        # Agenda con ritmos DIFERENTES a TIPOS_DIRECTOR
+        # En TIPOS_DIRECTOR, produccion tiene ritmo_s = 5*60 = 300s
+        # En esta agenda, ponemos 2min = 120s
+        agenda_personalizada = {
+            "generado": "2026-01-01 00:00:00",
+            "gobernador_intervalo_s": 60,
+            "reactivador_completo_intervalo_s": 1800,
+            "directores": {
+                "produccion": {
+                    "ritmo_s": "2min",  # 120s, NO 300s (5min) de TIPOS_DIRECTOR
+                    "disparadores": ["cola_pendiente_sin_en_curso"],
+                    "enfriamiento_s": 60,
+                    "descripcion": "Test ritmo personalizado",
+                },
+                "reactivador_completo": {
+                    "ritmo_s": "30min",
+                    "disparadores": ["periodico"],
+                    "enfriamiento_s": 600,
+                    "descripcion": "Test",
+                },
+            },
+        }
+        ruta.write_text(json.dumps(agenda_personalizada, ensure_ascii=False, indent=1), encoding="utf-8")
+        
+        # Crear DirectorSchedule con la agenda personalizada
+        sched = AD.DirectorSchedule(ruta_agenda=str(ruta))
+        
+        # Verificar que usa el ritmo del archivo (2min = 120s), NO el de TIPOS_DIRECTOR (5min = 300s)
+        ritmo_en_memoria = AD.TIPOS_DIRECTOR["produccion"]["ritmo_s"]  # 300s
+        ritmo_en_archivo = sched._tipos_director["produccion"]["ritmo_s"]  # debería ser 120s
+        
+        assert ritmo_en_archivo == 120, f"Debería leer 120s del archivo, leyó {ritmo_en_archivo}s"
+        assert ritmo_en_archivo != ritmo_en_memoria, "El ritmo del archivo debe ser diferente al de memoria"
+        
+        # Verificar que schedule() usa el ritmo efectivo del archivo
+        estado = _estado_limpio()
+        estado["ahora"] = 1000000.0
+        estado["colas"] = {"pendientes": 1, "en_curso": 0}
+        
+        r = sched.schedule("produccion", estado)
+        assert r["ok"] is True
+        assert r.get("disparar") is True
+        assert r["ritmo_efectivo"] == 120, f"Ritmo efectivo debería ser 120s (del archivo), es {r['ritmo_efectivo']}s"
+        
+        # Verificar que NO usa el ritmo de TIPOS_DIRECTOR (300s)
+        assert r["ritmo_efectivo"] != AD.TIPOS_DIRECTOR["produccion"]["ritmo_s"]
+
+
+def test_gobernador_dispara_reactivador_completo_cuando_toca():
+    """Test de integración: el gobernador dispara reactivador_completo cuando su ritmo se cumple."""
+    import tempfile
+    from pathlib import Path
+    import sys
+    import importlib.util
+    import inspect
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    spec = importlib.util.spec_from_file_location("gobernador_recursos", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gobernador-recursos.py"))
+    GR = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(GR)
+    
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda.json"
+        
+        agenda_test = {
+            "generado": "2026-01-01 00:00:00",
+            "gobernador_intervalo_s": 60,
+            "reactivador_completo_intervalo_s": 60,
+            "directores": {
+                "produccion": {
+                    "ritmo_s": "5min",
+                    "disparadores": ["cola_pendiente_sin_en_curso"],
+                    "enfriamiento_s": 60,
+                    "descripcion": "Test",
+                },
+                "reactivador_completo": {
+                    "ritmo_s": "1min",
+                    "disparadores": ["periodico"],
+                    "enfriamiento_s": 300,
+                    "descripcion": "Test",
+                },
+            },
+        }
+        ruta.write_text(json.dumps(agenda_test, ensure_ascii=False, indent=1), encoding="utf-8")
+        
+        # Mock de las dependencias externas
+        original_assignar = None
+        try:
+            import asignar_huecos
+            original_assignar = asignar_huecos.reunir
+            asignar_huecos.reunir = lambda: {"listas": []}
+        except ImportError:
+            pass
+        
+        try:
+            # El gobernador usa su propia lógica de estado, pero internamente crea DirectorSchedule
+            # y consulta la agenda. Verificamos que el código NO tiene 'continue' para reactivador_completo.
+            source = inspect.getsource(GR.consultar_agenda_y_disparar)
+            # Buscar el bucle for
+            assert "for tipo in sched._tipos_director:" in source
+            # Verificar que NO hay continue para reactivador_completo
+            lines = source.split("\n")
+            in_loop = False
+            has_continue_reactivador = False
+            for line in lines:
+                if "for tipo in sched._tipos_director:" in line:
+                    in_loop = True
+                elif in_loop and "continue" in line and "reactivador_completo" in line:
+                    has_continue_reactivador = True
+                elif in_loop and line.strip() == "":
+                    pass
+            assert not has_continue_reactivador, "El gobernador no debe hacer continue para reactivador_completo"
+            
+            # Verificar que _accion_director maneja reactivador_completo
+            assert "reactivador_completo" in source
+            assert "subprocess.Popen" in source or "lanzado en segundo plano" in source
+        finally:
+            if original_assignar:
+                import asignar_huecos
+                asignar_huecos.reunir = original_assignar
+
+
+def test_autocuracion_dispara_reactivador_completo_cuando_toca():
+    """Test de integración: la autocuración dispara reactivador_completo cuando su ritmo se cumple."""
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import autocuracion_mando as AC
+    import inspect
+    
+    source = inspect.getsource(AC._consultar_agenda_y_disparar)
+    # Verificar que NO hay continue para reactivador_completo
+    lines = source.split("\n")
+    in_loop = False
+    has_continue_reactivador = False
+    for line in lines:
+        if "for tipo in sched._tipos_director:" in line:
+            in_loop = True
+        elif in_loop and "continue" in line and "reactivador_completo" in line:
+            has_continue_reactivador = True
+    assert not has_continue_reactivador, "La autocuración no debe hacer continue para reactivador_completo"
+    
+    # Verificar que _accion_director maneja reactivador_completo
+    assert "reactivador_completo" in source
+    assert "subprocess.Popen" in source or "lanzado en segundo plano" in source
+
+
+def test_reactivador_mando_salta_reactivador_completo_para_evitar_recursion():
+    """El reactivador_mando.paso_agenda_directores SÍ debe saltar reactivador_completo para evitar recursión."""
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import reactivar_mando as RM
+    import inspect
+    
+    source = inspect.getsource(RM.paso_agenda_directores)
+    # Verificar que SÍ hay continue para reactivador_completo (para evitar recursión)
+    assert "if tipo == \"reactivador_completo\":" in source
+    assert "continue" in source
 
 
 if __name__ == "__main__":

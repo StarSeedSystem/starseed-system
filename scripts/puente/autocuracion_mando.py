@@ -1006,13 +1006,25 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
                     detalle, "; revisión lanzada" if lanzado else "; no pude lanzar la revisión")}
             except Exception as e:
                 return {"ok": False, "hecho": "almacenamiento: %s" % e}
+        elif tipo == "reactivador_completo":
+            # El reactivador completo se lanza en segundo plano para no bloquear la autocuración
+            import subprocess
+            import sys
+            try:
+                subprocess.Popen(
+                    [sys.executable, os.path.join(os.path.dirname(__file__), "reactivar_mando.py"), "--origen", "auto"],
+                    cwd=RAIZ,
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL,
+                    start_new_session=True
+                )
+                return {"ok": True, "hecho": "reactivador_completo: lanzado en segundo plano"}
+            except Exception as e:
+                return {"ok": False, "hecho": f"reactivador_completo: error al lanzar: {e}"}
         else:
             return {"ok": True, "hecho": f"{tipo}: revisión genérica"}
 
-    # Consultar cada tipo de director desde la agenda cargada (excepto reactivador_completo)
+    # Consultar cada tipo de director desde la agenda cargada
     for tipo in sched._tipos_director:
-        if tipo == "reactivador_completo":
-            continue
         r = sched.schedule(tipo, estado_agenda)
         if r.get("disparar"):
             try:
