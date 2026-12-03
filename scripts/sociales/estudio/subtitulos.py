@@ -69,7 +69,7 @@ def quemar_subtitulos(video_path: Path, subtitulos_path: Path, salida_path: Path
         salida_path = video_path.parent / f"{video_path.stem}_sub{video_path.suffix}"
     else:
         salida_path = Path(salida_path)
-    subprocess.run(["ffmpeg", "-y", "-i", str(video_path), "-vf", f"subtitles={subtitulos_path}",
+    subprocess.run(["ffmpeg", "-y", "-i", str(video_path), "-vf", f'subtitles="{subtitulos_path}"',
                     "-c:a", "copy", str(salida_path)], check=True, capture_output=True)
     return salida_path
 

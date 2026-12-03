@@ -115,6 +115,25 @@ class TestQuemarSubtitulos(unittest.TestCase):
             self.assertEqual(salida, d / "test_sub.mp4")
             self.assertGreater(salida.stat().st_size, 0)
 
+    def test_quemar_con_ruta_con_espacios(self):
+        import subtitulos
+        import subprocess
+        if shutil.which("ffmpeg") is None:
+            self.skipTest("ffmpeg no está disponible")
+        with tempfile.TemporaryDirectory(prefix="ruta con espacios ") as d:
+            d = Path(d)
+            video = d / "test video.mp4"
+            srt = d / "sub.srt"
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=white:s=32x32:d=0.5",
+                            "-c:v", "mpeg4", str(video)], check=True, capture_output=True)
+            srt.write_text("1\n00:00:00,000 --> 00:00:00,500\nTest\n", encoding="utf-8")
+            filtros = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True).stdout
+            if not any(l.split()[1:2] == ["subtitles"] for l in filtros.splitlines()):
+                self.skipTest("este ffmpeg no trae el filtro «subtitles» (sin libass)")
+            salida = subtitulos.quemar_subtitulos(video, srt)
+            self.assertEqual(salida, d / "test video_sub.mp4")
+            self.assertGreater(salida.stat().st_size, 0)
+
 
 if __name__ == "__main__":
     unittest.main()
