@@ -4,7 +4,7 @@
  * funciones puras, sin disco, sin red — las entradas son literales, no el JSON real.
  */
 import { describe, expect, it } from "vitest";
-import { modelosDeCapas } from "../catalogo";
+import { catalogoRecursos, modelosDeCapas, modeloPorId } from "../catalogo";
 
 type Entrada = Record<string, unknown>;
 
@@ -126,5 +126,88 @@ describe("modelosDeCapas · juicio y razon", () => {
     it("laya tiene medios nativo y servidor; qwen solo servidor", () => {
         expect(laya.medios.sort()).toEqual(["nativo", "servidor"].sort());
         expect(qwen.medios).toEqual(["servidor"]);
+    });
+});
+
+describe("modelosDeCapas · bits desde el propio modelo", () => {
+    const CLEF: Entrada = {
+        id: "colibri-clef",
+        capa: "juicio",
+        modelo: "Clef (Cloudflare): Qwen3.8-27B con cabeza de decisión",
+        familia: "JustVugg/colibri",
+        runtime: "colibri",
+        estado: "por-verificar",
+        medida: "20,4 s por petición en int8",
+    };
+
+    it("int8 declarado solo en la familia o la medida del modelo → 8 bits", () => {
+        expect(capasDe([CLEF])[0]?.bits).toBe(8);
+    });
+});
+
+describe("modelosDeCapas · palabra y profunda sin visión", () => {
+    const OLMoE: Entrada = {
+        id: "colibri-olmoe-7b",
+        capa: "palabra",
+        modelo: "OLMoE 7B (int8 tras convertir)",
+        runtime: "colibri",
+        estado: "por-verificar",
+        medios: ["servidor"],
+    };
+
+    const GLM: Entrada = {
+        id: "colibri-glm-5.2",
+        capa: "profunda",
+        modelo: "GLM-5.2 (744B, modelo de referencia, cabeza MTP)",
+        runtime: "colibri",
+        estado: "por-verificar",
+        medios: ["servidor"],
+    };
+
+    const salida = capasDe([OLMoE, GLM]);
+    const porId = (id: string) => salida.find((m) => m.id === id);
+
+    it("palabra → texto, y el int8 del propio nombre vale 8 bits", () => {
+        expect(porId("colibri-olmoe-7b")?.capacidades).toEqual(["texto"]);
+        expect(porId("colibri-olmoe-7b")?.bits).toBe(8);
+    });
+
+    it("una profunda sin «visión» en el nombre no declara visión", () => {
+        expect(porId("colibri-glm-5.2")?.capacidades.sort()).toEqual(["codigo", "razon", "texto"]);
+        expect(porId("colibri-glm-5.2")?.capacidades).not.toContain("vision");
+    });
+});
+
+describe("catálogo real · las capas de Colibri de capas-astraura.json", () => {
+    const IDS = [
+        "colibri-laya",
+        "colibri-gliner-decide",
+        "colibri-clef",
+        "colibri-olmoe-7b",
+        "colibri-qwen3-coder-30b",
+        "colibri-qwen36-35b",
+        "colibri-deepseek-v4-flash-reap",
+        "colibri-qwen38-flash-next",
+        "colibri-glm-5.2",
+    ];
+
+    const catalogo = catalogoRecursos();
+    const porId = (id: string) => modeloPorId(id, catalogo)!;
+
+    it("las 9 entradas entran al catálogo, una sola vez, con runtime colibri", () => {
+        const colibri = catalogo.filter((m) => IDS.includes(m.id));
+        expect(new Set(colibri.map((m) => m.id)).size).toBe(9);
+        for (const m of colibri) expect(m.runtime).toBe("colibri");
+    });
+
+    it("streaming del disco, bits y servidor salen de los datos reales", () => {
+        expect(porId("colibri-deepseek-v4-flash-reap").almacenamiento.modo).toBe("streaming");
+        expect(porId("colibri-deepseek-v4-flash-reap").almacenamiento.lecturaMinMBs).toBe(500);
+        expect(porId("colibri-olmoe-7b").bits).toBe(8);
+        expect(porId("colibri-qwen3-coder-30b").bits).toBe(4);
+        expect(porId("colibri-qwen38-flash-next").capacidades).toContain("vision");
+        for (const id of IDS) {
+            expect(porId(id).servidor).toEqual({ protocolo: "openai", url: "http://127.0.0.1:4480/v1" });
+        }
     });
 });
