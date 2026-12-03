@@ -23,7 +23,7 @@
  */
 
 import { TEMAS_RED } from "./guia-temas-red";
-import { TEMAS_SISTEMA, type TemaGuia } from "./guia-temas-sistema";
+import { TEMAS_SISTEMA, temaPorClave, type TemaGuia } from "./guia-temas-sistema";
 
 /* ─────────────────────────────── Acentos Trinity ─────────────────────────────── */
 
@@ -284,10 +284,10 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
   },
 
   /* ── El sistema ── */
-  deTema(tema(TEMAS_SISTEMA, "protomolecula"), "sistema", "protomolecula", "horizon", "Abrir la Protomolécula"),
-  deTema(tema(TEMAS_SISTEMA, "malla"), "sistema", "malla", "zenith", "Abrir la red mesh"),
-  deTema(tema(TEMAS_SISTEMA, "capas-conciencia"), "sistema", "capas-conciencia", "aurora", "Ver mis capas de conciencia"),
-  deTema(tema(TEMAS_SISTEMA, "neuronas-cerebro"), "sistema", "neuronas-cerebro", "anchor", "Abrir mi cerebro"),
+  deTema(temaPorClave("protomolecula")!, "sistema", "protomolecula", "horizon", "Abrir la Protomolécula"),
+  deTema(temaPorClave("malla")!, "sistema", "malla", "zenith", "Abrir la red mesh"),
+  deTema(temaPorClave("capas-conciencia")!, "sistema", "capas-conciencia", "aurora", "Ver mis capas de conciencia"),
+  deTema(temaPorClave("neuronas-cerebro")!, "sistema", "neuronas-cerebro", "anchor", "Abrir mi cerebro"),
 
   /* ── La red: los tres pilares ── */
   deTema(tema(TEMAS_RED, "pilar-politica"), "red", "pilar-politica", "logic", "Ir a Política"),

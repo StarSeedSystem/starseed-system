@@ -59,5 +59,3 @@ describe("TEMAS_SISTEMA · temas del sistema", () => {
     expect(temaPorClave("tema-que-no-existe")).toBeUndefined();
   });
 });
-  });
-});
