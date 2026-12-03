@@ -80,6 +80,7 @@ ACCIONES_ORDEN: Dict[str, Dict[str, Any]] = {
     "ceder": {"texto": "El líder cede el mando al siguiente", "args": ()},
     # (OPA1011b) Interna: el líder se la pide al medio con las colas en su disco cuando no es él
     # (la web no la manda; por eso no está en el CHECK de la tabla ni en los botones).
+<<<<<<< HEAD
     "repartir": {"texto": "Prestar tareas listas a un medio ocioso", "args": ("destino", "tope", "modo", "trabajadores")},
     "desconectar": {"texto": "Guardar el trabajo a medias de este aparato y pasarlo a otro contenedor", "args": ()},
     "contenedor": {"texto": "Usar o dejar de usar este aparato como contenedor de agentes", "args": ("activo", "trabajadores")},
@@ -87,6 +88,11 @@ ACCIONES_ORDEN: Dict[str, Dict[str, Any]] = {
     # VIGIA_ESPERA_S; la ejecuta el medio encargado con vigia_modelos.py. No la manda la web
     # (no está en ACCIONES de remoto-nodos.ts): es interna del plan del líder, como «repartir».
     "vigia_modelos": {"texto": "Hacer una pasada del vigía de modelos: buscar, evaluar y encolar novedades", "args": ()},
+=======
+    "repartir": {"texto": "Prestar tareas listas a un medio ocioso", "args": ("destino", "tope")},
+    "desconectar": {"texto": "Guardar el trabajo a medias de este aparato y pasarlo a otro contenedor", "args": ()},
+    "contenedor": {"texto": "Usar o dejar de usar este aparato como contenedor de agentes", "args": ("activo", "trabajadores")},
+>>>>>>> 6ecc72658 (salvavidas · COL1012Ab: trabajo del agente antes de las puertas (tsc / vitest))
 }
 
 #: Tipos de evento en el bus (`relevo_eventos.tipo`, ≤ 40 caracteres).
@@ -318,8 +324,11 @@ def args_validos(accion: str, args: Any) -> Optional[str]:
         if "tope" in args and not (isinstance(args["tope"], int) and not isinstance(args["tope"], bool)
                                    and 1 <= args["tope"] <= 8):
             return "tope fuera de 1–8"
+<<<<<<< HEAD
         if "modo" in args and args["modo"] != "alimentar":
             return "modo no admitido"
+=======
+>>>>>>> 6ecc72658 (salvavidas · COL1012Ab: trabajo del agente antes de las puertas (tsc / vitest))
     if accion == "contenedor":
         # activo is required and must be boolean
         if "activo" not in args:

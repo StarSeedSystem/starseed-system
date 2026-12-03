@@ -4371,6 +4371,9 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 ## 2026-10-13 20:41 · mg-oracle-1013-1344
 
 **Lo que se pidió.** Alex Bordón Garrigós
+## 2026-10-12 11:46 · mg-oracle-1012-0445
+
+**Lo que se pidió.** Desconectar
 
 **Resultado.** 1 de 2 integradas. 1 tarea se quedaron fuera.
 
@@ -8087,3 +8090,4 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `GEN1201W` — otra cosa: intento 1
 - `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+- `COL1012B` — otra cosa: sin decisión en 0 h; rama ola/COL1012B conservada
