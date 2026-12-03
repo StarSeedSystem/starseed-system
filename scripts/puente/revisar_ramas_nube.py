@@ -320,35 +320,38 @@ def _casos_de(rama_ref):
     return salida
 
 
-def archivos_diff_comparten(archivos_diff, archivos_tarea, id_rama, id_tarea):
-    """¿Los archivos del diff de la rama comparten al menos uno con los archivos de la tarea?
-    
-    RESTRICCIÓN DE SEGURIDAD: Una rama cuyo ID es de otra tarea no se rescata nunca para esta.
-    """
+def _id_de_rama(rama):
+    """PURA: el id de tarea que lleva una rama, o su base si es de rescate.
+
+    Reconoce `nube/<run>/ola/<ID>`, `nube/(a1|mg|cr)-<fecha>[-<hora>]-<ID>` y un id suelto
+    (`RTOPT1004Cb` → `OPT1004C`). Si no reconoce la forma, usa el último tramo de la ruta."""
+    r = str(rama or "")
+    m = re.search(r"/ola/([^/]+)$", r) or re.search(
+        r"^nube/(?:a1|mg|cr)-\d{8}(?:-\d{6})?-([A-Za-z0-9][A-Za-z0-9-]*)$", r)
+    id_parte = m.group(1) if m else r.split("/")[-1]
+    if id_parte.startswith("RT") and len(id_parte) > 2:
+        sin_rt = id_parte[2:]
+        if len(sin_rt) > 1 and sin_rt[-1] in "bcdefghijklmnopqrstuvwxyz":
+            return sin_rt[:-1]
+        return sin_rt
+    return id_parte
+
+
+def rescatable(archivos_diff, archivos_tarea, id_rama, id_tarea):
+    """PURA: ¿esta rama se puede rescatar para esta tarea?
+
+    Sí solo si su diff comparte al menos un archivo con los `archivos` de la tarea. Además, una
+    rama cuyo ID (el último tramo de `nube/a1-…-<ID>`, `nube/<run>/ola/<ID>`…) es de OTRA tarea
+    no se rescata nunca para esta: el trabajo no es suyo (RESC1031B, fallo 2)."""
     if not archivos_diff or not archivos_tarea:
         return False
-    if id_rama and id_tarea and _extraer_id_de_rama(id_rama) != id_tarea:
+    if id_rama and id_tarea and _id_de_rama(id_rama) != _id_de_rama(id_tarea):
         return False
     return any(af in archivos_tarea for af in archivos_diff)
 
 
-def _extraer_id_de_rama(rama):
-    """Extrae el ID base de una rama (ej. nube/1/ola/X1 → X1)."""
-    if not rama:
-        return ""
-    partes = rama.split("/")
-    if not partes:
-        return ""
-    id_parte = partes[-1]
-    # Si es un ID de rescate como RTOPT1004Cb, obtener el base (como `obtenerBaseId` de Genesis)
-    if id_parte.startswith("RT"):
-        # Obtener la base: si es RTOPT1004Cb → OPT1004C (sin el "RT" y la letra del sufijo)
-        if len(id_parte) > 2:
-            sin_rt = id_parte[2:]
-            if len(sin_rt) > 1 and sin_rt[-1] in "bcdefghijklmnopqrstuvwxyz":
-                return sin_rt[:-1]
-            return sin_rt
-    return id_parte
+#: Alias anterior (mismo contrato); se conserva para no romper llamadas y pruebas antiguas.
+archivos_diff_comparten = rescatable
 
 
 def _consultar_jev(tid, titulo, por_archivo, base):
@@ -408,7 +411,7 @@ def _revisar(aplicar, borrar):
             elif profundidad_rescate(tid) >= TOPE_RESCATE:
                 base, d = "archivar", {}
                 final, motivo = "archivar", "%s ya es un rescate: no se rescata otra vez (0 de 144 integrados)" % tid
-            elif casos and not archivos_diff_comparten(list(casos.keys()), archivos_tarea, rama, tid):
+            elif casos and not rescatable(list(casos.keys()), archivos_tarea, rama, tid):
                 base, d = "archivar", {}
                 final, motivo = "archivar", "archivar rama %s de la tarea %s: los archivos del diff (%s) no comparten ninguno con los archivos de la tarea (%s)" % (rama, tid, ", ".join(list(casos.keys())), ", ".join(archivos_tarea))
             else:
