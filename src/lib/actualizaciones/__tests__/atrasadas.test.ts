@@ -22,7 +22,7 @@ const ULTIMA_SEIS: VersionesPorCapa = {
  * (nombre, luego id).
  */
 describe("neuronasAtrasadas", () => {
-  it("doesn’t include neurons that are up-to-date with all layers", () => {
+  it("doesn't include neurons that are up-to-date with all layers", () => {
     const neuronas: EstadoNeuronaActualizacion[] = [
       {
         neuronaId: "a1",
@@ -36,7 +36,7 @@ describe("neuronasAtrasadas", () => {
     expect(atrasos).toHaveLength(0);
   });
 
-  it("ignores layers that don’t exist in ultima", () => {
+  it("ignores layers that don't exist in ultima", () => {
     const neuronas: EstadoNeuronaActualizacion[] = [
       {
         neuronaId: "a2",
