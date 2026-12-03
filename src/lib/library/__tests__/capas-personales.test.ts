@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import type { FaseProduccion } from "../capas-personales";
 import {
   CATEGORIAS_PRODUCCION,
   ETAPAS_PRODUCCION,
@@ -6,9 +7,6 @@ import {
   casosPorEstado,
   casosPorCategoria,
   estaSinRed,
-  type EtapaProduccion,
-  type HistorialEntrada,
-  type ProduccionStarSeed,
 } from "../capas-personales";
 
 describe("capas-personales", () => {
@@ -41,13 +39,13 @@ describe("capas-personales", () => {
 
   describe("obtenerProximaEtapa", () => {
     it("debe devolver '01-guion' si no hay etapas completadas", () => {
-      const item: ProduccionStarSeed = {
+      const item = {
         id: "test-1",
         nombre: "Test",
-        categoria: "banco-ideas",
-        etapas: [],
-        estado: "en-trabajo",
-        fase: 0,
+        categoria: "banco-ideas" as const,
+        etapas: [] as (typeof ETAPAS_PRODUCCION)[number][],
+        estado: "en-trabajo" as const,
+        fase: 0 as const,
         hay: true,
         falta: [],
         historial: [],
@@ -56,13 +54,13 @@ describe("capas-personales", () => {
     });
 
     it("debe devolver la siguiente etapa después de '01-guion'", () => {
-      const item: ProduccionStarSeed = {
+      const item = {
         id: "test-2",
         nombre: "Test",
-        categoria: "banco-ideas",
-        etapas: ["01-guion"],
-        estado: "en-trabajo",
-        fase: 1,
+        categoria: "banco-ideas" as const,
+etapas: ["01-guion"] as (typeof ETAPAS_PRODUCCION)[number][],
+      estado: "en-trabajo" as const,
+      fase: 1 as FaseProduccion,
         hay: true,
         falta: [],
         historial: [],
@@ -71,13 +69,13 @@ describe("capas-personales", () => {
     });
 
     it("debe devolver null si ya está en la última etapa", () => {
-      const item: ProduccionStarSeed = {
+      const item = {
         id: "test-3",
         nombre: "Test",
-        categoria: "banco-ideas",
+        categoria: "banco-ideas" as const,
         etapas: ETAPAS_PRODUCCION,
-        estado: "listo",
-        fase: 5,
+        estado: "listo" as const,
+        fase: 5 as const,
         hay: true,
         falta: [],
         historial: [],
@@ -87,14 +85,14 @@ describe("capas-personales", () => {
   });
 
   describe("casosPorEstado", () => {
-    const casos: ProduccionStarSeed[] = [
+    const casos = [
       {
         id: "1",
         nombre: "Caso 1",
-        categoria: "peliculas",
+        categoria: "peliculas" as const,
         etapas: [],
-        estado: "en-trabajo",
-        fase: 1,
+        estado: "en-trabajo" as const,
+        fase: 1 as const,
         hay: true,
         falta: [],
         historial: [],
@@ -102,10 +100,10 @@ describe("capas-personales", () => {
       {
         id: "2",
         nombre: "Caso 2",
-        categoria: "peliculas",
+        categoria: "peliculas" as const,
         etapas: [],
-        estado: "listo",
-        fase: 3,
+        estado: "listo" as const,
+        fase: 3 as const,
         hay: true,
         falta: [],
         historial: [],
@@ -113,10 +111,10 @@ describe("capas-personales", () => {
       {
         id: "3",
         nombre: "Caso 3",
-        categoria: "explicativos",
+        categoria: "explicativos" as const,
         etapas: [],
-        estado: "en-trabajo",
-        fase: 1,
+        estado: "en-trabajo" as const,
+        fase: 1 as const,
         hay: true,
         falta: [],
         historial: [],
@@ -142,14 +140,14 @@ describe("capas-personales", () => {
   });
 
   describe("casosPorCategoria", () => {
-    const casos: ProduccionStarSeed[] = [
+    const casos = [
       {
         id: "1",
         nombre: "Caso 1",
-        categoria: "peliculas",
+        categoria: "peliculas" as const,
         etapas: [],
-        estado: "en-trabajo",
-        fase: 1,
+        estado: "en-trabajo" as const,
+        fase: 1 as const,
         hay: true,
         falta: [],
         historial: [],
@@ -157,10 +155,10 @@ describe("capas-personales", () => {
       {
         id: "2",
         nombre: "Caso 2",
-        categoria: "peliculas",
+        categoria: "peliculas" as const,
         etapas: [],
-        estado: "listo",
-        fase: 3,
+        estado: "listo" as const,
+        fase: 3 as const,
         hay: true,
         falta: [],
         historial: [],
@@ -168,10 +166,10 @@ describe("capas-personales", () => {
       {
         id: "3",
         nombre: "Caso 3",
-        categoria: "explicativos",
+        categoria: "explicativos" as const,
         etapas: [],
-        estado: "en-trabajo",
-        fase: 1,
+        estado: "en-trabajo" as const,
+        fase: 1 as const,
         hay: true,
         falta: [],
         historial: [],
@@ -193,13 +191,13 @@ describe("capas-personales", () => {
 
   describe("estaSinRed", () => {
     it("debe devolver true si hay es false", () => {
-      const item: ProduccionStarSeed = {
+      const item = {
         id: "test",
         nombre: "Test",
-        categoria: "banco-ideas",
+        categoria: "banco-ideas" as const,
         etapas: [],
-        estado: "en-espera",
-        fase: 0,
+        estado: "en-espera" as const,
+        fase: 0 as const,
         hay: false,
         falta: [],
         historial: [],
@@ -208,13 +206,13 @@ describe("capas-personales", () => {
     });
 
     it("debe devolver false si hay es true", () => {
-      const item: ProduccionStarSeed = {
+      const item = {
         id: "test",
         nombre: "Test",
-        categoria: "banco-ideas",
+        categoria: "banco-ideas" as const,
         etapas: [],
-        estado: "listo",
-        fase: 0,
+        estado: "listo" as const,
+        fase: 0 as const,
         hay: true,
         falta: [],
         historial: [],
