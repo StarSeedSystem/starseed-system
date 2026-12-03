@@ -241,7 +241,63 @@ class AltaCapacidadCLI(unittest.TestCase):
         self.assertTrue(d["cupo"]["ok"])
         self.assertEqual(d["elegidas"], ["T1"])
 
+    def _preparar_nube(self, limites=None):
+        """Escenario de la rama nube: tareas ALTA, DEP, BLOQ, TRES, FALLO, FACIL, HECHA."""
+        cola_nube = [
+            {"id": "ALTA", "titulo": "Animación fina", "capacidad": "alta", "importancia": "capacidad"},
+            {"id": "DEP", "titulo": "Dependencia resuelta", "capacidad": "alta"},
+            {"id": "BLOQ", "titulo": "Bloqueada revisor", "alta_capacidad": True},
+            {"id": "TRES", "titulo": "Tarea tres", "capacidad": "alta", "importancia": "capacidad"},
+            {"id": "FALLO", "titulo": "Falló antes", "capacidad": "alta"},
+            {"id": "FACIL", "titulo": "Fácil", "capacidad": "normal"},
+            {"id": "HECHA", "titulo": "Ya integrada", "capacidad": "alta"},
+        ]
+        progreso_nube = {
+            "ALTA": {"estado": "pendiente"},
+            "DEP": {"estado": "pendiente"},
+            "BLOQ": {"estado": "bloqueante", "alta_capacidad": True},
+            "TRES": {"estado": "pendiente"},
+            "FALLO": {"estado": "fallo_tests", "intentos_auto": 2},
+            "HECHA": {"estado": "commit"},
+        }
+        return self._entorno(cola_nube, progreso_nube, limites or _limites_frescos())
+
+    def test_json_con_cupo_lista_candidatas_y_elegidas(self):
+        cola, progreso, limites = self._preparar_nube()
+        r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                         "--limites", limites, "--json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        d = json.loads(r.stdout)
+        self.assertTrue(d["cupo"]["ok"])
+        self.assertIn("semana", d["cupo"]["motivo"])
+        self.assertEqual([c["id"] for c in d["candidatas"]], ["ALTA", "DEP", "BLOQ", "TRES", "FALLO"])
+        self.assertEqual(d["elegidas"], ["ALTA", "TRES"])
+        alta = d["candidatas"][0]
+        self.assertEqual((alta["titulo"], alta["estado"], alta["intentos"]), ("Animación fina", "pendiente", 0))
+
+    def test_solo_lee_y_la_salida_humana_dice_el_cupo(self):
+        cola, progreso, limites = self._preparar_nube()
+        antes = open(progreso, "rb").read()
+        r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                         "--limites", limites)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Cupo de Claude: sí", r.stdout)
+        self.assertIn("ALTA · Animación fina · pendiente · 0 intento(s)", r.stdout)
+        self.assertIn("Elegidas ahora (0 en marcha): ALTA, TRES", r.stdout)
+        self.assertEqual(open(progreso, "rb").read(), antes)
+
+    def test_rutas_por_entorno_como_los_demas_scripts(self):
+        cola, progreso, limites = self._preparar_nube()
+        env = dict(os.environ, STARSEED_ROOT=os.path.dirname(os.path.dirname(os.path.dirname(cola))),
+                   STARSEED_LIMITES_CLAUDE=limites)
+        r = subprocess.run([sys.executable, CLI, "--json"], capture_output=True, text=True,
+                           timeout=30, env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["elegidas"], ["ALTA", "TRES"])
+
     # NOTA: test_en_marcha_reduce_las_elegidas_y_llena_el_tope
+    # El comportamiento "2 Opus en marcha" (cupo.ok=false cuando en_marcha >= max_agentes)
+    # NO existe en main (cupo_claude no mira en_marcha). La rama lo esperaba pero no se integró.
     # El comportamiento "2 Opus en marcha" (cupo.ok=false cuando en_marcha >= max_agentes)
     # NO existe en main (cupo_claude no mira en_marcha). La rama lo esperaba pero no se integró.
     # Si se añade esa lógica en alta_capacidad_logica.py, este test sería:
