@@ -50,6 +50,33 @@ class TestCupoClaude(unittest.TestCase):
         vieja = {"t":(ahora-timedelta(hours=10)).isoformat(),"semana_pct":10,"sesion_pct":10}
         ok, msg = cupo_claude([vieja], ahora, frescura_h=6)
         self.assertFalse(ok); self.assertIn("lectura vieja", msg)
+    def test_dos_opus_en_marcha_sin_cupo(self):
+        # §0: «como mucho 2 agentes Opus a la vez»; con el tope lleno no hay cupo.
+        ahora = datetime.now(timezone.utc)
+        ok, msg = cupo_claude(
+            [{"t":ahora.isoformat(),"semana_pct":10,"sesion_pct":10}], ahora, en_marcha=2)
+        self.assertFalse(ok); self.assertIn("2 Opus en marcha", msg)
+    def test_un_opus_en_marcha_cupo_con_hueco(self):
+        ahora = datetime.now(timezone.utc)
+        ok, msg = cupo_claude(
+            [{"t":ahora.isoformat(),"semana_pct":10,"sesion_pct":10}], ahora, en_marcha=1)
+        self.assertTrue(ok); self.assertIn("caben 1", msg)
+    def test_en_marcha_negativo_no_resta_huecos(self):
+        ahora = datetime.now(timezone.utc)
+        ok, msg = cupo_claude(
+            [{"t":ahora.isoformat(),"semana_pct":10,"sesion_pct":10}], ahora, en_marcha=-3)
+        self.assertTrue(ok); self.assertIn("caben 2", msg)
+    def test_lectura_vieja_manda_sobre_en_marcha(self):
+        # Sin lectura fresca no se sabe el cupo, haya hueco o no: el motivo es la lectura.
+        ahora = datetime.now(timezone.utc)
+        ok, msg = cupo_claude([], ahora, en_marcha=5)
+        self.assertFalse(ok); self.assertIn("lectura vieja", msg)
+    def test_tope_de_opus_personalizado(self):
+        ahora = datetime.now(timezone.utc)
+        ok, msg = cupo_claude(
+            [{"t":ahora.isoformat(),"semana_pct":10,"sesion_pct":10}],
+            ahora, en_marcha=3, max_agentes=3)
+        self.assertFalse(ok); self.assertIn("3 Opus en marcha (tope 3)", msg)
 
 
 class TestElegir(unittest.TestCase):

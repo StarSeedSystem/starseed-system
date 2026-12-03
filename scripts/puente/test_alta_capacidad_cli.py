@@ -94,20 +94,27 @@ class AltaCapacidadCLI(unittest.TestCase):
         self.assertEqual(filas["T5"]["estado"], "fallo_tests")
         self.assertEqual(datos["elegidas"], ["T1"])
     def test_texto_y_en_marcha(self):
+        # Con 2 Opus en marcha el tope está lleno: la línea de cupo lo dice, no hay elegidas.
         cola, progreso, limites = self._preparar()
         r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
                          "--limites", limites, "--en-marcha", "2")
         self.assertEqual(r.returncode, 0, r.stderr)
         primera = r.stdout.splitlines()[0]
-        self.assertTrue(primera.startswith("Cupo de Claude: sí ·"), primera)
+        self.assertTrue(primera.startswith("Cupo de Claude: no · ya hay 2 Opus en marcha"), primera)
         self.assertIn("T1 · Pieza grande · pendiente · 0 intento(s)", r.stdout)
         self.assertIn("Elegidas ahora (2 en marcha): ninguna", r.stdout)
+        # Con 1 en marcha queda hueco y el cupo sigue abierto.
+        r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                         "--limites", limites, "--en-marcha", "1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(r.stdout.splitlines()[0].startswith("Cupo de Claude: sí ·"), r.stdout)
 
     def test_texto_por_defecto_en_marcha_cero(self):
         cola, progreso, limites = self._preparar()
         r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
                          "--limites", limites)
         self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Cupo de Claude: sí · semana 30 % · sesión 40 % · caben 2", r.stdout)
         self.assertIn("Elegidas ahora (0 en marcha): T1", r.stdout)
 
     def test_orden_y_relevo_con_hueco(self):
@@ -123,7 +130,16 @@ class AltaCapacidadCLI(unittest.TestCase):
                          "--limites", limites, "--json", "--en-marcha", "1")
         self.assertEqual(r.returncode, 0, r.stderr)
         datos = json.loads(r.stdout)
+        self.assertEqual(datos["cupo"]["ok"], True)
         self.assertEqual(datos["elegidas"], ["B"])
+        # Con 2 en marcha el cupo se cierra y no hay elegidas.
+        r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                         "--limites", limites, "--json", "--en-marcha", "2")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        datos = json.loads(r.stdout)
+        self.assertFalse(datos["cupo"]["ok"])
+        self.assertIn("ya hay 2 Opus en marcha", datos["cupo"]["motivo"])
+        self.assertEqual(datos["elegidas"], [])
 
     def test_sin_lectura_de_limites_cupo_no(self):
         cola, progreso, limites = self._preparar(limites={"lecturas": []})
@@ -241,20 +257,18 @@ class AltaCapacidadCLI(unittest.TestCase):
         self.assertTrue(d["cupo"]["ok"])
         self.assertEqual(d["elegidas"], ["T1"])
 
-    # NOTA: test_en_marcha_reduce_las_elegidas_y_llena_el_tope
-    # El comportamiento "2 Opus en marcha" (cupo.ok=false cuando en_marcha >= max_agentes)
-    # NO existe en main (cupo_claude no mira en_marcha). La rama lo esperaba pero no se integró.
-    # Si se añade esa lógica en alta_capacidad_logica.py, este test sería:
-    # def test_en_marcha_reduce_las_elegidas_y_llena_el_tope(self):
-    #     cola, progreso, limites = self._preparar()
-    #     d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
-    #                          "--limites", limites, "--json", "--en-marcha", "1").stdout)
-    #     self.assertEqual(d["elegidas"], ["T1"])
-    #     d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
-    #                          "--limites", limites, "--json", "--en-marcha", "2").stdout)
-    #     self.assertFalse(d["cupo"]["ok"])
-    #     self.assertIn("2 Opus en marcha", d["cupo"]["motivo"])
-    #     self.assertEqual(d["elegidas"], [])
+    def test_en_marcha_reduce_las_elegidas_y_llena_el_tope(self):
+        # Receta de la nota que había aquí (rama de la nube ALT1021Cb, integrada en ALT1021Cc):
+        # 1 en marcha deja un hueco; con 2 el cupo se cierra y no se elige nada.
+        cola, progreso, limites = self._preparar()
+        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                                    "--limites", limites, "--json", "--en-marcha", "1").stdout)
+        self.assertEqual(d["elegidas"], ["T1"])
+        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                                    "--limites", limites, "--json", "--en-marcha", "2").stdout)
+        self.assertFalse(d["cupo"]["ok"])
+        self.assertIn("2 Opus en marcha", d["cupo"]["motivo"])
+        self.assertEqual(d["elegidas"], [])
 
 
 if __name__ == "__main__":
