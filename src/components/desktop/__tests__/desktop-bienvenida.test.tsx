@@ -25,7 +25,7 @@ function props(extra: Partial<React.ComponentProps<typeof EmptyDesktopState>> = 
 describe("botones de la bienvenida", () => {
     it("cubre cada tipo que admite el escritorio (DesktopIconKind + notas)", () => {
         // Si alguien añade un tipo nuevo de icono, esta lista obliga a pensar su botón.
-        const tipos: Record<DesktopIconKind, string> = { app: "apps", widget: "widgets", file: "files", link: "web", folder: "folder" };
+        const tipos: Record<DesktopIconKind, string> = { app: "apps", widget: "widgets", file: "files", link: "web", folder: "folder", remote: "remote", "quick-settings": "quick-settings", "smart-suggestions": "smart-suggestions" };
         const ids = TIPOS_ELEMENTO.map((t) => t.id);
         for (const tab of Object.values(tipos)) expect(ids).toContain(tab);
         expect(ids).toContain("nota");
@@ -35,7 +35,7 @@ describe("botones de la bienvenida", () => {
         const p = props();
         render(<EmptyDesktopState {...p} />);
         for (const t of TIPOS_ELEMENTO) fireEvent.click(screen.getByTestId(`anadir-${t.id}`));
-        expect((p.onAdd as ReturnType<typeof vi.fn>).mock.calls.map((c: unknown[]) => c[0])).toEqual(["apps", "widgets", "files", "web", "folder"]);
+        expect((p.onAdd as ReturnType<typeof vi.fn>).mock.calls.map((c: unknown[]) => c[0])).toEqual(["apps", "widgets", "files", "web", "folder", "remote", "quick-settings", "smart-suggestions"]);
         expect(p.onNewNote).toHaveBeenCalledTimes(1);
     });
 

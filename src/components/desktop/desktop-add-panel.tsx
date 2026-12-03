@@ -219,10 +219,10 @@ export function DesktopAddPanel({
                                 <RemoteTab
                                     added={added}
                                     onAdd={doAdd}
-                                    onOpenWindow={(neuronaId, nombre) => {
-                                        openWindow(desktop.id, { type: "remote", ref: neuronaId, name: nombre }, { w: 520, h: 680 });
-                                        onClose();
-                                    }}
+                            onOpenWindow={(neuronaId, nombre) => {
+                                openWindow(desktop.id, { type: "remote", ref: neuronaId, name: nombre } as unknown as import("./desktop-store").DesktopWindowContentRef, { w: 520, h: 680 });
+                                onClose();
+                            }}
                                 />
                             )}
                             {tab === "quick-settings" && (

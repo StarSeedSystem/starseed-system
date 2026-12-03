@@ -18,7 +18,7 @@
 
 import React from "react";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
-import { LayoutGrid, MonitorPlay, FolderOpen, Globe, FolderPlus, StickyNote, Sparkles, type LucideIcon } from "lucide-react";
+import { LayoutGrid, MonitorPlay, FolderOpen, Globe, FolderPlus, StickyNote, Sparkles, Monitor, SlidersHorizontal, type LucideIcon } from "lucide-react";
 import type { Desktop } from "./desktop-store";
 import type { AddPanelTab } from "./desktop-add-panel";
 import { SimboloStarSeed3D } from "@/components/brand/simbolo-starseed-3d";
@@ -37,6 +37,9 @@ export const TIPOS_ELEMENTO: ReadonlyArray<{ id: TipoElementoEscritorio; etiquet
     { id: "files", etiqueta: "Archivos", titulo: "Añadir archivos de la Librería o de tu aparato", icono: FolderOpen, acento: "#FFBF00" },
     { id: "web", etiqueta: "Enlace", titulo: "Añadir un enlace web", icono: Globe, acento: "#06B6D4" },
     { id: "folder", etiqueta: "Folder", titulo: "Crear un folder", icono: FolderPlus, acento: "#10B981" },
+    { id: "remote", etiqueta: "Control remoto", titulo: "Añadir control remoto", icono: Monitor, acento: "#007FFF" },
+    { id: "quick-settings", etiqueta: "Ajustes rápidos", titulo: "Añadir ajustes rápidos", icono: SlidersHorizontal, acento: "#FFBF00" },
+    { id: "smart-suggestions", etiqueta: "Opciones inteligentes", titulo: "Añadir opciones inteligentes", icono: Sparkles, acento: "#7C3AED" },
     { id: "nota", etiqueta: "Nota", titulo: "Crear una nota", icono: StickyNote, acento: "#FBBF24" },
 ];
 
