@@ -61,6 +61,7 @@ import {
   elegirDeliberador,
   elegirReflejo,
   resumenRed,
+  vozMedida,
   type CapacidadesNodo,
 } from "@/lib/network/capacidades-nodo";
 import { medirFichaPropia, sincronizarPublicacionFicha } from "@/lib/network/ficha-propia";
