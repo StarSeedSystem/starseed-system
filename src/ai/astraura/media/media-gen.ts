@@ -49,6 +49,7 @@
 import { connectionsForService } from "@/lib/services/oss-connections";
 import {
   FORMATOS_PUBLICACION,
+<<<<<<< HEAD
   MUESTREADORES_COMFYUI,
   PLANIFICADORES_COMFYUI,
   NODOS_NUCLEO,
@@ -67,6 +68,14 @@ import {
 import type { GaleriaImagenes, OpcionGaleria } from "./proveedor-neuronas";
 import type { CapaImg } from "@/lib/imagenes/plan";
 import type { UsoLicencia } from "@/lib/avatares/adn/adn";
+=======
+  textoAImagen,
+  type EscalaImagen,
+  type FormatoPublicacion,
+  type PeticionFlujo,
+} from "@/lib/imagenes/flujos-comfyui";
+import type { GaleriaImagenes } from "./proveedor-neuronas";
+>>>>>>> 16ae7de0e (salvavidas · IMG1020Ab: trabajo del agente antes de las puertas (tsc / vitest))
 
 // ────────────────────────────────────────────────────────────────────────────
 // Tipos base del catálogo de proveedores
@@ -893,6 +902,7 @@ export function formatoComfyuiMasCercano(ancho?: number, alto?: number): Formato
   );
 }
 
+<<<<<<< HEAD
 /** Obtiene la lista de checkpoints disponibles en el servidor ComfyUI (GET /object_info/CheckpointLoaderSimple). */
 export async function checkpointsDisponibles(endpoint: string): Promise<string[]> {
   if (!isClient() || typeof fetch === "undefined") return [];
@@ -1001,6 +1011,8 @@ async function comfyuiEjecutarGrafos(
   return urls;
 }
 
+=======
+>>>>>>> 16ae7de0e (salvavidas · IMG1020Ab: trabajo del agente antes de las puertas (tsc / vitest))
 /** Traduce la petición de imagen del OS a una plantilla pura del flujo (los lados son del formato; pasos/CFG/muestreo: valores sanos por defecto, acotados como pide la plantilla). */
 export function peticionFlujoComfyui(opts: GenerateImageOptions): PeticionFlujo {
   const checkpoint = (opts.model || "").trim() || COMFYUI_CHECKPOINT_DEFECTO;
@@ -1009,8 +1021,11 @@ export function peticionFlujoComfyui(opts: GenerateImageOptions): PeticionFlujo 
     typeof opts.seed === "number" && Number.isFinite(opts.seed)
       ? Math.max(0, Math.floor(opts.seed))
       : Math.floor(Math.random() * 2 ** 31);
+<<<<<<< HEAD
   const texto: string = opts.muestreador || "";
   const tiempo: string = opts.planificador || "";
+=======
+>>>>>>> 16ae7de0e (salvavidas · IMG1020Ab: trabajo del agente antes de las puertas (tsc / vitest))
   return {
     checkpoint,
     positivo: opts.prompt,
@@ -1020,6 +1035,7 @@ export function peticionFlujoComfyui(opts: GenerateImageOptions): PeticionFlujo 
     semilla,
     pasos: 20,
     cfg: 7,
+<<<<<<< HEAD
     muestreador: (MUESTREADORES_COMFYUI as readonly string[]).includes(texto)
       ? (opts.muestreador as MuestreadorComfyUI)
       : "euler",
@@ -1050,6 +1066,14 @@ export function grafoComfyuiDe(opts: GenerateImageOptions): GrafoComfyUI {
 }
 
 export async function comfyuiImage(opts: GenerateImageOptions): Promise<MediaGenResult> {
+=======
+    muestreador: "euler",
+    planificador: "normal",
+  };
+}
+
+async function comfyuiImage(opts: GenerateImageOptions): Promise<MediaGenResult> {
+>>>>>>> 16ae7de0e (salvavidas · IMG1020Ab: trabajo del agente antes de las puertas (tsc / vitest))
   const endpoint = resolveEndpoint("comfyui", getMediaPrefs());
   if (!endpoint) {
     const p = peticionFlujoComfyui(opts);
@@ -1058,6 +1082,7 @@ export async function comfyuiImage(opts: GenerateImageOptions): Promise<MediaGen
     return {
       ok: false,
       provider: "comfyui",
+<<<<<<< HEAD
       error: `No hay un endpoint de ComfyUI configurado (aquí o en /servicios). El flujo habría sido ${p.formato} a ${lados.ancho}×${lados.alto} (≈${mp} MP).`,
     };
   }
@@ -1126,6 +1151,14 @@ export async function comfyuiImage(opts: GenerateImageOptions): Promise<MediaGen
     descartes: [],
   };
   return { ok: true, url: urls[0], provider: "comfyui", galeria };
+=======
+      error: "No hay un endpoint de ComfyUI configurado (aquí o en /servicios).",
+    };
+  }
+  // Un ComfyUI real no admite {prompt: "texto"}: pide el GRAFO en formato API, que se construye aquí con las plantillas puras de flujos-comfyui. Seguir /history y bajar por /view lo completa el cliente de flujos (IMG1020B).
+  const grafo = textoAImagen(peticionFlujoComfyui(opts));
+  return postForMedia(joinUrl(endpoint, "/prompt"), "comfyui", "image", { prompt: grafo }, LOCAL_TIMEOUT_MS, true);
+>>>>>>> 16ae7de0e (salvavidas · IMG1020Ab: trabajo del agente antes de las puertas (tsc / vitest))
 }
 
 async function customEndpointImage(opts: GenerateImageOptions): Promise<MediaGenResult> {
