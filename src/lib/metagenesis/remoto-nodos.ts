@@ -19,7 +19,10 @@
  */
 
 import type { ContenedorNodo } from "@/lib/metagenesis/colmena";
+<<<<<<< HEAD
 import { neuronaTallerDeLatido, type NeuronaTaller } from "@/lib/avatares/adaptadores/reparto-taller";
+=======
+>>>>>>> 2a291b2aa (salvavidas · COL1012B: trabajo del agente antes de las puertas (tsc / vitest))
 
 /** Sin latir este tiempo, un nodo no cuenta como vivo (igual que `TTL_LIDER_S` del nodo). */
 export const TTL_NODO_MS = 900_000;
@@ -75,13 +78,21 @@ export const ACCIONES: Record<AccionOrden, FichaAccion> = {
     // Colmena (COL1012): van a un ID de nodo concreto, nunca a «lider»/«todos» (igual que el nodo Python).
     desconectar: {
         etiqueta: "Desconectar",
+<<<<<<< HEAD
         explica: "Deja de ofrecer este aparato como contenedor y avisa de que se desconecta. El traspaso del trabajo a otro contenedor aún no está activo.",
+=======
+        explica: "Guarda el trabajo a medias de este aparato y lo pasa a otro contenedor antes de que se quede sin internet.",
+>>>>>>> 2a291b2aa (salvavidas · COL1012B: trabajo del agente antes de las puertas (tsc / vitest))
         confirmar: true,
         args: [],
     },
     contenedor: {
         etiqueta: "Usar como contenedor",
+<<<<<<< HEAD
         explica: "Apunta si este aparato se ofrece como contenedor de agentes (con cuántos). El nodo lo guarda y lo publica en su latido.",
+=======
+        explica: "Este aparato coge tareas de la cola como la Mac, con los agentes que pueda.",
+>>>>>>> 2a291b2aa (salvavidas · COL1012B: trabajo del agente antes de las puertas (tsc / vitest))
         args: ["activo", "trabajadores"],
     },
 };
@@ -230,6 +241,7 @@ export interface NodoVista {
     enCurso: TareaEnCurso[];
     /** Estado de contenedor del latido (`trabajadores` pasa a llamarse `agentes`, como en colmena.ts); null si no lo apuntó. */
     contenedor: ContenedorNodo | null;
+<<<<<<< HEAD
     /** RAM total, núcleos y carga del aparato (Cerebros › Procesos los lee con `hardwareDesdeNodo`). Opcionales: un latido viejo no los trae. */
     ram_total_mb?: number | null;
     nucleos?: number | null;
@@ -240,10 +252,13 @@ export interface NodoVista {
     relevo?: boolean;
     /** El latido trae `en_curso` como lista (aunque vacía): false = este nodo aún no informa de su trabajo (latido viejo o su medida falló). */
     informaTrabajo?: boolean;
+=======
+>>>>>>> 2a291b2aa (salvavidas · COL1012B: trabajo del agente antes de las puertas (tsc / vitest))
 }
 
 const boolDe = (x: unknown): boolean => x === true;
 
+<<<<<<< HEAD
 /**
  * PURA. Un campo de la colmena del latido: el nodo Python los publica dentro de `salud` (donde mide todo lo
  * demás) y el contrato los describe en el latido; se lee primero la raíz y, si falta, `salud`.
@@ -258,6 +273,11 @@ function campoDe(d: Record<string, unknown>, clave: string): unknown {
 function enCursoDe(d: Record<string, unknown>): TareaEnCurso[] {
     const bruto = campoDe(d, "en_curso");
     const lista = Array.isArray(bruto) ? (bruto as Array<Record<string, unknown>>) : [];
+=======
+/** PURA. Un `en_curso` del latido a lo que se pinta, sin fiarse de lo que venga. */
+function enCursoDe(d: Record<string, unknown>): TareaEnCurso[] {
+    const lista = Array.isArray(d.en_curso) ? (d.en_curso as Array<Record<string, unknown>>) : [];
+>>>>>>> 2a291b2aa (salvavidas · COL1012B: trabajo del agente antes de las puertas (tsc / vitest))
     return lista
         .map((t) => {
             const p = (t?.punto ?? null) as Record<string, unknown> | null;
@@ -275,7 +295,11 @@ function enCursoDe(d: Record<string, unknown>): TareaEnCurso[] {
 
 /** PURA. El `contenedor` del latido (§3: {activo, trabajadores, apto, motivo}), o null si falta. */
 function contenedorDe(d: Record<string, unknown>): ContenedorNodo | null {
+<<<<<<< HEAD
     const c = campoDe(d, "contenedor") as Record<string, unknown> | null;
+=======
+    const c = d.contenedor as Record<string, unknown> | null;
+>>>>>>> 2a291b2aa (salvavidas · COL1012B: trabajo del agente antes de las puertas (tsc / vitest))
     if (!c || typeof c !== "object") return null;
     // El latido dice `trabajadores`; la pantalla y colmena.ts lo llaman `agentes`. Se aceptan ambos.
     return { activo: boolDe(c.activo), agentes: num(c.trabajadores) ?? num(c.agentes) ?? 0, apto: boolDe(c.apto), motivo: txt(c.motivo, 160) };
@@ -356,12 +380,15 @@ function nodoDeLatido(d: Record<string, unknown>, ts: number, ahora: number, lid
         trabajo: Object.fromEntries(Object.entries(trabajo).map(([k, v]) => [k, num(v)])),
         enCurso: enCursoDe(d),
         contenedor: contenedorDe(d),
+<<<<<<< HEAD
         ram_total_mb: num(salud.ram_total_mb),
         nucleos: num(salud.nucleos),
         carga: num(salud.carga),
         desconectando: boolDe(campoDe(d, "desconectando")),
         relevo: boolDe(campoDe(d, "relevo")),
         informaTrabajo: Array.isArray(campoDe(d, "en_curso")),
+=======
+>>>>>>> 2a291b2aa (salvavidas · COL1012B: trabajo del agente antes de las puertas (tsc / vitest))
     };
 }
 

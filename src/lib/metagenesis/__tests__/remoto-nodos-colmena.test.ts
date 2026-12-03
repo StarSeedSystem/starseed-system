@@ -4,8 +4,11 @@
  * Contrato: architecture/colmena-relevo-contenedores.md §3.
  */
 import { describe, it, expect } from "vitest";
+<<<<<<< HEAD
 import { hardwareDesdeNodo } from "@/lib/cerebros/procesos";
 import { botonesDeNodo, lineaDeNodo } from "@/lib/metagenesis/colmena-tarjeta";
+=======
+>>>>>>> 2a291b2aa (salvavidas · COL1012B: trabajo del agente antes de las puertas (tsc / vitest))
 import {
     ACCIONES,
     ACCIONES_DEL_LIDER,
@@ -32,9 +35,13 @@ describe("acciones colmena: desconectar y contenedor", () => {
         expect(ACCIONES_DEL_LIDER).toHaveProperty("continuar");
         expect(Object.keys(ACCIONES_DEL_LIDER).length).toBe(Object.keys(ACCIONES).length - 2);
     });
+<<<<<<< HEAD
 });
 
 describe("validarArgs: órdenes de la colmena", () => {
+=======
+
+>>>>>>> 2a291b2aa (salvavidas · COL1012B: trabajo del agente antes de las puertas (tsc / vitest))
     it("desconectar no quiere argumentos", () => {
         expect(validarArgs("desconectar", {})).toBeNull();
         expect(validarArgs("desconectar", { motivo: "x" })).toContain("argumento no admitido");
@@ -53,6 +60,7 @@ describe("validarArgs: órdenes de la colmena", () => {
         expect(validarArgs("contenedor", { activo: true, trabajadores: 2 })).toBeNull();
     });
 
+<<<<<<< HEAD
     it("contenedor con activo false rechaza trabajadores (fuera de rango cae primero en 1–4)", () => {
         expect(validarArgs("contenedor", { activo: false })).toBeNull();
         expect(validarArgs("contenedor", { activo: false, trabajadores: 1 })).toBe("trabajadores solo se permite si activo es True");
@@ -62,6 +70,11 @@ describe("validarArgs: órdenes de la colmena", () => {
         // de activo:false, así que 0 cae en «fuera de 1–4» y 1 cae en «solo se permite».
         expect(validarArgs("contenedor", { activo: false, trabajadores: 1 })).toContain("trabajadores solo se permite");
         expect(validarArgs("contenedor", { activo: false, trabajadores: 0 })).toBe("trabajadores fuera de 1–4");
+=======
+    it("contenedor con activo false rechaza trabajadores", () => {
+        expect(validarArgs("contenedor", { activo: false })).toBeNull();
+        expect(validarArgs("contenedor", { activo: false, trabajadores: 2 })).toContain("trabajadores solo se permite");
+>>>>>>> 2a291b2aa (salvavidas · COL1012B: trabajo del agente antes de las puertas (tsc / vitest))
     });
 });
 
@@ -128,6 +141,7 @@ describe("latido: en_curso y contenedor (§3)", () => {
         expect(e.nodos[0].enCurso.every((t) => t.id.length > 0)).toBe(true);
     });
 });
+<<<<<<< HEAD
 
 describe("latido tal como lo publica el nodo Python: la colmena va DENTRO de `salud`", () => {
     const latido = (datos: Record<string, unknown>): FilaBus => ({ id: 1, t: new Date(AHORA - 60_000).toISOString(), tipo: "mg_latido", datos });
@@ -188,3 +202,5 @@ describe("latido tal como lo publica el nodo Python: la colmena va DENTRO de `sa
         expect(h).toMatchObject({ id: "nodo-a1", ramTotalMb: 8192, ramUsadaMb: 8192 - 4000, nucleos: 8, carga: 1.5 });
     });
 });
+=======
+>>>>>>> 2a291b2aa (salvavidas · COL1012B: trabajo del agente antes de las puertas (tsc / vitest))
