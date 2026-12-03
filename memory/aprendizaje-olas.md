@@ -4503,6 +4503,10 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 
 **Lo que se pidió.** Laya · privacidad que solo sube (nunca baja)
 
+## 2026-10-16 00:14 · mg-oracle-1015-1627
+
+**Lo que se pidió.** Guardia sin node:* también para /metagenesis
+
 **Resultado.** 1 de 4 integradas. 3 tareas se quedaron fuera.
 
 **Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
@@ -8087,3 +8091,10 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `GEN1201W` — otra cosa: intento 1
 - `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+- 3 tareas se fueron por lo mismo — otra cosa (RTS1010-MGR2b, RTCOL1012Be, RTS1010-MGR3d). Es 75 % de la ola.
+- sin modelo anotado no integró ninguna de sus 3 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `RTS1010-MGR2b` — otra cosa: ningún proveedor respondió (todos caídos)
+- `RTCOL1012Be` — otra cosa: ningún proveedor respondió (todos caídos)
+- `RTS1010-MGR3d` — otra cosa: ningún proveedor respondió (todos caídos)
