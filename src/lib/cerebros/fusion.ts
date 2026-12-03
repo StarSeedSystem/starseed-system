@@ -1,4 +1,4 @@
-import type { Brain, BrainIncludes, BrainServer, BrainPermission } from '@/lib/brains/brains';
+import type { Brain, BrainIncludes, BrainServer } from '@/lib/brains/brains';
 
 export interface ArchivoMemoria {
   id?: string;
@@ -25,30 +25,6 @@ export function normalizar(texto: string): string {
   let sinFrontmatter = quitarFrontmatter(texto);
   sinFrontmatter = sinFrontmatter.replace(/\s+/g, ' ');
   return sinFrontmatter.trim();
-}
-
-export function seccionesDe(texto: string): string[] {
-  const lines = texto.split('\n');
-  const sections: string[] = [];
-  let current = '';
-  for (const line of lines) {
-    if (line.startsWith('## ')) {
-      if (current) {
-        sections.push(current);
-      }
-      current = line;
-    } else {
-      current += (current ? '\n' : '') + line;
-    }
-  }
-  if (current) {
-    sections.push(current);
-  }
-  return sections;
-}
-
-export function utf8ByteLength(str: string): number {
-  return new TextEncoder().encode(str).length;
 }
 
 export interface PlanFusion {
@@ -118,7 +94,7 @@ export function planFusion(e: {
           firstOrigenIndex = i;
           const origenContent = quitarFrontmatter(origenFile.content);
           finalContent = origenContent;
-          addedBytes = utf8ByteLength(finalContent);
+          addedBytes = Buffer.byteLength(finalContent, 'utf8');
           contribuidores.push(origen.id);
           break;
         }
@@ -132,18 +108,37 @@ export function planFusion(e: {
         if (normalizar(finalContent) === normalizar(origenContent)) {
           continue;
         }
-        const sections = seccionesDe(origenContent);
+        const sections = [];
+        let current = '';
+        const lines = origenContent.split('\n');
+        for (const line of lines) {
+          if (line.startsWith('## ')) {
+            if (current) {
+              sections.push(current);
+            }
+            current = line;
+          } else {
+            current += (current ? '\n' : '') + line;
+          }
+        }
+        if (current) {
+          sections.push(current);
+        }
         for (const section of sections) {
           const normalizedSection = normalizar(section);
           if (!normalizar(finalContent).includes(normalizedSection)) {
+            const sectionLines = section.split('\n');
+            const heading = sectionLines[0];
+            const contentLines = sectionLines.slice(1);
+            const sectionContent = contentLines.join('\n');
             const fusionHeading = `## Fusionado de «${origen.name}» (${origen.id.substring(0, 8)}) · ${e.fecha}`;
-            const fusionSection = fusionHeading + (section ? '\n' + section : '');
+            const fusionSection = fusionHeading + (sectionContent ? '\n' + sectionContent : '');
             if (finalContent) {
               finalContent += '\n\n' + fusionSection;
             } else {
               finalContent = fusionSection;
             }
-            addedBytes += utf8ByteLength(fusionSection);
+            addedBytes += Buffer.byteLength(fusionSection, 'utf8');
             contribuidores.push(origen.id);
           }
         }
@@ -156,18 +151,37 @@ export function planFusion(e: {
         const origenContent = quitarFrontmatter(origenFile.content);
         if (normalizar(finalContent) !== normalizar(origenContent)) {
           isEqual = false;
-          const sections = seccionesDe(origenContent);
+          const sections = [];
+          let current = '';
+          const lines = origenContent.split('\n');
+          for (const line of lines) {
+            if (line.startsWith('## ')) {
+              if (current) {
+                sections.push(current);
+              }
+              current = line;
+            } else {
+              current += (current ? '\n' : '') + line;
+            }
+          }
+          if (current) {
+            sections.push(current);
+          }
           for (const section of sections) {
             const normalizedSection = normalizar(section);
             if (!normalizar(finalContent).includes(normalizedSection)) {
+              const sectionLines = section.split('\n');
+              const heading = sectionLines[0];
+              const contentLines = sectionLines.slice(1);
+              const sectionContent = contentLines.join('\n');
               const fusionHeading = `## Fusionado de «${origen.name}» (${origen.id.substring(0, 8)}) · ${e.fecha}`;
-              const fusionSection = fusionHeading + (section ? '\n' + section : '');
+              const fusionSection = fusionHeading + (sectionContent ? '\n' + sectionContent : '');
               if (finalContent) {
                 finalContent += '\n\n' + fusionSection;
               } else {
                 finalContent = fusionSection;
               }
-              addedBytes += utf8ByteLength(fusionSection);
+              addedBytes += Buffer.byteLength(fusionSection, 'utf8');
               contribuidores.push(origen.id);
             }
           }
@@ -221,10 +235,10 @@ export function planFusion(e: {
       try {
         return JSON.parse(brainIncludes) as BrainIncludes;
       } catch {
-        return { vaults: [], backends: [], personalities: [], runtimes: [], tokens: [], memories: [], connections: [], bindScope: false, permissions: [], aiProvider: undefined } as BrainIncludes;
+        return { vaults: [], backends: [], personalities: [], runtimes: [], tokens: [], memories: [], connections: [], bindScope: false, permissions: [], aiProvider: undefined };
       }
     }
-    return { vaults: [], backends: [], personalities: [], runtimes: [], tokens: [], memories: [], connections: [], bindScope: false, permissions: [], aiProvider: undefined } as BrainIncludes;
+    return { vaults: [], backends: [], personalities: [], runtimes: [], tokens: [], memories: [], connections: [], bindScope: false, permissions: [], aiProvider: undefined };
   };
   // Start with destino includes
   let destIncludes = getIncludesFromBrain(e.destino.id);
@@ -238,12 +252,7 @@ export function planFusion(e: {
   includes.bindScope = includes.bindScope || destIncludes.bindScope;
   // Merge permissions: we'll just concatenate and then unique by who and level? 
   // For simplicity, we'll just concat and later we can unique by JSON.stringify
-  let allPermissions: (BrainPermission | Record<string, unknown>)[] = [];
-  if (Array.isArray(destIncludes.permissions)) {
-    allPermissions.push(...destIncludes.permissions);
-  } else {
-    allPermissions.push(destIncludes.permissions);
-  }
+  const allPermissions: (BrainPermission | Record<string, unknown>)[] = [...destIncludes.permissions];
   // AI Provider: destino's or first origen's if destino doesn't have
   let aiProvider = destIncludes.aiProvider;
   if (!aiProvider) {
@@ -266,11 +275,7 @@ export function planFusion(e: {
     addUnique(includes.memories, inc.memories);
     addUnique(includes.connections, inc.connections);
     includes.bindScope = includes.bindScope || inc.bindScope;
-    if (Array.isArray(inc.permissions)) {
-      allPermissions.push(...inc.permissions);
-    } else {
-      allPermissions.push(inc.permissions);
-    }
+    allPermissions.push(...inc.permissions);
     if (!aiProvider && inc.aiProvider) {
       aiProvider = inc.aiProvider;
     }
@@ -285,7 +290,7 @@ export function planFusion(e: {
       uniquePermissions.push(perm);
     }
   }
-  includes.permissions = uniquePermissions as BrainPermission[] | Record<string, unknown>;
+  includes.permissions = uniquePermissions;
   includes.aiProvider = aiProvider;
   // Compute servers: union by id, and same endpoint counts as one
   const servers: BrainServer[] = [];
@@ -319,16 +324,8 @@ export function planFusion(e: {
     }
   }
   // Compute config: destino wins, add fusionados and fusionadoEn
-  let destinoConfig: Record<string, unknown> = {};
-  const destinoConfigRaw = archivosMap.get(e.destino.id)?.get('config')?.content;
-  if (destinoConfigRaw) {
-    try {
-      destinoConfig = JSON.parse(destinoConfigRaw) as Record<string, unknown>;
-    } catch {
-      destinoConfig = {};
-    }
-  }
-  const config: Record<string, unknown> = { ...destinoConfig };
+  const destinoConfig = archivosMap.get(e.destino.id)?.get('config')?.content ?? {};
+  const config = { ...destinoConfig };
   const fusionados = e.origenes.map(o => o.id);
   // Remove duplicates that are already in destino.config.fusionados
   const existingFusionados = Array.isArray(destinoConfig.fusionados) ? destinoConfig.fusionados : [];
@@ -343,10 +340,10 @@ export function planFusion(e: {
       try {
         return JSON.parse(prefsContent) as PrefsCerebro;
       } catch {
-        return {} as PrefsCerebro;
+        return {};
       }
     }
-    return {} as PrefsCerebro;
+    return {};
   };
   const destinoPrefs = getPrefsFromBrain(e.destino.id);
   // Start with destino prefs
@@ -391,11 +388,10 @@ export function planFusion(e: {
         } else if (typeof destinoVal === 'object' && destinoVal !== null && !Array.isArray(destinoVal) &&
                    typeof origenVal === 'object' && origenVal !== null && !Array.isArray(origenVal)) {
           // Both are objects: destino wins, fill missing keys from origen
-          const merged: Record<string, unknown> = { ...(destinoVal as Record<string, unknown>) };
-          const origenValTyped: Record<string, unknown> = origenVal as Record<string, unknown>;
-          for (const k in origenValTyped) {
+          const merged = { ...destinoVal };
+          for (const k in origenVal) {
             if (!(k in merged)) {
-              merged[k] = origenValTyped[k];
+              merged[k] = origenVal[k];
             }
           }
           prefs[key] = merged;
