@@ -770,11 +770,11 @@ def _renderizar_panel_compuesto(
     return False
 
 
-def producir_04_bocetos_v2() -> dict[str, Any]:
-    """Ejecuta el Motor v2 en Blender 5.2 para los 3 planos piloto + genera 10 paneles SVG/HTML/PNG y traducciones Higgsfield."""
+def producir_04_bocetos_v2(solo_escenas: set[str] | None = None) -> dict[str, Any]:
+    """Ejecuta el Motor v2 en Blender 5.2 (10 escenas o subconjunto) + 30 paneles + animáticas + traducciones Higgsfield."""
     base = os.path.join(T.TALLER, "PAZ1202", "03", "04")
     out = os.path.join(base, "material")
-    if os.path.isdir(out):
+    if not solo_escenas and os.path.isdir(out):
         shutil.rmtree(out)
     esc_dir = os.path.join(out, "escenas-3d")
     spec_dir = os.path.join(esc_dir, "especificaciones")
@@ -793,6 +793,14 @@ def producir_04_bocetos_v2() -> dict[str, Any]:
     for plano in PLANOS_V2:
         esc = plano["escena"]
         D.escribir(os.path.join(spec_dir, f"{esc}.json"), plano)
+        dest_16 = os.path.join(esc_dir, f"{esc}_16x9_key.png")
+        dest_9 = os.path.join(esc_dir, f"{esc}_9x16_key.png")
+        if solo_escenas and esc not in solo_escenas and os.path.exists(dest_16):
+            fondos_16x9[esc] = dest_16
+            if os.path.exists(dest_9):
+                fondos_9x16[esc] = dest_9
+            pilotos_res.append({"escena": esc, "ok": True, "mp4_16": os.path.exists(os.path.join(anim_dir, f"{esc}_16x9.mp4")), "err": "conservada"})
+            continue
         if not plano.get("piloto"):
             continue
         p_out = os.path.join(esc_dir, esc)
@@ -1739,6 +1747,13 @@ def main(argv: list[str]) -> int:
         resultado["enlaces_06_07"] = refrescar_enlaces_06_07()
         resultado["propuestas_07"] = registrar_propuestas_higgsfield_paz()
         resultado["08_09"] = preparar_08_y_09(con_preconformado=True)
+        resultado["identidad_14_etapas"] = producir_material_identidad_14()
+    elif "--re-render-escenas" in argv:
+        idx_rr = argv.index("--re-render-escenas")
+        cuales = {s.strip().upper() for s in argv[idx_rr + 1].split(",") if s.strip()} if idx_rr + 1 < len(argv) else set()
+        resultado["04"] = producir_04_bocetos_v2(solo_escenas=cuales or None)
+        resultado["enlaces_06_07"] = refrescar_enlaces_06_07()
+        resultado["08_pre"] = conformar_previews_08()
         resultado["identidad_14_etapas"] = producir_material_identidad_14()
     elif "--sanear-auditoria" in argv:
         resultado["saneado"] = sanear_hallazgos_auditoria()

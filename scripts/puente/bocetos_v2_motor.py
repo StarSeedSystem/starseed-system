@@ -265,7 +265,7 @@ def construir_maniqui(nombre: str, loc: tuple[float, float, float], rot_z_deg: f
     hombro_c = Vector((0, -inclinacion, cadera.z + 0.48))
     cabeza = hombro_c + Vector((0, -0.05, 0.21))
 
-    if pose == "pie" or pose == "taller":
+    if pose in ("pie", "taller", "senalar"):
         crear_capsula_silueta(nombre + "_pierna_L", Vector((-0.10, 0, 0.0)), cadera + Vector((-0.09, 0, -0.02)), 0.055, 0.078, mat, raiz)
         crear_capsula_silueta(nombre + "_pierna_R", Vector((0.10, 0, 0.0)), cadera + Vector((0.09, 0, -0.02)), 0.055, 0.078, mat, raiz)
     else:
@@ -678,7 +678,7 @@ def escena_fruto_taller(spec: dict, poly_dir: str):
     bpy.context.active_object.data.materials.append(mat_suelo)
 
     _, alt = importar_modelo_polyhaven(poly_dir, "wooden_table_02", (0.0, 0.4, 0.0), altura_objetivo=None, etiqueta="Mesa_Taller_P04")
-    importar_modelo_polyhaven(poly_dir, "WoodenChair_01", (-1.15, 0.55, 0.0), altura_objetivo=None, rot_deg=(0, 0, -78), etiqueta="Silla_P04_1")
+    importar_modelo_polyhaven(poly_dir, "WoodenChair_01", (-1.35, 0.55, 0.0), altura_objetivo=None, rot_deg=(0, 0, -78), etiqueta="Silla_P04_1")
     importar_modelo_polyhaven(poly_dir, "potted_plant_01", (-1.45, 1.85, 0.0), altura_objetivo=None, etiqueta="Planta_P04_1")
     importar_modelo_polyhaven(poly_dir, "potted_plant_01", (1.65, 1.95, 0.0), altura_objetivo=None, rot_deg=(0, 0, 80), etiqueta="Planta_P04_2")
 
@@ -690,10 +690,10 @@ def escena_fruto_taller(spec: dict, poly_dir: str):
         bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.045, depth=0.06, location=(px, 0.4, alt + 0.035))
         bpy.context.active_object.data.materials.append(mat_pieza)
 
-    construir_maniqui("Coop_A", (-0.68, 0.40, 0.0), rot_z_deg=-88, pose="taller")
-    construir_maniqui("Coop_B", (0.72, 0.42, 0.0), rot_z_deg=92, pose="senalar")
-    construir_maniqui("Coop_C", (-0.18, 1.08, 0.0), rot_z_deg=172, pose="taller")
-    construir_maniqui("Coop_D", (0.35, -0.32, 0.0), rot_z_deg=18, pose="pie")
+    construir_maniqui("Coop_A", (-0.82, 0.05, 0.0), rot_z_deg=-65, pose="pie")
+    construir_maniqui("Coop_B", (0.85, 0.38, 0.0), rot_z_deg=92, pose="senalar")
+    construir_maniqui("Coop_C", (-0.22, 1.15, 0.0), rot_z_deg=172, pose="taller")
+    construir_maniqui("Coop_D", (0.75, 1.15, 0.0), rot_z_deg=142, pose="pie")
 
     mira = bpy.data.objects.new("Mira_P04", None)
     mira.location = (0.0, 0.45, 1.05)
@@ -714,8 +714,10 @@ def escena_fruto_biblioteca(spec: dict, poly_dir: str):
     bpy.ops.mesh.primitive_plane_add(size=20, location=(0, 0, 0))
     bpy.context.active_object.data.materials.append(mat_suelo)
 
-    # Estantería escalonada abierta de madera al fondo
-    for x_est in (-1.55, 0.0, 1.55):
+    # Estantería escalonada abierta de madera al fondo con montantes verticales reales
+    for idx_e, x_est in enumerate((-1.55, 0.0, 1.55)):
+        for post_dx in (-0.64, 0.64):
+            crear_capsula_silueta(f"poste_bib_{idx_e}_{post_dx}", Vector((x_est + post_dx, 2.15, 0.0)), Vector((x_est + post_dx, 2.15, 2.15)), 0.032, 0.028, mat_estante)
         for y_balda, z_balda in ((2.15, 0.55), (2.15, 1.15), (2.15, 1.75)):
             bpy.ops.mesh.primitive_cube_add(size=1, location=(x_est, y_balda, z_balda))
             balda = bpy.context.active_object
@@ -730,11 +732,11 @@ def escena_fruto_biblioteca(spec: dict, poly_dir: str):
         bpy.context.active_object.data.materials.append(mat_farol)
 
     importar_modelo_polyhaven(poly_dir, "wooden_table_02", (-0.35, 0.25, 0.0), altura_objetivo=None, rot_deg=(0, 0, 12), etiqueta="Mesa_Bib_P06")
-    importar_modelo_polyhaven(poly_dir, "WoodenChair_01", (0.28, 0.12, 0.0), altura_objetivo=None, rot_deg=(0, 0, -105), etiqueta="Silla_Bib_P06")
+    importar_modelo_polyhaven(poly_dir, "WoodenChair_01", (0.25, 0.72, 0.0), altura_objetivo=None, rot_deg=(0, 0, 148), etiqueta="Silla_Bib_P06")
     importar_modelo_polyhaven(poly_dir, "potted_plant_01", (1.62, 0.65, 0.0), altura_objetivo=None, etiqueta="Planta_Bib_P06")
 
-    construir_maniqui("Bib_A", (-1.02, 0.35, 0.0), rot_z_deg=-65, pose="taller")
-    construir_maniqui("Bib_B", (0.85, 1.35, 0.0), rot_z_deg=155, pose="pie")
+    construir_maniqui("Bib_A", (-1.05, 0.25, 0.0), rot_z_deg=-85, pose="pie")
+    construir_maniqui("Bib_B", (0.95, 1.35, 0.0), rot_z_deg=155, pose="senalar")
 
     mira = bpy.data.objects.new("Mira_P06", None)
     mira.location = (0.0, 1.0, 1.20)
