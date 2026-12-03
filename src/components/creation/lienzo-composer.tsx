@@ -3,16 +3,6 @@
 // src/components/creation/lienzo-composer.tsx
 // ─────────────────────────────────────────────────────────────────────────────
 // LIENZO UNIVERSAL (/crear?area=lienzo) — creador de PUBLICACIONES por BLOQUES.
-//
-// Bloques LEGADOS (texto/imagen/archivo/enlace/widget) → markdown en el cuerpo.
-// Bloques RICOS (portada, programa/código ejecutable, página interactiva, repo,
-// pizarra, agente/bot, mapa, gráfica, referencia, entidad) → se serializan en la
-// metadata `ss:meta.blocks` y los pinta el post-blocks-renderer (mismo render en
-// toda la red). El código se ejecuta AISLADO (iframe sandbox, sin sesión).
-//
-// Tipo de publicación = ETIQUETAS MÚLTIPLES (Adenda 66 §6). Destinos: los de
-// siempre + «Librería» (biblioteca + folder) → guarda un ÍTEM de biblioteca
-// (con su ACL) en vez de un post.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -41,11 +31,8 @@ import {
     type LibraryLocation,
 } from "@/components/creation/library-location-picker";
 import { NEW_BLOCK_DEFS, RichBlockEditor } from "@/components/creation/creation-blocks";
-// (Adenda 219) Marco de forma opcional para fotos y vídeos del Lienzo.
 import { MarcoDeMedio } from "@/components/creation/marco-de-medio";
 import type { Marco } from "@/lib/profile/marco-foto";
-// Contenido vivo (CVV1028, tarea K): botón «Hacerla viva» sobre esta creación,
-// con el panel de la tarea H (contrato architecture/contenido-vivo.md §2).
 import { BotonHacerlaViva } from "@/components/contenido-vivo/boton-hacerla-viva";
 import type { ContextoVivo } from "@/lib/contenido-vivo/rutas";
 import { SocialCrosspost } from "@/components/creation/social-crosspost";
@@ -94,13 +81,11 @@ const LEGACY_BLOCK_DEFS: LegacyDef[] = [
     { type: "widget", label: "Widget", icon: Blocks },
 ];
 
-/** Mapa type → { label, icon } combinando legado + rico. */
 const BLOCK_META: Record<string, { label: string; icon: LucideIcon }> = {
     ...Object.fromEntries(LEGACY_BLOCK_DEFS.map((d) => [d.type, { label: d.label, icon: d.icon }])),
     ...Object.fromEntries(NEW_BLOCK_DEFS.map((d) => [d.type, { label: d.label, icon: d.icon }])),
 };
 
-/** Crea un bloque nuevo con los defaults propios de su tipo. */
 function makeBlock(type: PostBlockType): PostBlock {
     const base: PostBlock = { id: newBlockId(), type };
     if (type === "codigo" || type === "pagina") base.language = "html";
@@ -111,49 +96,32 @@ function makeBlock(type: PostBlockType): PostBlock {
     return base;
 }
 
-// La validación de contenido vive en un módulo puro (src/lib/creation/block-content).
-// Se re-exporta aquí por compatibilidad con quien ya la importaba del compositor.
 export { blockHasContent };
 
 // ── Accesibilidad de los controles del bloque ────────────────────────────────
 
-/** Acciones de los botones solo-icono que gobiernan un bloque del Lienzo. */
 export type AccionBloque = "subir" | "bajar" | "quitar";
-
-/** Texto visible (tooltip) de cada acción. */
 const ACCION_BLOQUE: Record<AccionBloque, string> = {
     subir: "Subir bloque",
     bajar: "Bajar bloque",
     quitar: "Quitar bloque",
 };
 
-/**
- * Nombre accesible de los botones solo-icono: dice la acción, el tipo de bloque
- * y su posición. El `title` no es suficiente (no llega a lector de pantalla ni
- * a voz de móvil), así que el botón lleva las dos cosas.
- */
 export function ariaLabelBloque(accion: AccionBloque, etiqueta: string, posicion: number): string {
     return `${ACCION_BLOQUE[accion]} de ${etiqueta} (posición ${posicion})`;
 }
 
-/**
- * Texto alternativo de la imagen de un bloque: la imagen es CONTENIDO de la
- * creación, nunca decorativa, así que siempre lleva descripción.
- */
 export function altImagenBloque(nombre: string | undefined | null): string {
     const n = nombre?.trim();
     return n ? `Imagen adjunta: ${n}` : "Imagen adjunta a la creación";
 }
 
-/**
- * Filtro del input de archivos según el tipo de bloque: una imagen solo
- * acepta imágenes; un archivo de bloque acepta cualquier documento.
- */
 export function acceptPorTipo(tipo: PostBlockType): string {
     return tipo === "imagen" ? "image/*" : "*/*";
 }
 
-/** Widgets forjados disponibles (AI_GENERATED) leídos del almacén del dashboard. */
+// ── Funciones de soporte ─────────────────────────────────────────────────────
+
 function listForgedWidgets(): Array<{ id: string; title: string }> {
     if (typeof window === "undefined") return [];
     try {
@@ -175,10 +143,6 @@ function listForgedWidgets(): Array<{ id: string; title: string }> {
     }
 }
 
-// ── Composer ─────────────────────────────────────────────────────────────────
-
-// Contexto del ámbito mientras no haya ajustes ni libro de créditos: local
-// primero, externos permitidos pero sin conectar y sin créditos en juego.
 const CONTEXTO_VIVO_LIENZO: ContextoVivo = {
     alcance: "publica",
     conectados: [],
@@ -210,7 +174,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
 
     const changeDest = useCallback((d: CreationDest) => {
         setDest(d);
-        // Sugiere una etiqueta por defecto solo si el usuario no eligió aún.
         setTags((prev) => (prev.length === 0 ? [defaultTagFor(d)] : prev));
     }, []);
 
@@ -258,7 +221,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
         fileInputRef.current.click();
     }, []);
 
-    // Subida REAL (bucket os-files) del archivo elegido para un bloque legado.
     const handleFileChosen = useCallback(
         async (e: React.ChangeEvent<HTMLInputElement>) => {
             const file = e.target.files?.[0];
@@ -286,15 +248,11 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
 
     const anyUploading = blocks.some((b) => b.uploading);
 
-    // Contenido vivo (CVV1028, tarea K): el plan del panel llega como texto y la
-    // creación lo recibe como bloque nuevo al final, sin rehacer lo que ya hay.
     const anadirPlanVivo = useCallback((plan: string) => {
         if (!plan) return;
         setBlocks((prev) => [...prev, { ...makeBlock("texto"), text: plan }]);
     }, []);
 
-    // Compone el cuerpo (markdown de bloques legados) + metadata ss:meta.
-    // (Ola 224) Devuelve también `meta` para poder medir su tamaño antes de publicar.
     const composeBody = useCallback((): { body: string; firstImage?: string; meta: string } => {
         const parts: string[] = [];
         if (titulo.trim()) parts.push(titulo.trim());
@@ -307,7 +265,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
                 parts.push(`![${b.name || "imagen"}](${b.url})`);
                 if (!firstImage) firstImage = b.url;
             } else if (b.type === "portada" && b.url) {
-                // La portada también sirve como media principal (primera imagen).
                 if (!firstImage) firstImage = b.url;
             } else if (b.type === "archivo" && b.url) {
                 parts.push(`[${b.name || "archivo"}](${b.url})`);
@@ -318,11 +275,8 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
             }
         }
 
-        // Bloques RICOS → ss:meta.blocks (el renderer los pinta; no van como markdown).
         const richBlocks = serializeBlocks(blocks.filter((b) => isRichBlock(b.type)));
         const primaryTipo = tags[0] || defaultTagFor(dest);
-        // (Adenda 219) Marcos de forma por URL: la tarjeta del feed los aplica a la
-        // foto/vídeo principal aunque el bloque viaje como markdown.
         const marcos: Record<string, Marco> = {};
         for (const b of blocks) {
             if ((b.type === "imagen" || b.type === "portada" || b.type === "video") && b.url && b.marco) {
@@ -341,7 +295,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
         return { body, firstImage, meta };
     }, [titulo, blocks, tags, dest, geo]);
 
-    // ── Publicación real ──
     const handlePublish = useCallback(async () => {
         const hasContent = titulo.trim().length > 0 || blocks.some(blockHasContent);
         if (!hasContent) {
@@ -357,8 +310,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
             return;
         }
 
-        // (Ola 224) Tope de tamaño de la metadata ss:meta: si el comentario generado
-        // supera el límite, ni guardamos en la Librería ni publicamos en la red.
         const metaCheck = composeBody().meta;
         const metaBytes = new TextEncoder().encode(metaCheck).length;
         if (metaBytes > MAX_SS_META_BYTES) {
@@ -372,7 +323,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
             return;
         }
 
-        // Destino LIBRERÍA: guardar como ÍTEM de biblioteca (no como post).
         if (dest === "libreria") {
             if (!libLocation) {
                 toast({
@@ -420,7 +370,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
             return;
         }
 
-        // Resto de destinos: publicar en os_posts (mismo mecanismo que /publish).
         setPublishing(true);
         try {
             const { body, firstImage } = composeBody();
@@ -458,10 +407,8 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
         }
     }, [titulo, blocks, dest, tags, own, libLocation, anyUploading, composeBody, toast]);
 
-    // ── Render ──
     return (
         <div className="grid gap-5 lg:grid-cols-5">
-            {/* Columna izquierda: bloques */}
             <div className="lg:col-span-3 space-y-4">
                 <div className="rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur-xl p-4 sm:p-5 space-y-4">
                     <div className="flex items-center gap-2 text-emerald-300">
@@ -479,7 +426,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
                         className="bg-black/30 border-white/10 text-base"
                     />
 
-                    {/* Contenido vivo (CVV1028): el plan se abre sobre esta creación */}
                     <BotonHacerlaViva contexto={CONTEXTO_VIVO_LIENZO} anadir={anadirPlanVivo} />
 
                     {geo && (
@@ -498,7 +444,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
                         </div>
                     )}
 
-                    {/* Bloques */}
                     <div className="space-y-3">
                         {blocks.map((b, i) => {
                             const meta = BLOCK_META[b.type] ?? { label: b.type, icon: Blocks };
@@ -566,7 +511,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
                                             ) : b.url ? (
                                                 <div className="space-y-2">
                                                     {b.type === "imagen" && (
-                                                        // eslint-disable-next-line @next/next/no-img-element
                                                         <img
                                                             src={b.url}
                                                             alt={altImagenBloque(b.name)}
@@ -654,7 +598,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
                                         </div>
                                     )}
 
-                                    {/* Bloques ricos: editor delegado */}
                                     {isRichBlock(b.type) && (
                                         <RichBlockEditor
                                             block={b}
@@ -666,7 +609,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
                         })}
                     </div>
 
-                    {/* Añadir bloque (agrupado) */}
                     <div className="space-y-2 pt-1">
                         <div className="flex flex-wrap gap-1.5">
                             {LEGACY_BLOCK_DEFS.map((d) => (
@@ -680,9 +622,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
                         </div>
                     </div>
 
-                    {/* Input de archivos oculto (compartido por bloques legados).
-                        El `accept` de partida es el de imagen; los flujos de apertura
-                        lo ajustan al vuelo (imagen o archivo) antes de cada clic. */}
                     <input
                         ref={fileInputRef}
                         type="file"
@@ -693,7 +632,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
                 </div>
             </div>
 
-            {/* Columna derecha: destino + etiquetas + publicar */}
             <div className="lg:col-span-2 space-y-4">
                 <div className="rounded-3xl border border-white/10 bg-white/[0.04] backdrop-blur-xl p-4 sm:p-5 space-y-3">
                     <div className="flex items-center gap-2 text-white/70">
@@ -701,8 +639,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
                         <h4 className="text-xs font-semibold uppercase tracking-wider">Destino</h4>
                     </div>
                     <DestSelector value={dest} onChange={changeDest} ownValue={own} onOwnChange={setOwn} />
-
-                    {/* Ubicación de la Librería (biblioteca + folder). */}
                     {dest === "libreria" && (
                         <div className="rounded-2xl border border-cyan-500/20 bg-cyan-500/[0.04] p-3">
                             <LibraryLocationPicker value={libLocation} onChange={setLibLocation} />
@@ -736,9 +672,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
                           : "Publicar creación"}
                 </Button>
 
-                {/* (Adenda 67 · P4-8) Crossposting a redes con Postiz. Solo aparece si
-                    el usuario lo tiene configurado. Es un acto SEPARADO del botón de
-                    arriba: publicar en StarSeed NUNCA publica fuera por su cuenta. */}
                 <SocialCrosspost
                     getText={() =>
                         [titulo.trim(), ...blocks.filter((b) => b.type === "texto").map((b) => (b.text ?? "").trim())]
@@ -754,7 +687,6 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
     );
 }
 
-/** Botón para añadir un bloque (mismo estilo esmeralda de la barra). */
 function AddBlockButton({ label, icon: Icon, onClick }: { label: string; icon: LucideIcon; onClick: () => void }) {
     return (
         <button
@@ -768,7 +700,6 @@ function AddBlockButton({ label, icon: Icon, onClick }: { label: string; icon: L
     );
 }
 
-/** Primer fragmento de texto (para titular ítems de biblioteca sin título). */
 function firstTextSnippet(blocks: PostBlock[]): string {
     const t = blocks.find((b) => b.type === "texto" && b.text?.trim())?.text?.trim();
     if (!t) return "";
