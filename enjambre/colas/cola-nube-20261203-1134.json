@@ -1,0 +1,82 @@
+{
+ "ola": "nube-20261203",
+ "tareas": [
+  {
+   "id": "CLF1020Ac",
+   "ola": "1020U",
+   "titulo": "Coolify · cliente puro en solo lectura (equipo y servidores) para las capas de conciencia",
+   "archivos": [
+    "src/lib/servidores/coolify.ts",
+    "src/lib/servidores/__tests__/coolify.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). §2: rutas verificadas el 2026-10-20: `GET {url}/api/v1/teams/current` (sonda: de qué equipo es el token) y `GET {url}/api/v1/servers`; cabecera `Authorization: Bearer <token>` con el valor entero tal cual (id|secreto). Cliente puro con `fetch` inyectado, `redirect: \"manual\"` y tope de tiempo: `sondear()` y `listarServidores()` (mapea solo los campos que vengan, lo que falte es «sin dato»). Errores honestos: 401 token inválido; 403 «sin permiso o tu IP no está en la lista permitida»; 404 «un administrador debe encender la API de Coolify». El token nunca aparece en un error ni en un registro. NADA de desplegar, arrancar ni parar: esas rutas no están verificadas. Pruebas con fetch simulado de cada caso. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40219062191`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40219062191:refs/remotes/origin/nube/40219062191\"` y `git cherry-pick --no-commit c116792f2977`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/servidores/__tests__/coolify.test.ts, src/lib/servidores/coolify.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40219062191"
+  },
+  {
+   "id": "LSD1020Ac",
+   "ola": "1020U",
+   "titulo": "LocalSend · protocolo v2 puro (anuncio, registro, subida, cancelar, PIN) y su paso al motor de archivos de la malla",
+   "archivos": [
+    "src/lib/malla/localsend/protocolo.ts",
+    "src/lib/malla/localsend/__tests__/protocolo.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). §2. Protocolo v2 verificado el 2026-10-20 (github.com/localsend/protocol): puerto 53317 (TCP y UDP), multidifusión 224.0.0.167; anuncio `{alias, version: \"2.0\", deviceModel, deviceType, fingerprint, port, protocol, download, announce}`; respuesta por `POST /api/localsend/v2/register`; subida `POST /api/localsend/v2/prepare-upload` (`{info, files: {<id>: {id, fileName, size, fileType, sha256?, preview?}}}` → `{sessionId, files: {<id>: token}}`; 204 nada que enviar, 401 PIN, 403 rechazado), `POST /api/localsend/v2/upload?sessionId&fileId&token` (422 si el sha256 no casa) y `POST /api/localsend/v2/cancel?sessionId`; PIN con `?pin=`. Escribe tipos, constructores y lectores validados (lo mal formado → null), las URL con URLSearchParams y `ofertaDesdeLocalSend` / `archivoParaLocalSend` hacia y desde `MsgOferta` de `src/lib/network/archivos-malla.ts`. La descarga por navegador (HTTP sin cifrar) no se implementa. Pruebas de ida y vuelta y de cada error. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40217535651`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40217535651:refs/remotes/origin/nube/40217535651\"` y `git cherry-pick --no-commit 12dffb71a810 eb301b1d6f0a`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/malla/localsend/__tests__/envio.test.ts, src/lib/malla/localsend/__tests__/protocolo.test.ts, src/lib/malla/localsend/anuncio-udp.ts, src/lib/malla/localsend/envio.ts, src/lib/malla/localsend/protocolo.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40217535651"
+  },
+  {
+   "id": "PES1020Bc",
+   "ola": "1020U",
+   "titulo": "Capacidad · un servidor del cerebro no inventa capacidad (medida o declarada, o «sin medir»)",
+   "archivos": [
+    "src/lib/recursos/adaptadores.ts",
+    "src/lib/recursos/__tests__/adaptadores.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). §3: `linkedServerToOfertaNeurona` pone 1 núcleo, 1024 MB y sin GPU a todo servidor de cómputo o almacenamiento, sin medir nada. Que lea `servidor.config.capacidad` (validada: `nucleos`, `ramLibreMb`, `gpu`, `vramMb`, `prestaMb`, `arquitectura` amd64|arm64, `fuente` medida|declarada, `medidaEn`) y, si no hay, deje cómputo y almacén a 0 (no elegible) en vez de inventar. Actualiza SOLO los casos de la prueba existente que esperaban 1024 y añade los nuevos: capacidad declarada, medida, ausente y con datos inválidos (se ignoran). Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40205401271`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40205401271:refs/remotes/origin/nube/40205401271\"` y `git cherry-pick --no-commit b8c0b27ab1f7`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/cerebros/__tests__/medios-efectivos.test.ts, src/lib/recursos/__tests__/adaptadores.test.ts, src/lib/recursos/adaptadores.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40205401271"
+  },
+  {
+   "id": "RLB1020Cb",
+   "ola": "repos-libreria-1020",
+   "titulo": "Protomolécula · fichas de solidcraft, detectron2 y mesh2motion",
+   "archivos": [
+    "src/lib/protomolecula/catalogo-herramientas.ts",
+    "src/lib/protomolecula/__tests__/catalogo-herramientas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/repos-libreria-1020.md §3 y §4, y el catálogo config/repos-libreria-1020.json (entradas lib-solidcraft, lib-detectron2, lib-mesh2motion). Añade 3 fichas HerramientaProto a CATALOGO_PROTOMOLECULA (src/lib/protomolecula/catalogo-herramientas.ts), con el MISMO patrón que las fichas existentes (mira photocraft como modelo). Datos VERIFICADOS el 2026-10-20:\n- solidcraft: id 'solidcraft', categoría la de CAD/3D paramétrico que ya exista (si no hay, usa la más cercana de 3D), tipo 'app', licencia 'Apache-2.0', codigo 'https://github.com/tangency-labs/solidcraft', web 'https://solidcraft.io', actualizacion {fuente:'github-releases', ref:'tangency-labs/solidcraft', ultimaVersion:'v0.16.2', fechaVersion:'2026-10-19'}, control.via incluye 'mcp'. Aviso: proyecto joven, fijar SHA.\n- detectron2: id 'detectron2', categoría de visión/segmentación (o la más cercana), tipo 'libreria', licencia 'Apache-2.0', licenciaPesos 'NOASSERTION' (por modelo), codigo 'https://github.com/facebookresearch/detectron2', web 'https://detectron2.readthedocs.io/en/latest/', actualizacion {fuente:'github-tags', ref:'facebookresearch/detectron2', ultimaVersion:'v0.6', fechaVersion:'2021-11-15'}. Aviso: pesos del model zoo con licencias propias; elegir solo libres.\n- mesh2motion: id 'mesh2motion', categoría de 3D/animación, tipo 'app', licencia 'MIT', codigo 'https://github.com/Mesh2Motion/mesh2motion-app', web null, actualizacion {fuente:'github-tags', ref:'Mesh2Motion/mesh2motion-app', ultimaVersion:null, fechaVersion:null}. Aviso: assets CC0; sin releases aún. Rellena medios/integracion/formatos/control/ia/estado/motivo/verificado:'2026-10-20' de forma honesta y conservadora (estado 'integrable' solo si de verdad encaja; si no, 'candidata' con el motivo).\nTest: las 3 ids existen, son únicas, con codigo de GitHub y actualizacion.fuente válida.\n Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; módulos puros sin `node:*` en cliente; nada de `any`; honestidad radical en cada ficha (qué hace DE VERDAD; botón deshabilitado con `comingSoon:true` si aún no hay efecto); respeta `canal` y licencia de cada entrada; NO incluyas zhaoxuya520/reverse-skill (excluida por seguridad).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40112131917`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40112131917:refs/remotes/origin/nube/40112131917\"` y `git cherry-pick --no-commit ec807d038396`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/protomolecula/__tests__/catalogo-herramientas.test.ts, src/lib/protomolecula/catalogo-herramientas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40112131917"
+  },
+  {
+   "id": "IMG1020Bb",
+   "ola": "1020U",
+   "titulo": "ComfyUI · cliente puro: enviar el flujo, seguir el historial, bajar por /view y leer los checkpoints",
+   "archivos": [
+    "src/lib/imagenes/adaptadores/comfyui-cliente.ts",
+    "src/lib/imagenes/adaptadores/__tests__/comfyui-cliente.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). Cliente puro con `fetch`, reloj y espera inyectados y `redirect: \"manual\"` (como `src/lib/protomolecula/servicio-local.ts`): `POST {base}/prompt` con `{prompt: flujo, client_id}` → `prompt_id`; si vuelven `node_errors` o `error`, texto legible en español; sigue `GET {base}/history/{prompt_id}` hasta que haya `outputs` (con tope de tiempo y `POST {base}/interrupt` al cancelar); saca las imágenes `{filename, subfolder, type}` y arma `{base}/view?…` con URLSearchParams; `checkpointsDisponibles()` lee `GET {base}/object_info/CheckpointLoaderSimple` (`input.required.ckpt_name[0]`); `salud()` lee `GET {base}/system_stats` (dispositivos y VRAM). Pruebas con fetch simulado: éxito, node_errors, tiempo agotado, sin checkpoints. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40106027827`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40106027827:refs/remotes/origin/nube/40106027827\"` y `git cherry-pick --no-commit c63c9bc4088c 414c8c6f8505`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/imagenes/adaptadores/__tests__/comfyui-cliente.test.ts, src/lib/imagenes/adaptadores/comfyui-cliente.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "IMG1020A"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40106027827"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG1020Bb",
+   "CLF1020Ac",
+   "LSD1020Ac",
+   "PES1020Bc",
+   "RLB1020Cb"
+  ]
+ }
+}
