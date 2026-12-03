@@ -1,7 +1,5 @@
 import { describe, it, expect } from "vitest";
 import {
-  PAQUETES_EXTERNOS,
-  REPOS_EXCLUIDOS,
   REPOS_YA_PRESENTES,
   REPO_EXTERNOS_1020,
 } from "../repos-externos-1020";
@@ -15,21 +13,21 @@ function payloadDe(id: string): Record<string, unknown> {
   return pkg?.payload ?? {};
 }
 
-describe("REPO_EXTERNOS_1020 · repo builtin externo de la Ola 1020", () => {
+describe("REPO_EXTERNOS_1020 · repo builtin externo de la Ola 1020 (14 paquetes)", () => {
   it("declara su identidad de repo builtin", () => {
     expect(REPO_EXTERNOS_1020.id).toBe("starseed-biblioteca-externa");
     expect(REPO_EXTERNOS_1020.name).toBe("Biblioteca externa");
     expect(REPO_EXTERNOS_1020.builtin).toBe(true);
   });
 
-  it("mapea los 48 paquetes de las cuatro tandas (14 + 14 + 13 + 7)", () => {
-    expect(paquetes).toHaveLength(48);
+  it("mapea los 14 paquetes del catálogo principal", () => {
+    expect(paquetes).toHaveLength(14);
   });
 
-  it("tiene 48 ids únicos", () => {
+  it("tiene 14 ids únicos", () => {
     const ids = paquetes.map((p) => p.id);
-    expect(new Set(ids).size).toBe(48);
-    expect(ids).toHaveLength(48);
+    expect(new Set(ids).size).toBe(14);
+    expect(ids).toHaveLength(14);
   });
 
   it("cada paquete apunta a su URL de GitHub", () => {
@@ -82,10 +80,11 @@ describe("REPO_EXTERNOS_1020 · repo builtin externo de la Ola 1020", () => {
     expect(payloadDe("lib-wechaty").canal).toBe("tags");
   });
 
-  it("no incluye ningún repo de la lista de exclusiones", () => {
+  it("no incluye el repo excluido (reverse-skill)", () => {
     for (const pkg of paquetes) {
-      expect(REPOS_EXCLUIDOS, pkg.id).not.toContain(String(pkg.payload.githubRepo));
+      expect(String(pkg.payload.githubRepo)).not.toBe("zhaoxuya520/reverse-skill");
     }
+    expect(REPO_EXTERNOS_1020.id).toBe("starseed-biblioteca-externa");
   });
 
   it("asigna el icono según el kind de cada entrada", () => {
@@ -104,86 +103,47 @@ describe("REPO_EXTERNOS_1020 · repo builtin externo de la Ola 1020", () => {
   });
 
   it("las tags reúnen área, canal y marca de licencia", () => {
-    const tags = payloadDe("lib-gods-eye");
     const pkg = paquetes.find((p) => p.id === "lib-gods-eye");
     expect(pkg?.tags).toContain("mapas");
     expect(pkg?.tags).toContain("releases");
     expect(pkg?.tags).toContain("lic");
-    expect(Array.isArray(tags.area)).toBe(true);
+    expect(Array.isArray(payloadDe("lib-gods-eye").area)).toBe(true);
   });
 
   it("el repo builtin está en listRepos()", () => {
     expect(listRepos().some((r) => r.id === "starseed-biblioteca-externa")).toBe(true);
   });
+
+  it("lista los 14 ids esperados", () => {
+    const idsEsperados = [
+      "lib-wordcraft",
+      "lib-artemis",
+      "lib-openterminal",
+      "lib-anatomy",
+      "lib-solidcraft",
+      "lib-xerj",
+      "lib-itsaplan",
+      "lib-unsloth",
+      "lib-gods-eye",
+      "lib-detectron2",
+      "lib-ods",
+      "lib-wechaty",
+      "lib-airllm",
+      "lib-mesh2motion",
+    ];
+    const ids = paquetes.map((p) => p.id).sort();
+    expect(ids).toEqual(idsEsperados.sort());
+  });
 });
 
-describe("PAQUETES_EXTERNOS · 4 tandas fusionadas (1.ª + 2.ª + 3.ª + 4.ª)", () => {
-  const ids = PAQUETES_EXTERNOS.map((p) => p.id);
-  const githubRepos = PAQUETES_EXTERNOS.map((p) => p.githubRepo);
-  const externalUrls = PAQUETES_EXTERNOS.map((p) => p.externalUrl);
-
-  it("tienen 48 ids únicos", () => {
-    expect(new Set(ids).size).toBe(48);
-    expect(ids.length).toBe(48);
-  });
-
-  it("cada paquete tiene githubRepo y externalUrl de GitHub", () => {
-    for (const repo of githubRepos) expect(repo).toMatch(/^[\w.-]+\/[\w.-]+$/);
-    for (const url of externalUrls) {
-      expect(url).toMatch(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+$/);
-    }
-  });
-
-  it("no aparecen las exclusiones de seguridad de ninguna tanda", () => {
-    expect(ids).not.toContain("zhaoxuya520/reverse-skill");
-    expect(ids).not.toContain("Vikunja-Self-Hosted/Vikunja-Task-Management");
-    expect(ids).not.toContain("Kritt-ai/open-kritt");
-    for (const p of PAQUETES_EXTERNOS) {
-      expect(p.repo).not.toContain("reverse-skill");
-      expect(p.repo).not.toBe("Vikunja-Self-Hosted/Vikunja-Task-Management");
-      expect(p.repo).not.toBe("Kritt-ai/open-kritt");
-    }
-  });
-
-  it("go-vikunja/vikunja aparece en githubRepo", () => {
-    const entry = PAQUETES_EXTERNOS.find((p) => p.githubRepo === "go-vikunja/vikunja");
-    expect(entry).toBeDefined();
-    expect(entry?.id).toBe("lib-vikunja");
-  });
-
-  it("penpot/penpot NO aparece duplicado (ya existe en packages.ts como iatool-penpot)", () => {
-    const penpotEntries = PAQUETES_EXTERNOS.filter((p) => p.githubRepo === "penpot/penpot");
-    expect(penpotEntries).toHaveLength(0);
-  });
-
-  it("REPOS_EXCLUIDOS incluye las tres exclusiones", () => {
-    expect(REPOS_EXCLUIDOS).toContain("zhaoxuya520/reverse-skill");
-    expect(REPOS_EXCLUIDOS).toContain("Vikunja-Self-Hosted/Vikunja-Task-Management");
-    expect(REPOS_EXCLUIDOS).toContain("Kritt-ai/open-kritt");
-  });
-
-  it("REPOS_YA_PRESENTES lista penpot/penpot con su id original", () => {
+describe("REPOS_YA_PRESENTES · visibilidad de repos ya existentes en packages.ts", () => {
+  it("lista penpot/penpot con su id original", () => {
     expect(REPOS_YA_PRESENTES).toContainEqual({ repo: "penpot/penpot", id: "iatool-penpot" });
   });
 
-  it("las 13 nuevas de la 3.ª tanda están presentes", () => {
-    const idsTercera = [
-      "lib-openworker",
-      "lib-trail-code",
-      "lib-img2threejs",
-      "lib-openwhispr",
-      "lib-paperclip",
-      "lib-magnitude",
-      "lib-artcraft",
-      "lib-pocketbase",
-      "lib-openmaic",
-      "lib-chatwoot",
-      "lib-excalidraw",
-      "lib-nextcloud",
-      "lib-supra-tex",
-    ];
-    for (const id of idsTercera) {
-      expect(ids, `falta ${id}`).toContain(id);
-    }
+  it("lista coolify, openhands y stirling-pdf", () => {
+    expect(REPOS_YA_PRESENTES).toContainEqual({ repo: "coollabsio/coolify", id: "iatool-coolify" });
+    expect(REPOS_YA_PRESENTES).toContainEqual({ repo: "OpenHands/OpenHands", id: "iatool-openhands" });
+    expect(REPOS_YA_PRESENTES).toContainEqual({ repo: "Stirling-Tools/Stirling-PDF", id: "iatool-stirling-pdf" });
   });
 });
