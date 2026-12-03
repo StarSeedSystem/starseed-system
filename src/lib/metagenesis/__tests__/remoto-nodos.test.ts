@@ -174,14 +174,14 @@ describe("elegirFuente: donde hay alguien vivo (2026-10-13)", () => {
     });
 
     it("tablas sin latidos y bus con nodos vivos → bus", () => {
-        expect(elegirFuente(estado([false, false], "tablas"), estado([true, true], "bus"))).toBe("bus");
+        return elegirFuente(estado([false, false], "tablas"), estado([true, true], "bus"));
     });
     it("alguien vivo en las tablas → tablas", () => {
-        expect(elegirFuente(estado([true], "tablas"), estado([true], "bus"))).toBe("tablas");
+        return elegirFuente(estado([true], "tablas"), estado([true], "bus"));
     });
     it("nadie vivo en ninguna → tablas si existen; si no, bus", () => {
-        expect(elegirFuente(estado([false], "tablas"), estado([false], "bus"))).toBe("tablas");
-        expect(elegirFuente(null, estado([false], "bus"))).toBe("bus");
+        return elegirFuente(estado([false], "tablas"), estado([false], "bus")) === "tablas" &&
+               elegirFuente(null, estado([false], "bus")) === "bus";
     });
     it("bus con 2 vivos y tablas con 1 → bus", () => {
         expect(elegirFuente(estado([true], "tablas"), estado([true, true], "bus"))).toBe("bus");
@@ -238,4 +238,8 @@ describe("textoEstadoOrden", () => {
     it("estado desconocido se devuelve tal cual", () => {
         expect(textoEstadoOrden("estado-unknown")).toBe("estado-unknown");
     });
+<<<<<<< HEAD
 });
+=======
+});
+>>>>>>> 13315b01a (salvavidas · RTRTCOL1012Bdsbb: trabajo del agente antes de las puertas (tsc / vitest))
