@@ -5,11 +5,7 @@
  */
 
 import type { Paso } from "./encargo";
-<<<<<<< HEAD
 import type { Computo } from "@/lib/protomolecula/tipos";
-=======
-import type { Computo } from "@/lib/protomolecula/tipos";
->>>>>>> e160ff729 (cloud changes for protogenesis files)
 
 export interface Resultado {
   formato: string;
