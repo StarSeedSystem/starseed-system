@@ -50,6 +50,7 @@ describe("cliente del Agent Server de OpenHands", () => {
       mensajeInicial: "hola", herramientas: [{ nombre: "TerminalTool" }],
     });
     expect(c.id).toBe("c-1");
+    expect(llamadas[0].url).toBe("http://127.0.0.1:8010/api/conversations");
     expect(cuerpo(llamadas[0].init)).toEqual({
       agent: { kind: "Agent", llm: { model: "openai/gpt", api_key: SECRETO }, tools: [{ name: "TerminalTool" }] },
       workspace: { kind: "LocalWorkspace", working_dir: "/workspace" },
@@ -77,6 +78,8 @@ describe("cliente del Agent Server de OpenHands", () => {
       "/api/conversations/c%201/events", "/api/conversations/c%201/run",
       "/api/conversations/c%201/pause", "/api/conversations/c%201/confirmation_policy",
     ]);
+    expect(llamadas[1].init?.method).toBe("POST");
+    expect(llamadas[2].init?.method).toBe("POST");
     expect(cuerpo(llamadas[0].init)).toEqual({ role: "user", content: [{ type: "text", text: "hola" }] });
     expect(cuerpo(llamadas[3].init)).toEqual({ policy: { kind: "NeverConfirm" } });
   });
@@ -99,30 +102,6 @@ describe("cliente del Agent Server de OpenHands", () => {
     await expect(salud(op(f))).resolves.toEqual({ sano: true, estado: "ok" });
   });
 
-  it("crearConversacion: esquema StartConversationRequest y aprobación por defecto", async () => {
-    const { f, llamadas } = capturar(() => json({ id: "c-1" }));
-    const c = await crearConversacion({
-      ...op(f), modelo: "openai/gpt", apiKey: SECRETO, directorioTrabajo: "/workspace",
-      mensajeInicial: "hola", herramientas: [{ nombre: "TerminalTool" }],
-    });
-    expect(c.id).toBe("c-1");
-    expect(llamadas[0].url).toBe("http://127.0.0.1:8010/api/conversations");
-    expect(cuerpo(llamadas[0].init)).toEqual({
-      agent: { kind: "Agent", llm: { model: "openai/gpt", api_key: SECRETO }, tools: [{ name: "TerminalTool" }] },
-      workspace: { kind: "LocalWorkspace", working_dir: "/workspace" },
-      confirmation_policy: { kind: "AlwaysConfirm" },
-      initial_message: { role: "user", content: [{ type: "text", text: "hola" }] },
-    });
-  });
-
-  it("sin clave de modelo no manda api_key y permite otra política", async () => {
-    const { f, llamadas } = capturar(() => json({ id: "c-2" }));
-    await crearConversacion({ ...op(f), modelo: "m", directorioTrabajo: "/w", politica: "ConfirmRisky" });
-    const b = cuerpo(llamadas[0].init) as { agent: { llm: Record<string, unknown> }; confirmation_policy: { kind: string } };
-    expect(b.agent.llm).toEqual({ model: "m" });
-    expect(b.confirmation_policy.kind).toBe("ConfirmRisky");
-  });
-
   it("crearConversacion: herramientas con parámetros y sin mensaje inicial", async () => {
     const { f, llamadas } = capturar(() => json({ id: "c-3" }));
     await crearConversacion({ ...op(f), modelo: "m", directorioTrabajo: "/w", herramientas: [{ nombre: "FileEditorTool", parametros: { nivel: 2 } }] });
@@ -133,34 +112,9 @@ describe("cliente del Agent Server de OpenHands", () => {
     });
   });
 
-  it("enviarMensaje, ejecutar, pausar y política usan sus rutas y cuerpos", async () => {
-    const { f, llamadas } = capturar(() => json({ success: true }));
-    const o = op(f);
-    await enviarMensaje("c 1", "hola", o);
-    await ejecutar("c 1", o);
-    await pausar("c 1", o);
-    await politicaConfirmacion("c 1", "NeverConfirm", o);
-    expect(llamadas.map((l) => new URL(l.url).pathname)).toEqual([
-      "/api/conversations/c%201/events", "/api/conversations/c%201/run",
-      "/api/conversations/c%201/pause", "/api/conversations/c%201/confirmation_policy",
-    ]);
-    expect(llamadas[1].init?.method).toBe("POST");
-    expect(llamadas[2].init?.method).toBe("POST");
-    expect(cuerpo(llamadas[0].init)).toEqual({ role: "user", content: [{ type: "text", text: "hola" }] });
-    expect(cuerpo(llamadas[3].init)).toEqual({ policy: { kind: "NeverConfirm" } });
-  });
-
   it("enviarMensaje: success false se refleja en ok", async () => {
     const { f } = capturar(() => json({ success: false }));
     await expect(enviarMensaje("c1", "hola", op(f))).resolves.toEqual({ ok: false });
-  });
-
-  it("eventos: pagina por next_page_id y devuelve la página tal cual", async () => {
-    const { f, llamadas } = capturar(() => json({ items: [{ kind: "MessageEvent", id: "e1" }], next_page_id: "p2" }));
-    const p = await eventos("c1", op(f), "p1");
-    expect(new URL(llamadas[0].url).searchParams.get("page_id")).toBe("p1");
-    expect(p.items[0].kind).toBe("MessageEvent");
-    expect(p.next_page_id).toBe("p2");
   });
 
   it("eventos sin cursor no inventa parámetros", async () => {
