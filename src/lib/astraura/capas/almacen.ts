@@ -180,15 +180,9 @@ export class AlmacenCapas {
       totalTrozos: indices.length,
       completa: true,
       sha256: entrada.sha256,
-<<<<<<< HEAD
-    });
-    // Persistir la meta para que la capa se reconozca al reabrir (capaEnPropio).
-    await this.escribirMeta(entrada.id);
-=======
     };
     this.metas.set(entrada.id, cerrada);
     await this.persistirMeta(entrada.id);
->>>>>>> 9e6bbebac (salvavidas · RIA1023Eb: trabajo del agente antes de las puertas (tsc / vitest))
     return { ok: true };
   }
 

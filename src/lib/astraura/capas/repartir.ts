@@ -100,79 +100,12 @@ function indicesDeTrozos(claves: string[], id: string): number[] {
  * busca la meta persistida cuyo SHA-256 coincide (claves `capa/<id>/meta`, formato que escribe
  * AlmacenCapas) y comprueba que todos sus trozos están.
  */
-<<<<<<< HEAD
-interface MetaAlmacenada {
-  sha256: string;
-  totalTrozos: number;
-  completa: boolean;
-}
-
-/** Analiza el JSON de una meta y descarta lo que no cuadre con el formato de AlmacenCapas. */
-function metaDeAlmacen(v: unknown): MetaAlmacenada | null {
-  if (typeof v !== "object" || v === null) return null;
-  const m = v as Record<string, unknown>;
-  if (
-    typeof m.sha256 !== "string" ||
-    m.sha256.length !== 64 ||
-    typeof m.completa !== "boolean" ||
-    typeof m.totalTrozos !== "number"
-  ) {
-    return null;
-  }
-  const totalTrozos = m.totalTrozos;
-  if (!Number.isInteger(totalTrozos) || totalTrozos < 1) return null;
-  return { sha256: m.sha256, totalTrozos, completa: m.completa };
-}
-
-function jsonDeMeta(datos: ArrayBuffer): unknown {
-  try {
-    return JSON.parse(new TextDecoder().decode(datos));
-  } catch {
-    return null;
-  }
-}
-
-/** Índices numéricos de los trozos guardados de una capa, ordenados. */
-function indicesDeTrozos(claves: string[], id: string): number[] {
-  const prefijo = `capa/${id}/trozo/`;
-  return claves
-    .filter((c) => c.startsWith(prefijo))
-    .map((c) => Number(c.slice(prefijo.length)))
-    .filter((n) => Number.isInteger(n) && n >= 0)
-    .sort((a, b) => a - b);
-}
-
-/**
- * Verifica si una capa con el SHA dado ya está completa y verificada en el almacén (§6).
- * Cruza el SHA con la meta que AlmacenCapas guarda (`capa/<id>/meta`) y comprueba que estén
- * TODOS sus trozos, sin huecos: `guardarTrozo` solo escribe un trozo tras verificar su
- * SHA-256 y `guardarCapa` solo marca `completa` cuando el SHA-256 del archivo entero cuadra.
- */
-export async function capaEnPropio(
-  almacen: Almacenamiento,
-  sha256: string,
-): Promise<boolean> {
-=======
 export async function capaEnPropio(almacen: Almacenamiento, sha256: string): Promise<boolean> {
->>>>>>> 9e6bbebac (salvavidas · RIA1023Eb: trabajo del agente antes de las puertas (tsc / vitest))
   try {
     const claves = await almacen.claves();
     for (const clave of claves) {
       if (!clave.startsWith("capa/") || !clave.endsWith("/meta")) continue;
       const datos = await almacen.leer(clave);
-<<<<<<< HEAD
-      if (datos === null) continue;
-      const meta = metaDeAlmacen(jsonDeMeta(datos));
-      if (meta === null) continue;
-      if (!meta.completa || meta.sha256 !== sha256) continue;
-      // `capa/<id>/meta` → id entre "capa/" y "/meta".
-      const id = clave.slice("capa/".length, -"/meta".length);
-      const indices = indicesDeTrozos(claves, id);
-      // Todos los trozos 0..totalTrozos-1 presentes y sin huecos ni sobrantes.
-      if (indices.length !== meta.totalTrozos) continue;
-      if (indices[indices.length - 1] !== meta.totalTrozos - 1) continue;
-      return true;
-=======
       if (!datos) continue;
       let meta: MetaGuardada;
       try {
@@ -188,7 +121,6 @@ export async function capaEnPropio(almacen: Almacenamiento, sha256: string): Pro
       if (total > 0 && indices.length === total && indices[total - 1] === total - 1) {
         return true;
       }
->>>>>>> 9e6bbebac (salvavidas · RIA1023Eb: trabajo del agente antes de las puertas (tsc / vitest))
     }
     return false;
   } catch {

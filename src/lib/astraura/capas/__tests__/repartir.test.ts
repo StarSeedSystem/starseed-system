@@ -3,13 +3,8 @@
  * Usa malla y almacén en memoria.
  */
 import { describe, expect, it } from "vitest";
-<<<<<<< HEAD
-import { AlmacenCapas, almacenamientoEnMemoria, type TrozoCapa } from "@/lib/astraura/capas/almacen";
-import { pedirCapa, capaEnPropio, type ConsultaCapa, type RespuestaCapa, type ContextoPedido } from "@/lib/astraura/capas/repartir";
-=======
 import { almacenamientoEnMemoria, AlmacenCapas, type TrozoCapa } from "@/lib/astraura/capas/almacen";
 import { pedirCapa, capaEnPropio, type ConsultaCapa, type RespuestaCapa, type ContextoPedido, type ResultadoPedido } from "@/lib/astraura/capas/repartir";
->>>>>>> 9e6bbebac (salvavidas · RIA1023Eb: trabajo del agente antes de las puertas (tsc / vitest))
 import type { EntradaCapa } from "@/lib/astraura/capas/catalogo";
 
 /** Texto → ArrayBuffer, sin depender del buffer subyacente de TextEncoder. */
@@ -94,103 +89,6 @@ function crearMallaFalsa(respuestas: RespuestaCapa[]) {
 }
 
 describe("capaEnPropio — verificación de capa en almacén local", () => {
-<<<<<<< HEAD
-  it("devuelve true si la capa completa y verificada está en el almacén", async () => {
-    const { entrada, trozos } = await capaDeTrozos(["HOLA-", "MUNDO-", "OK"]);
-    const almacen = almacenamientoEnMemoria();
-    const almacenador = new AlmacenCapas(almacen);
-    expect((await almacenador.guardarCapa(entrada, trozos)).ok).toBe(true);
-    expect(await capaEnPropio(almacen, entrada.sha256)).toBe(true);
-  });
-
-  it("devuelve false mientras falta un trozo (descarga reanudable sin terminar)", async () => {
-    const { entrada, trozos } = await capaDeTrozos(["HOLA-", "MUNDO-", "OK"]);
-    const almacen = almacenamientoEnMemoria();
-    const almacenador = new AlmacenCapas(almacen);
-    await almacenador.guardarTrozo(entrada, trozos[0]);
-    await almacenador.guardarTrozo(entrada, trozos[1]);
-    // El trozo 2 no llegó: la capa no está completa.
-    expect(await capaEnPropio(almacen, entrada.sha256)).toBe(false);
-  });
-
-  it("devuelve false si se pregunta por otro SHA", async () => {
-    const { entrada, trozos } = await capaDeTrozos(["HOLA-", "MUNDO-"]);
-    const almacen = almacenamientoEnMemoria();
-    const almacenador = new AlmacenCapas(almacen);
-    expect((await almacenador.guardarCapa(entrada, trozos)).ok).toBe(true);
-    expect(await capaEnPropio(almacen, "b".repeat(64))).toBe(false);
-  });
-
-  it("devuelve false con el almacén vacío", async () => {
-    expect(await capaEnPropio(almacenamientoEnMemoria(), "a".repeat(64))).toBe(false);
-  });
-
-  it("descarta metas incompletas o corruptas sin lanzar", async () => {
-    const almacen = almacenamientoEnMemoria();
-    const sha256 = "a".repeat(64);
-    const metaIncompleta = { sha256, completa: false, totalTrozos: 2 };
-    const metaCorrupta = "no-es-json";
-    await almacen.escribir("capa/capa-a/meta", aBuffer(JSON.stringify(metaIncompleta)));
-    await almacen.escribir("capa/capa-b/meta", aBuffer(metaCorrupta));
-    for (const i of [0, 1]) {
-      await almacen.escribir(`capa/capa-a/trozo/${i}`, aBuffer("pedazo"));
-      await almacen.escribir(`capa/capa-b/trozo/${i}`, aBuffer("pedazo"));
-    }
-    expect(await capaEnPropio(almacen, sha256)).toBe(false);
-  });
-
-  it("no cuenta como completa una capa con más trozos de los que anuncia la meta", async () => {
-    const { entrada, trozos } = await capaDeTrozos(["HOLA-", "MUNDO-"]);
-    const almacen = almacenamientoEnMemoria();
-    const almacenador = new AlmacenCapas(almacen);
-    expect((await almacenador.guardarCapa(entrada, trozos)).ok).toBe(true);
-    await almacen.escribir("capa/needle3-reflejo/trozo/99", aBuffer("desconocido"));
-    expect(await capaEnPropio(almacen, entrada.sha256)).toBe(false);
-  });
-
-  it("no cuenta como completa una capa con un hueco entre trozos", async () => {
-    const almacen = almacenamientoEnMemoria();
-    const sha256 = "a".repeat(64);
-    const meta = { sha256, completa: true, totalTrozos: 3 };
-    await almacen.escribir("capa/needle3-reflejo/meta", aBuffer(JSON.stringify(meta)));
-    // Están el 0, el 1 y el 3, pero falta el 2: hay tres trozos, no la capa entera.
-    for (const i of [0, 1, 3]) {
-      await almacen.escribir(`capa/needle3-reflejo/trozo/${i}`, aBuffer(`trozo-${i}`));
-    }
-    expect(await capaEnPropio(almacen, sha256)).toBe(false);
-  });
-
-  it("devuelve true con la meta escrita a mano y todos los trozos presentes", async () => {
-    const almacen = almacenamientoEnMemoria();
-    const sha256 = "a".repeat(64);
-    const meta = { sha256, completa: true, totalTrozos: 3 };
-    await almacen.escribir("capa/needle3-reflejo/meta", aBuffer(JSON.stringify(meta)));
-    // Trozos de relleno: capaEnPropio confía en la meta y no re-verifica el SHA de cada trozo.
-    for (const i of [0, 1, 2]) {
-      await almacen.escribir(`capa/needle3-reflejo/trozo/${i}`, new ArrayBuffer(10));
-    }
-    expect(await capaEnPropio(almacen, sha256)).toBe(true);
-  });
-
-  it("devuelve false si la meta se declara completa pero falta el último trozo", async () => {
-    const almacen = almacenamientoEnMemoria();
-    const sha256 = "a".repeat(64);
-    const meta = { sha256, completa: true, totalTrozos: 3 };
-    await almacen.escribir("capa/needle3-reflejo/meta", aBuffer(JSON.stringify(meta)));
-    for (const i of [0, 1]) {
-      await almacen.escribir(`capa/needle3-reflejo/trozo/${i}`, new ArrayBuffer(10));
-    }
-    expect(await capaEnPropio(almacen, sha256)).toBe(false);
-  });
-});
-
-describe("pedirCapa — selección de fuente por orden §6", () => {
-  it("devuelve propio si la capa ya está en el almacén local", async () => {
-    const { entrada, trozos } = await capaDeTrozos(["HOLA-", "MUNDO-"]);
-    const almacen = almacenamientoEnMemoria();
-    const almacenador = new AlmacenCapas(almacen);
-    expect((await almacenador.guardarCapa(entrada, trozos)).ok).toBe(true);
-=======
 it("devuelve true si la capa está completa con todos sus trozos y SHA coincide", async () => {
     const almacen = almacenamientoEnMemoria();
     const sha256 = "a".repeat(64);
@@ -317,7 +215,6 @@ describe("pedirCapa — selección de fuente por orden §6", () => {
     await almacen.escribir("capa/needle3-reflejo/meta", new TextEncoder().encode(JSON.stringify(meta)).buffer);
     await almacen.escribir("capa/needle3-reflejo/trozo/0", new ArrayBuffer(10));
     await almacen.escribir("capa/needle3-reflejo/trozo/1", new ArrayBuffer(10));
->>>>>>> 9e6bbebac (salvavidas · RIA1023Eb: trabajo del agente antes de las puertas (tsc / vitest))
 
     const { malla } = crearMallaFalsa([]);
     const ctx: ContextoPedido = {
@@ -327,11 +224,7 @@ describe("pedirCapa — selección de fuente por orden §6", () => {
       permitirPublicos: true,
       timeoutMs: 100,
     };
-<<<<<<< HEAD
-    const resultado = await pedirCapa(entrada.sha256, ctx);
-=======
     const resultado = await pedirCapa(sha256, ctx);
->>>>>>> 9e6bbebac (salvavidas · RIA1023Eb: trabajo del agente antes de las puertas (tsc / vitest))
     expect(resultado.fuente).not.toBeNull();
     expect(resultado.fuente?.tipo).toBe("propio");
   });
