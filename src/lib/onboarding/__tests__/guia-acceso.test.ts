@@ -22,6 +22,7 @@ import {
   unirVistas,
   zGuia,
 } from "../guia-acceso";
+import { PASOS_GUIA } from "../guia-completa";
 
 const RAIZ = join(__dirname, "..", "..", "..", "..");
 const leer = (ruta: string) => readFileSync(join(RAIZ, ruta), "utf-8");
@@ -32,6 +33,31 @@ const VALOR_AURORA = /OPEN_GUIDE_EVENT\s*=\s*"([^"]+)"/.exec(
 const VALOR_MODULO = /EVENTO_ABRIR_GUIA\s*=\s*"([^"]+)"/.exec(
   leer("src/lib/onboarding/guia-acceso.ts"),
 )?.[1];
+
+/**
+ * Las capas (z) que tienen HOY las ventanas de acceso, leídas de su texto (sin importarlas):
+ * la ventana de acceso (página y diálogo) y la bienvenida. Si algún día suben de capa, la
+ * promesa de §5 («por encima de cualquier ventana de acceso») tiene que volver a cumplirse.
+ */
+const CAPAS_ACCESO = [
+  ...Array.from(
+    leer("src/components/auth/ventana-acceso.tsx").matchAll(/z-\[(\d+)\]/g),
+    (m) => Number(m[1]),
+  ),
+  ...Array.from(
+    leer("src/components/welcome/welcome-window.tsx").matchAll(/zIndex:\s*(\d+)/g),
+    (m) => Number(m[1]),
+  ),
+];
+
+/** Un destino de verdad que guarda el detalle de cada evento, como `window`. */
+const capturador = (detalles: Array<Record<string, unknown>>): EventTarget => {
+  const objetivo = new EventTarget();
+  objetivo.addEventListener(EVENTO_ABRIR_GUIA, (e) =>
+    detalles.push((e as CustomEvent).detail as Record<string, unknown>),
+  );
+  return objetivo;
+};
 
 describe("EVENTO_ABRIR_GUIA", () => {
   it("es la misma puerta que OPEN_GUIDE_EVENT de aurora-guide (leído del texto, sin importarlo)", () => {
@@ -96,6 +122,31 @@ describe("abrirGuia", () => {
   });
 });
 
+describe("los orígenes de la puerta (§5)", () => {
+  it("son exactamente los cinco que nombra §5: login, bienvenida, ajustes, aviso y boton", () => {
+    expect([...ORIGENES_GUIA].sort()).toEqual(["ajustes", "aviso", "bienvenida", "boton", "login"]);
+  });
+
+  it("desde cualquiera de ellos la guía se abre y el origen viaja tal cual en el detalle", () => {
+    for (const desde of ORIGENES_GUIA) {
+      const detalles: Array<Record<string, unknown>> = [];
+      expect(abrirGuia({ desde }, capturador(detalles))).toBe(true);
+      expect(detalles).toEqual([{ desde }]);
+    }
+  });
+});
+
+describe("temaInicial", () => {
+  it("viaja intacto el id de CUALQUIER paso del catálogo (no solo un subconjunto)", () => {
+    expect(PASOS_GUIA.length).toBeGreaterThan(0);
+    for (const paso of PASOS_GUIA) {
+      const detalles: Array<Record<string, unknown>> = [];
+      expect(abrirGuia({ desde: "boton", temaInicial: paso.id }, capturador(detalles))).toBe(true);
+      expect(detalles).toEqual([{ desde: "boton", temaInicial: paso.id }]);
+    }
+  });
+});
+
 describe("modoGuia", () => {
   it("sesión → cuenta, sin sesión → invitado", () => {
     expect(modoGuia(true)).toBe("cuenta");
@@ -153,6 +204,15 @@ describe("zGuia", () => {
     expect(zGuia("ajustes", null)).toBe(Z_GUIA_SOBRE_ACCESO);
     expect(zGuia("boton", undefined)).toBe(Z_GUIA_SOBRE_ACCESO);
   });
+
+  it("240 queda por encima de la capa REAL de las ventanas de acceso de hoy (leída de su texto)", () => {
+    expect(CAPAS_ACCESO.length).toBeGreaterThan(0);
+    expect(Z_GUIA_SOBRE_ACCESO).toBeGreaterThan(Math.max(...CAPAS_ACCESO));
+  });
+
+  it("la capa de HOY (95) no llega a tapar ninguna ventana de acceso: solo la guía sobre ellas sube", () => {
+    expect(Z_GUIA_HOY).toBeLessThan(Z_GUIA_SOBRE_ACCESO);
+  });
 });
 
 describe("modo desconocido", () => {
@@ -204,6 +264,19 @@ describe("pureza del módulo", () => {
       .split("\n")
       .filter((linea) => /^\s*import\s/.test(linea) && !/^\s*import\s+type\s/.test(linea));
     expect(deValor, "nada de valor: solo imports de tipo").toEqual([]);
+  });
+
+  it("no importa NADA (tampoco con comillas simples) ni usa require: es puro de verdad", () => {
+    const fuente = leer("src/lib/onboarding/guia-acceso.ts");
+    expect(fuente).not.toMatch(/^\s*import\s/m);
+    expect(fuente).not.toMatch(/\bfrom\s+['"]/);
+    expect(fuente).not.toMatch(/\brequire\s*\(/);
+  });
+
+  it("no registra ningún oidor: la puerta solo lanza, así que la guía no puede realimentarse (nunca en bucle)", () => {
+    const fuente = leer("src/lib/onboarding/guia-acceso.ts");
+    expect(fuente).not.toContain("addEventListener");
+    expect(fuente).not.toContain("removeEventListener");
   });
 });
 
