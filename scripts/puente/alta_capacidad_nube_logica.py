@@ -161,6 +161,22 @@ def _prestada(progreso, tid):
     return isinstance(e, dict) and e.get("estado") == ESTADO_PRESTADA and e.get("medio") == MEDIO
 
 
+def _epoch(t):
+    """El momento anotado (epoch o ISO) → segundos; None si no se entiende."""
+    if isinstance(t, bool):
+        return None
+    if isinstance(t, (int, float)):
+        return float(t)
+    try:
+        return float(str(t))
+    except (TypeError, ValueError):
+        pass
+    try:
+        return datetime.fromisoformat(str(t).replace("Z", "+00:00")).timestamp()
+    except (TypeError, ValueError):
+        return None
+
+
 def _sesiones(registro):
     s = registro.get("sesiones") if isinstance(registro, dict) else None
     return [x for x in s if isinstance(x, dict) and x.get("tarea")] if isinstance(s, list) else []
@@ -180,10 +196,12 @@ def seguir(registro, ramas_remotas, progreso, ahora, gracia_h=8):
             salida[tid] = "olvidar"
         elif s.get("rama_pedida") in ramas_remotas:
             salida[tid] = "traer"
-        elif ahora - float(s.get("t") or 0) > gracia_h * 3600:
-            salida[tid] = "devolver"
         else:
-            salida[tid] = "esperar"
+            t = _epoch(s.get("t"))
+            if t is not None and (ahora - t) > gracia_h * 3600:
+                salida[tid] = "devolver"
+            else:
+                salida[tid] = "esperar"
     return salida
 
 
