@@ -34,8 +34,6 @@ const PERMITIDOS = new Set<string>([
     "lib/mando/ramificacion.ts",
     "lib/mando/tipos.ts",
     "lib/mando/grafo-disposicion.ts",
-    "components/mando/disenador-ola.tsx",
-    "components/mando/ramificacion-agentes.tsx",
 ]);
 /** «sueño(s) profundo(s)» en cualquier combinación de singular y plural… */
 const PROFUNDOS = /\bsueños? profundos?\b/gi;
