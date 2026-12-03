@@ -226,7 +226,6 @@ async function consultarArbolErgo(tope: AbortSignal): Promise<FuenteActualizacio
         return [];
     }
 }
-}
 
 /** Consulta el lote con concurrencia acotada y se detiene al agotar el límite. */
 async function consultarPendientes(
