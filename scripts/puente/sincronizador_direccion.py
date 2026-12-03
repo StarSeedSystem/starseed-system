@@ -1682,7 +1682,18 @@ def _sanear_archivos_adjuntos(archivos: Optional[List[Dict[str, Any]]]) -> List[
         if not nombre:
             continue
         limpio: Dict[str, Any] = {"nombre": director_chat.tachar(nombre)}
-        for k in ("formato", "mime", "ruta_capa", "ruta_local", "url_biblioteca", "url_visor", "url_drive"):
+        for k in (
+            "formato",
+            "categoria_media",
+            "mime",
+            "ruta_capa",
+            "ruta_local",
+            "url_biblioteca",
+            "url_visor",
+            "url_preview",
+            "url_drive",
+            "version",
+        ):
             v = item.get(k)
             if isinstance(v, str) and v.strip():
                 limpio[k] = director_chat.tachar(v.strip())[:1000]
@@ -1691,8 +1702,71 @@ def _sanear_archivos_adjuntos(archivos: Optional[List[Dict[str, Any]]]) -> List[
         extracto = item.get("extracto")
         if isinstance(extracto, str) and extracto.strip():
             limpio["extracto"] = director_chat.tachar(extracto.strip())[:1200]
+        herrs = item.get("herramientas_abiertas")
+        if isinstance(herrs, list):
+            limpias_h = [director_chat.tachar(str(h).strip())[:60] for h in herrs[:6] if str(h).strip()]
+            if limpias_h:
+                limpio["herramientas_abiertas"] = limpias_h
+        versiones = item.get("versiones")
+        if isinstance(versiones, list):
+            limpias_v = []
+            for ver in versiones[:6]:
+                if isinstance(ver, dict) and ver.get("etiqueta"):
+                    limpias_v.append({
+                        "etiqueta": director_chat.tachar(str(ver["etiqueta"])[:60]),
+                        **({"url_preview": director_chat.tachar(str(ver["url_preview"])[:600])} if isinstance(ver.get("url_preview"), str) else {}),
+                        **({"url_biblioteca": director_chat.tachar(str(ver["url_biblioteca"])[:600])} if isinstance(ver.get("url_biblioteca"), str) else {}),
+                    })
+            if limpias_v:
+                limpio["versiones"] = limpias_v
         salida.append(limpio)
     return salida
+
+
+def _sanear_metadatos_entrega(
+    contexto: Optional[Dict[str, Any]],
+    nodos_sync: Optional[List[Dict[str, Any]]],
+    capa_permisos: Optional[Dict[str, Any]],
+    respuesta_a: Optional[Dict[str, Any]],
+) -> Dict[str, Any]:
+    """PURA. Limpia metadatos estructurados de contexto, nodos y permisos para MetaGenesis."""
+    extra: Dict[str, Any] = {}
+    if isinstance(contexto, dict) and contexto:
+        ctx = {}
+        for k in ("proyecto", "paso", "parte", "plan", "estado", "resumen", "version"):
+            v = contexto.get(k)
+            if isinstance(v, (str, int, float)):
+                ctx[k] = director_chat.tachar(str(v).strip())[:240]
+        if ctx:
+            extra["contexto"] = ctx
+    if isinstance(nodos_sync, list) and nodos_sync:
+        nodos = []
+        for n in nodos_sync[:8]:
+            if isinstance(n, dict) and n.get("nodo"):
+                nodos.append({
+                    "nodo": director_chat.tachar(str(n["nodo"])[:60]),
+                    "estado": director_chat.tachar(str(n.get("estado") or "desconocido")[:40]),
+                    **({"detalle": director_chat.tachar(str(n["detalle"])[:140])} if isinstance(n.get("detalle"), str) and n["detalle"].strip() else {}),
+                })
+        if nodos:
+            extra["nodos_sync"] = nodos
+    if isinstance(capa_permisos, dict) and capa_permisos:
+        perm = {}
+        for k in ("capa", "visibilidad", "acceso", "propietario", "ruta_raiz"):
+            v = capa_permisos.get(k)
+            if isinstance(v, str) and v.strip():
+                perm[k] = director_chat.tachar(v.strip())[:180]
+        if perm:
+            extra["capa_permisos"] = perm
+    if isinstance(respuesta_a, dict) and (respuesta_a.get("mensaje_id") or respuesta_a.get("archivo")):
+        resp = {}
+        for k in ("mensaje_id", "archivo", "version", "accion"):
+            v = respuesta_a.get(k)
+            if isinstance(v, str) and v.strip():
+                resp[k] = director_chat.tachar(v.strip())[:200]
+        if resp:
+            extra["respuesta_a"] = resp
+    return extra
 
 
 def _replicar_buzon_a1(reg: Dict[str, Any]) -> None:
@@ -1866,6 +1940,10 @@ def publicar_en_canal_especializado(
     archivos: Optional[List[Dict[str, Any]]] = None,
     enrutar_direccion: bool = True,
     responder_entendi: bool = False,
+    contexto: Optional[Dict[str, Any]] = None,
+    nodos_sync: Optional[List[Dict[str, Any]]] = None,
+    capa_permisos: Optional[Dict[str, Any]] = None,
+    respuesta_a: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Publica un mensaje en `principal`, `general` o `audiovisual` y lo espeja al bot y Hermes."""
     if canal_clave not in CANALES_ESPECIALIZADOS:
@@ -1906,6 +1984,7 @@ def publicar_en_canal_especializado(
         }
         if adjuntos:
             reg["archivos"] = adjuntos
+        reg.update(_sanear_metadatos_entrega(contexto, nodos_sync, capa_permisos, respuesta_a))
         _escribir_jsonl_canal(canal_clave, reg, raiz=raiz)
 
     # MGD1202: los pedidos de trabajo escritos desde MetaGenesis (o cualquier medio enlazado) entran directo al buzón

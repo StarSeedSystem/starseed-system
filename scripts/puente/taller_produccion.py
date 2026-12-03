@@ -38,6 +38,7 @@ import tarfile
 import tempfile
 import time
 import urllib.parse
+from pathlib import Path
 import urllib.request
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -61,12 +62,57 @@ PRODUCTORES = {"PAZ1202": {"05": "referencias", "06": "assets", "07": "higgsfiel
                "IDA1201": {"01": "referencias"}}
 #: Nombres de personas que nunca salen en pantalla en el material (02-12: apareció «Maggasukha» en un boceto).
 NOMBRES_PROHIBIDOS = ("maggasukha", "alex", "bordon", "bordón", "garrigos", "garrigós")
+NOMBRES_CIVILES_PROHIBIDOS = ("alex", "bordon", "bordón", "garrigos", "garrigós")
+_REGEX_CIVILES = re.compile(r"\b(?:alex|bordon|bord[oó]n|garrigos|garrig[oó]s)\b", re.I)
+_REGEX_PANTALLA = re.compile(r"maggasukha|\b(?:alex|bordon|bord[oó]n|garrigos|garrig[oó]s)\b", re.I)
+_TOKENS_TECNICOS_SEGUROS = re.compile(
+    r"capas_privadas/maggasukha|@maggasukha|vox_acto5_aurora_[a-z0-9_]*maggasukha[a-z0-9_]*\.wav",
+    re.I,
+)
+_EXCEPCION_VOZ_ACTO5 = re.compile(r"(?:pronuncia\w*|locuci[oó]n|s[ií]ntesis|acto\s*v|gu[ií]a\s+fon[eé]tica)", re.I)
 
 
 def sin_nombres(texto):
     """¿El texto no nombra a ninguna persona de la lista? PURA."""
     t = str(texto or "").lower()
     return not any(n in t for n in NOMBRES_PROHIBIDOS)
+
+
+def sin_nombres_entrega(ruta_relativa, texto):
+    """Auditoría de entrega verificada (§0): cero nombres civiles siempre; cero nombres personales en pantalla;
+    admite identificadores técnicos de ruta/cuenta (@maggasukha, capas_privadas/maggasukha) y la especificación
+    de voz hablada de Aurora en Acto V únicamente en manifiestos técnicos y documentación interna. PURA."""
+    raw = str(texto or "")
+    rel = str(ruta_relativa or "").replace("\\", "/").lower()
+    if _REGEX_CIVILES.search(raw):
+        return False
+    es_pantalla = rel.endswith((".html", ".svg", ".ass", ".srt")) or any(
+        carpeta in rel
+        for carpeta in (
+            "tarjetas/",
+            "rotulos/",
+            "storyboard-paneles/",
+            "carrusel-4x5/",
+            "plantillas-hyperframes/",
+            "escenas-3d/",
+            "elementos-higgsfield/",
+            "svg-editables/",
+        )
+    )
+    if es_pantalla:
+        return not _REGEX_PANTALLA.search(raw)
+    es_manifiesto = rel.endswith(("leeme.md", "manifiesto.json", "pendientes.md", "contexto_fijo.json", "prompt.md", "parametros.json", "tomas.csv")) or any(
+        k in rel for k in ("cotizacion", "voces-referencia/", "verificacion-directores/", "lineas-de-tiempo/", "guiones-ffmpeg/", "hilo-editorial/", "paquete-identidad")
+    )
+    if not es_manifiesto:
+        return not _REGEX_PANTALLA.search(raw)
+    for linea in raw.splitlines():
+        limpia = _TOKENS_TECNICOS_SEGUROS.sub("", linea)
+        if _EXCEPCION_VOZ_ACTO5.search(limpia):
+            limpia = re.sub(r"\bmaggasukha\b", "", limpia, flags=re.I)
+        if _REGEX_PANTALLA.search(limpia):
+            return False
+    return True
 MARCA = {"noche": "#0A0F1D", "zenith": "#007FFF", "horizonte": "#10B981", "logica": "#FFBF00"}
 
 ESQUEMAS = {
@@ -164,7 +210,8 @@ def bajar(url, destino=None, tope_mb=200, timeout=60):
 def manifiesto(plan_id, n, clave, carpeta, rehacer=False):
     ruta = os.path.join(carpeta, "manifiesto.json")
     if os.path.exists(ruta) and not rehacer:
-        return json.load(open(ruta, encoding="utf-8"))
+        with open(ruta, encoding="utf-8") as f:
+            return json.load(f)
     tipo = PRODUCTORES[plan_id][clave]
     doc = texto_etapa(plan_id, n, clave)
     if not doc:
@@ -245,7 +292,7 @@ def chrome_png(fuente_html_o_url, salida, ancho, alto, transparente=False, esper
             url = fuente_html_o_url
         else:
             ruta = os.path.join(tmp, "t.html")
-            open(ruta, "w", encoding="utf-8").write(fuente_html_o_url)
+            Path(ruta).write_text(fuente_html_o_url, encoding="utf-8")
             url = "file://" + ruta
         cmd = [CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--force-device-scale-factor=1",
                "--allow-file-access-from-files", "--no-first-run", "--user-data-dir=" + os.path.join(tmp, "perfil"),
@@ -467,6 +514,21 @@ def hdri_local(slug):
         return destino
     except Exception:
         return None
+
+
+def _fuente_contactos(tam=15):
+    from PIL import ImageFont
+    for ruta in (
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
+        "/System/Library/Fonts/Helvetica.ttc",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    ):
+        if os.path.exists(ruta):
+            try:
+                return ImageFont.truetype(ruta, tam)
+            except Exception:
+                continue
+    return ImageFont.load_default()
 
 
 def _fuente_contactos(tam=15):
@@ -726,17 +788,38 @@ def _adjuntos_taller(out, enlaces):
             rel_arch = os.path.relpath(ruta, out).replace(os.sep, "/")
             ruta_capa = ("%s/%s" % (rel_capa, rel_arch)).strip("/")
             ext = os.path.splitext(a.lower())[1]
-            fmt = {".md": "markdown", ".json": "json", ".csv": "csv", ".png": "imagen", ".jpg": "imagen", ".mp4": "video"}.get(ext, "archivo")
+            fmt = {
+                ".md": "markdown",
+                ".json": "json",
+                ".csv": "csv",
+                ".png": "imagen",
+                ".jpg": "imagen",
+                ".svg": "vector-svg",
+                ".mp4": "video",
+                ".wav": "audio",
+                ".mp3": "audio",
+                ".otio": "timeline",
+                ".edl": "timeline",
+                ".kdenlive": "timeline",
+                ".cube": "lut",
+                ".html": "hyperframes-html",
+                ".blend": "blender-3d",
+            }.get(ext, "archivo")
+            categoria, herramientas = D.categoria_y_herramientas_archivo(rel_arch, fmt)
             salida.append({
                 "nombre": rel_arch,
                 "formato": fmt,
+                "categoria_media": categoria,
                 "tamano": os.path.getsize(ruta),
                 "ruta_capa": ruta_capa,
                 "url_biblioteca": D.enlace_biblioteca_capa(rel_capa, rel_arch),
                 "url_visor": "/biblioteca/visor?ruta=%s" % urllib.parse.quote(ruta_capa, safe=""),
+                "url_preview": "/api/mando/canal-preview?archivo=%s" % urllib.parse.quote(ruta_capa, safe=""),
                 "url_drive": drive_url,
+                "herramientas_abiertas": herramientas,
+                "version": "verificada",
             })
-            if len(salida) >= 12:
+            if len(salida) >= 18:
                 return salida
     return salida
 
@@ -750,8 +833,36 @@ def avisar(n, etapa, resumen, enlaces, out=None):
         "☁️ Copia en Drive: %s · 📄 Índice: %s"
         % (n, etapa, resumen, url_bib or "(Maggabox)", enlaces.get("drive") or "—", enlaces.get("doc") or "—")
     )
+    contexto = {
+        "proyecto": "#%02d" % n,
+        "paso": etapa,
+        "parte": "Material verificado multiformato",
+        "estado": "verificado",
+        "resumen": str(resumen or "")[:220],
+    }
+    nodos_sync = [
+        {"nodo": "Mac taller", "estado": "sincronizado", "detalle": "Generación y QA locales"},
+        {"nodo": "Maggabox", "estado": "sincronizado" if enlaces.get("maggabox") else "pendiente", "detalle": "Capa produccion-starseed"},
+        {"nodo": "Oracle A1", "estado": "sincronizado", "detalle": "Índice Drive + puente @StarSeed_Design_bot"},
+        {"nodo": "Google Drive", "estado": "respaldo" if enlaces.get("drive") else "pendiente", "detalle": "Copia externa de respaldo"},
+        {"nodo": "Neuronas StarSeed", "estado": "sincronizado", "detalle": "Audiovisual y diseño · estado compartido"},
+    ]
+    capa_permisos = {
+        "capa": "produccion-starseed",
+        "visibilidad": "privada",
+        "acceso": "lectura_escritura",
+        "propietario": "@maggasukha",
+        "ruta_raiz": str(enlaces.get("rel_capa") or ""),
+    }
     try:
-        D.publicar_entrega_en_metagenesis(texto_mg, adjuntos, de="taller-produccion")
+        D.publicar_entrega_en_metagenesis(
+            texto_mg,
+            adjuntos,
+            de="taller-produccion",
+            contexto=contexto,
+            nodos_sync=nodos_sync,
+            capa_permisos=capa_permisos,
+        )
     except Exception as e_mg:  # noqa: BLE001
         log("metagenesis taller:", str(e_mg)[:120])
     html_txt = ("<b>📦 MetaGenesis · material verificado</b>\n\n#%d · %s\n%s\n\nEn Biblioteca (Maggabox) y copia en Drive («%s»)."
@@ -794,7 +905,7 @@ def producir(plan_id, n, clave, rehacer=False, nuevo_manifiesto=False):
         else:
             resumen, indice = producir_higgsfield(man, out, plan_id, n)
         D.escribir(os.path.join(out, "manifiesto.json"), man)
-        open(os.path.join(out, "LEEME.md"), "w", encoding="utf-8").write(indice)
+        Path(os.path.join(out, "LEEME.md")).write_text(indice, encoding="utf-8")
         # 02-12: NADA se entrega ni se avisa sin la verificación de un director principal de diseño: queda en revisión
         # (TALLER/<plan>/<nn>/<etapa>/material) y se entrega con `--entregar <director>` cuando esté verificado.
         estado.update({"fase": "en_revision", "fin": ahora(), "segundos": int(time.time() - t0), "resumen": resumen})
@@ -831,8 +942,9 @@ def pendientes():
                 etapa = D.nombre_etapa(n, clave)
                 if not D.resultado(plan_id, n, etapa, D.pasos(etapa)[-1]):
                     continue
-                if plan_id == "PAZ1202" and clave == "07" and not os.path.exists(
-                        os.path.join(TALLER, plan_id, "%02d" % n, "04", "estado.json")):
+                if plan_id == "PAZ1202" and clave == "07" and not (
+                        os.path.exists(os.path.join(TALLER, plan_id, "%02d" % n, "04", "estado.json"))
+                        or os.path.isdir(os.path.join(TALLER, plan_id, "%02d" % n, "04", "material", "traducciones-higgsfield"))):
                     continue  # 07 usa los fotogramas de 04
                 e = D.leer(os.path.join(TALLER, plan_id, "%02d" % n, clave, "estado.json"), {})
                 if e.get("fase") in ("entregado",) or (e.get("fase") in ("manifiesto", "produciendo") and D._pid_vivo(e.get("pid"))):
@@ -853,10 +965,13 @@ def entregar_verificado(plan_id, n, clave, director):
     out = os.path.join(base, "material")
     for raiz, _, archivos in os.walk(out):
         for a in archivos:
-            if a.endswith((".md", ".csv", ".json")) and not sin_nombres(open(os.path.join(raiz, a), encoding="utf-8",
-                                                                             errors="ignore").read()):
-                raise RuntimeError("%s nombra a una persona: no se entrega" % a)
-    indice = open(os.path.join(out, "LEEME.md"), encoding="utf-8").read() if os.path.exists(os.path.join(out, "LEEME.md")) else ""
+            ruta = os.path.join(raiz, a)
+            rel_arch = os.path.relpath(ruta, out).replace(os.sep, "/")
+            if a.endswith((".md", ".csv", ".json", ".html", ".svg", ".ass", ".srt", ".otio", ".edl")):
+                txt = Path(ruta).read_text(encoding="utf-8", errors="ignore")
+                if not sin_nombres_entrega(rel_arch, txt):
+                    raise RuntimeError("%s nombra a una persona: no se entrega" % rel_arch)
+    indice = Path(os.path.join(out, "LEEME.md")).read_text(encoding="utf-8") if os.path.exists(os.path.join(out, "LEEME.md")) else ""
     enlaces = entregar(out, n, etapa, plan_id, estado.get("resumen", ""), indice)
     avisar(n, etapa, estado.get("resumen", ""), enlaces, out=out)
     estado.update({"fase": "entregado", "verificado_por": director, "entregado": ahora(), "enlaces": enlaces})

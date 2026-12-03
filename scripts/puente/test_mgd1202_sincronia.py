@@ -54,6 +54,30 @@ class PruebasMGD1202(unittest.TestCase):
             )
             self.assertTrue(res_ent["ok"])
 
+            res_rico = SD.publicar_en_canal_especializado(
+                "audiovisual",
+                "Entrega rica v2 con nodos y permisos",
+                de="director-audiovisual",
+                origen="metagenesis",
+                enviar_telegram=False,
+                raiz=raiz,
+                espejar_hermes=False,
+                archivos=[{
+                    "nombre": "P01_16x9_key.png",
+                    "formato": "imagen",
+                    "categoria_media": "imagen",
+                    "url_biblioteca": "/library?tab=personal&capa=produccion-starseed&ruta=x&archivo=P01.png",
+                    "url_preview": "/api/mando/canal-preview?archivo=x/P01.png",
+                    "herramientas_abiertas": ["krita", "inkscape"],
+                    "version": "v2.1",
+                }],
+                enrutar_direccion=False,
+                contexto={"proyecto": "#03", "paso": "04 Bocetos Blender", "parte": "Pilotos v2.1"},
+                nodos_sync=[{"nodo": "Maggabox", "estado": "sincronizado"}],
+                capa_permisos={"capa": "produccion-starseed", "visibilidad": "privada"},
+            )
+            self.assertTrue(res_rico["ok"])
+
             buzon_tmp = raiz / "starseed_memory_root" / "produccion" / "buzon-director.jsonl"
             with mock.patch.object(SD, "_enrutar_pedido_audiovisual", wraps=lambda t, o, m, raiz=None: SD._enrutar_pedido_audiovisual.__wrapped__(t, o, m, raiz=raiz) if hasattr(SD._enrutar_pedido_audiovisual, "__wrapped__") else None):
                 pass
@@ -78,10 +102,14 @@ class PruebasMGD1202(unittest.TestCase):
 
             av_path = director_chat._directorio(raiz) / "audiovisual.jsonl"
             regs = [json.loads(l) for l in av_path.read_text(encoding="utf-8").splitlines() if l.strip()]
-            self.assertEqual(len(regs), 3)
+            self.assertEqual(len(regs), 4)
             self.assertEqual(regs[0]["archivos"][0]["nombre"], "ida1201-02.md")
-            self.assertEqual(regs[2]["de"], "metagenesis-diseno")
-            self.assertIn("Entendí", regs[2]["texto"])
+            self.assertEqual(regs[1]["contexto"]["paso"], "04 Bocetos Blender")
+            self.assertEqual(regs[1]["nodos_sync"][0]["nodo"], "Maggabox")
+            self.assertEqual(regs[1]["capa_permisos"]["capa"], "produccion-starseed")
+            self.assertEqual(regs[1]["archivos"][0]["categoria_media"], "imagen")
+            self.assertEqual(regs[3]["de"], "metagenesis-diseno")
+            self.assertIn("Entendí", regs[3]["texto"])
 
     def test_sincronizar_a1_conserva_timestamp_real_y_filtra_ruido_tecnico(self):
         with tempfile.TemporaryDirectory() as tmp:

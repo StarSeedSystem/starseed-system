@@ -100,6 +100,29 @@ def _extracto_markdown(md: str, tope: int = 420) -> str:
     return " ".join(lineas)[:tope]
 
 
+def categoria_y_herramientas_archivo(nombre_archivo: str, formato: str = "") -> tuple[str, list[str]]:
+    """PURA. Clasifica un adjunto por tipo de medio y devuelve sus programas abiertos compatibles."""
+    ext = os.path.splitext(str(nombre_archivo or "").lower())[1]
+    fmt = (formato or "").lower()
+    if fmt == "imagen" or ext in (".png", ".jpg", ".jpeg", ".webp"):
+        return "imagen", ["krita", "inkscape", "lienzo-universal"]
+    if fmt == "vector-svg" or ext == ".svg":
+        return "vector", ["inkscape", "penpot", "pizarras"]
+    if fmt == "video" or ext in (".mp4", ".webm", ".mov"):
+        return "video", ["kdenlive", "olive", "ffmpeg"]
+    if fmt == "audio" or ext in (".wav", ".mp3", ".ogg", ".flac"):
+        return "audio", ["audacity", "ffmpeg"]
+    if fmt == "hyperframes-html" or ext == ".html":
+        return "animacion-web", ["hyperframes", "remotion", "lienzo-universal"]
+    if fmt == "timeline" or ext in (".otio", ".edl", ".kdenlive"):
+        return "linea-de-tiempo", ["opentimelineio", "kdenlive", "olive"]
+    if fmt == "blender-3d" or ext == ".blend":
+        return "escena-3d", ["blender", "natron"]
+    if fmt == "lut" or ext == ".cube":
+        return "color-lut", ["natron", "kdenlive"]
+    return "documento", ["metagenesis", "biblioteca"]
+
+
 def adjunto_desarrollo_libre(
     plan_id: str,
     n: int,
@@ -108,21 +131,27 @@ def adjunto_desarrollo_libre(
     nombre_archivo: str,
     md: str,
     enlace_drive: str,
+    version: str = "v1",
 ) -> dict:
     """PURA. Construye el descriptor del archivo entregado por los agentes de formato libre para MetaGenesis."""
     ruta_capa = ("%s/%s" % (str(rel or "").strip("/"), nombre_archivo)).strip("/")
     ruta_local = "%02d/%s-%s.md" % (n, plan_id.lower(), etapa)
+    categoria, herramientas = categoria_y_herramientas_archivo(nombre_archivo, "markdown")
     return {
         "nombre": nombre_archivo,
         "formato": "markdown",
+        "categoria_media": categoria,
         "mime": "text/markdown",
         "tamano": len((md or "").encode("utf-8")),
         "ruta_capa": ruta_capa,
         "ruta_local": ruta_local,
         "url_biblioteca": enlace_biblioteca_capa(rel, nombre_archivo),
         "url_visor": "/biblioteca/visor?ruta=%s" % urllib.parse.quote(ruta_capa, safe=""),
+        "url_preview": "/api/mando/canal-preview?archivo=%s" % urllib.parse.quote(ruta_capa, safe=""),
         "url_drive": str(enlace_drive or ""),
         "extracto": _extracto_markdown(md),
+        "herramientas_abiertas": herramientas,
+        "version": version,
     }
 
 
@@ -131,6 +160,10 @@ def publicar_entrega_en_metagenesis(
     archivos: list[dict],
     de: str = "director-audiovisual",
     raiz_repo: str | None = None,
+    contexto: dict | None = None,
+    nodos_sync: list[dict] | None = None,
+    capa_permisos: dict | None = None,
+    respuesta_a: dict | None = None,
 ) -> dict:
     """Publica la entrega primero en el canal principal `audiovisual` de MetaGenesis con sus archivos directos."""
     from pathlib import Path
@@ -147,6 +180,10 @@ def publicar_entrega_en_metagenesis(
         espejar_hermes=not en_test,
         archivos=archivos,
         enrutar_direccion=False,
+        contexto=contexto,
+        nodos_sync=nodos_sync,
+        capa_permisos=capa_permisos,
+        respuesta_a=respuesta_a,
     )
 
 

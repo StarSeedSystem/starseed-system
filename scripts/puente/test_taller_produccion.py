@@ -50,8 +50,33 @@ class Taller(unittest.TestCase):
         self.assertTrue(T.sin_nombres("El Concilio del Exocórtex"))
         self.assertIn("01", T.PRODUCTORES["IDA1201"])
 
+    def test_sin_nombres_entrega_regla_pantalla_vs_manifiesto(self):
+        # En pantalla: siempre prohibido incluso Maggasukha
+        self.assertFalse(T.sin_nombres_entrega("tarjetas/R01_16x9.html", "<p>Maggasukha</p>"))
+        self.assertFalse(T.sin_nombres_entrega("subtitulos-seguros/sub.ass", "Dialogue: ... Maggasukha"))
+        self.assertFalse(T.sin_nombres_entrega("svg-editables/R01.svg", "<text>Maggasukha</text>"))
+        # En manifiestos técnicos: rutas/cuenta/voz Acto V de Aurora permitidos; nombres civiles siempre prohibidos
+        self.assertTrue(T.sin_nombres_entrega(
+            "LEEME.md",
+            "En la Maggabox: `~/StarSeed-almacen/capas_privadas/maggasukha/produccion-starseed/`",
+        ))
+        self.assertTrue(T.sin_nombres_entrega(
+            "pendientes.md",
+            "- aurora · parche vox_acto5_aurora_parche_maggasukha_v1.wav · pronuncia Maggasukha en Acto V",
+        ))
+        self.assertFalse(T.sin_nombres_entrega("pendientes.md", "- Aurora · Maggasukha como productor visual"))
+        self.assertFalse(T.sin_nombres_entrega("LEEME.md", "capas_privadas/maggasukha · Alex"))
+
     def test_seguro(self):
         self.assertEqual(T.seguro("esc 01/«a»"), "esc_01_a")
+
+    def test_fuente_contactos_soporta_acentos(self):
+        from PIL import Image, ImageDraw
+        im = Image.new("RGB", (400, 40), (10, 15, 29))
+        dib = ImageDraw.Draw(im)
+        fuente = T._fuente_contactos(15)
+        dib.text((8, 8), "Cápsula · Educación · Líquido · Exocórtex", fill=(210, 225, 240), font=fuente)
+        self.assertNotEqual(im.getextrema(), ((10, 10), (15, 15), (29, 29)))
 
     @unittest.skipUnless(_pil_disponible(), "PIL no instalado")
     def test_fuente_contactos_soporta_acentos(self):
