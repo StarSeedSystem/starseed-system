@@ -1367,11 +1367,21 @@ def conformar_previews_08(out_08: str | None = None) -> dict[str, Any]:
     if os.path.exists(anim_16):
         in_args = ["-i", anim_16]
         if os.path.exists(INTRO_CANONICA) and os.path.exists(cama_fruto):
+            dur_probe = subprocess.run(
+                ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", anim_16],
+                capture_output=True, text=True, timeout=15,
+            )
+            try:
+                dur_anim = max(0.5, float(dur_probe.stdout.strip()))
+            except (ValueError, TypeError):
+                dur_anim = 16.7
             filt = (
-                f"[1:v]fps=24,scale=1920:1080:flags=bicubic,lut3d=file='{lut_fruto}'"
+                f"[1:v]fps=24,scale=1920:1080:flags=bicubic,setsar=1,lut3d=file='{lut_fruto}'"
                 + (f",ass='{sub_ass}'" if os.path.exists(sub_ass) else "")
-                + "[vb];[0:v]fps=24,scale=1920:1080[vi];"
-                "[vi][0:a][vb][2:a]concat=n=2:v=1:a=1[vout][araw];"
+                + "[vb];[0:v]fps=24,scale=1920:1080,setsar=1[vi];"
+                "[0:a]aformat=sample_rates=48000:channel_layouts=stereo[ai];"
+                f"[2:a]atrim=0:{dur_anim:.2f},asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo[ab];"
+                "[vi][ai][vb][ab]concat=n=2:v=1:a=1[vout][araw];"
                 "[araw]loudnorm=I=-14:TP=-1.0:LRA=11[aout]"
             )
             cmd = [
@@ -1379,7 +1389,7 @@ def conformar_previews_08(out_08: str | None = None) -> dict[str, Any]:
                 "-i", INTRO_CANONICA, "-i", anim_16, "-stream_loop", "-1", "-i", cama_fruto,
                 "-filter_complex", filt, "-map", "[vout]", "-map", "[aout]",
                 "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-pix_fmt", "yuv420p",
-                "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", "-movflags", "+faststart", out_master,
+                "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", out_master,
             ]
         else:
             cmd = ["ffmpeg", "-y", "-loglevel", "error"] + in_args + ["-c:v", "libx264", "-pix_fmt", "yuv420p", out_master]
@@ -1422,9 +1432,17 @@ def producir_material_identidad_14() -> dict[str, Any]:
 
     def export_svg(svg_p: str, w: int, h: int) -> bool:
         png_p = svg_p.replace(".svg", ".png")
-        if ink:
-            r = subprocess.run([ink, svg_p, "--export-type=png", f"--export-filename={png_p}", f"--export-width={w}", f"--export-height={h}"], capture_output=True, timeout=60)
-            return r.returncode == 0 and os.path.exists(png_p)
+        if ink and os.path.exists(ink):
+            try:
+                r = subprocess.run([ink, svg_p, "--export-type=png", f"--export-filename={png_p}", f"--export-width={w}", f"--export-height={h}"], capture_output=True, timeout=60)
+                if r.returncode == 0 and os.path.exists(png_p):
+                    return True
+            except OSError:
+                pass
+        if os.path.exists(CHROME):
+            svg_txt = Path(svg_p).read_text(encoding="utf-8")
+            html_wrap = f"<!doctype html><html><body style='margin:0;background:#0A0F1D'>{svg_txt}</body></html>"
+            return T.chrome_png(html_wrap, png_p, w, h)
         return False
 
     # ── 02 Manual de identidad audiovisual ─────────────────────────────────────────
@@ -1753,7 +1771,21 @@ def main(argv: list[str]) -> int:
         cuales = {s.strip().upper() for s in argv[idx_rr + 1].split(",") if s.strip()} if idx_rr + 1 < len(argv) else set()
         resultado["04"] = producir_04_bocetos_v2(solo_escenas=cuales or None)
         resultado["enlaces_06_07"] = refrescar_enlaces_06_07()
-        resultado["08_pre"] = conformar_previews_08()
+        pre = conformar_previews_08()
+        resultado["08_pre"] = pre
+        base_08 = os.path.join(T.TALLER, "PAZ1202", "03", "08")
+        out_08 = os.path.join(base_08, "material")
+        res_08 = (
+            f"OTIO + EDL (8:51 y 5:00) + Kdenlive MLT + cápsulas JSON + ASS/SRT (0 nombres Acto V) + "
+            f"script FFmpeg −14 LUFS + {len(pre)} pre-conformados MP4 reales"
+        )
+        Path(os.path.join(out_08, "LEEME.md")).write_text(f"# 08 Montaje y edición abierta (en revisión)\n\n{res_08}\n", encoding="utf-8")
+        est_08_p = os.path.join(base_08, "estado.json")
+        est_08 = D.leer(est_08_p, {})
+        arch_08 = dict(est_08.get("archivos") or {})
+        arch_08.update(pre)
+        D.escribir(est_08_p, {**est_08, "fase": "en_revision", "fin": T.ahora(), "resumen": res_08, "archivos": arch_08})
+        _copiar_a_revision_maggabox(out_08, "08-edicion-abierta")
         resultado["identidad_14_etapas"] = producir_material_identidad_14()
     elif "--sanear-auditoria" in argv:
         resultado["saneado"] = sanear_hallazgos_auditoria()
