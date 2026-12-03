@@ -6,7 +6,7 @@ import { IndicadorEstadoIA, calcularResumen } from "../indicador-estado";
 import type { InventarioRecursos, MedioAlmacen, Procesador } from "@/lib/recursos-ia/tipos";
 
 vi.mock("@/components/recursos-ia/piezas", async (importOriginal) => {
-    const actual = await importOriginal();
+    const actual = await importOriginal<Record<string, unknown>>();
     return {
         ...actual,
         useInventarioRecursos: vi.fn(),

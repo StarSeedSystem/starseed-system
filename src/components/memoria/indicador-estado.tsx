@@ -119,7 +119,7 @@ export function IndicadorEstadoIA({
                 <p className="text-xs text-white/40">No hay datos de inventario. Pulsa «Actualizar».</p>
             )}
 
-            {inv && (
+            {inv && resumen && (
                 <>
                     <ResumenGeneral resumen={resumen} />
                     <ProcesadoresDisponibles procesadores={resumen.procesadores} />
