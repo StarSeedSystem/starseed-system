@@ -18,7 +18,7 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
     ExternalLink, Loader2, Hammer, Globe, RotateCw, ArrowRight,
-    LayoutGrid, FileQuestion, StickyNote, FolderOpen, FileCode2, type LucideIcon,
+    LayoutGrid, FileQuestion, StickyNote, FolderOpen, FileCode2, Box, Settings, Bot, type LucideIcon,
 } from "lucide-react";
 import { getApp } from "@/components/dashboard/apps/app-catalog";
 import type { ContentKind, ContentResource } from "@/components/dashboard/apps/content/content-types";
@@ -686,6 +686,69 @@ function BrowserContent({ initialUrl }: { initialUrl: string }): React.ReactElem
                         />
                     </div>
                 )}
+            </div>
+        </div>
+    );
+}
+
+// El folder ahora se renderiza con <DesktopFolderView /> (explorador
+// ramificado con breadcrumb, rejilla/lista, tipos de archivo y anidamiento).
+
+// Contenido de ventana: control remoto
+function RemotoWindowContent(): React.ReactElement {
+    return (
+        <div className="absolute inset-0 grid place-items-center p-6 text-center">
+            <div className="max-w-sm space-y-3">
+                <span
+                    className="mx-auto grid size-13 place-items-center rounded-2xl border border-white/15"
+                    style={{ width: 52, height: 52, background: "linear-gradient(135deg, #10B981, color-mix(in srgb, #10B981 35%, transparent))" }}
+                >
+                    <Box className="size-6 text-white" />
+                </span>
+                <h4 className="text-sm font-black">Ventana remota</h4>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                    Control remoto desde otra neurona o dispositivo.
+                </p>
+            </div>
+        </div>
+    );
+}
+
+// Contenido de ventana: ajustes rápidos
+function SettingsWindowContent(): React.ReactElement {
+    return (
+        <div className="absolute inset-0 grid place-items-center p-6 text-center">
+            <div className="max-w-sm space-y-3">
+                <span
+                    className="mx-auto grid size-13 place-items-center rounded-2xl border border-white/15"
+                    style={{ width: 52, height: 52, background: "linear-gradient(135deg, #F59E0B, color-mix(in srgb, #F59E0B 35%, transparent))" }}
+                >
+                    <Settings className="size-6 text-white" />
+                </span>
+                <h4 className="text-sm font-black">Ajustes rápidos</h4>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                    Acceso rápido a los ajustes del sistema.
+                </p>
+            </div>
+        </div>
+    );
+}
+
+// Contenido de ventana: opciones inteligentes
+function SmartWindowContent(): React.ReactElement {
+    return (
+        <div className="absolute inset-0 grid place-items-center p-6 text-center">
+            <div className="max-w-sm space-y-3">
+                <span
+                    className="mx-auto grid size-13 place-items-center rounded-2xl border border-white/15"
+                    style={{ width: 52, height: 52, background: "linear-gradient(135deg, #8B5CF6, color-mix(in srgb, #8B5CF6 35%, transparent))" }}
+                >
+                    <Bot className="size-6 text-white" />
+                </span>
+                <h4 className="text-sm font-black">Asistente inteligente</h4>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                    Widget de inteligencia con sugerencias de Astraura.
+                </p>
             </div>
         </div>
     );

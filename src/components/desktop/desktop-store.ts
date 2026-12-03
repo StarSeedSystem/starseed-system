@@ -21,7 +21,7 @@ import { geometriaVentana } from "@/lib/design/composicion";
 import { WIDGET_MANIFEST } from "@/components/dashboard/widget-manifest";
 
 // ── Tipos del modelo ─────────────────────────────────────────────
-export type DesktopIconKind = "app" | "file" | "folder" | "widget" | "link";
+export type DesktopIconKind = "app" | "file" | "folder" | "widget" | "link" | "remoto" | "ajustes" | "inteligente";
 export type DesktopIconSize = "sm" | "md" | "lg";
 export type DesktopIconViewMode = "icon" | "preview";
 
@@ -95,7 +95,7 @@ export interface DesktopIcon {
     page?: number;
 }
 
-export type DesktopWindowContentType = "app" | "file" | "widget" | "browser" | "folder";
+export type DesktopWindowContentType = "app" | "file" | "widget" | "browser" | "folder" | "remote" | "settings" | "smart";
 
 export interface DesktopWindowContentRef {
     type: DesktopWindowContentType;
@@ -228,7 +228,7 @@ export function iconPage(icon: DesktopIcon): number {
 // guardaron TODO como `kind: "app"`, así que cada elemento se pintaba como
 // una app genérica sin su icono y sin sus opciones. Aquí se deduce el tipo
 // por sus huellas, conservando el tipo cuando ya era correcto.
-const TIPOS_ICONO: ReadonlySet<string> = new Set(["app", "file", "folder", "widget", "link"]);
+const TIPOS_ICONO: ReadonlySet<string> = new Set(["app", "file", "folder", "widget", "link", "remoto", "ajustes", "inteligente"]);
 
 /** ¿El `refId` es un widget real del registro? */
 function esWidgetDeRegistro(refId: string | undefined): boolean {
@@ -276,6 +276,9 @@ export const COMPONENTE_POR_KIND: Record<DesktopIconKind, ComponenteElemento> = 
     file: "archivo",
     link: "navegador",
     folder: "carpeta",
+    remoto: "app",
+    ajustes: "app",
+    inteligente: "widget",
 };
 
 /** Componente real de un elemento según su tipo ya migrado. */
@@ -444,7 +447,11 @@ function normalizeWindow(raw: unknown): DesktopWindow | null {
     const r = raw as Record<string, unknown>;
     const cr = r.contentRef as Record<string, unknown> | undefined;
     const type = cr?.type;
-    if (type !== "app" && type !== "file" && type !== "widget" && type !== "browser" && type !== "folder") return null;
+    if (
+        type !== "app" && type !== "file" && type !== "widget" &&
+        type !== "browser" && type !== "folder" && type !== "remote" &&
+        type !== "settings" && type !== "smart"
+    ) return null;
     return {
         id: str(r.id, newId("win")),
         contentRef: {
@@ -1168,9 +1175,12 @@ function kindRank(k: DesktopIconKind): number {
         case "folder": return 0;
         case "app": return 1;
         case "widget": return 2;
-        case "link": return 3;
-        case "file": return 4;
-        default: return 5;
+        case "remoto": return 3;
+        case "ajustes": return 4;
+        case "inteligente": return 5;
+        case "link": return 6;
+        case "file": return 7;
+        default: return 8;
     }
 }
 

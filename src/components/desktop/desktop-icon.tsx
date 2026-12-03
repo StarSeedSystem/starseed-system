@@ -64,6 +64,9 @@ export function resolveIconVisual(icon: DesktopIcon): IconVisual {
     if (icon.kind === "folder") return { iconUrl: icon.iconUrl, Lucide: Folder, accent: icon.accent ?? "#FFBF00" };
     if (icon.kind === "widget") return { iconUrl: icon.iconUrl, Lucide: LayoutGrid, accent: icon.accent ?? widgetAccent(undefined) };
     if (icon.kind === "link") return { iconUrl: icon.iconUrl, Lucide: Globe, accent: icon.accent ?? "#22D3EE" };
+    if (icon.kind === "remoto") return { iconUrl: icon.iconUrl, Lucide: Box, accent: icon.accent ?? "#10B981" };
+    if (icon.kind === "ajustes") return { iconUrl: icon.iconUrl, Lucide: Settings2, accent: icon.accent ?? "#F59E0B" };
+    if (icon.kind === "inteligente") return { iconUrl: icon.iconUrl, Lucide: LayoutGrid, accent: icon.accent ?? "#8B5CF6" };
     return { iconUrl: icon.iconUrl, Lucide: fileLucide(icon.fileKind), accent: icon.accent ?? "#38BDF8" };
 }
 

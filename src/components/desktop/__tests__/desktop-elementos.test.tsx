@@ -3,7 +3,7 @@
 // guardaron todo como «app» se corrigen solos al cargar.
 
 import { beforeEach, describe, expect, it } from "vitest";
-import { FileText, Folder, Globe, LayoutGrid } from "lucide-react";
+import { FileText, Folder, Globe, LayoutGrid, Box, Settings2 } from "lucide-react";
 import {
     addIcon, componenteDeIcono, createDesktop, findIconInTree,
     readDesktopsSnapshot, setDesktopIconSize, updateIcon,
@@ -43,6 +43,9 @@ describe("agregar por tipo", () => {
             { input: { kind: "file", name: "informe.pdf", url: "https://x/informe.pdf", fileKind: "pdf" }, componente: "archivo" },
             { input: { kind: "link", name: "StarSeed", url: "https://starseed-os.vercel.app" }, componente: "navegador" },
             { input: { kind: "folder", name: "Proyectos" }, componente: "carpeta" },
+            { input: { kind: "remoto", name: "Control remoto", accent: "#10B981" }, componente: "app" },
+            { input: { kind: "ajustes", name: "Ajustes rápidos", accent: "#F59E0B" }, componente: "app" },
+            { input: { kind: "inteligente", name: "Inteligencia", accent: "#8B5CF6" }, componente: "widget" },
         ];
 
         const ids = casos.map(({ input }) => addIcon(desktopId, input));
@@ -59,6 +62,9 @@ describe("agregar por tipo", () => {
         expect(resolveIconVisual(guardados[2]).Lucide).toBe(FileText);
         expect(resolveIconVisual(guardados[3]).Lucide).toBe(Globe);
         expect(resolveIconVisual(guardados[4]).Lucide).toBe(Folder);
+        expect(resolveIconVisual(guardados[5]).Lucide).toBe(Box);
+        expect(resolveIconVisual(guardados[6]).Lucide).toBe(Settings2);
+        expect(resolveIconVisual(guardados[7]).Lucide).toBe(LayoutGrid);
     });
 });
 

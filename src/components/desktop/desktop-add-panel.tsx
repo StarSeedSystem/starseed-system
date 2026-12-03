@@ -15,7 +15,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
     X, Rocket, LayoutGrid, FolderOpen, Globe, FolderPlus, Search, Plus,
     Check, ExternalLink, MonitorPlay, Library as LibraryIcon, Eye, EyeOff,
-    type LucideIcon,
+    Settings, User, Bot, type LucideIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -26,7 +26,7 @@ import { addIcon, openWindow, type Desktop, type NewIconInput } from "./desktop-
 import { getWidgetCatalog, widgetAccent, widgetWindowSize, DesktopWidgetHost } from "./desktop-widget-host";
 import { useOpenDesktopIcon } from "./desktop-open";
 
-export type AddPanelTab = "apps" | "widgets" | "files" | "web" | "folder";
+export type AddPanelTab = "apps" | "widgets" | "files" | "web" | "folder" | "remoto" | "ajustes" | "inteligente";
 
 const TABS: Array<{ id: AddPanelTab; label: string; icon: LucideIcon }> = [
     { id: "apps", label: "Apps", icon: Rocket },
@@ -34,6 +34,9 @@ const TABS: Array<{ id: AddPanelTab; label: string; icon: LucideIcon }> = [
     { id: "files", label: "Archivos", icon: FolderOpen },
     { id: "web", label: "Navegador", icon: Globe },
     { id: "folder", label: "Folder", icon: FolderPlus },
+    { id: "remoto", label: "Remoto", icon: User },
+    { id: "ajustes", label: "Ajustes", icon: Settings },
+    { id: "inteligente", label: "Inteligente", icon: Bot },
 ];
 
 const CONTENT_KINDS = new Set([
@@ -211,6 +214,15 @@ export function DesktopAddPanel({
                                     }}
                                 />
                             )}
+                            {tab === "remoto" && (
+                                <RemotoTab added={added} onAdd={doAdd} onClose={onClose} desktopId={desktop.id} />
+                            )}
+                            {tab === "ajustes" && (
+                                <AjustesTab added={added} onAdd={doAdd} onClose={onClose} desktopId={desktop.id} />
+                            )}
+                            {tab === "inteligente" && (
+                                <InteligenteTab added={added} onAdd={doAdd} onClose={onClose} desktopId={desktop.id} />
+                            )}
                         </div>
                     </motion.aside>
                 </>
@@ -278,6 +290,84 @@ function AppsTab({ added, onAdd }: {
                     </button>
                 );
             })}
+            <button
+                key="remoto"
+                type="button"
+                title="Añadir ventana remota"
+                onClick={() =>
+                    onAdd("remoto:control", {
+                        kind: "remoto",
+                        name: "Control remoto",
+                        accent: "#10B981",
+                    })
+                }
+                className={cn(
+                    "group relative flex flex-col items-center gap-1.5 rounded-2xl border p-2.5 transition-all duration-200 cursor-pointer",
+                    added.has("remoto:control")
+                        ? "border-emerald-400/50 bg-emerald-400/10"
+                        : "border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.07]",
+                )}
+            >
+                <span
+                    className="grid size-11 place-items-center overflow-hidden rounded-[26%] border border-white/15 shadow"
+                    style={{ background: `linear-gradient(135deg, #10B981, color-mix(in srgb, #10B981 30%, transparent))` }}
+                >
+                    <User className="size-5 text-white" strokeWidth={2} />
+                </span>
+                <span className="line-clamp-2 text-center text-[10px] font-bold leading-tight">
+                    Control remoto
+                </span>
+                <span
+                    className={cn(
+                        "absolute right-1.5 top-1.5 grid size-4.5 place-items-center rounded-full border text-[9px]",
+                        added.has("remoto:control")
+                            ? "border-emerald-300/60 bg-emerald-400/30 text-emerald-100"
+                            : "border-white/15 bg-black/40 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100",
+                    )}
+                    style={{ width: 18, height: 18 }}
+                >
+                    {added.has("remoto:control") ? <Check className="size-3" /> : <Plus className="size-3" />}
+                </span>
+            </button>
+            <button
+                key="inteligente"
+                type="button"
+                title="Añadir widget inteligente"
+                onClick={() =>
+                    onAdd("inteligente:widget", {
+                        kind: "inteligente",
+                        name: "Inteligencia",
+                        accent: "#8B5CF6",
+                    })
+                }
+                className={cn(
+                    "group relative flex flex-col items-center gap-1.5 rounded-2xl border p-2.5 transition-all duration-200 cursor-pointer",
+                    added.has("inteligente:widget")
+                        ? "border-emerald-400/50 bg-emerald-400/10"
+                        : "border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.07]",
+                )}
+            >
+                <span
+                    className="grid size-11 place-items-center overflow-hidden rounded-[26%] border border-white/15 shadow"
+                    style={{ background: `linear-gradient(135deg, #8B5CF6, color-mix(in srgb, #8B5CF6 30%, transparent))` }}
+                >
+                    <Bot className="size-5 text-white" strokeWidth={2} />
+                </span>
+                <span className="line-clamp-2 text-center text-[10px] font-bold leading-tight">
+                    Inteligencia
+                </span>
+                <span
+                    className={cn(
+                        "absolute right-1.5 top-1.5 grid size-4.5 place-items-center rounded-full border text-[9px]",
+                        added.has("inteligente:widget")
+                            ? "border-emerald-300/60 bg-emerald-400/30 text-emerald-100"
+                            : "border-white/15 bg-black/40 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100",
+                    )}
+                    style={{ width: 18, height: 18 }}
+                >
+                    {added.has("inteligente:widget") ? <Check className="size-3" /> : <Plus className="size-3" />}
+                </span>
+            </button>
         </div>
     );
 }
@@ -623,3 +713,544 @@ function FolderTab({ onCreate }: { onCreate: (name: string) => void }): React.Re
         </div>
     );
 }
+
+// ── Pestaña: Ventana remota ───────────────────────────────────────
+function RemotoTab({ added, onAdd, onClose, desktopId }: {
+    added: Set<string>;
+    onAdd: (key: string, input: NewIconInput) => void;
+    onClose: () => void;
+    desktopId: string;
+}): React.ReactElement {
+    const [dispositivo, setDispositivo] = useState("");
+    return (
+        <div className="space-y-3">
+            <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <label className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+                    Dispositivo
+                </label>
+                <input
+                    value={dispositivo}
+                    onChange={(e) => setDispositivo(e.target.value)}
+                    placeholder="Neurona, teléfono, tablet..."
+                    className="h-8 w-full rounded-xl border border-white/10 bg-black/40 px-3 text-[12px] font-medium outline-none transition-colors focus:border-cyan-400/50"
+                />
+            </div>
+            <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+                    Acción
+                </p>
+                <div className="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        onClick={() =>
+                            onAdd(`remoto:${dispositivo || "dispositivo"}`, {
+                                kind: "remoto",
+                                name: `Control remoto: ${dispositivo || "dispositivo"}`,
+                                refId: dispositivo || "neurona-default",
+                                accent: "#10B981",
+                            })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/20 px-3.5 py-1.5 text-[11px] font-bold text-cyan-200 transition-colors hover:bg-cyan-500/30 cursor-pointer"
+                    >
+                        <User className="size-3.5" /> Añadir como icono
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            openWindow(desktopId, {
+                                type: "remote",
+                                ref: dispositivo || "neurona-default",
+                                name: `Control remoto: ${dispositivo || "dispositivo"}`,
+                            }, { w: 1280, h: 720 });
+                            onClose();
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/20 px-3.5 py-1.5 text-[11px] font-bold text-cyan-200 transition-colors hover:bg-cyan-500/30 cursor-pointer"
+                    >
+                        <MonitorPlay className="size-3.5" /> Abrir en ventana
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// ── Pestaña: Ajustes rápidos ───────────────────────────────────────
+function AjustesTab({ added, onAdd, onClose, desktopId }: {
+    added: Set<string>;
+    onAdd: (key: string, input: NewIconInput) => void;
+    onClose: () => void;
+    desktopId: string;
+}): React.ReactElement {
+    const [seccion, setSeccion] = useState<"quick" | "connect" | "system">("quick");
+    return (
+        <div className="space-y-3">
+            <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+                    Sección de ajustes
+                </p>
+                <div className="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        onClick={() => setSeccion("quick")}
+                        className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer",
+                            seccion === "quick"
+                                ? "border-emerald-300/50 bg-emerald-400/10 text-emerald-200"
+                                : "border-white/10 bg-white/[0.03] text-muted-foreground hover:bg-white/[0.07] hover:text-foreground",
+                        )}
+                    >
+                        Ajustes rápidos
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setSeccion("connect")}
+                        className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer",
+                            seccion === "connect"
+                                ? "border-emerald-300/50 bg-emerald-400/10 text-emerald-200"
+                                : "border-white/10 bg-white/[0.03] text-muted-foreground hover:bg-white/[0.07] hover:text-foreground",
+                        )}
+                    >
+                        Conexiones
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setSeccion("system")}
+                        className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer",
+                            seccion === "system"
+                                ? "border-emerald-300/50 bg-emerald-400/10 text-emerald-200"
+                                : "border-white/10 bg-white/[0.03] text-muted-foreground hover:bg-white/[0.07] hover:text-foreground",
+                        )}
+                    >
+                        Sistema
+                    </button>
+                </div>
+            </div>
+            {seccion === "quick" && (
+                <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                    <p className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+                        Atajos rápidos
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`ajustes:${seccion}-1`, {
+                                    kind: "ajustes",
+                                    name: "Brillo",
+                                    refId: "brightness",
+                                    accent: "#F59E0B",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Brillo</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`ajustes:${seccion}-2`, {
+                                    kind: "ajustes",
+                                    name: "Volumen",
+                                    refId: "volume",
+                                    accent: "#F59E0B",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Volumen</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`ajustes:${seccion}-3`, {
+                                    kind: "ajustes",
+                                    name: "Notificaciones",
+                                    refId: "notifications",
+                                    accent: "#F59E0B",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Notificaciones</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`ajustes:${seccion}-4`, {
+                                    kind: "ajustes",
+                                    name: "Wi-Fi",
+                                    refId: "wifi",
+                                    accent: "#F59E0B",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Wi-Fi</span>
+                        </button>
+                    </div>
+                </div>
+            )}
+            {seccion === "connect" && (
+                <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                    <p className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+                        Conexiones rápidas
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`ajustes:${seccion}-1`, {
+                                    kind: "ajustes",
+                                    name: "Bluetooth",
+                                    refId: "bluetooth",
+                                    accent: "#F59E0B",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Bluetooth</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`ajustes:${seccion}-2`, {
+                                    kind: "ajustes",
+                                    name: "Redes",
+                                    refId: "networks",
+                                    accent: "#F59E0B",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Redes</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`ajustes:${seccion}-3`, {
+                                    kind: "ajustes",
+                                    name: "Proyección",
+                                    refId: "projection",
+                                    accent: "#F59E0B",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Proyección</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`ajustes:${seccion}-4`, {
+                                    kind: "ajustes",
+                                    name: "VPN",
+                                    refId: "vpn",
+                                    accent: "#F59E0B",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">VPN</span>
+                        </button>
+                    </div>
+                </div>
+            )}
+            {seccion === "system" && (
+                <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                    <p className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+                        Configuración del sistema
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`ajustes:${seccion}-1`, {
+                                    kind: "ajustes",
+                                    name: "Pantalla",
+                                    refId: "display",
+                                    accent: "#F59E0B",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Pantalla</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`ajustes:${seccion}-2`, {
+                                    kind: "ajustes",
+                                    name: "Sonido",
+                                    refId: "audio",
+                                    accent: "#F59E0B",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Sonido</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`ajustes:${seccion}-3`, {
+                                    kind: "ajustes",
+                                    name: "Perfil",
+                                    refId: "profile",
+                                    accent: "#F59E0B",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Perfil</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`ajustes:${seccion}-4`, {
+                                    kind: "ajustes",
+                                    name: "Power",
+                                    refId: "power",
+                                    accent: "#F59E0B",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Power</span>
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+// ── Pestaña: Opciones inteligentes ───────────────────────────────────────
+function InteligenteTab({ added, onAdd, onClose, desktopId }: {
+    added: Set<string>;
+    onAdd: (key: string, input: NewIconInput) => void;
+    onClose: () => void;
+    desktopId: string;
+}): React.ReactElement {
+    const [contexto, setContexto] = useState<"actual" | "seleccionado" | "predicto">("actual");
+    return (
+        <div className="space-y-3">
+            <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+                    Contexto actual
+                </p>
+                <div className="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        onClick={() => setContexto("actual")}
+                        className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer",
+                            contexto === "actual"
+                                ? "border-emerald-300/50 bg-emerald-400/10 text-emerald-200"
+                                : "border-white/10 bg-white/[0.03] text-muted-foreground hover:bg-white/[0.07] hover:text-foreground",
+                        )}
+                    >
+                        Lo que estoy haciendo ahora
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setContexto("seleccionado")}
+                        className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer",
+                            contexto === "seleccionado"
+                                ? "border-emerald-300/50 bg-emerald-400/10 text-emerald-200"
+                                : "border-white/10 bg-white/[0.03] text-muted-foreground hover:bg-white/[0.07] hover:text-foreground",
+                        )}
+                    >
+                        Elemento seleccionado
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setContexto("predicto")}
+                        className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer",
+                            contexto === "predicto"
+                                ? "border-emerald-300/50 bg-emerald-400/10 text-emerald-200"
+                                : "border-white/10 bg-white/[0.03] text-muted-foreground hover:bg-white/[0.07] hover:text-foreground",
+                        )}
+                    >
+                        Predicción Astraura
+                    </button>
+                </div>
+            </div>
+            {contexto === "actual" && (
+                <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                    <p className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+                        Sugerencias para lo actual
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`inteligente:${contexto}-1`, {
+                                    kind: "inteligente",
+                                    name: "Optimizar rendimiento",
+                                    refId: "perf-optimize",
+                                    accent: "#8B5CF6",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Rendimiento</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`inteligente:${contexto}-2`, {
+                                    kind: "inteligente",
+                                    name: "Guardar estado",
+                                    refId: "state-save",
+                                    accent: "#8B5CF6",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Guardar estado</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`inteligente:${contexto}-3`, {
+                                    kind: "inteligente",
+                                    name: "Limpiar caché",
+                                    refId: "cache-clean",
+                                    accent: "#8B5CF6",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Limpiar caché</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`inteligente:${contexto}-4`, {
+                                    kind: "inteligente",
+                                    name: "Sincronizar",
+                                    refId: "sync",
+                                    accent: "#8B5CF6",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Sincronizar</span>
+                        </button>
+                    </div>
+                </div>
+            )}
+            {contexto === "seleccionado" && (
+                <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                    <p className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+                        Sugerencias para elemento seleccionado
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`inteligente:${contexto}-1`, {
+                                    kind: "inteligente",
+                                    name: "Reorganizar iconos",
+                                    refId: "reorganize",
+                                    accent: "#8B5CF6",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Reorganizar</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`inteligente:${contexto}-2`, {
+                                    kind: "inteligente",
+                                    name: "Limpiar notas",
+                                    refId: "clean-notes",
+                                    accent: "#8B5CF6",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Limpiar notas</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`inteligente:${contexto}-3`, {
+                                    kind: "inteligente",
+                                    name: "Actualizar vista",
+                                    refId: "update-view",
+                                    accent: "#8B5CF6",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Actualizar</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`inteligente:${contexto}-4`, {
+                                    kind: "inteligente",
+                                    name: "Cerrar ventanas",
+                                    refId: "close-windows",
+                                    accent: "#8B5CF6",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Cerrar ventanas</span>
+                        </button>
+                    </div>
+                </div>
+            )}
+            {contexto === "predicto" && (
+                <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                    <p className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+                        Predicciones Astraura
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`inteligente:${contexto}-1`, {
+                                    kind: "inteligente",
+                                    name: "Cerrar pestañas inactivas",
+                                    refId: "close-inactive",
+                                    accent: "#8B5CF6",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Cerrar pestañas</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`inteligente:${contexto}-2`, {
+                                    kind: "inteligente",
+                                    name: "Liberar RAM",
+                                    refId: "free-ram",
+                                    accent: "#8B5CF6",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Liberar RAM</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`inteligente:${contexto}-3`, {
+                                    kind: "inteligente",
+                                    name: "Optimizar almacenamiento",
+                                    refId: "optimize-storage",
+                                    accent: "#8B5CF6",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Almacenamiento</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                onAdd(`inteligente:${contexto}-4`, {
+                                    kind: "inteligente",
+                                    name: "Programar mantenimiento",
+                                    refId: "schedule-maint",
+                                    accent: "#8B5CF6",
+                                })
+                            }
+                            className="rounded-xl border border-white/10 bg-white/[0.03] p-2 transition-colors hover:bg-white/[0.07] cursor-pointer">
+                            <span className="grid size-5 place-items-center text-[10px] font-bold">Mantenimiento</span>
+                        </button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
