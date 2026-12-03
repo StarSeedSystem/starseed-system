@@ -86,6 +86,13 @@ describe("RECURSOS_ARTCRAFT", () => {
     }
   });
 
+  it("la descripción declara el directorio de trabajo y que va sin red", () => {
+    for (const r of RECURSOS_ARTCRAFT) {
+      expect(r.descripcion).toContain("directorio de trabajo");
+      expect(r.descripcion).toContain("sin red");
+    }
+  });
+
   it("usa etiquetas propias, distintas de las del navegador", () => {
     const etiquetasNavegador = new Set(
       RECURSOS_NAVEGADOR.flatMap((r) => r.etiquetas.map((e) => e.toLowerCase())),
