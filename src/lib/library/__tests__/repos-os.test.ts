@@ -128,6 +128,7 @@ describe("tanda del 2026-10-24 (Cloudroom, servidor de agentes local y en la nub
         const cr = FICHAS_REPOS_OS.find((p) => p.id === "repo-cloudroom")!;
         expect(cr.payload.route).toBe("/metagenesis");
         expect(FICHAS_REPOS_OS.map((p) => p.id)).toContain("repo-cloudroom");
+        expect(cr.payload.externalUrl).toBe("https://www.cloudroom.dev");
     });
 });
 

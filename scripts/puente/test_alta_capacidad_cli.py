@@ -22,7 +22,68 @@ def _ahora_iso():
 
 
 def _limites_frescos():
-    return {"lecturas": [{"t": _ahora_iso(), "semana_pct": 30, "sesion_pct": 40}]}
+    return {"lecturas": [{"t": _ahora_iso(), "semana_pct": 40, "sesion_pct": 40}]}
+
+
+class AltaCapacidadDatosFalsos(unittest.TestCase):
+    def _entorno(self, tareas, progreso, limites):
+        raiz = tempfile.mkdtemp(prefix="alta-cap-")
+        self.addCleanup(shutil.rmtree, raiz, ignore_errors=True)
+        olas = os.path.join(raiz, "starseed_memory_root", "olas")
+        os.makedirs(olas)
+        cola = os.path.join(olas, "cola-test-alta.json")
+        with open(cola, "w", encoding="utf-8") as f:
+            json.dump({"tareas": tareas}, f, ensure_ascii=False)
+        archivo_progreso = os.path.join(olas, "progreso.json")
+        with open(archivo_progreso, "w", encoding="utf-8") as f:
+            json.dump(progreso, f, ensure_ascii=False)
+        archivo_limites = os.path.join(raiz, "limites-claude.json")
+        with open(archivo_limites, "w", encoding="utf-8") as f:
+            json.dump(limites, f, ensure_ascii=False)
+        return cola, archivo_progreso, archivo_limites
+
+    COLA = [
+        {"id": "ALTA", "titulo": "Animación fina", "capacidad": "alta"},
+        {"id": "DEP", "titulo": "Depende", "capacidad": "alta", "depende": ["ALTA"]},
+        {"id": "BLOQ", "titulo": "Bloqueada", "alta_capacidad": True, "estado": "bloqueada"},
+        {"id": "TRES", "titulo": "Tercera", "capacidad": "alta"},
+        {"id": "FALLO", "titulo": "Fallida", "capacidad": "alta", "estado": "fallo_tests", "intentos_auto": 2},
+        {"id": "FACIL", "titulo": "Fácil", "capacidad": "normal"},
+        {"id": "HECHA", "titulo": "Hecha", "capacidad": "alta", "estado": "commit"},
+    ]
+    PROGRESO = {
+        "ALTA": {"estado": "pendiente"},
+        "TRES": {"estado": "pendiente"},
+        "FALLO": {"estado": "fallo_tests", "intentos_auto": 2},
+        "HECHA": {"estado": "commit"},
+    }
+    LIMITE = os.path.join(tempfile.gettempdir(), "alta-cap-limite.json")
+
+    def _limites(self, semana=None, sesion=None, hace_min=None, raiz=None):
+        ahora = datetime.now(timezone.utc)
+        lecturas = []
+        if hace_min:
+            t = (ahora - timedelta(minutes=hace_min)).isoformat()
+            lecturas.append({"t": t, "semana_pct": 30, "sesion_pct": 30})
+        else:
+            t = ahora.isoformat()
+            lecturas.append({"t": t, "semana_pct": semana or 30, "sesion_pct": sesion or 40})
+        if raiz:
+            with open(self.LIMITE, "w", encoding="utf-8") as f:
+                json.dump({"lecturas": lecturas}, f, ensure_ascii=False)
+            return self.LIMITE
+        return {"lecturas": lecturas}
+
+    def _correr(self, *argumentos):
+        return subprocess.run(
+            [sys.executable, CLI, "--json", *argumentos],
+            capture_output=True, text=True, timeout=60,
+        )
+
+    @classmethod
+    def tearDownClass(cls):
+        if os.path.exists(cls.LIMITE):
+            os.remove(cls.LIMITE)
 
 
 class AltaCapacidadCLI(unittest.TestCase):
@@ -69,6 +130,19 @@ class AltaCapacidadCLI(unittest.TestCase):
     def _preparar(self, limites=None):
         return self._entorno(self.COLA, self.PROGRESO, limites or _limites_frescos())
 
+    def test_json_con_cupo_lista_candidatas_y_elegidas(self):
+        cola, progreso, limites = self._preparar()
+        r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                         "--limites", limites, "--json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        d = json.loads(r.stdout)
+        self.assertTrue(d["cupo"]["ok"])
+        self.assertIn("semana 40", d["cupo"]["motivo"])
+        self.assertEqual([c["id"] for c in d["candidatas"]], ["T1", "T2", "T5"])
+        self.assertEqual(d["elegidas"], ["T1"])
+        t1 = d["candidatas"][0]
+        self.assertEqual((t1["titulo"], t1["estado"], t1["intentos"]), ("Pieza grande", "pendiente", 0))
+
     def test_json_con_cupo(self):
         cola, progreso, limites = self._preparar()
         r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
@@ -94,12 +168,12 @@ class AltaCapacidadCLI(unittest.TestCase):
         with open(limites, "w", encoding="utf-8") as f:
             json.dump({"lecturas": [{"t": _ahora_iso(), "semana_pct": 30, "sesion_pct": 40}]}, f)
         r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
-                         "--limites", limites, "--en-marcha", "2")
+                         "--limites", limites, "--en-marcha", "1")
         self.assertEqual(r.returncode, 0, r.stderr)
         primera = r.stdout.splitlines()[0]
         self.assertTrue(primera.startswith("Cupo de Claude: sí ·"), primera)
         self.assertIn("T1 · Pieza grande · pendiente · 0 intento(s)", r.stdout)
-        self.assertIn("Elegidas ahora (2 en marcha): ninguna", r.stdout)
+        self.assertIn("Elegidas ahora (1 en marcha): T1", r.stdout)
 
     def test_texto_por_defecto_en_marcha_cero(self):
         cola, progreso, limites = self._preparar()
