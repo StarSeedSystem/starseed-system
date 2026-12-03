@@ -226,6 +226,37 @@ describe("herramientas MCP · manejadores", () => {
     expect(resultado.contenido[0].texto).toContain("test");
   });
 
+  it("medidores devuelve métricas del sistema", async () => {
+    const respuesta = await llamarHerramienta([medidores], "medidores", {});
+    const resultado = resultadoDe(respuesta);
+    expect(resultado.contenido.length).toBeGreaterThan(0);
+    expect(resultado.contenido[0].texto).toContain("Medidores del sistema");
+    expect(resultado.contenido.some((b) => b.texto.includes("en-curso"))).toBe(true);
+    expect(resultado.contenido.some((b) => b.texto.includes("agentes"))).toBe(true);
+  });
+
+  it("medidores devuelve medidor específico con clave", async () => {
+    const respuesta = await llamarHerramienta([medidores], "medidores", { clave: "cpu" });
+    const resultado = resultadoDe(respuesta);
+    expect(resultado.contenido).toHaveLength(1);
+    expect(resultado.contenido[0].texto).toContain('Medidor "cpu"');
+    expect(resultado.contenido[0].texto).toContain("valor simulado");
+  });
+
+  it("proponer valida y devuelve operación propuesta", async () => {
+    const respuesta = await llamarHerramienta([proposer], "proponer", {
+      tipo: "perfil.editar",
+      motivo: "Probar operación",
+      cambios: { nombre: "Nuevo nombre", bio: "Una biografía de prueba" },
+    });
+    const resultado = resultadoDe(respuesta);
+    expect(resultado.contenido).toHaveLength(3);
+    expect(resultado.contenido[0].texto).toBe("Operación propuesta: perfil.editar");
+    expect(resultado.contenido[1].texto).toBe("Motivo: Probar operación");
+    expect(resultado.contenido[2].texto).toContain("Cambios:");
+    expect(resultado.contenido[2].texto).toContain("Nuevo nombre");
+  });
+
   it("biblioteca_buscar devuelve resultados con query", async () => {
     const respuesta = await llamarHerramienta([biblioteca_buscar], "biblioteca_buscar", {
       query: "react",
