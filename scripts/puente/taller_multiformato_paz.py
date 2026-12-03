@@ -669,7 +669,7 @@ def generar_carrusel_09_laminas(out_09: str, solo_svg: bool = False) -> list[dic
                 1080,
                 1350,
             )
-        entregas.append({"id": lid, "svg": svg_path, "png": png_path if ok_png else None, "alt": f"{tit}. {sub} ({pie})"})
+        entregas.append({"id": lid, "svg": f"../carrusel-4x5/{os.path.basename(svg_path)}", "png": f"../carrusel-4x5/{os.path.basename(png_path)}" if ok_png else None, "alt": f"{tit}. {sub} ({pie})"})
 
     D.escribir(os.path.join(hilo_dir, "metadatos_accesibilidad.json"), {"total_laminas": len(entregas), "laminas": entregas})
     Path(os.path.join(hilo_dir, "hilo_9_entregas.md")).write_text(
@@ -1298,6 +1298,17 @@ def sanear_hallazgos_auditoria() -> dict[str, Any]:
     if os.path.isdir(out_08):
         construir_otio_y_edl(out_08)
         construir_subtitulos_y_script_ffmpeg(out_08)
+
+    # Sanea 09 metadatos_accesibilidad.json (rutas relativas portables sin usuario local)
+    meta_09_p = os.path.join(T.TALLER, "PAZ1202", "03", "09", "material", "hilo-editorial", "metadatos_accesibilidad.json")
+    if os.path.exists(meta_09_p):
+        mdata = D.leer(meta_09_p, {})
+        for item in mdata.get("laminas") or []:
+            if isinstance(item.get("svg"), str):
+                item["svg"] = f"../carrusel-4x5/{os.path.basename(item['svg'])}"
+            if isinstance(item.get("png"), str):
+                item["png"] = f"../carrusel-4x5/{os.path.basename(item['png'])}"
+        D.escribir(meta_09_p, mdata)
 
     # Refresca 06/07 con claves puras + prompt.md saneado
     enl = refrescar_enlaces_06_07()
