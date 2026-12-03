@@ -198,5 +198,100 @@ class TopeEnElOrquestador(unittest.TestCase):
         self.assertEqual(self.tope(3, ruta=self._con("{basura"), ahora=time.time()), 3)
 
 
+class BordeMemoria(unittest.TestCase):
+    """Límites exactos de los umbrales de memoria."""
+
+    def test_ram_libre_exacta_en_roja_da_maximo(self):
+        d = gob.decidir(idle_s=1800, ram_libre_mb=150, swap_mb=0, maximo=4)
+        self.assertEqual(d["trabajadores"], 4)
+
+    def test_ram_libre_un_mb_debajo_roja_quita_uno(self):
+        d = gob.decidir(idle_s=1800, ram_libre_mb=149, swap_mb=0, maximo=4)
+        self.assertEqual(d["trabajadores"], 3)
+
+    def test_swap_en_umbral_exacto_no_colapso(self):
+        d = gob.decidir(idle_s=1800, ram_libre_mb=4000, swap_mb=9216, maximo=3,
+                       ram_pura_mb=500, swap_total_mb=10240)
+        self.assertEqual(d["trabajadores"], 3)
+
+    def test_swap_mas_del_90_porciento_con_ram_pura_baja(self):
+        d = gob.decidir(idle_s=1800, ram_libre_mb=754, swap_mb=9217, maximo=3,
+                       ram_pura_mb=399, swap_total_mb=10240)
+        self.assertEqual(d["trabajadores"], 2)
+
+    def test_swap_en_90_porciento_con_ram_pura_suficiente(self):
+        d = gob.decidir(idle_s=1800, ram_libre_mb=754, swap_mb=9217, maximo=3,
+                       ram_pura_mb=400, swap_total_mb=10240)
+        self.assertEqual(d["trabajadores"], 3)
+
+
+class PresionMemoria(unittest.TestCase):
+    """Niveles de presión de memoria del núcleo (macOS)."""
+
+    def test_presion_normal_nunca_frena(self):
+        d = gob.decidir(idle_s=1800, ram_libre_mb=4000, swap_mb=0, maximo=4,
+                       ram_pura_mb=1000, presion=1)
+        self.assertEqual(d["trabajadores"], 4)
+
+    def test_presion_aviso_sin_ram_pura_frena(self):
+        d = gob.decidir(idle_s=1800, ram_libre_mb=3000, swap_mb=0, maximo=4,
+                       ram_pura_mb=100, presion=2)
+        self.assertEqual(d["trabajadores"], 3)
+
+    def test_presion_aviso_con_ram_pura_suficiente_no_frena(self):
+        d = gob.decidir(idle_s=1800, ram_libre_mb=3000, swap_mb=0, maximo=4,
+                       ram_pura_mb=500, presion=2)
+        self.assertEqual(d["trabajadores"], 4)
+
+    def test_presion_critica_frena_siempre(self):
+        d = gob.decidir(idle_s=1800, ram_libre_mb=4000, swap_mb=0, maximo=4,
+                       ram_pura_mb=1000, presion=4)
+        self.assertEqual(d["trabajadores"], 3)
+
+
+class InactividadUsuario(unittest.TestCase):
+    """Comportamiento cuando el usuario está o no interactivo."""
+
+    def test_usuario_activo_bajo_300s_despierta_bitnet_con_ram(self):
+        d = gob.decidir(idle_s=299, ram_libre_mb=2000, swap_mb=0, maximo=4)
+        self.assertTrue(d["interactivo"])
+        self.assertEqual(d["bitnet"], "despertar")
+
+    def test_usuario_inactivo_600s_no_despierta_bitnet(self):
+        d = gob.decidir(idle_s=600, ram_libre_mb=2000, swap_mb=0, maximo=4)
+        self.assertFalse(d["interactivo"])
+        self.assertEqual(d["bitnet"], "dejar")
+
+    def test_usuario_activo_sin_ram_para_bitnet_no_despierta(self):
+        d = gob.decidir(idle_s=10, ram_libre_mb=1000, swap_mb=0, maximo=4,
+                       ram_bitnet=1600)
+        self.assertTrue(d["interactivo"])
+        self.assertEqual(d["bitnet"], "dejar")
+
+
+class RetornoDeBitnet(unittest.TestCase):
+    """Cálculo del acceso a Bitnet."""
+
+    def test_bitnet_despertar_con_ram_suficiente(self):
+        d = gob.decidir(idle_s=10, ram_libre_mb=2000, swap_mb=0, maximo=4,
+                       ram_bitnet=1600)
+        self.assertEqual(d["bitnet"], "despertar")
+
+    def test_bitnet_dejar_con_ram_insuficiente(self):
+        d = gob.decidir(idle_s=10, ram_libre_mb=500, swap_mb=0, maximo=4,
+                       ram_bitnet=1600)
+        self.assertEqual(d["bitnet"], "dejar")
+
+    def test_bitnet_dejar_sin_interactivo(self):
+        d = gob.decidir(idle_s=600, ram_libre_mb=2000, swap_mb=0, maximo=4,
+                       ram_bitnet=1600)
+        self.assertEqual(d["bitnet"], "dejar")
+
+    def test_bitnet_umbral_exacto_ram_bitnet(self):
+        d = gob.decidir(idle_s=10, ram_libre_mb=1600, swap_mb=0, maximo=4,
+                       ram_bitnet=1600)
+        self.assertEqual(d["bitnet"], "despertar")
+
+
 if __name__ == "__main__":
     unittest.main()

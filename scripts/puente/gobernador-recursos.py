@@ -168,7 +168,7 @@ def decidir(idle_s, ram_libre_mb, swap_mb, maximo, *,
             ram_pura_mb=None, swap_total_mb=None, disco_libre_mb=None, presion=None,
             interactivo_s=UMBRAL_INTERACTIVO_S, swap_rojo=SWAP_ROJO_MB,
             swap_ambar=SWAP_AMBAR_MB, ram_roja=RAM_ROJA_MB,
-            ram_bitnet=RAM_PARA_BITNET_MB) -> dict:
+            ram_bitnet=RAM_PARA_BITNET_MB, escritor_remoto=False) -> dict:
     """Devuelve {'trabajadores', 'motivo', 'interactivo', 'bitnet'}.
 
     `bitnet` es 'despertar' cuando Alex está delante y hay RAM para el motor,
@@ -185,20 +185,26 @@ def decidir(idle_s, ram_libre_mb, swap_mb, maximo, *,
     # disco libre < 2 GB (sin sitio para swap ni compilar).
     colapso = ram < ram_roja
     causa = "RAM libre %d MB" % ram if colapso else ""
-    if not colapso and swap_total_mb and swap >= 0.9 * swap_total_mb \
-            and ram_pura_mb is not None and ram_pura_mb < 400:
+    if not colapso and swap_total_mb and swap >= 0.9 * swap_total_mb and ram_pura_mb is not None and ram_pura_mb < 400:
         colapso, causa = True, "swap llena (%d de %d MB) y RAM pura %d MB" % (swap, swap_total_mb, ram_pura_mb)
-    # Presión del núcleo (macOS): crítica (4) siempre; aviso (2) solo sin RAM pura.
-    if not colapso and presion is not None and (presion >= 4 or (
-            presion >= 2 and ram_pura_mb is not None and ram_pura_mb < 400)):
+    if not colapso and presion is not None and (presion >= 4 or (presion >= 2 and ram_pura_mb is not None and ram_pura_mb < 400)):
         colapso, causa = True, "presión de memoria %s del sistema y RAM pura %s MB" % (
             "crítica" if presion >= 4 else "en aviso", "?" if ram_pura_mb is None else int(ram_pura_mb))
     if not colapso and disco_libre_mb is not None and disco_libre_mb < 2048:
         colapso, causa = True, "disco libre %d MB" % disco_libre_mb
+    # Determinar si hay colapso de recursos
     if colapso:
         n, motivo = max(2 if maximo >= 2 else 1, maximo - 1), "recursos al límite (%s): un trabajador menos" % causa
     else:
-        n, motivo = maximo, "máximo (%s)" % ("Maggasukha al teclado" if interactivo else "máquina libre")
+        # Si no hay colapso, evaluar si se pueden añadir trabajadores ligeros
+        if ram_pura_mb is not None and ram_pura_mb > 120 and swap_total_mb is not None and swap_total_mb > 0 and swap < 0.95 * swap_total_mb:
+            if escritor_remoto:
+                n = min(maximo + 2, 5)
+                motivo = "máximo (%s) + 2 trabajadores ligeros (escritores remotos)" % ("Maggasukha al teclado" if interactivo else "máquina libre")
+            else:
+                n, motivo = maximo, "máximo (%s)" % ("Maggasukha al teclado" if interactivo else "máquina libre")
+        else:
+            n, motivo = maximo, "máximo (%s)" % ("Maggasukha al teclado" if interactivo else "máquina libre")
     bitnet = "despertar" if interactivo and ram >= ram_bitnet else "dejar"
     return {"trabajadores": n, "motivo": motivo, "interactivo": interactivo, "bitnet": bitnet}
 
@@ -236,9 +242,11 @@ def main() -> int:
     nucleos = os.cpu_count() or 2
     por_hw = maximo_por_hardware(mem["ram_total_mb"], nucleos)
     maximo = min(maximo_configurado(), por_hw)
+    escritor_remoto = False  # Default value
     d = decidir(idle, mem["ram_libre_mb"], mem["swap_mb"], maximo,
                 ram_pura_mb=mem["ram_pura_mb"], swap_total_mb=mem["swap_total_mb"],
-                disco_libre_mb=mem["disco_libre_mb"], presion=mem.get("presion"))
+                disco_libre_mb=mem["disco_libre_mb"], presion=mem.get("presion"),
+                escritor_remoto=escritor_remoto)
     medidas = {"presion": mem.get("presion"), "idle_s": None if idle is None else round(idle), "maximo": maximo,
                "maximo_hardware": por_hw, "nucleos": nucleos,
                "ram_total_mb": None if mem["ram_total_mb"] is None else round(mem["ram_total_mb"]),
