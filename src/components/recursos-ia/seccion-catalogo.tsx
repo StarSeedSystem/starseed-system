@@ -6,7 +6,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { ExternalLink, Gauge, Plus, Trash2, TriangleAlert } from "lucide-react";
+import { ExternalLink, Gauge, Plus, Trash2, TriangleAlert, MemoryStick } from "lucide-react";
 import { toast } from "sonner";
 
 import { BTN as BTN_SUAVE, BTN_DANGER, BTN_PRIMARY, Empty, Field, INPUT, LABEL, MONO, PILL, PILL_OFF, PILL_ON, SELECT, SUB } from "@/components/astraura/s158/shared";
@@ -26,6 +26,7 @@ import {
     type TipoDisco,
     type Via,
 } from "@/lib/recursos-ia/tipos";
+import { filtrarPorRam, verificarCompatibilidad, type ModeloMetadato } from "@/lib/model-metadata";
 import { ListaMotivos } from "./seccion-capacidades";
 import {
     BitsBadge,
@@ -51,6 +52,47 @@ const NOMBRE_MEDIO: Record<MedioApp, string> = { web: "web", pwa: "app instalada
 
 /* ── Catálogo ──────────────────────────────────────────────────────────────── */
 
+function aModeloMetadato(m: RequisitosModelo): ModeloMetadato {
+    const tipoMap: Record<string, ModeloMetadato["tipo"]> = {
+        "ollama": "llm",
+        "llama-cpp": "llm",
+        "bitnet-cpp": "llm",
+        "needle-nativo": "llm",
+        "needle-wasm": "llm",
+        "webgpu": "llm",
+        "colibri": "llm",
+        "swift-metal": "llm",
+        "sglang": "llm",
+        "onnx": "embedding",
+        "pytorch": "audio",
+        "diffusers": "vision",
+        "sdcpp": "vision",
+        "webgpu-onnx": "vision",
+        "propio": "llm",
+        "desconocido": "llm",
+        "gturbo": "llm",
+        "mlc": "llm",
+        "cact": "llm",
+        "mxfp4": "llm",
+    };
+    const estadoMap: Record<string, ModeloMetadato["estado"]> = {
+        "recomendado": "activo",
+        "respaldo": "activo",
+        "en-pruebas": "experimental",
+        "experimental": "experimental",
+        "por-verificar": "experimental",
+    };
+    return {
+        id: m.id,
+        nombre: m.nombre,
+        tipo: tipoMap[m.runtime] ?? "llm",
+        ramMinGB: m.ramMinGb,
+        ramMaxGB: typeof m.vramMinGb === "number" ? m.vramMinGb : m.ramMinGb * 2,
+        version: "1.0",
+        estado: estadoMap[m.estado] ?? "activo",
+    };
+}
+
 export function SeccionCatalogo({
     catalogo,
     inv,
@@ -69,7 +111,10 @@ export function SeccionCatalogo({
     const [capacidad, setCapacidad] = useState<Capacidad | "">("");
     const [solo158, setSolo158] = useState(false);
     const [corre, setCorre] = useState(false);
+    const [ramDisponible, setRamDisponible] = useState<number | "">("");
     const [cuantos, setCuantos] = useState(POR_PAGINA);
+
+    const catalogoMetadato = useMemo(() => catalogo.map(aModeloMetadato), [catalogo]);
 
     const encajes = useMemo(() => {
         const m = new Map<string, Encaje | null>();
@@ -77,15 +122,24 @@ export function SeccionCatalogo({
         return m;
     }, [catalogo, procesadores, almacenes, privado, tamanos]);
 
-    const lista = catalogo.filter((m) => {
-        if (capacidad && !m.capacidades.includes(capacidad)) return false;
-        if (solo158 && m.bits !== 1.58) return false;
-        if (corre) {
-            const e = encajes.get(m.id);
-            if (!e || ORDEN_NIVEL[e.compat.nivel] > ORDEN_NIVEL.preguntar) return false;
+    const lista = useMemo(() => {
+        let filtrados = catalogoMetadato;
+        const ram = typeof ramDisponible === "number" ? ramDisponible : null;
+        if (ram !== null && ram > 0) {
+            filtrados = filtrarPorRam(filtrados, ram);
         }
-        return true;
-    });
+        const idsFiltrados = new Set(filtrados.map((m) => m.id));
+        return catalogo.filter((m) => {
+            if (!idsFiltrados.has(m.id)) return false;
+            if (capacidad && !m.capacidades.includes(capacidad)) return false;
+            if (solo158 && m.bits !== 1.58) return false;
+            if (corre) {
+                const e = encajes.get(m.id);
+                if (!e || ORDEN_NIVEL[e.compat.nivel] > ORDEN_NIVEL.preguntar) return false;
+            }
+            return true;
+        });
+    }, [catalogoMetadato, catalogo, capacidad, solo158, corre, encajes, ramDisponible]);
 
     return (
         <div className="flex flex-col gap-3">
@@ -106,6 +160,17 @@ export function SeccionCatalogo({
                 <button type="button" aria-pressed={corre} className={cn(PILL, corre ? PILL_ON : PILL_OFF, FOCO)} onClick={() => setCorre((v) => !v)}>
                     Corre en alguna de mis neuronas
                 </button>
+                <Field label="RAM disponible (GB)" className="sm:w-40">
+                    <select aria-label="Filtrar por RAM disponible" className={SELECT} value={ramDisponible} onChange={(e) => setRamDisponible(e.target.value ? Number(e.target.value) : "")}>
+                        <option value="">Cualquier RAM</option>
+                        <option value={4}>4 GB</option>
+                        <option value={8}>8 GB</option>
+                        <option value={16}>16 GB</option>
+                        <option value={32}>32 GB</option>
+                        <option value={64}>64 GB</option>
+                        <option value={128}>128 GB</option>
+                    </select>
+                </Field>
                 <span className={cn(MONO, "sm:ml-auto")}>{lista.length} modelos</span>
             </div>
             {lista.length === 0 ? (
@@ -131,6 +196,9 @@ export function SeccionCatalogo({
 function TarjetaModelo({ m, inv, encaje, tamanos }: { m: RequisitosModelo; inv: InventarioRecursos; encaje: Encaje | null; tamanos: Record<string, number> }) {
     const tam = tamanoConocido(m, tamanos);
     const streaming = m.almacenamiento.modo === "streaming-ssd";
+    const modeloMeta = aModeloMetadato(m);
+    const ramDisponibleMejor = encaje?.procesador.ramGb ?? (inv?.neuronas.find((n) => n.esEsta)?.procesadores[0]?.ramGb ?? 0);
+    const cabeEnRam = ramDisponibleMejor > 0 ? verificarCompatibilidad(modeloMeta, ramDisponibleMejor) : null;
     return (
         <li data-modelo={m.id} className={cn(SUB, "flex min-w-0 flex-col gap-2 p-3", m.bits === 1.58 && "border-[#39FF14]/25")}>
             <div className="flex min-w-0 items-start gap-2">
@@ -154,7 +222,9 @@ function TarjetaModelo({ m, inv, encaje, tamanos }: { m: RequisitosModelo; inv: 
                     {tam === null ? "tamaño por confirmar" : `${fmtGb(tam)} en disco${tamanos[m.id] ? " (confirmado)" : m.disco.verificado ? " (verificado)" : ""}`}
                 </span>
                 {typeof m.disco.descargaGb === "number" && <span className="rounded-full border border-white/15 px-1.5 py-0.5 leading-none text-white/75">descarga {fmtGb(m.disco.descargaGb)}</span>}
-                <span className="rounded-full border border-white/15 px-1.5 py-0.5 leading-none text-white/75">RAM {fmtGb(m.ramMinGb)}</span>
+                <span className={cn("rounded-full border px-1.5 py-0.5 leading-none", cabeEnRam === true ? "border-[#39FF14]/45 text-emerald-100" : cabeEnRam === false ? "border-[#DC143C]/45 text-rose-100" : "border-white/15 text-white/75")}>
+                    {cabeEnRam === true ? "✓ Cabe en RAM" : cabeEnRam === false ? "✗ No cabe en RAM" : `RAM ${fmtGb(m.ramMinGb)}`}
+                </span>
                 <span className="rounded-full border border-white/15 px-1.5 py-0.5 leading-none text-white/75">{m.medios.map((x) => NOMBRE_MEDIO[x] ?? x).join(" · ")}</span>
                 <span className="rounded-full border border-white/15 px-1.5 py-0.5 leading-none text-white/60">{m.estado}</span>
                 {m.capacidades.map((c) => (
