@@ -47,14 +47,6 @@ export interface ResultadoPermisos {
     excluidos: MotorExcluido[];
 }
 
-/** Nombres anteriores del contrato, conservados para quien ya los importa. */
-export type ClaseLicencia = ClaseLicenciaVoz;
-export type ContextoVoz = ContextoLicenciaVoz;
-export type MotorVozLicencia = MotorInfo;
-export type ExclusionVoz = MotorExcluido;
-export type Excluido = MotorExcluido;
-export type PermisosVoz = ResultadoPermisos;
-
 const MOTIVO_PERSONAL_FUERA = "pesos no comerciales: solo uso personal";
 const MOTIVO_PERSONAL_CAPAS = "las capas activas no autorizan pesos de uso personal";
 const MOTIVO_CONDICIONADA_SIN_CAPA = "licencia condicionada sin autorización en este contexto";
