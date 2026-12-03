@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Registro de capacidades de modelos locales",
+  "description": "Esquema para registrar las capacidades de modelos locales detectados por chequeo-modelos.py",
+  "type": "object",
+  "properties": {
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Cuándo se realizó el chequeo"
+    },
+    "plataforma": {
+      "type": "string",
+      "enum": ["darwin", "linux", "win32"],
+      "description": "Sistema operativo donde se ejecutó el chequeo"
+    },
+    "ram_libre_gb": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Memoria RAM disponible en GB"
+    },
+    "llama_cpp": {
+      "type": "object",
+      "properties": {
+        "instalado": { "type": "boolean" },
+        "ruta": { "type": "string" },
+        "version": { "type": ["string", "null"] }
+      },
+      "required": ["instalado", "ruta", "version"]
+    },
+    "modelos": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "description": "Identificador único del modelo" },
+          "nombre": { "type": "string", "description": "Nombre legible del modelo" },
+          "ruta": { "type": "string", "description": "Ruta al archivo del modelo" },
+          "fuente": { "type": "string", "enum": ["gguf", "ollama", "huggingface", "otro"] },
+          "tamano_gb": { "type": "number", "minimum": 0 },
+          "memoria_requerida_gb": { "type": "number", "minimum": 0 },
+          "cabe_en_ram": { "type": "boolean" },
+          "compatible": { "type": "boolean" },
+          "arquitectura": { "type": ["string", "null"] },
+          "cuantizacion": { "type": ["string", "null"] },
+          "estado": { "type": "string", "enum": ["disponible", "insuficiente_ram", "incompatible", "no_verificado"] }
+        },
+        "required": ["id", "nombre", "ruta", "fuente", "tamano_gb", "memoria_requerida_gb", "cabe_en_ram", "compatible", "estado"]
+      }
+    },
+    "sugerencias": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "modelo": { "type": "string" },
+          "memoria_requerida_gb": { "type": "number", "minimum": 0 },
+          "motivo": { "type": "string" }
+        },
+        "required": ["modelo", "memoria_requerida_gb", "motivo"]
+      }
+    }
+  },
+  "required": ["timestamp", "plataforma", "ram_libre_gb", "llama_cpp", "modelos", "sugerencias"]
+}
