@@ -59,7 +59,7 @@ export function LibraryItem({ item }: LibraryItemProps) {
               Instalar
             </Button>
           )}
-          {(item.url || item.packageData?.payload?.externalUrl as string) && (
+          {(item.url || (typeof item.packageData?.payload?.externalUrl === "string" && item.packageData?.payload?.externalUrl)) && (
             <Button size="sm" variant="ghost" onClick={handleAbrir}>
               <ExternalLink className="h-3 w-3" />
             </Button>

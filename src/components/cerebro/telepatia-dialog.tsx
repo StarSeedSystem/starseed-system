@@ -269,7 +269,7 @@ export default function TelepatiaDialog({ open, onOpenChange, cerebro, cerebros,
     setOcupado("nuevo");
     setError(null);
     setAvisos([]);
-  
+
     const config = conVinculo({ ...cerebro.config, telepatia: vinculos }, vinculo);
     const cerebroConVinculo = { ...cerebro, config };
     try {
