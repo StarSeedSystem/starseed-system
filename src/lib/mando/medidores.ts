@@ -92,6 +92,8 @@ export type ClaveMedidor =
     | "ola-activa"
     // (2026-09-27) Alex: «agrega un medidor en el pulso de trabajo de lo que queda de los
     // 250 $ de crédito de Claude en la nube». Ver `credito-claude.ts`.
+    // (2026-11-05, VER1105D) Centro de Versiones: lee el estado del director de lanzamientos.
+    | "versiones"
     | "credito-claude"
     // (2026-10-06) Alex: «El medidor de Claude debe usar la terminal para autoactualizarse y contar con un medidor para cada crédito del usuario en sus APIs y modelos de pago». MC1007G
     | "creditos"
