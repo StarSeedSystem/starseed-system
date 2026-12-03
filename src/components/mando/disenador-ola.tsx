@@ -155,12 +155,12 @@ export function DisenadorOla({ onCerrar, colaInicial }: { onCerrar: () => void; 
                 const mayor = (d.colas ?? []).reduce((m, c) => Math.max(m, Number.parseInt(c.nombre, 10) || 0), 0);
                 const inicial = colaInicial ? (d.colas ?? []).find((c) => c.nombre === colaInicial) : undefined;
                 if (inicial) {
-                    // Nunca el mismo nombre: `cola-suenos-*` no la coge el vigilante, pero una cola
+                    // Nunca el mismo nombre: `cola-imaginacion-*` no la coge el vigilante, pero una cola
                     // guardada con nombre propio sí; así la propuesta queda intacta como referencia.
                     const fecha = /(\d{4}-\d{2}-\d{2})$/.exec(inicial.nombre)?.[1] ?? "propuesta";
                     setTareas(inicial.tareas.map((t) => ({ ...t })));
                     setSel(0);
-                    setNombre(`${mayor + 1}-suenos-${fecha}`);
+                    setNombre(`${mayor + 1}-imaginacion-${fecha}`);
                     setAviso({
                         tipo: "info",
                         texto: `Importadas ${inicial.tareas.length} tareas de la propuesta de la imaginación profunda (cola-${inicial.nombre}). Revísalas, guárdalas con este nombre u otro y lánzalas: cada una espera tu visto bueno antes de integrarse.`,
