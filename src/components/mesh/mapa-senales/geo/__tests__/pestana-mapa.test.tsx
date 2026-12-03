@@ -95,6 +95,7 @@ function datosDePrueba(): VistaMapaProps["datos"] {
     cargando: false,
     actualizar: async () => { /* prueba */ },
   };
+  const camposRed = { campos: {} as Record<string, import("@/lib/senales/geo/cobertura").Campo[]>, sinZona: {} as Record<string, number> };
   return {
     marcas,
     presenciaConectada: true,
@@ -112,6 +113,7 @@ function datosDePrueba(): VistaMapaProps["datos"] {
     senales: null,
     deviceId: "yo",
     medio: { id: "m-test", tipo: "navegador", etiqueta: "Navegador de prueba" },
+    camposRed,
   };
 }
 
