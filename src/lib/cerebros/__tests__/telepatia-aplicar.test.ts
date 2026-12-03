@@ -45,6 +45,8 @@ function vinculo(parcial: Partial<VinculoTelepatico>): VinculoTelepatico {
     id: "v-1",
     destino: { tipo: "cerebro", id: "brain-2" },
     alcance: { completo: false, memorias: ["a.md"], carpetas: [], configuraciones: [] },
+    configuraciones: {},
+    fechaCaducidad: "2030-01-01T00:00:00Z",
     direccion: "enviar",
     acceso: "leer",
     auto: false,
