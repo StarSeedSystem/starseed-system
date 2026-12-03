@@ -51,10 +51,10 @@ describe("fuentesDeMapaXR", () => {
     expect(fuentesDeMapaXR(MAPAS_DEFECTO.manos)).toEqual([]);
     expect(fuentesDeMapaXR(MAPAS_DEFECTO.voz)).toEqual([]);
   });
-  it("solo gatillos de mando: ni gestos, ni teclas, ni frases", () => {
-    const mapa: MapaEntrada = {
-      seleccionar: [{ tipo: "gesto", gesto: "pellizco", mano: "cualquiera" }],
-      salir: [{ tipo: "tecla", codigo: "Escape" }, { tipo: "frase", texto: "salir" }],
+  it("solo devuelve gatillos de mando: ni gestos, ni teclas, ni frases", () => {
+    const mapa = {
+      seleccionar: [{ tipo: "gesto" as const, gesto: "pellizco" as const, mano: "cualquiera" as const }],
+      salir: [{ tipo: "tecla" as const, codigo: "Escape" }, { tipo: "frase" as const, texto: "salir" }],
     };
     expect(fuentesDeMapaXR(mapa)).toEqual([]);
   });
@@ -75,6 +75,13 @@ describe("fuentesDeMapaXR", () => {
       "menu-mano": [{ tipo: "boton", indice: 4, mano: "izquierda" }],
     };
     expect(fuentesDeMapaXR(mapa)).toHaveLength(1);
+  });
+  it("respeta izquierda (0) y derecha (1) y no repite la misma fuente", () => {
+    const f = fuentesDeMapaXR(MAPAS_DEFECTO.mandos);
+    expect(f).toContainEqual({ tipo: "gamepad", control: "boton", numero: 0, indice: 1 });
+    expect(f).toContainEqual({ tipo: "gamepad", control: "boton", numero: 0, indice: 0 });
+    expect(f).toContainEqual({ tipo: "gamepad", control: "eje", numero: 3, indice: 1 });
+    expect(f.filter((x) => x.control === "boton" && x.numero === 0 && x.indice === 1)).toHaveLength(1);
   });
 });
 
