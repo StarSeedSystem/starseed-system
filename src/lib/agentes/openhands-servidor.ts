@@ -36,7 +36,7 @@ function cuerpoJson(cuerpo: unknown): RequestInit {
   return { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify(cuerpo) };
 }
 
-async function pedir<T>(op: OpcionesOpenHands, ruta: string, init: RequestInit, secreto?: string): Promise<T> {
+async function pedir<T>(op: OpcionesOpenHands, ruta: string, init: RequestInit, secreto?: string, textoCrudo = false): Promise<T> {
   const f = op.fetch ?? ((url: string, opciones?: RequestInit) => fetch(url, opciones));
   const tiempoMs = op.tiempoMs ?? TIEMPO_MS;
   const control = new AbortController();
@@ -57,6 +57,9 @@ async function pedir<T>(op: OpcionesOpenHands, ruta: string, init: RequestInit, 
       throw new ErrorOpenHands("http", `El Agent Server respondió ${r.status}${detalle ? `: ${detalle}` : ""}.`, r.status);
     }
     if (!texto) return undefined as T;
+    if (textoCrudo) {
+      try { const valor = JSON.parse(texto) as unknown; return (typeof valor === "string" ? valor : texto) as T; } catch { return texto as T; }
+    }
     try { return JSON.parse(texto) as T; } catch { throw new ErrorOpenHands("respuesta", "El Agent Server devolvió algo que no es JSON."); }
   } catch (e) {
     if (e instanceof ErrorOpenHands) throw e;

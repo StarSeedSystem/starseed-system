@@ -138,7 +138,7 @@ describe("cliente del Agent Server de OpenHands", () => {
     const tiempo = await fallo(salud(op(lento, { tiempoMs: 5 })));
     expect(tiempo).toMatchObject({ fallo: "tiempo" });
 
-    const roto = await fallo(salud(op(capturar(() => new Response("no-json", { status: 200 })).f)));
+    const roto = await fallo(eventos("c1", op(capturar(() => new Response("no-json", { status: 200 })).f)));
     expect(roto).toMatchObject({ fallo: "respuesta" });
   });
 });
