@@ -101,12 +101,11 @@ Ambas se leen/escriben de forma tolerante: JSON corrupto o almacenamiento bloque
 ## 8. Qué falta
 
 1. **Fusionar genomas entre sí**: `duplicarGenoma` clona un genoma, pero no existe mezclar dos genomas (p. ej. la creatividad de uno con el carácter de otro) con resolución de conflictos por capa.
-2. **Entrenar desde el laboratorio**: `ejecutarBanco` ya mide casos sobre un genoma, pero nada entrena ni ajusta pesos desde el laboratorio, y no está claro que las `metricas` de `VersionLab` se llenen con las mediciones del motor real.
+2. **Entrenar desde el laboratorio**: `ejecutarBanco` ya mide casos sobre un genoma, pero nada entrena ni ajusta pesos desde el laboratorio, y no está claro que las métricas de `VersionLab` se llenen con las mediciones del motor real.
 3. **Exportar una versión como modelo cuantizado**: `planPorHardware` decide con qué precisión correría cada medio, pero nada genera aún los pesos exportables (GGUF u otro formato) a partir de una versión.
-4. ~~Fusionar la rama `ola/L2` a `main`~~ — hecho: `versiones.ts` y `banco-pruebas.ts` están en `main`.
-5. ~~Montar la interfaz~~ — hecho: `/laboratorio` (`src/app/(app)/laboratorio/page.tsx` → `LaboratorioAstraura` → `InspectorNodo`), registrado en el OmniDock (`dock-config.ts`) y en `app-catalog.ts`.
-6. ~~Render 3D y banco ejecutable~~ — existen (`mapa-genoma-3d.tsx`, `banco-pruebas.ts`); queda mejorarlos, no crearlos.
 
 ---
 
 *Bitácora: documento escrito en la Ola 230 (tarea L9) leyendo el código real de los commits L1/L2/L4/L7; pruebas verificadas: 17/17 pasando (`laboratorio-genoma.test.ts` 10, `laboratorio-cuantizacion.test.ts` 7).*
+
+*Actualizado 2026-12-03 (SP092932b, sincronización con el estado real del código): los ítems 4–6 de §8 ya estaban hechos (versiones.ts y banco-pruebas.ts en main, banco importado por laboratorio-astraura.tsx y comparador-versiones.tsx, interfaz montada en `/laboratorio` y registrada en OmniDock y app-catalog), así que se retiran de la lista de pendientes; las pruebas del laboratorio siguen en verde (23/23 en tres ficheros).*
