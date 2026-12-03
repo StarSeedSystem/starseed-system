@@ -244,6 +244,26 @@ describe("herramientas MCP · manejadores", () => {
     expect(resultado.contenido.some((b) => b.texto.includes("persona"))).toBe(true);
   });
 
+  it("medidores devuelve métricas del sistema", async () => {
+    const respuesta = await llamarHerramienta([medidores], "medidores", {});
+    const resultado = resultadoDe(respuesta);
+    expect(resultado.contenido.length).toBeGreaterThan(0);
+    expect(resultado.contenido.some((b) => b.texto.includes("Medidores del sistema"))).toBe(true);
+    expect(resultado.contenido.some((b) => b.texto.includes("en-curso"))).toBe(true);
+  });
+
+  it("proponer propone una operación válida", async () => {
+    const respuesta = await llamarHerramienta([proposer], "proponer", {
+      tipo: "perfil.editar",
+      motivo: "Probar operación",
+      cambios: { nombre: "Nuevo nombre", bio: "Una biografía de prueba" },
+    });
+    const resultado = resultadoDe(respuesta);
+    expect(resultado.contenido.length).toBeGreaterThan(0);
+    expect(resultado.contenido.some((b) => b.texto.includes("Operación propuesta: perfil.editar"))).toBe(true);
+    expect(resultado.contenido.some((b) => b.texto.includes("Motivo: Probar operación"))).toBe(true);
+  });
+
   it("chat dice la verdad: aún no envía", async () => {
     const respuesta = await llamarHerramienta([chat], "chat", {
       destino: "persona",
