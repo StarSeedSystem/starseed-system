@@ -295,6 +295,33 @@ class AltaCapacidadCLI(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(json.loads(r.stdout)["elegidas"], ["ALTA", "TRES"])
 
+    # NOTA: test_tarea_viva_en_otro_medio_no_es_candidata
+    # La rama esperaba que `reasignada` y `por_traer` (además de `en_curso`)
+    # filtraran la tarea como "viva en otro medio". En main, `necesita_alta`
+    # solo trata `en_curso` como estado cerrado (línea 16 de alta_capacidad_logica.py).
+    # Este comportamiento no se integró; si se añade, el test sería:
+    # def test_tarea_viva_en_otro_medio_no_es_candidata(self):
+    #     cola_nube = [
+    #         {"id": "ALTA", "titulo": "Animación fina", "capacidad": "alta", "importancia": "capacidad"},
+    #         {"id": "DEP", "titulo": "Dependencia resuelta", "capacidad": "alta"},
+    #         {"id": "BLOQ", "titulo": "Bloqueada revisor", "alta_capacidad": True},
+    #         {"id": "TRES", "titulo": "Tarea tres", "capacidad": "alta", "importancia": "capacidad"},
+    #         {"id": "FALLO", "titulo": "Falló antes", "capacidad": "alta"},
+    #         {"id": "FACIL", "titulo": "Fácil", "capacidad": "normal"},
+    #         {"id": "HECHA", "titulo": "Ya integrada", "capacidad": "alta"},
+    #     ]
+    #     progreso_nube = {
+    #         "ALTA": {"estado": "en_curso"}, "TRES": {"estado": "reasignada"},
+    #         "FALLO": {"estado": "sin_cambios", "intentos_auto": 2},
+    #         "FACIL": {"estado": "pendiente"}, "HECHA": {"estado": "commit"},
+    #         "DEP": {"estado": "por_traer"}, "BLOQ": {"estado": "bloqueada"},
+    #     }
+    #     cola, progreso, limites = self._entorno(cola_nube, progreso_nube, _limites_frescos())
+    #     d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+    #                                  "--limites", limites, "--json").stdout)
+    #     self.assertEqual([c["id"] for c in d["candidatas"]], ["BLOQ", "FALLO"])
+    #     self.assertEqual(d["elegidas"], ["FALLO"])
+
     # NOTA: test_en_marcha_reduce_las_elegidas_y_llena_el_tope
     # El comportamiento "2 Opus en marcha" (cupo.ok=false cuando en_marcha >= max_agentes)
     # NO existe en main (cupo_claude no mira en_marcha). La rama lo esperaba pero no se integró.
