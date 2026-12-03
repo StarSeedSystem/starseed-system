@@ -145,4 +145,13 @@ describe("cliente del Agent Server de OpenHands", () => {
     const roto = await fallo(eventos("c1", op(capturar(() => new Response("no-json", { status: 200 })).f)));
     expect(roto).toMatchObject({ fallo: "respuesta" });
   });
+
+  it("errores: tapa la clave aunque el servidor la repita escapada en JSON", async () => {
+    const especial = 'ZzPre"ZzFinalSecreto';
+    const eco = capturar(() => json({ detail: `fallo ${JSON.stringify({ api_key: especial })}` }, 422)).f;
+    const error = await fallo(crearConversacion({ ...op(eco), modelo: "m", apiKey: especial, directorioTrabajo: "/w" }));
+    expect(error).toMatchObject({ fallo: "http", estado: 422 });
+    expect(error.message).not.toContain("ZzFinalSecreto");
+    expect(error.message).toContain("•••");
+  });
 });

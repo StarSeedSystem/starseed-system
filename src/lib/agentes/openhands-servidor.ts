@@ -30,7 +30,14 @@ export class ErrorOpenHands extends Error {
 
 function rutaConv(id: string): string { return `/api/conversations/${encodeURIComponent(id)}`; }
 function tapar(texto: string, secreto?: string): string {
-  const t = secreto ? texto.split(secreto).join("•••") : texto;
+  let t = texto;
+  if (secreto) {
+    let variante = secreto;
+    for (let nivel = 0; nivel < 3 && variante; nivel += 1) {
+      t = t.split(variante).join("•••");
+      variante = JSON.stringify(variante).slice(1, -1);
+    }
+  }
   return t.replace(/("api_key"\s*:\s*")[^"]*(")/g, "$1•••$2");
 }
 function cuerpoJson(cuerpo: unknown): RequestInit {
