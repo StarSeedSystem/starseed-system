@@ -36,6 +36,9 @@ mod nfc_parche;
 mod control_neuronas_parche;
 #[path = "src/control_entrada_parche.rs"]
 mod control_entrada_parche; // AND1115K
+// NEU1125A-d1: huella del aparato en Android (Settings.Secure.ANDROID_ID hasheado).
+#[path = "src/aparato_huella_parche.rs"]
+mod aparato_huella_parche;
 
 /// Comandos propios de la app (los de `generate_handler!` de src/lib.rs). Desde tauri 2.11.1 una
 /// página de un origen REMOTO (la web publicada, y también el servidor local http://127.0.0.1:47610…)
@@ -268,6 +271,7 @@ fn main() {
     nfc_android(); // NFC1126B
     control_neuronas_android(); // ORD1114T
     control_entrada_android(); // AND1115K
+    aparato_huella_android(); // NEU1125A-d1
     // (BLE1108A) Siempre el último: su bloque del manifiesto va detrás de los otros (mismo orden, mismo archivo).
     bluetooth_android();
     tauri_build::try_build(
@@ -685,5 +689,37 @@ fn control_entrada_android() {
             }
         }
         Err(e) => panic!("[starseed] No se pudo inyectar la entrada remota en Android: {e}. Para compilar sin ella: STARSEED_SIN_CONTROL_ENTRADA=1"),
+    }
+}
+
+/// NEU1125A-d1: huella del aparato en Android (Settings.Secure.ANDROID_ID hasheado con SHA-256 + sal).
+fn aparato_huella_android() {
+    println!("cargo:rerun-if-changed=src/aparato_huella_parche.rs");
+    println!("cargo:rerun-if-changed=android/AparatoHuellaStarSeed.kt");
+    println!("cargo:rerun-if-env-changed=STARSEED_SIN_APARATO_HUELLA_ANDROID");
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("android") {
+        return;
+    }
+    let paquete = std::env::var("TAURI_ANDROID_PACKAGE_UNESCAPED")
+        .or_else(|_| std::env::var("WRY_ANDROID_PACKAGE"))
+        .unwrap_or_default();
+    let apagado = aparato_huella_parche::apagado(std::env::var("STARSEED_SIN_APARATO_HUELLA_ANDROID").ok().as_deref());
+    if apagado || !aparato_huella_parche::aplica(&paquete) {
+        if apagado {
+            println!("cargo:warning=[starseed] STARSEED_SIN_APARATO_HUELLA_ANDROID: el APK sale SIN huella del aparato.");
+        }
+        return;
+    }
+    let Some(proyecto) = std::env::var_os("TAURI_ANDROID_PROJECT_PATH").map(std::path::PathBuf::from) else {
+        println!("cargo:warning=[starseed] Sin TAURI_ANDROID_PROJECT_PATH: el APK sale SIN huella del aparato.");
+        return;
+    };
+    match aparato_huella_parche::aplicar(&proyecto) {
+        Ok(cambiados) => {
+            for c in cambiados {
+                println!("cargo:warning=[starseed] Huella del aparato: escrito {}", c.display());
+            }
+        }
+        Err(e) => panic!("[starseed] No se pudo inyectar la huella del aparato en Android: {e}. Para compilar sin ella: STARSEED_SIN_APARATO_HUELLA_ANDROID=1"),
     }
 }
