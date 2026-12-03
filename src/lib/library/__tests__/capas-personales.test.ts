@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import type { FaseProduccion } from "../capas-personales";
 import {
   CATEGORIAS_PRODUCCION,
   ETAPAS_PRODUCCION,
