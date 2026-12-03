@@ -646,7 +646,7 @@ def generar_carrusel_09_laminas(out_09: str, solo_svg: bool = False) -> list[dic
   <rect x="64" y="64" width="952" height="1222" rx="42" fill="#0A0F1D" fill-opacity="0.55" stroke="url(#bordeL)" stroke-width="2.5" stroke-opacity="0.72"/>
   <rect x="110" y="128" width="290" height="52" rx="26" fill="{acento}" fill-opacity="0.16" stroke="{acento}" stroke-width="1.5"/>
   <text x="255" y="162" text-anchor="middle" fill="{acento}" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="600">{lid} · FASE {fase.upper()}</text>
-  <text x="110" y="540" fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="76" font-weight="700">{html.escape(tit)}</text>
+  <text x="110" y="540" fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="{64 if len(tit) > 20 else 76}" font-weight="700">{html.escape(tit)}</text>
   <text x="110" y="650" fill="#CBD5E1" font-family="Inter, Arial, sans-serif" font-size="38">{html.escape(sub)}</text>
   <rect x="110" y="1120" width="860" height="90" rx="20" fill="#0A0F1D" fill-opacity="0.78" stroke="{acento}" stroke-width="1" stroke-opacity="0.5"/>
   <text x="142" y="1175" fill="#9FB3C8" font-family="Inter, Arial, sans-serif" font-size="28">{html.escape(pie)}</text>
@@ -920,37 +920,124 @@ def producir_04_bocetos_v2() -> dict[str, Any]:
     return {"resumen": resumen, "pilotos": pilotos_res, "paneles_png": total_paneles_png}
 
 
-def enriquecer_05_referencias() -> dict[str, Any]:
-    """Completa subcarpetas editables SVG, tarjetas faltantes con cita literal e índice verificado en 05/material."""
-    out = os.path.join(T.TALLER, "PAZ1202", "03", "05", "material")
+def _tspans_svg(texto: str, x: int, y0: int, dy: int, max_chars: int) -> str:
+    """Divide texto en <tspan> sin truncamiento ni desbordamiento horizontal. PURA."""
+    lineas = textwrap.wrap(str(texto or "").strip(), width=max_chars) or [""]
+    return "".join(
+        f'<tspan x="{x}" y="{y0 + i * dy}">{html.escape(lin)}</tspan>'
+        for i, lin in enumerate(lineas)
+    )
+
+
+def enriquecer_05_referencias(out_override: str | None = None) -> dict[str, Any]:
+    """Subsanación integral de 05: SVGs multilínea 3 formatos, retiro de capturas WAF y reemplazo R34 biosfera PD."""
+    out = out_override or os.path.join(T.TALLER, "PAZ1202", "03", "05", "material")
     svg_dir = os.path.join(out, "svg-editables")
+    if os.path.isdir(svg_dir):
+        shutil.rmtree(svg_dir)
     os.makedirs(svg_dir, exist_ok=True)
     with open(os.path.join(out, "datos", "referencias.json"), encoding="utf-8") as f:
-            refs = json.load(f)
+        refs = json.load(f)
+
+    # 1. Retira capturas de bloqueo WAF/403 (nunca se evaden) y documenta estado honesto
+    cap_dir = os.path.join(out, "capturas")
+    bloqueadas_waf = {
+        "R03_fuente.png": "undp.org — bloqueo Akamai Access Denied (no se evade)",
+        "R11_fuente.png": "oecd.org — Cloudflare security verification (no se evade)",
+        "R16_fuente.png": "positive.news — HTTP 403 Forbidden",
+        "R17_fuente.png": "oecd.org — Cloudflare security verification (no se evade)",
+    }
+    if os.path.isdir(cap_dir):
+        for bname in bloqueadas_waf:
+            bp = os.path.join(cap_dir, bname)
+            if os.path.exists(bp):
+                os.remove(bp)
+        limpias = sorted(a for a in os.listdir(cap_dir) if a.endswith(".png"))
+        D.escribir(
+            os.path.join(cap_dir, "estado_capturas.json"),
+            {
+                "capturas_limpias": len(limpias),
+                "archivos_limpios": limpias,
+                "bloqueadas_waf_retiradas": bloqueadas_waf,
+                "nota": "Sin evasión anti-bot; las fuentes con Cloudflare/Akamai se verifican por PDF/datos abiertos alternativos.",
+            },
+        )
+
+    # 2. Sustituye R34.jpg si corresponde a mapa de incendio por biosfera/Tierra nocturna PD (NASA Earth Observatory)
+    lic_p = os.path.join(out, "obras", "licencias.json")
+    r34_p = os.path.join(out, "obras", "R34.jpg")
+    if os.path.exists(lic_p):
+        try:
+            lics = D.leer(lic_p, [])
+            for item in lics:
+                if item.get("id") == "R34" and "fire" in str(item.get("titulo") or "").lower():
+                    import urllib.request
+
+                    api_u = (
+                        "https://commons.wikimedia.org/w/api.php?action=query&titles="
+                        "File:Black_Marble_-_City_Lights_2012_(8246892319).jpg"
+                        "&prop=imageinfo&iiprop=url&iiurlwidth=1280&format=json"
+                    )
+                    req = urllib.request.Request(api_u, headers={"User-Agent": "StarSeedOS-Director/1.0"})
+                    j = json.loads(urllib.request.urlopen(req, timeout=20).read())
+                    pages = list((j.get("query") or {}).get("pages", {}).values())
+                    ii = ((pages[0].get("imageinfo") or [{}])[0]) if pages else {}
+                    img_u = ii.get("thumburl") or ii.get("url")
+                    if img_u:
+                        raw = urllib.request.urlopen(
+                            urllib.request.Request(img_u, headers={"User-Agent": "StarSeedOS-Director/1.0"}), timeout=30
+                        ).read()
+                        Path(r34_p).write_bytes(raw)
+                        item["titulo"] = "File:Black Marble - City Lights 2012 (8246892319).jpg"
+                        item["licencia"] = "Public domain"
+                        item["pagina"] = "https://commons.wikimedia.org/wiki/File:Black_Marble_-_City_Lights_2012_(8246892319).jpg"
+                        item["autor"] = "NASA Earth Observatory / NOAA NGDC"
+                        item["busqueda"] = "Black Marble Earth at night biosphere NASA Earth Observatory"
+                        D.escribir(lic_p, lics)
+        except Exception:
+            pass
+
+    # 3. Genera 12 SVGs editables multilínea (16x9, 9x16, 4x5) sin truncar
+    specs_svg = {
+        "16x9": (1920, 1080, 120, 210, 400, 62, 44, 52, 880, 74),
+        "9x16": (1080, 1920, 96, 260, 620, 64, 46, 30, 1620, 38),
+        "4x5": (1080, 1350, 96, 200, 440, 58, 42, 34, 1140, 42),
+    }
     svgs = 0
     filas_citas = []
+    verificadas_n = sum(1 for r in refs if r.get("verificada"))
+    citas_n = sum(1 for r in refs if str(r.get("cita") or "").strip())
+    por_ver_n = len(refs) - verificadas_n
     for r in refs:
         rid = T.seguro(r.get("id"))
         tit = _seguro_texto_visual(r.get("titulo") or "")
         cita = _seguro_texto_visual(r.get("cita") or "")
         fuente = " · ".join(x for x in (r.get("autor_medio"), r.get("fecha"), r.get("url")) if x)
         if cita.strip():
-            svg = (
-                '<?xml version="1.0" encoding="UTF-8"?>'
-                '<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">'
-                '<rect width="1920" height="1080" fill="#0A0F1D"/>'
-                '<rect x="96" y="96" width="1728" height="888" rx="32" fill="#101B33" stroke="#10B981" stroke-width="2"/>'
-                f'<text x="160" y="210" fill="#007FFF" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="600">{html.escape(rid)} · {html.escape(tit[:70])}</text>'
-                f'<text x="160" y="470" fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="50" font-weight="700">«{html.escape(cita[:85])}»</text>'
-                f'<text x="160" y="880" fill="#FFBF00" font-family="Inter, Arial, sans-serif" font-size="30">{html.escape(fuente[:110])}</text>'
-                "</svg>"
-            )
-            Path(os.path.join(svg_dir, f"{rid}_tarjeta_16x9.svg")).write_text(svg, encoding="utf-8")
-            svgs += 1
-        filas_citas.append(f"| {rid} | {r.get('escena') or ''} | {tit[:50]} | {cita or '—'} | {r.get('url') or '—'} |")
+            cita_larga = f"«{cita}»"
+            for fmt, (an, al, pad_x, y_tit, y_cita, dy_c, fs_c, chars_c, y_pie, chars_f) in specs_svg.items():
+                t_tit = _tspans_svg(f"{rid} · {tit}", pad_x + 48, y_tit, 42, chars_f)
+                t_cita = _tspans_svg(cita_larga, pad_x + 48, y_cita, dy_c, chars_c)
+                t_pie = _tspans_svg(fuente, pad_x + 48, y_pie, 34, chars_f)
+                svg = (
+                    '<?xml version="1.0" encoding="UTF-8"?>\n'
+                    f'<svg xmlns="http://www.w3.org/2000/svg" width="{an}" height="{al}" viewBox="0 0 {an} {al}">\n'
+                    f'<rect width="{an}" height="{al}" fill="#0A0F1D"/>\n'
+                    f'<rect x="{pad_x}" y="96" width="{an - 2 * pad_x}" height="{al - 192}" rx="32" fill="#101B33" stroke="#10B981" stroke-width="2"/>\n'
+                    f'<text fill="#007FFF" font-family="Inter, Arial, sans-serif" font-size="30" font-weight="600">{t_tit}</text>\n'
+                    f'<text fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="{fs_c}" font-weight="700">{t_cita}</text>\n'
+                    f'<text fill="#FFBF00" font-family="Inter, Arial, sans-serif" font-size="26">{t_pie}</text>\n'
+                    "</svg>\n"
+                )
+                Path(os.path.join(svg_dir, f"{rid}_tarjeta_{fmt}.svg")).write_text(svg, encoding="utf-8")
+                svgs += 1
+        est_ver = "verificada" if r.get("verificada") else "por_verificar_fuente_directa"
+        filas_citas.append(f"| {rid} | {r.get('escena') or ''} | {tit[:50]} | {cita or '—'} | {est_ver} | {r.get('url') or '—'} |")
     Path(os.path.join(out, "datos", "citas_verificadas_guion.md")).write_text(
         "# Citas verificadas del guion (#03 · Etapa 05)\n\n"
-        "| ID | Bloque | Fuente | Cita literal | URL |\n|---|---|---|---|---|\n" + "\n".join(filas_citas) + "\n"
+        f"**Resumen transparente:** {len(refs)} referencias · {verificadas_n} verificadas · {citas_n} citas literales · {por_ver_n} marcadas `por_verificar_fuente_directa`.\n\n"
+        "| ID | Bloque | Fuente | Cita literal | Estado | URL |\n|---|---|---|---|---|---|\n" + "\n".join(filas_citas) + "\n",
+        encoding="utf-8",
     )
     return {"referencias": len(refs), "svg_editables": svgs}
 
