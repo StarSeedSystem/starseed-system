@@ -58,6 +58,10 @@ describe("urlSplatSegura", () => {
         expect(urlSplatSegura("/mundos/bosque.spz")).toBe(false);
         expect(urlSplatSegura("")).toBe(false);
     });
+
+    it("no es una url", () => {
+        expect(urlSplatSegura("no es una url")).toBe(false);
+    });
 });
 
 describe("urlSplatDeObjeto", () => {
