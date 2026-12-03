@@ -1,0 +1,118 @@
+{
+ "ola": "nube-20261203",
+ "tareas": [
+  {
+   "id": "MC1201",
+   "ola": "capacidad-1002",
+   "titulo": "Chequeo de capacidad de modelos",
+   "archivos": [
+    "scripts/validacion/chequeo-modelos.py",
+    "scripts/puente/registrar-capacidades.json"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro que valide la capacidad de los modelos locales disponibles, verificando tamaños de memoria y compatibilidad, sin necesidad de conexión a red ni credenciales.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "AG1202",
+   "ola": "capacidad-1002",
+   "titulo": "Indicador de recursos de IA",
+   "archivos": [
+    "src/componentes/memoria/indicador-estado.tsx",
+    "scripts/red/estadisticas-basicas.py"
+   ],
+   "depende": [],
+   "prompt": "Desarrollar un componente de interfaz que muestre el estado actual de los recursos de IA (uso de memoria, disponibilidad de modelos), utilizando solo datos locales sin conexiones externas.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "IMN1021K2c",
+   "ola": "1021I",
+   "titulo": "Imaginación · renombrar textos en la ramificación y el diseñador de olas",
+   "archivos": [
+    "src/components/mando/ramificacion-agentes.tsx",
+    "src/components/mando/disenador-ola.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/imaginacion-autodesarrollo.md (§ indicado). §2. Cambia SOLO textos y comentarios que digan «sueño(s) profundo(s)» o «Dream» por «imaginación profunda» o «imaginación diaria». Nada de identificadores. Las pruebas existentes deben seguir en verde. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; lo puro sin red, sin disco y con el reloj por parámetro; en TypeScript, módulos que importe el cliente sin `node:*` y nada de `any`; en Python, pruebas con unittest/pytest sin red; textos en español con acentos; honestidad radical (lo no verificado se dice como tal, nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39708414976`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39708414976:refs/remotes/origin/nube/39708414976\"` y `git cherry-pick --no-commit 5e095a2ec91b`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/mando/disenador-ola.tsx, src/components/mando/ramificacion-agentes.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39708414976"
+  },
+  {
+   "id": "GDL1020Ab",
+   "ola": "1020U",
+   "titulo": "Actualizaciones · canal de Codeberg para repos que se mudaron (gallery-dl)",
+   "archivos": [
+    "src/lib/library/actualizaciones.ts",
+    "src/lib/library/__tests__/actualizaciones-codeberg.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). Añade el canal `codeberg`: Codeberg es Forgejo, con API compatible con Gitea: `GET https://codeberg.org/api/v1/repos/{dueño}/{repo}/releases?limit=1` y, si no hay versiones, `GET …/tags?limit=1`. Mismas funciones puras con `fetch` inyectado que el resto del módulo y el mismo resultado. Un paquete puede declarar `trasladadoA: \"codeberg:<dueño>/<repo>\"` y entonces se sigue allí. La ruta exacta de gallery-dl en Codeberg NO está verificada: las pruebas usan un repo de ejemplo y NO escribas una ruta en ningún catálogo. Pruebas con fetch simulado: versión desde releases, respaldo a tags, error de red honesto. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261023-050033`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261023-050033:refs/remotes/origin/nube/a1-20261023-050033\"` y `git cherry-pick --no-commit 31d91eecad14 31d2da4496d1 55879af95ab9 0e54e8d29762 9236d0355ab6`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: memory/aprendizaje-olas.md, src/app/api/library/actualizaciones/route.ts, src/lib/library/__tests__/actualizaciones-codeberg.test.ts, src/lib/library/actualizaciones.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261023-050033",
+   "dependencias_ya_en_main": [
+    "RLB1020F"
+   ]
+  },
+  {
+   "id": "SP092935b",
+   "ola": "Imaginación profunda 2026-09-29 · 2.ª tanda",
+   "titulo": "Versionar spec en architecture/imaginacion-spec.md",
+   "archivos": [
+    "architecture/imaginacion-spec.md",
+    "src/components/astraura/imaginacion/imaginacion-view.tsx"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta: la recomendación es de la imaginación profunda del 2026-09-29 y el código ha cambiado desde entonces; si ya está hecho o ya no aplica, responde «NO APLICA: <motivo>» y para. ORIGEN: sueño profundo SA092925 (astraura × arquitectura-deuda) del 2026-09-29, ajustado por claude-opus-5-5. Informe: `starseed_memory_root/dream/profundo/2026-09-29/astraura--arquitectura-deuda.md`.\n\nHALLAZGO: Mover especificación de imaginación a repositorio versionado — Spec canónica vive en /tmp/imagination-spec.md, ruta efímera local; contrato implícito no versionado que desaparece al reiniciar la máquina.\nCITA: src/components/astraura/imaginacion/imaginacion-view.tsx:7 · impacto 3 · esfuerzo 1 · confianza 1.00\nPROPUESTA: Mover especificación a carpeta architecture/ del repo y actualizar import para leer desde fuente versionada controlada por git.\nCONSEJO DE JEV: regla: alta\n\nANTES DE ESCRIBIR NADA: abre la cita y comprueba que sigue siendo cierto. Si ya está resuelto o no aplica, no inventes trabajo: responde `NO APLICA: <motivo>` y para.\n\nSi aplica: toca SOLO architecture/imaginacion-spec.md, src/components/astraura/imaginacion/imaginacion-view.tsx, máximo 120 líneas por archivo; si no cabe, haz el primer paso y dilo en el commit. Reglas de la casa en `memory/workflow-actual.md`: si una prueba falla se arregla el código, no la prueba; integrado no es aplicado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39561950516`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39561950516:refs/remotes/origin/nube/39561950516\"` y `git cherry-pick --no-commit 0e17549938a5`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: architecture/imaginacion-spec.md, src/components/astraura/imaginacion/imaginacion-view.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "aprobacion": false,
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39561950516"
+  },
+  {
+   "id": "IMN1021K2b",
+   "ola": "1021I",
+   "titulo": "Imaginación · renombrar textos en la ramificación y el diseñador de olas",
+   "archivos": [
+    "src/components/mando/ramificacion-agentes.tsx",
+    "src/components/mando/disenador-ola.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/imaginacion-autodesarrollo.md (§ indicado). §2. Cambia SOLO textos y comentarios que digan «sueño(s) profundo(s)» o «Dream» por «imaginación profunda» o «imaginación diaria». Nada de identificadores. Las pruebas existentes deben seguir en verde. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; lo puro sin red, sin disco y con el reloj por parámetro; en TypeScript, módulos que importe el cliente sin `node:*` y nada de `any`; en Python, pruebas con unittest/pytest sin red; textos en español con acentos; honestidad radical (lo no verificado se dice como tal, nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39561950516`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39561950516:refs/remotes/origin/nube/39561950516\"` y `git cherry-pick --no-commit 09788b3d47b3`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/mando/disenador-ola.tsx, src/components/mando/ramificacion-agentes.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39561950516"
+  },
+  {
+   "id": "COL1012Gb",
+   "titulo": "El líder sigue las tareas a medias de un aparato que se fue (plan_relevo)",
+   "archivos": [
+    "scripts/puente/nodo_metagenesis.py",
+    "scripts/puente/test_colmena_lider.py"
+   ],
+   "depende": [],
+   "importancia": "capacidad",
+   "prompt": "Cuando dirige, el nodo llama en cada vuelta a `colmena_logica.plan_relevo(latidos, bajas, asignadas, nodos, ocupados, tareas, ahora)` con lo que ya lee del bus (`mg_latido`, `mg_baja`, `mg_asignacion`). Para cada entrada con destino: crea la sucesora con `traer_nube.tarea_reparacion(original, nuevo_id, rama, shas, archivos, motivo)` donde rama = `relevo/<nodo>/<id>` (la que dejó COL1012E en el A1; si el destino no es el A1, el A1 la publica antes como `nube/relevo-<nodo>-<id>` con su `git push` de siempre) y `nuevo_id` = `traer_nube.siguiente_id`; la presta al destino con el mismo camino que `repartir` (cola + `lanzar_cola` firmada) y publica `mg_asignacion` para que nadie la repita. Sin punto de control: la tarea original vuelve a la cola tal cual. Sin destino: queda en la cola del A1 («espera») y se reintenta cada vuelta. Una decisión por tarea en la bitácora (`mg_decision`) con «de», «a», minutos perdidos y motivo. Pruebas con bus y reloj falsos: Mac que se desconecta avisando, A1 que calla 20 min, tarea privada, sin huecos.\n\nContrato: architecture/colmena-relevo-contenedores.md (léelo entero antes de escribir). Núcleo PURO ya hecho y probado por Claude: scripts/puente/colmena_logica.py (Python, 30 pruebas) y src/lib/metagenesis/colmena.ts (11 pruebas): ÚSALOS, no copies su lógica. Reglas: comentarios en español con el porqué; nada de claves, IPs, nombres de máquina ni URLs de túnel en código, registros o pruebas; no toques autopublicar.py; cada función nueva con su prueba; si una prueba existente se rompe por tu cambio, arregla el código, no la prueba. Para tipos usa `bash scripts/enjambre/tsc-turno.sh` (nunca `npx tsc`).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261016-105528-COL1012G`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261016-105528-COL1012G:refs/remotes/origin/nube/a1-20261016-105528-COL1012G\"` y `git cherry-pick --no-commit 0b0ca946098a 02a34c0fd2b3 a42494f2fa0a 5c01e76fe5d2`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/nodo_metagenesis.py, scripts/puente/test_colmena_lider.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "ola": "Ola 1012C · Colmena: Genesis siempre en línea, relevo sin pérdidas y cualquier neurona como contenedor",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261016-105528-COL1012G",
+   "revisor_quitadas": [
+    "COL1012F"
+   ],
+   "dependencias_ya_en_main": [
+    "COL1012C"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "MC1201",
+   "COL1012Gb",
+   "GDL1020Ab",
+   "IMN1021K2b",
+   "IMN1021K2c",
+   "SP092935b",
+   "AG1202"
+  ]
+ }
+}
