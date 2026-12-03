@@ -163,6 +163,25 @@ class Puras(unittest.TestCase):
         self.assertTrue(R.archivos_diff_comparten(["a.test.ts", "b.test.ts"], ["a.test.ts", "c.test.py"], "RTOPT1004Cb", "OPT1004C"))
         self.assertTrue(R.archivos_diff_comparten(["X1a.test.ts"], ["X1a.test.ts"], "nube/1/ola/X1", "X1"))
 
+    def test_rescatable_rama_a1_de_la_misma_tarea(self):
+        # Las ramas del A1 se llaman `nube/a1-<fecha>-<hora>-<ID>`: el ID es el último tramo tras el guion.
+        self.assertTrue(R.rescatable(
+            ["scripts/puente/revisar_ramas_nube.py"],
+            ["scripts/puente/revisar_ramas_nube.py", "scripts/puente/test_revisar_ramas_nube.py"],
+            "nube/a1-20261103-014251-RESC1031B", "RESC1031B"))
+
+    def test_rescatable_rama_a1_de_otra_tarea_no_se_rescata(self):
+        self.assertFalse(R.rescatable(
+            ["scripts/puente/revisar_ramas_nube.py"],
+            ["scripts/puente/revisar_ramas_nube.py"],
+            "nube/a1-20261103-014251-OTRA", "RESC1031B"))
+
+    def test_rescatable_exige_un_archivo_comun(self):
+        self.assertFalse(R.rescatable(["src/a.ts"], ["src/b.ts"], "nube/1/ola/X1", "X1"))
+        self.assertFalse(R.rescatable([], ["src/b.ts"], "nube/1/ola/X1", "X1"))
+        self.assertFalse(R.rescatable(["src/a.ts"], [], "nube/1/ola/X1", "X1"))
+        self.assertTrue(R.rescatable(["src/a.ts", "src/b.ts"], ["src/b.ts"], "nube/1/ola/X1", "X1"))
+
 
 class RevisionDecide(unittest.TestCase):
     """`_revisar` solo rescata la rama si su diff toca los archivos de la tarea (fallo 2)."""
