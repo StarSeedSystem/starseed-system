@@ -60,7 +60,9 @@ export function neuronasAtrasadas(neuronas: readonly EstadoNeuronaActualizacion[
     for (const capa of CAPAS_ORDEN) {
       const deberia = ultima[capa];
       if (!deberia) continue;
-      const tiene = n.versiones[capa] ?? null;
+      const declarada = n.versiones?.[capa];
+      // Una versión en blanco no es una versión: la neurona no declara qué tiene (igual que en `capas.ts`).
+      const tiene = typeof declarada === "string" && declarada.trim() ? declarada : null;
       if (tiene && compararVersiones(tiene, deberia) >= 0) continue;
       const { motivo, porque } = motivoDe(n, tiene);
       out.push({
