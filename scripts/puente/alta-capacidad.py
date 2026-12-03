@@ -103,10 +103,11 @@ def candidatas(progreso, colas):
 def resumen(progreso, colas, limites, en_marcha=0, ahora=None):
     """PURA. Devuelve {cupo:{ok,motivo}, candidatas:[…], elegidas:[…]} sin tocar disco."""
     ahora = ahora or datetime.now().astimezone()
+    en_marcha = max(0, int(en_marcha or 0))
     lecturas = limites.get("lecturas") if isinstance(limites, dict) else []
-    ok, motivo = logica.cupo_claude(list(lecturas or []), ahora)
+    ok, motivo = logica.cupo_claude(list(lecturas or []), ahora, en_marcha=en_marcha)
     filas, elegibles = candidatas(progreso, colas)
-    elegidas = [str(c["id"]) for c in logica.elegir(elegibles, max(0, en_marcha))] if ok else []
+    elegidas = [str(c["id"]) for c in logica.elegir(elegibles, en_marcha)] if ok else []
     return {"cupo": {"ok": ok, "motivo": motivo}, "candidatas": filas, "elegidas": elegidas}
 
 

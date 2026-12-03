@@ -93,14 +93,23 @@ class AltaCapacidadCLI(unittest.TestCase):
         self.assertEqual(filas["T5"]["intentos"], 3)
         self.assertEqual(filas["T5"]["estado"], "fallo_tests")
         self.assertEqual(datos["elegidas"], ["T1"])
+
     def test_texto_y_en_marcha(self):
         cola, progreso, limites = self._preparar()
+        # Con hueco en el carril (1 de 2): cupo sí y se elige lo que cabe.
         r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
-                         "--limites", limites, "--en-marcha", "2")
+                         "--limites", limites, "--en-marcha", "1")
         self.assertEqual(r.returncode, 0, r.stderr)
         primera = r.stdout.splitlines()[0]
         self.assertTrue(primera.startswith("Cupo de Claude: sí ·"), primera)
         self.assertIn("T1 · Pieza grande · pendiente · 0 intento(s)", r.stdout)
+        self.assertIn("Elegidas ahora (1 en marcha): T1", r.stdout)
+        # Con el carril lleno (2 de 2): cupo no y ninguna elegida (ALT1021C).
+        r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                         "--limites", limites, "--en-marcha", "2")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(r.stdout.startswith("Cupo de Claude: no · ya hay 2 Opus en marcha (tope 2)"),
+                        r.stdout)
         self.assertIn("Elegidas ahora (2 en marcha): ninguna", r.stdout)
 
     def test_texto_por_defecto_en_marcha_cero(self):
@@ -241,20 +250,19 @@ class AltaCapacidadCLI(unittest.TestCase):
         self.assertTrue(d["cupo"]["ok"])
         self.assertEqual(d["elegidas"], ["T1"])
 
-    # NOTA: test_en_marcha_reduce_las_elegidas_y_llena_el_tope
-    # El comportamiento "2 Opus en marcha" (cupo.ok=false cuando en_marcha >= max_agentes)
-    # NO existe en main (cupo_claude no mira en_marcha). La rama lo esperaba pero no se integró.
-    # Si se añade esa lógica en alta_capacidad_logica.py, este test sería:
-    # def test_en_marcha_reduce_las_elegidas_y_llena_el_tope(self):
-    #     cola, progreso, limites = self._preparar()
-    #     d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
-    #                          "--limites", limites, "--json", "--en-marcha", "1").stdout)
-    #     self.assertEqual(d["elegidas"], ["T1"])
-    #     d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
-    #                          "--limites", limites, "--json", "--en-marcha", "2").stdout)
-    #     self.assertFalse(d["cupo"]["ok"])
-    #     self.assertIn("2 Opus en marcha", d["cupo"]["motivo"])
-    #     self.assertEqual(d["elegidas"], [])
+    def test_en_marcha_reduce_las_elegidas_y_llena_el_tope(self):
+        # Portado de la rama de la nube (ALT1021C): con el tope del carril lleno
+        # (2 Opus a la vez) no hay cupo y no se elige nada.
+        cola, progreso, limites = self._preparar()
+        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                                    "--limites", limites, "--json", "--en-marcha", "1").stdout)
+        self.assertTrue(d["cupo"]["ok"])
+        self.assertEqual(d["elegidas"], ["T1"])
+        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                                    "--limites", limites, "--json", "--en-marcha", "2").stdout)
+        self.assertFalse(d["cupo"]["ok"])
+        self.assertIn("2 Opus en marcha", d["cupo"]["motivo"])
+        self.assertEqual(d["elegidas"], [])
 
 
 if __name__ == "__main__":
