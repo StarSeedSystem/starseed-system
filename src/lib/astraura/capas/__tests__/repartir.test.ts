@@ -3,8 +3,13 @@
  * Usa malla y almacén en memoria.
  */
 import { describe, expect, it } from "vitest";
+<<<<<<< HEAD
 import { AlmacenCapas, almacenamientoEnMemoria, type TrozoCapa } from "@/lib/astraura/capas/almacen";
 import { pedirCapa, capaEnPropio, type ConsultaCapa, type RespuestaCapa, type ContextoPedido } from "@/lib/astraura/capas/repartir";
+=======
+import { almacenamientoEnMemoria, AlmacenCapas, type TrozoCapa } from "@/lib/astraura/capas/almacen";
+import { pedirCapa, capaEnPropio, type ConsultaCapa, type RespuestaCapa, type ContextoPedido, type ResultadoPedido } from "@/lib/astraura/capas/repartir";
+>>>>>>> 9e6bbebac (salvavidas · RIA1023Eb: trabajo del agente antes de las puertas (tsc / vitest))
 import type { EntradaCapa } from "@/lib/astraura/capas/catalogo";
 
 /** Texto → ArrayBuffer, sin depender del buffer subyacente de TextEncoder. */
@@ -89,6 +94,7 @@ function crearMallaFalsa(respuestas: RespuestaCapa[]) {
 }
 
 describe("capaEnPropio — verificación de capa en almacén local", () => {
+<<<<<<< HEAD
   it("devuelve true si la capa completa y verificada está en el almacén", async () => {
     const { entrada, trozos } = await capaDeTrozos(["HOLA-", "MUNDO-", "OK"]);
     const almacen = almacenamientoEnMemoria();
@@ -184,6 +190,134 @@ describe("pedirCapa — selección de fuente por orden §6", () => {
     const almacen = almacenamientoEnMemoria();
     const almacenador = new AlmacenCapas(almacen);
     expect((await almacenador.guardarCapa(entrada, trozos)).ok).toBe(true);
+=======
+it("devuelve true si la capa está completa con todos sus trozos y SHA coincide", async () => {
+    const almacen = almacenamientoEnMemoria();
+    const sha256 = "a".repeat(64);
+    const meta = { sha256, completa: true, totalTrozos: 3 };
+    await almacen.escribir("capa/needle3-reflejo/meta", new TextEncoder().encode(JSON.stringify(meta)).buffer);
+    await almacen.escribir("capa/needle3-reflejo/trozo/0", new ArrayBuffer(10));
+    await almacen.escribir("capa/needle3-reflejo/trozo/1", new ArrayBuffer(10));
+    await almacen.escribir("capa/needle3-reflejo/trozo/2", new ArrayBuffer(10));
+
+    const resultado = await capaEnPropio(almacen, sha256);
+    expect(resultado).toBe(true);
+  });
+
+  it("devuelve false si falta un trozo", async () => {
+    const almacen = almacenamientoEnMemoria();
+    const sha256 = "a".repeat(64);
+    const meta = { sha256, completa: true, totalTrozos: 3 };
+    await almacen.escribir("capa/needle3-reflejo/meta", new TextEncoder().encode(JSON.stringify(meta)).buffer);
+    await almacen.escribir("capa/needle3-reflejo/trozo/0", new ArrayBuffer(10));
+    await almacen.escribir("capa/needle3-reflejo/trozo/1", new ArrayBuffer(10));
+    // trozo/2 falta
+
+    const resultado = await capaEnPropio(almacen, sha256);
+    expect(resultado).toBe(false);
+  });
+
+  it("devuelve false si el SHA no coincide", async () => {
+    const almacen = almacenamientoEnMemoria();
+    const sha256 = "a".repeat(64);
+    const meta = { sha256: "b".repeat(64), completa: true, totalTrozos: 3 };
+    await almacen.escribir("capa/needle3-reflejo/meta", new TextEncoder().encode(JSON.stringify(meta)).buffer);
+    await almacen.escribir("capa/needle3-reflejo/trozo/0", new ArrayBuffer(10));
+    await almacen.escribir("capa/needle3-reflejo/trozo/1", new ArrayBuffer(10));
+    await almacen.escribir("capa/needle3-reflejo/trozo/2", new ArrayBuffer(10));
+
+    const resultado = await capaEnPropio(almacen, sha256);
+    expect(resultado).toBe(false);
+  });
+
+  it("devuelve false si la meta dice incompleta", async () => {
+    const almacen = almacenamientoEnMemoria();
+    const sha256 = "a".repeat(64);
+    const meta = { sha256, completa: false, totalTrozos: 3 };
+    await almacen.escribir("capa/needle3-reflejo/meta", new TextEncoder().encode(JSON.stringify(meta)).buffer);
+    await almacen.escribir("capa/needle3-reflejo/trozo/0", new ArrayBuffer(10));
+    await almacen.escribir("capa/needle3-reflejo/trozo/1", new ArrayBuffer(10));
+    await almacen.escribir("capa/needle3-reflejo/trozo/2", new ArrayBuffer(10));
+
+    const resultado = await capaEnPropio(almacen, sha256);
+    expect(resultado).toBe(false);
+  });
+
+  it("devuelve false si no hay meta para ese SHA", async () => {
+    const almacen = almacenamientoEnMemoria();
+    const sha256 = "a".repeat(64);
+    // almacén vacío
+
+    const resultado = await capaEnPropio(almacen, sha256);
+    expect(resultado).toBe(false);
+  });
+
+  it("reconoce una capa cerrada por AlmacenCapas.guardarCapa (meta y trozos reales)", async () => {
+    const almacen = almacenamientoEnMemoria();
+    const bodega = new AlmacenCapas(almacen);
+    const trozosDatos = [bytes("hola "), bytes("capa "), bytes("needle")];
+    const entrada = await entradaDe(trozosDatos);
+    const trozos = await Promise.all(trozosDatos.map((d, i) => trozoDe(d, i)));
+    const cierre = await bodega.guardarCapa(entrada, trozos);
+    expect(cierre).toEqual({ ok: true });
+
+    expect(await capaEnPropio(almacen, entrada.sha256)).toBe(true);
+    // Si expulsa la capa por LRU (borra trozos y meta), ya no está en propio.
+    await bodega.borrarCapa(entrada.id);
+    expect(await capaEnPropio(almacen, entrada.sha256)).toBe(false);
+  });
+});
+
+function bytes(texto: string): ArrayBuffer {
+  return new TextEncoder().encode(texto).buffer;
+}
+
+/** Trozo con su SHA-256 real anotado (WebCrypto, igual que en el almacén). */
+async function trozoDe(datos: ArrayBuffer, indice: number): Promise<TrozoCapa> {
+  const resumen = await globalThis.crypto.subtle.digest("SHA-256", datos);
+  const sha256 = [...new Uint8Array(resumen)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return { indice, sha256, datos };
+}
+
+async function entradaDe(trozosDatos: ArrayBuffer[]): Promise<EntradaCapa> {
+  const total = trozosDatos.reduce((s, t) => s + t.byteLength, 0);
+  const entero = new Uint8Array(total);
+  let desplaza = 0;
+  for (const t of trozosDatos) {
+    entero.set(new Uint8Array(t), desplaza);
+    desplaza += t.byteLength;
+  }
+  const sha256 = await trozoDe(entero.buffer, 0).then((t) => t.sha256);
+  return {
+    id: "needle3-reflejo",
+    familia: "Cactus Needle 3",
+    capa: "reflejo",
+    modelo: "needle3-reflejo",
+    version: "3.1.2",
+    formato: "cact",
+    runtime: "needle-wasm",
+    parametros: "121M",
+    disco_mb: 12,
+    ram_min_mb: 64,
+    sha256,
+    fuente_oficial: "https://huggingface.co/Cactus-Compute/needle3",
+    espejos: [],
+    estado: "recomendado",
+    medios: ["web"],
+  };
+}
+
+describe("pedirCapa — selección de fuente por orden §6", () => {
+  it("devuelve propio si la capa ya está en el almacén local", async () => {
+    const almacen = almacenamientoEnMemoria();
+    const sha256 = "a".repeat(64);
+    const meta = { sha256, completa: true, totalTrozos: 2 };
+    await almacen.escribir("capa/needle3-reflejo/meta", new TextEncoder().encode(JSON.stringify(meta)).buffer);
+    await almacen.escribir("capa/needle3-reflejo/trozo/0", new ArrayBuffer(10));
+    await almacen.escribir("capa/needle3-reflejo/trozo/1", new ArrayBuffer(10));
+>>>>>>> 9e6bbebac (salvavidas · RIA1023Eb: trabajo del agente antes de las puertas (tsc / vitest))
 
     const { malla } = crearMallaFalsa([]);
     const ctx: ContextoPedido = {
@@ -193,7 +327,11 @@ describe("pedirCapa — selección de fuente por orden §6", () => {
       permitirPublicos: true,
       timeoutMs: 100,
     };
+<<<<<<< HEAD
     const resultado = await pedirCapa(entrada.sha256, ctx);
+=======
+    const resultado = await pedirCapa(sha256, ctx);
+>>>>>>> 9e6bbebac (salvavidas · RIA1023Eb: trabajo del agente antes de las puertas (tsc / vitest))
     expect(resultado.fuente).not.toBeNull();
     expect(resultado.fuente?.tipo).toBe("propio");
   });

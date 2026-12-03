@@ -132,6 +132,14 @@ export class AlmacenCapas {
       .sort((a, b) => a - b);
   }
 
+  /** Persiste la meta de una capa (capa/<id>/meta), para saber qué hay tras reiniciar. */
+  private async persistirMeta(id: string): Promise<void> {
+    const meta = this.metas.get(id);
+    if (!meta) return;
+    const json = JSON.stringify(meta);
+    await this.almacen.escribir(claveMeta(id), new TextEncoder().encode(json).buffer);
+  }
+
   /**
    * Cierra la capa: concatena los trozos (guardados + los que lleguen ahora)
    * y verifica el SHA-256 del archivo entero. Si no cuadra, borra la capa.
@@ -165,16 +173,22 @@ export class AlmacenCapas {
       return { ok: false, motivo: "sha-total" };
     }
     const meta = this.metas.get(entrada.id);
-    this.metas.set(entrada.id, {
+    const cerrada: MetaCapa = {
       bytes: total,
       ultimoUso: this.ahora(),
       fijada: meta?.fijada ?? false,
       totalTrozos: indices.length,
       completa: true,
       sha256: entrada.sha256,
+<<<<<<< HEAD
     });
     // Persistir la meta para que la capa se reconozca al reabrir (capaEnPropio).
     await this.escribirMeta(entrada.id);
+=======
+    };
+    this.metas.set(entrada.id, cerrada);
+    await this.persistirMeta(entrada.id);
+>>>>>>> 9e6bbebac (salvavidas · RIA1023Eb: trabajo del agente antes de las puertas (tsc / vitest))
     return { ok: true };
   }
 
