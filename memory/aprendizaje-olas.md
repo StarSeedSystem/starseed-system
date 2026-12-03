@@ -8087,3 +8087,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `GEN1201W` — otra cosa: intento 1
 - `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+
+## 2026-12-03 09:42 · mg-oracle-1203-0142
+
+**Lo que se pidió.** MotorLlamada admite canales directos (sin Supabase)
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (RTS1010-TU-LL2d, LYS1018Ob, FLU1014Ec, DSN1019Kb, SP092940b, RIA1023Gb). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `RTS1010-TU-LL2d` — no escribió nada
+- `LYS1018Ob` — no escribió nada
+- `FLU1014Ec` — no escribió nada
+- `DSN1019Kb` — no escribió nada
+- `SP092940b` — no escribió nada
+- `RIA1023Gb` — no escribió nada
