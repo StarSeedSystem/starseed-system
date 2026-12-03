@@ -1,5 +1,5 @@
 import { runInNewContext } from "node:vm";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   crearToken, procesarMensaje, mensajeParaMarco, destinoDe, esUrlEmbebible, sanearParametro,
   MENSAJES_POR_SEGUNDO,
@@ -24,6 +24,19 @@ describe("crearToken", () => {
   it("16 bytes → 32 caracteres hex", () => {
     const token = crearToken((n) => Uint8Array.from({ length: n }, (_, i) => i * 16 + i % 16));
     expect(token).toMatch(/^[0-9a-f]{32}$/);
+  });
+  it("genera un string hexadecimal de 32 caracteres (16 bytes)", () => {
+    const mockAleatorio = vi.fn((n: number) => {
+      const bytes = new Uint8Array(n);
+      for (let i = 0; i < n; i++) bytes[i] = i + 1;
+      return bytes;
+    });
+
+    const token = crearToken(mockAleatorio);
+    expect(typeof token).toBe("string");
+    expect(token.length).toBe(32);
+    expect(/^[0-9a-f]+$/.test(token)).toBe(true);
+    expect(mockAleatorio).toHaveBeenCalledWith(16);
   });
 });
 
@@ -111,7 +124,118 @@ describe("procesarMensaje · identidad", () => {
     expect(r.entrada).toBeNull();
     expect(r.motivo).toContain("ignorado");
   });
+  it("rechaza ventana ajena (source no coincide con ventana del marco)", () => {
+    const m = marcoDe(ORIGEN);
+    const estadoInicial = limite();
+    const evTest = {
+      origin: ORIGEN,
+      source: {},
+      data: { protomolecula: 1, tipo: "hola", canal: TOKEN },
+    };
+    const resultado = procesarMensaje(evTest, m, Date.now(), estadoInicial);
+    expect(resultado.entrada).toBeNull();
+    expect(resultado.motivo).toContain("ventana");
+  });
+  it("rechaza token malo", () => {
+    const m = marcoDe(ORIGEN);
+    const estadoInicial = limite();
+    const evTest = {
+      origin: ORIGEN,
+      source: m.ventana,
+      data: { protomolecula: 1, tipo: "hola", canal: "token-equivocado" },
+    };
+    const resultado = procesarMensaje(evTest, m, Date.now(), estadoInicial);
+    expect(resultado.entrada).toBeNull();
+    expect(resultado.motivo).toContain("token");
+  });
+  it("rechaza origen malo en marco propio con sandbox sin allow-same-origin", () => {
+    const m = marcoDe(null);
+    const estadoInicial = limite();
+    const evTest = {
+      origin: ORIGEN,
+      source: m.ventana,
+      data: { protomolecula: 1, tipo: "hola", canal: TOKEN },
+    };
+    const resultado = procesarMensaje(evTest, m, Date.now(), estadoInicial);
+    expect(resultado.entrada).toBeNull();
+    expect(resultado.motivo).toContain("Origen");
+  });
+  it("acepta origen 'null' en marco propio con sandbox sin allow-same-origin", () => {
+    const m = marcoDe(null);
+    const estadoInicial = limite();
+    const evTest = {
+      origin: "null",
+      source: m.ventana,
+      data: { protomolecula: 1, tipo: "hola", canal: TOKEN, nombre: "Herramienta de prueba" },
+    };
+    const resultado = procesarMensaje(evTest, m, Date.now(), estadoInicial);
+    expect(resultado.entrada).not.toBeNull();
+    if (resultado.entrada) {
+      expect(resultado.entrada.tipo).toBe("hola");
+      expect(resultado.entrada.nombre).toBe("Herramienta de prueba");
+    }
+  });
+  it("rechaza origen malo en marco con origen esperado real", () => {
+    const m = marcoDe("https://herramienta-correcta.com");
+    const estadoInicial = limite();
+    const evTest = {
+      origin: "https://herramienta-mala.com",
+      source: m.ventana,
+      data: { protomolecula: 1, tipo: "hola", canal: TOKEN },
+    };
+    const resultado = procesarMensaje(evTest, m, Date.now(), estadoInicial);
+    expect(resultado.entrada).toBeNull();
+    expect(resultado.motivo).toContain("Origen");
+  });
+  it("acepta origen correcto en marco con origen esperado real", () => {
+    const m = marcoDe("https://herramienta.example.com");
+    const estadoInicial = limite();
+    const evTest = {
+      origin: "https://herramienta.example.com",
+      source: m.ventana,
+      data: { protomolecula: 1, tipo: "hola", canal: TOKEN, nombre: "Herramienta de prueba" },
+    };
+    const resultado = procesarMensaje(evTest, m, Date.now(), estadoInicial);
+    expect(resultado.entrada).not.toBeNull();
+    if (resultado.entrada) {
+      expect(resultado.entrada.tipo).toBe("hola");
+      expect(resultado.entrada.nombre).toBe("Herramienta de prueba");
+    }
+  });
+  it("valida correctamente el mensaje hola", () => {
+    const m = marcoDe(ORIGEN, [
+      crearParametroValido("volumen", "Volumen", "numero"),
+      crearParametroValido("filtro", "Filtro", "opcion"),
+    ]);
+    const estadoInicial = limite();
+    const evTest = {
+      origin: ORIGEN,
+      source: m.ventana,
+      data: {
+        protomolecula: 1,
+        tipo: "hola",
+        canal: TOKEN,
+        nombre: "Herramienta de prueba",
+        parametros: [
+          crearParametroValido("volumen", "Volumen", "numero"),
+          crearParametroValido("filtro", "Filtro", "opcion"),
+        ],
+      },
+    };
+    const resultado = procesarMensaje(evTest, m, Date.now(), estadoInicial);
+    expect(resultado.entrada).not.toBeNull();
+    if (resultado.entrada && resultado.entrada.tipo === "hola") {
+      expect(resultado.entrada.nombre).toBe("Herramienta de prueba");
+      const entrada = resultado.entrada as { parametros?: Parametro[] };
+      expect(Array.isArray(entrada.parametros)).toBe(true);
+      expect(entrada.parametros?.length).toBe(2);
+    }
+  });
 });
+
+function crearParametroValido(id: string, nombre: string, tipo: string): Parametro {
+  return { id, nombre, tipo: tipo as "numero" | "entero" | "booleano" | "opcion" | "disparo" };
+}
 
 describe("procesarMensaje · mensajes", () => {
   it("hola: sanea los parámetros declarados y descarta los inválidos", () => {
@@ -205,6 +329,21 @@ describe("procesarMensaje · frecuencia (reloj simulado)", () => {
     const r3 = procesarMensaje(ev(m, hola), m, 6_000, r2.estado);
     expect(r3.entrada).not.toBeNull();
   });
+  it("aplica límite de frecuencia correctamente", () => {
+    const m = marcoDe();
+    let estado = limite();
+    for (let i = 0; i < 121; i++) {
+      const r = procesarMensaje(ev(m, hola), m, 0, estado);
+      estado = r.estado;
+    }
+    expect(estado.fichas).toBe(0);
+  });
+  it("recupera del límite de frecuencia en el siguiente segundo", () => {
+    const m = marcoDe();
+    let estado: EstadoLimite = { fichas: 0, proximaRecarga: 5000 };
+    const r = procesarMensaje(ev(m, hola), m, 5_001, estado);
+    expect(r.entrada).not.toBeNull();
+  });
 });
 
 describe("procesarMensaje · validación de cada tipo (rescate de RTPM1010F1A)", () => {
@@ -235,6 +374,109 @@ describe("procesarMensaje · validación de cada tipo (rescate de RTPM1010F1A)",
       expect(r.entrada).toBeNull();
       expect(r.motivo).toContain("ignorado");
     }
+  });
+});
+
+describe("procesarMensaje · mensajes validados", () => {
+  it("valida correctamente el mensaje cambio", () => {
+    const m = marcoDe(ORIGEN, [{ id: "volumen", nombre: "Volumen", tipo: "numero" }]);
+    const evCambio = {
+      origin: ORIGEN,
+      source: m.ventana,
+      data: { protomolecula: 1, tipo: "cambio", canal: TOKEN, parametroId: "volumen", valor: 0.75 },
+    };
+    const resultado = procesarMensaje(evCambio, m, Date.now(), limite());
+    expect(resultado.entrada).not.toBeNull();
+    if (resultado.entrada) {
+      expect(resultado.entrada.tipo).toBe("cambio");
+      expect(resultado.entrada.parametroId).toBe("volumen");
+      expect(resultado.entrada.valor).toBe(0.75);
+    }
+  });
+  it("valida correctamente el mensaje exportar", () => {
+    const m = marcoDe();
+    const evExportar = {
+      origin: ORIGEN,
+      source: m.ventana,
+      data: { protomolecula: 1, tipo: "exportar", canal: TOKEN, formato: "png", datos: { width: 800, height: 600 } },
+    };
+    const resultado = procesarMensaje(evExportar, m, Date.now(), limite());
+    expect(resultado.entrada).not.toBeNull();
+    if (resultado.entrada) {
+      expect(resultado.entrada.tipo).toBe("exportar");
+      expect(resultado.entrada.formato).toBe("png");
+    }
+  });
+  it("valida correctamente el mensaje listo", () => {
+    const m = marcoDe();
+    const evListo = {
+      origin: ORIGEN,
+      source: m.ventana,
+      data: { protomolecula: 1, tipo: "listo", canal: TOKEN },
+    };
+    const resultado = procesarMensaje(evListo, m, Date.now(), limite());
+    expect(resultado.entrada).not.toBeNull();
+    if (resultado.entrada) {
+      expect(resultado.entrada.tipo).toBe("listo");
+    }
+  });
+  it("valida correctamente el mensaje error", () => {
+    const m = marcoDe();
+    const evError = {
+      origin: ORIGEN,
+      source: m.ventana,
+      data: { protomolecula: 1, tipo: "error", canal: TOKEN, mensaje: "Algo falló durante el procesamiento" },
+    };
+    const resultado = procesarMensaje(evError, m, Date.now(), limite());
+    expect(resultado.entrada).not.toBeNull();
+    if (resultado.entrada) {
+      expect(resultado.entrada.tipo).toBe("error");
+      expect(resultado.entrada.mensaje).toBe("Algo falló durante el procesamiento");
+    }
+  });
+});
+
+describe("procesarMensaje · validación de datos específicos", () => {
+  it("rechaza mensaje hola con nombre no válido", () => {
+    const m = marcoDe();
+    const r = procesarMensaje(ev(m, { ...hola, tipo: "hola", nombre: 12345 }), m, 0, limite());
+    expect(r.entrada).toBeNull();
+    expect(r.motivo).toContain("nombre");
+  });
+  it("rechaza mensaje cambio con parametroId no válido", () => {
+    const m = marcoDe();
+    const r = procesarMensaje(ev(m, { ...hola, tipo: "cambio", parametroId: "", valor: 1 }), m, 0, limite());
+    expect(r.entrada).toBeNull();
+    expect(r.motivo).toContain("parametroId");
+  });
+  it("rechaza mensaje exportar con formato no válido", () => {
+    const m = marcoDe();
+    const r = procesarMensaje(ev(m, { ...hola, tipo: "exportar", formato: "", datos: {} }), m, 0, limite());
+    expect(r.entrada).toBeNull();
+    expect(r.motivo).toContain("formato");
+  });
+  it("rechaza mensaje error con mensaje no válido", () => {
+    const m = marcoDe();
+    const r = procesarMensaje(ev(m, { ...hola, tipo: "error", mensaje: 12345 }), m, 0, limite());
+    expect(r.entrada).toBeNull();
+    expect(r.motivo).toContain("mensaje");
+  });
+});
+
+describe("procesarMensaje · topes de tamaño", () => {
+  it("rechaza mensaje que excede el tamaño máximo de JSON (64 KB)", () => {
+    const m = marcoDe();
+    const grande = "x".repeat(70 * 1024);
+    const r = procesarMensaje(ev(m, { ...hola, nombre: grande }), m, 0, limite());
+    expect(r.entrada).toBeNull();
+    expect(r.motivo).toContain("64 KB");
+  });
+  it("rechaza mensaje exportar que excede el tamaño máximo de datos (2 MB)", () => {
+    const m = marcoDe();
+    const datosGrandes = "x".repeat(2 * 1024 * 1024 + 10);
+    const r = procesarMensaje(ev(m, { ...hola, tipo: "exportar", formato: "wav", datos: datosGrandes }), m, 0, limite());
+    expect(r.entrada).toBeNull();
+    expect(r.motivo).toContain("2 MB");
   });
 });
 
