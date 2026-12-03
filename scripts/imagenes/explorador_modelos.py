@@ -83,6 +83,12 @@ def _json(url: str) -> Tuple[int, Dict[str, str], Optional[Any]]:
     return status, headers, None
 
 
+def http_get_json(url: str) -> Optional[Any]:
+    """Wrapper para obtener JSON de una API; retorna los datos parsed o None."""
+    status, _, datos = _json(url)
+    return datos if status == 200 else None
+
+
 def _gh(ruta: str) -> Tuple[int, Optional[Any]]:
     """Llama a la API de GitHub; si hay rate limit, devuelve (0, None)."""
     # No implementamos manejo de rate limit para simplificar, pero se podría añadir
@@ -207,6 +213,14 @@ def leer_modelos_existentes() -> List[Dict]:
     """Lee el archivo modelos.ts y devuelve la lista de modelos."""
     contenido = MODELOS_TS.read_text(encoding="utf-8")
     return _extraer_array_modelos_ts(contenido)
+
+
+def leer_modelos_imagenes() -> List[Dict]:
+    """Lee los modelos del catálogo (alias para leer_modelos_existentes)."""
+    return leer_modelos_existentes()
+
+
+# --- Funciones para obtener datos de Hugging Face ---
 
 
 # --- Funciones para obtener datos de Hugging Face ---
@@ -342,6 +356,72 @@ def merece_entrar_al_catalogo(info_modelo: Dict) -> bool:
     # Verificar tamaño: si es demasiado grande, quizás no sea adecuado para uso local en dispositivos comunes.
     # Pero dejamos esa decisión al usuario.
     return permite_comercial and tiene_motor
+
+
+def comprobar_actualizaciones(modelos_existentes: List[Dict]) -> List[Dict]:
+    """Comprueba si hay actualizaciones disponibles para los modelos existentes.
+
+    Para cada modelo que tenga campo 'hf', obtiene la información actual desde Hugging Face
+    usando http_get_json y devuelve una lista con los campos de actualización.
+    """
+    actualizaciones = []
+    for modelo in modelos_existentes:
+        modelo_id = modelo.get("hf")
+        if not modelo_id:
+            continue
+        url = f"{HF_API}/models/{urllib.parse.quote(modelo_id)}"
+        info_hf = http_get_json(url)
+        if info_hf:
+            actualizaciones.append({
+                "id": modelo.get("id"),
+                "hf": modelo_id,
+                "last_modified": info_hf.get("lastModified"),
+                "license": info_hf.get("license"),
+                "gated": info_hf.get("gated", False),
+            })
+    return actualizaciones
+
+
+def obtener_versiones_motores() -> Dict[str, str]:
+    """Obtiene las versiones más recientes de los motores stable-diffusion.cpp y ComfyUI desde GitHub."""
+    urls = {
+        "stable-diffusion.cpp": f"{GH_API}/repos/leejet/stable-diffusion.cpp/releases/latest",
+        "comfyui": f"{GH_API}/repos/comfyanonymous/ComfyUI/releases/latest",
+    }
+    resultado: Dict[str, str] = {}
+    for nombre, url in urls.items():
+        datos = http_get_json(url)
+        if datos and datos.get("tag_name"):
+            resultado[nombre] = datos["tag_name"]
+    return resultado
+
+
+def filtrar_modelos_dignos(modelos: List[Dict]) -> List[Dict]:
+    """Filtra los modelos que merecen entrar al catálogo basado en licencia y gated status.
+
+    Un modelo es 'digno' si tiene una licencia comercial permisiva y no está gated.
+    Para cada modelo, consulta la API de Hugging Face para obtener su licencia y estado gated.
+    """
+    licencias_comerciales = {"apache-2.0", "mit", "bsd-3-clause", "bsd-2-clause", "isc", "unlicense"}
+    resultados = []
+    for modelo in modelos:
+        if modelo.get("pipeline_tag", []) != ["text-to-image"]:
+            continue
+        # Consultar la API de HF para obtener licencia y gated status
+        modelo_id = modelo.get("id", "")
+        if not modelo_id:
+            continue
+        url = f"{HF_API}/models/{urllib.parse.quote(modelo_id)}"
+        info_hf = http_get_json(url)
+        if not info_hf:
+            continue
+        licencia = info_hf.get("license", "")
+        gated = info_hf.get("gated", False)
+        licencia_normalizada = licencia.lower().strip() if licencia else ""
+        permite_comercial = any(lic in licencia_normalizada for lic in licencias_comerciales)
+        if permite_comercial and not gated:
+            resultados.append(modelo)
+    return resultados
 
 
 # --- Funciones para escribir propuestas y colas ---

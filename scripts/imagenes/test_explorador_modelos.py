@@ -25,6 +25,9 @@ from scripts.imagenes.explorador_modelos import (
     merece_entrar_al_catalogo,
     escribir_propuestas,
     crear_cola_catalogo,
+    comprobar_actualizaciones,
+    obtener_versiones_motores,
+    filtrar_modelos_dignos,
     # notificar_director,  # Esto requiere el director_chat, lo mockearemos en las pruebas que lo necesiten
     main,
 )
@@ -194,6 +197,78 @@ class TestExploradorModelos(unittest.TestCase):
         mock_replace.assert_called_once()
         # Verificar que el nombre del archivo contiene la fecha
         self.assertIn("cola-imagenes-catalogo-2026-10-13.json", str(cola_file))
+
+    def test_comprobar_actualizaciones(self) -> None:
+        """Test checking for updates in existing models."""
+        with patch("scripts.imagenes.explorador_modelos.leer_modelos_imagenes") as mock_leer:
+            mock_leer.return_value = [
+                {"id": "test-model", "hf": "test/hf-model"}
+            ]
+            with patch("scripts.imagenes.explorador_modelos.http_get_json") as mock_get:
+                mock_get.return_value = {
+                    "lastModified": "2026-10-12T00:00:00Z",
+                    "license": "apache-2.0",
+                    "gated": False,
+                }
+                result = comprobar_actualizaciones(mock_leer.return_value)
+                self.assertEqual(len(result), 1)
+                self.assertEqual(result[0]["id"], "test-model")
+                self.assertEqual(result[0]["hf"], "test/hf-model")
+                self.assertEqual(result[0]["last_modified"], "2026-10-12T00:00:00Z")
+                self.assertEqual(result[0]["license"], "apache-2.0")
+                self.assertEqual(result[0]["gated"], False)
+
+    def test_obtener_versiones_motores(self) -> None:
+        """Test obtaining versions of engines."""
+        def mock_get_json_side_effect(url):
+            if "stable-diffusion.cpp" in url and "releases/latest" in url:
+                return {"tag_name": "v1.0.0"}
+            elif "stable-diffusion.cpp" in url and "tags" in url:
+                return [{"name": "v0.9.0"}, {"name": "v1.0.0"}]
+            elif "comfyanonymous/ComfyUI" in url and "releases/latest" in url:
+                return {"tag_name": "v0.39.0"}
+            elif "comfyanonymous/ComfyUI" in url and "tags" in url:
+                return [{"name": "v0.38.0"}, {"name": "v0.39.0"}]
+            return None
+
+        with patch("scripts.imagenes.explorador_modelos.http_get_json") as mock_get:
+            mock_get.side_effect = mock_get_json_side_effect
+            result = obtener_versiones_motores()
+            self.assertEqual(result["stable-diffusion.cpp"], "v1.0.0")
+            self.assertEqual(result["comfyui"], "v0.39.0")
+
+    def test_filtrar_modelos_dignos(self) -> None:
+        """Test filtering worthy models."""
+        def mock_get_json_side_effect(url):
+            if "worthy-model" in url:
+                return {
+                    "license": "apache-2.0",
+                    "gated": False,
+                }
+            elif "unworthy-license" in url:
+                return {
+                    "license": "non-commercial",
+                    "gated": False,
+                }
+            elif "unworthy-gated" in url:
+                return {
+                    "license": "apache-2.0",
+                    "gated": True,
+                }
+            return None
+
+        with patch("scripts.imagenes.explorador_modelos.http_get_json") as mock_get:
+            mock_get.side_effect = mock_get_json_side_effect
+            modelos = [
+                {"id": "worthy-model", "pipeline_tag": ["text-to-image"]},
+                {"id": "unworthy-license", "pipeline_tag": ["text-to-image"]},
+                {"id": "unworthy-gated", "pipeline_tag": ["text-to-image"]},
+                {"id": "not-text-to-image", "pipeline_tag": ["other"]},
+            ]
+            result = filtrar_modelos_dignos(modelos)
+            # Only the worthy-model should pass
+            self.assertEqual(len(result), 1)
+            self.assertEqual(result[0]["id"], "worthy-model")
 
     @patch("scripts.imagenes.explorador_modelos.director_chat.publicar")
     def test_notificar_director(self, mock_publicar):
