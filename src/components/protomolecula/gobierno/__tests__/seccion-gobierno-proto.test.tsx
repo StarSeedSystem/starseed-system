@@ -21,7 +21,11 @@ import { SeccionGobiernoProto } from "../seccion-gobierno-proto";
 import { olvidarTodo } from "@/lib/protomolecula/gobierno/almacen";
 import { olvidarUsos } from "@/lib/protomolecula/gobierno/registro";
 import { reglasPorDefecto } from "@/lib/protomolecula/gobierno/reglas";
+<<<<<<< HEAD
 import { NOMBRES_PROHIBIDOS, cargado, servicios } from "../__fixtures__/ayudas-prueba";
+=======
+import { NOMBRES_PROHIBIDOS, cargado, servicios } from "./ayudas-prueba";
+>>>>>>> 4c8b60872 (1023R · RIA1023Eb: Capas de Astraura · capaEnPropio de verdad (cruzar el SHA con el catálogo local))
 
 beforeEach(() => {
   olvidarTodo();
