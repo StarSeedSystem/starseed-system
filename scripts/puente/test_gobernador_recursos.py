@@ -126,6 +126,46 @@ class ColapsoSwapYDisco(unittest.TestCase):
         self.assertIn("RAM libre", d["motivo"])
 
 
+class TrabajadoresLigeros(unittest.TestCase):
+    """Los trabajadores ligeros se activan con swap < 95% y RAM pura > 120 MB."""
+
+    def test_trabajadores_ligeros_con_swap_90_y_ram_pura_500(self):
+        d = gob.decidir(idle_s=1800, ram_libre_mb=4000, swap_mb=8500, maximo=3,
+                        swap_total_mb=10000, ram_pura_mb=500)
+        self.assertEqual(d["trabajadores_ligeros"], 2)
+
+    def test_trabajadores_ligeros_con_swap_50_y_ram_pura_500(self):
+        d = gob.decidir(idle_s=1800, ram_libre_mb=4000, swap_mb=5000, maximo=3,
+                        swap_total_mb=10000, ram_pura_mb=500)
+        self.assertEqual(d["trabajadores_ligeros"], 2)
+
+    def test_trabajadores_ligeros_con_ram_pura_100_dos(self):
+        d = gob.decidir(idle_s=1800, ram_libre_mb=4000, swap_mb=5000, maximo=3,
+                        swap_total_mb=10000, ram_pura_mb=100)
+        self.assertEqual(d["trabajadores_ligeros"], 0)
+
+    def test_trabajadores_ligeros_con_swap_98(self):
+        d = gob.decidir(idle_s=1800, ram_libre_mb=4000, swap_mb=9800, maximo=3,
+                        swap_total_mb=10000, ram_pura_mb=500)
+        self.assertEqual(d["trabajadores_ligeros"], 0)
+
+    def test_trabajadores_ligeros_con_ram_pura_120_exacto(self):
+        d = gob.decidir(idle_s=1800, ram_libre_mb=4000, swap_mb=5000, maximo=3,
+                        swap_total_mb=10000, ram_pura_mb=120)
+        self.assertEqual(d["trabajadores_ligeros"], 0)
+
+    def test_trabajadores_ligeros_con_ram_pura_121(self):
+        d = gob.decidir(idle_s=1800, ram_libre_mb=4000, swap_mb=5000, maximo=3,
+                        swap_total_mb=10000, ram_pura_mb=121)
+        self.assertEqual(d["trabajadores_ligeros"], 2)
+
+    def test_trabajadores_ligeros_no_supera_cinco(self):
+        d = gob.decidir(idle_s=1800, ram_libre_mb=4000, swap_mb=5000, maximo=5,
+                        swap_total_mb=10000, ram_pura_mb=500)
+        total = d["trabajadores"] + d["trabajadores_ligeros"]
+        self.assertLessEqual(total, 5)
+
+
 class MaximoPorHardware(unittest.TestCase):
     def test_escalones_medidos_por_ram(self):
         self.assertEqual(gob.maximo_por_hardware(8192, 8), 3)     # Mac M1 8 GB
@@ -196,6 +236,71 @@ class TopeEnElOrquestador(unittest.TestCase):
         self.assertEqual(self.tope(3, ruta="/no/existe.json", ahora=time.time()), 3)
         self.estado.update({"mtime": 0.0, "tope": None, "leido": 0.0})
         self.assertEqual(self.tope(3, ruta=self._con("{basura"), ahora=time.time()), 3)
+
+
+class TopeLigerosRemotos(unittest.TestCase):
+    """Los escritores remotos (Antigravity, APIs) usan menos RAM que los puertos pesados.
+    Con swap < 95 % y RAM pura > 120 MB, se permite +2 trabajadores ligeros si sus
+    escritores son remotos, nunca más de 5 en total."""
+
+    def setUp(self):
+        enj = _cargar("starseed_enjambre_gob", os.path.join(AQUI, "..", "enjambre", "starseed-enjambre.py"))
+        self.tope_enjambre = enj.tope_gobernador
+        self.estado = enj._GOBERNADOR
+        self.estado.update({"mtime": 0.0, "tope": None, "leido": 0.0, "avisado": None})
+
+    def _con(self, contenido, edad_s=0):
+        d = tempfile.mkdtemp()
+        ruta = os.path.join(d, "gobernador.json")
+        with open(ruta, "w", encoding="utf-8") as f:
+            f.write(contenido)
+        os.utime(ruta, (time.time() - edad_s, time.time() - edad_s))
+        return ruta
+
+    def test_ligeros_con_trabajadores_ligeros_adicionales(self):
+        """Con trabajadores_ligeros=2, el tope aumenta en 2 (máx 5)."""
+        tope_archivo = 5
+        ruta_gob = self._con('{"trabajadores": 3, "trabajadores_ligeros": 2}')
+        self.assertEqual(
+            self.tope_enjambre(tope_archivo, ruta=ruta_gob, ahora=time.time()),
+            5,
+        )
+
+    def test_ligeros_maximo_cinco(self):
+        """Nunca más de 5 trabajadores en total, aunque el archivo diga más."""
+        tope_archivo = 10
+        ruta_gob = self._con('{"trabajadores": 4, "trabajadores_ligeros": 3}')
+        self.assertEqual(
+            self.tope_enjambre(tope_archivo, ruta=ruta_gob, ahora=time.time()),
+            5,
+        )
+
+    def test_sin_trabajadores_ligeros_devuelve_trabajadores(self):
+        """Sin campo trabajadores_ligeros, devuelve solo los trabajadores."""
+        tope_archivo = 3
+        ruta_gob = self._con('{"trabajadores": 3}')
+        self.assertEqual(
+            self.tope_enjambre(tope_archivo, ruta=ruta_gob, ahora=time.time()),
+            3,
+        )
+
+    def test_trabajadores_ligeros_negativo_no_afecta(self):
+        """Valor 0 o faltante para ligeros no cambia el tope."""
+        tope_archivo = 3
+        ruta_gob = self._con('{"trabajadores": 3, "trabajadores_ligeros": 0}')
+        self.assertEqual(
+            self.tope_enjambre(tope_archivo, ruta=ruta_gob, ahora=time.time()),
+            3,
+        )
+
+    def test_trabajadores_ligeros_suma_correctamente(self):
+        """Suma trabajadores + ligeros con límite máximo."""
+        tope_archivo = 8
+        ruta_gob = self._con('{"trabajadores": 2, "trabajadores_ligeros": 2}')
+        self.assertEqual(
+            self.tope_enjambre(tope_archivo, ruta=ruta_gob, ahora=time.time()),
+            4,
+        )
 
 
 if __name__ == "__main__":

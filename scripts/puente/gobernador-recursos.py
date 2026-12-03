@@ -49,6 +49,7 @@ SWAP_ROJO_MB = float(os.environ.get("STARSEED_GOB_SWAP_ROJO_MB", 10240))
 SWAP_AMBAR_MB = float(os.environ.get("STARSEED_GOB_SWAP_AMBAR_MB", 6144))
 RAM_ROJA_MB = float(os.environ.get("STARSEED_GOB_RAM_ROJA_MB", 150))
 RAM_PARA_BITNET_MB = float(os.environ.get("STARSEED_GOB_RAM_BITNET_MB", 1600))
+RAM_PURA_LIGEROS_MB = float(os.environ.get("STARSEED_GOB_RAM_PURA_LIGEROS_MB", 120))
 
 
 # ───────────────────────── medidas (nunca lanzan) ─────────────────────────
@@ -168,27 +169,25 @@ def decidir(idle_s, ram_libre_mb, swap_mb, maximo, *,
             ram_pura_mb=None, swap_total_mb=None, disco_libre_mb=None, presion=None,
             interactivo_s=UMBRAL_INTERACTIVO_S, swap_rojo=SWAP_ROJO_MB,
             swap_ambar=SWAP_AMBAR_MB, ram_roja=RAM_ROJA_MB,
-            ram_bitnet=RAM_PARA_BITNET_MB) -> dict:
-    """Devuelve {'trabajadores', 'motivo', 'interactivo', 'bitnet'}.
+            ram_bitnet=RAM_PARA_BITNET_MB, ram_ligeros=RAM_PURA_LIGEROS_MB) -> dict:
+    """Devuelve {'trabajadores', 'motivo', 'interactivo', 'bitnet', 'trabajadores_ligeros'}.
 
     `bitnet` es 'despertar' cuando Alex está delante y hay RAM para el motor,
     'dejar' en cualquier otro caso (Astraura duerme sola por inactividad).
+
+    Los trabajadores 'ligeros' son escritores remotos (Antigravity, APIs) que usan
+    menos RAM que las puertas pesadas (tsc/vitest). Con swap < 95 % y RAM pura > 120 MB
+    permite +2 trabajadores ligeros si sus escritores son remotos, nunca más de 5 en total.
     """
     maximo = max(1, int(maximo))
     interactivo = idle_s is not None and idle_s < interactivo_s
     ram = ram_libre_mb if ram_libre_mb is not None else float("inf")
     swap = swap_mb if swap_mb is not None else 0.0
-    # Alex (2026-09-20, 22:40): «olvida lo de 1 agente, añade la mayor cantidad
-    # posible». El uso interactivo ya NO baja el tope; solo el colapso quita UN
-    # trabajador (nunca menos de 2). Colapso (incidente 2026-10-10, Mac 8 GB):
-    # RAM libre roja · swap al 90 % sin RAM pura (la inactiva es sucia) · o
-    # disco libre < 2 GB (sin sitio para swap ni compilar).
     colapso = ram < ram_roja
     causa = "RAM libre %d MB" % ram if colapso else ""
     if not colapso and swap_total_mb and swap >= 0.9 * swap_total_mb \
             and ram_pura_mb is not None and ram_pura_mb < 400:
         colapso, causa = True, "swap llena (%d de %d MB) y RAM pura %d MB" % (swap, swap_total_mb, ram_pura_mb)
-    # Presión del núcleo (macOS): crítica (4) siempre; aviso (2) solo sin RAM pura.
     if not colapso and presion is not None and (presion >= 4 or (
             presion >= 2 and ram_pura_mb is not None and ram_pura_mb < 400)):
         colapso, causa = True, "presión de memoria %s del sistema y RAM pura %s MB" % (
@@ -200,7 +199,21 @@ def decidir(idle_s, ram_libre_mb, swap_mb, maximo, *,
     else:
         n, motivo = maximo, "máximo (%s)" % ("Maggasukha al teclado" if interactivo else "máquina libre")
     bitnet = "despertar" if interactivo and ram >= ram_bitnet else "dejar"
-    return {"trabajadores": n, "motivo": motivo, "interactivo": interactivo, "bitnet": bitnet}
+    swap_porcentaje = (swap / swap_total_mb * 100) if swap_total_mb and swap_total_mb > 0 else 0
+    if not colapso and swap_porcentaje < 95 and ram_pura_mb is not None and ram_pura_mb > ram_ligeros:
+        ligeros_adicionales = min(2, 5 - n)
+        motivo_ligeros = "máximo + %d ligeros (swap %.0f%%, RAM pura %d MB)" % (
+            ligeros_adicionales, swap_porcentaje, int(ram_pura_mb))
+    else:
+        ligeros_adicionales = 0
+        motivo_ligeros = motivo
+    return {
+        "trabajadores": n,
+        "motivo": motivo_ligeros,
+        "interactivo": interactivo,
+        "bitnet": bitnet,
+        "trabajadores_ligeros": ligeros_adicionales,
+    }
 
 
 # ───────────────────────── efectos ─────────────────────────

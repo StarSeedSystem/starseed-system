@@ -10368,6 +10368,10 @@ def tope_gobernador(workers, ruta=RUTA_GOBERNADOR, ahora=None, frescura_s=900):
     archivo falta, está roto o lleva más de `frescura_s` sin escribirse
     (gobernador muerto), vale `workers`: un gobernador caído nunca frena la
     ola. Nada en marcha se interrumpe: el tope solo decide si se LANZA otro.
+
+    (GOB1201L) Los trabajadores 'ligeros' son escritores remotos (Antigravity, APIs)
+    que usan menos RAM. Con swap < 95 % y RAM pura > 120 MB, el gobernador puede
+    permitir hasta +2 trabajadores ligeros, nunca más de 5 en total.
     """
     ahora = time.time() if ahora is None else ahora
     if ahora - _GOBERNADOR["leido"] < 20 and _GOBERNADOR["tope"] is not None:
@@ -10380,9 +10384,13 @@ def tope_gobernador(workers, ruta=RUTA_GOBERNADOR, ahora=None, frescura_s=900):
             return workers
         if st.st_mtime != _GOBERNADOR["mtime"]:
             with open(ruta, encoding="utf-8") as f:
-                n = int(json.load(f).get("trabajadores") or workers)
+                datos = json.load(f)
+            n = int(datos.get("trabajadores") or workers)
+            ligeros = int(datos.get("trabajadores_ligeros", 0) or 0)
+            total = n + ligeros
+            tope_calc = max(1, min(5, total))
             _GOBERNADOR["mtime"] = st.st_mtime
-            _GOBERNADOR["tope"] = max(1, n)
+            _GOBERNADOR["tope"] = tope_calc
     except (OSError, ValueError, TypeError, AttributeError):
         _GOBERNADOR["tope"] = workers
     tope = min(workers, _GOBERNADOR["tope"])
