@@ -1,0 +1,143 @@
+{
+ "ola": "nube-20261203",
+ "tareas": [
+  {
+   "id": "A200F0A74",
+   "ola": "Ola A-desbloqueo · publicacion-5269ec645",
+   "titulo": "URGENTE · Desbloquear la publicación (5269ec645)",
+   "archivos": [
+    "scripts/enjambre/test_agente_sin_push_0711.py"
+   ],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-5269ec645",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: pruebas del puente en rojo · espero a que llegue un commit nuevo\n\nEl archivo que señala la evidencia es `scripts/enjambre/test_agente_sin_push_0711.py`, línea 90.\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> ........................ [ 47%]\n> ............................................................ [ 54%]\n> ........................................................................ [ 62%]\n> ........................................................................ [ 71%]\n> ........................................................................ [ 80%]\n> ............................................................\n> […]\n> \"commit\", \"--allow-empty\", \"-m\", \"vacio\")\n>             git(\"remote\", \"add\", \"origin\", \"https://github.com/ejemplo/repo.git\")\n>             empuje = git(\"push\", \"origin\", \"HEAD:main\", extra_env=enjambre.entorno_sin_push(dict(os.environ)))\n>             self.assertNotEqual(empuje.returncode, 0)\n> >           self.assertIn(\"nopush\", empuje.stdout.decode(\"utf-8\", \"replace\"))\n> E           AssertionError: 'nopush' not found in 'git push bloqueado: las pruebas no tocan remotos\\n'\n> \n> scripts/enjambre/test_agente_sin_push_0711.py:90: AssertionError\n> =========================== short test summary info ============================\n> FAILED scripts/enjambre/test_agente_sin_push_0711.py::EntornoSinPushTest::test_push_de_verdad_a_github_falla_sin_red\n> 1 failed, 839 passed, 69 subtests passed in 213.33s (0:03:33)\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué.",
+   "modelo": "agy/gemini-4-neon-medium"
+  },
+  {
+   "id": "MGD1202A2",
+   "ola": "PAZ1202B",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "titulo": "Modelo y utilidades puras de adjuntos multiformato del canal de diseño MetaGenesis",
+   "archivos": [
+    "src/lib/mando/archivos-canal-diseno.ts",
+    "src/lib/mando/__tests__/archivos-canal-diseno.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea el módulo puro `src/lib/mando/archivos-canal-diseno.ts` (≤110 líneas, sin `any`, sin imports de Node/React) y su test `src/lib/mando/__tests__/archivos-canal-diseno.test.ts` (usa `import { describe, it, expect } from 'vitest'`). Define el tipo `AdjuntoCanalDiseno` (nombre, formato: 'vector-svg'|'imagen'|'video'|'audio'|'timeline'|'blender-3d'|'lut'|'hyperframes-html'|'json'|'markdown'|'csv'|'archivo', tamano, ruta_capa, url_biblioteca, url_visor, url_drive), la función `normalizarAdjuntosDiseno(raw)` que construye el enlace principal a Biblioteca (`/library?tab=personal&capa=produccion-starseed&ruta=...`) manteniendo `url_drive` como respaldo secundario, `agruparAdjuntosPorFormato(lista)` y `etiquetaFormatoDiseno(formato)` en español con acentos."
+  },
+  {
+   "ola": "MCR1202",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47046384685",
+   "id": "MCR1202Db-d2",
+   "titulo": "Preservar adjuntos ricos, contexto, nodos de sincronía y respuesta_a en canal servidor (parte 2 de 2)",
+   "archivos": [
+    "src/lib/mando/__tests__/canales-direccion-ricos.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Amplía `src/lib/mando/canales-direccion-servidor.ts` (sin `any`, conservando compatibilidad total) para: 1) incluir en `MensajeCanalEspecializado` los campos opcionales `archivos?: AdjuntoRicoCanal[]`, `contexto?: ContextoEntregaCanal`, `nodos_sync?: EstadoNodoSincronia[]`, `capa_permisos?: PermisosCapaCanal` y `respuesta_a?: RespuestaArchivoCanal` saneados al leer el JSONL en `leerMensajesJsonl`; 2) aceptar un parámetro opcional `respuestaA?: RespuestaArchivoCanal` en `enviarMensajeCanalEspecializado`, adjuntándolo de forma legible al publicar cuando se responda a un archivo o versión concreta. Añade tests con `import { describe, it, expect } from 'vitest'` (sin `vi.mock` de módulos de Node) en `src/lib/mando/__tests__/canales-direccion-ricos.test.ts`.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47046384685`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 47062164502) falla «tsc»: 'ReactNode'.\n2026-12-03T08:01:02.4991990Z ##[error]src/lib/library/__tests__/capas-personales.test.ts(67,34): error TS2345: Argument of type '{ id: string; nombre: string; categoria: \"banco-ideas\"; etapas: string[]; estado: \"en-trabajo\"; fase: 1; hay: boolean; falta: never[]; historial: never[]; }' is not assignable to parameter of type 'ProduccionStarSeed'.\n2026-12-03T08:01:02.4993360Z   Types of property 'etapas' are incompatible.\n2026-12-03T08:01:02.4993811Z     Type 'string[]' is not assignable to type 'EtapaProduccion[]'.\n2026-12-03T08:01:02.4994232Z       Type 'string' is not assignable to type 'EtapaProduccion'.\n2026-12-03T08:01:03.0222209Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47046384685:refs/remotes/origin/nube/47046384685\"` y `git cherry-pick --no-commit 352e6e2a6a1f 05dda3917125`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/mando/__tests__/canales-direccion-ricos.test.ts, src/lib/mando/canales-direccion-servidor.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## PARTE 2 DE 2 (la dirección dividió MCR1202Db: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/mando/__tests__/canales-direccion-ricos.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MCR1202Db",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "MCR1202Db-d1"
+   ]
+  },
+  {
+   "ola": "MCR1202",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "titulo": "Endpoint local /api/mando/canal-preview para previews externos e internos seguros",
+   "archivos": [
+    "src/app/api/mando/canal-preview/route.ts"
+   ],
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "MCR1202B"
+   ],
+   "segundos": 145,
+   "t": "2026-12-03 02:56:45",
+   "modelos_fallidos": [
+    "nvidia/minimaxai/minimax-m3.1-flash"
+   ],
+   "rama": "ola/MCR1202C",
+   "sha": null,
+   "intentos_auto": 2,
+   "id": "MCR1202Cb",
+   "prompt": "Crea `src/app/api/mando/canal-preview/route.ts` (≤115 líneas, sin `any`, `export const runtime = 'nodejs'`, `export const dynamic = 'force-dynamic'`) protegido con `guardianMando(peticion)`. Soporta dos modos en `GET`: A) `?url=https://...`: valida con `esUrlExternaSegura(url)`, usa caché en memoria (TTL 10 min, máx 100 entradas), descarga HTML acotado (≤256 KB, timeout 4 s) con `redirect: 'manual'`, parsea con `extraerMetadatosOpenGraph` y devuelve JSON (`Cache-Control: no-store`); B) `?archivo=<ruta>`: valida con `resolverRutaSeguraCapa(archivo)`, busca en `~/StarSeed-almacen/capas_privadas/maggasukha/produccion-starseed/<ruta>` o `~/.starseed/produccion/taller/<ruta>` verificando `path.resolve` dentro de la raíz permitida y devuelve el archivo con `mimeSeguroPorExtension`.\n\n## REPARACIÓN\nCorrige todos los errores de TypeScript de los archivos declarados:\n{\"t\": \"2026-12-03 01:26:41\", \"tarea\": \"MCR1202C\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 3, \"reparado\": false}\n{\"t\": \"2026-12-03 02:01:11\", \"tarea\": \"MCR1202C\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-03 02:56:45\", \"tarea\": \"MCR1202C\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n-rw-r--r--@   1 alex  staff       0 Dec  3 00:55 .tsc_verify.log\n-rw-r--r--@   1 alex  staff     759 Dec  3 00:55 check-tsc.js\n-rw-r--r--@   1 alex  staff    1098 Dec  3 00:55 tsc-check.json\n-rw-r--r--@   1 alex  staff    1061 Dec  3 00:55 tsconfig.gen1114int.json\n-rw-r--r--@   1 alex  staff     813 Dec  3 00:55 tsconfig.json\n78 /Users/alex/Documents/starseed-wt/MCR1202C/src/app/api/mando/canal-preview/route.tsGood, 78 lines. Now let me run the TypeScript check.\n\u001b[0m$ \u001b[0mbash scripts/enjambre/tsc-turno.sh 2>&1\ntsc-turno: turno tomado (pid 95462), compilando…\n\u001b[91m\u001b[1mError: \u001b[0mThe user has specified a rule which prevents you from using this specific tool call. Here are some of the relevant rules [{\"permission\":\"*\",\"pattern\":\"*\",\"action\":\"allow\"},{\"permission\":\"bash\",\"pattern\":\"*\",\"action\":\"allow\"},{\"permission\":\"bash\",\"pattern\":\"npx tsc*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"npx --no-install tsc*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"npx -y tsc*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"npm exec tsc*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"npm run typecheck*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"tsc*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"*node_modules/.bin/tsc*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"npx next build*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"next build*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"npm run build*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"git push*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"git -C * push*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"timeout * git push*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"vercel*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"npx vercel*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"pkill*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"killall*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"launchctl*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"kill *\",\"action\":\"deny\"}]\nNow I understand the issue. The `ProduccionStarSeed` type requires `falta: string[]` and `historial: HistorialEntrada[]`, but the test objects use empty arrays which TypeScript infers as `never[]`. I'll fix the test file by adding proper type assertions.\nNow let me verify the fix by running the TypeScript check:\n\u001b[91m\u001b[1mError: \u001b[0mThe user has specified a rule which prevents you from using this specific tool call. Here are some of the relevant rules [{\"permission\":\"*\",\"pattern\":\"*\",\"action\":\"allow\"},{\"permission\":\"bash\",\"pattern\":\"*\",\"action\":\"allow\"},{\"permission\":\"bash\",\"pattern\":\"npx tsc*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"npx --no-install tsc*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"npx -y tsc*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"npm exec tsc*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"npm run typecheck*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"tsc*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"*node_modules/.bin/tsc*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"npx next build*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"next build*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"npm run build*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"git push*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"git -C * push*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"timeout * git push*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"vercel*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"npx vercel*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"pkill*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"killall*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"launchctl*\",\"action\":\"deny\"},{\"permission\":\"bash\",\"pattern\":\"kill *\",\"action\":\"deny\"}]\nThis resolves the TS2345 error where TypeScript inferred `never[]` for empty arrays, making them incompatible with the required `string[]` and `HistorialEntrada[]` types.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "direccion-1201s",
+   "prioridad": 96,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "id": "GOB1201L-d2",
+   "titulo": "Gobernador: más trabajadores ligeros cuando los escritores son remotos (Antigravity y APIs) (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_gobernador_ligeros_1201.py"
+   ],
+   "depende": [],
+   "prompt": "El gobernador baja la Mac (8 GB) a 2 trabajadores por memoria, pero un escritor remoto (agy, opencode con API) usa 40–300 MB; lo pesado son las puertas (tsc/vitest), que ya van de una en una por turno_pesado. En decidir(): separa el tope en «pesados» (como hoy) y «ligeros»: con swap < 95 % y RAM pura > 120 MB permite hasta +2 trabajadores ligeros si sus escritores son remotos, y nunca más de 5 en total; con swap llena o RAM pura < 120 MB vuelve al tope actual. Explica la decisión en una línea como hoy. Pruebas puras con lecturas simuladas. REGLAS: las pruebas NUNCA tocan red, GitHub, Telegram, Supabase, room-cli, agy ni credenciales reales (simula); no compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.\n\n## PARTE 2 DE 2 (la dirección dividió GOB1201L: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_gobernador_ligeros_1201.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "GOB1201L",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "GOB1201L-d1"
+   ]
+  },
+  {
+   "ola": "MAT1201",
+   "prioridad": 96,
+   "capacidad": "media",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…los agentes de diseño deben empezar a generar y conseguir contenido de producción profesional con archivos, imágenes…»",
+   "id": "MAT1201A-d1",
+   "titulo": "Assets reales: descarga de Poly Haven (CC0) a la Maggabox con licencias e índice en Drive al cerrarse «06 Assets» (parte 1 de 3)",
+   "archivos": [
+    "scripts/puente/assets_produccion.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/material-produccion-1201.md (MAT1201A). Al cerrarse «06 Assets» de un plan (PAZ1201 primero), lee el inventario, descarga de la API de Poly Haven los HDRI, texturas y modelos nombrados (1k/2k) a la carpeta de la etapa en la Maggabox con licencias.json, e índice con miniaturas ligeras en Drive por el A1. Lo que no es CC0 solo se lista. Gancho en pasada() con try/except. Pruebas sin red.\n\n## PARTE 1 DE 3 (la dirección dividió MAT1201A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/assets_produccion.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MAT1201A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "id": "DSP1202B",
+   "ola": "PAZ1202B",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Barra de herramientas abiertas de diseño y edición para MetaGenesis y Genesis",
+   "archivos": [
+    "src/components/metagenesis/barra-herramientas-diseno-abierto.tsx",
+    "src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Crea el componente cliente `src/components/metagenesis/barra-herramientas-diseno-abierto.tsx` (≤110 líneas, sin `any`, `cursor-pointer` en botones/enlaces) que consume `herramientasParaSuperficie('metagenesis')` de `@/lib/library/puente-herramientas-creativas`. Permite seleccionar una etapa (`04 Bocetos`, `05 Referencias`, `06 Assets`, `07 Higgsfield`, `08 Montaje`, `09 Difusión`) y muestra las herramientas open source correspondientes con enlace a la Biblioteca (`/library?q=...`) y a la carpeta de producción. Incluye pruebas en `src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx` con `import { describe, it, expect } from 'vitest'`.",
+   "dependencias_ya_en_main": [
+    "DSP1202A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "MCR1202Cb",
+   "MAT1201A-d1",
+   "MGD1202A2",
+   "GOB1201L-d2",
+   "DSP1202B",
+   "MCR1202Db-d2",
+   "A200F0A74"
+  ]
+ }
+}
