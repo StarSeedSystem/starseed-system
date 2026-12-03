@@ -140,6 +140,33 @@ export function interpretarComprobaciones(
     return { tsc, vitest };
 }
 
+/**
+ * Función PURA: avanza el estado de comprobaciones con un nuevo trozo de líneas.
+ * `estado` es `{ tsc, vitest, resto }` donde `resto` es la línea a medias del trozo anterior.
+ * Une `resto + trozo`, procesa solo las líneas COMPLETAS (lo que va después del último `\n`
+ * queda en `resto`), y solo hace `JSON.parse` de las que contienen `"verifica"` (prefiltro barato).
+ * A esas les aplica `interpretarComprobaciones` y lo que no sea `null` pisa lo anterior
+ * (el último manda). Devuelve un estado nuevo, sin mutar el recibido.
+ */
+export function avanzarComprobaciones(
+    estado: { tsc: "ok" | "falla" | null; vitest: "ok" | "falla" | null; resto: string },
+    trozo: string,
+): { tsc: "ok" | "falla" | null; vitest: "ok" | "falla" | null; resto: string } {
+    const combinado = estado.resto + trozo;
+    const lineas = combinado.split("\n");
+    const resto = lineas.pop() ?? "";
+    const lineasCompletas = lineas.filter((l) => l.includes("verifica"));
+    const interpretado = interpretarComprobaciones(lineasCompletas, {
+        tsc: estado.tsc,
+        vitest: estado.vitest,
+    });
+    return {
+        tsc: interpretado.tsc ?? estado.tsc,
+        vitest: interpretado.vitest ?? estado.vitest,
+        resto,
+    };
+}
+
 // ─── Lector incremental de eventos.jsonl (SUP0511A, 05-11) ───────────────────
 // POR QUÉ. `leerComprobaciones` hacía `readFile` de `eventos.jsonl` ENTERO (31,5 MB el 05-11,
 // y crece cada día), lo partía en ~200 000 líneas y hacía un `JSON.parse` de cada una para
@@ -280,6 +307,20 @@ async function git(args: string[]): Promise<string> {
 /** Caché en memoria para revisiones bloqueantes: { ruta, mtimeMs, size, cuenta }. */
 let cacheRevisiones: { ruta: string; mtimeMs: number; size: number; cuenta: number } | null = null;
 
+/** Cache por ruta de `leerComprobacionesDe`: { offset, estado }. */
+export let cacheLectorComprobaciones: Map<string, { offset: number; estado: { tsc: "ok" | "falla" | null; vitest: "ok" | "falla" | null } }> =
+     new Map;
+
+/** Bytes leídos en la última llamada a `leerComprobacionesDe`, por ruta. */
+export let bytesLeidosUltimaVezPorRuta: Map<string, number> = new Map;
+
+/** Contador de bytes leídos en la última llamada a `leerComprobacionesDe`, para pruebas (última ruta usada). */
+export function bytesLeidosUltimaVez(): number {
+    if (bytesLeidosUltimaVezPorRuta.size === 0) return 0;
+    const entry = bytesLeidosUltimaVezPorRuta.values().next().value;
+    return entry !== undefined ? entry : 0;
+}
+
 /** Cuenta las revisiones bloqueantes del último informe de revisión, si existe. */
 export async function obtenerRevisionesBloqueantes(): Promise<number> {
     // El orquestador anota el dictamen en `olas/revisiones.md`; un marcador «bloqueante»
@@ -307,18 +348,69 @@ export async function obtenerRevisionesBloqueantes(): Promise<number> {
 }
 
 /**
+ * Lector incremental de `eventos.jsonl` que solo lee lo añadido desde la última llamada.
+ * Guarda en el módulo, por ruta, `{ offset, estado }`. En cada llamada hace `stat`: si el tamaño
+ * es menor que el offset (archivo rotado o truncado) vuelve a 0 con el estado vacío; luego lee
+ * de `offset` a `size` con `open` + `read` en trozos de 1 MB (nunca `readFile` del archivo entero),
+ * pasa cada trozo por `avanzarComprobaciones` y guarda el offset. La primera llamada recorre el
+ * archivo una vez; las siguientes leen solo lo añadido. Sin archivo: «desconocido» como ahora.
+ * `revisionesBloqueantes` no cambia.
+ */
+export async function leerComprobacionesDe(ruta: string): Promise<{ tsc: "ok" | "falla" | null; vitest: "ok" | "falla" | null }> {
+    try {
+        const info = await stat(ruta);
+        const size = info.size;
+        let offset = cacheLectorComprobaciones.get(ruta)?.offset ?? 0;
+        let estado = cacheLectorComprobaciones.get(ruta)?.estado ?? { tsc: null, vitest: null };
+
+        if (size < offset) {
+            offset = 0;
+            estado = { tsc: null, vitest: null };
+        }
+
+        if (offset >= size) {
+            bytesLeidosUltimaVezPorRuta.set(ruta, offset);
+            return estado;
+        }
+
+        const fd = await open(ruta, "r");
+        try {
+            let pos = offset;
+            const TROZO = 1_048_576; // 1 MB
+            while (pos < size) {
+                const aLeer = Math.min(TROZO, size - pos);
+                const buf = Buffer.allocUnsafe(aLeer);
+                const { bytesRead } = await fd.read(buf, 0, aLeer, pos);
+                if (bytesRead <= 0) break;
+                pos += bytesRead;
+                const trozo = buf.toString("utf8", 0, bytesRead);
+                estado = avanzarComprobaciones(estado, trozo);
+            }
+            cacheLectorComprobaciones.set(ruta, { offset: pos, estado });
+            bytesLeidosUltimaVezPorRuta.set(ruta, pos);
+            return estado;
+        } finally {
+            await fd.close();
+        }
+    } catch {
+        return { tsc: "desconocido", vitest: "desconocido" };
+    }
+}
+
+/**
  * Lee el último `verificado`/`verificacion_fallida` de `eventos.jsonl` y traduce a comprobaciones.
- * (SUP0511A) Nunca lo lee entero: el lector incremental solo lee lo añadido desde la última vez.
+ * Usa `leerComprobacionesDe` para leer incrementalmente solo lo añadido.
  */
 async function leerComprobaciones(): Promise<Comprobaciones> {
     let resultado = { tsc: "desconocido", vitest: "desconocido" } as Comprobaciones;
     // Las revisiones bloqueantes se leen aparte (archivo de texto, no el jsonl).
     const bloqueantes = await obtenerRevisionesBloqueantes();
     try {
-        const interpretado = await lectorVerificaciones(path.join(raizDelProyecto(), ARCHIVO_EVENTOS));
+        const rutaEventos = path.join(raizDelProyecto(), ARCHIVO_EVENTOS);
+        const estado = await leerComprobacionesDe(rutaEventos);
         resultado = {
-            tsc: interpretado.tsc ?? "desconocido",
-            vitest: interpretado.vitest ?? "desconocido",
+            tsc: estado.tsc ?? "desconocido",
+            vitest: estado.vitest ?? "desconocido",
             revisionesBloqueantes: bloqueantes,
         };
     } catch {
