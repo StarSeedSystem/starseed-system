@@ -84,6 +84,11 @@ CLAVES_FINAL = ("lastMessage", "last_message", "lastAssistantMessage", "last_ass
                 "final_message", "lastResponse", "result", "summary", "output", "error", "statusMessage", "status_message")
 TERMINADO = frozenset({"idle", "completed", "complete", "done", "finished", "stopped", "succeeded",
                        "success", "failed", "error", "errored", "cancelled", "canceled", "archived", "exited"})
+#: Estados de hilo que se pueden reutilizar (terminados y en la nube).
+REUTILIZABLES = frozenset({"idle", "completed", "complete", "done", "finished", "stopped", "succeeded",
+                           "success", "failed", "error", "errored", "cancelled", "canceled", "archived", "exited"})
+#: Patrón del error de cupo de hilos nuevos (plan gratis: 10/mes).
+CUPO_AGOTADO = re.compile(r"10 new cloud threads this month|Free plan.s limit|started 10 new cloud threads", re.I)
 
 PLANTILLA = """Eres un agente de StarSeed OS en un hilo de la nube de Cloudroom: un sandbox con una COPIA del repo, no la Mac de Alex (aquí no hay Genesis, ni ~/.starseed, ni orquestador). Haces UNA tarea de la cola del enjambre, solo y sin preguntar: nadie contestará hasta que termines.
 
@@ -328,6 +333,28 @@ def rama_pedida(tid, fecha):
 def brief(tarea, fecha):
     """PURA: el encargo del hilo: la plantilla con su asunto y su rama, y el prompt de la tarea."""
     return L.brief(PLANTILLA.replace("{OLA}", sin_ola(tarea.get("ola")) or fecha), tarea, fecha)
+
+
+def hilos_reutilizables(datos):
+    """PURA: lista de hilos [id, ...] que se pueden reutilizar (estado en REUTILIZABLES y executionTarget=cloud)."""
+    hilos = hilos_por_id(datos)
+    return [hid for hid, h in hilos.items()
+            if h.get("executionTarget") == "cloud" and estado_hilo(h) == "terminado"]
+
+
+def orden_update(cli, hilo, harness, modelo):
+    """PURA: `room-cli thread update` para cambiar provider/modelo de un hilo existente."""
+    return [cli, "thread", "update", str(hilo), "--provider", harness, "--model", modelo, "--json"]
+
+
+def orden_tell_con_prompt(cli, hilo, texto, modelo=""):
+    """PURA: `room-cli thread tell` con el brief completo como prompt."""
+    return [cli, "thread", "tell", str(hilo), texto, "--json"] + (["--model", modelo] if modelo else [])
+
+
+def cupo_agotado(error):
+    """PURA: ¿el error indica que el cupo de hilos nuevos está agotado?"""
+    return bool(error) and bool(CUPO_AGOTADO.search(str(error)))
 
 
 def orden_spawn(cli, tarea, texto, harness, modelo, peticion, proyecto=""):
@@ -802,6 +829,35 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
                 break  # un fallo que no es del modelo (o un tiempo agotado: quizá se abrió) no se reintenta
             rechazados.add((h, m))
             fallidos.append("%s/%s" % (h, m))
+        # (CLR1201Q-d1) Si spawn falla por cupo de hilos nuevos agotado, intentar reutilizar hilos existentes.
+        if not hilo and cupo_agotado(err):
+            # Leer hilos existentes de la nube
+            datos_lista, _ = _json_cli(run, [cli, "thread", "list", "--json", "--include-archived", "--include-hidden"])
+            reutilizables = hilos_reutilizables(datos_lista)
+            # Filtrar los que ya están en uso en el registro (respetar tope simultáneo)
+            vivos_por_prov = CM.vivos_por_proveedor(abiertos(registro))
+            topes = CM.simultaneos_declarados()
+            hilo_reuso = None
+            for hid in reutilizables:
+                # Verificar si el hilo ya tiene una tarea asignada en el registro
+                if any(str(x.get("hilo")) == hid for x in abiertos(registro)):
+                    continue
+                # Asumimos que el primer modelo del plan es el que queremos usar
+                h_plan, m_plan = plan[tid][:2]
+                prov = CM.proveedor_fila({"harness": h_plan, "modelo": m_plan})
+                if prov and vivos_por_prov.get(prov, 0) >= topes.get(prov, CM.SIMULTANEOS_DEFECTO):
+                    continue
+                hilo_reuso = hid
+                usado = (h_plan, m_plan)
+                break
+            if hilo_reuso:
+                # Actualizar el hilo con el nuevo modelo
+                h_plan, m_plan = usado
+                _json_cli(run, orden_update(cli, hilo_reuso, h_plan, m_plan), timeout=60)
+                # Enviar la tarea con tell
+                _json_cli(run, orden_tell_con_prompt(cli, hilo_reuso, texto, m_plan), timeout=180)
+                hilo = hilo_reuso
+                datos = {"thread": {"id": hilo}}
         if not hilo:
             probados = " (probados: %s)" % ", ".join(fallidos) if fallidos else ""
             _devolver({tid: {"estado": "pendiente", "medio": "", "nota": "Cloudroom no abrió el hilo: %s%s" % (err or "sin id", probados)}})
