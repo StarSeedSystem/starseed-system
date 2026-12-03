@@ -374,6 +374,14 @@ export function AuroraGuide() {
 
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
+  // Apertura sola SIN interrumpir: no se abre con un plazo fijo, solo cuando la
+  // persona lleva un rato sin navegar (ver `useTimeoutInteraction`). El cierre
+  // explícito sigue siempre a mano (X, Escape, «Saltar» y el fondo).
+  const [aperturaPedida, setAperturaPedida] = useState(false);
+  const [aperturaRitoPedida, setAperturaRitoPedida] = useState(false);
+  // Momento de cada petición, para que la espera no se reinicie al montar el efecto.
+  const aperturaPedidaEnRef = useRef<number | null>(null);
+  const aperturaRitoPedidaEnRef = useRef<number | null>(null);
   // Aviso único de novedades para quien ya vio una versión anterior de la guía (`guia-vista.ts`).
   const [novedades, setNovedades] = useState<readonly string[] | null>(null);
   const [index, setIndex] = useState(0);
@@ -494,17 +502,16 @@ export function AuroraGuide() {
       let introDone = false;
       try { introDone = window.localStorage.getItem("starseed.aurora.intro.v1") === "1"; } catch { /* */ }
       if (!seen && introDone) {
-        // Primera visita (tras el intro): arranca sola tras el respiro — pero
-        // cada interacción lo rearma, así que no interrumpe a quien navega.
-        autoPrimeraVisitaRef.current = true;
-        reiniciarRespiro();
+        // Primera visita (tras el intro): se PIDE abrir. No se abre con un plazo
+        // fijo: el temporizador de interacción espera a que la persona deje de
+        // navegar para no saltarle encima a mitad de un gesto.
+        aperturaPedidaEnRef.current = Date.now();
+        setAperturaPedida(true);
       }
     };
     const cancelarEspera = cuandoCuentaFiable(decidir, 4000);
-    return () => {
-      cancelarEspera();
-    };
-  }, [reiniciarRespiro]);
+    return () => cancelarEspera();
+  }, []);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -529,8 +536,8 @@ export function AuroraGuide() {
   // viva: saltaría a otro paso encima de lo que la persona está leyendo.
   useEffect(() => {
     if (!open) return;
-    autoPrimeraVisitaRef.current = false;
-    turnoGuiaRef.current = false;
+    setAperturaPedida(false);
+    setAperturaRitoPedida(false);
   }, [open]);
 
   // (Ola 247 · 2026-09-05) TURNO DE LA GUÍA, por el DIRECTOR del rito y no por
@@ -539,7 +546,7 @@ export function AuroraGuide() {
   //   · si aún no estamos en /escritorios, se navega SUAVE y se re-comprueba al
   //     cambiar la ruta (usePathname);
   //   · ya en /escritorios, abre la guía una sola vez (ref de etapa atendida)
-  //     tras 900 ms de respiro.
+  //     tras un respiro que respeta la navegación.
   // (Ola 250 · 2026-09-06) PRIMERO el turno y SOLO se navega desde rutas del
   // propio rito. Antes se comprobaba el pathname ANTES que `esMiTurno`, así que
   // cualquier página que monta la guía navegaba al escritorio aunque no hubiera
@@ -573,16 +580,41 @@ export function AuroraGuide() {
         return;
       }
       etapaGuiaAtendidaRef.current = true;
-      turnoGuiaRef.current = true;
-      reiniciarRespiro();
+      // Se PIDE abrir en el paso 0; el temporizador de interacción espera a que
+      // la persona deje de navegar por el escritorio antes de mostrar la guía.
+      aperturaRitoPedidaEnRef.current = Date.now();
+      setAperturaRitoPedida(true);
     };
     atenderGuia();
     const desuscribir = suscribirRito(atenderGuia);
     return () => {
       desuscribir();
-      turnoGuiaRef.current = false;
+      setAperturaRitoPedida(false);
     };
-  }, [pathname, router, openGuide, reiniciarRespiro]);
+  }, [pathname, router, openGuide]);
+
+  // Apertura sola SIN interrumpir: la guía no salta a mitad de un gesto (scroll,
+  // clic, tecla, movimiento del puntero); espera a que la persona lleve un rato
+  // sin navegar. Si se interactúa sin parar, abre al llegar al techo. El cierre
+  // explícito sigue siempre a mano (X, Escape, «Saltar» y el fondo).
+  useTimeoutInteraction({
+    activo: aperturaPedida && !open,
+    desde: aperturaPedidaEnRef.current ?? undefined,
+    alCumplir: () => {
+      aperturaPedidaEnRef.current = null;
+      setAperturaPedida(false);
+      setOpen(true);
+    },
+  });
+  useTimeoutInteraction({
+    activo: aperturaRitoPedida && !open,
+    desde: aperturaRitoPedidaEnRef.current ?? undefined,
+    alCumplir: () => {
+      aperturaRitoPedidaEnRef.current = null;
+      setAperturaRitoPedida(false);
+      openGuide(0);
+    },
+  });
 
   // Al cerrar, marca visto (no reaparece sola). Reabrible siempre por evento.
   const markSeen = useCallback(() => {
