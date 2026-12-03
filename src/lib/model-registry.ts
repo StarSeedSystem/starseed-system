@@ -62,14 +62,14 @@ export function obtenerCompatibles(catalogo: CatalogoModelos, ramDisponibleGB: n
 	return resultado;
 }
 
-export function validarHash(modelo: ModeloInfo, hashCalculado: string): boolean {
-	if (!modelo || !hashCalculado) {
-		return false;
-	}
-	if (modelo.hash === hashCalculado) {
-		return true;
-	}
-	return false;
+export function validarHash(modelo: ModeloInfo | undefined, hashCalculado: string | undefined): boolean {
+    if (!modelo || !hashCalculado) {
+        return false;
+    }
+    if (modelo.hash === hashCalculado) {
+        return true;
+    }
+    return false;
 }
 
 export function catalogoVacio(catalogo: CatalogoModelos): boolean {

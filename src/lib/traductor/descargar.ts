@@ -5,6 +5,8 @@
  */
 
 import type { PaqueteModelo } from "./tipos";
+import { validarHash } from "@/lib/model-registry";
+import type { ModeloInfo } from "@/lib/model-registry";
 
 export interface ModeloDescargable {
     id: string;
@@ -119,7 +121,7 @@ export async function descargarPaquete(
             // Verificar hash del archivo si existe
             if (archivo.hash) {
                 const hashCalculado = await deps.digest(datosArchivo);
-                if (hashCalculado !== archivo.hash) {
+                if (!validarHash({ hash: archivo.hash } as ModeloInfo, hashCalculado)) {
                     throw new Error(`Hash no coincide para ${archivo.ruta}`);
                 }
             }
@@ -134,7 +136,7 @@ export async function descargarPaquete(
                 offset += datos.length;
             }
             const hashCalculado = await deps.digest(todosLosDatos);
-            if (hashCalculado !== modelo.hash) {
+            if (!validarHash({ hash: modelo.hash } as ModeloInfo, hashCalculado)) {
                 // Borrar archivos descargados
                 for (const { ruta } of archivosDescargados) {
                     await deps.almacen.borrar(ruta);
