@@ -1,0 +1,119 @@
+{
+ "ola": "nube-20261203",
+ "tareas": [
+  {
+   "ola": "CAP1119",
+   "titulo": "Integrar skill agent-reach en flujo de trabajo",
+   "archivos": [
+    ".agent/skills/agent-reach/README.md"
+   ],
+   "depende": [],
+   "medio": "nube",
+   "t_reasignada": 1795470337.643998,
+   "t": "2026-11-24 16:29:19",
+   "segundos": 430,
+   "modelos_fallidos": [
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+   ],
+   "rama": "ola/CAP-skill-agent-reach-uso",
+   "sha": null,
+   "intentos_auto": 3,
+   "por": "supervision-1107",
+   "antes": {
+    "estado": "pendiente",
+    "t": "2026-11-23 16:21:15"
+   },
+   "id": "CAP-skill-agent-reach-usob",
+   "prompt": "Documentar y crear ejemplo de uso de la skill agent-reach para que el enjambre la use.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-23 02:26:39\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-agent-reach-uso\", \"texto\": \"reabierta por el director: devuelta de la nube: su run terminó · la nube dijo «rechazada»\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-23 16:21:16\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-agent-reach-uso\", \"texto\": \"reabierta por el director: devuelta de la nube: su run terminó · la nube dijo «rechazada»\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-24 23:21:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-agent-reach-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-version-expresiva-pre",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión expresiva · Previsualización cinematográfica en Cycles ligero con luz táctil",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "escena_06/boceto_expresivo_esc06.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión expresiva · Previsualización cinematográfica en Cycles ligero con luz táctil. # 04 · Bocetos Blender — Versión expresiva\n**Enfoque:** priorizar la verdad material y la curva emocional de *Una solución para la paz :)* —de la pausa doméstica (Fase Semilla, 2700–3000 K) al calor comunitario (Fruto y Cosecha, hora dorada y esmeralda `#10B981`) hasta la serenidad lúcida del Exocórtex (Mente Digital, `#0A0F1D`, `#007FFF`, `#FFBF00`). Se utiliza **Cycles con 16–24 muestras + OpenImageDenoise** en Blender 4.x sin pantalla (**sin Higgsfield**) para evaluar rebotes cálidos reales en madera, refracción del cristal líquido en Escena 06 y reflejos cian en el Acto V. Texturas y HDRI  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-version-experimental",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión experimental · Escenografía paramétrica áurea y rig dual 16:9 / 9:16",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "acto_05/boceto_experimental_acto5.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión experimental · Escenografía paramétrica áurea y rig dual 16:9 / 9:16. # 04 · Bocetos Blender — Versión experimental\n**Enfoque:** traducir la *Ontocracia Ciberdélica Transhumanista Comunista* y la revolución de diseño de Buckminster Fuller en blocking paramétrico con proporción áurea (`φ = 1.618`), estructuras geodésicas y paradigma perimetral (centro despejado). Cada escena incorpora un **rig de cámara dual** que renderiza en una sola corrida el encuadre horizontal **960×540 (16:9)** para el máster 8:51 / versión 5:00 y su encuadre vertical **540×960 (9:16)** para las tres cápsulas sociales (democracia directa, educación libre, cultura interconectada). Todo en B Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-supervisor-assets-parte-1-vision",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 · Visión de dirección, glosario de ecosistema y arquitectura Drive ↔ Maggabox",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "manifest_p03_e06.js"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 · Visión de dirección, glosario de ecosistema y arquitectura Drive ↔ Maggabox. # Etapa 06 · Assets y Archivos — Proyecto #03 «Una solución para la paz :)»\n## Versión recomendada · Parte 1: Dirección de assets, ecosistema y arquitectura\n\n### 1. Propósito cinematográfico y criterio de dirección\nEsta etapa no es una simple lista de compras de archivos: es la materia sensible con la que «Una solución para la paz :)» se vuelve creíble, cálida y habitable para quien llega por primera vez a StarSeed. El inventario abastece de forma coherente y sin duplicidades los cinco entregables del proyecto:\n- **Máster final (8:51 · 16:9 · 24 fps):** cine ensayo en primera persona que culmi Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-supervisor-assets-parte-3-tipogr",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 · Tipografías (#14), audio, voces (Astraura y parche Aurora), datos, OS real y subtítulos",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "manifest_p03_e06.js"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · Tipografías (#14), audio, voces (Astraura y parche Aurora), datos, OS real y subtítulos. # Etapa 06 · Assets y Archivos — Parte 3: Tipografía, Sonido, Voces, Datos, OS y Subtítulos\n\n### 1. Tipografías y desacoplamiento con #14 Identidad audiovisual\nDado que la identidad gráfica audiovisual (#14) avanza en paralelo, toda tipografía se instala de forma modular en `04_Tipografias_y_14/` con variables centralizadas en HyperFrames y FFmpeg para permitir sustitución limpia sin rehacer animaciones.\n\n| Rol tipográfico | Familia provisional recomendada | Fuente y licencia | Uso en pantalla | Ruta y nodo | Estado |\n|---|---|---|---|---|---|\n| **Titulares y conceptos clave** | **Cormorant Ga Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-supervisor-assets-notas-de-direc",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Notas de dirección · Integración de la crítica, cambios realizados y decisiones para Maggasukha",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "manifest_p03_e06.js"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Notas de dirección · Integración de la crítica, cambios realizados y decisiones para Maggasukha. # Notas de dirección · Etapa 06 «Assets y Archivos» (Proyecto #03)\n\n### 1. Qué se protegió de la versión sobria (y de las recomendaciones PRD1201)\nLa base logística de la versión sobria era auditable y limpia; mantuvimos íntegros todos sus aciertos estratégicos:\n- **Blender local primero + Poly Haven CC0** como columna vertebral material, alineado con el principio comunista del procomún y con la soberanía técnica de MetaGenesis.\n- **Mapeo previo alias → slug real** (`sunny_field_02` → `kiara_1_dawn`, `forest_edge_01` → `symmetrical_garden_02`, `village_square_01` → `kloofendal_48d_partly_cloud Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-parte-3-guion-bpy-eje",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 · Guion bpy ejecutable sin pantalla — núcleo, guía 9:16, Esc. 01 y Esc. 06",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "escenas_core.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · Guion bpy ejecutable sin pantalla — núcleo, guía 9:16, Esc. 01 y Esc. 06. # 04 · Bocetos Blender — Guion `escenas_core.py` (Parte 3)\n\nGuion completo, autocontenido y ejecutable sin pantalla en **Blender 4.x** (`blender -b -P escenas_core.py -- --scene esc01 --guides`). Implementa **AgX**, conversión sRGB→lineal de la paleta Trinity, **DOF explícito** en Eevee Next y Cycles, **guía física 9:16** con geometría exact-math, fallback de HDRI por temperatura Kelvin y registro de `benchmark_<esc>.json` con rutas relativas a la carpeta del script.\n\n```python\n\"\"\"escenas_core.py - Previz headless Blender 4.x (Proyecto #03 MetaGenesis).\"\"\"\nimport argparse\nimport json\nimport ma Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "CAP-skill-agent-reach-usob",
+   "IMG-agentes-supervisor-assets-notas-de-direc",
+   "IMG-agentes-supervisor-assets-parte-1-vision",
+   "IMG-agentes-supervisor-assets-parte-3-tipogr",
+   "IMG-agentes-artista-3d-version-experimental",
+   "IMG-agentes-artista-3d-version-expresiva-pre",
+   "IMG-agentes-artista-3d-parte-3-guion-bpy-eje"
+  ]
+ }
+}
