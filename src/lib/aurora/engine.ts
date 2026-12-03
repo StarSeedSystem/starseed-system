@@ -23,6 +23,7 @@ import {
   type AuroraSettings,
   type Personality,
 } from "@/lib/aurora/types";
+import type { MedidaVoz } from "@/lib/aurora/medidas-voz";
 import {
   createQuickMemory,
   getSettings,
