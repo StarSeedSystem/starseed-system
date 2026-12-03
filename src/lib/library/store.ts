@@ -14,6 +14,8 @@ export type EtapaProduccion = "00-ficha" | "01-guion" | "02-storyboard" | "03-pl
 
 export type FaseProduccion = 0 | 1 | 2 | 3 | 4 | 5;
 
+export type CapaPersonal = "neurona" | "capa";
+
 export type HistorialEntrada = {
   fecha: string;
   que: string;
