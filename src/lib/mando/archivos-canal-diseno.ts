@@ -24,7 +24,7 @@ export type AdjuntoCanalDiseno = {
 
 type RawAdjunto = {
     nombre: string;
-    formato: FormatoAdjuntoCanalDiseno;
+    formato: string;
     tamano: number;
     ruta_capa: string;
     url_drive?: string;
@@ -44,7 +44,7 @@ export function normalizarAdjuntosDiseno(raw: RawAdjunto[]): AdjuntoCanalDiseno[
         const { capa, rutaRelativa } = extraerCapaYRuta(item.ruta_capa);
         return {
             nombre: item.nombre,
-            formato: item.formato,
+            formato: item.formato as FormatoAdjuntoCanalDiseno,
             tamano: item.tamano,
             ruta_capa: item.ruta_capa,
             url_biblioteca: `/library?tab=personal&capa=${capa}&ruta=${rutaRelativa}`,
@@ -67,7 +67,7 @@ export function agruparAdjuntosPorFormato(lista: AdjuntoCanalDiseno[]): Record<F
     return grupos as Record<FormatoAdjuntoCanalDiseno, AdjuntoCanalDiseno[]>;
 }
 
-export function etiquetaFormatoDiseno(formato: FormatoAdjuntoCanalDiseno): string {
+export function etiquetaFormatoDiseno(formato: string): string {
     const etiquetas: Record<FormatoAdjuntoCanalDiseno, string> = {
         "vector-svg": "Vector SVG",
         imagen: "Imagen",
@@ -83,5 +83,5 @@ export function etiquetaFormatoDiseno(formato: FormatoAdjuntoCanalDiseno): strin
         archivo: "Archivo",
     };
 
-    return etiquetas[formato] ?? formato;
+    return etiquetas[formato as FormatoAdjuntoCanalDiseno] ?? formato;
 }

@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Send, ShieldAlert, Sparkles } from "lucide-react";
+import { RefreshCw, Send, ShieldAlert, Sparkles, Paperclip, ExternalLink } from "lucide-react";
 import type { IdCanalEspecializado, PerfilCanalEspecializado } from "@/lib/mando/canales-especializados";
 import { nombreDeCanal } from "@/lib/mando/canales-nombres";
+import { etiquetaFormatoDiseno, agruparAdjuntosPorFormato, type AdjuntoCanalDiseno } from "@/lib/mando/archivos-canal-diseno";
 
 interface MensajeHilo {
     id: string;
@@ -13,6 +14,7 @@ interface MensajeHilo {
     tipo?: string;
     canal?: string;
     texto: string;
+    archivos?: AdjuntoCanalDiseno[];
 }
 
 interface ResumenAlcance {
@@ -271,6 +273,48 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                                 ) : null}
                             </div>
                             <p className="whitespace-pre-wrap leading-relaxed">{m.texto}</p>
+                            {m.archivos && m.archivos.length > 0 ? (
+                                <div className="mt-2 space-y-1.5">
+                                    {Object.entries(agruparAdjuntosPorFormato(m.archivos)).map(([formato, adjuntos]) => (
+                                        <div key={formato} className="space-y-1">
+                                            <div className="flex items-center gap-1.5 text-[10px] font-medium text-white/70">
+                                                <Paperclip className="h-2.5 w-2.5" />
+                                                <span>{etiquetaFormatoDiseno(formato as AdjuntoCanalDiseno["formato"])}</span>
+                                                <span className="text-white/40">({adjuntos.length})</span>
+                                            </div>
+                                            <div className="ml-5 space-y-0.5">
+                                                {adjuntos.map((adj, idx) => (
+                                                    <div key={`${formato}-${idx}`} className="flex flex-wrap items-center gap-2 text-[10px]">
+                                                        <span className="text-white/80 truncate max-w-[200px]">{adj.nombre}</span>
+                                                        {adj.url_biblioteca && (
+                                                            <a
+                                                                href={adj.url_biblioteca}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="cursor-pointer inline-flex items-center gap-1 text-sky-300 hover:text-sky-200 underline-offset-2 hover:underline"
+                                                            >
+                                                                <ExternalLink className="h-2.5 w-2.5" />
+                                                                Biblioteca
+                                                            </a>
+                                                        )}
+                                                        {adj.url_drive && (
+                                                            <a
+                                                                href={adj.url_drive}
+                                                                target="_blank"
+                                                                rel="noopener noreferrer"
+                                                                className="cursor-pointer inline-flex items-center gap-1 text-amber-300 hover:text-amber-200 underline-offset-2 hover:underline"
+                                                            >
+                                                                <ExternalLink className="h-2.5 w-2.5" />
+                                                                Drive
+                                                            </a>
+                                                        )}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : null}
                         </div>
                     ))
                 ) : (

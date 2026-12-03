@@ -11,6 +11,10 @@ import {
 import { sanearLineaRegistro } from "@/lib/mando/presidente-servidor";
 import { raizDelProyecto } from "@/lib/mando/raiz";
 import {
+    type AdjuntoCanalDiseno,
+    normalizarAdjuntosDiseno,
+} from "@/lib/mando/archivos-canal-diseno";
+import {
     type AdjuntoRicoCanal,
     type ContextoEntregaCanal,
     type EstadoNodoSincronia,
@@ -40,6 +44,7 @@ export interface MensajeCanalEspecializado {
     tipo?: string;
     canal?: string;
     texto: string;
+    archivos?: AdjuntoCanalDiseno[];
 }
 
 export interface ResumenAlcanceEspecializado {
@@ -103,7 +108,19 @@ function archivoJsonlDeCanal(
     return path.join(raiz, "starseed_memory_root", "mando", "director", nombre);
 }
 
-export function leerMensajesJsonl(ruta: string, limite = 60): MensajeCanalEspecializado[] {
+interface RawAdjuntoDiseno {
+    nombre: string;
+    formato: string;
+    tamano: number;
+    ruta_capa: string;
+    url_drive?: string;
+}
+
+export function leerMensajesJsonl(
+    ruta: string,
+    limite = 60,
+    canal?: IdCanalEspecializado,
+): MensajeCanalEspecializado[] {
     if (!existsSync(ruta)) return [];
     try {
         const lineas = readFileSync(ruta, "utf-8").split("\n").filter((l) => l.trim().length > 0);
@@ -114,7 +131,7 @@ export function leerMensajesJsonl(ruta: string, limite = 60): MensajeCanalEspeci
                 if (reg.tipo === "entrega") continue;
                 const texto = typeof reg.texto === "string" ? sanearLineaRegistro(reg.texto.trim()) : "";
                 if (!texto) continue;
-                salida.push({
+                const mensaje: MensajeCanalEspecializado = {
                     id: typeof reg.id === "string" ? reg.id : `msg-${salida.length}`,
                     ...(typeof reg.t === "number" ? { t: reg.t } : {}),
                     de: typeof reg.de === "string" ? reg.de : "sistema",
@@ -122,7 +139,33 @@ export function leerMensajesJsonl(ruta: string, limite = 60): MensajeCanalEspeci
                     ...(typeof reg.tipo === "string" ? { tipo: reg.tipo } : {}),
                     ...(typeof reg.canal === "string" ? { canal: reg.canal } : {}),
                     texto,
-                });
+                };
+                if (canal === "audiovisual" && Array.isArray(reg.archivos)) {
+                    const rawAdjuntos: RawAdjuntoDiseno[] = [];
+                    for (const adj of reg.archivos) {
+                        if (typeof adj === "object" && adj !== null) {
+                            const a = adj as Record<string, unknown>;
+                            if (
+                                typeof a.nombre === "string" &&
+                                typeof a.formato === "string" &&
+                                typeof a.tamano === "number" &&
+                                typeof a.ruta_capa === "string"
+                            ) {
+                                rawAdjuntos.push({
+                                    nombre: a.nombre,
+                                    formato: a.formato,
+                                    tamano: a.tamano,
+                                    ruta_capa: a.ruta_capa,
+                                    url_drive: typeof a.url_drive === "string" ? a.url_drive : undefined,
+                                });
+                            }
+                        }
+                    }
+                    if (rawAdjuntos.length > 0) {
+                        mensaje.archivos = normalizarAdjuntosDiseno(rawAdjuntos);
+                    }
+                }
+                salida.push(mensaje);
             } catch {
                 continue;
             }
@@ -240,7 +283,7 @@ export async function obtenerEstadoCanalEspecializado(
     }>(path.join(os.homedir(), ".hermes", "gateway_state.json"), {});
 
     const rutaJsonl = archivoJsonlDeCanal(canal, cfg);
-    const mensajes = leerMensajesJsonl(rutaJsonl, 60);
+    const mensajes = leerMensajesJsonl(rutaJsonl, 60, canal);
     const hermesSesion =
         typeof cfg?.hermes_sesion === "string" && cfg.hermes_sesion.trim().length > 0
             ? cfg.hermes_sesion.trim()
