@@ -1,0 +1,135 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "MCR1202A",
+   "ola": "MCR1202",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "Modelo puro y parser de enlaces/mensajes ricos autoadaptativos en MetaGenesis",
+   "archivos": [
+    "src/lib/mando/mensajes-ricos-canal.ts",
+    "src/lib/mando/__tests__/mensajes-ricos-canal.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea el módulo puro `src/lib/mando/mensajes-ricos-canal.ts` (≤115 líneas, sin `any`, sin imports de Node/React) y su test `src/lib/mando/__tests__/mensajes-ricos-canal.test.ts` (`import { describe, it, expect } from 'vitest'`). Define los tipos `ContextoEntregaCanal` (`proyecto`, `paso`, `parte`, `plan`, `estado`, `resumen`, `version`), `EstadoNodoSincronia` (`nodo`, `estado`, `detalle?`), `PermisosCapaCanal` (`capa`, `visibilidad`, `acceso`, `propietario`, `ruta_raiz`), `RespuestaArchivoCanal` (`mensaje_id?`, `archivo?`, `version?`, `accion?`), `AdjuntoRicoCanal` (`nombre`, `formato`, `categoria_media?`, `mime?`, `tamano?`, `ruta_capa?`, `url_biblioteca?`, `url_visor?`, `url_preview?`, `url_drive?`, `extracto?`, `herramientas_abiertas?`, `version?`, `versiones?`) y `EnlaceDetectadoCanal` (`url`, `tipo: 'externo'|'interno'`, `dominio?`). Implementa `extraerEnlacesMensaje(texto)` (distinguiendo URLs `https://...` externas de rutas internas `/library...` o `/biblioteca/visor...`), `clasificarCategoriaMedia(nombre, formato)` y `urlPreviewSeguroArchivo(adjunto)`."
+  },
+  {
+   "id": "MGD1202A2",
+   "ola": "PAZ1202B",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "titulo": "Modelo y utilidades puras de adjuntos multiformato del canal de diseño MetaGenesis",
+   "archivos": [
+    "src/lib/mando/archivos-canal-diseno.ts",
+    "src/lib/mando/__tests__/archivos-canal-diseno.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea el módulo puro `src/lib/mando/archivos-canal-diseno.ts` (≤110 líneas, sin `any`, sin imports de Node/React) y su test `src/lib/mando/__tests__/archivos-canal-diseno.test.ts` (usa `import { describe, it, expect } from 'vitest'`). Define el tipo `AdjuntoCanalDiseno` (nombre, formato: 'vector-svg'|'imagen'|'video'|'audio'|'timeline'|'blender-3d'|'lut'|'hyperframes-html'|'json'|'markdown'|'csv'|'archivo', tamano, ruta_capa, url_biblioteca, url_visor, url_drive), la función `normalizarAdjuntosDiseno(raw)` que construye el enlace principal a Biblioteca (`/library?tab=personal&capa=produccion-starseed&ruta=...`) manteniendo `url_drive` como respaldo secundario, `agruparAdjuntosPorFormato(lista)` y `etiquetaFormatoDiseno(formato)` en español con acentos."
+  },
+  {
+   "id": "DSP1202A",
+   "ola": "PAZ1202B",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "titulo": "Puente puro entre formatos de producción audiovisual y herramientas abiertas de la Biblioteca",
+   "archivos": [
+    "src/lib/library/puente-herramientas-creativas.ts",
+    "src/lib/library/__tests__/puente-herramientas-creativas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea el módulo puro `src/lib/library/puente-herramientas-creativas.ts` (≤115 líneas, sin `any`, sin fs/net) y su test `src/lib/library/__tests__/puente-herramientas-creativas.test.ts` (`import { describe, it, expect } from 'vitest'`). Define `SuperficieCreativaOS` ('metagenesis'|'genesis'|'poligenesis'|'protomolecula'|'lienzo-universal'|'pizarras'), `FormatoCreativo` ('vector'|'raster'|'3d'|'video'|'timeline'|'audio'|'pizarra'|'color-lut'), el catálogo tipado `HERRAMIENTAS_DISENO_ABIERTO` (Inkscape, Penpot, Krita, Blender, Kdenlive, Olive, Natron, OpenTimelineIO, HyperFrames, FFmpeg, Audacity, tldraw, Excalidraw — alineados a los IDs de `src/lib/protomolecula/catalogo-herramientas.ts` y `src/lib/library/packages.ts`), y las funciones puras `herramientasParaSuperficie(superficie)` y `herramientasParaFormato(formato)`."
+  },
+  {
+   "ola": "direccion-1201s",
+   "prioridad": 96,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "id": "GOB1201L-d1",
+   "titulo": "Gobernador: más trabajadores ligeros cuando los escritores son remotos (Antigravity y APIs) (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/gobernador-recursos.py"
+   ],
+   "depende": [],
+   "prompt": "El gobernador baja la Mac (8 GB) a 2 trabajadores por memoria, pero un escritor remoto (agy, opencode con API) usa 40–300 MB; lo pesado son las puertas (tsc/vitest), que ya van de una en una por turno_pesado. En decidir(): separa el tope en «pesados» (como hoy) y «ligeros»: con swap < 95 % y RAM pura > 120 MB permite hasta +2 trabajadores ligeros si sus escritores son remotos, y nunca más de 5 en total; con swap llena o RAM pura < 120 MB vuelve al tope actual. Explica la decisión en una línea como hoy. Pruebas puras con lecturas simuladas. REGLAS: las pruebas NUNCA tocan red, GitHub, Telegram, Supabase, room-cli, agy ni credenciales reales (simula); no compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió GOB1201L: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/gobernador-recursos.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "GOB1201L",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "ola": "MAT1201",
+   "prioridad": 96,
+   "capacidad": "media",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…los agentes de diseño deben empezar a generar y conseguir contenido de producción profesional con archivos, imágenes…»",
+   "id": "MAT1201A-d1",
+   "titulo": "Assets reales: descarga de Poly Haven (CC0) a la Maggabox con licencias e índice en Drive al cerrarse «06 Assets» (parte 1 de 3)",
+   "archivos": [
+    "scripts/puente/assets_produccion.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/material-produccion-1201.md (MAT1201A). Al cerrarse «06 Assets» de un plan (PAZ1201 primero), lee el inventario, descarga de la API de Poly Haven los HDRI, texturas y modelos nombrados (1k/2k) a la carpeta de la etapa en la Maggabox con licencias.json, e índice con miniaturas ligeras en Drive por el A1. Lo que no es CC0 solo se lista. Gancho en pasada() con try/except. Pruebas sin red.\n\n## PARTE 1 DE 3 (la dirección dividió MAT1201A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/assets_produccion.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MAT1201A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "id": "TRA1012Bc",
+   "ola": "Ola 1012T · Capacidad: las comprobaciones pesadas de la Mac van al A1 (12 GB)",
+   "importancia": "capacidad",
+   "depende": [],
+   "titulo": "La puerta tsc del orquestador de la Mac se hace en el A1 cuando responde",
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py",
+    "scripts/enjambre/test_tsc_remoto.py"
+   ],
+   "prompt": "En scripts/enjambre/starseed-enjambre.py, la función que corre la puerta tsc de una tarea (busca `npx tsc --noEmit --skipLibCheck` bajo `SEM_PESADO, cerrojo(\"pesado\")`), cuando el orquestador corre en la Mac (`STARSEED_MEDIO=mac`) y existe scripts/puente/comprobar_en_a1.py (TRA1012A), primero pide la comprobación al A1 con la rama `ola/<id>` (base = main del worktree, shas = los commits de la tarea): si el A1 contesta verde o rojo, ese es el resultado de la puerta (con el mismo formato de errores para la reparación automática); si es fallo del medio (A1 ocupado, sin respuesta), corre el tsc local como hoy. Anota en el evento de la puerta dónde se comprobó («A1» o «Mac») y cuánto tardó. Pruebas con la función remota falsa: verde remoto no lanza tsc local; rojo remoto devuelve los errores; medio remoto cae al local.\n\nContexto medido el 12-10 (hora de la Mac): con 8 GB, cada tsc completo en la Mac pesa ~3,2–3,7 GB y tarda 5–15 min con la swap llena; el gobernador baja a 2 agentes por eso. En el A1 de Oracle (12 GB, siempre encendido) el mismo tsc tarda ~20 s–4 min (guardián). La Mac ya habla con el A1 por SSH con `oracle_nodo.ssh(orden, entrada, timeout)` y le deja paquetes git (`enviar_main`). Reglas: nunca imprimir la IP (`oracle_nodo.tachar`), nada de claves en código ni registros, comentarios en español con el porqué, pruebas con ssh y git falsos (sin red). Para tipos usa `bash scripts/enjambre/tsc-turno.sh`.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261014-142215-TRA1012Bb`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261014-142215-TRA1012Bb:refs/remotes/origin/nube/a1-20261014-142215-TRA1012Bb\"` y `git cherry-pick --no-commit a7e7e6359936`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/enjambre/starseed-enjambre.py, scripts/enjambre/test_tsc_remoto.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261014-142215-TRA1012Bb",
+   "dependencias_ya_en_main": [
+    "TRA1012A"
+   ]
+  },
+  {
+   "id": "CB1013Eb",
+   "ola": "Ola CB1013 · Cerebros: Fusionar, Telepatía, Privados/Públicos, Conectores y Procesos activos",
+   "titulo": "Telepatía: lógica pura de vínculos y plan de sincronización",
+   "archivos": [
+    "src/lib/cerebros/telepatia.ts",
+    "src/lib/cerebros/__tests__/telepatia.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: architecture/cerebros-fusion-telepatia.md §5 (léelo entero antes de empezar). Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; nada de `any`; comentarios y textos de interfaz en español, sin jerga; basta de ilusiones: cada número sale de una medida real con su fuente y, si no se puede medir, se dice «sin medida» (null), nunca un 0 inventado; ningún botón lleva `truncate`, `line-clamp-*` ni `whitespace-nowrap` en su etiqueta (§3; con el Button de shadcn añade `whitespace-normal h-auto` si el texto puede ser largo); pruebas vitest en verde; `npx tsc --noEmit` limpio. Módulo PURO. Exporta los tipos `DestinoTelepatia` y `VinculoTelepatico` EXACTOS de §5; `CONFIGURACIONES_TELEPATIA = ['servers','runtimes','skills','storage','apps','moa','channels','conectores','includes.personalities'] as const`; `validarVinculo(v: unknown): { ok: true; vinculo: VinculoTelepatico } | { ok: false; motivo: string }` (destino con tipo e id válidos; alcance con algo si no es completo; configuraciones solo de la lista; fechas ISO); `normalizarVinculos(config: Record<string, unknown> | null | undefined): VinculoTelepatico[]` (lee `config.telepatia`, descarta inválidos); `conVinculo(config, v)` (devuelve config NUEVO con el vínculo puesto o reemplazado por id) y `sinVinculo(config, id)`; `estaCaducado(v, ahora: number)`; `planSincronizacion(v: VinculoTelepatico, origen: { archivos: Array<{ name: string; content: string; updated_at?: string | null }>; prefs: Record<string, unknown> }, destino: igual): Array<{ tipo: 'archivo' | 'config' | 'carpeta'; nombre: string; de: 'origen' | 'destino'; a: 'origen' | 'destino' }>`: alcance completo → todos los archivos y todas las configuraciones de la lista; si no, solo los nombrados; 'carpeta' → una operación por carpeta (la aplica la capa de cliente); copia lo más nuevo por `updated_at` (si falta en un lado, del que lo tiene); dirección 'enviar' solo origen→destino, 'recibir' solo destino→origen, 'ambas' las dos; acceso 'leer' = el otro lado solo lee → nunca hay operaciones destino→origen; vínculo 'pausado', 'pendiente' o caducado → plan vacío; NUNCA hay operaciones de borrar. Pruebas de cada regla.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261014-125224-CB1013E`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261014-125224-CB1013E:refs/remotes/origin/nube/a1-20261014-125224-CB1013E\"` y `git cherry-pick --no-commit 02398ab3b33e`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/cerebros/__tests__/telepatia.test.ts, src/lib/cerebros/telepatia.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261014-125224-CB1013E"
+  },
+  {
+   "id": "RTS1010-MGR2d",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · Guardia sin node:* también para /metagenesis",
+   "archivos": [
+    "src/components/metagenesis/__tests__/colmena-botones.test.tsx",
+    "src/lib/metagenesis/__tests__/remoto-nodos.test.ts"
+   ],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea S1010-MGR2 («Guardia sin node:* también para /metagenesis») se hizo en main por otro camino; su rama nube/a1-20261014-071705-S1010-MGR2 queda archivada en `refs/archivo/nube/a1-20261014-071705-S1010-MGR2` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.95)\n\nTU TAREA (RTS1010-MGR2c · solo estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx, src/lib/metagenesis/__tests__/remoto-nodos.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"sin trabajo en curso, el botón de desconectar está deshabilitado\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 0 });\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: \"Desconectar\" });\n        expect(b.desconectar.explica).toBe(\"No tiene trabajo en curso: puedes apagarlo sin más.\");\n        expect(b.desconectar.confirmar).toBe(false);\n    });\n\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"con contenedor activo y sin trabajo en curso, el botón de desconectar está habilitado\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 0, contenedor: { activo: true, agentes: 3, apto: true, motivo: \"\" } });\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Desconectar\" });\n        expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Dejar de usar como contenedor\" });\n    });\n\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"mostrar botón de desconectar cuando hay trabajo en curso con 1 agente\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 1 });\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Desconectar\" });\n        expect(b.desconectar.explica).toContain(\"1 agente\");\n        expect(b.desconectar.confirmar).toBe(true);\n    });\n\n# src/lib/metagenesis/__tests__/remoto-nodos.test.ts\n    it(\"cada estado mapea al texto correcto\", () => {\n        const estados = {\n            pendiente: \"esperando a un nodo\",\n            tomada: \"la tiene un nodo\",\n            hecha: \"hecha\",\n            en_marcha: \"en marcha\",\n            seca: \"solo simulada (nodo en prueba)\",\n            nada: \"no hacía falta\",\n            rechazada: \"rechazada\",\n            fallo: \"falló\",\n            caducada: \"nadie la recogió a tiempo\",\n        };\n        Object.entries(estados).forEach(([estado, esperado]) => {\n            expect(textoEstadoOrden(estado)).toBe(esperado);\n        });\n    });\n\n# src/lib/metagenesis/__tests__/remoto-nodos.test.ts\n    it(\"estado desconocido se devuelve tal cual\", () => {\n        expect(textoEstadoOrden(\"estado-unknown\")).toBe(\"estado-unknown\");\n    });\n```\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261014-114707-RTS1010-MGR2c`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261014-114707-RTS1010-MGR2c:refs/remotes/origin/nube/a1-20261014-114707-RTS1010-MGR2c\"` y `git cherry-pick --no-commit 2ee7ce2d96ba`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/metagenesis/__tests__/colmena-botones.test.tsx, src/lib/metagenesis/__tests__/remoto-nodos.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261014-114707-RTS1010-MGR2c"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "TRA1012Bc",
+   "RTS1010-MGR2d",
+   "CB1013Eb",
+   "MCR1202A",
+   "DSP1202A",
+   "MAT1201A-d1",
+   "MGD1202A2",
+   "GOB1201L-d1"
+  ]
+ }
+}
