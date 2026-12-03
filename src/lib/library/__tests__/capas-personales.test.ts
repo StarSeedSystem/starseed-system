@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import type { FaseProduccion } from "../capas-personales";
 import {
   CATEGORIAS_PRODUCCION,
   ETAPAS_PRODUCCION,
@@ -57,9 +58,9 @@ describe("capas-personales", () => {
         id: "test-2",
         nombre: "Test",
         categoria: "banco-ideas" as const,
-        etapas: ["01-guion"],
-        estado: "en-trabajo" as const,
-        fase: 1 as const,
+etapas: ["01-guion"] as (typeof ETAPAS_PRODUCCION)[number][],
+      estado: "en-trabajo" as const,
+      fase: 1 as FaseProduccion,
         hay: true,
         falta: [],
         historial: [],
