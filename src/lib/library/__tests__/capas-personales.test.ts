@@ -57,7 +57,7 @@ describe("capas-personales", () => {
         id: "test-2",
         nombre: "Test",
         categoria: "banco-ideas" as const,
-        etapas: ["01-guion"],
+        etapas: ["01-guion" as const],
         estado: "en-trabajo" as const,
         fase: 1 as const,
         hay: true,
