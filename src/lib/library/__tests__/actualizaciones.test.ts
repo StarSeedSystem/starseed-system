@@ -90,6 +90,14 @@ describe("validarPatronTag", () => {
             expect(validado.error).toContain("expresión regular válida");
         }
     });
+
+    it("un patrón demasiado largo se rechaza y el motivo cita el límite", () => {
+        const largo = "a".repeat(MAX_LONGITUD_PATRON_TAG + 1);
+        const validado = validarPatronTag(largo);
+        expect(validado.patron).toBeNull();
+        expect(validado.error).toContain("supera los");
+        expect(validado.error).toContain(String(MAX_LONGITUD_PATRON_TAG));
+    });
 });
 
 describe("canal de etiquetas con patrón", () => {
@@ -116,6 +124,22 @@ describe("canal de etiquetas con patrón", () => {
     it("sin ninguna etiqueta coincidente no inventa versión: null", () => {
         const tags = [{ name: "v3263" }, { name: "v3264" }];
         expect(leerVersion(URL_RUVIEW, tags, { patronTag: "^ruview-harness-" })).toBeNull();
+    });
+
+    it("una respuesta vacía en el canal de etiquetas tampoco inventa versión", () => {
+        expect(leerVersion(URL_RUVIEW, [], { patronTag: "^ruview-harness-" })).toBeNull();
+    });
+
+    it("elige la primera coincidencia cuando las etiquetas no tienen tupla de versión", () => {
+        const tags = [
+            { name: "v3263", commit: { committer: { date: "2026-09-01T00:00:00Z" } } },
+            { name: "ruview-harness-42", commit: { committer: { date: "2026-09-15T00:00:00Z" } } },
+            { name: "ruview-harness-41", commit: { committer: { date: "2026-09-10T00:00:00Z" } } },
+        ];
+        expect(leerVersion(URL_RUVIEW, tags, { patronTag: "^ruview-harness-" })).toEqual({
+            version: "ruview-harness-42",
+            fecha: null,
+        });
     });
 
     it("el canal tags sin patrón toma la primera etiqueta", () => {
