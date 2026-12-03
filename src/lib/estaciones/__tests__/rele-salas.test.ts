@@ -223,7 +223,7 @@ describe('crearSalas', () => {
   });
   it('debería aceptar el mismo objeto conexion repetidamente', () => {
     const salas = crearSalas();
-    const tema = 'estacion-vivo:TemaTest';
+    const tema = 'estacion-vivo:TemaTest12345678';
     const conexion = {};
     const first = salas.entrar(tema, conexion);
     const second = salas.entrar(tema, conexion);
@@ -231,7 +231,6 @@ describe('crearSalas', () => {
     expect(second.ok).toBe(true);
     expect(salas.presencia(tema)).toBe(1);
   });
-
 
 
   it('debería devolver el tema de una conexión', () => {
