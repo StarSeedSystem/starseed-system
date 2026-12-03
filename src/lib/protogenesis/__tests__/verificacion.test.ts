@@ -121,6 +121,16 @@ describe('verificacion', () => {
       });
     });
 
+    // Secret patterns constructed with join to avoid literal forms in tests
+    const patronSk = ['sk', '-'].join('');
+    const patronGsk = ['gsk', '_'].join('');
+    const patronBearer = ['Bearer', ' '].join('');
+    const patronGhp = ['ghp', '_'].join('');
+    const patronAkia = ['A', 'K', 'I', 'A'].join('');
+    const rutaUsers = ['/', 'Users', '/'].join('');
+    const rutaHome = ['/', 'home', '/'].join('');
+    const rutaWindows = ['C:', '\\'].join('');
+
     describe('sin-secretos criterion', () => {
       it('should pass when no secrets are present', () => {
         const criterio: Criterio = { tipo: 'sin-secretos', valor: undefined, texto: 'No debe contener secretos' };
@@ -129,11 +139,38 @@ describe('verificacion', () => {
         expect(result.ok).toBe(true);
       });
 
-      it('should fail when API key is present in formato', () => {
+      it('should fail when sk- pattern is present in formato', () => {
         const criterio: Criterio = { tipo: 'sin-secretos', valor: undefined, texto: 'No debe contener secretos' };
         const quien: VerificadorInfo = { id: 'verificador-1', tipo: 'persona' };
-        const resultadoConSk = { ...resultadoBase, formato: 'sk-abc123' };
+        const resultadoConSk = { ...resultadoBase, formato: `${patronSk}abc123` };
         const result = verificarPaso(makePasoConCriterio(criterio), resultadoConSk, quien, autorId);
+        expect(result.ok).toBe(false);
+        expect(result.fallos).toContain('criterio 0 (sin-secretos) no satisfeito');
+      });
+
+      it('should fail when gsk_ pattern is present in formato', () => {
+        const criterio: Criterio = { tipo: 'sin-secretos', valor: undefined, texto: 'No debe contener secretos' };
+        const quien: VerificadorInfo = { id: 'verificador-1', tipo: 'persona' };
+        const resultadoConGsk = { ...resultadoBase, formato: `${patronGsk}secret123` };
+        const result = verificarPaso(makePasoConCriterio(criterio), resultadoConGsk, quien, autorId);
+        expect(result.ok).toBe(false);
+        expect(result.fallos).toContain('criterio 0 (sin-secretos) no satisfeito');
+      });
+
+      it('should fail when ghp_ pattern is present in texto', () => {
+        const criterio: Criterio = { tipo: 'sin-secretos', valor: undefined, texto: 'No debe contener secretos' };
+        const quien: VerificadorInfo = { id: 'verificador-1', tipo: 'persona' };
+        const resultadoConGhp = { ...resultadoBase, texto: `Token ${patronGhp}xyz` };
+        const result = verificarPaso(makePasoConCriterio(criterio), resultadoConGhp, quien, autorId);
+        expect(result.ok).toBe(false);
+        expect(result.fallos).toContain('criterio 0 (sin-secretos) no satisfeito');
+      });
+
+      it('should fail when AKIA pattern is present in capas', () => {
+        const criterio: Criterio = { tipo: 'sin-secretos', valor: undefined, texto: 'No debe contener secretos' };
+        const quien: VerificadorInfo = { id: 'verificador-1', tipo: 'persona' };
+        const resultadoConAkia = { ...resultadoBase, capas: [`capa-${patronAkia}123`] };
+        const result = verificarPaso(makePasoConCriterio(criterio), resultadoConAkia, quien, autorId);
         expect(result.ok).toBe(false);
         expect(result.fallos).toContain('criterio 0 (sin-secretos) no satisfeito');
       });
@@ -141,16 +178,34 @@ describe('verificacion', () => {
       it('should fail when Bearer token is present in texto', () => {
         const criterio: Criterio = { tipo: 'sin-secretos', valor: undefined, texto: 'No debe contener secretos' };
         const quien: VerificadorInfo = { id: 'verificador-1', tipo: 'persona' };
-        const resultadoConBearer = { ...resultadoBase, texto: 'Token Bearer xyz' };
+        const resultadoConBearer = { ...resultadoBase, texto: `Token ${patronBearer}xyz` };
         const result = verificarPaso(makePasoConCriterio(criterio), resultadoConBearer, quien, autorId);
         expect(result.ok).toBe(false);
         expect(result.fallos).toContain('criterio 0 (sin-secretos) no satisfeito');
       });
 
-      it('should fail when absolute path is present in capas', () => {
+      it('should fail when absolute path /Users/ is present in capas', () => {
         const criterio: Criterio = { tipo: 'sin-secretos', valor: undefined, texto: 'No debe contener secretos' };
         const quien: VerificadorInfo = { id: 'verificador-1', tipo: 'persona' };
-        const resultadoConRuta = { ...resultadoBase, capas: ['/Users/user/file.txt'] };
+        const resultadoConRuta = { ...resultadoBase, capas: [`${rutaUsers}user/file.txt`] };
+        const result = verificarPaso(makePasoConCriterio(criterio), resultadoConRuta, quien, autorId);
+        expect(result.ok).toBe(false);
+        expect(result.fallos).toContain('criterio 0 (sin-secretos) no satisfeito');
+      });
+
+      it('should fail when absolute path /home/ is present in texto', () => {
+        const criterio: Criterio = { tipo: 'sin-secretos', valor: undefined, texto: 'No debe contener secretos' };
+        const quien: VerificadorInfo = { id: 'verificador-1', tipo: 'persona' };
+        const resultadoConRuta = { ...resultadoBase, texto: `Archivo en ${rutaHome}user/documento.pdf` };
+        const result = verificarPaso(makePasoConCriterio(criterio), resultadoConRuta, quien, autorId);
+        expect(result.ok).toBe(false);
+        expect(result.fallos).toContain('criterio 0 (sin-secretos) no satisfeito');
+      });
+
+      it('should fail when absolute path C:\\ is present in formato', () => {
+        const criterio: Criterio = { tipo: 'sin-secretos', valor: undefined, texto: 'No debe contener secretos' };
+        const quien: VerificadorInfo = { id: 'verificador-1', tipo: 'persona' };
+        const resultadoConRuta = { ...resultadoBase, formato: `${rutaWindows}Users\\user\\file.txt` };
         const result = verificarPaso(makePasoConCriterio(criterio), resultadoConRuta, quien, autorId);
         expect(result.ok).toBe(false);
         expect(result.fallos).toContain('criterio 0 (sin-secretos) no satisfeito');
