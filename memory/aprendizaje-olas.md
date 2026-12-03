@@ -4596,6 +4596,9 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 ## 2026-10-23 23:26 · mg-oracle-1023-1608
 
 **Lo que se pidió.** cada neurona debe poder seleccionar el medio de almacenamiento … y de igual manera para los procesadores; todo debe autodetectarse para sugerir las mejores opciones … verificando que todo sea compatible
+## 2026-10-23 05:00 · mg-oracle-1022-2210
+
+**Lo que se pidió.** Pestañas del hub: los cerebros compartidos contigo, en solo lectura
 
 **Resultado.** 1 de 4 integradas. 3 tareas se quedaron fuera.
 
