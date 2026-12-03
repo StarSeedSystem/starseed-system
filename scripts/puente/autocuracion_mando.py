@@ -91,6 +91,7 @@ EXPLABS_MINIMO_S = 6 * 3600
 RAIZ_WT = os.path.join(os.path.dirname(RAIZ), "starseed-wt")
 REFRESCO_SIN_EFECTO_S = 10 * 60
 REINICIO_ORQ_MINIMO_S = 45 * 60
+GOBERNADOR_INTERVALO_S = 60
 SONDA_VALIDA_S = 10 * 60
 SERVICIOS_MINIMO_S = 10 * 60
 #: (1103 · G) Cada cuánto se mira si el orquestador instalado y el vivo corren el código de main.
@@ -964,7 +965,8 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
     # Reactivador en marcha
     estado_agenda["reactivador_en_marcha"] = estado.get("reactivador_en_marcha", False)
 
-    sched = AD.DirectorSchedule()
+    agenda_path = os.path.expanduser("~/.starseed/agenda_directores.json")
+    sched = AD.DirectorSchedule(ruta_agenda=agenda_path) if os.path.exists(agenda_path) else AD.DirectorSchedule()
     hechos_agenda = []
 
     # Mapeo de director → función de acción
@@ -1030,6 +1032,26 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
     estado["ultimo_disparo"] = estado_agenda.get("ultimo_disparo", {})
 
     return hechos_agenda
+
+
+def paso_agenda(ahora=None, avisar_fn=None, estado=None, sched_fn=None):
+    """Punto 11 de la autocuración: agenda de directores según ritmo y disparadores.
+    
+    Devuelve el paso como dict con estado y detalle. Este es el punto que el gobernador
+    llama cada `GOBERNADOR_INTERVALO_S` segundos (60 s) para verificar si hay directores
+    que deben dispararse.
+    """
+    avisar_fn = avisar_fn or _avisar
+    ahora = ahora or time.time()
+    estado = estado or {}
+    
+    hechos_agenda = _consultar_agenda_y_disparar(estado, ahora, True, avisar_fn, real=True)
+    
+    if hechos_agenda:
+        return {"paso": "Agenda de directores", "estado": "reparado",
+                "detalle": "; ".join(hechos_agenda)[:300]}
+    return {"paso": "Agenda de directores", "estado": "ok",
+            "detalle": "sin directores pendientes"}
 
 
 _PATRON_ORQ = r"^[^ ]*[Pp]ython[0-9.]* +-u +.*starseed-enjambre\.py"

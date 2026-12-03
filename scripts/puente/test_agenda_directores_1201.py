@@ -352,22 +352,7 @@ def test_parsear_ritmo_invalido_lanza():
         assert "ritmo" in str(e).lower()
 
 
-def test_generar_agenda_usa_strings_legibles():
-    """generar_agenda escribe ritmos en formato legible (ej. '15min', '3h')."""
-    with tempfile.TemporaryDirectory() as tmp:
-        ruta = Path(tmp) / "agenda.json"
-        AD.generar_agenda(str(ruta))
-        data = json.loads(ruta.read_text(encoding="utf-8"))
-        # Verificar que los ritmos son strings legibles
-        for nombre, cfg in data["directores"].items():
-            ritmo = cfg["ritmo_s"]
-            assert isinstance(ritmo, str), f"{nombre}: ritmo_s debería ser string, es {type(ritmo)}"
-            # Debe ser parseable
-            segundos = AD.parsear_ritmo(ritmo)
-            assert isinstance(segundos, int) and segundos > 0
-
-
-def test_generar_agenda_usa_strings_legibles():
+def test_generar_agenda_json_completo():
     """El módulo puede generar agenda.json con la programación de todos los directores."""
     with tempfile.TemporaryDirectory() as tmp:
         ruta = Path(tmp) / "agenda.json"
@@ -420,6 +405,106 @@ def test_director_schedule_lee_desde_agenda_json():
         r = sched.schedule("produccion", estado)
         assert r["ok"] is True
         assert r["ritmo_efectivo"] == 120, f"Esperado 120s (2min), got {r['ritmo_efectivo']}"
+
+
+# ── pruebas de integración con autocuracion_mando ───────────────────────────────────
+
+def test_paso_agenda_funciona_con_estado_limpio():
+    """passo_agenda devuelve estado válido con un estado vacío."""
+    import autocuracion_mando as AC
+    
+    estado = {
+        "ahora": 1000000.0,
+        "ultimo_disparo": {},
+        "historial_reparaciones": [],
+    }
+    hechos = AC._consultar_agenda_y_disparar(estado, 1000000.0, True, lambda t: None, real=False)
+    
+    assert isinstance(hechos, list)
+    
+    # Verificar que el estado se actualizó correctamente
+    assert "ultimo_reactivador_completo" in estado
+
+
+def test_paso_agenda_dispara_por_cola_pendiente():
+    """paso_agenda dispone director cuando hay cola pendiente."""
+    import autocuracion_mando as AC
+    
+    ahora = 1000000.0
+    estado = {
+        "ahora": ahora,
+        "ultimo_disparo": {"produccion": ahora - 600},  # hace 10 min
+        "historial_reparaciones": [],
+        "colas": {"pendientes": 5, "en_curso": 0},
+        "servicios": {"director": True, "gobernador": True, "mando": True, "nodo-metagenesis": True},
+        "latidos": {"director": ahora, "gobernador": ahora},
+        "errores": [],
+        "ultima_compilacion": 0,
+        "ultimo_encargo": 0,
+    }
+    
+    hechos = AC._consultar_agenda_y_disparar(estado, ahora, True, lambda t: None, real=False)
+    
+    # Debe haber disparado producción por cola pendiente
+    assert any("produccion" in h for h in hechos)
+
+
+def test_paso_agenda_respeta_enfriamiento():
+    """paso_agenda no dispara si el director está en enfriamiento."""
+    import autocuracion_mando as AC
+    
+    ahora = 1000000.0
+    estado = {
+        "ahora": ahora,
+        "ultimo_disparo": {"produccion": ahora},  # disparado hace 0s (enfriamiento activo)
+        "historial_reparaciones": [],
+        "colas": {"pendientes": 5, "en_curso": 0},
+        "servicios": {"director": True, "gobernador": True, "mando": True, "nodo-metagenesis": True},
+        "latidos": {"director": ahora, "gobernador": ahora},
+        "errores": [],
+        "ultima_compilacion": 0,
+        "ultimo_encargo": 0,
+    }
+    
+    hechos = AC._consultar_agenda_y_disparar(estado, ahora, True, lambda t: None, real=False)
+    
+    # No debe disparar producción por enfriamiento
+    assert not any("produccion" in h and "disparado" in h for h in hechos)
+
+
+def test_agenda_directores_lee_agenda_json():
+    """DirectorSchedule.crea() con ruta_agenda lee de agenda.json correctamente."""
+    import tempfile
+    
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda_directores.json"
+        
+        agenda_personalizada = {
+            "generado": "2026-01-01 00:00:00",
+            "gobernador_intervalo_s": 90,
+            "reactivador_completo_intervalo_s": 3600,
+            "directores": {
+                "capacidad": {
+                    "ritmo_s": "15min",
+                    "disparadores": ["cola_pendiente_sin_en_curso"],
+                    "enfriamiento_s": 180,
+                    "descripcion": "Test director de capacidad",
+                }
+            }
+        }
+        ruta.write_text(json.dumps(agenda_personalizada, ensure_ascii=False, indent=1), encoding="utf-8")
+        
+        # DirectorSchedule debe leer desde el archivo
+        sched = AD.DirectorSchedule(ruta_agenda=str(ruta))
+        estado = _estado_limpio()
+        estado["colas"] = {"pendientes": 1, "en_curso": 0}
+        
+        r = sched.schedule("capacidad", estado)
+        assert r["ok"] is True
+        # El ritmo del archivo es 15min = 900s
+        assert r["ritmo_efectivo"] == 900, f"Esperado 900s (15min), got {r['ritmo_efectivo']}"
+        # El ritmo_s interno se guarda como entero después de parsear
+        assert sched._tipos_director["capacidad"]["ritmo_s"] == 900
 
 
 if __name__ == "__main__":

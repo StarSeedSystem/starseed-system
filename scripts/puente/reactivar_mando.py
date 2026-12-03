@@ -316,29 +316,14 @@ def paso_agenda_directores():
     # Cargar agenda desde agenda.json si existe (fuente de verdad)
     agenda_path = os.path.expanduser("~/.starseed/agenda_directores.json")
     if os.path.exists(agenda_path):
-        try:
-            with open(agenda_path, "r", encoding="utf-8") as f:
-                agenda_data = json.load(f)
-            # Convertir ritmos a segundos internos y construir agenda cargada
-            agenda_cargada = {}
-            for nombre, cfg in agenda_data.get("directores", {}).items():
-                try:
-                    ritmo_s = AD.parsear_ritmo(cfg["ritmo_s"])
-                    agenda_cargada[nombre] = {
-                        "ritmo_s": ritmo_s,
-                        "disparadores": cfg["disparadores"],
-                        "enfriamiento_s": cfg["enfriamiento_s"],
-                        "descripcion": cfg["descripcion"],
-                    }
-                except Exception:
-                    pass
-            if agenda_cargada:
-                # Almacenar agenda cargada en estado para que DirectorSchedule la use
-                estado["_agenda_cargada"] = agenda_cargada
-        except Exception:
-            pass
+        sched = AD.DirectorSchedule(ruta_agenda=agenda_path)
+    else:
+        sched = AD.DirectorSchedule()
 
-    sched = AD.DirectorSchedule()
+    # Construir agenda_cargada solo para referencia (no se usa directamente)
+    agenda_cargada = {}
+    for nombre, cfg in sched._tipos_director.items():
+        agenda_cargada[nombre] = cfg
     disparados = []
     omitidos = []
 
