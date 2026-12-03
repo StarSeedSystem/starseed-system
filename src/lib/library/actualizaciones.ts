@@ -4,7 +4,6 @@
 // Módulo PURO (sin fs ni node:*): construye la URL pública de consulta de cada
 // upstream, extrae la versión remota de la respuesta JSON y compara versiones.
 // Importable desde componentes de cliente.
-<<<<<<< HEAD
 //
 // Canales por `payload`: commits (por defecto), releases y tags. En tags,
 // `payload.patronTag` filtra por expresión regular: RuView publica releases
@@ -13,9 +12,6 @@
 // «codeberg:dueño/repo»: la consulta de versiones se sigue allí (Codeberg es
 // Forgejo, con API compatible con Gitea).
 // ════════════════════════════════════════════════════════════════════════════
-=======
-// ═════════════════════════════════════════════════════════════════════════════
->>>>>>> d01efc2b1 (salvavidas · RLB1020B: trabajo del agente antes de las puertas (tsc / vitest))
 
 /* ───────────────────────────── Tipos ───────────────────────────── */
 
@@ -118,7 +114,6 @@ function payloadDe(opciones?: OpcionesActualizacion): PayloadActualizacion | und
 
 /**
  * A qué URL pública hay que pedir para saber la versión de un upstream.
-<<<<<<< HEAD
  * Un `trasladadoA: "codeberg:dueño/repo"` manda la consulta a Codeberg
  * (primero releases; el respaldo a tags lo hace `consultarCodeberg` con el
  * `fetch` en cadena). GitHub → commits (por defecto), releases
@@ -148,27 +143,6 @@ export function urlDeConsulta(
             return `https://api.github.com/repos/${ruta}/releases/latest`;
         }
         return `https://api.github.com/repos/${ruta}/commits?per_page=1`;
-=======
- * GitHub → según canal: releases, tags o commits (por defecto).
- * Hugging Face → ficha del modelo (canal ignorado).
- * Cualquier otra forma devuelve null.
- */
-export function urlDeConsulta(
-    upstream: string,
-    canal?: 'releases' | 'tags' | 'commits'
-): string | null {
-    const github = RE_GITHUB.exec(upstream);
-    if (github) {
-        const ruta = github[1].replace(/\.git$/, "");
-        switch (canal) {
-            case 'releases':
-                return `https://api.github.com/repos/${ruta}/releases/latest`;
-            case 'tags':
-                return `https://api.github.com/repos/${ruta}/tags?per_page=1`;
-            default: // commits o undefined
-                return `https://api.github.com/repos/${ruta}/commits?per_page=1`;
-        }
->>>>>>> d01efc2b1 (salvavidas · RLB1020B: trabajo del agente antes de las puertas (tsc / vitest))
     }
     const hf = RE_HF.exec(upstream);
     if (hf) {
@@ -229,26 +203,16 @@ function leerRelease(json: unknown): VersionLeida | null {
 }
 
 /**
-<<<<<<< HEAD
  * Saca `{version, fecha}` del JSON de la consulta según el canal (suelto o
  * dentro del `payload`): releases → `tag_name`/`published_at`; tags → la
  * primera etiqueta (o, con `patronTag`, la MÁS ALTA de las que casan; sin
  * fecha); commits → sha corto y fecha del commit (como siempre); Hugging
  * Face → sha corto y `lastModified` del modelo (el canal se ignora). Sin
  * nada legible devuelve null: no se inventa una versión.
-=======
- * Saca `{version, fecha}` del JSON de la consulta:
- * - GitHub releases: { tag_name, published_at }
- * - GitHub tags: array[0].name (fecha: null)
- * - GitHub commits: array[0].sha corto y fecha del commit
- * - Hugging Face: sha corto y lastModified
- * Si no se puede leer nada, devuelve null.
->>>>>>> d01efc2b1 (salvavidas · RLB1020B: trabajo del agente antes de las puertas (tsc / vitest))
  */
 export function leerVersion(
     upstream: string,
     json: unknown,
-<<<<<<< HEAD
     opciones?: OpcionesActualizacion,
 ): VersionLeida | null {
     const payload = payloadDe(opciones);
@@ -257,31 +221,6 @@ export function leerVersion(
         const canal = canalDe(opciones);
         if (canal === "tags") return leerEtiqueta(json, payload);
         if (canal === "releases") return leerRelease(json);
-=======
-    canal?: 'releases' | 'tags' | 'commits'
-): VersionLeida | null {
-    const githubUrl = urlDeConsulta(upstream, canal);
-    if (githubUrl && githubUrl.includes("api.github.com")) {
-        // GitHub
-        if (canal === 'releases') {
-            const release = json as { tag_name?: unknown; published_at?: unknown };
-            if (esCadena(release?.tag_name)) {
-                return { version: release.tag_name, fecha: esCadena(release?.published_at) ? release.published_at : null };
-            }
-            return null;
-        }
-        if (canal === 'tags') {
-            // URL: /tags?per_page=1 -> array de un tag
-            if (Array.isArray(json) && json.length > 0) {
-                const tag = json[0] as { name?: unknown };
-                if (esCadena(tag?.name)) {
-                    return { version: tag.name, fecha: null };
-                }
-            }
-            return null;
-        }
-        // default: commits
->>>>>>> d01efc2b1 (salvavidas · RLB1020B: trabajo del agente antes de las puertas (tsc / vitest))
         if (!Array.isArray(json) || json.length === 0) return null;
         const primero = json[0] as { sha?: unknown; commit?: { committer?: { date?: unknown } } };
         if (!esCadena(primero?.sha)) return null;
@@ -381,7 +320,6 @@ function esTagComparable(tag: string): boolean {
 }
 
 /**
-<<<<<<< HEAD
  * Versión numérica → tupla de enteros. Acepta `v5.2.3`, `5.2.3`, `5.2.0 LTS`
  * y `release-5.2.3`: quita el prefijo y se queda con los números iniciales
  * separados por puntos. Sin al menos dos partes numéricas (una etiqueta como
@@ -416,35 +354,21 @@ function compararTuplas(a: number[], b: number[]): number {
  *   comparan por igualdad textual: distintas → «hay-actualizacion»;
  * · mezcla de sha y tag, o textos que no son etiquetas de versión →
  *   «desconocida» (no se inventa un cambio).
-=======
- * Compara identificadores del mismo tipo.
- * - Si ambos son SHAs: compara por prefijo (como antes).
- * - Si ambos son tags (no SHAs): normaliza quitando 'v' inicial y compara igualdad textual.
- * - En cualquier otro caso (incluido mezclar SHA y tag): desconocida.
->>>>>>> d01efc2b1 (salvavidas · RLB1020B: trabajo del agente antes de las puertas (tsc / vitest))
  */
 export function compararVersiones(
     instalada: string | null | undefined,
     remota: string | null | undefined,
 ): EstadoActualizacion {
     if (!instalada || !remota) return "desconocida";
-<<<<<<< HEAD
     const localEsSha = RE_SHA.test(instalada);
     const remotaEsSha = RE_SHA.test(remota);
     if (localEsSha && remotaEsSha) {
-=======
-    const isSHA = (s: string): boolean => RE_SHA.test(s);
-    const instaladaIsSHA = isSHA(instalada);
-    const remotaIsSHA = isSHA(remota);
-    if (instaladaIsSHA && remotaIsSHA) {
->>>>>>> d01efc2b1 (salvavidas · RLB1020B: trabajo del agente antes de las puertas (tsc / vitest))
         const local = instalada.toLowerCase();
         const upstream = remota.toLowerCase();
         return local.startsWith(upstream) || upstream.startsWith(local)
             ? "igual"
             : "hay-actualizacion";
     }
-<<<<<<< HEAD
     if (localEsSha || remotaEsSha) return "desconocida";
     const localTupla = tuplaDeVersion(instalada);
     const remotaTupla = tuplaDeVersion(remota);
@@ -459,16 +383,3 @@ export function compararVersiones(
         ? "hay-actualizacion"
         : "desconocida";
 }
-=======
-    if (!instaladaIsSHA && !remotaIsSHA) {
-        // Ambos no son SHAs: los tratamos como tags
-        const normalizeTag = (s: string): string =>
-            s.replace(/^v/i, ""); // quita 'v' inicial (case-insensitive)
-        const localNorm = normalizeTag(instalada);
-        const upstreamNorm = normalizeTag(remota);
-        return localNorm === upstreamNorm ? "igual" : "hay-actualizacion";
-    }
-    // Uno es SHA y el otro no: desconocida
-    return "desconocida";
-}
->>>>>>> d01efc2b1 (salvavidas · RLB1020B: trabajo del agente antes de las puertas (tsc / vitest))

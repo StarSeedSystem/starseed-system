@@ -135,7 +135,6 @@ describe("compararVersiones", () => {
         expect(compararVersiones(undefined, "1.0.0")).toBe("desconocida");
         expect(compararVersiones("1.0.0", null)).toBe("desconocida");
     });
-<<<<<<< HEAD
 });
 
 describe("validarPatronTag", () => {
@@ -363,6 +362,3 @@ describe("etiqueta más alta con el patrón de la ficha repo-blender", () => {
         expect(compararVersiones(blender.version, remota!.version)).toBe("hay-actualizacion");
     });
 });
-=======
-});
->>>>>>> d01efc2b1 (salvavidas · RLB1020B: trabajo del agente antes de las puertas (tsc / vitest))
