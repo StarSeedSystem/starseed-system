@@ -67,10 +67,14 @@ class ColapsoSwapYDisco(unittest.TestCase):
     y 1,1 GB de disco mientras el gobernador contaba la inactiva como libre."""
 
     def test_caso_medido_swap_llena_sin_ram_pura(self):
+        # Incidente del 10-10 medido en la Mac: 3219 s de inactividad, 754 MB de RAM
+        # «libre» (la inactiva contada), 75 MB de RAM pura, 9235 de 9728 MB de swap
+        # y 1126 MB de disco: el gobernador decía «máximo» y la Mac se quedó sin sitio.
         d = gob.decidir(idle_s=3219, ram_libre_mb=754, swap_mb=9235, maximo=3,
-                        ram_pura_mb=75, swap_total_mb=9728, disco_libre_mb=5000)
+                        ram_pura_mb=75, swap_total_mb=9728, disco_libre_mb=1126)
         self.assertEqual(d["trabajadores"], 2)
         self.assertIn("swap", d["motivo"])
+        self.assertNotIn("disco", d["motivo"])
 
     def test_ram_pura_suficiente_con_swap_alta_da_maximo(self):
         d = gob.decidir(3219, 754, 9235, 3, ram_pura_mb=900, swap_total_mb=9728)
