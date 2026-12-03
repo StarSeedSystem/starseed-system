@@ -74,7 +74,7 @@ interface PropuestaItem {
   enviada: boolean;
 }
 
-/** Resume el estado de los espejos a partir de las filas reales, sin inventar nada. */
+  /** Resume el estado de los espejos a partir de las filas reales, sin inventar nada. */
 export function resumenEspejos(filas: FilaCapaRed[]): { ok: boolean; mensaje: string } {
   if (filas.length === 0) return { ok: false, mensaje: "Sin catálogo de capas" };
   const sinEspejo = filas.filter((f) => f.espejos <= 0);
@@ -386,7 +386,7 @@ export function PanelCapasRed() {
           </CardHeader>
           <CardContent>
             <div className="overflow-x-auto">
-              <Table>
+               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableCell>ID</TableCell>
