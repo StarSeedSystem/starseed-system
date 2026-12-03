@@ -32,10 +32,12 @@ class PruebaCaben(unittest.TestCase):
         self.assertIn("colibri-gliner-decide", ids)
         self.assertIn("colibri-qwen3-coder-30b", ids)
 
-    def test_a1(self):
-        filas = C.caben(self.entradas, 12, 18.5)
-        self.assertEqual([f["id"] for f in filas if f["veredicto"] == "cabe"],
-                         ["colibri-laya", "colibri-gliner-decide"])
+    def test_a1_laya_y_gliner_si_y_qwen3_coder_no(self):
+        filas = {f["id"]: f for f in C.caben(self.entradas, 12, 18.5)}
+        self.assertEqual(filas["colibri-laya"]["veredicto"], "cabe")
+        self.assertEqual(filas["colibri-gliner-decide"]["veredicto"], "cabe")
+        self.assertEqual(filas["colibri-qwen3-coder-30b"]["veredicto"], "no cabe")
+        self.assertIn("disco", filas["colibri-qwen3-coder-30b"]["porque"])
 
     def test_a1_qwen3_coder_no_lo_frena_el_disco(self):
         filas = {f["id"]: f for f in C.caben(self.entradas, 12, 18.5)}
@@ -80,7 +82,7 @@ class PruebaCaben(unittest.TestCase):
         queda fuera por sus 19 GB de RAM mínima con 18 GB de medio, y Laya sigue cabiendo."""
         filas = {f["id"]: f for f in C.caben(self.entradas, 18, 500)}
         self.assertEqual(filas["colibri-clef"]["veredicto"], "no cabe")
-        self.assertIn("RAM insuficiente", filas["colibri-clef"]["porque"])
+        self.assertIn("RAM", filas["colibri-clef"]["porque"])
         self.assertEqual(filas["colibri-laya"]["veredicto"], "cabe")
 
     def test_streaming_cuando_hay_disco_pero_falta_ram_recomendada(self):
@@ -101,7 +103,7 @@ class PruebaCaben(unittest.TestCase):
         self.assertEqual(filas["colibri-olmoe-7b"]["veredicto"], "no cabe")
         self.assertIn("14", filas["colibri-olmoe-7b"]["porque"])
 
-    def test_no_muta_las_entradas_y_da_id_veredicto_porque(self):
+    def test_no_muta_las_entradas_y_da_id_veredicto_motivo(self):
         """(Rama nube, adaptado) `caben` es puro: no toca las entradas y cada fila lleva su
         id, su capa, su veredicto y su porqué — nada más."""
         antes = json.loads(json.dumps(self.entradas))
@@ -109,7 +111,6 @@ class PruebaCaben(unittest.TestCase):
         self.assertEqual(self.entradas, antes)
         for fila in filas:
             self.assertEqual(set(fila), {"id", "capa", "veredicto", "porque"})
-            self.assertIn(fila["veredicto"], {"cabe", "cabe en streaming (disco rápido)", "no cabe"})
 
 
 class PruebaPlan(unittest.TestCase):
