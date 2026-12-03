@@ -1,7 +1,6 @@
 import "@testing-library/jest-dom/vitest";
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { TarjetaEnlaceExterno } from "../tarjeta-enlace-externo";
 
 describe("TarjetaEnlaceExterno", () => {
@@ -32,18 +31,16 @@ describe("TarjetaEnlaceExterno", () => {
         expect(texto).toBeInTheDocument();
     });
 
-    it("muestra favicon, dominio y título al obtener metadatos", async () => {
-        const urls = ["https://example.com"];
+    it("muestra la estructura de enlace con cursor-pointer y atributos correctos", () => {
         render(
-            <TarjetaEnlaceExterno urls={urls}>
+            <TarjetaEnlaceExterno urls={["https://example.com"]}>
                 <span data-testid="meta" />
             </TarjetaEnlaceExterno>
         );
 
-        await new Promise((resolve) => setTimeout(resolve, 100));
-
         const enlace = screen.getByRole("link");
-        expect(enlace).toBeInTheDocument();
+        const contenedor = enlace.parentElement;
+        expect(contenedor).toHaveClass("cursor-pointer");
         expect(enlace).toHaveAttribute("target", "_blank");
         expect(enlace).toHaveAttribute("rel", "noopener noreferrer");
     });
