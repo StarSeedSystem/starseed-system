@@ -41,13 +41,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
-<<<<<<< HEAD
   copiarEstadoLocalACuenta, catalogIds, decidirArranque, getStartupState, marcarScoutVisto,
   sellarCatalogoVisto, subscribeStartupOpen, openStartupUpdates, snoozeUpdates, type DecisionArranque,
-=======
-  copiarEstadoLocalACuenta, decidirArranque, decidirArranqueConScout, getStartupState, sellarCatalogoVisto,
-  subscribeStartupOpen, openStartupUpdates, snoozeUpdates, markUpdatesSeenConScout, marcarScoutVisto, type DecisionArranque,
->>>>>>> 62b7b705b (salvavidas · CTR1104C: trabajo del agente antes de las puertas (tsc / vitest))
 } from "@/lib/astraura/startup-updates";
 import type { NeuronCapabilities } from "@/lib/neurons/neurons";
 import { cuandoCuentaFiable } from "@/lib/sync/realtime-sync";
@@ -179,7 +174,6 @@ export function StartupUpdatesModal() {
         })
         .catch(() => { if (!cerradaPorUsuarioRef.current) setOpen(true); });
     };
-<<<<<<< HEAD
     // Aviso pequeño de novedades (catálogo o SCOUT; no bloqueante). Se sella al mostrarlo, así
     // ni este medio ni los demás lo repiten hasta que cambie la firma; «Ver» abre la ventana con
     // el detalle. Espera a que el rito/la guía dejen el primer plano, como la ventana grande.
@@ -191,14 +185,6 @@ export function StartupUpdatesModal() {
       } else {
         sellarCatalogoVisto(d.firma);
       }
-=======
-    // Aviso pequeño de novedades de catálogo (no bloqueante). Se sella en la CUENTA al mostrarlo,
-    // así ni este medio ni los demás lo repiten; «Ver» abre la ventana con el detalle. Espera a que
-    // el rito/la guía dejen el primer plano, como la ventana grande.
-    const mostrarAvisoNovedades = (d: Extract<DecisionArranque, { accion: "aviso" }>) => {
-      if (d.motivo === "novedades") sellarCatalogoVisto(d.firma);
-      else if (d.motivo === "novedades-scout") marcarScoutVisto();
->>>>>>> 62b7b705b (salvavidas · CTR1104C: trabajo del agente antes de las puertas (tsc / vitest))
       const partes: string[] = [];
       if (d.motivo === "novedades") {
         if (d.modelos > 0) partes.push(`${d.modelos} ${d.modelos === 1 ? "modelo nuevo" : "modelos nuevos"}`);
@@ -221,21 +207,14 @@ export function StartupUpdatesModal() {
     };
     // La decisión de arranque, ya con la cuenta bajada. Copia primero lo que un medio antiguo
     // tenía «visto» en local (así los demás medios lo heredan) y decide con el estado unificado.
-<<<<<<< HEAD
     // (Adenda 138) Con las capacidades detectadas, `decidirArranque` integra también los
     // hallazgos del SCOUT («algo rinde mejor para TU hardware») como aviso pequeño.
-=======
->>>>>>> 62b7b705b (salvavidas · CTR1104C: trabajo del agente antes de las puertas (tsc / vitest))
     const decidirYActuar = async () => {
       if (cerradaPorUsuarioRef.current) return;
       try {
         copiarEstadoLocalACuenta();
-<<<<<<< HEAD
         const caps = await capsDeMedio();
         const d = decidirArranque(Date.now(), caps);
-=======
-        const d = await decidirArranqueConScout();
->>>>>>> 62b7b705b (salvavidas · CTR1104C: trabajo del agente antes de las puertas (tsc / vitest))
         if (d.accion === "ventana") abrirConCortesia();
         else if (d.accion === "aviso") mostrarAvisoNovedades(d, caps);
         else if (d.sellar) sellarCatalogoVisto(d.sellar);
@@ -245,13 +224,8 @@ export function StartupUpdatesModal() {
     const tocaVentana = async () => {
       try {
         copiarEstadoLocalACuenta();
-<<<<<<< HEAD
         const caps = await capsDeMedio();
         return decidirArranque(Date.now(), caps).accion === "ventana";
-=======
-        const d = await decidirArranqueConScout();
-        return d.accion === "ventana";
->>>>>>> 62b7b705b (salvavidas · CTR1104C: trabajo del agente antes de las puertas (tsc / vitest))
       } catch { return false; }
     };
     // (Ola 247 · 2026-09-05) Relevo directo del rito: si la máquina de estados
@@ -280,11 +254,7 @@ export function StartupUpdatesModal() {
               if (isSetupPending()) return; // sigue pendiente: esperar al siguiente evento
               offSetup?.();
               offSetup = null;
-<<<<<<< HEAD
               t2 = setTimeout(() => { void decidirYActuar(); }, 800);
-=======
-              t2 = setTimeout(() => { decidirYActuar(); }, 800);
->>>>>>> 62b7b705b (salvavidas · CTR1104C: trabajo del agente antes de las puertas (tsc / vitest))
             } catch { /* */ }
           });
           // RED DE SEGURIDAD (garantía de aparición por neurona): el Centro solo
@@ -292,11 +262,10 @@ export function StartupUpdatesModal() {
           // pero NO está en pantalla (marcador `data-aurora-setup-center`), la
           // ventana se abre igualmente — el único caso que se evita es el
           // solape REAL de dos modales, no la sesión entera (fix pedido por Alex).
-          tFallback = setTimeout(async () => {
+          tFallback = setTimeout(() => {
             try {
               if (!isSetupPending()) return; // el flujo por evento ya se encarga
               const centerOnScreen = !!document.querySelector("[data-aurora-setup-center]");
-<<<<<<< HEAD
               void tocaVentana().then((toca) => {
                 if (!centerOnScreen && toca) {
                   offSetup?.();
@@ -304,13 +273,6 @@ export function StartupUpdatesModal() {
                   void decidirYActuar();
                 }
               });
-=======
-              if (!centerOnScreen && await tocaVentana()) {
-                offSetup?.();
-                offSetup = null;
-                decidirYActuar();
-              }
->>>>>>> 62b7b705b (salvavidas · CTR1104C: trabajo del agente antes de las puertas (tsc / vitest))
             } catch { /* */ }
           }, 9000);
           return;
@@ -383,7 +345,6 @@ export function StartupUpdatesModal() {
       <AstrauraOmniVoiceConfig
         variant="modal"
         initialSection="astraura"
-<<<<<<< HEAD
         onApply={() => {
           cerrarDefinitivo();
           lanzarGuiaPendiente();
@@ -394,9 +355,6 @@ export function StartupUpdatesModal() {
             .then((caps) => { if (caps) marcarScoutVisto(caps, catalogIds().length); })
             .catch(() => { /* el sello es prescindible */ });
         }}
-=======
-        onApply={async () => { await markUpdatesSeenConScout(); cerrarDefinitivo(); lanzarGuiaPendiente(); }}
->>>>>>> 62b7b705b (salvavidas · CTR1104C: trabajo del agente antes de las puertas (tsc / vitest))
         onDismiss={cerrarSinAplicar}
       />
     </div>

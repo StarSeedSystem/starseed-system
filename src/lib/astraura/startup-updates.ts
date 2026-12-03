@@ -36,23 +36,12 @@ import { readNeuronVoiceChoice, neuronVoiceChoiceIsStale } from "@/lib/aurora/tt
 // (2026-09-29 · persistencia entre medios) El «visto/hecho/luego» va con la cuenta.
 import { avisoResuelto, estadoAviso, marcarAviso, olvidarAviso } from "@/lib/sync/avisos-cuenta";
 import { neuronDeviceIdActual } from "@/lib/network/identidad-dispositivo";
-<<<<<<< HEAD
 // (Adenda 138 · llmfit) Firma de novedades del SCOUT: misma pauta firma+visto que el catálogo.
 import { SCOUT_SIGNATURE_KEY, scoutSignature, hasNewScoutFindings, markScoutSeen } from "@/ai/astraura/model-scout";
 import type { NeuronCapabilities } from "@/lib/neurons/neurons";
 
 // Re-exportar para tests y consumidores que no quieran depender de model-scout.ts directamente
 export { SCOUT_SIGNATURE_KEY, scoutSignature, hasNewScoutFindings, markScoutSeen } from "@/ai/astraura/model-scout";
-=======
-// (CTR1104C · Adenda 138) Firma de novedades del scout de modelos (llmfit).
-import {
-    scoutSignature,
-    hasNewScoutFindings,
-    markScoutSeen,
-} from "@/ai/astraura/model-scout";
-import { detectCapabilities } from "@/lib/neurons/neurons";
-import type { NeuronCapabilities } from "@/lib/neurons/neurons";
->>>>>>> 62b7b705b (salvavidas · CTR1104C: trabajo del agente antes de las puertas (tsc / vitest))
 
 export const STARTUP_UPDATES_KEY = "starseed.astraura.startup.v1";
 export const STARTUP_UPDATES_EVENT = "starseed:astraura-startup";
@@ -98,7 +87,6 @@ export function catalogSignature(): string {
   return `${ids.length}.${REGISTRY_REVIEWED}.${hash(ids.join("|"))}`;
 }
 
-<<<<<<< HEAD
 /* ────────────────────────── Firma de novedades del SCOUT (Adenda 138) ────────────────────────── */
 
 /** Firma de scout vista por última vez en ESTE medio (clave local, NO viaja con la cuenta). */
@@ -131,30 +119,12 @@ function escribirScoutSeen(sig: string): void {
 export function hayNovedadesScout(caps: NeuronCapabilities, catalogLen: number): boolean {
   try {
     const sig = scoutSignature(caps, catalogLen);
-=======
-/* ───────────── Firma de novedades del SCOUT (llmfit · Adenda 138) ───────────── */
-/** Firma actual del scout para ESTE hardware + catálogo. Barata: no ejecuta scoutModels completo. */
-export async function scoutSignatureActual(): Promise<string> {
-  try {
-    const caps = await detectCapabilities();
-    return scoutSignature(caps, catalogIds().length);
-  } catch {
-    return "0.0";
-  }
-}
-
-/** ¿Hay hallazgos nuevos del scout desde la última vez? (cambio de hardware o catálogo). */
-export async function hayNovedadesScout(): Promise<boolean> {
-  try {
-    const sig = await scoutSignatureActual();
->>>>>>> 62b7b705b (salvavidas · CTR1104C: trabajo del agente antes de las puertas (tsc / vitest))
     return hasNewScoutFindings(sig);
   } catch {
     return false;
   }
 }
 
-<<<<<<< HEAD
 /**
  * Marca la firma actual del scout como vista (para no volver a avisar hasta que cambie).
  * Nunca lanza.
@@ -167,14 +137,6 @@ export function marcarScoutVisto(caps: NeuronCapabilities, catalogLen: number): 
   } catch {
     /* noop */
   }
-=======
-/** Marca la firma actual del scout como vista (localStorage local, no viaja con la cuenta). */
-export async function marcarScoutVisto(): Promise<void> {
-  try {
-    const sig = await scoutSignatureActual();
-    markScoutSeen(sig);
-  } catch { /* noop */ }
->>>>>>> 62b7b705b (salvavidas · CTR1104C: trabajo del agente antes de las puertas (tsc / vitest))
 }
 
 /* ───────────── Avisos con la cuenta (ids estables; ver avisos-cuenta.ts) ───────────── */
@@ -403,20 +365,6 @@ export function decidirArranque(now = Date.now(), caps?: NeuronCapabilities): De
   return { accion: "nada", motivo: "al-dia" };
 }
 
-/** Versión con scout: igual que `decidirArranque` pero también comprueba hallazgos nuevos del scout (llmfit). */
-export async function decidirArranqueConScout(now = Date.now()): Promise<DecisionArranque> {
-  const base = decidirArranque(now);
-  if (base.accion !== "nada") return base; // ya hay motivo más prioritario
-  try {
-    const hayScout = await hayNovedadesScout();
-    if (hayScout) {
-      const sig = await scoutSignatureActual();
-      return { accion: "aviso", motivo: "novedades-scout", modelos: 0, fuentes: 0, firma: sig };
-    }
-  } catch { /* degradación silenciosa */ }
-  return { accion: "nada", motivo: "al-dia" };
-}
-
 /**
  * ¿Debe mostrarse la VENTANA GRANDE ahora? (Compatibilidad: lo consulta, por ejemplo, la voz
  * para no abrirse encima.) Un cambio de catálogo ya NO la abre: eso es un aviso pequeño.
@@ -446,12 +394,6 @@ export function markUpdatesSeen(patch: Partial<StartupState> = {}): void {
     firstRunDone: true,
     snoozeUntil: 0,
   });
-}
-
-/** Marca catálogo y scout como vistos (para cuando el usuario revisa la ventana). */
-export async function markUpdatesSeenConScout(patch: Partial<StartupState> = {}): Promise<void> {
-  markUpdatesSeen(patch);
-  await marcarScoutVisto();
 }
 
 /**
