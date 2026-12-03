@@ -220,3 +220,45 @@ def test_gemini_de_pi_mira_la_salud_de_google():
     salud = {"google": {"estado": "vivo", "sin_cupo_hasta": "2099-01-01 00:00:00"}}
     assert "gemini sin cupo" in CM.estado_proveedor(salud, "gemini", "2026-10-24 12:00:00")
     assert CM.estado_proveedor({}, "gemini", "2026-10-24 12:00:00") == ""
+
+
+def test_modelos_retirados_lee_del_config():
+    import cloudroom_modelos as CM
+    retirados = CM.modelos_retirados("/nonexistent/cloudroom-pi-modelos.json")
+    assert isinstance(retirados, set)
+    assert len(retirados) == 0
+
+
+def test_modelos_retirados_no_esten_en_candidatos(tmp_path):
+    import json
+    import cloudroom_modelos as CM
+    ruta = tmp_path / "pi.json"
+    ruta.write_text(json.dumps({
+        "modelos": ["nvidia/minimaxai/minimax-m3.1-flash", "nvidia/z-ai/glm-5.3"],
+        "_retirados": {"nvidia/z-ai/glm-5.3": "NIM 410 fin de vida 2026-10-28"}
+    }))
+    original = CM.PI_MODELOS
+    CM.PI_MODELOS = str(ruta)
+    try:
+        ret = CM.modelos_retirados()
+        assert "nvidia/z-ai/glm-5.3" in ret
+        cands = CM.candidatos_modelo(
+            {"harnesses": [{"id": "pi", "provider": "nvidia", "models": ["nvidia/minimaxai/minimax-m3.1-flash", "nvidia/z-ai/glm-5.3"]}]},
+            {}, {}, {}, AHORA
+        )
+        modelos = [m for h, m, _ in cands]
+        assert "nvidia/z-ai/glm-5.3" not in modelos
+    finally:
+        CM.PI_MODELOS = original
+
+
+def test_clasificar_modelo_retirado_detecta_404_y_410(tmp_path):
+    import json
+    import cloudroom_modelos as CM
+    ruta = tmp_path / "pi.json"
+    ruta.write_text(json.dumps({"modelos": [], "_retirados": {}}))
+    assert CM.clasificar_modelo_retirado("nvidia/test-model", "404 Not Found", ruta=str(ruta)) == "nvidia/test-model"
+    assert CM.clasificar_modelo_retirado("nvidia/another", "Model not found", ruta=str(ruta)) == "nvidia/another"
+    assert CM.clasificar_modelo_retirado("nvidia/test-model", "end of life", ruta=str(ruta)) is None  # ya estaba agregado
+    assert CM.clasificar_modelo_retirado("nvidia/timeout-model", "timeout", ruta=str(ruta)) is None
+    assert "timeout" not in CM.modelos_retirados(str(ruta))

@@ -783,17 +783,12 @@ RETIRADOS = {
     "tokenrouter": "sin modelo gratis: glm-5.3-free sin canal (503) y su único :free pide crédito (403)",
     "github-models": "GitHub Models se retiró el 2026-07-30: su API contesta «200 OK» a todo",
 }
-#: Revisores que NO escriben, con su porqué (prueba real con opencode, 2026-10-10).
-SOLO_REVISAN = {
-    "groq": "opencode no cabe en su tramo gratis (7.000 tokens por minuto) y gpt-oss-120b rechaza su historial",
-}
-#: Proveedores de opencode que no escriben código del enjambre: revisores (groq, aihubmix,
-#: tokenrouter), solo Markdown (llm7) y la neurona local de 0,5B. FreeLLMAPI sí cuenta: el
-#: 2026-10-06 fue el único escritor vivo (RSC1006Ks), aunque a veces su «auto» devuelve las
-#: llamadas a herramientas como texto y la tarea sale «sin cambios».
-#: Hugging Face responde a una sonda corta, pero con el crédito mensual agotado opencode recibe
-#: 402 en las peticiones de verdad (medido el 2026-10-06): no cuenta como escritor.
-NO_ESCRITORES = ("groq", "aihubmix", "tokenrouter", "llm7", "neurona", "huggingface")
+#: (2026-12-03) DeepAPI y AIHubMix: pruebas recientes indican que sus modelos gratuitos no
+#: generan código usable (modelos de texto plano o de revisión). Se mantienen en NO_ESCRITORES
+#: hasta nueva evidencia.
+NO_ESCRITORES = ("groq", "aihubmix", "deepapi", "tokenrouter", "llm7", "neurona", "huggingface")
+#: Nombre del proveedor en la salud compartida cuando difiere del prefijo de opencode.
+SALUD_DE = {"nvidia": "nim", "gemini": "google"}
 #: Nombre del proveedor en la salud compartida cuando difiere del prefijo de opencode.
 SALUD_DE = {"nvidia": "nim"}
 

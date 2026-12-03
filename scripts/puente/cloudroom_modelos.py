@@ -173,6 +173,7 @@ def harnesses_nube(estado, declarados=None):
     """PURA: [(id, harness, [modelos])] de `cloud status --json` (harnesses[].models[].model), en su
     orden, sin los que la nube da por no disponibles o no conectados."""
     d = estado.get("data", estado) if isinstance(estado, dict) else {}
+    retirados = modelos_retirados()
     salida = []
     for h in (d.get("harnesses") if isinstance(d, dict) else None) or []:
         if not isinstance(h, dict) or h.get("available") is False or h.get("connected") is False:
@@ -181,11 +182,11 @@ def harnesses_nube(estado, declarados=None):
         modelos = []
         for m in h.get("models") or []:
             modelo = m.get("model") if isinstance(m, dict) else m
-            if isinstance(modelo, str) and modelo.strip() and modelo.strip() not in modelos:
+            if isinstance(modelo, str) and modelo.strip() and modelo.strip() not in modelos and modelo.strip() not in retirados:
                 modelos.append(modelo.strip())
         if nombre == "pi":
             for m in (pi_declarados() if declarados is None else declarados):
-                if m not in modelos:
+                if m not in modelos and m not in retirados:
                     modelos.append(m)
         if nombre:
             salida.append((nombre, h, modelos))
@@ -298,6 +299,52 @@ def es_modelo_de_texto(modelo):
     """PURA (DIR1201G): ¿este modelo genera texto/código? Falso para imagen, audio, vectores y guardianes."""
     m = str(modelo or "").lower()
     return bool(m) and not any(p in m for p in NO_TEXTO)
+
+
+def modelos_retirados(ruta=None):
+    """PURA: lee la sección `_retirados` de la config y devuelve el set de modelos retirados.
+    Los modelos 404/410 detectados automáticamente se añaden a este set."""
+    datos = _config_pi(ruta)
+    retirados = datos.get("_retirados") if isinstance(datos, dict) else None
+    if isinstance(retirados, dict):
+        return set(retirados.keys())
+    if isinstance(retirados, list):
+        return set(str(m) for m in retirados)
+    return set()
+
+
+def clasificar_modelo_retirado(modelo, error, ruta=None):
+    """PURA: analiza errores 404/410 y actualiza el archivo de config marcando el modelo como retirado.
+    Devuelve el NOMBRE del modelo si se marcó como retirado, None si no."""
+    if not modelo:
+        return None
+    err_str = str(error or "").lower()
+    es_404 = "404" in err_str or "not found" in err_str or "model_retired" in err_str
+    es_410 = "410" in err_str or "end of life" in err_str
+    if not (es_404 or es_410):
+        return None
+    ruta = ruta or PI_MODELOS
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            datos = json.load(f)
+    except (OSError, ValueError):
+        datos = {}
+    if not isinstance(datos, dict):
+        datos = {}
+    retirados = datos.setdefault("_retirados", {})
+    if modelo not in retirados:
+        motivo = "404 no encontrado" if es_404 else "410 fin de vida"
+        retirados[modelo] = motivo
+        try:
+            os.makedirs(os.path.dirname(ruta), exist_ok=True)
+            tmp = "%s.tmp-%d" % (ruta, os.getpid())
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(datos, f, ensure_ascii=False, indent=2)
+            os.replace(tmp, ruta)
+            return modelo
+        except OSError:
+            return None
+    return None
 
 
 def es_gratis(modelo, harness=""):
