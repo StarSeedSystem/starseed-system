@@ -1,4 +1,3 @@
-// src/lib/aurora/voz-starseed/__tests__/voicestudio.test.ts
 /**
  * TESTS DEL CLIENTE DE VOICESTUDIO (Ola 1018V · Voz de Astraura + VoiceStudio: motores libres,
  * licencia por contexto, clonación con permiso e instantánea en cada neurona)
@@ -62,8 +61,7 @@ describe("descubrir", () => {
         json: { vivo: true, version: "0.5.7", ofrece: ["voz", "transcripcion"] },
       },
     ]);
-    vi.stubGlobal("fetch", fetch);
-    const resultado = await descubrir();
+    const resultado = await descubrir(undefined, fetch);
     expect(resultado).toEqual({
       vivo: true,
       version: "0.5.7",
@@ -81,8 +79,7 @@ describe("descubrir", () => {
         statusText: "Internal Server Error",
       },
     ]);
-    vi.stubGlobal("fetch", fetch);
-    const resultado = await descubrir();
+    const resultado = await descubrir(undefined, fetch);
     expect(resultado).toEqual({
       vivo: false,
       motivo: "HTTP 500: Internal Server Error",
@@ -95,12 +92,10 @@ describe("descubrir", () => {
       reject = _reject;
     });
     const fetchMock = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
-      // If the signal is already aborted, reject with AbortError
       if (init?.signal && init.signal.aborted) {
         reject({ name: "AbortError", message: "The operation was aborted." } as any);
         return promise;
       }
-      // Otherwise, set up a listener to reject if the signal is aborted during the wait
       if (init?.signal) {
         const handler = () => {
           reject({ name: "AbortError", message: "The operation was aborted." } as any);
@@ -109,8 +104,7 @@ describe("descubrir", () => {
       }
       return promise;
     });
-    vi.stubGlobal("fetch", fetchMock);
-    const resultado = await descubrir();
+    const resultado = await descubrir(undefined, fetchMock);
     expect(resultado).toEqual({
       vivo: false,
       motivo: "Timeout de conexión (800 ms)",
@@ -121,8 +115,7 @@ describe("descubrir", () => {
     const fetchMock = vi.fn(async () => {
       throw new TypeError("Failed to fetch");
     });
-    vi.stubGlobal("fetch", fetchMock);
-    const resultado = await descubrir();
+    const resultado = await descubrir(undefined, fetchMock);
     expect(resultado).toEqual({
       vivo: false,
       motivo: "Error de red: no se pudo conectar al servicio",
@@ -138,8 +131,7 @@ describe("descubrir", () => {
         json: { vivo: true },
       },
     ]);
-    vi.stubGlobal("fetch", fetch);
-    await descubrir("https://mi-servidor.com");
+    await descubrir("https://mi-servidor.com", fetch);
     expect(llamadas).toHaveLength(1);
     expect(llamadas[0].url.toString()).toBe("https://mi-servidor.com/.well-known/voicestudio-speech");
   });
@@ -161,8 +153,7 @@ describe("voces", () => {
         },
       },
     ]);
-    vi.stubGlobal("fetch", fetch);
-    const resultado = await voces();
+    const resultado = await voces(undefined, undefined, fetch);
     expect(resultado).toEqual(["alloy", "echo", "fable"]);
   });
 
@@ -176,8 +167,7 @@ describe("voces", () => {
         statusText: "Unauthorized",
       },
     ]);
-    vi.stubGlobal("fetch", fetch);
-    await expect(voces()).rejects.toThrow("Error 401: Unauthorized");
+    await expect(voces(undefined, undefined, fetch)).rejects.toThrow("Error 401: Unauthorized");
   });
 
   it("debe lanzar un error cuando la respuesta no tiene el formato esperado", async () => {
@@ -189,16 +179,34 @@ describe("voces", () => {
         json: { mensaje: "No hay voces" },
       },
     ]);
-    vi.stubGlobal("fetch", fetch);
-    await expect(voces()).rejects.toThrow("Formato de respuesta inesperado");
+    await expect(voces(undefined, undefined, fetch)).rejects.toThrow("Formato de respuesta inesperado");
   });
 
   it("debe lanzar un error de red cuando falla el fetch", async () => {
     const fetchMock = vi.fn(async () => {
       throw new TypeError("Failed to fetch");
     });
-    vi.stubGlobal("fetch", fetchMock);
-    await expect(voces()).rejects.toThrow("Error de red: no se pudo conectar al servicio");
+    await expect(voces(undefined, undefined, fetchMock)).rejects.toThrow("Error de red: no se pudo conectar al servicio");
+  });
+
+  it("debe lanzar error si base remota no tiene apiKey", async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    await expect(voces("https://remoto.com", undefined, fetchMock)).rejects.toThrow("Se requiere API key para bases remotas");
+  });
+
+  it("debe enviar Authorization header cuando se proporciona apiKey", async () => {
+    const { fetch, llamadas } = crearFetchMock([
+      {
+        url: "https://remoto.com/v1/audio/voices",
+        status: 200,
+        ok: true,
+        json: { voices: [{ id: "voz1" }] },
+      },
+    ]);
+    await voces("https://remoto.com", "mi-api-key", fetch);
+    expect(llamadas[0].init?.headers).toEqual({ Accept: "application/json", Authorization: "Bearer mi-api-key" });
   });
 });
 
@@ -206,21 +214,35 @@ describe("hablar", () => {
   const params: HablarParams = { texto: "Hola mundo", voz: "alloy", formato: "mp3" };
 
   it("debe retornar los bytes de audio cuando el servicio responde correctamente", async () => {
-
-      const audioBytes = new Uint8Array([82, 73, 70, 70]); // "RIFF" en ASCII, inicio de un WAV
-      const { fetch } = crearFetchMock([
-        {
-          url: "http://127.0.0.1:3900/v1/audio/speech",
-          status: 200,
-          ok: true,
-          body: new Blob([audioBytes], { type: "audio/mpeg" }),
-          contentType: "audio/mpeg",
-          method: "POST",
-        },
-      ]);
-    vi.stubGlobal("fetch", fetch);
-    const resultado = await hablar(undefined, params);
+    const audioBytes = new Uint8Array([82, 73, 70, 70]); // "RIFF" en ASCII, inicio de un WAV
+    const { fetch } = crearFetchMock([
+      {
+        url: "http://127.0.0.1:3900/v1/audio/speech",
+        status: 200,
+        ok: true,
+        body: audioBytes,
+        contentType: "audio/mpeg",
+        method: "POST",
+      },
+    ]);
+    const resultado = await hablar(undefined, params, undefined, fetch);
     expect(resultado).toEqual(audioBytes);
+  });
+
+  it("debe enviar el formato OpenAI-compatible (input, voice, response_format)", async () => {
+    const { fetch, llamadas } = crearFetchMock([
+      {
+        url: "http://127.0.0.1:3900/v1/audio/speech",
+        status: 200,
+        ok: true,
+        body: new Uint8Array([1, 2, 3]),
+        contentType: "audio/mpeg",
+        method: "POST",
+      },
+    ]);
+    await hablar(undefined, params, undefined, fetch);
+    const body = JSON.parse(llamadas[0].init?.body as string);
+    expect(body).toEqual({ input: "Hola mundo", voice: "alloy", response_format: "mp3" });
   });
 
   it("debe lanzar un error cuando el servicio responde con error HTTP", async () => {
@@ -234,22 +256,41 @@ describe("hablar", () => {
         method: "POST",
       },
     ]);
-    vi.stubGlobal("fetch", fetch);
-    await expect(hablar(undefined, params)).rejects.toThrow("Error 400: Bad Request");
+    await expect(hablar(undefined, params, undefined, fetch)).rejects.toThrow("Error 400: Bad Request");
   });
 
   it("debe lanzar un error de red cuando falla el fetch", async () => {
     const fetchMock = vi.fn(async () => {
       throw new TypeError("Failed to fetch");
     });
-    vi.stubGlobal("fetch", fetchMock);
-    await expect(hablar(undefined, params)).rejects.toThrow("Error de red: no se pudo conectar al servicio");
+    await expect(hablar(undefined, params, undefined, fetchMock)).rejects.toThrow("Error de red: no se pudo conectar al servicio");
+  });
+
+  it("debe lanzar error si base remota no tiene apiKey", async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    await expect(hablar("https://remoto.com", params, undefined, fetchMock)).rejects.toThrow("Se requiere API key para bases remotas");
+  });
+
+  it("debe enviar Authorization header cuando se proporciona apiKey", async () => {
+    const { fetch, llamadas } = crearFetchMock([
+      {
+        url: "https://remoto.com/v1/audio/speech",
+        status: 200,
+        ok: true,
+        body: new Uint8Array([1, 2, 3]),
+        contentType: "audio/mpeg",
+        method: "POST",
+      },
+    ]);
+    await hablar("https://remoto.com", params, "mi-api-key", fetch);
+    expect(llamadas[0].init?.headers).toEqual({ "Content-Type": "application/json", Authorization: "Bearer mi-api-key" });
   });
 });
 
 describe("transcribir", () => {
-    const audioBytes = new Uint8Array([82, 73, 70, 70]);
-    const params: TranscribirParams = { audio: audioBytes.buffer, idioma: "es" };
+  const params: TranscribirParams = { audio: new Uint8Array([82, 73, 70, 70]), idioma: "es" };
 
   it("debe retornar el texto transcrito cuando el servicio responde correctamente", async () => {
     const { fetch } = crearFetchMock([
@@ -261,9 +302,23 @@ describe("transcribir", () => {
         method: "POST",
       },
     ]);
-    vi.stubGlobal("fetch", fetch);
-    const resultado = await transcribir(undefined, params.audio, params.idioma);
+    const resultado = await transcribir(undefined, params, undefined, fetch);
     expect(resultado).toBe("Hola mundo");
+  });
+
+  it("debe enviar FormData con file y language", async () => {
+    const { fetch, llamadas } = crearFetchMock([
+      {
+        url: "http://127.0.0.1:3900/v1/audio/transcriptions",
+        status: 200,
+        ok: true,
+        json: { text: "Hola mundo" },
+        method: "POST",
+      },
+    ]);
+    await transcribir(undefined, params, undefined, fetch);
+    expect(llamadas[0].init?.method).toBe("POST");
+    expect(llamadas[0].init?.body).toBeInstanceOf(FormData);
   });
 
   it("debe lanzar un error cuando el servicio responde con error HTTP", async () => {
@@ -277,15 +332,49 @@ describe("transcribir", () => {
         method: "POST",
       },
     ]);
-    vi.stubGlobal("fetch", fetch);
-    await expect(transcribir(undefined, params.audio, params.idioma)).rejects.toThrow("Error 422: Unprocessable Entity");
+    await expect(transcribir(undefined, params, undefined, fetch)).rejects.toThrow("Error 422: Unprocessable Entity");
   });
 
   it("debe lanzar un error de red cuando falla el fetch", async () => {
     const fetchMock = vi.fn(async () => {
       throw new TypeError("Failed to fetch");
     });
-    vi.stubGlobal("fetch", fetchMock);
-    await expect(transcribir(undefined, params.audio, params.idioma)).rejects.toThrow("Error de red: no se pudo conectar al servicio");
+    await expect(transcribir(undefined, params, undefined, fetchMock)).rejects.toThrow("Error de red: no se pudo conectar al servicio");
+  });
+
+  it("debe lanzar error si base remota no tiene apiKey", async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    await expect(transcribir("https://remoto.com", params, undefined, fetchMock)).rejects.toThrow("Se requiere API key para bases remotas");
+  });
+
+  it("debe enviar Authorization header cuando se proporciona apiKey", async () => {
+    const { fetch, llamadas } = crearFetchMock([
+      {
+        url: "https://remoto.com/v1/audio/transcriptions",
+        status: 200,
+        ok: true,
+        json: { text: "Hola mundo" },
+        method: "POST",
+      },
+    ]);
+    await transcribir("https://remoto.com", params, "mi-api-key", fetch);
+    expect(llamadas[0].init?.headers).toEqual({ Authorization: "Bearer mi-api-key" });
+  });
+
+  it("debe aceptar Blob como audio", async () => {
+    const { fetch } = crearFetchMock([
+      {
+        url: "http://127.0.0.1:3900/v1/audio/transcriptions",
+        status: 200,
+        ok: true,
+        json: { text: "Hola mundo" },
+        method: "POST",
+      },
+    ]);
+    const blobParams: TranscribirParams = { audio: new Blob([new Uint8Array([1, 2, 3])]), idioma: "es" };
+    const resultado = await transcribir(undefined, blobParams, undefined, fetch);
+    expect(resultado).toBe("Hola mundo");
   });
 });
