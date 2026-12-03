@@ -10,6 +10,13 @@ import {
 } from "@/lib/mando/canales-especializados";
 import { sanearLineaRegistro } from "@/lib/mando/presidente-servidor";
 import { raizDelProyecto } from "@/lib/mando/raiz";
+import {
+    type AdjuntoRicoCanal,
+    type ContextoEntregaCanal,
+    type EstadoNodoSincronia,
+    type PermisosCapaCanal,
+    type RespuestaArchivoCanal,
+} from "@/lib/mando/mensajes-ricos-canal";
 
 const ejecutarArchivo = promisify(execFile);
 
