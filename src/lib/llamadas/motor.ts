@@ -952,7 +952,31 @@ export class MotorLlamada {
     private abrirCanal(tema: string | null): CanalMotor | null {
         const conn = abrirCanalLlamada(this.sesionId, { clave: this.miId, tema });
         if (!conn) return null;
-        return this.registrarCanal(conn, conn.tema ?? tema ?? `llamada:${this.sesionId}`, false);
+        return this.adjuntarCanal(conn, conn.tema ?? tema ?? `llamada:${this.sesionId}`, false);
+    }
+
+    /** Engancha un canal (privado o directo) al motor: presencia, señales, suscripción y estado. */
+    private adjuntarCanal(conn: ConexionCanal, tema: string, directo = false): CanalMotor {
+        const c: CanalMotor = { conn, tema, presencia: [], bajas: [], directo };
+        this.canales.push(c);
+        c.bajas.push(
+            conn.onPresencia((p) => {
+                c.presencia = p;
+                this.alCambiarPresencia(this.presenciaUnida());
+            }),
+        );
+        c.bajas.push(conn.onSenal((s) => this.alRecibirSenal(s, c)));
+        c.bajas.push(conn.onSuscrito((ok) => this.alCambiarSuscripcion(c, ok)));
+        if (typeof conn.onEstado === "function") {
+            c.bajas.push(
+                conn.onEstado((e) => {
+                    if (e === "denegado") this.alDenegarCanal(c);
+                }),
+            );
+        }
+        conn.publicar(this.meta());
+        if (typeof conn.estado === "function" && conn.estado() === "denegado") queueMicrotask(() => this.alDenegarCanal(c));
+        return c;
     }
 
     /**
@@ -979,7 +1003,7 @@ export class MotorLlamada {
         const abiertos: CanalMotor[] = [];
         for (const conn of conexiones.slice(0, MAX_DIRECTOS)) {
             try {
-                abiertos.push(this.registrarCanal(conn, conn.tema || `directo:${this.sesionId}`, true));
+                abiertos.push(this.adjuntarCanal(conn, conn.tema || `directo:${this.sesionId}`, true));
             } catch {
                 // Falló a medias al engancharlo: se quita del motor y se suelta el enlace.
                 const medio = this.canales.find((x) => x.conn === conn);
@@ -994,30 +1018,6 @@ export class MotorLlamada {
             }
         }
         return abiertos;
-    }
-
-    /** Engancha un canal (privado o directo) al motor: presencia, señales, suscripción y estado. */
-    private registrarCanal(conn: ConexionCanal, tema: string, directo: boolean): CanalMotor {
-        const c: CanalMotor = { conn, tema, presencia: [], bajas: [], directo };
-        this.canales.push(c);
-        c.bajas.push(
-            conn.onPresencia((p) => {
-                c.presencia = p;
-                this.alCambiarPresencia(this.presenciaUnida());
-            }),
-        );
-        c.bajas.push(conn.onSenal((s) => this.alRecibirSenal(s, c)));
-        c.bajas.push(conn.onSuscrito((ok) => this.alCambiarSuscripcion(c, ok)));
-        if (typeof conn.onEstado === "function") {
-            c.bajas.push(
-                conn.onEstado((e) => {
-                    if (e === "denegado") this.alDenegarCanal(c);
-                }),
-            );
-        }
-        conn.publicar(this.meta());
-        if (typeof conn.estado === "function" && conn.estado() === "denegado") queueMicrotask(() => this.alDenegarCanal(c));
-        return c;
     }
 
     /** ¿Todos los canales abiertos son enlaces directos? (sin ninguno no hay «solo directos»). */
