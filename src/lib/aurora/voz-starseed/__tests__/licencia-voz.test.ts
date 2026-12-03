@@ -6,8 +6,7 @@
 // por omisión y el piso libre nunca se pierde.
 
 import { describe, it, expect } from "vitest";
-import { motoresPermitidos } from "../licencia-voz";
-import type { MotorInfo } from "../licencia-voz";
+import { motoresPermitidos, type MotorInfo } from "../licencia-voz";
 
 /** Cuatro motores reales del catálogo, con sus clases de licencia. */
 const MOTORES: MotorInfo[] = [
