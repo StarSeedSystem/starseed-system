@@ -1,0 +1,153 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "id": "IMG-agentes-artista-3d-notas-de-direccion-si-d2",
+   "titulo": "Notas de dirección · Síntesis de versiones, mejoras aplicadas y decisiones para Maggasukha (parte 2 de 2)",
+   "archivos": [
+    "escenas_arco.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Notas de dirección · Síntesis de versiones, mejoras aplicadas y decisiones para Maggasukha. # Notas de dirección · Etapa 04 Bocetos Blender\n\n## 1. Qué se tomó de cada versión y del marco aprobado\n\n- **De la versión sobria (elegida por la crítica):** se conservó intacta su columna vertebral técnica —tabla de previz por escena a `960×540` con blocking, cámara/lente, HDRI/PBR de [Poly Haven](https://polyhaven.com/) y gestión de color **AgX**—, la brillante transición narrativa de material de la **Esc. 06** (madera Semilla → cristal líquido transmisivo `0.92` con canto `#007FFF`), la prohibición de logos/desastre en **Esc. 01**, el rótulo *OS MetaGenesis — en desarrollo* y la corrección  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 2 DE 2 (la dirección dividió IMG-agentes-artista-3d-notas-de-direccion-si: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: escenas_arco.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "IMG-agentes-artista-3d-notas-de-direccion-si",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "revisor_quitadas": [
+    "IMG-agentes-artista-3d-notas-de-direccion-si-d1b"
+   ]
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "id": "IMG-agentes-guionista-version-experimental-a-d2",
+   "titulo": "Versión experimental · Auditoría de comportamientos y referentes de identidad generativa (#14 · Etapa 01) (parte 2 de 2)",
+   "archivos": [
+    "github.com/google-labs-code/design.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión experimental · Auditoría de comportamientos y referentes de identidad generativa (#14 · Etapa 01). # Auditoría y referencias de identidad audiovisual · Enfoque experimental\n**Proyecto #14 · Identidad gráfica audiovisual · Etapa 01** | **Estado:** en desarrollo (semilla inmutable: intro «Génesis del símbolo», 29,6 s, aprobada el 25-10) | **Piloto:** #3 «Una solución para la paz :)»\n\n---\n\n## 1. Tesis de auditoría: codificar comportamiento, no decoración\nLa investigación de partida recoge una premisa decisiva (Design Week, 29 sep 2026): *las identidades en movimiento más fuertes codifican comportamiento, no estética*. Para una **Ontocracia Ciberdélica Transhumanista Comunista**, esto significa Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 2 DE 2 (la dirección dividió IMG-agentes-guionista-version-experimental-a: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: github.com/google-labs-code/design.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "IMG-agentes-guionista-version-experimental-a",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "revisor_quitadas": [
+    "IMG-agentes-guionista-version-experimental-a-d1"
+   ]
+  },
+  {
+   "id": "RTCOL1012Bdsbbbbbb",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido · lo que faltó: src/components/metagenesis/__tests__/colmena-botones.test.tsx",
+   "archivos": [
+    "src/components/metagenesis/__tests__/colmena-botones.test.tsx"
+   ],
+   "prompt": "SEGUIMIENTO de RTCOL1012Bd, que ya está integrada (sha 447110773b52). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido\n\n--- encargo original, como contexto ---\nORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea COL1012B («MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido») se hizo en main por otro camino; su rama nube/a1-20261012-151906-COL1012I queda archivada en `refs/archivo/nube/a1-20261012-151906-COL1012I` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.96)\n\nTU TAREA (RTCOL1012Bc · solo estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx, src/lib/metagenesis/__tests__/remoto-nodos.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n     it(\"muestra el botón de desconectar cuando hay trabajo en curso\", async () => {\n         // Modify the first node to have work in progress\n         const nodoConTrabajo = {\n             ...estado.lectura.estado.nodos[0],\n             enCurso: [\n                 {\n                     id: \"task-1\",\n                     fase: \"escribiendo\",\n                     punto: {\n                         rama: \"main\",\n                         sha: \"abc123\",\n                         t: Date.now() - 5 * 60_000, // 5 minutes ago\n                     },\n                 },\n             ],\n         };\n         estado.lectura = {\n\n## CONTINÚA DESDE LA NUBE (rama `nube/38545206211`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/38545206211:refs/remotes/origin/nube/38545206211\"` y `git cherry-pick --no-commit 0f9d472d4fce`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/metagenesis/__tests__/colmena-botones.test.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "depende_de": [],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/38545206211"
+  },
+  {
+   "ola": "1028L · Recuerdo semántico (LEANN)",
+   "revisor_quitadas": [
+    "MTN1027L2"
+   ],
+   "id": "LNN1028I2-d2",
+   "titulo": "Biblioteca · registrar la tanda 1028 (parte 2 de 3)",
+   "archivos": [
+    "src/lib/library/defaults-seed.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (metagenesis.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-28): LEANN (StarTrail-org/LEANN, MIT) «para todo lo de Astraura multicapas con los demás sistemas; todos deben ser fusionados». Contratos: `architecture/leann-recuerdo-semantico.md` (léelo entero) y el mapa `architecture/astraura-multicapas-fusion.md` (ningún sistema aparte: entra por una puerta que ya existe). API de LEANN en `integraciones-de-codigo/leann/README-starseed.md`. LEANN corre SOLO en el A1 (127.0.0.1:4495, token en `~/.starseed/leann.token`); en la Mac no se instala. Sin servidor, todo sigue con Memvid y nada falla.\n\nComo MTN1027L2 con la 1027b: `FICHAS_REPOS_1028` en el catálogo, sus ids en la siembra (sube `SEED_VERSION` en 1) y en `fichasIaConUpstreamGitHub([...])`.\n\n## PARTE 2 DE 3 (la dirección dividió LNN1028I2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/library/defaults-seed.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "LNN1028I2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "LNN1028I2-d1b"
+   ]
+  },
+  {
+   "ola": "1105V · Centro de Versiones",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/42082285857",
+   "id": "VER1105Db-d2",
+   "titulo": "Centro de Versiones · el medidor «versiones» (clave, orden y filas del medidor) (parte 2 de 3)",
+   "archivos": [
+    "src/app/api/mando/medidores/route.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (metagenesis.md, trampa 11); funciones de decisión PURAS con su prueba; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest/pytest) de lo que tocas. Reutiliza lo que ya existe (búscalo antes con grep) en vez de duplicarlo. Estilo Trinity (clases `mc-*` y componentes de `src/components/ui/`), textos de la interfaz en español, accesible (roles, aria-label, foco).\n\nContrato: `architecture/centro-versiones-1105.md` (léelo entero antes de escribir: es la fuente de verdad). El director que lanza las versiones ya existe: `scripts/puente/director_lanzamientos.py` y su lógica pura `scripts/puente/lanzamientos_logica.py` (MEDIOS, archivos_esperados, FASES). Su estado está en `~/.starseed/produccion/lanzamientos-estado.json`: {fase, detalle, version, pasos[{fase,t,detalle}], jobs[{medio,job,estado,url,inicio,fin}], medios{<medio>:{estado,faltan,pequenos}}, run_url, release_url, historial[], pausado, tono}.\n\n§4 «Pastilla». Añade `\"versiones\"` a `ClaveMedidor` y a `ORDEN_POR_DEFECTO` (detrás de `sin-publicar`) en `medidores.ts`, y en la ruta de medidores el caso `clave=versiones` que lee el estado del director (mismo archivo que la API de lanzamientos) y devuelve el detalle del medidor con el patrón de los demás (resumen = fase y detalle; una fila por medio con `filasDeMedios`). Cambios mínimos en esos dos archivos grandes: no reformatees nada. Prueba del caso nuevo.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/42082285857`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 42093370092) falla «tsc»: 19:24:38.2858179Z env:\n2026-11-05T19:24:38.2858389Z   OPENUI_TELEMETRY_DISABLED: 1\n2026-11-05T19:24:38.2858632Z   DO_NOT_TRACK: 1\n2026-11-05T19:24:38.2858883Z   NODE_OPTIONS: --max-old-space-size=8192\n2026-11-05T19:24:38.2859174Z ##[endgroup]\n2026-11-05T19:27:20.7798888Z ##[error]vitest.setup-dom.ts(16,14): error TS7017: Element implicitly has an 'any' type because type 'typeof globalThis' has no index signature.\n2026-11-05T19:27:20.7807435Z ##[error]vitest.setup-dom.ts(17,16): error TS2306: File '/home/runner/work/starseed-system/starseed-system/node_modules/@testing-library/jest-dom/types/index.d.ts' is not a module.\n2026-11-05T19:27:21.2952577Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/42082285857:refs/remotes/origin/nube/42082285857\"` y `git cherry-pick --no-commit 7e70d7763710`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/api/mando/medidores/route.ts, src/lib/mando/__tests__/medidor-versiones.test.ts, src/lib/mando/medidores.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## PARTE 2 DE 3 (la dirección dividió VER1105Db: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/app/api/mando/medidores/route.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "VER1105Db",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "VER1105Db-d1"
+   ]
+  },
+  {
+   "id": "CAP-skill-coop-sync-testing-uso",
+   "ola": "CAP1119",
+   "titulo": "Integrar skill coop-sync-testing en flujo de trabajo",
+   "archivos": [
+    ".agent/skills/coop-sync-testing/README.md"
+   ],
+   "depende": [],
+   "prompt": "Documentar y crear ejemplo de uso de la skill coop-sync-testing para que el enjambre la use."
+  },
+  {
+   "id": "RTS1010-EV-ORACLE-1a",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · Relé de estaciones (lógica pura de salas) con pruebas",
+   "archivos": [
+    "src/lib/estaciones/__tests__/rele-salas.test.ts"
+   ],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea S1010-EV-ORACLE-1a («Relé de estaciones (lógica pura de salas) con pruebas») se hizo en main por otro camino; su rama nube/a1-20261011-003110-S1010-EV-ORACLE-1a queda archivada en `refs/archivo/nube/a1-20261011-003110-S1010-EV-ORACLE-1a` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.95)\n\nTU TAREA (RTS1010-EV-ORACLE-1a · solo estos archivos: src/lib/estaciones/__tests__/rele-salas.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/lib/estaciones/__tests__/rele-salas.test.ts\n  it('entrar: tema válido', () => {\n    const salas = crearSalas({ maxSalas, maxPorSala, maxBytes });\n    const conexion = {};\n    const result = salas.entrar('estacion-vivo:ABCDEF1234567890', conexion);\n    expect(result.ok).toBe(true);\n    expect(salas.presencia('estacion-vivo:ABCDEF1234567890')).toBe(1);\n    expect(salas.temaDe(conexion)).toBe('estacion-vivo:ABCDEF1234567890');\n  });\n\n# src/lib/estaciones/__tests__/rele-salas.test.ts\n  it('entrar: tema inválido por regex', () => {\n    const salas = crearSalas({ maxSalas, maxPorSala, maxBytes });\n    const conexion = {};\n    // Tema demasiado corto\n    let result = salas.entrar('estacion-vivo:ABC', conexion);\n    expect(result.ok).toBe(false);\n    expect(result.motivo).toBe('tema inválido');\n    // Tema con caracteres no permitidos\n    result = salas.entrar('estacion-vivo:ABC@', conexion);\n    expect(result.ok).toBe(false);\n    expect(result.motivo).toBe('tema inválido');\n    // Tema sin prefijo\n    result = salas.entrar('estacion:ABCDEF1234567890', conexion);\n    expect(result.ok).toBe(false);\n    expect(result.motivo).toBe('tema inválido');\n  });\n\n# src/lib/estaciones/__tests__/rele-salas.test.ts\n  it('entrar: cambia de sala', () => {\n    const salas = crearSalas({ maxSalas, maxPorSala, maxBytes });\n    const conexion = {};\n    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', conexion);\n    expect(salas.temaDe(conexion)).toBe('estacion-vivo:AAAAAAAAAAAAAAAA');\n    salas.entrar('estacion-p:BBBBBBBBBBBBBBBB', conexion);\n    expect(salas.temaDe(conexion)).toBe('estacion-p:BBBBBBBBBBBBBBBB');\n    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(0);\n    expect(salas.presencia('estacion-p:BBBBBBBBBBBBBBBB')).toBe(1);\n  });\n\n# src/lib/estaciones/__tests__/rele-salas.test.ts\n  it('entrar: límite de salas', () => {\n    const salas = crearSalas({ maxSalas, maxPorSala, maxBytes });\n    // Llenar hasta el límite\n    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', {});\n    salas.entrar('estacion-p:BBBBBBBBBBBBBBBB', {});\n    const conexion3 = {};\n    const result = salas.entrar('estacion-vivo:CCCCCCCCCCCCCCCC', conexion3);\n    expect(result.ok).toBe(false);\n    expect(result.motivo).toBe('límite de salas');\n    // La tercera conexión no debe estar en ninguna sala\n    expect(salas.temaDe(conexion3)).toBeUndefined();\n  });\n\n# src/lib/estaciones/__tests__/rele-salas.test.ts\n  it('entrar: límite de conexiones por sala', () => {\n    const salas = crearSalas({ maxSalas, maxPorSala, maxBytes });\n    // Llenar la sala\n    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', {});\n    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', {});\n    const conexion3 = {};\n    const result = salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', conexion3);\n    expect(result.ok).toBe(false);\n    expect(result.motivo).toBe('límite de conexiones por sala');\n    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(2);\n    expect(salas.temaDe(conexion3)).toBeUndefined();\n  });\n\n# src/lib/estaciones/__tests__/rele-salas.test.ts\n  it('salir: elimina conexión y sala si queda vacía', () => {\n    const salas = crearSalas({ maxSalas, maxPorSala, maxBytes });\n    const conexion = {};\n    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', conexion);\n    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(1);\n    salas.salir(conexion);\n    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(0);\n    // Salir de una conexión que no está en ninguna sala no debe hacer nada\n    expect(() => salas.salir(conexion)).not.toThrow();\n  });\n\n# src/lib/estaciones/__tests__/rele-salas.test.ts\n  it('difundir: no reenvía al emisor', () => {\n    const salas = crearSalas({ maxSalas, maxPorSala, maxBytes });\n    const emisor = {};\n    const receptor = {};\n    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', emisor);\n    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', receptor);\n    const destinatarios = salas.difundir(emisor, '{\"t\":\"est\",\"d\":\"hola\"}');\n    expect(destinatarios).toEqual([receptor]);\n    expect(destinatarios).not.toContain(emisor);\n  });\n\n# src/lib/estaciones/__tests__/rele-salas.test.ts\n  it('difundir: descarta texto no string', () => {\n    const salas = crearSalas({ maxSalas, maxPorSala, maxBytes });\n    const conexion = {};\n    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', conexion);\n    const destinatarios = salas.difundir(conexion, 123);\n    expect(destinatarios).toEqual([]);\n  });\n\n# src/lib/estaciones/__tests__/rele-salas.test.ts\n  it('difundir: descarta texto que supera maxBytes', () => {\n    const salas = crearSalas({ maxSalas, maxPorSala, maxBytes });\n    const conexion = {};\n    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', conexion);\n    // Un string que al codificar en UTF-8 exceda 100 bytes\n    const largoTexto = '{\"t\":\"est\",\"d\":\"' + 'a'.repeat(200) + '\"}'; // Esto probablemente exceda 100 bytes\n    const destinatarios = salas.difundir(conexion, largoTexto);\n    expect(destinatarios).toEqual([]);\n  });\n\n# src/lib/estaciones/__tests__/rele-salas.test.ts\n  it('difundir: descarta texto que no empieza por {\\\"t\\\":\\\"est', () => {\n    const salas = crearSalas({ maxSalas, maxPorSala, maxBytes });\n    const conexion = {};\n    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', conexion);\n    const destinatarios = salas.difundir(conexion, '{\"t\":\"otro\"}');\n    expect(destinatarios).toEqual([]);\n    const destinatarios2 = salas.difundir(conexion, 'no es json');\n    expect(destinatarios2).toEqual([]);\n  });\n\n# src/lib/estaciones/__tests__/rele-salas.test.ts\n  it('difundir: retorna lista de conexiones destino cuando el texto es válido', () => {\n    const salas = crearSalas({ maxSalas, maxPorSala: 3, maxBytes });\n    const emisor = {};\n    const receptor1 = {};\n    const receptor2 = {};\n    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', emisor);\n    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', receptor1);\n    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', receptor2);\n    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(3);\n    const destinatarios = salas.difundir(emisor, '{\"t\":\"est\",\"d\":\"hola\"}');\n    expect(destinatarios).toEqual(expect.arrayContaining([receptor1, receptor2]));\n    expect(destinatarios.length).toBe(2);\n    expect(destinatarios).not.toContain(emisor);\n  });\n\n# src/lib/estaciones/__tests__/rele-salas.test.ts\n  it('presencia: retorna número de conexiones en la sala (alternativo)', () => {\n    const salas = crearSalas({ maxSalas, maxPorSala, maxBytes });\n    const c1 = {};\n    const c2 = {};\n    const c3 = {};\n    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(0);\n    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', c1);\n    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(1);\n    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', c2);\n    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(2);\n    salas.salir(c1);\n    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(1);\n    salas.salir(c2);\n    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(0);\n  });\n\n# src/lib/estaciones/__tests__/rele-salas.test.ts\n  it('temaDe: retorna el tema de la conexión o undefined', () => {\n    const salas = crearSalas({ maxSalas, maxPorSala, maxBytes });\n    const conexion = {};\n    expect(salas.temaDe(conexion)).toBeUndefined();\n    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', conexion);\n    expect(salas.temaDe(conexion)).toBe('estacion-vivo:AAAAAAAAAAAAAAAA');\n    salas.salir(conexion);\n    expect(salas.temaDe(conexion)).toBeUndefined();\n  });\n```",
+   "origen": {
+    "revision": "revisar_ramas_nube",
+    "tarea": "S1010-EV-ORACLE-1a",
+    "rama": "nube/a1-20261011-003110-S1010-EV-ORACLE-1a"
+   }
+  },
+  {
+   "id": "RTIMG1011G",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · Explorador diario: modelos nuevos y versiones nuevas de los instalados",
+   "archivos": [
+    "scripts/imagenes/test_explorador_modelos.py"
+   ],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea IMG1011G («Explorador diario: modelos nuevos y versiones nuevas de los instalados») se hizo en main por otro camino; su rama nube/38344076045 queda archivada en `refs/archivo/nube/38344076045` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.95)\n\nTU TAREA (RTIMG1011G · solo estos archivos: scripts/imagenes/test_explorador_modelos.py):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas Python con unittest, con el patrón de carga que ya use el archivo.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# scripts/imagenes/test_explorador_modelos.py\n    def test_comprobar_actualizaciones(self) -> None:\n        \"\"\"Test checking for updates in existing models.\"\"\"\n        # First, we need to mock the leer_modelos_imagenes function to return a known model\n        # We'll patch the file reading or the function itself.\n        # Since leer_modelos_imagenes reads a file, we can mock the Path.read_text method.\n        # Alternatively, we can patch the function to return a known list.\n        with patch('explorador_modelos.leer_modelos_imagenes') as mock_leer:\n            mock_leer.return_value = [\n                {\"id\": \"test-model\", \"hf\": \"test/hf-model\"}\n            ]\n            # Now mock the HTTP call for the model info\n            with patch('explorador_modelos.http_get_json') as mock_get:\n                # Return model info with a lastModified date newer than the verification date\n                mock_get.return_value = {\n                    \"lastModified\": \"2026-10-12T00:00:00Z\",\n                    \"license\": \"apache-2.0\",\n                    \"gated\": False,\n                }\n                result = comprobar_actualizaciones(mock_leer.return_value)\n                self.assertEqual(len(result), 1)\n                self.assertEqual(result[0][\"id\"], \"test-model\")\n                self.assertEqual(result[0][\"hf\"], \"test/hf-model\")\n                self.assertEqual(result[0][\"last_modified\"], \"2026-10-12T00:00:00Z\")\n                self.assertEqual(result[0][\"license\"], \"apache-2.0\")\n                self.assertEqual(result[0][\"gated\"], False)\n\n# scripts/imagenes/test_explorador_modelos.py\n    def test_obtener_versiones_motores(self) -> None:\n        \"\"\"Test obtaining versions of engines.\"\"\"\n        # Mock the GitHub API calls\n        def mock_get_json_side_effect(url):\n            if \"stable-diffusion.cpp\" in url and \"releases/latest\" in url:\n                return {\"tag_name\": \"v1.0.0\"}\n            elif \"stable-diffusion.cpp\" in url and \"tags\" in url:\n                return [{\"name\": \"v0.9.0\"}, {\"name\": \"v1.0.0\"}]\n            elif \"comfyanonymous/ComfyUI\" in url and \"releases/latest\" in url:\n                return {\"tag_name\": \"v0.39.0\"}\n            elif \"comfyanonymous/ComfyUI\" in url and \"tags\" in url:\n                return [{\"name\": \"v0.38.0\"}, {\"name\": \"v0.39.0\"}]\n            return None\n\n        with patch('explorador_modelos.http_get_json') as mock_get:\n            mock_get.side_effect = mock_get_json_side_effect\n            result = obtener_versiones_motores()\n            self.assertEqual(result[\"stable-diffusion.cpp\"], \"v1.0.0\")\n            self.assertEqual(result[\"comfyui\"], \"v0.39.0\")\n\n# scripts/imagenes/test_explorador_modelos.py\n    def test_filtrar_modelos_dignos(self) -> None:\n        \"\"\"Test filtering worthy models.\"\"\"\n        # We need to mock the HTTP call for each model to return license and gated info\n        def mock_get_json_side_effect(url):\n            if \"worthy-model\" in url:\n                return {\n                    \"license\": \"apache-2.0\",\n                    \"gated\": False,\n                }\n            elif \"unworthy-license\" in url:\n                return {\n                    \"license\": \"non-commercial\",\n                    \"gated\": False,\n                }\n            elif \"unworthy-gated\" in url:\n                return {\n                    \"license\": \"apache-2.0\",\n                    \"gated\": True,\n                }\n            return None\n\n        with patch('explorador_modelos.http_get_json') as mock_get:\n            mock_get.side_effect = mock_get_json_side_effect\n            modelos = [\n                {\"id\": \"worthy-model\", \"pipeline_tag\": [\"text-to-image\"]},\n                {\"id\": \"unworthy-license\", \"pipeline_tag\": [\"text-to-image\"]},\n                {\"id\": \"unworthy-gated\", \"pipeline_tag\": [\"text-to-image\"]},\n                {\"id\": \"not-text-to-image\", \"pipeline_tag\": [\"other\"]},\n            ]\n            result = filtrar_modelos_dignos(modelos)\n            # Only the worthy-model should pass\n            self.assertEqual(len(result), 1)\n            self.assertEqual(result[0][\"id\"], \"worthy-model\")\n```",
+   "origen": {
+    "revision": "revisar_ramas_nube",
+    "tarea": "IMG1011G",
+    "rama": "nube/38344076045"
+   }
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "RTCOL1012Bdsbbbbbb",
+   "LNN1028I2-d2",
+   "RTIMG1011G",
+   "RTS1010-EV-ORACLE-1a",
+   "CAP-skill-coop-sync-testing-uso",
+   "VER1105Db-d2",
+   "IMG-agentes-artista-3d-notas-de-direccion-si-d2",
+   "IMG-agentes-guionista-version-experimental-a-d2"
+  ]
+ }
+}
