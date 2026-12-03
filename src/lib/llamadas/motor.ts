@@ -319,7 +319,9 @@ export class MotorLlamada {
     /** Tarea pesada de la pantalla compartida (alimenta el modo «auto» de rendimiento). */
     private soltarOcupadoPantalla: (() => void) | null = null;
 
-    private canales: CanalMotor[] = [];
+    /** Canales activos (privados y/o directos). Solo lectura para pruebas. */
+    private _canales: CanalMotor[] = [];
+    get canales(): CanalMotor[] { return this._canales; }
     /** Canal por el que llegó la última señal de cada par (ruta que ya se sabe que funciona). */
     private readonly rutaPar = new Map<string, CanalMotor>();
     /** Último tema que el servidor dijo que toca (para detectar mudanzas). */
@@ -999,7 +1001,7 @@ export class MotorLlamada {
     /** Engancha un canal (privado o directo) al motor: presencia, señales, suscripción y estado. */
     private registrarCanal(conn: ConexionCanal, tema: string, directo: boolean): CanalMotor {
         const c: CanalMotor = { conn, tema, presencia: [], bajas: [], directo };
-        this.canales.push(c);
+        this._canales.push(c);
         c.bajas.push(
             conn.onPresencia((p) => {
                 c.presencia = p;
@@ -1032,9 +1034,9 @@ export class MotorLlamada {
     }
 
     private soltarCanal(c: CanalMotor) {
-        const i = this.canales.indexOf(c);
+        const i = this._canales.indexOf(c);
         if (i === -1) return;
-        this.canales.splice(i, 1);
+        this._canales.splice(i, 1);
         for (const [id, ruta] of this.rutaPar) if (ruta === c) this.rutaPar.delete(id);
         for (const b of c.bajas.splice(0)) {
             try {
@@ -2974,7 +2976,7 @@ export class MotorLlamada {
             this.alCambiarDispositivos = null;
         }
         this.oyentesApp.clear();
-        for (const c of this.canales.slice()) this.soltarCanal(c);
+        for (const c of this._canales.slice()) this.soltarCanal(c);
         this.rutaPar.clear();
         this.presentes = [];
         this.hablante = null;

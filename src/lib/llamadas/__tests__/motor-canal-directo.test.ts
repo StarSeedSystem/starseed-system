@@ -506,6 +506,58 @@ describe("MotorLlamada · canales directos", () => {
         await esperar(3);
         expect(porServidor.estado().aviso).toMatch(/retransmisión/);
     });
+
+    it("devuelve true cuando entrar() usa canales directos", async () => {
+        const canalDirecto = crearConexion("directo:s1");
+        const m = nuevo({ canalesDirectos: () => [canalDirecto], iceServers: [] });
+
+        const resultado = m.entrar();
+        await esperar();
+
+        expect(resultado).toBe(true);
+        expect(m.estado().fase).toBe("esperando");
+        expect(m.canales.length).toBe(1);
+        expect(m.canales[0].directo).toBe(true);
+    });
+
+    it("cuando un canal directo publica presencia, el motor crea su par", async () => {
+        const canalDirecto = crearConexion("directo:s1");
+        const m = nuevo({ canalesDirectos: () => [canalDirecto], iceServers: [], hayTurn: false });
+
+        m.entrar();
+        await esperar();
+
+        canalDirecto.llega.presencia([meta("a:t"), meta("person-2", { nombre: "Person 2" })]);
+        await esperar();
+
+        const participantes = m.estado().participantes;
+        expect(participantes.some((p) => p.id === "person-2")).toBe(true);
+        expect(m.pares.has("person-2")).toBe(true);
+        expect(pcs).toHaveLength(1);
+        expect(pcs[0].config).toEqual({ iceServers: [] });
+    });
+
+    it("revisarCanal nunca suelta el canal directo", async () => {
+        const canalDirecto = crearConexion("directo:s1");
+        const tema = "llamada:s1:t0";
+        const m = nuevo({
+            tema,
+            canalesDirectos: () => [canalDirecto],
+        });
+        m.entrar();
+        await esperar();
+
+        expect(privados()).toHaveLength(1);
+        expect(privados()[0].tema).toBe(tema);
+        expect(m.canales.some((c) => c.directo)).toBe(true);
+
+        const antes = m.canales.length;
+        await m.revisarCanal(false);
+
+        const despues = m.canales.length;
+        expect(despues).toBe(antes);
+        expect(m.canales.some((c) => c.directo)).toBe(true);
+    });
 });
 
 /* ───────────── De punta a punta: dos motores por el canal real de enlace local ───────────── */
