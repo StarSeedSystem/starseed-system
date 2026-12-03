@@ -49,6 +49,16 @@ describe("arbol-relevo", () => {
     }
   });
 
+  it("los primeros hijos del mejor nodo son los de más subida", () => {
+    const receptores = Array.from({ length: 10 }, (_, i) => receptor(`n${i}`, (10 - i) * 1000));
+    const arbol = armarArbol("origen", receptores, 1000);
+    const hijos = arbol.nodos.get("n0")?.hijos ?? [];
+    expect(hijos.length).toBeGreaterThanOrEqual(3);
+    const subidas = hijos.slice(0, 3).map((id) => arbol.nodos.get(id)?.subidaKbps ?? 0);
+    expect(subidas[0]).toBeGreaterThanOrEqual(subidas[1]);
+    expect(subidas[1]).toBeGreaterThanOrEqual(subidas[2]);
+  });
+
   it("respeta la capacidad de cada nodo (sin medida: 1)", () => {
     const arbol = armarArbol(
       "origen",
