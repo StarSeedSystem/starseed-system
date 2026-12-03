@@ -8087,3 +8087,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `GEN1201W` — otra cosa: intento 1
 - `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+
+## 2026-12-03 01:20 · relevo-oracle-a1-cd000b
+
+**Lo que se pidió.** Síntesis diaria 2026-11-11
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (SIN1114Ac-d1-d1, A4D842525, CAN1130A-d2-d2c, CAN1201Mb-d1, GEN1201W-d2, CAN1130A-d2-d2b). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `SIN1114Ac-d1-d1` — no escribió nada
+- `A4D842525` — no escribió nada
+- `CAN1130A-d2-d2c` — no escribió nada
+- `CAN1201Mb-d1` — no escribió nada
+- `GEN1201W-d2` — no escribió nada
+- `CAN1130A-d2-d2b` — no escribió nada
