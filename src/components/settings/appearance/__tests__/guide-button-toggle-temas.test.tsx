@@ -105,4 +105,19 @@ describe("GuideButtonToggle", () => {
       dejar();
     }
   });
+
+  it("«Reproducir guía del sistema» abre por la puerta común, con desde ajustes y sin temaInicial", () => {
+    const { peticiones, dejar } = escucharPeticiones();
+    try {
+      render(
+        <AppearanceProvider>
+          <GuideButtonToggle />
+        </AppearanceProvider>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: /Reproducir guía del sistema/ }));
+      expect(peticiones).toEqual([{ desde: "ajustes" }]);
+    } finally {
+      dejar();
+    }
+  });
 });
