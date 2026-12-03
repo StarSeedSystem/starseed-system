@@ -274,6 +274,26 @@ class VigiaConRaizTemp(unittest.TestCase):
         self.assertGreaterEqual(len(dorm), 2)
         self.assertTrue(all(pausa >= 9.0 for pausa in dorm[1:]), dorm)
 
+    def test_canal_sin_ref_o_sin_tipo_no_cambia_ni_pide(self):
+        """Un canal permitido sin `ref`/`url` y uno sin `tipo` no se rastrean."""
+        raiz = hacer_raiz([{
+            "id": "canales-incompletos", "nombre": "Canales incompletos", "tema": "prueba",
+            "actualizacion": [
+                {"tipo": "rss"},
+                {"ref": "https://x.com/feed"},
+            ],
+        }])
+        try:
+            red = RedFalsa({})
+            salida = V.vigilar_referencias(raiz, red, lambda segundos: None,
+                                           ahora=dt.datetime(2026, 10, 22, tzinfo=dt.timezone.utc))
+            self.assertEqual(salida, [])
+            self.assertEqual(red.peticiones, [])
+            self.assertEqual(leer_estado(raiz)["canales-incompletos"]["ultima_revision"],
+                             "2026-10-22T00:00:00Z")
+        finally:
+            __import__("shutil").rmtree(raiz, ignore_errors=True)
+
     def test_canales_no_permitidos_no_se_rastrean(self):
         raiz = hacer_raiz([{
             "id": "solo-prohibidos", "nombre": "Solo prohibidos", "tema": "prueba",
