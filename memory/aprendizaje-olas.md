@@ -8088,8 +8088,6 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `GEN1201W` — otra cosa: intento 1
 - `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
 
-## 2026-10-17 00:36 · mg-oracle-1016-1630
-
 **Lo que se pidió.** pruebas del puente en rojo
 
 **Resultado.** 1 de 4 integradas. 3 tareas se quedaron fuera.
