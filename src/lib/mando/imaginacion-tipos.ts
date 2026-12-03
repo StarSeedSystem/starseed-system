@@ -82,12 +82,12 @@ export const MAX_LOTE = 500;
 /** Como en Python (`autodesarrollo_logica.UMBRAL_MINIMO`): el umbral del automático nunca baja del suelo de §5.4. */
 export const UMBRAL_MINIMO = 0.6;
 export const MAX_REIMAGINACIONES = 10;
-  /** «crítica» se escribe con acento; «critica» sin él (o en mayúsculas) es la misma, nunca «media». */
-  export function normalizarImportancia(x: unknown): ImportanciaPropuesta {
-    const t = typeof x === "string" ? x.trim().toLowerCase().normalize("NFC") : "";
-    if (t === "critica" || t === "crítica") return "crítica";
-    return (IMPORTANCIAS_PROPUESTA as string[]).includes(t) ? (t as ImportanciaPropuesta) : "media";
-  }
+/** «crítica» se escribe con acento; «critica» sin él (o en mayúsculas) es la misma, nunca «media». */
+export function normalizarImportancia(x: unknown): ImportanciaPropuesta {
+  const t = typeof x === "string" ? x.trim().toLowerCase().normalize("NFC") : "";
+  if (t === "critica" || t === "crítica") return "crítica";
+  return (IMPORTANCIAS_PROPUESTA as string[]).includes(t) ? (t as ImportanciaPropuesta) : "media";
+}
 
 /** Filtro de entrada de Astraura (Ola 1102A) aplicado antes de crear una propuesta. Aplica tres filtros en orden. */
 export interface FiltrosAstraura {
@@ -290,7 +290,7 @@ export function normalizarReferencias(x: unknown): ReferenciaPropuesta[] {
 const rutaRelativa = (v: unknown): string => {
   const s = cadena(v, 200);
   return s && !/^([a-z]:|[\\/~])|(^|[\\/])\.\.([\\/]|$)/i.test(s) ? s : "";
-};
+}
 /** La reimaginación pedida, acotada (con el rastro opcional del director); undefined si no es un objeto. */
 export function normalizarReimaginacion(x: unknown): Reimaginacion | undefined {
   if (!esObj(x)) return undefined;
