@@ -80,6 +80,13 @@ describe("física Rapier", () => {
         expect(paso(mf, 10)).toBe(4); expect(mf.pasos).toBe(4);
         liberarMundo(mf);
     });
+    it("tras un dt enorme, el fotograma siguiente no arrastra el retraso (no espiral)", () => {
+        const mf = crearMundoFisico(rapierFalso(), mundo({ suelo: false }), "minima");
+        expect(paso(mf, 9)).toBe(4);
+        expect(paso(mf, 1 / 30)).toBe(1);
+        expect(mf.pasos).toBe(5);
+        liberarMundo(mf);
+    });
     it.skipIf(!cargado)("leerPoses no incluye fijos", () => {
         const objetos = [objeto("fijo", CERO, { tipo: "fijo", forma: "caja" }), objeto("movil", [0, 2, 0])];
         const poses = leerPoses(crearMundoFisico(RAPIER, mundo({ objetos }), "minima"));
