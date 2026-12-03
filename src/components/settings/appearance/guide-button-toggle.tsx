@@ -36,7 +36,7 @@ import {
 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { abrirGuia } from "@/lib/onboarding/guia-acceso";
+import { abrirGuia, EVENTO_ABRIR_GUIA } from "@/lib/onboarding/guia-acceso";
 import type { TemaGuia } from "@/lib/onboarding/guia-temas-sistema";
 import { TODOS_LOS_TEMAS } from "@/lib/onboarding/guia-temas-red";
 import { CAPITULOS_GUIA, PASOS_GUIA, primerPasoDelCapitulo } from "@/lib/onboarding/guia-completa";
@@ -147,8 +147,12 @@ export function GuideButtonToggle() {
         size="sm"
         variant="outline"
         className="min-h-[44px] gap-1.5 text-xs cursor-pointer"
-        onClick={() => abrirGuia({ desde: "ajustes" })}
-      >
+        onClick={() => {
+          const w = window as unknown as { openStarseedGuide?: () => void };
+          if (typeof w.openStarseedGuide === "function") w.openStarseedGuide();
+          else window.dispatchEvent(new Event(EVENTO_ABRIR_GUIA));
+        }}
+        >
         <Play className="h-3.5 w-3.5" aria-hidden />
         Reproducir guía del sistema
       </Button>
