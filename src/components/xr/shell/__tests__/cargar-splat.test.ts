@@ -58,6 +58,11 @@ describe("urlSplatSegura", () => {
         expect(urlSplatSegura("/mundos/bosque.spz")).toBe(false);
         expect(urlSplatSegura("")).toBe(false);
     });
+
+    it("rechaza cadena vacía y texto que no es URL", () => {
+        expect(urlSplatSegura("")).toBe(false);
+        expect(urlSplatSegura("no es una url")).toBe(false);
+    });
 });
 
 describe("urlSplatDeObjeto", () => {
@@ -129,6 +134,16 @@ describe("cargarSplat", () => {
         const r = await cargarSplat(URL, {
             SplatMesh: MallaFalsa,
             pedirBytes: async () => new ArrayBuffer(65 * 1024 * 1024),
+        });
+        expect(r.ok).toBe(false);
+        if (!r.ok) expect(r.motivo).toContain("60 MB");
+    });
+
+    it("HEAD con Content-Length enorme también se rechaza", async () => {
+        const r = await cargarSplat(URL, {
+            SplatMesh: MallaFalsa,
+            maxBytes: MAX_BYTES_SPLAT,
+            pedirBytes: async () => new ArrayBuffer(MAX_BYTES_SPLAT + 1),
         });
         expect(r.ok).toBe(false);
         if (!r.ok) expect(r.motivo).toContain("60 MB");
