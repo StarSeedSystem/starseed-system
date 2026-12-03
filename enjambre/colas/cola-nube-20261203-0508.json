@@ -1,0 +1,111 @@
+{
+ "ola": "nube-20261203",
+ "tareas": [
+  {
+   "id": "IMG-agentes-estratega-difusion-parte-4-de-4",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 4 de 4 · Calendario editorial de 4 semanas, compuerta de aprobación y métricas ontocráticas",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 de 4 · Calendario editorial de 4 semanas, compuerta de aprobación y métricas ontocráticas. # Paquete de difusión multiformato · Versión recomendada (Parte 4 de 4)\n\nEste calendario organiza cuatro semanas de difusión serena, coherente con la **soberanía atencional**: ritmo sostenible, cero saturación y escucha activa en cada ciclo. **Condición previa obligatoria:** ninguna publicación se agenda en `Postiz` hasta recibir la aprobación explícita de Maggasukha (fecha de arranque `T0` definida por él).\n\n---\n\n## 8. Calendario de 4 semanas\n\n### Semana 1 · Semilla y presentación (Abrir el taller)\n*Objetivo:* presentar con transparencia qué son los personajes icono de StarSeed OS (**en desar Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-estratega-difusion-version-exper",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión experimental · Ecosistema transmedia perimetral en capas Trinity para los personajes icono de StarSeed (#09)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión experimental · Ecosistema transmedia perimetral en capas Trinity para los personajes icono de StarSeed (#09). # Paquete de difusión multiformato · Versión experimental (ecosistema en capas)\n\n**Estado:** laboratorio de difusión **en desarrollo** (02-12-2026). Modelos 3D, portales de StarSeed OS y el tercer personaje (claridad) son **visualizaciones en desarrollo** pendientes de `#9 elijo` de Maggasukha. **Regla inquebrantable:** nada se publica ni se agenda en `Postiz` sin la palabra de Maggasukha; tampoco se ejecutan los 3 clips propuestos en Higgsfield (`seedance-2.0`, 15 créditos estimados, cuenta `@maggasukha`, `HGF20261123006`, Plan 03, 01-12-2026) sin su visto bueno explícito.\n\n## 1. Arquitectura Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "id": "IMG-agentes-documentalista-version-sobria-ar-d1",
+   "titulo": "Versión sobria · Archivo canónico en espejo Drive–Maggabox basado en estándares broadcast y procomún documental (parte 1 de 3)",
+   "archivos": [
+    "LICENCIAS_SPDX.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión sobria · Archivo canónico en espejo Drive–Maggabox basado en estándares broadcast y procomún documental. # Paquete de producción por área · Versión sobria\n**Proyecto #14 · Identidad gráfica audiovisual · Etapa 05** | **Rol:** Documentalista de referencias | **Estado:** *en desarrollo* (único activo cerrado: intro canónica «Génesis del símbolo», 29,6 s, aprobada el 25-10; el máster no se toca) | **Piloto:** #3 «Una solución para la paz :)»\n\n## 1. Marco documental y referencias verificadas\nEsta arquitectura traduce la revolución de diseño sin conflicto ([Buckminster Fuller Institute](https://www.bfi.org)) y el periodismo de soluciones ([Solutions Journalism Network](https://www.solutionsjournalism. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 3 (la dirección dividió IMG-agentes-documentalista-version-sobria-ar: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: LICENCIAS_SPDX.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "IMG-agentes-documentalista-version-sobria-ar",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "id": "IMG-agentes-jefe-produccion-3d-parte-4-espec-d1",
+   "titulo": "Parte 4 · Especificación para HyperFrames, figcraft, frontend-slides, gobernanza y piloto #3 (parte 1 de 2)",
+   "archivos": [
+    "starseed-tokens.js"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 · Especificación para HyperFrames, figcraft, frontend-slides, gobernanza y piloto #3. # Plantillas por formato y red · Versión recomendada (Parte 4 de 4)\n**Proyecto #14 · Etapa 03** | Especificación de ingeniería creativa para HyperFrames, `motion-graphics`, `figcraft`, `frontend-slides`, `embedded-captions`, gobernanza y despliegue en el piloto #3.\n\n## 13. Especificación para construir en HyperFrames y `motion-graphics`\nEl kit se implementa como un paquete paramétrico único (*en desarrollo*) donde una misma fuente de tokens alimenta los cuatro formatos sin duplicar estilos a mano.\n\n### 13.1 Contrato de tokens y propiedades (`starseed-tokens.json`)\nCada escena en **HyperFrames* Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 2 (la dirección dividió IMG-agentes-jefe-produccion-3d-parte-4-espec: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: starseed-tokens.js. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "IMG-agentes-jefe-produccion-3d-parte-4-espec",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "id": "IMG-agentes-jefe-produccion-3d-version-sobri-d1",
+   "titulo": "Versión sobria · Sistema modular de producción ágil, legibilidad editorial y render 3D ligero (parte 1 de 3)",
+   "archivos": [
+    "scene.hf.js"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión sobria · Sistema modular de producción ágil, legibilidad editorial y render 3D ligero. # Plantillas por formato y red · Versión sobria\n**Proyecto #14 · Etapa 03 · Dirección Audiovisual MetaGenesis** | **Rol:** Jefatura de producción y supervisión 3D (Blender) | **Estado:** especificación *en desarrollo* (máster cerrado: intro «Génesis del símbolo», 29,6 s, aprobada el 25-10; no se toca) | **Piloto:** #3 «Una solución para la paz :)»\n\n## 1. Enfoque de producción y supervisión 3D (Blender)\nEsta arquitectura prioriza velocidad de ensamblaje, claridad lectora y sostenibilidad de cómputo para todas las áreas (StarSeed OS, Astraura, Biblioteca, MetaGenesis, Fundación, StarSeed Café y  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 3 (la dirección dividió IMG-agentes-jefe-produccion-3d-version-sobri: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scene.hf.js. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "IMG-agentes-jefe-produccion-3d-version-sobri",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  },
+  {
+   "ola": "1021G",
+   "id": "GUI1021Id-d2b",
+   "titulo": "Guía sin cuenta · puerta común abrirGuia y reglas del modo invitado (puro) (parte 2 de 2)",
+   "archivos": [
+    "src/lib/onboarding/__tests__/guia-acceso.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/guias-introduccion.md (§5 sobre todo). §5. Módulo puro: `EVENTO_ABRIR_GUIA = \"starseed:open-guide\"` (igual que `OPEN_GUIDE_EVENT` de aurora-guide; la prueba lo compara leyendo el texto del archivo, sin importarlo), `abrirGuia({desde, temaInicial?})` (despacha el evento con ese detalle; sin `window`, no hace nada), `modoGuia(haySesion)` → 'invitado' | 'cuenta', `accionesDelPaso(modo)` → en invitado sin «Ir» ni «Hazlo por mí» y con la etiqueta «Disponible al entrar», `zGuia(desde, haySesion)` → 240 si se abre desde una ventana de acceso o sin sesión, si no el valor de hoy, y `unirVistas(local, cuenta)` (lo visto como invitado se une a la marca de la cuenta sin perder nada). Pruebas. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; nada de `any`; textos en español con acentos; accesible (teclado, dianas de 44 px, cursor pointer, reduced-motion); honestidad radical.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40388957671`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40388957671:refs/remotes/origin/nube/40388957671\"` y `git cherry-pick --no-commit 339b02960127 4720222967e6`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/protomolecula/gobierno/__tests__/ayudas-prueba.ts, src/components/protomolecula/gobierno/__tests__/gobierno-proto-resumen.test.tsx, src/components/protomolecula/gobierno/__tests__/seccion-gobierno-proto.test.tsx, src/components/protomolecula/gobierno/ayudas-prueba.ts, src/lib/onboarding/__tests__/guia-acceso.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "GUI1021Id",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "revisor_quitadas": [
+    "GUI1021Id-d1"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40388957671"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "GUI1021Id-d2b",
+   "IMG-agentes-estratega-difusion-parte-4-de-4",
+   "IMG-agentes-estratega-difusion-version-exper",
+   "IMG-agentes-documentalista-version-sobria-ar-d1",
+   "IMG-agentes-jefe-produccion-3d-version-sobri-d1",
+   "IMG-agentes-jefe-produccion-3d-parte-4-espec-d1"
+  ]
+ }
+}
