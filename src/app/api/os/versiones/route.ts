@@ -1,18 +1,18 @@
 import { OS_VERSION, OS_FECHA, OS_NOTAS } from "@/lib/version/os-release";
 import { desdeReleases, desdeReleasesFallback, type ReleaseGithub } from "@/lib/version/versiones-publicadas";
+import { leerJsonConRutas } from "@/lib/actualizaciones/rutas-github";
 import {
   sanearCanalPruebas,
   URL_MANIFIESTO_PRUEBAS,
   URL_MANIFIESTO_PRUEBAS_ANDROID,
   type CanalPruebas,
 } from "@/lib/actualizaciones/canal-pruebas";
-import { leerJsonConRutas } from "@/lib/actualizaciones/rutas-github";
 
 const REPO = "StarSeedSystem/starseed-system";
 const URL_RELEASES = `https://api.github.com/repos/${REPO}/releases?per_page=20`;
 
 const CACHE_MS = 10 * 60 * 1000;
-const CACHE_FALLBACK_MS = 60 * 1000;
+const CACHE_FALLBACK_MS = 60 * 60 * 1000;
 
 interface CacheReleases {
   datos: ReleaseGithub[];
