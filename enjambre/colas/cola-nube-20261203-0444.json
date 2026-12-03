@@ -1,0 +1,123 @@
+{
+ "ola": "nube-20261203",
+ "tareas": [
+  {
+   "ola": "neurona-aparato-1125",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "titulo": "Un aparato nuevo no hereda en silencio la neurona de otro: huella nativa del aparato y ventana «aparato nuevo» (parte 1 de 3) · lo que faltó: native/src-tauri/src/lib.rs, native/src-tauri/build.rs",
+   "archivos": [
+    "native/src-tauri/src/lib.rs",
+    "native/src-tauri/build.rs"
+   ],
+   "depende": [],
+   "segundos": 1357,
+   "t": "2026-11-26 07:01:08",
+   "intentos_auto": 1,
+   "rama": "ola/NEU1125A-d1",
+   "sha": null,
+   "faltan": [],
+   "id": "NEU1125A-d1bs",
+   "prompt": "SEGUIMIENTO de NEU1125A-d1b, que ya está integrada. Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: native/src-tauri/src/lib.rs, native/src-tauri/build.rs.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Un aparato nuevo no hereda en silencio la neurona de otro: huella nativa del aparato y ventana «aparato nuevo» (parte 1 de 3)\n\n--- encargo original, como contexto ---\nMedido el 25-11 (23:40) por Maggasukha: al actualizar a la 0.5.1-prueba.64 el smartphone Android «Maggadroid», la app entró como la neurona «Maggaboard» (la tableta Android) sin preguntar nada. Ya pasó el 15-11. La identidad de neurona vive en localStorage (`starseed.neuron.device-id`, src/lib/network/identidad-dispositivo.ts) y hay adopción automática por pista (`pista_neurona`, src/lib/neurons/aparato-este-medio.ts) y por huella aproximada (src/lib/neurons/huella.ts, adopcion-neurona.ts). (1) Diagnostica y escribe en la nota cuál de estas vías lo hizo: copia de seguridad automática de Android que restaura los datos de la app de otro aparato de la misma cuenta de Google, la pista de la web, la huella aproximada (dos Android de la misma cuenta) o la sincronización de ajustes de la cuenta. (2) Arreglo: comando nativo aparato_huella (Android: Settings.Secure.ANDROID_ID; macOS: IOPlatformUUID; Linux: /etc/machine-id; Windows: MachineGuid), siempre con hash SHA-256 y sal propia de la app, nunca el valor en claro; guarda junto al id de neurona la huella del aparato que lo creó; al arrancar, si la huella guardada no es la de este aparato, NO se adopta nada solo: se marca «aparato nuevo» para la ventana de NEU1125B. Ninguna adopción automática sin que la persona lo elija. Regístralo en COMANDOS_APP, capability e inventario. Pruebas: misma neurona en el mismo aparato tras reinstalar; aparato distinto con datos copiados → aparato nuevo; sin app nativa (web) → comportamiento actual.\n\n## PARTE 1 DE 3 (la dirección dividió NEU1125A: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: native/src-tauri/src/aparato_huella.rs, native/src-tauri/src/lib.rs, native/src-tauri/build.rs. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Fuga de identidad en `huella_aparato_actual`**: E",
+   "modelo": "codex/gpt-5.6-sol",
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  },
+  {
+   "ola": "direccion-1201v",
+   "prioridad": 97,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "id": "CLR1201Q-d1",
+   "titulo": "Cloudroom: reutilizar los hilos de nube existentes (cupo de 10 hilos nuevos/mes agotado) y autorretirar modelos muertos (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/medio_cloudroom.py",
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/cloudroom_modelos.py"
+   ],
+   "depende": [],
+   "prompt": "Hechos medidos el 01-12 con room-cli v180 (no los vuelvas a medir con red en las pruebas):\n1) GitHub ya está bien: la cuenta StarSeedSystem está conectada en Cloudroom y el sandbox de nube clona StarSeedSystem/starseed-system.git sin error. Un `thread spawn --project proj_gq3bj2arsa --machine cloud` se ACEPTA (no hace falta carpeta de nube aparte); si CLR1201N partía de lo contrario, adáptalo.\n2) Plan gratis de Cloudroom: máximo 10 hilos de nube NUEVOS al mes. Están gastados; se reinicia el 24-12. `thread show` lo dice en la línea «Cloud: You started 10 new cloud threads this month, the Free plan's limit». Créditos: 81 de 1000 usados en 30 días (sobran). ~/.starseed/cloudroom-app.json dice «100 agentes en la nube / 30 días»: es falso, corrígelo a 10 hilos nuevos/mes + reutilización.\n3) Reutilizar SÍ funciona sin crear hilos: hay 23 hilos de nube en proj_gq3bj2arsa (`room-cli thread list --json`, executionTarget=cloud). `room-cli thread update HILO --provider pi --model MODELO` y luego `room-cli thread tell HILO \"tarea\"` los pone a trabajar. `thread clear` está bloqueado en nube (HTTP 409) y `thread retry` es solo local. Codex en nube: «usage limit reached» → no usar codex hasta que se reinicie.\n4) Modelos de Pi en nube: minimax-m3:free → 404 model_retired; nvidia/z-ai/glm-5.3 → 410 fin de vida (ya los moví a _retirados en config/cloudroom-pi-modelos.json). xkiro/*:free → 429 «free_token_quota» diario. gemini/gemini-3.6-flash → «No API key found for gemini» aunque GEMINI_API_KEY está en `room-cli cloud env list` (revisa cómo setup-nube.sh escribe ~/.pi/agent/models.json para gemini). MISTRAL_API_KEY NO está en la nube. Claves que SÍ están y no se usan: GROQ_API_KEY, AIHUBMIX_API_KEY, DEEPAPI_API_KEY, TOKENROUTER_API_KEY.\nQUÉ HACER: (a) cuando el cupo de hilos nuevos esté agotado, medio_cloudroom/cloudroom_lanzar usan un grupo de hilos de nube existentes ociosos (idle/error) como trabajadores: update de modelo + tell, uno por tarea, respetando «simultaneos»; registra qué tarea lleva cada hilo en ~/.starseed/cloudroom-hilos.json. (b) Clasificar errores: 404 model_retired / 410 «end of life» → mover el modelo a _retirados automáticamente y probar el siguiente sin gastar intento; 429 free_token_quota → apartar ese proveedor hasta el día siguiente; «No API key found for X» → apartar el proveedor y avisar en el canal principal. (c) Añadir a setup-nube.sh y a la config modelos gratuitos de groq/aihubmix/deepapi/tokenrouter (solo gratuitos; nunca de pago) y arreglar gemini. (d) El hilo de prueba thr_m7nbgrrv3g quedó pendiente por el cupo: no lo reintentes antes del 24-12.\nNunca pagues ni actives planes. Nunca imprimas claves. Las pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (usa tempfile y dobles de room-cli).\n\n## PARTE 1 DE 2 (la dirección dividió CLR1201Q: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/medio_cloudroom.py, scripts/puente/cloudroom_lanzar.py, scripts/puente/cloudroom_modelos.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CLR1201Q",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   }
+  },
+  {
+   "id": "SP092942b",
+   "ola": "Imaginación profunda 2026-09-29 · 2.ª tanda",
+   "titulo": "Etiquetar botones de bloque y filtrar archivos de imagen",
+   "archivos": [
+    "src/components/creation/lienzo-composer.tsx"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta: la recomendación es de la imaginación profunda del 2026-09-29 y el código ha cambiado desde entonces; si ya está hecho o ya no aplica, responde «NO APLICA: <motivo>» y para. ORIGEN: sueño profundo SA092938 (creacion × ux-accesibilidad-diseno) del 2026-09-29, ajustado por claude-opus-5-5. Informe: `starseed_memory_root/dream/profundo/2026-09-29/creacion--ux-accesibilidad-diseno.md`.\n\nHALLAZGO: Añadir aria-label a botones solo-icono y accept al input file — Los botones mover/quitar bloque solo usan title (inaccesible en táctil y lectores), y el input file oculto no tiene accept, permitiendo archivos erróneos que fallan después.\nCITA: src/components/creation/lienzo-composer.tsx:479 · impacto 3 · esfuerzo 1 · confianza 1.00\nPROPUESTA: Añadir aria-label descriptivo a cada botón solo-icono y accept='image/*' al input file; mejorar alt de imágenes con texto descriptivo o vacío si decorativa.\nCONSEJO DE JEV: regla: alta\n\nANTES DE ESCRIBIR NADA: abre la cita y comprueba que sigue siendo cierto. Si ya está resuelto o no aplica, no inventes trabajo: responde `NO APLICA: <motivo>` y para.\n\nSi aplica: toca SOLO src/components/creation/lienzo-composer.tsx, máximo 120 líneas por archivo; si no cabe, haz el primer paso y dilo en el commit. Reglas de la casa en `memory/workflow-actual.md`: si una prueba falla se arregla el código, no la prueba; integrado no es aplicado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39717140328`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39717140328:refs/remotes/origin/nube/39717140328\"` y `git cherry-pick --no-commit f89b64bfabfa`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/creation/lienzo-composer.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "aprobacion": false,
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39717140328"
+  },
+  {
+   "id": "SP092939b",
+   "ola": "Imaginación profunda 2026-09-29 · 2.ª tanda",
+   "titulo": "Fallback a alias anónimo en PostCard",
+   "archivos": [
+    "src/components/social/PostCard.tsx"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta: la recomendación es de la imaginación profunda del 2026-09-29 y el código ha cambiado desde entonces; si ya está hecho o ya no aplica, responde «NO APLICA: <motivo>» y para. ORIGEN: sueño profundo SA092936 (social × coherencia-triada) del 2026-09-29, ajustado por claude-opus-5-5. Informe: `starseed_memory_root/dream/profundo/2026-09-29/social--coherencia-triada.md`.\n\nHALLAZGO: Corregir uso de email como nombre público por defecto — Mostrar el email como nombre por defecto confunde Cuenta (privada) con Perfil (público) y expone dato sensible sin consentimiento.\nCITA: src/components/social/PostCard.tsx:412 · impacto 3 · esfuerzo 1 · confianza 1.00\nPROPUESTA: Reemplazar el fallback de email por un alias anónimo (p.ej. 'Ciudadano StarSeed') cuando no exista nombre de perfil público.\nCONSEJO DE JEV: regla: alta\n\nANTES DE ESCRIBIR NADA: abre la cita y comprueba que sigue siendo cierto. Si ya está resuelto o no aplica, no inventes trabajo: responde `NO APLICA: <motivo>` y para.\n\nSi aplica: toca SOLO src/components/social/PostCard.tsx, máximo 120 líneas por archivo; si no cabe, haz el primer paso y dilo en el commit. Reglas de la casa en `memory/workflow-actual.md`: si una prueba falla se arregla el código, no la prueba; integrado no es aplicado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39717122956`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39717122956:refs/remotes/origin/nube/39717122956\"` y `git cherry-pick --no-commit b75bbc832eec`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/social/PostCard.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "aprobacion": false,
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39717122956"
+  },
+  {
+   "id": "IMG-agentes-artista-3d-version-sobria-blocki",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión sobria · Blocking arquitectónico determinista en Eevee Next (960×540)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "escena_01/boceto_sobrio.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión sobria · Blocking arquitectónico determinista en Eevee Next (960×540). # 04 · Bocetos Blender — Versión sobria\n**Enfoque:** previsualización técnica de montaje para validar encuadres, ritmo (cortes de 2–4 s), transición material de la Escena 06 y zonas seguras 9:16 del máster (8:51), la versión 5:00 y las tres cápsulas verticales (45 s, 60 s, 90 s). Pipeline 100 % local en Blender 4.x sin pantalla (**sin Higgsfield**), gestión de color **AgX**, HDRI/PBR de [Poly Haven](https://polyhaven.com/) y composición posterior en HyperFrames (UI/grafismo) y FFmpeg (color y sonido). Las piezas de ≥ 60 s abren con la intro canónica *Génesis del símbolo* (29,6 s); la cápsula d Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-version-expresiva-pre",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión expresiva · Previsualización cinematográfica en Cycles ligero con luz táctil",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "escena_06/boceto_expresivo_esc06.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión expresiva · Previsualización cinematográfica en Cycles ligero con luz táctil. # 04 · Bocetos Blender — Versión expresiva\n**Enfoque:** priorizar la verdad material y la curva emocional de *Una solución para la paz :)* —de la pausa doméstica (Fase Semilla, 2700–3000 K) al calor comunitario (Fruto y Cosecha, hora dorada y esmeralda `#10B981`) hasta la serenidad lúcida del Exocórtex (Mente Digital, `#0A0F1D`, `#007FFF`, `#FFBF00`). Se utiliza **Cycles con 16–24 muestras + OpenImageDenoise** en Blender 4.x sin pantalla (**sin Higgsfield**) para evaluar rebotes cálidos reales en madera, refracción del cristal líquido en Escena 06 y reflejos cian en el Acto V. Texturas y HDRI  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-version-experimental",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión experimental · Escenografía paramétrica áurea y rig dual 16:9 / 9:16",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "acto_05/boceto_experimental_acto5.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión experimental · Escenografía paramétrica áurea y rig dual 16:9 / 9:16. # 04 · Bocetos Blender — Versión experimental\n**Enfoque:** traducir la *Ontocracia Ciberdélica Transhumanista Comunista* y la revolución de diseño de Buckminster Fuller en blocking paramétrico con proporción áurea (`φ = 1.618`), estructuras geodésicas y paradigma perimetral (centro despejado). Cada escena incorpora un **rig de cámara dual** que renderiza en una sola corrida el encuadre horizontal **960×540 (16:9)** para el máster 8:51 / versión 5:00 y su encuadre vertical **540×960 (9:16)** para las tres cápsulas sociales (democracia directa, educación libre, cultura interconectada). Todo en B Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "CLR1201Q-d1",
+   "NEU1125A-d1bs",
+   "IMG-agentes-artista-3d-version-experimental",
+   "IMG-agentes-artista-3d-version-expresiva-pre",
+   "IMG-agentes-artista-3d-version-sobria-blocki",
+   "SP092939b",
+   "SP092942b"
+  ]
+ }
+}
