@@ -65,7 +65,7 @@ export const DOCK_STORAGE_KEY = 'starseed.dock.items.v2';
  * banderas one-shot por navegador (`starseed.dock.items.migrated.vN`), que era
  * justo lo que no llegaba a las cuentas viejas.
  */
-export const DOCK_DEFAULTS_VERSION = 25; // v25 (2026-11-28 · MV1125W) añade `multiverso`: el Multiverso 5D es nuevo y sin esta garantía no aparecería en el dock de las cuentas ya existentes. (v24, 2026-10-10: `protomolecula`.)
+export const DOCK_DEFAULTS_VERSION = 26; // v26 (2026-12-03 · PRO1130E) añade `mylib`: la Biblioteca personal de Producción StarSeed es nueva y sin esta garantía no aparecería en el dock de las cuentas ya existentes. (v25, 2026-11-28: `multiverso`.) (v24, 2026-10-10: `protomolecula`.)
 
 /**
  * Ids que el OS garantiza presentes y encendidos hasta DOCK_DEFAULTS_VERSION.
@@ -89,7 +89,7 @@ export const DOCK_DEFAULTS_VERSION = 25; // v25 (2026-11-28 · MV1125W) añade `
  * personas, que sustituye a «seguir» personas) es nueva y sin esta garantía no
  * aparecería en el dock de las cuentas ya existentes.
  */
-export const DOCK_DEFAULT_ON_IDS = ['senales', 'imaginacion', 'voces', 'mando', 'mundo-avatares', 'laboratorio', 'canales', 'contactos', 'estaciones', 'protomolecula', 'multiverso'] as const;
+export const DOCK_DEFAULT_ON_IDS = ['senales', 'imaginacion', 'voces', 'mando', 'mundo-avatares', 'laboratorio', 'canales', 'contactos', 'estaciones', 'protomolecula', 'multiverso', 'mylib'] as const;
 
 /**
  * Forma mínima de un item del dock para ESTE módulo. Deliberadamente laxa
