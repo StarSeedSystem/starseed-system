@@ -1,0 +1,13 @@
+[
+  {
+    "id": "PCS1002",
+    "ola": "capacidad-1002",
+    "titulo": "Planificador de asignación de trabajos por capacidad de nodos",
+    "archivos": [
+      "src/lib/recursos/planificador-asignacion.ts",
+      "src/lib/recursos/__tests__/planificador-asignacion.test.ts"
+    ],
+    "depende": [],
+    "prompt": "Crea un módulo puro y pequeño que planifique la asignación de trabajos al enjambre basado en la capacidad disponible de cada neurona. El módulo debe: 1) Recibir un listado de neuronas con sus capacidades (ramMB, cpuPercent, discoLibreMB, tipo: 'nativa'|'web'|'servidor'), 2) Recibir un listado de trabajos con sus requisitos estimados (id, memoriaMB, prioridad), 3) Calcular una asignación óptima que distribuya trabajos respetando los topes de cada neurona (prioridad a neuronas con más RAM disponible), 4) Exportar un plan de asignación con campos: trabajosAsignados (mapa neurona->ids), saturados (ids), excedentes (ids), utilizacionPorNeurona (porcentaje), tiempoCalculoMs. Sin red externo, sin credenciales, sin git. Pruebas unitarias puras en el archivo indicado usando vitest: testear que la función planificarAsignacion devuelve objetos con los campos esperados y que no hay trabajos duplicados. Código tipado en TypeScript estricto con acentos en los comentarios y nombres de campos en español. Usa un algoritmo first-fit decreasing por prioridad descendente y memoria requerida ascendente."
+  }
+]
