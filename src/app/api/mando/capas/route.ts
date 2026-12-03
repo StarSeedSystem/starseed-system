@@ -7,9 +7,9 @@
  *        (`~/.starseed/capacidades-nodos.json`, si existe) + último banco
  *        (`~/.starseed/capas-banco.json`, si existe). Cada computación vive en
  *        `src/lib/mando/capas-red.ts` (puro).
- * POST → `{ accion: "comprobar" | "banco" | "mandar-propuesta" }` lanza
+ * POST → `{ accion: "comprobar" | "banco" | "mandar-propuesta" | "descartar" }` lanza
  *        `capas_renovar.py --json`, `capas_banco.py` o manda una propuesta
- *        de automejora a la cola del enjambre.
+ *        de automejora a la cola del enjambre o la descarta.
  *
  * ⚠️ Solo local (`guardianMando`). Jamás devuelve rutas del disco ni claves.
  */
@@ -23,8 +23,8 @@ import path from "node:path";
 import { guardianMando } from "@/lib/mando/guardian";
 import { raizDelProyecto } from "@/lib/mando/raiz";
 import { construirResumenRed, leerBanco, leerCatalogoCapas, leerNuevas } from "@/lib/mando/capas-red";
-import { leerPropuestasAutomejora, crearTareaParaCola, type PropuestaAutomejora, type PropuestaArchivo } from "@/lib/mando/automejora-propuestas";
-import { leerUltimaNoche, leerPropuestasArchivo, type UltimaNoche, type PropuestaAutomejoraArchivo } from "@/lib/mando/automejora-noche";
+import { crearTareaParaCola } from "@/lib/mando/automejora-propuestas";
+import { leerUltimaNoche, leerPropuestasArchivo, type PropuestaAutomejoraArchivo } from "@/lib/mando/automejora-noche";
 import type { CapacidadesNodo } from "@/lib/network/capacidades-nodo";
 
 export const runtime = "nodejs";
