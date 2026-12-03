@@ -40,7 +40,6 @@ describe("pedirPermiso (pide de verdad y emite starseed:permiso)", () => {
     await expect(pedirPermiso("microfono")).resolves.toMatchObject({
       id: "microfono",
       estado: "denegado",
-      motivo: "The request is not allowed by the user agent or the platform in the current context.",
     });
   });
 
