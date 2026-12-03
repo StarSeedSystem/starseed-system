@@ -93,6 +93,28 @@ describe("planificarJuegoPc · rutas A, B y C (§5.1)", () => {
     });
     expect(r.ruta).toBe("ninguna");
   });
+
+  it("Ruta A no depende de CONDICIONES_EPIC_DECIDIDAS (siempre false)", () => {
+    expect(CONDICIONES_EPIC_DECIDIDAS).toBe(false);
+    const r = plan(NEURONA_A, [SERVIDOR_COMPARTIDO]);
+    expect(r.ruta).toBe("neurona-propia");
+    expect(r.motivo).toBe("Rare instalado y pantalla disponible");
+    expect(r.pasos).toHaveLength(2);
+  });
+
+  it("Mac sin pantalla: ninguna ruta disponible y motivo menciona sin pantalla", () => {
+    const neuronaSinPantalla: EntradaPlan["neurona"] = { sistema: "macos", tienePantalla: false, binarioRare: true, gpu: true, memoriaMB: 8192 };
+    const r = plan(neuronaSinPantalla, []);
+    expect(r.ruta).toBe("ninguna");
+    expect(r.motivo).toContain("sin pantalla");
+  });
+
+  it("Mac A1 sin GPU: ruta A con aviso específico de A1 de Oracle", () => {
+    const neuronaSinGPU: EntradaPlan["neurona"] = { sistema: "macos", tienePantalla: true, binarioRare: true, gpu: false, memoriaMB: 16384 };
+    const r = plan(neuronaSinGPU, []);
+    expect(r.ruta).toBe("neurona-propia");
+    expect(r.avisos.some(a => a.includes("A1") && a.includes("GPU") && a.includes("juegos 3D"))).toBe(true);
+  });
 });
 
 describe("rutaConfigEpic · carpeta de Legendary por persona (§5.3)", () => {

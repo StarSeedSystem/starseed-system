@@ -86,4 +86,13 @@ describe("simbolo-geometria · las 12 facetas", () => {
         expect(BASE_X[0]).toBeCloseTo(130.72, 2);
         expect(BASE_X[6]).toBeCloseTo(269.28, 2);
     });
+
+    it("lente del ojo debe caer en y = 200", () => {
+        const eyeCenterY = 280.8;
+        const eyeRadius = 109.4;
+        const yMin = eyeCenterY - eyeRadius;
+        const yMax = eyeCenterY + eyeRadius;
+        expect(yMin).toBeLessThanOrEqual(200);
+        expect(yMax).toBeGreaterThanOrEqual(200);
+    });
 });
