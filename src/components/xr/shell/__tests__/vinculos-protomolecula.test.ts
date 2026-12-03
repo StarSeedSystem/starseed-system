@@ -81,7 +81,7 @@ describe("fuentesDeMapaXR", () => {
     expect(f).toContainEqual({ tipo: "gamepad", control: "boton", numero: 0, indice: 1 });
     expect(f).toContainEqual({ tipo: "gamepad", control: "boton", numero: 0, indice: 0 });
     expect(f).toContainEqual({ tipo: "gamepad", control: "eje", numero: 3, indice: 1 });
-    expect(f.filter((x) => x.control === "boton" && x.numero === 0 && x.indice === 1)).toHaveLength(1);
+    expect(f.filter((x) => x.tipo === "gamepad" && x.control === "boton" && x.numero === 0 && x.indice === 1)).toHaveLength(1);
   });
 });
 
