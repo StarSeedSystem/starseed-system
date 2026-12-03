@@ -34,6 +34,23 @@ def configuracion(texto):
                      if l.strip() and not l.strip().startswith("#"))
 
 
+def lineas_activas(texto: str) -> list[str]:
+    """Líneas que no son comentarios ni vacías: lo que systemd/Caddy de verdad leen."""
+    return [l.strip() for l in texto.splitlines() if l.strip() and not l.strip().startswith("#")]
+
+
+def ips_fuera_del_bucle(texto: str) -> list[str]:
+    """IPv4 que no sean de bucle local (127.x)."""
+    return [ip for ip in re.findall(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", texto)
+            if not ip.startswith("127.")]
+
+
+def hosts_reales(texto: str) -> list[str]:
+    """Etiquetas de sitio (lo que va antes de '{') que no usan la variable {$STARSEED_HOST}."""
+    etiquetas = re.findall(r"^(\S+)\s*\{\s*$", texto, re.MULTILINE)
+    return [e for e in etiquetas if "{$STARSEED_HOST}" not in e]
+
+
 class GenesisEnA1(unittest.TestCase):
     """Lo que el contrato §6 exige de los dos archivos del despliegue."""
 
@@ -139,32 +156,23 @@ class GenesisEnA1(unittest.TestCase):
         self.assertIn("/opt/starseed/genesis", arranques[0])
         self.assertNotIn(".local/bin/next", arranques[0])
 
-
-    def test_caddy_conserva_la_cookie_de_la_sesion(self):
-        """La puerta de datos borra `Cookie`; copiar eso aquí dejaría a Genesis sin sesión."""
-        self.assertNotRegex(self.caddy_cfg, r"(?m)^\s*header_up\s+-\s*Cookie\b",
-                            "el bloque de Genesis no puede quitar la cabecera Cookie")
-
-    def test_caddy_no_publica_rutas_que_se_apoyan_en_no_estar_en_la_mac(self):
-        """Esas rutas lanzan binarios o gastan créditos sin preguntar: en el A1 no se publican."""
-        for ruta in ("/api/agent-reach", "/api/astraura/decidir", "/api/voz-local/", "/api/telegram/send"):
-            self.assertNotIn(ruta, self.caddy_cfg, f"ruta publicada en el A1: {ruta}")
-
-    def test_la_unidad_arranca_el_next_de_opt_y_no_el_del_guardian(self):
-        """Si ExecStart apuntara al next del home, serviría el árbol que el enjambre puede escribir."""
-        arranques = [l for l in self.unidad_cfg.splitlines() if l.startswith("ExecStart=")]
-        self.assertEqual(len(arranques), 1, self.unidad_cfg)
-        self.assertIn("/opt/starseed/genesis", arranques[0])
-        self.assertNotIn(".local/bin/next", arranques[0])
-
     def test_el_bloque_de_bitnet_no_lleva_claves_en_el_caddyfile(self):
         """La clave de BitNet vive en /etc/starseed/bitnet.key (la exige llama-server): el bloque
         `bitnet.{$STARSEED_HOST}` de Caddy solo proxifica y nunca lleva la clave ni su bandera."""
         bloque = re.search(r"^bitnet\.\{\$STARSEED_HOST\}\s*\{.*?^\}", self.caddy_cfg + "\n",
                            re.MULTILINE | re.DOTALL)
         self.assertIsNotNone(bloque, "el Caddyfile no tiene el bloque bitnet.{$STARSEED_HOST}")
-        for prohibido in ("--api-key", "Bearer", "Authorization", "bitnet.key"):
-            self.assertNotIn(prohibido, bloque.group(0), f"clave en el bloque de BitNet: {prohibido}")
+        if bloque:
+            for prohibido in ("--api-key", "Bearer", "Authorization", "bitnet.key"):
+                self.assertNotIn(prohibido, bloque.group(0), f"clave en el bloque de BitNet: {prohibido}")
+
+    def test_los_comentarios_no_cuentan_y_los_patrones_detectan(self):
+        """Comentarios y líneas vacías se ignoran; detectores de IP/host funcionan sobre lo activo."""
+        self.assertEqual(lineas_activas("# genesis.example.com 203.0.113.9\nExecStart=x"), ["ExecStart=x"])
+        self.assertEqual(ips_fuera_del_bucle("bind 0.0.0.0:9002"), ["0.0.0.0"])
+        self.assertEqual(ips_fuera_del_bucle("bind 127.0.0.1:9002"), [])
+        self.assertEqual(hosts_reales("genesis.example.com {"), ["genesis.example.com"])
+        self.assertEqual(hosts_reales("genesis.{$STARSEED_HOST} {"), [])
 
 
 if __name__ == "__main__":
