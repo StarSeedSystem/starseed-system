@@ -60,7 +60,7 @@ describe("TunelMetaGenesisEstado", () => {
     render(<TunelMetaGenesisEstado />);
     
     // Esperar a que aparezca el texto del estado activo
-    await await screen.findByText(/Túnel de MetaGenesis: activo \(pid \d+\)/i);
+    await screen.findByText(/Túnel de MetaGenesis: activo \(pid \d+\)/i);
     
     // Verificar que las URLs fueron tachadas en las líneas
     expect(await screen.findByText(/Línea 1 \[túnel\]/i)).toBeInTheDocument();
@@ -102,18 +102,21 @@ describe("TunelMetaGenesisEstado", () => {
     expect(screen.getByText(/Túnel de MetaGenesis: parado/i)).toBeInTheDocument();
   });
 
-<<<<<<< HEAD
   it("no muestra la sección de últimas líneas cuando el túnel está parado", async () => {
     globalThis.fetch = async () =>
       ({
         ok: true,
         json: async () => ({ cargado: false, pid: null, ultimasLineas: [], medidoEn: new Date().toISOString() }),
       }) as Response;
-=======
-  it("muestra el encabezado «Últimas líneas» solo cuando hay líneas y conserva la ruta tras [túnel]", async () => {
-    render(<TunelMetaGenesisEstado />);
 
+    render(<TunelMetaGenesisEstado />);
+    await screen.findByText(/Túnel de MetaGenesis: parado/i);
+    expect(screen.queryByText(/Últimas líneas:/i)).not.toBeInTheDocument();
+  });
+
+  it("muestra el encabezado «Últimas líneas» solo cuando hay líneas y conserva la ruta tras [túnel]", async () => {
     // Con el túnel activo y líneas, el encabezado aparece y la ruta se conserva
+    render(<TunelMetaGenesisEstado />);
     await screen.findByText(/Túnel de MetaGenesis: activo \(pid \d+\)/i);
     expect(screen.getByText(/Últimas líneas:/i)).toBeInTheDocument();
     expect(await screen.findByText(/Línea 3 \[túnel\]\/path/i)).toBeInTheDocument();
@@ -133,14 +136,12 @@ describe("TunelMetaGenesisEstado", () => {
         })
       } as Response;
     };
->>>>>>> 90574d0e3 (salvavidas · RTS1010-MGR3c: trabajo del agente antes de las puertas (tsc / vitest))
 
     render(<TunelMetaGenesisEstado />);
     await screen.findByText(/Túnel de MetaGenesis: parado/i);
     expect(screen.queryByText(/Últimas líneas:/i)).not.toBeInTheDocument();
   });
 
-<<<<<<< HEAD
   it("conserva la ruta tras tachar el túnel y deja intactas las URL ajenas", async () => {
     globalThis.fetch = async () =>
       ({
@@ -165,13 +166,11 @@ describe("TunelMetaGenesisEstado", () => {
     expect(texto).not.toContain("trycloudflare");
   });
 
-=======
->>>>>>> 90574d0e3 (salvavidas · RTS1010-MGR3c: trabajo del agente antes de las puertas (tsc / vitest))
   it("realiza fetch cada 60 segundos cuando el componente está visible", async () => {
     vi.useFakeTimers();
     
     render(<TunelMetaGenesisEstado />);
-    
+
     // Primera llamada inmediata
     await act(async () => {
       await Promise.resolve();
@@ -228,35 +227,4 @@ describe("TunelMetaGenesisEstado", () => {
      
      vi.useRealTimers();
    });
-
-   it("muestra el encabezado «Últimas líneas» solo cuando hay líneas y conserva la ruta tras [túnel]", async () => {
-     // Con el túnel activo y líneas (usando el mock predeterminado de beforeEach)
-     render(<TunelMetaGenesisEstado />);
-     await screen.findByText(/Túnel de MetaGenesis: activo \(pid \d+\)/i);
-     // El encabezado aparece
-     expect(screen.getByText(/Últimas líneas:/i)).toBeInTheDocument();
-     // Se muestra una línea con path (y el dominio reemplazado)
-     expect(await screen.findByText(/Línea 3 \[túnel\]\/path/i)).toBeInTheDocument();
-
-     // Cambiar el mock para simular servicio parado y sin líneas
-     globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-       llamadas.push({ url: String(input), init });
-       return {
-         ok: true,
-         json: async () => ({
-           cargado: false,
-           pid: null,
-           ultimasLineas: [],
-           medidoEn: new Date().toISOString()
-         })
-       } as Response;
-     };
-
-     // Limpiar y volver a renderizar con el nuevo mock
-     cleanup();
-     render(<TunelMetaGenesisEstado />);
-     await screen.findByText(/Túnel de MetaGenesis: parado/i);
-     // El encabezado no debe mostrarse
-     expect(screen.queryByText(/Últimas líneas:/i)).not.toBeInTheDocument();
-   });
- });
+});

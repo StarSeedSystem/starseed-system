@@ -22,14 +22,6 @@ describe("estadoTunelMetaGenesis", () => {
       .toBe("Sin URL: ejemplo.com");
   });
 
-<<<<<<< HEAD
-  it("tacharTexto conserva ruta y query, deja la cadena vacía y las URL ajenas intactas", () => {
-    expect(tacharTexto("")).toBe("");
-    expect(tacharTexto("Sin coincidencia: https://example.com")).toBe("Sin coincidencia: https://example.com");
-    expect(tacharTexto("https://subdominio-dash.trycloudflare.com/path?query=value"))
-      .toBe("[túnel]/path?query=value");
-  });
-=======
   it("tacharTexto conserva ruta y query tras el dominio tachado", () => {
     expect(tacharTexto("https://subdominio-dash.trycloudflare.com/path?query=value"))
       .toBe("[túnel]/path?query=value");
@@ -41,5 +33,4 @@ describe("estadoTunelMetaGenesis", () => {
 
     expect(tacharTexto("")).toBe("");
   });
->>>>>>> 90574d0e3 (salvavidas · RTS1010-MGR3c: trabajo del agente antes de las puertas (tsc / vitest))
 });
