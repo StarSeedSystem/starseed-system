@@ -110,6 +110,22 @@ class Cadenas_y_parseo(unittest.TestCase):
         self.assertFalse(V.canal_permitido({"tipo": "youtube-canal", "ref": "@alguien"}))
         self.assertFalse(V.canal_permitido({"tipo": "api", "url": "https://api.ajena.com/v2"}))
 
+    def test_canal_sin_tipo_o_sin_ref_no_se_rastrea(self):
+        """Un canal sin `tipo` no es permitido; uno sin `ref`/`url` no llega a pedirse."""
+        self.assertFalse(V.canal_permitido({"ref": "https://x.com/feed"}))
+        raiz = hacer_raiz([{
+            "id": "sin-ref", "nombre": "Sin ref", "tema": "prueba",
+            "actualizacion": [{"tipo": "rss"}],
+        }])
+        try:
+            red = RedFalsa({})
+            salida = V.vigilar_referencias(raiz, red, lambda segundos: None,
+                                           ahora=dt.datetime(2026, 10, 22, tzinfo=dt.timezone.utc))
+            self.assertEqual(salida, [])
+            self.assertEqual(red.peticiones, [])  # sin URL no se descarga nada
+        finally:
+            __import__("shutil").rmtree(raiz, ignore_errors=True)
+
     def test_parsear_rss(self):
         items = V.parsear_rss(_RSS_V1)
         self.assertEqual(items, [{"titulo": "Entrada antigua",
@@ -260,6 +276,27 @@ class VigiaConRaizTemp(unittest.TestCase):
         self.assertNotIn("clase_uso", estado)
         self.assertNotIn("cuerpo_terminos", estado)
 
+    def test_terminos_primera_vez_solo_guarda_huella(self):
+        """Sin huella anterior no se marca «a revisar» ni se suelta novedad."""
+        salida = V.vigilar_referencias(self.raiz, self.red(), [].append,
+                                       ahora=dt.datetime(2026, 10, 22, tzinfo=dt.timezone.utc))
+        estado = leer_estado(self.raiz)["fuente-prueba"]
+        self.assertTrue(estado["huella_terminos"])
+        self.assertNotIn("a_revisar", estado)
+        self.assertFalse(any(n["tipo"] == "terminos" for n in salida))
+
+    def test_terminos_sin_cambio_mes_despues_no_marca_a_revisar(self):
+        """Al mes se releen los términos, pero si la huella no cambia no avisa."""
+        dorm = []
+        V.vigilar_referencias(self.raiz, self.red(), dorm.append,
+                              ahora=dt.datetime(2026, 10, 22, tzinfo=dt.timezone.utc))
+        salida = V.vigilar_referencias(self.raiz, self.red(), dorm.append,
+                                       ahora=dt.datetime(2026, 12, 6, tzinfo=dt.timezone.utc))
+        estado = leer_estado(self.raiz)["fuente-prueba"]
+        self.assertNotIn("a_revisar", estado)
+        self.assertFalse(any(n["tipo"] == "terminos" for n in salida))
+        self.assertEqual(estado["verificacion_terminos"], "2026-12-06T00:00:00Z")
+
     def test_pausas_y_robots_entre_las_peticiones_del_mismo_dominio(self):
         dorm = []
         red = self.red()
@@ -289,6 +326,17 @@ class VigiaConRaizTemp(unittest.TestCase):
             self.assertEqual(salida, [])
             self.assertEqual(leer_estado(raiz)["solo-prohibidos"]["ultima_revision"],
                              "2026-10-22T00:00:00Z")
+        finally:
+            __import__("shutil").rmtree(raiz, ignore_errors=True)
+
+    def test_config_sin_entradas_no_falla_y_guarda_estado_vacio(self):
+        """Un catálogo vacío termina sin novedades y deja el estado vacío."""
+        raiz = hacer_raiz([])
+        try:
+            salida = V.vigilar_referencias(raiz, RedFalsa({}), lambda segundos: None,
+                                           ahora=dt.datetime(2026, 10, 22, tzinfo=dt.timezone.utc))
+            self.assertEqual(salida, [])
+            self.assertEqual(leer_estado(raiz), {})
         finally:
             __import__("shutil").rmtree(raiz, ignore_errors=True)
 
