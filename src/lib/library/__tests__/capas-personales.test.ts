@@ -6,6 +6,8 @@ import {
   casosPorEstado,
   casosPorCategoria,
   estaSinRed,
+  type EtapaProduccion,
+  type HistorialEntrada,
 } from "../capas-personales";
 
 describe("capas-personales", () => {
@@ -57,12 +59,12 @@ describe("capas-personales", () => {
         id: "test-2",
         nombre: "Test",
         categoria: "banco-ideas" as const,
-        etapas: ["01-guion"],
-        estado: "en-trabajo" as const,
-        fase: 1 as const,
-        hay: true,
-        falta: [],
-        historial: [],
+etapas: ["01-guion"] as EtapaProduccion[],
+      estado: "en-trabajo" as const,
+      fase: 1 as const,
+      hay: true,
+      falta: [] as string[],
+      historial: [] as HistorialEntrada[],
       };
       expect(obtenerProximaEtapa(item)).toBe("02-storyboard");
     });
