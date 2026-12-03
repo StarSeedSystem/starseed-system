@@ -67,7 +67,8 @@ export interface RamaTarea {
     dependencias: string[];
     /** pendiente · en_curso · commit · sin_cambios · fallo · fallo_tsc · fallo_tests · conflicto · bloqueante · bloqueada · informe (imaginación profunda) */
     estado: string;
-    /** (2026-09-29) `analisis` si es una sesión de imaginación profunda: lee y escribe un informe, no integra código. */
+    /** (2026-09-29) `analisis` si es una sesión de imaginación profunda: lee y escribe un informe, no integra código.
+     *  Ola 1021I §2: el identificador no cambia, solo el texto. */
     tipo?: "analisis";
     /** Profundidad por dependencias (0 = sin dependencias). */
     nivel: number;

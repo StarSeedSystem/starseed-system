@@ -67,6 +67,7 @@ export function colorArista(tipo: AristaGrafo["tipo"]): string {
 export function tonoNodoTarea(estado: string | undefined): string {
     if (estado === "commit") return "#34d399";
     // (2026-09-29) Una sesión de imaginación profunda con su informe: terminada, sin código que integrar.
+    // Ola 1021I §2: el estado `informe` no cambia, solo el texto.
     if (estado === "informe") return "#818cf8";
     if (estado === "sin_cambios" || estado === "sustituida") return "#a1a1aa";
     if (

@@ -73,7 +73,8 @@ export interface TareaOla {
     archivos?: string[];
     /** El encargo en una o dos frases: el primer párrafo útil del prompt. */
     descripcion?: string;
-    /** (2026-09-29) `analisis` = imaginación profunda (lee y escribe un informe; no integra código). */
+    /** (2026-09-29) `analisis` = imaginación profunda (lee y escribe un informe; no integra código).
+     *  Ola 1021I §2: el identificador no cambia, solo el texto. */
     tipo?: "analisis";
 }
 

@@ -21,22 +21,26 @@ const RAIZ = path.join(__dirname, "..", ".."); /* `src/` */
 const ARBOLES = ["components/mando", "lib/mando"] as const;
 /**
  * Archivos que hoy conservan el nombre viejo en comentarios históricos del 2026-09-29
- * (los renombra la cadena de la Ola 1021I, no esta tarea, cuyo alcance es solo
- * `centro-mando.tsx`): mientras sus tareas no se integren, la guardia los deja pasar
- * para estar en verde con el código de hoy. CUANDO se renombren, quita su entrada para
- * que la guardia vuelva a mirarlos — esta lista solo debe encoger, nunca crecer.
+ * (los renombra la cadena de la Ola 1021I, tarea por tarea): mientras sus tareas no se
+ * integren, la guardia los deja pasar para estar en verde con el código de hoy. CUANDO se
+ * renombren, quita su entrada para que la guardia vuelva a mirarlos — esta lista solo
+ * debe encoger, nunca crecer.
  */
 const PERMITIDOS = new Set<string>([
     // Contrato de la Ola 1021I §2: lee prompts viejos que hablan del «Dream» a secas.
     "lib/mando/lector-local.ts",
     // Comentarios del 2026-09-29 sobre la sesión de análisis («su informe»), pendientes
-    // de sus tareas de renombrado (IMN1021K1–K4).
-    "lib/mando/ramificacion.ts",
-    "lib/mando/tipos.ts",
-    "lib/mando/grafo-disposicion.ts",
+    // de sus tareas de renombrado (IMN1021K1–K4). `ramificacion.ts`, `tipos.ts` y
+    // `grafo-disposicion.ts` ya están renombrados (IMN1021K4): la guardia vuelve a mirarlos.
     "components/mando/disenador-ola.tsx",
     "components/mando/ramificacion-agentes.tsx",
 ]);
+/** Los tres módulos que la Ola 1021I §2 ya renombró: la guardia los vigila de verdad. */
+const RENOMBRADOS = [
+    "lib/mando/ramificacion.ts",
+    "lib/mando/tipos.ts",
+    "lib/mando/grafo-disposicion.ts",
+];
 /** «sueño(s) profundo(s)» en cualquier combinación de singular y plural… */
 const PROFUNDOS = /\bsueños? profundos?\b/gi;
 /** …y «Dream» como palabra suelta, pero NO «Ola Dream» (nombre histórico de las olas). */
@@ -81,6 +85,16 @@ describe("el sistema de propuestas se llama Imaginación", () => {
             fallos,
             `Escribe «Imaginación» (ver la cabecera de esta prueba):\n${fallos.join("\n")}`,
         ).toEqual([]);
+    });
+
+    it("la guardia vuelve a mirar los módulos ya renombrados (IMN1021K4)", () => {
+        for (const relativo of RENOMBRADOS) {
+            expect(PERMITIDOS.has(relativo), `${relativo} no puede volver a la lista de exentos`).toBe(false);
+            const sucias = readFileSync(path.join(RAIZ, relativo), "utf8")
+                .split("\n")
+                .filter((linea) => apariciones(linea).length > 0);
+            expect(sucias, `${relativo}: ${sucias.join(" | ")}`).toEqual([]);
+        }
     });
 
     it("la guardia no confunde identificadores ni el nombre histórico de las olas", () => {
