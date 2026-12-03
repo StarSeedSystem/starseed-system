@@ -142,10 +142,14 @@ function ShareCanvasDialog({
             <label htmlFor={comentarioId} className="text-[11px] uppercase tracking-wider text-white/50">
                 Comentario de la publicación (opcional)
             </label>
+            <label htmlFor={comentarioId} className="text-[11px] uppercase tracking-wider text-white/50">
+                Comentario de la publicación (opcional)
+            </label>
             <textarea
                 id={comentarioId}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
+                aria-label="Comentario de la publicación (opcional)"
                 placeholder="Añade un comentario (opcional)…"
                 rows={2}
                 className="w-full rounded-xl border border-white/10 bg-black/30 p-2.5 text-sm text-white placeholder:text-white/25 focus:outline-none focus:border-emerald-400/40 resize-none"

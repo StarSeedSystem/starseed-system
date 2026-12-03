@@ -15,7 +15,7 @@
 // SSR-safe: todo acceso a red ocurre en handlers/efectos tras abrir el diálogo.
 // Estilo Crystal Liquid Glass · iconos Lucide · alias @/.
 // ─────────────────────────────────────────────────────────────────────────────
- 
+
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
     Dialog,
