@@ -43,6 +43,26 @@ const TEXTO_POSPUESTA: Record<MotivoEspera, string> = {
   "espera-wifi": "esperando Wi-Fi",
 };
 
+export interface EntradaMotivo {
+  neuronaId?: string;
+  nombre?: string;
+  online?: boolean;
+  versiones?: VersionesPorCapa;
+  pospuestaPor?: MotivoEspera;
+  fallo?: string;
+  manual?: boolean;
+}
+
+export function motivo(entrada: EntradaMotivo): MotivoAtraso {
+  if (entrada.fallo) return "fallo";
+  if (entrada.online === false) return "offline";
+  if (entrada.pospuestaPor === "espera-wifi") return "espera-wifi";
+  if (entrada.pospuestaPor) return "pospuesta";
+  if (entrada.manual) return "manual";
+  if (!entrada.versiones || Object.keys(entrada.versiones).length === 0) return "sin-motivo";
+  return "sin-motivo";
+}
+
 function motivoDe(n: EstadoNeuronaActualizacion, tiene: string | null): { motivo: MotivoAtraso; porque: string } {
   if (n.fallo) return { motivo: "fallo", porque: `falló: ${n.fallo}` };
   if (!n.online) return { motivo: "offline", porque: "no está en línea" };

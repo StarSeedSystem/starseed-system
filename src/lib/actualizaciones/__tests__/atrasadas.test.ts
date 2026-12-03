@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
   neuronasAtrasadas,
+  motivo,
   type EstadoNeuronaActualizacion,
-  type VersionesPorCapa
+  type VersionesPorCapa,
+  type EntradaMotivo
 } from "../atrasadas";
 
 /** Las seis capas con versión publicada: para los casos que miran varias filas por neurona. */
@@ -352,5 +354,67 @@ describe("neuronasAtrasadas", () => {
     const atrasos = neuronasAtrasadas(neuronas, ultima);
     expect(atrasos.map((a) => a.neuronaId)).toEqual(["n1", "n3", "n2"]);
     expect(atrasos.map((a) => a.nombre)).toEqual(["Alpha", "Alpha", "Beta"]);
+  });
+});
+
+describe("motivo", () => {
+  it("retorna 'fallo' si hay fallo", () => {
+    const entrada: EntradaMotivo = { fallo: "kernel crash" };
+    expect(motivo(entrada)).toBe("fallo");
+  });
+
+  it("retorna 'offline' si online es false", () => {
+    const entrada: EntradaMotivo = { online: false };
+    expect(motivo(entrada)).toBe("offline");
+  });
+
+  it("retorna 'offline' sobre 'fallo' si ambos se cumplen", () => {
+    const entrada: EntradaMotivo = { online: false, fallo: "error" };
+    expect(motivo(entrada)).toBe("fallo");
+  });
+
+  it("retorna 'espera-wifi' si pospuestaPor es 'espera-wifi'", () => {
+    const entrada: EntradaMotivo = { pospuestaPor: "espera-wifi" };
+    expect(motivo(entrada)).toBe("espera-wifi");
+  });
+
+  it("retorna 'pospuesta' si pospuestaPor tiene otro valor", () => {
+    const entrada: EntradaMotivo = { pospuestaPor: "llamada" };
+    expect(motivo(entrada)).toBe("pospuesta");
+  });
+
+  it("retorna 'manual' si manual es true", () => {
+    const entrada: EntradaMotivo = { manual: true };
+    expect(motivo(entrada)).toBe("manual");
+  });
+
+  it("retorna 'sin-motivo' si versiones está vacío", () => {
+    const entrada: EntradaMotivo = { versiones: {} };
+    expect(motivo(entrada)).toBe("sin-motivo");
+  });
+
+  it("retorna 'sin-motivo' si no hay versiones declaradas", () => {
+    const entrada: EntradaMotivo = {};
+    expect(motivo(entrada)).toBe("sin-motivo");
+  });
+
+  it("retorna 'sin-motivo' si versiones tiene datos aunque no haya versión atrasada", () => {
+    const entrada: EntradaMotivo = { versiones: { interfaz: "2026.01.01" } };
+    expect(motivo(entrada)).toBe("sin-motivo");
+  });
+
+  it("prioriza fallo sobre todo lo demás", () => {
+    const entrada: EntradaMotivo = { fallo: "error", online: false, manual: true };
+    expect(motivo(entrada)).toBe("fallo");
+  });
+
+  it("prioriza offline sobre todo excepto fallo", () => {
+    const entrada: EntradaMotivo = { online: false, pospuestaPor: "llamada" };
+    expect(motivo(entrada)).toBe("offline");
+  });
+
+  it("prioriza espera-wifi sobre pospuesta", () => {
+    const entrada: EntradaMotivo = { pospuestaPor: "espera-wifi" };
+    expect(motivo(entrada)).toBe("espera-wifi");
   });
 });
