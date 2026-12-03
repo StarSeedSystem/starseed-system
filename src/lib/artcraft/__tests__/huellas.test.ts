@@ -12,6 +12,10 @@ import {
 } from "../huellas";
 
 describe("parseSha256Sums", () => {
+  it("ignora vacías, comentarios y huellas mal formadas", () => {
+    expect(parseSha256Sums("\n# solo comentario\nzz  loquesea.zip\n").size).toBe(0);
+  });
+
   it("parsea un SUMS con un solo espacio", () => {
     const texto = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  abc.zip";
     const mapa = parseSha256Sums(texto);
@@ -91,6 +95,12 @@ describe("nombreActivoRare", () => {
 });
 
 describe("esActivoPermitido", () => {
+  it("acepta los nombres que generan las tres funciones", () => {
+    expect(esActivoPermitido(nombreActivoWeb("deckcraft", "0.10.0"))).toBe(true);
+    expect(esActivoPermitido(nombreActivoCli("figcraft", "0.10.0"))).toBe(true);
+    expect(esActivoPermitido(nombreActivoRare("1.12.0.237", "x86_64.dmg"))).toBe(true);
+  });
+
   it("acepta nombre web válido", () => {
     expect(esActivoPermitido("figcraft-web-1.0.0.zip")).toBe(true);
   });
@@ -118,6 +128,19 @@ describe("esActivoPermitido", () => {
   it("rechaza nombres ajenos y el vacío", () => {
     expect(esActivoPermitido("OtraCosa.zip")).toBe(false);
     expect(esActivoPermitido("")).toBe(false);
+  });
+
+  it("rechaza rutas, espacios, «..» y nombres ajenos", () => {
+    for (const nombre of [
+      "../x.zip",
+      "a b.zip",
+      "figcraft/../web.zip",
+      "figcraft-web-0.10.0.tar.gz",
+      "OtraCosa.zip",
+      "",
+    ]) {
+      expect(esActivoPermitido(nombre)).toBe(false);
+    }
   });
 });
 
@@ -179,6 +202,15 @@ describe("verificarActivo", () => {
     const result = await verificarActivo("../x.zip", bytes, sumas);
     expect(result.ok).toBe(false);
     expect(result.motivo).toContain("nombre no permitido");
+  });
+
+  it("rechaza una huella distinta y solo enseña los 8 primeros caracteres", async () => {
+    const publicada = "0".repeat(64);
+    const resultado = await verificarActivo("figcraft-web-1.0.0.zip", new TextEncoder().encode("abc"), new Map([[ "figcraft-web-1.0.0.zip", publicada ]]));
+    expect(resultado.ok).toBe(false);
+    expect(resultado.motivo).toContain("ba7816bf");
+    expect(resultado.motivo).not.toContain("00000000");
+    expect(resultado.motivo).not.toContain("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
   });
 });
 

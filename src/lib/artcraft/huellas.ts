@@ -42,7 +42,8 @@ export function esActivoPermitido(nombre: string): boolean {
     "deckcraft-cli-",
     "Rare-",
   ];
-  return permitidos.some((p) => nombre.startsWith(p));
+  if (nombre.startsWith("Rare-")) return permitidos.some((p) => nombre.startsWith(p));
+  return permitidos.some((p) => nombre.startsWith(p) && nombre.endsWith(".zip"));
 }
 
 export async function sha256Hex(bytes: Uint8Array): Promise<string> {
