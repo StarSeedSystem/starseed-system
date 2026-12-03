@@ -669,9 +669,18 @@ def generar_carrusel_09_laminas(out_09: str, solo_svg: bool = False) -> list[dic
                 1080,
                 1350,
             )
-        entregas.append({"id": lid, "svg": f"../carrusel-4x5/{os.path.basename(svg_path)}", "png": f"../carrusel-4x5/{os.path.basename(png_path)}" if ok_png else None, "alt": f"{tit}. {sub} ({pie})"})
+        entregas.append({"id": lid, "svg": svg_path, "png": png_path if ok_png else None, "alt": f"{tit}. {sub} ({pie})"})
 
-    D.escribir(os.path.join(hilo_dir, "metadatos_accesibilidad.json"), {"total_laminas": len(entregas), "laminas": entregas})
+    laminas_json = [
+        {
+            "id": item["id"],
+            "svg": f"../carrusel-4x5/{os.path.basename(item['svg'])}",
+            "png": f"../carrusel-4x5/{os.path.basename(item['png'])}" if item.get("png") else None,
+            "alt": item["alt"],
+        }
+        for item in entregas
+    ]
+    D.escribir(os.path.join(hilo_dir, "metadatos_accesibilidad.json"), {"total_laminas": len(laminas_json), "laminas": laminas_json})
     Path(os.path.join(hilo_dir, "hilo_9_entregas.md")).write_text(
         "# Hilo editorial (9 entregas · borrador en revisión, 0 envíos externos)\n\n"
         + "\n\n".join(f"### {i}. {l[2]}\n{l[3]}\n\n*{l[4]}*" for i, l in enumerate(laminas, 1))
