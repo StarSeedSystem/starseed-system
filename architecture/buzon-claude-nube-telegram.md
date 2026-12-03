@@ -119,9 +119,9 @@ psql "$SUPABASE_DB_URL" -c "
 
 ## Pendiente (fuera de este encargo)
 
-- BZN1108B: tarea de entrega (corre en el líder, usa `hermes send`). ✅ Hecho (`0a60195`, `scripts/puente/buzon_telegram.py`)
-- BZN1108C: lectura del parte por Claude nube (SQL ya documentado arriba). (SQL documentado; lo ejecuta Claude nube directamente)
-- Integración en la consola `/mando` (pestaña MetaGenesis → sección Buzón). (pendiente: no hay sección Buzón en `src/components/metagenesis/metagenesis-autonoma.tsx`)
-- Programar la síntesis diaria en la NUBE (Alex: conector MCP + cron de la nube). (fuera del repo: requiere configuración de Alex en la nube)
+- BZN1108B: tarea de entrega (corre en el líder, usa `hermes send`). ✅ Hecho (`b207d263d`, `scripts/puente/buzon_telegram.py`) — ciclo cada 120 s, solo si líder (`lider_direccion.soy_lider()`), valida tope 10/día, lista blanca `telegram:Maggasukha`, parte en trozos ≤ 3500 chars, marca `entregado`/`fallo`.
+- BZN1108C: lectura del parte por Claude nube (SQL ya documentado arriba). ✅ Hecho (`08f51ee34`, `scripts/puente/parte_diario_metagenesis.py`) — líder a las 07:30 CDMX, arma JSON ≤ 38k chars (medidores, colas, referencias imaginación, informes, áreas, neuronas, proveedores), inserta en `metagenesis_buzon` clase `parte` estado `archivado`, destino `NULL`.
+- Integración en la consola `/mando` (pestaña MetaGenesis → sección Buzón). (a medias: pestañas `accesos` y `tunel-metagenesis` existen en `centro-mando.tsx:399/2444` y `centro-mando.tsx:401/2449`; falta sección «Buzón MetaGenesis» con últimos 20 avisos y botón «Reintentar fallos»).
+- Programar la síntesis diaria en la NUBE (Alex: conector MCP + cron de la nube). (fuera del repo: infraestructura de Alex).
 
-Revisado el 2026-11-13 contra main (`0a60195`): 1 hecho, 1 a medias, 2 pendientes.
+Revisado el 2026-12-03 contra main (`5bbecc2b`): 2 hechos, 1 a medias, 1 pendiente (fuera del repo).
