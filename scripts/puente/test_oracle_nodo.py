@@ -150,7 +150,6 @@ class Prestamo(unittest.TestCase):
              "X": "basura"}
         self.assertEqual(N.devolver_de_oracle(p, [], {}, True, nacida + 3 * 3600 + 60), [])
 
-
 class Resumen(unittest.TestCase):
     def test_sin_urls_ni_ips_y_con_la_sonda_publica(self):
         e = {"latido": 1000, "t": "2026-10-10T10:00:00Z", "fase": "guardian",
