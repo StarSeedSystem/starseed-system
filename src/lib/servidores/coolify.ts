@@ -31,7 +31,7 @@ export type ResultadoCoolify<T> =
 export const TIEMPO_MS = 15_000;
 const TIEMPO_SONDEO_MS = 6_000;
 
-export const RELOJ: RelojCoolify = { ahora: () => Date.now(), tras: (ms) => { let id: ReturnType<typeof setTimeout> | undefined;
+export const RELOJ: RelojCoolify = { ahora: () => Date.now(), tras: (ms) => { let id: ReturnType<typeof setTimeout> | undefined; const promesa = new Promise<void>((resolve) => { id = setTimeout(resolve, ms); }); return { promesa, cancelar: () => { if (id) clearTimeout(id); } }; } };
   return { promesa: new Promise<void>((r) => (id = setTimeout(r, ms))), cancelar: () => clearTimeout(id) }; } };
 
 /** Motivo en español si las credenciales no valen; `null` si valen. Nunca repite el valor del token. */
