@@ -98,7 +98,7 @@ export async function leerHabitantesDeCuenta(servicios: Partial<ServiciosHabitan
   const avisos: string[] = [];
 
   const [cuentaId, personalidades, agentesGrupo, entidadesLeidas] = await Promise.all([
-    intentar("mundo.cuenta", () => s.cuentaId(), "local", [], ""),
+    intentar("mundo.cuenta", () => s.cuentaId(), "local", avisos, "No se pudo obtener el ID de la cuenta."),
     intentar("mundo.personalidades", () => s.personalidades(), [], avisos, "No se pudieron leer las personalidades de este aparato."),
     intentar("mundo.agentes-grupo", () => s.agentesGrupo(), [], avisos, "No se pudieron leer tus agentes de grupo."),
     intentar<EntidadMundo[] | null>("mundo.entidades", () => s.entidades(), null, avisos, "No se pudieron leer tus grupos y páginas."),

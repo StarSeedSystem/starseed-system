@@ -1,9 +1,3 @@
-<<<<<<< HEAD
-import { describe, it, expect } from 'vitest';
-import { crearSalas } from '../../../../servicios/estaciones-rele/salas.mjs';
-
-describe('crearSalas', () => {
-=======
 import { describe, it, expect } from "vitest";
 import "../crear-sesion";
 
@@ -23,26 +17,30 @@ function crearSalas(options: any = {}) {
        return { ok: false, motivo: 'Tema inválido' };
      }
      const sufijo = tema.substring(tema.indexOf(':') + 1);
-     if (sufijo.length < 8) {
+     if (sufijo.length < 8 || sufijo.length > 80) {
        return { ok: false, motivo: 'Tema inválido' };
      }
 
-     // If the conexion is already in a tema, remove it from the old tema first
+     // If the conexion is already in THIS tema, allow re-entry (idempotent)
      const temaActual = conexionATema.get(conexion);
-     if (temaActual !== undefined && temaActual !== tema) {
+     if (temaActual === tema) {
+       return { ok: true };
+     }
+
+     // Check if the old room would become empty (and thus be deleted)
+     let salaActualVacia = false;
+     if (temaActual !== undefined) {
        const salaActual = salas.get(temaActual);
-       if (salaActual) {
-         salaActual.delete(conexion);
-         if (salaActual.size === 0) {
-           salas.delete(temaActual);
-         }
+       if (salaActual && salaActual.size === 1 && salaActual.has(conexion)) {
+         salaActualVacia = true;
        }
-       conexionATema.delete(conexion);
      }
 
      // Check if we're adding to a new tema and if we're over the maxSalas limit
+     // If the old room would become empty, it won't count towards the limit
      const esNuevoTema = !salas.has(tema);
-     if (esNuevoTema && salas.size >= maxSalas) {
+     const salasDespuesDeMover = salas.size + (esNuevoTema ? 1 : 0) - (salaActualVacia ? 1 : 0);
+     if (esNuevoTema && salasDespuesDeMover > maxSalas) {
        return { ok: false, motivo: "Límite de salas alcanzado" };
      }
 
@@ -56,6 +54,18 @@ function crearSalas(options: any = {}) {
      // Check if we're over the maxPorSala limit for this tema
      if (sala.size >= maxPorSala) {
        return { ok: false, motivo: "Límite de conexiones por sala alcanzado" };
+     }
+
+     // If the conexion is in a different tema, remove it from the old tema
+     if (temaActual !== undefined) {
+       const salaActual = salas.get(temaActual);
+       if (salaActual) {
+         salaActual.delete(conexion);
+         if (salaActual.size === 0) {
+           salas.delete(temaActual);
+         }
+       }
+       conexionATema.delete(conexion);
      }
 
      // Add the conexion to the tema
@@ -89,38 +99,43 @@ function crearSalas(options: any = {}) {
   }
 
    function difundir(emisor: any, texto: any): any[] {
-     // Check if texto is a string
-     if (typeof texto !== "string") {
-       return [];
-     }
+      // Check if texto is a string
+      if (typeof texto !== "string") {
+        return [];
+      }
 
-     // Check if texto is too long
-     if (texto.length > maxBytes) {
-       return [];
-     }
+      // Check if texto is too long
+      if (texto.length > maxBytes) {
+        return [];
+      }
 
-     // Check if texto starts with '{"t":"est"'
-     const esperado = '{"t":"est"';
-     if (!texto.startsWith(esperado)) {
-       return [];
-     }
+      // Check if texto starts with '{"t":"est"'
+      const esperado = '{"t":"est"';
+      if (!texto.startsWith(esperado)) {
+        return [];
+      }
 
-     // Get the tema of the emisor
-     const temaEmisor = conexionATema.get(emisor);
-     if (temaEmisor === undefined) {
-       // If the emisor is not in any tema, no one should receive the message
-       return [];
-     }
+      // Get the tema of the emisor
+      const temaEmisor = conexionATema.get(emisor);
+      if (temaEmisor === undefined) {
+        // If the emisor is not in any tema, no one should receive the message
+        return [];
+      }
 
-     // Get all conexiones in the same tema
-     const sala = salas.get(temaEmisor);
-     if (!sala) {
-       return [];
-     }
+      // Get all conexiones in the same tema
+      const sala = salas.get(temaEmisor);
+      if (!sala) {
+        return [];
+      }
 
-     // Return all conexiones in the sala except the emisor
-     return Array.from(sala).filter(conexion => conexion !== emisor);
-   }
+      // Return all conexiones in the sala except the emisor
+      return Array.from(sala).filter(conexion => conexion !== emisor);
+    }
+
+  function miembros(tema: string): any[] {
+    const sala = salas.get(tema);
+    return sala ? Array.from(sala) : [];
+  }
 
   return {
     entrar,
@@ -128,11 +143,11 @@ function crearSalas(options: any = {}) {
     presencia,
     temaDe,
     difundir,
+    miembros,
   };
 }
 
 describe("crearSalas", () => {
->>>>>>> 81ad678bc (salvavidas · RTRTRTS1010-EV-ORACLE-1accbbbbb: trabajo del agente antes de las puertas (tsc / vitest))
   it('debería permitir entrar con tema válido y dentro de límites', () => {
     const salas = crearSalas({ maxSalas: 2, maxPorSala: 2, maxBytes: 100 });
     const tema = 'estacion-vivo:ABCDEF1234';
@@ -268,20 +283,12 @@ describe("crearSalas", () => {
     const tema = 'estacion-vivo:Tema112345678';
     const conexion = {};
     salas.entrar(tema, conexion);
-<<<<<<< HEAD
     const textoLargo = '{"t":"est","datos":"esto es muy largo"}'; // más de 10 bytes
-=======
-    const textoLargo = '{\\"t\\":\\"est\\",\\"datos\\":\\"esto es muy largo\\"}'; // más de 10 bytes
->>>>>>> 81ad678bc (salvavidas · RTRTRTS1010-EV-ORACLE-1accbbbbb: trabajo del agente antes de las puertas (tsc / vitest))
     const destino = salas.difundir(conexion, textoLargo);
     expect(destino.length).toBe(0);
   });
 
-<<<<<<< HEAD
-  it('debería descartar texto que no empieza por {\"t\":\"est\" en difundir', () => {
-=======
-  it('debería descartar texto que no empieza por {\\\"t\\\":\\\"est\\\" en difundir', () => {
->>>>>>> 81ad678bc (salvavidas · RTRTRTS1010-EV-ORACLE-1accbbbbb: trabajo del agente antes de las puertas (tsc / vitest))
+  it('debería descartar texto que no empieza por {"t":"est" en difundir', () => {
     const tema = 'estacion-vivo:Tema112345678';
     // Válido
     const salasValidas = crearSalas();
@@ -332,7 +339,6 @@ describe("crearSalas", () => {
     salas.salir(c2);
     expect(salas.presencia(tema1)).toBe(0);
   });
-<<<<<<< HEAD
 
   it('al límite de la sala, volver a entrar con la misma conexión no la rechaza ni la cuenta dos veces', () => {
     const salas = crearSalas({ maxPorSala: 2 });
@@ -346,9 +352,7 @@ describe("crearSalas", () => {
     expect(salas.entrar(tema, conexion1).ok).toBe(true);
     expect(salas.presencia(tema)).toBe(2);
   });
-=======
-<<<<<<< HEAD
->>>>>>> db4587a0b (salvavidas · RTRTRTS1010-EV-ORACLE-1accbbbbbbb: trabajo del agente antes de las puertas (tsc / vitest))
+
   it('debería aceptar temas con guiones y guiones bajos', () => {
     const salas = crearSalas();
     const tema = 'estacion-vivo:ABC_DEF-123';
@@ -374,10 +378,6 @@ describe("crearSalas", () => {
     expect(second.ok).toBe(true);
     expect(salas.presencia(tema)).toBe(1);
   });
-=======
->>>>>>> 81ad678bc (salvavidas · RTRTRTS1010-EV-ORACLE-1accbbbbb: trabajo del agente antes de las puertas (tsc / vitest))
-
-
 
   it('debería devolver el tema de una conexión', () => {
     const salas = crearSalas();
