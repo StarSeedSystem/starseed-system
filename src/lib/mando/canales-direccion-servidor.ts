@@ -138,13 +138,13 @@ function sanearContextoEntrega(ctx: unknown): ContextoEntregaCanal | null {
         if (typeof c[k] !== "string") return null;
     }
     return {
-        proyecto: sanearLineaRegistro(c.proyecto),
-        paso: sanearLineaRegistro(c.paso),
-        parte: sanearLineaRegistro(c.parte),
-        plan: sanearLineaRegistro(c.plan),
-        estado: sanearLineaRegistro(c.estado),
-        resumen: sanearLineaRegistro(c.resumen),
-        version: sanearLineaRegistro(c.version),
+        proyecto: sanearLineaRegistro(c.proyecto as string),
+        paso: sanearLineaRegistro(c.paso as string),
+        parte: sanearLineaRegistro(c.parte as string),
+        plan: sanearLineaRegistro(c.plan as string),
+        estado: sanearLineaRegistro(c.estado as string),
+        resumen: sanearLineaRegistro(c.resumen as string),
+        version: sanearLineaRegistro(c.version as string),
     };
 }
 
@@ -172,11 +172,11 @@ function sanearPermisosCapa(perms: unknown): PermisosCapaCanal | null {
         if (typeof p[k] !== "string") return null;
     }
     return {
-        capa: sanearLineaRegistro(p.capa),
-        visibilidad: sanearLineaRegistro(p.visibilidad),
-        acceso: sanearLineaRegistro(p.acceso),
-        propietario: sanearLineaRegistro(p.propietario),
-        ruta_raiz: sanearLineaRegistro(p.ruta_raiz),
+        capa: sanearLineaRegistro(p.capa as string),
+        visibilidad: sanearLineaRegistro(p.visibilidad as string),
+        acceso: sanearLineaRegistro(p.acceso as string),
+        propietario: sanearLineaRegistro(p.propietario as string),
+        ruta_raiz: sanearLineaRegistro(p.ruta_raiz as string),
     };
 }
 

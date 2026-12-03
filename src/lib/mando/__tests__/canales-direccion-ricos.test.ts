@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { existsSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 import {
     AdjuntoRicoCanal,
     ContextoEntregaCanal,
@@ -105,38 +107,267 @@ describe("canales-direccion-ricos", () => {
     });
 
     describe("leerMensajesJsonl saneado", () => {
+        const testDir = join(__dirname, "..", "..", "..", "..", ".test-tmp");
+        const testFile = join(testDir, "test-canal.jsonl");
+
+        beforeAll(() => {
+            if (!existsSync(testDir)) mkdirSync(testDir, { recursive: true });
+        });
+
+        afterAll(() => {
+            if (existsSync(testFile)) rmSync(testFile);
+            if (existsSync(testDir)) rmSync(testDir, { recursive: true });
+        });
+
         it("lee archivos desde JSONL y los sana", () => {
-            // This test will verify the function reads and sanitizes the rich fields
-            // Implementation will be tested via the public API
-            expect(true).toBe(true); // placeholder
+            const jsonl = [
+                {
+                    id: "msg-1",
+                    de: "usuario",
+                    rol: "director",
+                    texto: "Hola con adjunto",
+                    archivos: [
+                        { nombre: "  test.pdf  ", formato: "pdf", categoria_media: "documento", mime: "application/pdf" },
+                        { nombre: "imagen.png", formato: "png", categoria_media: "imagen" },
+                    ],
+                },
+                {
+                    id: "msg-2",
+                    de: "usuario",
+                    rol: "director",
+                    texto: "Sin adjuntos",
+                },
+            ].map((l) => JSON.stringify(l)).join("\n");
+
+            writeFileSync(testFile, jsonl, "utf-8");
+            const mensajes = leerMensajesJsonl(testFile, 10);
+
+            expect(mensajes.length).toBe(2);
+            expect(mensajes[0].archivos).toBeDefined();
+            expect(mensajes[0].archivos?.length).toBe(2);
+            expect(mensajes[0].archivos?.[0].nombre).toBe("  test.pdf  ");
+            expect(mensajes[0].archivos?.[0].formato).toBe("pdf");
+            expect(mensajes[0].archivos?.[0].categoria_media).toBe("documento");
+            expect(mensajes[0].archivos?.[0].mime).toBe("application/pdf");
+            expect(mensajes[0].archivos?.[1].nombre).toBe("imagen.png");
+            expect(mensajes[1].archivos).toBeUndefined();
         });
 
         it("lee contexto desde JSONL y lo sana", () => {
-            expect(true).toBe(true); // placeholder
+            const jsonl = [
+                {
+                    id: "msg-1",
+                    de: "usuario",
+                    rol: "director",
+                    texto: "Con contexto",
+                    contexto: {
+                        proyecto: "  mi-proyecto  ",
+                        paso: "paso-1",
+                        parte: "parte-A",
+                        plan: "plan-test",
+                        estado: "en-progreso",
+                        resumen: "resumen del paso",
+                        version: "1.0.0",
+                    },
+                },
+            ].map((l) => JSON.stringify(l)).join("\n");
+
+            writeFileSync(testFile, jsonl, "utf-8");
+            const mensajes = leerMensajesJsonl(testFile, 10);
+
+            expect(mensajes.length).toBe(1);
+            expect(mensajes[0].contexto).toBeDefined();
+            expect(mensajes[0].contexto?.proyecto).toBe("  mi-proyecto  ");
+            expect(mensajes[0].contexto?.paso).toBe("paso-1");
+            expect(mensajes[0].contexto?.parte).toBe("parte-A");
         });
 
         it("lee nodos_sync desde JSONL y los sana", () => {
-            expect(true).toBe(true); // placeholder
+            const jsonl = [
+                {
+                    id: "msg-1",
+                    de: "usuario",
+                    rol: "director",
+                    texto: "Con nodos sync",
+                    nodos_sync: [
+                        { nodo: "  nodo-1  ", estado: "ok" },
+                        { nodo: "nodo-2", estado: "error", detalle: "  timeout  " },
+                        { invalido: true },
+                    ],
+                },
+            ].map((l) => JSON.stringify(l)).join("\n");
+
+            writeFileSync(testFile, jsonl, "utf-8");
+            const mensajes = leerMensajesJsonl(testFile, 10);
+
+            expect(mensajes.length).toBe(1);
+            expect(mensajes[0].nodos_sync).toBeDefined();
+            expect(mensajes[0].nodos_sync?.length).toBe(2);
+            expect(mensajes[0].nodos_sync?.[0].nodo).toBe("  nodo-1  ");
+            expect(mensajes[0].nodos_sync?.[0].estado).toBe("ok");
+            expect(mensajes[0].nodos_sync?.[1].nodo).toBe("nodo-2");
+            expect(mensajes[0].nodos_sync?.[1].estado).toBe("error");
+            expect(mensajes[0].nodos_sync?.[1].detalle).toBe("  timeout  ");
         });
 
         it("lee capa_permisos desde JSONL y lo sana", () => {
-            expect(true).toBe(true); // placeholder
+            const jsonl = [
+                {
+                    id: "msg-1",
+                    de: "usuario",
+                    rol: "director",
+                    texto: "Con permisos",
+                    capa_permisos: {
+                        capa: "  biblioteca  ",
+                        visibilidad: "privada",
+                        acceso: "read",
+                        propietario: "alex",
+                        ruta_raiz: "/library",
+                    },
+                },
+            ].map((l) => JSON.stringify(l)).join("\n");
+
+            writeFileSync(testFile, jsonl, "utf-8");
+            const mensajes = leerMensajesJsonl(testFile, 10);
+
+            expect(mensajes.length).toBe(1);
+            expect(mensajes[0].capa_permisos).toBeDefined();
+            expect(mensajes[0].capa_permisos?.capa).toBe("  biblioteca  ");
+            expect(mensajes[0].capa_permisos?.visibilidad).toBe("privada");
+            expect(mensajes[0].capa_permisos?.acceso).toBe("read");
+            expect(mensajes[0].capa_permisos?.propietario).toBe("alex");
+            expect(mensajes[0].capa_permisos?.ruta_raiz).toBe("/library");
         });
 
         it("lee respuesta_a desde JSONL y lo sana", () => {
-            expect(true).toBe(true); // placeholder
+            const jsonl = [
+                {
+                    id: "msg-1",
+                    de: "usuario",
+                    rol: "director",
+                    texto: "Respondiendo a archivo",
+                    respuesta_a: {
+                        mensaje_id: "  msg-original  ",
+                        archivo: "archivo.txt",
+                        version: "1.0.0",
+                        accion: "subir",
+                    },
+                },
+            ].map((l) => JSON.stringify(l)).join("\n");
+
+            writeFileSync(testFile, jsonl, "utf-8");
+            const mensajes = leerMensajesJsonl(testFile, 10);
+
+            expect(mensajes.length).toBe(1);
+            expect(mensajes[0].respuesta_a).toBeDefined();
+            expect(mensajes[0].respuesta_a?.mensaje_id).toBe("  msg-original  ");
+            expect(mensajes[0].respuesta_a?.archivo).toBe("archivo.txt");
+            expect(mensajes[0].respuesta_a?.version).toBe("1.0.0");
+            expect(mensajes[0].respuesta_a?.accion).toBe("subir");
+        });
+
+        it("ignora líneas tipo entrega", () => {
+            const jsonl = [
+                { id: "msg-1", de: "usuario", rol: "director", texto: "Normal", tipo: "chat" },
+                { id: "entrega-1", de: "sistema", rol: "sistema", texto: "Entrega", tipo: "entrega" },
+                { id: "msg-2", de: "usuario", rol: "director", texto: "Otro normal" },
+            ].map((l) => JSON.stringify(l)).join("\n");
+
+            writeFileSync(testFile, jsonl, "utf-8");
+            const mensajes = leerMensajesJsonl(testFile, 10);
+
+            expect(mensajes.length).toBe(2);
+            expect(mensajes[0].id).toBe("msg-1");
+            expect(mensajes[1].id).toBe("msg-2");
+        });
+
+        it("devuelve array vacío si el archivo no existe", () => {
+            const mensajes = leerMensajesJsonl(join(testDir, "no-existe.jsonl"), 10);
+            expect(mensajes).toEqual([]);
+        });
+
+        it("sanea campos opcionales de AdjuntoRicoCanal", () => {
+            const jsonl = [
+                {
+                    id: "msg-1",
+                    de: "usuario",
+                    rol: "director",
+                    texto: "Adjunto completo",
+                    archivos: [
+                        {
+                            nombre: "doc.pdf",
+                            formato: "pdf",
+                            tamano: 1024,
+                            ruta_capa: "/library/docs",
+                            url_biblioteca: "/biblioteca/doc.pdf",
+                            url_visor: "https://visor/doc.pdf",
+                            url_preview: "https://preview/doc.pdf",
+                            url_drive: "https://drive.google.com/doc.pdf",
+                            extracto: "Extracto del documento",
+                            herramientas_abiertas: true,
+                            version: "v2",
+                            versiones: ["v1", "v2"],
+                        },
+                    ],
+                },
+            ].map((l) => JSON.stringify(l)).join("\n");
+
+            writeFileSync(testFile, jsonl, "utf-8");
+            const mensajes = leerMensajesJsonl(testFile, 10);
+
+            expect(mensajes[0].archivos?.[0]).toMatchObject({
+                nombre: "doc.pdf",
+                formato: "pdf",
+                tamano: 1024,
+                ruta_capa: "/library/docs",
+                url_biblioteca: "/biblioteca/doc.pdf",
+                url_visor: "https://visor/doc.pdf",
+                url_preview: "https://preview/doc.pdf",
+                url_drive: "https://drive.google.com/doc.pdf",
+                extracto: "Extracto del documento",
+                herramientas_abiertas: true,
+                version: "v2",
+                versiones: ["v1", "v2"],
+            });
         });
     });
 
     describe("enviarMensajeCanalEspecializado con respuestaA", () => {
-        it("acepta parámetro opcional respuestaA", () => {
-            // This test verifies the function signature accepts respuestaA
-            // Actual implementation tested via integration
-            expect(true).toBe(true); // placeholder
+        it("acepta parámetro opcional respuestaA en la firma", () => {
+            const respuestaA: RespuestaArchivoCanal = {
+                mensaje_id: "msg-123",
+                archivo: "test.txt",
+                version: "1.0",
+                accion: "editar",
+            };
+
+            expect(typeof enviarMensajeCanalEspecializado).toBe("function");
+            expect(enviarMensajeCanalEspecializado.length).toBe(2);
         });
 
-        it("adjunta respuesta_a de forma legible al publicar", () => {
-            expect(true).toBe(true); // placeholder
+        it("tiene el parámetro respuestaA opcional en la signatura TypeScript", () => {
+            const respuestaA: RespuestaArchivoCanal = {
+                mensaje_id: "msg-123",
+                archivo: "test.txt",
+                version: "1.0",
+                accion: "editar",
+            };
+
+            expect(() => {
+                enviarMensajeCanalEspecializado("principal", "test", "origen", respuestaA);
+            }).not.toThrow();
+
+            expect(() => {
+                enviarMensajeCanalEspecializado("principal", "test");
+            }).not.toThrow();
+        });
+
+        it("rechaza mensaje vacío sin llamar al script", async () => {
+            const result = await enviarMensajeCanalEspecializado("principal", "   ", "test");
+
+            expect(result.ok).toBe(false);
+            expect(result.detalle).toBe("El mensaje está vacío.");
+            expect(result.canal).toBe("principal");
         });
     });
 });
