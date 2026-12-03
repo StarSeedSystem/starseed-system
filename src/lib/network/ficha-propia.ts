@@ -18,9 +18,13 @@ import {
 import { leerMedidas } from "@/lib/aurora/medidas-voz";
 import { neuronDeviceIdActual } from "@/lib/network/identidad-dispositivo";
 import { versionesDeEsteMedio } from "@/lib/actualizaciones/versiones-locales";
+import type { DeviceInfo } from "@/lib/network/device-registry";
 
-/** Lo mínimo que hace falta para medir la ficha de este dispositivo. */
+/** Lo mínimo que hace falta para medir la ficha de este dispositivo (compatibilidad). */
 export type DispositivoFicha = { id: string; platform: string; capas?: string[]; tokS?: Record<string, number> | null };
+
+/** Entrada aceptada: DeviceInfo del registro o DispositivoFicha legado. */
+export type DispositivoEntrada = DeviceInfo | DispositivoFicha;
 
 export interface TransporteFichaPropia {
   publicarMalla: (ficha: CapacidadesNodo) => void;
@@ -49,8 +53,9 @@ export function medioDesdePlataforma(platform: string): MedioNodo {
  * Mide la ficha de ESTE dispositivo. Lo que el navegador no puede medir
  * (tok/s por capa, RAM libre) queda sin dato («sin medir»), nunca inventado.
  * La voz solo cuenta si fue anotada por ESTA neurona (`neuronDeviceIdActual`).
+ * Acepta DeviceInfo (del registro) o DispositivoFicha (legado).
  */
-export async function medirFichaPropia(device: DispositivoFicha): Promise<CapacidadesNodo> {
+export async function medirFichaPropia(device: DispositivoEntrada): Promise<CapacidadesNodo> {
   let bateriaPct: number | null = null;
   try {
     const nav = navigator as Navigator & { getBattery?: () => Promise<{ level?: number }> };
@@ -74,9 +79,13 @@ export async function medirFichaPropia(device: DispositivoFicha): Promise<Capaci
     /* sin localStorage: sin rol */
   }
 
+  // capas y tokS solo vienen en DispositivoFicha; DeviceInfo no los tiene
+  const capasOrigen = "capas" in device ? device.capas : undefined;
+  const tokSOrigen = "tokS" in device ? device.tokS : undefined;
+
   // SANITIZAR capas: solo strings no vacios, max 32, únicos, <= 80 caracteres cada uno
-  const capasLimpias = device.capas
-    ? device.capas
+  const capasLimpias = capasOrigen
+    ? capasOrigen
       .map(c => c?.trim())
       .filter((c): c is string => c !== "" && c !== undefined && c !== null)
       .filter((c, i, arr) => arr.indexOf(c) === i) // remover duplicados
@@ -86,9 +95,9 @@ export async function medirFichaPropia(device: DispositivoFicha): Promise<Capaci
 
   // SANITIZAR tokS: solo keys de capasLimpias, valores finitos > 0; vacio -> null
   let tokSLimpio: Record<string, number> | null = null;
-  if (device.tokS && capasLimpias.length > 0) {
+  if (tokSOrigen && capasLimpias.length > 0) {
     tokSLimpio = {};
-    for (const [k, v] of Object.entries(device.tokS)) {
+    for (const [k, v] of Object.entries(tokSOrigen)) {
       if (capasLimpias.includes(k) && typeof v === "number" && Number.isFinite(v) && v > 0) {
         tokSLimpio[k] = v;
       }
@@ -129,7 +138,7 @@ export function decidirPublicacionFicha(capaEncendida: boolean, activa: boolean)
  */
 export function sincronizarPublicacionFicha(
   capaEncendida: boolean,
-  dispositivo: DispositivoFicha,
+  dispositivo: DispositivoEntrada,
   transporte: TransporteFichaPropia,
   opciones: OpcionesSincronizacionFicha = {},
 ): DecisionPublicacionFicha {
