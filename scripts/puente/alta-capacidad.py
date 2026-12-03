@@ -35,6 +35,8 @@ PROGRESO = os.environ.get("STARSEED_PROGRESO") or os.path.join(OLAS, "progreso.j
 CERRADAS = {"commit", "hecho", "rechazada", "esperando_aprobacion", "pendiente_aprobacion", "informe"}
 # Estados desde los que se puede relanzar en el carril; las bloqueadas las juzga el revisor.
 REINTENTABLES = {"pendiente", "fallo", "fallo_tests", "fallo_timeout", "sin_cambios", "interrumpida"}
+# Como mucho dos agentes Opus a la vez (memory/orquestacion-economica.md §0).
+TOPE_OPUS = 2
 
 
 def _leer_json(ruta):
@@ -68,11 +70,18 @@ def _dependencias_ok(tarea, progreso):
     return True
 
 
+def _pide_alta(tarea, entrada):
+    """True si la tarea pide el carril: regla pura o marca explícita `alta_capacidad`."""
+    if logica.necesita_alta(tarea, entrada):
+        return True
+    return tarea.get("alta_capacidad") is True or entrada.get("alta_capacidad") is True
+
+
 def candidatas(progreso, colas):
     """Devuelve (filas, elegibles): lo que se lista y lo que `elegir` puede ordenar.
 
-    Una tarea entra si `alta_capacidad_logica.necesita_alta` la pide y su estado no
-    está cerrado; solo las reintenables con dependencias integradas pasan a elegibles.
+    Una tarea entra si `_pide_alta` la marca y su estado no está cerrado; solo las
+    reintenables con dependencias integradas pasan a elegibles.
     """
     progreso = progreso if isinstance(progreso, dict) else {}
     filas, elegibles, vistas = [], [], set()
@@ -89,7 +98,7 @@ def candidatas(progreso, colas):
             estado = str(entrada.get("estado") or tarea.get("estado") or "pendiente")
             if estado in CERRADAS or estado == "en_curso":
                 continue
-            if not logica.necesita_alta(tarea, entrada):
+            if not _pide_alta(tarea, entrada):
                 continue
             filas.append({
                 "id": tid, "titulo": str(tarea.get("titulo") or ""),
@@ -100,13 +109,32 @@ def candidatas(progreso, colas):
     return filas, elegibles
 
 
+def _cupo_carril(limites, en_marcha, ahora):
+    """(ok, motivo): cupo de Claude y huecos del carril (como mucho dos Opus a la vez)."""
+    lecturas = limites.get("lecturas") if isinstance(limites, dict) else []
+    ok, motivo = logica.cupo_claude(list(lecturas or []), ahora)
+    try:
+        en_marcha = max(0, int(en_marcha or 0))
+    except (TypeError, ValueError):
+        en_marcha = 0
+    if not ok:
+        return False, motivo
+    huecos = TOPE_OPUS - en_marcha
+    if huecos <= 0:
+        return False, "ya hay %d Opus en marcha (tope %d)" % (en_marcha, TOPE_OPUS)
+    return True, "%s · caben %d" % (motivo, huecos)
+
+
 def resumen(progreso, colas, limites, en_marcha=0, ahora=None):
     """PURA. Devuelve {cupo:{ok,motivo}, candidatas:[…], elegidas:[…]} sin tocar disco."""
     ahora = ahora or datetime.now().astimezone()
-    lecturas = limites.get("lecturas") if isinstance(limites, dict) else []
-    ok, motivo = logica.cupo_claude(list(lecturas or []), ahora)
+    try:
+        en_marcha = max(0, int(en_marcha or 0))
+    except (TypeError, ValueError):
+        en_marcha = 0
+    ok, motivo = _cupo_carril(limites, en_marcha, ahora)
     filas, elegibles = candidatas(progreso, colas)
-    elegidas = [str(c["id"]) for c in logica.elegir(elegibles, max(0, en_marcha))] if ok else []
+    elegidas = [str(c["id"]) for c in logica.elegir(elegibles, en_marcha)] if ok else []
     return {"cupo": {"ok": ok, "motivo": motivo}, "candidatas": filas, "elegidas": elegidas}
 
 
