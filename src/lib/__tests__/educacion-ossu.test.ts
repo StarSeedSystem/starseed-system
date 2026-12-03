@@ -11,6 +11,7 @@ import { BUILTIN_NODES } from "@/lib/education/curriculum";
 import {
     AVISO_LICENCIA_OSSU,
     buscarEnOssu,
+    contadorCursosOssu,
     cursosDeNodo,
     cursosDeSeccion,
     itinerarioOssu,
@@ -27,6 +28,12 @@ describe("dato de base config/educacion-ossu.json", () => {
     it("tiene 63 cursos y 15 secciones", () => {
         expect(CURSOS.length).toBe(63);
         expect(SECCIONES.length).toBe(15);
+    });
+
+    it("cursos_total del dato coincide con 63 y seccionesOssu devuelve 15", () => {
+        expect(datos.cursos_total).toBe(63);
+        expect(seccionesOssu().length).toBe(15);
+        expect(contadorCursosOssu()).toBe(63);
     });
 
     it("todas las URLs (cursos y alternativas) son https", () => {
@@ -99,6 +106,11 @@ describe("consultas del módulo", () => {
         expect(cursosDeNodo("id-que-no-existe")).toEqual([]);
     });
 
+    it("cursosDeNodo devuelve al menos 8 cursos para top-seguridad-informatica", () => {
+        expect(cursosDeNodo("top-seguridad-informatica").length).toBeGreaterThanOrEqual(8);
+        expect(cursosDeNodo("nodo-que-no-existe")).toEqual([]);
+    });
+
     it("cursosDeSeccion devuelve cursos en orden y de la sección correcta", () => {
         const deIntro = cursosDeSeccion("Intro CS");
         expect(deIntro.length).toBeGreaterThan(0);
@@ -113,6 +125,11 @@ describe("consultas del módulo", () => {
             "El MIT cubre el texto del repositorio (la lista y su orden). Los cursos enlazados son de sus anfitriones (MIT OpenCourseWare, Open Learning Library, Harvard, Coursera, edX…) con licencias propias, a menudo no comerciales: el OS enlaza, nunca copia ni redistribuye su material.",
         );
     });
+
+    it("el aviso de licencia habla de enlazar, no de copiar", () => {
+        expect(AVISO_LICENCIA_OSSU).toContain("anfitriones");
+        expect(AVISO_LICENCIA_OSSU).toContain("nunca copia ni redistribuye");
+    });
 });
 
 describe("itinerarioOssu", () => {
@@ -122,6 +139,12 @@ describe("itinerarioOssu", () => {
         expect(itin.title.length).toBeGreaterThan(0);
         expect(itin.sections).toHaveLength(SECCIONES.length);
         expect(itin.sections.map((s) => s.title)).toEqual(SECCIONES.map((s) => s.seccion));
+    });
+
+    it("itinerarioOssu tiene el título esperado y kind itinerario", () => {
+        const itin = itinerarioOssu();
+        expect(itin.kind).toBe("itinerario");
+        expect(itin.title).toBe("Ruta de Ciencias de la Computación (OSSU)");
     });
 
     it("el resumen trae la versión y el aviso de licencia", () => {
