@@ -18,9 +18,6 @@ export function CapaIdioma(): null {
         let vivo = true;
         let hidratacion: Promise<void> | null = null;
         const aplicar = async (): Promise<void> => {
-            // La espera es de la PRIMERA aplicación (documento ya hidratado), no de una elección
-            // posterior: si ya hay capa, `cambiar` responde en el acto. Varias llamadas durante
-            // la espera comparten la misma promesa y, al resolver, leen el idioma vigente.
             if (!capa) {
                 hidratacion ??= cuandoEsSeguroTraducir(entornoDelNavegador(window));
                 await hidratacion;
@@ -29,7 +26,7 @@ export function CapaIdioma(): null {
             const { codigo } = idiomaEfectivo();
             const cat = codigo === IDIOMA_FUENTE ? null : await cargarCatalogo(codigo);
             if (!vivo) return;
-            const aplicado = cat ? codigo : IDIOMA_FUENTE; // sin catálogo no se miente en `lang` ni en `dir`
+            const aplicado = cat ? codigo : IDIOMA_FUENTE;
             if (capa) capa.cambiar(cat, aplicado);
             else capa = iniciarCapa(document.body, document, aplicado, cat);
             if (!cat) fijarDocumento(document, IDIOMA_FUENTE);
