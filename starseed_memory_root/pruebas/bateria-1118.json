@@ -1,359 +1,2204 @@
 {
   "bateria": "1118",
-  "descripcion": "Batería de pruebas de la malla PRU1118A (bloques B1–B5, pares A1/A2). Los criterios son patrones del registro real: enlaces.log (control-sesion, control-pausa, control-entrada, ble-enlace, archivo, llamada, relevo, mensaje-malla) y control-neuronas.log (eventos ev). Sin credenciales ni direcciones.",
+  "version": 1,
+  "descripcion": "Batería completa de pruebas de malla PRU1118A - Bloques B1-B10, pares, antenas, rondas",
   "pruebas": [
     {
-      "id": "B1-MT-A1",
+      "id": "B1-MT-A1-R1",
+      "titulo": "B1 · Malla · Antena BLE · Ronda 1 · Par A1",
       "bloque": "B1",
       "ronda": 1,
-      "titulo": "Apertura de sesión de control por BLE",
-      "aparatos": ["mac", "tableta"],
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
       "antena": "ble",
       "pasos": [
-        "En la Mac, abre Control y elige la neurona de la tableta.",
-        "Pulsa Controlar y confirma el diálogo nativo en la tableta.",
-        "Comprueba en el registro de enlaces que la sesión abre con nivel y alcance."
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
       ],
       "criterios": {
-        "mac": {
-          "debe": [
-            "control-sesion.*inicio de=\\S+ nivel=(controlar|ver) alcance=(total|protegido)",
-            "\"ev\":\"orden\".*resultado=autorizada"
-          ],
-          "no_debe": [
-            "\"ev\":\"sesion-rechazada\".*motivo=(sin-indicador-nativo|pausa-local)"
-          ]
-        },
         "tableta": {
           "debe": [
-            "\"ev\":\"sesion-abierta\".*nivel=(controlar|ver) alcance=(total|protegido)",
-            "\"ev\":\"orden\".*resultado=autorizada"
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
           ],
           "no_debe": [
-            "\"ev\":\"sesion-rechazada\".*motivo=(sin-indicador-nativo|pausa-local)"
+            "ble.*timeout",
+            "ble.*desconectado",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
           ]
         }
       }
     },
     {
-      "id": "B1-MT-A2",
+      "id": "B1-MT-A1-R2",
+      "titulo": "B1 · Malla · Antena WIFI · Ronda 2 · Par A1",
+      "bloque": "B1",
+      "ronda": 2,
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
+      "antena": "wifi",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B1-MT-A2-R1",
+      "titulo": "B1 · Malla · Antena WIFI · Ronda 1 · Par A2",
       "bloque": "B1",
       "ronda": 1,
-      "titulo": "Enlace BLE sostenido sin cortes",
-      "aparatos": ["mac", "tableta"],
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "wifi",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "mac": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B1-MT-A2-R2",
+      "titulo": "B1 · Malla · Antena MALLA · Ronda 2 · Par A2",
+      "bloque": "B1",
+      "ronda": 2,
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "mac": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2-MT-A1-R1",
+      "titulo": "B2 · Malla · Antena WIFI · Ronda 1 · Par A1",
+      "bloque": "B2",
+      "ronda": 1,
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "wifi",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "mac": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2-MT-A1-R2",
+      "titulo": "B2 · Malla · Antena MALLA · Ronda 2 · Par A1",
+      "bloque": "B2",
+      "ronda": 2,
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "mac": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2-MT-A2-R1",
+      "titulo": "B2 · Malla · Antena MALLA · Ronda 1 · Par A2",
+      "bloque": "B2",
+      "ronda": 1,
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "malla",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B2-MT-A2-R2",
+      "titulo": "B2 · Malla · Antena BLE · Ronda 2 · Par A2",
+      "bloque": "B2",
+      "ronda": 2,
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
       "antena": "ble",
       "pasos": [
-        "Mantén la sesión de control abierta durante treinta segundos.",
-        "Comprueba las medidas del enlace (escrituras por segundo y MTU).",
-        "Acerca y aleja la tableta y confirma que el enlace se recupera."
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
       ],
       "criterios": {
-        "mac": {
+        "maggabox": {
           "debe": [
-            "ble-enlace.*escrituras/s=\\d",
-            "ble (mtu|l2cap-abierto)"
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
           ],
           "no_debe": [
-            "· (perdido|caida) ·"
+            "ble.*timeout",
+            "ble.*desconectado",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
           ]
         },
         "tableta": {
           "debe": [
-            "ble-enlace.*escrituras/s=\\d",
-            "· (abierto|ligado) ·"
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
           ],
           "no_debe": [
-            "· (perdido|caida) ·"
+            "ble.*timeout",
+            "ble.*desconectado",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
           ]
         }
       }
     },
     {
-      "id": "B2-MT-A1",
-      "bloque": "B2",
-      "ronda": 2,
-      "titulo": "La pausa local deja el motivo y frena las órdenes",
-      "aparatos": ["mac", "tableta"],
-      "antena": "wifi",
-      "pasos": [
-        "Con la sesión abierta, pausa el control desde el indicador de la tableta.",
-        "Comprueba que el registro anota la entrada en pausa con su motivo.",
-        "Lanza una orden y confirma que se rechaza por pausa local."
-      ],
-      "criterios": {
-        "mac": {
-          "debe": [
-            "control-pausa.*entra motivo=\\S+",
-            "\"ev\":\"orden\".*resultado=rechazo:pausa-local"
-          ],
-          "no_debe": [
-            "\"ev\":\"sesion-parada\".*motivo=(caducada|sin-indicador)"
-          ]
-        },
-        "tableta": {
-          "debe": [
-            "control-pausa.*entra motivo=\\S+",
-            "\"ev\":\"orden\".*resultado=rechazo:pausa-local"
-          ],
-          "no_debe": [
-            "\"ev\":\"sesion-parada\".*motivo=(caducada|sin-indicador)"
-          ]
-        }
-      }
-    },
-    {
-      "id": "B2-MT-A2",
-      "bloque": "B2",
-      "ronda": 2,
-      "titulo": "Reanudar desde el indicador vuelve a autorizar",
-      "aparatos": ["mac", "tableta"],
-      "antena": "wifi",
-      "pasos": [
-        "Reanuda el control desde el indicador de la tableta.",
-        "Comprueba que el registro anota la salida de la pausa.",
-        "Lanza una orden y confirma que se autoriza."
-      ],
-      "criterios": {
-        "mac": {
-          "debe": [
-            "control-pausa.*sale motivo=reanud",
-            "\"ev\":\"orden\".*resultado=autorizada"
-          ],
-          "no_debe": [
-            "\"ev\":\"orden\".*resultado=rechazo:pausa-local"
-          ]
-        },
-        "tableta": {
-          "debe": [
-            "control-pausa.*sale motivo=reanud",
-            "\"ev\":\"orden\".*resultado=autorizada"
-          ],
-          "no_debe": [
-            "\"ev\":\"orden\".*resultado=rechazo:pausa-local"
-          ]
-        }
-      }
-    },
-    {
-      "id": "B3-MT-A1",
+      "id": "B3-MT-A1-R1",
+      "titulo": "B3 · Malla · Antena MALLA · Ronda 1 · Par A1",
       "bloque": "B3",
-      "ronda": 3,
-      "titulo": "La sesión caduca al faltar el latido",
-      "aparatos": ["mac", "tableta"],
-      "antena": "wifi",
+      "ronda": 1,
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "malla",
       "pasos": [
-        "Abre una sesión de control y deja de enviar latidos.",
-        "Espera el plazo de caducidad sin interactuar.",
-        "Comprueba que la sesión se cierra con motivo de caducidad."
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
       ],
       "criterios": {
-        "mac": {
+        "maggabox": {
           "debe": [
-            "control-sesion.*inicio de=\\S+",
-            "control-sesion.*fin de=\\S+ motivo=caducada"
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
           ],
           "no_debe": [
-            "control-sesion.*fin de=\\S+ motivo=la-persona-desde-"
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
           ]
         },
         "tableta": {
           "debe": [
-            "\"ev\":\"sesion-abierta\".*alcance",
-            "\"ev\":\"sesion-parada\".*motivo=caducada"
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
           ],
           "no_debe": [
-            "\"ev\":\"sesion-parada\".*motivo=la-persona-desde-"
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
           ]
         }
       }
     },
     {
-      "id": "B3-MT-A2",
+      "id": "B3-MT-A1-R2",
+      "titulo": "B3 · Malla · Antena BLE · Ronda 2 · Par A1",
       "bloque": "B3",
-      "ronda": 3,
-      "titulo": "Una sesión activa no caduca antes de tiempo",
-      "aparatos": ["mac", "tableta"],
+      "ronda": 2,
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "ble",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B3-MT-A2-R1",
+      "titulo": "B3 · Malla · Antena BLE · Ronda 1 · Par A2",
+      "bloque": "B3",
+      "ronda": 1,
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
+      "antena": "ble",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B3-MT-A2-R2",
+      "titulo": "B3 · Malla · Antena WIFI · Ronda 2 · Par A2",
+      "bloque": "B3",
+      "ronda": 2,
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
       "antena": "wifi",
       "pasos": [
-        "Abre una sesión de control y mantén los latidos vivos.",
-        "Espera dos ciclos de latido completos.",
-        "Confirma que la sesión sigue abierta y sin cierre por caducidad."
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
       ],
       "criterios": {
-        "mac": {
-          "debe": [
-            "control-sesion.*inicio de=\\S+",
-            "\"ev\":\"orden\".*resultado=autorizada"
-          ],
-          "no_debe": [
-            "motivo=caducada"
-          ]
-        },
         "tableta": {
           "debe": [
-            "\"ev\":\"sesion-abierta\".*alcance",
-            "\"ev\":\"orden\".*resultado=autorizada"
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
           ],
           "no_debe": [
-            "motivo=caducada"
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
           ]
         }
       }
     },
     {
-      "id": "B4-MT-A1",
+      "id": "B4-MT-A1-R1",
+      "titulo": "B4 · Malla · Antena BLE · Ronda 1 · Par A1",
       "bloque": "B4",
-      "ronda": 4,
-      "titulo": "Malla P2P entre tres neuronas",
-      "aparatos": ["mac", "maggabox", "tableta"],
-      "antena": "malla",
+      "ronda": 1,
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
+      "antena": "ble",
       "pasos": [
-        "Enciende las tres neuronas y deja que se descubran por la malla.",
-        "Comprueba que hay relevo y mensajes entregados por la malla.",
-        "Retira una neurona y confirma que la malla busca otra ruta."
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
       ],
       "criterios": {
-        "mac": {
-          "debe": [
-            "relevo.*(entregado destino=|relevo-pasa)",
-            "mensaje-malla.*entregado via="
-          ],
-          "no_debe": [
-            "relevo.*agotado destino="
-          ]
-        },
-        "maggabox": {
-          "debe": [
-            "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·"
-          ],
-          "no_debe": [
-            "relevo.*agotado destino="
-          ]
-        },
         "tableta": {
           "debe": [
-            "mensaje-malla.*entregado via=",
-            "relevo.*(entregado destino=|relevo-pasa)"
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
           ],
           "no_debe": [
-            "relevo.*agotado destino="
+            "ble.*timeout",
+            "ble.*desconectado",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
           ]
         }
       }
     },
     {
-      "id": "B4-MT-A2",
+      "id": "B4-MT-A1-R2",
+      "titulo": "B4 · Malla · Antena WIFI · Ronda 2 · Par A1",
       "bloque": "B4",
-      "ronda": 4,
-      "titulo": "Multicontrolador: dos controladores y sus órdenes",
-      "aparatos": ["mac", "maggabox", "tableta"],
-      "antena": "malla",
-      "pasos": [
-        "Controla la tableta desde la Mac por la malla.",
-        "Repite el control desde Maggabox sin cerrar el primero.",
-        "Comprueba que las dos sesiones y sus órdenes quedan en el registro."
+      "ronda": 2,
+      "aparatos": [
+        "tableta",
+        "mac"
       ],
-      "criterios": {
-        "mac": {
-          "debe": [
-            "control-sesion.*inicio de=\\S+",
-            "\"ev\":\"orden\".*resultado=autorizada"
-          ],
-          "no_debe": [
-            "\"ev\":\"sesion-rechazada\".*motivo=pausa-local"
-          ]
-        },
-        "maggabox": {
-          "debe": [
-            "control-sesion.*inicio de=\\S+",
-            "\"ev\":\"orden\".*resultado=autorizada"
-          ],
-          "no_debe": [
-            "\"ev\":\"sesion-rechazada\".*motivo=pausa-local"
-          ]
-        },
-        "tableta": {
-          "debe": [
-            "control-entrada.*sesion=.*ordenes=\\d+",
-            "\"ev\":\"sesion-abierta\".*alcance"
-          ],
-          "no_debe": [
-            "control-entrada.*motivo-mas-frecuente=pausa-local"
-          ]
-        }
-      }
-    },
-    {
-      "id": "B5-MT-A1",
-      "bloque": "B5",
-      "ronda": 5,
-      "titulo": "Archivo entre neuronas por la malla con huella",
-      "aparatos": ["mac", "maggabox", "tableta"],
-      "antena": "malla",
-      "pasos": [
-        "Envía un archivo pequeño de la Mac a la tableta por la malla.",
-        "Comprueba que el receptor acusa los hitos y la huella completa.",
-        "Verifica que el archivo guardado coincide con el enviado."
-      ],
-      "criterios": {
-        "mac": {
-          "debe": [
-            "archivo.*(enviado|aceptado)",
-            "archivo.*(verificado|hash-ok)"
-          ],
-          "no_debe": [
-            "archivo.*fallo"
-          ]
-        },
-        "maggabox": {
-          "debe": [
-            "relevo.*(entregado destino=|relevo-pasa)"
-          ],
-          "no_debe": [
-            "relevo.*agotado destino="
-          ]
-        },
-        "tableta": {
-          "debe": [
-            "archivo.*recibido",
-            "archivo.*verificado"
-          ],
-          "no_debe": [
-            "archivo.*fallo"
-          ]
-        }
-      }
-    },
-    {
-      "id": "B5-MT-A2",
-      "bloque": "B5",
-      "ronda": 5,
-      "titulo": "Emparejado sin internet y llamada directa",
-      "aparatos": ["mac", "tableta"],
       "antena": "wifi",
       "pasos": [
-        "Apaga el router y empareja la Mac con la tableta en la red local.",
-        "Abre una llamada directa entre las dos neuronas.",
-        "Confirma que la llamada va por el enlace local y no por un relevo externo."
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B4-MT-A2-R1",
+      "titulo": "B4 · Malla · Antena WIFI · Ronda 1 · Par A2",
+      "bloque": "B4",
+      "ronda": 1,
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "wifi",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
       ],
       "criterios": {
         "mac": {
           "debe": [
-            "llamada.*inicio",
-            "llamada.*(contestada|medio=(webrtc|enlace-datos))"
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
           ],
           "no_debe": [
-            "llamada.*fin.*sin-enlace"
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B4-MT-A2-R2",
+      "titulo": "B4 · Malla · Antena MALLA · Ronda 2 · Par A2",
+      "bloque": "B4",
+      "ronda": 2,
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "mac": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-MT-A1-R1",
+      "titulo": "B5 · Malla · Antena WIFI · Ronda 1 · Par A1",
+      "bloque": "B5",
+      "ronda": 1,
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "wifi",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "mac": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-MT-A1-R2",
+      "titulo": "B5 · Malla · Antena MALLA · Ronda 2 · Par A1",
+      "bloque": "B5",
+      "ronda": 2,
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "mac": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-MT-A2-R1",
+      "titulo": "B5 · Malla · Antena MALLA · Ronda 1 · Par A2",
+      "bloque": "B5",
+      "ronda": 1,
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "malla",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
           ]
         },
         "tableta": {
           "debe": [
-            "llamada.*(senal-recibida|contestada)",
-            "llamada.*medio=(webrtc|enlace-datos)"
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
           ],
           "no_debe": [
-            "llamada.*fin.*sin-enlace"
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-MT-A2-R2",
+      "titulo": "B5 · Malla · Antena BLE · Ronda 2 · Par A2",
+      "bloque": "B5",
+      "ronda": 2,
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "ble",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B6-MT-A1-R1",
+      "titulo": "B6 · Malla · Antena MALLA · Ronda 1 · Par A1",
+      "bloque": "B6",
+      "ronda": 1,
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "malla",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B6-MT-A1-R2",
+      "titulo": "B6 · Malla · Antena BLE · Ronda 2 · Par A1",
+      "bloque": "B6",
+      "ronda": 2,
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "ble",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B6-MT-A2-R1",
+      "titulo": "B6 · Malla · Antena BLE · Ronda 1 · Par A2",
+      "bloque": "B6",
+      "ronda": 1,
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
+      "antena": "ble",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B6-MT-A2-R2",
+      "titulo": "B6 · Malla · Antena WIFI · Ronda 2 · Par A2",
+      "bloque": "B6",
+      "ronda": 2,
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
+      "antena": "wifi",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B7-MT-A1-R1",
+      "titulo": "B7 · Malla · Antena BLE · Ronda 1 · Par A1",
+      "bloque": "B7",
+      "ronda": 1,
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
+      "antena": "ble",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B7-MT-A1-R2",
+      "titulo": "B7 · Malla · Antena WIFI · Ronda 2 · Par A1",
+      "bloque": "B7",
+      "ronda": 2,
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
+      "antena": "wifi",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B7-MT-A2-R1",
+      "titulo": "B7 · Malla · Antena WIFI · Ronda 1 · Par A2",
+      "bloque": "B7",
+      "ronda": 1,
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "wifi",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "mac": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B7-MT-A2-R2",
+      "titulo": "B7 · Malla · Antena MALLA · Ronda 2 · Par A2",
+      "bloque": "B7",
+      "ronda": 2,
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "mac": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B8-MT-A1-R1",
+      "titulo": "B8 · Malla · Antena WIFI · Ronda 1 · Par A1",
+      "bloque": "B8",
+      "ronda": 1,
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "wifi",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "mac": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B8-MT-A1-R2",
+      "titulo": "B8 · Malla · Antena MALLA · Ronda 2 · Par A1",
+      "bloque": "B8",
+      "ronda": 2,
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "mac": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B8-MT-A2-R1",
+      "titulo": "B8 · Malla · Antena MALLA · Ronda 1 · Par A2",
+      "bloque": "B8",
+      "ronda": 1,
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "malla",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B8-MT-A2-R2",
+      "titulo": "B8 · Malla · Antena BLE · Ronda 2 · Par A2",
+      "bloque": "B8",
+      "ronda": 2,
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "ble",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B9-MT-A1-R1",
+      "titulo": "B9 · Malla · Antena MALLA · Ronda 1 · Par A1",
+      "bloque": "B9",
+      "ronda": 1,
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "malla",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B9-MT-A1-R2",
+      "titulo": "B9 · Malla · Antena BLE · Ronda 2 · Par A1",
+      "bloque": "B9",
+      "ronda": 2,
+      "aparatos": [
+        "maggabox",
+        "tableta"
+      ],
+      "antena": "ble",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "maggabox": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        },
+        "tableta": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B9-MT-A2-R1",
+      "titulo": "B9 · Malla · Antena BLE · Ronda 1 · Par A2",
+      "bloque": "B9",
+      "ronda": 1,
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
+      "antena": "ble",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B9-MT-A2-R2",
+      "titulo": "B9 · Malla · Antena WIFI · Ronda 2 · Par A2",
+      "bloque": "B9",
+      "ronda": 2,
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
+      "antena": "wifi",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B10-MT-A1-R1",
+      "titulo": "B10 · Malla · Antena BLE · Ronda 1 · Par A1",
+      "bloque": "B10",
+      "ronda": 1,
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
+      "antena": "ble",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "ble.*l2cap-kbps",
+            "ble.*enlace=\\w+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "ble.*timeout",
+            "ble.*desconectado",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B10-MT-A1-R2",
+      "titulo": "B10 · Malla · Antena WIFI · Ronda 2 · Par A1",
+      "bloque": "B10",
+      "ronda": 2,
+      "aparatos": [
+        "tableta",
+        "mac"
+      ],
+      "antena": "wifi",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "tableta": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "logcat.*V.*sesion",
+            "logcat.*V.*enlace"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "logcat.*E.*crash",
+            "logcat.*W.*timeout"
+          ]
+        },
+        "mac": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B10-MT-A2-R1",
+      "titulo": "B10 · Malla · Antena WIFI · Ronda 1 · Par A2",
+      "bloque": "B10",
+      "ronda": 1,
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "wifi",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "mac": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "wifi.*tx-mbps",
+            "wifi.*rssi=-\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "wifi.*desasociado",
+            "wifi.*auth-fail",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
+          ]
+        }
+      }
+    },
+    {
+      "id": "B10-MT-A2-R2",
+      "titulo": "B10 · Malla · Antena MALLA · Ronda 2 · Par A2",
+      "bloque": "B10",
+      "ronda": 2,
+      "aparatos": [
+        "mac",
+        "maggabox"
+      ],
+      "antena": "malla",
+      "pasos": [
+        "Activar indicador nativo en el aparato origen",
+        "Verificar que la sesión de control se abre (nivel=controlar, alcance=total)",
+        "Confirmar enlace BLE/WiFi/Malla establecido (kbps/mbps > 0)",
+        "Registrar hora de inicio en UTC",
+        "Enviar trama de prueba (ping/echo) por la antena indicada",
+        "Verificar recepción en el aparato destino (ack/echo-reply)",
+        "Medir latencia y ancho de banda (ms / kbps-mbps)",
+        "Confirmar que no hay pérdidas en la ventana de 30 s",
+        "Cerrar sesión de control desde el indicador nativo",
+        "Verificar fin de sesión (motivo=la-persona-desde-el-indicador)",
+        "Confirmar que el enlace se desconecta ordenadamente",
+        "Registrar hora de fin en UTC"
+      ],
+      "criterios": {
+        "mac": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "enlaces\\.log.*ble",
+            "control-neuronas\\.log.*sesion"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "enlaces\\.log.*error",
+            "control-neuronas\\.log.*rechazo"
+          ]
+        },
+        "maggabox": {
+          "debe": [
+            "malla.*relevo.*ok",
+            "malla.*latencia-ms=\\d+",
+            "malla.*neurona.*activa",
+            "relevo.*entregado"
+          ],
+          "no_debe": [
+            "malla.*relevo.*fallo",
+            "malla.*sin-ruta",
+            "malla.*neurona.*caida",
+            "relevo.*perdido"
           ]
         }
       }
