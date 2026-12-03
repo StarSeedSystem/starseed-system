@@ -65,6 +65,46 @@ function crearCatalogoFalso(): EntradaCapa[] {
   ];
 }
 
+function bytes(texto: string): ArrayBuffer {
+  return new TextEncoder().encode(texto).buffer;
+}
+
+async function trozoDe(datos: ArrayBuffer, indice: number): Promise<TrozoCapa> {
+  const resumen = await globalThis.crypto.subtle.digest("SHA-256", datos);
+  const sha256 = [...new Uint8Array(resumen)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  return { indice, sha256, datos };
+}
+
+async function entradaDe(trozosDatos: ArrayBuffer[]): Promise<EntradaCapa> {
+  const total = trozosDatos.reduce((s, t) => s + t.byteLength, 0);
+  const entero = new Uint8Array(total);
+  let desplaza = 0;
+  for (const t of trozosDatos) {
+    entero.set(new Uint8Array(t), desplaza);
+    desplaza += t.byteLength;
+  }
+  const sha256 = await trozoDe(entero.buffer, 0).then((t) => t.sha256);
+  return {
+    id: "needle3-reflejo",
+    familia: "Cactus Needle 3",
+    capa: "reflejo",
+    modelo: "needle3-reflejo",
+    version: "3.1.2",
+    formato: "cact",
+    runtime: "needle-wasm",
+    parametros: "121M",
+    disco_mb: 12,
+    ram_min_mb: 64,
+    sha256,
+    fuente_oficial: "https://huggingface.co/Cactus-Compute/needle3",
+    espejos: [],
+    estado: "recomendado",
+    medios: ["web"],
+  };
+}
+
 function crearMallaFalsa(respuestas: RespuestaCapa[]) {
   const listeners = new Set<(resp: RespuestaCapa) => void>();
   let broadcastMsg: ConsultaCapa | null = null;
@@ -306,5 +346,19 @@ describe("pedirCapa — selección de fuente por orden §6", () => {
     };
     const resultado = await pedirCapa("sha123", ctx);
     expect(resultado.fuente?.id).toBe("peer-con-capa");
+  });
+
+  it("reconoce una capa cerrada por AlmacenCapas.guardarCapa (meta y trozos reales)", async () => {
+    const almacen = almacenamientoEnMemoria();
+    const bodega = new AlmacenCapas(almacen);
+    const trozosDatos = [bytes("hola "), bytes("capa "), bytes("needle")];
+    const entrada = await entradaDe(trozosDatos);
+    const trozos = await Promise.all(trozosDatos.map((d, i) => trozoDe(d, i)));
+    const cierre = await bodega.guardarCapa(entrada, trozos);
+    expect(cierre).toEqual({ ok: true });
+
+    expect(await capaEnPropio(almacen, entrada.sha256)).toBe(true);
+    await bodega.borrarCapa(entrada.id);
+    expect(await capaEnPropio(almacen, entrada.sha256)).toBe(false);
   });
 });
