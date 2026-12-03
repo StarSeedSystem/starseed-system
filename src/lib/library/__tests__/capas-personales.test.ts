@@ -48,8 +48,8 @@ describe("capas-personales", () => {
         estado: "en-trabajo" as const,
         fase: 0 as const,
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
       };
       expect(obtenerProximaEtapa(item)).toBe("01-guion");
     });
@@ -78,8 +78,8 @@ describe("capas-personales", () => {
         estado: "listo" as const,
         fase: 5 as const,
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
       };
       expect(obtenerProximaEtapa(item)).toBe(null);
     });
