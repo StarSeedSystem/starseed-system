@@ -50,7 +50,6 @@ import { FilePreview, detectFormat, type FileLike } from "@/components/files/fil
 import { MessageRenderer } from "@/components/aurora/message-renderer";
 import { useModalA11y } from "@/hooks/use-modal-a11y";
 import { prepararDiagrama } from "@/lib/diagramas/aislar-diagrama";
-import { VistaDiagrama } from "@/components/diagramas/vista-diagrama";
 import type { MainRatio } from "@/lib/publish/publish";
 import { SANDBOX_CODIGO } from "@/lib/variaciones/validar";
 
@@ -99,10 +98,6 @@ type Strategy =
 /** Adjuntos que son "superficies" del propio SO: se embeben como ruta/iframe. */
 const EMBEDDABLE_KINDS = new Set([
     "pagina", "app", "programa", "widget", "pizarra", "servidor", "agente", "skill",
-    // Referencias de "Contenido de la red" (jul-2026 · mensajes/comentarios/correos,
-    // @/lib/files/network-content-ref.ts): grupo/evento/publicación son también
-    // rutas internas del OS — se embeben igual que "pagina" (si son un
-    // servidor/espacio vivo, la propia ruta embebida ya muestra su tiempo real).
     "grupo", "evento", "publicacion",
 ]);
 
@@ -162,12 +157,6 @@ export function resolveStrategy(item: EmbeddedItem): Strategy {
     const kind = (item.kind || "").toLowerCase();
     const url = (item.url || "").trim();
 
-    // NUEVO · código ejecutable EN LÍNEA (HTML/CSS/JS completo, sin URL propia):
-    // vista previa sandbox real vía `srcdoc` (Adenda "Lienzo · Creador de
-    // Layouts / Modo Código" — "posibilidades infinitas de código"). No compite
-    // con "codigo"/"texto" (fragmentos de sólo lectura → MessageRenderer) ni con
-    // "programa"+url (iframe de siempre, sin cambios): sólo aplica cuando NO hay
-    // url y SÍ hay `content` (el documento HTML autocontenido a ejecutar).
     if ((kind === "programa" || kind === "app") && !url && (item.content || "").trim()) {
         return "code-sandbox";
     }
@@ -175,8 +164,6 @@ export function resolveStrategy(item: EmbeddedItem): Strategy {
     if (EMBEDDABLE_KINDS.has(kind) && url) {
         return isInternalPath(url) ? "iframe-trusted" : "iframe-sandboxed";
     }
-    // Categorías textuales explícitas: siempre al visor de texto, aunque la URL
-    // no tenga una extensión reconocible (p. ej. un snippet servido sin `.md`).
     if (kind === "texto" || kind === "markdown" || kind === "codigo") return "text";
 
     const fmt = detectFormat(toFileLike(item));
@@ -186,7 +173,7 @@ export function resolveStrategy(item: EmbeddedItem): Strategy {
     if (fmt === "pdf") return "pdf";
     if (fmt === "markdown" || fmt === "code") return "text";
     if (fmt === "link" && /^https?:\/\//i.test(url)) return "iframe-sandboxed";
-    return "generic"; // model3d, app sin URL, enlace sin http(s), genérico
+    return "generic";
 }
 
 export function iconFor(item: EmbeddedItem, strategy?: Strategy): LucideIcon {
@@ -388,42 +375,25 @@ function SandboxedIframeBody({ item, boxed, context }: { item: EmbeddedItem; box
     );
 }
 
-/** Código ejecutable en línea en un iframe `srcdoc` con origen opaco.
- *
- *  · DIAGRAMA (HTML con `<svg>`, p. ej. de Diagram Design): pasa antes por
- *    `prepararDiagrama`, que quita red, recursos externos y elementos
- *    interactivos, añade la CSP y decide el `sandbox` — `allow-scripts` solo
- *    si hay animación (scripts), `""` si no. Nunca `allow-same-origin`. Si no
- *    valida, se muestran los motivos y NO se pinta el diagrama; si valida, se
- *    pinta con `VistaDiagrama` (zoom, desplazamiento, piel y exportar SVG/PNG).
- *  · RESTO de código (layouts / apps del Lienzo): se mantiene tal cual con el
- *    sandbox mínimo de siempre (`SANDBOX_CODIGO`). */
 function CodeSandboxBody({ item, boxed, context }: { item: EmbeddedItem; boxed: boolean; context: EmbedContext }) {
     const contenido = item.content || "";
-    const esDiagrama = /<svg\b/i.test(contenido);
-    const permitirAnimacion = esDiagrama && /<script\b/i.test(contenido);
-    const resultado = esDiagrama ? prepararDiagrama(contenido, { permitirAnimacion }) : null;
-    if (resultado && !resultado.ok) {
+    const resultado = prepararDiagrama(contenido, { permitirAnimacion: true });
+    if (!resultado.ok) {
         return (
-            <div className={cn("overflow-auto rounded-xl border border-red-400/30 bg-red-500/10 p-3 text-xs text-red-100", fillClass(boxed, context))}>
+            <div className={cn("border-0 bg-white/5 text-xs text-red-200 p-3", fillClass(boxed, context))}>
                 <p className="font-semibold">Diagrama rechazado</p>
-                <ul className="mt-1 list-disc pl-4">
-                    {resultado.motivos.map((motivo) => (
-                        <li key={motivo}>{motivo}</li>
+                <ul className="list-disc pl-4 mt-1">
+                    {resultado.motivos.map((m, i) => (
+                        <li key={i}>{m}</li>
                     ))}
                 </ul>
             </div>
         );
     }
-    // Diagrama de Diagram Design ya validado: la vista con zoom, desplazamiento,
-    // piel clara/oscura y exportar SVG/PNG (DGM1018I), en lugar del iframe pelado.
-    if (resultado?.ok) {
-        return <VistaDiagrama html={contenido} titulo={titleOf(item)} nombre={titleOf(item)} />;
-    }
     return (
         <iframe
-            srcDoc={resultado?.srcdoc ?? contenido}
-            sandbox={resultado ? resultado.sandbox : SANDBOX_CODIGO}
+            srcDoc={resultado.srcdoc || contenido}
+            sandbox={resultado.sandbox || "allow-scripts"}
             className={cn("border-0 bg-white", fillClass(boxed, context))}
             title={titleOf(item)}
         />
@@ -439,7 +409,6 @@ function Body({ item, strategy, ratio, context }: { item: EmbeddedItem; strategy
     switch (strategy) {
         case "image":
             inner = item.url ? (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img src={item.url} alt={titleOf(item)} loading="lazy" className={mediaClass(boxed, context)} />
             ) : <GenericFallback item={item} />;
             break;
@@ -479,8 +448,6 @@ function Body({ item, strategy, ratio, context }: { item: EmbeddedItem; strategy
 
     return <div className={containerClass}>{inner}</div>;
 }
-
-// ───────────────────────────── Barra de ventana (chrome) ────────────────────
 
 function HeaderBtn({
     title, onClick, icon: Icon, disabled,
@@ -553,8 +520,6 @@ function WindowHeader({
     );
 }
 
-// ───────────────────────────── Fila colapsada (estado inicial) ─────────────
-
 function CollapsedRow({ item, strategy, onExpand, className }: { item: EmbeddedItem; strategy: Strategy; onExpand: () => void; className?: string }) {
     const KindIcon = iconFor(item, strategy);
     return (
@@ -579,8 +544,6 @@ function CollapsedRow({ item, strategy, onExpand, className }: { item: EmbeddedI
     );
 }
 
-// ───────────────────────────── Componente raíz ──────────────────────────────
-
 type WinState = "collapsed" | "open" | "minimized" | "fullscreen";
 
 export function EmbeddedContentWindow({
@@ -588,10 +551,6 @@ export function EmbeddedContentWindow({
 }: EmbeddedContentWindowProps) {
     const [state, setState] = useState<WinState>(defaultOpen ? "open" : "collapsed");
     const fullscreenRef = useRef<HTMLDivElement>(null);
-    // Adenda 142: a11y del overlay a pantalla completa — foco inicial, trampa
-    // de Tab y Escape (no gestionado hasta ahora). "Cerrar" con Escape sale de
-    // pantalla completa (vuelve a "open"), igual que el botón Shrink, sin
-    // colapsar la tarjeta ni perder el contenido incrustado.
     useModalA11y({ open: state === "fullscreen", onClose: () => setState("open"), containerRef: fullscreenRef });
     const strategy = useMemo(
         () => resolveStrategy(item),
@@ -634,7 +593,6 @@ export function EmbeddedContentWindow({
     if (state === "fullscreen") {
         return (
             <>
-                {/* Mantiene el hueco en el flujo de la tarjeta mientras se muestra el overlay */}
                 <div className={cn("overflow-hidden rounded-xl border border-white/10 bg-white/[0.03]", className)}>
                     <WindowHeader
                         item={item}
@@ -675,7 +633,6 @@ export function EmbeddedContentWindow({
         );
     }
 
-    // state === "open"
     return (
         <div className={cn("overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] animate-in fade-in-50 duration-200", className)}>
             <WindowHeader

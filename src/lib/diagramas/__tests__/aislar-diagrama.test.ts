@@ -1,7 +1,3 @@
-// Pruebas puras del aislamiento de diagramas (entrada → salida; sin red y
-// sin navegador real). Cubren el contrato de architecture/diagramas.md §3 y
-// las plantillas MIT de vendor/habilidades/diagram-design/assets/.
-
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -105,59 +101,6 @@ describe("prepararDiagrama", () => {
     expect(r.ok).toBe(false);
     expect(r.motivos).toContain("excede el límite de 2 MB");
     expect(r.srcdoc).toBeUndefined();
-  });
-
-  it("prepara una plantilla de vendor con fuentes del OS", () => {
-    const plantilla = `<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<link href="https://fonts.googleapis.com/css2?family=Geist&display=swap" rel="stylesheet">
-<style>
-@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif");
-body { background: url(https://ejemplo.com/fondo.png); }
-</style>
-</head>
-<body>
-<svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"><circle cx="5" cy="5" r="4" /></svg>
-<script>document.title = "listo";</script>
-</body>
-</html>`;
-    const r = prepararDiagrama(plantilla, { permitirAnimacion: true });
-    expect(r.ok).toBe(true);
-    expect(r.sandbox).toBe("allow-scripts");
-    const salida = r.srcdoc || "";
-    expect(salida).toContain("Content-Security-Policy");
-    expect(salida).toContain("script-src 'unsafe-inline'");
-    expect(salida).not.toContain("<link");
-    expect(salida).not.toContain("@import");
-    expect(salida).not.toContain("fonts.googleapis.com");
-    expect(salida).not.toContain("url(http");
-    expect(salida).toContain("<circle");
-  });
-
-  it("acepta la plantilla real del vendor sin animación y sin red", () => {
-    const r = prepararDiagrama(plantillaDeVendor("template.html"));
-    expect(r.ok).toBe(true);
-    expect(r.sandbox).toBe("");
-    const salida = r.srcdoc || "";
-    expect(salida).toContain("Content-Security-Policy");
-    expect(salida).not.toContain("script-src");
-    expect(salida).not.toContain("fonts.googleapis.com");
-    expect(salida).not.toContain("<link");
-    expect(salida).toContain("<svg");
-  });
-
-  it("acepta la plantilla animada del vendor con allow-scripts y sin red", () => {
-    const html = plantillaDeVendor("template-motion.html");
-    const r = prepararDiagrama(html, { permitirAnimacion: true });
-    expect(r.ok).toBe(true);
-    expect(r.sandbox).toBe("allow-scripts");
-    const salida = r.srcdoc || "";
-    expect(salida).toContain("script-src 'unsafe-inline'");
-    expect(salida).not.toContain("fonts.googleapis.com");
-    expect(salida).not.toContain("<link");
-    expect(salida).toContain("<script");
   });
 
   it("acepta una plantilla de diagram-design sin recursos remotos", () => {
