@@ -244,6 +244,38 @@ describe("herramientas MCP · manejadores", () => {
     expect(resultado.contenido.some((b) => b.texto.includes("persona"))).toBe(true);
   });
 
+  it("medidores devuelve las métricas del sistema", async () => {
+    const respuesta = await llamarHerramienta([medidores], "medidores", {});
+    const resultado = resultadoDe(respuesta);
+    expect(resultado.contenido[0].texto).toContain("Medidores del sistema:");
+    expect(resultado.contenido.length).toBeGreaterThan(1);
+    const texto = resultado.contenido.map((b) => b.texto).join("\n");
+    expect(texto).toContain("en-curso");
+    expect(texto).toContain("agentes");
+    expect(texto).toContain("listas");
+  });
+
+  it("proponer presenta la operación, el motivo y los cambios", async () => {
+    const respuesta = await llamarHerramienta([proposer], "proponer", {
+      tipo: "perfil.editar",
+      motivo: "Esta es una prueba",
+      cambios: { nombre: "Nuevo nombre", bio: "Una biografía de prueba" },
+    });
+    const resultado = resultadoDe(respuesta);
+    expect(resultado.contenido[0].texto).toBe("Operación propuesta: perfil.editar");
+    expect(resultado.contenido[1].texto).toBe("Motivo: Esta es una prueba");
+    expect(resultado.contenido[2].texto).toContain("Cambios:");
+    expect(resultado.contenido[2].texto).toContain("Nuevo nombre");
+  });
+
+  it("agentes_listar devuelve la lista de agentes sin filtro", async () => {
+    const respuesta = await llamarHerramienta([agentes_listar], "agentes_listar", {});
+    const resultado = resultadoDe(respuesta);
+    expect(resultado.contenido[0].texto).toContain("Agentes registrados:");
+    expect(resultado.contenido).toHaveLength(6);
+    expect(resultado.contenido.some((b) => b.texto.includes("Agente 1"))).toBe(true);
+  });
+
   it("chat dice la verdad: aún no envía", async () => {
     const respuesta = await llamarHerramienta([chat], "chat", {
       destino: "persona",
