@@ -102,7 +102,6 @@ export function anotarMapa(linea: string): void {
         red.registro().anotar("mapa" as TipoEventoEnlace, null, linea);
         return;
       }
-      // Sin motor BLE en marcha el registro sigue siendo el archivo nativo; en la web no hay registro y se calla.
       const { puenteNativo } = await import("@/lib/nativa/puente");
       await puenteNativo().llamar("ble_registro_anexar", { lineas: [linea] });
     })

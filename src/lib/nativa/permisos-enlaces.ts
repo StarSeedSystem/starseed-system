@@ -162,7 +162,8 @@ export const ENLACES_CONTROL: Record<"servicio-accesibilidad" | "ajustes-restrin
     "Pulsa ⋮ (arriba a la derecha) › «Permitir ajustes restringidos» y confirma con tu huella o PIN. Si ⋮ no sale, vuelve a «Accesibilidad», intenta activar StarSeed OS una vez (saldrá en gris) y regresa aquí: Android lo muestra después del primer intento.",
   ),
   "escribir-ajustes": ANDROID["escribir-ajustes"]!,
-  "consentimiento-pantalla": { nivel: "aviso", pantalla: "Diálogo de StarSeed OS en este aparato", pulsa: "Lee el aviso y pulsa «Sí» solo si quieres que tus otras neuronas vean la pantalla sin preguntar." },  // CTL1117M: lo que le falta a un Mac controlado; los dos los concede la persona en Ajustes del Sistema.
+  "consentimiento-pantalla": { nivel: "aviso", pantalla: "Diálogo de StarSeed OS en este aparato", pulsa: "Lee el aviso y pulsa «Sí» solo si quieres que tus otras neuronas vean la pantalla sin preguntar." },
+  // CTL1117M · los dos permisos del Mac controlado; se dan en Ajustes del Sistema de ESE Mac.
   "grabacion-pantalla": MACOS.pantalla!,
   "accesibilidad-mac": MACOS.accesibilidad!,
   // CTL1118L: Linux controlado. No hay pantalla de Ajustes donde darlo: es la sesión del equipo.
