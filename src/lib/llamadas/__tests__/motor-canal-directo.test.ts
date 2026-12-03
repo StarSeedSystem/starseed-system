@@ -483,6 +483,23 @@ describe("MotorLlamada · canales directos", () => {
         expect(d.soltada).toBe(false);
     });
 
+    it("revisarCanal nunca suelta el canal directo", async () => {
+        const d = crearConexion("directo:s1");
+        const m = nuevo({ tema: "llamada:s1", canalesDirectos: () => [d] });
+        m.entrar();
+        await esperar();
+
+        const antes = m.canales.length;
+        expect(m.canales.some((c) => c.directo)).toBe(true);
+        expect(m.canales.some((c) => !c.directo)).toBe(true);
+
+        await m.revisarCanal(false);
+
+        const despues = m.canales.length;
+        expect(despues).toBe(antes);
+        expect(m.canales.some((c) => c.directo)).toBe(true);
+    });
+
     it("si ICE falla por un enlace directo, el aviso habla de la misma red y no de un servidor TURN", async () => {
         const d = crearConexion("directo:s1");
         const porEnlace = nuevo({ canalesDirectos: () => [d], iceServers: [], hayTurn: false });
