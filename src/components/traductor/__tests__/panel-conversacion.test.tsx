@@ -83,11 +83,21 @@ describe("PanelConversacion", () => {
         const aviso = screen.getByRole("note");
         expect(aviso).toHaveTextContent(/no es simultánea/i);
         expect(aviso).toHaveTextContent(/se sintetiza en este aparato/i);
+        expect(aviso).toHaveTextContent(/cada turno espera a que el otro lado termine/i);
     });
 
     it("declara cuando el audio sale del aparato", () => {
         montar({ audioSaleDelAparato: true });
         expect(screen.getByRole("note")).toHaveTextContent(/se sintetiza fuera de este aparato/i);
+        expect(screen.getByRole("note")).toHaveTextContent(/cada turno espera a que el otro lado termine/i);
+    });
+
+    it("muestra aviso completo cuando el audio se sintetiza en este aparato", () => {
+        montar({ audioSaleDelAparato: false });
+        const aviso = screen.getByRole("note");
+        expect(aviso).toHaveTextContent(/no es simultánea/i);
+        expect(aviso).toHaveTextContent(/se sintetiza en este aparato/i);
+        expect(aviso).toHaveTextContent(/cada turno espera a que el otro lado termine/i);
     });
 
     it("pide el turno del lado que pulsa su micrófono disponible", async () => {
@@ -106,6 +116,7 @@ describe("PanelConversacion", () => {
         montar({ turnos: [] });
         expect(screen.getByText("Aún no hay turnos en el lado A.")).toBeInTheDocument();
         expect(screen.getByText("Aún no hay turnos en el lado B.")).toBeInTheDocument();
+    });
     });
 
     describe("estadoDeLado cubre todas las fases", () => {
