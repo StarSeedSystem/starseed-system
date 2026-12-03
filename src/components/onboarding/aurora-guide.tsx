@@ -59,10 +59,11 @@
  * prefers-reduced-motion. Adaptable a smartphone / tablet / desktop.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
 import {
+  useCallback, useEffect, useMemo, useRef, useState } from "react";,
+  import { useRouter, usePathname } from "next/navigation";,
+  import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";,
+  import {,
   Sparkles,
   ChevronRight,
   ChevronLeft,
@@ -148,6 +149,7 @@ import {
 import { abrirPrimerArranque } from "@/lib/onboarding/primer-arranque";
 import { explorarSinCuenta } from "@/lib/onboarding/explorar-sin-cuenta";
 import { useHaySesion } from "@/hooks/use-hay-sesion";
+import { TODOS_LOS_TEMAS } from "@/lib/onboarding/guia-temas-red";
 import { esRutaConsola } from "@/components/layout/solo-fuera-de-consola";
 import { BotonCerrar } from "@/components/ui/boton-cerrar";
 import { usePerfilDispositivo } from "@/hooks/use-perfil-dispositivo";
@@ -300,6 +302,7 @@ const OBJETIVOS: Record<string, string[]> = {
 const R = {
   escritorios: "/escritorios",
   agent: "/agent",
+  profile: "/profile/me",
 } as const;
 
 /** «Hazlo por mí»: la acción REAL de los pasos que la tienen. */
@@ -351,12 +354,25 @@ function decorar(paso: PasoGuia): GuideStep {
 }
 
 /**
- * Los pasos del recorrido: los del catálogo único, en su orden. Se exporta para
- * las pruebas del tour: incluye los diez temas de `TODOS_LOS_TEMAS` (Protomolécula,
- * malla, capas, neuronas/cerebro, los tres pilares, Librería/Biblioteca, Genesis y
- * personalización), una sola vez cada uno, con su icono y su color Trinity.
+ * Los pasos del recorrido: los del catálogo único, reordenados para que los diez
+ * temas de `TODOS_LOS_TEMAS` queden después de `astraura` y `perfil`, en su orden,
+ * sin repetir pasos. Se exporta para las pruebas del tour.
  */
-export const STEPS: GuideStep[] = PASOS_GUIA.map(decorar);
+function pasosDelTour(): GuideStep[] {
+  const clavesTema = new Set(TODOS_LOS_TEMAS.map((t) => t.key));
+  const decorados = PASOS_GUIA.map(decorar);
+  const temas = TODOS_LOS_TEMAS.map((t) => decorados.find((p) => p.key === t.key)).filter(
+    (p): p is GuideStep => Boolean(p),
+  );
+  // Los temas sustituyen los pasos antiguos de cerebro/librería.
+  const reemplazados = new Set(["cerebros", "libreria"]);
+  const sinTemas = decorados.filter((p) => !clavesTema.has(p.key) && !reemplazados.has(p.key));
+  const iPerfil = sinTemas.findIndex((p) => p.key === "perfil");
+  const corte = iPerfil >= 0 ? iPerfil + 1 : sinTemas.length;
+  return [...sinTemas.slice(0, corte), ...temas, ...sinTemas.slice(corte)];
+}
+
+export const STEPS: GuideStep[] = pasosDelTour();
 
 // Frase de bienvenida que Aurora narra al empezar en modo voz.
 const INTRO_SAY =
