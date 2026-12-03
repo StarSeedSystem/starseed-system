@@ -44,4 +44,10 @@ describe("huella del aparato en Android · id de instalación", () => {
       expect(fuente).not.toContain("eprintln!");
     }
   });
+
+  it("huella_aparato_actual no expone id_guardado al frontend", () => {
+    const fuente = leer("src/aparato_huella.rs");
+    expect(fuente).toContain("id_guardado: None");
+    expect(fuente).toContain("huella_aparato_actual");
+  });
 });
