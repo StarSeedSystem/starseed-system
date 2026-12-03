@@ -59,6 +59,7 @@ describe("Botón Hacerla viva", () => {
     expect(boton).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("region", { name: "Contenido vivo" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Ocultar el plan" }));
+    expect(screen.queryByRole("region", { name: "Contenido vivo" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Hacerla viva" })).toBeInTheDocument();
   });
 
