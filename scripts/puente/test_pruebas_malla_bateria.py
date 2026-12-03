@@ -80,19 +80,11 @@ def test_criterios_son_debe_y_no_debe_compilables(bateria):
         assert criterios, f"{prueba['id']} sin criterios"
         assert set(criterios) <= set(prueba["aparatos"])
         for aparato, crit in criterios.items():
-<<<<<<< HEAD
             assert set(crit) <= {"debe", "no_debe", "debe_nativo"}, (
                 f"{prueba['id']}/{aparato} con claves de más"
             )
             assert crit.get("debe") or crit.get("debe_nativo"), f"{prueba['id']}/{aparato} sin ningún debe"
             for patron in crit.get("debe", []) + crit.get("debe_nativo", []) + crit.get("no_debe", []):
-=======
-            assert set(crit) <= {"debe", "no_debe"}, (
-                f"{prueba['id']}/{aparato} con claves de más"
-            )
-            assert crit.get("debe"), f"{prueba['id']}/{aparato} sin ningún debe"
-            for patron in crit.get("debe", []) + crit.get("no_debe", []):
->>>>>>> 27e8b9a4b (salvavidas · PRU1123A: trabajo del agente antes de las puertas (tsc / vitest))
                 re.compile(patron, re.IGNORECASE)
 
 
