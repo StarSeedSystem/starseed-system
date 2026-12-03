@@ -96,11 +96,10 @@ function parametrosEnB(texto: unknown): number {
 /* ───────────────────────────── 1. Capas de Astraura ───────────────────────────── */
 
 /**
- * «codigo» (capacidad) y «streaming» (modo de almacenamiento) los declara `tipos.ts` en la
- * parte 2 de la cadena; aquí ya se emiten para que el catálogo de Colibri sea el definitivo.
+ * «codigo» (capacidad) lo declara `tipos.ts` en la parte 2 de la cadena; aquí ya se emite para
+ * que el catálogo de Colibri sea el definitivo. El modo «streaming» ya está en el tipo.
  */
 const CAPACIDAD_CODIGO = "codigo" as unknown as Capacidad;
-const MODO_STREAMING = "streaming" as unknown as RequisitosModelo["almacenamiento"]["modo"];
 
 /** Papel de la capa → qué sabe hacer (tabla §3 de `architecture/capas-autoadaptables.md`). */
 function capacidadesDeCapa(capa: string, runtime: string): Capacidad[] {
@@ -154,9 +153,10 @@ function capacidadesDeCapaColibri(capa: string, modelo: string): Capacidad[] {
     }
 }
 
-/** Pesos de Colibri: int4 (4 bits) salvo que el propio modelo diga int8 (OLMoE 7B). */
-function bitsDeColibri(id: string, modelo: string): Bits {
-    return /int8|q8|(^|[^0-9])8[-_ ]?bit/i.test(`${id} ${modelo}`) ? 8 : 4;
+/** Pesos de Colibri: int4 (4 bits) salvo que el propio modelo diga int8 (OLMoE 7B, Clef). */
+function bitsDeColibri(texto: { id: string; modelo: string; familia?: string; medida?: unknown }): Bits {
+    const junto = [texto.id, texto.modelo, texto.familia, esTexto(texto.medida) ? texto.medida : ""].join(" ");
+    return /int8|q8|(^|[^0-9])8[-_ ]?bit/i.test(junto) ? 8 : 4;
 }
 
 /** Licencias que el repo ya documenta por familia (el JSON de capas no las lleva). */
@@ -226,7 +226,7 @@ export function modelosDeCapas(json: unknown): RequisitosModelo[] {
         const porTamano = !esColibri && explicitos === null && porFormato === null ? bitsPorTamano(bytes, parametrosB) : null;
         // Colibri solo usa pesos int4 o int8: se lee del propio modelo, nunca del tamaño del archivo.
         const bits = esColibri
-            ? bitsDeColibri(id, modelo)
+            ? bitsDeColibri({ id, modelo, familia, medida: c.medida })
             : explicitos ?? porFormato ?? porTamano ?? bitsDeModelo({ id, familia, modelo, runtime, formato });
 
         const medios = Array.isArray(c.medios)
@@ -252,7 +252,7 @@ export function modelosDeCapas(json: unknown): RequisitosModelo[] {
             runtime === "bitnet-cpp" || esColibri ? ["arm64", "x86_64"] : undefined;
         const mapea = formato === "gguf"; // llama.cpp y bitnet.cpp hacen mmap de un GGUF
         const almacenamiento: RequisitosModelo["almacenamiento"] = {
-            modo: streaming ? MODO_STREAMING : mapea ? "mmap" : "carga-completa",
+            modo: streaming ? "streaming" : mapea ? "mmap" : "carga-completa",
             soloLocal: esColibri || runtime === "webgpu-onnx",
         };
         if (streaming) almacenamiento.lecturaMinMBs = 500;
