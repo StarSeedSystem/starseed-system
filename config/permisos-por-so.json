@@ -1,10 +1,7 @@
 {
   "macos": {
     "versionMinima": "10.15",
-    "arquitecturas": [
-      "x86_64",
-      "arm64"
-    ],
+    "arquitecturas": ["x86_64", "arm64"],
     "permisos": [
       {
         "nombre": "core:default",
@@ -281,9 +278,7 @@
   },
   "windows": {
     "versionMinima": "10",
-    "arquitecturas": [
-      "x86_64"
-    ],
+    "arquitecturas": ["x86_64"],
     "permisos": [
       {
         "nombre": "core:default",
@@ -565,10 +560,7 @@
   },
   "linux": {
     "versionMinima": "22.04",
-    "arquitecturas": [
-      "x86_64",
-      "arm64"
-    ],
+    "arquitecturas": ["x86_64", "arm64"],
     "permisos": [
       {
         "nombre": "core:default",
@@ -845,11 +837,7 @@
   },
   "android": {
     "versionMinima": "11",
-    "arquitecturas": [
-      "arm64-v8a",
-      "x86_64",
-      "armeabi-v7a"
-    ],
+"arquitecturas": ["arm64-v8a", "x86_64", "armeabi-v7a"],
     "permisos": [
       {
         "nombre": "INTERNET",
@@ -979,9 +967,7 @@
   },
   "ios": {
     "versionMinima": "15",
-    "arquitecturas": [
-      "arm64"
-    ],
+    "arquitecturas": ["arm64"],
     "permisos": [
       {
         "nombre": "NSLocalNetworkUsageDescription",
@@ -1066,9 +1052,7 @@
   },
   "web": {
     "versionMinima": "última versión",
-    "arquitecturas": [
-      "cualquiera con navegador moderno"
-    ],
+    "arquitecturas": ["cualquiera con navegador moderno"],
     "permisos": [
       {
         "nombre": "notificaciones",
