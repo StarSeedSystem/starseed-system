@@ -10,6 +10,13 @@ import {
 } from "@/lib/mando/canales-especializados";
 import { sanearLineaRegistro } from "@/lib/mando/presidente-servidor";
 import { raizDelProyecto } from "@/lib/mando/raiz";
+import {
+    type AdjuntoRicoCanal,
+    type ContextoEntregaCanal,
+    type EstadoNodoSincronia,
+    type PermisosCapaCanal,
+    type RespuestaArchivoCanal,
+} from "@/lib/mando/mensajes-ricos-canal";
 
 const ejecutarArchivo = promisify(execFile);
 
@@ -96,7 +103,7 @@ function archivoJsonlDeCanal(
     return path.join(raiz, "starseed_memory_root", "mando", "director", nombre);
 }
 
-function leerMensajesJsonl(ruta: string, limite = 60): MensajeCanalEspecializado[] {
+export function leerMensajesJsonl(ruta: string, limite = 60): MensajeCanalEspecializado[] {
     if (!existsSync(ruta)) return [];
     try {
         const lineas = readFileSync(ruta, "utf-8").split("\n").filter((l) => l.trim().length > 0);
