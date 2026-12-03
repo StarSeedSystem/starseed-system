@@ -220,3 +220,206 @@ def test_gemini_de_pi_mira_la_salud_de_google():
     salud = {"google": {"estado": "vivo", "sin_cupo_hasta": "2099-01-01 00:00:00"}}
     assert "gemini sin cupo" in CM.estado_proveedor(salud, "gemini", "2026-10-24 12:00:00")
     assert CM.estado_proveedor({}, "gemini", "2026-10-24 12:00:00") == ""
+
+
+class ClasificacionErrores(unittest.TestCase):
+    """CLR1201Q: clasificación de errores de thread spawn para auto-retirar modelos y pausar proveedores."""
+
+    def test_clasificar_404_model_retired_mueve_a_retirados(self):
+        """Error 404 model_retired → mover a _retirados y probar siguiente sin gastar intento."""
+        import cloudroom_modelos as CM
+        import json
+        import tempfile
+        
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+            json.dump({
+                "modelos": ["nvidia/z-ai/glm-5.3", "nvidia/nvidia/nemotron-3-super-120b-a12b"],
+                "_retirados": {}
+            }, f)
+            config_path = f.name
+        
+        try:
+            # Simular error 404 model_retired
+            error = "HTTP 404: model_retired - nemotron-3-super-120b-a12b not found"
+            CM.clasificar_error_y_actualizar_config(config_path, "nvidia", "nvidia/nvidia/nemotron-3-super-120b-a12b", error)
+            
+            with open(config_path, encoding='utf-8') as f:
+                config = json.load(f)
+            
+            self.assertNotIn("nvidia/nvidia/nemotron-3-super-120b-a12b", config["modelos"])
+            self.assertIn("nvidia/nvidia/nemotron-3-super-120b-a12b", config["_retirados"])
+            self.assertIn("404", config["_retirados"]["nvidia/nvidia/nemotron-3-super-120b-a12b"])
+        finally:
+            os.unlink(config_path)
+
+    def test_clasificar_410_end_of_life_mueve_a_retirados(self):
+        """Error 410 end of life → mover a _retirados y probar siguiente sin gastar intento."""
+        import cloudroom_modelos as CM
+        import json
+        import tempfile
+        
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+            json.dump({
+                "modelos": ["nvidia/z-ai/glm-5.3", "xkiro/minimax/minimax-m3:free"],
+                "_retirados": {}
+            }, f)
+            config_path = f.name
+        
+        try:
+            error = "HTTP 410: end of life - minimax-m3:free no longer available"
+            CM.clasificar_error_y_actualizar_config(config_path, "xkiro", "xkiro/minimax/minimax-m3:free", error)
+            
+            with open(config_path, encoding='utf-8') as f:
+                config = json.load(f)
+            
+            self.assertNotIn("xkiro/minimax/minimax-m3:free", config["modelos"])
+            self.assertIn("xkiro/minimax/minimax-m3:free", config["_retirados"])
+            self.assertIn("410", config["_retirados"]["xkiro/minimax/minimax-m3:free"])
+        finally:
+            os.unlink(config_path)
+
+    def test_clasificar_429_free_token_quota_pausa_proveedor(self):
+        """Error 429 free_token_quota → apartar proveedor hasta el día siguiente."""
+        import cloudroom_modelos as CM
+        import json
+        import tempfile
+        import time
+        
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+            json.dump({
+                "modelos": ["nvidia/z-ai/glm-5.3"],
+                "claves": {"xkiro": "XKIRO_API_KEY"},
+                "_retirados": {}
+            }, f)
+            config_path = f.name
+        
+        try:
+            error = "HTTP 429: free_token_quota exceeded for xkiro"
+            CM.clasificar_error_y_actualizar_config(config_path, "xkiro", "xkiro/qwen3-coder-plus:free", error)
+            
+            with open(config_path, encoding='utf-8') as f:
+                config = json.load(f)
+            
+            # Debe haber una entrada de pausa para xkiro hasta mañana
+            self.assertIn("_pausa_proveedores", config)
+            self.assertIn("xkiro", config["_pausa_proveedores"])
+            pausa = config["_pausa_proveedores"]["xkiro"]
+            self.assertIn("429", pausa["motivo"])
+            # La pausa debe ser hasta medianoche (aprox 24h)
+            manana = time.time() + 24 * 3600
+            self.assertLessEqual(pausa["hasta"], manana + 3600)  # margen de 1h
+        finally:
+            os.unlink(config_path)
+
+    def test_clasificar_no_api_key_pausa_y_avisa(self):
+        """Error 'No API key found for X' → apartar proveedor y avisar en canal principal."""
+        import cloudroom_modelos as CM
+        import json
+        import tempfile
+        
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+            json.dump({
+                "modelos": ["gemini/gemini-3.6-flash"],
+                "claves": {"gemini": "GEMINI_API_KEY"},
+                "_retirados": {}
+            }, f)
+            config_path = f.name
+        
+        try:
+            error = "No API key found for gemini"
+            avisos = []
+            def avisar(mensaje):
+                avisos.append(mensaje)
+            
+            CM.clasificar_error_y_actualizar_config(config_path, "gemini", "gemini/gemini-3.6-flash", error, avisar=avisar)
+            
+            with open(config_path, encoding='utf-8') as f:
+                config = json.load(f)
+            
+            # Proveedor pausado indefinidamente (hasta que se configure la clave)
+            self.assertIn("_pausa_proveedores", config)
+            self.assertIn("gemini", config["_pausa_proveedores"])
+            self.assertIn("No API key", config["_pausa_proveedores"]["gemini"]["motivo"])
+            
+            # Debe haber avisado en el canal principal
+            self.assertTrue(len(avisos) > 0)
+            self.assertIn("gemini", avisos[0].lower())
+            self.assertIn("api key", avisos[0].lower())
+        finally:
+            os.unlink(config_path)
+
+    def test_modelo_retirado_no_vuelve_a_intentarse(self):
+        """Un modelo en _retirados no se incluye en los candidatos."""
+        import cloudroom_modelos as CM
+        import json
+        import tempfile
+        
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+            json.dump({
+                "modelos": ["nvidia/z-ai/glm-5.3", "nvidia/nvidia/nemotron-3-super-120b-a12b"],
+                "_retirados": {
+                    "nvidia/nvidia/nemotron-3-super-120b-a12b": "NIM 404 model_retired (2026-10-24)"
+                }
+            }, f)
+            config_path = f.name
+        
+        try:
+            declarados = CM.pi_declarados(config_path)
+            self.assertNotIn("nvidia/nvidia/nemotron-3-super-120b-a12b", declarados)
+            self.assertIn("nvidia/z-ai/glm-5.3", declarados)
+        finally:
+            os.unlink(config_path)
+
+    def test_proveedor_pausado_no_se_usa_hasta_que_expira(self):
+        """Un proveedor en _pausa_proveedores no se usa hasta que expira la pausa."""
+        import cloudroom_modelos as CM
+        import json
+        import tempfile
+        import time
+        
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+            json.dump({
+                "modelos": ["nvidia/z-ai/glm-5.3", "xkiro/qwen3-coder-plus:free"],
+                "claves": {"xkiro": "XKIRO_API_KEY"},
+                "_pausa_proveedores": {
+                    "xkiro": {"hasta": time.time() + 3600, "motivo": "429 free_token_quota"}
+                }
+            }, f)
+            config_path = f.name
+        
+        try:
+            # Simular evaluación con proveedor pausado
+            estado = {"harnesses": [{"id": "pi", "provider": "xkiro", "models": [{"model": "xkiro/qwen3-coder-plus:free"}]}]}
+            candidatos = CM.candidatos_modelo(estado, {}, {}, {}, time.time(), declarados=CM.pi_declarados(config_path))
+            # xkiro no debe estar en candidatos mientras la pausa esté activa
+            self.assertNotIn("xkiro", {h for h, _ in [(c[0], c[1]) for c in candidatos]})
+        finally:
+            os.unlink(config_path)
+
+    def test_proveedor_pausado_expirado_vuelve_a_usarse(self):
+        """Un proveedor cuya pausa expiró vuelve a estar disponible."""
+        import cloudroom_modelos as CM
+        import json
+        import tempfile
+        import time
+        
+        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
+            json.dump({
+                "modelos": ["nvidia/z-ai/glm-5.3", "xkiro/qwen3-coder-plus:free"],
+                "claves": {"xkiro": "XKIRO_API_KEY"},
+                "_pausa_proveedores": {
+                    "xkiro": {"hasta": time.time() - 3600, "motivo": "429 free_token_quota"}  # expirada
+                }
+            }, f)
+            config_path = f.name
+        
+        try:
+            estado = {"harnesses": [{"id": "pi", "provider": "xkiro", "models": [{"model": "xkiro/qwen3-coder-plus:free"}]}]}
+            candidatos = CM.candidatos_modelo(estado, {}, {}, {}, time.time(), declarados=CM.pi_declarados(config_path), config_pi_ruta=config_path)
+            # xkiro debe estar disponible de nuevo (el harness es 'pi', el proveedor es 'xkiro')
+            self.assertIn("pi", {h for h, _ in [(c[0], c[1]) for c in candidatos]})
+            # Verificar que el modelo de xkiro está en los candidatos
+            modelos = {m for _, m, _ in candidatos}
+            self.assertIn("xkiro/qwen3-coder-plus:free", modelos)
+        finally:
+            os.unlink(config_path)

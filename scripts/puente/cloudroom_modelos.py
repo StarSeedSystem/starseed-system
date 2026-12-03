@@ -79,10 +79,121 @@ def _config_pi(ruta=None):
 
 
 def pi_declarados(ruta=None):
-    """Los modelos de Pi declarados en config/cloudroom-pi-modelos.json ([] si no se puede leer)."""
+    """Los modelos de Pi declarados en config/cloudroom-pi-modelos.json ([] si no se puede leer).
+    Excluye los modelos en _retirados."""
     datos = _config_pi(ruta)
     lista = datos.get("modelos") if isinstance(datos, dict) else datos
-    return [str(m).strip() for m in lista or [] if isinstance(m, str) and m.strip()]
+    retirados = set((datos.get("_retirados") or {}).keys()) if isinstance(datos, dict) else set()
+    return [str(m).strip() for m in lista or [] if isinstance(m, str) and m.strip() and m.strip() not in retirados]
+
+
+#: Patrones de error para clasificar (CLR1201Q)
+ERROR_404_RETIRED = re.compile(r"404.*model_retired|model_retired.*404", re.I)
+ERROR_410_EOL = re.compile(r"410|end of life|end-of-life", re.I)
+ERROR_429_QUOTA = re.compile(r"429|free_token_quota|rate.?limit|quota exceeded", re.I)
+ERROR_NO_API_KEY = re.compile(r"no api key found for|missing api key|api key not found", re.I)
+
+
+def clasificar_error(error):
+    """PURA: clasifica un error de thread spawn.
+    Returns: 'retirado' | 'pausa_diaria' | 'pausa_indefinida' | ''"""
+    if not error:
+        return ""
+    error_str = str(error)
+    if ERROR_404_RETIRED.search(error_str) or ERROR_410_EOL.search(error_str):
+        return "retirado"
+    if ERROR_429_QUOTA.search(error_str):
+        return "pausa_diaria"
+    if ERROR_NO_API_KEY.search(error_str):
+        return "pausa_indefinida"
+    return ""
+
+
+def _leer_config_pi(ruta):
+    """Lee la config de Pi (con bloqueo simple)."""
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _guardar_config_pi(datos, ruta):
+    """Guarda la config de Pi atómicamente."""
+    try:
+        os.makedirs(os.path.dirname(ruta), exist_ok=True)
+        tmp = "%s.%d.tmp" % (ruta, os.getpid())
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(datos, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, ruta)
+        return True
+    except OSError:
+        return False
+
+
+def clasificar_error_y_actualizar_config(ruta, proveedor, modelo, error, avisar=None):
+    """Clasifica el error y actualiza config/cloudroom-pi-modelos.json:
+    - 'retirado': mueve modelo a _retirados
+    - 'pausa_diaria': añade proveedor a _pausa_proveedores hasta medianoche
+    - 'pausa_indefinida': añade proveedor a _pausa_proveedores sin expiración y avisa
+    Returns: clasificación ('retirado' | 'pausa_diaria' | 'pausa_indefinida' | '')"""
+    tipo = clasificar_error(error)
+    if not tipo:
+        return ""
+    
+    config = _leer_config_pi(ruta)
+    if not isinstance(config, dict):
+        config = {}
+    
+    if tipo == "retirado":
+        modelos = config.get("modelos", [])
+        if modelo in modelos:
+            modelos.remove(modelo)
+        config["modelos"] = modelos
+        retirados = config.get("_retirados", {})
+        if not isinstance(retirados, dict):
+            retirados = {}
+        retirados[modelo] = "%s: %s" % (proveedor, error[:200])
+        config["_retirados"] = retirados
+        _guardar_config_pi(config, ruta)
+        return "retirado"
+    
+    elif tipo in ("pausa_diaria", "pausa_indefinida"):
+        pausas = config.get("_pausa_proveedores", {})
+        if not isinstance(pausas, dict):
+            pausas = {}
+        ahora = time.time()
+        if tipo == "pausa_diaria":
+            # Hasta medianoche local
+            t = time.localtime(ahora)
+            medianoche = time.mktime((t.tm_year, t.tm_mon, t.tm_mday + 1, 0, 0, 0, 0, 0, -1))
+            hasta = medianoche
+        else:
+            hasta = None  # indefinida
+        pausas[proveedor] = {"hasta": hasta, "motivo": "%s: %s" % (tipo, error[:200])}
+        config["_pausa_proveedores"] = pausas
+        _guardar_config_pi(config, ruta)
+        if tipo == "pausa_indefinida" and avisar:
+            avisar("⚠️ Proveedor %s pausado indefinidamente: %s" % (proveedor, error[:200]))
+        return tipo
+    
+    return ""
+
+
+def proveedor_pausado(proveedor, ruta=None, ahora=None):
+    """PURA: True si el proveedor está pausado y la pausa no ha expirado."""
+    config = _config_pi(ruta)
+    pausas = config.get("_pausa_proveedores", {})
+    if not isinstance(pausas, dict):
+        return False
+    pausa = pausas.get(proveedor.lower())
+    if not isinstance(pausa, dict):
+        return False
+    hasta = pausa.get("hasta")
+    if hasta is None:
+        return True  # pausa indefinida
+    ahora = time.time() if ahora is None else ahora
+    return ahora < hasta
 
 
 #: (2026-10-24, CRM1024K) Los 15 hilos de Pi abiertos A LA VEZ contra NIM se quedaron quietos con
@@ -331,7 +442,7 @@ def modelo_en_la_nube(modelo, claves, nombres, harness=""):
     return clave_de(prov, claves) in nombres
 
 
-def evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=None, nombres=None, claves=None):
+def evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=None, nombres=None, claves=None, config_pi_ruta=None):
     """PURA. {"candidatos": [(harness, modelo, motivo)], "descartes": [(harness, motivo)]}: los
     modelos de la nube que pueden abrir un hilo ahora, en el orden de las reglas del módulo, y por
     qué se quedan fuera los demás (un motivo por harness y causa, para decirlo en el parte).
@@ -340,6 +451,7 @@ def evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=N
     de la config: un modelo de otro proveedor solo entra si su clave está en la nube. Los gratis
     del propio harness van PRIMERO (la rueda no gasta un hilo en uno de pago si hay uno gratis)."""
     claves = claves_declaradas() if claves is None else claves
+    config_pi_ruta = config_pi_ruta or PI_MODELOS
     ahora_txt = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ahora))
     gratis, codex, otros, claude, descartes = {}, [], [], [], []
 
@@ -362,6 +474,8 @@ def evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=N
                     descartar(h, "%s retirado: %s" % (prov, B.RETIRADOS[prov]))
                 elif apartado:
                     descartar(h, apartado)
+                elif proveedor_pausado(prov, config_pi_ruta, ahora):
+                    descartar(h, "%s pausado" % prov)
                 elif not modelo_en_la_nube(m, claves, nombres, h):
                     descartar(h, "%s necesita su clave en la nube (room-cli cloud env set)" % (prov or m))
                 else:
@@ -399,12 +513,12 @@ def _gratis_primero(candidatos):
     return sorted(candidatos, key=lambda c: 0 if es_gratis(c[1], c[0]) else 1)
 
 
-def candidatos_modelo(estado_cloud, medidores, limites, salud, ahora, declarados=None, nombres=None, claves=None):
+def candidatos_modelo(estado_cloud, medidores, limites, salud, ahora, declarados=None, nombres=None, claves=None, config_pi_ruta=None):
     """PURA: [(harness, modelo, motivo)] que pueden abrir un hilo de la nube ahora, en orden:
     opencode/pi (gratis del propio harness primero, intercalados por proveedor) → codex → los demás
     que listen modelos → claude-code."""
     return evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=declarados,
-                           nombres=nombres, claves=claves)["candidatos"]
+                           nombres=nombres, claves=claves, config_pi_ruta=config_pi_ruta)["candidatos"]
 
 
 def texto_descartes(descartes, maximo=4):

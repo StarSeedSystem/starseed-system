@@ -549,6 +549,15 @@ def orden_tell(cli, hilo, mensaje, modelo=""):
     return [cli, "thread", "tell", str(hilo), mensaje, "--json"] + (["--model", modelo] if modelo else [])
 
 
+def orden_update(cli, hilo, harness, modelo):
+    """PURA: `room-cli thread update` para cambiar el modelo de un hilo existente."""
+    return [cli, "thread", "update", str(hilo), "--provider", harness, "--model", modelo, "--json"]
+
+
+#: Archivo donde se registra qué tarea lleva cada hilo reutilizado (no se poda).
+HILOS_REUTILIZADOS = os.path.expanduser("~/.starseed/cloudroom-hilos.json")
+
+
 def huerfanas(progreso, registro, ahora, reserva_s=MIN_PARCHE_S):
     """PURA: `reasignada · cloudroom` sin hilo abierto en el registro (y no recién reservadas): nadie
     las devolvería nunca."""
@@ -706,6 +715,145 @@ def _git(run, args, timeout=120, **kw):
     return (p.stdout or "").strip()
 
 
+def _hilos_reutilizables(cli, run, ahora):
+    """Obtiene hilos idle/error de la nube que pueden reutilizarse. Devuelve lista de (hilo_id, harness, modelo_actual)."""
+    datos, err = _json_cli(run, [cli, "thread", "list", "--json", "--include-archived", "--include-hidden"])
+    if datos is None:
+        return []
+    hilos = hilos_por_id(datos)
+    reutilizables = []
+    for hilo_id, hilo in hilos.items():
+        estado = estado_hilo(hilo)
+        if estado in ("terminado", "desconocido"):
+            # idle, error, completed, failed, etc. son candidatos a reutilizar
+            harness = hilo.get("provider") or hilo.get("harness") or ""
+            modelo = hilo.get("model") or hilo.get("modelo") or ""
+            reutilizables.append((hilo_id, harness, modelo))
+    return reutilizables
+
+
+def _leer_hilos_reutilizados(ruta=None):
+    """Lee el registro de hilos reutilizados (qué tarea lleva cada hilo)."""
+    ruta = ruta or HILOS_REUTILIZADOS
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _guardar_hilos_reutilizados(d, ruta=None):
+    """Guarda el registro de hilos reutilizados."""
+    ruta = ruta or HILOS_REUTILIZADOS
+    try:
+        os.makedirs(os.path.dirname(ruta), exist_ok=True)
+        tmp = "%s.%d.tmp" % (ruta, os.getpid())
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(d, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, ruta)
+        return True
+    except OSError:
+        return False
+
+
+def _reutilizar_hilos_existentes(ids, candidatos, fijo, registro, ahora, run, cli, medio, res, hilos_ruta=None):
+    """Reutiliza hilos idle/error existentes cuando el cupo de hilos nuevos está agotado.
+    Devuelve lista de task_ids que se asignaron a hilos reutilizados."""
+    # Obtener hilos reutilizables de la nube
+    reutilizables = _hilos_reutilizables(cli, run, ahora)
+    if not reutilizables:
+        return []
+    
+    # Leer registro de hilos ya en uso (para no asignar el mismo hilo dos veces)
+    hilos_en_uso = _leer_hilos_reutilizados(hilos_ruta)
+    hilo_ids_en_uso = set(hilos_en_uso.keys())
+    
+    # Filtrar hilos disponibles (no en uso)
+    disponibles = [(hid, h, m) for hid, h, m in reutilizables if hid not in hilo_ids_en_uso]
+    if not disponibles:
+        return []
+    
+    # Preparar tareas candidatas (misma lógica que lanzar normal)
+    tareas = {tid: t for tid, (_n, t) in traer_nube._colas_por_id().items()}
+    with RN.CerrojoReparto():
+        progreso = traer_nube._progreso()
+        orden = por_prioridad(ids, tareas, progreso, ahora)
+        # Sin límite de cupo (r["hoy"] <= 0), usamos len(disponibles) como tope
+        elegidas = seleccionar(orden, tareas, progreso, registro, ahora, len(disponibles))
+        if not elegidas:
+            return []
+        
+        # Asignar candidatos en rueda (gratis primero)
+        ordenes = CM.orden_por_tarea(len(elegidas), candidatos, CM.inicio_rueda(candidatos, registro), fijo)
+        ordenes = CM.repartir_por_tope(ordenes, CM.vivos_por_proveedor(abiertos(registro)), CM.simultaneos_declarados())
+        pares = [(t, o) for t, o in zip(elegidas, ordenes) if o]
+        if not pares:
+            return []
+        elegidas, ordenes = [t for t, _ in pares], [o for _, o in pares]
+        
+        # Asignar cada tarea a un hilo disponible
+        reutilizadas = []
+        hilos_actualizados = dict(hilos_en_uso)
+        try:
+            base = _git(run, ["rev-parse", "--verify", "-q", "origin/main^{commit}"])
+        except (OSError, subprocess.SubprocessError, RuntimeError):
+            base = ""
+        fecha = time.strftime("%Y%m%d", time.localtime(ahora))
+        proyecto = os.environ.get("STARSEED_CLOUDROOM_PROYECTO", "")
+        if not proyecto:
+            lista, _err = _json_cli(run, [cli, "project", "list", "--json"])
+            proyecto = proyecto_del_repo(lista, traer_nube.RAIZ)
+        
+        for i, (t, intentos) in enumerate(zip(elegidas, ordenes)):
+            if i >= len(disponibles):
+                break
+            hilo_id, _, _ = disponibles[i]
+            tid = str(t["id"])
+            # Tomar el primer candidato viable
+            probar = [c for c in intentos][:CM.MAX_MODELOS_POR_TAREA]
+            if not probar:
+                continue
+            harness, modelo = probar[0][0], probar[0][1]
+            
+            # Actualizar el hilo con el nuevo modelo
+            datos_update, err_update = _json_cli(run, orden_update(cli, hilo_id, harness, modelo), timeout=60)
+            if datos_update is None:
+                # Si falla el update, intentar siguiente hilo
+                continue
+            
+            # Enviar la tarea al hilo
+            texto = brief(t, fecha)
+            datos_tell, err_tell = _json_cli(run, orden_tell(cli, hilo_id, texto), timeout=180)
+            if datos_tell is None:
+                continue
+            
+            # Registrar la reutilización
+            hilos_actualizados[hilo_id] = {
+                "tarea": tid,
+                "harness": harness,
+                "modelo": modelo,
+                "t": ahora,
+                "rama_pedida": rama_pedida(tid, fecha),
+                "base": base,
+            }
+            reutilizadas.append(tid)
+            
+            # Actualizar progreso y registro principal
+            traer_nube._actualizar_progreso({tid: marca(modelo, ahora, harness)})
+            fila_reg = {"tarea": tid, "hilo": hilo_id, "entorno": "", "t": ahora,
+                        "rama_pedida": rama_pedida(tid, fecha), "base": base,
+                        "harness": harness, "modelo": modelo, "titulo": t.get("titulo") or "", "ola": t.get("ola") or fecha,
+                        "reutilizado": True}
+            _registrar(lambda reg, fila=fila_reg: reg.append(fila))
+            res["modelos"][tid] = "%s/%s" % (harness, modelo)
+        
+        if reutilizadas:
+            _guardar_hilos_reutilizados(hilos_actualizados, hilos_ruta)
+    
+    return reutilizadas
+
+
 def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subprocess.run, cli=None):
     """Abre hilos de la nube para las tareas de `ids` que caben hoy, cada una con su modelo de la
     rueda (`cloudroom_modelos`). Nunca lanza una excepción por el medio: devuelve {"lanzadas",
@@ -729,7 +877,7 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     nombres = nombres_nube(run, cli)  # (CLR1201H) una sola lectura: qué claves tiene la nube
     declarados = pi_disponibles(run, cli, nombres)
     estado, err = _json_cli(run, [cli, "cloud", "status", "--json"])
-    evaluado = CM.evaluar_modelos(estado, *leer_fuentes(), ahora, declarados=declarados, nombres=nombres)
+    evaluado = CM.evaluar_modelos(estado, *leer_fuentes(), ahora, declarados=declarados, nombres=nombres, config_pi_ruta=CM.PI_MODELOS)
     candidatos = evaluado["candidatos"]
     fijo = CM.modelo_fijado(estado, os.environ.get("STARSEED_CLOUDROOM_MODELO", ""))
     fijo = (fijo[0], fijo[1], "fijado por STARSEED_CLOUDROOM_MODELO") if fijo else None
@@ -743,7 +891,14 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     res.update(quedan=r["quedan"], hoy=r["hoy"])
     if frena_el_ritmo(len(ids or ()), r):
         _preguntar(r)
+    # Si no hay cupo para hilos nuevos, intentar reutilizar hilos idle/error existentes
     if r["hoy"] <= 0:
+        reutilizadas = _reutilizar_hilos_existentes(ids, candidatos, fijo, registro, ahora, run, cli, medio, res, hilos_ruta=HILOS_REUTILIZADOS)
+        if reutilizadas:
+            res["lanzadas"].extend(reutilizadas)
+            res["quedan"] = max(0, r["quedan"] - len(reutilizadas))
+            res["motivo"] = "reutilizados %d hilo(s) existente(s) (cupo de hilos nuevos agotado)" % len(reutilizadas)
+            return res
         res["motivo"] = r["motivo"]
         return res
     tareas = {tid: t for tid, (_n, t) in traer_nube._colas_por_id().items()}
@@ -906,7 +1061,7 @@ def seguir(aplicar=True, ahora=None, run=subprocess.run, traer=traer_en_fondo, c
         declarados = pi_disponibles(run, cli, nombres)
         estado, _err = _json_cli(run, [cli, "cloud", "status", "--json"])
         candidatos = CM.evaluar_modelos(estado, *leer_fuentes(), ahora, declarados=declarados,
-                                        nombres=nombres)["candidatos"]
+                                        nombres=nombres, config_pi_ruta=CM.PI_MODELOS)["candidatos"]
         ocupados = CM.vivos_por_proveedor([f for f in filas if estado_hilo((hilos or {}).get(str(f["hilo"]))) != "terminado"])
         topes = CM.simultaneos_declarados()
         for f in filas:

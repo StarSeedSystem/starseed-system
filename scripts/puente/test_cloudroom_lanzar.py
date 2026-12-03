@@ -676,6 +676,266 @@ class Maquina(unittest.TestCase):
         self.assertEqual(self.ordenes, [])
 
 
+class ReutilizarHilos(unittest.TestCase):
+    """CLR1201Q: cuando el cupo de 10 hilos nuevos/mes está agotado, reutilizar hilos idle/error existentes."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.progreso = os.path.join(self.dir, "progreso.json")
+        self.hilos_json = os.path.join(self.dir, "cloudroom-hilos.json")
+        self.ordenes = []
+        parches = [mock.patch.object(C, "REGISTRO", os.path.join(self.dir, "hilos.json")),
+                   mock.patch.object(C, "HILOS_REUTILIZADOS", self.hilos_json),
+                   mock.patch.object(C.traer_nube, "PROGRESO", self.progreso),
+                   mock.patch.object(C.traer_nube, "CERROJOS", self.dir),
+                   mock.patch.object(C.RN, "CerrojoReparto", lambda *a, **k: nullcontext()),
+                   mock.patch.object(C.CM, "MEDIDORES", os.path.join(self.dir, "medidores.json")),
+                   mock.patch.object(C.CM, "LIMITES", os.path.join(self.dir, "limites.json")),
+                   mock.patch.object(C.CM, "SALUD", os.path.join(self.dir, "salud.json")),
+                   mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}),
+                   mock.patch.object(C.traer_nube, "_colas_por_id", lambda: {
+                       "A": ("cola-x.json", {"id": "A", "titulo": "uno", "ola": "1024C", "prompt": "haz A"}),
+                       "B": ("cola-x.json", {"id": "B", "titulo": "dos", "prompt": "haz B"}),
+                       "C": ("cola-x.json", {"id": "C", "titulo": "tres", "prompt": "haz C"})})]
+        for p in parches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def falso(self, respuestas):
+        def correr(orden, **kw):
+            self.ordenes.append((orden, kw.get("input")))
+            for clave, salida in respuestas:
+                if clave(orden):
+                    return salida
+            return Hecho()
+        return correr
+
+    def test_reutilizar_hilo_idle_cuando_cupo_agotado(self):
+        """Si no hay cupo para hilos nuevos, reutiliza un hilo idle existente con thread update + tell."""
+        # Registro con 100 hilos ya usados en el ciclo (cupo agotado: 100 hilos/30 días)
+        # Todos dentro de los últimos 30 días para agotar el cupo
+        reg = [fila(f"V{i}", AHORA - (i % 30) * DIA - (i // 30) * 3600, final="traida") for i in range(100)]
+        json.dump(reg, open(C.REGISTRO, "w"))
+        # Hilos existentes en la nube: uno idle, uno error
+        hilos_nube = {"threads": [
+            {"id": "h-idle-1", "status": "idle", "executionTarget": "cloud", "provider": "opencode", "model": "nvidia/kimi-k3"},
+            {"id": "h-error-1", "status": "error", "executionTarget": "cloud", "provider": "opencode", "model": "nvidia/kimi-k3"},
+        ]}
+        ordenes = []
+        def correr(orden, **kw):
+            ordenes.append(orden)
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps({"authenticated": True, "harnesses": [
+                    {"id": "codex", "models": [{"model": "gpt-6-luna"}]}, 
+                    {"id": "opencode", "models": [{"model": "nvidia/kimi-k3"}]}]}))
+            if orden[1:3] == ["thread", "list"]:
+                return Hecho(out=json.dumps(hilos_nube))
+            if orden[1:3] == ["thread", "update"]:
+                return Hecho(out=json.dumps({"ok": True}))
+            if orden[1:3] == ["thread", "tell"]:
+                return Hecho(out=json.dumps({"ok": True, "delivery": "sent"}))
+            if orden[:2] == ["git", "rev-parse"]:
+                return Hecho(out="base123\n")
+            return Hecho()
+        r = C.lanzar(["A"], medio={"estado": "usable"}, ahora=AHORA, run=correr, cli="room-cli")
+        self.assertEqual(r["lanzadas"], ["A"])
+        # Debe haber llamado a thread update + tell, NO a thread spawn
+        updates = [o for o in ordenes if o[1:3] == ["thread", "update"]]
+        tells = [o for o in ordenes if o[1:3] == ["thread", "tell"]]
+        spawns = [o for o in ordenes if o[1:3] == ["thread", "spawn"]]
+        self.assertEqual(len(spawns), 0, "No debe crear hilo nuevo cuando cupo agotado")
+        self.assertEqual(len(updates), 1, "Debe actualizar el hilo idle")
+        self.assertEqual(len(tells), 1, "Debe enviar la tarea al hilo reutilizado")
+        # Verificar que se usó el hilo idle (no el error)
+        self.assertEqual(updates[0][updates[0].index("--model") + 1], "nvidia/kimi-k3")  # modelo asignado
+        # Verificar registro en cloudroom-hilos.json
+        self.assertTrue(os.path.exists(self.hilos_json))
+
+    def test_reutilizar_respecta_simultaneos_por_proveedor(self):
+        """Al reutilizar, no superar el tope de hilos vivos por proveedor (simultaneos)."""
+        # 100 hilos finalizados en los últimos 30 días (cupo agotado) + 2 hilos nvidia vivos
+        reg = [fila(f"V{i}", AHORA - (i % 30) * DIA - (i // 30) * 3600, final="traida") for i in range(100)]
+        reg.extend([
+            fila("X1", AHORA - 600, harness="opencode", modelo="nvidia/kimi-k3"),
+            fila("X2", AHORA - 600, harness="opencode", modelo="nvidia/kimi-k3"),
+        ])
+        json.dump(reg, open(C.REGISTRO, "w"), default=str)
+        # Hay un hilo idle de xkiro (nvidia ya está en su tope de 1, con 2 hilos vivos)
+        hilos_nube = {"threads": [
+            {"id": "h-idle-1", "status": "idle", "executionTarget": "cloud", "provider": "opencode", "model": "xkiro/qwen3-coder-plus"},
+        ]}
+        ordenes = []
+        def correr(orden, **kw):
+            ordenes.append(orden)
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps({"authenticated": True, "harnesses": [
+                    {"id": "codex", "models": [{"model": "gpt-6-luna"}]}, 
+                    {"id": "opencode", "models": [{"model": "nvidia/kimi-k3"}, {"model": "xkiro/qwen3-coder-plus"}]}]}))
+            if orden[1:3] == ["thread", "list"]:
+                return Hecho(out=json.dumps(hilos_nube))
+            if orden[1:3] == ["thread", "update"]:
+                return Hecho(out=json.dumps({"ok": True}))
+            if orden[1:3] == ["thread", "tell"]:
+                return Hecho(out=json.dumps({"ok": True, "delivery": "sent"}))
+            if orden[:2] == ["git", "rev-parse"]:
+                return Hecho(out="base123\n")
+            return Hecho()
+        # simultaneos nvidia = 1 (config), ya hay 2 → no debe reutilizar para nvidia
+        with mock.patch.object(C.CM, "simultaneos_declarados", lambda ruta=None: {"nvidia": 1, "xkiro": 2}):
+            r = C.lanzar(["A"], medio={"estado": "usable"}, ahora=AHORA, run=correr, cli="room-cli")
+        # Debe usar xkiro en su lugar (que tiene hueco)
+        self.assertEqual(r["lanzadas"], ["A"])
+        updates = [o for o in ordenes if o[1:3] == ["thread", "update"]]
+        self.assertEqual(len(updates), 1)
+        self.assertIn("xkiro", updates[0][updates[0].index("--model") + 1])
+
+
+class SeguimientoHilosReutilizados(unittest.TestCase):
+    """CLR1201Q: registro de qué tarea lleva cada hilo reutilizado en cloudroom-hilos.json."""
+
+    def setUp(self):
+        self.dir = tempfile.mkdtemp()
+        self.progreso = os.path.join(self.dir, "progreso.json")
+        self.hilos_json = os.path.join(self.dir, "cloudroom-hilos.json")
+        self.ordenes = []
+        parches = [mock.patch.object(C, "REGISTRO", os.path.join(self.dir, "hilos.json")),
+                   mock.patch.object(C, "HILOS_REUTILIZADOS", self.hilos_json),
+                   mock.patch.object(C.traer_nube, "PROGRESO", self.progreso),
+                   mock.patch.object(C.traer_nube, "CERROJOS", self.dir),
+                   mock.patch.object(C.RN, "CerrojoReparto", lambda *a, **k: nullcontext()),
+                   mock.patch.object(C.CM, "MEDIDORES", os.path.join(self.dir, "medidores.json")),
+                   mock.patch.object(C.CM, "LIMITES", os.path.join(self.dir, "limites.json")),
+                   mock.patch.object(C.CM, "SALUD", os.path.join(self.dir, "salud.json")),
+                   mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}),
+                   mock.patch.object(C.traer_nube, "_colas_por_id", lambda: {
+                       "A": ("cola-x.json", {"id": "A", "titulo": "uno", "ola": "1024C", "prompt": "haz A"}),
+                       "B": ("cola-x.json", {"id": "B", "titulo": "dos", "prompt": "haz B"}),
+                       "C": ("cola-x.json", {"id": "C", "titulo": "tres", "prompt": "haz C"})})]
+        for p in parches:
+            p.start()
+            self.addCleanup(p.stop)
+
+    def falso(self, respuestas):
+        def correr(orden, **kw):
+            self.ordenes.append(orden)
+            for clave, salida in respuestas:
+                if clave(orden):
+                    return salida
+            return Hecho()
+        return correr
+
+    def test_registro_hilo_reutilizado_se_guarda_en_json(self):
+        """Cada hilo reutilizado queda registrado con su tarea, harness, modelo y timestamp."""
+        reg = [fila(f"V{i}", AHORA - (i % 30) * DIA - (i // 30) * 3600, final="traida") for i in range(100)]
+        json.dump(reg, open(C.REGISTRO, "w"))
+        hilos_nube = {"threads": [
+            {"id": "h-idle-1", "status": "idle", "executionTarget": "cloud", "provider": "opencode", "model": "nvidia/kimi-k3"},
+        ]}
+        ordenes = []
+        def correr(orden, **kw):
+            ordenes.append(orden)
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps({"authenticated": True, "harnesses": [
+                    {"id": "codex", "models": [{"model": "gpt-6-luna"}]}, 
+                    {"id": "opencode", "models": [{"model": "nvidia/kimi-k3"}]}]}))
+            if orden[1:3] == ["thread", "list"]:
+                return Hecho(out=json.dumps(hilos_nube))
+            if orden[1:3] == ["thread", "update"]:
+                return Hecho(out=json.dumps({"ok": True}))
+            if orden[1:3] == ["thread", "tell"]:
+                return Hecho(out=json.dumps({"ok": True, "delivery": "sent"}))
+            if orden[:2] == ["git", "rev-parse"]:
+                return Hecho(out="base123\n")
+            return Hecho()
+        r = C.lanzar(["A"], medio={"estado": "usable"}, ahora=AHORA, run=correr, cli="room-cli")
+        self.assertEqual(r["lanzadas"], ["A"])
+        
+        # Verificar que cloudroom-hilos.json se creó y tiene la info correcta
+        self.assertTrue(os.path.exists(self.hilos_json))
+        with open(self.hilos_json, encoding="utf-8") as f:
+            hilos_reg = json.load(f)
+        
+        self.assertIn("h-idle-1", hilos_reg)
+        info = hilos_reg["h-idle-1"]
+        self.assertEqual(info["tarea"], "A")
+        self.assertEqual(info["harness"], "opencode")
+        self.assertEqual(info["modelo"], "nvidia/kimi-k3")
+        self.assertIn("t", info)
+        self.assertIn("rama_pedida", info)
+        self.assertIn("base", info)
+
+    def test_no_sobrescribe_hilos_previos(self):
+        """Si ya hay hilos registrados, se añaden sin borrar los anteriores."""
+        reg = [fila(f"V{i}", AHORA - (i % 30) * DIA - (i // 30) * 3600, final="traida") for i in range(100)]
+        json.dump(reg, open(C.REGISTRO, "w"))
+        # Pre-registrar un hilo previo
+        previo = {"h-idle-0": {"tarea": "PREV", "harness": "opencode", "modelo": "xkiro/qwen3-coder-plus", "t": AHORA - 3600}}
+        json.dump(previo, open(self.hilos_json, "w"))
+        
+        hilos_nube = {"threads": [
+            {"id": "h-idle-1", "status": "idle", "executionTarget": "cloud", "provider": "opencode", "model": "nvidia/kimi-k3"},
+            {"id": "h-idle-0", "status": "idle", "executionTarget": "cloud", "provider": "opencode", "model": "xkiro/qwen3-coder-plus"},
+        ]}
+        ordenes = []
+        def correr(orden, **kw):
+            ordenes.append(orden)
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps({"authenticated": True, "harnesses": [
+                    {"id": "codex", "models": [{"model": "gpt-6-luna"}]}, 
+                    {"id": "opencode", "models": [{"model": "nvidia/kimi-k3"}, {"model": "xkiro/qwen3-coder-plus"}]}]}))
+            if orden[1:3] == ["thread", "list"]:
+                return Hecho(out=json.dumps(hilos_nube))
+            if orden[1:3] == ["thread", "update"]:
+                return Hecho(out=json.dumps({"ok": True}))
+            if orden[1:3] == ["thread", "tell"]:
+                return Hecho(out=json.dumps({"ok": True, "delivery": "sent"}))
+            if orden[:2] == ["git", "rev-parse"]:
+                return Hecho(out="base123\n")
+            return Hecho()
+        r = C.lanzar(["A"], medio={"estado": "usable"}, ahora=AHORA, run=correr, cli="room-cli")
+        self.assertEqual(r["lanzadas"], ["A"])
+        
+        with open(self.hilos_json, encoding="utf-8") as f:
+            hilos_reg = json.load(f)
+        
+        # El hilo previo debe seguir ahí
+        self.assertIn("h-idle-0", hilos_reg)
+        self.assertEqual(hilos_reg["h-idle-0"]["tarea"], "PREV")
+        # Y el nuevo también
+        self.assertIn("h-idle-1", hilos_reg)
+        self.assertEqual(hilos_reg["h-idle-1"]["tarea"], "A")
+
+    def test_hilo_en_uso_no_se_reutiliza(self):
+        """Un hilo ya registrado en cloudroom-hilos.json no se reutiliza de nuevo."""
+        reg = [fila(f"V{i}", AHORA - (i % 30) * DIA - (i // 30) * 3600, final="traida") for i in range(100)]
+        json.dump(reg, open(C.REGISTRO, "w"))
+        # h-idle-1 ya está en uso
+        json.dump({"h-idle-1": {"tarea": "OTRA", "t": AHORA - 60}}, open(self.hilos_json, "w"))
+        
+        hilos_nube = {"threads": [
+            {"id": "h-idle-1", "status": "idle", "executionTarget": "cloud", "provider": "opencode", "model": "nvidia/kimi-k3"},
+        ]}
+        ordenes = []
+        def correr(orden, **kw):
+            ordenes.append(orden)
+            if orden[1:3] == ["cloud", "status"]:
+                return Hecho(out=json.dumps({"authenticated": True, "harnesses": [
+                    {"id": "opencode", "models": [{"model": "nvidia/kimi-k3"}]}]}))
+            if orden[1:3] == ["thread", "list"]:
+                return Hecho(out=json.dumps(hilos_nube))
+            if orden[1:3] == ["thread", "update"]:
+                return Hecho(out=json.dumps({"ok": True}))
+            if orden[1:3] == ["thread", "tell"]:
+                return Hecho(out=json.dumps({"ok": True, "delivery": "sent"}))
+            if orden[:2] == ["git", "rev-parse"]:
+                return Hecho(out="base123\n")
+            return Hecho()
+        r = C.lanzar(["A"], medio={"estado": "usable"}, ahora=AHORA, run=correr, cli="room-cli")
+        # No debe lanzar porque el único hilo disponible ya está en uso
+        self.assertEqual(r["lanzadas"], [])
+        self.assertEqual(len([o for o in ordenes if o[1:3] == ["thread", "update"]]), 0)
+
+
 class IdPeticion(unittest.TestCase):
     """(1106I) room-cli exige /^[a-zA-Z0-9_-]{1,64}$/ en `--request-id`."""
 
