@@ -412,7 +412,10 @@ async function hablarPorNube(texto: string, timbre: Timbre, alEmpezar?: () => vo
 
     const ml = await import("@/lib/aurora/motor-local");
     let primerExitoso = false;
+<<<<<<< HEAD
     let trozosExitosos = 0;
+=======
+>>>>>>> f8b3e6987 (salvavidas · VOZ1105A: trabajo del agente antes de las puertas (tsc / vitest))
 
     for (const trozo of trozos) {
         let resp: Response;
@@ -453,6 +456,7 @@ async function hablarPorNube(texto: string, timbre: Timbre, alEmpezar?: () => vo
         }
         const blob = await resp.blob();
         if (!blob.size) continue;
+<<<<<<< HEAD
         
         const reproducido = await ml.reproducirLocal(blob);
         if (reproducido) {
@@ -464,6 +468,16 @@ async function hablarPorNube(texto: string, timbre: Timbre, alEmpezar?: () => vo
         }
     }
     return trozosExitosos > 0;
+=======
+        if (!primerExitoso) {
+            try { alEmpezar?.(); } catch { /* el aviso no puede romper */ }
+            primerExitoso = true;
+        }
+        const reproducido = await ml.reproducirLocal(blob);
+        if (!reproducido) continue;
+    }
+    return primerExitoso;
+>>>>>>> f8b3e6987 (salvavidas · VOZ1105A: trabajo del agente antes de las puertas (tsc / vitest))
 }
 
 /** Habla por el nivel ligero: Kokoro WASM en el navegador (`tts-oss/kokoro.ts`). */

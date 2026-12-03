@@ -5,12 +5,17 @@ describe("motor por trozos - lógica de troceado", () => {
     it("debe partir textos largos respetando fronteras", () => {
         const textoLargo = "Esta es una frase larga. ".repeat(20);
         const trozos = trocearTexto(textoLargo, 200);
+<<<<<<< HEAD
 
+=======
+        
+>>>>>>> f8b3e6987 (salvavidas · VOZ1105A: trabajo del agente antes de las puertas (tsc / vitest))
         expect(trozos.length).toBeGreaterThan(1);
         for (const trozo of trozos) {
             expect(trozo.length).toBeLessThanOrEqual(200);
         }
     });
+<<<<<<< HEAD
 
     it("nube (500): un texto de 1500 chars produce 3-4 trozos", () => {
         const texto1500 = "Esta es una frase de prueba para medir el troceado. ".repeat(30);
@@ -126,3 +131,6 @@ describe("motor por trozos - lógica de troceado", () => {
         }
     });
 });
+=======
+});
+>>>>>>> f8b3e6987 (salvavidas · VOZ1105A: trabajo del agente antes de las puertas (tsc / vitest))
