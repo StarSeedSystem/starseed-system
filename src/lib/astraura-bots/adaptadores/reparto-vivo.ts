@@ -13,6 +13,7 @@ import { planificar, type CapaInstalada, type EntradaPlanificador, type NodoCapa
 import { destinoNivelador, PREFERENCIA_CAPAS_DEFECTO, type PreferenciaCapas } from "@/lib/astraura/capas-conciencia";
 import { repartir, type ApiExterna, type CapaLocal, type EntradaReparto, type PlanReparto, type TareaBot } from "../reparto-de-modelo";
 import type { OrigenBot } from "../tipos";
+import { elegirBonsai, tipoAparatoValido, type TipoAparato } from "@/lib/astraura/bonsai-reparto-capacidad";
 export interface DepRepartoVivo {
   entorno: () => EntornoMedio; // en el navegador, `await entornoDelNavegador()` de perfil-medio
   instaladas: () => readonly CapaInstalada[]; // `instaladasDesdeAlmacen(await almacen.estado(), catalogo)`
@@ -67,6 +68,17 @@ function medir(dep: DepRepartoVivo, t: TurnoBot) {
   const guardables = new Set<string>(pres.capas_guardables);
   const capasLocales = p.activo && p.capas.local ? CAPAS.filter((c) => guardables.has(c) &&
     instaladas.some((i) => i.capa === c && SHA.test(i.sha256) && (i.ramMinMb ?? 0) <= ram)) : [];
+
+  const plataformaAparato: TipoAparato =
+    perfil.plataforma === "servidor" ? "servidor" :
+    perfil.plataforma === "web" ? "web" :
+    "computadora";
+  const libreGB = typeof perfil.ramLibreMb === "number" && perfil.ramLibreMb > 0
+    ? perfil.ramLibreMb / 1024
+    : (perfil.base.ramGb ?? 0);
+  if (tipoAparatoValido(plataformaAparato)) {
+    elegirBonsai({ tipo: plataformaAparato, libreGB });
+  }
   const propio = (n: NodoCapas) => n.propio === true || (n.ambitos ?? []).some((a) => a === "propio" || a === "cuenta");
   const fueraDeAmbito = (n: NodoCapas) => t.privacidad === "ambito" && !!dep.ambito && !!n.ambitos?.length &&
     !n.ambitos.includes(dep.ambito) && !n.ambitos.includes("publico");
