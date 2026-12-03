@@ -7,8 +7,8 @@
 import { describe, it, expect, vi, beforeAll, afterEach } from "vitest";
 import { render } from "@testing-library/react";
 
-import { CapaDifusion } from "@/components/backgrounds/capa-difusion";
-import { CapaShader } from "@/components/backgrounds/capa-shader";
+import { CapaDifusion } from "@/components/ui/backgrounds/capa-difusion";
+import { CapaShader } from "@/components/ui/backgrounds/capa-shader";
 import { BackgroundLayerStack } from "@/components/ui/backgrounds/background-layer-stack";
 import { createLayer, normalizeLayers } from "@/lib/appearance/background-layers";
 import type { BackgroundLayer } from "@/lib/appearance/background-layers";

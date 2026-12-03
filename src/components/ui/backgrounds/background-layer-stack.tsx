@@ -32,8 +32,8 @@
 import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { Check, Mic, Sparkles } from "lucide-react";
-import { CapaDifusion } from "@/components/backgrounds/capa-difusion";
-import { CapaShader } from "@/components/backgrounds/capa-shader";
+import { CapaDifusion } from "@/components/ui/backgrounds/capa-difusion";
+import { CapaShader } from "@/components/ui/backgrounds/capa-shader";
 import { useAppearance } from "@/context/appearance-context";
 import {
     audiomorphicFilter,

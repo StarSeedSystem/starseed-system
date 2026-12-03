@@ -1,80 +1,35 @@
 "use client";
 
 import React from "react";
+import { estiloDifusion, estiloTransformDifusion, mascaraDifusion } from "@/lib/appearance/difusion";
+import type { BackgroundLayer } from "@/lib/appearance/background-layers";
 
-interface DifusionLayerProps {
-    layer: import("@/lib/appearance/background-layers").BackgroundLayer;
+interface CapaDifusionProps {
+    capa: BackgroundLayer;
 }
 
-function DifusionLayer({ layer }: DifusionLayerProps) {
-    const { difusion, opacity, blend, transform, visible } = layer;
+export function CapaDifusion({ capa }: CapaDifusionProps) {
+    const { difusion, opacity, blend, transform, mascara, visible } = capa;
 
-    if (!visible) return null;
+    if (!visible || !difusion) return null;
 
-    const { modo, desenfoquePx, opacidad, textura } = difusion;
-
-    const baseStyle: React.CSSProperties = {
-        opacity,
-        mixBlendMode: blend,
-        ...transform && {
-            transform: `translate(${transform.x}%, ${transform.y}%) scale(${transform.escala}) rotate(${transform.rotacion}deg) scale(${transform.ancho}, ${transform.alto})`,
-        },
-    };
-
-    const textureStyles: Record<string, React.CSSProperties> = {
-        grano: { filter: "blur(8px)" },
-        papel: { brightness: "110%" },
-        escarcha: { filter: "invert" },
-    };
+    const transformStyle = estiloTransformDifusion(
+        transform ?? { x: 0, y: 0, escala: 1, rotacion: 0, ancho: 1, alto: 1 }
+    );
+    const maskStyle = mascaraDifusion(mascara ?? "ninguna");
+    const diffusionStyle = estiloDifusion(difusion);
 
     return (
         <div
-            className="absolute inset-0 h-full w-full overflow-hidden"
-            style={baseStyle}
+            className="absolute inset-0 overflow-hidden"
+            style={{
+                ...transformStyle,
+                ...maskStyle,
+                opacity,
+                mixBlendMode: blend,
+            }}
         >
-            <div
-                className="absolute inset-0 transition-opacity duration-700"
-                style={textura
-                    ? { ...textureStyles[textura], opacity: opacidad }
-                    : { opacity: opacidad }}
-            >
-                {modo === "desenfoque" && (
-                    <div
-                        className="absolute inset-0"
-                        style={{
-                            WebkitFilter: `blur(${desenfoquePx}px)`,
-                            filter: `blur(${desenfoquePx}px)`,
-                            background: "rgba(255, 255, 255, 0.2)",
-                        }}
-                    />
-                )}
-                {modo === "blanco" && (
-                    <div
-                        className="absolute inset-0"
-                        style={{ background: "white", opacity: opacidad }}
-                    />
-                )}
-                {modo === "negro" && (
-                    <div
-                        className="absolute inset-0"
-                        style={{ background: "black", opacity: opacidad }}
-                    />
-                )}
-                {modo === "tono" && (
-                    <div
-                        className="absolute inset-0"
-                        style={{ background: difusion.tono, opacity: opacidad }}
-                    />
-                )}
-            </div>
+            <div className="absolute inset-0" style={diffusionStyle} />
         </div>
     );
-}
-
-export function CapaDifusion({
-    layer,
-}: {
-    layer: import("@/lib/appearance/background-layers").BackgroundLayer;
-}) {
-    return <DifusionLayer layer={layer} />;
 }

@@ -2,43 +2,52 @@
 
 import React from "react";
 import dynamic from "next/dynamic";
+import type { BackgroundLayer } from "@/lib/appearance/background-layers";
 
 const createShader = dynamic(
     () => import("shaders/js").then((m) => m.createShader),
     { ssr: false, loading: () => null },
 );
 
-interface ShaderLayerProps {
-    layer: import("@/lib/appearance/background-layers").BackgroundLayer;
+interface CapaShaderProps {
+    capa: BackgroundLayer;
+    vistaPrevia?: string;
 }
 
-function ShaderLayer({ layer }: ShaderLayerProps) {
-    const { preset, opacity, blend, transform, visible } = layer;
+function ShaderContent({ capa, vistaPrevia }: CapaShaderProps) {
+    const { preset, opacity, blend, visible } = capa;
 
     if (!visible) return null;
 
     const ShaderComponent = createShader();
 
+    // Modo fijo (sin WebGPU): muestra la vista previa si se pasa
+    if (vistaPrevia) {
+        return (
+            <img
+                src={vistaPrevia}
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover"
+                style={{
+                    opacity,
+                    mixBlendMode: blend,
+                }}
+            />
+        );
+    }
+
+    // Modo WebGPU: renderiza el componente de shaders
     return (
-        <div
-            className="absolute inset-0 h-full w-full overflow-hidden"
+        <ShaderComponent
+            preset={preset}
             style={{
                 opacity,
                 mixBlendMode: blend,
-                ...transform && {
-                    transform: `translate(${transform.x}%, ${transform.y}%) scale(${transform.escala}) rotate(${transform.rotacion}deg) scale(${transform.ancho}, ${transform.alto})`,
-                },
-            }}
-        >
-            {visible && <ShaderComponent preset={preset} />}
-        </div>
+            } as React.CSSProperties}
+        />
     );
 }
 
-export function CapaShader({
-    layer,
-}: {
-    layer: import("@/lib/appearance/background-layers").BackgroundLayer;
-}) {
-    return <ShaderLayer layer={layer} />;
+export function CapaShader({ capa, vistaPrevia }: CapaShaderProps) {
+    return <ShaderContent capa={capa} vistaPrevia={vistaPrevia} />;
 }
