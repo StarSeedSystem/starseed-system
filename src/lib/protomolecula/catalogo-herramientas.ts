@@ -4085,7 +4085,7 @@ export const CATALOGO_PROTOMOLECULA: readonly HerramientaProto[] = [
     verificado: "2026-10-20",
     avisos: [
       "Proyecto joven con versiones casi diarias: fija la versión por SHA y comprueba SHA256SUMS antes de alojar el build web.",
-      "Las descargas aún no están firmadas: Windows SmartScreen y macOS piden abrirlas a mano la primera vez.",
+"Las descargas aún no están firmadas: Windows SmartScreen y macOS piden abrirlas a mano la primera vez.",
       "En móvil solo corre por el navegador; no verificado en Android ni iOS.",
     ],
   },
@@ -4117,7 +4117,7 @@ export const CATALOGO_PROTOMOLECULA: readonly HerramientaProto[] = [
     control: { via: ["ninguno"], notas: "Sin API de control documentada: se embebe tal cual y el intercambio es por archivos." },
     actualizacion: { fuente: "github-tags", ref: "Mesh2Motion/mesh2motion-app", ultimaVersion: null, fechaVersion: null },
     ia: ["rigging", "animacion"],
-    estado: "integrable", motivo: "Se aloja su build web estático (`npm run build`, Vite) como origen aparte en un iframe con sandbox; sin releases, fija el commit. Control «solo ventana» + archivos.",
+    estado: "integrable", motivo: "Se aloja su build web estático (`npm run build`, Vite) como origen aparte en un iframe con sandbox; sin releases, fija el commit. Control 'solo ventana' + archivos.",
     verificado: "2026-10-20",
     avisos: [
       "Assets 3D (modelos, rigs y animaciones) en CC0; el código en MIT.",
