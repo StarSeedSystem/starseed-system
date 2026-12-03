@@ -319,7 +319,7 @@ export class MotorLlamada {
     /** Tarea pesada de la pantalla compartida (alimenta el modo «auto» de rendimiento). */
     private soltarOcupadoPantalla: (() => void) | null = null;
 
-    private canales: CanalMotor[] = [];
+    private _canales: CanalMotor[] = [];
     /** Canal por el que llegó la última señal de cada par (ruta que ya se sabe que funciona). */
     private readonly rutaPar = new Map<string, CanalMotor>();
     /** Último tema que el servidor dijo que toca (para detectar mudanzas). */
@@ -396,6 +396,10 @@ export class MotorLlamada {
     /* ───────────────────────────── Suscripción ───────────────────────────── */
 
     estado = (): EstadoLlamada => this.e;
+
+    get canales(): CanalMotor[] {
+        return this._canales;
+    }
 
     suscribir = (cb: (e: EstadoLlamada) => void): (() => void) => {
         this.oyentes.add(cb);
@@ -919,33 +923,33 @@ export class MotorLlamada {
 
     private publicarMeta() {
         const meta = this.meta();
-        for (const c of this.canales) c.conn.publicar(meta);
+        for (const c of this._canales) c.conn.publicar(meta);
     }
 
     /** Envía una señal: las dirigidas, por el canal donde está su destinatario; el resto, por todos. */
     private enviar(s: SenalLlamada) {
-        if (!this.canales.length) return;
+        if (!this._canales.length) return;
         if (s.tipo === "senal") {
             this.canalPara(s.para).conn.enviar(s);
             return;
         }
-        for (const c of this.canales) c.conn.enviar(s);
+        for (const c of this._canales) c.conn.enviar(s);
     }
 
     private canalPara(id: string): CanalMotor {
         const ruta = this.rutaPar.get(id);
-        if (ruta && this.canales.includes(ruta)) return ruta;
-        for (let i = this.canales.length - 1; i >= 0; i--) {
-            if (this.canales[i].presencia.some((p) => p.id === id)) return this.canales[i];
+        if (ruta && this._canales.includes(ruta)) return ruta;
+        for (let i = this._canales.length - 1; i >= 0; i--) {
+            if (this._canales[i].presencia.some((p) => p.id === id)) return this._canales[i];
         }
-        return this.canales[this.canales.length - 1];
+        return this._canales[this._canales.length - 1];
     }
 
     /** Presencia de todos los canales, sin repetir a nadie, por orden de llegada. */
     private presenciaUnida(): MetaPresencia[] {
-        if (this.canales.length === 1) return this.canales[0].presencia;
+        if (this._canales.length === 1) return this._canales[0].presencia;
         const porId = new Map<string, MetaPresencia>();
-        for (const c of this.canales) for (const p of c.presencia) if (!porId.has(p.id)) porId.set(p.id, p);
+        for (const c of this._canales) for (const p of c.presencia) if (!porId.has(p.id)) porId.set(p.id, p);
         return Array.from(porId.values()).sort((a, b) => a.unido - b.unido || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
     }
 
@@ -982,7 +986,7 @@ export class MotorLlamada {
                 abiertos.push(this.registrarCanal(conn, conn.tema || `directo:${this.sesionId}`, true));
             } catch {
                 // Falló a medias al engancharlo: se quita del motor y se suelta el enlace.
-                const medio = this.canales.find((x) => x.conn === conn);
+                const medio = this._canales.find((x) => x.conn === conn);
                 if (medio) this.soltarCanal(medio);
                 else {
                     try {
@@ -999,7 +1003,7 @@ export class MotorLlamada {
     /** Engancha un canal (privado o directo) al motor: presencia, señales, suscripción y estado. */
     private registrarCanal(conn: ConexionCanal, tema: string, directo: boolean): CanalMotor {
         const c: CanalMotor = { conn, tema, presencia: [], bajas: [], directo };
-        this.canales.push(c);
+        this._canales.push(c);
         c.bajas.push(
             conn.onPresencia((p) => {
                 c.presencia = p;
@@ -1022,19 +1026,19 @@ export class MotorLlamada {
 
     /** ¿Todos los canales abiertos son enlaces directos? (sin ninguno no hay «solo directos»). */
     private soloDirectos(): boolean {
-        return this.canales.length > 0 && this.canales.every((c) => c.directo);
+        return this._canales.length > 0 && this._canales.every((c) => c.directo);
     }
 
     /** ¿La ruta hacia esta persona es un enlace directo? */
     private viaDirecta(id: string): boolean {
-        const c = this.rutaPar.get(id) ?? this.canales.find((x) => x.presencia.some((p) => p.id === id));
+        const c = this.rutaPar.get(id) ?? this._canales.find((x) => x.presencia.some((p) => p.id === id));
         return !!c?.directo;
     }
 
     private soltarCanal(c: CanalMotor) {
-        const i = this.canales.indexOf(c);
+        const i = this._canales.indexOf(c);
         if (i === -1) return;
-        this.canales.splice(i, 1);
+        this._canales.splice(i, 1);
         for (const [id, ruta] of this.rutaPar) if (ruta === c) this.rutaPar.delete(id);
         for (const b of c.bajas.splice(0)) {
             try {
@@ -1052,13 +1056,13 @@ export class MotorLlamada {
     }
 
     private alCambiarSuscripcion(c: CanalMotor, ok: boolean) {
-        if (this.cerrado || !this.canales.includes(c)) return;
+        if (this.cerrado || !this._canales.includes(c)) return;
         if (ok) {
             c.conn.publicar(this.meta());
             const fase = this.e.fase === "conectando" || this.e.fase === "preparando" ? (this.presentes.length ? "en-curso" : "esperando") : this.e.fase;
             const avisoDeConexion = this.e.aviso === AVISO_RECONEXION || this.e.aviso === AVISO_ENLACE_CAIDO;
             this.set({ fase, aviso: avisoDeConexion ? null : this.e.aviso });
-        } else if (!this.canales.some((x) => x.conn.suscrito())) {
+        } else if (!this._canales.some((x) => x.conn.suscrito())) {
             this.set({ aviso: this.soloDirectos() ? AVISO_ENLACE_CAIDO : AVISO_RECONEXION });
         }
     }
@@ -1068,9 +1072,9 @@ export class MotorLlamada {
      * que valga, se termina y se dice; nunca se cae a un canal público.
      */
     private alDenegarCanal(c: CanalMotor) {
-        if (this.cerrado || !this.canales.includes(c)) return;
+        if (this.cerrado || !this._canales.includes(c)) return;
         this.soltarCanal(c);
-        if (!this.canales.length) {
+        if (!this._canales.length) {
             this.terminar("error", c.directo ? MENSAJE_ENLACE_RECHAZADO : MENSAJE_CANAL_PRIVADO);
             return;
         }
@@ -1088,7 +1092,7 @@ export class MotorLlamada {
      * pregunten también (sin token en el mensaje). Devuelve true si cambió algo.
      */
     revisarCanal(avisar = true): Promise<boolean> {
-        if (this.cerrado || !this.opc.resolverTema || !this.canales.length) return Promise.resolve(false);
+        if (this.cerrado || !this.opc.resolverTema || !this._canales.length) return Promise.resolve(false);
         if (this.revisando) return this.revisando;
         const resolver = this.opc.resolverTema;
         const p = (async (): Promise<boolean> => {
@@ -1101,9 +1105,9 @@ export class MotorLlamada {
             if (this.cerrado || !tema || tema === this.temaActual) return false;
             this.temaActual = tema;
             if (avisar) this.enviar({ tipo: "mudanza", de: this.miId });
-            if (this.canales.some((c) => c.tema === tema)) return true;
+            if (this._canales.some((c) => c.tema === tema)) return true;
             // El límite es de canales PRIVADOS: un enlace directo nunca se suelta por esto.
-            const privados = this.canales.filter((c) => !c.directo);
+            const privados = this._canales.filter((c) => !c.directo);
             if (privados.length >= MAX_CANALES) this.soltarCanal(privados[0]);
             return !!this.abrirCanal(tema);
         })();
@@ -1120,17 +1124,17 @@ export class MotorLlamada {
      */
     entrar(): boolean {
         if (this.cerrado) return false;
-        if (this.canales.length) return true;
+        if (this._canales.length) return true;
         this.unido = Date.now();
         const directos = this.abrirDirectos();
         const quierePrivado = directos.length === 0 || !!this.opc.tema;
         const privado = quierePrivado ? this.abrirCanal(this.opc.tema ?? null) : null;
-        if (!this.canales.length) {
+        if (!this._canales.length) {
             this.set({ fase: "error", motivoFin: this.opc.canalesDirectos ? MENSAJE_SIN_ENLACE : MENSAJE_SIN_SERVIDOR });
             return false;
         }
         if (privado && !this.temaActual) this.temaActual = privado.tema;
-        this.set({ fase: this.canales.some((c) => c.conn.suscrito()) ? "esperando" : "conectando" });
+        this.set({ fase: this._canales.some((c) => c.conn.suscrito()) ? "esperando" : "conectando" });
         this.engancharBotInvitado();
         this.arrancarTemporizadores();
         return true;
@@ -1194,7 +1198,7 @@ export class MotorLlamada {
 
     /** (LLA1108G) Difunde un mensaje de aplicación a todos los de la llamada. Devuelve false si no hay canal. */
     enviarApp(carga: CargaApp): boolean {
-        if (this.cerrado || !this.canales.length) return false;
+        if (this.cerrado || !this._canales.length) return false;
         this.enviar({ tipo: "app", de: this.miId, carga });
         return true;
     }
@@ -1279,7 +1283,7 @@ export class MotorLlamada {
     private empezarGraciaPresencia() {
         if (this.cerrado || this.graciaPresencia) return;
         const desde = Date.now();
-        anotarLlamada("presencia", this.opc.vozDatos?.neurona ?? null, `vacia-sin-colgar espera-ms=${GRACIA_PRESENCIA_MS} canales=${this.canales.length}`);
+        anotarLlamada("presencia", this.opc.vozDatos?.neurona ?? null, `vacia-sin-colgar espera-ms=${GRACIA_PRESENCIA_MS} canales=${this._canales.length}`);
         if (this.e.fase === "en-curso") this.set({ fase: "esperando", aviso: AVISO_RECONEXION });
         this.graciaPresencia = setTimeout(() => {
             this.graciaPresencia = null;
@@ -1289,7 +1293,7 @@ export class MotorLlamada {
                 this.empezarGraciaPresencia();
                 return;
             }
-            this.colgar("Se perdió el contacto con la otra persona.", "presencia-perdida", `${this.canales.length}-canales`);
+            this.colgar("Se perdió el contacto con la otra persona.", "presencia-perdida", `${this._canales.length}-canales`);
         }, GRACIA_PRESENCIA_MS);
     }
 
@@ -1303,7 +1307,7 @@ export class MotorLlamada {
     private alRecibirSenal(s: SenalLlamada, c?: CanalMotor) {
         if (this.cerrado || s.de === this.miId) return;
         this.ultimaSenalAjena = Date.now(); // LLA1114G
-        if (c && this.canales.includes(c)) this.rutaPar.set(s.de, c);
+        if (c && this._canales.includes(c)) this.rutaPar.set(s.de, c);
         if (s.tipo === "mudanza") {
             void this.revisarCanal(false);
             return;
@@ -2897,7 +2901,7 @@ export class MotorLlamada {
         };
         const resumen = this.resumenFinal;
         // LLA1113C: el fin de la llamada, siempre en el registro (en la prueba 41 una llamada acabó sin dejar ninguna línea).
-        anotarLlamada("fin", this.opc.vozDatos?.neurona ?? null, `por=colgar motivo="${motivo.replace(/"/g, "'").slice(0, 60)}" contestada=${this.contestada ? "si" : "no"} dur-s=${Math.round(resumen.duracionMs / 1000)} canales=${this.canales.length} origen=${origen} via=${via}`);
+        anotarLlamada("fin", this.opc.vozDatos?.neurona ?? null, `por=colgar motivo="${motivo.replace(/"/g, "'").slice(0, 60)}" contestada=${this.contestada ? "si" : "no"} dur-s=${Math.round(resumen.duracionMs / 1000)} canales=${this._canales.length} origen=${origen} via=${via}`);
         this.enviar({ tipo: "colgar", de: this.miId });
         this.limpiar();
         this.set({ fase: "terminada", motivoFin: motivo });
@@ -2974,7 +2978,7 @@ export class MotorLlamada {
             this.alCambiarDispositivos = null;
         }
         this.oyentesApp.clear();
-        for (const c of this.canales.slice()) this.soltarCanal(c);
+        for (const c of this._canales.slice()) this.soltarCanal(c);
         this.rutaPar.clear();
         this.presentes = [];
         this.hablante = null;
