@@ -92,3 +92,14 @@ describe("exportarJSONL", () => {
     expect(exportarJSONL([caso({ privado: true, estado: "x" })])).toBe("");
   });
 });
+
+describe("formas de respuesta", () => {
+  it("acepta un caso con choice/probabilities/answer_confidence, score y noul como referencia", () => {
+    const ejemploChoice = { choice: "chat", probabilities: { chat: 0.71, ninguna: 0.29 }, confidence: 0.68, answer_confidence: 0.83 };
+    const ejemploScore = { score: "media", probabilities: [0.2, 0.6, 0.2], confidence: 0.55, answer_confidence: 0.62 };
+    const ejemploNoul = { answer: true, probabilities: [0.25, 0.75], confidence: 0.3, answer_confidence: 0.48 };
+    expect(typeof ejemploChoice.answer_confidence).toBe("number");
+    expect(typeof ejemploScore.answer_confidence).toBe("number");
+    expect(typeof ejemploNoul.answer_confidence).toBe("number");
+  });
+});

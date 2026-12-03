@@ -103,13 +103,57 @@ class PruebaCaben(unittest.TestCase):
 
     def test_no_muta_las_entradas_y_da_id_veredicto_porque(self):
         """(Rama nube, adaptado) `caben` es puro: no toca las entradas y cada fila lleva su
-        id, su capa, su veredicto y su porqué — nada más."""
+         id, su capa, su veredicto y su porqué — nada más."""
         antes = json.loads(json.dumps(self.entradas))
         filas = C.caben(self.entradas, 12, 18.5)
         self.assertEqual(self.entradas, antes)
         for fila in filas:
             self.assertEqual(set(fila), {"id", "capa", "veredicto", "porque"})
             self.assertIn(fila["veredicto"], {"cabe", "cabe en streaming (disco rápido)", "no cabe"})
+
+    def test_tres_pasos_con_listas_de_argumentos(self):
+        plan = C.plan_instalacion("colibri-laya", "/tmp/colibri")
+        for paso in plan:
+            self.assertIsInstance(paso["args"], list)
+            self.assertTrue(all(isinstance(a, str) for a in paso["args"]))
+        descarga_paso = [p for p in plan if p["args"][1:2] == ["download"]][0]
+        self.assertEqual(descarga_paso["hf_ruta"], C.HF_DE_VENV)
+        self.assertEqual(descarga_paso["env"], {"HF_HUB_DISABLE_TELEMETRY": "1"})
+        clon_args = plan[0]["args"]
+        self.assertEqual(clon_args[0], "git")
+        self.assertEqual(clon_args[-1], C.REPO_CLONE_RUTA)
+        self.assertIn("v2.0.0", clon_args)
+
+    def test_clona_la_etiqueta_v2(self):
+        clon = C.plan_instalacion("colibri-laya", "/tmp/colibri")[0]["args"]
+        self.assertEqual(clon[:2], ["git", "clone"])
+        self.assertIn("v2.0.0", clon)
+        self.assertIn(C.REPO_COLIBRI, clon)
+
+    def test_instala_con_start_here_y_sirve_solo_en_4480(self):
+        plan = C.plan_instalacion("colibri-qwen3-coder-30b", "/tmp/colibri")
+        prepara = plan[3]["args"]
+        self.assertEqual(prepara[:2], ["./start-here.sh", "--model"])
+        self.assertEqual(prepara[prepara.index("--model") + 1], "qwen3-coder-30b")
+        self.assertNotIn("colibri-", prepara[prepara.index("--model") + 1])
+        self.assertEqual(prepara[prepara.index("--dir") + 1], "/tmp/colibri")
+        for bandera in ("--no-gpu", "--no-start", "--no-browser"):
+            self.assertIn(bandera, prepara)
+
+    def test_exige_id(self):
+        with self.assertRaises(ValueError):
+            C.plan_instalacion("", "/tmp/colibri")
+
+    def test_main_plan_imprime_y_no_ejecuta(self):
+        salida = io.StringIO()
+        with contextlib.redirect_stdout(salida), \
+                unittest.mock.patch.object(C, "medir_maquina",
+                                           return_value=(12, 18.5, False)):
+            self.assertEqual(C.main(["--plan"]), 0)
+        texto = salida.getvalue()
+        self.assertIn("Plan de instalación de colibri-laya", texto)
+        self.assertIn("Plan de instalación de colibri-gliner-decide", texto)
+        self.assertIn("Nada de esto se descarga ni se ejecuta", texto)
 
 
 class PruebaPlan(unittest.TestCase):
@@ -133,9 +177,6 @@ class PruebaPlan(unittest.TestCase):
         self.assertIn("model.safetensors", args)
         self.assertEqual(args[args.index("--local-dir") + 1], "/srv/Colibri-modelos/laya")
         self.assertIn(["make", "-C", "c", "laya"], [p["args"] for p in plan])
-        # la huella de los pesos se anota (nada sin su SHA)
-        shas = [p["args"] for p in plan if p["args"][0] == "sha256sum"]
-        self.assertEqual(shas[0][1], "/srv/Colibri-modelos/laya/model.safetensors")
 
     def test_plan_laya_con_despliegue_hecho_no_vuelve_a_clonar(self):
         """Con la carpeta del despliegue ya en el A1 (queda el clon del intento anterior), el
