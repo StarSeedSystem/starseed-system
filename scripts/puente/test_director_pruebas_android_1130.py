@@ -371,8 +371,8 @@ class TestNadaSaleALaRedEnPruebas(unittest.TestCase):
     def test_sh_local_sigue_funcionando(self):
         """sh ejecuta comandos locales sin requerir git ni repositorio."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            rc, out, _ = DP.Medios(dir_estado=tmpdir, raiz=os.path.dirname(DIRECTORIO)).sh(["git", "rev-parse", "--is-inside-work-tree"])
-            self.assertEqual((rc, out), (0, "true"))
+            rc, out, _ = DP.Medios(dir_estado=tmpdir).sh([sys.executable, "-c", "print('ok')"])
+            self.assertEqual((rc, out), (0, "ok"))
 
     def test_sh_local_sin_git_disponible(self):
         """sh funciona aunque git no esté en PATH (simula entorno sin git)."""
