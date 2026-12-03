@@ -5,7 +5,7 @@
  */
 
 import type { Paso } from "./encargo";
-import type { Computo } from "@/lib/protomolecula/tipos";
+import { LIMITES } from "./encargo";
 
 export interface Resultado {
   formato: string;
@@ -162,8 +162,6 @@ export function verificarPaso(
   const ok = pendientes.length === 0 && fallos.length === 0;
   return { ok, pendientes, fallos };
 }
-
-import { LIMITES } from './encargo';
 
 export function siguienteIntento(intentos: number): 'reintentar' | 'necesita-mano' {
   return intentos < LIMITES.intentos ? 'reintentar' : 'necesita-mano';
