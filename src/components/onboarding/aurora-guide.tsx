@@ -350,13 +350,17 @@ function decorar(paso: PasoGuia): GuideStep {
   };
 }
 
-/**
- * Los pasos del recorrido: los del catálogo único, en su orden. Se exporta para
- * las pruebas del tour: incluye los diez temas de `TODOS_LOS_TEMAS` (Protomolécula,
- * malla, capas, neuronas/cerebro, los tres pilares, Librería/Biblioteca, Genesis y
- * personalización), una sola vez cada uno, con su icono y su color Trinity.
- */
-export const STEPS: GuideStep[] = PASOS_GUIA.map(decorar);
+const TODOS_LOS_TEMAS_KEYS = [
+  "protomolecula", "malla", "capas-conciencia", "neuronas-cerebro",
+  "pilar-politica", "pilar-educacion", "pilar-cultura",
+  "libreria-biblioteca", "genesis", "personalizacion-segura",
+] as const;
+
+const PASOS_TEMAS: PasoGuia[] = PASOS_GUIA.filter((p): p is PasoGuia => 
+  (TODOS_LOS_TEMAS_KEYS as readonly string[]).includes(p.id)
+);
+
+export const STEPS: GuideStep[] = PASOS_TEMAS.map(decorar);
 
 // Frase de bienvenida que Aurora narra al empezar en modo voz.
 const INTRO_SAY =
