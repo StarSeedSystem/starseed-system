@@ -57,12 +57,12 @@ const MOTIVO_ESTADO: Readonly<Record<number, string>> = Object.freeze({
   404: "Un administrador debe encender la API de Coolify.",
 });
 
-type Llamado = { ok: true; estado: number; datos: unknown; ms: number } | Extract<ResultadoCoolify<unknown>, { ok: false }>;
+type Llamado<T> = { ok: true; estado: number; datos: T; ms: number } | Extract<ResultadoCoolify<T>, { ok: false }>;
 
-async function pedir(c: CredencialesCoolify, ruta: string, f: FetchCoolify, o: OpcionesCoolify, tiempoMs: number): Promise<Llamado> {
+async function pedir<T>(c: CredencialesCoolify, ruta: string, f: FetchCoolify, o: OpcionesCoolify, tiempoMs: number): Promise<ResultadoCoolify<T>> {
   const reloj = o.reloj ?? RELOJ, t0 = reloj.ahora();
   const tapar = (s: string) => (c.token ? s.split(c.token).join("•••") : s);
-  const fallo = (falloTipo: FalloCoolify, motivo: string, estado: number | null): Llamado => {
+  const fallo = (falloTipo: FalloCoolify, motivo: string, estado: number | null): ResultadoCoolify<T> => {
     o.registrar?.(tapar(`${ruta} · ${estado ?? "—"} · ${falloTipo}: ${motivo}`));
     return { ok: false, fallo: falloTipo, motivo: tapar(motivo), estado, ms: reloj.ahora() - t0 };
   };
@@ -86,7 +86,7 @@ async function pedir(c: CredencialesCoolify, ruta: string, f: FetchCoolify, o: O
     let datos: unknown;
     try { datos = JSON.parse(leido); } catch { return fallo("datos", "La respuesta no es JSON válido (¿es la instancia de Coolify correcta?).", estado); }
     o.registrar?.(tapar(`${ruta} · ${estado} · ok en ${reloj.ahora() - t0} ms`));
-    return { ok: true, estado, datos, ms: reloj.ahora() - t0 };
+    return { ok: true, estado, datos: datos as T, ms: reloj.ahora() - t0 };
   } catch {
     return ctl.signal.aborted ? fallo("tiempo", `La instancia no respondió en ${tiempoMs / 1000} s.`, null)
       : fallo("red", "La instancia no contesta (¿está apagado el panel o caído el túnel?).", null);
@@ -95,8 +95,8 @@ async function pedir(c: CredencialesCoolify, ruta: string, f: FetchCoolify, o: O
 
 /** Sonda verificada el 2026-10-20: `GET /api/v1/teams/current` dice de qué equipo es el token. */
 export async function sondear(c: CredencialesCoolify, f: FetchCoolify, o: OpcionesCoolify = {}): Promise<ResultadoCoolify<EquipoCoolify>> {
-  const r = await pedir(c, "/api/v1/teams/current", f, o, TIEMPO_SONDEO_MS);
-  if (!r.ok) return r;
+  const r = await pedir<unknown>(c, "/api/v1/teams/current", f, o, TIEMPO_SONDEO_MS);
+  if (!r.ok) return r as ResultadoCoolify<EquipoCoolify>;
   if (!OBJETO(r.datos)) return { ok: false, fallo: "datos", motivo: "La sonda no devolvió el equipo del token (¿otra instancia?).", estado: r.estado, ms: r.ms };
   const d = r.datos;
   return { ok: true, estado: r.estado, ms: r.ms, datos: { id: NUMID(d.id), nombre: TEXTO(d.name ?? d.nombre), descripcion: TEXTO(d.description ?? d.descripcion) } };
@@ -104,8 +104,8 @@ export async function sondear(c: CredencialesCoolify, f: FetchCoolify, o: Opcion
 
 /** Verificada el 2026-10-20: `GET /api/v1/servers`; mapea solo lo que venga, lo que falte es «sin dato». */
 export async function listarServidores(c: CredencialesCoolify, f: FetchCoolify, o: OpcionesCoolify = {}): Promise<ResultadoCoolify<ServidorCoolify[]>> {
-  const r = await pedir(c, "/api/v1/servers", f, o, TIEMPO_MS);
-  if (!r.ok) return r;
+  const r = await pedir<unknown>(c, "/api/v1/servers", f, o, TIEMPO_MS);
+  if (!r.ok) return r as ResultadoCoolify<ServidorCoolify[]>;
   if (!Array.isArray(r.datos)) return { ok: false, fallo: "datos", motivo: "La respuesta no trae la lista de servidores (¿API distinta a la verificada?).", estado: r.estado, ms: r.ms };
   return { ok: true, estado: r.estado, ms: r.ms, datos: r.datos.filter(OBJETO).map(mapearServidor) };
 }
