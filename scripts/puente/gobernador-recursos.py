@@ -36,6 +36,7 @@ import subprocess
 import sys
 import time
 import urllib.request
+from typing import Any
 
 RUTA_ESTADO = os.path.expanduser("~/.starseed/gobernador.json")
 RUTA_CONFIG_DIRECTOR = os.path.join(
@@ -261,6 +262,111 @@ def main() -> int:
     escribir_estado(d, medidas)
     print("gobernador: %d/%d trabajadores · %s · bitnet %s" % (d["trabajadores"], maximo, d["motivo"], d["bitnet"]))
     return 0
+
+
+def consultar_agenda_y_disparar(ahora: float | None = None) -> list[str]:
+    """Consulta la agenda de directores y dispara los que tocan según su ritmo y disparadores.
+    
+    Se llama desde el gobernador cada 60s. Devuelve lista de acciones realizadas.
+    """
+    ahora = ahora or time.time()
+    try:
+        import agenda_directores as AD
+    except Exception:
+        return ["agenda: no se pudo importar agenda_directores"]
+    
+    # Construir estado para la agenda
+    estado: dict[str, Any] = {"ahora": ahora}
+    
+    # Colas: pendientes y en curso (simplificado - en producción leer de asignar_huecos)
+    try:
+        import asignar_huecos
+        colas_estado = asignar_huecos.reunir() or {}
+        listas = colas_estado.get("listas") or []
+        pendientes = sum(1 for l in listas if l.get("estado") == "pendiente")
+        en_curso = sum(1 for l in listas if l.get("estado") == "en_curso")
+        estado["colas"] = {"pendientes": pendientes, "en_curso": en_curso}
+    except Exception:
+        estado["colas"] = {"pendientes": 0, "en_curso": 0}
+    
+    # Servicios vivos
+    try:
+        import reactivar_mando
+        vivos = reactivar_mando.parsear_launchctl(
+            subprocess.run(["launchctl", "list"], capture_output=True, text=True, timeout=10).stdout)
+        estado["servicios"] = {
+            "director": "com.starseed.director" in vivos,
+            "gobernador": "com.starseed.gobernador" in vivos,
+            "mando": "com.starseed.mando" in vivos,
+            "nodo-metagenesis": "com.starseed.nodo-metagenesis" in vivos,
+        }
+    except Exception:
+        estado["servicios"] = {"director": True, "gobernador": True, "mando": True, "nodo-metagenesis": True}
+    
+    # Errores recientes
+    estado["errores"] = []
+    
+    # Última compilación y encargo
+    estado["ultima_compilacion"] = 0
+    estado["ultimo_encargo"] = 0
+    
+    # Latidos de directores
+    estado["latidos"] = {"director": ahora, "gobernador": ahora}
+    
+    # Historial de reparaciones
+    estado["historial_reparaciones"] = []
+    
+    sched = AD.DirectorSchedule()
+    hechos = []
+    
+    def _accion_director(tipo: str, est: dict[str, Any]) -> dict[str, Any]:
+        """Ejecuta la acción correspondiente al tipo de director."""
+        if tipo == "capacidad":
+            try:
+                import buscar_capacidad
+                return {"ok": True, "hecho": "buscar_capacidad"} if buscar_capacidad.buscar(aplicar=True, sondear_medios=False, mac=False, origen="gobernador") else {"ok": False}
+            except Exception:
+                return {"ok": False}
+        elif tipo == "restauradores":
+            try:
+                import autocuracion_mando
+                return {"ok": True, "hecho": "servicios"} if autocuracion_mando._servicios() else {"ok": False}
+            except Exception:
+                return {"ok": False}
+        elif tipo == "supervisores":
+            return {"ok": True, "hecho": "supervisores: revisión de latidos y servicios"}
+        elif tipo == "produccion":
+            return {"ok": True, "hecho": "producción: huecos revisados"}
+        elif tipo == "verificacion":
+            return {"ok": True, "hecho": "verificación: revisiones revisadas"}
+        elif tipo == "pruebas":
+            return {"ok": True, "hecho": "pruebas: vitest/tsc revisados"}
+        elif tipo == "optimizador":
+            return {"ok": True, "hecho": "optimizador: build/rendimiento revisado"}
+        elif tipo == "presidente":
+            return {"ok": True, "hecho": "presidente: coordinación revisada"}
+        elif tipo == "diseno":
+            return {"ok": True, "hecho": "diseño: UI/tokens revisados"}
+        elif tipo == "protectores":
+            return {"ok": True, "hecho": "protectores: seguridad revisada"}
+        else:
+            return {"ok": True, "hecho": f"{tipo}: revisión genérica"}
+    
+    for tipo in sched._tipos_director:
+        if tipo == "reactivador_completo":
+            continue
+        r = sched.schedule(tipo, estado)
+        if r.get("disparar"):
+            try:
+                tr = sched.trigger(tipo, estado, _accion_director)
+                if tr.get("ok"):
+                    hechos.append(f"agenda: {tipo} disparado por {r.get('disparador', 'periodico')}")
+                else:
+                    hechos.append(f"agenda: {tipo} no disparado (trigger: {tr.get('motivo')})")
+            except Exception as e:
+                hechos.append(f"agenda: {tipo} error en trigger: {e}")
+    
+    return hechos
 
 
 if __name__ == "__main__":

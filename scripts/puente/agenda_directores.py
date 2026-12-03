@@ -93,18 +93,17 @@ def parsear_ritmo(valor: str | int) -> int:
 
 
 def _cargar_agenda(ruta: str | None = None) -> dict[str, Any]:
-    """Carga la agenda desde archivo JSON. Si no existe, usa TIPOS_DIRECTOR por defecto.
-    Si el archivo existe pero es parcial, combina con los valores por defecto."""
+    """Carga la agenda desde archivo JSON. Si no existe, la genera automáticamente.
+    El archivo JSON es la única fuente de verdad; TIPOS_DIRECTOR solo sirve para generación inicial."""
     ruta = ruta or AGENDA_JSON
+    # Si no existe, generar automáticamente
+    if not os.path.exists(ruta):
+        generar_agenda(ruta)
     try:
         with open(ruta, encoding="utf-8") as f:
             data = json.load(f)
         # Convertir ritmos a segundos enteros para uso interno
         directores = {}
-        # Empezar con valores por defecto
-        for nombre, cfg in TIPOS_DIRECTOR.items():
-            directores[nombre] = dict(cfg)
-        # Sobrescribir con valores del archivo (si existen)
         for nombre, cfg in data.get("directores", {}).items():
             directores[nombre] = {
                 "ritmo_s": parsear_ritmo(cfg["ritmo_s"]),
@@ -112,17 +111,28 @@ def _cargar_agenda(ruta: str | None = None) -> dict[str, Any]:
                 "enfriamiento_s": cfg["enfriamiento_s"],
                 "descripcion": cfg["descripcion"],
             }
+        # Asegurar que todos los directores de TIPOS_DIRECTOR existan (compatibilidad hacia adelante)
+        for nombre, cfg in TIPOS_DIRECTOR.items():
+            if nombre not in directores:
+                directores[nombre] = {
+                    "ritmo_s": cfg["ritmo_s"],
+                    "disparadores": cfg["disparadores"],
+                    "enfriamiento_s": cfg["enfriamiento_s"],
+                    "descripcion": cfg["descripcion"],
+                }
         return {
             "gobernador_intervalo_s": data.get("gobernador_intervalo_s", GOBERNADOR_INTERVALO_S),
             "reactivador_completo_intervalo_s": data.get("reactivador_completo_intervalo_s", REACTIVADOR_COMPLETO_INTERVALO_S),
             "directores": directores,
         }
-    except (OSError, ValueError, KeyError):
-        # Fallback a configuración por defecto
+    except (OSError, ValueError, KeyError) as e:
+        # Fallback a configuración por defecto (solo si JSON corrupto)
         return {
             "gobernador_intervalo_s": GOBERNADOR_INTERVALO_S,
             "reactivador_completo_intervalo_s": REACTIVADOR_COMPLETO_INTERVALO_S,
-            "directores": {k: dict(v) for k, v in TIPOS_DIRECTOR.items()},
+            "directores": {k: {"ritmo_s": v["ritmo_s"], "disparadores": v["disparadores"], 
+                             "enfriamiento_s": v["enfriamiento_s"], "descripcion": v["descripcion"]} 
+                          for k, v in TIPOS_DIRECTOR.items()},
         }
 
 
@@ -430,12 +440,38 @@ def _calcular_ritmo_efectivo(cfg: dict[str, Any], historial: list[dict[str, Any]
 # ── clase principal ────────────────────────────────────────────────────────────
 
 class DirectorSchedule:
-    """Gestiona la agenda de directores: ritmos, disparadores, enfriamiento, cerrojo."""
+    """Gestiona la agenda de directores: ritmos, disparadores, enfriamiento, cerrojo.
+    
+    El archivo agenda.json es la única fuente de verdad. Se recarga automáticamente
+    si el archivo cambia en disco.
+    """
 
     def __init__(self, ruta_agenda: str | None = None):
         self._ultimo_disparo: dict[str, float] = {}
-        self._agenda = _cargar_agenda(ruta_agenda)
+        self._ruta_agenda = ruta_agenda or AGENDA_JSON
+        self._agenda = _cargar_agenda(self._ruta_agenda)
         self._tipos_director = self._agenda["directores"]
+        self._agenda_mtime = self._obtener_mtime()
+
+    def _obtener_mtime(self) -> float:
+        try:
+            return os.path.getmtime(self._ruta_agenda)
+        except OSError:
+            return 0.0
+
+    def _recargar_si_cambio(self) -> None:
+        """Recarga la agenda si el archivo ha cambiado en disco."""
+        mtime = self._obtener_mtime()
+        if mtime > self._agenda_mtime:
+            self._agenda = _cargar_agenda(self._ruta_agenda)
+            self._tipos_director = self._agenda["directores"]
+            self._agenda_mtime = mtime
+
+    def recargar(self) -> None:
+        """Fuerza recarga de la agenda desde disco."""
+        self._agenda = _cargar_agenda(self._ruta_agenda)
+        self._tipos_director = self._agenda["directores"]
+        self._agenda_mtime = self._obtener_mtime()
 
     def _obtener_ultimo_disparo(self, estado: dict[str, Any], tipo: str) -> float:
         """Obtiene el timestamp del último disparo desde el estado persistente."""
@@ -446,6 +482,7 @@ class DirectorSchedule:
 
         Devuelve dict con: ok, disparar (bool), motivo, ritmo_efectivo, enfriamiento_restante.
         """
+        self._recargar_si_cambio()
         ahora = estado.get("ahora", time.time())
         cfg = self._tipos_director.get(tipo)
 

@@ -375,5 +375,266 @@ def test_director_schedule_lee_desde_agenda_json():
         assert r["ritmo_efectivo"] == 120, f"Esperado 120s (2min), got {r['ritmo_efectivo']}"
 
 
+# ── pruebas con reloj simulado ──────────────────────────────────────────────────
+
+def test_schedule_con_reloj_simulado_progresion_tiempo():
+    """schedule() respeta la progresión del tiempo con reloj simulado."""
+    sched = AD.DirectorSchedule()
+    ahora = 1000000.0
+    estado = _estado_limpio()
+    estado["ahora"] = ahora
+    # Usar en_curso > 0 y sin errores para que solo dispare por ritmo periódico
+    estado["colas"] = {"pendientes": 1, "en_curso": 1}
+    estado["errores"] = []
+    
+    # Primera vez: no hay último disparo, así que no dispara (esperando primer disparo)
+    r1 = sched.schedule("produccion", estado)
+    assert r1["disparar"] is False
+    assert "primer disparo" in r1["motivo"] or "esperando" in r1["motivo"]
+    
+    # Simular que ya disparó antes (registrar último disparo)
+    estado["ultimo_disparo"] = {"produccion": ahora - 400}  # hace 6 min 40 seg
+    
+    # Avanzar 2 min (total 8 min 40 seg, más que ritmo de 5 min): dispara por ritmo periódico
+    estado["ahora"] = ahora + 2 * 60
+    r2 = sched.schedule("produccion", estado)
+    assert r2["disparar"] is True
+    assert "periódico" in r2["motivo"] or "periodic" in r2["motivo"].lower()
+    
+    sched.trigger("produccion", estado, lambda t, e: {"ok": True})
+    
+    # Avanzar 2 min (menos que enfriamiento de 3 min): no dispara
+    estado["ahora"] = ahora + 4 * 60
+    r3 = sched.schedule("produccion", estado)
+    assert r3["disparar"] is False
+    assert "enfriamiento" in r3["motivo"]
+    
+    # Avanzar 4 min más (total 8 min, más que enfriamiento): dispara por ritmo periódico
+    estado["ahora"] = ahora + 8 * 60
+    r4 = sched.schedule("produccion", estado)
+    assert r4["disparar"] is True
+    assert "periódico" in r4["motivo"] or "periodic" in r4["motivo"].lower()
+
+
+def test_schedule_enfriamiento_exacto():
+    """Enfriamiento exacto: en el límite dispara, un segundo antes no."""
+    sched = AD.DirectorSchedule()
+    ahora = 1000000.0
+    estado = _estado_limpio()
+    estado["ahora"] = ahora
+    estado["colas"] = {"pendientes": 1, "en_curso": 0}
+    
+    sched.trigger("produccion", estado, lambda t, e: {"ok": True})
+    enfriamiento = AD.TIPOS_DIRECTOR["produccion"]["enfriamiento_s"]
+    
+    # 1 segundo antes del enfriamiento: no dispara
+    estado["ahora"] = ahora + enfriamiento - 1
+    r1 = sched.schedule("produccion", estado)
+    assert r1["disparar"] is False
+    
+    # Exactamente en el enfriamiento: dispara
+    estado["ahora"] = ahora + enfriamiento
+    r2 = sched.schedule("produccion", estado)
+    assert r2["disparar"] is True
+
+
+def test_aprendizaje_causa_repetida_adelanta_comprobacion():
+    """Causa repetida ≥ UMBRAL_APRENDIZAJE adelanta la comprobación (reduce ritmo)."""
+    sched = AD.DirectorSchedule()
+    ahora = 1000000.0
+    estado = _estado_limpio()
+    estado["ahora"] = ahora
+    estado["colas"] = {"pendientes": 5, "en_curso": 2}
+    estado["errores"] = [{"tipo": "build", "mensaje": "build falló"}]
+    
+    # Sin historial: ritmo normal
+    r1 = sched.schedule("produccion", estado)
+    ritmo_normal = r1["ritmo_efectivo"]
+    assert ritmo_normal == AD.TIPOS_DIRECTOR["produccion"]["ritmo_s"]
+    
+    # Con 1 repetición: aún ritmo normal
+    estado["historial_reparaciones"] = [
+        {"causa": "cola_bloqueada", "arreglo": "reintentar", "t": ahora - 100},
+    ]
+    r2 = sched.schedule("produccion", estado)
+    assert r2["ritmo_efectivo"] == ritmo_normal
+    
+    # Con 2 repeticiones (umbral): ritmo adelantado
+    estado["historial_reparaciones"] = [
+        {"causa": "cola_bloqueada", "arreglo": "reintentar", "t": ahora - 200},
+        {"causa": "cola_bloqueada", "arreglo": "reintentar", "t": ahora - 100},
+    ]
+    r3 = sched.schedule("produccion", estado)
+    assert r3["ritmo_efectivo"] < ritmo_normal
+    assert r3["aprendizaje"] is True
+    assert "adelant" in r3["motivo"].lower()
+
+
+def test_aprendizaje_solo_ultima_hora():
+    """Solo reparaciones de la última hora cuentan para el aprendizaje."""
+    sched = AD.DirectorSchedule()
+    ahora = 1000000.0
+    estado = _estado_limpio()
+    estado["ahora"] = ahora
+    estado["colas"] = {"pendientes": 5, "en_curso": 2}
+    estado["errores"] = [{"tipo": "build", "mensaje": "build falló"}]
+    
+    # 3 repeticiones pero hace 2 horas: no adelanta
+    estado["historial_reparaciones"] = [
+        {"causa": "cola_bloqueada", "arreglo": "reintentar", "t": ahora - 7200},
+        {"causa": "cola_bloqueada", "arreglo": "reintentar", "t": ahora - 7000},
+        {"causa": "cola_bloqueada", "arreglo": "reintentar", "t": ahora - 6800},
+    ]
+    r = sched.schedule("produccion", estado)
+    assert r["ritmo_efectivo"] == AD.TIPOS_DIRECTOR["produccion"]["ritmo_s"]
+    assert r.get("aprendizaje") is not True
+
+
+def test_agenda_json_se_genera_automaticamente_si_no_existe():
+    """DirectorSchedule genera agenda.json automáticamente si no existe."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda.json"
+        assert not ruta.exists()
+        
+        sched = AD.DirectorSchedule(ruta_agenda=str(ruta))
+        
+        # El archivo debe haberse creado
+        assert ruta.exists()
+        data = json.loads(ruta.read_text(encoding="utf-8"))
+        assert "directores" in data
+        assert "produccion" in data["directores"]
+        # Verificar que el ritmo se leyó correctamente
+        assert sched._tipos_director["produccion"]["ritmo_s"] == AD.TIPOS_DIRECTOR["produccion"]["ritmo_s"]
+
+
+def test_agenda_json_recarga_cuando_cambia_en_disco():
+    """DirectorSchedule recarga la agenda si el archivo cambia en disco."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda.json"
+        
+        # Agenda inicial con ritmo 5min
+        agenda_inicial = {
+            "generado": "2026-01-01 00:00:00",
+            "gobernador_intervalo_s": 60,
+            "reactivador_completo_intervalo_s": 1800,
+            "directores": {
+                "produccion": {
+                    "ritmo_s": "5min",
+                    "disparadores": ["cola_pendiente_sin_en_curso"],
+                    "enfriamiento_s": 60,
+                    "descripcion": "Test",
+                },
+                "reactivador_completo": {
+                    "ritmo_s": "30min",
+                    "disparadores": ["periodico"],
+                    "enfriamiento_s": 600,
+                    "descripcion": "Test",
+                },
+            },
+        }
+        ruta.write_text(json.dumps(agenda_inicial, ensure_ascii=False, indent=1), encoding="utf-8")
+        
+        sched = AD.DirectorSchedule(ruta_agenda=str(ruta))
+        estado = _estado_limpio()
+        estado["colas"] = {"pendientes": 1, "en_curso": 0}
+        
+        # Verificar ritmo inicial (5min = 300s)
+        r1 = sched.schedule("produccion", estado)
+        assert r1["ritmo_efectivo"] == 300
+        
+        # Modificar archivo en disco a 2min
+        time.sleep(0.01)  # Asegurar mtime diferente
+        agenda_modificada = dict(agenda_inicial)
+        agenda_modificada["directores"]["produccion"]["ritmo_s"] = "2min"
+        ruta.write_text(json.dumps(agenda_modificada, ensure_ascii=False, indent=1), encoding="utf-8")
+        
+        # Forzar recarga y verificar nuevo ritmo (2min = 120s)
+        sched.recargar()
+        r2 = sched.schedule("produccion", estado)
+        assert r2["ritmo_efectivo"] == 120
+
+
+def test_reactivador_completo_periodico_sin_ultimo_disparo():
+    """Reactivador completo dispara por ritmo periódico si ya pasó el intervalo desde epoch."""
+    sched = AD.DirectorSchedule()
+    ahora = 1000000.0
+    estado = _estado_limpio()
+    estado["ahora"] = ahora
+    # Sin último_reactivador_completo (0 = epoch), ya pasó mucho tiempo
+    estado["ultimo_reactivador_completo"] = 0
+    
+    # El reactivador completo dispara porque ahora - 0 >= ritmo_efectivo
+    r = sched.schedule("reactivador_completo", estado)
+    assert r["disparar"] is True
+    assert "periódico" in r["motivo"] or "periodic" in r["motivo"].lower()
+
+
+def test_un_solo_reactivador_global_entre_todos_directores():
+    """Cerrojo global: si un director marca reactivador_en_marcha, ninguno dispara."""
+    sched = AD.DirectorSchedule()
+    ahora = 1000000.0
+    estado = _estado_limpio()
+    estado["ahora"] = ahora
+    estado["colas"] = {"pendientes": 10, "en_curso": 0}
+    estado["reactivador_en_marcha"] = True
+    
+    # Ningún director debe disparar
+    for tipo in ["produccion", "verificacion", "pruebas", "supervisores"]:
+        r = sched.schedule(tipo, estado)
+        assert r["disparar"] is False
+        assert "ya hay" in r["motivo"].lower() or "en marcha" in r["motivo"].lower()
+
+
+def test_gobernador_consulta_agenda():
+    """El gobernador puede consultar la agenda y disparar directores."""
+    # Esta prueba verifica que la función existe y es invocable
+    import sys
+    import importlib.util
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    spec = importlib.util.spec_from_file_location("gobernador_recursos", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gobernador-recursos.py"))
+    GR = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(GR)
+    
+    assert hasattr(GR, "consultar_agenda_y_disparar")
+    assert callable(GR.consultar_agenda_y_disparar)
+
+
+def test_autocuracion_integra_agenda():
+    """La autocuración integra la agenda y la consulta."""
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import autocuracion_mando as AC
+    
+    assert hasattr(AC, "_consultar_agenda_y_disparar")
+    assert callable(AC._consultar_agenda_y_disparar)
+
+
+def test_reactivador_integra_agenda():
+    """El reactivador integra la agenda en su paso de agenda."""
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import reactivar_mando as RM
+    
+    assert hasattr(RM, "paso_agenda_directores")
+    assert callable(RM.paso_agenda_directores)
+
+
+def test_parsear_ritmo_formatos_objeccion():
+    """Test específico para los formatos mencionados en la objeción: '15min', '3h'."""
+    # Estos son los formatos que la objeción dice que fallaban
+    assert AD.parsear_ritmo("15min") == 15 * 60
+    assert AD.parsear_ritmo("3h") == 3 * 3600
+    assert AD.parsear_ritmo("30min") == 30 * 60
+    assert AD.parsear_ritmo("1h") == 3600
+    assert AD.parsear_ritmo("2d") == 2 * 86400
+    
+    # También verificar que no lanza ValueError
+    try:
+        AD.parsear_ritmo("15min")
+        AD.parsear_ritmo("3h")
+    except ValueError:
+        assert False, "parsear_ritmo no debe lanzar ValueError para '15min' o '3h'"
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
