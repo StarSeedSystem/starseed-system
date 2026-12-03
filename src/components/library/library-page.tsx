@@ -83,31 +83,10 @@ export function LibraryPage() {
         </TabsContent>
 
         <TabsContent value="tab-produccion" className="space-y-4">
-          <div className="space-y-4">
-            <div className="flex flex-wrap gap-2">
-              {ESTADOS.map((estado) => (
-                <Badge
-                  key={estado.value}
-                  variant={estado.value === estadoFiltro ? "default" : "outline"}
-                  className={`cursor-pointer ${estado.className}`}
-                  onClick={() => setEstadoFiltro(estado.value)}
-                >
-                  {estado.label}
-                </Badge>
-              ))}
-            </div>
-            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {itemsFiltrados.length > 0 ? (
-                itemsFiltrados.map((item) => (
-                  <LibraryItem key={item.id} item={item} />
-                ))
-              ) : (
-                <p className="col-span-full text-center text-muted-foreground py-8">
-                  No hay elementos que coincidan con tu búsqueda
-                </p>
-              )}
-            </div>
-          </div>
+          <LibraryProjects
+            categoria={categoriaFiltro !== "all" ? categoriaFiltro : undefined}
+            estado={estadoFiltro !== "all" ? estadoFiltro : undefined}
+          />
         </TabsContent>
       </Tabs>
     </div>

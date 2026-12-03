@@ -17,6 +17,7 @@ export type ProduccionStarSeed = {
   hay: boolean;
   falta: string[];
   historial: HistorialEntrada[];
+  tags?: string[];
   driveLink?: string;
   maggaboxLink?: string;
   higgsfieldLink?: string;
