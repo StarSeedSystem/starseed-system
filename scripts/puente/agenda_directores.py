@@ -94,36 +94,56 @@ def parsear_ritmo(valor: str | int) -> int:
 
 def _cargar_agenda(ruta: str | None = None) -> dict[str, Any]:
     """Carga la agenda desde archivo JSON. Si no existe, usa TIPOS_DIRECTOR por defecto.
-    Si el archivo existe pero es parcial, combina con los valores por defecto."""
+    Si el archivo existe pero es parcial, combina con los valores por defecto.
+    Errores de parsing en un director NO afectan a los demás: cada uno cae a su default."""
     ruta = ruta or AGENDA_JSON
+    data = None
     try:
         with open(ruta, encoding="utf-8") as f:
             data = json.load(f)
-        # Convertir ritmos a segundos enteros para uso interno
-        directores = {}
-        # Empezar con valores por defecto
-        for nombre, cfg in TIPOS_DIRECTOR.items():
-            directores[nombre] = dict(cfg)
-        # Sobrescribir con valores del archivo (si existen)
-        for nombre, cfg in data.get("directores", {}).items():
-            directores[nombre] = {
-                "ritmo_s": parsear_ritmo(cfg["ritmo_s"]),
-                "disparadores": cfg["disparadores"],
-                "enfriamiento_s": cfg["enfriamiento_s"],
-                "descripcion": cfg["descripcion"],
-            }
-        return {
-            "gobernador_intervalo_s": data.get("gobernador_intervalo_s", GOBERNADOR_INTERVALO_S),
-            "reactivador_completo_intervalo_s": data.get("reactivador_completo_intervalo_s", REACTIVADOR_COMPLETO_INTERVALO_S),
-            "directores": directores,
-        }
-    except (OSError, ValueError, KeyError):
-        # Fallback a configuración por defecto
+    except (OSError, ValueError):
+        # Archivo no existe o JSON inválido: usar todo por defecto
         return {
             "gobernador_intervalo_s": GOBERNADOR_INTERVALO_S,
             "reactivador_completo_intervalo_s": REACTIVADOR_COMPLETO_INTERVALO_S,
             "directores": {k: dict(v) for k, v in TIPOS_DIRECTOR.items()},
         }
+
+    # Convertir ritmos a segundos enteros para uso interno
+    directores = {}
+    # Empezar con valores por defecto
+    for nombre, cfg in TIPOS_DIRECTOR.items():
+        directores[nombre] = dict(cfg)
+
+    # Sobrescribir con valores del archivo (si existen), con fallback por director
+    for nombre, cfg in data.get("directores", {}).items():
+        try:
+            ritmo_s = parsear_ritmo(cfg["ritmo_s"])
+        except (ValueError, KeyError):
+            # Ritmo inválido: mantener el default de TIPOS_DIRECTOR
+            ritmo_s = TIPOS_DIRECTOR.get(nombre, {}).get("ritmo_s", 300)
+        try:
+            disparadores = cfg["disparadores"]
+            enfriamiento_s = cfg["enfriamiento_s"]
+            descripcion = cfg["descripcion"]
+        except KeyError:
+            # Campos faltantes: mantener defaults
+            disparadores = TIPOS_DIRECTOR.get(nombre, {}).get("disparadores", [])
+            enfriamiento_s = TIPOS_DIRECTOR.get(nombre, {}).get("enfriamiento_s", 300)
+            descripcion = TIPOS_DIRECTOR.get(nombre, {}).get("descripcion", "")
+
+        directores[nombre] = {
+            "ritmo_s": ritmo_s,
+            "disparadores": disparadores,
+            "enfriamiento_s": enfriamiento_s,
+            "descripcion": descripcion,
+        }
+
+    return {
+        "gobernador_intervalo_s": data.get("gobernador_intervalo_s", GOBERNADOR_INTERVALO_S),
+        "reactivador_completo_intervalo_s": data.get("reactivador_completo_intervalo_s", REACTIVADOR_COMPLETO_INTERVALO_S),
+        "directores": directores,
+    }
 
 
 TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
