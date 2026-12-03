@@ -123,6 +123,26 @@ describe("corregirConGlosario", () => {
     expect(resultado.cambios).toEqual(["Star Said → StarSeed", "Astora → Astraura"]);
   });
 
+  // Rescate rama nube/39217069773: el inglés usa su PROPIA lista de comunes
+  // (difiere de la española), y las formas medidas de Phonon-2 no caen en ella.
+  it.each([
+    ["Star Sed", "StarSeed"],
+    ["StarSead", "StarSeed"],
+    ["Estora", "Astraura"],
+  ])("corrige «%s» a «%s» con la lista común inglesa (Phonon-2)", (entrada, esperado) => {
+    const resultado = corregirConGlosario(entrada, glosario, "en");
+    expect(resultado.texto).toBe(esperado);
+    expect(resultado.cambios).toEqual([`${entrada} → ${esperado}`]);
+  });
+
+  it("no muerde en inglés las palabras comunes medidas: star, said y sed", () => {
+    // Rescate rama nube/39217069773: las tres están en la lista «en»; sueltas
+    // siguen siendo palabras del idioma, no nombres propios.
+    const resultado = corregirConGlosario("star said sed", glosario, "en");
+    expect(resultado.texto).toBe("star said sed");
+    expect(resultado.cambios).toEqual([]);
+  });
+
   it("une hasta dos palabras seguidas cuando la forma unida está a ≤ 0,34 (Starra Seed 0,20)", () => {
     const resultado = corregirConGlosario("Starra Seed", glosario, "es");
     expect(resultado.texto).toBe("StarSeed");
@@ -158,6 +178,20 @@ describe("corregirConGlosario", () => {
     const resultado = corregirConGlosario("Test Nam", glosarioPersonalizado, "es");
     expect(resultado.texto).toBe("TestName");
     expect(resultado.cambios).toEqual(["Test Nam → TestName"]);
+  });
+
+  it("no marca cambio cuando la palabra ya es exactamente un nombre del glosario adicional", () => {
+    // Rescate rama nube/39217069773: «Mundo» es exacto; no hay nada que corregir.
+    const resultado = corregirConGlosario("Hola Mundo", ["Mundo"], "en");
+    expect(resultado.texto).toBe("Hola Mundo");
+    expect(resultado.cambios).toEqual([]);
+  });
+
+  it("corrige una palabra sola cercana del glosario adicional aunque vaya en mayúscula", () => {
+    // Rescate rama nube/39217069773: «Mund» dista 0,20 de «Mundo» (≤ 0,50).
+    const resultado = corregirConGlosario("Mund", ["Mundo"], "en");
+    expect(resultado.texto).toBe("Mundo");
+    expect(resultado.cambios).toEqual(["Mund → Mundo"]);
   });
 
   it("corrige los nombres propios del usuario, sus bots y su grupo vía glosarioBase", () => {
