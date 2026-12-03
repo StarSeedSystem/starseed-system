@@ -34,7 +34,8 @@ const ok = () => ({ ok: true, status: 200, headers: new Headers(), json: async (
 
 /** Último cuerpo JSON que el motor envió por fetch. */
 function ultimoCuerpo(fetchMock: ReturnType<typeof vi.fn>): Record<string, unknown> {
-  const llamada = fetchMock.mock.calls.at(-1);
+  const llamadas = fetchMock.mock.calls;
+  const llamada = llamadas[llamadas.length - 1];
   if (!llamada) throw new Error("no hubo ninguna llamada al fetch");
   return JSON.parse(String(llamada[1]?.body)) as Record<string, unknown>;
 }
