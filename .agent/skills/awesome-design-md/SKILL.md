@@ -77,9 +77,63 @@ Reglas al escribirlo: los colores llevan **nombre descriptivo** («ciruela polvo
 se midió se marca como inferido; nada de logotipos ni de fotos con licencia; y el archivo declara el registro y la
 fecha del ADN del que sale, para que `check.py` del contexto pueda compararlo.
 
+## Modo C: casos de uso en el flujo de trabajo del enjambre
+
+Esta skill se integra en el flujo de trabajo del enjambre de las siguientes maneras:
+
+### C1: Brief de diseño inicial (DSN1025B)
+
+- El director de diseño invoca la skill cuando se inicia una nueva pantalla:
+  `starseed-puente decir "usar awesome-design-md para brief DSN1025B" --de astra --tipo hecho`
+- Se leen 1-3 carpetas del índice por categoría (navegación, panel de datos, precios, héroe)
+- Se generan lecturas breves (máx. 120 palabras por marca) y se anotan en el brief
+- Las traducciones al ADN se anotan usando tokens de `memory/diseno/adn/<contexto>/dna.json`
+- **Resultado:** brief enriquecido con patrones probados, sin copiar identidad ajena
+
+### C2: Agente de referencias de diseño
+
+- Al crear un nuevo tema `inspiracion-ui` en `referencias.json`, se usa esta skill para:
+  - Leer patrones de 3 marcas relevantes
+  - Escribir un resumen con las decisiones clave (jerarquía, ritmo, densidad, estados)
+  - Traducir cada decisión al token correspondiente del ADN
+- **Resultado:** nuevo catálogo de referencias con análisis estructurados
+
+### C3: Respuesta a consultas de Astraura (capacidad design-md)
+
+- Cuando un usuario pregunta «¿cómo se hace un panel así?» o «escribe el DESIGN.md de este contexto»:
+  - Astraura usa la capacidad `design-md` que invoca esta skill
+  - Entrega una lectura resumida + DESIGN.md fragmentario en formato numerado
+  - La respuesta incluye referencias al ADN del contexto actual
+- **Resultado:** respuesta rápida y coherente sin salir del contexto StarSeed
+
+### C4: Protomolécula y widgets antes de proponer pantalla
+
+- Antes de proponer una nueva pantalla en protomolécula/estudio de apps:
+  - Se leen patrones de marcas similares por categoría
+  - El resultado se va a UiSpec asociado al ADN del contexto
+  - Se evitan decisiones de diseño ya resueltas por otras marcas
+- **Resultado:** propuestas de pantalla más sólidas, basadas en patrones existentes
+
+### C5: Publicaciones y páginas de la red (DSN1025C)
+
+- Para crear documentos `DESIGN.md` por entidad (partido, grupo, evento):
+  - Se consultan 1-3 marcas por categoría para aprender patrones comunes
+  - El DESIGN.md resultante usa el formato numerado con tokens del ADN
+  - Nunca se incluyen colores hex ni fuentes de marca ajenas
+- **Resultado:** documentos de sistema de diseño consistentes y seguros
+
 ## Cuándo NO usarla
 
 - Para copiar el look de una empresa (riesgo de marca y de imagen comercial).
 - Para decidir la identidad de StarSeed: eso lo fija el ADN, no una colección ajena.
 - Para generar una pieza completa: esta skill entrega lectura y documento; construye `design-taste-frontend`,
   `frontend-slides` o los programas del OS.
+
+## Mejores prácticas
+
+1. **Máximo 3 marcas por consulta**: cada archivo DESIGN.md pesa varios KB; leer más ralentiza el flujo.
+2. **Siempre por HTTPS**: nunca clonar el repo ni ejecutar scripts; leer solo `raw.githubusercontent.com`.
+3. **Traducir, no copiar**: anota el *por qué* (jerarquía, ritmo, densidad, estados), no la identidad (colores, fuentes).
+4. **Usar tokens del ADN**: cada decisión debe mapearse a `memory/diseno/adn/<contexto>/dna.json` para consistencia.
+5. **Declara fecha y origen**: al escribir un DESIGN.md propio, siempre incluye `## Registro y fecha` con la fecha y el ADN fuente.
+6. **Verificar con check.py**: después de escribir un DESIGN.md, ejecuta `python3 scripts/puente/check.py` para validar contra las pruebas del ADN.
