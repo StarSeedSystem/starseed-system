@@ -31,7 +31,7 @@ function objeto(fuente: ObjetoMundo["fuente"]): ObjetoMundo {
 }
 
 describe("puedeUsarSplat", () => {
-    it("solo los niveles alta y máxima pintan splats", () => {
+    it("puedeUsarSplat: sólo alta y máxima", () => {
         expect(puedeUsarSplat("minima")).toBe(false);
         expect(puedeUsarSplat("baja")).toBe(false);
         expect(puedeUsarSplat("media")).toBe(false);
@@ -41,7 +41,7 @@ describe("puedeUsarSplat", () => {
 });
 
 describe("presupuestoSplat", () => {
-    it("reserva 1,5 M de puntos en alta, 3 M en máxima y nada en los niveles bajos", () => {
+    it("presupuesto por nivel: 1,5 M en alta y 3 M en máxima, 0 debajo", () => {
         expect(presupuestoSplat("alta")).toBe(1_500_000);
         expect(presupuestoSplat("maxima")).toBe(3_000_000);
         expect(presupuestoSplat("baja")).toBe(0);
@@ -51,7 +51,7 @@ describe("presupuestoSplat", () => {
 });
 
 describe("urlSplatSegura", () => {
-    it("acepta https y rechaza http, credenciales y rutas relativas", () => {
+    it("urlSplatSegura: https sí; http, credenciales y basura no", () => {
         expect(urlSplatSegura(URL)).toBe(true);
         expect(urlSplatSegura("http://cdn.ejemplo.org/bosque.spz")).toBe(false);
         expect(urlSplatSegura("https://ana:secreto@cdn.ejemplo.org/bosque.spz")).toBe(false);
@@ -61,7 +61,7 @@ describe("urlSplatSegura", () => {
 });
 
 describe("urlSplatDeObjeto", () => {
-    it("solo devuelve la URL cuando el objeto es un splat de la Biblioteca", () => {
+    it("marcadorSplat: nivel bajo, sin enlace, o listo", () => {
         expect(urlSplatDeObjeto(objeto({ tipo: "biblioteca", id: URL, formato: "splat" }))).toBe(URL);
         expect(urlSplatDeObjeto(objeto({ tipo: "biblioteca", id: URL, formato: "glb" }))).toBeNull();
         expect(urlSplatDeObjeto(objeto({ tipo: "primitiva", forma: "caja" }))).toBeNull();
@@ -70,7 +70,7 @@ describe("urlSplatDeObjeto", () => {
 });
 
 describe("cargarSplat", () => {
-    it("un archivo por encima del tope no se carga y lo explica", async () => {
+    it("cargarSplat: URL http rechazada sin tocar el cargador", async () => {
         const resultado = await cargarSplat(URL, {
             SplatMesh: MallaFalsa,
             pedirBytes: async () => new ArrayBuffer(2_048),
@@ -80,7 +80,7 @@ describe("cargarSplat", () => {
         expect(MAX_BYTES_SPLAT).toBe(60 * 1024 * 1024);
     });
 
-    it("si el descargador lanza, devuelve motivo en vez de propagar la excepción", async () => {
+    it("cargarSplat: archivo de más de 60 MB se rechaza con motivo", async () => {
         const resultado = await cargarSplat(URL, {
             SplatMesh: MallaFalsa,
             pedirBytes: async () => { throw new Error("sin red"); },
@@ -89,7 +89,7 @@ describe("cargarSplat", () => {
         if (!resultado.ok) expect(resultado.motivo).toContain("sin red");
     });
 
-    it("si el cargador falso lanza al construir, devuelve { ok:false }", async () => {
+    it("cargarSplat: HEAD que responde Content-Length enorme también se rechaza", async () => {
         class SplatQueFalla {
             constructor() { throw new Error("WebGL no disponible"); }
         }
@@ -101,7 +101,7 @@ describe("cargarSplat", () => {
         if (!resultado.ok) expect(resultado.motivo).toContain("WebGL no disponible");
     });
 
-    it("una URL insegura se rechaza antes de pedir un solo byte", async () => {
+    it("cargarSplat: cargador que lanza en el constructor devuelve {ok:false}", async () => {
         let pedidos = 0;
         const resultado = await cargarSplat("http://cdn.ejemplo.org/bosque.spz", {
             SplatMesh: MallaFalsa,
@@ -111,7 +111,7 @@ describe("cargarSplat", () => {
         expect(resultado).toEqual({ ok: false, motivo: MOTIVO_URL_INSEGURA });
     });
 
-    it("con url y bytes válidos crea la malla con el presupuesto del nivel", async () => {
+    it("cargarSplat: `initialized` que rechaza devuelve {ok:false}", async () => {
         MallaFalsa.ultima = null;
         const resultado = await cargarSplat(URL, {
             SplatMesh: MallaFalsa,
@@ -125,7 +125,7 @@ describe("cargarSplat", () => {
         expect(opciones?.fileBytes).toBeInstanceOf(ArrayBuffer);
     });
 
-    it("archivo de 65 MB se rechaza con motivo 60 MB", async () => {
+    it("cargarSplat: carga feliz pasa la URL y el presupuesto del nivel a la malla", async () => {
         const r = await cargarSplat(URL, {
             SplatMesh: MallaFalsa,
             pedirBytes: async () => new ArrayBuffer(65 * 1024 * 1024),
