@@ -1,0 +1,104 @@
+{
+ "ola": "nube-20261202",
+ "tareas": [
+  {
+   "id": "RESC1031Bb",
+   "importancia": "capacidad",
+   "titulo": "Rescates · revisar_ramas_nube solo rescata una rama si su diff toca los archivos de la tarea",
+   "archivos": [
+    "scripts/puente/revisar_ramas_nube.py",
+    "scripts/puente/test_revisar_ramas_nube.py"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave; nunca rutas de un worktree; nunca la IP del A1; nunca pkill, kill -9 ni systemctl; nunca `next build` en la Mac; nunca borrar: lo que sobre se MUEVE a ~/.starseed/cuarentena/. Funciones de decisión PURAS con pruebas; solo pytest/vitest de lo tocado.\n\nSeguimiento de RESC1031A (7d9c14c52, las cadenas de rescate paran en profundidad 2). Fallo 2: `revisar_ramas_nube._revisar` rescata ramas cuyo diff no tiene nada que ver con la tarea. Rescata solo si los archivos del diff de la rama comparten al menos uno con los `archivos` de la tarea; si no, archívala con motivo. Una rama `…-<ID>` cuyo ID es de otra tarea no se rescata nunca para esta. Decisión PURA `rescatable(archivos_diff, archivos_tarea, id_rama, id_tarea)` con pruebas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261103-014251-RESC1031B`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261103-014251-RESC1031B:refs/remotes/origin/nube/a1-20261103-014251-RESC1031B\"` y `git cherry-pick --no-commit 6d81626bfcaf d3b0fab825c9 8eeb15df24f5 6fc187ed3651`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/revisar_ramas_nube.py, scripts/puente/test_revisar_ramas_nube.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "ola": "0111 · Seguimiento de la supervisión",
+   "depende": [],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261103-014251-RESC1031B"
+  },
+  {
+   "id": "OPS1031Cb",
+   "ola": "1031 · Seguimiento del carril Opus",
+   "importancia": "capacidad",
+   "depende": [],
+   "titulo": "A1 · la huella de node_modules del guardián y la de compilar_en_a1 hablan el mismo formato",
+   "archivos": [
+    "scripts/puente/compilar_en_a1.py",
+    "scripts/puente/test_compilar_en_a1.py"
+   ],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: ≤ 3 archivos, ≤ 120 líneas por archivo; nada de claves; nunca la IP del A1; funciones PURAS con pruebas.\n\nGEN1031A vio que el guardián del A1 escribe `node_modules/.huella-lock` en otro formato que `compilar_en_a1`, y en el checkout del medio se repite `npm ci` en bucle. Unifica el formato (lee el que escribe el guardián: búscalo en `oracle_nodo.py`, `deploy/oracle/` y `scripts/enjambre/`) para que ninguno de los dos reinstale sin necesidad.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261031-231438`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente: oup(1)))\nE                       AssertionError: 'revisor_bloqueadas_logica' not found in {'nodo_metagenesis_bus', 'nodo_metagenesis_logica', 'nodo_metagenesis_medio', 'colmena_logica', 'traer_nube', 'puerta_datos_cliente', 'nodo_metagenesis', 'vigia_runs_nube'} : traer_nube importa revisor_bloqueadas_logica al arrancar\n\nscripts/puente/test_oracle_nodo.py:298: AssertionError\n=========================== short test summary info ============================\nFAILED scripts/puente/test_oracle_nodo.py::ModulosDelNodo::test_lo_que_el_nodo_importa_al_arrancar_viaja_con_el\n1 failed, 83 passed in 8.39s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261031-231438:refs/remotes/origin/nube/a1-20261031-231438\"` y `git cherry-pick --no-commit 80cf2506b5d2 2820aff84bcf f3ff87dbd59c c3e12c2c4cde 9dc74623b608`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: memory/aprendizaje-olas.md, scripts/puente/compilar_en_a1.py, scripts/puente/oracle_nodo.py, scripts/puente/test_compilar_en_a1.py, scripts/puente/test_jev.py, scripts/puente/test_razonador.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261031-231438"
+  },
+  {
+   "id": "IMG1020Ac",
+   "ola": "1020U",
+   "titulo": "ComfyUI · plantillas puras de flujo (texto a imagen, imagen a imagen, escalado y variaciones por formato de publicación)",
+   "archivos": [
+    "src/lib/imagenes/flujos-comfyui.ts",
+    "src/lib/imagenes/__tests__/flujos-comfyui.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). §2: un ComfyUI real exige el GRAFO del flujo en formato API: objeto `{\"<id>\": {class_type, inputs}}` con enlaces `[\"<id>\", <salida>]`. Escribe constructores puros: `textoAImagen` (CheckpointLoaderSimple → CLIPTextEncode positivo y negativo → EmptyLatentImage → KSampler → VAEDecode → SaveImage), `imagenAImagen` (LoadImage → VAEEncode → KSampler con `denoise`), `escalar` (LoadImage → ImageScaleBy) y `variaciones` (el mismo flujo con N semillas que da quien llama). Formatos de publicación 1:1, 4:5, 9:16 y 16:9 con lados múltiplos de 8, cerca de 1 megapíxel (y una variante de ~0,26 MP para modelos de la gama SD 1.5). Lista blanca de nodos del núcleo (ningún nodo personalizado), muestreadores `euler`, `euler_ancestral`, `dpmpp_2m`, `dpmpp_sde` y planificadores `normal`, `karras`, `simple`; parámetros acotados (pasos 1–60, cfg 1–15, lado ≤ 2048) con error legible si no. Pruebas: cada formato respeta su proporción (±2 %) y múltiplos de 8; todos los enlaces apuntan a nodos que existen; ningún class_type fuera de la lista. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40106027827`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40106027827:refs/remotes/origin/nube/40106027827\"` y `git cherry-pick --no-commit 16ae7de0e059 4fa413e1e061`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/ai/astraura/media/__tests__/media-gen-comfyui.test.ts, src/ai/astraura/media/media-gen.ts, src/lib/imagenes/__tests__/flujos-comfyui.test.ts, src/lib/imagenes/flujos-comfyui.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40106027827"
+  },
+  {
+   "id": "RLB1020Sb",
+   "ola": "1020U",
+   "titulo": "Hub de Conectores · ComfyUI, LibreTranslate, Coolify, OpenHands Agent Server y ArchiveBox autoalojados",
+   "archivos": [
+    "src/lib/connectors/registry.ts",
+    "src/lib/connectors/__tests__/registry-1020d.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). Añade a `BUILTIN_CONNECTORS` (mismo tipo `Connector`) cinco conectores autoalojados: ComfyUI (URL en `COMFYUI_URL`, puerto 8188 por defecto, sin clave), LibreTranslate (URL en `LIBRETRANSLATE_URL`, puerto 5000, clave opcional en `LIBRETRANSLATE_API_KEY`), Coolify (URL en `COOLIFY_URL`, token Bearer en `COOLIFY_API_TOKEN`; la descripción dice que va en solo lectura hasta verificar las rutas de despliegue), OpenHands Agent Server (descripción honesta: ficha y conector, cliente pendiente de verificar su API) y ArchiveBox (aviso: el envío a archive.org va apagado). Solo nombres de variables, nunca valores. Si ya existe un conector con ese id o ese repo, amplíalo en vez de duplicar. `recommended` solo ComfyUI y LibreTranslate. Pruebas: ids únicos en todo el registro, los cinco existen, ninguno lleva un valor de clave. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40106027827`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40106027827:refs/remotes/origin/nube/40106027827\"` y `git cherry-pick --no-commit 32ae3a7d0af3`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/connectors/__tests__/registry-1020d.test.ts, src/lib/connectors/registry.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40106027827",
+   "dependencias_ya_en_main": [
+    "RLB1020M"
+   ]
+  },
+  {
+   "id": "GUI1021Id",
+   "ola": "1021G",
+   "titulo": "Guía sin cuenta · puerta común abrirGuia y reglas del modo invitado (puro)",
+   "archivos": [
+    "src/lib/onboarding/guia-acceso.ts",
+    "src/lib/onboarding/__tests__/guia-acceso.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/guias-introduccion.md (§5 sobre todo). §5. Módulo puro: `EVENTO_ABRIR_GUIA = \"starseed:open-guide\"` (igual que `OPEN_GUIDE_EVENT` de aurora-guide; la prueba lo compara leyendo el texto del archivo, sin importarlo), `abrirGuia({desde, temaInicial?})` (despacha el evento con ese detalle; sin `window`, no hace nada), `modoGuia(haySesion)` → 'invitado' | 'cuenta', `accionesDelPaso(modo)` → en invitado sin «Ir» ni «Hazlo por mí» y con la etiqueta «Disponible al entrar», `zGuia(desde, haySesion)` → 240 si se abre desde una ventana de acceso o sin sesión, si no el valor de hoy, y `unirVistas(local, cuenta)` (lo visto como invitado se une a la marca de la cuenta sin perder nada). Pruebas. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; nada de `any`; textos en español con acentos; accesible (teclado, dianas de 44 px, cursor pointer, reduced-motion); honestidad radical.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40102750699`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40102750699:refs/remotes/origin/nube/40102750699\"` y `git cherry-pick --no-commit 81d4c84af557 5629c4d4a03f`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/onboarding/__tests__/guia-acceso-aplicado.test.tsx, src/components/onboarding/aurora-guide.tsx, src/components/settings/appearance/guide-button-toggle.tsx, src/lib/onboarding/__tests__/guia-acceso.test.ts, src/lib/onboarding/guia-acceso.ts, src/lib/onboarding/guia-vista.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40102750699"
+  },
+  {
+   "id": "GUI1021Ob",
+   "ola": "1021G",
+   "titulo": "Guía sin cuenta · Ajustes: «Ver la guía de introducción» con la lista de temas",
+   "archivos": [
+    "src/components/settings/appearance/guide-button-toggle.tsx",
+    "src/components/settings/appearance/__tests__/guide-button-toggle-temas.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/guias-introduccion.md (§5 sobre todo). §5. Junto al botón de abrir la guía, una lista de los diez temas de `TODOS_LOS_TEMAS` (título e icono) y cada uno abre la guía en ese tema con `abrirGuia({desde: 'ajustes', temaInicial})`. Nada más cambia. Pruebas. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; nada de `any`; textos en español con acentos; accesible (teclado, dianas de 44 px, cursor pointer, reduced-motion); honestidad radical.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40098899044`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama (la reasignación apuntaba al run 40103101721 de nube-gh, que ya terminó, y esta rama es de otro medio)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40098899044:refs/remotes/origin/nube/40098899044\"` y `git cherry-pick --no-commit e606c88ccb43`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/settings/appearance/__tests__/guide-button-toggle-temas.test.tsx, src/components/settings/appearance/guide-button-toggle.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "GUI1021I"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40098899044",
+   "dependencias_ya_en_main": [
+    "GUI1021B"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "OPS1031Cb",
+   "RESC1031Bb",
+   "IMG1020Ac",
+   "GUI1021Id",
+   "GUI1021Ob",
+   "RLB1020Sb"
+  ]
+ }
+}
