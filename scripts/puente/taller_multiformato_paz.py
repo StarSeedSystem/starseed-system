@@ -1375,9 +1375,11 @@ def conformar_previews_08(out_08: str | None = None) -> dict[str, Any]:
                 dur_anim = max(0.5, float(dur_probe.stdout.strip()))
             except (ValueError, TypeError):
                 dur_anim = 16.7
+            fl_probe = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True, timeout=10)
+            tiene_ass = " ass " in fl_probe.stdout and os.path.exists(sub_ass)
             filt = (
                 f"[1:v]fps=24,scale=1920:1080:flags=bicubic,setsar=1,lut3d=file='{lut_fruto}'"
-                + (f",ass='{sub_ass}'" if os.path.exists(sub_ass) else "")
+                + (f",ass=f='{sub_ass}'" if tiene_ass else "")
                 + "[vb];[0:v]fps=24,scale=1920:1080,setsar=1[vi];"
                 "[0:a]aformat=sample_rates=48000:channel_layouts=stereo[ai];"
                 f"[2:a]atrim=0:{dur_anim:.2f},asetpts=PTS-STARTPTS,aformat=sample_rates=48000:channel_layouts=stereo[ab];"
