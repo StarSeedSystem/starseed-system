@@ -64,6 +64,10 @@ describe("tokenizar", () => {
     expect(tokenizar("the tasks for")).toEqual(["tasks"]);
   });
 
+<<<<<<< HEAD
+=======
+  // Rescate RTAGT1025Bb de la rama archivada a1-20261101-153627-AGT1025B.
+>>>>>>> 0e6f1088d (salvavidas · RTAGT1025Bb: trabajo del agente antes de las puertas (tsc / vitest))
   it("separa camelCase de varias palabras", () => {
     expect(tokenizar("crearTareaPrioritaria")).toEqual(["crear", "tarea", "prioritaria"]);
   });
@@ -73,6 +77,10 @@ describe("tokenizar", () => {
   });
 
   it("al quitar la tilde puede quedar una palabra vacía y se descarta", () => {
+<<<<<<< HEAD
+=======
+    // "ún" se vuelve "un" (NFD + minúsculas) y "un" es palabra vacía.
+>>>>>>> 0e6f1088d (salvavidas · RTAGT1025Bb: trabajo del agente antes de las puertas (tsc / vitest))
     expect(tokenizar("tarea_ún")).toEqual(["tarea"]);
   });
 });
@@ -98,7 +106,11 @@ describe("crearIndiceBm25", () => {
     expect(resultados[0].id).toBe("1");
   });
 
+<<<<<<< HEAD
   it("varios documentos coinciden y el empate se resuelve por id ascendente", () => {
+=======
+  it("varios documentos coinciden y el empate se resuelve por id", () => {
+>>>>>>> 0e6f1088d (salvavidas · RTAGT1025Bb: trabajo del agente antes de las puertas (tsc / vitest))
     const indice = crearIndiceBm25([
       { id: "1", texto: "tareas por hacer" },
       { id: "2", texto: "listar tareas pendientes" },
@@ -110,7 +122,11 @@ describe("crearIndiceBm25", () => {
     expect(resultados[1].id).toBe("2");
   });
 
+<<<<<<< HEAD
   it("'tareas_listar' devuelve resultados con puntuación", () => {
+=======
+  it("'tareas listar' devuelve resultados con puntuación", () => {
+>>>>>>> 0e6f1088d (salvavidas · RTAGT1025Bb: trabajo del agente antes de las puertas (tsc / vitest))
     const docs = [
       { id: "tareas_listar", texto: "Lista las tareas del sistema" },
       { id: "estado", texto: "Obtiene el estado actual" },
@@ -366,6 +382,12 @@ describe("envolverProgresivo · metaherramientas", () => {
   });
 });
 
+<<<<<<< HEAD
+=======
+// Rescate RTAGT1025Bb de la rama archivada a1-20261101-153627-AGT1025B:
+// `permitida` se aplica antes de contar; una herramienta filtrada existe en el
+// servidor pero para el modelo es desconocida, en descubrir, detalle y ejecutar.
+>>>>>>> 0e6f1088d (salvavidas · RTAGT1025Bb: trabajo del agente antes de las puertas (tsc / vitest))
 describe("envolverProgresivo · el filtro permitida", () => {
   const herramientasFalsas: HerramientaMcp[] = [
     herramientaFalsa("tareas_listar", "Lista las tareas por hacer."),
@@ -384,6 +406,7 @@ describe("envolverProgresivo · el filtro permitida", () => {
     expect(resultado.map((h) => h.nombre)).not.toContain("tareas_crear");
   });
 
+<<<<<<< HEAD
   it("con el umbral cruzado, la herramienta filtrada no aparece en descubrir", async () => {
     const resultado = envolverProgresivo(herramientasFalsas, { permitida, umbral: 3 });
     const descubrir = resultado.find((h) => h.nombre === "descubrir_herramientas");
@@ -394,6 +417,8 @@ describe("envolverProgresivo · el filtro permitida", () => {
     expect(nombres).toContain("tareas_listar");
   });
 
+=======
+>>>>>>> 0e6f1088d (salvavidas · RTAGT1025Bb: trabajo del agente antes de las puertas (tsc / vitest))
   it("con el umbral cruzado, la herramienta filtrada es desconocida en detalle", async () => {
     const resultado = envolverProgresivo(herramientasFalsas, { permitida, umbral: 3 });
     const detalle = resultado.find((h) => h.nombre === "detalle_herramienta");
@@ -405,4 +430,8 @@ describe("envolverProgresivo · el filtro permitida", () => {
     const ejecutar = resultado.find((h) => h.nombre === "ejecutar_herramienta");
     expect(primerTexto(await ejecutar!.ejecutar({ nombre: "tareas_crear" }))).toContain("desconocida");
   });
+<<<<<<< HEAD
 });
+=======
+});
+>>>>>>> 0e6f1088d (salvavidas · RTAGT1025Bb: trabajo del agente antes de las puertas (tsc / vitest))
