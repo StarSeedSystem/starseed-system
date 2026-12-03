@@ -115,6 +115,17 @@ describe("ayudantes de fuga de palabra", () => {
         expect(textoContienePegado("Beto ", "Beto")).toBe(true);
         expect(textoContienePegado("Beto hay", "Beto")).toBe(true);
     });
+
+    test("la fuga pegada «Beto»+palabra: textoContienePalabra no la ve a propósito y textoContienePegado sí", () => {
+        const palabraVela = "vela";
+        // textoContienePalabra compara tokens: «Betovela» es UNA palabra y no casa con «vela».
+        // Es a propósito: si casara por subcadena, «la revela» volvería a delatar «vela» (la CI en rojo).
+        expect(textoContienePalabra("zzzzBetovela salir", palabraVela)).toBe(false);
+        // Por eso la fuga sin separador se comprueba con el trozo «Beto»+palabra tal cual.
+        expect(textoContienePegado("zzzzBetovela salir", `Beto${palabraVela}`)).toBe(true);
+        // Y un «Beto»+palabra que no está no se inventa.
+        expect(textoContienePegado("la revela: cualquiera comprueba", `Beto${palabraVela}`)).toBe(false);
+    });
 });
 
 async function elegirJuego(sala: Sala, juego: string) {
