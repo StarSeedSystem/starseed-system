@@ -97,6 +97,18 @@ describe("webgpu-sd-turbo · catálogo del módulo", () => {
     expect(textoBytes(NaN)).toBe("tamaño desconocido");
     expect(textoBytes(-1)).toBe("tamaño desconocido");
   });
+
+  it("textoBytes formatea cada peso individual del ejemplo oficial (MB redondeados)", () => {
+    expect(textoBytes(1733430199)).toBe("1,6 GB");
+    expect(textoBytes(681393168)).toBe("650 MB");
+    expect(textoBytes(99094314)).toBe("95 MB");
+  });
+
+  it("construye las URLs de descarga correctas para los tres pesos ONNX", () => {
+    expect(`${REPO_ONNX_SD_TURBO}/${PESOS_SD_TURBO[0].ruta}`).toBe("https://huggingface.co/schmuell/sd-turbo-ort-web/resolve/main/unet/model.onnx");
+    expect(`${REPO_ONNX_SD_TURBO}/${PESOS_SD_TURBO[1].ruta}`).toBe("https://huggingface.co/schmuell/sd-turbo-ort-web/resolve/main/text_encoder/model.onnx");
+    expect(`${REPO_ONNX_SD_TURBO}/${PESOS_SD_TURBO[2].ruta}`).toBe("https://huggingface.co/schmuell/sd-turbo-ort-web/resolve/main/vae_decoder/model.onnx");
+  });
 });
 
 describe("detectaSDTurbo · las tres sondas de WebGPU", () => {
