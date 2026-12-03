@@ -1,15 +1,7 @@
-<<<<<<< HEAD
-/**
- * cobertura — campos de alcance estimado (MAP1114D) y zonas de red (MRA10b). Puro: sin React ni Leaflet.
- * Las capas `red-*` no usan puntos de nadie: cada señal publicada con `zona` se pinta como la celda de su geohash
- * (sin zona no se dibuja y se cuenta aparte); el alcance de una neurona sí se centra en su punto exacto en vivo.
- */
-=======
-/** cobertura — campos de alcance estimado (MAP1114D) y zonas de red (MRA10b). Puro: sin React ni Leaflet.
+</** cobertura — campos de alcance estimado (MAP1114D) y zonas de red (MRA10b). Puro: sin React ni Leaflet.
  * Un campo de alcance se centra en el punto EXACTO de una neurona con radio encendida y posición viva; su radio es
  * el alcance típico de `alcances.ts`. Las capas `red-*` NO usan puntos de nadie: cada señal publicada con `zona`
  * se pinta como la celda de su geohash; sin zona no se dibuja y se cuenta aparte. */
->>>>>>> 8e95cc23d (salvavidas · MRA10b: trabajo del agente antes de las puertas (tsc / vitest))
 import { ALCANCES } from "./alcances";
 import { CAPA_ENLACES, CAPA_RED_POR_ID, tramoDe, tramoDeCalidad, type CapaSenal } from "./capas";
 import { calidadDeEnlace, textoEnlace, type EnlaceMedido } from "./enlaces-medidos";
