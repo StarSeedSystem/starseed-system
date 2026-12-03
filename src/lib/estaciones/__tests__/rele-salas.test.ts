@@ -117,7 +117,10 @@ describe('crearSalas', () => {
     const salas = crearSalas();
     const tema = 'estacion-vivo:Tema112345678';
     const conexion = {};
+    const receptor = {};
     salas.entrar(tema, conexion);
+    salas.entrar(tema, receptor);
+    // Con alguien escuchando, «descartar» significa que no llega a nadie (no que la sala esté vacía).
     // Número
     let destino = salas.difundir(conexion, 123);
     expect(destino.length).toBe(0);
@@ -136,7 +139,9 @@ describe('crearSalas', () => {
     const salas = crearSalas({ maxSalas: 100, maxPorSala: 100, maxBytes: 10 });
     const tema = 'estacion-vivo:Tema112345678';
     const conexion = {};
+    const receptor = {};
     salas.entrar(tema, conexion);
+    salas.entrar(tema, receptor);
     const textoLargo = '{"t":"est","datos":"esto es muy largo"}'; // más de 10 bytes
     const destino = salas.difundir(conexion, textoLargo);
     expect(destino.length).toBe(0);
@@ -157,19 +162,24 @@ describe('crearSalas', () => {
     destino = salasValidas.difundir(conexionValida, textoValido);
     expect(destino.length).toBe(1);
     expect(destino[0]).toBe(receptor);
-    // Inválido - crear una nueva sala para asegurarnos de estar solos
+    // Inválido - en una sala con alguien escuchando: lo que no es del relé no llega a nadie
     const salasInv = crearSalas();
     const conexionInv = {};
+    const receptorInv = {};
     salasInv.entrar(tema, conexionInv);
+    salasInv.entrar(tema, receptorInv);
     const textoInvalido1 = '{"t":"otro","datos":"ok"}';
-    const textoInvalido2 = '{"t":"est"'; // incompleto
     const textoInvalido3 = 'no es json';
     destino = salasInv.difundir(conexionInv, textoInvalido1);
     expect(destino.length).toBe(0);
-    destino = salasInv.difundir(conexionInv, textoInvalido2);
-    expect(destino.length).toBe(0);
     destino = salasInv.difundir(conexionInv, textoInvalido3);
     expect(destino.length).toBe(0);
+    // El relé solo mira el prefijo: un sobre a medias se reparte y el que lo recibe lo descarta
+    // al no poder leerlo (la sesión de la estación lo lee con try/catch).
+    const textoIncompleto = '{"t":"est"';
+    destino = salasInv.difundir(conexionInv, textoIncompleto);
+    expect(destino.length).toBe(1);
+    expect(destino[0]).toBe(receptorInv);
   });
 
   it('debería devolver la presencia correcta', () => {
