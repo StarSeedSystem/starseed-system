@@ -64,8 +64,10 @@ integrado en olas posteriores; ver `gestion-por-neurona.md` (item #4) para el es
    `model-download-notifier.tsx`; contrato propio: `descargas-modelos-locales-propios.md`).
 4. **Gestión completa por neurona** en la pestaña Neuronas (ubicación, rol servidor/receptor,
    ofrecer internet público con puerto, logs por neurona, política de memorias/sincronización) —
-   ✅ hecha (Adenda 114, `neuron-server-config.tsx`, `neuron-logs.ts`, `neurons.ts`; contrato propio:
-   `gestion-por-neurona.md`).
+   ✅ Hecho (`cc6db371f`, `neuron-server-config.tsx`) hecha (Adenda 114, `neuron-server-config.tsx`,
+   `neuron-logs.ts`, `neurons.ts`; contrato propio: `gestion-por-neurona.md`).
+
+Revisado el 2026-12-03 contra main (`cc6db371f`): 4 hechos, 0 a medias, 0 pendientes.
 
 ## Pendiente de seguridad (horizonte de la Adenda 108)
 - **Revocación por autoridad de cuenta** (revocar la fp de un dispositivo perdido sin su clave, vía
@@ -90,7 +92,11 @@ integrado en olas posteriores; ver `gestion-por-neurona.md` (item #4) para el es
   cuenta/grupo — a medias: hay PEX de confianza filtrable por allowlist en el servidor de
   referencia (`docs/examples/starseed-mesh-server/index.mjs`, Adenda 117) y descubrimiento
   pasivo de nodos en `src/ai/astraura/mesh/discovery.ts` (Adenda 97), pero la conexión automática
-  "desde el registro de identidades de la cuenta/grupo" no está integrada.
+  "desde el registro de identidades de la cuenta/grupo" no está integrada. (a medias: hay PEX de
+  confianza y descubrimiento pasivo en `src/ai/astraura/mesh/discovery.ts`; falta la conexión
+  automática desde el registro de identidades de la cuenta/grupo).
+
+Revisado el 2026-12-03 contra main (`cc6db371f`): 3 hechos, 1 a medias, 0 pendientes.
 
 *Relacionado: `astraura-inteligencia.md` (router LLM gratis-primero), `astraura-mesh-meshtastic.md`
 (neuronas = cerebro+servidor), `servidor-propio-protocolo.md` (Adendas 99-108).*
