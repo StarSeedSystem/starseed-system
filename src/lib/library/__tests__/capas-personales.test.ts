@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import type { EtapaProduccion } from "../capas-personales";
 import {
   CATEGORIAS_PRODUCCION,
   ETAPAS_PRODUCCION,
@@ -57,12 +58,18 @@ describe("capas-personales", () => {
         id: "test-2",
         nombre: "Test",
         categoria: "banco-ideas" as const,
-        etapas: ["01-guion"],
+        etapas: ["01-guion"] as EtapaProduccion[],
         estado: "en-trabajo" as const,
         fase: 1 as const,
         hay: true,
         falta: [],
         historial: [],
+        driveLink: undefined,
+        maggaboxLink: undefined,
+        higgsfieldLink: undefined,
+        ficha: undefined,
+        guion: undefined,
+        indice: undefined,
       };
       expect(obtenerProximaEtapa(item)).toBe("02-storyboard");
     });
