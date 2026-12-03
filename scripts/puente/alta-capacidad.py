@@ -33,8 +33,10 @@ PROGRESO = os.environ.get("STARSEED_PROGRESO") or os.path.join(OLAS, "progreso.j
 
 # Estados que no demandan el carril aunque la tarea pida capacidad alta.
 CERRADAS = {"commit", "hecho", "rechazada", "esperando_aprobacion", "pendiente_aprobacion", "informe"}
+# Estados vivos en otro medio (carril nube / cola viva): no son candidatas de la dirección.
+VIVAS_OTRO_MEDIO = {"en_curso", "reasignada", "por_traer"}
 # Estados desde los que se puede relanzar en el carril; las bloqueadas las juzga el revisor.
-REINTENTABLES = {"pendiente", "fallo", "fallo_tests", "fallo_timeout", "sin_cambios", "interrumpida"}
+REINTENTABLES = {"pendiente", "fallo", "fallo_timeout", "sin_cambios", "interrumpida"}
 
 
 def _leer_json(ruta):
@@ -72,7 +74,8 @@ def candidatas(progreso, colas):
     """Devuelve (filas, elegibles): lo que se lista y lo que `elegir` puede ordenar.
 
     Una tarea entra si `alta_capacidad_logica.necesita_alta` la pide y su estado no
-    está cerrado; solo las reintenables con dependencias integradas pasan a elegibles.
+    está cerrado ni vivo en otro medio; solo las reintenables con dependencias
+    integradas pasan a elegibles.
     """
     progreso = progreso if isinstance(progreso, dict) else {}
     filas, elegibles, vistas = [], [], set()
@@ -87,7 +90,7 @@ def candidatas(progreso, colas):
             entrada_cruda = progreso.get(tid)
             entrada = entrada_cruda if isinstance(entrada_cruda, dict) else {}
             estado = str(entrada.get("estado") or tarea.get("estado") or "pendiente")
-            if estado in CERRADAS or estado == "en_curso":
+            if estado in CERRADAS or estado in VIVAS_OTRO_MEDIO:
                 continue
             if not logica.necesita_alta(tarea, entrada):
                 continue
@@ -96,7 +99,7 @@ def candidatas(progreso, colas):
                 "estado": estado, "intentos": _intentos(tarea, entrada),
             })
             if estado in REINTENTABLES and _dependencias_ok(tarea, progreso):
-                elegibles.append({**tarea, "id": tid})
+                elegibles.append({**tarea, "id": tid, "intentos_auto": _intentos(tarea, entrada)})
     return filas, elegibles
 
 

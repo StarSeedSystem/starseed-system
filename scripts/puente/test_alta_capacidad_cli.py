@@ -257,7 +257,7 @@ class AltaCapacidadCLI(unittest.TestCase):
         d = json.loads(r.stdout)
         self.assertTrue(d["cupo"]["ok"])
         self.assertIn("semana", d["cupo"]["motivo"])
-        self.assertEqual([c["id"] for c in d["candidatas"]], ["ALTA", "DEP", "BLOQ", "TRES", "FALLO"])
+        self.assertEqual([c["id"] for c in d["candidatas"]], ["ALTA", "BLOQ", "TRES", "FALLO"])
         self.assertEqual(d["elegidas"], ["ALTA", "TRES"])
         alta = d["candidatas"][0]
         self.assertEqual((alta["titulo"], alta["estado"], alta["intentos"]), ("Animación fina", "pendiente", 0))
@@ -290,8 +290,8 @@ class AltaCapacidadCLI(unittest.TestCase):
                          "--limites", archivo_limites, "--json")
         self.assertEqual(r.returncode, 0, r.stderr)
         d = json.loads(r.stdout)
-        # Quedan BLOQ y FALLO; ni ALTA/TRES/DEP (vivas en otro medio), ni HECHA, ni FACIL.
-        self.assertEqual([c["id"] for c in d["candidatas"]], ["BLOQ", "FALLO"])
+        # Quedan FALLO y BLOQ; ni ALTA/TRES/DEP (vivas en otro medio), ni HECHA, ni FACIL.
+        self.assertEqual([c["id"] for c in d["candidatas"]], ["FALLO", "BLOQ"])
         self.assertEqual(d["elegidas"], ["FALLO"])
 
     def test_solo_lee_y_la_salida_humana_dice_el_cupo(self):
