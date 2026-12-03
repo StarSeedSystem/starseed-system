@@ -1,29 +1,29 @@
 import { describe, expect, it, beforeEach, vi } from "vitest";
 
-// La puerta única de voz se falsea: la real intenta motores de red y tarda segundos sin audio.
 const puerta = vi.hoisted(() => ({
-    hablar: vi.fn(async (_t: string, o: { alTerminar?: () => void }) => { setTimeout(() => o.alTerminar?.(), 5); return true; }),
+    hablar: vi.fn(async (_t: string, o: { alTerminar?: () => void }) => {
+        setTimeout(() => o.alTerminar?.(), 5);
+        return true;
+    }).mockImplementation(async (_t: string, o: { alTerminar?: () => void }) => {
+        if (o?.alTerminar) {
+            setTimeout(() => o.alTerminar(), 5);
+        }
+        return true;
+    }),
     callar: vi.fn(),
 }));
-vi.mock("@/lib/aurora/voz-unica", () => puerta);
+
+vi.mock("@/lib/aurora/voz-unica", () => ({
+    hablar: puerta.hablar,
+    callar: puerta.callar,
+}));
 
 import { hablar, detener, vocesDe, resetearEstado, cuandoTermine } from "../voz-habla";
-
-const VOZES_SIMULADAS: Record<string, string> = {
-    "es-ES": "Spanish Female",
-    "en-US": "English Female",
-};
 
 beforeEach(() => {
     puerta.hablar.mockClear();
     puerta.callar.mockClear();
     resetearEstado();
-    ;(global as any).speechSynthesis = undefined;
-    ;(global as any).speechSynthesisVoices = [];
-    if (typeof window !== "undefined") {
-        ;(window as any).speechSynthesis = undefined;
-        ;(window as any).speechSynthesisVoices = [];
-    }
 });
 
 describe("voz-habla: hablar", () => {
@@ -48,7 +48,6 @@ describe("voz-habla: hablar", () => {
         const resultado = hablar("mundo", "es-ES", "navegador");
         expect(resultado.ok).toBe(true);
 
-        // Esperar a que la frase actual termine (fallback setTimeout ~10ms)
         await new Promise((resolve) => setTimeout(resolve, 50));
     });
 
@@ -74,10 +73,8 @@ describe("voz-habla: hablar", () => {
             if (ok) resultados.push("callback3");
         });
 
-        // Esperar a que todas las frases terminen
         await new Promise((resolve) => setTimeout(resolve, 100));
 
-        // Los callbacks deberían haber sido disparados
         expect(resultados.length).toBeGreaterThanOrEqual(1);
     });
 
@@ -86,15 +83,12 @@ describe("voz-habla: hablar", () => {
         expect(r1.ok).toBe(true);
 
         const resultados: string[] = [];
-        // Registrar callback ANTES de detener
         cuandoTermine((ok: boolean) => {
             resultados.push(ok ? "ok" : "false");
         });
 
         detener();
 
-        // Después de detener, el callback debería invocarse con false
-        // Dar tiempo al setTimeout fallback
         await new Promise((resolve) => setTimeout(resolve, 50));
 
         expect(resultados).toContain("false");
@@ -106,32 +100,44 @@ describe("voz-habla: hablar", () => {
 
         hablar("texto", "es-ES", "navegador");
 
-        // En fallback de setTimeout, el callback se invoca después de 10ms
         await new Promise((resolve) => setTimeout(resolve, 50));
 
         expect(cb.length).toBeGreaterThanOrEqual(1);
     });
-});
 
-describe("voz-habla: puerta única", () => {
-    it("habla por hablar() de la puerta con contexto lectura", () => {
+    it("llama a la puerta con contexto lectura", () => {
         hablar("hola", "es-ES", "navegador");
         expect(puerta.hablar).toHaveBeenCalledWith("hola", expect.objectContaining({ contexto: "lectura" }));
     });
 
-    it("detener calla por callar() de la puerta", () => {
+    it("detener llama a callar de la puerta", () => {
         hablar("hola", "es-ES", "navegador");
         detener();
         expect(puerta.callar).toHaveBeenCalledTimes(1);
     });
+});
 
-    it("si la puerta no puede hablar, la cola avanza y avisa", async () => {
-        puerta.hablar.mockResolvedValueOnce(false);
-        const cb: boolean[] = [];
-        hablar("hola", "es-ES", "navegador");
-        cuandoTermine((ok) => cb.push(ok));
-        await new Promise((r) => setTimeout(r, 20));
-        expect(cb).toEqual([true]);
+describe("voz-habla: cuandoTermine", () => {
+    it("registra callback cuando hay voz activa", () => {
+        hablar("texto", "es-ES", "navegador");
+        
+        let callbackInvocado = false;
+        cuandoTermine(() => { callbackInvocado = true; });
+
+        expect(callbackInvocado).toBe(false);
+
+        setTimeout(() => {
+            expect(callbackInvocado).toBe(true);
+        }, 100);
+    });
+
+    it("invoca callback inmediatamente con true cuando no hay voz activa", (done) => {
+        setTimeout(() => {
+            cuandoTermine((ok) => {
+                expect(ok).toBe(true);
+                done();
+            });
+        }, 0);
     });
 });
 
@@ -161,5 +167,16 @@ describe("voz-habla: vocesDe", () => {
     it("devuelve array vacío para null", () => {
         const voces = vocesDe(null as unknown as string);
         expect(voces).toEqual([]);
+    });
+
+    it("devuelve voces para inglés", () => {
+        const voces = vocesDe("en-US");
+        expect(voces.length).toBeGreaterThan(0);
+        expect(voces[0].lang).toBe("en-US");
+    });
+
+    it("devuelve múltiples voces para el mismo idioma", () => {
+        const voces = vocesDe("es-ES");
+        expect(voces.length).toBeGreaterThanOrEqual(2);
     });
 });

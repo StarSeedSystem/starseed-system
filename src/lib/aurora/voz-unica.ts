@@ -9,7 +9,7 @@
  */
 import { auroraTransport } from "@/lib/aurora/open-aurora";
 import { decirRT, vozRT } from "@/lib/aurora/voz-rt";
-import { resetearEstado, cuandoTermine } from "@/lib/traductor/voz-habla";
+import { getEstado, resetearEstado, setEstado, cuandoTermine } from "@/lib/traductor/estado-voz";
 
 export type ContextoVozUnica = "conversacion" | "aviso" | "ventana" | "guia" | "rito" | "lectura" | "mando" | "llamada";
 /** Empezó a sonar / terminó (o lo cortaron): para la orbe y el medio-dúplex de quien llama. */
