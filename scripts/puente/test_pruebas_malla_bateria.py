@@ -26,8 +26,8 @@ RE_SECRETO = re.compile(
 
 
 @pytest.fixture(scope="module")
-def bateria():
-    ruta = PM.BATERIA_JSON
+def bateria_1118():
+    ruta = PM.PRUEBAS_DIR / "bateria-1118.json"
     assert ruta.exists(), f"falta {ruta}"
     with ruta.open("r", encoding="utf-8") as archivo:
         return json.load(archivo)
@@ -42,15 +42,15 @@ def _textos(prueba):
     return [str(parte) for parte in partes]
 
 
-def test_carga_la_bateria(bateria):
-    assert isinstance(bateria.get("pruebas"), list)
-    assert bateria["pruebas"], "la batería no puede estar vacía"
+def test_carga_la_bateria(bateria_1118):
+    assert isinstance(bateria_1118.get("pruebas"), list)
+    assert bateria_1118["pruebas"], "la batería no puede estar vacía"
 
 
-def test_ids_unicos_y_con_bloque_valido(bateria):
-    ids = [p["id"] for p in bateria["pruebas"]]
+def test_ids_unicos_y_con_bloque_valido(bateria_1118):
+    ids = [p["id"] for p in bateria_1118["pruebas"]]
     assert len(ids) == len(set(ids))
-    for prueba in bateria["pruebas"]:
+    for prueba in bateria_1118["pruebas"]:
         coincidencia = RE_ID.match(prueba["id"])
         assert coincidencia, f"id fuera de patrón: {prueba['id']}"
         assert prueba["bloque"] == coincidencia.group(1), (
@@ -58,13 +58,13 @@ def test_ids_unicos_y_con_bloque_valido(bateria):
         )
 
 
-def test_cubren_los_cinco_bloques(bateria):
-    bloques = {p["bloque"] for p in bateria["pruebas"]}
+def test_cubren_los_cinco_bloques(bateria_1118):
+    bloques = {p["bloque"] for p in bateria_1118["pruebas"]}
     assert BLOQUES <= bloques
 
 
-def test_cada_prueba_tiene_lo_que_el_conductor_lee(bateria):
-    for prueba in bateria["pruebas"]:
+def test_cada_prueba_tiene_lo_que_el_conductor_lee(bateria_1118):
+    for prueba in bateria_1118["pruebas"]:
         assert isinstance(prueba["titulo"], str) and prueba["titulo"]
         assert isinstance(prueba["ronda"], int) and prueba["ronda"] >= 1
         assert set(prueba["aparatos"]) <= set(PM.APARATOS)
@@ -74,8 +74,8 @@ def test_cada_prueba_tiene_lo_que_el_conductor_lee(bateria):
         assert all(isinstance(paso, str) and paso for paso in prueba["pasos"])
 
 
-def test_criterios_son_debe_y_no_debe_compilables(bateria):
-    for prueba in bateria["pruebas"]:
+def test_criterios_son_debe_y_no_debe_compilables(bateria_1118):
+    for prueba in bateria_1118["pruebas"]:
         criterios = prueba["criterios"]
         assert criterios, f"{prueba['id']} sin criterios"
         assert set(criterios) <= set(prueba["aparatos"])
@@ -88,8 +88,8 @@ def test_criterios_son_debe_y_no_debe_compilables(bateria):
                 re.compile(patron, re.IGNORECASE)
 
 
-def test_no_hay_ips_ni_credenciales(bateria):
-    for prueba in bateria["pruebas"]:
+def test_no_hay_ips_ni_credenciales(bateria_1118):
+    for prueba in bateria_1118["pruebas"]:
         for texto in _textos(prueba):
             assert not RE_IP.search(texto), f"IP real en {prueba['id']}: {texto}"
             assert not RE_SECRETO.search(texto), (
@@ -97,10 +97,11 @@ def test_no_hay_ips_ni_credenciales(bateria):
             )
 
 
-def test_listar_y_siguiente_no_fallan(bateria, capsys):
+def test_listar_y_siguiente_no_fallan(capsys):
+    PM.BATERIA_JSON = PM.PRUEBAS_DIR / "bateria-1118.json"
     assert PM.main(["listar"]) == 0
     salida = capsys.readouterr().out
-    for prueba in bateria["pruebas"]:
+    for prueba in PM.cargar_bateria()["pruebas"]:
         assert prueba["id"] in salida
     assert PM.cargar_bateria()["pruebas"]
     assert PM.main(["siguiente"]) in (0, 1)

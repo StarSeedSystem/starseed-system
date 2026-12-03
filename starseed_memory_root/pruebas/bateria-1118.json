@@ -1,300 +1,148 @@
 {
   "bateria": "1118",
-  "descripcion": "Batería de pruebas de la malla PRU1118A (bloques B1–B5, pares A1/A2). Los criterios son patrones del registro real: enlaces.log (control-sesion, control-pausa, control-entrada, ble-enlace, archivo, llamada, relevo, mensaje-malla) y control-neuronas.log (eventos ev). Sin credenciales ni direcciones.",
+  "descripcion": "Batería PRU1118 de respaldo: pruebas B1-B5 con patrón simple sin manos.direccion. Para la 1128 con órdenes automáticas ver bateria-1128.json.",
+  "evidencia_carpeta_patron": "bateria-1118-{id}-{timestamp}",
+  "resumen_apunta_ultima": true,
   "pruebas": [
     {
-      "id": "B1-MT-A1",
+      "id": "B1-MBMX-WIFI",
       "bloque": "B1",
       "ronda": 1,
-      "titulo": "Apertura de sesión de control por BLE",
-      "aparatos": ["mac", "tableta"],
-      "antena": "ble",
+      "titulo": "Enlace wifi MaggaBook→Maggabox",
+      "aparatos": ["mac", "maggabox"],
+      "antena": "wifi",
+      "par": "mac↔maggabox",
       "pasos": [
-        "En la Mac, abre Control y elige la neurona de la tableta.",
-        "Pulsa Controlar y confirma el diálogo nativo en la tableta.",
-        "Comprueba en el registro de enlaces que la sesión abre con nivel y alcance."
+        "En Maggabox, enciende Control entre mis neuronas.",
+        "En Maggabox, acepta al controlador MaggaBook cuando lo pida.",
+        "En MaggaBook, inicia control remoto hacia Maggabox.",
+        "Verifica enlace estable en ambas neuronas."
       ],
       "criterios": {
         "mac": {
           "debe": [
-            "control-sesion.*inicio de=\\S+ nivel=(controlar|ver) alcance=(total|protegido)",
-            "\"ev\":\"orden\".*resultado=autorizada"
+            "· (abierto|ligado) ·",
+            "control-medio cambio.*a=directo:red-local",
+            "hola.*llamada|llamada.*hola"
           ],
-          "no_debe": [
-            "\"ev\":\"sesion-rechazada\".*motivo=(sin-indicador-nativo|pausa-local)"
-          ]
+          "no_debe": []
         },
-        "tableta": {
+        "maggabox": {
           "debe": [
-            "\"ev\":\"sesion-abierta\".*nivel=(controlar|ver) alcance=(total|protegido)",
-            "\"ev\":\"orden\".*resultado=autorizada"
+            "· (abierto|ligado) ·",
+            "control-medio cambio.*a=directo:red-local",
+            "hola.*llamada|llamada.*hola"
           ],
-          "no_debe": [
-            "\"ev\":\"sesion-rechazada\".*motivo=(sin-indicador-nativo|pausa-local)"
-          ]
+          "no_debe": []
         }
       }
     },
     {
-      "id": "B1-MT-A2",
+      "id": "B1-MBTB-BLE",
       "bloque": "B1",
       "ronda": 1,
-      "titulo": "Enlace BLE sostenido sin cortes",
+      "titulo": "Enlace ble MaggaBook→Maggaboard",
       "aparatos": ["mac", "tableta"],
       "antena": "ble",
+      "par": "mac↔tableta",
       "pasos": [
-        "Mantén la sesión de control abierta durante treinta segundos.",
-        "Comprueba las medidas del enlace (escrituras por segundo y MTU).",
-        "Acerca y aleja la tableta y confirma que el enlace se recupera."
+        "En Maggaboard, enciende Control entre mis neuronas.",
+        "En Maggaboard, acepta al controlador MaggaBook cuando lo pida.",
+        "En MaggaBook, inicia control remoto hacia Maggaboard.",
+        "Verifica throughput de escritura BLE."
       ],
       "criterios": {
         "mac": {
           "debe": [
             "ble-enlace.*escrituras/s=\\d",
-            "ble (mtu|l2cap-abierto)"
+            "· (abierto|ligado) ·"
           ],
-          "no_debe": [
-            "· (perdido|caida) ·"
-          ]
+          "no_debe": []
         },
         "tableta": {
           "debe": [
             "ble-enlace.*escrituras/s=\\d",
             "· (abierto|ligado) ·"
           ],
-          "no_debe": [
-            "· (perdido|caida) ·"
-          ]
+          "no_debe": []
         }
       }
     },
     {
-      "id": "B2-MT-A1",
+      "id": "B1-MBTF-WIFI",
+      "bloque": "B1",
+      "ronda": 1,
+      "titulo": "Enlace wifi MaggaBook→Maggaphone",
+      "aparatos": ["mac", "telefono"],
+      "antena": "wifi",
+      "par": "mac↔telefono",
+      "pasos": [
+        "En Maggaphone, enciende Control entre mis neuronas.",
+        "En Maggaphone, acepta al controlador MaggaBook cuando lo pida.",
+        "En MaggaBook, inicia control remoto hacia Maggaphone.",
+        "Verifica enlace directo red local."
+      ],
+      "criterios": {
+        "mac": {
+          "debe": [
+            "· (abierto|ligado) ·",
+            "control-medio cambio.*a=directo:red-local"
+          ],
+          "no_debe": []
+        },
+        "telefono": {
+          "debe": [
+            "· (abierto|ligado) ·",
+            "control-medio cambio.*a=directo:red-local"
+          ],
+          "no_debe": []
+        }
+      }
+    },
+    {
+      "id": "B2-MB-MX",
       "bloque": "B2",
       "ronda": 2,
-      "titulo": "La pausa local deja el motivo y frena las órdenes",
-      "aparatos": ["mac", "tableta"],
-      "antena": "wifi",
-      "pasos": [
-        "Con la sesión abierta, pausa el control desde el indicador de la tableta.",
-        "Comprueba que el registro anota la entrada en pausa con su motivo.",
-        "Lanza una orden y confirma que se rechaza por pausa local."
-      ],
-      "criterios": {
-        "mac": {
-          "debe": [
-            "control-pausa.*entra motivo=\\S+",
-            "\"ev\":\"orden\".*resultado=rechazo:pausa-local"
-          ],
-          "no_debe": [
-            "\"ev\":\"sesion-parada\".*motivo=(caducada|sin-indicador)"
-          ]
-        },
-        "tableta": {
-          "debe": [
-            "control-pausa.*entra motivo=\\S+",
-            "\"ev\":\"orden\".*resultado=rechazo:pausa-local"
-          ],
-          "no_debe": [
-            "\"ev\":\"sesion-parada\".*motivo=(caducada|sin-indicador)"
-          ]
-        }
-      }
-    },
-    {
-      "id": "B2-MT-A2",
-      "bloque": "B2",
-      "ronda": 2,
-      "titulo": "Reanudar desde el indicador vuelve a autorizar",
-      "aparatos": ["mac", "tableta"],
-      "antena": "wifi",
-      "pasos": [
-        "Reanuda el control desde el indicador de la tableta.",
-        "Comprueba que el registro anota la salida de la pausa.",
-        "Lanza una orden y confirma que se autoriza."
-      ],
-      "criterios": {
-        "mac": {
-          "debe": [
-            "control-pausa.*sale motivo=reanud",
-            "\"ev\":\"orden\".*resultado=autorizada"
-          ],
-          "no_debe": [
-            "\"ev\":\"orden\".*resultado=rechazo:pausa-local"
-          ]
-        },
-        "tableta": {
-          "debe": [
-            "control-pausa.*sale motivo=reanud",
-            "\"ev\":\"orden\".*resultado=autorizada"
-          ],
-          "no_debe": [
-            "\"ev\":\"orden\".*resultado=rechazo:pausa-local"
-          ]
-        }
-      }
-    },
-    {
-      "id": "B3-MT-A1",
-      "bloque": "B3",
-      "ronda": 3,
-      "titulo": "La sesión caduca al faltar el latido",
-      "aparatos": ["mac", "tableta"],
-      "antena": "wifi",
-      "pasos": [
-        "Abre una sesión de control y deja de enviar latidos.",
-        "Espera el plazo de caducidad sin interactuar.",
-        "Comprueba que la sesión se cierra con motivo de caducidad."
-      ],
-      "criterios": {
-        "mac": {
-          "debe": [
-            "control-sesion.*inicio de=\\S+",
-            "control-sesion.*fin de=\\S+ motivo=caducada"
-          ],
-          "no_debe": [
-            "control-sesion.*fin de=\\S+ motivo=la-persona-desde-"
-          ]
-        },
-        "tableta": {
-          "debe": [
-            "\"ev\":\"sesion-abierta\".*alcance",
-            "\"ev\":\"sesion-parada\".*motivo=caducada"
-          ],
-          "no_debe": [
-            "\"ev\":\"sesion-parada\".*motivo=la-persona-desde-"
-          ]
-        }
-      }
-    },
-    {
-      "id": "B3-MT-A2",
-      "bloque": "B3",
-      "ronda": 3,
-      "titulo": "Una sesión activa no caduca antes de tiempo",
-      "aparatos": ["mac", "tableta"],
-      "antena": "wifi",
-      "pasos": [
-        "Abre una sesión de control y mantén los latidos vivos.",
-        "Espera dos ciclos de latido completos.",
-        "Confirma que la sesión sigue abierta y sin cierre por caducidad."
-      ],
-      "criterios": {
-        "mac": {
-          "debe": [
-            "control-sesion.*inicio de=\\S+",
-            "\"ev\":\"orden\".*resultado=autorizada"
-          ],
-          "no_debe": [
-            "motivo=caducada"
-          ]
-        },
-        "tableta": {
-          "debe": [
-            "\"ev\":\"sesion-abierta\".*alcance",
-            "\"ev\":\"orden\".*resultado=autorizada"
-          ],
-          "no_debe": [
-            "motivo=caducada"
-          ]
-        }
-      }
-    },
-    {
-      "id": "B4-MT-A1",
-      "bloque": "B4",
-      "ronda": 4,
-      "titulo": "Malla P2P entre tres neuronas",
-      "aparatos": ["mac", "maggabox", "tableta"],
+      "titulo": "Mensaje de malla MaggaBook→Maggabox",
+      "aparatos": ["mac", "maggabox"],
       "antena": "malla",
+      "par": "mac→maggabox",
       "pasos": [
-        "Enciende las tres neuronas y deja que se descubran por la malla.",
-        "Comprueba que hay relevo y mensajes entregados por la malla.",
-        "Retira una neurona y confirma que la malla busca otra ruta."
+        "En MaggaBook, escribe un mensaje para Maggabox.",
+        "En Maggabox, verifica recepción del mensaje.",
+        "Confirma entrega vía relevo malla."
       ],
       "criterios": {
         "mac": {
           "debe": [
-            "relevo.*(entregado destino=|relevo-pasa)",
+            "mensaje-malla.*(enviado|entregado)"
+          ],
+          "no_debe": [
+            "relevo.*agotado destino="
+          ]
+        },
+        "maggabox": {
+          "debe": [
             "mensaje-malla.*entregado via="
           ],
           "no_debe": [
             "relevo.*agotado destino="
           ]
-        },
-        "maggabox": {
-          "debe": [
-            "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·"
-          ],
-          "no_debe": [
-            "relevo.*agotado destino="
-          ]
-        },
-        "tableta": {
-          "debe": [
-            "mensaje-malla.*entregado via=",
-            "relevo.*(entregado destino=|relevo-pasa)"
-          ],
-          "no_debe": [
-            "relevo.*agotado destino="
-          ]
         }
       }
     },
     {
-      "id": "B4-MT-A2",
-      "bloque": "B4",
-      "ronda": 4,
-      "titulo": "Multicontrolador: dos controladores y sus órdenes",
-      "aparatos": ["mac", "maggabox", "tableta"],
+      "id": "B3-MB-MX",
+      "bloque": "B3",
+      "ronda": 3,
+      "titulo": "Transferencia archivo MaggaBook→Maggabox",
+      "aparatos": ["mac", "maggabox"],
       "antena": "malla",
+      "par": "mac→maggabox",
       "pasos": [
-        "Controla la tableta desde la Mac por la malla.",
-        "Repite el control desde Maggabox sin cerrar el primero.",
-        "Comprueba que las dos sesiones y sus órdenes quedan en el registro."
-      ],
-      "criterios": {
-        "mac": {
-          "debe": [
-            "control-sesion.*inicio de=\\S+",
-            "\"ev\":\"orden\".*resultado=autorizada"
-          ],
-          "no_debe": [
-            "\"ev\":\"sesion-rechazada\".*motivo=pausa-local"
-          ]
-        },
-        "maggabox": {
-          "debe": [
-            "control-sesion.*inicio de=\\S+",
-            "\"ev\":\"orden\".*resultado=autorizada"
-          ],
-          "no_debe": [
-            "\"ev\":\"sesion-rechazada\".*motivo=pausa-local"
-          ]
-        },
-        "tableta": {
-          "debe": [
-            "control-entrada.*sesion=.*ordenes=\\d+",
-            "\"ev\":\"sesion-abierta\".*alcance"
-          ],
-          "no_debe": [
-            "control-entrada.*motivo-mas-frecuente=pausa-local"
-          ]
-        }
-      }
-    },
-    {
-      "id": "B5-MT-A1",
-      "bloque": "B5",
-      "ronda": 5,
-      "titulo": "Archivo entre neuronas por la malla con huella",
-      "aparatos": ["mac", "maggabox", "tableta"],
-      "antena": "malla",
-      "pasos": [
-        "Envía un archivo pequeño de la Mac a la tableta por la malla.",
-        "Comprueba que el receptor acusa los hitos y la huella completa.",
-        "Verifica que el archivo guardado coincide con el enviado."
+        "En MaggaBook, envía archivo de prueba a Maggabox.",
+        "En Maggabox, verifica recepción y huella.",
+        "Confirma verificación hash coincidente."
       ],
       "criterios": {
         "mac": {
@@ -308,14 +156,6 @@
         },
         "maggabox": {
           "debe": [
-            "relevo.*(entregado destino=|relevo-pasa)"
-          ],
-          "no_debe": [
-            "relevo.*agotado destino="
-          ]
-        },
-        "tableta": {
-          "debe": [
             "archivo.*recibido",
             "archivo.*verificado"
           ],
@@ -326,16 +166,52 @@
       }
     },
     {
-      "id": "B5-MT-A2",
+      "id": "B4-MB-MX",
+      "bloque": "B4",
+      "ronda": 4,
+      "titulo": "Control remoto MaggaBook→Maggabox",
+      "aparatos": ["mac", "maggabox"],
+      "antena": "malla",
+      "par": "mac→maggabox",
+      "pasos": [
+        "En Maggabox, enciende Control entre mis neuronas.",
+        "En Maggabox, acepta sesión de control remoto.",
+        "En MaggaBook, inicia prueba de control.",
+        "Verifica sesión activa con nivel controlar."
+      ],
+      "criterios": {
+        "mac": {
+          "debe": [
+            "prueba-control fin id=\\S+ (destino=\\S+ dur=\\d+ resultado=ok|ok=true)"
+          ],
+          "no_debe": [
+            "prueba-fin id=\\S+ resultado=fallo"
+          ]
+        },
+        "maggabox": {
+          "debe": [],
+          "debe_nativo": [
+            "nivel=(controlar|ver) alcance=(total|protegido)[^\\n]*\\\"ev\\\":\\\"sesion-abierta\\\""
+          ],
+          "no_debe": [
+            "motivo=(sin-indicador-nativo|pausa-local)[^\\n]*\\\"ev\\\":\\\"sesion-rechazada\\\""
+          ]
+        }
+      }
+    },
+    {
+      "id": "B5-MB-MX",
       "bloque": "B5",
       "ronda": 5,
-      "titulo": "Emparejado sin internet y llamada directa",
-      "aparatos": ["mac", "tableta"],
-      "antena": "wifi",
+      "titulo": "Llamada MaggaBook→Maggabox",
+      "aparatos": ["mac", "maggabox"],
+      "antena": "malla",
+      "par": "mac→maggabox",
       "pasos": [
-        "Apaga el router y empareja la Mac con la tableta en la red local.",
-        "Abre una llamada directa entre las dos neuronas.",
-        "Confirma que la llamada va por el enlace local y no por un relevo externo."
+        "Desde MaggaBook, inicia llamada a Maggabox.",
+        "En Maggabox, contesta la llamada.",
+        "Verifica establecimiento de enlace WebRTC.",
+        "Confirma audio y video funcionando."
       ],
       "criterios": {
         "mac": {
@@ -347,7 +223,7 @@
             "llamada.*fin.*sin-enlace"
           ]
         },
-        "tableta": {
+        "maggabox": {
           "debe": [
             "llamada.*(senal-recibida|contestada)",
             "llamada.*medio=(webrtc|enlace-datos)"
