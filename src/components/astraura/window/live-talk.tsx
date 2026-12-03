@@ -106,6 +106,8 @@ export function LiveTalk({ kind, id, name, personaId, contextLines, target, clas
     }
   }, []);
 
+  const usarInterfazViva = debeUsarInterfazViva(ajustesPerfil);
+
   const [turns, setTurns] = useState<LiveTalkTurn[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -217,15 +219,11 @@ export function LiveTalk({ kind, id, name, personaId, contextLines, target, clas
                 : "mr-auto rounded-tl-sm border-cyan-400/20 bg-cyan-500/[0.05] text-white/90",
             )}
           >
-            {t.role === "assistant" ? (
-              <MensajeAsistente
-                texto={t.text}
-                enCurso={false}
-                ajustesPerfil={ajustesPerfil}
-              />
-            ) : (
-              <MessageRenderer text={t.text} compact personalityId={personaMeta?.id} />
-            )}
+            <MensajeAsistente
+              texto={t.text}
+              enCurso={false}
+              ajustesPerfil={ajustesPerfil}
+            />
             {t.notice && (
               <p className="mt-1.5 flex items-start gap-1 border-t border-amber-400/20 pt-1.5 text-[10px] leading-snug text-amber-200/85">
                 <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" aria-hidden="true" /> {t.notice}
@@ -236,11 +234,7 @@ export function LiveTalk({ kind, id, name, personaId, contextLines, target, clas
         {busy && (
           <div className="mr-auto max-w-[88%] rounded-2xl rounded-tl-sm border border-cyan-400/20 bg-cyan-500/[0.05] px-3 py-2 text-[12.5px] text-white/90">
             {streamText ? (
-              <MensajeAsistente
-                texto={streamText}
-                enCurso={true}
-                ajustesPerfil={ajustesPerfil}
-              />
+              <MessageRenderer text={streamText} compact />
             ) : (
               <p className="flex items-center gap-1.5 text-white/55">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Pensando…
