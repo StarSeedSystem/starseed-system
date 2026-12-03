@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Controlador, EstadoControl, ResultadoMover } from "@/lib/protomolecula/controlador";
-import { CURVA_LINEAL, estadoInicial, procesar, type Vinculo } from "@/lib/protomolecula/vinculos-control";
+import { CURVA_LINEAL, estadoInicial, procesar, type Vinculo, type FuenteControl } from "@/lib/protomolecula/vinculos-control";
 import type { Accion, Ambito, Autor, Operacion, Parametro, ParametroRef } from "@/lib/protomolecula/tipos";
 import { MAPAS_DEFECTO, type MapaEntrada } from "@/lib/xr/vinculos-xr";
 import { aplicarEnVisor, fuentesDeMapaXR, operacionEnVisor, rangoAGesto } from "../vinculos-protomolecula";
@@ -76,6 +76,25 @@ describe("fuentesDeMapaXR", () => {
     };
     expect(fuentesDeMapaXR(mapa)).toHaveLength(1);
   });
+  it("respeta izquierda (0) y derecha (1) y no repite la misma fuente", () => {
+    const f = fuentesDeMapaXR({
+      seleccionar: [{ tipo: "boton", indice: 0, mano: "derecha" }, { tipo: "boton", indice: 0, mano: "izquierda" }],
+      agarrar: [{ tipo: "boton", indice: 0, mano: "derecha" }],
+      teletransporte: [{ tipo: "eje", indice: 3, direccion: "-", mano: "derecha" }],
+    });
+    expect(f).toContainEqual({ tipo: "gamepad", control: "boton", numero: 0, indice: 1 });
+    expect(f).toContainEqual({ tipo: "gamepad", control: "boton", numero: 0, indice: 0 });
+    expect(f).toContainEqual({ tipo: "gamepad", control: "eje", numero: 3, indice: 1 });
+    const esGamepadBoton = (x: FuenteControl): x is FuenteControl & { tipo: "gamepad"; control: "boton"; numero: number; indice: number } =>
+      x.tipo === "gamepad" && x.control === "boton";
+    expect(f.filter(esGamepadBoton).filter((x) => x.numero === 0 && x.indice === 1)).toHaveLength(1);
+  });
+  it("los mapas de mandos y gamepad dan fuentes; los de manos no", () => {
+    const mandos = fuentesDeMapaXR(MAPAS_DEFECTO.mandos);
+    expect(mandos.every((f) => f.tipo === "gamepad")).toBe(true);
+    expect(mandos.length).toBeGreaterThan(0);
+    expect(fuentesDeMapaXR(MAPAS_DEFECTO.manos)).toEqual([]);
+  });
 });
 
 describe("rangoAGesto", () => {
@@ -105,6 +124,28 @@ describe("rangoAGesto", () => {
     expect(rangoAGesto(VOLUMEN, 0.5, { ...CURVA_LINEAL, forma: "log" })).toBeGreaterThan(50);
     expect(rangoAGesto(VOLUMEN, 0.5, { ...CURVA_LINEAL, forma: "log" })).toBeLessThan(100);
   });
+  it("un deslizador al 50 % da un valor exacto y se aplica", () => {
+    expect(rangoAGesto(VOLUMEN, 0.5)).toBe(50);
+    const mover = vi.fn((operacion: Operacion): ResultadoMover => ({
+      ok: true,
+      cambio: { operacion, antes: 0, despues: 50, acotado: false, reversible: true },
+      difundir: true,
+    }));
+    const op = operacionEnVisor(REF, { tipo: "exacta", valor: 50 }, { autor: PERSONA, ahora: 7, id: () => "op-1" });
+    expect(aplicarEnVisor(controladorFalso({ mover }), REF, op).ok).toBe(true);
+    expect(mover).toHaveBeenCalledTimes(1);
+    expect(mover.mock.calls[0][0].accion).toEqual({ tipo: "exacta", valor: 50 });
+  });
+  it("respeta paso y entero, y acota fuera de 0..1", () => {
+    expect(rangoAGesto({ ...VOLUMEN, paso: 25 }, 0.5)).toBe(50);
+    expect(rangoAGesto({ ...VOLUMEN, tipo: "entero" }, 0.333)).toBe(33);
+    expect(rangoAGesto(VOLUMEN, -3)).toBe(0);
+    expect(rangoAGesto(VOLUMEN, 9)).toBe(100);
+  });
+  it("interruptor y dial de opciones se mueven con el gesto", () => {
+    expect(rangoAGesto({ id: "b", nombre: "Eco", tipo: "booleano" }, 0.6)).toBe(true);
+    expect(rangoAGesto({ id: "o", nombre: "Filtro", tipo: "opcion", opciones: ["bajo", "medio", "alto"] }, 0.8)).toBe("alto");
+  });
 });
 
 describe("mando → parámetro", () => {
@@ -114,6 +155,22 @@ describe("mando → parámetro", () => {
     const vinculo: Vinculo = { id: "v", fuente: fuente!, objetivo: REF, modo: "absoluto", curva: CURVA_LINEAL, activo: true, creadoPor: "test" };
     const r = procesar(vinculo, VOLUMEN, estadoInicial(), 1, { autor: PERSONA, ahora: 100, id: "op-1" });
     expect(r.operacion?.accion).toEqual({ tipo: "exacta", valor: 100 });
+  });
+  it("un botón de mando mapeado a un parámetro lo mueve con la curva", () => {
+    const [fuente] = fuentesDeMapaXR({ seleccionar: [{ tipo: "boton", indice: 0, mano: "derecha" }] });
+    const vinculo: Vinculo = { id: "v", fuente, objetivo: REF, modo: "absoluto", curva: { ...CURVA_LINEAL, forma: "log" }, activo: true, creadoPor: "ana" };
+    const r = procesar(vinculo, VOLUMEN, estadoInicial(), 0.5, { autor: { tipo: "persona", id: "ana" }, ahora: 1, id: "op" });
+    const op = r.operacion;
+    expect(op?.accion).toMatchObject({ tipo: "exacta" });
+    if (!op || op.accion.tipo !== "exacta") throw new Error("se esperaba una operación exacta");
+    expect(Number(op.accion.valor)).toBeGreaterThan(50);
+    const mover = vi.fn((operacion: Operacion): ResultadoMover => ({
+      ok: true,
+      cambio: { operacion, antes: 0, despues: 50, acotado: false, reversible: true },
+      difundir: true,
+    }));
+    aplicarEnVisor(controladorFalso({ mover }), REF, op);
+    expect(mover.mock.calls[0][0].accion).toEqual(op.accion);
   });
 });
 
@@ -151,5 +208,11 @@ describe("aplicarEnVisor", () => {
     expect(aplicarEnVisor(controladorFalso({ ambito: "grupo", mover: okMover() }), REF, op({ tipo: "exacta", valor: 50 })).ok).toBe(true);
     const rechazo = controladorFalso({ mover: () => ({ ok: false, motivo: "Parámetro desconocido: fantasma" }) });
     expect(aplicarEnVisor(rechazo, { atomoId: "x", parametroId: "fantasma" }, op({ tipo: "exacta", valor: 1 }))).toEqual({ ok: false, motivo: "Parámetro desconocido: fantasma" });
+  });
+  it("un parámetro desconocido no rompe: devuelve el motivo del controlador", () => {
+    const rechazo = controladorFalso({ mover: () => ({ ok: false, motivo: "Parámetro desconocido: no-existe" }) });
+    const r = aplicarEnVisor(rechazo, REF, operacionEnVisor(REF, { tipo: "exacta", valor: 50 }, { autor: PERSONA, ahora: 1, id: () => "op" }));
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.motivo).toMatch(/desconocido/);
   });
 });
