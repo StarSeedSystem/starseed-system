@@ -98,6 +98,20 @@ describe("xr.intencion", () => {
     ejecutarIntencionXR(voz("zzz qqq"), ctxVoz, { onStatus });
     expect(onStatus).toHaveBeenCalledTimes(1);
   });
+
+  it("propaga el error de entenderVoz como motivo y no devuelve tarjeta", async () => {
+    const a = voz("frase no entendida");
+    const d = { onStatus: vi.fn() };
+    const m: ResultadoVoz = { ok: false, razon: "no-entendido", pregunta: "¿Qué quieres decir?", sugerencias: [] };
+    const intencionesVoz = await import("@/lib/xr/intenciones-voz");
+    const spy = vi.spyOn(intencionesVoz, "entenderVoz").mockReturnValue(m);
+    const r = ejecutarIntencionXR(a, ctxVoz, d);
+    expect(r.ok).toBe(false);
+    expect(r.motivo).toBe("¿Qué quieres decir?");
+    expect(r.previo).toEqual({});
+    expect(r.tarjeta).toBeNull();
+    spy.mockRestore();
+  });
 });
 describe("anclaDeBot", () => {
   const dist = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
