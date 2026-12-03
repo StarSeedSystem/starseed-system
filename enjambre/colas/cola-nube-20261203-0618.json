@@ -1,0 +1,93 @@
+{
+ "ola": "nube-20261203",
+ "tareas": [
+  {
+   "id": "IMG-agentes-productor-ia-parte-3-fichas-t04",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 · Fichas T04–T06, prueba previa de encuadre y protocolo de continuidad y selección",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · Fichas T04–T06, prueba previa de encuadre y protocolo de continuidad y selección. # 07 Higgsfield · Fichas T04–T06 y control de calidad (Parte 3)\n\n---\n\n## Toma T04 · Horizonte de cristal líquido (Mente Digital · paso al Acto V)\n\n- **Ubicación y duración:** Película 8:51 (`07:10–07:16`, 5 s a 24 fps, enlaza directamente con el Acto V «El Concilio del Exocórtex») · Versión 5:00 (`04:18–04:23`, 4,5 s). Duración generada: **5 s**.\n- **Función narrativa y dirección de fotografía:** Corrige el riesgo señalado por la crítica de parecer «una pantalla de producto genérico». En lugar de vidrio flotante de anuncio tecnológico, la cámara realiza un avance frontal calmo hacia una **celo Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-estratega-difusion-parte-3-paque",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 · Paquete multiformato: hilos, comunidad y profesional (X, Bluesky, Mastodon, LinkedIn, Facebook, Telegram)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · Paquete multiformato: hilos, comunidad y profesional (X, Bluesky, Mastodon, LinkedIn, Facebook, Telegram). # Piezas por red · Bloque editorial, redes abiertas y comunidad\n\nCada red recibe el tono propio de su cultura sin perder claridad para quien descubre **StarSeed OS** por primera vez. Ningún enlace pendiente se presenta como destino único; la conversación directa es siempre la primera puerta.\n\n---\n\n## 7. X (hilo de 5 mensajes + bucle visual)\n\n- **Pieza, formato y duración:** Hilo de 5 publicaciones · Bucle MP4/GIF cuadrado 1:1 (480×480 o 720×720, **4 s**) en el mensaje 1 y recorte de 3 s de la visualización G2 en el mensaje 3 (`motion-graphics`).\n- **Gancho (1–3 s):** Bucle de la chispa abriénd Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "importancia": "capacidad",
+   "ola": "Ola 1012C · Colmena: Genesis siempre en línea, relevo sin pérdidas y cualquier neurona como contenedor",
+   "segundos": 3755,
+   "t": "2026-10-12 09:54:07",
+   "rama": "ola/COL1012Lb",
+   "sha": null,
+   "intentos_auto": 0,
+   "adelantar": "2026-10-12 06:58:41",
+   "id": "COL1012Ld-d1b",
+   "titulo": "Gobernador genérico: medir cualquier aparato para la colmena (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/gobernador_generico.py"
+   ],
+   "depende": [],
+   "prompt": "Crea scripts/puente/gobernador_generico.py (solo biblioteca estándar) con funciones PURAS que interpretan texto ya leído: `de_meminfo(texto)` (/proc/meminfo → MB total y disponible), `de_sysctl(texto)` (hw.memsize), `de_bateria_linux(dir_listado)` (/sys/class/power_supply/*/status y capacity), `de_pmset(texto)` (`pmset -g batt` de macOS) y `herramientas(versiones)`; y `medir()` que las alimenta en este aparato (sin privilegios) y devuelve el diccionario que espera `colmena_logica.capacidad_contenedor`: so (macos, linux, android si existe la variable de Termux PREFIX con com.termux, wsl si /proc/version dice microsoft), medio_app «terminal», ram_total_mb, nucleos, disco_libre_gb (del disco del repo), bateria, red (medida si NetworkManager dice metered o, en Termux, datos móviles; si no se sabe, no se pone) y herramientas (git, node ≥ 20.19, python3, opencode, con su versión). Pruebas con textos reales de ejemplo de cada fuente.\n\nContrato: architecture/colmena-relevo-contenedores.md (léelo entero antes de escribir). Núcleo PURO ya hecho y probado por Claude: scripts/puente/colmena_logica.py (Python, 30 pruebas) y src/lib/metagenesis/colmena.ts (11 pruebas): ÚSALOS, no copies su lógica. Reglas: comentarios en español con el porqué; nada de claves, IPs, nombres de máquina ni URLs de túnel en código, registros o pruebas; no toques autopublicar.py; cada función nueva con su prueba; si una prueba existente se rompe por tu cambio, arregla el código, no la prueba. Para tipos usa `bash scripts/enjambre/tsc-turno.sh` (nunca `npx tsc`).\n\n## REPARACIÓN\nCorrige todos los errores de TypeScript de los archivos declarados:\n{\"t\": \"2026-10-12 08:35:19\", \"tarea\": \"COL1012Lb\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-10-12 09:54:07\", \"tarea\": \"COL1012Lb\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\nTrabajas en el repositorio StarSeed OS (Next.js 15 + React 19 + TypeScript estricto + Tailwind/shadcn + Supabase). Lee primero CLAUDE.md (secciones 8, 11 y 💠) y los archivos implicados. Reglas: sin `any`; cursor-pointer en lo clicable; español en textos de UI y comentarios (con acentos); no toques archivos ajenos a la tarea; no ejecutes git; deja los cambios escritos en disco sin pedir confirmación.\nIMPORTANTE: NO ejecutes `npx tsc` directamente: usa `bash scripts/enjambre/tsc-turno.sh` (un solo tsc a la vez en la máquina, con caché por repo); tests: `npx vitest run <archivo o carpeta concreta>`, nunca la suite entera.\n- Puertas: alcance → cableado → tsc → vitest → revisión → integración; nada está hecho hasta que se ve en Genesis de la Mac.\nContrato: architecture/colmena-relevo-contenedores.md (léelo entero antes de escribir). Núcleo PURO ya hecho y probado por Claude: scripts/puente/colmena_logica.py (Python, 30 pruebas) y src/lib/metagenesis/colmena.ts (11 pruebas): ÚSALOS, no copies su lógica. Reglas: comentarios en español con el porqué; nada de claves, IPs, nombres de máquina ni URLs de túnel en código, registros o pruebas; no toques autopublicar.py; cada función nueva con su prueba; si una prueba existente se rompe por tu cambio, arregla el código, no la prueba. Para tipos usa `bash scripts/enjambre/tsc-turno.sh` (nunca `npx tsc`).\nCorrige todos los errores de TypeScript de los archivos declarados:\n{\"t\": \"2026-10-11 23:00:01\", \"tarea\": \"COL1012L\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-10-12 05:05:47\", \"tarea\": \"COL1012L\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-10-12 06:47:50\", \"tarea\": \"COL1012L\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\ntsc-check.json\ntsconfig.json\nHecho. `gobernador_generico.py` (`medir()` + 5 funciones puras del contrato) y `test_gobernador_generico.py` con 22 pruebas en verde; `medir()` probado en vivo en esta Mac. Sin tsc: no hay TS.\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\nd2030bc3 salvavidas · S1010-TU-LL2d: trabajo del agente antes de las puertas (tsc / vitest)\ntipos (tsc) con un pico de **3,7 GB**.\nscripts/puente/colmena_logica.py:15:#: Medido en la Mac el 2026-10-11: tsc con pico de 3,7 GB, node_modules 1,4 GB, .git 0,25 GB, worktree ~75 MB.\n- `medir()` en vivo en esta Mac: macos, 8192 MB RAM, 8 núcleos, todas las herramientas detectadas, batería 1.0 cargando. Sin archivos TS: no hay tsc que correr.\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n$ npx tsc --noEmit --skipLibCheck\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/38968773556`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente: on.framework/Versions/3.14/lib/python3.14/importlib/__init__.py:88: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nscripts/puente/test_gobernador_generico.py:4: in <module>\n    from gobernador_generico import (\nE   ModuleNotFoundError: No module named 'gobernador_generico'\n=========================== short test summary info ============================\nERROR scripts/puente/test_gobernador_generico.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.62s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/38968773556:refs/remotes/origin/nube/38968773556\"` y `git cherry-pick --no-commit 98c5dbb84e22 633806918792`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/gobernador_generico.py, scripts/puente/test_gobernador_generico.py, scripts/puente/test_repartir_nube.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "COL1012Ld",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/38968773556"
+  },
+  {
+   "ola": "Ola 1010S · Genesis y PoliGenesis en cada página",
+   "id": "GN1010A-d3b",
+   "titulo": "Enlace «Gestionar con PoliGenesis» en la página de un grupo (parte 3 de 3)",
+   "archivos": [
+    "src/app/(app)/grupo/[slug]/page.tsx"
+   ],
+   "depende": [],
+   "prompt": "NOTA DEL DIRECTOR (2026-10-10): esta tarea se escribió durante la ola 1010, que ya está integrada en main. ANTES de escribir, busca con grep/ls si lo que pide ya existe con otro nombre o en otro archivo; si ya está hecho, no lo dupliques: termina sin cambios y dilo. No toques src/lib/metageminis/**, src/lib/protomolecula/**, src/lib/xr/**, scripts/sociales/** ni scripts/protomolecula/** (otros agentes). En textos visibles el producto se llama «Genesis», nunca «Mando».\n\nRepo StarSeed OS (Next.js 15 + TypeScript). Crea src/components/genesis/enlace-poligenesis.tsx (\"use client\", ≤ 60 líneas) que exporte EnlacePoliGenesis({ entidadId, slug }: { entidadId?: string; slug: string }). En un useEffect llama UNA vez a misEntidades() de \"@/lib/genesis/entidades\" (devuelve { ok: true, lista: { id, slug, rango, ... }[] } o { ok: false, motivo }). Si la entidad aparece (por id o por slug) con rango >= 2, pinta un next/link a `/poligenesis?entidad=${id}` con el icono Wand2 de lucide-react y el texto «Gestionar con PoliGenesis», con las clases \"inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-cyan-400/30 px-3 py-1.5 text-sm text-cyan-100 transition-colors duration-200 hover:bg-cyan-500/10\". Si no aparece o ok es false, devuelve null (nada de textos inventados). Escribe la prueba src/components/genesis/__tests__/enlace-poligenesis.test.tsx con vitest y @testing-library/react (importa \"@testing-library/jest-dom/vitest\" y haz vi.mock(\"@/lib/genesis/entidades\")): con rango 3 se ve el enlace con el href correcto; con rango 1 o sin la entidad no se pinta nada. Después, en src/app/(app)/grupo/[slug]/page.tsx, añade <EnlacePoliGenesis slug={slug} entidadId={<id del grupo si existe en esa página>} /> junto a las acciones de la cabecera del grupo con una edición MÍNIMA (≤ 10 líneas; no reescribas el archivo). Comprueba con npx vitest run src/components/genesis/__tests__/enlace-poligenesis.test.tsx y con NODE_OPTIONS=--max-old-space-size=3072 npx tsc --noEmit -p tsconfig.json. Textos en español claro, sin emojis.\n\n## PARTE 3 DE 3 (la dirección dividió GN1010A: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/app/(app)/grupo/[slug]/page.tsx. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261013-021618`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261013-021618:refs/remotes/origin/nube/a1-20261013-021618\"` y `git cherry-pick --no-commit f7bad414346e 8a39a2720df3`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: memory/aprendizaje-olas.md, src/app/(app)/grupo/[slug]/page.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "GN1010A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261013-021618",
+   "dependencias_ya_en_main": [
+    "GN1010A-d2"
+   ]
+  },
+  {
+   "id": "IMG-agentes-guionista-parte-1-camino-minimo",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 · Camino mínimo de 60 segundos, gancho inicial e inventario auditado",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 · Camino mínimo de 60 segundos, gancho inicial e inventario auditado. # Auditoría y referencias de identidad audiovisual · Versión final\n**Proyecto #14 · Identidad gráfica audiovisual · Etapa 01** | **Estado del kit:** en desarrollo (único activo cerrado: intro canónica «Génesis del símbolo», 29,6 s, aprobada el 25-10) | **Primer caso de uso:** #3 «Una solución para la paz :)»\n\n> *Antes del símbolo hubo un pulso: una chispa cálida sobre el silencio oscuro que, al respirar, tejió una red. Este documento convierte esa metáfora en una especificación auditable y reproducible para que el taller de MetaGenesis construya el kit de identidad audiovisual de toda la Socie Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG-agentes-guionista-parte-1-camino-minimo",
+   "IMG-agentes-productor-ia-parte-3-fichas-t04",
+   "IMG-agentes-estratega-difusion-parte-3-paque",
+   "COL1012Ld-d1b",
+   "GN1010A-d3b"
+  ]
+ }
+}
