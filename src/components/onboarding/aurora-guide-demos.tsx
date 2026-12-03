@@ -440,9 +440,8 @@ function PerfilDemo({ accent, reduce }: { accent: string; reduce: boolean }) {
  * `guia-completa-catalogo.test.ts` y `guia-completa-demos.test.tsx`) y con las demos del catálogo único (`guia-completa.ts`): una demo
  * que ningún paso usa es una demo hecha para nada (le pasó a las diez de GUI1021D/E).
  * Las diez claves de `TODOS_LOS_TEMAS` montan aquí la demostración suya de `demos-sistema.tsx` o `demos-red.tsx`.
- * La clave vieja `cerebros` (paso y tarjeta pasaron a «neuronas-cerebro», `/cerebro`) apunta a la demo nueva
- * por compatibilidad; `libreria` se retiró (§6.1 de la SOP): la Librería y la Biblioteca tienen la suya
- * (`libreria-biblioteca`).
+ * Las claves viejas `cerebros` (paso y tarjeta pasaron a «neuronas-cerebro», `/cerebro`) y `libreria` (su demo
+ * suelta se retiró, §6.1 de la SOP) siguen apuntando a las demos nuevas por compatibilidad con el tour viejo.
  */
 export const CLAVES_STEPDEMO = [
   "orbe", "trinity-zenith", "trinity-horizon", "trinity-logic", "trinity-anchor",
@@ -457,6 +456,12 @@ export const CLAVES_STEPDEMO = [
  * Si la clave no tiene demo específica, no renderiza nada (la guía sigue).
  */
 export function StepDemo({ stepKey, accent, reduce }: DemoProps) {
+  // Compatibilidad con el tour viejo: la clave `libreria` ya no tiene demo propia (§6.1 de la SOP);
+  // sigue funcionando y muestra la de Librería y Biblioteca. No entra en `CLAVES_STEPDEMO` porque
+  // ningún paso del catálogo la usa: sería una clave huérfana.
+  if (stepKey === "libreria") {
+    return <LibreriaBibliotecaDemo accent={accent} reduce={reduce} />;
+  }
   switch (stepKey) {
     case "orbe":
       return <OrbeDemo accent={accent} reduce={reduce} />;

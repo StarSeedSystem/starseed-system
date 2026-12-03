@@ -47,9 +47,11 @@ describe("guía · StepDemo monta la demostración de cada tema del tour (GUI102
     ).toBe(conCerebros.querySelector("svg"));
   });
 
-  it("la clave `libreria` se retiró (§6.1 de la SOP): no muestra la demo suelta", () => {
+  it("la clave vieja `libreria` monta la demo nueva de Librería y Biblioteca", () => {
     const { container: conLibreria } = monta("libreria", true);
-    expect(conLibreria.querySelector("svg")).toBeNull();
+    expect(
+      screen.getByRole("img", { name: ETIQUETA_POR_CLAVE["libreria-biblioteca"] }),
+    ).toBe(conLibreria.querySelector("svg"));
   });
 
   it("una clave sin demostración no renderiza nada (la guía sigue)", () => {
