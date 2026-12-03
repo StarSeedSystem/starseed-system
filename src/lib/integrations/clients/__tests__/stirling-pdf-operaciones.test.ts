@@ -117,4 +117,20 @@ describe("ejecutarOperacion — con fetch simulado", () => {
     expect((opFalsa as { error?: string }).error).toContain("no-existe");
     expect(idFalso.peticiones).toBe(0);
   });
+
+  it("con operaciones dinámicas: solo las que la instancia tiene son válidas", async () => {
+    const opsInstancia = operacionesDeRutas(rutasDesdeApiDocs(API_DOCS));
+    expect(opsInstancia.map((o) => o.id)).toEqual(["fusionar", "rotar", "dividir", "ocr"]);
+
+    const sim = simularFetch({ ok: true, data: { base64: "ZG9jaW1lbmRhbg==" } });
+    const res = await ejecutarOperacion({ endpoint: "http://127.0.0.1:8180" }, "rotar", new Blob(["pdf"]), { angle: "90" }, opsInstancia);
+    expect(res.ok).toBe(true);
+    expect(sim.form!.get("__path")).toBe("/api/v1/general/rotate-pdf");
+
+    const opNoDisponible = simularFetch({ ok: true });
+    const resMarcaAgua = await ejecutarOperacion({ endpoint: "e" }, "marca-agua", new Blob(["pdf"]), { watermarkType: "text", watermarkText: "SA" }, opsInstancia);
+    expect(resMarcaAgua.ok).toBe(false);
+    expect((resMarcaAgua as { error?: string }).error).toContain("no es una operación disponible");
+    expect(opNoDisponible.peticiones).toBe(0);
+  });
 });
