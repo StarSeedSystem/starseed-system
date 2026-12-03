@@ -15,6 +15,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
     X, Rocket, LayoutGrid, FolderOpen, Globe, FolderPlus, Search, Plus,
     Check, ExternalLink, MonitorPlay, Library as LibraryIcon, Eye, EyeOff,
+    Monitor, SlidersHorizontal, Sparkles,
     type LucideIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -26,7 +27,7 @@ import { addIcon, openWindow, type Desktop, type NewIconInput } from "./desktop-
 import { getWidgetCatalog, widgetAccent, widgetWindowSize, DesktopWidgetHost } from "./desktop-widget-host";
 import { useOpenDesktopIcon } from "./desktop-open";
 
-export type AddPanelTab = "apps" | "widgets" | "files" | "web" | "folder";
+export type AddPanelTab = "apps" | "widgets" | "files" | "web" | "folder" | "remote" | "quick-settings" | "smart-suggestions";
 
 const TABS: Array<{ id: AddPanelTab; label: string; icon: LucideIcon }> = [
     { id: "apps", label: "Apps", icon: Rocket },
@@ -34,6 +35,9 @@ const TABS: Array<{ id: AddPanelTab; label: string; icon: LucideIcon }> = [
     { id: "files", label: "Archivos", icon: FolderOpen },
     { id: "web", label: "Navegador", icon: Globe },
     { id: "folder", label: "Folder", icon: FolderPlus },
+    { id: "remote", label: "Control remoto", icon: Monitor },
+    { id: "quick-settings", label: "Ajustes rápidos", icon: SlidersHorizontal },
+    { id: "smart-suggestions", label: "Opciones inteligentes", icon: Sparkles },
 ];
 
 const CONTENT_KINDS = new Set([
@@ -210,6 +214,22 @@ export function DesktopAddPanel({
                                         doAdd(`folder:${name}`, { kind: "folder", name });
                                     }}
                                 />
+                            )}
+                            {tab === "remote" && (
+                                <RemoteTab
+                                    added={added}
+                                    onAdd={doAdd}
+                                    onOpenWindow={(neuronaId, nombre) => {
+                                        openWindow(desktop.id, { type: "remote", ref: neuronaId, name: nombre }, { w: 520, h: 680 });
+                                        onClose();
+                                    }}
+                                />
+                            )}
+                            {tab === "quick-settings" && (
+                                <QuickSettingsTab added={added} onAdd={doAdd} />
+                            )}
+                            {tab === "smart-suggestions" && (
+                                <SmartSuggestionsTab added={added} onAdd={doAdd} />
                             )}
                         </div>
                     </motion.aside>
@@ -575,6 +595,165 @@ function WebTab({ added, onAdd, onOpenWindow }: {
                         <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
                     </button>
                 ))}
+            </div>
+        </div>
+    );
+}
+
+// ── Pestaña: Control remoto / Ventana de app dinámica ─────────────
+function RemoteTab({ added, onAdd, onOpenWindow }: {
+    added: Set<string>;
+    onAdd: (key: string, input: NewIconInput) => void;
+    onOpenWindow: (neuronaId: string, nombre: string) => void;
+}): React.ReactElement {
+    const [neuronaId, setNeuronaId] = useState("");
+    const [nombre, setNombre] = useState("");
+    const cleanId = neuronaId.trim();
+    const cleanNombre = nombre.trim() || "Control remoto";
+
+    return (
+        <div className="space-y-3">
+            <div className="space-y-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <label className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+                    ID de la neurona
+                </label>
+                <input
+                    value={neuronaId}
+                    onChange={(e) => setNeuronaId(e.target.value)}
+                    placeholder="neurona-abc123"
+                    className="h-8 w-full rounded-xl border border-white/10 bg-black/40 px-3 text-[12px] font-medium outline-none transition-colors focus:border-sky-400/50"
+                />
+                <label className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+                    Nombre
+                </label>
+                <input
+                    value={nombre}
+                    onChange={(e) => setNombre(e.target.value)}
+                    placeholder="Control remoto"
+                    className="h-8 w-full rounded-xl border border-white/10 bg-black/40 px-3 text-[12px] font-medium outline-none transition-colors focus:border-sky-400/50"
+                />
+                <div className="flex flex-wrap gap-2">
+                    <button
+                        type="button"
+                        disabled={!cleanId}
+                        onClick={() => onOpenWindow(cleanId, cleanNombre)}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/20 px-3.5 py-1.5 text-[11px] font-bold text-sky-200 transition-colors hover:bg-sky-500/30 disabled:opacity-40 cursor-pointer"
+                    >
+                        <Monitor className="size-3.5" /> Abrir ventana
+                    </button>
+                    <button
+                        type="button"
+                        disabled={!cleanId}
+                        onClick={() =>
+                            onAdd(`remote:${cleanId}`, {
+                                kind: "remote",
+                                refId: cleanId,
+                                name: cleanNombre,
+                                accent: "#007FFF",
+                            })
+                        }
+                        className={cn(
+                            "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[11px] font-bold transition-colors disabled:opacity-40 cursor-pointer",
+                            added.has(`remote:${cleanId}`)
+                                ? "border-emerald-300/50 bg-emerald-400/15 text-emerald-200"
+                                : "border-white/12 text-muted-foreground hover:bg-white/10 hover:text-foreground",
+                        )}
+                    >
+                        {added.has(`remote:${cleanId}`) ? <Check className="size-3.5" /> : <Plus className="size-3.5" />}
+                        Crear acceso directo
+                    </button>
+                </div>
+            </div>
+
+            <p className="px-1 text-[10px] leading-snug text-muted-foreground/70">
+                El ID de la neurona se encuentra en el Centro de Conexiones (pestaña Malla) o en la URL al abrir
+                una sesión de control. La ventana usa el componente real de control remoto (VentanaControl).
+            </p>
+        </div>
+    );
+}
+
+// ── Pestaña: Ajustes rápidos ──────────────────────────────────────
+function QuickSettingsTab({ added, onAdd }: {
+    added: Set<string>;
+    onAdd: (key: string, input: NewIconInput) => void;
+}): React.ReactElement {
+    const key = "quick-settings:main";
+
+    return (
+        <div className="space-y-2">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <div className="flex items-center gap-2.5 p-2">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-white/15 bg-amber-400/15">
+                        <SlidersHorizontal className="size-4 text-amber-300" strokeWidth={2} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate text-[12px] font-bold leading-tight">Ajustes rápidos</p>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
+                            Centro de Control
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        title="Añadir al escritorio"
+                        onClick={() => onAdd(key, { kind: "quick-settings", name: "Ajustes rápidos", accent: "#FFBF00" })}
+                        className={cn(
+                            "grid size-7 place-items-center rounded-full border transition-colors cursor-pointer",
+                            added.has(key)
+                                ? "border-emerald-300/60 bg-emerald-400/20 text-emerald-200"
+                                : "border-white/12 text-muted-foreground hover:bg-white/10 hover:text-foreground",
+                        )}
+                    >
+                        {added.has(key) ? <Check className="size-3.5" /> : <Plus className="size-3.5" />}
+                    </button>
+                </div>
+                <p className="px-2 text-[11px] leading-snug text-muted-foreground/60">
+                    Acceso directo a los ajustes más usados del Centro de Control (Inicio): tema, grabar,
+                    sincronizar, rendimiento, transparencias, brillo, Aurora y sistemas de Astraura.
+                </p>
+            </div>
+        </div>
+    );
+}
+
+// ── Pestaña: Opciones inteligentes ────────────────────────────────
+function SmartSuggestionsTab({ added, onAdd }: {
+    added: Set<string>;
+    onAdd: (key: string, input: NewIconInput) => void;
+}): React.ReactElement {
+    const key = "smart-suggestions:main";
+
+    return (
+        <div className="space-y-2">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                <div className="flex items-center gap-2.5 p-2">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-xl border border-white/15 bg-violet-400/15">
+                        <Sparkles className="size-4 text-violet-300" strokeWidth={2} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate text-[12px] font-bold leading-tight">Opciones inteligentes</p>
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
+                            Astraura
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        title="Añadir al escritorio"
+                        onClick={() => onAdd(key, { kind: "smart-suggestions", name: "Opciones inteligentes", accent: "#7C3AED" })}
+                        className={cn(
+                            "grid size-7 place-items-center rounded-full border transition-colors cursor-pointer",
+                            added.has(key)
+                                ? "border-emerald-300/60 bg-emerald-400/20 text-emerald-200"
+                                : "border-white/12 text-muted-foreground hover:bg-white/10 hover:text-foreground",
+                        )}
+                    >
+                        {added.has(key) ? <Check className="size-3.5" /> : <Plus className="size-3.5" />}
+                    </button>
+                </div>
+                <p className="px-2 text-[11px] leading-snug text-muted-foreground/60">
+                    Sugerencias contextuales de Astraura según lo que estés haciendo: apps relevantes,
+                    acciones rápidas, accesos a neuronas, recordatorios y más. Se actualiza en vivo.
+                </p>
             </div>
         </div>
     );

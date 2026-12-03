@@ -21,7 +21,7 @@ import { geometriaVentana } from "@/lib/design/composicion";
 import { WIDGET_MANIFEST } from "@/components/dashboard/widget-manifest";
 
 // ── Tipos del modelo ─────────────────────────────────────────────
-export type DesktopIconKind = "app" | "file" | "folder" | "widget" | "link";
+export type DesktopIconKind = "app" | "file" | "folder" | "widget" | "link" | "remote" | "quick-settings" | "smart-suggestions";
 export type DesktopIconSize = "sm" | "md" | "lg";
 export type DesktopIconViewMode = "icon" | "preview";
 
@@ -228,11 +228,26 @@ export function iconPage(icon: DesktopIcon): number {
 // guardaron TODO como `kind: "app"`, así que cada elemento se pintaba como
 // una app genérica sin su icono y sin sus opciones. Aquí se deduce el tipo
 // por sus huellas, conservando el tipo cuando ya era correcto.
-const TIPOS_ICONO: ReadonlySet<string> = new Set(["app", "file", "folder", "widget", "link"]);
+const TIPOS_ICONO: ReadonlySet<string> = new Set(["app", "file", "folder", "widget", "link", "remote", "quick-settings", "smart-suggestions"]);
 
 /** ¿El `refId` es un widget real del registro? */
 function esWidgetDeRegistro(refId: string | undefined): boolean {
     return Boolean(refId && Object.prototype.hasOwnProperty.call(WIDGET_MANIFEST, refId));
+}
+
+/** ¿El `refId` parece una neurona (control remoto)? */
+function esRefNeurona(refId: string | undefined): boolean {
+    return Boolean(refId && /^neurona-[a-z0-9-]+$/i.test(refId));
+}
+
+/** ¿El nombre sugiere ajustes rápidos? */
+function esNombreQuickSettings(name: string | undefined): boolean {
+    return Boolean(name && /ajustes?\s*r[áa]pid/iu.test(name));
+}
+
+/** ¿El nombre sugiere opciones inteligentes? */
+function esNombreSmartSuggestions(name: string | undefined): boolean {
+    return Boolean(name && /opciones?\s*inteligent/iu.test(name));
 }
 
 /** Deduce el tipo real de un icono guardado (migración en la carga). */
@@ -244,6 +259,7 @@ export function tipoRealDeIcono(raw: {
     text?: unknown;
     thumbUrl?: unknown;
     children?: unknown;
+    name?: unknown;
 }): DesktopIconKind {
     const guardado = typeof raw.kind === "string" && TIPOS_ICONO.has(raw.kind)
         ? raw.kind as DesktopIconKind
@@ -253,11 +269,18 @@ export function tipoRealDeIcono(raw: {
     const fileKind = typeof raw.fileKind === "string" && raw.fileKind.length > 0 ? raw.fileKind : undefined;
     const tieneTexto = typeof raw.text === "string" && raw.text.length > 0;
     const tieneMiniatura = typeof raw.thumbUrl === "string" && raw.thumbUrl.length > 0;
+    const name = typeof raw.name === "string" ? raw.name : undefined;
 
     // Folder: lo delata su contenido (aunque viniera como app).
     if (guardado === "folder" || Array.isArray(raw.children)) return "folder";
     // Widget: su refId existe en el registro de widgets del OS.
     if (guardado === "widget" || esWidgetDeRegistro(refId)) return "widget";
+    // Remote (control remoto): refId parece neurona.
+    if (guardado === "remote" || esRefNeurona(refId)) return "remote";
+    // Quick-settings: nombre sugiere ajustes rápidos.
+    if (guardado === "quick-settings" || esNombreQuickSettings(name)) return "quick-settings";
+    // Smart-suggestions: nombre sugiere opciones inteligentes.
+    if (guardado === "smart-suggestions" || esNombreSmartSuggestions(name)) return "smart-suggestions";
     // Archivo: huella de tipo de contenido, texto de nota o miniatura.
     if (guardado === "file" || fileKind || tieneTexto || tieneMiniatura) return "file";
     // Enlace: una URL suelta, sin `refId` de app (si tiene app, manda la app).
@@ -268,7 +291,7 @@ export function tipoRealDeIcono(raw: {
 }
 
 /** Qué componente del escritorio pinta este elemento (contrato de forma). */
-export type ComponenteElemento = "app" | "widget" | "archivo" | "navegador" | "carpeta";
+export type ComponenteElemento = "app" | "widget" | "archivo" | "navegador" | "carpeta" | "ventana" | "panel";
 
 export const COMPONENTE_POR_KIND: Record<DesktopIconKind, ComponenteElemento> = {
     app: "app",
@@ -276,6 +299,9 @@ export const COMPONENTE_POR_KIND: Record<DesktopIconKind, ComponenteElemento> = 
     file: "archivo",
     link: "navegador",
     folder: "carpeta",
+    remote: "ventana",
+    "quick-settings": "panel",
+    "smart-suggestions": "panel",
 };
 
 /** Componente real de un elemento según su tipo ya migrado. */

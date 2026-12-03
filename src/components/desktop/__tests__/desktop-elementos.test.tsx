@@ -1,13 +1,16 @@
-// ESC1130E — Cada elemento del escritorio conserva su tipo, su componente y su
+// ESC1130E/ESC1130F — Cada elemento del escritorio conserva su tipo, su componente y su
 // icono; todo lo agregado se puede editar; y los escritorios viejos que lo
 // guardaron todo como «app» se corrigen solos al cargar.
+// ESC1130F añade: remote (ventana control remoto/app dinámica), quick-settings (ajustes rápidos),
+// smart-suggestions (opciones inteligentes Astraura).
 
 import { beforeEach, describe, expect, it } from "vitest";
-import { FileText, Folder, Globe, LayoutGrid } from "lucide-react";
+import { FileText, Folder, Globe, LayoutGrid, Monitor, SlidersHorizontal, Sparkles } from "lucide-react";
 import {
     addIcon, componenteDeIcono, createDesktop, findIconInTree,
     readDesktopsSnapshot, setDesktopIconSize, updateIcon,
-    type DesktopIcon, type NewIconInput,
+    tipoRealDeIcono,
+    type DesktopIcon, type NewIconInput, type DesktopIconKind,
 } from "../desktop-store";
 import { resolveIconVisual } from "../desktop-icon";
 import { APP_CATALOG, getApp } from "@/components/dashboard/apps/app-catalog";
@@ -59,6 +62,28 @@ describe("agregar por tipo", () => {
         expect(resolveIconVisual(guardados[2]).Lucide).toBe(FileText);
         expect(resolveIconVisual(guardados[3]).Lucide).toBe(Globe);
         expect(resolveIconVisual(guardados[4]).Lucide).toBe(Folder);
+    });
+
+    it("guarda los nuevos tipos ESC1130F con su componente e icono", () => {
+        const desktopId = nuevoEscritorio();
+
+        const nuevosCasos: Array<{ input: NewIconInput; componente: string; lucide: any }> = [
+            { input: { kind: "remote", name: "Control remoto", refId: "neurona-123" }, componente: "ventana", lucide: Monitor },
+            { input: { kind: "quick-settings", name: "Ajustes rápidos" }, componente: "panel", lucide: SlidersHorizontal },
+            { input: { kind: "smart-suggestions", name: "Opciones inteligentes" }, componente: "panel", lucide: Sparkles },
+        ];
+
+        const ids = nuevosCasos.map(({ input }) => addIcon(desktopId, input));
+        const guardados = ids.map((id) => iconoGuardado(desktopId, id));
+
+        guardados.forEach((icon, i) => {
+            expect(icon.kind).toBe(nuevosCasos[i].input.kind);
+            expect(componenteDeIcono(icon)).toBe(nuevosCasos[i].componente);
+        });
+
+        expect(resolveIconVisual(guardados[0]).Lucide).toBe(Monitor);
+        expect(resolveIconVisual(guardados[1]).Lucide).toBe(SlidersHorizontal);
+        expect(resolveIconVisual(guardados[2]).Lucide).toBe(Sparkles);
     });
 });
 
@@ -114,5 +139,27 @@ describe("migración de lo ya guardado", () => {
         const state = readDesktopsSnapshot();
         const tipos = state.desktops[0].icons.map((i) => i.kind);
         expect(tipos).toEqual(["app", "widget", "file", "link", "folder"]);
+    });
+
+    it("migra los nuevos tipos ESC1130F guardados erróneamente como app", () => {
+        const legacy = {
+            desktops: [{
+                id: "viejo", name: "Viejo", windows: [],
+                icons: [
+                    { id: "r", kind: "app", refId: "neurona-456", name: "Control remoto", x: 0.1, y: 0.1, size: "md", viewMode: "icon" },
+                    { id: "q", kind: "app", name: "Ajustes rápidos", x: 0.2, y: 0.1, size: "md", viewMode: "icon" },
+                    { id: "s", kind: "app", name: "Opciones inteligentes", x: 0.3, y: 0.1, size: "md", viewMode: "icon" },
+                ],
+            }],
+            activeId: "viejo",
+            snap: true,
+            savedAt: 1,
+        };
+        localStorage.setItem(LS_KEY, JSON.stringify(legacy));
+
+        const state = readDesktopsSnapshot();
+        const tipos = state.desktops[0].icons.map((i) => i.kind);
+        // remote se detecta por refId que parece neurona, quick-settings y smart-suggestions por nombre
+        expect(tipos).toEqual(["remote", "quick-settings", "smart-suggestions"]);
     });
 });
