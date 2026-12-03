@@ -317,6 +317,44 @@ describe('crearSalas', () => {
     });
   });
 
+  // Rescatado de la rama nube (RTS1010-EV-ORACLE-1a): casos que cubren comportamiento
+  // no ejercitado con estos nombres en main, adaptados a la API actual.
+  describe('rescate RTS1010-EV-ORACLE-1a', () => {
+    it('rechaza tema con carácter no permitido y tema sin tipo vivo/p', () => {
+      const salas = crearSalas();
+      const conArroba = salas.entrar('estacion-vivo:ABC@DEF12345678', {});
+      expect(conArroba.ok).toBe(false);
+      expect(conArroba.motivo).toBe('Tema inválido');
+      const sinTipo = salas.entrar('estacion:ABCDEF1234567890', {});
+      expect(sinTipo.ok).toBe(false);
+      expect(sinTipo.motivo).toBe('Tema inválido');
+    });
+
+    it('al rechazar por límite de salas, la conexión no queda en ninguna sala', () => {
+      const salas = crearSalas({ maxSalas: 2, maxPorSala: 2, maxBytes: 100 });
+      salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', {});
+      salas.entrar('estacion-p:BBBBBBBBBBBBBBBB', {});
+      const conexion3 = {};
+      const result = salas.entrar('estacion-vivo:CCCCCCCCCCCCCCCC', conexion3);
+      expect(result.ok).toBe(false);
+      expect(result.motivo).toBe('Límite de salas alcanzado');
+      expect(salas.temaDe(conexion3)).toBeUndefined();
+    });
+
+    it('al rechazar por límite por sala, la conexión no queda asignada ni cambia la presencia', () => {
+      const salas = crearSalas({ maxSalas: 2, maxPorSala: 2, maxBytes: 100 });
+      const tema = 'estacion-vivo:AAAAAAAAAAAAAAAA';
+      salas.entrar(tema, {});
+      salas.entrar(tema, {});
+      const conexion3 = {};
+      const result = salas.entrar(tema, conexion3);
+      expect(result.ok).toBe(false);
+      expect(result.motivo).toBe('Límite de conexiones por sala alcanzado');
+      expect(salas.presencia(tema)).toBe(2);
+      expect(salas.temaDe(conexion3)).toBeUndefined();
+    });
+  });
+
   // S1010-EV-ORACLE-1b: el servidor avisa de la presencia a TODA la sala con `miembros`.
   describe('miembros (aviso de presencia del servidor)', () => {
     const t1 = 'estacion-vivo:SalaUno12345';
