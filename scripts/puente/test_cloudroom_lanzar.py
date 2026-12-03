@@ -722,3 +722,127 @@ class RazonamientoPi(unittest.TestCase):
             self.assertNotIn("--reasoning-level", C.orden_spawn("r", {"id": "X"}, "b", "codex", "gpt-6-luna", "p"))
         finally:
             CM.pi_declarados = original
+
+
+class ReutilizarHilos(unittest.TestCase):
+    """CLR1201Q: reutilizar hilos de nube existentes cuando el cupo está agotado."""
+
+    def test_hilos_reutilizables_idle_o_error(self):
+        import cloudroom_lanzar as C
+        hilos_nube = {
+            "h1": {"id": "h1", "status": "idle", "executionTarget": "cloud"},
+            "h2": {"id": "h2", "status": "error", "executionTarget": "cloud"},
+            "h3": {"id": "h3", "status": "completed", "executionTarget": "cloud"},
+            "h4": {"id": "h4", "status": "running", "executionTarget": "cloud"},
+            "h5": {"id": "h5", "status": "idle", "executionTarget": "local"},
+        }
+        reutilizables = C.hilos_reutilizables(hilos_nube)
+        self.assertEqual(set(reutilizables), {"h1", "h2", "h3"})
+        self.assertNotIn("h4", reutilizables)
+        self.assertNotIn("h5", reutilizables)
+
+    def test_orden_update_tell_para_reutilizar(self):
+        import cloudroom_lanzar as C
+        orden = C.orden_update_tell("room-cli", "h1", "pi", "nvidia/z-ai/glm-5.3", "tarea de prueba")
+        self.assertEqual(orden[:4], ["room-cli", "thread", "update", "h1"])
+        self.assertIn("--provider", orden)
+        self.assertIn("pi", orden)
+        self.assertIn("--model", orden)
+        self.assertIn("nvidia/z-ai/glm-5.3", orden)
+        tell_idx = orden.index("tell")
+        self.assertEqual(orden[tell_idx:tell_idx+3], ["tell", "h1", "tarea de prueba"])
+
+    def test_lanzar_con_reutilizacion_cuando_cupo_agotado(self):
+        import json, tempfile, os
+        from unittest import mock
+        from contextlib import nullcontext
+        import cloudroom_lanzar as C
+        import cloudroom_modelos as CM
+
+        class Hecho:
+            def __init__(self, rc=0, out="", err=""):
+                self.returncode, self.stdout, self.stderr = rc, out, err
+
+        def fila(tarea, t, hilo=None, **extra):
+            return dict({"tarea": tarea, "hilo": hilo or "h-" + tarea, "t": t}, **extra)
+
+        dir = tempfile.mkdtemp()
+        progreso = os.path.join(dir, "progreso.json")
+        hilos_reg = os.path.join(dir, "hilos.json")
+
+        with mock.patch.object(C, "REGISTRO", hilos_reg), \
+             mock.patch.object(C.traer_nube, "PROGRESO", progreso), \
+             mock.patch.object(C.traer_nube, "CERROJOS", dir), \
+             mock.patch.object(C.RN, "CerrojoReparto", lambda *a, **k: nullcontext()), \
+             mock.patch.object(C.CM, "MEDIDORES", os.path.join(dir, "medidores.json")), \
+             mock.patch.object(C.CM, "LIMITES", os.path.join(dir, "limites.json")), \
+             mock.patch.object(C.CM, "SALUD", os.path.join(dir, "salud.json")), \
+             mock.patch.dict(os.environ, {"STARSEED_CLOUDROOM_MODELO": "", "STARSEED_CLOUDROOM_PROYECTO": "proj"}), \
+             mock.patch.object(C.traer_nube, "_colas_por_id", lambda: {
+                 "A": ("cola-x.json", {"id": "A", "titulo": "uno", "ola": "1024C", "prompt": "haz A"}),
+                 "B": ("cola-x.json", {"id": "B", "titulo": "dos", "prompt": "haz B"}),
+             }):
+
+            json.dump({"medidores": {"codex": {"ventanas": [{"usado_pct": 32}]}}}, open(C.CM.MEDIDORES, "w"))
+            json.dump({}, open(C.CM.LIMITES, "w"))
+            json.dump({}, open(C.CM.SALUD, "w"))
+
+            ahora = 1_800_000_000.0
+            reg = [fila("V%d" % i, ahora - 2 * 86400, final="traida") for i in range(100)]
+            json.dump(reg, open(hilos_reg, "w"))
+            json.dump({}, open(progreso, "w"))
+
+            hilos_nube = {
+                "h1": {"id": "h1", "status": "idle", "executionTarget": "cloud"},
+                "h2": {"id": "h2", "status": "error", "executionTarget": "cloud"},
+                "h3": {"id": "h3", "status": "completed", "executionTarget": "cloud"},
+            }
+
+            ordenes = []
+            def falso(orden, **kw):
+                print("CMD:", orden)
+                ordenes.append((orden, kw.get("input")))
+                if orden[1:3] == ["cloud", "status"]:
+                    return Hecho(out=json.dumps({"authenticated": True, "harnesses": [
+                        {"id": "pi", "models": [{"model": "nvidia/z-ai/glm-5.3"}]},
+                        {"id": "codex", "models": [{"model": "gpt-6-luna"}]}
+                    ]}))
+                if len(orden) >= 4 and orden[1:4] == ["cloud", "env", "list"]:
+                    return Hecho(out=json.dumps({"variables": [{"name": "NVIDIA_API_KEY"}]}))
+                if orden[1:4] == ["thread", "list", "--json"]:
+                    print("  -> returning thread list")
+                    return Hecho(out=json.dumps({"threads": list(hilos_nube.values())}))
+                if orden[:3] == ["thread", "update", "h1"]:
+                    print("  -> returning update ok for h1")
+                    return Hecho(out=json.dumps({"ok": True}))
+                if orden[:3] == ["thread", "tell", "h1"]:
+                    print("  -> returning tell ok for h1")
+                    return Hecho(out=json.dumps({"ok": True, "delivery": "sent"}))
+                if orden[:3] == ["thread", "update", "h2"]:
+                    print("  -> returning update ok for h2")
+                    return Hecho(out=json.dumps({"ok": True}))
+                if orden[:3] == ["thread", "tell", "h2"]:
+                    print("  -> returning tell ok for h2")
+                    return Hecho(out=json.dumps({"ok": True, "delivery": "sent"}))
+                if orden[:2] == ["git", "rev-parse"]:
+                    return Hecho(out="base123\n")
+                print("  -> returning empty Hecho")
+                return Hecho()
+
+            r = C.lanzar(["A", "B"], medio={"estado": "usable"}, ahora=ahora, run=falso, cli="room-cli")
+            self.assertEqual(r["lanzadas"], ["A", "B"])
+            updates = [o for o, _ in ordenes if o[:3] == ["thread", "update"]]
+            tells = [o for o, _ in ordenes if o[:3] == ["thread", "tell"]]
+            spawns = [o for o, _ in ordenes if o[:3] == ["thread", "spawn"]]
+            self.assertEqual(len(updates), 2)
+            self.assertEqual(len(tells), 2)
+            self.assertEqual(len(spawns), 0)
+            reg_final = C.leer_registro()
+            self.assertEqual(len(reg_final), 2)
+            for f in reg_final:
+                self.assertIn(f["hilo"], ["h1", "h2", "h3"])
+                self.assertEqual(f.get("reutilizado"), True)
+
+
+if __name__ == "__main__":
+    unittest.main()

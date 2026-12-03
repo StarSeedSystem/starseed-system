@@ -182,48 +182,115 @@ JSON
 mkdir -p "$HOME/.pi/agent"
 cat > "$HOME/.pi/agent/models.json" <<'JSON'
 {
- "$schema": "https://pi.dev/schemas/models.schema.json",
- "providers": {
-  "nvidia": {
-   "baseUrl": "https://integrate.api.nvidia.com/v1",
-   "api": "openai-completions",
-   "apiKey": "$NVIDIA_API_KEY",
-   "models": [
-    {
-     "id": "z-ai/glm-5.3"
-    }
-   ]
-  },
-  "xkiro": {
-   "baseUrl": "https://api.xkiro.com/v1",
-   "api": "openai-completions",
-   "apiKey": "$XKIRO_API_KEY",
-   "headers": {
-    "User-Agent": "StarSeed-MetaGenesis/1.0"
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+   "nvidia": {
+    "baseUrl": "https://integrate.api.nvidia.com/v1",
+    "api": "openai-completions",
+    "apiKey": "$NVIDIA_API_KEY",
+    "models": [
+     {
+      "id": "z-ai/glm-5.3"
+     },
+     {
+      "id": "minimaxai/minimax-m3.1-flash"
+     },
+     {
+      "id": "moonshotai/kimi-k3.1-pro"
+     }
+    ]
    },
-   "models": [
-    {
-     "id": "qwen/qwen3-coder-plus:free"
+   "xkiro": {
+    "baseUrl": "https://api.xkiro.com/v1",
+    "api": "openai-completions",
+    "apiKey": "$XKIRO_API_KEY",
+    "headers": {
+     "User-Agent": "StarSeed-MetaGenesis/1.0"
     },
-    {
-     "id": "minimax/minimax-m3:free"
-    },
-    {
-     "id": "qwen/qwen3.8-max:free"
-    }
-   ]
-  },
-  "gemini": {
-   "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
-   "api": "openai-completions",
-   "apiKey": "$GEMINI_API_KEY",
-   "models": [
-    {
-     "id": "gemini-3.6-flash"
-    }
-   ]
+    "models": [
+     {
+      "id": "qwen/qwen3-coder-plus:free"
+     },
+     {
+      "id": "qwen/qwen3.8-max:free"
+     }
+    ]
+   },
+   "gemini": {
+    "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "api": "openai-completions",
+    "apiKey": "$GEMINI_API_KEY",
+    "models": [
+     {
+      "id": "gemini-3.6-flash"
+     }
+    ]
+   },
+   "groq": {
+    "baseUrl": "https://api.groq.com/openai/v1",
+    "api": "openai-completions",
+    "apiKey": "$GROQ_API_KEY",
+    "models": [
+     {
+      "id": "openai/gpt-oss-120b"
+     },
+     {
+      "id": "qwen/qwen3.8-27b"
+     },
+     {
+      "id": "openai/gpt-oss-20b"
+     },
+     {
+      "id": "qwen/qwen3.6-27b"
+     }
+    ]
+   },
+   "aihubmix": {
+    "baseUrl": "https://aihubmix.com/v1",
+    "api": "openai-completions",
+    "apiKey": "$AIHUBMIX_API_KEY",
+    "models": [
+     {
+      "id": "gemini-3.7-flash-free"
+     },
+     {
+      "id": "coding-glm-5.3-free"
+     },
+     {
+      "id": "coding-minimax-m3-free"
+     },
+     {
+      "id": "coding-kimi-k3-free"
+     }
+    ]
+   },
+   "tokenrouter": {
+    "baseUrl": "https://api.tokenrouter.io/v1",
+    "api": "openai-completions",
+    "apiKey": "$TOKENROUTER_API_KEY",
+    "models": [
+     {
+      "id": "z-ai/glm-5.3-free"
+     },
+     {
+      "id": "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free"
+     }
+    ]
+   },
+   "deepapi": {
+    "baseUrl": "https://api.deepapi.com/v1",
+    "api": "openai-completions",
+    "apiKey": "$DEEPAPI_API_KEY",
+    "models": [
+     {
+      "id": "deepseek-v4-flash"
+     },
+     {
+      "id": "deepseek-v4-pro"
+     }
+    ]
+   }
   }
- }
 }
 JSON
 exit 0

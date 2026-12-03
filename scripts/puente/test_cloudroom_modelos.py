@@ -220,3 +220,69 @@ def test_gemini_de_pi_mira_la_salud_de_google():
     salud = {"google": {"estado": "vivo", "sin_cupo_hasta": "2099-01-01 00:00:00"}}
     assert "gemini sin cupo" in CM.estado_proveedor(salud, "gemini", "2026-10-24 12:00:00")
     assert CM.estado_proveedor({}, "gemini", "2026-10-24 12:00:00") == ""
+
+
+def test_clasificar_error_404_model_retired_mueve_a_retirados():
+    import cloudroom_modelos as CM
+    import json, tempfile
+    with tempfile.TemporaryDirectory() as d:
+        ruta = os.path.join(d, "pi.json")
+        with open(ruta, "w") as f:
+            json.dump({"modelos": ["nvidia/z-ai/glm-5.3"], "claves": {"nvidia": "NVIDIA_API_KEY"}}, f)
+        # 404 model_retired
+        err = "HTTP 404: {\"status\":404,\"title\":\"Not Found\",\"detail\":\"model_retired: nvidia/z-ai/glm-5.3\"}"
+        prov, modelo = CM.clasificar_error_y_retirar(err, "nvidia/z-ai/glm-5.3", ruta)
+        assert prov == "nvidia" and modelo == "z-ai/glm-5.3"
+        with open(ruta) as f:
+            data = json.load(f)
+        assert "_retirados" in data
+        assert "nvidia/z-ai/glm-5.3" in data["_retirados"]
+        assert "model_retired" in data["_retirados"]["nvidia/z-ai/glm-5.3"]
+
+
+def test_clasificar_error_410_end_of_life_mueve_a_retirados():
+    import cloudroom_modelos as CM
+    import json, tempfile
+    with tempfile.TemporaryDirectory() as d:
+        ruta = os.path.join(d, "pi.json")
+        with open(ruta, "w") as f:
+            json.dump({"modelos": ["xkiro/minimax/minimax-m3:free"], "claves": {"xkiro": "XKIRO_API_KEY"}}, f)
+        err = "HTTP 410: end of life for xkiro/minimax/minimax-m3:free"
+        prov, modelo = CM.clasificar_error_y_retirar(err, "xkiro/minimax/minimax-m3:free", ruta)
+        assert prov == "xkiro" and modelo == "minimax/minimax-m3:free"
+        with open(ruta) as f:
+            data = json.load(f)
+        assert "xkiro/minimax/minimax-m3:free" in data["_retirados"]
+
+
+def test_clasificar_error_429_free_token_quota_aparta_proveedor():
+    import cloudroom_modelos as CM
+    import json, tempfile, time
+    with tempfile.TemporaryDirectory() as d:
+        ruta = os.path.join(d, "pi.json")
+        with open(ruta, "w") as f:
+            json.dump({"modelos": ["nvidia/z-ai/glm-5.3"], "claves": {"nvidia": "NVIDIA_API_KEY"}}, f)
+        err = "429 free_token_quota exceeded for nvidia"
+        prov, hasta = CM.clasificar_error_429(err, "nvidia/z-ai/glm-5.3", ruta)
+        assert prov == "nvidia"
+        with open(ruta) as f:
+            data = json.load(f)
+        assert "_sin_cupo_hasta" in data
+        assert data["_sin_cupo_hasta"]["nvidia"] > time.time() + 80000  # ~22h
+
+
+def test_clasificar_error_no_api_key_aparta_y_avisa():
+    import cloudroom_modelos as CM
+    import json, tempfile
+    with tempfile.TemporaryDirectory() as d:
+        ruta = os.path.join(d, "pi.json")
+        with open(ruta, "w") as f:
+            json.dump({"modelos": ["gemini/gemini-3.6-flash"], "claves": {"gemini": "GEMINI_API_KEY"}}, f)
+        err = "No API key found for gemini"
+        prov, aviso = CM.clasificar_error_sin_clave(err, "gemini/gemini-3.6-flash", ruta)
+        assert prov == "gemini"
+        assert "canal principal" in aviso.lower()
+        with open(ruta) as f:
+            data = json.load(f)
+        assert "_sin_clave" in data
+        assert data["_sin_clave"]["gemini"] is True

@@ -372,6 +372,32 @@ def hilos_por_id(datos):
     return {id_hilo(h): h for h in datos if isinstance(h, dict) and id_hilo(h)} if isinstance(datos, list) else {}
 
 
+def hilos_reutilizables(hilos):
+    """PURA: ids de hilos de la nube (executionTarget=cloud) en estado idle/error/completed
+    que se pueden reutilizar con `thread update` + `thread tell`. No incluye running/working."""
+    if not isinstance(hilos, dict):
+        return []
+    reutilizables = []
+    for hid, hilo in hilos.items():
+        if not isinstance(hilo, dict):
+            continue
+        if hilo.get("executionTarget") != "cloud":
+            continue
+        s = str(hilo.get("status") or hilo.get("state") or "").strip().lower().replace("-", "_").replace(" ", "_")
+        if s in {"idle", "error", "completed", "complete", "done", "finished", "stopped", "succeeded", "success", "failed", "errored", "cancelled", "canceled", "archived", "exited"}:
+            reutilizables.append(hid)
+    return reutilizables
+
+
+def orden_update_tell(cli, hilo, harness, modelo, mensaje):
+    """PURA: `room-cli thread update` + `thread tell` para reutilizar un hilo existente."""
+    if not harness or not modelo:
+        raise ValueError("sin modelo para reutilizar")
+    orden_update = [cli, "thread", "update", str(hilo), "--provider", harness, "--model", modelo, "--json"]
+    orden_tell = [cli, "thread", "tell", str(hilo), mensaje, "--json"]
+    return orden_update + ["&&"] + orden_tell
+
+
 def estado_hilo(hilo):
     """PURA: «trabajando» | «terminado» | «desconocido» (lo desconocido se trata como trabajando)."""
     if not isinstance(hilo, dict):
@@ -744,7 +770,71 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     if frena_el_ritmo(len(ids or ()), r):
         _preguntar(r)
     if r["hoy"] <= 0:
+        # CLR1201Q: cupo agotado → intentar reutilizar hilos de nube existentes (idle/error/completed)
         res["motivo"] = r["motivo"]
+        hilos_nube_datos, _ = _json_cli(run, [cli, "thread", "list", "--json", "--include-archived", "--include-hidden"])
+        hilos_nube = hilos_por_id(hilos_nube_datos) if hilos_nube_datos is not None else {}
+        reutilizables = hilos_reutilizables(hilos_nube)
+        if not reutilizables:
+            return res
+        tareas = {tid: t for tid, (_n, t) in traer_nube._colas_por_id().items()}
+        with RN.CerrojoReparto():
+            progreso = traer_nube._progreso()
+            orden = por_prioridad(ids, tareas, progreso, ahora) if priorizar else ids
+            elegidas = seleccionar(orden, tareas, progreso, registro, ahora, len(reutilizables))
+            if not elegidas:
+                res["motivo"] = "0 lanzadas: ninguna tarea cedible para reutilizar hilos"
+                return res
+            # Obtener candidatos para asignar modelos a los hilos reutilizados
+            evaluado = CM.evaluar_modelos(estado, *leer_fuentes(), ahora, declarados=declarados, nombres=nombres)
+            candidatos = evaluado["candidatos"]
+            if not candidatos:
+                res["motivo"] = "sin modelos disponibles para reutilizar hilos"
+                return res
+            ordenes = CM.orden_por_tarea(len(elegidas), candidatos, CM.inicio_rueda(candidatos, registro), fijo)
+            ordenes = CM.repartir_por_tope(ordenes, CM.vivos_por_proveedor(abiertos(registro)), CM.simultaneos_declarados())
+            pares = [(t, o) for t, o in zip(elegidas, ordenes) if o]
+            if not pares:
+                res["motivo"] = "no hay modelos con hueco para reutilizar hilos"
+                return res
+            elegidas, ordenes = [t for t, _ in pares], [o for _, o in pares]
+            plan = {str(t["id"]): o[0] for t, o in zip(elegidas, ordenes)}
+            res["modelos"] = {tid: "%s/%s" % (c[0], c[1]) for tid, c in plan.items()}
+            if seco:
+                res.update(lanzadas=list(plan), motivo="en seco (reutilizar) · %s" % ", ".join("%s→%s" % x for x in res["modelos"].items()))
+                return res
+            traer_nube._actualizar_progreso({tid: marca(c[1], ahora, c[0]) for tid, c in plan.items()})
+        try:
+            base = _git(run, ["rev-parse", "--verify", "-q", "origin/main^{commit}"])
+        except (OSError, subprocess.SubprocessError, RuntimeError):
+            base = ""
+        fecha = time.strftime("%Y%m%d", time.localtime(ahora))
+        for t, (hilo_reutil, intentos) in zip(elegidas, zip(reutilizables, ordenes)):
+            tid = str(t["id"])
+            harness, modelo = plan[tid][:2]
+            texto = brief(t, fecha)
+            # thread update + tell
+            update_tell = orden_update_tell(cli, hilo_reutil, harness, modelo, texto)
+            # Ejecutar update y tell por separado (room-cli no soporta && en una sola llamada)
+            datos_up, err_up = _json_cli(run, [cli, "thread", "update", str(hilo_reutil), "--provider", harness, "--model", modelo, "--json"], timeout=60)
+            if datos_up is None:
+                _devolver({tid: {"estado": "pendiente", "medio": "", "nota": "Update falló: %s" % err_up}})
+                res["errores"].append("%s: update %s" % (tid, err_up))
+                res["modelos"].pop(tid, None)
+                continue
+            datos_tell, err_tell = _json_cli(run, [cli, "thread", "tell", str(hilo_reutil), texto, "--json"], timeout=180)
+            if datos_tell is None:
+                _devolver({tid: {"estado": "pendiente", "medio": "", "nota": "Tell falló: %s" % err_tell}})
+                res["errores"].append("%s: tell %s" % (tid, err_tell))
+                res["modelos"].pop(tid, None)
+                continue
+            res["modelos"][tid] = "%s/%s" % (harness, modelo)
+            fila = {"tarea": tid, "hilo": hilo_reutil, "entorno": "", "t": ahora, "rama_pedida": rama_pedida(tid, fecha),
+                    "base": base, "harness": harness, "modelo": modelo, "titulo": t.get("titulo") or "", "ola": t.get("ola") or fecha,
+                    "reutilizado": True}
+            _registrar(lambda reg, fila=fila: reg.append(fila))
+            res["lanzadas"].append(tid)
+        res["quedan"] = max(0, r["quedan"] - len(res["lanzadas"]))
         return res
     tareas = {tid: t for tid, (_n, t) in traer_nube._colas_por_id().items()}
     with RN.CerrojoReparto():

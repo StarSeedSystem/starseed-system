@@ -447,3 +447,86 @@ def fallo_de_modelo(error):
     """PURA: el `thread spawn` falló por el modelo o el harness (HTTP 400, «Select a model…»): el
     hilo no se abrió y se puede probar el siguiente candidato sin gastar la tarea."""
     return bool(error) and bool(FALLO_DE_MODELO.search(str(error)))
+
+
+# ── CLR1201Q: clasificación de errores y retiro automático ─────────────────────────────────────────
+_RETIRED_404 = re.compile(r"\b404\b[^\n]{0,200}\bmodel[_\s]?retired\b", re.I)
+_RETIRED_410 = re.compile(r"\b410\b|end of life", re.I)
+_CUPO_429 = re.compile(r"\b429\b[^\n]{0,200}\bfree[_\s]?token[_\s]?quota\b", re.I)
+_SIN_CLAVE = re.compile(r"no api key found for\s+(\w+)", re.I)
+
+
+def _cargar_config(ruta):
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def _guardar_config(ruta, data):
+    try:
+        os.makedirs(os.path.dirname(ruta), exist_ok=True)
+        tmp = "%s.%d.tmp" % (ruta, os.getpid())
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, ruta)
+        return True
+    except OSError:
+        return False
+
+
+def clasificar_error_y_retirar(error, modelo, ruta_config):
+    """PURA (con disco): si el error es 404 model_retired o 410 end of life, mueve el modelo a
+    _retirados en la config y devuelve (proveedor, modelo_sin_proveedor). Si no coincide, devuelve ("", "")."""
+    err = str(error or "")
+    prov = ""
+    mod_sin = modelo
+    if "/" in modelo:
+        prov, mod_sin = modelo.split("/", 1)
+    if _RETIRED_404.search(err) or _RETIRED_410.search(err):
+        data = _cargar_config(ruta_config)
+        retirados = data.get("_retirados", {})
+        clave = "%s/%s" % (prov, mod_sin) if prov else modelo
+        retirados[clave] = "auto: %s" % (err[:120] if err else "modelo retirado")
+        data["_retirados"] = retirados
+        _guardar_config(ruta_config, data)
+        return prov, mod_sin
+    return "", ""
+
+
+def clasificar_error_429(error, modelo, ruta_config):
+    """PURA (con disco): si el error es 429 free_token_quota, anota el proveedor en _sin_cupo_hasta
+    hasta mañana y devuelve (proveedor, timestamp_hasta). Si no coincide, devuelve ("", 0)."""
+    err = str(error or "")
+    prov = ""
+    if "/" in modelo:
+        prov = modelo.split("/", 1)[0]
+    if _CUPO_429.search(err) and prov:
+        import time
+        ahora = time.time()
+        manana = ahora + 24 * 3600
+        data = _cargar_config(ruta_config)
+        sin_cupo = data.get("_sin_cupo_hasta", {})
+        sin_cupo[prov] = manana
+        data["_sin_cupo_hasta"] = sin_cupo
+        _guardar_config(ruta_config, data)
+        return prov, manana
+    return "", 0
+
+
+def clasificar_error_sin_clave(error, modelo, ruta_config):
+    """PURA (con disco): si el error dice 'No API key found for X', anota el proveedor en _sin_clave
+    y devuelve (proveedor, mensaje_aviso). Si no coincide, devuelve ("", "")."""
+    err = str(error or "")
+    m = _SIN_CLAVE.search(err)
+    if m:
+        prov = m.group(1).lower()
+        data = _cargar_config(ruta_config)
+        sin_clave = data.get("_sin_clave", {})
+        sin_clave[prov] = True
+        data["_sin_clave"] = sin_clave
+        _guardar_config(ruta_config, data)
+        aviso = "Proveedor %s sin clave en la nube: avisar en el canal principal" % prov
+        return prov, aviso
+    return "", ""
