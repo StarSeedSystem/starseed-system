@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   EVENTO_ABRIR_GUIA,
+  EVENTO_ACCION_GUIA,
   ETIQUETA_SOLO_CUENTA,
   ORIGENES_GUIA,
   VENTANAS_ACCESO,
@@ -19,6 +20,7 @@ import {
   abrirGuia,
   accionesDelPaso,
   modoGuia,
+  pedirAccesoDesdeGuia,
   unirVistas,
   zGuia,
 } from "../guia-acceso";
@@ -93,6 +95,41 @@ describe("abrirGuia", () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+});
+
+describe("pedirAccesoDesdeGuia", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("sin window (SSR, Node) no lanza y no despacha nada", () => {
+    expect(typeof window).toBe("undefined");
+    expect(() => pedirAccesoDesdeGuia("entrar")).not.toThrow();
+    expect(pedirAccesoDesdeGuia("entrar")).toBe(false);
+  });
+
+  it("avisa a la página de acceso con la acción pedida (crear-cuenta o entrar)", () => {
+    const acciones: string[] = [];
+    const ventana = new EventTarget();
+    ventana.addEventListener(EVENTO_ACCION_GUIA, (e) => {
+      acciones.push((e as CustomEvent<{ accion: string }>).detail.accion);
+    });
+    vi.stubGlobal("window", ventana);
+    expect(pedirAccesoDesdeGuia("crear-cuenta")).toBe(true);
+    expect(pedirAccesoDesdeGuia("entrar")).toBe(true);
+    expect(acciones).toEqual(["crear-cuenta", "entrar"]);
+  });
+
+  it("si el navegador impide el despacho, devuelve false y no lanza", () => {
+    const roto = {
+      dispatchEvent() {
+        throw new Error("sin permiso");
+      },
+    } as unknown as EventTarget;
+    expect(() => pedirAccesoDesdeGuia("entrar", roto)).not.toThrow();
+    expect(pedirAccesoDesdeGuia("entrar", roto)).toBe(false);
+    expect(pedirAccesoDesdeGuia("entrar", null)).toBe(false);
   });
 });
 
@@ -173,7 +210,7 @@ describe("unirVistas", () => {
 
   it("soporta listas vacías, huecos y espacios (idempotente)", () => {
     expect(unirVistas([], [])).toEqual([]);
-    expect(unirVistas([" genesis "], [null as unknown as string, "genesis"])).toEqual(["genesis"]);
+    expect(unirVistas([" genesis "], [null, undefined, "genesis"])).toEqual(["genesis"]);
     const contado = unirVistas([Z_GUIA_HOY, Z_GUIA_SOBRE_ACCESO].map(String), []);
     const otraVez = unirVistas(contado, contado);
     expect(otraVez).toEqual(contado);

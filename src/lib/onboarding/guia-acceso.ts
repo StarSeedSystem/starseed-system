@@ -132,12 +132,13 @@ export function zGuia(desde: OrigenGuia, haySesion: boolean | null | undefined):
 /**
  * Une lo visto como invitado (lo recorrido en el aparato) a la marca de la cuenta, sin perder nada
  * y sin repetir (§5): primero lo que la cuenta ya sabía (sincronizado entre medios) y detrás, nuevo,
- * lo local que no estuviera. Una vista vacía o con espacios se descarta, no rompe. Idempotente:
- * unir dos veces lo mismo no repite claves ni reordena lo que ya estaba.
+ * lo local que no estuviera. Una vista vacía, con espacios o ausente se descarta, no rompe (por eso
+ * el tipo admite huecos: una marca guardada puede volver `null`/`undefined`). Idempotente: unir dos
+ * veces lo mismo no repite claves ni reordena lo que ya estaba.
  */
 export function unirVistas(
-  local: readonly string[] | null | undefined,
-  cuenta: readonly string[] | null | undefined,
+  local: readonly (string | null | undefined)[] | null | undefined,
+  cuenta: readonly (string | null | undefined)[] | null | undefined,
 ): string[] {
   const unidas: string[] = [];
   for (const vista of [...(cuenta ?? []), ...(local ?? [])]) {
