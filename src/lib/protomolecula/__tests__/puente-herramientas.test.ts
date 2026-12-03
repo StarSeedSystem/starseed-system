@@ -111,6 +111,73 @@ describe("procesarMensaje · identidad", () => {
     expect(r.entrada).toBeNull();
     expect(r.motivo).toContain("ignorado");
   });
+  it("rechaza ventana ajena (source no coincide con ventana del marco)", () => {
+    const m: Marco = { ...marcoDe(), ventana: { soyLaVentana: true }, token: TOKEN, origenEsperado: null };
+    const ev = { origin: "https://herramienta.example.com", source: {}, data: { ...hola, canal: TOKEN } };
+    const r = procesarMensaje(ev, m, Date.now(), limite());
+    expect(r.entrada).toBeNull();
+    expect(r.motivo).toContain("La ventana que habla no es la del marco");
+  });
+  it("rechaza token malo", () => {
+    const m = marcoDe();
+    const r = procesarMensaje(ev(m, { ...hola, canal: "token-equivocado" }), m, 0, limite());
+    expect(r.entrada).toBeNull();
+    expect(r.motivo).toContain("El canal no coincide con el token del marco");
+  });
+  it("rechaza origen malo en marco propio con sandbox sin allow-same-origin", () => {
+    const m = marcoDe(null);
+    const r = procesarMensaje({ origin: "https://herramienta.example.com", source: m.ventana, data: { ...hola, canal: TOKEN } }, m, 0, limite());
+    expect(r.entrada).toBeNull();
+    expect(r.motivo).toContain("Origen del mensaje distinto del esperado");
+  });
+  it("acepta origen 'null' en marco propio con sandbox sin allow-same-origin", () => {
+    const m = marcoDe(null);
+    const r = procesarMensaje({ origin: "null", source: m.ventana, data: { ...hola, canal: TOKEN, nombre: "Herramienta de prueba" } }, m, 0, limite());
+    expect(r.entrada).not.toBeNull();
+    if (r.entrada) {
+      expect(r.entrada.tipo).toBe("hola");
+      expect(r.entrada.nombre).toBe("Herramienta de prueba");
+    }
+  });
+  it("rechaza origen malo en marco con origen esperado real", () => {
+    const m = marcoDe("https://herramienta-correcta.com");
+    const r = procesarMensaje({ origin: "https://herramienta-mala.com", source: m.ventana, data: { ...hola, canal: TOKEN } }, m, 0, limite());
+    expect(r.entrada).toBeNull();
+    expect(r.motivo).toContain("Origen del mensaje distinto del esperado");
+  });
+  it("acepta origen correcto en marco con origen esperado real", () => {
+    const m = marcoDe("https://herramienta.example.com");
+    const r = procesarMensaje({ origin: "https://herramienta.example.com", source: m.ventana, data: { ...hola, canal: TOKEN, nombre: "Herramienta de prueba" } }, m, 0, limite());
+    expect(r.entrada).not.toBeNull();
+    if (r.entrada) {
+      expect(r.entrada.tipo).toBe("hola");
+      expect(r.entrada.nombre).toBe("Herramienta de prueba");
+    }
+  });
+  it("valida correctamente el mensaje hola", () => {
+    const m = marcoDe();
+    const r = procesarMensaje({
+      origin: ORIGEN,
+      source: m.ventana,
+      data: {
+        protomolecula: 1,
+        tipo: "hola",
+        canal: TOKEN,
+        nombre: "Herramienta de prueba",
+        parametros: [
+          { id: "volumen", nombre: "Volumen", tipo: "numero" },
+          { id: "filtro", nombre: "Filtro", tipo: "opcion", opciones: ["a", "b"] },
+        ],
+      },
+    }, m, Date.now(), limite());
+    expect(r.entrada).not.toBeNull();
+    if (r.entrada && r.entrada.tipo === "hola") {
+      expect(r.entrada.nombre).toBe("Herramienta de prueba");
+      const entrada = r.entrada as { parametros?: Parametro[] };
+      expect(Array.isArray(entrada.parametros)).toBe(true);
+      expect(entrada.parametros?.length).toBe(2);
+    }
+  });
 });
 
 describe("procesarMensaje · mensajes", () => {
