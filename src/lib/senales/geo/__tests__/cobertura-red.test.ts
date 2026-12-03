@@ -68,7 +68,7 @@ describe("zonas de red: el mapa dibuja celdas, nunca puntos exactos", () => {
   });
 
   it("lo medido lleva borde continuo y hora; lo estimado, rayado y sin hora", () => {
-    const t = new Date(2026, 0, 1, 12, 30).getTime();
+    const t = Date.UTC(2026, 0, 1, 12, 30);
     const senales = [
       publicada({ id: "medida", origen: "medida", medidoEn: t }),
       publicada({ id: "estimada", origen: "estimada", medidoEn: null }),

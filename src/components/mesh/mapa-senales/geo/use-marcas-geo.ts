@@ -17,8 +17,7 @@ import { camposDeCapa, contarSenalesSinZona, type Campo } from "@/lib/senales/ge
 import {
   EVENTO_POSICION, fijarCompartirPosicion, guardarPosicionCruda, leerCompartirPosicion, leerPosicionCruda,
 } from "@/lib/senales/geo/almacen-posicion";
-import { coordenadasDeVista, type PosicionCruda } from "@/lib/senales/geo/modelo-geo";
-import { anotarMapa, lineasDeCambio, type FotoMapa } from "@/lib/senales/geo/registro-mapa";
+import type { PosicionCruda } from "@/lib/senales/geo/modelo-geo";
 import { ESTADO_INICIAL, type CanalPosicion, type EstadoCanalPosicion } from "@/lib/senales/geo/canal-posicion";
 import { observarPermisoUbicacion } from "@/lib/senales/geo/fuente-posicion";
 import { mismosEnlaces, type EnlaceMedido } from "@/lib/senales/geo/enlaces-medidos";
@@ -49,7 +48,7 @@ export interface MarcasGeo {
   /** (AUD1117) Lectura de las señales publicadas por toda la red (`useSenalesPublicadas`), que pintan
    * las capas `red-*`; con lectura fallida, su `estado` y `motivo` son lo que dice el panel. */
   publicadas: EstadoSenalesPublicadas;
-  /** (MRA10c) Campos de las capas `red-*`: solo zonas aproximadas publicadas, nunca un punto exacto;
+  /** (MRA10b) Campos de las capas `red-*`: solo zonas aproximadas publicadas, nunca un punto exacto;
    * `sinZona` cuenta aparte las señales que no se pueden dibujar. */
   camposRed: { campos: Record<string, Campo[]>; sinZona: Record<string, number> };
   /** (AUD1117F4) Señales medidas de ESTE medio, para publicarlas en el espectrómetro. */
@@ -204,7 +203,7 @@ export function useMarcasGeo(): MarcasGeo {
     });
   }, [filas, presencia.medios, deviceId, mia?.nombre, mia?.plataforma, senales, capas, cruda, ficha, ahora, canal, enlaces, publicadas.senales]);
 
-  // (MRA10c) A `camposDeCapa` solo le llega lo que necesita: las señales publicadas de cada capa `red-*`
+  // (MRA10b) A `camposDeCapa` solo le llega lo que necesita: las señales publicadas de cada capa `red-*`
   // (con su zona, nunca un punto) y las marcas para el resto de capas.
   const camposRed = useMemo(() => {
     const campos: Record<string, Campo[]> = {};
@@ -216,22 +215,6 @@ export function useMarcasGeo(): MarcasGeo {
     }
     return { campos, sinZona };
   }, [marcas, ahora, publicadas.senales]);
-
-  // (AUD1117) Una línea al registro de enlaces por cada CAMBIO de estado del mapa; nunca posición ni nombres.
-  const totalMarcas = marcas.length;
-  const colocadasMarcas = marcas.reduce((n, m) => (coordenadasDeVista(m.posicion) ? n + 1 : n), 0);
-  const fotoRegistro = useRef<FotoMapa | null>(null);
-  useEffect(() => {
-    const foto: FotoMapa = {
-      union: canal.union,
-      motivo: canal.motivo,
-      permiso,
-      total: totalMarcas,
-      colocadas: colocadasMarcas,
-    };
-    for (const linea of lineasDeCambio(fotoRegistro.current, foto)) anotarMapa(linea);
-    fotoRegistro.current = foto;
-  }, [canal.union, canal.motivo, permiso, totalMarcas, colocadasMarcas]);
 
   return {
     marcas, presenciaConectada: presencia.conectado, ahora, permiso, compartir,
