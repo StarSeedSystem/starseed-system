@@ -229,6 +229,98 @@ class AltaCapacidadCLI(unittest.TestCase):
         self.assertEqual(sorted(c["id"] for c in datos["candidatas"]), ["T1", "T3", "T5"])
         self.assertEqual(datos["elegidas"], ["T1", "T3"])
 
+    def test_json_con_cupo_lista_candidatas_y_elegidas(self):
+        # Rescate de la rama de la nube (RTVAR1021C): prueba la estructura completa del JSON
+        # con tareas en varios estados (en_curso, reasignada, por_traer, bloqueada, etc.)
+        tareas = [
+            {"id": "ALTA", "titulo": "Animación fina", "capacidad": "alta"},
+            {"id": "DEP", "titulo": "Con dependencia", "capacidad": "alta", "depende": ["X"]},
+            {"id": "BLOQ", "titulo": "Bloqueada revisor", "alta_capacidad": True},
+            {"id": "TRES", "titulo": "Tarea tres", "capacidad": "alta"},
+            {"id": "FALLO", "titulo": "Falló tests", "capacidad": "alta"},
+            {"id": "FACIL", "titulo": "Fácil", "capacidad": "normal"},
+            {"id": "HECHA", "titulo": "Ya hecha", "capacidad": "alta"},
+        ]
+        progreso = {
+            "ALTA": {"estado": "pendiente"},
+            "DEP": {"estado": "por_traer"},
+            "BLOQ": {"estado": "bloqueante", "alta_capacidad": True},
+            "TRES": {"estado": "pendiente"},
+            "FALLO": {"estado": "fallo_tests", "intentos_auto": 2},
+            "HECHA": {"estado": "commit"},
+        }
+        limites = _limites_frescos()
+        cola, archivo_progreso, archivo_limites = self._entorno(tareas, progreso, limites)
+        r = self._correr("--olas", os.path.dirname(cola), "--progreso", archivo_progreso,
+                         "--limites", archivo_limites, "--json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        d = json.loads(r.stdout)
+        self.assertTrue(d["cupo"]["ok"])
+        self.assertIn("semana", d["cupo"]["motivo"])
+        self.assertEqual([c["id"] for c in d["candidatas"]], ["ALTA", "DEP", "BLOQ", "TRES", "FALLO"])
+        self.assertEqual(d["elegidas"], ["ALTA", "TRES"])
+        alta = d["candidatas"][0]
+        self.assertEqual((alta["titulo"], alta["estado"], alta["intentos"]), ("Animación fina", "pendiente", 0))
+
+    def test_tarea_viva_en_otro_medio_no_es_candidata(self):
+        # Rescate de la rama de la nube (RTVAR1021C): `en_curso`, `reasignada` y `por_traer`
+        # son estados vivos (carril nube / cola viva): una tarea ya cogida por ahí no aparece
+        # como candidata de la dirección.
+        tareas = [
+            {"id": "ALTA", "titulo": "Animación fina", "capacidad": "alta"},
+            {"id": "TRES", "titulo": "Tarea tres", "capacidad": "alta"},
+            {"id": "FALLO", "titulo": "Falló tests", "capacidad": "alta"},
+            {"id": "FACIL", "titulo": "Fácil", "capacidad": "normal"},
+            {"id": "HECHA", "titulo": "Ya hecha", "capacidad": "alta"},
+            {"id": "DEP", "titulo": "Dependencia", "capacidad": "alta"},
+            {"id": "BLOQ", "titulo": "Bloqueada", "alta_capacidad": True},
+        ]
+        progreso = {
+            "ALTA": {"estado": "en_curso"},
+            "TRES": {"estado": "reasignada"},
+            "FALLO": {"estado": "sin_cambios", "intentos_auto": 2},
+            "FACIL": {"estado": "pendiente"},
+            "HECHA": {"estado": "commit"},
+            "DEP": {"estado": "por_traer"},
+            "BLOQ": {"estado": "bloqueante", "alta_capacidad": True},
+        }
+        limites = _limites_frescos()
+        cola, archivo_progreso, archivo_limites = self._entorno(tareas, progreso, limites)
+        r = self._correr("--olas", os.path.dirname(cola), "--progreso", archivo_progreso,
+                         "--limites", archivo_limites, "--json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        d = json.loads(r.stdout)
+        # Quedan BLOQ y FALLO; ni ALTA/TRES/DEP (vivas en otro medio), ni HECHA, ni FACIL.
+        self.assertEqual([c["id"] for c in d["candidatas"]], ["BLOQ", "FALLO"])
+        self.assertEqual(d["elegidas"], ["FALLO"])
+
+    def test_solo_lee_y_la_salida_humana_dice_el_cupo(self):
+        # Rescate de la rama de la nube (RTVAR1021C): el CLI solo lee, no escribe el progreso,
+        # y la salida humana incluye el cupo y la lista de candidatas/elegidas.
+        tareas = [
+            {"id": "ALTA", "titulo": "Animación fina", "capacidad": "alta"},
+            {"id": "TRES", "titulo": "Tarea tres", "capacidad": "alta"},
+            {"id": "FALLO", "titulo": "Falló tests", "capacidad": "alta"},
+        ]
+        progreso = {
+            "ALTA": {"estado": "pendiente"},
+            "TRES": {"estado": "pendiente"},
+            "FALLO": {"estado": "fallo_tests", "intentos_auto": 2},
+        }
+        limites = _limites_frescos()
+        cola, archivo_progreso, archivo_limites = self._entorno(tareas, progreso, limites)
+        with open(archivo_progreso, "rb") as f:
+            antes = f.read()
+        r = self._correr("--olas", os.path.dirname(cola), "--progreso", archivo_progreso,
+                         "--limites", archivo_limites)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("Cupo de Claude: sí", r.stdout)
+        self.assertIn("ALTA · Animación fina · pendiente · 0 intento(s)", r.stdout)
+        self.assertIn("Elegidas ahora (0 en marcha): ALTA, TRES", r.stdout)
+        with open(archivo_progreso, "rb") as f:
+            despues = f.read()
+        self.assertEqual(antes, despues)
+
     def test_olas_por_entorno_sin_raiz(self):
         cola, progreso, limites = self._preparar()
         olas = os.path.dirname(cola)
