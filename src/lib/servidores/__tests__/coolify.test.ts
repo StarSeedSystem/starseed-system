@@ -3,7 +3,9 @@ import { listarServidores, sondear, validarCredenciales } from "../coolify";
 import type { CredencialesCoolify, FalloCoolify, FetchCoolify, PeticionCoolify, RelojCoolify, RespuestaCoolifyFetch, ResultadoCoolify } from "../coolify";
 
 /** Estrecha sin fingir: el motivo solo existe en la rama de error. */
-const elFallo = (r: ResultadoCoolify<unknown>): FalloCoolify | null => (r.ok ? null : r.fallo);
+function elFallo<T>(r: ResultadoCoolify<T>): r is { ok: false; fallo: FalloCoolify; motivo: string; estado: number | null; ms: number } {
+  return !r.ok;
+}
 
 // El valor se monta en tiempo de ejecución: ninguna cadena con forma de clave vive entera en el repositorio.
 const TOKEN = ["4", "secreto-coolify-9182"].join("|");
@@ -27,8 +29,10 @@ describe("coolify · credenciales y sonda del equipo", () => {
     expect(validarCredenciales({ url: "javascript:alerta", token: TOKEN })).toMatch(/http(s)?/);
     expect(validarCredenciales({ url: `https://user:clave@xxxx.invalid`, token: TOKEN })).toMatch(/usuario ni clave/);
     expect(validarCredenciales({ url: "https://xxxx.invalid", token: "" })).toMatch(/Falta el token/);
-    expect(elFallo(await sondear({ url: "https://xxxx.invalid", token: "" }, f))).toBe("credenciales");
-    expect(elFallo(await listarServidores({ url: "https://xxxx.invalid", token: "" }, f))).toBe("credenciales");
+    const r1 = await sondear({ url: "https://xxxx.invalid", token: "" }, f);
+    const r2 = await listarServidores({ url: "https://xxxx.invalid", token: "" }, f);
+    expect(elFallo(r1) && r1.fallo).toBe("credenciales");
+    expect(elFallo(r2) && r2.fallo).toBe("credenciales");
     expect(f).not.toHaveBeenCalled();
   });
 
@@ -44,7 +48,8 @@ describe("coolify · credenciales y sonda del equipo", () => {
   it("sondear: lo que la API no manda queda «sin dato» (null)", async () => {
     const r = await sondear(CRED, async () => resp(200, '{"id":"equipo-7"}'));
     expect(r).toMatchObject({ ok: true, datos: { id: "equipo-7", nombre: null, descripcion: null } });
-    expect(elFallo(await sondear(CRED, async () => resp(200, '"un texto"')))).toBe("datos");
+    const r2 = await sondear(CRED, async () => resp(200, '"un texto"'));
+    expect(elFallo(r2) && r2.fallo).toBe("datos");
   });
 });
 
@@ -58,7 +63,9 @@ describe("coolify · listarServidores (ruta verificada el 2026-10-20)", () => {
     const r = await listarServidores(CRED, f);
     const [url] = f.mock.calls[0] as [string, PeticionCoolify];
     expect(url).toBe("https://panel.servidores.local/api/v1/servers");
-    expect(r.ok ? r.datos : r.motivo).toEqual([
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.datos).toEqual([
       { id: 5, uuid: "u-a1", nombre: "A1", ip: "10.0.0.7", descripcion: "Oracle Always Free", esProxy: false, esLocalhost: true, equipoId: 2 },
       { id: "srv-local", uuid: null, nombre: "Casa", ip: null, descripcion: null, esProxy: null, esLocalhost: null, equipoId: null },
     ]);

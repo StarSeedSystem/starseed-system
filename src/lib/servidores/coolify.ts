@@ -95,8 +95,8 @@ async function pedir<T>(c: CredencialesCoolify, ruta: string, f: FetchCoolify, o
 
 /** Sonda verificada el 2026-10-20: `GET /api/v1/teams/current` dice de qué equipo es el token. */
 export async function sondear(c: CredencialesCoolify, f: FetchCoolify, o: OpcionesCoolify = {}): Promise<ResultadoCoolify<EquipoCoolify>> {
-  const r = await pedir<unknown>(c, "/api/v1/teams/current", f, o, TIEMPO_SONDEO_MS);
-  if (!r.ok) return r as ResultadoCoolify<EquipoCoolify>;
+  const r = await pedir<EquipoCoolify>(c, "/api/v1/teams/current", f, o, TIEMPO_SONDEO_MS);
+  if (!r.ok) return r;
   if (!OBJETO(r.datos)) return { ok: false, fallo: "datos", motivo: "La sonda no devolvió el equipo del token (¿otra instancia?).", estado: r.estado, ms: r.ms };
   const d = r.datos;
   return { ok: true, estado: r.estado, ms: r.ms, datos: { id: NUMID(d.id), nombre: TEXTO(d.name ?? d.nombre), descripcion: TEXTO(d.description ?? d.descripcion) } };
@@ -104,10 +104,10 @@ export async function sondear(c: CredencialesCoolify, f: FetchCoolify, o: Opcion
 
 /** Verificada el 2026-10-20: `GET /api/v1/servers`; mapea solo lo que venga, lo que falte es «sin dato». */
 export async function listarServidores(c: CredencialesCoolify, f: FetchCoolify, o: OpcionesCoolify = {}): Promise<ResultadoCoolify<ServidorCoolify[]>> {
-  const r = await pedir<unknown>(c, "/api/v1/servers", f, o, TIEMPO_MS);
-  if (!r.ok) return r as ResultadoCoolify<ServidorCoolify[]>;
+  const r = await pedir<ServidorCoolify[]>(c, "/api/v1/servers", f, o, TIEMPO_MS);
+  if (!r.ok) return r;
   if (!Array.isArray(r.datos)) return { ok: false, fallo: "datos", motivo: "La respuesta no trae la lista de servidores (¿API distinta a la verificada?).", estado: r.estado, ms: r.ms };
-  return { ok: true, estado: r.estado, ms: r.ms, datos: r.datos.filter(OBJETO).map(mapearServidor) };
+  return { ok: true, estado: r.estado, ms: r.ms, datos: (r.datos as unknown[]).filter(OBJETO).map(mapearServidor) };
 }
 
 function mapearServidor(d: Record<string, unknown>): ServidorCoolify {
