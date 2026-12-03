@@ -315,3 +315,19 @@ export function estadoConMotivo(v: VinculoTelepatico, ahora: number = Date.now()
   if (!v.ultimaSync) return { estado: "activo", motivo: "Activo; todavía no se ha sincronizado." };
   return { estado: "activo", motivo: `Activo; última sincronización ${fechaCorta(v.ultimaSync)}.` };
 }
+
+/** Obtiene vínculos telepáticos de un cerebro (lectura defensiva). */
+export function obtenerVinculos(cerebro: { config?: Record<string, unknown> }): VinculoTelepatico[] {
+  const raw = ((cerebro?.config as Record<string, unknown>)?.telepatia as VinculoTelepatico[]) ?? [];
+  return raw.filter((v) => v && typeof v === "object");
+}
+
+/** Verifica si un archivo está almacenado completamente según un vínculo. */
+export function almacenadoCompletamente(alcance: { completo: boolean; memorias: string[]; carpetas: string[]; configuraciones: string[] }, nombre: string): boolean {
+  return alcance.completo || alcance.memorias.includes(nombre) || alcance.carpetas.includes(nombre) || alcance.configuraciones.includes(nombre);
+}
+
+/** Verifica si una configuración está almacenada completamente según un vínculo. */
+export function almacenadoCompletamenteConfiguraciones(alcance: { completo: boolean; memorias: string[]; carpetas: string[]; configuraciones: string[] }): string[] {
+  return alcance.configuraciones;
+}
