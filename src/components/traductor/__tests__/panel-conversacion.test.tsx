@@ -108,6 +108,40 @@ describe("PanelConversacion", () => {
         expect(screen.getByText("Aún no hay turnos en el lado B.")).toBeInTheDocument();
     });
 
+    it("muestra el idioma de cada mitad", () => {
+        montar();
+        expect(within(screen.getByRole("region", { name: /Lado A/ })).getByText("Español")).toBeInTheDocument();
+        expect(within(screen.getByRole("region", { name: /Lado B/ })).getByText("Inglés")).toBeInTheDocument();
+    });
+
+    it("refleja «escuchando» en el lado que habla y «En espera» en el otro", () => {
+        montar({ estado: { fase: "escuchando", quien: "A", inicioMs: 0, parcial: "" } });
+        const ladoA = within(screen.getByRole("region", { name: /Lado A/ }));
+        const ladoB = within(screen.getByRole("region", { name: /Lado B/ }));
+        expect(ladoA.getByRole("status")).toHaveTextContent("Escuchando…");
+        expect(ladoB.getByRole("status")).toHaveTextContent("En espera");
+    });
+
+    it("refleja «traduciendo…» en el lado activo", () => {
+        montar({ estado: { fase: "traduciendo", quien: "B", inicioMs: 0, textoOriginal: "hola", inicioTraduccionMs: 5 } });
+        expect(within(screen.getByRole("region", { name: /Lado B/ })).getByRole("status")).toHaveTextContent("Traduciendo…");
+    });
+
+    it("refleja «hablando…» en el lado activo", () => {
+        montar({
+            estado: {
+                fase: "hablando",
+                quien: "A",
+                inicioMs: 0,
+                texto: "hola",
+                traduccion: "hello",
+                inicioTraduccionMs: 5,
+                inicioHablaMs: 10,
+            },
+        });
+        expect(within(screen.getByRole("region", { name: /Lado A/ })).getByRole("status")).toHaveTextContent("Hablando…");
+    });
+
     describe("estadoDeLado cubre todas las fases", () => {
         it("devuelve 'Traduciendo…' en fase traduciendo", () => {
             const estado = {
