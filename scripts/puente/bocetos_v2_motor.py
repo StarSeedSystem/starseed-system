@@ -555,28 +555,216 @@ def escena_fruto_solarpunk(spec: dict, poly_dir: str):
     return mira
 
 
-def escena_mente_trinidad(spec: dict, poly_dir: str):
-    """P07 · Fase Mente Digital: cielo nocturno #0A0F1D real, marcos rectangulares luminosos y centro sagrado vacío."""
+def escena_semilla_estudio(spec: dict, poly_dir: str):
+    """P02 · Fase Semilla: mesa vecinal cálida con libros, mapa táctil y filamentos perimetrales #10B981/#FFBF00."""
     sc = bpy.context.scene
-    mat_noche = crear_material_principled("suelo_noche", "#0A0F1D", roughness=0.14, metallic=0.15)
-    mat_vidrio = crear_material_principled("cristal_liquido", "#C2E6FF", roughness=0.03, transmission=1.0, ior=1.46, alpha=0.30)
-    mat_zenith = crear_material_principled("canto_zenith", "#007FFF", emission_hex="#007FFF", emission_strength=5.2)
-    mat_horizonte = crear_material_principled("canto_horizonte", "#10B981", emission_hex="#10B981", emission_strength=4.8)
-    mat_logica = crear_material_principled("canto_logica", "#FFBF00", emission_hex="#FFBF00", emission_strength=4.8)
-    mat_violeta = crear_material_principled("nodo_violeta", "#7C3AED", emission_hex="#7C3AED", emission_strength=4.2)
+    mat_suelo = aplicar_textura_pbr("suelo_p02", poly_dir, "dark_wood", scale=0.45, fallback_hex="#3A281C")
+    mat_muro = aplicar_textura_pbr("muro_p02", poly_dir, "plastered_wall_02", scale=0.55, fallback_hex="#6D7A6E")
+    mat_papel = crear_material_principled("mapa_papel", "#F3EDE0", roughness=0.84)
+    mat_tapa1 = crear_material_principled("libro_esmeralda", "#10B981", roughness=0.55)
+    mat_tapa2 = crear_material_principled("libro_logica", "#D49B27", roughness=0.55)
+    mat_tapa3 = crear_material_principled("libro_zenith", "#1E5B9A", roughness=0.55)
+    mat_fil_v = crear_material_principled("fil_horizonte", "#10B981", emission_hex="#10B981", emission_strength=4.5)
+    mat_fil_a = crear_material_principled("fil_logica", "#FFBF00", emission_hex="#FFBF00", emission_strength=4.5)
+
+    bpy.ops.mesh.primitive_plane_add(size=12, location=(0, 0, 0))
+    bpy.context.active_object.data.materials.append(mat_suelo)
+    bpy.ops.mesh.primitive_plane_add(size=10, location=(0, 2.5, 2.3), rotation=(math.radians(90), 0, 0))
+    bpy.context.active_object.data.materials.append(mat_muro)
+
+    _, alt = importar_modelo_polyhaven(poly_dir, "wooden_table_02", (0.0, 0.0, 0.0), altura_objetivo=None, etiqueta="Mesa_P02")
+    importar_modelo_polyhaven(poly_dir, "WoodenChair_01", (-0.68, 0.42, 0.0), altura_objetivo=None, rot_deg=(0, 0, 52), etiqueta="Silla_P02")
+    importar_modelo_polyhaven(poly_dir, "antique_ceramic_vase_01", (0.44, 0.25, alt), altura_objetivo=0.22, etiqueta="Jarron_P02")
+    importar_modelo_polyhaven(poly_dir, "potted_plant_01", (1.15, 1.05, 0.0), altura_objetivo=0.82, etiqueta="Planta_P02")
+
+    # Mapa comunitario enrollado + tablero plegado + nodos táctiles iluminados
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.05, -0.02, alt + 0.005))
+    mapa = bpy.context.active_object
+    mapa.scale = (0.48, 0.34, 0.006)
+    mapa.rotation_euler = (0, 0, math.radians(6))
+    mapa.data.materials.append(mat_papel)
+
+    nodos = [Vector((-0.18, 0.06, alt + 0.02)), Vector((0.02, -0.09, alt + 0.02)), Vector((0.14, 0.05, alt + 0.02))]
+    for idx_n, np in enumerate(nodos):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.018, location=np)
+        bpy.context.active_object.data.materials.append(mat_fil_v if idx_n % 2 == 0 else mat_fil_a)
+    crear_capsula_silueta("filamento_1", nodos[0], nodos[1], 0.005, 0.005, mat_fil_v)
+    crear_capsula_silueta("filamento_2", nodos[1], nodos[2], 0.005, 0.005, mat_fil_a)
+
+    # Pila de libros artesanales
+    for idx_b, (dz, rot_b, mat_b) in enumerate(((0.018, -8, mat_tapa1), (0.052, 5, mat_tapa2), (0.086, -4, mat_tapa3))):
+        bpy.ops.mesh.primitive_cube_add(size=1, location=(-0.38, 0.16, alt + dz))
+        lib = bpy.context.active_object
+        lib.scale = (0.21, 0.15, 0.032)
+        lib.rotation_euler = (0, 0, math.radians(rot_b))
+        lib.data.materials.append(mat_b)
+
+    mira = bpy.data.objects.new("Mira_P02", None)
+    mira.location = (0.0, 0.0, alt + 0.06)
+    sc.collection.objects.link(mira)
+    luz = bpy.data.objects.new("Luz_P02_2900K", bpy.data.lights.new("Luz_P02_2900K", type="AREA"))
+    luz.data.energy = 240
+    luz.data.size = 1.4
+    luz.data.color = kelvin_rgb(2900)
+    luz.location = (1.6, -0.8, 1.8)
+    sc.collection.objects.link(luz)
+    c = luz.constraints.new("TRACK_TO")
+    c.target, c.track_axis, c.up_axis = mira, "TRACK_NEGATIVE_Z", "UP_Y"
+    return mira
+
+
+def escena_transicion_balanza(spec: dict, poly_dir: str):
+    """P03 · Principio Fuller: balanza arquitectónica de latón/roble; modelo luminoso #10B981 inclina al bloque gris."""
+    sc = bpy.context.scene
+    mat_mesa = aplicar_textura_pbr("banco_p03", poly_dir, "oak_veneer_01", scale=0.6, fallback_hex="#8B633F")
+    mat_madera = aplicar_textura_pbr("madera_p03", poly_dir, "dark_wood", scale=0.7, fallback_hex="#4A3222")
+    mat_laton = crear_material_principled("laton_p03", "#D1A63E", roughness=0.22, metallic=0.92)
+    mat_viejo = crear_material_principled("bloque_obsoleto", "#4A515B", roughness=0.78, metallic=0.1)
+    mat_nuevo = crear_material_principled("modelo_esmeralda", "#10B981", roughness=0.08, transmission=0.65, emission_hex="#10B981", emission_strength=2.8)
+
+    bpy.ops.mesh.primitive_plane_add(size=16, location=(0, 0, 0))
+    bpy.context.active_object.data.materials.append(mat_madera)
+
+    _, alt = importar_modelo_polyhaven(poly_dir, "wooden_table_02", (0.0, 0.0, 0.0), altura_objetivo=None, etiqueta="Banco_Fuller")
+    # Base y columna vertical de la balanza
+    bpy.ops.mesh.primitive_cylinder_add(vertices=36, radius=0.11, depth=0.03, location=(0.0, 0.0, alt + 0.015))
+    bpy.ops.object.shade_smooth()
+    bpy.context.active_object.data.materials.append(mat_madera)
+    crear_capsula_silueta("balanza_mastil", Vector((0, 0, alt + 0.03)), Vector((0, 0, alt + 0.46)), 0.018, 0.014, mat_laton)
+
+    # Brazo inclinado (+11 grados hacia el nuevo modelo luminoso a la derecha)
+    tilt = math.radians(-11)
+    p_izq = Vector((-0.34 * math.cos(tilt), 0.0, alt + 0.45 - 0.34 * math.sin(tilt)))
+    p_der = Vector((0.34 * math.cos(tilt), 0.0, alt + 0.45 + 0.34 * math.sin(tilt)))
+    crear_capsula_silueta("balanza_brazo", p_izq, p_der, 0.012, 0.012, mat_laton)
+
+    # Platillo izquierdo (bloque obsoleto pesado pero superado arriba)
+    plat_i = p_izq + Vector((0, 0, -0.18))
+    plat_d = p_der + Vector((0, 0, -0.18))
+    crear_capsula_silueta("tirante_i", p_izq, plat_i, 0.004, 0.004, mat_laton)
+    crear_capsula_silueta("tirante_d", p_der, plat_d, 0.004, 0.004, mat_laton)
+    for pt in (plat_i, plat_d):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=0.11, depth=0.012, location=pt)
+        bpy.ops.object.shade_smooth()
+        bpy.context.active_object.data.materials.append(mat_laton)
+
+    bpy.ops.mesh.primitive_cube_add(size=0.095, location=plat_i + Vector((0, 0, 0.055)))
+    bpy.context.active_object.data.materials.append(mat_viejo)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.072, location=plat_d + Vector((0, 0, 0.078)))
+    bpy.context.active_object.data.materials.append(mat_nuevo)
+
+    mira = bpy.data.objects.new("Mira_P03", None)
+    mira.location = (0.0, 0.0, alt + 0.28)
+    sc.collection.objects.link(mira)
+    luz = bpy.data.objects.new("Luz_P03_3000K", bpy.data.lights.new("Luz_P03_3000K", type="AREA"))
+    luz.data.energy = 260
+    luz.data.size = 1.5
+    luz.data.color = kelvin_rgb(3000)
+    luz.location = (1.35, -1.2, alt + 0.95)
+    sc.collection.objects.link(luz)
+    c = luz.constraints.new("TRACK_TO")
+    c.target, c.track_axis, c.up_axis = mira, "TRACK_NEGATIVE_Z", "UP_Y"
+    return mira
+
+
+def escena_fruto_taller(spec: dict, poly_dir: str):
+    """P04 · Taller compartido horizontal: 4 siluetas cooperando sin jerarquía alrededor de mesa y huerto."""
+    sc = bpy.context.scene
+    mat_suelo = aplicar_textura_pbr("suelo_p04", poly_dir, "brown_mud_leaves_01", scale=0.35, fallback_hex="#473A28")
+    mat_plano = crear_material_principled("plano_taller", "#F3EDE0", roughness=0.8)
+    mat_pieza = crear_material_principled("pieza_esmeralda", "#10B981", roughness=0.35)
 
     bpy.ops.mesh.primitive_plane_add(size=24, location=(0, 0, 0))
+    bpy.context.active_object.data.materials.append(mat_suelo)
+
+    _, alt = importar_modelo_polyhaven(poly_dir, "wooden_table_02", (0.0, 0.4, 0.0), altura_objetivo=None, etiqueta="Mesa_Taller_P04")
+    importar_modelo_polyhaven(poly_dir, "WoodenChair_01", (-1.15, 0.55, 0.0), altura_objetivo=None, rot_deg=(0, 0, -78), etiqueta="Silla_P04_1")
+    importar_modelo_polyhaven(poly_dir, "potted_plant_01", (-1.45, 1.85, 0.0), altura_objetivo=None, etiqueta="Planta_P04_1")
+    importar_modelo_polyhaven(poly_dir, "potted_plant_01", (1.65, 1.95, 0.0), altura_objetivo=None, rot_deg=(0, 0, 80), etiqueta="Planta_P04_2")
+
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(0.0, 0.4, alt + 0.005))
+    hoja = bpy.context.active_object
+    hoja.scale = (0.56, 0.38, 0.005)
+    hoja.data.materials.append(mat_plano)
+    for px in (-0.12, 0.14):
+        bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=0.045, depth=0.06, location=(px, 0.4, alt + 0.035))
+        bpy.context.active_object.data.materials.append(mat_pieza)
+
+    construir_maniqui("Coop_A", (-0.68, 0.40, 0.0), rot_z_deg=-88, pose="taller")
+    construir_maniqui("Coop_B", (0.72, 0.42, 0.0), rot_z_deg=92, pose="senalar")
+    construir_maniqui("Coop_C", (-0.18, 1.08, 0.0), rot_z_deg=172, pose="taller")
+    construir_maniqui("Coop_D", (0.35, -0.32, 0.0), rot_z_deg=18, pose="pie")
+
+    mira = bpy.data.objects.new("Mira_P04", None)
+    mira.location = (0.0, 0.45, 1.05)
+    sc.collection.objects.link(mira)
+    return mira
+
+
+def escena_fruto_biblioteca(spec: dict, poly_dir: str):
+    """P06 · Cultura abierta y procomún: estanterías abiertas, faroles esmeralda y mesa comunitaria."""
+    sc = bpy.context.scene
+    mat_suelo = aplicar_textura_pbr("suelo_p06", poly_dir, "oak_veneer_01", scale=0.45, fallback_hex="#6D5139")
+    mat_estante = aplicar_textura_pbr("estante_p06", poly_dir, "plywood", scale=0.5, fallback_hex="#9B7B56")
+    mat_farol = crear_material_principled("farol_esmeralda", "#10B981", emission_hex="#10B981", emission_strength=4.5)
+    mat_lomo1 = crear_material_principled("lomo_zen", "#007FFF", roughness=0.55)
+    mat_lomo2 = crear_material_principled("lomo_hor", "#10B981", roughness=0.55)
+    mat_lomo3 = crear_material_principled("lomo_log", "#FFBF00", roughness=0.55)
+
+    bpy.ops.mesh.primitive_plane_add(size=20, location=(0, 0, 0))
+    bpy.context.active_object.data.materials.append(mat_suelo)
+
+    # Estantería escalonada abierta de madera al fondo
+    for x_est in (-1.55, 0.0, 1.55):
+        for y_balda, z_balda in ((2.15, 0.55), (2.15, 1.15), (2.15, 1.75)):
+            bpy.ops.mesh.primitive_cube_add(size=1, location=(x_est, y_balda, z_balda))
+            balda = bpy.context.active_object
+            balda.scale = (1.32, 0.36, 0.035)
+            balda.data.materials.append(mat_estante)
+            for b in range(-4, 5, 2):
+                bpy.ops.mesh.primitive_cube_add(size=1, location=(x_est + b * 0.11, y_balda, z_balda + 0.14))
+                tomo = bpy.context.active_object
+                tomo.scale = (0.06, 0.20, 0.24)
+                tomo.data.materials.append((mat_lomo1, mat_lomo2, mat_lomo3)[abs(b) % 3])
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.09, location=(x_est, 1.95, 2.35))
+        bpy.context.active_object.data.materials.append(mat_farol)
+
+    importar_modelo_polyhaven(poly_dir, "wooden_table_02", (-0.35, 0.25, 0.0), altura_objetivo=None, rot_deg=(0, 0, 12), etiqueta="Mesa_Bib_P06")
+    importar_modelo_polyhaven(poly_dir, "WoodenChair_01", (0.28, 0.12, 0.0), altura_objetivo=None, rot_deg=(0, 0, -105), etiqueta="Silla_Bib_P06")
+    importar_modelo_polyhaven(poly_dir, "potted_plant_01", (1.62, 0.65, 0.0), altura_objetivo=None, etiqueta="Planta_Bib_P06")
+
+    construir_maniqui("Bib_A", (-1.02, 0.35, 0.0), rot_z_deg=-65, pose="taller")
+    construir_maniqui("Bib_B", (0.85, 1.35, 0.0), rot_z_deg=155, pose="pie")
+
+    mira = bpy.data.objects.new("Mira_P06", None)
+    mira.location = (0.0, 1.0, 1.20)
+    sc.collection.objects.link(mira)
+    return mira
+
+
+def escena_mente_trinidad(spec: dict, poly_dir: str):
+    """P07 · Fase Mente Digital: portales monolíticos de cristal líquido refractivo, suelo obsidiana y cielo #0A0F1D."""
+    sc = bpy.context.scene
+    mat_noche = crear_material_principled("suelo_noche", "#0A0F1D", roughness=0.09, metallic=0.25)
+    mat_vidrio = crear_material_principled("cristal_liquido", "#BCE4FF", roughness=0.03, transmission=0.95, ior=1.48, alpha=0.34)
+    mat_nucleo_vidrio = crear_material_principled("cristal_interior", "#7C3AED", roughness=0.08, transmission=0.65, emission_hex="#182C56", emission_strength=0.45, alpha=0.42)
+    mat_zenith = crear_material_principled("canto_zenith", "#007FFF", emission_hex="#007FFF", emission_strength=6.2)
+    mat_horizonte = crear_material_principled("canto_horizonte", "#10B981", emission_hex="#10B981", emission_strength=5.6)
+    mat_logica = crear_material_principled("canto_logica", "#FFBF00", emission_hex="#FFBF00", emission_strength=5.6)
+    mat_violeta = crear_material_principled("nodo_violeta", "#7C3AED", emission_hex="#7C3AED", emission_strength=4.8)
+
+    bpy.ops.mesh.primitive_plane_add(size=28, location=(0, 0, 0))
     bpy.context.active_object.data.materials.append(mat_noche)
 
-    for r, mat_an in ((1.7, mat_horizonte), (2.4, mat_zenith), (3.1, mat_violeta)):
-        bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=0.011, major_segments=96, minor_segments=12, location=(0, 1.2, 0.018))
+    for r, mat_an in ((1.55, mat_horizonte), (2.25, mat_zenith), (2.95, mat_violeta)):
+        bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=0.013, major_segments=96, minor_segments=12, location=(0, 1.2, 0.018))
         bpy.context.active_object.data.materials.append(mat_an)
 
-    # Tres portales de cristal líquido dispuestos perimetralmente con marco rectangular biselado por luz
+    # Tres portales de cristal líquido con cámara interna sutil y marco biselado luminoso
     portales = [
-        ("Portal_Zenith", (0.0, 1.35, 2.38), (math.radians(82), 0, 0), (1.35, 0.56, 0.04), mat_zenith),
-        ("Portal_Horizonte", (-1.42, 0.85, 1.15), (math.radians(88), 0, math.radians(-26)), (1.15, 0.62, 0.04), mat_horizonte),
-        ("Portal_Logica", (1.42, 0.85, 1.15), (math.radians(88), 0, math.radians(26)), (1.15, 0.62, 0.04), mat_logica),
+        ("Portal_Zenith", (0.0, 1.40, 2.34), (math.radians(82), 0, 0), (1.42, 0.58, 0.055), mat_zenith),
+        ("Portal_Horizonte", (-1.38, 0.88, 1.14), (math.radians(88), 0, math.radians(-26)), (1.18, 0.68, 0.055), mat_horizonte),
+        ("Portal_Logica", (1.38, 0.88, 1.14), (math.radians(88), 0, math.radians(26)), (1.18, 0.68, 0.055), mat_logica),
     ]
     for nom, pos, rot, esc, mat_canto in portales:
         bpy.ops.mesh.primitive_cube_add(size=1, location=pos, rotation=rot)
@@ -584,33 +772,158 @@ def escena_mente_trinidad(spec: dict, poly_dir: str):
         placa.name = nom
         placa.scale = esc
         mod = placa.modifiers.new("Bevel", "BEVEL")
-        mod.width = 0.015
-        mod.segments = 3
+        mod.width = 0.018
+        mod.segments = 4
         bpy.ops.object.shade_smooth()
         placa.data.materials.append(mat_vidrio)
+        bpy.ops.mesh.primitive_cube_add(size=1, location=pos, rotation=rot)
+        lam = bpy.context.active_object
+        lam.name = nom + "_lama"
+        lam.scale = (esc[0] * 0.90, esc[1] * 0.84, esc[2] * 0.35)
+        lam.data.materials.append(mat_nucleo_vidrio)
         _crear_marco_portal(nom + "_marco", pos, rot, esc[0], esc[1], mat_canto)
 
-    for idx in range(12):
-        ang = 2 * math.pi * idx / 12.0
-        px = 2.25 * math.cos(ang)
-        py = 1.20 + 1.15 * math.sin(ang)
-        pz = 0.38 + 0.32 * math.sin(ang * 2)
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.042, location=(px, py, pz))
+    for idx in range(14):
+        ang = 2 * math.pi * idx / 14.0
+        px = 2.20 * math.cos(ang)
+        py = 1.22 + 1.10 * math.sin(ang)
+        pz = 0.34 + 0.36 * math.sin(ang * 2)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.044, location=(px, py, pz))
         bpy.context.active_object.data.materials.append((mat_zenith, mat_horizonte, mat_violeta, mat_logica)[idx % 4])
 
     mira = bpy.data.objects.new("Mira_P07", None)
-    mira.location = (0.0, 1.15, 1.48)
+    mira.location = (0.0, 1.15, 1.46)
     sc.collection.objects.link(mira)
 
     luz_z = bpy.data.objects.new("Luz_Zenith_5600K", bpy.data.lights.new("Luz_Zenith_5600K", type="AREA"))
-    luz_z.data.energy = 160
-    luz_z.data.size = 2.4
-    luz_z.data.color = (0.25, 0.58, 1.0)
+    luz_z.data.energy = 190
+    luz_z.data.size = 2.6
+    luz_z.data.color = (0.28, 0.62, 1.0)
     luz_z.location = (0.0, 0.8, 5.2)
     sc.collection.objects.link(luz_z)
     c = luz_z.constraints.new("TRACK_TO")
     c.target, c.track_axis, c.up_axis = mira, "TRACK_NEGATIVE_Z", "UP_Y"
     return mira
+
+
+def escena_mente_exocortex(spec: dict, poly_dir: str):
+    """P08 · Exocórtex y Astraura desde el Zenith: red geodésica viva sin rostro ni ego."""
+    sc = bpy.context.scene
+    mat_suelo = crear_material_principled("suelo_p08", "#0A0F1D", roughness=0.11, metallic=0.22)
+    mat_z = crear_material_principled("exo_zenith", "#007FFF", emission_hex="#007FFF", emission_strength=6.5)
+    mat_h = crear_material_principled("exo_hor", "#10B981", emission_hex="#10B981", emission_strength=4.5)
+    mat_l = crear_material_principled("exo_log", "#FFBF00", emission_hex="#FFBF00", emission_strength=4.5)
+    mat_v = crear_material_principled("exo_vio", "#7C3AED", emission_hex="#7C3AED", emission_strength=4.0)
+
+    bpy.ops.mesh.primitive_plane_add(size=28, location=(0, 0, 0))
+    bpy.context.active_object.data.materials.append(mat_suelo)
+
+    zenith_top = Vector((0.0, 1.35, 2.55))
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=0.14, location=zenith_top)
+    bpy.context.active_object.data.materials.append(mat_z)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.38, minor_radius=0.012, major_segments=64, minor_segments=12, location=zenith_top)
+    bpy.context.active_object.data.materials.append(mat_z)
+
+    # Anillo de 9 nodos verificados conectados al Zenith en el borde
+    pts = []
+    for i in range(9):
+        ang = 2 * math.pi * i / 9.0
+        px = 1.65 * math.cos(ang)
+        py = 1.25 + 1.05 * math.sin(ang)
+        pz = 0.55 + 0.45 * math.cos(ang * 2)
+        p = Vector((px, py, pz))
+        pts.append(p)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.072, location=p)
+        bpy.context.active_object.data.materials.append((mat_h, mat_l, mat_v)[i % 3])
+        crear_capsula_silueta(f"exo_enlace_{i}", p, zenith_top, 0.008, 0.006, mat_z)
+    for i in range(len(pts)):
+        crear_capsula_silueta(f"exo_anillo_{i}", pts[i], pts[(i + 1) % len(pts)], 0.006, 0.006, mat_h)
+
+    mira = bpy.data.objects.new("Mira_P08", None)
+    mira.location = (0.0, 1.25, 1.35)
+    sc.collection.objects.link(mira)
+    return mira
+
+
+def escena_mente_concilio(spec: dict, poly_dir: str):
+    """P09 · El Concilio del Exocórtex (Acto V): 8 siluetas en anillo ontocrático igualitario hacia la aurora."""
+    sc = bpy.context.scene
+    mat_suelo = aplicar_textura_pbr("suelo_concilio", poly_dir, "plastered_wall_02", scale=0.25, fallback_hex="#182234")
+    mat_nucleo = crear_material_principled("nucleo_cristal", "#007FFF", roughness=0.04, transmission=0.8, emission_hex="#10B981", emission_strength=3.6)
+    mat_anillo = crear_material_principled("aro_concilio", "#FFBF00", emission_hex="#FFBF00", emission_strength=4.5)
+
+    bpy.ops.mesh.primitive_plane_add(size=28, location=(0, 0, 0))
+    bpy.context.active_object.data.materials.append(mat_suelo)
+
+    centro = Vector((0.0, 1.35, 0.0))
+    bpy.ops.mesh.primitive_torus_add(major_radius=1.85, minor_radius=0.025, major_segments=96, minor_segments=12, location=(centro.x, centro.y, 0.02))
+    bpy.context.active_object.data.materials.append(mat_anillo)
+
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=0.30, location=(centro.x, centro.y, 1.22))
+    bpy.context.active_object.data.materials.append(mat_nucleo)
+
+    for i in range(8):
+        ang = 2 * math.pi * i / 8.0
+        sx = centro.x + 2.15 * math.cos(ang)
+        sy = centro.y + 2.15 * math.sin(ang)
+        rot_z = math.degrees(math.atan2(centro.y - sy, centro.x - sx)) - 90.0
+        pose = "senalar" if i in (1, 5) else "pie"
+        construir_maniqui(f"Concilio_{i + 1}", (sx, sy, 0.0), rot_z_deg=rot_z, pose=pose)
+
+    mira = bpy.data.objects.new("Mira_P09", None)
+    mira.location = (0.0, 1.35, 1.15)
+    sc.collection.objects.link(mira)
+    return mira
+
+
+def escena_cierre_horizonte(spec: dict, poly_dir: str):
+    """P10 · Horizonte abierto y primer gesto: terraza abierta de madera mirando el amanecer dorado."""
+    sc = bpy.context.scene
+    mat_suelo = aplicar_textura_pbr("deck_p10", poly_dir, "oak_veneer_01", scale=0.4, fallback_hex="#6D5139")
+    mat_baranda = aplicar_textura_pbr("baranda_p10", poly_dir, "dark_wood", scale=0.6, fallback_hex="#4A3222")
+    mat_farol = crear_material_principled("farol_p10", "#FFBF00", emission_hex="#FFBF00", emission_strength=6.0)
+
+    bpy.ops.mesh.primitive_plane_add(size=24, location=(0, 0, 0))
+    bpy.context.active_object.data.materials.append(mat_suelo)
+
+    # Barandilla baja abierta dejando el centro amplio hacia el valle del HDRI
+    for x_p in (-1.9, -0.95, 0.95, 1.9):
+        crear_capsula_silueta(f"poste_{x_p}", Vector((x_p, 2.25, 0.0)), Vector((x_p, 2.25, 0.92)), 0.045, 0.045, mat_baranda)
+    crear_capsula_silueta("pasamanos_p10", Vector((-2.1, 2.25, 0.94)), Vector((2.1, 2.25, 0.94)), 0.038, 0.038, mat_baranda)
+
+    importar_modelo_polyhaven(poly_dir, "WoodenChair_01", (-1.15, 1.25, 0.0), altura_objetivo=None, rot_deg=(0, 0, 20), etiqueta="Silla_Terraza_1")
+    importar_modelo_polyhaven(poly_dir, "WoodenChair_01", (1.15, 1.25, 0.0), altura_objetivo=None, rot_deg=(0, 0, -20), etiqueta="Silla_Terraza_2")
+    importar_modelo_polyhaven(poly_dir, "potted_plant_01", (-1.75, 1.85, 0.0), altura_objetivo=None, etiqueta="Planta_Terraza_1")
+    importar_modelo_polyhaven(poly_dir, "potted_plant_01", (1.75, 1.85, 0.0), altura_objetivo=None, rot_deg=(0, 0, 75), etiqueta="Planta_Terraza_2")
+
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.09, location=(-1.9, 2.25, 1.05))
+    bpy.context.active_object.data.materials.append(mat_farol)
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.09, location=(1.9, 2.25, 1.05))
+    bpy.context.active_object.data.materials.append(mat_farol)
+
+    mira = bpy.data.objects.new("Mira_P10", None)
+    mira.location = (0.0, 1.85, 1.25)
+    sc.collection.objects.link(mira)
+    sol = bpy.data.objects.new("Sol_P10_3600K", bpy.data.lights.new("Sol_P10_3600K", type="SUN"))
+    sol.data.energy = 3.0
+    sol.data.color = kelvin_rgb(3600)
+    sol.rotation_euler = (math.radians(76), math.radians(8), math.radians(-35))
+    sc.collection.objects.link(sol)
+    return mira
+
+
+DISPATCH_ESCENAS = {
+    "P01": escena_semilla_pausa,
+    "P02": escena_semilla_estudio,
+    "P03": escena_transicion_balanza,
+    "P04": escena_fruto_taller,
+    "P05": escena_fruto_solarpunk,
+    "P06": escena_fruto_biblioteca,
+    "P07": escena_mente_trinidad,
+    "P08": escena_mente_exocortex,
+    "P09": escena_mente_concilio,
+    "P10": escena_cierre_horizonte,
+}
 
 
 def animar_camara_rig(cam, mira, mov: str, total_frames: int):
@@ -697,16 +1010,20 @@ def main(argv: list[str]):
     sc.render.image_settings.file_format = "PNG"
 
     preset = spec.get("preset") or "semilla_pausa"
+    escena_id = str(spec.get("escena") or "").upper()
     configurar_mundo_hdri(
         poly_dir,
         spec.get("hdri") or "studio_small_01",
         rot_z_deg=float(spec.get("hdri_rot_z") or 0.0),
         fuerza=float(spec.get("hdri_fuerza") or 0.85),
         fondo_hex=spec.get("fondo") or "#0A0F1D",
-        noche_camara=(preset == "mente_trinidad"),
+        noche_camara=(preset == "mente_trinidad" and escena_id != "P09"),
     )
 
-    if preset == "fruto_solarpunk":
+    builder = DISPATCH_ESCENAS.get(escena_id)
+    if builder:
+        mira = builder(spec, poly_dir)
+    elif preset == "fruto_solarpunk":
         mira = escena_fruto_solarpunk(spec, poly_dir)
     elif preset == "mente_trinidad":
         mira = escena_mente_trinidad(spec, poly_dir)
@@ -722,8 +1039,8 @@ def main(argv: list[str]):
     sc.camera = cam_16x9
     bpy.ops.wm.save_as_mainfile(filepath=blend_out, compress=True)
 
-    render_stills_y_animatica(sc, cam_16x9, "16x9", 1280, 720, salida, total_frames, samples_still=20, samples_anim=10)
-    render_stills_y_animatica(sc, cam_9x16, "9x16", 720, 1280, salida, total_frames, samples_still=20, samples_anim=10)
+    render_stills_y_animatica(sc, cam_16x9, "16x9", 1280, 720, salida, total_frames, samples_still=16, samples_anim=8)
+    render_stills_y_animatica(sc, cam_9x16, "9x16", 720, 1280, salida, total_frames, samples_still=16, samples_anim=8)
 
     info = {
         "escena": spec.get("escena"),

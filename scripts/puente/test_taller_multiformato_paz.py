@@ -16,7 +16,7 @@ class TallerMultiformatoPaz(unittest.TestCase):
         fases = {p["fase"] for p in M.PLANOS_V2}
         self.assertEqual(fases, {"semilla", "fruto", "mente"})
         pilotos = [p for p in M.PLANOS_V2 if p.get("piloto")]
-        self.assertEqual(len(pilotos), 3)
+        self.assertEqual(len(pilotos), 10)
         for p in M.PLANOS_V2:
             self.assertTrue(T.sin_nombres(p["titulo"]))
             self.assertTrue(T.sin_nombres(p["resumen"]))
@@ -73,6 +73,21 @@ class TallerMultiformatoPaz(unittest.TestCase):
             txt = Path(cot_p).read_text(encoding="utf-8")
             self.assertTrue(T.sin_nombres_entrega("cotizacion_rutas_aprobacion.md", txt))
             self.assertIn("1000.4", txt)
+
+    def test_registrar_propuestas_higgsfield_sin_gasto(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            p_json = os.path.join(tmp, "propuestas.json")
+            c_csv = os.path.join(tmp, "tomas.csv")
+            Path(c_csv).write_text(
+                "toma,escena,modelo,job_type_higgsfield,aspecto,duracion_s,creditos_cotizados,por_que_ia\n"
+                "T01,esc01,Kling 2.1 Pro,kling2_6,16:9,5,10,Motivo 1\n",
+                encoding="utf-8",
+            )
+            props = M.registrar_propuestas_higgsfield_paz(propuestas_path=p_json, tomas_csv_path=c_csv)
+            self.assertEqual(len(props), 1)
+            self.assertEqual(props[0]["id"], "HGF-PAZ-T01")
+            self.assertEqual(props[0]["estado"], "pendiente")
+            self.assertEqual(props[0]["creditos_estimados"], 10.0)
 
 
 if __name__ == "__main__":

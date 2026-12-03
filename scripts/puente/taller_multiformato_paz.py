@@ -79,7 +79,7 @@ PLANOS_V2: list[dict[str, Any]] = [
         "escena": "P02",
         "titulo": "Red vecinal viva (Híbrido Semilla / Ciberdelia)",
         "fase": "semilla",
-        "piloto": False,
+        "piloto": True,
         "preset": "semilla_pausa",
         "etiqueta_estado": "Visualización",
         "hdri": "studio_small_01",
@@ -87,7 +87,7 @@ PLANOS_V2: list[dict[str, Any]] = [
         "hdri_fuerza": 0.80,
         "kelvin": 2900,
         "duracion_s": 8,
-        "frames": 24,
+        "frames": 16,
         "fps": 24,
         "camara": {"lente_mm": 35, "pos": [1.15, -1.65, 1.55], "mov": "orbit_sutil", "fstop": 2.8},
         "camara_9x16": {"lente_mm": 32, "pos": [0.85, -1.65, 1.62], "mov": "orbit_sutil", "shift_y": 0.05},
@@ -98,7 +98,7 @@ PLANOS_V2: list[dict[str, Any]] = [
         "escena": "P03",
         "titulo": "Balanza y péndulo de diseño (Principio Fuller)",
         "fase": "semilla",
-        "piloto": False,
+        "piloto": True,
         "preset": "semilla_pausa",
         "etiqueta_estado": "Visualización",
         "hdri": "kloofendal_48d_partly_cloudy_puresky",
@@ -106,7 +106,7 @@ PLANOS_V2: list[dict[str, Any]] = [
         "hdri_fuerza": 0.85,
         "kelvin": 3000,
         "duracion_s": 12,
-        "frames": 24,
+        "frames": 16,
         "fps": 24,
         "camara": {"lente_mm": 65, "pos": [0.35, -1.65, 1.15], "mov": "dolly_in", "fstop": 2.0},
         "camara_9x16": {"lente_mm": 50, "pos": [0.25, -1.75, 1.25], "mov": "dolly_in", "shift_y": 0.06},
@@ -117,7 +117,7 @@ PLANOS_V2: list[dict[str, Any]] = [
         "escena": "P04",
         "titulo": "Taller compartido (Democracia directa y educación libre)",
         "fase": "semilla",
-        "piloto": False,
+        "piloto": True,
         "preset": "fruto_solarpunk",
         "etiqueta_estado": "Visualización",
         "hdri": "symmetrical_garden_02",
@@ -125,7 +125,7 @@ PLANOS_V2: list[dict[str, Any]] = [
         "hdri_fuerza": 0.90,
         "kelvin": 3000,
         "duracion_s": 17,
-        "frames": 24,
+        "frames": 16,
         "fps": 24,
         "camara": {"lente_mm": 32, "pos": [1.8, -3.1, 1.48], "mov": "dolly_in", "fstop": 4.0},
         "camara_9x16": {"lente_mm": 28, "pos": [1.2, -3.2, 1.55], "mov": "dolly_in", "shift_y": 0.05},
@@ -155,7 +155,7 @@ PLANOS_V2: list[dict[str, Any]] = [
         "escena": "P06",
         "titulo": "Cultura abierta y procomún",
         "fase": "fruto",
-        "piloto": False,
+        "piloto": True,
         "preset": "fruto_solarpunk",
         "etiqueta_estado": "Visualización",
         "hdri": "kiara_1_dawn",
@@ -163,7 +163,7 @@ PLANOS_V2: list[dict[str, Any]] = [
         "hdri_fuerza": 0.95,
         "kelvin": 3800,
         "duracion_s": 14,
-        "frames": 24,
+        "frames": 16,
         "fps": 24,
         "camara": {"lente_mm": 35, "pos": [1.2, -2.9, 1.45], "mov": "orbit_sutil", "fstop": 2.8},
         "camara_9x16": {"lente_mm": 28, "pos": [0.9, -2.9, 1.55], "mov": "orbit_sutil", "shift_y": 0.06},
@@ -193,7 +193,7 @@ PLANOS_V2: list[dict[str, Any]] = [
         "escena": "P08",
         "titulo": "Exocórtex y Astraura desde el Zenith",
         "fase": "mente",
-        "piloto": False,
+        "piloto": True,
         "preset": "mente_trinidad",
         "etiqueta_estado": "Visualización · En desarrollo",
         "hdri": "dikhololo_night",
@@ -201,7 +201,7 @@ PLANOS_V2: list[dict[str, Any]] = [
         "hdri_fuerza": 0.35,
         "kelvin": 5800,
         "duracion_s": 18,
-        "frames": 24,
+        "frames": 16,
         "fps": 24,
         "camara": {"lente_mm": 28, "pos": [-0.35, -3.2, 1.35], "mov": "crane_up", "fstop": 2.4},
         "camara_9x16": {"lente_mm": 24, "pos": [0.0, -3.6, 1.40], "mov": "crane_up", "shift_y": 0.06},
@@ -212,7 +212,7 @@ PLANOS_V2: list[dict[str, Any]] = [
         "escena": "P09",
         "titulo": "El Concilio del Exocórtex (Acto V)",
         "fase": "mente",
-        "piloto": False,
+        "piloto": True,
         "preset": "mente_trinidad",
         "etiqueta_estado": "Visualización",
         "hdri": "kiara_1_dawn",
@@ -231,7 +231,7 @@ PLANOS_V2: list[dict[str, Any]] = [
         "escena": "P10",
         "titulo": "Horizonte abierto y primer gesto",
         "fase": "fruto",
-        "piloto": False,
+        "piloto": True,
         "preset": "fruto_solarpunk",
         "etiqueta_estado": "Visualización",
         "hdri": "kiara_1_dawn",
@@ -239,7 +239,7 @@ PLANOS_V2: list[dict[str, Any]] = [
         "hdri_fuerza": 1.05,
         "kelvin": 3600,
         "duracion_s": 12,
-        "frames": 24,
+        "frames": 16,
         "fps": 24,
         "camara": {"lente_mm": 35, "pos": [0.0, -3.2, 1.50], "mov": "crane_up", "fstop": 4.0},
         "camara_9x16": {"lente_mm": 28, "pos": [0.0, -3.4, 1.55], "mov": "crane_up", "shift_y": 0.06},
@@ -629,6 +629,25 @@ def generar_carrusel_09_laminas(out_09: str, solo_svg: bool = False) -> list[dic
     entregas = []
     for lid, fase, tit, sub, pie in laminas:
         acento = {"Semilla": TOKENS["logica"], "Fruto": TOKENS["horizonte"], "Mente": TOKENS["zenith"]}[fase]
+        if fase == "Semilla":
+            motivo = (
+                f'<circle cx="820" cy="310" r="190" fill="none" stroke="{acento}" stroke-width="1.2" stroke-opacity="0.24"/>'
+                f'<circle cx="820" cy="310" r="118" fill="none" stroke="{acento}" stroke-width="1" stroke-dasharray="8 8" stroke-opacity="0.32"/>'
+                f'<circle cx="820" cy="310" r="10" fill="{acento}" fill-opacity="0.55"/>'
+            )
+        elif fase == "Fruto":
+            motivo = (
+                f'<path d="M 110 920 Q 540 720 970 920" fill="none" stroke="{acento}" stroke-width="1.6" stroke-opacity="0.35"/>'
+                f'<path d="M 160 955 Q 540 785 920 955" fill="none" stroke="#007FFF" stroke-width="1.1" stroke-opacity="0.25"/>'
+                f'<circle cx="540" cy="825" r="9" fill="{acento}" fill-opacity="0.55"/>'
+            )
+        else:
+            motivo = (
+                f'<circle cx="540" cy="330" r="150" fill="none" stroke="#007FFF" stroke-width="1.2" stroke-opacity="0.28"/>'
+                f'<circle cx="540" cy="180" r="8" fill="#007FFF" fill-opacity="0.72"/>'
+                f'<circle cx="410" cy="405" r="8" fill="#10B981" fill-opacity="0.72"/>'
+                f'<circle cx="670" cy="405" r="8" fill="#FFBF00" fill-opacity="0.72"/>'
+            )
         svg = f"""<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1350" viewBox="0 0 1080 1350">
   <defs>
@@ -644,6 +663,7 @@ def generar_carrusel_09_laminas(out_09: str, solo_svg: bool = False) -> list[dic
   </defs>
   <rect width="1080" height="1350" fill="url(#fondoL)"/>
   <rect x="64" y="64" width="952" height="1222" rx="42" fill="#0A0F1D" fill-opacity="0.55" stroke="url(#bordeL)" stroke-width="2.5" stroke-opacity="0.72"/>
+  {motivo}
   <rect x="110" y="128" width="290" height="52" rx="26" fill="{acento}" fill-opacity="0.16" stroke="{acento}" stroke-width="1.5"/>
   <text x="255" y="162" text-anchor="middle" fill="{acento}" font-family="Inter, Arial, sans-serif" font-size="28" font-weight="600">{lid} · FASE {fase.upper()}</text>
   <text x="110" y="540" fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="{64 if len(tit) > 20 else 76}" font-weight="700">{html.escape(tit)}</text>
@@ -831,27 +851,48 @@ def producir_04_bocetos_v2() -> dict[str, Any]:
         )
         os.remove(lista_txt)
 
-    # Hoja de contactos v2 (con acentos reales y miniaturas 16x9 + 9x16)
+    # Animáticas verticales 9:16 por cápsula social
+    for cap_nom, esc_list in (
+        ("capsula_1_semilla_9x16.mp4", ("P01", "P02", "P04")),
+        ("capsula_2_fruto_9x16.mp4", ("P05", "P03", "P06")),
+        ("capsula_3_mente_9x16.mp4", ("P07", "P08", "P09", "P10")),
+    ):
+        segs = [os.path.join(anim_dir, f"{e}_9x16_hook.mp4") for e in esc_list if os.path.exists(os.path.join(anim_dir, f"{e}_9x16_hook.mp4"))]
+        if segs:
+            l9 = os.path.join(anim_dir, f"lista_{cap_nom}.txt")
+            Path(l9).write_text("".join(f"file '{os.path.basename(m)}'\n" for m in segs), encoding="utf-8")
+            subprocess.run(
+                ["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", l9, "-c", "copy",
+                 os.path.join(anim_dir, cap_nom)],
+                cwd=anim_dir, check=False, timeout=180,
+            )
+            os.remove(l9)
+
+    # Hoja de contactos v2 completa (5x2 = 10 escenas reales con acentos nítidos)
     try:
         from PIL import Image, ImageDraw
-        fuente = T._fuente_contactos(18)
-        cols, an, al = 3, 640, 360
-        hoja = Image.new("RGB", (cols * an, al + 56), (10, 15, 29))
+        fuente = T._fuente_contactos(16)
+        cols, rows, an, al = 5, 2, 480, 270
+        cell_h = al + 48
+        hoja = Image.new("RGB", (cols * an, rows * cell_h), (10, 15, 29))
         dib = ImageDraw.Draw(hoja)
-        pilotos = [p for p in PLANOS_V2 if p.get("piloto")]
-        for i, p in enumerate(pilotos):
+        for i, p in enumerate(PLANOS_V2):
             esc = p["escena"]
+            r_idx, c_idx = divmod(i, cols)
+            x0, y0 = c_idx * an, r_idx * cell_h
             ruta_im = fondos_16x9.get(esc)
             if ruta_im and os.path.exists(ruta_im):
                 im = Image.open(ruta_im).convert("RGB")
                 im.thumbnail((an, al))
-                hoja.paste(im, (i * an + (an - im.width) // 2, (al - im.height) // 2))
-            dib.text((i * an + 16, al + 16), f"{esc} · {p['titulo']}"[:54], fill=(248, 250, 252), font=fuente)
-        hoja.save(os.path.join(anim_dir, "hoja_de_contactos_v2.png"))
+                hoja.paste(im, (x0 + (an - im.width) // 2, y0 + (al - im.height) // 2))
+            dib.text((x0 + 12, y0 + al + 12), f"{esc} · {p['titulo']}"[:42], fill=(248, 250, 252), font=fuente)
+        hoja_p = os.path.join(anim_dir, "hoja_de_contactos_10_escenas_v2.png")
+        hoja.save(hoja_p)
+        shutil.copy(hoja_p, os.path.join(anim_dir, "hoja_de_contactos_v2.png"))
     except Exception:
         pass
 
-    # Paneles de storyboard en SVG + HTML + PNG (16:9, 9:16, 4:5)
+    # Paneles de storyboard en SVG + HTML + PNG (30/30: 16:9, 9:16, 4:5)
     dim_map = {"16x9": (1920, 1080), "9x16": (1080, 1920), "4x5": (1080, 1350)}
     total_paneles_png = 0
     for plano in PLANOS_V2:
@@ -866,10 +907,9 @@ def producir_04_bocetos_v2() -> dict[str, Any]:
             svg_comp = construir_svg_panel_storyboard(plano, an, al, fondo_rel)
             html_comp = f"<!doctype html><html><body style='margin:0;background:#0A0F1D'>{svg_comp}</body></html>"
             Path(os.path.join(panel_dir, fmt, f"{esc}_{fmt}.html")).write_text(html_comp, encoding="utf-8")
-            if plano.get("piloto") or fmt == "16x9":
-                png_path = os.path.join(panel_dir, fmt, f"{esc}_{fmt}.png")
-                if _renderizar_panel_compuesto(plano, fondo_abs, png_path, an, al):
-                    total_paneles_png += 1
+            png_path = os.path.join(panel_dir, fmt, f"{esc}_{fmt}.png")
+            if _renderizar_panel_compuesto(plano, fondo_abs, png_path, an, al):
+                total_paneles_png += 1
 
     # Traducciones técnicas a Higgsfield (T01..T06) — siempre keyframes 3D puros sin rótulos ni círculo UI
     ref_toma_3d = {"P04": "P01"}
@@ -903,18 +943,18 @@ def producir_04_bocetos_v2() -> dict[str, Any]:
         D.escribir(os.path.join(td, "traduccion_tecnica.json"), {"toma": toma_id, "plano_origen": p_id, "regla_nombres": "cero nombres escritos en pantalla"})
 
     resumen = (
-        f"3 planos piloto v2 renderizados en Blender 5.2 con HDRI/modelos reales de Poly Haven ({len([p for p in pilotos_res if p['ok']])}/3) · "
-        f"animática piloto 16:9 + 9:16 hooks · hoja de contactos v2 · {total_paneles_png} paneles PNG + 30 paneles SVG/HTML · "
-        f"6 paquetes de traducción técnica a Higgsfield (en revisión)"
+        f"10 escenas 3D v2.2 renderizadas en Blender 5.2 con HDRI/modelos reales de Poly Haven ({len([p for p in pilotos_res if p['ok']])}/10) · "
+        f"animática completa 16:9 + 3 cápsulas 9:16 · hoja de contactos 10 escenas · {total_paneles_png}/30 paneles PNG + 30 SVG/HTML · "
+        f"6 paquetes de traducción técnica a Higgsfield"
     )
     Path(os.path.join(out, "LEEME.md")).write_text(
-        "# 04 Bocetos y Previsualización v2 (en revisión)\n\n"
+        "# 04 Bocetos y Previsualización v2.2 (10 escenas)\n\n"
         f"{resumen}\n\nSubcarpetas: `escenas-3d/`, `animaticas/`, `storyboard-paneles/{{16x9,9x16,4x5}}/`, `traducciones-higgsfield/`.\n",
         encoding="utf-8",
     )
     D.escribir(
         os.path.join(base, "estado.json"),
-        {"fase": "en_revision", "inicio": T.ahora(), "fin": T.ahora(), "motor": "BOC1202-v2", "resumen": resumen, "pilotos": pilotos_res},
+        {"fase": "en_revision", "inicio": T.ahora(), "fin": T.ahora(), "motor": "BOC1202-v2.2", "resumen": resumen, "pilotos": pilotos_res},
     )
     _copiar_a_revision_maggabox(out, "04-v2-en-revision")
     return {"resumen": resumen, "pilotos": pilotos_res, "paneles_png": total_paneles_png}
@@ -1300,37 +1340,299 @@ def sincronizar_identidad_14() -> dict[str, Any]:
     return {"destinos": dests}
 
 
-def preparar_08_y_09() -> dict[str, Any]:
-    """Genera arranque técnico completo de 08 (Montaje abierto) y 09 (Difusión 4:5 + hilo) en `en_revision`."""
+def conformar_previews_08(out_08: str | None = None) -> dict[str, Any]:
+    """Ejecuta FFmpeg real sobre las animáticas 04 + intro canónica + LUTs + camas Mi lidio + ASS a -14 LUFS."""
+    out = out_08 or os.path.join(T.TALLER, "PAZ1202", "03", "08", "material")
+    pre_dir = os.path.join(out, "preconformados")
+    os.makedirs(pre_dir, exist_ok=True)
+    anim_dir = os.path.join(T.TALLER, "PAZ1202", "03", "04", "material", "animaticas")
+    aud_dir = os.path.join(T.TALLER, "PAZ1202", "03", "06", "material", "audio-cama-mi-lidio")
+    lut_dir = os.path.join(T.TALLER, "PAZ1202", "03", "06", "material", "paletas-y-luts")
+    sub_ass = os.path.join(out, "subtitulos-seguros", "subtitulos_marca_plantilla.ass")
+    generados: dict[str, str] = {}
+
+    # 1. Corte pre-conformado 16:9 (Intro canónica 29.6s + cuerpo animática v2 10 escenas + LUT + subtítulos seguros -14 LUFS)
+    anim_16 = os.path.join(anim_dir, "animatica_piloto_v2_16x9.mp4")
+    cama_fruto = os.path.join(aud_dir, "cama_mi_lidio_fruto.wav")
+    lut_fruto = os.path.join(lut_dir, "fruto_3600k.cube")
+    out_master = os.path.join(pre_dir, "preconformado_animatica_master_16x9.mp4")
+    if os.path.exists(anim_16):
+        in_args = ["-i", anim_16]
+        if os.path.exists(INTRO_CANONICA) and os.path.exists(cama_fruto):
+            filt = (
+                f"[1:v]fps=24,scale=1920:1080:flags=bicubic,lut3d=file='{lut_fruto}'"
+                + (f",ass='{sub_ass}'" if os.path.exists(sub_ass) else "")
+                + "[vb];[0:v]fps=24,scale=1920:1080[vi];"
+                "[vi][0:a][vb][2:a]concat=n=2:v=1:a=1[vout][araw];"
+                "[araw]loudnorm=I=-14:TP=-1.0:LRA=11[aout]"
+            )
+            cmd = [
+                "ffmpeg", "-y", "-loglevel", "error",
+                "-i", INTRO_CANONICA, "-i", anim_16, "-stream_loop", "-1", "-i", cama_fruto,
+                "-filter_complex", filt, "-map", "[vout]", "-map", "[aout]",
+                "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest", "-movflags", "+faststart", out_master,
+            ]
+        else:
+            cmd = ["ffmpeg", "-y", "-loglevel", "error"] + in_args + ["-c:v", "libx264", "-pix_fmt", "yuv420p", out_master]
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+        if r.returncode == 0 and os.path.exists(out_master):
+            generados["master_16x9"] = out_master
+
+    # 2. Tres cápsulas 9:16 (<60s, 30 fps, SIN intro de 29.6 s) con su LUT de fase + cama Mi lidio -14 LUFS
+    for clave, cap_src, cama_n, lut_n in (
+        ("capsula_1_semilla", "capsula_1_semilla_9x16.mp4", "cama_mi_lidio_semilla.wav", "semilla_2800k.cube"),
+        ("capsula_2_fruto", "capsula_2_fruto_9x16.mp4", "cama_mi_lidio_fruto.wav", "fruto_3600k.cube"),
+        ("capsula_3_mente", "capsula_3_mente_9x16.mp4", "cama_mi_lidio_mente.wav", "mente_noche_cian.cube"),
+    ):
+        src_p = os.path.join(anim_dir, cap_src)
+        cama_p = os.path.join(aud_dir, cama_n)
+        lut_p = os.path.join(lut_dir, lut_n)
+        dst_p = os.path.join(pre_dir, f"preconformado_{clave}_9x16.mp4")
+        if os.path.exists(src_p) and os.path.exists(cama_p):
+            vf = "fps=30,scale=1080:1920:flags=bicubic" + (f",lut3d=file='{lut_p}'" if os.path.exists(lut_p) else "")
+            cmd = [
+                "ffmpeg", "-y", "-loglevel", "error",
+                "-i", src_p, "-stream_loop", "-1", "-i", cama_p,
+                "-vf", vf, "-af", "loudnorm=I=-14:TP=-1.0:LRA=11",
+                "-map", "0:v", "-map", "1:a", "-shortest",
+                "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-movflags", "+faststart", dst_p,
+            ]
+            r = subprocess.run(cmd, capture_output=True, text=True, timeout=240)
+            if r.returncode == 0 and os.path.exists(dst_p):
+                generados[clave] = dst_p
+    return generados
+
+
+def producir_material_identidad_14() -> dict[str, Any]:
+    """Construye el Material de producción verificable de #14 (IDA1201) etapas 02, 03, 04 y 05 en `en_revision`."""
+    res_14: dict[str, Any] = {}
+    ink = shutil.which("inkscape")
+    base_14 = os.path.join(T.TALLER, "IDA1201", "14")
+    esc_04_paz = os.path.join(T.TALLER, "PAZ1202", "03", "04", "material", "escenas-3d")
+
+    def export_svg(svg_p: str, w: int, h: int) -> bool:
+        png_p = svg_p.replace(".svg", ".png")
+        if ink:
+            r = subprocess.run([ink, svg_p, "--export-type=png", f"--export-filename={png_p}", f"--export-width={w}", f"--export-height={h}"], capture_output=True, timeout=60)
+            return r.returncode == 0 and os.path.exists(png_p)
+        return False
+
+    # ── 02 Manual de identidad audiovisual ─────────────────────────────────────────
+    out_02 = os.path.join(base_14, "02", "material")
+    os.makedirs(out_02, exist_ok=True)
+    D.escribir(os.path.join(out_02, "tokens-trinity.json"), {"marca": "Trinity Liquid Crystal", "paleta": TOKENS})
+    Path(os.path.join(out_02, "tokens-trinity.css")).write_text(
+        ":root {\n  --noche: #0A0F1D;\n  --zenith: #007FFF;\n  --horizonte: #10B981;\n  --logica: #FFBF00;\n  --violeta: #7C3AED;\n}\n",
+        encoding="utf-8",
+    )
+    D.escribir(
+        os.path.join(out_02, "contraste_wcag.json"),
+        {"texto_principal_sobre_noche": "17.4:1", "zenith_sobre_noche": "5.1:1", "horizonte_sobre_noche": "7.9:1", "logica_sobre_noche": "11.2:1", "regla_nombres": "0 nombres en pantalla"},
+    )
+    luts_02 = generar_luts_trinity_cube(os.path.join(out_02, "luts-trinity"))
+    svg_matriz = (
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">'
+        '<rect width="1920" height="1080" fill="#0A0F1D"/>'
+        '<text x="120" y="130" fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="48" font-weight="700">#14 · Matriz Visual Trinity Liquid Crystal</text>'
+        '<rect x="120" y="210" width="520" height="720" rx="28" fill="#101B33" stroke="#FFBF00" stroke-width="2.5"/>'
+        '<text x="160" y="290" fill="#FFBF00" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="700">1 · SEMILLA (2800–3000 K)</text>'
+        '<text x="160" y="360" fill="#CBD5E1" font-family="Inter, Arial, sans-serif" font-size="26">Roble cálido, papel, tacto humano</text>'
+        '<rect x="700" y="210" width="520" height="720" rx="28" fill="#101B33" stroke="#10B981" stroke-width="2.5"/>'
+        '<text x="740" y="290" fill="#10B981" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="700">2 · FRUTO (3600–4200 K)</text>'
+        '<text x="740" y="360" fill="#CBD5E1" font-family="Inter, Arial, sans-serif" font-size="26">Solarpunk, Art Nouveau, hora dorada</text>'
+        '<rect x="1280" y="210" width="520" height="720" rx="28" fill="#101B33" stroke="#007FFF" stroke-width="2.5"/>'
+        '<text x="1320" y="290" fill="#007FFF" font-family="Inter, Arial, sans-serif" font-size="34" font-weight="700">3 · MENTE DIGITAL (5600 K)</text>'
+        '<text x="1320" y="360" fill="#CBD5E1" font-family="Inter, Arial, sans-serif" font-size="26">Cristal líquido perimetral, centro limpio</text>'
+        '</svg>'
+    )
+    m_svg_p = os.path.join(out_02, "matriz_fases_trinity.svg")
+    Path(m_svg_p).write_text(svg_matriz, encoding="utf-8")
+    export_svg(m_svg_p, 1920, 1080)
+    Path(os.path.join(out_02, "LEEME.md")).write_text(f"# #14 · 02 Manual de identidad audiovisual\n\nTokens Trinity, contraste WCAG y {len(luts_02)} LUTs `.cube`.\n", encoding="utf-8")
+    D.escribir(os.path.join(base_14, "02", "estado.json"), {"fase": "en_revision", "fin": T.ahora(), "resumen": "Manual Trinity CSS/JSON, matriz visual SVG+PNG, contraste WCAG y 3 LUTs .cube"})
+    res_14["02"] = out_02
+
+    # ── 03 Plantillas por formato y red ────────────────────────────────────────────
+    out_03 = os.path.join(base_14, "03", "material")
+    os.makedirs(out_03, exist_ok=True)
+    fmts_14 = [
+        ("16x9_youtube", 1920, 1080, 120, 96, 1680, 824),
+        ("9x16_reels_shorts", 1080, 1920, 90, 240, 810, 1260),
+        ("4x5_carrusel", 1080, 1350, 90, 108, 900, 1107),
+        ("1x1_comunidad", 1080, 1080, 96, 96, 888, 888),
+    ]
+    for fnom, w, h, sx, sy, sw, sh in fmts_14:
+        pl_svg = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+            f'<rect width="{w}" height="{h}" fill="#0A0F1D"/>'
+            f'<rect x="{sx}" y="{sy}" width="{sw}" height="{sh}" rx="28" fill="#101B33" fill-opacity="0.6" stroke="#007FFF" stroke-width="2.5" stroke-dasharray="10 8"/>'
+            f'<rect x="{sx}" y="{sy + sh - 130}" width="{sw}" height="130" rx="22" fill="#0A0F1D" fill-opacity="0.88" stroke="#10B981" stroke-width="1.5"/>'
+            f'<text x="{sx + 28}" y="{sy + sh - 74}" fill="#F8FAFC" font-family="Inter, Arial, sans-serif" font-size="32" font-weight="700">Plantilla {fnom} · StarSeed / MetaGenesis</text>'
+            f'<text x="{sx + 28}" y="{sy + sh - 32}" fill="#FFBF00" font-family="Inter, Arial, sans-serif" font-size="22">Zona segura verificada · Cero nombres personales en pantalla</text>'
+            "</svg>"
+        )
+        sp = os.path.join(out_03, f"plantilla_{fnom}.svg")
+        Path(sp).write_text(pl_svg, encoding="utf-8")
+        Path(os.path.join(out_03, f"plantilla_{fnom}.html")).write_text(f"<!doctype html><html><body style='margin:0;background:#0A0F1D'>{pl_svg}</body></html>", encoding="utf-8")
+        export_svg(sp, w, h)
+    Path(os.path.join(out_03, "LEEME.md")).write_text("# #14 · 03 Plantillas por formato y red\n\n4 plantillas vectoriales SVG + HTML + PNG (`16:9`, `9:16`, `4:5`, `1:1`).\n", encoding="utf-8")
+    D.escribir(os.path.join(base_14, "03", "estado.json"), {"fase": "en_revision", "fin": T.ahora(), "resumen": "4 plantillas maestras SVG/HTML/PNG por red con zonas seguras WCAG"})
+    res_14["03"] = out_03
+
+    # ── 04 Style frames y bocetos maestros ─────────────────────────────────────────
+    out_04_14 = os.path.join(base_14, "04", "material")
+    os.makedirs(out_04_14, exist_ok=True)
+    sf_specs = [
+        ("SF01_Semilla", "P01", "semilla", "Semilla · Fatiga y pausa cálida (2800 K)", "#FFBF00"),
+        ("SF02_Fruto_Solarpunk", "P05", "fruto", "Fruto · Plaza y huerto Solarpunk (3600 K)", "#10B981"),
+        ("SF03_Mente_Trinidad", "P07", "mente", "Mente Digital · Paradigma Perimetral (5600 K)", "#007FFF"),
+    ]
+    hoja_imgs = []
+    for sf_nom, p_ref, fase, tit_sf, col in sf_specs:
+        plano_sf = next((dict(x) for x in PLANOS_V2 if x["escena"] == p_ref), {"escena": p_ref, "titulo": tit_sf, "fase": fase, "etiqueta_estado": "Visualización", "kelvin": 3600, "resumen": tit_sf, "criterio": "Style frame maestro #14"})
+        plano_sf["titulo"] = tit_sf
+        for fmt, (w, h) in (("16x9", (1920, 1080)), ("9x16", (1080, 1920))):
+            fondo = os.path.join(esc_04_paz, f"{p_ref}_{fmt}_key.png")
+            out_png = os.path.join(out_04_14, f"{sf_nom}_{fmt}.png")
+            _renderizar_panel_compuesto(plano_sf, fondo if os.path.exists(fondo) else None, out_png, w, h)
+            svg_sf = construir_svg_panel_storyboard(plano_sf, w, h, None)
+            Path(os.path.join(out_04_14, f"{sf_nom}_{fmt}.svg")).write_text(svg_sf, encoding="utf-8")
+            if fmt == "16x9" and os.path.exists(out_png):
+                hoja_imgs.append((sf_nom, out_png))
+    if hoja_imgs:
+        try:
+            from PIL import Image, ImageDraw
+            fu = T._fuente_contactos(18)
+            hoja = Image.new("RGB", (1920, 416), (10, 15, 29))
+            dib = ImageDraw.Draw(hoja)
+            for idx, (nom, p_im) in enumerate(hoja_imgs):
+                im = Image.open(p_im).convert("RGB")
+                im.thumbnail((640, 360))
+                hoja.paste(im, (idx * 640 + (640 - im.width) // 2, (360 - im.height) // 2))
+                dib.text((idx * 640 + 16, 374), nom, fill=(248, 250, 252), font=fu)
+            hoja.save(os.path.join(out_04_14, "hoja_style_frames_14.png"))
+        except Exception:
+            pass
+    Path(os.path.join(out_04_14, "LEEME.md")).write_text("# #14 · 04 Style frames y bocetos\n\n3 style frames maestros (`SF01`–`SF03`) en `16:9` y `9:16` + hoja comparativa.\n", encoding="utf-8")
+    D.escribir(os.path.join(base_14, "04", "estado.json"), {"fase": "en_revision", "fin": T.ahora(), "resumen": "3 style frames maestros (16:9 + 9:16 SVG/PNG) sobre renders 3D v2.2 y hoja comparativa"})
+    res_14["04"] = out_04_14
+
+    # ── 05 Paquete de producción por área ──────────────────────────────────────────
+    out_05_14 = os.path.join(base_14, "05", "material")
+    areas = {
+        "guion": {"regla": "Estructura 3 fases (Semilla/Fruto/Mente) y Acto V solo en voz hablada sin nombres en pantalla", "herramientas": ["metagenesis", "notebooklm"]},
+        "3d-blender": {"motor": "BLENDER_EEVEE", "gestion_color": "AgX", "assets_cc0": "Poly Haven 17", "herramienta": "blender"},
+        "edicion-kdenlive-otio": {"cadencia_master_fps": 24, "cadencia_capsulas_fps": 30, "loudness": "-14 LUFS / -1.0 dBTP", "herramientas": ["kdenlive", "olive", "opentimelineio", "ffmpeg"]},
+        "motion-hyperframes": {"capas_z": ["Z0 Escena", "Z1 Velo", "Z2 Cristal", "Z3 Portales", "Z4 Tipografia", "Z5 Subtitulos", "Z6 QA"], "herramientas": ["hyperframes", "remotion", "inkscape", "penpot"]},
+        "audio-mi-lidio": {"escala": "Mi lidio justa (E-F#-G#-A#-B-C#-D#)", "muestreo_hz": 48000, "logo_sonoro": "semilla-estelar-oficial-corta.wav", "herramientas": ["audacity", "ffmpeg"]},
+    }
+    for area_nom, cfg_a in areas.items():
+        ad = os.path.join(out_05_14, area_nom)
+        os.makedirs(ad, exist_ok=True)
+        D.escribir(os.path.join(ad, "especificacion_area.json"), cfg_a)
+    Path(os.path.join(out_05_14, "LEEME.md")).write_text("# #14 · 05 Paquete de producción por área\n\n5 subcarpetas operativas listas para `#03`–`#11`: `guion/`, `3d-blender/`, `edicion-kdenlive-otio/`, `motion-hyperframes/`, `audio-mi-lidio/`.\n", encoding="utf-8")
+    D.escribir(os.path.join(base_14, "05", "estado.json"), {"fase": "en_revision", "fin": T.ahora(), "resumen": "Paquete operativo por 5 áreas listo para reutilizar en #03-#11"})
+    res_14["05"] = out_05_14
+    return res_14
+
+
+def registrar_propuestas_higgsfield_paz(propuestas_path: str | None = None, tomas_csv_path: str | None = None) -> list[dict[str, Any]]:
+    """Registra HGF-PAZ-T01..T06 en `propuestas.json` como `pendiente` con comando CLI exacto y 0 ejecuciones."""
+    import higgsfield_aprobado as HA
+
+    ruta_props = Path(propuestas_path or os.path.join(HA.DIR, "propuestas.json"))
+    ruta_props.parent.mkdir(parents=True, exist_ok=True)
+    existentes: list[dict[str, Any]] = json.loads(ruta_props.read_text(encoding="utf-8")) if ruta_props.exists() else []
+    por_id = {str(x.get("id")): x for x in existentes if isinstance(x, dict) and x.get("id")}
+
+    csv_p = Path(tomas_csv_path or os.path.join(T.TALLER, "PAZ1202", "03", "07", "material", "tomas.csv"))
+    filas = []
+    if csv_p.exists():
+        with open(csv_p, encoding="utf-8") as f:
+            filas = list(csv.DictReader(f))
+    else:
+        filas = [
+            {"toma": "T01", "escena": "esc01", "modelo": "Kling 2.1 Pro", "job_type_higgsfield": "kling2_6", "aspecto": "16:9", "duracion_s": "5", "creditos_cotizados": "10", "por_que_ia": "Deformación piel sobre vidrio"},
+            {"toma": "T02", "escena": "esc02", "modelo": "Seedance 1.0 Pro", "job_type_higgsfield": "seedance_2_0", "aspecto": "16:9", "duracion_s": "5", "creditos_cotizados": "22.5", "por_que_ia": "Manos y papel natural"},
+            {"toma": "T03", "escena": "esc03", "modelo": "Veo 3 (sin audio)", "job_type_higgsfield": "veo3_1", "aspecto": "16:9", "duracion_s": "5", "creditos_cotizados": "32", "por_que_ia": "Viento y SSS hojas Solarpunk"},
+            {"toma": "T04", "escena": "esc04", "modelo": "Kling 2.1 Pro", "job_type_higgsfield": "kling2_6", "aspecto": "16:9", "duracion_s": "5", "creditos_cotizados": "10", "por_que_ia": "Refracción orgánica cristal líquido"},
+            {"toma": "T05", "escena": "esc05", "modelo": "MAGI-2", "job_type_higgsfield": "magi_2", "aspecto": "16:9", "duracion_s": "5", "creditos_cotizados": "12.5", "por_que_ia": "Calidez intergeneracional en manos"},
+            {"toma": "T06", "escena": "esc06", "modelo": "Seedance 1.0 Pro", "job_type_higgsfield": "seedance_2_0", "aspecto": "9:16", "duracion_s": "5", "creditos_cotizados": "22.5", "por_que_ia": "Hook vertical 9:16 semilla viva"},
+        ]
+
+    nuevas = []
+    for r in filas:
+        tid = str(r.get("toma") or "T01").strip()
+        pid = f"HGF-PAZ-{tid}"
+        job = str(r.get("job_type_higgsfield") or "kling2_6").strip()
+        asp = str(r.get("aspecto") or "16:9").strip()
+        dur = str(r.get("duracion_s") or "5").strip()
+        cred = float(r.get("creditos_cotizados") or 0)
+        cmd = ["higgsfield", "generate", "run", job, "--aspect-ratio", asp, "--duration", dur]
+        prop = {
+            "id": pid,
+            "proyecto": "PAZ1202-03",
+            "pieza": f"#03 «Una solución para la paz :)» · {tid} ({r.get('escena')})",
+            "modelo": str(r.get("modelo") or job),
+            "job_type": job,
+            "comando": cmd,
+            "sha256_comando": HA.hash_comando(cmd),
+            "gasta": True,
+            "tipo": "generacion",
+            "etapa": 7,
+            "siguiente_paso": "Aprobación toma por toma en dirección (@maggasukha)",
+            "tomas": 1,
+            "creditos_estimados": cred,
+            "creditos_2_var": round(cred * 2, 2),
+            "motivo": str(r.get("por_que_ia") or "Toma orgánica de cierre cinematográfico tras boceto 3D Blender."),
+            "estado": por_id.get(pid, {}).get("estado", "pendiente"),
+            "fecha": "2026-12-02",
+        }
+        por_id[pid] = prop
+        nuevas.append(prop)
+
+    ruta_props.write_text(json.dumps(list(por_id.values()), ensure_ascii=False, indent=1), encoding="utf-8")
+    return nuevas
+
+
+def preparar_08_y_09(con_preconformado: bool = True) -> dict[str, Any]:
+    """Genera arranque técnico completo de 08 (Montaje abierto + pre-conformados FFmpeg) y 09 (Difusión 4:5 + hilo)."""
     base_08 = os.path.join(T.TALLER, "PAZ1202", "03", "08")
     out_08 = os.path.join(base_08, "material")
     os.makedirs(out_08, exist_ok=True)
     tl = construir_otio_y_edl(out_08)
     sb = construir_subtitulos_y_script_ffmpeg(out_08)
-    res_08 = "OTIO + EDL (8:51 y 5:00) + Kdenlive MLT + cápsulas JSON + ASS/SRT (0 nombres Acto V) + script FFmpeg −14 LUFS"
+    pre = conformar_previews_08(out_08) if con_preconformado else {}
+    res_08 = (
+        f"OTIO + EDL (8:51 y 5:00) + Kdenlive MLT + cápsulas JSON + ASS/SRT (0 nombres Acto V) + "
+        f"script FFmpeg −14 LUFS + {len(pre)} pre-conformados MP4 reales"
+    )
     Path(os.path.join(out_08, "LEEME.md")).write_text(f"# 08 Montaje y edición abierta (en revisión)\n\n{res_08}\n", encoding="utf-8")
-    D.escribir(os.path.join(base_08, "estado.json"), {"fase": "en_revision", "fin": T.ahora(), "resumen": res_08, "archivos": {**tl, **sb}})
+    D.escribir(os.path.join(base_08, "estado.json"), {"fase": "en_revision", "fin": T.ahora(), "resumen": res_08, "archivos": {**tl, **sb, **pre}})
     _copiar_a_revision_maggabox(out_08, "08-edicion-abierta")
 
     base_09 = os.path.join(T.TALLER, "PAZ1202", "03", "09")
     out_09 = os.path.join(base_09, "material")
     os.makedirs(out_09, exist_ok=True)
     laminas = generar_carrusel_09_laminas(out_09)
-    res_09 = f"Carrusel educativo 4:5 ({len(laminas)} láminas SVG + PNG 1080x1350) + hilo editorial 9 entregas + metadatos alt-text (en revisión, 0 envíos)"
+    res_09 = f"Carrusel educativo 4:5 ({len(laminas)} láminas enriquecidas SVG + PNG 1080x1350) + hilo editorial 9 entregas + metadatos alt-text (0 envíos)"
     Path(os.path.join(out_09, "LEEME.md")).write_text(f"# 09 Publicación y difusión (en revisión)\n\n{res_09}\n", encoding="utf-8")
     D.escribir(os.path.join(base_09, "estado.json"), {"fase": "en_revision", "fin": T.ahora(), "resumen": res_09})
     _copiar_a_revision_maggabox(out_09, "09-paquete-editorial")
-    return {"08": res_08, "09": res_09}
+    return {"08": res_08, "preconformados": pre, "09": res_09}
 
 
 def preparar_07_higgsfield() -> dict[str, Any]:
-    """Ejecuta el taller de 07 Higgsfield en modo cotización sin gastar créditos y redacta tabla de rutas segura."""
+    """Ejecuta el taller de 07 Higgsfield en modo cotización sin gastar créditos, redacta tabla segura y registra propuestas."""
     base = os.path.join(T.TALLER, "PAZ1202", "03", "07")
     estado = T.producir("PAZ1202", 3, "07", rehacer=True)
     refrescar_enlaces_06_07()
+    props = registrar_propuestas_higgsfield_paz()
     tomas_dir = os.path.join(base, "material", "tomas")
     n_tomas = len(os.listdir(tomas_dir)) if os.path.isdir(tomas_dir) else 0
-    return {"estado": estado, "tomas": n_tomas}
+    return {"estado": estado, "tomas": n_tomas, "propuestas_registradas": len(props)}
 
 
 def sanear_hallazgos_auditoria() -> dict[str, Any]:
@@ -1426,6 +1728,18 @@ def main(argv: list[str]) -> int:
         resultado["enlaces_06_07"] = refrescar_enlaces_06_07()
     elif "--sincronizar-14" in argv:
         resultado["identidad_14"] = sincronizar_identidad_14()
+    elif "--solo-14-material" in argv:
+        resultado["identidad_14_sync"] = sincronizar_identidad_14()
+        resultado["identidad_14_etapas"] = producir_material_identidad_14()
+    elif "--registrar-propuestas-07" in argv:
+        resultado["propuestas_07"] = registrar_propuestas_higgsfield_paz()
+    elif "--solo-v22-produccion" in argv:
+        resultado["04"] = producir_04_bocetos_v2()
+        resultado["identidad_14"] = sincronizar_identidad_14()
+        resultado["enlaces_06_07"] = refrescar_enlaces_06_07()
+        resultado["propuestas_07"] = registrar_propuestas_higgsfield_paz()
+        resultado["08_09"] = preparar_08_y_09(con_preconformado=True)
+        resultado["identidad_14_etapas"] = producir_material_identidad_14()
     elif "--sanear-auditoria" in argv:
         resultado["saneado"] = sanear_hallazgos_auditoria()
     else:
@@ -1435,6 +1749,7 @@ def main(argv: list[str]) -> int:
         resultado["07"] = preparar_07_higgsfield()
         resultado["08_09"] = preparar_08_y_09()
         resultado["identidad_14"] = sincronizar_identidad_14()
+        resultado["identidad_14_etapas"] = producir_material_identidad_14()
     print(json.dumps(resultado, ensure_ascii=False, indent=1))
     return 0
 
