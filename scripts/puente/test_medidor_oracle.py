@@ -354,11 +354,9 @@ class NodoResumen(unittest.TestCase):
                           {"nombre": "metageminis", "titulo": "MetaGeminis", "ok": False}]})
         self.assertEqual(r["servicios_ok"], 2)
         self.assertEqual(r["servicios_total"], 3)
-        # el caído se nombra por su título cuando lo lleva
         self.assertEqual(r["servicios_caidos"], ["MetaGeminis"])
         self.assertFalse(r["guardian"]["ok"])
         self.assertEqual(r["guardian"]["rojos"], ["vitest"])
-        # el sha se recorta a 8 caracteres
         self.assertEqual(r["guardian"]["sha"], "abcdef12")
         self.assertEqual(r["horas_sobre_umbral"], 2)
         self.assertEqual(r["horas_medidas"], 3)
