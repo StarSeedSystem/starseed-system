@@ -64,8 +64,12 @@ class Jev(unittest.TestCase):
         jev.TRANSPORTE = None
         jev.TRANSPORTE_LOCALES = _transporte_laya_bloqueado
         os.environ["STARSEED_JEV"] = "0"
+<<<<<<< HEAD
         os.environ["STARSEED_LAYA_URL"] = "http://127.0.0.1:1"
         os.environ["STARSEED_JEV_EXPLABS"] = "0"
+=======
+        os.environ["STARSEED_LAYA_URL"] = "http://invalid.invalid:1234"
+>>>>>>> d42cae456 (salvavidas · DSN1019K: trabajo del agente antes de las puertas (tsc / vitest))
         _sin_motor_local()
 
     def tearDown(self):
