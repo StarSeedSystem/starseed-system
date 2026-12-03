@@ -591,8 +591,9 @@ export function LienzoComposer({ initialDest, initialGeo }: LienzoComposerProps)
                                                     size="sm"
                                                     onClick={() => pickFileFor(b)}
                                                     className="cursor-pointer gap-2 border-white/15 bg-white/[0.03] hover:bg-white/[0.08]"
+                                                    aria-label={ariaLabelBloque("subir", meta.label, i + 1)}
                                                 >
-                                                    <FileUp className="w-3.5 h-3.5" />
+                                                    <FileUp className="w-3.5 h-3.5" aria-hidden="true" />
                                                     {b.type === "imagen" ? "Elegir imagen" : "Elegir archivo"}
                                                 </Button>
                                             )}
