@@ -15,6 +15,7 @@ import { listMemoryFiles, saveMemoryFile } from "@/lib/cerebro/memory-files";
 import { saveBrain, type Brain } from "@/lib/brains/brains";
 import { upsertGrant } from "@/lib/sharing/access";
 import { pushPreferences } from "@/lib/settings-sync";
+import { createClient } from "@/utils/supabase/client";
 import {
   ambitoExterno,
   clavesDeAlcance,
@@ -321,4 +322,198 @@ export async function aplicarVinculoTelepatia(
   const entidad = opciones.entidades.find((e) => e.id === vinculo.destino.id && e.tipo === vinculo.destino.tipo);
   if (!entidad) return { ...vacio(), ok: false, errores: ["No se encontró el grupo, la comunidad o la página de destino."] };
   return registrarPermiso(vinculo, cerebro, entidad);
+}
+
+
+/**
+ * Guarda un vínculo de telepatía en la configuración del cerebro.
+ * Usa `conVinculo` para añadir o actualizar el vínculo en `config.telepatia`.
+ */
+export async function guardarVinculo(cerebro: Brain, v: VinculoTelepatico): Promise<Brain | null> {
+  const config = conVinculo(cerebro.config, v);
+  return saveBrain({ ...cerebro, config });
+}
+
+
+/**
+ * Quita un vínculo de telepatía de la configuración del cerebro por su id.
+ * Usa `sinVinculo` para remover el vínculo de `config.telepatia`.
+ */
+export async function quitarVinculo(cerebro: Brain, id: string): Promise<Brain | null> {
+  const { sinVinculo } = await import("@/lib/cerebros/telepatia");
+  const config = sinVinculo(cerebro.config, id);
+  return saveBrain({ ...cerebro, config });
+}
+
+
+/**
+ * Sincroniza un vínculo de telepatía ahora mismo según su destino.
+ * Devuelve el resultado con operaciones realizadas, estado final y token (solo para cuentas externas).
+ */
+export async function sincronizarAhora(
+  cerebro: Brain,
+  v: VinculoTelepatico
+): Promise<{ ok: boolean; operaciones: number; estado: VinculoTelepatico["estado"]; motivo?: string; token?: string }> {
+  if (v.estado !== "activo") {
+    return { ok: false, operaciones: 0, estado: v.estado ?? "pendiente", motivo: "El vínculo está pausado o pendiente; reanúdalo antes de sincronizar." };
+  }
+  if (estaCaducado(v, Date.now())) {
+    return { ok: false, operaciones: 0, estado: v.estado ?? "pendiente", motivo: "El vínculo caducó; crea uno nuevo para seguir compartiendo." };
+  }
+
+  switch (v.destino.tipo) {
+    case "cerebro": {
+      const archivosCerebro = await listMemoryFiles(cerebro.id);
+      const archivosOtro = await listMemoryFiles(v.destino.id);
+      const claves = clavesDeAlcance(v);
+      const prefsCerebro = leerConfiguraciones(cerebro, claves);
+
+      const plan = planSincronizacion(
+        v,
+        {
+          archivos: archivosCerebro.map((a) => ({ name: a.name, content: a.content, updated_at: a.updated_at ?? null })),
+          prefs: prefsCerebro,
+        },
+        {
+          archivos: archivosOtro.map((a) => ({ name: a.name, content: a.content, updated_at: a.updated_at ?? null })),
+          prefs: {},
+        },
+      );
+
+      const mapaCerebro = new Map(archivosCerebro.map((a) => [a.name, a]));
+      const mapaOtro = new Map(archivosOtro.map((a) => [a.name, a]));
+      let ops = 0;
+      let cambiosEnEsteAparato = false;
+
+      for (const op of plan) {
+        if (op.tipo === "carpeta") continue;
+        if (op.tipo === "config") {
+          const valor = prefsCerebro[op.nombre];
+          if (valor !== undefined) {
+            const ok = await escribirConfiguracion(op.nombre, valor, { ...cerebro, id: v.destino.id } as Brain);
+            if (ok) {
+              ops += 1;
+              if (!esConfiguracionDelCerebro(op.nombre)) cambiosEnEsteAparato = true;
+            }
+          }
+          continue;
+        }
+        const origenArchivo = mapaCerebro.get(op.nombre);
+        if (!origenArchivo) continue;
+        const existente = mapaOtro.get(op.nombre);
+        const guardado = await saveMemoryFile({
+          ...(existente ? { id: existente.id } : {}),
+          brain_id: v.destino.id,
+          name: origenArchivo.name,
+          content: origenArchivo.content,
+          source: origenArchivo.source,
+          server_config: origenArchivo.server_config,
+          meta: { ...origenArchivo.meta, telepatia: v.id },
+          sync: origenArchivo.sync,
+        });
+        if (guardado) ops += 1;
+      }
+
+      if (cambiosEnEsteAparato) {
+        await pushPreferences();
+      }
+
+      const config = conVinculo(cerebro.config, { ...v, ultimaSync: new Date().toISOString() });
+      await saveBrain({ ...cerebro, config });
+
+      return { ok: true, operaciones: ops, estado: "activo" };
+    }
+
+    case "grupo":
+    case "comunidad":
+    case "pagina": {
+      const supa = createClient();
+      let slug: string | undefined;
+      try {
+        const { data, error } = await supa
+          .from(v.destino.tipo === "grupo" ? "os_groups" : "os_pages")
+          .select("slug")
+          .eq("id", v.destino.id)
+          .single();
+        if (!error && data?.slug) slug = data.slug;
+      } catch {
+        /* ignorar */
+      }
+      if (!slug) {
+        return { ok: false, operaciones: 0, estado: v.estado ?? "pendiente", motivo: "No se pudo determinar el slug del grupo/comunidad/página." };
+      }
+      const rol = v.acceso === "escribir" ? "edit" : "view";
+      const secciones = v.alcance.completo
+        ? undefined
+        : [...v.alcance.memorias, ...v.alcance.carpetas, ...v.alcance.configuraciones];
+      try {
+        await upsertGrant(
+          { type: "brain", id: cerebro.id, ownerId: cerebro.owner ?? undefined, title: cerebro.name },
+          {
+            granteeKind: v.destino.tipo === "pagina" ? "page" : "group",
+            granteeId: slug,
+            role: rol,
+            ...(secciones && secciones.length ? { sections: secciones } : {}),
+          },
+        );
+        const config = conVinculo(cerebro.config, { ...v, estado: "activo", ultimaSync: new Date().toISOString() });
+        await saveBrain({ ...cerebro, config });
+        return {
+          ok: true,
+          operaciones: 1,
+          estado: "activo",
+          motivo: "Los miembros leen; escribir sigue siendo solo del dueño.",
+        };
+      } catch (e) {
+        return { ok: false, operaciones: 0, estado: v.estado ?? "pendiente", motivo: (e as Error).message };
+      }
+    }
+
+    case "cuenta": {
+      const dias = v.expiraEn
+        ? Math.max(1, Math.ceil((Date.parse(v.expiraEn) - Date.now()) / 86_400_000))
+        : null;
+      const ambito = ambitoExterno(v, cerebro.id);
+      const incluyeMemorias = v.alcance.completo || v.alcance.memorias.length > 0;
+      try {
+        const respuesta = await fetch("/api/externos/vinculos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            accion: "crear",
+            ambitoTipo: ambito.ambitoTipo,
+            ambitoId: ambito.ambitoId,
+            nombre: v.destino.id,
+            permisos: {
+              leer: true,
+              escribir: v.acceso === "escribir",
+              memoria: incluyeMemorias,
+              hablar: false,
+              herramientas: false,
+            },
+            ...(dias ? { caducaEn: dias } : {}),
+          }),
+        });
+        const cuerpo = (await respuesta.json()) as { token?: string; error?: string; vinculo?: { id: string; prefijo?: string } };
+        if (!respuesta.ok || !cuerpo.token) {
+          return { ok: false, operaciones: 0, estado: v.estado ?? "pendiente", motivo: cuerpo.error ?? "No se pudo crear el vínculo externo." };
+        }
+        const config = conVinculo(cerebro.config, { ...v, estado: "activo", ultimaSync: new Date().toISOString(), destino: { ...v.destino, id: cuerpo.vinculo?.id ?? v.destino.id } });
+        await saveBrain({ ...cerebro, config });
+        return {
+          ok: true,
+          operaciones: 1,
+          estado: "activo",
+          motivo: undefined,
+          token: cuerpo.token,
+        };
+      } catch (e) {
+        return { ok: false, operaciones: 0, estado: v.estado ?? "pendiente", motivo: (e as Error).message };
+      }
+    }
+
+    default: {
+      return { ok: false, operaciones: 0, estado: v.estado ?? "pendiente", motivo: "Tipo de destino no soportado" };
+    }
+  }
 }
