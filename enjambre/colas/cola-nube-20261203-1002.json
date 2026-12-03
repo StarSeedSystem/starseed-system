@@ -1,0 +1,79 @@
+{
+ "ola": "nube-20261203",
+ "tareas": [
+  {
+   "id": "APR1201R",
+   "ola": "direccion-1201k",
+   "prioridad": 84,
+   "capacidad": "media",
+   "titulo": "Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director",
+   "archivos": [
+    "scripts/puente/aprobador_automatico.py",
+    "scripts/puente/test_aprobador_automatico.py"
+   ],
+   "depende": [],
+   "prompt": "NOM1125D-d4 se rechazó con la nota «rechazada automáticamente por aprobador (sin revisión humana)». Busca dónde se pone esa nota. Cambia el flujo: la primera vez la tarea pasa a 'revisar' (con la rama conservada) y se encola un seguimiento para un director revisor de otra familia de modelo (Antigravity); solo se rechaza si ese director lo confirma o tras 2 revisiones fallidas, y la nota explica por qué en lenguaje llano. Pruebas nuevas en test_aprobador_automatico.py (créalo si no existe). REGLAS: las pruebas automáticas NUNCA tocan red, GitHub, Telegram, Drive, A1 ni credenciales reales (simula subprocess/agy/sh; director_pruebas.en_pruebas() bloquea la red). Sin claves en el repo. No compiles nada en la Mac. Commit solo con scripts/puente/commit-seguro.py. Cambia SOLO los archivos declarados."
+  },
+  {
+   "id": "ESC1130F",
+   "ola": "direccion-1130",
+   "prioridad": 80,
+   "capacidad": "alta",
+   "titulo": "Escritorio: tipos nuevos de elemento — ventana de cualquier cosa (control remoto, app abierta), ajustes rápidos y opciones inteligentes",
+   "archivos": [
+    "src/components/desktop/"
+   ],
+   "depende": [],
+   "prompt": "ESC1130F · VA DESPUÉS DE ESC1130E (mismo código). PETICIÓN DE MAGGASUKHA (30-11): además de Apps, Widgets, Archivos, Navegador y Carpeta, el escritorio debe poder alojar: ventanas de lo que sea (la ventana de control remoto de otra neurona, cualquier app abierta de forma dinámica en cualquier formato), ajustes rápidos (los del centro de control) y opciones inteligentes (sugerencias de Astraura según lo que se está haciendo). Cada una con los formatos de interfaz universales del sistema de diseño (icono, tarjeta, ventana, panel), editable como el resto. TAREA: añade esos tipos al menú de agregar y al modelo guardado, reutilizando los componentes que ya existen (ventana de control remoto, centro de control, Astraura) en vez de hacer copias; migración de lo guardado; pruebas vitest por tipo; capturas en escritorio y 390 px.",
+   "dependencias_ya_en_main": [
+    "ESC1130E"
+   ]
+  },
+  {
+   "id": "IMG-agentes-director-produccion-parte-3-08-m",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 · 08 Montaje y 09 Publicación",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · 08 Montaje y 09 Publicación. # Proyecto #11 · Short «Cómo redondear las puntas» — Versión recomendada (Parte 3)\n\n## 08 · Montaje (voz, música, subtítulos y color)\n\n### Voz (voces del OS)\n- **Selección y tono:** voz cercana, serena y precisa de las **voces del OS** (registro cálido, sin grandilocuencia publicitaria).\n- **Guion rítmico sugerido (40 s):**\n  - *0–8 s (E1):* «Entre un punto y una línea hay una chispa.» (entra tras el pulso de 1,2 s).\n  - *8–22 s (E2):* «Un borde recto detiene la luz y cansa la mirada. Redondear en dos o seis veces acompaña el gesto: es utilidad práctica hecha calma.»\n  - *22–34 s (E3):* «En un Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-parte-1-de-4-direccio",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 de 4 · Dirección visual 3D, matriz multiárea, sistema tipográfico y relación con la intro canónica",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 de 4 · Dirección visual 3D, matriz multiárea, sistema tipográfico y relación con la intro canónica. # Style frames y bocetos · Versión recomendada (Parte 1 de 4)\n**Proyecto #14 · Etapa 04 · Artista 3D en Blender (MetaGenesis)** | **Estado:** *visualización en desarrollo* | **Máster de referencia:** intro canónica «Génesis del símbolo» (29,6 s, aprobada el 25-10; el máster no se toca) | **Flujo:** 100 % Blender 4.x local (Mac, A1, Maggabox) + Poly Haven + HyperFrames + FFmpeg (**sin Higgsfield · 0 créditos**).\n\n> **Aviso de gobernanza:** nada de este entregable entra en las carpetas oficiales del proyecto #14 sin revisión y visto bueno del director principal de diseño. Toda cifra mostrada en  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-parte-3-de-4-guion-bp",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 de 4 · Guion bpy ejecutable de Blender 4.x para render sin pantalla (1920×1080 y 1080×1920)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "render_styleframes_p14.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 de 4 · Guion bpy ejecutable de Blender 4.x para render sin pantalla (1920×1080 y 1080×1920). # Guion bpy ejecutable · Blender 4.x sin pantalla (Parte 3 de 4)\nEste guion (`render_styleframes_p14.py`) renderiza los 4 style frames (**SF-R1** a **SF-R4**) en **1920×1080 (16:9)** y **1080×1920 (9:16)** en formato PNG de 16 bits, aplicando `setup_world`, `make_crystal`, iluminación por nodo Blackbody (compatible con toda la serie Blender 4.x), volumen acotado para preservar el HDRI y cámaras nativas por formato.\n\n## Estructura de activos Poly Haven esperada\nDescargar previamente en `./assets/polyhaven/` (si falta algún archivo local, el script activa un fallback procedural limpio y avisa en Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "APR1201R",
+   "IMG-agentes-artista-3d-parte-1-de-4-direccio",
+   "IMG-agentes-artista-3d-parte-3-de-4-guion-bp",
+   "ESC1130F",
+   "IMG-agentes-director-produccion-parte-3-08-m"
+  ]
+ }
+}
