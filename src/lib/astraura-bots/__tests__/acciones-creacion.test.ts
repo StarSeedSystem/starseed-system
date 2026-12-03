@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { deshacer, validarAccion, type AccionBot } from "../acciones";
 import { MAX_ORBES_VISIBLES } from "../orbes";
 import { disponerTrinity, type EntradaEspacio } from "@/lib/xr/espacio-trinity";
-import type { ContextoVoz } from "@/lib/xr/intenciones-voz";
+import type { ContextoVoz, ResultadoVoz } from "@/lib/xr/intenciones-voz";
 
 type Respuesta = { ok: boolean; message: string };
 type Herramienta = { name: string; describe: string; example: string; handler: (args: Record<string, unknown>, ctx: unknown) => Promise<Respuesta> };
@@ -21,7 +21,7 @@ const ctxVoz: ContextoVoz = { grupos: [{ id: "g-banda", nombre: "Banda", miembro
 const OBJETIVO = { atomoId: "voz-1", parametroId: "reverb.mezcla" };
 const MOVER = { accion: "mover", args: { objetivo: OBJETIVO, operacion: { tipo: "exacta", valor: 0.4 } } };
 const TARJETA = ["confirmar", "cambiar", "cancelar"];
-beforeEach(() => { h.acciones.length = 0; vi.clearAllMocks(); });
+beforeEach(() => { h.acciones.length = 0; vi.clearAllMocks(); vi.restoreAllMocks(); });
 describe("protomolecula.operar", () => {
   it("sin la herramienta en AURORA_ACTIONS dice «próximamente» y no llama a nada", async () => {
     expect(await ejecutarProtomolecula(operar(MOVER), dep)).toEqual({ ok: false, previo: {}, motivo: PROXIMAMENTE_PROTOMOLECULA });
@@ -97,6 +97,49 @@ describe("xr.intencion", () => {
     expect(onStatus).toHaveBeenCalledTimes(1);
     ejecutarIntencionXR(voz("zzz qqq"), ctxVoz, { onStatus });
     expect(onStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it("devuelve error de entenderVoz", async () => {
+    const a = voz("frase no entendida");
+    const d = { onStatus: vi.fn() };
+    const intencionesVoz = await import("@/lib/xr/intenciones-voz");
+    const m: ResultadoVoz = { ok: false, razon: "no-entendido", pregunta: "¿Qué quieres decir?", sugerencias: [] };
+    vi.spyOn(intencionesVoz, "entenderVoz").mockReturnValue(m);
+    const r = await ejecutarIntencionXR(a, ctxVoz, d);
+    expect(r.ok).toBe(false);
+    expect(r.motivo).toBe("¿Qué quieres decir?");
+    expect(r.previo).toEqual({});
+    expect(r.tarjeta).toBeNull();
+  });
+
+  it("devuelve tarjeta", async () => {
+    const a = voz("crea un mundo");
+    const d = { onStatus: vi.fn() };
+    const intencionesVoz = await import("@/lib/xr/intenciones-voz");
+    const m: ResultadoVoz = { ok: true, pasos: [], confirmar: false, tarjeta: null };
+    vi.spyOn(intencionesVoz, "entenderVoz").mockReturnValue(m);
+    const r = await ejecutarIntencionXR(a, ctxVoz, d);
+    expect(r.ok).toBe(true);
+    expect(r.motivo).toBe("Tarjeta lista: no se hace nada hasta que la confirmes.");
+    expect(r.previo).toEqual({});
+    expect(r.tarjeta).not.toBeNull();
+    expect(r.tarjeta!.titulo).toBe(TITULO_PROPUESTA_BOT);
+  });
+
+  it("error frase no válida", async () => {
+    const a = { tipo: "xr.intencion", args: { frase: 123 } as any } as AccionBot;
+    const r = await ejecutarIntencionXR(a, ctxVoz);
+    expect(r.ok).toBe(false);
+    expect(r.motivo).toBe("Esta pieza solo traduce «xr.intencion», no «xr.intencion».");
+    expect(r.previo).toEqual({});
+  });
+
+  it("error frase vacía", async () => {
+    const a = { tipo: "xr.intencion", args: { frase: "" } as any } as AccionBot;
+    const r = await ejecutarIntencionXR(a, ctxVoz);
+    expect(r.ok).toBe(false);
+    expect(r.motivo).toBe("No te he oído. Dime qué quieres hacer.");
+    expect(r.previo).toEqual({});
   });
 });
 describe("anclaDeBot", () => {
