@@ -89,6 +89,7 @@ import {
   Mic,
   Radio,
   EarOff,
+<<<<<<< HEAD
   Atom,
   Network,
   Layers,
@@ -101,6 +102,9 @@ import {
   LogIn,
   Lock,
   RotateCcw,
+=======
+  Lock,
+>>>>>>> 81d4c84af (salvavidas · GUI1021Ic: trabajo del agente antes de las puertas (tsc / vitest))
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePerimeter, type PerimeterEdge } from "@/context/perimeter-context";
@@ -123,6 +127,7 @@ import {
 import { esMiTurno, terminarEtapa, suscribirRito, navegarSuave } from "@/lib/onboarding/director-rito";
 import { useTimeoutInteraction } from "@/hooks/use-timeout-interaction";
 import { cuandoCuentaFiable } from "@/lib/sync/realtime-sync";
+<<<<<<< HEAD
 import { GUIA_VERSION, copiarGuiaLocalACuenta, marcarGuiaVista, temasNuevosPara, versionGuiaVistaEnCuenta } from "@/lib/onboarding/guia-vista";
 import {
   ACENTOS_TRINITY,
@@ -148,6 +153,18 @@ import {
 import { abrirPrimerArranque } from "@/lib/onboarding/primer-arranque";
 import { explorarSinCuenta } from "@/lib/onboarding/explorar-sin-cuenta";
 import { useHaySesion } from "@/hooks/use-hay-sesion";
+=======
+import { copiarGuiaLocalACuenta, marcarGuiaVista } from "@/lib/onboarding/guia-vista";
+import {
+  ETIQUETA_SOLO_CUENTA,
+  VENTANAS_ACCESO,
+  accionesDelPaso,
+  modoGuia,
+  zGuia,
+  type OrigenGuia,
+} from "@/lib/onboarding/guia-acceso";
+import { createClient } from "@/utils/supabase/client";
+>>>>>>> 81d4c84af (salvavidas · GUI1021Ic: trabajo del agente antes de las puertas (tsc / vitest))
 import { esRutaConsola } from "@/components/layout/solo-fuera-de-consola";
 import { BotonCerrar } from "@/components/ui/boton-cerrar";
 import { usePerfilDispositivo } from "@/hooks/use-perfil-dispositivo";
@@ -396,6 +413,40 @@ export function AuroraGuide() {
     return subscribeGuideButtonVisible(() => setButtonVisible(getGuideButtonVisible()));
   }, []);
 
+  // Con sesión, guía de cuenta; sin ella, invitado (GUI1021I). Se sigue en vivo
+  // para que entrar o salir mientras la guía está abierta cambie sus acciones.
+  const [haySesion, setHaySesion] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    let quitar: (() => void) | undefined;
+    try {
+      const sb = createClient();
+      void sb.auth
+        .getSession()
+        .then(({ data }) => { if (vivo) setHaySesion(!!data?.session); })
+        .catch(() => { if (vivo) setHaySesion(false); });
+      const { data: sub } = sb.auth.onAuthStateChange((_evento, sesion) => {
+        if (vivo) setHaySesion(!!sesion);
+      });
+      quitar = () => sub.subscription.unsubscribe();
+    } catch {
+      /* sin Supabase: la guía funciona como invitado */
+    }
+    return () => {
+      vivo = false;
+      quitar?.();
+    };
+  }, []);
+
+  // De dónde se abrió (`login`, `bienvenida`, `ajustes`, `aviso`, `boton`):
+  // decide la capa para no quedar debajo de la ventana de acceso.
+  const [origen, setOrigen] = useState<OrigenGuia>("boton");
+  const modo = modoGuia(haySesion);
+  const acciones = accionesDelPaso(modo);
+  const capa = zGuia(origen, haySesion);
+  const desdeVentanaAcceso = (VENTANAS_ACCESO as readonly string[]).includes(origen);
+  const etiquetaSoloCuenta = acciones.etiqueta ?? ETIQUETA_SOLO_CUENTA;
+
   const step = STEPS[index];
   const ctx = useMemo<GuideCtx>(() => ({ router, setActiveEdge }), [router, setActiveEdge]);
   // ¿Con cuenta o sin ella? (`null` = aún no se sabe: no se quita nada). Solo se averigua con la guía abierta.
@@ -504,14 +555,34 @@ export function AuroraGuide() {
     return () => {
       cancelarEspera();
     };
+<<<<<<< HEAD
   }, [reiniciarRespiro]);
+=======
+  }, []);
+
+  // ── reabrir bajo demanda: evento + helper global ───────────────────────────
+  const openGuide = useCallback((startAt = 0, desde: OrigenGuia = "boton") => {
+    setIndex(Math.max(0, Math.min(STEPS.length - 1, startAt)));
+    setOrigen(desde);
+    // Reabrir SIEMPRE vuelve a preguntar el modo (respeta la elección del momento).
+    setMode(null);
+    setMuted(false);
+    setOpen(true);
+  }, []);
+>>>>>>> 81d4c84af (salvavidas · GUI1021Ic: trabajo del agente antes de las puertas (tsc / vitest))
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const onOpen = (e: Event) => {
+<<<<<<< HEAD
       const d = (e as CustomEvent<{ step?: number; temaInicial?: string; desde?: OrigenGuia } | undefined>)?.detail;
       // `step`: posición (la forma de siempre); `temaInicial`: el id de cualquier paso de la guía.
       openGuide(typeof d?.step === "number" ? d.step : d?.temaInicial, d?.desde);
+=======
+      const detalle = (e as CustomEvent<{ step?: number; desde?: OrigenGuia }>)?.detail;
+      const at = detalle?.step;
+      openGuide(typeof at === "number" ? at : 0, detalle?.desde ?? "boton");
+>>>>>>> 81d4c84af (salvavidas · GUI1021Ic: trabajo del agente antes de las puertas (tsc / vitest))
     };
     window.addEventListener(OPEN_GUIDE_EVENT, onOpen);
     // Helper global reutilizable desde cualquier parte (menús, ayuda, Aurora).
@@ -922,7 +993,13 @@ const lastCmdTsRef = useRef<number>(0);
             exit={{ opacity: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.22 }}
             className="fixed inset-0"
+<<<<<<< HEAD
             style={{ zIndex: zGuia(origen ?? "boton", haySesion) }}
+=======
+            style={{ zIndex: capa }}
+            data-capa={capa}
+            data-desde-ventana-acceso={desdeVentanaAcceso ? "1" : undefined}
+>>>>>>> 81d4c84af (salvavidas · GUI1021Ic: trabajo del agente antes de las puertas (tsc / vitest))
             aria-modal="true"
             role="dialog"
             aria-label="Guía de StarSeed"
@@ -1303,12 +1380,20 @@ const lastCmdTsRef = useRef<number>(0);
                       )}
 
                       {/* Acciones del paso: "Ir/mostrar" (acompañar) + "Hazlo por mí".
+<<<<<<< HEAD
                           Sin cuenta modo GUÍA invitado (§5): «Hazlo por mí» no se le ofrece nunca;
                           «Ir» solo si la zona anda sin cuenta (bordes Trinity, escritorio). Lo que
                           no puede hacerse sustituye por «Disponible al entrar». */}
                       {(step.go || step.doIt) && (
                         <div className="mt-3.5 flex flex-wrap items-center gap-2">
                           {step.go && (acciones.puedeIr || !step.go.cuenta) && (
+=======
+                          Sin cuenta se reservan a la cuenta: no se ofrecen y se
+                          dice tal cual («Disponible al entrar»). */}
+                      {(step.go || step.doIt) && (
+                        <div className="mt-3.5 flex flex-wrap gap-2">
+                          {acciones.puedeIr && step.go && (
+>>>>>>> 81d4c84af (salvavidas · GUI1021Ic: trabajo del agente antes de las puertas (tsc / vitest))
                             <button
                               type="button"
                               onClick={() => step.go?.run(ctx)}
@@ -1319,7 +1404,11 @@ const lastCmdTsRef = useRef<number>(0);
                               {step.go.label}
                             </button>
                           )}
+<<<<<<< HEAD
                           {step.doIt && acciones.puedeHazloPorMi && (
+=======
+                          {acciones.puedeHazloPorMi && step.doIt && (
+>>>>>>> 81d4c84af (salvavidas · GUI1021Ic: trabajo del agente antes de las puertas (tsc / vitest))
                             <button
                               type="button"
                               onClick={() => step.doIt?.run(ctx)}
@@ -1333,6 +1422,7 @@ const lastCmdTsRef = useRef<number>(0);
                               {step.doIt.label}
                             </button>
                           )}
+<<<<<<< HEAD
                           {/* La etiqueta sale cuando la acción sustituida SÍ pedía cuenta:
                               los «Hazlo por mí» que andan sin ella (escritorio) no la gritan. */}
                           {invitado && ((step.doIt && step.doIt.cuenta !== false) || step.go?.cuenta) && (
@@ -1384,6 +1474,17 @@ const lastCmdTsRef = useRef<number>(0);
                               </button>
                             </div>
                           )}
+=======
+                          {!acciones.puedeIr && !acciones.puedeHazloPorMi && (
+                            <span
+                              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-dashed border-white/20 bg-white/[0.03] px-3 text-[12px] font-medium text-white/60"
+                              title="Inicia sesión para usar esta acción"
+                            >
+                              <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                              {etiquetaSoloCuenta}
+                            </span>
+                          )}
+>>>>>>> 81d4c84af (salvavidas · GUI1021Ic: trabajo del agente antes de las puertas (tsc / vitest))
                         </div>
                       )}
 
