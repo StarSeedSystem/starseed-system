@@ -1,8 +1,7 @@
-/**
- * cobertura — campos de alcance estimado (MAP1114D) y zonas de red (MRA10b). Puro: sin React ni Leaflet.
- * Las capas `red-*` no usan puntos de nadie: cada señal publicada con `zona` se pinta como la celda de su geohash
- * (sin zona no se dibuja y se cuenta aparte); el alcance de una neurona sí se centra en su punto exacto en vivo.
- */
+/** cobertura — campos de alcance estimado (MAP1114D) y zonas de red (MRA10b). Puro: sin React ni Leaflet.
+ * Un campo de alcance se centra en el punto EXACTO de una neurona con radio encendida y posición viva; su radio es
+ * el alcance típico de `alcances.ts`. Las capas `red-*` NO usan puntos de nadie: cada señal publicada con `zona`
+ * se pinta como la celda de su geohash; sin zona no se dibuja y se cuenta aparte. */
 import { ALCANCES } from "./alcances";
 import { CAPA_ENLACES, CAPA_RED_POR_ID, tramoDe, tramoDeCalidad, type CapaSenal } from "./capas";
 import { calidadDeEnlace, textoEnlace, type EnlaceMedido } from "./enlaces-medidos";
@@ -20,11 +19,11 @@ export interface Campo {
   /** «rayado» = zona estimada; «continuo» = dato medido. */
   estilo?: "rayado" | "continuo";
   texto?: string;
+  /** Hora de la lectura (epoch ms) cuando la hay. */
   t?: number | null;
   origen?: OrigenDato;
 }
 const ALFABETO_GEOHASH = "0123456789bcdefghjkmnpqrstuvwxyz";
-
 /** Centro y radio (m) de la celda de un geohash de 1 a 5 caracteres; null si no es un geohash. */
 export function decodificarZona(zona: string): { lat: number; lon: number; metros: number } | null {
   const z = zona.trim().toLowerCase();
@@ -41,7 +40,8 @@ export function decodificarZona(zona: string): { lat: number; lon: number; metro
     }
   }
   const lat = (latMin + latMax) / 2, lon = (lonMin + lonMax) / 2;
-  const alto = ((latMax - latMin) / 2) * 110540, ancho = ((lonMax - lonMin) / 2) * 111320 * Math.cos((lat * Math.PI) / 180);
+  const alto = ((latMax - latMin) / 2) * 110540;
+  const ancho = ((lonMax - lonMin) / 2) * 111320 * Math.cos((lat * Math.PI) / 180);
   return { lat, lon, metros: Math.round(Math.hypot(alto, ancho)) };
 }
 /** Señales de una capa `red-*`: las que el llamador pasa o, si no, las colgadas de cada marca. */
@@ -57,7 +57,6 @@ function senalesPublicadasDeCapa(capa: CapaSenal, marcas: readonly MarcaGeo[], p
 export function contarSenalesSinZona(capa: CapaSenal, marcas: readonly MarcaGeo[], publicadas?: readonly SenalEspectro[]): number {
   return senalesPublicadasDeCapa(capa, marcas, publicadas).filter((s) => !s.zona || !decodificarZona(s.zona)).length;
 }
-/** Cada señal con zona se pinta como la celda de su geohash: nunca un punto exacto de nadie. */
 function camposDeRed(capa: CapaSenal, marcas: readonly MarcaGeo[], publicadas?: readonly SenalEspectro[]): Campo[] {
   const campos: Campo[] = [];
   for (const s of senalesPublicadasDeCapa(capa, marcas, publicadas)) {
@@ -89,12 +88,13 @@ export function camposDeCapa(capa: CapaSenal, marcas: readonly MarcaGeo[], ahora
 }
 export interface Linea {
   id: string;
-  de: { lat: number; lon: number };
-  a: { lat: number; lon: number };
+  de: { lat: number; lon: number }; a: { lat: number; lon: number };
   color: string;
   medio: EnlaceMedido["medio"];
-  texto: string; // calidad medida y hora de la lectura, al tocar
-  pila: number; // 0 = primero; el 2.º medio de la misma pareja se dibuja más fino encima
+  /** Texto para tocar: calidad medida y hora de la lectura. */
+  texto: string;
+  /** 0 = el primero de esa pareja; si dos medios unen a las mismas neuronas, el 2.º se dibuja más fino encima. */
+  pila: number;
   t: number;
 }
 export const ETIQUETA_MEDIO = { ble: "Bluetooth", wifi: "Red local / Wi-Fi" } as const;
