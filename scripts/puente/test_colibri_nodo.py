@@ -101,6 +101,13 @@ class PruebaCaben(unittest.TestCase):
         self.assertEqual(filas["colibri-olmoe-7b"]["veredicto"], "no cabe")
         self.assertIn("14", filas["colibri-olmoe-7b"]["porque"])
 
+    def test_streaming_deepseek_v4_flash_reap(self):
+        """DeepSeek V4 Flash REAP también entra en streaming cuando hay disco pero falta RAM recomendada."""
+        filas = {f["id"]: f for f in C.caben(self.entradas, 20, 900)}
+        reap = filas["colibri-deepseek-v4-flash-reap"]
+        self.assertEqual(reap["veredicto"], "cabe en streaming (disco rápido)")
+        self.assertIn("disco", reap["porque"])
+
     def test_no_muta_las_entradas_y_da_id_veredicto_porque(self):
         """(Rama nube, adaptado) `caben` es puro: no toca las entradas y cada fila lleva su
         id, su capa, su veredicto y su porqué — nada más."""
@@ -227,6 +234,18 @@ class PruebaPlan(unittest.TestCase):
         for bandera in ("--no-gpu", "--no-start", "--no-browser"):
             self.assertIn(bandera, prepara)
         self.assertFalse([p for p in plan if "huggingface_hub" in " ".join(p["args"])])
+
+    def test_exige_id_y_carpeta(self):
+        """ID vacío lanza ValueError."""
+        with self.assertRaises(ValueError):
+            C.plan_instalacion("", "/tmp/colibri")
+
+    def test_clona_la_etiqueta_v2(self):
+        """El primer paso clona el repo oficial en la etiqueta v2.0.0."""
+        clon = C.plan_instalacion("colibri-laya", "/tmp/colibri")[0]["args"]
+        self.assertEqual(clon[:2], ["git", "clone"])
+        self.assertIn("v2.0.0", clon)
+        self.assertIn("https://github.com/JustVugg/colibri", clon)
 
     def test_plan_clef_dice_que_no_cabe(self):
         with self.assertRaises(ValueError) as ctx:
