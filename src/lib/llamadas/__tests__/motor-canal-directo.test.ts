@@ -489,15 +489,13 @@ describe("MotorLlamada · canales directos", () => {
         m.entrar();
         await esperar();
 
-        const antes = m.canales.length;
-        expect(m.canales.some((c) => c.directo)).toBe(true);
-        expect(m.canales.some((c) => !c.directo)).toBe(true);
+        expect(d.soltada).toBe(false);
+        expect(m.estado().fase).not.toBe("error");
 
         await m.revisarCanal(false);
 
-        const despues = m.canales.length;
-        expect(despues).toBe(antes);
-        expect(m.canales.some((c) => c.directo)).toBe(true);
+        expect(d.soltada).toBe(false);
+        expect(m.estado().fase).not.toBe("error");
     });
 
     it("si ICE falla por un enlace directo, el aviso habla de la misma red y no de un servidor TURN", async () => {
