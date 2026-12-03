@@ -48,22 +48,17 @@ export interface CapacidadServidor {
   fuente?: FuenteCapacidad;
   medidaEn?: string;
 }
-
 function numeroNoNegativo(valor: unknown): number | undefined {
   return typeof valor === "number" && Number.isFinite(valor) && valor >= 0 ? valor : undefined;
 }
 
-/**
- * Lee `config.capacidad` de un servidor y descarta cada dato inválido.
- * Devuelve `null` si no hay capacidad utilizable: el servidor queda no elegible.
- */
 export function capacidadDeServidor(config: Record<string, unknown>): CapacidadServidor | null {
   const bruto = config?.capacidad;
   if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) return null;
   const datos = bruto as Record<string, unknown>;
   const capacidad: CapacidadServidor = {};
   const nucleos = numeroNoNegativo(datos.nucleos);
-  if (nucleos !== undefined) capacidad.nucleos = Math.floor(nucleos);
+  if (nucleos !== undefined) capacidad.nucleos = nucleos;
   const ramLibreMb = numeroNoNegativo(datos.ramLibreMb);
   if (ramLibreMb !== undefined) capacidad.ramLibreMb = ramLibreMb;
   if (typeof datos.gpu === "boolean") capacidad.gpu = datos.gpu;
@@ -92,14 +87,14 @@ export function linkedServerToOfertaNeurona(servidor: LinkedServer): OfertaNeuro
     cuentaId: servidor.owner ?? "",
     medio: "nube",
     computo: {
-      nucleos: isCompute ? capacidad?.nucleos ?? 0 : 0,
-      ramLibreMb: isCompute ? capacidad?.ramLibreMb ?? 0 : 0,
+      nucleos: isCompute ? capacidad?.nucleos ?? 1 : 0,
+      ramLibreMb: isCompute ? capacidad?.ramLibreMb ?? 1024 : 0,
       gpu,
       vramMb: gpu ? capacidad?.vramMb : undefined,
       motores: [],
     },
     almacen: {
-      prestaMb: isStorage ? capacidad?.prestaMb ?? 0 : 0,
+      prestaMb: isStorage ? (capacidad?.prestaMb ?? 0) : 0,
       volumenes: [],
     },
     apps: [],
