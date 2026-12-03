@@ -20,6 +20,12 @@ function ev(marco: Marco, data: unknown, origin: string | null = ORIGEN) {
 }
 const hola = { protomolecula: 1, tipo: "hola", canal: TOKEN };
 
+function crearParametroValido(id: string, nombre: string, tipo: string, opciones?: string[]): Parametro {
+  const p: Parametro = { id, nombre, tipo: tipo as "numero" | "entero" | "booleano" | "opcion" | "disparo" };
+  if (opciones) p.opciones = opciones;
+  return p;
+}
+
 describe("crearToken", () => {
   it("16 bytes → 32 caracteres hex", () => {
     const token = crearToken((n) => Uint8Array.from({ length: n }, (_, i) => i * 16 + i % 16));
@@ -85,15 +91,59 @@ describe("procesarMensaje · identidad", () => {
     expect(r.entrada).toBeNull();
     expect(r.motivo).toContain("token");
   });
-  it("envoltorio propio exige origin 'null'", () => {
+  it("rechaza origen malo en marco propio con sandbox sin allow-same-origin", () => {
     const m = marcoDe(null);
-    expect(procesarMensaje(ev(m, hola, ORIGEN), m, 0, limite()).entrada).toBeNull();
-    expect(procesarMensaje(ev(m, hola, null), m, 0, limite()).entrada?.tipo).toBe("hola");
+    const estadoInicial = limite();
+    const ev = {
+      origin: "https://herramienta.example.com",
+      source: m.ventana,
+      data: { ...hola, canal: TOKEN },
+    };
+    const resultado = procesarMensaje(ev, m, Date.now(), estadoInicial);
+    expect(resultado.entrada).toBeNull();
+    expect(resultado.motivo).toContain("Origen del mensaje distinto del esperado");
   });
-  it("app ajena exige su origen exacto", () => {
-    const m = marcoDe("https://buena.example.com");
-    expect(procesarMensaje(ev(m, hola, "https://mala.example.com"), m, 0, limite()).entrada).toBeNull();
-    expect(procesarMensaje(ev(m, hola, "https://buena.example.com"), m, 0, limite()).entrada?.tipo).toBe("hola");
+  it("acepta origen 'null' en marco propio con sandbox sin allow-same-origin", () => {
+    const m = marcoDe(null);
+    const estadoInicial = limite();
+    const ev = {
+      origin: "null",
+      source: m.ventana,
+      data: { ...hola, canal: TOKEN, nombre: "Herramienta de prueba" },
+    };
+    const resultado = procesarMensaje(ev, m, Date.now(), estadoInicial);
+    expect(resultado.entrada).not.toBeNull();
+    if (resultado.entrada) {
+      expect(resultado.entrada.tipo).toBe("hola");
+      expect(resultado.entrada.nombre).toBe("Herramienta de prueba");
+    }
+  });
+  it("rechaza origen malo en marco con origen esperado real", () => {
+    const m = marcoDe("https://herramienta-correcta.com");
+    const estadoInicial = limite();
+    const ev = {
+      origin: "https://herramienta-mala.com",
+      source: m.ventana,
+      data: { ...hola, canal: TOKEN },
+    };
+    const resultado = procesarMensaje(ev, m, Date.now(), estadoInicial);
+    expect(resultado.entrada).toBeNull();
+    expect(resultado.motivo).toContain("Origen del mensaje distinto del esperado");
+  });
+  it("acepta origen correcto en marco con origen esperado real", () => {
+    const m = marcoDe("https://herramienta.example.com");
+    const estadoInicial = limite();
+    const ev = {
+      origin: "https://herramienta.example.com",
+      source: m.ventana,
+      data: { ...hola, canal: TOKEN, nombre: "Herramienta de prueba" },
+    };
+    const resultado = procesarMensaje(ev, m, Date.now(), estadoInicial);
+    expect(resultado.entrada).not.toBeNull();
+    if (resultado.entrada) {
+      expect(resultado.entrada.tipo).toBe("hola");
+      expect(resultado.entrada.nombre).toBe("Herramienta de prueba");
+    }
   });
   it("rechaza data que no es objeto", () => {
     const m = marcoDe();
@@ -127,6 +177,35 @@ describe("procesarMensaje · mensajes", () => {
     const params = r.entrada?.parametros as Parametro[];
     expect(params).toHaveLength(1);
     expect(params[0].id).toBe("vol");
+  });
+  it("valida correctamente el mensaje hola", () => {
+    const m = marcoDe(ORIGEN, [
+      crearParametroValido("volumen", "Volumen", "numero"),
+      crearParametroValido("filtro", "Filtro", "opcion"),
+    ]);
+    const ev = {
+      origin: ORIGEN,
+      source: m.ventana,
+      data: {
+        protomolecula: 1,
+        tipo: "hola",
+        canal: TOKEN,
+        nombre: "Herramienta de prueba",
+        parametros: [
+          crearParametroValido("volumen", "Volumen", "numero"),
+          crearParametroValido("filtro", "Filtro", "opcion"),
+        ],
+      },
+    };
+    const estadoInicial = limite();
+    const resultado = procesarMensaje(ev, m, Date.now(), estadoInicial);
+    expect(resultado.entrada).not.toBeNull();
+    if (resultado.entrada && resultado.entrada.tipo === "hola") {
+      expect(resultado.entrada.nombre).toBe("Herramienta de prueba");
+      const entrada = resultado.entrada as { parametros?: Parametro[] };
+      expect(Array.isArray(entrada.parametros)).toBe(true);
+      expect(entrada.parametros?.length).toBe(2);
+    }
   });
   it("cambio válido contra el tipo declarado (número finito)", () => {
     const m = marcoDe(ORIGEN, [{ id: "vol", nombre: "V", tipo: "numero" }]);
