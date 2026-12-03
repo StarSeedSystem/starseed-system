@@ -149,31 +149,32 @@ export function planFusion(e: {
         }
       }
     } else {
-      let isEqual = true;
+      let anySectionAdded = false;
       for (const origen of e.origenes) {
         const origenFile = archivosMap.get(origen.id)?.get(name);
         if (!origenFile) continue;
         const origenContent = quitarFrontmatter(origenFile.content);
-        if (normalizar(finalContent) !== normalizar(origenContent)) {
-          isEqual = false;
-          const sections = seccionesDe(origenContent);
-          for (const section of sections) {
-            const normalizedSection = normalizar(section);
-            if (!normalizar(finalContent).includes(normalizedSection)) {
-              const fusionHeading = `## Fusionado de «${origen.name}» (${origen.id.substring(0, 8)}) · ${e.fecha}`;
-              const fusionSection = fusionHeading + (section ? '\n' + section : '');
-              if (finalContent) {
-                finalContent += '\n\n' + fusionSection;
-              } else {
-                finalContent = fusionSection;
-              }
-              addedBytes += utf8ByteLength(fusionSection);
-              contribuidores.push(origen.id);
+        if (normalizar(finalContent) === normalizar(origenContent)) {
+          continue;
+        }
+        const sections = seccionesDe(origenContent);
+        for (const section of sections) {
+          const normalizedSection = normalizar(section);
+          if (!normalizar(finalContent).includes(normalizedSection)) {
+            anySectionAdded = true;
+            const fusionHeading = `## Fusionado de «${origen.name}» (${origen.id.substring(0, 8)}) · ${e.fecha}`;
+            const fusionSection = fusionHeading + (section ? '\n' + section : '');
+            if (finalContent) {
+              finalContent += '\n\n' + fusionSection;
+            } else {
+              finalContent = fusionSection;
             }
+            addedBytes += utf8ByteLength(fusionSection);
+            contribuidores.push(origen.id);
           }
         }
       }
-      if (!isEqual) {
+      if (anySectionAdded) {
         action = 'anexar';
         // finalContent is already updated
       } else {
@@ -183,12 +184,21 @@ export function planFusion(e: {
         contribuidores = [];
       }
     }
+    // Deduplicar contribuidores manteniendo el orden
+    const desdeUnicos: string[] = [];
+    const visto = new Set<string>();
+    for (const id of contribuidores) {
+      if (!visto.has(id)) {
+        visto.add(id);
+        desdeUnicos.push(id);
+      }
+    }
     planArchivos.push({
       name,
       accion: action,
       contenido: finalContent,
       bytesQueEntran: addedBytes,
-      desde: contribuidores,
+      desde: desdeUnicos,
       idDestino: hasDestino ? e.destino.id : undefined
     });
     if (action === 'copiar') resumen.archivosNuevos++;

@@ -198,4 +198,64 @@ describe('planFusion', () => {
     expect(result.resumen.archivosOmitidos).toBe(1);
     expect(result.resumen.bytes).toBe(0);
   });
+
+  it('caso real 2026-10-13: solo añade las 3 actualizaciones nuevas bajo encabezado de fusión y repetir no añade nada', () => {
+    // Destino con varias secciones
+    const destinoContenido = '---\ntype: memory\n---\n\n# Memoria\n\nHechos/estado genéricos (fallback).\n\n## Sección existente 1\nContenido de la sección 1.\n\n## Sección existente 2\nContenido de la sección 2.';
+    // Origen con 3 actualizaciones nuevas
+    const origenContenido = '---\ntype: memory\n---\n\n# Memoria\n\nHechos/estado genéricos (fallback).\n\n## Actualización automática de Astraura · 10/1\nPrimera actualización del 1 de octubre.\n\n## Actualización automática de Astraura · 10/2\nSegunda actualización del 2 de octubre.\n\n## Actualización automática de Astraura · 10/3\nTercera actualización del 3 de octubre.';
+    const destino = createMockBrain('c7755fd9', 'Cerebro Principal');
+    const origen = createMockBrain('3ab250b8', 'Cerebro Duplicado');
+    const archivoDestino = createArchivoMemoria(destino.id, 'memory.md', destinoContenido);
+    const archivoOrigen = createArchivoMemoria(origen.id, 'memory.md', origenContenido);
+    const archivos = [archivoDestino, archivoOrigen];
+
+    const result = planFusion({
+      destino,
+      origenes: [origen],
+      archivos,
+      prefs,
+      fecha
+    });
+
+    expect(result.archivos.length).toBe(1);
+    const filePlan = result.archivos[0];
+    expect(filePlan.accion).toBe('anexar');
+    expect(filePlan.bytesQueEntran).toBeGreaterThan(0);
+    expect(filePlan.desde).toEqual([origen.id]);
+
+    // Verificar que el contenido final tiene las 3 actualizaciones bajo el encabezado de fusión
+    const fusionHeader = `## Fusionado de «Cerebro Duplicado» (${origen.id.substring(0, 8)}) · 2026-10-13`;
+    expect(filePlan.contenido).toContain(fusionHeader);
+    expect(filePlan.contenido).toContain('Primera actualización del 1 de octubre');
+    expect(filePlan.contenido).toContain('Segunda actualización del 2 de octubre');
+    expect(filePlan.contenido).toContain('Tercera actualización del 3 de octubre');
+
+    // Verificar que la cabecera de plantilla y el contenido base NO se duplican
+    expect(filePlan.contenido).toContain('# Memoria\n\nHechos/estado genéricos (fallback).');
+    expect(filePlan.contenido).toContain('## Sección existente 1\nContenido de la sección 1.');
+    expect(filePlan.contenido).toContain('## Sección existente 2\nContenido de la sección 2.');
+
+    // Repetir la fusión con el resultado no debe añadir nada
+    const resultadoContenido = filePlan.contenido;
+    const archivoResultado = createArchivoMemoria(destino.id, 'memory.md', resultadoContenido);
+    const archivos2 = [archivoResultado, archivoOrigen];
+
+    const result2 = planFusion({
+      destino,
+      origenes: [origen],
+      archivos: archivos2,
+      prefs,
+      fecha
+    });
+
+    expect(result2.archivos.length).toBe(1);
+    const filePlan2 = result2.archivos[0];
+    expect(filePlan2.accion).toBe('omitir');
+    expect(filePlan2.bytesQueEntran).toBe(0);
+    expect(filePlan2.desde).toEqual([]);
+    expect(result2.resumen.archivosOmitidos).toBe(1);
+    expect(result2.resumen.bytes).toBe(0);
+    expect(filePlan2.contenido).toBe(resultadoContenido);
+  });
 });
