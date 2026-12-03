@@ -154,6 +154,7 @@ async function leerAutopublicacion(): Promise<DatosMedidores["autopublicacion"]>
     };
 }
 
+<<<<<<< HEAD
 // MED1111E · El carril de Claude y la puerta de integración ───────────────────────────────────────
 async function leerEnMarcha(autopublicacion?: DatosMedidores["autopublicacion"] | null): Promise<EnMarcha | null> {
     const [carril, puerta, autoLeida, pruebas, rondaLeida, direccion] = await Promise.all([
@@ -174,6 +175,8 @@ async function leerEnMarcha(autopublicacion?: DatosMedidores["autopublicacion"] 
     return { generadoMs: Date.now(), carril, puerta, publicacion, ...(pruebas ? { pruebas } : {}), ...(ronda ? { ronda } : {}), direccion };
 }
 
+=======
+>>>>>>> 7e70d7763 (salvavidas · VER1105D: trabajo del agente antes de las puertas (tsc / vitest))
 /** (2026-11-05, VER1105D) Estado del director de lanzamientos (Centro de Versiones).
  *  Lee `~/.starseed/produccion/lanzamientos-estado.json` — el mismo archivo que usa
  *  `director_lanzamientos.py` y la API `/api/mando/lanzamientos`. */
@@ -1263,6 +1266,11 @@ export async function GET(peticion: Request): Promise<Response> {
             { headers: { "Cache-Control": "no-store" } },
         );
     }
+<<<<<<< HEAD
+=======
+    // (2026-11-05, VER1105D) Centro de Versiones: lee el estado del director de lanzamientos
+    // (mismo archivo que la API de lanzamientos) y devuelve el detalle del medidor.
+>>>>>>> 7e70d7763 (salvavidas · VER1105D: trabajo del agente antes de las puertas (tsc / vitest))
     if (clave === "versiones") {
         const estado = await leerLanzamientosEstado().catch(() => null);
         return Response.json(
@@ -1270,6 +1278,7 @@ export async function GET(peticion: Request): Promise<Response> {
             { headers: { "Cache-Control": "no-store" } },
         );
     }
+<<<<<<< HEAD
     if (clave === "pruebas") {
         return Response.json(
             { detalle: detalleDeMedidor(clave, {}), generadoEn: new Date().toISOString() },
@@ -1294,6 +1303,9 @@ export async function GET(peticion: Request): Promise<Response> {
     }
 
     await Promise.race([semillaMedidores, new Promise((r) => setTimeout(r, 800))]);
+=======
+    // Un fallo leyendo git o el bus no puede tumbar el panel: se devuelve lo que sí haya.
+>>>>>>> 7e70d7763 (salvavidas · VER1105D: trabajo del agente antes de las puertas (tsc / vitest))
     const turno = await reunion.obtener();
     const datosDe = turno.t > 0 ? new Date(turno.t).toISOString() : null;
     const { datos, puerta, usarPuerta } = await aplicarPuertaADatos(turno.datos ?? {}, turno.t);
