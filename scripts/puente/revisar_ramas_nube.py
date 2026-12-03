@@ -320,35 +320,39 @@ def _casos_de(rama_ref):
     return salida
 
 
-def archivos_diff_comparten(archivos_diff, archivos_tarea, id_rama, id_tarea):
-    """¿Los archivos del diff de la rama comparten al menos uno con los archivos de la tarea?
-    
-    RESTRICCIÓN DE SEGURIDAD: Una rama cuyo ID es de otra tarea no se rescata nunca para esta.
-    """
-    if not archivos_diff or not archivos_tarea:
-        return False
-    if id_rama and id_tarea and _extraer_id_de_rama(id_rama) != id_tarea:
-        return False
-    return any(af in archivos_tarea for af in archivos_diff)
+#: (RESC1031B) Las ramas declaran su tarea de dos formas: `nube/…/ola/<id>` (Mac) y
+#: `nube/a1-<fecha>-<hora>-<id>` / `nube/mg-…-<id>` (A1 y Maggabox). El id va al final.
+_RAMA_OLA = re.compile(r"/ola/([^/]+)$")
+_RAMA_ENTREGA = re.compile(r"^(?:nube/)?(?:a1|mg)-\d{8}-\d{6}-([A-Za-z0-9][A-Za-z0-9-]*)$")
 
 
 def _extraer_id_de_rama(rama):
-    """Extrae el ID base de una rama (ej. nube/1/ola/X1 → X1)."""
-    if not rama:
-        return ""
-    partes = rama.split("/")
-    if not partes:
-        return ""
-    id_parte = partes[-1]
-    # Si es un ID de rescate como RTOPT1004Cb, obtener el base (como `obtenerBaseId` de Genesis)
-    if id_parte.startswith("RT"):
-        # Obtener la base: si es RTOPT1004Cb → OPT1004C (sin el "RT" y la letra del sufijo)
-        if len(id_parte) > 2:
-            sin_rt = id_parte[2:]
-            if len(sin_rt) > 1 and sin_rt[-1] in "bcdefghijklmnopqrstuvwxyz":
-                return sin_rt[:-1]
-            return sin_rt
+    """PURA: el id de tarea que declara la rama (`…/ola/<id>`, `nube/a1-<ts>-<id>`,
+    `nube/mg-<ts>-<id>`), o "" si no lo declara. Un rescate (`RT…`) se devuelve sin el `RT`
+    ni su letra de reintento, para compararlo con la tarea de origen."""
+    r = str(rama or "")
+    m = _RAMA_OLA.search(r) or _RAMA_ENTREGA.match(r)
+    id_parte = m.group(1) if m else r.split("/")[-1]
+    if id_parte.startswith("RT") and len(id_parte) > 2:
+        resto = id_parte[2:]
+        if len(resto) > 1 and resto[-1] in "bcdefghijklmnopqrstuvwxyz":
+            resto = resto[:-1]
+        return resto
     return id_parte
+
+
+def rescatable(archivos_diff, archivos_tarea, id_rama, id_tarea):
+    """PURA (RESC1031B): ¿se puede rescatar esta rama para esta tarea?
+
+    Solo si el diff de la rama toca al menos uno de los `archivos` de la tarea. Si la rama
+    declara en su nombre un id de OTRA tarea, no se rescata nunca para esta: su trabajo no
+    es este (fallo 2 de la revisión: se rescataban ramas cuyo diff no tenía que ver)."""
+    if not archivos_diff or not archivos_tarea:
+        return False
+    de_rama = _extraer_id_de_rama(id_rama)
+    if de_rama and id_tarea and T.base_de(de_rama) != T.base_de(id_tarea):
+        return False
+    return any(a in archivos_tarea for a in archivos_diff)
 
 
 def _consultar_jev(tid, titulo, por_archivo, base):
@@ -384,7 +388,11 @@ def _revisar(aplicar, borrar):
     estado = T._leer_json(T.ESTADO, {}) or {}
     revisadas = set(estado.get("revisadas") or [])
     pendientes = [s for s in estado.get("superadas") or [] if s.get("rama") and s["rama"] not in revisadas]
-    titulos_cola = {tid: (t or {}).get("titulo", "") for tid, (_, t) in T._colas_por_id().items()}
+    tareas_cola = T._colas_por_id()
+    titulos_cola = {tid: (t or {}).get("titulo", "") for tid, (_, t) in tareas_cola.items()}
+    # (RESC1031B) `traer_nube` no guarda los archivos en la entrada «superada»: se sacan de la
+    # cola de la tarea. Sin esto la lista llegaba vacía y NINGUNA rama se rescataba nunca.
+    archivos_cola = {tid: (t or {}).get("archivos") or [] for tid, (_, t) in tareas_cola.items()}
     progreso = T._progreso()
     cola = T._leer_json(COLA_RESCATE, {"ola": OLA_RESCATE, "tareas": []})
     cola = cola if isinstance(cola, dict) else {"ola": OLA_RESCATE, "tareas": cola}
@@ -399,7 +407,7 @@ def _revisar(aplicar, borrar):
         casos = _casos_de(ref) or {}
         for s in filas:
             tid = s.get("tid") or ""
-            archivos_tarea = s.get("archivos", []) if s else []
+            archivos_tarea = (s.get("archivos") if s else None) or archivos_cola.get(tid, [])
             n = sum(len(v) for v in casos.values())
             vivos = cadena_viva(tid, progreso)
             if vivos:
@@ -408,7 +416,7 @@ def _revisar(aplicar, borrar):
             elif profundidad_rescate(tid) >= TOPE_RESCATE:
                 base, d = "archivar", {}
                 final, motivo = "archivar", "%s ya es un rescate: no se rescata otra vez (0 de 144 integrados)" % tid
-            elif casos and not archivos_diff_comparten(list(casos.keys()), archivos_tarea, rama, tid):
+            elif casos and not rescatable(list(casos.keys()), archivos_tarea, rama, tid):
                 base, d = "archivar", {}
                 final, motivo = "archivar", "archivar rama %s de la tarea %s: los archivos del diff (%s) no comparten ninguno con los archivos de la tarea (%s)" % (rama, tid, ", ".join(list(casos.keys())), ", ".join(archivos_tarea))
             else:

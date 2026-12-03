@@ -147,27 +147,31 @@ class Puras(unittest.TestCase):
         self.assertIn("Revisadas 2", texto)
         self.assertIn("RTX1 (X1, 4 casos)", texto)
 
-    def test_archivos_diff_comparten_comparten_archivo(self):
-        self.assertTrue(R.archivos_diff_comparten(["a.test.ts", "b.test.ts"], ["a.test.ts", "c.test.py"], "nube/1/ola/X1", "X1"))
+    def test_rescatable_comparten_archivo(self):
+        self.assertTrue(R.rescatable(["a.test.ts", "b.test.ts"], ["a.test.ts", "c.test.py"], "nube/1/ola/X1", "X1"))
 
-    def test_archivos_diff_comparten_no_comparten_archivo(self):
-        self.assertFalse(R.archivos_diff_comparten(["d.test.ts"], ["a.test.ts", "b.test.ts"], "nube/1/ola/X1", "X1"))
-        self.assertFalse(R.archivos_diff_comparten([], ["a.test.ts", "b.test.ts"], "nube/1/ola/X1", "X1"))
-        self.assertFalse(R.archivos_diff_comparten(["a.test.ts"], [], "nube/1/ola/X1", "X1"))
+    def test_rescatable_no_comparten_archivo(self):
+        self.assertFalse(R.rescatable(["d.test.ts"], ["a.test.ts", "b.test.ts"], "nube/1/ola/X1", "X1"))
+        self.assertFalse(R.rescatable([], ["a.test.ts", "b.test.ts"], "nube/1/ola/X1", "X1"))
+        self.assertFalse(R.rescatable(["a.test.ts"], [], "nube/1/ola/X1", "X1"))
 
-    def test_archivos_diff_comparten_rama_de_otra_tarea(self):
-        self.assertFalse(R.archivos_diff_comparten(["a.test.ts"], ["a.test.ts"], "nube/2/ola/Y2", "X1"))
-        self.assertFalse(R.archivos_diff_comparten(["a.test.ts"], ["a.test.ts"], "RTOPT1004Cb", "LC1004Bd"))
+    def test_rescatable_rama_de_otra_tarea(self):
+        self.assertFalse(R.rescatable(["a.test.ts"], ["a.test.ts"], "nube/2/ola/Y2", "X1"))
+        self.assertFalse(R.rescatable(["a.test.ts"], ["a.test.ts"], "RTOPT1004Cb", "LC1004Bd"))
+        self.assertFalse(R.rescatable(["a.test.ts"], ["a.test.ts"], "nube/a1-20261103-014251-Y2", "X1"))
 
-    def test_archivos_diff_comparten_misma_tarea_archivo_comun(self):
-        self.assertTrue(R.archivos_diff_comparten(["a.test.ts", "b.test.ts"], ["a.test.ts", "c.test.py"], "RTOPT1004Cb", "OPT1004C"))
-        self.assertTrue(R.archivos_diff_comparten(["X1a.test.ts"], ["X1a.test.ts"], "nube/1/ola/X1", "X1"))
+    def test_rescatable_misma_tarea_archivo_comun(self):
+        self.assertTrue(R.rescatable(["a.test.ts", "b.test.ts"], ["a.test.ts", "c.test.py"], "RTOPT1004Cb", "OPT1004C"))
+        self.assertTrue(R.rescatable(["X1a.test.ts"], ["X1a.test.ts"], "nube/1/ola/X1", "X1"))
+        # (RESC1031B) La rama del A1 de la MISMA tarea sí se puede rescatar; antes su nombre
+        # entero (`a1-<ts>-X1`) se comparaba con `X1` y nunca coincidía.
+        self.assertTrue(R.rescatable(["a.test.ts"], ["a.test.ts"], "nube/a1-20261103-014251-X1", "X1"))
 
 
 class RevisionDecide(unittest.TestCase):
     """`_revisar` solo rescata la rama si su diff toca los archivos de la tarea (fallo 2)."""
 
-    def _revisar(self, superadas, casos):
+    def _revisar(self, superadas, casos, tareas=None):
         estado = {"superadas": superadas, "revisadas": []}
 
         def leer(ruta, defecto):
@@ -175,7 +179,7 @@ class RevisionDecide(unittest.TestCase):
 
         with mock.patch.object(R, "_casos_de", lambda _ref: casos), \
                 mock.patch.object(T, "_leer_json", leer), \
-                mock.patch.object(T, "_colas_por_id", dict), \
+                mock.patch.object(T, "_colas_por_id", lambda: tareas or {}), \
                 mock.patch.object(T, "_progreso", dict):
             return R._revisar(False, True)
 
@@ -207,8 +211,24 @@ class RevisionDecide(unittest.TestCase):
         self.assertEqual(r["tareas"], [])
 
     def test_rama_a1_de_otra_tarea_tampoco(self):
-        self.assertFalse(R.archivos_diff_comparten(
+        self.assertFalse(R.rescatable(
             ["a.test.ts"], ["a.test.ts"], "nube/a1-20261103-014251-Y2", "X1"))
+
+    def test_usa_los_archivos_de_la_cola_si_la_superada_no_los_trae(self):
+        # `traer_nube` escribe las superadas sin `archivos`: la tarea de la cola es la fuente.
+        superada = self.superada()
+        superada.pop("archivos")
+        cola = {"X1": ("cola-x.json", {"id": "X1", "archivos": ["scripts/puente/test_x.py"]})}
+        r = self._revisar([superada], self.casos(), tareas=cola)
+        self.assertEqual(r["notas"][0]["decision"], "rescatar")
+        self.assertEqual(r["tareas"], ["RTX1"])
+
+    def test_archiva_si_no_hay_archivos_de_la_tarea_en_ningun_sitio(self):
+        superada = self.superada()
+        superada.pop("archivos")
+        r = self._revisar([superada], self.casos())
+        self.assertEqual(r["notas"][0]["decision"], "archivar")
+        self.assertEqual(r["tareas"], [])
 
     def test_pocos_casos_archiva_aunque_coincida(self):
         r = self._revisar([self.superada()], self.casos(n=2))
