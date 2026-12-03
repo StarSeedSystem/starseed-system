@@ -449,7 +449,7 @@ export const CLAVES_STEPDEMO = [
   "gestos-hibridos", "escritorio", "dashboard", "astraura", "perfil",
   "protomolecula", "malla", "capas-conciencia", "neuronas-cerebro",
   "pilar-politica", "pilar-educacion", "pilar-cultura", "libreria-biblioteca",
-  "genesis", "personalizacion-segura", "cerebros",
+  "genesis", "personalizacion-segura",
 ] as const;
 
 /**
@@ -479,7 +479,7 @@ export function StepDemo({ stepKey, accent, reduce }: DemoProps) {
       return <AstrauraDemo accent={accent} reduce={reduce} />;
     case "perfil":
       return <PerfilDemo accent={accent} reduce={reduce} />;
-    case "cerebros": // clave vieja del tour: el paso y la tarjeta pasaron a «neuronas-cerebro» (/cerebro)
+    case "cerebros": // clave vieja del tour: paso y tarjeta pasaron a «neuronas-cerebro» (/cerebro)
     case "neuronas-cerebro":
       return <NeuronasCerebroDemo accent={accent} reduce={reduce} />;
     case "protomolecula":

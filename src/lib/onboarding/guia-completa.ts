@@ -44,7 +44,7 @@ export type BordeTrinity = Exclude<AcentoTrinity, "aurora">;
 /** Demostraciones del recorrido de Aurora (`aurora-guide-demos.tsx` → `StepDemo`). */
 export const CLAVES_DEMO_PASO = [
   "orbe", "trinity-zenith", "trinity-horizon", "trinity-logic", "trinity-anchor",
-  "gestos-hibridos", "escritorio", "dashboard", "astraura", "perfil", "cerebros",
+  "gestos-hibridos", "escritorio", "dashboard", "astraura", "perfil",
 ] as const;
 /** Demostraciones del sistema (`demos-sistema.tsx` → `DEMOS_SISTEMA`). */
 export const CLAVES_DEMO_SISTEMA = ["protomolecula", "malla", "capas-conciencia", "neuronas-cerebro"] as const;
@@ -348,21 +348,6 @@ export const PASOS_GUIA: readonly PasoGuia[] = [
     irEtiqueta: "Ver mi Perfil",
     pregunta: "Aurora, muéstrame mi perfil",
   },
-  {
-    // (Corregido) Antes decía «Cerebros y Servidores» y llevaba a /cerebros con un grafo de servidores. Hoy la
-    // sección es /cerebro: el cerebro de la cuenta con su parte privada y su parte pública (guias-introduccion.md §1).
-    id: "cerebros",
-    capitulo: "espacio",
-    titulo: "Tu cerebro",
-    texto: "En Cerebro ves el tuyo, con su parte privada (tu cuenta y tus perfiles) y su parte pública (tus grupos, comunidades y páginas). Ahí están sus memorias, habilidades, conectores y procesos activos, y desde ahí puedes fusionarlo con otros o vincularlo por telepatía.",
-    voz: "En Cerebro ves el tuyo, con su parte privada y su parte pública: sus memorias, habilidades y conectores.",
-    demo: "cerebros",
-    acento: "anchor",
-    ruta: "/cerebro",
-    irEtiqueta: "Abrir mi cerebro",
-    pregunta: "Aurora, abre mi cerebro",
-  },
-
   /* ── Tu cuenta ── */
   {
     id: "cuenta",

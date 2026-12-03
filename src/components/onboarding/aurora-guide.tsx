@@ -276,7 +276,6 @@ const ICONOS: Record<string, React.ComponentType<{ className?: string }>> = {
   dashboard: Gauge,
   astraura: Brain,
   perfil: UserCircle,
-  cerebros: Server,
   cuenta: UserPlus,
 };
 
@@ -292,7 +291,7 @@ const OBJETIVOS: Record<string, string[]> = {
   dashboard: ['[data-guide="dashboard"]', '[data-guide="dock-dashboard"]'],
   astraura: ['[data-guide="astraura"]', '[data-guide="dock-ai-studio"]', '[data-guide="dock-apps-ia"]'],
   perfil: ['[data-guide="perfil"]', '[data-guide="dock-profile"]'],
-  cerebros: ['[data-guide="cerebros"]', '[data-guide="dock-cerebros"]', '[data-guide="dock-cerebro"]'],
+  "neuronas-cerebro": ['[data-guide="neuronas-cerebro"]', '[data-guide="dock-cerebros"]', '[data-guide="dock-cerebro"]'],
   "libreria-biblioteca": ['[data-guide="libreria"]', '[data-guide="dock-mylib"]', '[data-guide="dock-netlib"]'],
 };
 
