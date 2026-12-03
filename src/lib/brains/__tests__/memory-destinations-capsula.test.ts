@@ -19,6 +19,7 @@ describe("normalizeMemoryDestinations · destino cápsula (MVD1027E)", () => {
     expect(destinos.starseed).toEqual({ enabled: true });
     expect(destinos.external).toEqual([]);
     expect(destinos.p2p.enabled).toBe(false);
+    expect(destinos.almacen.enabled).toBe(false);
   });
 
   it("acepta { capsula: { enabled: true, huellas } } sin romper lo ya guardado", () => {
@@ -34,6 +35,7 @@ describe("normalizeMemoryDestinations · destino cápsula (MVD1027E)", () => {
     expect(destinos.starseed).toEqual({ enabled: false });
     expect(destinos.external).toEqual([{ id: "ext1", url: "https://x.example", label: "Mi servidor" }]);
     expect(destinos.p2p.enabled).toBe(true);
+    expect(destinos.almacen.enabled).toBe(false);
   });
 
   it("una config guardada SIN cápsula conserva sus datos y la cápsula sale apagada", () => {
