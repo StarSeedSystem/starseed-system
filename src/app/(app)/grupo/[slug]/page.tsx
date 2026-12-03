@@ -709,8 +709,8 @@ function GrupoPageContent() {
                                     Personalizar
                                 </Button>
                             )}
-                             <ShareButton title={groupName} accent={accent} />
-                             <EnlacePoliGenesis slug={slugStr} entidadId={group?.id} />
+                            <ShareButton title={groupName} accent={accent} />
+                            <EnlacePoliGenesis slug={slugStr} entidadId={group.id} />
                         </div>
                     </div>
                 </div>
