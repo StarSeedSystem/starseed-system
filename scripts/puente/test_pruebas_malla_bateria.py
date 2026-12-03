@@ -27,7 +27,7 @@ RE_SECRETO = re.compile(
 
 @pytest.fixture(scope="module")
 def bateria():
-    ruta = PM.BATERIA_JSON
+    ruta = PM.BATERIA_RESPALDO
     assert ruta.exists(), f"falta {ruta}"
     with ruta.open("r", encoding="utf-8") as archivo:
         return json.load(archivo)
@@ -43,6 +43,7 @@ def _textos(prueba):
 
 
 def test_carga_la_bateria(bateria):
+    assert bateria.get("bateria") == "1118", "la prueba debe validar bateria-1118.json"
     assert isinstance(bateria.get("pruebas"), list)
     assert bateria["pruebas"], "la batería no puede estar vacía"
 
@@ -97,10 +98,23 @@ def test_no_hay_ips_ni_credenciales(bateria):
             )
 
 
-def test_listar_y_siguiente_no_fallan(bateria, capsys):
+def test_listar_y_siguiente_no_fallan(bateria, capsys, monkeypatch):
+    monkeypatch.setattr(PM, "BATERIA_JSON", PM.BATERIA_RESPALDO)
     assert PM.main(["listar"]) == 0
     salida = capsys.readouterr().out
     for prueba in bateria["pruebas"]:
         assert prueba["id"] in salida
-    assert PM.cargar_bateria()["pruebas"]
+    assert PM.cargar_bateria()["bateria"] == "1118"
+    assert PM.main(["siguiente"]) in (0, 1)
+
+
+def test_listar_y_siguiente_sin_la_bateria_por_defecto(bateria, capsys, monkeypatch):
+    """Si falta bateria-1128.json, el conductor cae a la 1118 sin FileNotFoundError."""
+    monkeypatch.setattr(PM, "BATERIA_DEFECTO", PM.PRUEBAS_DIR / "bateria-1128-inexistente.json")
+    monkeypatch.setattr(PM, "BATERIA_JSON", PM.BATERIA_DEFECTO)
+    assert PM.cargar_bateria()["bateria"] == "1118"
+    assert PM.main(["listar"]) == 0
+    salida = capsys.readouterr().out
+    for prueba in bateria["pruebas"]:
+        assert prueba["id"] in salida
     assert PM.main(["siguiente"]) in (0, 1)
