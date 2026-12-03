@@ -162,7 +162,7 @@ mod pruebas {
             vec!["monitorizacion-entrada"]
         );
         // 111: todos
-        assert_eq!(faltan_permisos_macos(true, true, true), Vec::<&str>::new());
+        assert_eq!(faltan_permisos_macos(true, true, true), vec![]);
     }
 
     #[test]
