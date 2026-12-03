@@ -1,12 +1,11 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { toast } from "sonner";
 import { AppearanceProvider } from "@/context/appearance-context";
 import { PrimerArranque } from "@/components/onboarding/primer-arranque";
-import { esperarEstado, esperarPromesa } from "@/lib/testing/utils";
-import { getOnboarding, saveOnboarding } from "@/lib/onboarding/onboarding";
+import { getOnboarding, saveOnboarding, OnboardingState } from "@/lib/onboarding/onboarding";
 import { useAurora } from "@/components/aurora/aurora-provider";
 
 /**
@@ -18,19 +17,20 @@ import { useAurora } from "@/components/aurora/aurora-provider";
  */
 export default function Onboarding() {
   const router = useRouter();
+  const pathname = usePathname();
   const aurora = useAurora();
 
   const [isOpen, setIsOpen] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
-  const [onboardingData, setOnboardingData] = useState<Record<string, unknown>>({});
+  const [onboardingData, setOnboardingData] = useState<Partial<OnboardingState>>({});
 
   // Cargar estado de onboarding al montar
   useEffect(() => {
     const cargarEstado = async () => {
       try {
         const estado = await getOnboarding();
-        setOnboardingData(estado as Record<string, unknown>);
+        setOnboardingData(estado);
         setIsOpen(!estado.completed);
       } catch (error) {
         toast.error("No se pudo cargar el estado de onboarding");
@@ -42,13 +42,13 @@ export default function Onboarding() {
 
   // Guardar progreso cuando cambie el estado
   useEffect(() => {
-    if (!isOpen || Object.keys(onboardingData).length > 0) return;
+    if (!isOpen || Object.keys(onboardingData).length === 0) return;
 
     const guardarProgreso = async () => {
       try {
         await saveOnboarding({
-          steps: { ...onboardingData.steps, last: currentStep },
-        });
+          steps: { ...(onboardingData.steps ?? {}), last: currentStep },
+        } as Partial<OnboardingState>);
       } catch (error) {
         console.error("No se pudo guardar el progreso:", error);
       }
@@ -60,7 +60,7 @@ export default function Onboarding() {
   // Monitorear cambios de ruta para cerrar el onboarding cuando sea apropiado
   useEffect(() => {
     const handleRouteChange = async () => {
-      if (router.pathname === "/escritorios" && isOpen) {
+      if (pathname === "/escritorios" && isOpen) {
         setIsOpen(false);
         await saveOnboarding({ completed: true });
         toast.success("¡Onboarding completado!");
@@ -68,34 +68,43 @@ export default function Onboarding() {
     };
 
     handleRouteChange();
-  }, [router.pathname, isOpen]);
+  }, [pathname, isOpen]);
 
   // Inicializar componentes de asistencia cuando se abra
   useEffect(() => {
     if (!isOpen) return;
 
+    let cancelled = false;
+
     const inicializarAsistencia = async () => {
       setIsLoading(true);
       try {
         // Esperar a que los componentes de asistencia estén listos
-        await esperarPromesa(() => {
-          if (aurora?.speak) return true;
-          throw new Error("Aurora no está disponible");
-        }, { timeout: 5000 });
+        await waitForAuroraReady(aurora, 5000);
+
+        if (cancelled) return;
 
         // Iniciar narración de bienvenida si está habilitado
         if (aurora?.speak) {
           aurora.speak("Te damos la bienvenida a StarSeed. ¿Cómo prefieres empezar?");
         }
       } catch (error) {
-        console.error("Error al inicializar asistencia:", error);
+        if (!cancelled) {
+          console.error("Error al inicializar asistencia:", error);
+        }
       } finally {
-        setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+        }
       }
     };
 
     inicializarAsistencia();
-  }, [isOpen]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, aurora]);
 
   const closeOnboarding = useCallback(async () => {
     setIsOpen(false);
@@ -105,13 +114,14 @@ export default function Onboarding() {
 
   const nextStep = useCallback(async () => {
     if (currentStep < STEPS.length - 1) {
-      setCurrentStep(currentStep + 1);
-      await saveOnboarding({ steps: { ...onboardingData.steps, last: currentStep + 1 } });
+      const next = currentStep + 1;
+      setCurrentStep(next);
+      await saveOnboarding({ steps: { ...(onboardingData.steps ?? {}), last: next } } as Partial<OnboardingState>);
     }
   }, [currentStep, onboardingData]);
 
   const prevStep = useCallback(() => {
-    setCurrentStep(currentStep => Math.max(0, currentStep - 1));
+    setCurrentStep((currentStep) => Math.max(0, currentStep - 1));
   }, []);
 
   const skipOnboarding = useCallback(async () => {
@@ -139,7 +149,7 @@ export default function Onboarding() {
 
               {/* Contenido del paso */}
               <div className="my-4">
-                {STEPS[currentStep]?.component || null}
+                {STEPS[currentStep]?.component?.() ?? null}
               </div>
 
               <div className="mt-6 flex justify-between">
@@ -175,7 +185,7 @@ export default function Onboarding() {
 }
 
 // Definición de pasos y sus componentes
-const STEPS = [
+const STEPS: Array<{ key: string; label: string; component: () => React.ReactNode }> = [
   { key: "welcome", label: "Bienvenida", component: WelcomeStep },
   { key: "profile", label: "Perfil", component: ProfileStep },
   { key: "recovery", label: "Recuperación", component: RecoveryStep },
@@ -185,26 +195,47 @@ const STEPS = [
 ];
 
 // Ejemplo de componentes de paso
-function WelcomeStep() {
+function WelcomeStep(): React.ReactNode {
   return <div>Bienvenida al onboarding</div>;
 }
 
-function ProfileStep() {
+function ProfileStep(): React.ReactNode {
   return <div>Configuración de perfil</div>;
 }
 
-function RecoveryStep() {
+function RecoveryStep(): React.ReactNode {
   return <div>Configuración de recuperación</div>;
 }
 
-function PreferencesStep() {
+function PreferencesStep(): React.ReactNode {
   return <div>Preferencias</div>;
 }
 
-function NeuronsStep() {
+function NeuronsStep(): React.ReactNode {
   return <div>Configuración de neuronas</div>;
 }
 
-function SetupStep() {
+function SetupStep(): React.ReactNode {
   return <div>Configuración final</div>;
+}
+
+/**
+ * Espera a que Aurora esté lista para hablar.
+ * Utiliza una condición observable en lugar de temporizadores estáticos.
+ */
+async function waitForAuroraReady(
+  aurora: ReturnType<typeof useAurora> | undefined,
+  timeoutMs: number
+): Promise<void> {
+  const startTime = Date.now();
+
+  while (Date.now() - startTime < timeoutMs) {
+    if (aurora?.speak) {
+      return;
+    }
+    // Pequeña pausa para no bloquear el hilo principal
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+
+  throw new Error("Aurora no está disponible");
 }
