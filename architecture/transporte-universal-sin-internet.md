@@ -131,9 +131,18 @@ llamada. Con el Wi-Fi sin salida a internet (o el punto de acceso de un móvil s
 - **Estaciones y capas de Astraura por el transporte universal**: `src/lib/estaciones/malla.ts` y
   `astraura-por-malla.ts`/`ia-por-malla.ts` siguen con su camino; tienen que pasar a `enviarMensaje` /
   `alRecibirMensaje` (canales `estacion`, `astraura`). Otra área trabaja hoy en estaciones.
+  (a medias: canal `estacion` por el transporte universal en `src/lib/estaciones/malla-directa.ts` con
+  pruebas, pero sin cablear; `astraura-por-malla.ts`/`ia-por-malla.ts` siguen por el mesh propio; falta
+  cablearlo y migrar astraura/ia)
 - **Chat de mensajería por el enlace local**: el chat escribe en Supabase; falta encolar el mensaje por
   `enviarMensaje(…, "chat", …)` cuando no hay internet y reconciliarlo al volver.
+  ✅ Hecho (2a103e7fb + dae3c5cbc, `src/lib/mensajeria/neuronas/buzon.ts`,
+  `src/components/messages/dm/thread-view.tsx`: el chat sale por el transporte universal (canal
+  `chat-malla`) sin internet y lo pendiente sube a la cuenta al volver `online`, idempotente).
 - **App nativa 0.4**: descubrimiento UDP multicast firmado y señalizador local para los navegadores del
   mismo Wi-Fi (quita el gesto del código). Bluetooth, LoRa como señalizador y Reticulum, después.
+  (a medias: faro UDP multicast firmado en `native/src-tauri/src/faro.rs` y señalización local entre apps
+  nativas sin QR en `src/lib/malla/senal-nativa.ts`; falta el señalizador para navegadores y LoRa como
+  señalizador)
 
-Revisado el 2026-11-13 contra main (b379f795c): 1 hecho, 3 pendientes.
+Revisado el 2026-12-03 contra main (bb998994b): 2 hechos, 2 a medias, 0 pendientes.

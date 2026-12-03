@@ -125,7 +125,7 @@ type ViaSync = "red-local-nativa" | "enlace-local" | "malla-cuenta" | "vinculo-p
 - La clave de faro de la cuenta YA se reparte a la app nativa (VIN1107A, §8.3):
   ✅ Hecho (9339e035b, `src/lib/nativa/faro-clave-cuenta.ts`, `src/components/network/malla-neuronas-mount.tsx`).
   Pendiente de comprobar a mano en dos aparatos: que `antenas_configurar` haga que el faro en marcha pase a
-  emitir con la clave nueva sin reiniciar la app (el Rust no se tocó en esta ola y no hay Rust en la Mac).
+  emitir con la clave nueva sin reiniciar la app (código en `native/src-tauri/src/antenas.rs`; falta probarlo en dos aparatos).
 - Identidad entre cuentas sin servidor: la cuenta que dice el otro no se puede comprobar offline (se dice
   así en la ventana); la huella sí. (código en `src/lib/neurons/pedir-actualizacion.ts`,
   `src/ai/astraura/mesh/server-relay.ts` (`boundAccountFor`), `src/lib/malla/emparejar-sin-internet.ts`;
@@ -133,7 +133,7 @@ type ViaSync = "red-local-nativa" | "enlace-local" | "malla-cuenta" | "vinculo-p
 - `/genesis` y `/voces` no montan `MallaNeuronasMount`: allí no sale la ventana (depende de la app de
   escritorio; estas rutas no existen en el OS).
 
-Revisado el 2026-11-13 contra main (b379f795c): 1 hecho, 2 pendientes.
+Revisado el 2026-12-03 contra main (bb998994b): 1 hecho, 1 a medias, 1 pendiente.
 
 ## 8 · Panel del vínculo (VIN1107A · 2026-11-07)
 
