@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { deshacer, validarAccion, type AccionBot } from "../acciones";
 import { MAX_ORBES_VISIBLES } from "../orbes";
 import { disponerTrinity, type EntradaEspacio } from "@/lib/xr/espacio-trinity";
-import type { ContextoVoz } from "@/lib/xr/intenciones-voz";
+import type { ContextoVoz, ResultadoVoz } from "@/lib/xr/intenciones-voz";
 
 type Respuesta = { ok: boolean; message: string };
 type Herramienta = { name: string; describe: string; example: string; handler: (args: Record<string, unknown>, ctx: unknown) => Promise<Respuesta> };
