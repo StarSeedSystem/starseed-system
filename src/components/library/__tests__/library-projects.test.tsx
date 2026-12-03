@@ -1,5 +1,5 @@
-import { render, screen, cleanup } from "@testing-library/react";
-import { describe, it, expect, afterEach, beforeEach } from "vitest";
+import { render, screen, cleanup, waitFor } from "@testing-library/react";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { LibraryProjects } from "@/components/library/library-projects";
 import { AppearanceProvider } from "@/context/appearance-context";
 import "@testing-library/jest-dom/vitest";
@@ -24,17 +24,16 @@ beforeEach(() => {
   }
 });
 
-const cleanupAfterEach = () => {
+afterEach(() => {
+  vi.restoreAllMocks();
   cleanup();
-};
+});
 
 describe("LibraryProjects - Estado visual", () => {
-  afterEach(cleanupAfterEach);
-
-  it("muestra el encabezado de Producción StarSeed", () => {
+  it("muestra el encabezado de Producción StarSeed en estado de carga", () => {
     renderWithAppearance(<LibraryProjects />);
     expect(screen.getByText("Producción StarSeed")).toBeInTheDocument();
-    expect(screen.getByText(/proyectos ordenados y fichas vivas/)).toBeInTheDocument();
+    expect(screen.getByText("Cargando proyectos de la capa personal...")).toBeInTheDocument();
   });
 
   it("muestra el estado de carga inicialmente", () => {
@@ -44,19 +43,24 @@ describe("LibraryProjects - Estado visual", () => {
 });
 
 describe("LibraryProjects - Sin conexión", () => {
-  afterEach(cleanupAfterEach);
-
-  it("muestra mensaje cuando no hay conexión a la neurona", () => {
+  it("muestra mensaje cuando no hay conexión a la neurona", async () => {
+    vi.spyOn(global, "fetch").mockRejectedValueOnce(new Error("Network error"));
     renderWithAppearance(<LibraryProjects />);
-    expect(screen.getByText(/sin conexión/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(/no hay conexión a la neurona/i)).toBeInTheDocument();
+    });
   });
 });
 
 describe("LibraryProjects - Estado vacío", () => {
-  afterEach(cleanupAfterEach);
-
-  it("muestra mensaje cuando no hay proyectos", () => {
+  it("muestra mensaje cuando no hay proyectos", async () => {
+    vi.spyOn(global, "fetch").mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ casos: [] }),
+    } as Response);
     renderWithAppearance(<LibraryProjects />);
-    expect(screen.getByText("No hay proyectos en la capa personal")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText("No hay proyectos en la capa personal")).toBeInTheDocument();
+    });
   });
 });
