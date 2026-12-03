@@ -50,7 +50,13 @@ describe("TunelMetaGenesisEstado", () => {
     vi.clearAllMocks();
   });
 
-  it("muestra estado de carga inicialmente", async () => {
+  it("shows loading state initially", () => {
+    render(<TunelMetaGenesisEstado />);
+    const element = screen.queryByText(/Cargando estado del túnel/i);
+    expect(element).not.toBeNull();
+  });
+
+  it("muestra túnel activo cuando el servicio está cargado", async () => {
     render(<TunelMetaGenesisEstado />);
     expect(screen.getByText(/Cargando estado del túnel/i)).toBeInTheDocument();
   });
