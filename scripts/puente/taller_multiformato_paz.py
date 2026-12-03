@@ -225,7 +225,7 @@ PLANOS_V2: list[dict[str, Any]] = [
         "camara": {"lente_mm": 35, "pos": [0.8, -3.8, 1.65], "mov": "orbit_sutil", "fstop": 2.8},
         "camara_9x16": {"lente_mm": 26, "pos": [0.5, -4.1, 1.72], "mov": "orbit_sutil", "shift_y": 0.06},
         "resumen": "Anillo circular de 8 siluetas en igualdad ontocrática alrededor de núcleo de cristal líquido hacia el alba.",
-        "criterio": "Regla Acto V: «Maggasukha» suena solo en la voz hablada de Aurora; CERO nombres escritos en pantalla o subtítulos.",
+        "criterio": "Regla Acto V: solo en la voz hablada de Aurora (síntesis Acto V); CERO nombres personales escritos en pantalla o subtítulos.",
     },
     {
         "escena": "P10",
@@ -495,11 +495,11 @@ def construir_otio_y_edl(base_08: str, dur_intro: float = 29.6) -> dict[str, str
     # 3. Kdenlive MLT XML base abierto
     ruta_kden = os.path.join(tl_dir, "paz_master_8m51s.kdenlive")
     entries = "\n".join(
-        f'    <entry producer="{html.escape(nom)}" in="0" out="{max(1, int((fin - ini) * 24) - 1)}"/>'
+        f'    <entry producer="{html.escape(nom)}" in="0" out="{max(1, round((fin - ini) * 24) - 1)}"/>'
         for nom, _, ini, fin in bloques
     )
     producers = "\n".join(
-        f'  <producer id="{html.escape(nom)}" out="{max(1, int((fin - ini) * 24) - 1)}">'
+        f'  <producer id="{html.escape(nom)}" out="{max(1, round((fin - ini) * 24) - 1)}">'
         f'<property name="resource">{html.escape(arch)}</property></producer>'
         for nom, arch, ini, fin in bloques
     )
@@ -589,7 +589,7 @@ hacia una comunidad en diálogo vivo.
 set -euo pipefail
 INTRO="${1:-starseed_memory_root/identidad/intro/escena1-v4.mp4}"
 BLOQUE_BODY="${2:?Falta cuerpo montado en 1920x1080}"
-LUT_FASE="${3:-../06/material/paletas-y-luts/fruto_3600k.cube}"
+LUT_FASE="${3:-../../../06/material/paletas-y-luts/fruto_3600k.cube}"
 SUBS="${4:-../subtitulos-seguros/subtitulos_marca_plantilla.ass}"
 SALIDA="${5:-paz_conformado_master.mp4}"
 
@@ -853,8 +853,8 @@ def producir_04_bocetos_v2() -> dict[str, Any]:
             svg_sin_img = construir_svg_panel_storyboard(plano, an, al, None)
             svg_path = os.path.join(panel_dir, fmt, f"{esc}_{fmt}.svg")
             Path(svg_path).write_text(svg_sin_img, encoding="utf-8")
-            fondo_uri = f"file://{fondo_abs}" if (fondo_abs and os.path.exists(fondo_abs)) else None
-            svg_comp = construir_svg_panel_storyboard(plano, an, al, fondo_uri)
+            fondo_rel = f"../../escenas-3d/{os.path.basename(fondo_abs)}" if (fondo_abs and os.path.exists(fondo_abs)) else None
+            svg_comp = construir_svg_panel_storyboard(plano, an, al, fondo_rel)
             html_comp = f"<!doctype html><html><body style='margin:0;background:#0A0F1D'>{svg_comp}</body></html>"
             Path(os.path.join(panel_dir, fmt, f"{esc}_{fmt}.html")).write_text(html_comp, encoding="utf-8")
             if plano.get("piloto") or fmt == "16x9":
@@ -862,13 +862,15 @@ def producir_04_bocetos_v2() -> dict[str, Any]:
                 if _renderizar_panel_compuesto(plano, fondo_abs, png_path, an, al):
                     total_paneles_png += 1
 
-    # Traducciones técnicas a Higgsfield (T01..T06)
+    # Traducciones técnicas a Higgsfield (T01..T06) — siempre keyframes 3D puros sin rótulos ni círculo UI
+    ref_toma_3d = {"P04": "P01"}
+    el_espiral = os.path.join(T.TALLER, "PAZ1202", "03", "06", "material", "elementos-higgsfield", "espiral_aurea_papel_ref.svg")
     mapeo_hf = [("T01", "P01"), ("T02", "P04"), ("T03", "P05"), ("T04", "P07"), ("T05", "P04"), ("T06", "P05")]
     for toma_id, p_id in mapeo_hf:
         td = os.path.join(trad_dir, toma_id)
         os.makedirs(td, exist_ok=True)
-        src_16 = fondos_16x9.get(p_id) or os.path.join(panel_dir, "16x9", f"{p_id}_16x9.png")
-        src_9 = fondos_9x16.get(p_id) or os.path.join(panel_dir, "9x16", f"{p_id}_9x16.png")
+        src_16 = fondos_16x9.get(p_id) or fondos_16x9.get(ref_toma_3d.get(p_id, "P01"))
+        src_9 = fondos_9x16.get(p_id) or fondos_9x16.get(ref_toma_3d.get(p_id, "P01"))
         if src_16 and os.path.exists(src_16):
             shutil.copy(src_16, os.path.join(td, "keyframe_16x9.png"))
         if src_9 and os.path.exists(src_9):
@@ -879,7 +881,16 @@ def producir_04_bocetos_v2() -> dict[str, Any]:
             '<rect x="420" y="210" width="1080" height="660" rx="36" fill="none" stroke="#10B981" stroke-dasharray="14 10" stroke-width="4"/>'
             '</svg>'
         )
+        mask_9_svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920">'
+            '<rect width="1080" height="1920" fill="none" stroke="#007FFF" stroke-width="16" rx="44"/>'
+            '<rect x="90" y="240" width="810" height="1260" rx="32" fill="none" stroke="#10B981" stroke-dasharray="14 10" stroke-width="4"/>'
+            '</svg>'
+        )
         Path(os.path.join(td, "mascara_centro_sagrado.svg")).write_text(mask_svg, encoding="utf-8")
+        Path(os.path.join(td, "mascara_centro_sagrado_9x16.svg")).write_text(mask_9_svg, encoding="utf-8")
+        if toma_id == "T02" and os.path.exists(el_espiral):
+            shutil.copy(el_espiral, os.path.join(td, "espiral_aurea_papel_ref.svg"))
         D.escribir(os.path.join(td, "traduccion_tecnica.json"), {"toma": toma_id, "plano_origen": p_id, "regla_nombres": "cero nombres escritos en pantalla"})
 
     resumen = (
@@ -960,7 +971,7 @@ def enriquecer_06_assets() -> dict[str, Any]:
 
     # 2. Guías vocales temporales Astraura (claras como guía rítmica temporal) + Acto V Aurora
     biblia_voces = [
-        {"id": "guia_temporal_acto5_aurora", "personalidad": "Aurora (Zenith · Guía rítmica temporal)", "regla": "En el Acto V pronuncia «Maggasukha» solo en audio; cero nombres escritos en subtítulos.", "texto": "Maggasukha, el Concilio del Exocórtex abre el diálogo vivo para construir paz activa en comunidad hoy."},
+        {"id": "guia_temporal_acto5_aurora", "personalidad": "Aurora (Zenith · Guía rítmica temporal)", "regla": "En el Acto V pronuncia «Maggasukha» solo en audio; cero nombres escritos en subtítulos.", "texto": "Guía fonética Acto V (síntesis hablada Aurora): «Maggasukha», el Concilio del Exocórtex abre el diálogo vivo para construir paz activa en comunidad hoy."},
         {"id": "guia_temporal_capsula1_semilla", "personalidad": "Narración Cápsula 1 (Semilla)", "regla": "0 nombres en pantalla", "texto": "No esperes al colapso. Decide sin ruido con tu comunidad desde hoy."},
         {"id": "guia_temporal_capsula2_fruto", "personalidad": "Narración Cápsula 2 (Fruto)", "regla": "0 nombres en pantalla", "texto": "El saber libre y la economía regenerativa ya florecen cuando compartimos el taller."},
         {"id": "guia_temporal_capsula3_mente", "personalidad": "Narración Cápsula 3 (Mente Digital)", "regla": "0 nombres en pantalla", "texto": "Un exocórtex sereno acompaña desde el borde sin invadir tu centro."},
@@ -1124,6 +1135,13 @@ def refrescar_enlaces_06_07() -> dict[str, Any]:
     tomas_dir = os.path.join(out_07, "tomas")
     if os.path.isdir(tomas_dir):
         for td in sorted(os.listdir(tomas_dir)):
+            pr_p = os.path.join(tomas_dir, td, "prompt.md")
+            if os.path.exists(pr_p):
+                txt_pr = Path(pr_p).read_text(encoding="utf-8").replace(
+                    "la aprobación de Maggasukha toma por toma.",
+                    "la aprobación de dirección (@maggasukha) toma por toma.",
+                )
+                Path(pr_p).write_text(txt_pr, encoding="utf-8")
             ent = os.path.join(tomas_dir, td, "entradas")
             os.makedirs(ent, exist_ok=True)
             t_src = os.path.join(trad_04, td)
@@ -1132,7 +1150,7 @@ def refrescar_enlaces_06_07() -> dict[str, Any]:
                     if a.endswith((".png", ".svg")):
                         shutil.copy(os.path.join(t_src, a), os.path.join(ent, a))
             for a in os.listdir(el_06):
-                if a.endswith(".png"):
+                if a.endswith(".png") or (td == "T02" and a == "espiral_aurea_papel_ref.svg"):
                     shutil.copy(os.path.join(el_06, a), os.path.join(ent, a))
     ruta_cot = escribir_cotizacion_higgsfield(out_07)
     _copiar_a_revision_maggabox(out_07, "07-cotizacion-sin-generar")
@@ -1219,6 +1237,73 @@ def preparar_07_higgsfield() -> dict[str, Any]:
     return {"estado": estado, "tomas": n_tomas}
 
 
+def sanear_hallazgos_auditoria() -> dict[str, Any]:
+    """Aplica sin re-renderizar 3D los arreglos puntuales §0 y técnicos detectados en auditoría."""
+    base_04 = os.path.join(T.TALLER, "PAZ1202", "03", "04", "material")
+    esc_dir = os.path.join(base_04, "escenas-3d")
+    spec_dir = os.path.join(esc_dir, "especificaciones")
+    panel_dir = os.path.join(base_04, "storyboard-paneles")
+    trad_dir = os.path.join(base_04, "traducciones-higgsfield")
+    el_espiral = os.path.join(T.TALLER, "PAZ1202", "03", "06", "material", "elementos-higgsfield", "espiral_aurea_papel_ref.svg")
+
+    fondos_16x9 = {p["escena"]: os.path.join(esc_dir, f"{p['escena']}_16x9_key.png") for p in PLANOS_V2 if p.get("piloto")}
+    fondos_9x16 = {p["escena"]: os.path.join(esc_dir, f"{p['escena']}_9x16_key.png") for p in PLANOS_V2 if p.get("piloto")}
+    dim_map = {"16x9": (1920, 1080), "9x16": (1080, 1920), "4x5": (1080, 1350)}
+
+    html_ok = 0
+    for plano in PLANOS_V2:
+        esc = plano["escena"]
+        D.escribir(os.path.join(spec_dir, f"{esc}.json"), plano)
+        ref_key = "P07" if plano["fase"] == "mente" else "P05" if plano["fase"] == "fruto" else "P01"
+        for fmt, (an, al) in dim_map.items():
+            fondo_abs = (fondos_9x16.get(esc) or fondos_9x16.get(ref_key)) if fmt == "9x16" else (fondos_16x9.get(esc) or fondos_16x9.get(ref_key))
+            fondo_rel = f"../../escenas-3d/{os.path.basename(fondo_abs)}" if (fondo_abs and os.path.exists(fondo_abs)) else None
+            svg_comp = construir_svg_panel_storyboard(plano, an, al, fondo_rel)
+            html_comp = f"<!doctype html><html><body style='margin:0;background:#0A0F1D'>{svg_comp}</body></html>"
+            Path(os.path.join(panel_dir, fmt, f"{esc}_{fmt}.html")).write_text(html_comp, encoding="utf-8")
+            html_ok += 1
+
+    ref_toma_3d = {"P04": "P01"}
+    mapeo_hf = [("T01", "P01"), ("T02", "P04"), ("T03", "P05"), ("T04", "P07"), ("T05", "P04"), ("T06", "P05")]
+    for toma_id, p_id in mapeo_hf:
+        td = os.path.join(trad_dir, toma_id)
+        os.makedirs(td, exist_ok=True)
+        src_16 = fondos_16x9.get(p_id) if os.path.exists(fondos_16x9.get(p_id, "")) else fondos_16x9.get(ref_toma_3d.get(p_id, "P01"))
+        src_9 = fondos_9x16.get(p_id) if os.path.exists(fondos_9x16.get(p_id, "")) else fondos_9x16.get(ref_toma_3d.get(p_id, "P01"))
+        if src_16 and os.path.exists(src_16):
+            shutil.copy(src_16, os.path.join(td, "keyframe_16x9.png"))
+        if src_9 and os.path.exists(src_9):
+            shutil.copy(src_9, os.path.join(td, "keyframe_9x16.png"))
+        mask_9_svg = (
+            '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920">'
+            '<rect width="1080" height="1920" fill="none" stroke="#007FFF" stroke-width="16" rx="44"/>'
+            '<rect x="90" y="240" width="810" height="1260" rx="32" fill="none" stroke="#10B981" stroke-dasharray="14 10" stroke-width="4"/>'
+            '</svg>'
+        )
+        Path(os.path.join(td, "mascara_centro_sagrado_9x16.svg")).write_text(mask_9_svg, encoding="utf-8")
+        if toma_id == "T02" and os.path.exists(el_espiral):
+            shutil.copy(el_espiral, os.path.join(td, "espiral_aurea_papel_ref.svg"))
+
+    # Sanea 06/voces-referencia/biblia_voces_astraura.json
+    biblia_p = os.path.join(T.TALLER, "PAZ1202", "03", "06", "material", "voces-referencia", "biblia_voces_astraura.json")
+    if os.path.exists(biblia_p):
+        bdata = D.leer(biblia_p, {})
+        for v in bdata.get("voces") or []:
+            if v.get("id") == "guia_temporal_acto5_aurora":
+                v["texto"] = "Guía fonética Acto V (síntesis hablada Aurora): «Maggasukha», el Concilio del Exocórtex abre el diálogo vivo para construir paz activa en comunidad hoy."
+        D.escribir(biblia_p, bdata)
+
+    # Sanea 08 timelines y script ffmpeg
+    out_08 = os.path.join(T.TALLER, "PAZ1202", "03", "08", "material")
+    if os.path.isdir(out_08):
+        construir_otio_y_edl(out_08)
+        construir_subtitulos_y_script_ffmpeg(out_08)
+
+    # Refresca 06/07 con claves puras + prompt.md saneado
+    enl = refrescar_enlaces_06_07()
+    return {"html_actualizados": html_ok, "enlaces_06_07": enl}
+
+
 def main(argv: list[str]) -> int:
     os.makedirs(CACHE_POLY, exist_ok=True)
     resultado = {}
@@ -1234,6 +1319,8 @@ def main(argv: list[str]) -> int:
         resultado["enlaces_06_07"] = refrescar_enlaces_06_07()
     elif "--sincronizar-14" in argv:
         resultado["identidad_14"] = sincronizar_identidad_14()
+    elif "--sanear-auditoria" in argv:
+        resultado["saneado"] = sanear_hallazgos_auditoria()
     else:
         resultado["04"] = producir_04_bocetos_v2()
         resultado["05"] = enriquecer_05_referencias()

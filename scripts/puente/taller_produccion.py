@@ -685,7 +685,7 @@ def producir_higgsfield(man, out, plan_id, n):
         open(os.path.join(carpeta, "prompt.md"), "w", encoding="utf-8").write(
             "# %s · %s\n\n**Por qué IA:** %s\n\n**Modelo:** %s · **Modo:** %s · **Aspecto:** %s · **Duración:** %s s · "
             "**Créditos estimados:** %s · **Ruta:** %s\n\n## Prompt\n\n%s\n\n## Negativo\n\n%s\n\n> Nada se genera sin la "
-            "aprobación de Maggasukha toma por toma. La dirección cotiza el coste exacto antes de pedirla.\n" % (
+            "aprobación de dirección (@maggasukha) toma por toma. La dirección cotiza el coste exacto antes de pedirla.\n" % (
                 t.get("toma"), t.get("escena"), t.get("por_que_ia"), t.get("modelo"), t.get("modo"), t.get("aspecto"),
                 t.get("duracion_s"), t.get("creditos_estimados"), t.get("ruta"), t.get("prompt_en"), t.get("negativo_en")))
         D.escribir(os.path.join(carpeta, "parametros.json"), t)
