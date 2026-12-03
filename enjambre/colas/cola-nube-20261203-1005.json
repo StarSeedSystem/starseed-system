@@ -1,0 +1,90 @@
+{
+ "ola": "nube-20261203",
+ "tareas": [
+  {
+   "id": "ESC1130F",
+   "ola": "direccion-1130",
+   "prioridad": 80,
+   "capacidad": "alta",
+   "titulo": "Escritorio: tipos nuevos de elemento — ventana de cualquier cosa (control remoto, app abierta), ajustes rápidos y opciones inteligentes",
+   "archivos": [
+    "src/components/desktop/"
+   ],
+   "depende": [],
+   "prompt": "ESC1130F · VA DESPUÉS DE ESC1130E (mismo código). PETICIÓN DE MAGGASUKHA (30-11): además de Apps, Widgets, Archivos, Navegador y Carpeta, el escritorio debe poder alojar: ventanas de lo que sea (la ventana de control remoto de otra neurona, cualquier app abierta de forma dinámica en cualquier formato), ajustes rápidos (los del centro de control) y opciones inteligentes (sugerencias de Astraura según lo que se está haciendo). Cada una con los formatos de interfaz universales del sistema de diseño (icono, tarjeta, ventana, panel), editable como el resto. TAREA: añade esos tipos al menú de agregar y al modelo guardado, reutilizando los componentes que ya existen (ventana de control remoto, centro de control, Astraura) en vez de hacer copias; migración de lo guardado; pruebas vitest por tipo; capturas en escritorio y 390 px.",
+   "dependencias_ya_en_main": [
+    "ESC1130E"
+   ]
+  },
+  {
+   "id": "IMG-agentes-reimaginada-agentes-director-pro",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1: Lenguaje de forma, regla cromática Trinity, 04 bocetos en Blender y 05 referencias",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1: Lenguaje de forma, regla cromática Trinity, 04 bocetos en Blender y 05 referencias. # Proyecto #09 · Personajes icono de StarSeed · Próximos pasos (04–09)\n\n**Versión recomendada · Dirección de Producción · Fecha: 02-12-2026 · Estado: en desarrollo (toda pieza se rotula «visualización» hasta aprobación)**\n\nEstos pasos traducen la **Ontocracia Ciberdélica Transhumanista Comunista** (*Documento Maestro §2*) y los siete principios de diseño de StarSeed en organismos visuales cálidos, táctiles y alcanzables. Frente al alarmismo, aplicamos periodismo de soluciones y una revolución de diseño constructiva: mostrar tecnología viva que respira junto al mundo material sin copiar mascota Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "CRM1024Fb",
+   "ola": "1024C",
+   "titulo": "Genesis · Cloudroom visible en Contenedores y como servidor elegible de un agente",
+   "archivos": [
+    "src/components/genesis/conectores/asistente-conectores.tsx",
+    "src/components/genesis/conectores/__tests__/asistente-conectores.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/cloudroom-servidor-agentes.md ENTERO. El asistente «Conectar Genesis» (GCA1019M, src/components/genesis/conectores/asistente-conectores.tsx) es la interfaz que pinta el catálogo; busca además con grep dónde se pintan los contenedores de agentes del catálogo de src/lib/genesis/conectores/contenedores.ts (componentes que importen contenedoresPara, sugerirParaAmbito o el catálogo) y dónde se elige el servidor de un agente (personal, de grupo o de página). Cablea la entrada 'cloudroom' (CRM1024B) en ESA interfaz existente —no hagas una nueva— mostrando su estado honesto (instalado o no en esta neurona, cupo restante del contexto con cupo-cloudroom.ts de CRM1024C) y sugiriéndola solo cuando sugerirParaAmbito la devuelve. Si no existe todavía ninguna interfaz que pinte el catálogo, responde PENDIENTE-DE con la tarea que la crea y no inventes una. Máximo 3 archivos, 120 líneas nuevas por archivo, prueba con testing-library.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/41166205983`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/41166205983:refs/remotes/origin/nube/41166205983\"` y `git cherry-pick --no-commit 1df2ef13cfc6 14b3176f3fcb`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/genesis/conectores/__tests__/asignaciones-panel.test.tsx, src/components/genesis/conectores/__tests__/asistente-conectores.test.tsx, src/components/genesis/conectores/asignaciones-panel.tsx, src/components/genesis/conectores/asistente-conectores.tsx, src/components/genesis/conectores/seccion-asignaciones.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "importancia": "capacidad",
+   "adelantar": "Alex 2026-10-24: priorizar Cloudroom como contenedor en la nube de los agentes",
+   "revisor_quitadas": [
+    "GCA1019M"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/41166205983",
+   "dependencias_ya_en_main": [
+    "CRM1024B",
+    "CRM1024C"
+   ]
+  },
+  {
+   "id": "CLF1020Ac",
+   "ola": "1020U",
+   "titulo": "Coolify · cliente puro en solo lectura (equipo y servidores) para las capas de conciencia",
+   "archivos": [
+    "src/lib/servidores/coolify.ts",
+    "src/lib/servidores/__tests__/coolify.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). §2: rutas verificadas el 2026-10-20: `GET {url}/api/v1/teams/current` (sonda: de qué equipo es el token) y `GET {url}/api/v1/servers`; cabecera `Authorization: Bearer <token>` con el valor entero tal cual (id|secreto). Cliente puro con `fetch` inyectado, `redirect: \"manual\"` y tope de tiempo: `sondear()` y `listarServidores()` (mapea solo los campos que vengan, lo que falte es «sin dato»). Errores honestos: 401 token inválido; 403 «sin permiso o tu IP no está en la lista permitida»; 404 «un administrador debe encender la API de Coolify». El token nunca aparece en un error ni en un registro. NADA de desplegar, arrancar ni parar: esas rutas no están verificadas. Pruebas con fetch simulado de cada caso. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40219062191`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40219062191:refs/remotes/origin/nube/40219062191\"` y `git cherry-pick --no-commit c116792f2977`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/servidores/__tests__/coolify.test.ts, src/lib/servidores/coolify.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40219062191"
+  },
+  {
+   "id": "LSD1020Ac",
+   "ola": "1020U",
+   "titulo": "LocalSend · protocolo v2 puro (anuncio, registro, subida, cancelar, PIN) y su paso al motor de archivos de la malla",
+   "archivos": [
+    "src/lib/malla/localsend/protocolo.ts",
+    "src/lib/malla/localsend/__tests__/protocolo.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). §2. Protocolo v2 verificado el 2026-10-20 (github.com/localsend/protocol): puerto 53317 (TCP y UDP), multidifusión 224.0.0.167; anuncio `{alias, version: \"2.0\", deviceModel, deviceType, fingerprint, port, protocol, download, announce}`; respuesta por `POST /api/localsend/v2/register`; subida `POST /api/localsend/v2/prepare-upload` (`{info, files: {<id>: {id, fileName, size, fileType, sha256?, preview?}}}` → `{sessionId, files: {<id>: token}}`; 204 nada que enviar, 401 PIN, 403 rechazado), `POST /api/localsend/v2/upload?sessionId&fileId&token` (422 si el sha256 no casa) y `POST /api/localsend/v2/cancel?sessionId`; PIN con `?pin=`. Escribe tipos, constructores y lectores validados (lo mal formado → null), las URL con URLSearchParams y `ofertaDesdeLocalSend` / `archivoParaLocalSend` hacia y desde `MsgOferta` de `src/lib/network/archivos-malla.ts`. La descarga por navegador (HTTP sin cifrar) no se implementa. Pruebas de ida y vuelta y de cada error. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40217535651`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40217535651:refs/remotes/origin/nube/40217535651\"` y `git cherry-pick --no-commit 12dffb71a810 eb301b1d6f0a`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/malla/localsend/__tests__/envio.test.ts, src/lib/malla/localsend/__tests__/protocolo.test.ts, src/lib/malla/localsend/anuncio-udp.ts, src/lib/malla/localsend/envio.ts, src/lib/malla/localsend/protocolo.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40217535651"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "CRM1024Fb",
+   "ESC1130F",
+   "IMG-agentes-reimaginada-agentes-director-pro",
+   "CLF1020Ac",
+   "LSD1020Ac"
+  ]
+ }
+}
