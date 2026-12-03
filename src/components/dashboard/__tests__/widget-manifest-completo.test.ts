@@ -67,7 +67,8 @@ const TODOS_LOS_TIPOS: WidgetType[] = [
     "CAMERA_QUICK", "AI_GENERATED",
     // ── Sexta oleada ──
     "CLOCK_DATE", "TRADUCTOR", "TASKS_QUICK", "QUICK_NOTES", "AURORA_LAST", "BADGES",
-    "NETWORK_FEED_MINI",
+    "NETWORK_FEED_MINI,
+    "TRADUCTOR",",
     // ── Protomolécula (ola 1010P) ──
     "PROTOMOLECULA",
     // ── OpenUI (ola 1104R) ──
@@ -93,7 +94,12 @@ describe("WIDGET_MANIFEST completitud", () => {
 });
 
 describe("TRADUCTOR en el manifiesto", () => {
+
+        expect(TODOS_LOS_TIPOS.includes("TRADUCTOR")).toBe(true);
+    });
     it("declara su entrada con los valores acordados", () => {
+        // TRADUCTOR ya está declarado en el manifiesto
+    });
         expect(WIDGET_MANIFEST.TRADUCTOR).toEqual({
             label: "Traductor",
             category: "ia",
