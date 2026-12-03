@@ -40,6 +40,11 @@ export interface MensajeCanalEspecializado {
     tipo?: string;
     canal?: string;
     texto: string;
+    archivos?: AdjuntoRicoCanal[];
+    contexto?: ContextoEntregaCanal;
+    nodos_sync?: EstadoNodoSincronia[];
+    capa_permisos?: PermisosCapaCanal;
+    respuesta_a?: RespuestaArchivoCanal;
 }
 
 export interface ResumenAlcanceEspecializado {
@@ -103,31 +108,134 @@ function archivoJsonlDeCanal(
     return path.join(raiz, "starseed_memory_root", "mando", "director", nombre);
 }
 
+export function sanearAdjuntoRico(adjunto: unknown): AdjuntoRicoCanal | null {
+    if (!adjunto || typeof adjunto !== "object") return null;
+    const a = adjunto as Record<string, unknown>;
+    if (typeof a.nombre !== "string" || typeof a.formato !== "string") return null;
+    return {
+        nombre: sanearLineaRegistro(a.nombre),
+        formato: sanearLineaRegistro(a.formato),
+        ...(typeof a.categoria_media === "string" ? { categoria_media: sanearLineaRegistro(a.categoria_media) } : {}),
+        ...(typeof a.mime === "string" ? { mime: sanearLineaRegistro(a.mime) } : {}),
+        ...(typeof a.tamano === "number" ? { tamano: a.tamano } : {}),
+        ...(typeof a.ruta_capa === "string" ? { ruta_capa: sanearLineaRegistro(a.ruta_capa) } : {}),
+        ...(typeof a.url_biblioteca === "string" ? { url_biblioteca: sanearLineaRegistro(a.url_biblioteca) } : {}),
+        ...(typeof a.url_visor === "string" ? { url_visor: sanearLineaRegistro(a.url_visor) } : {}),
+        ...(typeof a.url_preview === "string" ? { url_preview: sanearLineaRegistro(a.url_preview) } : {}),
+        ...(typeof a.url_drive === "string" ? { url_drive: sanearLineaRegistro(a.url_drive) } : {}),
+        ...(typeof a.extracto === "string" ? { extracto: sanearLineaRegistro(a.extracto) } : {}),
+        ...(typeof a.herramientas_abiertas === "boolean" ? { herramientas_abiertas: a.herramientas_abiertas } : {}),
+        ...(typeof a.version === "string" ? { version: sanearLineaRegistro(a.version) } : {}),
+        ...(Array.isArray(a.versiones) ? { versiones: a.versiones.filter((v): v is string => typeof v === "string").map(sanearLineaRegistro) } : {}),
+    };
+}
+
+export function sanearContextoEntrega(ctx: unknown): ContextoEntregaCanal | null {
+    if (!ctx || typeof ctx !== "object") return null;
+    const c = ctx as Record<string, unknown>;
+    const requeridos = ["proyecto", "paso", "parte", "plan", "estado", "resumen", "version"] as const;
+    for (const k of requeridos) {
+        if (typeof c[k] !== "string") return null;
+    }
+    return {
+        proyecto: sanearLineaRegistro(c.proyecto as string),
+        paso: sanearLineaRegistro(c.paso as string),
+        parte: sanearLineaRegistro(c.parte as string),
+        plan: sanearLineaRegistro(c.plan as string),
+        estado: sanearLineaRegistro(c.estado as string),
+        resumen: sanearLineaRegistro(c.resumen as string),
+        version: sanearLineaRegistro(c.version as string),
+    };
+}
+
+export function sanearNodosSync(nodos: unknown): EstadoNodoSincronia[] | null {
+    if (!Array.isArray(nodos)) return null;
+    const salida: EstadoNodoSincronia[] = [];
+    for (const n of nodos) {
+        if (!n || typeof n !== "object") continue;
+        const nn = n as Record<string, unknown>;
+        if (typeof nn.nodo !== "string" || typeof nn.estado !== "string") continue;
+        salida.push({
+            nodo: sanearLineaRegistro(nn.nodo),
+            estado: sanearLineaRegistro(nn.estado),
+            ...(typeof nn.detalle === "string" ? { detalle: sanearLineaRegistro(nn.detalle) } : {}),
+        });
+    }
+    return salida.length > 0 ? salida : null;
+}
+
+export function sanearPermisosCapa(perms: unknown): PermisosCapaCanal | null {
+    if (!perms || typeof perms !== "object") return null;
+    const p = perms as Record<string, unknown>;
+    const requeridos = ["capa", "visibilidad", "acceso", "propietario", "ruta_raiz"] as const;
+    for (const k of requeridos) {
+        if (typeof p[k] !== "string") return null;
+    }
+    return {
+        capa: sanearLineaRegistro(p.capa as string),
+        visibilidad: sanearLineaRegistro(p.visibilidad as string),
+        acceso: sanearLineaRegistro(p.acceso as string),
+        propietario: sanearLineaRegistro(p.propietario as string),
+        ruta_raiz: sanearLineaRegistro(p.ruta_raiz as string),
+    };
+}
+
+export function sanearRespuestaArchivo(resp: unknown): RespuestaArchivoCanal | null {
+    if (!resp || typeof resp !== "object") return null;
+    const r = resp as Record<string, unknown>;
+    return {
+        ...(typeof r.mensaje_id === "string" ? { mensaje_id: sanearLineaRegistro(r.mensaje_id) } : {}),
+        ...(typeof r.archivo === "string" ? { archivo: sanearLineaRegistro(r.archivo) } : {}),
+        ...(typeof r.version === "string" ? { version: sanearLineaRegistro(r.version) } : {}),
+        ...(typeof r.accion === "string" ? { accion: sanearLineaRegistro(r.accion) } : {}),
+    };
+}
+
+export function parsearRegistroJson(records: Record<string, unknown>[]): MensajeCanalEspecializado[] {
+    const salida: MensajeCanalEspecializado[] = [];
+    for (const reg of records) {
+        if (reg.tipo === "entrega") continue;
+        const texto = typeof reg.texto === "string" ? sanearLineaRegistro(reg.texto.trim()) : "";
+        if (!texto) continue;
+        const mensaje: MensajeCanalEspecializado = {
+            id: typeof reg.id === "string" ? reg.id : `msg-${salida.length}`,
+            ...(typeof reg.t === "number" ? { t: reg.t } : {}),
+            de: typeof reg.de === "string" ? reg.de : "sistema",
+            rol: typeof reg.rol === "string" ? reg.rol : "director",
+            ...(typeof reg.tipo === "string" ? { tipo: reg.tipo } : {}),
+            ...(typeof reg.canal === "string" ? { canal: reg.canal } : {}),
+            texto,
+        };
+        const archivos = Array.isArray(reg.archivos)
+            ? reg.archivos.map(sanearAdjuntoRico).filter((a): a is AdjuntoRicoCanal => a !== null)
+            : undefined;
+        if (archivos && archivos.length > 0) mensaje.archivos = archivos;
+        const contexto = sanearContextoEntrega(reg.contexto);
+        if (contexto) mensaje.contexto = contexto;
+        const nodos_sync = sanearNodosSync(reg.nodos_sync);
+        if (nodos_sync) mensaje.nodos_sync = nodos_sync;
+        const capa_permisos = sanearPermisosCapa(reg.capa_permisos);
+        if (capa_permisos) mensaje.capa_permisos = capa_permisos;
+        const respuesta_a = sanearRespuestaArchivo(reg.respuesta_a);
+        if (respuesta_a) mensaje.respuesta_a = respuesta_a;
+        salida.push(mensaje);
+    }
+    return salida;
+}
+
 export function leerMensajesJsonl(ruta: string, limite = 60): MensajeCanalEspecializado[] {
     if (!existsSync(ruta)) return [];
     try {
         const lineas = readFileSync(ruta, "utf-8").split("\n").filter((l) => l.trim().length > 0);
-        const salida: MensajeCanalEspecializado[] = [];
+        const records: Record<string, unknown>[] = [];
         for (const linea of lineas.slice(-limite * 2)) {
             try {
-                const reg = JSON.parse(linea) as Record<string, unknown>;
-                if (reg.tipo === "entrega") continue;
-                const texto = typeof reg.texto === "string" ? sanearLineaRegistro(reg.texto.trim()) : "";
-                if (!texto) continue;
-                salida.push({
-                    id: typeof reg.id === "string" ? reg.id : `msg-${salida.length}`,
-                    ...(typeof reg.t === "number" ? { t: reg.t } : {}),
-                    de: typeof reg.de === "string" ? reg.de : "sistema",
-                    rol: typeof reg.rol === "string" ? reg.rol : "director",
-                    ...(typeof reg.tipo === "string" ? { tipo: reg.tipo } : {}),
-                    ...(typeof reg.canal === "string" ? { canal: reg.canal } : {}),
-                    texto,
-                });
+                records.push(JSON.parse(linea) as Record<string, unknown>);
             } catch {
                 continue;
             }
         }
-        return salida.slice(-limite);
+        return parsearRegistroJson(records).slice(-limite);
     } catch {
         return [];
     }
@@ -268,6 +376,7 @@ export async function enviarMensajeCanalEspecializado(
     canal: IdCanalEspecializado,
     texto: string,
     origen = "metagenesis",
+    respuestaA?: RespuestaArchivoCanal,
 ): Promise<{
     ok: boolean;
     id?: string;
@@ -286,27 +395,33 @@ export async function enviarMensajeCanalEspecializado(
         ...process.env,
         PATH: `${path.join(os.homedir(), ".local", "bin")}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin`,
     };
-    const { stdout } = await ejecutarArchivo(
-        "python3",
-        [
-            script,
-            "publicar-canal",
-            "--canal",
-            canal,
-            "--texto",
-            limpio,
-            "--de",
-            "alex",
-            "--origen",
-            origenSeguro,
-        ],
-        {
-            cwd: raiz,
-            env,
-            timeout: 25_000,
-            maxBuffer: 1_000_000,
-        },
-    );
+    const args = [
+        script,
+        "publicar-canal",
+        "--canal",
+        canal,
+        "--texto",
+        limpio,
+        "--de",
+        "alex",
+        "--origen",
+        origenSeguro,
+    ];
+    if (respuestaA) {
+        const respuestaJson = JSON.stringify({
+            mensaje_id: respuestaA.mensaje_id,
+            archivo: respuestaA.archivo,
+            version: respuestaA.version,
+            accion: respuestaA.accion,
+        });
+        args.push("--respuesta-a", respuestaJson);
+    }
+    const { stdout } = await ejecutarArchivo("python3", args, {
+        cwd: raiz,
+        env,
+        timeout: 25_000,
+        maxBuffer: 1_000_000,
+    });
     const parsed = JSON.parse(stdout.trim()) as {
         ok?: boolean;
         id?: string;
