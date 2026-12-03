@@ -173,11 +173,34 @@ describe("corregirConGlosario", () => {
   });
 
   it("la palabra sola no se corrige si un vecino con mayúscula sugiere un nombre partido", () => {
-    // «Star Sed Seed»: el par «Star Sed» ya se corrigió; «Seed» sola no se toca
-    // (ni se convierte en «StarSeed» por su vecino capitalizado).
+    // «Star Sed Seed»: el par «Star Sed» ya se corrigió; «Seed» es palabra común
+    // del idioma y no se toca (ni se convierte en «StarSeed» por su vecino).
     const resultado = corregirConGlosario("Star Sed Seed", glosario, "es");
     expect(resultado.texto).toBe("StarSeed Seed");
     expect(resultado.cambios).toEqual(["Star Sed → StarSeed"]);
+  });
+
+  it("corrige Estora aunque la palabra anterior vaya en mayúscula (a principio de frase)", () => {
+    // Incidencia real: la guarda de «vecino capitalizado» impedía corregir
+    // «Hola Estora», y una frase normal empieza con mayúscula.
+    const resultado = corregirConGlosario("Hola Estora, ¿cómo estás?", glosario, "es");
+    expect(resultado.texto).toBe("Hola Astraura, ¿cómo estás?");
+    expect(resultado.cambios).toEqual(["Estora, → Astraura"]);
+  });
+
+  it("corrige un nombre aunque vaya pegado a otro nombre ya correcto", () => {
+    expect(corregirConGlosario("StarSeed Estora", glosario, "es").texto).toBe(
+      "StarSeed Astraura"
+    );
+    expect(corregirConGlosario("Astraura Astora", glosario, "es").texto).toBe(
+      "Astraura Astraura"
+    );
+  });
+
+  it("no registra cambios espurios para nombres ya escritos tal cual", () => {
+    const resultado = corregirConGlosario("Astraura Genesis Hermes", glosario, "es");
+    expect(resultado.texto).toBe("Astraura Genesis Hermes");
+    expect(resultado.cambios).toEqual([]);
   });
 });
 

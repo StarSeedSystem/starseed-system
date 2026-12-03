@@ -19,12 +19,12 @@
  */
 
 /**
- * Calcula la distancia de edición (Levenshtein) entre two strings
+ * Calcula la distancia de edición (Levenshtein) entre dos cadenas.
  */
 function distanciaEdicion(a: string, b: string): number {
-  const matriz = Array(a.length + 1)
-    .fill(null)
-    .map(() => Array(b.length + 1).fill(0));
+  const matriz: number[][] = Array.from({ length: a.length + 1 }, () =>
+    Array<number>(b.length + 1).fill(0)
+  );
 
   for (let i = 0; i <= a.length; i++) {
     matriz[i][0] = i;
@@ -181,6 +181,17 @@ export function corregirConGlosario(
     let palabrasConsumidas = 1;
     const conMayusculas = /[A-ZÁÉÍÓÚÜÑ]/;
 
+    // Un vocablo ya escrito tal cual en el glosario no se vuelve a «corregir»:
+    // así no aparecen cambios espurios como «Astraura → Astraura» al lado de
+    // otra palabra capitalizada (a principio de frase o junto a otro nombre).
+    const yaEscrito = (núcleo: string) =>
+      glosario.some((candidato) => candidato === núcleo);
+    // Comparación sin espacios ni mayúsculas: sirve para no unir un par cuando
+    // uno de sus vocablos YA es el nombre exacto (el par comía el artículo
+    // «the Astraura» o la palabra que sigue «Astraura said»).
+    const yaEsNombre = (núcleo: string) =>
+      glosario.some((candidato) => normalizar(candidato) === normalizar(núcleo));
+
     // PRIMERO la forma unida de DOS palabras seguidas («Star Sed» → StarSeed):
     // es el camino del contrato (≤ 0,34) y corresponde a los nombres propios que
     // llegan partidos. Sin corte extra de diferencia de caracteres: el gatillo
@@ -190,11 +201,6 @@ export function corregirConGlosario(
       const segundo = separarToken(palabras[i + 1]);
       const formaUnida = normalizar(primero.núcleo + segundo.núcleo);
       const conMayuscula = conMayusculas.test(primero.núcleo + segundo.núcleo);
-      // Si alguno de los dos vocablos YA es el nombre exacto, no se une: el par
-      // comía el artículo («the Astraura») o la palabra que sigue («Astraura
-      // said» → «Astraura»), y ya se corrige sola sin tocar lo demás.
-      const yaEsNombre = (núcleo: string) =>
-        glosario.some((candidato) => normalizar(candidato) === normalizar(núcleo));
       const esNombreExacto = yaEsNombre(primero.núcleo) || yaEsNombre(segundo.núcleo);
       if (formaUnida && conMayuscula && !comunes.includes(formaUnida) && !esNombreExacto) {
         const mejorPar = elegir(formaUnida, 0.34);
@@ -207,20 +213,19 @@ export function corregirConGlosario(
       }
     }
 
-    // DESPUÉS cada palabra sola. Palabra común: no se toca aunque capitalice, ni
-    // si un vecino con mayúscula sugiere un nombre partido (para no romper
-    // «Seed» dentro de «Starra Seed», que ya decidió el camino del par).
+    // DESPUÉS cada palabra sola. Las palabras comunes del idioma no se tocan
+    // aunque capitalicen; un nombre ya escrito exacto tampoco. NO se mira si un
+    // vecino lleva mayúscula: «Hola Estora» es un fallo normal y debe corregirse
+    // (la protección contra partir «Starra Seed» ya la da la lista de comunes y,
+    // antes, el camino del par).
     if (!corregido) {
       const token = separarToken(palabras[i]);
       const formaSola = normalizar(token.núcleo);
       const conMayuscula = conMayusculas.test(token.núcleo);
-      const vecinaConMayuscula =
-        (i > 0 && conMayusculas.test(palabras[i - 1])) ||
-        (i + 1 < palabras.length && conMayusculas.test(palabras[i + 1]));
       const corregeSola =
         formaSola.length > 0 &&
         !comunes.includes(formaSola) &&
-        !vecinaConMayuscula;
+        !yaEscrito(token.núcleo);
       if (corregeSola) {
         const mejorSola = elegir(formaSola, conMayuscula ? 0.50 : 0.15);
         if (mejorSola) {
