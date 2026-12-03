@@ -23,6 +23,16 @@ export function LibraryItem({ item }: LibraryItemProps) {
     }
   };
 
+  const externalUrl = item.url || item.packageData?.payload?.externalUrl;
+
+  const externalButton: React.ReactNode | null = externalUrl
+    ? (
+        <Button size="sm" variant="ghost" onClick={handleAbrir}>
+          <ExternalLink className="h-3 w-3" />
+        </Button>
+      )
+    : null;
+
   return (
     <Card className="hover:shadow-md transition-shadow cursor-pointer">
       <CardHeader className="pb-2">
@@ -59,11 +69,7 @@ export function LibraryItem({ item }: LibraryItemProps) {
               Instalar
             </Button>
           )}
-          {(item.url || item.packageData?.payload?.externalUrl) && (
-            <Button size="sm" variant="ghost" onClick={handleAbrir}>
-              <ExternalLink className="h-3 w-3" />
-            </Button>
-          )}
+          {externalButton}
         </div>
       </CardContent>
     </Card>
