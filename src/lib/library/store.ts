@@ -3,9 +3,51 @@
 import { create } from "zustand";
 import { devtools, persist } from "zustand/middleware";
 import type { LibraryPackage } from "@/lib/library/packages";
-import type { ProduccionStarSeed } from "@/lib/library/capas-personales";
 
 export type LibraryItemKind = "builtin" | "store" | "project" | "public";
+
+export type EstadoProduccion = "listo" | "en-trabajo" | "en-espera" | "pausa" | "descartado";
+
+export type CategoriaProduccion = "peliculas" | "explicativos" | "redes" | "identidad" | "alcance" | "banco-ideas";
+
+export type EtapaProduccion = "00-ficha" | "01-guion" | "02-storyboard" | "03-plan-escenas" | "04-bocetos-3d" | "05-referencias" | "06-assets" | "07-higgsfield" | "08-montaje" | "09-publicacion";
+
+export type FaseProduccion = 0 | 1 | 2 | 3 | 4 | 5;
+
+export type HistorialEntrada = {
+  fecha: string;
+  que: string;
+  de: string;
+  prueba: string;
+};
+
+export type ProduccionStarSeed = {
+  id: string;
+  nombre: string;
+  categoria: CategoriaProduccion;
+  etapas: EtapaProduccion[];
+  estado: EstadoProduccion;
+  fase: FaseProduccion;
+  hay: boolean;
+  falta: string[];
+  historial: HistorialEntrada[];
+  tags?: string[];
+  driveLink?: string;
+  maggaboxLink?: string;
+  higgsfieldLink?: string;
+  ficha?: string;
+  guion?: string;
+  indice?: string;
+};
+
+export const CATEGORIAS_PRODUCCION: CategoriaProduccion[] = [
+  "peliculas",
+  "explicativos",
+  "redes",
+  "identidad",
+  "alcance",
+  "banco-ideas",
+];
 
 export interface LibraryItem {
   id: string;

@@ -4,7 +4,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
-import { type ProduccionStarSeed, CATEGORIAS_PRODUCCION, obtenerEstadoDisplay } from "@/lib/library/capas-personales";
+import {
+  type ProduccionStarSeed,
+  CATEGORIAS_PRODUCCION,
+  obtenerEstadoDisplay,
+} from "@/lib/library/store";
 
 const CATEGORIAS_MAP: Record<string, { label: string; emoji: string }> = {
   peliculas: { label: "Películas y ensayos", emoji: "🎬" },
@@ -126,10 +130,10 @@ export function LibraryProjects({ categoria, estado, onProjectClick }: LibraryPr
                       </Badge>
                     </div>
                     <p className="text-sm text-muted-foreground line-clamp-2">
-                      {proyecto.lack.join(", ") || "Falta definir etapas"}
+                      {proyecto.falta.join(", ") || "Falta definir etapas"}
                     </p>
                     <div className="flex flex-wrap gap-1 mt-2">
-                      {proyecto.tags?.slice(0, 3).map((tag) => (
+                      {proyecto.tags?.slice(0, 3).map((tag: string) => (
                         <Badge key={tag} variant="outline" className="text-xs">
                           #{tag}
                         </Badge>

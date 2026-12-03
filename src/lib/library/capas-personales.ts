@@ -4,42 +4,9 @@ import type { EntityRef } from "@/lib/sync/entity-state";
 import { currentUserRef } from "@/lib/sync/entity-state";
 import { listLibrary, readLibrarySnapshot } from "./entity-library";
 import { listPublicItems, type PublicCategory, type PublicItem } from "./public-catalog";
+import type { CapaPersonal, ProduccionStarSeed, CategoriaProduccion, EstadoProduccion, EtapaProduccion, FaseProduccion, HistorialEntrada } from "./store";
 
-export type CapaPersonal = "neurona" | "aplicacion";
-
-export type ProduccionStarSeed = {
-  id: string;
-  nombre: string;
-  categoria: CategoriaProduccion;
-  etapas: EtapaProduccion[];
-  estado: EstadoProduccion;
-  fase: FaseProduccion;
-  hay: boolean;
-  falta: string[];
-  historial: HistorialEntrada[];
-  tags?: string[];
-  driveLink?: string;
-  maggaboxLink?: string;
-  higgsfieldLink?: string;
-  ficha?: string;
-  guion?: string;
-  indice?: string;
-};
-
-export type CategoriaProduccion = "peliculas" | "explicativos" | "redes" | "identidad" | "alcance" | "banco-ideas";
-
-export type EtapaProduccion = "00-ficha" | "01-guion" | "02-storyboard" | "03-plan-escenas" | "04-bocetos-3d" | "05-referencias" | "06-assets" | "07-higgsfield" | "08-montaje" | "09-publicacion";
-
-export type EstadoProduccion = "listo" | "en-trabajo" | "en-espera" | "pausa" | "descartado";
-
-export type FaseProduccion = 0 | 1 | 2 | 3 | 4 | 5;
-
-export type HistorialEntrada = {
-  fecha: string;
-  que: string;
-  de: string;
-  prueba: string;
-};
+export type { CapaPersonal, ProduccionStarSeed, CategoriaProduccion, EstadoProduccion, EtapaProduccion, FaseProduccion, HistorialEntrada };
 
 export type ProduccionStarSeedIndex = {
   casos: ProduccionStarSeed[];
