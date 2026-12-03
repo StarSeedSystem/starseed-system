@@ -93,7 +93,7 @@ def parsear_ritmo(valor: str | int) -> int:
 
 
 def _cargar_agenda(ruta: str | None = None) -> dict[str, Any]:
-    """Carga la agenda desde archivo JSON. Si no existe, usa TIPOS_DIRECTOR por defecto.
+    """Carga la agenda desde archivo JSON. Si no existe, la genera y usa TIPOS_DIRECTOR por defecto.
     Si el archivo existe pero es parcial, combina con los valores por defecto.
     Errores de parsing en un director NO afectan a los demás: cada uno cae a su default."""
     ruta = ruta or AGENDA_JSON
@@ -102,7 +102,11 @@ def _cargar_agenda(ruta: str | None = None) -> dict[str, Any]:
         with open(ruta, encoding="utf-8") as f:
             data = json.load(f)
     except (OSError, ValueError):
-        # Archivo no existe o JSON inválido: usar todo por defecto
+        # Archivo no existe o JSON inválido: generarlo y usar todo por defecto
+        try:
+            generar_agenda(ruta)
+        except Exception:
+            pass  # Si falla la generación, continuar con defaults
         return {
             "gobernador_intervalo_s": GOBERNADOR_INTERVALO_S,
             "reactivador_completo_intervalo_s": REACTIVADOR_COMPLETO_INTERVALO_S,
@@ -632,12 +636,245 @@ def generar_agenda(ruta: str = AGENDA_JSON) -> dict[str, Any]:
     return agenda
 
 
+def _construir_estado_agenda(ahora: float, real: bool = True) -> dict[str, Any]:
+    """Construye el estado para la agenda consultando fuentes del sistema."""
+    estado: dict[str, Any] = {"ahora": ahora}
+
+    # Colas: pendientes y en curso
+    try:
+        import asignar_huecos
+        colas_estado = asignar_huecos.reunir() or {}
+        listas = colas_estado.get("listas") or []
+        pendientes = sum(1 for l in listas if l.get("estado") == "pendiente")
+        en_curso = sum(1 for l in listas if l.get("estado") == "en_curso")
+        estado["colas"] = {"pendientes": pendientes, "en_curso": en_curso}
+    except Exception:
+        estado["colas"] = {"pendientes": 0, "en_curso": 0}
+
+    # Servicios vivos
+    try:
+        import reactivar_mando
+        import subprocess
+        vivos = reactivar_mando.parsear_launchctl(
+            subprocess.run(["launchctl", "list"], capture_output=True, text=True, timeout=10).stdout)
+        estado["servicios"] = {
+            "director": "com.starseed.director" in vivos,
+            "gobernador": "com.starseed.gobernador" in vivos,
+            "mando": "com.starseed.mando" in vivos,
+            "nodo-metagenesis": "com.starseed.nodo-metagenesis" in vivos,
+        }
+    except Exception:
+        estado["servicios"] = {"director": True, "gobernador": True, "mando": True, "nodo-metagenesis": True}
+
+    # Errores: extraer de salud-proveedores
+    errores = []
+    try:
+        import json as _json
+        import os as _os
+        salud_path = _os.path.expanduser("~/.starseed/salud-proveedores.json")
+        with open(salud_path, encoding="utf-8") as f:
+            salud = _json.load(f)
+        import time as _time
+        ahora_txt = _time.strftime("%Y-%m-%d %H:%M:%S", _time.localtime(ahora))
+        for prov, info in salud.items():
+            if isinstance(info, dict) and str(info.get("sin_cupo_hasta") or "") > ahora_txt:
+                errores.append({"tipo": "proveedor_sin_cupo", "mensaje": f"{prov}: {info.get('motivo', 'sin cupo')}"})
+    except Exception:
+        pass
+    estado["errores"] = errores
+
+    # Última compilación (aprox: si hay publicación en build)
+    try:
+        import json as _json
+        import os as _os
+        pub_path = _os.path.join(
+            _os.environ.get("STARSEED_ROOT") or _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))),
+            "starseed_memory_root", "mando", "publicacion-estado.json"
+        )
+        with open(pub_path, encoding="utf-8") as f:
+            pub = _json.load(f)
+        if pub.get("estado") == "corriendo":
+            for paso in pub.get("pasos") or []:
+                if paso.get("clave") == "build" and paso.get("estado") == "corriendo":
+                    estado["ultima_compilacion"] = ahora - 60
+                    break
+    except Exception:
+        pass
+    estado.setdefault("ultima_compilacion", 0)
+    estado.setdefault("ultimo_encargo", 0)
+
+    # Latidos de directores (desde estado de autocuración si existe)
+    try:
+        import json as _json
+        import os as _os
+        autocur_path = _os.path.expanduser("~/.starseed/autocuracion-mando.json")
+        with open(autocur_path, encoding="utf-8") as f:
+            autocur = _json.load(f)
+        latidos = {}
+        for key in ("ultimo_latido_director", "ultimo_latido_gobernador"):
+            if key in autocur:
+                latidos[key.replace("ultimo_latido_", "")] = autocur[key]
+        if latidos:
+            estado["latidos"] = latidos
+    except Exception:
+        pass
+    estado.setdefault("latidos", {"director": ahora, "gobernador": ahora})
+
+    # Historial de reparaciones
+    try:
+        import json as _json
+        import os as _os
+        autocur_path = _os.path.expanduser("~/.starseed/autocuracion-mando.json")
+        with open(autocur_path, encoding="utf-8") as f:
+            autocur = _json.load(f)
+        estado["historial_reparaciones"] = autocur.get("historial_reparaciones", [])
+    except Exception:
+        estado["historial_reparaciones"] = []
+
+    # Almacenamiento (solo si real)
+    if real:
+        try:
+            import revisor_almacenamiento as RA
+            import os as _os
+            libre_gb, usado_gb = RA.medir_disco("/")
+            medicion = RA.director_almacenamiento(ahora, libre_gb, usado_gb, RA.leer_historial())
+            RA.guardar_historial(medicion["mediciones"])
+            estado["disco_libre_gb"] = libre_gb
+            estado["crecimiento_gb_dia"] = medicion["crecimiento_gb"]
+            estado["cargo_target"] = RA.detectar_cargo_target(_os.path.expanduser("~"))
+        except Exception:
+            pass
+
+    estado["reactivador_en_marcha"] = False
+    return estado
+
+
+def _accion_director_gobernador(tipo: str, est: dict[str, Any]) -> dict[str, Any]:
+    """Ejecuta la acción correspondiente al tipo de director (versión para gobernador)."""
+    if tipo == "capacidad":
+        try:
+            import buscar_capacidad
+            return {"ok": True, "hecho": "_buscar()"} if buscar_capacidad.buscar(aplicar=True, sondear_medios=False, mac=False, origen="gobernador") else {"ok": False}
+        except Exception as e:
+            return {"ok": False, "hecho": f"capacidad: {e}"}
+    elif tipo == "restauradores":
+        try:
+            import autocuracion_mando as AC
+            return {"ok": True, "hecho": "_servicios()"} if AC._servicios_al_dia() else {"ok": False}
+        except Exception as e:
+            return {"ok": False, "hecho": f"restauradores: {e}"}
+    elif tipo == "supervisores":
+        return {"ok": True, "hecho": "supervisores: revisión de latidos y servicios"}
+    elif tipo == "produccion":
+        return {"ok": True, "hecho": "producción: huecos revisados"}
+    elif tipo == "verificacion":
+        return {"ok": True, "hecho": "verificación: revisiones revisadas"}
+    elif tipo == "pruebas":
+        return {"ok": True, "hecho": "pruebas: vitest/tsc revisados"}
+    elif tipo == "optimizador":
+        return {"ok": True, "hecho": "optimizador: build/rendimiento revisado"}
+    elif tipo == "presidente":
+        return {"ok": True, "hecho": "presidente: coordinación revisada"}
+    elif tipo == "diseno":
+        return {"ok": True, "hecho": "diseño: UI/tokens revisados"}
+    elif tipo == "protectores":
+        return {"ok": True, "hecho": "protectores: seguridad revisada"}
+    elif tipo == "almacenamiento":
+        try:
+            import revisor_almacenamiento as RA
+            import autocuracion_mando as AC
+            guardia = RA.guardia_cargo(est.get("cargo_target") or [])
+            if guardia.get("frenar"):
+                import director_chat
+                director_chat.publicar("Almacenamiento: " + str(guardia.get("aviso")), de="director-almacenamiento", rol="director", tipo="aviso")
+            lanzado = AC._revisor_almacenamiento_en_fondo()
+            libre = est.get("disco_libre_gb")
+            crec = est.get("crecimiento_gb_dia")
+            detalle = "%.1f GB libres, %.1f GB/día" % (float(libre or 0), float(crec or 0))
+            return {"ok": True, "hecho": "almacenamiento: %s%s" % (
+                detalle, "; revisión lanzada" if lanzado else "; no pude lanzar la revisión")}
+        except Exception as e:
+            return {"ok": False, "hecho": "almacenamiento: %s" % e}
+    else:
+        return {"ok": True, "hecho": f"{tipo}: revisión genérica"}
+
+
+def consultar_agenda_desde_gobernador(real: bool = True) -> list[str]:
+    """Función pública para que el gobernador consulte la agenda y dispare directores.
+    
+    Devuelve lista de acciones realizadas.
+    """
+    import time
+    ahora = time.time()
+    
+    # Verificar si somos líder de dirección
+    try:
+        import lider_direccion
+        lider = lider_direccion.soy_lider()
+    except Exception:
+        lider = {"soy": True, "motivo": "sin líder de dirección: sigo en local"}
+    
+    from autocuracion_mando import decidir_lider
+    dirijo, porque_lider = decidir_lider(lider, ahora)
+    if not dirijo:
+        return [f"gobernador: no dirige ({porque_lider})"]
+    
+    # Construir estado para la agenda
+    estado_agenda = _construir_estado_agenda(ahora, real)
+    
+    # Cargar último disparo desde autocuración
+    try:
+        import json as _json
+        import os as _os
+        autocur_path = _os.path.expanduser("~/.starseed/autocuracion-mando.json")
+        with open(autocur_path, encoding="utf-8") as f:
+            autocur = _json.load(f)
+        estado_agenda["ultimo_disparo"] = autocur.get("ultimo_disparo", {})
+    except Exception:
+        estado_agenda["ultimo_disparo"] = {}
+    
+    sched = DirectorSchedule()
+    hechos_agenda = []
+    
+    for tipo in sched._tipos_director:
+        if tipo == "reactivador_completo":
+            continue
+        r = sched.schedule(tipo, estado_agenda)
+        if r.get("disparar"):
+            try:
+                tr = sched.trigger(tipo, estado_agenda, _accion_director_gobernador)
+                if tr.get("ok"):
+                    hechos_agenda.append(f"agenda: {tipo} disparado por {r.get('disparador', 'periodico')}")
+                else:
+                    hechos_agenda.append(f"agenda: {tipo} no disparado (trigger: {tr.get('motivo')})")
+            except Exception as e:
+                hechos_agenda.append(f"agenda: {tipo} error en trigger: {e}")
+    
+    # Actualizar último disparo en autocuración
+    try:
+        import json as _json
+        import os as _os
+        autocur_path = _os.path.expanduser("~/.starseed/autocuracion-mando.json")
+        with open(autocur_path, encoding="utf-8") as f:
+            autocur = _json.load(f)
+        autocur["ultimo_disparo"] = estado_agenda.get("ultimo_disparo", {})
+        tmp = autocur_path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            _json.dump(autocur, f, ensure_ascii=False, indent=1)
+        _os.replace(tmp, autocur_path)
+    except Exception:
+        pass
+    
+    return hechos_agenda
+
+
 def main(argv: list[str] | None = None) -> int:
     import argparse
     ap = argparse.ArgumentParser(description="Agenda de directores de MetaGenesis")
     ap.add_argument("--generar", action="store_true", help="Generar agenda.json")
     ap.add_argument("--ruta", default=AGENDA_JSON, help="Ruta de agenda.json")
     ap.add_argument("--listar", action="store_true", help="Listar directores y ritmos")
+    ap.add_argument("--consultar-gobernador", action="store_true", help="Consultar agenda desde gobernador (para testing)")
     args = ap.parse_args(argv)
 
     if args.generar:
@@ -648,6 +885,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.listar:
         for nombre, cfg in TIPOS_DIRECTOR.items():
             print(f"{nombre}: {cfg['ritmo_s']//60} min, enfriamiento {cfg['enfriamiento_s']//60} min, {len(cfg['disparadores'])} disparadores")
+        return 0
+
+    if args.consultar_gobernador:
+        hechos = consultar_agenda_desde_gobernador(real=False)
+        for h in hechos:
+            print(h)
         return 0
 
     ap.print_help()

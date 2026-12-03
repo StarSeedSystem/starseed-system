@@ -23,6 +23,9 @@ Alex (2026-09-20, 22:40): «olvida lo de 1 agente, añade la mayor cantidad posi
   si no                          → máximo = min(director-config, maximo_por_hardware)
   (el uso interactivo ya no baja nada; solo decide si se despierta a BitNet)
 
+Además, si este nodo es el líder de dirección, consulta la agenda de directores
+y dispara los que tocan según su ritmo y disparadores (DIR1201A).
+
 Nada de aquí toca claves ni red pública: solo lee la máquina y habla con
 Astraura en 127.0.0.1:8000.
 """
@@ -236,6 +239,17 @@ def escribir_estado(decision: dict, medidas: dict, ruta: str = RUTA_ESTADO) -> N
     os.replace(tmp, ruta)
 
 
+def _es_lider() -> tuple[bool, str]:
+    """Verifica si este nodo es el líder de dirección."""
+    try:
+        import lider_direccion
+        lider = lider_direccion.soy_lider()
+    except Exception as e:
+        return True, "sin líder de dirección (%s): sigo en local" % type(e).__name__
+    from autocuracion_mando import decidir_lider
+    return decidir_lider(lider, time.time())
+
+
 def main() -> int:
     idle = segundos_inactivo()
     mem = memoria_mb()
@@ -260,6 +274,20 @@ def main() -> int:
         d["bitnet_despierto"] = despertar_bitnet()
     escribir_estado(d, medidas)
     print("gobernador: %d/%d trabajadores · %s · bitnet %s" % (d["trabajadores"], maximo, d["motivo"], d["bitnet"]))
+
+    # Consultar agenda de directores si somos líder (DIR1201A)
+    dirijo, porque = _es_lider()
+    if dirijo:
+        try:
+            import agenda_directores as AD
+            hechos = AD.consultar_agenda_desde_gobernador(real=True)
+            for h in hechos:
+                print("gobernador-agenda: %s" % h)
+        except Exception as e:
+            print("gobernador-agenda: error consultando agenda: %s: %s" % (type(e).__name__, e))
+    else:
+        print("gobernador-agenda: no dirige (%s)" % porque)
+
     return 0
 
 

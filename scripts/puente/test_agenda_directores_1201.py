@@ -375,5 +375,73 @@ def test_director_schedule_lee_desde_agenda_json():
         assert r["ritmo_efectivo"] == 120, f"Esperado 120s (2min), got {r['ritmo_efectivo']}"
 
 
+def test_agenda_json_autogenerado_si_no_existe():
+    """Si agenda.json no existe, DirectorSchedule lo genera automáticamente."""
+    import os
+    agenda_path = os.path.expanduser("~/.starseed/agenda_directores.json")
+    # Backup existing
+    backup = None
+    if os.path.exists(agenda_path):
+        with open(agenda_path, "r") as f:
+            backup = f.read()
+        os.remove(agenda_path)
+    try:
+        sched = AD.DirectorSchedule()
+        assert os.path.exists(agenda_path), "agenda.json debería haberse generado automáticamente"
+        with open(agenda_path, "r") as f:
+            data = json.load(f)
+        assert "generado" in data
+        assert "directores" in data
+        assert len(data["directores"]) == len(AD.TIPOS_DIRECTOR)
+    finally:
+        # Restore backup
+        if os.path.exists(agenda_path):
+            os.remove(agenda_path)
+        if backup:
+            with open(agenda_path, "w") as f:
+                f.write(backup)
+
+
+def test_construir_estado_agenda():
+    """_construir_estado_agenda devuelve estado completo con todas las claves esperadas."""
+    import time
+    ahora = time.time()
+    estado = AD._construir_estado_agenda(ahora, real=False)
+    claves_esperadas = {"ahora", "colas", "servicios", "errores", "ultima_compilacion",
+                        "ultimo_encargo", "latidos", "historial_reparaciones", "reactivador_en_marcha"}
+    assert claves_esperadas.issubset(set(estado.keys())), f"Faltan claves: {claves_esperadas - set(estado.keys())}"
+    assert estado["ahora"] == ahora
+    assert isinstance(estado["colas"], dict)
+    assert "pendientes" in estado["colas"]
+    assert "en_curso" in estado["colas"]
+    assert isinstance(estado["servicios"], dict)
+    assert all(k in estado["servicios"] for k in ("director", "gobernador", "mando", "nodo-metagenesis"))
+    assert isinstance(estado["errores"], list)
+    assert isinstance(estado["latidos"], dict)
+    assert isinstance(estado["historial_reparaciones"], list)
+    assert estado["reactivador_en_marcha"] is False
+
+
+def test_accion_director_gobernador_tipos_conocidos():
+    """_accion_director_gobernador maneja todos los tipos de director conocidos."""
+    estado = _estado_limpio()
+    for tipo in AD.TIPOS_DIRECTOR:
+        if tipo == "reactivador_completo":
+            continue
+        r = AD._accion_director_gobernador(tipo, estado)
+        assert "ok" in r
+        assert "hecho" in r
+        assert isinstance(r["hecho"], str)
+        assert len(r["hecho"]) > 0
+
+
+def test_consultar_agenda_desde_gobernador_devuelve_lista():
+    """consultar_agenda_desde_gobernador devuelve lista de strings (acciones)."""
+    hechos = AD.consultar_agenda_desde_gobernador(real=False)
+    assert isinstance(hechos, list)
+    for h in hechos:
+        assert isinstance(h, str)
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
