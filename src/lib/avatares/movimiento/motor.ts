@@ -206,8 +206,6 @@ async function pedirAKimodo(g: Gesto): Promise<MovimientoClip | null> {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-                // Contrato de la ruta (Ola M2): prompt saneado, esqueleto
-                // admitido, segundos acotados y semilla del hash del prompt.
                 prompt: g.prompt.trim().slice(0, 300),
                 esqueleto: "smplx22",
                 segundos: segundosDelGesto(g.duracionMs),
@@ -216,7 +214,6 @@ async function pedirAKimodo(g: Gesto): Promise<MovimientoClip | null> {
             cache: "no-store",
         });
         if (!resp.ok) {
-            // 429 (cupo), 5xx (servidor) o 401/404 (sin sesión o sin vía): la vía descansa; el avatar sigue con «ligero».
             const ra = Number(resp.headers?.get?.("Retry-After"));
             pausarKimodo(Number.isFinite(ra) ? ra : null);
             return null;
