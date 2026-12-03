@@ -944,9 +944,7 @@ pub fn run() {
             // NEU1125A-d1: Verificación de identidad del aparato al arranque
             // Si la huella guardada no es la de este aparato, NO se adopta nada solo:
             // se marca "aparato nuevo" para la ventana de NEU1125B.
-            // (DIR1127D) Rompía la compilación de la .65 en Android: `.await` dentro del `setup` (que no es async),
-            // la función sin su módulo y dos literales seguidos en `eprintln!`. Ahora corre en segundo plano.
-            #[cfg(target_os = "android")]
+            // Corre en segundo plano (el setup no es async) en todas las plataformas.
             {
                 let h = app.handle().clone();
                 tauri::async_runtime::spawn(async move {

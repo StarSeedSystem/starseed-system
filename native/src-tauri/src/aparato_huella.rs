@@ -9,7 +9,7 @@
 // Contrato: NEU1125A-d1 §2, architecture/neuronas-un-aparato.md.
 // ═══════════════════════════════════════════════════════════════════════════
 
-use crate::aparato_huella_logica::{huella_de, normalizar_id, verificar_huella};
+use crate::aparato_huella_logica::{huella_de, normalizar_id, verificar_huella as verificar_huella_logica};
 use p256::elliptic_curve::rand_core::{OsRng, RngCore};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
@@ -30,7 +30,7 @@ pub struct HuellaEstado {
 fn obtener_sal(app: &tauri::AppHandle) -> Result<String, String> {
     let Some(ruta_sal) = app.path().app_data_dir().ok().map(|d| d.join(ARCHIVO_SAL)) else {
         return Err("sin-ruta-datos".into());
-    }
+    };
 
     if ruta_sal.exists() {
         std::fs::read_to_string(&ruta_sal)
@@ -362,4 +362,112 @@ pub async fn huella_aparato_actual(app: tauri::AppHandle) -> Result<bool, String
 #[tauri::command]
 pub async fn huella_aparato_verificar(app: tauri::AppHandle) -> Result<bool, String> {
     verificar_huella(app).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::aparato_huella_logica::{huella_de, normalizar_id, verificar_huella as verificar_huella_logica};
+    use std::sync::Once;
+
+    static INIT: Once = Once::new();
+
+    fn init_test_env() {
+        INIT.call_once(|| {
+            std::env::set_var("RUST_BACKTRACE", "1");
+        });
+    }
+
+    #[test]
+    fn normalizar_id_todas_plataformas() {
+        init_test_env();
+        // Android: 64 hex
+        let android_id = "0123456789abcdef".repeat(4);
+        assert_eq!(normalizar_id("android", &android_id).unwrap(), android_id);
+
+        // macOS/Windows: UUID -> 64 hex padded
+        let uuid = "123e4567-e89b-12d3-a456-426614174000";
+        let esperado = format!("{:0>64}", "123e4567e89b12d3a456426614174000");
+        assert_eq!(normalizar_id("macos", uuid).unwrap(), esperado);
+        assert_eq!(normalizar_id("windows", uuid).unwrap(), esperado);
+
+        // Linux: 32 hex -> 64 hex padded
+        let machine_id = "a".repeat(32);
+        let esperado = format!("{:0>64}", machine_id);
+        assert_eq!(normalizar_id("linux", &machine_id).unwrap(), esperado);
+    }
+
+    #[test]
+    fn huella_de_es_determinista_y_cambia_con_sal() {
+        init_test_env();
+        let id = "0123456789abcdef".repeat(4);
+        let sal = "sal-de-prueba";
+        let h1 = huella_de(&id, sal);
+        let h2 = huella_de(&id, sal);
+        assert_eq!(h1, h2);
+        assert_ne!(h1, huella_de(&id, "otra-sal"));
+        assert_ne!(h1, huella_de(&"fedcba9876543210".repeat(4), sal));
+    }
+
+    #[test]
+    fn huella_de_nunca_expone_id_en_claro() {
+        init_test_env();
+        let id = "0123456789abcdef".repeat(4);
+        let huella = huella_de(&id, "sal-de-la-app");
+        assert_ne!(huella, id);
+        assert!(!huella.contains(&id));
+    }
+
+    #[test]
+    fn verificar_huella_logica_coincide() {
+        init_test_env();
+        let id = "0123456789abcdef".repeat(4);
+        let sal = "sal-de-prueba";
+        let huella = huella_de(&id, sal);
+        assert!(verificar_huella_logica(&id, sal, &huella));
+        assert!(!verificar_huella_logica(&id, "otra-sal", &huella));
+        assert!(!verificar_huella_logica(&"fedcba9876543210".repeat(4), sal, &huella));
+    }
+
+    #[test]
+    fn id_valido_y_nuevo_id() {
+        init_test_env();
+        use crate::aparato_huella_logica::{id_valido, nuevo_id, LARGO_ID};
+        let id = nuevo_id(&[0xABu8; 32]);
+        assert_eq!(id.len(), LARGO_ID);
+        assert!(id_valido(&id));
+        assert!(!id_valido(""));
+        assert!(!id_valido(&"a".repeat(63)));
+        assert!(!id_valido(&"a".repeat(65)));
+        assert!(!id_valido(&"g".repeat(64)));
+    }
+
+    /// Prueba de regresión: `huella_aparato_actual` NO expone la huella (fuga de identidad).
+    /// El comando solo devuelve true/false, nunca la huella en sí.
+    #[test]
+    fn huella_aparato_actual_no_fuga_identidad() {
+        init_test_env();
+        // Esta prueba verifica la firma del comando: devuelve Result<bool, String>
+        // Si el tipo de retorno cambiara a Result<HuellaEstado, String> o similar,
+        // esta prueba no compilaría, alertando de la fuga.
+        fn assert_returns_bool(_: fn(tauri::AppHandle) -> impl std::future::Future<Output = Result<bool, String>>) {}
+        assert_returns_bool(huella_aparato_actual);
+    }
+
+    /// Prueba de regresión: `huella_aparato_verificar` devuelve bool, no la huella.
+    #[test]
+    fn huella_aparato_verificar_no_fuga_identidad() {
+        init_test_env();
+        fn assert_returns_bool(_: fn(tauri::AppHandle) -> impl std::future::Future<Output = Result<bool, String>>) {}
+        assert_returns_bool(huella_aparato_verificar);
+    }
+
+    /// Prueba de regresión: `huella_aparato_generar` devuelve HuellaEstado (con huella),
+    /// pero solo se llama cuando el usuario ELIGE generar la huella (no automáticamente).
+    #[test]
+    fn huella_aparato_generar_firma_correcta() {
+        init_test_env();
+        fn assert_returns_estado(_: fn(tauri::AppHandle) -> impl std::future::Future<Output = Result<HuellaEstado, String>>) {}
+        assert_returns_estado(huella_aparato_generar);
+    }
 }

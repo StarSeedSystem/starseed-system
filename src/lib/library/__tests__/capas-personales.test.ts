@@ -6,6 +6,8 @@ import {
   casosPorEstado,
   casosPorCategoria,
   estaSinRed,
+  type HistorialEntrada,
+  type EtapaProduccion,
 } from "../capas-personales";
 
 describe("capas-personales", () => {
@@ -46,8 +48,8 @@ describe("capas-personales", () => {
         estado: "en-trabajo" as const,
         fase: 0 as const,
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
       };
       expect(obtenerProximaEtapa(item)).toBe("01-guion");
     });
@@ -57,12 +59,12 @@ describe("capas-personales", () => {
         id: "test-2",
         nombre: "Test",
         categoria: "banco-ideas" as const,
-        etapas: ["01-guion"],
+        etapas: ["01-guion"] as EtapaProduccion[],
         estado: "en-trabajo" as const,
         fase: 1 as const,
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
       };
       expect(obtenerProximaEtapa(item)).toBe("02-storyboard");
     });
@@ -76,8 +78,8 @@ describe("capas-personales", () => {
         estado: "listo" as const,
         fase: 5 as const,
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
       };
       expect(obtenerProximaEtapa(item)).toBe(null);
     });
@@ -93,8 +95,8 @@ describe("capas-personales", () => {
         estado: "en-trabajo" as const,
         fase: 1 as const,
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
       },
       {
         id: "2",
@@ -104,8 +106,8 @@ describe("capas-personales", () => {
         estado: "listo" as const,
         fase: 3 as const,
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
       },
       {
         id: "3",
@@ -115,8 +117,8 @@ describe("capas-personales", () => {
         estado: "en-trabajo" as const,
         fase: 1 as const,
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
       },
     ];
 
@@ -148,8 +150,8 @@ describe("capas-personales", () => {
         estado: "en-trabajo" as const,
         fase: 1 as const,
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
       },
       {
         id: "2",
@@ -159,8 +161,8 @@ describe("capas-personales", () => {
         estado: "listo" as const,
         fase: 3 as const,
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
       },
       {
         id: "3",
@@ -170,8 +172,8 @@ describe("capas-personales", () => {
         estado: "en-trabajo" as const,
         fase: 1 as const,
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
       },
     ];
 
@@ -198,8 +200,8 @@ describe("capas-personales", () => {
         estado: "en-espera" as const,
         fase: 0 as const,
         hay: false,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
       };
       expect(estaSinRed(item)).toBe(true);
     });
@@ -213,8 +215,8 @@ describe("capas-personales", () => {
         estado: "listo" as const,
         fase: 0 as const,
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as HistorialEntrada[],
       };
       expect(estaSinRed(item)).toBe(false);
     });
