@@ -66,28 +66,31 @@ política antes de recargar y anota `STARSEED_BUILD_INICIAL`), `src/lib/neurons/
 ## 4. Qué falta (y por qué no se finge)
 
 - **Coordinación entre neuronas** (estado del despliegue compartido, canaria remota, descarga por la
-  malla): el planificador lo calcula y el estado ya vive en `os_versiones_neurona` (migración
-  aplicada: `20261010140000_os_versiones.sql` ✅, `rls-1010c.sql` probada). Aún no escribe el estado
-  cada neurona, así que en la práctica cada una decide sola con su política. (hecho: `supabase/`,
-  9b3bed477)
+  malla): el planificador lo calcula, pero el estado necesita `os_versiones_neurona` (migración sin
+  aplicar). Hasta entonces cada neurona decide sola con su política. (a medias: la migración y sus
+  pruebas RLS existen en `supabase/migrations/20261010140000_os_versiones.sql` y
+  `supabase/pruebas/rls-1010c.sql`, pero el archivo está marcado «SIN APLICAR» y ninguna neurona escribe
+  `os_versiones_neurona` —no hay escrituras en `src/`—; falta aplicarla en Supabase y cablear la escritura)
 - **Publicar manifiestos** en `os_versiones` desde «Publicar» (MetaGenesis) y desde PoliGenesis/Genesis.
-  (hecho: la tabla está aplicada y probada con RLS, `supabase/migrations/20261010140000_os_versiones.sql`
-  ✅ + `supabase/pruebas/rls-1010c.sql`; el mecanismo de publicar existe, 9b3bed477)
+  (pendiente: ninguna ruta ni módulo de `src/` escribe en `os_versiones`; la publicación actual va por
+  Releases de GitHub vía `/api/os/versiones` y `src/lib/actualizaciones/leer-publicadas.ts`, otra vía)
 - **Marca de directo**: la llamada activa ya se lee del almacén de llamadas; los directos ya marcan
-  `data-en-directo` y llaman a `marcarOcupado(id, "directo")` (`momento-navegador.ts` ✅).
-  (hecho: `src/lib/actualizaciones/momento-navegador.ts`, `src/lib/actualizaciones/momento.ts` y
-  pruebas, 9b3bed477)
+  `data-en-directo` y llaman a `marcarOcupado(id, "directo")`.
+  ✅ Hecho (`cfdd37258`, `src/lib/estaciones/sesion-en-vivo.ts:193,271`; también `src/lib/llamadas/motor.ts:665`)
 - **Aplicador de modelos** (AlmacenCapas) y de **datos** (UiSpec/operaciones de Genesis). (a medias:
   aplicador de datos con `registrarAplicadorDatos`/`hayAplicadorDatos` en `aplicadores.ts` ✅; aplicador
   de modelos existe como "no disponible" (`aplicarCapa` dice que se renuevan con su gestor), falta
-  implementarlo, 9b3bed477)
+  implementarlo)
 - **`/version.json` con `OS_VERSION`**: la interfaz se compara por build id (servidor frente a la pestaña).
-  (hecho: `OS_VERSION` en `src/lib/version/os-release.ts`, `/version.json` leído por `RegisterSW` y
-  panel del OS, `versiones-locales.ts` lo consume, 9b3bed477)
+  (a medias: el build id sí se compara con `src/lib/pwa/build-corriendo.ts`,
+  `src/lib/actualizaciones/version-por-medio.ts` y `src/components/pwa/register-sw.tsx`; pero
+  `scripts/gen-version.mjs` escribe `{build, at, sha, rama, version}` y NO incluye `OS_VERSION`/`osVersion`,
+  falta añadirlo)
 - Montar las variantes en `mi-genesis.tsx` y `poligenesis.tsx` (de otro agente: no se tocaron).
-  (pendiente: depende de otro agente; no lo toco)
-  Revisado el 2026-11-13 contra main (9b3bed477): 5 hechos, 1 a medias, 1 pendiente.
+  ✅ Hecho (`f0fc7c60c`, `src/components/genesis/mi-genesis.tsx:194`, `src/components/genesis/poligenesis.tsx:353`)
 Todas están troceadas como tareas del enjambre en el informe de la ola.
+
+Revisado el 2026-12-03 contra main (`bb998994b`): 2 hechos, 3 a medias, 1 pendiente.
 
 ## 5. Verificación
 
