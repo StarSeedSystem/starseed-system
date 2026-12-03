@@ -25,6 +25,7 @@ describe("catálogo verificado", () => {
     expect(REQUISITOS_SERVICIO["openhands-agent-server"]).toMatchObject({ ram_gb: null, ramMedidaMb: null, medido: null, docker: "necesaria" });
     expect(REQUISITOS_SERVICIO["openhands-agent-server"].arquitecturas).toContain("arm64");
     expect(REQUISITOS_SERVICIO.coolify).toMatchObject({ ram_gb: null, ramMedidaMb: null, vram_gb: null, gpu: "no", so: ["linux"], medido: null });
+    expect(REQUISITOS_SERVICIO.coolify.arquitecturas).toEqual(["amd64", "arm64"]);
   });
   it("instala cinco servicios del A1 en 127.0.0.1 bajo demanda", () => {
     expect(SERVICIOS_INSTALADOS.libretranslate?.puerto).toBe(5000);
@@ -39,6 +40,14 @@ describe("catálogo verificado", () => {
     expect(CAPAS_PUBLICAS_CONOCIDAS.find((c) => c.id === "oracle-a1")).toMatchObject({ estado: "activa", ramMb: 12288, arquitectura: "arm64", gpu: false });
     expect(CAPAS_PUBLICAS_CONOCIDAS.find((c) => c.id === "cloud-run")?.estado).toBe("inactiva");
     expect(CAPAS_PUBLICAS_CONOCIDAS.find((c) => c.id === "espacios-hf")?.estado).toBe("con-permiso");
+  });
+  it("archivebox tiene arquitecturas arm64/amd64 y sistema linux/macos", () => {
+    expect(REQUISITOS_SERVICIO.archivebox.arquitecturas).toEqual(["amd64", "arm64"]);
+    expect(REQUISITOS_SERVICIO.archivebox.so).toEqual(["linux", "macos"]);
+  });
+  it("openhands-agent-server tiene arquitecturas arm64/amd64 y sistemas linux/macos", () => {
+    expect(REQUISITOS_SERVICIO["openhands-agent-server"].arquitecturas).toEqual(["amd64", "arm64"]);
+    expect(REQUISITOS_SERVICIO["openhands-agent-server"].so).toEqual(["linux", "macos"]);
   });
 });
 describe("orden de colocación", () => {
