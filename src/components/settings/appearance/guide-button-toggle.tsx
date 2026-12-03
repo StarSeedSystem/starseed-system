@@ -89,7 +89,7 @@ function ListaTemasGuia() {
             className="flex min-h-[44px] w-full cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <Icono className="h-4 w-4 shrink-0 text-[#9FE870]" aria-hidden />
-            <span className="min-w-0 truncate">{tema.titulo}</span>
+            <span className="min-w-0 break-words leading-snug">{tema.titulo}</span>
           </button>
         </li>
       ))}

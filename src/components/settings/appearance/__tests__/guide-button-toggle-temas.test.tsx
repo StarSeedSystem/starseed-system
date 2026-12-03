@@ -65,6 +65,11 @@ describe("lista de temas", () => {
     botones.forEach((boton, i) => {
       expect(boton.textContent).toContain(TODOS_LOS_TEMAS[i].titulo);
       expect(boton.querySelector("svg")).not.toBeNull();
+      // Un título largo se lee entero en móvil y plegable: nada de recortarlo.
+      const texto = boton.querySelector("span");
+      expect(texto).not.toBeNull();
+      expect(texto?.className).not.toContain("truncate");
+      expect(texto?.className).toContain("break-words");
       expect(boton.className).toContain("min-h-[44px]");
       expect(boton.className).toContain("cursor-pointer");
       expect(boton.getAttribute("type")).toBe("button");
