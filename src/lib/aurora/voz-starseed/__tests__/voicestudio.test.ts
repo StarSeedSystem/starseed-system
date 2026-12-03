@@ -11,7 +11,11 @@ import { descubrir, voces, hablar, transcribir, type DescubrimientoResult, type 
 
 /** Mock de fetch que simula respuestas exitosas o errores. */
 function crearFetchMock(
+<<<<<<< HEAD
   respuestas: { url: string; status: number; ok: boolean; json?: unknown; body?: BodyInit; method?: string; statusText?: string; contentType?: string }[] = []
+=======
+  respuestas: { url: string; status: number; ok: boolean; json?: unknown; body?: BodyInit; method?: string }[] = []
+>>>>>>> c8eaa5f9b (salvavidas · VST1018D: trabajo del agente antes de las puertas (tsc / vitest))
 ) {
   let llamadas: Array<{ url: RequestInfo | URL; init?: RequestInit }> = [];
   const fn = vi.fn(
@@ -206,6 +210,7 @@ describe("hablar", () => {
   const params: HablarParams = { texto: "Hola mundo", voz: "alloy", formato: "mp3" };
 
   it("debe retornar los bytes de audio cuando el servicio responde correctamente", async () => {
+<<<<<<< HEAD
 
       const audioBytes = new Uint8Array([82, 73, 70, 70]); // "RIFF" en ASCII, inicio de un WAV
       const { fetch } = crearFetchMock([
@@ -218,6 +223,19 @@ describe("hablar", () => {
           method: "POST",
         },
       ]);
+=======
+    const audioBytes = new Uint8Array([82, 73, 70, 70]); // "RIFF" en ASCII, inicio de un WAV
+    const { fetch } = crearFetchMock([
+      {
+        url: "http://127.0.0.1:3900/v1/audio/speech",
+        status: 200,
+        ok: true,
+        body: audioBytes,
+        contentType: "audio/mpeg",
+        method: "POST",
+      },
+    ]);
+>>>>>>> c8eaa5f9b (salvavidas · VST1018D: trabajo del agente antes de las puertas (tsc / vitest))
     vi.stubGlobal("fetch", fetch);
     const resultado = await hablar(undefined, params);
     expect(resultado).toEqual(audioBytes);
@@ -248,8 +266,12 @@ describe("hablar", () => {
 });
 
 describe("transcribir", () => {
+<<<<<<< HEAD
     const audioBytes = new Uint8Array([82, 73, 70, 70]);
     const params: TranscribirParams = { audio: audioBytes.buffer, idioma: "es" };
+=======
+  const params: TranscribirParams = { audio: new Uint8Array([82, 73, 70, 70]), idioma: "es" };
+>>>>>>> c8eaa5f9b (salvavidas · VST1018D: trabajo del agente antes de las puertas (tsc / vitest))
 
   it("debe retornar el texto transcrito cuando el servicio responde correctamente", async () => {
     const { fetch } = crearFetchMock([
@@ -262,7 +284,11 @@ describe("transcribir", () => {
       },
     ]);
     vi.stubGlobal("fetch", fetch);
+<<<<<<< HEAD
     const resultado = await transcribir(undefined, params.audio, params.idioma);
+=======
+    const resultado = await transcribir(undefined, params);
+>>>>>>> c8eaa5f9b (salvavidas · VST1018D: trabajo del agente antes de las puertas (tsc / vitest))
     expect(resultado).toBe("Hola mundo");
   });
 
@@ -278,7 +304,11 @@ describe("transcribir", () => {
       },
     ]);
     vi.stubGlobal("fetch", fetch);
+<<<<<<< HEAD
     await expect(transcribir(undefined, params.audio, params.idioma)).rejects.toThrow("Error 422: Unprocessable Entity");
+=======
+    await expect(transcribir(undefined, params)).rejects.toThrow("Error 422: Unprocessable Entity");
+>>>>>>> c8eaa5f9b (salvavidas · VST1018D: trabajo del agente antes de las puertas (tsc / vitest))
   });
 
   it("debe lanzar un error de red cuando falla el fetch", async () => {
@@ -286,6 +316,10 @@ describe("transcribir", () => {
       throw new TypeError("Failed to fetch");
     });
     vi.stubGlobal("fetch", fetchMock);
+<<<<<<< HEAD
     await expect(transcribir(undefined, params.audio, params.idioma)).rejects.toThrow("Error de red: no se pudo conectar al servicio");
+=======
+    await expect(transcribir(undefined, params)).rejects.toThrow("Error de red: no se pudo conectar al servicio");
+>>>>>>> c8eaa5f9b (salvavidas · VST1018D: trabajo del agente antes de las puertas (tsc / vitest))
   });
 });
