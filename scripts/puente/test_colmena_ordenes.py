@@ -93,8 +93,11 @@ class TestColmenaOrders(unittest.TestCase):
         self.assertFalse(válido)
         self.assertIn("destino no válido: no se puede mandar a lider, todos o un medio genérico", motivo)
 
+<<<<<<< HEAD
     # --- Nodos de MetaGenesis: desconectar y contenedor ---
 
+=======
+>>>>>>> 6ecc72658 (salvavidas · COL1012Ab: trabajo del agente antes de las puertas (tsc / vitest))
 
 if __name__ == "__main__":
     unittest.main()
