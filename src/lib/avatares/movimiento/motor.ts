@@ -28,7 +28,7 @@ import {
     siguienteNivelMovimiento,
     type NivelMovimiento,
 } from "./niveles";
-import { isReducedMotion, subscribePRM } from "./prm";
+import { subscribePRM } from "./prm";
 
 /** Identificador público del motor único, para registros y paneles. */
 export const MOVIMIENTO_STARSEED_ID = "starseed.movimiento-unico.v1";
@@ -103,7 +103,12 @@ export function nivelMovimientoActual(): NivelMovimiento | null {
 
 /** Lee la preferencia de accesibilidad del sistema (prefers-reduced-motion). Usa el singleton PRM. */
 function prefiereReducirMovimiento(): boolean {
-    return isReducedMotion();
+    if (typeof window === "undefined") return false;
+    try {
+        return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+        return false;
+    }
 }
 
 /**
@@ -192,7 +197,7 @@ async function generarPorKimodo(g: Gesto, nivel: NivelMovimiento): Promise<Movim
     const compartida = enVuelo.get(clave);
     if (compartida) return compartida;
     if (Date.now() < kimodoPausadoHasta || enVuelo.size >= MAX_EN_VUELO) return null;
-    const peticion = pedirAKimodo(g).then((clip) => {
+    const peticion = pedirAKimodo(g, nivel).then((clip) => {
         if (clip) guardarEnCache(clave, clip);
         return clip;
     }).finally(() => { enVuelo.delete(clave); });
@@ -200,12 +205,14 @@ async function generarPorKimodo(g: Gesto, nivel: NivelMovimiento): Promise<Movim
     return peticion;
 }
 
-async function pedirAKimodo(g: Gesto): Promise<MovimientoClip | null> {
+async function pedirAKimodo(g: Gesto, nivel: NivelMovimiento): Promise<MovimientoClip | null> {
     try {
         const resp = await fetch("/api/movimiento/generar", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
+                // Contrato de la ruta (Ola M2): prompt saneado, esqueleto
+                // admitido, segundos acotados y semilla del hash del prompt.
                 prompt: g.prompt.trim().slice(0, 300),
                 esqueleto: "smplx22",
                 segundos: segundosDelGesto(g.duracionMs),
@@ -214,6 +221,7 @@ async function pedirAKimodo(g: Gesto): Promise<MovimientoClip | null> {
             cache: "no-store",
         });
         if (!resp.ok) {
+            // 429 (cupo), 5xx (servidor) o 401/404 (sin sesión o sin vía): la vía descansa; el avatar sigue con «ligero".
             const ra = Number(resp.headers?.get?.("Retry-After"));
             pausarKimodo(Number.isFinite(ra) ? ra : null);
             return null;
@@ -231,9 +239,10 @@ async function pedirAKimodo(g: Gesto): Promise<MovimientoClip | null> {
 /**
  * Semilla determinista a partir de la frase: el mismo gesto siempre produce
  * el mismo número (entero sin signo). La usan el clip procedural y el cuerpo
- * que se manda a `/api/movimiento/generar`, para que Kimodo y «ligero»
+ * que se manda a `/api/movimiento/generar`, para que Kimodo y «ligero"
  * coincidan en el carácter del gesto. Función pura, para pruebas.
  */
+
 export function semillaDelPrompt(prompt: string): number {
     let semilla = 0;
     for (let i = 0; i < prompt.length; i++) semilla = (semilla * 31 + prompt.charCodeAt(i)) >>> 0;
