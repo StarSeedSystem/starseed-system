@@ -1,18 +1,16 @@
 -- Ola 1011B · BOT1011B — Bots/dots de Astraura: bots por entidad, consentimientos
 -- por persona y registro de acciones. Contrato: architecture/astraura-bots.md.
 -- ESCRITA Y PROBADA, NO APLICADA. Idempotente (create … if not exists, drop policy
--- if exists, bloque DO para realtime). Reparada 2026-10-14: sin format('%I') en el
--- DO (quote_ident literal), inserción del registro verifica pertenencia, y trigger
--- que valida dueno_id contra la entidad/perfil real.
+-- if exists, bloque DO para realtime).
 -- ── Tablas ─────────────────────────────────────────────────────────────────
 create table if not exists public.astraura_bots (
   id           text primary key,
   dueno_tipo   text not null check (dueno_tipo in ('perfil','grupo','comunidad','pagina')),
   dueno_id     text not null check (char_length(dueno_id) between 1 and 120),
-  cuenta_id    uuid not null references auth.users(id) on delete cascade,
+  cuenta_id    uuid references auth.users,
   gobierno     text not null default 'jerarquico' check (gobierno in ('jerarquico','democratico')),
   activo       boolean not null default true,
-  datos        jsonb not null default '{}'::jsonb, -- personalidad, cuerpo, sentidosHabilitados, nivel, delegado
+  datos        jsonb not null default '{}'::jsonb,
   creado       timestamptz not null default now(),
   actualizado  timestamptz not null default now()
 );
@@ -31,7 +29,7 @@ create table if not exists public.astraura_bots_registro (
   quien   text not null,
   tipo    text not null,
   accion  text,
-  motivo  text not null default '',
+  motivo  text,
   deshacer jsonb
 );
 create index if not exists astraura_bots_dueno_idx on public.astraura_bots (dueno_tipo, dueno_id);

@@ -87,4 +87,18 @@ describe("migración astraura_bots (BOT1011B)", () => {
     expect(m).toBeTruthy();
     expect(m![0]).toContain("cuenta_id = (select auth.uid())");
   });
+
+  it("el registro tiene motivo y deshacer como nullable", () => {
+    expect(low).toContain("motivo  text");
+    expect(low).toContain("deshacer jsonb");
+  });
+
+  it("el registro usa bigserial para id", () => {
+    expect(low).toContain("id      bigserial primary key");
+  });
+
+  it("las funciones usan los mismos patrones que os_estacion_es_miembro/os_estacion_puede_escribir", () => {
+    expect(low).toContain("public.astraura_bot_es_miembro(dueno_id)");
+    expect(low).toContain("public.astraura_bot_puede_administrar(dueno_tipo, dueno_id, cuenta_id)");
+  });
 });
