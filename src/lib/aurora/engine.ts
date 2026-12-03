@@ -128,13 +128,22 @@ function idiomaBaseDeVoz(lang: string | undefined): string {
 }
 
 /**
- * Medidas REALES de esta neurona para el elector del oído (VOZ1024A). La lectura
- * es local y el helper nunca lanza: si no hay nada medido devuelve `{}` y el
- * elector sigue con su orden de siempre, sin retrasar el arranque del reconocimiento.
+ * Medidas REALES de esta neurona para el elector del oído (VOZ1024A).
+ * Recibe las medidas directamente para evitar depender del id de neurona
+ * generado por leerOCrear (que crea UUID nuevo si no hay nada almacenado),
+ * lo que hacía que medidas almacenadas bajo un id distinto se perdieran y el
+ * elector devolviera {} sin aprender de lo medido.
+ *
+ * Si no se pasan medidas, intenta leerlas del almacén local sin bloquear el
+ * arranque del reconocimiento: si no hay nada, el elector usa su orden de siempre.
  */
-function medidasOidoDeEstaNeurona(lang: string | undefined): Record<string, number> {
+function medidasOidoDeEstaNeurona(
+  lang: string | undefined,
+  medidas?: readonly MedidaVoz[] | null,
+): Record<string, number> {
   try {
-    return medidasOido(leerMedidas(neuronDeviceIdActual()), { idioma: idiomaBaseDeVoz(lang) });
+    const busquedas = medidas ?? leerMedidas(neuronDeviceIdActual());
+    return medidasOido(busquedas, { idioma: idiomaBaseDeVoz(lang) });
   } catch {
     return {};
   }
