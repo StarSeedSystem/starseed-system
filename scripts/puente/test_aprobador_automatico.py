@@ -120,7 +120,7 @@ class Aplicar(unittest.TestCase):
     def test_rechazar_rama_viva_mantiene_cola_viva_en_control(self):
         d = decision("X3r", "rechazar", estado="esperando_aprobacion", motivo="intento 3 con la objeción sin resolver e impacto alto")
         frases = A.aplicar([d])
-        self.assertEqual(self._control()["X3r"]["accion"], "rechazar")
+        self.assertEqual(self._control()["X3r"]["accion"], "revisar")
 
     def test_rechazar_segunda_vez_aumenta_contador(self):
         A.aplicar([decision("NOM1126D", "rechazar", estado="pendiente_aprobacion", motivo="intento 1 con la objeción")])

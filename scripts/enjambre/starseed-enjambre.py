@@ -7153,6 +7153,7 @@ APROBACIONES = {}  # tarea -> "aprobar" | "rechazar" (nodos de aprobación human
 # Un sistema que no distingue «lo revisó Maggasukha» de «lo mató un temporizador» no se puede
 # auditar, y esa diferencia es justo la que hay que poder mirar.
 QUIEN_DECIDIO = {}  # tarea -> quién mandó la orden ("mando", "ide", "desatascador"…)
+APROBACIONES_DETALLE = {}  # tarea -> {"definitivo": bool, "nota": str} para "rechazar" definitivo y "revisar"
 #: Cuánto se espera a que un humano dé el visto bueno antes de apartar la tarea y seguir.
 #:
 #: (2026-09-22) Estaba en SEIS HORAS y eso paró el enjambre entero. Medido en el log:
@@ -7434,10 +7435,21 @@ def atender_control():
             p = PROCESOS.get(tid)
         with LOCK_ESTADO:
             fase = (LATIDOS.get(tid) or {}).get("fase")
+        if accion == "revisar":
+            nota = str(orden.get("nota") or "pasa a revisión por decisión del aprobador automático")
+            set_estado(tid, estado="revisar", nota=nota)
+            APROBACIONES[tid] = "revisar"
+            APROBACIONES_DETALLE[tid] = {"nota": nota}
+            evento("revision", tid, nota)
+            continue
         if accion in ("aprobar", "rechazar"):
             quien = str(orden.get("quien") or "mando")[:32]
             APROBACIONES[tid] = accion
             QUIEN_DECIDIO[tid] = quien
+            APROBACIONES_DETALLE[tid] = {
+                "definitivo": bool(orden.get("definitivo")),
+                "nota": str(orden.get("nota") or ""),
+            }
             evento(
                 "aprobacion",
                 tid,
@@ -10117,25 +10129,40 @@ def ejecutar(t, intento=1):
         if tid in SOLTADAS:
             limpiar_worktree(tid, borrar_rama=False)
             return
+        if decision == "revisar":
+            # La tarea ya está en estado "revisar" (puesto por el bucle principal).
+            # Esperamos aquí a que el director de Antigravity decida.
+            # Si se agota el tiempo, la tarea queda en "revisar" y el aprobador
+            # volverá a evaluarla en la siguiente pasada.
+            detalle = APROBACIONES_DETALLE.pop(tid, {})
+            nota = detalle.get("nota") or "esperando revisión de Antigravity"
+            set_estado(tid, estado="revisar", nota=nota)
+            limpiar_worktree(tid, borrar_rama=False)
+            return
         if decision == "rechazar":
             quien = QUIEN_DECIDIO.pop(tid, "mando")
-            # «desde Genesis» solo si vino de Genesis. Si lo decidió un director
-            # automático, se dice su nombre: el que lea esto mañana tiene que poder
-            # distinguir una decisión de Maggasukha de un temporizador.
-            de_quien = (
-                "rechazada desde Genesis"
-                if quien == "mando"
-                else "rechazada automáticamente por %s (sin revisión humana)" % quien
-            )
+            detalle = APROBACIONES_DETALLE.pop(tid, {})
+            if detalle.get("definitivo"):
+                nota = detalle.get("nota") or "rechazada definitivamente tras revisión"
+            else:
+                # «desde Genesis» solo si vino de Genesis. Si lo decidió un director
+                # automático, se dice su nombre: el que lea esto mañana tiene que poder
+                # distinguir una decisión de Maggasukha de un temporizador.
+                de_quien = (
+                    "rechazada desde Genesis"
+                    if quien == "mando"
+                    else "rechazada automáticamente por %s (sin revisión humana)" % quien
+                )
+                nota = "%s; rama ola/%s conservada" % (de_quien, tid)
             set_estado(
                 tid,
                 estado="rechazada",
                 modelo=modelo_ok,
                 segundos=int(time.time() - t0),
                 quien_decidio=quien,
-                nota="%s; rama ola/%s conservada" % (de_quien, tid),
+                nota=nota,
             )
-            evento("rechazada", tid, "%s; rama ola/%s conservada" % (de_quien, tid))
+            evento("rechazada", tid, nota)
             limpiar_worktree(tid, borrar_rama=False)
             return
         if decision != "aprobar":
