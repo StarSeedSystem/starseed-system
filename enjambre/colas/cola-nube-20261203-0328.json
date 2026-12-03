@@ -1,0 +1,145 @@
+{
+ "ola": "nube-20261203",
+ "tareas": [
+  {
+   "ola": "neurona-aparato-1125",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "titulo": "Un aparato nuevo no hereda en silencio la neurona de otro: huella nativa del aparato y ventana «aparato nuevo» (parte 1 de 3) · lo que faltó: native/src-tauri/src/lib.rs, native/src-tauri/build.rs",
+   "archivos": [
+    "native/src-tauri/src/lib.rs",
+    "native/src-tauri/build.rs"
+   ],
+   "depende": [],
+   "segundos": 1357,
+   "t": "2026-11-26 07:01:08",
+   "intentos_auto": 1,
+   "rama": "ola/NEU1125A-d1",
+   "sha": null,
+   "faltan": [],
+   "id": "NEU1125A-d1bs",
+   "prompt": "SEGUIMIENTO de NEU1125A-d1b, que ya está integrada. Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: native/src-tauri/src/lib.rs, native/src-tauri/build.rs.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Un aparato nuevo no hereda en silencio la neurona de otro: huella nativa del aparato y ventana «aparato nuevo» (parte 1 de 3)\n\n--- encargo original, como contexto ---\nMedido el 25-11 (23:40) por Maggasukha: al actualizar a la 0.5.1-prueba.64 el smartphone Android «Maggadroid», la app entró como la neurona «Maggaboard» (la tableta Android) sin preguntar nada. Ya pasó el 15-11. La identidad de neurona vive en localStorage (`starseed.neuron.device-id`, src/lib/network/identidad-dispositivo.ts) y hay adopción automática por pista (`pista_neurona`, src/lib/neurons/aparato-este-medio.ts) y por huella aproximada (src/lib/neurons/huella.ts, adopcion-neurona.ts). (1) Diagnostica y escribe en la nota cuál de estas vías lo hizo: copia de seguridad automática de Android que restaura los datos de la app de otro aparato de la misma cuenta de Google, la pista de la web, la huella aproximada (dos Android de la misma cuenta) o la sincronización de ajustes de la cuenta. (2) Arreglo: comando nativo aparato_huella (Android: Settings.Secure.ANDROID_ID; macOS: IOPlatformUUID; Linux: /etc/machine-id; Windows: MachineGuid), siempre con hash SHA-256 y sal propia de la app, nunca el valor en claro; guarda junto al id de neurona la huella del aparato que lo creó; al arrancar, si la huella guardada no es la de este aparato, NO se adopta nada solo: se marca «aparato nuevo» para la ventana de NEU1125B. Ninguna adopción automática sin que la persona lo elija. Regístralo en COMANDOS_APP, capability e inventario. Pruebas: misma neurona en el mismo aparato tras reinstalar; aparato distinto con datos copiados → aparato nuevo; sin app nativa (web) → comportamiento actual.\n\n## PARTE 1 DE 3 (la dirección dividió NEU1125A: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: native/src-tauri/src/aparato_huella.rs, native/src-tauri/src/lib.rs, native/src-tauri/build.rs. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Fuga de identidad en `huella_aparato_actual`**: E",
+   "modelo": "codex/gpt-5.6-sol",
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial"
+  },
+  {
+   "ola": "direccion-1201v",
+   "prioridad": 97,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "id": "CLR1201Q-d1",
+   "titulo": "Cloudroom: reutilizar los hilos de nube existentes (cupo de 10 hilos nuevos/mes agotado) y autorretirar modelos muertos (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/medio_cloudroom.py",
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/cloudroom_modelos.py"
+   ],
+   "depende": [],
+   "prompt": "Hechos medidos el 01-12 con room-cli v180 (no los vuelvas a medir con red en las pruebas):\n1) GitHub ya está bien: la cuenta StarSeedSystem está conectada en Cloudroom y el sandbox de nube clona StarSeedSystem/starseed-system.git sin error. Un `thread spawn --project proj_gq3bj2arsa --machine cloud` se ACEPTA (no hace falta carpeta de nube aparte); si CLR1201N partía de lo contrario, adáptalo.\n2) Plan gratis de Cloudroom: máximo 10 hilos de nube NUEVOS al mes. Están gastados; se reinicia el 24-12. `thread show` lo dice en la línea «Cloud: You started 10 new cloud threads this month, the Free plan's limit». Créditos: 81 de 1000 usados en 30 días (sobran). ~/.starseed/cloudroom-app.json dice «100 agentes en la nube / 30 días»: es falso, corrígelo a 10 hilos nuevos/mes + reutilización.\n3) Reutilizar SÍ funciona sin crear hilos: hay 23 hilos de nube en proj_gq3bj2arsa (`room-cli thread list --json`, executionTarget=cloud). `room-cli thread update HILO --provider pi --model MODELO` y luego `room-cli thread tell HILO \"tarea\"` los pone a trabajar. `thread clear` está bloqueado en nube (HTTP 409) y `thread retry` es solo local. Codex en nube: «usage limit reached» → no usar codex hasta que se reinicie.\n4) Modelos de Pi en nube: minimax-m3:free → 404 model_retired; nvidia/z-ai/glm-5.3 → 410 fin de vida (ya los moví a _retirados en config/cloudroom-pi-modelos.json). xkiro/*:free → 429 «free_token_quota» diario. gemini/gemini-3.6-flash → «No API key found for gemini» aunque GEMINI_API_KEY está en `room-cli cloud env list` (revisa cómo setup-nube.sh escribe ~/.pi/agent/models.json para gemini). MISTRAL_API_KEY NO está en la nube. Claves que SÍ están y no se usan: GROQ_API_KEY, AIHUBMIX_API_KEY, DEEPAPI_API_KEY, TOKENROUTER_API_KEY.\nQUÉ HACER: (a) cuando el cupo de hilos nuevos esté agotado, medio_cloudroom/cloudroom_lanzar usan un grupo de hilos de nube existentes ociosos (idle/error) como trabajadores: update de modelo + tell, uno por tarea, respetando «simultaneos»; registra qué tarea lleva cada hilo en ~/.starseed/cloudroom-hilos.json. (b) Clasificar errores: 404 model_retired / 410 «end of life» → mover el modelo a _retirados automáticamente y probar el siguiente sin gastar intento; 429 free_token_quota → apartar ese proveedor hasta el día siguiente; «No API key found for X» → apartar el proveedor y avisar en el canal principal. (c) Añadir a setup-nube.sh y a la config modelos gratuitos de groq/aihubmix/deepapi/tokenrouter (solo gratuitos; nunca de pago) y arreglar gemini. (d) El hilo de prueba thr_m7nbgrrv3g quedó pendiente por el cupo: no lo reintentes antes del 24-12.\nNunca pagues ni actives planes. Nunca imprimas claves. Las pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (usa tempfile y dobles de room-cli).\n\n## PARTE 1 DE 2 (la dirección dividió CLR1201Q: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/medio_cloudroom.py, scripts/puente/cloudroom_lanzar.py, scripts/puente/cloudroom_modelos.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CLR1201Q",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   }
+  },
+  {
+   "segundos": 449,
+   "t": "2026-11-11 03:54:20",
+   "modelos_fallidos": [
+    "nvidia/minimaxai/minimax-m3.1-flash",
+    "xkiro/mistralai/devstral-medium",
+    "openrouter/nvidia/nemotron-3-super-120b-a12b:free",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "nvidia/nvidia/nemotron-3-super-120b-a12b",
+    "apinex/free/gemini-3.8-flash"
+   ],
+   "jev_experiencia": "8e759947a71a",
+   "intentos_auto": 6,
+   "reintentos_medio": 0,
+   "corregido": "2026-11-11 03:29:24",
+   "rama": "ola/IMG-diaria-auto-refresh-del-catalogo-de-mode",
+   "sha": "ad6e45f37e42f9324778de285f53b5fbb706db2a",
+   "modelo_siguiente": null,
+   "revisado_por": "revisor-bloqueadas",
+   "id": "IMG-diaria-auto-refresh-del-catalogo-de-modeb",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nno toco NINGUNO de los 1 archivos que declaraba (rama ola/IMG-diaria-auto-refresh-del-catalogo-de-mode conservada)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "1024S",
+   "id": "SGO1024Ac-d1b",
+   "titulo": "Voz · el elector del oído aprende de lo medido (buildRecognition pasa medidas reales a elegirOido) (parte 1 de 2)",
+   "archivos": [
+    "src/lib/aurora/engine.ts"
+   ],
+   "depende": [],
+   "prompt": "Hallado por VOZ1024A (2026-10-24): buildRecognition llama a elegirOido con `medidas: {}`, así que el elector del oído no aprende de las medidas que ahora sí se anotan (src/lib/aurora/medidas-voz.ts: medidasDe / leerMedidas, tipo «tiempo-real-oido», menor es mejor). Pásale las medidas reales de esta neurona (mediana por motor de las últimas, como hace vozMedida en src/lib/network/capacidades-nodo.ts) sin bloquear el arranque del reconocimiento. Prueba con medidas simuladas: con medidas elige el más rápido; sin medidas, el orden de siempre. Máximo 3 archivos y 120 líneas nuevas por archivo.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40624582067`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40624582067:refs/remotes/origin/nube/40624582067\"` y `git cherry-pick --no-commit 6e9091537e3b e96871c3d867`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/aurora/engine.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "SGO1024Ac",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40624582067"
+  },
+  {
+   "ola": "1020U",
+   "id": "TRD1020A-d1c",
+   "titulo": "Traducción · cliente puro de LibreTranslate (traducir por lotes, idiomas, detectar, salud) (parte 1 de 2)",
+   "archivos": [
+    "src/lib/traduccion/libretranslate.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). §4. Cliente puro con `fetch` inyectado: `traducir({q: texto o lista, source: \"auto\" o código, target, format: \"text\"|\"html\"})` → `POST {base}/translate` en JSON (con `api_key` solo si quien llama la pasa; nunca se guarda) → `translatedText` (texto o lista) y `detectedLanguage` cuando el origen es auto; `idiomas()` → `GET {base}/languages`; `detectar(q)` → `POST {base}/detect`; `salud()` → `GET {base}/health`. Parte en lotes por un límite de caracteres configurable y respeta el orden. Errores 400/403/429/500 en español claro. Pruebas con fetch simulado. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## PARTE 1 DE 2 (la dirección dividió TRD1020A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/traduccion/libretranslate.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40385021370`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40385021370:refs/remotes/origin/nube/40385021370\"` y `git cherry-pick --no-commit 9c812f5f4302 6b3f983099eb`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/protomolecula/gobierno/__tests__/ayudas-prueba.ts, src/components/protomolecula/gobierno/__tests__/gobierno-proto-resumen.test.tsx, src/components/protomolecula/gobierno/__tests__/seccion-gobierno-proto.test.tsx, src/components/protomolecula/gobierno/ayudas-prueba.ts, src/lib/__tests__/libretranslate.test.ts, src/lib/traduccion/libretranslate.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "TRD1020A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40385021370"
+  },
+  {
+   "id": "SP092942b",
+   "ola": "Imaginación profunda 2026-09-29 · 2.ª tanda",
+   "titulo": "Etiquetar botones de bloque y filtrar archivos de imagen",
+   "archivos": [
+    "src/components/creation/lienzo-composer.tsx"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta: la recomendación es de la imaginación profunda del 2026-09-29 y el código ha cambiado desde entonces; si ya está hecho o ya no aplica, responde «NO APLICA: <motivo>» y para. ORIGEN: sueño profundo SA092938 (creacion × ux-accesibilidad-diseno) del 2026-09-29, ajustado por claude-opus-5-5. Informe: `starseed_memory_root/dream/profundo/2026-09-29/creacion--ux-accesibilidad-diseno.md`.\n\nHALLAZGO: Añadir aria-label a botones solo-icono y accept al input file — Los botones mover/quitar bloque solo usan title (inaccesible en táctil y lectores), y el input file oculto no tiene accept, permitiendo archivos erróneos que fallan después.\nCITA: src/components/creation/lienzo-composer.tsx:479 · impacto 3 · esfuerzo 1 · confianza 1.00\nPROPUESTA: Añadir aria-label descriptivo a cada botón solo-icono y accept='image/*' al input file; mejorar alt de imágenes con texto descriptivo o vacío si decorativa.\nCONSEJO DE JEV: regla: alta\n\nANTES DE ESCRIBIR NADA: abre la cita y comprueba que sigue siendo cierto. Si ya está resuelto o no aplica, no inventes trabajo: responde `NO APLICA: <motivo>` y para.\n\nSi aplica: toca SOLO src/components/creation/lienzo-composer.tsx, máximo 120 líneas por archivo; si no cabe, haz el primer paso y dilo en el commit. Reglas de la casa en `memory/workflow-actual.md`: si una prueba falla se arregla el código, no la prueba; integrado no es aplicado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39717140328`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39717140328:refs/remotes/origin/nube/39717140328\"` y `git cherry-pick --no-commit f89b64bfabfa`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/creation/lienzo-composer.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "aprobacion": false,
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39717140328"
+  },
+  {
+   "id": "SP092939b",
+   "ola": "Imaginación profunda 2026-09-29 · 2.ª tanda",
+   "titulo": "Fallback a alias anónimo en PostCard",
+   "archivos": [
+    "src/components/social/PostCard.tsx"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta: la recomendación es de la imaginación profunda del 2026-09-29 y el código ha cambiado desde entonces; si ya está hecho o ya no aplica, responde «NO APLICA: <motivo>» y para. ORIGEN: sueño profundo SA092936 (social × coherencia-triada) del 2026-09-29, ajustado por claude-opus-5-5. Informe: `starseed_memory_root/dream/profundo/2026-09-29/social--coherencia-triada.md`.\n\nHALLAZGO: Corregir uso de email como nombre público por defecto — Mostrar el email como nombre por defecto confunde Cuenta (privada) con Perfil (público) y expone dato sensible sin consentimiento.\nCITA: src/components/social/PostCard.tsx:412 · impacto 3 · esfuerzo 1 · confianza 1.00\nPROPUESTA: Reemplazar el fallback de email por un alias anónimo (p.ej. 'Ciudadano StarSeed') cuando no exista nombre de perfil público.\nCONSEJO DE JEV: regla: alta\n\nANTES DE ESCRIBIR NADA: abre la cita y comprueba que sigue siendo cierto. Si ya está resuelto o no aplica, no inventes trabajo: responde `NO APLICA: <motivo>` y para.\n\nSi aplica: toca SOLO src/components/social/PostCard.tsx, máximo 120 líneas por archivo; si no cabe, haz el primer paso y dilo en el commit. Reglas de la casa en `memory/workflow-actual.md`: si una prueba falla se arregla el código, no la prueba; integrado no es aplicado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39717122956`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39717122956:refs/remotes/origin/nube/39717122956\"` y `git cherry-pick --no-commit b75bbc832eec`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/social/PostCard.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "aprobacion": false,
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39717122956"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG-diaria-auto-refresh-del-catalogo-de-modeb",
+   "CLR1201Q-d1",
+   "NEU1125A-d1bs",
+   "SGO1024Ac-d1b",
+   "SP092939b",
+   "SP092942b",
+   "TRD1020A-d1c"
+  ]
+ }
+}
