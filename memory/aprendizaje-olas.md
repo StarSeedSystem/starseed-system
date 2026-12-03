@@ -8087,3 +8087,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `GEN1201W` — otra cosa: intento 1
 - `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+
+## 2026-12-03 10:23 · mg-oracle-1203-0154
+
+**Lo que se pidió.** Llamadas grupales con bots: cada uno se transcribe en su neurona, el bot contesta con voz en la llamada
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (RTVZF1015T, RTINF1025Dd, RTAGT1025Db, RTAGT1025Bg, RLB1020Ab-d3c, MC1013TCb). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `RTVZF1015T` — no escribió nada
+- `RTINF1025Dd` — no escribió nada
+- `RTAGT1025Db` — no escribió nada
+- `RTAGT1025Bg` — no escribió nada
+- `RLB1020Ab-d3c` — no escribió nada
+- `MC1013TCb` — no escribió nada
