@@ -75,6 +75,11 @@ describe("prepararGeneracion", () => {
     expect(p.via).toBe("ninguna");
     expect(p.motivo).toMatch(/versiones públicas .* apagadas/i);
   });
+  it("sin permiso de la cuenta no ofrece el Space aunque el aparato lo permita y exista el respaldo, y lo dice", () => {
+    const p = prepararGeneracion(ctx({ permiteEspacioHf: false }), deps({ espacio: async () => ok() }));
+    expect(p.via).toBe("ninguna");
+    expect(p.motivo).toMatch(/versiones públicas .* apagadas/i);
+  });
 });
 
 describe("generar3d", () => {
