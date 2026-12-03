@@ -1,10 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
-import type {
-  CategoriaProduccion,
-  EtapaProduccion,
-  EstadoProduccion,
-  FaseProduccion,
-} from "../capas-personales";
+import { describe, it, expect } from "vitest";
 import {
   CATEGORIAS_PRODUCCION,
   ETAPAS_PRODUCCION,
@@ -12,9 +6,9 @@ import {
   casosPorEstado,
   casosPorCategoria,
   estaSinRed,
-  type HistorialEntrada,
-  type ProduccionStarSeed,
+  HistorialEntrada,
 } from "../capas-personales";
+import type { ProduccionStarSeed, EtapaProduccion } from "../capas-personales";
 
 describe("capas-personales", () => {
   describe("CATEGORIAS_PRODUCCION", () => {
@@ -51,11 +45,11 @@ describe("capas-personales", () => {
         nombre: "Test",
         categoria: "banco-ideas" as const,
         etapas: [] as EtapaProduccion[],
-        estado: "en-trabajo" as EstadoProduccion,
-        fase: 0 as FaseProduccion,
+        estado: "en-trabajo" as const,
+        fase: 0 as const,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       };
       expect(obtenerProximaEtapa(item)).toBe("01-guion");
     });
@@ -65,12 +59,12 @@ describe("capas-personales", () => {
         id: "test-2",
         nombre: "Test",
         categoria: "banco-ideas" as const,
-        etapas: ["01-guion" as EtapaProduccion],
-        estado: "en-trabajo" as EstadoProduccion,
-        fase: 1 as FaseProduccion,
+        etapas: ["01-guion"] as EtapaProduccion[],
+        estado: "en-trabajo" as const,
+        fase: 1 as const,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       };
       expect(obtenerProximaEtapa(item)).toBe("02-storyboard");
     });
@@ -81,11 +75,11 @@ describe("capas-personales", () => {
         nombre: "Test",
         categoria: "banco-ideas" as const,
         etapas: [...ETAPAS_PRODUCCION],
-        estado: "listo" as EstadoProduccion,
-        fase: 5 as FaseProduccion,
+        estado: "listo" as const,
+        fase: 5 as const,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       };
       expect(obtenerProximaEtapa(item)).toBe(null);
     });
@@ -98,33 +92,33 @@ describe("capas-personales", () => {
         nombre: "Caso 1",
         categoria: "peliculas" as const,
         etapas: [] as EtapaProduccion[],
-        estado: "en-trabajo" as EstadoProduccion,
-        fase: 1 as FaseProduccion,
+        estado: "en-trabajo" as const,
+        fase: 1 as const,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       },
       {
         id: "2",
         nombre: "Caso 2",
         categoria: "peliculas" as const,
         etapas: [] as EtapaProduccion[],
-        estado: "listo" as EstadoProduccion,
-        fase: 3 as FaseProduccion,
+        estado: "listo" as const,
+        fase: 3 as const,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       },
       {
         id: "3",
         nombre: "Caso 3",
         categoria: "explicativos" as const,
         etapas: [] as EtapaProduccion[],
-        estado: "en-trabajo" as EstadoProduccion,
-        fase: 1 as FaseProduccion,
+        estado: "en-trabajo" as const,
+        fase: 1 as const,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       },
     ];
 
@@ -153,33 +147,33 @@ describe("capas-personales", () => {
         nombre: "Caso 1",
         categoria: "peliculas" as const,
         etapas: [] as EtapaProduccion[],
-        estado: "en-trabajo" as EstadoProduccion,
-        fase: 1 as FaseProduccion,
+        estado: "en-trabajo" as const,
+        fase: 1 as const,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       },
       {
         id: "2",
         nombre: "Caso 2",
         categoria: "peliculas" as const,
         etapas: [] as EtapaProduccion[],
-        estado: "listo" as EstadoProduccion,
-        fase: 3 as FaseProduccion,
+        estado: "listo" as const,
+        fase: 3 as const,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       },
       {
         id: "3",
         nombre: "Caso 3",
         categoria: "explicativos" as const,
         etapas: [] as EtapaProduccion[],
-        estado: "en-trabajo" as EstadoProduccion,
-        fase: 1 as FaseProduccion,
+        estado: "en-trabajo" as const,
+        fase: 1 as const,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       },
     ];
 
@@ -203,11 +197,11 @@ describe("capas-personales", () => {
         nombre: "Test",
         categoria: "banco-ideas" as const,
         etapas: [] as EtapaProduccion[],
-        estado: "en-espera" as EstadoProduccion,
-        fase: 0 as FaseProduccion,
+        estado: "en-espera" as const,
+        fase: 0 as const,
         hay: false,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       };
       expect(estaSinRed(item)).toBe(true);
     });
@@ -218,11 +212,11 @@ describe("capas-personales", () => {
         nombre: "Test",
         categoria: "banco-ideas" as const,
         etapas: [] as EtapaProduccion[],
-        estado: "listo" as EstadoProduccion,
-        fase: 0 as FaseProduccion,
+        estado: "listo" as const,
+        fase: 0 as const,
         hay: true,
         falta: [] as string[],
-        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+        historial: [] as HistorialEntrada[],
       };
       expect(estaSinRed(item)).toBe(false);
     });

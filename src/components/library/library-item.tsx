@@ -53,13 +53,13 @@ export function LibraryItem({ item }: LibraryItemProps) {
               Usar
             </Button>
           )}
-          {!item.installed && (
+{!item.installed && (
             <Button size="sm" variant="outline" onClick={handleInstalar} className="flex-1">
               <Download className="h-3 w-3 mr-1" />
               Instalar
             </Button>
           )}
-           {Boolean(item.url || item.packageData?.payload?.externalUrl) && (
+          {(item.url || item.packageData?.payload?.externalUrl as string) && (
             <Button size="sm" variant="ghost" onClick={handleAbrir}>
               <ExternalLink className="h-3 w-3" />
             </Button>
