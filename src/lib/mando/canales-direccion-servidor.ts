@@ -103,7 +103,7 @@ function archivoJsonlDeCanal(
     return path.join(raiz, "starseed_memory_root", "mando", "director", nombre);
 }
 
-function leerMensajesJsonl(ruta: string, limite = 60): MensajeCanalEspecializado[] {
+export function leerMensajesJsonl(ruta: string, limite = 60): MensajeCanalEspecializado[] {
     if (!existsSync(ruta)) return [];
     try {
         const lineas = readFileSync(ruta, "utf-8").split("\n").filter((l) => l.trim().length > 0);
