@@ -11,7 +11,7 @@ import { descubrir, voces, hablar, transcribir, type DescubrimientoResult, type 
 
 /** Mock de fetch que simula respuestas exitosas o errores. */
 function crearFetchMock(
-  respuestas: { url: string; status: number; ok: boolean; json?: unknown; body?: BodyInit; method?: string }[] = []
+  respuestas: { url: string; status: number; ok: boolean; json?: unknown; body?: BodyInit; method?: string; statusText?: string; contentType?: string }[] = []
 ) {
   let llamadas: Array<{ url: RequestInfo | URL; init?: RequestInit }> = [];
   const fn = vi.fn(
@@ -247,7 +247,7 @@ describe("hablar", () => {
 });
 
 describe("transcribir", () => {
-  const params: TranscribirParams = { audio: new Uint8Array([82, 73, 70, 70]), idioma: "es" };
+  const params: TranscribirParams = { audio: new Uint8Array([82, 73, 70, 70]).buffer, idioma: "es" };
 
   it("debe retornar el texto transcrito cuando el servicio responde correctamente", async () => {
     const { fetch } = crearFetchMock([
