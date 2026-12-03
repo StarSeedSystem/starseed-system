@@ -1860,38 +1860,38 @@ export function CentroMando() {
                                        : "solo OS",
                                  cargando: Boolean(publicando),
                              },
-                             {
-                                 clave: "versiones" as const,
-                                 titulo: "Versiones",
-                                 valor: lanzamientoEstado?.version
-                                     ? lanzamientoEstado.version
-                                     : lanzamientoEstado
-                                       ? "v… en curso"
-                                       : "—",
-                                  tono: (lanzamientoEstado?.tono === "peligro"
-                                      ? "peligro"
-                                      : lanzamientoEstado?.tono === "aviso"
-                                        ? "aviso"
-                                        : lanzamientoEstado?.tono === "ok"
-                                          ? "ok"
-                                          : "normal") as TonoMedidor,
-                                 detalle: lanzamientoEstado?.detalle ?? "leyendo estado del lanzamiento…",
-                             },
-                             {
-                                 clave: "pruebas" as const,
-                                 titulo: "Pruebas",
-                                 valor:
-                                     pruebasPulso === undefined
-                                         ? "leyendo las pruebas…"
-                                         : pruebasPulso === null
-                                           ? "no se pudieron leer las pruebas"
-                                           : pruebasPulso.resumen,
-                                 tono: (pruebasPulso ? tonoDePruebas(versionEnFoco(pruebasPulso.versiones), null) : "normal") as TonoMedidor,
-                                 detalle: pruebasPulso ? detalleDePastilla(versionEnFoco(pruebasPulso.versiones), null) : undefined,
-                                 valorLargo: true,
-                             },
-                             {
-                                 clave: "proveedores" as const,
+                              {
+                                  clave: "versiones" as const,
+                                  titulo: "Versiones",
+                                  valor: lanzamientoEstado?.version
+                                      ? lanzamientoEstado.version
+                                      : lanzamientoEstado
+                                        ? "v… en curso"
+                                        : "—",
+                                   tono: (lanzamientoEstado?.tono === "peligro"
+                                       ? "peligro"
+                                       : lanzamientoEstado?.tono === "aviso"
+                                         ? "aviso"
+                                         : lanzamientoEstado?.tono === "ok"
+                                           ? "ok"
+                                           : "normal") as TonoMedidor,
+                                  detalle: lanzamientoEstado?.detalle ?? "leyendo estado del lanzamiento…",
+                              },
+                              {
+                                  clave: "pruebas" as const,
+                                  titulo: "Pruebas",
+                                  valor:
+                                      pruebasPulso === undefined
+                                          ? "leyendo las pruebas…"
+                                          : pruebasPulso === null
+                                            ? "no se pudieron leer las pruebas"
+                                            : pruebasPulso.resumen,
+                                  tono: (pruebasPulso ? tonoDePruebas(versionEnFoco(pruebasPulso.versiones), null) : "normal") as TonoMedidor,
+                                  detalle: pruebasPulso ? detalleDePastilla(versionEnFoco(pruebasPulso.versiones), null) : undefined,
+                                  valorLargo: true,
+                              },
+                              {
+                                  clave: "proveedores" as const,
                                 // (2026-10-09) «Proveedores agotados 10» contaba lo que NO hay. Lo que
                                 // decide si el enjambre escribe es cuántos modelos tienen cupo.
                                 titulo: "Modelos con cupo",
