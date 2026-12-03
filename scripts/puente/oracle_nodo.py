@@ -236,6 +236,18 @@ def tachar(texto, ip=""):
     return t
 
 
+def huella_lock(contenido):
+    """PURA. Hash sha256 cortado a 16 caracteres de `package-lock.json` o su texto.
+    
+    Formato unificado: primeras 16 posiciones del hash hex. Equivalente a:
+    - `sha256sum file | cut -c1-16` en shell
+    - `hashlib.sha256(data).hexdigest()[:16]` en Python
+    
+    Se usa para comparar si el A1 necesita `npm ci`.
+    """
+    return hashlib.sha256(str(contenido).encode("utf-8")).hexdigest()[:16]
+
+
 def leer_env(texto):
     """PURA. {NOMBRE: valor} de un archivo de entorno (`export X=…`, comillas, comentarios)."""
     salida = {}
