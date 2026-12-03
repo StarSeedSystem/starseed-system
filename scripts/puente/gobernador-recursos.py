@@ -11,7 +11,9 @@ trabajadores puede LANZAR (nunca mata nada en marcha):
 
   · uso interactivo → segundos sin teclado/ratón (HIDIdleTime en macOS;
     en Linux, `loginctl`/xprintidle si existen, si no «no interactivo»);
-  · presión de memoria → swap usado y RAM libre+inactiva;
+  · presión de memoria → RAM libre (libre+inactiva), RAM pura (libre+especulativa,
+    SIN la inactiva: con la swap llena esa es sucia y no se puede recuperar),
+    swap usada y total, y disco libre;
   · BitNet → si Alex está delante y hay RAM, se le pide DESPERTAR a Astraura
     (`POST /api/bitnet/despertar`) para que la primera respuesta no tarde un
     minuto; dormir lo hace sola Astraura por inactividad (ASTRAURA_BITNET_SUENO_MIN).
@@ -19,8 +21,11 @@ trabajadores puede LANZAR (nunca mata nada en marcha):
 Decisión (función pura `decidir`, probada en test_gobernador_recursos.py).
 Alex (2026-09-20, 22:40): «olvida lo de 1 agente, añade la mayor cantidad posible»:
 
-  RAM libre < RAM_ROJA_MB (150)  → máximo − 1 (nunca menos de 2)
-  si no                          → máximo = min(director-config, maximo_por_hardware)
+  RAM libre < RAM_ROJA_MB (150)                   → máximo − 1 (nunca menos de 2)
+  swap ≥ 90 % del total y RAM pura < 400 MB       → máximo − 1
+  presión del núcleo crítica (o en aviso con poca RAM pura) → máximo − 1
+  disco libre < 2 GB (sin sitio para swap ni tsc) → máximo − 1
+  si no                                          → máximo = min(director-config, maximo_por_hardware)
   (el uso interactivo ya no baja nada; solo decide si se despierta a BitNet)
 
 Nada de aquí toca claves ni red pública: solo lee la máquina y habla con
@@ -80,7 +85,8 @@ def segundos_inactivo() -> float | None:
 
 
 def memoria_mb() -> dict:
-    """{'ram_libre_mb', 'swap_mb', 'ram_total_mb'} con lo que la plataforma dé."""
+    """{'ram_libre_mb', 'ram_pura_mb', 'swap_mb', 'swap_total_mb', 'disco_libre_mb',
+    'ram_total_mb', 'presion'} con lo que la plataforma dé."""
     so = platform.system()
     out: dict = {"ram_libre_mb": None, "swap_mb": None, "ram_total_mb": None,
                  "ram_pura_mb": None, "swap_total_mb": None, "disco_libre_mb": None}
