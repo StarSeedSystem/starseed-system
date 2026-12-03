@@ -158,6 +158,38 @@ def parada_gpu(propuesta, horas_transcurridas=0.0, creditos_gastados=0.0):
         avisos.append("trabajo GPU al %.0f %% del tope de créditos (%.2f de %.2f)" % (100.0 * gastado / tope, gastado, tope))
     return False, "", " · ".join(avisos)
 
+
+def listar_gpus(lanzar=None):
+    """Devuelve la lista de GPUs disponibles desde `higgsfield gpu list --json`.
+    Si el CLI falla o no está, devuelve lista vacía."""
+    try:
+        r = (lanzar or _lanzar)(["higgsfield", "gpu", "list", "--json"])
+    except (OSError, subprocess.SubprocessError, TypeError):
+        return []
+    if not isinstance(r, dict) or r.get("codigo") != 0:
+        return []
+    dato = _json_de(r)
+    if isinstance(dato, list):
+        return [g for g in dato if isinstance(g, dict)]
+    return []
+
+
+def cotizar_gpu(gpu, horas, numero=1, lanzar=None):
+    """Pide cotización a `higgsfield gpu job quote --gpu <gpu> --horas <horas> --numero <numero> --json`.
+    Devuelve dict con precio_hora, gpu, horas, numero o None si falla."""
+    try:
+        argv = ["higgsfield", "gpu", "job", "quote", "--gpu", str(gpu), "--horas", str(horas), "--numero", str(numero), "--json"]
+        r = (lanzar or _lanzar)(argv)
+    except (OSError, subprocess.SubprocessError, TypeError):
+        return None
+    if not isinstance(r, dict) or r.get("codigo") != 0:
+        return None
+    dato = _json_de(r)
+    if isinstance(dato, dict) and dato.get("precio_hora") is not None:
+        return {"precio_hora": float(dato["precio_hora"]), "gpu": str(gpu), "horas": float(horas), "numero": int(numero)}
+    return None
+
+
 def _estimado(propuesta):
     """Créditos estimados que cuentan al presupuesto: para GPU, el tope cotizado."""
     if propuesta.get("tipo") == TIPO_GPU: return creditos_gpu(propuesta)

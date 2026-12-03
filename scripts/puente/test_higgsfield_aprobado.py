@@ -247,6 +247,69 @@ def test_ejecutar_gpu_con_aprobacion_una_vez_y_anota_tipo():
     r = _ejecutar_gpu(p, limites={"demo": 100}, anotar=gastos.append)
     assert r["ok"] and gastos and gastos[0]["tipo"] == "gpu" and gastos[0]["id"] == "g1"
 
+
+GPU_LIST_RESPONSE = [
+    {"nombre": "rtx-4090", "tipo": "nvidia", "vram_gb": 24, "disponible": True},
+    {"nombre": "a100-80gb", "tipo": "nvidia", "vram_gb": 80, "disponible": True},
+    {"nombre": "h100-80gb", "tipo": "nvidia", "vram_gb": 80, "disponible": False},
+]
+
+
+def _cli_con_gpus(lista_gpus=None, cotizacion=None, **kwargs):
+    """CLI falso que responde a list/quote además de status/transacciones/comando."""
+    lista_gpus = lista_gpus if lista_gpus is not None else GPU_LIST_RESPONSE
+    cotizacion = cotizacion or {"precio_hora": 25.0, "gpu": "rtx-4090", "horas": 4, "numero": 1}
+    def lanzar(argv, entorno=None):
+        if argv[:3] == ["higgsfield", "account", "status"]:
+            return {"codigo": 0, "stdout": '{"credits": 123.4}', "stderr": ""}
+        if "transactions" in argv:
+            return {"codigo": 0, "stdout": "[]", "stderr": ""}
+        if argv[:3] == ["higgsfield", "gpu", "list"]:
+            return {"codigo": 0, "stdout": json.dumps(lista_gpus), "stderr": ""}
+        if argv[:4] == ["higgsfield", "gpu", "job", "quote"]:
+            return {"codigo": 0, "stdout": json.dumps(cotizacion), "stderr": ""}
+        return {"codigo": 0, "stdout": '{"credits": 7.5}', "stderr": ""}
+    return lanzar
+
+
+def test_listar_gpus_devuelve_catalogo():
+    gpus = ha.listar_gpus(lanzar=_cli_con_gpus())
+    assert isinstance(gpus, list) and len(gpus) == 3
+    assert gpus[0]["nombre"] == "rtx-4090"
+    assert gpus[2]["disponible"] is False
+
+
+def test_listar_gpus_sin_cli_devuelve_lista_vacia():
+    gpus = ha.listar_gpus(lanzar=lambda *a, **k: {"codigo": 1, "stdout": "", "stderr": "no cli"})
+    assert gpus == []
+
+
+def test_cotizar_gpu_devuelve_precio_hora():
+    cot = ha.cotizar_gpu("rtx-4090", 4, 1, lanzar=_cli_con_gpus())
+    assert cot["precio_hora"] == 25.0
+    assert cot["gpu"] == "rtx-4090"
+    assert cot["horas"] == 4
+    assert cot["numero"] == 1
+
+
+def test_cotizar_gpu_sin_cli_devuelve_none():
+    cot = ha.cotizar_gpu("rtx-4090", 4, 1, lanzar=lambda *a, **k: {"codigo": 1, "stdout": "", "stderr": "no cli"})
+    assert cot is None
+
+
+def test_cotizar_gpu_pasa_argumentos_correctos():
+    captura = {}
+    def lanzar(argv, entorno=None):
+        if argv[:4] == ["higgsfield", "gpu", "job", "quote"]:
+            captura["argv"] = argv
+            return {"codigo": 0, "stdout": '{"precio_hora": 30.0}', "stderr": ""}
+        return {"codigo": 0, "stdout": "{}", "stderr": ""}
+    ha.cotizar_gpu("a100-80gb", 8, 2, lanzar=lanzar)
+    assert "--gpu" in captura["argv"] and "a100-80gb" in captura["argv"]
+    assert "--horas" in captura["argv"] and "8" in captura["argv"]
+    assert "--numero" in captura["argv"] and "2" in captura["argv"]
+
+
 if __name__ == "__main__":
     pruebas = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     fallos = 0
