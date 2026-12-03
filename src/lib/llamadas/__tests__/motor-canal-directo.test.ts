@@ -301,6 +301,18 @@ afterEach(() => {
 /* ─────────────────────────────────── Pruebas ─────────────────────────────────── */
 
 describe("MotorLlamada · canales directos", () => {
+    it("devuelve true cuando entrar() usa canales directos", async () => {
+        const canalDirecto = crearConexion("directo:s1");
+        const m = nuevo({ canalesDirectos: () => [canalDirecto] });
+
+        expect(m.entrar()).toBe(true);
+        await esperar();
+
+        expect(m.estado().fase).toBe("esperando");
+        expect(m.canales.length).toBe(1);
+        expect(m.canales[0].directo).toBe(true);
+    });
+
     it("entrar() con solo enlaces directos no abre el canal privado y publica mi presencia por ellos", async () => {
         const d = crearConexion("directo:s1");
         const m = nuevo({ canalesDirectos: () => [d] });
@@ -520,6 +532,24 @@ describe("MotorLlamada · canales directos", () => {
         for (let i = 0; i < 4; i++) pcs[1].fijarIce("failed");
         await esperar(3);
         expect(porServidor.estado().aviso).toMatch(/retransmisión/);
+    });
+
+    it("revisarCanal nunca suelta el canal directo", async () => {
+        const canalDirecto = crearConexion("directo:s1");
+        const m = nuevo({
+            canalesDirectos: () => [canalDirecto],
+            resolverTema: async () => null,
+        });
+        m.entrar();
+
+        const antes = m.canales.length;
+        expect(m.canales.some((c) => c.directo)).toBe(true);
+
+        await m.revisarCanal(false);
+
+        const despues = m.canales.length;
+        expect(despues).toBe(antes);
+        expect(m.canales.some((c) => c.directo)).toBe(true);
     });
 });
 
