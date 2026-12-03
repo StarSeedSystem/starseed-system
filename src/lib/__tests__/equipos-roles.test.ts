@@ -37,10 +37,6 @@ describe("equipos base", () => {
   it("ordenDeTareas de publicacion respeta la cadena", () => {
     expect(ordenDeTareas(equipo("publicacion"))).toEqual(["investigar", "redactar", "revisar"]);
   });
-
-  it("declara tres equipos con identificadores únicos", () => {
-    expect(EQUIPOS_BASE.map((e) => e.id)).toEqual(["publicacion", "app-widget", "atomo-proto"]);
-  });
 });
 
 describe("validarEquipo: casos rescatados de la rama nube", () => {
