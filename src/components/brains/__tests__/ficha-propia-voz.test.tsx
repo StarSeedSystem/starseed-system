@@ -10,7 +10,7 @@ import "@testing-library/jest-dom/vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import { useEffect, useState } from "react";
 
-import { medirFichaPropia } from "../device-network-panel";
+import { medirFichaPropia } from "@/lib/network/ficha-propia";
 import type { CapacidadesNodo } from "@/lib/network/capacidades-nodo";
 import type { DeviceInfo } from "@/lib/network/device-registry";
 import { anotarMedida } from "@/lib/aurora/medidas-voz";
