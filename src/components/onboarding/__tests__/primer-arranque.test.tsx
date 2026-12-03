@@ -140,9 +140,6 @@ function montar() {
     return render(arranque());
 }
 
-/** Deja correr los temporizadores de cortesía y las promesas simuladas. */
-// const pausa = (ms = 80) => act(() => new Promise<void>((r) => setTimeout(r, ms)));
-
 beforeEach(() => {
     est.ruta = "/escritorios";
     est.nativa = true;
