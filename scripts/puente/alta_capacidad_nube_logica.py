@@ -180,7 +180,7 @@ def seguir(registro, ramas_remotas, progreso, ahora, gracia_h=8):
             salida[tid] = "olvidar"
         elif s.get("rama_pedida") in ramas_remotas:
             salida[tid] = "traer"
-        elif ahora - float(s.get("t") or 0) > gracia_h * 3600:
+        elif _t(s) is not None and ahora - _t(s) > gracia_h * 3600:
             salida[tid] = "devolver"
         else:
             salida[tid] = "esperar"
@@ -228,10 +228,11 @@ def _historial(historial):
 
 
 def _t(h):
+    """Convierte el campo `t` a float; retorna None si no es legible."""
     try:
         return float(h.get("t") or 0)
     except (TypeError, ValueError):
-        return 0.0
+        return None
 
 
 def bloqueadas_por_historial(historial, ahora, repetir_h=REPETIR_TRAS_H, maximo=MAX_LANZAMIENTOS_TAREA):
