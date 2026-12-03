@@ -3,6 +3,7 @@ import { statfs } from 'node:fs/promises';
 import { totalmem, type CpuInfo } from 'node:os';
 import { promisify } from 'node:util';
 import { compartirCalculo } from './calculo-compartido';
+import { validarSistema, type DatosSistema, type ResultadoSalud } from '../health-check';
 
 export interface HardwareMac {
   cpuPct: number | null;
@@ -17,6 +18,7 @@ export interface HardwareMac {
   bateriaPct: number | null;
   cargando: boolean | null;
   medidoEn: number; // timestamp of measurement
+  saludSistema: ResultadoSalud | null;
 }
 
 // Pure analyzers (to be exported and tested)
@@ -198,6 +200,19 @@ async function medirHardwareInternal(): Promise<HardwareMac> {
     // ignore
   }
 
+  let saludSistema: ResultadoSalud | null = null;
+  if (discoLibreGb !== null && discoTotalGb !== null && discoTotalGb > 0) {
+    const porcentajeDiscoLibre = (discoLibreGb / discoTotalGb) * 100;
+    const datos: DatosSistema = {
+      gbDiscoLibre: porcentajeDiscoLibre,
+      porcentajeMemoria: ramUsadaMb !== null && ramTotalMb !== null && ramTotalMb > 0
+        ? (ramUsadaMb / ramTotalMb) * 100
+        : 0,
+      procesosActivos: nucleos ?? 0,
+    };
+    saludSistema = validarSistema(datos);
+  }
+
   return {
     cpuPct,
     nucleos,
@@ -211,6 +226,7 @@ async function medirHardwareInternal(): Promise<HardwareMac> {
     bateriaPct,
     cargando,
     medidoEn,
+    saludSistema,
   };
 }
 
