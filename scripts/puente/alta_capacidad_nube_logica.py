@@ -180,10 +180,12 @@ def seguir(registro, ramas_remotas, progreso, ahora, gracia_h=8):
             salida[tid] = "olvidar"
         elif s.get("rama_pedida") in ramas_remotas:
             salida[tid] = "traer"
-        elif ahora - float(s.get("t") or 0) > gracia_h * 3600:
-            salida[tid] = "devolver"
         else:
-            salida[tid] = "esperar"
+            t_sesion = _t(s)
+            if t_sesion is not None and ahora - t_sesion > gracia_h * 3600:
+                salida[tid] = "devolver"
+            else:
+                salida[tid] = "esperar"
     return salida
 
 
@@ -228,28 +230,37 @@ def _historial(historial):
 
 
 def _t(h):
+    """Epoch de la sesión, o None si no se puede leer."""
     try:
-        return float(h.get("t") or 0)
+        v = h.get("t")
+        return float(v) if v is not None else None
     except (TypeError, ValueError):
-        return 0.0
+        return None
 
 
 def bloqueadas_por_historial(historial, ahora, repetir_h=REPETIR_TRAS_H, maximo=MAX_LANZAMIENTOS_TAREA):
     """Ids que NO se relanzan: lanzadas hace menos de `repetir_h` horas o ya `maximo` veces."""
     por_tarea = {}
     for h in _historial(historial):
-        por_tarea.setdefault(str(h["tarea"]), []).append(_t(h))
+        t_val = _t(h)
+        if t_val is not None:
+            por_tarea.setdefault(str(h["tarea"]), []).append(t_val)
     return {tid for tid, ts in por_tarea.items()
             if len(ts) >= maximo or any(ahora - t < repetir_h * 3600 for t in ts)}
 
 
 def gastado_desde(historial, desde):
     """Coste estimado de lo lanzado desde `desde` (epoch), según el historial."""
-    return round(sum(float(h.get("coste_usd") or 0) for h in _historial(historial) if _t(h) >= desde), 2)
+    total = 0.0
+    for h in _historial(historial):
+        t_val = _t(h)
+        if t_val is not None and t_val >= desde:
+            total += float(h.get("coste_usd") or 0)
+    return round(total, 2)
 
 
 def lanzadas_desde(historial, desde):
-    return sum(1 for h in _historial(historial) if _t(h) >= desde)
+    return sum(1 for h in _historial(historial) if (_t(h) or -1) >= desde)
 
 
 def restante_estimado(credito, historial):

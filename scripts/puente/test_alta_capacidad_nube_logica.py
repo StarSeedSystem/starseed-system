@@ -128,11 +128,9 @@ class Seguir(unittest.TestCase):
         reg = _registro("A", t=AHORA - 8 * 3600)
         self.assertEqual(L.seguir(reg, set(), {"A": PRESTADA}, AHORA, gracia_h=8), {"A": "esperar"})
 
-    @unittest.expectedFailure
     def test_seguir_con_fecha_ilegible_no_juzga_devolver(self):
-        """FALLO REAL en main: `seguir` hace `float(s["t"])` sin red y lanza ValueError con una `t`
-        corrupta; debe tolerarla como hace `_t` y responder «esperar», no tumbar el seguimiento.
-        Cuando se arregle, este decorador sobrará y la prueba pasará en verde."""
+        """FALLO REAL en main: `seguir` hacía `float(s["t"])` sin red y lanzaba ValueError con una `t`
+        corrupta; ahora tolera como `_t` y responde «esperar», no tumbar el seguimiento."""
         reg = _registro("A")
         reg["sesiones"][0]["t"] = "ayer sin formato"
         self.assertEqual(L.seguir(reg, set(), {"A": PRESTADA}, AHORA), {"A": "esperar"})
