@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { medioActual, hayActualizacion } from "../version-por-medio";
+import { medioActual, hayActualizacion, plataformaNativa } from "../version-por-medio";
 
 describe("medioActual", () => {
   it("detecta web cuando no hay Tauri ni standalone", () => {
@@ -33,6 +33,41 @@ describe("medioActual", () => {
 
   it("desconocido en plataforma cae a escritorio", () => {
     expect(medioActual({ tauriPresente: true, plataforma: "desconocido" as unknown as "desktop" })).toBe("escritorio");
+  });
+});
+
+describe("plataformaNativa", () => {
+  it("detecta android desde info_neurona", () => {
+    const info = { app_version: "0.5.0", app_nombre: "StarSeed OS", identificador: "app.starseed.os", sistema: "os", plataforma: "android", so_version: null, arquitectura: "arm64", equipo: null, modelo: null, tauri_version: "2.11.1", escritorio: false, actualizador: true };
+    expect(plataformaNativa(info, "")).toBe("android");
+  });
+
+  it("detecta ios desde info_neurona", () => {
+    const info = { app_version: "0.5.0", app_nombre: "StarSeed OS", identificador: "app.starseed.os", sistema: "os", plataforma: "ios", so_version: null, arquitectura: "arm64", equipo: null, modelo: null, tauri_version: "2.11.1", escritorio: false, actualizador: true };
+    expect(plataformaNativa(info, "")).toBe("ios");
+  });
+
+  it("detecta desktop desde info_neurona", () => {
+    const info = { app_version: "0.5.0", app_nombre: "StarSeed OS", identificador: "app.starseed.os", sistema: "os", plataforma: "macos", so_version: null, arquitectura: "arm64", equipo: null, modelo: null, tauri_version: "2.11.1", escritorio: true, actualizador: true };
+    expect(plataformaNativa(info, "")).toBe("desktop");
+  });
+
+  it("detecta android desde User-Agent sin info", () => {
+    expect(plataformaNativa(null, "Mozilla/5.0 (Linux; Android 10; SM-G973F)")).toBe("android");
+  });
+
+  it("detecta ios desde User-Agent sin info", () => {
+    expect(plataformaNativa(null, "Mozilla/5.0 (iPhone; CPU iPhone OS 16_0 like Mac OS X)")).toBe("ios");
+    expect(plataformaNativa(null, "Mozilla/5.0 (iPad; CPU OS 16_0 like Mac OS X)")).toBe("ios");
+  });
+
+  it("por defecto detecta desktop sin info ni UA android/ios", () => {
+    expect(plataformaNativa(null, "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)")).toBe("desktop");
+  });
+
+  it("info_neurona tiene prioridad sobre User-Agent", () => {
+    const info = { app_version: "0.5.0", app_nombre: "StarSeed OS", identificador: "app.starseed.os", sistema: "os", plataforma: "macos", so_version: null, arquitectura: "arm64", equipo: null, modelo: null, tauri_version: "2.11.1", escritorio: false, actualizador: true };
+    expect(plataformaNativa(info, "Mozilla/5.0 (Linux; Android 10)")).toBe("desktop");
   });
 });
 
