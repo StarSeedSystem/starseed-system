@@ -142,6 +142,7 @@ mod llamada_nativa_logica;
 mod malla_local;
 mod malla_local_trama;
 mod nativa;
+<<<<<<< HEAD
 // (CTL1119E) Clave nativa del aparato (ECDSA P-256) para Linux/Windows cuando WebCrypto no está disponible.
 mod clave_aparato_nativa;
 // (VER1107B) «Esta neurona»: versión instalada, sistema, aparato y búsqueda de actualización sin instalar.
@@ -159,6 +160,9 @@ mod recursos_ia;
 mod ollama_instalador;
 #[cfg(desktop)]
 mod instancia_unica;
+=======
+mod recursos_ia;
+>>>>>>> f327896ae (salvavidas · RIA1023I: trabajo del agente antes de las puertas (tsc / vitest))
 #[cfg(desktop)]
 mod segundo_plano;
 // LNX1128: reabrir la app tras actualizar sin heredar `--segundo-plano` a ciegas (lógica pura aparte).
@@ -960,6 +964,7 @@ pub fn run() {
                 });
             }
             Ok(())
+<<<<<<< HEAD
         });
 
     // ─── Comandos que la web (Aurora) invoca vía window.__TAURI__ ───
@@ -1169,6 +1174,40 @@ macro_rules! registrar_comandos {
     ]);
 
     builder
+=======
+        })
+        // Comandos que la web (Aurora) puede invocar vía window.__TAURI__.
+        .invoke_handler(tauri::generate_handler![
+            run_terminal,
+            check_update,
+            reiniciar_para_actualizar,
+            estado_actualizacion,
+            device_info,
+            recursos_ia::recursos_ia_detectar,
+            nativa::antenas_estado,
+            nativa::antenas_medir,
+            nativa::antenas_config,
+            nativa::antenas_configurar,
+            nativa::fondo_estado,
+            nativa::fondo_fijar,
+            nativa::fondo_arranque,
+            nativa::fondo_pedir_bateria,
+            nativa::carpetas_listar,
+            nativa::carpetas_conceder,
+            nativa::carpetas_revocar,
+            nativa::carpetas_nas,
+            nativa::serie_puertos,
+            nativa::serie_abrir,
+            nativa::serie_escribir,
+            nativa::serie_cerrar,
+            nativa::capas_estado,
+            nativa::capas_descargar,
+            nativa::capas_verificar,
+            nativa::capas_borrar,
+            nativa::nas_listar,
+            nativa::nas_leer
+        ])
+>>>>>>> f327896ae (salvavidas · RIA1023I: trabajo del agente antes de las puertas (tsc / vitest))
         .build(tauri::generate_context!())
         .expect("error irrecuperable arrancando la app nativa StarSeed")
         .run(|_app, _evento| {
