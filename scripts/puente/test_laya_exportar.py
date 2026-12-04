@@ -14,10 +14,16 @@ from io import StringIO
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from laya_exportar import (  # noqa: E402
     MENSAJES_EJEMPLO,
+    PAQUETES_VENV,
+    PATRONES_MODELO,
     PREGUNTAS,
+    TOLERANCIA_NOUL,
+    TOLERANCIA_SCORE,
+    URLS_RECETA,
     comparar_respuestas,
-    extraer_respuesta,
     evaluar,
+    exportar_onnx,
+    extraer_respuesta,
     inferir_laya,
     medir_latencia,
     resumir_resultados,
@@ -154,6 +160,103 @@ class TestLayaPuras(unittest.TestCase):
         self.assertEqual(res["total_mensajes"], 1)
         self.assertEqual(res["choice_precision"], 1.0)
         self.assertEqual(res["latencia_promedio_fp32_ms"], 10.0)
+
+
+class RecetaYDescarga(unittest.TestCase):
+    """La receta y la descarga deben traer lo que export_onnx.py y ONNXAgent necesitan."""
+
+    def test_patrones_solo_modelo_y_tokenizador(self):
+        patrones = set(PATRONES_MODELO)
+        self.assertIn("model.safetensors", patrones)
+        self.assertIn("rl_agent_config.json", patrones)
+        self.assertIn("encoder/*", patrones)
+        self.assertIn("tokenizer/*", patrones)
+        # Ni tarjetas ni evaluación ni texto del repositorio
+        texto = " ".join(patrones).lower()
+        for sobra in ("readme", "*.md", "eval/", "assets/"):
+            self.assertNotIn(sobra, texto)
+
+    def test_urls_receta_export_y_rl_common(self):
+        self.assertEqual(set(URLS_RECETA), {"export_onnx.py", "rl_common.py"})
+        self.assertIn("receptron/laya", URLS_RECETA["export_onnx.py"])
+        # rl_common.py no vive en laya-multilingual: se trae del checkpoint de referencia
+        self.assertIn("convaiinnovations/laya/", URLS_RECETA["rl_common.py"])
+        for url in URLS_RECETA.values():
+            self.assertTrue(url.startswith("https://"))
+
+    def test_venv_trae_exportador_y_medidor_onnx(self):
+        for paquete in ("onnxscript", "onnxruntime", "onnx", "laya[onnx]"):
+            self.assertIn(paquete, PAQUETES_VENV)
+
+
+class ToleranciaCuantizacion(unittest.TestCase):
+    """int8 mueve un poco `score` y `noul`: coincidir no puede exigir igualdad exacta."""
+
+    def test_dentro_de_tolerancia_coincide(self):
+        fp32 = {"choice": "chat", "score": 1.0, "noul": 0.60, "answer_confidence": 0.8}
+        int8 = {"choice": "chat", "score": 1.0 + TOLERANCIA_SCORE / 2,
+                "noul": 0.60 - TOLERANCIA_NOUL / 2, "answer_confidence": 0.79}
+        res = comparar_respuestas(fp32, int8)
+        self.assertTrue(res["choice_coincide"])
+        self.assertTrue(res["score_coincide"])
+        self.assertTrue(res["noul_coincide"])
+
+    def test_fuera_de_tolerancia_diverge(self):
+        fp32 = {"choice": "chat", "score": 1.0, "noul": 0.60, "answer_confidence": 0.8}
+        int8 = {"choice": "chat", "score": 1.5, "noul": 0.30, "answer_confidence": 0.5}
+        res = comparar_respuestas(fp32, int8)
+        self.assertFalse(res["score_coincide"])
+        self.assertFalse(res["noul_coincide"])
+
+    def test_confidence_promedia_solo_las_que_la_traen(self):
+        resultado = {"answers": {
+            "a": {"choice": "chat", "answer_confidence": 0.9},
+            "b": {"score": 1.0, "confidence": 0.2},
+        }}
+        plana = extraer_respuesta(resultado)
+        self.assertAlmostEqual(plana["answer_confidence"], 0.9)
+
+
+class ExportacionSeam(unittest.TestCase):
+    """La receta recibe (modelo, salida) y debe dejar el grafo donde luego se cuantiza."""
+
+    def _receta_falsa(self, carpeta, escribe_grafo):
+        from pathlib import Path
+
+        carpeta.mkdir(parents=True, exist_ok=True)
+        cuerpo = "import sys\n" if not escribe_grafo else (
+            "import sys, pathlib\n"
+            "salida = pathlib.Path(sys.argv[2])\n"
+            "salida.mkdir(parents=True, exist_ok=True)\n"
+            "(salida / 'laya.onnx').write_bytes(b'grafo')\n"
+        )
+        (carpeta / "export_onnx.py").write_text(cuerpo, encoding="utf-8")
+        return str(carpeta)
+
+    def test_exportar_onnx_devuelve_el_grafo_escrito(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            receta = self._receta_falsa(Path(tmp) / "receta", escribe_grafo=True)
+            modelo = Path(tmp) / "modelo"
+            modelo.mkdir()
+            salida = Path(tmp) / "onnx-fp32"
+            res = exportar_onnx(sys.executable, str(modelo), str(salida), receta)
+            self.assertEqual(res["status"], "ok")
+            self.assertTrue(res["salida"].endswith("laya.onnx"))
+            self.assertTrue((salida / "laya.onnx").exists())
+
+    def test_exportar_onnx_falla_si_la_receta_no_escribe_el_grafo(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            receta = self._receta_falsa(Path(tmp) / "receta", escribe_grafo=False)
+            modelo = Path(tmp) / "modelo"
+            modelo.mkdir()
+            with self.assertRaises(FileNotFoundError):
+                exportar_onnx(sys.executable, str(modelo), str(Path(tmp) / "sin-grafo"), receta)
 
 
 if __name__ == "__main__":
