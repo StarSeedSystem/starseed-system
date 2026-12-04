@@ -45,6 +45,16 @@ export {
 
 const RAÍZ = raizDelProyecto();
 const OLAS = path.join(RAÍZ, "starseed_memory_root", "olas");
+
+/**
+ * Caché de colas completas por archivo: mtimeMs + size → ColaCompleta ya interpretada.
+ * (SUP0511C) Evita leer y parsear 23 MB de colas en cada llamada a leerColasCompletas().
+ * Se devuelven copias para que quien llama pueda mutar sin tocar la caché.
+ */
+const CACHE_COLAS_COMPLETAS = new Map<
+    string,
+    { mtimeMs: number; size: number; cola: ColaCompleta }
+>();
 /**
  * Id de tarea. Acepta MAYÚSCULAS Y MINÚSCULAS (2026-09-16) porque así son los ids que el
  * enjambre lleva escribiendo desde la ola 300: `p316I`, `p320M`, `zW7`, `zO2`, `p323A`,
@@ -169,19 +179,6 @@ export function modelosAsignables(): string[] {
     return [...ROTACION];
 }
 
-/**
- * (SUP0511Cb, 05-11) Caché por archivo de `leerColasCompletas`, como `CACHE_COLAS` de
- * lector-local.ts: leer e interpretar TODAS las `cola-*.json` en cada llamada eran ~23 MB por
- * llamada (30 archivos el 05-11; cola-suenos-2026-10-31.json, 6,8 MB) en el montón de Genesis.
- * `stat` primero; con `mtimeMs` y `size` iguales se reutiliza la cola ya interpretada. Lo que
- * se devuelve son copias: quien llama puede mutarlas sin tocar la caché.
- */
-const CACHE_COLAS_COMPLETAS = new Map<string, { mtimeMs: number; size: number; cola: ColaCompleta }>();
-
-function copiaDeCola(c: ColaCompleta): ColaCompleta {
-    return { ...c, tareas: c.tareas.map((t) => ({ ...t, archivos: [...t.archivos], depende: [...t.depende] })) };
-}
-
 /** Todas las colas completas del disco, de la más reciente a la más antigua. */
 export async function leerColasCompletas(): Promise<ColaCompleta[]> {
     let nombres: string[] = [];
@@ -192,22 +189,35 @@ export async function leerColasCompletas(): Promise<ColaCompleta[]> {
     }
     const salida: ColaCompleta[] = [];
     const vistas = new Set<string>();
+
     for (const archivo of nombres) {
         const ruta = path.join(OLAS, archivo);
         vistas.add(ruta);
+        let marca: { mtimeMs: number; size: number } | null = null;
         try {
             const info = await stat(ruta);
-            const guardada = CACHE_COLAS_COMPLETAS.get(ruta);
-            if (guardada && guardada.mtimeMs === info.mtimeMs && guardada.size === info.size) {
-                salida.push(copiaDeCola(guardada.cola));
-                continue;
-            }
+            marca = { mtimeMs: info.mtimeMs, size: info.size };
+        } catch {
+            marca = null;
+        }
+        const previa = CACHE_COLAS_COMPLETAS.get(ruta);
+        if (marca && previa && previa.mtimeMs === marca.mtimeMs && previa.size === marca.size) {
+            // Copia profunda para que el llamador pueda mutar sin tocar la caché
+            const cola = previa.cola;
+            salida.push({
+                ...cola,
+                tareas: cola.tareas.map((t) => ({ ...t, archivos: [...t.archivos], depende: [...t.depende] })),
+            });
+            continue;
+        }
+        try {
             const crudo = JSON.parse(await readFile(ruta, "utf-8")) as unknown;
             const bruto: unknown[] = Array.isArray(crudo)
                 ? crudo
                 : Array.isArray(objeto(crudo).tareas)
                   ? (objeto(crudo).tareas as unknown[])
                   : [];
+            const info = await stat(ruta);
             const cola: ColaCompleta = {
                 nombre: archivo.replace(/^cola-/, "").replace(/\.json$/, ""),
                 archivo,
@@ -227,15 +237,23 @@ export async function leerColasCompletas(): Promise<ColaCompleta[]> {
                     };
                 }).filter((t) => t.id),
             };
-            CACHE_COLAS_COMPLETAS.set(ruta, { mtimeMs: info.mtimeMs, size: info.size, cola });
-            salida.push(copiaDeCola(cola));
+            if (marca && crudo !== null) {
+                CACHE_COLAS_COMPLETAS.set(ruta, { ...marca, cola: { ...cola, tareas: cola.tareas.map((t) => ({ ...t, archivos: [...t.archivos], depende: [...t.depende] })) } });
+            } else {
+                CACHE_COLAS_COMPLETAS.delete(ruta);
+            }
+            salida.push({
+                ...cola,
+                tareas: cola.tareas.map((t) => ({ ...t, archivos: [...t.archivos], depende: [...t.depende] })),
+            });
         } catch {
-            // cola ilegible: se salta y no se guarda
+            // cola ilegible: se salta y no se guarda en caché
             CACHE_COLAS_COMPLETAS.delete(ruta);
         }
     }
-    // Las que ya no están en el directorio salen de la caché.
+    // Limpiar entradas de archivos que ya no están en el directorio
     for (const r of [...CACHE_COLAS_COMPLETAS.keys()]) if (!vistas.has(r)) CACHE_COLAS_COMPLETAS.delete(r);
+
     // Colas que solo existen en la otra máquina: se reconstruyen del bus (evento «arranque»).
     const enDisco = new Set(salida.map((c) => c.nombre));
     for (const c of await colasDelBus()) {
