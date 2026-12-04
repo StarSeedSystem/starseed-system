@@ -69,6 +69,7 @@ describe("CapaIdioma · espera a la hidratación", () => {
 
         await act(async () => { espera.resolver(); });
         await waitFor(() => expect(boton.textContent).toBe("Save"));
+        expect(document.documentElement.lang).toBe("en");
     });
 
     it("si se desmonta durante la espera no se aplica nada", async () => {
@@ -83,6 +84,7 @@ describe("CapaIdioma · espera a la hidratación", () => {
 
         expect(boton.textContent).toBe("Guardar");
         expect(document.documentElement.lang).toBe("es");
+        expect(document.documentElement.getAttribute("dir")).toBe("ltr");
     });
 
     it("una elección durante la espera no la reinicia y aplica la última", async () => {
@@ -98,6 +100,7 @@ describe("CapaIdioma · espera a la hidratación", () => {
 
         await act(async () => { espera.resolver(); });
         await waitFor(() => expect(boton.textContent).toBe("Enregistrer"));
+        expect(document.documentElement.lang).toBe("fr");
     });
 
     it("con la capa ya viva una elección nueva no vuelve a esperar", async () => {
@@ -109,7 +112,8 @@ describe("CapaIdioma · espera a la hidratación", () => {
         await waitFor(() => expect(boton.textContent).toBe("Save"));
 
         act(() => { elegirIdioma("fr"); });
-        await waitFor(() => expect(boton.textContent).toBe("Enregistrer"));
         expect(espera.llamadas()).toBe(1);
+        await waitFor(() => expect(boton.textContent).toBe("Enregistrer"));
+        expect(document.documentElement.lang).toBe("fr");
     });
 });

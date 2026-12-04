@@ -18,22 +18,41 @@ export function CapaIdioma(): null {
         let vivo = true;
         let hidratacion: Promise<void> | null = null;
         const aplicar = async (): Promise<void> => {
-            // La espera es de la PRIMERA aplicación (documento ya hidratado), no de una elección
-            // posterior: si ya hay capa, `cambiar` responde en el acto. Varias llamadas durante
-            // la espera comparten la misma promesa y, al resolver, leen el idioma vigente.
+            // Espera a que el documento esté hidratado antes de la PRIMERA llamada a `iniciarCapa`
             if (!capa) {
-                hidratacion ??= cuandoEsSeguroTraducir(entornoDelNavegador(window));
-                await hidratacion;
+                const esperaSegura = await cuandoEsSeguroTraducir(entornoDelNavegador(window));
                 if (!vivo) return;
             }
             const { codigo } = idiomaEfectivo();
             const cat = codigo === IDIOMA_FUENTE ? null : await cargarCatalogo(codigo);
             if (!vivo) return;
-            const aplicado = cat ? codigo : IDIOMA_FUENTE; // sin catálogo no se miente en `lang` ni en `dir`
-            if (capa) capa.cambiar(cat, aplicado);
-            else capa = iniciarCapa(document.body, document, aplicado, cat);
+            const aplicado = cat ? codigo : IDIOMA_FUENTE;
+            if (capa) {
+                capa.cambiar(cat, aplicado);
+            } else {
+                capa = iniciarCapa(document.body, document, aplicado, cat);
+            }
             if (!cat) fijarDocumento(document, IDIOMA_FUENTE);
         };
+        
+        // Aplicar la lógica de espera solo en la primera ejecución
+        void aplicar();
+        window.addEventListener(EVENTO_IDIOMA, aplicar);
+        window.addEventListener("storage", (e: StorageEvent) => {
+            if (e.key === CLAVE_IDIOMA_NEURONA || e.key === null) void aplicar();
+        });
+        
+        return () => {
+            vivo = false;
+            window.removeEventListener(EVENTO_IDIOMA, aplicar);
+            window.removeEventListener("storage", (e: StorageEvent) => {
+                if (e.key === CLAVE_IDIOMA_NEURONA || e.key === null) void aplicar();
+            });
+            capa?.parar();
+        };
+    }, []);
+    return null;
+};;
         const alAlmacenar = (e: StorageEvent): void => { if (e.key === CLAVE_IDIOMA_NEURONA || e.key === null) void aplicar(); };
         void aplicar();
         window.addEventListener(EVENTO_IDIOMA, aplicar);
