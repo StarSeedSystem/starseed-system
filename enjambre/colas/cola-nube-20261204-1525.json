@@ -1,0 +1,127 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "id": "RTCOL1012Bdsb",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido · lo que faltó: src/components/metagenesis/__tests__/colmena-botones.test.tsx",
+   "archivos": [
+    "src/components/metagenesis/__tests__/colmena-botones.test.tsx"
+   ],
+   "prompt": "SEGUIMIENTO de RTCOL1012Bd, que ya está integrada (sha 447110773b52). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido\n\n--- encargo original, como contexto ---\nORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea COL1012B («MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido») se hizo en main por otro camino; su rama nube/a1-20261012-151906-COL1012I queda archivada en `refs/archivo/nube/a1-20261012-151906-COL1012I` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.96)\n\nTU TAREA (RTCOL1012Bc · solo estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx, src/lib/metagenesis/__tests__/remoto-nodos.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n     it(\"muestra el botón de desconectar cuando hay trabajo en curso\", async () => {\n         // Modify the first node to have work in progress\n         const nodoConTrabajo = {\n             ...estado.lectura.estado.nodos[0],\n             enCurso: [\n                 {\n                     id: \"task-1\",\n                     fase: \"escribiendo\",\n                     punto: {\n                         rama: \"main\",\n                         sha: \"abc123\",\n                         t: Date.now() - 5 * 60_000, // 5 minutes ago\n                     },\n                 },\n             ],\n         };\n         estado.lectura = {\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261013-095951`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261013-095951:refs/remotes/origin/nube/a1-20261013-095951\"` y `git cherry-pick --no-commit 5d5243b600be 6c281b81456c`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: memory/aprendizaje-olas.md, src/components/metagenesis/__tests__/colmena-botones.test.tsx, src/lib/metagenesis/__tests__/remoto-nodos.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "depende_de": [],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261013-095951"
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "Parte 4 · Orden determinista de descarga para agentes, registro gridcraft y control de cierre (parte 1 de 2)",
+   "archivos": [
+    "00_Manifiesto_Gridcraft/manifest_p03_e06.js"
+   ],
+   "depende": [],
+   "t": "2026-12-02 08:52:11",
+   "intentos_auto": 7,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-02 07:16:38",
+   "id": "IMG-agentes-supervisor-assets-parte-4-orden-d1c",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 · Orden determinista de descarga para agentes, registro gridcraft y control de cierre. # Etapa 06 · Assets y Archivos — Parte 4: Protocolo de descarga para agentes y cierre\n\n### 1. Presupuesto consolidado de almacenamiento por carpeta y nodo\nEl total de activos brutos y verificados de la Etapa 06 se mantiene ágil, auditable y sin desperdicio de ancho de banda:\n\n| Carpeta (`Drive` y `Maggabox`) | Peso estimado | Nodo principal | Espejo secundario |\n|---|---|---|---|\n| `00_Manifiesto_Gridcraft/` | 15 MB | Maggabox | Drive, Mac, A1 |\n| `01_PolyHaven_HDRI/` | 530 MB | Maggabox | Mac, A1 |\n| `02_PolyHaven_Texturas/` | 505 MB | Maggabox | Mac, A1 |\n| `03_PolyHaven_Modelos/` | 315 MB | Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 2 (la dirección dividió IMG-agentes-supervisor-assets-parte-4-orden: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: 00_Manifiesto_Gridcraft/manifest_p03_e06.js. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "nim/kimi-k3"
+  },
+  {
+   "ola": "1028L · Recuerdo semántico (LEANN)",
+   "revisor_quitadas": [
+    "MTN1027L2"
+   ],
+   "id": "LNN1028I2-d1",
+   "titulo": "Biblioteca · registrar la tanda 1028 (parte 1 de 3)",
+   "archivos": [
+    "src/lib/library/packages.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (metagenesis.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-28): LEANN (StarTrail-org/LEANN, MIT) «para todo lo de Astraura multicapas con los demás sistemas; todos deben ser fusionados». Contratos: `architecture/leann-recuerdo-semantico.md` (léelo entero) y el mapa `architecture/astraura-multicapas-fusion.md` (ningún sistema aparte: entra por una puerta que ya existe). API de LEANN en `integraciones-de-codigo/leann/README-starseed.md`. LEANN corre SOLO en el A1 (127.0.0.1:4495, token en `~/.starseed/leann.token`); en la Mac no se instala. Sin servidor, todo sigue con Memvid y nada falla.\n\nComo MTN1027L2 con la 1027b: `FICHAS_REPOS_1028` en el catálogo, sus ids en la siembra (sube `SEED_VERSION` en 1) y en `fichasIaConUpstreamGitHub([...])`.\n\n## PARTE 1 DE 3 (la dirección dividió LNN1028I2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/library/packages.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "LNN1028I2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "LNN1028I"
+   ]
+  },
+  {
+   "ola": "CAP1119",
+   "titulo": "Integrar skill awesome-design-md en flujo de trabajo",
+   "archivos": [
+    ".agent/skills/awesome-design-md/SKILL.md"
+   ],
+   "depende": [],
+   "medio": "nube",
+   "t_reasignada": 1795297308.577752,
+   "t": "2026-11-22 21:10:18",
+   "segundos": 2201,
+   "modelos_fallidos": [
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "openrouter/google/gemma-4-31b-it:free",
+    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+   ],
+   "rama": "ola/CAP-skill-awesome-design-md-uso",
+   "sha": "6ee9acfc8f3a7860e488af829d4c7d6bcbfb4674",
+   "id": "CAP-skill-awesome-design-md-usob",
+   "prompt": "Documentar y crear ejemplo de uso de la skill awesome-design-md para que el enjambre la use. (amplía la sección de uso basándote en SKILL.md)\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-22 21:13:39\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:16:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:19:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:43:59\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "CAP-skill-awesome-design-md-uso",
+   "ola": "CAP1119",
+   "titulo": "Integrar skill awesome-design-md en flujo de trabajo",
+   "archivos": [
+    ".agent/skills/awesome-design-md/README.md"
+   ],
+   "depende": [],
+   "prompt": "Documentar y crear ejemplo de uso de la skill awesome-design-md para que el enjambre la use."
+  },
+  {
+   "id": "CAP-skill-coop-sync-testing-uso",
+   "ola": "CAP1119",
+   "titulo": "Integrar skill coop-sync-testing en flujo de trabajo",
+   "archivos": [
+    ".agent/skills/coop-sync-testing/README.md"
+   ],
+   "depende": [],
+   "prompt": "Documentar y crear ejemplo de uso de la skill coop-sync-testing para que el enjambre la use."
+  },
+  {
+   "id": "RTBOT1011C1",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · Disposición de varias orbes a la vez (lógica pura, sin solaparse)",
+   "archivos": [
+    "src/lib/astraura-bots/__tests__/migracion-bots.test.ts"
+   ],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea BOT1011C1 («Disposición de varias orbes a la vez (lógica pura, sin solaparse)») se hizo en main por otro camino; su rama nube/38108700427 queda archivada en `refs/archivo/nube/38108700427` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.87)\n\nTU TAREA (RTBOT1011C1 · solo estos archivos: src/lib/astraura-bots/__tests__/migracion-bots.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/lib/astraura-bots/__tests__/migracion-bots.test.ts\n  it(\"crea las tres tablas de forma idempotente\", () => {\n    expect(low).toContain(\"create table if not exists public.astraura_bots\");\n    expect(low).toContain(\"create table if not exists public.astraura_bots_consentimientos\");\n    expect(low).toContain(\"create table if not exists public.astraura_bots_registro\");\n    expect(low).not.toContain(\"drop table\");\n  });\n\n# src/lib/astraura-bots/__tests__/migracion-bots.test.ts\n  it(\"activa RLS en las tres tablas\", () => {\n    expect(low).toContain(\"alter table public.astraura_bots enable row level security\");\n    expect(low).toContain(\"alter table public.astraura_bots_consentimientos enable row level security\");\n    expect(low).toContain(\"alter table public.astraura_bots_registro enable row level security\");\n  });\n\n# src/lib/astraura-bots/__tests__/migracion-bots.test.ts\n  it(\"ninguna política usa using (true)\", () => {\n    const policies = low.match(/create policy[\\s\\S]{0,600}/g) || [];\n    for (const p of policies) {\n      expect(p).not.toMatch(/using \\(true\\)/);\n    }\n  });\n\n# src/lib/astraura-bots/__tests__/migracion-bots.test.ts\n  it(\"el registro no tiene políticas de update ni delete por RLS\", () => {\n    expect(low).toContain(\"create policy astraura_bots_registro_insert\");\n    const hasUpdate = /create policy astraura_bots_registro_update/.test(low);\n    const hasDelete = /create policy astraura_bots_registro_delete/.test(low);\n    expect(hasUpdate).toBe(false);\n    expect(hasDelete).toBe(false);\n  });\n\n# src/lib/astraura-bots/__tests__/migracion-bots.test.ts\n  it(\"las funciones de pertenencia son security definer con search_path = public\", () => {\n    const funcs = [\"astraura_bot_es_miembro\", \"astraura_bot_puede_administrar\"];\n    for (const f of funcs) {\n      const m = new RegExp(`create or replace function public\\\\.${f}[^$]*\\\\$\\\\$`, \"gs\");\n      expect(low).toContain(`function public.${f}`);\n    }\n    expect(low).toContain(\"security definer\");\n    expect(low).toContain(\"set search_path = public\");\n  });\n\n# src/lib/astraura-bots/__tests__/migracion-bots.test.ts\n  it(\"el check de dueno_tipo coincide con TIPOS_DUENO de tipos.ts\", () => {\n    const m = low.match(/check \\(dueno_tipo in \\(([^)]*)\\)\\)/);\n    expect(m).toBeTruthy();\n    for (const v of TIPOS_DUENO) {\n      expect(m![1]).toContain(`'${v}'`);\n    }\n  });\n\n# src/lib/astraura-bots/__tests__/migracion-bots.test.ts\n  it(\"el check de sentido coincide con SENTIDOS de tipos.ts\", () => {\n    const m = low.match(/check \\(sentido in \\(([^)]*)\\)\\)/);\n    expect(m).toBeTruthy();\n    for (const s of SENTIDOS) {\n      expect(m![1]).toContain(`'${s}'`);\n    }\n  });\n\n# src/lib/astraura-bots/__tests__/migracion-bots.test.ts\n  it(\"añade las tres tablas a la publicación supabase_realtime de forma idempotente\", () => {\n    expect(low).toContain(\"supabase_realtime\");\n    expect(low).toContain(\"array['astraura_bots','astraura_bots_consentimientos','astraura_bots_registro']\");\n    expect(low).toContain(\"alter publication supabase_realtime add table\");\n  });\n```",
+   "origen": {
+    "revision": "revisar_ramas_nube",
+    "tarea": "BOT1011C1",
+    "rama": "nube/38108700427"
+   }
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG-agentes-supervisor-assets-parte-4-orden-d1c",
+   "CAP-skill-awesome-design-md-usob",
+   "RTCOL1012Bdsb",
+   "RTBOT1011C1",
+   "CAP-skill-coop-sync-testing-uso",
+   "LNN1028I2-d1",
+   "CAP-skill-awesome-design-md-uso"
+  ]
+ }
+}
