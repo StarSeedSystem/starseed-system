@@ -125,11 +125,16 @@ export function LibraryLocationPicker({ value, onChange, className }: LibraryLoc
             {/* Biblioteca */}
             <div className="space-y-1.5" role="radiogroup">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-white/40">Biblioteca</p>
+<<<<<<< HEAD
                 <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto" role="group">
+=======
+                <div role="radiogroup" aria-label="Biblioteca" className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+>>>>>>> 97f092804 (salvavidas · SP092940: trabajo del agente antes de las puertas (tsc / vitest))
                     {destinations.map((d) => {
                         const key = `${d.ref.kind}:${d.ref.id}`;
                         const active = key === libKey;
                         return (
+<<<<<<< HEAD
                             <button
                                 key={key}
                                 type="button"
@@ -145,6 +150,24 @@ export function LibraryLocationPicker({ value, onChange, className }: LibraryLoc
                                 <Library className="w-3 h-3" />
                                 <span className="max-w-[150px] truncate">{d.label}</span>
                             </button>
+=======
+<button
+                            key={key}
+                            type="button"
+                            role="radio"
+                            aria-checked={active}
+                            onClick={() => setLibKey(key)}
+                            className={cn(
+                                "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-colors duration-150 cursor-pointer",
+                                active
+                                    ? "border-cyan-400/50 bg-cyan-500/15 text-cyan-200"
+                                    : "border-white/10 bg-white/[0.03] text-white/60 hover:bg-white/[0.07]",
+                            )}
+                        >
+                            <Library className="w-3 h-3" />
+                            <span className="max-w-[150px] truncate">{d.label}</span>
+                        </button>
+>>>>>>> 97f092804 (salvavidas · SP092940: trabajo del agente antes de las puertas (tsc / vitest))
                         );
                     })}
                 </div>
@@ -153,6 +176,7 @@ export function LibraryLocationPicker({ value, onChange, className }: LibraryLoc
             {/* Folder destino */}
             <div className="space-y-1.5">
                 <p className="text-[11px] font-medium uppercase tracking-wider text-white/40">Folder destino</p>
+                <div role="radiogroup" aria-label="Folder destino" className="space-y-1 max-h-40 overflow-y-auto pr-0.5">
                 {foldersLoading ? (
                     <p className="flex items-center gap-2 text-xs text-white/45">
                         <Loader2 className="h-3.5 w-3.5 animate-spin" /> Cargando folders…

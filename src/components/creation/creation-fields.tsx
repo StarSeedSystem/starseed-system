@@ -191,7 +191,11 @@ export function TipoSelector({ dest, value, onChange, className }: TipoSelectorP
     const tipos = TIPOS_POR_DEST[dest] ?? [];
     if (tipos.length === 0) return null;
     return (
+<<<<<<< HEAD
         <div className={cn("flex flex-wrap gap-1.5", className)} role="radiogroup">
+=======
+        <div role="radiogroup" aria-label="Tipo" className={cn("flex flex-wrap gap-1.5", className)}>
+>>>>>>> 97f092804 (salvavidas · SP092940: trabajo del agente antes de las puertas (tsc / vitest))
             {tipos.map((t) => {
                 const Icon = t.icon;
                 const active = value === t.id;
@@ -199,6 +203,8 @@ export function TipoSelector({ dest, value, onChange, className }: TipoSelectorP
                     <button
                         key={t.id}
                         type="button"
+                        role="radio"
+                        aria-checked={active}
                         title={t.desc}
                         onClick={() => onChange(t.id)}
                         aria-pressed={active}

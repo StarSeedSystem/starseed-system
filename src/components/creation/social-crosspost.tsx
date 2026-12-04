@@ -188,16 +188,17 @@ export function SocialCrosspost({
           <p className="text-[11px] text-white/45">
             Tu Postiz no tiene canales conectados todavía. Conéctalos en su panel y vuelve aquí.
           </p>
-        ) : (
-          <div className="flex flex-wrap gap-1.5" role="radiogroup">
+) : (
+          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Canales de redes sociales">
             {channels.map((c) => {
               const on = selected.has(c.id);
               return (
                 <button
                   key={c.id}
                   type="button"
+                  role="radio"
+                  aria-checked={on}
                   onClick={() => toggle(c.id)}
-                  aria-pressed={on}
                   className={cn(
                     "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-colors",
                     on
