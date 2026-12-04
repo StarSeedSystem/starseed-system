@@ -10,6 +10,7 @@ import {
   type CuandoOferta,
   type OfertaCapacidadAlmacen,
 } from "../oferta";
+import { crearFichaNodo, fichaCompacta, resumenRed } from "@/lib/network/capacidades-nodo";
 
 const AHORA = 1_000_000;
 const base = { cuentaId: "cuenta-1", activa: true, bytesOfrecidos: 50_000_000_000 };
@@ -307,7 +308,7 @@ describe("oferta · etiquetas en español para la interfaz", () => {
   });
 });
 
-describe("oferta · patrón de anuncio como capacidad de neurona (integración capacidades-nodo)", () => {
+describe("oferta · Patrón de anuncio como capacidad de neurona (integración capacidades-nodo)", () => {
   it("la oferta se serializa como parte de la ficha del nodo (capacidad por malla)", () => {
     const o = of({ ambito: "publica", bytesOfrecidos: 50_000_000_000, topeBytes: 50_000_000_000 });
     expect(o.activa).toBe(true);
@@ -334,5 +335,26 @@ describe("oferta · patrón de anuncio como capacidad de neurona (integración c
     expect(puedeServirOferta(p, { cuentaId: "cualquiera" })).toBe(true);
     expect(puedeServirOferta(p, { cuentaId: "cualquiera" }, { usoBytes: 49 })).toBe(true);
     expect(puedeServirOferta(p, { cuentaId: "cualquiera" }, { usoBytes: 50 })).toBe(false);
+  });
+});
+
+describe("oferta · se anuncia como las demás capacidades", () => {
+  it("sin oferta activa no hay campo; con ella viaja normalizada", () => {
+    expect("ofertaAlmacen" in crearFichaNodo({ nodoId: "n1", medio: "mac" })).toBe(false);
+    const ficha = crearFichaNodo({ nodoId: "n1", medio: "mac", ofertaAlmacen: of({ ambito: "publica" }) });
+    expect([ficha.ofertaAlmacen?.ambito, ficha.ofertaAlmacen?.activa]).toEqual(["publica", true]);
+    expect(normalizarOfertaAlmacen(ficha.ofertaAlmacen)?.bytesOfrecidos).toBe(50_000_000_000);
+    expect(resumenRed([ficha]).conAlmacen).toBe(1);
+  });
+
+  it("la apagada o la basura no se anuncia", () => {
+    expect("ofertaAlmacen" in crearFichaNodo({ nodoId: "n2", medio: "linux", ofertaAlmacen: crearOfertaAlmacen() })).toBe(false);
+    expect(normalizarOfertaAlmacen({ activa: true, cuentaId: "c", ambito: "inventado", bytesOfrecidos: 5 })).toBeUndefined();
+  });
+
+  it("la línea LoRa lleva la oferta activa sin pasar de 200 bytes", () => {
+    const linea = fichaCompacta(crearFichaNodo({ nodoId: "nodo-mac", medio: "mac", ofertaAlmacen: of({ ambito: "grupo", grupoId: "g1" }) }));
+    expect(linea).toContain("|og");
+    expect(new TextEncoder().encode(linea).length).toBeLessThanOrEqual(200);
   });
 });

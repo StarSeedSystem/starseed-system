@@ -56,7 +56,7 @@ export interface CapacidadesNodo {
   discoLibreGb?: number | null;
   /** Rutas de carpetas de almacenamiento en el nodo; vacío/ausente = sin medir. */
   almacen?: string[];
-  /** (ALC1125Fb) Oferta de capacidad de almacenamiento activa; ausente = apagada. */
+  /** (ALC1125F) Oferta de capacidad de almacenamiento activa; ausente = apagada. */
   ofertaAlmacen?: OfertaCapacidadAlmacen;
   /** Build de la capa que sirve el servidor local (web_corre). */
   capaBuild?: string;
@@ -189,7 +189,7 @@ export interface ResumenRed {
   conNeedle: number;
   conBitnet: number;
   conJev: number;
-  /** (ALC1125Fb) Nodos con una oferta de almacenamiento vigente y disponible. */
+  /** (ALC1125F) Nodos con una oferta de almacenamiento activa. */
   conAlmacen: number;
   adaptadorMasNuevo: string | null;
 }
@@ -215,7 +215,7 @@ export interface DatosFichaNodo {
   discoLibreGb?: number | null;
   /** Rutas de carpetas de almacenamiento en el nodo; vacío/ausente = sin medir. */
   almacen?: string[];
-  /** (ALC1125Fb) Oferta de capacidad de almacenamiento activa; ausente = apagada. */
+  /** (ALC1125F) Oferta de capacidad de almacenamiento activa; ausente = apagada. */
   ofertaAlmacen?: OfertaCapacidadAlmacen;
   /** Build de la capa que sirve el servidor local (web_corre). */
   capaBuild?: string;
@@ -302,8 +302,8 @@ export function fichaCompacta(f: CapacidadesNodo): string {
     f.bateriaPct == null ? "b-" : `b${Math.round(f.bateriaPct)}`,
     f.enSegundoPlano ? "g1" : "g0",
     `a${ambitos}`,
-    ...(oferta && ofertaBytes > 0
-      ? [`o${codigoAmbitoOferta(oferta.ambito)}${Math.max(0, Math.round(ofertaBytes / 1e9))}`]
+    ...(oferta && oferta.activa && ofertaBytes > 0
+      ? [`o${codigoAmbitoOferta(oferta.ambito)}${Math.max(0, Math.round(oferta.bytesOfrecidos / 1e9))}`]
       : []),
   ].join("|");
   const capas = [...(f.capas ?? [])];
@@ -466,10 +466,7 @@ export function resumenRed(nodos: CapacidadesNodo[], ahoraMs: number = Date.now(
   const conNeedle = nodos.filter((n) => n.needle !== null);
   const conBitnet = nodos.filter((n) => n.bitnet !== null);
   const conJev = nodos.filter((n) => n.jev);
-  const conAlmacen = nodos.filter((n) => {
-    const oferta = n.ofertaAlmacen;
-    return !!oferta && puedeServirOferta(oferta, { cuentaId: oferta.cuentaId }, { ahoraMs });
-  });
+  const conAlmacen = nodos.filter((n) => n.ofertaAlmacen && ofertaVigente(n.ofertaAlmacen, ahoraMs));
 
   const conAdaptador = conNeedle.filter(
     (n) => typeof n.needle?.adaptador === "string" && n.needle.adaptador.trim() !== ""
