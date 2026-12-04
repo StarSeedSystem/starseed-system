@@ -133,7 +133,8 @@ export function catalogoDeEjemplo(): CatalogoCanon {
                     MEDIO_WEB,
                 ],
             },
-            { ...base, id: "telegram.sintesis_starseed_bot", nombre: "Síntesis StarSeed", tipo: "puente-telegram", fuente: "puente:peticiones", alias: ["puente:peticiones", "peticiones", "Peticiones y encargos"], medios: [MEDIO_WEB] },
+            {
+                ...base, id: "telegram.sintesis_starseed_bot", nombre: "Audiovisual y diseño", tipo: "puente-telegram", fuente: "puente:peticiones", alias: ["puente:peticiones", "peticiones", "Audiovisual y diseño"], medios: [MEDIO_WEB] },
             { ...base, id: "telegram.avisos_starseed_bot", nombre: "Avisos StarSeed", tipo: "puente-telegram", fuente: "puente:avisos-directores", alias: ["puente:avisos-directores", "avisos-directores", "Avisos de los directores"], medios: [MEDIO_WEB] },
         ],
     } as CatalogoCanon;

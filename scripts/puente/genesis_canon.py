@@ -39,6 +39,7 @@ if AQUI not in sys.path:
     sys.path.insert(0, AQUI)
 
 import genesis_canon_logica as L  # noqa: E402
+import sincronizador_direccion as S  # noqa: E402
 
 HOME = os.path.expanduser("~")
 RAIZ = os.path.dirname(os.path.dirname(AQUI))
@@ -135,7 +136,16 @@ def semilla_desde_disco(raiz=RAIZ, ahora=None):
     canales, nombres = canales_y_nombres(raiz)
     if not canales:
         raise SystemExit("no puedo leer CANALES de director_chat.py: no siembro nada")
-    return L.semilla(chats_json, canales, nombres, ahora or ahora_iso())
+    canon = L.semilla(chats_json, canales, nombres, ahora or ahora_iso())
+    # Override peticiones bridge name with registry name for audiovisual channel
+    registro = S.cargar_canales_direccion()
+    nombre_av = S.nombre_de_canal("audiovisual", registro)
+    for c in canon.get("chats", []):
+        if c.get("fuente") == "puente:peticiones":
+            c["nombre"] = nombre_av
+            c["nombreProvisional"] = False
+            break
+    return canon
 
 
 def env_de_puente(puente, home=HOME):

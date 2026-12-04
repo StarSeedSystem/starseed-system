@@ -28,8 +28,12 @@ CADUCIDAD_S = 1800
 VISTOS_S = 7 * 24 * 3600
 
 #: Fuentes en las que la Mac acepta entradas (el puente B va al A1, §7.1 «Destinos»).
-FUENTES_ENTRADA_MAC = ("direccion", "puente:hermes-avisos")
-ACCIONES = {"direccion": ("decir", "responder", "reenviar"), "puente:hermes-avisos": ("orden", "texto")}
+FUENTES_ENTRADA_MAC = ("direccion", "puente:hermes-avisos", "puente:peticiones")
+ACCIONES = {
+    "direccion": ("decir", "responder", "reenviar"),
+    "puente:hermes-avisos": ("orden", "texto"),
+    "puente:peticiones": ("texto",),  # solo texto suelto → publicar en canal audiovisual
+}
 #: El mismo orden que `CANALES` de director_chat.py y chat-director-tipos.ts.
 CANALES = ("mando", "director-presidente", "claude-cowork", "claude-mac", "hermes", "telegram",
            "chatgpt", "antigravity", "ide", "terminal")
@@ -317,8 +321,8 @@ def plan_de_entrada(e):
     """Qué hacer con una entrada YA validada, cuyo `rol` es el efectivo (`rol_efectivo`).
 
     Tipos: «http-local» (la ruta local de Genesis, la misma que el compositor de /genesis), «puente-orden»
-    y «puente-decir» (las funciones de puente.py) y «chat-hilo» (solo escribe en el hilo `mando`
-    con director_chat.publicar: la ruta local siempre despierta a un motor, ver el informe)."""
+    y «puente-decir» (las funciones de puente.py), «chat-hilo» (solo escribe en el hilo `mando`
+    con director_chat.publicar) y «publicar-canal» (publica en canal especializado vía sincronizador)."""
     quien = quien_web(e.get("cuenta"))
     if e.get("fuente") == "direccion":
         if solo_hilo(e):
@@ -335,6 +339,10 @@ def plan_de_entrada(e):
         if accion != "reenviar" and e.get("modelo"):
             cuerpo["modelo"] = e.get("modelo")
         return {"tipo": "http-local", "metodo": "POST", "ruta": RUTA_DIRECTOR, "cuerpo": cuerpo}
+    if e.get("fuente") == "puente:peticiones" and e.get("accion") == "texto":
+        return {"tipo": "publicar-canal", "canal": "audiovisual", "texto": _txt(e.get("texto")).strip(),
+                "de": "alex" if _rol_puerta(e.get("rol")) == "dueño" else "metagenesis",
+                "origen": "metagenesis", "quien": quien}
     if e.get("accion") == "texto":
         return {"tipo": "http-local", "metodo": "POST", "ruta": RUTA_DIRECTOR,
                 "cuerpo": {"accion": "decir", "texto": _txt(e.get("texto")).strip(),
@@ -550,10 +558,10 @@ def linea_registro(e, resultado, motivo, t, firma=None):
 
 # ── (DIR1125W) Canales especializados en el espejo ─────────────────────────────────────────────
 #: (nombre del canal, archivo bajo starseed_memory_root, fuente del espejo). General va a su puente (lo escribe la
-#: Mac); Audiovisual va a «direccion» marcado, porque `puente:peticiones` solo lo escribe la ficha del A1.
+#: Mac); Audiovisual va a «puente:peticiones» (su puente propio), no a «direccion» compartido.
 CANALES_ESPEJO = (
     ("general", ("mando", "director", "general.jsonl"), "puente:hermes-avisos"),
-    ("audiovisual", ("mando", "director", "audiovisual.jsonl"), "direccion"),
+    ("audiovisual", ("mando", "director", "audiovisual.jsonl"), "puente:peticiones"),
 )
 #: Ids de cada canal que se recuerdan como ya subidos.
 MAX_VISTOS_CANAL = 600

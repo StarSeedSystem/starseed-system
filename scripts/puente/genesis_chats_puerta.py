@@ -31,6 +31,7 @@ import sys
 import threading
 import time
 from collections import OrderedDict
+from pathlib import Path
 from urllib.parse import quote
 
 CARPETA = os.path.dirname(os.path.abspath(__file__))
@@ -84,6 +85,7 @@ def modulos_reales():
         "telegram": _modulo("telegram_puente_genesis", "telegram-puente.py"),
         "director_chat": _modulo("director_chat", "director_chat.py"),
         "cliente": _modulo("puerta_datos_cliente", "puerta_datos_cliente.py"),
+        "sincronizador": _modulo("sincronizador_direccion", "sincronizador_direccion.py"),
     }
 
 
@@ -375,11 +377,6 @@ class PuenteGenesis:
         tipo = plan.get("tipo")
         if tipo == "puente-orden":
             p = self.mod["puente"]
-            # `puente.orden` no recibe `quien`: lo toma de STARSEED_IDE (puente.py:394), y así lo anuncia
-            # en canal.jsonl y lo escribe en control-<cola>.json. Se pone solo durante la llamada.
-            # (GEN1113INT) El entorno y sys.stdout son de TODO el proceso y el espejo corre en otro hilo:
-            # la llamada va bajo CERROJO_PROCESO, el mismo que toma cada vuelta del espejo, así que ningún
-            # otro hilo de este servicio corre mientras STARSEED_IDE y stdout están cambiados.
             with CERROJO_PROCESO:
                 anterior = os.environ.get("STARSEED_IDE")
                 os.environ["STARSEED_IDE"] = plan["quien"]
@@ -403,6 +400,18 @@ class PuenteGenesis:
                                                    tipo="mensaje", canal="mando")
             self._marcar_origen(m)
             return "hecho", "en el hilo de dirección", "ok"
+        if tipo == "publicar-canal":
+            res = self.mod["sincronizador"].publicar_en_canal_especializado(
+                plan["canal"],
+                plan["texto"],
+                de=plan.get("de", "alex"),
+                origen=plan.get("origen", "metagenesis"),
+                enviar_telegram=True,
+                raiz=Path(self.raiz) if self.raiz else None,
+            )
+            if res.get("ok"):
+                return "hecho", f"publicado en {plan['canal']} · {res.get('detalle', 'ok')}", "ok"
+            return "fallo", res.get("detalle", "error al publicar"), "error al publicar"
         if tipo == "http-local" and plan.get("orden") in ("ayuda", "puertas"):
             texto = L.respuesta_lectura(plan["orden"], [], None)
             self._responder_puente(e, texto)

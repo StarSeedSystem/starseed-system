@@ -76,11 +76,12 @@ export const AUN_NO_DISPONIBLES: Partial<Record<Exclude<PuenteTelegram, "avisos-
 export const TEXTO_AUN_NO = "Aún no disponibles: el bot de peticiones del A1 todavía no tiene estas órdenes.";
 
 /**
- * GEN1114F · Fase 1a (contrato GEN1114 §7): escribir al puente del A1 no se enciende hasta que el A1 corra
- * la versión del repo que verifica firmas (fase 1b). La puerta además rechaza `destino: "a1"`.
+ * GEN1114F · Fase 1b (contrato GEN1114 §7): escribir al puente del A1 ya está habilitado.
+ * Lo escrito sale por `puente:peticiones` → puerta del A1 → `sincronizador_direccion.py publicar-canal --canal audiovisual`
+ * → sesión Hermes del canal + `director/audiovisual.jsonl` + Telegram `@StarSeed_Design_bot`.
  */
-export const ESCRITURA_A1 = false;
-export const TEXTO_A1_SIN_ESCRITURA = "Escribir a Peticiones llega cuando el A1 tenga la versión nueva.";
+export const ESCRITURA_A1 = true;
+export const TEXTO_A1_SIN_ESCRITURA = "";
 /** Lo que se dice a un aparato de nivel «texto» en un hilo donde escribir despierta a un agente (§3.9). */
 export const TEXTO_NIVEL_TEXTO = TEXTOS_SIN_RED.nivel ?? "Desde este aparato solo puedes escribir texto en el hilo y pedir el estado. Para hablar con Hermes, aprobar tareas o pedir trabajo, emparéjalo como completo en la Mac.";
 /** «Va a …»: descripción fija del destino (del código, nunca del catálogo) junto al nombre del chat. */
@@ -199,28 +200,14 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
     const chatVisto: ChatVisto | null = firmable ? { id: firmable.id, nombre: firmable.nombre } : null;
     const [info, setInfo] = useState(false);
     const feed = useFeedEspejo(cliente, fuente);
-    // (DIR1125X) El canal Audiovisual (@StarSeed_Design_bot) vive en la Mac (`director/audiovisual.jsonl`); la Mac lo
-    // sube a «direccion» marcado (DIR1125W) porque `puente:peticiones` solo lo escribe el A1. Aquí se juntan las dos.
-    const canalMac = puente === "peticiones" ? "audiovisual" : null;
-    const feedMac = useFeedEspejo(cliente, canalMac ? "direccion" : null);
-    const registros = useMemo(
-        () =>
-            canalMac
-                ? (fusionarFeed(
-                      feed.registros,
-                      feedMac.registros.filter((r) => (r as { canalEspecializado?: unknown }).canalEspecializado === canalMac),
-                  ) as RegistroEspejo[])
-                : feed.registros,
-        [canalMac, feed.registros, feedMac.registros],
-    );
-    const latido = feed.latido ?? (canalMac ? feedMac.latido : null);
+    const registros = feed.registros;
+    const latido = feed.latido;
     const emparejado = aparato?.estado === "emparejado" ? aparato : null;
     const { envios, enviar, quitar } = useEnvios(cliente, emparejado ? emparejado.codigo.split("-")[0] : null);
     const ahora = useAhora(1000);
     const { logRef, compositorRef, pegadoRef, pegado, bajar, alDesplazar } = useTecladoVisible();
     const origen = puente === "peticiones" ? "a1" : "mac";
-    // (DIR1125X) Si el A1 no late pero la copia de la Mac sí, la cabecera dice la verdad: «desde la Mac».
-    const origenLatido = canalMac && !feed.latido && feedMac.latido ? "mac" : origen;
+    const origenLatido = origen;
     const soloLectura = puente === "avisos-directores";
     const perfilCanal = canalPorPuenteAstraura(puente);
     const ultimo = registros[registros.length - 1];
@@ -264,8 +251,8 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
                         {feed.cargado && registros.length === 0 ? (
                             <p data-testid="hilo-vacio" className="p-2 text-[12px] text-white/50">
                                 {latido
-                                    ? `Sin mensajes en la copia de «${nombre}» (último latido: ${horaMensaje(latido.t, ahora)}).`
-                                    : feed.fallo ? "Sin copia que mostrar." : `La puerta del A1 aún no tiene ninguna copia de «${nombre}».`}
+                                    ? `Sin mensajes en «${nombre}» (último latido: ${horaMensaje(latido.t, ahora)}).`
+                                    : feed.fallo ? "Sin mensajes que mostrar." : `La puerta del A1 aún no tiene mensajes para «${nombre}».`}
                             </p>
                         ) : null}
                         {registros.map((m) => <TarjetaPuente key={m.id} mensaje={m} ahora={ahora} />)}
@@ -277,8 +264,6 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
             <div ref={compositorRef} className="shrink-0 pb-[env(safe-area-inset-bottom)]">
                 {soloLectura ? (
                     <p className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[12px] leading-snug text-white/55">{PISTA[puente]}</p>
-                ) : puente === "peticiones" && !ESCRITURA_A1 ? (
-                    <p data-testid="a1-sin-escritura" className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[12px] leading-snug text-white/60">{TEXTO_A1_SIN_ESCRITURA} Mientras tanto, aquí se lee y en Telegram sigue funcionando.</p>
                 ) : aparato === undefined ? (
                     <p role="status" className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-[12px] text-white/55">Comprobando la clave de este aparato…</p>
                 ) : !emparejado ? (

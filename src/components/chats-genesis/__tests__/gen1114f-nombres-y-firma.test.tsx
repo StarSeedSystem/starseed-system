@@ -88,7 +88,7 @@ describe("nombres reales (§2.3, §2.4)", () => {
         const { container } = render(
             <ListaChatsGenesis acceso={ACCESO_DUENO} comprobandoAcceso={false} entidades={[]} vinculos={[]} valor="direccion" onElegir={() => {}} catalogo={cat} />,
         );
-        for (const n of ["GENESIS · StarSeed OS", "Hermes StarSeed", "Síntesis StarSeed", "Avisos StarSeed"]) expect(screen.getByText(n)).toBeInTheDocument();
+        for (const n of ["GENESIS · StarSeed OS", "Hermes StarSeed", "Audiovisual y diseño", "Avisos StarSeed"]) expect(screen.getByText(n)).toBeInTheDocument();
         for (const e of ETIQUETAS_GEN1113) expect(container.textContent).not.toContain(e);
         expect(screen.queryByText(/nombre provisional/)).toBeNull();
         cleanup();
@@ -101,7 +101,7 @@ describe("nombres reales (§2.3, §2.4)", () => {
         }
         const vinculo = (p: "hermes-avisos" | "peticiones"): VinculoChat => ({ v: 1, id: `puente:${p}`, fuente: { tipo: "puente", puente: p }, nivel: "metagenesis", en: ["chats", "genesis"], creado: "", actualizado: "" });
         expect(nombreDeVinculo(vinculo("hermes-avisos"), cat)).toEqual({ nombre: "Hermes StarSeed", nota: null, provisional: false });
-        expect(nombreDeVinculo({ ...vinculo("peticiones"), titulo: "Mis peticiones" }, cat).nota).toBe("Nombre puesto por ti; el del chat es «Síntesis StarSeed»");
+        expect(nombreDeVinculo({ ...vinculo("peticiones"), titulo: "Mis peticiones" }, cat).nota).toBe("Nombre puesto por ti; el del chat es «Audiovisual y diseño»");
     });
 
     it("sin catálogo, aparece la marca «nombre provisional» (lista, cabecera y barra de Chats)", async () => {

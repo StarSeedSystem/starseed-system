@@ -543,6 +543,31 @@ class Integracion1113(Base):
         self.svc.tick_espejo()
         self.assertEqual(len(self.subidas()), n)     # una sola vez
 
+    def test_canal_audiovisual_sube_a_puente_peticiones_no_a_direccion(self):
+        """CAN1201Dc · el canal audiovisual.jsonl se sube a la fuente 'puente:peticiones', no a 'direccion'."""
+        self.cuentas()
+        # Crear archivo audiovisual.jsonl con un mensaje
+        ruta_av = os.path.join(self.raiz, "starseed_memory_root", "mando", "director", "audiovisual.jsonl")
+        os.makedirs(os.path.dirname(ruta_av), exist_ok=True)
+        msg_av = {"id": "av-h1", "t": "2027-01-15T08:00:00Z", "de": "alex", "rol": "alex", "tipo": "mensaje",
+                  "canal": "telegram-a1", "texto": "Mensaje de diseño"}
+        with open(ruta_av, "w", encoding="utf-8") as f:
+            f.write(json.dumps(msg_av) + "\n")
+        # Tocar el mtime del archivo para que el espejo lo detecte
+        self.mtimes[ruta_av] = 100
+        # Ejecutar el espejo
+        self.assertEqual(self.svc.tick_espejo(), "subido")
+        # Verificar que se subió a 'puente:peticiones' y no a 'direccion'
+        subidas_peticiones = self.subidas("puente:peticiones")
+        subidas_direccion = self.subidas("direccion")
+        self.assertEqual(len(subidas_peticiones), 1, "Debe subirse a puente:peticiones")
+        self.assertEqual(len(subidas_direccion), 0, "No debe subirse a direccion")
+        # Verificar el contenido
+        reg = subidas_peticiones[0]["registros"][0]
+        self.assertEqual(reg["fuente"], "puente:peticiones")
+        self.assertEqual(reg["canalEspecializado"], "audiovisual")
+        self.assertEqual(reg["texto"], "Mensaje de diseño")
+
 
 class Servicio(Base):
     def test_correr_mueve_los_dos_bucles_y_para(self):
