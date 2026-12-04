@@ -87,6 +87,7 @@ export const PERFILES_CANALES: Record<IdCanalEspecializado, PerfilCanalEspeciali
             { id: "drive", nombre: "Espejo Drive", categoria: "almacenamiento" },
             { id: "grafo", nombre: "GitNexus (grafo-codigo)", categoria: "orquestacion" },
             { id: "presidente", nombre: "Director presidente", categoria: "orquestacion" },
+            { id: "leer_canal", nombre: "leer_canal (MCP)", categoria: "orquestacion" },
         ],
         reglasClave: [
             "Cada respuesta aquí se espeja en Astraura › Genesis, Hermes y Telegram Maggacortex.",
@@ -113,6 +114,13 @@ export const PERFILES_CANALES: Record<IdCanalEspecializado, PerfilCanalEspeciali
                 plantilla:
                     "Revisa qué artefactos pesados conviene mover al almacenamiento P2P de Maggabox o Google Drive con verificación SHA-256.",
                 descripcion: "Descarga segura hacia Maggabox.",
+            },
+            {
+                id: "leer-canal",
+                etiqueta: "Leer canal",
+                plantilla:
+                    "Leer mensajes nuevos del canal <canal> desde <desde>.",
+                descripcion: "Usar la herramienta MCP leer_canal para traer mensajes del canal.",
             },
         ],
         tono: "violet",
@@ -141,6 +149,7 @@ export const PERFILES_CANALES: Record<IdCanalEspecializado, PerfilCanalEspeciali
             { id: "worktrees", nombre: "limpieza_worktrees.py", categoria: "almacenamiento" },
             { id: "supabase", nombre: "Vigilancia Supabase", categoria: "eficiencia" },
             { id: "reconstruir-a1", nombre: "reconstruir_mando.py (A1)", categoria: "orquestacion" },
+            { id: "leer_canal", nombre: "leer_canal (MCP)", categoria: "orquestacion" },
         ],
         reglasClave: [
             "Un solo orquestador vivo a la vez y cero compilaciones pesadas en la Mac de 8 GB.",
@@ -164,6 +173,13 @@ export const PERFILES_CANALES: Record<IdCanalEspecializado, PerfilCanalEspeciali
                 etiqueta: "Compilar en A1",
                 plantilla: "Verifica que tsc y vitest estén en verde y programa la compilación remota en el nodo A1.",
                 descripcion: "Reconstrucción remota segura.",
+            },
+            {
+                id: "leer-canal",
+                etiqueta: "Leer canal",
+                plantilla:
+                    "Leer mensajes nuevos del canal <canal> desde <desde>.",
+                descripcion: "Usar la herramienta MCP leer_canal para traer mensajes del canal.",
             },
         ],
         tono: "sky",
@@ -206,6 +222,7 @@ export const PERFILES_CANALES: Record<IdCanalEspecializado, PerfilCanalEspeciali
                 regla: "Cero envíos sin aprobación explícita ni registro SHA-256",
             },
             { id: "metageminis", nombre: "MetaGeminis y PanelCanales", categoria: "alcance" },
+            { id: "leer_canal", nombre: "leer_canal (MCP)", categoria: "orquestacion" },
         ],
         reglasClave: [
             "Higgsfield nunca ejecuta créditos sin aprobación previa (higgsfield_aprobado.py) ni genera el símbolo de StarSeed.",
@@ -240,6 +257,13 @@ export const PERFILES_CANALES: Record<IdCanalEspecializado, PerfilCanalEspeciali
                 plantilla:
                     "Genera en NotebookLM (@StarSeed_Design_bot) usando las fuentes vigentes de StarSeed una pieza en formato [infografía | vídeo | presentación | audio | informe] sobre: ",
                 descripcion: "Encargo multiformato en el A1.",
+            },
+            {
+                id: "leer-canal",
+                etiqueta: "Leer canal",
+                plantilla:
+                    "Leer mensajes nuevos del canal <canal> desde <desde>.",
+                descripcion: "Usar la herramienta MCP leer_canal para traer mensajes del canal.",
             },
         ],
         tono: "emerald",

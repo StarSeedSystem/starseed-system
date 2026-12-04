@@ -178,6 +178,14 @@ ESQUEMAS = {
         },
         ["canal"],
     ),
+    "leer_canal": _esquema(
+        {
+            "canal": _s("string", "Canal a leer (principal, general, audiovisual).", enum=["principal", "general", "audiovisual"]),
+            "limite": _P_LIMITE,
+            "desde": _s("string", "ISO-8601: solo mensajes posteriores a esta fecha."),
+        },
+        ["canal"],
+    ),
     "canal_decir": _esquema(
         {"canal": _s("string", "Canal donde publicar (principal, general, audiovisual).", enum=["principal", "general", "audiovisual"]), "texto": _P_TEXTO, "de": _P_DE}, ["canal", "texto", "de"]
     ),
@@ -854,6 +862,21 @@ def _llamar(nombre, args):
             registros = director_chat.leer(desde=args.get("desde"), limite=limite)
         else:
             registros = _leer_jsonl_canal(_archivo_canal_jsonl(canal), limite=limite)
+        return _listar(registros, "Todavía no hay mensajes.")
+    if nombre == "leer_canal":
+        canal = args["canal"]
+        if canal not in ("principal", "general", "audiovisual"):
+            raise ValueError("canal no válido: %s" % canal)
+        limite = args.get("limite")
+        limite = 20 if limite is None else int(limite)
+        if not 1 <= limite <= 200:
+            raise ValueError("limite fuera de rango (1-200): %d" % limite)
+        desde = args.get("desde")
+        from scripts.puente.sincronizador_direccion import _archivo_canal_jsonl, _leer_jsonl_canal
+        if canal == "principal":
+            registros = director_chat.leer(desde=desde, limite=limite)
+        else:
+            registros = _leer_jsonl_canal(_archivo_canal_jsonl(canal), limite=limite, desde=desde)
         return _listar(registros, "Todavía no hay mensajes.")
     if nombre == "canal_decir":
         canal = args["canal"]

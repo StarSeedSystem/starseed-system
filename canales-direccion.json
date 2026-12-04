@@ -1,0 +1,254 @@
+{
+  "principal": {
+    "nombre": "Dirección principal",
+    "nombre_corto": "Principal",
+    "botTelegram": "@starseed_neurocortex_bot",
+    "botNombre": "Maggacortex",
+    "puenteAstraura": "genesis",
+    "sesionHermesTitulo": "Dirección MetaGenesis",
+    "rol": "Estrategia, arquitectura, relevo del Director presidente, medidores y economía de modelos.",
+    "medios": {
+      "telegram": {
+        "activo": true,
+        "variable_token": "TELEGRAM_MAGGACORTEX_BOT_TOKEN",
+        "variable_chat_id": "TELEGRAM_MAGGACORTEX_CHAT_ID",
+        "polling_permitido": true
+      },
+      "hermes": {
+        "activo": true,
+        "sesion": "Principal",
+        "fijada": true
+      },
+      "antigravity_cli": {
+        "activo": true,
+        "chat_id": "antigravity_chat_principal",
+        "nota": "El chat vive dentro del servidor del IDE; creado con la orden agy del propio sistema"
+      },
+      "claude_cowork": {
+        "activo": true,
+        "sesion": "Sesión de Cowork de la dirección",
+        "nota": "Sesión activa en la Mac; claude -p disponible"
+      },
+      "claude_cli": {
+        "activo": true,
+        "nota": "claude -p en la Mac (apagado hasta el 05-12)"
+      },
+      "codex": {
+        "activo": true,
+        "tipo": "motor_respaldo_presidente"
+      },
+      "astraura": {
+        "activo": true,
+        "puente": "genesis",
+        "nota": "Puente «genesis» desde Astraura › Genesis"
+      },
+      "metagenesis": {
+        "activo": true,
+        "espejo": "mando/director/chat.jsonl",
+        "nota": "MetaGenesis localhost:9002 y espejo"
+      },
+      "espejo_jsonl": {
+        "activo": true,
+        "ruta": "mando/director/chat.jsonl"
+      }
+    },
+    "nodos_que_lo_sustienen": [
+      {
+        "nombre": "La Mac",
+        "rol": "cartero, sincronizador, espejo",
+        "tipo": "desarrollo"
+      },
+      {
+        "nombre": "A1 de Oracle",
+        "rol": "nube; escritura de Peticiones pendiente",
+        "tipo": "producción_remota"
+      },
+      {
+        "nombre": "Maggabox",
+        "rol": "nodo Linux",
+        "tipo": "p2p"
+      },
+      {
+        "nombre": "MaggaBook",
+        "rol": "neurona",
+        "tipo": "neuron"
+      },
+      {
+        "nombre": "Maggaboard",
+        "rol": "neurona",
+        "tipo": "neuron"
+      },
+      {
+        "nombre": "Maggaphone",
+        "rol": "neurona",
+        "tipo": "neuron"
+      }
+    ],
+    "antennas_capacidades": [
+      {
+        "medida": "wifi directo",
+        "capa": "internet",
+        "nota": "Sincronización vía router"
+      },
+      {
+        "medida": "Bluetooth",
+        "capa": "señal_microurbana",
+        "nota": "Solo telemetría"
+      },
+      {
+        "medida": "router",
+        "capa": "internet",
+        "nota": "Tráfico vía internet público"
+      }
+    ]
+  },
+  "general": {
+    "nombre": "Dirección general",
+    "nombre_corto": "General",
+    "botTelegram": "@starseed_puente_bot",
+    "botNombre": "Enlace operativo de dirección",
+    "puenteAstraura": "hermes-avisos",
+    "sesionHermesTitulo": "StarSeed · Enlace general de dirección (chat oficial)",
+    "rol": "Operación del orquestador único, olas, puertas de verificación, worktrees y nodos.",
+    "medios": {
+      "telegram": {
+        "activo": true,
+        "variable_token": "TELEGRAM_BOT_TOKEN",
+        "variable_chat_id": "TELEGRAM_CHAT_ID",
+        "polling_permitido": false,
+        "nota": "Solo sendMessage; propiedad del gateway Hermes"
+      },
+      "hermes": {
+        "activo": true,
+        "sesion": "General",
+        "fijada": true
+      },
+      "antigravity_cli": {
+        "activo": false,
+        "nota": "Falta (CAN1201M)"
+      },
+      "claude_cowork": {
+        "activo": false,
+        "nota": "No aplica a este canal"
+      },
+      "astraura": {
+        "activo": true,
+        "puente": "hermes-avisos"
+      },
+      "metagenesis": {
+        "activo": true,
+        "espejo": "mando/director/general.jsonl"
+      },
+      "espejo_jsonl": {
+        "activo": true,
+        "ruta": "mando/director/general.jsonl"
+      }
+    },
+    "nodos_que_lo_sustienen": [
+      {
+        "nombre": "La Mac",
+        "rol": "cartero, sincronizador, espejo",
+        "tipo": "desarrollo"
+      },
+      {
+        "nombre": "A1 de Oracle",
+        "rol": "nube; escritura de Peticiones pendiente",
+        "tipo": "producción_remota"
+      },
+      {
+        "nombre": "Maggabox",
+        "rol": "nodo Linux",
+        "tipo": "p2p"
+      }
+    ],
+    "antennas_capacidades": [
+      {
+        "medida": "wifi directo",
+        "capa": "internet",
+        "nota": "Sincronización vía router"
+      },
+      {
+        "medida": "router",
+        "capa": "internet",
+        "nota": "Tráfico vía internet público"
+      }
+    ]
+  },
+  "audiovisual": {
+    "nombre": "Producción audiovisual, diseño y promoción",
+    "nombre_corto": "Audiovisual y diseño",
+    "botTelegram": "@StarSeed_Design_bot",
+    "botNombre": "Síntesis de producción StarSeed",
+    "puenteAstraura": "peticiones",
+    "sesionHermesTitulo": "StarSeed · Producción Audiovisual, Diseño y Promoción (@StarSeed_Design_bot)",
+    "rol": "Dirección de arte, DESIGN.md/Stitch, vídeo/motion/3D, NotebookLM (9 formatos) y difusión/contactos ALC1113.",
+    "medios": {
+      "telegram": {
+        "activo": true,
+        "variable_token": "TELEGRAM_SINTESIS_BOT_TOKEN",
+        "variable_chat_id": "TELEGRAM_SINTESIS_CHAT_ID",
+        "polling_permitido": false,
+        "nota": "Solo sendMessage; propiedad de Oracle A1 peticiones_telegram.py"
+      },
+      "hermes": {
+        "activo": true,
+        "sesion": "Audiovisual y diseño",
+        "fijada": true
+      },
+      "antigravity_cli": {
+        "activo": false,
+        "nota": "Falta (CAN1201M)"
+      },
+      "claude_cowork": {
+        "activo": false,
+        "nota": "No aplica a este canal"
+      },
+      "astraura": {
+        "activo": true,
+        "puente": "peticiones"
+      },
+      "metagenesis": {
+        "activo": true,
+        "espejo": "mando/director/audiovisual.jsonl"
+      },
+      "espejo_jsonl": {
+        "activo": true,
+        "ruta": "mando/director/audiovisual.jsonl"
+      }
+    },
+    "nodos_que_lo_sustienen": [
+      {
+        "nombre": "La Mac",
+        "rol": "cartero, sincronizador, espejo",
+        "tipo": "desarrollo"
+      },
+      {
+        "nombre": "A1 de Oracle",
+        "rol": "nube; escritura de Peticiones pendiente",
+        "tipo": "producción_remota"
+      },
+      {
+        "nombre": "Maggabox",
+        "rol": "nodo Linux",
+        "tipo": "p2p"
+      },
+      {
+        "nombre": "MaggaBook",
+        "rol": "neurona",
+        "tipo": "neuron"
+      }
+    ],
+    "antennas_capacidades": [
+      {
+        "medida": "wifi directo",
+        "capa": "internet",
+        "nota": "Sincronización vía router"
+      },
+      {
+        "medida": "router",
+        "capa": "internet",
+        "nota": "Tráfico vía internet público"
+      }
+    ]
+  }
+}

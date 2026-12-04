@@ -31,6 +31,7 @@ import sqlite3
 import sys
 import time
 import unicodedata
+from datetime import datetime
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -830,22 +831,34 @@ def _es_fila_espejada_hermes(platform_message_id: Any, contenido: str) -> bool:
     ))
 
 
-def _leer_jsonl_canal(ruta: Path, limite: int = 80) -> List[Dict[str, Any]]:
+def _leer_jsonl_canal(ruta: Path, limite: int = 80, desde: Optional[str] = None) -> List[Dict[str, Any]]:
     if not ruta.exists():
         return []
-    salida: List[Dict[str, Any]] = []
-    try:
-        for linea in ruta.read_text(encoding="utf-8", errors="replace").splitlines()[-limite * 2:]:
-            if not linea.strip():
-                continue
+    texto = ruta.read_text(encoding="utf-8", errors="replace")
+    lineas = [l for l in texto.splitlines() if l.strip()]
+    # Filtrar por desde (timestamp Unix o ISO-8601)
+    if desde is not None:
+        desde_ts: Optional[float] = None
+        try:
+            desde_ts = float(desde)
+        except (ValueError, TypeError):
             try:
-                reg = json.loads(linea)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(reg, dict):
-                salida.append(reg)
-    except OSError:
-        return []
+                desde_dt = datetime.fromisoformat(str(desde))
+                desde_ts = float(desde_dt.timestamp())
+            except Exception:
+                desde_ts = None
+        if desde_ts is not None:
+            lineas = [l for l in lineas if json.loads(l).get("t", 0) >= desde_ts]
+    salida: List[Dict[str, Any]] = []
+    for linea in lineas[-limite * 2:]:
+        if not linea.strip():
+            continue
+        try:
+            reg = json.loads(linea)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(reg, dict):
+            salida.append(reg)
     return salida[-limite:]
 
 
@@ -2409,11 +2422,14 @@ def estado_medios(
     return estado
 
 
-def _cmd_medios(argv: Optional[List[str]] = None) -> int:
+def _cmd_medios(args: Optional[argparse.Namespace] = None) -> int:
     """Comando medios: lista por canal cada medio con su estado vivo."""
-    parser = argparse.ArgumentParser(prog="sincronizador_direccion medios")
+    parser = argparse.ArgumentParser(prog="sincronizador_direccion medios", add_help=False)
     parser.add_argument("--canal", choices=CANALES_ESPECIALIZADOS, help="Mostrar solo el canal especificado")
-    parsed = parser.parse_args(argv or [])
+    if args is None:
+        parsed = parser.parse_args()
+    else:
+        parsed = args
     estado = estado_medios(None)
     
     if parsed.canal:
@@ -2456,13 +2472,16 @@ def main(argv: Optional[List[str]] = None) -> int:
     sub.add_parser(
         "medios",
         help="Lista por canal cada medio con su estado vivo y avisa de los caídos o sin nombre",
+        add_help=False,
+    ).add_argument(
+        "--canal", choices=CANALES_ESPECIALIZADOS, help="Mostrar solo el canal especificado"
     )
 
     args = parser.parse_args(argv)
     if args.cmd == "nombres":
         return _cmd_nombres()
     if args.cmd == "medios":
-        return _cmd_medios()
+        return _cmd_medios(args)
     if args.cmd == "publicar-canal":
         res = publicar_en_canal_especializado(
             args.canal,
