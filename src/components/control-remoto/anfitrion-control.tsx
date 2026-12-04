@@ -198,10 +198,11 @@ export function VentanaRemota({
     const [ajustes, setAjustes] = useState<AjustesSesion>(AJUSTES_DEFECTO);
     const colores = usarColoresControl(neurona);
 
-    // Primer render usa 'auto'; lo guardado entra en efecto para no desajustar la hidratación
+    // Primer render usa 'auto'; lo guardado entra en efecto para no desajustar la hidratación.
+    // Al cambiar de neurona sin desmontar, la que no tenga elección vuelve a 'auto' (nunca hereda la anterior).
     useEffect(() => {
         const guardada = leerFuenteGuardada()[neurona];
-        if (guardada) setFuente(guardada);
+        setFuente(guardada ?? FUENTE_DEFECTO);
     }, [neurona]);
 
     useEffect(() => {
