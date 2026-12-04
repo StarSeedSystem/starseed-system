@@ -38,7 +38,7 @@ export type AreaTip = {
   accent: string;
 };
 
-export type ExplicacionArea = {
+type ExplicacionArea = {
   queEs: string;
   comoFunciona: { icono: LucideIcon; texto: string }[];
   empiezaPor: string;
@@ -214,8 +214,6 @@ function explicacionDe(area: AreaTip): ExplicacionArea {
     }
   );
 }
-
-export { TEMA_POR_RUTA, explicacionDe };
 
 export function AreasExplicadas({
   areas,
