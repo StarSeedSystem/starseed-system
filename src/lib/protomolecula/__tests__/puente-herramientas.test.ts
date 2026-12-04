@@ -25,6 +25,9 @@ describe("crearToken", () => {
     const token = crearToken((n) => Uint8Array.from({ length: n }, (_, i) => i * 16 + i % 16));
     expect(token).toMatch(/^[0-9a-f]{32}$/);
   });
+  it("un generador que entrega menos bytes no emite un token corto", () => {
+    expect(() => crearToken((n) => new Uint8Array(n - 1))).toThrow(/16 bytes/);
+  });
 });
 
 describe("mensajeParaMarco y destinoDe", () => {
@@ -38,6 +41,11 @@ describe("mensajeParaMarco y destinoDe", () => {
   });
   it("origen real → el origen exacto", () => {
     expect(destinoDe(marcoDe(ORIGEN))).toBe(ORIGEN);
+  });
+  it("la carga de un mensaje OS→marco no puede suplantar la cabecera", () => {
+    expect(mensajeParaMarco("estado", {
+      protomolecula: 99, tipo: "hola", canal: "otro", valores: {},
+    }, TOKEN)).toEqual({ protomolecula: 1, tipo: "estado", canal: TOKEN, valores: {} });
   });
 });
 
@@ -58,6 +66,11 @@ describe("esUrlEmbebible", () => {
     const r = esUrlEmbebible(url, os);
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.motivo.toLowerCase()).toContain(motivo.toLowerCase());
+  });
+  it("normaliza el origen del OS: la barra final no abre la puerta al mismo origen", () => {
+    const r = esUrlEmbebible(`${os}/app`, `${os}/`);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.motivo).toContain("mismo origen");
   });
 });
 
@@ -162,6 +175,13 @@ describe("procesarMensaje · mensajes", () => {
     expect(procesarMensaje(ev(m, { ...hola, tipo: "error", mensaje: "falló" }), m, 0, limite()).entrada?.mensaje).toBe("falló");
     expect(procesarMensaje(ev(m, { ...hola, tipo: "error", mensaje: "" }), m, 0, limite()).entrada).toBeNull();
   });
+  it("error y formato se sanean: la herramienta no mete HTML en el OS", () => {
+    const m = marcoDe();
+    const error = procesarMensaje(ev(m, { ...hola, tipo: "error", mensaje: "<img src=x onerror=alert(1)>" }), m, 0, limite());
+    expect(error.entrada?.mensaje).toBe("img src=x onerror=alert(1)");
+    const exp = procesarMensaje(ev(m, { ...hola, tipo: "exportar", formato: "<b>wav</b>", datos: {} }), m, 0, limite());
+    expect(exp.entrada?.formato).toBe("bwav/b");
+  });
 });
 
 describe("procesarMensaje · topes", () => {
@@ -204,6 +224,14 @@ describe("procesarMensaje · frecuencia (reloj simulado)", () => {
     expect(r2.motivo).toContain("frecuencia");
     const r3 = procesarMensaje(ev(m, hola), m, 6_000, r2.estado);
     expect(r3.entrada).not.toBeNull();
+  });
+  it("los tipos desconocidos también gastan fichas del marco", () => {
+    const m = marcoDe();
+    let estado = limite();
+    for (let i = 0; i < 120; i++) estado = procesarMensaje(ev(m, { ...hola, tipo: "ovnis" }), m, 0, estado).estado;
+    const r = procesarMensaje(ev(m, { ...hola, tipo: "ovnis" }), m, 0, estado);
+    expect(r.entrada).toBeNull();
+    expect(r.motivo).toContain("frecuencia");
   });
 });
 
