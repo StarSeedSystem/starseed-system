@@ -4,7 +4,7 @@
 Claude a Hermes… usaremos el chat principal como canal del chat del director de toda la dirección general de
 MetaGenesis, completamente vinculado con todas las herramientas, conectores, memorias y contextos, incluyendo los
 accesos y permisos de dirección… y mejora la independencia de MetaGenesis con o sin esta computadora… Hermes lo
-usemos como la herramienta para conectar, sincronizar y vincularlo con el Puente de Mando, pero que no sea
+usemos como la herramienta para conectar, sincronizar y vincularlo con Genesis, pero que no sea
 dependiente. El autodesarrollo y las tareas de MetaGenesis y sus contenedores activos, con los accesos y permisos
 de publicación, deben ser independientes, autogestionados en los servidores disponibles inteligentemente, con los
 mismos datos de los medidores desde cualquier neurona de la cuenta y desde cualquier dispositivo (automeshrouting).»

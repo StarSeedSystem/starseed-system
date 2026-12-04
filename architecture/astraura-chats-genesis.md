@@ -842,7 +842,7 @@ def linea_registro(e: dict, resultado: str, motivo: str, t: str) -> dict   # sin
   - Todo el texto visible va en español neutro.
   - `src/lib/__tests__/nombre-genesis.test.ts` rechaza «Mando», «Puente de Mando» y «Centro de Mando» en cualquier texto o
     comentario de `src/`. Por eso los puentes se llaman **«Puentes de Telegram»**, aunque Alex diga «puentes de mando», y los
-    identificadores (`mando`, `/api/mando`) no se cambian.
+    identificadores (`mando`, `/api/mando`) no se cambian. Los nombres ahora usan **«Genesis»** como producto principal.
   - Nombres propuestos: «Astraura IA y Orquestación», «Genesis», «Chats de Genesis», «Agentes de Genesis», «Agentes de
     PoliGenesis», «Agentes de MetaGenesis», «Dirección», «Hermes y avisos», «Peticiones y encargos», «Avisos de los
     directores».
