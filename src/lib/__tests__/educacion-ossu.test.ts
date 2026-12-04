@@ -5,14 +5,20 @@
  */
 
 import { describe, it, expect } from "vitest";
+<<<<<<< HEAD
 import { readFileSync } from "node:fs";
 import path from "node:path";
+=======
+>>>>>>> 3181b20cb (salvavidas · INF1025D: trabajo del agente antes de las puertas (tsc / vitest))
 import { BUILTIN_NODES } from "@/lib/education/curriculum";
 import {
     AVISO_LICENCIA_OSSU,
     buscarEnOssu,
     cursosDeNodo,
+<<<<<<< HEAD
     cursosDeSeccion,
+=======
+>>>>>>> 3181b20cb (salvavidas · INF1025D: trabajo del agente antes de las puertas (tsc / vitest))
     itinerarioOssu,
     nodosConOssu,
     seccionesOssu,
@@ -99,6 +105,7 @@ describe("consultas del módulo", () => {
         expect(cursosDeNodo("id-que-no-existe")).toEqual([]);
     });
 
+<<<<<<< HEAD
     it("cursosDeSeccion devuelve cursos en orden y de la sección correcta", () => {
         const deIntro = cursosDeSeccion("Intro CS");
         expect(deIntro.length).toBeGreaterThan(0);
@@ -108,6 +115,8 @@ describe("consultas del módulo", () => {
         expect(cursosDeSeccion("seccion-inexistente")).toEqual([]);
     });
 
+=======
+>>>>>>> 3181b20cb (salvavidas · INF1025D: trabajo del agente antes de las puertas (tsc / vitest))
     it("AVISO_LICENCIA_OSSU es copia del aviso del dato", () => {
         expect(AVISO_LICENCIA_OSSU).toBe(
             "El MIT cubre el texto del repositorio (la lista y su orden). Los cursos enlazados son de sus anfitriones (MIT OpenCourseWare, Open Learning Library, Harvard, Coursera, edX…) con licencias propias, a menudo no comerciales: el OS enlaza, nunca copia ni redistribuye su material.",
@@ -190,6 +199,7 @@ describe("buscarEnOssu", () => {
         expect(buscarEnOssu("seguridad").length).toBe(5);
     });
 });
+<<<<<<< HEAD
 
 describe("el módulo está aplicado, no sólo integrado", () => {
     const RAIZ = path.resolve(__dirname, "../../..");
@@ -215,3 +225,5 @@ describe("el módulo está aplicado, no sólo integrado", () => {
         expect(src).toContain("createGuide(itinerarioOssu())");
     });
 });
+=======
+>>>>>>> 3181b20cb (salvavidas · INF1025D: trabajo del agente antes de las puertas (tsc / vitest))
