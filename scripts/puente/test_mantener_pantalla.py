@@ -70,6 +70,15 @@ class ConstruirOrdenTests(unittest.TestCase):
         self.assertEqual(orden[0], "systemd-inhibit")
         self.assertIn("--what=sleep:idle", orden)
 
+    def test_systemd_inhibit_argumentos_completos(self):
+        orden = construir_orden("linux", "sistema", 42, False) or []
+        self.assertEqual(orden[0], "systemd-inhibit")
+        self.assertIn("--what=sleep:idle", orden)
+        self.assertIn("--mode=block", orden)
+        self.assertIn("--why=StarSeed OS mantiene procesos vivos", orden)
+        self.assertIn("sleep", orden)
+        self.assertIn("infinity", orden)
+
     def test_sin_herramienta_o_apagado(self):
         self.assertIsNone(construir_orden("win32", "sistema", 42, False))
         self.assertIsNone(construir_orden("darwin", None, 42, True))
