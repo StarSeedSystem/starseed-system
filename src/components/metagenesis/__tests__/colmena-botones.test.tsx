@@ -82,6 +82,22 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
         expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, confirmar: true });
     });
 
+    it("un nodo que puede ser contenedor y ya tiene trabajo en curso lo sigue ofreciendo, sin confirmar", () => {
+        const b = botonesNeurona({
+            nodo: "oracle-a1-bbbbbb",
+            vivo: true,
+            so: "linux",
+            enCurso: 1,
+            contenedor: { activo: false, agentes: 2, apto: true, motivo: "2 agente(s) por la memoria y los núcleos." },
+            relevoActivo: true,
+        });
+        // Apuntarlo como contenedor es lo que le da MÁS trabajo: la tarea en curso no lo bloquea ni pide confirmar.
+        expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: "Usar como contenedor (2 agentes)" });
+        expect(b.contenedor.confirmar).toBeFalsy();
+        expect(b.contenedor.explica).toBe("Este aparato coge tareas de la cola como la Mac.");
+        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, confirmar: true });
+    });
+
     it("contenedor activo: explica «Termina lo que lleva y no coge más.» y pide confirmar si hay trabajo", () => {
         const sin = botonesNeurona({
             nodo: "oracle-a1-bbbbbb",
