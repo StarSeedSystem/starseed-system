@@ -241,6 +241,63 @@ class AltaCapacidadCLI(unittest.TestCase):
         self.assertTrue(d["cupo"]["ok"])
         self.assertEqual(d["elegidas"], ["T1"])
 
+    def test_rutas_por_entorno_como_los_demas_scripts(self):
+        # Rescate de la rama de la nube (RTVAR1021C): con SOLO STARSEED_ROOT y
+        # STARSEED_LIMITES_CLAUDE, como limites_claude y asignar_huecos, el CLI deriva
+        # el progreso de la raíz (main solo probaba la derivación con STARSEED_OLAS
+        # o fijando STARSEED_PROGRESO a mano).
+        cola, progreso, limites = self._preparar()
+        env = dict(os.environ,
+                   STARSEED_ROOT=os.path.dirname(os.path.dirname(os.path.dirname(cola))),
+                   STARSEED_LIMITES_CLAUDE=limites)
+        env.pop("STARSEED_PROGRESO", None)
+        env.pop("STARSEED_OLAS", None)
+        r = subprocess.run([sys.executable, CLI, "--json"], capture_output=True, text=True,
+                           timeout=30, env=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        d = json.loads(r.stdout)
+        self.assertTrue(d["cupo"]["ok"])
+        self.assertEqual([c["id"] for c in d["candidatas"]], ["T1", "T2", "T5"])
+        self.assertEqual(d["elegidas"], ["T1"])
+
+    @unittest.expectedFailure
+    def test_tarea_viva_en_otro_medio_no_es_candidata(self):
+        """FALLO REAL en main: `en_curso`, `reasignada` y `por_traer` son estados vivos
+        (carril nube / cola viva: ESTADOS_VIVOS de recoger_worktrees.py), pero
+        `candidatas()` de alta-capacidad.py solo excluye `en_curso` y las cerradas:
+        una tarea `reasignada` (prestada a la nube, al A1 o a la Maggabox) o `por_traer`
+        (que traer_nube ya trae a main) se lista como candidata de la dirección.
+        Lo que main SÍ cumple (en_curso, commit, capacidad normal, bloqueada candidata,
+        sin_cambios elegible) se afirma aquí y pasará solo cuando se arregle el hueco:
+        entonces este decorador sobrará y la prueba irá en verde."""
+        cola, progreso, limites = self._entorno(
+            [
+                {"id": "ALTA", "titulo": "Cogida por otro", "capacidad": "alta"},
+                {"id": "TRES", "titulo": "Prestada a la nube", "capacidad": "alta"},
+                {"id": "FALLO", "titulo": "Reintenable", "capacidad": "alta"},
+                {"id": "FACIL", "titulo": "Normal", "capacidad": "normal"},
+                {"id": "HECHA", "titulo": "Ya integrada", "capacidad": "alta"},
+                {"id": "DEP", "titulo": "Viniendo de la nube", "capacidad": "alta"},
+                {"id": "BLOQ", "titulo": "Bloqueada alta", "capacidad": "alta"},
+            ],
+            {
+                "ALTA": {"estado": "en_curso"},
+                "TRES": {"estado": "reasignada"},
+                "FALLO": {"estado": "sin_cambios", "intentos_auto": 2},
+                "FACIL": {"estado": "pendiente"},
+                "HECHA": {"estado": "commit"},
+                "DEP": {"estado": "por_traer"},
+                "BLOQ": {"estado": "bloqueada"},
+            },
+            _limites_frescos(),
+        )
+        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                                    "--limites", limites, "--json").stdout)
+        # Quedan BLOQ y FALLO: ni ALTA/TRES/DEP (vivas en otro medio), ni HECHA (commit),
+        # ni FACIL (capacidad normal). BLOQ no se elige: la juzga el revisor.
+        self.assertEqual([c["id"] for c in d["candidatas"]], ["BLOQ", "FALLO"])
+        self.assertEqual(d["elegidas"], ["FALLO"])
+
     # NOTA: test_en_marcha_reduce_las_elegidas_y_llena_el_tope
     # El comportamiento "2 Opus en marcha" (cupo.ok=false cuando en_marcha >= max_agentes)
     # NO existe en main (cupo_claude no mira en_marcha). La rama lo esperaba pero no se integró.
