@@ -15,8 +15,16 @@ const baseOferta = (o: Partial<OfertaNeurona> = {}): OfertaNeurona => ({
   ...o,
 });
 
+<<<<<<< HEAD
 const abrir = (app: AppApertura, ofertas: Partial<OfertaNeurona> = {}, porParte: ResultadoPlanificacion["porParte"] = {}): ModoApertura =>
   comoAbrir(app, baseOferta(ofertas), { porParte });
+=======
+const abrir = (
+  app: AppApertura,
+  ofertas: Partial<OfertaNeurona> = {},
+  porParte: ResultadoPlanificacion["porParte"] = {}
+): ModoApertura => comoAbrir(app, baseOferta(ofertas), { porParte });
+>>>>>>> cefedbdaf (salvavidas · APM1017N: trabajo del agente antes de las puertas (tsc / vitest))
 const APP: AppApertura = { id: "app" };
 
 describe("comoAbrir", () => {
@@ -85,7 +93,11 @@ describe("comoAbrir", () => {
     expect(noRamificada.motivo).toContain("Suelo");
   });
 
+<<<<<<< HEAD
   it("nativa: montada por la pasarela, con volumen ajeno o ya presente", () => {
+=======
+  it("nativa fuera del disco con volumen ajeno: montada por la pasarela local", () => {
+>>>>>>> cefedbdaf (salvavidas · APM1017N: trabajo del agente antes de las puertas (tsc / vitest))
     const res = abrir(
       { ...APP, ejecucion: ["montada"], requisitos: { volumen: "v-app" } },
       {},
@@ -94,9 +106,12 @@ describe("comoAbrir", () => {
     expect(res.modo).toBe("montada");
     expect(res.destino).toBe("pasarela-local");
     expect(res.motivo).toContain("pasarela");
+<<<<<<< HEAD
     const presente = abrir({ ...APP, ejecucion: ["montada"], requisitos: { volumen: "v1" } });
     expect(presente.modo).toBe("montada");
     expect(presente.motivo).toContain("ya está");
+=======
+>>>>>>> cefedbdaf (salvavidas · APM1017N: trabajo del agente antes de las puertas (tsc / vitest))
   });
 
   it("prioridad: con volumen ausente se prefiere por-bandas a transmitida", () => {

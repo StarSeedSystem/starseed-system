@@ -1,7 +1,13 @@
 // ════════════════════════════════════════════════════════════════
 // Modos de abrir una app en la malla (§5 de apps-en-la-malla.md)
+<<<<<<< HEAD
 // Puro: sin red, sin disco, sin reloj propio. Elige entre local, por-bandas,
 // montada, transmitida y ramificada con lo que presta la neurona y el plan.
+=======
+// Puro: sin red, sin disco, sin reloj propio. Elige entre local,
+// por-bandas, montada, transmitida y ramificada mirando lo que la
+// neurona prestará y lo que la bolsa ya decidió.
+>>>>>>> cefedbdaf (salvavidas · APM1017N: trabajo del agente antes de las puertas (tsc / vitest))
 // ════════════════════════════════════════════════════════════════
 
 import type { ModoEjecucion, RequisitosApp } from "../../components/dashboard/apps/launcher-types";
@@ -81,6 +87,7 @@ export function comoAbrir(
         };
     }
 
+<<<<<<< HEAD
     // App nativa: su volumen se ve como disco del sistema por la pasarela
     // local (WebDAV), esté ya en el almacén o llegue por bandas.
     if (modos.includes("montada") && pideVolumen) {
@@ -91,6 +98,15 @@ export function comoAbrir(
             motivo: fuente
                 ? `Se monta el volumen ${app.requisitos?.volumen} (bandas desde ${fuente}) por la pasarela local.`
                 : `El volumen ${app.requisitos?.volumen} ya está en esta neurona; se monta por la pasarela local.`,
+=======
+    // App nativa que no vive en este disco: el volumen se monta como disco
+    // del sistema por la pasarela local (WebDAV en 127.0.0.1).
+    if (modos.includes("montada") && pideVolumen && faltaVolumen && bytes.length > 0) {
+        return {
+            modo: "montada",
+            destino: "pasarela-local",
+            motivo: `Se monta el volumen (bandas desde ${bytes[0].destino}) por la pasarela local.`,
+>>>>>>> cefedbdaf (salvavidas · APM1017N: trabajo del agente antes de las puertas (tsc / vitest))
         };
     }
 
@@ -115,6 +131,10 @@ export function comoAbrir(
     }
 
     // Suelo: nunca «nada». Se abre en local y se dice lo que falta.
+<<<<<<< HEAD
     const aviso = faltas.length > 0 ? ` Falta aquí: ${faltas.join("; ")}.` : " La red no ofrece otra forma admitida.";
+=======
+    const aviso = faltas.length > 0 ? ` Falta aquí: ${faltas.join("; ")}.` : " Falta información de requisitos.";
+>>>>>>> cefedbdaf (salvavidas · APM1017N: trabajo del agente antes de las puertas (tsc / vitest))
     return { modo: "local", destino: neurona.nodoId, motivo: `Suelo: se abre en local porque la red no cubre lo que pide.${aviso}` };
 }
