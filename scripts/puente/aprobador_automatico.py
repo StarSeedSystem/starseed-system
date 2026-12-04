@@ -422,9 +422,11 @@ def _tarea_revisar_antigravity(tid: str, tarea: dict, sha: str, motivo: str) -> 
     base = dict(tarea or {})
     titulo = str(base.get("titulo") or tid)
     encargo = (
-        "REVISIÓN de %s, sha %s. El aprobador automático detectó una objeción sin resolver con "
-        "impacto alto y el director de Antigravity debe resolverla. No se rechaza automáticamente; "
-        "primera revisión pasa a 'revisar'. Tras 2 revisiones fallidas se rechaza definitivamente.\n\n"
+        "REVISIÓN de %s (sha %s). El aprobador automático encontró una objeción sin resolver y NO "
+        "la rechaza: la revisa un director de Antigravity, de otra familia de modelo, antes de "
+        "decidir. Mira la objeción contra el diff de la rama conservada y responde con un veredicto "
+        "explícito: si se puede integrar, dilo y arregla solo la objeción; si no, explica en lenguaje "
+        "llano por qué no puede entrar. Solo tras 2 revisiones fallidas se rechaza definitivamente.\n\n"
         "Objeción: %s\n\nTarea original: %s"
         % (tid, sha[:12], motivo[:800], titulo))
     if base.get("prompt"):
@@ -482,23 +484,37 @@ def aplicar(decs):
             rechazos_t = rechazos_temporal.setdefault(tid, {"intentos": 0, "nota_original": ""})
             rechazos_t["intentos"] += 1
             rechazos_t["nota_original"] = d["motivo"][:300]
-            if rechazos_t["intentos"] >= 2 and not viva:
-                _corregir(tid, {"estado": "rechazada", "nota": "rechazada definitivamente: dos revisiones fallidas del director de Antigravity; motivo: %s; rama %s conservada"
-                                % (rechazos_t["nota_original"][:200], c["_rama"]["rama"])})
+            intentos = rechazos_t["intentos"]
+            if intentos >= 2 and not viva:
+                # La segunda revisión tampoco resolvió la objeción: ahí sí se rechaza. La nota lo
+                # dice en lenguaje llano y deja claro que la rama no se tira.
+                _corregir(tid, {"estado": "rechazada",
+                                "nota": "rechazada tras dos revisiones fallidas del director de "
+                                        "Antigravity: la objeción no se pudo resolver; motivo: %s; "
+                                        "rama %s conservada"
+                                        % (rechazos_t["nota_original"][:200], c["_rama"]["rama"])})
                 frases.append("rechazo definitivo %s: dos revisiones fallidas; rama conservada" % tid)
                 del rechazos_temporal[tid]
-            elif viva:
-                _corregir(tid, {"estado": "revisar", "por": "antigravity", "intentos_rechazo": rechazos_t["intentos"],
-                                "nota": "NOM1125D pasa a revisión: el aprobador automático detecta una objeción sin resolver con impacto alto. El director de Antigravity debe resolverla. Tras 2 revisiones fallidas se rechaza definitivamente (intentos: %d). Motivo: %s; rama %s conservada"
-                                % (rechazos_t["intentos"], rechazos_t["nota_original"][:200], c["_rama"]["rama"])})
-                seg = _tarea_revisar_antigravity(tid, c["_tarea"], c["_rama"]["sha"], d["motivo"])
-                _encolar_seguimiento(seg)
-                frases.append("paso a revisión %s: encolada tarea de revisión para Antigravity; motivo: %s" % (tid, d["motivo"][:100]))
+                continue
+            # Primera vez (viva o suelta): NO se rechaza de verdad. La tarea pasa a «revisar», la
+            # rama se conserva y un director de Antigravity (otra familia de modelo) decide. Así no
+            # queda ninguna nota de «sin revisión humana»: alguien la mira antes de rechazar nada.
+            _corregir(tid, {"estado": "revisar", "por": "antigravity", "intentos_rechazo": intentos,
+                            "nota": "pasa a revisión, no se rechaza: el aprobador automático encontró "
+                                    "una objeción sin resolver y la revisa un director de Antigravity "
+                                    "(otra familia de modelo) antes de decidir. Queda conservada la rama "
+                                    "%s (revisión %d de 2). Motivo: %s"
+                                    % (c["_rama"]["rama"], intentos, rechazos_t["nota_original"][:200])})
+            seg = _tarea_revisar_antigravity(tid, c["_tarea"], c["_rama"]["sha"], d["motivo"])
+            _encolar_seguimiento(seg)
+            if viva:
+                frases.append("paso a revisión %s: encolada %s para Antigravity; motivo: %s"
+                              % (tid, seg["id"], d["motivo"][:100]))
             else:
-                _corregir(tid, {"estado": "revisar", "por": "antigravity", "intentos_rechazo": rechazos_t["intentos"],
-                                "nota": "revisión pendiente: motivo original: %s; rama %s conservada"
-                                % (rechazos_t["nota_original"][:200], c["_rama"]["rama"])})
-                frases.append("rechazo %s (pasando a revisión): %s" % (tid, d["motivo"][:100]))
+                frases.append("reviso %s antes de rechazar: encolada %s; motivo: %s"
+                              % (tid, seg["id"], d["motivo"][:100]))
+            if not ok:
+                frases.append("no pude pedir que se suelte el trabajador de %s; la revisión sigue" % tid)
             continue
         if accion in ("aprobar", "aprobar_con_seguimiento"):
             if viva:
