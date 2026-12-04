@@ -1,0 +1,104 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "ola": "direccion-1129",
+   "prioridad": 80,
+   "capacidad": "media",
+   "id": "BAT1129Sb",
+   "titulo": "La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_pruebas_malla_ordenes_1129.py"
+   ],
+   "depende": [],
+   "prompt": "BAT1129S · VA DESPUÉS DE PRU1129B (mismo archivo). EVIDENCIA REAL (29-11, 22:20 hora local = 30-11 04:20 UTC): la dirección lanzó seguidas, con 5 s entre ellas, tres pruebas de control con `pruebas_malla.py correr <id> --margen 45 --presupuesto 200 --sin-cerrar`: B4-TB-MB-042010 (tableta → Mac), B4-TF-MB-042014 (teléfono → Mac) y B4-TB-TF-042019 (tableta → teléfono). El conductor imprimió para las TRES «fallo sin-aparato» a los 4 s de lanzar cada una. Los archivos de ~/.starseed/produccion/banco-llamadas dicen otra cosa: 042010.resultado.json = {ok:false, motivo:'sin-aparato'} con hora 04:20:13.9Z; 042014 y 042019 = {ok:true, motivo:'aceptada'} con hora 04:20:25.5Z, es decir, escritos DESPUÉS de que el conductor ya hubiera dado su veredicto. El conductor leyó el resultado de la orden anterior y se lo colgó a la nueva. Además el buzón del banco admite una orden a la vez: la segunda y la tercera se quedaron esperando y la app las recogió juntas. Y el veredicto real de cada prueba llegó por el registro de los aparatos mucho después (teléfono → Mac: «fallo:sin-respuesta» a las 04:20:58Z; tableta → teléfono: «fallo:sin-respuesta» a las 04:21:38Z) y el informe no lo recogió. TAREA: 1) cada orden espera SU propio .resultado.json (por id) y nunca acepta uno escrito antes de lanzarla; si no aparece dentro del presupuesto, el veredicto es «sin-dato: la app no recogió la orden», no un motivo heredado. 2) Antes de lanzar una orden, espera a que la anterior haya sido recogida (buzón libre) con un tope claro; si no se libera, dilo en palabras llanas y no lances. 3) El veredicto final de una prueba de control sale de la línea «prueba-fin id=… resultado=… motivo=…» del aparato que controla (propia o reflejada), esperándola duración + margen; «aceptada» solo significa que la orden se entregó. 4) Tabla previa de parejas: con lo que ya se puede leer sin tocar nada (registros de control de la Mac y de la Maggabox), el informe dice en una frase por pareja si el aparato controlado ya aceptó al que controla; si no, la prueba se marca «pendiente de la persona: acepta <controlador> en <controlado> con su código» en vez de «fallo». Nunca aceptes tú un controlador. 5) Pruebas con archivos de resultado simulados que reproduzcan el caso de arriba (resultado viejo presente, el nuevo llega tarde) y fallen sin el arreglo. Informe para personas: sin siglas, diciendo qué aparato y qué hacer.\n\n## PARTE 2 DE 2 (la dirección dividió BAT1129S: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_pruebas_malla_ordenes_1129.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47320816257`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ts/puente/taller_produccion.py\nAuto-merging scripts/puente/test_taller_produccion.py\nerror: could not apply 9515c3823e... direccion-1129 · BAT1129S-d2: La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 2 de 2)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47320816257:refs/remotes/origin/nube/47320816257\"` y `git cherry-pick --no-commit fde886a522d5 9515c3823e0b`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/taller_produccion.py, scripts/puente/test_pruebas_malla_ordenes_1129.py, scripts/puente/test_style_frames.py, scripts/puente/test_taller_produccion.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "BAT1129S",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "BAT1129S-d1"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47320816257"
+  },
+  {
+   "id": "IMG-agentes-director-produccion-version-expe",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión experimental · Flujo modular, matriz de formatos y protocolo 04–09 para «Una solución para la paz :)»",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión experimental · Flujo modular, matriz de formatos y protocolo 04–09 para «Una solución para la paz :)». # Próximos pasos 04–09 · «Una solución para la paz :)» (v3 · Versión experimental)\n\n**Proyecto:** #03 · Dirección Audiovisual MetaGenesis (Sociedad StarSeed)  \n**Estado de sistema:** PRD1201 (00–03) aprobado (01-12-2026 17:52); primer corte 8:51 a −14 LUFS operativo (06-11-2026); desarrollo paralelo de identidad #14.  \n**Enfoque experimental:** Tratar las tres piezas (8:51, 5:00 y 3× 9:16) no como recortes descendentes de un único archivo, sino como **un organismo audiovisual modular**: escenas con capas desacopladas (fondo Blender + interfaz HyperFrames + acento táctil Higgsfield) que se reen Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-storyboarder-version-sobria-hoja",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión sobria · Hojas de modelo de precisión óptica y storyboard de catálogo luminoso (68 s)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión sobria · Hojas de modelo de precisión óptica y storyboard de catálogo luminoso (68 s). # Versión sobria · Hojas de modelo y storyboard de catálogo luminoso\n\n**Estado:** visualización conceptual en desarrollo (sin modelos 3D definitivos; ficha #09, 01-12-2026).  \n**Duración total:** 68,0 s (pieza ≥ 60 s: abre con la intro canónica «Génesis del símbolo» de 29,6 s).  \n**Dirección:** rigor de taller artesanal, óptica verosímil en Blender local (https://www.blender.org/) con HDRI de Poly Haven (https://polyhaven.com/), animática en `figcraft`, `diagram-design`, `hyperframes` y `motion-graphics`, presentación revisable por Maggasukha en `frontend-slides`, y etalonaje/audio en FFmpeg ( Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-storyboarder-version-expresiva-h",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión expresiva · Hojas emocionales y storyboard de encuentro orgánico (74 s)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión expresiva · Hojas emocionales y storyboard de encuentro orgánico (74 s). # Versión expresiva · Hojas emocionales y storyboard de encuentro orgánico\n\n**Estado:** visualización conceptual en desarrollo (sin modelos 3D finales; ficha #09, 01-12-2026).  \n**Duración total:** 74,0 s (pieza ≥ 60 s: abre con la intro canónica «Génesis del símbolo» de 29,6 s).  \n**Dirección:** micro-relato visual cálido y sin diálogos para público general y juvenil. Encarna la idea fuerza «Cada personaje es una cualidad de la comunidad» (ficha #09, 01-12-2026) con cámara orgánica de resorte lento, Blender local (https://www.blender.org/) + Poly Haven (https://polyhaven.com/), animática en ` Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-director-produccion-parte-4-tres",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 4 · Tres rutas, Riesgos, Calendario con checkpoints y Decisiones",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 · Tres rutas, Riesgos, Calendario con checkpoints y Decisiones. # Plan de Producción 04–09 · Versión recomendada (Parte 4)\n\n## Tres rutas de producción listas para decidir\n| Ruta | Alcance técnico | Presupuesto externo / Créditos | Cuándo elegirla |\n| :--- | :--- | :--- | :--- |\n| **Ruta A · Local gratuita** | 100 % Blender (Mac, A1, Maggabox) + HyperFrames + FFmpeg. Sustituye Higgsfield por *Geometry Nodes* (vapor), *rig* simple de manos y báscula animada. | **0 € / 0 créditos** | Máxima soberanía local y presupuesto cero sin renunciar a presencia humana sugerida. |\n| **Ruta B · Mixta (Recomendada)** | Arquitectura, vidrio e interfaces 100 % locales + **2 Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-director-produccion-version-reco",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión recomendada · Parte 1: Fichas I3–I9, criterio visual y 04 Bocetos Blender",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión recomendada · Parte 1: Fichas I3–I9, criterio visual y 04 Bocetos Blender. # Próximos pasos 04–09 · I3–I9 · Versión recomendada\n\n**Proyecto #08 · Redes (shorts, reels y carruseles)** · Etapa «Próximos pasos» · Rol: Dirección de producción.\n**Principio rector:** una revolución de diseño, no de conflicto (Buckminster Fuller); periodismo de soluciones, futuros cálidos y regenerativos, sin pornografía del desastre. En clave ontocrática: visibilidad a la profundidad verificable, nunca al ruido. **Regla madre:** nada se publica sin la palabra de **Maggasukha**.\n\n---\n\n## Fichas de dirección por pieza (I3–I9)\n\n> [!IMPORTANT]\n> Ninguna pieza entra en render final sin su víncu Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-investigador-audiovisual-verific",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Verificación de fuentes y citas (MetaGenesis)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Verificación de fuentes y citas (MetaGenesis). 4 de 6 fuentes verificadas (URL viva y cita literal hallada en la página).\n\n| URL | Estado | Citas halladas |\n|---|---|---|\n| https://ri-ng.uaq.mx/handle/123456789/11928 | verificada | 1/1 |\n| https://arstechnica.com/ai/2025/04/microsoft-researchers-create-super%E2%80%91efficient-ai-that-uses-up-to-96-less-energy | verificada | 1/1 |\n| https://revistaespejo.com/2024/10/23/construccion-de-paz-necesitamos-restablecer-un-sentido-comunitario-alerta-cesar-burgos | url viva, cita por verificar | 0/1 |\n| https://blockclubchicago.org/2024/02/05/el-arbol-mutual-aid-group-opens-free-store-in-logan-squar Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG-agentes-storyboarder-version-expresiva-h",
+   "IMG-agentes-storyboarder-version-sobria-hoja",
+   "IMG-agentes-director-produccion-version-expe",
+   "IMG-agentes-director-produccion-parte-4-tres",
+   "IMG-agentes-investigador-audiovisual-verific",
+   "IMG-agentes-director-produccion-version-reco",
+   "BAT1129Sb"
+  ]
+ }
+}
