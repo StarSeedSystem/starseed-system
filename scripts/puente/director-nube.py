@@ -408,19 +408,20 @@ def reclamar_varadas_de_la_nube(runs_vivos):
         return [], {}
     resumen = _ULTIMO_RESUMEN[0] if _ULTIMO_RESUMEN else None
     if resumen is None:
-        # La medición falló: «0 runs» no es un dato, es no saber. No se devuelve nada.
         return [], {}
     runs = [r for r in ((resumen or {}).get("runs") or []) if isinstance(r, dict)]
-    # Cada run vivo debe decir qué cola lleva. Si lo medido no coincide con lo que puedo
-    # enumerar, no lo sé entero: no se devuelve nada.
-    if runs_vivos > 0 and len(runs) != runs_vivos:
-        return [], {}
-    ids_vivos = set()
-    for r in runs:
-        ids = ids_de_una_cola(r.get("cola"))
-        if ids is None:
-            return [], {}
-        ids_vivos |= ids
+    # Cada run vivo debe decir qué cola lleva. Si un run vivo no dice su cola —o su
+    # cola no se lee—, NO se devuelve nada: mejor esperar un ciclo que devolver lo que
+    # alguien está haciendo.
+    if runs_vivos > 0:
+        ids_vivos = set()
+        for r in runs:
+            ids = ids_de_una_cola(r.get("cola"))
+            if ids is None:
+                return [], {}
+            ids_vivos |= ids
+    else:
+        ids_vivos = set()
     jovenes = ids_de_colas_jovenes(os.path.join(RAIZ, "enjambre", "colas"), time.time())
     ids = RN.reclamar_varadas(tareas, runs_vivos, ids_vivos=ids_vivos, colas_jovenes=jovenes)
     if not ids:
