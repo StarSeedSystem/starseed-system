@@ -8,6 +8,7 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { createPortal } from "react-dom";
 import { Sparkles } from "lucide-react";
 import { OSWindow } from "../os-window";
+import { ajusteInicialVentana, type Viewport } from "@/lib/design/composicion";
 
 vi.mock("@/context/appearance-context", () => ({
     useAppearance: () => ({ config: { themeStore: { activeMode: "primary" } } }),
@@ -22,6 +23,31 @@ function Ventana() {
         document.body,
     );
 }
+
+describe("ajusteInicialVentana · función pura (rescate ramas de la nube)", () => {
+    it("en escritorio no desplaza: el flex ya deja la ventana centrada", () => {
+        const viewport: Viewport = { ancho: 1440, alto: 900 };
+        const marco = { izquierda: 420, arriba: 200, ancho: 600, alto: 500 };
+        expect(ajusteInicialVentana(viewport, { y: marco.arriba, alto: marco.alto })).toEqual({ dy: 0, esHoja: false });
+    });
+
+    it("en teléfono baja el marco hasta anclar su borde inferior al viewport", () => {
+        const viewport: Viewport = { ancho: 400, alto: 800 };
+        const marco = { izquierda: 16, arriba: 56, ancho: 368, alto: 688 };
+        const { dy, esHoja } = ajusteInicialVentana(viewport, { y: marco.arriba, alto: marco.alto });
+        expect(esHoja).toBe(true);
+        expect(dy).toBe(56);
+        expect(marco.arriba + dy + marco.alto).toBe(viewport.alto);
+    });
+
+    it("en teléfono también centra en horizontal cuando el marco no lo estaba (dx lo maneja el flex, no la función)", () => {
+        const viewport: Viewport = { ancho: 400, alto: 800 };
+        const marco = { izquierda: 0, arriba: 0, ancho: 320, alto: 600 };
+        const { dy, esHoja } = ajusteInicialVentana(viewport, { y: marco.arriba, alto: marco.alto });
+        expect(esHoja).toBe(true);
+        expect(dy).toBe(200);
+    });
+});
 
 /** Fija el viewport de jsdom (no hay layout real) y devuelve cómo restaurarlo. */
 function conViewport(ancho: number, alto: number): () => void {

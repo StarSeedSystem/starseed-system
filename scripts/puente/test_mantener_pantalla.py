@@ -28,6 +28,13 @@ class LeerModoTests(unittest.TestCase):
         self.assertIsNone(leer_modo(json.dumps({"activa": False})))
         self.assertEqual(leer_modo(json.dumps({"activa": True})), "pantalla")
 
+    def test_no_dict_json_por_defecto_pantalla(self):
+        self.assertEqual(leer_modo("[1]"), "pantalla")
+        self.assertEqual(leer_modo("{}"), "pantalla")
+        self.assertEqual(leer_modo('"string"'), "pantalla")
+        self.assertEqual(leer_modo("123"), "pantalla")
+        self.assertEqual(leer_modo("true"), "pantalla")
+
 
 class ConstruirOrdenTests(unittest.TestCase):
     def test_keepalive_pantalla_y_sistema(self):
@@ -39,6 +46,14 @@ class ConstruirOrdenTests(unittest.TestCase):
             construir_orden("linux", "sistema", 7, True, 30),
             ["keepalive", "--plain", "--keep-display=false", "--pid", "7", "-b", "30"],
         )
+
+    def test_keepalive_umbral_personalizado_en_darwin(self):
+        orden = construir_orden("darwin", "pantalla", 99, True, umbral=40)
+        self.assertIsNotNone(orden)
+        if orden:
+            self.assertEqual(orden[-2:], ["-b", "40"])
+            self.assertEqual(orden[0], "keepalive")
+            self.assertIn("--keep-display=true", orden)
 
     def test_macos_sin_keepalive(self):
         self.assertEqual(
@@ -94,6 +109,15 @@ class CicloTests(unittest.TestCase):
         self.assertEqual(
             escritos,
             [{"modo": "pantalla", "herramienta": "/usr/bin/caffeinate", "pid": 42}],
+        )
+
+    def test_sin_herramienta_escribe_estado_y_no_lanza(self):
+        servicio, popen, escritos = servicio_simulado(plataforma="win32", keepalive=False)
+        servicio.ciclo(ajuste("pantalla"))
+        popen.assert_not_called()
+        self.assertEqual(
+            escritos,
+            [{"modo": None, "herramienta": None, "pid": 42}],
         )
 
     def test_sistema_con_keepalive_no_duerme_pantalla(self):
