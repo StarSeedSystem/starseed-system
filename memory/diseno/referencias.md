@@ -53,6 +53,7 @@ tarea de diseño; requiere alcance propio (`architecture/director-diseno.md:144-
 ## Skills disponibles en el repositorio
 
 - [`design-md`](../../.agent/skills/design-md/SKILL.md) — sintetiza un sistema semántico desde un proyecto Stitch (`.agent/skills/design-md/SKILL.md:2-3`).
+- [`awesome-design-md`](../../.agent/skills/awesome-design-md/SKILL.md) — estudia cómo 84 productos reales resuelven interfaces y escribe DESIGN.md para el contexto StarSeed (`.agent/skills/awesome-design-md/SKILL.md:2-3`). Usa el índice `INDICE.md` y lee referencias por HTTPS una a una.
 - [`enhance-prompt`](../../.agent/skills/enhance-prompt/SKILL.md) — convierte una idea de UI en un prompt estructurado con contexto del sistema (`.agent/skills/enhance-prompt/SKILL.md:2-3`).
 - [`grafo-codigo`](../../.agent/skills/grafo-codigo/SKILL.md) — consulta dependencias e impacto en GitNexus antes de tocar componentes (`.agent/skills/grafo-codigo/SKILL.md:2-3`).
 - [`react-components`](../../.agent/skills/react-components/SKILL.md) — transforma diseños Stitch en componentes React modulares y validados (`.agent/skills/react-components/SKILL.md:2-3`).
