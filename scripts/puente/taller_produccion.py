@@ -716,6 +716,7 @@ def producir_bocetos(man, out, medio="mac"):
             except Exception:
                 pass
         hoja.save(os.path.join(out, "hoja_de_contactos.png"))
+    os.makedirs(out, exist_ok=True)
     os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
     lista = os.path.join(out, "animaticas", "lista.txt")
     horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
