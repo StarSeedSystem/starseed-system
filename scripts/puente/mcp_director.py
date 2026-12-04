@@ -162,8 +162,12 @@ ESQUEMAS = {
     "produccion_reanudar": _esquema(
         {"quien": _P_QUIEN, "motivo": _P_MOTIVO}, ["quien", "motivo"]
     ),
-    "canal_leer": _esquema(
-        {"canal": _s("string", "Canal a leer (principal, general, audiovisual).", enum=["principal", "general", "audiovisual"]), "limite": _P_LIMITE},
+    "leer_canal": _esquema(
+        {
+            "canal": _s("string", "Canal a leer (principal, general, audiovisual).", enum=["principal", "general", "audiovisual"]),
+            "limite": _P_LIMITE,
+            "desde": _P_DESDE,
+        },
         ["canal"],
     ),
     "canal_decir": _esquema(

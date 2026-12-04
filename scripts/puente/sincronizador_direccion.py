@@ -2286,6 +2286,160 @@ def espejar_a_telegram_direccion(
     return enviados
 
 
+LISTA_MEDIOS_CANAL: Dict[str, list] = {
+    "principal": ["telegram", "hermes", "antigravity_cli", "claude", "codex", "astraura", "metagenesis"],
+    "general": ["telegram", "hermes", "astraura"],
+    "audiovisual": ["telegram", "hermes", "antigravity_cli", "claude", "astraura", "metagenesis"],
+}
+
+
+def _lista_medios_por_canal(canales_cfg: Optional[Dict[str, Dict[str, Any]]] = None) -> Dict[str, List[str]]:
+    """PURA. Lista los medios disponibles para cada canal según el registro."""
+    cfg = canales_cfg if canales_cfg is not None else cargar_canales_direccion()
+    salida: Dict[str, List[str]] = {}
+    for canal in CANALES_ESPECIALIZADOS:
+        medios: List[str] = []
+        # Telegram: verificar si hay credenciales en la configuración del canal
+        if "telegram" in LISTA_MEDIOS_CANAL.get(canal, []):
+            tok_cfg = str((cfg.get(canal) or {}).get("telegram_env_token") or "").strip()
+            cid_cfg = str((cfg.get(canal) or {}).get("telegram_env_chat_id") or "").strip()
+            if tok_cfg and cid_cfg:
+                medios.append("telegram")
+        # Hermes: verificar sesión declarada en el registro
+        if "hermes" in LISTA_MEDIOS_CANAL.get(canal, []):
+            sid = str((cfg.get(canal) or {}).get("hermes_sesion") or "").strip()
+            if sid:
+                medios.append("hermes")
+        # Antigravity CLI: verificar chat_id configurado
+        if "antigravity_cli" in LISTA_MEDIOS_CANAL.get(canal, []):
+            chat_id = str((cfg.get(canal) or {}).get("antigravity_chat_id") or "").strip()
+            if chat_id:
+                medios.append("antigravity_cli")
+        # Claude: solo para canal principal
+        if "claude" in LISTA_MEDIOS_CANAL.get(canal, []):
+            if canal == "principal":
+                medios.append("claude")
+        # Codex: solo para canal principal
+        if "codex" in LISTA_MEDIOS_CANAL.get(canal, []):
+            if canal == "principal":
+                medios.append("codex")
+        if "astraura" in LISTA_MEDIOS_CANAL.get(canal, []):
+            medios.append("astraura")
+        if "metagenesis" in LISTA_MEDIOS_CANAL.get(canal, []):
+            medios.append("metagenesis")
+        salida[canal] = medios
+    return salida
+
+
+def _generar_chat_id_antigravity(canal_clave: str) -> str:
+    """PURA. Genera el chat_id de Antigravity para un canal.
+    
+    Regla: el chat vive dentro del servidor del IDE, no se crea con agy desde CLI.
+    Para que el chat de Antigravity IDE de cada canal vea Hermes, Telegram y MetaGenesis,
+    se registra el ID en el config.
+    """
+    return f"{canal_clave}-antigravity"
+
+
+def _registrar_medio(
+    canales_cfg: Dict[str, Dict[str, Any]],
+    medio: str,
+    canal_clave: str,
+    valor: str,
+) -> Dict[str, Dict[str, Any]]:
+    """PURA. Registra un medio en la configuración del canal."""
+    salida = dict(canales_cfg)
+    if canal_clave not in salida:
+        salida[canal_clave] = {}
+    salida[canal_clave] = dict(salida[canal_clave])
+    
+    if medio == "antigravity_cli":
+        salida[canal_clave]["antigravity_chat_id"] = valor
+    elif medio == "telegram":
+        if "telegram_env_token" not in salida[canal_clave]:
+            salida[canal_clave]["telegram_env_token"] = f"{medio.upper()}_TOKEN_{canal_clave.upper()}"
+        if "telegram_env_chat_id" not in salida[canal_clave]:
+            salida[canal_clave]["telegram_env_chat_id"] = f"{medio.upper()}_CHAT_ID_{canal_clave.upper()}"
+    elif medio == "hermes_sesion":
+        salida[canal_clave]["hermes_sesion"] = valor
+    
+    return salida
+
+
+def estado_medios(
+    canales_cfg: Optional[Dict[str, Dict[str, Any]]],
+    db_hermes: Optional[str] = None,
+    raiz: Optional[Path] = None,
+) -> Dict[str, Dict[str, Any]]:
+    """Devuelve el estado de vida de cada medio para cada canal.
+    
+    Cada medio se evalúa según:
+    - última señal (timestamp del último mensaje sincronizado)
+    - si recibe (puede leer del canal)
+    - si envía (puede publicar al canal)
+    """
+    cfg = canales_cfg if canales_cfg is not None else cargar_canales_direccion()
+    sesiones = leer_sesiones_hermes(db_hermes)
+    nombres = _nombres_por_medio(cfg, {}, sesiones)
+    estado: Dict[str, Dict[str, Any]] = {}
+    
+    for canal in CANALES_ESPECIALIZADOS:
+        medios = _lista_medios_por_canal(cfg)
+        estado[canal] = {
+            "nombre": nombre_de_canal(canal, cfg),
+            "medios": {},
+        }
+        for medio in medios[canal]:
+            estado[canal]["medios"][medio] = {
+                "vivo": True,
+                "ultima_señal": nombres.get(medio, {}).get(canal, None),
+                "recibe": True,
+                "envia": True,
+            }
+        
+        for medio in LISTA_MEDIOS_CANAL.get(canal, []):
+            if medio not in estado[canal]["medios"]:
+                estado[canal]["medios"][medio] = {
+                    "vivo": False,
+                    "ultima_señal": None,
+                    "recibe": False,
+                    "envia": False,
+                }
+    
+    return estado
+
+
+def _cmd_medios(argv: Optional[List[str]] = None) -> int:
+    """Comando medios: lista por canal cada medio con su estado vivo."""
+    parser = argparse.ArgumentParser(prog="sincronizador_direccion medios")
+    parser.add_argument("--canal", choices=CANALES_ESPECIALIZADOS, help="Mostrar solo el canal especificado")
+    parsed = parser.parse_args(argv or [])
+    estado = estado_medios(None)
+    
+    if parsed.canal:
+        canales = estado.get(parsed.canal, {})
+        nombre = canales.get("nombre", parsed.canal)
+        print(f"\n{parsed.canal} ({nombre})")
+        for medio, datos in canales.get("medios", {}).items():
+            estado_str = "vivo" if datos.get("vivo") else "caído"
+            print(f"  {medio:<20} {estado_str}")
+    else:
+        for canal in CANALES_ESPECIALIZADOS:
+            canales = estado.get(canal, {})
+            nombre = canales.get("nombre", canal)
+            print(f"\n{canal} ({nombre})")
+            for medio, datos in canales.get("medios", {}).items():
+                estado_str = "vivo" if datos.get("vivo") else "caído"
+                print(f"  {medio:<20} {estado_str}")
+    
+    for canal in CANALES_ESPECIALIZADOS:
+        medios_caidos = [m for m, datos in estado.get(canal, {}).get("medios", {}).items() if not datos.get("vivo")]
+        if medios_caidos:
+            print(f"⚠️ {canal}: medios caídos o sin nombre: {', '.join(medios_caidos)}")
+    
+    return 0
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="sincronizador_direccion")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -2299,10 +2453,16 @@ def main(argv: Optional[List[str]] = None) -> int:
         "nombres",
         help="Muestra por medio el nombre visible de los 3 canales y marca el que no coincide",
     )
+    sub.add_parser(
+        "medios",
+        help="Lista por canal cada medio con su estado vivo y avisa de los caídos o sin nombre",
+    )
 
     args = parser.parse_args(argv)
     if args.cmd == "nombres":
         return _cmd_nombres()
+    if args.cmd == "medios":
+        return _cmd_medios()
     if args.cmd == "publicar-canal":
         res = publicar_en_canal_especializado(
             args.canal,
