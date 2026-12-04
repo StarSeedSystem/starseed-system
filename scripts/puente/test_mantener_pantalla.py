@@ -55,6 +55,19 @@ class ConstruirOrdenTests(unittest.TestCase):
         self.assertEqual(orden[0], "systemd-inhibit")
         self.assertIn("--what=sleep:idle", orden)
 
+    def test_construir_orden_con_umbral_personalizado(self):
+        orden = construir_orden("darwin", "pantalla", 42, True, umbral=40)
+        self.assertIsNotNone(orden)
+        if orden is not None:
+            self.assertEqual(orden[-2:], ["-b", "40"])
+
+    def test_systemd_inhibit_args_completas(self):
+        orden = construir_orden("linux", "sistema", 42, False)
+        self.assertIsNotNone(orden)
+        if orden is not None:
+            for esperada in ("--what=sleep:idle", "--mode=block", "sleep", "infinity"):
+                self.assertIn(esperada, orden)
+
     def test_sin_herramienta_o_apagado(self):
         self.assertIsNone(construir_orden("win32", "sistema", 42, False))
         self.assertIsNone(construir_orden("darwin", None, 42, True))
@@ -135,6 +148,24 @@ class CicloTests(unittest.TestCase):
         servicio.ciclo(json.dumps({"activa": False}))
         for llamada in popen.call_args_list:
             self.assertNotIn("pkill", " ".join(llamada[0][0]))
+
+    def test_sin_herramienta_escribe_estado_y_no_lanza(self):
+        servicio, popen, escritos = servicio_simulado(plataforma="win32", keepalive=False)
+        servicio.ciclo(ajuste("pantalla"))
+        servicio.ciclo(ajuste("pantalla"))
+        popen.assert_not_called()
+        self.assertEqual(len(escritos), 1)
+        self.assertIsNone(escritos[0]["herramienta"])
+        self.assertIsNone(escritos[0]["modo"])
+
+    def test_apagado_sin_herramienta_no_escribe_nueva_vez(self):
+        servicio, popen, escritos = servicio_simulado(plataforma="win32", keepalive=False)
+        servicio.ciclo(ajuste("pantalla"))
+        servicio.ciclo(json.dumps({"activa": False}))
+        popen.assert_not_called()
+        self.assertEqual(len(escritos), 1)
+        self.assertIsNone(escritos[0]["modo"])
+        self.assertIsNone(escritos[0]["herramienta"])
 
 
 if __name__ == "__main__": unittest.main()

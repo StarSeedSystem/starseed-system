@@ -209,6 +209,8 @@ describe("esUrlPermitidaRare · solo releases oficiales, descargas remotas bloqu
       "https://user@github.com/RareDevs/Rare/releases/latest",
       "https://user:clave@github.com/RareDevs/Rare/releases/latest",
       "https://github.com:8443/RareDevs/Rare/releases/latest",
+      "https://github.com/RareDevs/Rare/releases@evil.com/1",
+      "https://[::1]/RareDevs/Rare/releases/1",
     ]) expect(esUrlPermitidaRare(u), u).toBe(false);
   });
   it("SUP0111H · URL inválida, con barra invertida o protocolo que no es https: false", () => {
