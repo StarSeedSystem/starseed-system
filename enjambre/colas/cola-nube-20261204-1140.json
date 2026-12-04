@@ -1,0 +1,74 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "id": "REAPLICAR-20261202-061916",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "vitest.config.ts"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-061904. MANIFIESTO.json tiene los detalles.\n\nArchivos: vitest.config.ts\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-061904. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "REAPLICAR-20261202-091623",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "capacidades-tareas.json"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-091612. MANIFIESTO.json tiene los detalles.\n\nArchivos: capacidades-tareas.json\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-091612. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "REAPLICAR-20261202-111843",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "capacidad-1002-red-basica.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-111832. MANIFIESTO.json tiene los detalles.\n\nArchivos: capacidad-1002-red-basica.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-111832. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "REAPLICAR-20261202-031603",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (2 archivos)",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py",
+    "architecture/canal-diseno-metagenesis-principal-1202.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-031549. MANIFIESTO.json tiene los detalles.\n\nArchivos: scripts/puente/sincronizador_direccion.py, architecture/canal-diseno-metagenesis-principal-1202.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-031549. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "IMG-agentes-storyboarder-version-experimenta",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión experimental · Manual de identidad audiovisual: organismo óptico, ciberdelia legible y portales reactivos",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión experimental · Manual de identidad audiovisual: organismo óptico, ciberdelia legible y portales reactivos. # Manual de identidad audiovisual · StarSeed (Versión experimental)\n**Proyecto #14 · Etapa 02** | **Estado:** laboratorio de identidad *en desarrollo* (único máster cerrado: intro canónica «Génesis del símbolo», 29,6 s, aprobada el 25-10) | **Caso de uso piloto:** #3 «Una solución para la paz :)»\n\n> **Criterio de fotografía y storyboard:** concebimos la pantalla como un exocórtex óptico —ciberdelia cálida y legible— donde lo táctil y lo algorítmico conviven en un mismo organismo. Siguiendo a Buckminster Fuller ([Buckminster Fuller Institute](https://www.bfi.org)) y el periodismo de soluciones  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "REAPLICAR-20261202-061916",
+   "REAPLICAR-20261202-091623",
+   "REAPLICAR-20261202-031603",
+   "REAPLICAR-20261202-111843",
+   "IMG-agentes-storyboarder-version-experimenta"
+  ]
+ }
+}
