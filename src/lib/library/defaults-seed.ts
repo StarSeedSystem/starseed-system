@@ -75,7 +75,7 @@ export const SEED_KEY = "starseed.library.seed.v1";
  * TODAS las cuentas (incluidas las existentes): al arrancar, si la versión
  * sembrada del dispositivo/cuenta es menor, se aplicará el delta de novedades.
  */
-export const SEED_VERSION = 26;
+export const SEED_VERSION = 27;
 
 /* ─────────────────────── Conjunto RECOMENDADO ───────────────────────
  * Ids REALES definidos en packages.ts (repos builtin starseed-core/labs).
@@ -438,6 +438,13 @@ const IDS_SIEMBRA_1020D: string[] = [
  * el `action: "route"` que devuelve `install()` y solo comprueba `res.ok`. Así la siembra es
  * segura (cero navegación inesperada al iniciar sesión) y el usuario lo encuentra instalado
  * en su Biblioteca y en el lanzador de apps.
+ *
+ * (SEED_VERSION 27 · Ola 1028 · LNN1028I2 · parte 2 de 3) REMACHO DE LA TANDA 1028:
+ * con la cadena del recuerdo semántico en marcha (LEANN en el servidor de cerebro, túnel
+ * y fusión RRF con Memvid), la siembra vuelve a subir la versión —sin ids nuevos: `lib-leann`
+ * (sembrado desde la 21) sigue en la unión— para que TODAS las cuentas y neuronas repasen
+ * ensureDefaultsSeeded. Los ya ofrecidos no se vuelven a instalar; una desinstalada no vuelve.
+ * El remacho no entra a las «manual» y no toca lo que la persona ya decidió, como siempre.
  */
 export const RECOMMENDED_PACKAGE_IDS: string[] = Array.from(
   new Set([...RECOMMENDED_HASTA_16, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1020C, ...IDS_SIEMBRA_1020D, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_TRADUCTOR]),
@@ -458,7 +465,7 @@ export const RECOMMENDED_FREE_SOURCES: string[] = [
 
 /* ─────────────────────── Estado de la siembra ─────────────────────── */
 
-/** La versión de la siembra incluye ahora a Meta^n, Memvid (1027b) y el Traductor Universal (TU31). */
+/** La versión de la siembra incluye ahora a Meta^n, Memvid (1027b), el Traductor Universal (TU31) y el remacho de LEANN (1028 · parte 2 de 3). */
 
 interface SeedState {
   /** Última versión de siembra aplicada en este dispositivo/cuenta. */
