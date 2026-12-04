@@ -48,7 +48,7 @@ describe("Ajedrez - motor de reglas puras", () => {
   });
 
   it("claveRepeticion genera clave consistente", () => {
-    const pos = { t: new Array(64).fill(0), turno: 0, enroque: 0, alPaso: -1, medio: 0, num: 1, rep: [] };
+    const pos: Pick<PosAjedrez, "t" | "turno" | "enroque" | "alPaso"> = { t: new Array(64).fill(0), turno: 0, enroque: 0, alPaso: -1 };
     const clave1 = claveRepeticion(pos);
     const clave2 = claveRepeticion(pos);
     expect(clave1).toBe(clave2);
@@ -59,7 +59,8 @@ describe("Ajedrez - motor de reglas puras", () => {
     const pos = desdeFEN(fen);
     // turno: 0 = blancas, 1 = negras
     expect([0, 1]).toContain(pos.turno);
-    expect([0, 1]).toContain(pos.enroque);
+    // enroque: 1=K, 2=Q, 4=k, 8=q → KQkq = 15
+    expect([15]).toContain(pos.enroque);
   });
 
   it("aFEN convierte posición a FEN", () => {
@@ -78,12 +79,11 @@ describe("Ajedrez - motor de reglas puras", () => {
   });
 
   it("movDesdeUCI busca movimiento legal en UCI", () => {
-    // Square indexing: a1=0, b1=1, ..., h1=7, a2=8, ..., e2=12, ..., h8=63
     const pos = posicionInicial();
     const m = movDesdeUci(pos, "e2e4");
     expect(m).not.toBeNull();
     expect(m?.de).toBe(12); // e2 = square 12
-    expect(m?.a).toBe(14); // e4 = square 14 (1*8+6)
+    expect(m?.a).toBe(28); // e4 = square 28 (3*8+4, fila 3=4ª fila desde el fondo)
   });
 
   it("perft cuenta nodos en profundidad 1", () => {

@@ -7,6 +7,14 @@ import {
   lineaDesde,
   juegoConecta4,
 } from "../conecta4";
+import type { Entrada, ContextoMesa } from "../tipos";
+
+function crearCtx(): ContextoMesa {
+  return {
+    asientos: [],
+    asientosDe: (u: string) => [0, 1],
+  };
+}
 
 describe("Conecta 4 - reglas puras", () => {
   it("tablero inicial tiene 42 casillas vacías y turno inicial", () => {
@@ -32,7 +40,7 @@ describe("Conecta 4 - reglas puras", () => {
       turno: 0,
       linea: [],
       jugadas: 2,
-    };
+    } as const;
     const f = filaLibre(t.c, 0);
     // First free row in col 0 is row 2 (0-indexed from bottom), which is the third row
     expect(f).toBe(2);
@@ -40,10 +48,10 @@ describe("Conecta 4 - reglas puras", () => {
 
   it("filaLibre retorna -1 si columna llena", () => {
     let t = tableroC4Inicial();
+    const ctx = crearCtx();
     // Fill column 0 completely with 6 moves
     for (let i = 0; i < 6; i++) {
-      const entrada = { k: "jugar", d: { c: 0 } };
-      const ctx = { asientosDe: (u: string) => [0, 1] };
+      const entrada = { k: "jugar", d: { c: 0 } } as unknown as Entrada;
       const r = juegoConecta4.aplicar(t, entrada, ctx);
       if (!r.ok) break;
       t = r.tablero;
@@ -60,11 +68,12 @@ describe("Conecta 4 - reglas puras", () => {
         null, null, null, null, null, null, null, // fila 1-5 vacías
         null, null, null, null, null, null, null,
         null, null, null, null, null, null, null,
+        null, null, null, null, null, null, null,
       ],
       turno: 0,
       linea: [],
       jugadas: 4,
-    };
+    } as const;
     // Position 0 is at row 0, col 0 = index 0
     const linea = lineaDesde(t.c, 0);
     // Horizontal line: [0, 1, 2, 3]
@@ -85,14 +94,14 @@ describe("Conecta 4 - reglas puras", () => {
       turno: 0,
       linea: [],
       jugadas: 4,
-    };
+    } as const;
     // Position 0 is at row 0, col 0 = index 0
     const linea = lineaDesde(t.c, 0);
     // Vertical line: [0, 7, 14, 21]
     expect(linea).toEqual([0, 7, 14, 21]);
   });
 
-  it("lineaDesde detecta línea diagonal (\\\), abajo-izquierda a arriba-derecha", () => {
+  it("lineaDesde detecta línea diagonal (\\), abajo-izquierda a arriba-derecha", () => {
     // 4 fichas en diagonal: (fila 0, col 0), (fila 1, col 1), (fila 2, col 2), (fila 3, col 3)
     const t = {
       c: [
@@ -106,7 +115,7 @@ describe("Conecta 4 - reglas puras", () => {
       turno: 0,
       linea: [],
       jugadas: 4,
-    };
+    } as const;
     // Position 0 is at row 0, col 0 = index 0
     const linea = lineaDesde(t.c, 0);
     // Diagonal \: [0, 8, 16, 24]
@@ -115,43 +124,48 @@ describe("Conecta 4 - reglas puras", () => {
 
   it("juegoConecta4.aplicar movimiento válido - X inicia", () => {
     const t = tableroC4Inicial();
-    const entrada = { k: "jugar", d: { c: 3 } };
-    const ctx = { asientosDe: (u: string) => [0, 1] };
+    const entrada = { k: "jugar", d: { c: 3 } } as unknown as Entrada;
+    const ctx = crearCtx();
     const r = juegoConecta4.aplicar(t, entrada, ctx);
     expect(r.ok).toBe(true);
-    // ficha debe caer a la fila más baja disponible en col 3 (fila 0 = index 3)
-    expect(r.tablero.c[3]).toBe(0);
-    // siguiente turno es O (1)
-    expect(r.tablero.turno).toBe(1);
-    expect(r.tablero.jugadas).toBe(1);
-    expect(r.tablero.linea).toEqual([]);
+    if (r.ok) {
+      // ficha debe caer a la fila más baja disponible en col 3 (fila 0 = index 3)
+      expect(r.tablero.c[3]).toBe(0);
+      // siguiente turno es O (1)
+      expect(r.tablero.turno).toBe(1);
+      expect(r.tablero.jugadas).toBe(1);
+      expect(r.tablero.linea).toEqual([]);
+    }
   });
 
   it("juegoConecta4.aplicar columna llena", () => {
     let t = tableroC4Inicial();
+    const ctx = crearCtx();
     // Fill column 3 with 6 moves
     for (let i = 0; i < 6; i++) {
-      const entrada = { k: "jugar", d: { c: 3 } };
-      const ctx = { asientosDe: (u: string) => [0, 1] };
+      const entrada = { k: "jugar", d: { c: 3 } } as unknown as Entrada;
       const r = juegoConecta4.aplicar(t, entrada, ctx);
       if (!r.ok) break;
       t = r.tablero;
     }
     // Now try to play in column 3 again - should be full
-    const entrada = { k: "jugar", d: { c: 3 } };
-    const ctx = { asientosDe: (u: string) => [0, 1] };
+    const entrada = { k: "jugar", d: { c: 3 } } as unknown as Entrada;
     const r = juegoConecta4.aplicar(t, entrada, ctx);
     expect(r.ok).toBe(false);
-    expect(r.motivo).toBe("Esa columna está llena.");
+    if (!r.ok) {
+      expect(r.motivo).toBe("Esa columna está llena.");
+    }
   });
 
   it("juegoConecta4.aplicar no es tu turno", () => {
     const t = tableroC4Inicial();
-    const entrada = { k: "jugar", d: { c: 3 } };
-    const ctx = { asientosDe: (u: string) => [1] };
+    const entrada = { k: "jugar", d: { c: 3 } } as unknown as Entrada;
+    const ctx = { asientos: [null, null] as (null | { uid: string; nombre: string })[], asientosDe: (u: string) => [1] } as ContextoMesa;
     const r = juegoConecta4.aplicar(t, entrada, ctx);
     expect(r.ok).toBe(false);
-    expect(r.motivo).toBe("No es tu turno.");
+    if (!r.ok) {
+      expect(r.motivo).toBe("No es tu turno.");
+    }
   });
 
   it("lineaDesde victoria horizontal", () => {
@@ -161,7 +175,7 @@ describe("Conecta 4 - reglas puras", () => {
       turno: 0,
       linea: [],
       jugadas: 4,
-    };
+    } as const;
     const linea = lineaDesde(t.c, 0);
     expect(linea).toEqual([0, 1, 2, 3]);
   });
@@ -180,7 +194,7 @@ describe("Conecta 4 - reglas puras", () => {
       turno: 0,
       linea: [],
       jugadas: 4,
-    };
+    } as const;
     const linea = lineaDesde(t.c, 0);
     // Vertical line: [0, 7, 14, 21]
     expect(linea).toEqual([0, 7, 14, 21]);
@@ -200,7 +214,7 @@ describe("Conecta 4 - reglas puras", () => {
       turno: 0,
       linea: [],
       jugadas: 4,
-    };
+    } as const;
     const linea = lineaDesde(t.c, 0);
     // Diagonal \: [0, 8, 16, 24]
     expect(linea).toEqual([0, 8, 16, 24]);
@@ -210,27 +224,31 @@ describe("Conecta 4 - reglas puras", () => {
     // This test verifies the aplicar function works with turn alternation
     // In real play, players alternate, so 4 in a row needs more moves
     let t = tableroC4Inicial();
-    const ctx = { asientosDe: (u: string) => [0, 1] };
+    const ctx = crearCtx();
     
     // X plays col 0
-    let r = juegoConecta4.aplicar(t, { k: "jugar", d: { c: 0 } }, ctx);
-    expect(r.ok).toBe(true);
-    t = r.tablero;
+    let r = juegoConecta4.aplicar(t, { k: "jugar", d: { c: 0 } } as unknown as Entrada, ctx);
+    if (r.ok) {
+      t = r.tablero;
+    }
     
     // O plays col 1
-    r = juegoConecta4.aplicar(t, { k: "jugar", d: { c: 1 } }, ctx);
-    expect(r.ok).toBe(true);
-    t = r.tablero;
+    r = juegoConecta4.aplicar(t, { k: "jugar", d: { c: 1 } } as unknown as Entrada, ctx);
+    if (r.ok) {
+      t = r.tablero;
+    }
     
     // X plays col 2
-    r = juegoConecta4.aplicar(t, { k: "jugar", d: { c: 2 } }, ctx);
-    expect(r.ok).toBe(true);
-    t = r.tablero;
+    r = juegoConecta4.aplicar(t, { k: "jugar", d: { c: 2 } } as unknown as Entrada, ctx);
+    if (r.ok) {
+      t = r.tablero;
+    }
     
     // O plays col 3 (blocks the horizontal win)
-    r = juegoConecta4.aplicar(t, { k: "jugar", d: { c: 3 } }, ctx);
-    expect(r.ok).toBe(true);
-    t = r.tablero;
+    r = juegoConecta4.aplicar(t, { k: "jugar", d: { c: 3 } } as unknown as Entrada, ctx);
+    if (r.ok) {
+      t = r.tablero;
+    }
     
     // At this point, no one has 4 in a row yet
     expect(t.jugadas).toBe(4);
