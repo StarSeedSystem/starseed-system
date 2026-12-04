@@ -66,6 +66,8 @@ MARGEN_CADUCIDAD_S = 20.0  # una orden caduca a la espera + este margen, no a lo
 FUENTES_NATIVAS = ("local", "ssh")  # fuentes que traen control-neuronas.log del propio aparato
 _RE_CIERRE = re.compile(r"prueba-fin id=\S+ resultado=", re.IGNORECASE)
 _RE_PRUEBA_CONTROL_FIN = re.compile(r"prueba-control fin id=(\S+)")
+# PRU1128B / BAT1129S: extrae el veredicto final de la línea "prueba-fin id=... resultado=... motivo=..."
+_RE_PRUEBA_FIN = re.compile(r"prueba-fin\s+id=(\S+)\s+resultado=(ok|fallo|parcial|sin-dato)\s+motivo=(\S+)", re.IGNORECASE)
 TABLETA_PKG = "app.starseed.os"
 
 
@@ -86,6 +88,24 @@ def _filtrar_cierres_prueba_control(lineas: list[str], prueba_id: str) -> list[s
         else:
             filtradas.append(ln)
     return filtradas
+
+
+def extraer_veredicto_prueba_fin(lineas: list[str], prueba_id: str) -> tuple[str, str] | None:
+    """Busca la línea 'prueba-fin id=... resultado=... motivo=...' para esta prueba.
+    
+    Devuelve (resultado, motivo) si la encuentra, None si no.
+    El id de la orden en la línea empieza con el id de la prueba.
+    """
+    prefijo = f"{prueba_id}-"
+    for ln in lineas:
+        m = _RE_PRUEBA_FIN.search(ln)
+        if m:
+            orden_id = m.group(1)
+            if orden_id.startswith(prefijo):
+                resultado = m.group(2).lower()
+                motivo = m.group(3)
+                return resultado, motivo
+    return None
 
 # Rutas y configuración para la orden prueba-control
 ORDEN_PRUEBA_CONTROL = "prueba-control"
@@ -955,18 +975,34 @@ def _id_orden(prueba_id: str, i: int = 0) -> str:
         ahora += timedelta(seconds=1)
 
 
+def _buzon_libre() -> bool:
+    """True si no hay orden.json en el buzón (la app recogió la anterior)."""
+    return not (BANCO_DIR / "orden.json").exists()
+
+
+def _esperar_buzon_libre(limite_s: float) -> bool:
+    """Espera a que el buzón se libere (orden.json desaparezca) hasta `limite_s` segundos.
+    Devuelve True si se liberó, False si venció el tiempo."""
+    fin = time.monotonic() + max(0.0, limite_s)
+    while time.monotonic() < fin:
+        if _buzon_libre():
+            return True
+        time.sleep(0.5)
+    return False
+
+
 def _lanzar_automaticos(
     prueba: dict[str, Any], cfg: dict[str, dict[str, Any]], duracion: int | None = None, espera_s: float | None = None
 ) -> list[dict[str, Any]]:
     """PRU1128B: lanza SIN manos las órdenes `prueba-control` de la prueba (el buzón es único: una cada vez).
 
-    No espera el resultado. Cada elemento: {estado: lanzada|omitida, orden_id, resultado (ruta), motivo}.
+    Antes de cada orden, espera a que el buzón esté libre (orden anterior recogida por la app).
+    Si no se libera en `espera_s` (o 30s por defecto), omite la orden y lo avisa.
+    No espera el resultado de la orden. Cada elemento: {estado: lanzada|omitida, orden_id, resultado (ruta), motivo}.
     """
     salida: list[dict[str, Any]] = []
+    tope_buzon = espera_s if espera_s is not None else 30.0
     for i, o in enumerate(ordenes_direccion(prueba)):
-        if salida and salida[-1]["estado"] == "lanzada":
-            salida.append({"estado": "omitida", "motivo": "el buzón del banco admite una orden a la vez"})
-            continue
         if o.get("tipo") != ORDEN_PRUEBA_CONTROL:
             salida.append({"estado": "omitida", "motivo": f"orden desconocida: {o.get('tipo')}"})
             continue
@@ -983,6 +1019,12 @@ def _lanzar_automaticos(
         if not (_RE_NOMBRE.match(orden_id) and MIN_DURACION_MS <= dur <= MAX_DURACION_MS and fuente in FUENTES_VALIDAS):
             salida.append({"estado": "omitida", "motivo": "orden no válida (id, duración o fuente)"})
             continue
+        # Esperar a que el buzón esté libre (orden anterior recogida)
+        if not _buzon_libre():
+            print(f"  esperando a que el buzón se libere para {orden_id}…")
+            if not _esperar_buzon_libre(tope_buzon):
+                salida.append({"estado": "omitida", "motivo": f"el buzón no se liberó en {tope_buzon:.0f}s: orden anterior no recogida"})
+                continue
         caduca = int((espera_s + MARGEN_CADUCIDAD_S) * 1000) if espera_s is not None else None
         resultado = _escribir_orden(orden_id, origen, destino, dur, fuente, anotar_inicio=False, caduca_ms=caduca)
         salida.append({"estado": "lanzada", "orden_id": orden_id, "resultado": resultado, "duracion_ms": dur,
@@ -1197,7 +1239,11 @@ def _dir_evidencias(prueba_id: str) -> Path | None:
 
 
 def evaluar_directorio(prueba: dict[str, Any], dir_ev: Path) -> dict[str, Any]:
-    """Evalúa los criterios de la prueba contra las evidencias recogidas (sin dato ≠ fallo)."""
+    """Evalúa los criterios de la prueba contra las evidencias recogidas (sin dato ≠ fallo).
+
+    BAT1129S: Si hay una línea 'prueba-fin id=... resultado=... motivo=...' en los logs,
+    esa es el veredicto FINAL de la prueba (prioridad sobre criterios debe/no_debe).
+    """
     try:
         resumen = json.loads((dir_ev / "resumen.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -1207,17 +1253,38 @@ def evaluar_directorio(prueba: dict[str, Any], dir_ev: Path) -> dict[str, Any]:
     criterios = prueba.get("criterios", {})
     prueba_id = prueba.get("id", "")
     lineas: dict[str, list[str]] = {}
+    todas_lineas: list[str] = []
     for aparato in criterios:
         acum: list[str] = []
         for arch in sorted(dir_ev.glob(f"{aparato}_*")):
             acum.extend(_leer_archivo_log(arch))
         # Filtrar cierres de prueba-control de otras pruebas (ventanas mezcladas)
         lineas[aparato] = _filtrar_cierres_prueba_control(acum, prueba_id)
+        todas_lineas.extend(lineas[aparato])
+
+    # BAT1129S: Buscar veredicto final en línea 'prueba-fin' (del controlador, propia o reflejada)
+    veredicto_final = extraer_veredicto_prueba_fin(todas_lineas, prueba_id)
+
     ev = evaluar_prueba(
         criterios, lineas, fuentes, dict(resumen.get("motivos") or {}),
         {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS}, ids_faltantes(list(criterios), cfg),
         antena=prueba.get("antena"),
     )
+
+    # Si hay veredicto final de 'prueba-fin', sobrescribe el estado global y de los aparatos participantes
+    if veredicto_final:
+        resultado_final, motivo_final = veredicto_final
+        # Mapear resultado a estado interno
+        mapa = {"ok": "ok", "fallo": "fallo", "parcial": "parcial", "sin-dato": "sin-dato"}
+        estado_final = mapa.get(resultado_final, "fallo")
+        ev["global"] = estado_final
+        ev["veredicto_final"] = {"resultado": resultado_final, "motivo": motivo_final}
+        # Marcar todos los aparatos de la prueba con este resultado
+        for aparato in ev["aparatos"]:
+            if aparato in criterios:
+                ev["aparatos"][aparato]["estado"] = estado_final
+                ev["aparatos"][aparato]["veredicto_final"] = motivo_final
+
     (dir_ev / "evaluacion.json").write_text(json.dumps(ev, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return ev
 
@@ -1334,16 +1401,23 @@ def _esperar_cierre(inicio: datetime, limite_s: float) -> bool:
         time.sleep(min(2.0, max(0.05, resto)))
 
 
-def _esperar_resultado(resultado: Path, espera_s: float) -> dict[str, Any] | None:
+def _esperar_resultado(resultado: Path, espera_s: float, lanzamiento: float | None = None) -> dict[str, Any] | None:
+    """Espera el .resultado.json. Si se pasa `lanzamiento` (time.time()), solo acepta archivos
+    cuyo mtime >= lanzamiento (evita leer resultados viejos de órdenes anteriores con el mismo id)."""
     limite = time.monotonic() + espera_s
     while True:
         if resultado.exists():
             try:
-                datos = json.loads(resultado.read_text(encoding="utf-8"))
+                mtime = resultado.stat().st_mtime
+                if lanzamiento is not None and mtime < lanzamiento:
+                    # Archivo anterior al lanzamiento: ignorar y seguir esperando
+                    pass
+                else:
+                    datos = json.loads(resultado.read_text(encoding="utf-8"))
+                    if isinstance(datos, dict):
+                        return datos
             except (OSError, ValueError):
-                datos = None
-            if isinstance(datos, dict):
-                return datos
+                pass
         if time.monotonic() >= limite:
             return None
         time.sleep(min(0.5, max(espera_s, 0.1) / 10))
@@ -1364,11 +1438,12 @@ def cmd_lanzar(args: argparse.Namespace) -> int:
     if args.fuente not in FUENTES_VALIDAS:
         print(f"fuente no válida: {', '.join(FUENTES_VALIDAS)}.")
         return 1
+    lanzamiento = time.time()
     resultado = _escribir_orden(
         args.id, args.origen, args.destino, args.duracion, args.fuente,
         caduca_ms=int((ESPERA_RESULTADO_S + MARGEN_CADUCIDAD_S) * 1000),
     )
-    datos = _esperar_resultado(resultado, ESPERA_RESULTADO_S)
+    datos = _esperar_resultado(resultado, ESPERA_RESULTADO_S, lanzamiento)
     if datos is None:
         retirada = _retirar_orden(args.id)
         print("sin respuesta de la app de dirección" + (" (orden retirada del buzón)" if retirada else ""))
@@ -1398,7 +1473,8 @@ def cmd_correr(args: argparse.Namespace) -> int:
         if l["estado"] != "lanzada":
             notas.append(f"automático no lanzado: {l['motivo']}")
             continue
-        datos = _esperar_resultado(l["resultado"], args.espera)
+        lanzamiento = time.time()
+        datos = _esperar_resultado(l["resultado"], args.espera, lanzamiento)
         if datos is None:
             retirada = _retirar_orden(l["orden_id"])
             print(f"  {l['orden_id']}: sin respuesta de la app de dirección en {args.espera:.0f} s"
@@ -1451,6 +1527,70 @@ def cmd_cerrar(args: argparse.Namespace) -> int:
     return 0
 
 
+def _comprobar_aceptacion_pares(pruebas: list[dict[str, Any]]) -> dict[str, str]:
+    """BAT1129S: Lee los registros de control (Mac y Maggabox) para ver qué pares de aparatos
+    ya se han aceptado. Devuelve dict {id_prueba: "aceptada" | "pendiente de la persona: ..."}.
+    
+    No toca nada ni acepta controladores; solo lee lo que ya hay en los logs.
+    """
+    # Leer control-neuronas.log de la Mac
+    mac_ctl = _leer_archivo_log(MAC_LOGS / "control-neuronas.log")
+    # Leer control-neuronas.log de la Maggabox por SSH (si accesible)
+    magga_ctl: list[str] = []
+    try:
+        magga_ctl = _ejecutar_ssh(f"cat {MAGGABOX_RUTA_LOGS}/control-neuronas.log 2>/dev/null")
+        if magga_ctl and magga_ctl[0].startswith(_ERRORES_FUENTE):
+            magga_ctl = []
+    except Exception:
+        magga_ctl = []
+    
+    todas_ctl = mac_ctl + magga_ctl
+    # Buscar líneas de aceptación: "control-aceptado controlador=<id> controlado=<id>"
+    re_aceptado = re.compile(r"control-aceptado\s+controlador=(\S+)\s+controlado=(\S+)")
+    pares_aceptados: set[tuple[str, str]] = set()
+    for ln in todas_ctl:
+        m = re_aceptado.search(ln)
+        if m:
+            controlador = m.group(1).lower()
+            controlado = m.group(2).lower()
+            pares_aceptados.add((controlador, controlado))
+
+    cfg = cargar_aparatos()
+    neurona_a_aparato = {str(v.get("neurona", "")).lower(): k for k, v in cfg.items() if v.get("neurona")}
+    aparato_a_nombre = {k: str(v.get("nombre") or k) for k, v in cfg.items()}
+
+    resultado: dict[str, str] = {}
+    for p in pruebas:
+        prueba_id = p.get("id", "")
+        # Para pruebas B4 (control), el par está en p["aparatos"] o p["par"]
+        # El controlador es el origen, el controlado el destino de la orden prueba-control
+        controlador_neurona = None
+        controlado_neurona = None
+        for o in ordenes_direccion(p):
+            if o.get("tipo") == ORDEN_PRUEBA_CONTROL:
+                controlador_neurona = str(cfg[o["origen"]]["neurona"]).lower()
+                controlado_neurona = str(cfg[o["destino"]]["neurona"]).lower()
+                break
+        
+        if controlador_neurona and controlado_neurona:
+            controlador_aparato = neurona_a_aparato.get(controlador_neurona)
+            controlado_aparato = neurona_a_aparato.get(controlado_neurona)
+            if controlador_aparato and controlado_aparato:
+                par_key = (controlador_neurona, controlado_neurona)
+                if par_key in pares_aceptados:
+                    resultado[prueba_id] = "aceptada"
+                else:
+                    nombre_controlador = aparato_a_nombre.get(controlador_aparato, controlador_aparato)
+                    nombre_controlado = aparato_a_nombre.get(controlado_aparato, controlado_aparato)
+                    resultado[prueba_id] = f"pendiente de la persona: acepta {nombre_controlador} en {nombre_controlado} con su código {prueba_id}"
+            else:
+                resultado[prueba_id] = "pendiente de la persona: neurona no identificada"
+        else:
+            resultado[prueba_id] = "pendiente de la persona: sin orden de control"
+    
+    return resultado
+
+
 def cmd_informe(args: argparse.Namespace) -> int:
     try:
         bateria = cargar_bateria()
@@ -1458,6 +1598,9 @@ def cmd_informe(args: argparse.Namespace) -> int:
         print(str(e))
         return 1
     pruebas = filtrar_bateria(bateria, None, args.ronda)
+
+    # BAT1129S: comprobar qué pares ya están aceptados
+    aceptacion = _comprobar_aceptacion_pares(pruebas)
 
     resultados_map = {
         k: {"resultado": o.get("resultado") or "pendiente", "nota": o.get("nota")}
@@ -1468,13 +1611,17 @@ def cmd_informe(args: argparse.Namespace) -> int:
     for p in pruebas:
         rid = p["id"]
         res_info = resultados_map.get(_canon(rid), {"resultado": "pendiente", "nota": None})
+        # BAT1129S: si la prueba es de control y no está aceptada, el resultado es "pendiente" no "fallo"
+        resultado = res_info["resultado"]
+        if rid in aceptacion and aceptacion[rid].startswith("pendiente") and resultado == "fallo":
+            resultado = "pendiente"
         filas.append(
             {
                 "id": rid,
                 "titulo": p.get("titulo", ""),
-                "resultado": res_info["resultado"],
+                "resultado": resultado,
                 "aparatos": p.get("aparatos", []),
-                "nota": res_info["nota"],
+                "nota": aceptacion.get(rid, res_info["nota"]),  # Usar mensaje de aceptación como nota
                 "par": p.get("par") or "↔".join(p.get("aparatos", [])),
                 "antena": p.get("antena", "?"),
             }
