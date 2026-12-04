@@ -123,6 +123,42 @@ describe("corregirConGlosario", () => {
     expect(resultado.cambios).toEqual(["Star Said → StarSeed", "Astora → Astraura"]);
   });
 
+  it("corrige 'Star Sed' a 'StarSeed' en inglés (Phonon-2)", () => {
+    const resultado = corregirConGlosario("Star Sed", glosario, "en");
+    expect(resultado.texto).toBe("StarSeed");
+    expect(resultado.cambios).toEqual(["Star Sed → StarSeed"]);
+  });
+
+  it("corrige 'StarSead' a 'StarSeed' en inglés (Phonon-2 con hotwords)", () => {
+    const resultado = corregirConGlosario("StarSead", glosario, "en");
+    expect(resultado.texto).toBe("StarSeed");
+    expect(resultado.cambios).toEqual(["StarSead → StarSeed"]);
+  });
+
+  it("corrige 'Estora' a 'Astraura' en inglés (Phonon-2)", () => {
+    const resultado = corregirConGlosario("Estora", glosario, "en");
+    expect(resultado.texto).toBe("Astraura");
+    expect(resultado.cambios).toEqual(["Estora → Astraura"]);
+  });
+
+  it("no cambia 'star' sola en inglés", () => {
+    const resultado = corregirConGlosario("star", glosario, "en");
+    expect(resultado.texto).toBe("star");
+    expect(resultado.cambios).toEqual([]);
+  });
+
+  it("no cambia 'said' sola en inglés", () => {
+    const resultado = corregirConGlosario("said", glosario, "en");
+    expect(resultado.texto).toBe("said");
+    expect(resultado.cambios).toEqual([]);
+  });
+
+  it("no cambia 'sed' sola en inglés", () => {
+    const resultado = corregirConGlosario("sed", glosario, "en");
+    expect(resultado.texto).toBe("sed");
+    expect(resultado.cambios).toEqual([]);
+  });
+
   it("une hasta dos palabras seguidas cuando la forma unida está a ≤ 0,34 (Starra Seed 0,20)", () => {
     const resultado = corregirConGlosario("Starra Seed", glosario, "es");
     expect(resultado.texto).toBe("StarSeed");
