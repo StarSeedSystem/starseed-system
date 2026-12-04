@@ -25,7 +25,11 @@ import {
   faseActiva,
   migrarConfiguracionAntigua,
   decidirModoAuto,
+<<<<<<< HEAD
   aplicarTopeFpsSinPantalla,
+=======
+  topeFpsSinPantalla,
+>>>>>>> 7ed602b6b (salvavidas · CAP1125D: trabajo del agente antes de las puertas (tsc / vitest))
   type DecisionAuto,
   type EstadoEnergia,
   type PerfilEnergiaSistema,
@@ -366,12 +370,19 @@ export function faseActivaModo(fase: FasePotenciacion): boolean {
  * solo en tiempo de ejecución: no se guarda ni cambia el modo elegido.
  */
 export function fpsObjetivoModo(): number {
+<<<<<<< HEAD
   return aplicarTopeFpsSinPantalla(configDeModo(modoEfectivo()).fpsObjetivo, energiaActual);
 }
 
 /** Estado de energía medido ahora mismo (solo lectura); `null` = no se sabe. */
 export function energiaActualMedida(): EstadoEnergia | null {
   return energiaActual;
+=======
+  const delModo = configDeModo(modoEfectivo()).fpsObjetivo;
+  const tope = topeFpsSinPantalla(energiaActual);
+  if (tope <= 0) return delModo;
+  return delModo > 0 ? Math.min(delModo, tope) : tope;
+>>>>>>> 7ed602b6b (salvavidas · CAP1125D: trabajo del agente antes de las puertas (tsc / vitest))
 }
 
 /** Obtiene la escala de fondo según el modo efectivo. */

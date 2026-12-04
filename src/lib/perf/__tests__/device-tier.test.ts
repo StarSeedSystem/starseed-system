@@ -530,6 +530,7 @@ describe("CAP1125D — sin monitor conectado: tope de 1 cuadro/s en ejecución",
       delete (globalThis.window as unknown as { __TAURI__?: unknown }).__TAURI__;
     }
   });
+<<<<<<< HEAD
 
   it("con un modo elegido, la carga normal lee sinPantalla sin pisar el ajuste", async () => {
     const { setPerfMode, inicializarRendimiento, getPerfMode, fpsObjetivoModo } = await importModule();
@@ -545,4 +546,6 @@ describe("CAP1125D — sin monitor conectado: tope de 1 cuadro/s en ejecución",
       delete (globalThis.window as unknown as { __TAURI__?: unknown }).__TAURI__;
     }
   });
+=======
+>>>>>>> 7ed602b6b (salvavidas · CAP1125D: trabajo del agente antes de las puertas (tsc / vitest))
 });

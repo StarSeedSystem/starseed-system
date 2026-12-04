@@ -554,6 +554,7 @@ mod pruebas {
         assert_eq!(decidir_sin_pantalla(&["DISCONNECTED\n"]), Some(true));
         assert_eq!(decidir_sin_pantalla(&[" Connected \n"]), Some(false));
     }
+<<<<<<< HEAD
 
     #[test]
     fn ids_pci_extrae_formato_uevent() {
@@ -621,4 +622,6 @@ mod pruebas {
         let txt = "PCI_ID=8086:0126\n01:00.0 VGA compatible controller: NVIDIA Corporation GP107 [GeForce GTX 1050] [10de:1c81]";
         assert_eq!(detectar_tipo_gpu(txt), TipoGpu::Antigua);
     }
+=======
+>>>>>>> 7ed602b6b (salvavidas · CAP1125D: trabajo del agente antes de las puertas (tsc / vitest))
 }

@@ -302,6 +302,13 @@ pub fn iniciar(_app: &AppHandle) {
     // 1. Configurar DMABUF antes de que se cree el webview (ya se hizo en main.rs antes de builder, pero por si acaso).
     configurar_dmabuf_si_hace_falta();
 
+<<<<<<< HEAD
     // 2. Vigilar si hay pantalla conectada y publicarlo en el canal de energía (CAP1125D).
+=======
+    // 2. Registrar manejador de fallos de carga.
+    registrar_manejador_carga(app);
+
+    // 3. Vigilar si hay pantalla conectada y publicarlo en el canal de energía.
+>>>>>>> 7ed602b6b (salvavidas · CAP1125D: trabajo del agente antes de las puertas (tsc / vitest))
     vigilar_pantalla();
 }
