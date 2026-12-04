@@ -825,4 +825,71 @@ describe('decidirCompartir', () => {
       expect(resultado.motivo).toContain('sin límite');
     });
   });
+
+  describe('Escenario de auditoría F1: túnel falso con ración limitada', () => {
+    it('túnel falso: otra cuenta rechazada al pasar de 1 MB de ración (5 MB tratados)', () => {
+      const ajustes: AjustesInternet = {
+        ...ajustesBase,
+        compartirConOtros: true,
+        banco: { activo: true, modo: 'diario', diarioMb: 1, ventanas: [] },
+        porAudiencia: {
+          ...ajustesBase.porAudiencia,
+          publico: { mesh: true, limiteMeshMb: null },
+        },
+      };
+      // 1 MB ya usados por "otros" (entidad + publico) → ración agotada
+      const contadores = {
+        ...contadoresBase,
+        bytesDia: { 'mi-cuenta': 0, entidad: 1_000_000, publico: 0 },
+      };
+      const puerta = crearPuerta({ medida: true, topeMensualMb: 100, usadoMesMb: 0 });
+
+      // Intentar pasar 5 MB como otra cuenta → rechazado por banco agotado
+      const resultado = decidirCompartir({
+        audiencia: 'publico',
+        ajustes,
+        contadores,
+        puerta,
+        ahora,
+        desfaseMin,
+      });
+
+      expect(resultado.permitido).toBe(false);
+      expect(resultado.usadoMb).toBe(1);
+      expect(resultado.racionMb).toBe(1);
+    });
+
+    it('túnel falso: misma cuenta pasa sin racionamiento (5 MB tratados)', () => {
+      const ajustes: AjustesInternet = {
+        ...ajustesBase,
+        compartirConOtros: true,
+        banco: { activo: true, modo: 'diario', diarioMb: 1, ventanas: [] },
+        porAudiencia: {
+          ...ajustesBase.porAudiencia,
+          'mi-cuenta': { mesh: true, limiteMeshMb: null },
+        },
+      };
+      // 1 MB ya usados por "otros"
+      const contadores = {
+        ...contadoresBase,
+        bytesDia: { 'mi-cuenta': 0, entidad: 1_000_000, publico: 0 },
+      };
+      // Puerta sin tope (null) para que mi-cuenta no tenga límite
+      const puerta = crearPuerta({ medida: true, topeMensualMb: undefined, usadoMesMb: 0 });
+
+      // La misma cuenta (mi-cuenta) pasa sin límite del banco
+      const resultado = decidirCompartir({
+        audiencia: 'mi-cuenta',
+        ajustes,
+        contadores,
+        puerta,
+        ahora,
+        desfaseMin,
+      });
+
+      expect(resultado.permitido).toBe(true);
+      expect(resultado.hastaMb).toBeNull();
+      expect(resultado.motivo).toContain('sin límite');
+    });
+  });
 });

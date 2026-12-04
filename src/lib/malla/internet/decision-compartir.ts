@@ -16,6 +16,8 @@ export interface ResultadoDecidirCompartir {
   permitido: boolean;
   hastaMb: number | null;
   motivo: string;
+  usadoMb?: number;
+  racionMb?: number;
 }
 
 function minimoNoNull(...valores: (number | null)[]): number | null {
@@ -135,6 +137,8 @@ export function decidirCompartir(entrada: EntradaDecidirCompartir): ResultadoDec
     return {
       permitido: false,
       hastaMb: 0,
+      usadoMb: usadoHoyMb(contadores, 'otros', ahora, desfaseMin),
+      racionMb: ajustes.banco.diarioMb,
       motivo: `banco: ${banco.motivo}`,
     };
   }
