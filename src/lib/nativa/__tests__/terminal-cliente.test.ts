@@ -17,6 +17,7 @@ import {
   motivoOrdenInvalida,
   paramsEjecutar,
   resumenResultado,
+  suscribirTerminalEnVivo,
   type ResultadoTerminal,
 } from "../terminal-cliente";
 import type { Resultado } from "../tipos";
@@ -103,5 +104,13 @@ describe("contrato con Rust", () => {
   it("los campos del resultado y de los parámetros coinciden", () => {
     for (const campo of Object.keys(bien)) expect(rust).toContain(`pub ${campo}:`);
     for (const campo of ["orden", "nivel", "tiempo_max_ms", "salida_max_bytes"]) expect(rust).toMatch(new RegExp(`\\b${campo}:`));
+  });
+});
+
+describe("suscripción a eventos en vivo", () => {
+  it("devuelve una función de desuscripción", async () => {
+    const remover = await suscribirTerminalEnVivo(() => {});
+    expect(typeof remover).toBe("function");
+    remover();
   });
 });

@@ -9,6 +9,7 @@
  */
 
 import type { Resultado } from "./tipos";
+import { puenteNativo } from "./puente";
 
 export const COMANDO_TERMINAL_EJECUTAR = "terminal_ejecutar";
 export const COMANDO_TERMINAL_CANCELAR = "terminal_cancelar";
@@ -93,6 +94,24 @@ export async function ejecutarTerminal(
 /** «Terminar»: corta la orden en curso. */
 export function cancelarTerminal(llamar: Llamar): Promise<Resultado<null>> {
   return llamar<null>(COMANDO_TERMINAL_CANCELAR);
+}
+
+/** Suscribe a eventos en vivo de terminal (stdout/stderr). */
+export async function suscribirTerminalEnVivo(
+  handler: (linea: string) => void,
+): Promise<() => void> {
+  const puente = puenteNativo();
+  if (!puente.disponible) return () => {};
+  const remover1 = await puente.escuchar(EVENTO_TERMINAL_STDOUT, (e: { linea?: string }) => {
+    if (e?.linea !== undefined) handler(e.linea);
+  });
+  const remover2 = await puente.escuchar(EVENTO_TERMINAL_STDERR, (e: { linea?: string }) => {
+    if (e?.linea !== undefined) handler(e.linea);
+  });
+  return () => {
+    remover1();
+    remover2();
+  };
 }
 
 /** Resumen de una línea para el registro legible. */
