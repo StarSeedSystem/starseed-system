@@ -33,7 +33,11 @@ vi.mock("@/utils/supabase/client", () => ({
           session: {
             user: {
               id: "uid-1021k2",
+<<<<<<< HEAD
               email: "invitada@star.seed",
+=======
+              email: "invitado@star.seed",
+>>>>>>> a0cdf6272 (salvavidas · GUI1021K2: trabajo del agente antes de las puertas (tsc / vitest))
               user_metadata: { handle: "invitada1021" },
             },
           },
@@ -59,6 +63,7 @@ function escucharGuia() {
 afterEach(() => cleanup());
 
 describe("WelcomeWindow (GUI1021K2)", () => {
+<<<<<<< HEAD
   it("no abre la guía al montar: el silencio no es aprobación, solo un gesto la abre", () => {
     const guia = escucharGuia();
     try {
@@ -70,6 +75,8 @@ describe("WelcomeWindow (GUI1021K2)", () => {
     }
   });
 
+=======
+>>>>>>> a0cdf6272 (salvavidas · GUI1021K2: trabajo del agente antes de las puertas (tsc / vitest))
   it("«Conoce StarSeed (sin cuenta)» abre la guía desde «bienvenida», con ratón y con teclado", async () => {
     render(<WelcomeWindow onContinue={() => undefined} />);
     const boton = screen.getByRole("button", { name: "Conoce StarSeed (sin cuenta)" });
