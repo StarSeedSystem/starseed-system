@@ -1117,14 +1117,10 @@ def _prompt_respaldo(ctx, fecha, salidas=(), alcance_texto=None):
               "Rotación diaria por áreas del OS. Todo como RECOMENDACIÓN; nada se publica automáticamente.",
               ""]
     if salidas:
-<<<<<<< HEAD
-        partes += ["Salidas de análisis del día:", json.dumps(salidas, ensure_ascii=False, separators=(",", ":"))]
-=======
         partes += ["", "Salidas de análisis del día:", json.dumps(salidas, ensure_ascii=False, separators=(",", ":"))]
     if alcance_texto:
         partes += ["", "Datos de alcance del día (alimenta las secciones «%s», «%s» y «%s», tal cual y como "
                   "recomendación; nada se publica):" % SECCIONES_GITHUB_1113, str(alcance_texto)[:TOPE_SALIDA]]
->>>>>>> d22a6d82c (salvavidas · ALC1113Gs: trabajo del agente antes de las puertas (tsc / vitest))
     partes += ["", "Devuelve SOLO el texto de la síntesis en Markdown, sin texto alrededor."]
     return "\n".join(partes)[:TOPE_PROMPT]
 
@@ -1249,7 +1245,6 @@ def _subir_doc(fecha, texto, pedir=None):
         return None
 
 
-<<<<<<< HEAD
 MIN_CARACTERES_SINTESIS = 3000
 
 
@@ -1309,9 +1304,6 @@ def _fusionar_con_existente(raiz, fecha, texto_nuevo, ahora):
 
 
 def _respaldo(raiz, estado, ahora, redactar=None, subir_drive=None, seco=False, salidas=None):
-=======
-def _respaldo(raiz, estado, ahora, redactar=None, subir_drive=None, seco=False, salidas=None, leer=None):
->>>>>>> d22a6d82c (salvavidas · ALC1113Gs: trabajo del agente antes de las puertas (tsc / vitest))
     """Respaldo de la entrega (PET1112D): si a las 07:54 de CDMX no hay texto, la flota gratuita
     redacta la síntesis en UN paso, se guarda, se sube a Drive y sale (el envío lo hace _entregar).
     Un día nunca queda sin síntesis. `redactar` y `subir_drive` son inyectables (pruebas sin red).
@@ -1323,7 +1315,6 @@ def _respaldo(raiz, estado, ahora, redactar=None, subir_drive=None, seco=False, 
         return {"accion": "seco", "mensaje": "(seco) el respaldo no redacta ni envía", "respaldo": True}
     ctx = _encoger_contexto(SF.contexto(raiz, hoy=fecha, ahora=ahora.timestamp()))
     salidas = _salidas_del_dia(raiz, fecha) if salidas is None else salidas
-<<<<<<< HEAD
     texto = (redactar or _redactar_flota)(_prompt_respaldo(ctx, fecha, salidas=salidas))
     texto_str = str(texto or "").strip()
 
@@ -1333,14 +1324,6 @@ def _respaldo(raiz, estado, ahora, redactar=None, subir_drive=None, seco=False, 
 
     # Si no hay síntesis completa previa, exigir mínimo 3000 caracteres para nuevos documentos
     if not hay_sintesis_completa and (not texto_str or len(texto_str) < MIN_CARACTERES_SINTESIS):
-=======
-    try:
-        alcance_texto = secciones_alcance_github(fecha=fecha, **_datos_alcance_del_dia(raiz, fecha, leer=leer))
-    except Exception:
-        alcance_texto = None
-    texto = (redactar or _redactar_flota)(_prompt_respaldo(ctx, fecha, salidas=salidas, alcance_texto=alcance_texto))
-    if not texto or len(str(texto).strip()) < 400:
->>>>>>> d22a6d82c (salvavidas · ALC1113Gs: trabajo del agente antes de las puertas (tsc / vitest))
         return {"ok": False, "accion": "sin_sintesis",
                 "mensaje": f"La flota no devolvió texto suficiente (<{MIN_CARACTERES_SINTESIS} caracteres); el día queda sin síntesis."}
 
