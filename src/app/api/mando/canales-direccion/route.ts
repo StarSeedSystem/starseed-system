@@ -70,6 +70,12 @@ export async function POST(peticion: Request): Promise<Response> {
         canal?: string;
         texto?: string;
         origen?: string;
+        respuestaA?: {
+            mensaje_id: string;
+            archivo: string;
+            version: string;
+            accion?: string;
+        };
     } | null;
 
     const canal = cuerpo?.canal ?? "";
@@ -88,11 +94,21 @@ export async function POST(peticion: Request): Promise<Response> {
         );
     }
 
+    const respuestaA = cuerpo?.respuestaA
+        ? {
+              mensaje_id: cuerpo.respuestaA.mensaje_id,
+              archivo: cuerpo.respuestaA.archivo,
+              version: cuerpo.respuestaA.version,
+              accion: cuerpo.respuestaA.accion,
+          }
+        : undefined;
+
     try {
         const resultado = await enviarMensajeCanalEspecializado(
             canal,
             texto,
             typeof cuerpo?.origen === "string" ? cuerpo.origen : "metagenesis",
+            respuestaA,
         );
         return Response.json(resultado, {
             status: resultado.ok ? 200 : 500,
