@@ -170,6 +170,14 @@ ESQUEMAS = {
         },
         ["canal"],
     ),
+    "canal_leer": _esquema(
+        {
+            "canal": _s("string", "Canal a leer (principal, general, audiovisual).", enum=["principal", "general", "audiovisual"]),
+            "limite": _P_LIMITE,
+            "desde": _P_DESDE,
+        },
+        ["canal"],
+    ),
     "canal_decir": _esquema(
         {"canal": _s("string", "Canal donde publicar (principal, general, audiovisual).", enum=["principal", "general", "audiovisual"]), "texto": _P_TEXTO, "de": _P_DE}, ["canal", "texto", "de"]
     ),
