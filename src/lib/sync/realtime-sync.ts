@@ -211,7 +211,7 @@ const EVENT_BY_KEY: Record<string, string[]> = {
 // (Ola MBT1027) El Mausbot ya emite su evento propio al guardar (EVENTO_MAUSBOT,
  //  src/lib/mausbot/config.ts); el mismo evento sirve para el valor que llega de otro dispositivo.
   "starseed.mausbot.v1": [EVENTO_MAUSBOT],
-  "starseed.mausbot.disenes.v1": [EVENTO_MAUSBOT],
+  "starseed.mausbot.disenos.v1": [EVENTO_MAUSBOT],
   // (MTN1027C · Meta^n) Directivas de automejora de las capas: viajan con la cuenta.
  "starseed.capas.directivas.v1": [EVENTO_DIRECTIVAS],
  // (MVD1027H0 · H0) Qué sujetos tienen cápsula Memvid: viaja con la cuenta.
