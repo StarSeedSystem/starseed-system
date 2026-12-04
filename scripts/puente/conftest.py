@@ -30,7 +30,7 @@ import guardia_pruebas as _guardia_pruebas  # noqa: E402
 _guardia_pruebas.instalar_sesion()
 
 # TMP1113B: cada corrida es dueña de UNA raíz temporal (`raiz_pruebas.py`) y la quita al salir (pase, falle o se
-# interrumpa). Va ANTES de cualquier `mkdtemp` de este archivo para que todo caiga dentro.
+# interrumpe). Va ANTES de cualquier `mkdtemp` de este archivo para que todo caiga dentro.
 import raiz_pruebas as _raiz_pruebas  # noqa: E402
 
 _raiz_pruebas.abrir()
