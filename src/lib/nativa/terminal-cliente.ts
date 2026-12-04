@@ -102,12 +102,12 @@ export async function suscribirTerminalEnVivo(
 ): Promise<() => void> {
   const puente = puenteNativo();
   if (!puente.disponible) return () => {};
-  const remover1 = await puente.escuchar(EVENTO_TERMINAL_STDOUT, (e: { linea?: string }) => {
+  const remover1 = await puente.escuchar(EVENTO_TERMINAL_STDOUT, ((e: { linea?: string }) => {
     if (e?.linea !== undefined) handler(e.linea);
-  });
-  const remover2 = await puente.escuchar(EVENTO_TERMINAL_STDERR, (e: { linea?: string }) => {
+  }) as (payload: unknown) => void);
+  const remover2 = await puente.escuchar(EVENTO_TERMINAL_STDERR, ((e: { linea?: string }) => {
     if (e?.linea !== undefined) handler(e.linea);
-  });
+  }) as (payload: unknown) => void);
   return () => {
     remover1();
     remover2();
