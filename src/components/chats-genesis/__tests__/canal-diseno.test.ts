@@ -4,12 +4,12 @@ import { fusionarFeed } from "../../../lib/mando/chat-director-feed";
 describe("fusionarFeed", () => {
     it("debe fusionar mensajes del principal y del canal de diseño", () => {
         const principal = [
-            { id: "m1", t: "2026-12-04T10:00:00Z", de: "admin", rol: "director", tipo: "mensaje", texto: "Hola", canal: "mando" },
-        ];
+            { id: "m1", t: "2026-12-04T10:00:00Z", de: "admin", rol: "director" as const, tipo: "mensaje" as const, texto: "Hola", canal: "mando" },
+        ] as const;
         const disenio = [
-            { id: "d1", t: "2026-12-04T10:01:00Z", de: "bot", rol: "agente", tipo: "mensaje", texto: "Diseno", canal: "mando", canalEspecializado: "audiovisual" },
-        ];
-        const resultado = fusionarFeed(principal, disenio);
+            { id: "d1", t: "2026-12-04T10:01:00Z", de: "bot", rol: "agente" as const, tipo: "mensaje" as const, texto: "Diseno", canal: "mando", canalEspecializado: "audiovisual" },
+        ] as const;
+        const resultado = fusionarFeed(principal as any, disenio as any);
         expect(resultado).toHaveLength(2);
         expect(resultado[0].id).toBe("m1");
         expect(resultado[1].id).toBe("d1");
@@ -29,7 +29,7 @@ describe("fusionarFeed", () => {
             { id: "d1", t: "2026-12-04T10:00:50Z", de: "bot", rol: "agente" as const, tipo: "mensaje" as const, texto: "Diseno temprano", canal: "mando", canalEspecializado: "audiovisual" },
             { id: "d2", t: "2026-12-04T10:01:00Z", de: "bot", rol: "agente" as const, tipo: "mensaje" as const, texto: "Diseno tarde", canal: "mando", canalEspecializado: "audiovisual" },
         ];
-        const resultado = fusionarFeed(principal, disenio);
+        const resultado = fusionarFeed(principal as any, disenio as any);
         // Los 100 del principal + 2 del diseño = 102
         expect(resultado).toHaveLength(102);
         // Los de diseño deben estar en su posición cronológica
@@ -43,12 +43,12 @@ describe("fusionarFeed", () => {
 
     it("no duplica mensajes con el mismo id", () => {
         const principal = [
-            { id: "m1", t: "2026-12-04T10:00:00Z", de: "admin", rol: "director", tipo: "mensaje", texto: "Hola", canal: "mando" },
-        ];
+            { id: "m1", t: "2026-12-04T10:00:00Z", de: "admin", rol: "director" as const, tipo: "mensaje" as const, texto: "Hola", canal: "mando" },
+        ] as const;
         const disenio = [
-            { id: "m1", t: "2026-12-04T10:01:00Z", de: "bot", rol: "agente", tipo: "mensaje", texto: "Duplicado", canal: "mando", canalEspecializado: "audiovisual" },
-        ];
-        const resultado = fusionarFeed(principal, disenio);
+            { id: "m1", t: "2026-12-04T10:01:00Z", de: "bot", rol: "agente" as const, tipo: "mensaje" as const, texto: "Duplicado", canal: "mando", canalEspecializado: "audiovisual" },
+        ] as const;
+        const resultado = fusionarFeed(principal as any, disenio as any);
         expect(resultado).toHaveLength(1);
         expect(resultado[0].id).toBe("m1");
         expect(resultado[0].texto).toBe("Hola"); // gana el primero
@@ -56,13 +56,13 @@ describe("fusionarFeed", () => {
 
     it("ordena por tiempo ascendente de forma estable", () => {
         const principal = [
-            { id: "m1", t: "2026-12-04T10:00:01Z", de: "admin", rol: "director", tipo: "mensaje", texto: "Segundo", canal: "mando" },
-            { id: "m2", t: "2026-12-04T10:00:01Z", de: "admin", rol: "director", tipo: "mensaje", texto: "Tercero (mismo tiempo)", canal: "mando" },
-        ];
+            { id: "m1", t: "2026-12-04T10:00:01Z", de: "admin", rol: "director" as const, tipo: "mensaje" as const, texto: "Segundo", canal: "mando" },
+            { id: "m2", t: "2026-12-04T10:00:01Z", de: "admin", rol: "director" as const, tipo: "mensaje" as const, texto: "Tercero (mismo tiempo)", canal: "mando" },
+        ] as const;
         const disenio = [
-            { id: "d1", t: "2026-12-04T10:00:00Z", de: "bot", rol: "agente", tipo: "mensaje", texto: "Primero", canal: "mando", canalEspecializado: "audiovisual" },
-        ];
-        const resultado = fusionarFeed(principal, disenio);
+            { id: "d1", t: "2026-12-04T10:00:00Z", de: "bot", rol: "agente" as const, tipo: "mensaje" as const, texto: "Primero", canal: "mando", canalEspecializado: "audiovisual" },
+        ] as const;
+        const resultado = fusionarFeed(principal as any, disenio as any);
         expect(resultado[0].id).toBe("d1");
         expect(resultado[1].id).toBe("m1");
         expect(resultado[2].id).toBe("m2");
