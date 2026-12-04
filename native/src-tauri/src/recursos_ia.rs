@@ -222,6 +222,7 @@ pub fn sistemas_de_montaje(salida: &str) -> HashMap<String, String> {
     mapa
 }
 
+<<<<<<< HEAD
 /// Montajes de solo lectura según la salida de `mount`: `ro` en Linux, `read-only` en macOS.
 /// Se excluye el raíz: en macOS su volumen del sistema va sellado «read-only» pero la escritura
 /// real va por el volumen Data (firmlink); marcarlo dejaría sin disco interno a toda la neurona.
@@ -256,6 +257,8 @@ pub fn montajes_solo_lectura(salida: &str) -> Vec<String> {
     out
 }
 
+=======
+>>>>>>> f327896ae (salvavidas · RIA1023I: trabajo del agente antes de las puertas (tsc / vitest))
 #[cfg(target_os = "linux")]
 fn tipo_disco_linux(dispositivo: &str) -> String {
     let nombre = dispositivo.rsplit('/').next().unwrap_or("");
@@ -288,7 +291,10 @@ pub fn volumenes_de_df(
     sistema_so: &str,
 ) -> Vec<VolumenNativo> {
     let sistemas = sistemas_de_montaje(salida_mount);
+<<<<<<< HEAD
     let solo_lectura: std::collections::HashSet<String> = montajes_solo_lectura(salida_mount).into_iter().collect();
+=======
+>>>>>>> f327896ae (salvavidas · RIA1023I: trabajo del agente antes de las puertas (tsc / vitest))
     let mut filas = filas_df(salida_df);
     // En macOS el volumen raíz es de solo lectura; el espacio real lo da el volumen Data.
     if sistema_so == "macos" {
@@ -336,7 +342,11 @@ pub fn volumenes_de_df(
                 }
                 .to_string(),
                 sistema_archivos: (!fs.is_empty()).then(|| texto(&fs, 20)),
+<<<<<<< HEAD
                 solo_lectura: if solo_lectura.contains(&f.montaje) { Some(true) } else { None },
+=======
+                solo_lectura: None,
+>>>>>>> f327896ae (salvavidas · RIA1023I: trabajo del agente antes de las puertas (tsc / vitest))
             })
         })
         .collect()
@@ -345,6 +355,7 @@ pub fn volumenes_de_df(
 #[cfg(not(windows))]
 fn volumenes_del_sistema() -> (Vec<VolumenNativo>, Vec<String>) {
     let mut avisos = Vec::new();
+<<<<<<< HEAD
     
     let mut cmd_df = Command::new("df");
     let mut cmd_mount = Command::new("mount");
@@ -356,6 +367,10 @@ fn volumenes_del_sistema() -> (Vec<VolumenNativo>, Vec<String>) {
     
     let salida_df = cmd_df.args(["-kP"]).output();
     let salida_mount = cmd_mount.output();
+=======
+    let salida_df = Command::new("df").args(["-kP"]).output();
+    let salida_mount = Command::new("mount").output();
+>>>>>>> f327896ae (salvavidas · RIA1023I: trabajo del agente antes de las puertas (tsc / vitest))
     let (Ok(df), Ok(mount)) = (salida_df, salida_mount) else {
         avisos.push("No se pudieron leer los discos de esta neurona (falta df/mount).".to_string());
         return (vec![], avisos);
@@ -707,6 +722,7 @@ tmpfs on /run type tmpfs (rw,nosuid,nodev)\n";
         assert!(npu_de_cpu("Apple M1").is_some());
         assert!(npu_de_cpu("").is_none());
     }
+<<<<<<< HEAD
 
     #[test]
     fn marca_la_solo_lectura_de_mount_sin_marcar_el_raiz_sellado_de_mac() {
@@ -730,4 +746,6 @@ tmpfs on /run type tmpfs (rw,nosuid,nodev)\n";
         let v_mac = volumenes_de_df(DF_MAC, MOUNT_MAC, "macos");
         assert_eq!(v_mac[0].solo_lectura, None);
     }
+=======
+>>>>>>> f327896ae (salvavidas · RIA1023I: trabajo del agente antes de las puertas (tsc / vitest))
 }

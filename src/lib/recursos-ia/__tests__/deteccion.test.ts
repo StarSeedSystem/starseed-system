@@ -311,6 +311,7 @@ describe("detección de la app nativa (discos y NPU)", () => {
         expect(out.procesadores.find((p) => p.tipo === "webgpu")).toBeDefined();
     });
 
+<<<<<<< HEAD
     it("la forma rota no se cuela: lo que el servidor local contesta se valida antes de usarlo", () => {
         expect(esDeteccionMaquina(MAC_ALEX)).toBe(true);
         expect(esDeteccionMaquina(null)).toBe(false);
@@ -335,6 +336,8 @@ describe("detección de la app nativa (discos y NPU)", () => {
         expect(iso?.etiqueta).toContain("solo lectura");
     });
 
+=======
+>>>>>>> f327896ae (salvavidas · RIA1023I: trabajo del agente antes de las puertas (tsc / vitest))
     it("sin volúmenes ni NPU no toca la neurona; con servidor local superpone y conserva lo suyo", () => {
         const base = desdeNavegador();
         expect(aplicarDeteccionNativa(base, { avisos: ["sin nada"] })).toBe(base);
