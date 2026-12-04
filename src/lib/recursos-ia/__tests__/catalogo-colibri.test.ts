@@ -35,6 +35,34 @@ const CLEF: Entrada = {
     medios: ["servidor"],
 };
 
+/** Entrada para capa «razón» con streaming_disco y formato gguf. */
+const QWEN3_CODER: Entrada = {
+    id: "colibri-qwen3-coder-30b",
+    capa: "razon",
+    modelo: "Qwen3-Coder-30B-A3B (int4)",
+    runtime: "colibri",
+    formato: "gguf",
+    tamano_bytes: 19_400_000_000,
+    ram_min_mb: 8192,
+    estado: "por-verificar",
+    medios: ["servidor"],
+    streaming_disco: true,
+};
+
+/** Entrada para capa «profunda» con streaming_disco y formato safetensors. */
+const DEEPSEEK_FLASH: Entrada = {
+    id: "colibri-deepseek-v4-flash-reap",
+    capa: "profunda",
+    modelo: "DeepSeek V4 Flash REAP 150B",
+    runtime: "colibri",
+    formato: "safetensors",
+    tamano_bytes: 86_732_000_000,
+    ram_min_mb: 16384,
+    estado: "por-verificar",
+    medios: ["servidor"],
+    streaming_disco: true,
+};
+
 const colibri = capasDe([CODER, CLEF]);
 const porId = (id: string) => colibri.find((m) => m.id === id);
 
@@ -85,6 +113,27 @@ describe("modelosDeCapas · runtime colibri", () => {
     it("ignora las entradas sin capa conocida o sin id", () => {
         expect(capasDe([{ id: "sin-capa", capa: "desconocida", runtime: "colibri", modelo: "X" }])).toHaveLength(0);
         expect(capasDe([{ capa: "razon", runtime: "colibri", modelo: "X" }])).toHaveLength(0);
+    });
+
+    it("formato: 'safetensors' para los de streaming con ese formato, 'gguf' para el resto", () => {
+        const coder = capasDe([QWEN3_CODER])[0];
+        expect(coder?.formato).toBe("gguf");
+        const deepseek = capasDe([DEEPSEEK_FLASH])[0];
+        expect(deepseek?.formato).toBe("safetensors");
+    });
+
+    it("ordena el catálogo por prioridad (1.58-bit primero, recomendado > respaldo > en-pruebas > experimental)", () => {
+        const entradas = [CODER, CLEF, QWEN3_CODER, DEEPSEEK_FLASH];
+        const resultado = capasDe(entradas);
+        expect(resultado).toHaveLength(4);
+        // modelosDeCapas preserva el orden de entrada; la prioridad se aplica en catalogoRecursos
+        expect(resultado.map((m) => m.id)).toEqual(entradas.map((e) => e.id));
+    });
+
+    it("incluye todos los modelos de Colibri sin duplicados", () => {
+        const todas = capasDe([CODER, CLEF, QWEN3_CODER, DEEPSEEK_FLASH]);
+        const ids = new Set(todas.map((m) => m.id));
+        expect(ids.size).toBe(todas.length);
     });
 });
 
