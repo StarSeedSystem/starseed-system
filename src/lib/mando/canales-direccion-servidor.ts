@@ -17,6 +17,10 @@ import {
     type PermisosCapaCanal,
     type RespuestaArchivoCanal,
 } from "@/lib/mando/mensajes-ricos-canal";
+import {
+    normalizarAdjuntosDiseno,
+    type AdjuntoCanalDiseno,
+} from "@/lib/mando/archivos-canal-diseno";
 
 const ejecutarArchivo = promisify(execFile);
 
@@ -41,6 +45,7 @@ export interface MensajeCanalEspecializado {
     canal?: string;
     texto: string;
     archivos?: AdjuntoRicoCanal[];
+    adjuntos_diseno?: AdjuntoCanalDiseno[];
     contexto?: ContextoEntregaCanal;
     nodos_sync?: EstadoNodoSincronia[];
     capa_permisos?: PermisosCapaCanal;
@@ -210,6 +215,8 @@ export function parsearRegistroJson(records: Record<string, unknown>[]): Mensaje
             ? reg.archivos.map(sanearAdjuntoRico).filter((a): a is AdjuntoRicoCanal => a !== null)
             : undefined;
         if (archivos && archivos.length > 0) mensaje.archivos = archivos;
+        const adjuntosDiseno = normalizarAdjuntosDiseno(reg.archivos);
+        if (adjuntosDiseno.length > 0) mensaje.adjuntos_diseno = adjuntosDiseno;
         const contexto = sanearContextoEntrega(reg.contexto);
         if (contexto) mensaje.contexto = contexto;
         const nodos_sync = sanearNodosSync(reg.nodos_sync);

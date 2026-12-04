@@ -236,7 +236,13 @@ describe("canales-direccion-ricos", () => {
                     de: "user",
                     texto: "Con adjuntos",
                     archivos: [
-                        { nombre: "doc.pdf", formato: "pdf", tamano: 1024 },
+                        {
+                            nombre: "doc.pdf",
+                            formato: "pdf",
+                            tamano: 1024,
+                            ruta_capa: "produccion-starseed/diseno/doc.pdf",
+                            url_drive: "https://drive.google.com/doc",
+                        },
                     ],
                     contexto: {
                         proyecto: "proyecto-test",
@@ -265,6 +271,10 @@ describe("canales-direccion-ricos", () => {
             ];
             const resultado = parsearRegistroJson(records);
             expect(resultado[0].archivos).toBeDefined();
+            expect(resultado[0].adjuntos_diseno?.[0].url_biblioteca).toBe(
+                "/library?tab=personal&capa=produccion-starseed&ruta=diseno/doc.pdf",
+            );
+            expect(resultado[0].adjuntos_diseno?.[0].url_drive).toBe("https://drive.google.com/doc");
             expect(resultado[0].contexto).toBeDefined();
             expect(resultado[0].nodos_sync).toBeDefined();
             expect(resultado[0].capa_permisos).toBeDefined();
