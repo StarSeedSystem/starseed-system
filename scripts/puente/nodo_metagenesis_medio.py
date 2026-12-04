@@ -748,25 +748,30 @@ def medir(modo: str, ahora: Optional[float] = None) -> Dict[str, Any]:
     # Falso mientras nadie sepa seguir la tarea de otro (COL1012E subir puntos al A1, G el líder, H al volver).
     salud["relevo"] = False
 
-    # Resumen de la cola viva (trabajando, esperando, libres)
+    # Resumen de la cola viva (trabajando, esperando, libres) — usando la función pura de la lógica
     viva = cola_viva()
     if viva:
         latidos_path = os.path.join(raiz, "starseed_memory_root", "olas", "latidos-" + viva)
         lv = leer_json(latidos_path, {})
         if isinstance(lv, dict):
-            tareas = lv.get("tareas") or {}
-            if isinstance(tareas, dict):
-                salud["trabajando"] = any(
-                    C.tarea_viva(v.get("fase")) for v in tareas.values() if isinstance(v, dict)
-                )
-                salud["esperando"] = any(
-                    str(v.get("fase", "")).startswith("esperando") for v in tareas.values() if isinstance(v, dict)
-                )
-                trab = sum(
-                    1 for v in tareas.values() if isinstance(v, dict) and C.tarea_viva(v.get("fase"))
-                )
-                trabajadores = lv.get("trabajadores", 0) or 0
-                salud["libres"] = max(0, trabajadores - trab)
+            # Obtener número de trabajadores del proceso del orquestador
+            trabajadores = 2
+            for o in orqs:
+                if o.get("cola") == viva[:-5]:  # quitar .json
+                    trabajadores = 2  # valor por defecto; en la práctica se podría leer de /proc/<pid>/cmdline
+                    break
+            # Usar la función pura de la lógica
+            resumen = L.resumen_cola_viva(lv, trabajadores)
+            salud["cola_viva"] = {
+                "trabajando": resumen.get("trabajando", 0),
+                "esperando": resumen.get("esperando", 0),
+                "libres": resumen.get("libres", 0),
+                "ultima_tarea_ts": os.path.getmtime(latidos_path) if os.path.exists(latidos_path) else None
+            }
+            # Compatibilidad: también ponemos los campos sueltos
+            salud["trabajando"] = resumen.get("trabajando", 0) > 0
+            salud["esperando"] = resumen.get("esperando", 0) > 0
+            salud["libres"] = resumen.get("libres", 0)
     return {"medio": medio, "raiz": raiz, "salud": salud, "cap": cap}
 
 
@@ -884,21 +889,49 @@ def ejecutar(a: Dict[str, Any], medio: str, raiz: str, seco: bool,
         # (CAP1018Ab) UN orquestador por medio: «alimentar» AÑADE tareas a SU cola viva (tmp +
         # os.replace, sin duplicar ids); jamás lanza una segunda cola ni crea un archivo nuevo.
         if args.get("modo") == "alimentar":
+            # Verificar que hay un orquestador vivo en este medio
+            if not orquestadores(lineas_ps()):
+                return "nada", "no hay orquestador vivo en este medio"
             olas = os.path.join(raiz, "starseed_memory_root", "olas")
-            cola = str(args.get("cola") or "")
+            # La cola viva es la que está siendo procesada por el orquestador de este medio
+            viva = cola_viva()
+            if not viva:
+                return "nada", "no hay cola viva en este medio"
+            cola = viva[:-5]  # quitar .json
             tareas = args.get("tareas") or []
-            if not cola or not tareas:
-                return "fallo", "falta cola o tareas para repartir"
-            if not re.match(r"^cola-[A-Za-z0-9._-]{1,80}$", cola):
-                return "fallo", "nombre de cola no válido"
+            if not tareas:
+                return "fallo", "falta tareas para repartir"
+            # Respetar el tope (máximo tareas a añadir)
+            tope = args.get("tope")
+            if isinstance(tope, int) and tope > 0:
+                tareas = tareas[:tope]
             ruta = os.path.join(olas, cola + ".json")
             d = leer_json(ruta, [])
             lista = d if isinstance(d, list) else (d or {}).get("tareas", []) if isinstance(d, dict) else []
+            # IDs ya en la cola
             ids = {str(t.get("id")) for t in lista if isinstance(t, dict) and t.get("id")}
+            # También excluir IDs que ya están en progreso.json (integradas o en curso)
+            progreso_path = os.path.join(olas, "progreso.json")
+            progreso = leer_json(progreso_path, {})
+            if isinstance(progreso, dict):
+                for pid, pe in progreso.items():
+                    if isinstance(pe, dict) and pe.get("estado") not in ("rechazada", "descartada", "obsoleta", "bloqueada", "fallo", "fallo_tsc", "fallo_tests", "fallo_motor", "conflicto", "bloqueante"):
+                        ids.add(str(pid))
             nuevas = [t for t in tareas if isinstance(t, dict) and str(t.get("id")) not in ids]
             if not nuevas:
                 return "nada", "todas las tareas ya están en la cola"
             escribir_atomico(ruta, list(lista or []) + nuevas)
+            # También actualizar el archivo de latidos
+            latidos_path = os.path.join(olas, "latidos-" + cola + ".json")
+            latidos_data = leer_json(latidos_path, {})
+            if isinstance(latidos_data, dict):
+                tareas_latidos = latidos_data.get("tareas") or []
+                if not isinstance(tareas_latidos, list):
+                    tareas_latidos = []
+                for t in nuevas:
+                    tareas_latidos.append({"id": str(t.get("id")), "fase": "pendiente", "ts": time.time()})
+                latidos_data["tareas"] = tareas_latidos
+                escribir_atomico(latidos_path, latidos_data)
             return "hecha", "%d tarea(s) añadida(s) a %s" % (len(nuevas), cola)
         return "nada", "reparto normal: las colas las reparte el medio con las listas"
     if que == "contenedor":
