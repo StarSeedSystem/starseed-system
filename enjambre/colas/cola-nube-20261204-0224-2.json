@@ -1,0 +1,104 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "ola": "direccion-1129",
+   "prioridad": 58,
+   "capacidad": "alta",
+   "id": "TRM1129W-d2",
+   "titulo": "Ayudante privilegiado · Windows: el servicio de verdad (binario propio, tubería con permisos, sin PowerShell desde la app) (parte 2 de 3)",
+   "archivos": [
+    "native/src-tauri/src/ayudante_windows.rs"
+   ],
+   "depende": [],
+   "prompt": "TRM1129W · PEDIDO DE MAGGASUKHA (29-11): «los instaladores deben funcionar completos en todos los sistemas». La revisión de la dirección (claude/direccion-1128-retoma.md, sección del 29-11; architecture/ayudante-privilegiado-estado.md §5.5 y §6 «Windows») dice qué falta. Hazlo SIN conectar el instalador (no toques tauri.conf.json, build.rs, lib.rs ni capabilities: eso lo hace la dirección tras revisar).\n\n(1) Crate propio native/src-tauri/ayudante-windows (Cargo.toml aparte, `[[bin]] name = \"ayudante\"`, dependencias windows-service, windows, serde, serde_json; `#![cfg(windows)]` y un `main` vacío en otros sistemas para que `cargo check` del espacio de trabajo no se rompa). (2) src/main.rs: service_dispatcher con el nombre que ya usa hooks.nsh; tubería con nombre `\\\\.\\pipe\\starseed-ayudante` con ACL SOLO para SYSTEM y el SID del usuario que instaló (guardado en el registro por el instalador), PIPE_REJECT_REMOTE_CLIENTS, y comprobación del proceso cliente (GetNamedPipeClientProcessId → ruta del ejecutable = la de StarSeed OS instalada). (3) Protocolo: una línea JSON por orden con el mismo `enum OrdenAyudante` y validación de ayudante_windows_logica (`decidir_orden`, `identificador_seguro`); lista CERRADA, sin shell: cada orden llama a la API de Windows o a un ejecutable del sistema con argumentos separados (nunca `cmd /c` ni `powershell -Command` con texto del cliente). (4) Registro de cada orden (hora, orden, resultado, SID del cliente) en %ProgramData%\\StarSeed OS\\ayudante.log con rotación. (5) ayudante_windows.rs deja de lanzar PowerShell: habla con la tubería (con tiempo límite) y exige `acceso_equipo::exigir` con nivel administrador ANTES de enviar nada. (6) hooks.nsh: `IfFileExists \"$INSTDIR\\ayudante.exe\"` → si falta, OMITE el servicio sin cuadro de mensaje; al desinstalar para y borra el servicio y el .exe. (7) Pruebas: las de lógica en ayudante_windows_logica y, en el crate nuevo, pruebas del analizador de órdenes que corran en cualquier sistema. El CI ya compila Windows (trabajo «Tauri · cargo check (windows-latest)»): añade el crate nuevo a ese trabajo. (8) Actualiza architecture/ayudante-privilegiado-estado.md con evidencia por punto. La firma del binario queda como pendiente documentado (sin certificado funciona, con aviso de SmartScreen).\n\n## PARTE 2 DE 3 (la dirección dividió TRM1129W: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: native/src-tauri/src/ayudante_windows.rs. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "TRM1129W",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "dependencias_ya_en_main": [
+    "TRM1129W-d1"
+   ]
+  },
+  {
+   "segundos": 851,
+   "t": "2026-11-22 00:36:40",
+   "rama": "ola/A018C6A91",
+   "sha": "94af7a42248c5acc4dd07596b5f49628198d945a",
+   "id": "A018C6A91c",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-22 00:22:29\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"A018C6A91\", \"texto\": \"URGENTE · Desbloquear la publicación (70f48b3c2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 00:39:31\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"A018C6A91\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 00:45:14\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"A018C6A91\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 13:18:46\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"A018C6A91\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/45753183934`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: pts/puente/test_escalada_motores.py\nAuto-merging scripts/puente/test_revisor_bloqueadas_logica.py\nCONFLICT (content): Merge conflict in scripts/puente/test_revisor_bloqueadas_logica.py\nerror: could not apply a816279b3... salvavidas · A018C6A91b: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/45753183934:refs/remotes/origin/nube/45753183934\"` y `git cherry-pick --no-commit a816279b3d1c`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/enjambre/starseed-enjambre.py, scripts/enjambre/test_autocuracion_enjambre.py, scripts/puente/escalada_motores.py, scripts/puente/revisor_bloqueadas_logica.py, scripts/puente/test_escalada_motores.py, scripts/puente/test_revisor_bloqueadas_logica.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/45753183934"
+  },
+  {
+   "adelantar": "2026-11-21 06:36:55",
+   "segundos": 1343,
+   "t": "2026-11-21 08:04:25",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "llm7/minimax-m2.7",
+    "freellmapi/auto",
+    "opencode/deepseek-v4.1-flash-free"
+   ],
+   "rama": "ola/RST06-d2b",
+   "sha": "c848e26afb4d37cfdacd9ca0ff7c5358efd189bb",
+   "id": "RST06c",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-21 08:10:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:10:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:16:00\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:16:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/45744667050`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente: ST06-d2b\": {\"estado\": \"rechazada\", \"nota\": NOTA, \"t\": _t(5)}}\n        fundido = enjambre.fusionar_progreso(memoria, disco, set())\n>       self.assertEqual(fundido[\"RST06-d2b\"][\"estado\"], \"rechazada\")\nE       AssertionError: 'pendiente' != 'rechazada'\nE       - pendiente\nE       + rechazada\n\nscripts/enjambre/test_rst06_rechazo_mecanico.py:50: AssertionError\n=========================== short test summary info ============================\nFAILED scripts/enjambre/test_rst06_rechazo_mecanico.py::ReaperturaMecanicaNoSePisa::test_rechazada_en_disco_si_gana_si_no_es_propia\n1 failed, 4 passed in 0.95s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/45744667050:refs/remotes/origin/nube/45744667050\"` y `git cherry-pick --no-commit 5fe6d1240862`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/enjambre/starseed-enjambre.py, scripts/enjambre/test_rst06_rechazo_mecanico.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/45744667050"
+  },
+  {
+   "segundos": 1806,
+   "t": "2026-11-18 02:17:23",
+   "rama": "ola/PET1116A-d1-d2",
+   "sha": "45aced00dfdb0071ef134b09293500519e92f465",
+   "id": "PET1116A-d1-d2b",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-19 07:12:49\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-19 07:28:09\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-19 17:46:46\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 07:53:44\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 07:53:47\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:21:52\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:22:12\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "adelantar": "2026-11-21 06:36:55",
+   "segundos": 1343,
+   "t": "2026-11-21 08:04:25",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "llm7/minimax-m2.7",
+    "freellmapi/auto",
+    "opencode/deepseek-v4.1-flash-free"
+   ],
+   "rama": "ola/RST06-d2b",
+   "sha": "c848e26afb4d37cfdacd9ca0ff7c5358efd189bb",
+   "id": "RST06-d2c",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-21 08:10:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:10:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:16:00\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:16:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"RST06-d2b\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "RST06-d2c",
+   "PET1116A-d1-d2b",
+   "A018C6A91c",
+   "RST06c",
+   "TRM1129W-d2"
+  ]
+ }
+}
