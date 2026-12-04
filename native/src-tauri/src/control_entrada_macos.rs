@@ -13,6 +13,7 @@
 
 use crate::control_entrada_logica as l;
 use crate::control_entrada_macos_logica as m;
+use crate::control_pausa_local_logica as pl;
 use enigo::{Axis, Button, Coordinate, Direction, Enigo, Key, Keyboard, Mouse, Settings};
 use objc2::msg_send;
 use objc2::runtime::{AnyClass, AnyObject};
@@ -20,6 +21,7 @@ use serde_json::{json, Value};
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::time::Duration;
 use tauri::AppHandle;
 
 /// Marca (`EVENT_SOURCE_USER_DATA`) que enigo pone en TODO evento que inyecta: «SSct».
@@ -36,11 +38,139 @@ extern "C" {
     fn CGEventSourceSecondsSinceLastEventType(estado: i32, tipo: u32) -> f64;
     fn CGEventCreate(fuente: *const c_void) -> *mut c_void;
     fn CGEventGetLocation(e: *mut c_void) -> Punto;
+    fn CGEventTapCreate(tap: i32, place: i32, options: i32, eventsOfInterest: u64, callback: *const c_void, userInfo: *mut c_void) -> *mut c_void;
+    fn CGEventTapEnable(tap: *mut c_void, enable: u8);
+    fn CFMachPortCreateRunLoopSource(allocator: *const c_void, port: *mut c_void, order: i32) -> *mut c_void;
+    fn CFRunLoopAddSource(rl: *mut c_void, source: *mut c_void, mode: *const c_void);
+    fn CFRunLoopGetCurrent() -> *mut c_void;
+    fn CFRunLoopRunInMode(mode: *const c_void, seconds: f64, returnAfterSourceHandled: u8) -> i32;
+    fn CGEventGetIntegerValueField(event: *mut c_void, field: i32) -> i64;
+    fn CGEventGetType(event: *mut c_void) -> u32;
+    fn CGEventGetFlags(event: *mut c_void) -> u64;
 }
 
 #[link(name = "CoreFoundation", kind = "framework")]
 extern "C" {
     fn CFRelease(r: *const c_void);
+    fn CFRetain(r: *const c_void);
+}
+
+const K_CG_EVENT_TAP_LOCATION_HID: i32 = 0;
+const K_CG_EVENT_TAP_PLACEMENT_HEAD: i32 = 0;
+const K_CG_EVENT_TAP_OPTION_DEFAULT: i32 = 0;
+const K_CG_EVENT_TAP_OPTION_LISTEN_ONLY: i32 = 1 << 0;
+const K_CG_HEADLESS_EVENT_TAP: i32 = 1 << 1;
+const K_CG_EVENT_MASK_FOR_ALL_EVENTS: u64 = 0xFFFFFFFFFFFFFFFF;
+const K_CF_RUN_LOOP_DEFAULT_MODE: *const c_void = 0x7FFF_FFFF_FFFF_FFF0 as *const c_void;
+const K_CG_EVENT_SOURCE_USER_DATA: i32 = 24;
+
+/// Evento capturado por el event tap para decisión de pausa.
+#[derive(Debug, Clone, Copy)]
+struct EventoCapturado {
+    clase: m::Clase,
+    tipo: u32,
+    hace_ms: u64,
+    user_data: i64,
+    source_id: u64,
+    app_frontal: Option<String>,
+    timestamp_mono: u64,
+}
+
+static EVENTOS_CAPTURADOS: OnceLock<Mutex<Vec<EventoCapturado>>> = OnceLock::new();
+static EVENT_TAP_ACTIVO: OnceLock<Mutex<bool>> = OnceLock::new();
+
+/// Callback del event tap: recibe eventos del sistema y los almacena para análisis.
+/// Se ejecuta en el hilo del runloop (main thread).
+extern "C" fn event_tap_callback(
+    _proxy: *mut c_void,
+    _tipo: i32,
+    event: *mut c_void,
+    _user_info: *mut c_void,
+) -> *mut c_void {
+    if event.is_null() {
+        return std::ptr::null_mut();
+    }
+    unsafe {
+        let tipo = CGEventGetType(event);
+        let user_data = CGEventGetIntegerValueField(event, K_CG_EVENT_SOURCE_USER_DATA);
+        let flags = CGEventGetFlags(event);
+
+        let clase = match tipo {
+            1 | 2 | 3 | 4 | 25 | 26 => m::Clase::Boton,      // clics
+            5 | 6 | 7 | 27 => m::Clase::Raton,                 // movimiento
+            22 => m::Clase::Rueda,                             // scroll
+            10 | 11 | 12 | 14 => m::Clase::Tecla,              // teclas
+            _ => return event, // no nos interesa
+        };
+
+        let ahora = ahora();
+        let app_frontal = app_al_frente();
+
+        let ev = EventoCapturado {
+            clase,
+            tipo,
+            hace_ms: 0, // se calcula al leer
+            user_data,
+            source_id: 0,
+            app_frontal,
+            timestamp_mono: ahora,
+        };
+
+        if let Ok(mut eventos) = EVENTOS_CAPTURADOS.get_or_init(|| Mutex::new(Vec::new())).lock() {
+            eventos.push(ev);
+            // Mantener solo los últimos 200 eventos (ventana ~5s a 40Hz)
+            if eventos.len() > 200 {
+                let drenar = eventos.len() - 200;
+                eventos.drain(0..drenar);
+            }
+        }
+    }
+    event // pasamos el evento sin modificarlo (listen-only)
+}
+
+/// Inicia el event tap para capturar entrada local. Debe llamarse desde el hilo principal.
+pub fn iniciar_event_tap() -> bool {
+    let mut activo = EVENT_TAP_ACTIVO.get_or_init(|| Mutex::new(false)).lock().unwrap_or_else(|e| e.into_inner());
+    if *activo {
+        return true;
+    }
+    unsafe {
+        let tap = CGEventTapCreate(
+            K_CG_EVENT_TAP_LOCATION_HID,
+            K_CG_EVENT_TAP_PLACEMENT_HEAD,
+            K_CG_EVENT_TAP_OPTION_LISTEN_ONLY,
+            K_CG_EVENT_MASK_FOR_ALL_EVENTS,
+            event_tap_callback as *const c_void,
+            std::ptr::null_mut(),
+        );
+        if tap.is_null() {
+            return false;
+        }
+        let rl_source = CFMachPortCreateRunLoopSource(std::ptr::null(), tap, 0);
+        if rl_source.is_null() {
+            CFRelease(tap as *const c_void);
+            return false;
+        }
+        let rl = CFRunLoopGetCurrent();
+        CFRunLoopAddSource(rl, rl_source, K_CF_RUN_LOOP_DEFAULT_MODE);
+        CGEventTapEnable(tap, 1);
+        CFRelease(rl_source as *const c_void);
+        *activo = true;
+        true
+    }
+}
+
+/// Detiene el event tap.
+pub fn detener_event_tap() {
+    let mut activo = EVENT_TAP_ACTIVO.get_or_init(|| Mutex::new(false)).lock().unwrap_or_else(|e| e.into_inner());
+    if !*activo {
+        return;
+    }
+    // El tap se limpia solo al terminar el proceso; aquí solo marcamos inactivo.
+    *activo = false;
+    if let Ok(mut eventos) = EVENTOS_CAPTURADOS.get_or_init(|| Mutex::new(Vec::new())).lock() {
+        eventos.clear();
+    }
 }
 
 #[repr(C)]
@@ -374,29 +504,78 @@ fn puntero_actual() -> Option<(f64, f64)> {
     }
 }
 
-/// ¿Hubo una MANO en el teclado o el ratón? Devuelve el instante (ms monótonos) del evento que no es nuestro.
-/// Los eventos propios (marcados antes y después de cada inyección) no cuentan; un puntero que se apartó de donde lo
-/// dejamos, ya asentado, sí.
-pub fn mano_real() -> Option<u64> {
-    let ahora_ms = ahora();
-    let hace = hace_ms_por_clase();
-    let mut w = mundo();
-    if w.enigo.is_none() && w.propias.ultima_ms() == 0 {
-        // Aún no hemos inyectado nada en esta sesión: todo lo que el sistema vea es de una mano.
-        return m::evento_de_mano(&m::Propias::default(), ahora_ms, hace);
-    }
-    let propias = w.propias.clone();
-    let mut real = m::evento_de_mano(&propias, ahora_ms, hace);
-    if real.is_none() {
-        if let Some(p) = puntero_actual() {
-            if m::puntero_movido_por_mano(w.dejado, p, propias.ultima_ms(), ahora_ms) {
-                real = Some(ahora_ms);
+/// Convierte los eventos capturados por el event tap al formato de la lógica pura.
+fn eventos_capturados_a_puros(ahora_ms: u64) -> Vec<pl::EventoSistema> {
+    let mut eventos = Vec::new();
+    if let Ok(capturados) = EVENTOS_CAPTURADOS.get_or_init(|| Mutex::new(Vec::new())).lock() {
+        for ev in capturados.iter() {
+            let hace_ms = ahora_ms.saturating_sub(ev.timestamp_mono);
+            if hace_ms <= pl::RECIENTE_MS {
+                eventos.push(pl::EventoSistema {
+                    clase: ev.clase,
+                    tipo: ev.tipo,
+                    hace_ms,
+                    user_data: ev.user_data,
+                    source_id: ev.source_id,
+                    app_frontal: ev.app_frontal.clone(),
+                });
             }
         }
     }
-    if real.is_some() {
+    eventos
+}
+
+/// ¿Hubo una MANO en el teclado o el ratón? Devuelve el instante (ms monótonos) del evento que no es nuestro.
+/// Usa el event tap para detectar eventos propios (marcados con SSct), eventos sintéticos del sistema
+/// (Mission Control, Spaces) y solo pausa por entrada física real sostenida (umbral en lógica pura).
+pub fn mano_real() -> Option<u64> {
+    let ahora_ms = ahora();
+    let mut w = mundo();
+
+    // Asegurar que el event tap esté activo.
+    if !*EVENT_TAP_ACTIVO.get_or_init(|| Mutex::new(false)).lock().unwrap_or_else(|e| e.into_inner()) {
+        let _ = iniciar_event_tap();
+    }
+
+    // Obtener eventos recientes del event tap y decidir con la lógica pura.
+    let eventos_puros = eventos_capturados_a_puros(ahora_ms);
+    let mut decision_final: Option<pl::DecisionPausa> = None;
+
+    for ev in &eventos_puros {
+        let decision = pl::decidir_pausa(ev, &eventos_puros, ahora_ms);
+        if matches!(decision, pl::DecisionPausa::Pausar { .. }) {
+            decision_final = Some(decision);
+            break;
+        }
+    }
+
+    // Fallback: si el event tap no capturó nada, usar el método antiguo (timestamp + puntero).
+    let real = if let Some(pl::DecisionPausa::Pausar { instante_ms, .. }) = decision_final {
+        Some(instante_ms)
+    } else {
+        let hace = hace_ms_por_clase();
+        let propias = w.propias.clone();
+        let mut real = m::evento_de_mano(&propias, ahora_ms, hace);
+        if real.is_none() {
+            if let Some(p) = puntero_actual() {
+                if m::puntero_movido_por_mano(w.dejado, p, propias.ultima_ms(), ahora_ms) {
+                    real = Some(ahora_ms);
+                }
+            }
+        }
+        real
+    };
+
+    if let Some(instante) = real {
         w.pausas_de_mano += 1;
-    } else if hace.iter().flatten().any(|h| *h <= m::RECIENTE_MS) {
+        // Registrar la pausa con tipo, origen y app frontal.
+        if let Some(pl::DecisionPausa::Pausar { clase, app_frontal, .. }) = decision_final {
+            let app = app_frontal.unwrap_or_else(|| "desconocida".into());
+            crate::ble::nota(None, "control-pausa", &format!("pausa tipo={} origen=mano-real instante={} app={}", pl::clase_codigo_pub(clase), instante, app));
+        } else {
+            crate::ble::nota(None, "control-pausa", &format!("pausa tipo=fallback origen=mano-real instante={}", instante));
+        }
+    } else if hace_ms_por_clase().iter().flatten().any(|h| *h <= m::RECIENTE_MS) {
         w.descontadas += 1;
     }
     real

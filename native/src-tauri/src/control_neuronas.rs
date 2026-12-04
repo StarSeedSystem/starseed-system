@@ -301,6 +301,14 @@ pub fn control_neuronas_abrir(app: AppHandle, webview: tauri::Webview, de: Strin
             if ya_abierta {
                 let nombres = control().nombres_activos();
                 actualizar_indicador(&app, &nombres, &color, &nivel);
+            } else {
+                // Nueva sesión: activar prevención de App Nap.
+                crate::bandeja::sincronizar_actividad(true);
+                // En macOS, iniciar el event tap para detectar entrada local real (en hilo principal).
+                #[cfg(target_os = "macos")]
+                {
+                    let _ = crate::control_entrada_macos::iniciar_event_tap();
+                }
             }
             // CTL1117K · S2: el alcance que rige en este aparato (`total` | `protegido`) queda en la cadena y en el registro de enlaces.
             let alcance = crate::control_ajustes::actuales(&app).alcance;
@@ -423,6 +431,9 @@ pub fn control_neuronas_parar(app: AppHandle, motivo: String, token: Option<Stri
                 nota_fin_sesion(&app, &de8, motivo_limpio);
                 if control().activas().is_empty() {
                     quitar_indicador(&app);
+                    crate::bandeja::sincronizar_actividad(false);
+                    #[cfg(target_os = "macos")]
+                    crate::control_entrada_macos::detener_event_tap();
                     let _ = app.emit(EVENTO_PARADA, serde_json::json!({ "motivo": motivo_limpio }));
                 } else {
                     let (nombres, color_rest, nivel_rest) = {
@@ -639,6 +650,12 @@ pub fn parar(app: &AppHandle, motivo: &str) {
         nota_fin_sesion(app, &s.de.chars().take(8).collect::<String>(), motivo); // CTL1117C
         let _ = app.emit(EVENTO_PARADA, serde_json::json!({ "motivo": motivo }));
     }
+    // Si no quedan sesiones activas, desactivar prevención de App Nap y event tap.
+    if control().activas().is_empty() {
+        crate::bandeja::sincronizar_actividad(false);
+        #[cfg(target_os = "macos")]
+        crate::control_entrada_macos::detener_event_tap();
+    }
 }
 
 /// Vigía de caducidad (45 s sin latidos; sin límite elegido no hay hora máxima) e indicador perdido. Una vez por proceso.
@@ -719,6 +736,9 @@ pub fn iniciar(app: &AppHandle) {
             }
             if control().activas().is_empty() {
                 quitar_indicador(&h);
+                crate::bandeja::sincronizar_actividad(false);
+                #[cfg(target_os = "macos")]
+                crate::control_entrada_macos::detener_event_tap();
                 let _ = h.emit(EVENTO_PARADA, serde_json::json!({ "motivo": "caducada" }));
             } else {
                 let (nombres, color_rest, nivel_rest) = {
