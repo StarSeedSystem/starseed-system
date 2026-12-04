@@ -4502,6 +4502,9 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 ## 2026-10-19 20:55 · mg-oracle-1019-1251
 
 **Lo que se pidió.** Laya · privacidad que solo sube (nunca baja)
+## 2026-10-20 11:18 · mg-oracle-1020-0323
+
+**Lo que se pidió.** CI en rojo
 
 **Resultado.** 1 de 4 integradas. 3 tareas se quedaron fuera.
 
@@ -8098,3 +8101,9 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `RTMGP1011-1ECCC4dobjb` — otra cosa: sin decisión en 0 h; rama ola/RTMGP1011-1ECCC4dobjb conservada
 - `RTCOL1012Ld-d2` — otra cosa: sin decisión en 0 h; rama ola/RTCOL1012Ld-d2 conservada
 - `IMN1021L` — otra cosa: sin decisión en 0 h; rama ola/IMN1021L conservada
+- freellmapi/auto no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `MGP1014-C715AA-d1d` — los tipos no compilan: 1 errores tsc (rama ola/MGP1014-C715AA-d1d conservada)
+- `RTRTS1010-EV-ORACLE-1acbbbbbbbbb` — otra cosa: sin decisión en 0 h; rama ola/RTRTS1010-EV-ORACLE-1acbbbbbbbbb conservada
+- `RTSUC1018Eb` — no escribió nada
