@@ -1,4 +1,3 @@
-// src/lib/aurora/voz-starseed/__tests__/voicestudio.test.ts
 /**
  * TESTS DEL CLIENTE DE VOICESTUDIO (Ola 1018V · Voz de Astraura + VoiceStudio: motores libres,
  * licencia por contexto, clonación con permiso e instantánea en cada neurona)
@@ -17,7 +16,6 @@ function crearFetchMock(
   const fn = vi.fn(
     async (url: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       llamadas.push({ url, init });
-      // If the signal is already aborted, reject with AbortError
       if (init?.signal && init.signal.aborted) {
         return Promise.reject({ name: "AbortError", message: "The operation was aborted." } as any);
       }
@@ -95,12 +93,10 @@ describe("descubrir", () => {
       reject = _reject;
     });
     const fetchMock = vi.fn(async (url: RequestInfo | URL, init?: RequestInit) => {
-      // If the signal is already aborted, reject with AbortError
       if (init?.signal && init.signal.aborted) {
         reject({ name: "AbortError", message: "The operation was aborted." } as any);
         return promise;
       }
-      // Otherwise, set up a listener to reject if the signal is aborted during the wait
       if (init?.signal) {
         const handler = () => {
           reject({ name: "AbortError", message: "The operation was aborted." } as any);
@@ -142,6 +138,36 @@ describe("descubrir", () => {
     await descubrir("https://mi-servidor.com");
     expect(llamadas).toHaveLength(1);
     expect(llamadas[0].url.toString()).toBe("https://mi-servidor.com/.well-known/voicestudio-speech");
+  });
+
+  it("debe enviar Authorization Bearer cuando la base es remota y se pasa apiKey", async () => {
+    const { fetch, llamadas } = crearFetchMock([
+      {
+        url: "https://mi-servidor.com/.well-known/voicestudio-speech",
+        status: 200,
+        ok: true,
+        json: { vivo: true },
+      },
+    ]);
+    vi.stubGlobal("fetch", fetch);
+    await descubrir("https://mi-servidor.com", fetch, { apiKey: "sk-test123" });
+    expect(llamadas).toHaveLength(1);
+    expect(llamadas[0].init?.headers).toEqual({ Accept: "application/json", Authorization: "Bearer sk-test123" });
+  });
+
+  it("no debe enviar Authorization cuando la base es local aunque se pase apiKey", async () => {
+    const { fetch, llamadas } = crearFetchMock([
+      {
+        url: "http://127.0.0.1:3900/.well-known/voicestudio-speech",
+        status: 200,
+        ok: true,
+        json: { vivo: true },
+      },
+    ]);
+    vi.stubGlobal("fetch", fetch);
+    await descubrir("http://127.0.0.1:3900", fetch, { apiKey: "sk-test123" });
+    expect(llamadas).toHaveLength(1);
+    expect(llamadas[0].init?.headers).toEqual({ Accept: "application/json" });
   });
 });
 
@@ -200,24 +226,38 @@ describe("voces", () => {
     vi.stubGlobal("fetch", fetchMock);
     await expect(voces()).rejects.toThrow("Error de red: no se pudo conectar al servicio");
   });
+
+  it("debe enviar Authorization Bearer cuando la base es remota y se pasa apiKey", async () => {
+    const { fetch, llamadas } = crearFetchMock([
+      {
+        url: "https://mi-servidor.com/v1/audio/voices",
+        status: 200,
+        ok: true,
+        json: { voices: [{ id: "alloy" }] },
+      },
+    ]);
+    vi.stubGlobal("fetch", fetch);
+    await voces("https://mi-servidor.com", fetch, { apiKey: "sk-test123" });
+    expect(llamadas).toHaveLength(1);
+    expect(llamadas[0].init?.headers).toEqual({ Accept: "application/json", Authorization: "Bearer sk-test123" });
+  });
 });
 
 describe("hablar", () => {
   const params: HablarParams = { texto: "Hola mundo", voz: "alloy", formato: "mp3" };
 
   it("debe retornar los bytes de audio cuando el servicio responde correctamente", async () => {
-
-      const audioBytes = new Uint8Array([82, 73, 70, 70]); // "RIFF" en ASCII, inicio de un WAV
-      const { fetch } = crearFetchMock([
-        {
-          url: "http://127.0.0.1:3900/v1/audio/speech",
-          status: 200,
-          ok: true,
-          body: new Blob([audioBytes], { type: "audio/mpeg" }),
-          contentType: "audio/mpeg",
-          method: "POST",
-        },
-      ]);
+    const audioBytes = new Uint8Array([82, 73, 70, 70]);
+    const { fetch } = crearFetchMock([
+      {
+        url: "http://127.0.0.1:3900/v1/audio/speech",
+        status: 200,
+        ok: true,
+        body: audioBytes,
+        contentType: "audio/mpeg",
+        method: "POST",
+      },
+    ]);
     vi.stubGlobal("fetch", fetch);
     const resultado = await hablar(undefined, params);
     expect(resultado).toEqual(audioBytes);
@@ -245,11 +285,31 @@ describe("hablar", () => {
     vi.stubGlobal("fetch", fetchMock);
     await expect(hablar(undefined, params)).rejects.toThrow("Error de red: no se pudo conectar al servicio");
   });
+
+  it("debe enviar Authorization Bearer cuando la base es remota y se pasa apiKey", async () => {
+    const audioBytes = new Uint8Array([82, 73, 70, 70]);
+    const { fetch, llamadas } = crearFetchMock([
+      {
+        url: "https://mi-servidor.com/v1/audio/speech",
+        status: 200,
+        ok: true,
+        body: audioBytes,
+        contentType: "audio/mpeg",
+        method: "POST",
+      },
+    ]);
+    vi.stubGlobal("fetch", fetch);
+    await hablar("https://mi-servidor.com", params, fetch, { apiKey: "sk-test123" });
+    expect(llamadas).toHaveLength(1);
+    expect(llamadas[0].init?.headers).toEqual({ "Content-Type": "application/json", Authorization: "Bearer sk-test123" });
+    const body = JSON.parse(llamadas[0].init?.body as string);
+    expect(body).toEqual({ input: "Hola mundo", voice: "alloy", response_format: "mp3" });
+  });
 });
 
 describe("transcribir", () => {
-    const audioBytes = new Uint8Array([82, 73, 70, 70]);
-    const params: TranscribirParams = { audio: audioBytes.buffer, idioma: "es" };
+  const audioBytes = new Uint8Array([82, 73, 70, 70]);
+  const params: TranscribirParams = { audio: audioBytes, idioma: "es" };
 
   it("debe retornar el texto transcrito cuando el servicio responde correctamente", async () => {
     const { fetch } = crearFetchMock([
@@ -262,7 +322,7 @@ describe("transcribir", () => {
       },
     ]);
     vi.stubGlobal("fetch", fetch);
-    const resultado = await transcribir(undefined, params.audio, params.idioma);
+    const resultado = await transcribir(undefined, params);
     expect(resultado).toBe("Hola mundo");
   });
 
@@ -278,7 +338,7 @@ describe("transcribir", () => {
       },
     ]);
     vi.stubGlobal("fetch", fetch);
-    await expect(transcribir(undefined, params.audio, params.idioma)).rejects.toThrow("Error 422: Unprocessable Entity");
+    await expect(transcribir(undefined, params)).rejects.toThrow("Error 422: Unprocessable Entity");
   });
 
   it("debe lanzar un error de red cuando falla el fetch", async () => {
@@ -286,6 +346,23 @@ describe("transcribir", () => {
       throw new TypeError("Failed to fetch");
     });
     vi.stubGlobal("fetch", fetchMock);
-    await expect(transcribir(undefined, params.audio, params.idioma)).rejects.toThrow("Error de red: no se pudo conectar al servicio");
+    await expect(transcribir(undefined, params)).rejects.toThrow("Error de red: no se pudo conectar al servicio");
+  });
+
+  it("debe enviar Authorization Bearer cuando la base es remota y se pasa apiKey", async () => {
+    const { fetch, llamadas } = crearFetchMock([
+      {
+        url: "https://mi-servidor.com/v1/audio/transcriptions",
+        status: 200,
+        ok: true,
+        json: { text: "Hola mundo" },
+        method: "POST",
+      },
+    ]);
+    vi.stubGlobal("fetch", fetch);
+    await transcribir("https://mi-servidor.com", params, fetch, { apiKey: "sk-test123" });
+    expect(llamadas).toHaveLength(1);
+    expect(llamadas[0].init?.headers).toEqual({ Authorization: "Bearer sk-test123" });
+    expect(llamadas[0].init?.body).toBeInstanceOf(FormData);
   });
 });
