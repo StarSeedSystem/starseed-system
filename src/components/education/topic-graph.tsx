@@ -34,6 +34,7 @@ import {
     ExternalLink,
 } from "lucide-react";
 import { toast } from "sonner";
+import { abrirGuia } from "@/lib/onboarding/guia-acceso";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,7 +47,6 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { abrirGuia } from "@/lib/onboarding/guia-acceso";
 
 import {
     type EduNode,
