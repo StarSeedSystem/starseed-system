@@ -75,7 +75,11 @@ export const SEED_KEY = "starseed.library.seed.v1";
  * TODAS las cuentas (incluidas las existentes): al arrancar, si la versión
  * sembrada del dispositivo/cuenta es menor, se aplicará el delta de novedades.
  */
+<<<<<<< HEAD
 export const SEED_VERSION = 26;
+=======
+export const SEED_VERSION = 24;
+>>>>>>> b1c0018dd (salvavidas · MTN1027L2: trabajo del agente antes de las puertas (tsc / vitest))
 
 /* ─────────────────────── Conjunto RECOMENDADO ───────────────────────
  * Ids REALES definidos en packages.ts (repos builtin starseed-core/labs).
