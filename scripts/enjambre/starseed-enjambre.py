@@ -7446,13 +7446,16 @@ def atender_control():
                 datos={"decision": accion},
             )
             continue
-        if accion == "reabrir":
+if accion == "reabrir":
             # (2026-09-20) Repetir una tarea sin matar la tanda: el director arregló la
             # causa (un proveedor mudo, un mensaje suyo mal formado, una objeción ya
             # respondida) y la tarea vive en esta cola, así que `progreso.json` no basta:
             # la copia en memoria de este proceso manda. Se reabre aquí.
+<<<<<<< HEAD
             # (2026-10-24) La nube devolvió una tarea prestada: al reabrirla hay que
             # quitarla de SOLTADAS o este bucle la volverá a dar por hecha.
+=======
+>>>>>>> 86fea0740 (salvavidas · VAR1021B: trabajo del agente antes de las puertas (tsc / vitest))
             SOLTADAS.discard(tid)
             CORTADOS.discard(tid)
             REABRIR.add(tid)
