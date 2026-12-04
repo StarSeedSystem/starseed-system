@@ -716,52 +716,21 @@ def producir_bocetos(man, out, medio="mac"):
             except Exception:
                 pass
         hoja.save(os.path.join(out, "hoja_de_contactos.png"))
-        os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
-        lista = os.path.join(out, "animaticas", "lista.txt")
-        horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
-        open(lista, "w").write("".join("file '%s'\n" % h["mp4"] for h in horizontales))
-        if horizontales:
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy",
-                            os.path.join(out, "animatica_completa_16x9.mp4")], cwd=os.path.join(out, "animaticas"),
-                           check=False, timeout=600)
-        os.remove(lista)
+    os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
+    lista = os.path.join(out, "animaticas", "lista.txt")
+    horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
+    with open(lista, "w", encoding="utf-8") as f:
+        f.write("".join("file '%s'\n" % h["mp4"] for h in horizontales))
+    if horizontales:
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy",
+                        os.path.join(out, "animatica_completa_16x9.mp4")], cwd=os.path.join(out, "animaticas"),
+                       check=False, timeout=600)
+    os.remove(lista)
     D.escribir(os.path.join(out, "bocetos.json"), hechos)
     ok = [h for h in hechos if h.get("mp4")]
     resumen = ("%d de %d escenas en Blender %s: animática MP4 por escena%s, 3 fotogramas clave por escena, hoja de contactos "
                "y .blend con su especificación" % (len(ok), len(man.get("escenas") or []), (ok[0].get("blender") if ok else ""),
                                                    " y montaje 16:9 completo" if any(h.get("formato") != "9:16" for h in ok) else ""))
-    indice = ("# Bocetos animados en Blender\n\n%s\n\n| Escena | Título | Formato | Fotogramas | Motor | Segundos de render |\n"
-              "|---|---|---|---|---|---|\n%s\n\nLos .blend y las especificaciones JSON están en `blend/` (Maggabox); se "
-              "abren en Blender para seguir el trabajo con assets de 06.\n" % (resumen, "\n".join(
-                  "| %s | %s | %s | %s | %s | %s |" % (h["escena"], (h.get("titulo") or "")[:50], h.get("formato") or "16:9",
-                                                       h.get("fotogramas"), h.get("motor"), h.get("segundos")) for h in ok)))
-    return resumen, indice
-    if miniaturas:  # hoja de contactos
-        cols, an, al = 4, 480, 270
-        filas = (len(miniaturas) + cols - 1) // cols
-        hoja = Image.new("RGB", (cols * an, filas * (al + 36)), (10, 15, 29))
-        dib = ImageDraw.Draw(hoja)
-        fuente = _fuente_contactos(15)
-        for i, (nom, tit, ruta) in enumerate(miniaturas):
-            im = Image.open(ruta).convert("RGB")
-            im.thumbnail((an, al))
-            x, y = (i % cols) * an, (i // cols) * (al + 36)
-            hoja.paste(im, (x + (an - im.width) // 2, y))
-            dib.text((x + 8, y + al + 8), ("%s · %s" % (nom, tit))[:60], fill=(210, 225, 240), font=fuente)
-        hoja.save(os.path.join(out, "hoja_de_contactos.png"))
-        lista = os.path.join(out, "animaticas", "lista.txt")
-        horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
-        open(lista, "w").write("".join("file '%s'\n" % h["mp4"] for h in horizontales))
-        if horizontales:
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy",
-                            os.path.join(out, "animatica_completa_16x9.mp4")], cwd=os.path.join(out, "animaticas"),
-                           check=False, timeout=600)
-        os.remove(lista)
-    D.escribir(os.path.join(out, "bocetos.json"), hechos)
-    ok = [h for h in hechos if h.get("mp4")]
-    resumen = ("%d de %d escenas en Blender %s: animática MP4 por escena%s, 3 fotogramas clave por escena, hoja de contactos "
-               "y .blend con su especificación" % (len(ok), len(escenas), (ok[0].get("blender") if ok else ""),
-                                                  " y montaje 16:9 completo" if any(h.get("formato") != "9:16" for h in ok) else ""))
     indice = ("# Bocetos animados en Blender\n\n%s\n\n| Escena | Título | Formato | Fotogramas | Motor | Segundos de render |\n"
               "|---|---|---|---|---|---|\n%s\n\nLos .blend y las especificaciones JSON están en `blend/` (Maggabox); se "
               "abren en Blender para seguir el trabajo con assets de 06.\n" % (resumen, "\n".join(

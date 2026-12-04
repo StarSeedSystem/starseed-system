@@ -4,7 +4,6 @@ import sys
 import unittest
 from unittest import mock
 
-# Mock PIL before importing taller_produccion
 mock_pil = mock.MagicMock()
 mock_image = mock.MagicMock()
 mock_image.convert.return_value = mock_image
@@ -68,11 +67,9 @@ class Taller(unittest.TestCase):
         self.assertIn("01", T.PRODUCTORES["IDA1201"])
 
     def test_sin_nombres_entrega_regla_pantalla_vs_manifiesto(self):
-        # En pantalla: siempre prohibido incluso Maggasukha
         self.assertFalse(T.sin_nombres_entrega("tarjetas/R01_16x9.html", "<p>Maggasukha</p>"))
         self.assertFalse(T.sin_nombres_entrega("subtitulos-seguros/sub.ass", "Dialogue: ... Maggasukha"))
         self.assertFalse(T.sin_nombres_entrega("svg-editables/R01.svg", "<text>Maggasukha</text>"))
-        # En manifiestos técnicos: rutas/cuenta/voz Acto V de Aurora permitidos; nombres civiles siempre prohibidos
         self.assertTrue(T.sin_nombres_entrega(
             "LEEME.md",
             "En la Maggabox: `~/StarSeed-almacen/capas_privadas/maggasukha/produccion-starseed/`",
@@ -140,7 +137,7 @@ class Taller(unittest.TestCase):
         """En la Mac, ejecuta bocetos_motor.py localmente."""
         man = {"escenas": [{"escena": "esc01", "titulo": "Test", "formato": "16:9", "duracion_s": 4,
                            "fondo": "#0A0F1D", "camara": {"lente_mm": 35, "pos": [0, -6, 1.6], "mira": [0, 0, 0.8],
-                                                        "movimiento": "static", "f": 2.8},
+                                                          "movimiento": "static", "f": 2.8},
                            "luz": {"kelvin": 5600, "intensidad": 1.0}, "elementos": []}]}
         with mock.patch("taller_produccion.subprocess.run") as mrun:
             mrun.return_value.returncode = 0
@@ -160,10 +157,9 @@ class Taller(unittest.TestCase):
         """En el A1, ejecuta bocetos_motor.py vía SSH."""
         man = {"escenas": [{"escena": "esc01", "titulo": "Test", "formato": "16:9", "duracion_s": 4,
                            "fondo": "#0A0F1D", "camara": {"lente_mm": 35, "pos": [0, -6, 1.6], "mira": [0, 0, 0.8],
-                                                        "movimiento": "static", "f": 2.8},
+                                                          "movimiento": "static", "f": 2.8},
                            "luz": {"kelvin": 5600, "intensidad": 1.0}, "elementos": []}]}
         with mock.patch.object(T, "mb") as mmb:
-            # mb returns JSON lines for each scene
             mmb.return_value = (0, '{"escena": "esc01", "mp4": "esc01.mp4", "formato": "16:9", "fotogramas": 96, "motor": "CYCLES", "segundos": 10.5}')
             with mock.patch("taller_produccion.os.makedirs"):
                 with mock.patch("taller_produccion.D.escribir"):
@@ -171,14 +167,15 @@ class Taller(unittest.TestCase):
                         with mock.patch("taller_produccion.os.path.exists", return_value=True):
                             with mock.patch("taller_produccion.subprocess.run") as mrun:
                                 mrun.return_value.returncode = 0
-                                resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="oracle")
+                                with mock.patch("taller_produccion.os.remove"):
+                                    resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="oracle")
         self.assertIn("escenas", resumen)
 
     def test_ejecutar_bocetos_en_medio_maggabox_via_ssh(self):
         """En la Maggabox, ejecuta bocetos_motor.py vía SSH."""
         man = {"escenas": [{"escena": "esc01", "titulo": "Test", "formato": "16:9", "duracion_s": 4,
                            "fondo": "#0A0F1D", "camara": {"lente_mm": 35, "pos": [0, -6, 1.6], "mira": [0, 0, 0.8],
-                                                        "movimiento": "static", "f": 2.8},
+                                                          "movimiento": "static", "f": 2.8},
                            "luz": {"kelvin": 5600, "intensidad": 1.0}, "elementos": []}]}
         with mock.patch.object(T, "mb") as mmb:
             mmb.return_value = (0, '{"escena": "esc01", "mp4": "esc01.mp4", "formato": "16:9", "fotogramas": 96, "motor": "CYCLES", "segundos": 12.0}')
@@ -188,7 +185,8 @@ class Taller(unittest.TestCase):
                         with mock.patch("taller_produccion.os.path.exists", return_value=True):
                             with mock.patch("taller_produccion.subprocess.run") as mrun:
                                 mrun.return_value.returncode = 0
-                                resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="maggabox")
+                                with mock.patch("taller_produccion.os.remove"):
+                                    resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="maggabox")
         self.assertIn("escenas", resumen)
 
 
