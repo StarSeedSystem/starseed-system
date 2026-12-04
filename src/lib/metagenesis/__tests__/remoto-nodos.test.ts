@@ -217,6 +217,7 @@ describe("ACCIONES: etiquetas y argumentos correctos", () => {
     });
 });
 
+<<<<<<< HEAD
 describe("textoEstadoOrden", () => {
     it("cada estado mapea al texto correcto", () => {
         const estados = {
@@ -230,6 +231,22 @@ describe("textoEstadoOrden", () => {
             fallo: "falló",
             caducada: "nadie la recogió a tiempo",
         };
+=======
+describe("textoEstadoOrden: mapea estados a textos", () => {
+    const estados: Record<string, string> = {
+        pendiente: "esperando a un nodo",
+        tomada: "la tiene un nodo",
+        hecha: "hecha",
+        en_marcha: "en marcha",
+        seca: "solo simulada (nodo en prueba)",
+        nada: "no hacía falta",
+        rechazada: "rechazada",
+        fallo: "falló",
+        caducada: "nadie la recogió a tiempo",
+    };
+
+    it("cada estado mapea al texto correcto", () => {
+>>>>>>> 5d5243b60 (salvavidas · RTCOL1012Bds: trabajo del agente antes de las puertas (tsc / vitest))
         Object.entries(estados).forEach(([estado, esperado]) => {
             expect(textoEstadoOrden(estado)).toBe(esperado);
         });
