@@ -1,0 +1,135 @@
+{
+ "ola": "nube-20261203",
+ "tareas": [
+  {
+   "id": "MGD1202A2",
+   "ola": "PAZ1202B",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "titulo": "Modelo y utilidades puras de adjuntos multiformato del canal de diseño MetaGenesis",
+   "archivos": [
+    "src/lib/mando/archivos-canal-diseno.ts",
+    "src/lib/mando/__tests__/archivos-canal-diseno.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea el módulo puro `src/lib/mando/archivos-canal-diseno.ts` (≤110 líneas, sin `any`, sin imports de Node/React) y su test `src/lib/mando/__tests__/archivos-canal-diseno.test.ts` (usa `import { describe, it, expect } from 'vitest'`). Define el tipo `AdjuntoCanalDiseno` (nombre, formato: 'vector-svg'|'imagen'|'video'|'audio'|'timeline'|'blender-3d'|'lut'|'hyperframes-html'|'json'|'markdown'|'csv'|'archivo', tamano, ruta_capa, url_biblioteca, url_visor, url_drive), la función `normalizarAdjuntosDiseno(raw)` que construye el enlace principal a Biblioteca (`/library?tab=personal&capa=produccion-starseed&ruta=...`) manteniendo `url_drive` como respaldo secundario, `agruparAdjuntosPorFormato(lista)` y `etiquetaFormatoDiseno(formato)` en español con acentos."
+  },
+  {
+   "ola": "TPR1201",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…usando todas las herramientas de MetaGenesis y la librería de StarSeed OS, Astraura y la Protomolécula…»",
+   "id": "TPR1201A-d3",
+   "titulo": "Taller de producción: voces de referencia con Astraura por escena (06 · voces) (parte 3 de 3)",
+   "archivos": [
+    "scripts/puente/test_voces_referencia.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/taller-produccion-1201.md (§1 y TPR1201A) y scripts/puente/taller_produccion.py. Genera las voces de referencia del manifiesto de 06 (voces) con los motores de voz del OS y las personalidades de Astraura (voz y carácter constantes), WAV y MP3 por escena, con licencia registrada, entregadas como el resto del taller. Pruebas sin red.\n\n## PARTE 3 DE 3 (la dirección dividió TPR1201A: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/test_voces_referencia.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "TPR1201A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "dependencias_ya_en_main": [
+    "TPR1201A-d2"
+   ]
+  },
+  {
+   "id": "DSP1202B",
+   "ola": "PAZ1202B",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Barra de herramientas abiertas de diseño y edición para MetaGenesis y Genesis",
+   "archivos": [
+    "src/components/metagenesis/barra-herramientas-diseno-abierto.tsx",
+    "src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Crea el componente cliente `src/components/metagenesis/barra-herramientas-diseno-abierto.tsx` (≤110 líneas, sin `any`, `cursor-pointer` en botones/enlaces) que consume `herramientasParaSuperficie('metagenesis')` de `@/lib/library/puente-herramientas-creativas`. Permite seleccionar una etapa (`04 Bocetos`, `05 Referencias`, `06 Assets`, `07 Higgsfield`, `08 Montaje`, `09 Difusión`) y muestra las herramientas open source correspondientes con enlace a la Biblioteca (`/library?q=...`) y a la carpeta de producción. Incluye pruebas en `src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx` con `import { describe, it, expect } from 'vitest'`.",
+   "dependencias_ya_en_main": [
+    "DSP1202A"
+   ]
+  },
+  {
+   "id": "DSP1202D",
+   "ola": "PAZ1202B",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Recetas verificadas de producción creativa abierta para Protomolécula",
+   "archivos": [
+    "src/lib/protomolecula/recetas-produccion-paz.ts",
+    "src/lib/protomolecula/__tests__/recetas-produccion-paz.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea el módulo puro `src/lib/protomolecula/recetas-produccion-paz.ts` (≤110 líneas, sin `any`) y su test `src/lib/protomolecula/__tests__/recetas-produccion-paz.test.ts` (`import { describe, it, expect } from 'vitest'`). Define las recetas de moléculas creativas abiertas para Protomolécula («Diseño vectorial y citas 05» con Inkscape + Penpot, «Previsualización 3D 04» con Blender + MaterialX, «Montaje abierto 08» con Kdenlive + OpenTimelineIO + FFmpeg) enlazando herramientas reales de `@/lib/library/puente-herramientas-creativas` y respetando la regla §0 de 0 nombres personales en pantalla.",
+   "dependencias_ya_en_main": [
+    "DSP1202A"
+   ]
+  },
+  {
+   "id": "MCR1202G",
+   "ola": "MCR1202",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Integrar previews externos, visor autoadaptativo y respuesta por archivo en PanelChatEspecializado",
+   "archivos": [
+    "src/components/mando/panel-chat-especializado.tsx",
+    "src/app/api/mando/canales-direccion/route.ts",
+    "src/components/mando/__tests__/panel-chat-especializado-rico.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Integra en `src/components/mando/panel-chat-especializado.tsx` y `src/app/api/mando/canales-direccion/route.ts` (≤115 líneas añadidas, sin `any`, `cursor-pointer`): 1) cada mensaje renderiza `MetadatosSincroniaMensaje` (proyecto, paso, parte, nodos y capa), tarjetas `TarjetaEnlaceExterno` para sus URLs externas y `VisorArchivoMensaje` para cada archivo adjunto de formato libre; 2) pulsar «Responder con cambios» selecciona `{ mensaje_id, archivo, version }` en el compositor y envía `respuestaA` en `POST /api/mando/canales-direccion`. Añade test en `src/components/mando/__tests__/panel-chat-especializado-rico.test.tsx` (`import { describe, it, expect } from 'vitest'`, sin importar `route.ts`).",
+   "revisor_quitadas": [
+    "MCR1202D"
+   ],
+   "dependencias_ya_en_main": [
+    "MCR1202E-d2",
+    "MCR1202F-d2"
+   ]
+  },
+  {
+   "id": "DSP1202C",
+   "ola": "PAZ1202B",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "titulo": "Selector de kits de diseño y edición abiertos para PoliGenesis",
+   "archivos": [
+    "src/components/genesis/herramientas-diseno-poligenesis.tsx",
+    "src/components/genesis/__tests__/herramientas-diseno-poligenesis.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Crea el componente cliente `src/components/genesis/herramientas-diseno-poligenesis.tsx` (≤110 líneas, sin `any`, `cursor-pointer`) usando `herramientasParaSuperficie('poligenesis')` de `@/lib/library/puente-herramientas-creativas` para ofrecer a comunidades, grupos y páginas los kits abiertos de edición gráfica, 3D y vídeo desde la Biblioteca. Incluye test en `src/components/genesis/__tests__/herramientas-diseno-poligenesis.test.tsx` con `import { describe, it, expect } from 'vitest'`.",
+   "dependencias_ya_en_main": [
+    "DSP1202A"
+   ]
+  },
+  {
+   "id": "DSP1202E",
+   "ola": "PAZ1202B",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "titulo": "Puente de herramientas abiertas y formatos SVG/PNG para el Lienzo Universal de Creación",
+   "archivos": [
+    "src/components/publish/acciones-herramientas-abiertas.tsx",
+    "src/components/publish/__tests__/acciones-herramientas-abiertas.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Crea el componente cliente `src/components/publish/acciones-herramientas-abiertas.tsx` (≤110 líneas, sin `any`, `cursor-pointer`) usando `herramientasParaSuperficie('lienzo-universal')` de `@/lib/library/puente-herramientas-creativas` para conectar el Lienzo Universal de Creación y `Canvas2DEditor` con Inkscape/SVG, Krita, HyperFrames, Kdenlive y la Biblioteca de StarSeed OS (`/library?tab=personal&capa=produccion-starseed`). Añade pruebas en `src/components/publish/__tests__/acciones-herramientas-abiertas.test.tsx` con `import { describe, it, expect } from 'vitest'`.",
+   "dependencias_ya_en_main": [
+    "DSP1202A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "MGD1202A2",
+   "DSP1202B",
+   "DSP1202C",
+   "DSP1202D",
+   "DSP1202E",
+   "MCR1202G",
+   "TPR1201A-d3"
+  ]
+ }
+}
