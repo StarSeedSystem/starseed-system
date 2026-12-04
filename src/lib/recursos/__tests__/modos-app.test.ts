@@ -15,8 +15,11 @@ const baseOferta = (o: Partial<OfertaNeurona> = {}): OfertaNeurona => ({
   ...o,
 });
 
-const abrir = (app: AppApertura, ofertas: Partial<OfertaNeurona> = {}, porParte: ResultadoPlanificacion["porParte"] = {}): ModoApertura =>
-  comoAbrir(app, baseOferta(ofertas), { porParte });
+const abrir = (
+  app: AppApertura,
+  ofertas: Partial<OfertaNeurona> = {},
+  porParte: ResultadoPlanificacion["porParte"] = {}
+): ModoApertura => comoAbrir(app, baseOferta(ofertas), { porParte });
 const APP: AppApertura = { id: "app" };
 
 describe("comoAbrir", () => {
@@ -85,7 +88,7 @@ describe("comoAbrir", () => {
     expect(noRamificada.motivo).toContain("Suelo");
   });
 
-  it("nativa: montada por la pasarela, con volumen ajeno o ya presente", () => {
+  it("nativa fuera del disco con volumen ajeno: montada por la pasarela local", () => {
     const res = abrir(
       { ...APP, ejecucion: ["montada"], requisitos: { volumen: "v-app" } },
       {},
@@ -94,6 +97,8 @@ describe("comoAbrir", () => {
     expect(res.modo).toBe("montada");
     expect(res.destino).toBe("pasarela-local");
     expect(res.motivo).toContain("pasarela");
+  });
+  it("nativa con volumen ya presente: montada por la pasarela local", () => {
     const presente = abrir({ ...APP, ejecucion: ["montada"], requisitos: { volumen: "v1" } });
     expect(presente.modo).toBe("montada");
     expect(presente.motivo).toContain("ya está");
