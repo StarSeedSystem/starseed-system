@@ -1,20 +1,6 @@
 {
   "bateria": "1128",
   "descripcion": "Batería PRU1128B de la malla con las cuatro neuronas de prueba (MaggaBook, Maggabox, Maggaboard, Maggaphone): B1 enlace por antena en cada par, B2 mensajes, B3 archivos, B4 control y B5 llamadas en cada dirección. `manos.direccion` son las órdenes que la dirección lanza sin manos (prueba-control); `manos.persona`, lo único que hace la persona. Criterios: patrones del registro real, sin credenciales ni direcciones.",
-  "evidencia_carpeta_patron": "bateria-1128-{id}-{timestamp}",
-  "resumen_apunta_ultima": true,
-  "traduccion_fallos": {
-    "espera-permiso": "enciende Control entre mis neuronas en {aparato}",
-    "sin-aparato": "{aparato} no tiene vinculada a {otro}",
-    "sin-cuenta": "{aparato} no tiene la sesión iniciada",
-    "pausa-local": "{aparato} tiene el control en pausa"
-  },
-  "filtrar_por_orden_id": true,
-  "formato_informe": {
-    "tipo": "tabla",
-    "columnas": ["aparato_origen", "aparato_destino", "medio", "estado", "que_falta"],
-    "plantilla": "{aparato_origen} × {aparato_destino} × {medio} → {estado} {que_falta}"
-  },
   "pruebas": [
     {
       "id": "B1-MBMX-WIFI",
@@ -27,9 +13,6 @@
       ],
       "antena": "wifi",
       "par": "mac↔maggabox",
-      "orden_id": "B1-MBMX-WIFI",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Para wifi: se acepta '· (abierto|ligado) ·' (apertura), 'control-medio cambio.*a=directo:red-local' (cambio a red local directa) o intercambio 'hola'/'llamada' (comunicación viva). El patrón 'abierto|ligado' solo aparece al abrir; en enlace estable se usa cambio de medio o intercambio.",
       "pasos": [
         "[Persona] En Maggabox, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggabox, acepta al controlador MaggaBook cuando lo pida.",
@@ -54,17 +37,13 @@
       "criterios": {
         "mac": {
           "debe": [
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         },
         "maggabox": {
           "debe": [
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         }
@@ -81,9 +60,6 @@
       ],
       "antena": "malla",
       "par": "mac↔maggabox",
-      "orden_id": "B1-MBMX-MALLA",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Para malla: se requiere 'relevo.*(entregado destino=|relevo-pasa)' (relevo funcionando) Y ('· (abierto|ligado) ·' o 'control-medio cambio.*a=directo:red-local' o intercambio 'hola'/'llamada'). El relevo confirma ruta malla; los patrones de enlace vivo cubren apertura, cambio de medio o comunicación.",
       "pasos": [
         "[Persona] En Maggabox, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggabox, acepta al controlador MaggaBook cuando lo pida.",
@@ -109,9 +85,7 @@
         "mac": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -120,9 +94,7 @@
         "maggabox": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -141,9 +113,6 @@
       ],
       "antena": "ble",
       "par": "mac↔tableta",
-      "orden_id": "B1-MBTB-BLE",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Para BLE: 'ble-enlace.*escrituras/s=\\d' muestra throughput real de escritura (enlace vivo). Se acepta también '· (abierto|ligado) ·' (apertura), 'control-medio cambio.*a=directo:red-local' (cambio a red local) o intercambio 'hola'/'llamada'. El patrón de escrituras/s es evidencia directa de enlace BLE activo.",
       "pasos": [
         "[Persona] En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaboard, acepta al controlador MaggaBook cuando lo pida.",
@@ -169,18 +138,14 @@
         "mac": {
           "debe": [
             "ble-enlace.*escrituras/s=\\d",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         },
         "tableta": {
           "debe": [
             "ble-enlace.*escrituras/s=\\d",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         }
@@ -197,9 +162,6 @@
       ],
       "antena": "wifi",
       "par": "mac↔tableta",
-      "orden_id": "B1-MBTB-WIFI",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Para wifi: se acepta '· (abierto|ligado) ·' (apertura), 'control-medio cambio.*a=directo:red-local' (cambio a red local directa) o intercambio 'hola'/'llamada' (comunicación viva). El patrón 'abierto|ligado' solo aparece al abrir; en enlace estable se usa cambio de medio o intercambio.",
       "pasos": [
         "[Persona] En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaboard, acepta al controlador MaggaBook cuando lo pida.",
@@ -224,17 +186,13 @@
       "criterios": {
         "mac": {
           "debe": [
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         },
         "tableta": {
           "debe": [
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         }
@@ -251,9 +209,6 @@
       ],
       "antena": "malla",
       "par": "mac↔tableta",
-      "orden_id": "B1-MBTB-MALLA",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Para malla: se requiere 'relevo.*(entregado destino=|relevo-pasa)' (relevo funcionando) Y ('· (abierto|ligado) ·' o 'control-medio cambio.*a=directo:red-local' o intercambio 'hola'/'llamada'). El relevo confirma ruta malla; los patrones de enlace vivo cubren apertura, cambio de medio o comunicación.",
       "pasos": [
         "[Persona] En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaboard, acepta al controlador MaggaBook cuando lo pida.",
@@ -279,9 +234,7 @@
         "mac": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -290,9 +243,7 @@
         "tableta": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -311,9 +262,6 @@
       ],
       "antena": "ble",
       "par": "mac↔telefono",
-      "orden_id": "B1-MBTF-BLE",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Para BLE: 'ble-enlace.*escrituras/s=\\d' muestra throughput real de escritura (enlace vivo). Se acepta también '· (abierto|ligado) ·' (apertura), 'control-medio cambio.*a=directo:red-local' (cambio a red local) o intercambio 'hola'/'llamada'. El patrón de escrituras/s es evidencia directa de enlace BLE activo.",
       "pasos": [
         "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaphone, acepta al controlador MaggaBook cuando lo pida.",
@@ -339,18 +287,14 @@
         "mac": {
           "debe": [
             "ble-enlace.*escrituras/s=\\d",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         },
         "telefono": {
           "debe": [
             "ble-enlace.*escrituras/s=\\d",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         }
@@ -367,9 +311,6 @@
       ],
       "antena": "wifi",
       "par": "mac↔telefono",
-      "orden_id": "B1-MBTF-WIFI",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Para wifi: se acepta '· (abierto|ligado) ·' (apertura), 'control-medio cambio.*a=directo:red-local' (cambio a red local directa) o intercambio 'hola'/'llamada' (comunicación viva). El patrón 'abierto|ligado' solo aparece al abrir; en enlace estable se usa cambio de medio o intercambio.",
       "pasos": [
         "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaphone, acepta al controlador MaggaBook cuando lo pida.",
@@ -394,17 +335,13 @@
       "criterios": {
         "mac": {
           "debe": [
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         },
         "telefono": {
           "debe": [
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         }
@@ -421,9 +358,6 @@
       ],
       "antena": "malla",
       "par": "mac↔telefono",
-      "orden_id": "B1-MBTF-MALLA",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Para malla: se requiere 'relevo.*(entregado destino=|relevo-pasa)' (relevo funcionando) Y ('· (abierto|ligado) ·' o 'control-medio cambio.*a=directo:red-local' o intercambio 'hola'/'llamada'). El relevo confirma ruta malla; los patrones de enlace vivo cubren apertura, cambio de medio o comunicación.",
       "pasos": [
         "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaphone, acepta al controlador MaggaBook cuando lo pida.",
@@ -449,9 +383,7 @@
         "mac": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -460,9 +392,7 @@
         "telefono": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -481,9 +411,6 @@
       ],
       "antena": "wifi",
       "par": "maggabox↔tableta",
-      "orden_id": "B1-MXTB-WIFI",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Para wifi: se acepta '· (abierto|ligado) ·' (apertura), 'control-medio cambio.*a=directo:red-local' (cambio a red local directa) o intercambio 'hola'/'llamada' (comunicación viva). El patrón 'abierto|ligado' solo aparece al abrir; en enlace estable se usa cambio de medio o intercambio.",
       "pasos": [
         "[Persona] En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaboard, acepta al controlador Maggabox cuando lo pida.",
@@ -508,17 +435,13 @@
       "criterios": {
         "maggabox": {
           "debe": [
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         },
         "tableta": {
           "debe": [
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         }
@@ -535,9 +458,6 @@
       ],
       "antena": "malla",
       "par": "maggabox↔tableta",
-      "orden_id": "B1-MXTB-MALLA",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Para malla: se requiere 'relevo.*(entregado destino=|relevo-pasa)' (relevo funcionando) Y ('· (abierto|ligado) ·' o 'control-medio cambio.*a=directo:red-local' o intercambio 'hola'/'llamada'). El relevo confirma ruta malla; los patrones de enlace vivo cubren apertura, cambio de medio o comunicación.",
       "pasos": [
         "[Persona] En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaboard, acepta al controlador Maggabox cuando lo pida.",
@@ -563,9 +483,7 @@
         "maggabox": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -574,9 +492,7 @@
         "tableta": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -595,9 +511,6 @@
       ],
       "antena": "wifi",
       "par": "maggabox↔telefono",
-      "orden_id": "B1-MXTF-WIFI",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Para wifi: se acepta '· (abierto|ligado) ·' (apertura), 'control-medio cambio.*a=directo:red-local' (cambio a red local directa) o intercambio 'hola'/'llamada' (comunicación viva). El patrón 'abierto|ligado' solo aparece al abrir; en enlace estable se usa cambio de medio o intercambio.",
       "pasos": [
         "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaphone, acepta al controlador Maggabox cuando lo pida.",
@@ -622,17 +535,13 @@
       "criterios": {
         "maggabox": {
           "debe": [
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         },
         "telefono": {
           "debe": [
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         }
@@ -649,9 +558,6 @@
       ],
       "antena": "malla",
       "par": "maggabox↔telefono",
-      "orden_id": "B1-MXTF-MALLA",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Para malla: se requiere 'relevo.*(entregado destino=|relevo-pasa)' (relevo funcionando) Y ('· (abierto|ligado) ·' o 'control-medio cambio.*a=directo:red-local' o intercambio 'hola'/'llamada'). El relevo confirma ruta malla; los patrones de enlace vivo cubren apertura, cambio de medio o comunicación.",
       "pasos": [
         "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaphone, acepta al controlador Maggabox cuando lo pida.",
@@ -677,9 +583,7 @@
         "maggabox": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -688,9 +592,7 @@
         "telefono": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -709,9 +611,6 @@
       ],
       "antena": "ble",
       "par": "tableta↔telefono",
-      "orden_id": "B1-TBTF-BLE",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Para BLE: 'ble-enlace.*escrituras/s=\\d' muestra throughput real de escritura (enlace vivo). Se acepta también '· (abierto|ligado) ·' (apertura), 'control-medio cambio.*a=directo:red-local' (cambio a red local) o intercambio 'hola'/'llamada'. El patrón de escrituras/s es evidencia directa de enlace BLE activo.",
       "pasos": [
         "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaphone, acepta al controlador Maggaboard cuando lo pida.",
@@ -737,18 +636,14 @@
         "tableta": {
           "debe": [
             "ble-enlace.*escrituras/s=\\d",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         },
         "telefono": {
           "debe": [
             "ble-enlace.*escrituras/s=\\d",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         }
@@ -765,9 +660,6 @@
       ],
       "antena": "wifi",
       "par": "tableta↔telefono",
-      "orden_id": "B1-TBTF-WIFI",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Para wifi: se acepta '· (abierto|ligado) ·' (apertura), 'control-medio cambio.*a=directo:red-local' (cambio a red local directa) o intercambio 'hola'/'llamada' (comunicación viva). El patrón 'abierto|ligado' solo aparece al abrir; en enlace estable se usa cambio de medio o intercambio.",
       "pasos": [
         "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaphone, acepta al controlador Maggaboard cuando lo pida.",
@@ -792,17 +684,13 @@
       "criterios": {
         "tableta": {
           "debe": [
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         },
         "telefono": {
           "debe": [
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": []
         }
@@ -819,9 +707,6 @@
       ],
       "antena": "malla",
       "par": "tableta↔telefono",
-      "orden_id": "B1-TBTF-MALLA",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Para malla: se requiere 'relevo.*(entregado destino=|relevo-pasa)' (relevo funcionando) Y ('· (abierto|ligado) ·' o 'control-medio cambio.*a=directo:red-local' o intercambio 'hola'/'llamada'). El relevo confirma ruta malla; los patrones de enlace vivo cubren apertura, cambio de medio o comunicación.",
       "pasos": [
         "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaphone, acepta al controlador Maggaboard cuando lo pida.",
@@ -847,9 +732,7 @@
         "tableta": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -858,9 +741,7 @@
         "telefono": {
           "debe": [
             "relevo.*(entregado destino=|relevo-pasa)",
-            "· (abierto|ligado) ·",
-            "control-medio cambio.*a=directo:red-local",
-            "hola.*llamada|llamada.*hola"
+            "· (abierto|ligado) ·"
           ],
           "no_debe": [
             "relevo.*agotado destino="
@@ -879,9 +760,6 @@
       ],
       "antena": "malla",
       "par": "mac→maggabox",
-      "orden_id": "B2-MB-MX",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: 'mensaje-malla.*(enviado|entregado)' en origen y 'mensaje-malla.*entregado via=' en destino. No debe haber 'relevo.*agotado destino='. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un mensaje de MaggaBook a Maggabox por la malla.",
         "[Persona] Comprueba que Maggabox lo recibe.",
@@ -926,9 +804,6 @@
       ],
       "antena": "malla",
       "par": "mac→tableta",
-      "orden_id": "B2-MB-TB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: 'mensaje-malla.*(enviado|entregado)' en origen y 'mensaje-malla.*entregado via=' en destino. No debe haber 'relevo.*agotado destino='. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un mensaje de MaggaBook a Maggaboard por la malla.",
         "[Persona] Comprueba que Maggaboard lo recibe.",
@@ -973,9 +848,6 @@
       ],
       "antena": "malla",
       "par": "mac→telefono",
-      "orden_id": "B2-MB-TF",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: 'mensaje-malla.*(enviado|entregado)' en origen y 'mensaje-malla.*entregado via=' en destino. No debe haber 'relevo.*agotado destino='. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un mensaje de MaggaBook a Maggaphone por la malla.",
         "[Persona] Comprueba que Maggaphone lo recibe.",
@@ -1020,9 +892,6 @@
       ],
       "antena": "malla",
       "par": "maggabox→mac",
-      "orden_id": "B2-MX-MB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: 'mensaje-malla.*(enviado|entregado)' en origen y 'mensaje-malla.*entregado via=' en destino. No debe haber 'relevo.*agotado destino='. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un mensaje de Maggabox a MaggaBook por la malla.",
         "[Persona] Comprueba que MaggaBook lo recibe.",
@@ -1067,9 +936,6 @@
       ],
       "antena": "malla",
       "par": "maggabox→tableta",
-      "orden_id": "B2-MX-TB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: 'mensaje-malla.*(enviado|entregado)' en origen y 'mensaje-malla.*entregado via=' en destino. No debe haber 'relevo.*agotado destino='. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un mensaje de Maggabox a Maggaboard por la malla.",
         "[Persona] Comprueba que Maggaboard lo recibe.",
@@ -1114,9 +980,6 @@
       ],
       "antena": "malla",
       "par": "maggabox→telefono",
-      "orden_id": "B2-MX-TF",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: 'mensaje-malla.*(enviado|entregado)' en origen y 'mensaje-malla.*entregado via=' en destino. No debe haber 'relevo.*agotado destino='. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un mensaje de Maggabox a Maggaphone por la malla.",
         "[Persona] Comprueba que Maggaphone lo recibe.",
@@ -1161,9 +1024,6 @@
       ],
       "antena": "malla",
       "par": "tableta→mac",
-      "orden_id": "B2-TB-MB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: 'mensaje-malla.*(enviado|entregado)' en origen y 'mensaje-malla.*entregado via=' en destino. No debe haber 'relevo.*agotado destino='. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un mensaje de Maggaboard a MaggaBook por la malla.",
         "[Persona] Comprueba que MaggaBook lo recibe.",
@@ -1208,9 +1068,6 @@
       ],
       "antena": "malla",
       "par": "tableta→maggabox",
-      "orden_id": "B2-TB-MX",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: 'mensaje-malla.*(enviado|entregado)' en origen y 'mensaje-malla.*entregado via=' en destino. No debe haber 'relevo.*agotado destino='. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un mensaje de Maggaboard a Maggabox por la malla.",
         "[Persona] Comprueba que Maggabox lo recibe.",
@@ -1255,9 +1112,6 @@
       ],
       "antena": "malla",
       "par": "tableta→telefono",
-      "orden_id": "B2-TB-TF",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: 'mensaje-malla.*(enviado|entregado)' en origen y 'mensaje-malla.*entregado via=' en destino. No debe haber 'relevo.*agotado destino='. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un mensaje de Maggaboard a Maggaphone por la malla.",
         "[Persona] Comprueba que Maggaphone lo recibe.",
@@ -1302,9 +1156,6 @@
       ],
       "antena": "malla",
       "par": "telefono→mac",
-      "orden_id": "B2-TF-MB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: 'mensaje-malla.*(enviado|entregado)' en origen y 'mensaje-malla.*entregado via=' en destino. No debe haber 'relevo.*agotado destino='. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un mensaje de Maggaphone a MaggaBook por la malla.",
         "[Persona] Comprueba que MaggaBook lo recibe.",
@@ -1349,9 +1200,6 @@
       ],
       "antena": "malla",
       "par": "telefono→maggabox",
-      "orden_id": "B2-TF-MX",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: 'mensaje-malla.*(enviado|entregado)' en origen y 'mensaje-malla.*entregado via=' en destino. No debe haber 'relevo.*agotado destino='. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un mensaje de Maggaphone a Maggabox por la malla.",
         "[Persona] Comprueba que Maggabox lo recibe.",
@@ -1396,9 +1244,6 @@
       ],
       "antena": "malla",
       "par": "telefono→tableta",
-      "orden_id": "B2-TF-TB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: 'mensaje-malla.*(enviado|entregado)' en origen y 'mensaje-malla.*entregado via=' en destino. No debe haber 'relevo.*agotado destino='. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un mensaje de Maggaphone a Maggaboard por la malla.",
         "[Persona] Comprueba que Maggaboard lo recibe.",
@@ -1443,9 +1288,6 @@
       ],
       "antena": "malla",
       "par": "mac→maggabox",
-      "orden_id": "B3-MB-MX",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'archivo.*(enviado|aceptado)' y 'archivo.*(verificado|hash-ok)'; destino debe tener 'archivo.*recibido' y 'archivo.*verificado'. No debe haber 'archivo.*fallo'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un archivo pequeño de MaggaBook a Maggabox por la malla.",
         "[Persona] Comprueba que Maggabox lo acepta y que la huella coincide.",
@@ -1492,9 +1334,6 @@
       ],
       "antena": "malla",
       "par": "mac→tableta",
-      "orden_id": "B3-MB-TB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'archivo.*(enviado|aceptado)' y 'archivo.*(verificado|hash-ok)'; destino debe tener 'archivo.*recibido' y 'archivo.*verificado'. No debe haber 'archivo.*fallo'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un archivo pequeño de MaggaBook a Maggaboard por la malla.",
         "[Persona] Comprueba que Maggaboard lo acepta y que la huella coincide.",
@@ -1541,9 +1380,6 @@
       ],
       "antena": "malla",
       "par": "mac→telefono",
-      "orden_id": "B3-MB-TF",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'archivo.*(enviado|aceptado)' y 'archivo.*(verificado|hash-ok)'; destino debe tener 'archivo.*recibido' y 'archivo.*verificado'. No debe haber 'archivo.*fallo'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un archivo pequeño de MaggaBook a Maggaphone por la malla.",
         "[Persona] Comprueba que Maggaphone lo acepta y que la huella coincide.",
@@ -1590,9 +1426,6 @@
       ],
       "antena": "malla",
       "par": "maggabox→mac",
-      "orden_id": "B3-MX-MB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'archivo.*(enviado|aceptado)' y 'archivo.*(verificado|hash-ok)'; destino debe tener 'archivo.*recibido' y 'archivo.*verificado'. No debe haber 'archivo.*fallo'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un archivo pequeño de Maggabox a MaggaBook por la malla.",
         "[Persona] Comprueba que MaggaBook lo acepta y que la huella coincide.",
@@ -1639,9 +1472,6 @@
       ],
       "antena": "malla",
       "par": "maggabox→tableta",
-      "orden_id": "B3-MX-TB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'archivo.*(enviado|aceptado)' y 'archivo.*(verificado|hash-ok)'; destino debe tener 'archivo.*recibido' y 'archivo.*verificado'. No debe haber 'archivo.*fallo'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un archivo pequeño de Maggabox a Maggaboard por la malla.",
         "[Persona] Comprueba que Maggaboard lo acepta y que la huella coincide.",
@@ -1688,9 +1518,6 @@
       ],
       "antena": "malla",
       "par": "maggabox→telefono",
-      "orden_id": "B3-MX-TF",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'archivo.*(enviado|aceptado)' y 'archivo.*(verificado|hash-ok)'; destino debe tener 'archivo.*recibido' y 'archivo.*verificado'. No debe haber 'archivo.*fallo'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un archivo pequeño de Maggabox a Maggaphone por la malla.",
         "[Persona] Comprueba que Maggaphone lo acepta y que la huella coincide.",
@@ -1737,9 +1564,6 @@
       ],
       "antena": "malla",
       "par": "tableta→mac",
-      "orden_id": "B3-TB-MB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'archivo.*(enviado|aceptado)' y 'archivo.*(verificado|hash-ok)'; destino debe tener 'archivo.*recibido' y 'archivo.*verificado'. No debe haber 'archivo.*fallo'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un archivo pequeño de Maggaboard a MaggaBook por la malla.",
         "[Persona] Comprueba que MaggaBook lo acepta y que la huella coincide.",
@@ -1786,9 +1610,6 @@
       ],
       "antena": "malla",
       "par": "tableta→maggabox",
-      "orden_id": "B3-TB-MX",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'archivo.*(enviado|aceptado)' y 'archivo.*(verificado|hash-ok)'; destino debe tener 'archivo.*recibido' y 'archivo.*verificado'. No debe haber 'archivo.*fallo'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un archivo pequeño de Maggaboard a Maggabox por la malla.",
         "[Persona] Comprueba que Maggabox lo acepta y que la huella coincide.",
@@ -1835,9 +1656,6 @@
       ],
       "antena": "malla",
       "par": "tableta→telefono",
-      "orden_id": "B3-TB-TF",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'archivo.*(enviado|aceptado)' y 'archivo.*(verificado|hash-ok)'; destino debe tener 'archivo.*recibido' y 'archivo.*verificado'. No debe haber 'archivo.*fallo'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un archivo pequeño de Maggaboard a Maggaphone por la malla.",
         "[Persona] Comprueba que Maggaphone lo acepta y que la huella coincide.",
@@ -1884,9 +1702,6 @@
       ],
       "antena": "malla",
       "par": "telefono→mac",
-      "orden_id": "B3-TF-MB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'archivo.*(enviado|aceptado)' y 'archivo.*(verificado|hash-ok)'; destino debe tener 'archivo.*recibido' y 'archivo.*verificado'. No debe haber 'archivo.*fallo'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un archivo pequeño de Maggaphone a MaggaBook por la malla.",
         "[Persona] Comprueba que MaggaBook lo acepta y que la huella coincide.",
@@ -1933,9 +1748,6 @@
       ],
       "antena": "malla",
       "par": "telefono→maggabox",
-      "orden_id": "B3-TF-MX",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'archivo.*(enviado|aceptado)' y 'archivo.*(verificado|hash-ok)'; destino debe tener 'archivo.*recibido' y 'archivo.*verificado'. No debe haber 'archivo.*fallo'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un archivo pequeño de Maggaphone a Maggabox por la malla.",
         "[Persona] Comprueba que Maggabox lo acepta y que la huella coincide.",
@@ -1982,9 +1794,6 @@
       ],
       "antena": "malla",
       "par": "telefono→tableta",
-      "orden_id": "B3-TF-TB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'archivo.*(enviado|aceptado)' y 'archivo.*(verificado|hash-ok)'; destino debe tener 'archivo.*recibido' y 'archivo.*verificado'. No debe haber 'archivo.*fallo'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Envía un archivo pequeño de Maggaphone a Maggaboard por la malla.",
         "[Persona] Comprueba que Maggaboard lo acepta y que la huella coincide.",
@@ -2031,9 +1840,6 @@
       ],
       "antena": "malla",
       "par": "mac→maggabox",
-      "orden_id": "B4-MB-MX",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba automática con prueba-control (malla, 15s). Origen (mac): debe tener 'prueba-control fin id=... resultado=ok'. Destino (maggabox): debe_nativo 'nivel=(controlar|ver) alcance=(total|protegido) ev=sesion-abierta'. No debe tener 'motivo=(sin-indicador-nativo|pausa-local) ev=sesion-rechazada'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] En Maggabox, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggabox, acepta al controlador MaggaBook cuando lo pida.",
@@ -2086,9 +1892,6 @@
       ],
       "antena": "malla",
       "par": "mac→tableta",
-      "orden_id": "B4-MB-TB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba automática con prueba-control (malla, 15s). Origen (mac): debe tener 'prueba-control fin id=... resultado=ok'. Destino (tableta): debe tener 'control-aviso.*estado=abierta' y 'control-sesion · inicio de=... nivel=(controlar|ver)'. No debe tener 'motivo=(sin-indicador-nativo|pausa-local) ev=sesion-rechazada'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaboard, acepta al controlador MaggaBook cuando lo pida.",
@@ -2141,9 +1944,6 @@
       ],
       "antena": "malla",
       "par": "mac→telefono",
-      "orden_id": "B4-MB-TF",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba automática con prueba-control (malla, 15s). Origen (mac): debe tener 'prueba-control fin id=... resultado=ok'. Destino (telefono): debe tener 'control-aviso.*estado=abierta' y 'control-sesion · inicio de=... nivel=(controlar|ver)'. No debe tener 'motivo=(sin-indicador-nativo|pausa-local) ev=sesion-rechazada'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaphone, acepta al controlador MaggaBook cuando lo pida.",
@@ -2196,9 +1996,6 @@
       ],
       "antena": "malla",
       "par": "maggabox→mac",
-      "orden_id": "B4-MX-MB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba automática con prueba-control (malla, 15s). Origen (maggabox): debe tener 'prueba-control fin id=... resultado=ok'. Destino (mac): debe_nativo 'nivel=(controlar|ver) alcance=(total|protegido) ev=sesion-abierta'. No debe tener 'motivo=(sin-indicador-nativo|pausa-local) ev=sesion-rechazada'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] En MaggaBook, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En MaggaBook, acepta al controlador Maggabox cuando lo pida.",
@@ -2251,9 +2048,6 @@
       ],
       "antena": "malla",
       "par": "maggabox→tableta",
-      "orden_id": "B4-MX-TB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba automática con prueba-control (malla, 15s). Origen (maggabox): debe tener 'prueba-control fin id=... resultado=ok'. Destino (tableta): debe tener 'control-aviso.*estado=abierta' y 'control-sesion · inicio de=... nivel=(controlar|ver)'. No debe tener 'motivo=(sin-indicador-nativo|pausa-local) ev=sesion-rechazada'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaboard, acepta al controlador Maggabox cuando lo pida.",
@@ -2306,9 +2100,6 @@
       ],
       "antena": "malla",
       "par": "maggabox→telefono",
-      "orden_id": "B4-MX-TF",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba automática con prueba-control (malla, 15s). Origen (maggabox): debe tener 'prueba-control fin id=... resultado=ok'. Destino (telefono): debe tener 'control-aviso.*estado=abierta' y 'control-sesion · inicio de=... nivel=(controlar|ver)'. No debe tener 'motivo=(sin-indicador-nativo|pausa-local) ev=sesion-rechazada'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaphone, acepta al controlador Maggabox cuando lo pida.",
@@ -2361,9 +2152,6 @@
       ],
       "antena": "malla",
       "par": "tableta→mac",
-      "orden_id": "B4-TB-MB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba automática con prueba-control (malla, 15s). Origen (tableta): debe tener 'prueba-control fin id=... resultado=ok'. Destino (mac): debe_nativo 'nivel=(controlar|ver) alcance=(total|protegido) ev=sesion-abierta'. No debe tener 'motivo=(sin-indicador-nativo|pausa-local) ev=sesion-rechazada'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] En MaggaBook, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En MaggaBook, acepta al controlador Maggaboard cuando lo pida.",
@@ -2416,9 +2204,6 @@
       ],
       "antena": "malla",
       "par": "tableta→maggabox",
-      "orden_id": "B4-TB-MX",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba automática con prueba-control (malla, 15s). Origen (tableta): debe tener 'prueba-control fin id=... resultado=ok'. Destino (maggabox): debe_nativo 'nivel=(controlar|ver) alcance=(total|protegido) ev=sesion-abierta'. No debe tener 'motivo=(sin-indicador-nativo|pausa-local) ev=sesion-rechazada'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] En Maggabox, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggabox, acepta al controlador Maggaboard cuando lo pida.",
@@ -2471,9 +2256,6 @@
       ],
       "antena": "malla",
       "par": "tableta→telefono",
-      "orden_id": "B4-TB-TF",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba automática con prueba-control (malla, 15s). Origen (tableta): debe tener 'prueba-control fin id=... resultado=ok'. Destino (telefono): debe tener 'control-aviso.*estado=abierta' y 'control-sesion · inicio de=... nivel=(controlar|ver)'. No debe tener 'motivo=(sin-indicador-nativo|pausa-local) ev=sesion-rechazada'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] En Maggaphone, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaphone, acepta al controlador Maggaboard cuando lo pida.",
@@ -2526,9 +2308,6 @@
       ],
       "antena": "malla",
       "par": "telefono→mac",
-      "orden_id": "B4-TF-MB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba automática con prueba-control (malla, 15s). Origen (telefono): debe tener 'prueba-control fin id=... resultado=ok'. Destino (mac): debe_nativo 'nivel=(controlar|ver) alcance=(total|protegido) ev=sesion-abierta'. No debe tener 'motivo=(sin-indicador-nativo|pausa-local) ev=sesion-rechazada'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] En MaggaBook, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En MaggaBook, acepta al controlador Maggaphone cuando lo pida.",
@@ -2581,9 +2360,6 @@
       ],
       "antena": "malla",
       "par": "telefono→maggabox",
-      "orden_id": "B4-TF-MX",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba automática con prueba-control (malla, 15s). Origen (telefono): debe tener 'prueba-control fin id=... resultado=ok'. Destino (maggabox): debe_nativo 'nivel=(controlar|ver) alcance=(total|protegido) ev=sesion-abierta'. No debe tener 'motivo=(sin-indicador-nativo|pausa-local) ev=sesion-rechazada'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] En Maggabox, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggabox, acepta al controlador Maggaphone cuando lo pida.",
@@ -2636,9 +2412,6 @@
       ],
       "antena": "malla",
       "par": "telefono→tableta",
-      "orden_id": "B4-TF-TB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba automática con prueba-control (malla, 15s). Origen (telefono): debe tener 'prueba-control fin id=... resultado=ok'. Destino (tableta): debe tener 'control-aviso.*estado=abierta' y 'control-sesion · inicio de=... nivel=(controlar|ver)'. No debe tener 'motivo=(sin-indicador-nativo|pausa-local) ev=sesion-rechazada'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] En Maggaboard, enciende «Control entre mis neuronas» (solo si no está ya encendido).",
         "[Persona] En Maggaboard, acepta al controlador Maggaphone cuando lo pida.",
@@ -2691,9 +2464,6 @@
       ],
       "antena": "malla",
       "par": "mac→maggabox",
-      "orden_id": "B5-MB-MX",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'llamada.*inicio' y 'llamada.*(contestada|medio=(webrtc|enlace-datos))'; destino debe tener 'llamada.*(senal-recibida|contestada)' y 'llamada.*medio=(webrtc|enlace-datos)'. No debe haber 'llamada.*fin.*sin-enlace'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Llama desde MaggaBook a Maggabox.",
         "[Persona] Contesta en Maggabox y confirma que hay audio y vídeo.",
@@ -2740,9 +2510,6 @@
       ],
       "antena": "malla",
       "par": "mac→tableta",
-      "orden_id": "B5-MB-TB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'llamada.*inicio' y 'llamada.*(contestada|medio=(webrtc|enlace-datos))'; destino debe tener 'llamada.*(senal-recibida|contestada)' y 'llamada.*medio=(webrtc|enlace-datos)'. No debe haber 'llamada.*fin.*sin-enlace'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Llama desde MaggaBook a Maggaboard.",
         "[Persona] Contesta en Maggaboard y confirma que hay audio y vídeo.",
@@ -2789,9 +2556,6 @@
       ],
       "antena": "malla",
       "par": "mac→telefono",
-      "orden_id": "B5-MB-TF",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'llamada.*inicio' y 'llamada.*(contestada|medio=(webrtc|enlace-datos))'; destino debe tener 'llamada.*(senal-recibida|contestada)' y 'llamada.*medio=(webrtc|enlace-datos)'. No debe haber 'llamada.*fin.*sin-enlace'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Llama desde MaggaBook a Maggaphone.",
         "[Persona] Contesta en Maggaphone y confirma que hay audio y vídeo.",
@@ -2838,9 +2602,6 @@
       ],
       "antena": "malla",
       "par": "maggabox→mac",
-      "orden_id": "B5-MX-MB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'llamada.*inicio' y 'llamada.*(contestada|medio=(webrtc|enlace-datos))'; destino debe tener 'llamada.*(senal-recibida|contestada)' y 'llamada.*medio=(webrtc|enlace-datos)'. No debe haber 'llamada.*fin.*sin-enlace'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Llama desde Maggabox a MaggaBook.",
         "[Persona] Contesta en MaggaBook y confirma que hay audio y vídeo.",
@@ -2887,9 +2648,6 @@
       ],
       "antena": "malla",
       "par": "maggabox→tableta",
-      "orden_id": "B5-MX-TB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'llamada.*inicio' y 'llamada.*(contestada|medio=(webrtc|enlace-datos))'; destino debe tener 'llamada.*(senal-recibida|contestada)' y 'llamada.*medio=(webrtc|enlace-datos)'. No debe haber 'llamada.*fin.*sin-enlace'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Llama desde Maggabox a Maggaboard.",
         "[Persona] Contesta en Maggaboard y confirma que hay audio y vídeo.",
@@ -2936,9 +2694,6 @@
       ],
       "antena": "malla",
       "par": "maggabox→telefono",
-      "orden_id": "B5-MX-TF",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'llamada.*inicio' y 'llamada.*(contestada|medio=(webrtc|enlace-datos))'; destino debe tener 'llamada.*(senal-recibida|contestada)' y 'llamada.*medio=(webrtc|enlace-datos)'. No debe haber 'llamada.*fin.*sin-enlace'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Llama desde Maggabox a Maggaphone.",
         "[Persona] Contesta en Maggaphone y confirma que hay audio y vídeo.",
@@ -2985,9 +2740,6 @@
       ],
       "antena": "malla",
       "par": "tableta→mac",
-      "orden_id": "B5-TB-MB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'llamada.*inicio' y 'llamada.*(contestada|medio=(webrtc|enlace-datos))'; destino debe tener 'llamada.*(senal-recibida|contestada)' y 'llamada.*medio=(webrtc|enlace-datos)'. No debe haber 'llamada.*fin.*sin-enlace'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Llama desde Maggaboard a MaggaBook.",
         "[Persona] Contesta en MaggaBook y confirma que hay audio y vídeo.",
@@ -3034,9 +2786,6 @@
       ],
       "antena": "malla",
       "par": "tableta→maggabox",
-      "orden_id": "B5-TB-MX",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'llamada.*inicio' y 'llamada.*(contestada|medio=(webrtc|enlace-datos))'; destino debe tener 'llamada.*(senal-recibida|contestada)' y 'llamada.*medio=(webrtc|enlace-datos)'. No debe haber 'llamada.*fin.*sin-enlace'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Llama desde Maggaboard a Maggabox.",
         "[Persona] Contesta en Maggabox y confirma que hay audio y vídeo.",
@@ -3083,9 +2832,6 @@
       ],
       "antena": "malla",
       "par": "tableta→telefono",
-      "orden_id": "B5-TB-TF",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'llamada.*inicio' y 'llamada.*(contestada|medio=(webrtc|enlace-datos))'; destino debe tener 'llamada.*(senal-recibida|contestada)' y 'llamada.*medio=(webrtc|enlace-datos)'. No debe haber 'llamada.*fin.*sin-enlace'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Llama desde Maggaboard a Maggaphone.",
         "[Persona] Contesta en Maggaphone y confirma que hay audio y vídeo.",
@@ -3132,9 +2878,6 @@
       ],
       "antena": "malla",
       "par": "telefono→mac",
-      "orden_id": "B5-TF-MB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'llamada.*inicio' y 'llamada.*(contestada|medio=(webrtc|enlace-datos))'; destino debe tener 'llamada.*(senal-recibida|contestada)' y 'llamada.*medio=(webrtc|enlace-datos)'. No debe haber 'llamada.*fin.*sin-enlace'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Llama desde Maggaphone a MaggaBook.",
         "[Persona] Contesta en MaggaBook y confirma que hay audio y vídeo.",
@@ -3181,9 +2924,6 @@
       ],
       "antena": "malla",
       "par": "telefono→maggabox",
-      "orden_id": "B5-TF-MX",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'llamada.*inicio' y 'llamada.*(contestada|medio=(webrtc|enlace-datos))'; destino debe tener 'llamada.*(senal-recibida|contestada)' y 'llamada.*medio=(webrtc|enlace-datos)'. No debe haber 'llamada.*fin.*sin-enlace'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Llama desde Maggaphone a Maggabox.",
         "[Persona] Contesta en Maggabox y confirma que hay audio y vídeo.",
@@ -3230,9 +2970,6 @@
       ],
       "antena": "malla",
       "par": "telefono→tableta",
-      "orden_id": "B5-TF-TB",
-      "filtrar_evidencia_por": "orden_id",
-      "criterios_nota": "Prueba manual (pendiente_automatizar). Criterios: origen debe tener 'llamada.*inicio' y 'llamada.*(contestada|medio=(webrtc|enlace-datos))'; destino debe tener 'llamada.*(senal-recibida|contestada)' y 'llamada.*medio=(webrtc|enlace-datos)'. No debe haber 'llamada.*fin.*sin-enlace'. Filtrado por orden_id para evitar ventanas mezcladas.",
       "pasos": [
         "[Persona] Llama desde Maggaphone a Maggaboard.",
         "[Persona] Contesta en Maggaboard y confirma que hay audio y vídeo.",

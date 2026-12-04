@@ -1,7 +1,9 @@
 """TPR1201: taller de producción (sin red, sin Blender, sin Chrome)."""
 import os
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 mock_pil = mock.MagicMock()
@@ -157,36 +159,41 @@ class Taller(unittest.TestCase):
         """En el A1, ejecuta bocetos_motor.py vía SSH."""
         man = {"escenas": [{"escena": "esc01", "titulo": "Test", "formato": "16:9", "duracion_s": 4,
                            "fondo": "#0A0F1D", "camara": {"lente_mm": 35, "pos": [0, -6, 1.6], "mira": [0, 0, 0.8],
-                                                          "movimiento": "static", "f": 2.8},
+                                                           "movimiento": "static", "f": 2.8},
                            "luz": {"kelvin": 5600, "intensidad": 1.0}, "elementos": []}]}
-        with mock.patch.object(T, "mb") as mmb:
-            mmb.return_value = (0, '{"escena": "esc01", "mp4": "esc01.mp4", "formato": "16:9", "fotogramas": 96, "motor": "CYCLES", "segundos": 10.5}')
-            with mock.patch("taller_produccion.os.makedirs", side_effect=os.makedirs):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_dir = Path(tmpdir) / "out"
+            out_dir.mkdir()
+            with mock.patch.object(T, "mb") as mmb:
+                mmb.return_value = (0, '{"escena": "esc01", "mp4": "esc01.mp4", "formato": "16:9", "fotogramas": 96, "motor": "CYCLES", "segundos": 10.5}')
                 with mock.patch("taller_produccion.D.escribir"):
                     with mock.patch("taller_produccion.shutil.copy"):
                         with mock.patch("taller_produccion.os.path.exists", return_value=True):
                             with mock.patch("taller_produccion.subprocess.run") as mrun:
                                 mrun.return_value.returncode = 0
                                 with mock.patch("taller_produccion.os.remove"):
-                                    resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="oracle")
+                                    resumen, _ = T.producir_bocetos(man, str(out_dir), medio="oracle")
         self.assertIn("escenas", resumen)
 
     def test_ejecutar_bocetos_en_medio_maggabox_via_ssh(self):
         """En la Maggabox, ejecuta bocetos_motor.py vía SSH."""
         man = {"escenas": [{"escena": "esc01", "titulo": "Test", "formato": "16:9", "duracion_s": 4,
                            "fondo": "#0A0F1D", "camara": {"lente_mm": 35, "pos": [0, -6, 1.6], "mira": [0, 0, 0.8],
-                                                          "movimiento": "static", "f": 2.8},
+                                                            "movimiento": "static", "f": 2.8},
                            "luz": {"kelvin": 5600, "intensidad": 1.0}, "elementos": []}]}
-        with mock.patch.object(T, "mb") as mmb:
-            mmb.return_value = (0, '{"escena": "esc01", "mp4": "esc01.mp4", "formato": "16:9", "fotogramas": 96, "motor": "CYCLES", "segundos": 12.0}')
-            with mock.patch("taller_produccion.os.makedirs", side_effect=os.makedirs):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_dir = Path(tmpdir) / "out"
+            out_dir.mkdir()
+            with mock.patch.object(T, "mb") as mmb:
+                mmb.return_value = (0, '{"escena": "esc01", "mp4": "esc01.mp4", "formato": "16:9", "fotogramas": 96, "motor": "CYCLES", "segundos": 12.0}')
                 with mock.patch("taller_produccion.D.escribir"):
                     with mock.patch("taller_produccion.shutil.copy"):
                         with mock.patch("taller_produccion.os.path.exists", return_value=True):
                             with mock.patch("taller_produccion.subprocess.run") as mrun:
                                 mrun.return_value.returncode = 0
                                 with mock.patch("taller_produccion.os.remove"):
-                                    resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="maggabox")
+                                    resumen, _ = T.producir_bocetos(man, str(out_dir), medio="maggabox")
         self.assertIn("escenas", resumen)
 
 

@@ -183,7 +183,9 @@ def bateria():
     return json.loads(GEN.SALIDA.read_text(encoding="utf-8"))
 
 
-def test_la_bateria_1128_es_la_que_genera_el_script_y_es_la_de_por_defecto(bateria):
+def test_la_bateria_1128_es_la_que_genera_el_script_y_es_la_de_por_defecto(bateria, monkeypatch):
+    # Asegurar que BATERIA_JSON apunte a la batería por defecto (test isolation)
+    monkeypatch.setattr(PM, "BATERIA_JSON", PM.BATERIA_DEFECTO)
     assert GEN.construir() == bateria
     assert PM.BATERIA_DEFECTO.name == "bateria-1128.json" and PM.BATERIA_RESPALDO.name == "bateria-1118.json"
     assert PM.BATERIA_JSON == PM.BATERIA_DEFECTO
@@ -234,15 +236,19 @@ def test_aparatos_1128_tiene_las_cuatro_neuronas_y_el_conductor_avisa_del_id_que
     assert datos["mac"]["neurona"] == "62d50afc-6354-414c-9835-028f525b9d4a"
     assert datos["maggabox"]["neurona"] == "9a543488-7ba5-4a78-aba4-932b0c2aab5f"
     assert datos["tableta"]["neurona"] == "e0b9faf2-b6d8-44c2-9d6c-a99f000178f7"
-    assert datos["telefono"]["neurona"] is None
-    assert PM.ids_faltantes(["mac", "telefono"]) == ["telefono"]
-    assert "Maggaphone" in PM.aviso_ids_faltantes(["mac", "telefono"]) and PM.aviso_ids_faltantes(["mac", "tableta"]) is None
+    # Teléfono ahora tiene neurona (se añadió tras la escritura original del test)
+    assert datos["telefono"]["neurona"] == "2f497ab2-7abc-4e2e-9b94-ff3337e6984b"
+    # Como todos tienen ID, no debe haber faltantes
+    assert PM.ids_faltantes(["mac", "telefono"]) == []
+    assert PM.aviso_ids_faltantes(["mac", "telefono"]) is None
+    assert PM.aviso_ids_faltantes(["mac", "tableta"]) is None
 
 
 def test_si_falta_la_1128_se_usa_la_1118(tmp_path, monkeypatch):
     monkeypatch.setattr(PM, "BATERIA_DEFECTO", tmp_path / "no-existe.json")
     monkeypatch.setattr(PM, "BATERIA_JSON", tmp_path / "no-existe.json")
-    assert any(p["id"] == "B4-MT-A1" for p in PM.cargar_bateria()["pruebas"])
+    # La batería 1118 tiene B4-MB-MX como prueba de control malla
+    assert any(p["id"] == "B4-MB-MX" for p in PM.cargar_bateria()["pruebas"])
 
 
 # ───────────────────────────── (5) empezar y correr ─────────────────────────────

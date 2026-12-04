@@ -620,6 +620,7 @@ def evaluar_prueba(
             "no_debe": f"{res['no_debe_cumplidos']}/{res['no_debe_cumplidos'] + len(res['no_debe_violados'])}",
             "faltan": res["debe_faltantes"],
             "violados": res["no_debe_violados"],
+            "evidencias": res["evidencias"],
         }
         if no_medido:
             info["no_medido"] = no_medido
@@ -955,6 +956,26 @@ def _id_orden(prueba_id: str, i: int = 0) -> str:
         ahora += timedelta(seconds=1)
 
 
+def _buzon_ocupado(prueba_id: str | None = None) -> bool:
+    """Verifica si hay una orden en el buzón (archivo orden.json existe).
+    
+    Si se proporciona prueba_id, solo considera ocupado si la orden en el buzón
+    pertenece a OTRA prueba (prefijo distinto). Esto permite reintentar la misma prueba.
+    """
+    ruta = BANCO_DIR / "orden.json"
+    if not ruta.exists():
+        return False
+    if prueba_id is None:
+        return True
+    try:
+        datos = json.loads(ruta.read_text(encoding="utf-8"))
+        orden_id = str(datos.get("id") or "")
+        # Si la orden en el buzón empieza con el mismo prefijo de prueba, es la misma prueba
+        return not orden_id.startswith(f"{prueba_id}-")
+    except (OSError, ValueError):
+        return True
+
+
 def _lanzar_automaticos(
     prueba: dict[str, Any], cfg: dict[str, dict[str, Any]], duracion: int | None = None, espera_s: float | None = None
 ) -> list[dict[str, Any]]:
@@ -963,7 +984,12 @@ def _lanzar_automaticos(
     No espera el resultado. Cada elemento: {estado: lanzada|omitida, orden_id, resultado (ruta), motivo}.
     """
     salida: list[dict[str, Any]] = []
+    prueba_id = str(prueba["id"])
     for i, o in enumerate(ordenes_direccion(prueba)):
+        # Regla 2: antes de lanzar, espera a que el buzón esté libre (solo si es otra prueba)
+        if _buzon_ocupado(prueba_id):
+            salida.append({"estado": "omitida", "motivo": "el buzón del banco está ocupado por otra orden; espere a que se libere"})
+            continue
         if salida and salida[-1]["estado"] == "lanzada":
             salida.append({"estado": "omitida", "motivo": "el buzón del banco admite una orden a la vez"})
             continue
@@ -1334,16 +1360,35 @@ def _esperar_cierre(inicio: datetime, limite_s: float) -> bool:
         time.sleep(min(2.0, max(0.05, resto)))
 
 
-def _esperar_resultado(resultado: Path, espera_s: float) -> dict[str, Any] | None:
+def _esperar_resultado(resultado: Path, espera_s: float, inicio_lanzamiento: float | None = None) -> dict[str, Any] | None:
+    """Espera el archivo .resultado.json.
+    
+    Si se proporciona inicio_lanzamiento, ignora archivos cuyo mtime sea anterior
+    (regla 1: nunca acepta un resultado escrito antes de lanzar la orden).
+    """
     limite = time.monotonic() + espera_s
     while True:
         if resultado.exists():
-            try:
-                datos = json.loads(resultado.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                datos = None
-            if isinstance(datos, dict):
-                return datos
+            # Regla 1b: verificar mtime si se proporcionó inicio_lanzamiento
+            if inicio_lanzamiento is not None:
+                try:
+                    mtime = resultado.stat().st_mtime
+                    if mtime < inicio_lanzamiento:
+                        # Archivo viejo, esperar a que se sobrescriba
+                        pass
+                    else:
+                        datos = json.loads(resultado.read_text(encoding="utf-8"))
+                        if isinstance(datos, dict):
+                            return datos
+                except (OSError, ValueError):
+                    pass
+            else:
+                try:
+                    datos = json.loads(resultado.read_text(encoding="utf-8"))
+                    if isinstance(datos, dict):
+                        return datos
+                except (OSError, ValueError):
+                    pass
         if time.monotonic() >= limite:
             return None
         time.sleep(min(0.5, max(espera_s, 0.1) / 10))
@@ -1364,11 +1409,12 @@ def cmd_lanzar(args: argparse.Namespace) -> int:
     if args.fuente not in FUENTES_VALIDAS:
         print(f"fuente no válida: {', '.join(FUENTES_VALIDAS)}.")
         return 1
+    inicio_lanzamiento = time.monotonic()
     resultado = _escribir_orden(
         args.id, args.origen, args.destino, args.duracion, args.fuente,
         caduca_ms=int((ESPERA_RESULTADO_S + MARGEN_CADUCIDAD_S) * 1000),
     )
-    datos = _esperar_resultado(resultado, ESPERA_RESULTADO_S)
+    datos = _esperar_resultado(resultado, ESPERA_RESULTADO_S, inicio_lanzamiento)
     if datos is None:
         retirada = _retirar_orden(args.id)
         print("sin respuesta de la app de dirección" + (" (orden retirada del buzón)" if retirada else ""))
@@ -1398,7 +1444,8 @@ def cmd_correr(args: argparse.Namespace) -> int:
         if l["estado"] != "lanzada":
             notas.append(f"automático no lanzado: {l['motivo']}")
             continue
-        datos = _esperar_resultado(l["resultado"], args.espera)
+        inicio_lanzamiento = time.monotonic()
+        datos = _esperar_resultado(l["resultado"], args.espera, inicio_lanzamiento)
         if datos is None:
             retirada = _retirar_orden(l["orden_id"])
             print(f"  {l['orden_id']}: sin respuesta de la app de dirección en {args.espera:.0f} s"
