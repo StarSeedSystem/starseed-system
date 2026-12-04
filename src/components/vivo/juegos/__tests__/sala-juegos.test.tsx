@@ -115,6 +115,19 @@ describe("ayudantes de fuga de palabra", () => {
         expect(textoContienePegado("Beto ", "Beto")).toBe(true);
         expect(textoContienePegado("Beto hay", "Beto")).toBe(true);
     });
+
+    test("la fuga pegada a un nombre («Beto»+palabra) la ve el pegado, no el de palabra propia", () => {
+        const palabraVela = "vela";
+        const intentoBeto = `Beto${palabraVela}`;
+        // El detector de palabra propia NO la cuenta: pegada al nombre no es una palabra separada
+        // (el `\b` antiguo tampoco la veía, y por eso daba una falsa tranquilidad).
+        expect(textoContienePalabra(intentoBeto, palabraVela)).toBe(false);
+        // El detector pegado sí la ve, tal cual se forma en el componente: `Beto`+palabra.
+        expect(textoContienePegado(`${intentoBeto} salir`, intentoBeto)).toBe(true);
+        // Y lo mismo con acentos: la «á» tampoco es límite de palabra para el `\b` de JS.
+        expect(textoContienePalabra("Anaárbol", "árbol")).toBe(false);
+        expect(textoContienePegado("Anaárbol y más", `Ana${"árbol"}`)).toBe(true);
+    });
 });
 
 async function elegirJuego(sala: Sala, juego: string) {
