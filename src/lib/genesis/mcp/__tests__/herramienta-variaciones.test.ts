@@ -62,6 +62,10 @@ describe("variaciones_buscar · listado", () => {
     expect(linea).not.toContain("token");
     expect(resumenVariacion(fila({ titulo: "t".repeat(300) })).length).toBeLessThan(260);
   });
+  it("version null no produce 'vnull' en el resumen", () => {
+    const linea = resumenVariacion(fila({ version: null }));
+    expect(linea).not.toContain("vnull");
+  });
 
   it("compone cabecera, filtros, cada variación y el total; vacío y sin tabla se dicen", () => {
     const lineas = formatearListado("widget:clima", { clave: "widget:clima", buscar: "cristal", orden: "populares" },

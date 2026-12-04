@@ -43,6 +43,17 @@ describe("planificarJuegoPc · rutas A, B y C (§5.1)", () => {
     expect(CONDICIONES_EPIC_DECIDIDAS).toBe(false);
     expect(plan(NEURONA_SERVIDOR, [SERVIDOR_COMPARTIDO]).ruta).toBe("ninguna");
   });
+  it("sin condiciones de Epic decididas, la ruta C no se ofrece aunque la persona acepte: sin pasos y con aviso", () => {
+    expect(CONDICIONES_EPIC_DECIDIDAS).toBe(false);
+    const p = planificarJuegoPc({
+      neurona: { sistema: "linux", tienePantalla: false, binarioRare: false, gpu: true, memoriaMB: 8192 },
+      servidores: [{ id: "a1", propio: false, compartido: true, gpu: true, wineOProton: true, transmision: "selkies", libreDiscoGB: 40 }],
+      persona: { id: "alex", aceptaCondicionesEpic: true },
+    });
+    expect(p.ruta).toBe("ninguna");
+    expect(p.pasos).toEqual([]);
+    expect(p.avisos).toContain("no hay ruta disponible en las condiciones actuales");
+  });
   // Rescate RTART1025Ld: sin capa de compatibilidad Y sin transmisión, un
   // servidor propio con GPU no vale para la ruta B (ni para ninguna otra).
   it("servidor propio con GPU, sin Wine ni Proton y sin transmisión: ninguna", () => {
@@ -122,7 +133,7 @@ describe("rutaConfigEpic · carpeta de Legendary por persona (§5.3)", () => {
     expect(rutaConfigEpic("/datos", "alex-b")).toEqual({ ruta: "/datos/juegos/alex-b/legendary", modo: 0o700 });
   });
   it("rechaza ids que no sean minúsculas, números o guiones de 1 a 64", () => {
-    for (const id of ["", "Alex", "a b", "../x", "a".repeat(65)]) {
+    for (const id of ["", "Alex", "a b", "../x", "a".repeat(65), "a/b", "-".repeat(65)]) {
       expect(() => rutaConfigEpic("/datos", id)).toThrow();
     }
   });
