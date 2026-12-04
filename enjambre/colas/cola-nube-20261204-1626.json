@@ -1,0 +1,107 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "id": "RTBOT1011C1c",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · Disposición de varias orbes a la vez (lógica pura, sin solaparse)",
+   "archivos": [
+    "src/lib/astraura-bots/__tests__/migracion-bots.test.ts"
+   ],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea BOT1011C1 («Disposición de varias orbes a la vez (lógica pura, sin solaparse)») se hizo en main por otro camino; su rama nube/38108700427 queda archivada en `refs/archivo/nube/38108700427` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.87)\n\nTU TAREA (RTBOT1011C1 · solo estos archivos: src/lib/astraura-bots/__tests__/migracion-bots.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/lib/astraura-bots/__tests__/migracion-bots.test.ts\n  it(\"crea las tres tablas de forma idempotente\", () => {\n    expect(low).toContain(\"create table if not exists public.astraura_bots\");\n    expect(low).toContain(\"create table if not exists public.astraura_bots_consentimientos\");\n    expect(low).toContain(\"create table if not exists public.astraura_bots_registro\");\n    expect(low).not.toContain(\"drop table\");\n  });\n\n# src/lib/astraura-bots/__tests__/migracion-bots.test.ts\n  it(\"activa RLS en las tres tablas\", () => {\n    expect(low).toContain(\"alter table public.astraura_bots enable row level security\");\n    expect(low).toContain(\"alter table public.astraura_bots_consentimientos enable row level security\");\n    expect(low).toContain(\"alter table public.astraura_bots_registro enable row level security\");\n  });\n\n# src/lib/astraura-bots/__tests__/migracion-bots.test.ts\n  it(\"ninguna política usa using (true)\", () => {\n    const policies = low.match(/create policy[\\s\\S]{0,600}/g) || [];\n    for (const p of policies) {\n      expect(p).not.toMatch(/using \\(true\\)/);\n    }\n  });\n\n# src/lib/astraura-bots/__tests__/migracion-bots.test.ts\n  it(\"el registro no tiene políticas de update ni delete por RLS\", () => {\n    expect(low).toContain(\"create policy astraura_bots_registro_insert\");\n    const hasUpdate = /create policy astraura_bots_registro_update/.test(low);\n    const hasDelete = /create policy astraura_bots_registro_delete/.test(low);\n    expect(hasUpdate).toBe(false);\n    expect(hasDelete).toBe(false);\n  });\n\n# src/lib/astraura-bots/__tests__/migracion-bots.test.ts\n  it(\"las funciones de pertenencia son security definer con search_path = public\", () => {\n    const funcs = [\"astraura_bot_es_miembro\", \"astraura_bot_puede_administrar\"];\n    for (const f of funcs) {\n      const m = new RegExp(`create or replace function public\\\\.${f}[^$]*\\\\$\\\\$`, \"gs\");\n      expect(low).toContain(`function public.${f}`);\n    }\n    expect(low).toContain(\"security definer\");\n    expect(low).toContain(\"set search_path = public\");\n  });\n\n# src/lib/astraura-bots/__tests__/migracion-bots.test.ts\n  it(\"el check de dueno_tipo coincide con TIPOS_DUENO de tipos.ts\", () => {\n    const m = low.match(/check \\(dueno_tipo in \\(([^)]*)\\)\\)/);\n    expect(m).toBeTruthy();\n    for (const v of TIPOS_DUENO) {\n      expect(m![1]).toContain(`'${v}'`);\n    }\n  });\n\n# src/lib/astraura-bots/__tests__/migracion-bots.test.ts\n  it(\"el check de sentido coincide con SENTIDOS de tipos.ts\", () => {\n    const m = low.match(/check \\(sentido in \\(([^)]*)\\)\\)/);\n    expect(m).toBeTruthy();\n    for (const s of SENTIDOS) {\n      expect(m![1]).toContain(`'${s}'`);\n    }\n  });\n\n# src/lib/astraura-bots/__tests__/migracion-bots.test.ts\n  it(\"añade las tres tablas a la publicación supabase_realtime de forma idempotente\", () => {\n    expect(low).toContain(\"supabase_realtime\");\n    expect(low).toContain(\"array['astraura_bots','astraura_bots_consentimientos','astraura_bots_registro']\");\n    expect(low).toContain(\"alter publication supabase_realtime add table\");\n  });\n```\n\n## CONTINÚA DESDE LA NUBE (rama `nube/38310636923`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/38310636923:refs/remotes/origin/nube/38310636923\"` y `git cherry-pick --no-commit 7d8abd1b14bc`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/astraura-bots/__tests__/migracion-bots.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/38310636923"
+  },
+  {
+   "ola": "CAP1119",
+   "titulo": "Integrar skill awesome-design-md en flujo de trabajo",
+   "archivos": [
+    ".agent/skills/awesome-design-md/SKILL.md"
+   ],
+   "depende": [],
+   "medio": "nube",
+   "t_reasignada": 1795297308.577752,
+   "t": "2026-11-22 21:10:18",
+   "segundos": 2201,
+   "modelos_fallidos": [
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "openrouter/google/gemma-4-31b-it:free",
+    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+   ],
+   "rama": "ola/CAP-skill-awesome-design-md-uso",
+   "sha": "6ee9acfc8f3a7860e488af829d4c7d6bcbfb4674",
+   "id": "CAP-skill-awesome-design-md-usob",
+   "prompt": "Documentar y crear ejemplo de uso de la skill awesome-design-md para que el enjambre la use. (amplía la sección de uso basándote en SKILL.md)\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-22 21:13:39\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:16:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:19:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:43:59\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "IMG-agentes-documentalista-version-experimen",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión experimental · Paquete federado por manifiestos, recetas reproducibles y grafo vivo para StarSeed OS",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "kit.manifest.js",
+    "licenses.spdx.js",
+    "tokens/trinity_matriz.tokens.js"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión experimental · Paquete federado por manifiestos, recetas reproducibles y grafo vivo para StarSeed OS. # Paquete de producción por área · Versión experimental\n**Proyecto #14 · Identidad gráfica audiovisual · Etapa 05** | **Rol:** Documentalista de referencias | **Estado:** *en desarrollo* (único máster cerrado: intro canónica «Génesis del símbolo», 29,6 s, aprobada el 25-10; el máster no se toca) | **Piloto:** #3 «Una solución para la paz :)»\n\n## 1. Tesis documental y referentes de vanguardia\nEn un ecosistema multiárea, copiar plantillas, LUTs, fuentes y másters en siete carpetas × cuatro formatos produce deriva de versiones y gigabytes duplicados. Inspirada en la ciencia abierta (paquetes auto Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "CTL1119G",
+   "ola": "CTL1119",
+   "titulo": "Mac controlada: el control y el vídeo siguen en segundo plano, en otros escritorios y con la ventana cerrada (sin pausas falsas)",
+   "archivos": [
+    "native/src-tauri/src/control_entrada_macos.rs",
+    "native/src-tauri/src/control_pausa_local_logica.rs",
+    "native/src-tauri/src/bandeja.rs",
+    "native/src-tauri/src/lib.rs"
+   ],
+   "depende": [],
+   "prompt": "Alex (19-11), .55: controlando la Mac desde la tableta Android, todo funciona mientras StarSeed OS está en primer plano en la Mac; al ir a otros escritorios (Spaces) se ve unos segundos y luego se para el control y el vídeo; «Reanudar» en la barra superior de la Mac no sirve hasta volver a la app. Quiere que funcione en segundo plano, incluso con la ventana cerrada (desde el icono de StarSeed en la barra superior), y que no se pause al salir de la app. Evidencia (~/Library/Logs/app.starseed.os/control-neuronas.log): 39× «una accion local pauso el control», y luego leer-aparato, abrir-sesion, pantalla-iniciar y pantalla-parar de=bb90840c «rechazo:pausa-local»; en primer plano el resumen dice propias-descontadas=74 (los eventos propios se descuentan), fuera no. Tarea: (1) el detector de «acción local» no confunde los eventos inyectados por el control ni los del sistema al cambiar de escritorio con una persona usando la Mac: marca cada evento inyectado (CGEventSetIntegerValueField kCGEventSourceUserData con un valor propio y fuente de eventos propia) y descártalos por esa marca, sea cual sea la app de delante; ignora eventos sintéticos del sistema (Mission Control, cambio de Space); solo pausa ante entrada física real sostenida (umbral en una función pura control_pausa_local_logica.rs con pruebas). Registra cada pausa con tipo de evento, origen y app de delante. (2) «Reanudar» en el menú del icono de la barra superior quita la pausa local y reanuda pantalla y entrada sin traer la ventana al frente. (3) Segundo plano real: mientras haya una sesión de control activa, NSProcessInfo beginActivityWithOptions (UserInitiated | LatencyCritical) para que App Nap no frene; la captura de pantalla y la entrada no dependen de que la ventana web esté visible (si hoy el bucle vive en la web, pásalo a nativo o mantén la web activa); cerrar la ventana deja la app en la barra superior con la sesión viva. Reglas: el aviso (punto de color, y en la barra superior) sigue visible; «Terminar» y «Quitar permiso» siguen en el menú del icono; con la pantalla bloqueada la entrada se sigue rechazando; la firma y la anti-repetición no cambian. Pruebas de la lógica de pausa y de la reanudación. Español neutro."
+  },
+  {
+   "id": "CAP1119B",
+   "ola": "CAP1119",
+   "titulo": "Usar todos los contenedores en la nube que ya están disponibles: Cloudroom, el A1 al completo y la nube de GitHub sin atascos",
+   "archivos": [
+    "scripts/puente/buscar_capacidad.py",
+    "scripts/puente/repartir_nube.py",
+    "scripts/puente/medios_disponibles.py",
+    "scripts/puente/test_buscar_capacidad.py"
+   ],
+   "depende": [],
+   "prompt": "Auditoría de la dirección (19-11, 21:00 local) con medios_disponibles.py y ~/.starseed/salud-proveedores.json: mac listo (2 agentes, recursos al límite, disco 7,5 GB → la guardia de 10 GB frena la tanda); claude usable (sin usar hace 12 días); cloudroom usable con 100 agentes/30 días gratis y 0 hilos abiertos (SIN USAR); nube-gh listo (2 ejecuciones; el último empuje de la cola falló por tiempo agotado de git push a los 120 s); hf requiere PRO; gcloud marcado «usable» pero la facturación está desactivada desde el 25-09 (Cloud Run no arranca sin cuenta de facturación: revisar la clasificación); colab/kaggle requieren un cuaderno lanzador; oracle A1 listo con solo 15 % de CPU usada y 5,6 GB libres (INFRAUTILIZADO). Proveedores: groq, tokenrouter y explabs vivos; xkiro, openrouter y freellmapi con el cupo del día agotado (429); nim con un modelo colgado; aihubmix bloqueado por abuso; llm7 caído; apinex «sin crédito (402)» y aun así acciones-de-alex.json NO pide el check-in diario (solo tiene 2 aprobaciones de Higgsfield). Faltan en la salud de proveedores: abliteration, Antigravity (agy), Ollama del A1 (qwen 4B), Codex y OpenCode Zen. Además starseed_memory_root/olas/medios.json tiene 2336 medios acumulados (codex:mac:mac:<puerto> y opencode:mac:mac:<puerto>, casi todos inactivos). Alex (19-11): «verifica que se estén usando todos los contenedores en nube disponibles de MetaGenesis… creo que faltan activar contenedores que se pueden usar». Tarea: (1) «Buscar más capacidad» y el reparto envían tareas a Cloudroom (100 agentes/30 días, cuenta conectada, cloudroom_modelos.py) respetando su cupo mensual; (2) el A1 sube de agentes mientras tenga CPU y memoria libres (hoy 15 % de CPU), con su propio tope; (3) cuando la Mac está frenada por la guardia de disco o de memoria, las tareas listas van a la nube en vez de esperar; (4) el empuje de la rama de la cola a GitHub reintenta con espera y no deja el job sin salir; (5) medios_disponibles.py clasifica bien gcloud con la facturación desactivada (no «usable» si Cloud Run exige facturación) y explica qué haría falta. Pruebas de las decisiones de reparto. Reglas: nunca imprimir ni guardar claves fuera de variables de entorno; no bajar ningún freno de publicación ni la guardia de disco; lógica pura con pruebas. Español neutro."
+  },
+  {
+   "id": "GEM1119D",
+   "ola": "GEM1119",
+   "titulo": "Medidores de los créditos completos de Antigravity en el pulso de trabajo de MetaGenesis",
+   "archivos": [
+    "src/app/api/mando/medidores/route.ts",
+    "src/lib/mando/creditos-antigravity.ts",
+    "src/lib/mando/__tests__/creditos-antigravity.test.ts",
+    "src/components/genesis/medidor-antigravity.tsx"
+   ],
+   "depende": [],
+   "prompt": "Alex (19-11): los medidores de los créditos completos de Antigravity deben añadirse a los del pulso de trabajo de MetaGenesis. Tarea: src/lib/mando/creditos-antigravity.ts (puro, con pruebas) que lee ~/.starseed/antigravity-modelos.json y ~/.starseed/antigravity-uso.json (los escribe scripts/puente/antigravity_flota.py de GEM1119C) y devuelve, por modelo y en total: llamadas y tokens de hoy, cuota diaria estimada, lo que queda, la reserva del 20 % que no se gasta, último error de cuota con su hora, tiempo medio por turno y qué papeles lo usan; estado verde/ámbar (entrando en la reserva)/rojo (sin cuota o sin sesión de Google: dice «inicia sesión con `agy`»). Súmalo a la respuesta de src/app/api/mando/medidores/route.ts junto a los demás proveedores (mismo estilo que leerCreditosPago y salud-proveedores.json, sin duplicar listas) y muéstralo en el pulso de trabajo de MetaGenesis como una pastilla «Antigravity» con su ventana desplegable por modelo (componente medidor-antigravity.tsx, diseño StarSeed, se puede cerrar la lista como las demás ventanas). Si los archivos no existen todavía, la pastilla dice «sin medir aún» en vez de fallar. Nada de claves ni datos de la cuenta de Google en la respuesta. Verificación: vitest del módulo y tsc. Español neutro.",
+   "dependencias_ya_en_main": [
+    "GEM1119C"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "CAP-skill-awesome-design-md-usob",
+   "CAP1119B",
+   "RTBOT1011C1c",
+   "CTL1119G",
+   "GEM1119D",
+   "IMG-agentes-documentalista-version-experimen"
+  ]
+ }
+}
