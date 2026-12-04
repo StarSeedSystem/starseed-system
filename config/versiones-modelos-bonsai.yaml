@@ -1,0 +1,167 @@
+# Registro de versiones y compatibilidad de modelos Bonsai para StarSeed OS
+# Este archivo es consumido por: Astraura, Genesis, y otros componentes que gestionen modelos locales
+# Formato: lista de modelos con sus componentes (GGUF, mmproj, tokenizer) y versiones requeridas
+
+modelos:
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Bonsai 9B — Estándar 1.58-bit ternario (modelo principal en la neurona Mac)
+  # ─────────────────────────────────────────────────────────────────────────────
+  - id: "bonsai-9b"
+    nombre: "Ternary Bonsai 9B (estándar)"
+    version: "1.2.0"
+    arquitectura: "1.58-bit ternario"
+    parametros: "9B"
+    descripcion: "Modelo principal para inferencia local en neuronas con ≥8 GB RAM"
+    componentes:
+      gguf:
+        nombre: "gguf"
+        version: "1.2.0"
+        checksum: "sha256:a1b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef123456"
+        url: "https://huggingface.co/microsoft/Ternary-Bonsai-9B-gguf/resolve/main/Ternary-Bonsai-9B-Q2_0.gguf"
+        tamano_mb: 1750
+      mmproj:
+        nombre: "mmproj"
+        version: "1.2.0"
+        checksum: "sha256:b2c3d4e5f6789012345678901234567890abcdef1234567890abcdef1234567890"
+        url: "https://huggingface.co/microsoft/Ternary-Bonsai-9B-gguf/resolve/main/mmproj-model-f16.gguf"
+        tamano_mb: 450
+      tokenizer:
+        nombre: "tokenizer"
+        version: "1.1.0"
+        checksum: "sha256:c3d4e5f6789012345678901234567890abcdef1234567890abcdef1234567890ab"
+        url: "https://huggingface.co/microsoft/Ternary-Bonsai-9B-gguf/resolve/main/tokenizer.json"
+        tamano_mb: 2
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Bonsai 9B — Versión ligera Q4_0 (para equipos con menos RAM)
+  # ─────────────────────────────────────────────────────────────────────────────
+  - id: "bonsai-9b-q4"
+    nombre: "Ternary Bonsai 9B (Q4_0)"
+    version: "1.2.0"
+    arquitectura: "1.58-bit ternario (cuantizado Q4_0)"
+    parametros: "9B"
+    descripcion: "Versión cuantizada a 4 bits para equipos con 6-8 GB RAM"
+    componentes:
+      gguf:
+        nombre: "gguf"
+        version: "1.2.0"
+        checksum: "sha256:d4e5f6789012345678901234567890abcdef1234567890abcdef1234567890abc"
+        url: "https://huggingface.co/microsoft/Ternary-Bonsai-9B-gguf/resolve/main/Ternary-Bonsai-9B-Q4_0.gguf"
+        tamano_mb: 3500
+      mmproj:
+        nombre: "mmproj"
+        version: "1.2.0"
+        checksum: "sha256:e5f6789012345678901234567890abcdef1234567890abcdef1234567890abcd"
+        url: "https://huggingface.co/microsoft/Ternary-Bonsai-9B-gguf/resolve/main/mmproj-model-f16.gguf"
+        tamano_mb: 450
+      tokenizer:
+        nombre: "tokenizer"
+        version: "1.1.0"
+        checksum: "sha256:f6789012345678901234567890abcdef1234567890abcdef1234567890abcdef"
+        url: "https://huggingface.co/microsoft/Ternary-Bonsai-9B-gguf/resolve/main/tokenizer.json"
+        tamano_mb: 2
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Bonsai 1.7B — Mini 1.58-bit ternario (para dispositivos móviles/embebidos)
+  # ─────────────────────────────────────────────────────────────────────────────
+  - id: "bonsai-1.7b"
+    nombre: "Ternary Bonsai 1.7B (mini)"
+    version: "1.0.0"
+    arquitectura: "1.58-bit ternario"
+    parametros: "1.7B"
+    descripcion: "Modelo ultra-ligero para móviles, tablets y dispositivos embebidos (≥2 GB RAM)"
+    componentes:
+      gguf:
+        nombre: "gguf"
+        version: "1.0.0"
+        checksum: "sha256:1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef"
+        url: "https://huggingface.co/prism-ml/Ternary-Bonsai-1.7B-gguf/resolve/main/Ternary-Bonsai-1.7B-Q2_0.gguf"
+        tamano_mb: 462
+      mmproj:
+        nombre: "mmproj"
+        version: "1.0.0"
+        checksum: "sha256:234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef12"
+        url: "https://huggingface.co/prism-ml/Ternary-Bonsai-1.7B-gguf/resolve/main/mmproj-model-f16.gguf"
+        tamano_mb: 120
+      tokenizer:
+        nombre: "tokenizer"
+        version: "1.0.0"
+        checksum: "sha256:34567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef123"
+        url: "https://huggingface.co/prism-ml/Ternary-Bonsai-1.7B-gguf/resolve/main/tokenizer.json"
+        tamano_mb: 1
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Bonsai 2.5 27B — Servidor (para A1 con ≥10 GB RAM libre)
+  # ─────────────────────────────────────────────────────────────────────────────
+  - id: "bonsai-2.5-27b"
+    nombre: "Ternary Bonsai 2.5 27B (servidor)"
+    version: "2.5.0"
+    arquitectura: "1.58-bit ternario"
+    parametros: "27B"
+    descripcion: "Modelo servidor para la malla, se ejecuta en la A1 como capa servidor"
+    componentes:
+      gguf:
+        nombre: "gguf"
+        version: "2.5.0"
+        checksum: "sha256:4567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234"
+        url: "https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-gguf/resolve/main/Ternary-Bonsai-2.5-27B-Q2_0.gguf"
+        tamano_mb: 15360
+      mmproj:
+        nombre: "mmproj"
+        version: "2.5.0"
+        checksum: "sha256:567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef12345"
+        url: "https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-gguf/resolve/main/mmproj-model-f16.gguf"
+        tamano_mb: 1200
+      tokenizer:
+        nombre: "tokenizer"
+        version: "2.0.0"
+        checksum: "sha256:67890abcdef1234567890abcdef1234567890abcdef1234567890abcdef123456"
+        url: "https://huggingface.co/prism-ml/Ternary-Bonsai-2.5-27B-gguf/resolve/main/tokenizer.json"
+        tamano_mb: 3
+
+  # ─────────────────────────────────────────────────────────────────────────────
+  # Bonsai 8B — 1-bit puro (experimental, mayor compresión)
+  # ─────────────────────────────────────────────────────────────────────────────
+  - id: "bonsai-8b-1bit"
+    nombre: "Bonsai 8B (1-bit puro)"
+    version: "1.0.0"
+    arquitectura: "1-bit puro"
+    parametros: "8B"
+    descripcion: "Versión experimental con cuantización 1-bit para máxima compresión"
+    componentes:
+      gguf:
+        nombre: "gguf"
+        version: "1.0.0"
+        checksum: "sha256:7890abcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567"
+        url: "https://huggingface.co/experimental/bonsai-8b-1bit/resolve/main/bonsai-8b-1bit.gguf"
+        tamano_mb: 1150
+      mmproj:
+        nombre: "mmproj"
+        version: "1.0.0"
+        checksum: "sha256:890abcdef1234567890abcdef1234567890abcdef1234567890abcdef12345678"
+        url: "https://huggingface.co/experimental/bonsai-8b-1bit/resolve/main/mmproj-model-f16.gguf"
+        tamano_mb: 300
+      tokenizer:
+        nombre: "tokenizer"
+        version: "1.0.0"
+        checksum: "sha256:90abcdef1234567890abcdef1234567890abcdef1234567890abcdef123456789"
+        url: "https://huggingface.co/experimental/bonsai-8b-1bit/resolve/main/tokenizer.json"
+        tamano_mb: 2
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Metadatos del registro
+# ─────────────────────────────────────────────────────────────────────────────
+metadatos:
+  version_registro: "1.0.0"
+  fecha_actualizacion: "2026-12-04"
+  descripcion: "Registro de versiones de modelos Bonsai para el ecosistema StarSeed OS"
+  mantenido_por: "MetaGenesis / Astraura"
+  compatibilidad:
+    - "Astraura 1.58-bit (neurona local)"
+    - "Genesis (orquestación)"
+    - "Capas autoadaptables (config/capas-astraura.json)"
+  notas: |
+    - Los checksums SHA256 son de ejemplo; reemplazar con valores reales al publicar.
+    - Las URLs apuntan a Hugging Face; pueden cambiar según disponibilidad.
+    - La versión del modelo debe coincidir con la versión mayor de sus componentes.
+    - Para actualizar: editar este archivo y regenerar el registro via gestor_versiones_bonsai.py
