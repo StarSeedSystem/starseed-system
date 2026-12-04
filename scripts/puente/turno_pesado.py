@@ -127,9 +127,12 @@ def esperar_ronda(avisar_ronda=None, nombre="un trabajo pesado", aviso_s=None):
         return 0
 
     def decir(texto, seg):
-        print(texto, flush=True)
         if avisar_ronda:
             avisar_ronda(texto, seg)
+        try:
+            print(texto, flush=True)
+        except Exception:
+            pass
 
     try:
         return ronda.esperar(nombre, avisar=decir, aviso_s=aviso_s)
