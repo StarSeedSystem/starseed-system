@@ -1,0 +1,97 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "ola": "direccion-1201",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "medio": null,
+   "t_reasignada": 1796090085.872319,
+   "t": "2026-11-30 22:05:38",
+   "segundos": 1667,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "agy/gemini-4-neon-medium",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "claude/opus"
+   ],
+   "rama": "ola/DIR1201A",
+   "sha": null,
+   "faltan": [
+    "scripts/puente/reactivar_mando.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/agenda_directores.py"
+   ],
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "DIR1201Ab-d2",
+   "titulo": "Los directores de MetaGenesis se activan solos todo el tiempo, cada tipo con su programación propia, y se reparan solos; nadie tiene que pul (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_agenda_directores_1201.py"
+   ],
+   "depende": [],
+   "prompt": "DIR1201A · PETICIÓN DE MAGGASUKHA (30-11, ~20:00): «los directores en MetaGenesis aún no aparecen activos automáticamente, aún se tienen que activar manualmente y a veces sí funcionan automático; ahorita en MetaGenesis de localhost dice que la última activación de los directores fue hace 15 horas, cuando debe ser todo el tiempo, autoprogramado cada tipo de director para cada tipo de trabajo, automática e inteligentemente, para todos los procesos de MetaGenesis, con autoenrutamientos y mecanismos autorreparables autoaprendidos para cada caso de los directores y agentes». EVIDENCIA: ~/.starseed/reactivador-ultimo.json, último parte a las 11:08 del 30-11 con origen «auto» («2 reparado(s) · 1 aviso(s) · 1 bien»): el reactivador sí se lanza solo a veces, pero desde las 11:08 nada lo volvió a lanzar. Lo lanzan el botón de Genesis, autocuracion_mando.py (paso_servicios) y nodo_metagenesis_medio.py, sin una agenda propia. Servicios vivos: com.starseed.director (siempre), com.starseed.gobernador (cada 60 s), com.starseed.mando, com.starseed.nodo-metagenesis. TAREA: 1) Diagnostica por qué el reactivador completo no ha vuelto a correr desde las 11:08 (qué condición lo dispara y por qué dejó de cumplirse) y déjalo escrito. 2) Agenda de directores (módulo nuevo agenda_directores.py, puro y con pruebas): cada tipo de director (presidente, producción, pruebas, verificación, diseño, optimizador, capacidad, supervisores, restauradores, protectores…) con su ritmo propio y sus disparadores por hechos (cola con pendientes y 0 en curso, error, servicio caído, compilación terminada, encargo integrado, latido viejo); el gobernador (cada 60 s) la consulta y lanza lo que toca, con enfriamiento y un solo reactivador a la vez. El reactivador completo corre también solo cada cierto tiempo aunque no haya alarmas. 3) Autorreparación aprendida: cada reparación queda en el historial (historial_eventos.py) con causa y arreglo; si la misma causa se repite, la agenda adelanta su comprobación y propone el arreglo de fondo como encargo a la cola. 4) Medidor honesto en Genesis/MetaGenesis: por cada director, su última actividad real y su próxima programada; «Reactivar directores» queda como botón de emergencia, no como lo normal; la etiqueta «última activación» se cambia por lo que de verdad mide. 5) Créditos: ningún paso automático usa Claude (está apagado en el presidente hasta el 05-12): solo modelos gratuitos o Antigravity con su reserva del 20 %; la lectura del medidor de Claude que hace reactivar_mando.py no debe gastar crédito. 6) Pruebas: agenda con reloj simulado (disparos, enfriamientos, uno a la vez), aprendizaje de causas repetidas. Las pruebas no tocan GitHub, Telegram ni credenciales y no lanzan servicios reales.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\nRiesgos reales:\n1. **Lógica de ritmo rota:** En `agenda_directors.py:138`, `int(info[\"ritmo\"].split()[0].replace(\"s\", \"\"))` falla para ritmos en minutos/horas (ej. \"15min\", \"3h\"). El `ValueError` se captura y fuerza `secs = 60`, ignorando la configuración real de `agenda.json` y `DIRECTORES`. Esto rompe la programación específica por tipo.\n2. **Falta de integración:** El módulo crea la agenda pero no se invoca desde `reactivar_mando.py` ni `autocuracion_mando.py` (ausentes en el diff). Sin esta conexión, los directores no se activan solos, incumpliendo el objetivo central de la tarea.\n3. **Duplicidad de estado:** `agenda.json` se genera estáticamente al importar/ejecutar el módulo, pero `DirectorSchedule` no lo lee para su lógica de `schedule()`, usando solo el diccionario en memoria. Esto crea dos fuentes de verdad desincronizadas.\n\nSeguimiento: sí, bloqueante — falta la integración en el flujo de reactivación y la lógica de parseo de ritmos es incorrecta para unidades distintas de segundos.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 2 DE 2 (la dirección dividió DIR1201Ab: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/test_agenda_directores_1201.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "DIR1201Ab",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "dependencias_ya_en_main": [
+    "DIR1201Ab-d1"
+   ]
+  },
+  {
+   "id": "REAPLICAR-20261202-111843",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "capacidad-1002-red-basica.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-111832. MANIFIESTO.json tiene los detalles.\n\nArchivos: capacidad-1002-red-basica.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-111832. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "IMG-agentes-director-produccion-parte-2-05-r",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2 · 05 Referencias, 06 Assets, Auditoría y 07 Higgsfield (propuesta)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2 · 05 Referencias, 06 Assets, Auditoría y 07 Higgsfield (propuesta). ### 05 · Referencias\n- **Narrativa visual y rigor escalar:** *Powers of Ten* (Charles y Ray Eames) por la continuidad entre escalas; periodismo visual de *Vox* por la disciplina de una sola idea por plano.\n- **Materialidad, luz y datos contenidos:** arquitectura de sombra, hormigón y cristal de Tadao Ando; instalaciones de datos de Refik Anadol en registro contenido y legible.\n- **Ecosistema técnico (URLs verificadas):**\n  - Blender: https://www.blender.org/\n  - Poly Haven: https://polyhaven.com/\n  - FFmpeg: https://ffmpeg.org/\n  - Entorno StarSeed OS: https://starseed-os.vercel.app\n  - Carpet Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-estratega-difusion-parte-4-calen",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 4 · Calendario de 4 semanas, pipeline técnico y métricas de cuidado",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 · Calendario de 4 semanas, pipeline técnico y métricas de cuidado. # Calendario de siembra, producción técnica y métricas de cuidado\n\n## 1. Calendario de siembra (4 semanas)\n> **Regla de compuerta:** ninguna semana se ejecuta ni se programa en `Postiz` sin el visto bueno previo de **Maggasukha** en la revisión del viernes anterior.\n\n| Semana | Fase narrativa | Piezas y redes | Herramientas MetaGenesis / StarSeed OS | Puerta de aprobación |\n| :--- | :--- | :--- | :--- | :--- |\n| **Semana 1 · La Semilla** | Presentación honesta del concepto y plano general | Mar: Vídeo madre (YouTube + PeerTube) · Mié: Hilo fundacional (X, Bluesky, Mastodon) · Jue: Carrusel 8 l Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-critico-direccion-segunda-critic",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Segunda crítica integral: entregable truncado, fallos de honestidad y cronometraje en intro, y cirugía técnica del pipeline",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Segunda crítica integral: entregable truncado, fallos de honestidad y cronometraje en intro, y cirugía técnica del pipeline. ## Veredicto de dirección\n\nLa versión recomendada **no está lista para pasar a aprobación de Maggasukha**. Presenta solo una «Parte 1» (menos de un tercio del paquete exigido en la etapa 09), introduce una contradicción matemática en la intro canónica de 29,6 s, vulnera la regla de honestidad en los CTA de verticales, arrastra marcadores de posición en lugar de datos verificados y contiene imprecisiones técnicas sobre Blender y FFmpeg.\n\n## Rúbrica exigente (1–10)\n\n| Criterio | Nota | Diagnóstico breve |\n|---|---|---|\n| Coherencia con la idea fuerza y el objetivo | 5/10 | Diluye «el valor está  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "DIR1201Ab-d2",
+   "REAPLICAR-20261202-111843",
+   "IMG-agentes-critico-direccion-segunda-critic",
+   "IMG-agentes-director-produccion-parte-2-05-r",
+   "IMG-agentes-estratega-difusion-parte-4-calen"
+  ]
+ }
+}
