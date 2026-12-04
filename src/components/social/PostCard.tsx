@@ -141,10 +141,16 @@ function SamplePostCard({ post }: { post: NormalizedPost }) {
             onShare={handleShare}
             commentsPanel={
                 showComments ? (
+<<<<<<< HEAD
                     <AvisoSesion
                         compacto
                         texto="Inicia sesión para comentar en la red real"
                     />
+=======
+                    <div className="mt-3 w-full">
+                        <AvisoSesion texto="Esta es una publicación de ejemplo. Inicia sesión para comentar en la red real." compacto />
+                    </div>
+>>>>>>> 5dea5279b (salvavidas · GUI1021M3: trabajo del agente antes de las puertas (tsc / vitest))
                 ) : null
             }
         />
@@ -370,10 +376,16 @@ function PostCardShell({
                 </div>
 
                 {likeHint && likeNeedsAuth && (
+<<<<<<< HEAD
                     <AvisoSesion
                         compacto
                         texto="Inicia sesión para reaccionar"
                     />
+=======
+                    <div className="mt-2">
+                        <AvisoSesion texto="Inicia sesión para reaccionar" compacto />
+                    </div>
+>>>>>>> 5dea5279b (salvavidas · GUI1021M3: trabajo del agente antes de las puertas (tsc / vitest))
                 )}
 
                 {commentsPanel}
@@ -541,10 +553,16 @@ function CommentThread({
                 </Button>
             </div>
             {(authHint || comments.needsAuth) && (
+<<<<<<< HEAD
                 <AvisoSesion
                     compacto
                     texto="Inicia sesión para comentar"
                 />
+=======
+                <div>
+                    <AvisoSesion texto="Inicia sesión para comentar" compacto />
+                </div>
+>>>>>>> 5dea5279b (salvavidas · GUI1021M3: trabajo del agente antes de las puertas (tsc / vitest))
             )}
         </div>
     );

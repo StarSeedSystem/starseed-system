@@ -19,6 +19,7 @@ import { AvisoSesion } from "@/components/auth/aviso-sesion";
 // (Ola 224) followState real persistido vía useFollow en vez del useState local.
 import { useFollow } from "@/hooks/use-os-entities";
 import { Check, Lock, Plus } from "lucide-react";
+import { AvisoSesion } from "@/components/auth/aviso-sesion";
 
 const GOLD = "#E9C46A";
 
@@ -127,9 +128,15 @@ export function GovernanceEntityPage({
                             <ShareButton title={name} accent={ac} />
                             {/* (Ola 224) Aviso de inicio de sesión al intentar afiliarse sin sesión. */}
                             {authHint && (
+<<<<<<< HEAD
                                 <AvisoSesion
                                     texto="Inicia sesión para afiliarte"
                                 />
+=======
+                                <div className="w-full">
+                                    <AvisoSesion texto="Inicia sesión para afiliarte" compacto /> 
+                                </div>
+>>>>>>> 5dea5279b (salvavidas · GUI1021M3: trabajo del agente antes de las puertas (tsc / vitest))
                             )}
                         </div>
                     </div>

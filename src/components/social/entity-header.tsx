@@ -174,10 +174,17 @@ export function EntityHeader({ entity, isOwner, isCommunity, onEdit, onCustomize
                             <span>{followLabel}</span>
                         </Button>
                     </div>
+<<<<<<< HEAD
                     {hint && (
                         <AvisoSesion
                             texto={`Inicia sesión para ${isCommunity ? "unirte" : "seguir"}`}
                         />
+=======
+                    {(hint || (followState.needsAuth && followState.active === false)) && hint && (
+                        <div className="mt-1">
+                            <AvisoSesion texto={`Inicia sesión para ${isCommunity ? "unirte" : "seguir"}`} compacto /> 
+                        </div>
+>>>>>>> 5dea5279b (salvavidas · GUI1021M3: trabajo del agente antes de las puertas (tsc / vitest))
                     )}
                 </div>
             </div>
