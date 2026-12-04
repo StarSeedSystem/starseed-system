@@ -415,6 +415,51 @@ class TestMedidasDelAparato(unittest.TestCase):
             self.assertIsNone(M.ram_total_mb())
         self.assertIsNone(M.disco_total_gb("/ruta/que-no-existe-de-verdad"))
 
+    def _salud_de_un_latido(self, **medidas):
+        """La salud de un latido con TODO el aparato falso: lo del sistema no se toca.
+
+        `medidas` cambia lo que devuelven las tres medidas del contrato §7.2 (cpu_pct,
+        ram_total_mb y disco_total_gb); lo que no se dice se queda como estaba."""
+        valores = {"cpu_pct": 37.5, "ram_total_mb": 16384, "disco_total_gb": 250.0}
+        valores.update(medidas)
+        with tempfile.TemporaryDirectory() as carpeta, \
+                mock.patch.dict(os.environ, {"STARSEED_NODO_AUTORITATIVO": "0"}), \
+                mock.patch.object(M, "CARPETA", carpeta), \
+                mock.patch.object(M, "raiz_repo", return_value="/tmp/falso"), \
+                mock.patch.object(M, "detectar_medio", return_value="neurona"), \
+                mock.patch.object(M, "lineas_ps", return_value=[]), \
+                mock.patch.object(M, "orquestadores", return_value=[]), \
+                mock.patch.object(M, "colas_vivas", return_value=[]), \
+                mock.patch.object(M, "sabe_orquestar", return_value=False), \
+                mock.patch.object(M, "servicios_linux", return_value=[]), \
+                mock.patch.object(M, "servicios_mac", return_value=([], [])), \
+                mock.patch.object(M, "disco_libre_gb", return_value=12.0), \
+                mock.patch.object(M, "disco_total_gb", return_value=valores["disco_total_gb"]), \
+                mock.patch.object(M, "ram_libre_mb", return_value=2048), \
+                mock.patch.object(M, "ram_total_mb", return_value=valores["ram_total_mb"]), \
+                mock.patch.object(M, "cpu_pct", return_value=valores["cpu_pct"]), \
+                mock.patch.object(M, "bateria", return_value={}), \
+                mock.patch.object(M, "tiene_herramienta", return_value=True), \
+                mock.patch.object(M, "en_curso_de", return_value=[]), \
+                mock.patch.object(M.os, "cpu_count", return_value=8), \
+                mock.patch.object(M.os, "getloadavg", return_value=(1.0, 0.5, 0.2)):
+            return M.medir("real")["salud"]
+
+    def test_la_salud_del_latido_lleva_las_medidas_nuevas(self):
+        """(CB1013Qb) La salud que viaja en el latido lleva cpu_pct, ram_total_mb y disco_total_gb
+        (contrato §7.2): lo que se midió de verdad, con su número."""
+        salud = self._salud_de_un_latido()
+        self.assertEqual(salud["cpu_pct"], 37.5)
+        self.assertEqual(salud["ram_total_mb"], 16384)
+        self.assertEqual(salud["disco_total_gb"], 250.0)
+
+    def test_sin_medida_la_salud_publica_none(self):
+        """(CB1013Qb) Si el aparato no se puede medir, la salud lleva None: nunca un 0 inventado."""
+        salud = self._salud_de_un_latido(cpu_pct=None, ram_total_mb=None, disco_total_gb=None)
+        self.assertIsNone(salud["cpu_pct"])
+        self.assertIsNone(salud["ram_total_mb"])
+        self.assertIsNone(salud["disco_total_gb"])
+
 
 class TestFotoYTachado(unittest.TestCase):
     def test_huella_no_cambia_con_el_reloj(self):
