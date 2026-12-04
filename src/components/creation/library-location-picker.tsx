@@ -158,11 +158,12 @@ export function LibraryLocationPicker({ value, onChange, className }: LibraryLoc
                         <Loader2 className="h-3.5 w-3.5 animate-spin" /> Cargando folders…
                     </p>
                 ) : (
-                    <div className="space-y-1 max-h-40 overflow-y-auto pr-0.5" role="group">
+                    <div className="space-y-1 max-h-40 overflow-y-auto pr-0.5" role="radiogroup">
                         <button
                             type="button"
+                            role="radio"
+                            aria-checked={value?.folderId === null}
                             onClick={() => selectFolder(null)}
-                            aria-pressed={value?.folderId === null}
                             className={cn(
                                 "flex w-full items-center gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer",
                                 (value?.folderId ?? null) === null
@@ -179,9 +180,10 @@ export function LibraryLocationPicker({ value, onChange, className }: LibraryLoc
                                 <button
                                     key={folder.id}
                                     type="button"
+                                    role="radio"
+                                    aria-checked={active}
                                     onClick={() => selectFolder(folder.id, folder.name)}
                                     style={{ paddingLeft: `${0.625 + depth * 0.9}rem` }}
-                                    aria-pressed={active}
                                     className={cn(
                                         "flex w-full items-center gap-2 rounded-lg border py-1.5 pr-2.5 text-left text-xs transition-colors cursor-pointer",
                                         active
