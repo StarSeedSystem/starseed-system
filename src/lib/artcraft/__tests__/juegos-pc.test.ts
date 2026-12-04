@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 /**
  * «Juegos de PC» (Rare, contrato `architecture/artcraft-y-rare.md` §5 y §5.3).
  * Arriba, las funciones puras de `juegos-pc.ts`: planificador de las rutas A, B y C,
@@ -270,6 +271,14 @@ describe("Rare: ficha viva del catálogo, programa aparte y credenciales de Epic
 describe("artcraft · rare (módulo puro)", () => {
   it("solo se actualiza desde github.com/RareDevs/Rare", () => {
     const h = rareFn();
+=======
+import { describe, it, expect } from "vitest";
+import { rare } from "@/lib/artcraft/rare";
+
+describe("artcraft · rare", () => {
+  it("solo se actualiza desde github.com/RareDevs/Rare", () => {
+    const h = rare();
+>>>>>>> 006f153ba (salvavidas · RTTRD1020Db-d2: trabajo del agente antes de las puertas (tsc / vitest))
     expect(h.codigo).toBe("https://github.com/RareDevs/Rare");
     expect(h.actualizacion).toMatchObject({ fuente: "github-tags", ref: "RareDevs/Rare" });
     expect(h.actualizacion.filtro).toBeTruthy();
@@ -277,13 +286,18 @@ describe("artcraft · rare (módulo puro)", () => {
   });
 
   it("nombra raredevs.github.io (wring) y ProtonDB entre las descargas remotas bloqueadas", () => {
+<<<<<<< HEAD
     const avisos = (rareFn().avisos ?? []).join(" ");
+=======
+    const avisos = (rare().avisos ?? []).join(" ");
+>>>>>>> 006f153ba (salvavidas · RTTRD1020Db-d2: trabajo del agente antes de las puertas (tsc / vitest))
     expect(avisos).toContain("raredevs.github.io/wring");
     expect(avisos).toContain("ProtonDB");
     expect(avisos).toMatch(/bloquea o se aloja con SHA fijado/);
   });
 
   it("deja la sesión de Epic por persona en LEGENDARY_CONFIG_PATH con permisos 0700", () => {
+<<<<<<< HEAD
     const notas = rareFn().control.notas;
     expect(notas).toContain("LEGENDARY_CONFIG_PATH");
     expect(notas).toContain("0700");
@@ -293,8 +307,23 @@ describe("artcraft · rare (módulo puro)", () => {
 
   it("no expone campos de la sesión de Epic en la ficha publicada", () => {
     const texto = JSON.stringify(rareFn());
+=======
+    const notas = rare().control.notas;
+    expect(notas).toContain("LEGENDARY_CONFIG_PATH");
+    expect(notas).toContain("0700");
+    expect(notas).toMatch(/por persona/);
+    expect(notas).toMatch(/nunca/);
+  });
+
+  it("no expone campos de la sesión de Epic en la ficha publicada", () => {
+    const texto = JSON.stringify(rare());
+>>>>>>> 006f153ba (salvavidas · RTTRD1020Db-d2: trabajo del agente antes de las puertas (tsc / vitest))
     for (const campo of ["access_token", "refresh_token", "account_id", "exchange_code"]) {
       expect(texto).not.toContain(campo);
     }
   });
+<<<<<<< HEAD
 });
+=======
+});
+>>>>>>> 006f153ba (salvavidas · RTTRD1020Db-d2: trabajo del agente antes de las puertas (tsc / vitest))
