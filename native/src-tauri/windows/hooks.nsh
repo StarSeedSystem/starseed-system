@@ -78,9 +78,10 @@ Function StarSeed_InstallService
     Push $R2
 
     ; Verificar que el ejecutable del ayudante existe
-    IfFileExists "${STARSEED_AYUDANTE_EXE}" 0 +3
-    MessageBox MB_ICONSTOP "No se encuentra ${STARSEED_AYUDANTE_EXE}$\nEl servicio no se puede instalar."
-    Goto StarSeed_InstallService_Done
+    ; Si falta, omite el servicio sin mensaje (TRM1129W §6)
+    IfNotFileExists "${STARSEED_AYUDANTE_EXE}"
+        Goto StarSeed_InstallService_Done
+    ; File exists: continúa con la instalación del servicio
 
     ; Verificar si ya existe
     Call StarSeed_CheckServiceExists
@@ -160,6 +161,8 @@ Function StarSeed_UninstallService
         ${If} $R0 != "0"
             DetailPrint "Advertencia: sc delete devolvió código $R0"
         ${EndIf}
+        ; Borrar el ejecutable del ayudante
+        Delete "${STARSEED_AYUDANTE_EXE}"
     ${Else}
         DetailPrint "Servicio ${STARSEED_SERVICE_NAME} no existe, nada que desinstalar."
     ${EndIf}
