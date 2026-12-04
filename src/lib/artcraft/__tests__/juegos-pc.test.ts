@@ -200,6 +200,7 @@ describe("esUrlPermitidaRare · solo releases oficiales, descargas remotas bloqu
       "https://github.com/RareDevs/Rare/releases/%2e%2e/%2e%2e/evil/x",
       "https://github.com/RareDevs/Rare/releases/%2E%2E/evil/x",
       "https://github.com/RareDevs/Rare/releases/tag/1/..%2f..%2fevil",
+      "https://github.com/RareDevs/Rare/releases/..\\evil/x",
     ]) expect(esUrlPermitidaRare(u), u).toBe(false);
   });
   it("SUP0111H · otro host que solo lo parece queda fuera", () => {
@@ -211,6 +212,7 @@ describe("esUrlPermitidaRare · solo releases oficiales, descargas remotas bloqu
       "https://github.com:8443/RareDevs/Rare/releases/latest",
       "https://github.com/RareDevs/Rare/releases@evil.com/1",
       "https://[::1]/RareDevs/Rare/releases/1",
+      "https://github.com/RareDevs/Rare/releases/../../../../RareDevs/Rare/releases/1",
     ]) expect(esUrlPermitidaRare(u), u).toBe(false);
   });
   it("SUP0111H · URL inválida, con barra invertida o protocolo que no es https: false", () => {
