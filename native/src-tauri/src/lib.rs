@@ -34,7 +34,8 @@ use tauri_plugin_shell::ShellExt;
 // antenas, serie, android, malla_local_trama. Pegamento con Tauri: nativa (comandos),
 // malla_local (canal de datos entre neuronas por la red local, MSH1107A) y segundo_plano
 // (bandeja y cierre que oculta, solo escritorio). android_parche lo usa build.rs.
-mod android;
+mod banco_latido; // PENA1
+ mod android;
 mod antenas;
 mod aparato_huella;
 // NEU1128A: parte pura de la huella del aparato (id de instalación y SHA-256 + sal).
@@ -1063,6 +1064,7 @@ macro_rules! registrar_comandos {
                 llamada_nativa::llamada_nativa_recientes,
                 llamada_entrante::llamada_silencios_sincronizar,
                 llamada_entrante::llamada_timbre_firmar,
+                banco_latido::banco_latido_activar, // PENA1
                 // ORD1114Q: control entre mis neuronas (en Android/iOS niega la sesión: sin indicador nativo)
                 control_neuronas::control_neuronas_abrir,
                 control_neuronas::control_neuronas_orden,

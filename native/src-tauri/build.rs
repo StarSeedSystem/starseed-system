@@ -177,6 +177,7 @@ const COMANDOS_APP: &[&str] = &[
     "llamada_nativa_ignorar",
     "llamada_nativa_recientes",
     "llamada_silencios_sincronizar",
+    "banco_latido_activar", // PENA1
     "llamada_timbre_firmar",
     // ORD1114Q: control entre mis neuronas (sesión, orden, anotar, parar y estado; lado nativo).
     "control_neuronas_abrir",
