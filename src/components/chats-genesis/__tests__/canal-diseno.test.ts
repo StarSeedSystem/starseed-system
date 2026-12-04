@@ -1,0 +1,70 @@
+import { describe, it, expect } from "vitest";
+import { fusionarFeed } from "../../../lib/mando/chat-director-feed";
+
+describe("fusionarFeed", () => {
+    it("debe fusionar mensajes del principal y del canal de diseño", () => {
+        const principal = [
+            { id: "m1", t: "2026-12-04T10:00:00Z", de: "admin", rol: "director", tipo: "mensaje", texto: "Hola", canal: "mando" },
+        ];
+        const disenio = [
+            { id: "d1", t: "2026-12-04T10:01:00Z", de: "bot", rol: "agente", tipo: "mensaje", texto: "Diseno", canal: "mando", canalEspecializado: "audiovisual" },
+        ];
+        const resultado = fusionarFeed(principal, disenio);
+        expect(resultado).toHaveLength(2);
+        expect(resultado[0].id).toBe("m1");
+        expect(resultado[1].id).toBe("d1");
+    });
+
+    it("los mensajes del canal de diseño aparecen aunque el principal tenga muchos mensajes (simula ventana llena)", () => {
+        const principal = Array.from({ length: 100 }, (_, i) => ({
+            id: `m${i}`,
+            t: `2026-12-04T10:00:${i.toString().padStart(2, "0")}Z`,
+            de: "admin",
+            rol: "director" as const,
+            tipo: "mensaje" as const,
+            texto: `Mensaje principal ${i}`,
+            canal: "mando",
+        }));
+        const disenio = [
+            { id: "d1", t: "2026-12-04T10:00:50Z", de: "bot", rol: "agente" as const, tipo: "mensaje" as const, texto: "Diseno temprano", canal: "mando", canalEspecializado: "audiovisual" },
+            { id: "d2", t: "2026-12-04T10:01:00Z", de: "bot", rol: "agente" as const, tipo: "mensaje" as const, texto: "Diseno tarde", canal: "mando", canalEspecializado: "audiovisual" },
+        ];
+        const resultado = fusionarFeed(principal, disenio);
+        // Los 100 del principal + 2 del diseño = 102
+        expect(resultado).toHaveLength(102);
+        // Los de diseño deben estar en su posición cronológica
+        const indicesDiseno = resultado.map((m, i) => m.id.startsWith("d") ? i : -1).filter(i => i !== -1);
+        expect(indicesDiseno).toHaveLength(2);
+        // El primer mensaje de diseño (10:00:50) debe estar entre m50 y m51
+        expect(resultado[indicesDiseno[0]].id).toBe("d1");
+        // El segundo (10:01:00) debe estar después de m59
+        expect(resultado[indicesDiseno[1]].id).toBe("d2");
+    });
+
+    it("no duplica mensajes con el mismo id", () => {
+        const principal = [
+            { id: "m1", t: "2026-12-04T10:00:00Z", de: "admin", rol: "director", tipo: "mensaje", texto: "Hola", canal: "mando" },
+        ];
+        const disenio = [
+            { id: "m1", t: "2026-12-04T10:01:00Z", de: "bot", rol: "agente", tipo: "mensaje", texto: "Duplicado", canal: "mando", canalEspecializado: "audiovisual" },
+        ];
+        const resultado = fusionarFeed(principal, disenio);
+        expect(resultado).toHaveLength(1);
+        expect(resultado[0].id).toBe("m1");
+        expect(resultado[0].texto).toBe("Hola"); // gana el primero
+    });
+
+    it("ordena por tiempo ascendente de forma estable", () => {
+        const principal = [
+            { id: "m1", t: "2026-12-04T10:00:01Z", de: "admin", rol: "director", tipo: "mensaje", texto: "Segundo", canal: "mando" },
+            { id: "m2", t: "2026-12-04T10:00:01Z", de: "admin", rol: "director", tipo: "mensaje", texto: "Tercero (mismo tiempo)", canal: "mando" },
+        ];
+        const disenio = [
+            { id: "d1", t: "2026-12-04T10:00:00Z", de: "bot", rol: "agente", tipo: "mensaje", texto: "Primero", canal: "mando", canalEspecializado: "audiovisual" },
+        ];
+        const resultado = fusionarFeed(principal, disenio);
+        expect(resultado[0].id).toBe("d1");
+        expect(resultado[1].id).toBe("m1");
+        expect(resultado[2].id).toBe("m2");
+    });
+});

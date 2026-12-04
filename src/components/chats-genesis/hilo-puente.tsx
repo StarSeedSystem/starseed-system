@@ -206,10 +206,10 @@ function HiloPuenteAbierto({ cliente, puente, esDueno, aparato, catalogo, onApar
     const registros = useMemo(
         () =>
             canalMac
-                ? (fusionarFeed(
+                ? fusionarFeed(
                       feed.registros,
-                      feedMac.registros.filter((r) => (r as { canalEspecializado?: unknown }).canalEspecializado === canalMac),
-                  ) as RegistroEspejo[])
+                      feedMac.registros.filter((r) => (r as { canalEspecializado?: string }).canalEspecializado === canalMac),
+                  ) as RegistroEspejo[]
                 : feed.registros,
         [canalMac, feed.registros, feedMac.registros],
     );
