@@ -149,6 +149,16 @@ REABRIR_SIN_INTENTO_ESPERA_S = 3600
 #: para que dos pulsaciones seguidas no lancen el doble.
 EN_CAMINO_S = 150
 
+#: (CAP1119B) Reintentos máximos al lanzar un job de GitHub Actions.
+MAX_REINTENTOS_DESPLEGAR = 3
+
+#: (CAP1119B) Errores que se consideran transitorios y merecen reintento.
+ERRORES_TRANSIENTES = ("temporary failure", "please retry", "503", "502", "504",
+                       "timeout", "network", "connection reset", "broken pipe")
+#: (CAP1119B) Errores definitivos que NO deben reintentarse.
+ERRORES_DEFINITIVOS = ("no space left on device", "permission denied", "authentication failed",
+                       "repository not found", "fatal: not a git repository")
+
 NOMBRES = {
     "mac": "Mac",
     "nube-gh": "Nube (GitHub Actions)",
@@ -421,13 +431,15 @@ def escritores_con_ergo(escritores, estado_frontera):
 
 def plan_nube(elegibles, agotadas, runs_vivos, pausa, reaperturas, ahora, listas_mac=0, tope_mac=0,
               tope_runs=TOPE_RUNS_NUBE, por_run=TAREAS_POR_RUN, max_reabrir=REABRIR_POR_PASADA,
-              motivo_tope="", notas=None, potenciado=False):
+              motivo_tope="", notas=None, potenciado=False, mac_guardada=False):
     """PURA. Qué hacer con la nube: {"lanzar": n, "reabrir": [ids], "trabajadores": w, "por_que": str}.
 
     - En pausa o con los jobs al tope: nada, diciendo por qué es ese el tope (`motivo_tope`).
     - Las elegibles van primero. Si no llenan el sitio libre, se reabren agotadas (las que
       `puede_reabrir`), pero nunca tantas que la Mac se quede sin trabajo para su tope:
       la nube suma, no le quita a la Mac lo que la Mac ya puede hacer.
+    - Si `mac_guardada` (guardia de disco o memoria activa), la Mac no reserva nada:
+      todo el trabajo que quepa va a la nube.
     """
     nada = {"lanzar": 0, "reabrir": [], "trabajadores": 0}
     if pausa:
@@ -442,7 +454,10 @@ def plan_nube(elegibles, agotadas, runs_vivos, pausa, reaperturas, ahora, listas
     elegibles = list(elegibles or [])
     reabrir = []
     if len(elegibles) < sitio:
-        sobra_mac = max(0, int(listas_mac) - int(tope_mac))
+        if mac_guardada:
+            sobra_mac = int(listas_mac)
+        else:
+            sobra_mac = max(0, int(listas_mac) - int(tope_mac))
         cupo = min(max_reabrir, sitio - len(elegibles), sobra_mac)
         candidatas = [t for t in (agotadas or [])
                       if (puede_reabrir_potenciada((reaperturas or {}).get(t), ahora) if potenciado
@@ -2191,6 +2206,21 @@ def buscar(aplicar=False, sondear_medios=True, mac=True, origen="boton", ahora=N
         }
 
 
+def _es_error_transitorio(texto: str) -> bool:
+    """PURA (CAP1119B). ¿Es este error transitorio y merece reintento?
+
+    Los errores definitivos conocidos NO son transitorios.
+    Los errores que coinciden con patrones transitorios SÍ lo son.
+    Lo demás se trata como transitorio por seguridad (reintenta).
+    """
+    t = (texto or "").lower()
+    if any(e in t for e in ERRORES_DEFINITIVOS):
+        return False
+    if any(e in t for e in ERRORES_TRANSIENTES):
+        return True
+    return True  # desconocido: reintentar por seguridad
+
+
 def _lanzar_job_con_reintentos(trabajadores: int, max_reintentos: int = REINTENTOS_GITHUB) -> tuple[bool, str]:
     """Lanza un job con reintentos. Devuelve (exito, salida_o_error)."""
     salida = ""
@@ -2206,12 +2236,17 @@ def _lanzar_job_con_reintentos(trabajadores: int, max_reintentos: int = REINTENT
         lanzado = [l for l in salida.splitlines() if l.startswith("lanzado:")]
         if r.returncode == 0 and lanzado:
             return True, lanzado[-1]
-        # Si falló, esperar antes de reintentar (excepto en el último intento)
-        if intento < max_reintentos - 1:
+        # Si falló con error transitorio, esperar y reintentar (excepto en el último intento)
+        if intento < max_reintentos - 1 and _es_error_transitorio(salida):
             time.sleep(ESPERA_REINTENTO_GITHUB_S)
-    # Todos los reintentos fallaron
+            continue
+        # Error no transitorio o último intento: no reintentar más
+        break
+    # Todos los reintentos fallaron o error definitivo
     fallo = (salida.splitlines() or ["?"])[-1][:200]
-    return False, "job no salió tras %d intentos: %s" % (max_reintentos, fallo)
+    if _es_error_transitorio(salida):
+        return False, "job no salió tras %d intentos: %s" % (max_reintentos, fallo)
+    return False, "job no salió (error definitivo): %s" % fallo
 
 
 def desplegar(runs, trabajadores):
