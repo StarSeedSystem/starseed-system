@@ -229,6 +229,7 @@ _HERR = [
     ("produccion_pausar", "Pausa la producción (las puertas siguen corriendo)."),
     ("produccion_reanudar", "Quita la pausa de producción."),
     ("canal_leer", "Lee los últimos mensajes de un canal especializado (principal, general, audiovisual)."),
+    ("leer_canal", "Lee los mensajes nuevos de un canal especializado (principal, general, audiovisual) desde una fecha."),
     ("canal_decir", "Publica un mensaje en un canal especializado (principal, general, audiovisual)."),
     ("metagenesis_estado", "Obtiene un estado fresco de MetaGenesis (< 2 min)."),
     ("metagenesis_orden", "Ejecuta una orden de MetaGenesis de la lista cerrada de la dirección."),
@@ -842,6 +843,20 @@ def _llamar(nombre, args):
         director_chat.entrega(args["id"], canal, "respondido")
         return "Respondido a %s como %s" % (args["id"], m["id"])
     if nombre == "canal_leer":
+        canal = args["canal"]
+        if canal not in ("principal", "general", "audiovisual"):
+            raise ValueError("canal no válido: %s" % canal)
+        limite = args.get("limite")
+        limite = 20 if limite is None else int(limite)
+        if not 1 <= limite <= 200:
+            raise ValueError("limite fuera de rango (1-200): %d" % limite)
+        from scripts.puente.sincronizador_direccion import _archivo_canal_jsonl, _leer_jsonl_canal
+        if canal == "principal":
+            registros = director_chat.leer(desde=args.get("desde"), limite=limite)
+        else:
+            registros = _leer_jsonl_canal(_archivo_canal_jsonl(canal), limite=limite)
+        return _listar(registros, "Todavía no hay mensajes.")
+    if nombre == "leer_canal":
         canal = args["canal"]
         if canal not in ("principal", "general", "audiovisual"):
             raise ValueError("canal no válido: %s" % canal)
