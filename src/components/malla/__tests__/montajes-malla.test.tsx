@@ -132,6 +132,37 @@ describe("DeliveryReceiptsPanel — panel directo de recibos", () => {
   });
 });
 
+describe("DeliveryReceiptsPanel montado en Señales (cloud tests)", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("pinta una fila por cada recibo de entrega (dos recibos falsos → dos filas)", () => {
+    render(
+      <DeliveryReceiptsPanel
+        recibos={[
+          reciboFalso("dlv-uno", "Nota de prueba uno", "delivered"),
+          reciboFalso("dlv-dos", "Nota de prueba dos", "sent"),
+        ]}
+      />,
+    );
+    expect(screen.getAllByTestId("fila-recibo")).toHaveLength(2);
+    // Cada fila enseña su dato y su estado traducido al modelo único.
+    expect(screen.getByText("Nota de prueba uno")).not.toBeNull();
+    expect(screen.getByText("Recibido")).not.toBeNull();
+    expect(screen.getByText("Nota de prueba dos")).not.toBeNull();
+    expect(screen.getByText("Enviado")).not.toBeNull();
+    // El medio de la ruta confirmada via publicada como pastilla.
+    expect(screen.getAllByText("Servidor").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("declara su estado vacío cuando aún no hay ningún recibo", () => {
+    render(<DeliveryReceiptsPanel recibos={[]} />);
+    expect(screen.queryAllByTestId("fila-recibo")).toHaveLength(0);
+    expect(screen.getByText(/aún no hay recibos/)).not.toBeNull();
+  });
+});
+
 describe("PermisosAntenas — inventario honesto por plataforma", () => {
   const originalNavigator = { ...navigator };
   const originalWindow = { ...window };

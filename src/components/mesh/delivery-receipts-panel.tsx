@@ -72,7 +72,7 @@ export function reciboDeEntrega(r: DeliveryReceipt): Recibo {
     tipo: 'mensaje',
     estado: ev.estado,
     medio: ev.medio ?? null,
-    ruta: ev.ruta,
+    ruta: ev.ruta ?? [],
     confirmadoPor: null,
     t: r.endedAt || r.startedAt,
     detalle: r.summary,
