@@ -117,10 +117,45 @@ class Aplicar(unittest.TestCase):
         seg_ids = [t["id"] for t in seg]
         self.assertIn("NOM1125D-revisar-ag", seg_ids)
 
-    def test_rechazar_rama_viva_mantiene_cola_viva_en_control(self):
-        d = decision("X3r", "rechazar", estado="esperando_aprobacion", motivo="intento 3 con la objeción sin resolver e impacto alto")
+    def test_rechazar_rama_viva_no_manda_rechazar_sin_revision(self):
+        d = decision("X3r", "rechazar", estado="esperando_aprobacion",
+                     motivo="intento 3 con la objeción sin resolver e impacto alto")
+        A.aplicar([d])
+        orden = self._control()["X3r"]
+        self.assertEqual(orden["accion"], "revisar")
+        self.assertNotEqual(orden["accion"], "rechazar")
+        self.assertIn("Antigravity", orden["nota"])
+        self.assertIn("objeción sin resolver", orden["nota"])
+        self.assertNotIn("sin revisión humana", orden["nota"])
+
+    def test_rechazo_de_rama_suelta_primera_vez_encola_revision(self):
+        d = decision("R3c", "rechazar", estado="pendiente_aprobacion",
+                     motivo="objeción sin resolver e impacto alto")
         frases = A.aplicar([d])
-        self.assertEqual(self._control()["X3r"]["accion"], "rechazar")
+        self.assertEqual(len(frases), 1)
+        self.assertIn("revisión", frases[0])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            self.assertEqual(json.load(f)["R3c"]["estado"], "revisar")
+        with open(os.path.join(A.OLAS, "cola-seguimientos.json"), encoding="utf-8") as f:
+            seg = json.load(f)
+        self.assertEqual([t["id"] for t in seg], ["R3c-revisar-ag"])
+        self.assertEqual(seg[0]["director"], "antigravity")
+
+    def test_nota_de_rechazo_definitivo_explica_el_motivo_en_lenguaje_llano(self):
+        d = decision("NOM1125D-d4", "rechazar", estado="pendiente_aprobacion",
+                     motivo="la objeción no se resolvió en ninguna revisión")
+        A.aplicar([d])
+        A.aplicar([d])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)["NOM1125D-d4"]
+        self.assertEqual(corr["estado"], "rechazada")
+        self.assertIn("dos revisiones fallidas", corr["nota"].lower())
+        self.assertIn("la objeción no se resolvió", corr["nota"])
+        self.assertNotIn("sin revisión humana", corr["nota"])
+        orden = self._control()["NOM1125D-d4"]
+        self.assertEqual(orden["accion"], "rechazar")
+        self.assertTrue(orden["definitivo"])
+        self.assertIn("dos revisiones fallidas", orden["nota"].lower())
 
     def test_rechazar_segunda_vez_aumenta_contador(self):
         A.aplicar([decision("NOM1126D", "rechazar", estado="pendiente_aprobacion", motivo="intento 1 con la objeción")])
