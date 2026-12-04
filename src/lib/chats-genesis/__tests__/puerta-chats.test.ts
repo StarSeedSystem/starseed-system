@@ -165,6 +165,17 @@ describe("feed · espera larga, aborto y estados", () => {
         expect(fetch.mock.calls[0][1]).toMatchObject({ method: "GET", credentials: "omit" });
     });
 
+    it("pasa el parámetro canal para filtrar en el servidor (p. ej. audiovisual)", async () => {
+        const fetch = vi.fn<FetchLike>(async () =>
+            respuesta(200, { registros: [registro], cursor: 7, latido: { t: "2026-11-13T09:59:30.000Z", de: "mac" } }),
+        );
+        const { c } = cliente(fetch);
+        const r = await c.feed({ fuente: "direccion", canal: "audiovisual" });
+        expect(r.ok).toBe(true);
+        const url = new URL(fetch.mock.calls[0][0]);
+        expect(Object.fromEntries(url.searchParams)).toEqual({ fuente: "direccion", canal: "audiovisual", limite: "500" });
+    });
+
     it("la espera larga no se corta antes de 30 s: una respuesta a los 26 s llega", async () => {
         vi.useFakeTimers();
         const fetch = vi.fn<FetchLike>(() => new Promise<Response>((ok) => setTimeout(() => ok(respuesta(200, { registros: [], cursor: 9, latido: null })), 26_000)));
