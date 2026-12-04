@@ -573,21 +573,6 @@ def _fuente_contactos(tam=15):
     return ImageFont.load_default()
 
 
-def _fuente_contactos(tam=15):
-    from PIL import ImageFont
-    for ruta in (
-        "/System/Library/Fonts/Supplemental/Arial.ttf",
-        "/System/Library/Fonts/Helvetica.ttc",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    ):
-        if os.path.exists(ruta):
-            try:
-                return ImageFont.truetype(ruta, tam)
-            except Exception:
-                continue
-    return ImageFont.load_default()
-
-
 def _producir_bocetos_local(man, out):
     """Ejecuta bocetos localmente en la Mac (Blender nativo)."""
     from PIL import Image, ImageDraw
@@ -691,6 +676,8 @@ def _producir_bocetos_remoto(man, out, medio):
 
 def producir_bocetos(man, out, medio="mac"):
     """Produce bocetos en el medio especificado: 'mac', 'oracle' (A1) o 'maggabox'."""
+    os.makedirs(out, exist_ok=True)
+    os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
     if medio == "mac":
         hechos, miniaturas = _producir_bocetos_local(man, out)
     elif medio in ("oracle", "maggabox"):
@@ -716,7 +703,6 @@ def producir_bocetos(man, out, medio="mac"):
             except Exception:
                 pass
         hoja.save(os.path.join(out, "hoja_de_contactos.png"))
-    os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
     lista = os.path.join(out, "animaticas", "lista.txt")
     horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
     with open(lista, "w", encoding="utf-8") as f:

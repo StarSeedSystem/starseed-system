@@ -150,7 +150,8 @@ class Taller(unittest.TestCase):
                             with mock.patch("taller_produccion.tempfile.mkdtemp", return_value="/tmp/boceto-test"):
                                 with mock.patch("taller_produccion.shutil.rmtree"):
                                     with mock.patch("taller_produccion.D.leer", return_value={"motor": "EEVEE", "fotogramas": 96, "segundos": 10.0}):
-                                        resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="mac")
+                                        with mock.patch("taller_produccion.os.makedirs"):
+                                            resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="mac")
         self.assertIn("escenas", resumen)
 
     def test_ejecutar_bocetos_en_medio_a1_via_ssh(self):
@@ -167,7 +168,8 @@ class Taller(unittest.TestCase):
                         with mock.patch("taller_produccion.subprocess.run") as mrun:
                             mrun.return_value.returncode = 0
                             with mock.patch("taller_produccion.os.remove"):
-                                resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="oracle")
+                                with mock.patch("taller_produccion.os.makedirs"):
+                                    resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="oracle")
         self.assertIn("escenas", resumen)
 
     def test_ejecutar_bocetos_en_medio_maggabox_via_ssh(self):
@@ -184,7 +186,8 @@ class Taller(unittest.TestCase):
                         with mock.patch("taller_produccion.subprocess.run") as mrun:
                             mrun.return_value.returncode = 0
                             with mock.patch("taller_produccion.os.remove"):
-                                resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="maggabox")
+                                with mock.patch("taller_produccion.os.makedirs"):
+                                    resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="maggabox")
         self.assertIn("escenas", resumen)
 
 
