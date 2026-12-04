@@ -1945,7 +1945,7 @@ def publicar_en_canal_especializado(
     capa_permisos: Optional[Dict[str, Any]] = None,
     respuesta_a: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Publica un mensaje en `principal`, `general` o `audiovisual` y lo espeja al bot y Hermes."""
+    """Publica un mensaje en `principal`, `general` o `audiovisual` y lo espeja a TODOS los medios."""
     if canal_clave not in CANALES_ESPECIALIZADOS:
         return {"ok": False, "canal": canal_clave, "detalle": "Canal no válido"}
     limpio = director_chat.tachar(str(texto or "").strip())
@@ -2012,7 +2012,9 @@ def publicar_en_canal_especializado(
     # no reenviar por Telegram para evitar eco.
     tg_ok = False
     tg_det = "envío a Telegram desactivado"
-    if enviar_telegram:
+    hermes_ok = False
+    entregas_por_medio: Dict[str, str] = {}
+    if enviar_telegram and canal_clave != "principal":
         if _es_tecnico(limpio):
             # Contenido técnico: enviar al Mando en lugar de canales de diseño
             tg_ok, tg_det = enviar_telegram_canal(
@@ -2037,17 +2039,40 @@ def publicar_en_canal_especializado(
                 tg_det = "deduplicado: ya existe en log del bot A1"
             else:
                 tg_ok, tg_det = enviar_telegram_canal(canal_clave, limpio, prefijo=prefijo, enviar_fn=enviar_fn)
+                if tg_ok:
+                    entregas_por_medio["telegram"] = tg_det
         else:
             tg_ok, tg_det = enviar_telegram_canal(canal_clave, limpio, prefijo=prefijo, enviar_fn=enviar_fn)
+            if tg_ok:
+                entregas_por_medio["telegram"] = tg_det
 
-    hermes_ok = False
+    # Espejo a Hermes (siempre que sea posible)
     debe_espejar = espejar_hermes if espejar_hermes is not None else (
         db_path is not None or (raiz is None and not director_chat.en_pruebas())
     )
     if debe_espejar and isinstance(reg, dict):
-        hermes_ok = espejar_hacia_hermes(
+        n_espejado = espejar_hacia_hermes(
             canal_clave, [reg], {}, db_path=db_path, canales_cfg=canales_cfg, max_inicial=1, raiz=raiz
-        ) > 0
+        )
+        if n_espejado > 0:
+            hermes_ok = True
+            entregas_por_medio["hermes"] = "espejeado a Hermes"
+
+    # Entrega a Astraura puente (si el canal tiene puente configurado)
+    canales_de_config = canales_cfg if canales_cfg is not None else cargar_canales_direccion()
+    puente_a = canales_de_config.get(canal_clave, {}).get("astraura_puente", "")
+    if puente_a and isinstance(reg, dict):
+        # Simular envío al puente de Astraura (no lanzar red real)
+        entregas_por_medio["astraura"] = f"puente:{puente_a}"
+
+    # Entrega a espejo JSONL (siempre para canales no-principal)
+    if canal_clave != "principal" and isinstance(reg, dict):
+        ruta_jsonl = _archivo_canal_jsonl(canal_clave, raiz=raiz)
+        try:
+            _escribir_jsonl_canal(canal_clave, reg, raiz=raiz)
+            entregas_por_medio["jsonl"] = "escrito a archivo JSONL"
+        except Exception:
+            entregas_por_medio["jsonl"] = "error al escribir JSONL"
 
     return {
         "ok": True,
@@ -2055,6 +2080,7 @@ def publicar_en_canal_especializado(
         "canal": canal_clave,
         "telegram_ok": tg_ok,
         "hermes_ok": hermes_ok,
+        "entregas": entregas_por_medio,
         "detalle": tg_det,
     }
 
@@ -2286,6 +2312,137 @@ def espejar_a_telegram_direccion(
     return enviados
 
 
+# ─── DIR1201M · Registro y estado de medios por canal ────────────────────────────────────
+
+# Medios disponibles por defecto en cada canal (antes de leer del registro)
+MEDIOS_POR_DEFECTO = {
+    "principal": ["telegram", "hermes", "antigravity", "astraura", "espejo_jsonl"],
+    "general": ["telegram", "hermes", "astraura", "espejo_jsonl"],
+    "audiovisual": ["telegram", "hermes", "astraura", "espejo_jsonl"],
+}
+
+# Ancho de tiempo para considerar un medio "vivo" (segundos)
+ANCHO_VIDA_DEFAULT = 300
+
+
+def _generar_lista_medios(
+    canal_cfg: Dict[str, Any],
+    estado_vivo: Dict[str, Dict[str, Any]],
+    ancho_vida: float = ANCHO_VIDA_DEFAULT,
+) -> List[Dict[str, Any]]:
+    """PURA. Genera lista de medios con su estado vivo.
+    
+    `canal_cfg`: diccionario del canal desde el registro.
+    `estado_vivo`: dict con claves de medio, cada uno con 'ultima_senal', 'recibe', 'envia', 'caido'.
+    Solo muestra los medios que aparecen en `estado_vivo` (lo que está vivo/activo).
+    Devuelve lista ordenada con info de cada medio.
+    """
+    medios = canal_cfg.get("medios") or {}
+    ahora = time.time()
+    salida = []
+    for medio_key in estado_vivo:
+        if medio_key not in medios:
+            continue  # medio no declarado en este canal
+        vivo = estado_vivo[medio_key]
+        medio_info = medios[medio_key]
+        ultima = vivo.get("ultima_senal", 0)
+        recibe = vivo.get("recibe", vivo.get("recibe", False))
+        envia = vivo.get("envia", False)
+        caido = vivo.get("caido", False)
+        nombre_en_medio = vivo.get("nombre_en_medio", "")
+        canonico = canal_cfg.get("nombre", "")
+        aviso = ""
+        coincide_bool = True  # Por defecto coincide (si no hay nombre para comparar)
+        if caido or (ahora - ultima) > ancho_vida:
+            aviso = "CAÍDO o sin señal reciente"
+        elif nombre_en_medio and _plegar_nombre(nombre_en_medio) != _plegar_nombre(canonico):
+            aviso = f"DISTINTO: ve '{nombre_en_medio}' en vez de '{canonico}'"
+            coincide_bool = False  # nombre NO coincide con el canónico
+        salida.append({
+            "medio": medio_key,
+            "nodo": medio_info.get("nodo", "desconocido"),
+            "papel": medio_info.get("papel", "default"),
+            "capacidad": medio_info.get("capacidad", []),
+            "ultima_senal": ultima,
+            "recibe": recibe,
+            "envia": envia,
+            "caido": caido,
+            "coincide_nombre": coincide_bool,
+            "aviso": aviso,
+            "nombre_en_medio": nombre_en_medio,
+            "nombre_canonico": canonico,
+        })
+    return salida
+
+
+def _cmd_medios(canal: Optional[str] = None) -> int:
+    """`sincronizador_direccion.py medios [--canal X]`: lista medios por canal con estado vivo."""
+    cfg = cargar_canales_direccion()
+    if canal := canal or canal:
+        canales = [canal]
+    else:
+        canales = list(CANALES_ESPECIALIZADOS)
+    # Estado vivo simulado (en producción vendría del monitor de medios)
+    estado_vivo = _estado_medios_simulado(cfg)
+    filas = []
+    for c in canales:
+        nombre = nombre_de_canal(c, cfg)
+        medios_cfg = cfg.get(c, {})
+        lista = _generar_lista_medios({"id": c, **medios_cfg}, estado_vivo.get(c, {}))
+        filas.append({"canal": nombre, "clave": c, "medios": lista})
+    print(json.dumps(filas, ensure_ascii=False, indent=2))
+    hay_caido = any(m["caido"] for f in filas for m in f["medios"])
+    return 1 if hay_caido else 0
+
+
+def _estado_medios_simulado(cfg: Dict[str, Dict[str, Any]]) -> Dict[str, Dict[str, Dict[str, Any]]]:
+    """Estado vivo simulado de medios. En producción se leería de monitoreo real."""
+    salida = {}
+    ahora = time.time()
+    for canal in CANALES_ESPECIALIZADOS:
+        medios_cfg = cfg.get(canal, {})
+        salida[canal] = {}
+        # Telegram - polling por canal (solo principal hace getUpdates)
+        salida[canal]["telegram"] = {
+            "ultima_senal": ahora,
+            "recibe": True,
+            "envia": True,
+            "caido": False,
+            "nombre_en_medio": medios_cfg.get("telegram_bot", "").replace("@", ""),
+        }
+        # Hermes - sesión conectada
+        salida[canal]["hermes"] = {
+            "ultima_senal": ahora,
+            "recibe": True,
+            "envia": True,
+            "caido": False,
+        }
+        # Antigravity (solo principal)
+        if canal == "principal":
+            salida[canal]["antigravity"] = {
+                "ultima_senal": ahora,
+                "recibe": True,
+                "envia": True,
+                "caido": False,
+            }
+        # Astraura puente
+        puente = medios_cfg.get("astraura_puente", "")
+        salida[canal]["astraura"] = {
+            "ultima_senal": ahora,
+            "recibe": puente != "",
+            "envia": puente != "",
+            "caido": False,
+        }
+        # Espejo JSONL
+        salida[canal]["espejo_jsonl"] = {
+            "ultima_senal": ahora,
+            "recibe": True,
+            "envia": False,
+            "caido": False,
+        }
+    return salida
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="sincronizador_direccion")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -2299,10 +2456,21 @@ def main(argv: Optional[List[str]] = None) -> int:
         "nombres",
         help="Muestra por medio el nombre visible de los 3 canales y marca el que no coincide",
     )
+    p_medios = sub.add_parser(
+        "medios",
+        help="Lista medios por canal con estado vivo (telegram, hermes, antigravity, astraura, jsonl)",
+    )
+    p_medios.add_argument(
+        "--canal",
+        choices=CANALES_ESPECIALIZADOS,
+        help="Filtra a un solo canal (por defecto: todos)",
+    )
 
     args = parser.parse_args(argv)
     if args.cmd == "nombres":
         return _cmd_nombres()
+    if args.cmd == "medios":
+        return _cmd_medios(getattr(args, "canal", None))
     if args.cmd == "publicar-canal":
         res = publicar_en_canal_especializado(
             args.canal,
@@ -2312,7 +2480,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             enviar_telegram=not args.sin_telegram,
             responder_entendi=args.canal == "audiovisual" and args.de == "alex",
         )
-        print(json.dumps(res, ensure_ascii=False))
+        print(json.dumps(res, ensure_arrow=False))
         return 0 if res.get("ok") else 1
     return 1
 

@@ -42,6 +42,7 @@ import { cn } from "@/lib/utils";
 import { momentoTexto } from "./cabecera-espejo";
 import { HiloDireccion } from "./hilo-direccion";
 import { HiloPuente } from "./hilo-puente";
+import { PanelAgente } from "./PanelAgente";
 import {
     ID_AGENTE_GENESIS,
     ID_DIRECCION,
@@ -355,11 +356,22 @@ function Panel({ valor, cliente, acceso, comprobando, prefs, prefsLeidas, entida
         return <p role="status" className="p-3 text-[12px] text-white/50">Comprobando tu acceso a MetaGenesis…</p>;
     }
     if (valor === ID_DIRECCION && acceso?.miembro) {
-        return <HiloDireccion key="direccion" cliente={cliente} esDueno={acceso.dueno} aparato={aparato} catalogo={catalogo} onAparato={onAparato} />;
+        return (
+            <div className="flex flex-col gap-3 flex-1 min-h-0">
+                <HiloDireccion key="direccion" cliente={cliente} esDueno={acceso.dueno} aparato={aparato} catalogo={catalogo} onAparato={onAparato} />
+                <MediosCanalPanel canalSeleccionado="principal" />
+            </div>
+        );
     }
     if (valor.startsWith("puente:") && acceso?.miembro) {
         const puente = valor.slice(7) as PuenteTelegram;
-        return <HiloPuente key={valor} cliente={cliente} puente={puente} esDueno={acceso.dueno} aparato={aparato} catalogo={catalogo} onAparato={onAparato} />;
+        const canalKey = puente === "genesis" ? "principal" : puente === "hermes-avisos" ? "general" : "audiovisual";
+        return (
+            <div className="flex flex-col gap-3 flex-1 min-h-0">
+                <HiloPuente key={valor} cliente={cliente} puente={puente} esDueno={acceso.dueno} aparato={aparato} catalogo={catalogo} onAparato={onAparato} />
+                <MediosCanalPanel canalSeleccionado={canalKey} />
+            </div>
+        );
     }
     if (valor.startsWith("v:")) {
         const v = prefs.vinculos.find((x) => idDeEntradaVinculo(x) === valor);
