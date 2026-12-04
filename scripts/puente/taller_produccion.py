@@ -211,6 +211,39 @@ def bajar(url, destino=None, tope_mb=200, timeout=60):
     return datos
 
 
+def seleccionar_medio_bocetos(medios: dict) -> str | None:
+    """Elige el mejor medio para renderizar bocetos: Mac > A1 (Oracle) > Maggabox.
+
+    Prioridad:
+    1. Mac: estado "listo" y tiene Blender (detalle menciona Blender)
+    2. A1 (oracle): estado "listo" y nodo vivo (detalle menciona "nodo vivo" o "RUNNING")
+    3. Maggabox: estado "listo" y tiene disco/CPU (detalle menciona CPU o GB libres)
+    Devuelve el id del medio ("mac", "oracle", "maggabox") o None si ninguno sirve.
+    """
+    # 1. Mac
+    mac = medios.get("mac")
+    if mac and mac.get("estado") == "listo":
+        detalle = str(mac.get("detalle") or "").lower()
+        if "blender" in detalle:
+            return "mac"
+
+    # 2. A1 (oracle)
+    oracle = medios.get("oracle")
+    if oracle and oracle.get("estado") == "listo":
+        detalle = str(oracle.get("detalle") or "").lower()
+        if "nodo vivo" in detalle or "running" in detalle:
+            return "oracle"
+
+    # 3. Maggabox
+    maggabox = medios.get("maggabox")
+    if maggabox and maggabox.get("estado") == "listo":
+        detalle = str(maggabox.get("detalle") or "").lower()
+        if "cpu" in detalle or "gb libre" in detalle or "gb libres" in detalle:
+            return "maggabox"
+
+    return None
+
+
 # ─────────────────────────────── 1. manifiesto ───────────────────────────────
 
 def manifiesto(plan_id, n, clave, carpeta, rehacer=False):
@@ -540,6 +573,7 @@ def _fuente_contactos(tam=15):
     return ImageFont.load_default()
 
 
+<<<<<<< HEAD
 def _fuente_contactos(tam=15):
     from PIL import ImageFont
     for ruta in (
@@ -556,9 +590,13 @@ def _fuente_contactos(tam=15):
 
 
 def producir_bocetos(man, out):
+=======
+def _producir_bocetos_local(man, out):
+    """Ejecuta bocetos localmente en la Mac (Blender nativo)."""
+>>>>>>> aa0242407 (salvavidas · TPR1201D: trabajo del agente antes de las puertas (tsc / vitest))
     from PIL import Image, ImageDraw
     escenas = (man.get("escenas") or [])[:MAX_ESCENAS]
-    for e in escenas:  # nunca nombres de personas en pantalla
+    for e in escenas:
         e["elementos"] = [x for x in (e.get("elementos") or []) if sin_nombres(x.get("texto"))]
     os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
     hechos, miniaturas = [], []
@@ -595,6 +633,112 @@ def producir_bocetos(man, out):
             hechos.append(dict(info, escena=nombre, titulo=e.get("titulo"), formato=e.get("formato"), mp4=os.path.basename(mp4)))
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+    return hechos, miniaturas
+
+
+def _producir_bocetos_remoto(man, out, medio):
+    """Ejecuta bocetos en un medio remoto (A1 o Maggabox) vía SSH."""
+    # Prepara el manifiesto y lo envía al medio remoto
+    manifiesto_json = json.dumps(man, ensure_ascii=False)
+    # Escapar para shell
+    manifiesto_escaped = manifiesto_json.replace('"', '\\"').replace("'", "\\'")
+    # El script remoto usa bocetos_motor.py que ya existe en el medio
+    script_remoto = (
+        "import json,sys,subprocess,tempfile,os,shutil;"
+        "man=json.loads(sys.argv[1]);"
+        "out=sys.argv[2];"
+        "motor=os.path.join(os.path.dirname(__file__), 'bocetos_motor.py');"
+        "blender='/usr/bin/blender';"
+        "for e in man.get('escenas', [])[:12]:"
+        "  nombre=e.get('escena','esc');"
+        "  tmp=tempfile.mkdtemp(prefix='boceto-');"
+        "  spec=os.path.join(tmp,'escena.json');"
+        "  open(spec,'w').write(json.dumps(e));"
+        "  r=subprocess.run([blender,'-b','--factory-startup','-P',motor,'--',spec,tmp,''],"
+        "    capture_output=True,text=True,timeout=1500);"
+        "  if r.returncode==0:"
+        "    cuadros=sorted([f for f in os.listdir(os.path.join(tmp,'cuadros')) if f.endswith('.png')])"
+        "      if os.path.isdir(os.path.join(tmp,'cuadros')) else [];"
+        "    if cuadros:"
+        "      fps=int(e.get('fps') or 24);"
+        "      mp4=os.path.join(out,'animaticas','{}.mp4'.format(nombre));"
+        "      os.makedirs(os.path.dirname(mp4),exist_ok=True);"
+        "      subprocess.run(['ffmpeg','-y','-loglevel','error','-framerate',str(fps),'-i',"
+        "        os.path.join(tmp,'cuadros','c_%04d.png'),'-c:v','libx264','-pix_fmt','yuv420p',"
+        "        '-crf','20','-movflags','+faststart',mp4],check=False,timeout=600);"
+        "      claves=os.path.join(out,'fotogramas',nombre);"
+        "      os.makedirs(claves,exist_ok=True);"
+        "      for et,idx in [('inicio',0),('medio',len(cuadros)//2),('final',len(cuadros)-1)]:"
+        "        shutil.copy(os.path.join(tmp,'cuadros',cuadros[idx]),"
+        "          os.path.join(claves,'{}_{}.png'.format(nombre,et)));"
+        "      if os.path.exists(os.path.join(tmp,'escena.blend')):"
+        "        blend_dir=os.path.join(out,'blend'); os.makedirs(blend_dir,exist_ok=True);"
+        "        shutil.copy(os.path.join(tmp,'escena.blend'),os.path.join(blend_dir,'{}.blend'.format(nombre)));"
+        "        shutil.copy(spec,os.path.join(blend_dir,'{}.json'.format(nombre)));"
+        "      info=json.loads(open(os.path.join(tmp,'informe.json')).read()) if os.path.exists(os.path.join(tmp,'informe.json')) else {};"
+        "      print(json.dumps(dict(info,escena=nombre,titulo=e.get('titulo'),formato=e.get('formato'),mp4=os.path.basename(mp4))));"
+        "  shutil.rmtree(tmp,ignore_errors=True)"
+    )
+    comando = "mkdir -p \"{}\" && python3 -c \"{}\" \"{}\" \"{}\"".format(out, script_remoto, manifiesto_escaped, out)
+    
+    rc, salida = mb(comando, timeout=7200)
+    hechos = []
+    if rc == 0:
+        for line in salida.strip().splitlines():
+            try:
+                hechos.append(json.loads(line))
+            except json.JSONDecodeError:
+                pass
+    miniaturas = [(h["escena"], h.get("titulo", ""), os.path.join(out, "fotogramas", h["escena"], "{}_medio.png".format(h["escena"]))) for h in hechos if h.get("escena")]
+    return hechos, miniaturas
+
+
+def producir_bocetos(man, out, medio="mac"):
+    """Produce bocetos en el medio especificado: 'mac', 'oracle' (A1) o 'maggabox'."""
+    if medio == "mac":
+        hechos, miniaturas = _producir_bocetos_local(man, out)
+    elif medio in ("oracle", "maggabox"):
+        hechos, miniaturas = _producir_bocetos_remoto(man, out, medio)
+    else:
+        raise ValueError("medio no soportado: %s" % medio)
+    
+    # Procesamiento común: hoja de contactos, montaje, índice
+    from PIL import Image, ImageDraw
+    if miniaturas:
+        cols, an, al = 4, 480, 270
+        filas = (len(miniaturas) + cols - 1) // cols
+        hoja = Image.new("RGB", (cols * an, filas * (al + 36)), (10, 15, 29))
+        dib = ImageDraw.Draw(hoja)
+        fuente = _fuente_contactos(15)
+        for i, (nom, tit, ruta) in enumerate(miniaturas):
+            try:
+                im = Image.open(ruta).convert("RGB")
+                im.thumbnail((an, al))
+                x, y = (i % cols) * an, (i // cols) * (al + 36)
+                hoja.paste(im, (x + (an - im.width) // 2, y))
+                dib.text((x + 8, y + al + 8), ("%s · %s" % (nom, tit))[:60], fill=(210, 225, 240), font=fuente)
+            except Exception:
+                pass
+        hoja.save(os.path.join(out, "hoja_de_contactos.png"))
+        lista = os.path.join(out, "animaticas", "lista.txt")
+        horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
+        open(lista, "w").write("".join("file '%s'\n" % h["mp4"] for h in horizontales))
+        if horizontales:
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy",
+                            os.path.join(out, "animatica_completa_16x9.mp4")], cwd=os.path.join(out, "animaticas"),
+                           check=False, timeout=600)
+        os.remove(lista)
+    D.escribir(os.path.join(out, "bocetos.json"), hechos)
+    ok = [h for h in hechos if h.get("mp4")]
+    resumen = ("%d de %d escenas en Blender %s: animática MP4 por escena%s, 3 fotogramas clave por escena, hoja de contactos "
+               "y .blend con su especificación" % (len(ok), len(man.get("escenas") or []), (ok[0].get("blender") if ok else ""),
+                                                   " y montaje 16:9 completo" if any(h.get("formato") != "9:16" for h in ok) else ""))
+    indice = ("# Bocetos animados en Blender\n\n%s\n\n| Escena | Título | Formato | Fotogramas | Motor | Segundos de render |\n"
+              "|---|---|---|---|---|---|\n%s\n\nLos .blend y las especificaciones JSON están en `blend/` (Maggabox); se "
+              "abren en Blender para seguir el trabajo con assets de 06.\n" % (resumen, "\n".join(
+                  "| %s | %s | %s | %s | %s | %s |" % (h["escena"], (h.get("titulo") or "")[:50], h.get("formato") or "16:9",
+                                                       h.get("fotogramas"), h.get("motor"), h.get("segundos")) for h in ok)))
+    return resumen, indice
     if miniaturas:  # hoja de contactos
         cols, an, al = 4, 480, 270
         filas = (len(miniaturas) + cols - 1) // cols
