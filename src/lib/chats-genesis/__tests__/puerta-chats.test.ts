@@ -272,3 +272,24 @@ describe("los códigos de la puerta (GEN1113A) se traducen para la interfaz", ()
         expect(await otro.enviar(decir, CHAT)).toEqual({ ok: false, estado: 418, codigo: "nuevo", error: "texto del servidor" });
     });
 });
+
+describe("fuentes especializadas de la dirección (DIR1125W)", () => {
+    it("acepta 'direccion:audiovisual' como fuente válida y la pasa a la puerta", async () => {
+        const fetch = vi.fn<FetchLike>(async (url) => {
+            expect(url).toContain("fuente=direccion%3Aaudiovisual");
+            return respuesta(200, { registros: [], cursor: 0, latido: null });
+        });
+        const { c } = cliente(fetch);
+        const r = await c.feed({ fuente: "direccion:audiovisual" });
+        expect(r.ok).toBe(true);
+        expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("rechaza fuentes desconocidas aunque empiecen por 'direccion:'", async () => {
+        const fetch = vi.fn<FetchLike>(async () => respuesta(200, {}));
+        const { c } = cliente(fetch);
+        const r = await c.feed({ fuente: "direccion:otro" });
+        expect(r).toEqual({ ok: false, estado: 0, error: "Fuente de chat desconocida" });
+        expect(fetch).not.toHaveBeenCalled();
+    });
+});
