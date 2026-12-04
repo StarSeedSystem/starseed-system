@@ -105,8 +105,8 @@ export function DestSelector({
     const showOwnPicker = value === "propia" && !!onOwnChange;
 
     return (
-        <div className={cn("space-y-3", className)} role="radiogroup">
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" role="group">
+        <div className={cn("space-y-3", className)}>
+            <div role="radiogroup" aria-label="Destino de la publicación" className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                 {visible.map((d) => {
                     const Icon = d.icon;
                     const active = value === d.id;
@@ -114,8 +114,9 @@ export function DestSelector({
                         <button
                             key={d.id}
                             type="button"
+                            role="radio"
+                            aria-checked={active}
                             onClick={() => onChange(d.id)}
-                            aria-pressed={active}
                             className={cn(
                                 "flex flex-col items-start gap-1.5 rounded-2xl border p-3 text-left transition-all duration-200 cursor-pointer",
                                 active
@@ -129,6 +130,7 @@ export function DestSelector({
                         </button>
                     );
                 })}
+            </div>
             </div>
 
             {showOwnPicker && (
