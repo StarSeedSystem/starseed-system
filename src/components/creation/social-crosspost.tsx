@@ -189,7 +189,7 @@ export function SocialCrosspost({
             Tu Postiz no tiene canales conectados todavía. Conéctalos en su panel y vuelve aquí.
           </p>
         ) : (
-          <div className="flex flex-wrap gap-1.5" role="radiogroup">
+          <div role="group" aria-label="Canales para crosspost" className="flex flex-wrap gap-1.5">
             {channels.map((c) => {
               const on = selected.has(c.id);
               return (
