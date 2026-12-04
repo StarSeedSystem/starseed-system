@@ -1,0 +1,138 @@
+{
+ "ola": "nube-20261203",
+ "tareas": [
+  {
+   "id": "HAL05",
+   "ola": "HAL1116A",
+   "titulo": "CapaIdioma espera a que el documento esté hidratado antes de reescribir el texto",
+   "archivos": [
+    "src/components/idiomas/capa-idioma.tsx",
+    "src/components/idiomas/__tests__/capa-idioma-hidratacion.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md. Lee `capa-idioma.tsx` entero (38 líneas) y `src/lib/idiomas/hidratacion.ts` (HAL04). Cambio ACOTADO (≤25 líneas): en el efecto, antes de la PRIMERA llamada a `iniciarCapa` (no antes de `capa.cambiar`, que es una elección de la persona ya con la página viva), espera `cuandoEsSeguroTraducir(entornoDelNavegador(window))` y sigue solo si `vivo` sigue siendo true tras la espera. Una elección nueva (`EVENTO_IDIOMA`) durante la espera no se pierde: al terminar se lee `idiomaEfectivo()` de nuevo. Se conserva todo lo demás (`storage`, `parar`, `fijarDocumento`). PRUEBAS (`render` con `vi.useFakeTimers` y un `cuandoEsSeguroTraducir` simulado con `vi.mock`): con idioma guardado `en` el texto del cuerpo sigue en español hasta que la promesa resuelve y entonces cambia; si el componente se desmonta durante la espera no se aplica nada; un cambio de idioma durante la espera aplica el último.\n\nREGLAS DE LA CASA: SOLO ESCRIBES ARCHIVOS. No ejecutes comandos (ni vitest, ni tsc, ni git, ni node, ni npm, ni python): las pruebas y la comprobación de tipos las pasa el orquestador después; deja escritas las pruebas listadas. Toca SOLO los archivos de `archivos` (≤3; en uno existente tu cambio es ≤60 líneas, en uno nuevo ≤120 líneas; si no cabe, para y di qué falta en un comentario al inicio del archivo de pruebas). Sin `any`; español neutro con acentos; nunca escribas «Mando», «Puente de Mando» ni «Centro de Mando» en texto visible; módulos puros sin red ni `node:*` salvo que la tarea diga otra cosa (red, reloj y almacenamiento se INYECTAN); ni `git push` ni publicar ni aplicar migraciones; no imprimas ni guardes claves; nada se inventa: si algo no se puede saber, el código lo dice. Si tus pruebas necesitan un dato que no puedes leer, escríbelas con el dato inyectado.",
+   "dependencias_ya_en_main": [
+    "HAL04"
+   ]
+  },
+  {
+   "id": "RST10",
+   "ola": "RST1116A",
+   "titulo": "El anfitrión de control pide la fuente elegida y se acuerda por neurona",
+   "archivos": [
+    "src/components/control-remoto/anfitrion-control.tsx",
+    "src/components/control-remoto/__tests__/anfitrion-control-fuente.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md. CONTEXTO COMPROBADO: hoy la persona no puede pedir la pantalla fluida (proyección): `pantalla-iniciar` solo admite `lado` y `calidad` (`niveles.ts:102-114`), `PantallaDestino.iniciar` manda `orden(\"pantalla-iniciar\", {})` sin nada (`pantalla-destino.ts:282`), `pantalla-origen.ts:186-198` llama a `control_pantalla_iniciar` sin fuente y deduce `fuente` del resultado (`accesibilidad` o `proyeccion`), `nativo-comandos.ts:11` solo deja pasar `sesion`, `lado_max` y `calidad`, y LO NATIVO (`native/src-tauri/src/control_pantalla.rs:12`, `:68`) todavía NO tiene la fuente `proyeccion` (`control_capacidades` dice `proyeccion:false`): hoy siempre contesta «accesibilidad». Por eso lo que se pide es una PETICIÓN explícita y lo que se enseña es la fuente REAL que contestó el aparato: nunca se dice «fluida» si no lo es. Esta tarea no toca Rust. Escribe primero las pruebas. Lee `anfitrion-control.tsx` (:71 `const p = usarPantallaRemota(neurona)` y el montaje de `VentanaControl`). Cambio ACOTADO (≤40 líneas): un estado `fuente: FuentePedida` leído de `localStorage` con la clave `starseed.control.fuente.v1` (un objeto `{ [neuronaId]: FuentePedida }`, con try/catch y `fuentePedidaValida`; el primer render usa `auto` y lo guardado entra en un efecto para no desajustar la hidratación), pasado a `usarPantallaRemota(neurona, { fuente })` (RST07) y a la ventana como `fuentePedida`, `fuenteReal={p.fuente ?? null}`, `avisoFuente={p.veredicto.aviso}` y `alCambiarFuente` (que guarda el cambio por neurona). Por defecto SIEMPRE `auto`: nunca se pide la fluida sin que la persona lo elija. PRUEBAS: sin nada guardado la ventana pide `auto`; elegir «Fluida» guarda la elección de ESA neurona y vuelve a abrir la pantalla con `proyeccion`; otra neurona sigue en `auto`; una elección guardada se recupera al remontar; con el almacén roto no falla.\n\nREGLAS DE LA CASA: SOLO ESCRIBES ARCHIVOS. No ejecutes comandos (ni vitest, ni tsc, ni git, ni node, ni npm, ni python): las pruebas y la comprobación de tipos las pasa el orquestador después; deja escritas las pruebas listadas. Toca SOLO los archivos de `archivos` (≤3; en uno existente tu cambio es ≤60 líneas, en uno nuevo ≤120 líneas; si no cabe, para y di qué falta en un comentario al inicio del archivo de pruebas). Sin `any`; español neutro con acentos; nunca escribas «Mando», «Puente de Mando» ni «Centro de Mando» en texto visible; módulos puros sin red ni `node:*` salvo que la tarea diga otra cosa (red, reloj y almacenamiento se INYECTAN); ni `git push` ni publicar ni aplicar migraciones; no imprimas ni guardes claves; nada se inventa: si algo no se puede saber, el código lo dice. Si tus pruebas necesitan un dato que no puedes leer, escríbelas con el dato inyectado.",
+   "dependencias_ya_en_main": [
+    "RST07",
+    "RST09"
+   ]
+  },
+  {
+   "id": "TU24b",
+   "ola": "TRA1116-APP-F1",
+   "titulo": "Widget: declarar el tipo TRADUCTOR en el tipo, el manifiesto y la prueba de completitud",
+   "archivos": [
+    "src/components/dashboard/dashboard-types.ts",
+    "src/components/dashboard/widget-manifest.ts",
+    "src/components/dashboard/__tests__/widget-manifest-completo.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md. Lee la prueba `widget-manifest-completo.test.ts` entera y mira cómo está declarado `ASTRAURA_CORTEX` en `dashboard-types.ts:44` y `widget-manifest.ts`. Añade el tipo `'TRADUCTOR'` a la unión, su entrada en `WIDGET_MANIFEST` (`label:\"Traductor\"`, categoría `ia`, `w:3,h:3,minW:2,minH:2`, relevancia 70) y el valor en `TODOS_LOS_TIPOS`. Si la prueba te dice (por comentarios) que otro archivo exige el tipo (catálogo del diálogo de añadir, `widget-function-style.ts`), NO lo toques: escribe en un comentario al principio de la prueba cuál falta, y la tarea siguiente (TU25) lo cubre.\n\nREGLAS DE LA CASA: SOLO ESCRIBES ARCHIVOS. No ejecutes comandos (ni vitest, ni tsc, ni git, ni node, ni npm): las pruebas y la comprobación de tipos las pasa el orquestador después; deja escritas las pruebas listadas. Toca SOLO los archivos de `archivos` (≤3; en uno existente tu cambio es ≤60 líneas, en uno nuevo ≤120 líneas; si no cabe, para y di qué falta en un comentario al inicio del archivo de pruebas). Sin `any`; español neutro con acentos; nunca escribas «Mando», «Puente de Mando» ni «Centro de Mando» en texto visible; módulos puros sin red ni `node:*` salvo que la tarea diga otra cosa (red, reloj y almacenamiento se INYECTAN); ni `git push` ni publicar ni aplicar migraciones; no imprimas ni guardes claves; nada se inventa: si algo no se puede saber, el código lo dice. Si tus pruebas necesitan un dato que no puedes leer, escríbelas con el dato inyectado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/44237379076`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 44246973152) falla «pruebas TS»: 22m\u001b[1m\u001b[32m1561 passed\u001b[39m\u001b[22m\u001b[90m (1562)\u001b[39m\n2026-11-18T05:56:34.8331640Z \u001b[2m   Start at \u001b[22m 05:53:56\n2026-11-18T05:56:34.8341767Z \u001b[2m   Duration \u001b[22m 158.32s\u001b[2m (transform 15.66s, setup 9.30s, collect 81.21s, tests 84.93s, environment 41.54s, prepare 6.57s)\u001b[22m\n2026-11-18T05:56:34.8342569Z \n2026-11-18T05:56:34.8379186Z \n2026-11-18T05:56:34.8408132Z ##[error]AssertionError: Fallos de la auditoría de widgets: expected 'traductor-widget.tsx: estados' to be '' // Object.is equality\n\n- Expected\n+ Received\n\n+ traductor-widget.tsx: estados\n\n ❯ src/components/dashboard/__tests__/auditoria-widgets.test.ts:106:79\n\n\n2026-11-18T05:56:35.1598340Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/44237379076:refs/remotes/origin/nube/44237379076\"` y `git cherry-pick --no-commit b728ea91a1f1`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/dashboard/__tests__/widget-manifest-completo.test.ts, src/components/dashboard/dashboard-types.ts, src/components/dashboard/widget-manifest.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/44237379076",
+   "dependencias_ya_en_main": [
+    "TU23"
+   ]
+  },
+  {
+   "id": "MTN1027L2c",
+   "ola": "1027N · Automejora recursiva (Meta^n)",
+   "titulo": "Biblioteca · registrar la tanda 1027b en el catálogo, la siembra y las actualizaciones",
+   "archivos": [
+    "src/lib/library/packages.ts",
+    "src/lib/library/defaults-seed.ts",
+    "src/app/api/library/actualizaciones/route.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-27): Meta^n (minnesotanlp/meta-n, MIT) «para todo el automejoramiento de cada capa de conciencia mesh automejorable de toda Astraura, con Colibri y los demás sistemas locales y mesh autoadaptables». Contrato: `architecture/automejora-meta-n.md` (léelo entero, sobre todo §3: Meta^n PROPONE dentro de una caja Docker sin red ni claves; el juez de StarSeed decide fuera de la caja sin ejecutar nada suyo; las funciones de ayuda nunca se cargan en caliente). Lo que hace falta de Meta^n está en `integraciones-de-codigo/meta-n/README-starseed.md`.\n\nComo hizo MBT1027O con la tanda 1027: registra `FICHAS_REPOS_1027B` donde se registran las de 1027, sus ids en la siembra (sube `SEED_VERSION` en 1) y en `fichasIaConUpstreamGitHub([...])` de la ruta de actualizaciones.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261101-221006-MTN1027L2`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261101-221006-MTN1027L2:refs/remotes/origin/nube/a1-20261101-221006-MTN1027L2\"` y `git cherry-pick --no-commit b1c0018dd2cd 9bfb11b9054e`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/library/package-store.tsx, src/lib/library/__tests__/defaults-seed.test.ts, src/lib/library/defaults-seed.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "MBT1027O"
+   ],
+   "dependencias_ya_en_main": [
+    "MTN1027L"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261101-221006-MTN1027L2"
+  },
+  {
+   "id": "MTN1027Cb",
+   "ola": "1027N · Automejora recursiva (Meta^n)",
+   "titulo": "Capas · las directivas viajan con la cuenta",
+   "archivos": [
+    "src/lib/astraura/capas/directivas-almacen.ts",
+    "src/lib/settings-sync.ts",
+    "src/lib/sync/realtime-sync.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-27): Meta^n (minnesotanlp/meta-n, MIT) «para todo el automejoramiento de cada capa de conciencia mesh automejorable de toda Astraura, con Colibri y los demás sistemas locales y mesh autoadaptables». Contrato: `architecture/automejora-meta-n.md` (léelo entero, sobre todo §3: Meta^n PROPONE dentro de una caja Docker sin red ni claves; el juez de StarSeed decide fuera de la caja sin ejecutar nada suyo; las funciones de ayuda nunca se cargan en caliente). Lo que hace falta de Meta^n está en `integraciones-de-codigo/meta-n/README-starseed.md`.\n\n`directivas-almacen.ts` (cliente, sin `node:*`): clave `starseed.capas.directivas.v1` = `Record<capa, ArchivoDirectivas>`, evento `starseed:capas-directivas`, `leerDirectivas()`, `guardarDirectivas(capa, archivo)` (solo si su versión activa es más nueva o cambió el historial), `directivaActiva(capa)`; lectura defensiva y try/catch en localStorage. Añade la clave a `SYNCED_KEYS` y el evento a `EVENT_BY_KEY`, como se hizo con `starseed.mausbot.v1`.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261101-221006-MTN1027C`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261101-221006-MTN1027C:refs/remotes/origin/nube/a1-20261101-221006-MTN1027C\"` y `git cherry-pick --no-commit e163caad1205 c0633b0e025e aed074f016e2 1b671793941a f805f314cbc8`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/ai/providers/astraura-158-malla.ts, src/ai/providers/astraura-158.ts, src/lib/astraura/capas/__tests__/directivas-almacen.test.ts, src/lib/astraura/capas/directivas-almacen.ts, src/lib/settings-sync.ts, src/lib/sync/realtime-sync.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "MBT1027C2"
+   ],
+   "dependencias_ya_en_main": [
+    "MTN1027B"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261101-221006-MTN1027C"
+  },
+  {
+   "id": "APM1017Nc",
+   "ola": "Ola 1017A · Apps en la malla: abrir cualquier app desde cualquier neurona con los recursos de toda la red del contexto",
+   "titulo": "Lanzador · modos de cada app y `comoAbrir` (local, por bandas, montada, transmitida, ramificada)",
+   "archivos": [
+    "src/components/dashboard/apps/launcher-types.ts",
+    "src/lib/recursos/modos-app.ts",
+    "src/lib/recursos/__tests__/modos-app.test.ts"
+   ],
+   "depende": [],
+   "prompt": "En `StarseedApp` añade opcionales `ejecucion?: ('local'|'por-bandas'|'montada'|'transmitida'|'ramificada')[]` (sin campo = ['local'], como hoy) y `requisitos?: { ramMb?, gpu?, motores?: string[], volumen?: string }`. En modos-app.ts, PURO: `comoAbrir(app, neurona: OfertaNeurona, plan)` → { modo, destino, motivo } con la regla del §5 (local si cabe; por-bandas si es web/WASM con volumen; transmitida si otra neurona la tiene prestada y la latencia sirve; ramificada si solo falta cálculo; suelo: local con aviso de lo que falta). No cambies el catálogo. Pruebas. Contrato: architecture/apps-en-la-malla.md (léelo entero antes de empezar) y los que amplía (colmena, malla cristalina, transporte universal, archivos por la malla, capas autoadaptables). Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; módulos PUROS siempre que se pueda (red, disco, procesos y reloj inyectables); pruebas sin red, sin disco real y sin procesos; nada de `any`; nunca valores de claves, IPs ni rutas absolutas en mensajes; lo privado nunca sale de la cuenta ni va a la nube compartida; comentarios y textos en español con acentos.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/41157833140`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 41015158165) falla «tsc»: 6:38:53.1495370Z env:\n2026-10-30T06:38:53.1495624Z   NODE_OPTIONS: --max-old-space-size=8192\n2026-10-30T06:38:53.1496197Z ##[endgroup]\n2026-10-30T06:41:30.4881198Z ##[error]src/lib/genesis/mcp/ruta.ts(15,14): error TS2741: Property '\"variaciones:buscar\"' is missing in type '{ \"estado:leer\": \"ver-resumen\"; \"tareas:listar\": \"ver-resumen\"; \"tareas:crear\": \"encolar\"; \"agentes:listar\": \"ver-resumen\"; \"medidores:leer\": \"ver-resumen\"; \"operaciones:proponer\": \"encolar\"; \"biblioteca:buscar\": \"ver-detalle\"; \"opciones:sugerir\": \"ver-resumen\"; \"chat:enviar\": \"chatear\"; }' but required in type 'Record<PermisoMcp, CapacidadAmbito>'.\n2026-10-30T06:41:31.0236401Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/41157833140:refs/remotes/origin/nube/41157833140\"` y `git cherry-pick --no-commit ca10a4e61204`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/dashboard/apps/app-launch.tsx, src/components/dashboard/apps/launcher-types.ts, src/lib/recursos/__tests__/modos-app.test.ts, src/lib/recursos/modos-app.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "APM1017B"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/41157833140"
+  },
+  {
+   "id": "MC1012Zb",
+   "titulo": "Montar Recibos y Permisos de antenas en sus pantallas",
+   "archivos": [
+    "src/components/mesh/signals-center.tsx",
+    "src/components/mesh/delivery-receipts-panel.tsx",
+    "src/components/malla/__tests__/montajes-malla.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato que manda: architecture/malla-cristalina-sio2.md (léelo entero antes de escribir). Reglas: como mucho 120 líneas por archivo; módulos puros SIN `node:*` ni Supabase ni `window` (se importan desde el navegador); comentarios en español; nada de `any`; exporta solo lo que se pide más los tipos que necesites; pruebas con vitest en la carpeta `__tests__` indicada (NODE_ENV=test). No toques archivos fuera de la lista. En signals-center.tsx añade la sección «Permisos de antenas» con `<PermisosAntenas/>` junto al panel de la retícula. Crea delivery-receipts-panel.tsx ('use client'): usa `useDeliveryReceipts` (src/ai/astraura/mesh/) y `desdeEntregaMesh` para pintar los últimos recibos con `<RecibosChips/>` (dato, hora, estado, medio, ruta) y móntalo también en Señales. Cambios mínimos en signals-center.tsx. Prueba jsdom: con dos recibos falsos se pintan dos filas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/41083762052`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/41083762052:refs/remotes/origin/nube/41083762052\"` y `git cherry-pick --no-commit d7d38a6538a4 0a7ece17b319 6be7736eda19`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/education/topic-graph.tsx, src/components/malla/__tests__/montajes-malla.test.tsx, src/components/mesh/delivery-receipts-panel.tsx, src/components/mesh/signals-center.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "ola": "Ola 1012Q · Malla de sílice amorfa (SiO₂): retícula P2P común en tiempo real, vía por dato, cifrado y antivirus propios, recibos y routers como nodos",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/41083762052",
+   "dependencias_ya_en_main": [
+    "MC1012V",
+    "MC1012Y",
+    "MC1012W2"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "MC1012Zb",
+   "MTN1027L2c",
+   "MTN1027Cb",
+   "APM1017Nc",
+   "TU24b",
+   "HAL05",
+   "RST10"
+  ]
+ }
+}
