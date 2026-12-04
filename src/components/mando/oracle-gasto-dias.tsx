@@ -5,16 +5,12 @@ import { type ReactNode } from "react";
 export function OracleGastoDias({ dias, moneda }: { dias: { dia: string; coste: number }[]; moneda: string }) {
   if (dias.length === 0) return null;
 
-  const medidos = dias.filter((d) => d.coste !== null) as { dia: string; coste: number }[];
-  const max = Math.max(1, ...medidos.map((d) => d.coste));
+  const max = Math.max(...dias.map((d) => d.coste));
   const ancho = 14;
   const altoSvg = 34;
   const hoy = dias[dias.length - 1];
-  const pico = medidos.reduce<{ dia: string; coste: number } | null>((a, d) => (!a || d.coste > a.coste ? d : a), null);
 
-  const resumen = medidos.length
-    ? `Gasto de Oracle por día: máximo ${pico?.coste.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${moneda}; hoy ${hoy?.coste === null || !hoy ? "sin medir" : hoy.coste.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${moneda}`
-    : `Sin mediciones en los últimos ${dias.length} días.`;
+  const resumen = `Gasto de Oracle por día: máximo ${max.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${moneda}; hoy ${hoy.coste.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${moneda}`;
 
   return (
     <figure className="m-0">
@@ -26,19 +22,6 @@ export function OracleGastoDias({ dias, moneda }: { dias: { dia: string; coste: 
         className="block h-9 w-full"
       >
         {dias.map((d, i) => {
-          if (d.coste === null) {
-            return (
-              <line
-                key={d.dia}
-                x1={i * ancho + 3}
-                x2={i * ancho + ancho - 3}
-                y1={altoSvg - 1}
-                y2={altoSvg - 1}
-                stroke="rgba(255,255,255,.25)"
-                strokeDasharray="2 2"
-              />
-            );
-          }
           const barWidth = ancho - 4;
           const x = i * ancho + 2;
           if (d.coste === 0) {
@@ -51,9 +34,7 @@ export function OracleGastoDias({ dias, moneda }: { dias: { dia: string; coste: 
                 y2={altoSvg - 1}
                 stroke="rgba(34,211,238,.4)"
                 strokeWidth={1}
-              >
-                <title>{`${d.dia}: 0 ${moneda}`}</title>
-              </line>
+              />
             );
           }
           const height = Math.max(1.5, (d.coste / max) * (altoSvg - 3));
@@ -74,9 +55,7 @@ export function OracleGastoDias({ dias, moneda }: { dias: { dia: string; coste: 
         })}
       </svg>
       <figcaption className="mt-0.5 flex justify-between text-[10px] text-white/40">
-        <span>{dias[0]?.dia ?? ""}</span>
         <span>gasto por día ({moneda})</span>
-        <span>{hoy?.dia ?? ""}</span>
       </figcaption>
     </figure>
   );
