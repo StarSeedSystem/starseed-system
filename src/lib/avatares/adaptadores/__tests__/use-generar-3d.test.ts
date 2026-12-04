@@ -75,6 +75,14 @@ describe("prepararGeneracion", () => {
     expect(p.via).toBe("ninguna");
     expect(p.motivo).toMatch(/versiones públicas .* apagadas/i);
   });
+  it("sin permiso de la cuenta no ofrece el Space aunque el hierro lo permita, y lo dice", () => {
+    const d = deps({ espacio: async () => ok() });
+    const p = prepararGeneracion(ctx({ permiteEspacioHf: false }), d);
+    expect(p.via).toBe("ninguna");
+    expect(p.motivo).toMatch(/versiones públicas .* apagadas/i);
+    // El permiso de la cuenta manda sobre el del hierro: con el permiso de la cuenta, la misma máquina sí ofrece el Space.
+    expect(prepararGeneracion(ctx({ permiteEspacioHf: true }), d).via).toBe("remota");
+  });
 });
 
 describe("generar3d", () => {
