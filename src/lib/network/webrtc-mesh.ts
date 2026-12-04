@@ -260,7 +260,7 @@ export function createMesh(myDeviceId: string, contextId: string, transport: Sig
 
   const emitState = (p: PeerRecord) => {
     const snap = snapshot(p);
-    for (const l of listeners) {
+    for (const l of Array.from(listeners)) {
       try {
         l.onState?.(snap);
       } catch {
@@ -270,7 +270,7 @@ export function createMesh(myDeviceId: string, contextId: string, transport: Sig
   };
 
   const emitMessage = (deviceId: string, data: string) => {
-    for (const l of listeners) {
+    for (const l of Array.from(listeners)) {
       try {
         l.onMessage?.(deviceId, data);
       } catch {
@@ -706,7 +706,7 @@ export function createMesh(myDeviceId: string, contextId: string, transport: Sig
   const onPeer = (events: PeerEvents): (() => void) => {
     listeners.add(events);
     // Entrega inmediata del estado actual (para pintar sin esperar cambios).
-    for (const p of peers.values()) {
+    for (const p of Array.from(peers.values())) {
       try {
         events.onState?.(snapshot(p));
       } catch {
@@ -732,7 +732,7 @@ export function createMesh(myDeviceId: string, contextId: string, transport: Sig
 
   const broadcast = (data: string): number => {
     let n = 0;
-    for (const p of peers.values()) {
+    for (const p of Array.from(peers.values())) {
       if (sendToPeer(p.deviceId, data)) n++;
     }
     return n;
@@ -761,7 +761,7 @@ export function createMesh(myDeviceId: string, contextId: string, transport: Sig
     if (closed) return;
     closed = true;
     // Avisar a los peers (best-effort) y cerrar conexiones.
-    for (const p of peers.values()) {
+    for (const p of Array.from(peers.values())) {
       clearPeerTimers(p);
       try {
         void transport.send({ from: myDeviceId, to: p.deviceId, kind: "bye", at: Date.now(), nonce: "" });

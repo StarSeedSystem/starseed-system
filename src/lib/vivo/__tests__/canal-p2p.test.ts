@@ -126,7 +126,7 @@ describe("canal P2P de la escena", () => {
             { a: [{ nombre: "Ana" }], t: [{ nombre: "Tito", vr: true }] },
         ]);
         t.cerrar();
-        expect(enA.at(-1)).toEqual({ a: [{ nombre: "Ana" }] });
+        expect(enA[enA.length - 1]).toEqual({ a: [{ nombre: "Ana" }] });
         expect(a.suscrito()).toBe(false);
     });
 

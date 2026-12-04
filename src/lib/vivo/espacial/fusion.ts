@@ -62,7 +62,7 @@ export function aplicarObjetos(
 ): { doc: DocEscena; cambiados: string[] } {
     let objetos: Record<string, ObjetoEscena> | null = null;
     const cambiados: string[] = [];
-    for (const e of entrantes) {
+    for (const e of Array.from(entrantes)) {
         const actual = (objetos ?? doc.objetos)[e.id];
         if (actual && (mismaVersion(actual, e) || ganaObjeto(actual, e))) continue;
         if (!objetos) objetos = { ...doc.objetos };

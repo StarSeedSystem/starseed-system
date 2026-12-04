@@ -394,12 +394,13 @@ export function abrirSesionEscena(o: OpcionesSesion): SesionEscena {
                     if (pendientes()) programarGuardado();
                     return;
                 }
-                if (res.conflicto) {
+                const resConError = res as { ok: false; conflicto?: boolean; error?: ErrorEscena };
+                if (resConError.conflicto) {
                     // Alguien guardó antes (o no tengo permiso): releo, fusiono y reintento.
                     const lectura = await deps.almacen.leer(filaId);
                     if (cerrada) return;
                     if (!lectura.fila) {
-                        fijar({ guardado: "error", aviso: MENSAJES_ERROR[lectura.error] });
+                        fijar({ guardado: "error", aviso: MENSAJES_ERROR[lectura.error!] });
                         return;
                     }
                     if (lectura.fila.rev === rev) {
@@ -412,8 +413,10 @@ export function abrirSesionEscena(o: OpcionesSesion): SesionEscena {
                     aplicarFila(lectura.fila.rev, lectura.fila.doc);
                     continue;
                 }
-                fijar({ guardado: "error", aviso: MENSAJES_ERROR[res.error] });
-                if (res.error === "sin-permiso") {
+                // res.ok === false && res.conflicto === false => res.error existe
+                const errorRes = res as { ok: false; error: ErrorEscena };
+                fijar({ guardado: "error", aviso: MENSAJES_ERROR[errorRes.error] });
+                if (errorRes.error === "sin-permiso") {
                     puedeEditar = false;
                     publicarYo();
                     fijar({ puedeEditar: false, guardado: "lectura" });
@@ -440,12 +443,12 @@ export function abrirSesionEscena(o: OpcionesSesion): SesionEscena {
         base = doc;
         ultimaLectura = ahora();
         relojMax = Math.max(relojMax, marcaMaxima(doc));
-        local = fusionarDocs(local, doc);
-        // Lo confirmado deja de estar «sin confirmar».
-        for (const [id, a] of ajenos) {
-            const l = local.objetos[id];
-            if (l && (mismaVersion(l, a.obj) || ganaObjeto(l, a.obj))) ajenos.delete(id);
-        }
+         local = fusionarDocs(local, doc);
+         // Lo confirmado deja de estar «sin confirmar».
+         for (const [id, a] of Array.from(ajenos.entries())) {
+             const l = local.objetos[id];
+             if (l && (mismaVersion(l, a.obj) || ganaObjeto(l, a.obj))) ajenos.delete(id);
+         }
         if (ambienteAjeno && (local.ambiente.actualizado >= ambienteAjeno.amb.actualizado)) ambienteAjeno = null;
         recalcularVista();
         if (pendientes()) programarGuardado();
@@ -468,7 +471,7 @@ export function abrirSesionEscena(o: OpcionesSesion): SesionEscena {
             await releer(); // quizá sí se guardó y el aviso de la base no llegó
             if (cerrada) return;
             const t2 = ahora();
-            for (const [id, a] of ajenos) if (a.hasta <= t2) ajenos.delete(id);
+            for (const [id, a] of Array.from(ajenos.entries())) if (a.hasta <= t2) ajenos.delete(id);
             if (ambienteAjeno && ambienteAjeno.hasta <= t2) ambienteAjeno = null;
             recalcularVista();
         }
@@ -477,7 +480,7 @@ export function abrirSesionEscena(o: OpcionesSesion): SesionEscena {
     const programarCaducidad = () => {
         if (timerCaducidad !== null || cerrada || (ajenos.size === 0 && !ambienteAjeno)) return;
         let proxima = Infinity;
-        for (const a of ajenos.values()) proxima = Math.min(proxima, a.hasta);
+        for (const a of Array.from(ajenos.values())) proxima = Math.min(proxima, a.hasta);
         if (ambienteAjeno) proxima = Math.min(proxima, ambienteAjeno.hasta);
         timerCaducidad = programar(() => void revisarCaducidad(), Math.max(50, proxima - ahora()));
     };
@@ -652,7 +655,7 @@ export function abrirSesionEscena(o: OpcionesSesion): SesionEscena {
         const lectura = await deps.almacen.leer(filaId);
         if (cerrada) return;
         if (!lectura.fila) {
-            fijar({ fase: "error", error: MENSAJES_ERROR[lectura.error] });
+            fijar({ fase: "error", error: MENSAJES_ERROR[lectura.error!] });
             return;
         }
         const fila = lectura.fila;
@@ -823,7 +826,7 @@ export function abrirSesionEscena(o: OpcionesSesion): SesionEscena {
             if (timerGuardado !== null) cancelar(timerGuardado);
             if (timerCaducidad !== null) cancelar(timerCaducidad);
             if (timbreAdn !== null) cancelar(timbreAdn);
-            for (const id of respuestasPendientes.values()) cancelar(id);
+            for (const id of Array.from(respuestasPendientes.values())) cancelar(id);
             respuestasPendientes.clear();
             for (const d of desuscribir) d();
             canal?.cerrar();
