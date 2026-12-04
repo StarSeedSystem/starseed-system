@@ -75,7 +75,7 @@ export const SEED_KEY = "starseed.library.seed.v1";
  * TODAS las cuentas (incluidas las existentes): al arrancar, si la versión
  * sembrada del dispositivo/cuenta es menor, se aplicará el delta de novedades.
  */
-export const SEED_VERSION = 26;
+export const SEED_VERSION = 27;
 
 /* ─────────────────────── Conjunto RECOMENDADO ───────────────────────
  * Ids REALES definidos en packages.ts (repos builtin starseed-core/labs).
@@ -438,6 +438,11 @@ const IDS_SIEMBRA_1020D: string[] = [
  * el `action: "route"` que devuelve `install()` y solo comprueba `res.ok`. Así la siembra es
  * segura (cero navegación inesperada al iniciar sesión) y el usuario lo encuentra instalado
  * en su Biblioteca y en el lanzador de apps.
+ *
+ * (SEED_VERSION 27 · Ola 1028 · LNN1028) LEANN: `lib-leann` con `preinstalar: "siempre"` en
+ * `config/repos-libreria-1028.json` (módulo puro `repos-1028.ts`). Instalar SOLO registra el
+ * enlace; LEANN corre en el servidor de cerebro (hoy el A1) en 127.0.0.1:4495 con token, y la
+ * activación la decide la persona, explicada en `aviso`.
  */
 export const RECOMMENDED_PACKAGE_IDS: string[] = Array.from(
   new Set([...RECOMMENDED_HASTA_16, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1020C, ...IDS_SIEMBRA_1020D, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_TRADUCTOR]),
@@ -458,7 +463,7 @@ export const RECOMMENDED_FREE_SOURCES: string[] = [
 
 /* ─────────────────────── Estado de la siembra ─────────────────────── */
 
-/** La versión de la siembra incluye ahora a Meta^n, Memvid (1027b) y el Traductor Universal (TU31). */
+/** La versión de la siembra incluye ahora a Meta^n, Memvid (1027b), LEANN (1028) y el Traductor Universal (TU31). */
 
 interface SeedState {
   /** Última versión de siembra aplicada en este dispositivo/cuenta. */
