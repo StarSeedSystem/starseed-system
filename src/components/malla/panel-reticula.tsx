@@ -47,12 +47,17 @@ function filasPuente(e: EstadoReticula): FilaPuente[] {
     calidadPct: calidadDe(p.a, p.b, p.medio), coste: p.coste,
   })).sort((x, y) => x.coste - y.coste);
 }
+<<<<<<< HEAD
 function filasCoord(e: EstadoReticula): Array<{ id: string; n: number; max: number; esTitanio: boolean }> {
+=======
+function filasCoord(e: EstadoReticula): Array<{ id: string; n: number; max: number; esTitanio: boolean; puentes: number }> {
+>>>>>>> 8da7c4179 (salvavidas · MC1013TC: trabajo del agente antes de las puertas (tsc / vitest))
   return Object.values(e.reticula.teselas).map((t) => ({
     id: t.neurona.id,
     esTitanio: esTitanio(t.neurona),
     n: e.cristal.coordinacion[t.neurona.id] ?? 0,
     max: esTitanio(t.neurona) ? coordinacionTitanio(t.neurona) : coordinacionDe(t.neurona),
+    puentes: esTitanio(t.neurona) ? 6 : 4,
   }));
 }
 
