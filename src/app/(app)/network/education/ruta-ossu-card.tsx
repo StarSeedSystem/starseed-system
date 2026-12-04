@@ -25,6 +25,7 @@ import {
     itinerarioOssu,
     seccionesOssu,
     versionOssu,
+    type CursoOssu,
 } from "@/lib/education/ossu";
 
 export function RutaOssuCard() {
@@ -88,7 +89,7 @@ export function RutaOssuCard() {
                         </Button>
                     </CollapsibleTrigger>
                     <CollapsibleContent className="space-y-4">
-                        {bloques.map((bloque) => (
+                        {bloques.map((bloque: string) => (
                             <div key={bloque}>
                                 <h3 className="font-headline text-sm font-semibold text-teal-200">{bloque}</h3>
                                 <div className="mt-2 space-y-3">
@@ -96,7 +97,7 @@ export function RutaOssuCard() {
                                         <div key={s.seccion}>
                                             <p className="text-xs font-medium text-muted-foreground">{s.seccion}</p>
                                             <ul className="mt-1 space-y-1.5">
-                                                {cursosDeSeccion(s.seccion).map((c) => (
+                                                {cursosDeSeccion(s.seccion).map((c: CursoOssu) => (
                                                     <li key={c.orden}>
                                                         <a
                                                             href={c.url}
@@ -104,10 +105,10 @@ export function RutaOssuCard() {
                                                             rel="noopener noreferrer"
                                                             className="group flex cursor-pointer flex-wrap items-baseline gap-x-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-white/[0.05] focus-visible:ring-2 focus-visible:ring-teal-400"
                                                         >
-                                                            <span>
-                                                                {c.nombre}
-                                                                {c.opcional ? " (elegir una)" : ""}
-                                                            </span>
+<span>
+    {c.nombre}
+    {c.opcional_a_elegir ? " (elegir una)" : ""}
+</span>
                                                             <Badge variant="secondary" className="shrink-0 text-[10px]">
                                                                 {c.anfitrion} · {c.duracion} · {c.esfuerzo}
                                                             </Badge>

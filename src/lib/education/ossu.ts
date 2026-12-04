@@ -17,6 +17,8 @@ export interface CursoOssu {
     esfuerzo: string;
     requisitos: string;
     nodo: string;
+    anfitrion: string;
+    opcional_a_elegir?: boolean;
 }
 
 export interface SeccionOssu {
@@ -41,7 +43,7 @@ export const AVISO_LICENCIA_OSSU: string = OSSU.aviso_licencia;
 
 /** Versión del dato: commit de OSSU del que se leyó y fecha de esa lectura. */
 export function versionOssu(): { commit: string; fecha: string } {
-    return { commit: OSSU.commit_main, fecha: OSSU.fecha_commit };
+    return { commit: OSSU.commit_main.slice(0, 7), fecha: OSSU.fecha_commit };
 }
 
 /** Las 15 secciones del currículo, en el orden del repositorio. */
@@ -94,8 +96,6 @@ const ESPAÑOL_A_INGLÉS: Record<string, string[]> = {
     computación: ["computation", "computing"],
     inteligencia: ["intelligence"],
     artificial: ["artificial"],
-    bases: ["databases"],
-    datos: ["data"],
     ingenieria: ["engineering"],
     ingeniería: ["engineering"],
     software: ["software"],
@@ -103,7 +103,7 @@ const ESPAÑOL_A_INGLÉS: Record<string, string[]> = {
 
 /** Expande una palabra con sus equivalentes en inglés si los hay. */
 function expandirPalabra(p: string): string[] {
-    return [p, ...(ESPAÑOL_A_INGLÉS[p] ?? [])];
+    return [p, ...(ESPAÑOL_A_INGLÉS[quitarAcentos(p)] ?? [])];
 }
 
 /**
@@ -112,7 +112,10 @@ function expandirPalabra(p: string): string[] {
  * en su orden.
  */
 export function buscarEnOssu(consulta: string, max = 5): CursoOssu[] {
-    const palabras = quitarAcentos(consulta).split(/\s+/).filter(Boolean);
+    const palabras = quitarAcentos(consulta)
+        .split(/\s+/)
+        .filter(Boolean)
+        .map((p) => expandirPalabra(p));
     if (!palabras.length) return [];
     const textoSeccion = new Map(
         OSSU.secciones.map((s) => [s.seccion, `${s.seccion} ${s.temas.join(" ")} ${s.nodo}`] as const),
@@ -120,7 +123,7 @@ export function buscarEnOssu(consulta: string, max = 5): CursoOssu[] {
     const out: CursoOssu[] = [];
     for (const c of OSSU.cursos) {
         const paja = quitarAcentos(`${c.nombre} ${textoSeccion.get(c.seccion) ?? ""}`);
-        if (palabras.every((p) => expandirPalabra(p).some((f) => paja.includes(f)))) {
+        if (palabras.every((formas) => formas.some((f) => paja.includes(f)))) {
             out.push(c);
             if (out.length >= max) return out;
         }
@@ -149,10 +152,34 @@ export function itinerarioOssu(): UpsertGuideInput {
     });
     const { commit, fecha } = versionOssu();
     return {
-        title: "Currículo de Informática de OSSU",
+        title: "Ruta de Ciencias de la Computación (OSSU)",
         topic: "Programación",
-        summary: `Ruta completa de ciencia de la computación de la Open Source Society University (OSSU), leída en ${fecha} del commit ${commit}. ${AVISO_LICENCIA_OSSU}`,
+        summary: `Ruta completa de ciencia de la computación de la Open Source Society University (OSSU): 63 cursos en 15 secciones, leída en ${fecha} del commit ${commit}. ${AVISO_LICENCIA_OSSU}`,
         kind: "itinerario",
         sections: secciones,
     };
+}
+
+export function cursosOssu(): CursoOssu[] {
+    return OSSU.cursos;
+}
+
+export function contadorCursosOssu(): number {
+    return OSSU.cursos.length;
+}
+
+export function bloquesOssu(): string[] {
+    const vistos = new Set<string>();
+    const out: string[] = [];
+    for (const s of OSSU.secciones) {
+        if (!vistos.has(s.bloque)) {
+            vistos.add(s.bloque);
+            out.push(s.bloque);
+        }
+    }
+    return out;
+}
+
+export function cursosDeSeccion(seccionId: string): CursoOssu[] {
+    return OSSU.cursos.filter((c) => c.seccion === seccionId);
 }
