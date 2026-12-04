@@ -147,6 +147,23 @@ class ReabrirConPeldanoTest(unittest.TestCase):
             enjambre.REABRIR.discard(tid)
             enjambre.PROG.pop(tid, None)
 
+    def test_reabrir_cloud_task_pendiente_from_hecho(self):
+        """Ensure a task reclaimed from the cloud and marked as `hecho` reverts to `pendiente`."""
+        from unittest import mock
+
+        tid = "TASK_FROM_CLOUD"
+        enjambre.MIAS.add(tid)
+        enjambre.SOLTADAS.add(tid)
+        enjambre.PROG[tid] = {"estado": "hecho", "nota": "commit desde la nube"}
+        orden = {tid: {"accion": "reabrir", "motivo": "devuelta de la nube: su run terminó"}}
+        
+        with mock.patch.object(enjambre, "consumir_control", return_value=orden), \
+                mock.patch.object(enjambre, "guardar_prog"):
+            enjambre.atender_control()
+        
+        self.assertEqual("pendiente", enjambre.PROG[tid]["estado"])
+        self.assertIn(tid, enjambre.REABRIR)
+
 
 class ReaperturaDevolucionNubeTest(unittest.TestCase):
     def test_pide_reabrir_en_la_cola_viva_y_fusiona_control(self):

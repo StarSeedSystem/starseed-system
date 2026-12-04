@@ -7455,6 +7455,8 @@ def atender_control():
             # quitarla de SOLTADAS o este bucle la volverá a dar por hecha.
             SOLTADAS.discard(tid)
             CORTADOS.discard(tid)
+            # (2026-10-24) La nube devolvió una tarea prestada: al reabrirla hay que
+            # quitarla de SOLTADAS o este bucle la volverá a dar por hecha.
             REABRIR.add(tid)
             # (2026-10-09) La escalera del director sube de peldaño (más intentos, otro modelo):
             # la orden trae el contador y el modelo, y aquí se respetan. Sin esto la copia en
