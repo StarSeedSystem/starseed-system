@@ -122,6 +122,7 @@ class ReabrirConPeldanoTest(unittest.TestCase):
         enjambre.PROG.pop("T9", None)
         enjambre.REABRIR.discard("T9")
 
+<<<<<<< HEAD
     def test_tarea_soltada_reabierta_se_quita_de_los_cierres_en_memoria(self):
         from unittest import mock
 
@@ -243,3 +244,33 @@ class GuardarProgresoTest(unittest.TestCase):
             self.assertEqual({"T1": {"estado": "revisando"}, "T2": {"estado": "fallo"}}, json.load(f))
         self.assertNotEqual(inodo, os.stat(self.json).st_ino)
         self.assertEqual(["progreso.json", "progreso.md"], sorted(os.listdir(self.dir)))
+=======
+
+class TestReabrirDespuesSoltarTest(unittest.TestCase):
+    """(2026-10-21) Una tarea soltada y luego reabierta vuelve a pendientes
+    y no se marca hecha."""
+
+    def test_reabrir_despues_de_soltar_vuelve_a_pendiente(self):
+        from unittest import mock
+
+        # Simular una tarea en estado reasignada · nube
+        memoria = {"T1": {"estado": "reasignada", "nota": "movida a nube", "medio": "nube"}}
+        disco = {"T1": {"estado": "reasignada", "nota": "movida a nube", "medio": "nube"}}
+
+        # Fusionar progreso (como hace guardar_prog)
+        fundido = enjambre.fusionar_progreso(memoria, disco, {"T1"})
+        self.assertEqual(fundido["T1"]["estado"], "reasignada")
+
+        # Ahora simular que el orquestador atiende una orden 'reabrir'
+        orden = {"T1": {"accion": "reabrir", "motivo": "run de nube terminado"}}
+        with mock.patch.object(enjambre, "consumir_control", return_value=orden), \
+                mock.patch.object(enjambre, "entregar_mensajes"), \
+                mock.patch.object(enjambre, "guardar_prog"), \
+                mock.patch.object(enjambre, "evento"), \
+                mock.patch.object(enjambre, "asegurar_modelo_opencode", return_value=True):
+            enjambre.atender_control()
+
+        # La tarea debería volver a pendiente, no a hecha ni reasignada
+        self.assertEqual("pendiente", enjambre.PROG["T1"]["estado"])
+        self.assertNotIn("T1", enjambre.PROGRESO_IRREVERSIBLE or set())
+>>>>>>> 68f5ccd1c (salvavidas · VAR1021Bb: trabajo del agente antes de las puertas (tsc / vitest))
