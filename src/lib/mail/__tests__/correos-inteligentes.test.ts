@@ -149,6 +149,17 @@ describe("aplicarReglas", () => {
       { reglaId: "c", hacer: "destacar" },
     ]);
   });
+
+  it("distinto parámetro permite ambas propuestas", () => {
+    const reglas: ReglaCorreo[] = [
+      regla({ id: "a", hacer: "etiquetar", parametro: "a", cuando: { etiqueta: "t" } }),
+      regla({ id: "b", hacer: "etiquetar", parametro: "b", cuando: { etiqueta: "t" } }),
+    ];
+    const h = hilo({ id: "h1", etiquetas: ["t"] });
+    const resultado = aplicarReglas(reglas, h);
+    expect(resultado).toHaveLength(2);
+    expect(resultado.map((r) => r.parametro)).toEqual(["a", "b"]);
+  });
 });
 
 describe("seguimiento de respuestas («Reply Zero»)", () => {
