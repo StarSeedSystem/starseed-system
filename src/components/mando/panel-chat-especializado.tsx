@@ -4,6 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, Send, ShieldAlert, Sparkles } from "lucide-react";
 import type { IdCanalEspecializado, PerfilCanalEspecializado } from "@/lib/mando/canales-especializados";
 import { nombreDeCanal } from "@/lib/mando/canales-nombres";
+import { MetadatosSincroniaMensaje } from "./metadatos-sincronia-mensaje";
+import { TarjetaEnlaceExterno } from "./tarjeta-enlace-externo";
+import { VisorArchivoMensaje } from "./visor-archivo-mensaje";
+import type { AdjuntoRicoCanal, ContextoEntregaCanal, EstadoNodoSincronia, PermisosCapaCanal, RespuestaArchivoCanal } from "@/lib/mando/mensajes-ricos-canal";
 
 interface MensajeHilo {
     id: string;
@@ -13,6 +17,11 @@ interface MensajeHilo {
     tipo?: string;
     canal?: string;
     texto: string;
+    archivos?: AdjuntoRicoCanal[];
+    contexto?: ContextoEntregaCanal;
+    nodos_sync?: EstadoNodoSincronia[];
+    capa_permisos?: PermisosCapaCanal;
+    respuesta_a?: RespuestaArchivoCanal;
 }
 
 interface ResumenAlcance {
@@ -103,7 +112,7 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
             const resp = await fetch("/api/mando/canales-direccion", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ canal, texto: limpio, origen: "metagenesis" }),
+                body: JSON.stringify({ canal, texto: limpio, origen: "metagenesis", respuestaA: respuestaSeleccionada }),
             });
             const json = (await resp.json()) as {
                 ok?: boolean;
@@ -115,6 +124,7 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                 throw new Error(json.error || json.detalle || `HTTP ${resp.status}`);
             }
             setTexto("");
+            setRespuestaSeleccionada(null);
             setAviso(
                 json.telegram_ok
                     ? "Publicación sincronizada con Telegram y el hilo local."
@@ -126,6 +136,23 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
         } finally {
             setEnviando(false);
         }
+    };
+
+    const extraerUrls = (texto: string): string[] => {
+        const urlRegex = /https?:\/\/[^\s]+/g;
+        return texto.match(urlRegex) || [];
+    };
+
+    const [respuestaSeleccionada, setRespuestaSeleccionada] = useState<RespuestaArchivoCanal | null>(null);
+
+    const handleResponderArchivo = (adjunto: AdjuntoRicoCanal) => {
+        setRespuestaSeleccionada({
+            mensaje_id: adjunto.version ? `msg-${adjunto.version}` : undefined,
+            archivo: adjunto.nombre,
+            version: adjunto.version,
+            accion: "responder_cambios",
+        });
+        setTexto(`Respuesta a ${adjunto.nombre} (v${adjunto.version || "1"}): `);
     };
 
     const perfil = datos?.perfil;
@@ -271,6 +298,28 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                                 ) : null}
                             </div>
                             <p className="whitespace-pre-wrap leading-relaxed">{m.texto}</p>
+                            {m.contexto && (
+                                <MetadatosSincroniaMensaje
+                                    adjunto={{ nombre: "", formato: "" }}
+                                    proyecto={m.contexto.proyecto}
+                                    paso={m.contexto.paso}
+                                    parte={m.contexto.parte}
+                                />
+                            )}
+                            {m.archivos && m.archivos.length > 0 && (
+                                <div className="mt-2 space-y-2">
+                                    {m.archivos.map((archivo, idx) => (
+                                        <VisorArchivoMensaje
+                                            key={`${m.id}-${idx}`}
+                                            adjunto={archivo}
+                                            onResponderArchivo={handleResponderArchivo}
+                                        />
+                                    ))}
+                                </div>
+                            )}
+                            {extraerUrls(m.texto).length > 0 && (
+                                <TarjetaEnlaceExterno urls={extraerUrls(m.texto)} />
+                            )}
                         </div>
                     ))
                 ) : (

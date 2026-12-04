@@ -11,6 +11,7 @@ import {
     nombreDeCanal,
     type RegistroNombresCanales,
 } from "@/lib/mando/canales-nombres";
+import type { RespuestaArchivoCanal } from "@/lib/mando/mensajes-ricos-canal";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -70,6 +71,7 @@ export async function POST(peticion: Request): Promise<Response> {
         canal?: string;
         texto?: string;
         origen?: string;
+        respuestaA?: RespuestaArchivoCanal;
     } | null;
 
     const canal = cuerpo?.canal ?? "";
@@ -88,11 +90,21 @@ export async function POST(peticion: Request): Promise<Response> {
         );
     }
 
+    const respuestaA = cuerpo?.respuestaA
+        ? {
+            mensaje_id: typeof cuerpo.respuestaA.mensaje_id === "string" ? cuerpo.respuestaA.mensaje_id : undefined,
+            archivo: typeof cuerpo.respuestaA.archivo === "string" ? cuerpo.respuestaA.archivo : undefined,
+            version: typeof cuerpo.respuestaA.version === "string" ? cuerpo.respuestaA.version : undefined,
+            accion: typeof cuerpo.respuestaA.accion === "string" ? cuerpo.respuestaA.accion : undefined,
+        }
+        : undefined;
+
     try {
         const resultado = await enviarMensajeCanalEspecializado(
             canal,
             texto,
             typeof cuerpo?.origen === "string" ? cuerpo.origen : "metagenesis",
+            respuestaA,
         );
         return Response.json(resultado, {
             status: resultado.ok ? 200 : 500,
