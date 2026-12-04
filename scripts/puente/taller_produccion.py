@@ -691,6 +691,7 @@ def _producir_bocetos_remoto(man, out, medio):
 
 def producir_bocetos(man, out, medio="mac"):
     """Produce bocetos en el medio especificado: 'mac', 'oracle' (A1) o 'maggabox'."""
+    os.makedirs(out, exist_ok=True)
     if medio == "mac":
         hechos, miniaturas = _producir_bocetos_local(man, out)
     elif medio in ("oracle", "maggabox"):
