@@ -74,7 +74,8 @@ export function abrirCanalEscenaP2P(tema: string, o: OpcionesCanalP2P): Conexion
         vistos.add(clave); if (vistos.size > 2000) vistos.delete(vistos.values().next().value as string);
         if (m.e === LLENO) return pasarARespaldo(lleno);
         if (m.e === PRESENCIA) {
-            presentes.set(de, m.p && typeof m.p === "object" ? (m.p as Record<string, unknown>) : null);
+            const metaRecibida: Record<string, unknown> | null = m.p && typeof m.p === "object" ? (m.p as Record<string, unknown>) : null;
+            presentes.set(de, metaRecibida);
             emitir(oyP, estadoPresencia());
         } else if (EVENTOS_ESCENA.includes(m.e as EventoEscena)) emitir(oyM, m.e as EventoEscena, m.p);
     };
