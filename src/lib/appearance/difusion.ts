@@ -1,12 +1,8 @@
 /**
  * difusion — CSS de una capa de DIFUMINADO (Ola 1018F · FSH1018F · fondos-shaders.md §2).
- * PURO: entrada → salida, sin red, sin disco, sin GPU. Vela, desenfoca o texturiza lo que
- * hay DEBAJO (el motor base, que sigue siendo la opción principal):
- *   · «transparente» → solo textura, si la hay · «desenfoque» → blur(Npx) + velo neutro suave
- *   · «blanco/negro» → velo con la opacidad de la capa · «tono» → cualquier color con color-mix
- * La textura es un SVG de ruido determinista (semillas fijas en `feTurbulence`): data URL
- * generada en el momento, sin pedir nada a la red, repetida en tesela. `capa-difusion.tsx`
- * la consume y añade por encima la transformación y la máscara de la capa.
+ * PURO: vela, desenfoca o texturiza lo que hay DEBAJO (el motor base sigue siendo la opción
+ * principal). La textura es un SVG de ruido determinista (semillas fijas) repetido en tesela,
+ * como data URL generada al momento; `capa-difusion.tsx` añade transformación y máscara.
  */
 import type { CSSProperties } from "react";
 import type { DifusionConfig, MascaraKind, Transform } from "./background-layers";
@@ -67,9 +63,14 @@ function svgTextura(id: keyof typeof TEXTURAS_SVG): string {
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
-/** data URL de la textura (o `undefined` con «ninguna»). */
+/** Textura válida (o `undefined`): una config corrupta puede traer cualquier texto y se ignora. */
+function texturaSegura(t: TexturaDifusion): Exclude<TexturaDifusion, "ninguna"> | undefined {
+  return t === "grano" || t === "papel" || t === "escarcha" ? t : undefined;
+}
+/** data URL de la textura (o `undefined` con «ninguna» o un valor desconocido). */
 export function texturaDifusion(t: TexturaDifusion): string | undefined {
-  return t === "ninguna" ? undefined : svgTextura(t);
+  const id = texturaSegura(t);
+  return id ? svgTextura(id) : undefined;
 }
 
 // Estilo completo de la capa (lo consume `capa-difusion.tsx`): blur con `backdrop-filter`,
@@ -85,10 +86,10 @@ export function estiloDifusion(d: DifusionConfig): CSSProperties {
   }
   const velo = veloDifusion(d);
   if (velo) estilo.backgroundColor = velo;
-  const textura = texturaDifusion(d.textura);
-  if (textura && d.textura !== "ninguna") {
-    const t = TEXTURAS_SVG[d.textura];
-    estilo.backgroundImage = `url("${textura}")`;
+  const textura = texturaSegura(d.textura);
+  if (textura) {
+    const t = TEXTURAS_SVG[textura];
+    estilo.backgroundImage = `url("${svgTextura(textura)}")`;
     estilo.backgroundSize = `${t.tesela}px ${t.tesela}px`;
   }
   return estilo;

@@ -10,6 +10,7 @@ import {
   mascaraDifusion,
   texturaDifusion,
   veloDifusion,
+  type TexturaDifusion,
 } from "../difusion";
 
 const d = (cambios: Partial<DifusionConfig>): DifusionConfig => ({
@@ -61,6 +62,15 @@ describe("texturaDifusion", () => {
       if (primera) rellenos.add(primera);
     }
     expect(rellenos.size).toBe(3); // texturas distintas → ruidos distintos
+  });
+
+  it("textura desconocida en config persistida no rompe: se ignora", () => {
+    const rara = "arena" as unknown as TexturaDifusion;
+    expect(texturaDifusion(rara)).toBeUndefined();
+    expect(estiloDifusion(d({ textura: rara }))).toEqual({});
+    // El velo sigue intacto aunque la textura sea inválida.
+    expect(estiloDifusion(d({ modo: "negro", opacidad: 0.5, textura: rara })))
+      .toEqual({ backgroundColor: "rgba(0, 0, 0, 0.5)" });
   });
 });
 
