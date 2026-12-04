@@ -8087,3 +8087,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `GEN1201W` — otra cosa: intento 1
 - `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+
+## 2026-12-04 08:47 · mg-oracle-1204-0043
+
+**Lo que se pidió.** Vigía · vigilar VoiceStudio, HyperFrames, Laya, las skills de Matt Pocock y sus motores
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (TPR1201B-d3, RTVST1018M, RTS1010-EV-ORACLE-2, RTRLB1020F, RTINF1025Dd, RTAGT1025Db). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `TPR1201B-d3` — no escribió nada
+- `RTVST1018M` — no escribió nada
+- `RTS1010-EV-ORACLE-2` — no escribió nada
+- `RTRLB1020F` — no escribió nada
+- `RTINF1025Dd` — no escribió nada
+- `RTAGT1025Db` — no escribió nada
