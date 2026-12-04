@@ -1,8 +1,16 @@
 /**
+<<<<<<< HEAD
  * StarSeed OS — PUERTA LOCAL HACIA VOICESTUDIO (Ola 1018V · VST1018Gd).
  * ============================================================================
  * VoiceStudio (estudio de voz local de la fusión) sirve su motor aparte, sólo en
  * la máquina, en `127.0.0.1:3900`, con descubrimiento por máquina y API OpenAI.
+=======
+ * StarSeed OS — PUERTA LOCAL HACIA VOICESTUDIO (Ola 1018V · VST1018Gc).
+ * ============================================================================
+ * VoiceStudio (el estudio de voz local de la fusión) sirve su motor aparte, sólo
+ * en la máquina, en `127.0.0.1:3900`, con un descubrimiento por máquina
+ * (`GET /.well-known/voicestudio-speech`) y una API compatible con OpenAI.
+>>>>>>> bd29dda87 (salvavidas · VST1018Gc: trabajo del agente antes de las puertas (tsc / vitest))
  *
  * Este módulo es la puerta del demonio de voz (`127.0.0.1:4444`) hacia él:
  *   · `detectar(fetcher, ahora)` — huele el descubrimiento como MUCHO una vez
@@ -11,6 +19,7 @@
  *     contrato; cualquier otra devuelve 404 sin salir de la máquina.
  *   · `estado(fetcher, ahora)` — la línea «voicestudio: vivo | ausente».
  *
+<<<<<<< HEAD
  * Red y reloj inyectables. Si no está, se aparta (502): contrato voz-voicestudio.md.
  */
 
@@ -22,16 +31,40 @@ const CACHE_DETECCION_MS = 60_000;
 
 // Únicas rutas que atraviesan la puerta, con el método de su contrato (§1).
 const RUTAS_PERMITIDAS = Object.freeze({
+=======
+ * Red y reloj inyectables (pruebas sin red). Si no está, se aparta (502) y el
+ * demonio sigue con su voz propia. Contrato: `architecture/voz-voicestudio.md`.
+ */
+
+// Motor de VoiceStudio: sólo loopback (su propia guía lo exige).
+export const VOICE_STUDIO_URL = "http://127.0.0.1:3900";
+export const RUTA_DESCUBRIMIENTO = "/.well-known/voicestudio-speech";
+export const CACHE_DETECCION_MS = 60_000;
+
+// Únicas rutas que atraviesan la puerta, con el método de su contrato (§1).
+export const RUTAS_PERMITIDAS = Object.freeze({
+>>>>>>> bd29dda87 (salvavidas · VST1018Gc: trabajo del agente antes de las puertas (tsc / vitest))
   "/v1/audio/speech": "POST",
   "/v1/audio/transcriptions": "POST",
   "/v1/audio/voices": "GET",
 });
 let deteccion = { en: null, vivo: false };
+<<<<<<< HEAD
 /** Reabre la caché de detección cuando un reenvío demuestra que el estudio cayó. */
 function reiniciarDeteccion() { deteccion = { en: null, vivo: false }; }
 
 /** AbortSignal con plazo, sin romper en runtimes que no lo traen. */
 const senalDeTiempo = (ms) => typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined;
+=======
+/** Reabre la caché de detección (pruebas y re-medición a mano). */
+export function reiniciarDeteccion() {
+  deteccion = { en: null, vivo: false };
+}
+
+/** AbortSignal con plazo, sin romper en runtimes que no lo traen. */
+const senalDeTiempo = (ms) =>
+  typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined;
+>>>>>>> bd29dda87 (salvavidas · VST1018Gc: trabajo del agente antes de las puertas (tsc / vitest))
 
 /** ¿Está vivo VoiceStudio? Nunca lanza: si no contesta, se aparta con false. */
 export async function detectar(fetcher = fetch, ahora = Date.now()) {
@@ -54,7 +87,13 @@ export async function detectar(fetcher = fetch, ahora = Date.now()) {
 }
 
 /** ¿La ruta existe y el método es el suyo? (la puerta no reenvía otra cosa). */
+<<<<<<< HEAD
 function metodoPermitido(ruta, metodo) { return RUTAS_PERMITIDAS[ruta] === metodo; }
+=======
+export function metodoPermitido(ruta, metodo) {
+  return RUTAS_PERMITIDAS[ruta] === metodo;
+}
+>>>>>>> bd29dda87 (salvavidas · VST1018Gc: trabajo del agente antes de las puertas (tsc / vitest))
 
 /**
  * Reenvía a VoiceStudio y devuelve su respuesta SIN transformarla: `{ status,
@@ -66,10 +105,13 @@ function metodoPermitido(ruta, metodo) { return RUTAS_PERMITIDAS[ruta] === metod
 export async function reenviar(ruta, cuerpo, fetcher = fetch, opciones = {}) {
   const metodo = RUTAS_PERMITIDAS[ruta];
   if (!metodo) return { status: 404, error: "ruta de VoiceStudio no permitida" };
+<<<<<<< HEAD
   // El demonio pasa el método real: si no es el del contrato, 404 sin salir.
   if (opciones.metodo && !metodoPermitido(ruta, opciones.metodo)) {
     return { status: 404, error: "ruta de VoiceStudio no permitida" };
   }
+=======
+>>>>>>> bd29dda87 (salvavidas · VST1018Gc: trabajo del agente antes de las puertas (tsc / vitest))
 
   const cabeceras = {};
   let cuerpoFinal;
@@ -106,8 +148,11 @@ export async function reenviar(ruta, cuerpo, fetcher = fetch, opciones = {}) {
     if (tieneJson) return { status: estadoHttp, data: await res.json() };
     return { status: estadoHttp, data: null };
   } catch {
+<<<<<<< HEAD
     // Falló el estudio: la próxima salud lo re-mide sin esperar los 60 s.
     reiniciarDeteccion();
+=======
+>>>>>>> bd29dda87 (salvavidas · VST1018Gc: trabajo del agente antes de las puertas (tsc / vitest))
     // Sin IP ni ruta en el mensaje: se registra en la salud, no se filtra.
     return { status: 502, error: "VoiceStudio no responde" };
   }
