@@ -31,6 +31,12 @@ import {
     type EntradaFirmada,
     type RegistroEspejo,
 } from "./tipos";
+
+/** Fuentes especializadas de la dirección (DIR1125W): sub-canales que la Mac sube a "direccion" marcados con canalEspecializado. */
+export const FUENTES_ESPEJO_ESPECIALIZADAS: readonly string[] = ["direccion:audiovisual"] as const;
+
+/** Todas las fuentes válidas del espejo: las base + las especializadas. */
+const TODAS_FUENTES_ESPEJO = [...FUENTES_ESPEJO, ...FUENTES_ESPEJO_ESPECIALIZADAS] as const;
 // GEN1114E · la firma del aparato
 import { ErrorFirma, aparatoLocal, claveAparatoPerdida, cuentaDeSesion, firmarEntrada, riesgoDeEntrada } from "./firma-aparato";
 import { ALIAS_GEN1113, ID_DIRECCION } from "./alias-gen1113";
@@ -281,7 +287,7 @@ export function crearClienteChatsGenesis(op: OpcionesClienteChats = {}): Cliente
 
     async function feed(f: { fuente: string; desde?: number; esperar?: number; limite?: number }, senal?: AbortSignal): Promise<RespuestaFeed> {
         if (senal?.aborted) return { ok: false, estado: 0, error: "abortado" };
-        if (!(FUENTES_ESPEJO as readonly string[]).includes(f.fuente)) return { ok: false, estado: 0, error: "Fuente de chat desconocida" };
+        if (!TODAS_FUENTES_ESPEJO.includes(f.fuente)) return { ok: false, estado: 0, error: "Fuente de chat desconocida" };
         const d = await destino();
         if ("error" in d) return { ok: false, estado: d.estado, error: d.error };
         const esperar = entero(f.esperar, 0, ESPERA_MAX_S) ?? 0;
