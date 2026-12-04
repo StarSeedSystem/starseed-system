@@ -4653,6 +4653,10 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 
 **Lo que se pidió.** cada neurona debe poder seleccionar el medio de almacenamiento … y de igual manera para los procesadores; todo debe autodetectarse para sugerir las mejores opciones … verificando que todo sea compatible
 
+## 2026-10-24 20:23 · mg-oracle-1024-1257
+
+**Lo que se pidió.** Puerta de publicación en rojo: CI en rojo · objeción del revisor
+
 **Resultado.** 1 de 4 integradas. 3 tareas se quedaron fuera.
 
 **Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
@@ -8087,3 +8091,10 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `GEN1201W` — otra cosa: intento 1
 - `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+- 3 tareas se fueron por lo mismo — otra cosa (RTMGP1011-1ECCC4dobjb, RTCOL1012Ld-d2, IMN1021L). Es 75 % de la ola.
+- openrouter/thinkingmachines/inkling:free no integró ninguna de sus 2 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `RTMGP1011-1ECCC4dobjb` — otra cosa: sin decisión en 0 h; rama ola/RTMGP1011-1ECCC4dobjb conservada
+- `RTCOL1012Ld-d2` — otra cosa: sin decisión en 0 h; rama ola/RTCOL1012Ld-d2 conservada
+- `IMN1021L` — otra cosa: sin decisión en 0 h; rama ola/IMN1021L conservada
