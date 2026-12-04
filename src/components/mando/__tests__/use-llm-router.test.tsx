@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, renderHook } from "@testing-library/react";
+import type { RenderHookResult } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { useDatosLLMRouter, SONDEO_MS } from "../use-llm-router";
+import { useDatosLLMRouter, type UseLLMRouterReturn } from "../use-llm-router";
 
 const fetchOriginal = globalThis.fetch;
 
@@ -28,7 +29,7 @@ function datosMock(extra: Partial<{
 
 let fetchMock: ReturnType<typeof vi.fn> = vi.fn();
 
-function esperarCarga(hook: ReturnType<typeof renderHook<ReturnType<typeof useDatosLLMRouter>>>) {
+function esperarCarga(hook: RenderHookResult<UseLLMRouterReturn, undefined>) {
     return act(async () => {
         for (let i = 0; i < 50; i++) {
             if (!hook.result.current?.cargando) return;

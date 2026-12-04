@@ -34,7 +34,7 @@ function datosMock(extra: Partial<{
     };
 }
 
-let respuesta: () => Response = () => new Response(JSON.stringify({ datos: datosMock(), orden: datosMock().orden }), { status: 200 });
+let respuesta: () => Promise<Response> = () => Promise.resolve(new Response(JSON.stringify({ datos: datosMock(), orden: datosMock().orden }), { status: 200 }));
 
 beforeEach(() => {
     Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
@@ -111,7 +111,7 @@ describe("PanelLLMRouter", () => {
         let llamadas = 0;
         respuesta = () => {
             llamadas++;
-            return new Response(JSON.stringify({ datos: datosMock(), orden: datosMock().orden }), { status: 200 });
+            return Promise.resolve(new Response(JSON.stringify({ datos: datosMock(), orden: datosMock().orden }), { status: 200 }));
         };
 
         montar(<PanelLLMRouter />);
