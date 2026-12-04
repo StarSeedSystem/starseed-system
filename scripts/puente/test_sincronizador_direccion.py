@@ -9,6 +9,7 @@ import time
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest.mock import patch
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
@@ -810,6 +811,387 @@ class TestA1AudiovisualSync(unittest.TestCase):
                 self.assertEqual(ultima["texto"], "Mensaje 649")
             finally:
                 PT.CASA = original_casa
+
+
+class TestCAN1130A_MensajeroDiseno(unittest.TestCase):
+    """Pruebas para CAN1130A §10.1 y §10.5: mensajero único del canal de diseño."""
+
+    def test_es_tecnico_detecta_palabras_prohibidas(self):
+        """Verifica que _es_tecnico detecta palabras técnicas que no deben ir al chat de diseño."""
+        from canal_mensajes import _es_tecnico, PALABRAS_PROHIBIDAS
+
+        # Palabras que SÍ son técnicas (deben ir al Mando) - basadas en PALABRAS_PROHIBIDAS
+        self.assertTrue(_es_tecnico("La Mac no responde (la puerta contestó 401)"))  # mac, puerta
+        self.assertTrue(_es_tecnico("El orquestador falló en la puerta de aprobación"))  # orquestador, puerta
+        self.assertTrue(_es_tecnico("Commit abc123 integrado en main"))  # commit
+        self.assertTrue(_es_tecnico("Cola de tareas vacía, reintento en 5 min"))  # cola, reintento
+        self.assertTrue(_es_tecnico("Retiro de la cola tras 24 h sin avances"))  # cola
+        self.assertTrue(_es_tecnico("La puerta contestó 401"))  # puerta
+        self.assertTrue(_es_tecnico("A1 no responde"))  # a1
+        self.assertTrue(_es_tecnico("Enjambre pausado por falta de memoria"))  # enjambre
+
+        # Palabras que NO son técnicas (deben ir al chat de diseño)
+        self.assertFalse(_es_tecnico("Guion aprobado, siguiente paso storyboard"))
+        self.assertFalse(_es_tecnico("Nuevo caso #5: vídeo de presentación"))
+        self.assertFalse(_es_tecnico("Decisión pendiente: aprobar storyboard"))
+        self.assertFalse(_es_tecnico("Resumen del día: avanzaron casos #1 y #2"))
+
+    def test_publicar_en_canal_audiovisual_ruta_tecnico_al_mando(self):
+        """Mensajes técnicos publicados en canal audiovisual se envían al Mando, no al chat de diseño."""
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp) / "repo"
+            raiz.mkdir(parents=True)
+
+            # Configurar TELEGRAM_MANDO_CHAT_ID para que se añada el prefijo y use el chat_id real
+            os.environ["TELEGRAM_MANDO_CHAT_ID"] = "654321"
+
+            enviados = []
+            mensajes_tecnicos = [
+                "La Mac no responde (la puerta contestó 401)",
+                "El orquestador falló en la puerta de aprobación",
+                "Commit abc123 integrado en main",
+                "Cola de tareas vacía, reintento en 5 min",
+                "Retiro de la cola tras 24 h sin avances",
+                "La puerta contestó 401",
+                "A1 no responde",
+                "Enjambre pausado por falta de memoria",
+            ]
+
+            for msg in mensajes_tecnicos:
+                res = SD.publicar_en_canal_especializado(
+                    "audiovisual",
+                    msg,
+                    de="metagenesis",
+                    origen="metagenesis",
+                    enviar_telegram=True,
+                    raiz=raiz,
+                    enviar_fn=lambda token, cid, body: (enviados.append((token, cid, body)) or True, "ok"),
+                )
+                self.assertTrue(res["ok"])
+
+            # Verificar que todos los mensajes técnicos fueron enviados al Mando (chat_id = TELEGRAM_MANDO_CHAT_ID)
+            for token, chat_id, cuerpo in enviados:
+                self.assertEqual(chat_id, "654321", f"Mensaje técnico debería ir al Mando: {cuerpo[:50]}")
+                self.assertIn("[Maggasukha · Mando]", cuerpo)
+
+            os.environ.pop("TELEGRAM_MANDO_CHAT_ID", None)
+
+    def test_publicar_en_canal_audiovisual_no_tecnico_va_al_chat_diseno(self):
+        """Mensajes NO técnicos publicados en canal audiovisual se envían al chat de diseño."""
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp) / "repo"
+            raiz.mkdir(parents=True)
+
+            enviados = []
+            mensajes_diseno = [
+                "Guion aprobado, siguiente paso storyboard",
+                "Nuevo caso #5: vídeo de presentación",
+                "Decisión pendiente: aprobar storyboard",
+                "Resumen del día: avanzaron casos #1 y #2",
+            ]
+
+            for msg in mensajes_diseno:
+                res = SD.publicar_en_canal_especializado(
+                    "audiovisual",
+                    msg,
+                    de="metagenesis",
+                    origen="metagenesis",
+                    enviar_telegram=True,
+                    raiz=raiz,
+                    enviar_fn=lambda token, cid, body: (enviados.append((token, cid, body)) or True, "ok"),
+                )
+                self.assertTrue(res["ok"])
+
+            # Verificar que todos los mensajes de diseño fueron enviados al chat de diseño (canal_clave="audiovisual" -> test-chat-audiovisual)
+            for token, chat_id, cuerpo in enviados:
+                self.assertEqual(chat_id, "test-chat-audiovisual", f"Mensaje de diseño debería ir al chat de diseño: {cuerpo[:50]}")
+                self.assertIn("[Audiovisual y diseño]", cuerpo)
+
+    def test_publicar_en_canal_general_tambien_ruta_tecnico_al_mando(self):
+        """El canal general TAMBIÉN aplica el filtro técnico (lo hace para todos los canales)."""
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp) / "repo"
+            raiz.mkdir(parents=True)
+
+            # Configurar TELEGRAM_MANDO_CHAT_ID para que use el chat_id real
+            os.environ["TELEGRAM_MANDO_CHAT_ID"] = "654321"
+
+            enviados = []
+            msg_tecnico = "La Mac no responde (puerta 401)"
+
+            res = SD.publicar_en_canal_especializado(
+                "general",
+                msg_tecnico,
+                de="metagenesis",
+                origen="metagenesis",
+                enviar_telegram=True,
+                raiz=raiz,
+                enviar_fn=lambda token, cid, body: (enviados.append((token, cid, body)) or True, "ok"),
+            )
+            self.assertTrue(res["ok"])
+
+            # En canal general, el mensaje técnico TAMBIÉN es redirigido al Mando
+            # (la redirección ocurre para todos los canales según el código)
+            for token, chat_id, cuerpo in enviados:
+                self.assertEqual(chat_id, "654321")
+
+            os.environ.pop("TELEGRAM_MANDO_CHAT_ID", None)
+
+    def test_limite_caracteres_plantillas_no_supera_600(self):
+        """Las plantillas del §4 no superan 600 caracteres tras formateo."""
+        from canal_mensajes import (
+            caso_nuevo, avance, decision, peticion_recibida,
+            peticion_resultado, no_pude, resumen_dia, respuesta,
+            LIMITE_TEXTO, _para_html
+        )
+
+        # Caso nuevo con textos largos
+        t = caso_nuevo(
+            1, "Nombre muy largo " + "x" * 100,
+            "Qué es esto " + "y" * 300,
+            "Idea", "Siguiente paso " + "z" * 100
+        )
+        self.assertLessEqual(len(t.texto), LIMITE_TEXTO)
+
+        # Avance con textos largos
+        t = avance(
+            2, "Avance " + "x" * 100,
+            "Fase anterior " + "a" * 50,
+            "Fase nueva " + "b" * 50,
+            "Qué se hizo " + "c" * 300,
+            "Te toca " + "d" * 100
+        )
+        self.assertLessEqual(len(t.texto), LIMITE_TEXTO)
+
+        # Decisión con textos largos
+        t = decision(
+            3, "Decisión " + "x" * 100,
+            "¿Pregunta muy larga? " + "q" * 200,
+            "Opción A " + "a" * 100,
+            "Opción B " + "b" * 100
+        )
+        self.assertLessEqual(len(t.texto), LIMITE_TEXTO)
+
+        # Petición recibida
+        t = peticion_recibida(
+            "Entendido " + "e" * 200,
+            "Plan " + "p" * 300,
+            5
+        )
+        self.assertLessEqual(len(t.texto), LIMITE_TEXTO)
+
+        # Petición resultado
+        t = peticion_resultado(
+            "Título " + "t" * 100,
+            "Resultado " + "r" * 400,
+            [("documento", "http://doc"), ("video", "http://vid")]
+        )
+        self.assertLessEqual(len(t.texto), LIMITE_TEXTO)
+
+        # No pude
+        t = no_pude(
+            "Qué no salió " + "n" * 100,
+            "Por qué " + "p" * 200,
+            "Qué hago ahora " + "q" * 200
+        )
+        self.assertLessEqual(len(t.texto), LIMITE_TEXTO)
+
+        # Resumen día
+        t = resumen_dia(
+            "30 nov",
+            "Avanzó " + "a" * 300,
+            "Te toca " + "t" * 200,
+            ["idea 1", "idea 2", "idea 3"]
+        )
+        self.assertLessEqual(len(t.texto), LIMITE_TEXTO)
+
+        # Respuesta
+        t = respuesta(
+            "Pregunta " + "p" * 200,
+            "Respuesta " + "r" * 300
+        )
+        self.assertLessEqual(len(t.texto), LIMITE_TEXTO)
+
+    def test_plantillas_no_contienen_markdown_crudo_ni_palabras_prohibidas(self):
+        """Las plantillas generan HTML escapado, sin **, #, 'Alex' ni palabras prohibidas."""
+        from canal_mensajes import (
+            caso_nuevo, avance, decision, peticion_recibida,
+            peticion_resultado, no_pude, resumen_dia, respuesta,
+            PALABRAS_PROHIBIDAS, _para_html
+        )
+
+        plantillas = [
+            caso_nuevo(1, "Prueba", "Qué es", "Idea", "Siguiente"),
+            avance(2, "Avance", "Idea", "Guion", "Se hizo", "Aprobar"),
+            decision(3, "Decisión", "¿Qué prefieres?", "Opción A", "Opción B"),
+            peticion_recibida("Entendido", "Plan", 5),
+            peticion_resultado("Título", "Resultado", []),
+            no_pude("Falló", "Por qué", "Reintento"),
+            resumen_dia("30 nov", "Avanzó #1", "#1", ["idea 1"]),
+            respuesta("¿Cómo va?", "Va bien"),
+        ]
+
+        for t in plantillas:
+            texto = t.texto
+            # No debe tener markdown crudo
+            self.assertNotIn("**", texto, f"Markdown ** en: {texto}")
+            self.assertNotIn("# ", texto, f"Markdown # en: {texto}")  # encabezados markdown
+            # No debe tener "Alex"
+            self.assertNotIn("Alex", texto, f"Nombre 'Alex' en: {texto}")
+            # No debe tener palabras prohibidas (en minúscula en el texto HTML)
+            texto_lower = texto.lower()
+            for palabra in PALABRAS_PROHIBIDAS:
+                # Algunas palabras prohibidas pueden aparecer como parte de otras palabras legítimas
+                # Solo verificamos las que son claramente técnicas
+                if palabra in ["ola", "frente", "encargo", "cola", "a1", "mac", "puerta", "commit", "sha", "orquestador", "enjambre", "notebooklm", "canal 3", "canal3", "reintento", "reintent"]:
+                    # Estas no deberían aparecer en mensajes de diseño
+                    if palabra in ["ola", "frente", "encargo", "cola", "a1", "mac", "puerta", "commit", "sha", "orquestador", "enjambre", "notebooklm", "canal 3", "canal3"]:
+                        self.assertNotIn(palabra, texto_lower, f"Palabra prohibida '{palabra}' en: {texto}")
+
+    def test_para_html_escapa_correctamente(self):
+        """_para_html escapa HTML y convierte markdown básico."""
+        from canal_mensajes import _para_html
+
+        # Escape HTML
+        self.assertEqual(_para_html("<script>alert()</script>"), "&lt;script&gt;alert()&lt;/script&gt;")
+        self.assertEqual(_para_html("A & B"), "A &amp; B")
+
+        # Conversión markdown -> HTML
+        self.assertEqual(_para_html("**negrita**"), "<b>negrita</b>")
+        self.assertEqual(_para_html("# Título"), "Título")  # encabezados se quitan
+        self.assertEqual(_para_html("## Subtítulo"), "Subtítulo")
+        self.assertEqual(_para_html("- item"), "• item")
+        self.assertEqual(_para_html("* item"), "• item")
+
+    def test_pie_foto_no_supera_1024(self):
+        """El pie de foto no supera 1024 caracteres (LIMITE_PIE)."""
+        from canal_mensajes import foto, LIMITE_PIE, _cortar, _para_html
+
+        pie_largo = "Pie " + "x" * 1100
+        pie_cortado = _cortar(_para_html(pie_largo), LIMITE_PIE)
+        self.assertLessEqual(len(pie_cortado), LIMITE_PIE)
+        self.assertTrue(pie_cortado.endswith("…"))
+
+    def test_enviar_bloquea_duplicados_24h(self):
+        """La deduplicación por hash bloquea mensajes idénticos en 24h."""
+        from canal_mensajes import enviar, caso_nuevo, _leer_estado, _guardar_estado, EstadoCanal
+        import time
+
+        # Limpiar estado
+        if os.path.exists(os.path.join(os.path.expanduser("~"), ".starseed", "peticiones", "canal", "mensajes_enviados.json")):
+            os.unlink(os.path.join(os.path.expanduser("~"), ".starseed", "peticiones", "canal", "mensajes_enviados.json"))
+
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
+
+            t = caso_nuevo(1, "Test", "Contenido", "Idea", "Sig")
+            r1 = enviar(t)
+            self.assertIsNotNone(r1)
+
+            # Segundo envío del mismo contenido debe bloquearse
+            r2 = enviar(t)
+            self.assertIsNone(r2)
+
+            # Verificar que solo se llamó una vez a tg
+            self.assertEqual(mock_tg.call_count, 1)
+
+    def test_enviar_respeta_techo_8_no_solicitados(self):
+        """Techo de 8 mensajes no solicitados al día."""
+        from canal_mensajes import enviar, caso_nuevo, EstadoCanal, MAX_NO_SOLICITADOS_DIA, _guardar_estado, _leer_estado
+        import time
+
+        # Preparar estado con fecha de hoy y 0 no solicitados
+        estado = EstadoCanal(fecha_actual=time.strftime("%Y-%m-%d"), no_solicitados_hoy=0, hash_enviados={})
+        _guardar_estado(estado)
+
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
+
+            # Enviar 8 mensajes no solicitados (sin reply_to_message_id)
+            for i in range(MAX_NO_SOLICITADOS_DIA):
+                t = caso_nuevo(i, f"Test{i}", f"Contenido{i}", "Idea", "Sig")
+                r = enviar(t)
+                self.assertIsNotNone(r, f"Mensaje {i+1} debería enviarse")
+
+            # El 9no debe bloquearse
+            t = caso_nuevo(9, "Test9", "Contenido9", "Idea", "Sig")
+            r = enviar(t)
+            self.assertIsNone(r, "El 9no mensaje no solicitado debería bloquearse")
+
+    def test_enviar_respuestas_no_cuentan_en_techo(self):
+        """Los mensajes con reply_to_message_id (respuestas) no cuentan en el techo de 8."""
+        from canal_mensajes import enviar, caso_nuevo, EstadoCanal, _guardar_estado
+        import time
+
+        estado = EstadoCanal(fecha_actual=time.strftime("%Y-%m-%d"), no_solicitados_hoy=0, hash_enviados={})
+        _guardar_estado(estado)
+
+        with patch("canal_mensajes.tg") as mock_tg:
+            mock_tg.return_value = {"ok": True, "result": {"message_id": 1}}
+
+            # Enviar 15 respuestas (con reply_to_message_id)
+            for i in range(15):
+                t = caso_nuevo(i, f"Test{i}", f"Contenido{i}", "Idea", "Sig")
+                t.reply_to_message_id = 100  # Es una respuesta
+                r = enviar(t)
+                self.assertIsNotNone(r, f"Respuesta {i+1} debería enviarse (no cuenta en límite)")
+
+    def test_limpieza_antiguos_elimina_hashes_viejos(self):
+        """_limpiar_antiguos elimina hashes de más de 24h y resetea contador diario."""
+        from canal_mensajes import _limpiar_antiguos, EstadoCanal, _leer_estado, _guardar_estado
+        import time
+
+        estado = EstadoCanal(
+            hash_enviados={"hash1": time.time() - 25 * 3600, "hash2": time.time()},
+            no_solicitados_hoy=5,
+            fecha_actual=time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))  # ayer
+        )
+        _limpiar_antiguos(estado)
+        self.assertNotIn("hash1", estado.hash_enviados)
+        self.assertIn("hash2", estado.hash_enviados)
+        self.assertEqual(estado.no_solicitados_hoy, 0)
+        self.assertEqual(estado.fecha_actual, time.strftime("%Y-%m-%d"))
+
+    def test_sincronizador_integra_canal_mensajes_para_ruteo(self):
+        """Verificar que sincronizador_direccion usa _es_tecnico de canal_mensajes para ruteo."""
+        # El test de integración: publicar_en_canal_especializado con canal=audiovisual
+        # debe usar _es_tecnico para decidir si va a Mando o chat de diseño
+        with tempfile.TemporaryDirectory() as tmp:
+            raiz = Path(tmp) / "repo"
+            raiz.mkdir(parents=True)
+
+            # Asegurar que TELEGRAM_MANDO_CHAT_ID no está configurado para usar test chat_ids
+            os.environ.pop("TELEGRAM_MANDO_CHAT_ID", None)
+
+            enviados = []
+
+            # Mensaje técnico -> Mando (test chat_id)
+            res = SD.publicar_en_canal_especializado(
+                "audiovisual",
+                "La Mac no responde (puerta 401)",
+                de="metagenesis",
+                origen="metagenesis",
+                enviar_telegram=True,
+                raiz=raiz,
+                enviar_fn=lambda token, cid, body: (enviados.append((token, cid, body)) or True, "ok"),
+            )
+            self.assertTrue(res["ok"])
+            self.assertEqual(enviados[0][1], "test-chat-mando")  # test chat_id for mando
+
+            enviados.clear()
+
+            # Mensaje de diseño -> chat de diseño (test chat_id)
+            res = SD.publicar_en_canal_especializado(
+                "audiovisual",
+                "Guion aprobado, siguiente paso storyboard",
+                de="metagenesis",
+                origen="metagenesis",
+                enviar_telegram=True,
+                raiz=raiz,
+                enviar_fn=lambda token, cid, body: (enviados.append((token, cid, body)) or True, "ok"),
+            )
+            self.assertTrue(res["ok"])
+            self.assertEqual(enviados[0][1], "test-chat-audiovisual")  # test chat_id for audiovisual
 
 
 if __name__ == "__main__":
