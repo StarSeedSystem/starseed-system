@@ -149,6 +149,17 @@ describe("aplicarReglas", () => {
       { reglaId: "c", hacer: "destacar" },
     ]);
   });
+
+  it("no deduplica la misma acción con parámetros distintos", () => {
+    const reglas: ReglaCorreo[] = [
+      regla({ id: "a", hacer: "etiquetar", parametro: "uno" }),
+      regla({ id: "b", hacer: "etiquetar", parametro: "dos" }),
+    ];
+    expect(aplicarReglas(reglas, hilo({ id: "h1" }))).toEqual([
+      { reglaId: "a", hacer: "etiquetar", parametro: "uno" },
+      { reglaId: "b", hacer: "etiquetar", parametro: "dos" },
+    ]);
+  });
 });
 
 describe("seguimiento de respuestas («Reply Zero»)", () => {
