@@ -16,9 +16,10 @@ import {
 } from "../ossu";
 
 describe("versionOssu", () => {
-    it("da el commit corto y la fecha del main de OSSU", () => {
+    it("da el commit completo y la fecha del main de OSSU", () => {
         const v = versionOssu();
-        expect(v.commit).toMatch(/^[0-9a-f]{7}$/);
+        expect(typeof v.commit).toBe("string");
+        expect(v.commit.length).toBeGreaterThan(7);
         expect(v.fecha).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     });
 });
@@ -71,9 +72,10 @@ describe("itinerarioOssu", () => {
     it("es una guía de tipo «itinerario» con una sección por sección OSSU", () => {
         const itinerario = itinerarioOssu();
         expect(itinerario.kind).toBe("itinerario");
-        expect(itinerario.title).toBe("Ruta de Ciencias de la Computación (OSSU)");
+        expect(itinerario.title).toBe("Currículo de Informática de OSSU");
         expect(itinerario.sections).toHaveLength(15);
-        expect(itinerario.summary).toContain("63 cursos");
+        expect(itinerario.summary).toContain(versionOssu().commit);
+        expect(itinerario.summary).toContain(AVISO_LICENCIA_OSSU);
     });
 
     it("trae un recurso por curso, con su url y etiqueta", () => {

@@ -1,148 +1,68 @@
 /*
- * ossu — Currículo de Informática de OSSU (Open Source Society University)
- * como DATOS (`config/educacion-ossu.json`: 63 cursos, MIT del repositorio,
- * cursos enlazados de sus anfitriones — el OS ENLAZA, nunca copia). Puro.
+ * ossu — Currículo OSSU (Open Source Society University) como DATOS
+ * (`config/educacion-ossu.json`: 63 cursos, MIT del repo; cursos de sus anfitriones — el OS ENLAZA, no copia). Puro.
  */
 
 import datos from "../../../config/educacion-ossu.json";
 import type { UpsertGuideInput } from "@/lib/education/study";
 
 export interface CursoOssu {
-    orden: number;
-    seccion: string;
-    bloque: string;
-    nombre: string;
-    url: string;
-    /** Anfitrión visible del enlace: el OS enlaza, nunca copia el material. */
-    anfitrion: string;
-    duracion: string;
-    esfuerzo: string;
-    requisitos: string;
-    nodo: string;
-    /** En OSSU es «elige una de estas»: se marca en la interfaz. */
-    opcional: boolean;
+    orden: number; seccion: string; bloque: string; nombre: string; url: string;
+    anfitrion: string; alternativas: { nombre?: string; url: string }[]; duracion: string;
+    esfuerzo: string; requisitos: string; nodo: string; opcional: boolean;
 }
 
-export interface SeccionOssu {
-    seccion: string;
-    bloque: string;
-    temas: string[];
-    nodo: string;
-}
+export interface SeccionOssu { seccion: string; bloque: string; temas: string[]; nodo: string; }
 
 interface DatosOssu {
-    aviso_licencia: string;
-    commit_main: string;
-    fecha_commit: string;
-    cursos_total: number;
-    secciones: SeccionOssu[];
-    cursos: CursoOssu[];
+    aviso_licencia: string; commit_main: string; fecha_commit: string; cursos_total: number;
+    secciones: SeccionOssu[]; cursos: CursoOssu[];
 }
 
 const OSSU = datos as unknown as DatosOssu;
 
-export const AVISO_LICENCIA_OSSU: string = OSSU.aviso_licencia;
+/** Aviso de licencia: el MIT cubre la lista OSSU, no el material de los cursos enlazados. */
+export const AVISO_LICENCIA_OSSU = OSSU.aviso_licencia;
 
-export function versionOssu(): { commit: string; fecha: string } {
-    return { commit: OSSU.commit_main.slice(0, 7), fecha: OSSU.fecha_commit };
-}
+export function versionOssu() { return { commit: OSSU.commit_main, fecha: OSSU.fecha_commit }; }
 
-export function seccionesOssu(): SeccionOssu[] {
-    return OSSU.secciones;
-}
+export function seccionesOssu() { return OSSU.secciones; }
 
-/** El contador oficial de cursos (63) que trae el dato de base. */
-export function contadorCursosOssu(): number {
-    return OSSU.cursos_total;
-}
+export function contadorCursosOssu() { return OSSU.cursos_total; }
 
-/** Bloques únicos, en orden de aparición: Intro CS, Core CS, Advanced CS, Final project. */
-export function bloquesOssu(): string[] {
-    const bloques: string[] = [];
-    for (const s of seccionesOssu()) if (!bloques.includes(s.bloque)) bloques.push(s.bloque);
-    return bloques;
-}
+export function bloquesOssu() { const b: string[] = []; for (const s of OSSU.secciones) if (!b.includes(s.bloque)) b.push(s.bloque); return b; }
 
-/** Los 63 cursos, en orden. */
-export function cursosOssu(): CursoOssu[] {
-    return OSSU.cursos.slice().sort((a, b) => a.orden - b.orden);
-}
+export function cursosOssu() { return OSSU.cursos.slice().sort((a, b) => a.orden - b.orden); }
 
-/** Los cursos de una sección concreta, en orden. */
-export function cursosDeSeccion(seccion: string): CursoOssu[] {
-    return OSSU.cursos.filter((c) => c.seccion === seccion).sort((a, b) => a.orden - b.orden);
-}
+export function cursosDeSeccion(seccion: string) { return OSSU.cursos.filter(c => c.seccion === seccion).sort((a, b) => a.orden - b.orden); }
 
-export function cursosDeNodo(nodoId: string): CursoOssu[] {
-    return OSSU.cursos.filter((c) => c.nodo === nodoId);
-}
+export function cursosDeNodo(nodoId: string) { return OSSU.cursos.filter(c => c.nodo === nodoId); }
 
-export function nodosConOssu(): string[] {
-    const vistos = new Set<string>();
-    const out: string[] = [];
-    for (const s of OSSU.secciones) if (!vistos.has(s.nodo)) { vistos.add(s.nodo); out.push(s.nodo); }
-    for (const c of OSSU.cursos) if (!vistos.has(c.nodo)) { vistos.add(c.nodo); out.push(c.nodo); }
-    return out;
-}
+export function nodosConOssu() { const v = new Set<string>(), o: string[] = []; for (const s of OSSU.secciones) if (!v.has(s.nodo)) { v.add(s.nodo); o.push(s.nodo); } for (const c of OSSU.cursos) if (!v.has(c.nodo)) { v.add(c.nodo); o.push(c.nodo); } return o; }
 
-function quitarAcentos(s: string): string {
-    return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-}
+function q(s: string) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
 
-const ESPAÑOL_A_INGLÉS: Record<string, string[]> = {
-    algoritmo: ["algorithm"],
-    algoritmos: ["algorithms"],
-    bases: ["databases"],
-    datos: ["data"],
-    criptografia: ["cryptography"],
-    encriptacion: ["cryptography"],
-    programacion: ["programming"],
-    red: ["network"],
-    redes: ["networks"],
-    seguridad: ["security"],
-    sistema: ["system"],
-    sistemas: ["systems"],
-};
+const E2I: Record<string, string[]> = { algoritmo: ["algorithm"], algoritmos: ["algorithms"], bases: ["databases"], datos: ["data"], criptografia: ["cryptography"], encriptacion: ["cryptography"], programacion: ["programming"], red: ["network"], redes: ["networks"], seguridad: ["security"], sistema: ["system"], sistemas: ["systems"] };
 
-export function buscarEnOssu(consulta: string, max = 5): CursoOssu[] {
-    const palabras = quitarAcentos(consulta)
-        .split(/\s+/)
-        .filter(Boolean)
-        .map((p) => [p, ...(ESPAÑOL_A_INGLÉS[quitarAcentos(p)] ?? [])]);
-    if (!palabras.length) return [];
-    const textoSeccion = new Map(
-        OSSU.secciones.map((s) => [s.seccion, `${s.seccion} ${s.temas.join(" ")}`] as const),
-    );
+export function buscarEnOssu(consulta: string, max = 5) {
+    const ps = q(consulta).split(/\s+/).filter(Boolean).map(p => [p, ...(E2I[q(p)] ?? [])]);
+    if (!ps.length) return [];
+    const ts = new Map(OSSU.secciones.map(s => [s.seccion, `${s.seccion} ${s.temas.join(" ")}`] as const));
     const out: CursoOssu[] = [];
     for (const c of OSSU.cursos) {
-        const paja = quitarAcentos(`${c.nombre} ${textoSeccion.get(c.seccion) ?? ""}`);
-        if (palabras.every((formas) => formas.some((f) => paja.includes(f)))) {
-            out.push(c);
-            if (out.length >= max) return out;
-        }
+        const p = q(`${c.nombre} ${ts.get(c.seccion) ?? ""}`);
+        if (ps.every(fs => fs.some(f => p.includes(f)))) { out.push(c); if (out.length >= max) return out; }
     }
     return out;
 }
 
 export function itinerarioOssu(): UpsertGuideInput {
-    const secciones = OSSU.secciones.map((sec) => {
-        const cursos = OSSU.cursos.filter((c) => c.seccion === sec.seccion);
-        const lineas = sec.temas.length
-            ? [`Temas: ${sec.temas.map((t) => `"${t}"`).join(", ")}.`]
-            : [];
-        for (const c of cursos) lineas.push(`- "${c.nombre}" · ${c.duracion} · ${c.esfuerzo}`);
-        return {
-            title: sec.seccion,
-            body: lineas.join("\n"),
-            resources: cursos.map((c) => ({ label: c.nombre, url: c.url, kind: "curso" as const })),
-        };
+    const secs = OSSU.secciones.map(sec => {
+        const cs = OSSU.cursos.filter(c => c.seccion === sec.seccion);
+        const ls = sec.temas.length ? [`Temas: ${sec.temas.map(t => `"${t}"`).join(", ")}.`] : [];
+        for (const c of cs) ls.push(`- "${c.nombre}" · ${c.duracion} · ${c.esfuerzo}`);
+        return { title: sec.seccion, body: ls.join("\n"), resources: cs.map(c => ({ label: c.nombre, url: c.url, kind: "curso" as const })) };
     });
     const { commit, fecha } = versionOssu();
-    return {
-        title: "Ruta de Ciencias de la Computación (OSSU)",
-        topic: "Programación",
-        summary: `Ruta completa de Ciencias de la Computación de la Open Source Society University (OSSU): ${contadorCursosOssu()} cursos, leída en ${fecha} del commit ${commit}. ${AVISO_LICENCIA_OSSU}`,
-        kind: "itinerario",
-        sections: secciones,
-    };
+    return { title: "Currículo de Informática de OSSU", topic: "Programación", summary: `Ruta completa de ciencia de la computación de la Open Source Society University (OSSU), leída en ${fecha} del commit ${commit}. ${AVISO_LICENCIA_OSSU}`, kind: "itinerario", sections: secs };
 }

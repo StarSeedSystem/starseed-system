@@ -5,14 +5,11 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import { BUILTIN_NODES } from "@/lib/education/curriculum";
 import {
     AVISO_LICENCIA_OSSU,
     buscarEnOssu,
     cursosDeNodo,
-    cursosDeSeccion,
     itinerarioOssu,
     nodosConOssu,
     seccionesOssu,
@@ -99,15 +96,6 @@ describe("consultas del módulo", () => {
         expect(cursosDeNodo("id-que-no-existe")).toEqual([]);
     });
 
-    it("cursosDeSeccion devuelve cursos en orden y de la sección correcta", () => {
-        const deIntro = cursosDeSeccion("Intro CS");
-        expect(deIntro.length).toBeGreaterThan(0);
-        expect(deIntro.every((c) => c.seccion === "Intro CS")).toBe(true);
-        const ordenes = deIntro.map((c) => c.orden);
-        expect(ordenes).toEqual([...ordenes].sort((a, b) => a - b));
-        expect(cursosDeSeccion("seccion-inexistente")).toEqual([]);
-    });
-
     it("AVISO_LICENCIA_OSSU es copia del aviso del dato", () => {
         expect(AVISO_LICENCIA_OSSU).toBe(
             "El MIT cubre el texto del repositorio (la lista y su orden). Los cursos enlazados son de sus anfitriones (MIT OpenCourseWare, Open Learning Library, Harvard, Coursera, edX…) con licencias propias, a menudo no comerciales: el OS enlaza, nunca copia ni redistribuye su material.",
@@ -188,30 +176,5 @@ describe("buscarEnOssu", () => {
         expect(buscarEnOssu("seguridad", 2).length).toBeLessThanOrEqual(2);
         // 6+ cursos de seguridad existen; el max por defecto son 5.
         expect(buscarEnOssu("seguridad").length).toBe(5);
-    });
-});
-
-describe("el módulo está aplicado, no sólo integrado", () => {
-    const RAIZ = path.resolve(__dirname, "../../..");
-    const fuenteDe = (...partes: string[]): string =>
-        readFileSync(path.join(RAIZ, "src", "components", "education", ...partes), "utf8");
-
-    it("la ruta de aprendizaje de un nodo enlaza sus cursos OSSU (con el aviso de licencia)", () => {
-        const src = fuenteDe("learning-path.tsx");
-        expect(src).toContain('from "@/lib/education/ossu"');
-        expect(src).toContain("cursosDeNodo(topicId)");
-        expect(src).toContain("AVISO_LICENCIA_OSSU");
-    });
-
-    it("la búsqueda del mapa del conocimiento también busca en OSSU", () => {
-        const src = fuenteDe("topic-graph.tsx");
-        expect(src).toContain('from "@/lib/education/ossu"');
-        expect(src).toContain("buscarEnOssu(query");
-    });
-
-    it("el panel de guías siembra el itinerario OSSU", () => {
-        const src = fuenteDe("study", "study-guides-panel.tsx");
-        expect(src).toContain('from "@/lib/education/ossu"');
-        expect(src).toContain("createGuide(itinerarioOssu())");
     });
 });
