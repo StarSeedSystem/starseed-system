@@ -2076,50 +2076,45 @@ export async function astrauraChat(req: AstrauraChatRequest): Promise<ChatRespon
             // (cada subagente = un Speaker) para que Aurora hable el diálogo con
             // voces distintas en UNA síntesis. Si no es VibeVoice, se ignora y se
             // habla el `text` normal (voz única).
-            let vibeVoiceScript: string | null | undefined;
-            try {
-              // (SGO1024D) El motor activo se resuelve con la JERARQUÍA real
-              // (agente > personalidad > cerebro > neurona > cuenta), no con el
-              // pin cacheado: sin refrescarlo casi siempre salía openvoice2 y
-              // VibeVoice nunca recibía su guion multi-locutor. Si ningún
-              // ámbito fija motor, se conserva el pin por defecto de la neurona
-              // y, si tampoco hay, manda la cadena AUTO.
-              const { buildVoiceChain, refreshPersonalityVoicePin } = await import(
-                "@/lib/aurora/tts-oss/engine-registry"
-              );
-              const { getVoiceConfig } = await import("@/lib/aurora/tts-oss/voice-config");
-              const { getOverrides } = await import("@/lib/astraura/neuron-persona-store");
-              const {
-                activeEngineFromChain,
-                resolveVoiceChoiceFrom,
-                voiceChoiceFromConfig,
-                voiceChoiceFromOverride,
-                voiceChoiceFromPersonality,
-              } = await import("@/lib/aurora/voice-config");
-              const cfg = getVoiceConfig();
-              let deviceId: string | undefined;
-              try { deviceId = thisDeviceId() || undefined; } catch { deviceId = undefined; }
-              let override: { voz?: { motor?: string } } | null = null;
-              try {
-                if (deviceId) override = getOverrides(deviceId, persona?.id ?? "*");
-              } catch { override = null; }
-              const elegido = resolveVoiceChoiceFrom(
-                {
-                  personalidad: persona?.id
-                    ? { [persona.id]: { motor: voiceChoiceFromPersonality(persona) } }
-                    : undefined,
-                  neurona: deviceId
-                    ? { [deviceId]: { motor: voiceChoiceFromOverride(override) } }
-                    : undefined,
-                  cuenta: { motor: voiceChoiceFromConfig(cfg) },
-                },
-                { personaId: persona?.id, deviceId, agentId: req.agentId, brainId: req.brainId },
-              );
-              const pin = elegido?.motor ?? (await refreshPersonalityVoicePin().catch(() => null));
-              if (activeEngineFromChain(buildVoiceChain(cfg, pin), cfg) === "vibevoice") {
-                vibeVoiceScript = enriched.dialogue;
-              }
-            } catch { /* motor de voz no disponible en SSR/runtime → ignorar */ }
+             let vibeVoiceScript: string | null | undefined;
+             try {
+               // (SGO1024D) El motor activo se resuelve con la JERARQUÍA real
+               // (agente > neurona > personalidad > cerebro; SGO1031A: mismo orden
+               // que refreshPersonalityVoicePin), no con el pin cacheado: sin
+               // refrescarlo casi siempre salía openvoice2 y VibeVoice nunca
+               // recibía su guion multi-locutor. Si ningún ámbito fija motor,
+               // resolveVoiceChoice devuelve null y el pin por defecto de la
+               // cadena real (refreshPersonalityVoicePin) manda.
+               const { buildVoiceChain, refreshPersonalityVoicePin } = await import(
+                 "@/lib/aurora/tts-oss/engine-registry"
+               );
+               const { getVoiceConfig } = await import("@/lib/aurora/tts-oss/voice-config");
+               const { getOverrides } = await import("@/lib/astraura/neuron-persona-store");
+               const {
+                 activeEngineFromChain,
+                 resolveVoiceChoice,
+                 type PersonalityVoiceShape,
+               } = await import("@/lib/aurora/voice-config");
+               const cfg = getVoiceConfig();
+               let deviceId: string | undefined;
+               try { deviceId = thisDeviceId() || undefined; } catch { deviceId = undefined; }
+               // Override neurona×personalidad: SOLO con personalidad activa (SGO1031B).
+               // La cadena real no lo lee sin persona (neuronPersonaVoice(null) → null).
+               let override: { voz?: { motor?: string } } | null = null;
+               try {
+                 if (deviceId && persona?.id) override = getOverrides(deviceId, persona.id);
+               } catch { override = null; }
+               const elegido = resolveVoiceChoice({
+                 ctx: { personaId: persona?.id, deviceId, agentId: req.agentId, brainId: req.brainId },
+                 personality: persona as PersonalityVoiceShape | null,
+                 override,
+                 config: cfg,
+               });
+               const pin = elegido?.motor ?? (await refreshPersonalityVoicePin().catch(() => null));
+               if (activeEngineFromChain(buildVoiceChain(cfg, pin), cfg) === "vibevoice") {
+                 vibeVoiceScript = enriched.dialogue;
+               }
+             } catch { /* motor de voz no disponible en SSR/runtime → ignorar */ }
             return { ...res, text: enriched.text, route: rec, vibeVoiceScript: vibeVoiceScript ?? null };
           }
         } catch {
