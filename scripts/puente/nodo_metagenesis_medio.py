@@ -748,7 +748,7 @@ def medir(modo: str, ahora: Optional[float] = None) -> Dict[str, Any]:
     # Falso mientras nadie sepa seguir la tarea de otro (COL1012E subir puntos al A1, G el líder, H al volver).
     salud["relevo"] = False
 
-    # Resumen de la cola viva (trabajando, esperando, libres)
+    # Resumen de la cola viva (trabajando, esperando, libres, sin_nuevas_s)
     viva = cola_viva()
     if viva:
         latidos_path = os.path.join(raiz, "starseed_memory_root", "olas", "latidos-" + viva)
@@ -756,17 +756,22 @@ def medir(modo: str, ahora: Optional[float] = None) -> Dict[str, Any]:
         if isinstance(lv, dict):
             tareas = lv.get("tareas") or {}
             if isinstance(tareas, dict):
-                salud["trabajando"] = any(
-                    C.tarea_viva(v.get("fase")) for v in tareas.values() if isinstance(v, dict)
-                )
-                salud["esperando"] = any(
-                    str(v.get("fase", "")).startswith("esperando") for v in tareas.values() if isinstance(v, dict)
-                )
-                trab = sum(
-                    1 for v in tareas.values() if isinstance(v, dict) and C.tarea_viva(v.get("fase"))
-                )
                 trabajadores = lv.get("trabajadores", 0) or 0
-                salud["libres"] = max(0, trabajadores - trab)
+                resumen = L.resumen_cola_viva(lv, trabajadores)
+                salud["trabajando"] = resumen["trabajando"] > 0
+                salud["esperando"] = resumen["esperando"] > 0
+                salud["libres"] = resumen["libres"]
+                # Tiempo desde la última tarea añadida (mtime del archivo de latidos como aproximación)
+                try:
+                    sin_nuevas_s = ahora - os.path.getmtime(latidos_path)
+                except OSError:
+                    sin_nuevas_s = 0.0
+                salud["cola_viva"] = {
+                    "trabajando": resumen["trabajando"],
+                    "esperando": resumen["esperando"],
+                    "libres": resumen["libres"],
+                    "sin_nuevas_s": sin_nuevas_s,
+                }
     return {"medio": medio, "raiz": raiz, "salud": salud, "cap": cap}
 
 

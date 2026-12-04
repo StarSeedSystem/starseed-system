@@ -109,6 +109,9 @@ _RE_NONCE = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
 #: Servicios de la Mac que CURAN a los demás: si caen, nadie relanza nada.
 GUARDIANES_MAC = ("com.starseed.vigia", "com.starseed.vigilante", "com.starseed.mando")
 
+#: Fases que cuentan como «trabajando» en la cola viva (escritura, tsc, pruebas, revisión, integración).
+FASES_TRABAJO_COLA = ("escribiendo", "tsc", "pruebas", "revisión", "integración")
+
 
 # ─── identidad y puntos ─────────────────────────────────────────────────────────────────
 
@@ -730,6 +733,23 @@ def mejor_medio_ocioso(nodos: Dict[str, Dict[str, Any]], excepto: Optional[str] 
     if not libres:
         return None
     return min(libres, key=lambda kv: _clave_mejor(kv[0], kv[1]))[0]
+
+
+def resumen_cola_viva(latidos_data: Dict[str, Any], trabajadores: int) -> Dict[str, int]:
+    """PURA. Resumen de la cola viva desde `latidos-<cola>.json`: trabajando, esperando, libres.
+    `latidos_data` tiene tareas con campo `fase`. Cuenta las que están en FASES_TRABAJO_COLA como
+    `trabajando`; el resto (pendientes, en cola) como `esperando`. `libres = trabajadores - trabajando`."""
+    tareas = latidos_data.get("tareas") if isinstance(latidos_data, dict) else {}
+    if not isinstance(tareas, dict):
+        tareas = {}
+    trabajando = 0
+    for v in tareas.values():
+        if isinstance(v, dict) and v.get("fase") in FASES_TRABAJO_COLA:
+            trabajando += 1
+    total = len(tareas)
+    esperando = total - trabajando
+    libres = max(0, trabajadores - trabajando)
+    return {"trabajando": trabajando, "esperando": esperando, "libres": libres}
 
 
 ALIMENTAR_QUIETA_S = 10 * 60

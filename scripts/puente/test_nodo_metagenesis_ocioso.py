@@ -54,15 +54,18 @@ class LatidoMedio(unittest.TestCase):
     def test_resume_su_tanda_viva(self):
         tar = {"fase": "escribiendo"}
         s = self.salud({"trabajadores": 4, "tareas": {"A": tar, "B": {"fase": "tsc"}, "C": {"fase": "hecho"},
-                                                     "D": {"fase": "esperando proveedor"}}})
+                                                      "D": {"fase": "esperando proveedor"}}})
         self.assertTrue(s["trabajando"] and s["esperando"])  # trabajo vivo y algo esperando
-        self.assertEqual(s["libres"], 1)  # 4 trabajadores - 3 vivas («hecho» no cuenta)
+        # libres = trabajadores - tareas en fases de trabajo (escribiendo, tsc, pruebas, revisión, integración)
+        # A=escribiendo, B=tsc → 2 trabajando; D=esperando proveedor → 1 esperando; C=hecho → no cuenta
+        self.assertEqual(s["libres"], 2)  # 4 trabajadores - 2 trabajando = 2 libres
+        # 3 tareas en fases de trabajo, 1 trabajador → 0 libres
         self.assertEqual(self.salud({"trabajadores": 1, "tareas": {"A": tar, "B": tar, "C": tar}})["libres"], 0)
         # Datos raros o archivo ausente → valores seguros, nunca negativos, sin revienta.
         for latidos in ({"tareas": []}, {"tareas": "chirona"}, None):
             self.assertEqual(self.salud(latidos).get("libres", 0), 0)
         self.assertNotIn("libres", self.salud(viva=False))  # sin cola viva no hay campo nuevo (compatibilidad)
-        # Cola viva con un solo trabajador ocupado: deja libres = trabajadores - vivas
+        # Cola viva con un solo trabajador ocupado en fase de trabajo: libres = trabajadores - trabajando
         self.assertEqual(self.salud({"trabajadores": 2, "tareas": {"A": {"fase": "tsc"}}})["libres"], 1)
 
 
