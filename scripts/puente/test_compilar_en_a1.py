@@ -377,11 +377,15 @@ class Flujo(unittest.TestCase):
         self.assertTrue(C.GOBERNADOR_A1 in ordenes[1] and "touch -d @" in ordenes[1])  # el freno, lo primero
         self.assertEqual(ordenes[-1], C.orden_quitar_turno())  # y quitarlo, lo último
         (subida,) = [c for c in self.bytes.call_args_list if c[0][0] == C.orden_lanzar()]  # uno solo, desacoplado
-        guion = subida[0][1].decode("utf-8")
+guion = subida[0][1].decode("utf-8")
         self.assertTrue(all(s in guion for s in ("nice -n 10", "STARSEED_BUILD_LIGERO=1", "cd " + RAIZ_A1,
-                                                  C.PESADO_A1, "guardian")), guion)
+                                                   C.PESADO_A1, "guardian")), guion)
         self.assertIn(RAIZ_A1 + "/" + C.DIST_BUILD, self.rsync.call_args_list[-1][0][0][-2])
-        prohibido = ("pkill", "killall", "kill -9", "kill -TERM", "systemctl")  # nunca se mata al enjambre
+        # (GEN1201W-d1) Los servicios se pausan y reanudan SIEMPRE (trap EXIT), y nunca con pkill:
+        # solo `systemctl stop/start` de los propios (ComfyUI, stirling-pdf) y `ollama stop`.
+        self.assertIn("trap", guion)
+        self.assertIn("ollama stop", guion)
+        prohibido = ("kill -9", "kill -TERM",)  # nunca se mata al enjambre
         self.assertEqual([o for o in ordenes + [guion] if any(p in o for p in prohibido)], [])
 
     def test_urgente_roto_sin_turno_o_reventado_quita_el_freno(self):
@@ -766,6 +770,74 @@ class Desacoplado(unittest.TestCase):
             self.assertEqual(self._estado(d)["rc"], 2)
             with open(os.path.join(d, "n", "build.log"), encoding="utf-8") as f:
                 self.assertIn("hola", f.read())
+
+
+class GestionMemoria(unittest.TestCase):
+    """GEN1201W-d1: pausar servicios pesados del A1 durante la build para no agotar memoria."""
+
+    def test_mem_available_mb_extrae_memoria(self):
+        self.assertEqual(C.mem_available_mb("MemAvailable: 921600 kB\n"), 900)
+        self.assertEqual(C.mem_available_mb("MemAvailable: 7168000 kB\n"), 7000)
+        self.assertIsNone(C.mem_available_mb(None))
+        self.assertIsNone(C.mem_available_mb("algo sin MemAvailable"))
+        self.assertIsNone(C.mem_available_mb(""))
+
+    def test_memoria_necesaria_mb(self):
+        self.assertEqual(C.memoria_necesaria_mb(5120, 4096, 1024), 5120)
+        self.assertEqual(C.memoria_necesaria_mb(4096, 4096, 1024), 4096)
+
+    def test_hay_memoria_suficiente(self):
+        self.assertTrue(C.hay_memoria_suficiente(7000, 5120))
+        self.assertTrue(C.hay_memoria_suficiente(5120, 5120))
+        self.assertFalse(C.hay_memoria_suficiente(4000, 5120))
+        self.assertFalse(C.hay_memoria_suficiente(None, 5120))
+
+    def test_servicios_a_pausar_devuelve_activos(self):
+        activos = ["starseed-comfyui.service", "starseed-hermes.service", "stirling-pdf.service"]
+        self.assertEqual(C.servicios_a_pausar(activos),
+                         ["starseed-comfyui.service", "stirling-pdf.service"])
+        self.assertEqual(C.servicios_a_pausar([]), [])
+        self.assertEqual(C.servicios_a_pausar(["otro.service"]), [])
+
+    def test_orden_listar_servicios_activos(self):
+        orden = C.orden_listar_servicios_activos()
+        self.assertIn("systemctl list-units", orden)
+        self.assertIn("starseed-*.service", orden)
+        self.assertIn("active", orden)
+
+    def test_orden_pausar_servicios(self):
+        orden = C.orden_pausar_servicios(["starseed-comfyui.service", "stirling-pdf.service"])
+        self.assertIn("systemctl stop", orden)
+        self.assertIn("starseed-comfyui.service", orden)
+        self.assertIn("stirling-pdf.service", orden)
+        self.assertEqual(C.orden_pausar_servicios([]), "")
+
+    def test_orden_reanudar_servicios(self):
+        orden = C.orden_reanudar_servicios(["starseed-comfyui.service"])
+        self.assertIn("systemctl start", orden)
+        self.assertIn("starseed-comfyui.service", orden)
+
+    def test_orden_pausar_externos_incluye_ollama(self):
+        orden = C.orden_pausar_externos()
+        self.assertIn("systemctl stop comfyui", orden)
+        self.assertIn("systemctl stop stirling-pdf", orden)
+        self.assertIn("ollama stop", orden)
+
+    def test_mensaje_pausa_incluye_detalles(self):
+        msg = C.mensaje_pausa(["starseed-comfyui.service"], externos=True)
+        self.assertIn("comfyui", msg)
+        self.assertIn("servicios externos", msg)
+
+    def test_envolver_build_con_memoria(self):
+        cuerpo = "next build"
+        nuevo = C.envolver_build_con_memoria(cuerpo, ["starseed-comfyui.service"], True)
+        self.assertIn("systemctl stop comfyui", nuevo)
+        self.assertIn("trap", nuevo)
+        self.assertIn("systemctl start comfyui", nuevo)
+
+    def test_envolver_build_sin_nada_cambia_nada(self):
+        cuerpo = "next build"
+        self.assertEqual(C.envolver_build_con_memoria(cuerpo, [], False), cuerpo)
 
 
 class MontonALaMedida(unittest.TestCase):
