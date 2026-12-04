@@ -17,6 +17,7 @@ export const HERRAMIENTAS_DISENO_ABIERTO: readonly HerramientaCreativa[] = [
   { id: "penpot", nombre: "Penpot", formatos: ["vector", "pizarra"], superficies: ["genesis", "poligenesis", "protomolecula", "lienzo-universal", "pizarras"] },
   { id: "krita", nombre: "Krita", formatos: ["raster"], superficies: ["metagenesis", "genesis", "protomolecula"] },
   { id: "blender", nombre: "Blender", formatos: ["3d", "video"], superficies: ["metagenesis", "genesis", "protomolecula", "lienzo-universal"] },
+  { id: "materialx", nombre: "MaterialX", formatos: ["3d"], superficies: ["metagenesis", "genesis", "protomolecula", "lienzo-universal"] },
   { id: "kdenlive", nombre: "Kdenlive", formatos: ["video", "timeline"], superficies: ["metagenesis", "protomolecula", "lienzo-universal"] },
   { id: "olive", nombre: "Olive", formatos: ["video"], superficies: ["metagenesis", "protomolecula", "lienzo-universal"] },
   { id: "natron", nombre: "Natron", formatos: ["video"], superficies: ["metagenesis", "protomolecula", "lienzo-universal"] },

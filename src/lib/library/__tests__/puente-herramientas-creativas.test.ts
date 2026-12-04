@@ -37,8 +37,8 @@ describe("puente-herramientas-creativas", () => {
   });
 
   describe("HERRAMIENTAS_DISENO_ABIERTO", () => {
-    it("contiene exactamente 13 herramientas", () => {
-      expect(HERRAMIENTAS_DISENO_ABIERTO).toHaveLength(13);
+    it("contiene exactamente 14 herramientas", () => {
+      expect(HERRAMIENTAS_DISENO_ABIERTO).toHaveLength(14);
     });
 
     it("cada herramienta tiene id, nombre, formatos y superficies", () => {
@@ -63,6 +63,7 @@ describe("puente-herramientas-creativas", () => {
         "inkscape",
         "kdenlive",
         "krita",
+        "materialx",
         "natron",
         "olive",
         "opentimelineio",
@@ -102,7 +103,7 @@ describe("puente-herramientas-creativas", () => {
 
     it("protomolecula incluye todas las herramientas del catálogo", () => {
       const res = herramientasParaSuperficie("protomolecula");
-      expect(res).toHaveLength(13);
+      expect(res).toHaveLength(14);
     });
 
     it("lienzo-universal incluye herramientas de publicación y diseño", () => {
