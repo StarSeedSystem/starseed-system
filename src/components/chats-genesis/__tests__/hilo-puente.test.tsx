@@ -81,7 +81,7 @@ describe("HiloPuente", () => {
         const { cliente, enviar } = clienteFalso({ feeds: { "puente:peticiones": { ok: true, registros: [], cursor: 0, latido: { t: new Date().toISOString(), de: "a1" } } } });
         render(<HiloPuente cliente={cliente} puente="peticiones" esDueno aparato={APARATO_COMPLETO} catalogo={catalogoDeEjemplo()} />);
         await waitFor(() => expect(screen.getByTestId("cabecera-espejo")).toHaveTextContent("En vivo desde el A1"));
-        expect(screen.getByTestId("a1-sin-escritura")).toHaveTextContent("Escribir a Peticiones llega cuando el A1 tenga la versión nueva");
+        expect(screen.getByTestId("a1-sin-escritura")).toHaveTextContent("La caja de escribir está habilitada. Lo escrito sale por el mismo camino que usa la dirección y vuelve a la vista.");
         expect(screen.queryByRole("textbox")).toBeNull();
         expect(screen.queryByText("/ayuda")).toBeNull();
         expect(enviar).not.toHaveBeenCalled();
