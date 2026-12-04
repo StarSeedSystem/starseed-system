@@ -71,6 +71,14 @@ describe('validarVinculo', () => {
     const v = { ...vinculoValido, creadoEn: '2023-01-01' };
     expect(validarVinculo(v).ok).toBe(false);
   });
+
+  it('rechaza objeto vacío', () => {
+    expect(validarVinculo({}).ok).toBe(false);
+  });
+
+  it('rechaza id válido pero destino inválido', () => {
+    expect(validarVinculo({ id: 'v', destino: {} }).ok).toBe(false);
+  });
 });
 
 describe('normalizarVinculos', () => {
