@@ -8,6 +8,7 @@
 
 import WorkCenters from "@/components/canvas/work-centers";
 import { PizarraDesignActions } from "@/components/integrations/pizarra-design-actions";
+import { BarraDisenoPizarraAbierta } from "@/components/integrations/barra-diseno-pizarra-abierta";
 
 export default function PizarrasPage() {
   return (
@@ -19,6 +20,8 @@ export default function PizarrasPage() {
         </p>
         {/* Accesos a diseño/documentos (Penpot / AppFlowy) si hay conexión. */}
         <PizarraDesignActions />
+        {/* Herramientas de diseño abierto para pizarras (Penpot, tldraw, Excalidraw, Inkscape) y enlace a storyboards/contactos. */}
+        <BarraDisenoPizarraAbierta />
         <WorkCenters />
       </div>
     </main>
