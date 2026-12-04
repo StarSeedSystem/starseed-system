@@ -115,6 +115,61 @@ describe("planificarJuegoPc · rutas A, B y C (§5.1)", () => {
     expect(r.ruta).toBe("neurona-propia");
     expect(r.avisos.some(a => a.includes("A1") && a.includes("GPU") && a.includes("juegos 3D"))).toBe(true);
   });
+
+  it("ruta A: neurona con pantalla y Rare instalado, aunque haya servidores compartidos", () => {
+    const p = planificarJuegoPc({
+      neurona: { sistema: "linux", tienePantalla: true, binarioRare: true, gpu: true, memoriaMB: 16384 },
+      servidores: [{ id: "a1", propio: false, compartido: true, gpu: true, wineOProton: true, transmision: "selkies", libreDiscoGB: 40 }],
+      persona: { id: "alex", aceptaCondicionesEpic: true },
+    });
+    expect(p.ruta).toBe("neurona-propia");
+    expect(p.pasos).toEqual(["abre Rare", "inicia sesión en Epic tú mismo"]);
+  });
+
+  it("ruta B: sin pantalla ni Rare, servidor propio con GPU y compatibilidad", () => {
+    const p = planificarJuegoPc({
+      neurona: { sistema: "linux", tienePantalla: false, binarioRare: false, gpu: true, memoriaMB: 8192 },
+      servidores: [
+        { id: "a1", propio: true, compartido: false, gpu: false, wineOProton: true, transmision: null, libreDiscoGB: 40 },
+        { id: "cpu", propio: true, compartido: false, gpu: true, wineOProton: true, transmision: "sunshine", libreDiscoGB: 40 },
+      ],
+      persona: { id: "alex", aceptaCondicionesEpic: true },
+    });
+    expect(p.ruta).toBe("servidor-propio");
+  });
+
+  it("sin condiciones de Epic decididas, la ruta C no se ofrece aunque la persona acepte", () => {
+    expect(CONDICIONES_EPIC_DECIDIDAS).toBe(false);
+    const p = planificarJuegoPc({
+      neurona: { sistema: "linux", tienePantalla: false, binarioRare: false, gpu: true, memoriaMB: 8192 },
+      servidores: [{ id: "a1", propio: false, compartido: true, gpu: true, wineOProton: true, transmision: "selkies", libreDiscoGB: 40 }],
+      persona: { id: "alex", aceptaCondicionesEpic: true },
+    });
+    expect(p.ruta).toBe("ninguna");
+    expect(p.pasos).toEqual([]);
+    expect(p.avisos).toContain("no hay ruta disponible en las condiciones actuales");
+  });
+
+  it("carpeta 0700 por persona bajo <datos>/juegos, y personaId estricto", () => {
+    expect(rutaConfigEpic("/datos", "alex-01")).toEqual({ ruta: "/datos/juegos/alex-01/legendary", modo: 0o700 });
+    for (const malo of ["Alex", "a b", "a/b", "", "-".repeat(65)])
+      expect(() => rutaConfigEpic("/datos", malo)).toThrow();
+  });
+
+  it("un texto con campos de sesión o tokens eg1~ no pasa, y uno limpio sí", () => {
+    expect(validarSinCredencialesEpic("sesión iniciada por la persona")).toEqual({ ok: true, hallazgos: [] });
+    const r = validarSinCredencialesEpic('user.json: "access_token": "eg1~AbC-1_2" y exchange_code');
+    expect(r.ok).toBe(false);
+    expect(r.hallazgos).toContain("access_token");
+    expect(r.hallazgos).toContain("exchange_code");
+    expect(r.hallazgos.some((h) => h.startsWith("eg1~"))).toBe(true);
+  });
+
+  it("solo releases del repo oficial de RareDevs", () => {
+    expect(esUrlPermitidaRare("https://github.com/RareDevs/Rare/releases/download/1.12.0.237/Rare.dmg")).toBe(true);
+    for (const url of ["https://raredevs.github.io/wring/workarounds.json", "https://protondb.com/", "https://github.com/Otro/otro/releases/download/1.0/x", "https://github.com/RareDevs/Rare/releases"])
+      expect(esUrlPermitidaRare(url)).toBe(false);
+  });
 });
 
 describe("rutaConfigEpic · carpeta de Legendary por persona (§5.3)", () => {
