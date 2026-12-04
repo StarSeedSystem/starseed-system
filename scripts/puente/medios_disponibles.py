@@ -336,6 +336,20 @@ def sondear_cloudroom(sondear=None) -> dict:
                  "no pude sondearlo (%s)" % motivo, "comprueba scripts/puente/medio_cloudroom.py")
 
 
+def _facturacion_gcloud_activa(proyecto: str) -> bool:
+    """PURA: ¿tiene el proyecto de gcloud la facturación activa?"""
+    if not proyecto:
+        return False
+    rc, out, _ = _sh(["gcloud", "billing", "projects", "describe", proyecto, "--format=json"], timeout=20)
+    if rc != 0:
+        return False
+    try:
+        data = json.loads(out)
+        return bool(data.get("billingEnabled"))
+    except (ValueError, AttributeError):
+        return False
+
+
 def clasificar_gcloud(instalado: bool, cuentas: list[str], proyecto: str, servicios: list[dict],
                       facturacion_activa: bool = True) -> dict:
     if not instalado:
@@ -730,12 +744,14 @@ def sondear() -> dict:
     except Exception:
         cuentas = []
     _, proyecto, _ = _sh(["gcloud", "config", "get-value", "project"], timeout=15)
+    proyecto = (proyecto or "").strip()
+    facturacion = _facturacion_gcloud_activa(proyecto) if cuentas and proyecto else False
     rc_c, out_c, _ = _sh(["gcloud", "run", "services", "list", "--format=json"], timeout=40) if cuentas else (1, "", "")
     try:
         servicios = json.loads(out_c) if rc_c == 0 and out_c else []
     except Exception:
         servicios = []
-    medios.append(clasificar_gcloud(instalado and rc_g == 0, cuentas, (proyecto or "").strip(), servicios))
+    medios.append(clasificar_gcloud(instalado and rc_g == 0, cuentas, proyecto, servicios, facturacion_activa=facturacion))
     medios.append(medio("colab", "Google Colab / Kaggle", "requiere_alex", "Colab: 2 vCPU · 12 GB · sesiones ≤12 h · Kaggle: 4 vCPU · 30 GB · 30 h/semana", "sin API: hace falta un cuaderno lanzador que clone el repo y corra el orquestador con las claves pegadas en la sesión", "medio por diseñar (cola futura): deploy/colab/enjambre.ipynb"))
     ruta_oracle = os.environ.get("ORACLE_JSON") or RUTA_ORACLE_JSON
     try:
