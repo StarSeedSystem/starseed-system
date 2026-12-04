@@ -716,10 +716,15 @@ def producir_bocetos(man, out, medio="mac"):
             except Exception:
                 pass
         hoja.save(os.path.join(out, "hoja_de_contactos.png"))
-        os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
-        lista = os.path.join(out, "animaticas", "lista.txt")
+        anim_dir = os.path.join(out, "animaticas")
+        os.makedirs(anim_dir, exist_ok=True)
+        lista = os.path.join(anim_dir, "lista.txt")
         horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
-        open(lista, "w").write("".join("file '%s'\n" % h["mp4"] for h in horizontales))
+        try:
+            open(lista, "w").write("".join("file '%s'\n" % h["mp4"] for h in horizontales))
+        except FileNotFoundError:
+            os.makedirs(anim_dir, exist_ok=True)
+            open(lista, "w").write("".join("file '%s'\n" % h["mp4"] for h in horizontales))
         if horizontales:
             subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy",
                             os.path.join(out, "animatica_completa_16x9.mp4")], cwd=os.path.join(out, "animaticas"),

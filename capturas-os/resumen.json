@@ -1,0 +1,24 @@
+{
+  "total": 2,
+  "exitosos": 2,
+  "errores": 0,
+  "capturas": [
+    {
+      "pantalla": "Dashboard principal",
+      "accion": "",
+      "escena": "esc01",
+      "archivo": "screenshots/archivo.png",
+      "url": "https://starseed-os.vercel.app/dashboard",
+      "estado": "exitoso"
+    },
+    {
+      "pantalla": "Network feed",
+      "accion": "",
+      "escena": "esc02",
+      "archivo": "screenshots/archivo.png",
+      "url": "https://starseed-os.vercel.app/network",
+      "estado": "exitoso"
+    }
+  ],
+  "salida": "/home/runner/work/_temp/starseed-wt/TPR1201B-d3/capturas-os"
+}
