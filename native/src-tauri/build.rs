@@ -113,6 +113,7 @@ const COMANDOS_APP: &[&str] = &[
     // Da cada volumen con identidad estable (UUID + serie): etiqueta, sistema de archivos,
     // extraíble, total, libre, punto de montaje y si es el disco del sistema (src/almacenes.rs).
     "almacenes_listar",
+    // ALC1125B-d2s-d1: almacenes — detección nativa de medios (parte 2 de 3 de la cadena)
     // ALC1125H-d1: almacenes — formatear, montar y desmontar medios (parte 1 de 3)
     // ALC1125H-d2: almacenes — renombrar medios (parte 2 de 3)
     "almacenes_formatos_disponibles",
