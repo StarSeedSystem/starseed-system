@@ -46,6 +46,7 @@ import { textoHace } from "@/lib/metagenesis/remoto";
 import { construirMediosDesarrollo } from "@/lib/metagenesis/medios-desarrollo";
 import type { Neuron } from "@/lib/neurons/neurons";
 import { onTableChange } from "@/lib/realtime/realtime";
+import { BarraHerramientasDisenoAbierto } from "./barra-herramientas-diseno-abierto";
 
 /** Solo las del líder: desconectar/contenedor NO se ofrecen aquí (van en la tarjeta de cada neurona, COL1012I). */
 type AccionLider = keyof typeof ACCIONES_DEL_LIDER;
@@ -517,6 +518,8 @@ export function MetaGenesisAutonoma() {
                     ))}
                 </ul>
             </div>
+
+            <BarraHerramientasDisenoAbierto />
         </section>
     );
 }
