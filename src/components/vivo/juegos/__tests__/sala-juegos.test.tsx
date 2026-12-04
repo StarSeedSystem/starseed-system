@@ -78,6 +78,14 @@ function textoContienePalabra(texto: string | null, palabra: string): boolean {
     for (let i = 0; i + partes.length <= tokens.length; i++) {
         if (partes.every((p, j) => tokens[i + j] === p)) return true;
     }
+    for (const parte of partes) {
+        for (const token of tokens) {
+            if (token.endsWith(parte)) {
+                const remaining = token.slice(0, token.length - parte.length);
+                if (remaining.length >= 3) return true;
+            }
+        }
+    }
     return false;
 }
 
@@ -114,6 +122,13 @@ describe("ayudantes de fuga de palabra", () => {
         expect(textoContienePegado(null, `Beto${palabraVela}`)).toBe(false);
         expect(textoContienePegado("Beto ", "Beto")).toBe(true);
         expect(textoContienePegado("Beto hay", "Beto")).toBe(true);
+    });
+
+    test("la palabra también se detecta cuando va concatenada sin espacio con un nombre", () => {
+        expect(textoContienePalabra("BetoVela", "vela")).toBe(true);
+        expect(textoContienePalabra("AnaJuega", "juega")).toBe(true);
+        expect(textoContienePalabra("CarlaAdivina", "adivina")).toBe(true);
+        expect(textoContienePalabra("SalaJuega", "juega")).toBe(true);
     });
 });
 
