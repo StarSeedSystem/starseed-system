@@ -309,7 +309,7 @@ describe("hablar", () => {
 
 describe("transcribir", () => {
   const audioBytes = new Uint8Array([82, 73, 70, 70]);
-  const params: TranscribirParams = { audio: audioBytes, idioma: "es" };
+  const params: TranscribirParams = { audio: audioBytes.buffer, idioma: "es" };
 
   it("debe retornar el texto transcrito cuando el servicio responde correctamente", async () => {
     const { fetch } = crearFetchMock([
