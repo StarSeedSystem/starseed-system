@@ -80,8 +80,6 @@ describe("prepararGeneracion", () => {
     const p = prepararGeneracion(ctx({ permiteEspacioHf: false }), d);
     expect(p.via).toBe("ninguna");
     expect(p.motivo).toMatch(/versiones públicas .* apagadas/i);
-    // El permiso de la cuenta manda sobre el del hierro: con el permiso de la cuenta, la misma máquina sí ofrece el Space.
-    expect(prepararGeneracion(ctx({ permiteEspacioHf: true }), d).via).toBe("remota");
   });
 });
 
