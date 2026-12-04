@@ -30,7 +30,7 @@ import {
   type DestinoTelepatia,
   type VinculoTelepatico,
 } from "@/lib/cerebros/telepatia";
-import { aplicarVinculoTelepatia, type EntidadVinculo } from "@/lib/cerebros/telepatia-aplicar";
+import { guardarVinculo, quitarVinculo, sincronizarAhora, type EntidadVinculo } from "@/lib/cerebros/telepatia-aplicar";
 
 export interface TelepatiaDialogProps {
   open: boolean;
@@ -194,15 +194,21 @@ export default function TelepatiaDialog({ open, onOpenChange, cerebro, cerebros,
     setOcupado(v.id);
     setError(null);
     const lista = vinculos.map((x) => (x.id === v.id ? { ...x, estado } : x));
-    await guardarLista(lista);
+    const cerebroActual = { ...cerebro, config: { ...cerebro.config, telepatia: lista } };
+    const resultado = await guardarVinculo(cerebroActual, lista.find((x) => x.id === v.id)!);
+    if (resultado) {
+      setVinculos(normalizarVinculos(resultado.config));
+    }
     setOcupado(null);
   }
 
   async function quitar(v: VinculoTelepatico) {
     setOcupado(v.id);
     setError(null);
-    const guardado = await guardarLista(vinculos.filter((x) => x.id !== v.id));
-    if (guardado) {
+    const cerebroActual = { ...cerebro, config: { ...cerebro.config, telepatia: vinculos } };
+    const resultado = await quitarVinculo(cerebroActual, v.id);
+    if (resultado) {
+      setVinculos(normalizarVinculos(resultado.config));
       setAvisos([
         "Vínculo quitado de este cerebro. Lo que ya se copió en la otra parte se conserva.",
         ...(v.destino.tipo === "cuenta"
@@ -218,11 +224,12 @@ export default function TelepatiaDialog({ open, onOpenChange, cerebro, cerebros,
     setError(null);
     setAvisos([]);
     try {
-      // La lista viva manda: así una sincronización no borra un vínculo recién creado.
       const cerebroConLista = { ...cerebro, config: { ...cerebro.config, telepatia: vinculos } };
-      const resultado = await aplicarVinculoTelepatia(v, cerebroConLista, { cerebros, entidades });
-      if (resultado.errores.length) setError(resultado.errores.join(" "));
-      if (resultado.avisos.length) setAvisos(resultado.avisos);
+      const resultado = await sincronizarAhora(cerebroConLista, v);
+      if (resultado.motivo) {
+        if (resultado.ok) setAvisos([resultado.motivo]);
+        else setError(resultado.motivo);
+      }
       if (resultado.token) setToken(resultado.token);
       if (resultado.ok) {
         const ahora = new Date().toISOString();
@@ -269,25 +276,27 @@ export default function TelepatiaDialog({ open, onOpenChange, cerebro, cerebros,
     setOcupado("nuevo");
     setError(null);
     setAvisos([]);
-  
-    const config = conVinculo({ ...cerebro.config, telepatia: vinculos }, vinculo);
-    const cerebroConVinculo = { ...cerebro, config };
+   
     try {
-      const guardado = await saveBrain(cerebroConVinculo);
-      if (!guardado) {
+      // Guardar el vínculo en el cerebro
+      const cerebroConVinculo = await guardarVinculo(cerebro, vinculo);
+      if (!cerebroConVinculo) {
         setError("No se pudo guardar el vínculo en este cerebro.");
         return;
       }
-      const listaConVinculo = normalizarVinculos(config);
+      const listaConVinculo = normalizarVinculos(cerebroConVinculo.config);
       setVinculos(listaConVinculo);
 
-      const resultado = await aplicarVinculoTelepatia(vinculo, cerebroConVinculo, { cerebros, entidades });
+      // Sincronizar ahora
+      const resultado = await sincronizarAhora(cerebroConVinculo, vinculo);
       if (resultado.token) setToken(resultado.token);
-      if (resultado.errores.length) setError(resultado.errores.join(" "));
-      if (resultado.avisos.length) setAvisos(resultado.avisos);
+      if (resultado.motivo) {
+        if (resultado.ok) setAvisos([resultado.motivo]);
+        else setError(resultado.motivo);
+      }
       if (destino.tipo === "cuenta" && !resultado.ok) {
-        const revertido = await saveBrain({ ...cerebro, config: sinVinculo(config, vinculo.id) });
-        if (revertido) setVinculos(normalizarVinculos(sinVinculo(config, vinculo.id)));
+        const revertido = await quitarVinculo(cerebroConVinculo, vinculo.id);
+        if (revertido) setVinculos(normalizarVinculos(revertido.config));
       } else if (resultado.ok) {
         const ahora = new Date().toISOString();
         setVinculos(listaConVinculo.map((x) => (x.id === vinculo.id ? { ...x, ultimaSync: ahora } : x)));

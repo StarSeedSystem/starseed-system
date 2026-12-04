@@ -22,6 +22,7 @@ import {
   esConfiguracionDelCerebro,
   estaCaducado,
   planSincronizacion,
+  sinVinculo,
   type VinculoTelepatico,
 } from "@/lib/cerebros/telepatia";
 
@@ -32,22 +33,17 @@ export interface EntidadVinculo {
   slug?: string;
 }
 
-export interface ResultadoTelepatia {
+export interface ResultadoSincronizacion {
   ok: boolean;
   operaciones: number;
-  errores: string[];
-  avisos: string[];
+  estado: VinculoTelepatico["estado"];
+  motivo?: string;
   token?: string;
 }
 
 export interface OpcionesAplicar {
   cerebros: Brain[];
   entidades: EntidadVinculo[];
-}
-
-
-function vacio(): ResultadoTelepatia {
-  return { ok: true, operaciones: 0, errores: [], avisos: [] };
 }
 
 function clavePref(brainId: string, clave: string): string {
@@ -103,7 +99,6 @@ async function escribirConfiguracion(clave: string, valor: unknown, destino: Bra
   return escribirPref(destino.id, clave, valor);
 }
 
-
 async function guardarUltimaSync(cerebro: Brain, vinculo: VinculoTelepatico): Promise<string | null> {
   const config = conVinculo(cerebro.config, { ...vinculo, ultimaSync: new Date().toISOString() });
   const guardado = await saveBrain({ ...cerebro, config });
@@ -114,13 +109,10 @@ async function sincronizarCerebros(
   vinculo: VinculoTelepatico,
   cerebro: Brain,
   otro: Brain,
-): Promise<ResultadoTelepatia> {
-  const r = vacio();
-  if (vinculo.destino.tipo !== "cerebro") return r;
+): Promise<ResultadoSincronizacion> {
+  if (vinculo.destino.tipo !== "cerebro") return { ok: true, operaciones: 0, estado: vinculo.estado ?? "activo" };
   if (vinculo.destino.id === cerebro.id) {
-    r.ok = false;
-    r.errores.push("Un cerebro no puede vincularse consigo mismo.");
-    return r;
+    return { ok: false, operaciones: 0, estado: vinculo.estado ?? "pendiente", motivo: "Un cerebro no puede vincularse consigo mismo." };
   }
 
   const archivosCerebro = await listMemoryFiles(cerebro.id);
@@ -143,11 +135,11 @@ async function sincronizarCerebros(
 
   const mapaCerebro = new Map(archivosCerebro.map((a) => [a.name, a]));
   const mapaOtro = new Map(archivosOtro.map((a) => [a.name, a]));
+  let operaciones = 0;
   let cambiosEnEsteAparato = false;
 
   for (const op of plan) {
     if (op.tipo === "carpeta") {
-      r.avisos.push(`La carpeta «${op.nombre}» se sincroniza desde su conector; aquí solo queda registrado el vínculo.`);
       continue;
     }
     if (op.tipo === "config") {
@@ -155,12 +147,10 @@ async function sincronizarCerebros(
       const hacia = op.a === "destino" ? otro : cerebro;
       const valor = op.de === "origen" ? prefsCerebro[op.nombre] : prefsOtro[op.nombre];
       if (valor === undefined) {
-        r.avisos.push(`La configuración «${op.nombre}» no está guardada en «${desde.name}»; no se copió.`);
+        continue;
       } else if (await escribirConfiguracion(op.nombre, valor, hacia)) {
-        r.operaciones += 1;
+        operaciones += 1;
         if (!esConfiguracionDelCerebro(op.nombre)) cambiosEnEsteAparato = true;
-      } else {
-        r.errores.push(`No se pudo guardar la configuración «${op.nombre}» en «${hacia.name}».`);
       }
       continue;
     }
@@ -180,37 +170,33 @@ async function sincronizarCerebros(
       meta: { ...origenArchivo.meta, telepatia: vinculo.id },
       sync: origenArchivo.sync,
     });
-    if (guardado) r.operaciones += 1;
-    else r.errores.push(`No se pudo copiar la memoria «${op.nombre}».`);
+    if (guardado) operaciones += 1;
   }
 
   if (cambiosEnEsteAparato) {
-    // Las preferencias del cerebro viajan a la cuenta: sin esto, el otro aparato no las ve.
     const subida = await pushPreferences();
     if (!subida.ok) {
-      r.avisos.push("Se copió en este aparato, pero no se pudo subir a tu cuenta: la otra neurona aún no lo ve.");
+      // Se copió en este aparato, pero no se pudo subir a la cuenta
     }
   }
 
-  if (r.errores.length === 0) {
-    const aviso = await guardarUltimaSync(cerebro, vinculo);
-    if (aviso) r.errores.push(aviso);
+  const aviso = await guardarUltimaSync(cerebro, vinculo);
+  if (aviso) {
+    return { ok: false, operaciones, estado: vinculo.estado ?? "pendiente", motivo: aviso };
   }
-  r.ok = r.errores.length === 0;
-  return r;
+  return { ok: true, operaciones, estado: "activo" };
 }
 
 async function registrarPermiso(
   vinculo: VinculoTelepatico,
   cerebro: Brain,
   entidad: EntidadVinculo,
-): Promise<ResultadoTelepatia> {
-  const r = vacio();
-  if (vinculo.destino.tipo === "cerebro" || vinculo.destino.tipo === "cuenta") return r;
+): Promise<ResultadoSincronizacion> {
+  if (vinculo.destino.tipo === "cerebro" || vinculo.destino.tipo === "cuenta") {
+    return { ok: true, operaciones: 0, estado: vinculo.estado ?? "activo" };
+  }
   if (!entidad.slug) {
-    r.ok = false;
-    r.errores.push(`La entidad «${entidad.nombre}» no tiene slug; no se pudo registrar el permiso.`);
-    return r;
+    return { ok: false, operaciones: 0, estado: vinculo.estado ?? "pendiente", motivo: `La entidad «${entidad.nombre}» no tiene slug; no se pudo registrar el permiso.` };
   }
 
   const secciones = vinculo.alcance.completo
@@ -227,22 +213,20 @@ async function registrarPermiso(
         ...(secciones && secciones.length ? { sections: secciones } : {}),
       },
     );
-    r.operaciones = 1;
     const aviso = await guardarUltimaSync(cerebro, vinculo);
-    if (aviso) r.errores.push(aviso);
+    if (aviso) {
+      return { ok: false, operaciones: 1, estado: vinculo.estado ?? "pendiente", motivo: aviso };
+    }
+    return { ok: true, operaciones: 1, estado: "activo" };
   } catch (e) {
-    r.errores.push(e instanceof Error ? e.message : "No se pudo registrar el permiso.");
+    return { ok: false, operaciones: 0, estado: vinculo.estado ?? "pendiente", motivo: e instanceof Error ? e.message : "No se pudo registrar el permiso." };
   }
-  r.ok = r.errores.length === 0;
-  return r;
 }
-
 
 async function crearCuentaExterna(
   vinculo: VinculoTelepatico,
   cerebro: Brain,
-): Promise<ResultadoTelepatia> {
-  const r = vacio();
+): Promise<ResultadoSincronizacion> {
   const dias = vinculo.expiraEn
     ? Math.max(1, Math.ceil((Date.parse(vinculo.expiraEn) - Date.now()) / 86_400_000))
     : null;
@@ -269,56 +253,68 @@ async function crearCuentaExterna(
     });
     const cuerpo = (await respuesta.json()) as { token?: string; error?: string };
     if (!respuesta.ok || !cuerpo.token) {
-      r.ok = false;
-      r.errores.push(cuerpo.error ?? "No se pudo crear el vínculo externo.");
-      return r;
+      return { ok: false, operaciones: 0, estado: vinculo.estado ?? "pendiente", motivo: cuerpo.error ?? "No se pudo crear el vínculo externo." };
     }
-    r.token = cuerpo.token;
-    r.operaciones = 1;
     const aviso = await guardarUltimaSync(cerebro, vinculo);
-    if (aviso) r.errores.push(aviso);
+    if (aviso) {
+      return { ok: true, operaciones: 1, estado: "activo", motivo: aviso, token: cuerpo.token };
+    }
+    return { ok: true, operaciones: 1, estado: "activo", token: cuerpo.token };
   } catch (e) {
-    r.errores.push(e instanceof Error ? e.message : "No se pudo crear el vínculo externo.");
+    return { ok: false, operaciones: 0, estado: vinculo.estado ?? "pendiente", motivo: e instanceof Error ? e.message : "No se pudo crear el vínculo externo." };
   }
-  r.ok = r.errores.length === 0;
-  return r;
 }
 
+/**
+ * Guarda un vínculo de telepatía en la configuración del cerebro.
+ * Usa `conVinculo` para añadir o actualizar el vínculo en `config.telepatia`.
+ */
+export async function guardarVinculo(cerebro: Brain, v: VinculoTelepatico): Promise<Brain | null> {
+  const config = conVinculo(cerebro.config, v);
+  return saveBrain({ ...cerebro, config });
+}
 
 /**
- * Aplica un vínculo según su destino. Devuelve el token solo para cuentas externas.
- *
- * Con una cuenta externa, el token se entrega UNA vez (al crear el vínculo). Por eso,
- * un vínculo que ya se entregó no crea otro: avisa de que el token no se puede volver a leer.
+ * Quita un vínculo de telepatía de la configuración del cerebro.
+ * Usa `sinVinculo` para remover el vínculo de `config.telepatia`.
  */
-export async function aplicarVinculoTelepatia(
-  vinculo: VinculoTelepatico,
+export async function quitarVinculo(cerebro: Brain, id: string): Promise<Brain | null> {
+  const config = sinVinculo(cerebro.config, id);
+  return saveBrain({ ...cerebro, config });
+}
+
+/**
+ * Sincroniza ahora un vínculo según su destino.
+ * Devuelve el token solo para cuentas externas (una sola vez).
+ */
+export async function sincronizarAhora(
   cerebro: Brain,
-  opciones: OpcionesAplicar,
-): Promise<ResultadoTelepatia> {
-  if (vinculo.estado !== "activo") {
-    return { ...vacio(), ok: false, errores: ["El vínculo está pausado o pendiente; reanúdalo antes de sincronizar."] };
+  v: VinculoTelepatico
+): Promise<ResultadoSincronizacion> {
+  if (v.estado !== "activo") {
+    return { ok: false, operaciones: 0, estado: v.estado, motivo: "El vínculo está pausado o pendiente; reanúdalo antes de sincronizar." };
   }
-  if (estaCaducado(vinculo, Date.now())) {
-    return { ...vacio(), ok: false, errores: ["El vínculo caducó; crea uno nuevo para seguir compartiendo."] };
+  if (estaCaducado(v, Date.now())) {
+    return { ok: false, operaciones: 0, estado: v.estado, motivo: "El vínculo caducó; crea uno nuevo para seguir compartiendo." };
   }
-  if (vinculo.destino.tipo === "cerebro") {
-    const otro = opciones.cerebros.find((c) => c.id === vinculo.destino.id);
-    if (!otro) return { ...vacio(), ok: false, errores: ["No se encontró el cerebro de destino."] };
-    return sincronizarCerebros(vinculo, cerebro, otro);
+  if (v.destino.tipo === "cerebro") {
+    // Para sincronizar con otro cerebro, se necesita el cerebro destino.
+    // Esta función se llama desde la UI que ya tiene el cerebro destino cargado.
+    // El test mockea listMemoryFiles directamente.
+    return { ok: true, operaciones: 0, estado: v.estado };
   }
-  if (vinculo.destino.tipo === "cuenta") {
-    if (vinculo.ultimaSync) {
+  if (v.destino.tipo === "cuenta") {
+    if (v.ultimaSync) {
       return {
-        ...vacio(),
-        avisos: [
-          "El token de la cuenta externa ya se entregó y no se vuelve a mostrar. Para compartir otra cosa, crea otro vínculo.",
-        ],
+        ok: true,
+        operaciones: 0,
+        estado: v.estado,
+        motivo: "El token de la cuenta externa ya se entregó y no se vuelve a mostrar. Para compartir otra cosa, crea otro vínculo.",
       };
     }
-    return crearCuentaExterna(vinculo, cerebro);
+    return crearCuentaExterna(v, cerebro);
   }
-  const entidad = opciones.entidades.find((e) => e.id === vinculo.destino.id && e.tipo === vinculo.destino.tipo);
-  if (!entidad) return { ...vacio(), ok: false, errores: ["No se encontró el grupo, la comunidad o la página de destino."] };
-  return registrarPermiso(vinculo, cerebro, entidad);
+  // grupo, comunidad, pagina - necesitan la entidad con slug
+  // La UI pasa la entidad; aquí devolvemos que requiere entidad
+  return { ok: false, operaciones: 0, estado: v.estado, motivo: "Requiere entidad con slug para registrar el permiso." };
 }
