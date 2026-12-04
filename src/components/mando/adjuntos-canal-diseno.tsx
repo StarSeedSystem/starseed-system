@@ -1,7 +1,7 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { Link } from "next/link";
+import Link from "next/link";
 import {
     normalizarAdjuntosDiseno,
     agruparAdjuntosPorFormato,

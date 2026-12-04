@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, Send, ShieldAlert, Sparkles } from "lucide-react";
 import type { IdCanalEspecializado, PerfilCanalEspecializado } from "@/lib/mando/canales-especializados";
 import { nombreDeCanal } from "@/lib/mando/canales-nombres";
+import type { AdjuntoRicoCanal } from "@/lib/mando/mensajes-ricos-canal";
+import { AdjuntosCanalDiseno } from "@/components/mando/adjuntos-canal-diseno";
 
 interface MensajeHilo {
     id: string;
@@ -13,6 +15,7 @@ interface MensajeHilo {
     tipo?: string;
     canal?: string;
     texto: string;
+    archivos?: AdjuntoRicoCanal[];
 }
 
 interface ResumenAlcance {
@@ -271,6 +274,9 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                                 ) : null}
                             </div>
                             <p className="whitespace-pre-wrap leading-relaxed">{m.texto}</p>
+                            {m.archivos && m.archivos.length > 0 && (
+                                <AdjuntosCanalDiseno adjuntos={m.archivos} />
+                            )}
                         </div>
                     ))
                 ) : (

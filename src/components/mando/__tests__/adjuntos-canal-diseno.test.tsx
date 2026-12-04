@@ -2,11 +2,12 @@ import "@testing-library/jest-dom/vitest";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-vi.mock("next/link", () => ({
-    Link: ({ children, href, ...props }: { children: React.ReactNode; href: string }) => (
+vi.mock("next/link", () => {
+    const Link = ({ children, href, ...props }: { children: React.ReactNode; href: string }) => (
         <a href={href} {...props}>{children}</a>
-    ),
-}));
+    );
+    return { Link, default: Link };
+});
 
 import { AdjuntosCanalDiseno } from "../adjuntos-canal-diseno";
 
