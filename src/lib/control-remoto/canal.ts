@@ -618,7 +618,6 @@ export class SesionHacia {
         this.pararLatido();
     }
 
-<<<<<<< HEAD
     /**
      * CTL1124F: mirar si la otra neurona nos tienen aceptados SIN abrir una sesión de control. La lectura sale sin
      * sesión cuando no hay una tomada aquí; si ya hay una (serie armada), se usa esa y no se cierra.
