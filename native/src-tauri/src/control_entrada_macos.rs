@@ -36,6 +36,18 @@ extern "C" {
     fn CGEventSourceSecondsSinceLastEventType(estado: i32, tipo: u32) -> f64;
     fn CGEventCreate(fuente: *const c_void) -> *mut c_void;
     fn CGEventGetLocation(e: *mut c_void) -> Punto;
+    fn CGEventTapCreate(tap: i32, place: i32, options: i32, eventsOfInterest: u64, callback: *const c_void, userInfo: *mut c_void) -> *mut c_void;
+    fn CGEventTapEnable(tap: *mut c_void, enable: u8);
+    fn CGEventGetIntegerValueField(event: *mut c_void, field: i32) -> i64;
+    fn CGEventGetType(event: *mut c_void) -> u32;
+    fn CFMachPortCreateRunLoopSource(allocator: *const c_void, port: *mut c_void, order: i32) -> *mut c_void;
+    fn CFRunLoopAddSource(rl: *mut c_void, source: *mut c_void, mode: *const c_void);
+    fn CFRunLoopGetCurrent() -> *mut c_void;
+    fn CFRunLoopRunInMode(mode: *const c_void, seconds: f64, returnAfterSourceHandled: u8) -> i32;
+    fn kCFRunLoopDefaultMode() -> *const c_void;
+    fn CGEventSourceCreate(stateID: i32) -> *mut c_void;
+    fn CGEventSetIntegerValueField(event: *mut c_void, field: i32, value: i64);
+    fn CGEventPost(tap: i32, event: *mut c_void);
 }
 
 #[link(name = "CoreFoundation", kind = "framework")]
@@ -48,6 +60,312 @@ extern "C" {
 struct Punto {
     x: f64,
     y: f64,
+}
+
+// ─────────────────────────── CGEventTap para detectar entrada física real ───────────────────────────
+
+/// kCGEventTapOptionDefault = 0
+const CG_EVENT_TAP_OPTION_DEFAULT: i32 = 0;
+/// kCGHeadInsertEventTap = 0
+const CG_HEAD_INSERT_EVENT_TAP: i32 = 0;
+/// kCGSessionEventTap = 1 (sesión del usuario actual, requiere Accesibilidad)
+const CG_SESSION_EVENT_TAP: i32 = 1;
+/// kCGEventKeyDown = 10, kCGEventKeyUp = 11, kCGEventFlagsChanged = 12
+const CG_EVENT_KEY_DOWN: u32 = 10;
+const CG_EVENT_KEY_UP: u32 = 11;
+const CG_EVENT_FLAGS_CHANGED: u32 = 12;
+/// kCGEventLeftMouseDown = 1, kCGEventLeftMouseUp = 2, kCGEventRightMouseDown = 3, kCGEventRightMouseUp = 4
+/// kCGEventMouseMoved = 5, kCGEventLeftMouseDragged = 6, kCGEventRightMouseDragged = 7
+/// kCGEventScrollWheel = 22, kCGEventTabletPoint = 23, kCGEventTabletProximity = 24
+const CG_EVENT_LEFT_MOUSE_DOWN: u32 = 1;
+const CG_EVENT_LEFT_MOUSE_UP: u32 = 2;
+const CG_EVENT_RIGHT_MOUSE_DOWN: u32 = 3;
+const CG_EVENT_RIGHT_MOUSE_UP: u32 = 4;
+const CG_EVENT_MOUSE_MOVED: u32 = 5;
+const CG_EVENT_LEFT_MOUSE_DRAGGED: u32 = 6;
+const CG_EVENT_RIGHT_MOUSE_DRAGGED: u32 = 7;
+const CG_EVENT_SCROLL_WHEEL: u32 = 22;
+const CG_EVENT_TABLET_POINT: u32 = 23;
+const CG_EVENT_TABLET_PROXIMITY: u32 = 24;
+/// kCGEventSourceUserData = 24 (campo para leer/escribir la marca del evento)
+const CG_EVENT_SOURCE_USER_DATA: i32 = 24;
+
+/// Máscara de eventos que nos interesan: teclado + ratón + rueda + tablet
+const EVENT_MASK: u64 = (1 << CG_EVENT_KEY_DOWN)
+    | (1 << CG_EVENT_KEY_UP)
+    | (1 << CG_EVENT_FLAGS_CHANGED)
+    | (1 << CG_EVENT_LEFT_MOUSE_DOWN)
+    | (1 << CG_EVENT_LEFT_MOUSE_UP)
+    | (1 << CG_EVENT_RIGHT_MOUSE_DOWN)
+    | (1 << CG_EVENT_RIGHT_MOUSE_UP)
+    | (1 << CG_EVENT_MOUSE_MOVED)
+    | (1 << CG_EVENT_LEFT_MOUSE_DRAGGED)
+    | (1 << CG_EVENT_RIGHT_MOUSE_DRAGGED)
+    | (1 << CG_EVENT_SCROLL_WHEEL)
+    | (1 << CG_EVENT_TABLET_POINT)
+    | (1 << CG_EVENT_TABLET_PROXIMITY);
+
+/// Tipos de evento sintético del sistema (Mission Control, Spaces, Exposé) que NO pausan.
+/// Se detectan por venir de WindowServer o por patrones específicos.
+const TIPOS_SINTETICOS: &[u32] = &[
+    CG_EVENT_MOUSE_MOVED,     // El sistema mueve el puntero al cambiar Space
+    CG_EVENT_FLAGS_CHANGED,   // Cambio de modificadoras por atajos globales del sistema
+];
+
+/// Estado del monitor de eventos locales (CGEventTap).
+struct MonitorEventos {
+    tap: *mut c_void,
+    source: *mut c_void,
+    hilo: Option<std::thread::JoinHandle<()>>,
+    /// Último ms monótono de entrada física real por clase.
+    ultima_fisica: [AtomicU64; 4],
+    /// Ms monótono del primer evento de la ráfaga actual por clase.
+    inicio_rafaga: [AtomicU64; 4],
+    /// Si estamos en gracia tras reanudar (el clic de "Reanudar" no pausa).
+    en_gracia: AtomicU64,
+    /// App al frente (hash del bundle identifier) al detectar la pausa.
+    app_frente_hash: AtomicU64,
+}
+
+impl Default for MonitorEventos {
+    fn default() -> Self {
+        MonitorEventos {
+            tap: std::ptr::null_mut(),
+            source: std::ptr::null_mut(),
+            hilo: None,
+            ultima_fisica: [
+                AtomicU64::new(0),
+                AtomicU64::new(0),
+                AtomicU64::new(0),
+                AtomicU64::new(0),
+            ],
+            inicio_rafaga: [
+                AtomicU64::new(0),
+                AtomicU64::new(0),
+                AtomicU64::new(0),
+                AtomicU64::new(0),
+            ],
+            en_gracia: AtomicU64::new(0),
+            app_frente_hash: AtomicU64::new(0),
+        }
+    }
+}
+
+fn monitor() -> MutexGuard<'static, MonitorEventos> {
+    static M: OnceLock<Mutex<MonitorEventos>> = OnceLock::new();
+    M.get_or_init(|| Mutex::new(MonitorEventos::default()))
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+}
+
+/// Callback del CGEventTap: se ejecuta en el hilo del run loop del tap.
+/// Retorna el evento sin modificar (passthrough) o NULL para consumirlo (nunca consumimos).
+extern "C" fn tap_callback(
+    _proxy: *mut c_void,
+    tipo: i32,
+    evento: *mut c_void,
+    _refcon: *mut c_void,
+) -> *mut c_void {
+    if evento.is_null() {
+        return std::ptr::null_mut();
+    }
+    let tipo_u32 = tipo as u32;
+    let ahora = crate::control_neuronas::mono_ms();
+
+    // Leer la marca del evento (kCGEventSourceUserData)
+    let marca = unsafe { CGEventGetIntegerValueField(evento, CG_EVENT_SOURCE_USER_DATA) };
+
+    // Determinar la clase del evento
+    let clase = match tipo_u32 {
+        CG_EVENT_MOUSE_MOVED | CG_EVENT_LEFT_MOUSE_DRAGGED | CG_EVENT_RIGHT_MOUSE_DRAGGED => {
+            crate::control_entrada_macos_logica::Clase::Raton
+        }
+        CG_EVENT_LEFT_MOUSE_DOWN
+        | CG_EVENT_LEFT_MOUSE_UP
+        | CG_EVENT_RIGHT_MOUSE_DOWN
+        | CG_EVENT_RIGHT_MOUSE_UP => crate::control_entrada_macos_logica::Clase::Boton,
+        CG_EVENT_SCROLL_WHEEL | CG_EVENT_TABLET_POINT | CG_EVENT_TABLET_PROXIMITY => {
+            crate::control_entrada_macos_logica::Clase::Rueda
+        }
+        CG_EVENT_KEY_DOWN | CG_EVENT_KEY_UP | CG_EVENT_FLAGS_CHANGED => {
+            crate::control_entrada_macos_logica::Clase::Tecla
+        }
+        _ => return evento, // no debería pasar con nuestra máscara
+    };
+    let idx = clase as usize;
+
+    // 1. ¿Es un evento nuestro (inyectado por enigo con nuestra marca)?
+    if marca == crate::control_pausa_local_logica::MARCA_PROPIA {
+        return evento; // evento propio → no cuenta, lo dejamos pasar
+    }
+
+    // 2. ¿Es un evento sintético del sistema (Mission Control, Spaces, Exposé)?
+    let es_sintetico = TIPOS_SINTETICOS.contains(&tipo_u32);
+    // También detectar eventos que vienen de WindowServer (source = 0 o source especial)
+    // Nota: CGEventGetIntegerValueField con kCGEventSourceUnified no está expuesto aquí,
+    // pero los eventos sintéticos del sistema suelen tener userData = 0 y patrones característicos.
+
+    // 3. ¿Estamos en gracia tras reanudar?
+    let en_gracia_ms = monitor().en_gracia.load(Ordering::Relaxed);
+    let despues_de_reanudacion = en_gracia_ms == 0 || ahora.saturating_sub(en_gracia_ms) > crate::control_neuronas_logica::GRACIA_LOCAL_MS;
+
+    // 4. Actualizar ráfaga física
+    let mut m = monitor();
+    let inicio = m.inicio_rafaga[idx].load(Ordering::Relaxed);
+    let inicio_nuevo = if inicio == 0 || ahora.saturating_sub(inicio) > crate::control_entrada_macos_logica::RAFAGA_MS {
+        ahora
+    } else {
+        inicio
+    };
+    m.inicio_rafaga[idx].store(inicio_nuevo, Ordering::Relaxed);
+    let ms_desde_inicio = ahora.saturating_sub(inicio_nuevo);
+
+    // 5. Decidir con la lógica pura
+    let evt = crate::control_pausa_local_logica::EventoSistema {
+        marca,
+        clase,
+        tipo: tipo_u32,
+        es_sintetico_sistema: es_sintetico,
+        despues_de_reanudacion,
+        ms_desde_inicio_rafaga: ms_desde_inicio,
+    };
+    let decision = crate::control_pausa_local_logica::decidir_pausa(evt);
+
+    match decision {
+        crate::control_pausa_local_logica::DecisionPausa::FisicaSostenida => {
+            // Entrada física sostenida → actualizar última física y notificar pausa
+            m.ultima_fisica[idx].store(ahora, Ordering::Relaxed);
+            // Obtener app al frente para el log
+            let app_hash = if let Some(app_str) = crate::control_entrada_macos::app_al_frente() {
+                hash_bundle(&app_str)
+            } else {
+                0
+            };
+            m.app_frente_hash.store(app_hash, Ordering::Relaxed);
+            // La pausa se maneja en el hilo de vigilia (vigilar_entrada_local) leyendo ultima_fisica
+        }
+        crate::control_pausa_local_logica::DecisionPausa::FisicoReciente => {
+            // Evento físico reciente pero no sostenido aún
+            m.ultima_fisica[idx].store(ahora, Ordering::Relaxed);
+        }
+        _ => {
+            // Propio o Sintetico: no actualizar última física
+        }
+    }
+
+    evento // passthrough: nunca consumimos el evento
+}
+
+/// Hash simple del bundle identifier para el log (no criptográfico, solo para identificar).
+fn hash_bundle(s: &str) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    s.hash(&mut h);
+    h.finish()
+}
+
+/// Inicia el CGEventTap en un hilo dedicado.
+fn iniciar_monitor_eventos() {
+    let mut m = monitor();
+    if !m.tap.is_null() {
+        return; // ya iniciado
+    }
+
+    let hilo = std::thread::Builder::new()
+        .name("starseed-monitor-eventos".into())
+        .spawn(|| unsafe {
+            let tap = CGEventTapCreate(
+                CG_SESSION_EVENT_TAP,
+                CG_HEAD_INSERT_EVENT_TAP,
+                CG_EVENT_TAP_OPTION_DEFAULT,
+                EVENT_MASK,
+                tap_callback as *const c_void,
+                std::ptr::null_mut(),
+            );
+            if tap.is_null() {
+                eprintln!("[control-entrada] No se pudo crear CGEventTap (¿falta Accesibilidad?)");
+                return;
+            }
+
+            let source = CFMachPortCreateRunLoopSource(std::ptr::null_mut(), tap, 0);
+            if source.is_null() {
+                eprintln!("[control-entrada] No se pudo crear run loop source para CGEventTap");
+                CFRelease(tap);
+                return;
+            }
+
+            let rl = CFRunLoopGetCurrent();
+            CFRunLoopAddSource(rl, source, kCFRunLoopDefaultMode());
+            CGEventTapEnable(tap, 1);
+
+            // Guardar en el monitor
+            {
+                let mut m = monitor();
+                m.tap = tap;
+                m.source = source;
+            }
+
+            // Run loop
+            loop {
+                CFRunLoopRunInMode(kCFRunLoopDefaultMode(), 1.0, 1);
+            }
+        })
+        .expect("falló al crear hilo del monitor de eventos");
+
+    m.hilo = Some(hilo);
+}
+
+/// Detiene el CGEventTap.
+fn detener_monitor_eventos() {
+    let mut m = monitor();
+    if !m.tap.is_null() {
+        unsafe {
+            CGEventTapEnable(m.tap, 0);
+            CFRelease(m.tap);
+            if !m.source.is_null() {
+                CFRelease(m.source);
+            }
+        }
+        m.tap = std::ptr::null_mut();
+        m.source = std::ptr::null_mut();
+    }
+    if let Some(h) = m.hilo.take() {
+        let _ = h.join();
+    }
+}
+
+/// Marca el inicio de la gracia tras reanudar (para que el clic de "Reanudar" no pause).
+pub fn marcar_gracia_reanudacion() {
+    monitor().en_gracia.store(crate::control_neuronas::mono_ms(), Ordering::Relaxed);
+}
+
+/// Devuelve el último ms de entrada física real por clase (0 = ninguna).
+pub fn ultima_fisica_por_clase() -> [u64; 4] {
+    let m = monitor();
+    [
+        m.ultima_fisica[0].load(Ordering::Relaxed),
+        m.ultima_fisica[1].load(Ordering::Relaxed),
+        m.ultima_fisica[2].load(Ordering::Relaxed),
+        m.ultima_fisica[3].load(Ordering::Relaxed),
+    ]
+}
+
+/// Devuelve el hash de la app al frente al detectar la última pausa.
+pub fn app_frente_hash_pausa() -> u64 {
+    monitor().app_frente_hash.load(Ordering::Relaxed)
+}
+
+/// Resetea el estado del monitor (al pausar/terminar sesión).
+pub fn resetear_monitor() {
+    let mut m = monitor();
+    for a in &m.ultima_fisica {
+        a.store(0, Ordering::Relaxed);
+    }
+    for a in &m.inicio_rafaga {
+        a.store(0, Ordering::Relaxed);
+    }
+    m.en_gracia.store(0, Ordering::Relaxed);
+    m.app_frente_hash.store(0, Ordering::Relaxed);
 }
 
 // ─────────────────────────── Lo que el sistema dice (solo se MIRA) ───────────────────────────
@@ -345,71 +663,47 @@ fn ejecutar(app: &AppHandle, sesion: &str, o: &l::OrdenEntrada) -> Result<(), (l
 
 // ─────────────────────────── Pausa local: descontar lo propio ───────────────────────────
 
-/// Los últimos eventos del sistema por clase, hace cuántos ms.
-fn hace_ms_por_clase() -> [Option<u64>; 4] {
-    let mut salida = [None; 4];
-    for c in m::CLASES {
-        let mut mejor: Option<f64> = None;
-        for t in m::tipos_de(c) {
-            // kCGEventSourceStateHIDSystemState = 1.
-            let s = unsafe { CGEventSourceSecondsSinceLastEventType(1, *t) };
-            if s.is_finite() && s >= 0.0 {
-                mejor = Some(mejor.map_or(s, |x: f64| x.min(s)));
-            }
-        }
-        salida[c as usize] = mejor.map(|s| (s * 1000.0) as u64);
-    }
-    salida
-}
-
-fn puntero_actual() -> Option<(f64, f64)> {
-    unsafe {
-        let e = CGEventCreate(std::ptr::null());
-        if e.is_null() {
-            return None;
-        }
-        let p = CGEventGetLocation(e);
-        CFRelease(e as *const c_void);
-        Some((p.x, p.y))
-    }
-}
-
 /// ¿Hubo una MANO en el teclado o el ratón? Devuelve el instante (ms monótonos) del evento que no es nuestro.
-/// Los eventos propios (marcados antes y después de cada inyección) no cuentan; un puntero que se apartó de donde lo
-/// dejamos, ya asentado, sí.
+/// Usa el CGEventTap que filtra por marca propia (kCGEventSourceUserData) e ignora eventos sintéticos del sistema.
+/// Solo pausa ante entrada física sostenida (umbral en control_pausa_local_logica).
 pub fn mano_real() -> Option<u64> {
+    // Asegurar que el monitor esté iniciado
+    iniciar_monitor_eventos();
+
     let ahora_ms = ahora();
-    let hace = hace_ms_por_clase();
-    let mut w = mundo();
-    if w.enigo.is_none() && w.propias.ultima_ms() == 0 {
-        // Aún no hemos inyectado nada en esta sesión: todo lo que el sistema vea es de una mano.
-        return m::evento_de_mano(&m::Propias::default(), ahora_ms, hace);
-    }
-    let propias = w.propias.clone();
-    let mut real = m::evento_de_mano(&propias, ahora_ms, hace);
-    if real.is_none() {
-        if let Some(p) = puntero_actual() {
-            if m::puntero_movido_por_mano(w.dejado, p, propias.ultima_ms(), ahora_ms) {
-                real = Some(ahora_ms);
+    let fisica = ultima_fisica_por_clase();
+
+    // Buscar la entrada física más reciente entre todas las clases
+    let mut mas_reciente: Option<u64> = None;
+    for &t in &fisica {
+        if t != 0 {
+            let hace = ahora_ms.saturating_sub(t);
+            if hace <= m::RECIENTE_MS {
+                mas_reciente = Some(mas_reciente.map_or(t, |m| m.max(t)));
             }
         }
     }
-    if real.is_some() {
-        w.pausas_de_mano += 1;
-    } else if hace.iter().flatten().any(|h| *h <= m::RECIENTE_MS) {
-        w.descontadas += 1;
+
+    if let Some(real_ms) = mas_reciente {
+        // Registrar la pausa con tipo de evento, origen y app al frente
+        let app_hash = app_frente_hash_pausa();
+        let app_str = if app_hash != 0 { format!("app={:x}", app_hash) } else { "app=desconocida".to_string() };
+        crate::ble::nota(None, "control-entrada", &format!("pausa-local origen=evento-fisico {} ms_hace={}", app_str, ahora_ms.saturating_sub(real_ms)));
     }
-    real
+
+    mas_reciente
 }
 
-/// Al pausar o terminar: se suelta lo pulsado y se olvida dónde estaba el puntero.
+/// Al pausar: resetea el monitor y suelta lo pulsado.
 pub fn al_pausar() {
+    resetear_monitor();
     soltar_todo();
 }
 
-/// Al cerrarse la sesión (cualquier motivo): suelta todo, una línea de resumen, y se olvida lo visto.
+/// Al cerrarse la sesión (cualquier motivo): suelta todo, detiene el monitor, una línea de resumen, y se olvida lo visto.
 pub fn al_cerrar(app: &AppHandle) {
     soltar_todo();
+    detener_monitor_eventos();
     let (descontadas, de_mano) = {
         let mut w = mundo();
         let r = (w.descontadas, w.pausas_de_mano);

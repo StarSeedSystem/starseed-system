@@ -306,6 +306,7 @@ pub fn control_neuronas_abrir(app: AppHandle, webview: tauri::Webview, de: Strin
             let alcance = crate::control_ajustes::actuales(&app).alcance;
             anotar(&app, "sesion-abierta", &format!("de={de8} nivel={nivel} alcance={}", l::alcance_de_registro(&alcance)));
             crate::ble::nota(None, "control-sesion", &l::linea_inicio_sesion(&de8, &nivel, &alcance));
+            crate::bandeja::sincronizar_actividad(true);
             Ok(token)
         }
         Err(e) => {
@@ -423,6 +424,7 @@ pub fn control_neuronas_parar(app: AppHandle, motivo: String, token: Option<Stri
                 nota_fin_sesion(&app, &de8, motivo_limpio);
                 if control().activas().is_empty() {
                     quitar_indicador(&app);
+                    crate::bandeja::sincronizar_actividad(false);
                     let _ = app.emit(EVENTO_PARADA, serde_json::json!({ "motivo": motivo_limpio }));
                 } else {
                     let (nombres, color_rest, nivel_rest) = {
@@ -610,6 +612,8 @@ pub(crate) fn otras_sesiones_vivas(token: &str) -> bool {
 pub(crate) fn reanudar(app: &AppHandle, desde: &str) {
     let medida = control().reanudar_medida(mono_ms());
     if let Some(p) = medida {
+        #[cfg(target_os = "macos")]
+        crate::control_entrada_macos::marcar_gracia_reanudacion();
         anotar(app, "reanudada", desde);
         crate::ble::nota(None, "control-pausa", &l::linea_pausa_escritorio_sale("reanudar", p));
         marcar_pausa_indicador(app, false);
@@ -623,6 +627,8 @@ pub(crate) fn reanudar(app: &AppHandle, desde: &str) {
 pub(crate) fn vencer_pausa_local(app: &AppHandle) {
     let medida = control().vencer_pausa(mono_ms());
     if let Some(p) = medida {
+        #[cfg(target_os = "macos")]
+        crate::control_entrada_macos::marcar_gracia_reanudacion();
         anotar(app, "reanudada", "sola-a-los-3-s");
         crate::ble::nota(None, "control-pausa", &l::linea_pausa_escritorio_sale("reanudada-sola", p));
         marcar_pausa_indicador(app, false);
@@ -634,6 +640,7 @@ pub(crate) fn vencer_pausa_local(app: &AppHandle) {
 pub fn parar(app: &AppHandle, motivo: &str) {
     let s = control().parar(mono_ms(), motivo);
     quitar_indicador(app);
+    crate::bandeja::sincronizar_actividad(false);
     if let Some(s) = s {
         anotar(app, "sesion-parada", &format!("de={} motivo={motivo}", s.de.chars().take(8).collect::<String>()));
         nota_fin_sesion(app, &s.de.chars().take(8).collect::<String>(), motivo); // CTL1117C
@@ -719,6 +726,7 @@ pub fn iniciar(app: &AppHandle) {
             }
             if control().activas().is_empty() {
                 quitar_indicador(&h);
+                crate::bandeja::sincronizar_actividad(false);
                 let _ = h.emit(EVENTO_PARADA, serde_json::json!({ "motivo": "caducada" }));
             } else {
                 let (nombres, color_rest, nivel_rest) = {
