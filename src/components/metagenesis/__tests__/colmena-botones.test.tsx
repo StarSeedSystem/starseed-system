@@ -200,6 +200,8 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
     });
 
 });
+
+describe("colmena-botones · sin nodo (solo navegador)", () => {
     it("sin nodo, sin contenedor, enCurso = 0, el botón de desconectar está oculto", () => {
         const b = botonesNeurona({ nodo: null, vivo: true, so: "macos", enCurso: 0 });
         expect(b.desconectar).toMatchObject({ visible: false, habilitado: false, etiqueta: "", explica: "" });
@@ -209,6 +211,37 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
         const b = botonesNeurona({ nodo: null, vivo: true, so: "macos", enCurso: 0 });
         expect(b.contenedor).toMatchObject({ visible: false, habilitado: false, etiqueta: "", explica: "" });
     });
+
+    it("sin nodo (solo navegador), el botón de instalar está visible y habilitado para macOS", () => {
+        const b = botonesNeurona({ nodo: null, vivo: true, so: "macos", enCurso: 0 });
+        expect(b.instalar).toMatchObject({
+            visible: true,
+            habilitado: true,
+            etiqueta: "Instalar el trabajador",
+            explica: "Un comando en la terminal de este aparato.",
+        });
+    });
+
+    it("sin nodo (solo navegador), el botón de instalar está visible y habilitado para Linux", () => {
+        const b = botonesNeurona({ nodo: null, vivo: true, so: "linux", enCurso: 0 });
+        expect(b.instalar).toMatchObject({
+            visible: true,
+            habilitado: true,
+            etiqueta: "Instalar el trabajador",
+            explica: "Un comando en la terminal de este aparato.",
+        });
+    });
+
+    it("sin nodo (solo navegador), el botón de instalar está oculto para iOS", () => {
+        const b = botonesNeurona({ nodo: null, vivo: true, so: "ios", enCurso: 0 });
+        expect(b.instalar).toMatchObject({ visible: false, habilitado: false, etiqueta: "", explica: "" });
+    });
+
+    it("sin nodo (solo navegador), el botón de instalar está oculto para otro SO", () => {
+        const b = botonesNeurona({ nodo: null, vivo: true, so: "otro", enCurso: 0 });
+        expect(b.instalar).toMatchObject({ visible: false, habilitado: false, etiqueta: "", explica: "" });
+    });
+});
 // ─── el traductor latido → tarjeta (puro) ──────────────────────────────────────────────────────────────
 
 const A1 = "oracle-a1-bbbbbb";
