@@ -375,5 +375,254 @@ def test_director_schedule_lee_desde_agenda_json():
         assert r["ritmo_efectivo"] == 120, f"Esperado 120s (2min), got {r['ritmo_efectivo']}"
 
 
+# ── pruebas para riesgos identificados en objeción ────────────────────────────────
+
+def test_parsear_ritmo_no_fallback_silencioso_minutos():
+    """parsear_ritmo('15min') NO debe hacer fallback silencioso a 60s; debe parsear 900s o lanzar."""
+    # El bug reportado: int(info["ritmo"].split()[0].replace("s", "")) falla para "15min"
+    # y captura ValueError forzando 60s. Nuestra implementación debe parsear correctamente.
+    assert AD.parsear_ritmo("15min") == 900
+    assert AD.parsear_ritmo("5min") == 300
+    assert AD.parsear_ritmo("1min") == 60
+    # Verificar que NO devuelve 60 (el fallback silencioso del bug)
+    assert AD.parsear_ritmo("15min") != 60
+    assert AD.parsear_ritmo("5min") != 60
+
+
+def test_parsear_ritmo_no_fallback_silencioso_horas():
+    """parsear_ritmo('3h') NO debe hacer fallback silencioso a 60s; debe parsear 10800s o lanzar."""
+    assert AD.parsear_ritmo("3h") == 10800
+    assert AD.parsear_ritmo("1h") == 3600
+    assert AD.parsear_ritmo("24h") == 86400
+    assert AD.parsear_ritmo("3h") != 60
+    assert AD.parsear_ritmo("1h") != 60
+
+
+def test_parsear_ritmo_no_fallback_silencioso_dias():
+    """parsear_ritmo('1d') NO debe hacer fallback silencioso a 60s; debe parsear 86400s o lanzar."""
+    assert AD.parsear_ritmo("1d") == 86400
+    assert AD.parsear_ritmo("7d") == 7 * 86400
+    assert AD.parsear_ritmo("1d") != 60
+
+
+def test_parsear_ritmo_formato_invalido_lanza_no_fallback():
+    """Formato inválido debe lanzar ValueError, NO hacer fallback silencioso a 60s."""
+    try:
+        AD.parsear_ritmo("invalido")
+        assert False, "Debía lanzar ValueError"
+    except ValueError as e:
+        assert "ritmo" in str(e).lower()
+    # Verificar que no devuelve 60 silenciosamente
+    # (si no lanza, el test falla arriba)
+
+
+def test_director_schedule_fuente_unica_agenda_json():
+    """DirectorSchedule usa agenda.json como única fuente de verdad; no hay estado dual con TIPOS_DIRECTOR."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda.json"
+        # Agenda con SOLO 'produccion' y 'reactivador_completo' - sin 'verificacion'
+        agenda_personalizada = {
+            "generado": "2026-01-01 00:00:00",
+            "gobernador_intervalo_s": 60,
+            "reactivador_completo_intervalo_s": 1800,
+            "directores": {
+                "produccion": {
+                    "ritmo_s": "2min",
+                    "disparadores": ["cola_pendiente_sin_en_curso"],
+                    "enfriamiento_s": 60,
+                    "descripcion": "Test",
+                },
+                "reactivador_completo": {
+                    "ritmo_s": "10min",
+                    "disparadores": ["periodico"],
+                    "enfriamiento_s": 300,
+                    "descripcion": "Test",
+                },
+            },
+        }
+        ruta.write_text(json.dumps(agenda_personalizada, ensure_ascii=False, indent=1), encoding="utf-8")
+
+        sched = AD.DirectorSchedule(ruta_agenda=str(ruta))
+
+        # 'verificacion' NO está en agenda.json → debe ser desconocido (no caer a TIPOS_DIRECTOR por defecto)
+        r = sched.schedule("verificacion", _estado_limpio())
+        assert r["ok"] is True
+        assert r["disparar"] is False
+        assert "desconocido" in r.get("mensaje", "").lower() or "desconocido" in r.get("motivo", "").lower()
+
+        # 'produccion' SÍ está en agenda.json → usa ritmo del archivo (120s)
+        estado = _estado_limpio()
+        estado["colas"] = {"pendientes": 1, "en_curso": 0}
+        r = sched.schedule("produccion", estado)
+        assert r["ritmo_efectivo"] == 120
+
+
+def test_director_schedule_sin_archivo_usa_defectos():
+    """Sin archivo de agenda, DirectorSchedule usa TIPOS_DIRECTOR por defecto (comportamiento legacy)."""
+    sched = AD.DirectorSchedule(ruta_agenda="/ruta/que/no/existe/agenda.json")
+    estado = _estado_limpio()
+    estado["colas"] = {"pendientes": 1, "en_curso": 0}
+
+    # 'produccion' debe usar ritmo por defecto (5 min = 300s)
+    r = sched.schedule("produccion", estado)
+    assert r["ritmo_efectivo"] == 300
+
+
+def test_gobernador_consulta_agenda_cada_60s():
+    """Interfaz para gobernador: schedule() se puede llamar cada 60s y devuelve decisiones consistentes."""
+    sched = AD.DirectorSchedule()
+    estado = _estado_limpio()
+    estado["colas"] = {"pendientes": 3, "en_curso": 0}
+    estado["ahora"] = 1000000.0
+
+    # Primera llamada (t=1000000): debe disparar por cola pendiente
+    r1 = sched.schedule("produccion", estado)
+    assert r1["disparar"] is True
+    assert "cola" in r1["motivo"].lower()
+
+    # Simular trigger (ejecución real) - la acción procesa la cola
+    def accion_procesa_cola(tipo, est):
+        est["colas"]["pendientes"] = 0  # cola procesada
+        est["colas"]["en_curso"] = 1    # una tarea en curso
+        return {"ok": True, "procesadas": 3}
+
+    sched.trigger("produccion", estado, accion_procesa_cola)
+
+    # Segunda llamada inmediata (t=1000000): enfriamiento activo
+    r2 = sched.schedule("produccion", estado)
+    assert r2["disparar"] is False
+    assert "enfriamiento" in r2["motivo"].lower()
+
+    # Tercera llamada tras 4 min (t=1000240): enfriamiento 3 min = 180s, ya pasó
+    # Pero cola ya no tiene pendientes (fue procesada), y hay 1 en_curso
+    estado["ahora"] = 1000240.0
+    r3 = sched.schedule("produccion", estado)
+    assert r3["disparar"] is False
+    assert "esperando" in r3["motivo"].lower() or "ritmo" in r3["motivo"].lower()
+
+    # Cuarta llamada tras 6 min (t=1000360): ritmo periódico cumplido (5 min = 300s desde último disparo)
+    # Pero aún hay 1 en_curso, así que no dispara por cola; solo por ritmo si ya no hay enfriamiento
+    estado["ahora"] = 1000360.0
+    r4 = sched.schedule("produccion", estado)
+    # ritmo_efectivo = 300s, último disparo = 1000000, ahora = 1000360 → 360s ≥ 300s → dispara por ritmo
+    assert r4["disparar"] is True
+    assert "periódico" in r4["motivo"].lower() or "periodic" in r4["motivo"].lower()
+
+
+def test_reactivador_mando_integracion_interfaz():
+    """Interfaz para reactivar_mando.py: puede invocar schedule/trigger para reactivador_completo."""
+    sched = AD.DirectorSchedule()
+    estado = _estado_limpio()
+    estado["ahora"] = 1000000.0
+    estado["ultimo_reactivador_completo"] = 1000000.0 - 31 * 60  # hace 31 min (> 30 min intervalo)
+
+    # reactivar_mando.py llamaría a schedule("reactivador_completo", estado)
+    r = sched.schedule("reactivador_completo", estado)
+    assert r["ok"] is True
+    assert r["disparar"] is True
+    assert "periodic" in r["motivo"].lower() or "completo" in r["motivo"].lower()
+
+    # Y luego a trigger para ejecutar
+    ejecutado = []
+    def accion_reactivador(tipo, est):
+        ejecutado.append(tipo)
+        return {"ok": True, "revisados": ["produccion", "verificacion"]}
+
+    r_trigger = sched.trigger("reactivador_completo", estado, accion_reactivador)
+    assert r_trigger["ok"] is True
+    assert ejecutado == ["reactivador_completo"]
+    assert estado["ultimo_reactivador_completo"] == 1000000.0
+    assert estado["reactivador_en_marcha"] is True
+
+
+def test_autocuracion_mando_integracion_interfaz():
+    """Interfaz para autocuracion_mando.py: puede consultar directores de reparación (restauradores, supervisores)."""
+    sched = AD.DirectorSchedule()
+    estado = _estado_limpio()
+    estado["ahora"] = 1000000.0
+    estado["servicios"] = {"director": False, "gobernador": True, "mando": True, "nodo-metagenesis": True}
+
+    # autocuracion_mando.py detecta servicio caído y consulta restauradores
+    r = sched.schedule("restauradores", estado)
+    assert r["ok"] is True
+    assert r["disparar"] is True
+    assert "servicio" in r["motivo"].lower() or "caid" in r["motivo"].lower()
+
+    # Y también supervisores por latido viejo
+    estado["latidos"] = {"director": 999000, "gobernador": 999950}  # director hace 1000s
+    r2 = sched.schedule("supervisores", estado)
+    assert r2["ok"] is True
+    assert r2["disparar"] is True
+    assert "latido" in r2["motivo"].lower() or "viejo" in r2["motivo"].lower()
+
+
+def test_agenda_json_generado_es_fuente_unica_para_directorschedule():
+    """agenda.json generado por generar_agenda() es la MISMA que lee DirectorSchedule (no dual)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda.json"
+
+        # Generar agenda
+        agenda_generada = AD.generar_agenda(str(ruta))
+
+        # Leer con DirectorSchedule
+        sched = AD.DirectorSchedule(ruta_agenda=str(ruta))
+
+        # Verificar que cada director en agenda.json coincide con lo que usa DirectorSchedule
+        for nombre, cfg_archivo in agenda_generada["directores"].items():
+            cfg_sched = sched._tipos_director.get(nombre)
+            assert cfg_sched is not None, f"Director {nombre} no cargado en DirectorSchedule"
+
+            # ritmo_s en archivo es string legible ("5min"), en schedule es int segundos (300)
+            ritmo_archivo_seg = AD.parsear_ritmo(cfg_archivo["ritmo_s"])
+            assert cfg_sched["ritmo_s"] == ritmo_archivo_seg, \
+                f"{nombre}: archivo={ritmo_archivo_seg}s, schedule={cfg_sched['ritmo_s']}s"
+
+            assert cfg_sched["disparadores"] == cfg_archivo["disparadores"]
+            assert cfg_sched["enfriamiento_s"] == cfg_archivo["enfriamiento_s"]
+            assert cfg_sched["descripcion"] == cfg_archivo["descripcion"]
+
+
+def test_no_duplicidad_estado_agenda_json_y_memoria():
+    """Modificar agenda.json y recargar DirectorSchedule refleja cambios (no estado stale en memoria)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda.json"
+
+        # Agenda inicial: produccion cada 5min
+        agenda_v1 = {
+            "generado": "2026-01-01 00:00:00",
+            "gobernador_intervalo_s": 60,
+            "reactivador_completo_intervalo_s": 1800,
+            "directores": {
+                "produccion": {
+                    "ritmo_s": "5min",
+                    "disparadores": ["cola_pendiente_sin_en_curso"],
+                    "enfriamiento_s": 180,
+                    "descripcion": "v1",
+                },
+            },
+        }
+        ruta.write_text(json.dumps(agenda_v1), encoding="utf-8")
+
+        sched1 = AD.DirectorSchedule(ruta_agenda=str(ruta))
+        estado = _estado_limpio()
+        estado["colas"] = {"pendientes": 1, "en_curso": 0}
+        r1 = sched1.schedule("produccion", estado)
+        assert r1["ritmo_efectivo"] == 300  # 5min = 300s
+
+        # Modificar agenda.json: produccion cada 2min
+        agenda_v2 = dict(agenda_v1)
+        agenda_v2["directores"]["produccion"]["ritmo_s"] = "2min"
+        agenda_v2["generado"] = "2026-01-01 00:05:00"
+        ruta.write_text(json.dumps(agenda_v2), encoding="utf-8")
+
+        # Nueva instancia debe leer la v2
+        sched2 = AD.DirectorSchedule(ruta_agenda=str(ruta))
+        r2 = sched2.schedule("produccion", estado)
+        assert r2["ritmo_efectivo"] == 120  # 2min = 120s
+
+        # La instancia vieja (sched1) NO debe afectar a la nueva (aislamiento)
+        # (cada instancia carga su propia copia al inicializarse)
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
