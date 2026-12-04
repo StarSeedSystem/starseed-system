@@ -233,6 +233,20 @@ export function useMarcasGeo(): MarcasGeo {
     fotoRegistro.current = foto;
   }, [canal.union, canal.motivo, permiso, totalMarcas, colocadasMarcas]);
 
+  // (AUD1117) Una línea al registro de enlaces por cada CAMBIO de estado del mapa; nunca posición ni nombres.
+  const fotoRegistro = useRef<FotoMapa | null>(null);
+  useEffect(() => {
+    const foto: FotoMapa = {
+      union: canal.union,
+      motivo: canal.motivo,
+      permiso,
+      total: marcas.length,
+      colocadas: marcas.filter((m) => coordenadasDeVista(m.posicion)).length,
+    };
+    for (const linea of lineasDeCambio(fotoRegistro.current, foto)) anotarMapa(linea);
+    fotoRegistro.current = foto;
+  }, [canal.union, canal.motivo, permiso, marcas]);
+
   return {
     marcas, presenciaConectada: presencia.conectado, ahora, permiso, compartir,
     fijarCompartir: fijarCompartirPosicion, alMiPosicion, errorUbicacion, alErrorUbicacion: setError, desde, canal, enlaces, publicadas, camposRed,
