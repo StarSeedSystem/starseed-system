@@ -169,6 +169,9 @@ export function ElegirFondoInicial({
             className="absolute inset-0"
             modo={modoGrande}
             animar
+            webgpu={webgpu}
+            movimientoReducido={movimientoReducido}
+            rendimientoBajo={rendimientoBajo}
             ariaLabel={`Vista previa grande de ${actual.nombre}`}
           />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/40 to-transparent px-4 pb-3 pt-10">
@@ -217,7 +220,16 @@ export function ElegirFondoInicial({
                         activo ? "border-fuchsia-400 bg-fuchsia-500/[0.14] shadow-[0_0_22px_-6px_rgba(217,70,239,0.55)]" : "border-white/10 bg-white/[0.04] hover:border-fuchsia-300/50 hover:bg-white/[0.07]")}
                     >
                       <span className="relative block aspect-[16/10] w-full overflow-hidden">
-                        <MiniaturaFondo set={o.set} className="absolute inset-0" modo={modo} animar={viva === o.id} ariaLabel={`Vista previa de ${o.nombre}`} />
+                        <MiniaturaFondo
+                          set={o.set}
+                          className="absolute inset-0"
+                          modo={modo}
+                          animar={viva === o.id}
+                          webgpu={webgpu}
+                          movimientoReducido={movimientoReducido}
+                          rendimientoBajo={rendimientoBajo}
+                          ariaLabel={`Vista previa de ${o.nombre}`}
+                        />
                         {activo && (
                           <span className="absolute left-2 top-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-fuchsia-500 text-white shadow-md" aria-hidden>
                             <Check className="h-3.5 w-3.5" strokeWidth={3} />

@@ -39,6 +39,10 @@ interface MiniaturaFondoProps {
   modo: ModoVistaPrevia;
   /** Pide el motor vivo: cursor encima, foco, opción elegida o vista grande. */
   animar?: boolean;
+  /** Flags para decidir animación en hover/focus (opcionales, para compatibilidad). */
+  webgpu?: boolean;
+  movimientoReducido?: boolean;
+  rendimientoBajo?: boolean;
   className?: string;
   ariaLabel?: string;
 }
@@ -86,7 +90,7 @@ function MotorShader({ capa, modo }: { capa: BackgroundLayer; modo: ModoVistaPre
   return <canvas ref={canvasRef} aria-hidden data-modo={modo} data-listo={listo ? "si" : "no"} className="pointer-events-none absolute inset-0 block h-full w-full" style={estilo} />;
 }
 
-export function MiniaturaFondo({ set, efectoId, size, modo, animar = false, className, ariaLabel }: MiniaturaFondoProps) {
+export function MiniaturaFondo({ set, efectoId, size, modo, animar = false, webgpu, movimientoReducido, rendimientoBajo, className, ariaLabel }: MiniaturaFondoProps) {
   const [enfocado, setEnfocado] = useState(false);
 
   const conjunto = useMemo<SetFondo | undefined>(() => {
@@ -101,7 +105,14 @@ export function MiniaturaFondo({ set, efectoId, size, modo, animar = false, clas
     return c ? { ...c, opacity: 1, blend: "normal", visible: true } : null;
   }, [conjunto]);
 
-  const conMotor = modo !== "imagen" && !!capa && (modo === "animada" || animar || enfocado);
+  const hayWebgpu = webgpu ?? modo !== "imagen";
+  const reducido = movimientoReducido ?? false;
+  const bajoRendimiento = rendimientoBajo ?? false;
+
+  /** Motor encendido: si hay WebGPU y (modo base animado O hover/focus) y no hay movimiento reducido. */
+  const conMotor = hayWebgpu && !!capa && !reducido && (modo === "animada" || animar || enfocado);
+  /** Modo que se pasa al MotorShader: en hover/focus anima si hay WebGPU y no hay movimiento reducido. */
+  const modoMotor = (animar || enfocado) && hayWebgpu && !reducido ? "animada" : modo;
   const tamano: CSSProperties | undefined = size && size.w > 0 && size.h > 0 ? { width: size.w, height: size.h, flexShrink: 0 } : undefined;
 
   return (
@@ -114,7 +125,7 @@ export function MiniaturaFondo({ set, efectoId, size, modo, animar = false, clas
       onFocus={() => setEnfocado(true)}
       onBlur={() => setEnfocado(false)}
     >
-      {conMotor && capa && <MotorShader capa={capa} modo={animar || enfocado ? modo : "quieta"} />}
+      {conMotor && capa && <MotorShader capa={capa} modo={modoMotor} />}
     </div>
   );
 }

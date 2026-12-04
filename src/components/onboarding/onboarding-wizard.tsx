@@ -130,8 +130,7 @@ import {
  * (`.starseed-fondo.json`) con el catálogo instalado. Cancelar o un archivo malo no rompe el rito. */
 async function anadirFondo(origen: OrigenAnadirFondo): Promise<OpcionFondoInicial | null> {
   if (origen === "libreria") {
-    toast.info("Los fondos de la Librería se instalan desde la Biblioteca; mientras, usa «Desde mis archivos».");
-    return null;
+    return await seleccionarFondoDeLibreria();
   }
   const { cargarCatalogo } = await import("@/lib/appearance/catalogo-shaders");
   const archivo = await new Promise<File | null>((resolver) => {
@@ -147,6 +146,63 @@ async function anadirFondo(origen: OrigenAnadirFondo): Promise<OpcionFondoInicia
   const r = importarSet(await archivo.text(), { catalogo: await cargarCatalogo() });
   if (!r.ok) { toast.error(`No es un fondo válido: ${r.motivos[0] ?? "formato desconocido"}`); return null; }
   return { id: r.set.id, nombre: r.set.nombre, set: r.set };
+}
+
+/** Selector de fondos publicados de la Librería (repo fondos-shaders). */
+async function seleccionarFondoDeLibreria(): Promise<OpcionFondoInicial | null> {
+  const { FONDO_SHADER_REPO } = await import("@/lib/library/packages");
+  const paquetesFondo = FONDO_SHADER_REPO.packages.filter((p) => p.kind === "design" && p.payload.setFondo);
+  return await new Promise((resolver) => {
+    const contenedor = document.createElement("div");
+    contenedor.innerHTML = `
+      <div style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.8);font-family:system-ui;">
+        <div style="background:#111;border:1px solid #333;border-radius:16px;padding:24px;max-width:520px;max-height:80vh;overflow:auto;color:#fff;">
+          <h2 style="margin:0 0 16px;font-size:18px;">Añadir desde la Librería</h2>
+          <p style="margin:0 0 16px;font-size:13px;color:#aaa;">Elige un fondo publicado para añadirlo a tu catálogo.</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;">
+            ${paquetesFondo.map((p) => `
+              <button data-id="${p.id}" style="background:#1a1a2e;border:1px solid #2a2a4a;border-radius:12px;padding:12px;cursor:pointer;text-align:left;transition:border-color .2s;">
+                <div style="font-weight:600;font-size:13px;margin-bottom:4px;">${p.name}</div>
+                <div style="font-size:11px;color:#888;">${p.description.slice(0,80)}…</div>
+              </button>
+            `).join("")}
+          </div>
+          <button id="cancelar" style="margin-top:16px;width:100%;padding:10px;border-radius:8px;border:1px solid #444;background:transparent;color:#aaa;cursor:pointer;">Cancelar</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(contenedor);
+    const dialogo = contenedor.firstElementChild as HTMLElement;
+    const limpiar = () => { document.body.removeChild(contenedor); resolver(null); };
+    dialogo.querySelectorAll("button[data-id]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-id")!;
+        const pkg = paquetesFondo.find((p) => p.id === id)!;
+        const setFondo = pkg.payload.setFondo as any;
+        document.body.removeChild(contenedor);
+        resolver({
+          id: pkg.id,
+          nombre: pkg.name,
+          set: {
+            formato: "starseed-fondo.v1" as const,
+            version: 1,
+            id: pkg.id,
+            nombre: pkg.name,
+            autor: pkg.author,
+            licencias: ["MIT"],
+            base: null,
+            capas: [
+              { id: "shader-1", kind: "shader", visible: true, opacity: 1, blend: "normal", preset: { components: setFondo.components, structureVersion: setFondo.structureVersion }, position: { x: 0, y: 0, width: 1, height: 1 }, rotation: 0, mask: null },
+            ],
+            creado: new Date().toISOString(),
+          } as any,
+        });
+      });
+    });
+    dialogo.querySelector("#cancelar")?.addEventListener("click", limpiar);
+    dialogo.addEventListener("click", (e) => { if (e.target === dialogo) limpiar(); });
+    document.addEventListener("keydown", function esc(e) { if (e.key === "Escape") { document.removeEventListener("keydown", esc); limpiar(); } });
+  });
 }
 
 const STEP_NARRATION: Record<number, string> = {
