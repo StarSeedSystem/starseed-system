@@ -41,6 +41,7 @@ ARCHIVOS_DE_ALIAS = {
     "scripts/puente/oracle_nodo.py": {"Síntesis de producción"},
     "src/lib/chats-genesis/alias-gen1113.ts": {"GENESIS · StarSeed OS"},
     "src/lib/dock/dock-defaults.ts": {"Puente de Mando"},
+    "canales-direccion.json": {"Dirección principal", "Dirección general", "Dirección MetaGenesis", "Maggacortex", "Producción audiovisual, diseño y promoción", "Síntesis de producción"},
 }
 
 # Deuda viva de otras tareas. La guardia impide que se sume un archivo nuevo.
