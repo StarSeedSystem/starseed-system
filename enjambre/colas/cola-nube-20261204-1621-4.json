@@ -1,0 +1,138 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "Parte 3 · Tokens audiovisuales (YAML), Chrome, HyperFrames y cadena FFmpeg (parte 1 de 2)",
+   "archivos": [
+    "tokens-audiovisuales.yaml"
+   ],
+   "depende": [],
+   "t": "2026-12-02 06:46:32",
+   "intentos_auto": 4,
+   "id": "IMG-agentes-guionista-parte-3-tokens-audiovi-d1b",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · Tokens audiovisuales (YAML), Chrome, HyperFrames y cadena FFmpeg. # Especificación de tokens y lenguaje gráfico producible\n**Proyecto #14 · Etapa 01** | **Estado:** en desarrollo (esqueleto listo para versionar en Drive y Maggabox) | **Herramientas:** `awesome-design-md` (esquema), `diagram-design`, Chrome sin pantalla, HyperFrames y [FFmpeg](https://ffmpeg.org).\n\n---\n\n## 1. Convención de nombres para agentes de MetaGenesis\nTodo archivo producido bajo este kit sigue la convención: `ss-{proyecto}-{area}-{fase}-{formato}-{estado}-v{NN}.{ext}`\n- Ejemplo para el primer caso de uso: `ss-p03-fundacion-fruto-16x9-endesarrollo-v01.mp4`\n- Estados permitidos en nombre Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 2 (la dirección dividió IMG-agentes-guionista-parte-3-tokens-audiovi: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: tokens-audiovisuales.yaml. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "10 ideas y variaciones concretas para los bocetos Blender 4.x y style frames por público (parte 1 de 3)",
+   "archivos": [
+    "starseed_boceto_lib.py"
+   ],
+   "depende": [],
+   "t": "2026-12-02 06:44:59",
+   "intentos_auto": 4,
+   "id": "IMG-agentes-investigador-audiovisual-10-idea-d1b",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: 10 ideas y variaciones concretas para los bocetos Blender 4.x y style frames por público. Cada idea propone una solución ejecutable en **Blender 4.x headless** (primitivas + Poly Haven + HyperFrames, sin Higgsfield) a **960×540**, pensada para validar la fuerza cinematográfica del plano y su atractivo para un público específico:\n\n### 1. Escena 01 («La pausa del pulgar») — Contraste térmico sin conflicto explícito\n- **Público objetivo:** audiencia general y escépticos en redes (gancho emocional de los primeros 5 s).\n- **Propuesta de boceto:** blocking a escala real (mesa de madera PBR, dos tazas verde salvia, silla vacía en el eje central, mano/pulgar estilizado sobre un rectángulo  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 3 (la dirección dividió IMG-agentes-investigador-audiovisual-10-idea: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: starseed_boceto_lib.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "Parte 1 · Estándares de previsualización, estructura local y bocetos Esc. 01–05 (parte 1 de 2)",
+   "archivos": [
+    "escenas_core.py"
+   ],
+   "depende": [],
+   "t": "2026-12-02 08:52:08",
+   "intentos_auto": 10,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-02 07:12:38",
+   "id": "IMG-agentes-artista-3d-parte-1-estandares-de-d1c",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 · Estándares de previsualización, estructura local y bocetos Esc. 01–05. # 04 · Bocetos Blender — Versión recomendada (Parte 1)\n**Proyecto:** #03 · «Una solución para la paz :)» · MetaGenesis (Sociedad StarSeed)  \n**Etapa:** 04 Bocetos Blender (local primero, **sin Higgsfield**)  \n**Base integrada:** Etapas 00–03 y recomendaciones PRD1201 aprobadas por Maggasukha + crítica de dirección sobre la versión sobria.\n\n---\n\n## 1. Estándares técnicos transversales de previsualización\n\n- **Motor y gestión de color:** Blender 4.x sin pantalla (`blender -b -P ...`), gestión de color **AgX** (`AgX - Medium High Contrast`). Motor primario **Eevee Next** (`BLENDER_EEVEE_NEXT`, 64 Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 2 (la dirección dividió IMG-agentes-artista-3d-parte-1-estandares-de: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: escenas_core.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "nim/kimi-k3"
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "Parte 4 · Guion bpy ejecutable sin pantalla — Esc. 02–05, 07–08, Acto V y lote por nodo (parte 1 de 2)",
+   "archivos": [
+    "escenas_arco.py"
+   ],
+   "depende": [],
+   "t": "2026-12-02 08:52:05",
+   "intentos_auto": 9,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-02 07:12:38",
+   "id": "IMG-agentes-artista-3d-parte-4-guion-bpy-eje-d1c",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 · Guion bpy ejecutable sin pantalla — Esc. 02–05, 07–08, Acto V y lote por nodo. # 04 · Bocetos Blender — Guion `escenas_arco.py` y ejecución por nodo (Parte 4)\n\nMódulo hermano de `escenas_core.py` (misma carpeta) que monta y renderiza sin pantalla **Esc. 02, 03, 04–05, 07–08, Acto V «El Concilio del Exocórtex»** (con etiqueta obligatoria `KF_AURORA_MAGGASUKHA` en `f260`) y **Esc. 10**.\n\n```python\n\"\"\"escenas_arco.py - Escenas 02-05, 07-08, Acto V y 10 en Blender 4.x headless.\"\"\"\nimport math\nimport sys\nfrom pathlib import Path\n\nimport bpy\n\nsys.path.insert(0, str(Path(__file__).resolve().parent))\nfrom escenas_core import (\n    PHI,\n    add_camera,\n    add_light,\n    assign_m Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 2 (la dirección dividió IMG-agentes-artista-3d-parte-4-guion-bpy-eje: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: escenas_arco.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "nim/kimi-k3"
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "Parte 4 · Orden determinista de descarga para agentes, registro gridcraft y control de cierre (parte 1 de 2)",
+   "archivos": [
+    "00_Manifiesto_Gridcraft/manifest_p03_e06.js"
+   ],
+   "depende": [],
+   "t": "2026-12-02 08:52:11",
+   "intentos_auto": 7,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-02 07:16:38",
+   "id": "IMG-agentes-supervisor-assets-parte-4-orden-d1c",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 · Orden determinista de descarga para agentes, registro gridcraft y control de cierre. # Etapa 06 · Assets y Archivos — Parte 4: Protocolo de descarga para agentes y cierre\n\n### 1. Presupuesto consolidado de almacenamiento por carpeta y nodo\nEl total de activos brutos y verificados de la Etapa 06 se mantiene ágil, auditable y sin desperdicio de ancho de banda:\n\n| Carpeta (`Drive` y `Maggabox`) | Peso estimado | Nodo principal | Espejo secundario |\n|---|---|---|---|\n| `00_Manifiesto_Gridcraft/` | 15 MB | Maggabox | Drive, Mac, A1 |\n| `01_PolyHaven_HDRI/` | 530 MB | Maggabox | Mac, A1 |\n| `02_PolyHaven_Texturas/` | 505 MB | Maggabox | Mac, A1 |\n| `03_PolyHaven_Modelos/` | 315 MB | Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 2 (la dirección dividió IMG-agentes-supervisor-assets-parte-4-orden: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: 00_Manifiesto_Gridcraft/manifest_p03_e06.js. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "nim/kimi-k3"
+  },
+  {
+   "id": "TU18b",
+   "ola": "TRA1116-APP-F1",
+   "titulo": "Panel de conversación: dos mitades de pantalla, micrófono por persona, turnos y latencias",
+   "archivos": [
+    "src/components/traductor/panel-conversacion.tsx",
+    "src/components/traductor/__tests__/panel-conversacion.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md. Pantalla dividida (la mitad de B girada 180° opcional): cada mitad con su idioma, botón de micrófono grande, texto original y traducido del turno, estado («escuchando», «traduciendo…», «hablando») y los milisegundos reales; aviso fijo de que la traducción en tiempo real no es simultánea y de si el audio sale del aparato (`audioSaleDelAparato`). Si no hay reconocimiento o voz, ofrece escribir. Máquina de TU15 por props. PRUEBAS con la máquina falsa: render de turnos, mic desactivado sin reconocimiento, aviso visible.\n\nREGLAS DE LA CASA: SOLO ESCRIBES ARCHIVOS. No ejecutes comandos (ni vitest, ni tsc, ni git, ni node, ni npm): las pruebas y la comprobación de tipos las pasa el orquestador después; deja escritas las pruebas listadas. Toca SOLO los archivos de `archivos` (≤3; en uno existente tu cambio es ≤60 líneas, en uno nuevo ≤120 líneas; si no cabe, para y di qué falta en un comentario al inicio del archivo de pruebas). Sin `any`; español neutro con acentos; nunca escribas «Mando», «Puente de Mando» ni «Centro de Mando» en texto visible; módulos puros sin red ni `node:*` salvo que la tarea diga otra cosa (red, reloj y almacenamiento se INYECTAN); ni `git push` ni publicar ni aplicar migraciones; no imprimas ni guardes claves; nada se inventa: si algo no se puede saber, el código lo dice. Si tus pruebas necesitan un dato que no puedes leer, escríbelas con el dato inyectado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/43999813325`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/43999813325:refs/remotes/origin/nube/43999813325\"` y `git cherry-pick --no-commit 2697a40f2daf 75fa04e2aa57`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/(app)/traductor/page.tsx, src/components/traductor/__tests__/panel-conversacion.test.tsx, src/components/traductor/panel-conversacion.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/43999813325",
+   "dependencias_ya_en_main": [
+    "TU15",
+    "TU16"
+   ]
+  },
+  {
+   "id": "TU14b",
+   "ola": "TRA1116-APP-F1",
+   "titulo": "Hablar: síntesis de voz en el idioma de destino o decir que no hay voz",
+   "archivos": [
+    "src/lib/traductor/voz-habla.ts",
+    "src/lib/traductor/__tests__/voz-habla.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md. `hablar(texto, idioma, entorno)` / `detener()` / `vocesDe(idioma)`: elige la voz cuyo `lang` coincide (exacto, luego prefijo); sin voz de ese idioma devuelve `{ok:false, motivo:\"No hay una voz de <idioma> en este aparato\"}` y NO usa otra voz; cola de frases para la conversación (una a la vez), `alTerminar`. PRUEBAS con un `speechSynthesis` falso: voz exacta, por prefijo, sin voz, cola en orden.\n\nREGLAS DE LA CASA: SOLO ESCRIBES ARCHIVOS. No ejecutes comandos (ni vitest, ni tsc, ni git, ni node, ni npm): las pruebas y la comprobación de tipos las pasa el orquestador después; deja escritas las pruebas listadas. Toca SOLO los archivos de `archivos` (≤3; en uno existente tu cambio es ≤60 líneas, en uno nuevo ≤120 líneas; si no cabe, para y di qué falta en un comentario al inicio del archivo de pruebas). Sin `any`; español neutro con acentos; nunca escribas «Mando», «Puente de Mando» ni «Centro de Mando» en texto visible; módulos puros sin red ni `node:*` salvo que la tarea diga otra cosa (red, reloj y almacenamiento se INYECTAN); ni `git push` ni publicar ni aplicar migraciones; no imprimas ni guardes claves; nada se inventa: si algo no se puede saber, el código lo dice. Si tus pruebas necesitan un dato que no puedes leer, escríbelas con el dato inyectado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/43813404750`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 43828111790) falla «pruebas TS»: 26-11-16T08:10:11.1531753Z \u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4353 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m2 skipped\u001b[39m\u001b[90m (4356)\u001b[39m\n2026-11-16T08:10:11.1534857Z \u001b[2m   Start at \u001b[22m 08:05:31\n2026-11-16T08:10:11.1544960Z \u001b[2m   Duration \u001b[22m 279.32s\u001b[2m (transform 18.20s, setup 17.35s, collect 130.58s, tests 214.61s, environment 76.50s, prepare 20.47s)\u001b[22m\n2026-11-16T08:10:11.1545641Z \n2026-11-16T08:10:11.1587213Z \n2026-11-16T08:10:11.1617798Z ##[error]AssertionError: expected \"spy\" to be called 2 times, but got 4 times\n ❯ src/lib/banco-llamadas/__tests__/app-latido.test.ts:115:24\n\n\n2026-11-16T08:10:11.3010155Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/43813404750:refs/remotes/origin/nube/43813404750\"` y `git cherry-pick --no-commit 5a6ac479e518 73f62c756bc4`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/aurora/voz-unica.ts, src/lib/traductor/__tests__/voz-habla.test.ts, src/lib/traductor/voz-habla.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/43813404750",
+   "dependencias_ya_en_main": [
+    "TU1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG-agentes-artista-3d-parte-4-guion-bpy-eje-d1c",
+   "IMG-agentes-artista-3d-parte-1-estandares-de-d1c",
+   "IMG-agentes-guionista-parte-3-tokens-audiovi-d1b",
+   "IMG-agentes-supervisor-assets-parte-4-orden-d1c",
+   "TU14b",
+   "TU18b",
+   "IMG-agentes-investigador-audiovisual-10-idea-d1b"
+  ]
+ }
+}
