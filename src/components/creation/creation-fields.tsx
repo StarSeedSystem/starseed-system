@@ -131,7 +131,6 @@ export function DestSelector({
                     );
                 })}
             </div>
-            </div>
 
             {showOwnPicker && (
                 <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-3 space-y-2">
@@ -191,11 +190,7 @@ export function TipoSelector({ dest, value, onChange, className }: TipoSelectorP
     const tipos = TIPOS_POR_DEST[dest] ?? [];
     if (tipos.length === 0) return null;
     return (
-<<<<<<< HEAD
-        <div className={cn("flex flex-wrap gap-1.5", className)} role="radiogroup">
-=======
         <div role="radiogroup" aria-label="Tipo" className={cn("flex flex-wrap gap-1.5", className)}>
->>>>>>> 97f092804 (salvavidas · SP092940: trabajo del agente antes de las puertas (tsc / vitest))
             {tipos.map((t) => {
                 const Icon = t.icon;
                 const active = value === t.id;
@@ -207,7 +202,6 @@ export function TipoSelector({ dest, value, onChange, className }: TipoSelectorP
                         aria-checked={active}
                         title={t.desc}
                         onClick={() => onChange(t.id)}
-                        aria-pressed={active}
                         className={cn(
                             "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-all duration-150 cursor-pointer",
                             active
@@ -314,7 +308,7 @@ export function TagSelector({ dest, value, onChange, className }: TagSelectorPro
     );
 }
 
-// ── Fila de creación de entidades ────────────────────────────────────────────
+// ── Fila de creación de entidades ──────────────────────────────────────────
 // Etiquetas, iconos y destinos NO se duplican aquí: se leen del registro
 // canónico `ENTITY_KINDS` + `ENTITY_CREATE_TARGETS` (src/lib/entity-kinds.ts).
 // El orden lo manda `ENTITY_CREATE_ORDER`; `entityCreationOptions()` mezcla el
