@@ -1,0 +1,94 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "id": "REAPLICAR-20261202-091623",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "capacidades-tareas.json"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-091612. MANIFIESTO.json tiene los detalles.\n\nArchivos: capacidades-tareas.json\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-091612. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "IMG-agentes-director-produccion-parte-1-fund",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 · Fundamentos técnicos, 04 Bocetos Blender, 05 Referencias y 06 Assets",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 · Fundamentos técnicos, 04 Bocetos Blender, 05 Referencias y 06 Assets. # Próximos pasos 04–09 · «Una solución para la paz :)» (Versión recomendada)\n\n**Proyecto:** #03 · MetaGenesis (Sociedad StarSeed)  \n**Base existente:** Película de 8:51  \n**Entregables de cierre:** Máster final (8:51), versión de 5:00 min, tres cápsulas verticales 9:16 (< 60 s) y corrección integral del Acto V (síntesis de Aurora pronunciando «Maggasukha»).\n\n---\n\n## Estándares transversales de producción\n\n- **Cadencia de fotogramas:** Máster (8:51) y versión 5:00 a **24 fps** (cine ensayo en primera persona; evita el sobrecoste de render a 60 fps sin pérdida narrativa). Cápsulas 9:16 a **30 fp Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-director-produccion-parte-3-ruta",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 · Rutas A/B/C, Matriz de Riesgos, Calendario y Decisiones de Maggasukha",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · Rutas A/B/C, Matriz de Riesgos, Calendario y Decisiones de Maggasukha. ## Comparativa de las tres rutas de producción\n\n| Dimensión | Ruta A · Local gratuita | Ruta B · Mixta (Recomendada equilibrio) | Ruta C · Premium (Despliegue máximo) |\n| :--- | :--- | :--- | :--- |\n| **Hardware Blender** | Mac / A1 (Eevee Next / Cycles ligero) | Mac + A1 (Cycles en cristal líquido) | Maggabox (Cycles volumétrico + cáusticas) |\n| **Tiempo render Blender** | ~4–6 h por escena | ~6–8 h por escena | ~10–14 h por escena |\n| **HyperFrames** | Completo (portales/OS) | Completo (portales/OS) | Completo + microtransiciones de capa |\n| **Higgsfield** | 0 tomas · **0 créditos** | 2 toma Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-estratega-difusion-parte-2-pieza",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2 · Piezas verticales y carrusel: YouTube Shorts, Instagram (Reels y Carrusel) y TikTok",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2 · Piezas verticales y carrusel: YouTube Shorts, Instagram (Reels y Carrusel) y TikTok. # Paquete de difusión multiformato · Versión final (Parte 2/4)\n\nTodas las piezas verticales (< 60 s) **no incluyen la intro canónica** y se diseñan en encuadre nativo **9:16** (o **4:5** para carrusel), nunca como recortes automáticos del 16:9. Se producen con `talking-head-recut`, `motion-graphics`, `slideshow`, `music-to-video` y subtítulos `embedded-captions` (una idea por línea, alto contraste, sin palabras saltando). Rótulo obligatorio en pantalla: **«Visualización · StarSeed OS en desarrollo»**.\n\n---\n\n## 5. Red 3 · YouTube Shorts (Serie de 3 cápsulas)\n\n### Short A · «No combatimos, diseñ Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-estratega-difusion-parte-3-redes",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 · Redes de conversación, comunidad y ámbito profesional: X, Bluesky, Mastodon, LinkedIn, Facebook y Telegram",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · Redes de conversación, comunidad y ámbito profesional: X, Bluesky, Mastodon, LinkedIn, Facebook y Telegram. # Paquete de difusión multiformato · Versión final (Parte 3/4)\n\nCada red recibe texto nativo, ritmo propio y transparencia explícita (**StarSeed OS en desarrollo**; capturas y clips marcados como **visualización**). Todas las publicaciones se preparan para carga en `Postiz`, sujetas a aprobación previa de Maggasukha.\n\n---\n\n## 9. Red 6 · X (Hilo de 7 publicaciones)\n\n- **Pieza:** Hilo editorial «La Revolución del Diseño» + clip nativo 16:9 de **15 s** (cortado con `talking-head-recut` desde el paso de Semilla a Mente Digital, con `embedded-captions`).\n- **Formato y duración:** 7 publicaciones en Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-director-produccion-parte-1-crit",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 · Criterio unificado, 04 Bocetos Blender, presupuesto de render y rótulos",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 · Criterio unificado, 04 Bocetos Blender, presupuesto de render y rótulos. # Próximos pasos 04–09 · Versión recomendada (Parte 1)\n**Proyecto #04 · Manifiesto «La Revolución del Diseño»** | Ficha: `01-12-2026` | Rol: Dirección de Producción (MetaGenesis / StarSeed)\n\n**Formato maestro:** 16:9 de **3:59,6** (intro canónica «Génesis del símbolo» de **29,6 s** + **3:30** de cuerpo a 30 fps = **6.300 fotogramas**) + **3 shorts 9:16 (< 60 s)**.\n\n---\n\n## Criterio editorial unificado\nEsta versión recomendada integra el **pulso orgánico e inmersivo** de la versión expresiva con la **precisión arquitectónica y el rigor de marca** de la versión sobria, resolviendo el gancho tard Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-investigador-audiovisual-opcione",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Opciones ejecutables 04–09, tres rutas de producción y calendario",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Opciones ejecutables 04–09, tres rutas de producción y calendario. ## 1. Diez ideas y opciones concretas para el entregable (Pasos 04–09)\n\n### Paso 04 · Bocetos en Blender (escenas, Poly Haven, nodos y render)\n1. **Bloqueo modular en cuatro escenas maestras:** construir un archivo `.blend` ligero por acto antes de detallar texturas: *Acto I* (célula y redes miceliales procedurales en Geometry Nodes), *Acto II* (café Arts & Crafts con madera, cerámica y luz HDRI interior cálida de 2700–3000 K de Poly Haven), *Acto III* (envolvente de cristal líquido y cáusticas sutiles alrededor de las pantallas reales del OS) y *Acto IV* (cúpula geodésica e invernadero con HD Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG-agentes-director-produccion-parte-1-fund",
+   "IMG-agentes-director-produccion-parte-3-ruta",
+   "IMG-agentes-estratega-difusion-parte-2-pieza",
+   "IMG-agentes-estratega-difusion-parte-3-redes",
+   "REAPLICAR-20261202-091623",
+   "IMG-agentes-investigador-audiovisual-opcione",
+   "IMG-agentes-director-produccion-parte-1-crit"
+  ]
+ }
+}
