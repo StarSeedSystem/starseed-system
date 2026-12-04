@@ -101,7 +101,7 @@ export function MiniaturaFondo({ set, efectoId, size, modo, animar = false, clas
     return c ? { ...c, opacity: 1, blend: "normal", visible: true } : null;
   }, [conjunto]);
 
-  const conMotor = modo !== "imagen" && !!capa && (animar || enfocado);
+  const conMotor = modo !== "imagen" && !!capa && (modo === "animada" || animar || enfocado);
   const tamano: CSSProperties | undefined = size && size.w > 0 && size.h > 0 ? { width: size.w, height: size.h, flexShrink: 0 } : undefined;
 
   return (
@@ -114,7 +114,7 @@ export function MiniaturaFondo({ set, efectoId, size, modo, animar = false, clas
       onFocus={() => setEnfocado(true)}
       onBlur={() => setEnfocado(false)}
     >
-      {conMotor && capa && <MotorShader capa={capa} modo={modo} />}
+      {conMotor && capa && <MotorShader capa={capa} modo={animar || enfocado ? modo : "quieta"} />}
     </div>
   );
 }

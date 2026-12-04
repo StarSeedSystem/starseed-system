@@ -196,7 +196,7 @@ export function ElegirFondoInicial({
         {tarjetasGrupo.map((grupo) => (
           <div key={grupo.titulo} className="space-y-2">
             <h3 className="px-0.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-white/65">{grupo.titulo}</h3>
-            <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3" aria-label={grupo.titulo}>
+            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2" aria-label={grupo.titulo}>
               {grupo.opciones.map((o) => {
                 const activo = actual?.id === o.id;
                 return (
