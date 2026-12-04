@@ -117,6 +117,29 @@ class Aplicar(unittest.TestCase):
         seg_ids = [t["id"] for t in seg]
         self.assertIn("NOM1125D-revisar-ag", seg_ids)
 
+    def test_nota_rechazar_rama_viva_es_lenguaje_llano(self):
+        d = decision("NOM1125D", "rechazar", estado="esperando_aprobacion",
+                     motivo="intento con la objeción sin resolver e impacto alto: no se integra; objeción: revisión bloqueante")
+        A.aplicar([d])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        nota = corr["NOM1125D"]["nota"]
+        self.assertNotIn("NOM1125D", nota, "La nota no debe mencionar el ID de la tarea")
+        self.assertIn("Pasa a revisión", nota)
+        self.assertIn("director de Antigravity", nota)
+        self.assertIn("intent", nota)
+
+    def test_nota_rechazar_rama_suelta_es_lenguaje_llano(self):
+        d = decision("R1c", "rechazar", estado="pendiente_aprobacion", motivo="objeción sin resolver e impacto alto")
+        A.aplicar([d])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        nota = corr["R1c"]["nota"]
+        self.assertNotIn("R1c", nota, "La nota no debe mencionar el ID de la tarea")
+        self.assertIn("Pasa a revisión", nota)
+        self.assertIn("director de Antigravity", nota)
+        self.assertIn("intent", nota)
+
     def test_rechazar_rama_viva_mantiene_cola_viva_en_control(self):
         d = decision("X3r", "rechazar", estado="esperando_aprobacion", motivo="intento 3 con la objeción sin resolver e impacto alto")
         frases = A.aplicar([d])
