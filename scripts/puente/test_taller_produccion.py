@@ -87,15 +87,6 @@ class Taller(unittest.TestCase):
     def test_seguro(self):
         self.assertEqual(T.seguro("esc 01/«a»"), "esc_01_a")
 
-    def test_fuente_contactos_soporta_acentos(self):
-        from PIL import Image, ImageDraw
-        im = Image.new("RGB", (400, 40), (10, 15, 29))
-        dib = ImageDraw.Draw(im)
-        fuente = T._fuente_contactos(15)
-        dib.text((8, 8), "Cápsula · Educación · Líquido · Exocórtex", fill=(210, 225, 240), font=fuente)
-        self.assertNotEqual(im.getextrema(), ((10, 10), (15, 15), (29, 29)))
-
-<<<<<<< HEAD
     @unittest.skipUnless(_pil_disponible(), "PIL no instalado")
     def test_fuente_contactos_soporta_acentos(self):
         from PIL import Image, ImageDraw
@@ -104,7 +95,7 @@ class Taller(unittest.TestCase):
         fuente = T._fuente_contactos(15)
         dib.text((8, 8), "Cápsula · Educación · Líquido · Exocórtex", fill=(210, 225, 240), font=fuente)
         self.assertNotEqual(im.getextrema(), ((10, 10), (15, 15), (29, 29)))
-=======
+
     def test_seleccionar_medio_para_bocetos_prefiere_mac_si_disponible(self):
         """Elige la Mac cuando está lista y tiene Blender."""
         medios = {
@@ -199,7 +190,6 @@ class Taller(unittest.TestCase):
                                 mrun.return_value.returncode = 0
                                 resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="maggabox")
         self.assertIn("escenas", resumen)
->>>>>>> aa0242407 (salvavidas · TPR1201D: trabajo del agente antes de las puertas (tsc / vitest))
 
 
 class Higgsfield1201(unittest.TestCase):
