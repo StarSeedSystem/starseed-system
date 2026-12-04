@@ -72,14 +72,20 @@ PREGUNTAS = {
     },
 }
 
+# Tolerancias de coincidencia int8 vs fp32: `choice` es discreta (igualdad exacta), pero `score`
+# (nivel esperado) y `noul` (probabilidad) son continuas y la cuantización las mueve un poco.
+TOLERANCIA_SCORE = 0.05
+TOLERANCIA_NOUL = 0.05
+
 
 def extraer_respuesta(resultado: dict) -> dict:
     """Aplana la respuesta de system_one a la forma real: choice/probabilities/answer_confidence, score, noul.
 
-    `answer_confidence` es la calibrada; la media entre las tres preguntas es la confianza del mensaje.
+    `answer_confidence` es la calibrada; la media de las respuestas que la traen es la confianza del mensaje.
     """
     respuestas = resultado.get("answers", {})
     plana = {"choice": None, "score": None, "noul": None, "answer_confidence": 0.0, "probabilities": {}}
+    confianzas = []
     for respuesta in respuestas.values():
         if "choice" in respuesta and plana["choice"] is None:
             plana["choice"] = respuesta["choice"]
@@ -88,20 +94,39 @@ def extraer_respuesta(resultado: dict) -> dict:
             plana["score"] = respuesta["score"]
         if "noul" in respuesta and plana["noul"] is None:
             plana["noul"] = respuesta["noul"]
-        plana["answer_confidence"] += float(respuesta.get("answer_confidence", 0.0))
-    if respuestas:
-        plana["answer_confidence"] /= len(respuestas)
+        # `answer_confidence` es la calibrada; solo promedian las respuestas que la traen.
+        confianza = respuesta.get("answer_confidence")
+        if isinstance(confianza, (int, float)):
+            confianzas.append(float(confianza))
+    if confianzas:
+        plana["answer_confidence"] = sum(confianzas) / len(confianzas)
     return plana
 
 
-def comparar_respuestas(fp32: dict, int8: dict) -> dict:
+def _cerca(a: Any, b: Any, tolerancia: float) -> bool:
+    """¿Coinciden `a` y `b` o, si son números, quedan a menos de `tolerancia` de distancia?"""
+    if a is None or b is None:
+        return a == b
+    try:
+        return abs(float(a) - float(b)) <= tolerancia
+    except (TypeError, ValueError):
+        return a == b
+
+
+def comparar_respuestas(
+    fp32: dict,
+    int8: dict,
+    tolerancia_score: float = TOLERANCIA_SCORE,
+    tolerancia_noul: float = TOLERANCIA_NOUL,
+) -> dict:
     """Compara dos respuestas de Laya (choice/probabilities/answer_confidence, score, noul).
 
-    Devuelve métricas de coincidencia y diferencia de confianza.
+    `choice` exige el mismo valor; `score` y `noul` se consideran coincidentes dentro de tolerancia,
+    porque la cuantización int8 los mueve sin cambiar necesariamente la decisión.
     """
     coincidencia_choice = fp32.get("choice") == int8.get("choice")
-    coincidencia_score = fp32.get("score") == int8.get("score")
-    coincidencia_noul = fp32.get("noul") == int8.get("noul")
+    coincidencia_score = _cerca(fp32.get("score"), int8.get("score"), tolerancia_score)
+    coincidencia_noul = _cerca(fp32.get("noul"), int8.get("noul"), tolerancia_noul)
 
     conf_fp32 = fp32.get("answer_confidence", 0.0)
     conf_int8 = int8.get("answer_confidence", 0.0)
@@ -190,10 +215,19 @@ def evaluar(mensajes: list[str], modelos: dict[str, Callable[[str], dict]], relo
 
 
 ORIGEN_MODELO = "convaiinnovations/laya-multilingual"
-# Solo los archivos del modelo y el tokenizador: no README ni textos ni código del repositorio
+# Solo los archivos del modelo y el tokenizador: ni tarjetas, ni evaluación, ni textos del repo.
+# OJO: `rl_common.py` NO está en laya-multilingual; es un archivo de la receta, no del checkpoint.
+PATRONES_MODELO = ("model.safetensors", "encoder/*", "tokenizer/*", "rl_agent_config.json")
 REPO_RECETA = "https://raw.githubusercontent.com/receptron/laya/main/export"
-ARCHIVOS_RECETA = ("export_onnx.py", "rl_common.py")
-PAQUETES_VENV = ["huggingface_hub", "transformers", "torch", "onnx", "onnxruntime", "safetensors", "laya[onnx]"]
+# export_onnx.py (MIT) de receptron/laya + su ayudante rl_common.py, que publica el checkpoint base.
+URLS_RECETA = {
+    "export_onnx.py": f"{REPO_RECETA}/export_onnx.py",
+    "rl_common.py": "https://huggingface.co/convaiinnovations/laya/resolve/main/rl_common.py",
+}
+PAQUETES_VENV = [
+    "huggingface_hub", "transformers", "torch", "onnx", "onnxscript",
+    "onnxruntime", "safetensors", "laya[onnx]",
+]
 
 
 def crear_venv(ruta: str) -> str:
@@ -213,37 +247,42 @@ def descargar_modelo(python_venv: str, destino: str) -> str:
     codigo = "\n".join([
         "from huggingface_hub import snapshot_download",
         f"snapshot_download(repo_id={ORIGEN_MODELO!r}, local_dir={destino!r},",
-        "                   allow_patterns=[\"*.json\", \"*.safetensors\", \"encoder/*\", \"encoder/*/*\", \"tokenizer/*\", \"tokenizer/*/*\"])",
+        f"                   allow_patterns={list(PATRONES_MODELO)!r})",
     ])
     subprocess.run([python_venv, "-c", codigo], check=True)
     return destino
 
 
 def traer_receta(destino: str) -> list[str]:
-    """Descarga la receta MIT acreditada de receptron/laya (export/export_onnx.py + rl_common.py)."""
+    """Descarga la receta acreditada: export_onnx.py (MIT) y el rl_common.py que importa."""
     import urllib.request
 
     carpeta = Path(destino)
     carpeta.mkdir(parents=True, exist_ok=True)
     escritos = []
-    for nombre in ARCHIVOS_RECETA:
+    for nombre, url in URLS_RECETA.items():
         destino_archivo = carpeta / nombre
-        with urllib.request.urlopen(f"{REPO_RECETA}/{nombre}") as bajada, open(destino_archivo, "wb") as archivo:
+        with urllib.request.urlopen(url) as bajada, open(destino_archivo, "wb") as archivo:
             archivo.write(bajada.read())
         escritos.append(str(destino_archivo))
     return escritos
 
 
 def exportar_onnx(python_venv: str, modelo_dir: str, salida_fp32: str, receta_dir: str) -> dict:
-    """Ejecuta export/export_onnx.py de la receta con el Python del venv."""
-    subprocess.run([python_venv, str(Path(receta_dir) / "export_onnx.py"), modelo_dir, salida_fp32], check=True)
-    return {"status": "ok", "salida": salida_fp32}
+    """Ejecuta export/export_onnx.py de la receta con el Python del venv y devuelve el grafo escrito."""
+    receta = Path(receta_dir) / "export_onnx.py"
+    subprocess.run([python_venv, str(receta), modelo_dir, salida_fp32], check=True)
+    grafo = Path(salida_fp32) / "laya.onnx"
+    if not grafo.exists():
+        raise FileNotFoundError(f"la receta no escribió laya.onnx en {salida_fp32}")
+    return {"status": "ok", "salida": str(grafo)}
 
 
 def cuantizar_int8(python_venv: str, entrada_fp32: str, salida_int8: str) -> dict:
-    """Cuantiza a int8 dinámico con onnxruntime.quantization, ajustes del repo de Laya.
+    """Cuantiza a int8 dinámico con onnxruntime.quantization, la ruta que pide el contrato.
 
-    Solo MatMul, QInt8 y POR TENSOR: per-channel colapsa el modelo (issue #790).
+    Solo MatMul, QInt8 y por tensor: es la receta conservadora que midió el port de Laya y la que
+    mantiene el grafo pequeño sin tocar las atenciones.
     """
     codigo = "\n".join([
         "import onnx",
