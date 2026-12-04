@@ -1,0 +1,114 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "id": "PENA1",
+   "ola": "PEN1116",
+   "titulo": "Mac: latido desde Rust para que el banco de llamadas siga sondeando con la ventana en otro escritorio",
+   "archivos": [
+    "native/src-tauri/src/banco_latido.rs",
+    "native/src-tauri/src/lib.rs",
+    "native/src-tauri/build.rs"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md. Qué está abierto (verificado leyendo `architecture/ronda-automatica-llamadas.md` §9.5 «Ventana en otro escritorio»): el sondeo del banco de llamadas es un temporizador de la página (`src/lib/banco-llamadas/app.ts`, `setInterval`); macOS lo frena si la ventana no está a la vista y la serie armada se queda sin sondear. «Hacerlo despertar desde Rust no se ha podido comprobar sin la Mac, así que no se ha construido».\nConstruye SOLO el lado Rust: `banco_latido.rs` con (a) una función pura `toca_latido(ultimo_ms: u64, ahora_ms: u64, periodo_ms: u64) -> bool` y un `PERIODO_MS = 20_000`; (b) el comando `banco_latido_activar(app, webview, activo: bool) -> Result<Value, String>` que, SOLO en macOS (`cfg(target_os = \"macos\")`; en otros sistemas devuelve `{\"ok\": false, \"motivo\": \"sin-soporte\"}`), arranca o para UN hilo (nunca dos: guarda un `AtomicBool`/handle) que cada 20 s emite `app.emit(\"banco-llamadas-latido\", json!({\"t\": ahora_ms}))` mientras esté activo, y se para solo al apagar; copia de `control_neuronas.rs` la guarda de página (`pagina_ok`) que usan los demás comandos; (c) el alta del módulo y del comando en `lib.rs` (`mod` + `invoke_handler`, UNA línea cada uno, con comentario `// PENA1`) y en la lista de comandos permitidos de `native/src-tauri/build.rs` (donde está `\"control_entrada_aceptados\"`, una línea). El latido NO lee ni escribe `~/.starseed`: solo despierta a la página.\nPRUEBAS `cargo test --lib banco_latido`: `toca_latido` en los bordes (justo en el periodo, antes, reloj que retrocede = false); activar dos veces no crea dos hilos (con el hilo falso inyectable); desactivar para. COMPRUEBA: `cd native/src-tauri && cargo test --lib banco_latido` en verde y `cargo check` sin errores nuevos. NO se puede comprobar en esta nube (no hay aparato): entrega lógica pura con sus pruebas `cargo test --lib` (en `native/src-tauri`) y di en el commit, en una lista, qué debe mirar Alex en su aparato; nada se da por probado.\n\nREGLAS DE LA CASA (valen aunque no las repita la tarea): toca SOLO los archivos de la lista `archivos`; ≤3 archivos y ≤120 líneas por archivo (si no cabe, para y di qué falta: no lo estires ni lo resumas); sin `any`; español neutro con acentos; nunca escribas «Mando», «Puente de Mando» ni «Centro de Mando» en texto visible (la interfaz dice Genesis); sin red real en las pruebas; ni `git push` ni publicar ni aplicar migraciones; no imprimas ni guardes claves. El asunto de tu commit empieza por `PENA1:` y dice qué comprobaste y qué NO pudiste comprobar.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "CTL1119Ab",
+   "ola": "CTL1119",
+   "titulo": "Control entre neuronas estable y sin límite de tiempo (salvo el que se elija al aceptar)",
+   "archivos": [
+    "src/lib/control-remoto/sesion.ts",
+    "src/lib/control-remoto/canal.ts",
+    "src/lib/control-remoto/palabras.ts",
+    "src/components/control-remoto/banda-control.tsx"
+   ],
+   "depende": [],
+   "prompt": "Alex (18-11): la sesión debe ser estable y sin límite de tiempo, a menos que al aceptar el control se elija un límite, con los filtros de seguridad y de permisos privados o públicos para neuronas y nodos. Evidencia (18-11, .55): Maggabox (Linux X11, Mac mini 2011) fuente=linux-pantalla da 2,7–2,9 fps (control-neuronas.log: pantalla-parada fps=2.9/2.8/2.7); la Mac controlada desde la tableta rechaza órdenes con «sesion-caducada» y la sesión se corta (palabras.ts: «2 minutos sin órdenes o 1 hora de duración»). Alex: «se desconecta solo después de un rato lo cual debería ser estable y sin límite de tiempo». Tarea: (1) la vida de la sesión pasa de «2 min sin órdenes / 1 h máximo» a latidos: la neurona que controla manda un latido firmado cada 10 s y la pantalla en curso cuenta como actividad; la sesión solo cae si faltan latidos 45 s, y entonces se reabre sola dentro de la misma sesión aceptada sin pedir otra aceptación mientras el permiso siga encendido. Busca y cambia la caducidad en todos los lados (TS y nativo de Android, macOS y Linux: grep «caducada», «1 hora», VIDA_). (2) Al aceptar, la persona elige «Límite de tiempo»: sin límite (por defecto en neuronas de su cuenta), 15 min, 1 h u «hasta las HH:MM»; en neuronas o nodos de otras cuentas o públicos, el valor por defecto y el máximo salen del filtro de permisos del dueño (privado/público) y nunca lo superan. El punto de color muestra el tiempo que queda si hay límite. (3) Textos en palabras.ts acordes. Pruebas: latidos, reapertura, límites por tipo de neurona. Reglas fijas: la firma, la protección contra repetición (cada orden vive 2 min), los topes de órdenes, el aviso (punto de color con el nombre) y «Terminar»/«Quitar permiso» no se debilitan; el permiso de control sigue apagado por defecto y solo la persona dueña acepta; un voto de comunidad nunca anula el permiso del dueño de un aparato personal. Lógica pura con pruebas (vitest en src/, cargo test en native/src-tauri). Español neutro.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/45556517528`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/45556517528:refs/remotes/origin/nube/45556517528\"` y `git cherry-pick --no-commit 6bdf5bb2c882 6579da4333b7 816a80b2ea95 0d0498cd4ef9 6a812998d1ff 4c81b8e49493 6ec259f44f28`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: native/servidor-local/__tests__/estaticos-capas-anteriores.test.cjs, native/servidor-local/starseed-arranque.cjs, native/src-tauri/src/control_neuronas.rs, native/src-tauri/src/control_neuronas_logica.rs, native/src-tauri/src/control_pantalla.rs, native/src-tauri/src/control_pantalla_escritorio.rs, public/sw-logica.js, public/sw-v8.js, src/components/aurora/__tests__/dir1125e-orbe-ritmo.test.tsx, src/components/aurora/aurora-orb.tsx, src/components/aurora/quantum-orb.tsx, src/components/control-remoto/__tests__/ctl1119a-limite.test.tsx, src/components/control-remoto/banda-control.tsx, src/components/protomolecula/orbe-protomolecula.tsx, src/components/ui/SplineWatermarkCover.tsx, src/lib/banco-llamadas/actor.ts, src/lib/control-remoto/__tests__/ctl1118m-destino-malla.test.ts, src/lib/control-remoto/__tests__/ctl1119a-sesion-latidos.test.ts, src/lib/control-remoto/__tests__/dir1125b-sesion-hacia.test.ts, src/lib/control-remoto/canal.ts, src/lib/control-remoto/palabras.ts, src/lib/control-remoto/pantalla-destino.ts, src/lib/control-remoto/registro-sesiones.ts, src/lib/control-remoto/sesion.ts, src/lib/nativa/__tests__/dir1125c-pagina-al-dia.test.ts, src/lib/nativa/relevo-capa-cliente.ts, src/lib/nativa/relevo-capa.ts, src/lib/perf/__tests__/purga-marca-spline.test.ts, src/lib/perf/__tests__/ritmo-cuadros.test.ts, src/lib/perf/purga-marca-spline.ts, src/lib/perf/ritmo-cuadros.ts, src/lib/protomolecula/orbe4d/motor.ts, src/lib/pwa/__tests__/sw-entorno-prueba.ts, src/lib/pwa/__tests__/sw-logica.test.ts, src/lib/pwa/__tests__/sw-v8.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/45556517528"
+  },
+  {
+   "id": "ALM1121Ab",
+   "ola": "ALM1121",
+   "titulo": "El respaldo y el alivio del Mac hacia el Maggabox existen en código pero nunca han corrido: hacerlos reales y automáticos",
+   "archivos": [
+    "scripts/puente/respaldo_maggabox.py",
+    "scripts/puente/test_respaldo_maggabox.py",
+    "deploy/launchd/com.starseed.respaldo-maggabox.plist",
+    "scripts/puente/recopilar-capacidades-nodos.py"
+   ],
+   "depende": [],
+   "prompt": "Alex (21-11): «limpia el almacenamiento de esta computadora sin eliminar datos importantes y reparte datos pesados del desarrollo de\nproducción que podrían ser traspasados al almacenamiento del nodo Maggabox vinculado a MetaGenesis». La dirección lo hizo a mano ese día\n(guiones ~/.starseed/opus1121s/limpiar_1121.py y repartir_1121.sh; índice en starseed_memory_root/nodo/indice-pesados-maggabox.md) y\nencontró que `respaldo_maggabox.py` (ALM1118B) NUNCA ha funcionado: `estado` dice log_existe=false y cero bundles; no hay tarea de launchd;\n`aliviar --seco` no dice qué movería; y `respaldar` tiene fallos: el `git bundle` recibe como destino una ruta REMOTA («~/StarSeed-almacen/…»)\nque git trata como local, y el rsync de starseed_memory_root copiaría los 2 GB de `.tmp.driveupload`. Arréglalo y actívalo:\n1) `respaldar`: rsync de starseed_memory_root excluyendo `.tmp.drive*` y lo secreto; el bundle se crea en una carpeta temporal SOLO si hay\nmás de 6 GB libres (si no, se salta y se dice: el espejo de GitHub del Maggabox ya cubre el código), se envía, se comprueba la suma y se\nborra el temporal; rotación de 7. 2) `aliviar`: lista real y medida de candidatos con su porqué — restos `go-build*` de más de 1 h en las\ncarpetas temporales, caché de Go, restos `ShipIt` de actualizadores de más de 1 día, trozos de `.tmp.driveupload` de más de 24 h, worktrees\nterminados (usa archivar_worktrees.py), registros de olas de más de 7 días (estos se MUEVEN a pesados/mac/olas-logs con rsync\n--remove-source-files), compilaciones `.next-anterior` cuando la actual lleva más de 1 h sana, instaladores de versiones de prueba ya\npublicadas en Descargas (mover) — y `--seco` enseña cada candidato con sus MB. Nunca toca cuentas, claves, bases de datos vivas ni proyectos\nen uso; cada movimiento queda en el índice. 3) launchd cada 6 h (`respaldar`) y alivio automático cuando el disco libre baje de 12 GB,\ncon aviso en el canal General de lo ganado. 4) El medidor de almacenamiento de MetaGenesis (hoy vacío) muestra Mac, Maggabox, A1 y Drive:\nlibre, lo movido y el enlace al índice. Comprueba de punta a punta contra el Maggabox real y pega en el informe el `estado` final.\n\nREGLAS: nunca se borra un dato sin copia comprobada; nada con claves sale del Mac sin cifrar (el Maggabox es nodo público); el Maggabox nunca es el único medio de algo principal; no se cierran apps de Alex ni se matan procesos ajenos; no se toca main a mano. Pruebas que fallen sin tu cambio y, en el informe, qué mediste de verdad (GB antes y después).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/45136124149`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente: ', '-C', '/Users/alex/Documents/starseed-os-main', 'bundle', 'create', '/var/folders/n7/32t0h2194vjdrh2ptl2n657w0000gn/T/ssp-66967-4f73/repo-2026-11-23.bundle', '--all'], capture_output=True, text=True, timeout=300.0)\n\nscripts/puente/test_respaldo_maggabox.py:249: AssertionError\n=========================== short test summary info ============================\nFAILED scripts/puente/test_respaldo_maggabox.py::TestPlan::test_plan_incluye_memory_root_y_repo\nFAILED scripts/puente/test_respaldo_maggabox.py::TestRespaldar::test_respaldar_bundle_en_temp_solo_si_6gb_libres\n2 failed, 24 passed in 27.94s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/45136124149:refs/remotes/origin/nube/45136124149\"` y `git cherry-pick --no-commit f098fc39543d`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: deploy/launchd/com.starseed.alivio-maggabox.plist, deploy/launchd/com.starseed.respaldo-maggabox.plist, scripts/puente/recopilar-capacidades-nodos.py, scripts/puente/respaldo_maggabox.py, scripts/puente/test_respaldo_maggabox.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/45136124149"
+  },
+  {
+   "id": "CTL1119A",
+   "ola": "CTL1119",
+   "titulo": "Control entre neuronas estable y sin límite de tiempo (salvo el que se elija al aceptar)",
+   "archivos": [
+    "src/lib/control-remoto/sesion.ts",
+    "src/lib/control-remoto/canal.ts",
+    "src/lib/control-remoto/palabras.ts",
+    "src/components/control-remoto/banda-control.tsx"
+   ],
+   "depende": [],
+   "prompt": "Alex (18-11): la sesión debe ser estable y sin límite de tiempo, a menos que al aceptar el control se elija un límite, con los filtros de seguridad y de permisos privados o públicos para neuronas y nodos. Evidencia (18-11, .55): Maggabox (Linux X11, Mac mini 2011) fuente=linux-pantalla da 2,7–2,9 fps (control-neuronas.log: pantalla-parada fps=2.9/2.8/2.7); la Mac controlada desde la tableta rechaza órdenes con «sesion-caducada» y la sesión se corta (palabras.ts: «2 minutos sin órdenes o 1 hora de duración»). Alex: «se desconecta solo después de un rato lo cual debería ser estable y sin límite de tiempo». Tarea: (1) la vida de la sesión pasa de «2 min sin órdenes / 1 h máximo» a latidos: la neurona que controla manda un latido firmado cada 10 s y la pantalla en curso cuenta como actividad; la sesión solo cae si faltan latidos 45 s, y entonces se reabre sola dentro de la misma sesión aceptada sin pedir otra aceptación mientras el permiso siga encendido. Busca y cambia la caducidad en todos los lados (TS y nativo de Android, macOS y Linux: grep «caducada», «1 hora», VIDA_). (2) Al aceptar, la persona elige «Límite de tiempo»: sin límite (por defecto en neuronas de su cuenta), 15 min, 1 h u «hasta las HH:MM»; en neuronas o nodos de otras cuentas o públicos, el valor por defecto y el máximo salen del filtro de permisos del dueño (privado/público) y nunca lo superan. El punto de color muestra el tiempo que queda si hay límite. (3) Textos en palabras.ts acordes. Pruebas: latidos, reapertura, límites por tipo de neurona. Reglas fijas: la firma, la protección contra repetición (cada orden vive 2 min), los topes de órdenes, el aviso (punto de color con el nombre) y «Terminar»/«Quitar permiso» no se debilitan; el permiso de control sigue apagado por defecto y solo la persona dueña acepta; un voto de comunidad nunca anula el permiso del dueño de un aparato personal. Lógica pura con pruebas (vitest en src/, cargo test en native/src-tauri). Español neutro."
+  },
+  {
+   "id": "CTL1119G",
+   "ola": "CTL1119",
+   "titulo": "Mac controlada: el control y el vídeo siguen en segundo plano, en otros escritorios y con la ventana cerrada (sin pausas falsas)",
+   "archivos": [
+    "native/src-tauri/src/control_entrada_macos.rs",
+    "native/src-tauri/src/control_pausa_local_logica.rs",
+    "native/src-tauri/src/bandeja.rs",
+    "native/src-tauri/src/lib.rs"
+   ],
+   "depende": [],
+   "prompt": "Alex (19-11), .55: controlando la Mac desde la tableta Android, todo funciona mientras StarSeed OS está en primer plano en la Mac; al ir a otros escritorios (Spaces) se ve unos segundos y luego se para el control y el vídeo; «Reanudar» en la barra superior de la Mac no sirve hasta volver a la app. Quiere que funcione en segundo plano, incluso con la ventana cerrada (desde el icono de StarSeed en la barra superior), y que no se pause al salir de la app. Evidencia (~/Library/Logs/app.starseed.os/control-neuronas.log): 39× «una accion local pauso el control», y luego leer-aparato, abrir-sesion, pantalla-iniciar y pantalla-parar de=bb90840c «rechazo:pausa-local»; en primer plano el resumen dice propias-descontadas=74 (los eventos propios se descuentan), fuera no. Tarea: (1) el detector de «acción local» no confunde los eventos inyectados por el control ni los del sistema al cambiar de escritorio con una persona usando la Mac: marca cada evento inyectado (CGEventSetIntegerValueField kCGEventSourceUserData con un valor propio y fuente de eventos propia) y descártalos por esa marca, sea cual sea la app de delante; ignora eventos sintéticos del sistema (Mission Control, cambio de Space); solo pausa ante entrada física real sostenida (umbral en una función pura control_pausa_local_logica.rs con pruebas). Registra cada pausa con tipo de evento, origen y app de delante. (2) «Reanudar» en el menú del icono de la barra superior quita la pausa local y reanuda pantalla y entrada sin traer la ventana al frente. (3) Segundo plano real: mientras haya una sesión de control activa, NSProcessInfo beginActivityWithOptions (UserInitiated | LatencyCritical) para que App Nap no frene; la captura de pantalla y la entrada no dependen de que la ventana web esté visible (si hoy el bucle vive en la web, pásalo a nativo o mantén la web activa); cerrar la ventana deja la app en la barra superior con la sesión viva. Reglas: el aviso (punto de color, y en la barra superior) sigue visible; «Terminar» y «Quitar permiso» siguen en el menú del icono; con la pantalla bloqueada la entrada se sigue rechazando; la firma y la anti-repetición no cambian. Pruebas de la lógica de pausa y de la reanudación. Español neutro."
+  },
+  {
+   "id": "CAP1119B",
+   "ola": "CAP1119",
+   "titulo": "Usar todos los contenedores en la nube que ya están disponibles: Cloudroom, el A1 al completo y la nube de GitHub sin atascos",
+   "archivos": [
+    "scripts/puente/buscar_capacidad.py",
+    "scripts/puente/repartir_nube.py",
+    "scripts/puente/medios_disponibles.py",
+    "scripts/puente/test_buscar_capacidad.py"
+   ],
+   "depende": [],
+   "prompt": "Auditoría de la dirección (19-11, 21:00 local) con medios_disponibles.py y ~/.starseed/salud-proveedores.json: mac listo (2 agentes, recursos al límite, disco 7,5 GB → la guardia de 10 GB frena la tanda); claude usable (sin usar hace 12 días); cloudroom usable con 100 agentes/30 días gratis y 0 hilos abiertos (SIN USAR); nube-gh listo (2 ejecuciones; el último empuje de la cola falló por tiempo agotado de git push a los 120 s); hf requiere PRO; gcloud marcado «usable» pero la facturación está desactivada desde el 25-09 (Cloud Run no arranca sin cuenta de facturación: revisar la clasificación); colab/kaggle requieren un cuaderno lanzador; oracle A1 listo con solo 15 % de CPU usada y 5,6 GB libres (INFRAUTILIZADO). Proveedores: groq, tokenrouter y explabs vivos; xkiro, openrouter y freellmapi con el cupo del día agotado (429); nim con un modelo colgado; aihubmix bloqueado por abuso; llm7 caído; apinex «sin crédito (402)» y aun así acciones-de-alex.json NO pide el check-in diario (solo tiene 2 aprobaciones de Higgsfield). Faltan en la salud de proveedores: abliteration, Antigravity (agy), Ollama del A1 (qwen 4B), Codex y OpenCode Zen. Además starseed_memory_root/olas/medios.json tiene 2336 medios acumulados (codex:mac:mac:<puerto> y opencode:mac:mac:<puerto>, casi todos inactivos). Alex (19-11): «verifica que se estén usando todos los contenedores en nube disponibles de MetaGenesis… creo que faltan activar contenedores que se pueden usar». Tarea: (1) «Buscar más capacidad» y el reparto envían tareas a Cloudroom (100 agentes/30 días, cuenta conectada, cloudroom_modelos.py) respetando su cupo mensual; (2) el A1 sube de agentes mientras tenga CPU y memoria libres (hoy 15 % de CPU), con su propio tope; (3) cuando la Mac está frenada por la guardia de disco o de memoria, las tareas listas van a la nube en vez de esperar; (4) el empuje de la rama de la cola a GitHub reintenta con espera y no deja el job sin salir; (5) medios_disponibles.py clasifica bien gcloud con la facturación desactivada (no «usable» si Cloud Run exige facturación) y explica qué haría falta. Pruebas de las decisiones de reparto. Reglas: nunca imprimir ni guardar claves fuera de variables de entorno; no bajar ningún freno de publicación ni la guardia de disco; lógica pura con pruebas. Español neutro."
+  },
+  {
+   "id": "GEM1119D",
+   "ola": "GEM1119",
+   "titulo": "Medidores de los créditos completos de Antigravity en el pulso de trabajo de MetaGenesis",
+   "archivos": [
+    "src/app/api/mando/medidores/route.ts",
+    "src/lib/mando/creditos-antigravity.ts",
+    "src/lib/mando/__tests__/creditos-antigravity.test.ts",
+    "src/components/genesis/medidor-antigravity.tsx"
+   ],
+   "depende": [],
+   "prompt": "Alex (19-11): los medidores de los créditos completos de Antigravity deben añadirse a los del pulso de trabajo de MetaGenesis. Tarea: src/lib/mando/creditos-antigravity.ts (puro, con pruebas) que lee ~/.starseed/antigravity-modelos.json y ~/.starseed/antigravity-uso.json (los escribe scripts/puente/antigravity_flota.py de GEM1119C) y devuelve, por modelo y en total: llamadas y tokens de hoy, cuota diaria estimada, lo que queda, la reserva del 20 % que no se gasta, último error de cuota con su hora, tiempo medio por turno y qué papeles lo usan; estado verde/ámbar (entrando en la reserva)/rojo (sin cuota o sin sesión de Google: dice «inicia sesión con `agy`»). Súmalo a la respuesta de src/app/api/mando/medidores/route.ts junto a los demás proveedores (mismo estilo que leerCreditosPago y salud-proveedores.json, sin duplicar listas) y muéstralo en el pulso de trabajo de MetaGenesis como una pastilla «Antigravity» con su ventana desplegable por modelo (componente medidor-antigravity.tsx, diseño StarSeed, se puede cerrar la lista como las demás ventanas). Si los archivos no existen todavía, la pastilla dice «sin medir aún» en vez de fallar. Nada de claves ni datos de la cuenta de Google en la respuesta. Verificación: vitest del módulo y tsc. Español neutro.",
+   "dependencias_ya_en_main": [
+    "GEM1119C"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "CAP1119B",
+   "ALM1121Ab",
+   "CTL1119G",
+   "GEM1119D",
+   "PENA1",
+   "CTL1119Ab",
+   "CTL1119A"
+  ]
+ }
+}
