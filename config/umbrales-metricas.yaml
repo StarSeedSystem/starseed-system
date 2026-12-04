@@ -1,0 +1,19 @@
+# Configuración de umbrales para el monitor de métricas de recursos
+# Valores en porcentaje (0-100) para CPU, memoria, disco
+# Valores en KB/s para red
+
+cpu:
+  warning: 70.0
+  critical: 85.0
+
+memoria:
+  warning: 75.0
+  critical: 90.0
+
+disco:
+  warning: 80.0
+  critical: 95.0
+
+red:
+  warning: 50.0
+  critical: 80.0
