@@ -3,8 +3,11 @@
 // verificador inyectado, así el mismo código sirve en navegador, app y servidor.
 
 export const VERSION_TARJETA = 1;
+export const VALIDEZ_S = 30;
+const VALIDEZ_MS_INTERNAL = 30_000;
 export const MAX_BYTES_TARJETA = 1024;
-export const VALIDEZ_MS = 30_000;
+export const VALIDEZ_MS = VALIDEZ_MS_INTERNAL;
+
 export const TIPO_MIME_NDEF = "application/vnd.starseed.neurona";
 
 export type ModoCuenta = "hash" | "alias" | "nada";
@@ -13,17 +16,27 @@ export type TipoTransporte = "ble" | "wifi-direct" | "lan" | "malla";
 export interface TarjetaNeurona {
   version: number;
   neuronaId: string;
-  clavePublica: string; // Ed25519, hex de 64 caracteres
+  clavePublica: string;
   cuenta: { modo: ModoCuenta; valor?: string };
-  claveEfimera: string; // X25519, hex de 64 caracteres
-  nonce: string; // hex, 16 a 64 caracteres
-  emitidaEn: number; // ms desde epoch
+  claveEfimera: string;
+  nonce: string;
+  emitidaEn: number;
   ofertas: string[];
   transportes: { tipo: TipoTransporte; direccion: string }[];
-  firma: string; // Ed25519, hex de 128 caracteres
+  firma: string;
+}
+
+export interface CrearTarjetaNeuronaParams {
+  neuronaId: string;
+  clavePublicaEd25519: string;
+  claveEfimeraX25519: string;
+  cuenta: { modo: ModoCuenta; valor?: string };
+  ofertas?: string[];
+  transportes?: { tipo: TipoTransporte; direccion: string }[];
 }
 
 export type VerificadorFirma = (mensaje: Uint8Array, firmaHex: string, clavePublicaHex: string) => boolean;
+export type FirmanteEd25519 = (mensaje: Uint8Array, clavePrivadaHex: string) => string;
 
 export type ResultadoDecodificar =
   | { ok: true; tarjeta: TarjetaNeurona }
@@ -33,25 +46,86 @@ export type MotivoRechazo = "firma" | "caducada" | "futura" | "repetida" | "form
 
 export type ResultadoVerificar = { ok: true } | { ok: false; motivo: MotivoRechazo };
 
-const HEX = (n: number) => new RegExp(`^[0-9a-f]{${n}}$`);
-const TRANSPORTES: readonly string[] = ["ble", "wifi-direct", "lan", "malla"];
-const MODOS: readonly string[] = ["hash", "alias", "nada"];
+let _firmante: FirmanteEd25519 | null = null;
+let _verificador: VerificadorFirma | null = null;
+
+export function __setFirmante(f: FirmanteEd25519): void {
+  _firmante = f;
+}
+
+export function __setVerificador(v: VerificadorFirma): void {
+  _verificador = v;
+}
+
+export function __resetCrypto(): void {
+  _firmante = null;
+  _verificador = null;
+}
+
+export function __getVerificador(): VerificadorFirma | null {
+  return _verificador;
+}
+
+function generarNonce(): string {
+  const arr = new Uint8Array(12);
+  globalThis.crypto.getRandomValues(arr);
+  return Array.from(arr, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+export function crear(params: CrearTarjetaNeuronaParams): Omit<TarjetaNeurona, "firma"> {
+  const ahora = Date.now();
+  return {
+    version: VERSION_TARJETA,
+    neuronaId: params.neuronaId,
+    clavePublica: params.clavePublicaEd25519,
+    cuenta: params.cuenta,
+    claveEfimera: params.claveEfimeraX25519,
+    nonce: generarNonce(),
+    emitidaEn: ahora,
+    ofertas: params.ofertas ?? [],
+    transportes: params.transportes ?? [],
+  };
+}
 
 const enc = new TextEncoder();
 const dec = new TextDecoder("utf-8", { fatal: true });
 
-/** Bytes que se firman: la tarjeta sin `firma`, con las claves en orden fijo. */
 export function bytesAFirmar(t: Omit<TarjetaNeurona, "firma">): Uint8Array {
   const { version, neuronaId, clavePublica, cuenta, claveEfimera, nonce, emitidaEn, ofertas, transportes } = t;
-  const canon = { version, neuronaId, clavePublica, cuenta: { modo: cuenta.modo, valor: cuenta.valor ?? null }, claveEfimera, nonce, emitidaEn, ofertas, transportes: transportes.map((x) => ({ tipo: x.tipo, direccion: x.direccion })) };
+  const canon = {
+    version,
+    neuronaId,
+    clavePublica,
+    cuenta: { modo: cuenta.modo, valor: cuenta.valor ?? null },
+    claveEfimera,
+    nonce,
+    emitidaEn,
+    ofertas,
+    transportes: transportes.map((x) => ({ tipo: x.tipo, direccion: x.direccion })),
+  };
   return enc.encode(JSON.stringify(canon));
 }
+
+export function firmar(tarjeta: Omit<TarjetaNeurona, "firma">, clavePrivadaHex: string): TarjetaNeurona {
+  if (!_firmante) throw new Error("Firmante no configurado. Usa __setFirmante con una implementación Ed25519.");
+  const bytes = bytesAFirmar(tarjeta);
+  const firma = _firmante(bytes, clavePrivadaHex);
+  return { ...tarjeta, firma };
+}
+
+export function crearConFirma(params: CrearTarjetaNeuronaParams, clavePrivadaHex: string): TarjetaNeurona {
+  const base = crear(params);
+  return firmar(base, clavePrivadaHex);
+}
+
+const HEX = (n: number) => new RegExp(`^[0-9a-f]{${n}}$`);
+const TRANSPORTES: readonly string[] = ["ble", "wifi-direct", "lan", "malla"];
+const MODOS: readonly string[] = ["hash", "alias", "nada"];
 
 function esTexto(v: unknown): v is string {
   return typeof v === "string";
 }
 
-/** Valida la forma de un objeto desconocido; devuelve la tarjeta o el motivo. */
 export function validarForma(x: unknown): ResultadoDecodificar {
   if (typeof x !== "object" || x === null) return { ok: false, motivo: "no es un objeto" };
   const o = x as Record<string, unknown>;
@@ -73,15 +147,20 @@ export function validarForma(x: unknown): ResultadoDecodificar {
   }
   const valor = c.modo === "nada" ? undefined : (c.valor as string);
   const tarjeta: TarjetaNeurona = {
-    version: VERSION_TARJETA, neuronaId: o.neuronaId, clavePublica: o.clavePublica, claveEfimera: o.claveEfimera,
-    firma: o.firma, nonce: o.nonce, emitidaEn: o.emitidaEn, ofertas: o.ofertas as string[],
+    version: VERSION_TARJETA,
+    neuronaId: o.neuronaId as string,
+    clavePublica: o.clavePublica as string,
+    claveEfimera: o.claveEfimera as string,
+    firma: o.firma as string,
+    nonce: o.nonce as string,
+    emitidaEn: o.emitidaEn as number,
+    ofertas: o.ofertas as string[],
     cuenta: valor === undefined ? { modo: "nada" } : { modo: c.modo as ModoCuenta, valor },
     transportes: o.transportes as TarjetaNeurona["transportes"],
   };
   return { ok: true, tarjeta };
 }
 
-/** Registro NDEF MIME (un solo registro, MB+ME). Corto (SR) si el cuerpo cabe en 255 bytes. */
 export function codificar(t: TarjetaNeurona): { ok: true; bytes: Uint8Array } | { ok: false; motivo: string } {
   const cuerpo = enc.encode(JSON.stringify(t));
   const tipo = enc.encode(TIPO_MIME_NDEF);
@@ -96,28 +175,37 @@ export function codificar(t: TarjetaNeurona): { ok: true; bytes: Uint8Array } | 
   return { ok: true, bytes };
 }
 
-export function decodificar(bytes: Uint8Array): ResultadoDecodificar {
-  if (bytes.length > MAX_BYTES_TARJETA) return { ok: false, motivo: "tarjeta demasiado grande" };
-  if (bytes.length < 3) return { ok: false, motivo: "NDEF incompleto" };
-  const flags = bytes[0];
+export function decodificar(bytesEntrada: Uint8Array): ResultadoDecodificar {
+  if (bytesEntrada.length > MAX_BYTES_TARJETA) return { ok: false, motivo: "tarjeta demasiado grande" };
+  if (bytesEntrada.length < 3) return { ok: false, motivo: "NDEF incompleto" };
+  const flags = bytesEntrada[0];
   const corto = (flags & 0x10) !== 0;
   if ((flags & 0x07) !== 0x02 || (flags & 0xc0) !== 0xc0) return { ok: false, motivo: "no es un registro MIME único" };
-  const lenTipo = bytes[1];
-  const lenCuerpo = corto ? bytes[2] : bytes.length >= 6 ? ((bytes[2] << 24) | (bytes[3] << 16) | (bytes[4] << 8) | bytes[5]) >>> 0 : -1;
+  const lenTipo = bytesEntrada[1];
+  const lenCuerpo = corto ? bytesEntrada[2] : bytesEntrada.length >= 6 ? ((bytesEntrada[2] << 24) | (bytesEntrada[3] << 16) | (bytesEntrada[4] << 8) | bytesEntrada[5]) >>> 0 : -1;
   const inicioTipo = corto ? 3 : 6;
-  if (lenCuerpo < 0 || inicioTipo + lenTipo + lenCuerpo !== bytes.length) return { ok: false, motivo: "longitudes NDEF" };
+  if (lenCuerpo < 0 || inicioTipo + lenTipo + lenCuerpo !== bytesEntrada.length) return { ok: false, motivo: "longitudes NDEF" };
   try {
-    if (dec.decode(bytes.subarray(inicioTipo, inicioTipo + lenTipo)) !== TIPO_MIME_NDEF) return { ok: false, motivo: "tipo NDEF ajeno" };
-    return validarForma(JSON.parse(dec.decode(bytes.subarray(inicioTipo + lenTipo))));
+    if (dec.decode(bytesEntrada.subarray(inicioTipo, inicioTipo + lenTipo)) !== TIPO_MIME_NDEF) return { ok: false, motivo: "tipo NDEF ajeno" };
+    return validarForma(JSON.parse(dec.decode(bytesEntrada.subarray(inicioTipo + lenTipo))));
   } catch {
     return { ok: false, motivo: "contenido ilegible" };
   }
 }
 
-/**
- * Verifica forma, vigencia (30 s, con 2 s de tolerancia de reloj), nonce y firma.
- * `noncesVistos` lo guarda quien llama; esta función no lo modifica.
- */
+export interface VerificarConClave {
+  ahora: number;
+  noncesVistos: Set<string>;
+}
+
+export function verificarConClave(t: TarjetaNeurona, opts?: VerificarConClave): ResultadoVerificar {
+  const ahora = opts?.ahora ?? Date.now();
+  const nonces = opts?.noncesVistos ?? new Set<string>();
+  const verificador = _verificador;
+  if (!verificador) throw new Error("Verificador no configurado. Usa __setVerificador con una implementación Ed25519.");
+  return verificar(t, ahora, verificador, nonces);
+}
+
 export function verificar(
   t: TarjetaNeurona,
   ahora: number,
@@ -131,7 +219,7 @@ export function verificar(
   const { firma, ...sinFirma } = t;
   let valida = false;
   try {
-    valida = verificador(bytesAFirmar(sinFirma), firma, t.clavePublica);
+    valida = verificador(bytesAFirmar(sinFirma as Omit<TarjetaNeurona, "firma">), firma, t.clavePublica);
   } catch {
     valida = false;
   }

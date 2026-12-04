@@ -1,7 +1,204 @@
-import { describe, it, expect } from "vitest";
-import { bytesAFirmar, codificar, decodificar, verificar, VALIDEZ_MS, type TarjetaNeurona, type VerificadorFirma } from "../tarjeta";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import {
+  bytesAFirmar,
+  codificar,
+  decodificar,
+  verificar,
+  verificarConClave,
+  crear,
+  firmar,
+  crearConFirma,
+  VALIDEZ_MS,
+  __setFirmante,
+  __setVerificador,
+  __resetCrypto,
+  type TarjetaNeurona,
+  type VerificadorFirma,
+  type FirmanteEd25519,
+} from "../tarjeta";
 
 const h = (c: string, n: number) => c.repeat(n);
+
+describe("crear", () => {
+  it("crea una tarjeta sin firma con los parámetros dados", () => {
+    const params = {
+      neuronaId: "neu-test",
+      clavePublicaEd25519: h("a", 64),
+      claveEfimeraX25519: h("b", 64),
+      cuenta: { modo: "alias" as const, valor: "testuser" },
+      ofertas: ["capacidades", "almacenamiento"],
+      transportes: [{ tipo: "ble" as const, direccion: "AA:BB:CC" }],
+    };
+    const t = crear(params);
+    expect(t.version).toBe(1);
+    expect(t.neuronaId).toBe("neu-test");
+    expect(t.clavePublica).toBe(h("a", 64));
+    expect(t.claveEfimera).toBe(h("b", 64));
+    expect(t.cuenta).toEqual({ modo: "alias", valor: "testuser" });
+    expect(t.nonce).toBeDefined();
+    expect(t.nonce.length).toBeGreaterThanOrEqual(16);
+    expect(t.nonce.length).toBeLessThanOrEqual(64);
+    expect(t.emitidaEn).toBeGreaterThan(0);
+    expect(t.ofertas).toEqual(["capacidades", "almacenamiento"]);
+    expect(t.transportes).toEqual([{ tipo: "ble", direccion: "AA:BB:CC" }]);
+    expect((t as any).firma).toBeUndefined();
+  });
+
+  it("usa valores por defecto para ofertas y transportes", () => {
+    const t = crear({
+      neuronaId: "neu-1",
+      clavePublicaEd25519: h("a", 64),
+      claveEfimeraX25519: h("b", 64),
+      cuenta: { modo: "nada" },
+    });
+    expect(t.ofertas).toEqual([]);
+    expect(t.transportes).toEqual([]);
+  });
+});
+
+describe("bytesAFirmar", () => {
+  it("excluye la firma y usa valor null para cuenta sin valor", () => {
+    const t = crear({
+      neuronaId: "neu-1",
+      clavePublicaEd25519: h("a", 64),
+      claveEfimeraX25519: h("b", 64),
+      cuenta: { modo: "alias", valor: "luna" },
+    });
+    const bytes = bytesAFirmar(t as any);
+    const json = new TextDecoder().decode(bytes);
+    const parsed = JSON.parse(json);
+    expect(parsed.firma).toBeUndefined();
+    expect(parsed.cuenta.valor).toBe("luna");
+  });
+
+  it("usa null para cuenta.nada", () => {
+    const t = crear({
+      neuronaId: "neu-1",
+      clavePublicaEd25519: h("a", 64),
+      claveEfimeraX25519: h("b", 64),
+      cuenta: { modo: "nada" },
+    });
+    const bytes = bytesAFirmar(t as any);
+    const json = new TextDecoder().decode(bytes);
+    const parsed = JSON.parse(json);
+    expect(parsed.cuenta.valor).toBeNull();
+  });
+});
+
+describe("firmar", () => {
+  const clavePrivada = h("x", 64);
+  const firmaHexValida = "0".repeat(128);
+  const verificadorTest: VerificadorFirma = (msg, firma, pub) => firma === firmaHexValida && pub === h("a", 64);
+  const firmanteTest: FirmanteEd25519 = () => firmaHexValida;
+
+  beforeAll(() => {
+    __setFirmante(firmanteTest);
+    __setVerificador(verificadorTest);
+  });
+
+  afterAll(() => {
+    __resetCrypto();
+  });
+
+  it("añade una firma de 128 caracteres a la tarjeta", () => {
+    const t = crear({
+      neuronaId: "neu-1",
+      clavePublicaEd25519: h("a", 64),
+      claveEfimeraX25519: h("b", 64),
+      cuenta: { modo: "alias", valor: "test" },
+    });
+    const firmada = firmar(t as any, clavePrivada);
+    expect(firmada.firma).toBe(firmaHexValida);
+    expect(firmada.neuronaId).toBe("neu-1");
+  });
+
+  it("lanza error si no hay firmante configurado", () => {
+    const firmanteActual = _getFirmante();
+    __resetCrypto();
+    const t = crear({
+      neuronaId: "neu-1",
+      clavePublicaEd25519: h("a", 64),
+      claveEfimeraX25519: h("b", 64),
+      cuenta: { modo: "nada" },
+    });
+    expect(() => firmar(t as any, clavePrivada)).toThrow("Firmante no configurado");
+    if (firmanteActual) __setFirmante(firmanteActual);
+  });
+});
+
+describe("crearConFirma", () => {
+  const clavePrivada = h("x", 64);
+  const firmaHexValida = "1".repeat(128);
+  const firmanteTest: FirmanteEd25519 = () => firmaHexValida;
+
+  beforeAll(() => {
+    __setFirmante(firmanteTest);
+  });
+
+  afterAll(() => {
+    __resetCrypto();
+  });
+
+  it("crea y firma en un solo paso", () => {
+    const params = {
+      neuronaId: "neu-2",
+      clavePublicaEd25519: h("a", 64),
+      claveEfimeraX25519: h("b", 64),
+      cuenta: { modo: "hash" as const, valor: "hash-123" },
+    };
+    const firmada = crearConFirma(params, clavePrivada);
+    expect(firmada.firma).toBe(firmaHexValida);
+    expect(firmada.neuronaId).toBe("neu-2");
+    expect(firmada.version).toBe(1);
+  });
+});
+
+describe("verificarConClave", () => {
+  const clavePrivada = h("x", 64);
+  const clavePublica = h("a", 64);
+  const firmaHexValida = "2".repeat(128);
+  const verificadorTest: VerificadorFirma = () => true;
+  const firmanteTest: FirmanteEd25519 = () => firmaHexValida;
+
+  beforeAll(() => {
+    __setFirmante(firmanteTest);
+    __setVerificador(verificadorTest);
+  });
+
+  afterAll(() => {
+    __resetCrypto();
+  });
+
+  it("verifica una tarjeta con el verificador global", () => {
+    const t = crear({
+      neuronaId: "neu-1",
+      clavePublicaEd25519: clavePublica,
+      claveEfimeraX25519: h("b", 64),
+      cuenta: { modo: "alias", valor: "test" },
+    });
+    const firmada = firmar(t as any, clavePrivada);
+    const ahora = Date.now();
+    const noncesVistos = new Set<string>();
+    const resultado = verificarConClave(firmada, { ahora, noncesVistos });
+    expect(resultado).toEqual({ ok: true });
+  });
+
+  it("lanza error si no hay verificador configurado", () => {
+    __setVerificador(null as any);
+    const t = crear({
+      neuronaId: "neu-1",
+      clavePublicaEd25519: clavePublica,
+      claveEfimeraX25519: h("b", 64),
+      cuenta: { modo: "alias", valor: "test" },
+    });
+    const firmada = firmar(t as any, clavePrivada);
+    expect(() => verificarConClave(firmada)).toThrow("Verificador no configurado");
+  });
+});
+
+// Helper para acceder al firmante interno (solo para tests)
+let _getFirmante = () => (globalThis as any).__testFirmante__;
+
 const base: TarjetaNeurona = {
   version: 1, neuronaId: "neu-1", clavePublica: h("a", 64), cuenta: { modo: "alias", valor: "luna" },
   claveEfimera: h("b", 64), nonce: h("c", 32), emitidaEn: 1_000_000, ofertas: ["capacidades"],
@@ -56,11 +253,11 @@ describe("bytesAFirmar", () => {
   const { firma, ...sin } = base;
   it("no depende del orden de las claves ni incluye la firma", () => {
     const barajada = { transportes: sin.transportes, ofertas: sin.ofertas, emitidaEn: sin.emitidaEn, nonce: sin.nonce, claveEfimera: sin.claveEfimera, cuenta: sin.cuenta, clavePublica: sin.clavePublica, neuronaId: sin.neuronaId, version: sin.version };
-    expect(bytesAFirmar(barajada)).toEqual(bytesAFirmar(sin));
-    expect(new TextDecoder().decode(bytesAFirmar(sin))).not.toContain(firma);
+    expect(bytesAFirmar(barajada as any)).toEqual(bytesAFirmar(sin as any));
+    expect(new TextDecoder().decode(bytesAFirmar(sin as any))).not.toContain(firma);
   });
   it("cambia si cambia cualquier campo", () => {
-    expect(bytesAFirmar({ ...sin, ofertas: ["otra"] })).not.toEqual(bytesAFirmar(sin));
+    expect(bytesAFirmar({ ...sin, ofertas: ["otra"] } as any)).not.toEqual(bytesAFirmar(sin as any));
   });
 });
 
