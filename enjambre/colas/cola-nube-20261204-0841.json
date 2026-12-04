@@ -1,0 +1,104 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "ola": "direccion-1129",
+   "prioridad": 80,
+   "capacidad": "media",
+   "id": "BAT1129Sb",
+   "titulo": "La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_pruebas_malla_ordenes_1129.py"
+   ],
+   "depende": [],
+   "prompt": "BAT1129S · VA DESPUÉS DE PRU1129B (mismo archivo). EVIDENCIA REAL (29-11, 22:20 hora local = 30-11 04:20 UTC): la dirección lanzó seguidas, con 5 s entre ellas, tres pruebas de control con `pruebas_malla.py correr <id> --margen 45 --presupuesto 200 --sin-cerrar`: B4-TB-MB-042010 (tableta → Mac), B4-TF-MB-042014 (teléfono → Mac) y B4-TB-TF-042019 (tableta → teléfono). El conductor imprimió para las TRES «fallo sin-aparato» a los 4 s de lanzar cada una. Los archivos de ~/.starseed/produccion/banco-llamadas dicen otra cosa: 042010.resultado.json = {ok:false, motivo:'sin-aparato'} con hora 04:20:13.9Z; 042014 y 042019 = {ok:true, motivo:'aceptada'} con hora 04:20:25.5Z, es decir, escritos DESPUÉS de que el conductor ya hubiera dado su veredicto. El conductor leyó el resultado de la orden anterior y se lo colgó a la nueva. Además el buzón del banco admite una orden a la vez: la segunda y la tercera se quedaron esperando y la app las recogió juntas. Y el veredicto real de cada prueba llegó por el registro de los aparatos mucho después (teléfono → Mac: «fallo:sin-respuesta» a las 04:20:58Z; tableta → teléfono: «fallo:sin-respuesta» a las 04:21:38Z) y el informe no lo recogió. TAREA: 1) cada orden espera SU propio .resultado.json (por id) y nunca acepta uno escrito antes de lanzarla; si no aparece dentro del presupuesto, el veredicto es «sin-dato: la app no recogió la orden», no un motivo heredado. 2) Antes de lanzar una orden, espera a que la anterior haya sido recogida (buzón libre) con un tope claro; si no se libera, dilo en palabras llanas y no lances. 3) El veredicto final de una prueba de control sale de la línea «prueba-fin id=… resultado=… motivo=…» del aparato que controla (propia o reflejada), esperándola duración + margen; «aceptada» solo significa que la orden se entregó. 4) Tabla previa de parejas: con lo que ya se puede leer sin tocar nada (registros de control de la Mac y de la Maggabox), el informe dice en una frase por pareja si el aparato controlado ya aceptó al que controla; si no, la prueba se marca «pendiente de la persona: acepta <controlador> en <controlado> con su código» en vez de «fallo». Nunca aceptes tú un controlador. 5) Pruebas con archivos de resultado simulados que reproduzcan el caso de arriba (resultado viejo presente, el nuevo llega tarde) y fallen sin el arreglo. Informe para personas: sin siglas, diciendo qué aparato y qué hacer.\n\n## PARTE 2 DE 2 (la dirección dividió BAT1129S: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_pruebas_malla_ordenes_1129.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47320816257`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ts/puente/taller_produccion.py\nAuto-merging scripts/puente/test_taller_produccion.py\nerror: could not apply 9515c3823e... direccion-1129 · BAT1129S-d2: La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 2 de 2)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47320816257:refs/remotes/origin/nube/47320816257\"` y `git cherry-pick --no-commit fde886a522d5 9515c3823e0b`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/taller_produccion.py, scripts/puente/test_pruebas_malla_ordenes_1129.py, scripts/puente/test_style_frames.py, scripts/puente/test_taller_produccion.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "BAT1129S",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "BAT1129S-d1"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47320816257"
+  },
+  {
+   "id": "IMG-agentes-investigador-audiovisual-riesgos",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Riesgos técnicos, estéticos y preguntas clave para decidir antes de cerrar el Manual",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Riesgos técnicos, estéticos y preguntas clave para decidir antes de cerrar el Manual. ## 1. Qué puede fallar si el Manual no lo blinda desde la Etapa 02\n\n### Riesgo 1 · Fragmentación visual entre las tres fases de la Matriz\n**El problema:** al abarcar *Arts & Crafts* en madera (Semilla), *Solarpunk / Art Nouveau* dorado (Fruto y Cosecha) y *data art* cian-violeta (Mente Digital), StarSeed corre el riesgo de percibirse como tres marcas desconectadas cuando un espectador pasa de un vídeo de StarSeed Café a uno de StarSeed OS.\n**Mitigación en el manual:** fijar un **núcleo invariante obligatorio** presente en las tres fases: (1) tipografía y escala áurea φ; (2) física de movimient Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-documentalista-parte-2-referenci",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2 · (c) Referencias de diseño por escena, Matriz Visual y principios StarSeed",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2 · (c) Referencias de diseño por escena, Matriz Visual y principios StarSeed. # (c) Referencias de diseño por escena y traducción al sistema StarSeed\n\nCada referencia establece **qué principio visual o rítmico se estudia y qué se transforma sin copiar**, alineando la película con la **Matriz Visual de MetaGenesis**, la filosofía de la **Ontocracia Ciberdélica Transhumanista Comunista** y la identidad gráfica audiovisual que se construye en paralelo en **`#14`**. Las obras sin URL institucional segura se rotulan explícitamente como **`(obra nombrada, sin URL)`**; las herramientas internas como **`(herramienta interna MetaGenesis / StarSeed OS, sin URL pública)`**.\n\n---\n\n Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-documentalista-parte-3-bocetos-d",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 · (d) Bocetos de formato y estilo por escena (16:9, 9:16, 4:5) y dramaturgia de cápsulas",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · (d) Bocetos de formato y estilo por escena (16:9, 9:16, 4:5) y dramaturgia de cápsulas. # (d) Bocetos de formato y estilo por escena (16:9, 9:16, 4:5)\n\n## Reglas transversales de dirección visual y color\n\n- **Regla cromática inviolable:** *Nunca mezclar iluminación de hora dorada (2700–3500 K) con luz cian/violeta de Mente Digital dentro del mismo plano.* El tránsito entre fases se resuelve siempre por corte limpio, respiración lumínica o pasaje cromático gradual en transición (esmeralda `#10B981` como puente).\n- **Cadencia y apertura (alineado con PRD1201):**\n  - **Máster 8:51 y versión 5:00 (16:9, 24 fps):** Abren con la intro canónica **«Génesis del símbolo» (29,6 s)**.\n  - ** Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-documentalista-parte-4-inventari",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 4 · (e) Inventario de archivos, licencias, flujo Blender/Poly Haven y propuesta opcional Higgsfield",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 · (e) Inventario de archivos, licencias, flujo Blender/Poly Haven y propuesta opcional Higgsfield. # (e) Archivos e imágenes a reunir, licencias y arquitectura de almacenamiento\n\nEste inventario garantiza producción **100 % legal, trazable y viable en Blender local primero**, resolviendo la ausencia del bloque (e) y la falta de integración de Poly Haven detectadas en la crítica.\n\n---\n\n## 1. Activos 3D, texturas y entornos · Blender local primero (CC0)\n\nTodo entorno base, taller Semilla, arquitectura Solarpunk y cámara del Concilio se construye en **Blender** (https://www.blender.org) priorizando activos **CC0** de **Poly Haven** (https://polyhaven.com):\n\n| Categoría | Activos concretos a re Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-documentalista-notas-de-direccio",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Notas de dirección · Integración de versiones, cambios aplicados y decisiones para Maggasukha",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Notas de dirección · Integración de versiones, cambios aplicados y decisiones para Maggasukha. # Notas de dirección · Cierre de Etapa 05 Referencias\n\n## 1. Qué se tomó de cada versión\n\n- **De la Versión expresiva (elegida por la crítica):**\n  - El tono de cine-ensayo cálido, cercano y afectivo centrado en transformar la fatiga cotidiana en deseo tangible de comunidad.\n  - La estructuración por bloques narrativos con acción humana primero y concepto después.\n  - La cita verificada de la tesis UAQ (`04-07-2024`), la máxima de Buckminster Fuller (`bfi.org`), la enmienda obligatoria del Acto V (**«Maggasukha»** en la síntesis de Aurora) y la coordinación estética con `#14`.\n- **De la Versió Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-parte-2-bocetos-esc-0",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2 · Bocetos Esc. 06–10 (Acto V), cápsulas 9:16 y presupuesto de render por nodo",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2 · Bocetos Esc. 06–10 (Acto V), cápsulas 9:16 y presupuesto de render por nodo. # 04 · Bocetos Blender — Versión recomendada (Parte 2)\n\n## 1. Especificación de bocetos · Escenas 06 a 10 y Acto V (960×540 · 24 fps)\n\n| Esc. y Matriz | Blocking con primitivas y proporción áurea (φ = 1.618) | Cámara, lente y DOF | Luz, HDRI y materiales Poly Haven | Fotogramas clave (960×540 + safe 9:16) | Est. / frame (Mac · A1 · Maggabox) |\n|---|---|---|---|---|---| \n| **Esc. 06 · Madera a Cristal Líquido** (0:50–1:15 · *Semilla → Mente Digital*) | Tablero de roble cálido en tercio inferior (**siempre visible** como ancla táctil) con ranura de luz `#10B981` de la que emerge una lámina delga Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG-agentes-artista-3d-parte-2-bocetos-esc-0",
+   "IMG-agentes-documentalista-notas-de-direccio",
+   "IMG-agentes-documentalista-parte-3-bocetos-d",
+   "IMG-agentes-documentalista-parte-4-inventari",
+   "IMG-agentes-investigador-audiovisual-riesgos",
+   "IMG-agentes-documentalista-parte-2-referenci",
+   "BAT1129Sb"
+  ]
+ }
+}
