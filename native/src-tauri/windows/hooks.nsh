@@ -1,32 +1,40 @@
-; (TRM1125G) Hooks NSIS para instalar/desinstalar el servicio StarSeedAyudante en Windows.
-; Se incluye desde tauri.conf.json → bundle.windows.nsis.include
+; (TRM1129W) Hooks NSIS para instalar/desinstalar el servicio StarSeedAyudante en Windows.
+; Se incluye desde tauri.conf.json → bundle.windows.nsis.installerHooks (Tauri 2).
 ; installMode perMachine ya está configurado en tauri.conf.json (requiere UAC).
 
 !include LogicLib.nsh
 !include x64.nsh
+!include StrFunc.nsh
 
-; Nombre del servicio
+; StrFunc: extraer el SID de `whoami /user` para la ACL del named pipe.
+; Las variantes `Un*` son para las funciones del desinstalador.
+${StrStr}
+${StrRep}
+${UnStrStr}
+${UnStrRep}
+
+; Nombre del servicio (debe coincidir con SERVICIO_AYUDANTE del crate ayudante-windows)
 !define STARSEED_SERVICE_NAME "StarSeedAyudante"
 ; Ruta relativa al ejecutable del ayudante dentro del directorio de instalación
 !define STARSEED_AYUDANTE_EXE "$INSTDIR\ayudante.exe"
+; Ejecutable de la app: el ayudante comprueba que el cliente del pipe sea este binario
+!define STARSEED_APP_EXE "$INSTDIR\starseed-native.exe"
+; Clave de registro que lee el ayudante (SID del instalador y ruta de la app)
+!define STARSEED_REG_KEY "SOFTWARE\StarSeed OS\Ayudante"
 
-; ─── NOTA: ayudante.exe NO está en el repo (pendiente TRM1128B) ───
-; Para completarlo hace falta:
-; 1. Crear `native/src-tauri/src/bin/ayudante.rs` como punto de entrada independiente.
-; 2. Añadir `[ [bin] ]` en `native/src-tauri/Cargo.toml`:
-;    `ayudante = { path = "src/bin/ayudante.rs" }`
-; 3. Compilar: `cargo build --bin ayudante --target x86_64-pc-windows-msvc --release`
-; 4. Copiar `target/x86_64-pc-windows-msvc/release/ayudante.exe` a `resources/ayudante.exe`
-;    (Tauri lo empaqueta en `$INSTDIR` via `bundle.windows.resources`).
-; 5. El binario debe usar named pipe (\\.\pipe\starseed-ayudante) con ACL solo para
-;    el usuario de la sesión (SDDL: O:BAD:(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;IU)).
-;    NO usar shell libre: solo órdenes tipadas del contrato (ver ayudante_windows_logica.rs).
-; 6. Añadir iconos NSIS: `native/icons/nsis-header.bmp` (140x60) y `nsis-sidebar.bmp` (150x60).
-; Hasta que exista, el hook usa IfFileExists y avisa sin fallar la instalación.
+; ─── Contrato del binario ayudante.exe (crate native/src-tauri/ayudante-windows) ───
+; - Se compila aparte con `cargo build --bin ayudante` y se empaqueta en $INSTDIR.
+; - Escucha en \\.\pipe\starseed-ayudante con ACL solo SYSTEM + SID del instalador.
+; - El SID y la ruta de la app se guardan aquí en el registro antes de crear el servicio;
+;   si faltan, el servicio no puede autenticar al cliente y no arranca.
+; - Sin shell libre: solo órdenes tipadas de la lista cerrada.
+; Si el binario no está empaquetado, este hook OMITE el servicio en silencio: la app
+; sigue instalándose y funciona sin ayudante privilegiado.
 
 ; ─── Variables ───
 Var STARSEED_SERVICE_EXISTS
 Var STARSEED_SERVICE_RUNNING
+Var STARSEED_SID_INSTALADOR
 
 ; ─── Función: Verificar si el servicio existe ───
 Function StarSeed_CheckServiceExists
@@ -51,21 +59,52 @@ Function StarSeed_CheckServiceRunning
     Push $R1
     Push $R2
     ClearErrors
-    nsExec::ExecToLog 'sc.exe query "${STARSEED_SERVICE_NAME}"'
-    Pop $R0
-    ; Parsear salida para buscar STATE RUNNING
-    StrCpy $R1 $R0
-    ; La salida de nsExec::ExecToLog va al log, no a variable.
-    ; Usar approach alternativo: sc query | find "RUNNING"
+    ; ExecToStack deja el código en la primera variable y la salida en la segunda.
     nsExec::ExecToStack 'sc.exe query "${STARSEED_SERVICE_NAME}"'
     Pop $R0
     Pop $R1
-    Pop $R2
-    ${If} $R2 == "RUNNING"
+    ${StrStr} $R2 $R1 "RUNNING"
+    ${If} $R0 == "0" ${AndIf} $R2 != ""
         StrCpy $STARSEED_SERVICE_RUNNING "1"
     ${Else}
         StrCpy $STARSEED_SERVICE_RUNNING "0"
     ${EndIf}
+    Pop $R2
+    Pop $R1
+    Pop $R0
+FunctionEnd
+
+; ─── Función: Guardar SID del instalador y ruta de la app para el pipe ───
+; El servicio corre como SYSTEM y construye la ACL del pipe con este SID.
+; Si `whoami` no da un SID, no se escribe el valor y el ayudante no arrancará
+; (mejor omitir el servicio que dejarlo con una ACL insegura).
+Function StarSeed_GuardarRegistroInstalador
+    Push $R0
+    Push $R1
+    Push $R2
+    StrCpy $STARSEED_SID_INSTALADOR ""
+
+    ; whoami /user /fo csv /nh → "DOMINIO\usuario","S-1-5-21-..."
+    nsExec::ExecToStack 'whoami /user /fo csv /nh'
+    Pop $R0
+    Pop $R1
+    ${If} $R0 == "0"
+        ${StrStr} $R2 $R1 "S-1-5-"
+        ${StrRep} $R2 $R2 '"' ''
+        ${StrRep} $R2 $R2 '$\r' ''
+        ${StrRep} $R2 $R2 '$\n' ''
+        ${StrRep} $R2 $R2 ' ' ''
+        StrCpy $STARSEED_SID_INSTALADOR $R2
+    ${EndIf}
+
+    ${If} $STARSEED_SID_INSTALADOR != ""
+        WriteRegStr HKLM "${STARSEED_REG_KEY}" "InstaladorSID" "$STARSEED_SID_INSTALADOR"
+        WriteRegStr HKLM "${STARSEED_REG_KEY}" "AppPath" "${STARSEED_APP_EXE}"
+        DetailPrint "Ayudante: SID del instalador registrado para la ACL del pipe."
+    ${Else}
+        DetailPrint "Ayudante: no se pudo obtener el SID del instalador; el servicio se omitirá."
+    ${EndIf}
+
     Pop $R2
     Pop $R1
     Pop $R0
@@ -77,10 +116,16 @@ Function StarSeed_InstallService
     Push $R1
     Push $R2
 
-    ; Verificar que el ejecutable del ayudante existe
-    IfFileExists "${STARSEED_AYUDANTE_EXE}" 0 +3
-    MessageBox MB_ICONSTOP "No se encuentra ${STARSEED_AYUDANTE_EXE}$\nEl servicio no se puede instalar."
-    Goto StarSeed_InstallService_Done
+    ; Verificar que el ejecutable del ayudante existe. Si no está empaquetado,
+    ; se OMITE el servicio sin cuadro de mensaje: la app se instala igual.
+    IfFileExists "${STARSEED_AYUDANTE_EXE}" 0 StarSeed_InstallService_SinAyudante
+
+    ; Guardar el SID del instalador y la ruta de la app antes de crear el servicio.
+    Call StarSeed_GuardarRegistroInstalador
+    ${If} $STARSEED_SID_INSTALADOR == ""
+        DetailPrint "Ayudante: falta el SID del instalador; se omite el servicio."
+        Goto StarSeed_InstallService_Done
+    ${EndIf}
 
     ; Verificar si ya existe
     Call StarSeed_CheckServiceExists
@@ -92,7 +137,7 @@ Function StarSeed_InstallService
         Sleep 2000
     ${EndIf}
 
-    ; Crear el servicio
+    ; Crear el servicio (LocalSystem por defecto, arranque automático)
     ; sc.exe create nombre binPath= "ruta" DisplayName= "nombre" start= auto
     nsExec::ExecToLog 'sc.exe create "${STARSEED_SERVICE_NAME}" binPath= "${STARSEED_AYUDANTE_EXE}" DisplayName= "StarSeed Ayudante" start= auto'
     Pop $R0
@@ -107,6 +152,10 @@ Function StarSeed_InstallService
 
     ; Iniciar el servicio
     Call StarSeed_StartService
+    Goto StarSeed_InstallService_Done
+
+    StarSeed_InstallService_SinAyudante:
+    DetailPrint "Ayudante: ${STARSEED_AYUDANTE_EXE} no está empaquetado; se omite el servicio (la app funciona sin él)."
 
     StarSeed_InstallService_Done:
     Pop $R2
@@ -129,6 +178,7 @@ FunctionEnd
 ; ─── Función: Detener el servicio ───
 Function StarSeed_StopService
     Push $R0
+    Push $R1
     nsExec::ExecToLog 'sc.exe stop "${STARSEED_SERVICE_NAME}"'
     Pop $R0
     ; Esperar a que se detenga (máx 10s)
@@ -144,6 +194,7 @@ Function StarSeed_StopService
         Goto StarSeed_StopService_Wait
     ${EndIf}
     StarSeed_StopService_Done:
+    Pop $R1
     Pop $R0
 FunctionEnd
 
@@ -160,80 +211,98 @@ Function StarSeed_UninstallService
         ${If} $R0 != "0"
             DetailPrint "Advertencia: sc delete devolvió código $R0"
         ${EndIf}
+        Sleep 1000
     ${Else}
         DetailPrint "Servicio ${STARSEED_SERVICE_NAME} no existe, nada que desinstalar."
     ${EndIf}
 
+    ; Borrar el binario del ayudante aunque el NSIS no lo haya instalado con File.
+    Delete "${STARSEED_AYUDANTE_EXE}"
+    ; Borrar el SID y la ruta de la app: el siguiente instalador los vuelve a escribir.
+    DeleteRegKey HKLM "${STARSEED_REG_KEY}"
+
     Pop $R1
     Pop $R0
 FunctionEnd
 
-; ─── Hook: .onInstSuccess (después de instalar archivos) ───
-Function .onInstSuccess
-    ; Instalar el servicio solo en instalación perMachine (requiere UAC)
-    ; El instalador ya corre elevado porque installMode=perMachine
+; ─── Funciones del desinstalador (el contexto `un.` no puede llamar a las del instalador) ───
+Function un.StarSeed_CheckServiceRunning
+    Push $R0
+    Push $R1
+    Push $R2
+    ClearErrors
+    nsExec::ExecToStack 'sc.exe query "${STARSEED_SERVICE_NAME}"'
+    Pop $R0
+    Pop $R1
+    ${UnStrStr} $R2 $R1 "RUNNING"
+    ${If} $R0 == "0" ${AndIf} $R2 != ""
+        StrCpy $STARSEED_SERVICE_RUNNING "1"
+    ${Else}
+        StrCpy $STARSEED_SERVICE_RUNNING "0"
+    ${EndIf}
+    Pop $R2
+    Pop $R1
+    Pop $R0
+FunctionEnd
+
+Function un.StarSeed_StopService
+    Push $R0
+    Push $R1
+    nsExec::ExecToLog 'sc.exe stop "${STARSEED_SERVICE_NAME}"'
+    Pop $R0
+    StrCpy $R1 0
+    un_StarSeed_StopService_Wait:
+    Sleep 500
+    Call un.StarSeed_CheckServiceRunning
+    ${If} $STARSEED_SERVICE_RUNNING == "0"
+        Goto un_StarSeed_StopService_Done
+    ${EndIf}
+    IntOp $R1 $R1 + 1
+    ${If} $R1 < 20
+        Goto un_StarSeed_StopService_Wait
+    ${EndIf}
+    un_StarSeed_StopService_Done:
+    Pop $R1
+    Pop $R0
+FunctionEnd
+
+Function un.StarSeed_UninstallService
+    Push $R0
+    ClearErrors
+    nsExec::ExecToLog 'sc.exe query "${STARSEED_SERVICE_NAME}"'
+    Pop $R0
+    ${If} $R0 == "0"
+        Call un.StarSeed_StopService
+        nsExec::ExecToLog 'sc.exe delete "${STARSEED_SERVICE_NAME}"'
+        Pop $R0
+        ${If} $R0 != "0"
+            DetailPrint "Advertencia: sc delete devolvió código $R0"
+        ${EndIf}
+        Sleep 1000
+    ${Else}
+        DetailPrint "Servicio ${STARSEED_SERVICE_NAME} no existe, nada que desinstalar."
+    ${EndIf}
+
+    ; Borrar el binario del ayudante aunque el NSIS no lo haya instalado con File.
+    Delete "${STARSEED_AYUDANTE_EXE}"
+    ; Borrar el SID y la ruta de la app: el siguiente instalador los vuelve a escribir.
+    DeleteRegKey HKLM "${STARSEED_REG_KEY}"
+    Pop $R0
+FunctionEnd
+; ─── Enganche Tauri 2 (bundle.windows.nsis.installerHooks) ───
+; Tauri inserta estos macros en el instalador/desinstalador generado.
+!macro NSIS_HOOK_POSTINSTALL
+    ; Instalar el servicio solo si ayudante.exe está empaquetado (perMachine, ya elevado).
     Call StarSeed_InstallService
-FunctionEnd
-
-; ─── Hook: un.onUninstSuccess (después de desinstalar archivos) ───
-Function un.onUninstSuccess
-    ; Desinstalar el servicio en desinstalación
-    Call StarSeed_UninstallService
-FunctionEnd
-
-; ─── Hook: .onInit (al inicio del instalador) ───
-Function .onInit
-    ; Verificar privilegios de administrador para perMachine
-    ; NSIS con installMode=perMachine ya pide UAC via RequestExecutionLevel admin
-    ; Pero podemos hacer verificación extra
-    UserInfo::GetAccountType
-    Pop $R0
-    StrCmp $R0 "Admin" 0 +2
-    ; Ya somos admin, continuar
-    Goto +1
-    ; No somos admin - pero installMode=perMachine ya fuerza UAC
-    ; Esto es solo por si acaso
-    MessageBox MB_ICONEXCLAMATION "Este instalador requiere privilegios de administrador.$\nSe solicitará elevación UAC."
-FunctionEnd
-
-; ─── Hook: un.onInit (al inicio del desinstalador) ───
-Function un.onInit
-    ; Verificar privilegios de administrador
-    UserInfo::GetAccountType
-    Pop $R0
-    StrCmp $R0 "Admin" 0 +2
-    Goto +1
-    MessageBox MB_ICONEXCLAMATION "Este desinstalador requiere privilegios de administrador.$\nSe solicitará elevación UAC."
-FunctionEnd
-
-; ─── Página personalizada: Confirmar instalación del servicio ───
-; (Opcional: se puede habilitar añadiendo a la sección de páginas del .nsi principal)
-!macro STARSEED_SERVICE_PAGE
-    ; Página para confirmar si instalar el servicio (opcional)
-    ; Page Custom StarSeed_ServicePage_Create StarSeed_ServicePage_Leave
 !macroend
 
-Function StarSeed_ServicePage_Create
-    ; Crear checkbox "Instalar servicio StarSeed Ayudante (requiere administrador)"
-    ; Por defecto marcado
-    !insertmacro MUI_HEADER_TEXT "Servicio StarSeed Ayudante" "Instalar el servicio privilegiado para gestión de discos, servicios y actualizaciones."
-    nsDialogs::Create 1018
-    Pop $R0
-    ${NSD_CreateCheckbox} 20 20 100% 20 "Instalar servicio StarSeed Ayudante (gestión de almacenes, servicios, actualizaciones)"
-    Pop $R1
-    ${NSD_Check} $R1
-    nsDialogs::Show
-FunctionEnd
+!macro NSIS_HOOK_PREUNINSTALL
+    ; Parar y borrar el servicio ANTES de que el NSIS borre los archivos,
+    ; para no dejar un .exe bloqueado por el servicio en ejecución.
+    Call un.StarSeed_UninstallService
+!macroend
 
-Function StarSeed_ServicePage_Leave
-    ${NSD_GetState} $R1 $R0
-    StrCmp $R0 ${BST_CHECKED} 0 +2
-    StrCpy $R2 "1"  ; Instalar servicio
-    Goto +1
-    StrCpy $R2 "0"  ; No instalar
-FunctionEnd
-
-; ─── Sección personalizada para el instalador (se incluye desde el .nsi principal) ───
+; ─── Secciones opcionales para plantillas NSIS propias ───
 !macro STARSEED_SERVICE_SECTION
     Section "StarSeed Ayudante (servicio Windows)" SecStarSeedService
         SectionIn RO
@@ -243,6 +312,6 @@ FunctionEnd
 
 !macro STARSEED_SERVICE_UNSECTION
     Section "Uninstall StarSeed Ayudante" SecStarSeedServiceUn
-        Call StarSeed_UninstallService
+        Call un.StarSeed_UninstallService
     SectionEnd
 !macroend
