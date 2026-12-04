@@ -345,7 +345,7 @@ def test_rutas_y_metodos():
         assert pedir(base, "GET", "/nada")[0] == 404
         assert pedir(base, "GET", "/generar")[0] == 405
         assert pedir(base, "POST", "/salud", {"texto": "x"})[0] == 405
-        assert pedir(base, "POST", "/generar/stream", {"texto": "x"})[0] == 404
+        assert pedir(base, "POST", "/generar/stream", {"texto": "x"})[0] == 404  # endpoint planeado, no implementado
         assert pedir(base, "DELETE", "/salud")[0] == 405
         assert pedir(base, "GET", "/salud/")[0] == 200
 

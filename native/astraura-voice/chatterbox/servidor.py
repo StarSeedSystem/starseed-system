@@ -706,6 +706,8 @@ class ManejadorChatterbox(BaseHTTPRequestHandler):
             self._responder(codigo, cuerpo, [("Retry-After", "60")] if codigo == 503 else [])
         elif ruta == "/generar":
             self._responder(405, {"error": "metodo", "motivo": "usa POST"}, [("Allow", "POST, OPTIONS")])
+        elif ruta == "/generar/stream":
+            self._responder(406, {"error": "no-implementado", "motivo": "streaming por frases no está disponible: usa POST /generar"})
         else:
             self._responder(404, {"error": "ruta", "motivo": "solo GET /salud y POST /generar"})
 
