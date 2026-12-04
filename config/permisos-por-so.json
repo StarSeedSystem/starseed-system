@@ -1,129 +1,259 @@
 {
   "macos": {
     "versionMinima": "10.15",
+<<<<<<< HEAD
     "arquitecturas": [
       "x86_64",
       "arm64"
     ],
+=======
+    "arquitecturas": ["x86_64", "arm64"],
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
     "permisos": [
       {
         "nombre": "core:default",
         "texto": "Acceso básico al sistema operativo. Se concede al instalar la aplicación nativa.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": [
+          "ejecutar comandos de shell sin restricciones",
+          "acceder a archivos fuera del Home del usuario",
+          "modificar configuraciones del sistema"
+        ]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "fs:allow-read-text-file",
         "texto": "Leer archivos de texto. Se concede al primer uso cuando la app necesita leer un archivo.",
+<<<<<<< HEAD
         "alConceder": "al primer uso"
+=======
+        "alConceder": "al primer uso",
+        "noPermite": ["leer archivos fuera de $HOME/** sin permiso explícito"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "fs:allow-write-text-file",
         "texto": "Escribir archivos de texto. Se concede al instalar o al solicitar guardar un archivo nuevo.",
+<<<<<<< HEAD
         "alConceder": "al instalar o al primer uso"
+=======
+        "alConceder": "al instalar o al primer uso",
+        "noPermite": ["sobrescribir archivos del sistema", "escribir en $HOME/** sin permiso explícito"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "fs:allow-read-dir",
         "texto": "Leer directorios. Se concede al acceder a la lista de archivos de una carpeta.",
+<<<<<<< HEAD
         "alConceder": "al primer uso"
+=======
+        "alConceder": "al primer uso",
+        "noPermite": ["listar contenido de /System o /Applications"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "fs:allow-mkdir",
         "texto": "Crear directorios. Se concede al guardar archivos en una nueva carpeta.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": ["crear directorios fuera de $HOME/** o /tmp"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "fs:scope",
         "texto": "Alcance de rutas permitidas ($HOME, $APPDATA, $APPCONFIG, etc.). Se concede al instalar.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": ["acceder a $DOCUMENT/** sin autorización del usuario", "leer $DOWNLOAD/** sin consentimiento"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-platform",
         "texto": "Confirmar la plataforma del sistema. Informativo; se concede automáticamente.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-version",
         "texto": "Confirmar la versión del sistema operativo. Informativo.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-os-type",
         "texto": "Identificar el tipo de sistema operativo (macOS, Linux, Windows). Informativo.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-arch",
         "texto": "Confirmar la arquitectura del procesador. Informativo.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-hostname",
         "texto": "Acceso al nombre de host del sistema. Informativo.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-locale",
         "texto": "Acceso a la configuración regional del sistema. Informativo.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-exe-extension",
         "texto": "Permitir extensiones de ejecutables. Informativo para el sistema de archivos.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "process:allow-exit",
         "texto": "Permitir que los procesos terminen. Necesario para el funcionamiento interno de la app.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": ["forzar la terminación de procesos del sistema"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "process:allow-restart",
         "texto": "Permitir reiniciar procesos. Solo para recuperación de la aplicación.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": ["reiniciar procesos del sistema operativo"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "notification:default",
         "texto": "Mostrar notificaciones nativas. Se concede al primer uso cuando la app quiere mostrar una notificación.",
+<<<<<<< HEAD
         "alConceder": "al primer uso"
+=======
+        "alConceder": "al primer uso",
+        "noPermite": ["mostrar notificaciones sin interacción del usuario"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "notification:allow-notify",
         "texto": "Mostrar notificación específica. Se concede al solicitar permiso de notificaciones.",
+<<<<<<< HEAD
         "alConceder": "al solicitar permiso"
+=======
+        "alConceder": "al solicitar permiso",
+        "noPermite": ["mostrar notificaciones automáticas sin consentimiento"]
+      },
+      {
+        "nombre": "notification:allow-request-permission",
+        "texto": "Solicitar permiso de notificaciones al sistema. Flujo nativo de macOS.",
+        "alConceder": "nativo de macOS",
+        "noPermite": ["solicitar permiso de notificaciones sin interacción del usuario"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:default",
         "texto": "Mostrar diálogos del sistema (abrir, guardar, mensaje). Se concede al invocar un diálogo nativo.",
+<<<<<<< HEAD
         "alConceder": "al invocar"
+=======
+        "alConceder": "al invocar",
+        "noPermite": ["mostrar diálogos sin intervención del usuario"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:allow-open",
         "texto": "Abrir archivo o carpeta mediante selector nativo. Se concede al usuario al seleccionar.",
+<<<<<<< HEAD
         "alConceder": "por selección del usuario"
+=======
+        "alConceder": "por selección del usuario",
+        "noPermite": ["forzar apertura de rutas específicas"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:allow-save",
         "texto": "Guardar archivo mediante selector nativo. Se concede al usuario al elegir destino.",
+<<<<<<< HEAD
         "alConceder": "por selección del usuario"
+=======
+        "alConceder": "por selección del usuario",
+        "noPermite": ["sobrescribir archivos sin confirmación"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:allow-message",
         "texto": "Mostrar diálogo de mensaje informativo. Se concede al invocar el diálogo.",
+<<<<<<< HEAD
         "alConceder": "al invocar"
+=======
+        "alConceder": "al invocar",
+        "noPermite": ["mostrar mensajes de error sin interacción"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:allow-ask",
         "texto": "Mostrar diálogo de pregunta/confirmación. Se concede al usuario al responder.",
+<<<<<<< HEAD
         "alConceder": "por respuesta del usuario"
+=======
+        "alConceder": "por respuesta del usuario",
+        "noPermite": ["forzar una respuesta concreta"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:allow-confirm",
         "texto": "Diálogo de confirmación afirmativa. Se concede al hacer clic en 'Confirmar'.",
+<<<<<<< HEAD
         "alConceder": "al hacer clic en Confirmar"
+=======
+        "alConceder": "al hacer clic en Confirmar",
+        "noPermite": ["forzar afirmación sin intervención del usuario"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "deep-link:default",
         "texto": "Manejar enlaces profundos (starseed://). Se concede al instalar y configurar la app.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
       },
       {
@@ -270,6 +400,10 @@
         "nombre": "updater:allow-download-and-install",
         "texto": "Descargar e instalar actualizaciones. Se concede al instalar o al solicitar.",
         "alConceder": "al instalar o al solicitar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": ["interceptar enlaces de otros protocolos sin permiso"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       }
     ],
     "noPermiteSistema": [
@@ -281,68 +415,132 @@
   },
   "windows": {
     "versionMinima": "10",
+<<<<<<< HEAD
     "arquitecturas": [
       "x86_64"
     ],
+=======
+    "arquitecturas": ["x86_64"],
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
     "permisos": [
       {
         "nombre": "core:default",
         "texto": "Acceso básico al sistema operativo. Se concede al instalar la aplicación nativa.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": [
+          "ejecutar comandos de shell sin restricciones",
+          "acceder a archivos fuera del perfil del usuario",
+          "modificar configuraciones del sistema"
+        ]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "fs:allow-read-text-file",
         "texto": "Leer archivos de texto. Se concede al primer uso cuando la app necesita leer un archivo.",
+<<<<<<< HEAD
         "alConceder": "al primer uso"
+=======
+        "alConceder": "al primer uso",
+        "noPermite": ["leer archivos fuera del perfil del usuario sin permiso explícito"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "fs:allow-write-text-file",
         "texto": "Escribir archivos de texto. Se concede al instalar o al solicitar guardar un archivo nuevo.",
+<<<<<<< HEAD
         "alConceder": "al instalar o al primer uso"
+=======
+        "alConceder": "al instalar o al primer uso",
+        "noPermite": ["sobrescribir archivos del sistema", "escribir en perfil del usuario sin permiso explícito"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "fs:allow-read-dir",
         "texto": "Leer directorios. Se concede al acceder a la lista de archivos de una carpeta.",
+<<<<<<< HEAD
         "alConceder": "al primer uso"
+=======
+        "alConceder": "al primer uso",
+        "noPermite": ["listar contenido de carpetas del sistema"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "fs:allow-mkdir",
         "texto": "Crear directorios. Se concede al guardar archivos en una nueva carpeta.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": ["crear directorios fuera del perfil del usuario o AppData"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "fs:scope",
         "texto": "Alcance de rutas permitidas (perfil de usuario, AppData, LocalCache). Se concede al instalar.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": ["acceder a documentos del usuario sin autorización", "leer carpetas del sistema"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-platform",
         "texto": "Confirmar la plataforma del sistema. Informativo; se concede automáticamente.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-version",
         "texto": "Confirmar la versión de Windows. Informativo.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-os-type",
         "texto": "Identificar el tipo de sistema operativo. Informativo.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-arch",
         "texto": "Confirmar la arquitectura del procesador (x86_64). Informativo.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-hostname",
         "texto": "Acceso al nombre de host del sistema. Informativo.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-locale",
         "texto": "Acceso a la configuración regional de Windows. Informativo.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
       },
       {
@@ -354,60 +552,127 @@
         "nombre": "fs:default",
         "texto": "Acceso a archivos por defecto. Se concede al instalar la aplicación nativa.",
         "alConceder": "al instalar"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+      },
+      {
+        "nombre": "os:allow-exe-extension",
+        "texto": "Permitir extensiones de ejecutables (.exe, .msi). Informativo para el sistema de archivos.",
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "process:allow-exit",
         "texto": "Permitir que los procesos terminen. Necesario para el funcionamiento interno de la app.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": ["forzar la terminación de procesos del sistema"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "process:allow-restart",
         "texto": "Permitir reiniciar procesos. Solo para recuperación de la aplicación.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": ["reiniciar procesos del sistema operativo"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "notification:default",
         "texto": "Mostrar notificaciones nativas. Se concede al primer uso cuando la app quiere mostrar una notificación.",
+<<<<<<< HEAD
         "alConceder": "al primer uso"
+=======
+        "alConceder": "al primer uso",
+        "noPermite": ["mostrar notificaciones sin interacción del usuario"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "notification:allow-notify",
         "texto": "Mostrar notificación específica. Se concede al solicitar permiso de notificaciones.",
+<<<<<<< HEAD
         "alConceder": "al solicitar permiso"
+=======
+        "alConceder": "al solicitar permiso",
+        "noPermite": ["mostrar notificaciones automáticas sin consentimiento"]
+      },
+      {
+        "nombre": "notification:allow-request-permission",
+        "texto": "Solicitar permiso de notificaciones al sistema. Flujo nativo de Windows.",
+        "alConceder": "nativo de Windows",
+        "noPermite": ["solicitar permiso de notificaciones sin interacción del usuario"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:default",
         "texto": "Mostrar diálogos del sistema (abrir, guardar, mensaje). Se concede al invocar un diálogo nativo.",
+<<<<<<< HEAD
         "alConceder": "al invocar"
+=======
+        "alConceder": "al invocar",
+        "noPermite": ["mostrar diálogos sin intervención del usuario"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:allow-open",
         "texto": "Abrir archivo o carpeta mediante selector nativo. Se concede al usuario al seleccionar.",
+<<<<<<< HEAD
         "alConceder": "por selección del usuario"
+=======
+        "alConceder": "por selección del usuario",
+        "noPermite": ["forzar apertura de rutas específicas"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:allow-save",
         "texto": "Guardar archivo mediante selector nativo. Se concede al usuario al elegir destino.",
+<<<<<<< HEAD
         "alConceder": "por selección del usuario"
+=======
+        "alConceder": "por selección del usuario",
+        "noPermite": ["sobrescribir archivos sin confirmación"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:allow-message",
         "texto": "Mostrar diálogo de mensaje informativo. Se concede al invocar el diálogo.",
+<<<<<<< HEAD
         "alConceder": "al invocar"
+=======
+        "alConceder": "al invocar",
+        "noPermite": ["mostrar mensajes de error sin interacción"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:allow-ask",
         "texto": "Mostrar diálogo de pregunta/confirmación. Se concede al usuario al responder.",
+<<<<<<< HEAD
         "alConceder": "por respuesta del usuario"
+=======
+        "alConceder": "por respuesta del usuario",
+        "noPermite": ["forzar una respuesta concreta"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:allow-confirm",
         "texto": "Diálogo de confirmación afirmativa. Se concede al hacer clic en 'Confirmar'.",
+<<<<<<< HEAD
         "alConceder": "al hacer clic en Confirmar"
+=======
+        "alConceder": "al hacer clic en Confirmar",
+        "noPermite": ["forzar afirmación sin intervención del usuario"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "deep-link:default",
         "texto": "Manejar enlaces profundos. Se concede al instalar y configurar la app.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
       },
       {
@@ -554,6 +819,10 @@
         "nombre": "updater:allow-download-and-install",
         "texto": "Descargar e instalar actualizaciones. Se concede al instalar o al solicitar.",
         "alConceder": "al instalar o al solicitar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": ["interceptar enlaces de otros protocolos sin permiso"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       }
     ],
     "noPermiteSistema": [
@@ -565,129 +834,259 @@
   },
   "linux": {
     "versionMinima": "22.04",
+<<<<<<< HEAD
     "arquitecturas": [
       "x86_64",
       "arm64"
     ],
+=======
+    "arquitecturas": ["x86_64", "arm64"],
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
     "permisos": [
       {
         "nombre": "core:default",
         "texto": "Acceso básico al sistema operativo. Se concede al instalar la aplicación nativa.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": [
+          "ejecutar comandos de shell sin restricciones",
+          "acceder a archivos fuera del Home del usuario",
+          "modificar configuraciones del sistema"
+        ]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "fs:allow-read-text-file",
         "texto": "Leer archivos de texto. Se concede al primer uso cuando la app necesita leer un archivo.",
+<<<<<<< HEAD
         "alConceder": "al primer uso"
+=======
+        "alConceder": "al primer uso",
+        "noPermite": ["leer archivos fuera de $HOME/** sin permiso explícito"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "fs:allow-write-text-file",
         "texto": "Escribir archivos de texto. Se concede al instalar o al solicitar guardar un archivo nuevo.",
+<<<<<<< HEAD
         "alConceder": "al instalar o al primer uso"
+=======
+        "alConceder": "al instalar o al primer uso",
+        "noPermite": ["sobrescribir archivos del sistema", "escribir en $HOME/** sin permiso explícito"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "fs:allow-read-dir",
         "texto": "Leer directorios. Se concede al acceder a la lista de archivos de una carpeta.",
+<<<<<<< HEAD
         "alConceder": "al primer uso"
+=======
+        "alConceder": "al primer uso",
+        "noPermite": ["listar contenido de /etc o /var sin permiso"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "fs:allow-mkdir",
         "texto": "Crear directorios. Se concede al guardar archivos en una nueva carpeta.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": ["crear directorios fuera de $HOME/** o /tmp"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "fs:scope",
         "texto": "Alcance de rutas permitidas ($HOME, $APPDATA equivalents, $DOCUMENT). Se concede al instalar.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": ["acceder a rutas del sistema fuera de $HOME sin autorización"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-platform",
         "texto": "Confirmar la plataforma del sistema. Informativo; se concede automáticamente.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-version",
         "texto": "Confirmar la distribución y versión de Linux. Informativo.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-os-type",
         "texto": "Identificar el tipo de sistema operativo (Linux). Informativo.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-arch",
         "texto": "Confirmar la arquitectura del procesador (x86_64, arm64). Informativo.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-hostname",
         "texto": "Acceso al nombre de host del sistema. Informativo.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-locale",
         "texto": "Acceso a la configuración regional del sistema. Informativo.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "os:allow-exe-extension",
         "texto": "Permitir extensiones de ejecutables. Informativo para el sistema de archivos.",
+<<<<<<< HEAD
         "alConceder": "automáticamente"
+=======
+        "alConceder": "automáticamente",
+        "noPermite": []
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "process:allow-exit",
         "texto": "Permitir que los procesos terminen. Necesario para el funcionamiento interno de la app.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": ["forzar la terminación de procesos del sistema"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "process:allow-restart",
         "texto": "Permitir reiniciar procesos. Solo para recuperación de la aplicación.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": ["reiniciar procesos del sistema operativo"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "notification:default",
         "texto": "Mostrar notificaciones nativas. Se concede al primer uso cuando la app quiere mostrar una notificación.",
+<<<<<<< HEAD
         "alConceder": "al primer uso"
+=======
+        "alConceder": "al primer uso",
+        "noPermite": ["mostrar notificaciones sin interacción del usuario"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "notification:allow-notify",
         "texto": "Mostrar notificación específica. Se concede al solicitar permiso de notificaciones.",
+<<<<<<< HEAD
         "alConceder": "al solicitar permiso"
+=======
+        "alConceder": "al solicitar permiso",
+        "noPermite": ["mostrar notificaciones automáticas sin consentimiento"]
+      },
+      {
+        "nombre": "notification:allow-request-permission",
+        "texto": "Solicitar permiso de notificaciones al sistema. Flujo nativo de Linux (libnotify/desktop-notifications).",
+        "alConceder": "nativo de Linux",
+        "noPermite": ["solicitar permiso de notificaciones sin interacción del usuario"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:default",
         "texto": "Mostrar diálogos del sistema (abrir, guardar, mensaje). Se concede al invocar un diálogo nativo.",
+<<<<<<< HEAD
         "alConceder": "al invocar"
+=======
+        "alConceder": "al invocar",
+        "noPermite": ["mostrar diálogos sin intervención del usuario"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:allow-open",
         "texto": "Abrir archivo o carpeta mediante selector nativo. Se concede al usuario al seleccionar.",
+<<<<<<< HEAD
         "alConceder": "por selección del usuario"
+=======
+        "alConceder": "por selección del usuario",
+        "noPermite": ["forzar apertura de rutas específicas"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:allow-save",
         "texto": "Guardar archivo mediante selector nativo. Se concede al usuario al elegir destino.",
+<<<<<<< HEAD
         "alConceder": "por selección del usuario"
+=======
+        "alConceder": "por selección del usuario",
+        "noPermite": ["sobrescribir archivos sin confirmación"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:allow-message",
         "texto": "Mostrar diálogo de mensaje informativo. Se concede al invocar el diálogo.",
+<<<<<<< HEAD
         "alConceder": "al invocar"
+=======
+        "alConceder": "al invocar",
+        "noPermite": ["mostrar mensajes de error sin interacción"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:allow-ask",
         "texto": "Mostrar diálogo de pregunta/confirmación. Se concede al usuario al responder.",
+<<<<<<< HEAD
         "alConceder": "por respuesta del usuario"
+=======
+        "alConceder": "por respuesta del usuario",
+        "noPermite": ["forzar una respuesta concreta"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "dialog:allow-confirm",
         "texto": "Diálogo de confirmación afirmativa. Se concede al hacer clic en 'Confirmar'.",
+<<<<<<< HEAD
         "alConceder": "al hacer clic en Confirmar"
+=======
+        "alConceder": "al hacer clic en Confirmar",
+        "noPermite": ["forzar afirmación sin intervención del usuario"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "deep-link:default",
         "texto": "Manejar enlaces profundos. Se concede al instalar y configurar la app.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
       },
       {
@@ -834,6 +1233,10 @@
         "nombre": "updater:allow-download-and-install",
         "texto": "Descargar e instalar actualizaciones. Se concede al instalar o al solicitar.",
         "alConceder": "al instalar o al solicitar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": ["interceptar enlaces de otros protocolos sin permiso"]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       }
     ],
     "noPermiteSistema": [
@@ -845,6 +1248,7 @@
   },
   "android": {
     "versionMinima": "11",
+<<<<<<< HEAD
     "arquitecturas": [
       "arm64-v8a",
       "x86_64",
@@ -860,45 +1264,114 @@
         "nombre": "FOREGROUND_SERVICE",
         "texto": "Ejecutar servicios en primer plano (ej. servicio de antenas). Se concede al instalar la app y aceptar el diálogo de permisos.",
         "alConceder": "al instalar"
+=======
+    "arquitecturas": ["arm64-v8a", "x86_64", "armeabi-v7a"],
+    "permisos": [
+      {
+        "nombre": "FOREGROUND_SERVICE",
+        "texto": "Ejecutar servicios en primer plano (ej. servicio de antenas). Se concede al instalar la app y aceptar el diálogo de permisos.",
+        "alConceder": "al instalar",
+        "noPermite": [
+          "ejecutar servicios en segundo plano sin indicador visible",
+          "ejecutar servicios sin tipo especificado"
+        ]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "FOREGROUND_SERVICE_CONNECTED_DEVICE",
         "texto": "Servicio en primer plano para dispositivos conectados (Bluetooth, etc.). Se concede al instalar.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": [
+          "conectar dispositivos sin autorización del usuario",
+          "escaneear Bluetooth sin interacción"
+        ]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "FOREGROUND_SERVICE_DATA_SYNC",
         "texto": "Servicio en primer plano con sincronización de datos. Se concede al instalar.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": [
+          "sincronizar datos sin intervención del usuario",
+          "transferir datos en segundo plano"
+        ]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "CHANGE_WIFI_MULTICAST_STATE",
         "texto": "Cambiar estado de multicast Wi-Fi. Se concede al instalar.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": [
+          "cambiar configuración de Wi-Fi sin permiso explícito",
+          "activar punto de acceso hotspot"
+        ]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "ACCESS_NETWORK_STATE",
         "texto": "Acceder al estado de la red (Wi-Fi, datos móviles). Se concede al instalar.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": [
+          "leer detalles de tráfico de red",
+          "acceder a credenciales de Wi-Fi guardadas"
+        ]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "ACCESS_WIFI_STATE",
         "texto": "Estado de Wi-Fi. Se concede al instalar.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": [
+          "conectar a redes Wi-Fi sin autorización",
+          "modificar configuración de red"
+        ]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "POST_NOTIFICATIONS",
         "texto": "Mostrar notificaciones push. Se concede al instalar (Android 13+) o al primer uso.",
+<<<<<<< HEAD
         "alConceder": "al instalar o al primer uso"
+=======
+        "alConceder": "al instalar o al primer uso",
+        "noPermite": [
+          "mostrar notificaciones sin consentimiento del usuario",
+          "mostrar notificaciones en segundo plano"
+        ]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "RECEIVE_BOOT_COMPLETED",
         "texto": "Recibir completado de arranque. Se concede al instalar para que el servicio de antenas inicie con el sistema.",
+<<<<<<< HEAD
         "alConceder": "al instalar"
+=======
+        "alConceder": "al instalar",
+        "noPermite": [
+          "inicar la app automáticamente sin consentimiento",
+          "ejecutar código al arranque sin interacción del usuario"
+        ]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
         "texto": "Solicitar exención de optimización de batería. Se concede al instalar cuando la persona lo permite.",
+<<<<<<< HEAD
         "alConceder": "al instalar (persona lo permite en ajustes)"
       },
       {
@@ -975,17 +1448,37 @@
     "noPermiteSistema": [
       "ejecutar el servicio de antenas en segundo plano sin su notificación visible",
       "arrancar sola al reiniciar sin el permiso RECEIVE_BOOT_COMPLETED"
+=======
+        "alConceder": "al instalar (persona lo permite en ajustes)",
+        "noPermite": [
+          "optimizar batería sin consentimiento",
+          "sobrepasar políticas de ahorro de energía"
+        ]
+      }
+    ],
+    "noPermiteSistema": [
+      "acceder a almacenamiento externo sin permiso FILE_PROVIDER",
+      "leer contactos o SMS sin autorización explícita",
+      "usar cámara o micrófono sin permiso visual y barra de indicador",
+      "modificar configuraciones del sistema sin root",
+    "backgroundLocation" no permitido sin permiso FINE/COARSE LOCATION
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
     ]
   },
   "ios": {
     "versionMinima": "15",
+<<<<<<< HEAD
     "arquitecturas": [
       "arm64"
     ],
+=======
+    "arquitecturas": ["arm64"],
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
     "permisos": [
       {
         "nombre": "NSLocalNetworkUsageDescription",
         "texto": "StarSeed anuncia y escucha a tus otras neuronas en esta red. Se concede al instalar y al primer uso de funciones de red.",
+<<<<<<< HEAD
         "alConceder": "al instalar o al primer uso"
       },
       {
@@ -1062,27 +1555,64 @@
     "noPermiteSistema": [
       "instalar una app nativa firmada: el .ipa sale sin firma y en iOS se usa la PWA",
       "acceder a la red local sin la descripción NSLocalNetworkUsageDescription"
+=======
+        "alConceder": "al instalar o al primer uso",
+        "noPermite": [
+          "acceder a la cámara sin permiso explícito",
+          "grabar audio sin aprobación del usuario",
+          "modificar configuraciones de red"
+        ]
+      }
+    ],
+    "noPermiteSistema": [
+      "instalar .ipa sin firma de Apple Developer",
+      "acceder a cámara o micrófono sin permiso visual",
+      "ejecutar código en segundo plano sin restricciones",
+      "acceder al sistema de archivos fuera de sandbox",
+      "usar Bluetooth sin pareja (pairing) explícita"
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
     ]
   },
   "web": {
     "versionMinima": "última versión",
+<<<<<<< HEAD
     "arquitecturas": [
       "cualquiera con navegador moderno"
     ],
+=======
+    "arquitecturas": ["cualquiera con navegador moderno"],
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
     "permisos": [
       {
         "nombre": "notificaciones",
         "texto": "Mostrar notificaciones push en el navegador. Se concede al hacer clic en 'Permitir' cuando la app solicita.",
+<<<<<<< HEAD
         "alConceder": "al hacer clic en 'Permitir' en el diálogo del navegador"
+=======
+        "alConceder": "al hacer clic en 'Permitir' en el diálogo del navegador",
+        "noPermite": [
+          "mostrar notificaciones sin interacción del usuario",
+          "enviar notificaciones a dispositivos offline"
+        ]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "geolocalización",
         "texto": "Acceso a la ubicación geográfica. Se concede al hacer clic en 'Permitir' en el diálogo del navegador.",
+<<<<<<< HEAD
         "alConceder": "al hacer clic en 'Permitir' en el diálogo del navegador"
+=======
+        "alConceder": "al hacer clic en 'Permitir' en el diálogo del navegador",
+        "noPermite": [
+          "obtener ubicación sin interacción del usuario",
+          "rastrear la ubicación de forma continua sin consentimiento"
+        ]
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
       },
       {
         "nombre": "acceso-aarchivo",
         "texto": "Acceso a archivos locales mediante el selector del navegador. Se concede al usuario al seleccionar archivos.",
+<<<<<<< HEAD
         "alConceder": "por selección del usuario en el diálogo de archivos"
       },
       {
@@ -1098,3 +1628,29 @@
     ]
   }
 }
+=======
+        "alConceder": "por selección del usuario en el diálogo de archivos",
+        "noPermite": [
+          "leer archivos del sistema sin selección explícita",
+          "acceder a rutas fuera del sandbox del navegador"
+        ]
+      },
+      {
+        "nombre": "drag-drop",
+        "texto": "Arrastar y soltar archivos entre aplicaciones o dentro de la web. Se concede al usuario al soltar.",
+        "alConceder": "por acción de soltar del usuario",
+        "noPermite": [
+          "importar archivos sin acción del usuario",
+          "acceder a rutas de archivo sin drop explícito"
+        ]
+      }
+    ],
+    "noPermiteSistema": [
+      "acceder al sistema de archivos completo sin sandbox",
+      "usar WebGPU sin permiso explícito del usuario",
+      "ejecutar Web Workers con acceso privilegiado",
+      "almacenar datos persistentes fuera de LocalStorage/SessionStorage sin API específicas"
+    ]
+  }
+}
+>>>>>>> b7dfe4128 (salvavidas · VER1105G: trabajo del agente antes de las puertas (tsc / vitest))
