@@ -1,0 +1,159 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…que en la biblioteca se use lo del almacenamiento local de Maggabox y esos datos sean sincronizados con los de Google Drive mediante cada canal de producción de MetaGenesis administrado por los directores de MetaGenesis y por Maggasukha desde cualquier medio»",
+   "revisor": {
+    "origen": "BIB1201C-d1",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "id": "BIB1201C-d1-d3",
+   "titulo": "Sincronía viva Drive ↔ Maggabox de todas las capas de la cuenta, con manifiesto para la Biblioteca y para los agentes de MetaGenesis (parte  (parte 3 de 3)",
+   "archivos": [
+    "scripts/puente/capas_cuenta.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §3 BIB1201C. Amplía sincronizar_capa_personal.py (no lo dupliques) y crea capas_cuenta.py: registro ~/.starseed/produccion/capas-cuenta.json, inventario de las carpetas raíz de StarSeed en Drive como capas «propuesta», sincronía bidireccional con las reglas del contrato (Drive desde el A1, que tiene las credenciales; Maggabox por mb.sh; ligeros ≤ 25 MB a Drive, pesados con índice; conflictos = dos variaciones; nunca borrar), manifiesto.json versionado por capa, lectura del manifiesto en contexto_agente.py por caso y etapa, y la llamada cada 30 min desde pasada() del director (try/except, sin frenar la pasada). Pruebas sin red.\n\n## PARTE 1 DE 2 (la dirección dividió BIB1201C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/sincronizar_capa_personal.py, scripts/puente/test_sincronizar_capa_personal.py, scripts/puente/capas_cuenta.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 3 DE 3 (la dirección dividió BIB1201C-d1: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: scripts/puente/capas_cuenta.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor_quitadas": [
+    "BIB1201C-d1-d2"
+   ]
+  },
+  {
+   "ola": "TPR1201",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…de lo que se va a usar para la producción oficial…»",
+   "id": "TPR1201B-d3",
+   "titulo": "Taller de producción: capturas reales de StarSeed OS con Playwright (06 · capturas_os) (parte 3 de 3)",
+   "archivos": [
+    "scripts/puente/test_capturas_os.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/taller-produccion-1201.md TPR1201B. Graba con Playwright (Chromium ya instalado) las pantallas y acciones de capturas_os del manifiesto de 06 en https://starseed-os.vercel.app, vídeo 1920×1080 y PNG, sin datos privados; entrega como el taller. Pruebas sin red.\n\n## PARTE 3 DE 3 (la dirección dividió TPR1201B: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/test_capturas_os.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "TPR1201B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "dependencias_ya_en_main": [
+    "TPR1201B-d2"
+   ]
+  },
+  {
+   "ola": "direccion-1201k",
+   "prioridad": 84,
+   "capacidad": "media",
+   "titulo": "Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/aprobador_automatico.py"
+   ],
+   "depende": [],
+   "segundos": 14,
+   "t": "2026-12-01 14:53:52",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "medio": "nube",
+   "t_reasignada": 1796173171.061895,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-01 18:57:40",
+   "id": "APR1201R-d1c",
+   "prompt": "NOM1125D-d4 se rechazó con la nota «rechazada automáticamente por aprobador (sin revisión humana)». Busca dónde se pone esa nota. Cambia el flujo: la primera vez la tarea pasa a 'revisar' (con la rama conservada) y se encola un seguimiento para un director revisor de otra familia de modelo (Antigravity); solo se rechaza si ese director lo confirma o tras 2 revisiones fallidas, y la nota explica por qué en lenguaje llano. Pruebas nuevas en test_aprobador_automatico.py (créalo si no existe). REGLAS: las pruebas automáticas NUNCA tocan red, GitHub, Telegram, Drive, A1 ni credenciales reales (simula subprocess/agy/sh; director_pruebas.en_pruebas() bloquea la red). Sin claves en el repo. No compiles nada en la Mac. Commit solo con scripts/puente/commit-seguro.py. Cambia SOLO los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió APR1201R: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/aprobador_automatico.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-12-01 14:13:16\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"APR1201R-d1b\", \"texto\": \"Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-01 14:16:22\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"APR1201R-d1b\", \"texto\": \"Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-01 14:19:31\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"APR1201R-d1b\", \"texto\": \"Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-01 14:22:36\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"APR1201R-d1b\", \"texto\": \"Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-01 14:25:44\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"APR1201R-d1b\", \"texto\": \"Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-01 14:27:47\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"APR1201R-d1b\", \"texto\": \"Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-01 14:30:12\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"APR1201R-d1b\", \"texto\": \"Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-12-01 14:53:37\", \"quien\": \"enjambre\", \"tipo\": \"inicio\", \"tarea\": \"APR1201R-d1b\", \"texto\": \"Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "direccion-1201k",
+   "prioridad": 84,
+   "capacidad": "media",
+   "id": "APR1201R-d1",
+   "titulo": "Aprobador: no rechazar «sin revisión humana»; antes lo revisa un director (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/aprobador_automatico.py"
+   ],
+   "depende": [],
+   "prompt": "NOM1125D-d4 se rechazó con la nota «rechazada automáticamente por aprobador (sin revisión humana)». Busca dónde se pone esa nota. Cambia el flujo: la primera vez la tarea pasa a 'revisar' (con la rama conservada) y se encola un seguimiento para un director revisor de otra familia de modelo (Antigravity); solo se rechaza si ese director lo confirma o tras 2 revisiones fallidas, y la nota explica por qué en lenguaje llano. Pruebas nuevas en test_aprobador_automatico.py (créalo si no existe). REGLAS: las pruebas automáticas NUNCA tocan red, GitHub, Telegram, Drive, A1 ni credenciales reales (simula subprocess/agy/sh; director_pruebas.en_pruebas() bloquea la red). Sin claves en el repo. No compiles nada en la Mac. Commit solo con scripts/puente/commit-seguro.py. Cambia SOLO los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió APR1201R: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/aprobador_automatico.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "APR1201R",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "ola": "multiverso-1125",
+   "prioridad": 82,
+   "id": "MV1125F-d2",
+   "titulo": "Ramas 4D: capas, perspectiva relativa y alcance (privacidad) del Multiverso (parte 2 de 3)",
+   "archivos": [
+    "src/lib/ramas4d/alcance.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). capas.ts: catálogo de capas de la quinta dimensión (conciencia, capacidades, señales, alcance, sistema: político, educativo, cultural, social, IA, creación, MetaGenesis; universos paralelos = variaciones y versiones) y filtrarPorCapas. perspectiva(grafo, centro) recentra en una persona, grupo, comunidad o neurona. alcance.ts: visiblePara(nodo, observador) con la regla del contrato: lo privado ajeno NO aparece ni cuenta; podarGrafo(grafo, observador) quita nodos y aristas que el observador no puede ver (una arista visible nunca revela un nodo invisible). Pruebas de privacidad exhaustivas: dueño, contacto, miembro de grupo, extraño, público.\n\n## PARTE 2 DE 3 (la dirección dividió MV1125F: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/ramas4d/alcance.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MV1125F",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "MV1125F-d1"
+   ]
+  },
+  {
+   "ola": "multiverso-1125",
+   "prioridad": 82,
+   "id": "MV1125F-d3",
+   "titulo": "Ramas 4D: capas, perspectiva relativa y alcance (privacidad) del Multiverso (parte 3 de 3)",
+   "archivos": [
+    "src/lib/ramas4d/__tests__/alcance.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/multiverso-5d.md (petición de Alex del 25-11) y síguelo. Reglas de la ola: sin dependencias npm nuevas (three, @react-three/fiber, @react-three/drei, @react-three/uikit y @react-three/xr ya están); toca SOLO los archivos listados; pruebas con vitest junto al código; tsc sin errores; textos de interfaz en español con el mismo tono del OS; colores y tipografía con los tokens del tema (variables CSS) como el resto de StarSeed, nunca colores sueltos; todo lo 3D se importa con next/dynamic({ ssr: false }); privacidad del contrato innegociable (lo privado ajeno no aparece, el grafo lleva referencias y nunca contenido privado, no se crean registros nuevos ni tablas). capas.ts: catálogo de capas de la quinta dimensión (conciencia, capacidades, señales, alcance, sistema: político, educativo, cultural, social, IA, creación, MetaGenesis; universos paralelos = variaciones y versiones) y filtrarPorCapas. perspectiva(grafo, centro) recentra en una persona, grupo, comunidad o neurona. alcance.ts: visiblePara(nodo, observador) con la regla del contrato: lo privado ajeno NO aparece ni cuenta; podarGrafo(grafo, observador) quita nodos y aristas que el observador no puede ver (una arista visible nunca revela un nodo invisible). Pruebas de privacidad exhaustivas: dueño, contacto, miembro de grupo, extraño, público.\n\n## PARTE 3 DE 3 (la dirección dividió MV1125F: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/ramas4d/__tests__/alcance.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MV1125F",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "MV1125F-d2"
+   ]
+  },
+  {
+   "ola": "direccion-1129",
+   "prioridad": 80,
+   "capacidad": "media",
+   "id": "BAT1129S-d2",
+   "titulo": "La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_pruebas_malla_ordenes_1129.py"
+   ],
+   "depende": [],
+   "prompt": "BAT1129S · VA DESPUÉS DE PRU1129B (mismo archivo). EVIDENCIA REAL (29-11, 22:20 hora local = 30-11 04:20 UTC): la dirección lanzó seguidas, con 5 s entre ellas, tres pruebas de control con `pruebas_malla.py correr <id> --margen 45 --presupuesto 200 --sin-cerrar`: B4-TB-MB-042010 (tableta → Mac), B4-TF-MB-042014 (teléfono → Mac) y B4-TB-TF-042019 (tableta → teléfono). El conductor imprimió para las TRES «fallo sin-aparato» a los 4 s de lanzar cada una. Los archivos de ~/.starseed/produccion/banco-llamadas dicen otra cosa: 042010.resultado.json = {ok:false, motivo:'sin-aparato'} con hora 04:20:13.9Z; 042014 y 042019 = {ok:true, motivo:'aceptada'} con hora 04:20:25.5Z, es decir, escritos DESPUÉS de que el conductor ya hubiera dado su veredicto. El conductor leyó el resultado de la orden anterior y se lo colgó a la nueva. Además el buzón del banco admite una orden a la vez: la segunda y la tercera se quedaron esperando y la app las recogió juntas. Y el veredicto real de cada prueba llegó por el registro de los aparatos mucho después (teléfono → Mac: «fallo:sin-respuesta» a las 04:20:58Z; tableta → teléfono: «fallo:sin-respuesta» a las 04:21:38Z) y el informe no lo recogió. TAREA: 1) cada orden espera SU propio .resultado.json (por id) y nunca acepta uno escrito antes de lanzarla; si no aparece dentro del presupuesto, el veredicto es «sin-dato: la app no recogió la orden», no un motivo heredado. 2) Antes de lanzar una orden, espera a que la anterior haya sido recogida (buzón libre) con un tope claro; si no se libera, dilo en palabras llanas y no lances. 3) El veredicto final de una prueba de control sale de la línea «prueba-fin id=… resultado=… motivo=…» del aparato que controla (propia o reflejada), esperándola duración + margen; «aceptada» solo significa que la orden se entregó. 4) Tabla previa de parejas: con lo que ya se puede leer sin tocar nada (registros de control de la Mac y de la Maggabox), el informe dice en una frase por pareja si el aparato controlado ya aceptó al que controla; si no, la prueba se marca «pendiente de la persona: acepta <controlador> en <controlado> con su código» en vez de «fallo». Nunca aceptes tú un controlador. 5) Pruebas con archivos de resultado simulados que reproduzcan el caso de arriba (resultado viejo presente, el nuevo llega tarde) y fallen sin el arreglo. Informe para personas: sin siglas, diciendo qué aparato y qué hacer.\n\n## PARTE 2 DE 2 (la dirección dividió BAT1129S: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_pruebas_malla_ordenes_1129.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BAT1129S",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "BAT1129S-d1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "APR1201R-d1c",
+   "BAT1129S-d2",
+   "BIB1201C-d1-d3",
+   "APR1201R-d1",
+   "MV1125F-d3",
+   "TPR1201B-d3",
+   "MV1125F-d2"
+  ]
+ }
+}
