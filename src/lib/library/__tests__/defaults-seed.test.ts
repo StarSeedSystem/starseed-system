@@ -8,7 +8,7 @@ import {
 import { FICHAS_REPOS_1025, IDS_SIEMBRA_1025, TANDA_1025_FICHAS } from "../repos-1025";
 import { FICHAS_REPOS_1026, IDS_SIEMBRA_1026, TANDA_1026_FICHAS } from "../repos-1026";
 import { FICHAS_REPOS_1027, IDS_SIEMBRA_1027, TANDA_1027_FICHAS } from "../repos-1027";
-import { IDS_SIEMBRA_1027B } from "../repos-1027b";
+import { IDS_SIEMBRA_1027B, TANDA_1027B_FICHAS, FICHAS_REPOS_1027B } from "../repos-1027b";
 import { IDS_SIEMBRA_1028 } from "../repos-1028";
 import { IDS_SIEMBRA_1101 } from "../repos-1101";
 import { IDS_SIEMBRA_1104 } from "../repos-1104";
@@ -285,6 +285,59 @@ describe("defaults-seed · tanda 1027 (OpenMausBot, Insomnia y Colibri) · remac
 
   it("ninguna ficha de la tanda es descargable ni comingSoon: instalar solo registra su enlace", () => {
     for (const f of FICHAS_REPOS_1027) {
+      expect(f.comingSoon, f.id).toBeFalsy();
+      expect(f.payload.downloadable, f.id).toBeUndefined();
+      expect(String(f.payload.route ?? ""), f.id).toBe("");
+    }
+  });
+});
+
+describe("defaults-seed · tanda 1027b (Meta^n y Memvid)", () => {
+  const nuevas = IDS_SIEMBRA_1027B;
+
+  it("los dos ids del JSON quedan en la recomendación, uno por ficha y sin repetir", () => {
+    expect(TANDA_1027B_FICHAS).toHaveLength(2);
+    expect([...IDS_SIEMBRA_1027B].sort()).toEqual(["lib-memvid", "lib-meta-n"]);
+    for (const id of nuevas) expect(RECOMMENDED_PACKAGE_IDS).toContain(id);
+    expect(new Set(RECOMMENDED_PACKAGE_IDS).size).toBe(RECOMMENDED_PACKAGE_IDS.length);
+  });
+
+  it("una cuenta nueva recibe las dos y una ya al día con la 25 no recibe nada repetido", () => {
+    const plan = selectSeedIds({
+      currentVersion: 25,
+      seedVersion: SEED_VERSION,
+      recommendedIds: RECOMMENDED_PACKAGE_IDS,
+      catalog: [...FICHAS_REPOS_1025, ...FICHAS_REPOS_1026, ...FICHAS_REPOS_1027, ...FICHAS_REPOS_1027B].map((f) => ({ id: f.id, comingSoon: f.comingSoon })),
+      alreadyOffered: [...RECOMMENDED_PACKAGE_IDS],
+      installedIds: [...RECOMMENDED_PACKAGE_IDS],
+    });
+    expect(plan).toEqual([]);
+
+    const fresca = selectSeedIds({
+      currentVersion: 0,
+      seedVersion: SEED_VERSION,
+      recommendedIds: RECOMMENDED_PACKAGE_IDS,
+      catalog: FICHAS_REPOS_1027B.map((f) => ({ id: f.id, comingSoon: f.comingSoon })),
+      alreadyOffered: [],
+      installedIds: [],
+    });
+    expect(fresca.sort()).toEqual([...nuevas].sort());
+  });
+
+  it("una cuenta que desinstaló una de la tanda no la recupera sola", () => {
+    const plan = selectSeedIds({
+      currentVersion: 25,
+      seedVersion: SEED_VERSION,
+      recommendedIds: RECOMMENDED_PACKAGE_IDS,
+      catalog: FICHAS_REPOS_1027B.map((f) => ({ id: f.id })),
+      alreadyOffered: [...RECOMMENDED_PACKAGE_IDS], // la tanda ya se le ofreció antes
+      installedIds: IDS_SIEMBRA_1027B.filter((id) => id !== "lib-meta-n"),
+    });
+    expect(plan).not.toContain("lib-meta-n");
+  });
+
+  it("ninguna ficha de la tanda es descargable ni comingSoon: instalar solo registra su enlace", () => {
+    for (const f of FICHAS_REPOS_1027B) {
       expect(f.comingSoon, f.id).toBeFalsy();
       expect(f.payload.downloadable, f.id).toBeUndefined();
       expect(String(f.payload.route ?? ""), f.id).toBe("");
