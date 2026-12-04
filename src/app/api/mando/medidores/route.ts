@@ -13,26 +13,16 @@
  *      archivo a la vez y un volcado a medias lo dejaría ilegible.
  */
 import { execFile, spawn } from "node:child_process";
-import { readdir, readFile, rename, writeFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 
 import { guardianMando } from "@/lib/mando/guardian";
-import { leerRondaArchivo, pruebaParaEnMarcha } from "@/lib/mando/pruebas-vivas-fuentes"; // PRB1111V
-import { rondaParaEnviar } from "@/lib/mando/ronda-aparatos"; // RON1112C
 import { lanzarPublicacion, leerDiario } from "@/lib/mando/publicador";
 import { POST as reintentarTareas } from "@/app/api/mando/reintentar/route";
 import { leerCreditosPago } from "@/lib/mando/creditos-pago";
-import { detalleAntigravity, resumirAntigravity, type ResumenAntigravity } from "@/lib/mando/creditos-antigravity";
 import { agentesDeClaudeNube } from "@/lib/mando/agentes-claude-nube";
-// MED1111E
-import { agentesDeCarrilClaude } from "@/lib/mando/carril-claude";
-import { type EnMarcha, publicacionParaEnviar } from "@/lib/mando/en-marcha";
-import { leerCarrilDeDisco, leerPuertaDeDisco } from "@/lib/mando/en-marcha-disco";
-// MED1113A · los procesos de la dirección (agentes de Claude en sus árboles), medidos y sin relevo
-import { agentesDeDireccion } from "@/lib/mando/procesos-direccion";
-import { leerProcesosDireccion } from "@/lib/mando/procesos-direccion-disco";
 import { agentesDeCloudroom } from "@/lib/mando/agentes-cloudroom";
 import { agentesDelA1, colaDelA1, DONDE_ORACLE } from "@/lib/mando/agentes-oracle";
 import {
@@ -52,7 +42,6 @@ import {
     tituloDeRunNube,
     veredictoDeAgente,
     detalleDeMedidor,
-    leerNodosAlmacenamiento,
     ejecutablesDeColas,
     olasDeLaMac,
     tituloDeOla,
@@ -60,18 +49,15 @@ import {
     type AgenteDeLaNube,
     type ClaveMedidor,
     type DatosMedidores,
-    type DetalleMedidor,
     type RunDeLaNube,
 } from "@/lib/mando/medidores";
 import { elegirFuente, faltaLocal, leerPuerta, resumenDePuerta } from "@/lib/mando/medidores-remotos";
 import {
-    contarIntegradasEnAsuntos,
     parsearCommits,
     tareasIntegradasEnMain,
     ubicarDefiniciones,
     type Definicion,
 } from "@/lib/mando/integradas";
-import { parsearClavesLote } from "@/lib/mando/medidores-lote";
 import { fundirTitulosArchivados, parsearIndice } from "@/lib/mando/indice-colas";
 import { raizDelProyecto } from "@/lib/mando/raiz";
 import { medirDisco } from "@/lib/mando/almacenamiento";
@@ -82,17 +68,6 @@ import { esOpcionAlex, idDeTareaValido, type EstadoRevisorBloqueadas } from "@/l
 import { leerAjustes, leerPropuestas, leerPropuestasConFiltro } from "@/lib/mando/imaginacion-servidor";
 import { leerAmbito, type AmbitoPropuesta } from "@/lib/mando/imaginacion-tipos";
 
-async function leerBuscarCapacidadEstado(): Promise<DatosMedidores["buscarCapacidad"]> {
-    try {
-        const estado = path.join(os.homedir(), ".starseed", "buscar-capacidad.json");
-        const crudo = await readFile(estado, "utf8");
-        const d = JSON.parse(crudo) as DatosMedidores["buscarCapacidad"];
-        return d && typeof d === "object" ? d : null;
-    } catch {
-        return null;
-    }
-}
-
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -100,7 +75,7 @@ const correr = promisify(execFile);
 const RAÍZ = raizDelProyecto();
 const PROGRESO = path.join(RAÍZ, "starseed_memory_root", "olas", "progreso.json");
 
-type Entrada = { estado?: string; nota?: string; t?: string; modelo?: string;[k: string]: unknown };
+type Entrada = { estado?: string; nota?: string; t?: string; modelo?: string; [k: string]: unknown };
 
 async function git(args: string[]): Promise<string> {
     try {
@@ -109,30 +84,6 @@ async function git(args: string[]): Promise<string> {
     } catch {
         return "";
     }
-}
-
-/** Envuelve una fuente externa o lenta con tope estricto en ms y valor de respaldo seguro. */
-async function conTope<T>(promesa: Promise<T>, ms: number, respaldo: T): Promise<T> {
-    let timer: ReturnType<typeof setTimeout> | null = null;
-    try {
-        return await Promise.race([
-            promesa.catch(() => respaldo),
-            new Promise<T>((res) => {
-                timer = setTimeout(() => res(respaldo), ms);
-            }),
-        ]);
-    } finally {
-        if (timer !== null) clearTimeout(timer);
-    }
-}
-
-let cacheAsuntosMain: { ref: string; asuntos: string } | null = null;
-async function leerAsuntosDeMainCacheados(): Promise<string> {
-    const ref = (await git(["rev-parse", "main"])).trim();
-    if (ref && cacheAsuntosMain && cacheAsuntosMain.ref === ref) return cacheAsuntosMain.asuntos;
-    const asuntos = await git(["log", "main", "--format=%s"]);
-    if (ref && asuntos) cacheAsuntosMain = { ref, asuntos };
-    return asuntos;
 }
 
 /** (2026-10-08) El interruptor y el estado de la autopublicación, para que «Sin publicar» diga
@@ -147,31 +98,7 @@ async function leerAutopublicacion(): Promise<DatosMedidores["autopublicacion"]>
         fase: typeof estado.fase === "string" ? estado.fase : undefined,
         detalle: typeof estado.detalle === "string" ? estado.detalle : undefined,
         ultimaMs: Number.isFinite(ultima) && ultima > 0 ? ultima * 1000 : undefined,
-        // MED1111E: cuándo anotó su fase («2026-11-11 01:14:14», hora local), para no dar por viva una fase «ci» vieja.
-        actualizadoMs: typeof estado.actualizado === "string" && Number.isFinite(Date.parse(estado.actualizado.replace(" ", "T")))
-            ? Date.parse(estado.actualizado.replace(" ", "T"))
-            : undefined,
     };
-}
-
-// MED1111E · El carril de Claude y la puerta de integración ───────────────────────────────────────
-async function leerEnMarcha(autopublicacion?: DatosMedidores["autopublicacion"] | null): Promise<EnMarcha | null> {
-    const [carril, puerta, autoLeida, pruebas, rondaLeida, direccion] = await Promise.all([
-        leerCarrilDeDisco(RAÍZ),
-        leerPuertaDeDisco(
-            path.join(os.homedir(), ".starseed", "produccion", "puerta-estado.json"),
-            path.join(os.homedir(), ".starseed", "opus1031"),
-        ),
-        autopublicacion === undefined ? leerAutopublicacion().catch(() => null) : Promise.resolve(autopublicacion),
-        // PRB1111V · la versión de prueba en marcha (o fallida sin sustituir), solo con rastro en GitHub.
-        pruebaParaEnMarcha().catch(() => null),
-        Promise.resolve().then(() => leerRondaArchivo()).catch(() => null), // RON1112C · la ronda de aparatos
-        conTope(leerProcesosDireccion(RAÍZ), 4_500, null), // MED1113A · acotado para no colgar la reunión
-    ]);
-    const publicacion = autoLeida ? publicacionParaEnviar(autoLeida) : null;
-    const ronda = rondaParaEnviar(rondaLeida, Date.now()); // RON1112C: sólo si está en vigor a esta hora
-    // MED1113A: `direccion` viaja SIEMPRE (también null): «no se pudo medir» y «no hay nada» no son lo mismo.
-    return { generadoMs: Date.now(), carril, puerta, publicacion, ...(pruebas ? { pruebas } : {}), ...(ronda ? { ronda } : {}), direccion };
 }
 
 /** (2026-11-05, VER1105D) Estado del director de lanzamientos (Centro de Versiones).
@@ -265,10 +192,10 @@ async function leerObras(ids: string[]): Promise<Record<string, { rama?: string;
             const dir = path.join(raizWt, id);
             try {
                 const [estado, rama] = await Promise.all([
-                    correr("git", ["-C", dir, "status", "--short"], { timeout: 3_000, maxBuffer: 400_000 })
+                    correr("git", ["-C", dir, "status", "--short"], { timeout: 8_000, maxBuffer: 400_000 })
                         .then((r) => r.stdout)
                         .catch(() => ""),
-                    correr("git", ["-C", dir, "branch", "--show-current"], { timeout: 3_000 })
+                    correr("git", ["-C", dir, "branch", "--show-current"], { timeout: 8_000 })
                         .then((r) => r.stdout.trim())
                         .catch(() => ""),
                 ]);
@@ -349,8 +276,8 @@ async function leerProveedores(): Promise<{ id: string; estado: string; motivo?:
                 motivo: sinCupo
                     ? `sin cupo hasta ${sinCupo}`
                     : typeof entrada.motivo === "string"
-                        ? entrada.motivo
-                        : undefined,
+                      ? entrada.motivo
+                      : undefined,
             });
         }
     } catch {
@@ -390,29 +317,6 @@ async function leerProveedores(): Promise<{ id: string; estado: string; motivo?:
 }
 
 /**
- * Antigravity (`agy`): catálogo y uso que escribe `scripts/puente/antigravity_flota.py`
- * (GEM1119C) en `~/.starseed/`. Aquí solo se leen y se parsean; la decisión (cuota,
- * reserva del 20 %, estado y papeles) vive en el módulo puro `creditos-antigravity.ts`.
- * Si todavía no hay archivos, el resumen dice «sin medir aún» y nunca falla. No viaja
- * ningún dato de la cuenta de Google ni clave alguna.
- */
-async function leerAntigravity(): Promise<ResumenAntigravity> {
-    const carpeta = path.join(os.homedir(), ".starseed");
-    const leer = async (nombre: string): Promise<unknown> => {
-        try {
-            return JSON.parse(await readFile(path.join(carpeta, nombre), "utf8")) as unknown;
-        } catch {
-            return null;
-        }
-    };
-    const [modelos, uso] = await Promise.all([
-        leer("antigravity-modelos.json"),
-        leer("antigravity-uso.json"),
-    ]);
-    return resumirAntigravity(modelos, uso, Date.now());
-}
-
-/**
  * El inventario de contenedores de nube que escribe `contenedores_nube.py`.
  *
  * Se LEE del archivo y no se sondea aquí: el sondeo tarda ~40 s (habla con GitHub, Hugging
@@ -433,36 +337,36 @@ async function leerTokens(): Promise<DatosMedidores["tokens"]> {
     }
 }
 
-/**
- * (2026-09-27) Lo que Alex declara de su crédito de Claude en la nube. Vive fuera del repo
- * (`~/.starseed/credito-claude-nube.json`, lo escribe `scripts/puente/credito_claude_nube.py declarar`):
- * es un dato de su cuenta, no del proyecto. Sin archivo, el medidor lo dice.
- */
-async function leerCreditoClaude(): Promise<DatosMedidores["creditoClaude"]> {
-    try {
-        const crudo = await readFile(path.join(os.homedir(), ".starseed", "credito-claude-nube.json"), "utf8");
-        const d = JSON.parse(crudo) as NonNullable<DatosMedidores["creditoClaude"]>;
-        return d && typeof d === "object" && "restante_usd" in d ? d : null;
-    } catch {
-        return null;
+    /**
+     * (2026-09-27) Lo que Alex declara de su crédito de Claude en la nube. Vive fuera del repo
+     * (`~/.starseed/credito-claude-nube.json`, lo escribe `scripts/puente/credito_claude_nube.py declarar`):
+     * es un dato de su cuenta, no del proyecto. Sin archivo, el medidor lo dice.
+     */
+    async function leerCreditoClaude(): Promise<DatosMedidores["creditoClaude"]> {
+        try {
+            const crudo = await readFile(path.join(os.homedir(), ".starseed", "credito-claude-nube.json"), "utf8");
+            const d = JSON.parse(crudo) as NonNullable<DatosMedidores["creditoClaude"]>;
+            return d && typeof d === "object" && "restante_usd" in d ? d : null;
+        } catch {
+            return null;
+        }
     }
-}
 
-/**
- * (2026-10-04) Los LÍMITES DEL PLAN de Claude (sesión ~5 h, semanal y opcionalmente
- * modelo concreto) leídos desde `~/.starseed/limites-claude.json`. No hay API: la
- * dirección los toma manualmente desde claude.ai → Ajustes → Uso y los guarda con
- * `scripts/puente/limites_claude.py declarar …`.
- */
-async function leerLimitesClaude(): Promise<unknown> {
-    try {
-        const crudo = await readFile(path.join(os.homedir(), ".starseed", "limites-claude.json"), "utf8");
-        const d = JSON.parse(crudo) as unknown;
-        return d && typeof d === "object" ? d : null;
-    } catch {
-        return null;
+    /**
+     * (2026-10-04) Los LÍMITES DEL PLAN de Claude (sesión ~5 h, semanal y opcionalmente
+     * modelo concreto) leídos desde `~/.starseed/limites-claude.json`. No hay API: la
+     * dirección los toma manualmente desde claude.ai → Ajustes → Uso y los guarda con
+     * `scripts/puente/limites_claude.py declarar …`.
+     */
+    async function leerLimitesClaude(): Promise<unknown> {
+        try {
+            const crudo = await readFile(path.join(os.homedir(), ".starseed", "limites-claude.json"), "utf8");
+            const d = JSON.parse(crudo) as unknown;
+            return d && typeof d === "object" ? d : null;
+        } catch {
+            return null;
+        }
     }
-}
 
 /** (1103 · U) Preguntas y potenciados de «Buscar más capacidad» (`scripts/puente/potenciar_capacidad.py`). */
 async function leerPotenciar(): Promise<DatosMedidores["potenciar"]> {
@@ -489,36 +393,6 @@ async function leerContenedores(): Promise<DatosMedidores["contenedores"]> {
     } catch {
         return null;
     }
-}
-
-/**
- * (MAG1120) El disco libre de cada nodo, de `~/.starseed/capacidades-nodos.json`, que escribe
- * `scripts/puente/recopilar-capacidades-nodos.py`. Solo se lee: la petición del panel no sondea
- * la red. Si el archivo falta o está roto, `null` y el medidor dice «sin dato».
- */
-async function leerAlmacenamientoNodos(): Promise<DatosMedidores["almacenamiento"]> {
-    try {
-        const crudo = await readFile(path.join(os.homedir(), ".starseed", "capacidades-nodos.json"), "utf8");
-        const nodos = leerNodosAlmacenamiento(JSON.parse(crudo) as unknown);
-        return nodos.length ? { nodos } : null;
-    } catch {
-        return null;
-    }
-}
-
-/**
- * (MED1126A) La pastilla «Nodos y almacenamiento» del pulso pide esta clave sola. Se lee el
- * archivo como mucho una vez cada 60 s (no en cada render ni en cada sondeo) y sin esperar a la
- * reunión entera de los medidores, que con la Mac cargada tarda segundos.
- */
-const ALMACENAMIENTO_CADA_MS = 60_000;
-let cacheAlmacenamiento: { t: number; datos: DatosMedidores["almacenamiento"] } | null = null;
-async function almacenamientoCacheado(): Promise<DatosMedidores["almacenamiento"]> {
-    const ahora = Date.now();
-    if (cacheAlmacenamiento && ahora - cacheAlmacenamiento.t < ALMACENAMIENTO_CADA_MS) return cacheAlmacenamiento.datos;
-    const datos = await conTope(leerAlmacenamientoNodos(), 2_000, cacheAlmacenamiento?.datos ?? null);
-    cacheAlmacenamiento = { t: ahora, datos };
-    return datos;
 }
 
 /**
@@ -790,38 +664,7 @@ async function reunir(): Promise<Partial<DatosMedidores>> {
             tiempos[fuente] = Date.now() - inicio;
             throw e;
         });
-    // Oleada 1: todas las fuentes independientes en paralelo y con topes estrictos en las más caras.
-    const [
-        progreso,
-        colas,
-        bus,
-        latidosMacTodos,
-        vivo,
-        commitsGit,
-        escritores,
-        pausado,
-        indice,
-        salida,
-        commitsSinPublicarAstraura,
-        asuntosDeMain,
-        envios,
-        contenedores,
-        proveedores,
-        tokens,
-        olasNube,
-        disco,
-        almacenamiento,
-        memoria,
-        autopublicacion,
-        enMarchaBase,
-        correcciones,
-        revisorBloqueadas,
-        potenciar,
-        creditoClaude,
-        limitesClaude,
-        antigravity,
-        publicacion,
-    ] = await Promise.all([
+    const [progreso, colas, bus, latidosMacTodos, vivo, commitsGit, escritores] = await Promise.all([
         midiendo("progreso", leerEntradas()),
         midiendo("colas", leerColas().catch(() => [])),
         midiendo("bus", leerLatidosDelBus().catch(() => ({ latidos: [], enjambres: [] }))),
@@ -829,56 +672,36 @@ async function reunir(): Promise<Partial<DatosMedidores>> {
         midiendo("enjambre", enjambreEnMarcha().catch(() => false)),
         midiendo("commitsOlas", leerCommitsDeOlas().catch(() => new Map())),
         midiendo("escritores", leerEscritores().catch(() => null)),
-        readFile(path.join(RAÍZ, "starseed_memory_root", "mando", "director-config.json"), "utf8")
-            .then((crudo) => Boolean((JSON.parse(crudo) as { pausado?: boolean }).pausado))
-            .catch(() => false),
-        readFile(path.join(RAÍZ, "starseed_memory_root", "colas-fuente", "indice.json"), "utf8")
-            .then((crudo) => parsearIndice(JSON.parse(crudo)))
-            .catch(() => null),
-        midiendo("git", git(["log", "@{upstream}..HEAD", "--format=%H%x1f%s%x1f%cI"])),
-        midiendo(
-            "pendientesAstraura",
-            conTope(
-                leerPendientes("astraura").then((r) =>
-                    r.commits.map((c) => ({ sha: c.sha, asunto: c.asunto, fecha: c.fecha })),
-                ),
-                3_000,
-                [] as { sha: string; asunto: string; fecha?: string }[],
-            ),
-        ),
-        midiendo(
-            "asuntosMain",
-            conTope(leerAsuntosDeMainCacheados(), 4_000, cacheAsuntosMain?.asuntos ?? ""),
-        ),
-        midiendo("enviosNube", enviosALaNube().catch(() => ({}) as Record<string, number>)),
-        midiendo("contenedores", leerContenedores().catch(() => null)),
-        midiendo("proveedores", leerProveedores().catch(() => [])),
-        midiendo("tokens", leerTokens().catch(() => null)),
-        midiendo("olasNube", leerOlasDeLaNube().catch(() => [])),
-        midiendo("disco", conTope(medirDisco().then(discoParaMedidor), 3_000, undefined)),
-        midiendo("almacenamiento", almacenamientoCacheado()),
-        midiendo("memoria", conTope(medirMemoriaMedidor(), 3_000, undefined)),
-        leerAutopublicacion().catch(() => null),
-        midiendo("enMarcha", leerEnMarcha(null)),
-        leerCorrecciones().catch(() => ({})),
-        leerRevisorBloqueadas().catch(() => null),
-        leerPotenciar().catch(() => null),
-        leerCreditoClaude().catch(() => null),
-        leerLimitesClaude().catch(() => null),
-        midiendo("antigravity", leerAntigravity().catch(() => null)),
-        leerDiario().catch(() => null),
     ]);
-
-    const enMarcha: EnMarcha | null = enMarchaBase
-        ? { ...enMarchaBase, publicacion: autopublicacion ? publicacionParaEnviar(autopublicacion) : null }
-        : null;
+    // La pausa de Genesis vive fuera de git, en la config del director.
+    let pausado = false;
+    try {
+        const cfg = JSON.parse(
+            await readFile(path.join(RAÍZ, "starseed_memory_root", "mando", "director-config.json"), "utf8"),
+        ) as { pausado?: boolean };
+        pausado = Boolean(cfg.pausado);
+    } catch {
+        pausado = false;
+    }
 
     let titulos: Record<string, string> = {};
     for (const t of colas) titulos[t.id] = t.titulo;
+    // (2026-09-25) Agentes externos (Claude en Cowork, subagentes, Hermes): su título viene
+    // en el propio latido porque no salen de ninguna cola.
     for (const l of latidosMacTodos) if (l.titulo && !titulos[l.tarea]) titulos[l.tarea] = l.titulo;
-    if (indice) titulos = fundirTitulosArchivados(titulos, indice);
+    // (2026-10-03) Colas archivadas por la higiene: su índice (pequeño, sin prompts) rellena
+    // títulos e ids conocidos, para que «Integradas» no baje al mover colas de `olas/`.
+    try {
+        const indice = parsearIndice(
+            JSON.parse(await readFile(path.join(RAÍZ, "starseed_memory_root", "colas-fuente", "indice.json"), "utf8")),
+        );
+        titulos = fundirTitulosArchivados(titulos, indice);
+    } catch {
+        /* sin índice: como antes */
+    }
 
     // Commits que esta rama tiene y el remoto no.
+    const salida = await midiendo("git", git(["log", "@{upstream}..HEAD", "--format=%H%x1f%s%x1f%cI"]));
     const commitsSinPublicar = salida
         .split("\n")
         .filter(Boolean)
@@ -887,6 +710,22 @@ async function reunir(): Promise<Partial<DatosMedidores>> {
             return { sha: sha ?? "", asunto: asunto ?? "", fecha: fecha ?? "" };
         });
 
+    // (2026-10-08) Alex: «aparecen 11 sin publicar en el medidor pero ninguna dentro». La pastilla
+    // suma el OS y Astraura 1.58 (`/api/mando/publicaciones`); la lista solo leía el OS. Ahora
+    // también trae los de Astraura, con su repo, para que número y lista casen.
+    const commitsSinPublicarAstraura = await leerPendientes("astraura")
+        .then((r) => r.commits.map((c) => ({ sha: c.sha, asunto: c.asunto, fecha: c.fecha })))
+        .catch(() => [] as { sha: string; asunto: string; fecha?: string }[]);
+
+    // Ejecutables ahora: la regla vive en `medidores.ts` y es la MISMA que usa el
+    // vigilante. Aquí solo se le da lo que hay en disco y los asuntos de `main`.
+    // (2026-09-21) Aqui habia un `-n 1200` y por eso el medidor seguia ofreciendo tareas
+    // YA HECHAS aun leyendo Git: el repo tiene 2.311 commits y el de X6 esta en la posicion
+    // 1.311, justo fuera de la ventana. Y la ventana se llena rapido de ruido —356 commits
+    // de `chore(memoria)`—, asi que recortarla equivale a olvidar meses de trabajo. Sin
+    // tope: son 2.311 lineas, unos 150 KB, que git entrega en milisegundos. Una ventana
+    // que solo ve lo reciente convierte trabajo terminado en trabajo pendiente.
+    const asuntosDeMain = await midiendo("asuntosMain", git(["log", "main", "--format=%s"]));
     const ejecutables = ejecutablesDeColas(colas, progreso, asuntosDeMain);
 
     // Latidos: los de ESTA Mac mandan sobre los del bus para la misma tarea, y los de la
@@ -979,19 +818,29 @@ async function reunir(): Promise<Partial<DatosMedidores>> {
     for (const t of colas) {
         if (t.id && t.archivos?.length && !declarados[t.id]) declarados[t.id] = t.archivos;
     }
-    // Oleada 2: solo las fuentes que dependen de la oleada 1, en paralelo.
-    const mapaNube = new Map(olasNube.filter((o) => o.run).map((o) => [String(o.run), o.tareas.map((t) => t.id)] as const));
-    const [obras, historiales, agentesNube, agentesA1, sesionesClaudeNube, hilosCloudroom] = await Promise.all([
-        midiendo("obras", conTope(leerObras(idsVivas), 4_000, {})),
+    const envios = await midiendo("enviosNube", enviosALaNube()).catch(() => ({}) as Record<string, number>);
+    const [obras, historiales, contenedores, proveedores, tokens, olasNube] = await Promise.all([
+        midiendo("obras", leerObras(idsVivas).catch(() => ({}))),
         midiendo("historiales", leerHistoriales(idsVivas).catch(() => ({}))),
-        midiendo("agentesNube", leerAgentesDeLaNube(mapaNube).catch(() => [] as AgenteDeLaNube[])),
-        latidosDeAqui.some((l) => l.donde === DONDE_ORACLE || /oracle/i.test(String(l.donde ?? "")))
-            ? Promise.resolve([])
-            : midiendo("agentesA1", leerAgentesDelA1().catch(() => [])),
-        leerSesionesClaudeNube(progreso).catch(() => []),
-        leerHilosCloudroom(progreso).catch(() => []),
+        midiendo("contenedores", leerContenedores().catch(() => null)),
+        midiendo("proveedores", leerProveedores().catch(() => [])),
+        midiendo("tokens", leerTokens().catch(() => null)),
+        midiendo("olasNube", leerOlasDeLaNube().catch(() => [])),
     ]);
+    // (2026-10-23) «Disco» y «Memoria» salían «sin dato» desde siempre: nadie los medía aquí.
+    const [disco, memoria] = await Promise.all([
+        midiendo("disco", medirDisco().then(discoParaMedidor).catch(() => undefined)),
+        midiendo("memoria", medirMemoriaMedidor().catch(() => undefined)),
+    ]);
+    const agentesNube = await midiendo(
+        "agentesNube",
+        leerAgentesDeLaNube(new Map(olasNube.filter((o) => o.run).map((o) => [String(o.run), o.tareas.map((t) => t.id)] as const))).catch(
+            () => [] as AgenteDeLaNube[],
+        ),
+    );
 
+    // (2026-09-23) Las olas en marcha, de la Mac y de la nube, con sus tareas. Y el encargo
+    // de cada tarea, que hasta hoy no salía de la cola: Genesis sabía el título y nada más.
     const olasActivas = [...olasDeLaMac(colas, latidosDeAqui), ...olasNube];
     const descripciones: Record<string, string> = {};
     for (const t of colas) if (t.descripcion) descripciones[t.id] = t.descripcion;
@@ -1001,7 +850,11 @@ async function reunir(): Promise<Partial<DatosMedidores>> {
             if (!descripciones[t.id] && t.descripcion) descripciones[t.id] = t.descripcion;
             if (!declarados[t.id] && t.archivos?.length) declarados[t.id] = t.archivos;
         }
+        // La fila de la nube en «En curso» y «Agentes» se llama `nube/<run>`: que diga QUÉ
+        // ola es y qué tareas lleva, en vez del número del run a secas.
         if (ola.run) {
+            // (2026-09-24) De qué OLA sale cada tarea (no la fecha del reparto) y cuáles se
+            // están reenviando una y otra vez sin integrarse.
             const olaDe = new Map(
                 colas.filter((t) => !/^(auto-|nube-)/.test(t.cola ?? "")).map((t) => [t.id, t.ola] as const),
             );
@@ -1013,19 +866,17 @@ async function reunir(): Promise<Partial<DatosMedidores>> {
         }
     }
 
+    // (CAP1026O) Los trabajadores del A1. Si el bus ya trae latidos suyos, mandan ellos (son por tarea).
+    const agentesA1 = latidosDeAqui.some((l) => l.donde === DONDE_ORACLE || /oracle/i.test(String(l.donde ?? "")))
+        ? []
+        : await midiendo("agentesA1", leerAgentesDelA1());
     if (agentesA1[0] && !titulos[agentesA1[0].tarea]) {
         const n = agentesA1[0].tareasDeTanda.length;
         titulos[agentesA1[0].tarea] = `Cola ${agentesA1[0].cola} en el A1 de Oracle${n ? ` (${n} tarea${n === 1 ? "" : "s"})` : ""}`;
     }
 
-    const agentesCarril = agentesDeCarrilClaude(enMarcha?.carril);
-    for (const a of agentesCarril) if (!titulos[a.tarea]) titulos[a.tarea] = a.titulo;
-    const agentesDireccion = agentesDeDireccion(enMarcha?.direccion);
-    for (const a of agentesDireccion) titulos[a.tarea] = a.titulo;
-    const idsDireccion = new Set(agentesDireccion.map((a) => a.tarea));
-    const sinDobleDireccion = <T extends { tarea: string; cola?: string; donde?: string }>(l: T) =>
-        !idsDireccion.has(l.tarea) || !(String(l.cola ?? "").startsWith("externo-") || l.donde === "carril-claude");
-
+    // Si tardó más de 5 s, se dice QUÉ fuente lo hizo (las tres más lentas): así el log
+    // de Genesis explica las esperas en vez de solo registrar «heap out of memory».
     const total = Date.now() - inicio;
     if (total > 5_000) {
         const lentas = Object.fromEntries(
@@ -1039,34 +890,35 @@ async function reunir(): Promise<Partial<DatosMedidores>> {
     return {
         progreso,
         titulos,
+        // Los de la nube se SUMAN a los de la Mac: el medidor de agentes tiene que contar
+        // toda la capacidad viva, no solo la de esta máquina.
         latidos: [
-            ...latidosDeAqui.filter(sinDobleDireccion),
+            ...latidosDeAqui,
             ...agentesNube,
-            ...sesionesClaudeNube,
-            ...agentesCarril.filter(sinDobleDireccion),
-            ...agentesDireccion,
-            ...hilosCloudroom,
+            ...(await leerSesionesClaudeNube(progreso)),
+            ...(await leerHilosCloudroom(progreso)),
             ...agentesA1,
         ],
         escritores,
         fantasmas,
-        correcciones,
-        revisorBloqueadas,
+        // (2026-10-09) Lo que el director ya decidió y el vigilante aún no aplicó (espera a que
+        // acabe la tanda): sin esto «Fallidas» seguía enseñando como sin dueño lo ya resuelto.
+        correcciones: await leerCorrecciones(),
+        revisorBloqueadas: await leerRevisorBloqueadas(),
         contenedores,
-        potenciar,
+        potenciar: await leerPotenciar().catch(() => null),
         disco,
-        almacenamiento,
         memoria,
-        creditoClaude,
-        limitesClaude,
-        antigravity,
+        creditoClaude: await leerCreditoClaude().catch(() => null),
+        limitesClaude: await leerLimitesClaude().catch(() => null),
         proveedores,
         tokens,
         commitsSinPublicar,
         commitsSinPublicarAstraura,
-        publicacion,
-        autopublicacion,
-        enMarcha,
+        // (2026-09-23) Leer un JSON pequeño: el indicador de carga de «Sin publicar».
+        publicacion: await leerDiario().catch(() => null),
+        // (2026-10-08) Y el de la autopublicación: quién publica el OS y cuándo lo hizo por última vez.
+        autopublicacion: await leerAutopublicacion().catch(() => null),
         ejecutables,
         enjambreVivo: vivo,
         enjambrePausado: pausado,
@@ -1076,9 +928,14 @@ async function reunir(): Promise<Partial<DatosMedidores>> {
         declarados,
         olasActivas,
         descripciones,
+        // El repo publico, para poder enlazar ramas y commits desde la ficha.
         repoGitHub: "StarSeedSystem/starseed-system",
+        // (2026-09-21) Esto FALTABA y por eso el medidor «listas» ofrecia 24 tareas ya
+        // hechas mientras avisaba «no se pudieron leer los asuntos de Git». Los asuntos se
+        // leen arriba (linea 101) y se usan aqui mismo, pero no viajaban en el objeto, asi
+        // que `construirDetalle` recibia `undefined` y no podia filtrar nada. El filtro
+        // estaba bien escrito; lo que faltaba era darle el dato.
         asuntosDeMain,
-        buscarCapacidad: await leerBuscarCapacidadEstado().catch(() => null),
     };
 }
 
@@ -1094,146 +951,16 @@ async function reunir(): Promise<Partial<DatosMedidores>> {
 // reunión nueva) y la página, con 15 medidores y 4 lecturas a la vez, tardaba 30-40 s en leer la
 // ramificación; por el túnel, igual. Con una cifra anterior nadie espera más de 1,5 s; la cifra
 // lleva su edad (`datosDe`) y solo se marca «obsoleta» pasados 90 s.
-const CACHE_MEDIDORES = path.join(os.homedir(), ".starseed", "cache-medidores-genesis.json");
-const CACHE_MEDIDORES_DISCO_CADA_MS = 30_000;
-let ultimoGuardadoMedidoresMs = 0;
-
-async function reunirYGuardar(): Promise<Partial<DatosMedidores>> {
-    const datos = await reunir();
-    const ahora = Date.now();
-    if (ahora - ultimoGuardadoMedidoresMs >= CACHE_MEDIDORES_DISCO_CADA_MS) {
-        ultimoGuardadoMedidoresMs = ahora;
-        const tmp = `${CACHE_MEDIDORES}.tmp-${process.pid}`;
-        void writeFile(tmp, JSON.stringify({ t: ahora, datos }))
-            .then(() => rename(tmp, CACHE_MEDIDORES))
-            .catch(() => {});
-    }
-    return datos;
-}
-
-const reunion = crearReunionCompartida(reunirYGuardar, { esperaMs: 1_500, obsoletoTrasMs: 90_000 });
-const semillaMedidores = readFile(CACHE_MEDIDORES, "utf8")
-    .then((crudo) => {
-        const parsed = JSON.parse(crudo) as { t?: unknown; datos?: Partial<DatosMedidores> };
-        const t = Number(parsed?.t ?? 0);
-        if (parsed?.datos && typeof parsed.datos === "object" && Number.isFinite(t) && t > 0) {
-            reunion.sembrar(parsed.datos, t);
-        }
-    })
-    .catch(() => {});
-
-const CLAVES_RAPIDAS = new Set<ClaveMedidor>([
-    "imaginacion",
-    "credito-claude",
-    "creditos",
-    "versiones",
-    "pruebas",
-    "almacenamiento", // MED1126A: solo lee capacidades-nodos.json (caché de 60 s)
-]);
-
-async function aplicarPuertaADatos(
-    datosBase: Partial<DatosMedidores>,
-    tLocal: number,
-): Promise<{
-    datos: Partial<DatosMedidores>;
-    puerta: Awaited<ReturnType<typeof leerPuerta>>;
-    usarPuerta: boolean;
-}> {
-    const datos: Partial<DatosMedidores> = { ...datosBase };
-    const puerta = await leerPuerta().catch(() => null);
-    const usarPuerta = puerta?.foto
-        ? elegirFuente({
-              faltaLocal: faltaLocal(datos),
-              localMs: tLocal > 0 ? tLocal : 0,
-              fotoMs: puerta.tFoto,
-              ahora: Date.now(),
-          }) === "puerta"
-        : false;
-    if (usarPuerta && puerta?.foto) {
-        datos.enjambreVivo = puerta.foto.enjambreVivo;
-        datos.enjambrePausado = puerta.foto.enjambrePausado;
-        if (puerta.foto.enMarcha) datos.enMarcha = puerta.foto.enMarcha;
-    }
-    return { datos, puerta, usarPuerta };
-}
+const reunion = crearReunionCompartida(reunir, { esperaMs: 1_500, obsoletoTrasMs: 90_000 });
 
 export async function GET(peticion: Request): Promise<Response> {
     const veto = await guardianMando(peticion);
     if (veto) return veto;
     const url = new URL(peticion.url);
-
-    // Lectura por lote (`?claves=listas,bloqueadas,...`): 1 reunión compartida y 1 respuesta JSON.
-    const clavesParam = url.searchParams.get("claves");
-    if (clavesParam !== null) {
-        const claves = parsearClavesLote(clavesParam);
-        if (claves.length === 0) {
-            return Response.json(
-                { error: "Sin claves válidas de medidor." },
-                { status: 400, headers: { "Cache-Control": "no-store" } },
-            );
-        }
-        let ambito: AmbitoPropuesta | "todos" = "metagenesis";
-        if (claves.includes("imaginacion")) {
-            const crudo = url.searchParams.get("ambito");
-            const resuelto = crudo ? leerAmbito(crudo) : "metagenesis";
-            if (resuelto === null) {
-                return Response.json(
-                    { error: "Ámbito desconocido: usa metagenesis, personal, grupo:<id> o pagina:<id>." },
-                    { status: 400, headers: { "Cache-Control": "no-store" } },
-                );
-            }
-            ambito = resuelto;
-        }
-        const necesitaReunion = claves.some((c) => !CLAVES_RAPIDAS.has(c));
-        if (necesitaReunion) {
-            await Promise.race([semillaMedidores, new Promise((r) => setTimeout(r, 800))]);
-        }
-        const [imaginacion, limitesClaude, creditosPago, lanzamientosEstado, turno, almacenamiento] = await Promise.all([
-            claves.includes("imaginacion") ? leerImaginacion(ambito) : Promise.resolve(null),
-            claves.includes("credito-claude") ? leerLimitesClaude().catch(() => null) : Promise.resolve(null),
-            claves.includes("creditos") ? leerCreditosPago().catch(() => null) : Promise.resolve(null),
-            claves.includes("versiones") ? leerLanzamientosEstado().catch(() => null) : Promise.resolve(null),
-            necesitaReunion ? reunion.obtener() : Promise.resolve(null),
-            claves.includes("almacenamiento") ? almacenamientoCacheado() : Promise.resolve(null),
-        ]);
-        const base = turno?.datos ?? {};
-        const datosDe = turno && turno.t > 0 ? new Date(turno.t).toISOString() : null;
-        const { datos, puerta, usarPuerta } = necesitaReunion
-            ? await aplicarPuertaADatos(base, turno?.t ?? 0)
-            : { datos: {} as Partial<DatosMedidores>, puerta: null, usarPuerta: false };
-        if (claves.includes("integradas") && necesitaReunion) {
-            const conocidas = new Set([...Object.keys(datos.progreso ?? {}), ...Object.keys(datos.titulos ?? {})]);
-            datos.integradas =
-                cacheIntegradas?.datos ?? {
-                    total: contarIntegradasEnAsuntos(datos.asuntosDeMain ?? "", conocidas),
-                    lista: [],
-                };
-        }
-        const detalles: Partial<Record<ClaveMedidor, DetalleMedidor>> = {};
-        for (const c of claves) {
-            if (c === "imaginacion") detalles[c] = detalleDeMedidor(c, { imaginacion });
-            else if (c === "credito-claude") detalles[c] = detalleDeMedidor(c, { limitesClaude });
-            else if (c === "creditos") detalles[c] = detalleDeMedidor(c, { creditosPago });
-            else if (c === "versiones") detalles[c] = detalleDeMedidor(c, { lanzamientosEstado });
-            else if (c === "pruebas") detalles[c] = detalleDeMedidor(c, {});
-            else if (c === "almacenamiento") detalles[c] = detalleDeMedidor(c, { almacenamiento });
-            else detalles[c] = detalleDeMedidor(c, datos);
-        }
-        return Response.json(
-            {
-                detalles,
-                antigravity: datos.antigravity ?? null,
-                enMarcha: datos.enMarcha ?? null,
-                generadoEn: new Date().toISOString(),
-                datosDe,
-                obsoleto: turno ? turno.obsoleto : false,
-                puerta: resumenDePuerta(puerta, usarPuerta, Date.now()),
-            },
-            { headers: { "Cache-Control": "no-store" } },
-        );
-    }
-
     const clave = (url.searchParams.get("clave") ?? "ola-activa") as ClaveMedidor;
+    // (IMG1024B) «Imaginación» reúne solo sus dos archivos (propuestas y ajustes), como los créditos:
+    // no espera a la reunión compartida (15 s de caché), así la pastilla se pone al día en cuanto
+    // integras o reimaginas. `?ambito=` como en /api/mando/imaginacion; sin él, MetaGenesis.
     if (clave === "imaginacion") {
         const crudo = url.searchParams.get("ambito");
         const ambito = crudo ? leerAmbito(crudo) : "metagenesis";
@@ -1249,6 +976,7 @@ export async function GET(peticion: Request): Promise<Response> {
             { headers: { "Cache-Control": "no-store" } },
         );
     }
+    // (2026-10-04) Los límites del plan de Claude solo necesitan su propio archivo: no se reúne todo.
     if (clave === "credito-claude") {
         const limitesClaude = await leerLimitesClaude().catch(() => null);
         return Response.json(
@@ -1263,6 +991,8 @@ export async function GET(peticion: Request): Promise<Response> {
             { headers: { "Cache-Control": "no-store" } },
         );
     }
+    // (2026-11-05, VER1105D) Centro de Versiones: lee el estado del director de lanzamientos
+    // (mismo archivo que la API de lanzamientos) y devuelve el detalle del medidor.
     if (clave === "versiones") {
         const estado = await leerLanzamientosEstado().catch(() => null);
         return Response.json(
@@ -1270,44 +1000,42 @@ export async function GET(peticion: Request): Promise<Response> {
             { headers: { "Cache-Control": "no-store" } },
         );
     }
-    if (clave === "pruebas") {
-        return Response.json(
-            { detalle: detalleDeMedidor(clave, {}), generadoEn: new Date().toISOString() },
-            { headers: { "Cache-Control": "no-store" } },
-        );
-    }
-    // MED1126A: la pastilla «Nodos y almacenamiento» del pulso abre este medidor sin la reunión.
-    if (clave === "almacenamiento") {
-        const almacenamiento = await almacenamientoCacheado();
-        return Response.json(
-            { detalle: detalleDeMedidor(clave, { almacenamiento }), generadoEn: new Date().toISOString() },
-            { headers: { "Cache-Control": "no-store" } },
-        );
-    }
-    // GEM1119D: la ventana desplegable de la pastilla pide esta clave sola.
-    if (clave === "antigravity") {
-        const antigravity = await leerAntigravity();
-        return Response.json(
-            { detalle: detalleAntigravity(antigravity), antigravity, generadoEn: new Date().toISOString() },
-            { headers: { "Cache-Control": "no-store" } },
-        );
-    }
-
-    await Promise.race([semillaMedidores, new Promise((r) => setTimeout(r, 800))]);
+    // Un fallo leyendo git o el bus no puede tumbar el panel: se devuelve lo que sí haya.
     const turno = await reunion.obtener();
+    // Copia: `integradas` se añade abajo y no puede quedarse pegada al resultado compartido.
+    const datos: Partial<DatosMedidores> = { ...(turno.datos ?? {}) };
+    // De CUÁNDO es la cifra y si está obsoleta: el panel la enseña con su edad en vez de 0.
     const datosDe = turno.t > 0 ? new Date(turno.t).toISOString() : null;
-    const { datos, puerta, usarPuerta } = await aplicarPuertaADatos(turno.datos ?? {}, turno.t);
     if (clave === "integradas") {
+        // Los ids que existen de verdad: sin este filtro, «mando: …» contaría como tarea.
         const conocidas = new Set([...Object.keys(datos.progreso ?? {}), ...Object.keys(datos.titulos ?? {})]);
         datos.integradas = await leerIntegradas(conocidas).catch(() => null);
+    }
+    // (2026-10-29, IND1029F · architecture/metagenesis-autonoma.md) Cuando ESTA instancia no tiene
+    // los archivos del líder (la Genesis publicada, otra neurona) o su reunión es vieja, la puerta
+    // de datos del A1 trae la última foto que él dejó (IND1029E, cada minuto), marcada «desde
+    // <neurona>, hace N min». guardianMando pidió sesión arriba: a la puerta no entra nadie anónimo.
+    const puerta = await leerPuerta().catch(() => null);
+    const usarPuerta = puerta?.foto
+        ? elegirFuente({
+              faltaLocal: faltaLocal(datos),
+              localMs: turno.t > 0 ? turno.t : 0,
+              fotoMs: puerta.tFoto,
+              ahora: Date.now(),
+          }) === "puerta"
+        : false;
+    if (usarPuerta && puerta?.foto) {
+        // Lo que la foto puede decir en forma propia de `DatosMedidores` sin inventar nada más.
+        datos.enjambreVivo = puerta.foto.enjambreVivo;
+        datos.enjambrePausado = puerta.foto.enjambrePausado;
     }
     return Response.json(
         {
             detalle: detalleDeMedidor(clave, datos),
-            enMarcha: datos.enMarcha ?? null,
             generadoEn: new Date().toISOString(),
             datosDe,
             obsoleto: turno.obsoleto,
+            // La foto del líder, con su marca «desde <neurona>, hace N min»; `hayFoto: false` si no la hay.
             puerta: resumenDePuerta(puerta, usarPuerta, Date.now()),
         },
         { headers: { "Cache-Control": "no-store" } },
@@ -1405,7 +1133,7 @@ export async function POST(peticion: Request): Promise<Response> {
     // de la nube salen en segundo plano, así que esto contesta en segundos con el plan.
     // (1103 · U) Alex: «si ocurre eso cuando selecciono buscar más capacidades debe preguntarme si prefiero
     // potencializar las tareas aumentando el consumo de los créditos mensuales». La decisión la guarda
-    // `scripts/puente/potenciar_capacidad.py`; al potenciar se lanza la búsqueda en segundo plano.
+    // `scripts/puente/potenciar_capacidad.py`; al potenciar se vuelve a buscar en el acto para usar lo que se abrió.
     if (accion === "potenciar-capacidad" || accion === "mantener-ritmo") {
         if (!POTENCIABLES.includes(id)) {
             return Response.json({ error: `«${id}» no es un medio que se pueda potenciar.` }, { status: 400 });
@@ -1420,15 +1148,15 @@ export async function POST(peticion: Request): Promise<Response> {
             const r = JSON.parse((stdout || "").trim().split("\n").pop() || "{}") as { resumen?: string };
             let resumen = r.resumen || "Hecho.";
             if (orden === "activar") {
-                const hijo = spawn(
+                const b = await correr(
                     "python3",
                     ["scripts/puente/buscar_capacidad.py", "buscar", "--aplicar", "--json", "--origen", "boton"],
-                    { cwd: RAÍZ, detached: true, stdio: "ignore" },
+                    { cwd: RAÍZ, timeout: 150_000, windowsHide: true },
                 );
-                hijo.unref();
-                resumen = `${resumen}\nBuscando capacidad…`;
+                const rb = JSON.parse((b.stdout || "").trim().split("\n").pop() || "{}") as { resumen?: string };
+                if (rb.resumen) resumen = `${resumen}\n${rb.resumen}`;
             }
-            return Response.json({ ok: true, resumen, en_curso: orden === "activar" });
+            return Response.json({ ok: true, resumen });
         } catch (e) {
             const msj = e instanceof Error ? e.message : String(e);
             return Response.json({ error: `No pude ${orden === "activar" ? "potenciar" : "mantener el ritmo de"} ${id}: ${msj.slice(0, 300)}` }, { status: 500 });
@@ -1437,20 +1165,25 @@ export async function POST(peticion: Request): Promise<Response> {
 
     if (accion === "buscar-capacidad") {
         try {
-            const hijo = spawn(
+            const { stdout } = await correr(
                 "python3",
                 ["scripts/puente/buscar_capacidad.py", "buscar", "--aplicar", "--json", "--origen", "boton"],
-                { cwd: RAÍZ, detached: true, stdio: "ignore" },
+                { cwd: RAÍZ, timeout: 150_000, windowsHide: true },
             );
-            hijo.unref();
+            const r = JSON.parse((stdout || "").trim().split("\n").pop() || "{}") as {
+                resumen?: string;
+                sumados?: number;
+                hechas?: string[];
+            };
             return Response.json({
                 ok: true,
-                resumen: "Buscando capacidad…",
-                en_curso: true,
+                resumen: r.resumen || "Busqué en todos los medios.",
+                sumados: r.sumados ?? 0,
+                hechas: r.hechas ?? [],
             });
         } catch (e) {
             const msj = e instanceof Error ? e.message : String(e);
-            return Response.json({ error: `No pude lanzar la búsqueda de capacidad: ${msj.slice(0, 300)}` }, { status: 500 });
+            return Response.json({ error: `No pude buscar más capacidad: ${msj.slice(0, 300)}` }, { status: 500 });
         }
     }
 

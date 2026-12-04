@@ -12,30 +12,16 @@
 // -----------------------------------------------------------------------------
 
 import { ETAPAS, etapaDeFase } from "@/lib/mando/etapas";
-import {
-    esIndiceCadenas,
-    estadoDeDependencia,
-    indexarCadenas,
-    INTEGRADOS,
-    MUERTOS as MUERTOS_CADENA,
-    sucesorasDe,
-    type IndiceCadenas,
-} from "@/lib/mando/cadenas";
+import { estadoDeDependencia, INTEGRADOS, MUERTOS as MUERTOS_CADENA, sucesorasDe } from "@/lib/mando/cadenas";
 import { resumenDeCambios, type ArchivoCambiado, type Ubicacion } from "@/lib/mando/integradas";
 import { obtenerIdsBloqueados, type FilaContable } from "@/lib/mando/conteo-operativo";
 
 import { ENLACE_USO_CLAUDE, estadoCreditoClaude, resumenCreditoClaude, type ConfigCreditoClaude } from "./credito-claude";
 import { estadoLimitesClaude, resumenLimitesClaude } from "./limites-claude";
 import { DONDE_CLAUDE_NUBE, TEXTO_CLAUDE_NUBE } from "./agentes-claude-nube";
-// MED1111E
-import { DONDE_CARRIL_CLAUDE, TEXTO_CARRIL_CLAUDE, vistaCarril } from "./carril-claude";
-import { DONDE_DIRECCION, TEXTO_DIRECCION, VIDA_DIRECCION_MIN, vistaDireccion } from "./procesos-direccion"; // MED1113A
-import type { EnMarcha } from "./en-marcha";
 import { DONDE_CLOUDROOM, TEXTO_CLOUDROOM } from "./agentes-cloudroom";
 import { DONDE_ORACLE, TEXTO_ORACLE } from "./agentes-oracle";
 import { estadoCreditos, type DocCreditos } from "./creditos-pago-tipos";
-// GEM1119D · Los créditos completos de Antigravity (`agy`) también se miden en el pulso.
-import { detalleAntigravity, resumirAntigravity, type ResumenAntigravity } from "./creditos-antigravity";
 import {
     resumirBloqueadas,
     type EstadoRevisorBloqueadas,
@@ -86,18 +72,12 @@ export type ClaveMedidor =
     | "integradas"
     | "memoria"
     | "disco"
-    // (MAG1120) Disco libre de cada nodo (Mac, Maggabox, A1) y aviso cuando solo hay un
-    // medio medido: un disco con sitio en un único nodo no es redundancia.
-    | "almacenamiento"
     | "ola-activa"
     // (2026-09-27) Alex: «agrega un medidor en el pulso de trabajo de lo que queda de los
     // 250 $ de crédito de Claude en la nube». Ver `credito-claude.ts`.
     | "credito-claude"
     // (2026-10-06) Alex: «El medidor de Claude debe usar la terminal para autoactualizarse y contar con un medidor para cada crédito del usuario en sus APIs y modelos de pago». MC1007G
     | "creditos"
-    // (GEM1119D) Alex: «los medidores de los créditos completos de Antigravity deben añadirse a
-    // los del pulso de trabajo de MetaGenesis». Ver `creditos-antigravity.ts`.
-    | "antigravity"
     // (2026-10-09) «Fallidas 0» con PT1009Cb en fallo_tsc: la pastilla contaba solo la ola
     // activa. Este medidor cuenta lo que ha fallado HOY y nadie ha resuelto todavía.
     | "fallidas"
@@ -110,9 +90,7 @@ export type ClaveMedidor =
     // reimaginar». Sustituye a IMN1021H/J (architecture/imaginacion-autodesarrollo.md §6).
     | "imaginacion"
     // (2026-11-05, VER1105D) Centro de Versiones: versión publicada, versión en curso y tono.
-    | "versiones"
-    // PRB1111V: el medidor «Pruebas» (compilaciones 0.5.1-prueba.N); su panel propio lo lee en vivo.
-    | "pruebas";
+    | "versiones";
 
 export type ClaseAccion =
     | "descartar"
@@ -179,19 +157,6 @@ export interface FilaMedidor {
     etapa?: string;
     /** En castellano y en una frase: por qué esta fila está donde está. */
     porque?: string;
-    /** (MAG1120) Solo en «Almacenamiento»: GB libres del nodo, de qué medio se midió y sus rutas. */
-    detalle?: {
-        discoLibres?: number;
-        origen?: string;
-        almacen?: string[];
-        discoTotalGb?: number;
-        usoGb?: number;
-        rol?: string;
-        /** (ALC1125J) El almacén USB de la Maggabox puede estar desmontado: no se inventa un 0 GB. */
-        conectado?: boolean;
-    };
-    /** (MED1126A) Solo en filas de disco: true si ese disco puede recibir datos (bien y con espacio). */
-    usableComoDestino?: boolean;
     desde?: string;
     quien?: string;
     enlace?: string;
@@ -248,19 +213,6 @@ export interface DetalleMedidor {
     imaginacion?: ResumenImaginacionMedidor;
     /** (2026-11-05, VER1105D) Tono de la pastilla: normal · aviso · peligro. */
     tono?: "normal" | "aviso" | "peligro";
-    /**
-     * (MED1113A) La cifra de la pastilla, calculada aquí y no contada en el navegador: pastilla, ventana
-     * («N en total», «N en marcha») y «Comprobar ahora» leen este mismo número. Solo en «Agentes» y «En curso».
-     */
-    cuenta?: number;
-}
-
-/**
- * (MED1113A) La cifra de la pastilla de un medidor: su `cuenta` si la trae (Agentes, En curso) y, si no, sus
- * filas. PURA. La usan la pastilla y las pruebas que comprueban que pastilla, ventana y comprobación coinciden.
- */
-export function cifraDePastilla(detalle: Pick<DetalleMedidor, "cuenta" | "filas">): number {
-    return typeof detalle.cuenta === "number" && Number.isFinite(detalle.cuenta) ? detalle.cuenta : detalle.filas.length;
 }
 
 /** La pastilla «Imaginación» y lo que necesita su panel, calculado en un solo sitio (puro). */
@@ -933,10 +885,6 @@ export function dondeLegible(donde: string | undefined): string {
             return "GitHub Actions (nube)";
         case DONDE_CLAUDE_NUBE:
             return "Sesión de Claude Code en la nube (crédito de sesiones)";
-        case DONDE_CARRIL_CLAUDE: // MED1111E
-            return "Carril del director de Claude (sus agentes en la sesión de Claude Code)";
-        case DONDE_DIRECCION: // MED1113A
-            return "Proceso de la dirección (agente de Claude en su propio árbol de la Mac)";
         case DONDE_CLOUDROOM:
             return "Hilo de la nube de Cloudroom";
         default:
@@ -955,10 +903,6 @@ export function dondeCorto(donde: string | undefined): string {
             return "GitHub Actions";
         case DONDE_CLAUDE_NUBE:
             return "Claude en la nube";
-        case DONDE_CARRIL_CLAUDE: // MED1111E
-            return "carril de Claude";
-        case DONDE_DIRECCION: // MED1113A
-            return "dirección";
         case DONDE_CLOUDROOM:
             return "Cloudroom";
         case "nube-cowork":
@@ -1195,71 +1139,10 @@ export function bytesLegibles(bytes?: number): string | undefined {
     return `${(n / (1024 * 1024)).toFixed(1)} MB escritos`;
 }
 
-interface IndiceAsuntos {
-    asuntos: string;
-    integrados: Set<string>;
-    tokensAlnum: Set<string>;
-    lineas: string[];
-    cacheEnAsuntos: Map<string, boolean>;
-    cacheIntegrados: Map<string, boolean>;
-}
-
-const MAX_CACHE_ASUNTOS = 4;
-const CACHE_ASUNTOS: IndiceAsuntos[] = [];
-const PATRON_TOKEN_ALNUM = /[A-Za-z0-9]+/g;
-const PATRON_INTEGRADO_ASUNTO = /(?:^|·\s*)([A-Za-z0-9_-]+)\s*:/g;
-
-function obtenerIndiceAsuntos(asuntos: string): IndiceAsuntos {
-    const pos = CACHE_ASUNTOS.findIndex((c) => c.asuntos === asuntos);
-    if (pos >= 0) {
-        const hit = CACHE_ASUNTOS[pos];
-        if (pos !== CACHE_ASUNTOS.length - 1) {
-            CACHE_ASUNTOS.splice(pos, 1);
-            CACHE_ASUNTOS.push(hit);
-        }
-        return hit;
-    }
-
-    const lineas = asuntos.split(/\r?\n/);
-    const integrados = new Set<string>();
-    for (const linea of lineas) {
-        if (!linea.includes(":")) continue;
-        PATRON_INTEGRADO_ASUNTO.lastIndex = 0;
-        for (const m of linea.matchAll(PATRON_INTEGRADO_ASUNTO)) {
-            if (m[1]) integrados.add(m[1]);
-        }
-    }
-
-    const tokensAlnum = new Set<string>();
-    PATRON_TOKEN_ALNUM.lastIndex = 0;
-    for (const m of asuntos.matchAll(PATRON_TOKEN_ALNUM)) {
-        tokensAlnum.add(m[0]);
-    }
-
-    const nuevo: IndiceAsuntos = {
-        asuntos,
-        integrados,
-        tokensAlnum,
-        lineas,
-        cacheEnAsuntos: new Map(),
-        cacheIntegrados: new Map(),
-    };
-    if (CACHE_ASUNTOS.length >= MAX_CACHE_ASUNTOS) CACHE_ASUNTOS.shift();
-    CACHE_ASUNTOS.push(nuevo);
-    return nuevo;
-}
-
 export function idEnAsuntos(id: string, asuntos: string): boolean {
-    if (!id || !asuntos) return false;
-    if (/^[A-Za-z0-9]+$/.test(id)) return obtenerIndiceAsuntos(asuntos).tokensAlnum.has(id);
-    if (!asuntos.includes(id)) return false;
-    const idx = obtenerIndiceAsuntos(asuntos);
-    const cached = idx.cacheEnAsuntos.get(id);
-    if (cached !== undefined) return cached;
+    if (!id) return false;
     const escapado = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const ok = new RegExp(`(^|[^A-Za-z0-9])${escapado}([^A-Za-z0-9]|$)`, "m").test(asuntos);
-    idx.cacheEnAsuntos.set(id, ok);
-    return ok;
+    return new RegExp(`(^|[^A-Za-z0-9])${escapado}([^A-Za-z0-9]|$)`, "m").test(asuntos);
 }
 
 /**
@@ -1268,17 +1151,10 @@ export function idEnAsuntos(id: string, asuntos: string): boolean {
  * en un asunto de reparto no demuestra que la tarea esté integrada.
  */
 export function idIntegradoEnAsuntos(id: string, asuntos: string): boolean {
-    if (!id || !asuntos) return false;
-    if (/^[A-Za-z0-9_-]+$/.test(id)) return obtenerIndiceAsuntos(asuntos).integrados.has(id);
-    if (!asuntos.includes(id)) return false;
-    const idx = obtenerIndiceAsuntos(asuntos);
-    const cached = idx.cacheIntegrados.get(id);
-    if (cached !== undefined) return cached;
+    if (!id) return false;
     const escapado = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const patron = new RegExp(`(?:^|·\\s*)${escapado}\\s*:`);
-    const ok = idx.lineas.some((asunto) => patron.test(asunto));
-    idx.cacheIntegrados.set(id, ok);
-    return ok;
+    return asuntos.split(/\r?\n/).some((asunto) => patron.test(asunto));
 }
 
 /** Estados con los que el vigilante NO relanza nada solo: aquí tampoco cuentan como listas. */
@@ -1341,15 +1217,14 @@ export function dependenciasQueFaltan(
     depende: string[] | undefined,
     progreso: Record<string, { estado?: string } | undefined>,
     asuntosDeMain?: string | null,
-    otrosIds: Iterable<string> | IndiceCadenas = [],
+    otrosIds: Iterable<string> = [],
 ): string[] {
-    if (!depende?.length) return [];
-    const indice = esIndiceCadenas(otrosIds) ? otrosIds : indexarCadenas([...Object.keys(progreso), ...otrosIds]);
+    const ids = [...Object.keys(progreso), ...otrosIds];
     const enMain = (id: string) => typeof asuntosDeMain === "string" && idIntegradoEnAsuntos(id, asuntosDeMain);
-    return depende.filter((dep) => {
+    return (depende ?? []).filter((dep) => {
         const id = String(dep || "").trim();
         if (!id) return false;
-        return !estadoDeDependencia(id, (k) => progreso[k]?.estado, indice, enMain).cumplida;
+        return !estadoDeDependencia(id, (k) => progreso[k]?.estado, ids, enMain).cumplida;
     });
 }
 
@@ -1443,10 +1318,7 @@ export function ejecutablesDeColas(
 ): { id: string; titulo: string; ola?: string; esperaA?: string[] }[] {
     const vistos = new Set<string>();
     const salida: { id: string; titulo: string; ola?: string; esperaA?: string[] }[] = [];
-    const indiceCadenas = indexarCadenas([
-        ...Object.keys(progreso),
-        ...colas.map((t) => t.id).filter(Boolean),
-    ]);
+    const idsDeColas = colas.map((t) => t.id).filter(Boolean);
     for (const t of colas) {
         if (!t.id || vistos.has(t.id)) continue;
         if ((t.cola ?? "").startsWith("auto-")) continue;
@@ -1457,7 +1329,7 @@ export function ejecutablesDeColas(
         vistos.add(t.id);
         if (!ABIERTOS.has(progreso[t.id]?.estado ?? "")) continue;
         if (idIntegradoEnAsuntos(t.id, asuntosDeMain)) continue;
-        const faltan = dependenciasQueFaltan(t.dependencias, progreso, asuntosDeMain, indiceCadenas);
+        const faltan = dependenciasQueFaltan(t.dependencias, progreso, asuntosDeMain, idsDeColas);
         salida.push({
             id: t.id,
             titulo: t.titulo ?? "",
@@ -1490,41 +1362,6 @@ export interface OlaActiva {
     /** ¿Se sabe qué tarea lleva cada agente? En la nube no: el runner no deja leerse. */
     asignacionConocida: boolean;
     tareas: { id: string; titulo: string; descripcion?: string; archivos?: string[] }[];
-}
-
-/** (MAG1120) Un nodo con disco medido, de `~/.starseed/capacidades-nodos.json`. */
-export interface NodoAlmacenamiento {
-    id: string;
-    nombre: string;
-    medio: string;
-    /** NaN cuando el medio no tiene «libre» propio que se pueda leer (Drive: solo se sabe lo que ocupa StarSeed). */
-    discoLibreGb: number;
-    almacen: string[];
-    /** DIR1125O: capacidad total, para qué es ese medio y cuánto ocupa StarSeed en él (si se sabe). */
-    discoTotalGb?: number;
-    rol?: string;
-    usoGb?: number;
-    /** (ALC1125J) Solo en el almacén USB de la Maggabox: si está montado y desde cuándo se midió. */
-    conectado?: boolean;
-    desde?: string;
-    /** (MED1126A) Discos del nodo (Maggabox: interno principal y externo secundario). */
-    discos?: DiscoNodo[];
-}
-
-/** (MED1126A) Un disco de un nodo, tal como lo da el recolector. */
-export interface DiscoNodo {
-    rol: "principal" | "secundario";
-    punto?: string;
-    /** NaN si no se pudo medir. */
-    libreGb: number;
-    totalGb?: number;
-    /** «ok», «aviso» (ámbar: sin montar, SMART dudoso) o «error» (rojo: errores de E/S). */
-    estado: "ok" | "aviso" | "error";
-    montado?: boolean;
-    errores?: number;
-    smart?: string;
-    /** (ALC1125J) Cuándo se conectó o desconectó ese disco, si el recolector lo sabe. */
-    desde?: string;
 }
 
 export interface DatosMedidores {
@@ -1586,10 +1423,6 @@ export interface DatosMedidores {
         parado?: string;
         /** (CRM1024K) Veces que MetaGenesis reanudó el hilo (mismo hilo: no gasta otro del cupo). */
         reanudaciones?: number;
-        /** (MED1113A) Proceso de la dirección: de dónde salió su última señal medida, su árbol (con «~») y su rama. */
-        senal?: string;
-        arbol?: string;
-        rama?: string;
     }[];
     /**
      * Inventario de contenedores en la nube, tal como lo escribe
@@ -1677,11 +1510,7 @@ export interface DatosMedidores {
         detalle?: string;
         /** Última publicación hecha por la autopublicación (ms). */
         ultimaMs?: number;
-        /** (MED1111E) Cuándo anotó la autopublicación su fase actual (ms): sin él no se sabe si «ci» sigue vivo. */
-        actualizadoMs?: number;
     } | null;
-    /** (MED1111E) El carril de Claude y la puerta de integración: lo que corre ahora y lo que acaba de terminar. */
-    enMarcha?: EnMarcha | null;
     /** `esperaA`: las dependencias que le faltan. Si viene, la tarea NO se puede coger. */
     ejecutables: { id: string; titulo: string; ola?: string; esperaA?: string[] }[];
     /** Asuntos recientes de `main`; ausente si Git no pudo leerse. */
@@ -1717,8 +1546,6 @@ export interface DatosMedidores {
     enjambrePausado?: boolean;
     disco?: { libreGb: number; usadoPct: number };
     memoria?: { libreMb: number; swapMb: number };
-    /** (MAG1120) Fichas de disco por nodo, leídas de `~/.starseed/capacidades-nodos.json`. */
-    almacenamiento?: { nodos: NodoAlmacenamiento[] } | null;
     /** (2026-09-22) Lo que cada tarea viva está tocando AHORA en su worktree, y su
      *  historial de mensajes. Lo lee la ruta (toca disco) y aquí solo se pinta. */
     obras?: Record<string, { rama?: string; archivos?: string[]; ruta?: string }>;
@@ -1742,9 +1569,6 @@ export interface DatosMedidores {
     fila?: FilaContable[];
     /** (2026-10-06) Medidores de crédito por terminal, MC1007F. */
     creditosPago?: DocCreditos | null;
-    /** (GEM1119D) Créditos completos de Antigravity (`agy`): catálogo y uso de `~/.starseed/`.
-     *  Lo lee la ruta con `leerAntigravity`; `null` = todavía no hay archivos (sin medir aún). */
-    antigravity?: ResumenAntigravity | null;
     /** (IMG1024B) Propuestas de la imaginación (todas) y sus ajustes, con el ámbito pedido en `?ambito=`.
      *  `null` = no se pudieron leer: la pastilla dice «sin datos». Lo lee la ruta con `leerPropuestas`. */
     imaginacion?: {
@@ -1767,16 +1591,6 @@ export interface DatosMedidores {
         historial?: { t: number; tipo: string; version?: string }[];
         pausado?: boolean;
         tono?: "normal" | "aviso" | "peligro";
-    } | null;
-    /** (CAP1119E) Estado de la búsqueda de capacidad (`~/.starseed/buscar-capacidad.json`). */
-    buscarCapacidad?: {
-        resumen: string;
-        lineas: string[];
-        sumados: number;
-        hechas: string[];
-        en_curso: boolean;
-        error?: string;
-        visto?: string;
     } | null;
 }
 
@@ -2047,7 +1861,7 @@ export function filasFallidasSinResolver(d: DatosMedidores, ahora?: number): Fil
     const titulo = (id: string) => d.titulos[id] || id;
     const FALLO = /^(fallo.*|sin_cambios|conflicto|interrumpida)$/;
     const limite = (ahora ?? Date.now()) - 3 * 24 * 3600 * 1000;
-    const indiceCadenas = indexarCadenas(Object.keys(d.progreso));
+    const ids = Object.keys(d.progreso);
     const enMain = (id: string) => typeof d.asuntosDeMain === "string" && idIntegradoEnAsuntos(id, d.asuntosDeMain);
     const filas: FilaMedidor[] = [];
     for (const [id, v] of Object.entries(d.progreso)) {
@@ -2055,7 +1869,7 @@ export function filasFallidasSinResolver(d: DatosMedidores, ahora?: number): Fil
         if (!FALLO.test(est) || enMain(id)) continue;
         const t = msDe(v?.t);
         if (Number.isFinite(t) && t < limite) continue;
-        const sucesoras = sucesorasDe(id, indiceCadenas);
+        const sucesoras = sucesorasDe(id, ids);
         if (sucesoras.some((k) => INTEGRADOS.has(d.progreso[k]?.estado ?? "") || enMain(k))) continue;
         // (2026-10-09) Lo que el director ya resolvió (la retiró por copia de algo integrado,
         // la rechazó) no es una fallida sin dueño aunque el vigilante aún no lo haya aplicado.
@@ -2099,7 +1913,7 @@ const RECHAZO_DECIDIDO = /(desde (el )?Genesis|por la direcci[oó]n|revisada por
 export function filasRechazadasSinResolver(d: DatosMedidores, ahora?: number): FilaMedidor[] {
     const titulo = (id: string) => d.titulos[id] || id;
     const limite = (ahora ?? Date.now()) - 3 * 24 * 3600 * 1000;
-    const indiceCadenas = indexarCadenas(Object.keys(d.progreso));
+    const ids = Object.keys(d.progreso);
     const enMain = (id: string) => typeof d.asuntosDeMain === "string" && idIntegradoEnAsuntos(id, d.asuntosDeMain);
     const filas: FilaMedidor[] = [];
     for (const [id, v] of Object.entries(d.progreso)) {
@@ -2110,7 +1924,7 @@ export function filasRechazadasSinResolver(d: DatosMedidores, ahora?: number): F
         if (RECHAZO_DECIDIDO.test(nota)) continue;
         const decidida = d.correcciones?.[id];
         if (decidida && /^(sustituida|commit|hecho)$/.test(decidida.estado ?? "")) continue;
-        const sucesoras = sucesorasDe(id, indiceCadenas);
+        const sucesoras = sucesorasDe(id, ids);
         if (sucesoras.some((k) => INTEGRADOS.has(d.progreso[k]?.estado ?? "") || enMain(k))) continue;
         const viva = sucesoras.find((k) => !MUERTOS_CADENA.has(d.progreso[k]?.estado ?? ""));
         filas.push({
@@ -2147,27 +1961,19 @@ function repartoDeBloqueadas(d: DatosMedidores, ahora?: number) {
     // aún no tenga entrada en progreso NO es un fantasma: va a arrancar. Se enseña
     // como «en cola» en vez de «NO EXISTE», que era el diagnóstico que mandaba
     // reparar bloqueos que se resuelven solos.
-    const filaPorId = new Map((d.fila ?? []).map((t) => [t.id, t] as const));
-    const idsEjecutables = new Set(d.ejecutables.map((t) => t.id));
-    const vivaEnCola = (id: string) => filaPorId.has(id) || idsEjecutables.has(id);
+    const vivaEnCola = (id: string) =>
+        Boolean(d.fila?.some((t) => t.id === id)) || d.ejecutables.some((t) => t.id === id);
     // (2026-10-08) El estado de una dependencia es el de su CADENA (`cadenas.ts`, la regla
     // del orquestador): «RM6 sustituida» con RM6b rehaciéndola es una espera viva, no una
     // muerta; y una sucesora ya integrada la cumple.
     const estadoPropio = (id: string) =>
         d.progreso[id]?.estado ?? (vivaEnCola(id) ? "en cola" : undefined);
-    const indiceCadenas = indexarCadenas([
+    const idsConocidos = [
         ...Object.keys(d.progreso),
-        ...filaPorId.keys(),
-        ...idsEjecutables,
-    ]);
-    const cacheCadena = new Map<string, ReturnType<typeof estadoDeDependencia>>();
-    const enCadena = (id: string) => {
-        const previo = cacheCadena.get(id);
-        if (previo) return previo;
-        const calc = estadoDeDependencia(id, estadoPropio, indiceCadenas);
-        cacheCadena.set(id, calc);
-        return calc;
-    };
+        ...(d.fila?.map((t) => t.id) ?? []),
+        ...d.ejecutables.map((t) => t.id),
+    ];
+    const enCadena = (id: string) => estadoDeDependencia(id, estadoPropio, idsConocidos);
     const estadoDeBloqueadas = (id: string) => {
         const r = enCadena(id);
         return r.via ? r.estado : estadoPropio(id);
@@ -2210,7 +2016,7 @@ function repartoDeBloqueadas(d: DatosMedidores, ahora?: number) {
                 }),
                     historica: false,
                 });
-            } else if (!filaPorId.has(id)) {
+            } else if (!d.fila.some((t) => t.id === id)) {
                 filasHistoricas.push({
                     id,
                     titulo: titulo(id),
@@ -2228,7 +2034,7 @@ function repartoDeBloqueadas(d: DatosMedidores, ahora?: number) {
 
         for (const id of idsBloqueadosOperativos) {
             if (!idsProgresoProcesados.has(id)) {
-                const tareaFila = filaPorId.get(id);
+                const tareaFila = d.fila.find((t) => t.id === id);
                 const pend = tareaFila?.dependenciasPendientes ?? [];
                 // Misma ficha que las demás: se construye una nota con la forma que
                 // `dependenciaDeNota` entiende, para no tener DOS maneras de decir
@@ -2414,319 +2220,6 @@ function filasDeImaginacion(propuestas: PropuestaImaginacion[]): FilaMedidor[] {
 }
 
 /** El detalle completo de un medidor: filas, porqués y acciones. */
-const RANGO_ALMACENAMIENTO: Record<string, number> = {
-    mac: 0,
-    maggabox: 1,
-    "maggabox · almacén usb (btrfs)": 1.5,
-    a1: 2,
-    drive: 3,
-};
-
-/** Un GB medido: 0 es un dato (disco lleno), no «sin dato». PURA. */
-function discoMedido(valor: unknown): number | null {
-    return typeof valor === "number" && Number.isFinite(valor) && valor >= 0 ? valor : null;
-}
-
-/** (MAG1120) «mac-local» → «Mac», «maggabox» → «Maggabox», «a1-oracle» → «A1». PURA. */
-export function nombreDeNodoAlmacenamiento(nodoId: string, medio?: string): string {
-    const id = nodoId.toLowerCase();
-    if (id.includes("drive")) return "Drive"; // DIR1125O
-    if (id.includes("maggabox")) return "Maggabox";
-    if (/(^|[-_])a1|oracle/.test(id)) return "A1";
-    if (id.includes("mac") || medio === "mac") return "Mac";
-    if (medio === "linux") return "Linux";
-    if (medio === "nube") return "Nube";
-    return nodoId;
-}
-
-/**
- * (MAG1120) Fichas de disco de `capacidades-nodos.json`, sin inventar lo que no se midió:
- * solo entra un nodo con `discoLibreGb` numérico. Acepta `{ nodos: [...] }` o el array. PURA.
- */
-export function leerNodosAlmacenamiento(crudo: unknown): NodoAlmacenamiento[] {
-    const objeto = crudo && typeof crudo === "object" && !Array.isArray(crudo) ? (crudo as Record<string, unknown>) : null;
-    const lista = Array.isArray(crudo) ? crudo : objeto && Array.isArray(objeto.nodos) ? objeto.nodos : [];
-    const salida: NodoAlmacenamiento[] = [];
-    for (const item of lista) {
-        if (!item || typeof item !== "object" || Array.isArray(item)) continue;
-        const n = item as Record<string, unknown>;
-        const id = typeof n.nodoId === "string" ? n.nodoId : typeof n.id === "string" ? n.id : "";
-        if (!id.trim()) continue;
-        const medio = typeof n.medio === "string" && n.medio.trim() ? n.medio.trim() : "desconocido";
-        const disco =
-            discoMedido(n.discoLibreGb) ??
-            discoMedido(n.disco_libre_gb) ??
-            discoMedido(n.discoLibreGB) ??
-            discoMedido(n.disco_gb);
-        // DIR1125O: un medio sin «libre» propio (Drive) entra si dice cuánto ocupa StarSeed en él.
-        const uso = discoMedido(n.usoGb);
-        if (disco === null && uso === null) continue;
-        const almacen = Array.isArray(n.almacen)
-            ? n.almacen.filter((x): x is string => typeof x === "string" && x.trim() !== "").map((x) => x.trim())
-            : [];
-        const total = discoMedido(n.discoTotalGb);
-        const rol = typeof n.rol === "string" && n.rol.trim() ? n.rol.trim() : undefined;
-        const discos = leerDiscosNodo(n.discos);
-        // (ALC1125J) El almacén USB llega como una línea de `almacen`. Se separa como medio propio
-        // para que no se confunda con el disco interno; si el nodo ya trae el secundario en `discos`,
-        // esa fila manda y no se duplica.
-        const usb = leerAlmacenUsb(almacen);
-        const tieneExterno = discos.some((d) => d.rol === "secundario");
-        const propio = usb && !tieneExterno ? almacen.filter((a) => !a.includes(NOMBRE_ALMACEN_USB)) : almacen;
-        salida.push({
-            id: id.trim(),
-            nombre: nombreDeNodoAlmacenamiento(id, medio),
-            medio,
-            discoLibreGb: disco ?? Number.NaN,
-            almacen: propio,
-            ...(total !== null ? { discoTotalGb: total } : {}),
-            ...(rol ? { rol } : {}),
-            ...(uso !== null ? { usoGb: uso } : {}),
-            ...(discos.length ? { discos } : {}),
-        });
-        if (usb && !tieneExterno) {
-            salida.push({
-                id: `${id.trim()}-almacen-usb`,
-                nombre: NOMBRE_ALMACEN_USB,
-                medio: "btrfs",
-                discoLibreGb: usb.conectado && usb.libreGb !== undefined ? usb.libreGb : Number.NaN,
-                almacen: ["/srv/starseed-almacen"],
-                conectado: usb.conectado,
-                ...(usb.desde ? { desde: usb.desde } : {}),
-            });
-        }
-    }
-    const rango = (n: NodoAlmacenamiento) => RANGO_ALMACENAMIENTO[n.nombre.toLowerCase()] ?? 9;
-    return salida.sort((a, b) => rango(a) - rango(b) || a.id.localeCompare(b.id));
-}
-
-/** DIR1125O: «10.6 GB de 228 GB», o en el Drive «StarSeed usa 1.2 GB de 2048 GB». PURA. */
-export function textoDiscoAlmacenamiento(n: NodoAlmacenamiento): string {
-    if (n.conectado === false) return `desconectado${n.desde ? ` desde ${n.desde}` : ""}`;
-    const de = n.discoTotalGb !== undefined ? ` de ${n.discoTotalGb} GB` : "";
-    if (Number.isFinite(n.discoLibreGb)) return `${n.discoLibreGb} GB${de}`;
-    return n.usoGb !== undefined ? `StarSeed usa ${n.usoGb} GB${de}` : "sin dato";
-}
-
-/** DIR1125O: el porqué de la fila: cuánto queda, de cuánto y para qué es ese medio. Sin datos nuevos, el texto de siempre. PURA. */
-function porqueDeAlmacenamiento(n: NodoAlmacenamiento): string {
-    if (n.conectado === false) return `${textoDiscoAlmacenamiento(n)} (sin montar)`;
-    if (n.discoTotalGb === undefined && n.usoGb === undefined && !n.rol) return `disco libre en ${n.nombre} (${n.medio})`;
-    const cifra = Number.isFinite(n.discoLibreGb) ? `${textoDiscoAlmacenamiento(n)} libres` : textoDiscoAlmacenamiento(n);
-    return n.rol ? `${cifra} · ${n.rol}` : `${cifra} en ${n.nombre}`;
-}
-
-/** (MED1126A) Por debajo de esto un disco está en estado crítico y no recibe datos. */
-const LIBRE_CRITICO_GB = 5;
-
-/** (ALC1125J) El nombre con que el contrato manda enseñar el almacén USB de la Maggabox. */
-export const NOMBRE_ALMACEN_USB = "Maggabox · almacén USB (btrfs)";
-
-/**
- * (ALC1125J) Lo que el recolector dice del almacén USB en una entrada de `almacen`:
- * «Maggabox · almacén USB (btrfs) · libre 150 GB · desde 2026-11-20» o
- * «… · desconectado desde 2026-11-18». PURA: solo lee texto, nunca inventa cifras.
- */
-export interface AlmacenUsb {
-    conectado: boolean;
-    libreGb?: number;
-    desde?: string;
-}
-
-/** (ALC1125J) Lee la entrada del almacén USB de `almacen`; `undefined` si ese nodo no la trae. PURA. */
-export function leerAlmacenUsb(almacen: readonly string[]): AlmacenUsb | undefined {
-    const entrada = almacen.find((a) => typeof a === "string" && a.includes(NOMBRE_ALMACEN_USB));
-    if (!entrada) return undefined;
-    const libre = /libre\s+([\d.,]+)\s*GB/i.exec(entrada);
-    const desde = /desde\s+([^·]+)/i.exec(entrada);
-    const numero = libre ? Number(libre[1].replace(",", ".")) : Number.NaN;
-    return {
-        conectado: !/desconectado/i.test(entrada),
-        ...(Number.isFinite(numero) && numero >= 0 ? { libreGb: numero } : {}),
-        ...(desde && desde[1].trim() !== "desconocido" ? { desde: desde[1].trim() } : {}),
-    };
-}
-
-/** «crítico» < 5 GB, «bajo» < 15 GB, «libre» el resto. PURA. */
-function estadoPorLibre(libre: number): string {
-    return libre < LIBRE_CRITICO_GB ? "crítico" : libre < 15 ? "bajo" : "libre";
-}
-
-/** (MED1126A) Lista `discos` del recolector; descarta lo que no tenga rol válido. PURA. */
-function leerDiscosNodo(crudo: unknown): DiscoNodo[] {
-    if (!Array.isArray(crudo)) return [];
-    const salida: DiscoNodo[] = [];
-    for (const item of crudo) {
-        if (!item || typeof item !== "object" || Array.isArray(item)) continue;
-        const d = item as Record<string, unknown>;
-        const rol = typeof d.rol === "string" && d.rol.startsWith("secundario") ? "secundario" : d.rol === "principal" ? "principal" : null;
-        if (!rol) continue;
-        const estado = d.estado === "ok" || d.estado === "aviso" || d.estado === "error" ? d.estado : "aviso";
-        const total = discoMedido(d.totalGb);
-        const errores = discoMedido(d.errores);
-        // (ALC1125J) El recolector llama `ruta` al punto de montaje; se acepta también `punto`.
-        const punto = typeof d.punto === "string" && d.punto ? d.punto : typeof d.ruta === "string" && d.ruta ? d.ruta : "";
-        salida.push({
-            rol,
-            libreGb: discoMedido(d.libreGb) ?? Number.NaN,
-            estado,
-            ...(punto ? { punto } : {}),
-            ...(total !== null ? { totalGb: total } : {}),
-            ...(typeof d.montado === "boolean" ? { montado: d.montado } : {}),
-            ...(errores !== null ? { errores } : {}),
-            ...(typeof d.smart === "string" && d.smart ? { smart: d.smart } : {}),
-            ...(typeof d.desde === "string" && d.desde ? { desde: d.desde } : {}),
-        });
-    }
-    return salida;
-}
-
-/** (MED1126A) Destino solo si el disco está bien Y le queda más del umbral crítico. PURA. */
-function discoUsable(d: DiscoNodo, desconectado = false): boolean {
-    return !desconectado && d.estado === "ok" && d.montado !== false && Number.isFinite(d.libreGb) && d.libreGb >= LIBRE_CRITICO_GB;
-}
-
-/** (ALC1125J) El secundario de la Maggabox es el almacén USB, aunque el recolector no lo nombre. PURA. */
-function esAlmacenUsbDeMaggabox(n: NodoAlmacenamiento, d: DiscoNodo, usb?: AlmacenUsb): boolean {
-    if (d.rol !== "secundario" || n.nombre !== "Maggabox") return false;
-    if (usb) return true;
-    // El recolector deja las rutas de `~/StarSeed-almacen` en `almacen`: es la misma Maggabox.
-    return n.almacen.some((a) => a.includes("StarSeed-almacen") || a.includes("almacén USB"));
-}
-
-/**
- * (MED1126A · ALC1125J) Una fila por disco. El secundario de la Maggabox se llama
- * «Maggabox · almacén USB (btrfs)»; si no está montado dice «desconectado desde …» y
- * NUNCA enseña los 0 GB que el recolector pone cuando no puede medir. PURA.
- */
-function filasDeDiscos(n: NodoAlmacenamiento): FilaMedidor[] {
-    const usb = leerAlmacenUsb(n.almacen);
-    return (n.discos ?? []).map((d) => {
-        const esUsb = esAlmacenUsbDeMaggabox(n, d, usb);
-        const titulo =
-            d.rol === "principal"
-                ? `${n.nombre} · interno (principal)`
-                : esUsb
-                  ? NOMBRE_ALMACEN_USB
-                  : `${n.nombre} · disco externo (secundario)`;
-        const desconectado = d.montado === false || (esUsb && usb?.conectado === false);
-        const desde = d.desde ?? (esUsb ? usb?.desde : undefined);
-        // Un 0 del recolector sin `montado: true` no es un disco lleno: es «no se pudo medir».
-        const medido =
-            Number.isFinite(d.libreGb) &&
-            !desconectado &&
-            (d.rol !== "secundario" || d.libreGb > 0 || d.montado === true);
-        const estado = d.estado !== "ok" ? d.estado : medido ? estadoPorLibre(d.libreGb) : "sin dato";
-        const de = d.totalGb !== undefined ? ` de ${d.totalGb} GB` : "";
-        const cifra = medido ? `${d.libreGb} GB${de} libres` : "libres sin medir";
-        const problemas = [
-            desconectado ? `desconectado${desde ? ` desde ${desde}` : ""} (sin montar)` : "",
-            d.errores ? `${d.errores} errores` : "",
-            d.smart && d.smart.toUpperCase() !== "PASSED" ? `SMART ${d.smart}` : "",
-        ].filter(Boolean);
-        const usable = discoUsable(d, desconectado);
-        const papel = d.rol === "principal" ? "principal" : "secundario: respaldos y datos no fundamentales";
-        return {
-            id: `${n.id}:${d.rol}`,
-            titulo,
-            estado,
-            porque: [cifra, papel, ...problemas, usable ? "" : "no se usa como destino"].filter(Boolean).join(" · "),
-            detalle: {
-                ...(medido ? { discoLibres: d.libreGb } : {}),
-                origen: n.medio,
-                almacen: d.punto ? [d.punto] : [],
-                ...(d.totalGb !== undefined ? { discoTotalGb: d.totalGb } : {}),
-                rol: papel,
-            },
-            usableComoDestino: usable,
-            acciones: [],
-        };
-    });
-}
-
-/** (ALC1125J) La fila del almacén USB cuando el recolector no manda `discos` pero sí su entrada. PURA. */
-function filaDeAlmacenUsb(n: NodoAlmacenamiento, usb: AlmacenUsb): FilaMedidor {
-    const medido = usb.conectado && usb.libreGb !== undefined;
-    const estado = !usb.conectado ? "aviso" : medido ? estadoPorLibre(usb.libreGb ?? 0) : "sin dato";
-    const cifra = medido ? `${usb.libreGb} GB libres` : "libres sin medir";
-    const situacion = usb.conectado
-        ? usb.desde
-            ? `conectado desde ${usb.desde}`
-            : ""
-        : `desconectado${usb.desde ? ` desde ${usb.desde}` : ""} (sin montar)`;
-    const papel = "secundario: respaldos y datos no fundamentales";
-    const usable = medido && (usb.libreGb ?? 0) >= LIBRE_CRITICO_GB;
-    return {
-        id: `${n.id}:usb`,
-        titulo: NOMBRE_ALMACEN_USB,
-        estado,
-        porque: [cifra, papel, situacion, usable ? "" : "no se usa como destino"].filter(Boolean).join(" · "),
-        detalle: {
-            ...(medido ? { discoLibres: usb.libreGb } : {}),
-            origen: n.medio,
-            almacen: ["/srv/starseed-almacen"],
-            rol: papel,
-        },
-        usableComoDestino: usable,
-        acciones: [],
-    };
-}
-
-/** (MAG1120 · ALC1125J) Una fila por nodo; con `discos`, una por disco, más el USB si no vino en ellos. PURA. */
-export function filasDeAlmacenamiento(nodos: readonly NodoAlmacenamiento[]): FilaMedidor[] {
-    return nodos.flatMap((n) => {
-        const usb = leerAlmacenUsb(n.almacen);
-        const discos = n.discos ?? [];
-        const filas = discos.length ? filasDeDiscos(n) : [filaDeNodo(n)];
-        const tieneExterno = discos.some((d) => d.rol === "secundario");
-        if (usb && !tieneExterno) filas.push(filaDeAlmacenUsb(n, usb));
-        return filas;
-    });
-}
-
-/** (MAG1120) La fila de un nodo sin lista de discos. Sin libres ni uso medido: «sin dato». PURA. */
-function filaDeNodo(n: NodoAlmacenamiento): FilaMedidor {
-    return {
-        id: n.id,
-        titulo: n.nombre,
-        estado:
-            n.conectado === false
-                ? "desconectado"
-                : Number.isFinite(n.discoLibreGb)
-                  ? estadoPorLibre(n.discoLibreGb)
-                  : n.usoGb !== undefined
-                    ? "libre"
-                    : "sin dato",
-        desde: n.desde,
-        porque: porqueDeAlmacenamiento(n),
-        detalle: {
-            ...(Number.isFinite(n.discoLibreGb) ? { discoLibres: n.discoLibreGb } : {}),
-            origen: n.medio,
-            almacen: n.almacen,
-            ...(n.discoTotalGb !== undefined ? { discoTotalGb: n.discoTotalGb } : {}),
-            ...(n.usoGb !== undefined ? { usoGb: n.usoGb } : {}),
-            ...(n.rol ? { rol: n.rol } : {}),
-            ...(n.conectado !== undefined ? { conectado: n.conectado } : {}),
-        },
-        acciones: [],
-    };
-}
-
-/** (MAG1120) «Nodos con disco libre: Mac (X GB), …». Sin nodos, «sin dato». PURA. */
-export function resumenDeAlmacenamiento(nodos: readonly NodoAlmacenamiento[]): string {
-    if (!nodos.length) return "sin dato";
-    return `Nodos con disco libre: ${nodos.map((n) => `${n.nombre} (${textoDiscoAlmacenamiento(n)})`).join(", ")}`;
-}
-
-/** (MAG1120) Aviso cuando todos los nodos medidos son del MISMO medio. PURA. */
-export function avisoDeAlmacenamiento(nodos: readonly NodoAlmacenamiento[]): string | undefined {
-    if (!nodos.length) return undefined;
-    const medios = new Set(nodos.map((n) => n.medio));
-    if (medios.size > 1) return undefined;
-    const nombres = nodos.map((n) => n.nombre).join(", ");
-    return `Medio único: solo ${nombres} declara disco libre; no hay otro medio medido para repartir ni comparar.`;
-}
-
 export function detalleDeMedidor(
     clave: ClaveMedidor,
     datos: Partial<DatosMedidores>,
@@ -2845,17 +2338,6 @@ export function detalleDeMedidor(
                 vacio: "No hay nada sin publicar: la rama está igual que el remoto.",
             };
         }
-
-        // PRB1111V: el panel «Pruebas» trae sus propios datos; esto es solo el respaldo barato.
-        case "pruebas":
-            return {
-                clave,
-                titulo: "Pruebas",
-                resumen: "versiones de prueba: se leen en vivo en su panel",
-                filas: [],
-                acciones: [],
-                vacio: "Abre el panel para ver las pruebas en vivo.",
-            };
 
         case "versiones": {
             const estado = d.lanzamientosEstado;
@@ -3007,17 +2489,6 @@ export function detalleDeMedidor(
                             ? ` · su tanda: ${tanda.slice(0, 6).join(", ")}${tanda.length > 6 ? ` y ${tanda.length - 6} más` : ""} · qué tarea lleva cada trabajador lo dice su rama al entregar`
                             : " · su cola no está en esta neurona (una de la bandeja de MetaGenesis)") +
                         ` · su estado llega con el ciclo del nodo (cada 30 min; último hace ${Math.round((l.latidoHaceS ?? 0) / 60)} min)`;
-                } else if (l.donde === DONDE_DIRECCION) {
-                    // MED1113A: un agente de la dirección con señal MEDIDA en los últimos minutos (su árbol, su
-                    // carpeta de trabajo o su latido). No se sabe si en este momento escribe o espera una prueba:
-                    // se dice «trabajando» y de dónde salió la señal, nunca «escribiendo» a ciegas.
-                    estado = "trabajando";
-                    porque = `${TEXTO_DIRECCION} · ${l.senal ?? "señal"} hace ${Math.round((l.quietoSegundos ?? 0) / 60)} min${l.fase && l.fase !== "trabajando" ? ` · ${l.fase}` : ""}${l.arbol ? ` · ${l.arbol}` : ""}${l.rama ? ` · rama ${l.rama}` : ""} · no se entrega al enjambre`;
-                } else if (l.donde === DONDE_CARRIL_CLAUDE) {
-                    // MED1111E: una tarea `en_curso` del registro del carril de Claude con el latido del carril
-                    // reciente (con el latido viejo no llega aquí: `agentesDeCarrilClaude` no la cuenta).
-                    estado = "escribiendo";
-                    porque = `${TEXTO_CARRIL_CLAUDE} · figura en curso en su registro y el latido del carril es reciente`;
                 } else if (externo) {
                     estado = "trabajando fuera";
                     porque = `fase: ${l.fase ?? "sin fase"} · avisa al cambiar de fase (no escribe registro en la Mac)`;
@@ -3083,25 +2554,9 @@ export function detalleDeMedidor(
                 ...(d.fantasmas ?? []).map((id) => ({ id })),
             ];
             const filas = filasTodas.filter((f) => f.estado !== "sin proceso");
-            // MED1111E: las tareas del carril de Claude con el latido viejo NO cuentan como agentes vivos, pero
-            // se nombran: «basta de ilusiones» también vale para no esconder lo que se quedó sin latido.
-            const carrilSinLatido = vistaCarril(d.enMarcha?.carril, ahora ?? Date.now());
-            const avisoCarril =
-                carrilSinLatido.estado === "sin-latido" && carrilSinLatido.sinLatido.length
-                    ? `Carril de Claude: ${carrilSinLatido.texto}. Sin latido: ${carrilSinLatido.sinLatido.map((t) => t.id).join(", ")}.`
-                    : undefined;
-            // MED1113A: los de la dirección en silencio tampoco cuentan, pero se nombran con su hora.
-            const direccion = vistaDireccion(d.enMarcha?.direccion, ahora ?? Date.now());
-            const avisoDireccion = direccion.enSilencio.length
-                ? `Dirección: ${direccion.enSilencio.length} en silencio (sin señal en ${VIDA_DIRECCION_MIN} min, no cuentan): ${direccion.enSilencio.map((p) => `${p.id} ${p.linea}`).join(" · ")}.`
-                : d.enMarcha?.direccion === null
-                  ? "Dirección: no se pudo medir sus procesos ahora (procesos_direccion.py no contestó): esta cifra no los incluye."
-                  : undefined;
-            const aviso = [avisoCarril, avisoDireccion].filter(Boolean).join(" ") || undefined;
             const cuenta = (e: string) => filas.filter((f) => f.estado === e).length;
             const partes = [
                 [cuenta("escribiendo"), "escribiendo"],
-                [cuenta("trabajando"), "de la dirección"], // MED1113A
                 [cuenta("corrigiendo"), "corrigiendo"],
                 [cuenta("sin escribir"), "sin escribir"],
                 [cuenta("comprobando"), "comprobando"],
@@ -3118,16 +2573,6 @@ export function detalleDeMedidor(
             ]
                 .filter(([n]) => Number(n) > 0)
                 .map(([n, t]) => `${n} ${t}`);
-const busca = d.buscarCapacidad;
-            const cargando = busca?.en_curso
-                ? { texto: "Buscando capacidad en todos los medios…", progreso: undefined }
-                : undefined;
-            const avisoBusca = busca && !busca.en_curso
-                ? (busca.error
-                    ? `Búsqueda de capacidad: ${busca.error}${busca.lineas?.length ? ` · ${busca.lineas.slice(-3).join(" · ")}` : ""}`
-                    : busca.resumen
-                  )
-                : undefined;
             return {
                 clave,
                 titulo: "Agentes",
@@ -3136,13 +2581,9 @@ const busca = d.buscarCapacidad;
                         ? `ningún agente trabajando${fantasmas.length ? ` · ${fantasmas.length} latido(s) viejo(s) descartado(s)` : ""}`
                         : `${filas.length} en total · ${partes.join(" · ")}${
                               fantasmas.length ? ` · ${fantasmas.length} latido(s) viejo(s) descartado(s): ${fantasmas.map((f) => f.id).join(", ")}` : ""
-                            }`,
+                          }`,
                 filas,
-                cuenta: filas.length, // MED1113A: la cifra de la pastilla y la que coteja «Comprobar ahora»
-                ...(aviso ? { aviso } : {}),
-                ...(avisoBusca ? { aviso: [aviso, avisoBusca].filter(Boolean).join(" ") } : {}),
                 porcentajeMedio: mediaDeAvance(filas),
-                cargando,
                 acciones: [...accionesDeCapacidad(d, ahora), IR_A("Ver la ramificación", "procesos")],
                 vacio: fantasmas.length
                     ? `Ningún agente trabajando. ${fantasmas.length} latido(s) decían lo contrario sin ningún proceso detrás: descartados.`
@@ -3208,10 +2649,7 @@ const busca = d.buscarCapacidad;
             // Así que aquí se agrupa por tarea y se dice cuántos agentes lleva cada una.
             const filas: FilaMedidor[] = agruparPorTarea(d.latidos).map(({ latido: l, agentes }) => {
                 const avance = avanceDe(l.fase, estadoDe(l.tarea));
-                const quienEs =
-                    l.donde === DONDE_DIRECCION
-                        ? `${l.modelo} · dirección${l.arbol ? ` · ${l.arbol}` : ""}` // MED1113A
-                        : `${l.proveedor ?? l.modelo.split("/")[0]} · ${l.modelo.split("/").slice(-1)[0]} en ${l.donde}`;
+                const quienEs = `${l.proveedor ?? l.modelo.split("/")[0]} · ${l.modelo.split("/").slice(-1)[0]} en ${l.donde}`;
                 const ola = olaDeTarea(d, l.tarea);
                 const quien = agentes > 1 ? `${agentes} agentes · ${quienEs}` : quienEs;
                 return {
@@ -3222,13 +2660,7 @@ const busca = d.buscarCapacidad;
                     etapa: avance.etapa,
                     quien: ola ? `${ola} · ${quien}` : quien,
                     desde: `${l.minutos} min`,
-                    // MED1113A: un agente de la dirección no tiene fases del orquestador: su señal ya se midió.
-                    porque:
-                        l.donde === DONDE_DIRECCION
-                            ? `${TEXTO_DIRECCION} · ${l.senal ?? "señal"} hace ${Math.round((l.quietoSegundos ?? 0) / 60)} min`
-                            : l.minutos > 45
-                              ? "lleva mucho sin cambiar de fase"
-                              : undefined,
+                    porque: l.minutos > 45 ? "lleva mucho sin cambiar de fase" : undefined,
                     ficha: fichaDeTarea(
                         l.tarea,
                         d.progreso[l.tarea],
@@ -3281,16 +2713,6 @@ const busca = d.buscarCapacidad;
             const suenosSueltos = rancias.filter((r) => esSueno(r.id));
             const todas = [...ranciasTrabajo, ...filas, ...suenosSueltos];
             const medio = mediaDeAvance([...ranciasTrabajo, ...filas]);
-const busca = d.buscarCapacidad;
-            const cargando = busca?.en_curso
-                ? { texto: "Buscando capacidad en todos los medios…", progreso: undefined }
-                : undefined;
-            const avisoBusca = busca && !busca.en_curso
-                ? (busca.error
-                    ? `Búsqueda de capacidad: ${busca.error}${busca.lineas?.length ? ` · ${busca.lineas.slice(-3).join(" · ")}` : ""}`
-                    : busca.resumen
-                  )
-                : undefined;
             return {
                 clave,
                 titulo: "Tareas en curso",
@@ -3299,14 +2721,9 @@ const busca = d.buscarCapacidad;
                         ? "ninguna tarea en curso"
                         : `${filas.length} en marcha · ${d.latidos.length} agente(s) sobre ellas · ${medio} % de avance medio${
                               ranciasTrabajo.length ? ` · ${ranciasTrabajo.length} rancias` : ""
-                            }${suenosSueltos.length ? ` · ${suenosSueltos.length} sueño(s) sin agente` : ""}`,
+                          }${suenosSueltos.length ? ` · ${suenosSueltos.length} sueño(s) sin agente` : ""}`,
                 filas: todas,
-                // MED1113A: la pastilla cuenta lo que ALGUIEN hace ahora; las rancias y los sueños sin agente van en
-                // la ventana con su porqué, pero no son «en curso» (antes la pastilla los sumaba y el resumen no).
-                cuenta: filas.length,
                 porcentajeMedio: medio,
-                ...(avisoBusca ? { aviso: avisoBusca } : {}),
-                cargando,
                 acciones: [...accionesDeCapacidad(d, ahora), IR_A("Ver la ramificación", "procesos")],
                 vacio: "Ninguna tarea en curso ahora mismo.",
             };
@@ -3390,24 +2807,12 @@ const busca = d.buscarCapacidad;
                       ? `ninguna se puede coger ya${colaDeAtadas}`
                       : `${libres.length} se pueden coger ya · ${porQueNadieLasCoge}${colaDeAtadas}`;
 
-            const busca = d.buscarCapacidad;
-            const cargando = busca?.en_curso
-                ? { texto: "Buscando capacidad en todos los medios…", progreso: undefined }
-                : undefined;
-            const avisoBusca = busca && !busca.en_curso
-                ? (busca.error
-                    ? `Búsqueda de capacidad: ${busca.error}${busca.lineas?.length ? ` · ${busca.lineas.slice(-3).join(" · ")}` : ""}`
-                    : busca.resumen
-                  )
-                : undefined;
             return {
                 clave,
                 titulo: "Listas para trabajar",
                 resumen: resumen + avisoGit,
                 filas,
                 porcentajeMedio: 0,
-                ...(avisoBusca ? { aviso: avisoBusca } : {}),
-                cargando,
                 acciones: [...accionesDeCapacidad(d, ahora), IR_A("Ver procesos", "procesos")],
                 vacio: "No queda trabajo ejecutable: todo lo definido está integrado, bloqueado o esperándote.",
             };
@@ -3582,16 +2987,6 @@ const busca = d.buscarCapacidad;
 
             const libres = r.agentes_libres ?? 0;
             const tope = r.agentes_tope ?? 0;
-            const busca = d.buscarCapacidad;
-            const cargando = busca?.en_curso
-                ? { texto: "Buscando capacidad en todos los medios…", progreso: undefined }
-                : undefined;
-            const avisoBusca = busca && !busca.en_curso
-                ? (busca.error
-                    ? `Búsqueda de capacidad: ${busca.error}${busca.lineas?.length ? ` · ${busca.lineas.slice(-3).join(" · ")}` : ""}`
-                    : busca.resumen
-                  )
-                : undefined;
             return {
                 clave,
                 titulo: "Contenedores en la nube",
@@ -3599,8 +2994,6 @@ const busca = d.buscarCapacidad;
                     ? `${r.agentes_ahora ?? 0} agente(s) trabajando · ${libres} libre(s) de ${tope} · ${r.usables ?? 0} de ${r.contenedores ?? 0} servicio(s) usable(s)${inv.generado ? ` · medido ${inv.generado}` : ""}`
                     : "sin medir todavía: pulsa «Buscar más capacidad en todos los medios»",
                 filas,
-                ...(avisoBusca ? { aviso: avisoBusca } : {}),
-                cargando,
                 acciones: [...accionesDeCapacidad(d, ahora), IR_A("Ver la flota", "flota")],
                 vacio: `Ningún contenedor medido aún. «Buscar más capacidad en todos los medios» sondea ${CONTENEDORES_OPCIONES.map(o => o.nombre).join(", ")}.`,
             };
@@ -3693,13 +3086,6 @@ const busca = d.buscarCapacidad;
             };
         }
 
-        case "antigravity": {
-            // GEM1119D: la decisión (cuota, reserva del 20 %, estado y papeles) vive en el módulo
-            // puro; aquí solo se elige el resumen ya leído o el «sin medir aún» de respaldo.
-            const r = d.antigravity ?? resumirAntigravity(null, null, ahora ?? Date.now());
-            return detalleAntigravity(r);
-        }
-
         case "creditos": {
             const doc = d.creditosPago;
             if (!doc || !doc.medidores) {
@@ -3783,19 +3169,6 @@ const busca = d.buscarCapacidad;
                 vacio: "Lo primero que se puede retirar son los worktrees de tareas ya cerradas.",
             };
 
-        case "almacenamiento": {
-            const nodos = d.almacenamiento?.nodos ?? [];
-            return {
-                clave,
-                titulo: "Almacenamiento",
-                resumen: resumenDeAlmacenamiento(nodos),
-                filas: filasDeAlmacenamiento(nodos),
-                acciones: [IR_A("Ver mapa de medios", "mapa-medios")],
-                aviso: avisoDeAlmacenamiento(nodos),
-                vacio: "Ningún nodo declara disco libre: lo mide `scripts/puente/recopilar-capacidades-nodos.py`.",
-            };
-        }
-
         case "memoria":
             return {
                 clave,
@@ -3874,9 +3247,7 @@ const busca = d.buscarCapacidad;
                 clave,
                 titulo: "Tareas integradas",
                 resumen: ig
-                    ? filas.length === 0 && ig.total > 0
-                        ? `${ig.total} tareas integradas en main · pulsa para ver las ${Math.min(ig.total, 30)} más recientes`
-                        : `${ig.total} tareas integradas en main · aquí las ${filas.length} más recientes, con sus cambios y dónde vive hoy lo que implementaron`
+                    ? `${ig.total} tareas integradas en main · aquí las ${filas.length} más recientes, con sus cambios y dónde vive hoy lo que implementaron`
                     : "no se pudo leer main",
                 filas,
                 acciones: [IR_A("Ver olas e informes", "olas")],
@@ -3901,13 +3272,7 @@ const busca = d.buscarCapacidad;
                 filas,
                 porcentajeMedio: tareas ? Math.round((integradas / tareas) * 100) : undefined,
                 acciones: [IR_A("Ver olas e informes", "olas")],
-                // MED1113A: «ninguna ola» no es «nada trabaja»: los agentes de la dirección no van en una ola del enjambre.
-                vacio: (() => {
-                    const n = vistaDireccion(d.enMarcha?.direccion, ahora ?? Date.now()).activos.length;
-                    return `Ninguna ola del enjambre en marcha: ni la Mac ni la nube tienen agentes sobre una cola.${
-                        n ? ` La dirección tiene ${n} ${n === 1 ? "agente activo" : "agentes activos"} fuera de las olas (ver «Agentes»).` : ""
-                    }`;
-                })(),
+                vacio: "Ninguna ola en marcha: ni la Mac ni la nube tienen agentes sobre una cola.",
             };
         }
     }
@@ -3928,17 +3293,14 @@ export const ORDEN_POR_DEFECTO: ClaveMedidor[] = [
     "contenedores",
     "credito-claude",
     "creditos",
-    "antigravity", // GEM1119D: los créditos completos de Antigravity, junto a los demás créditos
     "listas",
     "bloqueadas",
     "en-cadena",
     "sin-publicar",
     "versiones",
-    "pruebas", // PRB1111V
     "proveedores",
     "memoria",
     "disco",
-    "almacenamiento", // MAG1120: el disco de cada nodo, justo detrás del disco de esta Mac
 ];
 
 export function configuracionPorDefecto(): ConfiguracionMedidores {
