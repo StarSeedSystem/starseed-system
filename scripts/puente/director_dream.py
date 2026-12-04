@@ -91,6 +91,14 @@ def _leer_lista(ruta):
         return []
 
 
+def _nombres_cola_dia(fecha):
+    """Nombres de archivo de cola para un día (nuevo y viejo)."""
+    return (
+        "cola-imaginacion-%s.json" % fecha,
+        "cola-dream-%s.json" % fecha,
+    )
+
+
 def ids_del_dia(fecha, olas=None, fuente=None):
     """(SUP0811F) Ids ya usados que pueden chocar con los de `fecha`.
 
@@ -112,9 +120,9 @@ def ids_del_dia(fecha, olas=None, fuente=None):
             usados.update(str(k) for k in prog)
     except Exception:
         pass
-    nombre = "cola-dream-%s.json" % fecha
-    for ruta in (os.path.join(olas, nombre), os.path.join(fuente, nombre)):
-        usados.update(str(t.get("id")) for t in _leer_lista(ruta) if t.get("id"))
+    for nombre in _nombres_cola_dia(fecha):
+        for ruta in (os.path.join(olas, nombre), os.path.join(fuente, nombre)):
+            usados.update(str(t.get("id")) for t in _leer_lista(ruta) if t.get("id"))
     return usados
 
 
@@ -187,7 +195,7 @@ def main():
 
     ruta, fecha = informe_mas_reciente(args.fecha)
     if not ruta:
-        print("No hay informe del Dream%s. ¿Corrió esta mañana?"
+        print("No hay informe de la Imaginación diaria%s. ¿Corrió esta mañana?"
               % (" del %s" % args.fecha if args.fecha else ""))
         return 2
     texto = open(ruta, encoding="utf-8", errors="replace").read()
@@ -207,7 +215,7 @@ def main():
     # (SUP0811F) Detrás del mayor DR<MMDD>-N del día: el director corre al cerrar cada ola.
     base = primer_indice(fecha, ids_del_dia(fecha))
     cola = [tarea_de(p, fecha, base + i) for i, p in enumerate(propuestas)]
-    destino = os.path.join(OLAS, "cola-dream-%s.json" % fecha)
+    destino = os.path.join(OLAS, "cola-imaginacion-%s.json" % fecha)
     os.makedirs(OLAS, exist_ok=True)
     tmp = destino + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:

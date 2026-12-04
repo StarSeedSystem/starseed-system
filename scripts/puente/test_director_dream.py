@@ -146,7 +146,7 @@ class TestVariasPasadasElMismoDia(unittest.TestCase):
     def _pasada(self):
         with mock.patch("sys.stdout", new=io.StringIO()):
             DD.main()
-        with open(os.path.join(self.olas, "cola-dream-2026-11-08.json"), encoding="utf-8") as f:
+        with open(os.path.join(self.olas, "cola-imaginacion-2026-11-08.json"), encoding="utf-8") as f:
             return json.load(f)
 
     def _hechas(self, *ids):
@@ -179,7 +179,7 @@ class TestVariasPasadasElMismoDia(unittest.TestCase):
         self._pasada()
         fuente = os.path.join(os.path.dirname(self.olas), "colas-fuente")
         os.makedirs(fuente)
-        nombre = "cola-dream-2026-11-08.json"
+        nombre = "cola-imaginacion-2026-11-08.json"
         os.replace(os.path.join(self.olas, nombre), os.path.join(fuente, nombre))
         self.assertEqual([t["id"] for t in self._pasada()], ["DR1108-3"])
 
