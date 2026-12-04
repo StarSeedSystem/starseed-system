@@ -1,0 +1,68 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "id": "CTL1119A",
+   "ola": "CTL1119",
+   "titulo": "Control entre neuronas estable y sin límite de tiempo (salvo el que se elija al aceptar)",
+   "archivos": [
+    "src/lib/control-remoto/sesion.ts",
+    "src/lib/control-remoto/canal.ts",
+    "src/lib/control-remoto/palabras.ts",
+    "src/components/control-remoto/banda-control.tsx"
+   ],
+   "depende": [],
+   "prompt": "Alex (18-11): la sesión debe ser estable y sin límite de tiempo, a menos que al aceptar el control se elija un límite, con los filtros de seguridad y de permisos privados o públicos para neuronas y nodos. Evidencia (18-11, .55): Maggabox (Linux X11, Mac mini 2011) fuente=linux-pantalla da 2,7–2,9 fps (control-neuronas.log: pantalla-parada fps=2.9/2.8/2.7); la Mac controlada desde la tableta rechaza órdenes con «sesion-caducada» y la sesión se corta (palabras.ts: «2 minutos sin órdenes o 1 hora de duración»). Alex: «se desconecta solo después de un rato lo cual debería ser estable y sin límite de tiempo». Tarea: (1) la vida de la sesión pasa de «2 min sin órdenes / 1 h máximo» a latidos: la neurona que controla manda un latido firmado cada 10 s y la pantalla en curso cuenta como actividad; la sesión solo cae si faltan latidos 45 s, y entonces se reabre sola dentro de la misma sesión aceptada sin pedir otra aceptación mientras el permiso siga encendido. Busca y cambia la caducidad en todos los lados (TS y nativo de Android, macOS y Linux: grep «caducada», «1 hora», VIDA_). (2) Al aceptar, la persona elige «Límite de tiempo»: sin límite (por defecto en neuronas de su cuenta), 15 min, 1 h u «hasta las HH:MM»; en neuronas o nodos de otras cuentas o públicos, el valor por defecto y el máximo salen del filtro de permisos del dueño (privado/público) y nunca lo superan. El punto de color muestra el tiempo que queda si hay límite. (3) Textos en palabras.ts acordes. Pruebas: latidos, reapertura, límites por tipo de neurona. Reglas fijas: la firma, la protección contra repetición (cada orden vive 2 min), los topes de órdenes, el aviso (punto de color con el nombre) y «Terminar»/«Quitar permiso» no se debilitan; el permiso de control sigue apagado por defecto y solo la persona dueña acepta; un voto de comunidad nunca anula el permiso del dueño de un aparato personal. Lógica pura con pruebas (vitest en src/, cargo test en native/src-tauri). Español neutro."
+  },
+  {
+   "id": "CTL1119G",
+   "ola": "CTL1119",
+   "titulo": "Mac controlada: el control y el vídeo siguen en segundo plano, en otros escritorios y con la ventana cerrada (sin pausas falsas)",
+   "archivos": [
+    "native/src-tauri/src/control_entrada_macos.rs",
+    "native/src-tauri/src/control_pausa_local_logica.rs",
+    "native/src-tauri/src/bandeja.rs",
+    "native/src-tauri/src/lib.rs"
+   ],
+   "depende": [],
+   "prompt": "Alex (19-11), .55: controlando la Mac desde la tableta Android, todo funciona mientras StarSeed OS está en primer plano en la Mac; al ir a otros escritorios (Spaces) se ve unos segundos y luego se para el control y el vídeo; «Reanudar» en la barra superior de la Mac no sirve hasta volver a la app. Quiere que funcione en segundo plano, incluso con la ventana cerrada (desde el icono de StarSeed en la barra superior), y que no se pause al salir de la app. Evidencia (~/Library/Logs/app.starseed.os/control-neuronas.log): 39× «una accion local pauso el control», y luego leer-aparato, abrir-sesion, pantalla-iniciar y pantalla-parar de=bb90840c «rechazo:pausa-local»; en primer plano el resumen dice propias-descontadas=74 (los eventos propios se descuentan), fuera no. Tarea: (1) el detector de «acción local» no confunde los eventos inyectados por el control ni los del sistema al cambiar de escritorio con una persona usando la Mac: marca cada evento inyectado (CGEventSetIntegerValueField kCGEventSourceUserData con un valor propio y fuente de eventos propia) y descártalos por esa marca, sea cual sea la app de delante; ignora eventos sintéticos del sistema (Mission Control, cambio de Space); solo pausa ante entrada física real sostenida (umbral en una función pura control_pausa_local_logica.rs con pruebas). Registra cada pausa con tipo de evento, origen y app de delante. (2) «Reanudar» en el menú del icono de la barra superior quita la pausa local y reanuda pantalla y entrada sin traer la ventana al frente. (3) Segundo plano real: mientras haya una sesión de control activa, NSProcessInfo beginActivityWithOptions (UserInitiated | LatencyCritical) para que App Nap no frene; la captura de pantalla y la entrada no dependen de que la ventana web esté visible (si hoy el bucle vive en la web, pásalo a nativo o mantén la web activa); cerrar la ventana deja la app en la barra superior con la sesión viva. Reglas: el aviso (punto de color, y en la barra superior) sigue visible; «Terminar» y «Quitar permiso» siguen en el menú del icono; con la pantalla bloqueada la entrada se sigue rechazando; la firma y la anti-repetición no cambian. Pruebas de la lógica de pausa y de la reanudación. Español neutro."
+  },
+  {
+   "id": "CAP1119B",
+   "ola": "CAP1119",
+   "titulo": "Usar todos los contenedores en la nube que ya están disponibles: Cloudroom, el A1 al completo y la nube de GitHub sin atascos",
+   "archivos": [
+    "scripts/puente/buscar_capacidad.py",
+    "scripts/puente/repartir_nube.py",
+    "scripts/puente/medios_disponibles.py",
+    "scripts/puente/test_buscar_capacidad.py"
+   ],
+   "depende": [],
+   "prompt": "Auditoría de la dirección (19-11, 21:00 local) con medios_disponibles.py y ~/.starseed/salud-proveedores.json: mac listo (2 agentes, recursos al límite, disco 7,5 GB → la guardia de 10 GB frena la tanda); claude usable (sin usar hace 12 días); cloudroom usable con 100 agentes/30 días gratis y 0 hilos abiertos (SIN USAR); nube-gh listo (2 ejecuciones; el último empuje de la cola falló por tiempo agotado de git push a los 120 s); hf requiere PRO; gcloud marcado «usable» pero la facturación está desactivada desde el 25-09 (Cloud Run no arranca sin cuenta de facturación: revisar la clasificación); colab/kaggle requieren un cuaderno lanzador; oracle A1 listo con solo 15 % de CPU usada y 5,6 GB libres (INFRAUTILIZADO). Proveedores: groq, tokenrouter y explabs vivos; xkiro, openrouter y freellmapi con el cupo del día agotado (429); nim con un modelo colgado; aihubmix bloqueado por abuso; llm7 caído; apinex «sin crédito (402)» y aun así acciones-de-alex.json NO pide el check-in diario (solo tiene 2 aprobaciones de Higgsfield). Faltan en la salud de proveedores: abliteration, Antigravity (agy), Ollama del A1 (qwen 4B), Codex y OpenCode Zen. Además starseed_memory_root/olas/medios.json tiene 2336 medios acumulados (codex:mac:mac:<puerto> y opencode:mac:mac:<puerto>, casi todos inactivos). Alex (19-11): «verifica que se estén usando todos los contenedores en nube disponibles de MetaGenesis… creo que faltan activar contenedores que se pueden usar». Tarea: (1) «Buscar más capacidad» y el reparto envían tareas a Cloudroom (100 agentes/30 días, cuenta conectada, cloudroom_modelos.py) respetando su cupo mensual; (2) el A1 sube de agentes mientras tenga CPU y memoria libres (hoy 15 % de CPU), con su propio tope; (3) cuando la Mac está frenada por la guardia de disco o de memoria, las tareas listas van a la nube en vez de esperar; (4) el empuje de la rama de la cola a GitHub reintenta con espera y no deja el job sin salir; (5) medios_disponibles.py clasifica bien gcloud con la facturación desactivada (no «usable» si Cloud Run exige facturación) y explica qué haría falta. Pruebas de las decisiones de reparto. Reglas: nunca imprimir ni guardar claves fuera de variables de entorno; no bajar ningún freno de publicación ni la guardia de disco; lógica pura con pruebas. Español neutro."
+  },
+  {
+   "id": "GEM1119D",
+   "ola": "GEM1119",
+   "titulo": "Medidores de los créditos completos de Antigravity en el pulso de trabajo de MetaGenesis",
+   "archivos": [
+    "src/app/api/mando/medidores/route.ts",
+    "src/lib/mando/creditos-antigravity.ts",
+    "src/lib/mando/__tests__/creditos-antigravity.test.ts",
+    "src/components/genesis/medidor-antigravity.tsx"
+   ],
+   "depende": [],
+   "prompt": "Alex (19-11): los medidores de los créditos completos de Antigravity deben añadirse a los del pulso de trabajo de MetaGenesis. Tarea: src/lib/mando/creditos-antigravity.ts (puro, con pruebas) que lee ~/.starseed/antigravity-modelos.json y ~/.starseed/antigravity-uso.json (los escribe scripts/puente/antigravity_flota.py de GEM1119C) y devuelve, por modelo y en total: llamadas y tokens de hoy, cuota diaria estimada, lo que queda, la reserva del 20 % que no se gasta, último error de cuota con su hora, tiempo medio por turno y qué papeles lo usan; estado verde/ámbar (entrando en la reserva)/rojo (sin cuota o sin sesión de Google: dice «inicia sesión con `agy`»). Súmalo a la respuesta de src/app/api/mando/medidores/route.ts junto a los demás proveedores (mismo estilo que leerCreditosPago y salud-proveedores.json, sin duplicar listas) y muéstralo en el pulso de trabajo de MetaGenesis como una pastilla «Antigravity» con su ventana desplegable por modelo (componente medidor-antigravity.tsx, diseño StarSeed, se puede cerrar la lista como las demás ventanas). Si los archivos no existen todavía, la pastilla dice «sin medir aún» en vez de fallar. Nada de claves ni datos de la cuenta de Google en la respuesta. Verificación: vitest del módulo y tsc. Español neutro.",
+   "dependencias_ya_en_main": [
+    "GEM1119C"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "CAP1119B",
+   "CTL1119G",
+   "GEM1119D",
+   "CTL1119A"
+  ]
+ }
+}
