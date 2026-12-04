@@ -74,10 +74,19 @@ export interface GeneratedApp {
   files: AppFile[];
   meta: AppMeta;
   shared: boolean;
-  destino?: string; // Destino de despliegue (ej: "nativa-macos", "web", etc.)
+  destino?: AppDestino;
   created_at?: string;
   updated_at?: string;
 }
+
+export type AppDestino = "nativa-macos" | "web";
+
+export const DESTINOS_APP: readonly AppDestino[] = ["nativa-macos", "web"] as const;
+
+export const NOMBRE_DESTINO: Record<AppDestino, string> = {
+  "nativa-macos": "Nativa · macOS (BAMA)",
+  web: "Web",
+};
 
 export interface AppMeta {
   /** Última descripción/idea con la que se generó o refinó la app. */
@@ -194,7 +203,7 @@ const STARTER_HTML = `<!doctype html>
 </body>
 </html>`;
 
-export function newApp(name = "Nueva app", owner: string | null = null, destino?: string): GeneratedApp {
+export function newApp(name = "Nueva app", owner: string | null = null, destino?: AppDestino): GeneratedApp {
   return {
     id: uid(),
     owner,
@@ -875,7 +884,7 @@ export async function generateWithDestino(
   spec: string,
   currentFiles: AppFile[] = [],
   opts: GenerateOptions = {},
-  destino?: string,
+  destino?: AppDestino,
 ): Promise<GenerateResult> {
   const messages = genPrompt(spec, currentFiles);
   const r = await chat({
