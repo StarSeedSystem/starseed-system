@@ -85,6 +85,9 @@ import { MotorCristalMount, useMotorCristal } from "@/components/malla/motor-cri
 // permisos, con su explicación, lo concedido recordado y lo que falta, siempre
 // visibles junto a la retícula. Ningún sistema se concede permisos a sí mismo.
 import PermisosAntenas from "@/components/malla/permisos-antenas";
+// Recibos de entrega (contrato de la malla de sílice §6): los últimos recibos
+// del mesh con dato, hora, estado, medio y ruta, pintados con <RecibosChips/>.
+import { DeliveryReceiptsPanel } from "@/components/mesh/delivery-receipts-panel";
 
 const ICON: Record<SignalKind, LucideIcon> = {
   mesh: RadioTower, wifi: Wifi, cellular: Signal, bluetooth: Bluetooth,
@@ -467,6 +470,10 @@ export function SignalsCenter({ embedded = false, compact = false }: SignalsCent
       {/* Permisos de antenas: junto al panel de la retícula, el inventario
           honesto por medio y los permisos que da la persona, una vez. */}
       <LimiteDeFallo seccion="senales/permisos-antenas"><PermisosAntenas /></LimiteDeFallo>
+
+      {/* Recibos de entrega: los últimos recibos del subsistema mesh, con
+          dato, hora, estado, medio y ruta por donde pasó el dato. */}
+      <LimiteDeFallo seccion="senales/recibos-entrega"><DeliveryReceiptsPanel /></LimiteDeFallo>
 
       {/* Inventario completo de señales detectadas, por familia de antena, con
           acciones reales de interconexión/sincronización y estados vacíos. */}
