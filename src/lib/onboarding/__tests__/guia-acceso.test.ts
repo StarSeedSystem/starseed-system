@@ -26,9 +26,10 @@ import {
 const RAIZ = join(__dirname, "..", "..", "..", "..");
 const leer = (ruta: string) => readFileSync(join(RAIZ, ruta), "utf-8");
 
-const VALOR_AURORA = /OPEN_GUIDE_EVENT\s*=\s*"([^"]+)"/.exec(
-  leer("src/components/onboarding/aurora-guide.tsx"),
-)?.[1];
+/** El texto de la guía (leído, sin importarla: no se monta React en la prueba). */
+const TEXTO_AURORA = leer("src/components/onboarding/aurora-guide.tsx");
+
+const VALOR_AURORA = /OPEN_GUIDE_EVENT\s*=\s*"([^"]+)"/.exec(TEXTO_AURORA)?.[1];
 const VALOR_MODULO = /EVENTO_ABRIR_GUIA\s*=\s*"([^"]+)"/.exec(
   leer("src/lib/onboarding/guia-acceso.ts"),
 )?.[1];
@@ -101,6 +102,11 @@ describe("modoGuia", () => {
     expect(modoGuia(true)).toBe("cuenta");
     expect(modoGuia(false)).toBe("invitado");
   });
+
+  it("mientras no se sepa si hay sesión (null/undefined), no se le quita nada: solo un «no» claro es invitado (§6.3)", () => {
+    expect(modoGuia(null)).toBe("cuenta");
+    expect(modoGuia(undefined)).toBe("cuenta");
+  });
 });
 
 describe("accionesDelPaso", () => {
@@ -119,6 +125,12 @@ describe("accionesDelPaso", () => {
       etiqueta: null,
     });
   });
+
+  it("la etiqueta es la misma en cualquier paso y solo la hay en modo invitado", () => {
+    expect(ETIQUETA_SOLO_CUENTA).toBe("Disponible al entrar");
+    expect(accionesDelPaso("invitado").etiqueta).toBe(ETIQUETA_SOLO_CUENTA);
+    expect(accionesDelPaso("cuenta").etiqueta).toBeNull();
+  });
 });
 
 describe("zGuia", () => {
@@ -130,6 +142,10 @@ describe("zGuia", () => {
   it("las ventanas de acceso son login, bienvenida y aviso (§5)", () => {
     expect([...VENTANAS_ACCESO].sort()).toEqual(["aviso", "bienvenida", "login"]);
     for (const desde of VENTANAS_ACCESO) expect(ORIGENES_GUIA).toContain(desde);
+  });
+
+  it("los orígenes son los cinco de §5: login, bienvenida, ajustes, aviso y botón", () => {
+    expect([...ORIGENES_GUIA]).toEqual(["login", "bienvenida", "ajustes", "aviso", "boton"]);
   });
 
   it("desde cualquier ventana de acceso, pinta por encima de AuthGate y la bienvenida", () => {
@@ -153,12 +169,13 @@ describe("zGuia", () => {
     expect(zGuia("ajustes", null)).toBe(Z_GUIA_SOBRE_ACCESO);
     expect(zGuia("boton", undefined)).toBe(Z_GUIA_SOBRE_ACCESO);
   });
-});
 
-describe("modo desconocido", () => {
-  it("mientras no se sepa si hay sesión (null/undefined), no se le quita nada: solo un «no» claro es invitado (§6.3)", () => {
-    expect(modoGuia(null)).toBe("cuenta");
-    expect(modoGuia(undefined)).toBe("cuenta");
+  it("nunca inventa una capa: solo la de hoy (95) o la de acceso (240)", () => {
+    for (const desde of ORIGENES_GUIA) {
+      for (const sesion of [true, false, null, undefined]) {
+        expect([Z_GUIA_HOY, Z_GUIA_SOBRE_ACCESO]).toContain(zGuia(desde, sesion));
+      }
+    }
   });
 });
 
@@ -169,6 +186,14 @@ describe("unirVistas", () => {
       "genesis",
       "malla",
     ]);
+  });
+
+  it("no pierde ninguna marca: unión de lo de la cuenta y lo local", () => {
+    const cuenta = ["protomolecula", "genesis"];
+    const local = ["malla", "protomolecula"];
+    const unidas = unirVistas(local, cuenta);
+    for (const vista of [...cuenta, ...local]) expect(unidas).toContain(vista);
+    expect(unidas.length).toBe(new Set([...cuenta, ...local]).size);
   });
 
   it("soporta listas vacías, huecos y espacios (idempotente)", () => {
@@ -194,6 +219,15 @@ describe("unirVistas", () => {
   });
 });
 
+describe("las reglas viven en un solo sitio", () => {
+  it("la guía de Aurora usa el modo, las acciones y la capa que decide este módulo", () => {
+    expect(TEXTO_AURORA).toContain('from "@/lib/onboarding/guia-acceso"');
+    expect(TEXTO_AURORA).toMatch(/modoGuia\(/);
+    expect(TEXTO_AURORA).toMatch(/accionesDelPaso\(/);
+    expect(TEXTO_AURORA).toMatch(/zGuia\(/);
+  });
+});
+
 describe("pureza del módulo", () => {
   it("guia-acceso.ts no importa node:*, ni Supabase, ni componentes, ni nada de valor en tiempo de ejecución", () => {
     const fuente = leer("src/lib/onboarding/guia-acceso.ts");
@@ -205,6 +239,9 @@ describe("pureza del módulo", () => {
       .filter((linea) => /^\s*import\s/.test(linea) && !/^\s*import\s+type\s/.test(linea));
     expect(deValor, "nada de valor: solo imports de tipo").toEqual([]);
   });
+
+  it("la puerta no guarda estado ni toca el rito: solo emite el evento (nadie queda en bucle)", () => {
+    const fuente = leer("src/lib/onboarding/guia-acceso.ts");
+    expect(fuente).not.toMatch(/localStorage|sessionStorage|document\.|onboarding_state/);
+  });
 });
-
-
