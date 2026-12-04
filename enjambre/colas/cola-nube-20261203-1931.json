@@ -1,0 +1,112 @@
+{
+ "ola": "nube-20261203",
+ "tareas": [
+  {
+   "id": "MP1204",
+   "ola": "capacidad-1002",
+   "titulo": "Revisar compatibilidad de cuantización",
+   "archivos": [
+    "scripts/puente/analizar_quantizacion.py"
+   ],
+   "depende": [],
+   "prompt": "Módulo puro que analiza la compatibilidad de diferentes cuantizaciones (Q2_0, Q3_0, Q4_0, Q5_0, Q8_0) con los modelos Ternary Bonsai 2.5. Lee las definiciones de arquitectura en architecture/capacidades.json y reporta: qué cuantizaciones son seguras para cada modelo, cuáles activan advertencias de precisión y cuáles son óptimas para memoria limitada. No requiere red, no usa credenciales, no git. Escribe un JSON con los resultados a stdout. Máximo 65 líneas. Incluye pruebas unitarias que assert sobre la estructura del JSON de salida, nada de import node:, sin tsc ni build.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "IMG-agentes-productor-ejecutivo-parte-1-visi",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 · Visión, filosofía audiovisual y matriz visual (#14)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 · Visión, filosofía audiovisual y matriz visual (#14). # Del punto nace la red\n### Ficha y plan del kit de identidad gráfica audiovisual · Proyecto #14 · Etapa «00 Ficha y plan»\n\n> **Estado del proyecto:** El único activo cerrado y aprobado hoy es el máster de la intro canónica **«Génesis del símbolo» (29,6 s, aprobado el 25-10; el máster no se toca)**. Todas las piezas derivadas, plantillas, style frames y especificaciones operativas descritas en esta ficha se encuentran **en desarrollo**.\n\n---\n\n## 1. La promesa y el objetivo\nHay un instante en «Génesis del símbolo» en el que un punto de luz se abre y se vuelve red. Ese pulso de 29,6 segundos con Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-productor-ejecutivo-parte-3-crit",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 · Criterios de aceptación, calendario y referencias (#14)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · Criterios de aceptación, calendario y referencias (#14). ## 8. Criterios de aceptación verificables\nNinguna pieza del kit (ni el piloto #3) se da por aprobada si no supera esta lista de verificación:\n\n- **Fidelidad cromática Trinity:** Valores exactos verificados en paleta y gráfica: Zenith `#007FFF`, Horizonte `#10B981`, Lógica `#FFBF00`, Noche `#0A0F1D`.\n- **Uso de la intro y del símbolo:**\n  - **Piezas ≥ 60 s:** Abren obligatoriamente con la intro canónica **«Génesis del símbolo» (29,6 s, máster intacto)**.\n  - **Piezas < 60 s:** No cargan los 29,6 s completos; usan entrada directa al gancho visual con cierre o firma breve derivada del símbolo, a Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "JL10b",
+   "ola": "JLA1116A",
+   "titulo": "Laya para el planificador: rellenar respuestasLaya del router",
+   "archivos": [
+    "src/lib/astraura/laya/preguntar-plan.ts",
+    "src/lib/astraura/laya/__tests__/preguntar-plan.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: architecture/jev-entrena-laya.md (si aún no está en el repo, rige este texto). Lee AGENTS.md. §2 (nadie rellena `respuestasLaya` del router, `src/ai/astraura/router.ts:987`). Puro con dependencias inyectadas: `respuestasParaPlan(textoTarea, deps)` llama a `preguntarALaya` (`cliente-laya.ts:76`) con el punto `plan.dificultad` y devuelve `RespuestasLaya` (`router-laya.ts`) o null si Laya no llegó a tiempo; nunca espera más que el plazo del medio. PRUEBAS con `fetch` y reloj falsos: respuesta a tiempo, plazo vencido -> null, error de red -> null, respuesta mal formada -> null.\n\nREGLAS DE LA CASA: SOLO ESCRIBES ARCHIVOS. No ejecutes comandos (ni vitest, ni tsc, ni git, ni node, ni npm): las pruebas y la comprobación de tipos las pasa el orquestador después; deja escritas las pruebas listadas. Toca SOLO los archivos de `archivos` (≤3; en uno existente tu cambio es ≤60 líneas, en uno nuevo ≤120 líneas; si no cabe, para y di qué falta en un comentario al inicio del archivo de pruebas). Sin `any`; español neutro con acentos; nunca escribas «Mando», «Puente de Mando» ni «Centro de Mando» en texto visible; módulos puros sin red ni `node:*` (Python: sin red ni `~/.starseed`, rutas y lectores se inyectan) salvo que la tarea diga otra cosa (red, reloj y almacenamiento se INYECTAN); ni `git push` ni publicar ni aplicar migraciones; no imprimas ni guardes claves; nada se inventa: si algo no se puede saber, el código lo dice. Si tus pruebas necesitan un dato que no puedes leer, escríbelas con el dato inyectado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/43798115047`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 43820415679) falla «pruebas TS»: 6-11-16T07:09:30.0727787Z \u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4370 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m2 skipped\u001b[39m\u001b[90m (4373)\u001b[39m\n2026-11-16T07:09:30.0756922Z \u001b[2m   Start at \u001b[22m 07:02:17\n2026-11-16T07:09:30.0817851Z \u001b[2m   Duration \u001b[22m 432.70s\u001b[2m (transform 25.97s, setup 28.21s, collect 228.86s, tests 284.77s, environment 125.86s, prepare 34.41s)\u001b[22m\n2026-11-16T07:09:30.0856512Z \n2026-11-16T07:09:30.0881160Z \n2026-11-16T07:09:30.0922619Z ##[error]AssertionError: expected \"spy\" to be called 1 times, but got 0 times\n ❯ src/lib/banco-llamadas/__tests__/app-latido.test.ts:112:24\n\n\n2026-11-16T07:09:30.4679660Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/43798115047:refs/remotes/origin/nube/43798115047\"` y `git cherry-pick --no-commit 4c77ab6b5872 5f8d63923541 e05485cf0217 28ede95af76e`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/ai/astraura/router.ts, src/components/aurora/setup/aurora-setup-center.tsx, src/components/onboarding/aurora-guide.tsx, src/hooks/__tests__/use-timeout-interaction.test.ts, src/hooks/use-timeout-interaction.ts, src/lib/astraura/laya/__tests__/preguntar-plan.test.ts, src/lib/astraura/laya/preguntar-plan.ts, src/lib/mando/areas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/43798115047"
+  },
+  {
+   "id": "MVD1027Ec",
+   "ola": "1027V · Cápsulas de memoria (Memvid)",
+   "titulo": "Cerebros · la cápsula Memvid como destino de sincronía",
+   "archivos": [
+    "src/lib/brains/memory-destinations.ts",
+    "src/lib/brains/__tests__/memory-destinations-capsula.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-27): Memvid (memvid/memvid, Apache-2.0) «en las memorias y capas, agentes, personalidades, perfiles, páginas, donde corresponda». Contrato: `architecture/memvid-capsulas.md` (léelo entero). Firmas del núcleo Rust en `integraciones-de-codigo/memvid/README-starseed.md`. Reglas: núcleo en Rust en un servidor propio (127.0.0.1:4490, token en `~/.starseed/memvid.token`), nunca el SDK de Node, nunca cuenta ni tickets de memvid.com, 50 MB por cápsula y se reparte, alcance de `src/lib/nucleo/alcance-memoria.ts`, personal y perfil cifradas.\n\n`MemoryDestinationsConfig` gana `capsula: { enabled: boolean }` (por defecto false; `normalizeMemoryDestinations` lo acepta sin romper lo guardado). En `syncBrainMemoryNow`, si está encendido, manda a `/api/memorias/capsulas` (accion poner, sujeto `cerebro:<id>`) solo los archivos de memoria nuevos o cambiados desde la última vez (huella SHA-256 guardada en el estado del cerebro), con `uri` `mv2://cerebro/<id>/<archivo>`; añade su paso a `MemoryDestinationSyncResult`. Sin servidor de cápsulas, el paso dice «sin servidor de cápsulas» y los demás destinos siguen igual. Pruebas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261101-181546-MVD1027Eb`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261101-181546-MVD1027Eb:refs/remotes/origin/nube/a1-20261101-181546-MVD1027Eb\"` y `git cherry-pick --no-commit dd451e209833 04488a62859c`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/education/topic-graph.tsx, src/lib/brains/__tests__/memory-destinations-capsula.test.ts, src/lib/brains/memory-destinations.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "dependencias_ya_en_main": [
+    "MVD1027D"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261101-181546-MVD1027Eb"
+  },
+  {
+   "id": "RIA1023Ec",
+   "ola": "1023R",
+   "titulo": "Capas de Astraura · capaEnPropio de verdad (cruzar el SHA con el catálogo local)",
+   "archivos": [
+    "src/lib/astraura/capas/repartir.ts",
+    "src/lib/astraura/capas/__tests__/repartir.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContexto (Alex, 2026-10-23): «cada neurona debe poder seleccionar el medio de almacenamiento … y de igual manera para los procesadores; todo debe autodetectarse para sugerir las mejores opciones … verificando que todo sea compatible», con topologías: un servidor-neurona propio que sirva la IA de toda la cuenta por la malla local, la red de StarSeed o antenas; modelos en almacenes externos; fragmentada; comunal. Contrato: `architecture/recursos-ia-neurona.md` (léelo entero, §3 son reglas duras). Módulos: `src/lib/recursos-ia/*`, servidor propio de IA con Hono en `servicios/servidor-ia/` (§7). Nada de claves en el repo; sin token el servidor solo escucha en 127.0.0.1.\n\n`capaEnPropio` en `repartir.ts` hoy devuelve siempre false (lo dice su comentario). Hazla real: busca en el almacén la meta de la capa cuyo SHA-256 coincide y comprueba que todos sus trozos están y verificados (usa las claves y metas que ya escribe este módulo; no inventes otro formato). Exportala para probarla. Pruebas: almacén con la capa completa → true; con un trozo que falta → false; con otro SHA → false. Corre `npx vitest run src/lib/astraura/capas` y lee el resumen entero.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40302966651`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40302966651:refs/remotes/origin/nube/40302966651\"` y `git cherry-pick --no-commit 9e6bbebacfed 4c8b60872b46`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: memory/aprendizaje-olas.md, src/components/protomolecula/gobierno/__tests__/ayudas-prueba.ts, src/components/protomolecula/gobierno/__tests__/gobierno-proto-resumen.test.tsx, src/components/protomolecula/gobierno/__tests__/seccion-gobierno-proto.test.tsx, src/components/protomolecula/gobierno/ayudas-prueba.ts, src/lib/astraura/capas/__tests__/repartir.test.ts, src/lib/astraura/capas/almacen.ts, src/lib/astraura/capas/repartir.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40302966651"
+  },
+  {
+   "id": "APM1017Bb",
+   "ola": "Ola 1017A · Apps en la malla: abrir cualquier app desde cualquier neurona con los recursos de toda la red del contexto",
+   "titulo": "Recursos · la bolsa: emparejar peticiones y ofertas con reglas deterministas y su motivo",
+   "archivos": [
+    "src/lib/recursos/bolsa.ts",
+    "src/lib/recursos/__tests__/bolsa.test.ts"
+   ],
+   "depende": [],
+   "prompt": "`planificar(peticion, ofertas, reglas)` PURA del §4: `Peticion` = { id, contexto: { tipo: 'cuenta'|'grupo'|'comunidad'|'publicacion'|'estacion', id, privado: boolean }, partes: { clase: 'computo'|'bytes'|'ventana'|'relevo', necesita: { ramMb?, gpu?, motor?, appId?, volumen?, kbps? }, latenciaMaxMs? }[] }. Devuelve por parte { destino: nodoId | 'local' | 'nube', fuentes?: nodoId[] (varias si se ramifica), enlace?, respaldo?, motivo } y un `suelo` si nada sirve (abrir en local o web y qué falta, nunca vacío). Orden de reglas: permisos y privacidad (privado solo misma cuenta o servidores del cerebro; nunca nube compartida ni vecinos públicos) → latencia → energía → capacidad prestable (usa `capacidadPrestable` de oferta.ts) → gratis y propio primero → reparto en varias fuentes → suelo. Empates por nodoId (determinista). Pruebas por regla y un caso de móvil sin recursos que abre una app pesada. Contrato: architecture/apps-en-la-malla.md (léelo entero antes de empezar) y los que amplía (colmena, malla cristalina, transporte universal, archivos por la malla, capas autoadaptables). Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; módulos PUROS siempre que se pueda (red, disco, procesos y reloj inyectables); pruebas sin red, sin disco real y sin procesos; nada de `any`; nunca valores de claves, IPs ni rutas absolutas en mensajes; lo privado nunca sale de la cuenta ni va a la nube compartida; comentarios y textos en español con acentos.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261020-123859-APM1017B`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261020-123859-APM1017B:refs/remotes/origin/nube/a1-20261020-123859-APM1017B\"` y `git cherry-pick --no-commit 828c53a7e1f8 f635ad429314 1bb7862abf51`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/recursos/__tests__/bolsa.test.ts, src/lib/recursos/bolsa.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261020-123859-APM1017B",
+   "dependencias_ya_en_main": [
+    "APM1017A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "MP1204",
+   "IMG-agentes-productor-ejecutivo-parte-3-crit",
+   "IMG-agentes-productor-ejecutivo-parte-1-visi",
+   "RIA1023Ec",
+   "APM1017Bb",
+   "JL10b",
+   "MVD1027Ec"
+  ]
+ }
+}
