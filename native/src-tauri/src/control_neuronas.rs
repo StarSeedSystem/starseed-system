@@ -19,6 +19,7 @@
 //! · Registro: `control-neuronas.log` (macOS: ~/Library/Logs/app.starseed.os; otros: datos de la app),
 //!   solo-añadir y encadenado por SHA-256; guarda nombre de orden, aparato (8) y resultado, nunca contenido.
 
+use crate::bandeja;
 use crate::control_neuronas_logica as l;
 use serde::Serialize;
 use std::io::Write;
@@ -298,6 +299,10 @@ pub fn control_neuronas_abrir(app: AppHandle, webview: tauri::Webview, de: Strin
     match r {
         Ok((de8, nivel)) => {
             *ULTIMO_RECHAZO.lock().unwrap_or_else(|e| e.into_inner()) = None; // IND1115F: ya no hay nada que explicar
+            // CTL1119G: primera sesión activa → actividad contra App Nap.
+            if control().activas().len() == 1 {
+                bandeja::sincronizar_actividad(true);
+            }
             if ya_abierta {
                 let nombres = control().nombres_activos();
                 actualizar_indicador(&app, &nombres, &color, &nivel);
@@ -423,6 +428,8 @@ pub fn control_neuronas_parar(app: AppHandle, motivo: String, token: Option<Stri
                 nota_fin_sesion(&app, &de8, motivo_limpio);
                 if control().activas().is_empty() {
                     quitar_indicador(&app);
+                    // CTL1119G: no hay sesiones activas → termina actividad contra App Nap.
+                    bandeja::sincronizar_actividad(false);
                     let _ = app.emit(EVENTO_PARADA, serde_json::json!({ "motivo": motivo_limpio }));
                 } else {
                     let (nombres, color_rest, nivel_rest) = {
@@ -639,6 +646,10 @@ pub fn parar(app: &AppHandle, motivo: &str) {
         nota_fin_sesion(app, &s.de.chars().take(8).collect::<String>(), motivo); // CTL1117C
         let _ = app.emit(EVENTO_PARADA, serde_json::json!({ "motivo": motivo }));
     }
+    // CTL1119G: no hay sesiones activas → termina actividad contra App Nap.
+    if control().activas().is_empty() {
+        bandeja::sincronizar_actividad(false);
+    }
 }
 
 /// Vigía de caducidad (45 s sin latidos; sin límite elegido no hay hora máxima) e indicador perdido. Una vez por proceso.
@@ -719,6 +730,8 @@ pub fn iniciar(app: &AppHandle) {
             }
             if control().activas().is_empty() {
                 quitar_indicador(&h);
+                // CTL1119G: no hay sesiones activas → termina actividad contra App Nap.
+                bandeja::sincronizar_actividad(false);
                 let _ = h.emit(EVENTO_PARADA, serde_json::json!({ "motivo": "caducada" }));
             } else {
                 let (nombres, color_rest, nivel_rest) = {

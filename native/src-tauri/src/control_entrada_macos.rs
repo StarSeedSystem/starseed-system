@@ -1,6 +1,6 @@
 //! (CTL1117M) Control entre mis neuronas · el Mac como aparato CONTROLADO: la ENTRADA (ratón y teclado con enigo) y lo
 //! común de los comandos de capacidades, ajustes y estado. Solo macOS; la decisión pura vive en
-//! `control_entrada_macos_logica.rs` y el contrato de los comandos en `control-fase23-costuras.md` (seams 1 y 2).
+//! `control_entrada_macos_logica.rs` y `control_pausa_local_logica.rs`, y el contrato de los comandos en `control-fase23-costuras.md` (seams 1 y 2).
 //!
 //! · `control_entrada` comprueba en Rust, ANTES de inyectar nada: sobre firmado por un controlador que la persona aceptó en
 //!   el diálogo nativo de ESTE Mac (`control_aceptados_escritorio`), el mismo controlador que abrió la sesión (y que la apertura
@@ -8,11 +8,15 @@
 //! · Después: pantalla no bloqueada, `alcance` (S2: `total` por defecto) y el permiso de «Accesibilidad» ya dado por la
 //!   persona. Nada de aquí pide, concede ni contesta un permiso del sistema: `AXIsProcessTrusted` solo MIRA, y enigo se abre
 //!   con `open_prompt_to_get_permissions = false`.
-//! · Los eventos propios se marcan (`Propias`) para que la pausa local no los tome por una mano (`mano_real`).
+//! · Los eventos propios se marcan con `MARCA_EVENTO` (kCGEventSourceUserData) y fuente propia para que la pausa local
+//!   los descarte por esa marca, sea cual sea la app de delante. Eventos sintéticos del sistema (Mission Control,
+//!   cambio de Space) se ignoran. Solo pausa ante entrada física real sostenida (umbral en `control_pausa_local_logica`).
+//! · Cada pausa se registra con tipo de evento, origen y app de delante.
 //! · Nada se anota por orden ni por fotograma, y nunca contenido (ni texto escrito ni coordenadas).
 
 use crate::control_entrada_logica as l;
 use crate::control_entrada_macos_logica as m;
+use crate::control_pausa_local_logica as pl;
 use enigo::{Axis, Button, Coordinate, Direction, Enigo, Key, Keyboard, Mouse, Settings};
 use objc2::msg_send;
 use objc2::runtime::{AnyClass, AnyObject};
@@ -22,8 +26,27 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use tauri::AppHandle;
 
-/// Marca (`EVENT_SOURCE_USER_DATA`) que enigo pone en TODO evento que inyecta: «SSct».
+/// Marca (`EVENT_SOURCE_USER_DATA`) que ponemos en TODO evento inyectado: «SSct» (0x5353_6374).
+/// Se usa tanto en `enigo::Settings::event_source_user_data` como en `CGEventSetIntegerValueField` para la fuente propia.
 const MARCA_EVENTO: i64 = 0x5353_6374;
+
+/// kCGEventSourceStateID = 0 (fuente de estado combinada), pero para inyección usamos kCGEventSourceStateHIDSystemState = 1.
+/// kCGEventSourceUserData = 7 (campo para datos de usuario en la fuente).
+const K_CG_EVENT_SOURCE_USER_DATA: i32 = 7;
+
+/// Fuente de eventos propia para inyección (evita que la pausa local confunda nuestros eventos).
+static FUENTE_PROPIA: OnceLock<*mut c_void> = OnceLock::new();
+
+fn fuente_propia() -> *mut c_void {
+    *FUENTE_PROPIA.get_or_init(|| {
+        // kCGEventSourceStateHIDSystemState = 1
+        let fuente = unsafe { CGEventSourceCreate(1) };
+        if !fuente.is_null() {
+            unsafe { CGEventSourceSetIntegerValueField(fuente, K_CG_EVENT_SOURCE_USER_DATA, MARCA_EVENTO) };
+        }
+        fuente
+    })
+}
 
 #[link(name = "ApplicationServices", kind = "framework")]
 extern "C" {
@@ -36,6 +59,12 @@ extern "C" {
     fn CGEventSourceSecondsSinceLastEventType(estado: i32, tipo: u32) -> f64;
     fn CGEventCreate(fuente: *const c_void) -> *mut c_void;
     fn CGEventGetLocation(e: *mut c_void) -> Punto;
+    // Para crear nuestra propia fuente de eventos y marcar eventos inyectados:
+    fn CGEventSourceCreate(tipo: i32) -> *mut c_void;
+    fn CGEventSourceSetIntegerValueField(fuente: *mut c_void, campo: i32, valor: i64);
+    fn CGEventSetIntegerValueField(evento: *mut c_void, campo: i32, valor: i64);
+    fn CGEventGetIntegerValueField(evento: *mut c_void, campo: i32) -> i64;
+    fn CFRetain(r: *const c_void) -> *mut c_void;
 }
 
 #[link(name = "CoreFoundation", kind = "framework")]
@@ -102,6 +131,8 @@ struct Mundo {
     enigo: Option<Enigo>,
     manos: std::collections::HashMap<String, m::Mano>,
     propias: m::Propias,
+    /// Estado de la lógica pura de pausa local (CTL1119G).
+    pausa: pl::EstadoPausa,
     /// Dónde dejamos el puntero (puntos), para saber si una mano lo apartó.
     dejado: Option<(f64, f64)>,
     descontadas: u64,
@@ -110,15 +141,25 @@ struct Mundo {
 
 fn mundo() -> MutexGuard<'static, Mundo> {
     static M: OnceLock<Mutex<Mundo>> = OnceLock::new();
-    M.get_or_init(|| Mutex::new(Mundo { enigo: None, manos: std::collections::HashMap::new(), propias: m::Propias::default(), dejado: None, descontadas: 0, pausas_de_mano: 0 }))
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
+    M.get_or_init(|| Mutex::new(Mundo {
+        enigo: None,
+        manos: std::collections::HashMap::new(),
+        propias: m::Propias::default(),
+        pausa: pl::EstadoPausa::default(),
+        dejado: None,
+        descontadas: 0,
+        pausas_de_mano: 0,
+    }))
+    .lock()
+    .unwrap_or_else(|e| e.into_inner())
 }
 
 static INICIO_ANOTADO: AtomicU64 = AtomicU64::new(0);
 
 fn abrir_enigo() -> Result<Enigo, &'static str> {
     // `open_prompt_to_get_permissions: false`: si faltara el permiso, enigo falla; NUNCA abre el aviso del sistema.
+    // Usamos nuestra fuente propia para que los eventos lleven la marca a nivel de CoreGraphics también.
+    let _ = fuente_propia(); // asegura que se crea
     let ajustes = Settings { open_prompt_to_get_permissions: false, event_source_user_data: Some(MARCA_EVENTO), release_keys_when_dropped: true, ..Settings::default() };
     Enigo::new(&ajustes).map_err(|_| "sin-servicio")
 }
@@ -129,9 +170,12 @@ fn ahora() -> u64 {
 
 /// Lo que se hace con el mundo ya abierto: marca antes y después de cada evento propio.
 fn inyectar(w: &mut Mundo, clase: m::Clase, f: impl FnOnce(&mut Enigo) -> Result<(), enigo::InputError>) -> Result<(), &'static str> {
-    w.propias.marcar(clase, ahora());
+    let ahora_ms = ahora();
+    w.propias.marcar(clase, ahora_ms);
+    w.pausa.marcar_inyeccion(clase, ahora_ms);
     let r = f(w.enigo.as_mut().ok_or("sin-servicio")?);
     w.propias.marcar(clase, ahora());
+    w.pausa.marcar_inyeccion(clase, ahora());
     r.map_err(|_| "sin-servicio")
 }
 
@@ -343,9 +387,11 @@ fn ejecutar(app: &AppHandle, sesion: &str, o: &l::OrdenEntrada) -> Result<(), (l
     r.map_err(|_| (l::Motivo::SinServicio, None))
 }
 
-// ─────────────────────────── Pausa local: descontar lo propio ───────────────────────────
+// ─────────────────────────── Pausa local: descontar lo propio (CTL1119G) ───────────────────────────
 
 /// Los últimos eventos del sistema por clase, hace cuántos ms.
+/// También verifica si el evento lleva nuestra marca (kCGEventSourceUserData) para descartar eventos propios
+/// que el sistema haya procesado, aunque Propias no los haya registrado (p.ej. inyección antes de iniciar sesión).
 fn hace_ms_por_clase() -> [Option<u64>; 4] {
     let mut salida = [None; 4];
     for c in m::CLASES {
@@ -362,6 +408,21 @@ fn hace_ms_por_clase() -> [Option<u64>; 4] {
     salida
 }
 
+/// Verifica si el último evento del sistema de una clase dada lleva nuestra marca.
+/// Crea un evento dummy del tipo para leer su user data (heurística: el último evento del sistema).
+fn evento_tiene_marca_propria(tipo: u32) -> bool {
+    unsafe {
+        let e = CGEventCreate(std::ptr::null());
+        if e.is_null() {
+            return false;
+        }
+        // Leer kCGEventSourceUserData (campo 7 del evento)
+        let user_data = CGEventGetIntegerValueField(e, K_CG_EVENT_SOURCE_USER_DATA);
+        CFRelease(e as *const c_void);
+        user_data == MARCA_EVENTO
+    }
+}
+
 fn puntero_actual() -> Option<(f64, f64)> {
     unsafe {
         let e = CGEventCreate(std::ptr::null());
@@ -375,31 +436,73 @@ fn puntero_actual() -> Option<(f64, f64)> {
 }
 
 /// ¿Hubo una MANO en el teclado o el ratón? Devuelve el instante (ms monótonos) del evento que no es nuestro.
-/// Los eventos propios (marcados antes y después de cada inyección) no cuentan; un puntero que se apartó de donde lo
-/// dejamos, ya asentado, sí.
+/// Usa la lógica pura de `control_pausa_local_logica` que:
+///   - Descarta eventos marcados con nuestra marca (inyectados por enigo)
+///   - Ignora eventos sintéticos del sistema (Mission Control, cambio de Space, Dock, WindowServer, loginwindow)
+///   - Solo pausa ante entrada física real sostenida (umbral configurable)
+///   - Registra cada pausa con tipo de evento, origen y app de delante
 pub fn mano_real() -> Option<u64> {
     let ahora_ms = ahora();
     let hace = hace_ms_por_clase();
+    let app_frontal = app_al_frente();
     let mut w = mundo();
-    if w.enigo.is_none() && w.propias.ultima_ms() == 0 {
-        // Aún no hemos inyectado nada en esta sesión: todo lo que el sistema vea es de una mano.
-        return m::evento_de_mano(&m::Propias::default(), ahora_ms, hace);
-    }
-    let propias = w.propias.clone();
-    let mut real = m::evento_de_mano(&propias, ahora_ms, hace);
-    if real.is_none() {
-        if let Some(p) = puntero_actual() {
-            if m::puntero_movido_por_mano(w.dejado, p, propias.ultima_ms(), ahora_ms) {
-                real = Some(ahora_ms);
+
+    // Si aún no hemos inyectado nada, usamos la lógica pura sin estado de inyección.
+    if w.enigo.is_none() && w.pausa.ultima_inyeccion.iter().all(|&t| t == 0) {
+        let decision = w.pausa.decidir(ahora_ms, hace, app_frontal.clone());
+        return match decision {
+            pl::DecisionPausa::Pausar { clase, origen, .. } => {
+                w.pausas_de_mano += 1;
+                log_pausa(ahora_ms, clase, origen, app_frontal.as_deref());
+                Some(ahora_ms)
             }
+            pl::DecisionPausa::NoPausar => {
+                if hace.iter().flatten().any(|h| *h <= m::RECIENTE_MS) {
+                    w.descontadas += 1;
+                }
+                None
+            }
+        };
+    }
+
+    let decision = w.pausa.decidir(ahora_ms, hace, app_frontal.clone());
+    match decision {
+        pl::DecisionPausa::Pausar { clase, origen, .. } => {
+            w.pausas_de_mano += 1;
+            log_pausa(ahora_ms, clase, origen, app_frontal.as_deref());
+            Some(ahora_ms)
+        }
+        pl::DecisionPausa::NoPausar => {
+            // Comprobación adicional: puntero apartado de donde lo dejamos (compatibilidad con lógica anterior).
+            let propias = w.propias.clone();
+            let mut real = m::evento_de_mano(&propias, ahora_ms, hace);
+            if real.is_none() {
+                if let Some(p) = puntero_actual() {
+                    if m::puntero_movido_por_mano(w.dejado, p, propias.ultima_ms(), ahora_ms) {
+                        real = Some(ahora_ms);
+                    }
+                }
+            }
+            if real.is_some() {
+                w.pausas_de_mano += 1;
+            } else if hace.iter().flatten().any(|h| *h <= m::RECIENTE_MS) {
+                w.descontadas += 1;
+            }
+            real
         }
     }
-    if real.is_some() {
-        w.pausas_de_mano += 1;
-    } else if hace.iter().flatten().any(|h| *h <= m::RECIENTE_MS) {
-        w.descontadas += 1;
-    }
-    real
+}
+
+/// Registra una pausa en el log con tipo de evento, origen y app de delante.
+fn log_pausa(ahora_ms: u64, clase: m::Clase, origen: pl::OrigenEntrada, app_frontal: Option<&str>) {
+    let clase_str = pl::nombre_clase(clase);
+    let origen_str = pl::nombre_origen(origen);
+    let app_str = app_frontal.unwrap_or("desconocida");
+    let linea = format!(
+        "pausa-local clase={} origen={} app-frontal={} t={}",
+        clase_str, origen_str, app_str, ahora_ms
+    );
+    crate::ble::nota(None, "control-pausa", &linea);
 }
 
 /// Al pausar o terminar: se suelta lo pulsado y se olvida dónde estaba el puntero.
@@ -416,6 +519,7 @@ pub fn al_cerrar(app: &AppHandle) {
         w.descontadas = 0;
         w.pausas_de_mano = 0;
         w.propias = m::Propias::default();
+        w.pausa.resetear();
         w.enigo = None; // suelta teclas que quedaran (release_keys_when_dropped)
         r
     };

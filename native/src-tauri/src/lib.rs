@@ -161,6 +161,8 @@ mod ollama_instalador;
 mod instancia_unica;
 #[cfg(desktop)]
 mod segundo_plano;
+#[cfg(desktop)]
+mod bandeja; // CTL1119G: bandeja del control (título, menú, actividad contra App Nap)
 // LNX1128: reabrir la app tras actualizar sin heredar `--segundo-plano` a ciegas (lógica pura aparte).
 mod relanzado_logica;
 #[cfg(desktop)]
@@ -241,6 +243,7 @@ mod control_neuronas_android; // ORD1114T
 mod control_entrada_logica; // AND1115K
 mod control_entrada; // AND1115K
 mod control_pantalla; // AND1115K
+mod control_pausa_local_logica; // CTL1119G (pura: lógica de pausa local, se prueba en todas las plataformas)
 #[cfg(target_os = "macos")]
 mod control_neuronas_macos; // ORD1114T
 mod control_entrada_macos_logica; // CTL1117M (pura: se prueba en todas las plataformas)
