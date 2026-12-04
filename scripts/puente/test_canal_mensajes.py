@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Pruebas del mensajero único del canal de diseño (CAN1130A §10.1 y §10.5)."""
+import importlib
 import json
 import os
 import tempfile
@@ -12,6 +13,9 @@ import pytest
 os.environ["TELEGRAM_SINTESIS_BOT_TOKEN"] = "test_token"
 os.environ["TELEGRAM_SINTESIS_CHAT_ID"] = "123456"
 os.environ["TELEGRAM_MANDO_CHAT_ID"] = "654321"
+
+import canal_mensajes
+importlib.reload(canal_mensajes)
 
 from canal_mensajes import (
     Tarjeta,

@@ -38,9 +38,24 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
-import canal_mensajes
-from canal_mensajes import Tarjeta, _es_tecnico
-from canal_mensajes import respuesta as _tarjeta_respuesta
+from canal_mensajes import (
+    _es_tecnico,
+    _cortar,
+    _para_html,
+    LIMITE_TEXTO,
+    enviar as cm_enviar,
+    editar as cm_editar,
+    foto as cm_foto,
+    Tarjeta,
+    caso_nuevo,
+    avance,
+    decision,
+    peticion_recibida,
+    peticion_resultado,
+    no_pude,
+    resumen_dia,
+    respuesta as cm_respuesta,
+)
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
@@ -610,7 +625,7 @@ def _tarjeta_chat_diseno(
 ) -> Tarjeta:
     """PURA. Tarjeta del mensajero único (HTML escapado, markdown a `<b>`, tope de 600)."""
     cuerpo = _voz_chat_diseno(texto)
-    tarjeta = _tarjeta_respuesta(prefijo, cuerpo) if prefijo else _tarjeta_respuesta(cuerpo, "")
+    tarjeta = cm_respuesta(prefijo, cuerpo) if prefijo else cm_respuesta(cuerpo, "")
     if reply_to_message_id:
         tarjeta.reply_to_message_id = int(reply_to_message_id)
     return tarjeta
@@ -625,11 +640,11 @@ def _enviar_tarjeta_diseno(
     """Entrega una tarjeta del chat de diseño por el mensajero único.
 
     Con `enviar_fn` inyectado (pruebas) se usa ese cliente falso y se conserva el enrutado
-    de lo técnico al Mando. Sin inyección, TODO sale por `canal_mensajes.enviar` (dedupe,
+    de lo técnico al Mando. Sin inyección, TODO sale por `cm_enviar` (dedupe,
     techo diario, HTML y enrutado técnico).
     """
     if enviar_fn is None:
-        resultado = canal_mensajes.enviar(tarjeta, chat_id=chat_id or None)
+        resultado = cm_enviar(tarjeta, chat_id=chat_id or None)
         if resultado is None:
             return False, "sin envío: duplicado, techo diario o Telegram no confirmó"
         return True, "ok"
@@ -649,57 +664,55 @@ def enviar_telegram_canal(
     archivos: Iterable[str] = ARCHIVOS_ENV_DEFECTO,
     reply_to_message_id: Optional[int] = None,
 ) -> Tuple[bool, str]:
-    """Envía texto limpio (`sendMessage`, jamás `getUpdates`) al bot de `canal_clave`.
-
-    El canal de diseño (`audiovisual`) pasa SIEMPRE por el mensajero único `canal_mensajes`:
-    HTML escapado, plantilla de respuesta, tope de 600, sin duplicados en 24 h y lo técnico
-    al Mando. Los demás canales conservan el envío directo.
-    """
+    """Envía texto limpio al bot de `canal_clave` usando el nuevo mensajero unificado."""
     limpio = director_chat.tachar(str(texto or "").strip())
     if not limpio:
         return False, "mensaje vacío"
-    if canal_clave == "audiovisual":
-        tarjeta = _tarjeta_chat_diseno(limpio, prefijo=prefijo, reply_to_message_id=reply_to_message_id)
-        return _enviar_tarjeta_diseno(tarjeta, enviar_fn=enviar_fn, token=token, chat_id=chat_id)
-    encabezado = f"[{prefijo}] " if prefijo else ""
-    if enviar_fn is None:
-        if director_chat.en_pruebas():
-            return False, "bloqueado en pruebas sin inyección"
-        tok_cfg, cid_cfg = leer_telegram_canal(canal_clave, archivos=archivos)
-        tok = (token or tok_cfg).strip()
-        cid = (chat_id or cid_cfg).strip()
-        if not tok or not cid:
-            return False, f"faltan credenciales Telegram para canal '{canal_clave}'"
 
-        def _http_send(t: str, c: str, cuerpo_txt: str) -> Tuple[bool, str]:
-            payload = json.dumps({"chat_id": str(c), "text": cuerpo_txt}).encode("utf-8")
-            req = urllib.request.Request(
-                f"https://api.telegram.org/bot{t}/sendMessage",
-                data=payload,
-                headers={"Content-Type": "application/json", "User-Agent": "starseed-director/1.0"},
-                method="POST",
-            )
-            try:
-                with urllib.request.urlopen(req, timeout=15) as resp:
-                    d = json.loads(resp.read().decode("utf-8", "replace") or "{}")
-                if d.get("ok"):
-                    return True, "ok"
-                return False, str(d.get("description") or "error telegram")[:160]
-            except urllib.error.HTTPError as err:
-                return False, f"HTTP {err.code}"
-            except Exception as err:  # noqa: BLE001
-                return False, type(err).__name__
-
-        enviar_fn = _http_send
+    # Determinar chat_id de destino y prefijo (para enrutado técnico)
+    es_tecnico = _es_tecnico(limpio)
+    if es_tecnico:
+        # Mensajes técnicos van al Mando con prefijo específico
+        if chat_id:
+            destino_chat_id = chat_id
+        elif canal_clave == "mando":
+            destino_chat_id = _obtener_chat_mando()
+        else:
+            destino_chat_id = os.environ.get("TELEGRAM_MANDO_CHAT_ID", "")
+        # Prefijo específico para Mando (compatibilidad con comportamiento anterior)
+        prefijo_usar = _obtener_chat_mando() and "Maggasukha · Mando" or ""
     else:
-        tok = token or f"test-token-{canal_clave}"
-        cid = chat_id or f"test-chat-{canal_clave}"
+        destino_chat_id = chat_id
+        prefijo_usar = prefijo
 
-    for i, trozo in enumerate(_cortar_trozos(encabezado + limpio)):
-        ok, detalle = enviar_fn(tok, cid, trozo)
-        if not ok:
-            return False, f"trozo {i + 1}: {detalle}"
-    return True, "ok"
+    encabezado = f"[{prefijo_usar}] " if prefijo_usar else ""
+    texto_final = encabezado + limpio
+    # Corregir nombre de Maggasukha
+    texto_final = _voz_chat_diseno(texto_final)
+
+    # Compatibilidad con pruebas: si se inyecta enviar_fn, usarla (mock de tests antiguos)
+    if enviar_fn is not None:
+        tok = token or f"test-token-{canal_clave}"
+        # Para mensajes técnicos, usar el chat_id del Mando en tests
+        if es_tecnico:
+            cid = destino_chat_id or chat_id or "test-chat-mando"
+        else:
+            cid = destino_chat_id or chat_id or f"test-chat-{canal_clave}"
+        for trozo in _cortar_trozos(texto_final):
+            ok, detalle = enviar_fn(tok, cid, trozo)
+            if not ok:
+                return False, f"trozo: {detalle}"
+        return True, "ok"
+
+    # Usar el nuevo mensajero unificado (canal_mensajes)
+    # El nuevo mensajero maneja: HTML, límites, deduplicación 24h, techo 8/día, enrutado técnico → Mando
+    texto_html = _para_html(texto_final)
+    texto_cortado = _cortar(texto_html, LIMITE_TEXTO)
+    tarjeta = Tarjeta(texto=texto_cortado)
+    resultado = cm_enviar(tarjeta, chat_id=destino_chat_id)
+    if resultado:
+        return True, "ok"
+    return False, "fallo en envío o deduplicado"
 
 
 def enviar_telegram_direccion(
@@ -842,7 +855,8 @@ def recoger_maggacortex_telegram(
             if responder_fn is not None:
                 responder_fn(respuesta)
             else:
-                enviar_telegram_canal("principal", respuesta, prefijo="Director")
+                tarjeta = Tarjeta(texto=f"[Director] {respuesta}")
+                cm_enviar(tarjeta)
     return importados
 
 
@@ -2063,6 +2077,7 @@ def publicar_en_canal_especializado(
 
     # DIR1121B: Dedupe para canal Audiovisual - si el mensaje ya vino del bot A1 (canal "telegram-a1"),
     # no reenviar por Telegram para evitar eco.
+    # El nuevo mensajero (canal_mensajes) maneja: enrutado técnico → Mando, deduplicación 24h, techo 8/día.
     tg_ok = False
     tg_det = "envío a Telegram desactivado"
     if enviar_telegram:
@@ -2088,14 +2103,6 @@ def publicar_en_canal_especializado(
                     enviar_fn=enviar_fn,
                     reply_to_message_id=reply_to_message_id,
                 )
-        elif _es_tecnico(limpio):
-            # Contenido técnico de los otros canales: al Mando, no al chat de diseño.
-            tg_ok, tg_det = enviar_telegram_canal(
-                "mando", limpio, prefijo=_obtener_chat_mando() and f"[Maggasukha · Mando]" or "",
-                token=None,
-                chat_id=_obtener_chat_mando(),
-                enviar_fn=enviar_fn,
-            )
         else:
             tg_ok, tg_det = enviar_telegram_canal(canal_clave, limpio, prefijo=prefijo, enviar_fn=enviar_fn)
 
@@ -2321,9 +2328,9 @@ def espejar_a_telegram_direccion(
         if enviar_fn is not None:
             ok, _ = enviar_fn(etiqueta, texto)
         else:
-            ok, _ = enviar_telegram_canal(
-                "principal", texto, prefijo=nombre_de_canal("principal", cargar_canales_direccion())
-            )
+            tarjeta = Tarjeta(texto=f"[{etiqueta}] {texto}")
+            resultado = cm_enviar(tarjeta)
+            ok = resultado is not None
         if ok:
             _marcar_visto(ident)
             if ep > ultimo_epoch:
