@@ -82,7 +82,8 @@ import { FICHAS_REPOS_1027 } from "./repos-1027";
 import { FICHAS_REPOS_1027B } from "./repos-1027b";
 // Tanda del 2026-10-28 (Ola 1028 · LNN1028): LEANN, el recuerdo semántico de Astraura.
 // Contrato: architecture/leann-recuerdo-semantico.md.
-import { FICHAS_REPOS_1028 } from "./repos-1028";
+// SEED_VERSION: 1029 (actualización de versión de siembra, +1 respecto a 1028)
+import { FICHAS_REPOS_1028, IDS_SIEMBRA_1028 } from "./repos-1028";
 // Tanda del 2026-11-02 (Ola 1101 · keepalive): la neurona despierta con las aserciones
 // de energía del propio sistema (stigoleg/keep-alive, Go, MIT).
 // Contrato: architecture/colmena-relevo-contenedores.md.
@@ -100,7 +101,7 @@ import { REPO_EXTERNOS_1020, REPOS_YA_PRESENTES } from "./repos-externos-1020";
 /// (mismo GitHub repo por externalUrl). No se crean paquetes duplicados.
 export { REPOS_YA_PRESENTES };
 /// Re-export de la tanda 1028 (LEANN) para visibilidad del catálogo semántico
-export { FICHAS_REPOS_1028 } from "./repos-1028";
+export { FICHAS_REPOS_1028, IDS_SIEMBRA_1028 } from "./repos-1028";
 /// Re-export del Traductor Universal (TRA1116-APP-F1) para visibilidad
 export { PAQUETE_TRADUCTOR, IDS_SIEMBRA_TRADUCTOR } from "./traductor-1116";
 
