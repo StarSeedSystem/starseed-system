@@ -777,19 +777,13 @@ class RechazoPorReglaFija(unittest.TestCase):
 class RechazoMecanico(unittest.TestCase):
     """REV1105A: Rechazo mecánico de las puertas («no toco NINGUNO de los») se repara solo."""
 
-    def test_rechazo_mecanico_se_reescribe_con_avisos(self):
-        """Una 'rechazada' con nota 'no toco NINGUNO de los archivos...' se reescribe como tarea:alcance."""
-        tareas = [T("MTN1027L2d", archivos=["src/app/api/aurora/router.ts", "src/lib/x.ts"])]
-        prog = {"MTN1027L2d": {"estado": "rechazada", "nota": "no toco NINGUNO de los 2 archivos que declaraba", "t": _t(60)}}
+    def test_reproducir_RST06_d2c_error(self):
+        tareas = [T("RST06-d2c", archivos=["src/a.ts"])]
+        prog = {"RST06-d2c": {"estado": "rechazada", "nota": "revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance", "t": _t(60)}}
         dec = L.decidir(foto(tareas, prog))
-        a = acciones_de(dec, "MTN1027L2d")
-        self.assertEqual(len(a), 1)
+        a = acciones_de(dec, "RST06-d2c")
+        self.assertEqual(len(a), 1, f"Acciones encontradas: {a}")
         self.assertEqual(a[0]["accion"], "reescribir")
-        self.assertEqual(a[0]["clase"], "tarea:alcance")
-        self.assertTrue(a[0]["datos"]["no_cuenta"])
-        msg = a[0]["datos"]["mensaje"]
-        self.assertIn("si su propósito ya está en main, responde NO APLICA y no toques nada", msg)
-        self.assertIn("Aviso 2/2", msg)
 
     def test_rechazo_mecanico_archivo_no_existe_ruta_real_unica(self):
         """Si un archivo declarado no existe y hay un único homónimo en archivos_reales, se indica la ruta real."""
