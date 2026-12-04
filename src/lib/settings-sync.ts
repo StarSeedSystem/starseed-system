@@ -39,8 +39,7 @@ import { AVISOS_KEY, fusionarAvisosCrudo } from "@/lib/sync/avisos-cuenta";
 import { DOCK_STORAGE_KEY, normalizeDockSyncValue } from "@/lib/dock/dock-defaults";
 // (Ola MBT1027 · Mausbot) La config del Mausbot viaja con la cuenta; al bajar se
 // NORMALIZA con su propio módulo: valor de cuenta roto → la de fábrica, nunca basura.
-import { CLAVE_MAUSBOT, normalizarConfigMausbot } from "@/lib/mausbot/config";
-import { CLAVE_DISENOS } from "@/lib/mausbot/disenos";
+import { normalizarConfigMausbot } from "@/lib/mausbot/config";
 
 /** Claves de preferencia que viajan con la cuenta. Aditivo: ampliar sin migración. */
 export const SYNCED_KEYS = [
@@ -664,7 +663,7 @@ export async function pullPreferences(): Promise<SyncResult & { applied?: string
                 // parche de setItem de realtime-sync ya la empujará a la cuenta.
                 if (key === DOCK_STORAGE_KEY) merged = normalizeDockSyncValue(merged).value;
                 // Mausbot (Ola MBT1027): el valor de la cuenta se sana con su módulo antes de tocar localStorage.
-                if (key === CLAVE_MAUSBOT) merged = normalizarConfigMausbot(merged);
+                if (key === "starseed.mausbot.v1") merged = normalizarConfigMausbot(merged);
                 const serialized = typeof merged === "string" ? merged : JSON.stringify(merged);
                 window.localStorage.setItem(key, serialized);
                 applied.push(key);

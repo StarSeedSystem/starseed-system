@@ -10,8 +10,8 @@ describe("EVENT_BY_KEY · Mausbot", () => {
         expect(eventos).toContain("starseed:mausbot");
     });
 
-    it("starseed.mausbot.disenes.v1 tiene el evento correcto (mismo que EVENTO_MAUSBOT)", () => {
-        const eventos = eventsForKey("starseed.mausbot.disenes.v1");
+    it("starseed.mausbot.disenos.v1 tiene el evento correcto (mismo que EVENTO_MAUSBOT)", () => {
+        const eventos = eventsForKey("starseed.mausbot.disenos.v1");
         expect(eventos).toContain(EVENTO_MAUSBOT);
         expect(eventos).toContain("starseed:mausbot");
     });
