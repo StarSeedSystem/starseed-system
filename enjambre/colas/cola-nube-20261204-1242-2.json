@@ -1,0 +1,78 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "id": "IMG-agentes-director-produccion-parte-1-arco",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 · Arco narrativo, sistema visual StarSeed y 04 Bocetos Blender",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 · Arco narrativo, sistema visual StarSeed y 04 Bocetos Blender. # Próximos pasos 04–09 · Vídeo 5 · «Cómo transformar el capitalismo para evitar el colapso»\n\n**Etapa:** Próximos pasos · **Rol:** Dirección de producción · **Regla madre:** nada se contrata, genera ni publica sin aprobación expresa de Maggasukha.\n\n---\n\n## Arco narrativo y progresión sensorial\n\nEl vídeo evita la «pornografía del desastre» y responde a la tesis de Buckminster Fuller (*una revolución de diseño, no de conflicto*) con un arco claro para quien llega por primera vez: **de lo pequeño que ya funciona en el territorio a la red viva y al exocórtex digital**.\n\n1. **Apertura (0:00–0:29,6)  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-director-produccion-version-reco",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión recomendada · Parte 1: Fichas I3–I9, criterio visual y 04 Bocetos Blender",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión recomendada · Parte 1: Fichas I3–I9, criterio visual y 04 Bocetos Blender. # Próximos pasos 04–09 · I3–I9 · Versión recomendada\n\n**Proyecto #08 · Redes (shorts, reels y carruseles)** · Etapa «Próximos pasos» · Rol: Dirección de producción.\n**Principio rector:** una revolución de diseño, no de conflicto (Buckminster Fuller); periodismo de soluciones, futuros cálidos y regenerativos, sin pornografía del desastre. En clave ontocrática: visibilidad a la profundidad verificable, nunca al ruido. **Regla madre:** nada se publica sin la palabra de **Maggasukha**.\n\n---\n\n## Fichas de dirección por pieza (I3–I9)\n\n> [!IMPORTANT]\n> Ninguna pieza entra en render final sin su víncu Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-documentalista-parte-2-referenci",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2 · (c) Referencias de diseño por escena, Matriz Visual y principios StarSeed",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2 · (c) Referencias de diseño por escena, Matriz Visual y principios StarSeed. # (c) Referencias de diseño por escena y traducción al sistema StarSeed\n\nCada referencia establece **qué principio visual o rítmico se estudia y qué se transforma sin copiar**, alineando la película con la **Matriz Visual de MetaGenesis**, la filosofía de la **Ontocracia Ciberdélica Transhumanista Comunista** y la identidad gráfica audiovisual que se construye en paralelo en **`#14`**. Las obras sin URL institucional segura se rotulan explícitamente como **`(obra nombrada, sin URL)`**; las herramientas internas como **`(herramienta interna MetaGenesis / StarSeed OS, sin URL pública)`**.\n\n---\n\n Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-productor-ia-version-expresiva-a",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión expresiva · Arco emocional cinematográfico y difusión empática multiformato (6 tomas en 16:9, 9:16 y 4:5)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión expresiva · Arco emocional cinematográfico y difusión empática multiformato (6 tomas en 16:9, 9:16 y 4:5). # 07 · Preparación de Higgsfield — Versión expresiva\n\n**Proyecto:** #03 · «Una solución para la paz :)» · **Cuenta:** `@maggasukha` (Higgsfield Plus, 1.000 créditos/mes) · **Estado:** Propuesta para validación (**0 créditos gastados**).\n\n**Intención cinematográfica:** acompañar el tránsito emocional completo —*fatiga cotidiana → pausa habitable → oficio compartido → democracia directa → prosperidad Solarpunk → salto al OS*— con encuadres nativos para el máster **8:51** (16:9, con intro *Génesis del símbolo* 29,6 s), el corte **5:00** (16:9, con intro 29,6 s), las **tres cápsulas 9:16** (< 60 s Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "ola": "1027M · Mausbot de Astraura",
+   "id": "MBT1027C2d",
+   "titulo": "Mausbot · su configuración viaja con la cuenta (parte 1 de 2)",
+   "archivos": [
+    "src/lib/settings-sync.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-27): «agrega para el funcionamiento del cursor en computadoras este bot (milind-soni/OpenMausBot) pero fusionado con Astraura, completamente configurable y personalizable; en el Exocórtex un switch de encendido/apagado del mausbot; ajustable a cualquiera de las personalidades y diseños de cursor ilimitados; enlazado con la Protomolécula y todos los medios de Astraura incluyendo la orbe y el Exocórtex; con acceso a todo el OS que cada usuario configure para su perfil o neurona». Contrato: `architecture/mausbot-astraura.md` (léelo entero). Piezas de referencia de OpenMausBot (Apache-2.0, NO se importan ni compilan): `integraciones-de-codigo/openmausbot/` (README-starseed.md dice qué es cada una). Todo archivo que adapte algo de ahí lleva en su cabecera: «Adaptado de OpenMausBot (Copyright 2026 Milind Soni y colaboradores, Apache-2.0): <archivo de origen>.»\n\nAñade `starseed.mausbot.v1` a `SYNCED_KEYS` (`src/lib/settings-sync.ts`) y su evento `starseed:mausbot` a `EVENT_BY_KEY` (`src/lib/sync/realtime-sync.ts`), igual que `starseed.aurora.always-on`. Nada más. Corre las pruebas existentes de esos módulos.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261103-183752-MBT1027C2c-d1`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261103-183752-MBT1027C2c-d1:refs/remotes/origin/nube/a1-20261103-183752-MBT1027C2c-d1\"` y `git cherry-pick --no-commit c325758d5aa2 ded2a0aacdc7`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/settings-sync.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "MBT1027C2c",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261103-183752-MBT1027C2c-d1",
+   "dependencias_ya_en_main": [
+    "MBT1027C-d2c"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "MBT1027C2d",
+   "IMG-agentes-productor-ia-version-expresiva-a",
+   "IMG-agentes-director-produccion-parte-1-arco",
+   "IMG-agentes-documentalista-parte-2-referenci",
+   "IMG-agentes-director-produccion-version-reco"
+  ]
+ }
+}
