@@ -38,7 +38,9 @@ import uuid
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
-from canal_mensajes import _es_tecnico
+import canal_mensajes
+from canal_mensajes import Tarjeta, _es_tecnico
+from canal_mensajes import respuesta as _tarjeta_respuesta
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 if AQUI not in sys.path:
@@ -596,6 +598,47 @@ def atender_orden_director(
         return "No pude ejecutar «%s»: %s" % (plan.get("orden"), e)
 
 
+def _voz_chat_diseno(texto: str) -> str:
+    """PURA. Corrige el nombre de Maggasukha y deja el texto para el mensajero del chat."""
+    return re.sub(r"(?i)\balex\b", "Maggasukha", str(texto or "")).strip()
+
+
+def _tarjeta_chat_diseno(
+    texto: str,
+    prefijo: str = "",
+    reply_to_message_id: Optional[int] = None,
+) -> Tarjeta:
+    """PURA. Tarjeta del mensajero único (HTML escapado, markdown a `<b>`, tope de 600)."""
+    cuerpo = _voz_chat_diseno(texto)
+    tarjeta = _tarjeta_respuesta(prefijo, cuerpo) if prefijo else _tarjeta_respuesta(cuerpo, "")
+    if reply_to_message_id:
+        tarjeta.reply_to_message_id = int(reply_to_message_id)
+    return tarjeta
+
+
+def _enviar_tarjeta_diseno(
+    tarjeta: Tarjeta,
+    enviar_fn: Optional[Callable[[str, str, str], Tuple[bool, str]]] = None,
+    token: Optional[str] = None,
+    chat_id: Optional[str] = None,
+) -> Tuple[bool, str]:
+    """Entrega una tarjeta del chat de diseño por el mensajero único.
+
+    Con `enviar_fn` inyectado (pruebas) se usa ese cliente falso y se conserva el enrutado
+    de lo técnico al Mando. Sin inyección, TODO sale por `canal_mensajes.enviar` (dedupe,
+    techo diario, HTML y enrutado técnico).
+    """
+    if enviar_fn is None:
+        resultado = canal_mensajes.enviar(tarjeta, chat_id=chat_id or None)
+        if resultado is None:
+            return False, "sin envío: duplicado, techo diario o Telegram no confirmó"
+        return True, "ok"
+    destino = str(chat_id or "").strip()
+    if not destino and _es_tecnico(tarjeta.texto):
+        destino = _obtener_chat_mando()
+    return enviar_fn(token or "test-token-audiovisual", destino or "test-chat-audiovisual", tarjeta.texto)
+
+
 def enviar_telegram_canal(
     canal_clave: str,
     texto: str,
@@ -604,11 +647,20 @@ def enviar_telegram_canal(
     chat_id: Optional[str] = None,
     enviar_fn: Optional[Callable[[str, str, str], Tuple[bool, str]]] = None,
     archivos: Iterable[str] = ARCHIVOS_ENV_DEFECTO,
+    reply_to_message_id: Optional[int] = None,
 ) -> Tuple[bool, str]:
-    """Envía texto limpio (`sendMessage`, jamás `getUpdates`) al bot de `canal_clave`."""
+    """Envía texto limpio (`sendMessage`, jamás `getUpdates`) al bot de `canal_clave`.
+
+    El canal de diseño (`audiovisual`) pasa SIEMPRE por el mensajero único `canal_mensajes`:
+    HTML escapado, plantilla de respuesta, tope de 600, sin duplicados en 24 h y lo técnico
+    al Mando. Los demás canales conservan el envío directo.
+    """
     limpio = director_chat.tachar(str(texto or "").strip())
     if not limpio:
         return False, "mensaje vacío"
+    if canal_clave == "audiovisual":
+        tarjeta = _tarjeta_chat_diseno(limpio, prefijo=prefijo, reply_to_message_id=reply_to_message_id)
+        return _enviar_tarjeta_diseno(tarjeta, enviar_fn=enviar_fn, token=token, chat_id=chat_id)
     encabezado = f"[{prefijo}] " if prefijo else ""
     if enviar_fn is None:
         if director_chat.en_pruebas():
@@ -1944,6 +1996,7 @@ def publicar_en_canal_especializado(
     nodos_sync: Optional[List[Dict[str, Any]]] = None,
     capa_permisos: Optional[Dict[str, Any]] = None,
     respuesta_a: Optional[Dict[str, Any]] = None,
+    reply_to_message_id: Optional[int] = None,
 ) -> Dict[str, Any]:
     """Publica un mensaje en `principal`, `general` o `audiovisual` y lo espeja al bot y Hermes."""
     if canal_clave not in CANALES_ESPECIALIZADOS:
@@ -2013,15 +2066,7 @@ def publicar_en_canal_especializado(
     tg_ok = False
     tg_det = "envío a Telegram desactivado"
     if enviar_telegram:
-        if _es_tecnico(limpio):
-            # Contenido técnico: enviar al Mando en lugar de canales de diseño
-            tg_ok, tg_det = enviar_telegram_canal(
-                "mando", limpio, prefijo=_obtener_chat_mando() and f"[Maggasukha · Mando]" or "",
-                token=None,
-                chat_id=_obtener_chat_mando(),
-                enviar_fn=enviar_fn,
-            )
-        elif canal_clave == "audiovisual":
+        if canal_clave == "audiovisual":
             # Verificar si ya existe en audiovisual.jsonl con canal="telegram-a1" y mismo texto
             ruta_av = _archivo_canal_jsonl("audiovisual", raiz=raiz)
             existentes = _leer_jsonl_canal(ruta_av, limite=100)
@@ -2036,7 +2081,21 @@ def publicar_en_canal_especializado(
                 tg_ok = True
                 tg_det = "deduplicado: ya existe en log del bot A1"
             else:
-                tg_ok, tg_det = enviar_telegram_canal(canal_clave, limpio, prefijo=prefijo, enviar_fn=enviar_fn)
+                tg_ok, tg_det = enviar_telegram_canal(
+                    canal_clave,
+                    limpio,
+                    prefijo=prefijo,
+                    enviar_fn=enviar_fn,
+                    reply_to_message_id=reply_to_message_id,
+                )
+        elif _es_tecnico(limpio):
+            # Contenido técnico de los otros canales: al Mando, no al chat de diseño.
+            tg_ok, tg_det = enviar_telegram_canal(
+                "mando", limpio, prefijo=_obtener_chat_mando() and f"[Maggasukha · Mando]" or "",
+                token=None,
+                chat_id=_obtener_chat_mando(),
+                enviar_fn=enviar_fn,
+            )
         else:
             tg_ok, tg_det = enviar_telegram_canal(canal_clave, limpio, prefijo=prefijo, enviar_fn=enviar_fn)
 
