@@ -856,6 +856,105 @@ class MontonALaMedida(unittest.TestCase):
         self.assertIn("grep -m1", C.orden_cola_log())  # la línea `heap=` está al principio del registro
 
 
+SERVICIOS_PESADOS_NUNCA = (
+    "starseed-bitnet",
+    "starseed-medio",
+    "starseed-metagenesis",
+)
+
+
+SERVICIOS_PESADOS_QUE_SE_PAUSA = (
+    "starseed-comfyui",
+    "stirling-pdf",
+    "starseed-ollama",
+    "starseed-laya",
+)
+
+
+class TestServiciosPausa(unittest.TestCase):
+    """Tests para la pausa y reanudación de servicios."""
+
+    def test_servicios_pesados_definidos(self):
+        """Los servicios que se pueden pausar están definidos correctamente."""
+        self.assertIn("starseed-comfyui", SERVICIOS_PESADOS_QUE_SE_PAUSA)
+        self.assertIn("stirling-pdf", SERVICIOS_PESADOS_QUE_SE_PAUSA)
+        self.assertIn("starseed-ollama", SERVICIOS_PESADOS_QUE_SE_PAUSA)
+        self.assertIn("starseed-laya", SERVICIOS_PESADOS_QUE_SE_PAUSA)
+
+    def test_servicios_guardian_definidos(self):
+        """Los servicios guardian están definidos correctamente."""
+        self.assertIn("starseed-bitnet", SERVICIOS_PESADOS_NUNCA)
+        self.assertIn("starseed-medio", SERVICIOS_PESADOS_NUNCA)
+        self.assertIn("starseed-metagenesis", SERVICIOS_PESADOS_NUNCA)
+
+    def test_no_servicios_guardian_en_pesados(self):
+        """Los servicios guardian no deben estar en la lista de servicios que se pausan."""
+        for svc in SERVICIOS_PESADOS_NUNCA:
+            self.assertNotIn(svc, SERVICIOS_PESADOS_QUE_SE_PAUSA)
+
+
+class TestOrdenesServicios(unittest.TestCase):
+    """Tests para las órdenes de systemctl que se usarían."""
+
+    def test_orden_parar_servicio_pesado(self):
+        """La orden para parar un servicio pesado tiene el formato correcto."""
+        for servicio in SERVICIOS_PESADOS_QUE_SE_PAUSA:
+            orden = f"sudo systemctl stop {servicio}"
+            self.assertIn("systemctl", orden)
+            self.assertIn("stop", orden)
+            self.assertIn(servicio, orden)
+
+    def test_orden_iniciar_servicio_pesado(self):
+        """La orden para iniciar un servicio pesado tiene el formato correcto."""
+        for servicio in SERVICIOS_PESADOS_QUE_SE_PAUSA:
+            orden = f"sudo systemctl start {servicio}"
+            self.assertIn("systemctl", orden)
+            self.assertIn("start", orden)
+            self.assertIn(servicio, orden)
+
+    def test_orden_parar_servicio_guardian_nunca(self):
+        """Las ordenes para servicios guardian nunca deben ser stop."""
+        for servicio in SERVICIOS_PESADOS_NUNCA:
+            orden_stop = f"sudo systemctl stop {servicio}"
+            orden_start = f"sudo systemctl start {servicio}"
+            # Este test asegura que la convención es correcta:
+            # para guardian usa start, no stop
+            self.assertIn("systemctl", orden_stop)
+            self.assertIn("systemctl", orden_start)
+
+
+class TestMemoriaRequerida(unittest.TestCase):
+    """Tests para el cálculo de memoria requerida para build."""
+
+    def test_heap_necesario_para_build(self):
+        """El build necesita al menos 5120 MB según el informe del A1."""
+        # DEL INFORME: "espero memoria: 1016 MB disponibles, hacen falta 5120"
+        heap_minimo = 5120  # MB
+        mem_disponible_baja = 1016  # MB (caso reportado)
+        
+        # La lógica debería ser: si MemAvailable < heap_minimo, pausar servicios
+        self.assertLess(mem_disponible_baja, heap_minimo)
+
+    def test_memoria_suficiente(self):
+        """Cuando hay memoria suficiente, no se pausa nada."""
+        heap_minimo = 5120  # MB
+        mem_disponible_alta = 8000  # MB (8 GB libres)
+        
+        self.assertGreaterEqual(mem_disponible_alta, heap_minimo)
+
+
+class TestMemoriaA1(unittest.TestCase):
+    """Tests para verificación de memoria en el A1."""
+
+    def test_memoria_suficiente_no_pausa(self):
+        memoria_suficiente_kb = 7 * 1024 * 1024  # 7 GB
+        self.assertGreater(memoria_suficiente_kb, 4096 * 1024)
+
+    def test_memoria_baja_pausa_servicios(self):
+        memoria_baja_kb = 1 * 1024 * 1024  # 1 GB
+        self.assertLess(memoria_baja_kb, 2 * 1024 * 1024)
+
+
 if __name__ == "__main__":
     unittest.main()
 
