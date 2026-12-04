@@ -432,3 +432,78 @@ class TestNombreMaggasukhaEnTextos(unittest.TestCase):
         a = P.accion_de("xai", P.SIN_CUPO, "top-up required")
         self.assertIn("Maggasukha", a["texto"])
         self.assertNotIn("Alex", a["texto"])
+
+
+class TestModelosExtraGemini(unittest.TestCase):
+    """(AGY1201C-d2) Los mejores modelos gratuitos de Gemini entran en modelos_extra."""
+
+    CATALOGO_GEMINI = {
+        "models": [
+            {"name": "models/gemini-1.5-flash", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-1.5-flash-lite", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-1.5-pro", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-2.0-flash", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-2.0-flash-lite", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-2.5-flash", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-2.5-flash-lite", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-2.5-pro", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-3.0-flash", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-3.5-flash", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-3.5-flash-lite", "supportedGenerationMethods": ["generateContent"]},
+            {"name": "models/gemini-3.5-pro", "supportedGenerationMethods": ["generateContent"]},
+        ]
+    }
+
+    def test_gemini_gratuitos_selecciona_flash_primero(self):
+        """Los modelos flash (sin lite) van antes que flash-lite."""
+        ids = P.gemini_gratuitos(self.CATALOGO_GEMINI)
+        flash_indices = [i for i, m in enumerate(ids) if "flash" in m and "flash-lite" not in m]
+        flash_lite_indices = [i for i, m in enumerate(ids) if "flash-lite" in m]
+        if flash_indices and flash_lite_indices:
+            self.assertLess(min(flash_indices), min(flash_lite_indices))
+
+    def test_gemini_gratuitos_orden_por_version(self):
+        """Dentro de cada categoría, versión más nueva primero."""
+        ids = P.gemini_gratuitos(self.CATALOGO_GEMINI)
+        flash_35 = next((i for i, m in enumerate(ids) if "3.5-flash" in m and "lite" not in m), None)
+        flash_25 = next((i for i, m in enumerate(ids) if "2.5-flash" in m and "lite" not in m), None)
+        flash_15 = next((i for i, m in enumerate(ids) if "1.5-flash" in m and "lite" not in m), None)
+        if flash_35 is not None and flash_25 is not None:
+            self.assertLess(flash_35, flash_25)
+        if flash_25 is not None and flash_15 is not None:
+            self.assertLess(flash_25, flash_15)
+
+    def test_gemini_gratuitos_no_incluye_pro_de_pago(self):
+        """Los modelos 'pro' no aparecen porque son de pago."""
+        ids = P.gemini_gratuitos(self.CATALOGO_GEMINI)
+        for m in ids:
+            self.assertNotIn("-pro", m)
+
+    def test_modelos_extra_gemini_entran_en_rotacion(self):
+        """Los modelos en modelos_extra de Google entran en la rotación cuando escribe."""
+        informe = {
+            "pasarelas": [
+                {"clave": "google", "estado": ESCRIBE,
+                 "modelos_extra": ["gemini-3.5-flash", "gemini-3.0-flash", "gemini-2.5-flash"]},
+                {"clave": "groq", "estado": ESCRIBE}
+            ]
+        }
+        utiles, _ = P.modelos_utiles(
+            ["groq/openai/gpt-oss-20b", "google/gemini-3.5-flash-lite"], informe)
+        self.assertIn("google/gemini-3.5-flash", utiles)
+        self.assertIn("google/gemini-3.0-flash", utiles)
+        self.assertIn("google/gemini-2.5-flash", utiles)
+
+    def test_modelos_extra_gemini_no_entran_si_google_no_escribe(self):
+        """Los modelos_extra no entran si Google está sin cupo o caída."""
+        informe = {
+            "pasarelas": [
+                {"clave": "google", "estado": SIN_CUPO,
+                 "modelos_extra": ["gemini-3.5-flash", "gemini-3.0-flash"]},
+                {"clave": "groq", "estado": ESCRIBE}
+            ]
+        }
+        utiles, apartados = P.modelos_utiles(
+            ["groq/openai/gpt-oss-20b", "google/gemini-3.5-flash-lite"], informe)
+        self.assertEqual(utiles, ["groq/openai/gpt-oss-20b"])
+        self.assertEqual(apartados, [("google/gemini-3.5-flash-lite", SIN_CUPO)])
