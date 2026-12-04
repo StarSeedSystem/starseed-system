@@ -110,9 +110,10 @@ const COMANDOS_APP: &[&str] = &[
     "nas_listar",
     "nas_leer",
     // (ALC1125B) Almacenes: detección nativa de medios en macOS, Linux, Windows y Android.
-    // Da cada volumen con identidad estable (UUID + serie): etiqueta, sistema de archivos,
-    // extraíble, total, libre, punto de montaje y si es el disco del sistema (src/almacenes.rs).
-    "almacenes_listar",
+     // Da cada volumen con identidad estable (UUID + serie): etiqueta, sistema de archivos,
+     // extraíble, total, libre, punto de montaje y si es el disco del sistema (src/almacenes.rs).
+     // Inventario: architecture/permisos-y-control-del-dispositivo.md §4.8.1 (allow-almacenes-listar).
+     "almacenes_listar",
     // ALC1125H-d1: almacenes — formatear, montar y desmontar medios (parte 1 de 3)
     // ALC1125H-d2: almacenes — renombrar medios (parte 2 de 3)
     "almacenes_formatos_disponibles",
@@ -248,6 +249,11 @@ const COMANDOS_APP: &[&str] = &[
 ];
 
 fn main() {
+    // (ALC1125B) COMANDOS_APP es el espejo del `generate_handler!` de src/lib.rs: si cambia la
+    // superficie de los almacenes (nombres de comando o firmas), se regenera el manifiesto de la app
+    // para que la web publicada siga recibiendo su permiso `allow-almacenes-*` y nunca «not allowed by ACL».
+    println!("cargo:rerun-if-changed=src/almacenes.rs");
+    println!("cargo:rerun-if-changed=src/almacenes_logica.rs");
     println!("cargo:rerun-if-changed=src/android_parche.rs");
     println!("cargo:rerun-if-changed=android");
     println!("cargo:rerun-if-env-changed=STARSEED_SIN_SERVICIO_ANDROID");
