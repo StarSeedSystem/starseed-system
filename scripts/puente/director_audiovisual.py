@@ -57,6 +57,11 @@ import style_frames as SF
 
 import investigacion_web as IW
 
+try:
+    import assets_produccion as AP
+except ImportError:
+    AP = None
+
 CASA = os.environ.get("STARSEED_DIRECTOR_AV") or os.path.expanduser("~/.starseed/produccion/director-av")
 ESTADO = os.path.join(CASA, "estado.json")
 CANAL = os.path.expanduser("~/.starseed/herramientas/a1-guiones/canal")
@@ -1950,6 +1955,15 @@ def pasada():
                             log("No hay escenas del storyboard para proyecto %d" % n)
                     elif not aprobado_real:
                         log("Aprobación no verificada para proyecto %d" % n)
+
+    # 3e. Assets de producción (MAT1201A): al cerrarse «06 Assets», descarga Poly Haven a Maggabox + índice en Drive
+    if AP is not None:
+        try:
+            res_ap = AP.pasada()
+            if res_ap.get("procesados") or res_ap.get("errores"):
+                log("assets_produccion:", json.dumps(res_ap, ensure_ascii=False)[:500])
+        except Exception as e:  # noqa: BLE001
+            log("assets_produccion error:", str(e)[:200])
 
     # 4. Una tarjeta en el chat, como mucho cada 2 h (o al terminar un caso)
     termina = any(a.get("estado") == "decides" for a in st["avisos"])
