@@ -2247,3 +2247,5 @@ export function auroraToolsPromptSection(brainId?: string): string {
   }
   return parts.join("\n");
 }
+
+export { generateImage as generarImagen } from "@/ai/astraura/media/media-gen";
