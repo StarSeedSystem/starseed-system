@@ -115,6 +115,12 @@ describe("ayudantes de fuga de palabra", () => {
         expect(textoContienePegado("Beto ", "Beto")).toBe(true);
         expect(textoContienePegado("Beto hay", "Beto")).toBe(true);
     });
+
+    test("detecta el trozo pegado aunque esté incrustado entre letras (sin límites de palabra)", () => {
+        expect(textoContienePegado("abcBetovelad", "Betovela")).toBe(true);
+        expect(textoContienePegado("Betovela", "Betovela")).toBe(true);
+        expect(textoContienePegado("Betovel", "Betovela")).toBe(false);
+    });
 });
 
 async function elegirJuego(sala: Sala, juego: string) {
