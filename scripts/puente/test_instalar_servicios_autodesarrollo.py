@@ -103,6 +103,49 @@ class ServicioAutodesarrollo(unittest.TestCase):
             fuente = f.read()
         self.assertIn('choices=["ciclo"]', fuente)
 
+    def test_entrada_existe_y_ejecuta_ciclo(self):
+        orden, log, periodo, _tipo = self.mod.CADA["autodesarrollo"]
+        self.assertTrue(any(a.endswith("director_autodesarrollo.py") for a in orden))
+        self.assertEqual(orden[-1], "ciclo")
+        self.assertEqual(log, "/tmp/starseed-autodesarrollo.log")
+        self.assertEqual(periodo, 900)
+
+    def test_usa_python3_con_permiso_de_disco_y_no_un_shell(self):
+        orden = self.mod.CADA["autodesarrollo"][0]
+        self.assertEqual(orden[0], self.mod.PY3)
+        self.assertTrue(orden[0].endswith("python3"))
+        self.assertTrue(os.path.isabs(orden[0]))
+        for a in orden:
+            self.assertFalse(a.endswith("zsh"))
+            self.assertFalse(a.endswith("bash"))
+
+    def test_intervalo_900_no_vive_siempre(self):
+        periodo = self.mod.CADA["autodesarrollo"][2]
+        self.assertIsInstance(periodo, int)
+        self.assertNotIsInstance(periodo, bool)
+        self.assertEqual(periodo, 900)
+
+    def test_plist_valido_con_starseed_solo(self):
+        import plistlib
+        ruta = os.path.join(
+            self.tmp.name, "Library", "LaunchAgents", "com.starseed.autodesarrollo.plist"
+        )
+        with open(ruta, "rb") as fichero:
+            plist = plistlib.load(fichero)
+        self.assertEqual(plist["Label"], "com.starseed.autodesarrollo")
+        self.assertEqual(plist["StartInterval"], 900)
+        self.assertNotIn("KeepAlive", plist)
+        self.assertIs(plist["RunAtLoad"], True)
+        args = plist["ProgramArguments"]
+        self.assertTrue(args[0].endswith("python3") and os.path.isabs(args[0]))
+        self.assertTrue(any(a.endswith("director_autodesarrollo.py") for a in args))
+        self.assertEqual(plist["StandardOutPath"], "/tmp/starseed-autodesarrollo.log")
+        self.assertEqual(plist["StandardErrorPath"], "/tmp/starseed-autodesarrollo.log")
+
+    def test_solo_no_toca_otros_servicios(self):
+        ag = os.path.join(self.tmp.name, "Library", "LaunchAgents")
+        self.assertEqual(sorted(os.listdir(ag)), ["com.starseed.autodesarrollo.plist"])
+
 
 class InstalacionCompleta(unittest.TestCase):
     def test_sin_solo_tambien_lo_instala(self):
