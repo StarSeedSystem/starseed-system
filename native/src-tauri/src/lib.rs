@@ -92,7 +92,6 @@ mod canal_actualizacion_red;
 mod avisos_mensajes;
 // (PENA1 · parte 2) Latido del banco de llamadas con la ventana en otro escritorio: el hilo vive en
 // `banco_latido` y solo macOS lo lanza; en el resto de plataformas el comando contesta «sin-soporte».
-mod banco_latido;
 mod carpetas;
 mod disco;
 // ALC1125B: almacenes — detección nativa de medios de almacenamiento (macOS, Linux, Windows, Android).
