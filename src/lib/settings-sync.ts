@@ -40,7 +40,6 @@ import { DOCK_STORAGE_KEY, normalizeDockSyncValue } from "@/lib/dock/dock-defaul
 // (Ola MBT1027 · Mausbot) La config del Mausbot viaja con la cuenta; al bajar se
 // NORMALIZA con su propio módulo: valor de cuenta roto → la de fábrica, nunca basura.
 import { CLAVE_MAUSBOT, normalizarConfigMausbot } from "@/lib/mausbot/config";
-import { CLAVE_DISENOS } from "@/lib/mausbot/disenos";
 
 /** Claves de preferencia que viajan con la cuenta. Aditivo: ampliar sin migración. */
 export const SYNCED_KEYS = [
@@ -83,8 +82,8 @@ export const SYNCED_KEYS = [
     // "starseed.desktops.v1" — FUERA de la sincronización de cuenta (2026-09-26). Los escritorios
     //    son del PERFIL y ya los sincroniza `profile-desktops.ts` (entity_state, con LWW por
     //    savedAt); con los dos canales escribiendo la misma clave, cada uno devolvía el eco del
-//    otro y un escritorio viejo pisaba al que se estaba moviendo: Alex, «se traba y a veces
-//    se reinicia constantemente aunque intente modificar algo».
+    //    otro y un escritorio viejo pisaba al que se estaba moviendo: Alex, «se traba y a veces
+    //    se reinicia constantemente aunque intente modificar algo».
     "starseed.cursorfx.v1",              // cursor personalizado + animaciones de clic — cursor-fx.tsx
     "starseed.mausbot.v1",              // (Ola MBT1027) config del Mausbot — src/lib/mausbot/config.ts
     "starseed.mausbot.disenos.v1",      // (Ola MBT1027) diseños propios del Mausbot — src/lib/mausbot/disenos.ts
