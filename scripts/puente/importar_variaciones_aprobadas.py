@@ -22,6 +22,8 @@ def validar(ficha: dict) -> List[str]:
         fallos.append("la clave debe ser <familia>:<id>")
     if ficha.get("estado") != "aprobada":
         fallos.append("la ficha no está aprobada")
+    if not isinstance(ficha.get("movimientoReducido", {}), dict):
+        fallos.append("movimientoReducido debe ser un objeto")
     return fallos
 
 
@@ -56,7 +58,7 @@ def a_fila_variacion(ficha: dict, autor: str) -> dict:
 def a_fila_biblioteca(ficha: dict, autor: str) -> dict:
     fila = a_fila_variacion(ficha, autor)
     payload = {**fila["payload"], "clave": ficha["clave"], "licencia": ficha["licencia"]}
-    return {"owner": autor, "category": "diseno", "folder": ficha["familia"], "name": ficha["nombre"],
+    return {"owner": autor, "category": "design", "folder": ficha["familia"], "name": ficha["nombre"],
             "kind": "variacion", "payload": payload, "tags": [f"clave:{ficha['clave']}", *fila["etiquetas"]]}
 
 
@@ -75,7 +77,7 @@ def publicar(ficha: dict, base: str, cabeceras: Dict[str, str], autor: str, seco
     tabla = "os_variaciones" if nueva else "library_public_items"
     fila = (a_fila_variacion if nueva else a_fila_biblioteca)(ficha, autor)
     filtro = ({"clave": f"eq.{ficha['clave']}", "titulo": f"eq.{ficha['nombre']}"} if nueva else
-              {"name": f"eq.{ficha['nombre']}", "category": "eq.diseno", "folder": f"eq.{ficha['familia']}",
+              {"name": f"eq.{ficha['nombre']}", "category": "eq.design", "folder": f"eq.{ficha['familia']}",
                "tags": "cs.{" + json.dumps(f"clave:{ficha['clave']}") + "}"})
     consulta = urllib.parse.urlencode(filtro, safe=".,:{}\"")
     _, existentes = http("GET", f"{base}/{tabla}?select=id&{consulta}", None, cabeceras)

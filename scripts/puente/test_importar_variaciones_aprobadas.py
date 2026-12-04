@@ -37,6 +37,7 @@ class PruebasImportador(unittest.TestCase):
         malas = imp.validar({**FICHA, "clave": "otra:x", "estado": "propuesta"})
         self.assertEqual(len(malas), 2)
         self.assertTrue(imp.validar({"estado": "aprobada"}))
+        self.assertTrue(imp.validar({**FICHA, "movimientoReducido": None}))
 
     def test_cargar_filtra_estado_y_defectos(self) -> None:
         with tempfile.TemporaryDirectory() as d:
@@ -55,7 +56,7 @@ class PruebasImportador(unittest.TestCase):
         self.assertEqual((v["tipo"], v["titulo"], v["autor"]), ("variacion", "Respiración lenta", AUTOR))
         self.assertEqual(v["payload"]["movimientoReducido"]["recorridoPx"], 0)
         b = imp.a_fila_biblioteca(FICHA, AUTOR)
-        self.assertEqual((b["category"], b["folder"], b["owner"]), ("diseno", "animacion", AUTOR))
+        self.assertEqual((b["category"], b["folder"], b["owner"]), ("design", "animacion", AUTOR))
         self.assertIn("clave:animacion:respiracion", b["tags"])
         self.assertEqual(b["payload"]["referencias"][0]["id"], "motions")
 
