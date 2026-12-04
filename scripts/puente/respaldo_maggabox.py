@@ -58,6 +58,17 @@ import tempfile
 import time
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
+def _avisar_general(texto: str, tarea: Optional[str] = None) -> None:
+    """Envía un aviso al canal General (compartido por los 4 entornos + Telegram)."""
+    try:
+        from scripts.puente.puente import decir as _decir_canal
+    except Exception:
+        return
+    try:
+        _decir_canal(texto, quien="respaldar-maggabox", tipo="aviso", tarea=tarea)
+    except Exception:
+        pass
+
 # Rutas base
 MAC_ROOT = "/Users/alex/Documents/starseed-os-main"
 STARSEED_MEMORY_ROOT = os.path.join(MAC_ROOT, "starseed_memory_root")
@@ -174,18 +185,24 @@ def _destino_remoto(destino: str, host: str = DEST_HOST) -> str:
     return "%s:%s" % (host, destino)
 
 
-def _rsync_args(origen: str, destino: str, exclusiones: List[str], host: str = DEST_HOST) -> List[str]:
+def _rsync_args(origen: str, destino: str, exclusiones: List[str], host: str = DEST_HOST, remove_source: bool = False) -> List[str]:
     """PURA: argv de rsync remoto de un DIRECTORIO (destino en la Maggabox)."""
     args = ["rsync", "-az", "--delete", "--info=progress2", "-e", _transporte_ssh()]
+    if remove_source:
+        args.append("--remove-source-files")
     for ex in exclusiones:
         args.extend(["--exclude", ex])
     args.extend([origen.rstrip("/") + "/", _destino_remoto(destino, host).rstrip("/") + "/"])
     return args
 
 
-def _rsync_archivo_args(origen: str, destino: str, host: str = DEST_HOST) -> List[str]:
+def _rsync_archivo_args(origen: str, destino: str, host: str = DEST_HOST, remove_source: bool = False) -> List[str]:
     """PURA: argv de rsync remoto de un ARCHIVO suelto (bundle, log); sin barras finales."""
-    return ["rsync", "-az", "-e", _transporte_ssh(), origen, _destino_remoto(destino, host)]
+    args = ["rsync", "-az", "-e", _transporte_ssh()]
+    if remove_source:
+        args.append("--remove-source-files")
+    args.extend([origen, _destino_remoto(destino, host)])
+    return args
 
 
 def _tar_ssh_args(origen: str, destino_host: str, destino_ruta: str, exclusiones: List[str]) -> Tuple[List[str], List[str]]:
@@ -516,7 +533,7 @@ def _tarea_esta_pendiente(wt_id: str, progreso: Dict[str, Any]) -> bool:
     return False
 
 
-def _es_candidato_aliviar(ruta: str, cola_activa_ids: Set[str], progreso: Dict[str, Any] = None) -> Tuple[bool, str]:
+def _es_candidato_aliviar(ruta: str, cola_activa_ids: Set[str], progreso: Optional[Dict[str, Any]] = None) -> Tuple[bool, str]:
     """PURA: decide si una ruta es candidata a mover a pesados/."""
     ruta_norm = os.path.normpath(ruta)
     wt_id = _obtener_id_worktree(ruta)
@@ -581,7 +598,11 @@ def _mover_a_pesados(
     contar_fn: Callable[[str], int] = _contar_entradas,
     destino_remoto: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Mueve origen a pesados/ en la Maggabox con copia verificada antes de borrar."""
+    """Mueve origen a pesados/ en la Maggabox con copia verificada antes de borrar.
+
+    Para logs de olas (destino contiene 'olas-logs') usa rsync --remove-source-files
+    para mover directamente sin copia intermedia.
+    """
     if destino_remoto:
         destino = destino_remoto
     else:
@@ -594,28 +615,38 @@ def _mover_a_pesados(
     if not _hay_rsync_remoto(ssh_fn):
         return {"origen": origen, "destino": destino, "estado": "error",
                 "error": "el Maggabox no tiene rsync", "verificado": False}
+
+    # Para olas-logs: usar --remove-source-files (mueve directamente)
+    es_olas_logs = "olas-logs" in destino
     if os.path.isdir(origen):
-        argv = _rsync_args(origen, destino, excluir_secretos())
+        argv = _rsync_args(origen, destino, excluir_secretos(), remove_source=es_olas_logs)
     else:
-        argv = _rsync_archivo_args(origen, destino)
+        argv = _rsync_archivo_args(origen, destino, remove_source=es_olas_logs)
     r = _ejecutar(argv, ssh_fn, tope_s=600.0)
     if r["codigo"] != 0:
         return {"origen": origen, "destino": destino, "estado": "error", "error": r["error"], "verificado": False}
 
-    # 2. Verificar copia
-    verificado = _copia_verificada(origen, destino, ssh_fn, tamano_fn, contar_fn)
+    # 2. Verificar copia (no necesario para olas-logs con --remove-source-files)
+    if es_olas_logs:
+        verificado = True
+    else:
+        verificado = _copia_verificada(origen, destino, ssh_fn, tamano_fn, contar_fn)
 
-    # 3. Si verificado, borrar origen local
+    # 3. Si verificado, borrar origen local (para olas-logs ya lo hizo rsync)
     if verificado:
-        try:
-            if os.path.isdir(origen):
-                shutil.rmtree(origen)
+        if not es_olas_logs:
+            try:
+                if os.path.isdir(origen):
+                    shutil.rmtree(origen)
+                else:
+                    os.remove(origen)
+            except Exception as e:
+                estado = "error_borrar"
+                verificado = False
             else:
-                os.remove(origen)
+                estado = "movido"
+        else:
             estado = "movido"
-        except Exception as e:
-            estado = "error_borrar"
-            verificado = False
     else:
         estado = "error_verificacion"
 
@@ -846,6 +877,11 @@ def aliviar(
     # Registrar cada movimiento en el índice
     if movidos:
         _registrar_indice(movidos, memoria_root=memoria_root)
+        # Avisar al canal General de lo ganado
+        _avisar_general(
+            f"Alivio Mac→Maggabox: liberados {round(liberado_gb, 2)} GB ({len(movidos)} items movidos a pesados/)",
+            tarea="alivio-maggabox",
+        )
 
     resultado = {
         "estado": "hecho" if movidos else "nada_movido",

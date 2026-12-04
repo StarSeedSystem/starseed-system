@@ -492,6 +492,114 @@ class TestAliviar(unittest.TestCase):
             for movido in resultado["movidos"]:
                 self.assertTrue(movido.get("verificado"), "cada movimiento debe estar verificado")
 
+    def test_aliviar_olas_logs_usa_remove_source_files(self):
+        """Verifica que los logs de olas usan rsync --remove-source-files."""
+        ahora = time.time()
+        olas_dir = os.path.join(STARSEED_MEMORY_ROOT, "olas")
+        olas_log = os.path.join(olas_dir, "log-2026-01-01.md")
+
+        def existe_fn(path):
+            return path in (olas_dir, olas_log)
+
+        def es_directorio_fn(path):
+            return path == olas_dir
+
+        def listar_fn(path):
+            if path == olas_dir:
+                return ["log-2026-01-01.md"]
+            return []
+
+        def mtime_fn(path):
+            return ahora - 10 * 86400  # 10 días
+
+        def tamano_fn(path):
+            return 100_000  # 100 MB
+
+        def contar_fn(path):
+            return 1
+
+        with patch.object(R, "_libre_gb", return_value=5.0):
+            resultado = R.aliviar(
+                ssh_fn=self.ssh,
+                mac_root=MAC_ROOT,
+                wt_root=WT_ROOT,
+                downloads=DOWNLOADS,
+                destino_base=DEST_BASE,
+                objetivo_gb=25,
+                seco=False,
+                guardar_log=self.guardados.append,
+                cola_activa_ids=set(),
+                existe_fn=existe_fn,
+                es_directorio_fn=es_directorio_fn,
+                listar_fn=listar_fn,
+                mtime_fn=mtime_fn,
+                tamano_fn=tamano_fn,
+                contar_fn=contar_fn,
+            )
+
+        self.assertTrue(resultado.get("movidos"), "no se movió ningún candidato")
+        for movido in resultado["movidos"]:
+            self.assertTrue(movido.get("verificado"), "cada movimiento debe estar verificado")
+            # Verificar que el destino contiene olas-logs
+            self.assertIn("olas-logs", movido["destino"])
+        # Verificar que se llamó rsync con --remove-source-files
+        rsync_calls = [c for c in self.ssh.llamadas if c[0] == "rsync"]
+        self.assertTrue(len(rsync_calls) > 0)
+        args = " ".join(rsync_calls[0])
+        self.assertIn("--remove-source-files", args)
+
+    def test_aliviar_envia_aviso_canal_general(self):
+        """Verifica que aliviar envía aviso al canal General cuando mueve archivos."""
+        ahora = time.time()
+        next_cache = os.path.join(MAC_ROOT, ".next", "cache")
+
+        def existe_fn(path):
+            return path == next_cache
+
+        def es_directorio_fn(path):
+            return path == next_cache
+
+        def listar_fn(path):
+            return []
+
+        def mtime_fn(path):
+            return ahora - 2 * 86400
+
+        def tamano_fn(path):
+            return 3_000_000  # 3 GB
+
+        def contar_fn(path):
+            return 10
+
+        with patch.object(R, "_libre_gb", return_value=5.0), \
+             patch("scripts.puente.puente.decir") as mock_decir:
+            resultado = R.aliviar(
+                ssh_fn=self.ssh,
+                mac_root=MAC_ROOT,
+                wt_root=WT_ROOT,
+                downloads=DOWNLOADS,
+                destino_base=DEST_BASE,
+                objetivo_gb=25,
+                seco=False,
+                guardar_log=self.guardados.append,
+                cola_activa_ids=set(),
+                existe_fn=existe_fn,
+                es_directorio_fn=es_directorio_fn,
+                listar_fn=listar_fn,
+                mtime_fn=mtime_fn,
+                tamano_fn=tamano_fn,
+                contar_fn=contar_fn,
+            )
+
+        self.assertTrue(resultado.get("movidos"), "no se movió ningún candidato")
+        # Verificar que se llamó decir con el aviso
+        mock_decir.assert_called_once()
+        call_args = mock_decir.call_args
+        # decir(texto, quien=None, tipo="mensaje", tarea=None) - keyword args
+        self.assertIn("Alivio Mac→Maggabox", call_args[0][0])
+        self.assertEqual(call_args[1].get("tipo"), "aviso")
+        self.assertEqual(call_args[1].get("quien"), "respaldar-maggabox")
+
 
 class TestEstado(unittest.TestCase):
     """`estado` muestra espacio, últimos respaldos, bundles y log_existe."""
