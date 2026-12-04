@@ -98,6 +98,10 @@ describe("disponibilidad.ts", () => {
       const bits = decodificar(piezas[0].bits);
       expect(vistosDe(piezas[0], bits)).toEqual([2, 9]);
     });
+
+    it("sin nada que anunciar no genera piezas", () => {
+      expect(anuncio("nodo-calado", "vacio", 10, [], 0)).toEqual([]);
+    });
   });
 
   describe("casos borde", () => {
