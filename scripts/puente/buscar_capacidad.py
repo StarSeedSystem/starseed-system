@@ -421,13 +421,15 @@ def escritores_con_ergo(escritores, estado_frontera):
 
 def plan_nube(elegibles, agotadas, runs_vivos, pausa, reaperturas, ahora, listas_mac=0, tope_mac=0,
               tope_runs=TOPE_RUNS_NUBE, por_run=TAREAS_POR_RUN, max_reabrir=REABRIR_POR_PASADA,
-              motivo_tope="", notas=None, potenciado=False):
+              motivo_tope="", notas=None, potenciado=False, mac_guardada=False):
     """PURA. Qué hacer con la nube: {"lanzar": n, "reabrir": [ids], "trabajadores": w, "por_que": str}.
 
     - En pausa o con los jobs al tope: nada, diciendo por qué es ese el tope (`motivo_tope`).
     - Las elegibles van primero. Si no llenan el sitio libre, se reabren agotadas (las que
       `puede_reabrir`), pero nunca tantas que la Mac se quede sin trabajo para su tope:
       la nube suma, no le quita a la Mac lo que la Mac ya puede hacer.
+    - Si `mac_guardada` es True (guardia de disco o memoria activa), la Mac no reserva nada:
+      todo el sitio libre va a la nube.
     """
     nada = {"lanzar": 0, "reabrir": [], "trabajadores": 0}
     if pausa:
@@ -442,7 +444,10 @@ def plan_nube(elegibles, agotadas, runs_vivos, pausa, reaperturas, ahora, listas
     elegibles = list(elegibles or [])
     reabrir = []
     if len(elegibles) < sitio:
-        sobra_mac = max(0, int(listas_mac) - int(tope_mac))
+        if mac_guardada:
+            sobra_mac = sitio - len(elegibles)
+        else:
+            sobra_mac = max(0, int(listas_mac) - int(tope_mac))
         cupo = min(max_reabrir, sitio - len(elegibles), sobra_mac)
         candidatas = [t for t in (agotadas or [])
                       if (puede_reabrir_potenciada((reaperturas or {}).get(t), ahora) if potenciado
@@ -2189,6 +2194,54 @@ def buscar(aplicar=False, sondear_medios=True, mac=True, origen="boton", ahora=N
             "hechas": hechas,
             "error": error_msg,
         }
+
+
+def _es_error_transitorio(error: str) -> bool:
+    """PURA: ¿es este error transitorio (vale la pena reintentar)?
+    Transitorios: fallos de red, 5xx, timeouts, rate limits temporales.
+    Definitivos: sin espacio en disco, permisos, configuración rota.
+    """
+    error_lower = str(error or "").lower()
+    # Definitivos: nunca se arreglan reintentando
+    definitivos = (
+        "no space left on device",
+        "disk full",
+        "permission denied",
+        "authentication failed",
+        "unauthorized",
+        "forbidden",
+        "not found",
+        "does not exist",
+        "invalid configuration",
+        "bad config",
+        "syntax error",
+    )
+    for d in definitivos:
+        if d in error_lower:
+            return False
+    # Transitorios: problemas de red, servidor, rate limits
+    transitorios = (
+        "temporary failure",
+        "timeout",
+        "timed out",
+        "connection refused",
+        "connection reset",
+        "network",
+        "dns",
+        "502", "503", "504", "520", "521", "522", "523", "524",
+        "rate limit",
+        "too many requests",
+        "429",
+        "service unavailable",
+        "temporarily unavailable",
+        "try again",
+        "retry",
+    )
+    for t in transitorios:
+        if t in error_lower:
+            return True
+    # Por defecto, si no es claramente definitivo, lo tratamos como transitorio
+    return True
 
 
 def _lanzar_job_con_reintentos(trabajadores: int, max_reintentos: int = REINTENTOS_GITHUB) -> tuple[bool, str]:
