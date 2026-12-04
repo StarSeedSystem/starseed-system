@@ -1,0 +1,122 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "ola": "almacenes-cerebros-1125",
+   "prioridad": 72,
+   "id": "ALC1125Fc",
+   "titulo": "Almacenes: la capacidad de almacenamiento como señal de capa (privada, grupo, comunidad, pública) (parte 1 de 3)",
+   "archivos": [
+    "src/lib/almacenes/oferta.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee primero architecture/almacenes-cerebros.md (petición de Maggasukha del 25-11) y síguelo; amplía lo que ya existe en src/lib/storage y src/lib/brains, no lo reescribas. Reglas: toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm nuevas; en Rust solo crates que ya están en Cargo.toml; textos de interfaz en español con los tokens del tema; privacidad y guardas del contrato innegociables (cifrado en la neurona del dueño, nunca el disco del sistema, nada se borra sin confirmación local, los conflictos nunca pisan). Sección 5 (última parte): la oferta de almacenamiento se anuncia como las demás capacidades de la neurona (reutiliza capacidades-nodo.ts y el patrón de internet compartido y capacidad por malla): cuánto, a quién (privada, grupo, comunidad, pública), cuándo y con qué tope; apagada por defecto. Pruebas.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46189142275`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 46123533769) falla «pruebas TS»: 235:60\n ❯ mountStateImpl node_modules/react-dom/cjs/react-dom-client.development.js:6355:24\n ❯ mountState node_modules/react-dom/cjs/react-dom-client.development.js:6376:22\n ❯ Object.useState node_modules/react-dom/cjs/react-dom-client.development.js:22784:18\n ❯ Proxy.process.env.NODE_ENV.exports.useState node_modules/react/cjs/react.development.js:1500:34\n ❯ AjustesNeurona src/components/mesh/mapa-senales/ajustes-centro.tsx:235:45\n ❯ Object.react-stack-bottom-frame node_modules/react-dom/cjs/react-dom-client.development.js:22428:20\n ❯ renderWithHooks node_modules/react-dom/cjs/react-dom-client.development.js:5757:22\n\n\n2026-11-28T08:06:01.9855454Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46189142275:refs/remotes/origin/nube/46189142275\"` y `git cherry-pick --no-commit 10c34d118485`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/almacenes/__tests__/oferta.test.ts, src/lib/almacenes/oferta.ts, src/lib/network/capacidades-nodo.ts, src/lib/network/ficha-propia.ts, src/lib/recursos/adaptadores.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "ALC1125Fb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46189142275",
+   "dependencias_ya_en_main": [
+    "ALC1125A",
+    "ALC1125E-d2"
+   ]
+  },
+  {
+   "id": "CIC1002",
+   "ola": "capacidad-1002",
+   "titulo": "Validación del ciclo de vida de tareas",
+   "archivos": [
+    "starseed_memory_root/pruebas/ciclo-vida-tareas-CIC1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro y pequeño para validación del ciclo de vida de tareas. El módulo debe exportar una función que reciba un array de tareas con id, estado (creada, en_progreso, completada, fallida, cancelada), cola_id, creado_en, actualizado_en y duracion_ms, y retorne un objeto con: tareas_totales, tareas_por_estado, tareas_activas, tareas_completadas, tareas_fallidas, tareas_canceladas, duracion_promedio_ms, salud_ciclo_vida. Incluye tests que verifiquen detección de tareas completas, tareas fallidas, manejo de lista vacía y cálculo correcto de duración promedio. Sin red, sin credenciales, sin git. Código en español con acentos."
+  },
+  {
+   "id": "SP092940b",
+   "ola": "Imaginación profunda 2026-09-29 · 2.ª tanda",
+   "titulo": "Unificar patrón toggle accesible en selectores de creación",
+   "archivos": [
+    "src/components/creation/creation-fields.tsx",
+    "src/components/creation/social-crosspost.tsx",
+    "src/components/creation/library-location-picker.tsx"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta: la recomendación es de la imaginación profunda del 2026-09-29 y el código ha cambiado desde entonces; si ya está hecho o ya no aplica, responde «NO APLICA: <motivo>» y para. ORIGEN: sueño profundo SA092938 (creacion × ux-accesibilidad-diseno) del 2026-09-29, ajustado por claude-opus-5-5. Informe: `starseed_memory_root/dream/profundo/2026-09-29/creacion--ux-accesibilidad-diseno.md`.\n\nHALLAZGO: Añadir roles ARIA y aria-pressed a todos los selectores toggle — DestSelector, TipoSelector, chips de canal, widgets, bibliotecas y selectores de lenguaje son botones toggle sin aria-pressed ni radiogroup; los lectores de pantalla no anuncian qué está seleccionado, incluso antes de actos irreversibles.\nCITA: src/components/creation/creation-fields.tsx:108 · impacto 3 · esfuerzo 1 · confianza 1.00\nPROPUESTA: Añadir role='radiogroup'/'group' y aria-pressed (o aria-checked) a cada botón toggle, replicando el patrón ya correcto de TagSelector (creation-fields.tsx:278).\nCONSEJO DE JEV: regla: alta\n\nANTES DE ESCRIBIR NADA: abre la cita y comprueba que sigue siendo cierto. Si ya está resuelto o no aplica, no inventes trabajo: responde `NO APLICA: <motivo>` y para.\n\nSi aplica: toca SOLO src/components/creation/creation-fields.tsx, src/components/creation/social-crosspost.tsx, src/components/creation/library-location-picker.tsx, máximo 120 líneas por archivo; si no cabe, haz el primer paso y dilo en el commit. Reglas de la casa en `memory/workflow-actual.md`: si una prueba falla se arregla el código, no la prueba; integrado no es aplicado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261021-060551-SP092940`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261021-060551-SP092940:refs/remotes/origin/nube/a1-20261021-060551-SP092940\"` y `git cherry-pick --no-commit 4ca05b5c06ca 5cc195c51731 97f0928044ac f70c6bb93590`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/creation/creation-fields.tsx, src/components/creation/library-location-picker.tsx, src/components/creation/social-crosspost.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "aprobacion": false,
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261021-060551-SP092940"
+  },
+  {
+   "id": "FS1013Cb",
+   "ola": "Ola 1013F · El fundamento de StarSeed dentro del OS: diamante, piedra filosofal y alquimia",
+   "titulo": "Fundamento: que se encuentre (Biblioteca, lanzador de apps y bienvenida)",
+   "archivos": [
+    "src/components/dashboard/apps/app-catalog.ts",
+    "src/lib/library/packages.ts",
+    "src/components/fundamento/__tests__/fundamento-registro.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Reglas: como mucho 120 líneas nuevas por archivo; nada de `any`; comentarios en español; pruebas vitest (NODE_ENV=test); no toques archivos fuera de la lista. Regla de descubribilidad de CLAUDE.md §11: añade la app «Fundamento de StarSeed» (ruta `/fundamento`, icono Gem) al `APP_CATALOG` y a `APP_COLLECTIONS.starseed`, y una ficha en la Biblioteca (`packages.ts`, kind 'app', payload {route:'/fundamento'}; como icono usa una clave que YA exista en ICON_MAP de package-store.tsx — 'Gem' si está, si no 'Sparkles' — porque ese archivo no está en tu lista). No toques el OmniDock. Prueba: el catálogo y la Biblioteca contienen la entrada con esa ruta.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261014-210808`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261014-210808:refs/remotes/origin/nube/a1-20261014-210808\"` y `git cherry-pick --no-commit 8eaade3d857d 7be6a1c5074f b77c06d519e8 9a3990379998`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: memory/aprendizaje-olas.md, src/components/dashboard/apps/app-catalog.ts, src/components/fundamento/__tests__/fundamento-registro.test.ts, src/lib/library/packages.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261014-210808",
+   "dependencias_ya_en_main": [
+    "FS1013B"
+   ]
+  },
+  {
+   "id": "VZR1011Ac",
+   "ola": "Ola 1011I · Voces locales fluidas (Chatterbox, OpenVoice V2; F5/XTTS opcionales personales) y el pato Open Duck Mini como cuerpo de bots y agentes",
+   "titulo": "Motor Chatterbox local (Multilingual V3 y paquetes de español; Turbo y Nano)",
+   "archivos": [
+    "native/astraura-voice/chatterbox/servidor.py",
+    "native/astraura-voice/chatterbox/test_servidor.py",
+    "native/astraura-voice/chatterbox/README.md"
+   ],
+   "depende": [],
+   "prompt": "CONTRATO: `architecture/astraura-voces-y-robots.md` (léelo ENTERO; el §1 tiene licencias y datos VERIFICADOS el 2026-10-11 — no inventes otros). Reutiliza lo que YA existe y no lo dupliques: `architecture/aurora-voz-motores.md` + `src/lib/aurora/tts-oss/engine-registry.ts` (cadena `buildVoiceChain`, `AUTO_ENDPOINT_ORDER`, OpenVoice V2 ya es el motor principal), `architecture/forja-voz-158.md` §4 (en producto solo MIT/Apache), `src/lib/aurora/voz-starseed/` (motor único por niveles, Supertonic: la voz F1 de Astraura que le gusta a Alex se mantiene), `src/lib/voces/` (clonación con consentimiento obligatorio, trocear, perfil neuronal), `src/lib/astraura/needle3-client.ts` y `decision-hibrida.ts` (capa Needle), `architecture/astraura-bots.md` y `src/lib/astraura-bots/` (cuerpos, acciones con META y riesgo). Reglas: «basta de ilusiones»; nunca descargas automáticas de pesos (solo con permiso y tras comprobar ≥ 3 veces el espacio); en la Mac de Alex (8 GB) los motores pesados ceden ante el enjambre (`scripts/puente/guardia-memoria.py`); clonar una voz exige consentimiento explícito de su dueño y jamás se imita a una persona real sin él; nada no comercial en uso comercial; nada de claves en código; ningún sondeo a Supabase; textos en español claro y accesibles; nunca `next build` en la Mac. Toda repo o modelo que entre lleva su ficha en la Biblioteca (`src/lib/library/packages.ts`, `kind: \"ai-source\"` o `\"repo\"`) con comprobación de versión (regla de CLAUDE.md). Pruebas (vitest o pytest) sin red ni GPU. Al terminar, resumen honesto.\n\nTAREA: Servicio local en 127.0.0.1 (puerto libre del rango del demonio de voz; mira `native/astraura-voice/daemon.mjs`) que sirve Chatterbox (https://github.com/resemble-ai/chatterbox, MIT): Multilingual V3 para español (y los paquetes dedicados de español latino y de España si su README los publica con nombre), Turbo y Nano para inglés. Lee su README REAL para instalar y para su API de Python (referencia de voz, exageración, etiquetas como [laugh]); usa CPU, MPS o CUDA según haya. Endpoints: `/salud` (con dispositivo y modelos cargados), `POST /generar` (texto, idioma, referencia de voz opcional, exageración) y `POST /generar/stream` por frases. La marca de agua Perth se conserva SIEMPRE. Mide y devuelve el primer audio y el factor de tiempo real de cada petición. Carga perezosa, descarga del modelo tras 5 min sin uso y respeta la cesión de memoria del demonio. Pruebas con el modelo simulado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/38208724908`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: tsc: cutionCallbackInfo const&)>) [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n126: 0x100b0aefc node::LoadEnvironment(node::Environment*, std::__1::function<v8::MaybeLocal<v8::Value> (node::StartExecutionCallbackInfo const&)>, std::__1::function<void (node::Environment*, v8::Local<v8::Value>, v8::Local<v8::Value>)>) [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n127: 0x100c526c8 node::NodeMainInstance::Run() [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n128: 0x100bc307c node::Start(int, char**) [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n129: 0x184d29d54 start [/usr/lib/dyld]\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/38208724908:refs/remotes/origin/nube/38208724908\"` y `git cherry-pick --no-commit 93bd665ad7f7`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: memory/aprendizaje-olas.md, native/astraura-voice/chatterbox/README.md, native/astraura-voice/chatterbox/run_tests.py, native/astraura-voice/chatterbox/servidor.py, native/astraura-voice/chatterbox/test_servidor.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/38208724908"
+  },
+  {
+   "id": "OC1010Ab",
+   "ola": "Ola 1010S · Medidor de Oracle",
+   "titulo": "Gasto diario de Oracle en la tarjeta de «Consumo y créditos»",
+   "archivos": [
+    "src/components/mando/oracle-gasto-dias.tsx",
+    "src/components/mando/__tests__/oracle-gasto-dias.test.tsx",
+    "src/components/mando/medidor-consumo.tsx"
+   ],
+   "depende": [],
+   "prompt": "NOTA DEL DIRECTOR (2026-10-10): esta tarea se escribió durante la ola 1010, que ya está integrada en main. ANTES de escribir, busca con grep/ls si lo que pide ya existe con otro nombre o en otro archivo; si ya está hecho, no lo dupliques: termina sin cambios y dilo. No toques src/lib/metageminis/**, src/lib/protomolecula/**, src/lib/xr/**, scripts/sociales/** ni scripts/protomolecula/** (otros agentes). En textos visibles el producto se llama «Genesis», nunca «Mando».\n\nRepo StarSeed OS (Next.js 15 + TypeScript). Contrato: architecture/oracle-consumo.md. Crea src/components/mando/oracle-gasto-dias.tsx (\"use client\", ≤ 90 líneas): `export function OracleGastoDias({ dias, moneda }: { dias: { dia: string; coste: number }[]; moneda: string })`. Pinta un SVG de barras como `Sparkline` de src/components/mando/medidor-consumo.tsx (viewBox, preserveAspectRatio=\"none\", className=\"block h-9 w-full\"), una barra por día. El coste 0 es un CERO MEDIDO: dibújalo como una línea fina en la base (no como hueco ni como barra inventada). Si `dias` está vacío, devuelve null. Lleva role=\"img\" y un aria-label en español, por ejemplo «Gasto de Oracle por día: máximo 0,00 MXN; hoy 0,00 MXN», con importes formateados con toLocaleString(\"es-ES\", {minimumFractionDigits: 2, maximumFractionDigits: 2}), y un figcaption de texto 10px text-white/40 con «gasto por día (MXN)». Sin emojis. En medidor-consumo.tsx, dentro de la función FilaOracle, justo después del bloque `{v ? (<div className=\"grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4\">…</div>) : null}`, añade `{datos?.gasto?.porDia.length ? <OracleGastoDias dias={datos.gasto.porDia} moneda={datos.gasto.moneda} /> : null}` y su import, sin cambiar nada más. Test con vitest + @testing-library/react (importa describe/it/expect de vitest y \"@testing-library/jest-dom/vitest\"; nada de vi.mock de módulos de Node): renderiza con 3 días (0, 0,5 y 0) y comprueba el aria-label y que hay 3 elementos (rect o line); con [] no renderiza nada. Comprobación: npx vitest run src/components/mando/__tests__/oracle-gasto-dias.test.tsx src/components/mando/__tests__/medidor-oracle.test.tsx.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/38197477729`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: tsc: ecutionCallbackInfo const&)>) [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n99: 0x102866efc node::LoadEnvironment(node::Environment*, std::__1::function<v8::MaybeLocal<v8::Value> (node::StartExecutionCallbackInfo const&)>, std::__1::function<void (node::Environment*, v8::Local<v8::Value>, v8::Local<v8::Value>)>) [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n100: 0x1029ae6c8 node::NodeMainInstance::Run() [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n101: 0x10291f07c node::Start(int, char**) [/Users/alex/.nvm/versions/node/v22.23.3/bin/node]\n102: 0x184d29d54 start [/usr/lib/dyld]\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/38197477729:refs/remotes/origin/nube/38197477729\"` y `git cherry-pick --no-commit 8b5d41570fc7`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/mando/__tests__/oracle-gasto-dias.test.tsx, src/components/mando/medidor-consumo.tsx, src/components/mando/oracle-gasto-dias.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/38197477729"
+  },
+  {
+   "id": "WT1011Bb",
+   "ola": "Ola 1011F · Mallas cerradas (watertight): PixelArtistry en ComfyUI y cierre por vóxeles de Blender para imprimir, física de XR y avatares",
+   "titulo": "Cierre de mallas por vóxeles de Blender sin ventana, con rehorneado de textura (CPU, vale en la A1)",
+   "archivos": [
+    "servicios/taller-3d/motores/blender_voxel.py",
+    "servicios/taller-3d/motores/blender_voxel_blender.py",
+    "servicios/taller-3d/motores/test_blender_voxel.py"
+   ],
+   "depende": [],
+   "prompt": "CONTRATO: `architecture/astraura-avatares-3d.md` (léelo ENTERO; §1 y §11.1). El núcleo puro YA está escrito y probado (78 pruebas) y NO se modifica: `src/lib/avatares/adn/` — `motores.ts` (motores `pixelartistry` y `blender-voxel`, campo `cierra`), `canalizacion.ts` (`planificar` con `cerrada`) y `optimizacion.ts` (destino `impresion`, campo `cerrada`, umbrales de VRAM). Usa la interfaz común de motor del taller que describen las tareas G3D1011A/B (`disponible()` y una función que devuelve dict(ok, glb, procedencia, fallo, segundos, pico_memoria_gb)); si `servicios/taller-3d/taller.py` existe, regístralo ahí; si no, deja el módulo listo y dilo. Reglas: «basta de ilusiones»; nunca descargas automáticas (solo con permiso y tras comprobar ≥ 3 veces el espacio); nada de claves en código; pruebas sin red ni GPU (simuladas). Al terminar, resumen honesto.\n\nTAREA: Con Blender sin ventana (`blender -b --python …`): importa el GLB, aplica el remallado por vóxeles con un tamaño de vóxel calculado a partir de las caras objetivo del plan, comprueba que la malla queda cerrada (sin bordes abiertos ni no-manifold; usa las mismas comprobaciones que «3D Print Toolbox → Check All» si están disponibles o cuéntalas con bmesh) y, si el destino lleva textura, vuelve a hornear el color desde el original (seleccionado a activo) con un UV nuevo. Exporta GLB y, para el destino `impresion`, también STL y 3MF si Blender los exporta en esa versión (compruébalo). Funciona en CPU: en la A1 con hilos limitados. `disponible()` comprueba el binario de Blender y su versión. Pruebas: el script de Python de Blender con bmesh simulado y la orquestación con subprocess simulado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261011-125307-WT1011B`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261011-125307-WT1011B:refs/remotes/origin/nube/a1-20261011-125307-WT1011B\"` y `git cherry-pick --no-commit 4786cddf346d`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: servicios/taller_3d/motores/__init__.py, servicios/taller_3d/motores/blender_voxel.py, servicios/taller_3d/motores/test_blender_voxel.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261011-125307-WT1011B"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "OC1010Ab",
+   "WT1011Bb",
+   "ALC1125Fc",
+   "CIC1002",
+   "FS1013Cb",
+   "SP092940b",
+   "VZR1011Ac"
+  ]
+ }
+}
