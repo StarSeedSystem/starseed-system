@@ -133,6 +133,12 @@ describe("validarTrabajo", () => {
     ];
     expect(valido(conEscena(base().escena as unknown[], salidas)).salidas).toHaveLength(4);
   });
+  it("un texto 3D válido queda como DATO (tildes, ñ y signos), nunca como código", () => {
+    const texto = "¿Versión con ñ? ¡Sí! (n.1) 'cosas'";
+    const r = validarTrabajo({ ...base(), escena: [{ op: "primitiva", tipo: "cubo", nombre: "Cubo", tam: 1 }, { op: "texto3d", nombre: "Texto", texto, extrusion: 0.2, tam: 1.2 }] });
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.trabajo.escena[1]).toMatchObject({ op: "texto3d", texto });
+  });
 });
 
 describe("estimarCoste y necesitaConfirmacion", () => {
