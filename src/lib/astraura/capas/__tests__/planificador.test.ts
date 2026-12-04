@@ -80,4 +80,27 @@ describe("planificar", () => {
   it("ajusta la profundidad de Needle al presupuesto", () => {
     expect(planificar(caso({ tarea: "fast", presupuesto: { discoMb: 12, ramMb: 8192 } })).profundidad).toBe(6);
   });
+
+  it("con medidas reordena los candidatos antes de elegir (más rápido y acertado primero)", () => {
+    const entrada = caso({
+      instaladas: [
+        { id: "modelo-lento", capa: "palabra", sha256: SHA, ramMinMb: 3072 },
+        { id: "modelo-rapido", capa: "palabra", sha256: SHA, ramMinMb: 3072 },
+      ],
+      medidas: [
+        { neurona: "n1", modelo: "modelo-lento", capa: "palabra", latenciaMs: 800, acierto: 0.6, timestamp: 1 },
+        { neurona: "n1", modelo: "modelo-rapido", capa: "palabra", latenciaMs: 80, acierto: 0.95, timestamp: 1 },
+      ],
+      neurona: "n1",
+    });
+    expect(planificar(entrada).modelo).toBe("modelo-rapido");
+  });
+
+  it("sin medidas la salida es idéntica a la de hoy (vacías o ausentes)", () => {
+    const base = planificar(caso({}));
+    const vacias = planificar(caso({ medidas: [], neurona: "n1" }));
+    const ausentes = planificar(caso({ medidas: undefined, neurona: undefined }));
+    expect(vacias).toEqual(base);
+    expect(ausentes).toEqual(base);
+  });
 });
