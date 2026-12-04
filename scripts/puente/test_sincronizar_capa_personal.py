@@ -478,5 +478,280 @@ class TestUtilidades(unittest.TestCase):
         self.assertEqual(SCP.mime_type_desde_extension(".blend"), "application/octet-stream")
 
 
+class TestCapaDataclass(unittest.TestCase):
+    """Pruebas para la clase Capa y _normalizar_capa."""
+
+    def test_capa_por_defecto(self):
+        capa = SCP.CAPA_POR_DEFECTO
+        self.assertEqual(capa.id, "produccion-starseed")
+        self.assertEqual(capa.nombre, "Producción StarSeed")
+        self.assertEqual(capa.maggabox_ruta, "capas_privadas/maggasukha/produccion-starseed")
+        self.assertEqual(capa.drive_ruta, "Pláticas y videos/Producción StarSeed")
+        self.assertEqual(capa.estado, "activa")
+        self.assertEqual(capa.drive_id_raiz, "1VdO_wGAMjJM4bGoIRIF_WovlZyYMuwqY")
+        self.assertEqual(capa.canal_metagenesis, "Producción audiovisual · diseño")
+
+    def test_normalizar_capa_con_string_ruta_conocida(self):
+        capa = SCP._normalizar_capa("capas_privadas/maggasukha/produccion-starseed")
+        self.assertIsInstance(capa, SCP.Capa)
+        self.assertEqual(capa.id, "produccion-starseed")
+
+    def test_normalizar_capa_con_string_desconocida(self):
+        capa = SCP._normalizar_capa("otra/ruta/cualquiera")
+        self.assertIsInstance(capa, SCP.Capa)
+        self.assertEqual(capa.maggabox_ruta, "otra/ruta/cualquiera")
+        self.assertEqual(capa.id, "test-capa")
+
+    def test_normalizar_capa_con_objeto_capa(self):
+        capa_original = SCP.Capa(id="test", nombre="Test", maggabox_ruta="a/b", drive_ruta="c/d")
+        capa = SCP._normalizar_capa(capa_original)
+        self.assertIs(capa, capa_original)
+
+
+class TestManifiesto(unittest.TestCase):
+    """Pruebas para generación de manifiesto.json versionado."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
+        self.drive = FakeDrive()
+        self.a1 = FakeA1(self.drive)
+
+        self.capa = SCP.CAPA_POR_DEFECTO
+        (self.maggabox.base / self.capa.maggabox_ruta).mkdir(parents=True, exist_ok=True)
+
+        # Crear estructura de prueba
+        base = self.maggabox.base / self.capa.maggabox_ruta
+        (base / "1_Categoria" / "01_Proyecto" / "01_Etapa").mkdir(parents=True, exist_ok=True)
+        (base / "1_Categoria" / "01_Proyecto" / "02_Etapa").mkdir(parents=True, exist_ok=True)
+
+        # Archivo ligero
+        (base / "1_Categoria" / "01_Proyecto" / "01_Etapa" / "documento.pdf").write_bytes(b"P" * (2 * 1024 * 1024))
+        # Archivo pesado
+        (base / "1_Categoria" / "01_Proyecto" / "02_Etapa" / "escena.blend").write_bytes(b"B" * (50 * 1024 * 1024))
+
+        # Pre-poblar Drive con el archivo ligero
+        ruta_drive_ligero = f"{self.capa.drive_ruta}/1_Categoria/01_Proyecto/01_Etapa/documento.pdf"
+        self.drive.crear_o_actualizar(ruta_drive_ligero, b"P" * (2 * 1024 * 1024), "application/pdf")
+
+    def test_generar_manifiesto_capa(self):
+        ahora = datetime(2026, 12, 1, 12, 0, 0)
+        manifiesto = SCP.generar_manifiesto_capa(self.maggabox, self.a1, self.capa, ahora)
+
+        self.assertEqual(manifiesto["version"], 1)
+        self.assertEqual(manifiesto["capa_id"], "produccion-starseed")
+        self.assertEqual(manifiesto["capa_nombre"], "Producción StarSeed")
+        self.assertIn("actualizado", manifiesto)
+        self.assertIn("entradas", manifiesto)
+        self.assertEqual(len(manifiesto["entradas"]), 2)
+
+        # Verificar entrada ligera (origen "ambos" porque está en ambos lados con mismo tamaño)
+        entrada_ligera = next(e for e in manifiesto["entradas"] if e["nombre"] == "documento.pdf")
+        self.assertEqual(entrada_ligera["tipo"], "archivo")
+        self.assertEqual(entrada_ligera["origen"], "ambos")
+        self.assertIsNotNone(entrada_ligera["drive_id"])
+
+        # Verificar entrada pesada (origen "maggabox" porque no está en Drive)
+        entrada_pesada = next(e for e in manifiesto["entradas"] if e["nombre"] == "escena.blend")
+        self.assertEqual(entrada_pesada["tipo"], "pesado_indice")
+        self.assertEqual(entrada_pesada["origen"], "maggabox")
+        self.assertIsNone(entrada_pesada["drive_id"])
+
+    def test_subir_manifiesto_a_drive(self):
+        ahora = datetime(2026, 12, 1, 12, 0, 0)
+        manifiesto = SCP.generar_manifiesto_capa(self.maggabox, self.a1, self.capa, ahora)
+        ok = SCP.subir_manifiesto_a_drive(self.a1, self.capa, manifiesto)
+        self.assertTrue(ok)
+
+        # Verificar que está en Drive
+        ruta_manifiesto = f"{self.capa.drive_ruta}/manifiesto.json"
+        archivo = self.drive.buscar_por_ruta(ruta_manifiesto)
+        self.assertIsNotNone(archivo)
+        contenido = json.loads(archivo["content"])
+        self.assertEqual(contenido["capa_id"], "produccion-starseed")
+
+
+class TestConflictos(unittest.TestCase):
+    """Pruebas para detección y resolución de conflictos como variaciones."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
+        self.drive = FakeDrive()
+        self.a1 = FakeA1(self.drive)
+
+        self.capa = SCP.CAPA_POR_DEFECTO
+        (self.maggabox.base / self.capa.maggabox_ruta).mkdir(parents=True, exist_ok=True)
+
+        base = self.maggabox.base / self.capa.maggabox_ruta
+        (base / "1_Categoria" / "01_Proyecto" / "01_Etapa").mkdir(parents=True, exist_ok=True)
+
+        # Archivo en Maggabox (versión nueva, 5 MB exactos = 5 * 1024 * 1024 bytes)
+        self.size_nuevo = 5 * 1024 * 1024
+        archivo_mb = base / "1_Categoria" / "01_Proyecto" / "01_Etapa" / "documento.pdf"
+        archivo_mb.write_bytes(b"X" * self.size_nuevo)
+
+        # Archivo en Drive (versión antigua, 3 MB exactos = 3 * 1024 * 1024 bytes)
+        self.size_viejo = 3 * 1024 * 1024
+        ruta_drive = f"{self.capa.drive_ruta}/1_Categoria/01_Proyecto/01_Etapa/documento.pdf"
+        self.drive.crear_o_actualizar(ruta_drive, b"Y" * self.size_viejo, "application/pdf")
+
+    def test_detectar_conflictos(self):
+        conflictos = SCP.detectar_conflictos(self.maggabox, self.a1, self.capa)
+        self.assertEqual(len(conflictos), 1)
+        conflicto = conflictos[0]
+        self.assertEqual(conflicto["archivo"], "documento.pdf")
+        self.assertEqual(conflicto["maggabox"]["size"], self.size_nuevo)
+        self.assertEqual(conflicto["drive"]["size"], self.size_viejo)
+        self.assertIn("fecha_deteccion", conflicto)
+
+    def test_resolver_conflicto_como_variaciones(self):
+        conflictos = SCP.detectar_conflictos(self.maggabox, self.a1, self.capa)
+        self.assertEqual(len(conflictos), 1)
+
+        ahora = datetime(2026, 12, 1, 12, 0, 0)
+        resultado = SCP.resolver_conflicto_como_variaciones(self.maggabox, self.a1, self.capa, conflictos[0], ahora)
+
+        self.assertTrue(resultado.ok)
+        self.assertEqual(resultado.conflictos, 1)
+
+        # Verificar que se crearon las dos variaciones en Maggabox
+        base = self.maggabox.base / self.capa.maggabox_ruta
+        var1 = base / "1_Categoria" / "01_Proyecto" / "01_Etapa" / "documento_v1_maggabox.pdf"
+        var2 = base / "1_Categoria" / "01_Proyecto" / "01_Etapa" / "documento_v2_drive.pdf"
+        self.assertTrue(var1.exists())
+        self.assertTrue(var2.exists())
+
+        # Verificar contenido de variaciones (tamaños exactos)
+        contenido_v1 = var1.read_bytes()
+        self.assertEqual(len(contenido_v1), self.size_nuevo)
+        contenido_v2 = var2.read_bytes()
+        self.assertEqual(len(contenido_v2), self.size_viejo)
+
+        # Verificar que se subieron a Drive
+        ruta_drive_v1 = f"{self.capa.drive_ruta}/1_Categoria/01_Proyecto/01_Etapa/documento_v1_maggabox.pdf"
+        ruta_drive_v2 = f"{self.capa.drive_ruta}/1_Categoria/01_Proyecto/01_Etapa/documento_v2_drive.pdf"
+        self.assertIsNotNone(self.drive.buscar_por_ruta(ruta_drive_v1))
+        self.assertIsNotNone(self.drive.buscar_por_ruta(ruta_drive_v2))
+
+
+class TestMarcarAusente(unittest.TestCase):
+    """Pruebas para 'nunca borra: marca ausente desde'."""
+
+    def test_marcar_ausente_en_manifiesto(self):
+        ahora = datetime(2026, 12, 1, 12, 0, 0)
+        manifiesto = {
+            "version": 1,
+            "capa_id": "test",
+            "actualizado": "2026-11-30T12:00:00",
+            "entradas": [
+                {"nombre": "archivo1.pdf", "ruta_relativa": "a/b/archivo1.pdf", "origen": "ambos", "tipo": "archivo"},
+                {"nombre": "archivo2.pdf", "ruta_relativa": "a/b/archivo2.pdf", "origen": "maggabox", "tipo": "archivo"},
+            ],
+        }
+
+        manifiesto_actualizado = SCP.marcar_ausente_en_manifiesto(manifiesto, "a/b/archivo2.pdf", ahora)
+
+        entrada = next(e for e in manifiesto_actualizado["entradas"] if e["ruta_relativa"] == "a/b/archivo2.pdf")
+        self.assertEqual(entrada["origen"], "ausente")
+        self.assertEqual(entrada["ausente_desde"], ahora.isoformat())
+
+        # La otra entrada no debe cambiar
+        entrada1 = next(e for e in manifiesto_actualizado["entradas"] if e["ruta_relativa"] == "a/b/archivo1.pdf")
+        self.assertEqual(entrada1["origen"], "ambos")
+
+
+class TestSincronizarCapaCompleta(unittest.TestCase):
+    """Pruebas de integración: sincronización completa de una capa con manifiesto y conflictos."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
+        self.drive = FakeDrive()
+        self.a1 = FakeA1(self.drive)
+
+        self.capa = SCP.CAPA_POR_DEFECTO
+        (self.maggabox.base / self.capa.maggabox_ruta).mkdir(parents=True, exist_ok=True)
+
+        base = self.maggabox.base / self.capa.maggabox_ruta
+        (base / "1_Categoria" / "01_Proyecto" / "01_Etapa").mkdir(parents=True, exist_ok=True)
+        (base / "1_Categoria" / "01_Proyecto" / "02_Etapa").mkdir(parents=True, exist_ok=True)
+
+        # Archivo ligero
+        (base / "1_Categoria" / "01_Proyecto" / "01_Etapa" / "guion.pdf").write_bytes(b"G" * (3 * 1024 * 1024))
+        # Archivo pesado
+        (base / "1_Categoria" / "01_Proyecto" / "02_Etapa" / "modelo.blend").write_bytes(b"M" * (100 * 1024 * 1024))
+
+    def test_sincronizar_capa_completa(self):
+        ahora = datetime(2026, 12, 1, 12, 0, 0)
+        resultado = SCP.sincronizar_capa_completa(self.a1, self.maggabox, self.capa, ahora)
+
+        self.assertTrue(resultado["ok"])
+        self.assertEqual(resultado["capa_id"], "produccion-starseed")
+        self.assertIn("manifiesto", resultado)
+        self.assertTrue(resultado["manifiesto"]["ok"])
+        self.assertEqual(resultado["manifiesto"]["entradas"], 2)
+
+        # Verificar que manifiesto.json está en Drive
+        ruta_manifiesto = f"{self.capa.drive_ruta}/manifiesto.json"
+        archivo = self.drive.buscar_por_ruta(ruta_manifiesto)
+        self.assertIsNotNone(archivo)
+        contenido = json.loads(archivo["content"])
+        self.assertEqual(contenido["capa_id"], "produccion-starseed")
+        self.assertEqual(len(contenido["entradas"]), 2)
+
+
+class TestSincronizarTodasLasCapas(unittest.TestCase):
+    """Pruebas para sincronización de múltiples capas."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
+        self.drive = FakeDrive()
+        self.a1 = FakeA1(self.drive)
+
+        # Capa 1: Producción StarSeed (activa)
+        self.capa1 = SCP.CAPA_POR_DEFECTO
+        (self.maggabox.base / self.capa1.maggabox_ruta).mkdir(parents=True, exist_ok=True)
+        (self.maggabox.base / self.capa1.maggabox_ruta / "1_Cat" / "01_Proj" / "01_Etapa").mkdir(parents=True, exist_ok=True)
+        (self.maggabox.base / self.capa1.maggabox_ruta / "1_Cat" / "01_Proj" / "01_Etapa" / "archivo1.pdf").write_bytes(b"A" * 1024)
+
+        # Capa 2: Propuesta (estado="propuesta", debe saltarse)
+        self.capa2 = SCP.Capa(
+            id="propuesta-test",
+            nombre="Propuesta Test",
+            maggabox_ruta="capas_privadas/maggasukha/propuesta-test",
+            drive_ruta="Pláticas y videos/Propuesta Test",
+            estado="propuesta",
+        )
+        (self.maggabox.base / self.capa2.maggabox_ruta).mkdir(parents=True, exist_ok=True)
+        (self.maggabox.base / self.capa2.maggabox_ruta / "1_Cat" / "01_Proj" / "01_Etapa").mkdir(parents=True, exist_ok=True)
+        (self.maggabox.base / self.capa2.maggabox_ruta / "1_Cat" / "01_Proj" / "01_Etapa" / "archivo2.pdf").write_bytes(b"B" * 1024)
+
+        # Capa 3: Activa
+        self.capa3 = SCP.Capa(
+            id="otra-activa",
+            nombre="Otra Activa",
+            maggabox_ruta="capas_privadas/maggasukha/otra-activa",
+            drive_ruta="Pláticas y videos/Otra Activa",
+            estado="activa",
+        )
+        (self.maggabox.base / self.capa3.maggabox_ruta).mkdir(parents=True, exist_ok=True)
+        (self.maggabox.base / self.capa3.maggabox_ruta / "1_Cat" / "01_Proj" / "01_Etapa").mkdir(parents=True, exist_ok=True)
+        (self.maggabox.base / self.capa3.maggabox_ruta / "1_Cat" / "01_Proj" / "01_Etapa" / "archivo3.pdf").write_bytes(b"C" * 1024)
+
+    def test_sincronizar_todas_las_capas_solo_activas(self):
+        ahora = datetime(2026, 12, 1, 12, 0, 0)
+        capas = [self.capa1, self.capa2, self.capa3]
+        resultado = SCP.sincronizar_todas_las_capas(self.a1, self.maggabox, capas, ahora)
+
+        self.assertTrue(resultado["ok"])
+        self.assertIn("capas", resultado)
+        self.assertTrue(resultado["capas"]["produccion-starseed"]["ok"])
+        self.assertTrue(resultado["capas"]["propuesta-test"]["saltada"])
+        self.assertEqual(resultado["capas"]["propuesta-test"]["motivo"], "estado=propuesta")
+        self.assertTrue(resultado["capas"]["otra-activa"]["ok"])
+
+
 if __name__ == "__main__":
     unittest.main()
