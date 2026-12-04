@@ -16,10 +16,11 @@ const ULTIMA_SEIS: VersionesPorCapa = {
 };
 
 /**
- * Casos de `neuronasAtrasadas` (21): la neurona al día no aparece, versión
- * ausente, prioridad de motivos (incluido «fallo» sobre «offline»), capa sin
- * `ultima` se ignora, versión por delante, texto del atraso y orden estable
- * (nombre, luego id).
+ * Casos de `neuronasAtrasadas` (23): la neurona al día no aparece, versión
+ * ausente, prioridad de motivos (incluido «fallo» sobre «offline» y la cadena
+ * completa cuando coinciden varias señales), capa sin `ultima` se ignora,
+ * versión por delante, texto del atraso, orden de las seis capas y orden
+ * estable (nombre, luego id).
  */
 describe("neuronasAtrasadas", () => {
   it("doesn’t include neurons that are up-to-date with all layers", () => {
@@ -352,5 +353,67 @@ describe("neuronasAtrasadas", () => {
     const atrasos = neuronasAtrasadas(neuronas, ultima);
     expect(atrasos.map((a) => a.neuronaId)).toEqual(["n1", "n3", "n2"]);
     expect(atrasos.map((a) => a.nombre)).toEqual(["Alpha", "Alpha", "Beta"]);
+  });
+
+  it("la prioridad de los motivos se respeta cuando coinciden varias señales", () => {
+    const atrasada: EstadoNeuronaActualizacion = {
+      neuronaId: "p1",
+      nombre: "Neurona de prueba",
+      online: true,
+      versiones: { datos: "2025.12.01" }
+    };
+    const ultima: VersionesPorCapa = { datos: "2026.01.01" };
+
+    // Con todas las señales a la vez manda el fallo.
+    expect(
+      neuronasAtrasadas(
+        [{ ...atrasada, fallo: "kernel crash", online: false, pospuestaPor: "llamada", manual: true }],
+        ultima
+      )[0].motivo
+    ).toBe("fallo");
+    // Sin fallo, estar desconectada manda sobre la pospuesta y sobre el manual.
+    expect(
+      neuronasAtrasadas([{ ...atrasada, online: false, pospuestaPor: "llamada", manual: true }], ultima)[0].motivo
+    ).toBe("offline");
+    // Conectada pero esperando Wi-Fi, la espera manda sobre el manual.
+    expect(
+      neuronasAtrasadas([{ ...atrasada, pospuestaPor: "espera-wifi", manual: true }], ultima)[0].motivo
+    ).toBe("espera-wifi");
+    // Una pospuesta cualquiera manda sobre el manual.
+    expect(
+      neuronasAtrasadas([{ ...atrasada, pospuestaPor: "llamada", manual: true }], ultima)[0].motivo
+    ).toBe("pospuesta");
+    // Solo el manual: manda el manual.
+    expect(neuronasAtrasadas([{ ...atrasada, manual: true }], ultima)[0].motivo).toBe("manual");
+    // Ninguna señal: la versión antigua queda «sin-motivo».
+    expect(neuronasAtrasadas([atrasada], ultima)[0].motivo).toBe("sin-motivo");
+    // Sin versión declarada, hoy también es «sin-motivo» (main unificó «sin-dato»): lo dice el texto.
+    const sinVersion: EstadoNeuronaActualizacion = { ...atrasada, neuronaId: "p2", versiones: {} };
+    const sinDatos = neuronasAtrasadas([sinVersion], ultima);
+    expect(sinDatos[0].motivo).toBe("sin-motivo");
+    expect(sinDatos[0].tiene).toBeNull();
+    expect(sinDatos[0].texto).toContain("no declara qué versión tiene");
+  });
+
+  it("las seis capas de una neurona salen en el orden del contrato", () => {
+    const neuronas: EstadoNeuronaActualizacion[] = [
+      {
+        neuronaId: "c1",
+        nombre: "Neurona de las seis capas",
+        online: true,
+        versiones: {
+          datos: "2025.12.01",
+          interfaz: "2025.12.01",
+          sw: "2025.12.01",
+          servicios: "2025.12.01",
+          modelos: "2025.12.01",
+          nativa: "2025.12.01"
+        }
+      }
+    ];
+    const atrasos = neuronasAtrasadas(neuronas, ULTIMA_SEIS);
+    expect(atrasos).toHaveLength(6);
+    expect(atrasos.map((a) => a.capa)).toEqual(["datos", "interfaz", "sw", "servicios", "modelos", "nativa"]);
+    expect(atrasos.every((a) => a.deberia === "2026.01.01")).toBe(true);
   });
 });
