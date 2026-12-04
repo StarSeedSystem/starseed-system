@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { visiblePara, podarGrafo, Observador } from '../alcance';
-import { podarGrafo as podarGrafoPublico, visiblePara as visibleParaPublica } from '../index';
 import { filtrarGrafoPorCapasQuintaDimension } from '../capas';
 import { AlcanceNodo, Arista, Grafo4D, Nodo } from '../modelo';
 
@@ -30,6 +29,13 @@ function crearGrafo(nodos: Nodo[], aristas: Arista[] = []): Grafo4D {
     nodos: new Map(nodos.map((nodo) => [nodo.id, nodo])),
     aristas,
     ramas: new Map(),
+  };
+}
+
+function crearNodoConCapas(id: string, alcance: AlcanceNodo, dueno: string, capas: string[]): Nodo {
+  return {
+    ...crearNodo(id, alcance, dueno),
+    capas,
   };
 }
 
@@ -185,5 +191,143 @@ describe('podarGrafo: poda por alcance', () => {
     expect(resultado.ramas.get('propio')).toEqual(['contacto']);
     expect(resultado.ramas.has('privado-ajeno')).toBe(false);
     expect(grafo.ramas.get('propio')).toEqual(['contacto', 'privado-ajeno']);
+  });
+});
+
+describe('filtrarGrafoPorCapasQuintaDimension: filtro por capas y privacidad', () => {
+  const observador = crearObservador('yo', {
+    contactos: ['ajeno'],
+    grupos: new Set(['grupo-a']),
+    comunidades: ['comunidad-a'],
+  });
+
+  it('filtra por capa de sistema (politico, educativo, etc.)', () => {
+    const grafo = crearGrafo([
+      crearNodoConCapas('n1', 'publico', 'ajeno', ['sistema-politico']),
+      crearNodoConCapas('n2', 'publico', 'ajeno', ['sistema-educativo']),
+      crearNodoConCapas('n3', 'publico', 'ajeno', ['sistema-cultural']),
+    ]);
+
+    const resultado = filtrarGrafoPorCapasQuintaDimension(grafo, { sistema: ['politico'] });
+    expect(resultado.nodos.size).toBe(1);
+    expect(resultado.nodos.has('n1')).toBe(true);
+    expect(resultado.nodos.has('n2')).toBe(false);
+    expect(resultado.nodos.has('n3')).toBe(false);
+  });
+
+  it('filtra por capa de conciencia (individual, colectiva, universal)', () => {
+    const grafo = crearGrafo([
+      crearNodoConCapas('n1', 'publico', 'ajeno', ['conciencia-individual']),
+      crearNodoConCapas('n2', 'publico', 'ajeno', ['conciencia-colectiva']),
+      crearNodoConCapas('n3', 'publico', 'ajeno', ['conciencia-universal']),
+    ]);
+
+    const resultado = filtrarGrafoPorCapasQuintaDimension(grafo, { conciencia: ['colectiva'] });
+    expect(resultado.nodos.size).toBe(1);
+    expect(resultado.nodos.has('n2')).toBe(true);
+  });
+
+  it('filtra por alcance como capa (privado, contactos, grupo, comunidad, publico)', () => {
+    const grafo = crearGrafo([
+      crearNodoConCapas('n1', 'publico', 'ajeno', ['alcance-publico']),
+      crearNodoConCapas('n2', 'publico', 'ajeno', ['alcance-grupo']),
+    ]);
+
+    const resultado = filtrarGrafoPorCapasQuintaDimension(grafo, { alcance: ['grupo'] });
+    expect(resultado.nodos.has('n1')).toBe(false);
+    expect(resultado.nodos.has('n2')).toBe(true);
+  });
+
+  it('aplica primero la poda de privacidad y luego el filtro de capas', () => {
+    const grafo = crearGrafo([
+      crearNodoConCapas('privado-ajeno', 'privado', 'ajeno', ['sistema-politico']),
+      crearNodoConCapas('contacto', 'contactos', 'ajeno', ['sistema-politico']),
+      crearNodoConCapas('grupo', 'grupo', 'grupo-a', ['sistema-politico']),
+      crearNodoConCapas('publico', 'publico', 'ajeno', ['sistema-politico']),
+    ]);
+
+    const resultado = filtrarGrafoPorCapasQuintaDimension(grafo, { sistema: ['politico'] }, observador);
+    expect(resultado.nodos.size).toBe(3);
+    expect(resultado.nodos.has('privado-ajeno')).toBe(false);
+    expect(resultado.nodos.has('contacto')).toBe(true);
+    expect(resultado.nodos.has('grupo')).toBe(true);
+    expect(resultado.nodos.has('publico')).toBe(true);
+  });
+
+  it('filtra por múltiples valores en una capa (OR)', () => {
+    const grafo = crearGrafo([
+      crearNodoConCapas('n1', 'publico', 'ajeno', ['sistema-politico']),
+      crearNodoConCapas('n2', 'publico', 'ajeno', ['sistema-educativo']),
+      crearNodoConCapas('n3', 'publico', 'ajeno', ['sistema-cultural']),
+    ]);
+
+    const resultado = filtrarGrafoPorCapasQuintaDimension(grafo, { sistema: ['politico', 'educativo'] });
+    expect(resultado.nodos.size).toBe(2);
+    expect(resultado.nodos.has('n1')).toBe(true);
+    expect(resultado.nodos.has('n2')).toBe(true);
+    expect(resultado.nodos.has('n3')).toBe(false);
+  });
+
+  it('filtra por múltiples capas (OR entre capas)', () => {
+    const grafo = crearGrafo([
+      crearNodoConCapas('n1', 'publico', 'ajeno', ['sistema-politico']),
+      crearNodoConCapas('n2', 'publico', 'ajeno', ['conciencia-individual']),
+      crearNodoConCapas('n3', 'publico', 'ajeno', ['capacidades-creativas']),
+    ]);
+
+    const resultado = filtrarGrafoPorCapasQuintaDimension(grafo, { sistema: ['politico'], conciencia: ['individual'] });
+    expect(resultado.nodos.size).toBe(2);
+    expect(resultado.nodos.has('n1')).toBe(true);
+    expect(resultado.nodos.has('n2')).toBe(true);
+    expect(resultado.nodos.has('n3')).toBe(false);
+  });
+
+  it('devuelve grafo vacío si el observador no ve nada válido', () => {
+    const grafo = crearGrafo([
+      crearNodoConCapas('privado-ajeno', 'privado', 'ajeno', ['sistema-politico']),
+    ]);
+
+    const resultado = filtrarGrafoPorCapasQuintaDimension(grafo, { sistema: ['politico'] }, observador);
+    expect(resultado.nodos.size).toBe(0);
+  });
+
+  it('el dueño ve todos sus nodos sin importar el filtro de capas', () => {
+    const observadorDueño = crearObservador('yo');
+    const grafo = crearGrafo([
+      crearNodoConCapas('n1', 'privado', 'yo', ['sistema-politico']),
+      crearNodoConCapas('n2', 'contactos', 'yo', ['conciencia-individual']),
+      crearNodoConCapas('n3', 'publico', 'yo', ['capacidades-creativas']),
+    ]);
+
+    const resultado = filtrarGrafoPorCapasQuintaDimension(grafo, { sistema: ['politico'] }, observadorDueño);
+    expect(resultado.nodos.size).toBe(1);
+    expect(resultado.nodos.has('n1')).toBe(true);
+  });
+
+  it('filtra por múltiples capas de diferente categoría con coincidencia múltiple', () => {
+    const grafo = crearGrafo([
+      crearNodoConCapas('n1', 'publico', 'ajeno', ['sistema-politico', 'conciencia-individual']),
+      crearNodoConCapas('n2', 'publico', 'ajeno', ['sistema-educativo', 'conciencia-colectiva']),
+      crearNodoConCapas('n3', 'publico', 'ajeno', ['capacidades-creativas', 'capacidades-tecnicas']),
+    ]);
+
+    const resultado = filtrarGrafoPorCapasQuintaDimension(grafo, {
+      sistema: ['politico', 'educativo'],
+      capacidades: ['creativas'],
+    });
+    expect(resultado.nodos.size).toBe(3);
+    expect(resultado.nodos.has('n1')).toBe(true);
+    expect(resultado.nodos.has('n2')).toBe(true);
+    expect(resultado.nodos.has('n3')).toBe(true);
+  });
+
+  it('con filtro vacío devuelve todos los nodos visibles del observador', () => {
+    const grafo = crearGrafo([
+      crearNodoConCapas('n1', 'publico', 'ajeno', ['sistema-politico']),
+      crearNodoConCapas('n2', 'contactos', 'ajeno', ['conciencia-individual']),
+    ]);
+
+    const resultado = filtrarGrafoPorCapasQuintaDimension(grafo, {}, observador);
+    expect(resultado.nodos.size).toBe(2);
   });
 });
