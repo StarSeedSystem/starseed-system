@@ -16,6 +16,7 @@ import {
     tocaRegistro,
     textoUi,
     colorFps,
+    colorFpsMalla,
     INTERVALO_REGISTRO_MS,
     VENTANA_FPS_MS,
     VIDA_ORDEN_MS,
@@ -279,5 +280,90 @@ describe("CTL1119B · texto para UI y color por fps", () => {
         expect(colorFps(9.9)).toBe("rojo");
         expect(colorFps(2.7)).toBe("rojo");
         expect(colorFps(0)).toBe("rojo");
+    });
+
+    it("colorFpsMalla: verde ≥ 5, ámbar 3–4.9, rojo < 3", () => {
+        expect(colorFpsMalla(10)).toBe("verde");
+        expect(colorFpsMalla(5)).toBe("verde");
+        expect(colorFpsMalla(4.9)).toBe("ambar");
+        expect(colorFpsMalla(3)).toBe("ambar");
+        expect(colorFpsMalla(2.9)).toBe("rojo");
+        expect(colorFpsMalla(0)).toBe("rojo");
+    });
+});
+
+describe("CTL1119B · bitrate con cuadros grandes", () => {
+    it("kbps con 10 cuadros de 30 KB en ~3 s ≈ 80 kbps", () => {
+        const e = estadoInicial("controlador");
+        for (let i = 0; i < 10; i++) {
+            añadirCuadro(e, cuadro(AHORA - 3_000 + i * 333, 30_000, 1280, 720));
+        }
+        const m = calcularMetricas(e, AHORA);
+        expect(m.kbps).toBeCloseTo(800, -1);
+    });
+
+    it("kbps con 100 cuadros pequeños: escala correcta", () => {
+        const e = estadoInicial("aparato");
+        for (let i = 0; i < 100; i++) {
+            añadirCuadro(e, cuadro(AHORA - 3_000 + i * 30, 5_000, 640, 360));
+        }
+        const m = calcularMetricas(e, AHORA);
+        expect(m.kbps).toBeCloseTo(1347, 0);
+    });
+});
+
+describe("CTL1119B · manejo robusto de métricas", () => {
+    it("fps con dt muy pequeño (1 ms) usa 1 como divisor mínimo", () => {
+        const e = estadoInicial("controlador");
+        añadirCuadro(e, cuadro(AHORA - 1_000, 10_000, 800, 600));
+        añadirCuadro(e, cuadro(AHORA, 10_000, 800, 600));
+        const m = calcularMetricas(e, AHORA);
+        expect(m.fps).toBeCloseTo(2, 0);
+    });
+
+    it("kbps con bytesTotales cero pero varios cuadros devuelve 0", () => {
+        const e = estadoInicial("controlador");
+        añadirCuadro(e, cuadro(AHORA - 1_000, 0, 800, 600));
+        añadirCuadro(e, cuadro(AHORA, 0, 800, 600));
+        const m = calcularMetricas(e, AHORA);
+        expect(m.kbps).toBe(0);
+    });
+
+    it("mantiene resolución y codec cuando todos los cuadros tienen campos nulos", () => {
+        const e = estadoInicial("aparato");
+        añadirCuadro(e, cuadro(AHORA - 500, 10_000, 1920, 1080));
+        añadirCuadro(e, cuadro(AHORA, 10_000, 1920, 1080));
+        const m = calcularMetricas(e, AHORA);
+        expect(m.resolucion).toEqual({ ancho: 1920, alto: 1080 });
+        expect(m.codec).toBeNull();
+        expect(m.calidad).toBeNull();
+    });
+
+    it("perdidaPct con todos los cuadros completos es 0", () => {
+        const e = estadoInicial("controlador");
+        for (let i = 0; i < 20; i++) {
+            añadirCuadro(e, cuadro(AHORA - 2_000 + i * 100, 10_000, 800, 600, { completo: true }));
+        }
+        const m = calcularMetricas(e, AHORA);
+        expect(m.perdidaPct).toBe(0);
+    });
+
+    it("perdidaPct del 50% con mitad de cuadros perdidos", () => {
+        const e = estadoInicial("controlador");
+        for (let i = 0; i < 20; i++) {
+            añadirCuadro(e, cuadro(AHORA - 2_000 + i * 100, 10_000, 800, 600, {
+                completo: i % 2 === 0,
+            }));
+        }
+        const m = calcularMetricas(e, AHORA);
+        expect(m.perdidaPct).toBe(50);
+    });
+});
+
+describe("CTL1119B · color del indicador malla", () => {
+    it("colorFpsMalla para la malla usa umbrales más bajos", () => {
+        expect(colorFpsMalla(4.9)).toBe("ambar");
+        expect(colorFpsMalla(3)).toBe("ambar");
+        expect(colorFpsMalla(2.99)).toBe("rojo");
     });
 });
