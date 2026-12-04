@@ -133,7 +133,7 @@ class Aplicar(unittest.TestCase):
                      motivo="objeción sin resolver e impacto alto")
         frases = A.aplicar([d])
         self.assertEqual(len(frases), 1)
-        self.assertIn("revisión", frases[0])
+        self.assertIn("reviso", frases[0])
         with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
             self.assertEqual(json.load(f)["R3c"]["estado"], "revisar")
         with open(os.path.join(A.OLAS, "cola-seguimientos.json"), encoding="utf-8") as f:
