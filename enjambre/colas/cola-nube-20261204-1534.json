@@ -1,0 +1,115 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "id": "IMG-agentes-documentalista-version-experimen",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión experimental · Paquete federado por manifiestos, recetas reproducibles y grafo vivo para StarSeed OS",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "kit.manifest.js",
+    "licenses.spdx.js",
+    "tokens/trinity_matriz.tokens.js"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión experimental · Paquete federado por manifiestos, recetas reproducibles y grafo vivo para StarSeed OS. # Paquete de producción por área · Versión experimental\n**Proyecto #14 · Identidad gráfica audiovisual · Etapa 05** | **Rol:** Documentalista de referencias | **Estado:** *en desarrollo* (único máster cerrado: intro canónica «Génesis del símbolo», 29,6 s, aprobada el 25-10; el máster no se toca) | **Piloto:** #3 «Una solución para la paz :)»\n\n## 1. Tesis documental y referentes de vanguardia\nEn un ecosistema multiárea, copiar plantillas, LUTs, fuentes y másters en siete carpetas × cuatro formatos produce deriva de versiones y gigabytes duplicados. Inspirada en la ciencia abierta (paquetes auto Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "CTL1119B",
+   "ola": "CTL1119",
+   "titulo": "Medidor activo de calidad del control: fps, retardo, kbps, resolución y medio en tiempo real",
+   "archivos": [
+    "src/lib/control-remoto/pantalla-destino.ts",
+    "src/lib/control-remoto/calidad.ts",
+    "src/components/control-remoto/medidor-calidad.tsx"
+   ],
+   "depende": [],
+   "prompt": "Alex (18-11) quiere información activa de los fps y de la calidad de transmisión. Evidencia (18-11, .55): Maggabox (Linux X11, Mac mini 2011) fuente=linux-pantalla da 2,7–2,9 fps (control-neuronas.log: pantalla-parada fps=2.9/2.8/2.7); la Mac controlada desde la tableta rechaza órdenes con «sesion-caducada» y la sesión se corta (palabras.ts: «2 minutos sin órdenes o 1 hora de duración»). Alex: «se desconecta solo después de un rato lo cual debería ser estable y sin límite de tiempo». Tarea: módulo puro src/lib/control-remoto/calidad.ts que, a partir de los cuadros recibidos y de los acuses de las órdenes, calcula fps (ventana de 3 s), retardo de ida y vuelta, kbps, resolución, calidad/códec, pérdidas y medio en uso (red local, Bluetooth, relé…); componente medidor-calidad.tsx compacto en la ventana de control (y en el panel del punto del aparato controlado: fps enviados y medio), con el diseño StarSeed y que no tape la pantalla; una línea de registro cada 10 s `control-calidad fps= rtt_ms= kbps= lado= calidad= medio=` en ambos lados (nativo: control_pantalla_escritorio.rs y equivalentes de Android/macOS emiten sus medidas). Pruebas del cálculo. Reglas fijas: la firma, la protección contra repetición (cada orden vive 2 min), los topes de órdenes, el aviso (punto de color con el nombre) y «Terminar»/«Quitar permiso» no se debilitan; el permiso de control sigue apagado por defecto y solo la persona dueña acepta; un voto de comunidad nunca anula el permiso del dueño de un aparato personal. Lógica pura con pruebas (vitest en src/, cargo test en native/src-tauri). Español neutro."
+  },
+  {
+   "id": "PRM1119B",
+   "ola": "PRM1119",
+   "titulo": "Permisos completos en todos los medios: pedir al instalar o al abrir si faltan, sin insistir en los denegados a mano",
+   "archivos": [
+    "docs/contratos/permisos-por-medio.md",
+    "src/lib/permisos/matriz.ts",
+    "starseed_memory_root/olas/cola-permisos-por-medio-1119.json"
+   ],
+   "depende": [],
+   "prompt": "Alex (19-11): revisar los permisos completos de todos los sistemas —macOS, Android, Linux, Windows, iOS, navegadores web, terminal y cualquier medio donde se use StarSeed OS— y pedirlos desde la instalación o al abrir la app cuando se detecte que faltan, salvo los que la persona haya denegado a mano. Lee AUDITORIA-PRM.md y el código de la lista de permisos de la neurona (grep «permisos» en src/lib y native/src-tauri/src). Tarea: (1) docs/contratos/permisos-por-medio.md con la matriz real permiso × medio (micrófono, cámara, pantalla, accesibilidad/control, ubicación, Bluetooth, red local, notificaciones, segundo plano, almacenamiento/archivos, entrada virtual, energía…): cómo se detecta, cómo se pide, si hay enlace directo a ajustes, y cómo distinguir «falta» de «denegado a mano» en cada medio; (2) src/lib/permisos/matriz.ts puro con esa matriz y la regla: al instalar y al abrir, pedir lo que falte y sea útil; si la persona lo denegó a mano, no volver a pedirlo solo, pero mostrarlo en la lista con «Abrir ajustes»; con pruebas; (3) una cola de 3 a 6 tareas en starseed_memory_root/olas/cola-permisos-por-medio-1119.json para aplicarlo por medio. Nunca se concede nada por la persona. Español neutro."
+  },
+  {
+   "id": "PRU1118A",
+   "ola": "PRU1118",
+   "titulo": "Conductor de pruebas de la malla: lista la batería, recoge registros de los tres aparatos, evalúa y deja el registro",
+   "archivos": [
+    "scripts/puente/pruebas_malla.py",
+    "scripts/puente/test_pruebas_malla.py",
+    "starseed_memory_root/pruebas/bateria-1118.json"
+   ],
+   "depende": [],
+   "prompt": "Lee starseed_memory_root/pruebas/bateria-malla-completa-1118.md (la batería que pidió Alex el 18-11) y starseed_memory_root/olas/auditoria-1118-AUD1118T.md (ronda R0–R13 del control). Tarea 1: starseed_memory_root/pruebas/bateria-1118.json con cada prueba (id como B4-MT-A1 = bloque, par, antena; título; pasos para Alex; aparatos; antena; criterios). Los criterios son patrones de registro que debes sacar del código real (grep de las líneas que escriben enlaces.log y control-neuronas.log en src/ y src-tauri/): `debe` y `no_debe` por aparato. Tarea 2: scripts/puente/pruebas_malla.py con subórdenes: `listar [--bloque B4] [--ronda 1]`; `siguiente`; `empezar <id>` (anota inicio UTC en pruebas/registro.jsonl y publica en el Chat Director, con director_chat.py publicar --de director-presidente --tipo aviso, los pasos exactos para Alex); `recoger <id>` (copia a pruebas/evidencias/<id>-<fecha>/ los registros recortados a la ventana de la prueba: Mac ~/Library/Logs/app.starseed.os/*.log; Maggabox por SSH con `ssh -i ~/.ssh/starseed_nodo1 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=8 -o UserKnownHostsFile=$HOME/.ssh/known_hosts_starseed_nodo maggasukha@starseed-nodo-1.local` leyendo ~/.local/share/app.starseed.os/*.log; tableta con `adb logcat -d -v time` filtrado por el identificador de la app solo si `adb devices` muestra un aparato, y si no, «sin acceso: falta emparejar adb»; si la app ya comparte registros por la malla, úsalo); `evaluar <id>` (aplica los criterios y da ok/parcial/fallo con las líneas que lo prueban); `cerrar <id> --resultado ok|parcial|fallo --nota`; `informe [--ronda N]` (tabla breve que publica en el Chat Director). La lectura de ventanas de tiempo, la evaluación de patrones y el formato del informe van en funciones puras con pruebas en scripts/puente/test_pruebas_malla.py usando registros de ejemplo. Nada de aceptar, encender ni cambiar permisos. Verificación: python3 -m pytest -q scripts/puente/test_pruebas_malla.py y python3 scripts/puente/pruebas_malla.py listar --ronda 1. Reglas: nada de red salvo lo dicho; nunca imprimas claves ni variables de entorno; no ejecutes órdenes que acepten, enciendan o consientan nada en ningún aparato; la lógica pura va con pruebas unitarias (sin ejecutar nada real en las pruebas). Español neutro en textos y comentarios."
+  },
+  {
+   "ola": "CAP1119",
+   "id": "CAP1119B-d1",
+   "titulo": "Usar todos los contenedores en la nube que ya están disponibles: Cloudroom, el A1 al completo y la nube de GitHub sin atascos (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/buscar_capacidad.py",
+    "scripts/puente/repartir_nube.py",
+    "scripts/puente/medios_disponibles.py"
+   ],
+   "depende": [],
+   "prompt": "Auditoría de la dirección (19-11, 21:00 local) con medios_disponibles.py y ~/.starseed/salud-proveedores.json: mac listo (2 agentes, recursos al límite, disco 7,5 GB → la guardia de 10 GB frena la tanda); claude usable (sin usar hace 12 días); cloudroom usable con 100 agentes/30 días gratis y 0 hilos abiertos (SIN USAR); nube-gh listo (2 ejecuciones; el último empuje de la cola falló por tiempo agotado de git push a los 120 s); hf requiere PRO; gcloud marcado «usable» pero la facturación está desactivada desde el 25-09 (Cloud Run no arranca sin cuenta de facturación: revisar la clasificación); colab/kaggle requieren un cuaderno lanzador; oracle A1 listo con solo 15 % de CPU usada y 5,6 GB libres (INFRAUTILIZADO). Proveedores: groq, tokenrouter y explabs vivos; xkiro, openrouter y freellmapi con el cupo del día agotado (429); nim con un modelo colgado; aihubmix bloqueado por abuso; llm7 caído; apinex «sin crédito (402)» y aun así acciones-de-alex.json NO pide el check-in diario (solo tiene 2 aprobaciones de Higgsfield). Faltan en la salud de proveedores: abliteration, Antigravity (agy), Ollama del A1 (qwen 4B), Codex y OpenCode Zen. Además starseed_memory_root/olas/medios.json tiene 2336 medios acumulados (codex:mac:mac:<puerto> y opencode:mac:mac:<puerto>, casi todos inactivos). Alex (19-11): «verifica que se estén usando todos los contenedores en nube disponibles de MetaGenesis… creo que faltan activar contenedores que se pueden usar». Tarea: (1) «Buscar más capacidad» y el reparto envían tareas a Cloudroom (100 agentes/30 días, cuenta conectada, cloudroom_modelos.py) respetando su cupo mensual; (2) el A1 sube de agentes mientras tenga CPU y memoria libres (hoy 15 % de CPU), con su propio tope; (3) cuando la Mac está frenada por la guardia de disco o de memoria, las tareas listas van a la nube en vez de esperar; (4) el empuje de la rama de la cola a GitHub reintenta con espera y no deja el job sin salir; (5) medios_disponibles.py clasifica bien gcloud con la facturación desactivada (no «usable» si Cloud Run exige facturación) y explica qué haría falta. Pruebas de las decisiones de reparto. Reglas: nunca imprimir ni guardar claves fuera de variables de entorno; no bajar ningún freno de publicación ni la guardia de disco; lógica pura con pruebas. Español neutro.\n\n## PARTE 1 DE 2 (la dirección dividió CAP1119B: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/buscar_capacidad.py, scripts/puente/repartir_nube.py, scripts/puente/medios_disponibles.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CAP1119B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   }
+  },
+  {
+   "id": "CTL1124Db",
+   "ola": "control-1124",
+   "titulo": "Mac controla Linux: los cuadros llegan «ok» y la ventana queda negra",
+   "archivos": [
+    "src/lib/control-remoto/pantalla-destino.ts",
+    "src/lib/control-remoto/cuadro-malla.ts",
+    "src/lib/control-remoto/usar-pantalla-remota.ts",
+    "src/lib/control-remoto/__tests__/ctl1124d.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Medido con la .63 (Mac→Maggabox, 24-11 22:38:40–22:40Z): «control-fuente paso=via via=malla enlace=directo:red-local causa=sin-webrtc-aparato»; la Maggabox contesta 36 órdenes pantalla-cuadro con resultado=ok en 77 s, pero la ventana de control de la Mac sigue negra con «Pantalla: sin determinar», Cuadros/s «—» y control-calidad fps=0 resolucion=desconocida todo el rato. Con la .55–.59 esos cuadros JPEG sí se veían: es una regresión de CTL1124/def9be7a7. Encuentra dónde se pierde el cuadro (respuesta vacía mientras la fuente es «proyeccion», o el destino no pinta/mide) y arréglalo; el medidor de cuadros/s y la resolución deben contar también los cuadros por la malla. Lógica pura con pruebas (vitest/cargo test); nada de bajar frenos de seguridad: el permiso sigue apagado por defecto, nadie acepta por la persona, firma y antirrepetición intactas. Evidencia completa en starseed_memory_root/pruebas/registro-pruebas.md (sección .63).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/45537444033`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 45669258875) falla «tsc»: ined; } | { ...; } | { ...; }>; ... 7 more ...; anotar: () => undefined; }' to type 'DepsOrigen' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.\n2026-11-25T17:56:48.4217412Z   Property 'sistemaOperativo' is missing in type '{ invocar: (cmd: string) => Promise<Uint8Array<ArrayBufferLike> | { ok: boolean; fuente: string; ancho: number; alto: number; giro: number; pantalla?: undefined; entrada?: undefined; falta?: undefined; } | { ...; } | { ...; }>; ... 7 more ...; anotar: () => undefined; }' but required in type 'DepsOrigen'.\n2026-11-25T17:56:49.0312744Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/45537444033:refs/remotes/origin/nube/45537444033\"` y `git cherry-pick --no-commit b292ddf7f6dd 9ff22ca2d199`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/control-remoto/__tests__/ctl1124d.test.ts, src/lib/control-remoto/cuadro-malla.ts, src/lib/control-remoto/pantalla-destino.ts, src/lib/control-remoto/pantalla-origen.ts, src/lib/control-remoto/usar-pantalla-remota.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "importancia": "capacidad",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/45537444033"
+  },
+  {
+   "id": "ALM1121Ab",
+   "ola": "ALM1121",
+   "titulo": "El respaldo y el alivio del Mac hacia el Maggabox existen en código pero nunca han corrido: hacerlos reales y automáticos",
+   "archivos": [
+    "scripts/puente/respaldo_maggabox.py",
+    "scripts/puente/test_respaldo_maggabox.py",
+    "deploy/launchd/com.starseed.respaldo-maggabox.plist",
+    "scripts/puente/recopilar-capacidades-nodos.py"
+   ],
+   "depende": [],
+   "prompt": "Alex (21-11): «limpia el almacenamiento de esta computadora sin eliminar datos importantes y reparte datos pesados del desarrollo de\nproducción que podrían ser traspasados al almacenamiento del nodo Maggabox vinculado a MetaGenesis». La dirección lo hizo a mano ese día\n(guiones ~/.starseed/opus1121s/limpiar_1121.py y repartir_1121.sh; índice en starseed_memory_root/nodo/indice-pesados-maggabox.md) y\nencontró que `respaldo_maggabox.py` (ALM1118B) NUNCA ha funcionado: `estado` dice log_existe=false y cero bundles; no hay tarea de launchd;\n`aliviar --seco` no dice qué movería; y `respaldar` tiene fallos: el `git bundle` recibe como destino una ruta REMOTA («~/StarSeed-almacen/…»)\nque git trata como local, y el rsync de starseed_memory_root copiaría los 2 GB de `.tmp.driveupload`. Arréglalo y actívalo:\n1) `respaldar`: rsync de starseed_memory_root excluyendo `.tmp.drive*` y lo secreto; el bundle se crea en una carpeta temporal SOLO si hay\nmás de 6 GB libres (si no, se salta y se dice: el espejo de GitHub del Maggabox ya cubre el código), se envía, se comprueba la suma y se\nborra el temporal; rotación de 7. 2) `aliviar`: lista real y medida de candidatos con su porqué — restos `go-build*` de más de 1 h en las\ncarpetas temporales, caché de Go, restos `ShipIt` de actualizadores de más de 1 día, trozos de `.tmp.driveupload` de más de 24 h, worktrees\nterminados (usa archivar_worktrees.py), registros de olas de más de 7 días (estos se MUEVEN a pesados/mac/olas-logs con rsync\n--remove-source-files), compilaciones `.next-anterior` cuando la actual lleva más de 1 h sana, instaladores de versiones de prueba ya\npublicadas en Descargas (mover) — y `--seco` enseña cada candidato con sus MB. Nunca toca cuentas, claves, bases de datos vivas ni proyectos\nen uso; cada movimiento queda en el índice. 3) launchd cada 6 h (`respaldar`) y alivio automático cuando el disco libre baje de 12 GB,\ncon aviso en el canal General de lo ganado. 4) El medidor de almacenamiento de MetaGenesis (hoy vacío) muestra Mac, Maggabox, A1 y Drive:\nlibre, lo movido y el enlace al índice. Comprueba de punta a punta contra el Maggabox real y pega en el informe el `estado` final.\n\nREGLAS: nunca se borra un dato sin copia comprobada; nada con claves sale del Mac sin cifrar (el Maggabox es nodo público); el Maggabox nunca es el único medio de algo principal; no se cierran apps de Alex ni se matan procesos ajenos; no se toca main a mano. Pruebas que fallen sin tu cambio y, en el informe, qué mediste de verdad (GB antes y después).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/45136124149`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente: ', '-C', '/Users/alex/Documents/starseed-os-main', 'bundle', 'create', '/var/folders/n7/32t0h2194vjdrh2ptl2n657w0000gn/T/ssp-66967-4f73/repo-2026-11-23.bundle', '--all'], capture_output=True, text=True, timeout=300.0)\n\nscripts/puente/test_respaldo_maggabox.py:249: AssertionError\n=========================== short test summary info ============================\nFAILED scripts/puente/test_respaldo_maggabox.py::TestPlan::test_plan_incluye_memory_root_y_repo\nFAILED scripts/puente/test_respaldo_maggabox.py::TestRespaldar::test_respaldar_bundle_en_temp_solo_si_6gb_libres\n2 failed, 24 passed in 27.94s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/45136124149:refs/remotes/origin/nube/45136124149\"` y `git cherry-pick --no-commit f098fc39543d`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: deploy/launchd/com.starseed.alivio-maggabox.plist, deploy/launchd/com.starseed.respaldo-maggabox.plist, scripts/puente/recopilar-capacidades-nodos.py, scripts/puente/respaldo_maggabox.py, scripts/puente/test_respaldo_maggabox.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/45136124149"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "CTL1124Db",
+   "CAP1119B-d1",
+   "ALM1121Ab",
+   "PRM1119B",
+   "PRU1118A",
+   "IMG-agentes-documentalista-version-experimen",
+   "CTL1119B"
+  ]
+ }
+}
