@@ -9,7 +9,7 @@ import { FICHAS_REPOS_1025, IDS_SIEMBRA_1025, TANDA_1025_FICHAS } from "../repos
 import { FICHAS_REPOS_1026, IDS_SIEMBRA_1026, TANDA_1026_FICHAS } from "../repos-1026";
 import { FICHAS_REPOS_1027, IDS_SIEMBRA_1027, TANDA_1027_FICHAS } from "../repos-1027";
 import { IDS_SIEMBRA_1027B } from "../repos-1027b";
-import { IDS_SIEMBRA_1028 } from "../repos-1028";
+import { FICHAS_REPOS_1028, IDS_SIEMBRA_1028 } from "../repos-1028";
 import { IDS_SIEMBRA_1101 } from "../repos-1101";
 import { IDS_SIEMBRA_1104 } from "../repos-1104";
 
@@ -289,5 +289,31 @@ describe("defaults-seed · tanda 1027 (OpenMausBot, Insomnia y Colibri) · remac
       expect(f.payload.downloadable, f.id).toBeUndefined();
       expect(String(f.payload.route ?? ""), f.id).toBe("");
     }
+  });
+});
+
+describe("defaults-seed · tanda 1028 (LEANN)", () => {
+  it("lib-leann (LEANN) está incluido en RECOMMENDED_PACKAGE_IDS para la SEED_VERSION 26", () => {
+    expect(RECOMMENDED_PACKAGE_IDS).toContain("lib-leann");
+  });
+
+  it("la tanda 1028 tiene 1 ficha (lib-leann) y se siembra por defecto", () => {
+    expect(FICHAS_REPOS_1028).toHaveLength(1);
+    expect(FICHAS_REPOS_1028[0].id).toBe("lib-leann");
+    expect(IDS_SIEMBRA_1028).toEqual(["lib-leann"]);
+  });
+
+  it("lib-leann no es descargable ni comingSoon: instalar solo registra el enlace", () => {
+    for (const f of FICHAS_REPOS_1028) {
+      expect(f.comingSoon, f.id).toBeFalsy();
+      expect(f.payload.downloadable, f.id).toBeUndefined();
+      expect(String(f.payload.route ?? ""), f.id).toBe("");
+    }
+  });
+
+  it("lib-leann tiene el contrato correcto de memoria semántica", () => {
+    const leann = FICHAS_REPOS_1028.find((p) => p.id === "lib-leann");
+    expect(leann).toBeDefined();
+    expect(leann?.payload.contrato).toBe("architecture/leann-recuerdo-semantico.md");
   });
 });

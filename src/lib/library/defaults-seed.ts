@@ -402,10 +402,12 @@ const IDS_SIEMBRA_1020D: string[] = [
  * propone dentro de una caja Docker sin red y el juez de StarSeed decide fuera, y Memvid corre en un servidor
  * propio sin telemetría. La activación la decide la persona y está explicada en `aviso`.
  *
- * (SEED_VERSION 21 · Ola 1028 · LNN1028) LEANN, DEL 2026-10-28: con `preinstalar: "siempre"` en
- * `config/repos-libreria-1028.json` (módulo puro `repos-1028.ts`). Instalar SOLO registra el enlace;
- * LEANN corre en el servidor de cerebro (hoy el A1) en 127.0.0.1:4495 con token, y la activación
- * la decide la persona, explicada en `aviso`.
+ * (SEED_VERSION 26 · Ola 1028 · LNN1028 · TU31) LEANN y Traductor Universal: 
+ * LEANN (StarTrail-org/LEANN) con `preinstalar: "siempre"` en `config/repos-libreria-1028.json`
+ * (módulo puro `repos-1028.ts`). Instalar SOLO registra el enlace; LEANN corre en el servidor
+ * de cerebro (hoy el A1) en 127.0.0.1:4495 con token, y la activación la decide la persona,
+ * explicada en `aviso`. El Traductor Universal (TRA1116-APP-F1) tiene `payload.route: "/traductor"`
+ * pero `ensureDefaultsSeeded` SOLO lo registra (registerInstalled) y NO navega.
  *
  * (SEED_VERSION 22 · Ola 1020T) LA 3.ª TANDA, SOLO SUS «SIEMPRE»: el cargador (repos-externos-1020.ts,
  * que ya lee config/repos-libreria-1020c.json) mantiene 13 fichas —lib-penpot no se duplica sobre
@@ -431,13 +433,6 @@ const IDS_SIEMBRA_1020D: string[] = [
  * (módulo puro `repos-1104.ts`; contrato architecture/repos-libreria-1104.md), y keepalive (Ola 1101),
  * que estaba en el catálogo pero nunca entró en esta unión. Instalar SOLO registra el enlace; lo
  * nativo de cada uno lo cablea la Ola 1104R.
- *
- * (SEED_VERSION 26 · TU31 · TRA1116-APP-F1) Traductor Universal: EXCEPCIÓN a la regla de
- * "apps con route fuera de RECOMMENDED" — `app-traductor` tiene `payload.route: "/traductor"`,
- * pero `ensureDefaultsSeeded` SOLO lo registra (registerInstalled) y NO navega, porque ignora
- * el `action: "route"` que devuelve `install()` y solo comprueba `res.ok`. Así la siembra es
- * segura (cero navegación inesperada al iniciar sesión) y el usuario lo encuentra instalado
- * en su Biblioteca y en el lanzador de apps.
  */
 export const RECOMMENDED_PACKAGE_IDS: string[] = Array.from(
   new Set([...RECOMMENDED_HASTA_16, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1020C, ...IDS_SIEMBRA_1020D, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_TRADUCTOR]),
