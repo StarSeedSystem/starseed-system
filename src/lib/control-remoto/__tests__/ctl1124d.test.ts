@@ -3,7 +3,7 @@
  * por la malla cuentan en cuadros/s y resolución, y una fuente «proyeccion»
  * no devuelve respuesta vacía. Solo funciones puras (sin red, sin disco).
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
     calcularMetricas,
     añadirCuadro,
@@ -23,6 +23,10 @@ import {
     type FuenteReal,
     type MedidaCuadros,
 } from "../fuente-pantalla";
+import { nivelParaCuadroGrande, partirCuadro } from "../cuadro-malla";
+import { OrigenPantalla, type DepsOrigen, type Pintor, type SesionViva } from "../pantalla-origen";
+import { PantallaDestino, type DepsDestino, type PeerDestinoLike } from "../pantalla-destino";
+import type { RespuestaOrden } from "../orden";
 
 const AHORA = 1_000_000;
 const medioMalla: TipoMedio = "red-local";
@@ -131,12 +135,6 @@ describe("CTL1124D · salud de los cuadros con fuente proyeccion", () => {
  *  2. si el cuadro no cabía (`motivo: "grande"`), quien manda lo trataba como «sin cuadro» y no pedía
  *     un nivel más pequeño, de modo que nunca llegaba nada que pintar.
  */
-import { afterEach, beforeEach, vi } from "vitest";
-import { nivelParaCuadroGrande, partirCuadro } from "../cuadro-malla";
-import { OrigenPantalla, type DepsOrigen, type Pintor, type SesionViva } from "../pantalla-origen";
-import { PantallaDestino, type DepsDestino, type PeerDestinoLike } from "../pantalla-destino";
-import type { RespuestaOrden } from "../orden";
-
 const ok = (resultado?: unknown): RespuestaOrden => ({ tipo: "respuesta", nonce: "n", ok: true, motivo: "ok", resultado });
 const pausa = (ms = 2) => new Promise<void>((r) => setTimeout(r, ms));
 const TOKEN = "a".repeat(32);
