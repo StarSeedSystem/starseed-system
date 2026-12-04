@@ -968,7 +968,7 @@ pub fn run() {
     // la repite esta macro local en las dos plataformas y la lista de escritorio
     // (`ventana_remota` de APR1019A: xcap no se compila para móvil, ver
     // Cargo.toml) queda en su propio bloque `#[cfg(desktop)]`.
-macro_rules! registrar_comandos {
+    macro_rules! registrar_comandos {
         ($builder:ident [ $( $(#[$attr:meta])* $path:path ),* $(,)? ]) => {
             $builder = $builder.invoke_handler(tauri::generate_handler![
                 check_update,
