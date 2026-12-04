@@ -15,8 +15,6 @@ Así que no se elige. Se turnan:
     medido: wired 3,9 -> 1,9 GB al matar, no al congelar; freeze solo retiene RAM).
     Vuelve con SIGCONT (BitNet) o se relanza (tts-server).
   · Si el orquestador para y hay holgura → SIGCONT. Astraura recupera su motor sola.
-  · Con poca memoria y sin conversación (1031) → se pide a Astraura DORMIR su BitNet local
-    antes que congelarlo: dormido suelta su RAM de verdad (mlock), congelado no.
 
 Un proceso congelado por nosotros se anota, para no reanudar jamás uno que el dueño
 hubiera parado él mismo.
@@ -54,9 +52,10 @@ SUENO_CADA_MIN = float(os.environ.get("STARSEED_SUENO_CADA_MIN", "10"))
 MOTORES = ["llama-server", "tts-server"]
 PATRON_ORQ = re.compile(r"^[^ ]*[Pp]ython[0-9.]* +-u +.*starseed-enjambre\.py")
 
-_spec = importlib.util.spec_from_file_location(
-    "puente", os.path.join(os.path.dirname(os.path.abspath(__file__)), "puente.py")
-)
+_ruta_puente = os.path.join(os.path.dirname(os.path.abspath(__file__)), "puente.py")
+_spec = importlib.util.spec_from_file_location("puente", _ruta_puente)
+if _spec is None or _spec.loader is None:
+    raise RuntimeError("No se pudo cargar el módulo puente desde %s" % _ruta_puente)
 _p = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_p)
 
@@ -100,11 +99,14 @@ def libres_mb():
         s = subprocess.run(
             ["vm_stat"], capture_output=True, text=True, timeout=20
         ).stdout
-        pagina = int(re.search(r"page size of (\d+)", s).group(1))
+        m = re.search(r"page size of (\d+)", s)
+        if m is None:
+            return None
+        pagina = int(m.group(1))
 
         def n(clave):
-            m = re.search(clave + r":\s+(\d+)", s)
-            return int(m.group(1)) * pagina if m else 0
+            m2 = re.search(clave + r":\s+(\d+)", s)
+            return int(m2.group(1)) * pagina if m2 else 0
 
         return (n("Pages free") + n("Pages inactive")) // (1024 * 1024)
     except Exception:
@@ -113,67 +115,6 @@ def libres_mb():
         # cuando `vm_stat` fallaba. «Ante la duda, no tocar nada» tiene que valer en los dos
         # sentidos, y un solo número no puede hacerlo. (2026-09-12)
         return None
-
-
-def procesos():
-    """({motor: {pid: estado}}, orquestador_vivo, ps_ok), solo de los motores vigilados.
-
-    Antes habia UN solo motor y se miraba el ultimo de la lista de `ps`. El 2026-09-20
-    la Mac tenia CINCO `llama-server` y el guardia vigilaba uno que no servia el puerto;
-    el motor real quedo congelado cuatro horas. Ahora se guarda por nombre y por pid.
-    """
-    motores, orq, ps_ok = {m: {} for m in MOTORES}, True, False
-    try:
-        # `comm` es la ruta del ejecutable, sin argumentos: inmune al texto de un prompt.
-        s = subprocess.run(
-            ["ps", "-eo", "pid=,state=,comm="],
-            capture_output=True,
-            text=True,
-            timeout=20,
-        ).stdout
-        ps_ok = True
-    except Exception:
-        return motores, True, False
-    for l in s.splitlines():
-        partes = l.split(None, 2)
-        if len(partes) < 3:
-            continue
-        pid, estado, ejecutable = partes
-        nombre = os.path.basename(ejecutable.strip())
-        if nombre in motores:
-            motores[nombre][int(pid)] = estado
-    try:
-        a = subprocess.run(
-            ["ps", "-eo", "args="], capture_output=True, text=True, timeout=20
-        ).stdout
-        orq = any(PATRON_ORQ.match(l) for l in a.splitlines())
-    except Exception:
-        orq = True  # ante la duda, no reanudar nada
-    return motores, orq, ps_ok
-
-
-def ruta_marca(motor):
-    return MARCA % motor
-
-
-def leer_marca(motor):
-    """Los pids de ESTE motor que congelo este guardia; conjunto vacio si no consta."""
-    try:
-        crudo = open(ruta_marca(motor), encoding="utf-8").read().split()
-    except Exception:
-        return set()
-    return {int(t) for t in crudo if t.isdigit()}
-
-
-def guardar_marca(motor, pids):
-    if not pids:
-        try:
-            os.remove(ruta_marca(motor))
-        except Exception:
-            pass
-        return
-    with open(ruta_marca(motor), "w", encoding="utf-8") as f:
-        f.write("\n".join(str(p) for p in sorted(pids)))
 
 
 def presion_nucleo():
@@ -311,6 +252,30 @@ def congelado_min(motor):
         return 0.0
 
 
+def ruta_marca(motor):
+    return MARCA % motor
+
+
+def leer_marca(motor):
+    """Los pids de ESTE motor que congelo este guardia; conjunto vacio si no consta."""
+    try:
+        crudo = open(ruta_marca(motor), encoding="utf-8").read().split()
+    except Exception:
+        return set()
+    return {int(t) for t in crudo if t.isdigit()}
+
+
+def guardar_marca(motor, pids):
+    if not pids:
+        try:
+            os.remove(ruta_marca(motor))
+        except Exception:
+            pass
+        return
+    with open(ruta_marca(motor), "w", encoding="utf-8") as f:
+        f.write("\n".join(str(p) for p in sorted(pids)))
+
+
 def obtener_congelados(
     motores_dict, leer_marca_fn=leer_marca, guardar_marca_fn=guardar_marca
 ):
@@ -360,7 +325,7 @@ def accion_para(motor, congelado_min, swap_pct):
 
 def decidir(orquestador_vivo, libre_mb, congelados, motores, conversando=False, presion=None,
             minutos=None):
-    """Que hacer, pura: lista de (motor, 'congelar'|'descongelar').
+    """Que hacer, pura: lista de (motor, 'congelar'|'descongelar'|'reevaluar').
 
     `congelados` son los motores que el guardia tiene marcados Y verificados como
     parados (estado «T») en este ciclo — nunca solo porque quede un archivo en /tmp.
@@ -548,7 +513,7 @@ def main():
                 elif accion == "descongelar":
                     for pid in leer_marca(motor):
                         try:
-                            os.kill(pid, signal.SIGCONT)
+                            os.kill(pid, signal.SIGKILL)
                         except Exception:
                             pass
                     guardar_marca(motor, set())
@@ -567,6 +532,43 @@ def main():
             time.sleep(5)
             if _conv.activa(_conv.leer_concesion()) != antes:
                 break
+
+
+def procesos():
+    """({motor: {pid: estado}}, orquestador_vivo, ps_ok), solo de los motores vigilados.
+
+    Antes habia UN solo motor y se miraba el ultimo de la lista de `ps`. El 2026-09-20
+    la Mac tenia CINCO `llama-server` y el guardia vigilaba uno que no servia el puerto;
+    el motor real quedo congelado cuatro horas. Ahora se guarda por nombre y por pid.
+    """
+    motores, orq, ps_ok = {m: {} for m in MOTORES}, True, False
+    try:
+        # `comm` es la ruta del ejecutable, sin argumentos: inmune al texto de un prompt.
+        s = subprocess.run(
+            ["ps", "-eo", "pid=,state=,comm="],
+            capture_output=True,
+            text=True,
+            timeout=20,
+        ).stdout
+        ps_ok = True
+    except Exception:
+        return motores, True, False
+    for l in s.splitlines():
+        partes = l.split(None, 2)
+        if len(partes) < 3:
+            continue
+        pid, estado, ejecutable = partes
+        nombre = os.path.basename(ejecutable.strip())
+        if nombre in motores:
+            motores[nombre][int(pid)] = estado
+    try:
+        a = subprocess.run(
+            ["ps", "-eo", "args="], capture_output=True, text=True, timeout=20
+        ).stdout
+        orq = any(PATRON_ORQ.match(l) for l in a.splitlines())
+    except Exception:
+        orq = True  # ante la duda, no reanudar nada
+    return motores, orq, ps_ok
 
 
 if __name__ == "__main__":
