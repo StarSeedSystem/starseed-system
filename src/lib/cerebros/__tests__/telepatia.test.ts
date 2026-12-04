@@ -71,6 +71,12 @@ describe('validarVinculo', () => {
     const v = { ...vinculoValido, creadoEn: '2023-01-01' };
     expect(validarVinculo(v).ok).toBe(false);
   });
+
+  it('rechaza lo que no es objeto con id y destino', () => {
+    expect(validarVinculo(null).ok).toBe(false);
+    expect(validarVinculo({}).ok).toBe(false);
+    expect(validarVinculo({ id: "v", destino: {} }).ok).toBe(true);
+  });
 });
 
 describe('normalizarVinculos', () => {
@@ -82,6 +88,12 @@ describe('normalizarVinculos', () => {
     expect(normalizarVinculos('bad' as any)).toEqual([]);
     expect(normalizarVinculos(123 as any)).toEqual([]);
     expect(normalizarVinculos([] as any)).toEqual([]);
+  });
+
+  it('usa valores por defecto para campos faltantes', () => {
+    const v = normalizarVinculos({ telepatia: [{ id: "v2", destino: { tipo: "cuenta", id: "c1" } }] });
+    expect(v[0].direccion).toBe("ambas");
+    expect(v[0].acceso).toBe("leer");
   });
 
   it('filtra inválidos', () => {

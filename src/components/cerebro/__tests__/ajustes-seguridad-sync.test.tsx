@@ -32,6 +32,13 @@ describe("AjustesSeguridad", () => {
     expect(screen.getByRole("button", { name: "Privado" })).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("renders privacy options and security notice", () => {
+    montar(<AjustesSeguridad valor={{ privacidad: "privado", cifradoLocal: false, acceso: [] }} nivel="cerebro" />);
+    expect(screen.getByText("Privado")).toBeDefined();
+    expect(screen.getByText("Cifrado local")).toBeDefined();
+    expect(screen.getByText("Lista de acceso")).toBeDefined();
+  });
+
   it("memoria: todo «solo se guarda por ahora» y sin la nota de Públicos", () => {
     montar(<AjustesSeguridad valor={base} onCambio={vi.fn()} nivel="memoria" />);
     expect(screen.getAllByText("Solo se guarda por ahora")).toHaveLength(3);
@@ -83,6 +90,13 @@ describe("AjustesSync", () => {
     expect(onCambio).toHaveBeenLastCalledWith({ sync: { ...sync, destinos: ["local", "ext1"] } });
     fireEvent.click(screen.getByRole("button", { name: "Este aparato" }));
     expect(onCambio).toHaveBeenLastCalledWith({ sync: { ...sync, destinos: [] } });
+  });
+
+  it("renders direction and destinations", () => {
+    montar(<AjustesSync valor={{ sync: { direccion: "ambas", auto: true, destinos: [] } }} onCambio={vi.fn()} cerebro={{ config: {} }} />);
+    expect(screen.getByRole("region", { name: /Vinculación y sincronización/ })).toBeInTheDocument();
+    expect(screen.getByText("Dirección")).toBeInTheDocument();
+    expect(screen.getByText("Destinos")).toBeInTheDocument();
   });
 
   it("resume los vínculos válidos de Telepatía y abre el diálogo", () => {
