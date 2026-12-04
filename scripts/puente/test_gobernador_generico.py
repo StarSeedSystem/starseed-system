@@ -486,6 +486,26 @@ class TestMedir(unittest.TestCase):
         self.assertNotIn("ModuleNotFoundError", r.stdout + r.stderr)
         self.assertIn("test_gobernador_generico.py", r.stdout)
 
+    @unittest.skipUnless(PYTEST_INSTALADO, "pytest no está instalado en este python")
+    def test_pytest_recoge_test_gobernador_desde_la_raiz_del_repo(self):
+        """La puerta de verdad (`traer_nube._puertas`) corre pytest DESDE LA RAÍZ del repo.
+
+        El caso de arriba lo hace desde la carpeta del puente; este lo hace como la puerta:
+        `pytest scripts/puente/test_gobernador_generico.py` con la raíz como directorio de trabajo
+        y la ruta del archivo en RELATIVA. Antes del conftest (COL1012Md-d1) moría en la recogida
+        con ModuleNotFoundError y la tarea quedaba «bloqueada» sin que nadie hubiera roto nada.
+        Espeja el patrón de test_conftest_pytest.py para este archivo.
+        """
+        repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        r = subprocess.run(
+            [sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider",
+             os.path.join("scripts", "puente", os.path.basename(__file__))],
+            cwd=repo_root, capture_output=True, text=True, timeout=60,
+        )
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("ModuleNotFoundError", r.stdout + r.stderr)
+        self.assertIn("test_gobernador_generico.py", r.stdout)
+
     def test_medir_so_valido(self):
         """Verifica que el SO detectado sea uno de los esperados."""
         resultado = medir()
