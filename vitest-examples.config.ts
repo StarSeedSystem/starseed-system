@@ -5,7 +5,7 @@ export default defineConfig({
   test: {
     environment: "node",
     globals: false,
-    include: [".agent/skills/coop-sync-testing/examples/*.ts"],
+    include: [".agent/skills/coop-sync-testing/examples/*.ts", ".agent/skills/coop-qa/examples/*.ts"],
     testTimeout: 20_000,
     hookTimeout: 30_000,
     env: {
