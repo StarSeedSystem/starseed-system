@@ -16,11 +16,15 @@ export function CapaIdioma(): null {
     useEffect(() => {
         let capa: CapaActiva | null = null;
         let vivo = true;
-        let hidratacion: Promise<void> | null = null;
+        let esperaSegura: Promise<void> | null = null;
         const aplicar = async (): Promise<void> => {
-            // Espera a que el documento esté hidratado antes de la PRIMERA llamada a `iniciarCapa`
+            // Espera a que el documento esté hidratado antes de la PRIMERA llamada a `iniciarCapa`;
+            // la promesa se guarda una sola vez: una elección durante la espera no la reinicia.
             if (!capa) {
-                const esperaSegura = await cuandoEsSeguroTraducir(entornoDelNavegador(window));
+                if (!esperaSegura) {
+                    esperaSegura = cuandoEsSeguroTraducir(entornoDelNavegador(window));
+                }
+                await esperaSegura;
                 if (!vivo) return;
             }
             const { codigo } = idiomaEfectivo();
@@ -50,14 +54,6 @@ export function CapaIdioma(): null {
             });
             capa?.parar();
         };
-    }, []);
-    return null;
-};;
-        const alAlmacenar = (e: StorageEvent): void => { if (e.key === CLAVE_IDIOMA_NEURONA || e.key === null) void aplicar(); };
-        void aplicar();
-        window.addEventListener(EVENTO_IDIOMA, aplicar);
-        window.addEventListener("storage", alAlmacenar);
-        return () => { vivo = false; window.removeEventListener(EVENTO_IDIOMA, aplicar); window.removeEventListener("storage", alAlmacenar); capa?.parar(); };
     }, []);
     return null;
 }
