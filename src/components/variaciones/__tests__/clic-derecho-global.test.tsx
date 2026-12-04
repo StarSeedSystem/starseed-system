@@ -177,6 +177,14 @@ describe("ClicDerechoGlobal · integración", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
+  it("al abrir con el teclado el foco entra en la primera entrada y Escape cierra", () => {
+    escena();
+    act(() => { fireEvent.keyDown(screen.getByTestId("diana"), { key: "ContextMenu" }); });
+    expect(document.activeElement).toBe(screen.getByRole("menuitem", { name: "Variaciones públicas" }));
+    act(() => { fireEvent.keyDown(document.activeElement as Element, { key: "Escape" }); });
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
   it("la pulsación larga de ~500 ms abre sin mover el dedo; desplazarse la cancela", () => {
     escena();
     const diana = screen.getByTestId("diana");

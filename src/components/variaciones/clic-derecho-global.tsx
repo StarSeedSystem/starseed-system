@@ -46,6 +46,8 @@ export function ClicDerechoGlobal() {
   const [montado, setMontado] = useState(false);
   const refMenu = useRef<HTMLDivElement>(null); const cron = useRef<ReturnType<typeof setTimeout> | null>(null); const inicio = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => setMontado(true), []);
+  // Teclado: al abrir, el foco entra en la primera entrada para poder recorrerla y activarla.
+  useEffect(() => { if (menu) refMenu.current?.querySelector<HTMLButtonElement>("button")?.focus(); }, [menu]);
   useEffect(() => {
     const abrirEn = (x: number, y: number, objetivo: Element): boolean => {
       const clave = claveDesdeElemento(objetivo); if (!clave) return false;
@@ -60,6 +62,7 @@ export function ClicDerechoGlobal() {
     };
     const alTecla = (ev0: Event) => {
       const ev = ev0 as KeyboardEvent; const diana = ev.target instanceof Element ? ev.target : null;
+      if (ev.key === "Escape") { setMenu(null); return; }
       if (!diana || (ev.key !== "ContextMenu" && !(ev.shiftKey && ev.key === "F10"))) return;
       // Mayúsculas solo chapa el clic del ratón; el Mayúsculas+F10 es un atajo que las pide él.
       if (!abreMenuPropio({ defaultPrevented: ev.defaultPrevented }, diana)) return;
