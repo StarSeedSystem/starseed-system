@@ -513,7 +513,6 @@ def producir_assets(man, out, n, etapa):
     for f in ("Inter-latin.woff2", "Rajdhani-SemiBold.woff2", "Rajdhani-Bold.woff2"):
         if os.path.exists(os.path.join(FUENTES, f)):
             shutil.copy(os.path.join(FUENTES, f), tip)
-    open(os.path.join(tip, "LICENCIAS.md"), "w").write("Inter y Rajdhani: SIL Open Font License 1.1 (Google Fonts).\n")
     pendientes = ["# Lo que hay que conseguir, grabar o licenciar (no se inventa)\n"]
     for titulo, clave, campos in (("Audio y música", "audio", ("descripcion", "fuente_sugerida", "licencia", "escena")),
                                   ("Capturas del OS real", "capturas_os", ("pantalla", "accion", "escena")),
@@ -522,7 +521,10 @@ def producir_assets(man, out, n, etapa):
         filas = man.get(clave) or []
         pendientes.append("\n## %s (%d)\n" % (titulo, len(filas)))
         pendientes += ["- " + " · ".join(str(f.get(c) or "") for c in campos) for f in filas if isinstance(f, dict)]
-    open(os.path.join(out, "pendientes.md"), "w", encoding="utf-8").write("\n".join(pendientes) + "\n")
+    with open(os.path.join(out, "pendientes.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(pendientes) + "\n")
+    with open(os.path.join(tip, "LICENCIAS.md"), "w", encoding="utf-8") as f:
+        f.write("Inter y Rajdhani: SIL Open Font License 1.1 (Google Fonts).\n")
     with open(os.path.join(out, "polyhaven", "inventario.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=["slug", "tipo", "res", "escena", "uso", "ruta", "archivos", "pedido", "error"],
                            extrasaction="ignore")
@@ -697,9 +699,9 @@ def producir_bocetos(man, out, medio="mac"):
         hechos, miniaturas = _producir_bocetos_remoto(man, out, medio)
     else:
         raise ValueError("medio no soportado: %s" % medio)
-    
-    # Procesamiento común: hoja de contactos, montaje, índice
+# Procesamiento común: hoja de contactos, montaje, índice
     from PIL import Image, ImageDraw
+    os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
     if miniaturas:
         cols, an, al = 4, 480, 270
         filas = (len(miniaturas) + cols - 1) // cols
@@ -716,54 +718,25 @@ def producir_bocetos(man, out, medio="mac"):
             except Exception:
                 pass
         hoja.save(os.path.join(out, "hoja_de_contactos.png"))
-        os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
+    horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
+    if horizontales:
         lista = os.path.join(out, "animaticas", "lista.txt")
-        horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
-        open(lista, "w").write("".join("file '%s'\n" % h["mp4"] for h in horizontales))
-        if horizontales:
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy",
-                            os.path.join(out, "animatica_completa_16x9.mp4")], cwd=os.path.join(out, "animaticas"),
-                           check=False, timeout=600)
-        os.remove(lista)
+        with open(lista, "w") as f:
+            f.write("".join("file '%s'\n" % h["mp4"] for h in horizontales))
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy",
+                        os.path.join(out, "animatica_completa_16x9.mp4")], cwd=os.path.join(out, "animaticas"),
+                       check=False, timeout=600)
+        try:
+            os.remove(lista)
+        except OSError:
+            pass
     D.escribir(os.path.join(out, "bocetos.json"), hechos)
     ok = [h for h in hechos if h.get("mp4")]
     resumen = ("%d de %d escenas en Blender %s: animática MP4 por escena%s, 3 fotogramas clave por escena, hoja de contactos "
                "y .blend con su especificación" % (len(ok), len(man.get("escenas") or []), (ok[0].get("blender") if ok else ""),
-                                                   " y montaje 16:9 completo" if any(h.get("formato") != "9:16" for h in ok) else ""))
+                                                    " y montaje 16:9 completo" if any(h.get("formato") != "9:16" for h in ok) else ""))
     indice = ("# Bocetos animados en Blender\n\n%s\n\n| Escena | Título | Formato | Fotogramas | Motor | Segundos de render |\n"
-              "|---|---|---|---|---|---|\n%s\n\nLos .blend y las especificaciones JSON están en `blend/` (Maggabox); se "
-              "abren en Blender para seguir el trabajo con assets de 06.\n" % (resumen, "\n".join(
-                  "| %s | %s | %s | %s | %s | %s |" % (h["escena"], (h.get("titulo") or "")[:50], h.get("formato") or "16:9",
-                                                       h.get("fotogramas"), h.get("motor"), h.get("segundos")) for h in ok)))
-    return resumen, indice
-    if miniaturas:  # hoja de contactos
-        cols, an, al = 4, 480, 270
-        filas = (len(miniaturas) + cols - 1) // cols
-        hoja = Image.new("RGB", (cols * an, filas * (al + 36)), (10, 15, 29))
-        dib = ImageDraw.Draw(hoja)
-        fuente = _fuente_contactos(15)
-        for i, (nom, tit, ruta) in enumerate(miniaturas):
-            im = Image.open(ruta).convert("RGB")
-            im.thumbnail((an, al))
-            x, y = (i % cols) * an, (i // cols) * (al + 36)
-            hoja.paste(im, (x + (an - im.width) // 2, y))
-            dib.text((x + 8, y + al + 8), ("%s · %s" % (nom, tit))[:60], fill=(210, 225, 240), font=fuente)
-        hoja.save(os.path.join(out, "hoja_de_contactos.png"))
-        lista = os.path.join(out, "animaticas", "lista.txt")
-        horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
-        open(lista, "w").write("".join("file '%s'\n" % h["mp4"] for h in horizontales))
-        if horizontales:
-            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lista, "-c", "copy",
-                            os.path.join(out, "animatica_completa_16x9.mp4")], cwd=os.path.join(out, "animaticas"),
-                           check=False, timeout=600)
-        os.remove(lista)
-    D.escribir(os.path.join(out, "bocetos.json"), hechos)
-    ok = [h for h in hechos if h.get("mp4")]
-    resumen = ("%d de %d escenas en Blender %s: animática MP4 por escena%s, 3 fotogramas clave por escena, hoja de contactos "
-               "y .blend con su especificación" % (len(ok), len(escenas), (ok[0].get("blender") if ok else ""),
-                                                  " y montaje 16:9 completo" if any(h.get("formato") != "9:16" for h in ok) else ""))
-    indice = ("# Bocetos animados en Blender\n\n%s\n\n| Escena | Título | Formato | Fotogramas | Motor | Segundos de render |\n"
-              "|---|---|---|---|---|---|\n%s\n\nLos .blend y las especificaciones JSON están en `blend/` (Maggabox); se "
+              "|---|---|---|---|---|---|---|\n%s\n\nLos .blend y las especificaciones JSON están en `blend/` (Maggabox); se "
               "abren en Blender para seguir el trabajo con assets de 06.\n" % (resumen, "\n".join(
                   "| %s | %s | %s | %s | %s | %s |" % (h["escena"], (h.get("titulo") or "")[:50], h.get("formato") or "16:9",
                                                        h.get("fotogramas"), h.get("motor"), h.get("segundos")) for h in ok)))
@@ -832,12 +805,12 @@ def producir_higgsfield(man, out, plan_id, n):
     for t in tomas:
         carpeta = os.path.join(out, "tomas", seguro(t.get("toma")))
         os.makedirs(os.path.join(carpeta, "entradas"), exist_ok=True)
-        open(os.path.join(carpeta, "prompt.md"), "w", encoding="utf-8").write(
-            "# %s · %s\n\n**Por qué IA:** %s\n\n**Modelo:** %s · **Modo:** %s · **Aspecto:** %s · **Duración:** %s s · "
-            "**Créditos estimados:** %s · **Ruta:** %s\n\n## Prompt\n\n%s\n\n## Negativo\n\n%s\n\n> Nada se genera sin la "
-            "aprobación de dirección (@maggasukha) toma por toma. La dirección cotiza el coste exacto antes de pedirla.\n" % (
-                t.get("toma"), t.get("escena"), t.get("por_que_ia"), t.get("modelo"), t.get("modo"), t.get("aspecto"),
-                t.get("duracion_s"), t.get("creditos_estimados"), t.get("ruta"), t.get("prompt_en"), t.get("negativo_en")))
+        with open(os.path.join(carpeta, "prompt.md"), "w", encoding="utf-8") as f:
+            f.write("# %s · %s\n\n**Por qué IA:** %s\n\n**Modelo:** %s · **Modo:** %s · **Aspecto:** %s · **Duración:** %s s · "
+                    "**Créditos estimados:** %s · **Ruta:** %s\n\n## Prompt\n\n%s\n\n## Negativo\n\n%s\n\n> Nada se genera sin la "
+                    "aprobación de dirección (@maggasukha) toma por toma. La dirección cotiza el coste exacto antes de pedirla.\n" % (
+                        t.get("toma"), t.get("escena"), t.get("por_que_ia"), t.get("modelo"), t.get("modo"), t.get("aspecto"),
+                        t.get("duracion_s"), t.get("creditos_estimados"), t.get("ruta"), t.get("prompt_en"), t.get("negativo_en")))
         D.escribir(os.path.join(carpeta, "parametros.json"), t)
         for ent in t.get("entradas") or []:
             etapa, _, ident = str(ent).partition(":")

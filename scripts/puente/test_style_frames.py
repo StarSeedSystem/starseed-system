@@ -404,7 +404,8 @@ class TestMainCLI(unittest.TestCase):
     def test_comando_parsear(self, mock_disponible):
         mock_disponible.return_value = (True, "hyperframes (0.8.181)")
         # Verificar que parsear_storyboard_v3 funciona via main
-        escenas = SF.parsear_storyboard_v3(open(self.storyboard_path).read())
+        with open(self.storyboard_path, encoding="utf-8") as f:
+            escenas = SF.parsear_storyboard_v3(f.read())
         self.assertEqual(len(escenas), 1)
         self.assertEqual(escenas[0].numero, 1)
 
