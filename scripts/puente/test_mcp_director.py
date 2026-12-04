@@ -878,6 +878,106 @@ class PruebaProcesoReal(unittest.TestCase):
                 proc.kill()
                 proc.wait()
 
+    def test_leer_canal_herramienta_existe_y_funciona(self):
+        """Prueba que la herramienta leer_canal existe y devuelve mensajes del canal."""
+        with tempfile.TemporaryDirectory() as tmp:
+            entorno = dict(os.environ, STARSEED_ROOT=tmp)
+            proc = subprocess.Popen(
+                [sys.executable, str(_CARPETA / "mcp_director.py")],
+                cwd=tmp,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                env=entorno,
+                text=True,
+            )
+            try:
+                peticiones = [
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "initialize",
+                        "params": {"protocolVersion": "2025-03-26"},
+                    },
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "leer_canal",
+                            "arguments": {"canal": "principal", "limite": 5},
+                        },
+                    },
+                ]
+                for p in peticiones:
+                    proc.stdin.write(json.dumps(p) + "\n")
+                proc.stdin.flush()
+                listo, _, _ = select.select([proc.stdout], [], [], PLAZO_PROCESO_REAL_S)
+                self.assertTrue(listo, "el servidor no respondió a initialize")
+                _ = json.loads(proc.stdout.readline())
+                listo2, _, _ = select.select([proc.stdout], [], [], PLAZO_PROCESO_REAL_S)
+                self.assertTrue(listo2, "el servidor no respondió a leer_canal")
+                resp = json.loads(proc.stdout.readline())
+                self.assertEqual(resp["id"], 2)
+                self.assertFalse(resp["result"].get("isError"), resp["result"])
+                self.assertIn(
+                    "Todavía no hay mensajes",
+                    resp["result"]["content"][0]["text"],
+                )
+            finally:
+                proc.kill()
+                proc.wait()
+
+    def test_leer_canal_canal_invalido_es_error(self):
+        """Prueba que leer_canal rechaza canales no válidos."""
+        with tempfile.TemporaryDirectory() as tmp:
+            entorno = dict(os.environ, STARSEED_ROOT=tmp)
+            proc = subprocess.Popen(
+                [sys.executable, str(_CARPETA / "mcp_director.py")],
+                cwd=tmp,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                env=entorno,
+                text=True,
+            )
+            try:
+                peticiones = [
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "initialize",
+                        "params": {"protocolVersion": "2025-03-26"},
+                    },
+                    {
+                        "jsonrpc": "2.0",
+                        "id": 2,
+                        "method": "tools/call",
+                        "params": {
+                            "name": "leer_canal",
+                            "arguments": {"canal": "inexistente", "limite": 5},
+                        },
+                    },
+                ]
+                for p in peticiones:
+                    proc.stdin.write(json.dumps(p) + "\n")
+                proc.stdin.flush()
+                listo, _, _ = select.select([proc.stdout], [], [], PLAZO_PROCESO_REAL_S)
+                self.assertTrue(listo, "el servidor no respondió a initialize")
+                _ = json.loads(proc.stdout.readline())
+                listo2, _, _ = select.select([proc.stdout], [], [], PLAZO_PROCESO_REAL_S)
+                self.assertTrue(listo2, "el servidor no respondió a leer_canal")
+                resp = json.loads(proc.stdout.readline())
+                self.assertEqual(resp["id"], 2)
+                self.assertTrue(resp["result"].get("isError"), resp["result"])
+                self.assertIn(
+                    "canal no válido",
+                    resp["result"]["content"][0]["text"].lower(),
+                )
+            finally:
+                proc.kill()
+                proc.wait()
+
 
 if __name__ == "__main__":
     unittest.main()
