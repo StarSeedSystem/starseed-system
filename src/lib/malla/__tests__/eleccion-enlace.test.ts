@@ -258,4 +258,17 @@ describe("red local de la app nativa (MLT1107A) — rango 0, respaldo del WebRTC
     const otroAparato = enlace({ id: "cuenta:P", tipo: "cuenta", ruta: "misma-red-local", alcanza: { syncDeviceId: "P", uid: "u" } });
     expect(enlacesParaReparto(elegirEnlaces([otroAparato, n], { uid: "u" }, "archivo")).map((e) => e.id)).toEqual(["nativo:192.168.1.20"]);
   });
+
+  it("director: escalada agotada — cuando todos los enlaces son descartados, se devuelve empty elegidos con motivos", () => {
+    const todosDescartados = [
+      enlace({ id: "lora1", tipo: "lora", sinInternet: true, alcance: { difusion: true }, maxBytes: 200, admite: { mensaje: true, archivo: false, flujo: false } }),
+      enlace({ id: "rele1", tipo: "rele", alcanza: { difusion: true }, admite: { mensaje: true, archivo: false, flujo: false } }),
+      enlace({ id: "cuenta:X", tipo: "cuenta", ruta: "internet-directo", rttMs: 40, sinInternet: false, alcance: { syncDeviceId: "Z" }, admite: { mensaje: true, archivo: true, flujo: false } }),
+    ];
+    const r = elegirEnlaces(todosDescartados, { uid: "u1" }, "archivo", 500);
+    expect(r.elegidos).toHaveLength(0);
+    expect(r.descartados).toHaveLength(3);
+    expect(r.descartados.every((d) => d.motivo === "no llega a ese destino")).toBe(true);
+    expect(r.descartados.some((d) => d.motivo === "no está abierto ahora")).toBe(false);
+  });
 });
