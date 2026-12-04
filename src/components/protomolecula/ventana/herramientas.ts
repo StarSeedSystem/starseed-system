@@ -9,11 +9,35 @@
 import type { ContextoProto, EntidadProto, OperacionPedida, PlanPeticion, TipoCambioProto } from "@/lib/protomolecula/peticion/contrato";
 import { entidadGobernante, etiquetaSeleccion, nombreEntidad } from "./contexto";
 import type { HerramientaVentana } from "./tipos";
+import { recetasParaSuperficie } from "@/lib/protomolecula/recetas-produccion-paz";
+import type { SuperficieCreativaOS } from "@/lib/library/puente-herramientas-creativas";
 
 export const MIN_HERRAMIENTAS = 6;
 export const MAX_HERRAMIENTAS = 9;
 const DEL: Record<"grupo" | "comunidad" | "pagina", string> = { grupo: "del grupo", comunidad: "de la comunidad", pagina: "de la página" };
 const MOTOR_HERRAMIENTA = "herramienta de la ventana (sin IA)";
+
+function superficieDeContexto(c: ContextoProto): SuperficieCreativaOS | null {
+  if (c.entidad?.tipo === "pizarra") return "pizarras";
+  if (c.entidad?.tipo === "molecula") return "protomolecula";
+  if (c.ruta?.startsWith("/protomolecula")) return "protomolecula";
+  if (c.ruta?.startsWith("/pizarra")) return "pizarras";
+  if (c.ruta?.startsWith("/crear") || c.ruta?.startsWith("/lienzo")) return "lienzo-universal";
+  return null;
+}
+
+function herramientasRecetasParaContexto(c: ContextoProto): HerramientaVentana[] {
+  const superficie = superficieDeContexto(c);
+  if (!superficie) return [];
+  const recetas = recetasParaSuperficie(superficie);
+  return recetas.map((receta) => ({
+    id: `receta-${receta.id}`,
+    nombre: receta.titulo,
+    ayuda: receta.proposito,
+    icono: "molecula" as const,
+    accion: { tipo: "rellenar" as const, texto: `Sigue la receta «${receta.titulo}»: ${receta.pasos.map((p) => `${p.herramientaId} (${p.formato})`).join(" → ")} ` },
+  }));
+}
 
 function plan(resumen: string, tipoCambio: TipoCambioProto, pasos: OperacionPedida[]): PlanPeticion {
   return { resumen, tipoCambio, pasos, fuera: [], motor: MOTOR_HERRAMIENTA };
@@ -50,6 +74,7 @@ function lasDelContexto(c: ContextoProto): HerramientaVentana[] {
   if (!e) {
     out.push({ id: "diseno", nombre: "Rediseñar esta pantalla", ayuda: "Pide un cambio de diseño o de funciones de lo que ves.", icono: "diseno",
       accion: { tipo: "rellenar", texto: "Cambia el diseño de esta pantalla: " } });
+    out.push(...herramientasRecetasParaContexto(c));
     return out;
   }
   const nombre = nombreEntidad(e);
@@ -101,10 +126,12 @@ function lasDelContexto(c: ContextoProto): HerramientaVentana[] {
         { id: "diseno", nombre: "Rediseñar", ayuda: "Pide un cambio de diseño o de funciones de esto.", icono: "diseno",
           accion: { tipo: "rellenar", texto: `Cambia el diseño de ${nombre}: ` } },
       );
+      out.push(...herramientasRecetasParaContexto(c));
       break;
     case "molecula":
       out.push({ id: "orden", nombre: "Dar una orden", ayuda: "Una orden a los controles de la molécula: «sube la mezcla un 10 %».", icono: "orden",
         accion: { tipo: "rellenar", texto: "Ajusta la molécula: " } });
+      out.push(...herramientasRecetasParaContexto(c));
       break;
     case "perfil":
       out.push({ id: "diseno", nombre: "Rediseñar mi perfil", ayuda: "Cambia el diseño o las funciones de este perfil.", icono: "diseno",
