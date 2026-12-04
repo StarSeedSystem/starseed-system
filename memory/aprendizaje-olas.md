@@ -4429,6 +4429,9 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 ## 2026-10-15 00:02 · mg-oracle-1014-1639
 
 **Lo que se pidió.** Rescate de pruebas · Rescate de pruebas · Rescate de pruebas · Relé de estaciones (lógica pura de salas) con pruebas
+## 2026-10-14 21:08 · mg-oracle-1014-1349
+
+**Lo que se pidió.** Gobernador genérico: medir cualquier aparato para la colmena
 
 **Resultado.** 1 de 4 integradas. 3 tareas se quedaron fuera.
 
@@ -8087,3 +8090,9 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 **Lo que quedó fuera, una por una:**
 - `GEN1201W` — otra cosa: intento 1
 - `CI1201R` — no escribió nada: revisor: falló (sin_cambios) a las 21:51, la escalera la reabrió y la tanda viva no la recogió: se le vuelve a pedir
+- 2 tareas se fueron por lo mismo — no escribió nada (RTCOL1012L, RTCOL1012Ae). Es 50 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `RTCOL1012L` — no escribió nada
+- `RTCOL1012Ae` — no escribió nada
+- `WT1011C` — pruebas en rojo: vitest falla (rama conservada)
