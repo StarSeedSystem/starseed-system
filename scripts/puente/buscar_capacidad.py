@@ -81,6 +81,7 @@ WORKFLOW = "enjambre-nube.yml"
 #: Reintentos y espera para el empuje a GitHub (nube-gh.py lanzar).
 REINTENTOS_GITHUB = 3
 ESPERA_REINTENTO_GITHUB_S = 30
+ESPERA_BASE_REINTENTO_S = 10
 
 #: Jobs de GitHub Actions a la vez cuando no se sabe nada más (sin sondas ni salud): el de siempre.
 TOPE_RUNS_NUBE = 2
@@ -421,13 +422,15 @@ def escritores_con_ergo(escritores, estado_frontera):
 
 def plan_nube(elegibles, agotadas, runs_vivos, pausa, reaperturas, ahora, listas_mac=0, tope_mac=0,
               tope_runs=TOPE_RUNS_NUBE, por_run=TAREAS_POR_RUN, max_reabrir=REABRIR_POR_PASADA,
-              motivo_tope="", notas=None, potenciado=False):
+              motivo_tope="", notas=None, potenciado=False, mac_guardada=False):
     """PURA. Qué hacer con la nube: {"lanzar": n, "reabrir": [ids], "trabajadores": w, "por_que": str}.
 
     - En pausa o con los jobs al tope: nada, diciendo por qué es ese el tope (`motivo_tope`).
     - Las elegibles van primero. Si no llenan el sitio libre, se reabren agotadas (las que
       `puede_reabrir`), pero nunca tantas que la Mac se quede sin trabajo para su tope:
       la nube suma, no le quita a la Mac lo que la Mac ya puede hacer.
+    - Si `mac_guardada` es True, la guardia de disco/memoria no reduce el cupo de reaperturas:
+      todas las tareas disponibles pueden reabrirse a la nube.
     """
     nada = {"lanzar": 0, "reabrir": [], "trabajadores": 0}
     if pausa:
@@ -442,7 +445,10 @@ def plan_nube(elegibles, agotadas, runs_vivos, pausa, reaperturas, ahora, listas
     elegibles = list(elegibles or [])
     reabrir = []
     if len(elegibles) < sitio:
-        sobra_mac = max(0, int(listas_mac) - int(tope_mac))
+        if mac_guardada:
+            sobra_mac = max(0, int(listas_mac))
+        else:
+            sobra_mac = max(0, int(listas_mac) - int(tope_mac))
         cupo = min(max_reabrir, sitio - len(elegibles), sobra_mac)
         candidatas = [t for t in (agotadas or [])
                       if (puede_reabrir_potenciada((reaperturas or {}).get(t), ahora) if potenciado
@@ -2189,6 +2195,19 @@ def buscar(aplicar=False, sondear_medios=True, mac=True, origen="boton", ahora=N
             "hechas": hechas,
             "error": error_msg,
         }
+
+
+def _es_error_transitorio(mensaje: str) -> bool:
+    """PURA: si un error del empuje a GitHub es transitorio y debe reintentarse."""
+    return (
+        "temporary failure" in mensaje.lower() or
+        "timeout" in mensaje.lower() or
+        "503" in mensaje or
+        "502" in mensaje or
+        "429" in mensaje or
+        "rate limit" in mensaje.lower() or
+        "retry" in mensaje.lower()
+    )
 
 
 def _lanzar_job_con_reintentos(trabajadores: int, max_reintentos: int = REINTENTOS_GITHUB) -> tuple[bool, str]:
