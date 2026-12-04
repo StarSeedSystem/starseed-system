@@ -128,6 +128,18 @@ describe("aplicarReglas", () => {
     expect(aplicarReglas([regla({ id: "r", cuando: { tieneAdjunto: false } })], h)).toEqual([]);
   });
 
+  it("no aplica cuando la condición no coincide (dominio, asunto y etiqueta)", () => {
+    const h = hilo({
+      id: "h1",
+      ultimoDe: "ana@ejemplo.org",
+      asunto: "Propuesta de presupuesto",
+      etiquetas: ["Alcance"],
+    });
+    expect(aplicarReglas([regla({ id: "r", cuando: { dominio: "otro.com" } })], h)).toEqual([]);
+    expect(aplicarReglas([regla({ id: "r", cuando: { asuntoContiene: "factura" } })], h)).toEqual([]);
+    expect(aplicarReglas([regla({ id: "r", cuando: { etiqueta: "presupuesto" } })], h)).toEqual([]);
+  });
+
   it("exige la antigüedad mínima (regla para hilos viejos)", () => {
     const h = hilo({
       id: "h1",
@@ -147,6 +159,22 @@ describe("aplicarReglas", () => {
     expect(aplicarReglas(reglas, h)).toEqual([
       { reglaId: "a", hacer: "etiquetar", parametro: "revisar" },
       { reglaId: "c", hacer: "destacar" },
+    ]);
+  });
+
+  it("no deduplica dos reglas del mismo tipo con distinto parámetro", () => {
+    const h = hilo({ id: "h1" });
+    expect(
+      aplicarReglas(
+        [
+          regla({ id: "a", hacer: "etiquetar", parametro: "uno" }),
+          regla({ id: "b", hacer: "etiquetar", parametro: "dos" }),
+        ],
+        h,
+      ),
+    ).toEqual([
+      { reglaId: "a", hacer: "etiquetar", parametro: "uno" },
+      { reglaId: "b", hacer: "etiquetar", parametro: "dos" },
     ]);
   });
 });
