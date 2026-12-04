@@ -101,6 +101,8 @@ def _montar(monkeypatch, respuestas, catalogo=None):
     monkeypatch.setattr(R, "SONDAS", [("xkiro", "https://api.xkiro.com/v1", "XKIRO_API_KEY", "viejo/retirado:free")])
     monkeypatch.setattr(R, "entorno_con_claves", lambda: {"XKIRO_API_KEY": "clave"})
     monkeypatch.setattr(R, "_consejero_jev", lambda: None)
+    # Desactivar Frontera (Ergo) para que no haga llamadas extra a /models
+    monkeypatch.setattr(R, "cargar_frontera", lambda: {})
     return visto
 
 

@@ -479,6 +479,53 @@ def elegir_modelo_gratuito(datos, anterior=""):
     return fuera[0][1] if fuera else ""
 
 
+def _version_key_gemini(nombre):
+    """Clave de ordenación para modelos Gemini: extrae números de versión (3.5 > 2.5 > 1.5)."""
+    import re
+    nums = re.findall(r"(\d+)\.?(\d*)", nombre)
+    key = []
+    for mayor, menor in nums:
+        key.append(int(mayor))
+        key.append(int(menor) if menor else 0)
+    return tuple(key)
+
+
+def gemini_gratuitos(datos, n=10):
+    """Mejores modelos gratuitos de Gemini: flash > flash-lite; pro solo si es gratis.
+
+    La API de Gemini NO devuelve precios en /models. Filtramos por nombre:
+    - flash (sin "lite") tienen prioridad
+    - flash-lite después
+    - pro solo si el nombre sugiere que es gratis (no es el caso real, pero por si acaso)
+    - Orden: versión más nueva primero dentro de cada categoría.
+    """
+    filas = (datos or {}).get("models") or []
+    flash, flash_lite, pro = [], [], []
+    for m in filas:
+        if not isinstance(m, dict):
+            continue
+        nombre = str(m.get("name") or m.get("id") or "").replace("models/", "")
+        if not nombre:
+            continue
+        lower = nombre.lower()
+        # Solo modelos que generan contenido
+        metodos = m.get("supportedGenerationMethods") or []
+        if "generateContent" not in metodos:
+            continue
+        # Prioridad: flash > flash-lite > pro (solo si parece gratis)
+        if "flash" in lower and "lite" not in lower:
+            flash.append((_version_key_gemini(nombre), nombre))
+        elif "flash-lite" in lower or "flash_lite" in lower:
+            flash_lite.append((_version_key_gemini(nombre), nombre))
+        elif "pro" in lower and ("free" in lower or "gratis" in lower):
+            pro.append((_version_key_gemini(nombre), nombre))
+    flash.sort(reverse=True)
+    flash_lite.sort(reverse=True)
+    pro.sort(reverse=True)
+    ordenados = [m for _, m in flash] + [m for _, m in flash_lite] + [m for _, m in pro]
+    return ordenados[:n]
+
+
 def sello(informe):
     """La marca de tiempo del informe, para saber si hay uno nuevo que leer."""
     return ((informe or {}).get("t") or "").strip()
