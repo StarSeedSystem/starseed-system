@@ -584,9 +584,20 @@ describe("TarjetaNodo · botones de la colmena (COL1012I)", () => {
         const razon = screen.getByTestId(id("desconectar-explica"));
         expect(razon).toHaveTextContent("desconectar no cambiaría nada");
         expect(razon).toHaveTextContent(SIN_TRASPASO);
+        expect(razon).toHaveTextContent("1 tarea(s)");
         expect(boton).toHaveAttribute("aria-describedby", id("desconectar-explica"));
         fireEvent.click(boton);
         expect(enviarOrden).not.toHaveBeenCalled();
+    });
+
+    it("muestra el botón de desconectar cuando hay trabajo en curso (sin relevo)", async () => {
+        estado.lectura = lectura([nodo({ enCurso: [tarea("task-1", 5 * 60_000)] })]);
+        pintar();
+        const boton = await screen.findByTestId(id("desconectar"));
+        expect(boton).toHaveTextContent("Desconectar");
+        expect(boton).toBeDisabled();
+        expect(screen.getByTestId(id("desconectar-explica"))).toHaveTextContent("El traspaso del trabajo a otro contenedor aún no está activo");
+        expect(screen.getByTestId(id("desconectar-explica"))).toHaveTextContent("cuando acaben sus 1 tarea(s)");
     });
 
     it("sin reparto: «Usar como contenedor» se ve con sus agentes, desactivado, y dice por qué (visible en el móvil)", async () => {
@@ -745,6 +756,15 @@ describe("TarjetaNodo · botones de la colmena (COL1012I)", () => {
         expect(aviso).toHaveTextContent("enviada a Oracle A1 (24/7)");
         expect(aviso).not.toHaveTextContent("el medio que dirige");
         expect(aviso).not.toHaveTextContent("traspaso y el reparto");
+    });
+
+    it("con el relevo activo: Desconectar con trabajo tiene el texto del contrato en el title", async () => {
+        estado.lectura = lectura([nodo({ relevo: true, enCurso: [tarea("task-1", 5 * 60_000)] })]);
+        pintar();
+        const boton = await screen.findByTestId(id("desconectar"));
+        expect(boton).toHaveTextContent("Desconectar");
+        expect(boton).not.toBeDisabled();
+        expect(boton).toHaveAttribute("title", "Guarda el trabajo a medias de sus 1 agente(s) y lo pasa a otro contenedor antes de que este aparato se quede sin internet.");
     });
 
     it("la confirmación es de UN nodo: pulsar Desconectar en otro no manda el primero", async () => {

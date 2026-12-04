@@ -7,6 +7,9 @@ import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
     canonico,
+    esAccion,
+    esDestino,
+    esDestinoPara,
     fraseDelMando,
     isoSinMs,
     resumirBus,
@@ -237,5 +240,46 @@ describe("textoEstadoOrden", () => {
 
     it("estado desconocido se devuelve tal cual", () => {
         expect(textoEstadoOrden("estado-unknown")).toBe("estado-unknown");
+    });
+});
+
+describe("esAccion y esDestino", () => {
+    const A1 = "oracle-a1-bbbbbb";
+    it("esAccion reconoce acciones válidas y rechazan inválidas", () => {
+        expect(esAccion("desconectar")).toBe(true);
+        expect(esAccion("contenedor")).toBe(true);
+        expect(esAccion("lanzar_cola")).toBe(true);
+        expect(esAccion("invalid_action")).toBe(false);
+        expect(esAccion("")).toBe(false);
+        expect(esAccion(null)).toBe(false);
+        expect(esAccion(123)).toBe(false);
+    });
+
+    it("esDestino reconoce destinos válidos: lider, todos, medios y nodos", () => {
+        expect(esDestino("lider")).toBe(true);
+        expect(esDestino("todos")).toBe(true);
+        expect(esDestino("mac")).toBe(true);
+        expect(esDestino("oracle-a1")).toBe(true);
+        expect(esDestino("nube-cowork")).toBe(true);
+        expect(esDestino("nodo-valido")).toBe(true);
+        expect(esDestino("")).toBe(false);
+        expect(esDestino("MAC-A1")).toBe(false);
+        expect(esDestino(null)).toBe(false);
+        expect(esDestino(123)).toBe(false);
+    });
+
+    it("esDestinoPara: desconectar y contenedor van solo a nodos concretos", () => {
+        expect(esDestinoPara("desconectar", "mac-a1b2c3")).toBe(true);
+        expect(esDestinoPara("desconectar", A1)).toBe(true);
+        expect(esDestinoPara("desconectar", "lider")).toBe(false);
+        expect(esDestinoPara("desconectar", "todos")).toBe(false);
+        expect(esDestinoPara("desconectar", "mac")).toBe(false);
+        expect(esDestinoPara("contenedor", "mac-a1b2c3")).toBe(true);
+        expect(esDestinoPara("contenedor", A1)).toBe(true);
+        expect(esDestinoPara("contenedor", "lider")).toBe(false);
+        expect(esDestinoPara("contenedor", "mac")).toBe(false);
+        expect(esDestinoPara("continuar", "mac-a1b2c3")).toBe(true);
+        expect(esDestinoPara("continuar", "lider")).toBe(true);
+        expect(esDestinoPara("continuar", "todos")).toBe(true);
     });
 });
