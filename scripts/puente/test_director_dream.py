@@ -83,7 +83,7 @@ class TestTextosDeImaginacion(unittest.TestCase):
             "Ola Imaginación 2026-09-17 · lo que el análisis nocturno encontró",
         )
 
-    def test_el_resumen_dice_imaginacion_diaria(self):
+    def test_el_resumen_dice_imaginacion_diaria_completo(self):
         t = DC.resumen([P], total_leidas=5)
         self.assertTrue(t.startswith("Imaginación diaria leída: encargo 1"), t)
         self.assertNotIn("Dream", t)
@@ -91,6 +91,17 @@ class TestTextosDeImaginacion(unittest.TestCase):
     def test_el_resumen_vacio_tambien_dice_imaginacion_diaria(self):
         t = DC.resumen([])
         self.assertTrue(t.startswith("Imaginación diaria leída: nada accionable"), t)
+        self.assertNotIn("Dream", t)
+
+    def test_el_resumen_sin_nada_tambien_lo_dice(self):
+        self.assertEqual(
+            DC.resumen([]),
+            "Imaginación diaria leída: nada accionable nuevo que encargar.",
+        )
+
+    def test_el_resumen_dice_imaginacion_diaria(self):
+        t = DC.resumen([{"titulo": "Algo que hacer"}], total_leidas=3)
+        self.assertTrue(t.startswith("Imaginación diaria leída: encargo 1"), t)
         self.assertNotIn("Dream", t)
 
 
