@@ -19,6 +19,40 @@ import { chat } from "@/ai/client/chat";
 import type { ChatMessage } from "@/ai/providers/types";
 import { runOnServer, type RunResult } from "@/lib/brains/runtime";
 import type { BrainServer } from "@/lib/brains/brains";
+import {
+  requisitosNativos as requisitosNativosDestino,
+  planBama as planBamaDestino,
+  type EntornoNativo,
+  type RequisitosNativos,
+  type PaquetePlanBama,
+  type AppParaPlan,
+} from "./destino-nativo";
+
+const ENTORNO_POR_DEFECTO: EntornoNativo = {
+  so: "macOS",
+  versionSo: "26",
+  xcode: null,
+  swift: "6.0",
+  discoLibreGb: 10,
+};
+
+/**
+ * Requisitos por defecto para apps nativas (compatibilidad con AppMeta).
+ * Devuelve los requisitos mínimos en el formato legacy.
+ */
+export function requisitosNativos() {
+  return {
+    xcode: true,
+    swift: "6.2",
+    swiftUI: true,
+    swiftData: true,
+    macOS: "26",
+  };
+}
+
+function requisitosNativosPorDefecto() {
+  return requisitosNativos();
+}
 
 // ────────────────────────────────────────────────────────────────────────────
 // Tipos
@@ -166,7 +200,7 @@ export function newApp(name = "Nueva app", owner: string | null = null, destino?
     owner,
     name,
     files: [{ path: "index.html", content: STARTER_HTML, language: "html" }],
-    meta: { spec: "", notes: "", plugins: [], connections: [], requisitosNativos: destino === "nativa-macos" ? requisitosNativos() : undefined },
+    meta: { spec: "", notes: "", plugins: [], connections: [], requisitosNativos: destino === "nativa-macos" ? requisitosNativosPorDefecto() : undefined },
     shared: false,
     destino,
   };
@@ -706,28 +740,40 @@ export function appShareRef(app: GeneratedApp): AppShareRef {
 // ────────────────────────────────────────────────────────────────────────────
 
 /**
- * Requisitos para apps nativas de macOS usando BAMA.
- * Devuelve los requisitos mínimos necesarios para construir la app nativa.
+ * Convierte una GeneratedApp a AppParaPlan para usar con planBama de destino-nativo.
  */
-export function requisitosNativos() {
+function appParaPlan(app: GeneratedApp): AppParaPlan {
   return {
-    xcode: true,
-    swift: "6.2",
-    swiftUI: true,
-    swiftData: true,
-    macOS: "26",
+    name: app.name,
+    files: app.files.map((f) => ({ path: f.path, content: f.content, language: f.language })),
+    meta: {
+      spec: app.meta.spec,
+      notes: app.meta.notes,
+      plugins: app.meta.plugins,
+      connections: app.meta.connections,
+    },
   };
 }
 
 /**
- * Genera el plan BAMA para una app nativa de macOS.
- * Este plan se guarda como proyecto de la Librería en vez de construir cuando falta Xcode.
+ * Genera el plan BAMA como paquete de datos estructurado (PaquetePlanBama).
+ * Usa la implementación de destino-nativo.ts.
  */
-export function planBama(app: GeneratedApp): string {
-  const req = requisitosNativos();
-  const swiftFiles = app.files.filter((f) => f.path.toLowerCase().endsWith(".swift")).length;
+export function generarPlanBama(app: GeneratedApp): PaquetePlanBama {
+  return planBamaDestino(appParaPlan(app));
+}
 
-  return `Plan de app nativa macOS (BAMA) para ${app.name}:
+/**
+ * Convierte el PaquetePlanBama a formato markdown (formato legacy para compatibilidad).
+ */
+export function planBamaAMarkdown(
+  plan: PaquetePlanBama,
+  plugins?: string[],
+  connections?: string[],
+  notes?: string
+): string {
+  const req = requisitosNativos();
+  return `Plan de app nativa macOS (BAMA) para ${plan.app}:
 
 1. Requisitos:
    - Xcode ${req.swift} o superior
@@ -737,17 +783,17 @@ export function planBama(app: GeneratedApp): string {
    - SwiftData: ${req.swiftData ? "Sí" : "No"}
 
 2. Estructura del proyecto:
-   - ${app.files.length} archivos totales
-   - ${swiftFiles} archivos Swift
+   - ${plan.archivos.total} archivos totales
+   - ${plan.archivos.swift.length} archivos Swift
 
 3. Notas:
-   ${app.meta.notes || "Ninguna nota adicional"}
+   ${notes?.trim() || "Ninguna nota adicional"}
 
 4. Plugins:
-   ${app.meta.plugins?.join(", ") || "Ninguno"}
+   ${plugins?.join(", ") || "Ninguno"}
 
 5. Conexiones:
-   ${app.meta.connections?.join(", ") || "Ninguna"}
+   ${connections?.join(", ") || "Ninguna"}
 
 6. Destino: nativa-macos
 
@@ -755,6 +801,70 @@ export function planBama(app: GeneratedApp): string {
 Plan generado por StarSeed OS · Estudio de Apps con IA
 Guárdalo como proyecto en la Librería (no se construye hasta que haya Xcode disponible).
 `;
+}
+
+/**
+ * Genera el plan BAMA en formato markdown (compatibilidad con código existente).
+ * Usa la implementación de destino-nativo.ts internamente.
+ */
+export function planBama(app: GeneratedApp): string {
+  const plan = generarPlanBama(app);
+  return planBamaAMarkdown(plan, app.meta.plugins, app.meta.connections, app.meta.notes);
+}
+
+/**
+ * Crea un paquete de proyecto de Librería (kind: "project") a partir del plan BAMA.
+ * Este paquete se puede guardar en la Librería del usuario (starseed.library.mine.v1)
+ * cuando falta Xcode para construir la app nativa.
+ */
+export function crearProyectoBibliotecaBama(app: GeneratedApp, entorno: EntornoNativo): LibraryPackageBama {
+  const req = requisitosNativosDestino(entorno);
+  const plan = generarPlanBama(app);
+
+  return {
+    id: `bama-${app.id}-${Date.now()}`,
+    kind: "project",
+    name: `${app.name} (BAMA)`,
+    description: `Plan de app nativa macOS generado con BAMA. ${req.puedeConstruir ? "Listo para construir." : `Faltan: ${req.faltan.join(", ")}. Solo planificación.`}`,
+    icon: "hammer",
+    tags: ["bama", "native", "macos", "swiftui", "swiftdata", "ola-1104"],
+    version: "1.0.0",
+    author: "StarSeed OS",
+    sourceRepoId: "starseed-os",
+    free: true,
+    payload: {
+      route: "/appgen",
+      planBama: plan,
+      requisitos: req,
+      appId: app.id,
+      appName: app.name,
+    },
+    comingSoon: !req.puedeConstruir,
+  };
+}
+
+/**
+ * Paquete de proyecto BAMA para la Librería.
+ */
+export interface LibraryPackageBama {
+  id: string;
+  kind: "project";
+  name: string;
+  description: string;
+  icon: string;
+  tags: string[];
+  version: string;
+  author: string;
+  sourceRepoId: string;
+  free: boolean;
+  payload: {
+    route: string;
+    planBama: PaquetePlanBama;
+    requisitos: RequisitosNativos;
+    appId: string;
+    appName: string;
+  };
+  comingSoon?: boolean;
 }
 
 /**
@@ -787,7 +897,7 @@ export async function generateWithDestino(
         notes: result.notes,
         plugins: [],
         connections: [],
-        requisitosNativos: requisitosNativos(),
+        requisitosNativos: requisitosNativosPorDefecto(),
       },
       shared: false,
     };
@@ -799,4 +909,47 @@ export async function generateWithDestino(
   }
 
   return result;
+}
+
+/**
+ * Genera la app con destino nativa-macos y devuelve el plan BAMA estructurado
+ * junto con la información de si se puede construir o solo planificar.
+ * Si no se puede construir, el plan se prepara como proyecto de Librería.
+ */
+export async function generateNativaMacos(
+  spec: string,
+  currentFiles: AppFile[] = [],
+  opts: GenerateOptions = {},
+  entorno: EntornoNativo = ENTORNO_POR_DEFECTO,
+): Promise<{
+  result: GenerateResult;
+  requisitos: RequisitosNativos;
+  plan: PaquetePlanBama;
+  proyectoBiblioteca?: LibraryPackageBama;
+}> {
+  const result = await generateWithDestino(spec, currentFiles, opts, "nativa-macos");
+  const tempApp: GeneratedApp = {
+    id: "temp",
+    owner: null,
+    name: "App nativa",
+    files: result.files,
+    meta: {
+      spec,
+      notes: result.notes,
+      plugins: [],
+      connections: [],
+      requisitosNativos: requisitosNativosPorDefecto(),
+    },
+    shared: false,
+    destino: "nativa-macos",
+  };
+  const requisitos = requisitosNativosDestino(entorno);
+  const plan = generarPlanBama(tempApp);
+
+  let proyectoBiblioteca: LibraryPackageBama | undefined;
+  if (!requisitos.puedeConstruir) {
+    proyectoBiblioteca = crearProyectoBibliotecaBama(tempApp, entorno);
+  }
+
+  return { result, requisitos, plan, proyectoBiblioteca };
 }
