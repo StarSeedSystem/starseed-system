@@ -4,6 +4,7 @@ import {
   type EstadoNeuronaActualizacion,
   type VersionesPorCapa
 } from "../atrasadas";
+import { CAPAS_ORDEN } from "../manifiesto";
 
 /** Las seis capas con versión publicada: para los casos que miran varias filas por neurona. */
 const ULTIMA_SEIS: VersionesPorCapa = {
@@ -340,6 +341,75 @@ describe("neuronasAtrasadas", () => {
     expect(atrasos[0].tiene).toBeNull();
     expect(atrasos[0].motivo).toBe("sin-motivo");
     expect(atrasos[0].texto).toContain("no declara qué versión tiene");
+  });
+
+  it("texto de atraso en español con fechas", () => {
+    const neuronas: EstadoNeuronaActualizacion[] = [
+      {
+        neuronaId: "1",
+        nombre: "Pixel",
+        online: true,
+        versiones: { interfaz: "2026.10.01" },
+        pospuestaPor: "espera-wifi" as const,
+      }
+    ];
+    const result = neuronasAtrasadas(neuronas, { interfaz: "2026.10.10" });
+    const atraso = result.find((r) => r.capa === "interfaz");
+    expect(atraso?.texto).toContain("Pixel");
+    expect(atraso?.texto).toContain("interfaz");
+    expect(atraso?.texto).toContain("esperando Wi-Fi");
+  });
+
+  it("orden estable por nombre y luego capa", () => {
+    const neuronas: EstadoNeuronaActualizacion[] = [
+      {
+        neuronaId: "2",
+        nombre: "Beta",
+        online: true,
+        versiones: {},
+      },
+      {
+        neuronaId: "1",
+        nombre: "Alpha",
+        online: true,
+        versiones: {},
+      },
+      {
+        neuronaId: "3",
+        nombre: "Alpha", // mismo nombre, diferente id
+        online: true,
+        versiones: {},
+      },
+    ];
+    const result = neuronasAtrasadas(neuronas, ULTIMA_SEIS);
+    // Esperamos 3 neuronas * 6 capas = 18 resultados
+    expect(result).toHaveLength(18);
+    // Verificar orden: primero por nombre, luego por id (Alpha id1, Alpha id3, Beta id2)
+    for (let i = 0; i < 6; i++) {
+      expect(result[i].neuronaId).toBe("1");
+      expect(result[i].nombre).toBe("Alpha");
+    }
+    for (let i = 6; i < 12; i++) {
+      expect(result[i].neuronaId).toBe("3");
+      expect(result[i].nombre).toBe("Alpha");
+    }
+    for (let i = 12; i < 18; i++) {
+      expect(result[i].neuronaId).toBe("2");
+      expect(result[i].nombre).toBe("Beta");
+    }
+    // Verificar que dentro de cada grupo de 6, el orden es el de CAPAS_ORDEN
+    // Primeras 6: result[0..5] corresponden a Alpha (id1) con capas en orden CAPAS_ORDEN
+    for (let i = 0; i < 6; i++) {
+      expect(result[i].capa).toBe(CAPAS_ORDEN[i]);
+    }
+    // Siguientes 6: result[6..11] correspondan a Alpha (id3) con capas en orden CAPAS_ORDEN
+    for (let i = 0; i < 6; i++) {
+      expect(result[i + 6].capa).toBe(CAPAS_ORDEN[i]);
+    }
+    // Últimas 6: result[12..17] correspondan a Beta (id2) con capas en orden CAPAS_ORDEN
+    for (let i = 0; i < 6; i++) {
+      expect(result[i + 12].capa).toBe(CAPAS_ORDEN[i]);
+    }
   });
 
   it("el orden desempata por id cuando dos neuronas comparten nombre", () => {
