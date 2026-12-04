@@ -18,7 +18,7 @@ import { entityKindMeta } from "@/lib/entity-kinds";
 import { AvisoSesion } from "@/components/auth/aviso-sesion";
 // (Ola 224) followState real persistido vía useFollow en vez del useState local.
 import { useFollow } from "@/hooks/use-os-entities";
-import { Check, Lock, Plus } from "lucide-react";
+import { Check, Plus } from "lucide-react";
 
 const GOLD = "#E9C46A";
 

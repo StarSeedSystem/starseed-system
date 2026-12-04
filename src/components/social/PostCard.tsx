@@ -139,14 +139,14 @@ function SamplePostCard({ post }: { post: NormalizedPost }) {
             onToggleComments={() => setShowComments((v) => !v)}
             copied={copied}
             onShare={handleShare}
-            commentsPanel={
-                showComments ? (
-                    <AvisoSesion
-                        compacto
-                        texto="Inicia sesión para comentar en la red real"
-                    />
-                ) : null
-            }
+                commentsPanel={
+                    showComments ? (
+                        <AvisoSesion
+                            compacto
+                            texto="Inicia sesión para comentar en la red real"
+                        />
+                    ) : null
+                }
         />
     );
 }
