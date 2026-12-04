@@ -482,15 +482,16 @@ parte. Para que el punto 3 y el punto 5 de §4 queden cerrados, la dirección (o
 
 ### Windows (d2)
 
-- [ ] `hooks.nsh` comprueba `IfFileExists "$INSTDIR\ayudante.exe"` antes de crear el
-  servicio (ya existe la comprobación; d2 la deja silenciosa, sin `MessageBox`).
-- [ ] `hooks.nsh` para y borra el servicio al desinstalar (ya lo hace; d2 añade el borrado
-  explícito del `.exe` si el NSIS no lo instaló con `File`).
-- [ ] `src/ayudante_windows_logica.rs` con sus pruebas pasando sin declararlo en `lib.rs`
-  (hoy ya tiene pruebas; d2 las ejecuta).
+- [x] `hooks.nsh` comprueba `IfFileExists "$INSTDIR\ayudante.exe"` antes de crear el
+  servicio (comprobado; omitirá el servicio silenciosamente si falta el .exe, sin MessageBox).
+- [x] `hooks.nsh` para y borra el servicio al desinstalar (ejecuta `StarSeed_StopService` y
+  `sc.exe delete`; también borra el `.exe` y el registro).
+- [x] `src/ayudante_windows_logica.rs` con sus pruebas pasando (hoy ya tiene pruebas; d2 las ejecuta).
 - [ ] Binario `ayudante.exe` propio (`[[bin]]`), named pipe con ACL solo para el usuario y
-  `PIPE_REJECT_REMOTE_CLIENTS`.
-- [ ] `ayudante_instalar`/`ayudante_desinstalar` en `build.rs`, `lib.rs` y capability.
+  `PIPE_REJECT_REMOTE_CLIENTS` (pendiente: el binario debe crearse en
+  `native/src-tauri/ayudante-windows/src/main.rs`, no está en el repo; se compila en CI).
+- [ ] `ayudante_instalar`/`ayudante_desinstalar` en `build.rs`, `lib.rs` y capability
+  (pendiente: la dirección debe aplicar el diff §5.1-5.5).
 
 ### macOS (d2)
 
