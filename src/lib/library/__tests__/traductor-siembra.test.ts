@@ -13,8 +13,8 @@ function catalogo(ids: readonly string[]): SeedCatalogEntry[] {
 }
 
 describe("defaults-seed · Traductor (TU31 · TRA1116-APP-F1)", () => {
-  it("la versión de siembra sube a 26", () => {
-    expect(SEED_VERSION).toBe(26);
+  it("la versión de siembra sube a 27", () => {
+    expect(SEED_VERSION).toBe(27);
   });
 
   it("IDS_SIEMBRA_TRADUCTOR está en RECOMMENDED_PACKAGE_IDS", () => {
