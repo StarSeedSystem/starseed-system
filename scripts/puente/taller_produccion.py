@@ -130,6 +130,9 @@ copia lo que está en el documento; si no tiene cita literal, deja "cita" vacía
  "capturas_os": [{"pantalla": "área real de StarSeed OS", "accion": "", "escena": ""}],
  "voces": [{"personalidad": "", "texto": "", "escena": ""}]}
 Reglas: hasta 24 assets de Poly Haven (HDRI 2k, texturas y modelos 1k); todo lo demás como lista para conseguir o grabar.""",
+    "capturas_os": """{"capturas_os": [{"pantalla": "ruta o nombre de la pantalla de StarSeed OS", "accion": "qué hacer antes de capturar",
+ "escena": "esc01 o bloque", "espera_ms": 1500, "selector": "selector CSS opcional a destacar"}]}
+Reglas: solo pantallas públicas o de sesión de prueba; sin datos privados; cada elemento produce PNG y vídeo WebM/MP4 1920×1080.""",
     "bocetos": """{"escenas": [{"escena": "esc01", "titulo": "", "fase": "semilla|fruto|mente", "formato": "16:9|9:16", "duracion_s": 4-8,
  "fondo": "#hex", "camara": {"lente_mm": 24-85, "pos": [x,y,z], "mira": [x,y,z], "movimiento": "static|dolly_in|dolly_out|orbit|crane_up|pan|push", "f": 2.8},
  "luz": {"kelvin": 1900-10000, "intensidad": 0.5-2, "hdri": "slug de Poly Haven del inventario de 06 o null"},
@@ -146,6 +149,9 @@ paleta de la marca (noche #0A0F1D, zenith #007FFF, horizonte #10B981, lógica #F
  "creditos_estimados": 0, "ruta": "minima|media|completa"}],
  "contexto_fijo": {"estilo_en": "", "paleta": "", "elementos_reutilizables": [""]}, "total_creditos": {"minima": 0, "media": 0, "completa": 0}}
 Reglas: solo las tomas que el documento propone para Higgsfield; nada se genera (es la preparación para aprobar).""",
+    "capturas_os": """{"capturas_os": [{"pantalla": "nombre o ruta de la pantalla de StarSeed OS", "accion": "qué hacer antes de capturar",
+ "escena": "esc01 o bloque", "espera_ms": 1500, "selector": "selector CSS opcional"}]}
+Reglas: solo pantallas públicas o de sesión de prueba; sin datos privados; cada elemento produce PNG y vídeo WebM/MP4 1920×1080.""",
 }
 
 
@@ -240,7 +246,10 @@ def validar(tipo, man):
     """¿El manifiesto trae lo mínimo para producir? PURA."""
     if not isinstance(man, dict):
         return False
-    clave = {"referencias": "referencias", "assets": "polyhaven", "bocetos": "escenas", "higgsfield": "tomas"}[tipo]
+    clave = {"referencias": "referencias", "assets": "polyhaven", "bocetos": "escenas",
+             "higgsfield": "tomas", "capturas_os": "capturas_os"}.get(tipo)
+    if not clave:
+        return False
     lista = man.get(clave)
     return isinstance(lista, list) and len(lista) > 0 and all(isinstance(x, dict) for x in lista)
 
@@ -724,6 +733,146 @@ def producir_higgsfield(man, out, plan_id, n):
     return resumen, indice
 
 
+# ─────────────────────────────── 2e. capturas reales de StarSeed OS ───────────────────────────────
+
+_CAPTURAS_OS_JS = r"""
+const fs = require('fs');
+const path = require('path');
+const { chromium } = require('playwright');
+const WIDTH = 1920, HEIGHT = 1080;
+function seguro(nombre) {
+  return String(nombre || 'captura').normalize('NFKD').replace(/[^\w.\-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80) || 'captura';
+}
+function rutasPantallas() {
+  return {
+    'Dashboard principal': '/dashboard', 'Network feed': '/network', 'Hub de comunidades': '/hub',
+    'Biblioteca': '/library', 'Perfil de usuario': '/profile/test-user', 'Agentes IA': '/agent',
+    'Red Mesh 3D': '/red-mesh', 'Trinity Dock': '/dashboard', 'Conexiones': '/conexiones',
+    'Configuracion': '/agent?tab=settings',
+  };
+}
+function resolverDestino(captura, mapa) {
+  const p = String(captura.pantalla || '').trim();
+  if (!p) return '/';
+  if (p.startsWith('http://') || p.startsWith('https://') || p.startsWith('/')) return p;
+  return mapa[p] || '/' + seguro(p).toLowerCase().replace(/_/g, '-');
+}
+async function capturarUna(page, captura, idx, out, baseUrl, mapa) {
+  const escena = seguro(captura.escena || `esc${String(idx + 1).padStart(2, '0')}`);
+  const nombre = seguro(captura.pantalla || `pantalla-${idx + 1}`);
+  const archivo = `${escena}_${nombre}.png`;
+  const destino = resolverDestino(captura, mapa);
+  const url = destino.startsWith('http') ? destino : new URL(destino, baseUrl).toString();
+  const espera = Math.max(0, Math.min(Number(captura.espera_ms) || 1500, 15000));
+  try {
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await page.waitForTimeout(espera);
+    if (captura.selector) {
+      const loc = page.locator(String(captura.selector)).first();
+      if (await loc.count()) await loc.scrollIntoViewIfNeeded().catch(() => {});
+    }
+    const rutaPng = path.join(out, 'screenshots', archivo);
+    fs.mkdirSync(path.dirname(rutaPng), { recursive: true });
+    await page.screenshot({ path: rutaPng, fullPage: false });
+    return { pantalla: captura.pantalla, accion: captura.accion || '', escena: captura.escena || '',
+      archivo: path.posix.join('screenshots', archivo), url, estado: 'exitoso' };
+  } catch (error) {
+    return { pantalla: captura.pantalla, accion: captura.accion || '', escena: captura.escena || '',
+      archivo: null, url, estado: 'error', error: String(error && error.message || error).slice(0, 300) };
+  }
+}
+async function main() {
+  const argIdx = process.argv.indexOf('--json');
+  const payload = argIdx >= 0 ? JSON.parse(process.argv[argIdx + 1] || '{}') : {};
+  const capturas = Array.isArray(payload.capturas) ? payload.capturas : [];
+  const out = path.resolve(String(payload.out || 'capturas-os'));
+  const baseUrl = String(payload.base_url || 'https://starseed-os.vercel.app');
+  fs.mkdirSync(path.join(out, 'screenshots'), { recursive: true });
+  fs.mkdirSync(path.join(out, 'videos'), { recursive: true });
+  let browser;
+  const resultados = [];
+  try {
+    browser = await chromium.launch({ headless: true });
+    const context = await browser.newContext({
+      viewport: { width: WIDTH, height: HEIGHT },
+      recordVideo: { dir: path.join(out, 'videos'), size: { width: WIDTH, height: HEIGHT } },
+    });
+    const page = await context.newPage();
+    const mapa = rutasPantallas();
+    for (let i = 0; i < capturas.length; i++) resultados.push(await capturarUna(page, capturas[i] || {}, i, out, baseUrl, mapa));
+    await context.close();
+  } catch (error) {
+    if (resultados.length === 0) for (const c of capturas)
+      resultados.push({ pantalla: c.pantalla, accion: c.accion || '', escena: c.escena || '', archivo: null, estado: 'error', error: String(error && error.message || error).slice(0, 300) });
+  } finally {
+    if (browser) await browser.close().catch(() => {});
+  }
+  const resumen = { total: resultados.length, exitosos: resultados.filter(r => r.estado === 'exitoso').length, errores: resultados.filter(r => r.estado === 'error').length, capturas: resultados, salida: out };
+  fs.writeFileSync(path.join(out, 'resumen.json'), JSON.stringify(resumen, null, 2));
+  process.stdout.write(JSON.stringify(resumen) + '\n');
+}
+main().catch(err => { process.stdout.write(JSON.stringify({ total: 0, exitosos: 0, errores: 1, capturas: [], salida: '', error: String(err) }) + '\n'); process.exit(1); });
+"""
+
+
+def _ejecutar_capturas_os(capturas, out, base_url="https://starseed-os.vercel.app"):
+    """Ejecuta Playwright (Node) para capturar pantallas reales. Devuelve resumen dict."""
+    os.makedirs(out, exist_ok=True)
+    payload = json.dumps({"capturas": capturas, "out": out, "base_url": base_url}, ensure_ascii=False)
+    fd, script = tempfile.mkstemp(prefix=".capturas_os_", suffix=".js", dir=AQUI)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(_CAPTURAS_OS_JS)
+        try:
+            r = subprocess.run(["node", script, "--json", payload], capture_output=True, text=True, timeout=900,
+                               cwd=os.path.abspath(os.path.join(AQUI, "..", "..")))
+            linea = next((x for x in (r.stdout or "").splitlines() if x.strip().startswith("{")), "")
+            if linea:
+                d = json.loads(linea)
+                if isinstance(d, dict):
+                    d.setdefault("salida", out)
+                    return d
+        except Exception as e:  # noqa: BLE001
+            log("capturas_os", str(e)[:200])
+    finally:
+        try:
+            os.remove(script)
+        except OSError:
+            pass
+    return {"total": len(capturas), "exitosos": 0, "errores": len(capturas),
+            "capturas": [{"pantalla": c.get("pantalla"), "accion": c.get("accion"), "escena": c.get("escena"),
+                          "archivo": None, "estado": "error", "error": "no se pudo ejecutar la captura"}
+                         for c in capturas], "salida": out}
+
+
+def producir_capturas_os(man, out, base_url="https://starseed-os.vercel.app"):
+    """Graba pantallas reales de StarSeed OS con Playwright: PNG y vídeo por captura."""
+    capturas = [c for c in (man.get("capturas_os") or []) if isinstance(c, dict)][:40]
+    os.makedirs(out, exist_ok=True)
+    D.escribir(os.path.join(out, "capturas_os.json"), capturas)
+    if not capturas:
+        resumen = "0 capturas de StarSeed OS (manifiesto vacío)."
+        indice = "# Capturas de StarSeed OS\n\n%s\n" % resumen
+        D.escribir(os.path.join(out, "resumen.json"), {"total": 0, "exitosos": 0, "errores": 0, "capturas": [], "salida": out})
+        return resumen, indice
+    resultado = _ejecutar_capturas_os(capturas, out, base_url=base_url)
+    D.escribir(os.path.join(out, "resumen.json"), resultado)
+    filas = []
+    for c in resultado.get("capturas", []):
+        filas.append("| %s | %s | %s | %s | %s |" % (
+            c.get("escena") or "", (c.get("pantalla") or "")[:50], (c.get("accion") or "")[:50],
+            c.get("archivo") or "—", c.get("estado") or "—"))
+    total = int(resultado.get("total", len(capturas)))
+    ok = int(resultado.get("exitosos", 0))
+    err = int(resultado.get("errores", max(0, total - ok)))
+    resumen = ("%d capturas de StarSeed OS (%d exitosas, %d con error), PNG y vídeo 1920×1080 en %s."
+               % (total, ok, err, out))
+    indice = ("# Capturas reales de StarSeed OS\n\n%s\n\n"
+              "| Escena | Pantalla | Acción | Archivo | Estado |\n|---|---|---|---|---|\n%s\n"
+              % (resumen, "\n".join(filas)))
+    return resumen, indice
+
+
 # ─────────────────────────────── 3. entrega ───────────────────────────────
 
 def ligeros(out):
@@ -902,6 +1051,8 @@ def producir(plan_id, n, clave, rehacer=False, nuevo_manifiesto=False):
             resumen, indice = producir_assets(man, out, n, etapa)
         elif tipo == "bocetos":
             resumen, indice = producir_bocetos(man, out)
+        elif tipo == "capturas_os":
+            resumen, indice = producir_capturas_os(man, out)
         else:
             resumen, indice = producir_higgsfield(man, out, plan_id, n)
         D.escribir(os.path.join(out, "manifiesto.json"), man)
