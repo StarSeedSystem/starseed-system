@@ -506,6 +506,16 @@ def pasada(segundos=25):
                               open(GRATUITOS_OPENROUTER, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
                 except OSError:
                     pass
+        if nombre == "google" and fuera[-1]["estado"] in P.UTILIZABLES:
+            clave = entorno.get("GEMINI_API_KEY")
+            ids = P.gemini_gratuitos(_catalogo_gemini(clave, segundos))
+            if ids:
+                fuera[-1]["modelos_extra"] = ids
+                try:
+                    json.dump({"t": time.strftime("%Y-%m-%d %H:%M:%S"), "modelos": ids},
+                              open(GRATUITOS_GEMINI, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+                except OSError:
+                    pass
 
     # Frontera: en cada pasada, buscar Ergo en los catálogos de las pasaderas candidatas.
     # Cuando aparece una ruta GRATIS, se activa como escritora para tareas de capacidad «alta»,
@@ -557,6 +567,12 @@ def pasada(segundos=25):
 CATALOGO_OPENROUTER = "https://openrouter.ai/api/v1/models"
 GRATUITOS_OPENROUTER = os.path.expanduser("~/.starseed/openrouter-gratuitos.json")
 
+# Gemini: endpoint de modelos (la clave va como query param ?key=...)
+CATALOGO_GEMINI = "https://generativelanguage.googleapis.com/v1beta/models"
+GRATUITOS_GEMINI = os.path.expanduser("~/.starseed/gemini-gratuitos.json")
+
+# gemini_gratuitos se importa de pasarelas (módulo puro)
+
 
 def openrouter_gratuitos(datos, n=10, contexto_min=32000):
     """Ids gratuitos (prompt y completion a 0) CON herramientas, los de más contexto primero.
@@ -591,6 +607,18 @@ def _catalogo_openrouter(segundos=20):
         return None
 
 
+def _catalogo_gemini(clave, segundos=20):
+    """GET modelos de Gemini con la clave como query param. Devuelve el JSON o None."""
+    if not clave:
+        return None
+    url = "%s?key=%s" % (CATALOGO_GEMINI, clave)
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": "starseed-renovador/1.0"}), timeout=segundos) as r:
+            return json.load(r)
+    except Exception:
+        return None
+
+
 def _catalogo_pasarela(url, clave, segundos=20):
     """GET <url>/models con la clave de ESA pasarela. Devuelve el JSON o None.
 
@@ -615,16 +643,22 @@ def _catalogo_pasarela(url, clave, segundos=20):
 def _modelo_vigente(nombre, url, clave, anterior, segundos=20):
     """El sustituto gratuito del modelo retirado, o "" si la pasarela no da catálogo.
 
-    OpenRouter ya tiene su lector propio (`openrouter_gratuitos`); el resto usa la regla
+    OpenRouter y Gemini tienen su lector propio; el resto usa la regla
     pura de `pasarelas.elegir_modelo_gratuito`. Las pasarelas locales no tienen catálogo
     HTTP que pedir y se quedan como están."""
     if not url or url == "local" or not str(url).startswith("http"):
         return ""
-    datos = _catalogo_pasarela(url, clave, segundos)
+    if nombre == "google":
+        datos = _catalogo_gemini(clave, segundos)
+    else:
+        datos = _catalogo_pasarela(url, clave, segundos)
     if datos is None:
         return ""
     if nombre == "openrouter":
         return (next((m for m in openrouter_gratuitos(datos) if m != anterior), "")
+                or P.elegir_modelo_gratuito(datos, anterior))
+    if nombre == "google":
+        return (next((m for m in P.gemini_gratuitos(datos) if m != anterior), "")
                 or P.elegir_modelo_gratuito(datos, anterior))
     return P.elegir_modelo_gratuito(datos, anterior)
 
