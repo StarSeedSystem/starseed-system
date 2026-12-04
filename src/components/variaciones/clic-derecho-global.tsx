@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Layers, Link2, Upload } from "lucide-react";
 import { abrirVariaciones } from "./variaciones-bus";
+import { ETIQUETA_VARIACIONES } from "./accion-variaciones";
 import { claveDesdeElemento } from "@/lib/variaciones/clave-elemento";
 import { esEditable, posicionMenu } from "@/components/traduccion/menu-texto";
 
@@ -99,7 +100,7 @@ export function ClicDerechoGlobal() {
 
   if (!montado || !menu) return null;
   const acciones = [
-    { etiqueta: "Variaciones públicas", Icono: Layers, alPulsar: () => abrirVariaciones(menu.clave) },
+    { etiqueta: ETIQUETA_VARIACIONES, Icono: Layers, alPulsar: () => abrirVariaciones(menu.clave) },
     { etiqueta: "Publicar mi variación", Icono: Upload, alPulsar: () => abrirVariaciones(menu.clave, { publicar: true }) },
     { etiqueta: "Copiar enlace al elemento", Icono: Link2, alPulsar: () => void copiarEnlace(enlaceElemento(menu.clave, window.location.href)) },
   ];

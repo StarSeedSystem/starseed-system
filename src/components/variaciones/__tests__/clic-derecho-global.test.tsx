@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { render, screen, cleanup, fireEvent, act } from "@testing-library/react";
 import { ClicDerechoGlobal, abreMenuPropio, enlaceElemento, copiarEnlace } from "../clic-derecho-global";
+import { ETIQUETA_VARIACIONES } from "../accion-variaciones";
 import { VARIACIONES_ABRIR_EVENTO, type DetalleVariaciones } from "../variaciones-bus";
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -118,6 +119,12 @@ describe("ClicDerechoGlobal · integración", () => {
     for (const etiqueta of ["Variaciones públicas", "Publicar mi variación", "Copiar enlace al elemento"]) {
       expect(screen.getByRole("menuitem", { name: etiqueta })).toBeTruthy();
     }
+  });
+
+  it("la primera entrada usa la etiqueta única del contrato, sin escribirla distinta", () => {
+    escena();
+    clicDerecho(screen.getByTestId("diana"));
+    expect(screen.getByRole("menuitem", { name: ETIQUETA_VARIACIONES })).toBeTruthy();
   });
 
   it("sin clave no abre nada y con Mayúsculas deja el menú del navegador", () => {

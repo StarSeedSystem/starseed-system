@@ -11,6 +11,8 @@
  *     el nuevo orden de preferencia de modelos IA de la Adenda 129).
  *   · ModelDownloadNotifier / NeuronActivityLogger: avisos de descarga y bitácora
  *     de neurona; inocuos y sin UI hasta que hay un evento.
+ *   · ClicDerechoGlobal / VariacionesHost (Ola 1019V): el clic derecho de todo el OS
+ *     y la ventana de variaciones; se montan SOLO aquí, nunca por página o layout.
  *
  * NO se monta aquí el conjunto COMPLETO de `app-providers.tsx` (AuthGate,
  * OnboardingGate, StoriesProvider, alarmas del Sincrómetro, toolbars de selección):
