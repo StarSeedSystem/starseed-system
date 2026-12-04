@@ -81,6 +81,9 @@ WORKFLOW = "enjambre-nube.yml"
 #: Reintentos y espera para el empuje a GitHub (nube-gh.py lanzar).
 REINTENTOS_GITHUB = 3
 ESPERA_REINTENTO_GITHUB_S = 30
+#: Reintentos para el despliegue de jobs (desplegar).
+MAX_REINTENTOS_DESPLEGAR = 3
+ESPERA_BASE_REINTENTO_S = 10
 
 #: Jobs de GitHub Actions a la vez cuando no se sabe nada más (sin sondas ni salud): el de siempre.
 TOPE_RUNS_NUBE = 2
@@ -421,13 +424,15 @@ def escritores_con_ergo(escritores, estado_frontera):
 
 def plan_nube(elegibles, agotadas, runs_vivos, pausa, reaperturas, ahora, listas_mac=0, tope_mac=0,
               tope_runs=TOPE_RUNS_NUBE, por_run=TAREAS_POR_RUN, max_reabrir=REABRIR_POR_PASADA,
-              motivo_tope="", notas=None, potenciado=False):
+              motivo_tope="", notas=None, potenciado=False, mac_guardada=False):
     """PURA. Qué hacer con la nube: {"lanzar": n, "reabrir": [ids], "trabajadores": w, "por_que": str}.
 
     - En pausa o con los jobs al tope: nada, diciendo por qué es ese el tope (`motivo_tope`).
     - Las elegibles van primero. Si no llenan el sitio libre, se reabren agotadas (las que
       `puede_reabrir`), pero nunca tantas que la Mac se quede sin trabajo para su tope:
       la nube suma, no le quita a la Mac lo que la Mac ya puede hacer.
+    - Con `mac_guardada=True` (guardiá de disco/memoria activa), la Mac no reserva nada:
+      todo el sitio libre va a la nube.
     """
     nada = {"lanzar": 0, "reabrir": [], "trabajadores": 0}
     if pausa:
@@ -442,7 +447,10 @@ def plan_nube(elegibles, agotadas, runs_vivos, pausa, reaperturas, ahora, listas
     elegibles = list(elegibles or [])
     reabrir = []
     if len(elegibles) < sitio:
-        sobra_mac = max(0, int(listas_mac) - int(tope_mac))
+        if mac_guardada:
+            sobra_mac = sitio - len(elegibles)
+        else:
+            sobra_mac = max(0, int(listas_mac) - int(tope_mac))
         cupo = min(max_reabrir, sitio - len(elegibles), sobra_mac)
         candidatas = [t for t in (agotadas or [])
                       if (puede_reabrir_potenciada((reaperturas or {}).get(t), ahora) if potenciado
@@ -1700,6 +1708,34 @@ def _lanzar_en_fondo(runs, trabajadores):
             cwd=RAIZ, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
             start_new_session=True,
         )
+
+
+def _es_error_transitorio(texto: str) -> bool:
+    """PURA: clasifica si un error del push a GitHub es transitorio (reintentable) o definitivo.
+
+    Transitorios: fallos de red, 5xx, timeouts, bloqueos temporales.
+    Definitivos: sin espacio en disco, permisos, rama protegida, conflicto irrecuperable.
+    """
+    t = (texto or "").lower()
+    transitorios = (
+        "temporary failure", "please retry", "service unavailable", "503",
+        "502", "504", "timeout", "connection reset", "connection refused",
+        "could not resolve host", "network is unreachable", "temporary error",
+        "try again", "rate limit", "too many requests", "429",
+    )
+    definitivos = (
+        "no space left on device", "disk full", "quota exceeded",
+        "permission denied", "protected branch", "cannot lock ref",
+        "non-fast-forward", "would overwrite", "already exists",
+        "not a git repository", "invalid refspec", "bad object",
+    )
+    for d in definitivos:
+        if d in t:
+            return False
+    for tr in transitorios:
+        if tr in t:
+            return True
+    return False
 
 
 def _potenciado(servicio, ahora=None):
