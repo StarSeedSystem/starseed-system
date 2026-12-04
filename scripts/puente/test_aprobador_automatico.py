@@ -140,10 +140,17 @@ class Aplicar(unittest.TestCase):
         self.assertIn("director de Antigravity", nota)
         self.assertIn("intent", nota)
 
-    def test_rechazar_rama_viva_mantiene_cola_viva_en_control(self):
-        d = decision("X3r", "rechazar", estado="esperando_aprobacion", motivo="intento 3 con la objeción sin resolver e impacto alto")
-        frases = A.aplicar([d])
-        self.assertEqual(self._control()["X3r"]["accion"], "rechazar")
+    def test_rechazar_segunda_vez_para_rama_viva_pasa_a_rechazar_definitivo(self):
+        A.aplicar([decision("X3r", "rechazar", estado="pendiente_aprobacion", motivo="intento 1 con la objeción")])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertEqual(corr["X3r"]["estado"], "revisar")
+        self.assertEqual(corr["X3r"]["intentos_rechazo"], 1)
+        A.aplicar([decision("X3r", "rechazar", estado="pendiente_aprobacion", motivo="intento 2 con la objeción")])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertEqual(corr["X3r"]["estado"], "rechazada")
+        self.assertIn("dos revisiones fallidas", corr["X3r"]["nota"].lower())
 
     def test_rechazar_segunda_vez_aumenta_contador(self):
         A.aplicar([decision("NOM1126D", "rechazar", estado="pendiente_aprobacion", motivo="intento 1 con la objeción")])

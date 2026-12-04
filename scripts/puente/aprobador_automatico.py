@@ -478,7 +478,7 @@ def aplicar(decs):
                 frases.append("suelto el trabajador de %s: %s" % (tid, d["motivo"]))
             continue
         if accion == "rechazar":
-            ok = _orden(tid, "rechazar") if viva else True
+            ok = _orden(tid, "rechazar") if not viva else True
             rechazos_t = rechazos_temporal.setdefault(tid, {"intentos": 0, "nota_original": ""})
             rechazos_t["intentos"] += 1
             rechazos_t["nota_original"] = d["motivo"][:300]
@@ -487,18 +487,13 @@ def aplicar(decs):
                                 % (rechazos_t["nota_original"][:200], c["_rama"]["rama"])})
                 frases.append("rechazo definitivo %s: dos revisiones fallidas; rama conservada" % tid)
                 del rechazos_temporal[tid]
-            elif viva:
-                _corregir(tid, {"estado": "revisar", "por": "antigravity", "intentos_rechazo": rechazos_t["intentos"],
-                                "nota": "Pasa a revisión: el aprobador automático detecta una objeción sin resolver con impacto alto. El director de Antigravity debe resolverla. Tras 2 revisiones fallidas se rechazará definitivamente (intento: %d). Motivo: %s"
-                                % (rechazos_t["intentos"], rechazos_t["nota_original"][:200])})
-                seg = _tarea_revisar_antigravity(tid, c["_tarea"], c["_rama"]["sha"], d["motivo"])
-                _encolar_seguimiento(seg)
-                frases.append("paso a revisión %s: encolada tarea de revisión para Antigravity; motivo: %s" % (tid, d["motivo"][:100]))
             else:
                 _corregir(tid, {"estado": "revisar", "por": "antigravity", "intentos_rechazo": rechazos_t["intentos"],
                                 "nota": "Pasa a revisión: el aprobador automático detecta una objeción sin resolver. El director de Antigravity debe resolverla. Tras 2 revisiones fallidas se rechazará definitivamente (intento: %d). Motivo: %s"
                                 % (rechazos_t["intentos"], rechazos_t["nota_original"][:200])})
-                frases.append("rechazo %s (pasando a revisión): %s" % (tid, d["motivo"][:100]))
+                seg = _tarea_revisar_antigravity(tid, c["_tarea"], c["_rama"]["sha"], d["motivo"])
+                _encolar_seguimiento(seg)
+                frases.append("paso a revisión %s: encolada tarea de revisión para Antigravity; motivo: %s" % (tid, d["motivo"][:100]))
             continue
         if accion in ("aprobar", "aprobar_con_seguimiento"):
             if viva:
