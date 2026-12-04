@@ -200,7 +200,15 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
     });
 
 });
+    it("sin nodo, sin contenedor, enCurso = 0, el botón de desconectar está oculto", () => {
+        const b = botonesNeurona({ nodo: null, vivo: true, so: "macos", enCurso: 0 });
+        expect(b.desconectar).toMatchObject({ visible: false, habilitado: false, etiqueta: "", explica: "" });
+    });
 
+    it("sin nodo, sin contenedor, enCurso = 0, el botón de contenedor está oculto", () => {
+        const b = botonesNeurona({ nodo: null, vivo: true, so: "macos", enCurso: 0 });
+        expect(b.contenedor).toMatchObject({ visible: false, habilitado: false, etiqueta: "", explica: "" });
+    });
 // ─── el traductor latido → tarjeta (puro) ──────────────────────────────────────────────────────────────
 
 const A1 = "oracle-a1-bbbbbb";
