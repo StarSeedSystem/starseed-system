@@ -1,0 +1,129 @@
+{
+ "ola": "nube-20261203",
+ "tareas": [
+  {
+   "id": "DSN1019Kb",
+   "ola": "Ola 1019D · Diseño de Alex: todas las variantes donde encajan, composición centrada por aparato, movimiento, transiciones y 3D con variaciones aprobadas",
+   "titulo": "Importar a la Librería las variaciones que Alex apruebe en el estudio",
+   "archivos": [
+    "scripts/puente/importar_variaciones_aprobadas.py",
+    "scripts/puente/test_importar_variaciones_aprobadas.py"
+   ],
+   "depende": [],
+   "prompt": "Lee las fichas JSON de `starseed_memory_root/diseno/variaciones-aprobadas/` (formato de `variaciones-de-identidad.md` §3, con `estado: \"aprobada\"`), valida y las publica con la API de Supabase del OS (claves por NOMBRE de variable de `.env.local`, nunca impresas): en `os_variaciones` si existe y, si no, en `library_public_items` (categoría diseño, carpeta de su familia, etiquetas y referencias en el payload). Idempotente por clave+nombre; modo `--seco`. Funciones puras probadas sin red. Fuentes de verdad: `memory/diseno/identidades.md` §«Decisiones de Alex 2026-10-19», `memory/diseno/estudio-audiovisual/references/adn-y-tokens.md` (§4, §5 y §7b), `fundamentos-diseno.md`, `variaciones-de-identidad.md` y sus `examples/`, y `architecture/variaciones-publicas.md`. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos que ya existen SOLO añadir; módulos PUROS cuando se pueda; pruebas sin red; nada de `any`; solo se animan transform, opacity, filter y clip-path; siempre versión de movimiento reducido; tokens, nunca hexadecimales sueltos; Satoshi solo por su CSS de Fontshare (licencia ITF: nunca sus archivos en el repo); comentarios y textos en español con acentos.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261019-074108-DSN1019K`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261019-074108-DSN1019K:refs/remotes/origin/nube/a1-20261019-074108-DSN1019K\"` y `git cherry-pick --no-commit 6af3b03ed45b 0db6927cecb9 d42cae4564d7`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/importar_variaciones_aprobadas.py, scripts/puente/test_importar_variaciones_aprobadas.py, scripts/puente/test_jev.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261019-074108-DSN1019K"
+  },
+  {
+   "id": "VST1018Db",
+   "ola": "Ola 1018V · Voz de Astraura + VoiceStudio: motores libres, licencia por contexto, clonación con permiso e instantánea en cada neurona",
+   "titulo": "Voz · cliente de VoiceStudio (API compatible con OpenAI, descubrimiento y voz en flujo por frases)",
+   "archivos": [
+    "src/lib/aurora/voz-starseed/voicestudio.ts",
+    "src/lib/aurora/voz-starseed/__tests__/voicestudio.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Cliente con `fetch` y `WebSocket` INYECTABLES: `descubrir(base)` hace GET `/.well-known/voicestudio-speech` (tiempo máx. 800 ms) y devuelve { vivo, version?, ofrece: string[] } o { vivo:false, motivo }; `voces(base)` → GET `/v1/audio/voices`; `hablar(base, { texto, voz, formato })` → POST `/v1/audio/speech` y devuelve los bytes; `transcribir(base, audio, idioma)` → POST `/v1/audio/transcriptions`. Base por defecto `http://127.0.0.1:3900`; si la base no es de la propia máquina exige una clave pasada por parámetro (nunca leída de un archivo aquí). Errores con motivo legible, nunca lanza al llamador sin envolver. Pruebas con fetch falso. Contrato: architecture/voz-voicestudio.md (léelo entero antes de empezar) y los que amplía (voz-fusionada-astraura.md, vigia-modelos.md, apps-en-la-malla.md). Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; módulos PUROS siempre que se pueda (red, disco, reloj y audio inyectables); pruebas sin red, sin micrófono ni altavoz y sin procesos; nada de `any`; nunca valores de claves (solo el nombre `OMNIVOICE_API_KEY`), IPs ni rutas absolutas en mensajes; nada no comercial (clase «personal») como opción por defecto ni en contextos grupo/comunidad/público/comercial; el audio de una persona nunca sale de sus neuronas sin permiso; comentarios y textos en español con acentos.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39180545789`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39180545789:refs/remotes/origin/nube/39180545789\"` y `git cherry-pick --no-commit c8eaa5f9b5fd 153d4cd3874b`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/__tests__/laya-servidor.test.ts, src/lib/aurora/voz-starseed/__tests__/voicestudio.test.ts, src/lib/aurora/voz-starseed/voicestudio.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39180545789"
+  },
+  {
+   "id": "CB1013Fb",
+   "ola": "Ola CB1013 · Cerebros: Fusionar, Telepatía, Privados/Públicos, Conectores y Procesos activos",
+   "titulo": "Telepatía: guardar, sincronizar y dar acceso (cerebro propio, grupo/comunidad/página, cuenta externa)",
+   "archivos": [
+    "src/lib/cerebros/telepatia-aplicar.ts",
+    "src/lib/cerebros/__tests__/telepatia-aplicar.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: architecture/cerebros-fusion-telepatia.md §5 y §9 a (léelo entero antes de empezar). Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; nada de `any`; comentarios y textos de interfaz en español, sin jerga; basta de ilusiones: cada número sale de una medida real con su fuente y, si no se puede medir, se dice «sin medida» (null), nunca un 0 inventado; ningún botón lleva `truncate`, `line-clamp-*` ni `whitespace-nowrap` en su etiqueta (§3; con el Button de shadcn añade `whitespace-normal h-auto` si el texto puede ser largo); pruebas vitest en verde; `npx tsc --noEmit` limpio. Módulo de cliente. Exporta: `guardarVinculo(cerebro: Brain, v: VinculoTelepatico): Promise<Brain | null>` y `quitarVinculo(cerebro, id)` (vía `saveBrain` con `conVinculo`/`sinVinculo` sobre `config`); `sincronizarAhora(cerebro: Brain, v: VinculoTelepatico): Promise<{ ok: boolean; operaciones: number; estado: VinculoTelepatico['estado']; motivo?: string; token?: string }>`: destino 'cerebro' → lee los archivos de los dos (`brain_memory_files`, `.abortSignal(senalEsencial())`), calcula `planSincronizacion`, aplica cada operación de archivo (update por id si existe en el otro lado, insert si no; `meta.telepatia = v.id`; nunca upsert con onConflict, nunca borrar), copia las claves `starseed.brain.<id>.<config>` de localStorage según las operaciones 'config' y llama a `pushPreferences()`; anota `ultimaSync` y guarda el vínculo. destino 'grupo' | 'comunidad' | 'pagina' → `upsertGrant` de `@/lib/sharing/access` sobre `{ type: 'brain', id, ownerId, title }` (lee su firma en el archivo) con `granteeKind` 'group' (grupo y comunidad) o 'page' y `granteeId` = el SLUG de la entidad (lo pide `os_spaces.group_slug`; el vínculo guarda el id y el slug se lee de `os_groups`/`os_pages`), rol 'edit' si acceso es 'escribir' y si no 'view', y `sections` según el alcance; con la lectura compartida ya aplicada (§9 a) el estado queda 'activo' (los miembros LEEN; escribir sigue siendo solo del dueño, dilo en `motivo`). destino 'cuenta' → `POST /api/externos/vinculos` (lee la ruta para el cuerpo exacto) con ámbito 'cerebro' (o 'memoria'/'carpeta' si el alcance es solo eso) y permisos leer/escribir/memoria según el acceso; devuelve el `token` UNA vez en el resultado y NO lo guarda en `config` (solo el id o prefijo del vínculo externo en `destino.id`). Pruebas con mocks: sincronización entre cerebros propios (escribe solo lo más nuevo, no borra), grupo → grant y estado pendiente, cuenta → token devuelto y no guardado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261015-125754-CB1013F`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261015-125754-CB1013F:refs/remotes/origin/nube/a1-20261015-125754-CB1013F\"` y `git cherry-pick --no-commit ebd54b37fcae 17a089b0f175 5b9056ff39bf`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/cerebros/__tests__/telepatia-aplicar.test.ts, src/lib/cerebros/telepatia-aplicar.ts, src/lib/cerebros/telepatia.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "CB1013E"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261015-125754-CB1013F"
+  },
+  {
+   "id": "VER1105Db",
+   "ola": "1105V · Centro de Versiones",
+   "titulo": "Centro de Versiones · el medidor «versiones» (clave, orden y filas del medidor)",
+   "archivos": [
+    "src/lib/mando/medidores.ts",
+    "src/app/api/mando/medidores/route.ts",
+    "src/lib/mando/__tests__/medidor-versiones.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); funciones de decisión PURAS con su prueba; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest/pytest) de lo que tocas. Reutiliza lo que ya existe (búscalo antes con grep) en vez de duplicarlo. Estilo Trinity (clases `mc-*` y componentes de `src/components/ui/`), textos de la interfaz en español, accesible (roles, aria-label, foco).\n\nContrato: `architecture/centro-versiones-1105.md` (léelo entero antes de escribir: es la fuente de verdad). El director que lanza las versiones ya existe: `scripts/puente/director_lanzamientos.py` y su lógica pura `scripts/puente/lanzamientos_logica.py` (MEDIOS, archivos_esperados, FASES). Su estado está en `~/.starseed/produccion/lanzamientos-estado.json`: {fase, detalle, version, pasos[{fase,t,detalle}], jobs[{medio,job,estado,url,inicio,fin}], medios{<medio>:{estado,faltan,pequenos}}, run_url, release_url, historial[], pausado, tono}.\n\n§4 «Pastilla». Añade `\"versiones\"` a `ClaveMedidor` y a `ORDEN_POR_DEFECTO` (detrás de `sin-publicar`) en `medidores.ts`, y en la ruta de medidores el caso `clave=versiones` que lee el estado del director (mismo archivo que la API de lanzamientos) y devuelve el detalle del medidor con el patrón de los demás (resumen = fase y detalle; una fila por medio con `filasDeMedios`). Cambios mínimos en esos dos archivos grandes: no reformatees nada. Prueba del caso nuevo.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/42082285857`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 42093370092) falla «tsc»: 19:24:38.2858179Z env:\n2026-11-05T19:24:38.2858389Z   OPENUI_TELEMETRY_DISABLED: 1\n2026-11-05T19:24:38.2858632Z   DO_NOT_TRACK: 1\n2026-11-05T19:24:38.2858883Z   NODE_OPTIONS: --max-old-space-size=8192\n2026-11-05T19:24:38.2859174Z ##[endgroup]\n2026-11-05T19:27:20.7798888Z ##[error]vitest.setup-dom.ts(16,14): error TS7017: Element implicitly has an 'any' type because type 'typeof globalThis' has no index signature.\n2026-11-05T19:27:20.7807435Z ##[error]vitest.setup-dom.ts(17,16): error TS2306: File '/home/runner/work/starseed-system/starseed-system/node_modules/@testing-library/jest-dom/types/index.d.ts' is not a module.\n2026-11-05T19:27:21.2952577Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/42082285857:refs/remotes/origin/nube/42082285857\"` y `git cherry-pick --no-commit 7e70d7763710`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/api/mando/medidores/route.ts, src/lib/mando/__tests__/medidor-versiones.test.ts, src/lib/mando/medidores.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/42082285857",
+   "dependencias_ya_en_main": [
+    "VER1105A"
+   ]
+  },
+  {
+   "id": "CTR1104Cc",
+   "ola": "1104C · Contratos pendientes",
+   "titulo": "Llmfit · la ventana de inicio usa la firma de novedades del explorador de modelos",
+   "archivos": [
+    "src/lib/astraura/startup-updates.ts",
+    "src/components/astraura/startup-updates-modal.tsx",
+    "src/lib/astraura/__tests__/startup-updates-scout.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); funciones de decisión PURAS con su prueba; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest/pytest) de lo que tocas. Reutiliza lo que ya existe (búscalo antes con grep) en vez de duplicarlo.\n\nContrato: `architecture/recomendador-modelos-llmfit.md` (léelo entero antes de escribir: es la fuente de verdad).\n\n§8 y §14.1: cablea `scoutSignature` de `src/ai/astraura/model-scout.ts` en `startup-updates.ts` (la firma de novedades decide si la ventana reaparece, con el mismo patrón firma+visto que ya usa) y enséñalo en `startup-updates-modal.tsx`. Prueba pura: firma nueva → reaparece; misma firma ya vista → no.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/41917345455`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 41947849440) falla «pruebas TS»: sh -c \"git config --local --name-only --get-regexp 'core\\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :\"\n2026-11-05T01:24:33.8173810Z fatal: No url found for submodule path 'externos/hermes-jev-skills' in .gitmodules\n2026-11-05T01:24:33.8207059Z ##[warning]The process '/usr/bin/git' failed with exit code 128\n2026-11-05T01:24:33.8351784Z Cleaning up orphan processes\n2026-11-05T01:24:33.8611687Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/41917345455:refs/remotes/origin/nube/41917345455\"` y `git cherry-pick --no-commit 643461e2f2ca`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/astraura/startup-updates-modal.tsx, src/lib/astraura/__tests__/startup-updates-scout.test.ts, src/lib/astraura/startup-updates.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/41917345455"
+  },
+  {
+   "id": "MTN1027L2c",
+   "ola": "1027N · Automejora recursiva (Meta^n)",
+   "titulo": "Biblioteca · registrar la tanda 1027b en el catálogo, la siembra y las actualizaciones",
+   "archivos": [
+    "src/lib/library/packages.ts",
+    "src/lib/library/defaults-seed.ts",
+    "src/app/api/library/actualizaciones/route.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-27): Meta^n (minnesotanlp/meta-n, MIT) «para todo el automejoramiento de cada capa de conciencia mesh automejorable de toda Astraura, con Colibri y los demás sistemas locales y mesh autoadaptables». Contrato: `architecture/automejora-meta-n.md` (léelo entero, sobre todo §3: Meta^n PROPONE dentro de una caja Docker sin red ni claves; el juez de StarSeed decide fuera de la caja sin ejecutar nada suyo; las funciones de ayuda nunca se cargan en caliente). Lo que hace falta de Meta^n está en `integraciones-de-codigo/meta-n/README-starseed.md`.\n\nComo hizo MBT1027O con la tanda 1027: registra `FICHAS_REPOS_1027B` donde se registran las de 1027, sus ids en la siembra (sube `SEED_VERSION` en 1) y en `fichasIaConUpstreamGitHub([...])` de la ruta de actualizaciones.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261101-221006-MTN1027L2`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261101-221006-MTN1027L2:refs/remotes/origin/nube/a1-20261101-221006-MTN1027L2\"` y `git cherry-pick --no-commit b1c0018dd2cd 9bfb11b9054e`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/library/package-store.tsx, src/lib/library/__tests__/defaults-seed.test.ts, src/lib/library/defaults-seed.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "MBT1027O"
+   ],
+   "dependencias_ya_en_main": [
+    "MTN1027L"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261101-221006-MTN1027L2"
+  },
+  {
+   "id": "MTN1027Cb",
+   "ola": "1027N · Automejora recursiva (Meta^n)",
+   "titulo": "Capas · las directivas viajan con la cuenta",
+   "archivos": [
+    "src/lib/astraura/capas/directivas-almacen.ts",
+    "src/lib/settings-sync.ts",
+    "src/lib/sync/realtime-sync.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-27): Meta^n (minnesotanlp/meta-n, MIT) «para todo el automejoramiento de cada capa de conciencia mesh automejorable de toda Astraura, con Colibri y los demás sistemas locales y mesh autoadaptables». Contrato: `architecture/automejora-meta-n.md` (léelo entero, sobre todo §3: Meta^n PROPONE dentro de una caja Docker sin red ni claves; el juez de StarSeed decide fuera de la caja sin ejecutar nada suyo; las funciones de ayuda nunca se cargan en caliente). Lo que hace falta de Meta^n está en `integraciones-de-codigo/meta-n/README-starseed.md`.\n\n`directivas-almacen.ts` (cliente, sin `node:*`): clave `starseed.capas.directivas.v1` = `Record<capa, ArchivoDirectivas>`, evento `starseed:capas-directivas`, `leerDirectivas()`, `guardarDirectivas(capa, archivo)` (solo si su versión activa es más nueva o cambió el historial), `directivaActiva(capa)`; lectura defensiva y try/catch en localStorage. Añade la clave a `SYNCED_KEYS` y el evento a `EVENT_BY_KEY`, como se hizo con `starseed.mausbot.v1`.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261101-221006-MTN1027C`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261101-221006-MTN1027C:refs/remotes/origin/nube/a1-20261101-221006-MTN1027C\"` y `git cherry-pick --no-commit e163caad1205 c0633b0e025e aed074f016e2 1b671793941a f805f314cbc8`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/ai/providers/astraura-158-malla.ts, src/ai/providers/astraura-158.ts, src/lib/astraura/capas/__tests__/directivas-almacen.test.ts, src/lib/astraura/capas/directivas-almacen.ts, src/lib/settings-sync.ts, src/lib/sync/realtime-sync.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "MBT1027C2"
+   ],
+   "dependencias_ya_en_main": [
+    "MTN1027B"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261101-221006-MTN1027C"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "CTR1104Cc",
+   "MTN1027L2c",
+   "VER1105Db",
+   "MTN1027Cb",
+   "CB1013Fb",
+   "VST1018Db",
+   "DSN1019Kb"
+  ]
+ }
+}
