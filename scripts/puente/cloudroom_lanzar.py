@@ -685,16 +685,30 @@ def _reanudar(run, cli, fila, plan, mensaje):
     return datos is not None, err
 
 
+def _es_fuente_nube(fuente):
+    """PURA: True si la fuente apunta a la nube (GitHub u otro proveedor cloud), no a ruta local."""
+    if not isinstance(fuente, dict):
+        return False
+    if fuente.get("url") and "github.com" in str(fuente.get("url", "")):
+        return True
+    if fuente.get("repo") and fuente.get("provider") in ("github", "gitlab", "bitbucket"):
+        return True
+    return False
+
+
 def proyecto_del_repo(proyectos, raiz):
-    """PURA: id del proyecto de Cloudroom cuya fuente local es `raiz` («--project» es obligatorio en
-    `thread spawn`; sin él cada lanzamiento fallaba: medido el 2026-10-24). "" si no hay ninguno."""
+    """PURA: id del proyecto de Cloudroom de NUBE (fuente cloud/GitHub), no local.
+    Si STARSEED_CLOUDROOM_PROYECTO está seteada, usa ese id.
+    Si no hay proyecto de nube, devuelve "" (no lanza)."""
+    proyecto_env = os.environ.get("STARSEED_CLOUDROOM_PROYECTO", "").strip()
+    if proyecto_env:
+        return proyecto_env
     lista = proyectos if isinstance(proyectos, list) else (proyectos or {}).get("projects", []) if isinstance(proyectos, dict) else []
-    destino = os.path.realpath(raiz)
     for p in lista:
         if not isinstance(p, dict):
             continue
         for fuente in p.get("sources") or []:
-            if isinstance(fuente, dict) and fuente.get("path") and os.path.realpath(str(fuente["path"])) == destino:
+            if _es_fuente_nube(fuente):
                 return str(p.get("id") or "")
     return ""
 
@@ -781,6 +795,9 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     if not proyecto:
         lista, _err = _json_cli(run, [cli, "project", "list", "--json"])
         proyecto = proyecto_del_repo(lista, traer_nube.RAIZ)
+    if not proyecto:
+        res["motivo"] = "falta un proyecto de nube: créalo en Cloudroom desde el repo StarSeedSystem/starseed-system"
+        return res
     rechazados = set()  # (harness, modelo) que la nube rechazó en esta pasada: no se prueban más
     for t, intentos in zip(elegidas, ordenes):
         tid = str(t["id"])
