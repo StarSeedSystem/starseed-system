@@ -1,0 +1,153 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "id": "A13BE11E4",
+   "ola": "Ola A-desbloqueo · publicacion-82f591d2a",
+   "titulo": "URGENTE · Desbloquear la publicación (82f591d2a)",
+   "archivos": [
+    "scripts/puente/test_ronda.py"
+   ],
+   "depende": [],
+   "urgente": true,
+   "clave_desbloqueo": "publicacion-82f591d2a",
+   "prompt": "La autopublicación lleva varias pasadas bloqueada por el mismo motivo y no sale nada a producción hasta que la causa se corrija en el código.\n\nLa publicación lleva 2 pasadas seguidas bloqueada: pruebas del puente en rojo\n\nEl archivo que señala la evidencia es `scripts/puente/test_ronda.py`. (El log nombra una copia generada; el archivo fuente del repo es ese.)\n\nEvidencia (tal cual la dio el compilador o la puerta):\n> eadinto\n>     return self._sock.recv_into(b)\n>            ~~~~~~~~~~~~~~~~~~~~^^^\n> ConnectionResetError: [Errno 54] Connection reset by peer\n> ----------------------------------------\n> ...............................................................................................................................................................................................................................\n> […]\n> /Users/alex/.starseed/produccion/arbol-pruebas/scripts/puente/test_ronda.py\", line 312, in test_turno_pesado_no_toma_el_turno_mientras_hay_ronda_y_no_gasta_su_plazo\n>     self.assertTrue(avisos)                                # esperó la ronda y lo dijo\n>     ~~~~~~~~~~~~~~~^^^^^^^^\n> AssertionError: [] is not true\n> \n> ----------------------------------------------------------------------\n> Ran 6634 tests in 778.570s\n> \n> FAILED (failures=2, skipped=5, expected failures=4)\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=4, family=2, type=1, proto=0, laddr=('127.0.0.1', 60393)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=6, family=2, type=1, proto=0, laddr=('127.0.0.1', 60403)>\n> <sys>:0: ResourceWarning: unclosed <socket.socket fd=7, family=2, type=1, proto=0, laddr=('127.0.0.1', 60407)>\n\nPide la corrección más pequeña que haga desaparecer ESE error. Reglas: la arreglo MÍNIMA, la causa y nada más (una línea si basta); no toques los frenos de la publicación (scripts/puente/autopublicar.py, scripts/puente/produccion_puertas.py), ni las pruebas guardia (si una prueba guardia falla, el código es el que se corrige, nunca la prueba), ni permisos (capabilities, AndroidManifest, entitlements, RLS); sin claves ni cadenas con forma de clave; ≤ 3 archivos; no hagas push, ni pidas ni lances compilaciones ni publicaciones: eso lo hace el director. Comprueba con la prueba o el compilador del archivo que cambies y di en tu respuesta qué cambiaste y por qué."
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…que en la biblioteca se use lo del almacenamiento local de Maggabox y esos datos sean sincronizados con los de Google Drive mediante cada canal de producción de MetaGenesis administrado por los directores de MetaGenesis y por Maggasukha desde cualquier medio»",
+   "revisor": {
+    "origen": "BIB1201C-d1",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "id": "BIB1201C-d1-d3",
+   "titulo": "Sincronía viva Drive ↔ Maggabox de todas las capas de la cuenta, con manifiesto para la Biblioteca y para los agentes de MetaGenesis (parte  (parte 3 de 3)",
+   "archivos": [
+    "scripts/puente/capas_cuenta.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §3 BIB1201C. Amplía sincronizar_capa_personal.py (no lo dupliques) y crea capas_cuenta.py: registro ~/.starseed/produccion/capas-cuenta.json, inventario de las carpetas raíz de StarSeed en Drive como capas «propuesta», sincronía bidireccional con las reglas del contrato (Drive desde el A1, que tiene las credenciales; Maggabox por mb.sh; ligeros ≤ 25 MB a Drive, pesados con índice; conflictos = dos variaciones; nunca borrar), manifiesto.json versionado por capa, lectura del manifiesto en contexto_agente.py por caso y etapa, y la llamada cada 30 min desde pasada() del director (try/except, sin frenar la pasada). Pruebas sin red.\n\n## PARTE 1 DE 2 (la dirección dividió BIB1201C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/sincronizar_capa_personal.py, scripts/puente/test_sincronizar_capa_personal.py, scripts/puente/capas_cuenta.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 3 DE 3 (la dirección dividió BIB1201C-d1: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: scripts/puente/capas_cuenta.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor_quitadas": [
+    "BIB1201C-d1-d2"
+   ]
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…que en la biblioteca se use lo del almacenamiento local de Maggabox y esos datos sean sincronizados con los de Google Drive mediante cada canal de producción de MetaGenesis administrado por los directores de MetaGenesis y por Maggasukha desde cualquier medio»",
+   "revisor": {
+    "origen": "BIB1201C-d1",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "id": "BIB1201C-d1b",
+   "titulo": "Sincronía viva Drive ↔ Maggabox de todas las capas de la cuenta, con manifiesto para la Biblioteca y para los agentes de MetaGenesis (parte  (parte 2 de 3)",
+   "archivos": [
+    "scripts/puente/test_sincronizar_capa_personal.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §3 BIB1201C. Amplía sincronizar_capa_personal.py (no lo dupliques) y crea capas_cuenta.py: registro ~/.starseed/produccion/capas-cuenta.json, inventario de las carpetas raíz de StarSeed en Drive como capas «propuesta», sincronía bidireccional con las reglas del contrato (Drive desde el A1, que tiene las credenciales; Maggabox por mb.sh; ligeros ≤ 25 MB a Drive, pesados con índice; conflictos = dos variaciones; nunca borrar), manifiesto.json versionado por capa, lectura del manifiesto en contexto_agente.py por caso y etapa, y la llamada cada 30 min desde pasada() del director (try/except, sin frenar la pasada). Pruebas sin red.\n\n## PARTE 1 DE 2 (la dirección dividió BIB1201C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/sincronizar_capa_personal.py, scripts/puente/test_sincronizar_capa_personal.py, scripts/puente/capas_cuenta.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 2 DE 3 (la dirección dividió BIB1201C-d1: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: scripts/puente/test_sincronizar_capa_personal.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47279939108`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: Auto-merging scripts/puente/test_sincronizar_capa_personal.py\nCONFLICT (content): Merge conflict in scripts/puente/test_sincronizar_capa_personal.py\nerror: could not apply e5a8866887... salvavidas · BIB1201C-d1-d2: trabajo del agente antes de las puertas (tsc / vitest)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47279939108:refs/remotes/origin/nube/47279939108\"` y `git cherry-pick --no-commit e5a8866887bb`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/test_sincronizar_capa_personal.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "BIB1201C-d1-d1"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47279939108"
+  },
+  {
+   "ola": "TPR1201",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…de lo que se va a usar para la producción oficial…»",
+   "id": "TPR1201B-d3",
+   "titulo": "Taller de producción: capturas reales de StarSeed OS con Playwright (06 · capturas_os) (parte 3 de 3)",
+   "archivos": [
+    "scripts/puente/test_capturas_os.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/taller-produccion-1201.md TPR1201B. Graba con Playwright (Chromium ya instalado) las pantallas y acciones de capturas_os del manifiesto de 06 en https://starseed-os.vercel.app, vídeo 1920×1080 y PNG, sin datos privados; entrega como el taller. Pruebas sin red.\n\n## PARTE 3 DE 3 (la dirección dividió TPR1201B: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/test_capturas_os.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "TPR1201B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "dependencias_ya_en_main": [
+    "TPR1201B-d2"
+   ]
+  },
+  {
+   "id": "TPR1201C",
+   "ola": "TPR1201",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Taller de producción: primer montaje por bloques y cápsulas 9:16 con animáticas, tarjetas y rótulos",
+   "archivos": [
+    "scripts/puente/montaje_referencia.py",
+    "scripts/puente/test_montaje_referencia.py",
+    "scripts/puente/taller_produccion.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…en formatos de producción audiovisual profesional en cada folder de cada paso…»",
+   "prompt": "Lee architecture/taller-produccion-1201.md TPR1201C. Con las animáticas de 04, las tarjetas y rótulos de 05 y la línea de tiempo del guion aprobado, arma con ffmpeg un montaje de referencia por bloque y las tres cápsulas 9:16, con la intro canónica delante en las piezas de ≥ 60 s. Sin Higgsfield. Pruebas sin red."
+  },
+  {
+   "ola": "direccion-1201",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "medio": "nube",
+   "t_reasignada": 1796172987.74059,
+   "t": "2026-12-01 12:29:30",
+   "segundos": 13,
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "rama": "ola/CAN1201D",
+   "sha": null,
+   "sustituida_por": "CAN1201Db",
+   "modelo_siguiente": null,
+   "intentos_auto": 10,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-01 18:53:27",
+   "titulo": "Canal de diseño (Audiovisual y diseño · @StarSeed_Design_bot): que se vean sus mensajes y se pueda escribir en él desde todos los medios (pa (parte 1 de 3)",
+   "archivos": [
+    "src/components/chats-genesis/hilo-puente.tsx"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-01 11:22:59",
+   "id": "CAN1201Dc-d1-d1c",
+   "prompt": "CAN1201D · PETICIÓN DE MAGGASUKHA (30-11, 19:20, con captura): «arregla el canal de diseño en todos sus medios». EVIDENCIA: en la app (Astraura IA y Orquestación › Genesis › «Síntesis de producción StarSeed», canal «Audiovisual y diseño · @StarSeed_Design_bot») se ve «Sin mensajes en la copia de «Síntesis de producción StarSeed» (último latido: 19:20)» y la caja de escribir está bloqueada con «Escribir a Peticiones llega cuando el A1 tenga la versión nueva. Mientras tanto, aquí se lee y en Telegram sigue funcionando.» (TEXTO_A1_SIN_ESCRITURA, hilo-puente.tsx:83). Pero la fuente SÍ tiene mensajes: starseed_memory_root/mando/director/audiovisual.jsonl tiene 28, el último a las 17:22 del 30-11 («Canal de diseño ordenado: 12 casos con número en el tablero…»), y el espejo de la Mac los sube (/tmp/starseed-genesis-chats.log: «espejo: canal audiovisual · N registro(s) a direccion»; genesis_chats_logica.py:556 los mete en la fuente compartida `direccion` con canalEspecializado=audiovisual). La vista (hilo-puente.tsx:202–216) pide el feed `direccion` y filtra en el cliente por canalEspecializado === 'audiovisual': si el canal principal llena la ventana del feed, los del canal de diseño quedan fuera y se ve vacío. Confírmalo antes de arreglar. TAREA, en la causa y para TODOS los medios (app de la Mac, Android, Linux, web y Telegram): 1) Ver: los mensajes del canal de diseño se piden por su propia fuente o filtrados en el servidor (no filtrando una ventana compartida); la conversación completa aparece en orden, con autor y hora, igual en todos los medios. 2) Escribir: la caja se habilita ya, sin esperar al A1: lo escrito sale por el mismo camino que usa la dirección (`sincronizador_direccion.py publicar-canal --canal audiovisual`, que publica en la sesión de Hermes del canal, en `director/audiovisual.jsonl` y en Telegram por `@StarSeed_Design_bot` con sendMessage) y vuelve a la vista; si algo falla, dilo en palabras llanas en la caja, nunca en silencio. Cuando el A1 tenga la versión nueva, puede usar su vía propia sin cambiar lo que ve la persona. 3) Nombre: un solo nombre visible en todos los medios, el del registro ~/.starseed/canales-direccion.json (corre `sincronizador_direccion.py nombres` y arregla lo que marque). 4) Pruebas: vitest de la vista con un feed donde el principal llena la ventana y el de diseño sigue apareciendo; prueba de escribir (envío simulado, nunca un Telegram real en una prueba); pytest del espejo. PROHIBIDO en pruebas: tocar Telegram, GitHub o cualquier red real o credencial. En Zapier › Telegram nunca usar «New Message» ni la lista de chats de @StarSeed_Design_bot. Captura final de la vista con mensajes en escritorio y a 390 px.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\ndirector: escalada agotada tras 10 intentos (libre×8, agy×2): requiere una persona\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "CLR1201Nb",
+   "ola": "direccion-1201u",
+   "prioridad": 93,
+   "capacidad": "media",
+   "titulo": "Cloudroom: lanzar los hilos en un proyecto de NUBE (carpeta en la nube), no en el proyecto local de la Mac",
+   "archivos": [
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/test_cloudroom_proyecto_nube_1201.py"
+   ],
+   "depende": [],
+   "prompt": "CLR1201H se cerró sin cambios (commit vacío). Causa real medida el 01-12 con room-cli v180: «HTTP 400: Cloud supports new Codex, Pi, Cursor, fx, opencode, Hermes Agent, Devin, Droid, Kimi Code, Antigravity, OpenClaw, Agent Zero and Claude Code threads in a cloud folder. Forks, scheduling and native machine targets are not supported.» proyecto_del_repo() elige el proyecto LOCAL starseed-os-main (fuente en la Mac). Los hilos de nube necesitan un proyecto cuya fuente sea una carpeta en la nube (GitHub ya está conectado: `room-cli cloud github status` = connected). En cloudroom_lanzar.py: elige SOLO un proyecto de nube para --machine cloud (lee `room-cli project list --json` y los campos que indiquen nube; si no hay ninguno, no lances y di en la línea del medio «falta un proyecto de nube: créalo en Cloudroom desde el repo StarSeedSystem/starseed-system»); respeta STARSEED_CLOUDROOM_PROYECTO. Guarda el mensaje de error completo. Pruebas con el CLI simulado. REGLAS: las pruebas NUNCA llaman a room-cli real ni abren hilos; commit solo con commit-seguro; cambia solo los archivos declarados.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/46861150256`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente: ([66 chars]ac))' != 'falta un proyecto de nube: créalo en Clou[46 chars]stem'\nE       - sin modelos en la nube que quepan ahora (codex: Codex al 100 % (tope 80 %; es la cuota del enjambre de la Mac))\nE       + falta un proyecto de nube: créalo en Cloudroom desde el repo StarSeedSystem/starseed-system\n\nscripts/puente/test_cloudroom_proyecto_nube_1201.py:113: AssertionError\n=========================== short test summary info ============================\nFAILED scripts/puente/test_cloudroom_proyecto_nube_1201.py::FaltaProyecto::test_falta_proyecto_nube_mensaje_claros\n1 failed, 71 passed in 1.95s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/46861150256:refs/remotes/origin/nube/46861150256\"` y `git cherry-pick --no-commit 0b840a51750d`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/cloudroom_lanzar.py, scripts/puente/test_cloudroom_lanzar.py, scripts/puente/test_cloudroom_proyecto_nube_1201.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/46861150256"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "CAN1201Dc-d1-d1c",
+   "CLR1201Nb",
+   "BIB1201C-d1b",
+   "BIB1201C-d1-d3",
+   "TPR1201C",
+   "TPR1201B-d3",
+   "A13BE11E4"
+  ]
+ }
+}
