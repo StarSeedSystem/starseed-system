@@ -96,6 +96,7 @@ describe("AnfitrionControl - fuente de pantalla", () => {
     });
 
     afterEach(() => {
+        vi.restoreAllMocks();
         try {
             localStorage.clear();
         } catch {
@@ -114,6 +115,8 @@ describe("AnfitrionControl - fuente de pantalla", () => {
         });
 
         expect(screen.getByTestId("ventana-control-mock")).toHaveAttribute("data-fuente-pedida", "auto");
+        // El gancho recibe la fuente pedida; sin elección, siempre 'auto'.
+        expect(mockUsarPantallaRemota).toHaveBeenCalledWith("neurona-1", expect.objectContaining({ fuente: "auto" }));
     });
 
     it("elegir 'Fluida' guarda la elección de ESA neurona y vuelve a abrir con 'proyeccion'", async () => {
@@ -183,10 +186,10 @@ describe("AnfitrionControl - fuente de pantalla", () => {
     });
 
     it("con el almacén roto no falla y usa 'auto'", () => {
-        vi.spyOn(localStorage, "setItem").mockImplementation(() => {
+        vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
             throw new Error("Almacenamiento roto");
         });
-        vi.spyOn(localStorage, "getItem").mockImplementation(() => {
+        vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
             throw new Error("Almacenamiento roto");
         });
 
@@ -205,6 +208,24 @@ describe("AnfitrionControl - fuente de pantalla", () => {
         expect(screen.getByTestId("ventana-control-mock")).toHaveAttribute("data-fuente-pedida", "auto");
 
         vi.restoreAllMocks();
+    });
+
+    it("enseña la fuente REAL y el aviso del veredicto, no la pedida", () => {
+        mockUsarPantallaRemota.mockImplementation(() =>
+            crearMockPantallaRemota({
+                fuente: "accesibilidad",
+                veredicto: { cumplida: false, aviso: "Sigue por accesibilidad." },
+            })
+        );
+
+        render(<AnfitrionControl />);
+        act(() => {
+            abrirVentanaControl("neurona-1", "Neurona 1");
+        });
+
+        const ventana = screen.getByTestId("ventana-control-mock");
+        expect(ventana).toHaveAttribute("data-fuente-real", "accesibilidad");
+        expect(ventana).toHaveAttribute("data-aviso-fuente", "Sigue por accesibilidad.");
     });
 });
 
