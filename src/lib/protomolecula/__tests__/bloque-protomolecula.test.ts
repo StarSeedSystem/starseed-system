@@ -13,11 +13,12 @@ function moleculaDePrueba(): Molecula {
     };
 }
 
-// Prueba para respuesta-viva
-export function moleculaConRespuestaViva(): Molecula {
+export function moleculaConRespuestaViva(textoOpenuiLang: string): Molecula {
+    const capa: Capa = { ...CAPA_RESPUESTA_VIVA, orden: 1 };
     return {
         id: "mol-respuesta-viva", titulo: "Molécula con Respuesta Viva", ambito: "personal",
-        capas: [CAPA_RESPUESTA_VIVA], atomos: [], valores: {}, version: 1, creadaEn: 1000, actualizadaEn: 1000,
+        capas: [capa], atomos: [], valores: { respuesta: textoOpenuiLang },
+        version: 1, creadaEn: 1000, actualizadaEn: 1000,
     };
 }
 function capaConReferencia(): Capa {
@@ -95,7 +96,7 @@ describe("bloque protomolecula en post-blocks", () => {
         expect(leida).toEqual({ ok: true, valor: m });
     });
     it("una molécula con capa respuesta-viva sobrevive al bloque intacta", () => {
-        const m = moleculaConRespuestaViva();
+        const m = moleculaConRespuestaViva("root = Card(\"Título\", \"Contenido\")");
         const s = serializarBloque(m);
         expect(s.ok).toBe(true);
         if (!s.ok) return;
