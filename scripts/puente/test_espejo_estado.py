@@ -66,6 +66,33 @@ class PruebasSeleccion(unittest.TestCase):
         }
         self.assertEqual(set(seleccion), esperados)
 
+    def test_que_copiar_excluye_colas_viejas_con_mas_de_7_dias(self):
+        """Colas con más de 7 días no viajan al espejo."""
+        listado = [
+            ("progreso.json", VIEJO),
+            ("progreso.md", VIEJO),
+            ("medios.json", VIEJO),
+            ("puntos-control.json", VIEJO),
+            ("cola-1.json", VIEJO),
+            ("cola-2.json", VIEJO),
+            ("cola-antigua.json", VIEJO),
+            ("evento1.jsonl", VIEJO),
+            ("evento2.jsonl", VIEJO),
+            ("log.txt", VIEJO),
+        ]
+        ahora = AHORA
+        seleccion = que_copiar(listado, ahora)
+        esperados = {
+            "progreso.json",
+            "progreso.md",
+            "medios.json",
+            "puntos-control.json",
+            "evento1.jsonl",
+            "evento2.jsonl",
+            "log.txt",
+        }
+        self.assertEqual(set(seleccion), esperados)
+
 
 class PruebasEmpaquetar(unittest.TestCase):
     def setUp(self):
