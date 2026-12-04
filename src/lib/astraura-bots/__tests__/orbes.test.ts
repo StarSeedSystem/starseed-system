@@ -7,6 +7,18 @@ import {
 } from "../orbes";
 
 describe("disposicionOrbes", () => {
+  it("una sola orbe no principal con posición guardada", () => {
+    const res = disposicionOrbes(
+      [{ id: "a", pos: { xRatio: 0.3, yRatio: 0.4 } }],
+      { ancho: 800, alto: 600, diametro: 80 },
+    );
+    expect(res.length).toBe(1);
+    expect(res[0].id).toBe("a");
+    expect(res[0].visible).toBe(true);
+    expect(res[0].pos.xRatio).toBeCloseTo(0.3, 5);
+    expect(res[0].pos.yRatio).toBeCloseTo(0.4, 5);
+  });
+
   it("una sola orbe (principal) conserva su posición", () => {
     const res = disposicionOrbes(
       [{ id: "a", principal: true, pos: { xRatio: 0.3, yRatio: 0.4 } }],
@@ -148,6 +160,21 @@ it("maneja duplicados", () => {
   const resultado = ordenZ(ids, enfocado);
   // All 'a' should be moved to the end
   expect(resultado).toEqual(["b", "c", "a", "a"]);
+});
+
+it("mantiene el orden relativo de los demás", () => {
+  const ids = ["a", "b", "c", "d"];
+  const enfocado = "c";
+  const resultado = ordenZ(ids, enfocado);
+  // a, b, d should keep their relative order
+  expect(resultado).toEqual(["a", "b", "d", "c"]);
+});
+
+it("devuelve el mismo array si el enfocado es el primero", () => {
+  const ids = ["a", "b", "c"];
+  const enfocado = "a";
+  const resultado = ordenZ(ids, enfocado);
+  expect(resultado).toEqual(["b", "c", "a"]);
 });
 
 it("MAX_ORBES_VISIBLES = 5", () => {

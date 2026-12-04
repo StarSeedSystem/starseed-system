@@ -56,6 +56,18 @@ describe("migración astraura_bots (BOT1011B)", () => {
     expect(m![1].match(/'/g)!.length).toBe(SENTIDOS.length * 2);
   });
 
+  it("el check de gobierno coincide con los valores esperados", () => {
+    const m = low.match(/check \(gobierno in \(([^)]*)\)\)/);
+    expect(m).toBeTruthy();
+    expect(m![1]).toContain("'jerarquico'");
+    expect(m![1]).toContain("'democratico'");
+    expect(m![1].match(/'/g)!.length).toBe(4);
+  });
+
+  it("no concede permisos a anon", () => {
+    expect(low).not.toMatch(/to anon/);
+  });
+
   it("las funciones son security definer con search_path = public", () => {
     for (const fn of ["astraura_bot_es_miembro", "astraura_bot_puede_administrar", "astraura_bots_validar_dueno"]) {
       expect(low).toContain(`create or replace function public.${fn}`);
