@@ -54,10 +54,10 @@ Sin pantalla, la sección enseña el motivo y los pasos del aparato (iOS: «Grab
 
 ## 6. Pendiente de otras olas
 
-- La CSP (`next.config.ts`) **hecho en CTR1104B (`d0de326784`)**: `media-src 'self' blob:` añadido. ✅ Hecho (`0a60195`, `next.config.ts:196`)
-- Batería y tipo de red: solo Chromium; en Safari y Firefox esos chips no salen. (código en `src/components/layout/trinity/logic/estado-aparato.ts:1-3`; falta probarlo en aparatos)
+- La CSP (`next.config.ts`) **hecho en CTR1104B (`d0de326784`)**: `media-src 'self' blob:` añadido. ✅ Hecho (`294870477`, `next.config.ts:207`)
+- Batería y tipo de red: solo Chromium; en Safari y Firefox esos chips no salen. (a medias: hook y chips en `src/components/layout/trinity/logic/use-estado-aparato.ts:29-52` y `estado-aparato.ts`, probado en jsdom; falta probarlo en aparatos)
 
-Revisado el 2026-11-13 contra main (`0a60195`): 1 hecho, 1 a medias, 0 pendientes.
+Revisado el 2026-12-04 contra main (`09a7f82`): 1 hecho, 1 a medias, 0 pendientes.
 
 ## 7. Pruebas
 

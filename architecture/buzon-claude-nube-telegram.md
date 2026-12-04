@@ -119,9 +119,9 @@ psql "$SUPABASE_DB_URL" -c "
 
 ## Pendiente (fuera de este encargo)
 
-- BZN1108B: tarea de entrega (corre en el líder, usa `hermes send`). ✅ Hecho (`0a60195`, `scripts/puente/buzon_telegram.py`)
-- BZN1108C: lectura del parte por Claude nube (SQL ya documentado arriba). (SQL documentado; lo ejecuta Claude nube directamente)
+- BZN1108B: tarea de entrega (corre en el líder, usa `hermes send`). ✅ Hecho (`b207d263d`, `scripts/puente/buzon_telegram.py`, pruebas en `scripts/puente/test_buzon_telegram.py`; sin cablear a propósito desde SDP1111: la síntesis ya no pasa por él)
+- BZN1108C: lectura del parte por Claude nube (SQL ya documentado arriba). (SQL documentado; lo ejecuta Claude nube directamente) ✅ Hecho (`08f51ee34`, `scripts/puente/parte_diario_metagenesis.py`; cableado con timer oneshot diario a las 07:30 en el A1: `deploy/oracle/nodo/systemd/starseed-parte-diario.timer`, SDP1111N)
 - Integración en la consola `/mando` (pestaña MetaGenesis → sección Buzón). (pendiente: no hay sección Buzón en `src/components/metagenesis/metagenesis-autonoma.tsx`)
 - Programar la síntesis diaria en la NUBE (Alex: conector MCP + cron de la nube). (fuera del repo: requiere configuración de Alex en la nube)
 
-Revisado el 2026-11-13 contra main (`0a60195`): 1 hecho, 1 a medias, 2 pendientes.
+Revisado el 2026-12-04 contra main (`09a7f82`): 2 hechos, 0 a medias, 2 pendientes.
