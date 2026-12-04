@@ -168,7 +168,8 @@ class Taller(unittest.TestCase):
                             with mock.patch("taller_produccion.subprocess.run") as mrun:
                                 mrun.return_value.returncode = 0
                                 with mock.patch("taller_produccion.os.remove"):
-                                    resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="oracle")
+                                    with mock.patch("builtins.open", mock.mock_open()):
+                                        resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="oracle")
         self.assertIn("escenas", resumen)
 
     def test_ejecutar_bocetos_en_medio_maggabox_via_ssh(self):
@@ -186,7 +187,8 @@ class Taller(unittest.TestCase):
                             with mock.patch("taller_produccion.subprocess.run") as mrun:
                                 mrun.return_value.returncode = 0
                                 with mock.patch("taller_produccion.os.remove"):
-                                    resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="maggabox")
+                                    with mock.patch("builtins.open", mock.mock_open()):
+                                        resumen, _ = T.producir_bocetos(man, "/tmp/out", medio="maggabox")
         self.assertIn("escenas", resumen)
 
 
