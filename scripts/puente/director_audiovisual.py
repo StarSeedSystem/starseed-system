@@ -1965,6 +1965,21 @@ def pasada():
         except Exception as e:  # noqa: BLE001
             log("assets_produccion error:", str(e)[:200])
 
+    # 3f. Sincronía viva Drive ↔ Maggabox de capas de la cuenta (BIB1201C): cada 30 min
+    INTERVALO_SYNC_CAPAS_S = 30 * 60
+    ult_sync_capas = st.get("ult_sync_capas", 0)
+    if time.time() - ult_sync_capas >= INTERVALO_SYNC_CAPAS_S:
+        try:
+            import capas_cuenta as CC
+            # Los adaptadores reales A1/Maggabox para capas_cuenta se inicializan aquí
+            # (la implementación completa de adaptadores va en otra tarea; aquí solo el esqueleto)
+            from datetime import datetime as dt
+            # Marcar intento para no reintentar en bucle si falla
+            st["ult_sync_capas"] = time.time()
+            log("sync_capas: intento programado (adaptadores pendientes)")
+        except Exception as e:  # noqa: BLE001 — nunca frena la pasada
+            log("sync_capas excepción:", str(e)[:200])
+
     # 4. Una tarjeta en el chat, como mucho cada 2 h (o al terminar un caso)
     termina = any(a.get("estado") == "decides" for a in st["avisos"])
     if st["avisos"] and (time.time() - st["ultimo_aviso"] >= INTERVALO_AVISO_S or termina):

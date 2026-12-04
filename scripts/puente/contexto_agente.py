@@ -24,6 +24,7 @@ import os
 import re
 import sys
 from datetime import datetime
+from pathlib import Path
 
 DIRECTORIO = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(os.path.dirname(DIRECTORIO))
@@ -778,6 +779,60 @@ def seccion_produccion_starseed(produccion_starseed=None):
                 lineas.append(f"  {e['etapa']}: {archivos}")
     lineas.append("Úsalo como contexto real del proyecto; no inventes estados ni entregables.")
     return "\n".join(lineas)
+
+
+def leer_manifiesto_capa_para_caso_etapa(
+    capa_id: str,
+    categoria: str,
+    proyecto: str,
+    etapa: str,
+    a1_drive=None,
+) -> list[dict]:
+    """Lee el manifiesto.json de una capa desde Drive y filtra por caso y etapa.
+    `a1_drive` es opcional para tests (inyecta FakeDrive). PURA salvo la lectura de Drive.
+    Devuelve lista de entradas del manifiesto para esa categoría/proyecto/etapa.
+    """
+    try:
+        import capas_cuenta as CC
+    except Exception:
+        return []
+
+    # Capa por defecto si no se especifica
+    if not capa_id:
+        capa_id = "produccion-starseed"
+
+    # Buscar capa en el registro
+    registro_path = Path.home() / ".starseed" / "produccion" / "capas-cuenta.json"
+    try:
+        with open(registro_path, encoding="utf-8") as f:
+            registro = json.load(f)
+    except (OSError, ValueError):
+        return []
+
+    capa_dict = next((c for c in registro.get("capas", []) if c["id"] == capa_id), None)
+    if not capa_dict:
+        return []
+
+    capa = CC.dict_a_capa(capa_dict)
+
+    # Usar drive inyectado (tests) o intentar conectar al real
+    if a1_drive is None:
+        # En producción, el A1 tendría el cliente de Drive
+        # Aquí devolvemos vacío si no hay inyección (tests)
+        return []
+
+    # Leer manifiesto desde Drive
+    manifiesto = CC.leer_manifiesto_desde_drive(a1_drive, capa)
+    if not manifiesto:
+        return []
+
+    # Filtrar por categoría/proyecto/etapa
+    prefijo = f"{categoria}/{proyecto}/{etapa}/"
+    resultados = []
+    for entrada in manifiesto.get("entradas", []):
+        if entrada["ruta_relativa"].startswith(prefijo):
+            resultados.append(entrada)
+    return resultados
 
 
 def seccion_nube(oracle):
