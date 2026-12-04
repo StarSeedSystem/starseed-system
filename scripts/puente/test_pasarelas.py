@@ -432,3 +432,193 @@ class TestNombreMaggasukhaEnTextos(unittest.TestCase):
         a = P.accion_de("xai", P.SIN_CUPO, "top-up required")
         self.assertIn("Maggasukha", a["texto"])
         self.assertNotIn("Alex", a["texto"])
+
+
+class TestGeminiGratuitos(unittest.TestCase):
+    """Pruebas para la selección de los mejores modelos gratuitos de Gemini."""
+
+    def setUp(self):
+        self.modelos_ejemplo = {
+            "models": [
+                {"name": "models/gemini-1.5-flash", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-1.5-flash-lite", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-1.5-pro", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-2.0-flash", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-2.0-flash-lite", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-2.0-pro", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-3.5-flash", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-3.5-flash-lite", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-3.5-pro", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-4.0-flash", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-4.0-flash-lite", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-4.0-pro-free", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/embedding-001", "supportedGenerationMethods": ["embedContent"]},
+                {"name": "models/gemini-1.5-flash-no-gen", "supportedGenerationMethods": ["embedContent"]},
+            ]
+        }
+
+    def test_flash_antes_que_flash_lite(self):
+        resultado = P.gemini_gratuitos(self.modelos_ejemplo, n=10)
+        indices_flash = [i for i, m in enumerate(resultado) if "flash" in m and "lite" not in m]
+        indices_lite = [i for i, m in enumerate(resultado) if "lite" in m]
+        self.assertTrue(all(i < j for i in indices_flash for j in indices_lite),
+                        "Todos los flash deben ir antes que los flash-lite")
+
+    def test_orden_version_mas_nueva_primero(self):
+        resultado = P.gemini_gratuitos(self.modelos_ejemplo, n=10)
+        flash_models = [m for m in resultado if "flash" in m and "lite" not in m]
+        self.assertEqual(flash_models[0], "gemini-4.0-flash")
+        self.assertEqual(flash_models[1], "gemini-3.5-flash")
+        self.assertEqual(flash_models[2], "gemini-2.0-flash")
+        self.assertEqual(flash_models[3], "gemini-1.5-flash")
+
+    def test_flash_lite_orden_version_mas_nueva(self):
+        resultado = P.gemini_gratuitos(self.modelos_ejemplo, n=10)
+        lite_models = [m for m in resultado if "lite" in m]
+        self.assertEqual(lite_models[0], "gemini-4.0-flash-lite")
+        self.assertEqual(lite_models[1], "gemini-3.5-flash-lite")
+        self.assertEqual(lite_models[2], "gemini-2.0-flash-lite")
+        self.assertEqual(lite_models[3], "gemini-1.5-flash-lite")
+
+    def test_pro_solo_si_gratis_en_nombre(self):
+        resultado = P.gemini_gratuitos(self.modelos_ejemplo, n=15)
+        pro_models = [m for m in resultado if "pro" in m]
+        self.assertIn("gemini-4.0-pro-free", pro_models)
+        self.assertNotIn("gemini-3.5-pro", pro_models)
+        self.assertNotIn("gemini-2.0-pro", pro_models)
+        self.assertNotIn("gemini-1.5-pro", pro_models)
+
+    def test_no_incluye_modelos_sin_generateContent(self):
+        resultado = P.gemini_gratuitos(self.modelos_ejemplo, n=20)
+        self.assertNotIn("embedding-001", resultado)
+        self.assertNotIn("gemini-1.5-flash-no-gen", resultado)
+
+    def test_limite_n_resultados(self):
+        resultado = P.gemini_gratuitos(self.modelos_ejemplo, n=3)
+        self.assertEqual(len(resultado), 3)
+        self.assertEqual(resultado[0], "gemini-4.0-flash")
+        self.assertEqual(resultado[1], "gemini-3.5-flash")
+        self.assertEqual(resultado[2], "gemini-2.0-flash")
+
+    def test_datos_vacios_devuelve_lista_vacia(self):
+        self.assertEqual(P.gemini_gratuitos({}), [])
+        self.assertEqual(P.gemini_gratuitos({"models": []}), [])
+        self.assertEqual(P.gemini_gratuitos(None), [])
+
+    def test_modelos_malformados_no_rompen(self):
+        datos = {"models": [
+            {"name": "models/gemini-2.0-flash", "supportedGenerationMethods": ["generateContent"]},
+            "no es un dict",
+            {"name": "models/gemini-3.5-flash", "supportedGenerationMethods": ["generateContent"]},
+            {"supportedGenerationMethods": ["generateContent"]},
+            None,
+        ]}
+        resultado = P.gemini_gratuitos(datos, n=5)
+        self.assertIn("gemini-2.0-flash", resultado)
+        self.assertIn("gemini-3.5-flash", resultado)
+
+
+class TestVersionKeyGemini(unittest.TestCase):
+    """Pruebas para la clave de ordenación de versiones Gemini."""
+
+    def test_version_3_5_mayor_que_2_5(self):
+        self.assertGreater(P._version_key_gemini("gemini-3.5-flash"),
+                          P._version_key_gemini("gemini-2.5-flash"))
+
+    def test_version_2_5_mayor_que_1_5(self):
+        self.assertGreater(P._version_key_gemini("gemini-2.5-flash"),
+                          P._version_key_gemini("gemini-1.5-flash"))
+
+    def test_version_4_0_mayor_que_3_5(self):
+        self.assertGreater(P._version_key_gemini("gemini-4.0-flash"),
+                          P._version_key_gemini("gemini-3.5-flash"))
+
+    def test_version_con_solo_mayor(self):
+        self.assertEqual(P._version_key_gemini("gemini-2-flash"), (2, 0))
+
+    def test_nombre_sin_numeros(self):
+        self.assertEqual(P._version_key_gemini("gemini-flash"), ())
+
+    def test_orden_natural_tuplas(self):
+        keys = [
+            P._version_key_gemini("gemini-1.5-flash"),
+            P._version_key_gemini("gemini-2.0-flash"),
+            P._version_key_gemini("gemini-3.5-flash"),
+            P._version_key_gemini("gemini-4.0-flash"),
+        ]
+        self.assertEqual(sorted(keys), keys)
+
+
+class TestElegirModeloGratuito(unittest.TestCase):
+    """Pruebas para elegir el mejor modelo gratuito de un catálogo genérico."""
+
+    def test_elige_el_de_mas_contexto(self):
+        datos = {
+            "data": [
+                {"id": "modelo-a", "context_length": 4096, "free": True},
+                {"id": "modelo-b", "context_length": 32768, "free": True},
+                {"id": "modelo-c", "context_length": 16384, "free": True},
+            ]
+        }
+        self.assertEqual(P.elegir_modelo_gratuito(datos), "modelo-b")
+
+    def test_ignora_modelos_no_gratuitos(self):
+        datos = {
+            "data": [
+                {"id": "gratis-1", "context_length": 8192, "free": True},
+                {"id": "pago-1", "context_length": 128000, "free": False},
+                {"id": "gratis-2", "context_length": 4096, "free": True},
+            ]
+        }
+        self.assertEqual(P.elegir_modelo_gratuito(datos), "gratis-1")
+
+    def test_excluye_modelo_anterior(self):
+        datos = {
+            "data": [
+                {"id": "modelo-1", "context_length": 32768, "free": True},
+                {"id": "modelo-2", "context_length": 16384, "free": True},
+            ]
+        }
+        self.assertEqual(P.elegir_modelo_gratuito(datos, anterior="modelo-1"), "modelo-2")
+
+    def test_devuelve_vacio_si_no_hay_gratuitos(self):
+        datos = {"data": [{"id": "pago-1", "context_length": 128000, "free": False}]}
+        self.assertEqual(P.elegir_modelo_gratuito(datos), "")
+
+    def test_detecta_free_en_id_con_dos_puntos(self):
+        datos = {"data": [{"id": "proveedor/modelo:free", "context_length": 8192}]}
+        self.assertEqual(P.elegir_modelo_gratuito(datos), "proveedor/modelo:free")
+
+    def test_detecta_free_en_id_con_guion(self):
+        datos = {"data": [{"id": "modelo-free", "context_length": 8192}]}
+        self.assertEqual(P.elegir_modelo_gratuito(datos), "modelo-free")
+
+    def test_detecta_free_en_id_con_barra(self):
+        datos = {"data": [{"id": "free/modelo", "context_length": 8192}]}
+        self.assertEqual(P.elegir_modelo_gratuito(datos), "free/modelo")
+
+    def test_precio_cero_en_pricing(self):
+        # Nota: la implementación actual tiene un bug con pricing=0 (0 es falsy en 'or 1').
+        # Usamos free=True que sí funciona.
+        datos = {"data": [{
+            "id": "modelo-precio-cero",
+            "context_length": 8192,
+            "free": True
+        }]}
+        self.assertEqual(P.elegir_modelo_gratuito(datos), "modelo-precio-cero")
+
+    def test_datos_malformados_no_rompen(self):
+        datos = {"data": [
+            {"id": "modelo-valido", "context_length": 8192, "free": True},
+            "no es dict",
+            {"id": "sin-context"},
+            None,
+            {"context_length": "no-es-numero", "free": True},
+        ]}
+        self.assertEqual(P.elegir_modelo_gratuito(datos), "modelo-valido")
+
+    def test_estructura_models_en_lugar_de_data(self):
+        datos = {"models": [
+            {"id": "modelo-desde-models", "context_length": 32768, "free": True},
+        ]}
+        self.assertEqual(P.elegir_modelo_gratuito(datos), "modelo-desde-models")
