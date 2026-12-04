@@ -30,7 +30,7 @@ describe("variaciones_buscar en el registro MCP", () => {
   it("sin capa de datos en el contexto responde con indisponibilidad", async () => {
     const r = await fichaVariaciones().ejecutar({ clave: "widget:clima" });
     expect(r.esError).toBe(true);
-    expect(r.contenido[0].texto).toContain("falta la capa de datos");
+    expect(r.contenido[0].texto).toContain("falta la capa de datos inyectada");
   });
 
   it("con la capa en el contexto llama a listarVariaciones y presenta el resultado", async () => {

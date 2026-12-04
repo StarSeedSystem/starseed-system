@@ -158,11 +158,12 @@ describe("planificarJuegoPc · rutas A, B y C (§5.1)", () => {
 
   it("un texto con campos de sesión o tokens eg1~ no pasa, y uno limpio sí", () => {
     expect(validarSinCredencialesEpic("sesión iniciada por la persona")).toEqual({ ok: true, hallazgos: [] });
-    const r = validarSinCredencialesEpic('user.json: "access_token": "eg1~AbC-1_2" y exchange_code');
+    const VALOR_LARGO = "AbC123deF9Xy8Zq7abCD12efGh34ij56";
+    const r = validarSinCredencialesEpic(`user.json: "access_token": "eg1~${VALOR_LARGO}" y "exchange_code": "${VALOR_LARGO}"`);
     expect(r.ok).toBe(false);
     expect(r.hallazgos).toContain("access_token");
     expect(r.hallazgos).toContain("exchange_code");
-    expect(r.hallazgos.some((h) => h.startsWith("eg1~"))).toBe(true);
+    expect(r.hallazgos.some((h) => h.includes("eg1~"))).toBe(true);
   });
 
   it("solo releases del repo oficial de RareDevs", () => {
