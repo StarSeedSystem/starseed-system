@@ -2500,6 +2500,16 @@ export function leerNodosAlmacenamiento(crudo: unknown): NodoAlmacenamiento[] {
     return salida.sort((a, b) => rango(a) - rango(b) || a.id.localeCompare(b.id));
 }
 
+/**
+ * (MED1126A) Lee el almacenamiento de nodos desde el archivo del colector
+ * (`~/.starseed/capacidades-nodos.json`). Es un envoltorio de `leerNodosAlmacenamiento`
+ * que acepta el formato exacto que escribe `recopilar-capacidades-nodos.py`.
+ * PURA.
+ */
+export function leerAlmacenamientoNodos(crudo: unknown): NodoAlmacenamiento[] {
+    return leerNodosAlmacenamiento(crudo);
+}
+
 /** DIR1125O: «10.6 GB de 228 GB», o en el Drive «StarSeed usa 1.2 GB de 2048 GB». PURA. */
 export function textoDiscoAlmacenamiento(n: NodoAlmacenamiento): string {
     if (n.conectado === false) return `desconectado${n.desde ? ` desde ${n.desde}` : ""}`;
@@ -2590,8 +2600,10 @@ function discoUsable(d: DiscoNodo, desconectado = false): boolean {
 function esAlmacenUsbDeMaggabox(n: NodoAlmacenamiento, d: DiscoNodo, usb?: AlmacenUsb): boolean {
     if (d.rol !== "secundario" || n.nombre !== "Maggabox") return false;
     if (usb) return true;
-    // El recolector deja las rutas de `~/StarSeed-almacen` en `almacen`: es la misma Maggabox.
-    return n.almacen.some((a) => a.includes("StarSeed-almacen") || a.includes("almacén USB"));
+    // El recolector deja las rutas de `~/StarSeed-almacen` en `almacen` o en `punto` del disco: es la misma Maggabox.
+    const punto = d.punto ?? "";
+    return n.almacen.some((a) => a.includes("StarSeed-almacen") || a.includes("almacén USB")) ||
+        punto.includes("starseed-almacen") || punto.includes("StarSeed-almacen");
 }
 
 /**

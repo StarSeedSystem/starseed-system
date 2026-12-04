@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { detalleDeMedidor, leerNodosAlmacenamiento, type NodoAlmacenamiento } from "@/lib/mando/medidores";
 
 const maggabox = (discos: unknown[]) =>
-    leerNodosAlmacenamiento([{ nodoId: "maggabox", medio: "linux", discoLibreGb: 397, discoTotalGb: 453, discos }])[0];
+    leerNodosAlmacenamiento([{ nodoId: "maggabox", medio: "linux", discoLibreGb: 397, discoTotalGb: 453, almacen: ["/srv/starseed-almacen"], discos }])[0];
 
 const filasDe = (...nodos: NodoAlmacenamiento[]) => detalleDeMedidor("almacenamiento", { almacenamiento: { nodos } }).filas;
 
@@ -23,7 +23,7 @@ describe("medidor almacenamiento · Maggabox interno y externo", () => {
         const filas = filasDe(maggabox([interno, externo]));
         expect(filas.map((f) => f.titulo)).toEqual([
             "Maggabox · interno (principal)",
-            "Maggabox · disco externo (secundario)",
+            "Maggabox · almacén USB (btrfs)",
         ]);
         expect(filas[0].id).toBe("maggabox:principal");
         expect(filas[1].detalle).toMatchObject({ discoLibres: 120, discoTotalGb: 916 });
