@@ -72,10 +72,11 @@ describe('validarVinculo', () => {
     expect(validarVinculo(v).ok).toBe(false);
   });
 
-  it('rechaza lo que no es objeto con id y destino', () => {
+  it('rechaza lo que no es objeto con id y destino válido', () => {
     expect(validarVinculo(null).ok).toBe(false);
     expect(validarVinculo({}).ok).toBe(false);
-    expect(validarVinculo({ id: "v", destino: {} }).ok).toBe(true);
+    expect(validarVinculo({ id: "v", destino: {} }).ok).toBe(false);
+    expect(validarVinculo({ id: "v", destino: { tipo: "cerebro", id: "b1" }, alcance: { completo: true, memorias: [], carpetas: [], configuraciones: [] }, direccion: "ambas", acceso: "leer", auto: true, estado: "activo", creadoEn: "2023-01-01T00:00:00Z" }).ok).toBe(true);
   });
 });
 
@@ -90,10 +91,9 @@ describe('normalizarVinculos', () => {
     expect(normalizarVinculos([] as any)).toEqual([]);
   });
 
-  it('usa valores por defecto para campos faltantes', () => {
+  it('descarta vinculos sin campos obligatorios', () => {
     const v = normalizarVinculos({ telepatia: [{ id: "v2", destino: { tipo: "cuenta", id: "c1" } }] });
-    expect(v[0].direccion).toBe("ambas");
-    expect(v[0].acceso).toBe("leer");
+    expect(v).toEqual([]);
   });
 
   it('filtra inválidos', () => {

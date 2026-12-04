@@ -33,7 +33,7 @@ describe("AjustesSeguridad", () => {
   });
 
   it("renders privacy options and security notice", () => {
-    montar(<AjustesSeguridad valor={{ privacidad: "privado", cifradoLocal: false, acceso: [] }} nivel="cerebro" />);
+    montar(<AjustesSeguridad valor={{ privacidad: "privado", cifradoLocal: false, acceso: [] }} onCambio={vi.fn()} nivel="cerebro" />);
     expect(screen.getByText("Privado")).toBeDefined();
     expect(screen.getByText("Cifrado local")).toBeDefined();
     expect(screen.getByText("Lista de acceso")).toBeDefined();
