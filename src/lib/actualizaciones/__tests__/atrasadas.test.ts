@@ -353,4 +353,103 @@ describe("neuronasAtrasadas", () => {
     expect(atrasos.map((a) => a.neuronaId)).toEqual(["n1", "n3", "n2"]);
     expect(atrasos.map((a) => a.nombre)).toEqual(["Alpha", "Alpha", "Beta"]);
   });
+
+  it("manual con versión antigua mantiene manual como motivo", () => {
+    const neuronas: EstadoNeuronaActualizacion[] = [
+      {
+        neuronaId: "m1",
+        nombre: "Neuron Manual",
+        online: true,
+        versiones: { datos: "2025.12.01" },
+        manual: true
+      }
+    ];
+    const ultima: VersionesPorCapa = { datos: "2026.01.01" };
+    const atrasos = neuronasAtrasadas(neuronas, ultima);
+    expect(atrasos).toHaveLength(1);
+    expect(atrasos[0].motivo).toBe("manual");
+    expect(atrasos[0].texto).toContain("en manual");
+  });
+
+  it("versión igual a la última no genera atraso", () => {
+    const neuronas: EstadoNeuronaActualizacion[] = [
+      {
+        neuronaId: "eq1",
+        nombre: "Neuron Exacta",
+        online: true,
+        versiones: { datos: "2026.01.01", interfaz: "2026.01.01" }
+      }
+    ];
+    const ultima: VersionesPorCapa = { datos: "2026.01.01", interfaz: "2026.01.01" };
+    const atrasos = neuronasAtrasadas(neuronas, ultima);
+    expect(atrasos).toHaveLength(0);
+  });
+
+  it("orden estable por nombre, luego id, luego capa (3 neuronas × 6 capas = 18 resultados)", () => {
+    const neuronas: EstadoNeuronaActualizacion[] = [
+      {
+        neuronaId: "2",
+        nombre: "Beta",
+        online: true,
+        versiones: { datos: "2025.12.01", interfaz: "2025.12.01", sw: "2025.12.01", servicios: "2025.12.01", modelos: "2025.12.01", nativa: "2025.12.01" }
+      },
+      {
+        neuronaId: "1",
+        nombre: "Alpha",
+        online: true,
+        versiones: { datos: "2025.12.01", interfaz: "2025.12.01", sw: "2025.12.01", servicios: "2025.12.01", modelos: "2025.12.01", nativa: "2025.12.01" }
+      },
+      {
+        neuronaId: "3",
+        nombre: "Alpha",
+        online: true,
+        versiones: { datos: "2025.12.01", interfaz: "2025.12.01", sw: "2025.12.01", servicios: "2025.12.01", modelos: "2025.12.01", nativa: "2025.12.01" }
+      }
+    ];
+    const atrasos = neuronasAtrasadas(neuronas, ULTIMA_SEIS);
+    expect(atrasos).toHaveLength(18);
+    // Primeros 6: Alpha (id 1) - capas en orden CAPAS_ORDEN
+    for (let i = 0; i < 6; i++) {
+      expect(atrasos[i].neuronaId).toBe("1");
+      expect(atrasos[i].nombre).toBe("Alpha");
+    }
+    // Siguientes 6: Alpha (id 3)
+    for (let i = 6; i < 12; i++) {
+      expect(atrasos[i].neuronaId).toBe("3");
+      expect(atrasos[i].nombre).toBe("Alpha");
+    }
+    // Últimos 6: Beta (id 2)
+    for (let i = 12; i < 18; i++) {
+      expect(atrasos[i].neuronaId).toBe("2");
+      expect(atrasos[i].nombre).toBe("Beta");
+    }
+    // Verificar orden de capas dentro de cada grupo (CAPAS_ORDEN)
+    const capasEsperadas = ["datos", "interfaz", "sw", "servicios", "modelos", "nativa"];
+    for (let grupo = 0; grupo < 3; grupo++) {
+      for (let j = 0; j < 6; j++) {
+        expect(atrasos[grupo * 6 + j].capa).toBe(capasEsperadas[j]);
+      }
+    }
+  });
+
+  it("texto de atraso para espera-wifi incluye 'esperando Wi-Fi'", () => {
+    const neuronas: EstadoNeuronaActualizacion[] = [
+      {
+        neuronaId: "w1",
+        nombre: "Pixel",
+        online: true,
+        versiones: { interfaz: "2025.12.01" },
+        pospuestaPor: "espera-wifi"
+      }
+    ];
+    const ultima: VersionesPorCapa = { interfaz: "2026.01.01" };
+    const atrasos = neuronasAtrasadas(neuronas, ultima);
+    const atraso = atrasos.find((r) => r.capa === "interfaz");
+    expect(atraso).toBeDefined();
+    expect(atraso!.texto).toContain("Pixel");
+    expect(atraso!.texto).toContain("interfaz");
+    expect(atraso!.texto).toContain("esperando Wi-Fi");
+    expect(atraso!.texto).toContain("2025.12.01");
+    expect(atraso!.texto).toContain("2026.01.01");
+  });
 });
