@@ -31,6 +31,7 @@ from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import registro_pruebas_logica as RPL  # noqa: E402
+import catalogo_malla as CM  # noqa: E402
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -1491,6 +1492,219 @@ def cmd_informe(args: argparse.Namespace) -> int:
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# Catálogo de pruebas de la malla (CAT1130C)
+# ──────────────────────────────────────────────────────────────────────────────
+
+def _cargar_catalogo_y_aparatos() -> tuple[dict[str, Any], Path]:
+    """Carga el catálogo y devuelve la ruta de aparatos-1128.json."""
+    cat = CM.cargar_catalogo()
+    aparatos_ruta = PRUEBAS_DIR / "aparatos-1128.json"
+    return cat, aparatos_ruta
+
+
+def _leer_neuronas_vivas() -> set[str]:
+    """Lee las neuronas vivas desde el censo más reciente en el registro de la Mac."""
+    try:
+        import registro_pruebas_logica as RPL
+        lineas = (MAC_LOGS / "enlaces.log").read_text(encoding="utf-8", errors="replace").splitlines()
+        censo = RPL.ultimo_censo("\n".join(lineas))
+        return {n.lower() for n in censo.keys()}
+    except Exception:
+        return set()
+
+
+def _leer_parejas_aceptadas() -> set[tuple[str, str]]:
+    """Lee las parejas ya aceptadas desde el registro (sesiones establecidas)."""
+    # Por ahora devolvemos vacío; en el futuro se puede leer desde el registro de sesiones
+    return set()
+
+
+def _leer_ordenes_banco_disponibles() -> set[str]:
+    """Lee qué órdenes de banco (prueba-mensaje, prueba-archivo, prueba-llamada) están disponibles."""
+    # Por ahora: si existe la carpeta del banco, asumimos que están disponibles
+    # En el futuro se puede comprobar la app.json del banco
+    if BANCO_DIR.exists():
+        return {"prueba-mensaje", "prueba-archivo", "prueba-llamada"}
+    return set()
+
+
+def cmd_catalogo_resumen(args: argparse.Namespace) -> int:
+    """Muestra resumen del catálogo por familia y por quién."""
+    try:
+        cat = CM.cargar_catalogo()
+    except FileNotFoundError as e:
+        print(str(e))
+        return 1
+    res = CM.resumen_completo(cat)
+    print(json.dumps(res, ensure_ascii=False, indent=2))
+    return 0
+
+
+def cmd_catalogo_siguiente(args: argparse.Namespace) -> int:
+    """Muestra la siguiente prueba ejecutable del catálogo."""
+    try:
+        cat, aparatos_ruta = _cargar_catalogo_y_aparatos()
+    except FileNotFoundError as e:
+        print(str(e))
+        return 1
+
+    neuronas_vivas = _leer_neuronas_vivas() if not getattr(args, "neuronas_vivas", None) else set(args.neuronas_vivas.split(","))
+    parejas_aceptadas = _leer_parejas_aceptadas()
+    ordenes_banco = _leer_ordenes_banco_disponibles()
+
+    sig = CM.siguiente_prueba(
+        cat,
+        neuronas_vivas=neuronas_vivas,
+        parejas_aceptadas=parejas_aceptadas,
+        ordenes_banco_disponibles=ordenes_banco,
+        aparatos_ruta=aparatos_ruta,
+    )
+    if sig:
+        print(json.dumps(sig, ensure_ascii=False, indent=2))
+        return 0
+    print("No hay prueba ejecutable ahora mismo")
+    return 1
+
+
+def _traducir_prueba_a_orden_banco(prueba: dict[str, Any]) -> dict[str, Any] | None:
+    """
+    Traduce una prueba del catálogo a los parámetros de orden `prueba-control`.
+    Devuelve dict con: origen_neurona, destino_neurona, duracion_ms, fuente, via (carril).
+    """
+    # Cargar aparatos para obtener neuronas
+    try:
+        aparatos = json.loads(APARATOS_JSON.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+    crudo = aparatos.get("aparatos") if isinstance(aparatos, dict) else None
+    if not isinstance(crudo, dict):
+        return None
+
+    origen_key = prueba.get("origen")
+    destino_key = prueba.get("destino")
+    origen_neurona = crudo.get(origen_key, {}).get("neurona")
+    destino_neurona = crudo.get(destino_key, {}).get("neurona")
+    if not origen_neurona or not destino_neurona:
+        return None
+
+    return {
+        "origen": origen_neurona.lower(),
+        "destino": destino_neurona.lower(),
+        "duracion_ms": 15000,
+        "fuente": "auto",
+        "via": prueba.get("carril") or "auto",
+    }
+
+
+def cmd_catalogo_correr(args: argparse.Namespace) -> int:
+    """
+    Corre una prueba del catálogo: traduce a orden prueba-control, la lanza,
+    espera, recoge, evalúa y anota el resultado en el catálogo.
+    """
+    try:
+        cat = CM.cargar_catalogo()
+    except FileNotFoundError as e:
+        print(str(e))
+        return 1
+
+    prueba = next((p for p in cat.get("pruebas", []) if p["id"] == args.id), None)
+    if not prueba:
+        print(f"Prueba {args.id} no encontrada en el catálogo.")
+        return 1
+
+    if prueba.get("quien") not in ("orden", "direccion"):
+        print(f"Prueba {args.id} tiene quien={prueba.get('quien')}: no se puede correr automáticamente (requiere persona o falta aparato).")
+        return 1
+
+    # Traducir a orden de banco
+    orden = _traducir_prueba_a_orden_banco(prueba)
+    if not orden:
+        print("No se pudo traducir la prueba a orden de banco (faltan neuronas en aparatos-1128.json).")
+        return 1
+
+    # Usar cmd_correr lógica pero con la orden traducida
+    # Por ahora delegamos en la lógica existente de correr, adaptando los parámetros
+    print(f"Corriendo {args.id} → orden prueba-control {orden['origen']}→{orden['destino']} via={orden['via']}")
+
+    # Crear un ID de orden único para esta ejecución
+    from datetime import datetime, timezone
+    orden_id = f"{args.id}-{datetime.now(timezone.utc):%H%M%S}"
+
+    # Escribir orden en el buzón
+    resultado_path = _escribir_orden(
+        orden_id,
+        orden["origen"],
+        orden["destino"],
+        orden["duracion_ms"],
+        orden["fuente"],
+        caduca_ms=int((args.espera + MARGEN_CADUCIDAD_S) * 1000),
+    )
+
+    # Esperar resultado
+    datos = _esperar_resultado(resultado_path, args.espera)
+    if datos is None:
+        _retirar_orden(orden_id)
+        print("sin respuesta de la app de dirección")
+        CM.anotar_resultado(args.id, estado="sin-dato", nota="orden no respondida", catalogo=cat)
+        return 2
+
+    ok = bool(datos.get("ok"))
+    motivo = datos.get("motivo", "")
+    print(f"{'ok' if ok else 'fallo'}: {motivo}")
+
+    # Recoger evidencias
+    inicio = datetime.now(timezone.utc) - timedelta(seconds=1)
+    fin = datetime.now(timezone.utc)
+    logs, fuentes, motivos = _recoger_aparatos(inicio, fin, _aparatos_de(args.id))
+    dir_ev = _guardar_evidencias(args.id, inicio, logs)
+
+    # Evaluar
+    ev = evaluar_directorio(prueba, dir_ev)
+    if not ok:
+        marcar_sin_ejecutar(ev, [orden_id])
+        (dir_ev / "evaluacion.json").write_text(json.dumps(ev, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+    # Anotar en catálogo
+    estado_final = ev["global"]
+    nota = f"{orden_id} {'ok' if ok else 'fallo'}: {motivo}"
+    if ev["faltas"]:
+        nota += " | " + " | ".join(ev["faltas"])
+    CM.anotar_resultado(
+        args.id,
+        estado=estado_final,
+        nota=nota[:600],
+        evidencia=str(dir_ev.relative_to(PRUEBAS_DIR)),
+        catalogo=cat,
+    )
+
+    # Imprimir evaluación
+    cfg = cargar_aparatos()
+    nombres = {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS}
+    _imprimir_evaluacion(ev, nombres)
+
+    # Cerrar en registro.jsonl
+    cmd_cerrar(argparse.Namespace(id=args.id, resultado=estado_final, nota=nota[:600]))
+    return {"ok": 0, "fallo": 1}.get(estado_final, 2)
+
+
+def cmd_catalogo_anotar(args: argparse.Namespace) -> int:
+    """Anota manualmente el resultado de una prueba en el catálogo."""
+    try:
+        CM.anotar_resultado(
+            prueba_id=args.id,
+            estado=args.estado,
+            nota=getattr(args, "nota", None),
+            evidencia=getattr(args, "evidencia", None),
+            version_app=getattr(args, "version", None),
+        )
+        print(f"Resultado anotado para {args.id}")
+        return 0
+    except ValueError as e:
+        print(f"Error: {e}")
+        return 1
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # CLI
 # ──────────────────────────────────────────────────────────────────────────────
 
@@ -1549,6 +1763,32 @@ def main(argv: list[str] | None = None) -> int:
     p_inf.add_argument("--ronda", type=int, help="Filtrar por ronda")
     p_inf.add_argument("--sin-publicar", action="store_true", help="No publica en el Chat Director")
     p_inf.set_defaults(func=cmd_informe)
+
+    # ──────────────────────────────────────────────────────────────────────────────
+    # Catálogo de pruebas de la malla (CAT1130C)
+    # ──────────────────────────────────────────────────────────────────────────────
+    p_cat = sub.add_parser("catalogo", help="Catálogo completo de pruebas de la malla (CAT1130C)")
+    cat_sub = p_cat.add_subparsers(dest="cat_cmd", required=True)
+
+    p_cat_res = cat_sub.add_parser("resumen", help="Resumen por familia y por quién")
+    p_cat_res.set_defaults(func=cmd_catalogo_resumen)
+
+    p_cat_sig = cat_sub.add_parser("siguiente", help="Siguiente prueba ejecutable ahora")
+    p_cat_sig.add_argument("--neuronas-vivas", help="Lista de neuronas vivas (UUIDs) separadas por comas")
+    p_cat_sig.set_defaults(func=cmd_catalogo_siguiente)
+
+    p_cat_correr = cat_sub.add_parser("correr", help="Corre una prueba del catálogo (lanza orden, recoge, evalúa, anota)")
+    p_cat_correr.add_argument("id", help="ID de la prueba del catálogo")
+    p_cat_correr.add_argument("--espera", type=float, default=30.0, help="Segundos máximos esperando que la app acepte la orden")
+    p_cat_correr.set_defaults(func=cmd_catalogo_correr)
+
+    p_cat_anotar = cat_sub.add_parser("anotar", help="Anota manualmente el resultado de una prueba en el catálogo")
+    p_cat_anotar.add_argument("id", help="ID de la prueba")
+    p_cat_anotar.add_argument("--estado", required=True, help="Estado (ok, parcial, fallo, sin-dato, pendiente-persona, pendiente-aparato, aceptada...)")
+    p_cat_anotar.add_argument("--nota", help="Nota libre")
+    p_cat_anotar.add_argument("--evidencia", help="Ruta de la evidencia (relativa a starseed_memory_root/pruebas/)")
+    p_cat_anotar.add_argument("--version", help="Versión de la app")
+    p_cat_anotar.set_defaults(func=cmd_catalogo_anotar)
 
     args = parser.parse_args(argv)
     return args.func(args)

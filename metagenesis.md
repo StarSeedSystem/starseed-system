@@ -1147,6 +1147,58 @@ verde» y «commit integrado» son pasos intermedios, no el resultado.
 
 ---
 
+## 🧪 Catálogo de pruebas de la malla (CAT1130C · 2026-12-04)
+
+Existe un **catálogo completo** de todas las pruebas que la malla puede correr: **767 pruebas en 16 familias (F1–F16)**, cubriendo cada antena, cada par de aparatos, cada carril y cada capa (mensajes, archivos, llamadas, control, internet compartido, actualizaciones, seguridad, nodos, etc.). El catálogo vive en:
+
+```
+starseed_memory_root/pruebas/catalogo-malla-1130.json
+```
+
+Cada prueba trae: `id`, `familia`, `titulo`, `quien` (`orden` | `direccion` | `persona` | `falta-aparato`), `origen`, `destino`, `sistemas`, `carril`, `variantes`, `hace_falta`, `aprobado`, `estado`, `ultimo`, `falta_orden_automatica`.
+
+### Cómo usarlo desde la terminal
+
+```bash
+# Resumen por familia y por quién
+python3 scripts/puente/pruebas_malla.py catalogo resumen
+
+# Siguiente prueba que se puede correr AHORA (sin manos)
+python3 scripts/puente/pruebas_malla.py catalogo siguiente
+
+# Corre una prueba del catálogo: lanza orden, recoge, evalúa, anota
+python3 scripts/puente/pruebas_malla.py catalogo correr F1-MBMX-auto
+
+# Anota manualmente un resultado (regla de honestidad: ok solo con línea del aparato)
+python3 scripts/puente/pruebas_malla.py catalogo anotar F1-MBMX-auto --estado ok --nota "..." --evidencia "..."
+```
+
+### Reglas de honestidad (mandan sobre cualquier automatismo)
+
+- **Una prueba solo pasa a `ok` con la línea del aparato delante** (`prueba-fin … ok=true` en el registro). `aceptada` **no es `ok`** → se normaliza a `pendiente`.
+- **Lo que necesita a la persona** se queda en `pendiente-persona` con la frase exacta de qué hacer y en qué aparato.
+- **Lo de `falta-aparato` no se cuenta como fallo** → se normaliza a `pendiente-aparato`.
+- Los resultados ya anotados se **conservan por `id`** al regenerar el catálogo (aunque cambien aparatos o carriles).
+
+### Para el Director presidente y tareas programadas
+
+- El **bucle de automejora** (`architecture/automejora-pruebas-malla.md`) se alimenta de este catálogo: cada iteración pide `catalogo siguiente`, corre la prueba, anota el resultado y, si hay regresión, propone arreglo al enjambre.
+- Las tareas programadas (vigía, autocuración) pueden consultar `catalogo resumen` para saber el estado global y `catalogo siguiente` para decidir qué probar en la siguiente ventana.
+- En Genesis (pestaña **Procesos → Pruebas**), el medidor «Catálogo» enseña el resumen y la siguiente ejecutable.
+
+### Módulo puro (reutilizable)
+
+`scripts/puente/catalogo_malla.py` expone funciones puras (solo stdlib):
+- `cargar_catalogo()`, `guardar_catalogo()` (atómico)
+- `resumen_por_familia()`, `resumen_por_quien()`, `resumen_completo()`
+- `siguiente_prueba(catalogo, neuronas_vivas, parejas_aceptadas, ordenes_banco_disponibles)`
+- `anotar_resultado(prueba_id, estado, nota, evidencia, version_app, catalogo)`
+- `obtener_prueba()`, `pruebas_por_familia()`, `pruebas_por_quien()`, `pruebas_por_estado()`
+
+Tests: `python3 -m pytest scripts/puente/test_catalogo_malla.py -v` (22 tests, lógica pura).
+
+---
+
 ## 💠 Cuatro trampas del entorno que parecen fallos del código (2026-09-09)
 
 Las cuatro costaron horas y ninguna estaba en el código que se estaba escribiendo. Antes de culpar
