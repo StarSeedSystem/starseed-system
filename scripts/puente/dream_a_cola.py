@@ -1,4 +1,4 @@
-"""dream_a_cola · convierte el informe del Dream en tareas que el enjambre puede hacer.
+"""dream_a_cola · convierte el informe de la Imaginación diaria en tareas que el enjambre puede hacer.
 
 Por qué existe (2026-09-16). El Dream de Hermes lleva desde el 6 de septiembre escribiendo
 `starseed_memory_root/dream/sugerencias-AAAA-MM-DD.md` cada mañana a las siete: mejoras
@@ -50,7 +50,7 @@ _SECCION = re.compile(r"^##\s+(.+?)\s*$")
 
 
 def secciones(texto):
-    """{nombre_de_seccion_en_minúsculas: [línea, …]} del informe del Dream."""
+    """{nombre_de_seccion_en_minúsculas: [línea, …]} del informe de la Imaginación diaria."""
     fuera, actual = {}, None
     for linea in (texto or "").splitlines():
         m = _SECCION.match(linea)

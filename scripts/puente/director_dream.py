@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""director_dream · lee el informe del Dream y lo convierte en cola para el enjambre.
+"""director_dream · lee el informe de la Imaginación diaria y lo convierte en cola para el enjambre.
 
     python3 scripts/puente/director_dream.py [--fecha 2026-09-15] [--tope 3] [--seco]
 
@@ -141,9 +141,9 @@ def juntar_cola(previas, nuevas):
 
 
 def tarea_de(p, fecha, i):
-    """Una sugerencia del Dream, escrita como encargo para un agente.
+    """Una sugerencia de la Imaginación diaria, escrita como encargo para un agente.
 
-    El enunciado dice DE DÓNDE sale y con qué palabras lo dijo el Dream: un agente que
+    El enunciado dice DE DÓNDE sale y con qué palabras lo dijo el informe: un agente que
     no sabe de dónde viene el encargo se inventa el alcance, y eso ya nos costó tareas
     enteras.
     """
@@ -161,10 +161,10 @@ def tarea_de(p, fecha, i):
         "archivos": [],
         "depende": [],
         "prompt": (
-            "ORIGEN: esto lo escribió el Dream —el análisis nocturno de Hermes— en "
+            "ORIGEN: esto lo escribió la Imaginación diaria —el análisis nocturno de Hermes— en "
             "`starseed_memory_root/dream/sugerencias-%s.md`, sección «%s». Texto literal "
             "del informe:\n\n  %s — %s\n\n"
-            "ANTES DE ESCRIBIR NADA: comprueba que sigue siendo cierto. El Dream lo escriben "
+            "ANTES DE ESCRIBIR NADA: comprueba que sigue siendo cierto. La Imaginación diaria la escriben "
             "modelos gratuitos leyendo registros, y a veces proponen algo que YA está hecho o "
             "que se entendió mal. Si al mirar el repo resulta que no aplica, no inventes "
             "trabajo: escribe en tu respuesta una línea `NO APLICA: <motivo>` y para.\n\n"
@@ -187,7 +187,7 @@ def main():
 
     ruta, fecha = informe_mas_reciente(args.fecha)
     if not ruta:
-        print("No hay informe del Dream%s. ¿Corrió esta mañana?"
+        print("No hay informe de la Imaginación diaria%s. ¿Corrió esta mañana?"
               % (" del %s" % args.fecha if args.fecha else ""))
         return 2
     texto = open(ruta, encoding="utf-8", errors="replace").read()
