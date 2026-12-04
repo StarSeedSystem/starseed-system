@@ -302,10 +302,36 @@ def test_parsear_ritmo_horas():
     assert AD.parsear_ritmo("24h") == 24 * 3600
 
 
-def test_parsear_ritmo_dias():
-    """parsear_ritmo('1d') → 86400."""
-    assert AD.parsear_ritmo("1d") == 86400
-    assert AD.parsear_ritmo("7d") == 7 * 86400
+def test_parsear_ritmo_robusto():
+    """parsear_ritmo debe ser robusto a espacios y mayúsculas."""
+    assert AD.parsear_ritmo(" 30s ") == 30
+    assert AD.parsear_ritmo("15MIN") == 900
+    assert AD.parsear_ritmo(" 1 h ") == 3600
+    assert AD.parsear_ritmo("2  d") == 2 * 86400
+
+def test_duplicidad_estado_evitada():
+    """DirectorSchedule debe usar el archivo si se proporciona, no caer en TIPOS_DIRECTOR."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda.json"
+        # Agenda con valor diferente a TIPOS_DIRECTOR
+        data = {
+            "directores": {
+                "presidente": {
+                    "ritmo_s": "1h",
+                    "disparadores": ["periodico"],
+                    "enfriamiento_s": 0,
+                    "descripcion": "Test",
+                }
+            }
+        }
+        ruta.write_text(json.dumps(data), encoding="utf-8")
+        
+        # Debe cargar desde este archivo
+        sched = AD.DirectorSchedule(ruta_agenda=str(ruta))
+        assert sched._tipos_director["presidente"]["ritmo_s"] == 3600
+        # Debe tener los otros directores de TIPOS_DIRECTOR? 
+        # Espera, _cargar_agenda mezcla los valores del archivo con TIPOS_DIRECTOR.
+        # Esto está bien según la implementación de _cargar_agenda.
 
 
 def test_parsear_ritmo_entero_es_segundos():
