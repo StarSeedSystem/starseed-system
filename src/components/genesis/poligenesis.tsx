@@ -23,6 +23,7 @@ import { decidirAplicacion, type Ambito } from "@/lib/genesis/operaciones";
 import { createProposal } from "@/lib/governance/engine";
 import { PanelOperaciones } from "./panel-operaciones";
 import { SeccionAsignacionesGenesis, guardarAsignaciones, type FilaPanel } from "./conectores/seccion-asignaciones";
+import { HerramientasDisenoPoliGenesis } from "./herramientas-diseno-poligenesis";
 import { BotsEntidad } from "@/components/astraura-bots/bots-entidad";
 import { GobiernoProtoResumen } from "@/components/protomolecula/gobierno";
 import { almacenNavegador, cargarEncargos, type RegistroEncargo } from "@/lib/protogenesis/almacen-encargos";
@@ -239,7 +240,10 @@ export function PoliGenesis({ entidadInicial }: { entidadInicial?: string | null
             ) : null}
 
             {ambito?.tipo === "entidad" && entidad ? (
-                <BotsEntidad key={`bots-${ambito.entidad.id}`} entidad={ambito.entidad} rol={entidad.dueña ? "dueno" : entidad.rango >= 3 ? "admin" : entidad.rango >= 2 ? "miembro" : "observador"} />
+                <>
+                    <BotsEntidad key={`bots-${ambito.entidad.id}`} entidad={ambito.entidad} rol={entidad.dueña ? "dueno" : entidad.rango >= 3 ? "admin" : entidad.rango >= 2 ? "miembro" : "observador"} />
+                    <HerramientasDisenoPoliGenesis key={`herramientas-${ambito.entidad.id}`} />
+                </>
             ) : null}
 
             {enVotacion.length + aprobadas.length > 0 ? (

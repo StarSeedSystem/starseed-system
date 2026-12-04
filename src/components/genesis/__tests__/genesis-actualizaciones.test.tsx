@@ -51,7 +51,7 @@ vi.mock("@/components/actualizaciones/panel-actualizaciones", () => ({
 
 vi.mock("@/context/appearance-context", () => ({
   useAppearance: () => ({
-    rawConfig: { themeStore: { activeMode: "flat" }, styling: { crystalPreset: "none" } },
+    config: { themeStore: { activeMode: "flat" }, styling: { crystalPreset: "none" } },
     updateConfig: vi.fn(),
     bgScopeMode: "cuenta",
   }),
