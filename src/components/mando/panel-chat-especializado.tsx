@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { RefreshCw, Send, ShieldAlert, Sparkles } from "lucide-react";
+import { RefreshCw, Send, ShieldAlert, Sparkles, Reply } from "lucide-react";
 import type { IdCanalEspecializado, PerfilCanalEspecializado } from "@/lib/mando/canales-especializados";
 import { nombreDeCanal } from "@/lib/mando/canales-nombres";
-import type { AdjuntoRicoCanal } from "@/lib/mando/mensajes-ricos-canal";
+import type { AdjuntoRicoCanal, ContextoEntregaCanal, EstadoNodoSincronia, PermisosCapaCanal } from "@/lib/mando/mensajes-ricos-canal";
+import { extraerEnlacesMensaje } from "@/lib/mando/mensajes-ricos-canal";
 import { AdjuntosCanalDiseno } from "@/components/mando/adjuntos-canal-diseno";
+import { TarjetaEnlaceExterno } from "@/components/mando/tarjeta-enlace-externo";
+import { VisorArchivoMensaje } from "@/components/mando/visor-archivo-mensaje";
 
 interface MensajeHilo {
     id: string;
@@ -16,6 +19,9 @@ interface MensajeHilo {
     canal?: string;
     texto: string;
     archivos?: AdjuntoRicoCanal[];
+    contexto?: ContextoEntregaCanal;
+    nodos_sync?: EstadoNodoSincronia[];
+    capa_permisos?: PermisosCapaCanal;
 }
 
 interface ResumenAlcance {
@@ -70,6 +76,7 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
     const [texto, setTexto] = useState("");
     const [enviando, setEnviando] = useState(false);
     const [aviso, setAviso] = useState<string | null>(null);
+    const [respuestaA, setRespuestaA] = useState<{ mensaje_id: string; archivo: string; version: string } | null>(null);
 
     const cargar = useCallback(async () => {
         try {
@@ -106,7 +113,12 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
             const resp = await fetch("/api/mando/canales-direccion", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ canal, texto: limpio, origen: "metagenesis" }),
+                body: JSON.stringify({
+                    canal,
+                    texto: limpio,
+                    origen: "metagenesis",
+                    respuestaA: respuestaA ?? undefined,
+                }),
             });
             const json = (await resp.json()) as {
                 ok?: boolean;
@@ -118,6 +130,7 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                 throw new Error(json.error || json.detalle || `HTTP ${resp.status}`);
             }
             setTexto("");
+            setRespuestaA(null);
             setAviso(
                 json.telegram_ok
                     ? "Publicación sincronizada con Telegram y el hilo local."
@@ -274,8 +287,68 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                                 ) : null}
                             </div>
                             <p className="whitespace-pre-wrap leading-relaxed">{m.texto}</p>
+
+                            {m.contexto && (
+                                <div className="mt-2 space-y-1 text-[10px] text-white/60 border-t border-white/10 pt-2">
+                                    <div className="font-medium text-white/75">Contexto de entrega</div>
+                                    <div className="grid gap-1 text-white/55">
+                                        <div>Proyecto: {m.contexto.proyecto}</div>
+                                        <div>Paso: {m.contexto.paso}</div>
+                                        <div>Parte: {m.contexto.parte}</div>
+                                        <div>Plan: {m.contexto.plan}</div>
+                                        <div>Estado: {m.contexto.estado}</div>
+                                        <div>Versión: {m.contexto.version}</div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {m.nodos_sync && m.nodos_sync.length > 0 && (
+                                <div className="mt-2 space-y-1 text-[10px] text-white/60 border-t border-white/10 pt-2">
+                                    <div className="font-medium text-white/75">Nodos de sincronía</div>
+                                    {m.nodos_sync.map((n, idx) => (
+                                        <div key={idx} className="text-white/55">
+                                            {n.nodo} — {n.estado}{n.detalle ? ` (${n.detalle})` : ""}
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            {m.capa_permisos && (
+                                <div className="mt-2 space-y-1 text-[10px] text-white/60 border-t border-white/10 pt-2">
+                                    <div className="font-medium text-white/75">Capa de permisos</div>
+                                    <div className="text-white/55">
+                                        Capa: {m.capa_permisos.capa} — Visibilidad: {m.capa_permisos.visibilidad} — Acceso: {m.capa_permisos.acceso}
+                                    </div>
+                                    <div className="text-white/55">Propietario: {m.capa_permisos.propietario} — Raíz: {m.capa_permisos.ruta_raiz}</div>
+                                </div>
+                            )}
+
+                            {(() => {
+                                const enlaces = extraerEnlacesMensaje(m.texto);
+                                const externos = enlaces.filter((e) => e.tipo === "externo").map((e) => e.url);
+                                return externos.length > 0 ? (
+                                    <div className="mt-2">
+                                        <TarjetaEnlaceExterno urls={externos} />
+                                    </div>
+                                ) : null;
+                            })()}
+
                             {m.archivos && m.archivos.length > 0 && (
-                                <AdjuntosCanalDiseno adjuntos={m.archivos} />
+                                <div className="mt-2 space-y-3">
+                                    {m.archivos.map((adjunto) => (
+                                        <VisorArchivoMensaje
+                                            key={`${adjunto.nombre}-${adjunto.formato}-${adjunto.version ?? "v1"}`}
+                                            adjunto={adjunto}
+                                            onResponderArchivo={(a) =>
+                                                setRespuestaA({
+                                                    mensaje_id: m.id,
+                                                    archivo: a.nombre,
+                                                    version: a.version ?? "v1",
+                                                })
+                                            }
+                                        />
+                                    ))}
+                                </div>
                             )}
                         </div>
                     ))
@@ -304,6 +377,23 @@ export function PanelChatEspecializado({ canal, modo = "integrado" }: Props) {
                     {aviso}
                 </p>
             ) : null}
+
+            {respuestaA && (
+                <div className="flex items-center gap-2 rounded-lg border border-amber-400/30 bg-amber-500/10 p-2 text-[11px] text-amber-100">
+                    <Reply className="h-3.5 w-3.5 flex-shrink-0" />
+                    <span className="flex-1 truncate">
+                        Respondiendo a <span className="font-medium">{respuestaA.archivo}</span> (v{respuestaA.version}) del mensaje {respuestaA.mensaje_id.slice(0, 8)}…
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => setRespuestaA(null)}
+                        className="cursor-pointer text-amber-200 hover:text-amber-100"
+                        aria-label="Cancelar respuesta"
+                    >
+                        ✕
+                    </button>
+                </div>
+            )}
 
             <form onSubmit={(e) => void enviar(e)} className="flex flex-col gap-2 sm:flex-row">
                 <textarea
