@@ -8,7 +8,7 @@
  * `punto.t` va en segundos y ningún texto promete un traspaso que aún no existe.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { botonesNeurona, type NeuronaColmena } from "@/lib/metagenesis/colmena";
 import {
@@ -141,12 +141,55 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
             "Guarda el trabajo a medias de sus 1 agente(s) y lo pasa a otro contenedor antes de que este aparato se quede sin internet."
         );
         // Contenedor button: enabled to stop being a container, and requires confirmation because of work in course
-        expect(b.contenedor).toMatchObject({ 
-            visible: true, 
-            habilitado: true, 
-            etiqueta: "Dejar de usar como contenedor", 
-            confirmar: true 
+        expect(b.contenedor).toMatchObject({
+            visible: true,
+            habilitado: true,
+            etiqueta: "Dejar de usar como contenedor",
+            confirmar: true
         });
+    });
+
+    it("con el relevo activo y el nodo desconectándose, el botón lo dice y explica el traspaso", () => {
+        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 1, desconectando: true, relevoActivo: true });
+        expect(b.desconectar).toMatchObject({
+            visible: true,
+            habilitado: false,
+            etiqueta: "Desconectando…",
+            explica: "Guarda el trabajo a medias y lo pasa a otro contenedor.",
+        });
+        // Sin el relevo, la misma etiqueta NO promete el traspaso que aún no existe.
+        const sin = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 1, desconectando: true });
+        expect(sin.desconectar.etiqueta).toBe("Desconectando…");
+        expect(sin.desconectar.explica).toBe("Ya no se ofrece como contenedor. El traspaso del trabajo a otro contenedor aún no está activo.");
+    });
+
+    it("con el relevo activo y un orquestador en marcha, Desconectar se puede pulsar sin pedir confirmar", () => {
+        const b = botonesNeurona({
+            nodo: "mac-a1b2c3",
+            vivo: true,
+            so: "macos",
+            enCurso: 0,
+            orquestadorVivo: true,
+            relevoActivo: true,
+        });
+        // Hay un orquestador corriendo: el aparato no está libre, pero no lleva tareas que confirmar.
+        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: "Desconectar" });
+        expect(b.desconectar.explica).toBe(
+            "Pasa a otro contenedor lo que tenga a medias antes de que este aparato se quede sin internet.",
+        );
+        expect(b.desconectar.confirmar).toBe(false);
+    });
+
+    it("un nodo que solo puede aportar un agente lo dice en singular", () => {
+        const b = botonesNeurona({
+            nodo: "mac-a1b2c3",
+            vivo: true,
+            so: "macos",
+            enCurso: 0,
+            contenedor: { activo: false, agentes: 1, apto: true, motivo: "" },
+            relevoActivo: true,
+        } as NeuronaColmena);
+        expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: "Usar como contenedor (1 agente)" });
     });
 
     it("sin trabajo en curso, el botón de desconectar está deshabilitado cuándo no hay relevo activo", () => {
@@ -394,6 +437,13 @@ describe("colmena-tarjeta · del latido a la tarjeta", () => {
         expect(botonesDeNodo(con, [orden({ t: AHORA - 20 * 60_000 })], AHORA).desconectar.etiqueta).toBe("Desconectar");
         expect(botonesDeNodo(con, [orden({ para: "otro-nodo-1" })], AHORA).desconectar.etiqueta).toBe("Desconectar");
         expect(botonesDeNodo(nodo({ desconectando: true }), [], AHORA).desconectar.etiqueta).toBe("Desconectando…");
+    });
+
+    it("una orden que el nodo ya ha tomado («tomada») también deja el botón en «Desconectando…»", () => {
+        const con = nodo({ enCurso: [tarea("a", 60_000)] });
+        const tomada: OrdenVista = { clave: "n1", accion: "desconectar", para: A1, t: AHORA - 30_000, estado: "tomada", resultado: "", nodo: null };
+        expect(botonesDeNodo(con, [tomada], AHORA).desconectar).toMatchObject({ etiqueta: "Desconectando…", habilitado: false });
+        expect(porQueNoSePuedeMandar("desconectar", con, [tomada], AHORA)).toContain("Desconectando");
     });
 
     it("un nodo en modo de prueba solo simularía: los botones se ven, desactivados, con esa razón", () => {
@@ -767,6 +817,31 @@ describe("TarjetaNodo · botones de la colmena (COL1012I)", () => {
         pintar();
         fireEvent.click(await screen.findByTestId(id("contenedor")));
         await waitFor(() => expect(enviarOrden).toHaveBeenCalledWith("contenedor", A1, { activo: true, trabajadores: 2 }));
+    });
+
+    it("el aviso de «Usar como contenedor» nombra la orden sin el número de agentes", async () => {
+        estado.lectura = lectura([nodo({ relevo: true })]);
+        pintar();
+        fireEvent.click(await screen.findByTestId(id("contenedor")));
+        await waitFor(() => expect(enviarOrden).toHaveBeenCalledWith("contenedor", A1, { activo: true, trabajadores: 2 }));
+        const aviso = await screen.findByRole("status");
+        expect(aviso).toHaveTextContent("Orden «Usar como contenedor» enviada a Oracle A1 (24/7)");
+        expect(aviso).not.toHaveTextContent("(2 agentes)");
+    });
+
+    it("mientras la orden está en camino no se manda otra: el botón queda deshabilitado", async () => {
+        type ResultadoOrden = { ok: true; clave: string; modo: string } | { ok: false; motivo: string };
+        let resolver: (v: ResultadoOrden) => void = () => {};
+        enviarOrden.mockImplementationOnce(() => new Promise<ResultadoOrden>((r) => { resolver = r; }));
+        estado.lectura = lectura([nodo({ relevo: true })]);
+        pintar();
+        fireEvent.click(await screen.findByTestId(id("contenedor")));
+        const boton = screen.getByTestId(id("contenedor"));
+        expect(boton).toBeDisabled();
+        fireEvent.click(boton);
+        expect(enviarOrden).toHaveBeenCalledTimes(1);
+        await act(async () => { resolver({ ok: true, clave: "nonce-1", modo: "bus" }); });
+        expect(await screen.findByRole("status")).toHaveTextContent("enviada a Oracle A1 (24/7)");
     });
 
     it("con el relevo activo y el contenedor activo, Desconectar sin trabajo sí se puede y no pide confirmar", async () => {
