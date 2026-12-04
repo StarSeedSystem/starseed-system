@@ -8098,3 +8098,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `RTMGP1011-1ECCC4dobjb` — otra cosa: sin decisión en 0 h; rama ola/RTMGP1011-1ECCC4dobjb conservada
 - `RTCOL1012Ld-d2` — otra cosa: sin decisión en 0 h; rama ola/RTCOL1012Ld-d2 conservada
 - `IMN1021L` — otra cosa: sin decisión en 0 h; rama ola/IMN1021L conservada
+
+## 2026-12-04 22:47 · mg-oracle-1204-1457
+
+**Lo que se pidió.** Canal de estaciones por el relé propio (cliente) y enganche opcional
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (RTS1010-EV-ORACLE-2, RTRLB1020F, RTINF1025Dd, RTAGT1025Db, RTAGT1025Bg, MTN1027K2c). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `RTS1010-EV-ORACLE-2` — no escribió nada
+- `RTRLB1020F` — no escribió nada
+- `RTINF1025Dd` — no escribió nada
+- `RTAGT1025Db` — no escribió nada
+- `RTAGT1025Bg` — no escribió nada
+- `MTN1027K2c` — no escribió nada
