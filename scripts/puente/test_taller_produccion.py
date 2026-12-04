@@ -161,7 +161,7 @@ class Taller(unittest.TestCase):
                            "luz": {"kelvin": 5600, "intensidad": 1.0}, "elementos": []}]}
         with mock.patch.object(T, "mb") as mmb:
             mmb.return_value = (0, '{"escena": "esc01", "mp4": "esc01.mp4", "formato": "16:9", "fotogramas": 96, "motor": "CYCLES", "segundos": 10.5}')
-            with mock.patch("taller_produccion.os.makedirs"):
+            with mock.patch("taller_produccion.os.makedirs", side_effect=os.makedirs):
                 with mock.patch("taller_produccion.D.escribir"):
                     with mock.patch("taller_produccion.shutil.copy"):
                         with mock.patch("taller_produccion.os.path.exists", return_value=True):
@@ -179,7 +179,7 @@ class Taller(unittest.TestCase):
                            "luz": {"kelvin": 5600, "intensidad": 1.0}, "elementos": []}]}
         with mock.patch.object(T, "mb") as mmb:
             mmb.return_value = (0, '{"escena": "esc01", "mp4": "esc01.mp4", "formato": "16:9", "fotogramas": 96, "motor": "CYCLES", "segundos": 12.0}')
-            with mock.patch("taller_produccion.os.makedirs"):
+            with mock.patch("taller_produccion.os.makedirs", side_effect=os.makedirs):
                 with mock.patch("taller_produccion.D.escribir"):
                     with mock.patch("taller_produccion.shutil.copy"):
                         with mock.patch("taller_produccion.os.path.exists", return_value=True):
