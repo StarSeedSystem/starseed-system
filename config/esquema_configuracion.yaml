@@ -1,0 +1,187 @@
+# Esquema de configuración base para StarSeed OS
+# Define la estructura esperada para archivos de configuración YAML del sistema
+
+version: 1
+tipo: objeto
+propiedades:
+  # Configuración general del servicio
+  servicio:
+    tipo: objeto
+    requerido: true
+    propiedades:
+      nombre:
+        tipo: cadena
+        requerido: true
+        min_longitud: 1
+        max_longitud: 100
+        descripcion: "Nombre identificativo del servicio"
+      version:
+        tipo: cadena
+        requerido: true
+        patron: "^\\d+\\.\\d+\\.\\d+(-[a-zA-Z0-9]+)?$"
+        descripcion: "Versión semántica del servicio"
+      entorno:
+        tipo: cadena
+        requerido: false
+        defecto: "desarrollo"
+        enum: ["desarrollo", "staging", "produccion"]
+        descripcion: "Entorno de ejecución"
+
+  # Configuración de red
+  red:
+    tipo: objeto
+    requerido: false
+    defecto: {}
+    propiedades:
+      host:
+        tipo: cadena
+        requerido: false
+        defecto: "0.0.0.0"
+        descripcion: "Dirección de escucha"
+      puerto:
+        tipo: entero
+        requerido: false
+        defecto: 3000
+        minimo: 1
+        maximo: 65535
+        descripcion: "Puerto de escucha"
+      puerto_seguro:
+        tipo: entero
+        requerido: false
+        minimo: 1
+        maximo: 65535
+        descripcion: "Puerto HTTPS (opcional)"
+
+  # Configuración de base de datos
+  base_datos:
+    tipo: objeto
+    requerido: false
+    defecto: {}
+    propiedades:
+      tipo:
+        tipo: cadena
+        requerido: false
+        defecto: "postgresql"
+        enum: ["postgresql", "mysql", "sqlite"]
+        descripcion: "Tipo de base de datos"
+      host:
+        tipo: cadena
+        requerido: false
+        defecto: "localhost"
+      puerto:
+        tipo: entero
+        requerido: false
+        defecto: 5432
+        minimo: 1
+        maximo: 65535
+      nombre:
+        tipo: cadena
+        requerido: false
+        defecto: "starseed"
+      usuario:
+        tipo: cadena
+        requerido: false
+      contrasena:
+        tipo: cadena
+        requerido: false
+        sensible: true
+      ssl:
+        tipo: booleano
+        requerido: false
+        defecto: false
+
+  # Configuración de caché
+  cache:
+    tipo: objeto
+    requerido: false
+    defecto: {}
+    propiedades:
+      tipo:
+        tipo: cadena
+        requerido: false
+        defecto: "memoria"
+        enum: ["memoria", "redis", "memcached"]
+      host:
+        tipo: cadena
+        requerido: false
+        defecto: "localhost"
+      puerto:
+        tipo: entero
+        requerido: false
+        defecto: 6379
+        minimo: 1
+        maximo: 65535
+      ttl_segundos:
+        tipo: entero
+        requerido: false
+        defecto: 3600
+        minimo: 1
+
+  # Configuración de logging
+  logging:
+    tipo: objeto
+    requerido: false
+    defecto: {}
+    propiedades:
+      nivel:
+        tipo: cadena
+        requerido: false
+        defecto: "info"
+        enum: ["debug", "info", "warn", "error"]
+      formato:
+        tipo: cadena
+        requerido: false
+        defecto: "json"
+        enum: ["json", "texto", "pretty"]
+      archivo:
+        tipo: cadena
+        requerido: false
+        descripcion: "Ruta al archivo de log (opcional)"
+
+  # Configuración de características (feature flags)
+  caracteristicas:
+    tipo: objeto
+    requerido: false
+    defecto: {}
+    propiedades:
+      habilitar_metrics:
+        tipo: booleano
+        requerido: false
+        defecto: true
+      habilitar_tracing:
+        tipo: booleano
+        requerido: false
+        defecto: false
+      habilitar_webhooks:
+        tipo: booleano
+        requerido: false
+        defecto: true
+
+  # Configuración de límites y timeouts
+  limites:
+    tipo: objeto
+    requerido: false
+    defecto: {}
+    propiedades:
+      max_conexiones:
+        tipo: entero
+        requerido: false
+        defecto: 1000
+        minimo: 1
+      timeout_peticion_segundos:
+        tipo: entero
+        requerido: false
+        defecto: 30
+        minimo: 1
+      max_tamano_cuerpo_mb:
+        tipo: entero
+        requerido: false
+        defecto: 10
+        minimo: 1
+
+  # Referencias a otras secciones (para composición de URLs, etc.)
+  referencias:
+    tipo: objeto
+    requerido: false
+    defecto: {}
+    descripcion: "Valores computados a partir de otras secciones para reutilización"
