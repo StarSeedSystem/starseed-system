@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { planificar, PeticionBolsa, ReglasBolsa, PartePeticion } from "../bolsa";
+import { planificar, PeticionBolsa, ReglasBolsa } from "../bolsa";
 import { OfertaNeurona } from "../oferta";
 
 const baseOferta = (o: Partial<OfertaNeurona> = {}): OfertaNeurona => ({
@@ -241,5 +241,87 @@ describe("planificar", () => {
     expect(getResultados(res, "bytes").length).toBe(0);
     expect(res.suelo).toBeDefined();
     expect(res.suelo!.falta.some((f) => f.includes("volumen"))).toBe(true);
+  });
+
+  it("motor requerido: sin ese motor no sirve y el suelo lo dice", () => {
+    const pet = basePeticion({ partes: [{ clase: "computo", necesita: { ramMb: 256, motor: "voz" } }] });
+    const res = planificar(pet, [baseOferta({ computo: { nucleos: 4, ramLibreMb: 2048, gpu: true, motores: ["imagen"] } })]);
+    expect(getResultados(res, "computo")).toHaveLength(0);
+    expect(res.suelo!.falta.some((f) => f.includes("motor"))).toBe(true);
+  });
+
+  it("motor disponible pasa la capacidad", () => {
+    const pet = basePeticion({ partes: [{ clase: "computo", necesita: { ramMb: 256, motor: "voz" } }] });
+    const res = planificar(pet, [baseOferta({ computo: { nucleos: 4, ramLibreMb: 2048, gpu: true, motores: ["voz"] } })]);
+    expect(getResultados(res, "computo")).toHaveLength(1);
+  });
+
+  it("appId de ventana: solo se transmite si la app está instalada", () => {
+    const pet = basePeticion({ partes: [{ clase: "ventana", necesita: { ramMb: 256, appId: "editor" } }] });
+    const sin = planificar(pet, [baseOferta({ apps: [{ id: "otra", version: "1" }] })]);
+    expect(getResultados(sin, "ventana")).toHaveLength(0);
+    const con = planificar(pet, [baseOferta({ apps: [{ id: "editor", version: "1" }] })]);
+    expect(getResultados(con, "ventana")[0].destino).toBe("n1");
+  });
+
+  it("privado nunca usa nube compartida aunque sea de la misma cuenta", () => {
+    const pet = basePeticion({ contexto: { tipo: "cuenta", id: "cuentaA", privado: true } });
+    const res = planificar(pet, [baseOferta({ medio: "nube", presta: { cuenta: true, grupos: [], publico: true, topes: { cpuPct: 50, ramMb: 1024, discoMb: 512, soloCargando: false } } })]);
+    expect(getResultados(res, "computo")).toHaveLength(0);
+    expect(res.suelo).toBeDefined();
+  });
+
+  it("privado acepta servidor del cerebro de la misma cuenta (nube no compartida)", () => {
+    const pet = basePeticion({ contexto: { tipo: "cuenta", id: "cuentaA", privado: true } });
+    const res = planificar(pet, [baseOferta({ medio: "nube", presta: { cuenta: true, grupos: [], publico: false, topes: { cpuPct: 50, ramMb: 1024, discoMb: 512, soloCargando: false } } })]);
+    expect(getResultados(res, "computo")[0].destino).toBe("n1");
+  });
+
+  it("enUso del dueño también descarta bytes (no solo cómputo)", () => {
+    const pet = basePeticion({ partes: [{ clase: "bytes", necesita: { volumen: 100 } }] });
+    const res = planificar(pet, [baseOferta({ energia: { bateriaPct: 80, cargando: false, enUso: true } })]);
+    expect(getResultados(res, "bytes")).toHaveLength(0);
+    expect(res.suelo).toBeDefined();
+  });
+
+  it("reglas.umbralBateria endurece el corte de energía", () => {
+    const pet = basePeticion({ contexto: { tipo: "cuenta", id: "cuentaA", privado: true } });
+    const reglas: ReglasBolsa = { umbralBateria: 50 };
+    const res = planificar(pet, [baseOferta({ energia: { bateriaPct: 30, cargando: false, enUso: false } })], reglas);
+    expect(getResultados(res, "computo")).toHaveLength(0);
+    expect(res.suelo).toBeDefined();
+  });
+
+  it("reparte bytes entre varias fuentes cuando una sola no basta", () => {
+    const pet: PeticionBolsa = { id: "p-reparto", contexto: { tipo: "grupo", id: "g1", privado: false }, partes: [{ clase: "bytes", necesita: { volumen: 250 } }] };
+    const suministro = (nodoId: string) => baseOferta({ nodoId, cuentaId: "cuentaB", almacen: { prestaMb: 150, volumenes: [] }, presta: { cuenta: false, grupos: ["g1"], publico: false, topes: { cpuPct: 50, ramMb: 1024, discoMb: 150, soloCargando: false } } });
+    const res = planificar(pet, [suministro("n2"), suministro("n1")]);
+    expect(getResultados(res, "bytes")).toHaveLength(1);
+    expect(getResultados(res, "bytes")[0].fuentes).toEqual(["n1", "n2"]);
+  });
+
+  it("reparte relevo entre varias subidas", () => {
+    const pet: PeticionBolsa = { id: "p-relevo2", contexto: { tipo: "cuenta", id: "cuentaA", privado: false }, partes: [{ clase: "relevo", necesita: { kbps: 250 } }] };
+    const sube = (nodoId: string) => baseOferta({ nodoId, enlaces: { subidaKbps: 150, bajadaKbps: 100, latenciaMs: {} } });
+    const res = planificar(pet, [sube("n2"), sube("n1")]);
+    expect(getResultados(res, "relevo")).toHaveLength(1);
+    expect(getResultados(res, "relevo")[0].fuentes).toEqual(["n1", "n2"]);
+  });
+
+  it("reparte cómputo en varias neuronas si ninguna sola alcanza la RAM", () => {
+    const pet = basePeticion({ partes: [{ clase: "computo", necesita: { ramMb: 1024 } }] });
+    const trozo = (nodoId: string) => baseOferta({ nodoId, computo: { nucleos: 4, ramLibreMb: 512, gpu: true, motores: [] }, presta: { cuenta: true, grupos: [], publico: false, topes: { cpuPct: 100, ramMb: 512, discoMb: 512, soloCargando: false } } });
+    const res = planificar(pet, [trozo("n2"), trozo("n1")]);
+    expect(getResultados(res, "computo")).toHaveLength(1);
+    expect(getResultados(res, "computo")[0].fuentes).toEqual(["n1", "n2"]);
+  });
+
+  it("motivo por enlace y respaldo determinista", () => {
+    const pet = basePeticion();
+    const res = planificar(pet, [baseOferta({ nodoId: "n1" }), baseOferta({ nodoId: "n2" })]);
+    const [primero, segundo] = getResultados(res, "computo");
+    expect(primero.enlace).toBe("wifi");
+    expect(primero.respaldo).toBe("n2");
+    expect(segundo.destino).toBe("n2");
   });
 });
