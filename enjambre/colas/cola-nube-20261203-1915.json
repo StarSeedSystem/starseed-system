@@ -1,0 +1,152 @@
+{
+ "ola": "nube-20261203",
+ "tareas": [
+  {
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "revisor": {
+    "origen": "CAN1130A-d2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "id": "CAN1130A-d2-d2",
+   "titulo": "Mensajero único del canal de diseño: plantillas, HTML, límites, voz, sin duplicados y ritmo (parte 2 de 2) (parte 2 de 3)",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. Crea canal_mensajes.py (toma como base ~/.starseed/canal/canal.py del A1, de la dirección): enviar(tarjeta), editar(message_id, tarjeta), foto(ruta, pie), con parse_mode=HTML escapado, inline_keyboard, reply_to_message_id del caso, límite 600/1024 caracteres, deduplicación 24 h por hash, techo de 8 mensajes no pedidos al día (el resto se agrupa en el resumen) y enrutado de lo técnico al Mando (canal general) en vez del chat de diseño. Las 7 plantillas del §4 como funciones (caso_nuevo, avance, decision, peticion, resultado, no_pude, resumen_dia, respuesta). Sustituye TODOS los decir()/tg('sendMessage') hacia TELEGRAM_SINTESIS_CHAT_ID en los archivos listados (y en cualquier otro que grep encuentre) por este mensajero. Pruebas del §10.1 y §10.5.\n\n## PARTE 2 DE 2 (la dirección dividió CAN1130A: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/sintesis_telegram.py, scripts/puente/sincronizador_direccion.py, scripts/puente/peticiones_notebooklm.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 2 DE 3 (la dirección dividió CAN1130A-d2: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/sincronizador_direccion.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "dependencias_ya_en_main": [
+    "CAN1130A-d2-d1"
+   ]
+  },
+  {
+   "ola": "CAN1130",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "adelantar": "2026-11-30 17:11 · Maggasukha (chat de producción): «el canal de diseño no es entendible ni estético; corrígelo todo, mensajes simples con seguimiento por caso»",
+   "titulo": "Mensajero único del canal de diseño: plantillas, HTML, límites, voz, sin duplicados y ritmo (parte 2 de 2) (parte 2 de 3)",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py"
+   ],
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "CAN1130A-d2-d1"
+   ],
+   "segundos": 12,
+   "t": "2026-12-01 10:18:11",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "claude/opus",
+    "freellmapi/auto"
+   ],
+   "intentos_auto": 10,
+   "id": "CAN1130A-d2-d2b",
+   "prompt": "Lee AGENTS.md y architecture/canal-diseno-1130.md entero (diagnóstico medido, principios §3, plantillas literales §4, casos §5, pruebas §10). Pruebas SIN red ni Telegram real (cliente falso que registra lo enviado). No rompas los comandos existentes (/estado, /sintesis, /alcance, /ver, /approve, /edit, /reject, /sent, /higgsfield …): pásalos por el mensajero nuevo. Crea canal_mensajes.py (toma como base ~/.starseed/canal/canal.py del A1, de la dirección): enviar(tarjeta), editar(message_id, tarjeta), foto(ruta, pie), con parse_mode=HTML escapado, inline_keyboard, reply_to_message_id del caso, límite 600/1024 caracteres, deduplicación 24 h por hash, techo de 8 mensajes no pedidos al día (el resto se agrupa en el resumen) y enrutado de lo técnico al Mando (canal general) en vez del chat de diseño. Las 7 plantillas del §4 como funciones (caso_nuevo, avance, decision, peticion, resultado, no_pude, resumen_dia, respuesta). Sustituye TODOS los decir()/tg('sendMessage') hacia TELEGRAM_SINTESIS_CHAT_ID en los archivos listados (y en cualquier otro que grep encuentre) por este mensajero. Pruebas del §10.1 y §10.5.\n\n## PARTE 2 DE 2 (la dirección dividió CAN1130A: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/sintesis_telegram.py, scripts/puente/sincronizador_direccion.py, scripts/puente/peticiones_notebooklm.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 2 DE 3 (la dirección dividió CAN1130A-d2: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/sincronizador_direccion.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: scripts/puente/sincronizador_direccion.py no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "MGD1202A2",
+   "ola": "PAZ1202B",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "titulo": "Modelo y utilidades puras de adjuntos multiformato del canal de diseño MetaGenesis",
+   "archivos": [
+    "src/lib/mando/archivos-canal-diseno.ts",
+    "src/lib/mando/__tests__/archivos-canal-diseno.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea el módulo puro `src/lib/mando/archivos-canal-diseno.ts` (≤110 líneas, sin `any`, sin imports de Node/React) y su test `src/lib/mando/__tests__/archivos-canal-diseno.test.ts` (usa `import { describe, it, expect } from 'vitest'`). Define el tipo `AdjuntoCanalDiseno` (nombre, formato: 'vector-svg'|'imagen'|'video'|'audio'|'timeline'|'blender-3d'|'lut'|'hyperframes-html'|'json'|'markdown'|'csv'|'archivo', tamano, ruta_capa, url_biblioteca, url_visor, url_drive), la función `normalizarAdjuntosDiseno(raw)` que construye el enlace principal a Biblioteca (`/library?tab=personal&capa=produccion-starseed&ruta=...`) manteniendo `url_drive` como respaldo secundario, `agruparAdjuntosPorFormato(lista)` y `etiquetaFormatoDiseno(formato)` en español con acentos."
+  },
+  {
+   "ola": "TPR1201",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…usando todas las herramientas de MetaGenesis y la librería de StarSeed OS, Astraura y la Protomolécula…»",
+   "id": "TPR1201A-d2",
+   "titulo": "Taller de producción: voces de referencia con Astraura por escena (06 · voces) (parte 2 de 3)",
+   "archivos": [
+    "scripts/puente/voces_referencia.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/taller-produccion-1201.md (§1 y TPR1201A) y scripts/puente/taller_produccion.py. Genera las voces de referencia del manifiesto de 06 (voces) con los motores de voz del OS y las personalidades de Astraura (voz y carácter constantes), WAV y MP3 por escena, con licencia registrada, entregadas como el resto del taller. Pruebas sin red.\n\n## PARTE 2 DE 3 (la dirección dividió TPR1201A: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/voces_referencia.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "TPR1201A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "revisor_quitadas": [
+    "TPR1201A-d1"
+   ]
+  },
+  {
+   "ola": "TPR1201",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…de lo que se va a usar para la producción oficial…»",
+   "id": "TPR1201B-d1",
+   "titulo": "Taller de producción: capturas reales de StarSeed OS con Playwright (06 · capturas_os) (parte 1 de 3)",
+   "archivos": [
+    "scripts/puente/taller_produccion.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/taller-produccion-1201.md TPR1201B. Graba con Playwright (Chromium ya instalado) las pantallas y acciones de capturas_os del manifiesto de 06 en https://starseed-os.vercel.app, vídeo 1920×1080 y PNG, sin datos privados; entrega como el taller. Pruebas sin red.\n\n## PARTE 1 DE 3 (la dirección dividió TPR1201B: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/taller_produccion.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "TPR1201B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   }
+  },
+  {
+   "ola": "MAT1201",
+   "prioridad": 96,
+   "capacidad": "media",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…los agentes de diseño deben empezar a generar y conseguir contenido de producción profesional con archivos, imágenes…»",
+   "id": "MAT1201A-d3",
+   "titulo": "Assets reales: descarga de Poly Haven (CC0) a la Maggabox con licencias e índice en Drive al cerrarse «06 Assets» (parte 3 de 3)",
+   "archivos": [
+    "scripts/puente/director_audiovisual.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/material-produccion-1201.md (MAT1201A). Al cerrarse «06 Assets» de un plan (PAZ1201 primero), lee el inventario, descarga de la API de Poly Haven los HDRI, texturas y modelos nombrados (1k/2k) a la carpeta de la etapa en la Maggabox con licencias.json, e índice con miniaturas ligeras en Drive por el A1. Lo que no es CC0 solo se lista. Gancho en pasada() con try/except. Pruebas sin red.\n\n## PARTE 3 DE 3 (la dirección dividió MAT1201A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/director_audiovisual.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MAT1201A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "MAT1201A-d2"
+   ]
+  },
+  {
+   "id": "DSP1202B",
+   "ola": "PAZ1202B",
+   "prioridad": 95,
+   "capacidad": "alta",
+   "titulo": "Barra de herramientas abiertas de diseño y edición para MetaGenesis y Genesis",
+   "archivos": [
+    "src/components/metagenesis/barra-herramientas-diseno-abierto.tsx",
+    "src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Crea el componente cliente `src/components/metagenesis/barra-herramientas-diseno-abierto.tsx` (≤110 líneas, sin `any`, `cursor-pointer` en botones/enlaces) que consume `herramientasParaSuperficie('metagenesis')` de `@/lib/library/puente-herramientas-creativas`. Permite seleccionar una etapa (`04 Bocetos`, `05 Referencias`, `06 Assets`, `07 Higgsfield`, `08 Montaje`, `09 Difusión`) y muestra las herramientas open source correspondientes con enlace a la Biblioteca (`/library?q=...`) y a la carpeta de producción. Incluye pruebas en `src/components/metagenesis/__tests__/barra-herramientas-diseno-abierto.test.tsx` con `import { describe, it, expect } from 'vitest'`.",
+   "dependencias_ya_en_main": [
+    "DSP1202A"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "TPR1201B-d1",
+   "MGD1202A2",
+   "CAN1130A-d2-d2b",
+   "CAN1130A-d2-d2",
+   "DSP1202B",
+   "MAT1201A-d3",
+   "TPR1201A-d2"
+  ]
+ }
+}
