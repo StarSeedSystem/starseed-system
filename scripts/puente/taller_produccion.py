@@ -573,7 +573,6 @@ def _fuente_contactos(tam=15):
     return ImageFont.load_default()
 
 
-<<<<<<< HEAD
 def _fuente_contactos(tam=15):
     from PIL import ImageFont
     for ruta in (
@@ -589,11 +588,8 @@ def _fuente_contactos(tam=15):
     return ImageFont.load_default()
 
 
-def producir_bocetos(man, out):
-=======
 def _producir_bocetos_local(man, out):
     """Ejecuta bocetos localmente en la Mac (Blender nativo)."""
->>>>>>> aa0242407 (salvavidas · TPR1201D: trabajo del agente antes de las puertas (tsc / vitest))
     from PIL import Image, ImageDraw
     escenas = (man.get("escenas") or [])[:MAX_ESCENAS]
     for e in escenas:
@@ -720,6 +716,7 @@ def producir_bocetos(man, out, medio="mac"):
             except Exception:
                 pass
         hoja.save(os.path.join(out, "hoja_de_contactos.png"))
+        os.makedirs(os.path.join(out, "animaticas"), exist_ok=True)
         lista = os.path.join(out, "animaticas", "lista.txt")
         horizontales = [h for h in hechos if h.get("mp4") and h.get("formato") != "9:16"]
         open(lista, "w").write("".join("file '%s'\n" % h["mp4"] for h in horizontales))
