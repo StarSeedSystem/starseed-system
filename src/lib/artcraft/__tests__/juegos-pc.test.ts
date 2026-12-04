@@ -211,6 +211,12 @@ describe("esUrlPermitidaRare · solo releases oficiales, descargas remotas bloqu
       "https://github.com:8443/RareDevs/Rare/releases/latest",
     ]) expect(esUrlPermitidaRare(u), u).toBe(false);
   });
+  it("SUP0111H · arroba en la ruta e IPv6 como host quedan fuera", () => {
+    for (const u of [
+      "https://github.com/RareDevs/Rare/releases@evil.com/1",
+      "https://[::1]/RareDevs/Rare/releases/1",
+    ]) expect(esUrlPermitidaRare(u), u).toBe(false);
+  });
   it("SUP0111H · URL inválida, con barra invertida o protocolo que no es https: false", () => {
     for (const u of [
       "no es una url", "://", "https://", "https://github.com",

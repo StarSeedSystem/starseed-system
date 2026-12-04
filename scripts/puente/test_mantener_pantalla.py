@@ -40,6 +40,11 @@ class ConstruirOrdenTests(unittest.TestCase):
             ["keepalive", "--plain", "--keep-display=false", "--pid", "7", "-b", "30"],
         )
 
+    def test_keepalive_umbral_propio(self):
+        orden = construir_orden("darwin", "pantalla", 999, True, umbral=40)
+        self.assertIsNotNone(orden)
+        self.assertEqual(orden[-2:], ["-b", "40"])
+
     def test_macos_sin_keepalive(self):
         self.assertEqual(
             construir_orden("darwin", "pantalla", 42, False),
@@ -54,6 +59,11 @@ class ConstruirOrdenTests(unittest.TestCase):
         orden = construir_orden("linux", "sistema", 42, False) or []
         self.assertEqual(orden[0], "systemd-inhibit")
         self.assertIn("--what=sleep:idle", orden)
+
+    def test_systemd_inhibit_duerme_solo_el_sistema(self):
+        orden = construir_orden("linux", "sistema", 42, False) or []
+        for esperada in ("--what=sleep:idle", "--mode=block", "sleep", "infinity"):
+            self.assertIn(esperada, orden)
 
     def test_sin_herramienta_o_apagado(self):
         self.assertIsNone(construir_orden("win32", "sistema", 42, False))

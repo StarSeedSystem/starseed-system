@@ -8,6 +8,7 @@ import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { createPortal } from "react-dom";
 import { Sparkles } from "lucide-react";
 import { OSWindow } from "../os-window";
+import { ajusteInicialVentana } from "@/lib/design/composicion";
 
 vi.mock("@/context/appearance-context", () => ({
     useAppearance: () => ({ config: { themeStore: { activeMode: "primary" } } }),
@@ -22,6 +23,38 @@ function Ventana() {
         document.body,
     );
 }
+
+describe("ajusteInicialVentana · función pura de composición", () => {
+    it("en escritorio no desplaza verticalmente: el flex ya centra la ventana", () => {
+        const viewport = { ancho: 1440, alto: 900 };
+        const marco = { y: 200, alto: 500 };
+        const resultado = ajusteInicialVentana(viewport, marco);
+        expect(resultado.dy).toBe(0);
+        expect(resultado.esHoja).toBe(false);
+    });
+
+    it("en teléfono calcula el desplazamiento para anclar el borde inferior al viewport", () => {
+        const viewport = { ancho: 400, alto: 800 };
+        const marco = { y: 56, alto: 688 };
+        const resultado = ajusteInicialVentana(viewport, marco);
+        expect(resultado.esHoja).toBe(true);
+        // geo.y = viewport.alto - marco.alto = 800 - 688 = 112
+        // dy = geo.y - marco.y = 112 - 56 = 56
+        expect(resultado.dy).toBe(56);
+        expect(marco.y + resultado.dy + marco.alto).toBe(viewport.alto);
+    });
+
+    it("en teléfono el centrado horizontal lo hace el flex (no lo calcula esta función)", () => {
+        const viewport = { ancho: 400, alto: 800 };
+        const marco = { y: 0, alto: 600 };
+        const resultado = ajusteInicialVentana(viewport, marco);
+        expect(resultado.esHoja).toBe(true);
+        // geo.y = 800 - 600 = 200
+        // dy = 200 - 0 = 200
+        expect(resultado.dy).toBe(200);
+        expect(marco.y + resultado.dy + marco.alto).toBe(viewport.alto);
+    });
+});
 
 /** Fija el viewport de jsdom (no hay layout real) y devuelve cómo restaurarlo. */
 function conViewport(ancho: number, alto: number): () => void {
