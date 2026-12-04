@@ -18,6 +18,13 @@ const vinculo = {
 };
 
 describe("AjustesSeguridad", () => {
+  it("renders privacy options and security notice", () => {
+    render(<AppearanceProvider><AjustesSeguridad valor={{ privacidad: "privado", cifradoLocal: false, acceso: [] }} onCambio={vi.fn()} nivel="cerebro" /></AppearanceProvider>);
+    expect(screen.getByText("Privado")).toBeInTheDocument();
+    expect(screen.getByText("Cifrado local")).toBeInTheDocument();
+    expect(screen.getByText("Lista de acceso")).toBeInTheDocument();
+  });
+
   it("cerebro: privacidad, nota de Públicos y marcas sacadas de APLICACION", () => {
     const onCambio = vi.fn();
     montar(<AjustesSeguridad valor={base} onCambio={onCambio} nivel="cerebro" />);
@@ -60,6 +67,17 @@ describe("AjustesSeguridad", () => {
 });
 
 describe("AjustesSync", () => {
+  it("renders direction and destinations", () => {
+    const config = {
+      memoryDestinations: { starseed: { enabled: false }, external: [] },
+      telepatia: [],
+    };
+    render(<AppearanceProvider><AjustesSync valor={{ sync: { direccion: "ambas", auto: true, destinos: [] } }} onCambio={vi.fn()} cerebro={{ config }} /></AppearanceProvider>);
+    expect(screen.getByRole("region", { name: "Vinculación y sincronización" })).toBeInTheDocument();
+    expect(screen.getByText("Dirección")).toBeInTheDocument();
+    expect(screen.getByText("Destinos")).toBeInTheDocument();
+  });
+
   const config = {
     memoryDestinations: { starseed: { enabled: false }, external: [{ id: "ext1", url: "https://x.example", label: "Mi servidor" }] },
     telepatia: [vinculo, { id: "roto" }],
