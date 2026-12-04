@@ -161,6 +161,8 @@ mod ollama_instalador;
 mod instancia_unica;
 #[cfg(desktop)]
 mod segundo_plano;
+#[cfg(desktop)]
+mod bandeja;
 // LNX1128: reabrir la app tras actualizar sin heredar `--segundo-plano` a ciegas (lógica pura aparte).
 mod relanzado_logica;
 #[cfg(desktop)]
@@ -236,6 +238,8 @@ mod control_neuronas; // ORD1114Q
 mod control_neuronas_logica; // ORD1114Q
 #[cfg(any(target_os = "macos", target_os = "linux", test))]
 mod control_punto_logica; // CTL1118H: el punto de color de macOS y Linux (parte pura)
+#[cfg(any(target_os = "macos", target_os = "linux", test))]
+mod control_pausa_local_logica; // CTL1119G: lógica pura de pausa local por entrada física real
 // ORD1114T: el borde de cada plataforma del indicador (Android por archivos con Kotlin; macOS AppKit/Carbon).
 mod control_neuronas_android; // ORD1114T
 mod control_entrada_logica; // AND1115K
