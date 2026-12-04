@@ -25,6 +25,7 @@ class Aplicar(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         A._configurar(self.tmp.name)
         os.makedirs(A.OLAS)
+        os.makedirs(os.path.join(A.OLAS, 'mando'), exist_ok=True)  # Crear directorio mando para persistencia
         self.addCleanup(self.tmp.cleanup)
         self.parche = mock.patch.object(A, "_cola_de", return_value="cola-prueba")
         self.parche.start()
@@ -117,10 +118,90 @@ class Aplicar(unittest.TestCase):
         seg_ids = [t["id"] for t in seg]
         self.assertIn("NOM1125D-revisar-ag", seg_ids)
 
+    def test_nota_incluye_id_de_tarea_correctamente(self):
+        """La nota incluye el ID real de la tarea, no un valor hardcodeado."""
+        d = decision("IDTEST42", "rechazar", estado="esperando_aprobacion",
+                     motivo="intento 2 con objeción sin resolver e impacto medio")
+        A.aplicar([d])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertIn("IDTEST42", corr["IDTEST42"]["nota"])
+
+    def test_primera_vez_rechazar_rama_viva_pasa_a_revisar_sin_rechazar_automaticamente(self):
+        """La primera vez que se rechaza una rama viva, pasa a 'revisar', no se rechaza automáticamente."""
+        d = decision("TEST1", "rechazar", estado="esperando_aprobacion",
+                     motivo="intento 3 con objeción sin resolver e impacto alto: revisión bloqueante")
+        A.aplicar([d])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertEqual(corr["TEST1"]["estado"], "revisar")
+        self.assertEqual(corr["TEST1"]["por"], "antigravity")
+        self.assertIn("conservada", corr["TEST1"]["nota"].lower())
+
+    def test_nota_explica_por_que_en_lenguaje_llano(self):
+        """La nota explica por qué se pasa a revisión en lenguaje llano, sin tecnicismos."""
+        d = decision("TEST2", "rechazar", estado="esperando_aprobacion",
+                     motivo="intento 1 con la objeción sin resolver e impacto alto: revisión bloqueante")
+        A.aplicar([d])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        nota = corr["TEST2"]["nota"].lower()
+        self.assertIn("director", nota)
+        self.assertIn("antigravity", nota)
+        self.assertIn("revisión", nota)
+        self.assertNotIn("automáticamente", nota)
+
+    def test_no_rechaza_automaticamente_sin_revision_humana(self):
+        """Una rama VIVA no se rechaza automáticamente sin que un director la revise."""
+        d = decision("TEST3", "rechazar", estado="esperando_aprobacion",
+                     motivo="objeción sin resolver con impacto alto")
+        A.aplicar([d])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertNotEqual(corr["TEST3"]["estado"], "rechazada")
+        self.assertEqual(corr["TEST3"]["estado"], "revisar")
+
     def test_rechazar_rama_viva_mantiene_cola_viva_en_control(self):
         d = decision("X3r", "rechazar", estado="esperando_aprobacion", motivo="intento 3 con la objeción sin resolver e impacto alto")
         frases = A.aplicar([d])
         self.assertEqual(self._control()["X3r"]["accion"], "rechazar")
+
+    def test_rechazos_rama_suelta_segundo_intento_la_cierran(self):
+        """El segundo rechazo de una rama suelta la cierra en 'rechazada' definitivamente."""
+        A.aplicar([decision("R2v1", "rechazar", estado="pendiente_aprobacion", motivo="objeción 1")])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr1 = json.load(f)
+        self.assertEqual(corr1["R2v1"]["estado"], "revisar")
+        self.assertEqual(corr1["R2v1"]["intentos_rechazo"], 1)
+        A.aplicar([decision("R2v1", "rechazar", estado="pendiente_aprobacion", motivo="objeción 2")])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr2 = json.load(f)
+        self.assertEqual(corr2["R2v1"]["estado"], "rechazada")
+        self.assertIn("dos revisiones fallidas", corr2["R2v1"]["nota"].lower())
+
+    def test_rechazo_definitivo_despues_de_dos_intentos_suelta(self):
+        """Dos rechazos fallidos cierran la rama suelta en 'rechazada' definitivamente."""
+        A.aplicar([decision("R2v2", "rechazar", estado="pendiente_aprobacion", motivo="objeción 1")])
+        A.aplicar([decision("R2v2", "rechazar", estado="pendiente_aprobacion", motivo="objeción 2")])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr = json.load(f)
+        self.assertEqual(corr["R2v2"]["estado"], "rechazada")
+        self.assertIn("dos revisiones fallidas", corr["R2v2"]["nota"].lower())
+
+    def test_rechazar_rama_viva_segunda_vez_la_cierra(self):
+        """La segunda vez que se rechaza una rama viva (ahora como suelta/pendiente tras pasar a revisión), la cierra en 'rechazada' definitivamente."""
+        os.makedirs(os.path.join(A.OLAS, 'mando'), exist_ok=True)
+        A.aplicar([decision("V2v1", "rechazar", estado="esperando_aprobacion", motivo="objeción 1")])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr1 = json.load(f)
+        self.assertEqual(corr1["V2v1"]["estado"], "revisar")
+        self.assertEqual(corr1["V2v1"]["intentos_rechazo"], 1)
+        # Segunda revisión: la tarea ya está en revisión (pendiente_aprobacion)
+        A.aplicar([decision("V2v1", "rechazar", estado="pendiente_aprobacion", motivo="objeción 2")])
+        with open(os.path.join(A.OLAS, "progreso-correcciones.json"), encoding="utf-8") as f:
+            corr2 = json.load(f)
+        self.assertEqual(corr2["V2v1"]["estado"], "rechazada")
+        self.assertIn("dos revisiones fallidas", corr2["V2v1"]["nota"].lower())
 
     def test_rechazar_segunda_vez_aumenta_contador(self):
         A.aplicar([decision("NOM1126D", "rechazar", estado="pendiente_aprobacion", motivo="intento 1 con la objeción")])
