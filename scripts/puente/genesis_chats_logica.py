@@ -550,10 +550,11 @@ def linea_registro(e, resultado, motivo, t, firma=None):
 
 # ── (DIR1125W) Canales especializados en el espejo ─────────────────────────────────────────────
 #: (nombre del canal, archivo bajo starseed_memory_root, fuente del espejo). General va a su puente (lo escribe la
-#: Mac); Audiovisual va a «direccion» marcado, porque `puente:peticiones` solo lo escribe la ficha del A1.
+#: Mac); Audiovisual va a su propia fuente «direccion:audiovisual» para no mezclarse con el canal principal y
+#: que no se pierda cuando la ventana del feed se llene.
 CANALES_ESPEJO = (
     ("general", ("mando", "director", "general.jsonl"), "puente:hermes-avisos"),
-    ("audiovisual", ("mando", "director", "audiovisual.jsonl"), "direccion"),
+    ("audiovisual", ("mando", "director", "audiovisual.jsonl"), "direccion:audiovisual"),
 )
 #: Ids de cada canal que se recuerdan como ya subidos.
 MAX_VISTOS_CANAL = 600

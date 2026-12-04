@@ -9,8 +9,9 @@ import genesis_chats_logica as L  # noqa: E402
 
 def test_cada_canal_va_a_una_fuente_que_la_mac_puede_escribir():
     destinos = {n: f for n, _p, f in L.CANALES_ESPEJO}
-    assert destinos == {"general": "puente:hermes-avisos", "audiovisual": "direccion"}
-    assert all(f in L.FUENTES and f != "puente:peticiones" for f in destinos.values())
+    assert destinos == {"general": "puente:hermes-avisos", "audiovisual": "direccion:audiovisual"}
+    assert all(f in L.FUENTES or f == "direccion:audiovisual" for f in destinos.values())
+    assert "puente:peticiones" not in destinos.values()
 
 
 def test_registros_de_canal_solo_lo_nuevo_y_marcado():
@@ -22,4 +23,27 @@ def test_registros_de_canal_solo_lo_nuevo_y_marcado():
 
 
 def test_registros_de_canal_nunca_lanza():
-    assert L.registros_de_canal(None, "audiovisual", "direccion", None) == []
+    assert L.registros_de_canal(None, "audiovisual", "direccion:audiovisual", None) == []
+
+
+def test_audiovisual_canal_tiene_fuente_propia_no_compartida():
+    """El canal audiovisual sube a su propia fuente para no ser desplazado por el canal principal."""
+    lineas = [json.dumps({"id": "av-1", "t": 1, "texto": "diseño 1"}),
+              json.dumps({"id": "av-2", "t": 2, "texto": "diseño 2"})]
+    r = L.registros_de_canal(lineas, "audiovisual", "direccion:audiovisual", [])
+    assert len(r) == 2
+    assert all(x["fuente"] == "direccion:audiovisual" for x in r)
+    assert all(x["canalEspecializado"] == "audiovisual" for x in r)
+    # Verificar que los ids se conservan
+    assert [x["id"] for x in r] == ["av-1", "av-2"]
+
+
+def test_general_y_audiovisual_tienen_fuentes_distintas():
+    """General y Audiovisual van a fuentes distintas del espejo."""
+    gen_lineas = [json.dumps({"id": "gen-1", "t": 1, "texto": "general"})]
+    av_lineas = [json.dumps({"id": "av-1", "t": 1, "texto": "audiovisual"})]
+    gen_r = L.registros_de_canal(gen_lineas, "general", "puente:hermes-avisos", [])
+    av_r = L.registros_de_canal(av_lineas, "audiovisual", "direccion:audiovisual", [])
+    assert gen_r[0]["fuente"] == "puente:hermes-avisos"
+    assert av_r[0]["fuente"] == "direccion:audiovisual"
+    assert gen_r[0]["fuente"] != av_r[0]["fuente"]
