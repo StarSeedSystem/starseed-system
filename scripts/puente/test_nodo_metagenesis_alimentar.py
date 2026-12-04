@@ -15,11 +15,15 @@ if DIR not in sys.path:
 import nodo_metagenesis_logica as L  # noqa: E402
 
 
-def medio(libres=2, quieta=900, orquestadores=True, cola_viva=True, **extra):
+AHORA = 1_791_640_000.0  # 2026-10-10 ~11:46 UTC
+
+
+def medio(libres=2, ultima_tarea_ts=None, orquestadores=True, cola_viva=True, **extra):
     salud = {"repo": True, "orquestador": True,
              "orquestadores": [{"pid": 7, "cola": "cola-mg-1"}] if orquestadores else []}
     if cola_viva:
-        salud["cola_viva"] = {"trabajando": 1, "esperando": 1, "libres": libres, "sin_nuevas_s": quieta}
+        cv = {"trabajando": 1, "esperando": 1, "libres": libres, "ultima_tarea_ts": ultima_tarea_ts}
+        salud["cola_viva"] = cv
     salud.update(extra)
     return {"modo": "real", "secreto": True, "salud": salud}
 
@@ -30,44 +34,48 @@ def mac(listas=8):
 
 class Alimentable(unittest.TestCase):
     def test_libre(self):
-        self.assertEqual(L.medio_alimentable("a1", medio()), (True, ""))
+        self.assertEqual(L.medio_alimentable("a1", medio(), AHORA), (True, ""))
 
     def test_ocupado_sin_libres(self):
-        ok, motivo = L.medio_alimentable("a1", medio(libres=0))
+        ok, motivo = L.medio_alimentable("a1", medio(libres=0), AHORA)
         self.assertFalse(ok)
         self.assertIn("libres", motivo)
 
     def test_cola_con_tareas_nuevas_recientes(self):
-        self.assertFalse(L.medio_alimentable("a1", medio(quieta=599))[0])
-        self.assertTrue(L.medio_alimentable("a1", medio(quieta=600))[0])
+        # Tarea nueva hace 599 s (< 600 s = 10 min) → NO alimentable
+        self.assertFalse(L.medio_alimentable("a1", medio(ultima_tarea_ts=AHORA - 599), AHORA)[0])
+        # Tarea nueva hace 600 s (= 10 min) → alimentable
+        self.assertTrue(L.medio_alimentable("a1", medio(ultima_tarea_ts=AHORA - 600), AHORA)[0])
+        # Sin campo ultima_tarea_ts → alimentable (compatibilidad hacia adelante)
+        self.assertTrue(L.medio_alimentable("a1", medio(ultima_tarea_ts=None), AHORA)[0])
 
     def test_nunca_sin_orquestador_vivo(self):
         # sin orquestador no se alimenta (se le lanzaría una cola: es el caso de medio_ocioso)
-        ok, motivo = L.medio_alimentable("a1", medio(orquestadores=False))
+        ok, motivo = L.medio_alimentable("a1", medio(orquestadores=False), AHORA)
         self.assertFalse(ok)
         self.assertIn("orquestador", motivo)
 
     def test_compatibilidad_sin_campo_nuevo(self):
         # un latido de un medio con el código viejo no trae cola_viva: no se alimenta, no revienta
-        self.assertFalse(L.medio_alimentable("a1", medio(cola_viva=False))[0])
-        self.assertFalse(L.medio_alimentable("a1", {})[0])
+        self.assertFalse(L.medio_alimentable("a1", medio(cola_viva=False), AHORA)[0])
+        self.assertFalse(L.medio_alimentable("a1", {}, AHORA)[0])
         malo = medio()
         malo["salud"]["cola_viva"]["libres"] = True
-        self.assertFalse(L.medio_alimentable("a1", malo)[0])
+        self.assertFalse(L.medio_alimentable("a1", malo, AHORA)[0])
 
     def test_sin_secreto_o_seco_o_autoritativo(self):
         sin = medio()
         sin["secreto"] = False
-        self.assertFalse(L.medio_alimentable("a1", sin)[0])
+        self.assertFalse(L.medio_alimentable("a1", sin, AHORA)[0])
         seco = medio()
         seco["modo"] = "seco"
-        self.assertFalse(L.medio_alimentable("a1", seco)[0])
-        self.assertFalse(L.medio_alimentable("a1", medio(autoritativo=True))[0])
+        self.assertFalse(L.medio_alimentable("a1", seco, AHORA)[0])
+        self.assertFalse(L.medio_alimentable("a1", medio(autoritativo=True), AHORA)[0])
 
 
 class Plan(unittest.TestCase):
     def plan(self, nodos, listas=8, **s):
-        return L.planificar_resultados("mac", dict(mac(listas), **s), nodos, "mac", 1e9)
+        return L.planificar_resultados("mac", dict(mac(listas), **s), nodos, "mac", AHORA)
 
     def repartos(self, plan):
         return [a for a in plan if a["accion"] == "repartir"]
