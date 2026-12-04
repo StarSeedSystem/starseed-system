@@ -1,0 +1,80 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "ola": "direccion-1129",
+   "prioridad": 80,
+   "capacidad": "media",
+   "id": "BAT1129Sb",
+   "titulo": "La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_pruebas_malla_ordenes_1129.py"
+   ],
+   "depende": [],
+   "prompt": "BAT1129S · VA DESPUÉS DE PRU1129B (mismo archivo). EVIDENCIA REAL (29-11, 22:20 hora local = 30-11 04:20 UTC): la dirección lanzó seguidas, con 5 s entre ellas, tres pruebas de control con `pruebas_malla.py correr <id> --margen 45 --presupuesto 200 --sin-cerrar`: B4-TB-MB-042010 (tableta → Mac), B4-TF-MB-042014 (teléfono → Mac) y B4-TB-TF-042019 (tableta → teléfono). El conductor imprimió para las TRES «fallo sin-aparato» a los 4 s de lanzar cada una. Los archivos de ~/.starseed/produccion/banco-llamadas dicen otra cosa: 042010.resultado.json = {ok:false, motivo:'sin-aparato'} con hora 04:20:13.9Z; 042014 y 042019 = {ok:true, motivo:'aceptada'} con hora 04:20:25.5Z, es decir, escritos DESPUÉS de que el conductor ya hubiera dado su veredicto. El conductor leyó el resultado de la orden anterior y se lo colgó a la nueva. Además el buzón del banco admite una orden a la vez: la segunda y la tercera se quedaron esperando y la app las recogió juntas. Y el veredicto real de cada prueba llegó por el registro de los aparatos mucho después (teléfono → Mac: «fallo:sin-respuesta» a las 04:20:58Z; tableta → teléfono: «fallo:sin-respuesta» a las 04:21:38Z) y el informe no lo recogió. TAREA: 1) cada orden espera SU propio .resultado.json (por id) y nunca acepta uno escrito antes de lanzarla; si no aparece dentro del presupuesto, el veredicto es «sin-dato: la app no recogió la orden», no un motivo heredado. 2) Antes de lanzar una orden, espera a que la anterior haya sido recogida (buzón libre) con un tope claro; si no se libera, dilo en palabras llanas y no lances. 3) El veredicto final de una prueba de control sale de la línea «prueba-fin id=… resultado=… motivo=…» del aparato que controla (propia o reflejada), esperándola duración + margen; «aceptada» solo significa que la orden se entregó. 4) Tabla previa de parejas: con lo que ya se puede leer sin tocar nada (registros de control de la Mac y de la Maggabox), el informe dice en una frase por pareja si el aparato controlado ya aceptó al que controla; si no, la prueba se marca «pendiente de la persona: acepta <controlador> en <controlado> con su código» en vez de «fallo». Nunca aceptes tú un controlador. 5) Pruebas con archivos de resultado simulados que reproduzcan el caso de arriba (resultado viejo presente, el nuevo llega tarde) y fallen sin el arreglo. Informe para personas: sin siglas, diciendo qué aparato y qué hacer.\n\n## PARTE 2 DE 2 (la dirección dividió BAT1129S: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_pruebas_malla_ordenes_1129.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47320816257`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ts/puente/taller_produccion.py\nAuto-merging scripts/puente/test_taller_produccion.py\nerror: could not apply 9515c3823e... direccion-1129 · BAT1129S-d2: La batería de pruebas no mezcla el resultado de una orden con la siguiente y avisa antes qué parejas de aparatos faltan por aceptarse (parte 2 de 2)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47320816257:refs/remotes/origin/nube/47320816257\"` y `git cherry-pick --no-commit fde886a522d5 9515c3823e0b`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/taller_produccion.py, scripts/puente/test_pruebas_malla_ordenes_1129.py, scripts/puente/test_style_frames.py, scripts/puente/test_taller_produccion.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "BAT1129S",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "BAT1129S-d1"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47320816257"
+  },
+  {
+   "id": "IMG-agentes-supervisor-assets-parte-2-invent",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2 · Inventario maestro por escena y catálogo auditado de Poly Haven (CC0)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2 · Inventario maestro por escena y catálogo auditado de Poly Haven (CC0). # Etapa 06 · Assets y Archivos — Parte 2: Inventario por escena y Poly Haven\n\n### 1. Mapa emocional y técnico por escena (Máster 8:51, Versión 5:00 y Cápsulas 9:16)\nCada fila conecta la intención cinematográfica con los activos exactos, su nodo de ejecución y su peso estimado. La transición entre fases guía al espectador desde la intimidad cotidiana hasta la cooperación planetaria sin estridencias.\n\n| Escena / Tramo | Fase y propósito narrativo | Assets Poly Haven (slug / res.) | Tipografía, Archivo, OS y Subtítulos | Audio y Voces (`media-use`) | Nodo | Peso est. |\n|---|---|---|---|---|---|-- Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-critico-direccion-elevacion-narr",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Elevación narrativa, cierre comunitario (Planos 06–08) y hojas de modelo completas para público juvenil",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Elevación narrativa, cierre comunitario (Planos 06–08) y hojas de modelo completas para público juvenil. ## Objetivo de esta propuesta\n\nResolver los 10,0 s faltantes, corregir el desequilibrio de ritmo de la intro canónica y dotar a los tres personajes de calidez genuina para el público general y juvenil sin caer en antropomorfismo ni clichés de terceros.\n\n---\n\n## 1. Arquitectura dual de duración (gancho + cumplimiento de norma)\n\nLa regla de canal exige abrir con «Génesis del símbolo» (29,6 s) toda pieza de 60 s o más. Para que la intro no devore el 40 % de la atención, la etapa 02 debe aprobar **dos formatos coordinados**:\n\n1. **Pieza Maestra de presentación (84,0 s):** Intro canónica (29,6 s =  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-documentalista-version-sobria-do",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión sobria · Dossier documental de rigor editorial y periodismo de soluciones",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión sobria · Dossier documental de rigor editorial y periodismo de soluciones. # 05 Referencias · «Una solución para la paz :)» (Versión sobria)\n\n**Enfoque:** Periodismo de soluciones con trazabilidad documental estricta, serenidad visual y economía de cuadro. Integra lo aprobado en PRD1201 (máster 8:51, corte 5:00, tres cápsulas 9:16 de 45 s, 60 s y 90 s y corrección obligatoria del Acto V: la síntesis de Aurora dice **«Maggasukha»**). Coordina tokens con la identidad audiovisual paralela (#14). El símbolo se usa con criterio de dirección, sin regla rígida.\n\n## (a) Investigación por bloque del guion\n\nFlujo de curaduría: extracción en **NotebookLM (biblioteca)** y respal Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-documentalista-parte-1-arquitect",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 · Arquitectura emocional, (a) Investigación verificada por bloque y (b) Matriz de noticias recientes",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 · Arquitectura emocional, (a) Investigación verificada por bloque y (b) Matriz de noticias recientes. # 05 Referencias · «Una solución para la paz :)» (Versión recomendada)\n\n**Proyecto:** #03 · MetaGenesis (Sociedad StarSeed) · **Rol:** Documentalista de referencias · **Fecha de corte:** 01-12-2026\n**Base integrada:** Etapas 00–03 aprobadas por Maggasukha (PRD1201, 01-12 17:52), máster existente de 8:51 con Acto V «El Concilio del Exocórtex» y coordinación paralela con `#14` (identidad gráfica audiovisual).\n**Entregables objetivo:** Máster final **8:51** (16:9, 24 fps), versión **5:00** (16:9, 24 fps), **tres cápsulas verticales 9:16 (< 60 s, 30 fps)** con dramaturgia propia y adaptaciones **4 Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG-agentes-documentalista-version-sobria-do",
+   "IMG-agentes-critico-direccion-elevacion-narr",
+   "IMG-agentes-supervisor-assets-parte-2-invent",
+   "IMG-agentes-documentalista-parte-1-arquitect",
+   "BAT1129Sb"
+  ]
+ }
+}
