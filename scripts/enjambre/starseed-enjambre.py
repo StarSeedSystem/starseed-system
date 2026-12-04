@@ -3756,6 +3756,7 @@ PROG = cargar_prog()
 # anterior en memoria, la verdad persistida manda (2026-09-10 · Puente).
 PROGRESO_IRREVERSIBLE = {"commit", "bloqueante", "sustituida", "rechazada"}
 
+<<<<<<< HEAD
 #: (PRM1119B-d3) Un rechazo MECÁNICO de las puertas no es una decisión de la dirección: el
 #: revisor lo reescribe como «tarea:alcance». La misma regla que usa el revisor se aplica aquí
 #: para que una reapertura no se pierda al fundir progresos ni se aparte como «ya cerró otra ola».
@@ -3767,6 +3768,18 @@ def es_rechazo_mecanico(valor):
     if not isinstance(valor, dict) or valor.get("estado") != "rechazada":
         return False
     return bool(_RECHAZO_MECANICO.search(str(valor.get("nota") or "")))
+=======
+#: (A018C6A91) «rechazada» por no tocar archivos NO es una decisión: el revisor la reescribe
+#: como tarea:alcance. Si el orquestador la diera por cerrada, la reescritura nunca correría y
+#: sus dependientes esperarían para siempre («otra ola ya la cerró»).
+_RECHAZO_MECANICO_DISCO = re.compile(r"^no toco NINGUNO de los", re.I)
+
+
+def _rechazo_mecanico(valor):
+    """¿La entrada del progreso es un rechazo mecánico de las puertas (reparable)?"""
+    return (isinstance(valor, dict) and valor.get("estado") == "rechazada"
+            and bool(_RECHAZO_MECANICO_DISCO.search(str(valor.get("nota") or ""))))
+>>>>>>> a816279b3 (salvavidas · A018C6A91b: trabajo del agente antes de las puertas (tsc / vitest))
 
 
 #: (1106) Cerradas sin código que integrar: descartada, o «no aplica» (su propósito ya estaba en main).
@@ -3802,7 +3815,11 @@ def cerradas_en_disco(cada_s=30, ruta=None):
                     for k, v in disco.items()
                     if isinstance(v, dict)
                     and v.get("estado") in (PROGRESO_IRREVERSIBLE | CERRADAS_SIN_CODIGO)
+<<<<<<< HEAD
                     and not es_rechazo_mecanico(v)
+=======
+                    and not _rechazo_mecanico(v)
+>>>>>>> a816279b3 (salvavidas · A018C6A91b: trabajo del agente antes de las puertas (tsc / vitest))
                 )
         except Exception:
             pass
