@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { WIDGET_MANIFEST, DEFAULT_MANIFEST } from "../widget-manifest";
+import { WIDGET_MANIFEST } from "../widget-manifest";
 import { MIN_SEGURO } from "../calidad-widget";
 import type { WidgetType } from "../dashboard-types";
 
@@ -10,20 +10,21 @@ import type { WidgetType } from "../dashboard-types";
 // hasta romperle la maquetación (Ola 305).
 // ════════════════════════════════════════════════════════════════
 //
-// VERIFICADO: TRADUCTOR está completamente declarado:
-//   - dashboard-types.ts:44 (WidgetType union)
-//   - widget-manifest.ts:138 (WIDGET_MANIFEST entry)
-//   - test.ts:64 (TODOS_LOS_TIPOS array)
+// TRADUCTOR queda declarado en:
+//   - dashboard-types.ts:123 (unión WidgetType)
+//   - widget-manifest.ts:138 (entrada WIDGET_MANIFEST)
+//   - este archivo, dentro de TODOS_LOS_TIPOS
 //
-// NOTA: TRADUCTOR usa categoría "ia" en el manifiesto, pero
-// widget-function-style.ts (catálogo del diálogo de añadir) lo mapea
-// a "utility". Esa discrepancia se resuelve en TU25; no tocar aquí.
+// El catálogo del diálogo de añadir (add-widget-dialog.tsx:440) ya lista
+// TRADUCTOR con primaryCategory "utilidades", y widget-function-style.ts:103
+// lo tiñe como "ai". Armonizar esa categoría con el manifiesto ("ia") es
+// deuda de TU25: aquí no se toca ningún archivo fuera de estos tres.
 // ════════════════════════════════════════════════════════════════
 
-// Lista exhaustiva de valores de WidgetType, derivada de la unión literal
-// de dashboard-types.ts. Si alguien añade un tipo nuevo y lo olvida aquí,
-// el test de «tipos declarados vs unión» de abajo lo destapa porque el
-// array se comprueba contra el catálogo completo de add-widget-dialog.
+// Lista de valores de WidgetType mantenida a mano a partir de la unión
+// literal de dashboard-types.ts. El primer test comprueba que cada tipo
+// tiene entrada en WIDGET_MANIFEST; el segundo, que no hay repetidos y que
+// toda clave del manifiesto corresponde a un tipo conocido.
 const TODOS_LOS_TIPOS: WidgetType[] = [
     // ── Primera generación ──
     "EXPLORE_NETWORK", "MY_PAGES", "POLITICAL_SUMMARY", "LEARNING_PATH",
@@ -82,7 +83,7 @@ describe("WIDGET_MANIFEST completitud", () => {
         ).toBe("Tipos sin entrada en WIDGET_MANIFEST: ninguno");
     });
 
-    it("la lista de tipos cubre la unión completa de WidgetType sin repetidos", () => {
+    it("la lista de tipos no tiene repetidos y cubre todas las claves del manifiesto", () => {
         const unicos = new Set(TODOS_LOS_TIPOS);
         expect(unicos.size).toBe(TODOS_LOS_TIPOS.length);
         // Cobertura: cada clave declarada en el manifiesto existe como tipo.
