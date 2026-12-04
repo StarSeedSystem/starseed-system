@@ -1,8 +1,8 @@
 /**
- * Montajes de los recibos de entrega de la malla en su pantalla real
- * (Ola 1012Q, contrato §6–§7): con dos recibos falsos se pintan DOS filas,
- * cada una con su dato y su estado; sin recibos se declara el vacío honesto.
- * Jsdom, sin tocar el store vivo: los recibos entran por el hook de la malla.
+ * Montajes de la malla de sílice en Señales (Ola 1012Q, contrato §6–§7):
+ * con dos recibos falsos de entrega se pintan DOS filas, cada una con su
+ * dato, hora, estado, medio y ruta. Jsdom, sin tocar el store vivo: los
+ * recibos entran por la prop de inyección del panel.
  * Prueba también PermisosAntenas: inventario honesto por plataforma y estado de permisos.
  */
 
@@ -48,17 +48,29 @@ import { DeliveryReceiptsPanel } from "@/components/mesh/delivery-receipts-panel
 import PermisosAntenas from "@/components/malla/permisos-antenas";
 import { inventarioPorMedio } from "@/lib/malla/cristal/permisos-antenas";
 
-const reciboFalso = (id: string, resumen: string, status: DeliveryStatus): DeliveryReceipt => ({
+/** Recibo fijo de entrega del mesh, para no depender del reloj ni de la red. */
+const reciboFalso = (
+  id: string,
+  resumen: string,
+  status: "delivered" | "sent",
+): DeliveryReceipt => ({
   id,
-  scope: "local-group" as TransmitScope,
-  cls: "P1" as TrafficClass,
+  scope: "private",
+  cls: "P2",
   summary: resumen,
-  status,
   hops: [
-    { via: "server" as TransmitVia, label: "Servidor", role: "primary", status: "confirmed" as HopStatus, detail: "fila creada", through: "nube", at: 1 },
+    {
+      via: "server-relay",
+      label: "Relé del servidor",
+      role: "primary",
+      status: status === "delivered" ? "confirmed" : "sent",
+      detail: "prueba",
+      at: 1759000000000,
+    },
   ],
-  startedAt: 1,
-  endedAt: 2,
+  status,
+  startedAt: 1759000000000,
+  endedAt: 1759000000000,
 });
 
 afterEach(() => {
@@ -66,6 +78,37 @@ afterEach(() => {
   estado.recibos = [];
   vi.clearAllMocks();
   localStorage.clear();
+});
+
+describe("DeliveryReceiptsPanel montado en Señales", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("pinta una fila por cada recibo de entrega (dos recibos falsos → dos filas)", () => {
+    render(
+      <DeliveryReceiptsPanel
+        recibos={[
+          reciboFalso("dlv-uno", "Nota de prueba uno", "delivered"),
+          reciboFalso("dlv-dos", "Nota de prueba dos", "sent"),
+        ]}
+      />,
+    );
+    expect(screen.getAllByTestId("fila-recibo")).toHaveLength(2);
+    // Cada fila enseña su dato y su estado traducido al modelo único.
+    expect(screen.getByText("Nota de prueba uno")).not.toBeNull();
+    expect(screen.getByText("Recibido")).not.toBeNull();
+    expect(screen.getByText("Nota de prueba dos")).not.toBeNull();
+    expect(screen.getByText("Enviado")).not.toBeNull();
+    // El medio de la ruta confirmada via publicada como pastilla.
+    expect(screen.getAllByText("Servidor").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("declara su estado vacío cuando aún no hay ningún recibo", () => {
+    render(<DeliveryReceiptsPanel recibos={[]} />);
+    expect(screen.queryAllByTestId("fila-recibo")).toHaveLength(0);
+    expect(screen.getByText(/aún no hay recibos/)).not.toBeNull();
+  });
 });
 
 describe("recibos de entrega montados en la pantalla de malla", () => {
@@ -82,7 +125,8 @@ describe("recibos de entrega montados en la pantalla de malla", () => {
     expect(screen.getByText("Entregado")).toBeInTheDocument();
     expect(screen.getByText("Nota de prueba dos")).toBeInTheDocument();
     expect(screen.getByText("Enviado")).toBeInTheDocument();
-    expect(screen.getAllByText(/Servidor/).length).toBeGreaterThanOrEqual(1);
+    // El label del hop es "Relé del servidor" (no "Servidor" que es el medio)
+    expect(screen.getAllByText(/Relé del servidor/).length).toBeGreaterThanOrEqual(1);
   });
 
   it("declara su estado vacío cuando aún no hay ningún recibo", async () => {
