@@ -69,6 +69,18 @@ class TestFormaDelEncargo(unittest.TestCase):
         self.assertEqual(t["depende"], [])
         self.assertEqual(t["archivos"], [])
 
+    def test_el_titulo_de_la_ola_dice_imaginacion(self):
+        self.assertEqual(
+            DD.tarea_de(P, "2026-09-17", 0)["ola"],
+            "Ola Imaginación 2026-09-17 · lo que el análisis nocturno encontró",
+        )
+
+    def test_el_resumen_dice_imaginacion_diaria(self):
+        self.assertTrue(DC.resumen([{"titulo": "Algo"}]).startswith(
+            "Imaginación diaria leída: encargo 1"))
+        self.assertTrue(DC.resumen([]).startswith(
+            "Imaginación diaria leída: nada accionable"))
+
 
 class TestTextosDeImaginacion(unittest.TestCase):
     """Lo que lee una persona dice «Imaginación», no «Dream» (Ola 1021I, §2).
