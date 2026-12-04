@@ -10,7 +10,7 @@ import {
   plataformaInsomne,
   type MedioAnuncio,
 } from "@/components/cerebro/insomne-ficha";
-import { capacidadInsomne, debeSoltarTrabajo } from "@/lib/neurons/insomne";
+import { capacidadInsomne, debeSoltarTrabajo, politicaInsomne } from "@/lib/neurons/insomne";
 
 describe("capacidadInsomne · ficha", () => {
   it("un servidor no depende de la plataforma que declare", () => {
@@ -39,6 +39,18 @@ describe("plataformaInsomne · rescate BLD1025B-d3", () => {
   it("traduce Android de la neurona a la plataforma del contrato", () => {
     expect(plataformaInsomne({ platform: "Android" })).toBe("android");
   });
+
+  it("traduce macOS, iPadOS, Windows, Linux a sus claves de contrato", () => {
+    expect(plataformaInsomne({ platform: "macOS" })).toBe("macos");
+    expect(plataformaInsomne({ platform: "iPadOS" })).toBe("ios");
+    expect(plataformaInsomne({ platform: "Windows" })).toBe("windows");
+    expect(plataformaInsomne({ platform: "Linux" })).toBe("linux");
+  });
+
+  it("un servidor no depende de la plataforma: ya está siempre encendido", () => {
+    expect(plataformaInsomne({ platform: "Linux" }, "server")).toBe("servidor");
+    expect(plataformaInsomne({ platform: "macOS" }, "server")).toBe("servidor");
+  });
 });
 
 describe("anuncio de presencia y relevo de trabajo · rescate BLD1025B-d3", () => {
@@ -61,5 +73,21 @@ describe("anuncio de presencia y relevo de trabajo · rescate BLD1025B-d3", () =
     if (!estado) throw new Error("un anuncio vigente debe convertirse en estado");
     expect(estado.activo).toBe(true);
     expect(debeSoltarTrabajo(estado, AHORA)).toBe(true);
+  });
+
+  it("una sesión vencida no se finge activa: estadoDePresencia devuelve null", () => {
+    const estado = estadoDePresencia(anuncio(AHORA - 1_000), "m1", AHORA);
+    expect(estado).toBeNull();
+  });
+});
+
+describe("politicaInsomne · rescate BLD1025B-d3", () => {
+  it("aplica la política parcial sin apagar lo demás", () => {
+    const p = politicaInsomne({ agentes: false });
+    expect(p.agentes).toBe(false);
+    expect(p.malla).toBe(true);
+    expect(p.biblioteca).toBe(true);
+    expect(p.programados).toBe(true);
+    expect(p.servidorCerebro).toBe(true);
   });
 });
