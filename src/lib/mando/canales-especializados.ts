@@ -46,6 +46,8 @@ export interface PerfilCanalEspecializado {
     reglasClave: string[];
     accionesRapidas: AccionRapidaCanal[];
     tono: "violet" | "sky" | "emerald";
+    medios: string[];
+    nodos: { nombre: string; papel: string }[];
 }
 
 export interface PerfilPestanaDireccion {
@@ -116,6 +118,22 @@ export const PERFILES_CANALES: Record<IdCanalEspecializado, PerfilCanalEspeciali
             },
         ],
         tono: "violet",
+        medios: [
+            "telegram",
+            "hermes",
+            "antigravity_cli",
+            "claude_cowork",
+            "claude_cli",
+            "codex",
+            "astraura_neurona",
+            "metagenesis_localhost",
+            "espejo_jsonl",
+        ],
+        nodos: [
+            { nombre: "Mac", papel: "Nodo principal de dirección" },
+            { nombre: "Maggabox", papel: "Almacenamiento P2P distribuido" },
+            { nombre: "A1-Oracle", papel: "Nodo de compilación y dirección remota" },
+        ],
     },
     general: {
         id: "general",
@@ -167,6 +185,22 @@ export const PERFILES_CANALES: Record<IdCanalEspecializado, PerfilCanalEspeciali
             },
         ],
         tono: "sky",
+        medios: [
+            "telegram",
+            "hermes",
+            "antigravity_cli",
+            "claude_cowork",
+            "claude_cli",
+            "codex",
+            "astraura_neurona",
+            "metagenesis_localhost",
+            "espejo_jsonl",
+        ],
+        nodos: [
+            { nombre: "A1-Oracle", papel: "Nodo de orquestador único" },
+            { nombre: "worktrees", papel: "Entorno de trabajo aislado por tarea" },
+            { nombre: "Supabase", papel: "Base de datos sincronizada" },
+        ],
     },
     audiovisual: {
         id: "audiovisual",
@@ -243,6 +277,22 @@ export const PERFILES_CANALES: Record<IdCanalEspecializado, PerfilCanalEspeciali
             },
         ],
         tono: "emerald",
+        medios: [
+            "telegram",
+            "hermes",
+            "antigravity_cli",
+            "claude_cowork",
+            "claude_cli",
+            "codex",
+            "astraura_neurona",
+            "metagenesis_localhost",
+            "espejo_jsonl",
+        ],
+        nodos: [
+            { nombre: "StarSeed-A1", papel: "Nodo de producción y sintetis multiformato" },
+            { nombre: "NotebookLM", papel: "Motor de síntesis en 9 formatos" },
+            { nombre: "Drive-producción", papel: "Almacenamiento de activos de producción" },
+        ],
     },
 };
 
