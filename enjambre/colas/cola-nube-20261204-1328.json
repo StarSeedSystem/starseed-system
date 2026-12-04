@@ -1,0 +1,161 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "ola": "direccion-1201",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "corregido": "2026-12-01 18:38:02",
+   "segundos": 115,
+   "t": "2026-12-02 11:41:15",
+   "intentos_auto": 0,
+   "quitar_dependencias": [
+    "GEN1201Vb"
+   ],
+   "medio": "nube",
+   "t_reasignada": 1796196289.8100858,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "CAN1201Mb-d1",
+   "titulo": "Cada canal de dirección conoce y sincroniza TODOS sus medios (Telegram, Hermes, Antigravity CLI, Claude, Codex, Astraura en cada neurona, no (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py",
+    "scripts/puente/test_sincronizador_medios_1201.py",
+    "src/components/chats-genesis/"
+   ],
+   "depende": [],
+   "prompt": "CAN1201M · PETICIÓN DE MAGGASUKHA (30-11): «MetaGenesis debe recordar los canales y los medios de cada canal — también Hermes y Antigravity CLI y todos los demás — en cada nodo y medio de desarrollo y producción, como medios sincronizados y potenciados entre sí usando las capas de la red StarSeed de todo tipo (malla P2P y todas las capas); desde cada chat de MetaGenesis y de Astraura deben mostrarse, en las capas de conciencia y señales, los medios de neuronas y nodos disponibles con las capacidades que ofrecen y a través de qué antenas, capas de señales y medios de transmisión van las sincronizaciones en tiempo real de todos los medios por los canales, para cada caso y desde cualquier medio». ESTADO REAL (registro ~/.starseed/canales-direccion.json, 30-11): los tres canales (Principal @starseed_neurocortex_bot, General @starseed_puente_bot, Audiovisual y diseño @StarSeed_Design_bot) tienen sesión de Hermes, bot de Telegram, puente de Astraura y espejo jsonl; SOLO el principal tiene chat de Antigravity (antigravity_chat_id); ninguno registra Claude (Cowork y claude -p), Codex/ChatGPT, ni los nodos que lo mueven (Mac, A1 de Oracle, Maggabox) ni las neuronas (MaggaBook, Maggaboard, Maggaphone). La tabla canónica está en metagenesis.md, sección «📡 Canales de dirección y sus medios». TAREA: 1) Registro completo por canal en canales-direccion.json (sin valores secretos: solo nombres de variables): medios (telegram, hermes, antigravity_cli con su chat por canal — crea los que faltan con la orden agy del propio sistema, sin pedir nada a la persona —, claude_cowork, claude_cli, codex, astraura por neurona, metagenesis localhost, espejo jsonl) y nodos que lo sirven, cada uno con su papel. 2) `sincronizador_direccion.py medios [--canal X]`: lista por canal cada medio con su estado vivo (última señal, si recibe y si envía) y avisa en llano del que esté caído o sin nombre igual. 3) `publicar-canal` entrega a TODOS los medios del canal (incluidos Hermes y el chat de Antigravity) y anota en cada mensaje por qué medio llegó a cada uno. 4) En cada chat de canal de MetaGenesis y de Astraura (pestaña Genesis), un panel plegable «Medios del canal» en tiempo real: cada medio y cada neurona/nodo que lo sostiene, sus capacidades (las que ya anuncian por anuncio-capas.ts y la sección Señales), y por qué antena, capa de señales o medio de transmisión va su sincronización (wifi directo, Bluetooth, router, internet, relevo…), con el principio «directo primero» de metagenesis.md. 5) Pruebas: pytest del registro y de `medios` con medios simulados; vitest del panel. PROHIBIDO en pruebas: Telegram, GitHub, Antigravity o cualquier red real y credenciales; nunca imprimir tokens ni ids de chat de Telegram. HALLAZGO 01-12 (dirección): `agy --conversation <id>` desde la CLI NO llega al chat del IDE (error «trajectory not found»: el chat vive dentro del servidor del IDE). Para que el chat de Antigravity IDE de cada canal vea Hermes, Telegram y MetaGenesis, añade al MCP starseed-director (scripts/puente/mcp_director.py) una herramienta «leer_canal(canal, desde)» que devuelva los mensajes nuevos del canal, y una regla del espacio de trabajo para que el agente del IDE la llame al empezar cada turno. Declara mcp_director.py en tus archivos si lo tocas.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: scripts/puente/sincronizador_direccion.py, scripts/puente/test_sincronizador_medios_1201.py, src/components/chats-genesis/, src/lib/mando/canales-especializados.ts, scripts/puente/mcp_director.py no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 2 (la dirección dividió CAN1201Mb: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/sincronizador_direccion.py, scripts/puente/test_sincronizador_medios_1201.py, src/components/chats-genesis/. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CAN1201Mb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "ola": "AGY1201",
+   "prioridad": 95,
+   "capacidad": "media",
+   "adelantar": "2026-12-01 18:46 · Maggasukha: «…y los modelos de Gemini de Google…»",
+   "id": "AGY1201C-d2",
+   "titulo": "Los mejores modelos gratuitos de la API de Gemini en la flota capaz (no solo flash-lite) (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/test_pasarelas.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/motores-diseno-1201.md §3 AGY1201C. El informe de pasarelas da a google solo gemini-3.5-flash-lite (fuera de la flota capaz). En el renovador, consulta models de la API de Gemini con la clave del nodo (sin escribirla nunca), elige los mejores gratuitos vivos (flash antes que flash-lite; pro solo si es gratuito) con una sonda barata, y publícalos en modelos_extra de la pasarela google. Nunca modelos de pago. Pruebas sin red.\n\n## PARTE 2 DE 2 (la dirección dividió AGY1201C: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/test_pasarelas.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "AGY1201C",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "dependencias_ya_en_main": [
+    "AGY1201C-d1"
+   ]
+  },
+  {
+   "ola": "direccion-1201",
+   "prioridad": 93,
+   "capacidad": "alta",
+   "medio": null,
+   "t_reasignada": 1796112685.0850828,
+   "t": "2026-12-01 05:25:02",
+   "segundos": 458,
+   "modelos_fallidos": [
+    "agy/gemini-4-neon-medium"
+   ],
+   "rama": "ola/CAN1201D",
+   "sha": null,
+   "sustituida_por": "CAN1201Db",
+   "modelo_siguiente": null,
+   "intentos_auto": 0,
+   "reintentos_medio": 1,
+   "corregido": "2026-11-30 22:12:52",
+   "modelo": "codex/gpt-5.6-sol",
+   "id": "CAN1201Dc-d2",
+   "titulo": "Canal de diseño (Audiovisual y diseño · @StarSeed_Design_bot): que se vean sus mensajes y se pueda escribir en él desde todos los medios (parte 2 de 2)",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py"
+   ],
+   "depende": [],
+   "prompt": "CAN1201D · PETICIÓN DE MAGGASUKHA (30-11, 19:20, con captura): «arregla el canal de diseño en todos sus medios». EVIDENCIA: en la app (Astraura IA y Orquestación › Genesis › «Síntesis de producción StarSeed», canal «Audiovisual y diseño · @StarSeed_Design_bot») se ve «Sin mensajes en la copia de «Síntesis de producción StarSeed» (último latido: 19:20)» y la caja de escribir está bloqueada con «Escribir a Peticiones llega cuando el A1 tenga la versión nueva. Mientras tanto, aquí se lee y en Telegram sigue funcionando.» (TEXTO_A1_SIN_ESCRITURA, hilo-puente.tsx:83). Pero la fuente SÍ tiene mensajes: starseed_memory_root/mando/director/audiovisual.jsonl tiene 28, el último a las 17:22 del 30-11 («Canal de diseño ordenado: 12 casos con número en el tablero…»), y el espejo de la Mac los sube (/tmp/starseed-genesis-chats.log: «espejo: canal audiovisual · N registro(s) a direccion»; genesis_chats_logica.py:556 los mete en la fuente compartida `direccion` con canalEspecializado=audiovisual). La vista (hilo-puente.tsx:202–216) pide el feed `direccion` y filtra en el cliente por canalEspecializado === 'audiovisual': si el canal principal llena la ventana del feed, los del canal de diseño quedan fuera y se ve vacío. Confírmalo antes de arreglar. TAREA, en la causa y para TODOS los medios (app de la Mac, Android, Linux, web y Telegram): 1) Ver: los mensajes del canal de diseño se piden por su propia fuente o filtrados en el servidor (no filtrando una ventana compartida); la conversación completa aparece en orden, con autor y hora, igual en todos los medios. 2) Escribir: la caja se habilita ya, sin esperar al A1: lo escrito sale por el mismo camino que usa la dirección (`sincronizador_direccion.py publicar-canal --canal audiovisual`, que publica en la sesión de Hermes del canal, en `director/audiovisual.jsonl` y en Telegram por `@StarSeed_Design_bot` con sendMessage) y vuelve a la vista; si algo falla, dilo en palabras llanas en la caja, nunca en silencio. Cuando el A1 tenga la versión nueva, puede usar su vía propia sin cambiar lo que ve la persona. 3) Nombre: un solo nombre visible en todos los medios, el del registro ~/.starseed/canales-direccion.json (corre `sincronizador_direccion.py nombres` y arregla lo que marque). 4) Pruebas: vitest de la vista con un feed donde el principal llena la ventana y el de diseño sigue apareciendo; prueba de escribir (envío simulado, nunca un Telegram real en una prueba); pytest del espejo. PROHIBIDO en pruebas: tocar Telegram, GitHub o cualquier red real o credencial. En Zapier › Telegram nunca usar «New Message» ni la lista de chats de @StarSeed_Design_bot. Captura final de la vista con mensajes en escritorio y a 390 px.\n\n## REPARACIÓN\nCorrige todos los errores de TypeScript de los archivos declarados:\n{\"t\": \"2026-11-30 22:01:45\", \"tarea\": \"CAN1201D\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n{\"t\": \"2026-12-01 05:25:02\", \"tarea\": \"CAN1201D\", \"paso\": \"tsc\", \"errores_antes\": 1, \"errores_despues\": 1, \"reparado\": false}\n$ npx tsc --noEmit --skipLibCheck\n 7: 0x105299190 v8::internal::Handle<v8::internal::FixedArray> v8::internal::TaggedArrayBase<v8::internal::FixedArray, v8::internal::TaggedArrayShape, v8::internal::HeapObject>::Allocate<v8::internal::Isolate>(v8::internal::Isolate*, int, std::__1::optional<v8::internal::CombinationAssertScope<v8::internal::PerThreadAssertScopeDebugOnly<(v8::internal::PerThreadAssertType)0, false>, v8::internal::PerThreadAssertScopeDebugOnly<(v8::internal::PerThreadAssertType)1, false>>>*, v8::internal::AllocationType) [/opt/homebrew/Cellar/node@22/22.23.3/lib/libnode.127.dylib]\n$ npx tsc --noEmit --skipLibCheck\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 2 DE 2 (la dirección dividió CAN1201Dc: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/sincronizador_direccion.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CAN1201Dc",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "CAN1201Dc-d1-d3"
+   ]
+  },
+  {
+   "ola": "terminal-neuronas-1125",
+   "prioridad": 90,
+   "capacidad": "alta",
+   "revisor": {
+    "origen": "TRM1125B-d2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "id": "TRM1125Bb",
+   "titulo": "Terminal entre neuronas: ejecución nativa con salida en vivo (comando terminal_ejecutar) (parte 2 de 3) (parte 2 de 3)",
+   "archivos": [
+    "native/src-tauri/capabilities/default.json"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee architecture/terminal-entre-neuronas.md y architecture/control-remoto-entre-neuronas.md (sus reglas siguen en pie: permiso apagado por defecto y encendido en el propio aparato, aviso visible, «Terminar» y «Quitar permiso», órdenes selladas con anti-repetición y topes, nada entra con el aparato bloqueado, las contraseñas nunca viajan). Toca SOLO los archivos listados; pruebas junto al código; tsc sin errores; sin dependencias npm ni crates nuevos; comandos nativos nuevos en COMANDOS_APP, capability e inventario. Ejecuta en el aparato controlado lo que permite el nivel concedido, con salida en vivo por tuberías (sin PTY si no hay crate), tope de tiempo y de salida, cancelación con «Terminar», y registro. La lógica de decisión (¿se permite esta orden con este permiso?) en terminal_remota_logica.rs con pruebas. Nivel administrador: solo a través del ayudante con privilegios (TRM1125C), nunca sudo con contraseña.\n\n## PARTE 2 DE 3 (la dirección dividió TRM1125B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: native/src-tauri/build.rs, native/src-tauri/capabilities/default.json, architecture/permisos-y-control-del-dispositivo.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 2 DE 3 (la dirección dividió TRM1125B-d2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: native/src-tauri/capabilities/default.json. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47376450915`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: cargo check falló: error: could not find `Cargo.toml` in `/Users/alex/Documents/starseed-wt/_traer/TRM1125B-d2c` or any parent directory\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47376450915:refs/remotes/origin/nube/47376450915\"` y `git cherry-pick --no-commit dbecc3b7f115`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: native/src-tauri/build.rs, native/src-tauri/capabilities/default.json.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "TRM1125B-d2-d1"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47376450915"
+  },
+  {
+   "id": "REAPLICAR-20261202-061916",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "vitest.config.ts"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261202-061904. MANIFIESTO.json tiene los detalles.\n\nArchivos: vitest.config.ts\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261202-061904. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "IMG-agentes-director-produccion-parte-3-ruta",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 · Rutas A/B/C, Matriz de Riesgos, Calendario y Decisiones de Maggasukha",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · Rutas A/B/C, Matriz de Riesgos, Calendario y Decisiones de Maggasukha. ## Comparativa de las tres rutas de producción\n\n| Dimensión | Ruta A · Local gratuita | Ruta B · Mixta (Recomendada equilibrio) | Ruta C · Premium (Despliegue máximo) |\n| :--- | :--- | :--- | :--- |\n| **Hardware Blender** | Mac / A1 (Eevee Next / Cycles ligero) | Mac + A1 (Cycles en cristal líquido) | Maggabox (Cycles volumétrico + cáusticas) |\n| **Tiempo render Blender** | ~4–6 h por escena | ~6–8 h por escena | ~10–14 h por escena |\n| **HyperFrames** | Completo (portales/OS) | Completo (portales/OS) | Completo + microtransiciones de capa |\n| **Higgsfield** | 0 tomas · **0 créditos** | 2 toma Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-estratega-difusion-parte-2-pieza",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2 · Piezas verticales y carrusel: YouTube Shorts, Instagram (Reels y Carrusel) y TikTok",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2 · Piezas verticales y carrusel: YouTube Shorts, Instagram (Reels y Carrusel) y TikTok. # Paquete de difusión multiformato · Versión final (Parte 2/4)\n\nTodas las piezas verticales (< 60 s) **no incluyen la intro canónica** y se diseñan en encuadre nativo **9:16** (o **4:5** para carrusel), nunca como recortes automáticos del 16:9. Se producen con `talking-head-recut`, `motion-graphics`, `slideshow`, `music-to-video` y subtítulos `embedded-captions` (una idea por línea, alto contraste, sin palabras saltando). Rótulo obligatorio en pantalla: **«Visualización · StarSeed OS en desarrollo»**.\n\n---\n\n## 5. Red 3 · YouTube Shorts (Serie de 3 cápsulas)\n\n### Short A · «No combatimos, diseñ Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG-agentes-director-produccion-parte-3-ruta",
+   "IMG-agentes-estratega-difusion-parte-2-pieza",
+   "REAPLICAR-20261202-061916",
+   "AGY1201C-d2",
+   "CAN1201Dc-d2",
+   "CAN1201Mb-d1",
+   "TRM1125Bb"
+  ]
+ }
+}
