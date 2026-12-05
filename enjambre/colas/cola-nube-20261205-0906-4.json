@@ -1,0 +1,64 @@
+{
+ "ola": "oracle-20261205",
+ "medio": "oracle",
+ "tareas": [
+  {
+   "id": "GUI1021Cb",
+   "ola": "1021G",
+   "titulo": "Guías · los diez temas en el tour de Aurora (y cerebros/librería corregidos)",
+   "archivos": [
+    "src/components/onboarding/aurora-guide.tsx",
+    "src/components/onboarding/__tests__/aurora-guide-temas.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/guias-introduccion.md (§ indicado); los textos de §3 son la fuente de verdad: cópialos tal cual, sin inventar ni añadir funciones. §2 y §3. En `STEPS` de `aurora-guide.tsx`, después de `astraura` y `perfil`, añade un paso por cada tema de `TODOS_LOS_TEMAS` construido desde los datos (key, title=titulo, body=cuerpo, say=voz, ask=preguntaAurora, go → `safeGoto(router, ruta)`), con su icono lucide y su color Trinity; sustituye los pasos `cerebros` y `libreria` por `neuronas-cerebro` y `libreria-biblioteca` (que ya están entre los temas). No cambies nada más del componente. Pruebas: el tour tiene los diez temas en orden, ningún paso repetido, y el paso de cerebro lleva a `/cerebro`. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; nada de `any`; textos en español con acentos; animaciones con framer-motion que respetan reduced-motion; dianas de 44 px y cursor pointer; honestidad radical (lo que no existe no se presenta como hecho).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40121255017`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40121255017:refs/remotes/origin/nube/40121255017\"` y `git cherry-pick --no-commit 86d85973e7d6`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/onboarding/__tests__/aurora-guide-temas.test.tsx, src/components/onboarding/aurora-guide.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40121255017",
+   "dependencias_ya_en_main": [
+    "GUI1021B"
+   ]
+  },
+  {
+   "id": "RLB1020Cb",
+   "ola": "repos-libreria-1020",
+   "titulo": "Protomolécula · fichas de solidcraft, detectron2 y mesh2motion",
+   "archivos": [
+    "src/lib/protomolecula/catalogo-herramientas.ts",
+    "src/lib/protomolecula/__tests__/catalogo-herramientas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/repos-libreria-1020.md §3 y §4, y el catálogo config/repos-libreria-1020.json (entradas lib-solidcraft, lib-detectron2, lib-mesh2motion). Añade 3 fichas HerramientaProto a CATALOGO_PROTOMOLECULA (src/lib/protomolecula/catalogo-herramientas.ts), con el MISMO patrón que las fichas existentes (mira photocraft como modelo). Datos VERIFICADOS el 2026-10-20:\n- solidcraft: id 'solidcraft', categoría la de CAD/3D paramétrico que ya exista (si no hay, usa la más cercana de 3D), tipo 'app', licencia 'Apache-2.0', codigo 'https://github.com/tangency-labs/solidcraft', web 'https://solidcraft.io', actualizacion {fuente:'github-releases', ref:'tangency-labs/solidcraft', ultimaVersion:'v0.16.2', fechaVersion:'2026-10-19'}, control.via incluye 'mcp'. Aviso: proyecto joven, fijar SHA.\n- detectron2: id 'detectron2', categoría de visión/segmentación (o la más cercana), tipo 'libreria', licencia 'Apache-2.0', licenciaPesos 'NOASSERTION' (por modelo), codigo 'https://github.com/facebookresearch/detectron2', web 'https://detectron2.readthedocs.io/en/latest/', actualizacion {fuente:'github-tags', ref:'facebookresearch/detectron2', ultimaVersion:'v0.6', fechaVersion:'2021-11-15'}. Aviso: pesos del model zoo con licencias propias; elegir solo libres.\n- mesh2motion: id 'mesh2motion', categoría de 3D/animación, tipo 'app', licencia 'MIT', codigo 'https://github.com/Mesh2Motion/mesh2motion-app', web null, actualizacion {fuente:'github-tags', ref:'Mesh2Motion/mesh2motion-app', ultimaVersion:null, fechaVersion:null}. Aviso: assets CC0; sin releases aún. Rellena medios/integracion/formatos/control/ia/estado/motivo/verificado:'2026-10-20' de forma honesta y conservadora (estado 'integrable' solo si de verdad encaja; si no, 'candidata' con el motivo).\nTest: las 3 ids existen, son únicas, con codigo de GitHub y actualizacion.fuente válida.\n Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; módulos puros sin `node:*` en cliente; nada de `any`; honestidad radical en cada ficha (qué hace DE VERDAD; botón deshabilitado con `comingSoon:true` si aún no hay efecto); respeta `canal` y licencia de cada entrada; NO incluyas zhaoxuya520/reverse-skill (excluida por seguridad).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40112131917`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40112131917:refs/remotes/origin/nube/40112131917\"` y `git cherry-pick --no-commit ec807d038396`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/protomolecula/__tests__/catalogo-herramientas.test.ts, src/lib/protomolecula/catalogo-herramientas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40112131917"
+  },
+  {
+   "id": "IMG1020Bb",
+   "ola": "1020U",
+   "titulo": "ComfyUI · cliente puro: enviar el flujo, seguir el historial, bajar por /view y leer los checkpoints",
+   "archivos": [
+    "src/lib/imagenes/adaptadores/comfyui-cliente.ts",
+    "src/lib/imagenes/adaptadores/__tests__/comfyui-cliente.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). Cliente puro con `fetch`, reloj y espera inyectados y `redirect: \"manual\"` (como `src/lib/protomolecula/servicio-local.ts`): `POST {base}/prompt` con `{prompt: flujo, client_id}` → `prompt_id`; si vuelven `node_errors` o `error`, texto legible en español; sigue `GET {base}/history/{prompt_id}` hasta que haya `outputs` (con tope de tiempo y `POST {base}/interrupt` al cancelar); saca las imágenes `{filename, subfolder, type}` y arma `{base}/view?…` con URLSearchParams; `checkpointsDisponibles()` lee `GET {base}/object_info/CheckpointLoaderSimple` (`input.required.ckpt_name[0]`); `salud()` lee `GET {base}/system_stats` (dispositivos y VRAM). Pruebas con fetch simulado: éxito, node_errors, tiempo agotado, sin checkpoints. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40106027827`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40106027827:refs/remotes/origin/nube/40106027827\"` y `git cherry-pick --no-commit c63c9bc4088c 414c8c6f8505`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/imagenes/adaptadores/__tests__/comfyui-cliente.test.ts, src/lib/imagenes/adaptadores/comfyui-cliente.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "IMG1020A"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40106027827"
+  },
+  {
+   "id": "OPS1024Db",
+   "ola": "1024R",
+   "titulo": "Habilidades de ingeniería (ingenieria-a.ts) visibles: cablearlas en skills.ts junto a productividad",
+   "archivos": [
+    "src/ai/astraura/skills.ts",
+    "src/ai/astraura/__tests__/skills-ingenieria.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta (grep 'ingenieria-a' en src/ fuera de __tests__: si ya lo importa alguien, NO APLICA). src/ai/astraura/habilidades/ingenieria-a.ts (tarjetas TDD, diagnóstico, diseño de módulos, dominio y revisión; commit LYS1018I) no lo importa nadie fuera de su prueba; src/ai/astraura/skills.ts solo importa las de productividad (productividad.ts). Regístralas en skills.ts EXACTAMENTE igual que se registran las de productividad (mismo formato, mismo lugar, sin duplicar ids) y añade una prueba que compruebe que las cinco aparecen en el registro con su rutaCompleta. No cambies ingenieria-a.ts. Máximo 120 líneas nuevas por archivo.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40068699209`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama (la reasignación apuntaba al run 40073425475 de nube-gh, que ya terminó, y esta rama es de otro medio)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40068699209:refs/remotes/origin/nube/40068699209\"` y `git cherry-pick --no-commit 6bd31106821b`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/ai/astraura/__tests__/skills-ingenieria.test.ts, src/ai/astraura/skills.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40068699209"
+  }
+ ]
+}
