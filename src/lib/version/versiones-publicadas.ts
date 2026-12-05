@@ -26,6 +26,17 @@ export interface VersionPublicada {
   };
 }
 
+export interface ReleaseGithub {
+  tag_name: string;
+  name?: string;
+  body: string;
+  html_url: string;
+  published_at: string;
+  draft: boolean;
+  prerelease: boolean;
+  assets: AssetRaw[];
+}
+
 interface AssetRaw {
   name: string;
   browser_download_url: string;
