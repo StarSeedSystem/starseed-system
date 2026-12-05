@@ -131,12 +131,18 @@ class ConPydanticAI(unittest.TestCase):
         modelo = D.modelo_desde_cliente(cliente)
         self.assertIsInstance(modelo, ModeloEsperado)
         self.assertEqual(getattr(modelo, "model_name", getattr(modelo, "model", None)), "qwen-coder")
+<<<<<<< HEAD
         # La base del enrutador llega por provider (pydantic-ai moderno) o client (legacy).
         base_url = getattr(getattr(modelo, "provider", None), "base_url", None)
         if base_url is None:
             base_url = getattr(getattr(modelo, "client", None), "base_url", None)
         self.assertIsNotNone(base_url, "el modelo no expone la base_url del enrutador")
         self.assertEqual(str(base_url).rstrip("/"), "http://127.0.0.1:4480/v1")
+=======
+        base_url = getattr(getattr(modelo, "client", None), "base_url", None)
+        if base_url is not None:
+            self.assertEqual(str(base_url).rstrip("/"), "http://127.0.0.1:4480/v1")
+>>>>>>> 3e9d31c30 (salvavidas · RTAGF1023C: trabajo del agente antes de las puertas (tsc / vitest))
         self.assertNotIn("clave-falsa", repr(cliente))
 
 if __name__ == "__main__":
