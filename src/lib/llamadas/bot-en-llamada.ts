@@ -63,7 +63,7 @@ export function elegirServidorVoz(candidatos: NeuronaVoz[], actualId: string | n
     if (!validas.length) return null;
     const mejor = validas.reduce((a, b) => (b.latenciaMs < a.latenciaMs ? b : a));
     const vigente = validas.find((c) => c.id === actualId);
-    return vigente && vigente.latenciaMs <= mejor.latenciaMs + margen ? vigente.id : mejor.id;
+    return vigente && vigente.latenciaMs < mejor.latenciaMs + margen ? vigente.id : mejor.id;
 }
 /** ── Enganche con MotorLlamada (todo inyectado) ── */
 /** Servicios del bot, TODOS inyectados; `hablar` va por `mixerPlayBlob` + `setNeuronMixGain`. */
