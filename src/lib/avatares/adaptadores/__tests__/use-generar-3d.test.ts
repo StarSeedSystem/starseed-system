@@ -81,6 +81,12 @@ describe("prepararGeneracion", () => {
     expect(p.via).toBe("ninguna");
     expect(p.motivo).toMatch(/versiones públicas .* apagadas/i);
   });
+  it("el permiso de la cuenta concedido abre el Space aunque el hierro lo niegue: manda la cuenta", () => {
+    // La otra cara del caso anterior: NV16 niega el Space por hierro, pero la cuenta lo concede.
+    const p = prepararGeneracion(ctx({ hierro: NV16, permiteEspacioHf: true }), deps({ espacio: async () => ok() }));
+    expect(p.via).toBe("remota");
+    expect(p.plan.pasos.find((x) => x.etapa === "generar")?.motor?.remoto).toBe(true);
+  });
 });
 
 describe("generar3d", () => {
