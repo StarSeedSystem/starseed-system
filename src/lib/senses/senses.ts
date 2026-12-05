@@ -36,12 +36,16 @@ import {
   solicitarPantalla,
   type PermisoDispositivo,
 } from "@/lib/aurora/senses/request-permission";
+<<<<<<< HEAD
 import {
   estadoDeResultado,
   normalizarEstado,
   type EstadoPermiso,
   type ResultadoPermisoOS,
 } from "@/lib/permisos/contrato";
+=======
+import { estadoDeResultado } from "@/lib/permisos/contrato";
+>>>>>>> 1900f94b3 (salvavidas · PRM1108C: trabajo del agente antes de las puertas (tsc / vitest))
 
 // ── Tipos ──────────────────────────────────────────────────────────────────
 
@@ -340,6 +344,7 @@ function findSense(senseId: string): Sense | undefined {
   return SENSES.find((s) => s.id === senseId);
 }
 
+<<<<<<< HEAD
 /** Estado del catálogo de sentidos (`SenseTestResult`) a partir del del
  * contrato (`EstadoPermiso`), PRM1108B · paso 2 del plan unificado.
  * Usa `normalizarEstado` del contrato único para idempotencia. */
@@ -357,12 +362,15 @@ export function estadoSense(e: EstadoPermiso): SenseTestResult["state"] {
   }
 }
 
+=======
+>>>>>>> 1900f94b3 (salvavidas · PRM1108C: trabajo del agente antes de las puertas (tsc / vitest))
 /**
  * Traduce el resultado del motor de permisos al estado habitual de
  * `SenseTestResult` usando el contrato único (`estadoDeResultado`, PRM1108A):
  * el «no» de Firefox (un NotAllowedError sin la palabra «denied») ya no se
  * queda como «prompt»: con el nombre de error pasa a «denied» y la UI puede
  * explicar que está bloqueado en vez de decir solo «no funciona».
+<<<<<<< HEAD
  * Acepta también el resultado ya normalizado por `pedirPermiso`.
  */
 export function resultadoASentido(
@@ -372,6 +380,24 @@ export function resultadoASentido(
 ): SenseTestResult {
   const estado = "estado" in r ? r.estado : estadoDeResultado(r);
   const state = estadoSense(estado);
+=======
+ */
+export function resultadoASentido(r: {
+  soportado: boolean;
+  concedido: boolean;
+  motivo?: string;
+  nombreError?: string;
+}): SenseTestResult {
+  const estado = estadoDeResultado(r);
+  const state: SenseTestResult["state"] =
+    estado === "concedido"
+      ? "granted"
+      : estado === "denegado"
+        ? "denied"
+        : estado === "preguntar"
+          ? "prompt"
+          : "unsupported";
+>>>>>>> 1900f94b3 (salvavidas · PRM1108C: trabajo del agente antes de las puertas (tsc / vitest))
   return state === "granted"
     ? { ok: true, state }
     : { ok: false, state, error: r.motivo };

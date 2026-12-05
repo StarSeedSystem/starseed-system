@@ -75,4 +75,8 @@ describe("resultadoASentido", () => {
       error: undefined,
     });
   });
+<<<<<<< HEAD
 });
+=======
+});
+>>>>>>> 1900f94b3 (salvavidas · PRM1108C: trabajo del agente antes de las puertas (tsc / vitest))
