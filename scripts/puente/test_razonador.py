@@ -32,6 +32,7 @@ class Base(unittest.TestCase):
         razonador.TRANSPORTE_NEEDLE = None; razonador.TRANSPORTE_BITNET = None
         os.environ.pop("STARSEED_JEV", None)
         os.environ.pop("STARSEED_LAYA_URL", None)
+        os.environ.pop("STARSEED_SYSTEMONE_LOCALES", None)
 
 
 class Reflejo(Base):
