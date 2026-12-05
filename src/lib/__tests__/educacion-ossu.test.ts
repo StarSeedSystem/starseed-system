@@ -29,6 +29,12 @@ describe("dato de base config/educacion-ossu.json", () => {
         expect(SECCIONES.length).toBe(15);
     });
 
+    it("63 cursos y 15 secciones, como dice el contrato de la ola 1025R", () => {
+        expect(CURSOS.length).toBe(63);
+        expect(datos.cursos_total).toBe(63);
+        expect(seccionesOssu()).toHaveLength(15);
+    });
+
     it("todas las URLs (cursos y alternativas) son https", () => {
         for (const c of CURSOS) {
             expect(c.url.startsWith("https:")).toBe(true);
@@ -97,6 +103,14 @@ describe("consultas del módulo", () => {
         expect(cursosDeNodo("top-bases-datos").length).toBeGreaterThan(0);
         expect(cursosDeNodo("top-programacion")[0].orden).toBe(1);
         expect(cursosDeNodo("id-que-no-existe")).toEqual([]);
+    });
+
+    it("cursosDeNodo() filtra por el nodo de cada curso", () => {
+        for (const c of cursosDeNodo("top-seguridad-informatica")) {
+            expect(c.nodo).toBe("top-seguridad-informatica");
+        }
+        expect(cursosDeNodo("top-seguridad-informatica").length).toBeGreaterThanOrEqual(8);
+        expect(cursosDeNodo("nodo-que-no-existe")).toEqual([]);
     });
 
     it("cursosDeSeccion devuelve cursos en orden y de la sección correcta", () => {
