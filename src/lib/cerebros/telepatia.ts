@@ -2,11 +2,6 @@
 
 import type { Brain } from "@/lib/brains/brains";
 
-/**
- * Telepatía del cerebro: vínculos purificados y normalizados.
- * Módulo puro, sin disco ni red. Contrato: architecture/cerebros-fusion-telepatia.md §5.
- */
-
 export type DestinoTelepatia =
   | { tipo: "cerebro"; id: string }
   | { tipo: "grupo" | "comunidad" | "pagina"; id: string }
