@@ -7,13 +7,14 @@ import {
   calcularLatenciaMedia,
   type EstadosRed,
   type ResultadoConexion,
-} from "../mesh-conexion";
+  type TransporteVivo,
+} from "./mesh-conexion";
 
 describe("mesh-conexion", () => {
   describe("construirResultadoConexion", () => {
     it("devuelve 'online-mesh' cuando WiFi y mesh están activos", () => {
       const estados: EstadosRed = {
-        wifi: { activo: true, detalles: "Conectado", latencia: 50 },
+        wifi: { activo: true, detalles: "Conectado", latenciaMs: 50 },
         mesh: { activo: true, nodosConectados: 3, detalles: "3 nodos conectados" },
         bluetooth: true,
         daemon: false,
@@ -30,7 +31,7 @@ describe("mesh-conexion", () => {
 
     it("devuelve 'online-wifi' cuando solo WiFi está activo", () => {
       const estados: EstadosRed = {
-        wifi: { activo: true, detalles: "Conectado", latencia: 120 },
+        wifi: { activo: true, detalles: "Conectado", latenciaMs: 120 },
         mesh: { activo: false, nodosConectados: 0 },
         bluetooth: false,
         daemon: false,
@@ -69,15 +70,15 @@ describe("mesh-conexion", () => {
       };
       const resultado = construirResultadoConexion(estados);
 
-      const activos = resultado.transportesActivos.filter((t) => t.activo);
-      expect(activos.map((t) => t.tipo)).toEqual(["wifi", "mesh", "bluetooth", "daemon"]);
+      const activos = resultado.transportesActivos.filter((t: TransporteVivo) => t.activo);
+      expect(activos.map((t: TransporteVivo) => t.tipo)).toEqual(["wifi", "mesh", "bluetooth", "daemon"]);
     });
   });
 
   describe("determinarSalud", () => {
     it("retorna 'alta' para mesh con 3+ nodos y baja latencia", () => {
       const estados: EstadosRed = {
-        wifi: { activo: true, latencia: 50 },
+        wifi: { activo: true, latenciaMs: 50 },
         mesh: { activo: true, nodosConectados: 3 },
         bluetooth: false,
         daemon: false,
@@ -89,7 +90,7 @@ describe("mesh-conexion", () => {
 
     it("retorna 'media' para mesh con 1+ nodo", () => {
       const estados: EstadosRed = {
-        wifi: { activo: true, latencia: 150 },
+        wifi: { activo: true, latenciaMs: 150 },
         mesh: { activo: true, nodosConectados: 1 },
         bluetooth: false,
         daemon: false,
@@ -101,7 +102,7 @@ describe("mesh-conexion", () => {
 
     it("retorna 'baja' para WiFi con latencia alta", () => {
       const estados: EstadosRed = {
-        wifi: { activo: true, latencia: 600 },
+        wifi: { activo: true, latenciaMs: 600 },
         mesh: { activo: false, nodosConectados: 0 },
         bluetooth: false,
         daemon: false,
@@ -183,7 +184,7 @@ describe("mesh-conexion", () => {
 
   describe("filtrarTransportesActivos", () => {
     it("filtra solo los transportes marcados como activos", () => {
-      const transportes = [
+      const transportes: TransporteVivo[] = [
         { tipo: "wifi", activo: true, detalles: "Conectado" },
         { tipo: "mesh", activo: false },
         { tipo: "bluetooth", activo: true },
@@ -209,7 +210,7 @@ describe("mesh-conexion", () => {
 
     it("retorna la latencia WiFi cuando está disponible", () => {
       const estados: EstadosRed = {
-        wifi: { activo: true, latencia: 85 },
+        wifi: { activo: true, latenciaMs: 85 },
         mesh: { activo: false, nodosConectados: 0 },
         bluetooth: false,
         daemon: false,

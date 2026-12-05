@@ -97,7 +97,7 @@ function determinarSalud(conectividad: string, nodosMesh: number, latencia: numb
 export interface EstadosWifi {
   activo: boolean;
   detalles?: string;
-  latencia?: number;
+  latenciaMs?: number;
 }
 
 export const ESTADO_WIFI_DEFECTO: InformeWifi = {
@@ -134,6 +134,6 @@ export function filtrarTransportesActivos(transportes: TransporteVivo[]): Transp
 
 export function calcularLatenciaMedia(estados: EstadosRed): number | null {
   const latencias: number[] = [];
-  if (estados.wifi.latencia) latencias.push(estados.wifi.latencia);
+  if (estados.wifi.latenciaMs) latencias.push(estados.wifi.latenciaMs);
   return latencias.length > 0 ? Math.round(latencias.reduce((a, b) => a + b, 0) / latencias.length) : null;
 }
