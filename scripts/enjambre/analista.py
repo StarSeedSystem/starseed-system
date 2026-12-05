@@ -2225,7 +2225,9 @@ def _analisis_libre(t, llamar_llm, evento=None, set_estado=None, latir=None, dis
     paso_local = paso_local or (lambda *a, **k: None)
     tid, modo = t["id"], str(t.get("modo") or "").strip().lower()
     privado = bool(t.get("privado"))
-    destino = ruta_salida_segura(raiz, t.get("salida"))
+    familia_base = _familia_de_tarea(tid)
+    salida_normalizada = os.path.join(raiz, CARPETA_AGENTES, _nombre_seguro("%s.json" % familia_base))
+    destino = ruta_salida_segura(raiz, salida_normalizada)
     if destino is None:
         nota = "ruta de salida no permitida: tiene que ser un .json de %s/ (sin subcarpetas)" % CARPETA_AGENTES.replace(os.sep, "/")
         set_estado(tid, estado="fallo", nota=nota, tipo="analisis")
