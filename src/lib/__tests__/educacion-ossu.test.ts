@@ -52,6 +52,14 @@ describe("integridad dato ↔ catálogo", () => {
         for (const c of CURSOS) expect(ids.has(c.nodo), `curso ${c.orden} → ${c.nodo}`).toBe(true);
     });
 
+    it("todo nodo de curso y de sección existe en BUILTIN_NODES", () => {
+        const nodos = [...nodosConOssu(), ...CURSOS.map((c) => c.nodo)];
+        const NODOS_ID = new Set(BUILTIN_NODES.map((n) => n.id));
+        for (const id of nodos) {
+            expect(NODOS_ID.has(id), `el nodo ${id} no está en BUILTIN_NODES`).toBe(true);
+        }
+    });
+
     it("nodosConOssu cubre cada curso y cada sección, y cursosDeNodo suma 63", () => {
         const nodos = nodosConOssu();
         expect(new Set(nodos).size).toBe(nodos.length);
@@ -99,6 +107,14 @@ describe("consultas del módulo", () => {
         expect(cursosDeNodo("id-que-no-existe")).toEqual([]);
     });
 
+    it("cursosDeNodo() filtra por el nodo de cada curso", () => {
+        for (const c of cursosDeNodo("top-seguridad-informatica")) {
+            expect(c.nodo).toBe("top-seguridad-informatica");
+        }
+        expect(cursosDeNodo("top-seguridad-informatica").length).toBeGreaterThanOrEqual(8);
+        expect(cursosDeNodo("nodo-que-no-existe")).toEqual([]);
+    });
+
     it("cursosDeSeccion devuelve cursos en orden y de la sección correcta", () => {
         const deIntro = cursosDeSeccion("Intro CS");
         expect(deIntro.length).toBeGreaterThan(0);
@@ -122,6 +138,20 @@ describe("itinerarioOssu", () => {
         expect(itin.title.length).toBeGreaterThan(0);
         expect(itin.sections).toHaveLength(SECCIONES.length);
         expect(itin.sections.map((s) => s.title)).toEqual(SECCIONES.map((s) => s.seccion));
+    });
+
+    it("itinerarioOssu() tiene una sección por sección OSSU y ningún recurso sin URL", () => {
+        const itinerario = itinerarioOssu();
+        expect(itinerario.kind).toBe("itinerario");
+        expect(itinerario.title).toBe("Ruta de Ciencias de la Computación (OSSU)");
+        expect(itinerario.sections).toHaveLength(15);
+        itinerario.sections.forEach((sec, i) => {
+            expect(sec.title).toBe(seccionesOssu()[i].seccion);
+            for (const r of sec.resources) {
+                expect(r.url && r.url.startsWith("https:"), `recurso de ${sec.title}`).toBe(true);
+                expect(r.kind).toBe("curso");
+            }
+        });
     });
 
     it("el resumen trae la versión y el aviso de licencia", () => {
