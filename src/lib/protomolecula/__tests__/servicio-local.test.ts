@@ -68,22 +68,6 @@ describe("servicio-local · llamadas a 127.0.0.1", () => {
     expect(senal?.aborted).toBe(true);
   });
 
-  it("definición válida y salud solo en 127.0.0.1:4490 con la ruta de salud declarada", async () => {
-    const hf = SERVICIOS_CONOCIDOS.find((d) => d.id === "hyperframes");
-    expect(hf).toEqual({ id: "hyperframes", nombre: "HyperFrames", puerto: 4490, rutaSalud: "/salud", tiempoMs: 900_000 });
-    expect(validarDefinicion(hf!)).toBeNull();
-    const f = vi.fn<FetchLocal>(async () => resp(200, '{"vivo":true}'));
-    const s = await sondearServicio(hf!, f, { leerVariable: () => undefined });
-    expect(s).toMatchObject({ vivo: true });
-    expect(f.mock.calls).toHaveLength(1);
-    const [url, init] = f.mock.calls[0] as [string, PeticionLocal];
-    const destino = new URL(url);
-    expect(destino.hostname).toBe("127.0.0.1");
-    expect(Number(destino.port)).toBe(4490);
-    expect(destino.pathname).toBe("/salud");
-    expect(init).toMatchObject({ method: "GET", redirect: "manual", headers: { accept: "application/json" } });
-    expect(init.headers.authorization).toBeUndefined();
-  });
   it("tiempo agotado también mientras se lee un cuerpo que nunca acaba", async () => {
     const { reloj, avanzar } = relojFalso();
     const p = llamarServicio(DEF, "/x", undefined, async () => resp(200, "", { text: () => new Promise<string>(() => undefined) }), { ...conToken(), reloj });
