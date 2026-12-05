@@ -72,6 +72,18 @@ describe("tokenizar", () => {
     expect(tokenizar("Tareas Listar")).toEqual(["tareas", "listar"]);
   });
 
+  it("convierte a minúsculas", () => {
+    expect(tokenizar("TAREAS")).toEqual(["tareas"]);
+  });
+
+  it("ignora signos de puntuación", () => {
+    expect(tokenizar("tareas, listar!")).toEqual(["tareas", "listar"]);
+  });
+
+  it("ignora números aislados", () => {
+    expect(tokenizar("2024")).toEqual(["2024"]);
+  });
+
   it("al quitar la tilde puede quedar una palabra vacía y se descarta", () => {
     expect(tokenizar("tarea_ún")).toEqual(["tarea"]);
   });
