@@ -53,7 +53,20 @@ const ORDEN: Record<Capa, readonly string[]> = {
   memoria: ["bitnet-embedding-0.6b", "bitnet-embedding-270m", "needle3-reflejo"],
   palabra: ["ternary-bonsai-4b", "ternary-bonsai-1.7b", "bonsai-1bit-1.7b"],
   razon: ["ternary-bonsai-8b", "bitnet-b1.58-2b-4t", "ternary-bonsai-4b"],
-  profunda: ["ternary-bonsai2-27b", "bonsai-1bit-27b", "ternary-bonsai-8b"],
+  profunda: [
+    // Ternary Bonsai 2.5 27B Q2_0 (CPU, 7.67 GB) es preferido para servidores con ≥10 GB libres
+    "ternary-bonsai2.5-27b",
+    // Ternary Bonsai 2.5 27B PTQ1_0 (Metal/CUDA, 5.99 GB)
+    "ternary-bonsai2.5-27b-ptq1",
+    // MLX 2-bit variante (1.95 GB, 1.21 GB gguf)
+    "ternary-bonsai2.5-27b-mlx",
+    // Bonsai 2 27B 1-bit es el respaldo
+    "bonsai-1bit-27b",
+    // Ternary Bonsai 2 27B ya sustituido por 2.5
+    "ternary-bonsai2-27b",
+    // Ternary Bonsai 8B para dispositivos con menos RAM
+    "ternary-bonsai-8b",
+  ],
   voz: ["vibeasr-cpp"],
   adaptador: [],
 };

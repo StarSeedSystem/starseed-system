@@ -28,7 +28,8 @@ export type RuntimeCapa =
 
 /** «por-verificar»: entra al catálogo sin SHA medido y no se usa hasta que el instalador lo anote.
  * «sugerido»: propuesta que no se descarga sin la aprobación de Maggasukha; «sustituida»: dejó paso
- * a la de `sustituida_por` (BON1201A). Ninguna de las dos es usable (ver `usable`). */
+ * a la de `sustituida_por` (BON1201A). Ninguna de las dos es usable (ver `usable`).
+ * «actualizado»: versión verificada y lista, pero no es la preferida (usada para capas previas). */
 export type EstadoCapa =
   | "recomendado"
   | "respaldo"
@@ -36,7 +37,8 @@ export type EstadoCapa =
   | "retirado"
   | "por-verificar"
   | "sugerido"
-  | "sustituida";
+  | "sustituida"
+  | "actualizado";
 
 export interface ProfundidadNeedle {
   capas: number;
@@ -102,6 +104,7 @@ const ESTADOS: readonly EstadoCapa[] = [
   "por-verificar",
   "sugerido",
   "sustituida",
+  "actualizado",
 ];
 
 // Preferencia de §3 por capa: ids de mejor a más ligero.
@@ -118,7 +121,20 @@ const ORDEN_POR_CAPA: Record<Capa, readonly string[]> = {
     "bonsai-1bit-1.7b",
   ],
   razon: ["ternary-bonsai-8b", "bitnet-b1.58-2b-4t", "ternary-bonsai-4b"],
-  profunda: ["ternary-bonsai2-27b", "bonsai-1bit-27b", "ternary-bonsai-8b"],
+  profunda: [
+    // Ternary Bonsai 2.5 27B Q2_0 (CPU, 7.67 GB) es preferido para servidores con ≥10 GB libres
+    "ternary-bonsai2.5-27b",
+    // Ternary Bonsai 2.5 27B PTQ1_0 (Metal/CUDA, 5.99 GB)
+    "ternary-bonsai2.5-27b-ptq1",
+    // MLX 2-bit variante (1.95 GB, 1.21 GB gguf)
+    "ternary-bonsai2.5-27b-mlx",
+    // Bonsai 2 27B 1-bit es el respaldo
+    "bonsai-1bit-27b",
+    // Ternary Bonsai 2 27B ya sustituido por 2.5
+    "ternary-bonsai2-27b",
+    // Ternary Bonsai 8B para dispositivos con menos RAM
+    "ternary-bonsai-8b",
+  ],
   voz: ["vibeasr-cpp"],
   adaptador: [],
 };
@@ -197,14 +213,14 @@ export function candidatosDe(
     .sort((a, b) => posicion(a) - posicion(b) || a.disco_mb - b.disco_mb);
 }
 
-/** Una capa solo se usa con su SHA verificado y estado recomendado o respaldo (§6, §11). */
+/** Una capa solo se usa con su SHA verificado y estado recomendado, respaldo o actualizado (§6, §11). */
 export function usable(entrada: EntradaCapa): boolean {
   // Las de Colibri entran «por-verificar» y no se usan hasta que el instalador anote el SHA.
   if (entrada.estado === "por-verificar") return false;
   if (typeof entrada.sha256 !== "string" || entrada.sha256.length === 0) return false;
   return (
     /^[0-9a-f]{64}$/.test(entrada.sha256) &&
-    (entrada.estado === "recomendado" || entrada.estado === "respaldo")
+    (entrada.estado === "recomendado" || entrada.estado === "respaldo" || entrada.estado === "actualizado")
   );
 }
 

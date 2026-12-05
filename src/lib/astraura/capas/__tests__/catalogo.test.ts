@@ -117,11 +117,14 @@ describe("candidatosDe", () => {
 });
 
 describe("usable", () => {
-  it("exige SHA-256 de 64 hex y estado recomendado o respaldo", () => {
+  it("exige SHA-256 de 64 hex y estado recomendado, respaldo o actualizado", () => {
     expect(usable(entradaBase)).toBe(true);
     expect(usable({ ...entradaBase, estado: "respaldo" })).toBe(true);
+    expect(usable({ ...entradaBase, estado: "actualizado" })).toBe(true);
     expect(usable({ ...entradaBase, estado: "en-banco" })).toBe(false);
     expect(usable({ ...entradaBase, estado: "retirado" })).toBe(false);
+    expect(usable({ ...entradaBase, estado: "sugerido" })).toBe(false);
+    expect(usable({ ...entradaBase, estado: "sustituida" })).toBe(false);
   });
 
   it("nada sin SHA verificado es usable", () => {
@@ -141,9 +144,9 @@ type EntradaBanco = EntradaCapa & {
 describe("catálogo JSON · Ternary Bonsai 2 en el banco (1025R)", () => {
   const crudo = readFileSync(join(process.cwd(), "config/capas-astraura.json"), "utf8");
   const catalogo = leerCatalogo(JSON.parse(crudo));
-  const ids = ["ternary-bonsai2-2b", "ternary-bonsai2-4b", "ternary-bonsai2-9b"];
+  const ids = ["ternary-bonsai2-2b", "ternary-bonsai2-9b"];
 
-  it("las tres entradas del banco existen y no se promueven", () => {
+  it("las entradas del banco existen y no se promueven", () => {
     for (const id of ids) {
       const entrada = catalogo.capas.find((e) => e.id === id) as EntradaBanco | undefined;
       expect(entrada, id).toBeDefined();
@@ -158,13 +161,22 @@ describe("catálogo JSON · Ternary Bonsai 2 en el banco (1025R)", () => {
     }
   });
 
+  it("ternary-bonsai2-4b está actualizado con SHA pendiente", () => {
+    const entrada = catalogo.capas.find((e) => e.id === "ternary-bonsai2-4b") as EntradaBanco | undefined;
+    expect(entrada).toBeDefined();
+    expect(entrada?.estado).toBe("actualizado");
+    expect(entrada?.familia).toBe("prism-ml/Ternary-Bonsai");
+    expect(entrada?.sha256).toBe("por-verificar");
+    expect(usable(entrada!)).toBe(false);
+  });
+
   it("cada una trae SHA de 64 hex en minúsculas y tamaño medido", () => {
     for (const id of ids) {
       const entrada = catalogo.capas.find((e) => e.id === id) as EntradaBanco;
       expect(entrada.sha256).toMatch(/^[0-9a-f]{64}$/);
       expect(entrada.sha256).toBe(entrada.sha256.toLowerCase());
       expect(entrada.tamano_bytes).toBeGreaterThan(0);
-      expect(entrada.archivo).toMatch(/^Ternary-Bonsai-2-(2|4|9)B-PTQ1_0\.gguf$/);
+      expect(entrada.archivo).toMatch(/^Ternary-Bonsai-2-(2|9)B-PTQ1_0\.gguf$/);
     }
   });
 
