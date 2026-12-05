@@ -1,0 +1,132 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "id": "RTCOL1012Bdsbb",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido · lo que faltó: src/components/metagenesis/__tests__/colmena-botones.test.tsx",
+   "archivos": [
+    "src/components/metagenesis/__tests__/colmena-botones.test.tsx"
+   ],
+   "prompt": "SEGUIMIENTO de RTCOL1012Bd, que ya está integrada (sha 447110773b52). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido\n\n--- encargo original, como contexto ---\nORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea COL1012B («MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido») se hizo en main por otro camino; su rama nube/a1-20261012-151906-COL1012I queda archivada en `refs/archivo/nube/a1-20261012-151906-COL1012I` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.96)\n\nTU TAREA (RTCOL1012Bc · solo estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx, src/lib/metagenesis/__tests__/remoto-nodos.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n     it(\"muestra el botón de desconectar cuando hay trabajo en curso\", async () => {\n         // Modify the first node to have work in progress\n         const nodoConTrabajo = {\n             ...estado.lectura.estado.nodos[0],\n             enCurso: [\n                 {\n                     id: \"task-1\",\n                     fase: \"escribiendo\",\n                     punto: {\n                         rama: \"main\",\n                         sha: \"abc123\",\n                         t: Date.now() - 5 * 60_000, // 5 minutes ago\n                     },\n                 },\n             ],\n         };\n         estado.lectura = {\n\n## CONTINÚA DESDE LA NUBE (rama `nube/38381373155`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/38381373155:refs/remotes/origin/nube/38381373155\"` y `git cherry-pick --no-commit dee7a9a8611f`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: memory/aprendizaje-olas.md, src/components/metagenesis/__tests__/colmena-botones.test.tsx, src/lib/metagenesis/__tests__/remoto-nodos.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "depende_de": [],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/38381373155"
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "id": "IMG-agentes-jefe-produccion-3d-version-expre-d2",
+   "titulo": "Versión expresiva · Plan de escenas 3D cinematográfico con luz semántica y cáusticas guiadas (parte 2 de 3)",
+   "archivos": [
+    "storyboard_02.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión expresiva · Plan de escenas 3D cinematográfico con luz semántica y cáusticas guiadas. # Plan de escenas 3D · Proyecto #09 · Personajes icono de StarSeed\n\n**Estado:** visualización cinematográfica en desarrollo (01-12-2026). Modelos 3D, *shaders* y portales aún no operativos; todo rótulo de pantalla declara «visualización» o «en desarrollo». El tercer personaje es propuesta provisional sujeta a `#9 elijo` de Maggasukha (Ficha #09, 01-12-2026).\n\n**Enfoque expresivo:** dar calidez, gestualidad viva y atractivo juvenil a la idea fuerza («cada personaje es una cualidad de la comunidad»). Combina óptica teleobjetivo cinematográfica, profundidad de campo selectiva (Soberanía Atenciona Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 2 DE 3 (la dirección dividió IMG-agentes-jefe-produccion-3d-version-expre: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: storyboard_02.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "IMG-agentes-jefe-produccion-3d-version-expre",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "revisor_quitadas": [
+    "IMG-agentes-jefe-produccion-3d-version-expre-d1"
+   ]
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "Notas de dirección · Síntesis editorial, cambios aplicados y decisiones de Maggasukha (parte 1 de 3)",
+   "archivos": [
+    "tokens-audiovisuales.yaml"
+   ],
+   "depende": [],
+   "t": "2026-12-02 06:44:44",
+   "intentos_auto": 4,
+   "id": "IMG-agentes-guionista-notas-de-direccion-sin-d1b",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Notas de dirección · Síntesis editorial, cambios aplicados y decisiones de Maggasukha. # Notas de dirección · Etapa 01 (Proyecto #14)\n**Rol:** Guionista principal · Dirección Audiovisual de MetaGenesis\n\n---\n\n## 1. Qué se tomó de cada versión\n- **De la versión sobria (base elegida por la crítica):** se mantuvo intacta su columna vertebral: rigor documental, inventario verificable de activos, respeto absoluto al máster de «Génesis del símbolo» (29,6 s, aprobada el 25-10), honestidad en las etiquetas («en desarrollo», «visualización»), defensa del pipeline libre y claridad para quien entra por primera vez al proyecto.\n- **De la versión expresiva (rescate sensorial):** se incorporó  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 3 (la dirección dividió IMG-agentes-guionista-notas-de-direccion-sin: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: tokens-audiovisuales.yaml. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "10 ideas y variaciones concretas para los bocetos Blender 4.x y style frames por público (parte 1 de 3)",
+   "archivos": [
+    "starseed_boceto_lib.py"
+   ],
+   "depende": [],
+   "t": "2026-12-02 06:44:59",
+   "intentos_auto": 4,
+   "id": "IMG-agentes-investigador-audiovisual-10-idea-d1b",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: 10 ideas y variaciones concretas para los bocetos Blender 4.x y style frames por público. Cada idea propone una solución ejecutable en **Blender 4.x headless** (primitivas + Poly Haven + HyperFrames, sin Higgsfield) a **960×540**, pensada para validar la fuerza cinematográfica del plano y su atractivo para un público específico:\n\n### 1. Escena 01 («La pausa del pulgar») — Contraste térmico sin conflicto explícito\n- **Público objetivo:** audiencia general y escépticos en redes (gancho emocional de los primeros 5 s).\n- **Propuesta de boceto:** blocking a escala real (mesa de madera PBR, dos tazas verde salvia, silla vacía en el eje central, mano/pulgar estilizado sobre un rectángulo  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 3 (la dirección dividió IMG-agentes-investigador-audiovisual-10-idea: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: starseed_boceto_lib.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "titulo": "Parte 1 · Estándares de previsualización, estructura local y bocetos Esc. 01–05 (parte 1 de 2)",
+   "archivos": [
+    "escenas_core.py"
+   ],
+   "depende": [],
+   "t": "2026-12-02 08:52:08",
+   "intentos_auto": 10,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-02 07:12:38",
+   "id": "IMG-agentes-artista-3d-parte-1-estandares-de-d1c",
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 · Estándares de previsualización, estructura local y bocetos Esc. 01–05. # 04 · Bocetos Blender — Versión recomendada (Parte 1)\n**Proyecto:** #03 · «Una solución para la paz :)» · MetaGenesis (Sociedad StarSeed)  \n**Etapa:** 04 Bocetos Blender (local primero, **sin Higgsfield**)  \n**Base integrada:** Etapas 00–03 y recomendaciones PRD1201 aprobadas por Maggasukha + crítica de dirección sobre la versión sobria.\n\n---\n\n## 1. Estándares técnicos transversales de previsualización\n\n- **Motor y gestión de color:** Blender 4.x sin pantalla (`blender -b -P ...`), gestión de color **AgX** (`AgX - Medium High Contrast`). Motor primario **Eevee Next** (`BLENDER_EEVEE_NEXT`, 64 Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 2 (la dirección dividió IMG-agentes-artista-3d-parte-1-estandares-de: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: escenas_core.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "nim/kimi-k3"
+  },
+  {
+   "id": "RTCOL1012Be",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido",
+   "archivos": [
+    "src/lib/network/routers-malla/__tests__/portatil.test.ts"
+   ],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea COL1012Bc («MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido») se hizo en main por otro camino; su rama nube/a1-20261013-141451-TIP1013A queda archivada en `refs/archivo/nube/a1-20261013-141451-TIP1013A` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.95)\n\nTU TAREA (RTCOL1012Be · solo estos archivos: src/lib/network/routers-malla/__tests__/portatil.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/lib/network/routers-malla/__tests__/portatil.test.ts\n  it(\"contiene los tres tipos del contrato\", () => {\n    expect(TIPOS_PORTATIL).toEqual([\"viaje-openwrt\", \"viaje-otro\", \"mifi-operador\"]);\n  });\n\n# src/lib/network/routers-malla/__tests__/portatil.test.ts\n  it(\"6 si está cargando, aunque la batería sea baja\", () => {\n    expect(coordinacionPortatil(portatil({ cargando: true, bateriaPct: 5 }))).toBe(6);\n  });\n\n# src/lib/network/routers-malla/__tests__/portatil.test.ts\n  it(\"6 con batería desconocida (null)\", () => {\n    expect(coordinacionPortatil(portatil({ bateriaPct: null }))).toBe(6);\n  });\n\n# src/lib/network/routers-malla/__tests__/portatil.test.ts\n  it(\"6 con batería ≥ 50 %, 4 entre 20 y 50 %, 3 por debajo de 20 %\", () => {\n    expect(coordinacionPortatil(portatil({ bateriaPct: 50 }))).toBe(6);\n    expect(coordinacionPortatil(portatil({ bateriaPct: 20 }))).toBe(4);\n    expect(coordinacionPortatil(portatil({ bateriaPct: 19 }))).toBe(3);\n  });\n\n# src/lib/network/routers-malla/__tests__/portatil.test.ts\n  it(\"quieto y estable: máximo 0.6\", () => {\n    expect(factorAmortiguacion(portatil(), 0)).toBeCloseTo(0.6);\n  });\n\n# src/lib/network/routers-malla/__tests__/portatil.test.ts\n  it(\"volatilidad 1: 0; la volatilidad se acota a 0–1\", () => {\n    expect(factorAmortiguacion(portatil(), 1)).toBe(0);\n    expect(factorAmortiguacion(portatil(), 5)).toBe(0);\n    expect(factorAmortiguacion(portatil(), -1)).toBeCloseTo(0.6);\n  });\n\n# src/lib/network/routers-malla/__tests__/portatil.test.ts\n  it(\"moviéndose rebate a la mitad y nunca pasa de 0.6\", () => {\n    expect(factorAmortiguacion(portatil({ moviendose: true }), 0)).toBeCloseTo(0.3);\n    expect(factorAmortiguacion(portatil({ moviendose: true }), 0.5)).toBeCloseTo(0.15);\n  });\n\n# src/lib/network/routers-malla/__tests__/portatil.test.ts\n  it(\"viaje-openwrt: soportado sin flashear, con sus pasos y aviso\", () => {\n    const r = compatibilidadPortatil(modelo(\"viaje-openwrt\"), tabla);\n    expect(r.estado).toBe(\"soportado-sin-flashear\");\n    expect(r.enlace).toBeNull();\n    expect(r.pasos).toHaveLength(3);\n    expect(r.aviso).toContain(\"No hace falta flashear\");\n  });\n\n# src/lib/network/routers-malla/__tests__/portatil.test.ts\n  it(\"mifi-operador sin entrada soportada: bloqueado-operador con la alternativa\", () => {\n    const r = compatibilidadPortatil(\n      { fabricante: \"Operador\", modelo: \"MiFi X\", tipo: \"mifi-operador\" },\n      tabla,\n    );\n    expect(r.estado).toBe(\"bloqueado-operador\");\n    expect(r.pasos.join(\" \")).toContain(\"Wi‑Fi (modo cliente) o por USB\");\n  });\n\n# src/lib/network/routers-malla/__tests__/portatil.test.ts\n  it(\"viaje-otro delega en la tabla: soportado con enlace cuando consta\", () => {\n    const r = compatibilidadPortatil(modelo(\"viaje-otro\"), tabla);\n    expect(r.estado).toBe(\"soportado\");\n    expect(r.enlace).toContain(\"firmware-selector.openwrt.org\");\n  });\n\n# src/lib/network/routers-malla/__tests__/portatil.test.ts\n  it(\"viaje-otro no listado: desconocido\", () => {\n    const r = compatibilidadPortatil(\n      { fabricante: \"Marca\", modelo: \"Raro\", tipo: \"viaje-otro\" },\n      tabla,\n    );\n    expect(r.estado).toBe(\"desconocido\");\n  });\n\n# src/lib/network/routers-malla/__tests__/portatil.test.ts\n  it(\"explica que sin SIM es un titanio igual (la malla va por Wi‑Fi)\", () => {\n    const texto = resumenSinSim(portatil({ modem: null }));\n    expect(texto).toContain(\"Sin SIM\");\n    expect(texto).toContain(\"Wi‑Fi\");\n    expect(texto).not.toContain(\"puerta a internet opcional\");\n  });\n\n# src/lib/network/routers-malla/__tests__/portatil.test.ts\n  it(\"con SIM: la menciona como puerta opcional\", () => {\n    const texto = resumenSinSim(\n      portatil({ modem: { generacion: \"4g\", conSim: true } }),\n    );\n    expect(texto).toContain(\"puerta a internet opcional\");\n  });\n```",
+   "origen": {
+    "revision": "revisar_ramas_nube",
+    "tarea": "COL1012Bc",
+    "rama": "nube/a1-20261013-141451-TIP1013A"
+   }
+  },
+  {
+   "id": "TU14b",
+   "ola": "TRA1116-APP-F1",
+   "titulo": "Hablar: síntesis de voz en el idioma de destino o decir que no hay voz",
+   "archivos": [
+    "src/lib/traductor/voz-habla.ts",
+    "src/lib/traductor/__tests__/voz-habla.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md. `hablar(texto, idioma, entorno)` / `detener()` / `vocesDe(idioma)`: elige la voz cuyo `lang` coincide (exacto, luego prefijo); sin voz de ese idioma devuelve `{ok:false, motivo:\"No hay una voz de <idioma> en este aparato\"}` y NO usa otra voz; cola de frases para la conversación (una a la vez), `alTerminar`. PRUEBAS con un `speechSynthesis` falso: voz exacta, por prefijo, sin voz, cola en orden.\n\nREGLAS DE LA CASA: SOLO ESCRIBES ARCHIVOS. No ejecutes comandos (ni vitest, ni tsc, ni git, ni node, ni npm): las pruebas y la comprobación de tipos las pasa el orquestador después; deja escritas las pruebas listadas. Toca SOLO los archivos de `archivos` (≤3; en uno existente tu cambio es ≤60 líneas, en uno nuevo ≤120 líneas; si no cabe, para y di qué falta en un comentario al inicio del archivo de pruebas). Sin `any`; español neutro con acentos; nunca escribas «Mando», «Puente de Mando» ni «Centro de Mando» en texto visible; módulos puros sin red ni `node:*` salvo que la tarea diga otra cosa (red, reloj y almacenamiento se INYECTAN); ni `git push` ni publicar ni aplicar migraciones; no imprimas ni guardes claves; nada se inventa: si algo no se puede saber, el código lo dice. Si tus pruebas necesitan un dato que no puedes leer, escríbelas con el dato inyectado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/43813404750`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 43828111790) falla «pruebas TS»: 26-11-16T08:10:11.1531753Z \u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4353 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m2 skipped\u001b[39m\u001b[90m (4356)\u001b[39m\n2026-11-16T08:10:11.1534857Z \u001b[2m   Start at \u001b[22m 08:05:31\n2026-11-16T08:10:11.1544960Z \u001b[2m   Duration \u001b[22m 279.32s\u001b[2m (transform 18.20s, setup 17.35s, collect 130.58s, tests 214.61s, environment 76.50s, prepare 20.47s)\u001b[22m\n2026-11-16T08:10:11.1545641Z \n2026-11-16T08:10:11.1587213Z \n2026-11-16T08:10:11.1617798Z ##[error]AssertionError: expected \"spy\" to be called 2 times, but got 4 times\n ❯ src/lib/banco-llamadas/__tests__/app-latido.test.ts:115:24\n\n\n2026-11-16T08:10:11.3010155Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/43813404750:refs/remotes/origin/nube/43813404750\"` y `git cherry-pick --no-commit 5a6ac479e518 73f62c756bc4`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/aurora/voz-unica.ts, src/lib/traductor/__tests__/voz-habla.test.ts, src/lib/traductor/voz-habla.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/43813404750",
+   "dependencias_ya_en_main": [
+    "TU1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG-agentes-artista-3d-parte-1-estandares-de-d1c",
+   "TU14b",
+   "IMG-agentes-guionista-notas-de-direccion-sin-d1b",
+   "IMG-agentes-investigador-audiovisual-10-idea-d1b",
+   "IMG-agentes-jefe-produccion-3d-version-expre-d2",
+   "RTCOL1012Be",
+   "RTCOL1012Bdsbb"
+  ]
+ }
+}
