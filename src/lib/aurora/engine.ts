@@ -128,13 +128,16 @@ function idiomaBaseDeVoz(lang: string | undefined): string {
 }
 
 /**
- * Medidas REALES de esta neurona para el elector del oído (VOZ1024A). La lectura
- * es local y el helper nunca lanza: si no hay nada medido devuelve `{}` y el
- * elector sigue con su orden de siempre, sin retrasar el arranque del reconocimiento.
- */
+  * Medidas REALES de esta neurona para el elector del oído (VOZ1024A). La lectura
+  * es local y el helper nunca lanza: si no hay nada medido devuelve `{}` y el
+  * elector sigue con su orden de siempre, sin retrasar el arranque del reconocimiento.
+  */
 function medidasOidoDeEstaNeurona(lang: string | undefined): Record<string, number> {
   try {
-    return medidasOido(leerMedidas(neuronDeviceIdActual()), { idioma: idiomaBaseDeVoz(lang) });
+    // VOZ1024A: Pasamos las medidas reales de esta neurona (mediana por motor de las últimas).
+    const neuronaId = neuronDeviceIdActual();
+    const medidasRaw = leerMedidas(neuronaId);
+    return medidasOido(medidasRaw, { idioma: idiomaBaseDeVoz(lang), neurona: neuronaId });
   } catch {
     return {};
   }
