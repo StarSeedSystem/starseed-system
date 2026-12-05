@@ -303,7 +303,7 @@ export function pastillaDeAlmacenamiento(
         const g = f.detalle?.discoLibres;
         return typeof g === "number" && Number.isFinite(g) ? `${Math.round(g)} GB` : "sin dato";
     };
-    const magga = filas.find((f) => f.titulo === "Maggabox");
+    const magga = filas.find((f) => f.titulo.includes("Maggabox"));
     const principal = magga ?? filas[0];
     const resto = filas.filter((f) => f !== principal).map((f) => `${f.titulo} ${libre(f)}`);
     const peor = filas.some((f) => f.estado === "crítico") ? "peligro" : filas.some((f) => f.estado === "bajo") ? "aviso" : "ok";
