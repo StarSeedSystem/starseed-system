@@ -801,6 +801,168 @@ class Orquestador(unittest.TestCase):
         E._SIN_MODO_JSON.discard("openrouter")
 
 
+class AnalisisLibreSalida(unittest.TestCase):
+    """Pruebas para la validación de rutas de salida en análisis libres y derivados."""
+
+    def test_ruta_salida_segura_acepta_id_normalizado_plano(self):
+        """La ruta de salida debe ser un .json directo en starseed_memory_root/imaginacion/agentes/."""
+        import analista as A
+        raiz = "/tmp/test"
+        salida = "starseed_memory_root/imaginacion/agentes/IMG-agentes-critico-direccion-123.json"
+        resultado = A.ruta_salida_segura(raiz, salida)
+        self.assertIsNotNone(resultado)
+        self.assertEqual(resultado[1], "starseed_memory_root/imaginacion/agentes/IMG-agentes-critico-direccion-123.json")
+
+    def test_ruta_salida_segura_acepta_id_con_derivaciones(self):
+        """La ruta de salida debe aceptar IDs con derivaciones (-d1, -d1c, -r2, -e3)."""
+        import analista as A
+        raiz = "/tmp/test"
+        salida = "starseed_memory_root/imaginacion/agentes/IMG-agentes-critico-direccion-123-d1c.json"
+        resultado = A.ruta_salida_segura(raiz, salida)
+        self.assertIsNotNone(resultado)
+        self.assertEqual(resultado[1], "starseed_memory_root/imaginacion/agentes/IMG-agentes-critico-direccion-123-d1c.json")
+
+    def test_ruta_salida_segura_rechaza_subcarpetas(self):
+        """La ruta de salida NO debe permitir subcarpetas."""
+        import analista as A
+        raiz = "/tmp/test"
+        salida = "starseed_memory_root/imaginacion/agentes/subcarpeta/archivo.json"
+        resultado = A.ruta_salida_segura(raiz, salida)
+        self.assertIsNone(resultado)
+
+    def test_ruta_salida_segura_rechaza_rutas_absolutas(self):
+        """La ruta de salida NO debe permitir rutas absolutas."""
+        import analista as A
+        raiz = "/tmp/test"
+        salida = "/home/user/starseed_memory_root/imaginacion/agentes/archivo.json"
+        resultado = A.ruta_salida_segura(raiz, salida)
+        self.assertIsNone(resultado)
+
+    def test_ruta_salida_segura_rechaza_padre_puntos(self):
+        """La ruta de salida NO debe permitir '..'."""
+        import analista as A
+        raiz = "/tmp/test"
+        salida = "starseed_memory_root/imaginacion/agentes/../archivo.json"
+        resultado = A.ruta_salida_segura(raiz, salida)
+        self.assertIsNone(resultado)
+
+    def test_familia_de_tarea_elimina_derivaciones(self):
+        """_familia_de_tarea debe quitar sufijos -rN, -eN, -dN[a-z]* del final."""
+        import analista as A
+        self.assertEqual(A._familia_de_tarea("PRD1201-09-01-FIN2-r1"), "PRD1201-09-01-FIN2")
+        self.assertEqual(A._familia_de_tarea("IRD12013-d3"), "IRD12013")
+        self.assertEqual(A._familia_de_tarea("IMG-agentes-critico-direccion-123-d1c"), "IMG-agentes-critico-direccion-123")
+        self.assertEqual(A._familia_de_tarea("IMG-agentes-guionista-456-e2"), "IMG-agentes-guionista-456")
+        self.assertEqual(A._familia_de_tarea("TAREA-SIN-DERIVACIONES"), "TAREA-SIN-DERIVACIONES")
+
+    def test_salida_previa_reconoce_trabajo_propio_de_derivada(self):
+        """_salida_previa debe reconocer como 'propia' la salida escrita por una derivación de la misma familia."""
+        import analista as A
+        import json
+        import tempfile
+        import os
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ruta_salida = os.path.join(tmpdir, "starseed_memory_root", "imaginacion", "agentes", "IMG-agentes-critico-direccion-123-d1c.json")
+            os.makedirs(os.path.dirname(ruta_salida))
+            doc = {"tarea": "IMG-agentes-critico-direccion-123-d1c", "propuestas": [{"titulo": "Test"}]}
+            with open(ruta_salida, "w") as f:
+                json.dump(doc, f)
+
+            t_padre = {"id": "IMG-agentes-critico-direccion-123", "modo": "libre"}
+            resultado, doc = A._salida_previa(ruta_salida, t_padre)
+            self.assertEqual(resultado, "propia")
+
+    def test_salida_previa_reconoce_trabajo_ajeno(self):
+        """_salida_previa debe detectar salida de otra familia como 'ajena'."""
+        import analista as A
+        import json
+        import tempfile
+        import os
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            ruta_salida = os.path.join(tmpdir, "starseed_memory_root", "imaginacion", "agentes", "OTRA-tarea-789.json")
+            os.makedirs(os.path.dirname(ruta_salida))
+            doc = {"tarea": "OTRA-tarea-789", "propuestas": [{"titulo": "Test"}]}
+            with open(ruta_salida, "w") as f:
+                json.dump(doc, f)
+
+            t = {"id": "IMG-agentes-critico-direccion-123", "modo": "libre"}
+            resultado, doc = A._salida_previa(ruta_salida, t)
+            self.assertEqual(resultado, "ajena")
+
+    def test_ruta_salida_desde_tarea_id(self):
+        """_ruta_salida_desde_tarea_id debe generar una ruta válida y única para el ID de la tarea."""
+        import analista as A
+        # ID normal (se normaliza a minúsculas)
+        ruta = A._ruta_salida_desde_tarea_id("IMG-agentes-critico-direccion-123")
+        self.assertEqual(ruta, "starseed_memory_root/imaginacion/agentes/img-agentes-critico-direccion-123.json")
+        # ID con derivaciones
+        ruta = A._ruta_salida_desde_tarea_id("IMG-agentes-critico-direccion-123-d1c")
+        self.assertEqual(ruta, "starseed_memory_root/imaginacion/agentes/img-agentes-critico-direccion-123-d1c.json")
+        # ID con caracteres especiales (se eliminan no-ASCII)
+        ruta = A._ruta_salida_desde_tarea_id("TAREA_CON_ESPAÇOS Y SÍMBOLOS!")
+        self.assertEqual(ruta, "starseed_memory_root/imaginacion/agentes/tarea-con-espa-os-y-s-mbolos.json")
+
+    def test_analisis_libre_auto_computa_salida_si_invalida(self):
+        """_analisis_libre debe auto-computar la ruta de salida si la proporcionada es inválida."""
+        import analista as A
+        import tempfile
+        import os
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            # Crear archivo de código mínimo
+            os.makedirs(os.path.join(tmpdir, "src", "lib"))
+            with open(os.path.join(tmpdir, "src", "lib", "test.ts"), "w") as f:
+                f.write("export function foo() { return 1; }")
+
+            t = {
+                "id": "IMG-agentes-test-123-d1c",
+                "ola": "Test",
+                "titulo": "Test análisis libre",
+                "tipo": "analisis",
+                "modo": "libre",
+                "area": "test",
+                "rol": "diseno",
+                "prompt": "Analiza esto",
+                "archivos": ["src/lib/test.ts"],
+                "salida": "ruta/invalida/con/subcarpetas.json",  # Inválida
+            }
+
+            estados = []
+            eventos = []
+            log_msgs = []
+
+            def llamar_llm_falso(prov, modelo, prompt, timeout=120, max_tokens=2500, json_mode=False):
+                return '{"propuestas": [{"titulo": "Test", "cuerpo": "Cuerpo de prueba", "tipo": "diseno"}]}'
+
+            def set_estado(tid, **kw):
+                estados.append(dict(kw, tid=tid))
+
+            def evento(tipo, tid, texto, datos=None):
+                eventos.append((tipo, tid, texto, datos or {}))
+
+            def log(msg):
+                log_msgs.append(msg)
+
+            A._analisis_libre(
+                t, llamar_llm_falso,
+                raiz=tmpdir,
+                set_estado=set_estado,
+                evento=evento,
+                log=log,
+                rotar=False,
+                salud=A.SaludFlota(),
+            )
+
+            # Debe haber auto-computado la ruta y escrito el archivo (en minúsculas por _nombre_seguro)
+            self.assertEqual(estados[-1]["estado"], "informe")
+            ruta_esperada = os.path.join(tmpdir, "starseed_memory_root", "imaginacion", "agentes", "img-agentes-test-123-d1c.json")
+            self.assertTrue(os.path.exists(ruta_esperada))
+            # El evento 'informe' no incluye la ruta en sus datos, pero el estado sí
+            self.assertEqual(estados[-1]["informe"], "starseed_memory_root/imaginacion/agentes/img-agentes-test-123-d1c.json")
+
+
 if __name__ == "__main__":
     unittest.main()
 
