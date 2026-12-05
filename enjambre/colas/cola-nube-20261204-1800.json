@@ -1,0 +1,134 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "ola": "Rescate de las ramas de la nube",
+   "id": "RTRTRTRTCOL1012Bdsbbbbbc-d2d",
+   "titulo": "Rescate de pruebas · Rescate de pruebas · Rescate de pruebas · Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contened (parte 2 de 3)",
+   "archivos": [
+    "src/components/metagenesis/__tests__/colmena-botones.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea RTRTRTCOL1012Bdsbbb («Rescate de pruebas · Rescate de pruebas · Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos d») se hizo en main por otro camino; su rama nube/a1-20261014-085445 queda archivada en `refs/archivo/nube/a1-20261014-085445` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.96)\n\nTU TAREA (RTRTRTRTCOL1012Bdsbbb · solo estos archivos: servicios/taller-3d/motores/test_pixelartistry.py, src/components/metagenesis/__tests__/colmena-botones.test.tsx, src/lib/metagenesis/__tests__/remoto-nodos.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# servicios/taller-3d/motores/test_pixelartistry.py\n    def test_remallar_imagen_cuando_no_disponible(self):\n        \"\"\"When the motor is not available, remallar_imagen should return an error dict.\"\"\"\n        result = pa.remallar_imagen(\n            \"/fake/path/image.png\",\n            resolucion=512,\n            carpeta_workflows=self.tmp,\n            comfy=pa.ClienteComfyUI(),\n            dormir=lambda _: None\n        )\n        self.assertFalse(result[\"ok\"])\n        self.assertIsNone(result[\"glb\"])\n        self.assertIsInstance(result[\"procedencia\"], list)\n        self.assertGreaterEqual(len(result[\"procedencia\"]), 2)  # flujo and nodos pieces\n        self.assertIsInstance(result[\"fallo\"], str)\n        self.assertGreaterEqual(len(result[\"fallo\"]), 1)\n        self.assertGreaterEqual(result[\"segundos\"], 0.0)\n        self.assertGreaterEqual(result[\"pico_memoria_gb\"], 0.0)\n\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"sin trabajo en curso, el botón de desconectar está deshabilitado\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 0 } as NeuronaColmena);\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: \"Desconectar\" });\n        expect(b.desconectar.explica).toBe(\"No tiene trabajo en curso: puedes apagarlo sin más.\");\n        expect(b.desconectar.confirmar).toBe(false);\n    });\n\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"con contenedor activo y sin trabajo en curso, el botón de desconectar está habilitado\", () => {\n        const b = botonesNeurona({ \n            nodo: \"mac-a1b2c3\", \n            vivo: true, \n            so: \"macos\", \n            enCurso: 0, \n            contenedor: { activo: true, agentes: 3, apto: true, motivo: \"\" } \n        } as NeuronaColmena);\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Desconectar\" });\n        expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Dejar de usar como contenedor\" });\n    });\n\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"mostrar botón de desconectar cuando hay trabajo en curso con 1 agente\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 1 } as NeuronaColmena);\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Desconectar\" });\n        expect(b.desconectar.explica).toContain(\"1 agente\");\n        expect(b.desconectar.confirmar).toBe(true);\n    });\n\n# src/lib/metagenesis/__tests__/remoto-nodos.test.ts\n    it(\"cada estado mapea al texto correcto\", () => {\n        const estados = {\n            pendiente: \"esperando a un nodo\",\n            tomada: \"la tiene un nodo\",\n            hecha: \"hecha\",\n            en_marcha: \"en marcha\",\n            seca: \"solo simulada (nodo en prueba)\",\n            nada: \"no hacía falta\",\n            rechazada: \"rechazada\",\n            fallo: \"falló\",\n            caducada: \"nadie la recogió a tiempo\",\n        };\n        Object.entries(estados).forEach(([estado, esperado]) => {\n            expect(textoEstadoOrden(estado)).toBe(esperado);\n        });\n    });\n\n# src/lib/metagenesis/__tests__/remoto-nodos.test.ts\n    it(\"estado desconocido se devuelve tal cual\", () => {\n        expect(textoEstadoOrden(\"estado-unknown\")).toBe(\"estado-unknown\");\n    });\n```\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261020-234556-RTRTRTRTCOL1012Bdsbbbbbc-d2b`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261020-234556-RTRTRTRTCOL1012Bdsbbbbbc-d2b:refs/remotes/origin/nube/a1-20261020-234556-RTRTRTRTCOL1012Bdsbbbbbc-d2b\"` y `git cherry-pick --no-commit 65145b49b97a`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/metagenesis/__tests__/colmena-botones.test.tsx, src/lib/metagenesis/__tests__/colmena.test.ts, src/lib/metagenesis/__tests__/remoto-nodos.test.ts.\nSi la rama no aporta nada que main no tenga ya (con ese nombre o con otro), responde `NO APLICA: <motivo>` y para: no inventes trabajo. ANTES de responderlo, deshaz todo lo que trajo el paso 1 con `git reset -q --hard main` (vuelve a main: borra los archivos preparados y también los commits de punto de control que el vigilante ya haya hecho con ese trabajo; `reset --hard HEAD` no basta) y comprueba DOS cosas: que `git status --porcelain` no imprime nada y que `git rev-list --count main..HEAD` da 0. El orquestador solo da la tarea por «sin cambios» con las dos; si queda algo preparado o la rama lleva commits por delante de main, la trata como una escritura, la pasa por las puertas y vuelve a pedir reparación.\nSi aporta algo, déjalo con tsc y las pruebas en verde y quédate solo con los archivos de esta tarea (src/components/metagenesis/__tests__/colmena-botones.test.tsx): el paso 1 puede traer los de otra tarea (el «Archivos que tocó» de arriba es de la rama, no de la tarea); devuélvelos a como estaban en main (`git rm -rqf --ignore-unmatch -- <ruta>` si eran nuevos, `git checkout main -- <ruta>` si ya existían; no `git checkout HEAD`: el punto de control ya puede llevar la versión de la nube).",
+   "revisor": {
+    "origen": "RTRTRTRTCOL1012Bdsbbbbbc",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "revisor_quitadas": [
+    "RTRTRTRTCOL1012Bdsbbbbbc-d1"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261020-234556-RTRTRTRTCOL1012Bdsbbbbbc-d2b"
+  },
+  {
+   "id": "RTRTCOL1012Bdsbbbbbbbcb",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido · lo que fa",
+   "archivos": [
+    "src/components/metagenesis/__tests__/colmena-botones.test.tsx"
+   ],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea RTCOL1012Bdsbbbbbbb («Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido · lo que faltó: src/components/metagenesis/__tests__/colmena-botones.test.tsx») se hizo en main por otro camino; su rama nube/38622533724 queda archivada en `refs/archivo/nube/38622533724` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.95)\n\nTU TAREA (RTRTCOL1012Bdsbbbbbbb · solo estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"sin trabajo en curso, el botón de desconectar está deshabilitado\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 0 });\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: \"Desconectar\" });\n        expect(b.desconectar.explica).toBe(\"No tiene trabajo en curso: puedes apagarlo sin más.\");\n        expect(b.desconectar.confirmar).toBe(false);\n    });\n\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"con contenedor activo y sin trabajo en curso, el botón de desconectar está habilitado\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 0, contenedor: { activo: true, agentes: 3, apto: true, motivo: \"\" } });\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Desconectar\" });\n        expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Dejar de usar como contenedor\" });\n    });\n\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n    it(\"mostrar botón de desconectar cuando hay trabajo en curso con 1 agente\", () => {\n        const b = botonesNeurona({ nodo: \"mac-a1b2c3\", vivo: true, so: \"macos\", enCurso: 1 });\n        expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: \"Desconectar\" });\n        expect(b.desconectar.explica).toContain(\"1 agente\");\n        expect(b.desconectar.confirmar).toBe(true);\n    });\n```\n\n## CONTINÚA DESDE LA NUBE (rama `nube/38737830650`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/38737830650:refs/remotes/origin/nube/38737830650\"` y `git cherry-pick --no-commit 09b562f67ee8`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/metagenesis/__tests__/colmena-botones.test.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/38737830650"
+  },
+  {
+   "id": "RTCOL1012Bdsbbbbbbbb",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido · lo que faltó: src/components/metagenesis/__tests__/colmena-botones.test.tsx",
+   "archivos": [
+    "src/components/metagenesis/__tests__/colmena-botones.test.tsx"
+   ],
+   "prompt": "SEGUIMIENTO de RTCOL1012Bd, que ya está integrada (sha 447110773b52). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido\n\n--- encargo original, como contexto ---\nORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea COL1012B («MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido») se hizo en main por otro camino; su rama nube/a1-20261012-151906-COL1012I queda archivada en `refs/archivo/nube/a1-20261012-151906-COL1012I` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.96)\n\nTU TAREA (RTCOL1012Bc · solo estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx, src/lib/metagenesis/__tests__/remoto-nodos.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n     it(\"muestra el botón de desconectar cuando hay trabajo en curso\", async () => {\n         // Modify the first node to have work in progress\n         const nodoConTrabajo = {\n             ...estado.lectura.estado.nodos[0],\n             enCurso: [\n                 {\n                     id: \"task-1\",\n                     fase: \"escribiendo\",\n                     punto: {\n                         rama: \"main\",\n                         sha: \"abc123\",\n                         t: Date.now() - 5 * 60_000, // 5 minutes ago\n                     },\n                 },\n             ],\n         };\n         estado.lectura = {\n\n## CONTINÚA DESDE LA NUBE (rama `nube/38633167395`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/38633167395:refs/remotes/origin/nube/38633167395\"` y `git cherry-pick --no-commit f5949cbce58d`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/metagenesis/__tests__/colmena-botones.test.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "depende_de": [],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/38633167395"
+  },
+  {
+   "id": "RTCOL1012Bdsbbbbbbb",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido · lo que faltó: src/components/metagenesis/__tests__/colmena-botones.test.tsx",
+   "archivos": [
+    "src/components/metagenesis/__tests__/colmena-botones.test.tsx"
+   ],
+   "prompt": "SEGUIMIENTO de RTCOL1012Bd, que ya está integrada (sha 447110773b52). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido\n\n--- encargo original, como contexto ---\nORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea COL1012B («MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido») se hizo en main por otro camino; su rama nube/a1-20261012-151906-COL1012I queda archivada en `refs/archivo/nube/a1-20261012-151906-COL1012I` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.96)\n\nTU TAREA (RTCOL1012Bc · solo estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx, src/lib/metagenesis/__tests__/remoto-nodos.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n     it(\"muestra el botón de desconectar cuando hay trabajo en curso\", async () => {\n         // Modify the first node to have work in progress\n         const nodoConTrabajo = {\n             ...estado.lectura.estado.nodos[0],\n             enCurso: [\n                 {\n                     id: \"task-1\",\n                     fase: \"escribiendo\",\n                     punto: {\n                         rama: \"main\",\n                         sha: \"abc123\",\n                         t: Date.now() - 5 * 60_000, // 5 minutes ago\n                     },\n                 },\n             ],\n         };\n         estado.lectura = {\n\n## CONTINÚA DESDE LA NUBE (rama `nube/38596609983`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/38596609983:refs/remotes/origin/nube/38596609983\"` y `git cherry-pick --no-commit 1fc77edb73a4`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/metagenesis/__tests__/colmena-botones.test.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "depende_de": [],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/38596609983"
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "id": "IMG-agentes-artista-3d-notas-de-direccion-si-d2",
+   "titulo": "Notas de dirección · Síntesis de versiones, mejoras aplicadas y decisiones para Maggasukha (parte 2 de 2)",
+   "archivos": [
+    "escenas_arco.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Notas de dirección · Síntesis de versiones, mejoras aplicadas y decisiones para Maggasukha. # Notas de dirección · Etapa 04 Bocetos Blender\n\n## 1. Qué se tomó de cada versión y del marco aprobado\n\n- **De la versión sobria (elegida por la crítica):** se conservó intacta su columna vertebral técnica —tabla de previz por escena a `960×540` con blocking, cámara/lente, HDRI/PBR de [Poly Haven](https://polyhaven.com/) y gestión de color **AgX**—, la brillante transición narrativa de material de la **Esc. 06** (madera Semilla → cristal líquido transmisivo `0.92` con canto `#007FFF`), la prohibición de logos/desastre en **Esc. 01**, el rótulo *OS MetaGenesis — en desarrollo* y la corrección  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 2 DE 2 (la dirección dividió IMG-agentes-artista-3d-notas-de-direccion-si: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: escenas_arco.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "IMG-agentes-artista-3d-notas-de-direccion-si",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "revisor_quitadas": [
+    "IMG-agentes-artista-3d-notas-de-direccion-si-d1b"
+   ]
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "id": "IMG-agentes-guionista-version-experimental-a-d2",
+   "titulo": "Versión experimental · Auditoría de comportamientos y referentes de identidad generativa (#14 · Etapa 01) (parte 2 de 2)",
+   "archivos": [
+    "github.com/google-labs-code/design.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión experimental · Auditoría de comportamientos y referentes de identidad generativa (#14 · Etapa 01). # Auditoría y referencias de identidad audiovisual · Enfoque experimental\n**Proyecto #14 · Identidad gráfica audiovisual · Etapa 01** | **Estado:** en desarrollo (semilla inmutable: intro «Génesis del símbolo», 29,6 s, aprobada el 25-10) | **Piloto:** #3 «Una solución para la paz :)»\n\n---\n\n## 1. Tesis de auditoría: codificar comportamiento, no decoración\nLa investigación de partida recoge una premisa decisiva (Design Week, 29 sep 2026): *las identidades en movimiento más fuertes codifican comportamiento, no estética*. Para una **Ontocracia Ciberdélica Transhumanista Comunista**, esto significa Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 2 DE 2 (la dirección dividió IMG-agentes-guionista-version-experimental-a: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: github.com/google-labs-code/design.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "IMG-agentes-guionista-version-experimental-a",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "revisor_quitadas": [
+    "IMG-agentes-guionista-version-experimental-a-d1"
+   ]
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "id": "IMG-agentes-jefe-produccion-3d-version-expre-d1",
+   "titulo": "Versión expresiva · Plan de escenas 3D cinematográfico con luz semántica y cáusticas guiadas (parte 1 de 3)",
+   "archivos": [
+    "guion_biblia.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión expresiva · Plan de escenas 3D cinematográfico con luz semántica y cáusticas guiadas. # Plan de escenas 3D · Proyecto #09 · Personajes icono de StarSeed\n\n**Estado:** visualización cinematográfica en desarrollo (01-12-2026). Modelos 3D, *shaders* y portales aún no operativos; todo rótulo de pantalla declara «visualización» o «en desarrollo». El tercer personaje es propuesta provisional sujeta a `#9 elijo` de Maggasukha (Ficha #09, 01-12-2026).\n\n**Enfoque expresivo:** dar calidez, gestualidad viva y atractivo juvenil a la idea fuerza («cada personaje es una cualidad de la comunidad»). Combina óptica teleobjetivo cinematográfica, profundidad de campo selectiva (Soberanía Atenciona Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 3 (la dirección dividió IMG-agentes-jefe-produccion-3d-version-expre: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: guion_biblia.md. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "IMG-agentes-jefe-produccion-3d-version-expre",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "RTRTCOL1012Bdsbbbbbbbcb",
+   "RTRTRTRTCOL1012Bdsbbbbbc-d2d",
+   "RTCOL1012Bdsbbbbbbbb",
+   "IMG-agentes-jefe-produccion-3d-version-expre-d1",
+   "IMG-agentes-artista-3d-notas-de-direccion-si-d2",
+   "IMG-agentes-guionista-version-experimental-a-d2",
+   "RTCOL1012Bdsbbbbbbb"
+  ]
+ }
+}
