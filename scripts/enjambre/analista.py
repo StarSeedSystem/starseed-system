@@ -2203,6 +2203,14 @@ def _salida_previa(ruta, t):
     return "ajena", None
 
 
+def _salida_previa_sin_validar(raiz, salida, t):
+    """Como _salida_previa pero sin validar la ruta primero. Usa la ruta tal como está en t["salida"]."""
+    if not isinstance(salida, str) or not salida.strip():
+        return "nada", None
+    ruta = os.path.join(raiz, salida)
+    return _salida_previa(ruta, t)
+
+
 def _iso(reloj):
     return time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(reloj()))
 
@@ -2225,6 +2233,28 @@ def _analisis_libre(t, llamar_llm, evento=None, set_estado=None, latir=None, dis
     paso_local = paso_local or (lambda *a, **k: None)
     tid, modo = t["id"], str(t.get("modo") or "").strip().lower()
     privado = bool(t.get("privado"))
+    
+    # PRIMERO: Verificar si la salida ya existe y es de la misma familia (madre o derivación).
+    # Esto debe ir antes que ruta_salida_segura porque las derivadas (-rN, -dN, -e3) heredan
+    # la misma ruta que la madre. Llamamos con la ruta completa tal como está en t["salida"]
+    # sin validar primero, para no rechazar derivadas que tienen rutas planas pero con sufijos.
+    previa, doc = ("nada", None) if t.get("rehacer") else _salida_previa_sin_validar(raiz, t.get("salida"), t)
+    if previa == "propia":
+        n = len(doc if isinstance(doc, list) else doc.get("propuestas") or [])
+        dueno = doc.get("tarea") if isinstance(doc, dict) else None
+        de = ", de %s" % dueno if dueno and dueno != tid else ""
+        set_estado(tid, estado="informe", nota="%d propuesta(s) · %s (ya estaba%s)" % (n, "", de), tipo="analisis",
+                   propuestas=n, hallazgos=n, informe="")
+        evento("informe", tid, "análisis %s: la salida ya existía (propia)" % modo, {"tipo": "analisis", "modo": modo, "propuestas": n})
+        log("la salida ya existía: derivada %s, %d propuesta(s)" % (t["id"], n))
+        return doc
+    if previa == "ajena":
+        # La salida existe pero es de otra familia. Aún así validar la ruta para el mensaje.
+        set_estado(tid, estado="fallo", nota="la salida ya es de otra tarea: no la piso", tipo="analisis")
+        evento("fallo", tid, "análisis %s: la salida ya es de otra tarea" % modo)
+        return None
+    
+    # Si no hay salida previa, validar la ruta
     destino = ruta_salida_segura(raiz, t.get("salida"))
     if destino is None:
         nota = "ruta de salida no permitida: tiene que ser un .json de %s/ (sin subcarpetas)" % CARPETA_AGENTES.replace(os.sep, "/")
