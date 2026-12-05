@@ -21,8 +21,9 @@ describe("CI · cargo check por sistema", () => {
     expect(job).not.toBe("");
   });
 
-  it("su matriz incluye macos-latest y windows-latest", () => {
-    expect(job).toMatch(/matrix:[\s\S]*macos-latest/);
+  // (2026-12-05) CI1201R fijó el runner a `macos-14`: vale `macos-latest` o una versión fijada (`macos-NN`).
+  it("su matriz incluye macOS (latest o versión fijada) y windows-latest", () => {
+    expect(job).toMatch(/matrix:[\s\S]*macos-(latest|\d+)/);
     expect(job).toMatch(/matrix:[\s\S]*windows-latest/);
   });
 

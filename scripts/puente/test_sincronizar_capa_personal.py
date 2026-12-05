@@ -2,6 +2,7 @@
 Lógica pura; Drive, Maggabox y Telegram se simulan (nunca sale a la red; el disco es temporal)."""
 import json
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -138,6 +139,7 @@ class TestEstructuraInicial(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)  # (2026-12-05) sin esto cada corrida dejaba ~0,15 GB en el temporal
         self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
         self.drive = FakeDrive()
         self.a1 = FakeA1(self.drive)
@@ -166,6 +168,7 @@ class TestCopiaFichasAMaggabox(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)  # (2026-12-05) sin esto cada corrida dejaba ~0,15 GB en el temporal
         self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
         self.drive = FakeDrive()
         self.a1 = FakeA1(self.drive)
@@ -218,6 +221,7 @@ class TestActualizaPesadosMD(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)  # (2026-12-05) sin esto cada corrida dejaba ~0,15 GB en el temporal
         self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
         self.drive = FakeDrive()
         self.a1 = FakeA1(self.drive)
@@ -285,6 +289,7 @@ class TestSubeArchivosLigeros(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)  # (2026-12-05) sin esto cada corrida dejaba ~0,15 GB en el temporal
         self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
         self.drive = FakeDrive()
         self.a1 = FakeA1(self.drive)
@@ -342,6 +347,7 @@ class TestMarcaAusenteDesde(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)  # (2026-12-05) sin esto cada corrida dejaba ~0,15 GB en el temporal
         self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
         self.drive = FakeDrive()
         self.a1 = FakeA1(self.drive)
@@ -380,6 +386,7 @@ class TestSincronizacionCompleta(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)  # (2026-12-05) sin esto cada corrida dejaba ~0,15 GB en el temporal
         self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
         self.drive = FakeDrive()
         self.a1 = FakeA1(self.drive)
@@ -513,6 +520,7 @@ class TestManifiesto(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)  # (2026-12-05) sin esto cada corrida dejaba ~0,15 GB en el temporal
         self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
         self.drive = FakeDrive()
         self.a1 = FakeA1(self.drive)
@@ -576,6 +584,7 @@ class TestConflictos(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)  # (2026-12-05) sin esto cada corrida dejaba ~0,15 GB en el temporal
         self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
         self.drive = FakeDrive()
         self.a1 = FakeA1(self.drive)
@@ -666,6 +675,7 @@ class TestSincronizarCapaCompleta(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)  # (2026-12-05) sin esto cada corrida dejaba ~0,15 GB en el temporal
         self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
         self.drive = FakeDrive()
         self.a1 = FakeA1(self.drive)
@@ -706,6 +716,7 @@ class TestSincronizarTodasLasCapas(unittest.TestCase):
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)  # (2026-12-05) sin esto cada corrida dejaba ~0,15 GB en el temporal
         self.maggabox = FakeMaggabox(os.path.join(self.tmp, "maggabox"))
         self.drive = FakeDrive()
         self.a1 = FakeA1(self.drive)
