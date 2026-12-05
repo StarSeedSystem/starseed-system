@@ -1,0 +1,108 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "RTS1010-EV-ORACLE-2",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · Canal de estaciones por el relé propio (cliente) y enganche opcional",
+   "archivos": [
+    "src/lib/estaciones/__tests__/canal-rele.test.ts"
+   ],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea S1010-EV-ORACLE-2 («Canal de estaciones por el relé propio (cliente) y enganche opcional») se hizo en main por otro camino; su rama nube/a1-20261012-121246 queda archivada en `refs/archivo/nube/a1-20261012-121246` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.94)\n\nTU TAREA (RTS1010-EV-ORACLE-2 · solo estos archivos: src/lib/estaciones/__tests__/canal-rele.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/lib/estaciones/__tests__/canal-rele.test.ts\n  it(\"conecta al tema en la URL y avisa al abrir\", () => {\n    const c = crearCanalRele(\"wss://rele.x/ws\", \"tema uno\", FalsoWS as unknown as typeof WebSocket);\n    expect(FalsoWS.instancias).toHaveLength(1);\n    expect(FalsoWS.instancias[0].url).toBe(\"wss://rele.x/ws?tema=tema%20uno\");\n    const aperturas: number[] = [];\n    c.alAbrir?.(() => aperturas.push(1));\n    expect(c.abierto()).toBe(false);\n    FalsoWS.instancias[0].abrir();\n    expect(c.abierto()).toBe(true);\n    expect(aperturas).toHaveLength(1);\n    c.cerrar();\n  });\n\n# src/lib/estaciones/__tests__/canal-rele.test.ts\n  it(\"solo entrega textos de estación; los de presencia actualizan oyentes\", () => {\n    const c = crearCanalRele(\"wss://r\", \"t\", FalsoWS as unknown as typeof WebSocket);\n    const s = FalsoWS.instancias[0];\n    s.abrir();\n    const recibidos: string[] = [];\n    c.alRecibir((t) => recibidos.push(t));\n    s.llegar('{\"t\":\"rele\",\"n\":5}');\n    expect(recibidos).toHaveLength(0);\n    expect(c.oyentes?.()).toBe(4);\n    s.llegar('{\"t\":\"est\",\"s\":\"abc\",\"e\":\"ping\",\"d\":\"{}\"}');\n    s.llegar(\"hola suelto\");\n    expect(recibidos).toEqual(['{\"t\":\"est\",\"s\":\"abc\",\"e\":\"ping\",\"d\":\"{}\"}']);\n    c.cerrar();\n  });\n\n# src/lib/estaciones/__tests__/canal-rele.test.ts\n  it(\"envía solo cuando está abierto\", () => {\n    const c = crearCanalRele(\"wss://r\", \"t\", FalsoWS as unknown as typeof WebSocket);\n    const s = FalsoWS.instancias[0];\n    c.enviar(\"antes\");\n    s.abrir();\n    c.enviar(\"durante\");\n    expect(s.enviados).toEqual([\"durante\"]);\n    c.cerrar();\n  });\n\n# src/lib/estaciones/__tests__/canal-rele.test.ts\n  it(\"reconecta con espera creciente (1, 2, 4…) y cerrar frena la reconexión\", () => {\n    const c = crearCanalRele(\"wss://r\", \"t\", FalsoWS as unknown as typeof WebSocket);\n    FalsoWS.instancias[0].abrir();\n    FalsoWS.instancias[0].caer();\n    expect(FalsoWS.instancias).toHaveLength(1);\n    vi.advanceTimersByTime(999);\n    expect(FalsoWS.instancias).toHaveLength(1);\n    vi.advanceTimersByTime(1);\n    expect(FalsoWS.instancias).toHaveLength(2);\n    FalsoWS.instancias[1].caer();\n    vi.advanceTimersByTime(2_000);\n    expect(FalsoWS.instancias).toHaveLength(3);\n    FalsoWS.instancias[2].caer();\n    c.cerrar();\n    vi.advanceTimersByTime(60_000);\n    expect(FalsoWS.instancias).toHaveLength(3);\n  });\n```",
+   "origen": {
+    "revision": "revisar_ramas_nube",
+    "tarea": "S1010-EV-ORACLE-2",
+    "rama": "nube/a1-20261012-121246"
+   }
+  },
+  {
+   "id": "RTSUP0111G",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · Rare · casos útiles de la rama de RTART1025Lbs en juegos-pc.test.ts (sin el que repite el token)",
+   "archivos": [
+    "src/lib/artcraft/__tests__/juegos-pc.test.ts"
+   ],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea SUP0111G («Rare · casos útiles de la rama de RTART1025Lbs en juegos-pc.test.ts (sin el que repite el token)») se hizo en main por otro camino; su rama nube/a1-20261102-105544 queda archivada en `refs/archivo/nube/a1-20261102-105544` y traía casos de prueba que main no tiene con ese nombre. Jev veta la regla con p=0.88\n\nTU TAREA (RTSUP0111G · solo estos archivos: src/lib/artcraft/__tests__/juegos-pc.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/lib/artcraft/__tests__/juegos-pc.test.ts\n  it(\"elige el servidor propio viable aunque un servidor sin GPU vaya antes\", () => {\n    const servidores: EntradaPlan[\"servidores\"] = [\n      { ...SERVIDOR_PROPIO, id: \"sin-gpu\", gpu: false, transmision: null },\n      { ...SERVIDOR_PROPIO, id: \"cpu\", transmision: \"sunshine\" },\n    ];\n    const r = plan(NEURONA_SERVIDOR, servidores);\n    expect(r.ruta).toBe(\"servidor-propio\");\n    expect(r.pasos.join(\" \")).toContain(\"abre Rare en servidor\");\n  });\n```",
+   "origen": {
+    "revision": "revisar_ramas_nube",
+    "tarea": "SUP0111G",
+    "rama": "nube/a1-20261102-105544"
+   }
+  },
+  {
+   "id": "RTHFR1018Hd",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · Protomolécula · el servicio hyperframes en los servicios locales conocidos",
+   "archivos": [
+    "src/lib/protomolecula/__tests__/servicio-local.test.ts"
+   ],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea HFR1018Hb («Protomolécula · el servicio hyperframes en los servicios locales conocidos») se hizo en main por otro camino; su rama nube/41518451047 queda archivada en `refs/archivo/nube/41518451047` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.88)\n\nTU TAREA (RTHFR1018Hd · solo estos archivos: src/lib/protomolecula/__tests__/servicio-local.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/lib/protomolecula/__tests__/servicio-local.test.ts\n  it(\"la definición es la del contrato: puerto 4490, salud en /salud y plazo propio de 15 min\", () => {\n    expect(HF).toEqual({ id: \"hyperframes\", nombre: \"HyperFrames\", puerto: 4490, rutaSalud: \"/salud\", tiempoMs: 900_000 });\n    expect(validarDefinicion(HF)).toBeNull();\n    expect(SERVICIOS_CONOCIDOS).toHaveLength(3); // nada más cambió\n  });\n\n# src/lib/protomolecula/__tests__/servicio-local.test.ts\n  it(\"la salud se consulta SOLO en 127.0.0.1:4490/salud, con GET y sin exigir el token\", async () => {\n    const f = vi.fn<FetchLocal>(async () => resp(200, '{\"ok\":true}'));\n    expect((await sondearServicio(HF, f, { leerVariable: () => undefined })).vivo).toBe(true);\n    expect(f.mock.calls).toHaveLength(1);\n    const [url, init] = f.mock.calls[0] as [string, PeticionLocal];\n    expect(url).toBe(\"http://127.0.0.1:4490/salud\");\n    const destino = new URL(url);\n    expect(destino.hostname).toBe(\"127.0.0.1\");\n    expect(Number(destino.port)).toBe(4490);\n    expect(init).toMatchObject({ method: \"GET\", redirect: \"manual\", headers: { accept: \"application/json\" } });\n    expect(init.headers.authorization).toBeUndefined();\n  });\n\n# src/lib/protomolecula/__tests__/servicio-local.test.ts\n  it(\"el plazo propio (tiempoMs: 900000) manda en las llamadas: 30 s no corta, 15 min sí\", async () => {\n    const { reloj, avanzar } = relojFalso();\n    let senal: AbortSignal | undefined;\n    const colgado: FetchLocal = (_u, i) => {\n      senal = i.signal;\n      return new Promise((_, rej) => i.signal.addEventListener(\"abort\", () => rej(new Error(\"abortado\"))));\n    };\n    const p = llamarServicio(HF, \"/render\", {}, colgado, { reloj });\n    avanzar(30_000); // el plazo por defecto pasaría: aún no corta\n    expect(senal?.aborted).toBe(false);\n    avanzar(870_000); // total 900.000 ms\n    expect(await p).toMatchObject({ ok: false, fallo: \"tiempo\", ms: 900_000 });\n    expect(senal?.aborted).toBe(true);\n  });\n```",
+   "origen": {
+    "revision": "revisar_ramas_nube",
+    "tarea": "HFR1018Hb",
+    "rama": "nube/41518451047"
+   }
+  },
+  {
+   "id": "PRM1108Cb",
+   "ola": "1108C · Permisos del dispositivo unificados (plan de SUP0811G)",
+   "titulo": "Permisos · paso 2: `senses` decide el estado con el contrato (el «no» de Firefox ya no es «prompt»)",
+   "archivos": [
+    "src/lib/senses/senses.ts",
+    "src/lib/senses/__tests__/resultado-a-sentido.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); funciones de decisión PURAS con su prueba; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest/pytest/unittest) de lo que tocas; no toques `vitest.setup-dom.ts` ni otra preparación global. Reutiliza lo que ya existe (búscalo antes con grep) en vez de duplicarlo. Pruebas deterministas: sin red, sin reloj real y sin detectar el aparato de verdad; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama.\n\nPlan: `architecture/permisos-unificados.md` (SUP0811G, 08-11; léelo entero antes: §2 dice dónde discrepan los motores y §4 los pasos). Esta ola hace los pasos 0, 1 y 2; el 3 (device-install), el 4 (medios de llamadas) y el 5 (UI) NO son de esta ola: no los toques.\n\nNecesita `src/lib/permisos/contrato.ts` (PRM1108A); si no está en main, NO APLICA todavía. En `src/lib/senses/senses.ts`, `resultadoASentido` decide «denied» con una expresión sobre el mensaje, así que el NotAllowedError de Firefox (sin la palabra «denied») queda como «prompt» y la UI dice «no funciona» sin explicar que está bloqueado. Cámbialo para que use `estadoDeResultado` de `@/lib/permisos/contrato` y lo traduzca a los estados de siempre de `SenseTestResult` (concedido→\"granted\", denegado→\"denied\", preguntar→\"prompt\", no-disponible→\"unsupported\"), con el mismo `ok` y el mismo `error` (el motivo). Su parámetro admite también `nombreError?: string` y lo pasa. Hazla `export` (con nombre) para probarla. Nada más cambia en `senses.ts`.\nPrueba nueva `src/lib/senses/__tests__/resultado-a-sentido.test.ts` (vitest, entorno node, sin DOM): concedido; sin soporte; mensaje de Chrome; mensaje de Firefox → \"denied\" (en rojo con main); `nombreError: \"NotAllowedError\"` → \"denied\"; \"default\" → \"prompt\"; motivo vacío → \"prompt\". Corre esa prueba, las que importan `@/lib/senses/senses` (`git grep -l \"lib/senses/senses\" -- '*.test.*'`) y `bash scripts/enjambre/tsc-turno.sh`.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/42539387351`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 42546877295) falla «tsc»: e<true>; estado: (id: string, e: EstadoNativo) => Promise<...>; rutaAudio: () => Promise<...>; proximidad: () => Promise<...>; permiso: () => Promise<...>; alEvento: () => Promise<...>; }' is missing the following properties from type 'PuenteLlamadaNativa': ignorar, recientes\n2026-11-09T01:44:17.2669371Z ##[error]src/lib/senses/senses.ts(33,3): error TS2305: Module '\"@/lib/aurora/senses/request-permission\"' has no exported member 'consultarPermiso'.\n2026-11-09T01:44:17.2671438Z ##[error]src/lib/senses/senses.ts(35,3): error TS2305: Module '\"@/lib/aurora/senses/request-permission\"' has no exported member 'pedirPermiso'.\n2026-11-09T01:44:17.7487728Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/42539387351:refs/remotes/origin/nube/42539387351\"` y `git cherry-pick --no-commit 1900f94b309f 48d7473585a8 90afb14efa7a`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/aurora/senses/request-permission.ts, src/lib/senses/__tests__/resultado-a-sentido.test.ts, src/lib/senses/__tests__/sentido-desde-contrato.test.ts, src/lib/senses/senses.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/42539387351",
+   "dependencias_ya_en_main": [
+    "PRM1108A"
+   ]
+  },
+  {
+   "id": "MTN1027K2c",
+   "ola": "1027N · Automejora recursiva (Meta^n)",
+   "titulo": "Genesis · Capas · propuestas de la automejora y «Mandar al enjambre»",
+   "archivos": [
+    "src/components/mando/panel-capas-red.tsx",
+    "src/app/api/mando/capas/route.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-27): Meta^n (minnesotanlp/meta-n, MIT) «para todo el automejoramiento de cada capa de conciencia mesh automejorable de toda Astraura, con Colibri y los demás sistemas locales y mesh autoadaptables». Contrato: `architecture/automejora-meta-n.md` (léelo entero, sobre todo §3: Meta^n PROPONE dentro de una caja Docker sin red ni claves; el juez de StarSeed decide fuera de la caja sin ejecutar nada suyo; las funciones de ayuda nunca se cargan en caliente). Lo que hace falta de Meta^n está en `integraciones-de-codigo/meta-n/README-starseed.md`.\n\nEn Genesis · Capas: la última noche (como en Ajustes) y la lista de `starseed_memory_root/olas/propuestas-automejora/*.json` con «Mandar al enjambre» (POST `{accion: \"mandar-propuesta\", archivo, id}` en la ruta de capas: copia ESA tarea a `starseed_memory_root/olas/cola-automejora-<fecha>.json` y la marca enviada en la propuesta) y «Descartar».\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261105-021819-MTN1027K2b`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261105-021819-MTN1027K2b:refs/remotes/origin/nube/a1-20261105-021819-MTN1027K2b\"` y `git cherry-pick --no-commit 6ef66bd8cac1 e63e08d7a0e0 ce53635ad608 6f8efba04ddb`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/api/mando/capas/route.ts, src/components/mando/panel-capas-red.tsx, src/lib/mando/__tests__/automejora-noche.test.ts, src/lib/mando/__tests__/automejora-propuestas.test.ts, src/lib/mando/automejora-noche.ts, src/lib/mando/automejora-propuestas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261105-021819-MTN1027K2b",
+   "dependencias_ya_en_main": [
+    "MTN1027K"
+   ]
+  },
+  {
+   "id": "MTN1027K2b",
+   "ola": "1027N · Automejora recursiva (Meta^n)",
+   "titulo": "Genesis · Capas · propuestas de la automejora y «Mandar al enjambre»",
+   "archivos": [
+    "src/components/mando/panel-capas-red.tsx",
+    "src/app/api/mando/capas/route.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-27): Meta^n (minnesotanlp/meta-n, MIT) «para todo el automejoramiento de cada capa de conciencia mesh automejorable de toda Astraura, con Colibri y los demás sistemas locales y mesh autoadaptables». Contrato: `architecture/automejora-meta-n.md` (léelo entero, sobre todo §3: Meta^n PROPONE dentro de una caja Docker sin red ni claves; el juez de StarSeed decide fuera de la caja sin ejecutar nada suyo; las funciones de ayuda nunca se cargan en caliente). Lo que hace falta de Meta^n está en `integraciones-de-codigo/meta-n/README-starseed.md`.\n\nEn Genesis · Capas: la última noche (como en Ajustes) y la lista de `starseed_memory_root/olas/propuestas-automejora/*.json` con «Mandar al enjambre» (POST `{accion: \"mandar-propuesta\", archivo, id}` en la ruta de capas: copia ESA tarea a `starseed_memory_root/olas/cola-automejora-<fecha>.json` y la marca enviada en la propuesta) y «Descartar».\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261104-233829-MTN1027K2`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261104-233829-MTN1027K2:refs/remotes/origin/nube/a1-20261104-233829-MTN1027K2\"` y `git cherry-pick --no-commit 3ff2588649b9 77add9baab0a cbc80afe49ef 01ee9336f134`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/api/mando/capas/route.ts, src/components/mando/panel-capas-red.tsx, src/lib/mando/__tests__/automejora-propuestas.test.ts, src/lib/mando/automejora-noche.ts, src/lib/mando/automejora-propuestas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261104-233829-MTN1027K2",
+   "dependencias_ya_en_main": [
+    "MTN1027K"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "PRM1108Cb",
+   "MTN1027K2b",
+   "MTN1027K2c",
+   "RTHFR1018Hd",
+   "RTS1010-EV-ORACLE-2",
+   "RTSUP0111G"
+  ]
+ }
+}
