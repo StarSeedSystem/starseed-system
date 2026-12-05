@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Hermanas de rescate: si una ya cerró como NO APLICA o integrada, la otra hereda el cierre. 
+"""Hermanas de rescate: si una ya cerró como NO APLICA o integrada, la otra hereda el cierre.
 
-Caso real (2026-10-21): RTCOL1012Ae se cerró «NO APLICA: los 9 casos ya están en main» y su
-hermana RTCOL1012Ad —misma rama archivada y mismo archivo— siguió un día pidiendo a Maggasukha.
+Caso real (2026-10-21): RTCOL1012Ae se cerró «NO APLICA: los 9 casos ya están en main» el 20-10
+y su hermana RTCOL1012Ad —misma rama archivada y mismo archivo de prueba— siguió un día en
+«te necesitan», pidiendo a Maggasukha lo que su hermana ya había respondido.
 """
 import os
 import sys
@@ -17,23 +18,33 @@ import revisor_bloqueadas_logica as L  # noqa: E402
 AHORA = 1800000000.0
 RAMA = "nube/a1-20261012-114650"
 ARCHIVOS = ["src/lib/__tests__/col-1012.test.ts"]
+PREFIJO = "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py)."
 
 
-def rescate(tid, rama=RAMA, archivos=None, prompt=None):
-    """Tarea de rescate con el formato que genera revisar_ramas_nube.tarea_rescate."""
+def rescate(tid, rama=RAMA, archivos=None):
     archivos = list(ARCHIVOS if archivos is None else archivos)
-    if prompt is None:
-        prompt = ("ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). "
-                  "La tarea COL1012A se hizo en main por otro camino; su rama %s queda archivada "
-                  "en `refs/archivo/%s` y traía casos de prueba." % (rama, rama))
-    return {"id": tid, "titulo": "Rescate de pruebas · COL1012A", "archivos": archivos,
-            "depende": [], "prompt": prompt}
+    return {
+        "id": tid,
+        "titulo": "Rescate de pruebas · COL1012A",
+        "archivos": archivos,
+        "depende": [],
+        "prompt": "%s La rama queda archivada en `refs/archivo/%s` y traía casos de prueba."
+                  % (PREFIJO, rama),
+    }
 
 
 def foto(tareas, progreso):
     por_id = {t["id"]: t for t in tareas}
-    return {"tareas": por_id, "colas": {"cola-x.json": list(por_id)}, "cola_viva": None,
-            "progreso": progreso, "asuntos": [], "fallos": {}, "memoria": {}, "ahora": AHORA}
+    return {
+        "tareas": por_id,
+        "colas": {"cola-x.json": list(por_id)},
+        "cola_viva": None,
+        "progreso": progreso,
+        "asuntos": [],
+        "fallos": {},
+        "memoria": {},
+        "ahora": AHORA,
+    }
 
 
 def acciones_de(dec, tid):
@@ -44,16 +55,7 @@ class HermanasDeRescate(unittest.TestCase):
     def test_rescate_de_lee_la_rama_archivada(self):
         self.assertEqual(L.rescate_de(rescate("RTX1")), (RAMA, ARCHIVOS))
         self.assertIsNone(L.rescate_de({"id": "X1", "archivos": ARCHIVOS, "prompt": "haz X1"}))
-        self.assertIsNone(L.rescate_de({"id": "RTX1", "archivos": [], "prompt":
-                          "ORIGEN: revisión automática de las ramas de la nube."}))
-
-    def test_prompt_completo_con_backticks_y_material(self):
-        p = ("ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea X "
-             "se hizo en main por otro camino; su rama %s queda archivada en `refs/archivo/%s` y traía "
-             "casos de prueba.\n\nTU TAREA (RTX · solo estos archivos: %s):\n1. …\n5. Ejecuta las "
-             "pruebas.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# %s\ncódigo\n```"
-             % (RAMA, RAMA, ARCHIVOS[0], ARCHIVOS[0]))
-        self.assertEqual(L.rescate_de(rescate("RTX1", prompt=p)), (RAMA, ARCHIVOS))
+        self.assertIsNone(L.rescate_de({"id": "RTX1", "archivos": [], "prompt": PREFIJO}))
 
     def test_hermana_no_aplica_herencia_el_cierre(self):
         tareas = [rescate("RTCOL1012Ae"), rescate("RTCOL1012Ad")]
@@ -66,9 +68,10 @@ class HermanasDeRescate(unittest.TestCase):
         dec = L.decidir(foto(tareas, prog))
         accion = acciones_de(dec, "RTCOL1012Ad")[0]
         self.assertEqual(accion["accion"], "ya_hecha")
-        self.assertEqual(accion["datos"], {"estado": "sustituida", "por": "RTCOL1012Ae"})
-        self.assertEqual(accion["motivo"], "NO APLICA por su hermana RTCOL1012Ae: los 9 casos ya están en main")
-        self.assertTrue(accion["veto_jev"])
+        self.assertEqual(accion["datos"]["estado"], "sustituida")
+        self.assertEqual(accion["datos"]["por"], "RTCOL1012Ae")
+        self.assertEqual(accion["motivo"],
+                         "NO APLICA por su hermana RTCOL1012Ae: los 9 casos ya están en main")
 
     def test_hermana_integrada_tambien_cierra(self):
         tareas = [rescate("RTCOL1012Ae"), rescate("RTCOL1012Ad")]

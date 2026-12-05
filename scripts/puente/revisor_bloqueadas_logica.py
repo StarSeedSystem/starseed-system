@@ -6,7 +6,7 @@ Módulo PURO (sin disco, red ni procesos): recibe una foto del estado y devuelve
 tarea que no avanza, UNA acción que la mueve, con su motivo. Quien aplica es
 `revisor_bloqueadas.py`.
 
-POR QUÉ (Alex, 2026-10-10): «hay demasiadas tareas bloqueadas en MetaGenesis; los directores en
+POR QUÉ (Maggasukha, 2026-10-10): «hay demasiadas tareas bloqueadas en MetaGenesis; los directores en
 vez de bloquear las tareas deben modificarlas, adaptarlas, reasignarlas o enlistarlas donde y
 como correspondan». Medido ese día: 40 «bloqueadas» en Genesis que en realidad eran ESPERAS de
 dos cadenas (35 de la Protomolécula detrás de cinco raíces), y esas raíces no avanzaban por
@@ -51,7 +51,7 @@ CUMPLIDOS = frozenset({"commit", "hecho", "hecha", "integrada"})
 #: Cerradas sin código que esperar: no son trabajo pendiente ni desperdicio.
 CERRADOS = CUMPLIDOS | frozenset({"informe", "sustituida", "reasignada", "descartada",
                                    "no_aplica", "no-aplica"})  # (1106) su propósito ya estaba en main
-#: Cerradas por una DECISIÓN con motivo (de la dirección o de Alex): no se reabren solas.
+#: Cerradas por una DECISIÓN con motivo (de la dirección o de Maggasukha): no se reabren solas.
 #: "rechazada" NO está aquí incondicionalmente: solo las que NO son rechazo mecánico cuentan como decididas.
 DECIDIDOS = frozenset({})
 #: Patrón de rechazo MECÁNICO de las puertas (no tocó sus archivos): se repara solo.
@@ -66,7 +66,7 @@ QUIETOS = frozenset({
     "interrumpida", "bloqueante", "bloqueada",
 })
 
-#: Transformaciones por tarea (contando su cadena) antes de preguntar a Alex.
+#: Transformaciones por tarea (contando su cadena) antes de preguntar a Maggasukha.
 TOPE_TRANSFORMACIONES = 3
 VENTANA_TOPE_S = 72 * 3600
 #: Una misma tarea no se toca dos veces seguidas en menos de esto: hay que dejar que la acción
@@ -76,9 +76,9 @@ MAX_ARCHIVOS = 3
 UMBRAL_JEV = 0.8
 
 ACCIONES_CON_VETO = frozenset({"ya_hecha", "fusionar", "relajar", "ceder"})
-#: Lo que mueve una tarea sin culparla: no cuenta para el tope que acaba preguntando a Alex.
+#: Lo que mueve una tarea sin culparla: no cuenta para el tope que acaba preguntando a Maggasukha.
 #: (2026-10-10) Un fallo del medio (cupo agotado del reparador, dependencias sin instalar, una
-#: reapertura que no llegó) no es un intento de la tarea; antes se contaba y la llevaba a Alex.
+#: reapertura que no llegó) no es un intento de la tarea; antes se contaba y la llevaba a Maggasukha.
 ACCIONES_DEL_MEDIO = frozenset({"en_cadena", "priorizar", "trasladar", "reintentar", "reabrir", "reintegrar"})
 #: Si la escalera del director no recoge un fallo en este tiempo (no hay corrección para él), el
 #: revisor no espera más: lo transforma él (XR1010Cb esperó 5 h con 19 tareas detrás porque la
@@ -125,7 +125,7 @@ _CLASES: Tuple[Tuple[re.Pattern, str], ...] = (
     (re.compile(r"escalada agotada|requiere una persona", re.I), "tarea:escalera"),
 )
 
-#: Lo que de verdad decide Alex: credenciales, migraciones o publicar.
+#: Lo que de verdad decide Maggasukha: credenciales, migraciones o publicar.
 _DE_ALEX = re.compile(
     r"credencial|contrase[nñ]a|\btoken\b|clave (de|del) |secreto|api[_ ]key|"
     r"aplicar (la )?migraci|\bRLS\b|publicar en producci|\bpush\b|facturaci|tarjeta",
@@ -348,7 +348,7 @@ def hermana_cerrada(tid: str, tareas: Dict[str, Any], progreso: Dict[str, Any]
 
     (2026-10-21, medido) RTCOL1012Ae se cerró «NO APLICA: los 9 casos ya están en main» el 20-10;
     su hermana RTCOL1012Ad —misma rama `refs/archivo/nube/a1-20261012-114650` y mismo archivo de
-    prueba— siguió un día en «te necesitan», pidiendo a Alex lo que su hermana ya había respondido.
+    prueba— siguió un día en «te necesitan», pidiendo a Maggasukha lo que su hermana ya había respondido.
     Una tarea en curso nunca se cierra por esta vía."""
     tareas = tareas or {}
     progreso = progreso or {}
@@ -664,10 +664,10 @@ def _accion(tid: str, accion: str, motivo: str, clase: str = "", **datos: Any) -
 def _es_de_alex(tarea: Optional[Dict[str, Any]], nota: str) -> Optional[str]:
     for a in _archivos(tarea):
         if any(a.startswith(r) or ("/" + r) in a for r in _RUTAS_DE_ALEX):
-            return "toca %s: aplicarlo es decisión de Alex" % a
+            return "toca %s: aplicarlo es decisión de Maggasukha" % a
     m = _DE_ALEX.search(nota or "")
     if m:
-        return "el fallo pide algo que solo decide Alex («%s»)" % m.group(0)
+        return "el fallo pide algo que solo decide Maggasukha («%s»)" % m.group(0)
     return None
 
 
@@ -721,7 +721,7 @@ def decidir(foto: Dict[str, Any]) -> Dict[str, Any]:
       progreso:    progreso.json
       asuntos:     asuntos de `git log main`
       fallos:      {id: [{"t", "tipo", "texto"}…]} últimos eventos de fallo por tarea
-      memoria:     estado del revisor (historial + aprendizaje + decisiones de Alex)
+      memoria:     estado del revisor (historial + aprendizaje + decisiones de Maggasukha)
       ahora:       epoch
       codex_ok:    ¿Codex puede escribir? (peldaño capaz sin créditos)
       modelos_mejores: escritores con mejor mérito, para reasignar
@@ -731,8 +731,6 @@ def decidir(foto: Dict[str, Any]) -> Dict[str, Any]:
     """
     tareas: Dict[str, Dict[str, Any]] = dict(foto.get("tareas") or {})
     progreso: Dict[str, Any] = dict(foto.get("progreso") or {})
-    #: progreso.json tal cual (sin las correcciones del director encima): lo que de verdad tiene
-    #: cada tarea mientras la corrección no se aplique.
     progreso_disco: Dict[str, Any] = dict(foto.get("progreso_disco") or progreso)
     diagnosticos: Dict[str, Dict[str, Any]] = dict(foto.get("diagnosticos") or {})
     corregidas: Set[str] = set(foto.get("corregidas") or ())
@@ -747,9 +745,6 @@ def decidir(foto: Dict[str, Any]) -> Dict[str, Any]:
     apr = memoria.get("aprendizaje") or {}
     decisiones_alex = memoria.get("decisiones_alex") or {}
     definiciones: Dict[str, Dict[str, Any]] = dict(foto.get("definiciones") or {})
-    #: Ids que alguien va a correr si vuelven a «pendiente»: los de una cola FUENTE viva o los de la
-    #: tanda viva. Lo que solo vive en una copia `cola-auto-*` vieja (o en el archivo) hay que
-    #: ENLISTARLO en una cola de código, o el reconciliador lo cierra como huérfano.
     ejecutables: Set[str] = set(ids_viva)
     for nombre, ids in colas.items():
         if not str(nombre).startswith("cola-auto-"):
@@ -761,25 +756,19 @@ def decidir(foto: Dict[str, Any]) -> Dict[str, Any]:
     trans = dependientes_transitivos(tareas)
 
     def respira(tid: str) -> bool:
-        """¿Se le tocó hace poco? Entonces se deja surtir efecto a la acción anterior."""
         for h in reversed(memoria.get("historial") or []):
             if isinstance(h, dict) and h.get("tid") == tid and h.get("accion") not in ("en_cadena", "priorizar"):
                 return ahora - _t_epoch(h.get("t")) < RESPIRO_S
         return False
 
-    # Universo: lo de las colas vivas + lo quieto del progreso reciente (3 días).
     universo = set(tareas)
     for tid, e in progreso.items():
         if isinstance(e, dict) and e.get("estado") in QUIETOS and ahora - _t_epoch(e.get("t")) < 3 * 24 * 3600:
             universo.add(tid)
 
-    #: Todas las definiciones conocidas (colas + archivo): las hermanas de un rescate pueden estar
-    #: cerradas y ya fuera de las colas vivas. Se construye UNA vez: dentro del bucle no cambia.
     vista = {**definiciones, **tareas}
 
     def enlistar(tid: str, datos: Dict[str, Any]) -> Dict[str, Any]:
-        """Si `tid` no la va a correr nadie al reabrirla, la acción lleva su definición para
-        meterla en la cola del revisor."""
         if tid not in ejecutables:
             definicion = tareas.get(tid) or definiciones.get(tid)
             if definicion:
@@ -794,13 +783,8 @@ def decidir(foto: Dict[str, Any]) -> Dict[str, Any]:
         if est in CERRADOS or est in DECIDIDOS or est in TRABAJANDO or est in EN_APROBACION:
             continue
 
-        # 0-rechazo-mecanico) Tarea "rechazada" por las puertas (nota empieza por "no toco NINGUNO de los"):
-        # no es una decisión de la dirección ni de Alex; se repara como "tarea:alcance" con acción "reescribir".
         if est == "rechazada" and es_rechazo_mecanico(nota):
             cuenta = rechazos_mecanicos_en_cadena(memoria, tid)
-            # (A900E21C0, 20-11) Una publicación que ya pasó se cierra en el PRIMER rechazo,
-            # no al tercero: esperar dejaba que cada ola la reescribiera y otra la cerrara
-            # como «rechazada según progreso.json», sin que nadie la diera por hecha.
             from escalada_motores import es_tarea_publicacion
 
             if es_tarea_publicacion(t, asuntos):
@@ -813,10 +797,8 @@ def decidir(foto: Dict[str, Any]) -> Dict[str, Any]:
                 continue
 
             if cuenta >= TOPE_RECHAZO_MECANICO:
-                # Tercera vez: usar escalada automática al mejor motor disponible.
                 from escalada_motores import siguiente_motor
 
-                # Usar escalada automática para determinar el siguiente motor.
                 disponibilidad = foto.get("disponibilidad", {})
                 presupuesto = foto.get("presupuesto", {})
                 es_arq = any(kw in str(t.get("titulo", "")).lower() for kw in ["arquitectura", "diseñar", "api", "endpoint", "motor", "sistema"])
@@ -827,7 +809,6 @@ def decidir(foto: Dict[str, Any]) -> Dict[str, Any]:
                     es_arquitectura=es_arq, es_diseño=es_disp)
 
                 if motor is None:
-                    # Tercera vez: escalar a Codex (pedir_a_alex).
                     acciones.append(_accion(
                         tid, "pedir_a_alex",
                         "rechazo mecánico de las puertas (%dª vez): se escala a Codex" % (cuenta + 1),
@@ -836,7 +817,6 @@ def decidir(foto: Dict[str, Any]) -> Dict[str, Any]:
                         % (tid, cuenta),
                         opciones=["escalar_a_codex", "descartar"]))
                 else:
-                    # Pasar la tarea al siguiente motor con contexto.
                     acciones.append(_accion(
                         tid, "reasignar",
                         "rechazo mecánico de las puertas (%dª vez): se escala automáticamente a %s (%s)" % (cuenta + 1, motor["cuenta"], motor["modelo"] or "Claude Mac Opus"),
@@ -849,22 +829,17 @@ def decidir(foto: Dict[str, Any]) -> Dict[str, Any]:
                         no_cuenta=True))
                 tocadas.add(tid)
                 continue
-            # Construir el mensaje con los dos avisos requeridos.
+
             archivos_declarados = _archivos(t)
             avisos = [
                 "⚠️  Aviso 1/2: si su propósito ya está en main, responde NO APLICA y no toques nada.",
             ]
-            # Para cada archivo declarado que no existe, buscar la ruta real candidata.
             archivos_faltantes = []
             for af in archivos_declarados:
-                # La foto puede traer un mapa de archivos existentes: "archivos_reales" -> {declared: real_path or None}
-                # Si no está, asumimos que el archivo no existe y avisamos.
                 candidatos = foto.get("archivos_reales", {}).get(af)
                 if candidatos is None:
-                    # No hay info: no existe o no sabemos.
                     archivos_faltantes.append((af, "no existe en disco (ni en el mapa de archivos_reales)"))
                 elif isinstance(candidatos, str):
-                    # Un único candidato real.
                     if candidatos != af:
                         archivos_faltantes.append((af, "ruta real candidata: %s" % candidatos))
                 elif isinstance(candidatos, list):
@@ -887,20 +862,17 @@ def decidir(foto: Dict[str, Any]) -> Dict[str, Any]:
                 **enlistar(tid, {
                     "estado": "pendiente",
                     "mensaje": _mensaje_contexto(tid, "tarea:alcance", nota, foto) + "\n\n" + mensaje_extra,
-                    "no_cuenta": True,  # no gasta intento hacia el tope de transformaciones
+                    "no_cuenta": True,
                 })))
             tocadas.add(tid)
             continue
 
-        # Rechazada con OTRA nota (decisión con motivo): NO se reabre sola.
         if est == "rechazada":
-            # (1107 · REV1107A) Si la causa es una regla de política FIJA (publicar main, push, credenciales) no queda
-            # nada por decidir: se cierra como descartada con esa nota en vez de enseñarse «sin resolver» para siempre.
             regla = regla_de_politica(nota)
             if regla:
                 a = _accion(tid, "ya_hecha", "rechazada por una regla fija (%s): %s" % (regla, nota[:140]),
                             "politica", estado="descartada")
-                a["veto_jev"] = False  # una regla fija no se discute con Jev
+                a["veto_jev"] = False
                 acciones.append(a)
                 tocadas.add(tid)
             continue
@@ -911,11 +883,12 @@ def decidir(foto: Dict[str, Any]) -> Dict[str, Any]:
         #     archivos) ya se cerró como NO APLICA o integrada hereda ese cierre: no se le vuelve a
         #     pedir a Alex lo que su hermana ya respondió (RTCOL1012Ad esperó un día tras cerrarse
         #     RTCOL1012Ae «NO APLICA: los 9 casos ya están en main»).
+        vista.setdefault(tid, t)
         hermana = hermana_cerrada(tid, vista, progreso)
         if hermana:
             h, motivo_h = hermana
             acciones.append(_accion(tid, "ya_hecha", "NO APLICA por su hermana %s: %s" % (h, motivo_h),
-                                "hermana", estado="sustituida", por=h))
+                                    "hermana", estado="sustituida", por=h))
             tocadas.add(tid)
             continue
 
@@ -1321,5 +1294,5 @@ def resumen(cuentas: Dict[str, int], cadenas: List[Dict[str, Any]]) -> str:
     if cuentas.get("transformadas"):
         partes.append("%d transformada(s) en esta pasada" % cuentas["transformadas"])
     if cuentas.get("necesitan_alex"):
-        partes.append("%d necesita(n) una decisión de Alex" % cuentas["necesitan_alex"])
+        partes.append("%d necesita(n) una decisión de Maggasukha" % cuentas["necesitan_alex"])
     return " · ".join(partes) or "ninguna tarea quieta: todo avanza o está hecho"
