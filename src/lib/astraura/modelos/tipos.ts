@@ -1,6 +1,17 @@
 // Tipos del catálogo comparativo de modelos locales (MOD1110A · 2026-11-10).
 // Contrato: architecture/modelos-recomendados.md. Módulo PURO: sin red, sin disco, sin DOM.
 
+/** Formato de cuantización del modelo. */
+export type Cuantizacion =
+  | "Q2_0"
+  | "PTQ1_0"
+  | "PQ2_0"
+  | "mlx-2bit"
+  | "gguf-Q2_0"
+  | "gguf-PTQ1_0"
+  | "gguf-Q4_K_M"
+  | "onnx";
+
 /** Con qué se ejecuta de verdad un modelo en una neurona. */
 export type RuntimeLocal =
   | "ollama"
@@ -9,7 +20,8 @@ export type RuntimeLocal =
   | "needle-nativo"
   | "needle-wasm"
   | "webgpu"
-  | "colibri";
+  | "colibri"
+  | "mlx";
 
 /** Casos de uso en términos de StarSeed. */
 export type CasoUso =
@@ -52,9 +64,10 @@ export type TipoModelo = "estandar" | "capa-158" | "needle";
 /**
  * comprobado = sus datos se contrastaron con la fuente viva en `comprobado`;
  * sin-comprobar = no se pudo contrastar (NUNCA se recomienda);
- * candidato = apareció en una revisión y aún no se ha contrastado todo (NUNCA se recomienda).
+ * candidato = apareció en una revisión y aún no se ha contrastado todo (NUNCA se recomienda);
+ * sugerido = propuesto automáticamente para neuronas que lo soporten, requiere aprobación de Maggasukha para descargarse.
  */
-export type EstadoModelo = "comprobado" | "sin-comprobar" | "candidato";
+export type EstadoModelo = "comprobado" | "sin-comprobar" | "candidato" | "sugerido";
 
 /** Puntuación comparable del Epoch Capabilities Index, con su fecha y su origen. */
 export interface Puntuacion {
@@ -109,6 +122,18 @@ export interface ModeloLocal {
   publicador?: string;
   /** Solo `abliterated`: id del modelo normal del que deriva; de él sale la puntuación «de la base». */
   baseId?: string;
+  /** Estado de actualización del detector de prism-ml (2026-11-04). */
+  actualizado?: boolean;
+  /** Formato de cuantización explícita (Q2_0, PTQ1_0, mlx-2bit, etc.). */
+  cuantizacion?: Cuantizacion;
+  /** URL del archivo mmproj para visión (solo para modelos con visión). */
+  mmprojUrl?: string;
+  /** Si debe instalarse por defecto en versiones instalables (con consentimiento). */
+  instalarPorDefecto?: boolean;
+  /** Tamaño estimado para mostrar al usuario antes de instalar (bytes). */
+  tamanoBytes?: number;
+  /** Motivo para que el usuario acepte la instalación. */
+  motivoInstalacion?: string;
 }
 
 /** Un punto de la frontera: el mejor modelo cerrado conocido en esa fecha. */
