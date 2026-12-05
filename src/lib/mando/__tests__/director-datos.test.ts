@@ -6,6 +6,7 @@ import {
   esHoyLocal,
   idEnAsuntos,
   listaAgentes,
+  pideRecarga,
   proveedorDeModelo,
   resumenAgentes,
   resumenDirectores,
@@ -369,5 +370,25 @@ describe("resumenPendientes: lo integrado no es trabajo pendiente (2026-09-14)",
         expect(r.listas).toBe(1);
         expect(r.bloqueadas.length).toBe(1);
         expect(r.sinCambios).toBe(1);
+    });
+
+    describe("pideRecarga", () => {
+        it("devuelve true para mensajes de recarga", () => {
+            expect(pideRecarga("need top-up")).toBe(true);
+            expect(pideRecarga("top up required")).toBe(true);
+            expect(pideRecarga("insufficient balance")).toBe(true);
+            expect(pideRecarga("purchase credits needed")).toBe(true);
+        });
+
+        it("devuelve false para mensajes normales", () => {
+            expect(pideRecarga("todo ok")).toBe(false);
+            expect(pideRecarga("working fine")).toBe(false);
+            expect(pideRecarga("")).toBe(false);
+        });
+
+        it("ignora mayúsculas y minúsculas", () => {
+            expect(pideRecarga("TOP-UP")).toBe(true);
+            expect(pideRecarga("ReCHARGE")).toBe(true);
+        });
     });
 });
