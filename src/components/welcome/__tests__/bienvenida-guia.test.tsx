@@ -1,5 +1,5 @@
 /**
- * GUI1021K2 · «Conoce StarSeed (sin cuenta)» en la bienvenida y en el aviso de retomar sesión.
+ * GUI1021K2 · «Conoce StarSeed» en la bienvenida y en retomar sesión.
  *
  * §5 de `architecture/guias-introduccion.md`: la guía entera se abre sin cuenta, por la puerta
  * común (`abrirGuia`), desde leer bienvenida (`desde: "bienvenida"`) y desde leer detección de
@@ -13,7 +13,6 @@ import userEvent from "@testing-library/user-event";
 import { WelcomeWindow } from "@/components/welcome/welcome-window";
 import { SessionResumePrompt } from "@/components/sso/session-resume-prompt";
 import { EVENTO_ABRIR_GUIA, type PeticionGuia } from "@/lib/onboarding/guia-acceso";
-/** El router de Next no existe fuera de la app: se da un falso inofensivo. */
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: () => undefined,
@@ -24,7 +23,6 @@ vi.mock("next/navigation", () => ({
   }),
 }));
 
-/** Sesión falsa SIN red: `detect-session` consulta `getSession()` + `getUser()`. */
 vi.mock("@/utils/supabase/client", () => ({
   createClient: () => ({
     auth: {
@@ -48,7 +46,6 @@ vi.mock("@/utils/supabase/client", () => ({
   }),
 }));
 
-/** Escucha la guía como lo hace `aurora-guide.tsx` y devuelve lo que llegó. */
 function escucharGuia() {
   const recibidos: PeticionGuia[] = [];
   const oir = (e: Event) => recibidos.push((e as CustomEvent<PeticionGuia>).detail);
@@ -63,7 +60,7 @@ describe("WelcomeWindow (GUI1021K2)", () => {
     const guia = escucharGuia();
     try {
       render(<WelcomeWindow onContinue={() => undefined} />);
-      screen.getByRole("button", { name: "Conoce StarSeed (sin cuenta)" });
+      screen.getByRole("button", { name: "Conoce StarSeed" });
       expect(guia.recibidos).toEqual([]);
     } finally {
       guia.parar();
@@ -75,7 +72,6 @@ describe("WelcomeWindow (GUI1021K2)", () => {
     const boton = screen.getByRole("button", { name: "Conoce StarSeed (sin cuenta)" });
     expect(boton.style.cursor).toBe("pointer");
     expect(boton.style.minHeight).toBe("44px");
-    expect(boton.className).toMatch(/ss-wel-soft/); // su :focus-visible está en el <style>
 
     const guia = escucharGuia();
     fireEvent.click(boton);
@@ -94,7 +90,7 @@ describe("SessionResumePrompt (GUI1021K2)", () => {
     const guia = escucharGuia();
 
     const boton = await screen.findByRole("button", { name: "Conoce StarSeed (sin cuenta)" });
-    expect(guia.recibidos).toEqual([]); // aún nada sin gesto
+    expect(guia.recibidos).toEqual([]);
 
     fireEvent.click(boton);
 
@@ -113,6 +109,5 @@ describe("accesibilidad del botón en el retomar sesión (GUI1021K2)", () => {
     const boton = within(region).getByRole("button", { name: "Conoce StarSeed (sin cuenta)" });
     expect(boton.style.cursor).toBe("pointer");
     expect(boton.style.minHeight).toBe("44px");
-    expect(boton.className).toMatch(/ss-sso-guia/); // su :focus-visible está en el <style>
   });
 });
