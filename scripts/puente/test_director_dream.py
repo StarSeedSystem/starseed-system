@@ -89,9 +89,10 @@ class TestTextosDeImaginacion(unittest.TestCase):
         self.assertNotIn("Dream", t)
 
     def test_el_resumen_vacio_tambien_dice_imaginacion_diaria(self):
-        t = DC.resumen([])
-        self.assertTrue(t.startswith("Imaginación diaria leída: nada accionable"), t)
-        self.assertNotIn("Dream", t)
+        self.assertEqual(
+            DC.resumen([]),
+            "Imaginación diaria leída: nada accionable nuevo que encargar.",
+        )
 
 
 INFORME_1108 = """# Imaginación — Sugerencias 2026-11-08
