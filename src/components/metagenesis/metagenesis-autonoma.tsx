@@ -29,7 +29,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { miAccesoMetaGenesis } from "@/lib/metagenesis/accesos";
 import { enviarOrden, leerEstadoAutonomo, type LecturaAutonoma } from "@/lib/metagenesis/remoto-nodos-cliente";
+<<<<<<< HEAD
 import { LECTURA_REPOSO_MS, esperaDeLectura } from "@/lib/metagenesis/ritmo-lectura"; // DIR1129G
+=======
+>>>>>>> 5cc2f71bd (Ola 1012C · Colmena: Genesis siempre en línea, relevo sin pérdidas y cualquier neurona como contenedor · COL1012B: MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido)
 import {
     ACCIONES,
     ACCIONES_DEL_LIDER,
@@ -44,9 +47,10 @@ import type { Boton } from "@/lib/metagenesis/colmena";
 import { avisoDeOrdenANodo, botonesDeNodo, lineaDeNodo, ordenDeBoton, porQueNoSePuedeMandar, type ClaveBoton } from "@/lib/metagenesis/colmena-tarjeta";
 import { textoHace } from "@/lib/metagenesis/remoto";
 import { construirMediosDesarrollo } from "@/lib/metagenesis/medios-desarrollo";
-import type { Neuron } from "@/lib/neurons/neurons";
+import { Neuron } from "@/lib/neurons/neurons";
 import { onTableChange } from "@/lib/realtime/realtime";
 
+const CADA_MS = 90_000;
 /** Solo las del líder: desconectar/contenedor NO se ofrecen aquí (van en la tarjeta de cada neurona, COL1012I). */
 type AccionLider = keyof typeof ACCIONES_DEL_LIDER;
 const BOTONES: AccionLider[] = ["continuar", "revisar_bloqueadas", "buscar_trabajo", "buscar_capacidad", "reactivar", "ceder"];
@@ -438,7 +442,9 @@ export function MetaGenesisAutonoma() {
                                         className="h-8 cursor-pointer gap-1.5 text-xs"
                                         disabled={enviando !== null}
                                         title={ACCIONES_DEL_LIDER[a].explica}
-                                        onClick={() => void pedirAlLider(a)}
+<<<<<<< HEAD
+onClick={() => void pedirAlLider(a)}
+>>>>>>> 5cc2f71bd (Ola 1012C · Colmena: Genesis siempre en línea, relevo sin pérdidas y cualquier neurona como contenedor · COL1012B: MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido)
                                         data-testid={`mg-orden-${a}`}
                                     >
                                         {enviando === `${a}:lider` ? (
@@ -450,7 +456,9 @@ export function MetaGenesisAutonoma() {
                                         ) : (
                                             <Wrench className="h-3.5 w-3.5" aria-hidden />
                                         )}
-                                        {confirmando === `${a}:lider` ? "¿Seguro? Pulsa otra vez" : ACCIONES_DEL_LIDER[a].etiqueta}
+<<<<<<< HEAD
+{confirmando === `${a}:lider` ? "¿Seguro? Pulsa otra vez" : ACCIONES_DEL_LIDER[a].etiqueta}
+>>>>>>> 5cc2f71bd (Ola 1012C · Colmena: Genesis siempre en línea, relevo sin pérdidas y cualquier neurona como contenedor · COL1012B: MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido)
                                     </Button>
                                 ))}
                             </div>
