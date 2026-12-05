@@ -2,8 +2,8 @@ import "@testing-library/jest-dom/vitest";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { PanelConversacion, estadoDeLado, formatearMs, type PanelConversacionProps } from "../panel-conversacion";
-import type { TurnoCompleto } from "@/lib/traductor/conversacion";
+import { PanelConversacion, estadoDeLado, formatearMs, turnoEnCurso, type PanelConversacionProps } from "../panel-conversacion";
+import type { EstadoConversacion, TurnoCompleto } from "@/lib/traductor/conversacion";
 
 const turnos: TurnoCompleto[] = [
     { quien: "A", texto: "Hola, ¿qué tal?", traduccion: "Hi, how are you?", msReconocer: 820, msTraducir: 140, msHablar: 950 },
@@ -46,6 +46,20 @@ describe("formatearMs y estadoDeLado", () => {
         const estado = { fase: "escuchando", quien: "A", inicioMs: 0, parcial: "hola" } as const;
         expect(estadoDeLado(estado, "A")).toBe("Escuchando: hola");
         expect(estadoDeLado(estado, "B")).toBe("En espera");
+    });
+
+    it("describe el turno en curso solo del lado que lo tiene", () => {
+        const inactivo: EstadoConversacion = { fase: "inactivo" };
+        const escuchando: EstadoConversacion = { fase: "escuchando", quien: "A", inicioMs: 0, parcial: "ho" };
+        const traduciendo: EstadoConversacion = { fase: "traduciendo", quien: "A", inicioMs: 0, textoOriginal: "hola", inicioTraduccionMs: 5 };
+        const hablando: EstadoConversacion = { fase: "hablando", quien: "B", inicioMs: 0, texto: "hi", traduccion: "hola", inicioTraduccionMs: 5, inicioHablaMs: 9 };
+
+        expect(turnoEnCurso(inactivo, "A")).toBeNull();
+        expect(turnoEnCurso(escuchando, "A")).toBeNull();
+        expect(turnoEnCurso(traduciendo, "A")).toEqual({ original: "hola", traduccion: null });
+        expect(turnoEnCurso(traduciendo, "B")).toBeNull();
+        expect(turnoEnCurso(hablando, "B")).toEqual({ original: "hi", traduccion: "hola" });
+        expect(turnoEnCurso(hablando, "A")).toBeNull();
     });
 });
 
@@ -106,6 +120,34 @@ describe("PanelConversacion", () => {
         montar({ turnos: [] });
         expect(screen.getByText("Aún no hay turnos en el lado A.")).toBeInTheDocument();
         expect(screen.getByText("Aún no hay turnos en el lado B.")).toBeInTheDocument();
+    });
+
+    it("muestra el turno en curso con su original, su traducción y su estado", () => {
+        montar({
+            estado: {
+                fase: "hablando",
+                quien: "A",
+                inicioMs: 0,
+                texto: "Mi turno nuevo",
+                traduccion: "My new turn",
+                inicioTraduccionMs: 10,
+                inicioHablaMs: 20,
+            },
+        });
+        const ladoA = within(screen.getByRole("region", { name: /Lado A/ }));
+        expect(ladoA.getByText("Mi turno nuevo")).toBeInTheDocument();
+        expect(ladoA.getByText("My new turn")).toBeInTheDocument();
+        expect(ladoA.getByText("Hablando…")).toBeInTheDocument();
+    });
+
+    it("muestra el original mientras traduce y avisa de que aún no hay traducción", () => {
+        montar({
+            estado: { fase: "traduciendo", quien: "B", inicioMs: 0, textoOriginal: "Frase en curso", inicioTraduccionMs: 5 },
+        });
+        const ladoB = within(screen.getByRole("region", { name: /Lado B/ }));
+        expect(ladoB.getByText("Frase en curso")).toBeInTheDocument();
+        expect(ladoB.getByText("Traduciendo…")).toBeInTheDocument();
+        expect(ladoB.getByText(/traducción en curso/i)).toBeInTheDocument();
     });
 
     describe("estadoDeLado cubre todas las fases", () => {

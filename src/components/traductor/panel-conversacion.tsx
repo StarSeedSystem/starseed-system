@@ -48,6 +48,18 @@ export function estadoDeLado(estado: EstadoConversacion, quien: Hablante): strin
     }
 }
 
+/** Texto original y traducción del turno en curso de un lado; `null` si no le toca. Pura. */
+export function turnoEnCurso(
+    estado: EstadoConversacion,
+    quien: Hablante
+): { original: string; traduccion: string | null } | null {
+    if (estado.fase === "inactivo") return null;
+    if (estado.quien !== quien) return null;
+    if (estado.fase === "traduciendo") return { original: estado.textoOriginal, traduccion: null };
+    if (estado.fase === "hablando") return { original: estado.texto, traduccion: estado.traduccion };
+    return null;
+}
+
 interface MitadProps {
     quien: Hablante;
     idioma: string;
@@ -61,6 +73,7 @@ interface MitadProps {
 }
 
 function Mitad({ quien, idioma, reconocimiento, voz, estado, turno, girar, onPulsarHablar, onEscribir }: MitadProps) {
+    const enCurso = turnoEnCurso(estado, quien);
     return (
         <section
             aria-label={`Lado ${quien} · ${idioma}`}
@@ -87,7 +100,16 @@ function Mitad({ quien, idioma, reconocimiento, voz, estado, turno, girar, onPul
                 </button>
             </div>
             <p role="status" className="text-sm text-cyan-200">{estadoDeLado(estado, quien)}</p>
-            {turno ? (
+            {enCurso ? (
+                <div className="flex flex-col gap-1" data-testid={`turno-en-curso-${quien}`}>
+                    <p className="text-sm text-white/70">{enCurso.original}</p>
+                    {enCurso.traduccion ? (
+                        <p className="text-base text-white">{enCurso.traduccion}</p>
+                    ) : (
+                        <p className="text-sm text-white/50">Traducción en curso…</p>
+                    )}
+                </div>
+            ) : turno ? (
                 <div className="flex flex-col gap-1">
                     <p className="text-sm text-white/70">{turno.texto}</p>
                     <p className="text-base text-white">{turno.traduccion}</p>
