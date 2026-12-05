@@ -146,5 +146,16 @@ describe("PanelConversacion", () => {
             };
             expect(estadoDeLado(estado, "A")).toBe("Esperando turno (2)");
         });
+
+        it("devuelve 'Escuchando…' cuando no hay texto parcial", () => {
+            const estado = {
+                fase: "escuchando",
+                quien: "A" as const,
+                inicioMs: 0,
+                parcial: "",
+            } as const;
+            expect(estadoDeLado(estado, "A")).toBe("Escuchando…");
+            expect(estadoDeLado(estado, "B")).toBe("En espera");
+        });
     });
 });
