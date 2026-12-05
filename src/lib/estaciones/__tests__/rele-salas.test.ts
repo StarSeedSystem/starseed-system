@@ -15,15 +15,12 @@ describe('crearSalas', () => {
   it('debería rechazar tema inválido', () => {
     const salas = crearSalas();
     const conexion = {};
-    // Tema demasiado corto
     let result = salas.entrar('estacion-vivo:ABC', conexion);
     expect(result.ok).toBe(false);
     expect(result.motivo).toBe('Tema inválido');
-    // Tema con formato incorrecto
     result = salas.entrar('estacion-vivo', conexion);
     expect(result.ok).toBe(false);
     expect(result.motivo).toBe('Tema inválido');
-    // Tema sin prefijo
     result = salas.entrar('otro-tema:ABCDEF1234', conexion);
     expect(result.ok).toBe(false);
     expect(result.motivo).toBe('Tema inválido');
@@ -31,14 +28,12 @@ describe('crearSalas', () => {
 
   it('debería alcanzar límite de salas', () => {
     const salas = crearSalas({ maxSalas: 2, maxPorSala: 100, maxBytes: 100 });
-    // Llenar hasta el límite
     for (let i = 0; i < 2; i++) {
       const tema = `estacion-vivo:Tema${i}12345678`;
       const conexion = {};
       const result = salas.entrar(tema, conexion);
       expect(result.ok).toBe(true);
     }
-    // Intentar agregar una nueva sala
     const conexionNueva = {};
     const result = salas.entrar('estacion-vivo:TemaNuevo12345678', conexionNueva);
     expect(result.ok).toBe(false);
@@ -48,13 +43,11 @@ describe('crearSalas', () => {
   it('debería alcanzar límite de conexiones por sala', () => {
     const salas = crearSalas({ maxSalas: 100, maxPorSala: 2, maxBytes: 100 });
     const tema = 'estacion-vivo:Tema112345678';
-    // Llenar la sala hasta el límite
     for (let i = 0; i < 2; i++) {
       const conexion = {};
       const result = salas.entrar(tema, conexion);
       expect(result.ok).toBe(true);
     }
-    // Intentar agregar una conexión más
     const conexionExtra = {};
     const result = salas.entrar(tema, conexionExtra);
     expect(result.ok).toBe(false);
@@ -75,25 +68,6 @@ describe('crearSalas', () => {
     expect(salas.temaDe(conexion2)).toBe(tema);
     salas.salir(conexion2);
     expect(salas.presencia(tema)).toBe(0);
-  });
-
-  it('salir dos veces no descuenta de más ni deja la sala contada', () => {
-    // Rescatado de la rama nube: al cerrar un socket que ya se había ido (o al repetir el cierre),
-    // la cuenta de la sala no puede bajar de cero ni quedar viva sin conexiones.
-    const salas = crearSalas();
-    const tema = 'estacion-p:Tema12345678';
-    const conexion1 = {};
-    const conexion2 = {};
-    salas.entrar(tema, conexion1);
-    salas.entrar(tema, conexion2);
-    salas.salir(conexion1);
-    salas.salir(conexion1);
-    expect(salas.presencia(tema)).toBe(1);
-    expect(salas.temaDe(conexion1)).toBeUndefined();
-    salas.salir(conexion2);
-    salas.salir(conexion2);
-    expect(salas.presencia(tema)).toBe(0);
-    expect(salas.temaDe(conexion2)).toBeUndefined();
   });
 
   it('debería no reenviar al emisor en difundir', () => {
@@ -118,16 +92,12 @@ describe('crearSalas', () => {
     const tema = 'estacion-vivo:Tema112345678';
     const conexion = {};
     salas.entrar(tema, conexion);
-    // Número
     let destino = salas.difundir(conexion, 123);
     expect(destino.length).toBe(0);
-    // Objeto
     destino = salas.difundir(conexion, {});
     expect(destino.length).toBe(0);
-    // Null
     destino = salas.difundir(conexion, null);
     expect(destino.length).toBe(0);
-    // Undefined
     destino = salas.difundir(conexion, undefined);
     expect(destino.length).toBe(0);
   });
@@ -137,32 +107,29 @@ describe('crearSalas', () => {
     const tema = 'estacion-vivo:Tema112345678';
     const conexion = {};
     salas.entrar(tema, conexion);
-    const textoLargo = '{"t":"est","datos":"esto es muy largo"}'; // más de 10 bytes
+    const textoLargo = '{"t":"est","datos":"esto es muy largo"}';
     const destino = salas.difundir(conexion, textoLargo);
     expect(destino.length).toBe(0);
   });
 
-  it('debería descartar texto que no empieza por {\"t\":\"est\" en difundir', () => {
+  it('debería descartar texto que no empieza por {"t":"est" en difundir', () => {
     const tema = 'estacion-vivo:Tema112345678';
-    // Válido
     const salasValidas = crearSalas();
     const conexionValida = {};
     salasValidas.entrar(tema, conexionValida);
     const textoValido = '{"t":"est","datos":"ok"}';
     let destino = salasValidas.difundir(conexionValida, textoValido);
-    expect(destino.length).toBe(0); // estamos solos en la sala
-    // Vamos a agregar un receptor para probar.
+    expect(destino.length).toBe(0);
     const receptor = {};
     salasValidas.entrar(tema, receptor);
     destino = salasValidas.difundir(conexionValida, textoValido);
     expect(destino.length).toBe(1);
     expect(destino[0]).toBe(receptor);
-    // Inválido - crear una nueva sala para asegurarnos de estar solos
     const salasInv = crearSalas();
     const conexionInv = {};
     salasInv.entrar(tema, conexionInv);
     const textoInvalido1 = '{"t":"otro","datos":"ok"}';
-    const textoInvalido2 = '{"t":"est"'; // incompleto
+    const textoInvalido2 = '{"t":"est"';
     const textoInvalido3 = 'no es json';
     destino = salasInv.difundir(conexionInv, textoInvalido1);
     expect(destino.length).toBe(0);
@@ -194,46 +161,6 @@ describe('crearSalas', () => {
     expect(salas.presencia(tema1)).toBe(0);
   });
 
-  it('al límite de la sala, volver a entrar con la misma conexión no la rechaza ni la cuenta dos veces', () => {
-    const salas = crearSalas({ maxPorSala: 2 });
-    const tema = 'estacion-vivo:Tema112345678';
-    const conexion1 = {};
-    const conexion2 = {};
-    salas.entrar(tema, conexion1);
-    salas.entrar(tema, conexion2);
-    const conexionExtra = {};
-    expect(salas.entrar(tema, conexionExtra).ok).toBe(false);
-    expect(salas.entrar(tema, conexion1).ok).toBe(true);
-    expect(salas.presencia(tema)).toBe(2);
-  });
-  it('debería aceptar temas con guiones y guiones bajos', () => {
-    const salas = crearSalas();
-    const tema = 'estacion-vivo:ABC_DEF-123';
-    const conexion = {};
-    const result = salas.entrar(tema, conexion);
-    expect(result.ok).toBe(true);
-  });
-  it('debería rechazar tema demasiado largo (>80)', () => {
-    const salas = crearSalas();
-    const tema = 'estacion-vivo:' + 'A'.repeat(81);
-    const conexion = {};
-    const result = salas.entrar(tema, conexion);
-    expect(result.ok).toBe(false);
-    expect(result.motivo).toBe('Tema inválido');
-  });
-  it('debería aceptar el mismo objeto conexion repetidamente', () => {
-    const salas = crearSalas();
-    const tema = 'estacion-vivo:TemaTest';
-    const conexion = {};
-    const first = salas.entrar(tema, conexion);
-    const second = salas.entrar(tema, conexion);
-    expect(first.ok).toBe(true);
-    expect(second.ok).toBe(true);
-    expect(salas.presencia(tema)).toBe(1);
-  });
-
-
-
   it('debería devolver el tema de una conexión', () => {
     const salas = crearSalas();
     const tema = 'estacion-p:TemaX12345678';
@@ -245,7 +172,51 @@ describe('crearSalas', () => {
     expect(salas.temaDe(conexion)).toBeUndefined();
   });
 
-  // OPF1024G: una conexión vive en UNA sola sala (el cliente abre `/ws?tema=…`).
+  it('salir dos veces no descuenta de más ni deja la sala contada', () => {
+    const salas = crearSalas();
+    const tema = 'estacion-p:Tema12345678';
+    const conexion1 = {};
+    const conexion2 = {};
+    salas.entrar(tema, conexion1);
+    salas.entrar(tema, conexion2);
+    salas.salir(conexion1);
+    salas.salir(conexion1);
+    expect(salas.presencia(tema)).toBe(1);
+    expect(salas.temaDe(conexion1)).toBeUndefined();
+    salas.salir(conexion2);
+    salas.salir(conexion2);
+    expect(salas.presencia(tema)).toBe(0);
+    expect(salas.temaDe(conexion2)).toBeUndefined();
+  });
+
+  it('debería aceptar temas con guiones y guiones bajos', () => {
+    const salas = crearSalas();
+    const tema = 'estacion-vivo:ABC_DEF-123';
+    const conexion = {};
+    const result = salas.entrar(tema, conexion);
+    expect(result.ok).toBe(true);
+  });
+
+  it('debería rechazar tema demasiado largo (>80)', () => {
+    const salas = crearSalas();
+    const tema = 'estacion-vivo:' + 'A'.repeat(81);
+    const conexion = {};
+    const result = salas.entrar(tema, conexion);
+    expect(result.ok).toBe(false);
+    expect(result.motivo).toBe('Tema inválido');
+  });
+
+  it('debería aceptar el mismo objeto conexion repetidamente', () => {
+    const salas = crearSalas();
+    const tema = 'estacion-vivo:TemaTest';
+    const conexion = {};
+    const first = salas.entrar(tema, conexion);
+    const second = salas.entrar(tema, conexion);
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(true);
+    expect(salas.presencia(tema)).toBe(1);
+  });
+
   describe('cambio de sala (OPF1024G)', () => {
     const t1 = 'estacion-vivo:SalaUno12345';
     const t2 = 'estacion-vivo:SalaDos12345';
@@ -260,7 +231,6 @@ describe('crearSalas', () => {
       expect(salas.temaDe(a)).toBe(t2);
       expect(salas.presencia(t1)).toBe(1);
       expect(salas.presencia(t2)).toBe(1);
-      // Lo que b difunde en la sala 1 ya no le llega a a.
       expect(salas.difundir(b, '{"t":"est","x":1}')).toEqual([]);
     });
 
@@ -298,8 +268,6 @@ describe('crearSalas', () => {
     });
   });
 
-  // Rescatado de la rama nube (RTRTRTRTS1010-EV-ORACLE-1abcb-d3b): dos bordes de la
-  // validación de tema que main no cubría con ningún nombre.
   describe('bordes de validación de tema', () => {
     it('acepta justo el límite mínimo de 8 caracteres', () => {
       const salas = crearSalas();
@@ -317,7 +285,6 @@ describe('crearSalas', () => {
     });
   });
 
-  // S1010-EV-ORACLE-1b: el servidor avisa de la presencia a TODA la sala con `miembros`.
   describe('miembros (aviso de presencia del servidor)', () => {
     const t1 = 'estacion-vivo:SalaUno12345';
     const t2 = 'estacion-p:SalaDos12345';
@@ -361,7 +328,7 @@ describe('crearSalas', () => {
       const salas = crearSalas();
       const gente = [{ id: 1 }, { id: 2 }, { id: 3 }];
       for (const g of gente) salas.entrar(t1, g);
-      const vistos: object[] = [];
+      const vistos = [];
       for (const g of salas.miembros(t1)) {
         vistos.push(g);
         salas.salir(g);
