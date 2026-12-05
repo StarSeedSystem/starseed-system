@@ -1,5 +1,4 @@
 import { describe, it, expect } from "vitest";
-<<<<<<< HEAD
 import {
   TAREAS_SIEMPRE_LOCALES, compararRutas, elegirRuta, razonCandidato, servicioConectado, servicioDeRuta, valorarRuta,
   type ContextoVivo,
@@ -15,20 +14,6 @@ const BASE: ContextoVivo = {
   gastadoMes: 0,
   neurona: { gpu: true, capaz3d: true },
   ajustes: { localPrimero: false, externosPermitidos: true },
-=======
-import { compararRutas, elegirRuta, type ContextoVivo, type AlcanceVivo } from "../rutas";
-import { CATALOGO_RUTAS } from "../catalogo-rutas";
-
-const BASE: ContextoVivo = {
-  alcance: "publica",
-  conectados: ["higgsfield"],
-  cupoHoy: { higgsfield: 100 },
-  creditosDisponibles: 6000,
-  topeMes: 100,
-  gastadoMes: 0,
-  neurona: { gpu: true, capaz3d: true },
-  ajustes: { localPrimero: true, externosPermitidos: true },
->>>>>>> b9d44fbca (salvavidas · RTCLB1027Gb-d2: trabajo del agente antes de las puertas (tsc / vitest))
 };
 
 describe("compararRutas / elegirRuta", () => {
@@ -61,11 +46,7 @@ describe("compararRutas / elegirRuta", () => {
   it("aplica el coste relativo al tope del mes", () => {
     const candidatos = compararRutas("clip-pelicula", BASE);
     expect(
-<<<<<<< HEAD
       candidatos.find((c) => c.ruta.id === "higgsfield-seedance-2-1080")?.puntuacion,
-=======
-      candidatos.find((c) => c.ruta.id === "higgsfield-seedance-2-1080")?.puntuacion
->>>>>>> b9d44fbca (salvavidas · RTCLB1027Gb-d2: trabajo del agente antes de las puertas (tsc / vitest))
     ).toBeCloseTo(0.95 - 60 / 2000, 5);
   });
 
@@ -111,15 +92,11 @@ describe("compararRutas / elegirRuta", () => {
   });
 
   it("una local a 0,1 o menos de la mejor externa gana", () => {
-<<<<<<< HEAD
     const contexto: ContextoVivo = {
       ...BASE,
       neurona: { gpu: true, capaz3d: false },
       ajustes: { localPrimero: true, externosPermitidos: true },
     };
-=======
-    const contexto: ContextoVivo = { ...BASE, neurona: { gpu: true, capaz3d: false } };
->>>>>>> b9d44fbca (salvavidas · RTCLB1027Gb-d2: trabajo del agente antes de las puertas (tsc / vitest))
     const elegida = elegirRuta("escena-3d", contexto);
     expect(elegida?.ruta.id).toBe("threejs-escena3d");
     expect(elegida?.razon).toContain("Local");
@@ -128,17 +105,11 @@ describe("compararRutas / elegirRuta", () => {
   it("sin `localPrimero` gana la mejor externa", () => {
     const contexto: ContextoVivo = {
       ...BASE,
-<<<<<<< HEAD
       neurona: { gpu: false, capaz3d: false },
       ajustes: { localPrimero: false, externosPermitidos: true },
     };
     const disponibles = compararRutas("escena-3d", contexto).filter((c) => c.disponible);
     expect(disponibles[0].ruta.id).toBe("spline-mcp");
-=======
-      neurona: { gpu: true, capaz3d: false },
-      ajustes: { localPrimero: false, externosPermitidos: true },
-    };
->>>>>>> b9d44fbca (salvavidas · RTCLB1027Gb-d2: trabajo del agente antes de las puertas (tsc / vitest))
     expect(elegirRuta("escena-3d", contexto)?.ruta.id).toBe("spline-mcp");
   });
 
@@ -149,7 +120,6 @@ describe("compararRutas / elegirRuta", () => {
     const comparadas = compararRutas("clip-pelicula", contexto);
     expect(comparadas.every((c) => c.ruta.tipo === "local" || !c.disponible)).toBe(true);
   });
-<<<<<<< HEAD
 });
 
 describe("reparaciones de la elección de ruta", () => {
@@ -204,6 +174,3 @@ describe("reparaciones de la elección de ruta", () => {
     expect(razonCandidato(local.ruta, "grafico-vivo", "Sin cupo hoy")).toBe("No disponible: Sin cupo hoy.");
   });
 });
-=======
-});
->>>>>>> b9d44fbca (salvavidas · RTCLB1027Gb-d2: trabajo del agente antes de las puertas (tsc / vitest))
