@@ -75,13 +75,13 @@ export const ACCIONES: Record<AccionOrden, FichaAccion> = {
     // Colmena (COL1012): van a un ID de nodo concreto, nunca a «lider»/«todos» (igual que el nodo Python).
     desconectar: {
         etiqueta: "Desconectar",
-        explica: "Deja de ofrecer este aparato como contenedor y avisa de que se desconecta. El traspaso del trabajo a otro contenedor aún no está activo.",
+        explica: "Guarda el trabajo a medias de este aparato y lo pasa a otro contenedor antes de que se quede sin internet.",
         confirmar: true,
         args: [],
     },
     contenedor: {
         etiqueta: "Usar como contenedor",
-        explica: "Apunta si este aparato se ofrece como contenedor de agentes (con cuántos). El nodo lo guarda y lo publica en su latido.",
+        explica: "Este aparato coge tareas de la cola como la Mac, con los agentes que pueda.",
         args: ["activo", "trabajadores"],
     },
 };
