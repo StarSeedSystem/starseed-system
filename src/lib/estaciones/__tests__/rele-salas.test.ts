@@ -379,4 +379,53 @@ describe('crearSalas', () => {
       expect(salas.miembros(t2)).toEqual([a]);
     });
   });
+
+  // Rescatado de la rama nube (RTS1010-EV-ORACLE-1a): casos de la validación de tema que
+  // main no cubría con ningún nombre. El de «espacio» ya existe, pero su tema (7 caracteres)
+  // es demasiado corto, así que no prueba por sí solo el rechazo por la clase de caracteres.
+  describe('clase de caracteres del tema', () => {
+    it('rechaza un carácter fuera de la clase aunque la longitud sea suficiente', () => {
+      const salas = crearSalas();
+      // 'ABCDEFGH@' tiene 9 caracteres (≥ 8): solo puede rechazarse por el carácter '@'.
+      const res = salas.entrar('estacion-vivo:ABCDEFGH@', {});
+      expect(res.ok).toBe(false);
+      expect(res.motivo).toBe('Tema inválido');
+    });
+
+    it('rechaza un prefijo que empieza por estacion pero sin tipo válido', () => {
+      const salas = crearSalas();
+      // Lleva los dos puntos y arranca por «estacion», pero le falta «-vivo»/«-p».
+      const res = salas.entrar('estacion:ABCDEF1234567890', {});
+      expect(res.ok).toBe(false);
+      expect(res.motivo).toBe('Tema inválido');
+    });
+  });
+
+  // Rescatado de la rama nube (RTS1010-EV-ORACLE-1a): un `entrar` rechazado no debe asignar
+  // la conexión a ninguna sala ni alterar la cuenta. Main probaba el motivo pero no el efecto.
+  describe('rechazo por límite no asigna la conexión', () => {
+    it('al límite de salas, la rechazada no queda en ninguna sala', () => {
+      const salas = crearSalas({ maxSalas: 2, maxPorSala: 10, maxBytes: 100 });
+      salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', {});
+      salas.entrar('estacion-p:BBBBBBBBBBBBBBBB', {});
+      const rechazada = {};
+      const res = salas.entrar('estacion-vivo:CCCCCCCCCCCCCCCC', rechazada);
+      expect(res.ok).toBe(false);
+      expect(res.motivo).toBe('Límite de salas alcanzado');
+      expect(salas.temaDe(rechazada)).toBeUndefined();
+    });
+
+    it('al límite de conexiones por sala, la rechazada no entra ni cambia la cuenta', () => {
+      const salas = crearSalas({ maxPorSala: 2 });
+      const tema = 'estacion-vivo:AAAAAAAAAAAAAAAA';
+      salas.entrar(tema, {});
+      salas.entrar(tema, {});
+      const rechazada = {};
+      const res = salas.entrar(tema, rechazada);
+      expect(res.ok).toBe(false);
+      expect(res.motivo).toBe('Límite de conexiones por sala alcanzado');
+      expect(salas.presencia(tema)).toBe(2);
+      expect(salas.temaDe(rechazada)).toBeUndefined();
+    });
+  });
 });
