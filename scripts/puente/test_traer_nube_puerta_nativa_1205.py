@@ -138,5 +138,13 @@ class PuertasSoloNativo(unittest.TestCase):
         self.assertIn("rustfmt no analiza", det)
 
 
+class SinAlcancePruebas(unittest.TestCase):
+    def test_sin_el_modulo_no_hay_lectoras_y_no_se_cae(self):
+        from unittest import mock
+        with mock.patch.dict(sys.modules, {"alcance_pruebas": None}):
+            self.assertEqual(T._lectoras_nativas("/no/existe", ["native/src-tauri/src/lib.rs"],
+                                                  listar=lambda: ["src/a.test.ts"], leer=lambda r: '"lib.rs"'), [])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -799,8 +799,12 @@ def _git_en(cwd, args, timeout=120):
 
 def _lectoras_nativas(cwd, cambiados, listar=None, leer=None):
     """Pruebas TS que leen como texto algún archivo tocado que no es TS (contrato-rust, inventario-nativo…).
-    `listar()` por defecto: `git ls-files -z -- src` en `cwd`; `leer(ruta)`: el archivo dentro de `cwd`."""
-    import alcance_pruebas
+    `listar()` por defecto: `git ls-files -z -- src` en `cwd`; `leer(ruta)`: el archivo dentro de `cwd`.
+    Sin el módulo `alcance_pruebas` devuelve [] (la puerta nativa sigue con rustfmt): traer_nube no se cae por esto."""
+    try:
+        import alcance_pruebas
+    except Exception:  # noqa: BLE001
+        return []
 
     if listar is None:
         def listar():
