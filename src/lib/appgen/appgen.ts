@@ -172,7 +172,14 @@ export function newApp(name = "Nueva app", owner: string | null = null, destino?
     owner,
     name,
     files: [{ path: "index.html", content: STARTER_HTML, language: "html" }],
-    meta: { spec: "", notes: "", plugins: [], connections: [], requisitosNativos: destino === "nativa-macos" ? requisitosNativos() : undefined },
+    meta: {
+      spec: "",
+      notes: "",
+      plugins: [],
+      connections: [],
+      requisitosNativos:
+        destinoGenerador(destino ?? "")?.id === "nativa-macos" ? requisitosNativos() : undefined,
+    },
     shared: false,
     destino,
   };
@@ -346,14 +353,7 @@ export async function generate(
   currentFiles: AppFile[] = [],
   opts: GenerateOptions = {},
 ): Promise<GenerateResult> {
-  const messages = genPrompt(spec, currentFiles);
-  const r = await chat({
-    messages,
-    temperature: 0.3,
-    signal: opts.signal,
-    onChunk: opts.onChunk,
-  });
-  return parseGenerated(r.text);
+  return generateWithDestino(spec, currentFiles, opts);
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -824,9 +824,19 @@ Guárdalo como proyecto en la Librería (no se construye hasta que haya Xcode di
 `;
 }
 
+/** Entorno cuando no se conoce la máquina: sin datos solo se planifica. */
+const SIN_ENTORNO: EntornoNativo = {
+  so: "",
+  versionSo: "",
+  xcode: null,
+  swift: null,
+  discoLibreGb: 0,
+};
+
 /**
  * Genera la app con un destino específico (ej: "nativa-macos").
- * Si el destino es "nativa-macos", añade el plan BAMA como archivo PLAN-BAMA.md.
+ * Con «nativa-macos» decide con `planNativaMacos` si construir o planificar:
+ * sin Xcode 26 devuelve el proyecto con PLAN-BAMA.md para guardarlo en la Librería.
  */
 export async function generateWithDestino(
   spec: string,
@@ -844,7 +854,7 @@ export async function generateWithDestino(
   });
   const result = parseGenerated(r.text);
 
-  if (destino === "nativa-macos") {
+  if (destinoGenerador(destino ?? "")?.id === "nativa-macos") {
     const tempApp: GeneratedApp = {
       id: "temp",
       owner: null,
@@ -860,15 +870,7 @@ export async function generateWithDestino(
       shared: false,
       destino,
     };
-    if (entorno) {
-      result.files = planNativaMacos(tempApp, entorno).proyecto.files;
-    } else {
-      result.files.push({
-        path: "PLAN-BAMA.md",
-        content: planBama(tempApp),
-        language: "markdown",
-      });
-    }
+    result.files = planNativaMacos(tempApp, entorno ?? SIN_ENTORNO).proyecto.files;
   }
 
   return result;
