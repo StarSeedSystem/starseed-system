@@ -116,6 +116,7 @@ function payloadDe(opciones?: OpcionesActualizacion): PayloadActualizacion | und
  * A qué URL pública hay que pedir para saber la versión de un upstream.
  * Un `trasladadoA: "codeberg:dueño/repo"` manda la consulta a Codeberg
  * (primero releases; el respaldo a tags lo hace `consultarCodeberg` con el
+<<<<<<< HEAD
  * `fetch` en cadena). GitHub → commits (por defecto), releases
  * (`/releases/latest`) o tags (`/tags?per_page=1`) según el canal; si hay un
  * `patronTag` válido manda el canal de etiquetas y se piden 100 para poder
@@ -131,6 +132,16 @@ export function urlDeConsulta(
     const payload = payloadDe(opciones);
     const traslado = rutaTrasladoCodeberg(payload?.trasladadoA);
     if (traslado) return urlCodeberg(traslado, "releases");
+=======
+ * `fetch` en cadena). GitHub → commits, releases o tags según `payload`; si
+ * hay un `patronTag` válido manda el canal de etiquetas. Hugging Face →
+ * ficha del modelo. Un patrón inválido se ignora (vuelve al canal sin filtro).
+ * Cualquier otra forma devuelve null.
+ */
+export function urlDeConsulta(upstream: string, payload?: PayloadActualizacion): string | null {
+    const traslado = rutaTrasladoCodeberg(payload?.trasladadoA);
+    if (traslado) return urlCodeberg(trasladadoAssumedFix(traslado), "releases");
+>>>>>>> 31d91eeca (salvavidas · GDL1020A: trabajo del agente antes de las puertas (tsc / vitest))
     const github = RE_GITHUB.exec(upstream);
     if (github) {
         const ruta = github[1].replace(/\.git$/, "");
