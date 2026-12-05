@@ -3,7 +3,7 @@
  * puente.ts deben casar con lo que de verdad expone Rust (native/src-tauri/src). Si alguien cambia
  * un campo en un lado y no en el otro, esto se pone rojo antes de que lo note una persona.
  */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -91,6 +91,11 @@ describe("contrato web ↔ app nativa", () => {
     const prestar = permisos(cap("prestar-ventana.json")); // SEG1111T
     const acceso = permisos(cap("acceso-equipo.json")); // SEG1111U
     for (const c of escritorio) expect([...permisos(escr), ...migracion, ...capas, ...prestar, ...acceso], c).toContain(allow(c));
+    // (A962BEA51) Al revés también: un «allow-…» de una capability sin su comando en COMANDOS_APP hace que
+    // tauri-build entre en pánico («Permission … not found») y cargo check sale rojo sin que vitest lo vea.
+    const ficheros = readdirSync(join(process.cwd(), "native/src-tauri/capabilities")).filter((f) => f.endsWith(".json"));
+    const huerfanos = ficheros.flatMap((f) => permisos(cap(f)).filter((p) => p.startsWith("allow-") && !manifiesto.includes(p.slice(6).replace(/-/g, "_"))).map((p) => `${f}: ${p}`));
+    expect(huerfanos, "permisos sin comando en COMANDOS_APP").toEqual([]);
     // (SEG1111U) Ejecutar programas: solo escritorio y solo acceso-equipo.json.
     expect(escritorio).toContain("run_terminal");
     expect(comunes).not.toContain("run_terminal");
