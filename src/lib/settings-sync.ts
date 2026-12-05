@@ -76,6 +76,7 @@ export const SYNCED_KEYS = [
     "starseed.updates.seen.v1",              // avisos de actualización/instalación ya vistos por el usuario
     "starseed.library.ratings.v1",           // valoración local (estrellas) de paquetes de la Biblioteca
     "starseed.library.usage.v1",             // contador de uso (aperturas reales) de paquetes de la Biblioteca
+    "starseed.conversion.vigiladas.v1",      // carpetas vigiladas de la Biblioteca → formato (filee watch)
     // ── Sincronización en tiempo real (Adenda 64 · realtime-sync.ts) ──────
     //    Secciones descubiertas por grep real en el código (ver SOP
     //    architecture/libreria-biblioteca-sync.md §4). Aditivo: el motor
