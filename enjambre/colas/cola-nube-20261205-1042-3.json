@@ -1,0 +1,110 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "IMG-agentes-artista-3d-parte-3-de-4-guion-bp",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 de 4 · Guion bpy ejecutable de Blender 4.x para render sin pantalla (1920×1080 y 1080×1920)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "render_styleframes_p14.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 de 4 · Guion bpy ejecutable de Blender 4.x para render sin pantalla (1920×1080 y 1080×1920). # Guion bpy ejecutable · Blender 4.x sin pantalla (Parte 3 de 4)\nEste guion (`render_styleframes_p14.py`) renderiza los 4 style frames (**SF-R1** a **SF-R4**) en **1920×1080 (16:9)** y **1080×1920 (9:16)** en formato PNG de 16 bits, aplicando `setup_world`, `make_crystal`, iluminación por nodo Blackbody (compatible con toda la serie Blender 4.x), volumen acotado para preservar el HDRI y cámaras nativas por formato.\n\n## Estructura de activos Poly Haven esperada\nDescargar previamente en `./assets/polyhaven/` (si falta algún archivo local, el script activa un fallback procedural limpio y avisa en Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-version-sobria-arquit",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión sobria · Arquitectura editorial de taller, calma lumínica y rigor perimetral",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "starseed_sobria_4x.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión sobria · Arquitectura editorial de taller, calma lumínica y rigor perimetral. # Style frames y bocetos · Versión sobria\n**Proyecto #14 · Etapa 04 · Artista 3D en Blender (MetaGenesis)** | **Estado:** *visualización en desarrollo* | **Máster de referencia:** intro canónica «Génesis del símbolo» (29,6 s, aprobada el 25-10; intacta, abre piezas ≥ 60 s) | **Producción:** 100 % Blender 4.x local + Poly Haven + HyperFrames + FFmpeg (**sin Higgsfield**).\n\n## 1. Dirección 3D y cobertura de ecosistema\nEsta línea traduce la revolución de diseño sin conflicto ([Buckminster Fuller Institute](https://www.bfi.org)) y el periodismo de soluciones ([Solutions Journalism Network](https:/ Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-version-expresiva-fot",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión expresiva · Fotografía Solarpunk cinética, cáusticas vivas y presencia orgánica",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "starseed_expresiva_4x.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión expresiva · Fotografía Solarpunk cinética, cáusticas vivas y presencia orgánica. # Style frames y bocetos · Versión expresiva\n**Proyecto #14 · Etapa 04 · Artista 3D en Blender (MetaGenesis)** | **Estado:** *visualización en desarrollo* | **Máster de referencia:** intro canónica «Génesis del símbolo» (29,6 s, aprobada el 25-10; intacta, abre piezas ≥ 60 s) | **Producción:** 100 % Blender 4.x local + Poly Haven + HyperFrames + FFmpeg (**sin Higgsfield**).\n\n## 1. Dirección 3D y cobertura de ecosistema\nEsta versión eleva la emoción táctil y la calidez sin caer en épica agresiva ni «pornografía del desastre». Trabaja con profundidad de campo cinematográfica (f/2,2–f/2,8), haces Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-guionista-parte-4-de-4-guiones-d",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 4 de 4 · Guiones de 3 cápsulas 9:16 (≤ 60 s), títulos vidIQ, registro Etapa 05 y herramientas",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 de 4 · Guiones de 3 cápsulas 9:16 (≤ 60 s), títulos vidIQ, registro Etapa 05 y herramientas. # Derivado 2 · Tres cápsulas verticales 9:16 (≤ 60 s, SIN intro canónica)\n\n**Reglas comunes 9:16:** Duración ≤ 60 s (no llevan intro de 29,6 s), gancho en 1–3 s, subtítulos grandes en zona segura central-inferior, paleta separada por escena, rótulo «en desarrollo» o «visualización» cuando aparece interfaz, cero nombres propios en pantalla.\n\n---\n\n## Cápsula 1 · «Tu vecina es tu primera infraestructura» (54 s · 9:16)\n**Público:** Vecindarios, colectivos locales, personas fatigadas por la polarización. **Misión:** Convertir una intuición cotidiana en un paso comunitario hoy. **Gancho (0:00–0:03): Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-reimaginada-agentes-director-pro",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1: Lenguaje de forma, regla cromática Trinity, 04 bocetos en Blender y 05 referencias",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1: Lenguaje de forma, regla cromática Trinity, 04 bocetos en Blender y 05 referencias. # Proyecto #09 · Personajes icono de StarSeed · Próximos pasos (04–09)\n\n**Versión recomendada · Dirección de Producción · Fecha: 02-12-2026 · Estado: en desarrollo (toda pieza se rotula «visualización» hasta aprobación)**\n\nEstos pasos traducen la **Ontocracia Ciberdélica Transhumanista Comunista** (*Documento Maestro §2*) y los siete principios de diseño de StarSeed en organismos visuales cálidos, táctiles y alcanzables. Frente al alarmismo, aplicamos periodismo de soluciones y una revolución de diseño constructiva: mostrar tecnología viva que respira junto al mundo material sin copiar mascota Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "RLB1020Cb",
+   "ola": "repos-libreria-1020",
+   "titulo": "Protomolécula · fichas de solidcraft, detectron2 y mesh2motion",
+   "archivos": [
+    "src/lib/protomolecula/catalogo-herramientas.ts",
+    "src/lib/protomolecula/__tests__/catalogo-herramientas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/repos-libreria-1020.md §3 y §4, y el catálogo config/repos-libreria-1020.json (entradas lib-solidcraft, lib-detectron2, lib-mesh2motion). Añade 3 fichas HerramientaProto a CATALOGO_PROTOMOLECULA (src/lib/protomolecula/catalogo-herramientas.ts), con el MISMO patrón que las fichas existentes (mira photocraft como modelo). Datos VERIFICADOS el 2026-10-20:\n- solidcraft: id 'solidcraft', categoría la de CAD/3D paramétrico que ya exista (si no hay, usa la más cercana de 3D), tipo 'app', licencia 'Apache-2.0', codigo 'https://github.com/tangency-labs/solidcraft', web 'https://solidcraft.io', actualizacion {fuente:'github-releases', ref:'tangency-labs/solidcraft', ultimaVersion:'v0.16.2', fechaVersion:'2026-10-19'}, control.via incluye 'mcp'. Aviso: proyecto joven, fijar SHA.\n- detectron2: id 'detectron2', categoría de visión/segmentación (o la más cercana), tipo 'libreria', licencia 'Apache-2.0', licenciaPesos 'NOASSERTION' (por modelo), codigo 'https://github.com/facebookresearch/detectron2', web 'https://detectron2.readthedocs.io/en/latest/', actualizacion {fuente:'github-tags', ref:'facebookresearch/detectron2', ultimaVersion:'v0.6', fechaVersion:'2021-11-15'}. Aviso: pesos del model zoo con licencias propias; elegir solo libres.\n- mesh2motion: id 'mesh2motion', categoría de 3D/animación, tipo 'app', licencia 'MIT', codigo 'https://github.com/Mesh2Motion/mesh2motion-app', web null, actualizacion {fuente:'github-tags', ref:'Mesh2Motion/mesh2motion-app', ultimaVersion:null, fechaVersion:null}. Aviso: assets CC0; sin releases aún. Rellena medios/integracion/formatos/control/ia/estado/motivo/verificado:'2026-10-20' de forma honesta y conservadora (estado 'integrable' solo si de verdad encaja; si no, 'candidata' con el motivo).\nTest: las 3 ids existen, son únicas, con codigo de GitHub y actualizacion.fuente válida.\n Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; módulos puros sin `node:*` en cliente; nada de `any`; honestidad radical en cada ficha (qué hace DE VERDAD; botón deshabilitado con `comingSoon:true` si aún no hay efecto); respeta `canal` y licencia de cada entrada; NO incluyas zhaoxuya520/reverse-skill (excluida por seguridad).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40112131917`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40112131917:refs/remotes/origin/nube/40112131917\"` y `git cherry-pick --no-commit ec807d038396`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/protomolecula/__tests__/catalogo-herramientas.test.ts, src/lib/protomolecula/catalogo-herramientas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40112131917"
+  },
+  {
+   "id": "IMG1020Bb",
+   "ola": "1020U",
+   "titulo": "ComfyUI · cliente puro: enviar el flujo, seguir el historial, bajar por /view y leer los checkpoints",
+   "archivos": [
+    "src/lib/imagenes/adaptadores/comfyui-cliente.ts",
+    "src/lib/imagenes/adaptadores/__tests__/comfyui-cliente.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). Cliente puro con `fetch`, reloj y espera inyectados y `redirect: \"manual\"` (como `src/lib/protomolecula/servicio-local.ts`): `POST {base}/prompt` con `{prompt: flujo, client_id}` → `prompt_id`; si vuelven `node_errors` o `error`, texto legible en español; sigue `GET {base}/history/{prompt_id}` hasta que haya `outputs` (con tope de tiempo y `POST {base}/interrupt` al cancelar); saca las imágenes `{filename, subfolder, type}` y arma `{base}/view?…` con URLSearchParams; `checkpointsDisponibles()` lee `GET {base}/object_info/CheckpointLoaderSimple` (`input.required.ckpt_name[0]`); `salud()` lee `GET {base}/system_stats` (dispositivos y VRAM). Pruebas con fetch simulado: éxito, node_errors, tiempo agotado, sin checkpoints. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40106027827`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40106027827:refs/remotes/origin/nube/40106027827\"` y `git cherry-pick --no-commit c63c9bc4088c 414c8c6f8505`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/imagenes/adaptadores/__tests__/comfyui-cliente.test.ts, src/lib/imagenes/adaptadores/comfyui-cliente.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "IMG1020A"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40106027827"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG1020Bb",
+   "IMG-agentes-artista-3d-parte-3-de-4-guion-bp",
+   "IMG-agentes-artista-3d-version-sobria-arquit",
+   "IMG-agentes-guionista-parte-4-de-4-guiones-d",
+   "IMG-agentes-reimaginada-agentes-director-pro",
+   "IMG-agentes-artista-3d-version-expresiva-fot",
+   "RLB1020Cb"
+  ]
+ }
+}
