@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 /**
  * StarSeed OS — Corrector por glosario de nombres propios para el oído (STT).
  * Contrato: architecture/voz-fusionada-astraura.md §3.3 y §8 (oído · V), y
@@ -20,6 +21,17 @@
 
 /**
  * Calcula la distancia de edición (Levenshtein) entre two strings
+=======
+"use client";
+
+/**
+ * StarSeed OS - Corrector por glosario de nombres propios para STT
+ * Corrige formas cercanas de nombres propios usando distancia de edición normalizada
+ */
+
+/**
+ * Calcula la distancia de edición (Levenshtein) entre dos strings
+>>>>>>> 2215989ec (salvavidas · VZF1015Vb: trabajo del agente antes de las puertas (tsc / vitest))
  */
 function distanciaEdicion(a: string, b: string): number {
   const matriz = Array(a.length + 1)
@@ -37,9 +49,15 @@ function distanciaEdicion(a: string, b: string): number {
     for (let j = 1; j <= b.length; j++) {
       const costo = a[i - 1] === b[j - 1] ? 0 : 1;
       matriz[i][j] = Math.min(
+<<<<<<< HEAD
         matriz[i - 1][j] + 1,
         matriz[i][j - 1] + 1,
         matriz[i - 1][j - 1] + costo
+=======
+        matriz[i - 1][j] + 1, // eliminación
+        matriz[i][j - 1] + 1, // inserción
+        matriz[i - 1][j - 1] + costo // sustitución
+>>>>>>> 2215989ec (salvavidas · VZF1015Vb: trabajo del agente antes de las puertas (tsc / vitest))
       );
     }
   }
@@ -48,14 +66,19 @@ function distanciaEdicion(a: string, b: string): number {
 }
 
 /**
+<<<<<<< HEAD
  * Normaliza una forma: sin espacios (para unir hasta dos palabras seguidas) y
  * sin mayúsculas (la medición se hace sobre la forma plana).
+=======
+ * Normaliza una string eliminando espacios y convirtiendo a minúsculas
+>>>>>>> 2215989ec (salvavidas · VZF1015Vb: trabajo del agente antes de las puertas (tsc / vitest))
  */
 function normalizar(s: string): string {
   return s.replace(/\s+/g, "").toLowerCase();
 }
 
 /**
+<<<<<<< HEAD
  * Separa un vocablo en puntuación previa, núcleo alfabético y puntuación que
  * sigue: «Astraura,» → preámbulo «», núcleo «Astraura», cola «,». La puntuación
  * no se compara (arruinaría la distancia) y al corregir se recoloca en su sitio.
@@ -83,6 +106,12 @@ function separarToken(palabra: string): { preámbulo: string; núcleo: string; c
  */
 export function glosarioBase(otros: readonly string[] = []): string[] {
   const base = [
+=======
+ * Obtiene la lista básica de glosario (nombres propios del sistema)
+ */
+export function glosarioBase(): string[] {
+  return [
+>>>>>>> 2215989ec (salvavidas · VZF1015Vb: trabajo del agente antes de las puertas (tsc / vitest))
     "Astraura",
     "StarSeed",
     "Genesis",
@@ -92,6 +121,7 @@ export function glosarioBase(otros: readonly string[] = []): string[] {
     "Aurora",
     "Hermes",
   ];
+<<<<<<< HEAD
   const resultado: string[] = [];
   const vistas = new Set<string>();
   for (const nombre of [...base, ...otros]) {
@@ -135,16 +165,39 @@ const PALABRAS_COMUNES: Record<string, readonly string[]> = {
  * @param glosario Nombres propios válidos (base + glosarioBase(otros)).
  * @param idioma 'es' o 'en'; otro idioma actúa con una lista común vacía.
  * @returns El texto corregido y los cambios como «forma original → nombre».
+=======
+}
+
+/**
+ * Lista de palabras comunes por idioma para evitar falsos positivos
+ */
+const PALABRAS_COMUNES: Record<string, string[]> = {
+  es: ["star", "said", "sed", "estora", "astora", "or", "la", "el", "los", "las", "un", "una", "y", "o", "pero", "si", "no"],
+  en: ["star", "said", "sed", "estora", "astora", "or", "the", "a", "an", "and", "or", "but", "if", "not", "to", "of", "in", "on", "at", "for", "with", "by"],
+};
+
+/**
+ * Corrige texto usando un glosario de nombres propios
+ * @param texto Texto original a corregir
+ * @param glosario Lista de nombres propios válidos
+ * @param idioma Idioma del texto ('es' o 'en')
+ * @returns Objeto con el texto corregido y lista de cambios realizados
+>>>>>>> 2215989ec (salvavidas · VZF1015Vb: trabajo del agente antes de las puertas (tsc / vitest))
  */
 export function corregirConGlosario(
   texto: string,
   glosario: string[],
   idioma: string = "es"
 ): { texto: string; cambios: string[] } {
+<<<<<<< HEAD
+=======
+  // Si el texto está vacío, devolverlo tal cual
+>>>>>>> 2215989ec (salvavidas · VZF1015Vb: trabajo del agente antes de las puertas (tsc / vitest))
   if (!texto.trim()) {
     return { texto, cambios: [] };
   }
 
+<<<<<<< HEAD
   const comunes = PALABRAS_COMUNES[idioma] ?? [];
   const palabras = texto.split(/\s+/);
   const palabrasFinales: string[] = [];
@@ -239,4 +292,58 @@ export function corregirConGlosario(
   }
 
   return { texto: palabrasFinales.join(" "), cambios };
+=======
+  // Dividir el texto en palabras
+  const palabras = texto.split(/\s+/);
+  const palabrasCorregidas: string[] = [];
+  const cambios: string[] = [];
+
+  for (const palabra of palabras) {
+    // Normalizar la palabra para comparación
+    const palabraNormalizada = normalizar(palabra);
+    
+    // Verificar si es una palabra común en el idioma (evitar falsos positivos)
+    const esPalabraComun = PALABRAS_COMUNES[idioma]?.includes(palabraNormalizada) || false;
+    
+    if (esPalabraComun) {
+      // Si es palabra común, no intentar corrección
+      palabrasCorregidas.push(palabra);
+      continue;
+    }
+
+    // Buscar la mejor coincidencia en el glosario
+    let mejorCoincidencia: string | null = null;
+    let menorDistanciaNormalizada = Infinity;
+
+    for (const candidato of glosario) {
+      const candidatoNormalizado = normalizar(candidato);
+      
+      // Calcular distancia de edición
+      const distancia = distanciaEdicion(palabraNormalizada, candidatoNormalizado);
+      
+      // Normalizar distancia por la longitud de la forma sin espacios ni mayúsculas
+      const longitudReferencia = Math.max(palabraNormalizada.length, candidatoNormalizado.length);
+      const distanciaNormalizada = longitudReferencia > 0 ? distancia / longitudReferencia : 0;
+      
+      // Si la distancia normalizada es pequeña y es la mejor hasta ahora
+      if (distanciaNormalizada <= 0.34 && distanciaNormalizada < menorDistanciaNormalizada) {
+        menorDistanciaNormalizada = distanciaNormalizada;
+        mejorCoincidencia = candidato;
+      }
+    }
+
+    // Si se encontró una buena coincidencia, usarla; si no, mantener la original
+    if (mejorCoincidencia !== null) {
+      palabrasCorregidas.push(mejorCoincidencia);
+      cambios.push(`${palabra} → ${mejorCoincidencia}`);
+    } else {
+      palabrasCorregidas.push(palabra);
+    }
+  }
+
+  // Unir las palabras corregidas de nuevo en un texto
+  const textoCorregido = palabrasCorregidas.join(" ");
+  
+  return { texto: textoCorregido, cambios };
+>>>>>>> 2215989ec (salvavidas · VZF1015Vb: trabajo del agente antes de las puertas (tsc / vitest))
 }
