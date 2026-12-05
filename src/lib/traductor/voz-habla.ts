@@ -19,12 +19,19 @@ type VozDisponible = {
     lang: string;
 };
 
+/** Una frase pendiente en la cola: guarda su idioma para elegir la voz al llegar su turno. */
+type FraseEnCola = {
+    texto: string;
+    idioma: string;
+    entorno: string;
+};
+
 /** Estado interno del módulo de voz. */
 interface EstadoVoz {
     /** La voz actualmente activa, o null si nadie habla. */
     activa: VozDisponible | null;
-    /** Cola de frases pendientes (máx. 1 por la regla "una a la vez"). */
-    cola: string[];
+    /** Cola de frases pendientes (una a la vez). */
+    cola: FraseEnCola[];
     /** Control de interrupción. */
     cancelado: boolean;
     /** Callback llamado cuando termina una frase. */
@@ -149,7 +156,7 @@ export function hablar(texto: string, idioma: string, entorno: string = "navegad
             estado.cola = [];
             estado.cancelado = false;
         }
-        estado.cola.push(texto);
+        estado.cola.push({ texto, idioma, entorno });
         return { ok: true };
     }
 
@@ -169,19 +176,24 @@ export function hablar(texto: string, idioma: string, entorno: string = "navegad
     // La puerta no admite idioma, velocidad ni voz: elige el motor sola; `voz` solo valida que haya voz del idioma.
     let terminada = false;
     const miEstado = estado; // `resetearEstado()` crea otro objeto: una frase de un estado viejo no toca el nuevo
+    // Avanza a la siguiente frase de la cola; si no hay voz para su idioma, la salta sin usar otra.
+    const siguienteFrase = (): void => {
+        const siguiente = estado.cola.shift();
+        if (!siguiente) {
+            const cb = estado.alTerminar;
+            estado.alTerminar = null;
+            if (cb) cb(true);
+            return;
+        }
+        const r = hablar(siguiente.texto, siguiente.idioma, siguiente.entorno);
+        if (!r.ok) siguienteFrase(); // sin voz de ese idioma: no se usa otra, se sigue con la cola
+    };
     const alFinal = (): void => {
         if (terminada) return;
         terminada = true;
         if (miEstado !== estado || estado.activa !== voz) return; // `detener()` o `resetearEstado()` ya cerraron esta frase
         estado.activa = null;
-        const siguiente = estado.cola.shift();
-        if (siguiente) {
-            hablar(siguiente, idioma, entorno);
-        } else {
-            const cb = estado.alTerminar;
-            estado.alTerminar = null;
-            if (cb) cb(true);
-        }
+        siguienteFrase();
     };
     // Si la puerta no pudo hablar (devuelve false), la cola avanza igual para no quedar bloqueada.
     void hablarPuerta(texto, { contexto: "lectura", alTerminar: alFinal }).then((sono) => { if (!sono) alFinal(); }, alFinal);

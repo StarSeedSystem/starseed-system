@@ -216,4 +216,19 @@ describe("voz-habla: selección con speechSynthesis falso", () => {
         await new Promise((r) => setTimeout(r, 60));
         expect(dicho).toEqual(["primera", "segunda"]);
     });
+
+    it("cada frase de la cola se dice en su idioma y salta la que no tiene voz", async () => {
+        const dicho: string[] = [];
+        puerta.hablar.mockImplementation(async (t: string, o: { alTerminar?: () => void }) => {
+            dicho.push(t);
+            setTimeout(() => o.alTerminar?.(), 5);
+            return true;
+        });
+        hablar("primera", "es-ES", "navegador");
+        const segunda = hablar("segunda", "fr", "navegador"); // sin voz de fr: se encola y luego se salta
+        expect(segunda.ok).toBe(true);
+        hablar("tercera", "en-US", "navegador");
+        await new Promise((r) => setTimeout(r, 80));
+        expect(dicho).toEqual(["primera", "tercera"]);
+    });
 });
