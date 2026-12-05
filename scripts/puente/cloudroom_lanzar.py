@@ -652,20 +652,16 @@ def _devolver(cambios):
         traer_nube._escribir_json(traer_nube.PROGRESO, p)
 
 
-def _reutilizar_hilos_existentes(cli, registro, ahora, res):
+def _reutilizar_hilos_existentes(run, cli, registro, ahora, res):
     """PURA: busca hilos de nube terminados o en error y los prepara para reutilización.
-    Devuelve True si hay hilos reutilizables, False si no.
+    Devuelve la lista de hilos reutilizables (vacía si no hay).
     Actualiza `res` con los hilos disponibles y sus modelos."""
     if not cli:
-        return False
+        return []
     try:
-        import subprocess
-        p = subprocess.run([cli, "thread", "list", "--json", "--include-archived"],
-                           capture_output=True, text=True, timeout=30)
-        if p.returncode != 0:
-            return False
-        import json
-        datos = json.loads(p.stdout or "null")
+        datos, err = _json_cli(run, [cli, "thread", "list", "--json", "--include-archived"], timeout=30)
+        if datos is None:
+            return []
         hilos = hilos_por_id(datos)
         reutilizables = []
         for hilo_id, hilo in hilos.items():
@@ -673,10 +669,9 @@ def _reutilizar_hilos_existentes(cli, registro, ahora, res):
                 reutilizables.append({"hilo": hilo_id, "modelo": hilo.get("model"), "harness": hilo.get("provider")})
         if reutilizables:
             res["hilos_reutilizables"] = reutilizables
-            return True
+        return reutilizables
     except Exception:  # noqa: BLE001
-        pass
-    return False
+        return []
 
 
 def _json_cli(run, orden, timeout=30, maximo=200):
@@ -771,7 +766,8 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     if frena_el_ritmo(len(ids or ()), r):
         _preguntar(r)
     if r["hoy"] <= 0:
-        if not _reutilizar_hilos_existentes(cli, registro, ahora, res):
+        hilos_reutilizables = _reutilizar_hilos_existentes(run, cli, registro, ahora, res)
+        if not hilos_reutilizables:
             res["motivo"] = r["motivo"]
             return res
     tareas = {tid: t for tid, (_n, t) in traer_nube._colas_por_id().items()}

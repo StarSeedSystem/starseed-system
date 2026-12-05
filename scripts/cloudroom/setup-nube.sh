@@ -1,5 +1,5 @@
 #!/bin/sh
-# StarSeed · MetaGenesis: opencode con los proveedores GRATUITOS; las claves llegan como variables de entorno de Cloudroom (nunca en este script).
+# StarSeed · MetaGenesis: opencode con los proveedores GRATUITOS; las claves llegan como variables de entorno de Cloudroom (never en este script).
 mkdir -p "$HOME/.config/opencode"
 cat > "$HOME/.config/opencode/opencode.json" <<'JSON'
 {
@@ -214,7 +214,7 @@ cat > "$HOME/.pi/agent/models.json" <<'JSON'
    ]
   },
   "gemini": {
-   "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
+   "baseUrl": "https://generativelanguage.googleapis.com/v1/openai",
    "api": "openai-completions",
    "apiKey": "$GEMINI_API_KEY",
    "models": [
