@@ -39,9 +39,9 @@ class TestPromptDePez:
 
     def test_pide_objecion_por_linea_con_las_tres_gravidades(self):
         prompt = E.prompt_de_pez("Artefacto de prueba", "olla")
-        assert "bloquea:" in prompt
-        assert "importa:" in prompt
-        assert "menor:" in prompt
+        assert "bloquea|" in prompt
+        assert "importa|" in prompt
+        assert "menor|" in prompt
         assert "sin objeciones" in prompt
 
     def test_cada_tipo_tiene_su_nombre(self):
@@ -108,4 +108,39 @@ class TestRevisar:
         assert "bloqueantes" in result
         assert "objeciones" in result
 
-    
+    def test_acepta_formato_de_peces_ts_con_barra(self):
+        # Mismo formato que src/lib/agents/egm/peces.ts: "bloquea| texto".
+        texto = "bloquea| falta el consentimiento\nimporta| sin fecha\nmenor| tipografía"
+        result = E.leer_objeciones(texto)
+        assert [o["gravedad"] for o in result] == ["bloquea", "importa", "menor"]
+        assert result[0]["texto"] == "falta el consentimiento"
+
+    def test_no_confunde_palabras_que_contienen_gravedad(self):
+        # "importancia", "bloqueante" o "menoría" no son objeciones.
+        ruido = "La importancia del caso.\nUn bloqueante de obra.\nmenoría de edad."
+        assert E.leer_objeciones(ruido) == []
+
+    def test_un_modelo_que_falla_no_tumba_la_revision(self):
+        # Regla: ante 429/402 se releva al siguiente sin insistir.
+        def llamar_falso(prompt, modelo):
+            if "ollama" in modelo:
+                raise RuntimeError("http 402 sin crédito")
+            return "menor: detalle de estilo"
+
+        result = E.revisar("test", "plan", llamar_falso, n=2)
+        assert result["pasa"] is True
+        assert len(result["objeciones"]) == 1
+
+    def test_devuelve_pasa_true_cuando_nadie_bloquea(self):
+        result = E.revisar("test", "respuesta", lambda p, m: "sin objeciones.")
+        assert result["pasa"] is True
+
+    def test_devuelve_pasa_false_cuando_un_modelo_bloquea(self):
+        def llamar_falso(prompt, modelo):
+            if "freellmapi" in modelo:
+                return "bloquea: error crítico"
+            return "sin objeciones."
+
+        result = E.revisar("test", "ola", llamar_falso)
+        assert result["pasa"] is False
+        assert len(result["bloqueantes"]) == 1
