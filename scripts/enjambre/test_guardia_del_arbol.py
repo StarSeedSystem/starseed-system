@@ -158,6 +158,25 @@ class GuardiaDelArbolTest(unittest.TestCase):
         self.assertEqual(codigo, 2)
         self.assertIn("no pude commitear", salida.getvalue())
 
+    def test_la_cuarentena_de_otro_repo_no_se_llama(self):
+        """La cuarentena trabaja sobre SU repo: con otro `ROOT` apartaría archivos de otro árbol."""
+        import apartar_arbol_sucio
+        self.escribe("app.ts", "const a = 2\n")
+        with patch.object(apartar_arbol_sucio, "apartar_si_lleva_tiempo", return_value=True) as cuarentena:
+            codigo, salida = self.guardia()
+        cuarentena.assert_not_called()
+        self.assertEqual(codigo, 2)
+        self.assertIn("  ajeno: app.ts", salida)
+
+    def test_la_cuarentena_del_mismo_repo_deja_arrancar(self):
+        import apartar_arbol_sucio
+        self.escribe("app.ts", "const a = 2\n")
+        with patch.object(apartar_arbol_sucio, "ROOT", self.raiz), \
+                patch.object(apartar_arbol_sucio, "apartar_si_lleva_tiempo", return_value=True):
+            codigo, salida = self.guardia()
+        self.assertIsNone(codigo)
+        self.assertIn("cuarentena", salida)
+
     def test_la_salida_del_guardia_la_entiende_el_vigilante(self):
         """El registro que deja la negativa (`__EXIT__`) lleva la frase que el vigilante busca."""
         from vigilante_logica import es_motivo_de_arbol_sucio, motivo_de_salida

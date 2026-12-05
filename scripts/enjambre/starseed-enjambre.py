@@ -10596,7 +10596,9 @@ def _guardia_del_arbol(sucio):
             if ruta_puente not in sys.path:
                 sys.path.insert(0, ruta_puente)
             import apartar_arbol_sucio
-            if apartar_arbol_sucio.apartar_si_lleva_tiempo():
+            # La cuarentena trabaja sobre el repo de SU archivo: solo vale si es este `ROOT`.
+            mismo_repo = os.path.realpath(apartar_arbol_sucio.ROOT) == os.path.realpath(ROOT)
+            if mismo_repo and apartar_arbol_sucio.apartar_si_lleva_tiempo():
                 print("main puesto en cuarentena por cambios ajenos >15 min; árbol limpio, arranco")
                 return None
         except Exception:
