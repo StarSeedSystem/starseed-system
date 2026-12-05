@@ -25,7 +25,8 @@ function props(extra: Partial<React.ComponentProps<typeof EmptyDesktopState>> = 
 describe("botones de la bienvenida", () => {
     it("cubre cada tipo que admite el escritorio (DesktopIconKind + notas)", () => {
         // Si alguien añade un tipo nuevo de icono, esta lista obliga a pensar su botón.
-        const tipos: Record<DesktopIconKind, string> = { app: "apps", widget: "widgets", file: "files", link: "web", folder: "folder" };
+        // Los tipos vivos (ESC1205A) no tienen botón en la bienvenida.
+        const tipos: Record<Exclude<DesktopIconKind, "ventana" | "ajustes" | "sugerencias">, string> ={ app: "apps", widget: "widgets", file: "files", link: "web", folder: "folder" };
         const ids = TIPOS_ELEMENTO.map((t) => t.id);
         for (const tab of Object.values(tipos)) expect(ids).toContain(tab);
         expect(ids).toContain("nota");

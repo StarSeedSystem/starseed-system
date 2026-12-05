@@ -101,6 +101,13 @@ export function resolveWindowChrome(ref: DesktopWindowContentRef): WindowChrome 
                 accent: "#FFBF00",
                 iconEl: <FolderOpen className="size-3 text-white" strokeWidth={2.2} />,
             };
+        case "ajustes":
+        case "sugerencias":
+            return {
+                title: ref.name ?? (ref.type === "ajustes" ? "Ajustes rápidos" : "Opciones inteligentes"),
+                accent: ref.type === "ajustes" ? "#FFBF00" : "#D946EF",
+                iconEl: <LayoutGrid className="size-3 text-white" strokeWidth={2.2} />,
+            };
     }
 }
 
@@ -142,6 +149,10 @@ export function DesktopWindowContent({
                     onRequestAddInto={onRequestAddInto}
                 />
             );
+        case "ajustes":
+        case "sugerencias":
+            // Sin cuerpo propio todavía: se pinta vacío, como antes.
+            return <></>;
     }
 }
 
