@@ -671,10 +671,24 @@ def _es_de_alex(tarea: Optional[Dict[str, Any]], nota: str) -> Optional[str]:
     return None
 
 
+def _nombre_seguro(s: str) -> str:
+    """Sanitiza un string para usarlo en nombre de archivo: solo a-z, 0-9, guión."""
+    return re.sub(r"[^a-z0-9-]+", "-", str(s or "").lower()).strip("-") or "x"
+
+
+def _salida_analisis_libre(tid: str) -> str:
+    """Ruta de salida plana para tareas de análisis libre (modo libre/reimaginar).
+    
+    Siempre en starseed_memory_root/imaginacion/agentes/<tid-normalizado>.json
+    sin subcarpetas."""
+    return "starseed_memory_root/imaginacion/agentes/%s.json" % _nombre_seguro(tid)
+
+
 def partes_de(tarea: Dict[str, Any], motivo: str, max_archivos: int = MAX_ARCHIVOS) -> List[Dict[str, Any]]:
     """Divide una tarea en partes de ≤ max_archivos, encadenadas, con el mismo encargo acotado.
 
-    Con ≤ max_archivos archivos (división por fallo repetido) va un archivo por parte."""
+    Con ≤ max_archivos archivos (división por fallo repetido) va un archivo por parte.
+    Cada parte de análisis libre obtiene su propia ruta de salida única basada en su ID."""
     archivos = _archivos(tarea)
     if len(archivos) < 2:
         return []
@@ -685,6 +699,10 @@ def partes_de(tarea: Dict[str, Any], motivo: str, max_archivos: int = MAX_ARCHIV
     tid = str(tarea.get("id"))
     n = len(grupos)
     partes = []
+    es_analisis_libre = (
+        str(tarea.get("tipo") or "").strip().lower() == "analisis"
+        and str(tarea.get("modo") or "").strip().lower() in ("libre", "reimaginar")
+    )
     for i, grupo in enumerate(grupos, 1):
         pid = "%s-d%d" % (tid, i)
         p = {k: v for k, v in tarea.items() if k not in ("id", "archivos", "depende", "dependencias", "prompt", "titulo")}
@@ -700,6 +718,8 @@ def partes_de(tarea: Dict[str, Any], motivo: str, max_archivos: int = MAX_ARCHIV
             % (i, n, tid, motivo, ", ".join(grupo))
         ).lstrip()
         p["revisor"] = {"origen": tid, "accion": "dividir", "motivo": motivo}
+        if es_analisis_libre:
+            p["salida"] = _salida_analisis_libre(pid)
         partes.append(p)
     return partes
 

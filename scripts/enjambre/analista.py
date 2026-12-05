@@ -1714,6 +1714,13 @@ MAX_PROMPT_LIBRE = TROZO_CARACTERES   # cabe en la pasarela más estrecha (Groq)
 RUTAS_NOTAS_DISENO = (os.path.join("~", ".starseed", "diseno", "pesos-modelos.json"),
                       os.path.join("~", ".starseed", "diseno", "recomendacion-rotacion.json"))
 UMBRAL_NOTA_DISENO = 75           # = diseno_reglas.UMBRAL_DEFECTO: una pantalla «aprobada»
+#: Espera máxima total sin proveedores (6 horas = 21600 s). Tras este tiempo, fallo honesto.
+ESPERA_PROVEEDOR_TOTAL_S = 6 * 3600
+#: Enfriamiento entre reintentos sin proveedores (10 min = 600 s).
+ENFRIAMIENTO_SIN_PROVEEDOR_S = 10 * 60
+#: Máximo de ciclos de enfriamiento antes de fallar (6 ciclos × 10 min = 1 hora de enfriamiento activo,
+#: más el tiempo que Llamador.llamar ya esperó internamente).
+MAX_CICLOS_ENFRIAMIENTO = 6
 
 
 def es_analisis_libre(t):
@@ -2218,7 +2225,10 @@ def _analisis_libre(t, llamar_llm, evento=None, set_estado=None, latir=None, dis
                     espera_proveedor_s=ESPERA_PROVEEDOR_S, leer=None, rotar=True, flota=None, cupo_libre=None,
                     refrescar=None, salud=None, contexto=None, notas_diseno=None, max_malas_formas=MAX_MALAS_FORMAS):
     """UN análisis libre (`modo: "libre"`) o UNA reimaginación (`modo: "reimaginar"`). Devuelve lo escrito
-    en `t["salida"]` o None. Estados: en_curso → informe | fallo (nunca «hecho» sin salida)."""
+    en `t["salida"]` o None. Estados: en_curso → informe | fallo (nunca «hecho» sin salida).
+
+    Si no hay proveedores gratuitos, espera con enfriamiento y reintenta (hasta ESPERA_PROVEEDOR_TOTAL_S)
+    en vez de fallar inmediatamente."""
     evento = evento or (lambda *a, **k: None)
     set_estado = set_estado or (lambda *a, **k: None)
     log = log or (lambda s: None)
@@ -2267,7 +2277,8 @@ def _analisis_libre(t, llamar_llm, evento=None, set_estado=None, latir=None, dis
     llamador = Llamador(t, llamar_llm, disponible, latir, log, dormir, reloj, es_aviso_de_cuota,
                         marcar_sin_cupo, espera_429_s, espera_proveedor_s, 0, rotar and not por_notas,
                         flota=flota, cupo_libre=cupo_libre, refrescar=refrescar, salud=salud)
-    try:
+
+    def _ejecutar_sintesis():
         set_estado(tid, estado="en_curso", modelo="", segundos=0, tipo="analisis",
                    nota="análisis %s · %s" % (modo, _corta(t.get("titulo") or tid, 120)))
         evento("inicio", tid, t.get("titulo") or tid, {"tipo": "analisis", "modo": modo, "agente": t.get("agente") or ""})
@@ -2315,25 +2326,46 @@ def _analisis_libre(t, llamar_llm, evento=None, set_estado=None, latir=None, dis
                                         "privado": privado})
         log("salida escrita: %s (%d propuesta(s), %s)" % (rel, n, modelo))
         return doc
-    except SinFormato as e:
-        set_estado(tid, estado="fallo", nota=_corta("la flota no devolvió el JSON pedido: %s" % e, 200),
-                   tipo="analisis", segundos=int(reloj() - t0))
-        evento("fallo", tid, "análisis %s sin el JSON pedido tras %d intento(s)" % (modo, max_malas_formas))
-        log("fallo: %s" % e)
-        return None
-    except SinProveedor as e:
-        set_estado(tid, estado="fallo", nota=_corta(str(e), 200), tipo="analisis", segundos=int(reloj() - t0))
-        evento("fallo", tid, "análisis %s sin proveedores: %s" % (modo, _corta(str(e), 200)))
-        log("fallo: %s" % e)
-        return None
-    except Exception as e:  # noqa: BLE001 — se da por fallido, nunca por hecho
-        set_estado(tid, estado="fallo", nota=_corta("%s: %s" % (type(e).__name__, e), 200), tipo="analisis",
-                   segundos=int(reloj() - t0))
-        evento("fallo", tid, "análisis %s fallido: %s" % (modo, _corta(str(e), 200)))
-        log("fallo: %s: %s" % (type(e).__name__, e))
-        return None
-    finally:
-        _soltar(reclamo)
+
+    # Bucle con enfriamiento si no hay proveedores: no falla inmediatamente, espera y reintenta.
+    ciclos_enfriamiento = 0
+    while True:
+        try:
+            return _ejecutar_sintesis()
+        except SinFormato as e:
+            set_estado(tid, estado="fallo", nota=_corta("la flota no devolvió el JSON pedido: %s" % e, 200),
+                       tipo="analisis", segundos=int(reloj() - t0))
+            evento("fallo", tid, "análisis %s sin el JSON pedido tras %d intento(s)" % (modo, max_malas_formas))
+            log("fallo: %s" % e)
+            return None
+        except SinProveedor as e:
+            ciclos_enfriamiento += 1
+            transcurrido = int(reloj() - t0)
+            if transcurrido >= ESPERA_PROVEEDOR_TOTAL_S or ciclos_enfriamiento > MAX_CICLOS_ENFRIAMIENTO:
+                set_estado(tid, estado="fallo", nota=_corta("sin proveedores tras %ds y %d enfriamientos: %s" % (transcurrido, ciclos_enfriamiento, e), 200),
+                           tipo="analisis", segundos=transcurrido)
+                evento("fallo", tid, "análisis %s sin proveedores tras espera máxima: %s" % (modo, _corta(str(e), 200)))
+                log("fallo tras espera máxima: %s" % e)
+                return None
+            set_estado(tid, estado="esperando_proveedor", modelo="", segundos=transcurrido, tipo="analisis",
+                       nota="sin proveedores gratuitos: enfriamiento %d/%d (%ds)" % (ciclos_enfriamiento, MAX_CICLOS_ENFRIAMIENTO, ENFRIAMIENTO_SIN_PROVEEDOR_S))
+            evento("aviso", tid, "análisis %s: sin proveedores, enfriamiento %d/%d (%ds)" % (modo, ciclos_enfriamiento, MAX_CICLOS_ENFRIAMIENTO, ENFRIAMIENTO_SIN_PROVEEDOR_S))
+            log("sin proveedores: enfriamiento %d/%d, espero %ds" % (ciclos_enfriamiento, MAX_CICLOS_ENFRIAMIENTO, ENFRIAMIENTO_SIN_PROVEEDOR_S))
+            dormir(ENFRIAMIENTO_SIN_PROVEEDOR_S)
+            # Recrear llamador para releer la flota viva
+            pares, motivo, por_notas = flota_libre(vista, flota, notas)
+            llamador = Llamador(t, llamar_llm, disponible, latir, log, dormir, reloj, es_aviso_de_cuota,
+                                marcar_sin_cupo, espera_429_s, espera_proveedor_s, 0, rotar and not por_notas,
+                                flota=flota, cupo_libre=cupo_libre, refrescar=refrescar, salud=salud)
+            continue
+        except Exception as e:  # noqa: BLE001 — se da por fallido, nunca por hecho
+            set_estado(tid, estado="fallo", nota=_corta("%s: %s" % (type(e).__name__, e), 200), tipo="analisis",
+                       segundos=int(reloj() - t0))
+            evento("fallo", tid, "análisis %s fallido: %s" % (modo, _corta(str(e), 200)))
+            log("fallo: %s: %s" % (type(e).__name__, e))
+            return None
+        finally:
+            _soltar(reclamo)
 
 
 # ─────────────────────────────── el sueño ───────────────────────────────
