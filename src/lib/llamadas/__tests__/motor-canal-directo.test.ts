@@ -309,11 +309,12 @@ describe("MotorLlamada · canales directos", () => {
         });
 
         const resultado = m.entrar();
+        await esperar();
 
         expect(resultado).toBe(true);
         expect(m.estado().fase).toBe("esperando");
-        expect(m.canales.length).toBe(1);
-        expect(m.canales[0].directo).toBe(true);
+        expect(m.canalesParaTest().length).toBe(1);
+        expect(m.canalesParaTest()[0].directo).toBe(true);
     });
 
     it("cuando un canal directo publica presencia, el motor crea su par", async () => {
@@ -324,18 +325,21 @@ describe("MotorLlamada · canales directos", () => {
             iceServers: [],
         });
         m.entrar();
+        await esperar();
 
-        canalDirecto.publicar({
-            id: "person-2",
-            uid: "person-2-uid",
-            nombre: "Person 2",
-            avatar: null,
-            invitado: false,
-            micro: true,
-            camara: false,
-            pantalla: false,
-            unido: 123,
-        });
+        canalDirecto.llega.presencia([
+            {
+                id: "person-2",
+                uid: "person-2-uid",
+                nombre: "Person 2",
+                avatar: null,
+                invitado: false,
+                micro: true,
+                camara: false,
+                pantalla: false,
+                unido: 123,
+            },
+        ]);
         await esperar();
 
         const participantes = m.estado().participantes;
@@ -352,14 +356,14 @@ describe("MotorLlamada · canales directos", () => {
         });
         m.entrar();
 
-        const antes = m.canales.length;
-        expect(m.canales.some((c) => (c as any).directo)).toBe(true);
+        const antes = m.canalesParaTest().length;
+        expect(m.canalesParaTest().some((c) => (c as any).directo)).toBe(true);
 
         await m.revisarCanal(false);
 
-        const despues = m.canales.length;
+        const despues = m.canalesParaTest().length;
         expect(despues).toBe(antes);
-        expect(m.canales.some((c) => (c as any).directo)).toBe(true);
+        expect(m.canalesParaTest().some((c) => (c as any).directo)).toBe(true);
     });
 
     it("cuando el enlace trae la presencia de otra persona, el motor crea su par con los ICE que le dieron", async () => {

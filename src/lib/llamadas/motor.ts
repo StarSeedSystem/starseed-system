@@ -1114,6 +1114,15 @@ export class MotorLlamada {
         return p;
     }
 
+    /* ───────────────────────────── Acceso para tests ───────────────────────────── */
+
+    /** Devuelve información de canales para pruebas (sin exponer la estructura interna). */
+    canalesParaTest(): CanalMotor[] {
+        return [...this.canales];
+    }
+
+    /* ───────────────────────────────────────────────────────────────────────────── */
+
     /**
      * Entra en la llamada (tras `prepararMedios`): abre los enlaces directos, si los hay, y el
      * canal privado de Supabase salvo que haya directos y ningún `tema` (sin servidor).
