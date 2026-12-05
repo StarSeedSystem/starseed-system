@@ -1,0 +1,127 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "ola": "SIN1114",
+   "segundos": 1135,
+   "t": "2026-11-14 21:13:11",
+   "rama": "ola/SIN1114Ab",
+   "sha": "44d36a6ac4d6f5fdab41ce04c33d3fd3f4fcdf4e",
+   "modelo": "codex/gpt-5.6-sol",
+   "revisor": {
+    "origen": "SIN1114Ac-d1",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "id": "SIN1114Ac-d1-d3",
+   "titulo": "URGENTE · Cortar de verdad la fuga a Drive de las pruebas (las culpables reales) (parte 1 de 3) (parte 3 de 3)",
+   "archivos": [
+    "scripts/puente/guardia_pruebas.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/sintesis-diaria-arreglo-1114.md §4.1. Verificado por Claude el 2026-11-15 a las 02:49 UTC: la rama ola/SIN1114A (66 pruebas en verde) SIGUE creando 2 Google Docs reales «Síntesis diaria 2026-11-11» por corrida. El contrato nombraba mal las pruebas. Con la red cortada, las que suben a Drive son test_entregar_con_sintesis_envia_resumen_y_completa (línea 120) y test_solo_una_entrega_al_dia (línea 141) de test_agente_sintesis.py: llaman a ciclo/entregar sin subir_drive y _subir_doc usa los tokens reales. Además STARSEED_PRUEBAS no está puesto mientras corren, porque desactivar() en test_guardia_pruebas lo quita del entorno global. Arreglo, partiendo de la rama ola/SIN1114A (incorpora también lo que pidió su revisor): (1) inyecta subir_drive=lambda f, t: 'doc-falso' en esas dos pruebas (y asegurar_fuente falso si hace falta). (2) scripts/puente/conftest.py (pytest, alcance de sesión): pone STARSEED_PRUEBAS=1 y sustituye urllib.request.urlopen, http.client.HTTPSConnection.connect y socket.create_connection por funciones que lanzan ErrorRedEnPruebas para todo lo que no sea localhost; las pruebas de la guardia restauran el estado anterior con monkeypatch y nunca quitan la variable del entorno de sesión. (3) _subir_doc, cuentas_google.token y sintesis_telegram.enviar se niegan con STARSEED_PRUEBAS=1 (ya en la rama). (4) Prueba de humo: corre test_agente_sintesis.py completo con un urlopen falso que cuente las llamadas y exige 0. Comprueba con el método de /tmp/rastrear_red.py en la Mac (urlopen y socket parcheados antes de pytest.main) que no queda ninguna llamada de red en test_agente_sintesis.py, test_sintesis_multiformato.py ni test_peticiones_*.py. Sustituye a SIN1114A.\n\n## REPARACIÓN\nRepara las pruebas que fallaron y conserva las que ya pasan:\n/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_director_suenos.py:151: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/n7/32t0h2194vjdrh2ptl2n657w0000gn/T/ssp-817-cd28/suenos-dir-k86kr08e/profundo/2026-09-29/voz--arquitectura-deuda.json' mode='w' encoding='UTF-8'>\n/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_director_suenos.py:293: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/n7/32t0h2194vjdrh2ptl2n657w0000gn/T/ssp-817-cd28/hermes-vu9fg963/args' mode='r' encoding='UTF-8'>\nerror: PROMPT.md pesaria 3532 bytes (tope 2048). Recorta: junta dos firmas en una (el tope son 9, no el minimo de texto); quita comportamientos; quedate con rol y cobertura.\nerror: sin imagen de referencia: el prompt nunca va sin ella\n/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_diseno_adn_a_design_md.py:81: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/alex/Documents/starseed-wt/SIN1114Ab/memory/diseno/adn/cafe/PROMPT.md' mode='r' encoding='utf-8'>\nusage: python3.14 -m unittest [-h] (--slug SLUG | --todos) [--raiz RAIZ]\npython3.14 -m unittest: error: one of the arguments --slug --todos is required\n/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 401: 'Unauthorized'>\n/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_guardia_pruebas.py:134: ResourceWarning: unclosed <ssl.SSLSocket fd=7, family=2, type=1, proto=0, laddr=('192.168.0.15', 52016), raddr=('149.154.166.110', 443)>\n/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_guardia_pruebas.py:141: ResourceWarning: unclosed <socket.socket fd=7, family=2, type=1, proto=6, laddr=('192.168.0.15', 52019), raddr=('149.154.166.110', 443)>\n/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 404: 'Not Found'>\n/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 503: 'Service Unavailable'>\n/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/case.py:615: ResourceWarning: unclosed file <_io.TextIOWrapper name=11 encoding='UTF-8'>\n/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/case.py:615: ResourceWarning: unclosed file <_io.TextIOWrapper name=8 encoding='UTF-8'>\n/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/case.py:615: ResourceWarning: unclosed file <_io.TextIOWrapper name=9 encoding='UTF-8'>\n/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 401: 'Unauthorized'>\n/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py:484: ResourceWarning: Implicitly cleaning up <HTTPError 403: 'Forbidden'>\n/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_ronda.py:351: ResourceWarning: unclosed file <_io.TextIOWrapper name='/var/folders/n7/32t0h2194vjdrh2ptl2n657w0000gn/T/ssp-817-cd28/tmpxwip5t3t/salida.txt' mode='r' encoding='UTF-8'>\nConnectionResetError: [Errno 54] Connection reset by peer\nError al intentar generar catálogo: Error al ejecutar\nError al procesar opción opcion1: Error de conexión\nERROR: test_urlopen_externo_falla (test_guardia_pruebas.TestParchesRed.test_urlopen_externo_falla)\nurlopen a host externo debe fallar con ErrorRedEnPruebas.\n  File \"/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_guardia_pruebas.py\", line 127, in test_urlopen_externo_falla\n  File \"/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_guardia_pruebas.py\", line 85, in _llamar_urlopen\n    response = self.parent.error(\n  File \"/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py\", line 531, in error\n  File \"/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/urllib/request.py\", line 611, in http_error_default\n    raise HTTPError(req.full_url, code, msg, hdrs, fp)\nurllib.error.HTTPError: HTTP Error 404: Not Found\nFAIL: test_https_connect_externo_falla (test_guardia_pruebas.TestParchesRed.test_https_connect_externo_falla)\n  File \"/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_guardia_pruebas.py\", line 133, in test_https_connect_externo_falla\n    with self.assertRaises(RuntimeError) as cm:\nAssertionError: RuntimeError not raised\nFAIL: test_socket_create_externo_falla (test_guardia_pruebas.TestParchesRed.test_socket_create_externo_falla)\n  File \"/Users/alex/Documents/starseed-wt/SIN1114Ab/scripts/puente/test_guardia_pruebas.py\", line 140, in test_socket_create_externo_falla\n    with self.assertRaises(RuntimeError) as cm:\nAssertionError: RuntimeError not raised\nRan 5941 tests in 263.605s\nFAILED (failures=2, errors=1, skipped=4, expected failures=4)\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n\n## PARTE 1 DE 3 (la dirección dividió SIN1114Ac: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/test_agente_sintesis.py, scripts/puente/conftest.py, scripts/puente/guardia_pruebas.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 3 DE 3 (la dirección dividió SIN1114Ac-d1: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/guardia_pruebas.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor_quitadas": [
+    "SIN1114Ac-d1-d2"
+   ]
+  },
+  {
+   "id": "MTR1002",
+   "ola": "capacidad-1002",
+   "titulo": "Monitoreo de latencia del enjambre",
+   "archivos": [
+    "starseed_memory_root/pruebas/monitoreo-latencia-MTR1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro y pequeño para monitoreo de latencia del enjambre. El módulo debe exportar una función que reciba un array de conexiones con latencia_actual_ms, umbral_alerta_ms y estado (activo/inactivo), y retorne un objeto con: conexiones_activas, latencia_promedio_ms, conexiones_alta_latencia, alertas_activas, estado_general. Incluye tests que verifiquen detección de conexiones saludables, conexiones con latencia alta, manejo de lista vacía y cálculo correcto del promedio. Sin red, sin credenciales, sin git. Código en español con acentos."
+  },
+  {
+   "id": "IMG-agentes-guionista-parte-4-aplicacion-al",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 4 · Aplicación al piloto #3 «Una solución para la paz :)» y propuesta opcional de Higgsfield",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "tokens-audiovisuales.yaml"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 · Aplicación al piloto #3 «Una solución para la paz :)» y propuesta opcional de Higgsfield. # Piloto #3 «Una solución para la paz :)» y propuesta opcional de Higgsfield\n**Proyecto #14 · Etapa 01 · Versión final** | **Estado del piloto y de las tomas:** visualización / en desarrollo\n\n---\n\n## 1. Arquitectura de identidad aplicada a #3 «Una solución para la paz :)»\nEl kit se valida en producción real antes de escalarse a todo StarSeed mediante el proyecto **#3 «Una solución para la paz :)»**. Esta pieza exige pasar de la raíz humana (Semilla) al método verificable (Mente Digital / Lógica) y cerrar con una visión regenerativa alcanzable (Fruto y Cosecha), evitando cualquier dramatismo ca Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-jefe-produccion-3d-notas-de-dire",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Notas de dirección · Qué se conservó, qué cambió tras la crítica y decisiones para Maggasukha",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Notas de dirección · Qué se conservó, qué cambió tras la crítica y decisiones para Maggasukha. # Notas de dirección · Cierre de Etapa 03\n**Proyecto #14 · Identidad gráfica audiovisual · Paso: Versión recomendada**\n\n## 1. Qué se conservó de la versión sobria y qué se integró de los otros enfoques\n- **Conservado intacto de la versión sobria (base elegida por la crítica):**\n  - La aritmética verificada de zonas seguras en los cuatro formatos (`1680×824`, `810×1260` con asimetría 90/180 px en 9:16, `900×1107`, `888×876`).\n  - El contrato de pila de capas **Z0–Z6**, la honestidad editorial («en desarrollo», «visualización», fuente+fecha obligatorias), el criterio flexible del símbolo sin «re Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-notas-de-direccion-si",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Notas de dirección · Síntesis de versiones, cambios aplicados y decisiones para Maggasukha",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Notas de dirección · Síntesis de versiones, cambios aplicados y decisiones para Maggasukha. # Notas de dirección · Proyecto #14 · Etapa 04\n**Estado:** *versión recomendada lista para taller y revisión del Director Principal de Diseño*.\n\n## 1. Qué se tomó de cada versión\n- **De la versión expresiva (elegida por la crítica como base):**\n  - La dirección fotográfica Solarpunk cinética, la calidez táctil, la profundidad de campo real (`f/2,2–f/2,8`) y las cáusticas físicas del material **Trinity Liquid Crystal**.\n  - La arquitectura de cuatro piezas pensadas directamente para el arco emocional del piloto **#3 «Una solución para la paz :)»** (Semilla en StarSeed Café/Fundación, Fruto y Co Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-version-sobria-arquit",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión sobria · Arquitectura editorial de taller, calma lumínica y rigor perimetral",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "starseed_sobria_4x.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión sobria · Arquitectura editorial de taller, calma lumínica y rigor perimetral. # Style frames y bocetos · Versión sobria\n**Proyecto #14 · Etapa 04 · Artista 3D en Blender (MetaGenesis)** | **Estado:** *visualización en desarrollo* | **Máster de referencia:** intro canónica «Génesis del símbolo» (29,6 s, aprobada el 25-10; intacta, abre piezas ≥ 60 s) | **Producción:** 100 % Blender 4.x local + Poly Haven + HyperFrames + FFmpeg (**sin Higgsfield**).\n\n## 1. Dirección 3D y cobertura de ecosistema\nEsta línea traduce la revolución de diseño sin conflicto ([Buckminster Fuller Institute](https://www.bfi.org)) y el periodismo de soluciones ([Solutions Journalism Network](https:/ Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-version-expresiva-fot",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión expresiva · Fotografía Solarpunk cinética, cáusticas vivas y presencia orgánica",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "starseed_expresiva_4x.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión expresiva · Fotografía Solarpunk cinética, cáusticas vivas y presencia orgánica. # Style frames y bocetos · Versión expresiva\n**Proyecto #14 · Etapa 04 · Artista 3D en Blender (MetaGenesis)** | **Estado:** *visualización en desarrollo* | **Máster de referencia:** intro canónica «Génesis del símbolo» (29,6 s, aprobada el 25-10; intacta, abre piezas ≥ 60 s) | **Producción:** 100 % Blender 4.x local + Poly Haven + HyperFrames + FFmpeg (**sin Higgsfield**).\n\n## 1. Dirección 3D y cobertura de ecosistema\nEsta versión eleva la emoción táctil y la calidez sin caer en épica agresiva ni «pornografía del desastre». Trabaja con profundidad de campo cinematográfica (f/2,2–f/2,8), haces Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-guionista-parte-4-de-4-guiones-d",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 4 de 4 · Guiones de 3 cápsulas 9:16 (≤ 60 s), títulos vidIQ, registro Etapa 05 y herramientas",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 de 4 · Guiones de 3 cápsulas 9:16 (≤ 60 s), títulos vidIQ, registro Etapa 05 y herramientas. # Derivado 2 · Tres cápsulas verticales 9:16 (≤ 60 s, SIN intro canónica)\n\n**Reglas comunes 9:16:** Duración ≤ 60 s (no llevan intro de 29,6 s), gancho en 1–3 s, subtítulos grandes en zona segura central-inferior, paleta separada por escena, rótulo «en desarrollo» o «visualización» cuando aparece interfaz, cero nombres propios en pantalla.\n\n---\n\n## Cápsula 1 · «Tu vecina es tu primera infraestructura» (54 s · 9:16)\n**Público:** Vecindarios, colectivos locales, personas fatigadas por la polarización. **Misión:** Convertir una intuición cotidiana en un paso comunitario hoy. **Gancho (0:00–0:03): Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-140346.json": [
+   "MTR1002",
+   "IMG-agentes-artista-3d-notas-de-direccion-si",
+   "IMG-agentes-artista-3d-version-expresiva-fot",
+   "IMG-agentes-artista-3d-version-sobria-arquit",
+   "IMG-agentes-guionista-parte-4-aplicacion-al",
+   "IMG-agentes-guionista-parte-4-de-4-guiones-d",
+   "IMG-agentes-jefe-produccion-3d-notas-de-dire"
+  ]
+ }
+}
