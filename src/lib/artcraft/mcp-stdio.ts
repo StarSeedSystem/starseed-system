@@ -91,11 +91,18 @@ export class ClienteMcpStdio {
     this.transporte.escribir(JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized", params: {} }));
   }
 
-  async listar(ms: number): Promise<unknown> {
+  async listar(ms: number): Promise<Array<{ nombre: string; descripcion: string | null; esquema: unknown | null }>> {
     const respuesta = await this.peticion("tools/list", {}, ms);
     if (respuesta.error !== undefined) throw new ErrorMcp("rpc", textoError(respuesta.error));
     if (respuesta.result === undefined) throw new ErrorMcp("protocolo", "Respuesta sin resultado");
-    return respuesta.result;
+    const tools = Array.isArray((respuesta.result as { tools?: unknown }).tools) ? (respuesta.result as { tools: unknown[] }).tools : [];
+    return tools.map((t: unknown) => {
+      if (!esObjeto(t)) return { nombre: "", descripcion: null, esquema: null };
+      const name = typeof t.name === "string" ? t.name : "";
+      const description = typeof t.description === "string" ? t.description : null;
+      const inputSchema = esObjeto(t.inputSchema) ? t.inputSchema : null;
+      return { nombre: name, descripcion: description, esquema: inputSchema };
+    });
   }
 
   async llamar(herramienta: string, argumentos: Record<string, unknown>, ms: number): Promise<ResultadoLlamada> {

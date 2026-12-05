@@ -63,7 +63,18 @@ describe("ClienteMcpStdio", () => {
     const promesa = cliente.listar(1000);
     expect(transporte.ultima.method).toBe("tools/list");
     transporte.responder(transporte.ultima.id, { tools: [{ name: "x" }] });
-    expect(await promesa).toEqual({ tools: [{ name: "x" }] });
+    expect(await promesa).toEqual([{ nombre: "x", descripcion: null, esquema: null }]);
+  });
+
+  it("listar mapea tools/list a fichas defensivas", async () => {
+    const { transporte, cliente } = montar();
+    const promesa = cliente.listar(1000);
+    transporte.responder(transporte.ultima.id, { tools: [{ name: "export", description: "Guarda", inputSchema: { type: "object" } }, "mal"] });
+    const herramientas = await promesa;
+    expect(herramientas).toEqual([
+      { nombre: "export", descripcion: "Guarda", esquema: { type: "object" } },
+      { nombre: "", descripcion: null, esquema: null },
+    ]);
   });
   it("concatena los bloques de texto de una llamada", async () => {
     const { transporte, cliente } = montar();
@@ -76,8 +87,10 @@ describe("ClienteMcpStdio", () => {
     const { transporte, cliente } = montar();
     const p1 = cliente.listar(1000); const id1 = transporte.ultima.id;
     const p2 = cliente.listar(1000); const id2 = transporte.ultima.id;
-    transporte.responder(id2, { orden: 2 }); transporte.responder(id1, { orden: 1 });
-    expect(await p1).toEqual({ orden: 1 }); expect(await p2).toEqual({ orden: 2 });
+    transporte.responder(id2, { tools: [{ name: "tool2", description: "", inputSchema: {} }] });
+    transporte.responder(id1, { tools: [{ name: "tool1", description: "", inputSchema: {} }] });
+    expect(await p1).toEqual([{ nombre: "tool1", descripcion: "", esquema: {} }]);
+    expect(await p2).toEqual([{ nombre: "tool2", descripcion: "", esquema: {} }]);
   });
   it("acumula el contador de ilegibles y sigue operativo", async () => {
     const { transporte, cliente } = montar();
@@ -85,17 +98,17 @@ describe("ClienteMcpStdio", () => {
     transporte.enviar("{malformed\n");
     expect(cliente.ilegibles).toBe(2);
     const promesa = cliente.listar(1000);
-    transporte.responder(transporte.ultima.id, {});
-    expect(await promesa).toEqual({});
+    transporte.responder(transporte.ultima.id, { tools: [] });
+    expect(await promesa).toEqual([]);
   });
   it("reensambla un JSON partido en mitad de línea a nivel de cliente", async () => {
     const { transporte, cliente } = montar();
     const promesa = cliente.listar(5000);
-    const completo = `${JSON.stringify({ jsonrpc: "2.0", id: transporte.ultima.id, result: true })}\n`;
+    const completo = `${JSON.stringify({ jsonrpc: "2.0", id: transporte.ultima.id, result: { tools: [{ name: "ok", description: "", inputSchema: {} }] } })}\n`;
     const corte = Math.floor(completo.length / 2);
     transporte.enviar(completo.slice(0, corte));
     transporte.enviar(completo.slice(corte));
-    expect(await promesa).toBe(true);
+    expect(await promesa).toEqual([{ nombre: "ok", descripcion: "", esquema: {} }]);
   });
   it("ignora notificaciones y líneas sin id, y cuenta las ilegibles", async () => {
     const { transporte, cliente } = montar();
@@ -104,16 +117,16 @@ describe("ClienteMcpStdio", () => {
     transporte.enviar("no es json\n");
     expect(cliente.ilegibles).toBe(1);
     const promesa = cliente.listar(1000);
-    transporte.responder(transporte.ultima.id, { ok: true });
-    expect(await promesa).toEqual({ ok: true });
+    transporte.responder(transporte.ultima.id, { tools: [{ name: "ok", description: "", inputSchema: {} }] });
+    expect(await promesa).toEqual([{ nombre: "ok", descripcion: "", esquema: {} }]);
   });
   it("ignora una respuesta con id desconocido sin contarla de ilegible", async () => {
     const { transporte, cliente } = montar();
     transporte.enviar('{"jsonrpc":"2.0","id":77,"result":{"tools":[]}}\n');
     expect(cliente.ilegibles).toBe(0);
     const promesa = cliente.listar(1000);
-    transporte.responder(transporte.ultima.id, {});
-    expect(await promesa).toEqual({});
+    transporte.responder(transporte.ultima.id, { tools: [] });
+    expect(await promesa).toEqual([]);
   });
   it("falla con tiempo agotado", async () => {
     const { reloj, cliente } = montar();
@@ -131,6 +144,8 @@ describe("ClienteMcpStdio", () => {
     await expect(cliente.listar(1000)).rejects.toMatchObject({ tipo: "enorme" });
     expect(transporte.escritas).toHaveLength(1);
   });
+
+
   it("devuelve isError como resultado fallido sin lanzar", async () => {
     const { transporte, cliente } = montar();
     const promesa = cliente.llamar("x", {}, 1000);

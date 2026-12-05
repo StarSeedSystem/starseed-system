@@ -103,6 +103,12 @@ describe("esActivoPermitido", () => {
     expect(esActivoPermitido("Rare-1.12.0.237-arm64.dmg")).toBe(true);
   });
 
+  it("acepta los nombres que generan las tres funciones", () => {
+    expect(esActivoPermitido(nombreActivoWeb("deckcraft", "0.10.0"))).toBe(true);
+    expect(esActivoPermitido(nombreActivoCli("figcraft", "0.10.0"))).toBe(true);
+    expect(esActivoPermitido(nombreActivoRare("1.12.0.237", "x86_64.dmg"))).toBe(true);
+  });
+
   it("rechaza ruta con ../", () => {
     expect(esActivoPermitido("../x.zip")).toBe(false);
   });
@@ -113,6 +119,12 @@ describe("esActivoPermitido", () => {
 
   it("rechaza nombre con barra", () => {
     expect(esActivoPermitido("some/path.zip")).toBe(false);
+  });
+
+  it("rechaza rutas, espacios, «..» y nombres ajenos", () => {
+    for (const nombre of ["../x.zip", "a b.zip", "figcraft/../web.zip", "figcraft-web-0.10.0.tar.gz", "OtraCosa.zip", ""]) {
+      expect(esActivoPermitido(nombre)).toBe(false);
+    }
   });
 
   it("rechaza nombres ajenos y el vacío", () => {
@@ -167,6 +179,17 @@ describe("verificarActivo", () => {
     expect(result.motivo).not.toContain(
       "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
     );
+  });
+
+  it("rechaza una huella distinta y solo enseña los 8 primeros caracteres", async () => {
+    const publicada = "0".repeat(64);
+    const bytes = new TextEncoder().encode("abc");
+    const sumas = new Map<string, string>([["figcraft-web-1.0.0.zip", publicada]]);
+    const resultado = await verificarActivo("figcraft-web-1.0.0.zip", bytes, sumas);
+    expect(resultado.ok).toBe(false);
+    expect(resultado.motivo).toContain("00000000");
+    expect(resultado.motivo).toContain("ba7816bf");
+    expect(resultado.motivo).not.toContain("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
   });
 
   it("sin huella publicada", async () => {

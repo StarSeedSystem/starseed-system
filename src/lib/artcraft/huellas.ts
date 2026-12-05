@@ -42,7 +42,9 @@ export function esActivoPermitido(nombre: string): boolean {
     "deckcraft-cli-",
     "Rare-",
   ];
-  return permitidos.some((p) => nombre.startsWith(p));
+  if (!permitidos.some((p) => nombre.startsWith(p))) return false;
+  const extensionesValidas = [".zip", ".dmg", ".AppImage"];
+  return extensionesValidas.some((ext) => nombre.endsWith(ext));
 }
 
 export async function sha256Hex(bytes: Uint8Array): Promise<string> {
@@ -60,13 +62,17 @@ export async function verificarActivo(
     const h = await sha256Hex(bytes);
     return { ok: false, motivo: `nombre no permitido: ${h.slice(0, 8)}` };
   }
+  const TAMANO_MAXIMO_BYTES = 64 * 1024 * 1024;
+  if (bytes.length > TAMANO_MAXIMO_BYTES) {
+    return { ok: false, motivo: `supera el tope de 64 MB (${bytes.length} bytes)` };
+  }
   const hash = await sha256Hex(bytes);
   const esperado = sumas.get(nombre);
   if (!esperado) {
     return { ok: false, motivo: `sin huella publicada: ${hash.slice(0, 8)}` };
   }
   if (hash !== esperado) {
-    return { ok: false, motivo: `huella distinta: ${hash.slice(0, 8)}` };
+    return { ok: false, motivo: `huella distinta: publicada=${esperado.slice(0, 8)} calculada=${hash.slice(0, 8)}` };
   }
   return { ok: true, motivo: "" };
 }
