@@ -187,3 +187,53 @@ describe("apilar y retirar", () => {
     expect(resultado[7]).toBe(nueva);
   });
 });
+
+describe("normalizarCapa · formas válidas (desde la rama)", () => {
+  it("debe aceptar forma válida: resaltar", () => {
+    const resultado = normalizarCapa({ forma: "resaltar" });
+    if ("problemas" in resultado) {
+      fail(resultado.problemas.join(", "));
+    } else {
+      expect(resultado.forma).toBe("resaltar");
+    }
+  });
+
+  it("debe aceptar forma válida: nota", () => {
+    const resultado = normalizarCapa({ forma: "nota" });
+    if ("problemas" in resultado) {
+      fail(resultado.problemas.join(", "));
+    } else {
+      expect(resultado.forma).toBe("nota");
+    }
+  });
+
+  it("debe aceptar forma válida: flecha", () => {
+    const resultado = normalizarCapa({ forma: "flecha" });
+    expect("problemas" in resultado).toBe(false);
+    expect(resultado.forma).toBe("flecha");
+  });
+});
+
+describe("normalizarCapa · formas válidas (desde la rama)", () => {
+  it("debe aceptar forma válida: resaltar", () => {
+    const resultado = normalizarCapa({ forma: "resaltar" });
+    expect("problemas" in resultado).toBe(false);
+    expect(resultado.forma).toBe("resaltar");
+  });
+
+  it("debe aceptar forma válida: nota", () => {
+    const resultado = normalizarCapa({ forma: "nota" });
+    expect("problemas" in resultado).toBe(false);
+    expect(resultado.forma).toBe("nota");
+  });
+});
+
+describe("normalizarCapa · comportes con uiSpec", () => {
+  it("debe ignorar uiSpec para formas no widget", () => {
+    const uiSpecCualquiera = { version: 1, superficie: "test", bloques: [] };
+    const resultado = normalizarCapa({ forma: "nota", uiSpec: uiSpecCualquiera });
+
+    expect("problemas" in resultado).toBe(false);
+    expect(resultado.uiSpec).toBe(uiSpecCualquiera);
+  });
+});
