@@ -217,16 +217,22 @@ function formDeOperacion(
   return form;
 }
 
-/** Ejecuta una operación del catálogo con el proxy multipart existente. */
+/** Ejecuta una operación del catálogo con el proxy multipart existente.
+ * Si `operaciones` no se proporciona, se usan las del catálogo global.
+ * Para servir solo lo que la instancia tiene, pasa el resultado de
+ * `operacionesDisponibles(cfg)` en el parámetro `operaciones`.
+ */
 export async function ejecutarOperacion(
   cfg: IntegrationConfig,
   id: string,
   archivo: FileLike | FileLike[],
   parametros: Record<string, string> = {},
+  operaciones?: readonly OperacionPdf[],
 ): Promise<IntegrationResult> {
   if (!isClient()) return { ok: false, error: "Disponible solo en el navegador." };
-  const operacion = OPERACIONES_PDF.find((o) => o.id === id);
-  if (!operacion) return { ok: false, error: `«${id}» no es una operación de este catálogo.` };
+  const catalogo = operaciones ?? OPERACIONES_PDF;
+  const operacion = catalogo.find((o) => o.id === id);
+  if (!operacion) return { ok: false, error: `«${id}» no es una operación disponible.` };
   const srcs = Array.isArray(archivo) ? archivo : [archivo];
   const blobs: Blob[] = [];
   for (const src of srcs) {
