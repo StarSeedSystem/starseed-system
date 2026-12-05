@@ -41,6 +41,47 @@ const herramientas20Falsas: HerramientaMcp[] = [
   herramientaFalsa("analytics_obtener", "Obtiene métricas y estadísticas del sistema"),
 ];
 
+const herramientasConDescripcionesLargas: HerramientaMcp[] = [
+  herramientaFalsa("herramienta_larga_1", "Esta es una descripción muy larga de la primera herramienta que excede el límite de caracteres permitidos para el modelo pequeño y debería ser recortada"),
+  herramientaFalsa("herramienta_larga_2", "Otra descripción extremadamente larga de la segunda herramienta que también debe ser recortada cuando se usa el perfil de modelo pequeño"),
+  herramientaFalsa("herramienta_larga_3", "Descripción muy larga de la tercera herramienta con muchos caracteres para probar el truncamiento del perfil modelo-pequeno"),
+  herramientaFalsa("herramienta_larga_4", "Una cuarta herramienta con una descripción que es claramente más larga de lo que el modelo pequeño debería mostrar en su salida"),
+  herramientaFalsa("herramienta_larga_5", "Quinta herramienta con descripción larguísima que definitivamente sobrepasa los 80 caracteres del modelo pequeño"),
+  herramientaFalsa("herramienta_larga_6", "Sexta herramienta con descripcion muy larga para completar el conjunto de herramientas sobre el umbral progresivo"),
+  herramientaFalsa("herramienta_larga_7", "Séptima herramienta con descripcion muy larga para completar el conjunto de herramientas sobre el umbral progresivo"),
+  herramientaFalsa("herramienta_larga_8", "Octava herramienta con descripcion muy larga para completar el conjunto de herramientas sobre el umbral progresivo"),
+  herramientaFalsa("herramienta_larga_9", "Novena herramienta con descripcion muy larga para completar el conjunto de herramientas sobre el umbral progresivo"),
+  herramientaFalsa("herramienta_larga_10", "Decima herramienta con descripcion muy larga para completar el conjunto de herramientas sobre el umbral progresivo"),
+  herramientaFalsa("herramienta_larga_11", "Undécima herramienta con descripcion muy larga para completar el conjunto de herramientas sobre el umbral progresivo"),
+  herramientaFalsa("herramienta_larga_12", "Duodécima herramienta con descripcion muy larga, exactly at the threshold"),
+  herramientaFalsa("herramienta_larga_13", "Herra herramienta larga número trece para estar firmemente sobre el umbral progresivo de 12"),
+  herramientaFalsa("herramienta_larga_14", "Herra herramienta larga número catorce para estar firmemente sobre el umbral progresivo de 12"),
+  herramientaFalsa("herramienta_larga_15", "Herra herramienta larga número quince para estar firmemente sobre el umbral progresivo de 12"),
+];
+
+const herramientasDe20: HerramientaMcp[] = [
+  herramientaFalsa("herramienta_1", "Herramienta número uno"),
+  herramientaFalsa("herramienta_2", "Herramienta número dos"),
+  herramientaFalsa("herramienta_3", "Herramienta número tres"),
+  herramientaFalsa("herramienta_4", "Herramienta número cuatro"),
+  herramientaFalsa("herramienta_5", "Herramienta número cinco"),
+  herramientaFalsa("herramienta_6", "Herramienta número seis"),
+  herramientaFalsa("herramienta_7", "Herramienta número siete"),
+  herramientaFalsa("herramienta_8", "Herramienta número ocho"),
+  herramientaFalsa("herramienta_9", "Herramienta número nueve"),
+  herramientaFalsa("herramienta_10", "Herramienta número diez"),
+  herramientaFalsa("herramienta_11", "Herramienta número once"),
+  herramientaFalsa("herramienta_12", "Herramienta número doce"),
+  herramientaFalsa("herramienta_13", "Herramienta número trece"),
+  herramientaFalsa("herramienta_14", "Herramienta número catorce"),
+  herramientaFalsa("herramienta_15", "Herramienta número quince"),
+  herramientaFalsa("herramienta_16", "Herramienta número dieciséis"),
+  herramientaFalsa("herramienta_17", "Herramienta número diecisiete"),
+  herramientaFalsa("herramienta_18", "Herramienta número dieciocho"),
+  herramientaFalsa("herramienta_19", "Herramienta número diecinueve"),
+  herramientaFalsa("herramienta_20", "Herramienta número veinte"),
+];
+
 describe("tokenizar", () => {
   it("separa camelCase ANTES de pasar a minúsculas", () => {
     expect(tokenizar("tareasListar")).toEqual(["tareas", "listar"]);
@@ -88,6 +129,18 @@ describe("tokenizar", () => {
 
   it("al quitar la tilde puede quedar una palabra vacía y se descarta", () => {
     expect(tokenizar("tarea_ún")).toEqual(["tarea"]);
+  });
+
+  it("separa camelCase", () => {
+    expect(tokenizar("tareasListar")).toEqual(["tareas", "listar"]);
+  });
+
+  it("convierte a minúsculas", () => {
+    expect(tokenizar("TAREAS_LISTAR")).toEqual(["tareas", "listar"]);
+  });
+
+  it("incluye palabras vacías en inglés", () => {
+    expect(tokenizar("the task list")).toEqual(["task", "list"]);
   });
 });
 
@@ -452,5 +505,54 @@ describe("envolverProgresivo · el filtro permitida", () => {
     const resultado = envolverProgresivo(herramientasFalsas, { permitida, umbral: 3 });
     const ejecutar = resultado.find((h) => h.nombre === "ejecutar_herramienta");
     expect(primerTexto(await ejecutar!.ejecutar({ nombre: "tareas_crear" }))).toContain("desconocida");
+  });
+
+  it("el perfil pequeño da como mucho 3 resultados", async () => {
+    const resultado = envolverProgresivo(herramientasConDescripcionesLargas, { medio: "modelo-pequeno" });
+
+    const res = await resultado[0].ejecutar({ consulta: "herramienta" });
+    const data = JSON.parse(res.contenido[0].texto);
+    expect(data.resultados).toHaveLength(3);
+  });
+
+  it("descripciones están recortadas según el perfil pequeño", async () => {
+    const resultado = envolverProgresivo(herramientasConDescripcionesLargas, { medio: "modelo-pequeno" });
+
+    const res = await resultado[0].ejecutar({ consulta: "herramienta" });
+    const data = JSON.parse(res.contenido[0].texto);
+
+    for (const item of data.resultados) {
+      expect(item.descripcion.length).toBeLessThanOrEqual(PERFILES_MEDIO["modelo-pequeno"].maxDescripcion);
+    }
+  });
+
+  it("el perfil pequeño no incluye esquema", async () => {
+    const resultado = envolverProgresivo(herramientasConDescripcionesLargas, { medio: "modelo-pequeno" });
+
+    const res = await resultado[0].ejecutar({ consulta: "herramienta" });
+    const data = JSON.parse(res.contenido[0].texto);
+
+    for (const item of data.resultados) {
+      expect(item.esquema).toBeUndefined();
+    }
+  });
+
+  it("devuelve detalles completos de una herramienta visible", async () => {
+    const resultado = envolverProgresivo(herramientas20Falsas);
+
+    const res = await resultado[1].ejecutar({ nombre: "estado" });
+    const data = JSON.parse(res.contenido[0].texto);
+
+    expect(data.nombre).toBe("estado");
+    expect(data.descripcion).toBe("Obtiene el estado actual del sistema");
+    expect(data.esquema).toEqual({ type: "object" });
+  });
+
+  it("no existe en el índice → esError con el texto correcto", async () => {
+    const resultado = envolverProgresivo(herramientas20Falsas);
+
+    const res = await resultado[1].ejecutar({ nombre: "inexistente" });
+    expect(res.esError).toBe(true);
+    expect(res.contenido[0].texto).toContain("Herramienta desconocida o no permitida");
   });
 });
