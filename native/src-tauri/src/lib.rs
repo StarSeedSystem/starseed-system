@@ -1108,6 +1108,7 @@ macro_rules! registrar_comandos {
                 clave_aparato_nativa::clave_aparato_olvidar,
                 // NEU1125A-d1: huella del aparato (Android: identificador nativo hasheado)
                 aparato_huella::huella_aparato_generar,
+                aparato_huella::huella_aparato_actual,
                 aparato_huella::huella_aparato_verificar,
                 // (DIR1127G) Restaurados: AB6CDD5AA los quitó sin motivo al «arreglar» la .66.
                 nativa::serie_puertos,
