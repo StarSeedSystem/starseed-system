@@ -70,6 +70,7 @@ class Jev(unittest.TestCase):
         jev.TRANSPORTE_LOCALES = _transporte_laya_bloqueado
         os.environ["STARSEED_JEV"] = "0"
         os.environ["STARSEED_LAYA_URL"] = "http://127.0.0.1:1"
+        os.environ["STARSEED_SYSTEMONE_LOCALES"] = ""
         os.environ["STARSEED_JEV_EXPLABS"] = "0"
         _sin_motor_local()
         _sin_laya_local()
@@ -82,6 +83,7 @@ class Jev(unittest.TestCase):
         os.environ.pop("STARSEED_JEV", None)
         os.environ.pop("STARSEED_JEV_EXPLABS", None)
         os.environ.pop("STARSEED_LAYA_URL", None)
+        os.environ.pop("STARSEED_SYSTEMONE_LOCALES", None)
 
     def test_apagado_devuelve_none_sin_tocar_nada(self):
         self.assertFalse(jev.activo())
@@ -227,6 +229,7 @@ class Piramide(unittest.TestCase):
         jev.TRANSPORTE_LOCALES = _transporte_laya_bloqueado
         os.environ["STARSEED_JEV"] = "0"
         os.environ["STARSEED_LAYA_URL"] = "http://127.0.0.1:1"
+        os.environ["STARSEED_SYSTEMONE_LOCALES"] = ""
         os.environ["STARSEED_JEV_EXPLABS"] = "0"
         _sin_motor_local()
         _sin_laya_local()
