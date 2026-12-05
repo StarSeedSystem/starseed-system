@@ -861,6 +861,31 @@ describe("TarjetaNodo · botones de la colmena (COL1012I)", () => {
         expect(await screen.findByRole("status")).toHaveTextContent("Demasiadas órdenes en una hora: espera un poco.");
     });
 
+    it("envía orden desconectar al hacer clic en el botón", async () => {
+        estado.lectura = lectura([nodo({
+            relevo: true,
+            enCurso: [tarea("task-1", 5 * 60_000, "escribiendo")]
+        })]);
+        pintar();
+        const botonDesconectar = await screen.findByTestId(id("desconectar"));
+        fireEvent.click(botonDesconectar);
+        expect(botonDesconectar).toHaveTextContent("¿Seguro? Pulsa otra vez");
+        fireEvent.click(botonDesconectar);
+        await waitFor(() => expect(enviarOrden).toHaveBeenCalledWith("desconectar", A1, {}));
+        expect(enviarOrden).toHaveBeenCalledTimes(1);
+    });
+
+    it("envía orden contenedor al hacer clic en el botón", async () => {
+        estado.lectura = lectura([nodo({
+            relevo: true,
+            contenedor: { activo: false, agentes: 2, apto: true, motivo: "Listo para trabajar" }
+        })]);
+        pintar();
+        const botonContenedor = await screen.findByTestId(id("contenedor"));
+        fireEvent.click(botonContenedor);
+        await waitFor(() => expect(enviarOrden).toHaveBeenCalledWith("contenedor", A1, { activo: true, trabajadores: 2 }));
+    });
+
     // ── casos que no dependen del relevo ──────────────────────────────────────────────────────────────────
     it("no apto: el botón de contenedor se ve desactivado con el motivo visible", async () => {
         estado.lectura = lectura([nodo({ contenedor: { activo: false, agentes: 0, apto: false, motivo: "Faltan herramientas: opencode." } })]);
