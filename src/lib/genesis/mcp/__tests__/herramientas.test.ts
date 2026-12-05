@@ -257,6 +257,33 @@ describe("herramientas MCP · manejadores", () => {
     expect(resultado.contenido.some((b) => b.texto.includes("Hola mundo"))).toBe(true);
     expect(chat.descripcion.startsWith("Envía")).toBe(false);
   });
+
+  it("medidores devuelve métricas del sistema", async () => {
+    const respuesta = await llamarHerramienta([medidores], "medidores", {});
+    const resultado = resultadoDe(respuesta);
+    expect(resultado.contenido.length).toBeGreaterThan(0);
+    expect(resultado.contenido[0].texto).toContain("Medidores del sistema");
+  });
+
+  it("medidores devuelve medidor específico con clave", async () => {
+    const respuesta = await llamarHerramienta([medidores], "medidores", { clave: "cpu" });
+    const resultado = resultadoDe(respuesta);
+    expect(resultado.contenido).toHaveLength(1);
+    expect(resultado.contenido[0].texto).toContain("cpu");
+  });
+
+  it("proposer valida y guarda una operación", async () => {
+    const respuesta = await llamarHerramienta([proposer], "proponer", {
+      tipo: "perfil.editar",
+      motivo: "Probar operación",
+      cambios: { nombre: "Nuevo nombre", bio: "Una biografía de prueba" },
+    });
+    const resultado = resultadoDe(respuesta);
+    expect(resultado.contenido).toHaveLength(3);
+    expect(resultado.contenido[0].texto).toContain("Operación propuesta: perfil.editar");
+    expect(resultado.contenido[1].texto).toContain("Motivo: Probar operación");
+    expect(resultado.contenido[2].texto).toContain("Cambios:");
+  });
 });
 
 describe("CAPACIDAD_POR_PERMISO · mapa de rutas exhaustivo", () => {
