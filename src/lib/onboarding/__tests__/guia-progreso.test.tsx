@@ -3,6 +3,7 @@
  */
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { esperarCondicion } from "@/lib/testing/utils";
 
 const sim = vi.hoisted(() => ({
     usuario: null as null | { id: string; email?: string; is_anonymous?: boolean },
@@ -101,7 +102,7 @@ describe("useHaySesion", () => {
 
     it("no averigua nada mientras la guía está cerrada", async () => {
         const { result } = renderHook(() => useHaySesion(false));
-        await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+        await esperarCondicion(() => result.current === null);
         expect(result.current).toBeNull();
     });
 
@@ -125,7 +126,7 @@ describe("useHaySesion", () => {
     it("si no se puede saber, se queda en null y la guía no quita nada", async () => {
         sim.falla = true;
         const { result } = renderHook(() => useHaySesion(true));
-        await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+        await esperarCondicion(() => result.current === null);
         expect(result.current).toBeNull();
     });
 
