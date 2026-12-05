@@ -40,7 +40,10 @@ describe("pedirPermiso (pide de verdad y emite starseed:permiso)", () => {
     await expect(pedirPermiso("microfono")).resolves.toMatchObject({
       id: "microfono",
       estado: "denegado",
+<<<<<<< HEAD
       motivo: "The request is not allowed by the user agent or the platform in the current context.",
+=======
+>>>>>>> ae523cba4 (salvavidas · PRM1108B: trabajo del agente antes de las puertas (tsc / vitest))
     });
   });
 
