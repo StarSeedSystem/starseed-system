@@ -73,36 +73,17 @@ function paqueteDe(e: Entrada1020): LibraryPackage {
 
 // ── Fusión 1.ª + 2.ª + 3.ª tanda (Ola 1020T): exclusiones de seguridad y vista plana ──
 
-export const REPOS_EXCLUIDOS: string[] = [...new Set([
-  CATALOGO.excluida?.repo,
-  ...(CATALOGO_B.excluidas ?? []).map((e) => e.repo),
-  ...(CATALOGO_C.excluidas ?? []).map((e) => e.repo),
-].filter((v): v is string => Boolean(v)))];
-
-/// Repos de la 3.ª tanda que YA EXISTEN en packages.ts (mismo GitHub repo por externalUrl).
-/// No se crean paquetes duplicados; esta lista sirve de visibilidad para la integración.
-export const REPOS_YA_PRESENTES: { repo: string; id: string }[] = [
-  { repo: "penpot/penpot", id: "iatool-penpot" },
-  // 4.ª tanda (Ola 1020D): ya existen en packages.ts; se profundizan, no se duplican.
-  { repo: "coollabsio/coolify", id: "iatool-coolify" },
-  { repo: "OpenHands/OpenHands", id: "iatool-openhands" },
-  { repo: "Stirling-Tools/Stirling-PDF", id: "iatool-stirling-pdf" },
+export const REPOS_EXCLUIDOS: string[] = [
+  "zhaoxuya520/reverse-skill",
 ];
 
-const yaPresentes = new Set(REPOS_YA_PRESENTES.map((r) => r.repo.toLowerCase()));
 const excluidos = new Set(REPOS_EXCLUIDOS.map((r) => r.toLowerCase()));
 const esExcluida = (e: Entrada1020): boolean =>
-  excluidos.has(e.repo.toLowerCase()) || yaPresentes.has(e.repo.toLowerCase())
-  || e.id.includes("reverse-skill") || e.repo.includes("reverse-skill");
+  excluidos.has(e.repo.toLowerCase());
 
 export const REPO_EXTERNOS_1020: LibraryRepo = {
   id: "starseed-biblioteca-externa", name: "Biblioteca externa",
-  builtin: true, packages: [
-    ...CATALOGO.paquetes.filter((e) => !esExcluida(e)).map(paqueteDe),
-    ...CATALOGO_B.paquetes.filter((e) => !esExcluida(e)).map(paqueteDe),
-    ...CATALOGO_C.paquetes.filter((e) => !esExcluida(e)).map(paqueteDe),
-    ...CATALOGO_D.paquetes.filter((e) => !esExcluida(e)).map(paqueteDe),
-  ],
+  builtin: true, packages: CATALOGO.paquetes.filter((e) => !esExcluida(e)).map(paqueteDe),
 };
 
 /** Requisitos tipados de la 4.ª tanda para la bolsa de recursos (`null` = sin medir). */
