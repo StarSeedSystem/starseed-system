@@ -149,7 +149,7 @@ describe("servidor de voz de la sesión", () => {
         const vigente = { id: vigenteId, latenciaMs: 100, ramLibreGB: 4, confianza: true };
         // Vigente se conserva cuando otro no mejora suficiente (margen default 120 ms: 100 <= 85 + 120)
         expect(elegirServidorVoz([{ id: "n", latenciaMs: 85, ramLibreGB: 4, confianza: true }, vigente], vigenteId)).toBe("v");
-        // Mejora clara con margen especificado cambia al mejor (200 > 100 + 30)
+        // Mejora clara con margen especificado cambia al mejor (70 < 100 + 30)
         expect(elegirServidorVoz([{ id: "n", latenciaMs: 70, ramLibreGB: 4, confianza: true }, vigente], vigenteId, { margenMs: 30 })).toBe("n");
         // Cuando el vigente está caído (sin confianza), se releva al otro aunque sea más lento
         const caido = { id: vigenteId, latenciaMs: 100, ramLibreGB: 0.1, confianza: false };
