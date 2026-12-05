@@ -68,6 +68,10 @@ class Indicacion(unittest.TestCase):
         self.assertNotIn("Motivo del bloqueo", texto)
         self.assertNotIn("vacio", texto)
 
+    def test_renderiza_las_dependencias_como_lista(self):
+        texto = D.construir_indicacion({"dependencias": ["a.py", "b.py"]})
+        self.assertIn("Dependencias: ['a.py', 'b.py']", texto)
+
 class Conversion(unittest.TestCase):
     def test_desde_dict_modelo_y_objeto(self):
         plano = {"prioridad": 0.25, "motivo": "reduce el alcance", "accion": "transformar"}
@@ -138,6 +142,18 @@ class ConPydanticAI(unittest.TestCase):
         self.assertIsNotNone(base_url, "el modelo no expone la base_url del enrutador")
         self.assertEqual(str(base_url).rstrip("/"), "http://127.0.0.1:4480/v1")
         self.assertNotIn("clave-falsa", repr(cliente))
+
+class SinFuente(unittest.TestCase):
+    def test_decidir_tarea_sin_fuente_avisa(self):
+        import modelos_propios as mp
+
+        original = mp.cliente_openai_compatible
+        mp.cliente_openai_compatible = lambda *_a, **_k: None
+        try:
+            with self.assertRaises(RuntimeError):
+                D.decidir_tarea({"id": "AGF1", "motivo": "429"})
+        finally:
+            mp.cliente_openai_compatible = original
 
 if __name__ == "__main__":
     unittest.main()
