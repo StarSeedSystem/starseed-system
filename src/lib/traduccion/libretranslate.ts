@@ -118,3 +118,79 @@ export async function detectar(instancia: InstanciaLibreTranslate, q: string): P
 export async function salud(instancia: InstanciaLibreTranslate): Promise<boolean> {
   try { return objetosDe(await pedir(instancia, "/health"))[0]?.success !== false; } catch { return false; }
 }
+
+/** Fábrica compatible con la API anterior: devuelve un objeto con métodos que aceptan `api_key` por llamada. */
+export function crearClienteLibreTranslate(opciones: {
+  base: string;
+  fetch?: typeof fetch;
+  limiteCaracteres?: number;
+}) {
+  const base = opciones.base.replace(/\/+$/, "");
+  const limiteCaracteres = opciones.limiteCaracteres;
+  const fetchImpl = opciones.fetch;
+
+  async function pedirConApiKey(ruta: string, api_key?: string, cuerpo?: Record<string, unknown>): Promise<unknown> {
+    const enviador = fetchImpl ?? fetch;
+    const url = api_key ? `${base}${ruta}?api_key=${encodeURIComponent(api_key)}` : `${base}${ruta}`;
+    let respuesta: Response;
+    try {
+      respuesta = await enviador(url, {
+        method: cuerpo ? "POST" : "GET",
+        headers: cuerpo ? { "Content-Type": "application/json" } : undefined,
+        body: cuerpo ? JSON.stringify(cuerpo) : undefined,
+      });
+    } catch (e) {
+      throw new Error(`No se pudo conectar con LibreTranslate (${url}): ${e instanceof Error ? e.message : String(e)}`);
+    }
+    if (!respuesta.ok) throw new Error(MENSAJES_HTTP[respuesta.status] ?? `LibreTranslate respondió HTTP ${respuesta.status}.`);
+    return respuesta.json();
+  }
+
+  return {
+    async traducir(params: {
+      q: string | string[];
+      source: string;
+      target: string;
+      format?: string;
+      api_key?: string;
+    }) {
+      const instancia: InstanciaLibreTranslate = {
+        base,
+        claveApi: params.api_key,
+        limiteCaracteres,
+        fetch: fetchImpl,
+      };
+      const entrada: PeticionTraduccion = {
+        q: params.q,
+        source: params.source,
+        target: params.target,
+        format: params.format as "text" | "html" | undefined,
+      };
+      const r = await traducir(instancia, entrada);
+      const resultado: { translatedText: string | string[]; detectedLanguage?: { language: string; confidence: number } } = {
+        translatedText: r.traduccion,
+      };
+      if (r.detectado) {
+        resultado.detectedLanguage = { language: r.detectado, confidence: 0 };
+      }
+      return resultado;
+    },
+
+    async idiomas(api_key?: string) {
+      const datos = await pedirConApiKey("/languages", api_key);
+      return objetosDe(datos)
+        .map((o) => ({ code: typeof o.code === "string" ? o.code : "", name: typeof o.name === "string" ? o.name : undefined }))
+        .filter((i) => i.code !== "");
+    },
+
+    async detectar(q: string, api_key?: string) {
+      const instancia: InstanciaLibreTranslate = { base, claveApi: api_key, limiteCaracteres, fetch: fetchImpl };
+      return detectar(instancia, q);
+    },
+
+    async salud() {
+      const instancia: InstanciaLibreTranslate = { base, limiteCaracteres, fetch: fetchImpl };
+      return salud(instancia);
+    },
+  };
+}
