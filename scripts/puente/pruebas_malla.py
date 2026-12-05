@@ -119,10 +119,56 @@ APARATOS_DEFECTO: dict[str, dict[str, Any]] = {
 
 _RE_FECHA_LINEA = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)")
 _RE_FECHA_JSON = re.compile(r'"t"\s*:\s*"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)"')
+# `adb logcat -d -v time` antepone «MM-DD HH:MM:SS.mmm» y «nivel/etiqueta:» al mensaje del aparato.
+_RE_FECHA_LOGCAT = re.compile(
+    r"^\s*(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,6}))?\s+.*?:\s+(?P<mensaje>.*)$"
+)
+_RE_ISO_EN_TEXTO = re.compile(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)")
+
+
+def _fecha_desde_iso(texto: str) -> datetime | None:
+    """Primera fecha ISO que aparezca en el texto (aunque venga detrás del prefijo de logcat)."""
+    m = _RE_ISO_EN_TEXTO.search(texto)
+    if not m:
+        return None
+    try:
+        return datetime.fromisoformat(m.group(1).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _anio_logcat(mes: int, dia: int, ahora: datetime) -> int:
+    """logcat no escribe el año: se usa el más cercano a hoy (el de ahora, o el anterior si aún no ha llegado)."""
+    try:
+        candidato = datetime(ahora.year, mes, dia, tzinfo=ahora.tzinfo)
+    except ValueError:
+        return ahora.year
+    return ahora.year - 1 if (candidato - ahora) > timedelta(days=180) else ahora.year
+
+
+def _fecha_logcat(linea: str) -> datetime | None:
+    """Fecha de una línea de `adb logcat -v time`; si el mensaje trae una ISO, manda la ISO."""
+    m = _RE_FECHA_LOGCAT.match(linea.strip())
+    if not m:
+        return None
+    del_mensaje = _fecha_desde_iso(m.group("mensaje"))
+    if del_mensaje is not None:
+        return del_mensaje
+    mes, dia, hh, mm, ss = (int(m.group(i)) for i in range(1, 6))
+    micro = int((m.group(6) or "0").ljust(6, "0")[:6])
+    ahora = datetime.now(timezone.utc)
+    try:
+        return datetime(_anio_logcat(mes, dia, ahora), mes, dia, hh, mm, ss, micro, tzinfo=timezone.utc)
+    except ValueError:
+        return None
 
 
 def _parsear_fecha_linea(linea: str) -> datetime | None:
-    """Extrae la fecha ISO al inicio de la línea (enlaces.log) o del campo "t" (control-neuronas.log JSON)."""
+    """Extrae la fecha ISO al inicio de la línea (enlaces.log) o del campo "t" (control-neuronas.log JSON).
+
+    También entiende las líneas que la tableta entrega por `adb logcat -v time`: el prefijo
+    «MM-DD HH:MM:SS.mmm nivel/etiqueta:» no las descarta ya, ni aunque el mensaje no traiga ISO.
+    """
     ln = linea.strip()
     m = _RE_FECHA_LINEA.match(ln)
     if m:
@@ -137,7 +183,7 @@ def _parsear_fecha_linea(linea: str) -> datetime | None:
             return datetime.fromisoformat(m.group(1).replace("Z", "+00:00"))
         except ValueError:
             pass
-    return None
+    return _fecha_logcat(ln)
 
 
 def recortar_ventana(
