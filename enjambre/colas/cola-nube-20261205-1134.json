@@ -1,0 +1,110 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "segundos": 1806,
+   "t": "2026-11-18 02:17:23",
+   "rama": "ola/PET1116A-d1-d2",
+   "sha": "45aced00dfdb0071ef134b09293500519e92f465",
+   "id": "PET1116A-d1-d2b",
+   "ola": "",
+   "titulo": "",
+   "archivos": [],
+   "depende": [],
+   "prompt": "## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-19 07:12:49\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-19 07:28:09\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-19 17:46:46\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 07:53:44\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 07:53:47\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:21:52\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-21 08:22:12\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"PET1116A-d1-d2\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "CT1001",
+   "ola": "capacidad-1002",
+   "titulo": "Validar capacidad de carga de modelos",
+   "archivos": [
+    "scripts/pruebas/capacidad-test.ts"
+   ],
+   "depende": [],
+   "prompt": "Desarrollar un módulo TypeScript puro que valida si un modelo cabe en la memoria disponible del dispositivo. El módulo debe exportar la función validarCapacidad(tamanio: number, disponible: number): { cabe: boolean, mensaje: string } y usar solo lógica matemática sin importaciones de terceros, llamadas de red ni dependencias de credenciales.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "IMG-agentes-artista-3d-parte-1-de-4-direccio",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 de 4 · Dirección visual 3D, matriz multiárea, sistema tipográfico y relación con la intro canónica",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 de 4 · Dirección visual 3D, matriz multiárea, sistema tipográfico y relación con la intro canónica. # Style frames y bocetos · Versión recomendada (Parte 1 de 4)\n**Proyecto #14 · Etapa 04 · Artista 3D en Blender (MetaGenesis)** | **Estado:** *visualización en desarrollo* | **Máster de referencia:** intro canónica «Génesis del símbolo» (29,6 s, aprobada el 25-10; el máster no se toca) | **Flujo:** 100 % Blender 4.x local (Mac, A1, Maggabox) + Poly Haven + HyperFrames + FFmpeg (**sin Higgsfield · 0 créditos**).\n\n> **Aviso de gobernanza:** nada de este entregable entra en las carpetas oficiales del proyecto #14 sin revisión y visto bueno del director principal de diseño. Toda cifra mostrada en  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "CNV1023Gb",
+   "ola": "1023C",
+   "titulo": "Biblioteca · carpetas vigiladas que convierten solas (filee watch)",
+   "archivos": [
+    "src/lib/conversion/vigiladas.ts",
+    "src/lib/conversion/__tests__/vigiladas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContexto (Alex, 2026-10-23): Filee (KnifeLemon/Filee, MIT, 255 formatos sin conexión) «para todo el OS y la Biblioteca, usado desde cualquier medio con clic derecho a cada archivo, pidiéndoselo a Astraura o en la Protomolécula». Contrato: `architecture/conversion-archivos.md` (léelo entero). Ya existe: `src/lib/conversion/` (formatos puros, `filee-servidor.ts` solo servidor, `cliente.ts`), `/api/conversion`, `src/components/conversion/` (`useConversionMenu` + `SubmenuConvertir` para cualquier menú de Radix, página `/convertir`). Nada sale de las neuronas de la persona; argumentos siempre en lista, nunca por shell.\n\nMódulo puro: reglas «carpeta de la Biblioteca → formato» (p. ej. todo lo que entra en «Fotos del móvil» pasa a JPG) guardadas en `starseed.conversion.vigiladas.v1`, y la función que decide qué archivos nuevos convertir (sin repetir, sin bucles: nunca convertir un resultado de conversión). Solo la lógica y sus pruebas; el cableado al Explorador va en otra tarea.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261024-185636`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261024-185636:refs/remotes/origin/nube/a1-20261024-185636\"` y `git cherry-pick --no-commit a2cb0183c700 da0dc337db11`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/conversion/__tests__/vigiladas.test.ts, src/lib/conversion/vigiladas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261024-185636"
+  },
+  {
+   "id": "IMG1020Bb",
+   "ola": "1020U",
+   "titulo": "ComfyUI · cliente puro: enviar el flujo, seguir el historial, bajar por /view y leer los checkpoints",
+   "archivos": [
+    "src/lib/imagenes/adaptadores/comfyui-cliente.ts",
+    "src/lib/imagenes/adaptadores/__tests__/comfyui-cliente.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). Cliente puro con `fetch`, reloj y espera inyectados y `redirect: \"manual\"` (como `src/lib/protomolecula/servicio-local.ts`): `POST {base}/prompt` con `{prompt: flujo, client_id}` → `prompt_id`; si vuelven `node_errors` o `error`, texto legible en español; sigue `GET {base}/history/{prompt_id}` hasta que haya `outputs` (con tope de tiempo y `POST {base}/interrupt` al cancelar); saca las imágenes `{filename, subfolder, type}` y arma `{base}/view?…` con URLSearchParams; `checkpointsDisponibles()` lee `GET {base}/object_info/CheckpointLoaderSimple` (`input.required.ckpt_name[0]`); `salud()` lee `GET {base}/system_stats` (dispositivos y VRAM). Pruebas con fetch simulado: éxito, node_errors, tiempo agotado, sin checkpoints. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40106027827`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40106027827:refs/remotes/origin/nube/40106027827\"` y `git cherry-pick --no-commit c63c9bc4088c 414c8c6f8505`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/imagenes/adaptadores/__tests__/comfyui-cliente.test.ts, src/lib/imagenes/adaptadores/comfyui-cliente.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor_quitadas": [
+    "IMG1020A"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40106027827"
+  },
+  {
+   "id": "RLB1020Jb",
+   "titulo": "Genesis · errores con formato de evento de Sentry, sin datos personales y con huella, para la autocuración",
+   "archivos": [
+    "src/lib/mando/errores-neurona.ts",
+    "src/lib/mando/__tests__/errores-neurona.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020b.md y el catálogo verificado config/repos-libreria-1020b.json (14 entradas en `paquetes` y la lista `excluidas`; datos reales, NO los cambies). Alex quiere autorreparación de errores de cada neurona, cerebro, perfil, cuenta, página, proceso y creación de contenido; el servidor de Sentry no cabe (16 GB + swap) y su FSL no es abierta, así que Genesis lo hace con el FORMATO de evento del SDK de Sentry. Crea `src/lib/mando/errores-neurona.ts`, PURO: `normalizarError(e, contexto)` → evento estilo Sentry {event_id, timestamp, level, platform, exception:{values:[{type, value, stacktrace:{frames}}]}, tags:{ambito, neurona, proceso}, fingerprint} donde ambito ∈ neurona|cerebro|perfil|cuenta|pagina|proceso|contenido; `limpiarDatosPersonales(evento)` quita o enmascara correos, teléfonos, IP, tokens (`sk-`, `gsk_`, `Bearer …`, `eyJ…`) y rutas de usuario (`/Users/<nombre>`); `huella(evento)` agrupa por tipo + primer marco propio + ámbito; `agrupar(eventos)` → {huella, veces, primero, ultimo, ejemplo}. Sin red y sin enviar nada a terceros. Pruebas: limpia cada tipo de dato personal; dos errores iguales con mensajes de distinto id comparten huella; uno de otro ámbito no. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (la ficha dice lo que hace de verdad).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261023-232640-RLB1020J`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261023-232640-RLB1020J:refs/remotes/origin/nube/a1-20261023-232640-RLB1020J\"` y `git cherry-pick --no-commit 0733a194a315 cbac5c33d987 de68b7276638 f701c210cc2b cb958901283f 81303040d7d7 e3c9782f08bd 332da077d985`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/error.tsx, src/lib/mando/__tests__/errores-neurona.test.ts, src/lib/mando/errores-neurona.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "ola": "Ola 1020S · 2.ª tanda de repos en la Librería, preinstaladas con criterio e integradas por área",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261023-232640-RLB1020J"
+  },
+  {
+   "id": "ALT1021Bb",
+   "ola": "1021A",
+   "importancia": "capacidad",
+   "titulo": "Escalada · al agotarse la escalera la tarea queda marcada para el carril de alta capacidad",
+   "archivos": [
+    "scripts/puente/escalada_logica.py",
+    "scripts/puente/test_escalada_logica.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContexto (regla de Alex, 2026-10-21): «para tareas muy complicadas … que requieran más capacidad de detalle en su producción y desarrollo técnico y creativo puedes utilizar agentes potentes más especializados (Claude Opus 5.5 en un contenedor en la nube, los más nuevos de Gemini y ChatGPT, o los gratuitos más potentes) supervisando los créditos para no agotarlos». Es el «carril de alta capacidad» de `memory/orquestacion-economica.md` §0. Hoy lo opera a mano la sesión de dirección (Cowork); estas tareas le dan una lista honesta de qué tareas lo necesitan y si hay cupo de Claude para ellas. Piloto medido: GUI1021D/E (dos agentes Opus, ~240k y ~280k tokens, 12/12 y 14/14 pruebas, tsc limpio).\n\nEn `scripts/puente/escalada_logica.py`, `siguiente_paso`: en la rama «escalada agotada tras N intentos … requiere una persona» añade al dict devuelto `\"alta_capacidad\": True` (no cambies el texto del motivo: hay pruebas y medidores que lo leen). En `aplicar`, si el paso trae `alta_capacidad`, cópialo a la entrada de `progreso.json`; si el paso es «pendiente», quita `alta_capacidad` de la entrada (la tarea vuelve a subir la escalera). Nada más cambia: ni los niveles, ni Codex, ni los topes.\n\nPruebas en `scripts/puente/test_escalada_logica.py` (si el archivo de pruebas de la escalera tiene otro nombre, usa el que ya existe): escalera agotada → el paso y la entrada llevan `alta_capacidad`; un reintento posterior la quita. Corre ese archivo con `python3 -m unittest` y lee su resumen entero.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39737292622`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39737292622:refs/remotes/origin/nube/39737292622\"` y `git cherry-pick --no-commit d6090ab9d70e`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/escalada_logica.py, scripts/puente/test_escalada_logica.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39737292622"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "PET1116A-d1-d2b",
+   "ALT1021Bb",
+   "CT1001",
+   "CNV1023Gb",
+   "IMG1020Bb",
+   "IMG-agentes-artista-3d-parte-1-de-4-direccio",
+   "RLB1020Jb"
+  ]
+ }
+}
