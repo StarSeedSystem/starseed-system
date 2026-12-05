@@ -59,7 +59,11 @@ export function LibraryItem({ item }: LibraryItemProps) {
               Instalar
             </Button>
           )}
+<<<<<<< HEAD
           {(item.url || (item.packageData?.payload?.externalUrl as string | undefined)) && (
+=======
+          {Boolean(item.url || item.packageData?.payload?.externalUrl) && (
+>>>>>>> f47e107b9 (Imaginación profunda 2026-09-29 · 2.ª tanda · SP092939b: Fallback a alias anónimo en PostCard)
             <Button size="sm" variant="ghost" onClick={handleAbrir}>
               <ExternalLink className="h-3 w-3" />
             </Button>

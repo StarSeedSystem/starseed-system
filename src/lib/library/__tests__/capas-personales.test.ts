@@ -1,4 +1,10 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
+import type {
+  CategoriaProduccion,
+  EtapaProduccion,
+  EstadoProduccion,
+  FaseProduccion,
+} from "../capas-personales";
 import {
   CATEGORIAS_PRODUCCION,
   ETAPAS_PRODUCCION,
@@ -44,13 +50,20 @@ describe("capas-personales", () => {
       const item: ProduccionStarSeed = {
         id: "test-1",
         nombre: "Test",
+<<<<<<< HEAD
         categoria: "banco-ideas",
         etapas: [],
         estado: "en-trabajo",
         fase: 0,
+=======
+        categoria: "banco-ideas" as const,
+        etapas: [] as EtapaProduccion[],
+        estado: "en-trabajo" as EstadoProduccion,
+        fase: 0 as FaseProduccion,
+>>>>>>> f47e107b9 (Imaginación profunda 2026-09-29 · 2.ª tanda · SP092939b: Fallback a alias anónimo en PostCard)
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
       };
       expect(obtenerProximaEtapa(item)).toBe("01-guion");
     });
@@ -59,6 +72,7 @@ describe("capas-personales", () => {
       const item: ProduccionStarSeed = {
         id: "test-2",
         nombre: "Test",
+<<<<<<< HEAD
         categoria: "banco-ideas",
         etapas: ["01-guion"],
         estado: "en-trabajo",
@@ -66,6 +80,15 @@ describe("capas-personales", () => {
         hay: true,
         falta: [],
         historial: [],
+=======
+        categoria: "banco-ideas" as const,
+etapas: ["01-guion" as EtapaProduccion],
+      estado: "en-trabajo" as EstadoProduccion,
+      fase: 1 as FaseProduccion,
+      hay: true,
+      falta: [] as string[],
+      historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
+>>>>>>> f47e107b9 (Imaginación profunda 2026-09-29 · 2.ª tanda · SP092939b: Fallback a alias anónimo en PostCard)
       };
       expect(obtenerProximaEtapa(item)).toBe("02-storyboard");
     });
@@ -74,13 +97,20 @@ describe("capas-personales", () => {
       const item: ProduccionStarSeed = {
         id: "test-3",
         nombre: "Test",
+<<<<<<< HEAD
         categoria: "banco-ideas",
         etapas: ETAPAS_PRODUCCION,
         estado: "listo",
         fase: 5,
+=======
+        categoria: "banco-ideas" as const,
+        etapas: [...ETAPAS_PRODUCCION],
+        estado: "listo" as EstadoProduccion,
+        fase: 5 as FaseProduccion,
+>>>>>>> f47e107b9 (Imaginación profunda 2026-09-29 · 2.ª tanda · SP092939b: Fallback a alias anónimo en PostCard)
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
       };
       expect(obtenerProximaEtapa(item)).toBe(null);
     });
@@ -91,35 +121,56 @@ describe("capas-personales", () => {
       {
         id: "1",
         nombre: "Caso 1",
+<<<<<<< HEAD
         categoria: "peliculas",
         etapas: [],
         estado: "en-trabajo",
         fase: 1,
+=======
+        categoria: "peliculas" as const,
+        etapas: [] as EtapaProduccion[],
+        estado: "en-trabajo" as EstadoProduccion,
+        fase: 1 as FaseProduccion,
+>>>>>>> f47e107b9 (Imaginación profunda 2026-09-29 · 2.ª tanda · SP092939b: Fallback a alias anónimo en PostCard)
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
       },
       {
         id: "2",
         nombre: "Caso 2",
+<<<<<<< HEAD
         categoria: "peliculas",
         etapas: [],
         estado: "listo",
         fase: 3,
+=======
+        categoria: "peliculas" as const,
+        etapas: [] as EtapaProduccion[],
+        estado: "listo" as EstadoProduccion,
+        fase: 3 as FaseProduccion,
+>>>>>>> f47e107b9 (Imaginación profunda 2026-09-29 · 2.ª tanda · SP092939b: Fallback a alias anónimo en PostCard)
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
       },
       {
         id: "3",
         nombre: "Caso 3",
+<<<<<<< HEAD
         categoria: "explicativos",
         etapas: [],
         estado: "en-trabajo",
         fase: 1,
+=======
+        categoria: "explicativos" as const,
+        etapas: [] as EtapaProduccion[],
+        estado: "en-trabajo" as EstadoProduccion,
+        fase: 1 as FaseProduccion,
+>>>>>>> f47e107b9 (Imaginación profunda 2026-09-29 · 2.ª tanda · SP092939b: Fallback a alias anónimo en PostCard)
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
       },
     ];
 
@@ -146,35 +197,56 @@ describe("capas-personales", () => {
       {
         id: "1",
         nombre: "Caso 1",
+<<<<<<< HEAD
         categoria: "peliculas",
         etapas: [],
         estado: "en-trabajo",
         fase: 1,
+=======
+        categoria: "peliculas" as const,
+        etapas: [] as EtapaProduccion[],
+        estado: "en-trabajo" as EstadoProduccion,
+        fase: 1 as FaseProduccion,
+>>>>>>> f47e107b9 (Imaginación profunda 2026-09-29 · 2.ª tanda · SP092939b: Fallback a alias anónimo en PostCard)
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
       },
       {
         id: "2",
         nombre: "Caso 2",
+<<<<<<< HEAD
         categoria: "peliculas",
         etapas: [],
         estado: "listo",
         fase: 3,
+=======
+        categoria: "peliculas" as const,
+        etapas: [] as EtapaProduccion[],
+        estado: "listo" as EstadoProduccion,
+        fase: 3 as FaseProduccion,
+>>>>>>> f47e107b9 (Imaginación profunda 2026-09-29 · 2.ª tanda · SP092939b: Fallback a alias anónimo en PostCard)
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
       },
       {
         id: "3",
         nombre: "Caso 3",
+<<<<<<< HEAD
         categoria: "explicativos",
         etapas: [],
         estado: "en-trabajo",
         fase: 1,
+=======
+        categoria: "explicativos" as const,
+        etapas: [] as EtapaProduccion[],
+        estado: "en-trabajo" as EstadoProduccion,
+        fase: 1 as FaseProduccion,
+>>>>>>> f47e107b9 (Imaginación profunda 2026-09-29 · 2.ª tanda · SP092939b: Fallback a alias anónimo en PostCard)
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
       },
     ];
 
@@ -196,13 +268,20 @@ describe("capas-personales", () => {
       const item: ProduccionStarSeed = {
         id: "test",
         nombre: "Test",
+<<<<<<< HEAD
         categoria: "banco-ideas",
         etapas: [],
         estado: "en-espera",
         fase: 0,
+=======
+        categoria: "banco-ideas" as const,
+        etapas: [] as EtapaProduccion[],
+        estado: "en-espera" as EstadoProduccion,
+        fase: 0 as FaseProduccion,
+>>>>>>> f47e107b9 (Imaginación profunda 2026-09-29 · 2.ª tanda · SP092939b: Fallback a alias anónimo en PostCard)
         hay: false,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
       };
       expect(estaSinRed(item)).toBe(true);
     });
@@ -211,13 +290,20 @@ describe("capas-personales", () => {
       const item: ProduccionStarSeed = {
         id: "test",
         nombre: "Test",
+<<<<<<< HEAD
         categoria: "banco-ideas",
         etapas: [],
         estado: "listo",
         fase: 0,
+=======
+        categoria: "banco-ideas" as const,
+        etapas: [] as EtapaProduccion[],
+        estado: "listo" as EstadoProduccion,
+        fase: 0 as FaseProduccion,
+>>>>>>> f47e107b9 (Imaginación profunda 2026-09-29 · 2.ª tanda · SP092939b: Fallback a alias anónimo en PostCard)
         hay: true,
-        falta: [],
-        historial: [],
+        falta: [] as string[],
+        historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
       };
       expect(estaSinRed(item)).toBe(false);
     });
