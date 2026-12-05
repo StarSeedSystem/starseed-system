@@ -37,6 +37,7 @@ describe("registry-1020d · conectores autoalojados de la 4.ª tanda", () => {
     }
   });
 
+<<<<<<< HEAD
   it("no duplica ningún repo de la tanda en todo el registro", () => {
     const repos = BUILTIN_CONNECTORS.map((c) => c.repo);
     for (const esperado of Object.values(NUEVOS)) {
@@ -45,12 +46,15 @@ describe("registry-1020d · conectores autoalojados de la 4.ª tanda", () => {
     }
   });
 
+=======
+>>>>>>> 32ae3a7d0 (salvavidas · RLB1020S: trabajo del agente antes de las puertas (tsc / vitest))
   it("solo ComfyUI y LibreTranslate vienen recomendados", () => {
     for (const [id, esperado] of Object.entries(NUEVOS)) {
       expect(CONNECTORS_BY_ID[id].recommended, id).toBe(esperado.recomendado);
     }
   });
 
+<<<<<<< HEAD
   it("los puertos por defecto son los reales de cada servicio", () => {
     expect(CONNECTORS_BY_ID["comfyui-selfhost"].configHint).toContain("8188");
     expect(CONNECTORS_BY_ID["libretranslate-selfhost"].configHint).toContain("5000");
@@ -75,6 +79,8 @@ describe("registry-1020d · conectores autoalojados de la 4.ª tanda", () => {
     expect(openhands.description).toMatch(/no se promete/i);
   });
 
+=======
+>>>>>>> 32ae3a7d0 (salvavidas · RLB1020S: trabajo del agente antes de las puertas (tsc / vitest))
   it("la configuración usa nombres de variable, nunca valores de clave", () => {
     const comfy = CONNECTORS_BY_ID["comfyui-selfhost"];
     const libre = CONNECTORS_BY_ID["libretranslate-selfhost"];
@@ -100,6 +106,9 @@ describe("registry-1020d · conectores autoalojados de la 4.ª tanda", () => {
     expect(CONNECTORS_BY_ID["coolify-selfhost"].description).toMatch(/solo lectura/i);
     expect(CONNECTORS_BY_ID["openhands-agent-server"].description).toMatch(/pendiente/i);
     expect(CONNECTORS_BY_ID["archivebox-selfhost"].description).toMatch(/archive\.org va APAGADO/i);
+<<<<<<< HEAD
     expect(CONNECTORS_BY_ID["archivebox-selfhost"].description).toContain("SAVE_ARCHIVE_DOT_ORG=False");
+=======
+>>>>>>> 32ae3a7d0 (salvavidas · RLB1020S: trabajo del agente antes de las puertas (tsc / vitest))
   });
 });
