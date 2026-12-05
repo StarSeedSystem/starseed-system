@@ -130,6 +130,31 @@ describe("servidor de voz de la sesión", () => {
         ];
         expect(elegirServidorVoz(candidatos, "otro-timbre")).toBe("local");
     });
+
+    it("elige el de menor latencia y deja fuera lo caído y el sin memoria", () => {
+        const r = elegirServidorVoz(
+            [
+                { id: "a", latenciaMs: 90, ramLibreGB: 0.1, confianza: false }, // caído (sin confianza)
+                { id: "b", latenciaMs: 70, ramLibreGB: 0.1, confianza: true }, // sin memoria (poca RAM)
+                { id: "c", latenciaMs: 80, ramLibreGB: 4, confianza: true }, // buena opción
+            ],
+            null,
+            { ramMinGB: 0.5 },
+        );
+        expect(r).toBe("c");
+    });
+
+    it("histéresis: conserva el vigente salvo mejora clara y hace relevo si se cae", () => {
+        const vigenteId = "v";
+        const vigente = { id: vigenteId, latenciaMs: 100, ramLibreGB: 4, confianza: true };
+        // Vigente se conserva cuando otro no mejora suficiente (margen default 120 ms: 100 <= 85 + 120)
+        expect(elegirServidorVoz([{ id: "n", latenciaMs: 85, ramLibreGB: 4, confianza: true }, vigente], vigenteId)).toBe("v");
+        // Mejora clara con margen especificado cambia al mejor (200 > 100 + 30)
+        expect(elegirServidorVoz([{ id: "n", latenciaMs: 70, ramLibreGB: 4, confianza: true }, vigente], vigenteId, { margenMs: 30 })).toBe("n");
+        // Cuando el vigente está caído (sin confianza), se releva al otro aunque sea más lento
+        const caido = { id: vigenteId, latenciaMs: 100, ramLibreGB: 0.1, confianza: false };
+        expect(elegirServidorVoz([caido, { id: "s", latenciaMs: 190, ramLibreGB: 4, confianza: true }], vigenteId)).toBe("s");
+    });
 });
 
 describe("enganche del bot", () => {
