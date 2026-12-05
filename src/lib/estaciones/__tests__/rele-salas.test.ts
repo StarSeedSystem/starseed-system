@@ -1,7 +1,14 @@
+<<<<<<< HEAD
 import { describe, it, expect } from 'vitest';
 import { crearSalas } from '../../../../servicios/estaciones-rele/salas.mjs';
 
 describe('crearSalas', () => {
+=======
+import { describe, it, expect } from "vitest";
+import { crearSalas } from "../../salas/sala";
+
+describe("salas · lógica pura de salas", () => {
+>>>>>>> dcfcbc59a (salvavidas · RTRTS1010-EV-ORACLE-1ab: trabajo del agente antes de las puertas (tsc / vitest))
   it('debería permitir entrar con tema válido y dentro de límites', () => {
     const salas = crearSalas({ maxSalas: 2, maxPorSala: 2, maxBytes: 100 });
     const tema = 'estacion-vivo:ABCDEF1234';
@@ -11,6 +18,7 @@ describe('crearSalas', () => {
     expect(salas.presencia(tema)).toBe(1);
     expect(salas.temaDe(conexion)).toBe(tema);
   });
+<<<<<<< HEAD
 
   it('debería rechazar tema inválido', () => {
     const salas = crearSalas();
@@ -379,4 +387,6 @@ describe('crearSalas', () => {
       expect(salas.miembros(t2)).toEqual([a]);
     });
   });
+=======
+>>>>>>> dcfcbc59a (salvavidas · RTRTS1010-EV-ORACLE-1ab: trabajo del agente antes de las puertas (tsc / vitest))
 });
