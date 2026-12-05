@@ -1,0 +1,72 @@
+{
+ "ola": "oracle-20261205",
+ "medio": "oracle",
+ "tareas": [
+  {
+   "id": "IMG-agentes-director-produccion-parte-3-tres",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 · Tres rutas comparadas, auditoría anti-parecido, riesgos y calendario con compuerta",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 · Tres rutas comparadas, auditoría anti-parecido, riesgos y calendario con compuerta. ## Tres rutas de producción listas para decidir\n\n| Criterio | Ruta 1 · Local Gratuita | Ruta 2 · Mixta Equilibrada *(recomendada si se aprueba presupuesto mínimo)* | Ruta 3 · Expresiva / Premium |\n|---|---|---|---|\n| **Motor visual** | 100 % Blender (Mac + A1 + Maggabox) + Poly Haven | Blender local + Higgsfield solo en 3 planos hero (3–5 s) | Blender local + Higgsfield cinematográfico en 3 planos hero |\n| **Modelo y créditos (`@maggasukha`)** | 0 créditos | `seedance-2.0`: ~15 créditos estimados *(ref. Plan 03, 01-12-2026)* | `MAGI-2` u equivalente: ~25–35 créditos estimados |\n| **Interfaces  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-estratega-difusion-parte-2-paque",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2 · Paquete multiformato: vídeo vertical, largo y visual (YouTube, Instagram, TikTok, PeerTube)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2 · Paquete multiformato: vídeo vertical, largo y visual (YouTube, Instagram, TikTok, PeerTube). # Piezas por red · Bloque audiovisual y carrusel\n\nTodas las salidas respetan el mismo principio editorial: **primero utilidad real de diseño, después invitación honesta a conocer StarSeed OS (en desarrollo)**. Cualquier enlace externo apunta al canal o página oficial que **Maggasukha** confirme antes de activar **Postiz**.\n\n---\n\n## 1. YouTube Shorts\n\n- **Pieza, formato y duración:** Pieza madre · Vertical 9:16 (1080×1920) · 40 s · subtítulos `embedded-captions` ES/EN.\n- **Gancho (1–3 s):** Macro del punto zenith `#007FFF` generando la chispa + texto: *«Entre el punto y la línea hay una chispa. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "id": "IMG-agentes-jefe-produccion-3d-parte-4-espec-d1",
+   "titulo": "Parte 4 · Especificación para HyperFrames, figcraft, frontend-slides, gobernanza y piloto #3 (parte 1 de 2)",
+   "archivos": [
+    "starseed-tokens.js"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 · Especificación para HyperFrames, figcraft, frontend-slides, gobernanza y piloto #3. # Plantillas por formato y red · Versión recomendada (Parte 4 de 4)\n**Proyecto #14 · Etapa 03** | Especificación de ingeniería creativa para HyperFrames, `motion-graphics`, `figcraft`, `frontend-slides`, `embedded-captions`, gobernanza y despliegue en el piloto #3.\n\n## 13. Especificación para construir en HyperFrames y `motion-graphics`\nEl kit se implementa como un paquete paramétrico único (*en desarrollo*) donde una misma fuente de tokens alimenta los cuatro formatos sin duplicar estilos a mano.\n\n### 13.1 Contrato de tokens y propiedades (`starseed-tokens.json`)\nCada escena en **HyperFrames* Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 2 (la dirección dividió IMG-agentes-jefe-produccion-3d-parte-4-espec: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: starseed-tokens.js. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "IMG-agentes-jefe-produccion-3d-parte-4-espec",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  },
+  {
+   "id": "AGT1501",
+   "ola": "capacidad-1002",
+   "titulo": "Prueba de configuración y tamaño de modelo local",
+   "archivos": [
+    "starseed_memory_root/pruebas/prueba-config-modelo-AGT1501.ts",
+    "starseed_memory_root/pruebas/prueba-config-modelo-AGT1501.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que implemente pruebas de configuración y detección de tamaño para modelos locales de IA. El módulo debe: 1) Definir una interfaz ModeloConfig con campos: nombre, tipo, tamanoGB, estadoCarga, plataforma, 2) Implementar una función obtenerTamanoModelo que reciba una ruta de modelo y devuelva el tamaño en GB (simulando la lectura de metadata del modelo GGUF), 3) Implementar una función verificarPlataformaCompatible que determine si un modelo puede correr en la plataforma actual (Mac con memoria limitada, A1 con 12-24GB, Maggabox con 3GB, dispositivos móviles), 4) Implementar una función clasificarRendimiento que categorice el rendimiento como 'ligero' (<2GB), 'moderado' (2-13GB), 'pesado' (>13GB) basándose en el tamaño, 5) Implementar una función generarReporteConfig que devuelva un objeto con resumen, recomendaciones de plataforma y estado de disponibilidad. Sin red externo, sin credenciales, sin git. Pruebas puras con vitest: testear obtenerTamanoModelo con rutas de modelos GGUF simulados, testear verificarPlataformaCompatible para Mac/A1/Maggabox/móvil, testear clasificarRendimiento con tamaños en cada rango, testear generarReporteConfig con combinación de configuraciones. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "PEND1b",
+   "ola": "PEN1116",
+   "titulo": "macOS como aparato controlado (1/3): lógica pura de permisos y regla G de macOS",
+   "archivos": [
+    "native/src-tauri/src/control_macos_logica.rs",
+    "native/src-tauri/src/lib.rs"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md. Contrato `architecture/control-remoto-entre-neuronas.md` §3 y «Lo que se queda fuera»: macOS necesita su propia ronda (Grabación de pantalla, Accesibilidad y Monitorización de entrada, que SOLO concede la persona); ya existe el motor `native/src-tauri/src/ventana_remota.rs` (xcap para capturar, enigo para clic/teclado) con préstamo de ventana (`prestamo_ventana.rs`). Esta es la parte pura. Escribe `control_macos_logica.rs` (sin E/S, prueba en cualquier sistema con `cargo test --lib`): `faltan_permisos_macos(grabacion: bool, accesibilidad: bool, monitorizacion: bool) -> Vec<&'static str>` con palabras `grabacion-pantalla`, `accesibilidad`, `monitorizacion-entrada` (en ese orden); `ventana_protegida_macos(app: &str, titulo: &str) -> bool` = la REGLA G de macOS: devuelve true para los ajustes de Privacidad y seguridad / Seguridad y privacidad (Ajustes del Sistema, con título «Privacidad»/«Privacy»), los diálogos de autenticación y de permisos del sistema (SecurityAgent, «Autenticación», `loginwindow`, UserNotificationCenter con peticiones de permiso), el Instalador, y el Llavero cuando pide contraseña; mayúsculas y acentos no importan; false para Safari, Finder, editores, etc. `hay_pausa_local(segundos_desde_ultima_entrada_real: f64) -> bool` (pausa si hubo entrada de la persona hace <3 s, igual que Android: «Toque local» de §12). En `lib.rs` solo `mod control_macos_logica; // PEND1`. PRUEBAS: tabla de ventanas (≥12 casos de cada lado), los ocho estados de permisos, bordes de la pausa. COMPRUEBA: `cd native/src-tauri && cargo test --lib control_macos_logica` y `cargo check` verdes. NO se puede comprobar en esta nube (no hay aparato): entrega lógica pura con sus pruebas `cargo test --lib` (en `native/src-tauri`) y di en el commit, en una lista, qué debe mirar Alex en su aparato; nada se da por probado.\n\nREGLAS DE LA CASA (valen aunque no las repita la tarea): toca SOLO los archivos de la lista `archivos`; ≤3 archivos y ≤120 líneas por archivo (si no cabe, para y di qué falta: no lo estires ni lo resumas); sin `any`; español neutro con acentos; nunca escribas «Mando», «Puente de Mando» ni «Centro de Mando» en texto visible (la interfaz dice Genesis); sin red real en las pruebas; ni `git push` ni publicar ni aplicar migraciones; no imprimas ni guardes claves. El asunto de tu commit empieza por `PEND1:` y dice qué comprobaste y qué NO pudiste comprobar.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/44431215473`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/44431215473:refs/remotes/origin/nube/44431215473\"` y `git cherry-pick --no-commit be841f4719f6`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: native/src-tauri/Cargo.lock, native/src-tauri/src/control_macos_logica.rs, native/src-tauri/src/lib.rs.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/44431215473"
+  }
+ ]
+}
