@@ -46,6 +46,12 @@ describe("RECURSOS_ARTCRAFT", () => {
     }
   });
 
+  it("todos requieren NEURONA_CON_PASARELA_ARTCRAFT", () => {
+    for (const recurso of RECURSOS_ARTCRAFT) {
+      expect(recurso.requiere).toEqual(["NEURONA_CON_PASARELA_ARTCRAFT"]);
+    }
+  });
+
   it("está disponible en la Mac y en la nube", () => {
     for (const r of RECURSOS_ARTCRAFT) {
       expect(disponibleEn(r, "mac")).toBe(true);
@@ -133,5 +139,18 @@ describe("recomendarPara con ArtCraft", () => {
   it("ofrece GridCraft para limpiar una hoja de cálculo", () => {
     const salida = recomendarPara(catalogoDeclarado(), "limpiar una hoja de cálculo");
     expect(salida.map((r) => r.id)).toContain("os:artcraft-gridcraft");
+  });
+
+  it("«diseñar una interfaz» devuelve FigCraft", () => {
+    const salida = recomendarPara(catalogoDeclarado(), "diseñar una interfaz");
+    expect(salida.length).toBeGreaterThan(0);
+    expect(salida[0].id).toBe("os:artcraft-figcraft");
+  });
+
+  it("en nube sigue recomendando los tres (maquina: cualquiera)", () => {
+    const salida = recomendarPara(catalogoDeclarado(), "hacer una presentación en pptx", 6, "nube");
+    expect(salida.map((r) => r.id)).toContain("os:artcraft-deckcraft");
+    const salida2 = recomendarPara(catalogoDeclarado(), "limpiar una hoja de cálculo", 6, "nube");
+    expect(salida2.map((r) => r.id)).toContain("os:artcraft-gridcraft");
   });
 });
