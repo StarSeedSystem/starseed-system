@@ -73,20 +73,21 @@ def parsear_ritmo(valor: str | int) -> int:
     
     # Parsear número + unidad
     import re
-    match = re.match(r"^(\d+)\s*(s|seg|segundo|segundos|min|mins|minuto|minutos|h|hr|hrs|hora|horas|d|dia|dias|día|días)$", valor)
+    # Ajuste: el regex debe capturar bien todas las unidades sin solapamientos
+    match = re.match(r"^(\d+)\s*(s|seg|min|mins|h|hr|hrs|d|dias|días)$", valor)
     if not match:
         raise ValueError(f"Formato de ritmo inválido: '{valor}'. Use ej: '30s', '15min', '3h', '1d'")
     
     numero = int(match.group(1))
     unidad = match.group(2)
     
-    if unidad.startswith("s"):  # segundos
+    if unidad.startswith("s"):  # segundos (ej: 's', 'seg')
         return numero
-    elif unidad.startswith("min"):  # minutos
+    elif unidad.startswith("min"):  # minutos (ej: 'min', 'mins')
         return numero * 60
-    elif unidad.startswith("h"):  # horas
+    elif unidad.startswith("h"):  # horas (ej: 'h', 'hr', 'hrs')
         return numero * 3600
-    elif unidad.startswith("d"):  # días
+    elif unidad.startswith("d"):  # días (ej: 'd', 'dias', 'días')
         return numero * 86400
     else:
         raise ValueError(f"Unidad de ritmo desconocida: '{unidad}'")

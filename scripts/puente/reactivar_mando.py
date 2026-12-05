@@ -270,6 +270,16 @@ def paso_agenda_directores():
     # Construir estado actual para la agenda
     estado = {"ahora": ahora}
 
+    # Cargar estado persistente de la agenda
+    estado_persistente = AD._leer_json(AD.AGENDA_JSON, {}) # No es el JSON de definición, sino el estado de los disparos
+    # En realidad el estado debe ser persistente en disco para que no se pierda entre reactivaciones.
+    # El reactivador debe mantener el estado de los últimos disparos.
+    # Vamos a crear/leer un archivo de estado de reactivador para persistir `ultimo_disparo`.
+    ESTADO_REACTIVADOR = os.path.expanduser("~/.starseed/estado_reactivador.json")
+    estado_react = AD._leer_json(ESTADO_REACTIVADOR, {"ultimo_disparo": {}, "ultimo_reactivador_completo": 0})
+    estado["ultimo_disparo"] = estado_react.get("ultimo_disparo", {})
+    estado["ultimo_reactivador_completo"] = estado_react.get("ultimo_reactivador_completo", 0)
+
     # Colas: pendientes y en curso
     try:
         import asignar_huecos
@@ -293,12 +303,8 @@ def paso_agenda_directores():
     except Exception:
         estado["servicios"] = {"director": True, "gobernador": True, "mando": True, "nodo-metagenesis": True}
 
-    # Errores recientes (simplificado: leer de autocuración)
+    # Errores recientes (simplificado)
     estado["errores"] = []
-
-    # Última compilación y encargo (simplificado)
-    estado["ultima_compilacion"] = 0
-    estado["ultimo_encargo"] = 0
 
     # Latidos de directores (simplificado)
     estado["latidos"] = {"director": ahora, "gobernador": ahora}
@@ -330,9 +336,11 @@ def paso_agenda_directores():
         else:
             omitidos.append(f"{tipo} ({r.get('motivo', 'esperando')})")
 
-    # Marcar reactivador completo como disparado
-    estado["ultimo_reactivador_completo"] = ahora
-    estado["reactivador_en_marcha"] = False
+    # Persistir estado actualizado
+    AD._escribir_json(ESTADO_REACTIVADOR, {
+        "ultimo_disparo": estado.get("ultimo_disparo", {}),
+        "ultimo_reactivador_completo": ahora
+    })
 
     if disparados:
         estado_paso = "reparado"
