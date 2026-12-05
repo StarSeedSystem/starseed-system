@@ -38,7 +38,10 @@ describe("botones de la bienvenida", () => {
         const p = props();
         render(<EmptyDesktopState {...p} />);
         for (const t of TIPOS_ELEMENTO) fireEvent.click(screen.getByTestId(`anadir-${t.id}`));
-        expect((p.onAdd as ReturnType<typeof vi.fn>).mock.calls.map((c: unknown[]) => c[0])).toEqual(["apps", "widgets", "files", "web", "folder", "remote", "quick-settings", "smart"]);
+        expect((p.onAdd as ReturnType<typeof vi.fn>).mock.calls.map((c: unknown[]) => c[0])).toEqual(["web", "folder", "remote", "quick-settings", "smart"]);
+        expect(p.onAddApps).toHaveBeenCalledTimes(1);
+        expect(p.onAddWidgets).toHaveBeenCalledTimes(1);
+        expect(p.onExploreLibrary).toHaveBeenCalledTimes(1);
         expect(p.onNewNote).toHaveBeenCalledTimes(1);
     });
 

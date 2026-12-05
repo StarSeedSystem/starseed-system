@@ -245,8 +245,8 @@ export function tipoRealDeIcono(raw: {
     thumbUrl?: unknown;
     children?: unknown;
 }): DesktopIconKind {
-    const guardado = typeof raw.kind === "string"
-        ? TIPOS_ICONO.has(raw.kind) ? raw.kind as DesktopIconKind : raw.kind
+    const guardado = typeof raw.kind === "string" && TIPOS_ICONO.has(raw.kind)
+        ? raw.kind as DesktopIconKind
         : null;
     const refId = typeof raw.refId === "string" ? raw.refId : undefined;
     const url = typeof raw.url === "string" && raw.url.length > 0 ? raw.url : undefined;

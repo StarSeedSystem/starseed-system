@@ -18,7 +18,7 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
     ExternalLink, Loader2, Hammer, Globe, RotateCw, ArrowRight,
-    LayoutGrid, FileQuestion, StickyNote, FolderOpen, FileCode2, type LucideIcon,
+    LayoutGrid, FileQuestion, StickyNote, FolderOpen, FileCode2, Settings, Lightbulb, Brain, type LucideIcon,
 } from "lucide-react";
 import { getApp } from "@/components/dashboard/apps/app-catalog";
 import type { ContentKind, ContentResource } from "@/components/dashboard/apps/content/content-types";
@@ -101,6 +101,27 @@ export function resolveWindowChrome(ref: DesktopWindowContentRef): WindowChrome 
                 accent: "#FFBF00",
                 iconEl: <FolderOpen className="size-3 text-white" strokeWidth={2.2} />,
             };
+        case "remote":
+            return {
+                title: ref.name ?? "Control remoto",
+                subtitle: "Control remoto",
+                accent: "#F97316",
+                iconEl: <Settings className="size-3 text-white" strokeWidth={2.2} />,
+            };
+        case "quick-settings":
+            return {
+                title: ref.name ?? "Ajustes rápidos",
+                subtitle: "Ajustes rápidos",
+                accent: "#EC4899",
+                iconEl: <Lightbulb className="size-3 text-white" strokeWidth={2.2} />,
+            };
+        case "smart":
+            return {
+                title: ref.name ?? "Opciones inteligentes",
+                subtitle: "Opciones inteligentes Astraura",
+                accent: "#14B8A6",
+                iconEl: <Brain className="size-3 text-white" strokeWidth={2.2} />,
+            };
     }
 }
 
@@ -142,6 +163,12 @@ export function DesktopWindowContent({
                     onRequestAddInto={onRequestAddInto}
                 />
             );
+        case "remote":
+            return <CenterBody icon={Settings} title={ref.name ?? "Control remoto"} text="Control remoto no implementado todavía." accent="#F97316" />;
+        case "quick-settings":
+            return <CenterBody icon={Lightbulb} title={ref.name ?? "Ajustes rápidos"} text="Ajustes rápidos no implementados todavía." accent="#EC4899" />;
+        case "smart":
+            return <CenterBody icon={Brain} title={ref.name ?? "Opciones inteligentes"} text="Opciones inteligentes Astraura no implementadas todavía." accent="#14B8A6" />;
     }
 }
 

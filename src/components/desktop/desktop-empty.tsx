@@ -134,13 +134,12 @@ export function EmptyDesktopState({
     // Cada tipo, a su flujo real; un tipo sin flujo disponible no pinta botón (ninguno muerto).
     const accion = (id: TipoElementoEscritorio): (() => void) | null => {
         if (id === "nota") return onNewNote ?? null;
-        if (onAdd) return () => onAdd(id);
         if (id === "apps") return onAddApps;
         if (id === "widgets") return onAddWidgets;
         if (id === "files") return onExploreLibrary;
-        if (id === "remote") return () => onAdd("remote");
-        if (id === "quick-settings") return () => onAdd("quick-settings");
-        if (id === "smart") return () => onAdd("smart");
+        if (onAdd) {
+            return () => onAdd(id);
+        }
         return null;
     };
 
