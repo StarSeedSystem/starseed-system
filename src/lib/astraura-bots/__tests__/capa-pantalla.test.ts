@@ -81,6 +81,11 @@ describe("normalizarCapa · rechazos", () => {
     expect(problemasDe(normalizarCapa({ forma: "nota", texto: 5 }))).toEqual(["El texto debe ser una frase no vacía."]);
     expect(problemasDe(normalizarCapa({ forma: "nota", texto: null }))).toEqual(["El texto debe ser una frase no vacía."]);
   });
+  it("debe rechazar objetivo vacío", () => {
+    const resultado = normalizarCapa({ forma: "resaltar", objetivo: "" });
+    expect("problemas" in resultado).toBe(true);
+    expect((resultado as { problemas: string[] }).problemas[0]).toContain("no es un identificador de elemento válido");
+  });
 });
 
 describe("normalizarCapa · capas en detalle", () => {
