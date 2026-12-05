@@ -80,6 +80,20 @@ class LectorasDeTexto(unittest.TestCase):
         self.assertEqual(ap.lectoras_de_texto(["Makefile", "a.rs", "x/lib"], li, le), [])
         self.assertEqual(ap.lectoras_de_texto(["Makefile"], li, le), [])
 
+    def test_nombre_entre_comillas_como_lo_lee_contrato_rust(self):
+        # Así lee lib.rs la de verdad: ni la ruta entera ni «src/lib.rs» aparecen en su texto.
+        textos = {CONTRATO: 'const RAIZ = join(process.cwd(), "native/src-tauri/src");\n'
+                            'const rust = (f: string) => readFileSync(join(RAIZ, f), "utf8");\n'
+                            'const lib = rust("lib.rs");',
+                  AJENA: "// lib.rs sin comillas en un comentario no cuenta"}
+        li, le = (lambda: sorted(textos)), textos.get
+        self.assertEqual(ap.lectoras_de_texto(["native/src-tauri/src/lib.rs"], li, le), [CONTRATO])
+        self.assertEqual(ap._agujas_de("native/src-tauri/src/lib.rs"),
+                         ["native/src-tauri/src/lib.rs", "src/lib.rs", '"lib.rs"', "'lib.rs'", "`lib.rs`"])
+        self.assertEqual(ap._agujas_de(".github/workflows/ci.yml"),
+                         [".github/workflows/ci.yml", '"ci.yml"', "'ci.yml'", "`ci.yml`"])
+        self.assertEqual(ap._agujas_de("package.json"), ["package.json"])  # ya es su propio nombre
+
     def test_sin_listar_o_leer(self):
         self.assertEqual(ap.lectoras_de_texto(["native/src-tauri/build.rs"]), [])
 

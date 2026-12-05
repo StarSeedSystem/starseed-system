@@ -244,7 +244,12 @@ def _agujas_de(ruta):
 
     Regla anti-genéricas: una aguja vale solo si tiene ≥ LARGO_MINIMO_AGUJA caracteres Y contiene
     `/` o una extensión (`.rs`, `.json`…). Así `lib`, `mod` o `Makefile` suelto no arrastran
-    media suite; `build.rs` (8, con extensión) sí vale."""
+    media suite; `build.rs` (8, con extensión) sí vale.
+
+    Y el nombre del archivo ENTRE COMILLAS (`"lib.rs"`, `'default.json'`, `` `ci.yml` ``) cuando no es ya
+    una aguja: `contrato-rust.test.ts` lee lib.rs con `rust("lib.rs")` sobre `join(cwd, "native/src-tauri/src")`,
+    y ni la ruta entera ni `src/lib.rs` aparecen en su texto (medido el 05-12: sin esto, tocar solo lib.rs no
+    la sumaba)."""
     agujas = [ruta]
     if ruta.startswith(PREFIJO_TAURI):
         agujas.append(ruta[len(PREFIJO_TAURI):])
@@ -256,6 +261,9 @@ def _agujas_de(ruta):
             continue
         if a not in salida:
             salida.append(a)
+    nombre = posixpath.basename(ruta)
+    if nombre not in salida and len(nombre) >= LARGO_MINIMO_AGUJA and re.search(r"\.[A-Za-z0-9]+$", nombre):
+        salida += ['"%s"' % nombre, "'%s'" % nombre, "`%s`" % nombre]
     return salida
 
 
