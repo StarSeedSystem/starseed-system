@@ -32,7 +32,7 @@ OLAS = os.environ.get("STARSEED_OLAS") or os.path.join(RAIZ, "starseed_memory_ro
 PROGRESO = os.environ.get("STARSEED_PROGRESO") or os.path.join(OLAS, "progreso.json")
 
 # Estados que no demandan el carril aunque la tarea pida capacidad alta.
-CERRADAS = {"commit", "hecho", "integrada", "sustituida", "rechazada", "bloqueante",
+CERRADAS = {"commit", "hecho", "integrada", "sustituida", "rechazada",
             "esperando_aprobacion", "pendiente_aprobacion", "informe"}
 # Estados desde los que se puede relanzar en el carril; las bloqueadas las juzga el revisor.
 REINTENTABLES = {"pendiente", "fallo", "fallo_tests", "fallo_timeout", "sin_cambios", "interrumpida"}
