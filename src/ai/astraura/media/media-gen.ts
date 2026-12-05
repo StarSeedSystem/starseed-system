@@ -1087,9 +1087,15 @@ export async function comfyuiImage(opts: GenerateImageOptions): Promise<MediaGen
   } else {
     grafos = [grafoComfyuiDe({ ...opts, model: checkpoint })];
   }
+<<<<<<< HEAD
   const fuera = Array.from(
     new Set(grafos.flatMap((g) => Object.values(g).map((n) => n.class_type))),
   ).filter((tipo) => !(NODOS_NUCLEO as readonly string[]).includes(tipo));
+=======
+  const fuera = [...new Set(grafos.flatMap((g) => Object.values(g).map((n) => n.class_type)))].filter(
+    (tipo) => !(NODOS_NUCLEO as readonly string[]).includes(tipo),
+  );
+>>>>>>> 7ed3c966d (salvavidas · IMG1020C: trabajo del agente antes de las puertas (tsc / vitest))
   if (fuera.length) {
     return {
       ok: false,
