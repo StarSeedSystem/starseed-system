@@ -133,4 +133,24 @@ describe("cargarSplat", () => {
         expect(r.ok).toBe(false);
         if (!r.ok) expect(r.motivo).toContain("60 MB");
     });
+
+    it("un Content-Length por encima del tope se rechaza sin construir la malla", async () => {
+        const fetchOriginal = globalThis.fetch;
+        let construida = false;
+        class SplatQueNoDebeEntrar {
+            constructor() {
+                construida = true;
+            }
+        }
+        globalThis.fetch = (async () =>
+            new Response(null, { headers: { "Content-Length": String(MAX_BYTES_SPLAT + 1) } })) as typeof fetch;
+        try {
+            const resultado = await cargarSplat(URL, { SplatMesh: SplatQueNoDebeEntrar });
+            expect(resultado.ok).toBe(false);
+            if (!resultado.ok) expect(resultado.motivo).toContain("60 MB");
+            expect(construida).toBe(false);
+        } finally {
+            globalThis.fetch = fetchOriginal;
+        }
+    });
 });
