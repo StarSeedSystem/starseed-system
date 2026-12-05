@@ -5234,7 +5234,75 @@ def tsc(cwd, log):
             )
         errores = [l for l in out.splitlines() if l.strip()] if rc != 0 else []
         return rc, errores
-    # (2026-10-21, TSC1021A) El diff decide si tsc puede cambiar algo: VAR1021A pasó 49 min
+    # TRA1012Bc-d1: en la Mac el tsc completo pesa ~3,5 GB; si el A1 responde, la puerta se hace allí.
+    # Cuando el orquestador corre en la Mac (STARSEED_MEDIO=mac) y existe
+    # scripts/puente/comprobar_en_a1.py, primero pide la comprobación al A1 con la rama ola/<id>
+    # (base = main del worktree, shas = los commits de la tarea):
+    #   - Si el A1 contesta verde o rojo, ese es el resultado de la puerta
+    #     (con el mismo formato de errores para la reparación automática).
+    #   - Si es fallo del medio (A1 ocupado, sin respuesta), corre el tsc local como hoy.
+    # Anota en el evento de la puerta dónde se comprobó («A1» o «Mac») y cuánto tardó.
+    # Pruebas con la función remota falsa:
+    #   - verde remoto no lanza tsc local
+    #   - rojo remoto devuelve los errores
+    #   - medio remoto cae al local
+    if os.path.exists(os.path.join(cwd, "tsconfig.json")):
+        uso_a1 = (
+            os.environ.get("STARSEED_MEDIO") == "mac"
+            and os.path.isfile(os.path.join(ROOT, "scripts", "puente", "comprobar_en_a1.py"))
+        )
+        if uso_a1:
+            try:
+                # Import the comprobar function dynamically to avoid circular imports
+                ruta_puente = os.path.join(ROOT, "scripts", "puente")
+                if ruta_puente not in sys.path:
+                    sys.path.insert(0, ruta_puente)
+                from comprobar_en_a1 import comprobar
+
+                # Extract task information from worktree
+                tid = os.path.basename(cwd)
+
+                # Get base SHA (main of worktree)
+                rc_base, base_sha = sh(["git", "rev-parse", "main"], cwd=cwd, timeout=10)
+                base_sha = base_sha.strip() if rc_base == 0 else ""
+
+                # Get SHAs of task commits (main..HEAD)
+                rc_shas, shas_output = sh(["git", "rev-list", "main..HEAD"], cwd=cwd, timeout=10)
+                shas = shas_output.strip().splitlines() if rc_shas == 0 else []
+
+                # Get changed files (main...HEAD)
+                rc_cambiados, cambiados_output = sh(["git", "diff", "--name-only", "main...HEAD"], cwd=cwd, timeout=10)
+                cambiados = [c.strip() for c in cambiados_output.strip().splitlines() if c.strip()] if rc_cambiados == 0 else []
+
+                # Ask A1 to perform the check
+                inicio_a1 = time.time()
+                ok, detalle, del_medio = comprobar(
+                    base_sha, shas, cambiados, timeout=900, cwd=cwd
+                )
+                tiempo_a1 = time.time() - inicio_a1
+
+                # Annotate where the check was done
+                medio_ejecucion = "A1" if not del_medio else "Mac"
+                evento(
+                    "aviso",
+                    tid,
+                    f"puerta tsc realizada en {medio_ejecucion} ({tiempo_a1:.1f}s)"
+                )
+
+                # If we got a definitive result from A1 (not a medium failure), use it
+                if not del_medio:  # A1 responded with green or red
+                    return (0 if ok else 1, [detalle] if not ok else [])
+                # If A1 had a medium failure (busy, no response), fall back to local tsc
+                # (continuar con el tsc local de abajo)
+            except Exception as e:
+                # If anything goes wrong with the A1 check, fall back to local tsc
+                evento(
+                    "aviso",
+                    os.path.basename(cwd) if 'cwd' in locals() else "unknown",
+                    f"Error al comprobar en A1, usando tsc local: {str(e)[:100]}"
+                )
+
+    # Local tsc execution (original logic or fallback from A1 medium failure)
     # en «tsc» haciendo cola con un diff que solo tocaba .py de scripts/puente/, y ese tsc no
     # podía dar rojo — cada worktree se pone al día con main y main está en verde.
     if os.path.exists(os.path.join(cwd, "tsconfig.json")):
