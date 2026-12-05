@@ -108,6 +108,29 @@ describe("medidasOido · de lo medido a la entrada del elector", () => {
     );
     expect(medidasOido(medidas, { ahora: AHORA }).navegador).toBe(20.5);
   });
+
+  it("elige las últimas por su hora, no por el orden en que llegaron", () => {
+    const salida = medidasOido(
+      [
+        medida({ motor: "navegador", valor: 90, timestamp: AHORA - 1_000 }),
+        medida({ motor: "navegador", valor: 10, timestamp: AHORA - 3_000 }),
+        medida({ motor: "navegador", valor: 20, timestamp: AHORA - 2_000 }),
+      ],
+      { ahora: AHORA, maxPorMotor: 2 },
+    );
+    expect(salida.navegador).toBe(55); // (20 + 90) / 2: las dos de hora más reciente
+  });
+
+  it("maxPorMotor nunca baja de 1 (si no, no habría mediana)", () => {
+    const salida = medidasOido(
+      [
+        medida({ motor: "navegador", valor: 10, timestamp: AHORA - 2_000 }),
+        medida({ motor: "navegador", valor: 40, timestamp: AHORA - 1_000 }),
+      ],
+      { ahora: AHORA, maxPorMotor: 0 },
+    );
+    expect(salida.navegador).toBe(40); // solo la más reciente
+  });
 });
 
 describe("elegirOido · aprende de lo medido (VOZ1024A)", () => {

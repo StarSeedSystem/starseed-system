@@ -2169,6 +2169,10 @@ export function useAuroraEngine(): AuroraEngine {
     if (typeof window === "undefined") return null;
     // Idioma de la voz activa.
     const langVoz = activeRef.current.voice?.lang;
+    // (VOZ1024A) UNA sola foto de lo medido en ESTA neurona por arranque: la usan
+    // el elector parcial y el final, y así los dos fases deciden con los mismos
+    // datos (y no se parsea el almacén dos veces al arrancar el reconocimiento).
+    const medidasNeurona = medidasOidoDeEstaNeurona(langVoz);
     // Elector del oído (contrato voz-fusionada-astraura.md §3): Phonon-2 es el
     // OÍDO EN FLUJO (WebSocket /v1/audio/stream); cualquier otro motor usa la
     // Web Speech del navegador (el resto de motores se conectan en sus tareas).
@@ -2178,8 +2182,8 @@ export function useAuroraEngine(): AuroraEngine {
         (m) => !(m.id === "phonon-2" && phononCaidoRef.current),
       ).map((m) => m.id),
       fase: "parcial",
-      // (VOZ1024A) Lo medido en ESTA neurona, no la ficha del motor.
-      medidas: medidasOidoDeEstaNeurona(langVoz),
+      // Lo medido en ESTA neurona manda sobre la ficha del motor.
+      medidas: medidasNeurona,
     });
     if (eleccionOido.motor === "phonon-2") return buildFlujoOido();
     // (1105 · VOZ) MÓVIL: una línea de micrófono estable con oído por tramos. El reconocedor del
@@ -2199,7 +2203,6 @@ export function useAuroraEngine(): AuroraEngine {
     // endpoint MEDIDO aquí gana al navegador (pareja de medidas: solo supo-
     // nestos mandan). El navegador queda DE SUELO: parcial si está, final del
     // más preciso. Sin tocar el cerrojo de dueño único ni `esEcoPropio`.
-    const medidasNeurona = medidasOidoDeEstaNeurona(langVoz);
     const motorFinal = elegirOido({
       idioma: idiomaBaseDeVoz(langVoz),
       disponibles: MOTORES_OIDO.filter(
@@ -2990,22 +2993,8 @@ export function useAuroraEngine(): AuroraEngine {
 
   const start = useCallback(() => {
     if (typeof window === "undefined") return;
-    // Elector del oído (contrato voz-fusionada-astraura.md §3). Si Phonon-2 va
-    // a salir elegido NO exigimos Web Speech: el texto puede venir del servidor
-    // por el flujo. Si el oído de flujo ya cayó, entonces sí hace falta.
-    const disponibles = MOTORES_OIDO.filter(
-      (m) => !(m.id === "phonon-2" && phononCaidoRef.current),
-    ).map((m) => m.id);
-    const langVoz = activeRef.current.voice?.lang;
-    const eleccionOido = elegirOido({
-      idioma: idiomaBaseDeVoz(langVoz),
-      disponibles,
-      fase: "parcial",
-      // (VOZ1024A) La MISMA elección medida que hace `buildRecognition`: si aquí
-      // dijera una cosa y allí otra, se pediría Web Speech para un motor que no
-      // lo usa (o al revés) y la elección no se cumpliría.
-      medidas: medidasOidoDeEstaNeurona(langVoz),
-    });
+    // El elector del oído lo resuelve `buildRecognition` (una sola vez, con las
+    // medidas reales de esta neurona); aquí no se repite la elección.
     // (VZF1015G) Ya NO se exige Web Speech: sin reconocimiento del navegador
     // la escucha sigue viva por tramos con elector (`buildEscuchaFusionado`,
     // en el mismo `buildRecognition`); el aviso antiguo dejaba a Aurora sorda
@@ -3028,8 +3017,8 @@ export function useAuroraEngine(): AuroraEngine {
     sttRestartsRef.current = 0;
     // Medio-dúplex: reanudar la escucha limpia cualquier pausa por TTS pendiente.
     pausedForTtsRef.current = false;
-    // El elector ya decidió arriba; aquí solo se construye el oído elegido:
-    // Phonon-2 (flujo WebSocket) o el navegador (motivo: eleccionOido.motivo).
+    // `buildRecognition` elige y construye el oído (Phonon-2 por flujo o el
+    // navegador) con las medidas de esta neurona; aquí solo se arranca.
     const rec = buildRecognition();
     if (!rec) return;
     recognitionRef.current = rec;
