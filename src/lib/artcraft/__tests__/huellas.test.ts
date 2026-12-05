@@ -137,6 +137,10 @@ describe("sha256Hex", () => {
   });
 });
 
+const TAMANO_MAXIMO_BYTES = 64 * 1024 * 1024;
+const NOMBRE = "figcraft-web-1.0.0.zip";
+const SHA_ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+
 describe("verificarActivo", () => {
   it("verificación correcta", async () => {
     const bytes = new TextEncoder().encode("abc");
@@ -179,6 +183,14 @@ describe("verificarActivo", () => {
     const result = await verificarActivo("../x.zip", bytes, sumas);
     expect(result.ok).toBe(false);
     expect(result.motivo).toContain("nombre no permitido");
+  });
+
+  it("rechaza un activo que supera el tope de 64 MB", async () => {
+    const bytes = new Uint8Array(TAMANO_MAXIMO_BYTES + 1);
+    const sumas = new Map<string, string>([[NOMBRE, SHA_ABC]]);
+    const resultado = await verificarActivo(NOMBRE, bytes, sumas);
+    expect(resultado.ok).toBe(false);
+    expect(resultado.motivo).toContain("64 MB");
   });
 });
 
