@@ -1,0 +1,70 @@
+{
+ "ola": "oracle-20261205",
+ "medio": "oracle",
+ "tareas": [
+  {
+   "id": "BON1202",
+   "ola": "capacidad-1002",
+   "titulo": "Detector automático de capas Bonsai por capacidad del dispositivo",
+   "archivos": [
+    "scripts/puente/bonsai-detector-capas.ts",
+    "scripts/puente/test-bonsai-detector-capas.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo TypeScript puro para detectar automáticamente qué versión de Bonsai es adecuada para un dispositivo según su capacidad de hardware disponible. El módulo debe: 1) Medir memoria RAM disponible (MemAvailable en Linux, free memory en macOS); 2) Detectar si hay GPU disponible y cuántas capas puede soportar (n-gpu-layers); 3) Medir espacio libre en disco; 4) Comparar contra umbrales: RAM ≥ 10GB libres → 27B, RAM 4-10GB → 9B, RAM < 4GB → 4B; 5) Exportar una función recomendarBonsai() que retorne objeto con versionApropiada, tamanoB, motivo, cpuOnly boolean; 6) Usar zod para validar el schema de salida. Escribe también tests puras con vitest que cubran: detección RAM alta, RAM media, RAM baja, sin GPU, con GPU, espacio insuficiente. Usa constantes: UMBRAL_27B_GB=10, UMBRAL_9B_GB=4, UMBRAL_4B_GB=2, ESPACIO_DISCO_GB=5.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "DSN1019Kb",
+   "ola": "Ola 1019D · Diseño de Alex: todas las variantes donde encajan, composición centrada por aparato, movimiento, transiciones y 3D con variaciones aprobadas",
+   "titulo": "Importar a la Librería las variaciones que Alex apruebe en el estudio",
+   "archivos": [
+    "scripts/puente/importar_variaciones_aprobadas.py",
+    "scripts/puente/test_importar_variaciones_aprobadas.py"
+   ],
+   "depende": [],
+   "prompt": "Lee las fichas JSON de `starseed_memory_root/diseno/variaciones-aprobadas/` (formato de `variaciones-de-identidad.md` §3, con `estado: \"aprobada\"`), valida y las publica con la API de Supabase del OS (claves por NOMBRE de variable de `.env.local`, nunca impresas): en `os_variaciones` si existe y, si no, en `library_public_items` (categoría diseño, carpeta de su familia, etiquetas y referencias en el payload). Idempotente por clave+nombre; modo `--seco`. Funciones puras probadas sin red. Fuentes de verdad: `memory/diseno/identidades.md` §«Decisiones de Alex 2026-10-19», `memory/diseno/estudio-audiovisual/references/adn-y-tokens.md` (§4, §5 y §7b), `fundamentos-diseno.md`, `variaciones-de-identidad.md` y sus `examples/`, y `architecture/variaciones-publicas.md`. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos que ya existen SOLO añadir; módulos PUROS cuando se pueda; pruebas sin red; nada de `any`; solo se animan transform, opacity, filter y clip-path; siempre versión de movimiento reducido; tokens, nunca hexadecimales sueltos; Satoshi solo por su CSS de Fontshare (licencia ITF: nunca sus archivos en el repo); comentarios y textos en español con acentos.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261019-074108-DSN1019K`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261019-074108-DSN1019K:refs/remotes/origin/nube/a1-20261019-074108-DSN1019K\"` y `git cherry-pick --no-commit 6af3b03ed45b 0db6927cecb9 d42cae4564d7`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/importar_variaciones_aprobadas.py, scripts/puente/test_importar_variaciones_aprobadas.py, scripts/puente/test_jev.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261019-074108-DSN1019K"
+  },
+  {
+   "id": "FLU1014Ec",
+   "ola": "Ola 1014T · Traslado de n8n Cloud al motor propio de Flujos (la prueba vence el 2026-10-18)",
+   "titulo": "Flujos · prueba de traslado: el flujo de n8n da lo mismo en el motor propio (sombra permanente)",
+   "archivos": [
+    "scripts/puente/flujos/sombra.py",
+    "scripts/puente/flujos/test_traslado_n8n.py"
+   ],
+   "depende": [],
+   "prompt": "La comparación en sombra del §5 del contrato, como orden y como prueba. `sombra.py`: importa con `importar_n8n` cada JSON de la carpeta de exportación de n8n más reciente (`memory/aprendizaje-externos/n8n-export/<fecha>/*.json`, sin los `.informe.md`); por cada webhook del flujo crea un evento de prueba con el cuerpo de `produccion_webhooks._cuerpo_evento` (sha `sombra`, medios, tareas y datos), lo deja como archivo de gancho en una carpeta TEMPORAL (`<ms>-<ruta>.json` con `{ruta, recibido, cuerpo}`), corre `disparadores.pendientes(raiz=tmp)` y `motor.ejecutar` con el REGISTRO real (parchea `motor.RAIZ_FLUJOS` a la carpeta temporal: jamás toca `starseed_memory_root/flujos`) y compara la salida con lo que daría n8n: los `assignments` de cada Set de esa rama evaluados contra `{\"body\": cuerpo}` (constantes tal cual; `={{ $json.body.X }}` → `cuerpo[X]`). Escribe el informe en `memory/aprendizaje-externos/sombra-<AAAA-MM-DD>.json` (por evento: esperado, obtenido, coincide) y sale con 1 si algo no coincide. `test_traslado_n8n.py`: lo mismo con el JSON exportado el 2026-10-11 (`memory/aprendizaje-externos/n8n-export/2026-10-11/starseed-producci-n-puentes.json`) → los 3 eventos coinciden. Contrato: architecture/puente-propio-flujos.md §3 y §5 (léelo antes). Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; sin red ni procesos en las pruebas; nunca valores de credenciales, solo nombres de variables; comentarios en español.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39099318000`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39099318000:refs/remotes/origin/nube/39099318000\"` y `git cherry-pick --no-commit a423bd1e6111`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: memory/aprendizaje-externos/sombra-2026-10-11.json, memory/aprendizaje-olas.md, scripts/puente/flujos/sombra.py, scripts/puente/flujos/test_traslado_n8n.py, scripts/puente/repartir_nube.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39099318000",
+   "dependencias_ya_en_main": [
+    "FLU1014A",
+    "FLU1014B",
+    "FLU1014C",
+    "FLU1014D"
+   ]
+  },
+  {
+   "id": "FLU1014Eb",
+   "ola": "Ola 1014T · Traslado de n8n Cloud al motor propio de Flujos (la prueba vence el 2026-10-18)",
+   "titulo": "Flujos · prueba de traslado: el flujo de n8n da lo mismo en el motor propio (sombra permanente)",
+   "archivos": [
+    "scripts/puente/flujos/sombra.py",
+    "scripts/puente/flujos/test_traslado_n8n.py"
+   ],
+   "depende": [],
+   "prompt": "La comparación en sombra del §5 del contrato, como orden y como prueba. `sombra.py`: importa con `importar_n8n` cada JSON de la carpeta de exportación de n8n más reciente (`memory/aprendizaje-externos/n8n-export/<fecha>/*.json`, sin los `.informe.md`); por cada webhook del flujo crea un evento de prueba con el cuerpo de `produccion_webhooks._cuerpo_evento` (sha `sombra`, medios, tareas y datos), lo deja como archivo de gancho en una carpeta TEMPORAL (`<ms>-<ruta>.json` con `{ruta, recibido, cuerpo}`), corre `disparadores.pendientes(raiz=tmp)` y `motor.ejecutar` con el REGISTRO real (parchea `motor.RAIZ_FLUJOS` a la carpeta temporal: jamás toca `starseed_memory_root/flujos`) y compara la salida con lo que daría n8n: los `assignments` de cada Set de esa rama evaluados contra `{\"body\": cuerpo}` (constantes tal cual; `={{ $json.body.X }}` → `cuerpo[X]`). Escribe el informe en `memory/aprendizaje-externos/sombra-<AAAA-MM-DD>.json` (por evento: esperado, obtenido, coincide) y sale con 1 si algo no coincide. `test_traslado_n8n.py`: lo mismo con el JSON exportado el 2026-10-11 (`memory/aprendizaje-externos/n8n-export/2026-10-11/starseed-producci-n-puentes.json`) → los 3 eventos coinciden. Contrato: architecture/puente-propio-flujos.md §3 y §5 (léelo antes). Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; sin red ni procesos en las pruebas; nunca valores de credenciales, solo nombres de variables; comentarios en español.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261017-003646`)\nUn agente de la nube ya avanzó esta tarea (en la Mac no pasa: pruebas del puente: gentes(colas, ahora, ruta).get(\"FLU1014A\"), 1)\n            # Pasados los dos días, esas colas ya no cuentan ni hay envío que devolver.\n            tres_dias_despues = ahora + 3 * 86400\n>           self.assertIsNone(R.envios_vigentes(colas, tres_dias_despues, ruta).get(\"FLU1014A\"))\nE           AssertionError: 3 is not None\n\nscripts/puente/test_repartir_nube.py:533: AssertionError\n=========================== short test summary info ============================\nFAILED scripts/puente/test_repartir_nube.py::EnvioDevueltoPorElMedio::test_se_anota_y_cuenta_contra_el_tope\n1 failed, 70 passed in 0.82s\n). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261017-003646:refs/remotes/origin/nube/a1-20261017-003646\"` y `git cherry-pick --no-commit f2d0ccaeafe4 d0bc511dce1e 23a89904b418 2f13fa3345cf`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: memory/aprendizaje-externos/sombra-2026-10-11.json, memory/aprendizaje-olas.md, scripts/puente/flujos/sombra.py, scripts/puente/flujos/test_traslado_n8n.py, scripts/puente/repartir_nube.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261017-003646",
+   "dependencias_ya_en_main": [
+    "FLU1014A",
+    "FLU1014B",
+    "FLU1014C",
+    "FLU1014D"
+   ]
+  }
+ ]
+}
