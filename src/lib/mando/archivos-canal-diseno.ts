@@ -1,54 +1,64 @@
-import type { AdjuntoRicoCanal } from "@/lib/mando/mensajes-ricos-canal";
+export type FormatoDiseno =
+    | "vector-svg"
+    | "imagen"
+    | "video"
+    | "audio"
+    | "timeline"
+    | "blender-3d"
+    | "lut"
+    | "hyperframes-html"
+    | "json"
+    | "markdown"
+    | "csv"
+    | "archivo";
 
-export type FormatoSoportado =
-    | "SVG"
-    | "PNG"
-    | "MP4"
-    | "WAV"
-    | "OTIO"
-    | "BLEND"
-    | "CUBE";
-
-export type AdjuntoNormalizado = AdjuntoRicoCanal & {
-    formatoNormalizado: FormatoSoportado;
-    tieneCopiaDrive: boolean;
+export type AdjuntoCanalDiseno = {
+    nombre: string;
+    formato: FormatoDiseno;
+    tamano: number;
+    ruta_capa: string;
+    url_biblioteca: string;
+    url_visor: string;
+    url_drive?: string;
 };
 
-export type AdjuntosPorFormato = Record<FormatoSoportado, AdjuntoNormalizado[]>;
+export type AdjuntosPorFormato = Record<FormatoDiseno, AdjuntoCanalDiseno[]>;
 
-export const FORMATOS_SOPORTADOS: FormatoSoportado[] = [
-    "SVG",
-    "PNG",
-    "MP4",
-    "WAV",
-    "OTIO",
-    "BLEND",
-    "CUBE",
+export const FORMATOS_DISENO: FormatoDiseno[] = [
+    "vector-svg",
+    "imagen",
+    "video",
+    "audio",
+    "timeline",
+    "blender-3d",
+    "lut",
+    "hyperframes-html",
+    "json",
+    "markdown",
+    "csv",
+    "archivo",
 ];
 
-export function normalizarAdjuntosDiseno(
-    adjuntos: AdjuntoRicoCanal[]
-): AdjuntoNormalizado[] {
-    return adjuntos
-        .map((adjunto) => {
-            const formatoNormalizado = normalizarFormato(adjunto.formato);
-            if (!formatoNormalizado) return null;
-            return {
-                ...adjunto,
-                formatoNormalizado,
-                tieneCopiaDrive: Boolean(adjunto.url_drive),
-            };
-        })
-        .filter((adjunto): adjunto is AdjuntoNormalizado => adjunto !== null);
+export function normalizarAdjuntosDiseno(raw: AdjuntoCanalDiseno[]): AdjuntoCanalDiseno[] {
+    return raw.map((adjunto) => {
+        const urlBibliotecaCompleta = `/library?tab=personal&capa=produccion-starseed&ruta=${encodeURIComponent(
+            adjunto.ruta_capa
+        )}`;
+
+        return {
+            ...adjunto,
+            url_biblioteca: urlBibliotecaCompleta,
+        };
+    });
 }
 
 export function agruparAdjuntosPorFormato(
-    adjuntos: AdjuntoNormalizado[]
+    lista: AdjuntoCanalDiseno[]
 ): AdjuntosPorFormato {
     const grupos: Partial<AdjuntosPorFormato> = {};
 
-    for (const adjunto of adjuntos) {
-        const formato = adjunto.formatoNormalizado;
+    for (const adjunto of lista) {
+        const formato = adjunto.formato;
         if (!grupos[formato]) {
             grupos[formato] = [];
         }
@@ -56,32 +66,42 @@ export function agruparAdjuntosPorFormato(
     }
 
     const resultado: AdjuntosPorFormato = {
-        SVG: [],
-        PNG: [],
-        MP4: [],
-        WAV: [],
-        OTIO: [],
-        BLEND: [],
-        CUBE: [],
+        "vector-svg": [],
+        imagen: [],
+        video: [],
+        audio: [],
+        timeline: [],
+        "blender-3d": [],
+        lut: [],
+        "hyperframes-html": [],
+        json: [],
+        markdown: [],
+        csv: [],
+        archivo: [],
     };
 
-    for (const formato of FORMATOS_SOPORTADOS) {
+    for (const formato of FORMATOS_DISENO) {
         resultado[formato] = grupos[formato] ?? [];
     }
 
     return resultado;
 }
 
-function normalizarFormato(formato: string): FormatoSoportado | null {
-    const upper = formato.toUpperCase();
+export function etiquetaFormatoDiseno(formato: string): string {
+    const etiquetas: Record<string, string> = {
+        "vector-svg": "Vector SVG",
+        imagen: "Imagen",
+        video: "Vídeo",
+        audio: "Audio",
+        timeline: "Línea de tiempo",
+        "blender-3d": "Blender 3D",
+        lut: "LUT",
+        "hyperframes-html": "HyperFrames HTML",
+        json: "JSON",
+        markdown: "Markdown",
+        csv: "CSV",
+        archivo: "Archivo",
+    };
 
-    if (upper === "SVG") return "SVG";
-    if (upper === "PNG") return "PNG";
-    if (upper === "MP4") return "MP4";
-    if (upper === "WAV") return "WAV";
-    if (upper === "OTIO") return "OTIO";
-    if (upper === "BLEND") return "BLEND";
-    if (upper === "CUBE") return "CUBE";
-
-    return null;
+    return etiquetas[formato] ?? formato;
 }
