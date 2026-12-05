@@ -1,0 +1,103 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "ola": "direccion-1205a",
+   "prioridad": 99,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "id": "PUE1205A-d1",
+   "titulo": "Puertas: las guardias de todo el repo corren SIEMPRE antes de integrar, y nadie deja roto vitest.config.ts en la copia principal (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/traer_nube.py",
+    "scripts/enjambre/starseed-enjambre.py",
+    "config/pruebas-guardia.json"
+   ],
+   "depende": [],
+   "prompt": "Medido el 05-12 (dirección): la autopublicación llevaba frenada por DOS guardias de vitest rojas en el CI que las puertas de la Mac no vieron, porque las puertas solo corren `vitest related`:\n(1) `src/lib/aurora/__tests__/una-sola-voz.test.ts` — el salvavidas de TU14b (d7b16820d0) reescribió `src/lib/traductor/voz-habla.ts` con `new SpeechSynthesisUtterance` directo y entró a main. (2) `src/lib/nativa/__tests__/ci-cargo-check-por-sistema.test.ts` — CI1201R-d2 cambió la matriz de `.github/workflows/ci.yml` a macos-14 y la guardia pedía macos-latest. Ya los arreglé en 6df9149bcc; lo que falta es que no vuelva a pasar.\nADEMÁS: el 04-12 a las 09:22 un agente dejó SIN COMMIT en la copia principal (/Users/alex/Documents/starseed-os-main) un `vitest.config.ts` recortado (include solo `tests/**`): durante 43 h todo `npx vitest run src/...` en la copia principal decía «No test files found» y se perdió el aislamiento STARSEED_ROOT de las pruebas. Lo restauré con `git checkout -- vitest.config.ts` (copia del roto en /tmp/vitest.config.ts.roto-1204).\nQUÉ HACER:\n(a) `config/pruebas-guardia.json`: lista de pruebas-guardia que revisan TODO el repo (empieza con las dos de arriba; añade las demás que encuentres que recorren `src/` o leen `.github/workflows`: búscalas con grep de `readdirSync`/`workflows` en `src/**/__tests__`). Deben ser rápidas (<10 s cada una).\n(b) En `traer_nube._puertas` y en las puertas del orquestador (scripts/enjambre/starseed-enjambre.py, donde corre tsc/vitest antes de integrar): además de `vitest related`, correr SIEMPRE las de esa lista con `npx vitest run <rutas>`; si alguna falla, la tarea no entra a main y el motivo dice qué guardia y qué línea.\n(c) `scripts/puente/guardia_config_raiz.py` (función pura + orden `revisar`): si en la copia principal hay cambios SIN COMMIT en archivos protegidos de la raíz (vitest.config.ts, vitest.native.config.ts, tsconfig.json, package.json, next.config.ts, middleware de src/, .github/workflows/*), guarda copia en ~/.starseed/config-raiz-apartada/<fecha>/ y restaura con `git checkout -- <archivo>`, y avisa UNA línea en el canal principal. Que la llame `autocuracion_mando` en su pasada.\nLos «salvavidas» jamás deben llegar a main sin pasar puertas: si hoy pueden, explica por dónde en el informe de la tarea y tápalo.\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (repos git temporales y dobles).\n(d) MÁS HECHOS del 05-12 04:35: en la copia principal había 11 rutas SIN SEGUIMIENTO que agentes escribieron directamente en main en vez de en su worktree (src/lib/capacidad/*, src/lib/bonsai-detector.ts, src/lib/bonsai-perfiles.ts, src/lib/date-formatter.ts, src/lib/text-utils.ts, scripts/transformacion/, scripts/validacion/, scripts/puente/detect_bonsai_version.py, tests/, propuesta-tareas-capacidad-1002.json y encargos-capacidad.json con tareas inventadas «CP11xx · capacidad-1002»). Con eso el orquestador se niega a arrancar («working tree de main con cambios sin commit — no arranco»): si el orquestador vivo hubiera muerto, no habría vuelto a arrancar nadie. Las aparté a ~/.starseed/huerfanos-wt/main-1205/. La guardia de (c) también debe APARTAR (no borrar) rutas sin seguimiento ajenas en la copia principal, avisar en el canal y decir qué proceso las escribió si se puede saber. Averigua qué director/agente crea «encargos-capacidad.json» con trabajo de relleno inventado en la raíz (hay 3 `agy --hub --add-dir` sobre la copia principal) y córtalo: ningún director inventa tareas de relleno ni escribe fuera de un worktree; el trabajo sale del plan y de las peticiones de Maggasukha.\n\n## PARTE 1 DE 2 (la dirección dividió PUE1205A: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: scripts/puente/traer_nube.py, scripts/enjambre/starseed-enjambre.py, config/pruebas-guardia.json. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "PUE1205A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  },
+  {
+   "id": "IMN1021K2c",
+   "ola": "1021I",
+   "titulo": "Imaginación · renombrar textos en la ramificación y el diseñador de olas",
+   "archivos": [
+    "src/components/mando/ramificacion-agentes.tsx",
+    "src/components/mando/disenador-ola.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/imaginacion-autodesarrollo.md (§ indicado). §2. Cambia SOLO textos y comentarios que digan «sueño(s) profundo(s)» o «Dream» por «imaginación profunda» o «imaginación diaria». Nada de identificadores. Las pruebas existentes deben seguir en verde. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; lo puro sin red, sin disco y con el reloj por parámetro; en TypeScript, módulos que importe el cliente sin `node:*` y nada de `any`; en Python, pruebas con unittest/pytest sin red; textos en español con acentos; honestidad radical (lo no verificado se dice como tal, nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39708414976`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39708414976:refs/remotes/origin/nube/39708414976\"` y `git cherry-pick --no-commit 5e095a2ec91b`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/mando/disenador-ola.tsx, src/components/mando/ramificacion-agentes.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39708414976"
+  },
+  {
+   "id": "GDL1020Ab",
+   "ola": "1020U",
+   "titulo": "Actualizaciones · canal de Codeberg para repos que se mudaron (gallery-dl)",
+   "archivos": [
+    "src/lib/library/actualizaciones.ts",
+    "src/lib/library/__tests__/actualizaciones-codeberg.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). Añade el canal `codeberg`: Codeberg es Forgejo, con API compatible con Gitea: `GET https://codeberg.org/api/v1/repos/{dueño}/{repo}/releases?limit=1` y, si no hay versiones, `GET …/tags?limit=1`. Mismas funciones puras con `fetch` inyectado que el resto del módulo y el mismo resultado. Un paquete puede declarar `trasladadoA: \"codeberg:<dueño>/<repo>\"` y entonces se sigue allí. La ruta exacta de gallery-dl en Codeberg NO está verificada: las pruebas usan un repo de ejemplo y NO escribas una ruta en ningún catálogo. Pruebas con fetch simulado: versión desde releases, respaldo a tags, error de red honesto. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261023-050033`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261023-050033:refs/remotes/origin/nube/a1-20261023-050033\"` y `git cherry-pick --no-commit 31d91eecad14 31d2da4496d1 55879af95ab9 0e54e8d29762 9236d0355ab6`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: memory/aprendizaje-olas.md, src/app/api/library/actualizaciones/route.ts, src/lib/library/__tests__/actualizaciones-codeberg.test.ts, src/lib/library/actualizaciones.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261023-050033",
+   "dependencias_ya_en_main": [
+    "RLB1020F"
+   ]
+  },
+  {
+   "id": "IMN1021K2b",
+   "ola": "1021I",
+   "titulo": "Imaginación · renombrar textos en la ramificación y el diseñador de olas",
+   "archivos": [
+    "src/components/mando/ramificacion-agentes.tsx",
+    "src/components/mando/disenador-ola.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/imaginacion-autodesarrollo.md (§ indicado). §2. Cambia SOLO textos y comentarios que digan «sueño(s) profundo(s)» o «Dream» por «imaginación profunda» o «imaginación diaria». Nada de identificadores. Las pruebas existentes deben seguir en verde. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; lo puro sin red, sin disco y con el reloj por parámetro; en TypeScript, módulos que importe el cliente sin `node:*` y nada de `any`; en Python, pruebas con unittest/pytest sin red; textos en español con acentos; honestidad radical (lo no verificado se dice como tal, nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39561950516`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39561950516:refs/remotes/origin/nube/39561950516\"` y `git cherry-pick --no-commit 09788b3d47b3`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/mando/disenador-ola.tsx, src/components/mando/ramificacion-agentes.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39561950516"
+  },
+  {
+   "id": "RLB1020Bc",
+   "ola": "repos-libreria-1020",
+   "titulo": "Biblioteca · canal releases en el módulo puro actualizaciones.ts",
+   "archivos": [
+    "src/lib/library/actualizaciones.ts",
+    "src/lib/library/__tests__/actualizaciones.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/repos-libreria-1020.md §1 y §4. Hoy src/lib/library/actualizaciones.ts (módulo PURO, sin fs ni node:*) solo consulta el último commit de GitHub o la ficha de HF. Dale paridad con available-updates.ts añadiendo el canal releases, SIN romper lo existente ni sus pruebas.\n\n1. `urlDeConsulta(upstream, canal?)`: con canal==='releases' devuelve `https://api.github.com/repos/<owner/repo>/releases/latest`; con 'tags' → `/tags?per_page=1`; por defecto (o 'commits') lo de ahora (`/commits?per_page=1`). Mantén la firma retrocompatible (canal opcional; sin canal, igual que hoy).\n2. `leerVersion(upstream, json, canal?)`: releases → { version: tag_name, fecha: published_at }; tags → { version: name, fecha: null }; commits/HF como hoy. Usa esCadena; si no se puede leer, null.\n3. `compararVersiones` sigue igual; como un tag no es un sha, cuando los dos lados son tags iguales debe dar 'igual' y distintos 'hay-actualizacion' (añade comparación de tags normalizados: quita 'v' inicial, compara por igualdad textual; si no son shas ni tags comparables, 'desconocida').\n4. Tests nuevos para releases y tags; deja pasar los tests actuales de commits/HF.\n Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; módulos puros sin `node:*` en cliente; nada de `any`; honestidad radical en cada ficha (qué hace DE VERDAD; botón deshabilitado con `comingSoon:true` si aún no hay efecto); respeta `canal` y licencia de cada entrada; NO incluyas zhaoxuya520/reverse-skill (excluida por seguridad).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39517405142`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39517405142:refs/remotes/origin/nube/39517405142\"` y `git cherry-pick --no-commit f2504ccd9bfb`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/library/__tests__/actualizaciones.test.ts, src/lib/library/actualizaciones.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39517405142"
+  },
+  {
+   "id": "DGM1018Cb",
+   "ola": "Ola 1018D · Diagramas con Diagram Design en Astraura: chats, lienzo, pizarra, escritorio, capas flotantes, 3D y XR",
+   "titulo": "Diagramas · aislar y validar el HTML generado antes de mostrarlo",
+   "archivos": [
+    "src/lib/diagramas/aislar-diagrama.ts",
+    "src/lib/diagramas/__tests__/aislar-diagrama.test.ts"
+   ],
+   "depende": [],
+   "prompt": "PURO: `prepararDiagrama(html, { permitirAnimacion })` → { ok, srcdoc, sandbox, motivos }: exige un solo documento con `<svg>`; quita `<link>`/`@import`/`url(http…)` remotos y cualquier `<iframe>`, `<object>`, `<embed>`, `<form>`, `on*=` y `javascript:`; inserta `<meta http-equiv=\"Content-Security-Policy\">` con default-src 'none', style-src 'unsafe-inline', img-src data:, font-src data: y script-src 'unsafe-inline' SOLO si permitirAnimacion; sandbox = \"allow-scripts\" con animación y \"\" sin ella (nunca allow-same-origin); límite 2 MB. Pruebas con HTML malicioso y con una plantilla de vendor/habilidades/diagram-design/assets. Contrato: architecture/diagramas.md (léelo entero antes de empezar) y los que amplía (protomolecula.md, laya-y-habilidades.md, fondos-shaders.md, video-hyperframes.md, starseed-xr.md). La skill está en vendor/habilidades/diagram-design/ (MIT; cítala). Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; todo HTML de diagrama se muestra SOLO en iframe `sandbox` sin `allow-same-origin` y sin red ni recursos externos (fuentes del OS, nunca Google Fonts en tiempo de uso); módulos PUROS siempre que se pueda; pruebas sin red y sin navegador real salvo Testing Library; nada de `any`; lo privado nunca sale de las neuronas de la persona; comentarios y textos en español con acentos.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39475443127`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39475443127:refs/remotes/origin/nube/39475443127\"` y `git cherry-pick --no-commit 2be1307a7d29 a756f8c462e1`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/posts/embedded-content-window.tsx, src/lib/diagramas/__tests__/aislar-diagrama.test.ts, src/lib/diagramas/aislar-diagrama.ts, src/lib/mando/__tests__/bloqueadas.test.ts, src/lib/mando/medidores.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39475443127"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "PUE1205A-d1",
+   "GDL1020Ab",
+   "IMN1021K2b",
+   "IMN1021K2c",
+   "RLB1020Bc",
+   "DGM1018Cb"
+  ]
+ }
+}
