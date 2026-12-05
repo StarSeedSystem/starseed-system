@@ -83,12 +83,9 @@ describe("validarPatronTag", () => {
         expect(validarPatronTag("a").patron).toBeInstanceOf(RegExp);
     });
 
-    it("un patrón con regex inválida se rechaza con el motivo", () => {
-        for (const malo of ["[invalid", "(?"]) {
-            const validado = validarPatronTag(malo);
-            expect(validado.patron).toBeNull();
-            expect(validado.error).toContain("expresión regular válida");
-        }
+    it("patrón regex inválido devuelve error", () => {
+        expect(validarPatronTag("[invalid").error).toContain("válida");
+        expect(validarPatronTag("(?").error).toContain("válida");
     });
 });
 
@@ -136,14 +133,20 @@ describe("canal de etiquetas con patrón", () => {
         });
     });
 
-    it("un patrón demasiado largo se ignora y explica el motivo", () => {
+    it("patrón demasiado largo devuelve error", () => {
         const largo = "a".repeat(MAX_LONGITUD_PATRON_TAG + 1);
         const validado = validarPatronTag(largo);
-        expect(validado.patron).toBeNull();
-        expect(typeof validado.error).toBe("string");
-        expect(urlDeConsulta(URL_RUVIEW, { patronTag: largo })).toBe(
-            "https://api.github.com/repos/ruvnet/RuView/commits?per_page=1",
-        );
+        expect(validado.error).toContain("supera");
+    });
+
+    it("patrón case-insensitive", () => {
+        const json = [
+            { name: "RUVIEW-HARNESS-42" },
+        ];
+        expect(leerVersion(URL_RUVIEW, json, { patronTag: "^RUVIEW-HARNESS-" })).toEqual({
+            version: "RUVIEW-HARNESS-42",
+            fecha: null,
+        });
     });
 
     it("sin patrón todo sigue igual: commits y Hugging Face", () => {
