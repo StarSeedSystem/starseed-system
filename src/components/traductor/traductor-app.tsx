@@ -2,9 +2,10 @@
 
 /** TU21 · Aplicación del Traductor (TRA1116-APP-F1): tres pestañas en cristal del OS y el
  *  servicio real de la casa; Astraura queda fuera del modo privado y lo pesado se carga al usarlo. */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Languages, MessageCircle, WifiOff } from "lucide-react";
 import { PanelTexto } from "./panel-texto";
+import { PanelConversacion } from "./panel-conversacion";
 import { SelectorPar, type Par } from "./selector-par";
 import { crearServicioTraductor, type ResultadoServicioTraductor } from "@/lib/traductor/servicio";
 import { aceptarAviso, type AlmacenAvisos } from "@/lib/traductor/privacidad";
@@ -16,7 +17,13 @@ import { IDIOMAS } from "@/lib/idiomas/idiomas";
 import { leer } from "@/lib/traduccion/preferencias";
 import { ALCANCES_PRIVADOS, motorAstraura, motorLibreTranslate, motorNavegador, type MotorTraduccion } from "@/lib/traduccion/motor";
 import { crearClienteLibreTranslate } from "@/lib/traduccion/libretranslate";
-import type { EstadoPar, ParIdiomas } from "@/lib/traductor/tipos";
+import type { EstadoPar, ParIdiomas, ResultadoTraductor } from "@/lib/traductor/tipos";
+import {
+    estadoInicial, procesarEvento, type DependenciasConversacion, type EfectoConversacion,
+    type EstadoConversacion, type EventoConversacion, type Hablante, type TurnoCompleto,
+} from "@/lib/traductor/conversacion";
+import { crearEscucha, type EscuchaVoz, type IdiomaReconocimiento } from "@/lib/traductor/voz-escucha";
+import { cuandoTermine, detener as detenerVoz, hablar as hablarVoz, vocesDe } from "@/lib/traductor/voz-habla";
 const BASE_LT = process.env.NEXT_PUBLIC_LIBRETRANSLATE || "http://127.0.0.1:5100";
 const URL_TRANSFORMERS = "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2/dist/transformers.min.js";
 export interface TraductorAppProps { motores?: MotorTraduccion[]; privado?: boolean; perfilId?: string }
@@ -89,21 +96,130 @@ export function TraductorApp({ motores, privado: privadoForzado, perfilId = "" }
                     {servicio ? <PanelTexto servicio={servicio} voz={voz} par={parServicio} onCambiarPar={alCambiarPar} alAceptarAviso={(motor) => aceptarAviso(motor, almacen)} /> : <p className="text-sm text-white/60">Preparando los traductores de este aparato…</p>}
                 </section>
             )}
-            {pestana === "conversacion" && <Conversacion servicio={servicio} par={parServicio} />}
+            {pestana === "conversacion" && <Conversacion servicio={servicio} par={parServicio} voz={voz} />}
             {pestana === "sin-internet" && <SinInternet almacen={almacen} />}
         </div>
     );
 }
-function Conversacion({ servicio, par }: { servicio: Servicio | null; par: ParIdiomas }) {
-    const [texto, setTexto] = useState(""); const [turnos, setTurnos] = useState<string[]>([]);
-    const traducirTurno = async () => { if (!servicio || !texto.trim()) return; const r = await servicio.traducir(texto, { origen: par.destino, destino: par.origen === "auto" ? "es" : par.origen }); if ("texto" in r) { setTurnos((t) => [`${texto} → ${r.texto}`, ...t]); setTexto(""); } };
+function Conversacion({ servicio, par, voz }: { servicio: Servicio | null; par: ParIdiomas; voz: { hablar: (texto: string, idioma: string) => { ok: boolean; motivo?: string } } | null }) {
+    const [estado, setEstado] = useState<EstadoConversacion>(estadoInicial);
+    const [turnos, setTurnos] = useState<TurnoCompleto[]>([]);
+    const [error, setError] = useState<string | null>(null);
+    const [escucha] = useState<EscuchaVoz>(() => crearEscucha({}));
+    const [reconocimiento, setReconocimiento] = useState(false);
+    const [audioSaleDelAparato, setAudioSaleDelAparato] = useState(false);
+    const estadoRef = useRef(estado);
+    const saltar = useRef(false);
+    estadoRef.current = estado;
+    const idiomaA = par.origen === "auto" ? "es" : par.origen;
+    const idiomaB = par.destino;
+    const idiomaARef = useRef(idiomaA), idiomaBRef = useRef(idiomaB);
+    idiomaARef.current = idiomaA;
+    idiomaBRef.current = idiomaB;
+    const hayVoz = voz !== null;
+    const vozDisponible = (idioma: string) => hayVoz && vocesDe(idioma).length > 0;
+
+    useEffect(() => {
+        const d = escucha.disponible();
+        setReconocimiento(d.ok);
+        setAudioSaleDelAparato(d.audioSaleDelAparato);
+        return () => { escucha.detener(); detenerVoz(); };
+    }, [escucha]);
+
+    async function traducir(texto: string, parIdiomas: ParIdiomas): Promise<ResultadoTraductor> {
+        if (!servicio) throw new Error("El traductor todavía se está preparando.");
+        const r = await servicio.traducir(texto, parIdiomas);
+        if ("texto" in r) return r;
+        if ("error" in r) throw new Error(r.error);
+        throw new Error("La traducción necesita que aceptes el aviso de privacidad.");
+    }
+
+    function ejecutar(efecto: EfectoConversacion): void {
+        if (efecto.tipo === "iniciarReconocimiento") {
+            if (saltar.current) { saltar.current = false; return; }
+            escucha.iniciar(efecto.idioma as IdiomaReconocimiento, {
+                alResultado: (r) => procesar({ tipo: r.provisional ? "resultadoParcial" : "resultadoFinal", texto: r.texto }),
+                alError: (_e, mensaje) => procesar({ tipo: "error", motivo: mensaje, contexto: "reconocimiento" }),
+            });
+        } else if (efecto.tipo === "detenerReconocimiento") escucha.detener();
+        else if (efecto.tipo === "traducir") {
+            void traducir(efecto.texto, efecto.par).then((resultado) => {
+                const efectos = procesar({ tipo: "traduccionLista", resultado });
+                if (estadoRef.current.fase === "hablando" && !efectos.some((e) => e.tipo === "hablar")) setTimeout(() => procesar({ tipo: "finDeVoz" }), 0);
+            }).catch((e) => procesar({ tipo: "error", motivo: e instanceof Error ? e.message : String(e), contexto: "traduccion" }));
+        } else if (efecto.tipo === "hablar") {
+            const salida = vozDisponible(efecto.idioma) ? hablarVoz(efecto.texto, efecto.idioma) : { ok: false, motivo: "Este aparato no ofrece voz de salida" };
+            if (!salida.ok) { setError(salida.motivo ?? "No hay voz de salida; el turno queda como texto."); procesar({ tipo: "finDeVoz" }); }
+            else cuandoTermine((ok) => { if (ok) procesar({ tipo: "finDeVoz" }); });
+        } else if (efecto.tipo === "detenerVoz") detenerVoz();
+        else if (efecto.tipo === "emitirTurno") { const turno = efecto.turno; setTurnos((previos) => [...previos, turno]); }
+        else setError(efecto.mensaje);
+    }
+
+    function procesar(evento: EventoConversacion): EfectoConversacion[] {
+        const deps: DependenciasConversacion = {
+            reloj: () => (typeof performance === "undefined" ? Date.now() : performance.now()),
+            reconocimiento: {
+                disponible: () => (saltar.current ? { ok: true, audioSaleDelAparato: false } : escucha.disponible()),
+                iniciar: (idioma, callbacks) => escucha.iniciar(idioma as IdiomaReconocimiento, callbacks),
+                detener: () => escucha.detener(),
+            },
+            traducir,
+            voz: {
+                disponible: (idioma) => (vozDisponible(idioma) ? { ok: true } : { ok: false, motivo: "Este aparato no ofrece voz de salida" }),
+                hablar: (texto, idioma) => (vozDisponible(idioma) ? hablarVoz(texto, idioma) : { ok: false }),
+                detener: detenerVoz,
+                cuandoTermine,
+            },
+            parIdiomas: (quien) => (quien === "A"
+                ? { origen: idiomaARef.current, destino: idiomaBRef.current }
+                : { origen: idiomaBRef.current, destino: idiomaARef.current }),
+            alTurnoCompleto: () => {},
+            alCambioEstado: (nuevo) => { estadoRef.current = nuevo; },
+        };
+        const resultado = procesarEvento(estadoRef.current, evento, deps);
+        estadoRef.current = resultado.estado;
+        setEstado(resultado.estado);
+        resultado.efectos.forEach(ejecutar);
+        return resultado.efectos;
+    }
+
+    const pulsar = (quien: Hablante) => {
+        saltar.current = false;
+        setError(null);
+        procesar({ tipo: "pulsarHablar", quien });
+    };
+
+    const escribir = (quien: Hablante) => {
+        if (estadoRef.current.fase !== "inactivo") {
+            if (estadoRef.current.fase !== "escuchando") return;
+            procesar({ tipo: "error", motivo: "Escritura manual", contexto: "reconocimiento" });
+        }
+        const texto = typeof window === "undefined" ? null : window.prompt(`Escribe el turno de la persona ${quien}`);
+        if (!texto?.trim()) return;
+        saltar.current = true;
+        setError(null);
+        procesar({ tipo: "pulsarHablar", quien });
+        procesar({ tipo: "resultadoFinal", texto: texto.trim() });
+    };
+
     return (
         <section role="tabpanel" id="panel-conversacion" aria-labelledby="tab-conversacion" className="flex flex-col gap-3">
             <h2 className="text-base font-medium">Conversación</h2>
-            <p className="text-sm text-white/60">Un turno cada vez. La voz depende del micrófono y las voces de tu aparato; si no hay voz, se dice.</p>
-            <textarea aria-label="Turno de conversación" value={texto} onChange={(e) => setTexto(e.target.value)} rows={3} placeholder="Escribe lo que dice la otra persona" className="w-full rounded-xl border border-white/15 bg-white/5 p-3 text-sm text-white outline-none placeholder:text-white/40 focus-visible:ring-2 focus-visible:ring-cyan-300" />
-            <button type="button" onClick={() => void traducirTurno()} disabled={!servicio} className="min-h-[44px] cursor-pointer rounded-xl bg-trinity-azure px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">Traducir turno</button>
-            <ul className="flex flex-col gap-2 text-sm text-white/80">{turnos.map((t, i) => <li key={i} className="rounded-xl border border-white/10 bg-black/20 p-3">{t}</li>)}</ul>
+            {error ? <p role="alert" className="rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-2 text-sm text-red-100">{error}</p> : null}
+            <PanelConversacion
+                estado={estado}
+                turnos={turnos}
+                idiomaA={idiomaA}
+                idiomaB={idiomaB}
+                reconocimientoA={reconocimiento}
+                reconocimientoB={reconocimiento}
+                vozA={vozDisponible(idiomaA)}
+                vozB={vozDisponible(idiomaB)}
+                audioSaleDelAparato={audioSaleDelAparato}
+                onPulsarHablar={pulsar}
+                onEscribir={escribir}
+            />
         </section>
     );
 }

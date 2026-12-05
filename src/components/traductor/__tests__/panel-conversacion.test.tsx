@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PanelConversacion, estadoDeLado, formatearMs, turnoEnCurso, type PanelConversacionProps } from "../panel-conversacion";
+import { TraductorApp } from "../traductor-app";
 import type { EstadoConversacion, TurnoCompleto } from "@/lib/traductor/conversacion";
+import type { MotorTraduccion } from "@/lib/traduccion/motor";
 
 const turnos: TurnoCompleto[] = [
     { quien: "A", texto: "Hola, ¿qué tal?", traduccion: "Hi, how are you?", msReconocer: 820, msTraducir: 140, msHablar: 950 },
@@ -148,6 +150,18 @@ describe("PanelConversacion", () => {
         expect(ladoB.getByText("Frase en curso")).toBeInTheDocument();
         expect(ladoB.getByText("Traduciendo…")).toBeInTheDocument();
         expect(ladoB.getByText(/traducción en curso/i)).toBeInTheDocument();
+    });
+
+    it("se aplica en la pestaña Conversación de la app, con su aviso y sin micrófono si no hay reconocimiento", async () => {
+        const motor: MotorTraduccion = { id: "paquete-local", alcance: "aparato", disponible: async () => true, traducir: async (textos) => textos };
+        render(<TraductorApp motores={[motor]} />);
+        await userEvent.click(screen.getByRole("tab", { name: "Conversación" }));
+        expect(screen.getByTestId("panel-conversacion")).toBeInTheDocument();
+        expect(screen.getByRole("note")).toHaveTextContent(/no es simultánea/i);
+        const mics = screen.getAllByRole("button", { name: /micrófono no disponible/i });
+        expect(mics).toHaveLength(2);
+        mics.forEach((mic) => expect(mic).toBeDisabled());
+        expect(screen.getAllByRole("button", { name: /escribir el turno/i })).toHaveLength(2);
     });
 
     describe("estadoDeLado cubre todas las fases", () => {
