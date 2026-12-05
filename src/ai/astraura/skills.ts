@@ -32,14 +32,10 @@ import {
   ATRIBUCION_EDUCACION_INFORMATICA, HABILIDAD_EDUCACION_INFORMATICA, comoCapacidadEducacion,
 } from "./habilidades/educacion-informatica";
 import { CAPACIDADES_REPOS_1026 } from "./habilidades/repos-1026";
-<<<<<<< HEAD
-import { HABILIDADES_INGENIERIA_A, comoCapacidad as comoCapacidadIngenieria } from "./habilidades/ingenieria-a";
-=======
 import {
   HABILIDADES_INGENIERIA_A,
   comoCapacidad as comoCapacidadIngenieria,
 } from "./habilidades/ingenieria-a";
->>>>>>> d7a39afaa (salvavidas · OPS1024Dc: trabajo del agente antes de las puertas (tsc / vitest))
 
 /** Espejo local de capacidades activas (lo mantiene sincronizado library-sync
  *  con `user_settings.prefs.capabilities` de la cuenta soberana). */
@@ -789,16 +785,6 @@ export const SKILL_CAPABILITIES: SkillCapability[] = [
    * lo que NO hacen hoy: sin instancia ni herramienta de Aurora que las consulte. Contrato:
    * architecture/repos-libreria-1026.md; datos en src/ai/astraura/habilidades/repos-1026.ts. */
   ...CAPACIDADES_REPOS_1026,
-  /* ═══ INGENIERÍA · Habilidades de ingeniería de Matt Pocock ═══════════════
-   * Mismas cinco habilidades de `habilidades/ingenieria-a.ts` (MIT), visibles
-   * en el registro junto a las de productividad: Ajustes, los agentes y el
-   * router las ofrecen. `comoCapacidad` usa el resumen (≤ 120 palabras) y
-   * `rutaCompleta` conserva el SKILL.md íntegro para las capas mayores. */
-  ...HABILIDADES_INGENIERIA_A.map((h) => ({
-    ...comoCapacidadIngenieria(h, "resumen"),
-    routing: {},
-    rutaCompleta: h.rutaCompleta,
-  })),
   /* ═══ HABILIDADES-INGENIERIA · Laya elige cuál aplica y el tamaño sale de la capa ═══
    * Encendida por defecto y desactivable (Ola 1018L · LYS1018K): contra lo que pide la
    * tarea, la capa reflejo pregunta a Laya con `preguntaHabilidad` (choice entre las
