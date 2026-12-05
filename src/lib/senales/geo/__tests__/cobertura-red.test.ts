@@ -68,11 +68,7 @@ describe("zonas de red: el mapa dibuja celdas, nunca puntos exactos", () => {
   });
 
   it("lo medido lleva borde continuo y hora; lo estimado, rayado y sin hora", () => {
-<<<<<<< HEAD
     const t = new Date(2026, 0, 1, 12, 30).getTime();
-=======
-    const t = Date.UTC(2026, 0, 1, 12, 30);
->>>>>>> 8e95cc23d (salvavidas · MRA10b: trabajo del agente antes de las puertas (tsc / vitest))
     const senales = [
       publicada({ id: "medida", origen: "medida", medidoEn: t }),
       publicada({ id: "estimada", origen: "estimada", medidoEn: null }),
@@ -92,7 +88,6 @@ describe("zonas de red: el mapa dibuja celdas, nunca puntos exactos", () => {
     expect(camposDeCapa(CAPA_POR_ID["red-publica"], marcasCon([]), AHORA, senales).map((c) => c.marcaId)).toEqual(["senal:p"]);
     expect(camposDeCapa(CAPA_POR_ID["red-comunidad"], marcasCon([]), AHORA, senales).map((c) => c.marcaId)).toEqual(["senal:c"]);
   });
-<<<<<<< HEAD
 
   it("cuenta aparte las que no traen zona legible y no dibuja ninguna", () => {
     const senales = [
@@ -115,6 +110,4 @@ describe("zonas de red: el mapa dibuja celdas, nunca puntos exactos", () => {
     expect(campos[0].lat).not.toBeCloseTo(40.4168, 2);
     expect(campos[0].lon).not.toBeCloseTo(-3.7038, 2);
   });
-=======
->>>>>>> 8e95cc23d (salvavidas · MRA10b: trabajo del agente antes de las puertas (tsc / vitest))
 });
