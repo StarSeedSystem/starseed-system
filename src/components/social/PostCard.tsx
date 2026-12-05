@@ -2,7 +2,6 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +18,6 @@ import {
     Music,
     Check,
     Send,
-    Lock,
     Trash2,
     Loader2,
     Clapperboard,
@@ -48,8 +46,6 @@ import { MenuBotIA } from "@/components/agentes-red/menu-bot-ia";
 import { FiltroBotsPublicacion } from "@/components/agentes-red/filtro-bots-publicacion";
 import { useReglasBloqueoBots } from "@/lib/agentes-red/use-agentes-red";
 import type { ShareResourceRef } from "@/lib/sharing/share-targets";
-
-const GOLD = "#E9C46A";
 
 /** ¿El id parece un uuid de os_posts real (no un fallback/sample)? */
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -402,7 +398,6 @@ function CommentThread({
     const [myUid, setMyUid] = useState<string | null>(null);
     const [myName, setMyName] = useState<string>(ALIAS_ANONIMO);
     const mounted = useRef(true);
-    // El filtro «Bots de IA» de la publicación se ofrece si hay bots a la vista, si se están ocultando o si ya hay regla.
     const reglasBots = useReglasBloqueoBots();
     const hayBots = comments.comments.some((c) => c.bot);
     const mostrarFiltroBots = hayBots || comments.ocultosPorBots > 0 || Boolean(reglasBots.publicaciones[postId]);
@@ -416,8 +411,6 @@ function CommentThread({
                 const user = data.session?.user;
                 if (!mounted.current) return;
                 setMyUid(user?.id ?? null);
-                // (SP092939) Sin nombre de perfil público, alias anónimo: el
-                // email de la cuenta nunca se muestra ni se persiste.
                 setMyName(nombrePublicoDesdeMetadata(user?.user_metadata));
             } catch {
                 /* sin sesión */
