@@ -8114,3 +8114,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `COL1205A` — otra cosa: devuelta de la nube: su run terminó
 - `CLR1205A` — otra cosa: intento 1
 - `IMG1205A` — no escribió nada: revisor: dividida en IMG1205A-d1, IMG1205A-d2, IMG1205A-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
+
+## 2026-12-05 18:35 · mg-oracle-1205-1051
+
+**Lo que se pidió.** Nodo de MetaGenesis: órdenes «desconectar
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (RTCOL1012Ae, RTLSD1020Bb, RTVZF1015T, RTS1010-TU-LL2d, RTHFR1018Hd, RTAV1011Dc). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `RTCOL1012Ae` — no escribió nada
+- `RTLSD1020Bb` — no escribió nada
+- `RTVZF1015T` — no escribió nada
+- `RTS1010-TU-LL2d` — no escribió nada
+- `RTHFR1018Hd` — no escribió nada
+- `RTAV1011Dc` — no escribió nada
