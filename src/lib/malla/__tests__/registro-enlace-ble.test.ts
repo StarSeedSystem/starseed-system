@@ -125,3 +125,17 @@ describe("BLE1110A · lineasPosteriores con la misma hora", () => {
     expect(lineasPosteriores([a, b], "2026-11-09T23:33:01.000Z", new Set([a, b]))).toEqual([]);
   });
 });
+
+describe("AUD1117 · evento mapa", () => {
+  it("el tipo 'mapa' registra cambios de estado del Mapa de señales", () => {
+    const r = crearRegistroEnlaces({ ahora: () => 1_000 });
+    r.anotar("mapa", null, "mapa · canal-posicion · union=unido");
+    r.anotar("mapa", null, "mapa · marcas · total=3 colocadas=2");
+    const eventos = r.lista();
+    expect(eventos).toHaveLength(2);
+    expect(eventos[0].tipo).toBe("mapa");
+    expect(eventos[1].tipo).toBe("mapa");
+    expect(eventos[0].detalle).toBe("mapa · canal-posicion · union=unido");
+    expect(eventos[1].detalle).toBe("mapa · marcas · total=3 colocadas=2");
+  });
+});
