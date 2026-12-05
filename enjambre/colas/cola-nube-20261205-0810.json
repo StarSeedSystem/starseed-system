@@ -1,0 +1,129 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "ola": "1021G",
+   "id": "GUI1021Id-d2b",
+   "titulo": "Guía sin cuenta · puerta común abrirGuia y reglas del modo invitado (puro) (parte 2 de 2)",
+   "archivos": [
+    "src/lib/onboarding/__tests__/guia-acceso.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/guias-introduccion.md (§5 sobre todo). §5. Módulo puro: `EVENTO_ABRIR_GUIA = \"starseed:open-guide\"` (igual que `OPEN_GUIDE_EVENT` de aurora-guide; la prueba lo compara leyendo el texto del archivo, sin importarlo), `abrirGuia({desde, temaInicial?})` (despacha el evento con ese detalle; sin `window`, no hace nada), `modoGuia(haySesion)` → 'invitado' | 'cuenta', `accionesDelPaso(modo)` → en invitado sin «Ir» ni «Hazlo por mí» y con la etiqueta «Disponible al entrar», `zGuia(desde, haySesion)` → 240 si se abre desde una ventana de acceso o sin sesión, si no el valor de hoy, y `unirVistas(local, cuenta)` (lo visto como invitado se une a la marca de la cuenta sin perder nada). Pruebas. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; nada de `any`; textos en español con acentos; accesible (teclado, dianas de 44 px, cursor pointer, reduced-motion); honestidad radical.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40388957671`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40388957671:refs/remotes/origin/nube/40388957671\"` y `git cherry-pick --no-commit 339b02960127 4720222967e6`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/protomolecula/gobierno/__tests__/ayudas-prueba.ts, src/components/protomolecula/gobierno/__tests__/gobierno-proto-resumen.test.tsx, src/components/protomolecula/gobierno/__tests__/seccion-gobierno-proto.test.tsx, src/components/protomolecula/gobierno/ayudas-prueba.ts, src/lib/onboarding/__tests__/guia-acceso.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "GUI1021Id",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "revisor_quitadas": [
+    "GUI1021Id-d1"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40388957671"
+  },
+  {
+   "id": "PDF1020Ac",
+   "ola": "1020U",
+   "titulo": "Stirling-PDF · el cliente ofrece solo las operaciones que la instancia tiene (rotar, dividir, páginas, comprimir, OCR, marca de agua)",
+   "archivos": [
+    "src/lib/integrations/clients/stirling-pdf.ts",
+    "src/lib/integrations/clients/__tests__/stirling-pdf-operaciones.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). §2. Añade `operacionesDisponibles(cfg)`, que lee la descripción de API de la instancia (`GET {endpoint}/v1/api-docs`) y devuelve las rutas que existen, y un catálogo `OPERACIONES_PDF` con sus campos: rotar (`/api/v1/general/rotate-pdf`, `angle`), dividir (`/api/v1/general/split-pages`, `pageNumbers`), quitar páginas (`/api/v1/general/remove-pages`, `pageNumbers`), reordenar (`/api/v1/general/rearrange-pages`, `pageOrder`), comprimir (`/api/v1/misc/compress-pdf`, `optimizeLevel`), OCR (`/api/v1/misc/ocr-pdf`, `languages`) y marca de agua (`/api/v1/security/add-watermark`, `watermarkType`, `watermarkText`), además de las que ya hay. Verificadas el 2026-10-20 en la instancia del A1 (Stirling-PDF 3.2.0: 319 rutas en /v1/api-docs, todas estas presentes; rotar un PDF de 2 páginas tardó 0,29 s). Aun así se ofrecen SOLO si la instancia que toque las tiene; si no, no aparecen. `ejecutarOperacion(cfg, id, archivo, parametros)` con el `proxyUpload` existente y campo `fileInput`; el código nuevo sin `any`. Pruebas con fetch simulado. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47070872090`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: as-personales.test.ts\nCONFLICT (content): Merge conflict in src/lib/library/__tests__/capas-personales.test.ts\nerror: could not apply c3fcccdd2a... 1020U · PDF1020Ab: Stirling-PDF · el cliente ofrece solo las operaciones que la instancia tiene (rotar, dividir, páginas, comprimir, OCR, marca de agua)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47070872090:refs/remotes/origin/nube/47070872090\"` y `git cherry-pick --no-commit e763fd1e42a2 c3fcccdd2aa8`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/library/library-item.tsx, src/lib/integrations/clients/__tests__/stirling-pdf-operaciones.test.ts, src/lib/integrations/clients/stirling-pdf.ts, src/lib/integrations/run.ts, src/lib/library/__tests__/capas-personales.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47070872090"
+  },
+  {
+   "id": "JL10b",
+   "ola": "JLA1116A",
+   "titulo": "Laya para el planificador: rellenar respuestasLaya del router",
+   "archivos": [
+    "src/lib/astraura/laya/preguntar-plan.ts",
+    "src/lib/astraura/laya/__tests__/preguntar-plan.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: architecture/jev-entrena-laya.md (si aún no está en el repo, rige este texto). Lee AGENTS.md. §2 (nadie rellena `respuestasLaya` del router, `src/ai/astraura/router.ts:987`). Puro con dependencias inyectadas: `respuestasParaPlan(textoTarea, deps)` llama a `preguntarALaya` (`cliente-laya.ts:76`) con el punto `plan.dificultad` y devuelve `RespuestasLaya` (`router-laya.ts`) o null si Laya no llegó a tiempo; nunca espera más que el plazo del medio. PRUEBAS con `fetch` y reloj falsos: respuesta a tiempo, plazo vencido -> null, error de red -> null, respuesta mal formada -> null.\n\nREGLAS DE LA CASA: SOLO ESCRIBES ARCHIVOS. No ejecutes comandos (ni vitest, ni tsc, ni git, ni node, ni npm): las pruebas y la comprobación de tipos las pasa el orquestador después; deja escritas las pruebas listadas. Toca SOLO los archivos de `archivos` (≤3; en uno existente tu cambio es ≤60 líneas, en uno nuevo ≤120 líneas; si no cabe, para y di qué falta en un comentario al inicio del archivo de pruebas). Sin `any`; español neutro con acentos; nunca escribas «Mando», «Puente de Mando» ni «Centro de Mando» en texto visible; módulos puros sin red ni `node:*` (Python: sin red ni `~/.starseed`, rutas y lectores se inyectan) salvo que la tarea diga otra cosa (red, reloj y almacenamiento se INYECTAN); ni `git push` ni publicar ni aplicar migraciones; no imprimas ni guardes claves; nada se inventa: si algo no se puede saber, el código lo dice. Si tus pruebas necesitan un dato que no puedes leer, escríbelas con el dato inyectado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/43798115047`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 43820415679) falla «pruebas TS»: 6-11-16T07:09:30.0727787Z \u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4370 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m2 skipped\u001b[39m\u001b[90m (4373)\u001b[39m\n2026-11-16T07:09:30.0756922Z \u001b[2m   Start at \u001b[22m 07:02:17\n2026-11-16T07:09:30.0817851Z \u001b[2m   Duration \u001b[22m 432.70s\u001b[2m (transform 25.97s, setup 28.21s, collect 228.86s, tests 284.77s, environment 125.86s, prepare 34.41s)\u001b[22m\n2026-11-16T07:09:30.0856512Z \n2026-11-16T07:09:30.0881160Z \n2026-11-16T07:09:30.0922619Z ##[error]AssertionError: expected \"spy\" to be called 1 times, but got 0 times\n ❯ src/lib/banco-llamadas/__tests__/app-latido.test.ts:112:24\n\n\n2026-11-16T07:09:30.4679660Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/43798115047:refs/remotes/origin/nube/43798115047\"` y `git cherry-pick --no-commit 4c77ab6b5872 5f8d63923541 e05485cf0217 28ede95af76e`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/ai/astraura/router.ts, src/components/aurora/setup/aurora-setup-center.tsx, src/components/onboarding/aurora-guide.tsx, src/hooks/__tests__/use-timeout-interaction.test.ts, src/hooks/use-timeout-interaction.ts, src/lib/astraura/laya/__tests__/preguntar-plan.test.ts, src/lib/astraura/laya/preguntar-plan.ts, src/lib/mando/areas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/43798115047"
+  },
+  {
+   "id": "MTN1027K2c",
+   "ola": "1027N · Automejora recursiva (Meta^n)",
+   "titulo": "Genesis · Capas · propuestas de la automejora y «Mandar al enjambre»",
+   "archivos": [
+    "src/components/mando/panel-capas-red.tsx",
+    "src/app/api/mando/capas/route.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-27): Meta^n (minnesotanlp/meta-n, MIT) «para todo el automejoramiento de cada capa de conciencia mesh automejorable de toda Astraura, con Colibri y los demás sistemas locales y mesh autoadaptables». Contrato: `architecture/automejora-meta-n.md` (léelo entero, sobre todo §3: Meta^n PROPONE dentro de una caja Docker sin red ni claves; el juez de StarSeed decide fuera de la caja sin ejecutar nada suyo; las funciones de ayuda nunca se cargan en caliente). Lo que hace falta de Meta^n está en `integraciones-de-codigo/meta-n/README-starseed.md`.\n\nEn Genesis · Capas: la última noche (como en Ajustes) y la lista de `starseed_memory_root/olas/propuestas-automejora/*.json` con «Mandar al enjambre» (POST `{accion: \"mandar-propuesta\", archivo, id}` en la ruta de capas: copia ESA tarea a `starseed_memory_root/olas/cola-automejora-<fecha>.json` y la marca enviada en la propuesta) y «Descartar».\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261105-021819-MTN1027K2b`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261105-021819-MTN1027K2b:refs/remotes/origin/nube/a1-20261105-021819-MTN1027K2b\"` y `git cherry-pick --no-commit 6ef66bd8cac1 e63e08d7a0e0 ce53635ad608 6f8efba04ddb`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/api/mando/capas/route.ts, src/components/mando/panel-capas-red.tsx, src/lib/mando/__tests__/automejora-noche.test.ts, src/lib/mando/__tests__/automejora-propuestas.test.ts, src/lib/mando/automejora-noche.ts, src/lib/mando/automejora-propuestas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261105-021819-MTN1027K2b",
+   "dependencias_ya_en_main": [
+    "MTN1027K"
+   ]
+  },
+  {
+   "id": "MTN1027K2b",
+   "ola": "1027N · Automejora recursiva (Meta^n)",
+   "titulo": "Genesis · Capas · propuestas de la automejora y «Mandar al enjambre»",
+   "archivos": [
+    "src/components/mando/panel-capas-red.tsx",
+    "src/app/api/mando/capas/route.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-27): Meta^n (minnesotanlp/meta-n, MIT) «para todo el automejoramiento de cada capa de conciencia mesh automejorable de toda Astraura, con Colibri y los demás sistemas locales y mesh autoadaptables». Contrato: `architecture/automejora-meta-n.md` (léelo entero, sobre todo §3: Meta^n PROPONE dentro de una caja Docker sin red ni claves; el juez de StarSeed decide fuera de la caja sin ejecutar nada suyo; las funciones de ayuda nunca se cargan en caliente). Lo que hace falta de Meta^n está en `integraciones-de-codigo/meta-n/README-starseed.md`.\n\nEn Genesis · Capas: la última noche (como en Ajustes) y la lista de `starseed_memory_root/olas/propuestas-automejora/*.json` con «Mandar al enjambre» (POST `{accion: \"mandar-propuesta\", archivo, id}` en la ruta de capas: copia ESA tarea a `starseed_memory_root/olas/cola-automejora-<fecha>.json` y la marca enviada en la propuesta) y «Descartar».\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261104-233829-MTN1027K2`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261104-233829-MTN1027K2:refs/remotes/origin/nube/a1-20261104-233829-MTN1027K2\"` y `git cherry-pick --no-commit 3ff2588649b9 77add9baab0a cbc80afe49ef 01ee9336f134`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/api/mando/capas/route.ts, src/components/mando/panel-capas-red.tsx, src/lib/mando/__tests__/automejora-propuestas.test.ts, src/lib/mando/automejora-noche.ts, src/lib/mando/automejora-propuestas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261104-233829-MTN1027K2",
+   "dependencias_ya_en_main": [
+    "MTN1027K"
+   ]
+  },
+  {
+   "id": "CRM1024Fb",
+   "ola": "1024C",
+   "titulo": "Genesis · Cloudroom visible en Contenedores y como servidor elegible de un agente",
+   "archivos": [
+    "src/components/genesis/conectores/asistente-conectores.tsx",
+    "src/components/genesis/conectores/__tests__/asistente-conectores.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/cloudroom-servidor-agentes.md ENTERO. El asistente «Conectar Genesis» (GCA1019M, src/components/genesis/conectores/asistente-conectores.tsx) es la interfaz que pinta el catálogo; busca además con grep dónde se pintan los contenedores de agentes del catálogo de src/lib/genesis/conectores/contenedores.ts (componentes que importen contenedoresPara, sugerirParaAmbito o el catálogo) y dónde se elige el servidor de un agente (personal, de grupo o de página). Cablea la entrada 'cloudroom' (CRM1024B) en ESA interfaz existente —no hagas una nueva— mostrando su estado honesto (instalado o no en esta neurona, cupo restante del contexto con cupo-cloudroom.ts de CRM1024C) y sugiriéndola solo cuando sugerirParaAmbito la devuelve. Si no existe todavía ninguna interfaz que pinte el catálogo, responde PENDIENTE-DE con la tarea que la crea y no inventes una. Máximo 3 archivos, 120 líneas nuevas por archivo, prueba con testing-library.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/41166205983`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/41166205983:refs/remotes/origin/nube/41166205983\"` y `git cherry-pick --no-commit 1df2ef13cfc6 14b3176f3fcb`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/genesis/conectores/__tests__/asignaciones-panel.test.tsx, src/components/genesis/conectores/__tests__/asistente-conectores.test.tsx, src/components/genesis/conectores/asignaciones-panel.tsx, src/components/genesis/conectores/asistente-conectores.tsx, src/components/genesis/conectores/seccion-asignaciones.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "importancia": "capacidad",
+   "adelantar": "Alex 2026-10-24: priorizar Cloudroom como contenedor en la nube de los agentes",
+   "revisor_quitadas": [
+    "GCA1019M"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/41166205983",
+   "dependencias_ya_en_main": [
+    "CRM1024B",
+    "CRM1024C"
+   ]
+  },
+  {
+   "id": "OPS1024Dd",
+   "ola": "1024R",
+   "titulo": "Habilidades de ingeniería (ingenieria-a.ts) visibles: cablearlas en skills.ts junto a productividad",
+   "archivos": [
+    "src/ai/astraura/skills.ts",
+    "src/ai/astraura/__tests__/skills-ingenieria.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta (grep 'ingenieria-a' en src/ fuera de __tests__: si ya lo importa alguien, NO APLICA). src/ai/astraura/habilidades/ingenieria-a.ts (tarjetas TDD, diagnóstico, diseño de módulos, dominio y revisión; commit LYS1018I) no lo importa nadie fuera de su prueba; src/ai/astraura/skills.ts solo importa las de productividad (productividad.ts). Regístralas en skills.ts EXACTAMENTE igual que se registran las de productividad (mismo formato, mismo lugar, sin duplicar ids) y añade una prueba que compruebe que las cinco aparecen en el registro con su rutaCompleta. No cambies ingenieria-a.ts. Máximo 120 líneas nuevas por archivo.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40285845887`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40285845887:refs/remotes/origin/nube/40285845887\"` y `git cherry-pick --no-commit d7a39afaa9e6 debf866a4ef2`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/ai/astraura/__tests__/skills-ingenieria.test.ts, src/ai/astraura/skills.ts, src/components/protomolecula/gobierno/__tests__/ayudas-prueba.ts, src/components/protomolecula/gobierno/__tests__/gobierno-proto-resumen.test.tsx, src/components/protomolecula/gobierno/__tests__/seccion-gobierno-proto.test.tsx, src/components/protomolecula/gobierno/ayudas-prueba.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40285845887"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "CRM1024Fb",
+   "PDF1020Ac",
+   "GUI1021Id-d2b",
+   "OPS1024Dd",
+   "MTN1027K2b",
+   "MTN1027K2c",
+   "JL10b"
+  ]
+ }
+}
