@@ -51,6 +51,29 @@ export interface FiltroAstraura {
   filtradas: { "familia repetida": number; "tipo de archivo": number; tope: number; credenciales?: number };
   autorizacion_inventada: number;
 }
+
+/**
+ * (IMG1102Db) Línea compacta del medidor: «Filtradas de Astraura hoy: N (familia X · tipo Y · tope Z)».
+ * Sale del resumen REAL que deja el director en `propuestas.json → filtro_astraura`, no de una cuenta
+ * rehecha en el navegador. N son las descartadas (vistas − entran); los motivos vienen tal cual.
+ * null si no hay resumen. PURA.
+ */
+export function etiquetaFiltradasAstraura(f: FiltroAstraura | null | undefined, hoy: string): string | null {
+  if (!f || typeof f !== "object") return null;
+  const n = (x: unknown): number => (typeof x === "number" && Number.isFinite(x) ? Math.max(0, Math.trunc(x)) : 0);
+  const fil = (f.filtradas ?? {}) as Record<string, unknown>;
+  const familia = n(fil["familia repetida"]);
+  const tipo = n(fil["tipo de archivo"]);
+  const tope = n(fil["tope"]);
+  const credenciales = n(fil["credenciales"]);
+  const inventadas = n(f.autorizacion_inventada);
+  const total = Math.max(0, n(f.vistas) - n(f.entran));
+  const cuando = f.fecha === hoy ? "hoy" : `el ${String(f.fecha ?? "").slice(0, 10) || "último ciclo"}`;
+  return `Filtradas de Astraura ${cuando}: ${total} (familia ${familia} · tipo ${tipo} · tope ${tope})` +
+    (credenciales ? ` · ${credenciales} por credenciales` : "") +
+    (inventadas ? ` · ${inventadas} con autorización inventada` : "");
+}
+
 /** El botón «Aprobación y reimaginación automática» (§3). Alta y crítica NUNCA se aprueban solas. */
 export interface AjustesAuto { aprobar: boolean; reimaginar: boolean; umbral: number; max_reimaginaciones: number }
 export interface AjustesAutodesarrollo {
