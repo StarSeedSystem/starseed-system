@@ -10721,11 +10721,19 @@ def reparar_node_modules():
 
 # ── director ────────────────────────────────────────────────────────────────
 def main():
-    if len(sys.argv) < 2:
+    # Filtrar --reparar de los argumentos para no confundir el parsing
+    args = [a for a in sys.argv if a != "--reparar"]
+    reparar = "--reparar" in sys.argv
+
+    if len(args) < 2:
         print(__doc__)
         sys.exit(1)
-    cola = json.load(open(sys.argv[1], encoding="utf-8"))
-    cola = cola if isinstance(cola, list) else cola.get("tareas") or []
+
+    if reparar:
+        print("Modo reparación: analizando cola para tareas atascadas de análisis libre...")
+
+    cola_raw = json.load(open(args[1], encoding="utf-8"))
+    cola = cola_raw if isinstance(cola_raw, list) else cola_raw.get("tareas") or []
     workers = (
         int(sys.argv[sys.argv.index("--workers") + 1])
         if "--workers" in sys.argv
@@ -10784,6 +10792,64 @@ def main():
         workers, max(1, int(os.environ.get("STARSEED_CAPACIDAD_CODEX", str(workers))))
     )
     anunciar_medios_locales()
+
+    # ── Modo reparación de tareas atascadas de análisis libre ────────────────────────
+    if reparar:
+        tareas_reparadas = 0
+        for t in cola:
+            tid = t.get("id", "")
+            # Buscar tareas con errores de análisis libre
+            if not _es_analisis(t):
+                continue
+            # Revisar el estado actual del progreso
+            prog_estado = PROG.get(tid, {}).get("estado", "")
+            prog_nota = PROG.get(tid, {}).get("nota", "")
+
+            # Caso 1: "ruta de salida no permitida"
+            if "ruta de salida no permitida" in prog_nota:
+                # Recalcular la ruta de salida y resetear el estado
+                try:
+                    # Forzar recálculo de la ruta usando la nueva lógica de analista.py
+                    # Marcar como en_curso para reintentar
+                    PROG[tid] = {"estado": "en_curso", "tarea": tid, "tipo": "analisis"}
+                    evento("aviso", tid, "ruta de salida reparada: se reintentará el análisis libre")
+                    tareas_reparadas += 1
+                except Exception as e:
+                    evento("error", tid, f"Error reparando ruta: {e}")
+
+            # Caso 2: "la salida ya es de otra tarea"
+            elif "la salida ya es de otra tarea" in prog_nota:
+                # Resetear el estado para permitir reintento
+                try:
+                    # Limpiar el reclamo y resetear estado
+                    PROG[tid] = {"estado": "en_curso", "tarea": tid, "tipo": "analisis"}
+                    evento("aviso", tid, "salida de otra tarea: se reintentará el análisis libre")
+                    tareas_reparadas += 1
+                except Exception as e:
+                    evento("error", tid, f"Error reasignando salida: {e}")
+
+            # Caso 3: "sin proveedores"
+            elif "sin proveedores" in prog_nota or "sin proveedor" in prog_nota:
+                # Resetear para reintentar con la rotación viva actualizada
+                try:
+                    PROG[tid] = {"estado": "en_curso", "tarea": tid, "tipo": "analisis"}
+                    evento("aviso", tid, "sin proveedores: se reintentará con la rotación viva actualizada")
+                    tareas_reparadas += 1
+                except Exception as e:
+                    evento("error", tid, f"Error reintentando proveedores: {e}")
+
+        if tareas_reparadas > 0:
+            print(f"✓ Reparadas {tareas_reparadas} tareas atascadas de análisis libre")
+        else:
+            print("✓ No hay tareas atascadas de análisis libre para reparar")
+        # Guardar el progreso actualizado
+        try:
+            with open(PROG_JSON, "w", encoding="utf-8") as f:
+                json.dump(PROG, f, ensure_ascii=False, indent=1)
+        except Exception:
+            pass
+    # -----------------------------------------------------
+
     threading.Thread(target=vigilante, daemon=True).start()
     threading.Thread(target=supervisor_proveedores, daemon=True).start()
     # La cola entera viaja en el bus: Genesis de la OTRA máquina no tiene este

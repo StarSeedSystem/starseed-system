@@ -2082,10 +2082,16 @@ def flota_libre(t, flota=None, notas=None):
             base = nueva_base
             motivo = "ruta de la tarea: " + " → ".join(ruta)
     
-    # 2. Filtrado por capacidad alta
+    # 2. Filtrado por capacidad alta: prefiere los capaces de la flota VIVA,
+    # pero si no hay ninguno, usa la flota viva completa (no la fija).
     if str(t.get("capacidad") or "").strip().lower() == "alta":
-        capaces = [x for x in base if _CAPAZ.search(x[1])] or [x for x in flota_fija()["sintesis"] if _CAPAZ.search(x[1])]
-        base, motivo = capaces, "capacidad alta: solo los modelos capaces"
+        vivos_capaces = [x for x in base if _CAPAZ.search(x[1])]
+        if vivos_capaces:
+            base, motivo = vivos_capaces, "capacidad alta: solo los modelos capaces de la flota viva"
+        else:
+            # No hay capaces en la flota viva: usar la flota viva completa como fallback,
+            # manteniendo la rotación por turnos y salud real, no la lista fija.
+            base, motivo = base, "capacidad alta: sin capaces en flota viva, usando flota viva completa"
     
     # 3. En CRI/CRI2, evitar la familia de la autora
     paso = str(t.get("paso") or t.get("tipo_paso") or "").strip().upper()
@@ -2226,8 +2232,16 @@ def _analisis_libre(t, llamar_llm, evento=None, set_estado=None, latir=None, dis
     tid, modo = t["id"], str(t.get("modo") or "").strip().lower()
     privado = bool(t.get("privado"))
     familia_base = _familia_de_tarea(tid)
-    salida_normalizada = os.path.join(raiz, CARPETA_AGENTES, _nombre_seguro("%s.json" % familia_base))
-    destino = ruta_salida_segura(raiz, salida_normalizada)
+    salida_de_tarea = str(t.get("salida") or "").strip()
+    if salida_de_tarea:
+        salida_rel = salida_de_tarea
+    else:
+        salida_rel = os.path.join(CARPETA_AGENTES, _nombre_seguro("%s.json" % familia_base))
+    destino = ruta_salida_segura(raiz, salida_rel)
+    if destino is not None:
+        salida_normalizada = os.path.join(raiz, salida_rel)
+    else:
+        salida_normalizada = os.path.join(raiz, CARPETA_AGENTES, _nombre_seguro("%s.json" % familia_base))
     if destino is None:
         nota = "ruta de salida no permitida: tiene que ser un .json de %s/ (sin subcarpetas)" % CARPETA_AGENTES.replace(os.sep, "/")
         set_estado(tid, estado="fallo", nota=nota, tipo="analisis")
