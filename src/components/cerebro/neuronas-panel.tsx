@@ -82,6 +82,9 @@ import {
 } from "@/lib/neurons/neurons";
 import { getPerfMode, setPerfMode, type PerfMode } from "@/lib/perf/device-tier";
 import { botonesNeurona, estimarDesdeNavegador, comandoInstalar, SenalesNavegador, soDesdeAgente, type NeuronaColmena, type Boton, type SO, type ContenedorNodo } from "@/lib/metagenesis/colmena";
+import { leerEstadoAutonomo, type EstadoAutonomo, type NodoVista, type OrdenVista } from "@/lib/metagenesis/remoto-nodos-cliente";
+import { neuronaDeNodo, botonesDeNodo, ordenDeBoton, lineaDeNodo, type ClaveBoton } from "@/lib/metagenesis/colmena-tarjeta";
+import { enviarOrden } from "@/lib/metagenesis/remoto-nodos-cliente";
 import { useHermioneStatus } from "@/lib/aurora/hermione-autosync";
 import { sendAccountBroadcast } from "@/lib/sync/realtime-sync";
 import { deviceId as syncDeviceId } from "@/lib/sync/entity-state";
@@ -227,10 +230,29 @@ export default function NeuronasPanel({
   const [fichaElegidaId, setFichaElegidaId] = useState<string | null>(null);
   // CER1128C · nodos reales de la cuenta (cerebros propios y compartidos); null = no se pudieron leer.
   const [fuenteNodos, setFuenteNodos] = useState<{ nodos: NodoFuente[] | null; yo: string | null }>({ nodos: null, yo: null });
+  // Estado autónomo de MetaGenesis (para la sección "Contenedor de agentes" de esta neurona).
+  const [estadoAutonomo, setEstadoAutonomo] = useState<EstadoAutonomo | null>(null);
+  const [cargandoAutonomo, setCargandoAutonomo] = useState(true);
   useEffect(() => {
     let vivo = true;
     void cargarNodosDeCuenta().then((r) => { if (vivo) setFuenteNodos(r); });
     return () => { vivo = false; };
+  }, []);
+
+  // Leer estado autónomo de MetaGenesis para la sección "Contenedor de agentes".
+  useEffect(() => {
+    let vivo = true;
+    const leer = async () => {
+      const r = await leerEstadoAutonomo();
+      if (vivo) {
+        if (r.ok) setEstadoAutonomo(r.estado);
+        setCargandoAutonomo(false);
+      }
+    };
+    leer();
+    // Refrescar cada 30 segundos (los nodos laten cada 5 min, pero las órdenes pueden cambiar más rápido).
+    const intervalo = setInterval(leer, 30_000);
+    return () => { vivo = false; clearInterval(intervalo); };
   }, []);
   // (2026-10-09) Presencia en vivo GLOBAL (todos los medios de la cuenta, desde que abren el OS),
   // en vez del canal que solo existía mientras este panel estaba abierto.
@@ -393,24 +415,26 @@ export default function NeuronasPanel({
       contador: neurons.length || undefined,
       contenido:
         neurons.length > 0 ? (
-          <ListaOrdenable
-            elementos={elementosNeuronas}
-            criterioInicial="estado"
-            textosCriterio={{ estado: "Estado (esta primero)" }}
-            etiqueta="Ajustes de cada neurona"
-            clave="starseed.cerebro.neuronas.ajustes.orden.v1"
-            umbralControles={3}
-            pintar={(e) => (
-              <NeuronCard
-                neuron={e.neurona}
-                live={e.vivo}
-                brainId={brainId ?? null}
-                brainName={brainName}
-                onChanged={refresh}
-                enfoque={fichaElegidaId === e.id ? enfoqueFicha : 0}
-              />
-            )}
-          />
+            <ListaOrdenable
+              elementos={elementosNeuronas}
+              criterioInicial="estado"
+              textosCriterio={{ estado: "Estado (esta primero)" }}
+              etiqueta="Ajustes de cada neurona"
+              clave="starseed.cerebro.neuronas.ajustes.orden.v1"
+              umbralControles={3}
+              pintar={(e) => (
+                <NeuronCard
+                  neuron={e.neurona}
+                  live={e.vivo}
+                  brainId={brainId ?? null}
+                  brainName={brainName}
+                  onChanged={refresh}
+                  enfoque={fichaElegidaId === e.id ? enfoqueFicha : 0}
+                  estadoAutonomo={estadoAutonomo}
+                  cargandoAutonomo={cargandoAutonomo}
+                />
+              )}
+            />
         ) : (
           <EstadoNeuronasVacio cargando={loading} />
         ),
@@ -604,6 +628,8 @@ function NeuronCard({
   brainName,
   onChanged,
   enfoque = 0,
+  estadoAutonomo,
+  cargandoAutonomo,
 }: {
   neuron: Neuron;
   live: boolean;
@@ -612,6 +638,8 @@ function NeuronCard({
   onChanged: () => void;
   /** Cambia (sube) cuando alguien pide abrir los ajustes de ESTA neurona desde fuera. */
   enfoque?: number;
+  estadoAutonomo: EstadoAutonomo | null;
+  cargandoAutonomo: boolean;
 }) {
   const Icon = KIND_ICONS[n.kind] ?? Cpu;
   const confirm = useConfirm();
@@ -700,24 +728,41 @@ function NeuronCard({
    // Para la neurona actual, calcular los datos para la sección de contenedor de agentes
    let colmenaData: NeuronaColmena | null = null;
    let botones: { desconectar: Boton; contenedor: Boton; instalar: Boton } | null = null;
-   if (n.isThisDevice) {
-     // We don't have the node id, so we set it to null for now.
+   let nodoVista: NodoVista | null = null;
+   let ordenesVista: OrdenVista[] = [];
+   if (n.isThisDevice && estadoAutonomo) {
+     // Intentar encontrar el nodo de MetaGenesis que corresponde a este aparato.
+     // El nodo se identifica por su medio (mac, linux, etc.) y por ser el que está en este dispositivo.
+     const medioEsperado = n.capabilities.platform.toLowerCase().includes("mac") ? "mac"
+       : n.capabilities.platform.toLowerCase().includes("linux") ? "neurona"
+       : n.capabilities.platform.toLowerCase().includes("windows") ? "neurona"
+       : n.capabilities.platform.toLowerCase().includes("android") ? "neurona"
+       : "neurona";
+
+     // Buscar un nodo vivo con el mismo medio que este dispositivo.
+     // Nota: si hay varios nodos del mismo medio, no podemos distinguir cuál es este.
+     // En ese caso, usamos el primero que coincida.
+     const candidatos = estadoAutonomo.nodos.filter((nd) => nd.medio === medioEsperado && nd.vivo);
+     if (candidatos.length === 1) {
+       nodoVista = candidatos[0];
+       ordenesVista = estadoAutonomo.ordenes;
+       colmenaData = neuronaDeNodo(nodoVista, ordenesVista);
+       botones = botonesDeNodo(nodoVista, ordenesVista);
+     } else if (candidatos.length > 1) {
+       // Múltiples candidatos: no podemos saber cuál es este. Tratar como sin nodo.
+       colmenaData = null;
+     } else {
+       // No hay nodo para este medio: tratar como sin nodo.
+       colmenaData = null;
+     }
+   } else if (n.isThisDevice) {
+     // Fallback: sin estado autónomo, usar estimación desde el navegador.
      const nodo: string | null = null;
-
-     // We approximate vivo as whether the neuron is online.
      const vivo: boolean = n.online ?? false;
-
-     // Determine SO from the capabilities.
      const ua = `${n.capabilities.platform} ${n.capabilities.browser || ""}`.trim();
      const so: SO = soDesdeAgente(ua, "", !!n.capabilities.touch);
-
-     // We don't have enCurso, so we set it to 0.
      const enCurso: number = 0;
-
-     // We don't have contenedor info, so we set it to null.
      const contenedor: ContenedorNodo | null = null;
-
-     // We don't have desconectando info, so we set it to false.
      const desconectando: boolean = false;
 
      colmenaData = {
@@ -1097,7 +1142,7 @@ function NeuronCard({
         />
 
         {/* Contenedor de agentes (solo este aparato) */}
-        {n.isThisDevice && colmenaData && (
+        {n.isThisDevice && (
           <Plegable
             titulo="Trabajar para el enjambre"
             descripcion="Si este aparato puede procesar tareas de los agentes como la Mac."
@@ -1105,8 +1150,70 @@ function NeuronCard({
             discreto
           >
             <div className="space-y-3">
-              {/* Panel de instalación si no hay nodo */}
-              {colmenaData.nodo === null && (
+              {cargandoAutonomo ? (
+                <div className="flex items-center gap-2 text-[11px] text-white/50">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                  Leyendo estado de MetaGenesis…
+                </div>
+              ) : colmenaData && colmenaData.nodo && nodoVista && botones ? (
+                // Hay nodo de MetaGenesis: mostrar botones e info
+                <>
+                  <div className="space-y-2">
+                    {lineaDeNodo(nodoVista).map((linea, i) => (
+                      <p key={i} className="text-[11px] text-white/60">{linea}</p>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {botones.desconectar.visible && (
+                      <Button
+                        variant={botones.desconectar.habilitado ? "outline" : "ghost"}
+                        size="sm"
+                        className={`cursor-pointer h-7 gap-1.5 text-xs border-cyan-400/25 text-cyan-200 hover:bg-cyan-500/10 ${!botones.desconectar.habilitado ? "cursor-default opacity-50" : ""}`}
+                        onClick={async () => {
+                          const orden = ordenDeBoton("desconectar", nodoVista!);
+                          if (!orden) {
+                            toast.info(botones.desconectar.explica);
+                            return;
+                          }
+                          const r = await enviarOrden(orden.accion, orden.para, orden.args);
+                          if (r.ok) {
+                            toast.success(`Orden «${botones.desconectar.etiqueta}» enviada a ${nodoVista!.etiqueta}.`);
+                          } else {
+                            toast.error(r.motivo);
+                          }
+                        }}
+                        disabled={!botones.desconectar.habilitado}
+                      >
+                        {botones.desconectar.etiqueta}
+                      </Button>
+                    )}
+                    {botones.contenedor.visible && (
+                      <Button
+                        variant={botones.contenedor.habilitado ? "outline" : "ghost"}
+                        size="sm"
+                        className={`cursor-pointer h-7 gap-1.5 text-xs border-emerald-400/25 text-emerald-200 hover:bg-emerald-500/10 ${!botones.contenedor.habilitado ? "cursor-default opacity-50" : ""}`}
+                        onClick={async () => {
+                          const orden = ordenDeBoton("contenedor", nodoVista!);
+                          if (!orden) {
+                            toast.info(botones.contenedor.explica);
+                            return;
+                          }
+                          const r = await enviarOrden(orden.accion, orden.para, orden.args);
+                          if (r.ok) {
+                            toast.success(`Orden «${botones.contenedor.etiqueta}» enviada a ${nodoVista!.etiqueta}.`);
+                          } else {
+                            toast.error(r.motivo);
+                          }
+                        }}
+                        disabled={!botones.contenedor.habilitado}
+                      >
+                        {botones.contenedor.etiqueta}
+                      </Button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                // No hay nodo: mostrar panel de instalación
                 <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
                   <h3 className="mb-2 text-xs font-semibold text-white/80">Contenedor de agentes</h3>
                   <dl className="space-y-2">
@@ -1128,7 +1235,7 @@ function NeuronCard({
                             bateria: n.capabilities.battery
                               ? { nivel: n.capabilities.battery.level ?? 0, cargando: n.capabilities.battery.charging ?? false }
                               : null,
-                            redMedida: false, // No tenemos esta información en las capacidades
+                            redMedida: false,
                           };
                           return estimarDesdeNavegador(senales, !!n.capabilities.touch).explica;
                         })()}
