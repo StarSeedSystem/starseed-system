@@ -65,6 +65,7 @@ import { IDS_SIEMBRA_1027B } from "./repos-1027b";
 import { IDS_SIEMBRA_1028 } from "./repos-1028";
 import { IDS_SIEMBRA_1101 } from "./repos-1101";
 import { IDS_SIEMBRA_1104 } from "./repos-1104";
+import { IDS_SIEMBRA_1205 } from "./repos-1205";
 import { IDS_SIEMBRA_TRADUCTOR } from "./traductor-1116";
 
 /** Marca de estado de la siembra (viaja con la cuenta vía SYNCED_KEYS). */
@@ -75,7 +76,7 @@ export const SEED_KEY = "starseed.library.seed.v1";
  * TODAS las cuentas (incluidas las existentes): al arrancar, si la versión
  * sembrada del dispositivo/cuenta es menor, se aplicará el delta de novedades.
  */
-export const SEED_VERSION = 27;
+export const SEED_VERSION = 28;
 
 /* ─────────────────────── Conjunto RECOMENDADO ───────────────────────
  * Ids REALES definidos en packages.ts (repos builtin starseed-core/labs).
@@ -445,9 +446,18 @@ const IDS_SIEMBRA_1020D: string[] = [
  * (sembrado desde la 21) sigue en la unión— para que TODAS las cuentas y neuronas repasen
  * ensureDefaultsSeeded. Los ya ofrecidos no se vuelven a instalar; una desinstalada no vuelve.
  * El remacho no entra a las «manual» y no toca lo que la persona ya decidió, como siempre.
+ *
+ * (SEED_VERSION 28 · Ola ARS1205 · Arsenal audiovisual: 17 repos de MetaGenesis)
+ * La tanda del 2026-12-05 (Maggasukha): 17 repos del arsenal audiovisual en el grupo
+ * "audiovisual" del repo starseed-labs. Instalar cada una SOLO registra su enlace
+ * (payload.externalUrl sin route ni skillId): cero descarga, cero ejecución, cero clave.
+ * Se siembran las 15 con `preinstalar: "siempre"`; `lib-gaze-correction` y `lib-mmaudio`
+ * NO se siembran (`preinstalar: "nunca"`): sin licencia / no activable (gaze-correction) y
+ * pesos CC BY-NC 4.0 (MMAudio · solo previz no comercial). Licencias NC y avisos de "no
+ * activable" visibles en `payload.aviso`. Contrato: architecture/arsenal-audiovisual-1205.md.
  */
 export const RECOMMENDED_PACKAGE_IDS: string[] = Array.from(
-  new Set([...RECOMMENDED_HASTA_16, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1020C, ...IDS_SIEMBRA_1020D, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_TRADUCTOR]),
+  new Set([...RECOMMENDED_HASTA_16, ...IDS_SIEMBRA_1025, ...IDS_SIEMBRA_1026, ...IDS_SIEMBRA_1027, ...IDS_SIEMBRA_1027B, ...IDS_SIEMBRA_1028, ...IDS_SIEMBRA_1020C, ...IDS_SIEMBRA_1020D, ...IDS_SIEMBRA_1101, ...IDS_SIEMBRA_1104, ...IDS_SIEMBRA_1205, ...IDS_SIEMBRA_TRADUCTOR]),
 );
 
 /**
@@ -465,7 +475,7 @@ export const RECOMMENDED_FREE_SOURCES: string[] = [
 
 /* ─────────────────────── Estado de la siembra ─────────────────────── */
 
-/** La versión de la siembra incluye ahora a Meta^n, Memvid (1027b), el Traductor Universal (TU31) y el remacho de LEANN (1028 · parte 2 de 3). */
+/** La versión de la siembra incluye ahora a Meta^n, Memvid (1027b), el Traductor Universal (TU31), el remacho de LEANN (1028 · parte 2 de 3) y el Arsenal audiovisual 1205 (17 repos, 15 sembrados: gaze-correction y MMAudio no se siembran). */
 
 interface SeedState {
   /** Última versión de siembra aplicada en este dispositivo/cuenta. */
