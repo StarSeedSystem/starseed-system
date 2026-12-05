@@ -50,6 +50,24 @@ class Arsenal1205(unittest.TestCase):
         self.assertIn("librosa", texto)
         self.assertNotIn("/Users/", texto)
 
+    def test_encolar_deja_definicion_en_cola_fuente(self):
+        import tempfile
+        import director_audiovisual as D
+        with tempfile.TemporaryDirectory() as tmp:
+            viejo = (D.OLAS, D.orquestadores)
+            try:
+                D.OLAS = tmp
+                D.orquestadores = lambda: [{"cola": "cola-auto-prueba.json"}]
+                json.dump([], open(os.path.join(tmp, "cola-auto-prueba.json"), "w"))
+                D.encolar([{"id": "PRB1205A", "ola": "PRB1205", "prioridad": 50, "titulo": "t", "prompt": "p",
+                            "archivos": [], "depende": []}])
+                fuente = json.load(open(os.path.join(tmp, "cola-direccion-audiovisual.json")))
+                viva = json.load(open(os.path.join(tmp, "cola-auto-prueba.json")))
+            finally:
+                D.OLAS, D.orquestadores = viejo
+        self.assertIn("PRB1205A", [t["id"] for t in fuente])
+        self.assertIn("PRB1205A", [t["id"] for t in viva])
+
     def test_director_inyecta_arsenal(self):
         import director_audiovisual as D
         self.assertIn("ARSENAL AUDIOVISUAL 1205", D.arsenal_para_etapa("04"))

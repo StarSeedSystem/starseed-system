@@ -1423,6 +1423,10 @@ def encolar(nuevas):
     if not nuevas:
         return "nada"
     import suenos as S
+    # La definición SIEMPRE queda también en una cola FUENTE de OLAS (no cola-auto-*): si solo vive en la cola
+    # viva, reconciliar_progreso la marca «huérfana» al primer fallo y el encargo se pierde (ENC1202*, ARS1205B–F).
+    fuente = os.path.join(OLAS, "cola-direccion-audiovisual.json")
+    escribir(fuente, S.fundir_tareas(leer(fuente, []), nuevas))
     vivos = orquestadores()
     if vivos:
         ruta = os.path.join(OLAS, vivos[0]["cola"])
