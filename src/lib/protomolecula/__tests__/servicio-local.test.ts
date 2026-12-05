@@ -56,34 +56,6 @@ describe("servicio-local · llamadas a 127.0.0.1", () => {
     expect(await p).toMatchObject({ ok: false, fallo: "tiempo", ms: 5_000 });
     expect(senal?.aborted).toBe(true); expect(timers).toHaveLength(0);
   });
-  it("un plazo propio mayor que el de por defecto no se recorta: 30 s no corta, 15 min sí", async () => {
-    const { reloj, avanzar } = relojFalso();
-    let senal: AbortSignal | undefined;
-    const colgado: FetchLocal = (_u, i) => { senal = i.signal; return new Promise((_, rej) => i.signal.addEventListener("abort", () => rej(new Error("abortado")))); };
-    const p = llamarServicio({ ...DEF, tiempoMs: 900_000 }, "/render", {}, colgado, { ...conToken(), reloj });
-    avanzar(30_000); // el plazo por defecto (30 s) ya habría vencido: no debe cortar
-    expect(senal?.aborted).toBe(false);
-    avanzar(870_000); // total 900.000 ms
-    expect(await p).toMatchObject({ ok: false, fallo: "tiempo", ms: 900_000 });
-    expect(senal?.aborted).toBe(true);
-  });
-
-  it("definición válida y salud solo en 127.0.0.1:4490 con la ruta de salud declarada", async () => {
-    const hf = SERVICIOS_CONOCIDOS.find((d) => d.id === "hyperframes");
-    expect(hf).toEqual({ id: "hyperframes", nombre: "HyperFrames", puerto: 4490, rutaSalud: "/salud", tiempoMs: 900_000 });
-    expect(validarDefinicion(hf!)).toBeNull();
-    const f = vi.fn<FetchLocal>(async () => resp(200, '{"vivo":true}'));
-    const s = await sondearServicio(hf!, f, { leerVariable: () => undefined });
-    expect(s).toMatchObject({ vivo: true });
-    expect(f.mock.calls).toHaveLength(1);
-    const [url, init] = f.mock.calls[0] as [string, PeticionLocal];
-    const destino = new URL(url);
-    expect(destino.hostname).toBe("127.0.0.1");
-    expect(Number(destino.port)).toBe(4490);
-    expect(destino.pathname).toBe("/salud");
-    expect(init).toMatchObject({ method: "GET", redirect: "manual", headers: { accept: "application/json" } });
-    expect(init.headers.authorization).toBeUndefined();
-  });
   it("tiempo agotado también mientras se lee un cuerpo que nunca acaba", async () => {
     const { reloj, avanzar } = relojFalso();
     const p = llamarServicio(DEF, "/x", undefined, async () => resp(200, "", { text: () => new Promise<string>(() => undefined) }), { ...conToken(), reloj });
@@ -126,35 +98,30 @@ describe("servicio-local · llamadas a 127.0.0.1", () => {
     const caido = await sondearServicio(DEF, async () => { throw new Error("ECONNREFUSED"); });
     expect(caido).toMatchObject({ vivo: false, motivo: expect.stringMatching(/no contesta/) });
   });
-});
-
-describe("servicio-local · lanzador nativo (lista blanca y confirmación siempre)", () => {
-  const ctx: ContextoLanzamiento = { rol: "dueno", origen: "mano", ambito: "personal", appNativa: true, ahora: 7 };
-  it("binario fuera de la lista blanca cerrada: rechazado", () => {
-    for (const id of ["rm", "/bin/sh", "__proto__", "toString", "blender --python x.py"]) expect(pedirLanzamiento(id, { ...ctx, confirmado: true }).estado).toBe("rechazado");
-    expect(Object.isFrozen(BINARIOS_PERMITIDOS)).toBe(true);
-  });
-  it("un agente o una IA nunca lo arranca, ni diciendo que está confirmado; un observador tampoco", () => {
-    for (const origen of ["agente", "ia"] as const) expect(pedirLanzamiento("blender", { ...ctx, origen, confirmado: true })).toMatchObject({ estado: "rechazado", motivo: expect.stringMatching(/IA no arranca/) });
-    expect(pedirLanzamiento("blender", { ...ctx, rol: "observador", confirmado: true }).estado).toBe("rechazado");
-  });
-  it("una persona: primero se pregunta y solo con su confirmación sale la solicitud", () => {
-    expect(pedirLanzamiento("blender", ctx)).toMatchObject({ estado: "confirmar", pregunta: expect.stringContaining("Blender") });
-    expect(pedirLanzamiento("blender", { ...ctx, confirmado: true })).toMatchObject({ estado: "solicitud", solicitud: { tipo: "lanzar-externo", binarioId: "blender", origen: "mano", confirmadoEn: 7 } });
-  });
-  it("sin app nativa conectada se dice «próximamente», sin fingir", () => {
-    expect(pedirLanzamiento("krita", { ...ctx, appNativa: false, confirmado: true })).toEqual({ estado: "proximamente", motivo: "próximamente: no hay app nativa conectada" });
+  it("definición válida y salud solo en 127.0.0.1:4490 con la ruta de salud declarada", async () => {
+    const hf = SERVICIOS_CONOCIDOS.find((d) => d.id === "hyperframes");
+    expect(hf).toEqual({ id: "hyperframes", nombre: "HyperFrames", puerto: 4490, rutaSalud: "/salud", tiempoMs: 900_000 });
+    expect(validarDefinicion(hf!)).toBeNull();
+    const f = vi.fn<FetchLocal>(async () => resp(200, '{"vivo":true}'));
+    const s = await sondearServicio(hf!, f, { leerVariable: () => undefined });
+    expect(s).toMatchObject({ vivo: true });
+    expect(f.mock.calls).toHaveLength(1);
+    const [url, init] = f.mock.calls[0] as [string, PeticionLocal];
+    const destino = new URL(url);
+    expect(destino.hostname).toBe("127.0.0.1");
+    expect(Number(destino.port)).toBe(4490);
+    expect(destino.pathname).toBe("/salud");
+    expect(init).toMatchObject({ method: "GET", redirect: "manual", headers: { accept: "application/json" } });
+    expect(init.headers.authorization).toBeUndefined();
   });
 });
 
-// HyperFrames entre los servicios locales conocidos (contrato video-hyperframes.md §4.3).
-// El servicio atiende /salud y /health en rutas.mjs; aquí se fija el contrato declarado: /salud
-// y un plazo propio de 15 minutos para los renders largos.
 describe("servicio-local · servicio hyperframes (vídeo, Ola 1018H)", () => {
   const HF = SERVICIOS_CONOCIDOS.find((d) => d.id === "hyperframes") as DefinicionServicio;
   it("la definición es la del contrato: puerto 4490, salud en /salud y plazo propio de 15 min", () => {
     expect(HF).toEqual({ id: "hyperframes", nombre: "HyperFrames", puerto: 4490, rutaSalud: "/salud", tiempoMs: 900_000 });
     expect(validarDefinicion(HF)).toBeNull();
+    expect(SERVICIOS_CONOCIDOS).toHaveLength(3); // nada más cambió
   });
   it("la salud se consulta SOLO en 127.0.0.1:4490/salud, con GET y sin exigir el token", async () => {
     const f = vi.fn<FetchLocal>(async () => resp(200, '{"ok":true}'));
@@ -182,12 +149,31 @@ describe("servicio-local · servicio hyperframes (vídeo, Ola 1018H)", () => {
     expect(await p).toMatchObject({ ok: false, fallo: "tiempo", ms: 900_000 });
     expect(senal?.aborted).toBe(true);
   });
-  it("«sin cambiar nada más»: los otros dos servicios siguen exactamente igual y no hay duplicados", () => {
+  it("sin cambiar nada más: los otros dos servicios siguen exactamente igual y no hay duplicados", () => {
     expect(SERVICIOS_CONOCIDOS).toEqual([
       { id: "comfyui", nombre: "ComfyUI", puerto: 8188, rutaSalud: "/system_stats" },
       { id: "ollama", nombre: "Ollama", puerto: 11434, rutaSalud: "/api/version" },
       { id: "hyperframes", nombre: "HyperFrames", puerto: 4490, rutaSalud: "/salud", tiempoMs: 900_000 },
     ]);
     expect(new Set(SERVICIOS_CONOCIDOS.map((d) => d.id)).size).toBe(SERVICIOS_CONOCIDOS.length);
+  });
+});
+
+describe("servicio-local · lanzador nativo (lista blanca y confirmación siempre)", () => {
+  const ctx: ContextoLanzamiento = { rol: "dueno", origen: "mano", ambito: "personal", appNativa: true, ahora: 7 };
+  it("binario fuera de la lista blanca cerrada: rechazado", () => {
+    for (const id of ["rm", "/bin/sh", "__proto__", "toString", "blender --python x.py"]) expect(pedirLanzamiento(id, { ...ctx, confirmado: true }).estado).toBe("rechazado");
+    expect(Object.isFrozen(BINARIOS_PERMITIDOS)).toBe(true);
+  });
+  it("un agente o una IA nunca lo arranca, ni diciendo que está confirmado; un observador tampoco", () => {
+    for (const origen of ["agente", "ia"] as const) expect(pedirLanzamiento("blender", { ...ctx, origen, confirmado: true })).toMatchObject({ estado: "rechazado", motivo: expect.stringMatching(/IA no arranca/) });
+    expect(pedirLanzamiento("blender", { ...ctx, rol: "observador", confirmado: true }).estado).toBe("rechazado");
+  });
+  it("una persona: primero se pregunta y solo con su confirmación sale la solicitud", () => {
+    expect(pedirLanzamiento("blender", ctx)).toMatchObject({ estado: "confirmar", pregunta: expect.stringContaining("Blender") });
+    expect(pedirLanzamiento("blender", { ...ctx, confirmado: true })).toMatchObject({ estado: "solicitud", solicitud: { tipo: "lanzar-externo", binarioId: "blender", origen: "mano", confirmadoEn: 7 } });
+  });
+  it("sin app nativa conectada se dice «próximamente», sin fingir", () => {
+    expect(pedirLanzamiento("krita", { ...ctx, appNativa: false, confirmado: true })).toEqual({ estado: "proximamente", motivo: "próximamente: no hay app nativa conectada" });
   });
 });
