@@ -5833,13 +5833,14 @@ PLAZO_PUERTA_PY_COMPLETA_S = 600
 #: de este tope de archivos corren las pruebas hermanas y las importadoras DIRECTAS de lo tocado (ya
 #: calculadas por `alcance_pruebas`), con un plazo proporcional a cuántas son.
 TOPE_CARPETA_ENTERA_ARCHIVOS = 150
-SEGUNDOS_POR_PRUEBA_PY = 20
+#: Medido el 05-12 con la Mac cargada: 9 archivos (167 pruebas) tardaron 169 s → ~19 s por archivo. 40 da margen.
+SEGUNDOS_POR_PRUEBA_PY = 40
 PLAZO_PUERTA_PY_MAX_S = 900
 
 
 def plazo_por_alcance(n_archivos):
-    """PURA: plazo de una orden por alcance. Hasta 6 archivos, los 120 s de siempre (y un TIMEOUT ahí
-    sigue siendo culpa de la tarea); con más, 20 s por archivo y como mucho 900 s (ahí es del medio)."""
+    """PURA: plazo de una orden por alcance. Hasta 3 archivos, los 120 s de siempre (y un TIMEOUT ahí
+    sigue siendo culpa de la tarea); con más, 40 s por archivo y como mucho 900 s (ahí es del medio)."""
     try:
         n = int(n_archivos or 0)
     except (TypeError, ValueError):

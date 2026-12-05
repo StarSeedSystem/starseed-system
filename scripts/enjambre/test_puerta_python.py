@@ -278,7 +278,7 @@ class TestPuertaPorAlcance(unittest.TestCase):
 
     def test_plazo_por_alcance_crece_con_los_archivos_y_tiene_tope(self):
         self.assertEqual(enjambre.plazo_por_alcance(1), enjambre.PLAZO_PUERTA_PY_S)
-        self.assertEqual(enjambre.plazo_por_alcance(6), enjambre.PLAZO_PUERTA_PY_S)
+        self.assertEqual(enjambre.plazo_por_alcance(3), enjambre.PLAZO_PUERTA_PY_S)
         self.assertEqual(enjambre.plazo_por_alcance(15), 15 * enjambre.SEGUNDOS_POR_PRUEBA_PY)
         self.assertEqual(enjambre.plazo_por_alcance(500), enjambre.PLAZO_PUERTA_PY_MAX_S)
         self.assertEqual(enjambre.plazo_por_alcance(None), enjambre.PLAZO_PUERTA_PY_S)
