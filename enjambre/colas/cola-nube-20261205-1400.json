@@ -1,0 +1,92 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "VGR-120513-4bc50c",
+   "ola": "vigia-resultados",
+   "titulo": "URGENTE · Arreglar: «análisis libre mal formado: ruta de salida no permitida: tiene que ser un .json » 32 vece",
+   "urgente": true,
+   "importancia": "capacidad",
+   "capacidad": "alta",
+   "depende": [],
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py"
+   ],
+   "prompt": "El trabajo del enjambre no llega a main. Causa: «análisis libre mal formado: ruta de salida no permitida: tiene que ser un .json » 32 veces en 2 h.\nTareas afectadas: IMG-agentes-artista-3d-notas-de-direccion-si-d2, IMG-agentes-critico-direccion-dictamen-de-se, IMG-agentes-critico-direccion-plan-de-viabil, IMG-agentes-critico-direccion-propuesta-de-r, IMG-agentes-guionista-notas-de-direccion-que, IMG-agentes-guionista-parte-1-de-4-guion-v3, IMG-agentes-guionista-parte-3-de-4-escaleta, IMG-agentes-guionista-version-experimental-a-d2.\nEvidencia:\n2026-12-05 13:56:06 IMG-agentes-guionista-notas-de-direccion-que análisis libre mal formado: ruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n2026-12-05 13:56:14 IMG-agentes-guionista-parte-1-de-4-guion-v3 análisis libre mal formado: ruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\n2026-12-05 13:56:22 IMG-agentes-guionista-parte-3-de-4-escaleta análisis libre mal formado: ruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)\nBusca la raíz, escribe una prueba que la reproduzca y arréglala con el cambio mínimo.",
+   "modelo": "claude/sonnet"
+  },
+  {
+   "id": "MAL1205A",
+   "ola": "direccion-1205b",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "Autoenrutamiento «directo primero»: terminar MAL1201A desde su rama (934 líneas hechas, 5 aserciones rojas)",
+   "archivos": [
+    "src/lib/malla/elector-caminos.ts",
+    "src/lib/malla/__tests__/elector-caminos.test.ts",
+    "src/lib/control-remoto/medio-estado.ts"
+   ],
+   "depende": [],
+   "prompt": "ANTES DE NADA, trae a tu worktree el trabajo ya hecho (no lo rehagas): `git checkout 1baa725a32 -- src/lib/malla/elector-caminos.ts src/lib/malla/__tests__/elector-caminos.test.ts src/lib/control-remoto/medio-estado.ts` (commit de la rama conservada `ola/MAL1201A`). Léelo entero y termínalo.\nEstado medido: con ese trabajo, `npx vitest run src/lib/malla/__tests__/elector-caminos.test.ts` fallaba en 5 aserciones: «expected null not to be null» (×2), «expected null to be 'rele'», «expected 'entrada → local:N (directo (lan-tcp))…' to contain 'DIRECTO'» y «expected '=== REGISTRO HONESTO DE SESIÓN DE CON…' to contain 'router'». Decide en cada una si el fallo es del código o de la prueba según el encargo original (abajo) y déjalo en verde sin debilitar lo que comprueba. La tarea llevaba desde el 02-12 repartiéndose en «partes» que empezaban de cero y no tocaban nada (33 arranques, 0 cambios).\n\n— ENCARGO ORIGINAL (MAL1201A) —\nMAL1201A · PRINCIPIO DE MAGGASUKHA (30-11, palabras suyas resumidas): «la función principal de las capas de conciencia y señales de la malla es el vínculo directo entre los aparatos sin necesidad del router; el router es un nodo más, y la neurona de cada aparato también es un nodo. El autoenrutamiento debe analizar a la vez todas las posibilidades de vínculo directo por cada antena para elegir lo mejor para transmitir y fraccionar la información (internet público de StarSeed, archivos, llamadas, apps y programas compartidos en servidores de nodos), cada antena en su mejor función, lo más directo y eficiente posible; por ejemplo, en el control remoto con neuronas cercanas debe ir directo P2P y no por el router ni por otra capa de internet de StarSeed; multiseñal, simultánea y fraccionada, con el mejor cifrado, como una malla viva». Ver también memoria del proyecto: malla-cristalina (fraccionar envíos por varias antenas con cada fragmento cifrado, relevos por neuronas intermedias). EVIDENCIA (ronda de control .86, 30-11, 12 de 12 bien): en TODAS las sesiones vídeo, entrada y órdenes fueron por el router («control-multicapa … Wi‑Fi router (nativo:IP) llevan video, entrada, ordenes»; «control-medio elegido=auto ordenes=directo:red-local»); Bluetooth solo telemetría; wifi-direct, wifi-aware y ble-l2cap no llevaron nada, aunque matriz-enlaces.ts ya ordena los carriles de más directo a menos (awdl, wifi-aware, wifi-direct, ble-l2cap, ble-gatt, lan-tcp con el router al final). TAREA: 1) Diagnostica por qué el control no usa ese orden: qué carriles anuncia de verdad cada una de las 4 neuronas en su saludo (Mac macOS, Maggabox Linux, tableta y teléfono Android) y dónde decide el control su medio sin pasar por la matriz; déjalo escrito con archivo y línea. 2) Un solo elector de caminos para el control (y reutilizable por archivos, llamadas, internet compartido y apps en nodos): mide a la vez todos los carriles disponibles de la pareja (latencia, caudal, pérdidas) y asigna cada función a su mejor carril — entrada y órdenes al de menor latencia, vídeo al de más caudal, fragmentado por varios carriles a la vez cuando uno no basta (canal-multitrayecto.ts ya existe) —, con preferencia por lo directo cuando los aparatos están cerca y el router solo cuando gana claramente o no hay otro; reevalúa en marcha y cambia sin cortar la sesión. Cada fragmento va cifrado de extremo a extremo (usa canal-sellado / sesion-cifrada existentes). 3) Registro honesto: cada sesión deja qué carriles había, cuáles se midieron, por qué ganó cada uno y por dónde viajó cada función. 4) Contrato nuevo architecture/autoenrutamiento-directo-primero.md con el principio en palabras de Maggasukha, el algoritmo, las métricas y cómo se extiende a archivos, llamadas, internet compartido y apps en nodos (las siguientes tareas). 5) Pruebas vitest con transportes simulados: con carril directo más rápido gana el directo; con router mucho mejor gana el router y lo dice; un carril que cae no corta la sesión; fragmentado por dos carriles reensambla bien. No enciendas antenas ni puntos de acceso ni aceptes permisos por la persona; si el sistema pide un permiso para wifi directo, la app lo pide a la persona con una frase llana. Las pruebas no tocan GitHub ni usan credenciales. No ejecutes cargo ni tsc de todo el proyecto en la Mac.\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles y tempfile). No escribas NADA fuera de tu worktree: ni en /Users/alex/Documents/starseed-os-main ni archivos de «encargos», «propuestas» o «planes de capacidad». No inventes tareas nuevas.",
+   "modelo": "claude/sonnet"
+  },
+  {
+   "id": "ARS1205F2",
+   "ola": "ARS1205",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "titulo": "PAZ1202 · 04 bocetos v2.3: rehacer los 7 paneles débiles con el arsenal 1205 y verificación visual",
+   "archivos": [
+    "scripts/puente/bocetos_v2_motor.py",
+    "scripts/puente/taller_multiformato_paz.py",
+    "scripts/puente/test_taller_multiformato_paz.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-05 · Dirección (Claude, revisión visual de los 10 paneles v2.2): P01, P04 y P08 pasan como previz; P02, P03, P05, P06, P07, P09 y P10 no · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "prompt": "Lee architecture/arsenal-audiovisual-1205.md §2 y ~/.starseed/produccion/taller/PAZ1202/03/04/material/LEEME.md. Rehaz SOLO P02, P03, P05, P06, P07, P09 y P10 (16:9, 9:16 y 4:5) con estas correcciones de dirección: (1) la luz debe cumplir la matriz y el Kelvin rotulado: Fase Fruto = HDRI de hora dorada de Poly Haven con sol bajo y sombras largas (P05, P10 «amanecer»), Semilla = interior cálido 2700–3000 K; (2) coherencia de lugar: P06 biblioteca en interior o pórtico, nunca estanterías sueltas en un desierto; (3) P07 no puede ser marcos vacíos: los tres portales muestran interfaz real (glassmorphism con contenido del OS, render HyperFrames o captura de OpenScreen compuesta en Blender); (4) núcleo de cristal real (Transmission, cáusticas, no icosfera plana) en P03 y P09; P03 con la cifra verificada animada con Manim; (5) P02: el mapa táctil y los filamentos deben verse; (6) siluetas o maniquíes sin rostro, NUNCA nombres en pantalla. Usa el MCP blender para iterar la escena, librosa para la animática al pulso de la pista de referencia, y Lemo-Opuscar solo si un estilo encaja con la Fase. Entrega primero 2 paneles corregidos en revisión (fase en_revision, sin --entregar) para la verificación visual del director; nada se sube a carpetas sin ella. Usa Blender 5.2.3 en la Mac (MCP blender o bocetos_v2_motor.py); la tarea anterior falló en pruebas en la nube sin Blender: esta corre en la Mac. Las pruebas son de la lógica (sin render)."
+  },
+  {
+   "id": "ESC1205A",
+   "ola": "direccion-1205b",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "titulo": "Escritorio: tipos nuevos de elemento — ventana de cualquier cosa (control remoto, app abierta), ajustes rápidos y opciones inteligentes",
+   "archivos": [
+    "src/components/desktop/"
+   ],
+   "depende": [],
+   "prompt": "(Sustituye a ESC1130F, que llevaba días rebotando entre la Mac y la nube sin que ningún modelo escribiera.)\n\nESC1130F · VA DESPUÉS DE ESC1130E (mismo código). PETICIÓN DE MAGGASUKHA (30-11): además de Apps, Widgets, Archivos, Navegador y Carpeta, el escritorio debe poder alojar: ventanas de lo que sea (la ventana de control remoto de otra neurona, cualquier app abierta de forma dinámica en cualquier formato), ajustes rápidos (los del centro de control) y opciones inteligentes (sugerencias de Astraura según lo que se está haciendo). Cada una con los formatos de interfaz universales del sistema de diseño (icono, tarjeta, ventana, panel), editable como el resto. TAREA: añade esos tipos al menú de agregar y al modelo guardado, reutilizando los componentes que ya existen (ventana de control remoto, centro de control, Astraura) en vez de hacer copias; migración de lo guardado; pruebas vitest por tipo; capturas en escritorio y 390 px.\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles y tempfile). No escribas NADA fuera de tu worktree: ni en /Users/alex/Documents/starseed-os-main ni archivos de «encargos», «propuestas» o «planes de capacidad». No inventes tareas nuevas.",
+   "modelo": "claude/sonnet"
+  },
+  {
+   "id": "TMP1205B",
+   "ola": "direccion-1205b",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "titulo": "Disco: MetaGenesis lo libera sola antes de que el enjambre se pare (continúa TMP1205A)",
+   "archivos": [
+    "scripts/puente/limpieza_caches.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/raiz_pruebas.py",
+    "scripts/puente/test_limpieza_temporales_1205.py"
+   ],
+   "depende": [],
+   "prompt": "ANTES DE NADA, trae a tu worktree el trabajo ya hecho (no lo rehagas): `git checkout ec02978922 -- scripts/puente/autocuracion_mando.py scripts/puente/test_limpieza_temporales_1205.py` (commit de la rama conservada `ola/TMP1205A`). Léelo entero y termínalo.\n(De esa rama NO traigas `encargos-propuestos.json` ni `plan-encargo-capacidad-1205.json`: son relleno.) A TMP1205A le faltó tocar `limpieza_caches.py` y `raiz_pruebas.py`, y murió en la puerta por el TIMEOUT de la carpeta entera (ya arreglado).\n\n— ENCARGO ORIGINAL (TMP1205A) —\nMedido el 05-12: el enjambre estuvo HORAS con «latido · sin tareas activas» porque el disco de la Mac estaba bajo el umbral (1,3 GB libres; «poco disco: quedan N GB (umbral 6 GB)» 200 veces en /tmp/enjambre.log) y ningún director lo liberó. Causas que encontré y quité a mano: (1) 77 carpetas `tmpXXXXXXXX` en el temporal del usuario (`getconf DARWIN_USER_TEMP_DIR`), 8,4 GB, restos de `scripts/puente/test_sincronizar_capa_personal.py` (escribía 100 MB + 50 MB por setUp sin limpiar; ya lleva addCleanup en 6df9149bcc); hay además ~1.700 carpetas `tmp*` vacías de otras pruebas. (2) cachés de pnpm/uv de Hermes (2,1 GB). (3) dos copias `state.db.pre-update-emergency-*.bak` de Hermes (5,4 GB; las estoy moviendo a la Maggabox con scripts/puente/mover_a_maggabox.sh).\nQUÉ HACER:\n(a) `limpieza_caches.py`: nueva categoría «temporales de pruebas»: carpetas `tmp[a-z0-9_]{8}` del temporal del usuario con más de 12 h, que nadie tenga abiertas, y cuyo contenido sea vacío o sintético de pruebas (p. ej. solo `maggabox/`/`capas_privadas/` con archivos de tamaño redondo en MiB, o prefijos conocidos de nuestras pruebas). Ante la duda NO se borra. Devuelve cuánto liberó.\n(b) `autocuracion_mando.py`: disparador «disco_bajo»: si libre < umbral del enjambre + 2 GB, corre en orden limpieza de temporales de pruebas, `limpieza_caches` (lo ya permitido), `respaldo_maggabox.py aliviar`; vuelve a medir; publica UNA línea en el canal principal con lo liberado y, si aún no llega al umbral, pide a Maggasukha lo que haga falta diciendo qué carpetas ocupan más (du de primer nivel).\n(c) Las pruebas que escriben ≥ 20 MB usan archivos dispersos (`truncate`) o tamaños simulados; añade una guardia de pytest que falle si una prueba deja más de 50 MB en el temporal al terminar.\n(d) Revisa por qué `raiz_pruebas.abrir()` (conftest de scripts/puente) no cubrió esas corridas (¿se lanzó con `python3 test_x.py` o unittest, o murió por tiempo?) y tápalo.\nNunca borres datos del proyecto ni de cuentas, ni datos de Claude o de Chrome. Las pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (tempfile y dobles).\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles y tempfile). No escribas NADA fuera de tu worktree: ni en /Users/alex/Documents/starseed-os-main ni archivos de «encargos», «propuestas» o «planes de capacidad». No inventes tareas nuevas.",
+   "modelo": "claude/sonnet"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-132836.json": [
+   "ARS1205F2",
+   "MAL1205A",
+   "ESC1205A",
+   "TMP1205B",
+   "VGR-120513-4bc50c"
+  ],
+  "cola-direccion-1205b.json": [
+   "MAL1205A",
+   "ESC1205A",
+   "TMP1205B"
+  ]
+ }
+}

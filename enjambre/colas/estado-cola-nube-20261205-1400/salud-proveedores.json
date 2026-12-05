@@ -1,0 +1,77 @@
+{
+ "xkiro": {
+  "sin_cupo_hasta": "2026-12-05 18:00:21",
+  "motivo": "sonda del botón: cupo del día agotado (429)",
+  "estado": "vivo",
+  "t": "2026-12-05 13:59:45",
+  "desde": "2026-11-28 17:24:54",
+  "ultimo_429": "2026-12-03 18:21:03"
+ },
+ "nim": {
+  "estado": "vivo",
+  "t": "2026-12-05 13:59:46",
+  "desde": "2026-12-05 11:33:50",
+  "ultimo_429": "2026-12-05 13:12:29"
+ },
+ "aihubmix": {
+  "estado": "caido",
+  "t": "2026-12-05 11:29:32",
+  "desde": "2026-12-05 11:29:32",
+  "sin_cupo_hasta": "2026-12-06 11:29:29",
+  "motivo": "contenido: Sorry, to prevent abuse of free resources, accounts that have not been recharged"
+ },
+ "openrouter": {
+  "estado": "vivo",
+  "t": "2026-12-05 13:59:47",
+  "desde": "2026-12-02 19:01:18",
+  "ultimo_429": "2026-12-03 19:23:04",
+  "sin_cupo_hasta": "2026-12-05 18:00:21",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "apinex": {
+  "estado": "vivo",
+  "t": "2026-12-05 13:59:47",
+  "desde": "2026-12-05 11:32:45",
+  "sin_cupo_hasta": "2026-12-06 11:29:29",
+  "motivo": "http error 402: payment required"
+ },
+ "groq": {
+  "estado": "vivo",
+  "t": "2026-12-05 13:59:48",
+  "desde": "2026-11-28 17:25:28",
+  "ultimo_429": "2026-12-05 13:22:34"
+ },
+ "freellmapi": {
+  "estado": "vivo",
+  "t": "2026-12-05 13:59:50",
+  "desde": "2026-12-02 18:03:11",
+  "ultimo_429": "2026-11-22 17:49:40",
+  "sin_cupo_hasta": "2026-11-30 18:00:03",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "explabs": {
+  "estado": "vivo",
+  "t": "2026-12-05 13:59:50",
+  "desde": "2026-12-05 11:48:55",
+  "ultimo_429": "2026-12-05 10:40:43"
+ },
+ "opencode": {},
+ "codex": {
+  "sin_cupo_hasta": "2026-12-22 20:12:30",
+  "motivo": "medidor: 43200min 100 %"
+ },
+ "google": {
+  "sin_cupo_hasta": "2026-12-06 02:00:18",
+  "motivo": "sonda del botón: cupo del día agotado (429)"
+ },
+ "ultimo_revisor_ok": "freellmapi/auto",
+ "llm7": {
+  "estado": "caido",
+  "t": "2026-11-21 15:54:20",
+  "desde": "2026-11-21 15:54:20"
+ },
+ "claude": {
+  "sin_cupo_hasta": "2026-11-27 17:27:42",
+  "motivo": "API Error: Request rejected (429) · This request would exceed your account's rate limit. Please try again later."
+ }
+}
