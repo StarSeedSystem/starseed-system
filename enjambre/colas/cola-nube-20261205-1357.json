@@ -1,0 +1,128 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "TMP1205A",
+   "ola": "direccion-1205a",
+   "prioridad": 98,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Disco: cuando baja del umbral, MetaGenesis lo libera solo (temporales de pruebas, cachés) y avisa; nunca más horas parado por «poco disco»",
+   "archivos": [
+    "scripts/puente/limpieza_caches.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/raiz_pruebas.py",
+    "scripts/puente/test_limpieza_temporales_1205.py"
+   ],
+   "depende": [],
+   "prompt": "Medido el 05-12: el enjambre estuvo HORAS con «latido · sin tareas activas» porque el disco de la Mac estaba bajo el umbral (1,3 GB libres; «poco disco: quedan N GB (umbral 6 GB)» 200 veces en /tmp/enjambre.log) y ningún director lo liberó. Causas que encontré y quité a mano: (1) 77 carpetas `tmpXXXXXXXX` en el temporal del usuario (`getconf DARWIN_USER_TEMP_DIR`), 8,4 GB, restos de `scripts/puente/test_sincronizar_capa_personal.py` (escribía 100 MB + 50 MB por setUp sin limpiar; ya lleva addCleanup en 6df9149bcc); hay además ~1.700 carpetas `tmp*` vacías de otras pruebas. (2) cachés de pnpm/uv de Hermes (2,1 GB). (3) dos copias `state.db.pre-update-emergency-*.bak` de Hermes (5,4 GB; las estoy moviendo a la Maggabox con scripts/puente/mover_a_maggabox.sh).\nQUÉ HACER:\n(a) `limpieza_caches.py`: nueva categoría «temporales de pruebas»: carpetas `tmp[a-z0-9_]{8}` del temporal del usuario con más de 12 h, que nadie tenga abiertas, y cuyo contenido sea vacío o sintético de pruebas (p. ej. solo `maggabox/`/`capas_privadas/` con archivos de tamaño redondo en MiB, o prefijos conocidos de nuestras pruebas). Ante la duda NO se borra. Devuelve cuánto liberó.\n(b) `autocuracion_mando.py`: disparador «disco_bajo»: si libre < umbral del enjambre + 2 GB, corre en orden limpieza de temporales de pruebas, `limpieza_caches` (lo ya permitido), `respaldo_maggabox.py aliviar`; vuelve a medir; publica UNA línea en el canal principal con lo liberado y, si aún no llega al umbral, pide a Maggasukha lo que haga falta diciendo qué carpetas ocupan más (du de primer nivel).\n(c) Las pruebas que escriben ≥ 20 MB usan archivos dispersos (`truncate`) o tamaños simulados; añade una guardia de pytest que falle si una prueba deja más de 50 MB en el temporal al terminar.\n(d) Revisa por qué `raiz_pruebas.abrir()` (conftest de scripts/puente) no cubrió esas corridas (¿se lanzó con `python3 test_x.py` o unittest, o murió por tiempo?) y tápalo.\nNunca borres datos del proyecto ni de cuentas, ni datos de Claude o de Chrome. Las pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (tempfile y dobles)."
+  },
+  {
+   "ola": "MCR1202",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47046384685",
+   "id": "MCR1202Db-d2",
+   "titulo": "Preservar adjuntos ricos, contexto, nodos de sincronía y respuesta_a en canal servidor (parte 2 de 2)",
+   "archivos": [
+    "src/lib/mando/__tests__/canales-direccion-ricos.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Amplía `src/lib/mando/canales-direccion-servidor.ts` (sin `any`, conservando compatibilidad total) para: 1) incluir en `MensajeCanalEspecializado` los campos opcionales `archivos?: AdjuntoRicoCanal[]`, `contexto?: ContextoEntregaCanal`, `nodos_sync?: EstadoNodoSincronia[]`, `capa_permisos?: PermisosCapaCanal` y `respuesta_a?: RespuestaArchivoCanal` saneados al leer el JSONL en `leerMensajesJsonl`; 2) aceptar un parámetro opcional `respuestaA?: RespuestaArchivoCanal` en `enviarMensajeCanalEspecializado`, adjuntándolo de forma legible al publicar cuando se responda a un archivo o versión concreta. Añade tests con `import { describe, it, expect } from 'vitest'` (sin `vi.mock` de módulos de Node) en `src/lib/mando/__tests__/canales-direccion-ricos.test.ts`.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47046384685`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 47062164502) falla «tsc»: 'ReactNode'.\n2026-12-03T08:01:02.4991990Z ##[error]src/lib/library/__tests__/capas-personales.test.ts(67,34): error TS2345: Argument of type '{ id: string; nombre: string; categoria: \"banco-ideas\"; etapas: string[]; estado: \"en-trabajo\"; fase: 1; hay: boolean; falta: never[]; historial: never[]; }' is not assignable to parameter of type 'ProduccionStarSeed'.\n2026-12-03T08:01:02.4993360Z   Types of property 'etapas' are incompatible.\n2026-12-03T08:01:02.4993811Z     Type 'string[]' is not assignable to type 'EtapaProduccion[]'.\n2026-12-03T08:01:02.4994232Z       Type 'string' is not assignable to type 'EtapaProduccion'.\n2026-12-03T08:01:03.0222209Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47046384685:refs/remotes/origin/nube/47046384685\"` y `git cherry-pick --no-commit 352e6e2a6a1f 05dda3917125`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/mando/__tests__/canales-direccion-ricos.test.ts, src/lib/mando/canales-direccion-servidor.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## PARTE 2 DE 2 (la dirección dividió MCR1202Db: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/mando/__tests__/canales-direccion-ricos.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MCR1202Db",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "MCR1202Db-d1"
+   ]
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…que en la biblioteca se use lo del almacenamiento local de Maggabox y esos datos sean sincronizados con los de Google Drive mediante cada canal de producción de MetaGenesis administrado por los directores de MetaGenesis y por Maggasukha desde cualquier medio»",
+   "revisor": {
+    "origen": "BIB1201C-d1",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "id": "BIB1201C-d1-d2",
+   "titulo": "Sincronía viva Drive ↔ Maggabox de todas las capas de la cuenta, con manifiesto para la Biblioteca y para los agentes de MetaGenesis (parte  (parte 2 de 3)",
+   "archivos": [
+    "scripts/puente/test_sincronizar_capa_personal.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §3 BIB1201C. Amplía sincronizar_capa_personal.py (no lo dupliques) y crea capas_cuenta.py: registro ~/.starseed/produccion/capas-cuenta.json, inventario de las carpetas raíz de StarSeed en Drive como capas «propuesta», sincronía bidireccional con las reglas del contrato (Drive desde el A1, que tiene las credenciales; Maggabox por mb.sh; ligeros ≤ 25 MB a Drive, pesados con índice; conflictos = dos variaciones; nunca borrar), manifiesto.json versionado por capa, lectura del manifiesto en contexto_agente.py por caso y etapa, y la llamada cada 30 min desde pasada() del director (try/except, sin frenar la pasada). Pruebas sin red.\n\n## PARTE 1 DE 2 (la dirección dividió BIB1201C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/sincronizar_capa_personal.py, scripts/puente/test_sincronizar_capa_personal.py, scripts/puente/capas_cuenta.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 2 DE 3 (la dirección dividió BIB1201C-d1: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: scripts/puente/test_sincronizar_capa_personal.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor_quitadas": [
+    "BIB1201C-d1-d1"
+   ]
+  },
+  {
+   "id": "MCR1202Db",
+   "ola": "MCR1202",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "titulo": "Preservar adjuntos ricos, contexto, nodos de sincronía y respuesta_a en canal servidor",
+   "archivos": [
+    "src/lib/mando/canales-direccion-servidor.ts",
+    "src/lib/mando/__tests__/canales-direccion-ricos.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Amplía `src/lib/mando/canales-direccion-servidor.ts` (sin `any`, conservando compatibilidad total) para: 1) incluir en `MensajeCanalEspecializado` los campos opcionales `archivos?: AdjuntoRicoCanal[]`, `contexto?: ContextoEntregaCanal`, `nodos_sync?: EstadoNodoSincronia[]`, `capa_permisos?: PermisosCapaCanal` y `respuesta_a?: RespuestaArchivoCanal` saneados al leer el JSONL en `leerMensajesJsonl`; 2) aceptar un parámetro opcional `respuestaA?: RespuestaArchivoCanal` en `enviarMensajeCanalEspecializado`, adjuntándolo de forma legible al publicar cuando se responda a un archivo o versión concreta. Añade tests con `import { describe, it, expect } from 'vitest'` (sin `vi.mock` de módulos de Node) en `src/lib/mando/__tests__/canales-direccion-ricos.test.ts`.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47046384685`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 47062164502) falla «tsc»: 'ReactNode'.\n2026-12-03T08:01:02.4991990Z ##[error]src/lib/library/__tests__/capas-personales.test.ts(67,34): error TS2345: Argument of type '{ id: string; nombre: string; categoria: \"banco-ideas\"; etapas: string[]; estado: \"en-trabajo\"; fase: 1; hay: boolean; falta: never[]; historial: never[]; }' is not assignable to parameter of type 'ProduccionStarSeed'.\n2026-12-03T08:01:02.4993360Z   Types of property 'etapas' are incompatible.\n2026-12-03T08:01:02.4993811Z     Type 'string[]' is not assignable to type 'EtapaProduccion[]'.\n2026-12-03T08:01:02.4994232Z       Type 'string' is not assignable to type 'EtapaProduccion'.\n2026-12-03T08:01:03.0222209Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47046384685:refs/remotes/origin/nube/47046384685\"` y `git cherry-pick --no-commit 352e6e2a6a1f 05dda3917125`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/mando/__tests__/canales-direccion-ricos.test.ts, src/lib/mando/canales-direccion-servidor.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47046384685",
+   "dependencias_ya_en_main": [
+    "MCR1202A"
+   ]
+  },
+  {
+   "id": "PRO1130E",
+   "ola": "PRO1130",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "titulo": "Biblioteca de StarSeed OS: capa personal «Producción StarSeed» local-first desde la neurona del dueño",
+   "archivos": [
+    "src/app/library",
+    "src/components/library",
+    "src/lib/capas-personales"
+   ],
+   "depende": [],
+   "adelantar": "2026-11-30 17:40 · Maggasukha (chat de producción): «categorización ordenada y visual de cada proyecto con folders y archivos en Drive y en la Maggabox como capa personal; las síntesis deben explicar cada proyecto: estado, lo que sigue, opciones y pasos con objetivos»",
+   "prompt": "Lee AGENTS.md y architecture/produccion-starseed-1130.md entero; respeta canal-diseno-1130.md y higgsfield-cuenta-produccion-1129.md. Lo provisional de la dirección está en el A1 en ~/.starseed/canal/ (fichas.py, fichas_datos.py, md_html.py, publicar_fichas.py, mapa.py, estructura.json, expedientes.json): pórtalo, no lo reinventes. Pruebas SIN red (Drive, Maggabox y Telegram falsos). §3 PRO1130E. Estudia primero /library, /malla e /instalar. Índice servido por la neurona (capa.json + resumen de casos sin datos privados); si no responde, solo enlaces de Drive. Nada a Supabase. Rótulo «en desarrollo» donde falte. Verificado en localhost.",
+   "revisor_quitadas": [
+    "PRO1130A"
+   ]
+  },
+  {
+   "ola": "TPR1201",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…usando todas las herramientas de MetaGenesis y la librería de StarSeed OS, Astraura y la Protomolécula…»",
+   "id": "TPR1201A-d1",
+   "titulo": "Taller de producción: voces de referencia con Astraura por escena (06 · voces) (parte 1 de 3)",
+   "archivos": [
+    "scripts/puente/taller_produccion.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/taller-produccion-1201.md (§1 y TPR1201A) y scripts/puente/taller_produccion.py. Genera las voces de referencia del manifiesto de 06 (voces) con los motores de voz del OS y las personalidades de Astraura (voz y carácter constantes), WAV y MP3 por escena, con licencia registrada, entregadas como el resto del taller. Pruebas sin red.\n\n## PARTE 1 DE 3 (la dirección dividió TPR1201A: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: scripts/puente/taller_produccion.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "TPR1201A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   }
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-132836.json": [
+   "TMP1205A",
+   "MCR1202Db",
+   "MCR1202Db-d2",
+   "PRO1130E",
+   "BIB1201C-d1-d2",
+   "TPR1201A-d1"
+  ]
+ }
+}
