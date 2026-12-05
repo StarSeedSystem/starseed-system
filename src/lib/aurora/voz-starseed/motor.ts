@@ -393,6 +393,68 @@ async function hablarPorLocal(texto: string, timbre: Timbre, alEmpezar?: () => v
 
 import { trocearTexto } from "@/lib/voces/trocear";
 
+/** Recuento de una locución reproducida por trozos. */
+export interface ResultadoTrozos {
+    /** Trozos que llegaron a sonar. */
+    exitosos: number;
+    /** Total de trozos del mensaje. */
+    total: number;
+}
+
+/** Opciones de la reproducción por trozos. */
+export interface OpcionesTrozos {
+    /** Reintentar UNA vez un trozo que falla (nube). Por defecto, sí. */
+    reintentar?: boolean;
+}
+
+/**
+ * Reproduce los trozos EN ORDEN, pidiendo el siguiente mientras suena el
+ * actual. Si un trozo falla, reintenta UNA vez (salvo `reintentar: false`) y,
+ * si aun así falla, DEJA EL RESTO sin sonar: devuelve `exitosos < total` para
+ * que el llamador baje de nivel en vez de callar a media frase. Pura: la E/S
+ * real (fetch, speechSynthesis) se inyecta en `pedir`.
+ */
+export async function reproducirTrozosEnOrden(
+    trozos: readonly string[],
+    pedir: (trozo: string) => Promise<boolean>,
+    alEmpezar?: () => void,
+    opciones: OpcionesTrozos = {},
+): Promise<ResultadoTrozos> {
+    const reintentar = opciones.reintentar ?? true;
+    let exitosos = 0;
+    let primero = true;
+    for (const trozo of trozos) {
+        let ok = await pedir(trozo).catch(() => false);
+        if (!ok && reintentar) ok = await pedir(trozo).catch(() => false);
+        if (!ok) break; // el resto no suena: el llamador sigue con su nivel.
+        exitosos += 1;
+        if (primero) {
+            try { alEmpezar?.(); } catch { /* el aviso no puede romper */ }
+            primero = false;
+        }
+    }
+    return { exitosos, total: trozos.length };
+}
+
+/** Un trozo listo para la voz del sistema. */
+export interface TrozoSistema {
+    texto: string;
+    pitch: number;
+    rate: number;
+    lang: string;
+}
+
+/**
+ * Planifica los trozos (≤ 200) de la voz del sistema, EN ORDEN y pensados para
+ * hablarse en fila sin `cancel()` entre ellos. Pura: no toca `speechSynthesis`.
+ */
+export function planificarSistema(texto: string, timbre: Timbre): TrozoSistema[] {
+    const p = parametrosPorNivel(timbre, "minima");
+    const pitch = p.via === "sistema" ? p.pitch : timbre.sistema.pitch;
+    const rate = p.via === "sistema" ? p.rate : timbre.sistema.rate;
+    return trocearTexto(texto, 200).map((t) => ({ texto: t, pitch, rate, lang: "es-ES" }));
+}
+
 /**
  * Habla por el nivel «nube»: síntesis en el servidor del OS (`/api/voz/nube`),
  * que usa Gemini TTS y, si no hay clave, Pollinations.
@@ -406,64 +468,34 @@ import { trocearTexto } from "@/lib/voces/trocear";
  * (`reproducirLocal`): resuelve `true` cuando el audio EMPIEZA a sonar.
  */
 async function hablarPorNube(texto: string, timbre: Timbre, alEmpezar?: () => void): Promise<boolean> {
-    const TAMANO_TROZO = 500;
-    const trozos = trocearTexto(texto, TAMANO_TROZO);
+    const trozos = trocearTexto(texto, 500);
     if (trozos.length === 0) return false;
 
     const ml = await import("@/lib/aurora/motor-local");
-    let primerExitoso = false;
-    let trozosExitosos = 0;
-
-    for (const trozo of trozos) {
-        let resp: Response;
-        try {
-            resp = await fetch("/api/voz/nube", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    texto: trozo,
-                    genero: timbre.genero,
-                    velocidad: timbre.local.speed,
-                }),
-                signal: AbortSignal.timeout(25_000),
-                cache: "no-store",
-            });
-        } catch {
-            continue;
-        }
-        if (!resp.ok) {
-            let retryResp: Response;
-            try {
-                retryResp = await fetch("/api/voz/nube", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        texto: trozo,
-                        genero: timbre.genero,
-                        velocidad: timbre.local.speed,
-                    }),
-                    signal: AbortSignal.timeout(25_000),
-                    cache: "no-store",
-                });
-            } catch {
-                continue;
-            }
-            if (!retryResp.ok) continue;
-            resp = retryResp;
-        }
+    // Un intento por trozo; el reintento único y el corte del resto los decide
+    // `reproducirTrozosEnOrden` (pura y probada), que además avisa al empezar.
+    const pedir = async (trozo: string): Promise<boolean> => {
+        const resp = await fetch("/api/voz/nube", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                texto: trozo,
+                genero: timbre.genero,
+                velocidad: timbre.local.speed,
+            }),
+            signal: AbortSignal.timeout(25_000),
+            cache: "no-store",
+        });
+        if (!resp.ok) return false;
         const blob = await resp.blob();
-        if (!blob.size) continue;
-        
-        const reproducido = await ml.reproducirLocal(blob);
-        if (reproducido) {
-            if (!primerExitoso) {
-                try { alEmpezar?.(); } catch { /* el aviso no puede romper */ }
-                primerExitoso = true;
-            }
-            trozosExitosos++;
-        }
-    }
-    return trozosExitosos > 0;
+        if (!blob.size) return false;
+        return await ml.reproducirLocal(blob);
+    };
+
+    const { exitosos, total } = await reproducirTrozosEnOrden(trozos, pedir, alEmpezar);
+    // Si un trozo no se pudo decir tras reintentar, el RESTO no suena: se
+    // devuelve false para que el llamador siga con su siguiente nivel.
+    return exitosos === total;
 }
 
 /** Habla por el nivel ligero: Kokoro WASM en el navegador (`tts-oss/kokoro.ts`). */
@@ -491,24 +523,21 @@ async function hablarPorSistema(texto: string, timbre: Timbre, alEmpezar?: () =>
     try {
         const synth = window.speechSynthesis;
         if (!synth) return false;
-        
-        const trozos = trocearTexto(texto, 200);
+
+        const trozos = planificarSistema(texto, timbre);
         if (trozos.length === 0) return false;
-        
-        const p = parametrosPorNivel(timbre, "minima");
-        
-        let primerExitoso = false;
-        for (const trozo of trozos) {
-            const u = new SpeechSynthesisUtterance(trozo);
-            u.pitch = p.via === "sistema" ? p.pitch : timbre.sistema.pitch;
-            u.rate = p.via === "sistema" ? p.rate : timbre.sistema.rate;
-            u.lang = "es-ES";
-            
-            if (!primerExitoso && alEmpezar) {
+
+        let primero = true;
+        for (const t of trozos) {
+            const u = new SpeechSynthesisUtterance(t.texto);
+            u.pitch = t.pitch;
+            u.rate = t.rate;
+            u.lang = t.lang;
+            if (primero && alEmpezar) {
                 u.onstart = () => { try { alEmpezar(); } catch { /* */ } };
-                primerExitoso = true;
+                primero = false;
             }
-            synth.speak(u);
+            synth.speak(u); // en fila, sin cancel() entre trozos
         }
         return true;
     } catch {
