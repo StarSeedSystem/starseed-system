@@ -324,6 +324,7 @@ function StepTheme({ state, setState, onNext }: any) {
 function StepWalkthrough({ onNext }: any) {
   const [currentIdx, setCurrentIdx] = useState(0);
   const current = WALKTHROUGH_PAGES[currentIdx];
+  const Icon = current.icon;
 
   return (
     <div className="space-y-4">
@@ -337,7 +338,7 @@ function StepWalkthrough({ onNext }: any) {
 
       <Card className="border-cyan-500/20 bg-cyan-500/[0.04]">
         <CardContent className="p-5 flex items-start gap-4">
-          <current.icon className="w-12 h-12 text-cyan-400 shrink-0" />
+          <Icon className="w-12 h-12 text-cyan-400 shrink-0" />
           <div className="flex-1">
             <h3 className="text-lg font-bold mb-1">{current.label}</h3>
             <p className="text-xs text-muted-foreground mb-3">{current.desc}</p>
