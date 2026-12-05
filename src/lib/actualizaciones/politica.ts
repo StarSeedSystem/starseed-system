@@ -4,118 +4,113 @@ import { CAPAS_ORDEN, type CapaActualizacion } from "./manifiesto";
 
 export type ModoPolitica = "automatica-todas" | "automatica-esta" | "programada" | "manual";
 
-export const MODOS_POLITICA: readonly ModoPolitica[] = ["automatica-todas", "automatica-esta", "programada", "manual"];
-
-export const NOMBRE_MODO: Record<ModoPolitica, string> = {
-  "automatica-todas": "Automática en todas mis neuronas", "automatica-esta": "Automática solo en esta neurona",
-  programada: "Programada", manual: "Manual (avisarme)",
-};
-
-export const NOMBRE_MODO_CORTO: Record<ModoPolitica, string> = {
-  "automatica-todas": "Auto · todas", "automatica-esta": "Auto · esta", programada: "Programada", manual: "Manual",
-};
-
-/** Horas locales: inicio y fin exclusivo; si fin < inicio, la ventana cruza la medianoche. */
-export interface VentanaHoraria { desdeH: number; hastaH: number }
-
 export interface PoliticaCapa {
   modo: ModoPolitica;
-  ventana?: VentanaHoraria;
-  /** Si la capa exige aprobación explícita antes de aplicarse (grupos democráticos). */
-  requiereAprobacion?: boolean;
+  ventana?: { desdeH: number; hastaH: number };
 }
 
 export type PoliticaSistema = Record<CapaActualizacion, PoliticaCapa>;
 
-/** Tipos de sistema/entidad que reciben versiones (los del diálogo «Crear en la red» y el perfil). */
-export type TipoEntidad = "perfil" | "pagina" | "grupo" | "comunidad" | "estudio" | "evento" | "os";
+/** Tipos de entidad que reciben versiones (contrato §4). */
+export type TipoEntidad = "perfil-privado" | "pagina-publica" | "grupo-jerarquico" | "grupo-democratico";
 
-/** Nombres del contrato §4 (se aceptan junto con los del producto: `perfil` ≡ `perfil-privado`). */
-export type TipoEntidadContrato = "perfil-privado" | "pagina-publica" | "grupo-jerarquico" | "grupo-democratico";
-
-export type TipoSistema = TipoEntidad | TipoEntidadContrato;
-
-export const NOMBRE_TIPO: Record<TipoEntidad, string> = {
-  perfil: "perfil privado", pagina: "página pública", grupo: "grupo", comunidad: "comunidad",
-  estudio: "grupo de estudio", evento: "evento", os: "StarSeed OS",
-};
-
-export const VENTANA_NOCTURNA: VentanaHoraria = { desdeH: 3, hastaH: 6 };
-const P = (modo: ModoPolitica, ventana?: VentanaHoraria): PoliticaCapa => (ventana ? { modo, ventana: { ...ventana } } : { modo });
-
-/** ¿Este tipo de sistema exige aprobación antes de aplicar una versión? */
-export function sistemaRequiereAprobacion(tipo: TipoSistema): boolean {
-  return tipo === "grupo-democratico";
-}
-
-/** Política por defecto (contrato §4): perfil y grupo jerárquico → datos e interfaz automáticas,
- * sw solo en la neurona elegida, el resto avisa; página pública → además el sw va solo;
- * grupo democrático → los mismos modos marcados «requiere aprobación»; OS → modelos nocturnos. */
-export function politicaPorDefecto(tipo: TipoSistema): PoliticaSistema {
+/** Política por defecto por tipo de entidad (contrato §4). */
+export function politicaPorDefecto(tipo: TipoEntidad): PoliticaSistema {
   const base: PoliticaSistema = {
-    datos: P("automatica-todas"), interfaz: P("automatica-todas"), sw: P("automatica-esta"),
-    servicios: P("manual"), modelos: P("manual"), nativa: P("manual"),
+    datos: { modo: "automatica-todas" },
+    interfaz: { modo: "automatica-todas" },
+    sw: { modo: "automatica-esta" },
+    servicios: { modo: "manual" },
+    modelos: { modo: "manual" },
+    nativa: { modo: "manual" },
   };
-  if (tipo === "os") return { ...base, modelos: P("programada", VENTANA_NOCTURNA) };
-  if (tipo === "pagina" || tipo === "pagina-publica") return { ...base, sw: P("automatica-todas") };
-  if (sistemaRequiereAprobacion(tipo)) {
-    const out = {} as PoliticaSistema;
-    for (const capa of CAPAS_ORDEN) out[capa] = { ...base[capa], requiereAprobacion: true };
-    return out;
+  if (tipo === "perfil-privado") return base;
+  if (tipo === "pagina-publica") {
+    return {
+      ...base,
+      sw: { modo: "automatica-todas" },
+    };
   }
+  if (tipo === "grupo-jerarquico") return base;
+  if (tipo === "os") return { ...base, sw: { modo: "automatica-todas" }, modelos: { modo: "programada", ventana: VENTANA_NOCTURNA } };
+  // grupo-democratico: mismos modes que perfil-privado
   return base;
 }
 
-/** Hora local, neurona elegida y aprobación (opcionales para no romper llamadores existentes). */
+/** Contexto para decidir si una capa debe aplicarse. */
 export interface ContextoDecision {
-  ahoraH: number; esNeuronaElegida: boolean; aprobada?: boolean; requiereAprobacion?: boolean;
+  ahoraH: number;
+  esNeuronaElegida: boolean;
+  aprobada: boolean;
+  requiereAprobacion: boolean;
 }
+
+/** Tipo de decisión por capa. */
+export const VENTANA_NOCTURNA: { desdeH: number; hastaH: number } = { desdeH: 3, hastaH: 6 };
 
 export type Decision = "aplicar" | "avisar" | "esperar";
 
-function dentroDeVentana(h: number, v: VentanaHoraria): boolean {
-  if (v.desdeH === v.hastaH) return true; // ventana de 24 h
-  return v.desdeH < v.hastaH ? h >= v.desdeH && h < v.hastaH : h >= v.desdeH || h < v.hastaH;
-}
-
-/** Decisión de una capa en ESTA neurona: sin la aprobación exigida se espera, sea cual sea el modo. */
+/** Decisión de una capa en ESTA neurona.
+ *  - Sin aprobación cuando se requiere → siempre 'esperar'
+ *  - manual → 'avisar'
+ *  - automatica-esta → 'aplicar' solo si esNeuronaElegida, si no 'avisar'
+ *  - programada → 'aplicar' dentro de la ventana [desdeH,hastaH) con cruce de medianoche si desdeH>hastaH, fuera 'esperar'
+ *  - automatica-todas → 'aplicar' */
 export function decidirPolitica(p: PoliticaCapa, ctx: ContextoDecision): Decision {
-  const requiere = ctx.requiereAprobacion ?? p.requiereAprobacion ?? false;
-  if (requiere && ctx.aprobada !== true) return "esperar";
+  if (ctx.requiereAprobacion && !ctx.aprobada) return "esperar";
   switch (p.modo) {
     case "automatica-todas": return "aplicar";
     case "automatica-esta": return ctx.esNeuronaElegida ? "aplicar" : "avisar";
-    case "programada": return dentroDeVentana(ctx.ahoraH, p.ventana ?? VENTANA_NOCTURNA) ? "aplicar" : "esperar";
+    case "programada": {
+      if (!p.ventana) return "esperar";
+      const { desdeH, hastaH } = p.ventana;
+      if (desdeH === hastaH) return "aplicar"; // ventana de 24 h
+      if (desdeH < hastaH) return ctx.ahoraH >= desdeH && ctx.ahoraH < hastaH ? "aplicar" : "esperar";
+      // cruce de medianoche: desdeH > hastaH
+      return ctx.ahoraH >= desdeH || ctx.ahoraH < hastaH ? "aplicar" : "esperar";
+    }
     default: return "avisar";
   }
 }
 
-const hora = (x: unknown): number | null => (Number.isInteger(x) && (x as number) >= 0 && (x as number) <= 23 ? (x as number) : null);
-
 /** Sanea una política que llega del almacenamiento: lo que falte o venga mal queda en manual. */
 export function sanearPolitica(x: unknown): PoliticaSistema {
-  const src = x && typeof x === "object" ? (x as Record<string, unknown>) : {};
+  const src = x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {};
   const out = {} as PoliticaSistema;
   for (const capa of CAPAS_ORDEN) {
     const c = src[capa] as Record<string, unknown> | undefined;
-    const modo = c && MODOS_POLITICA.includes(c.modo as ModoPolitica) ? (c.modo as ModoPolitica) : "manual";
-    const v = c?.ventana as Record<string, unknown> | undefined;
-    const d = hora(v?.desdeH), h = hora(v?.hastaH);
-    const limpia = modo === "programada"
-      ? P("programada", d !== null && h !== null ? { desdeH: d, hastaH: h } : VENTANA_NOCTURNA)
-      : P(modo);
-    out[capa] = c?.requiereAprobacion === true ? { ...limpia, requiereAprobacion: true } : limpia;
+    if (!c || typeof c !== "object") {
+      out[capa] = { modo: "manual" };
+      continue;
+    }
+    const modo = c.modo as string | undefined;
+    if (
+      typeof modo !== "string" ||
+      !["automatica-todas", "automatica-esta", "programada", "manual"].includes(modo)
+    ) {
+      out[capa] = { modo: "manual" };
+      continue;
+    }
+    if (modo === "programada") {
+      const ventana = c.ventana as Record<string, unknown> | undefined;
+      if (
+        !ventana ||
+        typeof ventana !== "object" ||
+        Array.isArray(ventana) ||
+        typeof ventana.desdeH !== "number" ||
+        typeof ventana.hastaH !== "number" ||
+        ventana.desdeH < 0 ||
+        ventana.desdeH > 23 ||
+        ventana.hastaH < 0 ||
+        ventana.hastaH > 23
+      ) {
+        out[capa] = { modo: "programada", ventana: { desdeH: 3, hastaH: 6 } };
+        continue;
+      }
+      out[capa] = { modo: "programada", ventana: { desdeH: ventana.desdeH, hastaH: ventana.hastaH } };
+    } else {
+      out[capa] = { modo };
+    }
   }
   return out;
-}
-
-/** Texto corto de una política para una ficha («3 capas automáticas · 3 con aviso»). */
-export function resumenPolitica(p: PoliticaSistema): string {
-  const auto = CAPAS_ORDEN.filter((c) => p[c].modo.startsWith("automatica"));
-  const prog = CAPAS_ORDEN.filter((c) => p[c].modo === "programada");
-  const man = CAPAS_ORDEN.length - auto.length - prog.length, partes: string[] = [];
-  if (auto.length) partes.push(`${auto.length} ${auto.length === 1 ? "capa automática" : "capas automáticas"}`);
-  if (prog.length) partes.push(`${prog.length} programada${prog.length === 1 ? "" : "s"}`);
-  if (man) partes.push(`${man} con aviso`);
-  return partes.join(" · ");
 }
