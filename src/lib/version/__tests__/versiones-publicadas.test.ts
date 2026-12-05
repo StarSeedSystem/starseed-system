@@ -14,7 +14,7 @@ const JSON_RELEASES = [
     assets: [
       { name: "StarSeed.OS_0.3.0_universal.dmg", browser_download_url: "https://github.com/StarSeedSystem/starseed-system/releases/download/v0.3.0/StarSeed.OS_0.3.0_universal.dmg", size: 7025536 },
       { name: "StarSeed.OS_0.3.0_x64-setup.exe", browser_download_url: "https://github.com/StarSeedSystem/starseed-system/releases/download/v0.3.0/StarSeed.OS_0.3.0_x64-setup.exe", size: 2516582 },
-      { name: "StarSeed.OS_0.3.0_x64_en-US.msi", browser_download_url: "https://github.com/StarSeedSystem/starseed-system/releases/download/v0.3.0/StarSeed.OS_0.3.0_x64_en-US.msi", size: 3460352 },
+      { name: "StarSeed.OS_0.3.0_x64_en-US.msi", browser_download_url: "https://github.com/StarSeedSystem/starseed-system/releases/download/v0.3.0/StarSeed.OS_0.3.0_x64-en-US.msi", size: 3460352 },
       { name: "StarSeed.OS_0.3.0_amd64.AppImage", browser_download_url: "https://github.com/StarSeedSystem/starseed-system/releases/download/v0.3.0/StarSeed.OS_0.3.0_amd64.AppImage", size: 81800000 },
       { name: "StarSeed.OS_0.3.0_amd64.deb", browser_download_url: "https://github.com/StarSeedSystem/starseed-system/releases/download/v0.3.0/StarSeed.OS_0.3.0_amd64.deb", size: 3774874 },
       { name: "StarSeed.OS-0.3.0-1.x86_64.rpm", browser_download_url: "https://github.com/StarSeedSystem/starseed-system/releases/download/v0.3.0/StarSeed.OS-0.3.0-1.x86_64.rpm", size: 3774874 },
@@ -143,6 +143,26 @@ describe("desdeReleases", () => {
     expect(cafeAssets.linux).toBeDefined();
     expect(cafeAssets.android).toBeDefined();
     expect(cafeAssets.ios).toBeDefined();
+  });
+
+  it("cada archivo tiene nombre, tamaño y URL", () => {
+    const result = desdeReleases(JSON_RELEASES as any);
+    const v03 = result[0];
+
+    const macos = v03.archivos.os.macos;
+    expect(macos).toHaveLength(1);
+    expect(macos[0].nombre).toBe("StarSeed.OS_0.3.0_universal.dmg");
+    expect(macos[0].bytes).toBe(7025536);
+    expect(macos[0].href).toBe("https://github.com/StarSeedSystem/starseed-system/releases/download/v0.3.0/StarSeed.OS_0.3.0_universal.dmg");
+  });
+
+  it("filtra solo los assets del sistema OS por defecto", () => {
+    const result = desdeReleases(JSON_RELEASES as any);
+    const v03 = result[0];
+
+    const android = v03.archivos.os.android;
+    expect(android).toHaveLength(1);
+    expect(android[0].nombre).toBe("StarSeed-os-0.3.0.apk");
   });
 
   it("devuelve array vacío si no hay releases válidos", () => {

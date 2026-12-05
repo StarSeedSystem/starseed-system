@@ -12,60 +12,10 @@ const REPO = "StarSeedSystem/starseed-system";
 const URL_RELEASES = `https://api.github.com/repos/${REPO}/releases?per_page=20`;
 
 const CACHE_MS = 10 * 60 * 1000;
-const CACHE_FALLBACK_MS = 60 * 1000;
+const CACHE_FALLBACK_MS = 60 * 60 * 1000;
 
-interface CacheReleases {
-  datos: ReleaseGithub[];
-  generado: number;
-  githubFallido: boolean;
-}
-
-let cache: CacheReleases | null = null;
-let ultimaBuena: ReleaseGithub[] | null = null;
-
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
-async function obtenerReleases(): Promise<{ releases: ReleaseGithub[]; githubFallido: boolean }> {
-  const ahora = Date.now();
-  if (cache) {
-    const duracion = cache.githubFallido ? CACHE_FALLBACK_MS : CACHE_MS;
-    if (ahora - cache.generado < duracion) {
-      return { releases: cache.datos, githubFallido: cache.githubFallido };
-    }
-  }
-
-  try {
-    const headers: HeadersInit = { Accept: "application/vnd.github+json" };
-    if (process.env.GITHUB_TOKEN) {
-      headers.Authorization = `token ${process.env.GITHUB_TOKEN}`;
-    }
-
-    const resp = await fetch(URL_RELEASES, { headers });
-
-    if (!resp.ok) {
-      return guardarFallo(ahora);
-    }
-
-    const json = (await resp.json()) as unknown;
-    if (!Array.isArray(json)) {
-      return guardarFallo(ahora);
-    }
-
-    const releases = json as ReleaseGithub[];
-    cache = { datos: releases, generado: ahora, githubFallido: false };
-    ultimaBuena = releases;
-    return { releases, githubFallido: false };
-  } catch {
-    return guardarFallo(ahora);
-  }
-}
-
-function guardarFallo(ahora: number): { releases: ReleaseGithub[]; githubFallido: true } {
-  const releases = ultimaBuena ?? [];
-  cache = { datos: releases, generado: ahora, githubFallido: true };
-  return { releases, githubFallido: true };
-}
+let cache: { datos: ReleaseGithub[] | null; generado: number } | null = null;
+let cacheFallido: { datos: ReleaseGithub[] | null; generado: number } | null = null;
 
 // (ACT1108A) Canal de pruebas de las apps nativas: los dos manifiestos de la prerelease fija
 // `canal-pruebas` (sus enlaces de descarga, no la API: no gastan cuota). Solo lo usan las apps cuya
@@ -90,6 +40,53 @@ async function obtenerCanalPruebas(): Promise<{ datos: CanalPruebas | null; erro
   const error = datos ? null : (escritorio.error ?? android.error);
   cachePruebas = { datos, generado: ahora, ok: datos !== null || error === null, error };
   return { datos, error };
+}
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+async function obtenerReleases(): Promise<{ releases: ReleaseGithub[]; githubFallido: boolean }> {
+  const ahora = Date.now();
+  if (cache) {
+    const duracion = cacheFallido ? CACHE_FALLBACK_MS : CACHE_MS;
+    if (ahora - cache.generado < duracion) {
+      return { releases: cache.datos ?? [], githubFallido: false };
+    }
+  }
+
+  try {
+    const headers: HeadersInit = { Accept: "application/vnd.github+json" };
+    if (process.env.GITHUB_TOKEN) {
+      headers.Authorization = `token ${process.env.GITHUB_TOKEN}`;
+    }
+
+    const resp = await fetch(URL_RELEASES, { headers });
+
+    if (!resp.ok) {
+      if (cacheFallido && ahora - cacheFallido.generado < CACHE_FALLBACK_MS && cacheFallido.datos) {
+        return { releases: cacheFallido.datos, githubFallido: true };
+      }
+      return { releases: [], githubFallido: true };
+    }
+
+    const json = (await resp.json()) as unknown;
+    if (!Array.isArray(json)) {
+      if (cacheFallido && cacheFallido.datos) {
+        return { releases: cacheFallido.datos, githubFallido: true };
+      }
+      return { releases: [], githubFallido: true };
+    }
+
+    const releases = json as ReleaseGithub[];
+    cache = { datos: releases, generado: ahora };
+    cacheFallido = null;
+    return { releases, githubFallido: false };
+  } catch {
+    if (cacheFallido && cacheFallido.datos && ahora - cacheFallido.generado < CACHE_FALLBACK_MS) {
+      return { releases: cacheFallido.datos, githubFallido: true };
+    }
+    return { releases: [], githubFallido: true };
+  }
 }
 
 export async function GET(): Promise<Response> {
