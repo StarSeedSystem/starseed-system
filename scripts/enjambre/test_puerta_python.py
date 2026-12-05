@@ -235,6 +235,54 @@ class TestPuertaPorAlcance(unittest.TestCase):
         self.assertEqual(mock_sh.call_args[0][0][1:], ["-m", "pytest", "scripts/enjambre", "-q"])
         self.assertEqual(mock_sh.call_args[1]["timeout"], enjambre.PLAZO_PUERTA_PY_COMPLETA_S)
 
+    def test_una_carpeta_que_no_cabe_corre_solo_las_importadoras_con_plazo_proporcional(self):
+        # DIR1205B (2026-12-05): scripts/puente tiene 616 archivos de prueba y ya no acaba en 600 s en la Mac:
+        # 43 de 59 tareas de Python murieron en «TIMEOUT 600s» sin culpa. Corren las importadoras directas.
+        archivos = {"scripts/puente/modulo_comun.py": ""}
+        for i in range(15):
+            archivos["scripts/puente/test_imp_%d.py" % i] = "import modulo_comun\nimport unittest\n"
+        for i in range(enjambre.TOPE_CARPETA_ENTERA_ARCHIVOS):
+            archivos["scripts/puente/test_ajena_%d.py" % i] = "import unittest\n"
+        (rc, _), mock_sh = self._puerta(archivos, ["scripts/puente/modulo_comun.py"])
+        self.assertEqual(rc, 0)
+        ordenes = [c[0][0] for c in mock_sh.call_args_list]
+        self.assertTrue(ordenes)
+        for cmd in ordenes:
+            self.assertNotIn("discover", cmd)
+        corridas = [a for cmd in ordenes for a in cmd if str(a).endswith(".py")]
+        self.assertEqual(len([a for a in corridas if "test_imp_" in a]), 15)
+        self.assertEqual([a for a in corridas if "test_ajena_" in a], [])
+        self.assertEqual(mock_sh.call_args[1]["timeout"], enjambre.plazo_por_alcance(15))
+
+    def test_la_puerta_de_vitest_ya_no_corre_la_carpeta_entera_de_python(self):
+        # DIR1205B: `vitest()` lanzaba además `unittest discover -s scripts/puente` (616 archivos, 600 s):
+        # TIMEOUT y «vitest sigue fallando» para toda tarea del puente. Python va por `_puerta_python`.
+        ordenes = []
+
+        def sh_falso(orden, cwd=None, timeout=120, env=None, log=None):
+            ordenes.append(orden if isinstance(orden, str) else " ".join(str(a) for a in orden))
+            return 0, "OK"
+
+        tocados = ["scripts/puente/modulo_comun.py", "scripts/enjambre/analista.py"]
+        with _arbol({"scripts/puente/modulo_comun.py": "", "scripts/enjambre/analista.py": ""}) as wt:
+            with mock.patch.object(enjambre, "_tocados_por_la_tarea", return_value=tocados), \
+                    mock.patch.object(enjambre, "repo_es_python", return_value=False), \
+                    mock.patch.object(enjambre, "SEM_PESADO"), mock.patch.object(enjambre, "cerrojo"), \
+                    mock.patch.object(enjambre, "sh", side_effect=sh_falso):
+                rc, _ = enjambre.vitest(wt, None)
+        self.assertEqual(rc, 0)
+        self.assertTrue(ordenes)
+        for texto in ordenes:
+            self.assertNotIn("discover", texto)
+            self.assertNotIn("pytest", texto)
+
+    def test_plazo_por_alcance_crece_con_los_archivos_y_tiene_tope(self):
+        self.assertEqual(enjambre.plazo_por_alcance(1), enjambre.PLAZO_PUERTA_PY_S)
+        self.assertEqual(enjambre.plazo_por_alcance(6), enjambre.PLAZO_PUERTA_PY_S)
+        self.assertEqual(enjambre.plazo_por_alcance(15), 15 * enjambre.SEGUNDOS_POR_PRUEBA_PY)
+        self.assertEqual(enjambre.plazo_por_alcance(500), enjambre.PLAZO_PUERTA_PY_MAX_S)
+        self.assertEqual(enjambre.plazo_por_alcance(None), enjambre.PLAZO_PUERTA_PY_S)
+
     def test_un_py_sin_prueba_solo_se_comprueba_que_compila_y_lo_dice(self):
         with _arbol({"scripts/puente/solo.py": "x = 1\n"}) as wt:
             with mock.patch.object(enjambre, "_tocados_por_la_tarea", return_value=["scripts/puente/solo.py"]):

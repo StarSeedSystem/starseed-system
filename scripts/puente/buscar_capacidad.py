@@ -1502,6 +1502,19 @@ def trabajo(aplicar, ahora, medios=None, listas=0, raiz=None, ola=None,
                 salida["reabiertos"].append(tid)
             except Exception:  # noqa: BLE001 — una cadena no frena a las demás
                 pass
+        # DIR1205C (2026-12-05): NO se inventa trabajo de relleno. Del 02 al 05-12 este paso pidió a
+        # Antigravity «encargos independientes» y el planificador (con permisos «turbo» y la copia
+        # principal como carpeta de trabajo) no se limitó a proponer: escribió 22 colas
+        # `capa-capacidad-1002-*`, módulos inventados en `src/lib/capacidad/`, una carpeta `tests/`
+        # y un `vitest.config.ts` recortado DIRECTAMENTE en main. Con eso ningún orquestador nuevo
+        # podía arrancar y vitest quedó roto 43 h en la copia principal. El trabajo sale del plan y de
+        # las peticiones de Maggasukha; cuando falta trabajo listo se reabren cadenas (arriba) y se
+        # dice, no se fabrica. Solo con STARSEED_ENCARGOS_RELLENO=1 (o inyectando `pedir_plan`, como
+        # hacen las pruebas) se vuelve al comportamiento de DIR1201L.
+        if plan["crear"] > 0 and pedir_plan is None and os.environ.get("STARSEED_ENCARGOS_RELLENO") != "1":
+            salida["relleno_apagado"] = plan["crear"]
+            plan["crear"] = 0
+            salida["crear"] = 0
         if plan["crear"] > 0:
             archivos = (set(_archivos_existentes(existentes))
                         if existentes is not None else _archivos_existentes((tareas or {}).values()))

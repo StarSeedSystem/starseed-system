@@ -5692,50 +5692,16 @@ def vitest(cwd, log):
         # Misma lista que la de arriba: preguntarlo con `main...HEAD` a secas daba
         # vacío aquí (el commit va después de las puertas), así que esta puerta
         # casi nunca llegaba a dispararse.
-        toca_enjambre = any(r.startswith("scripts/enjambre/") for r in tocados)
-        # (2026-09-20) `scripts/puente/` NO estaba aquí, y se notó: AX2 integró tres
-        # errores que no sobreviven a correr las pruebas UNA vez —un `def _cargar nombre)`
-        # que ni siquiera parsea, una llamada sin «.py» y un `datas` por `datos`— y llegó a
-        # main con «revisión ok», porque ninguna puerta ejecutó una sola línea de Python.
-        # Las pruebas del puente son `unittest`, no pytest: así las corre `publicar.py`.
-        toca_puente = any(r.startswith("scripts/puente/") for r in tocados)
-        if not toca_enjambre and not toca_puente:
-            return rc, out
-        salidas, rc_extra = [], 0
-        if toca_puente:
-            rcp, outp = sh(
-                [
-                    "python3",
-                    "-m",
-                    "unittest",
-                    "discover",
-                    "-s",
-                    "scripts/puente",
-                    "-p",
-                    "test_*.py",
-                    "-q",
-                ],
-                cwd=cwd,
-                timeout=600,
-                log=log,
-            )
-            rc_extra = rc_extra or rcp
-            salidas.append("[puerta puente]\n" + (outp or ""))
-        if toca_enjambre:
-            if not shutil.which("pytest"):
-                salidas.append(
-                    "[puerta enjambre] sin pytest instalado: no se pudieron correr los tests del enjambre"
-                )
-            else:
-                rce, oute = sh(
-                    ["python3", "-m", "pytest", "-q", "scripts/enjambre/"],
-                    cwd=cwd,
-                    timeout=600,
-                    log=log,
-                )
-                rc_extra = rc_extra or rce
-                salidas.append("[puerta enjambre]\n" + (oute or ""))
-        return rc or rc_extra, (out or "") + "\n" + "\n".join(salidas)
+        # (2026-12-05, DIR1205B) AQUÍ YA NO SE CORRE PYTHON. Desde el 20-09 esta puerta lanzaba, además de
+        # vitest, `unittest discover` sobre TODO scripts/puente (y pytest sobre todo scripts/enjambre) con
+        # 600 s. La carpeta del puente pasó de 208 a 616 archivos de prueba y ya no termina en ese plazo en
+        # la Mac: del 01 al 05-12, 43 de las 59 tareas que tocaron scripts/puente murieron aquí con
+        # «TIMEOUT 600s», se le pedía al escritor «arreglar vitest» con ese texto, y acababan en «vitest
+        # sigue fallando» sin que su cambio tuviera culpa. Eran justo las de directores, capacidad,
+        # autocuración y puertas: el sistema no podía integrar sus propios arreglos.
+        # Python tiene su puerta propia inmediatamente después (`_puerta_python`): las pruebas hermanas y
+        # las importadoras de lo tocado, con su corredor y un plazo que cabe.
+        return rc, out
 
 
 #: Lo que dice la puerta de Python cuando faltan los medios para correr unas pruebas (no es un fallo de la
@@ -5859,6 +5825,27 @@ def orden_de_pruebas(directorio, python_bin="python3", archivos=None, raiz=None,
 PLAZO_PUERTA_PY_S = 120
 PLAZO_PUERTA_PY_COMPLETA_S = 600
 
+#: (2026-12-05, DIR1205B) Una carpeta ENTERA solo se corre si CABE en su plazo. scripts/puente pasó de
+#: 208 a 616 archivos de prueba y ya no acaba en 600 s en la Mac (8 GB, swap llena). Medido del 01 al
+#: 05-12: 59 tareas tocaron un módulo «muy importado» de scripts/puente y 43 murieron en «TIMEOUT 600s»
+#: sin que su cambio tuviera culpa — justo las de directores, capacidad, autocuración y puertas, que
+#: son las que arreglan el propio sistema: ninguna podía integrarse y se repartían sin fin. Por encima
+#: de este tope de archivos corren las pruebas hermanas y las importadoras DIRECTAS de lo tocado (ya
+#: calculadas por `alcance_pruebas`), con un plazo proporcional a cuántas son.
+TOPE_CARPETA_ENTERA_ARCHIVOS = 150
+SEGUNDOS_POR_PRUEBA_PY = 20
+PLAZO_PUERTA_PY_MAX_S = 900
+
+
+def plazo_por_alcance(n_archivos):
+    """PURA: plazo de una orden por alcance. Hasta 6 archivos, los 120 s de siempre (y un TIMEOUT ahí
+    sigue siendo culpa de la tarea); con más, 20 s por archivo y como mucho 900 s (ahí es del medio)."""
+    try:
+        n = int(n_archivos or 0)
+    except (TypeError, ValueError):
+        n = 0
+    return max(PLAZO_PUERTA_PY_S, min(PLAZO_PUERTA_PY_MAX_S, SEGUNDOS_POR_PRUEBA_PY * n))
+
 
 def _ordenes_puerta_python(wt, py_tocados, python_bin):
     """Qué correr en la puerta de Python y con qué plazo: [(orden, plazo_s)].
@@ -5923,17 +5910,23 @@ def _ordenes_puerta_python(wt, py_tocados, python_bin):
 
     previo = entorno_hijo().get("PYTHONPATH")  # el del hijo que ejecutará la orden (`sh` usa `entorno_hijo`)
     ordenes = []
-    for carpeta in plan["completas"]:
+    # DIR1205B: la carpeta entera solo si cabe en su plazo (ver TOPE_CARPETA_ENTERA_ARCHIVOS); si no, las
+    # hermanas e importadoras directas de lo tocado, que `plan["por_carpeta"]` ya trae.
+    enteras = [
+        c for c in plan["completas"]
+        if sum(1 for n in listar(c) if alcance_pruebas.es_prueba_py(n)) <= TOPE_CARPETA_ENTERA_ARCHIVOS
+    ]
+    for carpeta in enteras:
         ordenes.append((orden_de_pruebas(carpeta, python_bin), PLAZO_PUERTA_PY_COMPLETA_S))
     for carpeta in plan["por_carpeta"]:
-        if carpeta in plan["completas"]:
+        if carpeta in enteras:
             continue
         for corredor in ("unittest", "pytest"):
             if reparto[carpeta][corredor]:
                 ordenes.append((
                     orden_de_pruebas(carpeta, python_bin, reparto[carpeta][corredor], raiz=wt, corredor=corredor,
                                      pythonpath_previo=previo),
-                    PLAZO_PUERTA_PY_S,
+                    plazo_por_alcance(len(reparto[carpeta][corredor])),
                 ))
     if plan["sin_prueba"]:
         # ast.parse no escribe nada en el árbol de trabajo (py_compile deja .pyc).
