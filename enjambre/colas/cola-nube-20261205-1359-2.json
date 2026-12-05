@@ -1,0 +1,148 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "ola": "direccion-1201m",
+   "prioridad": 90,
+   "capacidad": "media",
+   "id": "BON1201B-d1",
+   "titulo": "Astraura: Bonsai como modelo local principal, elegido por aparato según su memoria (parte 1 de 2)",
+   "archivos": [
+    "src/lib/astraura/capas/planificador.ts",
+    "src/lib/astraura/capas/catalogo.ts",
+    "src/lib/astraura/modelos/tipos.ts"
+   ],
+   "depende": [],
+   "prompt": "REPARTO DECIDIDO 01-12 (Maggasukha: si el 27B no cabe, queda como sugerencia automática autoactualizada para las neuronas que lo soporten; las demás usan la Bonsai más nueva que les quepa): servidor con ≥10 GB libres → Ternary Bonsai 2.5 27B (Q2_0 7,67 GB CPU / PTQ1_0 5,99 GB Metal-CUDA), solo SUGERIDO; A1 (12 GB, ARM) → Ternary Bonsai 2 9B Q2_0 2,56 GB como servidor de la malla; Mac (8 GB, Apple Silicon, memoria al límite) → Ternary Bonsai 2 4B (mlx-2bit 1,95 GB o gguf Q2_0 1,21 GB), cargado solo al usarlo; Maggabox (3 GB) y teléfono/tableta → Ternary Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Ternary Bonsai 1.7B ONNX. Q2_0 corre en llama.cpp normal; PTQ1_0/PQ2_0 necesitan el fork de PrismML. Las Bonsai 2 de prism-ml se actualizaron el 2026-11-04: el detector debe marcarlas como actualizadas. Haz de Bonsai el modelo local principal de Astraura con Laya, BitNet y Needle como opciones. En el catálogo añade Ternary Bonsai 2.5 27B (Q2_0 7,67 GB para CPU, PTQ1_0 5,99 GB para Metal/CUDA, mmproj de visión). En el planificador: por aparato y RAM libre, servidor (≥10 GB) → 2.5 27B; computadora (4–10 GB) → Bonsai 2 9B/4B local y 27B a distancia por la malla; teléfono → Bonsai 2 2B/1.7B local y 27B a distancia; web → 1.7B ONNX. Devuelve también si debe instalarse por defecto en versiones instalables (con consentimiento y tamaño) y por qué. El enrutador usa el 27B para código, planes y automejora; los pequeños para respuestas rápidas. Pruebas puras en el test declarado. Contexto: starseed_memory_root/planes/plan-bonsai-astraura-1201.md. REGLAS: las pruebas automáticas NUNCA tocan red, Hugging Face, SSH, la A1, GitHub, Telegram ni credenciales (simula). No descargues pesos ni compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió BON1201B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/astraura/capas/planificador.ts, src/lib/astraura/capas/catalogo.ts, src/lib/astraura/modelos/tipos.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BON1201B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "BON1201A"
+   ]
+  },
+  {
+   "ola": "direccion-1201m",
+   "prioridad": 90,
+   "capacidad": "media",
+   "titulo": "Astraura: Bonsai como modelo local principal, elegido por aparato según su memoria (parte 1 de 2)",
+   "archivos": [
+    "src/lib/astraura/capas/planificador.ts",
+    "src/lib/astraura/capas/catalogo.ts",
+    "src/lib/astraura/modelos/tipos.ts"
+   ],
+   "depende": [],
+   "dependencias_ya_en_main": [
+    "BON1201A"
+   ],
+   "segundos": 8,
+   "t": "2026-12-01 10:35:17",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "id": "BON1201B-d1b",
+   "prompt": "REPARTO DECIDIDO 01-12 (Maggasukha: si el 27B no cabe, queda como sugerencia automática autoactualizada para las neuronas que lo soporten; las demás usan la Bonsai más nueva que les quepa): servidor con ≥10 GB libres → Ternary Bonsai 2.5 27B (Q2_0 7,67 GB CPU / PTQ1_0 5,99 GB Metal-CUDA), solo SUGERIDO; A1 (12 GB, ARM) → Ternary Bonsai 2 9B Q2_0 2,56 GB como servidor de la malla; Mac (8 GB, Apple Silicon, memoria al límite) → Ternary Bonsai 2 4B (mlx-2bit 1,95 GB o gguf Q2_0 1,21 GB), cargado solo al usarlo; Maggabox (3 GB) y teléfono/tableta → Ternary Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Ternary Bonsai 1.7B ONNX. Q2_0 corre en llama.cpp normal; PTQ1_0/PQ2_0 necesitan el fork de PrismML. Las Bonsai 2 de prism-ml se actualizaron el 2026-11-04: el detector debe marcarlas como actualizadas. Haz de Bonsai el modelo local principal de Astraura con Laya, BitNet y Needle como opciones. En el catálogo añade Ternary Bonsai 2.5 27B (Q2_0 7,67 GB para CPU, PTQ1_0 5,99 GB para Metal/CUDA, mmproj de visión). En el planificador: por aparato y RAM libre, servidor (≥10 GB) → 2.5 27B; computadora (4–10 GB) → Bonsai 2 9B/4B local y 27B a distancia por la malla; teléfono → Bonsai 2 2B/1.7B local y 27B a distancia; web → 1.7B ONNX. Devuelve también si debe instalarse por defecto en versiones instalables (con consentimiento y tamaño) y por qué. El enrutador usa el 27B para código, planes y automejora; los pequeños para respuestas rápidas. Pruebas puras en el test declarado. Contexto: starseed_memory_root/planes/plan-bonsai-astraura-1201.md. REGLAS: las pruebas automáticas NUNCA tocan red, Hugging Face, SSH, la A1, GitHub, Telegram ni credenciales (simula). No descargues pesos ni compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió BON1201B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/astraura/capas/planificador.ts, src/lib/astraura/capas/catalogo.ts, src/lib/astraura/modelos/tipos.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/astraura/capas/planificador.ts, src/lib/astraura/capas/catalogo.ts, src/lib/astraura/modelos/tipos.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "nfc-1126",
+   "prioridad": 89,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "dependencias_ya_en_main": [
+    "NFC1126A-d2"
+   ],
+   "depende_de": [],
+   "origen": "seguimiento de alcance parcial",
+   "id": "NFC1126Bss-d2",
+   "titulo": "NFC de las neuronas (2/8): Android nativo — modo lector y emulación de tarjeta (HCE) con AID de StarSeed · lo que faltó: native/src-tauri/ge (parte 2 de 2)",
+   "archivos": [
+    "native/src-tauri/capabilities"
+   ],
+   "depende": [],
+   "prompt": "SEGUIMIENTO de NFC1126Bs, que ya está integrada (sha def4223b77fd). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: native/src-tauri/gen/android, native/src-tauri/capabilities.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: NFC de las neuronas (2/8): Android nativo — modo lector y emulación de tarjeta (HCE) con AID de StarSeed · lo que faltó: native/src-tauri/gen/android, native/src-tauri/Cargo.toml\n\n--- encargo original, como contexto ---\nSEGUIMIENTO de NFC1126B, que ya está integrada (sha 0b04ff94c139). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: native/src-tauri/gen/android, native/src-tauri/Cargo.toml, native/src-tauri/capabilities.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: NFC de las neuronas (2/8): Android nativo — modo lector y emulación de tarjeta (HCE) con AID de StarSeed\n\n--- encargo original, como contexto ---\nContrato: architecture/nfc-neuronas.md §1-§2. En la app Android (Tauri 2): lectura de etiquetas NDEF y modo lector (ReaderMode) mientras la app está activa, y un `HostApduService` con un AID propio de StarSeed que entrega la tarjeta de neurona de NFC1126A, para que dos teléfonos se presenten entre sí (cada uno alterna lector/emulador). Usa `tauri-plugin-nfc` para NDEF si sirve y un plugin Kotlin propio para HCE. Comandos nativos registrados en `generate_handler!` (`nfc_capacidad`, `nfc_iniciar`, `nfc_parar`, `nfc_escribir_etiqueta`) y eventos a la web (`nfc://encuentro` con la tarjeta ajena verificada). Permiso NFC en el manifiesto y en el registro de permisos (`src/lib/nativa/permisos-registro.ts` ya tiene «nfc»). En escritorio, los comandos responden `ninguno` sin fallar. Pruebas de lo que se pueda probar sin aparato (codificación APDU, rutas de comandos) y `cargo check` limpio.\n\n## PARTE 2 DE 2 (la dirección dividió NFC1126Bss: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: native/src-tauri/capabilities. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NFC1126Bss",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  },
+  {
+   "ola": "direccion-1201k",
+   "prioridad": 88,
+   "capacidad": "media",
+   "titulo": "Colas automáticas sin duplicados (209 archivos cola-auto repiten las mismas tareas) (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/vigilante-enjambre.py"
+   ],
+   "depende": [],
+   "segundos": 13,
+   "t": "2026-12-01 14:17:42",
+   "modelos_fallidos": [
+    "codex/gpt-5.6-sol",
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "medio": "nube",
+   "t_reasignada": 1796173171.061895,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-01 18:57:40",
+   "id": "COL1201D-d1c",
+   "prompt": "En starseed_memory_root/olas hay 209 archivos cola-auto-MMDD-HHMMSS.json y la misma tarea aparece en muchos (LNX1129A en 183, HGF1129A en 179, TRM1129Wd en ~25 en dos horas). 1) El que escribe es scripts/puente/vigilante-enjambre.py (línea ~423, nombre = 'cola-auto-%s.json'); corrígelo: no vuelve a encolar una tarea que ya está en otra cola o cuyo progreso es terminal (commit, integrada, sustituida, rechazada), y usa un solo archivo por día que se actualiza. 2) Añade un modo --archivar que MUEVE (nunca borra) a olas/archivo/ los cola-auto cuyas tareas son todas terminales; sin ejecutarlo tú sobre los datos reales. 3) Pruebas con carpetas temporales. REGLAS: las pruebas automáticas NUNCA tocan red, GitHub, Telegram, Drive, A1 ni credenciales reales (simula subprocess/agy/sh; director_pruebas.en_pruebas() bloquea la red). Sin claves en el repo. No compiles nada en la Mac. Commit solo con scripts/puente/commit-seguro.py. Cambia SOLO los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió COL1201D: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/vigilante-enjambre.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\ndirector: escalada agotada tras 10 intentos (libre×8, agy×2): requiere una persona\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "direccion-1201k",
+   "prioridad": 88,
+   "capacidad": "media",
+   "id": "COL1201D-d1",
+   "titulo": "Colas automáticas sin duplicados (209 archivos cola-auto repiten las mismas tareas) (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/vigilante-enjambre.py"
+   ],
+   "depende": [],
+   "prompt": "En starseed_memory_root/olas hay 209 archivos cola-auto-MMDD-HHMMSS.json y la misma tarea aparece en muchos (LNX1129A en 183, HGF1129A en 179, TRM1129Wd en ~25 en dos horas). 1) El que escribe es scripts/puente/vigilante-enjambre.py (línea ~423, nombre = 'cola-auto-%s.json'); corrígelo: no vuelve a encolar una tarea que ya está en otra cola o cuyo progreso es terminal (commit, integrada, sustituida, rechazada), y usa un solo archivo por día que se actualiza. 2) Añade un modo --archivar que MUEVE (nunca borra) a olas/archivo/ los cola-auto cuyas tareas son todas terminales; sin ejecutarlo tú sobre los datos reales. 3) Pruebas con carpetas temporales. REGLAS: las pruebas automáticas NUNCA tocan red, GitHub, Telegram, Drive, A1 ni credenciales reales (simula subprocess/agy/sh; director_pruebas.en_pruebas() bloquea la red). Sin claves en el repo. No compiles nada en la Mac. Commit solo con scripts/puente/commit-seguro.py. Cambia SOLO los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió COL1201D: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/vigilante-enjambre.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "COL1201D",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "ola": "direccion-1201k",
+   "prioridad": 88,
+   "capacidad": "media",
+   "titulo": "Colas automáticas sin duplicados (209 archivos cola-auto repiten las mismas tareas) (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/vigilante-enjambre.py"
+   ],
+   "depende": [],
+   "segundos": 11,
+   "t": "2026-12-01 13:11:08",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 10,
+   "id": "COL1201D-d1b",
+   "prompt": "En starseed_memory_root/olas hay 209 archivos cola-auto-MMDD-HHMMSS.json y la misma tarea aparece en muchos (LNX1129A en 183, HGF1129A en 179, TRM1129Wd en ~25 en dos horas). 1) El que escribe es scripts/puente/vigilante-enjambre.py (línea ~423, nombre = 'cola-auto-%s.json'); corrígelo: no vuelve a encolar una tarea que ya está en otra cola o cuyo progreso es terminal (commit, integrada, sustituida, rechazada), y usa un solo archivo por día que se actualiza. 2) Añade un modo --archivar que MUEVE (nunca borra) a olas/archivo/ los cola-auto cuyas tareas son todas terminales; sin ejecutarlo tú sobre los datos reales. 3) Pruebas con carpetas temporales. REGLAS: las pruebas automáticas NUNCA tocan red, GitHub, Telegram, Drive, A1 ni credenciales reales (simula subprocess/agy/sh; director_pruebas.en_pruebas() bloquea la red). Sin claves en el repo. No compiles nada en la Mac. Commit solo con scripts/puente/commit-seguro.py. Cambia SOLO los archivos declarados.\n\n## PARTE 1 DE 2 (la dirección dividió COL1201D: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/vigilante-enjambre.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: scripts/puente/vigilante-enjambre.py no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-132836.json": [
+   "BON1201B-d1b",
+   "BON1201B-d1",
+   "NFC1126Bss-d2",
+   "COL1201D-d1c",
+   "COL1201D-d1b",
+   "COL1201D-d1"
+  ]
+ }
+}
