@@ -47,29 +47,43 @@ describe("tokenizar", () => {
     expect(tokenizar("misHerramientas")).toEqual(["mis", "herramientas"]);
   });
 
+  it("separa PascalCase antes de minúsculas", () => {
+    expect(tokenizar("TareasListar")).toEqual(["tareas", "listar"]);
+  });
+
   it("quita tildes (NFD)", () => {
     expect(tokenizar("cañón")).toEqual(["canon"]);
     expect(tokenizar("español")).toEqual(["espanol"]);
     expect(tokenizar("año")).toEqual(["ano"]);
+    expect(tokenizar("correción")).toEqual(["correcion"]);
+    expect(tokenizar("niño")).toEqual(["nino"]);
   });
 
-  it("parte por todo lo que no sea [a-z0-9] (incluye guion bajo)", () => {
+  it("parte por todo lo que no sea [a-z0-9] (incluye guion bajo, punto y espacio)", () => {
     expect(tokenizar("tareas_listar")).toEqual(["tareas", "listar"]);
     expect(tokenizar("tareas-listar")).toEqual(["tareas", "listar"]);
+    expect(tokenizar("tareas.listar")).toEqual(["tareas", "listar"]);
+    expect(tokenizar("tareas listar")).toEqual(["tareas", "listar"]);
   });
 
-  it("descarta tokens de 1 carácter y las palabras vacías", () => {
-    expect(tokenizar("a b c")).toEqual([]);
-    expect(tokenizar("de la tareas el listar")).toEqual(["tareas", "listar"]);
-    expect(tokenizar("the tasks for")).toEqual(["tasks"]);
+  it("descarta tokens de 1 carácter", () => {
+    expect(tokenizar("a")).toEqual([]);
+    expect(tokenizar("ab")).toEqual(["ab"]);
+  });
+
+  it("descarta palabras vacías (español e inglés)", () => {
+    expect(tokenizar("de la tareas")).toEqual(["tareas"]);
+    expect(tokenizar("the a tareas")).toEqual(["tareas"]);
+    expect(tokenizar("y en for and")).toEqual([]);
   });
 
   it("separa camelCase de varias palabras", () => {
     expect(tokenizar("crearTareaPrioritaria")).toEqual(["crear", "tarea", "prioritaria"]);
   });
 
-  it("las mayúsculas sueltas también pasan a minúsculas", () => {
+  it("convierte a minúsculas (incluye mayúsculas completas)", () => {
     expect(tokenizar("Tareas Listar")).toEqual(["tareas", "listar"]);
+    expect(tokenizar("TAREAS LISTAR")).toEqual(["tareas", "listar"]);
   });
 
   it("al quitar la tilde puede quedar una palabra vacía y se descarta", () => {
@@ -133,6 +147,19 @@ describe("crearIndiceBm25", () => {
     expect(resultados[1].id).toBe("b");
   });
 
+  it("empate se resuelve por id ascendente (alpha, beta, zeta)", () => {
+    const docsEmpate = [
+      { id: "zeta", texto: "aaa bbb ccc" },
+      { id: "alpha", texto: "aaa bbb ccc" },
+      { id: "beta", texto: "aaa bbb ccc" },
+    ];
+    const indice = crearIndiceBm25(docsEmpate);
+    const resultados = indice.buscar("aaa", 10);
+    expect(resultados[0].id).toBe("alpha");
+    expect(resultados[1].id).toBe("beta");
+    expect(resultados[2].id).toBe("zeta");
+  });
+
   it("con 20 herramientas falsas, 'listar tareas' devuelve tareas_listar primero", () => {
     const indices: { id: string; texto: string }[] = herramientas20Falsas.map((h) => ({
       id: h.nombre,
@@ -143,6 +170,15 @@ describe("crearIndiceBm25", () => {
     expect(resultados.length).toBeGreaterThanOrEqual(1);
     expect(resultados[0].id).toBe("tareas_listar");
     expect(resultados[0].puntuacion).toBeGreaterThan(0);
+  });
+
+  it("consulta sin coincidencias devuelve [] (solo puntuación > 0)", () => {
+    const indice = crearIndiceBm25([
+      { id: "1", texto: "tareas" },
+      { id: "2", texto: "otro" },
+    ]);
+    const resultados = indice.buscar("xyzxyzxyz", 10);
+    expect(resultados).toEqual([]);
   });
 });
 
@@ -210,6 +246,12 @@ describe("envolverProgresivo · umbral", () => {
     expect(resultado).toHaveLength(2);
   });
 
+  it("permite especificar umbral personalizado mayor que el contador (20 con 10 herramientas → 10 herramientas)", () => {
+    const herramientas10 = herramientas20Falsas.slice(0, 10);
+    const resultado = envolverProgresivo(herramientas10, { umbral: 20 });
+    expect(resultado).toHaveLength(10);
+  });
+
   it("permitida filtra herramientas, y si resultado filtrado > umbral, devuelve metaherramientas", () => {
     const resultado = envolverProgresivo(herramientas20Falsas, {
       permitida: (h) => h.nombre !== "tareas_listar" && h.nombre !== "estado",
@@ -221,6 +263,12 @@ describe("envolverProgresivo · umbral", () => {
       "detalle_herramienta",
       "ejecutar_herramienta",
     ]);
+  });
+
+  it("cuando todo es filtrado, devuelve vacío", () => {
+    const permitida = (h: HerramientaMcp) => false;
+    const resultado = envolverProgresivo(herramientas20Falsas, { permitida, umbral: 10 });
+    expect(resultado).toHaveLength(0);
   });
 });
 
