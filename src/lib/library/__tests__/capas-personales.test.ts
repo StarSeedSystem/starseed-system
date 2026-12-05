@@ -1,14 +1,10 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-<<<<<<< HEAD
 import type {
   CategoriaProduccion,
   EtapaProduccion,
   EstadoProduccion,
   FaseProduccion,
 } from "../capas-personales";
-=======
-import type { FaseProduccion } from "../capas-personales";
->>>>>>> c3fcccdd2 (1020U · PDF1020Ab: Stirling-PDF · el cliente ofrece solo las operaciones que la instancia tiene (rotar, dividir, páginas, comprimir, OCR, marca de agua))
 import {
   CATEGORIAS_PRODUCCION,
   ETAPAS_PRODUCCION,
@@ -69,15 +65,9 @@ describe("capas-personales", () => {
         id: "test-2",
         nombre: "Test",
         categoria: "banco-ideas" as const,
-<<<<<<< HEAD
-        etapas: ["01-guion" as EtapaProduccion],
+        etapas: ["01-guion"] as (typeof ETAPAS_PRODUCCION)[number][],
         estado: "en-trabajo" as EstadoProduccion,
         fase: 1 as FaseProduccion,
-=======
-etapas: ["01-guion"] as (typeof ETAPAS_PRODUCCION)[number][],
-      estado: "en-trabajo" as const,
-      fase: 1 as FaseProduccion,
->>>>>>> c3fcccdd2 (1020U · PDF1020Ab: Stirling-PDF · el cliente ofrece solo las operaciones que la instancia tiene (rotar, dividir, páginas, comprimir, OCR, marca de agua))
         hay: true,
         falta: [] as string[],
         historial: [] as { fecha: string; que: string; de: string; prueba: string }[],
