@@ -821,11 +821,13 @@ jobs:
           distribution: temurin
           java-version: 17
       - name: Android SDK/NDK
-        uses: android-actions/setup-android@v3.3.0
+        uses: android-actions/setup-android@v3
         # (2026-09-25) Por defecto instala «tools platform-tools», y el paquete «tools»
         # ya no existe en el repositorio del SDK: sdkmanager salía con código 1 y los tres
         # APK morían en este paso. Solo hace falta platform-tools.
-        # (2026-12-05) Pin v3.3.0: v3 floating tag pulls latest patch which broke (ExecState.CheckComplete error).
+        # (2026-12-05, DIR1205I) Es `@v3`. Un agente lo «fijó» a `@v3.3.0`, una versión que NO EXISTE (la última
+        # v3 es v3.2.2): el job moría en 2 s («Unable to resolve action») en cada push y el Android de
+        # native-build habría muerto igual. Con `@v3` este job estaba en verde ese mismo día a las 12:57.
         with:
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
