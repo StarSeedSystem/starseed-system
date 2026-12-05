@@ -69,7 +69,7 @@ describe("PizarrasPanel", () => {
     expect(screen.getByText("Publicar")).toBeInTheDocument();
   });
 
-  it("el textarea de comentario lleva aria-label (sin label visible)", async () => {
+  it("el textarea de comentario queda ligado a su label visible por htmlFor", async () => {
     vi.mocked(canvas.listCanvases).mockResolvedValue([
       {
         id: "c1",
@@ -93,5 +93,10 @@ describe("PizarrasPanel", () => {
 
     const comentario = await screen.findByLabelText("Comentario de la publicación (opcional)");
     expect(comentario).toBeInstanceOf(HTMLTextAreaElement);
+    // La asociación correcta es label visible (htmlFor) + id, sin aria-label
+    // duplicado que la taparía (el aria-label prevalece sobre la label nativa).
+    const etiqueta = screen.getByText("Comentario de la publicación (opcional)");
+    expect(etiqueta).toHaveAttribute("for", comentario.id);
+    expect(comentario).not.toHaveAttribute("aria-label");
   });
 });
