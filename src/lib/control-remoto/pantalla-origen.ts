@@ -19,9 +19,10 @@ import type { RespuestaOrden } from "./orden";
 import { Reensamblador, leerParte, trocear, type ParteSenal } from "./senal-partes";
 import { RelojEstable } from "@/lib/llamadas/reloj-estable";
 import { VigiaFondo, esperarCon, type MedidasFondo } from "./vigia-fondo";
-import { CUADROS_POR_MEDIDA, RITMO_INICIAL, capacidadFps, descartarCuadroViejo, mediaCoste, siguienteRitmo, type EstadoRitmo } from "./ritmo-pantalla";
+import { CUADROS_POR_MEDIDA, RITMO_INICIAL, capacidadFps, mediaCoste, siguienteRitmo, type EstadoRitmo } from "./ritmo-pantalla";
 import { MAX_CUADRO_BYTES, PARTE_CUADRO_DIRECTO, PARTE_CUADRO_MAX, nivelDe, partirCuadro, type ParteCuadro } from "./cuadro-malla";
 import { ESPERA_FLUIDA_MS, SONDEO_FLUIDA_MS, debePedirFluida, fuenteActivaDe, proyeccionConcedida, type FuenteReal, esModoMalla, GRACIA_MALLA_MS, VIGENCIA_MALLA_MS, debeAvisarPantallaFluida, estadoCuadros, lineaProyeccionNoAceptada, lineaSinCuadros, FUENTE_DEFECTO } from "./fuente-pantalla";
+import { leerSonda, motivoMalla } from "./modo-pantalla";
 import { marcarOcupado } from "@/lib/actualizaciones/momento-navegador";
 import { añadirCuadro, añadirAcuse, actualizarMedio, calcularMetricas, EstadoCalidad, lineaRegistro, marcarRegistro, tocaRegistro, type AcuseOrden, type CuadroRecibido, type MetricasCalidad, type TipoMedio, INTERVALO_REGISTRO_MS } from "./calidad";
 import { instantaneaMedio } from "./medio-estado";
@@ -554,8 +555,10 @@ export class OrigenPantalla {
                     if (!a.peer) {
                         if (modoMallaEfectivo) {
                             if (!a.mallaModoLogado) {
-                                this.d.anotar(`control-pantalla modo=malla so=${so} webrtc=${hayWebRtc ? "si" : "no"} gracia-ms=${GRACIA_MALLA_MS} vigencia-ms=${VIGENCIA_MALLA_MS}${linuxSinOferta && !modoMalla ? " (sin-oferta)" : ""}`);
                                 a.mallaModoLogado = true;
+                                // VID1130F: el motivo exacto del respaldo (una lectura por sesión).
+                                const motivo = motivoMalla(hayWebRtc, leerSonda(await inv("control_capacidades").catch(() => null)), linuxSinOferta);
+                                this.d.anotar(`control-pantalla modo=malla so=${so} webrtc=${hayWebRtc ? "si" : "no"} gracia-ms=${GRACIA_MALLA_MS} vigencia-ms=${VIGENCIA_MALLA_MS} respaldo=${motivo}${linuxSinOferta && !modoMalla ? " (sin-oferta)" : ""}`);
                             }
                             if (a.mallaHasta > 0 && ahora - a.inicio > GRACIA_MALLA_MS && ahora > a.mallaHasta) {
                                 await this.pararToken(a.token, "sin-malla");
@@ -701,14 +704,12 @@ export class OrigenPantalla {
         a.mallaHasta = this.d.ahora() + VIGENCIA_MALLA_MS;
         const pide = Number(args.pide);
         if (pide > 0) {
-            // CTL1124E: si el cuadro congelado ya no es el último (llegó uno nuevo por el empuje), se descarta el viejo:
-            // el que manda tendrá que volver a pedir la parte 0 con el número nuevo en vez de completar un cuadro atrasado.
+            // VID1130F: el cuadro congelado se sirve ENTERO aunque la captura ya tenga otro más nuevo. Descartarlo a medias
+            // (CTL1124E) costaba una vuelta y la espera creciente de quien manda: con capturas a 6/s se entregaba 1/s.
+            // El nuevo sale en la siguiente parte 0.
             const e = a.envio;
-            const u = this.ultimoCompartido ?? a.ultimo;
-            if (e && u && descartarCuadroViejo(true, u.numero > e.num)) a.envio = null;
-            const e2 = a.envio;
-            if (!e2 || e2.num !== Number(args.num) || !e2.partes[pide]) throw new Error("cuadro-cambiado");
-            return { ...e2.partes[pide] };
+            if (!e || e.num !== Number(args.num) || !e.partes[pide]) throw new Error("cuadro-cambiado");
+            return { ...e.partes[pide] };
         }
         const u = this.ultimoCompartido ?? a.ultimo;
         if (!u || u.numero <= Number(args.desde)) return { nuevo: false, numero: u?.numero ?? 0 };
