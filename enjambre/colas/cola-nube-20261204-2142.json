@@ -1,0 +1,89 @@
+{
+ "ola": "nube-20261204",
+ "tareas": [
+  {
+   "id": "TU14b",
+   "ola": "TRA1116-APP-F1",
+   "titulo": "Hablar: síntesis de voz en el idioma de destino o decir que no hay voz",
+   "archivos": [
+    "src/lib/traductor/voz-habla.ts",
+    "src/lib/traductor/__tests__/voz-habla.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md. `hablar(texto, idioma, entorno)` / `detener()` / `vocesDe(idioma)`: elige la voz cuyo `lang` coincide (exacto, luego prefijo); sin voz de ese idioma devuelve `{ok:false, motivo:\"No hay una voz de <idioma> en este aparato\"}` y NO usa otra voz; cola de frases para la conversación (una a la vez), `alTerminar`. PRUEBAS con un `speechSynthesis` falso: voz exacta, por prefijo, sin voz, cola en orden.\n\nREGLAS DE LA CASA: SOLO ESCRIBES ARCHIVOS. No ejecutes comandos (ni vitest, ni tsc, ni git, ni node, ni npm): las pruebas y la comprobación de tipos las pasa el orquestador después; deja escritas las pruebas listadas. Toca SOLO los archivos de `archivos` (≤3; en uno existente tu cambio es ≤60 líneas, en uno nuevo ≤120 líneas; si no cabe, para y di qué falta en un comentario al inicio del archivo de pruebas). Sin `any`; español neutro con acentos; nunca escribas «Mando», «Puente de Mando» ni «Centro de Mando» en texto visible; módulos puros sin red ni `node:*` salvo que la tarea diga otra cosa (red, reloj y almacenamiento se INYECTAN); ni `git push` ni publicar ni aplicar migraciones; no imprimas ni guardes claves; nada se inventa: si algo no se puede saber, el código lo dice. Si tus pruebas necesitan un dato que no puedes leer, escríbelas con el dato inyectado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/43813404750`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 43828111790) falla «pruebas TS»: 26-11-16T08:10:11.1531753Z \u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4353 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m2 skipped\u001b[39m\u001b[90m (4356)\u001b[39m\n2026-11-16T08:10:11.1534857Z \u001b[2m   Start at \u001b[22m 08:05:31\n2026-11-16T08:10:11.1544960Z \u001b[2m   Duration \u001b[22m 279.32s\u001b[2m (transform 18.20s, setup 17.35s, collect 130.58s, tests 214.61s, environment 76.50s, prepare 20.47s)\u001b[22m\n2026-11-16T08:10:11.1545641Z \n2026-11-16T08:10:11.1587213Z \n2026-11-16T08:10:11.1617798Z ##[error]AssertionError: expected \"spy\" to be called 2 times, but got 4 times\n ❯ src/lib/banco-llamadas/__tests__/app-latido.test.ts:115:24\n\n\n2026-11-16T08:10:11.3010155Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/43813404750:refs/remotes/origin/nube/43813404750\"` y `git cherry-pick --no-commit 5a6ac479e518 73f62c756bc4`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/aurora/voz-unica.ts, src/lib/traductor/__tests__/voz-habla.test.ts, src/lib/traductor/voz-habla.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/43813404750",
+   "dependencias_ya_en_main": [
+    "TU1"
+   ]
+  },
+  {
+   "id": "PRM1108Bb",
+   "ola": "1108C · Permisos del dispositivo unificados (plan de SUP0811G)",
+   "titulo": "Permisos · paso 1: `consultarPermiso` y `pedirPermiso` en el motor base, sin romper a nadie",
+   "archivos": [
+    "src/lib/aurora/senses/request-permission.ts",
+    "src/lib/aurora/senses/__tests__/consultar-pedir-permiso.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); funciones de decisión PURAS con su prueba; nada de claves ni cadenas con forma de clave, ni rutas del disco de nadie en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo; nunca `next build`; solo las pruebas (vitest/pytest/unittest) de lo que tocas; no toques `vitest.setup-dom.ts` ni otra preparación global. Reutiliza lo que ya existe (búscalo antes con grep) en vez de duplicarlo. Pruebas deterministas: sin red, sin reloj real y sin detectar el aparato de verdad; una prueba nueva tiene que fallar sin tu arreglo. Publicar no es tuyo: nunca `git push`, ni `scripts/puente/publicar.py`, ni Vercel; deja tu trabajo en un commit de tu rama.\n\nPlan: `architecture/permisos-unificados.md` (SUP0811G, 08-11; léelo entero antes: §2 dice dónde discrepan los motores y §4 los pasos). Esta ola hace los pasos 0, 1 y 2; el 3 (device-install), el 4 (medios de llamadas) y el 5 (UI) NO son de esta ola: no los toques.\n\nNecesita `src/lib/permisos/contrato.ts` (PRM1108A); si no está en main, NO APLICA todavía. En `src/lib/aurora/senses/request-permission.ts` AÑADE, sin cambiar ninguna firma ni export de los que ya hay (lo importan 10 archivos):\n- `export async function consultarPermiso(id: PermisoDispositivo): Promise<EstadoPermiso>` = `normalizarEstado(await estadoPermiso(id))`;\n- `export async function pedirPermiso(id: PermisoDispositivo): Promise<ResultadoPermisoOS>`: llama a `requestDevicePermission(id)` (así se sigue emitiendo `starseed:permiso`) y devuelve `{ id, estado: estadoDeResultado(r), motivo: r.motivo }`;\n- `nombreError?: string` OPCIONAL en `ResultadoPermiso`, que `pedirMedia` y el `catch` de «archivos» rellenan con `e instanceof Error ? e.name : undefined` (así `estadoDeResultado` ve el NotAllowedError aunque el mensaje no diga «denied»). Nada más cambia.\nPrueba nueva `src/lib/aurora/senses/__tests__/consultar-pedir-permiso.test.ts` con `// @vitest-environment jsdom` en la primera línea (el entorno por defecto es node: `vitest.config.ts`); `vi.stubGlobal` para `Notification` y `navigator.mediaDevices`, restaurados en `afterEach` (`vi.unstubAllGlobals()`). Casos: `Notification.permission` \"default\"/\"denied\"/\"granted\" → `consultarPermiso(\"notificaciones\")` = \"preguntar\"/\"denegado\"/\"concedido\"; `pedirPermiso(\"notificaciones\")` con `requestPermission` que resuelve \"denied\" → \"denegado\" y el evento `starseed:permiso` llega a `window`; `getUserMedia` que rechaza con un Error de `name` \"NotAllowedError\" y el mensaje de Firefox → `pedirPermiso(\"microfono\")` = \"denegado\"; sin `mediaDevices` → \"no-disponible\". Corre esa prueba, `src/lib/version/__tests__/permisos-por-so.test.ts` y las demás que importan este módulo (`git grep -l request-permission -- '*.test.*'`), y `bash scripts/enjambre/tsc-turno.sh`.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/42539387351`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 42546904198) falla «tsc»: 6Z   DO_NOT_TRACK: 1\n2026-11-09T01:42:50.5953699Z   NODE_OPTIONS: --max-old-space-size=8192\n2026-11-09T01:42:50.5953929Z ##[endgroup]\n2026-11-09T01:45:19.0902667Z ##[error]src/lib/llamadas/__tests__/llamada-ble-solo.test.ts(206,11): error TS2739: Type '{ disponible: true; capacidades: () => Promise<never>; iniciar: (l: CargaIniciarNativo) => Promise<true>; estado: (id: string, e: EstadoNativo) => Promise<...>; rutaAudio: () => Promise<...>; proximidad: () => Promise<...>; permiso: () => Promise<...>; alEvento: () => Promise<...>; }' is missing the following properties from type 'PuenteLlamadaNativa': ignorar, recientes\n2026-11-09T01:45:19.5540775Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/42539387351:refs/remotes/origin/nube/42539387351\"` y `git cherry-pick --no-commit ae523cba44c1`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/aurora/senses/__tests__/consultar-pedir-permiso.test.ts, src/lib/aurora/senses/request-permission.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/42539387351",
+   "dependencias_ya_en_main": [
+    "PRM1108A"
+   ]
+  },
+  {
+   "id": "SP092941d",
+   "ola": "Imaginación profunda 2026-09-29 · 2.ª tanda",
+   "titulo": "Vincular labels e inputs en formularios de creación",
+   "archivos": [
+    "src/components/creation/source-picker.tsx",
+    "src/components/creation/pizarras-panel.tsx"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta: la recomendación es de la imaginación profunda del 2026-09-29 y el código ha cambiado desde entonces; si ya está hecho o ya no aplica, responde «NO APLICA: <motivo>» y para. ORIGEN: sueño profundo SA092938 (creacion × ux-accesibilidad-diseno) del 2026-09-29, ajustado por claude-opus-5-5. Informe: `starseed_memory_root/dream/profundo/2026-09-29/creacion--ux-accesibilidad-diseno.md`.\n\nHALLAZGO: Asociar etiquetas a campos con htmlFor e id — Los <label> de URL y Etiqueta no tienen htmlFor ni los Input id; también el textarea de comentario y las opciones de votación carecen de label asociado. Los lectores de pantalla no anuncian el propósito de cada campo.\nCITA: src/components/creation/source-picker.tsx:292 · impacto 3 · esfuerzo 1 · confianza 1.00\nPROPUESTA: Añadir id único a cada Input/textarea y htmlFor en su label; donde no haya label visible, usar aria-label fijo.\nCONSEJO DE JEV: regla: alta\n\nANTES DE ESCRIBIR NADA: abre la cita y comprueba que sigue siendo cierto. Si ya está resuelto o no aplica, no inventes trabajo: responde `NO APLICA: <motivo>` y para.\n\nSi aplica: toca SOLO src/components/creation/source-picker.tsx, src/components/creation/pizarras-panel.tsx, máximo 120 líneas por archivo; si no cabe, haz el primer paso y dilo en el commit. Reglas de la casa en `memory/workflow-actual.md`: si una prueba falla se arregla el código, no la prueba; integrado no es aplicado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40253286863`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40253286863:refs/remotes/origin/nube/40253286863\"` y `git cherry-pick --no-commit abbc2e2d90c8`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/creation/__tests__/pizarras-panel-form.test.tsx, src/components/creation/__tests__/selector-fuente-form.test.tsx, src/components/creation/pizarras-panel.tsx, src/components/creation/source-picker.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "aprobacion": false,
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40253286863"
+  },
+  {
+   "id": "RLB1020Sb",
+   "ola": "1020U",
+   "titulo": "Hub de Conectores · ComfyUI, LibreTranslate, Coolify, OpenHands Agent Server y ArchiveBox autoalojados",
+   "archivos": [
+    "src/lib/connectors/registry.ts",
+    "src/lib/connectors/__tests__/registry-1020d.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). Añade a `BUILTIN_CONNECTORS` (mismo tipo `Connector`) cinco conectores autoalojados: ComfyUI (URL en `COMFYUI_URL`, puerto 8188 por defecto, sin clave), LibreTranslate (URL en `LIBRETRANSLATE_URL`, puerto 5000, clave opcional en `LIBRETRANSLATE_API_KEY`), Coolify (URL en `COOLIFY_URL`, token Bearer en `COOLIFY_API_TOKEN`; la descripción dice que va en solo lectura hasta verificar las rutas de despliegue), OpenHands Agent Server (descripción honesta: ficha y conector, cliente pendiente de verificar su API) y ArchiveBox (aviso: el envío a archive.org va apagado). Solo nombres de variables, nunca valores. Si ya existe un conector con ese id o ese repo, amplíalo en vez de duplicar. `recommended` solo ComfyUI y LibreTranslate. Pruebas: ids únicos en todo el registro, los cinco existen, ninguno lleva un valor de clave. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40106027827`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40106027827:refs/remotes/origin/nube/40106027827\"` y `git cherry-pick --no-commit 32ae3a7d0af3`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/connectors/__tests__/registry-1020d.test.ts, src/lib/connectors/registry.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40106027827",
+   "dependencias_ya_en_main": [
+    "RLB1020M"
+   ]
+  },
+  {
+   "id": "GUI1021Id",
+   "ola": "1021G",
+   "titulo": "Guía sin cuenta · puerta común abrirGuia y reglas del modo invitado (puro)",
+   "archivos": [
+    "src/lib/onboarding/guia-acceso.ts",
+    "src/lib/onboarding/__tests__/guia-acceso.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/guias-introduccion.md (§5 sobre todo). §5. Módulo puro: `EVENTO_ABRIR_GUIA = \"starseed:open-guide\"` (igual que `OPEN_GUIDE_EVENT` de aurora-guide; la prueba lo compara leyendo el texto del archivo, sin importarlo), `abrirGuia({desde, temaInicial?})` (despacha el evento con ese detalle; sin `window`, no hace nada), `modoGuia(haySesion)` → 'invitado' | 'cuenta', `accionesDelPaso(modo)` → en invitado sin «Ir» ni «Hazlo por mí» y con la etiqueta «Disponible al entrar», `zGuia(desde, haySesion)` → 240 si se abre desde una ventana de acceso o sin sesión, si no el valor de hoy, y `unirVistas(local, cuenta)` (lo visto como invitado se une a la marca de la cuenta sin perder nada). Pruebas. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; nada de `any`; textos en español con acentos; accesible (teclado, dianas de 44 px, cursor pointer, reduced-motion); honestidad radical.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40102750699`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40102750699:refs/remotes/origin/nube/40102750699\"` y `git cherry-pick --no-commit 81d4c84af557 5629c4d4a03f`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/onboarding/__tests__/guia-acceso-aplicado.test.tsx, src/components/onboarding/aurora-guide.tsx, src/components/settings/appearance/guide-button-toggle.tsx, src/lib/onboarding/__tests__/guia-acceso.test.ts, src/lib/onboarding/guia-acceso.ts, src/lib/onboarding/guia-vista.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40102750699"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "GUI1021Id",
+   "TU14b",
+   "PRM1108Bb",
+   "RLB1020Sb",
+   "SP092941d"
+  ]
+ }
+}
