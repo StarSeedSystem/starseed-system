@@ -207,20 +207,19 @@ export function corregirConGlosario(
       }
     }
 
-    // DESPUÉS cada palabra sola. Palabra común: no se toca aunque capitalice, ni
-    // si un vecino con mayúscula sugiere un nombre partido (para no romper
-    // «Seed» dentro de «Starra Seed», que ya decidió el camino del par).
+    // DESPUÉS cada palabra sola. La lista de comunes ya protege las palabras
+    // reales del idioma, así que un vecino con mayúscula no impide corregir el
+    // nombre que sigue («Hola Estora»). Si el vocablo YA está escrito como el
+    // nombre canónico del glosario no se toca ni se anuncia como cambio.
     if (!corregido) {
       const token = separarToken(palabras[i]);
       const formaSola = normalizar(token.núcleo);
       const conMayuscula = conMayusculas.test(token.núcleo);
-      const vecinaConMayuscula =
-        (i > 0 && conMayusculas.test(palabras[i - 1])) ||
-        (i + 1 < palabras.length && conMayusculas.test(palabras[i + 1]));
+      const yaEsCanonico = glosario.some((candidato) => candidato === token.núcleo);
       const corregeSola =
         formaSola.length > 0 &&
         !comunes.includes(formaSola) &&
-        !vecinaConMayuscula;
+        !yaEsCanonico;
       if (corregeSola) {
         const mejorSola = elegir(formaSola, conMayuscula ? 0.50 : 0.15);
         if (mejorSola) {

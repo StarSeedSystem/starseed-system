@@ -159,6 +159,15 @@ describe("corregirConGlosario", () => {
     });
   });
 
+  it("no reporta cambio con el nombre canónico aunque lleve puntuación", () => {
+    // «Astraura,» ya es el nombre exacto del glosario: solo se recoloca la
+    // puntuación, no se anuncia una corrección inexistente.
+    expect(corregirConGlosario("Hola, Astraura.", glosario, "es")).toEqual({
+      texto: "Hola, Astraura.",
+      cambios: [],
+    });
+  });
+
   it("recoloca la puntuación alrededor del nombre corregido", () => {
     const resultado = corregirConGlosario("hola, Estora.", glosario, "es");
     expect(resultado.texto).toBe("hola, Astraura.");
