@@ -5009,7 +5009,9 @@ def _comprobar_en_a1():
         return None
     ruta = os.path.join(ROOT, "scripts", "puente")
     archivo = os.path.join(ruta, "comprobar_en_a1.py")
-    mtime_ahora = os.path.getmtime(archivo) if os.path.exists(archivo) else None
+    if not os.path.exists(archivo):
+        return None
+    mtime_ahora = os.path.getmtime(archivo)
 
     global _MTIMES_MODULOS
     if hay_que_recargar(_MTIMES_MODULOS["comprobar_en_a1"], mtime_ahora):
