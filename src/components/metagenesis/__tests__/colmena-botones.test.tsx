@@ -37,8 +37,6 @@ import { AppearanceProvider } from "@/context/appearance-context";
 import { MetaGenesisAutonoma } from "../metagenesis-autonoma";
 
 describe("colmena-botones · botones de una neurona (rescatado de rama nube)", () => {
-    // Los textos del contrato (traspaso a otro contenedor) solo son verdad con el relevo cableado: estas pruebas
-    // lo declaran. Sin la bandera se asume que NO está activo (ver el bloque «sin traspaso» más abajo).
     it("sin trabajo en curso, el botón de desconectar está deshabilitado", () => {
         const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0 } as NeuronaColmena);
         expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: "Desconectar" });
@@ -60,11 +58,16 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
     });
 
     it("mostrar botón de desconectar cuando hay trabajo en curso con 1 agente", () => {
+<<<<<<< HEAD
         const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 1, relevoActivo: true } as NeuronaColmena);
+=======
+        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 1 });
+>>>>>>> 1fc77edb7 (salvavidas · RTCOL1012Bdsbbbbbb: trabajo del agente antes de las puertas (tsc / vitest))
         expect(b.desconectar).toMatchObject({ visible: true, habilitado: true, etiqueta: "Desconectar" });
         expect(b.desconectar.explica).toContain("1 agente");
         expect(b.desconectar.confirmar).toBe(true);
     });
+<<<<<<< HEAD
 
     it("un nodo que puede ser contenedor y ya tiene trabajo en curso lo sigue ofreciendo, sin confirmar", () => {
         const b = botonesNeurona({
@@ -874,3 +877,6 @@ describe("TarjetaNodo · botones de la colmena (COL1012I)", () => {
         expect(screen.getByText("python3 scripts/puente/nodo_metagenesis.py instalar")).toBeInTheDocument();
     });
 });
+=======
+});
+>>>>>>> 1fc77edb7 (salvavidas · RTCOL1012Bdsbbbbbb: trabajo del agente antes de las puertas (tsc / vitest))
