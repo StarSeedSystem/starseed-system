@@ -43,6 +43,7 @@ from vigilante_logica import (
     reaperturas_de_la_tanda,
     seleccionar_pendientes,
     ultima_salida,
+    ESTADOS_NO_AUTOMATICOS,
 )
 import cerrojos_git
 import config_director
@@ -371,6 +372,128 @@ def pendientes():
     return _pendientes_sin_correcciones()
 
 
+def _ids_de_cola(nombre, olas=OLAS):
+    """Los ids de una cola de `olas/` (set vacío si no existe o está rota)."""
+    try:
+        with open(os.path.join(olas, nombre), encoding="utf-8") as f:
+            d = json.load(f)
+    except Exception:
+        return set()
+    lista = d if isinstance(d, list) else (d.get("tareas") if isinstance(d, dict) else None)
+    if not isinstance(lista, list):
+        return set()
+    return {str(t.get("id")) for t in lista if isinstance(t, dict) and t.get("id")}
+
+
+#: (COL1201D) Una cola-auto con menos de esta edad cuenta como «otra cola» viva: la
+#: misma tarea no se reencola mientras su copia sea reciente (TRM1129Wd salió ~25 veces
+#: en dos horas). Pasada la ventana, la cola-auto vieja ya no bloquea: su tanda murió
+#: y el trabajo se recoge desde las colas fuente. El higiene mueve las de 24 h.
+VENTANA_COLA_AUTO_S = int(os.environ.get("STARSEED_COLA_AUTO_VENTANA_S", str(6 * 3600)))
+
+#: (COL1201D) Progreso terminal según el enunciado: no se vuelve a encolar jamás.
+ESTADOS_TERMINALES = frozenset({"commit", "integrada", "sustituida", "rechazada"})
+
+
+def filtrar_sin_duplicados(tareas, olas=OLAS, progreso=None, propias_excluida=None,
+                           ahora=None, ventana_s=None):
+    """PURA. Quita de `tareas` (COL1201D):
+
+    1. las que ya viven en OTRA cola-auto reciente de `olas/` (excepto la propia que
+       se está refundiendo: sus ids se conservan via la fusión de `lanzar`);
+    2. las cuyo progreso es TERMINAL (commit, integrada, sustituida, rechazada) o
+       cuyo id ya figura en los asuntos de main.
+
+    Las colas fuente no cuentan: son la demanda original de donde salen las
+    pendientes. Una cola-auto vieja (> ventana) ya no bloquea: su tanda murió."""
+    ahora = time.time() if ahora is None else ahora
+    ventana_s = VENTANA_COLA_AUTO_S if ventana_s is None else ventana_s
+    propias = set(propias_excluida or ())
+    vistos = {str(t.get("id")) for t in tareas if isinstance(t, dict) and t.get("id")}
+    progreso = progreso if isinstance(progreso, dict) else {}
+    duplicados = set()
+    try:
+        nombres = sorted(os.listdir(olas))
+    except OSError:
+        nombres = []
+    for f in nombres:
+        if f in propias or not f.startswith("cola-auto-") or not f.endswith(".json"):
+            continue
+        try:
+            if ahora - os.path.getmtime(os.path.join(olas, f)) > ventana_s:
+                continue  # cola-auto vieja: su tanda murió, no bloquea
+        except OSError:
+            continue
+        duplicados |= _ids_de_cola(f, olas) & vistos
+    salida = []
+    for t in tareas:
+        if not isinstance(t, dict) or not t.get("id"):
+            continue
+        tid = str(t["id"])
+        e = progreso.get(tid)
+        estado = e.get("estado") if isinstance(e, dict) else ""
+        if estado in ESTADOS_TERMINALES or tid in duplicados:
+            continue
+        salida.append(t)
+    return salida
+
+
+def es_cola_archivable(nombre, olas=OLAS, progreso=None, asuntos=()):
+    """PURA. ¿La cola-auto `nombre` puede moverse a archivo/?
+
+    Solo colas-auto, legibles, con tareas TODAS terminales: estado terminal en
+    progreso o id ya en asuntos de main (token entero). Una cola ilegible o vacía
+    no se mueve (ante la duda se queda)."""
+    if not nombre.startswith("cola-auto-") or not nombre.endswith(".json"):
+        return False
+    try:
+        with open(os.path.join(olas, nombre), encoding="utf-8") as f:
+            d = json.load(f)
+    except Exception:
+        return False
+    lista = d if isinstance(d, list) else (d.get("tareas") if isinstance(d, dict) else None)
+    if not isinstance(lista, list) or not lista:
+        return False
+    progreso = progreso if isinstance(progreso, dict) else {}
+    for t in lista:
+        if not isinstance(t, dict) or not t.get("id"):
+            return False  # sin id no se sabe si terminó: se queda
+        tid = str(t["id"])
+        e = progreso.get(tid)
+        estado = e.get("estado") if isinstance(e, dict) else ""
+        if estado not in ESTADOS_NO_AUTOMATICOS and not ids_colisionados([t], asuntos):
+            return False
+    return True
+
+
+def archivar_colas_auto(olas=OLAS, destino=None, progreso=None, asuntos=(), decir=None):
+    """MUEVE (nunca borra) a `<olas>/archivo/` las cola-auto cuyas tareas son todas
+    terminales. Devuelve los nombres movidos. Sin ejecutarlo sobre datos reales:
+    las pruebas usan carpetas temporales."""
+    avisar = decir or _p.decir
+    destino = destino or os.path.join(olas, "archivo")
+    nombres = [f for f in sorted(os.listdir(olas))
+               if f.startswith("cola-auto-") and f.endswith(".json")]
+    movidas = []
+    for nombre in nombres:
+        if not es_cola_archivable(nombre, olas, progreso, asuntos):
+            continue
+        try:
+            os.makedirs(destino, exist_ok=True)
+            os.replace(os.path.join(olas, nombre), os.path.join(destino, nombre))
+            movidas.append(nombre)
+        except OSError:
+            continue
+    if movidas:
+        avisar(
+            "archivadas %d colas-auto terminales a archivo/ (NO borradas): %s"
+            % (len(movidas), ", ".join(movidas[:8]) + ("…" if len(movidas) > 8 else "")),
+            "vigilante",
+            "hecho",
+        )
+    return movidas
+
+
 def _pendientes_sin_correcciones():
     try:
         prog = json.load(open(os.path.join(OLAS, "progreso.json"), encoding="utf-8"))
@@ -415,14 +538,58 @@ def _pendientes_sin_correcciones():
     # Con la hora puesta, esa tarea cae en «bloqueadas», la lista queda vacía y
     # `decidir_relanzamiento` ya no relanza (n_pendientes <= 0). De paso entra el
     # orden por importancia que pidió Alex: primero lo que amplía capacidad.
-    return seleccionar_pendientes(colas, prog, asuntos, ahora=datetime.datetime.now())
+    pendientes = seleccionar_pendientes(colas, prog, asuntos, ahora=datetime.datetime.now())
+    # (COL1201D) Filtrar duplicados que ya viven en OTRA cola-auto reciente y los
+    # estados terminales. La cola-auto del día se excluye: se refunde en `lanzar`.
+    return filtrar_sin_duplicados(pendientes, olas=OLAS, progreso=prog,
+                                  propias_excluida=_nombre_cola_auto())
 
 
-def lanzar(tareas, trabajadores=None):
+def _leer_cola(ruta):
+    """Lee una cola de `olas/`; devuelve lista de tareas o [] si está rota."""
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            d = json.load(f)
+    except Exception:
+        return []
+    if isinstance(d, list):
+        return d
+    if isinstance(d, dict):
+        return d.get("tareas", [])
+    return []
+
+
+def _nombre_cola_auto(olas=None, ahora=None):
+    """UN solo archivo cola-auto por día (COL1201D): `cola-auto-MMDD-HHMMSS.json`
+    con la hora del PRIMER arranque del día. Si ya existe (una tanda viva o del
+    mismo día), se REUTILIZA: la nueva tanda la refunde en vez de crear la copia
+    número N. La hora se congela la primera vez y se lee del nombre existente."""
+    olas = olas or OLAS
+    dia = time.strftime("%m%d", time.localtime(ahora or time.time()))
+    try:
+        previas = sorted(f for f in os.listdir(olas)
+                         if f.startswith("cola-auto-%s-" % dia) and f.endswith(".json"))
+    except OSError:
+        previas = []
+    return previas[-1] if previas else "cola-auto-%s.json" % time.strftime("%m%d-%H%M%S", time.localtime(ahora or time.time()))
+
+
+def lanzar(tareas, trabajadores=None, olas=None):
     trabajadores = trabajadores or TRABAJADORES
-    nombre = "cola-auto-%s.json" % time.strftime("%m%d-%H%M%S")
-    ruta = os.path.join(OLAS, nombre)
-    json.dump(tareas, open(ruta, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    olas = olas or OLAS
+    nombre = _nombre_cola_auto(olas=olas)
+    ruta = os.path.join(olas, nombre)
+    # (COL1201D) Una tanda nueva REFUNDE la cola del día: las tareas que siguen
+    # vivas se reescriben y las terminales no vuelven (los ids ya vivos en OTRAS
+    # colas ni entran). Se escribe atómico: nadie ve un archivo a medias.
+    ya_hay = {str(t.get("id")): t for t in _leer_cola(ruta)
+              if isinstance(t, dict) and t.get("id")}
+    nuevas = [t for t in tareas if isinstance(t, dict) and t.get("id")
+              and str(t["id"]) not in ya_hay]
+    lista = list(ya_hay.values()) + nuevas
+    tmp = ruta + ".tmp"
+    json.dump(lista, open(tmp, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    os.replace(tmp, ruta)
     guion = os.path.join(RAIZ, "scripts", "puente", "lanzar-enjambre.sh")
     demonio = os.path.join(RAIZ, "scripts", "puente", "demonio.py")
     subprocess.run(
@@ -782,6 +949,33 @@ def main():
                         )
                 except Exception as e:  # noqa: BLE001
                     print("higiene: %s: %s" % (type(e).__name__, e), flush=True)
+                # (COL1201D) Archivar colas-auto terminadas: no se vuelven a encolar IDs
+                # que ya están integrados o con estado terminal
+                try:
+                    # Cargar progreso y asuntos de main dentro del bloque de higiene
+                    prog_local = {}
+                    try:
+                        prog_local = json.load(open(os.path.join(OLAS, "progreso.json"), encoding="utf-8"))
+                    except Exception:
+                        pass
+                    asuntos_local = []
+                    try:
+                        asuntos_local = subprocess.run(
+                            ["git", "log", "main", "--format=%s"],
+                            cwd=RAIZ,
+                            capture_output=True,
+                            text=True,
+                            timeout=30,
+                        ).stdout.splitlines()
+                    except Exception:
+                        pass
+                    movidas = archivar_colas_auto(
+                        olas=OLAS,
+                        progreso=prog_local,
+                        asuntos=asuntos_local
+                    )
+                except Exception as e:  # noqa: BLE001
+                    print("archivar colas-auto: %s: %s" % (type(e).__name__, e), flush=True)
                 try:
                     _wt = os.environ.get("STARSEED_WT") or os.path.join(
                         os.path.dirname(RAIZ), "starseed-wt"
@@ -901,5 +1095,33 @@ def main():
         time.sleep(INTERVALO_S)
 
 
+def modo_archivar(olas=None, raiz=None):
+    """Modo `--archivar` (COL1201D): MUEVE a `<olas>/archivo/` las cola-auto cuyas
+    tareas son todas terminales. Nunca borra. Devuelve los nombres movidos."""
+    olas = olas or OLAS
+    raiz = raiz or RAIZ
+    prog = {}
+    try:
+        with open(os.path.join(olas, "progreso.json"), encoding="utf-8") as f:
+            prog = json.load(f)
+    except Exception:
+        prog = {}
+    try:
+        asuntos = subprocess.run(
+            ["git", "log", "main", "--format=%s"],
+            cwd=raiz,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        ).stdout.splitlines()
+    except Exception:
+        asuntos = []
+    movidas = archivar_colas_auto(olas=olas, progreso=prog, asuntos=asuntos)
+    print("archivadas %d colas-auto: %s" % (len(movidas), ", ".join(movidas) or "ninguna"))
+    return movidas
+
+
 if __name__ == "__main__":
+    if "--archivar" in sys.argv:
+        sys.exit(0 if modo_archivar() is not None else 1)
     sys.exit(main() or 0)
