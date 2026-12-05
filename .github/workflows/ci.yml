@@ -384,7 +384,8 @@ jobs:
           java-version: 17
       - name: Android SDK/NDK
         if: steps.cambios.outputs.native == 'true'
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v3.3.0
+        # (2026-12-05) Pin v3.3.0: v3 floating tag pulls latest patch which broke (ExecState.CheckComplete error).
         with:
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
