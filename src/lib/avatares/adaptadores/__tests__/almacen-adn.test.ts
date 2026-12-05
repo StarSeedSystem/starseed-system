@@ -42,6 +42,12 @@ describe("Almacén de ADN de Avatar (AV1011)", () => {
 
   beforeEach(() => { localStorage.clear(); h.espejo.mockClear(); });
 
+  it("elimina un ADN de la Biblioteca", async () => {
+    await saveAdnToLibrary(adnDePrueba, "privado");
+    await removeAdnFromLibrary("biblioteca:test-adn-1");
+    expect(await loadAdnEntry("biblioteca:test-adn-1")).toBeNull();
+  });
+
   it("guarda y carga un ADN en la Biblioteca", async () => {
     await saveAdnToLibrary(adnDePrueba, "privado");
     const entry = await loadAdnEntry("biblioteca:test-adn-1");
@@ -76,12 +82,6 @@ describe("Almacén de ADN de Avatar (AV1011)", () => {
 
   it("devuelve null al cargar un ref que no existe", async () => {
     expect(await loadAdnEntry("biblioteca:inexistente")).toBeNull();
-  });
-
-  it("elimina un ADN de la Biblioteca", async () => {
-    await saveAdnToLibrary(adnDePrueba, "privado");
-    await removeAdnFromLibrary("biblioteca:test-adn-1");
-    expect(await loadAdnEntry("biblioteca:test-adn-1")).toBeNull();
   });
 
   it("dos dueños con la misma malla base conservan cada uno su ADN", async () => {
