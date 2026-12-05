@@ -12,6 +12,7 @@
  */
 
 import { execFile } from "node:child_process";
+import { closeSync, openSync, readSync, statSync } from "node:fs";
 import { open, readFile, writeFile, mkdir, stat } from "node:fs/promises";
 import { promisify } from "node:util";
 import path from "node:path";
@@ -259,8 +260,102 @@ export function crearLectorVerificaciones(
     };
 }
 
-/** El lector de Genesis: uno por proceso, así cada petición solo lee lo añadido. */
-const lectorVerificaciones = crearLectorVerificaciones();
+// ─── Lector incremental por ruta (SUP0411Jc, 05-11) ──────────────────────────
+// `avanzarComprobaciones` es la costura PURA; `leerComprobacionesDe` la usa para leer
+// `eventos.jsonl` por trozos de 1 MB desde el último offset (solo lo añadido).
+
+/** Estado de avance de `avanzarComprobaciones` (tsc/vitest como `interpretarComprobaciones`). */
+export type EstadoAvance = {
+    tsc: EstadoVerificaciones["tsc"] | "desconocido";
+    vitest: EstadoVerificaciones["vitest"] | "desconocido";
+    resto: string;
+};
+
+/** Normaliza «desconocido» al `null` que entiende `interpretarComprobaciones`. */
+function sinDesconocido(valor: EstadoAvance["tsc"]): "ok" | "falla" | null {
+    return valor === "desconocido" ? null : valor;
+}
+
+/** PURA: procesa las líneas completas de `resto + trozo` (el resto queda pendiente); no muta. */
+export function avanzarComprobaciones(estado: EstadoAvance, trozo: string): EstadoAvance {
+    const combinado = estado.resto + trozo;
+    const ultimoSalto = combinado.lastIndexOf("\n");
+    if (ultimoSalto < 0) {
+        return { tsc: estado.tsc, vitest: estado.vitest, resto: combinado };
+    }
+    const completas = combinado.slice(0, ultimoSalto).split("\n");
+    const resto = combinado.slice(ultimoSalto + 1);
+    const lineas = completas.filter((l) => l.includes("verifica"));
+    const interpretado = interpretarComprobaciones(lineas, {
+        tsc: sinDesconocido(estado.tsc),
+        vitest: sinDesconocido(estado.vitest),
+    });
+    return {
+        tsc: interpretado.tsc ?? estado.tsc,
+        vitest: interpretado.vitest ?? estado.vitest,
+        resto,
+    };
+}
+
+/** Lo que el lector recuerda de cada ruta entre llamadas. */
+type CacheEventos = { offset: number; estado: EstadoAvance };
+const cacheEventos = new Map<string, CacheEventos>();
+
+let bytesLeidos = 0;
+
+/** Bytes de `eventos.jsonl` leídos en la última llamada a `leerComprobacionesDe`. */
+export function bytesLeidosUltimaVez(): number {
+    return bytesLeidos;
+}
+
+/** Lee solo lo añadido a `eventos.jsonl` (`open`+`read` por trozos; sin archivo, «desconocido»). */
+export function leerComprobacionesDe(
+    rutaArchivo: string,
+): { tsc: EstadoComprobacion; vitest: EstadoComprobacion } {
+    bytesLeidos = 0;
+    try {
+        const tamano = statSync(rutaArchivo).size;
+        const previo = cacheEventos.get(rutaArchivo);
+        let offset = previo?.offset ?? 0;
+        let estado: EstadoAvance = previo?.estado ?? { tsc: null, vitest: null, resto: "" };
+        if (tamano < offset) {
+            offset = 0;
+            estado = { tsc: null, vitest: null, resto: "" };
+        }
+        if (offset < tamano) {
+            const fd = openSync(rutaArchivo, "r");
+            try {
+                const buffer = Buffer.allocUnsafe(TROZO_EVENTOS);
+                while (offset < tamano) {
+                    const aLeer = Math.min(TROZO_EVENTOS, tamano - offset);
+                    const bytesRead = readSync(fd, buffer, 0, aLeer, offset);
+                    if (bytesRead <= 0) break;
+                    offset += bytesRead;
+                    bytesLeidos += bytesRead;
+                    estado = avanzarComprobaciones(estado, buffer.toString("utf8", 0, bytesRead));
+                }
+            } finally {
+                closeSync(fd);
+            }
+        }
+        // Al final del archivo la última línea sin salto puede estar completa: se interpreta
+        // para devolverla, pero se conserva en `resto` por si llegan más bytes.
+        let tsc = estado.tsc;
+        let vitest = estado.vitest;
+        if (estado.resto) {
+            const finales = interpretarComprobaciones(
+                estado.resto.includes("verifica") ? [estado.resto] : [],
+                { tsc: sinDesconocido(estado.tsc), vitest: sinDesconocido(estado.vitest) },
+            );
+            tsc = finales.tsc ?? estado.tsc;
+            vitest = finales.vitest ?? estado.vitest;
+        }
+        cacheEventos.set(rutaArchivo, { offset, estado: { tsc, vitest, resto: estado.resto } });
+        return { tsc: tsc ?? "desconocido", vitest: vitest ?? "desconocido" };
+    } catch {
+        return { tsc: "desconocido", vitest: "desconocido" };
+    }
+}
 
 /** Ejecuta una orden `git` de solo lectura con tope de 15 s; devuelve `stdout` o `""`. */
 async function git(args: string[]): Promise<string> {
@@ -311,20 +406,15 @@ export async function obtenerRevisionesBloqueantes(): Promise<number> {
  * (SUP0511A) Nunca lo lee entero: el lector incremental solo lee lo añadido desde la última vez.
  */
 async function leerComprobaciones(): Promise<Comprobaciones> {
-    let resultado = { tsc: "desconocido", vitest: "desconocido" } as Comprobaciones;
     // Las revisiones bloqueantes se leen aparte (archivo de texto, no el jsonl).
     const bloqueantes = await obtenerRevisionesBloqueantes();
-    try {
-        const interpretado = await lectorVerificaciones(path.join(raizDelProyecto(), ARCHIVO_EVENTOS));
-        resultado = {
-            tsc: interpretado.tsc ?? "desconocido",
-            vitest: interpretado.vitest ?? "desconocido",
-            revisionesBloqueantes: bloqueantes,
-        };
-    } catch {
-        resultado = { tsc: "desconocido", vitest: "desconocido", revisionesBloqueantes: bloqueantes };
-    }
-    return resultado;
+    // SUP0411Jc: solo se lee lo añadido a `eventos.jsonl` desde la llamada anterior.
+    const estado = await leerComprobacionesDe(path.join(raizDelProyecto(), ARCHIVO_EVENTOS));
+    return {
+        tsc: estado.tsc,
+        vitest: estado.vitest,
+        revisionesBloqueantes: bloqueantes,
+    };
 }
 
 /**
