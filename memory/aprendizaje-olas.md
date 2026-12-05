@@ -8098,3 +8098,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `RTMGP1011-1ECCC4dobjb` — otra cosa: sin decisión en 0 h; rama ola/RTMGP1011-1ECCC4dobjb conservada
 - `RTCOL1012Ld-d2` — otra cosa: sin decisión en 0 h; rama ola/RTCOL1012Ld-d2 conservada
 - `IMN1021L` — otra cosa: sin decisión en 0 h; rama ola/IMN1021L conservada
+
+## 2026-12-05 09:48 · mg-oracle-1205-0154
+
+**Lo que se pidió.** tsc
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 5 tareas se fueron por lo mismo — no escribió nada (FSH1018Fb, DSN1025Db, CTD1107Dc, SP092935b, S1010-TU-LL2c). Es 83 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `FSH1018Fb` — no escribió nada
+- `FS1013Cb` — otra cosa: no se pudo preparar worktree; rama y archivos conservados
+- `DSN1025Db` — no escribió nada
+- `CTD1107Dc` — no escribió nada
+- `SP092935b` — no escribió nada
+- `S1010-TU-LL2c` — no escribió nada
