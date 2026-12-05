@@ -170,7 +170,7 @@ function TrinityDemo({
           return (
             <motion.div
               key={p.id}
-              className="absolute grid place-items-center rounded-xl text-[11px] font-semibold"
+              className="absolute grid place-items-center rounded-xl text-[12px] font-semibold"
               style={{
                 width: 54,
                 height: 22,
