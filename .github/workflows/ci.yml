@@ -336,8 +336,12 @@ jobs:
   # (AND1130Cb) `cargo check` para Android (aarch64-linux-android), solo si el empuje toca native/**.
   # Detecta fallos de compilación específicos de Android (cfg(target_os="android"), dependencias solo-Android, etc.)
   # antes de que lleguen a native-build.yml. Informativo (continue-on-error: true), con tope y caché.
-  # (2026-12-04, CI1201R) setup-android@v4: evita «Wrong version in preinstalled sdkmanager» y acepta
-  # licencias automáticamente; usa cmdline-tools 13.0 para compatibilidad con runners ubuntu-22.04/24.04.
+  # (2026-12-05, SUP1205D) El SDK, igual que en native-build.yml (que sí compila los APK): Java 17, porque
+  # el sdkmanager de las cmdline-tools nuevas no arranca con el Java 11 del runner (con setup-android@v3,
+  # «sdkmanager failed with exit code 1» desde el 03-12); setup-android@v3 solo con platform-tools; y el NDK,
+  # las plataformas y las build-tools por sdkmanager. CI1201R (04-12) lo había pasado a setup-android@v4 con
+  # entradas que esa acción no tiene (api-level, ndk-version, build-tools-version) y `cmdline-tools-version:
+  # 13.0`, que pide commandlinetools-linux-13_latest.zip: 404 en cada run que toca native/.
   cargo-check-android:
     name: Tauri · cargo check (android)
     runs-on: ubuntu-22.04
@@ -373,15 +377,20 @@ jobs:
         working-directory: native/src-tauri
         shell: bash
         run: npx --yes @tauri-apps/cli@latest icon "../icons-src/os.json"
-      - name: Android SDK/NDK (setup-android@v4)
+      - uses: actions/setup-java@v4
         if: steps.cambios.outputs.native == 'true'
-        uses: android-actions/setup-android@v4
         with:
-          api-level: 34
-          ndk-version: 27.0.12077973
-          build-tools-version: 34.0.0
-          cmdline-tools-version: 13.0
-          accept-android-sdk-licenses: true
+          distribution: temurin
+          java-version: 17
+      - name: Android SDK/NDK
+        if: steps.cambios.outputs.native == 'true'
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - name: Instalar NDK + plataformas
+        if: steps.cambios.outputs.native == 'true'
+        run: sdkmanager "ndk;27.0.12077973" "platforms;android-34" "build-tools;34.0.0"
       - name: Localizar NDK y exportar NDK_HOME
         if: steps.cambios.outputs.native == 'true'
         shell: bash
