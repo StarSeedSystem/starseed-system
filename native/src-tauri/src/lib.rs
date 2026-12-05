@@ -946,19 +946,19 @@ pub fn run() {
             // se marca "aparato nuevo" para la ventana de NEU1125B.
             // (DIR1127D) Rompía la compilación de la .65 en Android: `.await` dentro del `setup` (que no es async),
             // la función sin su módulo y dos literales seguidos en `eprintln!`. Ahora corre en segundo plano.
-            #[cfg(target_os = "android")]
-            {
-                let h = app.handle().clone();
-                tauri::async_runtime::spawn(async move {
-                    match aparato_huella::verificar_huella(h).await {
-                        // La ventana «Este aparato es nuevo» la muestra la web (VentanaNeuronaGlobal); la decisión
-                        // final la toma la persona, no el sistema.
-                        Ok(false) => eprintln!("[aparato_huella] Al arranque: huella distinta → marca 'aparato nuevo' para NEU1125B. Ninguna adopción automática sin elección explícita del usuario."),
-                        Ok(true) => {}
-                        Err(e) => eprintln!("[aparato_huella] Error al verificar huella al arranque: {e}"),
+            let h = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                match aparato_huella::verificar_huella(h).await {
+                    // La ventana «Este aparato es nuevo» la muestra la web (VentanaNeuronaGlobal); la decisión
+                    // final la toma la persona, no el sistema.
+                    Ok(false) => {
+                        eprintln!("[aparato_huella] Al arranque: huella distinta → marca 'aparato nuevo' para NEU1125B.");
+                        eprintln!("Ninguna adopción automática sin elección explícita del usuario.");
                     }
-                });
-            }
+                    Ok(true) => {}
+                    Err(e) => eprintln!("[aparato_huella] Error al verificar huella al arranque: {e}"),
+                }
+            });
             Ok(())
         });
 
