@@ -2168,9 +2168,20 @@ def prompt_libre(t, contexto_texto="", lecturas=()):
     return sanear(texto)
 
 
+#: Derivaciones del final de un id: reintentos «-r2», escaladas «-e3» y partes «-d1» / «-d1c».
+_DERIVACIONES = re.compile(r"(?:-[rde]\d+[a-z]*)+$")
+
+
+def _familia_de_tarea(tid):
+    """El id sin sus derivaciones del final: «PRD1201-09-01-FIN2-r1» → «PRD1201-09-01-FIN2»,
+    «IRD12013-d3» → «IRD12013». Un id sin derivaciones se queda igual."""
+    tid = str(tid or "").strip()
+    return _DERIVACIONES.sub("", tid) or tid
+
+
 def _salida_previa(ruta, t):
     """Lo que ya hay en la salida: ("nada", None) · ("propia", doc) si ya es el trabajo hecho de ESTA
-    tarea · ("ajena", None) si es de otra (no se pisa)."""
+    tarea o de una derivación suya (SUP1205B) · ("ajena", None) si es de otra (no se pisa)."""
     try:
         with open(ruta, encoding="utf-8") as f:
             d = json.load(f)
@@ -2182,7 +2193,14 @@ def _salida_previa(ruta, t):
         return ("propia", d) if isinstance(d, list) and any(_con_titulo(x) for x in d) else ("nada", None)
     if not isinstance(d, dict) or not isinstance(d.get("propuestas"), list):
         return "nada", None
-    return ("propia", d) if d.get("tarea") in (None, t.get("id")) else ("ajena", None)
+    if d.get("tarea") in (None, t.get("id")):
+        return "propia", d
+    # (SUP1205B) La escribió otra derivación de la misma tarea (el original, un reintento, una escalada o
+    # una parte con la misma salida): el trabajo está hecho. Como «ajena», la tarea fallaba antes de
+    # llamar a nadie, el revisor la reabría y volvía a fallar (91 fallos en un registro, 04/05-12).
+    if _familia_de_tarea(d.get("tarea")) == _familia_de_tarea(t.get("id")):
+        return "propia", d
+    return "ajena", None
 
 
 def _iso(reloj):
@@ -2221,7 +2239,9 @@ def _analisis_libre(t, llamar_llm, evento=None, set_estado=None, latir=None, dis
     previa, doc = ("nada", None) if t.get("rehacer") else _salida_previa(ruta, t)
     if previa == "propia":
         n = len(doc if isinstance(doc, list) else doc.get("propuestas") or [])
-        set_estado(tid, estado="informe", nota="%d propuesta(s) · %s (ya estaba)" % (n, rel), tipo="analisis",
+        dueno = doc.get("tarea") if isinstance(doc, dict) else None
+        de = ", de %s" % dueno if dueno and dueno != tid else ""
+        set_estado(tid, estado="informe", nota="%d propuesta(s) · %s (ya estaba%s)" % (n, rel, de), tipo="analisis",
                    propuestas=n, hallazgos=n, informe=rel)
         log("la salida ya existía: %s" % rel)
         return doc
