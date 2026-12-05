@@ -26,13 +26,14 @@ export function viabilidad(
   if (dato.clase === 'interno') {
     const cuentaOrigen = ctx.cuentaDe(dato.origen)
     if (cuentaOrigen === null) {
-      // Si no podemos determinar la cuenta del origen, asumimos que no es interno válido
-      return { valor: 0, apto: false, motivo: 'interno' }
-    }
-    const cuentaDe = ctx.cuentaDe(s.de)
-    const cuentaA = ctx.cuentaDe(s.a)
-    if (cuentaDe !== cuentaOrigen || cuentaA !== cuentaOrigen) {
-      return { valor: 0, apto: false, motivo: 'interno' }
+      // Si no sabemos la cuenta del origen, no podemos hacer veto interno
+      // No es veto porque no hay suficiente información
+    } else {
+      const cuentaDe = ctx.cuentaDe(s.de)
+      const cuentaA = ctx.cuentaDe(s.a)
+      if (cuentaDe !== cuentaOrigen || cuentaA !== cuentaOrigen) {
+        return { valor: 0, apto: false, motivo: 'interno' }
+      }
     }
   }
 
