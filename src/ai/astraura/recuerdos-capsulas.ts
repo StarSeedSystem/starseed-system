@@ -179,18 +179,45 @@ function nombreIndiceLeann(sujeto: SujetoMemoria): string {
 /**
  * El «recordar» fundido (LNN1028F): Memvid y LEANN a la vez, RRF, tope de 900 ms.
  * Si la consulta es de menos de 4 palabras y sin «?», no busca (juicio barato).
+ * Sobrecarga 1: firma simplificada (contexto, consulta) — usa búsquedas por defecto.
+ * Sobrecarga 2: firma completa con opciones inyectadas.
  */
-export async function recordar(opts: RecordarMultimodalOpciones): Promise<Recordar> {
-  const {
-    consulta,
-    contexto,
-    buscarMemvid,
-    buscarLeann,
-    esModeloNube = false,
-    timeoutMs = TOPE_MS_MULTIMODAL,
-    memoryScope,
-    pesoVector = PESO_VECTOR_POR_DEFECTO,
-  } = opts;
+export function recordar(
+  contexto: ContextoCapsulas & { actor: ActorMemoria },
+  consulta: string,
+): Promise<Recordar>;
+
+export function recordar(opts: RecordarMultimodalOpciones): Promise<Recordar>;
+
+export async function recordar(
+  arg1: ContextoCapsulas & { actor: ActorMemoria } | RecordarMultimodalOpciones,
+  arg2?: string,
+): Promise<Recordar> {
+  let consulta: string;
+  let contexto: ContextoCapsulas & { actor: ActorMemoria };
+  let buscarMemvid: BuscarMemvidFn;
+  let buscarLeann: BuscarLeannFn;
+  let esModeloNube = false;
+  let timeoutMs = TOPE_MS_MULTIMODAL;
+  let memoryScope: string | undefined;
+  let pesoVector = PESO_VECTOR_POR_DEFECTO;
+
+  if (typeof arg1 === "object" && "consulta" in arg1 && "buscarMemvid" in arg1) {
+    const opts = arg1 as RecordarMultimodalOpciones;
+    consulta = opts.consulta;
+    contexto = opts.contexto;
+    buscarMemvid = opts.buscarMemvid;
+    buscarLeann = opts.buscarLeann;
+    esModeloNube = opts.esModeloNube ?? false;
+    timeoutMs = opts.timeoutMs ?? TOPE_MS_MULTIMODAL;
+    memoryScope = opts.memoryScope;
+    pesoVector = opts.pesoVector ?? PESO_VECTOR_POR_DEFECTO;
+  } else {
+    contexto = arg1 as ContextoCapsulas & { actor: ActorMemoria };
+    consulta = arg2 ?? "";
+    buscarMemvid = async () => null;
+    buscarLeann = async () => null;
+  }
 
   // Juicio barato: menos de 4 palabras y sin pregunta → no busca
   if (!consultaMereceBusqueda(consulta)) {
