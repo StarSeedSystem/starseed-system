@@ -68,6 +68,35 @@ describe("TunelMetaGenesisEstado", () => {
     expect(await screen.findByText(/Línea 3 \[túnel\]/i)).toBeInTheDocument();
   });
 
+  it("muestra túnel activo sin URLs trycloudflare en las líneas", async () => {
+    globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes("/api/mando/tunel-metagenesis")) {
+        return {
+          ok: true,
+          json: async () => ({
+            cargado: true,
+            pid: 12345,
+            ultimasLineas: ["Linea 1", "Linea 2"],
+            medidoEn: new Date().toISOString(),
+          }),
+        } as Response;
+      }
+      return {
+        ok: true,
+        json: async () => ({}),
+      } as Response;
+    };
+
+    render(<TunelMetaGenesisEstado />);
+    expect(screen.getByText(/Cargando estado del túnel/i)).toBeInTheDocument();
+
+    await screen.findByText(/Túnel de MetaGenesis: activo \(pid 12345\)/i);
+    expect(screen.getByText(/Últimas líneas:/i)).toBeInTheDocument();
+    expect(screen.getByText("Linea 1")).toBeInTheDocument();
+    expect(screen.getByText("Linea 2")).toBeInTheDocument();
+  });
+
   it("muestra túnel parado cuando el servicio no está cargado", async () => {
     // Cambiar el mock para devolver servicio no cargado
     globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
