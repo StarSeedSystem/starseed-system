@@ -179,6 +179,33 @@ describe("corregirConGlosario", () => {
     expect(resultado.texto).toBe("StarSeed Seed");
     expect(resultado.cambios).toEqual(["Star Sed → StarSeed"]);
   });
+
+  it("no registra un cambio cuando la palabra YA es el nombre del glosario", () => {
+    // «Astraura → Astraura» no es un cambio: la lista de cambios solo lleva
+    // correcciones de verdad, para no ensuciar la pantalla de quien habla.
+    const resultado = corregirConGlosario("Astraura brilla y Genesis responde", glosario, "es");
+    expect(resultado.texto).toBe("Astraura brilla y Genesis responde");
+    expect(resultado.cambios).toEqual([]);
+  });
+
+  it("no trunca el posesivo ni el plural de un nombre del glosario", () => {
+    // «Astraura's» y «Astrauras» son formas reales: corregirlas dejaría el
+    // texto sin su apostrófo o su plural.
+    expect(corregirConGlosario("Astraura's brilla", glosario, "es")).toEqual({
+      texto: "Astraura's brilla",
+      cambios: [],
+    });
+    expect(corregirConGlosario("las Astrauras brillan", glosario, "es")).toEqual({
+      texto: "las Astrauras brillan",
+      cambios: [],
+    });
+  });
+
+  it("conserva la puntuación que abre el segundo vocablo del par", () => {
+    const resultado = corregirConGlosario("Star «Sed»", glosario, "es");
+    expect(resultado.texto).toBe("«StarSeed»");
+    expect(resultado.cambios).toEqual(["Star «Sed» → StarSeed"]);
+  });
 });
 
 describe("glosarioBase", () => {

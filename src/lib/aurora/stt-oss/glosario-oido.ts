@@ -16,15 +16,20 @@
  * mayúscula usa 0,50 (sin él, «Estora» y «Astora» nunca se corrigen); y una
  * minúscula difusa se considera palabra real del idioma (umbral 0,15) para no
  * morder sueltas como «estrella», «aura» o «stated» que distan 0,375–0,50.
+ *
+ * Además: un plural o un posesivo de un nombre («Astrauras», «Astraura's») no
+ * se corrigen —se quedarían sin su «s» o sin su apostrófo— y un nombre ya
+ * escrito tal cual no se anota: la lista de cambios solo lleva correcciones.
  */
 
 /**
- * Calcula la distancia de edición (Levenshtein) entre two strings
+ * Calcula la distancia de edición (Levenshtein) entre dos formas.
  */
 function distanciaEdicion(a: string, b: string): number {
-  const matriz = Array(a.length + 1)
-    .fill(null)
-    .map(() => Array(b.length + 1).fill(0));
+  const matriz: number[][] = [];
+  for (let i = 0; i <= a.length; i++) {
+    matriz.push(new Array<number>(b.length + 1).fill(0));
+  }
 
   for (let i = 0; i <= a.length; i++) {
     matriz[i][0] = i;
@@ -53,6 +58,28 @@ function distanciaEdicion(a: string, b: string): number {
  */
 function normalizar(s: string): string {
   return s.replace(/\s+/g, "").toLowerCase();
+}
+
+/**
+ * ¿La forma medida es el nombre del glosario con un sufijo de plural o de
+ * posesivo? «Astrauras» y «Astraura's» son palabras reales: corregirlas dejaría
+ * el texto sin su plural o sin su apostrófo, así que no se tocan.
+ */
+function esVariantePlural(forma: string, clave: string): boolean {
+  return (
+    forma === clave + "s" ||
+    forma === clave + "es" ||
+    forma === clave + "'s" ||
+    forma === clave + "’s"
+  );
+}
+
+/**
+ * ¿La forma es el plural o el posesivo de ALGÚN nombre del glosario? Con esto
+ * el par «las Astrauras» no se junta: el artículo y el plural se quedan.
+ */
+function esPluralDeAlguna(forma: string, glosario: readonly string[]): boolean {
+  return glosario.some((candidato) => esVariantePlural(forma, normalizar(candidato)));
 }
 
 /**
@@ -160,16 +187,17 @@ export function corregirConGlosario(
     let mejor: { nombre: string; distancia: number } | null = null;
     for (const candidato of glosario) {
       const delCandidato = normalizar(candidato);
+      if (esVariantePlural(forma, delCandidato)) continue;
       const distancia = distanciaEdicion(forma, delCandidato);
       const normalizada = distancia / Math.max(forma.length, delCandidato.length, 1);
       if (normalizada > umbral) continue;
       if (!mejor || normalizada < mejor.distancia - 0.05) {
-        mejor = { nombre: candidato, distancia: normalizada };
+        mejor = { nombre: candidato.trim(), distancia: normalizada };
       } else if (
         normalizada <= mejor.distancia + 0.05 &&
         delCandidato.length > normalizar(mejor.nombre).length
       ) {
-        mejor = { nombre: candidato, distancia: normalizada };
+        mejor = { nombre: candidato.trim(), distancia: normalizada };
       }
     }
     return mejor ?? null;
@@ -196,10 +224,25 @@ export function corregirConGlosario(
       const yaEsNombre = (núcleo: string) =>
         glosario.some((candidato) => normalizar(candidato) === normalizar(núcleo));
       const esNombreExacto = yaEsNombre(primero.núcleo) || yaEsNombre(segundo.núcleo);
-      if (formaUnida && conMayuscula && !comunes.includes(formaUnida) && !esNombreExacto) {
+      // Un plural o un posesivo no se unen: «las Astrauras» no es un nombre
+      // partido, es el artículo y el plural del nombre.
+      const tienePlural =
+        esPluralDeAlguna(normalizar(primero.núcleo), glosario) ||
+        esPluralDeAlguna(normalizar(segundo.núcleo), glosario);
+      if (
+        formaUnida &&
+        conMayuscula &&
+        !comunes.includes(formaUnida) &&
+        !esNombreExacto &&
+        !tienePlural
+      ) {
         const mejorPar = elegir(formaUnida, 0.34);
         if (mejorPar) {
-          palabrasFinales.push(primero.preámbulo + mejorPar.nombre + segundo.cola);
+          // La puntuación de fuera se queda: lo que abre el segundo vocablo
+          // («Star «Sed»») abre el nombre ya unido.
+          palabrasFinales.push(
+            primero.preámbulo + segundo.preámbulo + mejorPar.nombre + segundo.cola
+          );
           cambios.push(`${palabras[i]} ${palabras[i + 1]} → ${mejorPar.nombre}`);
           corregido = true;
           palabrasConsumidas = 2;
@@ -217,10 +260,14 @@ export function corregirConGlosario(
       const vecinaConMayuscula =
         (i > 0 && conMayusculas.test(palabras[i - 1])) ||
         (i + 1 < palabras.length && conMayusculas.test(palabras[i + 1]));
+      // El nombre YA escrito tal cual no es un cambio: se deja quieto y no se
+      // anota, para que la lista de cambios solo lleve correcciones de verdad.
+      const yaEsExacto = glosario.some((candidato) => candidato.trim() === token.núcleo);
       const corregeSola =
         formaSola.length > 0 &&
         !comunes.includes(formaSola) &&
-        !vecinaConMayuscula;
+        !vecinaConMayuscula &&
+        !yaEsExacto;
       if (corregeSola) {
         const mejorSola = elegir(formaSola, conMayuscula ? 0.50 : 0.15);
         if (mejorSola) {
