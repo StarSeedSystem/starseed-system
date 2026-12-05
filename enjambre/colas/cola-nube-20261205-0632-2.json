@@ -1,0 +1,119 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "ola": "direccion-1201v",
+   "prioridad": 97,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "id": "CLR1201Q-d2",
+   "titulo": "Cloudroom: reutilizar los hilos de nube existentes (cupo de 10 hilos nuevos/mes agotado) y autorretirar modelos muertos (parte 2 de 2)",
+   "archivos": [
+    "config/cloudroom-pi-modelos.json",
+    "scripts/cloudroom/setup-nube.sh",
+    "scripts/puente/test_cloudroom_reuso_1201.py"
+   ],
+   "depende": [],
+   "prompt": "Hechos medidos el 01-12 con room-cli v180 (no los vuelvas a medir con red en las pruebas):\n1) GitHub ya está bien: la cuenta StarSeedSystem está conectada en Cloudroom y el sandbox de nube clona StarSeedSystem/starseed-system.git sin error. Un `thread spawn --project proj_gq3bj2arsa --machine cloud` se ACEPTA (no hace falta carpeta de nube aparte); si CLR1201N partía de lo contrario, adáptalo.\n2) Plan gratis de Cloudroom: máximo 10 hilos de nube NUEVOS al mes. Están gastados; se reinicia el 24-12. `thread show` lo dice en la línea «Cloud: You started 10 new cloud threads this month, the Free plan's limit». Créditos: 81 de 1000 usados en 30 días (sobran). ~/.starseed/cloudroom-app.json dice «100 agentes en la nube / 30 días»: es falso, corrígelo a 10 hilos nuevos/mes + reutilización.\n3) Reutilizar SÍ funciona sin crear hilos: hay 23 hilos de nube en proj_gq3bj2arsa (`room-cli thread list --json`, executionTarget=cloud). `room-cli thread update HILO --provider pi --model MODELO` y luego `room-cli thread tell HILO \"tarea\"` los pone a trabajar. `thread clear` está bloqueado en nube (HTTP 409) y `thread retry` es solo local. Codex en nube: «usage limit reached» → no usar codex hasta que se reinicie.\n4) Modelos de Pi en nube: minimax-m3:free → 404 model_retired; nvidia/z-ai/glm-5.3 → 410 fin de vida (ya los moví a _retirados en config/cloudroom-pi-modelos.json). xkiro/*:free → 429 «free_token_quota» diario. gemini/gemini-3.6-flash → «No API key found for gemini» aunque GEMINI_API_KEY está en `room-cli cloud env list` (revisa cómo setup-nube.sh escribe ~/.pi/agent/models.json para gemini). MISTRAL_API_KEY NO está en la nube. Claves que SÍ están y no se usan: GROQ_API_KEY, AIHUBMIX_API_KEY, DEEPAPI_API_KEY, TOKENROUTER_API_KEY.\nQUÉ HACER: (a) cuando el cupo de hilos nuevos esté agotado, medio_cloudroom/cloudroom_lanzar usan un grupo de hilos de nube existentes ociosos (idle/error) como trabajadores: update de modelo + tell, uno por tarea, respetando «simultaneos»; registra qué tarea lleva cada hilo en ~/.starseed/cloudroom-hilos.json. (b) Clasificar errores: 404 model_retired / 410 «end of life» → mover el modelo a _retirados automáticamente y probar el siguiente sin gastar intento; 429 free_token_quota → apartar ese proveedor hasta el día siguiente; «No API key found for X» → apartar el proveedor y avisar en el canal principal. (c) Añadir a setup-nube.sh y a la config modelos gratuitos de groq/aihubmix/deepapi/tokenrouter (solo gratuitos; nunca de pago) y arreglar gemini. (d) El hilo de prueba thr_m7nbgrrv3g quedó pendiente por el cupo: no lo reintentes antes del 24-12.\nNunca pagues ni actives planes. Nunca imprimas claves. Las pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (usa tempfile y dobles de room-cli).\n\n## PARTE 2 DE 2 (la dirección dividió CLR1201Q: falla por sí misma (tarea:pruebas))\nEn esta parte tocas SOLO: config/cloudroom-pi-modelos.json, scripts/cloudroom/setup-nube.sh, scripts/puente/test_cloudroom_reuso_1201.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CLR1201Q",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:pruebas)"
+   },
+   "dependencias_ya_en_main": [
+    "CLR1201Q-d1"
+   ]
+  },
+  {
+   "id": "COL1205A",
+   "ola": "direccion-1205a",
+   "prioridad": 97,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Colmena: emparejar por SSH los nodos propios (Maggabox ya da 2 agentes ligeros) sin depender del botón ni de un servidor https",
+   "archivos": [
+    "scripts/puente/colmena_emparejar.py",
+    "scripts/puente/instalar_trabajador.sh",
+    "scripts/puente/maggabox_medio.py",
+    "scripts/puente/test_colmena_emparejar_ssh_1205.py"
+   ],
+   "depende": [],
+   "prompt": "Medido el 05-12: en la Maggabox (Debian 13, 4 núcleos, 3,9 GB, Podman 5.4.2 rootless, Node 20.19.2, opencode 1.18.33, copia del repo en ~/starseed-trabajador ya al día con origin/main) `bash scripts/puente/instalar_trabajador.sh --seco` dice AHORA: «Capacidad (gobernador_generico): 2 agente(s) ligeros: 1 por 1,2 GB RAM, máx 2; tareas sin tsc o delegan a GitHub Actions». Pero no trabaja ninguno: (1) el instalador, sin terminal, responde «no» a usar la copia existente y no sigue; (2) el emparejado exige `--emparejar <código>` + `STARSEED_EMPAREJAR_URL` https, que no existe para un nodo de la LAN; (3) `buscar_capacidad` sigue diciendo «Maggabox: instalar Podman rootless / habilitar contenedores» aunque Podman ya está.\nQUÉ HACER:\n(a) `instalar_trabajador.sh --si` (no interactivo: acepta usar y poner al día la copia existente).\n(b) `colmena_emparejar.py emparejar-ssh --nodo maggabox`: para nodos a los que la Mac YA llega por SSH con su llave (los de `maggabox_medio.py` / `oracle_nodo.py`), la Mac ejecuta por SSH el instalador con `--si`, lee de vuelta el id del nodo y la HUELLA de su llave (nunca la llave) y los registra como contenedor autorizado igual que haría `servir` con un código válido. Sin código ni https: la confianza es la del SSH ya establecido.\n(c) Que `director-capacidad`/`buscar_capacidad` lo haga solo cuando vea un nodo SSH apto sin emparejar, y que la línea de la Maggabox diga la verdad (Podman ya instalado; N agentes ligeros trabajando).\n(d) Lo mismo para el A1 si aplica (hoy recibe tareas por colas/oracle-*; no romper eso).\n(e) Verifica de verdad al final: una tarea ligera (.py o .md) escrita por un agente de la Maggabox e integrada; pega el id en el informe.\nComando SSH de la Maggabox (no imprimas IP): `ssh -T -i ~/.ssh/starseed_nodo1 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=12 -o UserKnownHostsFile=$HOME/.ssh/known_hosts_starseed_nodo maggasukha@starseed-nodo-1.local`. Nunca sudo ni contraseñas: si algo las pide, déjalo dicho en el canal para Maggasukha.\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles de ssh y tempfile)."
+  },
+  {
+   "id": "IMG1205A",
+   "ola": "direccion-1205a",
+   "prioridad": 95,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Análisis libre: las tareas derivadas (IMG-agentes-*-d1c, ENC*) ya no fallan por «ruta de salida no permitida» ni se quedan sin proveedores",
+   "archivos": [
+    "scripts/enjambre/analista.py",
+    "scripts/enjambre/starseed-enjambre.py",
+    "scripts/enjambre/test_analista_salida_1205.py"
+   ],
+   "depende": [],
+   "prompt": "Medido el 05-12 entre las 00:00 y las 04:20 en /tmp/enjambre.log: 80 fallos «análisis libre mal formado: ruta de salida no permitida: tiene que ser un .json de starseed_memory_root/imaginacion/agentes/ (sin subcarpetas)» (familias IMG-agentes-critico-direccion-*, IMG-agentes-guionista-*, IMG-agentes-artista-3d-*; casi todas son derivadas -d1, -d1b, -d1c), 17 «análisis libre sin proveedores: todos los modelos gratuitos están muertos, sin clave o sin cuota» y 9 «la salida ya es de otra tarea». Son tareas que se reintentan y vuelven a fallar igual: gastan turnos de los 2 trabajadores de la Mac.\nQUÉ HACER: (1) encuentra dónde se calcula la ruta de salida al PARTIR o reabrir una tarea de análisis libre (está en scripts/enjambre/analista.py; busca «ruta de salida no permitida» y quién fija `salida`/`archivos` en las derivadas): la derivada debe heredar una ruta plana válida y ÚNICA (`starseed_memory_root/imaginacion/agentes/<id-normalizado>.json`), nunca una subcarpeta ni la de la tarea madre (de ahí «la salida ya es de otra tarea»). (2) Un fallo de FORMA de la propia tarea (ruta no permitida) no se reintenta igual: se corrige la tarea o se aparta con motivo claro para el revisor. (3) «Sin proveedores»: el análisis libre usa la misma rotación viva que los escritores (hoy hay cupo en nim, freellmapi, opencode zen, explabs, agy) en vez de su lista propia; si de verdad no hay ninguno, espera con enfriamiento en vez de fallar. (4) Repara las tareas ya atascadas de hoy con una orden `--reparar` y dime cuántas.\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa."
+  },
+  {
+   "id": "REAPLICAR-20261205-043313",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "starseed_memory_root/produccion/relevo-antigravity.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261205-043303. MANIFIESTO.json tiene los detalles.\n\nArchivos: starseed_memory_root/produccion/relevo-antigravity.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261205-043303. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "IMG-agentes-productor-ejecutivo-parte-3-fich",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 — Ficha y plan v3: Plan de material e identidad audiovisual aplicada",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 — Ficha y plan v3: Plan de material e identidad audiovisual aplicada. ## 1. Plan de material (etapas 01–03)\n\n### A. Qué investigar por eje temático\n1. **Contrastes de asignación global (Acto I–II):** Inversión en defensa/conflicto frente a transición ecológica, seguridad alimentaria y cooperación civil para sustentar el argumento de Buckminster Fuller (*revolución de diseño, no de conflicto*).\n2. **Experiencias verificadas de democracia directa y procomún (Acto III–IV):** Presupuestos participativos, asambleas ciudadanas deliberativas, cooperativas energéticas/alimentarias y plataformas de conocimiento libre.\n3. **Gobernanza asistida por IA ética (Acto V):** Cas Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-productor-ejecutivo-parte-4-fich",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 4 — Ficha y plan v3: Calendario por nodos, riesgos y puertas de decisión",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 — Ficha y plan v3: Calendario por nodos, riesgos y puertas de decisión. ## 1. Calendario por etapas, nodos, horas y dependencias\n\nDado que la película de 8:51 **ya existe**, el presupuesto de tiempo refleja **cirugía de actualización sobre el máster (32 h)** más **producción de piezas derivadas y bloques 09–10 (44 h)** = **76 h totales**, distribuidas entre tres nodos especializados y en paralelo con **#14 (Identidad gráfica audiovisual)**.\n\n| Etapa | Nodo responsable | Horas (Act. 8:51 / Derivadas) | Dependencias y paralelismo |\n|---|---|---|---|\n| **00 Ficha y plan** | **Mac** | 6 h (2 h / 4 h) | Arranque inmediato; genera entregables en `deckcraft`, `diagram-de Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-guionista-parte-1-de-4-guion-v3",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 de 4 · Guion v3 Maestro (8:51): Arquitectura, Gancho, Intro y Actos I–II (0:00–3:35)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 de 4 · Guion v3 Maestro (8:51): Arquitectura, Gancho, Intro y Actos I–II (0:00–3:35). # Guion v3 · «Una solución para la paz :)» — Maestra 8:51 (16:9, 24 fps)\n\n**Etapa:** 01 Guion · **Fecha vigente:** 02-12-2026 · **Estructura:** `faceless-explainer` (diagnóstico y demostración) + `product-launch-video` (revelación de herramienta y llamado a acción). **Pulido:** criterio `slopmonster` (frases concretas, cero relleno).\n\n**Ritmo de voz:** 135 ppm en gancho, promesa y cierre · 132 ppm en cuerpo narrativo · 128 ppm en la síntesis de Aurora (Acto V). **Extensión total de locución:** ~955 palabras (rango óptimo para 8:51 con intro canónica de 29,6 s y respiros musicales).\n\n**Reglas f Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "CLR1201Q-d2",
+   "IMG-agentes-guionista-parte-1-de-4-guion-v3",
+   "IMG-agentes-productor-ejecutivo-parte-3-fich",
+   "IMG-agentes-productor-ejecutivo-parte-4-fich",
+   "REAPLICAR-20261205-043313",
+   "IMG1205A",
+   "COL1205A"
+  ],
+  "cola-direccion-1205a.json": [
+   "COL1205A",
+   "IMG1205A"
+  ]
+ }
+}
