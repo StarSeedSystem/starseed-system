@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach, vi } from "vitest";
+import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 
 // La puerta única de voz se falsea: la real intenta motores de red y tarda segundos sin audio.
 const puerta = vi.hoisted(() => ({
@@ -161,5 +161,59 @@ describe("voz-habla: vocesDe", () => {
     it("devuelve array vacío para null", () => {
         const voces = vocesDe(null as unknown as string);
         expect(voces).toEqual([]);
+    });
+});
+
+// Selección de voz con un `speechSynthesis` FALSO: el aparato solo ofrece estas
+// voces, y `voz-habla` debe elegir por `lang` (exacto, luego prefijo) o decir que
+// no hay voz, sin usar otra. El habla real la hace la puerta única (falseada).
+describe("voz-habla: selección con speechSynthesis falso", () => {
+    const vocesAparato = [
+        { name: "Voz Española", lang: "es-ES" },
+        { name: "Voz Mexicana", lang: "es-MX" },
+        { name: "Voz Inglesa", lang: "en-US" },
+    ];
+    const sintesisFalsa = { getVoices: () => vocesAparato, speak: vi.fn(), cancel: vi.fn() };
+
+    beforeEach(() => {
+        vi.stubGlobal("window", { speechSynthesis: sintesisFalsa });
+        puerta.hablar.mockImplementation(async (_t: string, o: { alTerminar?: () => void }) => {
+            setTimeout(() => o.alTerminar?.(), 5);
+            return true;
+        });
+    });
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it("habla con la voz exacta del aparato", () => {
+        expect(hablar("hola", "es-ES", "navegador").ok).toBe(true);
+        expect(puerta.hablar).toHaveBeenCalledTimes(1);
+    });
+
+    it("habla por prefijo cuando no hay exacta", () => {
+        expect(hablar("hola", "es", "navegador").ok).toBe(true);
+        expect(puerta.hablar).toHaveBeenCalledTimes(1);
+    });
+
+    it("no usa otra voz cuando no hay del idioma", () => {
+        const r = hablar("hola", "fr", "navegador");
+        expect(r.ok).toBe(false);
+        expect(r.motivo).toBe("No hay una voz de fr en este aparato");
+        expect(puerta.hablar).not.toHaveBeenCalled();
+    });
+
+    it("encola las frases y las dice en orden (una a la vez)", async () => {
+        const dicho: string[] = [];
+        puerta.hablar.mockImplementation(async (t: string, o: { alTerminar?: () => void }) => {
+            dicho.push(t);
+            setTimeout(() => o.alTerminar?.(), 5);
+            return true;
+        });
+        hablar("primera", "es-ES", "navegador");
+        const segunda = hablar("segunda", "es-ES", "navegador");
+        expect(segunda.ok).toBe(true);
+        await new Promise((r) => setTimeout(r, 60));
+        expect(dicho).toEqual(["primera", "segunda"]);
     });
 });
