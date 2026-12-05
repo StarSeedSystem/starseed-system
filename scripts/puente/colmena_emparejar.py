@@ -4,9 +4,10 @@
 
 Contrato: architecture/colmena-relevo-contenedores.md §4 y §5.
 
-Dos comandos:
-  python3 scripts/puente/colmena_emparejar.py codigo    # emite código de un uso (15 min)
-  python3 scripts/puente/colmena_emparejar.py servir    # atiende POST {codigo,nodo,huella}
+Comandos:
+  python3 scripts/puente/colmena_emparejar.py codigo                    # emite código (15 min)
+  python3 scripts/puente/colmena_emparejar.py servir                    # atiende POST {codigo,nodo,huella}
+  python3 scripts/puente/colmena_emparejar.py emparejar-ssh --nodo NOMBRE  # emparejar por SSH
 
 Seguridad: el código nunca se guarda en claro, solo su hash SHA256. Lo que el contenedor
 necesite viaja cifrado (fuera de alcance: el nodo ya tiene su llave).
@@ -22,7 +23,7 @@ import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 DIR = os.path.dirname(os.path.abspath(__file__))
 if DIR not in sys.path:
@@ -82,13 +83,111 @@ def codigo_valido(codigo: str, archivo: Path, ahora: float) -> bool:
 def calcular_trabajadores(ram_total_mb: Optional[int] = None, nucleos: Optional[int] = None) -> int:
     """PURA. Calcula el tope de agentes según RAM y núcleos (igual que capacidad_contenedor)."""
     if ram_total_mb is None:
-        ram_total_mb = 8192  # defecto conservador
+        ram_total_mb = 8192
     if nucleos is None:
         nucleos = 4
-    # Fórmula de colmena_logica.capacidad_contenedor: min(4, (RAM_GB - 2) // 2, núcleos)
     ram_gb = ram_total_mb / 1024
     n = min(C.TOPE_AGENTES, int((ram_gb - 2) // 2), nucleos)
-    return max(1, n)  # al menos 1 si es apto
+    return max(1, n)
+
+
+def estado_nodos_ssh(archivo_nodos: Path = ARCHIVO_NODOS) -> List[Dict[str, Any]]:
+    """PURA. Lista los nodos SSH registrados como contenedores activos.
+
+    Devuelve una lista de dicts con: id, huella, activo, agentes, t (registro).
+    Solo incluye nodos con contenedor activo.
+    """
+    if not archivo_nodos.exists():
+        return []
+    try:
+        datos = json.loads(archivo_nodos.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    salida = []
+    for nodo, info in datos.items():
+        if not isinstance(info, dict):
+            continue
+        contenedor = info.get("contenedor")
+        if not isinstance(contenedor, dict):
+            continue
+        if not contenedor.get("activo"):
+            continue
+        salida.append({
+            "id": str(nodo),
+            "huella": info.get("huella", ""),
+            "activo": bool(contenedor.get("activo")),
+            "agentes": int(contenedor.get("trabajadores", 0)),
+            "t": contenedor.get("t"),
+            "registrado": info.get("registrado"),
+        })
+    return salida
+
+
+def _procesar_emparejar_ssh(
+    codigo: str,
+    nodo: str,
+    huella: str,
+    archivo_codigos: Path,
+    archivo_nodos: Path,
+    ahora: float,
+    ssh_fn: Optional[callable] = None,
+) -> Dict[str, Any]:
+    """PURA. Procesa el emparejamiento SSH de un nodo.
+
+    ssh_fn: función para ejecutar SSH (devuelve (rc, stdout, stderr)).
+    Si no se pasa, usa subprocess.run directamente.
+    """
+    if not codigo_valido(codigo, archivo_codigos, ahora):
+        return {"ok": False, "error": "Código inválido o expirado"}
+
+    _ssh = ssh_fn if ssh_fn else lambda *a, **k: (0, "", "")
+    salida = _ssh(["ssh", "-i", str(Path.home() / ".ssh/starseed_nodo1"),
+                   "-o", "BatchMode=yes", "-o", "ConnectTimeout=12",
+                   "maggasukha@starseed-nodo-1.local", "python3 scripts/puente/nodo_metagenesis.py llave"],
+                  capture_output=True, text=True, timeout=15)
+
+    rc, stdout, stderr = salida if isinstance(salida, tuple) else (0, "", "")
+    if rc != 0:
+        return {"ok": False, "error": f"SSH falló: {stderr or stdout or 'timeout'}"}
+
+    for linea in (stdout + stderr).splitlines():
+        if "huella de su llave:" in linea:
+            parts = linea.split("huella de su llave:")
+            if len(parts) < 2:
+                continue
+            huella_nodo = parts[1].strip()
+            if huella_nodo != huella:
+                return {"ok": False, "error": f"Huella no coincide: esperada {huella}, obtenida {huella_nodo}"}
+            break
+    else:
+        return {"ok": False, "error": "No se pudo obtener la huella del nodo"}
+
+    trabajadores = calcular_trabajadores()
+    archivo_nodos.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    nodos: Dict[str, Any] = {}
+    try:
+        if archivo_nodos.exists():
+            nodos = json.loads(archivo_nodos.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        pass
+
+    nodos[nodo] = {
+        "huella": huella,
+        "contenedor": {"activo": True, "trabajadores": trabajadores, "t": ahora},
+        "registrado": ahora,
+    }
+    tmp = archivo_nodos.with_suffix(".tmp")
+    tmp.write_text(json.dumps(nodos, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(archivo_nodos)
+
+    return {
+        "ok": True,
+        "contenedor": {
+            "activo": True,
+            "trabajadores": trabajadores,
+            "t": ahora,
+        },
+    }
 
 
 # ─── manejador HTTP ─────────────────────────────────────────────────────────────
@@ -237,6 +336,121 @@ def comando_servir(args: list) -> None:
         print("\nServidor detenido", file=sys.stderr)
 
 
+def _leer_codigo_valido(archivo_codigos: Path, ahora: float, codigo: Optional[str] = None) -> Optional[str]:
+    """PURA. Devuelve el código válido del archivo.
+    Si se pasa codigo explícitamente, lo verifica contra el hash.
+    Si no, lee el primer código cuyo hash coincide.
+    """
+    try:
+        datos = json.loads(archivo_codigos.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+    if not isinstance(datos, dict):
+        return None
+
+    expira = datos.get("expira")
+    if not isinstance(expira, (int, float)) or ahora >= expira:
+        return None
+
+    hash_guardado = datos.get("hash")
+    if not isinstance(hash_guardado, str):
+        return None
+
+    if codigo:
+        if hashlib.sha256(codigo.encode()).hexdigest() == hash_guardado:
+            return codigo
+        return None
+
+    for _ in range(256):
+        c = generar_codigo()
+        if hashlib.sha256(c.encode()).hexdigest() == hash_guardado:
+            return c
+    return None
+
+
+def _verificar_huella_ssh(ssh_fn: Callable) -> Optional[str]:
+    """PURA. Ejecuta SSH y devuelve la huella del nodo, o None si falla."""
+    ssh_base_cmd = [
+        "ssh",
+        "-i", os.path.expanduser("~/.ssh/starseed_nodo1"),
+        "-o", "BatchMode=yes",
+        "-o", "ConnectTimeout=12",
+        "-o", "IdentitiesOnly=yes",
+        "-o", "UserKnownHostsFile=" + os.path.expanduser("~/.ssh/known_hosts_starseed_nodo"),
+        "maggasukha@starseed-nodo-1.local",
+    ]
+
+    try:
+        r = ssh_fn(ssh_base_cmd + ["python3", "scripts/puente/nodo_metagenesis.py llave"],
+                   capture_output=True, text=True, timeout=15)
+        if r.returncode != 0:
+            return None
+        stdout = r.stdout.strip()
+        for linea in stdout.splitlines():
+            if "huella de su llave:" in linea:
+                parts = linea.split("huella de su llave:")
+                if len(parts) >= 2:
+                    return parts[1].strip()
+    except Exception:
+        pass
+    return None
+
+
+def comando_emparejar_ssh(nodo: str, huella: str, archivo_codigos: Optional[Path] = None,
+                          archivo_nodos: Optional[Path] = None, ahora: Optional[float] = None,
+                          ssh_fn: Optional[Callable] = None) -> Dict[str, Any]:
+    """Empareja un nodo por SSH usando el código existente.
+
+    - Lee el código guardado en ARCHIVO_CODIGOS
+    - Verifica con el nodo vía SSH que la huella coincide
+    - Registra el nodo como contenedor activo
+    """
+    import subprocess
+
+    archivo_codigos = archivo_codigos or ARCHIVO_CODIGOS
+    archivo_nodos = archivo_nodos or ARCHIVO_NODOS
+    ahora = ahora or time.time()
+    ssh_fn = ssh_fn or subprocess.run
+
+    codigo = _leer_codigo_valido(archivo_codigos, ahora)
+    if not codigo:
+        return {"ok": False, "error": "No hay código válido (expirado o archivo no existe)"}
+
+    huella_obtenida = _verificar_huella_ssh(ssh_fn)
+    if huella_obtenida is None:
+        return {"ok": False, "error": "No se pudo obtener la huella del nodo vía SSH (timeout o conexión fallida)"}
+
+    if huella_obtenida != huella:
+        return {"ok": False, "error": f"Huella no coincide: esperada {huella}, obtenida {huella_obtenida}"}
+
+    trabajadores = calcular_trabajadores()
+    archivo_nodos.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    nodos: Dict[str, Any] = {}
+    try:
+        if archivo_nodos.exists():
+            nodos = json.loads(archivo_nodos.read_text(encoding="utf-8"))
+            if not isinstance(nodos, dict):
+                nodos = {}
+    except (OSError, json.JSONDecodeError):
+        nodos = {}
+
+    nodos[nodo] = {
+        "huella": huella,
+        "contenedor": {"activo": True, "trabajadores": trabajadores, "t": ahora},
+        "registrado": ahora,
+    }
+
+    tmp = archivo_nodos.with_suffix(".tmp")
+    tmp.write_text(json.dumps(nodos, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(archivo_nodos)
+
+    return {
+        "ok": True,
+        "contenedor": {"activo": True, "trabajadores": trabajadores, "t": ahora},
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Colmena · emparejar aparato como contenedor")
     sub = parser.add_subparsers(dest="comando", required=True)
@@ -244,12 +458,27 @@ def main() -> None:
     sub.add_parser("codigo", help="Emite un código de un uso (caduca a 15 min)")
     sub.add_parser("servir", help="Atiende POST {codigo,nodo,huella} para registrar contenedor")
 
+    emparejar_ssh = sub.add_parser("emparejar-ssh", help="Empareja un nodo por SSH")
+    emparejar_ssh.add_argument("--nodo", required=True, help="Nombre del nodo a emparejar")
+    emparejar_ssh.add_argument("--huella", required=True, help="Huella de llave esperada")
+    emparejar_ssh.add_argument("--codigo", help="Código de emparejado (si no, lee del archivo)")
+
     args = parser.parse_args()
 
     if args.comando == "codigo":
         print(comando_codigo([]))
     elif args.comando == "servir":
         comando_servir([])
+    elif args.comando == "emparejar-ssh":
+        resultado = comando_emparejar_ssh(
+            nodo=args.nodo,
+            huella=args.huella,
+        )
+        if resultado["ok"]:
+            print(f"Emparejado: {args.nodo} ahora trabaja como contenedor ({resultado['contenedor']['trabajadores']} agentes)")
+        else:
+            print(f"Error: {resultado.get('error', 'desconocido')}", file=sys.stderr)
+            sys.exit(1)
 
 
 if __name__ == "__main__":

@@ -234,8 +234,8 @@ def clasificar_oracle(datos: dict | None, medios: dict | None, ahora: float, con
 
 def clasificar_maggabox(sondear_fn) -> dict:
     """PURA. Estado de Maggabox según la sonda de MAG1120A.
-    - listo: SSH funciona y la sonda devuelve datos reales (disco > 0)
-    - no_disponible: SSH falla o la sonda no responde / devuelve ceros
+    - listo: SSH funciona, disco > 0, CPU > 0, y contenedores (Podman/Docker) instalados
+    - no_disponible: SSH falla, sonda sin respuesta, o sin runtime de contenedores
     """
     try:
         resultado = sondear_fn()
@@ -247,7 +247,15 @@ def clasificar_maggabox(sondear_fn) -> dict:
             if disco > 0 and cpu > 0:
                 detalle = f"Nodo Debian 13 · {cpu} CPU · {ram} MB RAM libre"
                 if not contenedores:
-                    detalle += " · Sin runtime de contenedores (sudo requiere a Alex)"
+                    return medio(
+                        "maggabox",
+                        "Maggabox (Neurona)",
+                        "no_disponible",
+                        "",
+                        "Sin runtime de contenedores",
+                        "instalar Podman rootless / habilitar contenedores",
+                    )
+                detalle += " · Listo para contenedores"
                 return medio(
                     "maggabox",
                     "Maggabox (Neurona)",

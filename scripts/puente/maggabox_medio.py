@@ -13,6 +13,7 @@ import json
 import os
 import re
 import time
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 # Constantes de ruta
@@ -62,7 +63,7 @@ def colas_pendientes(refs, procesadas, reintentos=None, ahora=None):
     `refs`: {rama: (sha, fecha_ts)}; `procesadas`: {rama: sha}.
     Una rama que se reescribe (otro sha con el mismo nombre) cuenta como otra cola.
     """
-    ahora = time.time() if ahora is None else agora
+    ahora = time.time() if ahora is None else ahora
     salida = []
     for rama, (sha, fecha) in (refs or {}).items():
         if not str(rama).startswith(PREFIJO_COLA):
@@ -73,4 +74,42 @@ def colas_pendientes(refs, procesadas, reintentos=None, ahora=None):
     return [r for _, r in sorted(salida)]
 
 
-columnas_pendientes = colas_pendientes  # alias for test imports
+columnas_pendientes = colas_pendientes
+
+# ─── estado de nodos SSH registrados ──────────────────────────────
+
+def estado_nodos_ssh(archivo_nodos: Optional[Path] = None) -> List[Dict[str, Any]]:
+    """PURA. Lista los nodos SSH registrados como contenedores activos.
+
+    Devuelve una lista de dicts con: id, huella, activo, agentes, t (registro).
+    Solo incluye nodos con contenedor activo.
+    """
+    if archivo_nodos is None:
+        archivo_nodos = Path.home() / ".starseed" / "nodo-metagenesis" / "nodos_contenedor.json"
+    elif isinstance(archivo_nodos, str):
+        archivo_nodos = Path(archivo_nodos)
+
+    if not archivo_nodos.exists():
+        return []
+    try:
+        datos = json.loads(archivo_nodos.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return []
+    salida = []
+    for nodo, info in datos.items():
+        if not isinstance(info, dict):
+            continue
+        contenedor = info.get("contenedor")
+        if not isinstance(contenedor, dict):
+            continue
+        if not contenedor.get("activo"):
+            continue
+        salida.append({
+            "id": str(nodo),
+            "huella": info.get("huella", ""),
+            "activo": bool(contenedor.get("activo")),
+            "agentes": int(contenedor.get("trabajadores", 0)),
+            "t": contenedor.get("t"),
+            "registrado": info.get("registrado"),
+        })
+    return salida
