@@ -1,154 +1,207 @@
 // ════════════════════════════════════════════════════════════════════════════
-// StarSeed OS — Conversión de archivos · carpetas vigiladas (PURO)
+// StarSeed OS — Conversión · carpetas vigiladas de la Biblioteca (módulo PURO)
 // ----------------------------------------------------------------------------
-// Reglas «carpeta de la Biblioteca → formato» guardadas en la clave
-// `starseed.conversion.vigiladas.v1`. Función pura que decide qué archivos
-// nuevos convertir (sin repetir, sin bucles, nunca convertir un resultado).
-// Contrato: `architecture/conversion-archivos.md` · CNV1023G.
+// Alex (2026-10-23): reglas «carpeta de la Biblioteca → formato» (p. ej. todo lo
+// que entra en «Fotos del móvil» pasa a JPG). Cada regla vive con la persona en
+// la clave `starseed.conversion.vigiladas.v1`; el vigilante (`filee watch`, en
+// otra tarea) pregunta aquí qué archivos nuevos convertir. Sin red, sin disco,
+// sin `node:*`. Contrato: `architecture/conversion-archivos.md`.
 // ════════════════════════════════════════════════════════════════════════════
 
-/** Clave de persistencia en la memoria del OS. */
+import { esFormatoValido, formatoDe, nombreDeSalida } from "./formatos";
+
+/** Clave de almacenamiento con la persona (localStorage / user_settings.prefs). */
 export const CLAVE_VIGILADAS = "starseed.conversion.vigiladas.v1";
 
-/** Regla: de qué carpeta a qué formato se convierte todo lo que entra. */
+/** Una regla «carpeta → formato». Solo UNA por carpeta (evita dobles conversiones). */
 export interface ReglaVigilada {
-  carpeta: string;      // nombre de la carpeta de la Biblioteca (p. ej. "Fotos del móvil")
-  a: string;           // formato destino (p. ej. "jpg")
+    id: string;
+    carpeta: string;
+    destino: string;
+    activa: boolean;
+    creada: number;
 }
 
-/** Información de un archivo presente en una carpeta vigilada. */
-export interface ArchivoVigilado {
-  ruta: string;         // ruta relativa dentro de la Biblioteca
-  nombre: string;       // nombre del archivo con extensión
-  carpeta: string;      // nombre de la carpeta contenedora
+/** Resultado de una conversión ya hecha, para no repetirla nunca. */
+export interface MarcaHecha {
+    regla: string;
+    salida: string;
+    cuando: number;
 }
 
-/** Resultado de la decisión de conversión para un archivo. */
-export interface DecisionConversion {
-  archivo: ArchivoVigilado;
-  convertir: boolean;
-  destino?: string;     // formato destino si se convierte
-  razon?: string;       // motivo breve en español (para la UI)
+export interface EstadoVigiladas {
+    version: 1;
+    reglas: ReglaVigilada[];
+    hechas: MarcaHecha[];
 }
 
-/** Reglas predeterminadas basadas en el contrato de Biblioteca. */
-export const REGLAS_PREDETERMINADAS: ReglaVigilada[] = [
-  { carpeta: "Fotos del móvil", a: "jpg" },
-  { carpeta: "Documentos", a: "pdf" },
-  { carpeta: "Música", a: "mp3" },
-];
-
-function extDe(nombre: string): string {
-  const m = nombre.match(/\.([^.]+)$/);
-  return (m ? m[1] : "").toLowerCase();
+/** Lo que el vigilante debe convertir ahora. */
+export interface Pendiente {
+    regla: string;
+    origen: string;
+    destino: string;
+    salida: string;
 }
 
-function baseDe(nombre: string): string {
-  return nombre.replace(/\.[^.]+$/, "");
+export function estadoInicial(): EstadoVigiladas {
+    return { version: 1, reglas: [], hechas: [] };
 }
 
-/** Obtiene las reglas aplicables a una carpeta (predeterminadas si no se pasa nada). */
-export function tipoReglas(carpeta: string, reglas?: ReglaVigilada[]): ReglaVigilada[] {
-  const r = reglas ?? REGLAS_PREDETERMINADAS;
-  return r.filter((reg) => reg.carpeta === carpeta);
+/** Dos rutas de carpeta son la misma si coinciden al limpiar barras y espacios. */
+function mismaCarpeta(a: string, b: string): boolean {
+    return a.replace(/\/+$/, "").trim() === b.replace(/\/+$/, "").trim();
+}
+
+function idDe(carpeta: string): string {
+    const trozo = carpeta.split(/[\\/]/).filter(Boolean).pop() ?? "carpeta";
+    const limpio = trozo.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    return limpio.slice(0, 40) || "carpeta";
+}
+
+/** Lee el JSON guardado; lo que no vale se tira (nunca lanza). */
+export function leerEstado(texto: string): EstadoVigiladas {
+    const sin: EstadoVigiladas = estadoInicial();
+    let bruto: unknown;
+    try {
+        bruto = JSON.parse(String(texto ?? ""));
+    } catch {
+        return sin;
+    }
+    if (!bruto || typeof bruto !== "object") return sin;
+    const o = bruto as Record<string, unknown>;
+    const reglas = Array.isArray(o.reglas) ? o.reglas : [];
+    const hechas = Array.isArray(o.hechas) ? o.hechas : [];
+    const out = estadoInicial();
+    const vistas = new Set<string>();
+    for (const r of reglas) {
+        if (!r || typeof r !== "object") continue;
+        const c = r as Record<string, unknown>;
+        const carpeta = typeof c.carpeta === "string" ? c.carpeta.replace(/\/+$/, "").trim() : "";
+        const destino = typeof c.destino === "string" ? formatoDe(c.destino) : "";
+        if (!carpeta || !esFormatoValido(destino) || vistas.has(carpeta.toLowerCase())) continue;
+        vistas.add(carpeta.toLowerCase());
+        out.reglas.push({
+            id: typeof c.id === "string" && c.id.trim() ? c.id.trim() : idDe(carpeta),
+            carpeta,
+            destino,
+            activa: c.activa !== false,
+            creada: typeof c.creada === "number" && c.creada > 0 ? c.creada : 0,
+        });
+    }
+    const vistasSalida = new Set<string>();
+    for (const h of hechas) {
+        if (!h || typeof h !== "object") continue;
+        const m = h as Record<string, unknown>;
+        const regla = typeof m.regla === "string" ? m.regla : "";
+        const salida = typeof m.salida === "string" ? m.salida.trim() : "";
+        if (!regla || !salida) continue;
+        const clave = `${regla}|${salida.toLowerCase()}`;
+        if (vistasSalida.has(clave)) continue;
+        vistasSalida.add(clave);
+        out.hechas.push({ regla, salida, cuando: typeof m.cuando === "number" && m.cuando > 0 ? m.cuando : 0 });
+    }
+    if (out.hechas.length > TOPE_HECHAS) out.hechas = out.hechas.slice(-TOPE_HECHAS);
+    return out;
+}
+
+/** Tope de registro de conversiones hechas para no crecer sin fin. */
+export const TOPE_HECHAS = 500;
+
+/** Serializa (leerEstado(escribirEstado(e)) === saneado de e). */
+export function escribirEstado(e: EstadoVigiladas): string {
+    return JSON.stringify({ version: 1, reglas: e.reglas, hechas: e.hechas });
 }
 
 /**
- * ¿Este archivo parece ser un resultado de conversión ya hecho?
- * Un archivo es resultado si:
- *   - su extensión coincide con el destino de conversión;
- *   - su nombre base coincide con algún archivo original conocido;
- *   - o está en el historial de archivos ya convertidos.
+ * Añade (o sustituye) la regla de una carpeta. Solo una por carpeta: si ya había
+ * una distinta, sus conversiones hechas se borran con ella. Formato inválido
+ * lanza, como el resto de argumentos de conversión en el OS.
  */
-export function esResultadoConversion(
-  archivo: ArchivoVigilado,
-  destino: string,
-  historial?: ArchivoVigilado[],
-): boolean {
-  const destinoClean = destino.toLowerCase().trim();
-  const extArchivo = extDe(archivo.nombre);
+export function agregarRegla(e: EstadoVigiladas, carpeta: string, destino: string, cuando = 0): EstadoVigiladas {
+    const c = String(carpeta ?? "").replace(/\/+$/, "").trim();
+    const d = formatoDe(destino);
+    if (!c) throw new Error("Falta la carpeta a vigilar");
+    if (!esFormatoValido(d)) throw new Error(`Formato de destino no válido: ${destino}`);
+    const previa = e.reglas.find((r) => mismaCarpeta(r.carpeta, c)) ?? null;
+    const hechas = previa ? e.hechas.filter((h) => h.regla !== previa.id) : e.hechas;
+    const resto = e.reglas.filter((r) => !mismaCarpeta(r.carpeta, c));
+    const nueva: ReglaVigilada = { id: idDe(c), carpeta: c, destino: d, activa: true, creada: cuando > 0 ? cuando : Date.now() };
+    while (resto.some((r) => r.id === nueva.id)) nueva.id = `${nueva.id}-2`;
+    return { version: 1, reglas: [...resto, nueva], hechas };
+}
 
-  // Si la extensión es exactamente el destino → posible bucle.
-  if (extArchivo === destinoClean) return true;
+/** Quita la regla y sus marcas de conversiones hechas. */
+export function quitarRegla(e: EstadoVigiladas, id: string): EstadoVigiladas {
+    return { version: 1, reglas: e.reglas.filter((r) => r.id !== id), hechas: e.hechas.filter((h) => h.regla !== id) };
+}
 
-  // Si está explícitamente en el historial de resultados previos.
-  if (historial) {
-    if (historial.some((h) => h.ruta === archivo.ruta || h.nombre === archivo.nombre)) return true;
-  }
+/** Activa o desactiva (sin perder la regla ni su registro). */
+export function alternarRegla(e: EstadoVigiladas, id: string, activa: boolean): EstadoVigiladas {
+    return { ...e, reglas: e.reglas.map((r) => (r.id === id ? { ...r, activa } : r)) };
+}
 
-  // Si su nombre base coincide con otro archivo de la misma carpeta que tiene otra extensión
-  // (indica que es la versión convertida de ese original).
-  return false;
+/** La regla de una carpeta, o de la carpeta madre si el archivo va en una subcarpeta. */
+export function reglaDe(e: EstadoVigiladas, carpeta: string): ReglaVigilada | null {
+    const c = String(carpeta ?? "").replace(/\/+$/, "").trim();
+    if (!c) return null;
+    const exacta = e.reglas.find((r) => r.activa && mismaCarpeta(r.carpeta, c));
+    if (exacta) return exacta;
+    return e.reglas.find((r) => r.activa && c.startsWith(`${r.carpeta}/`)) ?? null;
+}
+
+/** ¿El nombre de salida ya existe en la carpeta? (sin mayúsculas de por medio) */
+function estaEnCarpeta(nombres: string[], salida: string): boolean {
+    const s = salida.toLowerCase();
+    return nombres.some((n) => n.toLowerCase() === s);
 }
 
 /**
- * Decide qué archivos nuevos convertir según las reglas de la Biblioteca.
- * Nunca convierte un archivo que ya esté en el historial ni un archivo cuyo
- * formato sea el destino (evita bucles). Siempre devuelve argumentos en lista.
+ * Qué archivos nuevos de una carpeta hay que convertir con su regla. Sin
+ * repetir y sin bucles: se salta lo que ya está en el formato destino (así
+ * nunca se toca el resultado de una conversión), lo ya registrado como hecho y
+ * el que tendría el nombre de salida que ya existe en la carpeta.
  */
-export function archivosConvertidos(
-  archivos: ArchivoVigilado[],
-  reglas?: ReglaVigilada[],
-  historial?: ArchivoVigilado[],
-): DecisionConversion[] {
-  const resultado: DecisionConversion[] = [];
-  const reglasActivas = reglas ?? REGLAS_PREDETERMINADAS;
-  const historialSet = new Set(historial?.map((h) => h.ruta ?? h.nombre) ?? []);
-
-  for (const archivo of archivos) {
-    const reglasCarpeta = tipoReglas(archivo.carpeta, reglasActivas);
-    if (reglasCarpeta.length === 0) {
-      resultado.push({
-        archivo,
-        convertir: false,
-        razon: `Sin regla de vigilancia para «${archivo.carpeta}»`,
-      });
-      continue;
+export function pendientes(e: EstadoVigiladas, carpeta: string, nombres: string[]): Pendiente[] {
+    const r = reglaDe(e, carpeta);
+    if (!r) return [];
+    const limpios = nombres.filter((n) => typeof n === "string" && n.trim());
+    const hechasRegla = new Set(e.hechas.filter((h) => h.regla === r.id).map((h) => h.salida.toLowerCase()));
+    const out: Pendiente[] = [];
+    const vistos = new Set<string>();
+    const salidas = new Set<string>();
+    for (const n of limpios) {
+        const nombre = n.split(/[\\/]/).pop() ?? "";
+        if (vistos.has(nombre.toLowerCase())) continue;
+        vistos.add(nombre.toLowerCase());
+        const salida = nombreDeSalida(nombre, r.destino);
+        if (salida.toLowerCase() === nombre.toLowerCase()) continue;
+        if (estaEnCarpeta(limpios, salida)) continue;
+        if (hechasRegla.has(salida.toLowerCase())) continue;
+        // Dos orígenes con distinta extensión y la misma base (a.heic y a.jpeg
+        // → a.jpg) chocarían en la misma salida: se convierte solo el primero.
+        if (salidas.has(salida.toLowerCase())) continue;
+        salidas.add(salida.toLowerCase());
+        out.push({ regla: r.id, origen: nombre, destino: r.destino, salida });
     }
-    // Una sola regla por archivo: la primera aplicable.
-    const reg = reglasCarpeta[0];
-    const destino = reg.a.toLowerCase();
-    const extArchivo = extDe(archivo.nombre);
-
-    // Evitar bucles: archivo cuyo formato ya es el destino.
-    if (extArchivo === destino) {
-      resultado.push({
-        archivo,
-        convertir: false,
-        destino,
-        razon: `Ya está en formato ${destino}; no se convierte de nuevo.`,
-      });
-      continue;
-    }
-    // Evitar repetir: archivo ya en historial.
-    if (historialSet.has(archivo.ruta) || historialSet.has(archivo.nombre)) {
-      resultado.push({
-        archivo,
-        convertir: false,
-        destino,
-        razon: "Este archivo ya fue convertido antes (historial de vigiladas).",
-      });
-      continue;
-    }
-    // Evitar bucles con resultados de conversión.
-    if (esResultadoConversion(archivo, destino, historial)) {
-      resultado.push({
-        archivo,
-        convertir: false,
-        destino,
-        razon: "Es un resultado de conversión; no se vuelve a convertir.",
-      });
-      continue;
-    }
-    // Archivo nuevo en carpeta vigilada → convertir.
-    resultado.push({
-      archivo,
-      convertir: true,
-      destino,
-      razon: `Carpeta vigilada «${archivo.carpeta}» → ${destino}.`,
-    });
-  }
-  return resultado;
+    return out;
 }
 
-
+/**
+ * Anota las conversiones terminadas (nombre de la SALIDA, que ya vive en la
+ * misma carpeta). Dedupe (regla|salida) y tope ancestral de `TOPE_HECHAS`.
+ */
+export function marcarHechas(e: EstadoVigiladas, hechas: Array<Pick<Pendiente, "regla" | "salida">>, cuando = Date.now()): EstadoVigiladas {
+    const vistas = new Set(e.hechas.map((h) => `${h.regla}|${h.salida.toLowerCase()}`));
+    const nuevas: MarcaHecha[] = [];
+    for (const h of hechas) {
+        const regla = typeof h?.regla === "string" ? h.regla : "";
+        const salida = typeof h?.salida === "string" ? h.salida.trim() : "";
+        if (!regla || !salida) continue;
+        const clave = `${regla}|${salida.toLowerCase()}`;
+        if (vistas.has(clave)) continue;
+        vistas.add(clave);
+        nuevas.push({ regla, salida, cuando });
+    }
+    const hechasFin = [...e.hechas.filter((h) => !nuevas.some((n) => n.regla === h.regla && n.salida.toLowerCase() === h.salida.toLowerCase())), ...nuevas];
+    return { version: 1, reglas: e.reglas, hechas: hechasFin.slice(-TOPE_HECHAS) };
+}
