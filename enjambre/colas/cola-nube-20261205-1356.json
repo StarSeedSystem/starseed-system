@@ -1,0 +1,139 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "ola": "medidor-almacen-1126",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "id": "MED1126A-d1",
+   "titulo": "MetaGenesis: el medidor de almacenamiento de los nodos se ve en el pulso (Maggabox interno 500 GB principal y disco externo secundario) (parte 1 de 3)",
+   "archivos": [
+    "src/components/mando/centro-mando.tsx",
+    "src/lib/mando/medidores.ts",
+    "src/app/api/mando/medidores/route.ts"
+   ],
+   "depende": [],
+   "prompt": "Maggasukha lo ha pedido muchísimas veces (25-11 y 26-11): ver en MetaGenesis el almacenamiento del nodo Maggabox. Diagnóstico de la dirección (26-11, 16:25): el medidor existe en la API (`/api/mando/medidores?clave=almacenamiento` devuelve «Mac 13 GB de 228,3 · Maggabox 397 GB de 453 · A1 9,1 · Drive 0 de 2048») y `medidor-abrible.tsx` sabe abrirlo (rama `clave === \"almacenamiento\"`), pero NINGUNA pastilla del pulso lo abre: en `centro-mando.tsx` la lista `pastillas` solo tiene memoria, BitNet, disco y Google Drive en la familia «maquina», y `LUGAR_EN_PULSO` no tiene `almacenamiento`. Por eso en /metagenesis no aparece la palabra «Almacenamiento» en ningún sitio. Hacer: (1) en `centro-mando.tsx`, una pastilla con `clave: \"almacenamiento\"`, título «Nodos y almacenamiento», valor «Maggabox N GB libres» y detalle corto con los demás (Mac, disco externo, A1, Drive); `LUGAR_EN_PULSO.almacenamiento = [\"maquina\", 2]`; la familia «maquina» se titula «Esta Mac y los nodos»; al pulsarla se abre el medidor `almacenamiento` debajo de su familia, como las demás. Los datos salen de la misma API (como mucho una petición cada 60 s, no en cada render). (2) El disco externo de la Maggabox (`/srv/starseed-almacen`, btrfs, por USB 2.0) entra como fila propia y SECUNDARIA: `sonda_maggabox.py` ya hace `df -BG /srv/starseed-almacen`; `recopilar-capacidades-nodos.py` debe sacar en el nodo maggabox una lista `discos` con el interno (`/`, rol «principal», el de 500 GB) y el externo (rol «secundario: respaldos y datos no fundamentales», con el estado que da el ayudante `starseed-almacen estado` de la Maggabox: montado, errores, SMART). Si el externo no está montado o da errores, su fila lo dice en ámbar o rojo y nada lo usa como destino. (3) En `medidores.ts` (`leerAlmacenamientoNodos`, `NodoAlmacenamiento` y las filas del medidor) las filas «Maggabox · interno (principal)» y «Maggabox · disco externo (secundario)» con libres y total. (4) Pruebas: vitest de que la pastilla aparece con datos simulados y abre el medidor; prueba de Python del recolector con salidas de df y del ayudante simuladas. Sustituye a ALC1125Js.\n\n## PARTE 1 DE 3 (la dirección dividió MED1126A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/mando/centro-mando.tsx, src/lib/mando/medidores.ts, src/app/api/mando/medidores/route.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "MED1126A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "ola": "medidor-almacen-1126",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "MetaGenesis: el medidor de almacenamiento de los nodos se ve en el pulso (Maggabox interno 500 GB principal y disco externo secundario) (parte 1 de 3)",
+   "archivos": [
+    "src/components/mando/centro-mando.tsx",
+    "src/lib/mando/medidores.ts",
+    "src/app/api/mando/medidores/route.ts"
+   ],
+   "depende": [],
+   "segundos": 5,
+   "t": "2026-11-26 18:22:23",
+   "modelos_fallidos": [],
+   "intentos_auto": 2,
+   "id": "MED1126A-d1b",
+   "prompt": "Maggasukha lo ha pedido muchísimas veces (25-11 y 26-11): ver en MetaGenesis el almacenamiento del nodo Maggabox. Diagnóstico de la dirección (26-11, 16:25): el medidor existe en la API (`/api/mando/medidores?clave=almacenamiento` devuelve «Mac 13 GB de 228,3 · Maggabox 397 GB de 453 · A1 9,1 · Drive 0 de 2048») y `medidor-abrible.tsx` sabe abrirlo (rama `clave === \"almacenamiento\"`), pero NINGUNA pastilla del pulso lo abre: en `centro-mando.tsx` la lista `pastillas` solo tiene memoria, BitNet, disco y Google Drive en la familia «maquina», y `LUGAR_EN_PULSO` no tiene `almacenamiento`. Por eso en /metagenesis no aparece la palabra «Almacenamiento» en ningún sitio. Hacer: (1) en `centro-mando.tsx`, una pastilla con `clave: \"almacenamiento\"`, título «Nodos y almacenamiento», valor «Maggabox N GB libres» y detalle corto con los demás (Mac, disco externo, A1, Drive); `LUGAR_EN_PULSO.almacenamiento = [\"maquina\", 2]`; la familia «maquina» se titula «Esta Mac y los nodos»; al pulsarla se abre el medidor `almacenamiento` debajo de su familia, como las demás. Los datos salen de la misma API (como mucho una petición cada 60 s, no en cada render). (2) El disco externo de la Maggabox (`/srv/starseed-almacen`, btrfs, por USB 2.0) entra como fila propia y SECUNDARIA: `sonda_maggabox.py` ya hace `df -BG /srv/starseed-almacen`; `recopilar-capacidades-nodos.py` debe sacar en el nodo maggabox una lista `discos` con el interno (`/`, rol «principal», el de 500 GB) y el externo (rol «secundario: respaldos y datos no fundamentales», con el estado que da el ayudante `starseed-almacen estado` de la Maggabox: montado, errores, SMART). Si el externo no está montado o da errores, su fila lo dice en ámbar o rojo y nada lo usa como destino. (3) En `medidores.ts` (`leerAlmacenamientoNodos`, `NodoAlmacenamiento` y las filas del medidor) las filas «Maggabox · interno (principal)» y «Maggabox · disco externo (secundario)» con libres y total. (4) Pruebas: vitest de que la pastilla aparece con datos simulados y abre el medidor; prueba de Python del recolector con salidas de df y del ayudante simuladas. Sustituye a ALC1125Js.\n\n## PARTE 1 DE 3 (la dirección dividió MED1126A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/components/mando/centro-mando.tsx, src/lib/mando/medidores.ts, src/app/api/mando/medidores/route.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/components/mando/centro-mando.tsx, src/lib/mando/medidores.ts, src/app/api/mando/medidores/route.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "claude/sonnet"
+  },
+  {
+   "id": "CAN1201D",
+   "ola": "direccion-1201",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "Canal de diseño (Audiovisual y diseño · @StarSeed_Design_bot): que se vean sus mensajes y se pueda escribir en él desde todos los medios",
+   "archivos": [
+    "src/components/chats-genesis/hilo-puente.tsx",
+    "src/lib/chats-genesis/puerta-chats.ts",
+    "scripts/puente/genesis_chats_logica.py",
+    "scripts/puente/sincronizador_direccion.py"
+   ],
+   "depende": [],
+   "prompt": "CAN1201D · PETICIÓN DE MAGGASUKHA (30-11, 19:20, con captura): «arregla el canal de diseño en todos sus medios». EVIDENCIA: en la app (Astraura IA y Orquestación › Genesis › «Síntesis de producción StarSeed», canal «Audiovisual y diseño · @StarSeed_Design_bot») se ve «Sin mensajes en la copia de «Síntesis de producción StarSeed» (último latido: 19:20)» y la caja de escribir está bloqueada con «Escribir a Peticiones llega cuando el A1 tenga la versión nueva. Mientras tanto, aquí se lee y en Telegram sigue funcionando.» (TEXTO_A1_SIN_ESCRITURA, hilo-puente.tsx:83). Pero la fuente SÍ tiene mensajes: starseed_memory_root/mando/director/audiovisual.jsonl tiene 28, el último a las 17:22 del 30-11 («Canal de diseño ordenado: 12 casos con número en el tablero…»), y el espejo de la Mac los sube (/tmp/starseed-genesis-chats.log: «espejo: canal audiovisual · N registro(s) a direccion»; genesis_chats_logica.py:556 los mete en la fuente compartida `direccion` con canalEspecializado=audiovisual). La vista (hilo-puente.tsx:202–216) pide el feed `direccion` y filtra en el cliente por canalEspecializado === 'audiovisual': si el canal principal llena la ventana del feed, los del canal de diseño quedan fuera y se ve vacío. Confírmalo antes de arreglar. TAREA, en la causa y para TODOS los medios (app de la Mac, Android, Linux, web y Telegram): 1) Ver: los mensajes del canal de diseño se piden por su propia fuente o filtrados en el servidor (no filtrando una ventana compartida); la conversación completa aparece en orden, con autor y hora, igual en todos los medios. 2) Escribir: la caja se habilita ya, sin esperar al A1: lo escrito sale por el mismo camino que usa la dirección (`sincronizador_direccion.py publicar-canal --canal audiovisual`, que publica en la sesión de Hermes del canal, en `director/audiovisual.jsonl` y en Telegram por `@StarSeed_Design_bot` con sendMessage) y vuelve a la vista; si algo falla, dilo en palabras llanas en la caja, nunca en silencio. Cuando el A1 tenga la versión nueva, puede usar su vía propia sin cambiar lo que ve la persona. 3) Nombre: un solo nombre visible en todos los medios, el del registro ~/.starseed/canales-direccion.json (corre `sincronizador_direccion.py nombres` y arregla lo que marque). 4) Pruebas: vitest de la vista con un feed donde el principal llena la ventana y el de diseño sigue apareciendo; prueba de escribir (envío simulado, nunca un Telegram real en una prueba); pytest del espejo. PROHIBIDO en pruebas: tocar Telegram, GitHub o cualquier red real o credencial. En Zapier › Telegram nunca usar «New Message» ni la lista de chats de @StarSeed_Design_bot. Captura final de la vista con mensajes en escritorio y a 390 px.",
+   "modelo": "agy/gemini-4-neon-medium"
+  },
+  {
+   "id": "PUE1205A",
+   "ola": "direccion-1205a",
+   "prioridad": 99,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Puertas: las guardias de todo el repo corren SIEMPRE antes de integrar, y nadie deja roto vitest.config.ts en la copia principal",
+   "archivos": [
+    "scripts/puente/traer_nube.py",
+    "scripts/enjambre/starseed-enjambre.py",
+    "config/pruebas-guardia.json",
+    "scripts/puente/guardia_config_raiz.py",
+    "scripts/puente/test_puertas_guardia_1205.py"
+   ],
+   "depende": [],
+   "prompt": "Medido el 05-12 (dirección): la autopublicación llevaba frenada por DOS guardias de vitest rojas en el CI que las puertas de la Mac no vieron, porque las puertas solo corren `vitest related`:\n(1) `src/lib/aurora/__tests__/una-sola-voz.test.ts` — el salvavidas de TU14b (d7b16820d0) reescribió `src/lib/traductor/voz-habla.ts` con `new SpeechSynthesisUtterance` directo y entró a main. (2) `src/lib/nativa/__tests__/ci-cargo-check-por-sistema.test.ts` — CI1201R-d2 cambió la matriz de `.github/workflows/ci.yml` a macos-14 y la guardia pedía macos-latest. Ya los arreglé en 6df9149bcc; lo que falta es que no vuelva a pasar.\nADEMÁS: el 04-12 a las 09:22 un agente dejó SIN COMMIT en la copia principal (/Users/alex/Documents/starseed-os-main) un `vitest.config.ts` recortado (include solo `tests/**`): durante 43 h todo `npx vitest run src/...` en la copia principal decía «No test files found» y se perdió el aislamiento STARSEED_ROOT de las pruebas. Lo restauré con `git checkout -- vitest.config.ts` (copia del roto en /tmp/vitest.config.ts.roto-1204).\nQUÉ HACER:\n(a) `config/pruebas-guardia.json`: lista de pruebas-guardia que revisan TODO el repo (empieza con las dos de arriba; añade las demás que encuentres que recorren `src/` o leen `.github/workflows`: búscalas con grep de `readdirSync`/`workflows` en `src/**/__tests__`). Deben ser rápidas (<10 s cada una).\n(b) En `traer_nube._puertas` y en las puertas del orquestador (scripts/enjambre/starseed-enjambre.py, donde corre tsc/vitest antes de integrar): además de `vitest related`, correr SIEMPRE las de esa lista con `npx vitest run <rutas>`; si alguna falla, la tarea no entra a main y el motivo dice qué guardia y qué línea.\n(c) `scripts/puente/guardia_config_raiz.py` (función pura + orden `revisar`): si en la copia principal hay cambios SIN COMMIT en archivos protegidos de la raíz (vitest.config.ts, vitest.native.config.ts, tsconfig.json, package.json, next.config.ts, middleware de src/, .github/workflows/*), guarda copia en ~/.starseed/config-raiz-apartada/<fecha>/ y restaura con `git checkout -- <archivo>`, y avisa UNA línea en el canal principal. Que la llame `autocuracion_mando` en su pasada.\nLos «salvavidas» jamás deben llegar a main sin pasar puertas: si hoy pueden, explica por dónde en el informe de la tarea y tápalo.\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (repos git temporales y dobles).\n(d) MÁS HECHOS del 05-12 04:35: en la copia principal había 11 rutas SIN SEGUIMIENTO que agentes escribieron directamente en main en vez de en su worktree (src/lib/capacidad/*, src/lib/bonsai-detector.ts, src/lib/bonsai-perfiles.ts, src/lib/date-formatter.ts, src/lib/text-utils.ts, scripts/transformacion/, scripts/validacion/, scripts/puente/detect_bonsai_version.py, tests/, propuesta-tareas-capacidad-1002.json y encargos-capacidad.json con tareas inventadas «CP11xx · capacidad-1002»). Con eso el orquestador se niega a arrancar («working tree de main con cambios sin commit — no arranco»): si el orquestador vivo hubiera muerto, no habría vuelto a arrancar nadie. Las aparté a ~/.starseed/huerfanos-wt/main-1205/. La guardia de (c) también debe APARTAR (no borrar) rutas sin seguimiento ajenas en la copia principal, avisar en el canal y decir qué proceso las escribió si se puede saber. Averigua qué director/agente crea «encargos-capacidad.json» con trabajo de relleno inventado en la raíz (hay 3 `agy --hub --add-dir` sobre la copia principal) y córtalo: ningún director inventa tareas de relleno ni escribe fuera de un worktree; el trabajo sale del plan y de las peticiones de Maggasukha."
+  },
+  {
+   "ola": "direccion-1201",
+   "prioridad": 99,
+   "capacidad": "alta",
+   "titulo": "Cada canal de dirección conoce y sincroniza TODOS sus medios (Telegram, Hermes, Antigravity CLI, Claude, Codex, Astraura en cada neurona, nodos) y cada chat muestra por qué neuronas, nodos, antenas y capas viaja la sincronización",
+   "archivos": [
+    "scripts/puente/sincronizador_direccion.py",
+    "scripts/puente/test_sincronizador_medios_1201.py",
+    "src/components/chats-genesis/",
+    "src/lib/mando/canales-especializados.ts",
+    "scripts/puente/mcp_director.py"
+   ],
+   "depende": [],
+   "corregido": "2026-12-01 18:38:02",
+   "segundos": 115,
+   "t": "2026-12-02 11:41:15",
+   "intentos_auto": 0,
+   "quitar_dependencias": [
+    "GEN1201Vb"
+   ],
+   "medio": "nube",
+   "t_reasignada": 1796196289.8100858,
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "id": "CAN1201Mb",
+   "prompt": "CAN1201M · PETICIÓN DE MAGGASUKHA (30-11): «MetaGenesis debe recordar los canales y los medios de cada canal — también Hermes y Antigravity CLI y todos los demás — en cada nodo y medio de desarrollo y producción, como medios sincronizados y potenciados entre sí usando las capas de la red StarSeed de todo tipo (malla P2P y todas las capas); desde cada chat de MetaGenesis y de Astraura deben mostrarse, en las capas de conciencia y señales, los medios de neuronas y nodos disponibles con las capacidades que ofrecen y a través de qué antenas, capas de señales y medios de transmisión van las sincronizaciones en tiempo real de todos los medios por los canales, para cada caso y desde cualquier medio». ESTADO REAL (registro ~/.starseed/canales-direccion.json, 30-11): los tres canales (Principal @starseed_neurocortex_bot, General @starseed_puente_bot, Audiovisual y diseño @StarSeed_Design_bot) tienen sesión de Hermes, bot de Telegram, puente de Astraura y espejo jsonl; SOLO el principal tiene chat de Antigravity (antigravity_chat_id); ninguno registra Claude (Cowork y claude -p), Codex/ChatGPT, ni los nodos que lo mueven (Mac, A1 de Oracle, Maggabox) ni las neuronas (MaggaBook, Maggaboard, Maggaphone). La tabla canónica está en metagenesis.md, sección «📡 Canales de dirección y sus medios». TAREA: 1) Registro completo por canal en canales-direccion.json (sin valores secretos: solo nombres de variables): medios (telegram, hermes, antigravity_cli con su chat por canal — crea los que faltan con la orden agy del propio sistema, sin pedir nada a la persona —, claude_cowork, claude_cli, codex, astraura por neurona, metagenesis localhost, espejo jsonl) y nodos que lo sirven, cada uno con su papel. 2) `sincronizador_direccion.py medios [--canal X]`: lista por canal cada medio con su estado vivo (última señal, si recibe y si envía) y avisa en llano del que esté caído o sin nombre igual. 3) `publicar-canal` entrega a TODOS los medios del canal (incluidos Hermes y el chat de Antigravity) y anota en cada mensaje por qué medio llegó a cada uno. 4) En cada chat de canal de MetaGenesis y de Astraura (pestaña Genesis), un panel plegable «Medios del canal» en tiempo real: cada medio y cada neurona/nodo que lo sostiene, sus capacidades (las que ya anuncian por anuncio-capas.ts y la sección Señales), y por qué antena, capa de señales o medio de transmisión va su sincronización (wifi directo, Bluetooth, router, internet, relevo…), con el principio «directo primero» de metagenesis.md. 5) Pruebas: pytest del registro y de `medios` con medios simulados; vitest del panel. PROHIBIDO en pruebas: Telegram, GitHub, Antigravity o cualquier red real y credenciales; nunca imprimir tokens ni ids de chat de Telegram. HALLAZGO 01-12 (dirección): `agy --conversation <id>` desde la CLI NO llega al chat del IDE (error «trajectory not found»: el chat vive dentro del servidor del IDE). Para que el chat de Antigravity IDE de cada canal vea Hermes, Telegram y MetaGenesis, añade al MCP starseed-director (scripts/puente/mcp_director.py) una herramienta «leer_canal(canal, desde)» que devuelva los mensajes nuevos del canal, y una regla del espacio de trabajo para que el agente del IDE la llame al empezar cada turno. Declara mcp_director.py en tus archivos si lo tocas.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: scripts/puente/sincronizador_direccion.py, scripts/puente/test_sincronizador_medios_1201.py, src/components/chats-genesis/, src/lib/mando/canales-especializados.ts, scripts/puente/mcp_director.py no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "supabase-ahorro-1126",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "id": "NUB1126A-d3",
+   "titulo": "Supabase deja de gastarse en bucles: señales públicas con error 400 repetido, getUser en cada petición del servidor y broadcast por REST (parte 3 de 3)",
+   "archivos": [
+    "src/app/api/movimiento/salud/route.ts",
+    "src/lib/supabase"
+   ],
+   "depende": [],
+   "prompt": "El 26-11 a las 17:00 CST saltó el freno diario de Supabase (25.310 peticiones de 25.000; las lecturas de la nube paradas hasta las 00:00 UTC). El tráfico en bytes va bien (22 MB hoy, 586 MB de 5 GB en el ciclo): el problema son peticiones repetidas que no sirven. Medido por `scripts/puente/vigia_consumo.py` (~/.starseed/consumo.json): (1) `/rest/v1/os_senales_publicas` 4.143 hoy y casi todas con **400** (desde la Maggabox, Linux, 159/h, y desde la Mac, 78/h): la consulta está mal formada y se reintenta sin parar; arreglar la consulta (`src/lib/senales/espectro/leer-senales.ts` / `publicar.ts`) y que un 4xx no se reintente en bucle (espera creciente y tope). (2) `/auth/v1/user` 3.689 desde `node` (260/h): las rutas del servidor llaman a `auth.getUser` en cada petición; validar el JWT localmente o guardar el usuario unos minutos. (3) `/realtime/v1/api/broadcast` 6.124 desde el navegador de la Mac (484/h; ya hubo un bucle de 910/h): enviar por el canal de websocket ya abierto, agrupar y limitar la frecuencia, y no mandar si nada cambió. (4) 243 consultas pesadas por hora (`limit ≥ 500` sin `id=gt`): paginar por cursor. (5) `relevo_eventos` (2.113) y `os_mesh_relay` (1.373): sondeos a un ritmo razonable o por realtime. Meta medible: bajar de ~1.500 a menos de 500 peticiones por hora con el mismo uso, sin perder funciones (todo sigue funcionando sin conexión y se sincroniza al volver). Pruebas de cada arreglo y una línea en el informe con la medición antes y después.\n\n## PARTE 3 DE 3 (la dirección dividió NUB1126A: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/app/api/movimiento/salud/route.ts, src/lib/supabase. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "NUB1126A",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "NUB1126A-d2"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-132836.json": [
+   "CAN1201Mb",
+   "MED1126A-d1b",
+   "CAN1201D",
+   "MED1126A-d1",
+   "PUE1205A",
+   "NUB1126A-d3"
+  ]
+ }
+}
