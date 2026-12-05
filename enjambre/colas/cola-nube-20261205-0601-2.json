@@ -1,0 +1,102 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "COL1205A",
+   "ola": "direccion-1205a",
+   "prioridad": 97,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "titulo": "Colmena: emparejar por SSH los nodos propios (Maggabox ya da 2 agentes ligeros) sin depender del botón ni de un servidor https",
+   "archivos": [
+    "scripts/puente/colmena_emparejar.py",
+    "scripts/puente/instalar_trabajador.sh",
+    "scripts/puente/maggabox_medio.py",
+    "scripts/puente/test_colmena_emparejar_ssh_1205.py"
+   ],
+   "depende": [],
+   "prompt": "Medido el 05-12: en la Maggabox (Debian 13, 4 núcleos, 3,9 GB, Podman 5.4.2 rootless, Node 20.19.2, opencode 1.18.33, copia del repo en ~/starseed-trabajador ya al día con origin/main) `bash scripts/puente/instalar_trabajador.sh --seco` dice AHORA: «Capacidad (gobernador_generico): 2 agente(s) ligeros: 1 por 1,2 GB RAM, máx 2; tareas sin tsc o delegan a GitHub Actions». Pero no trabaja ninguno: (1) el instalador, sin terminal, responde «no» a usar la copia existente y no sigue; (2) el emparejado exige `--emparejar <código>` + `STARSEED_EMPAREJAR_URL` https, que no existe para un nodo de la LAN; (3) `buscar_capacidad` sigue diciendo «Maggabox: instalar Podman rootless / habilitar contenedores» aunque Podman ya está.\nQUÉ HACER:\n(a) `instalar_trabajador.sh --si` (no interactivo: acepta usar y poner al día la copia existente).\n(b) `colmena_emparejar.py emparejar-ssh --nodo maggabox`: para nodos a los que la Mac YA llega por SSH con su llave (los de `maggabox_medio.py` / `oracle_nodo.py`), la Mac ejecuta por SSH el instalador con `--si`, lee de vuelta el id del nodo y la HUELLA de su llave (nunca la llave) y los registra como contenedor autorizado igual que haría `servir` con un código válido. Sin código ni https: la confianza es la del SSH ya establecido.\n(c) Que `director-capacidad`/`buscar_capacidad` lo haga solo cuando vea un nodo SSH apto sin emparejar, y que la línea de la Maggabox diga la verdad (Podman ya instalado; N agentes ligeros trabajando).\n(d) Lo mismo para el A1 si aplica (hoy recibe tareas por colas/oracle-*; no romper eso).\n(e) Verifica de verdad al final: una tarea ligera (.py o .md) escrita por un agente de la Maggabox e integrada; pega el id en el informe.\nComando SSH de la Maggabox (no imprimas IP): `ssh -T -i ~/.ssh/starseed_nodo1 -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=12 -o UserKnownHostsFile=$HOME/.ssh/known_hosts_starseed_nodo maggasukha@starseed-nodo-1.local`. Nunca sudo ni contraseñas: si algo las pide, déjalo dicho en el canal para Maggasukha.\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles de ssh y tempfile)."
+  },
+  {
+   "id": "REAPLICAR-20261205-043313",
+   "ola": "DIR1121C",
+   "titulo": "Reaplicar cambios de main en cuarentena (1 archivos)",
+   "archivos": [
+    "starseed_memory_root/produccion/relevo-antigravity.md"
+   ],
+   "depende": [],
+   "prompt": "Los siguientes archivos estaban en main con cambios sin commit >15 min y fueron apartados a cuarentena en /Users/alex/.starseed/cuarentena/20261205-043303. MANIFIESTO.json tiene los detalles.\n\nArchivos: starseed_memory_root/produccion/relevo-antigravity.md\n\nAntes de tocar nada, usa el reaplicador seguro: python3 scripts/puente/reaplicar_cuarentena.py /Users/alex/.starseed/cuarentena/20261205-043303. Comprueba que ningún commit posterior cambió los archivos y se niega a deshacerlo; si se bloquea, no fuerces el parche: avisa y descarta lo sustituido.\n\nTu tarea: reaplicar estos cambios en un worktree limpio, pasando tsc y vitest. Si los cambios son válidos, intégralos. Si son basura, descártalos y avisa.",
+   "tipo": "codigo",
+   "prioridad": 50
+  },
+  {
+   "id": "IMG-agentes-storyboarder-manual-de-identidad",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Manual de identidad audiovisual · Parte 1 de 4: Dirección de fotografía, símbolo animado, Matriz visual, look-dev y etalonaje",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Manual de identidad audiovisual · Parte 1 de 4: Dirección de fotografía, símbolo animado, Matriz visual, look-dev y etalonaje. # Manual de identidad audiovisual · StarSeed (Versión recomendada)\n**Proyecto #14 · Etapa 02 · Parte 1 de 4** | **Rol:** Dirección de fotografía y storyboard | **Estado:** kit modular *en desarrollo* (único máster cerrado: intro canónica «Génesis del símbolo», 29,6 s, aprobada el 25-10; el máster no se toca) | **Caso de uso piloto:** #3 «Una solución para la paz :)»\n\n> **Manifiesto fotográfico:** una cámara que escucha antes de hablar, luz cálida con intención verificable y cristal líquido como acento perimetral vivo. Traducimos la revolución de diseño sin conflicto ([Buckminster Fuller Instit Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-storyboarder-version-sobria-manu",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión sobria · Manual de identidad audiovisual: precisión óptica, calma documental y rigor editorial",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión sobria · Manual de identidad audiovisual: precisión óptica, calma documental y rigor editorial. # Manual de identidad audiovisual · StarSeed (Versión sobria)\n**Proyecto #14 · Etapa 02** | **Estado:** kit modular *en desarrollo* (único máster cerrado: intro canónica «Génesis del símbolo», 29,6 s, aprobada el 25-10) | **Caso de uso piloto:** #3 «Una solución para la paz :)»\n\n> **Criterio de fotografía y storyboard:** una cámara quieta que escucha, luz cálida con intención verificable y cristal líquido como acento perimetral limpio. Traducimos la revolución de diseño sin conflicto ([Buckminster Fuller Institute](https://www.bfi.org)) y el periodismo de soluciones ([Solutions Journalism Netw Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-storyboarder-version-expresiva-m",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión expresiva · Manual de identidad audiovisual: cinematografía cálida, luz circadiana y portales vivos",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión expresiva · Manual de identidad audiovisual: cinematografía cálida, luz circadiana y portales vivos. # Manual de identidad audiovisual · StarSeed (Versión expresiva)\n**Proyecto #14 · Etapa 02** | **Estado:** sistema audiovisual *en desarrollo* (único activo cerrado: intro canónica «Génesis del símbolo», 29,6 s, aprobada el 25-10) | **Primer caso de uso:** #3 «Una solución para la paz :)»\n\n> **Criterio de fotografía y storyboard:** tratamos cada plano como un organismo que respira con la luz del día. La cámara acompaña el pulso humano con travellings fluidos, lentes luminosas y cáusticas reales de cristal líquido que reaccionan al relato. Fieles al periodismo de soluciones ([Solutions Journali Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-jefe-produccion-3d-parte-1-arqui",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 · Arquitectura general, adaptación del máster 16:9 y matriz de formatos con zonas seguras",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 · Arquitectura general, adaptación del máster 16:9 y matriz de formatos con zonas seguras. # Plantillas por formato y red · Versión recomendada (Parte 1 de 4)\n**Proyecto #14 · Etapa 03 · Dirección Audiovisual MetaGenesis** | **Rol:** Jefatura de producción y supervisión 3D (Blender) | **Estado:** especificación *en desarrollo* (máster cerrado: intro canónica «Génesis del símbolo», 29,6 s, aprobada el 25-10; intacta) | **Áreas destino:** StarSeed OS, Astraura, Biblioteca, MetaGenesis, Fundación, StarSeed Café y Nexus | **Piloto:** #3 «Una solución para la paz :)»\n\n## 1. Propósito y filosofía aplicada a la plantilla\nEste sistema modular de plantillas unifica la identidad audiovisual d Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-productor-ejecutivo-parte-2-fich",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2 — Ficha y plan v3: Arquitectura de etapas (00–09), herramientas y mapa de piezas",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2 — Ficha y plan v3: Arquitectura de etapas (00–09), herramientas y mapa de piezas. ## 1. Misión, objetivo y criterio de aceptación medible por etapa (00–09)\n\nLa película máster de 8:51 **ya existe**; por ello, las etapas 01–06 separan con rigor la **actualización quirúrgica** del máster existente (voz del Acto V, bloques HyperFrames 09–10, rótulos «en desarrollo» e identidad #14) de la **producción derivada** (versión 5:00, tres cápsulas 9:16, carrusel 4:5 e hilo).\n\n| Etapa | Misión | Objetivo operativo | Criterio de aceptación medible |\n|---|---|---|---|\n| **00 Ficha y plan** | Fijar la hoja de ruta editorial, estética y operativa del proyecto | Cerrar v3 integrando PRD1201 Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG-agentes-productor-ejecutivo-parte-2-fich",
+   "IMG-agentes-jefe-produccion-3d-parte-1-arqui",
+   "IMG-agentes-storyboarder-manual-de-identidad",
+   "IMG-agentes-storyboarder-version-expresiva-m",
+   "IMG-agentes-storyboarder-version-sobria-manu",
+   "REAPLICAR-20261205-043313",
+   "COL1205A"
+  ],
+  "cola-direccion-1205a.json": [
+   "COL1205A"
+  ]
+ }
+}
