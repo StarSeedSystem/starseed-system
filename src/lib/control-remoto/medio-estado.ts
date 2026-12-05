@@ -17,6 +17,11 @@ import {
 import { enlacesAuto, elegirOrdenesAuto, lineaCambioMedio, tocaReevaluar, type AutoPrevio, type EnlaceAuto } from "./auto-enlace";
 import { planificarAntenasSimultaneas, resumenPlanAntenas, type AntenaDisponible, type PerfilConciencia } from "./multicapa-antenas";
 import type { CandidatoMedio } from "@/lib/mensajeria/medios/tipos";
+import {
+    CONFIG_DEFECTO, actualizarEstadoElector, elegirCarrilesParaControl, esSinRouter, estadoElectorInicial, generarRegistroSesion, lanaReal, penalizarRouter,
+    reevaluarConHistesis, type EstadoElector,
+} from "@/lib/malla/elector-caminos";
+import type { EnlaceDisponible } from "@/lib/malla/eleccion-enlace";
 
 export const EVENTO_MEDIO = "starseed:control-medio-cambio";
 const REFRESCO_MS = 4000;
@@ -65,6 +70,8 @@ interface Interno {
     autoFallidos: Map<string, number>;
     autoEnlace: EnlaceAuto | null;
     ultimoLogMulticapa: string;
+    /** MAL1201A · lo último que planificó el elector de caminos (para el registro). */
+    elector: EstadoElector;
 }
 
 const CTX_VACIO: ContextoMedio = { candidatos: [], relevoPorNodo: null, hayTurn: null, wifiDirecto: null };
@@ -95,7 +102,7 @@ function guardar(m: EleccionesGuardadas): void {
 function de(n: string): Interno {
     let i = internos.get(n);
     if (!i) {
-        i = { ctx: CTX_VACIO, ordenes: SIN_DETERMINAR, par: null, parConocido: null, parConocidoHasta: 0, ordenesViejas: false, canalAbierto: () => false, peer: null, ordenFallo: false, giro: 0, snap: null, ultimaLinea: "", autoPrevio: null, autoMirado: 0, autoFallidos: new Map(), autoEnlace: null, ultimoLogMulticapa: "" };
+        i = { ctx: CTX_VACIO, ordenes: SIN_DETERMINAR, par: null, parConocido: null, parConocidoHasta: 0, ordenesViejas: false, canalAbierto: () => false, peer: null, ordenFallo: false, giro: 0, snap: null, ultimaLinea: "", autoPrevio: null, autoMirado: 0, autoFallidos: new Map(), autoEnlace: null, ultimoLogMulticapa: "", elector: estadoElectorInicial() };
         internos.set(n, i);
     }
     return i;
@@ -232,10 +239,37 @@ export async function refrescarContexto(neurona: string): Promise<void> {
                 /* sin plan: no se registra */
             }
         }
+        await registrarPlanDeCaminos(i, enlaces.filter((e) => el.alcanzaDestino(e, destino)), neurona).catch(() => undefined);
     } catch {
         /* sin transporte: las opciones quedan como estaban */
     }
     publicar(neurona);
+}
+
+/** MAL1201A · ¿este enlace va entre los dos aparatos sin pasar por el router? */
+function sinRouter(i: Interno, id: string, tipo = id.split(":")[0]): boolean {
+    return esSinRouter(lanaReal(id, tipo, i.ctx.esWifiDirecto));
+}
+
+/**
+ * MAL1201A · registro honesto: qué carriles hay, con qué medida (la que ya trae cada enlace; lo que falta se dice «sin medir»)
+ * y qué carril tocaría a cada función. Es un PLAN: por dónde salió de verdad cada orden lo dice `control-medio cambio`.
+ */
+async function registrarPlanDeCaminos(i: Interno, enlaces: EnlaceDisponible[], neurona: string): Promise<void> {
+    if (!enlaces.length && !i.elector.ultimaEleccion) return;
+    const eleccion = await elegirCarrilesParaControl(enlaces, { neuronDeviceId: neurona }, async (e) => ({
+        rttMs: e.rttMs ?? null,
+        caudalKbps: e.capacidadKbps ?? null,
+        perdidaPct: null,
+        medidoEn: Date.now(),
+        directo: sinRouter(i, e.id, e.tipo),
+        lana: lanaReal(e.id, e.tipo, i.ctx.esWifiDirecto),
+    }));
+    const ahora = Date.now();
+    const cambio = reevaluarConHistesis(i.elector, eleccion, ahora, CONFIG_DEFECTO);
+    if (!cambio) return;
+    actualizarEstadoElector(i.elector, cambio, ahora);
+    anotar(`control-elector ${generarRegistroSesion(cambio).split("\n").filter(Boolean).join(" | ")}`);
 }
 
 function candidatosAAntenaDisponible(candidatos: readonly CandidatoMedio[]): AntenaDisponible[] {
@@ -408,14 +442,18 @@ async function ordenAutoInteligente(t: Pick<Transporte, "enviarMensaje"> & { pre
         await refrescarContexto(para);
         lista = vista();
     }
-    const el = elegirOrdenesAuto(lista, i.autoPrevio, { ahora, esWifiDirecto: i.ctx.esWifiDirecto, fallidos: new Set(i.autoFallidos.keys()) });
+    // MAL1201A · directo primero: para COMPARAR, el router pesa más; solo gana si es claramente mejor.
+    const comparada = penalizarRouter(lista, (id) => sinRouter(i, id) || lista.some((x) => x.enlaceId === id && x.medio === "wifi-directo"));
+    const el = elegirOrdenesAuto(comparada, i.autoPrevio, { ahora, esWifiDirecto: i.ctx.esWifiDirecto, fallidos: new Set(i.autoFallidos.keys()) });
+    // Se registra y se envía con las medidas reales, no con las de comparar.
+    const elegido = lista.find((x) => x.enlaceId === el.enlace?.enlaceId) ?? null;
     if (el.cambia) {
-        anotar(lineaCambioMedio({ de: i.autoEnlace ?? (i.ordenes.camino === "sin-determinar" ? null : i.ordenes), a: el.enlace, causa: el.causa, ms: el.enlace?.rttMs ?? null, kbps: el.enlace?.kbpsMedido ? el.enlace.kbps : null }));
+        anotar(lineaCambioMedio({ de: i.autoEnlace ?? (i.ordenes.camino === "sin-determinar" ? null : i.ordenes), a: elegido, causa: el.causa, ms: elegido?.rttMs ?? null, kbps: elegido?.kbpsMedido ? elegido.kbps : null }));
     }
     i.autoPrevio = el.previo;
-    i.autoEnlace = el.enlace;
-    if (!el.enlace) return null;
-    const r = await t.enviarMensaje({ neuronDeviceId: para, enlaceId: el.enlace.enlaceId }, canal, cuerpo);
+    i.autoEnlace = elegido;
+    if (!elegido) return null;
+    const r = await t.enviarMensaje({ neuronDeviceId: para, enlaceId: elegido.enlaceId }, canal, cuerpo);
     if (r.ok) {
         i.ordenFallo = false;
         i.ordenes = realDeResultado(i, r);
@@ -423,7 +461,7 @@ async function ordenAutoInteligente(t: Pick<Transporte, "enviarMensaje"> & { pre
         publicar(para);
         return { ok: true };
     }
-    i.autoFallidos.set(el.enlace.enlaceId, Date.now() + CASTIGO_FALLO_MS);
+    i.autoFallidos.set(elegido.enlaceId, Date.now() + CASTIGO_FALLO_MS);
     i.autoMirado = 0; // al fallar, la próxima orden vuelve a elegir
     return null;
 }
