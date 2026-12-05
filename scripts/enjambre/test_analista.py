@@ -904,8 +904,8 @@ class AnalisisLibreSalida(unittest.TestCase):
         ruta = A._ruta_salida_desde_tarea_id("TAREA_CON_ESPAÇOS Y SÍMBOLOS!")
         self.assertEqual(ruta, "starseed_memory_root/imaginacion/agentes/tarea-con-espa-os-y-s-mbolos.json")
 
-    def test_analisis_libre_auto_computa_salida_si_invalida(self):
-        """_analisis_libre debe auto-computar la ruta de salida si la proporcionada es inválida."""
+    def test_analisis_libre_rechaza_salida_invalida_sin_auto_computar(self):
+        """_analisis_libre debe rechazar la ruta de salida inválida sin auto-computar."""
         import analista as A
         import tempfile
         import os
@@ -955,12 +955,12 @@ class AnalisisLibreSalida(unittest.TestCase):
                 salud=A.SaludFlota(),
             )
 
-            # Debe haber auto-computado la ruta y escrito el archivo (en minúsculas por _nombre_seguro)
-            self.assertEqual(estados[-1]["estado"], "informe")
+            # Debe fallar sin llamar al LLM ni auto-computar
+            self.assertEqual(estados[-1]["estado"], "fallo")
+            self.assertIn("salida no permitida", estados[-1]["nota"])
+            self.assertEqual(len(llamar_llm_falso.llamadas) if hasattr(llamar_llm_falso, 'llamadas') else 0, 0)
             ruta_esperada = os.path.join(tmpdir, "starseed_memory_root", "imaginacion", "agentes", "img-agentes-test-123-d1c.json")
-            self.assertTrue(os.path.exists(ruta_esperada))
-            # El evento 'informe' no incluye la ruta en sus datos, pero el estado sí
-            self.assertEqual(estados[-1]["informe"], "starseed_memory_root/imaginacion/agentes/img-agentes-test-123-d1c.json")
+            self.assertFalse(os.path.exists(ruta_esperada))
 
 
 if __name__ == "__main__":

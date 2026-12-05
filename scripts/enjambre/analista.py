@@ -2237,15 +2237,10 @@ def _analisis_libre(t, llamar_llm, evento=None, set_estado=None, latir=None, dis
     privado = bool(t.get("privado"))
     destino = ruta_salida_segura(raiz, t.get("salida"))
     if destino is None:
-        # Auto-computar ruta válida desde el ID de la tarea (incluye derivaciones -d1, -r2, etc.)
-        salida_calculada = _ruta_salida_desde_tarea_id(tid)
-        destino = ruta_salida_segura(raiz, salida_calculada)
-        if destino is None:
-            nota = "ruta de salida no permitida: tiene que ser un .json de %s/ (sin subcarpetas)" % CARPETA_AGENTES.replace(os.sep, "/")
-            set_estado(tid, estado="fallo", nota=nota, tipo="analisis")
-            evento("fallo", tid, "análisis %s mal formado: %s" % (modo, nota))
-            return None
-        log("salida auto-calculada para %s: %s" % (tid, salida_calculada))
+        nota = "ruta de salida no permitida: tiene que ser un .json de %s/ (sin subcarpetas)" % CARPETA_AGENTES.replace(os.sep, "/")
+        set_estado(tid, estado="fallo", nota=nota, tipo="analisis")
+        evento("fallo", tid, "análisis %s mal formado: %s" % (modo, nota))
+        return None
     ruta, rel = destino
     if not str(t.get("prompt") or "").strip() and not (modo == "reimaginar" and isinstance(t.get("propuesta"), dict)):
         set_estado(tid, estado="fallo", nota="análisis %s sin encargo (falta «prompt»)" % modo, tipo="analisis")
