@@ -1,0 +1,89 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "IMG-agentes-estratega-difusion-version-exper",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión experimental · Ecosistema transmedia perimetral en capas Trinity para los personajes icono de StarSeed (#09)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión experimental · Ecosistema transmedia perimetral en capas Trinity para los personajes icono de StarSeed (#09). # Paquete de difusión multiformato · Versión experimental (ecosistema en capas)\n\n**Estado:** laboratorio de difusión **en desarrollo** (02-12-2026). Modelos 3D, portales de StarSeed OS y el tercer personaje (claridad) son **visualizaciones en desarrollo** pendientes de `#9 elijo` de Maggasukha. **Regla inquebrantable:** nada se publica ni se agenda en `Postiz` sin la palabra de Maggasukha; tampoco se ejecutan los 3 clips propuestos en Higgsfield (`seedance-2.0`, 15 créditos estimados, cuenta `@maggasukha`, `HGF20261123006`, Plan 03, 01-12-2026) sin su visto bueno explícito.\n\n## 1. Arquitectura Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-estratega-difusion-parte-2-paque",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2 · Paquete multiformato: vídeo vertical, largo y visual (YouTube, Instagram, TikTok, PeerTube)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2 · Paquete multiformato: vídeo vertical, largo y visual (YouTube, Instagram, TikTok, PeerTube). # Piezas por red · Bloque audiovisual y carrusel\n\nTodas las salidas respetan el mismo principio editorial: **primero utilidad real de diseño, después invitación honesta a conocer StarSeed OS (en desarrollo)**. Cualquier enlace externo apunta al canal o página oficial que **Maggasukha** confirme antes de activar **Postiz**.\n\n---\n\n## 1. YouTube Shorts\n\n- **Pieza, formato y duración:** Pieza madre · Vertical 9:16 (1080×1920) · 40 s · subtítulos `embedded-captions` ES/EN.\n- **Gancho (1–3 s):** Macro del punto zenith `#007FFF` generando la chispa + texto: *«Entre el punto y la línea hay una chispa. Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "SGO1024Fc",
+   "ola": "1024S",
+   "titulo": "Malla · la ficha propia de la neurona también lleva su voz medida (medirFichaPropia)",
+   "archivos": [
+    "src/components/brains/device-network-panel.tsx",
+    "src/components/brains/__tests__/ficha-propia-voz.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Hallado por VZF1015Q (2026-10-24): medirFichaPropia (src/components/brains/device-network-panel.tsx:~231) construye CapacidadesNodo sin la voz; debe pasar `voz: vozMedida(leerMedidas(), {neurona, ahora})` (src/lib/network/capacidades-nodo.ts y src/lib/aurora/medidas-voz.ts). Sin medidas, el campo no aparece. Prueba con testing-library y medidas simuladas. Máximo 120 líneas nuevas por archivo.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40404199319`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40404199319:refs/remotes/origin/nube/40404199319\"` y `git cherry-pick --no-commit fbfe4ca4d65f`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/brains/__tests__/ficha-propia-voz.test.tsx, src/components/brains/device-network-panel.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40404199319"
+  },
+  {
+   "id": "CLF1020Ac",
+   "ola": "1020U",
+   "titulo": "Coolify · cliente puro en solo lectura (equipo y servidores) para las capas de conciencia",
+   "archivos": [
+    "src/lib/servidores/coolify.ts",
+    "src/lib/servidores/__tests__/coolify.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). §2: rutas verificadas el 2026-10-20: `GET {url}/api/v1/teams/current` (sonda: de qué equipo es el token) y `GET {url}/api/v1/servers`; cabecera `Authorization: Bearer <token>` con el valor entero tal cual (id|secreto). Cliente puro con `fetch` inyectado, `redirect: \"manual\"` y tope de tiempo: `sondear()` y `listarServidores()` (mapea solo los campos que vengan, lo que falte es «sin dato»). Errores honestos: 401 token inválido; 403 «sin permiso o tu IP no está en la lista permitida»; 404 «un administrador debe encender la API de Coolify». El token nunca aparece en un error ni en un registro. NADA de desplegar, arrancar ni parar: esas rutas no están verificadas. Pruebas con fetch simulado de cada caso. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40219062191`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40219062191:refs/remotes/origin/nube/40219062191\"` y `git cherry-pick --no-commit c116792f2977`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/servidores/__tests__/coolify.test.ts, src/lib/servidores/coolify.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40219062191"
+  },
+  {
+   "id": "PES1020Ad",
+   "ola": "1020U",
+   "titulo": "Capacidad · servicios pesados: sus requisitos y dónde los coloca la malla y las capas de conciencia",
+   "archivos": [
+    "src/lib/recursos/servicios-pesados.ts",
+    "src/lib/recursos/__tests__/servicios-pesados.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). §3, regla de Alex: lo que pide RAM o GPU lo colocan la malla local y las capas de conciencia, nunca la neurona por su cuenta. Escribe un módulo puro con `REQUISITOS_SERVICIO` (comfyui, libretranslate, stirling-pdf, archivebox, openhands-agent-server, coolify; mismos datos que el catálogo JSON, `null` = sin medir; medido en el A1 el 2026-10-20: LibreTranslate 711 MiB, Stirling-PDF 1,4 GiB, ComfyUI con SD 1.5 4,1 GB y más de 10 min por imagen en CPU; arm64 comprobado para LibreTranslate, Stirling-PDF, ArchiveBox, ComfyUI y OpenHands) y `SERVICIOS_INSTALADOS` del A1 (cada uno en 127.0.0.1 bajo demanda: LibreTranslate 5000, Stirling-PDF 8180, ArchiveBox 8001, ComfyUI 8188, OpenHands 8010; se encienden al primer uso si caben y se apagan a los 15 min sin uso), `CAPAS_PUBLICAS_CONOCIDAS` (oracle-a1: 2 OCPU, 12288 MB, arm64, sin GPU, activa; cloud-run: inactiva con el motivo «facturación de Google desactivada desde el 2026-09-25»; espacios-hf: solo con permiso) y `colocarServicio(servicio, ofertas, contexto)` que usa `planificar` de `src/lib/recursos/oferta.ts` y devuelve `{donde: {tipo: \"aparato\"|\"cuenta\"|\"cerebro\"|\"malla\"|\"capa-publica\"|\"web-gratis\"|\"ninguno\", id?}, motivo, respaldo?, falta: string[]}` en el orden de §3. Reglas: privado solo aparato, cuenta o cerebro; una arquitectura no verificada para el servicio no se coloca en esa capa (va a `falta`: «medir arm64 en el A1»); RAM sin medir exige una oferta con medida y se anota «a medir»; GPU necesaria sin oferta con GPU → web gratis si no es privado, si no `ninguno` con lo que falta; una capa inactiva nunca se elige y su motivo aparece. Pruebas de cada regla. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40219062191`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40219062191:refs/remotes/origin/nube/40219062191\"` y `git cherry-pick --no-commit cd64629ac7d2 2ba7012f5c89`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/integrations/__tests__/run-servicios.test.ts, src/lib/integrations/run.ts, src/lib/recursos/__tests__/servicios-pesados.test.ts, src/lib/recursos/servicios-pesados.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40219062191"
+  },
+  {
+   "id": "ARC1020Ac",
+   "ola": "1020U",
+   "titulo": "ArchiveBox · plan puro de archivo de las fuentes de la Biblioteca (sin archive.org y sin lo privado)",
+   "archivos": [
+    "src/lib/library/archivo-fuentes.ts",
+    "src/lib/library/__tests__/archivo-fuentes.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). §2. Módulo puro: `fuentesParaArchivar(fichas: {id, enlaces, privada}[], yaArchivadas)` normaliza las URL (host en minúsculas, sin `utm_*`, `fbclid`, `gclid` ni fragmento), solo http(s), nunca de fichas privadas ni direcciones locales o privadas (localhost, 127.*, 10.*, 192.168.*, 172.16–31.*, ::1, *.local) y sin repetir; `ordenDeArchivo(urls)` devuelve una orden ABSTRACTA para el servidor `{urls, opciones: {archiveOrg: false, medios: false, git: <true solo para hosts de código>}}` (los nombres exactos los pone el servidor según su versión; en la instalada en el A1, ArchiveBox 0.9.73, son ARCHIVEDOTORG_ENABLED, YTDLP_ENABLED, PUBLIC_INDEX y PUBLIC_SNAPSHOTS, ya apagados: exporta esa tabla para la 0.9 y no inventes otras); `fichaDeCopia(instantanea)` resume la copia para la ficha («copia guardada el …», formatos). Pruebas de cada exclusión y normalización. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40217535651`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40217535651:refs/remotes/origin/nube/40217535651\"` y `git cherry-pick --no-commit 02da58c9392a`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/library/__tests__/archivo-fuentes.test.ts, src/lib/library/archivo-fuentes.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40217535651"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "SGO1024Fc",
+   "ARC1020Ac",
+   "IMG-agentes-estratega-difusion-version-exper",
+   "IMG-agentes-estratega-difusion-parte-2-paque",
+   "CLF1020Ac",
+   "PES1020Ad"
+  ]
+ }
+}
