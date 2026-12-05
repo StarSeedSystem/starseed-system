@@ -581,6 +581,8 @@ static APP: OnceLock<tauri::AppHandle> = OnceLock::new();
 static ARRANCADO: AtomicBool = AtomicBool::new(false);
 /// (BLE1109B) El ajuste «Canal rápido Bluetooth (experimental)». Encendido por defecto; apagado, el enlace va por GATT puro.
 static CANAL_RAPIDO: AtomicBool = AtomicBool::new(true);
+/// Modo test: evita lanzar el hilo `bucle` que interfiere con las pruebas que bombean paquetes a mano.
+static TEST_MODO: AtomicBool = AtomicBool::new(false);
 
 pub fn canal_rapido_activo() -> bool {
     CANAL_RAPIDO.load(Ordering::SeqCst)
@@ -768,6 +770,7 @@ fn guardar_preferencia(p: PreferenciaBle) -> Result<(), String> {
 
 /// Arranca el núcleo una vez por proceso: preferencia, hilo de plazos y la radio.
 pub fn asegurar() {
+    let en_test = TEST_MODO.load(Ordering::SeqCst);
     if ARRANCADO.swap(true, Ordering::SeqCst) {
         return;
     }
@@ -785,7 +788,9 @@ pub fn asegurar() {
             e.motivo = "Bluetooth directo apagado por ti.".into();
         }
     });
-    let _ = std::thread::Builder::new().name("starseed-ble".into()).spawn(bucle);
+    if !en_test {
+        let _ = std::thread::Builder::new().name("starseed-ble".into()).spawn(bucle);
+    }
     if activo {
         // (BLE1109B) Antes de arrancar, para que la radio sepa si el servicio lleva el canal rápido.
         radio().canal_rapido(pref.canal_rapido);
@@ -2380,6 +2385,7 @@ mod pruebas {
             Ok(g) => g,
             Err(e) => e.into_inner(),
         };
+        TEST_MODO.store(true, Ordering::SeqCst);
         asegurar(); // el arranque lee la preferencia: que no pise el ajuste de la prueba
         CANAL_RAPIDO.store(activo, Ordering::SeqCst);
         g
