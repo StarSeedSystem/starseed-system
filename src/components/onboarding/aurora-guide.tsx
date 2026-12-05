@@ -120,6 +120,7 @@ import {
   getGuideButtonVisible,
   subscribeGuideButtonVisible,
 } from "@/lib/onboarding/guide-visibility";
+import { TODOS_LOS_TEMAS } from "@/lib/onboarding/guia-temas-red";
 import { esMiTurno, terminarEtapa, suscribirRito, navegarSuave } from "@/lib/onboarding/director-rito";
 import { useTimeoutInteraction } from "@/hooks/use-timeout-interaction";
 import { cuandoCuentaFiable } from "@/lib/sync/realtime-sync";
