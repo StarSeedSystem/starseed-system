@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Arsenal audiovisual de MetaGenesis (ARS1205) · registro único de las herramientas instaladas el 2026-12-05.
+
+Fuente de verdad para directores y agentes (Claude, Antigravity/Gemini, Codex, Hermes, enjambre, taller):
+qué es cada herramienta, en qué nodo corre, cómo se invoca, su licencia o restricción y en qué etapas sirve.
+Contrato: architecture/arsenal-audiovisual-1205.md · Librería: config/repos-libreria-1205.json.
+
+CLI: arsenal_audiovisual.py --estado | --etapa 04 | --json
+"""
+import json, os, sys
+
+H = os.path.expanduser("~")
+R = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ARS = os.path.join(H, ".starseed", "arsenal")
+PY = os.path.join(H, ".starseed", "venvs", "estudio", "bin", "python")
+PYT = "~/.starseed/venvs/estudio/bin/python"  # forma para textos (sin rutas personales)
+
+# etapas: 00–03 preproducción y guion · 04 bocetos v2 · 05 referencias · 06 assets · 07 Higgsfield · 08 montaje · 09 redes · ps · ida (#14)
+ARSENAL = [
+    {"id": "lemo-opuscar", "nombre": "Lemo-Opuscar", "repo": "lemomo-ai/lemo-opuscar", "tipo": "skill",
+     "licencia": "código MIT · STYLE.md y guías CC BY-NC 4.0 con permiso para películas propias (también comerciales); no redistribuir las guías",
+     "nodos": ["mac"], "ruta": ARS + "/skills/lemo-opuscar",
+     "como": "skill «lemo-opuscar» (Claude Code, Antigravity, Codex, Hermes); 99 estilos de cine hechos en código; LIB=~/lemo-opuscar",
+     "etapas": ["02", "03", "04", "ida", "09"]},
+    {"id": "manim", "nombre": "Manim Community", "repo": "ManimCommunity/manim", "tipo": "python", "licencia": "MIT",
+     "nodos": ["mac"], "ruta": PY, "como": PYT + " -m manim -qh escena.py Clase (diagramas, datos y explicaciones animadas)",
+     "etapas": ["02", "04", "08", "ida"]},
+    {"id": "pixelfx", "nombre": "pixelfx", "repo": "patch-gg/pixelfx", "tipo": "skill", "licencia": "MIT (fuente Patch Pixel excluida)",
+     "nodos": ["mac", "maggabox"], "ruta": ARS + "/skills/pixelfx",
+     "como": "skill «pixelfx»; cd ~/.starseed/arsenal/skills/pixelfx && node tools/render.mjs <categoria>/<efecto> [--sheet] (244 efectos pixel art)",
+     "etapas": ["04", "06", "09", "ida"]},
+    {"id": "librosa", "nombre": "librosa", "repo": "librosa/librosa", "tipo": "python", "licencia": "ISC",
+     "nodos": ["mac", "maggabox"], "ruta": PY,
+     "como": PYT + " scripts/arsenal/ritmo_librosa.py pista.mp3 --salida mapa.json --fps 24 (tempo, pulsos, secciones, rejilla de cortes)",
+     "etapas": ["04", "08", "09", "ps"]},
+    {"id": "video-shotcraft", "nombre": "Video ShotCraft", "repo": "Vincentwei1021/video-shotcraft", "tipo": "skill",
+     "licencia": "Apache-2.0 · Remotion pide licencia a empresas (gratis a personas y equipos pequeños) · créditos de Freesound",
+     "nodos": ["mac"], "ruta": ARS + "/skills/video-shotcraft",
+     "como": "skill «video-shotcraft»: 124 recetas de plano, plantilla Ink Press, sincronía al ritmo (Remotion)",
+     "etapas": ["02", "03", "07", "08", "09"]},
+    {"id": "blender-mcp", "nombre": "MCP for Blender", "repo": "ahujasid/mcp-for-blender", "tipo": "mcp", "licencia": "GPL-3.0 (telemetría apagada)",
+     "nodos": ["mac"], "ruta": H + "/Library/Application Support/Blender/5.2/scripts/addons/blender_mcp.py",
+     "como": "MCP «blender» en Claude Code, Antigravity, Codex y Hermes (uvx mcp-for-blender); Blender abierto → N → MCP → Start MCP Server (puerto 9876). Guarda antes de execute_blender_code",
+     "etapas": ["04", "06", "03", "ida"]},
+    {"id": "react-three-rapier", "nombre": "React Three Rapier", "repo": "pmndrs/react-three-rapier", "tipo": "npm", "licencia": "MIT",
+     "nodos": ["mac"], "ruta": ARS + "/estudio-r3f/node_modules/@react-three/rapier",
+     "como": "~/.starseed/arsenal/estudio-r3f (react 19, @react-three/fiber 9, drei, @react-three/rapier 2): físicas para escenas 3D web, HyperFrames (adaptador Three.js) y lienzos del OS",
+     "etapas": ["04", "06", "ida"]},
+    {"id": "rough-cut", "nombre": "Rough Cut", "repo": "matt-j-penny/rough-cut", "tipo": "skill", "licencia": "sin licencia declarada (uso interno)",
+     "nodos": ["mac"], "ruta": ARS + "/skills/rough-cut",
+     "como": "skill «rough-cut»: primer corte de A-roll (tomas malas, silencios) desde transcripción por palabra; necesita DEEPGRAM_API_KEY (de pago) o transcripción local",
+     "etapas": ["08"]},
+    {"id": "free-b-roll", "nombre": "Free B-Roll", "repo": "matt-j-penny/free-b-roll", "tipo": "skill", "licencia": "sin licencia declarada (uso interno)",
+     "nodos": ["mac", "maggabox"], "ruta": ARS + "/skills/b-roll",
+     "como": "skill «b-roll»: Pixabay, Pexels y Unsplash (claves gratis PIXABAY_API_KEY, PEXELS_API_KEY, UNSPLASH_ACCESS_KEY); registra licencias en broll/SOURCES.md",
+     "etapas": ["05", "06", "08"]},
+    {"id": "motion-graphics-catalogo", "nombre": "Motion Graphics (catálogo)", "repo": "matt-j-penny/motion-graphics", "tipo": "skill",
+     "licencia": "sin licencia declarada (uso interno)", "nodos": ["mac"], "ruta": ARS + "/skills/motion-graphics",
+     "como": "skill «motion-graphics-catalogo»: elige el repo de motion graphics adecuado; no instala nada sin el visto bueno del director (por defecto HyperFrames)",
+     "etapas": ["02", "04", "09", "ida"]},
+    {"id": "storyboard", "nombre": "Storyboard", "repo": "matt-j-penny/storyboard", "tipo": "skill", "licencia": "sin licencia declarada (uso interno)",
+     "nodos": ["mac"], "ruta": ARS + "/skills/storyboard",
+     "como": "skill «storyboard»: guion gráfico de cuadros fijos con Aceptar/Revisar/Nueva idea (revise.py gasta créditos de Claude)",
+     "etapas": ["02", "04"]},
+    {"id": "reverse-any-video", "nombre": "Reverse Any Video", "repo": "heygen-com/hyperframes (skills/reverse-any-video)", "tipo": "skill",
+     "licencia": "función Pro de HyperFrames: cuenta HeyGen y créditos; solo con aprobación de Maggasukha",
+     "nodos": ["mac"], "ruta": H + "/.claude/plugins/marketplaces/hyperframes/skills/reverse-any-video",
+     "como": "skill «reverse-any-video»: desglosa un vídeo de referencia en proyecto HyperFrames editable (planos, ritmo, estilo)",
+     "etapas": ["05", "02"]},
+    {"id": "openscreen", "nombre": "OpenScreen", "repo": "getopenscreen/openscreen", "tipo": "app+mcp", "licencia": "MIT",
+     "nodos": ["mac"], "ruta": "/Applications/Openscreen.app",
+     "como": "app + MCP «openscreen» (64 herramientas: grabar, zoom automático, cursor, subtítulos, exportar) y skills openscreen-*; requiere permiso de Grabación de pantalla",
+     "etapas": ["08", "09"]},
+    {"id": "gaze-correction", "nombre": "Gaze Correction", "repo": "WangWilly/gaze-correction", "tipo": "modelo",
+     "licencia": "SIN LICENCIA (todos los derechos reservados) · TensorFlow 1.8 + CUDA 9 + Windows: no activable",
+     "nodos": [], "ruta": "", "como": "solo archivado en la Maggabox para estudio; no se usa en producción",
+     "etapas": []},
+    {"id": "robust-video-matting", "nombre": "Robust Video Matting", "repo": "PeterL1n/RobustVideoMatting", "tipo": "modelo", "licencia": "GPL-3.0",
+     "nodos": ["mac", "maggabox"], "ruta": ARS + "/modelos/rvm/rvm_mobilenetv3_fp32.onnx",
+     "como": PYT + " scripts/arsenal/rvm_matting.py entrada.mp4 salida.mov --fondo transparente|verde|#RRGGBB|fondo.png (personas, sin pantalla verde; ONNX CoreML/CPU)",
+     "etapas": ["06", "08"]},
+    {"id": "mmaudio", "nombre": "MMAudio", "repo": "hkchengrex/MMAudio", "tipo": "modelo",
+     "licencia": "código MIT · PESOS CC BY-NC 4.0: solo bocetos y previz no comerciales",
+     "nodos": [], "ruta": "", "como": "efectos sincronizados a vídeo: pendiente de nodo con ≥ 8 GB libres (small_16k ~3,5 GB); hasta entonces SFX con Freesound CC0 (sfx-source.py de ShotCraft) o ElevenLabs/Higgsfield con aprobación",
+     "etapas": ["08"]},
+    {"id": "ace-step", "nombre": "ACE-Step 1.5", "repo": "ACE-Music/ACE-Step (v1) · ACE-Music/ACE-Step-1.5 · ACE-Music/acestep.cpp", "tipo": "modelo",
+     "licencia": "MIT", "nodos": ["mac"], "ruta": ARS + "/acestep.cpp/build/ace-synth",
+     "como": "scripts/arsenal/musica_ace.sh \"estilo\" salida.mp3 60 90 \"D major\" (instrumental, Metal; modelos GGUF desde la Maggabox bajo demanda)",
+     "etapas": ["08", "09", "ps"]},
+]
+
+
+def para_etapa(etapa):
+    e = str(etapa)[:2] if str(etapa)[:2].isdigit() else str(etapa)
+    return [h for h in ARSENAL if e in h["etapas"]]
+
+
+def texto_para_etapa(etapa, limite=900):
+    hs = para_etapa(etapa)
+    if not hs:
+        return ""
+    partes = ["%s (%s)" % (h["nombre"], h["como"].split(";")[0][:110]) for h in hs]
+    t = ("ARSENAL AUDIOVISUAL 1205 instalado en MetaGenesis (úsalo cuando sirva al propósito de la pieza; nada entra en las "
+         "carpetas sin verificación del director; respeta licencias): " + "; ".join(partes))
+    return t[:limite]
+
+
+def estado():
+    return {h["id"]: {"instalado": bool(h["ruta"]) and os.path.exists(h["ruta"]), "nodos": h["nodos"], "licencia": h["licencia"]}
+            for h in ARSENAL}
+
+
+def main(argv):
+    if "--estado" in argv:
+        print(json.dumps(estado(), ensure_ascii=False, indent=1))
+    elif "--etapa" in argv:
+        print(texto_para_etapa(argv[argv.index("--etapa") + 1], 4000))
+    else:
+        print(json.dumps(ARSENAL, ensure_ascii=False, indent=1))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

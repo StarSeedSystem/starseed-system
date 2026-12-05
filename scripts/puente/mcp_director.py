@@ -182,6 +182,9 @@ ESQUEMAS = {
         {"canal": _s("string", "Canal donde publicar (principal, general, audiovisual).", enum=["principal", "general", "audiovisual"]), "texto": _P_TEXTO, "de": _P_DE}, ["canal", "texto", "de"]
     ),
     "metagenesis_estado": _esquema({}, []),
+    "arsenal_audiovisual": _esquema(
+        {"etapa": _s("string", "Etapa (00–09, ps o ida para identidad #14); vacía = registro completo con estado de instalación.")}, []
+    ),
     "metagenesis_orden": _esquema(
         {
             "orden": _P_ORDEN,
@@ -232,6 +235,9 @@ _HERR = [
     ("leer_canal", "Lee los mensajes nuevos de un canal (con filtro `desde`)."),
     ("canal_decir", "Publica un mensaje en un canal especializado (principal, general, audiovisual)."),
     ("metagenesis_estado", "Obtiene un estado fresco de MetaGenesis (< 2 min)."),
+    ("arsenal_audiovisual", "Arsenal audiovisual 1205 (lemo-opuscar, manim, pixelfx, librosa, ShotCraft, Blender MCP, Rapier, "
+     "rough-cut, b-roll, storyboard, reverse-any-video, OpenScreen, RVM, MMAudio, ACE-Step): cómo se usa cada herramienta, "
+     "en qué nodo corre, licencia y qué sirve para una etapa."),
     ("metagenesis_orden", "Ejecuta una orden de MetaGenesis de la lista cerrada de la dirección."),
     ("sqlite_estado", "Comprueba la conexión sqlite: base configurada, abierta y número de tablas."),
     ("sqlite_tablas", "Lista las tablas de la base sqlite permitida."),
@@ -890,6 +896,17 @@ def _llamar(nombre, args):
             args.get("orden"), args.get("argumentos"), args.get("quien"), args.get("motivo"),
             canal=args.get("canal") or "mando", medio=args.get("medio") or "mcp",
         )
+    if nombre == "arsenal_audiovisual":
+        import json
+        _aqui = str(Path(__file__).resolve().parent)
+        if _aqui not in sys.path:
+            sys.path.insert(0, _aqui)
+        import arsenal_audiovisual as ARSV
+        etapa = (args.get("etapa") or "").strip()
+        if etapa:
+            return ARSV.texto_para_etapa(etapa, 4000) or "Ninguna herramienta del arsenal 1205 está asignada a la etapa %s." % etapa
+        est = ARSV.estado()
+        return json.dumps([dict(h, instalado_aqui=est[h["id"]]["instalado"]) for h in ARSV.ARSENAL], ensure_ascii=False)
     if nombre == "metagenesis_estado":
         import json
         from datetime import datetime, timezone, timedelta

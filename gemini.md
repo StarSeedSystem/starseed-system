@@ -1,5 +1,9 @@
-> **Dirección del canal de diseño (01-12 → 05-12): la lleva este IDE con Gemini.** Lee primero
-> `architecture/relevo-direccion-antigravity-1201.md` y usa el flujo `/direccion-canal-diseno`.
+> **Dirección del canal de diseño: desde el 05-12 la retoma Claude; este IDE con Gemini sigue como co-dirección
+> sincronizada.** Lee `architecture/relevo-direccion-antigravity-1201.md`, la bitácora
+> `starseed_memory_root/produccion/relevo-antigravity.md` y usa el flujo `/direccion-canal-diseno`.
+> **Arsenal audiovisual 1205** (Lemo-Opuscar, Manim, pixelfx, librosa, ShotCraft, Blender MCP, Rapier, storyboard,
+> b-roll, rough-cut, Reverse Any Video, OpenScreen, RVM, ACE-Step…): `architecture/arsenal-audiovisual-1205.md` y la
+> herramienta MCP `arsenal_audiovisual` de `starseed-director`. Skills en `~/.agents/skills`; MCP `blender` y `openscreen`.
 
 > **Antigravity / Gemini: empieza por el Puente de Mando.**
 > Lee `AGENTS.md` y `PUENTE-DE-MANDO.md` de la raíz antes de tocar nada: ahí está el estado

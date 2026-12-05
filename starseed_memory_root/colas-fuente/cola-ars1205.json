@@ -1,0 +1,99 @@
+[
+ {
+  "id": "ARS1205A",
+  "ola": "ARS1205",
+  "prioridad": 97,
+  "capacidad": "alta",
+  "titulo": "Librería autoactualizable: 17 fichas del arsenal audiovisual 1205 en el catálogo, la siembra y la comprobación de versiones",
+  "archivos": [
+   "config/repos-libreria-1205.json",
+   "src/lib/library/repos-1205.ts",
+   "src/lib/library/packages.ts",
+   "src/lib/library/defaults-seed.ts",
+   "src/lib/library/__tests__/repos-1205.test.ts"
+  ],
+  "depende": [],
+  "adelantar": "2026-12-05 04:28 · Maggasukha: «instala estas repos en toda MetaGenesis … disponibles en la librería de StarSeed OS autoactualizables … que se comience a usar todo lo antes posible»",
+  "prompt": "Lee architecture/arsenal-audiovisual-1205.md y config/repos-libreria-1205.json (formato igual a repos-libreria-1113.json). Crea src/lib/library/repos-1205.ts PURO (sin \"use client\" ni node:*, JSON por importación estática como repos-1104.ts) con FICHAS_REPOS_1205 (tipo project, payload.upstream, externalUrl al repo, canal commits, licencia, estado, efecto, aviso, requisitos) e IDS_SIEMBRA_1205 (solo las de preinstalar «siempre»: 15; gaze-correction y mmaudio NO se siembran). Repártelas en packages.ts (grupo audiovisual del repo starseed-labs), súbelas a la siembra (SEED_VERSION +1, sin ids repetidos, respetando lo desinstalado) y añádelas a /api/library/actualizaciones. Pruebas vitest sin red: 17 fichas, 15 sembradas, ninguna ruta personal (/Users/) ni nombre de persona, licencias NC y «no activable» visibles en aviso."
+ },
+ {
+  "id": "ARS1205B",
+  "ola": "ARS1205",
+  "prioridad": 96,
+  "capacidad": "alta",
+  "titulo": "Protomolécula y lienzos de creación: herramientas del arsenal 1205 en el puente creativo y el catálogo de la Protomolécula",
+  "archivos": [
+   "src/lib/library/puente-herramientas-creativas.ts",
+   "src/lib/protomolecula/catalogo-herramientas.ts",
+   "src/lib/library/__tests__/puente-herramientas-creativas.test.ts"
+  ],
+  "depende": [
+   "ARS1205A"
+  ],
+  "adelantar": "2026-12-05 04:32 · Maggasukha: «que se instalen en StarSeed OS para todos los medios de producción como la Protomolécula, los lienzos de creación, Astraura y la Librería autoactualizable»",
+  "prompt": "Lee architecture/arsenal-audiovisual-1205.md §3. Añade a HERRAMIENTAS_DISENO_ABIERTO (puente-herramientas-creativas.ts, ≤115 líneas: si no cabe, mueve el arsenal a un módulo hermano puro y re-expórtalo) las herramientas activables del arsenal con formatos y superficies: manim (video; metagenesis, protomolecula, lienzo-universal), librosa (audio, timeline), pixelfx (raster, video), lemo-opuscar (video), video-shotcraft (video, timeline), blender-mcp (3d), react-three-rapier (3d; lienzo-universal, protomolecula), openscreen (video), rvm (video), ace-step (audio). IDs alineados con las fichas lib-* de repos-1205.ts y con src/lib/protomolecula/catalogo-herramientas.ts (añade allí las mismas con aviso de licencia; MMAudio marcada «solo previz no comercial»). Pruebas vitest: cada herramienta aparece en herramientasParaSuperficie('protomolecula') o 'lienzo-universal' según corresponda; sin duplicados."
+ },
+ {
+  "id": "ARS1205C",
+  "ola": "ARS1205",
+  "prioridad": 95,
+  "capacidad": "alta",
+  "titulo": "Astraura: habilidad «estudio audiovisual» que elige la herramienta del arsenal por intención",
+  "archivos": [
+   "src/ai/astraura/habilidades/estudio-audiovisual.ts",
+   "src/ai/astraura/habilidades/elegir-habilidad.ts",
+   "src/ai/astraura/habilidades/__tests__/estudio-audiovisual.test.ts"
+  ],
+  "depende": [
+   "ARS1205B"
+  ],
+  "adelantar": "2026-12-05 · Maggasukha: Astraura usa el arsenal en todos sus medios",
+  "prompt": "Lee architecture/arsenal-audiovisual-1205.md §2 y src/ai/astraura/habilidades/diseno-web.ts como modelo. Crea la habilidad pura estudio-audiovisual.ts: dada una intención en español (diagrama o dato animado, montaje al ritmo, efecto pixel, película con estilo de cine, promo de producto, escena 3D, físicas en la web, demo de pantalla, recortar a una persona del fondo, música de fondo, efectos de sonido, desglosar un vídeo de referencia, storyboard, primer corte de A-roll, b-roll libre) devuelve la herramienta del arsenal, el nodo donde corre, cómo se invoca (texto de arsenal_audiovisual.py) y su restricción de licencia o créditos (reverse-any-video y Higgsfield solo con aprobación; MMAudio solo previz no comercial). Regístrala en elegir-habilidad.ts. Pruebas vitest con 14 intenciones."
+ },
+ {
+  "id": "ARS1205D",
+  "ola": "ARS1205",
+  "prioridad": 93,
+  "capacidad": "alta",
+  "titulo": "Físicas Rapier en los lienzos 3D del OS (@react-three/rapier 2.2, carga diferida)",
+  "archivos": [
+   "package.json",
+   "src/components/canvas/xr-view.tsx",
+   "src/components/protomolecula/atomo-escena3d.tsx",
+   "src/components/canvas/__tests__/fisicas-rapier.test.tsx"
+  ],
+  "depende": [
+   "ARS1205B"
+  ],
+  "adelantar": "2026-12-05 · Maggasukha: React Three Rapier instalado en StarSeed OS para la Protomolécula y los lienzos",
+  "prompt": "El OS ya usa react 19.0.0, three ^0.182, @react-three/fiber ^9.3 y drei ^10.7: añade @react-three/rapier ^2.2.0 (MIT) a dependencies. Crea un envoltorio cliente con import dinámico (sin SSR, el WASM de Rapier solo se carga cuando el usuario activa «Físicas») y úsalo como opción apagada por defecto en la vista 3D del lienzo (xr-view) y en la escena del átomo de la Protomolécula: cuerpos rígidos suaves para los nodos, gravedad cero por defecto, respeta prefers-reduced-motion. Sin cambios visuales con la opción apagada. Pruebas vitest del interruptor y de la carga diferida (mock del módulo). No ejecutes next build en la Mac."
+ },
+ {
+  "id": "ARS1205E",
+  "ola": "ARS1205",
+  "prioridad": 90,
+  "capacidad": "media",
+  "titulo": "Revisión (sin rediseño): auditoría de los lienzos de creación y el lienzo que no se usa",
+  "archivos": [
+   "architecture/lienzos-auditoria-1205.md"
+  ],
+  "depende": [],
+  "adelantar": "2026-12-05 04:32 · Maggasukha: «hay un lienzo que no se usa y aún falta rediseñarlo; lo haremos después pero para que se considere revisarlo»",
+  "prompt": "SOLO DOCUMENTO, ningún cambio de código. Inventaría los lienzos de creación del OS y su uso real (importadores, rutas, enlaces de navegación): /pizarra (canvas-board + tldraw-board + xr-view), /pizarras (work-centers), /design-canvas (DesignIntegrationCanvas), creation/lienzo-composer (creation-center), publish/canvas-editor, el widget gen5/_catalogo/lienzo.tsx (sin importadores directos: comprueba si lo registra un catálogo dinámico) y audiomorphic-canvas. Identifica el lienzo que no se usa o queda huérfano, con pruebas (grep, rutas, telemetría local si existe). Escribe architecture/lienzos-auditoria-1205.md: tabla de lienzos, cuál no se usa y por qué, qué herramientas del arsenal 1205 le darían sentido (Blender MCP, Rapier, manim, pixelfx, librosa) y un brief de rediseño para cuando Maggasukha lo pida. No borres ni rediseñes nada."
+ },
+ {
+  "id": "ARS1205F",
+  "ola": "ARS1205",
+  "prioridad": 98,
+  "capacidad": "alta",
+  "titulo": "PAZ1202 · 04 bocetos v2.3: rehacer los 7 paneles débiles con el arsenal 1205 y verificación visual",
+  "archivos": [
+   "scripts/puente/bocetos_v2_motor.py",
+   "scripts/puente/taller_multiformato_paz.py",
+   "scripts/puente/test_taller_multiformato_paz.py"
+  ],
+  "depende": [],
+  "adelantar": "2026-12-05 · Dirección (Claude, revisión visual de los 10 paneles v2.2): P01, P04 y P08 pasan como previz; P02, P03, P05, P06, P07, P09 y P10 no",
+  "prompt": "Lee architecture/arsenal-audiovisual-1205.md §2 y ~/.starseed/produccion/taller/PAZ1202/03/04/material/LEEME.md. Rehaz SOLO P02, P03, P05, P06, P07, P09 y P10 (16:9, 9:16 y 4:5) con estas correcciones de dirección: (1) la luz debe cumplir la matriz y el Kelvin rotulado: Fase Fruto = HDRI de hora dorada de Poly Haven con sol bajo y sombras largas (P05, P10 «amanecer»), Semilla = interior cálido 2700–3000 K; (2) coherencia de lugar: P06 biblioteca en interior o pórtico, nunca estanterías sueltas en un desierto; (3) P07 no puede ser marcos vacíos: los tres portales muestran interfaz real (glassmorphism con contenido del OS, render HyperFrames o captura de OpenScreen compuesta en Blender); (4) núcleo de cristal real (Transmission, cáusticas, no icosfera plana) en P03 y P09; P03 con la cifra verificada animada con Manim; (5) P02: el mapa táctil y los filamentos deben verse; (6) siluetas o maniquíes sin rostro, NUNCA nombres en pantalla. Usa el MCP blender para iterar la escena, librosa para la animática al pulso de la pista de referencia, y Lemo-Opuscar solo si un estilo encaja con la Fase. Entrega primero 2 paneles corregidos en revisión (fase en_revision, sin --entregar) para la verificación visual del director; nada se sube a carpetas sin ella."
+ }
+]

@@ -1045,6 +1045,24 @@ Hasta el sábado 05-12 a las 4:00 (reinicio del crédito de Claude) el Director 
 Antigravity con el modelo de Gemini adecuado a cada papel (`antigravity_flota.py`, `TABLA_PAPELES`). Plan, listas de
 pruebas, reglas y calendario: **`starseed_memory_root/pruebas/plan-pruebas-1201.md`** (leer antes de actuar).
 
+**Desde el sábado 05-12 Claude retoma la dirección principal del canal de diseño** (pedido de Maggasukha, 05-12 04:28).
+Antigravity/Gemini sigue como co-dirección sincronizada (chat de Antigravity enlazado al canal `audiovisual`) y en el
+enrutamiento de pasos (`ruta_paso`: Gemini, Codex, Hermes y la flota gratuita). Bitácora común:
+`starseed_memory_root/produccion/relevo-antigravity.md`.
+
+## 🎬 Arsenal audiovisual 1205 · todos los directores y agentes lo usan (Maggasukha, 05-12)
+
+17 repos instalados en toda MetaGenesis: Lemo-Opuscar, Manim, pixelfx, librosa, Video ShotCraft, MCP for Blender,
+React Three Rapier, Rough Cut, Free B-Roll, Motion Graphics, Storyboard, Reverse Any Video, OpenScreen, Robust Video
+Matting, MMAudio (pesos NC, pendiente de nodo), ACE-Step (1.5 por acestep.cpp, Metal) y Gaze Correction (archivado: sin
+licencia ni plataforma). Contrato: **`architecture/arsenal-audiovisual-1205.md`**. Registro vivo:
+`scripts/puente/arsenal_audiovisual.py` (el director lo inyecta por etapa; MCP `starseed-director` → `arsenal_audiovisual`).
+Skills enlazadas en `~/.claude/skills`, `~/.agents/skills` (Antigravity y Codex), `~/.codex/skills` y
+`~/.hermes/skills/creative`; MCP `blender` y `openscreen` en los cuatro IDE; clones canónicos en la Maggabox
+(`~/StarSeed-almacen/arsenal/repos`). Ficha de la Librería `config/repos-libreria-1205.json`; integración en el OS
+(Librería, Protomolécula, lienzos, Astraura, Rapier) por la cola `ARS1205`. Nada de lo producido entra en carpetas sin
+verificación del director; créditos de pago solo con aprobación.
+
 ## 🕸️ La malla pública directa primero (principio fundamental de Maggasukha · 2026-11-30)
 
 Para MetaGenesis, todos los directores y agentes, en todo contexto donde importe (diseño, código, pruebas, contenido

@@ -112,6 +112,7 @@ class PruebasAtender(unittest.TestCase):
                 "leer_canal",
                 "canal_decir",
                 "metagenesis_estado",
+                "arsenal_audiovisual",
                 "metagenesis_orden",
                 "sqlite_estado",
                 "sqlite_tablas",

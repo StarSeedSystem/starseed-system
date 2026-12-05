@@ -55,6 +55,12 @@ from bocetos_storyboard import (
 
 import style_frames as SF
 
+try:  # ARS1205: arsenal audiovisual (lemo-opuscar, manim, pixelfx, librosa, ShotCraft, Blender MCP, RVM, ACE-Step…)
+    from arsenal_audiovisual import texto_para_etapa as arsenal_para_etapa
+except Exception:  # el director nunca se cae por el arsenal
+    def arsenal_para_etapa(etapa, limite=900):
+        return ""
+
 import investigacion_web as IW
 
 try:
@@ -906,6 +912,10 @@ def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None):
     herr = (plan.get("herramientas") or {}).get(e2) or HERRAMIENTAS.get(e2)
     if herr and paso in ("INV", "VAR", "FIN", "FIN2"):
         cab.append("HERRAMIENTAS DE METAGENESIS Y DE LA LIBRERÍA DE STARSEED OS PARA ESTA ETAPA: " + herr)
+    if paso in ("INV", "VAR", "FIN", "FIN2"):
+        ars = arsenal_para_etapa("ida" if pid == "IDA1201" else e2)
+        if ars:
+            cab.append(ars)
     if paso == "INV" and e2 in (plan.get("web") or []) and not WEB_DISPONIBLE:
         cab.append("SIN BÚSQUEDA WEB EN ESTE PASO: cada cita, dato, noticia o URL que no puedas garantizar se marca «por "
                    "verificar»; no inventes citas literales ni enlaces.")
