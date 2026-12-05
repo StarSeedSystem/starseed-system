@@ -92,7 +92,7 @@ describe("consultas del módulo", () => {
 
     it("cursosDeNodo filtra por nodo y no devuelve cursos ajenos", () => {
         const deSeguridad = cursosDeNodo("top-seguridad-informatica");
-        expect(deSeguridad.length).toBeGreaterThan(0);
+        expect(deSeguridad.length).toBeGreaterThanOrEqual(8);
         expect(deSeguridad.every((c) => c.nodo === "top-seguridad-informatica")).toBe(true);
         expect(cursosDeNodo("top-bases-datos").length).toBeGreaterThan(0);
         expect(cursosDeNodo("top-programacion")[0].orden).toBe(1);
@@ -119,7 +119,7 @@ describe("itinerarioOssu", () => {
     it("tiene una sección por sección OSSU, en su orden", () => {
         const itin = itinerarioOssu();
         expect(itin.kind).toBe("itinerario");
-        expect(itin.title.length).toBeGreaterThan(0);
+        expect(itin.title).toBe("Ruta de Ciencias de la Computación (OSSU)");
         expect(itin.sections).toHaveLength(SECCIONES.length);
         expect(itin.sections.map((s) => s.title)).toEqual(SECCIONES.map((s) => s.seccion));
     });
