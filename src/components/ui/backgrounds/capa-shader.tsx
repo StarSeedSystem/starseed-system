@@ -64,7 +64,7 @@ export function CapaShader({ layer, vistaPrevia, className }: CapaShaderProps) {
             const mq = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)");
             setEntorno({
                 webgpu: esWebGPUDisponible(),
-                reducirMovimiento: !!(mq?.matches),
+                reducirMovimiento: mq && mq.matches,
                 bateriaPct: null,
             });
         };

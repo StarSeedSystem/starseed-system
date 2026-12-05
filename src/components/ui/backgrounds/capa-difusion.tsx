@@ -9,7 +9,7 @@ interface CapaDifusionProps {
 
 const TEXTURE_STYLES: Record<string, React.CSSProperties> = {
     grano: { filter: "blur(8px)" },
-    papel: { brightness: "110%" },
+    papel: { filter: "brightness(110%)" },
     escarcha: { filter: "invert" },
 };
 

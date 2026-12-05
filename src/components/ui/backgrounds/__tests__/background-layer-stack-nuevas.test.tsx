@@ -32,9 +32,9 @@ describe("CapaDifusion - renderizado", () => {
         });
 
         const result = render(<CapaDifusion layer={layer} />);
-        const div = result.container.firstChild;
+        const div = result.container.firstChild as HTMLElement | null;
         expect(div).toBeTruthy();
-        const style = div!.getAttribute("style") || "";
+        const style = div?.getAttribute("style") || "";
         expect(style).toContain("opacity: 0.5");
         expect(style).toContain("mix-blend-mode: overlay");
     });
@@ -71,8 +71,8 @@ describe("CapaDifusion - renderizado", () => {
         });
 
         const result = render(<CapaDifusion layer={layer} />);
-        const div = result.container.firstChild;
-        const style = div!.getAttribute("style") || "";
+        const div = result.container.firstChild as HTMLElement | null;
+        const style = div?.getAttribute("style") || "";
         expect(style).toContain("translate(10%, 15%)");
         expect(style).toContain("scale(0.8)");
         expect(style).toContain("rotate(45deg)");
