@@ -155,19 +155,22 @@ describe("servicio-local · servicio hyperframes (vídeo, Ola 1018H)", () => {
   it("la definición es la del contrato: puerto 4490, salud en /salud y plazo propio de 15 min", () => {
     expect(HF).toEqual({ id: "hyperframes", nombre: "HyperFrames", puerto: 4490, rutaSalud: "/salud", tiempoMs: 900_000 });
     expect(validarDefinicion(HF)).toBeNull();
+    expect(SERVICIOS_CONOCIDOS).toHaveLength(3); // nada más cambió
   });
+
   it("la salud se consulta SOLO en 127.0.0.1:4490/salud, con GET y sin exigir el token", async () => {
     const f = vi.fn<FetchLocal>(async () => resp(200, '{"ok":true}'));
     expect((await sondearServicio(HF, f, { leerVariable: () => undefined })).vivo).toBe(true);
     expect(f.mock.calls).toHaveLength(1);
     const [url, init] = f.mock.calls[0] as [string, PeticionLocal];
+    expect(url).toBe("http://127.0.0.1:4490/salud");
     const destino = new URL(url);
     expect(destino.hostname).toBe("127.0.0.1");
     expect(Number(destino.port)).toBe(4490);
-    expect(destino.pathname).toBe("/salud");
     expect(init).toMatchObject({ method: "GET", redirect: "manual", headers: { accept: "application/json" } });
     expect(init.headers.authorization).toBeUndefined();
   });
+
   it("el plazo propio (tiempoMs: 900000) manda en las llamadas: 30 s no corta, 15 min sí", async () => {
     const { reloj, avanzar } = relojFalso();
     let senal: AbortSignal | undefined;
