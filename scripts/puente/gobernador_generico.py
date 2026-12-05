@@ -1,6 +1,8 @@
-"""Governor generic for StarSeed OS — PURE FUNCTIONS.
-Contrato: architecture/colmena-relevo-contenedores.md.
-Solo biblioteca estándar (corre en cualquier aparato).
+"""Gobernador genérico del aparato — funciones puras.
+
+Contrato: architecture/colmena-relevo-contenedores.md §2.
+Solo biblioteca estándar (corre en la Mac, el A1, WSL2, Termux…).
+Lee el contrato para entender el dict que devuelve `medir()`.
 """
 import json
 import os
