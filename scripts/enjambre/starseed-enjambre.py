@@ -29,6 +29,34 @@ import signal
 import tempfile
 import contextlib, fcntl
 
+
+def donde_sin_declarar(plataforma=None):
+    """PURA. Dónde corre un orquestador al que nadie le dijo dónde: macOS es «mac» y el resto, «nube».
+
+    (2026-12-05, DIR1205D) Sin STARSEED_DONDE todo el orquestador leía «nube». Una cola lanzada en la Mac
+    con `demonio.py` (las de la dirección, las de los directores) se creía la nube: `_en_la_mac()` daba
+    False, las puertas tsc de fuera (GitHub y el A1) no se usaban y el tsc entero corría en la Mac de
+    8 GB con 9 GB de swap. MAL1205A (el encaminamiento de la malla, 934 líneas) murió así: «tsc no
+    terminó (sin memoria)», con sus eventos firmados «donde: nube». La nube, el A1 y la Maggabox son
+    Linux y sus lanzadores sí declaran dónde corren (`lanzador.py`, `oracle_a1.py`, el nodo)."""
+    return "mac" if (plataforma or sys.platform) == "darwin" else "nube"
+
+
+def declarar_donde(entorno=None, plataforma=None):
+    """Deja STARSEED_DONDE puesto si nadie lo declaró y devuelve el vigente. Lo declarado siempre manda."""
+    entorno = os.environ if entorno is None else entorno
+    actual = (entorno.get("STARSEED_DONDE") or "").strip()
+    if not actual:
+        actual = donde_sin_declarar(plataforma)
+        entorno["STARSEED_DONDE"] = actual
+    return actual
+
+
+# Solo al correr de verdad (no al importarlo las pruebas) y ANTES de cualquier lectura de STARSEED_DONDE
+# de este archivo: las constantes de más abajo (`_INSTANCIA`, `_SERVIDOR`) la leen al cargar.
+if __name__ == "__main__":
+    declarar_donde()
+
 # La decisión de salud, vencimiento y reparto vive fuera para poder probarla sin lanzar una ola.
 
 _MTIMES_MODULOS = {"comprobar_en_a1": 0.0, "comprobar_en_github": 0.0}

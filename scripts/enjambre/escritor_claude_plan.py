@@ -159,20 +159,51 @@ def anulacion_vigente(anulacion, ahora: datetime, reinicio_semana: Optional[date
     return True
 
 
+#: (2026-12-05, DIR1205E) El ritmo de la semana. El 85 % solo decía «para cuando ya casi no queda»: la
+#: semana del 28-11 los escritores del enjambre y las sesiones se la comieron entera el miércoles 03-12,
+#: y hasta el sábado 05-12 a las 04:00 no hubo Claude para nadie — ni presidente, ni directores, ni
+#: reparaciones: lo roto se quedó roto dos días. Ahora el enjambre tiene un tope que SUBE con los días:
+#: RITMO_BASE_PCT recién reiniciada la semana y el 85 % de siempre desde RITMO_LIBRE_DIAS antes del
+#: reinicio (ahí lo que quede ya no se puede guardar). Lo que el enjambre no gasta queda para dirigir.
+RITMO_BASE_PCT = 20.0
+RITMO_LIBRE_DIAS = 1.0
+DIAS_SEMANA_CLAUDE = 7.0
+
+
+def tope_semana_por_ritmo(reinicio: Optional[datetime], ahora: datetime) -> float:
+    """PURA. Hasta qué % de la semana pueden llegar AHORA los escritores del enjambre.
+
+    Línea recta de RITMO_BASE_PCT (al empezar la semana) a UMBRAL_SEMANA_PCT (RITMO_LIBRE_DIAS antes
+    del reinicio). Sin fecha de reinicio o con ella ya pasada, el tope de siempre: no se frena a ciegas."""
+    if reinicio is None:
+        return UMBRAL_SEMANA_PCT
+    quedan_dias = (reinicio - ahora).total_seconds() / 86400.0
+    if quedan_dias <= RITMO_LIBRE_DIAS:
+        return UMBRAL_SEMANA_PCT
+    tramo = DIAS_SEMANA_CLAUDE - RITMO_LIBRE_DIAS
+    avance = min(1.0, max(0.0, (DIAS_SEMANA_CLAUDE - quedan_dias) / tramo))
+    return RITMO_BASE_PCT + (UMBRAL_SEMANA_PCT - RITMO_BASE_PCT) * avance
+
+
 def veredicto_cupo(datos, ahora: datetime, anulacion=None) -> tuple:
     """PURA. (puede, motivo) según la lectura declarada.
 
-    No con la semana ≥ 85 % (salvo la anulación vigente del dueño, «gastar hasta el reinicio») ni con
-    la sesión de 5 h ≥ 90 % (deja margen al dueño y vuelve sola al renovarse la ventana; la anulación
-    no la levanta). Sin lectura, sí: no se frena a ciegas."""
+    No con la semana ≥ 85 % ni por encima del ritmo de la semana (`tope_semana_por_ritmo`), salvo la
+    anulación vigente del dueño («gastar hasta el reinicio», que levanta las dos); ni con la sesión de
+    5 h ≥ 90 % (deja margen al dueño y vuelve sola al renovarse la ventana; la anulación no la
+    levanta). Sin lectura, sí: no se frena a ciegas."""
     semana = pct_declarado(datos, "semana", ahora)
     sesion = pct_declarado(datos, "sesion", ahora)
-    if semana is not None and semana >= UMBRAL_SEMANA_PCT:
-        reinicio = _fecha(_ultima_lectura(datos).get("semana_reinicio"))
+    reinicio = _fecha(_ultima_lectura(datos).get("semana_reinicio"))
+    ritmo = tope_semana_por_ritmo(reinicio, ahora)
+    if semana is not None and semana >= min(UMBRAL_SEMANA_PCT, ritmo):
         if anulacion_vigente(anulacion, ahora, reinicio):
             semana_txt = "semana al %g %%, límite levantado por el dueño hasta %s" % (semana, anulacion.get("hasta"))
-        else:
+        elif semana >= UMBRAL_SEMANA_PCT:
             return False, "semana al %g %% (freno en el %g %%)" % (semana, UMBRAL_SEMANA_PCT)
+        else:
+            return False, ("semana al %g %% y a esta altura el enjambre llega hasta el %.0f %% "
+                           "(ritmo: que Claude dure toda la semana)" % (semana, ritmo))
     elif semana is None:
         semana_txt = "sin lectura declarada de la semana"
     else:
@@ -588,6 +619,9 @@ __all__ = [
     # (SUP1128F) el freno en vivo
     "UMBRAL_SEMANA_PCT",
     "UMBRAL_SESION_PCT",
+    "RITMO_BASE_PCT",
+    "RITMO_LIBRE_DIAS",
+    "tope_semana_por_ritmo",
     "leer_lecturas",
     "leer_anulacion",
     "pct_declarado",
