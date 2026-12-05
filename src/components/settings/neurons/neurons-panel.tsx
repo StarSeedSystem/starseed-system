@@ -45,7 +45,8 @@ import { SeccionSalud } from "@/components/neuronas/ficha-neurona/seccion-salud"
 import { AparatoEnNeurona } from "@/components/settings/neurons/aparato-en-neurona";
 import { VersionNeurona } from "@/components/neurons/version-neurona";
 import { EstadoServidorLocal } from "@/components/nativa/estado-servidor-local";
-import { PrecargaSinInternet } from "./precarga-sin-internet";
+// Precarga sin internet (CTR1107E · T9): estado del service worker + botón «Descargar».
+import { PrecargaSinInternet } from "@/components/settings/neurons/precarga-sin-internet";
 import { SesionesOtrasApps } from "@/components/neurons/sesiones-otras-apps";
 import { AjusteEnlaceWifi } from "./ajuste-enlace-wifi";
 import { AjusteCompatibilidadNeuronas } from "./compatibilidad-neuronas"; // MTZ1109A
@@ -200,7 +201,6 @@ export function NeuronsPanel() {
               <p className="text-[11px] text-muted-foreground mt-2">{summarizeNeurons(neurons)}</p>
               {/* (APP1107T6) Solo dentro de la app nativa: el servidor local de esta neurona. */}
               <EstadoServidorLocal className="mt-2" />
-              {/* (T9) Estado de la precarga sin conexión + botón para forzar descarga. */}
               <PrecargaSinInternet />
             </div>
             <Button variant="ghost" size="sm" className="cursor-pointer shrink-0" onClick={() => void refresh()} disabled={loading}>
