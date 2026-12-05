@@ -19,6 +19,12 @@ import { chat } from "@/ai/client/chat";
 import type { ChatMessage } from "@/ai/providers/types";
 import { runOnServer, type RunResult } from "@/lib/brains/runtime";
 import type { BrainServer } from "@/lib/brains/brains";
+import {
+  requisitosNativos as evaluarRequisitosNativos,
+  planBama as paquetePlanBama,
+  type EntornoNativo,
+  type PaquetePlanBama,
+} from "./destino-nativo";
 
 // ────────────────────────────────────────────────────────────────────────────
 // Tipos
@@ -705,6 +711,66 @@ export function appShareRef(app: GeneratedApp): AppShareRef {
 // Destino nativa-macos (BAMA)
 // ────────────────────────────────────────────────────────────────────────────
 
+/** Destino del generador y sus requisitos visibles antes de construir. */
+export interface DestinoGenerador {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  requisitos: string[];
+}
+
+/**
+ * Destinos que ofrece el generador de apps. «Nativa · macOS (BAMA)» muestra
+ * siempre sus requisitos: sin Xcode 26 solo se planifica y el plan se guarda
+ * como proyecto de la Librería (architecture/repos-libreria-1104.md §4).
+ */
+export const DESTINOS_GENERADOR: readonly DestinoGenerador[] = [
+  {
+    id: "web",
+    nombre: "Web · navegador",
+    descripcion: "HTML, CSS y JS autocontenidos que corren en la vista previa del OS.",
+    requisitos: [],
+  },
+  {
+    id: "nativa-macos",
+    nombre: "Nativa · macOS (BAMA)",
+    descripcion: "App nativa en SwiftUI + SwiftData. Sin Xcode se guarda el plan en la Librería.",
+    requisitos: ["macOS 26 o superior", "Xcode 26 o superior", "Swift 6.2"],
+  },
+];
+
+/** Busca un destino del generador por su id. */
+export function destinoGenerador(id: string): DestinoGenerador | undefined {
+  return DESTINOS_GENERADOR.find((d) => d.id === id);
+}
+
+/** Resultado de planificar nativa-macos con el entorno real de la máquina. */
+export interface PlanNativaMacos {
+  puedeConstruir: boolean;
+  faltan: string[];
+  plan: PaquetePlanBama;
+  /** Proyecto con PLAN-BAMA.md, listo para guardar en la Librería. */
+  proyecto: GeneratedApp;
+}
+
+/**
+ * Decide construir o planificar una app nativa de macOS usando las funciones
+ * puras de destino-nativo.ts. Si falta Xcode, trae el proyecto de planificación
+ * para guardarlo en la Librería en vez de construir.
+ */
+export function planNativaMacos(app: GeneratedApp, entorno: EntornoNativo): PlanNativaMacos {
+  const requisitos = evaluarRequisitosNativos(entorno);
+  const plan = paquetePlanBama(app);
+  const sinPlan = app.files.filter((f) => f.path !== "PLAN-BAMA.md");
+  const proyecto: GeneratedApp = {
+    ...app,
+    destino: "nativa-macos",
+    meta: { ...app.meta, requisitosNativos: requisitosNativos(), planBama: plan },
+    files: [...sinPlan, { path: "PLAN-BAMA.md", content: planBama(app), language: "markdown" }],
+  };
+  return { puedeConstruir: requisitos.puedeConstruir, faltan: requisitos.faltan, plan, proyecto };
+}
+
 /**
  * Requisitos para apps nativas de macOS usando BAMA.
  * Devuelve los requisitos mínimos necesarios para construir la app nativa.
@@ -725,9 +791,10 @@ export function requisitosNativos() {
  */
 export function planBama(app: GeneratedApp): string {
   const req = requisitosNativos();
-  const swiftFiles = app.files.filter((f) => f.path.toLowerCase().endsWith(".swift")).length;
+  const paquete = paquetePlanBama(app);
+  const swiftFiles = paquete.archivos.swift.length;
 
-  return `Plan de app nativa macOS (BAMA) para ${app.name}:
+  return `Plan de app nativa macOS (BAMA) para ${paquete.app}:
 
 1. Requisitos:
    - Xcode ${req.swift} o superior
@@ -737,7 +804,7 @@ export function planBama(app: GeneratedApp): string {
    - SwiftData: ${req.swiftData ? "Sí" : "No"}
 
 2. Estructura del proyecto:
-   - ${app.files.length} archivos totales
+   - ${paquete.archivos.total} archivos totales
    - ${swiftFiles} archivos Swift
 
 3. Notas:
@@ -766,6 +833,7 @@ export async function generateWithDestino(
   currentFiles: AppFile[] = [],
   opts: GenerateOptions = {},
   destino?: string,
+  entorno?: EntornoNativo,
 ): Promise<GenerateResult> {
   const messages = genPrompt(spec, currentFiles);
   const r = await chat({
@@ -790,12 +858,17 @@ export async function generateWithDestino(
         requisitosNativos: requisitosNativos(),
       },
       shared: false,
+      destino,
     };
-    result.files.push({
-      path: "PLAN-BAMA.md",
-      content: planBama(tempApp),
-      language: "markdown",
-    });
+    if (entorno) {
+      result.files = planNativaMacos(tempApp, entorno).proyecto.files;
+    } else {
+      result.files.push({
+        path: "PLAN-BAMA.md",
+        content: planBama(tempApp),
+        language: "markdown",
+      });
+    }
   }
 
   return result;
