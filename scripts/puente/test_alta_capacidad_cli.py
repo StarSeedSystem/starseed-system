@@ -96,12 +96,12 @@ class AltaCapacidadCLI(unittest.TestCase):
     def test_texto_y_en_marcha(self):
         cola, progreso, limites = self._preparar()
         r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
-                         "--limites", limites, "--en-marcha", "2")
+                         "--limites", limites, "--en-marcha", "1")
         self.assertEqual(r.returncode, 0, r.stderr)
         primera = r.stdout.splitlines()[0]
         self.assertTrue(primera.startswith("Cupo de Claude: sí ·"), primera)
         self.assertIn("T1 · Pieza grande · pendiente · 0 intento(s)", r.stdout)
-        self.assertIn("Elegidas ahora (2 en marcha): ninguna", r.stdout)
+        self.assertIn("Elegidas ahora (1 en marcha): T1", r.stdout)
 
     def test_texto_por_defecto_en_marcha_cero(self):
         cola, progreso, limites = self._preparar()
@@ -241,20 +241,19 @@ class AltaCapacidadCLI(unittest.TestCase):
         self.assertTrue(d["cupo"]["ok"])
         self.assertEqual(d["elegidas"], ["T1"])
 
-    # NOTA: test_en_marcha_reduce_las_elegidas_y_llena_el_tope
-    # El comportamiento "2 Opus en marcha" (cupo.ok=false cuando en_marcha >= max_agentes)
-    # NO existe en main (cupo_claude no mira en_marcha). La rama lo esperaba pero no se integró.
-    # Si se añade esa lógica en alta_capacidad_logica.py, este test sería:
-    # def test_en_marcha_reduce_las_elegidas_y_llena_el_tope(self):
-    #     cola, progreso, limites = self._preparar()
-    #     d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
-    #                          "--limites", limites, "--json", "--en-marcha", "1").stdout)
-    #     self.assertEqual(d["elegidas"], ["T1"])
-    #     d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
-    #                          "--limites", limites, "--json", "--en-marcha", "2").stdout)
-    #     self.assertFalse(d["cupo"]["ok"])
-    #     self.assertIn("2 Opus en marcha", d["cupo"]["motivo"])
-    #     self.assertEqual(d["elegidas"], [])
+    def test_en_marcha_reduce_las_elegidas_y_llena_el_tope(self):
+        # (ALT1021Cc, rescatado de la rama nube/39867287871) Con agentes Opus ya en marcha
+        # el cupo se dice honesto: «ya hay N Opus en marcha (tope 2)» y no se elige nadie.
+        cola, progreso, limites = self._preparar()
+        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                                    "--limites", limites, "--json", "--en-marcha", "1").stdout)
+        self.assertTrue(d["cupo"]["ok"], d["cupo"]["motivo"])
+        self.assertEqual(d["elegidas"], ["T1"])
+        d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
+                                    "--limites", limites, "--json", "--en-marcha", "2").stdout)
+        self.assertFalse(d["cupo"]["ok"])
+        self.assertIn("2 Opus en marcha", d["cupo"]["motivo"])
+        self.assertEqual(d["elegidas"], [])
 
 
 if __name__ == "__main__":

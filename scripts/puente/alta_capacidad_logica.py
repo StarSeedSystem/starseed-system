@@ -45,10 +45,13 @@ def necesita_alta(tarea: Dict[str, Any], entrada: Optional[Dict[str, Any]]) -> b
 
 def cupo_claude(lecturas: List[Dict[str, Any]], ahora: datetime,
                 tope_semana: int = 80, tope_sesion: int = 70,
-                frescura_h: int = 6) -> Tuple[bool, str]:
+                frescura_h: int = 6, en_marcha: int = 0,
+                max_agentes: int = 2) -> Tuple[bool, str]:
     """Revisa si hay cupo de Claude según `~/.starseed/limites-claude.json`.
 
-    Devuelve (bool, mensaje_explicativo).
+    Devuelve (bool, mensaje_explicativo). Regla del carril (2026-10-21): semana < 80 %,
+    sesión < 70 % y como mucho `max_agentes` agentes Opus a la vez — con `en_marcha`
+    ya lanzados y sin hueco, no hay cupo para más.
     """
     # Sin lecturas → lectura vieja.
     if not lecturas:
@@ -89,6 +92,13 @@ def cupo_claude(lecturas: List[Dict[str, Any]], ahora: datetime,
     # Tope justo en 80 o 70 debe rechazar.
     if semana >= tope_semana or sesion >= tope_sesion:
         return False, f"semana {semana:g} % · sesión {sesion:g} % (tope superado)"
+    # Como mucho `max_agentes` agentes Opus a la vez (regla del carril, 2026-10-21).
+    try:
+        en_marcha_n = max(0, int(en_marcha or 0))
+    except (TypeError, ValueError):
+        en_marcha_n = 0
+    if en_marcha_n >= max_agentes:
+        return False, "ya hay %d Opus en marcha (tope %d)" % (en_marcha_n, max_agentes)
     return True, f"semana {semana:g} % · sesión {sesion:g} %"
 
 

@@ -50,6 +50,29 @@ class TestCupoClaude(unittest.TestCase):
         vieja = {"t":(ahora-timedelta(hours=10)).isoformat(),"semana_pct":10,"sesion_pct":10}
         ok, msg = cupo_claude([vieja], ahora, frescura_h=6)
         self.assertFalse(ok); self.assertIn("lectura vieja", msg)
+    def test_en_marcha_al_tope_sin_cupo(self):
+        ahora = datetime.now(timezone.utc)
+        ok, msg = cupo_claude([{"t": ahora.isoformat(), "semana_pct": 10, "sesion_pct": 20}],
+                              ahora, en_marcha=2)
+        self.assertFalse(ok); self.assertIn("2 Opus en marcha", msg)
+    def test_en_marcha_con_hueco_cupo(self):
+        ahora = datetime.now(timezone.utc)
+        ok, msg = cupo_claude([{"t": ahora.isoformat(), "semana_pct": 10, "sesion_pct": 20}],
+                              ahora, en_marcha=1)
+        self.assertTrue(ok); self.assertIn("semana", msg)
+    def test_en_marcha_negativo_cuenta_como_cero(self):
+        ahora = datetime.now(timezone.utc)
+        ok, _ = cupo_claude([{"t": ahora.isoformat(), "semana_pct": 10, "sesion_pct": 20}],
+                            ahora, en_marcha=-3)
+        self.assertTrue(ok)
+    def test_max_agentes_personalizado(self):
+        ahora = datetime.now(timezone.utc)
+        ok, msg = cupo_claude([{"t": ahora.isoformat(), "semana_pct": 10, "sesion_pct": 20}],
+                              ahora, en_marcha=3, max_agentes=4)
+        self.assertTrue(ok)
+        ok, msg = cupo_claude([{"t": ahora.isoformat(), "semana_pct": 10, "sesion_pct": 20}],
+                              ahora, en_marcha=4, max_agentes=4)
+        self.assertFalse(ok); self.assertIn("4 Opus en marcha", msg)
 
 
 class TestElegir(unittest.TestCase):
