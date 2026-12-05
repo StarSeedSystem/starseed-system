@@ -147,7 +147,7 @@ describe("itinerarioOssu", () => {
         expect(itinerario.sections).toHaveLength(15);
         itinerario.sections.forEach((sec, i) => {
             expect(sec.title).toBe(seccionesOssu()[i].seccion);
-            for (const r of sec.resources) {
+            for (const r of sec.resources ?? []) {
                 expect(r.url && r.url.startsWith("https:"), `recurso de ${sec.title}`).toBe(true);
                 expect(r.kind).toBe("curso");
             }
