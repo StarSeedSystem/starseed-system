@@ -27,6 +27,7 @@ const ARCHIVO_ID_INSTALACION: &str = "aparato-id";
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct HuellaEstado {
     pub huella: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub id_guardado: Option<String>,
     pub creado: Option<String>,
 }
