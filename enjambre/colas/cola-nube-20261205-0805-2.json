@@ -1,0 +1,118 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "IMG-agentes-productor-ia-parte-1-criterio-ia",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 · Criterio IA vs. local, dirección de fotografía y contexto fijo del proyecto «paz»",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 · Criterio IA vs. local, dirección de fotografía y contexto fijo del proyecto «paz». # 07 Higgsfield · Preparación técnica y dirección de fotografía (Parte 1)\n\n**Proyecto:** #03 · «Una solución para la paz :)» · MetaGenesis (Sociedad StarSeed)  \n**Estado:** Propuesta de preproducción. **Cero créditos consumidos y cero generaciones ejecutadas** hasta aprobación expresa de Maggasukha (cuenta Plus `@maggasukha`, 1000 créditos/mes).\n\n---\n\n## 1. Reparto de producción: por qué IA solo en tomas concretas\n\nBajo la regla **Blender local primero**, el 94 % del metraje de la película (8:51, 24 fps), de la versión de 5:00 (24 fps) y de las tres cápsulas 9:16 (< 60 s, 30 fps) se resuelve s Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "ola": "1021G",
+   "id": "GUI1021Id-d2b",
+   "titulo": "Guía sin cuenta · puerta común abrirGuia y reglas del modo invitado (puro) (parte 2 de 2)",
+   "archivos": [
+    "src/lib/onboarding/__tests__/guia-acceso.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/guias-introduccion.md (§5 sobre todo). §5. Módulo puro: `EVENTO_ABRIR_GUIA = \"starseed:open-guide\"` (igual que `OPEN_GUIDE_EVENT` de aurora-guide; la prueba lo compara leyendo el texto del archivo, sin importarlo), `abrirGuia({desde, temaInicial?})` (despacha el evento con ese detalle; sin `window`, no hace nada), `modoGuia(haySesion)` → 'invitado' | 'cuenta', `accionesDelPaso(modo)` → en invitado sin «Ir» ni «Hazlo por mí» y con la etiqueta «Disponible al entrar», `zGuia(desde, haySesion)` → 240 si se abre desde una ventana de acceso o sin sesión, si no el valor de hoy, y `unirVistas(local, cuenta)` (lo visto como invitado se une a la marca de la cuenta sin perder nada). Pruebas. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; nada de `any`; textos en español con acentos; accesible (teclado, dianas de 44 px, cursor pointer, reduced-motion); honestidad radical.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40388957671`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40388957671:refs/remotes/origin/nube/40388957671\"` y `git cherry-pick --no-commit 339b02960127 4720222967e6`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/protomolecula/gobierno/__tests__/ayudas-prueba.ts, src/components/protomolecula/gobierno/__tests__/gobierno-proto-resumen.test.tsx, src/components/protomolecula/gobierno/__tests__/seccion-gobierno-proto.test.tsx, src/components/protomolecula/gobierno/ayudas-prueba.ts, src/lib/onboarding/__tests__/guia-acceso.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "revisor": {
+    "origen": "GUI1021Id",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   },
+   "revisor_quitadas": [
+    "GUI1021Id-d1"
+   ],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40388957671"
+  },
+  {
+   "id": "IMG-agentes-reimaginada-agentes-guionista-pa",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 2: Referentes reales de identidad audiovisual, sonido y formato vertical",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 2: Referentes reales de identidad audiovisual, sonido y formato vertical. # Referentes reales de identidad audiovisual y motion branding\n**Proyecto #14 · Etapa 01** | **Criterio:** analizar obras y sistemas reales para extraer principios transferibles **sin copiar** estéticas ni importar rigideces ajenas al principio de «organismo vivo».\n\n## 1. Criterio explícito de selección\nEn lugar de una lista intuitiva, cada referente responde a una necesidad verificada en la auditoría:\n\n1. **Arquitectura multimarca y rigor de servicio público:** cómo conviven 7 áreas distintas bajo una sola voz reconocible.\n2. **Modularidad generativa y física de movimiento:** cómo un sistema  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "RTVZF1015T",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · Llamadas grupales con bots: cada uno se transcribe en su neurona, el bot contesta con voz en la llamada",
+   "archivos": [
+    "src/lib/llamadas/__tests__/bot-en-llamada.test.ts"
+   ],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea VZF1015T («Llamadas grupales con bots: cada uno se transcribe en su neurona, el bot contesta con voz en la llamada») se hizo en main por otro camino; su rama nube/41107795741 queda archivada en `refs/archivo/nube/41107795741` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.88)\n\nTU TAREA (RTVZF1015T · solo estos archivos: src/lib/llamadas/__tests__/bot-en-llamada.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/lib/llamadas/__tests__/bot-en-llamada.test.ts\n    it(\"corta al bot en cuanto una persona comparte texto\", () => {\n        const estado: EstadoTurnos = { ...estadoInicialTurnos(), bot: { id: \"bot\", desde: 0 } };\n        const d = textoPersona(estado, frase(\"p1\", \"hola\", 10));\n        expect(d.accion).toBe(\"cortar\");\n        expect(d.estado.bot).toBeNull();\n        expect(d.estado.frases).toHaveLength(1);\n    });\n\n# src/lib/llamadas/__tests__/bot-en-llamada.test.ts\n    it(\"ignora la frase vacía y el eco inmediato del mismo texto\", () => {\n        const e = estadoInicialTurnos();\n        expect(textoPersona(e, frase(\"p1\", \"   \", 5)).estado).toBe(e);\n        const primera = textoPersona(e, frase(\"p1\", \"hola\", 5)).estado;\n        const eco = textoPersona(primera, frase(\"p1\", \"hola\", 100));\n        expect(eco.accion).toBe(\"nada\");\n        expect(eco.estado).toBe(primera);\n    });\n\n# src/lib/llamadas/__tests__/bot-en-llamada.test.ts\n    it(\"espera al silencio exigido antes de contestar\", () => {\n        const { estado } = textoPersona(estadoInicialTurnos(), frase(\"p1\", \"¿qué tal?\", 0));\n        const antes = evaluarTurno(estado, SILENCIO_RESPUESTA_MS - 1, { responder: cerebro(\"mucho gusto\") });\n        expect(antes.accion).toBe(\"nada\");\n        const despues = evaluarTurno(estado, SILENCIO_RESPUESTA_MS, { responder: cerebro(\"mucho gusto\") });\n        expect(despues.accion).toBe(\"responder\");\n        expect(despues.texto).toBe(\"mucho gusto\");\n        expect(despues.estado.frases).toHaveLength(0);\n    });\n\n# src/lib/llamadas/__tests__/bot-en-llamada.test.ts\n    it(\"no responde si ya hay un bot sonando, ni repite la pregunta si el cerebro calló\", () => {\n        const bot = evaluarTurno(textoPersona(estadoInicialTurnos(), frase(\"p1\", \"hola\", 0)).estado, 800, { responder: cerebro(\"hola\") }).estado;\n        expect(evaluarTurno({ ...bot, bot: { id: \"bot\", desde: 800 } }, 900, { responder: cerebro(\"hola\") }).accion).toBe(\"nada\");\n        const silencio = evaluarTurno(textoPersona(estadoInicialTurnos(), frase(\"p1\", \"hola\", 0)).estado, 800, { responder: () => null });\n        expect(silencio.accion).toBe(\"nada\");\n        expect(evaluarTurno(silencio.estado, 2000, { responder: () => \"atrás\" }).accion).toBe(\"nada\");\n    });\n\n# src/lib/llamadas/__tests__/bot-en-llamada.test.ts\n    it(\"elige el de menor latencia y deja fuera lo caído, lo ajeno y el sin memoria\", () => {\n        const r = elegirServidorVoz(\n            [c(\"a\", 90, { deConfianza: false }), c(\"b\", 70, { online: false }), c(\"e\", 95, { ramLibreMB: 100 }), c(\"c\", 80)],\n            null,\n            { ramMinimaMB: 500 },\n        );\n        expect(r?.id).toBe(\"c\");\n    });\n\n# src/lib/llamadas/__tests__/bot-en-llamada.test.ts\n    it(\"histéresis: conserva el vigente salvo mejora clara, y hace relevo si se cae\", () => {\n        const vigente = c(\"v\", 100);\n        expect(elegirServidorVoz([c(\"n\", 85), vigente], vigente)?.id).toBe(\"v\");\n        expect(elegirServidorVoz([c(\"n\", 70), vigente], vigente)?.id).toBe(\"n\");\n        const caido = c(\"v\", 100, { online: false });\n        expect(elegirServidorVoz([caido, c(\"s\", 190)], caido)?.id).toBe(\"s\");\n    });\n\n# src/lib/llamadas/__tests__/bot-en-llamada.test.ts\n    it(\"responde tras el silencio y una persona lo corta en mitad de la frase\", async () => {\n        let alTexto!: (f: FrasePersona) => void;\n        let tocado = 0;\n        const recibidos: string[] = [];\n        const bot = engancharBot(\n            { onTexto: (cb) => (alTexto = cb) },\n            {\n                botId: \"bot\",\n                responder: () => \"todo en orden\",\n                sintetizar: async (texto) => { recibidos.push(texto); return null; },\n                callar: () => { tocado += 1; },\n                ahora: (() => { let t = 0; return () => (t += 1000); })(),\n                silencioMs: 10,\n            },\n        );\n        alTexto(frase(\"p1\", \"hola\", 0));\n        expect(bot.pulsar().accion).toBe(\"responder\");\n        expect(bot.estado().bot?.id).toBe(\"bot\");\n        await Promise.resolve();\n        expect(recibidos).toEqual([\"todo en orden\"]);\n        alTexto(frase(\"p2\", \"espérate\", 500));\n        expect(tocado).toBe(1);\n        expect(bot.estado().bot).toBeNull();\n        bot.cerrar();\n    });\n```",
+   "origen": {
+    "revision": "revisar_ramas_nube",
+    "tarea": "VZF1015T",
+    "rama": "nube/41107795741"
+   }
+  },
+  {
+   "id": "RTINF1025Dd",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · Currículo OSSU como datos + temas de informática en Educación",
+   "archivos": [
+    "src/lib/__tests__/educacion-ossu.test.ts"
+   ],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea INF1025D («Currículo OSSU como datos + temas de informática en Educación») se hizo en main por otro camino; su rama nube/a1-20261102-031624-INF1025D queda archivada en `refs/archivo/nube/a1-20261102-031624-INF1025D` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.87)\n\nTU TAREA (RTINF1025Dd · solo estos archivos: src/lib/__tests__/educacion-ossu.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/lib/__tests__/educacion-ossu.test.ts\n    it(\"63 cursos y 15 secciones, como dice el contrato de la ola 1025R\", () => {\n        expect(DATOS.cursos.length).toBe(63);\n        expect(DATOS.cursos_total).toBe(63);\n        expect(seccionesOssu()).toHaveLength(15);\n    });\n\n# src/lib/__tests__/educacion-ossu.test.ts\n    it(\"el aviso de licencia habla de enlazar, no de copiar\", () => {\n        expect(AVISO_LICENCIA_OSSU).toContain(\"anfitriones\");\n        expect(AVISO_LICENCIA_OSSU).toContain(\"nunca copia ni redistribuye\");\n    });\n\n# src/lib/__tests__/educacion-ossu.test.ts\n    it(\"todo nodo de curso y de sección existe en BUILTIN_NODES\", () => {\n        const nodos = [...nodosConOssu(), ...DATOS.cursos.map((c) => c.nodo)];\n        for (const id of nodos) {\n            expect(NODOS_ID.has(id), `el nodo ${id} no está en BUILTIN_NODES`).toBe(true);\n        }\n    });\n\n# src/lib/__tests__/educacion-ossu.test.ts\n    it(\"cursosDeNodo() filtra por el nodo de cada curso\", () => {\n        for (const c of cursosDeNodo(\"top-seguridad-informatica\")) {\n            expect(c.nodo).toBe(\"top-seguridad-informatica\");\n        }\n        expect(cursosDeNodo(\"top-seguridad-informatica\").length).toBeGreaterThanOrEqual(8);\n        expect(cursosDeNodo(\"nodo-que-no-existe\")).toEqual([]);\n    });\n\n# src/lib/__tests__/educacion-ossu.test.ts\n    it(\"buscarEnOssu ignora acentos y mayúsculas\", () => {\n        expect(buscarEnOssu(\"SEGURIDAD\")).toEqual(buscarEnOssu(\"seguridad\"));\n    });\n\n# src/lib/__tests__/educacion-ossu.test.ts\n    it(\"itinerarioOssu() tiene una sección por sección OSSU y ningún recurso sin URL\", () => {\n        const itinerario = itinerarioOssu();\n        expect(itinerario.kind).toBe(\"itinerario\");\n        expect(itinerario.title).toBe(\"Ruta de Ciencias de la Computación (OSSU)\");\n        expect(itinerario.sections).toHaveLength(15);\n        itinerario.sections.forEach((sec, i) => {\n            expect(sec.title).toBe(seccionesOssu()[i].seccion);\n            for (const r of sec.resources) {\n                expect(r.url && r.url.startsWith(\"https:\"), `recurso de ${sec.title}`).toBe(true);\n                expect(r.kind).toBe(\"curso\");\n            }\n        });\n    });\n```",
+   "origen": {
+    "revision": "revisar_ramas_nube",
+    "tarea": "INF1025D",
+    "rama": "nube/a1-20261102-031624-INF1025D"
+   }
+  },
+  {
+   "id": "RTHFR1018Hd",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · Protomolécula · el servicio hyperframes en los servicios locales conocidos",
+   "archivos": [
+    "src/lib/protomolecula/__tests__/servicio-local.test.ts"
+   ],
+   "prompt": "ORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea HFR1018Hb («Protomolécula · el servicio hyperframes en los servicios locales conocidos») se hizo en main por otro camino; su rama nube/41518451047 queda archivada en `refs/archivo/nube/41518451047` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.88)\n\nTU TAREA (RTHFR1018Hd · solo estos archivos: src/lib/protomolecula/__tests__/servicio-local.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/lib/protomolecula/__tests__/servicio-local.test.ts\n  it(\"la definición es la del contrato: puerto 4490, salud en /salud y plazo propio de 15 min\", () => {\n    expect(HF).toEqual({ id: \"hyperframes\", nombre: \"HyperFrames\", puerto: 4490, rutaSalud: \"/salud\", tiempoMs: 900_000 });\n    expect(validarDefinicion(HF)).toBeNull();\n    expect(SERVICIOS_CONOCIDOS).toHaveLength(3); // nada más cambió\n  });\n\n# src/lib/protomolecula/__tests__/servicio-local.test.ts\n  it(\"la salud se consulta SOLO en 127.0.0.1:4490/salud, con GET y sin exigir el token\", async () => {\n    const f = vi.fn<FetchLocal>(async () => resp(200, '{\"ok\":true}'));\n    expect((await sondearServicio(HF, f, { leerVariable: () => undefined })).vivo).toBe(true);\n    expect(f.mock.calls).toHaveLength(1);\n    const [url, init] = f.mock.calls[0] as [string, PeticionLocal];\n    expect(url).toBe(\"http://127.0.0.1:4490/salud\");\n    const destino = new URL(url);\n    expect(destino.hostname).toBe(\"127.0.0.1\");\n    expect(Number(destino.port)).toBe(4490);\n    expect(init).toMatchObject({ method: \"GET\", redirect: \"manual\", headers: { accept: \"application/json\" } });\n    expect(init.headers.authorization).toBeUndefined();\n  });\n\n# src/lib/protomolecula/__tests__/servicio-local.test.ts\n  it(\"el plazo propio (tiempoMs: 900000) manda en las llamadas: 30 s no corta, 15 min sí\", async () => {\n    const { reloj, avanzar } = relojFalso();\n    let senal: AbortSignal | undefined;\n    const colgado: FetchLocal = (_u, i) => {\n      senal = i.signal;\n      return new Promise((_, rej) => i.signal.addEventListener(\"abort\", () => rej(new Error(\"abortado\"))));\n    };\n    const p = llamarServicio(HF, \"/render\", {}, colgado, { reloj });\n    avanzar(30_000); // el plazo por defecto pasaría: aún no corta\n    expect(senal?.aborted).toBe(false);\n    avanzar(870_000); // total 900.000 ms\n    expect(await p).toMatchObject({ ok: false, fallo: \"tiempo\", ms: 900_000 });\n    expect(senal?.aborted).toBe(true);\n  });\n```",
+   "origen": {
+    "revision": "revisar_ramas_nube",
+    "tarea": "HFR1018Hb",
+    "rama": "nube/41518451047"
+   }
+  },
+  {
+   "id": "CAP1205",
+   "ola": "capacidad-1002",
+   "titulo": "Encaje de modelo por memoria libre en cada neurona",
+   "archivos": [
+    "src/lib/capacidad/encaje-bonsai.ts",
+    "src/lib/capacidad/__tests__/encaje-bonsai.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro NUEVO en src/lib/capacidad/encaje-bonsai.ts (TypeScript estricto, sin any, sin red, sin credenciales, sin git, sin Date.now ni aleatoriedad) que decida qué modelo Ternary Bonsai predeterminado corresponde a una neurona según su memoria libre en MB. Exporta: (1) el tipo Neurona = 'servidor' | 'computadora' | 'movil' | 'web' con su etiqueta en español acentuada; (2) la tabla CANDIDATOS_BONSAI con al menos {id, nombre, tamanoMb, neuroNaMinima} para 'bonsai-2.5-27b' (Q2_0, 7670 MB, requiere 10240 MB libres), 'bonsai-2-9b' (Q2_0, 2560 MB), 'bonsai-2-4b' (Q2_0, 1210 MB), 'bonsai-2-2b' (Q2_0, 550 MB) y 'bonsai-1.7b-onnx' (~500 MB, solo web); (3) encajeBonsai({neurona, memoriaLibreMb}) que devuelva {modelo, cabe: true} con el candidato más grande que quepa y esté permitido para esa neurona, o {modelo: null, cabe: false, sugerenciaRemota: true, motivo} si ni el menor cabe, respetando el reparto por aparato del plan (servidor, computadora, movil, web); (4) resumenEncaje(lista) que agrupe por modelo y cuente, ordenado por tamaño descendente. Comentarios y textos en español con acentos, máximo 120 líneas. Añade pruebas puras en src/lib/capacidad/__tests__/encaje-bonsai.test.ts con vitest importando { describe, it, expect } desde 'vitest' (globals en false): neurona servidor con 18 GB libres elige 27B, servidor con 3 GB elige 9B, movil con 700 MB elige 2B, computadora con 1200 MB elige 4B, web elige ONNX, memoria insuficiente devuelve cabe false con sugerenciaRemota true, y resumenEncaje cuenta y ordena correctamente. No toques archivos existentes ni importes nada de src/lib/agentes.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "CAP1205",
+   "IMG-agentes-reimaginada-agentes-guionista-pa",
+   "IMG-agentes-productor-ia-parte-1-criterio-ia",
+   "GUI1021Id-d2b",
+   "RTHFR1018Hd",
+   "RTINF1025Dd",
+   "RTVZF1015T"
+  ]
+ }
+}
