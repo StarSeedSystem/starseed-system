@@ -3813,7 +3813,7 @@ def fusionar_progreso(memoria, disco, propias):
     """Funde dos fotos sin permitir que una tarea cerrada vuelva a `en_curso`.
 
     (2026-10-23) Una tarea propia que en memoria está `reasignada` la lleva OTRO medio: este
-    orquestador no la trabaja, así que lo que diga el disco es más nuevo. Sin esto, AV1011F y
+    orquestador no la trabaja, así que lo que dice el disco es más nuevo. Sin esto, AV1011F y
     SP092936 (prestadas al carril de Claude en la nube cuando entraron en la tanda) volvían a
     «reasignada» en cada guardado aunque el carril ya las hubiera devuelto a `pendiente`, y
     traer_nube no traía sus ramas («la tarea está reasignada ahora mismo»)."""
