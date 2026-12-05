@@ -1,0 +1,101 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "id": "IMG-agentes-jefe-produccion-3d-parte-4-espec-d1",
+   "titulo": "Parte 4 · Especificación para HyperFrames, figcraft, frontend-slides, gobernanza y piloto #3 (parte 1 de 2)",
+   "archivos": [
+    "starseed-tokens.js"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 · Especificación para HyperFrames, figcraft, frontend-slides, gobernanza y piloto #3. # Plantillas por formato y red · Versión recomendada (Parte 4 de 4)\n**Proyecto #14 · Etapa 03** | Especificación de ingeniería creativa para HyperFrames, `motion-graphics`, `figcraft`, `frontend-slides`, `embedded-captions`, gobernanza y despliegue en el piloto #3.\n\n## 13. Especificación para construir en HyperFrames y `motion-graphics`\nEl kit se implementa como un paquete paramétrico único (*en desarrollo*) donde una misma fuente de tokens alimenta los cuatro formatos sin duplicar estilos a mano.\n\n### 13.1 Contrato de tokens y propiedades (`starseed-tokens.json`)\nCada escena en **HyperFrames* Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde.\n\n## PARTE 1 DE 2 (la dirección dividió IMG-agentes-jefe-produccion-3d-parte-4-espec: falla por sí misma (tarea:otro))\nEn esta parte tocas SOLO: starseed-tokens.js. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "IMG-agentes-jefe-produccion-3d-parte-4-espec",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:otro)"
+   }
+  },
+  {
+   "id": "IMG-agentes-reimaginada-agentes-director-pro",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1: Lenguaje de forma, regla cromática Trinity, 04 bocetos en Blender y 05 referencias",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1: Lenguaje de forma, regla cromática Trinity, 04 bocetos en Blender y 05 referencias. # Proyecto #09 · Personajes icono de StarSeed · Próximos pasos (04–09)\n\n**Versión recomendada · Dirección de Producción · Fecha: 02-12-2026 · Estado: en desarrollo (toda pieza se rotula «visualización» hasta aprobación)**\n\nEstos pasos traducen la **Ontocracia Ciberdélica Transhumanista Comunista** (*Documento Maestro §2*) y los siete principios de diseño de StarSeed en organismos visuales cálidos, táctiles y alcanzables. Frente al alarmismo, aplicamos periodismo de soluciones y una revolución de diseño constructiva: mostrar tecnología viva que respira junto al mundo material sin copiar mascota Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "DD1002",
+   "ola": "capacidad-1002",
+   "titulo": "Deduplicador de tareas de la cola",
+   "archivos": [
+    "src/lib/capacidad/deduplicador-cola-DD1002.ts",
+    "src/lib/capacidad/__tests__/deduplicador-cola-DD1002.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro y pequeño en src/lib/capacidad/deduplicador-cola-DD1002.ts (máximo 120 líneas, TypeScript estricto, sin `any`, sin red, sin credenciales, sin git, sin tocar archivos existentes). Define el tipo `TareaCola = { id: string; ola: string; titulo: string; archivos: string[] }` y el tipo `ResultadoDeduplicado = { tareasUnicas: TareaCola[]; duplicados: { id: string; motivo: 'id-repetido' | 'archivo-compartido' | 'titulo-equivalente'; conId: string }[]; conflictosArchivo: { archivo: string; ids: string[] }[]; ok: boolean }`. Implementa `normalizarTitulo(titulo: string): string` que pasa a minúsculas, quita acentos, elimina signos y colapsa espacios; y `deduplicarCola(tareas: TareaCola[]): ResultadoDeduplicado` con estas reglas: 1) un `id` repetido dentro de la misma llamada marca 'id-repetido' y conserva la primera aparición; 2) dos tareas distintas que declaran el mismo archivo en `archivos` se anotan en `conflictosArchivo` y la segunda se marca 'archivo-compartido' (un archivo no puede tener dos dueños); 3) dos títulos con la misma forma normalizada se consideran la misma tarea y la segunda se marca 'titulo-equivalente'; 4) `ok` es true solo cuando no hay duplicados ni conflictos. No lances excepciones con entradas vacías o campos ausentes: trátalas como lista vacía o cadena vacía. Escribe además src/lib/capacidad/__tests__/deduplicador-cola-DD1002.test.ts con `import { describe, it, expect } from \"vitest\"` (globals está en false): cubre cola vacía, cola sin duplicados, id repetido, archivo compartido por dos tareas, títulos equivalentes con acentos y mayúsculas, mezcla de los tres motivos y el valor de `ok` en cada caso. Solo pruebas puras, sin mocks de módulos de Node.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "PEND1b",
+   "ola": "PEN1116",
+   "titulo": "macOS como aparato controlado (1/3): lógica pura de permisos y regla G de macOS",
+   "archivos": [
+    "native/src-tauri/src/control_macos_logica.rs",
+    "native/src-tauri/src/lib.rs"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md. Contrato `architecture/control-remoto-entre-neuronas.md` §3 y «Lo que se queda fuera»: macOS necesita su propia ronda (Grabación de pantalla, Accesibilidad y Monitorización de entrada, que SOLO concede la persona); ya existe el motor `native/src-tauri/src/ventana_remota.rs` (xcap para capturar, enigo para clic/teclado) con préstamo de ventana (`prestamo_ventana.rs`). Esta es la parte pura. Escribe `control_macos_logica.rs` (sin E/S, prueba en cualquier sistema con `cargo test --lib`): `faltan_permisos_macos(grabacion: bool, accesibilidad: bool, monitorizacion: bool) -> Vec<&'static str>` con palabras `grabacion-pantalla`, `accesibilidad`, `monitorizacion-entrada` (en ese orden); `ventana_protegida_macos(app: &str, titulo: &str) -> bool` = la REGLA G de macOS: devuelve true para los ajustes de Privacidad y seguridad / Seguridad y privacidad (Ajustes del Sistema, con título «Privacidad»/«Privacy»), los diálogos de autenticación y de permisos del sistema (SecurityAgent, «Autenticación», `loginwindow`, UserNotificationCenter con peticiones de permiso), el Instalador, y el Llavero cuando pide contraseña; mayúsculas y acentos no importan; false para Safari, Finder, editores, etc. `hay_pausa_local(segundos_desde_ultima_entrada_real: f64) -> bool` (pausa si hubo entrada de la persona hace <3 s, igual que Android: «Toque local» de §12). En `lib.rs` solo `mod control_macos_logica; // PEND1`. PRUEBAS: tabla de ventanas (≥12 casos de cada lado), los ocho estados de permisos, bordes de la pausa. COMPRUEBA: `cd native/src-tauri && cargo test --lib control_macos_logica` y `cargo check` verdes. NO se puede comprobar en esta nube (no hay aparato): entrega lógica pura con sus pruebas `cargo test --lib` (en `native/src-tauri`) y di en el commit, en una lista, qué debe mirar Alex en su aparato; nada se da por probado.\n\nREGLAS DE LA CASA (valen aunque no las repita la tarea): toca SOLO los archivos de la lista `archivos`; ≤3 archivos y ≤120 líneas por archivo (si no cabe, para y di qué falta: no lo estires ni lo resumas); sin `any`; español neutro con acentos; nunca escribas «Mando», «Puente de Mando» ni «Centro de Mando» en texto visible (la interfaz dice Genesis); sin red real en las pruebas; ni `git push` ni publicar ni aplicar migraciones; no imprimas ni guardes claves. El asunto de tu commit empieza por `PEND1:` y dice qué comprobaste y qué NO pudiste comprobar.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/44431215473`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: ec>\", then run\nhint: \"git cherry-pick --continue\".\nhint: You can instead skip this commit with \"git cherry-pick --skip\".\nhint: To abort and get back to the state before \"git cherry-pick\",\nhint: run \"git cherry-pick --abort\".\nhint: Disable this message with \"git config set advice.mergeConflict false\"). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/44431215473:refs/remotes/origin/nube/44431215473\"` y `git cherry-pick --no-commit be841f4719f6`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: native/src-tauri/Cargo.lock, native/src-tauri/src/control_macos_logica.rs, native/src-tauri/src/lib.rs.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/44431215473"
+  },
+  {
+   "id": "JL10b",
+   "ola": "JLA1116A",
+   "titulo": "Laya para el planificador: rellenar respuestasLaya del router",
+   "archivos": [
+    "src/lib/astraura/laya/preguntar-plan.ts",
+    "src/lib/astraura/laya/__tests__/preguntar-plan.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: architecture/jev-entrena-laya.md (si aún no está en el repo, rige este texto). Lee AGENTS.md. §2 (nadie rellena `respuestasLaya` del router, `src/ai/astraura/router.ts:987`). Puro con dependencias inyectadas: `respuestasParaPlan(textoTarea, deps)` llama a `preguntarALaya` (`cliente-laya.ts:76`) con el punto `plan.dificultad` y devuelve `RespuestasLaya` (`router-laya.ts`) o null si Laya no llegó a tiempo; nunca espera más que el plazo del medio. PRUEBAS con `fetch` y reloj falsos: respuesta a tiempo, plazo vencido -> null, error de red -> null, respuesta mal formada -> null.\n\nREGLAS DE LA CASA: SOLO ESCRIBES ARCHIVOS. No ejecutes comandos (ni vitest, ni tsc, ni git, ni node, ni npm): las pruebas y la comprobación de tipos las pasa el orquestador después; deja escritas las pruebas listadas. Toca SOLO los archivos de `archivos` (≤3; en uno existente tu cambio es ≤60 líneas, en uno nuevo ≤120 líneas; si no cabe, para y di qué falta en un comentario al inicio del archivo de pruebas). Sin `any`; español neutro con acentos; nunca escribas «Mando», «Puente de Mando» ni «Centro de Mando» en texto visible; módulos puros sin red ni `node:*` (Python: sin red ni `~/.starseed`, rutas y lectores se inyectan) salvo que la tarea diga otra cosa (red, reloj y almacenamiento se INYECTAN); ni `git push` ni publicar ni aplicar migraciones; no imprimas ni guardes claves; nada se inventa: si algo no se puede saber, el código lo dice. Si tus pruebas necesitan un dato que no puedes leer, escríbelas con el dato inyectado.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/43798115047`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 43820415679) falla «pruebas TS»: 6-11-16T07:09:30.0727787Z \u001b[2m      Tests \u001b[22m \u001b[1m\u001b[31m1 failed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[1m\u001b[32m4370 passed\u001b[39m\u001b[22m\u001b[2m | \u001b[22m\u001b[33m2 skipped\u001b[39m\u001b[90m (4373)\u001b[39m\n2026-11-16T07:09:30.0756922Z \u001b[2m   Start at \u001b[22m 07:02:17\n2026-11-16T07:09:30.0817851Z \u001b[2m   Duration \u001b[22m 432.70s\u001b[2m (transform 25.97s, setup 28.21s, collect 228.86s, tests 284.77s, environment 125.86s, prepare 34.41s)\u001b[22m\n2026-11-16T07:09:30.0856512Z \n2026-11-16T07:09:30.0881160Z \n2026-11-16T07:09:30.0922619Z ##[error]AssertionError: expected \"spy\" to be called 1 times, but got 0 times\n ❯ src/lib/banco-llamadas/__tests__/app-latido.test.ts:112:24\n\n\n2026-11-16T07:09:30.4679660Z ##[error]Process completed with exit code 1.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/43798115047:refs/remotes/origin/nube/43798115047\"` y `git cherry-pick --no-commit 4c77ab6b5872 5f8d63923541 e05485cf0217 28ede95af76e`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/ai/astraura/router.ts, src/components/aurora/setup/aurora-setup-center.tsx, src/components/onboarding/aurora-guide.tsx, src/hooks/__tests__/use-timeout-interaction.test.ts, src/hooks/use-timeout-interaction.ts, src/lib/astraura/laya/__tests__/preguntar-plan.test.ts, src/lib/astraura/laya/preguntar-plan.ts, src/lib/mando/areas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/43798115047"
+  },
+  {
+   "id": "MTN1027K2c",
+   "ola": "1027N · Automejora recursiva (Meta^n)",
+   "titulo": "Genesis · Capas · propuestas de la automejora y «Mandar al enjambre»",
+   "archivos": [
+    "src/components/mando/panel-capas-red.tsx",
+    "src/app/api/mando/capas/route.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; módulos puros sin `node:*` si los importa el cliente (CLAUDE.md, trampa 11); nada de claves ni rutas del disco en el código; tipos con `bash scripts/enjambre/tsc-turno.sh`, nunca `npx tsc` a pelo.\n\nContexto (Alex, 2026-10-27): Meta^n (minnesotanlp/meta-n, MIT) «para todo el automejoramiento de cada capa de conciencia mesh automejorable de toda Astraura, con Colibri y los demás sistemas locales y mesh autoadaptables». Contrato: `architecture/automejora-meta-n.md` (léelo entero, sobre todo §3: Meta^n PROPONE dentro de una caja Docker sin red ni claves; el juez de StarSeed decide fuera de la caja sin ejecutar nada suyo; las funciones de ayuda nunca se cargan en caliente). Lo que hace falta de Meta^n está en `integraciones-de-codigo/meta-n/README-starseed.md`.\n\nEn Genesis · Capas: la última noche (como en Ajustes) y la lista de `starseed_memory_root/olas/propuestas-automejora/*.json` con «Mandar al enjambre» (POST `{accion: \"mandar-propuesta\", archivo, id}` en la ruta de capas: copia ESA tarea a `starseed_memory_root/olas/cola-automejora-<fecha>.json` y la marca enviada en la propuesta) y «Descartar».\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261105-021819-MTN1027K2b`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261105-021819-MTN1027K2b:refs/remotes/origin/nube/a1-20261105-021819-MTN1027K2b\"` y `git cherry-pick --no-commit 6ef66bd8cac1 e63e08d7a0e0 ce53635ad608 6f8efba04ddb`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/app/api/mando/capas/route.ts, src/components/mando/panel-capas-red.tsx, src/lib/mando/__tests__/automejora-noche.test.ts, src/lib/mando/__tests__/automejora-propuestas.test.ts, src/lib/mando/automejora-noche.ts, src/lib/mando/automejora-propuestas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261105-021819-MTN1027K2b",
+   "dependencias_ya_en_main": [
+    "MTN1027K"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "DD1002",
+   "IMG-agentes-reimaginada-agentes-director-pro",
+   "IMG-agentes-jefe-produccion-3d-parte-4-espec-d1",
+   "PEND1b",
+   "MTN1027K2c",
+   "JL10b"
+  ]
+ }
+}
