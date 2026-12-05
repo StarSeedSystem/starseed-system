@@ -1,0 +1,95 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "MGB1021Bc",
+   "ola": "1021B",
+   "titulo": "Revisor de bloqueadas · cuando un rescate de pruebas sale NO APLICA, sus rescates hermanos del mismo origen se cierran igual",
+   "archivos": [
+    "scripts/puente/revisor_bloqueadas_logica.py",
+    "scripts/puente/test_revisor_bloqueadas_hermanas.py"
+   ],
+   "depende": [],
+   "prompt": "Caso real (2026-10-21): RTCOL1012Ae se cerró «NO APLICA: los 9 casos ya están en main» el 20-10, pero su hermana RTCOL1012Ad (mismo ORIGEN: la rama archivada `refs/archivo/nube/a1-20261012-114650` de COL1012A y el mismo archivo de prueba) se quedó un día en «te necesitan». En `revisor_bloqueadas_logica.py` añade una regla PURA: las tareas de rescate (prompt que empieza por «ORIGEN: revisión automática de las ramas de la nube») que comparten la misma rama archivada (la ref `refs/archivo/nube/…` citada en el prompt) y los mismos archivos que otra ya cerrada como NO APLICA o integrada heredan ese cierre (`sustituida` con la nota «NO APLICA por su hermana <id>: <motivo de la hermana>»), salvo que estén en curso. Encájala en la decisión que ya devuelve el revisor (mira cómo devuelve hoy sus cierres) y no cambies nada más. Pruebas: hermana cerrada → cierre heredado; distinta rama o distintos archivos → nada; una en curso → nada. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; lógica PURA con el reloj y los datos por parámetro; pruebas unittest sin red ni procesos; textos en español con acentos; nunca se borra nada de progreso.json: se cierra con estado `sustituida` y una nota que dice por qué.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261024-031612`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261024-031612:refs/remotes/origin/nube/a1-20261024-031612\"` y `git cherry-pick --no-commit 532d29116424 6667be99965f`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/revisor_bloqueadas_logica.py, scripts/puente/test_revisor_bloqueadas_hermanas.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261024-031612"
+  },
+  {
+   "id": "PES1020Ab",
+   "ola": "1020U",
+   "titulo": "Capacidad · servicios pesados: sus requisitos y dónde los coloca la malla y las capas de conciencia",
+   "archivos": [
+    "src/lib/recursos/servicios-pesados.ts",
+    "src/lib/recursos/__tests__/servicios-pesados.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). §3, regla de Alex: lo que pide RAM o GPU lo colocan la malla local y las capas de conciencia, nunca la neurona por su cuenta. Escribe un módulo puro con `REQUISITOS_SERVICIO` (comfyui, libretranslate, stirling-pdf, archivebox, openhands-agent-server, coolify; mismos datos que el catálogo JSON, `null` = sin medir; medido en el A1 el 2026-10-20: LibreTranslate 711 MiB, Stirling-PDF 1,4 GiB, ComfyUI con SD 1.5 4,1 GB y más de 10 min por imagen en CPU; arm64 comprobado para LibreTranslate, Stirling-PDF, ArchiveBox, ComfyUI y OpenHands) y `SERVICIOS_INSTALADOS` del A1 (cada uno en 127.0.0.1 bajo demanda: LibreTranslate 5000, Stirling-PDF 8180, ArchiveBox 8001, ComfyUI 8188, OpenHands 8010; se encienden al primer uso si caben y se apagan a los 15 min sin uso), `CAPAS_PUBLICAS_CONOCIDAS` (oracle-a1: 2 OCPU, 12288 MB, arm64, sin GPU, activa; cloud-run: inactiva con el motivo «facturación de Google desactivada desde el 2026-09-25»; espacios-hf: solo con permiso) y `colocarServicio(servicio, ofertas, contexto)` que usa `planificar` de `src/lib/recursos/oferta.ts` y devuelve `{donde: {tipo: \"aparato\"|\"cuenta\"|\"cerebro\"|\"malla\"|\"capa-publica\"|\"web-gratis\"|\"ninguno\", id?}, motivo, respaldo?, falta: string[]}` en el orden de §3. Reglas: privado solo aparato, cuenta o cerebro; una arquitectura no verificada para el servicio no se coloca en esa capa (va a `falta`: «medir arm64 en el A1»); RAM sin medir exige una oferta con medida y se anota «a medir»; GPU necesaria sin oferta con GPU → web gratis si no es privado, si no `ninguno` con lo que falta; una capa inactiva nunca se elige y su motivo aparece. Pruebas de cada regla. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39992894849`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39992894849:refs/remotes/origin/nube/39992894849\"` y `git cherry-pick --no-commit 9752aae85809`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/recursos/__tests__/servicios-pesados.test.ts, src/lib/recursos/servicios-pesados.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39992894849"
+  },
+  {
+   "id": "MGB1021Bb",
+   "ola": "1021B",
+   "titulo": "Revisor de bloqueadas · cuando un rescate de pruebas sale NO APLICA, sus rescates hermanos del mismo origen se cierran igual",
+   "archivos": [
+    "scripts/puente/revisor_bloqueadas_logica.py",
+    "scripts/puente/test_revisor_bloqueadas_hermanas.py"
+   ],
+   "depende": [],
+   "prompt": "Caso real (2026-10-21): RTCOL1012Ae se cerró «NO APLICA: los 9 casos ya están en main» el 20-10, pero su hermana RTCOL1012Ad (mismo ORIGEN: la rama archivada `refs/archivo/nube/a1-20261012-114650` de COL1012A y el mismo archivo de prueba) se quedó un día en «te necesitan». En `revisor_bloqueadas_logica.py` añade una regla PURA: las tareas de rescate (prompt que empieza por «ORIGEN: revisión automática de las ramas de la nube») que comparten la misma rama archivada (la ref `refs/archivo/nube/…` citada en el prompt) y los mismos archivos que otra ya cerrada como NO APLICA o integrada heredan ese cierre (`sustituida` con la nota «NO APLICA por su hermana <id>: <motivo de la hermana>»), salvo que estén en curso. Encájala en la decisión que ya devuelve el revisor (mira cómo devuelve hoy sus cierres) y no cambies nada más. Pruebas: hermana cerrada → cierre heredado; distinta rama o distintos archivos → nada; una en curso → nada. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; lógica PURA con el reloj y los datos por parámetro; pruebas unittest sin red ni procesos; textos en español con acentos; nunca se borra nada de progreso.json: se cierra con estado `sustituida` y una nota que dice por qué.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39974233474`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39974233474:refs/remotes/origin/nube/39974233474\"` y `git cherry-pick --no-commit d6661bce9a92`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/revisor_bloqueadas_logica.py, scripts/puente/test_revisor_bloqueadas_hermanas.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39974233474"
+  },
+  {
+   "id": "ALT1021Bb",
+   "ola": "1021A",
+   "importancia": "capacidad",
+   "titulo": "Escalada · al agotarse la escalera la tarea queda marcada para el carril de alta capacidad",
+   "archivos": [
+    "scripts/puente/escalada_logica.py",
+    "scripts/puente/test_escalada_logica.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContexto (regla de Alex, 2026-10-21): «para tareas muy complicadas … que requieran más capacidad de detalle en su producción y desarrollo técnico y creativo puedes utilizar agentes potentes más especializados (Claude Opus 5.5 en un contenedor en la nube, los más nuevos de Gemini y ChatGPT, o los gratuitos más potentes) supervisando los créditos para no agotarlos». Es el «carril de alta capacidad» de `memory/orquestacion-economica.md` §0. Hoy lo opera a mano la sesión de dirección (Cowork); estas tareas le dan una lista honesta de qué tareas lo necesitan y si hay cupo de Claude para ellas. Piloto medido: GUI1021D/E (dos agentes Opus, ~240k y ~280k tokens, 12/12 y 14/14 pruebas, tsc limpio).\n\nEn `scripts/puente/escalada_logica.py`, `siguiente_paso`: en la rama «escalada agotada tras N intentos … requiere una persona» añade al dict devuelto `\"alta_capacidad\": True` (no cambies el texto del motivo: hay pruebas y medidores que lo leen). En `aplicar`, si el paso trae `alta_capacidad`, cópialo a la entrada de `progreso.json`; si el paso es «pendiente», quita `alta_capacidad` de la entrada (la tarea vuelve a subir la escalera). Nada más cambia: ni los niveles, ni Codex, ni los topes.\n\nPruebas en `scripts/puente/test_escalada_logica.py` (si el archivo de pruebas de la escalera tiene otro nombre, usa el que ya existe): escalera agotada → el paso y la entrada llevan `alta_capacidad`; un reintento posterior la quita. Corre ese archivo con `python3 -m unittest` y lee su resumen entero.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39737292622`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39737292622:refs/remotes/origin/nube/39737292622\"` y `git cherry-pick --no-commit d6090ab9d70e`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/escalada_logica.py, scripts/puente/test_escalada_logica.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39737292622"
+  },
+  {
+   "id": "VAR1021Cb",
+   "ola": "1021V",
+   "importancia": "capacidad",
+   "titulo": "A1 · lo movido al A1 desde Genesis vuelve si su cola ya no corre allí (no se queda prestado para siempre)",
+   "archivos": [
+    "scripts/puente/oracle_nodo.py",
+    "scripts/puente/test_oracle_nodo.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nCaso real medido (2026-10-21 17:20 UTC): 36 tareas llevaban en progreso.json «reasignada · medio oracle» desde el 12-10 al 21-10 con el A1 SIN ningún orquestador vivo (el nodo decía «nada que hacer» cada 5 min). Todas tenían la nota «movida a oracle (colas/oracle-…) desde Genesis»: las movió la reasignación de Genesis (`reasignarTarea` → orden `soltar` + lanzamiento en el A1), que NO las apunta en los `lanzamientos` que lee `oracle_nodo.devolver_de_oracle`, así que nunca volvían. Y `traer_nube.py` tampoco traía sus ramas `nube/a1-*` porque «la tarea está reasignada ahora mismo: no se le pisa el trabajo»: bloqueo mutuo. Claude las devolvió a mano con el orquestador de la Mac parado.\n\nArreglo en `scripts/puente/oracle_nodo.py` (+ su prueba `scripts/puente/test_oracle_nodo.py`): `devolver_de_oracle` también devuelve las «reasignada · oracle» cuya nota cita una rama `colas/oracle-<fecha>` que el A1 ya no corre (no está en las colas vivas que da el nodo) y que lleva más de `gracia_s` sin moverse, aunque no esté en `lanzamientos`. Mientras el nodo diga que esa cola sigue viva, no se toca. Docstring en español con el caso medido. Pruebas: nota «movida a oracle (colas/oracle-20261018-231246) desde Genesis» con el A1 sin esa cola y más de 3 h → vuelve; con esa cola viva → no; las pruebas actuales en verde. Corre `python3 -m unittest scripts/puente/test_oracle_nodo.py` y lee su resumen entero.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39731546567`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39731546567:refs/remotes/origin/nube/39731546567\"` y `git cherry-pick --no-commit e9b5e2a4c32d`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/oracle_nodo.py, scripts/puente/test_oracle_nodo.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39731546567"
+  },
+  {
+   "id": "IMN1021K2c",
+   "ola": "1021I",
+   "titulo": "Imaginación · renombrar textos en la ramificación y el diseñador de olas",
+   "archivos": [
+    "src/components/mando/ramificacion-agentes.tsx",
+    "src/components/mando/disenador-ola.tsx"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/imaginacion-autodesarrollo.md (§ indicado). §2. Cambia SOLO textos y comentarios que digan «sueño(s) profundo(s)» o «Dream» por «imaginación profunda» o «imaginación diaria». Nada de identificadores. Las pruebas existentes deben seguir en verde. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; lo puro sin red, sin disco y con el reloj por parámetro; en TypeScript, módulos que importe el cliente sin `node:*` y nada de `any`; en Python, pruebas con unittest/pytest sin red; textos en español con acentos; honestidad radical (lo no verificado se dice como tal, nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/39708414976`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/39708414976:refs/remotes/origin/nube/39708414976\"` y `git cherry-pick --no-commit 5e095a2ec91b`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/mando/disenador-ola.tsx, src/components/mando/ramificacion-agentes.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/39708414976"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "ALT1021Bb",
+   "VAR1021Cb",
+   "IMN1021K2c",
+   "PES1020Ab",
+   "MGB1021Bb",
+   "MGB1021Bc"
+  ]
+ }
+}
