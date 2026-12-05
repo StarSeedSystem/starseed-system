@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
+<<<<<<< HEAD
 import { CAPAS_PUBLICAS_CONOCIDAS, REQUISITOS_SERVICIO, SERVICIOS_INSTALADOS, colocarServicio, deeptutor, dondeRecomendar, REQUISITOS_DEEPTUTOR } from "../servicios-pesados";
+=======
+import { CAPAS_PUBLICAS_CONOCIDAS, REQUISITOS_SERVICIO, SERVICIOS_INSTALADOS, colocarServicio } from "../servicios-pesados";
+>>>>>>> cd64629ac (salvavidas · PES1020Ac: trabajo del agente antes de las puertas (tsc / vitest))
 import type { Contexto, RequisitosServicio } from "../servicios-pesados";
 import type { OfertaNeurona } from "../oferta";
 
@@ -14,8 +18,13 @@ const ctx = (c: Partial<Contexto> = {}): Contexto => ({ cuentaId: "yo", ...c });
 const publica = (nodoId: string): OfertaNeurona => oferta({ nodoId, cuentaId: "otra", presta: { cuenta: false, grupos: [], publico: true, topes: { cpuPct: 100, ramMb: 8192, discoMb: 0, soloCargando: false } } });
 
 describe("catálogo verificado", () => {
+<<<<<<< HEAD
   it("declara los siete servicios con los datos del catálogo", () => {
     expect(Object.keys(REQUISITOS_SERVICIO).sort()).toEqual(["archivebox", "comfyui", "coolify", "deeptutor", "libretranslate", "openhands-agent-server", "stirling-pdf"]);
+=======
+  it("declara los seis servicios con los datos del catálogo", () => {
+    expect(Object.keys(REQUISITOS_SERVICIO).sort()).toEqual(["archivebox", "comfyui", "coolify", "libretranslate", "openhands-agent-server", "stirling-pdf"]);
+>>>>>>> cd64629ac (salvavidas · PES1020Ac: trabajo del agente antes de las puertas (tsc / vitest))
     expect(REQUISITOS_SERVICIO.comfyui).toMatchObject({ ram_gb: 8, vram_gb: 4, gpu: "recomendada" });
     expect(REQUISITOS_SERVICIO.libretranslate).toMatchObject({ ram_gb: null, ramMedidaMb: 711 });
     expect(REQUISITOS_SERVICIO["stirling-pdf"].ramMedidaMb).toBe(1434);
@@ -128,6 +137,7 @@ describe("capas públicas", () => {
     expect(r.motivo).toContain("cola sin prisa");
   });
 });
+<<<<<<< HEAD
 describe("deeptutor", () => {
   const de8Gb = oferta({ nodoId: "n1", computo: { nucleos: 4, ramLibreMb: 8192, gpu: false, vramMb: undefined, motores: [] } });
   const de2Gb = oferta({ nodoId: "n2", computo: { nucleos: 2, ramLibreMb: 2048, gpu: false, vramMb: undefined, motores: [] } });
@@ -200,3 +210,5 @@ describe("deeptutor", () => {
     }
   });
 });
+=======
+>>>>>>> cd64629ac (salvavidas · PES1020Ac: trabajo del agente antes de las puertas (tsc / vitest))
