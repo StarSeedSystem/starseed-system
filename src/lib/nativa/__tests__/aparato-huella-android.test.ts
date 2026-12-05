@@ -44,4 +44,10 @@ describe("huella del aparato en Android · id de instalación", () => {
       expect(fuente).not.toContain("eprintln!");
     }
   });
+
+  it("huella_aparato_actual no serializa id_guardado (skip_serializing_if)", () => {
+    const fuente = leer("src/aparato_huella.rs");
+    expect(fuente).toContain("#[serde(skip_serializing_if = \"Option::is_none\")]");
+    expect(fuente).toContain("id_guardado: Option<String>");
+  });
 });
