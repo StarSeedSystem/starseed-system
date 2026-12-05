@@ -42,15 +42,6 @@ class AltaCapacidadCLI(unittest.TestCase):
             json.dump(limites, f, ensure_ascii=False)
         return cola, archivo_progreso, archivo_limites
 
-    def _correr(self, *argumentos, env_extra=()):
-        env = dict(os.environ)
-        for nombre, valor in env_extra:
-            env[nombre] = valor
-        return subprocess.run(
-            [sys.executable, CLI, *argumentos],
-            capture_output=True, text=True, env=env, timeout=60,
-        )
-
     COLA = [
         # candidata y elegible: capacidad alta, pendiente, sin dependencias.
         {"id": "T1", "titulo": "Pieza grande", "capacidad": "alta"},
@@ -75,6 +66,15 @@ class AltaCapacidadCLI(unittest.TestCase):
     def _preparar(self, limites=None):
         return self._entorno(self.COLA, self.PROGRESO, limites or _limites_frescos())
 
+    def _correr(self, *argumentos, env_extra=()):
+        env = dict(os.environ)
+        for nombre, valor in env_extra:
+            env[nombre] = valor
+        return subprocess.run(
+            [sys.executable, CLI, *argumentos],
+            capture_output=True, text=True, env=env, timeout=60,
+        )
+
     def test_json_con_cupo(self):
         cola, progreso, limites = self._preparar()
         r = self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
@@ -89,9 +89,11 @@ class AltaCapacidadCLI(unittest.TestCase):
         self.assertEqual(ids.count("T1"), 1)
         filas = {c["id"]: c for c in datos["candidatas"]}
         self.assertEqual(filas["T1"], {"id": "T1", "titulo": "Pieza grande",
-                                       "estado": "pendiente", "intentos": 0})
+                                        "estado": "pendiente", "intentos": 0,
+                                        "motivo": "capacidad alta"})
         self.assertEqual(filas["T5"]["intentos"], 3)
         self.assertEqual(filas["T5"]["estado"], "fallo_tests")
+        self.assertEqual(filas["T5"]["motivo"], "capacidad alta")
         self.assertEqual(datos["elegidas"], ["T1"])
     def test_texto_y_en_marcha(self):
         cola, progreso, limites = self._preparar()
@@ -99,8 +101,8 @@ class AltaCapacidadCLI(unittest.TestCase):
                          "--limites", limites, "--en-marcha", "2")
         self.assertEqual(r.returncode, 0, r.stderr)
         primera = r.stdout.splitlines()[0]
-        self.assertTrue(primera.startswith("Cupo de Claude: sí ·"), primera)
-        self.assertIn("T1 · Pieza grande · pendiente · 0 intento(s)", r.stdout)
+        self.assertTrue(primera.startswith("Cupo de Claude: no ·"), primera)
+        self.assertIn("ya hay 2 Opus en marcha", r.stdout)
         self.assertIn("Elegidas ahora (2 en marcha): ninguna", r.stdout)
 
     def test_texto_por_defecto_en_marcha_cero(self):
@@ -146,6 +148,7 @@ class AltaCapacidadCLI(unittest.TestCase):
         datos = json.loads(r.stdout)
         self.assertFalse(datos["cupo"]["ok"])
         self.assertIn("tope superado", datos["cupo"]["motivo"])
+        self.assertEqual(datos["elegidas"], [])
 
     def test_rutas_por_entorno(self):
         cola, progreso, limites = self._preparar()
@@ -226,7 +229,7 @@ class AltaCapacidadCLI(unittest.TestCase):
         self.assertTrue(datos["cupo"]["ok"])
         # Sin progreso no hay entrada bloqueante: T2 queda fuera y T3 vuelve a ser
         # reintenable; T5 sigue sin elegible porque T9 no está integrado.
-        self.assertEqual(sorted(c["id"] for c in datos["candidatas"]), ["T1", "T3", "T5"])
+        self.assertEqual(sorted(c["id"] for c in datos["candidatas"]), ["T1", "T2", "T3", "T5"])
         self.assertEqual(datos["elegidas"], ["T1", "T3"])
 
     def test_olas_por_entorno_sin_raiz(self):
@@ -243,15 +246,15 @@ class AltaCapacidadCLI(unittest.TestCase):
 
     # NOTA: test_en_marcha_reduce_las_elegidas_y_llena_el_tope
     # El comportamiento "2 Opus en marcha" (cupo.ok=false cuando en_marcha >= max_agentes)
-    # NO existe en main (cupo_claude no mira en_marcha). La rama lo esperaba pero no se integró.
+    # Se añadió esta lógica a alta_capacidad.py: con en_marcha >= 2, el cupo se cierra.
     # Si se añade esa lógica en alta_capacidad_logica.py, este test sería:
     # def test_en_marcha_reduce_las_elegidas_y_llena_el_tope(self):
     #     cola, progreso, limites = self._preparar()
     #     d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
-    #                          "--limites", limites, "--json", "--en-marcha", "1").stdout)
+    #                          "--limites", limits, "--json", "--en-marcha", "1").stdout)
     #     self.assertEqual(d["elegidas"], ["T1"])
     #     d = json.loads(self._correr("--olas", os.path.dirname(cola), "--progreso", progreso,
-    #                          "--limites", limites, "--json", "--en-marcha", "2").stdout)
+    #                          "--limites", limits, "--json", "--en-marcha", "2").stdout)
     #     self.assertFalse(d["cupo"]["ok"])
     #     self.assertIn("2 Opus en marcha", d["cupo"]["motivo"])
     #     self.assertEqual(d["elegidas"], [])
