@@ -64,13 +64,13 @@ describe("AdjuntosCanalDiseno", () => {
     it("renderiza todos los formatos soportados con sus chips", () => {
         render(<AdjuntosCanalDiseno adjuntos={adjuntosMock} />);
 
-        expect(screen.getByTestId("formato-svg")).toBeInTheDocument();
-        expect(screen.getByTestId("formato-png")).toBeInTheDocument();
-        expect(screen.getByTestId("formato-mp4")).toBeInTheDocument();
-        expect(screen.getByTestId("formato-wav")).toBeInTheDocument();
-        expect(screen.getByTestId("formato-otio")).toBeInTheDocument();
-        expect(screen.getByTestId("formato-blend")).toBeInTheDocument();
-        expect(screen.getByTestId("formato-cube")).toBeInTheDocument();
+        expect(screen.getByTestId("formato-vector-svg")).toBeInTheDocument();
+        expect(screen.getByTestId("formato-imagen")).toBeInTheDocument();
+        expect(screen.getByTestId("formato-video")).toBeInTheDocument();
+        expect(screen.getByTestId("formato-audio")).toBeInTheDocument();
+        expect(screen.getByTestId("formato-timeline")).toBeInTheDocument();
+        expect(screen.getByTestId("formato-blender-3d")).toBeInTheDocument();
+        expect(screen.getByTestId("formato-lut")).toBeInTheDocument();
     });
 
     it("muestra el contador correcto de archivos por formato", () => {
@@ -111,8 +111,8 @@ describe("AdjuntosCanalDiseno", () => {
         expect(screen.queryByTestId("adjuntos-canal-diseno")).not.toBeInTheDocument();
     });
 
-    it("filtra formatos no soportados", () => {
-        const adjuntosConInvalidos: AdjuntoRicoCanal[] = [
+    it("muestra formatos desconocidos como 'archivo'", () => {
+        const adjuntosConDesconocidos: AdjuntoRicoCanal[] = [
             ...adjuntosMock,
             {
                 nombre: "documento.pdf",
@@ -128,11 +128,12 @@ describe("AdjuntosCanalDiseno", () => {
             },
         ];
 
-        render(<AdjuntosCanalDiseno adjuntos={adjuntosConInvalidos} />);
+        render(<AdjuntosCanalDiseno adjuntos={adjuntosConDesconocidos} />);
 
-        expect(screen.getByTestId("formato-svg")).toBeInTheDocument();
-        expect(screen.queryByTestId("formato-pdf")).not.toBeInTheDocument();
-        expect(screen.queryByTestId("formato-txt")).not.toBeInTheDocument();
+        expect(screen.getByTestId("formato-vector-svg")).toBeInTheDocument();
+        expect(screen.getByTestId("formato-archivo")).toBeInTheDocument();
+        const archivoItems = screen.getAllByTestId(/^adjunto-(documento-pdf|archivo-txt)$/);
+        expect(archivoItems.length).toBe(2);
     });
 
     it("usa extracto como nombre display cuando está disponible", () => {
