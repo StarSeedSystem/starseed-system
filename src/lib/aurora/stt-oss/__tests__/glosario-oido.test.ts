@@ -160,6 +160,14 @@ describe("corregirConGlosario", () => {
     expect(resultado.cambios).toEqual(["Test Nam → TestName"]);
   });
 
+  it("corrige una palabra sola contra un glosario adicional cercano (Mund → Mundo)", () => {
+    // Rescate rama nube/39217069773: el nombre añadido al glosario también se
+    // corrige por la vía de UNA palabra, no solo uniendo dos vocablos.
+    const resultado = corregirConGlosario("Mund", ["Mundo"], "en");
+    expect(resultado.texto).toBe("Mundo");
+    expect(resultado.cambios).toEqual(["Mund → Mundo"]);
+  });
+
   it("corrige los nombres propios del usuario, sus bots y su grupo vía glosarioBase", () => {
     const propio = glosarioBase(["Jev", "Madrina Orbita"]);
     expect(corregirConGlosario("hola jev", propio, "es").texto).toBe("hola Jev");
