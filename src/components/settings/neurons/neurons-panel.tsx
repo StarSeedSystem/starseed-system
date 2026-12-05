@@ -45,6 +45,7 @@ import { SeccionSalud } from "@/components/neuronas/ficha-neurona/seccion-salud"
 import { AparatoEnNeurona } from "@/components/settings/neurons/aparato-en-neurona";
 import { VersionNeurona } from "@/components/neurons/version-neurona";
 import { EstadoServidorLocal } from "@/components/nativa/estado-servidor-local";
+<<<<<<< HEAD
 import { PrecargaSinInternet } from "./precarga-sin-internet";
 import { SesionesOtrasApps } from "@/components/neurons/sesiones-otras-apps";
 import { AjusteEnlaceWifi } from "./ajuste-enlace-wifi";
@@ -53,6 +54,10 @@ import { AjustePuertaInternet } from "./ajuste-puerta-internet";
 import { AjusteEnviosArchivos } from "./ajuste-envios-archivos"; // PTA1108C
 import { AjusteCifradoRedLocal } from "./ajuste-cifrado-red-local";
 import { AjusteIdioma } from "./ajuste-idioma"; // IDI1115N
+=======
+// Precarga sin internet (CTR1107E · T9): estado del service worker + botón «Descargar».
+import { PrecargaSinInternet } from "@/components/settings/neurons/precarga-sin-internet";
+>>>>>>> 2df1199d6 (salvavidas · CTR1107E-d3: trabajo del agente antes de las puertas (tsc / vitest))
 
 /* ── Icono por tipo de dispositivo ── */
 const KIND_ICONS: Record<NeuronKind, typeof Monitor> = {
@@ -200,7 +205,10 @@ export function NeuronsPanel() {
               <p className="text-[11px] text-muted-foreground mt-2">{summarizeNeurons(neurons)}</p>
               {/* (APP1107T6) Solo dentro de la app nativa: el servidor local de esta neurona. */}
               <EstadoServidorLocal className="mt-2" />
+<<<<<<< HEAD
               {/* (T9) Estado de la precarga sin conexión + botón para forzar descarga. */}
+=======
+>>>>>>> 2df1199d6 (salvavidas · CTR1107E-d3: trabajo del agente antes de las puertas (tsc / vitest))
               <PrecargaSinInternet />
             </div>
             <Button variant="ghost" size="sm" className="cursor-pointer shrink-0" onClick={() => void refresh()} disabled={loading}>
