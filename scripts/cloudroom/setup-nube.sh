@@ -213,17 +213,73 @@ cat > "$HOME/.pi/agent/models.json" <<'JSON'
     }
    ]
   },
-  "gemini": {
-   "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
-   "api": "openai-completions",
-   "apiKey": "$GEMINI_API_KEY",
-   "models": [
-    {
-     "id": "gemini-3.6-flash"
+   "gemini": {
+    "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "api": "openai-completions",
+    "apiKey": "$GEMINI_API_KEY",
+    "models": [
+     {
+      "id": "gemini-3.6-flash"
+     }
+    ]
+   },
+   "apinex": {
+    "baseUrl": "https://apinex.bond/v1",
+    "api": "openai-completions",
+    "apiKey": "$STARSEED_PASARELA_APINEX_KEY",
+    "models": [
+     {
+      "id": "free/gemini-3.8-flash"
+     },
+     {
+      "id": "free/glm-5.3-flash"
+     }
+    ]
+   },
+   "tokenrouter": {
+    "baseUrl": "https://api.tokenrouter.com/v1",
+    "api": "openai-completions",
+    "apiKey": "$TOKENROUTER_API_KEY",
+    "models": [
+     {
+      "id": "z-ai/glm-5.3-free"
+     }
+    ]
+   },
+   "groq": {
+    "baseUrl": "https://api.groq.com/openai/v1",
+    "api": "openai-completions",
+    "apiKey": "$GROQ_API_KEY",
+    "models": [
+     {
+      "id": "openai/gpt-oss-120b"
+     },
+     {
+      "id": "qwen/qwen3.8-27b"
+     }
+    ]
+   },
+    "aihubmix": {
+     "baseUrl": "https://aihubmix.com/v1",
+     "api": "openai-completions",
+     "apiKey": "$AIHUBMIX_API_KEY",
+     "models": [
+      {
+       "id": "gemini-3.7-flash-free"
+      },
+      {
+       "id": "coding-glm-5.3-free"
+      },
+      {
+       "id": "coding-minimax-m3-free"
+      },
+      {
+       "id": "coding-kimi-k3-free"
+      }
+     ]
     }
-   ]
+   }
   }
- }
 }
 JSON
 exit 0
