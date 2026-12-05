@@ -1,0 +1,93 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "IMG-agentes-artista-3d-parte-1-de-4-direccio",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1 de 4 · Dirección visual 3D, matriz multiárea, sistema tipográfico y relación con la intro canónica",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1 de 4 · Dirección visual 3D, matriz multiárea, sistema tipográfico y relación con la intro canónica. # Style frames y bocetos · Versión recomendada (Parte 1 de 4)\n**Proyecto #14 · Etapa 04 · Artista 3D en Blender (MetaGenesis)** | **Estado:** *visualización en desarrollo* | **Máster de referencia:** intro canónica «Génesis del símbolo» (29,6 s, aprobada el 25-10; el máster no se toca) | **Flujo:** 100 % Blender 4.x local (Mac, A1, Maggabox) + Poly Haven + HyperFrames + FFmpeg (**sin Higgsfield · 0 créditos**).\n\n> **Aviso de gobernanza:** nada de este entregable entra en las carpetas oficiales del proyecto #14 sin revisión y visto bueno del director principal de diseño. Toda cifra mostrada en  Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-reimaginada-agentes-jefe-producc",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Versión sobria · Plan de escenas 3D de rigor artesanal y baja fricción en CPU",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Versión sobria · Plan de escenas 3D de rigor artesanal y baja fricción en CPU. # Plan de escenas 3D · Proyecto #09 · Personajes icono de StarSeed\n\n**Estado:** visualización y plan de producción en desarrollo (01-12-2026). Sin modelos 3D finales ni interfaz operativa verificada. El tercer personaje figura como propuesta temporal sujeta a decisión `#9 elijo` de Maggasukha (Ficha #09, 01-12-2026).\n\n**Criterio de producción:** priorizar silueta, claridad de lectura y tiempos predecibles en **Blender local (CPU)** antes de cualquier refinamiento óptico. Cumple estrictamente `IntroYSelloMarca` (Capa de vídeo, 2026-11-05): al superar los 60 s, la pieza maestra (95,6 s; 3840 × 2 Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "IMG-agentes-reimaginada-agentes-director-pro",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 1: Lenguaje de forma, regla cromática Trinity, 04 bocetos en Blender y 05 referencias",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "DESIGN.md"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 1: Lenguaje de forma, regla cromática Trinity, 04 bocetos en Blender y 05 referencias. # Proyecto #09 · Personajes icono de StarSeed · Próximos pasos (04–09)\n\n**Versión recomendada · Dirección de Producción · Fecha: 02-12-2026 · Estado: en desarrollo (toda pieza se rotula «visualización» hasta aprobación)**\n\nEstos pasos traducen la **Ontocracia Ciberdélica Transhumanista Comunista** (*Documento Maestro §2*) y los siete principios de diseño de StarSeed en organismos visuales cálidos, táctiles y alcanzables. Frente al alarmismo, aplicamos periodismo de soluciones y una revolución de diseño constructiva: mostrar tecnología viva que respira junto al mundo material sin copiar mascota Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "DL1002",
+   "ola": "capacidad-1002",
+   "titulo": "Detector de latidos colgados en el enjambre",
+   "archivos": [
+    "src/lib/capacidad/detector-latidos-colgados-DL1002.ts",
+    "src/lib/capacidad/__tests__/detector-latidos-colgados-DL1002.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro y pequeño en src/lib/capacidad/detector-latidos-colgados-DL1002.ts (máximo 120 líneas, TypeScript estricto, sin `any`, sin red, sin credenciales, sin git, sin tocar archivos existentes). Define el tipo `Latido = { timestampMs: number; bytes: number; load: number; estado: 'escribiendo' | 'revisando' | 'terminado' }` y el tipo `VeredictoLatido = { agenteId: string; veredicto: 'colgado-por-silencio' | 'api-colgada' | 'lento-por-carga' | 'escribiendo' | 'terminado' | 'sin-datos'; evidencia: string; msSinLatido: number; bytesUltimaVentana: number; loadMedio: number }`. Implementa `evaluarLatidos(agenteId: string, latidos: Latido[], opciones?: { umbralSilencioMs?: number; ventanaBytesMs?: number; loadBajo?: number; ahoraMs?: number }): VeredictoLatido` con estas reglas, en este orden: 1) sin latidos o todos con timestamp futuro -> 'sin-datos'; 2) si el último estado es 'terminado' -> 'terminado'; 3) si `ahoraMs - ultimo.timestampMs > umbralSilencioMs` (por defecto 180000) -> 'colgado-por-silencio'; 4) si en los latidos de la última `ventanaBytesMs` (por defecto 300000) los `bytes` no crecen y el `load` medio es menor que `loadBajo` (por defecto 0.2) -> 'api-colgada'; 5) si los bytes no crecen pero el load medio es alto -> 'lento-por-carga'; 6) si los bytes crecen -> 'escribiendo'. La `evidencia` debe ser una frase corta en español con acentos que explique la causa con sus números. Añade `resumirLatidos(agentes: { agenteId: string; latidos: Latido[] }[], opciones?): { total: number; colgados: string[]; lentos: string[]; escribiendo: string[]; terminados: string[] }`. Escribe además src/lib/capacidad/__tests__/detector-latidos-colgados-DL1002.test.ts con `import { describe, it, expect } from \"vitest\"` (globals está en false): cubre lista vacía, latido terminado, silencio mayor al umbral, bytes quietos con load bajo (API colgada), bytes quietos con load alto (lento), bytes creciendo (escribiendo), umbrales configurables y el resumen con varios agentes. Solo pruebas puras, sin mocks de módulos de Node.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "DD1002",
+   "ola": "capacidad-1002",
+   "titulo": "Deduplicador de tareas de la cola",
+   "archivos": [
+    "src/lib/capacidad/deduplicador-cola-DD1002.ts",
+    "src/lib/capacidad/__tests__/deduplicador-cola-DD1002.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro y pequeño en src/lib/capacidad/deduplicador-cola-DD1002.ts (máximo 120 líneas, TypeScript estricto, sin `any`, sin red, sin credenciales, sin git, sin tocar archivos existentes). Define el tipo `TareaCola = { id: string; ola: string; titulo: string; archivos: string[] }` y el tipo `ResultadoDeduplicado = { tareasUnicas: TareaCola[]; duplicados: { id: string; motivo: 'id-repetido' | 'archivo-compartido' | 'titulo-equivalente'; conId: string }[]; conflictosArchivo: { archivo: string; ids: string[] }[]; ok: boolean }`. Implementa `normalizarTitulo(titulo: string): string` que pasa a minúsculas, quita acentos, elimina signos y colapsa espacios; y `deduplicarCola(tareas: TareaCola[]): ResultadoDeduplicado` con estas reglas: 1) un `id` repetido dentro de la misma llamada marca 'id-repetido' y conserva la primera aparición; 2) dos tareas distintas que declaran el mismo archivo en `archivos` se anotan en `conflictosArchivo` y la segunda se marca 'archivo-compartido' (un archivo no puede tener dos dueños); 3) dos títulos con la misma forma normalizada se consideran la misma tarea y la segunda se marca 'titulo-equivalente'; 4) `ok` es true solo cuando no hay duplicados ni conflictos. No lances excepciones con entradas vacías o campos ausentes: trátalas como lista vacía o cadena vacía. Escribe además src/lib/capacidad/__tests__/deduplicador-cola-DD1002.test.ts con `import { describe, it, expect } from \"vitest\"` (globals está en false): cubre cola vacía, cola sin duplicados, id repetido, archivo compartido por dos tareas, títulos equivalentes con acentos y mayúsculas, mezcla de los tres motivos y el valor de `ok` en cada caso. Solo pruebas puras, sin mocks de módulos de Node.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "PDF1020Ac",
+   "ola": "1020U",
+   "titulo": "Stirling-PDF · el cliente ofrece solo las operaciones que la instancia tiene (rotar, dividir, páginas, comprimir, OCR, marca de agua)",
+   "archivos": [
+    "src/lib/integrations/clients/stirling-pdf.ts",
+    "src/lib/integrations/clients/__tests__/stirling-pdf-operaciones.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). §2. Añade `operacionesDisponibles(cfg)`, que lee la descripción de API de la instancia (`GET {endpoint}/v1/api-docs`) y devuelve las rutas que existen, y un catálogo `OPERACIONES_PDF` con sus campos: rotar (`/api/v1/general/rotate-pdf`, `angle`), dividir (`/api/v1/general/split-pages`, `pageNumbers`), quitar páginas (`/api/v1/general/remove-pages`, `pageNumbers`), reordenar (`/api/v1/general/rearrange-pages`, `pageOrder`), comprimir (`/api/v1/misc/compress-pdf`, `optimizeLevel`), OCR (`/api/v1/misc/ocr-pdf`, `languages`) y marca de agua (`/api/v1/security/add-watermark`, `watermarkType`, `watermarkText`), además de las que ya hay. Verificadas el 2026-10-20 en la instancia del A1 (Stirling-PDF 3.2.0: 319 rutas en /v1/api-docs, todas estas presentes; rotar un PDF de 2 páginas tardó 0,29 s). Aun así se ofrecen SOLO si la instancia que toque las tiene; si no, no aparecen. `ejecutarOperacion(cfg, id, archivo, parametros)` con el `proxyUpload` existente y campo `fileInput`; el código nuevo sin `any`. Pruebas con fetch simulado. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/47070872090`)\nUn agente de la nube ya avanzó esta tarea (conflicto al traerla sobre el main de hoy: as-personales.test.ts\nCONFLICT (content): Merge conflict in src/lib/library/__tests__/capas-personales.test.ts\nerror: could not apply c3fcccdd2a... 1020U · PDF1020Ab: Stirling-PDF · el cliente ofrece solo las operaciones que la instancia tiene (rotar, dividir, páginas, comprimir, OCR, marca de agua)). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/47070872090:refs/remotes/origin/nube/47070872090\"` y `git cherry-pick --no-commit e763fd1e42a2 c3fcccdd2aa8`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/library/library-item.tsx, src/lib/integrations/clients/__tests__/stirling-pdf-operaciones.test.ts, src/lib/integrations/clients/stirling-pdf.ts, src/lib/integrations/run.ts, src/lib/library/__tests__/capas-personales.test.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/47070872090"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "DD1002",
+   "DL1002",
+   "PDF1020Ac",
+   "IMG-agentes-reimaginada-agentes-jefe-producc",
+   "IMG-agentes-reimaginada-agentes-director-pro",
+   "IMG-agentes-artista-3d-parte-1-de-4-direccio"
+  ]
+ }
+}
