@@ -18,14 +18,14 @@
 
 import React from "react";
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "framer-motion";
-import { LayoutGrid, MonitorPlay, FolderOpen, Globe, FolderPlus, StickyNote, Sparkles, type LucideIcon } from "lucide-react";
+import { LayoutGrid, MonitorPlay, FolderOpen, Globe, FolderPlus, StickyNote, Sparkles, Settings, Lightbulb, Brain, type LucideIcon } from "lucide-react";
 import type { Desktop } from "./desktop-store";
 import type { AddPanelTab } from "./desktop-add-panel";
 import { SimboloStarSeed3D } from "@/components/brand/simbolo-starseed-3d";
 import type { ArchivoSimbolo } from "@/components/brand/simbolo-archivo";
 
 // ── Tipos de elemento del escritorio (ESC1110B) ──────────────────
-// La lista real: `DesktopIconKind` (app · file · folder · widget · link) más
+// La lista real: `DesktopIconKind` (app · file · folder · widget · link · remote · quick-settings · smart) más
 // las notas (`createNoteIcon`, un archivo con texto). Cada botón abre el flujo
 // real de su tipo: la pestaña correspondiente del panel «+ Añadir» o, para la
 // nota, la crea al momento.
@@ -38,6 +38,9 @@ export const TIPOS_ELEMENTO: ReadonlyArray<{ id: TipoElementoEscritorio; etiquet
     { id: "web", etiqueta: "Enlace", titulo: "Añadir un enlace web", icono: Globe, acento: "#06B6D4" },
     { id: "folder", etiqueta: "Folder", titulo: "Crear un folder", icono: FolderPlus, acento: "#10B981" },
     { id: "nota", etiqueta: "Nota", titulo: "Crear una nota", icono: StickyNote, acento: "#FBBF24" },
+    { id: "remote", etiqueta: "Control remoto", titulo: "Añadir ventana de control remoto", icono: Settings, acento: "#F97316" },
+    { id: "quick-settings", etiqueta: "Ajustes rápidos", titulo: "Añadir ajustes rápidos", icono: Lightbulb, acento: "#EC4899" },
+    { id: "smart", etiqueta: "Opciones inteligentes", titulo: "Añadir opciones inteligentes Astraura", icono: Brain, acento: "#14B8A6" },
 ];
 
 // ── Acción por tipo (pastilla cristal) ───────────────────────────
@@ -135,6 +138,9 @@ export function EmptyDesktopState({
         if (id === "apps") return onAddApps;
         if (id === "widgets") return onAddWidgets;
         if (id === "files") return onExploreLibrary;
+        if (id === "remote") return () => onAdd("remote");
+        if (id === "quick-settings") return () => onAdd("quick-settings");
+        if (id === "smart") return () => onAdd("smart");
         return null;
     };
 
@@ -171,7 +177,8 @@ export function EmptyDesktopState({
                     </h2>
                     <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-muted-foreground [text-shadow:0_1px_10px_rgba(2,6,24,0.95)]">
                         Un espacio en blanco listo para tomar forma. Coloca apps, widgets vivos,
-                        archivos, enlaces, folders y notas — o deja que Astraura lo componga contigo.
+                        archivos, enlaces, folders, notas, control remoto, ajustes rápidos y opciones inteligentes —
+                        o deja que Astraura lo componga contigo.
                     </p>
 
                     {/* Acción primaria: Astraura */}

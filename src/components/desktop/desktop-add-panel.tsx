@@ -5,7 +5,8 @@
 // ----------------------------------------------------------------
 // Categorías: Apps StarSeed (app-catalog existente) · Widgets (registry
 // existente vía manifest) · Archivos (Mi Biblioteca, library-store) ·
-// Navegador (ventana con iframe defensivo) · Nuevo folder.
+// Navegador (ventana con iframe defensivo) · Nuevo folder ·
+// Ventana (control remoto) · Ajustes rápidos · Opciones inteligentes.
 // Puede apuntar al escritorio o al interior de un folder (targetFolderId).
 // Solo referencias (Lienzo Universal): nunca duplica entidades.
 // ════════════════════════════════════════════════════════════════
@@ -15,7 +16,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
     X, Rocket, LayoutGrid, FolderOpen, Globe, FolderPlus, Search, Plus,
     Check, ExternalLink, MonitorPlay, Library as LibraryIcon, Eye, EyeOff,
-    type LucideIcon,
+    Settings, Lightbulb, Brain, type LucideIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -26,7 +27,7 @@ import { addIcon, openWindow, type Desktop, type NewIconInput } from "./desktop-
 import { getWidgetCatalog, widgetAccent, widgetWindowSize, DesktopWidgetHost } from "./desktop-widget-host";
 import { useOpenDesktopIcon } from "./desktop-open";
 
-export type AddPanelTab = "apps" | "widgets" | "files" | "web" | "folder";
+export type AddPanelTab = "apps" | "widgets" | "files" | "web" | "folder" | "remote" | "quick-settings" | "smart";
 
 const TABS: Array<{ id: AddPanelTab; label: string; icon: LucideIcon }> = [
     { id: "apps", label: "Apps", icon: Rocket },
@@ -34,6 +35,9 @@ const TABS: Array<{ id: AddPanelTab; label: string; icon: LucideIcon }> = [
     { id: "files", label: "Archivos", icon: FolderOpen },
     { id: "web", label: "Navegador", icon: Globe },
     { id: "folder", label: "Folder", icon: FolderPlus },
+    { id: "remote", label: "Control remoto", icon: Settings },
+    { id: "quick-settings", label: "Ajustes rápidos", icon: Lightbulb },
+    { id: "smart", label: "Opciones inteligentes", icon: Brain },
 ];
 
 const CONTENT_KINDS = new Set([
@@ -209,6 +213,21 @@ export function DesktopAddPanel({
                                     onCreate={(name) => {
                                         doAdd(`folder:${name}`, { kind: "folder", name });
                                     }}
+                                />
+                            )}
+                            {tab === "remote" && (
+                                <RemoteWindowTab
+                                    onAdd={doAdd}
+                                />
+                            )}
+                            {tab === "quick-settings" && (
+                                <QuickSettingsTab
+                                    onAdd={doAdd}
+                                />
+                            )}
+                            {tab === "smart" && (
+                                <SmartOptionsTab
+                                    onAdd={doAdd}
                                 />
                             )}
                         </div>
@@ -620,6 +639,190 @@ function FolderTab({ onCreate }: { onCreate: (name: string) => void }): React.Re
                 {done ? <Check className="size-3.5" /> : <FolderPlus className="size-3.5" />}
                 {done ? "Folder creado" : "Crear folder"}
             </button>
+        </div>
+    );
+}
+
+// ── Pestaña: Ventana de control remoto ────────────────────────────
+function RemoteWindowTab({ onAdd }: { onAdd: (key: string, input: NewIconInput) => void }): React.ReactElement {
+    const [neuronaId, setNeuronaId] = useState("");
+    const [nombre, setNombre] = useState("Ventana remota");
+    const [preview, setPreview] = useState<{ id: string; name: string } | null>(null);
+
+    const handleAdd = () => {
+        if (!neuronaId.trim()) return;
+        const id = `remote:${neuronaId.trim()}`;
+        onAdd(id, {
+            kind: "remote",
+            refId: neuronaId.trim(),
+            name: nombre.trim() || "Ventana remota",
+            accent: "#F97316",
+        });
+        setNeuronaId("");
+        setNombre("Ventana remoto");
+    };
+
+    return (
+        <div className="space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+            <div className="space-y-2">
+                <label className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                    ID de la neurona (ej: abc123)
+                </label>
+                <input
+                    type="text"
+                    value={neuronaId}
+                    onChange={(e) => setNeuronaId(e.target.value)}
+                    placeholder="ID de la neurona remota"
+                    className="h-8 w-full rounded-xl border border-white/10 bg-black/40 px-3 text-[12px] font-medium outline-none transition-colors focus:border-orange-400/50"
+                />
+            </div>
+            <div className="space-y-2">
+                <label className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground">
+                    Nombre de la ventana
+                </label>
+                <input
+                    type="text"
+                    value={nombre}
+                    onChange={(e) => setNombre(e.target.value)}
+                    placeholder="Ventana remota"
+                    className="h-8 w-full rounded-xl border border-white/10 bg-black/40 px-3 text-[12px] font-medium outline-none transition-colors focus:border-orange-400/50"
+                />
+            </div>
+            <button
+                type="button"
+                disabled={!neuronaId.trim()}
+                onClick={handleAdd}
+                className={cn(
+                    "flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-1.5 text-[11px] font-bold transition-colors disabled:opacity-40 cursor-pointer",
+                    !neuronaId.trim()
+                        ? "border-white/15 text-muted-foreground hover:bg-white/[0.07]"
+                        : "border-orange-300/50 bg-orange-400/10 text-orange-200 hover:bg-orange-400/20",
+                )}
+            >
+                <Settings className="size-3.5" />
+                Añadir ventana de control
+            </button>
+            <p className="text-[10px] text-muted-foreground/60">
+                Crea una ventana para controlar otra neurona en tiempo real.
+            </p>
+        </div>
+    );
+}
+
+// ── Pestaña: Ajustes rápidos ───────────────────────────────────────
+function QuickSettingsTab({ onAdd }: { onAdd: (key: string, input: NewIconInput) => void }): React.ReactElement {
+    const quickOptions = [
+        { id: "quick:display", name: "Ajustes de pantalla", accent: "#8b5cf6" as const },
+        { id: "quick:audio", name: "Ajustes de audio", accent: "#ec4899" as const },
+        { id: "quick:network", name: "Ajustes de red", accent: "#06b6d4" as const },
+        { id: "quick:power", name: "Ajustes de energía", accent: "#f59e0b" as const },
+    ];
+
+    const handleAdd = (option: { id: string; name: string; accent: string }) => {
+        onAdd(option.id, {
+            kind: "quick-settings",
+            refId: option.id.replace("quick:", ""),
+            name: option.name,
+            accent: option.accent,
+        });
+    };
+
+    return (
+        <div className="space-y-2">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground mb-1">
+                Opciones rápidas
+            </p>
+            <div className="grid grid-cols-1 gap-2">
+                {quickOptions.map((opt) => (
+                    <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => handleAdd(opt)}
+                        className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/[0.03] p-2.5 transition-colors hover:bg-white/[0.06] cursor-pointer"
+                    >
+                        <span
+                            className="grid size-8 shrink-0 place-items-center rounded-xl border"
+                            style={{
+                                background: `linear-gradient(135deg, ${opt.accent}, color-mix(in srgb, ${opt.accent} 30%, transparent))`,
+                                borderColor: `${opt.accent}40`,
+                            }}
+                        >
+                            <Settings className="size-4 text-white" strokeWidth={2} />
+                        </span>
+                        <span className="line-clamp-2 text-left text-[12px] font-medium">{opt.name}</span>
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
+// ── Pestaña: Opciones inteligentes ──────────────────────────────────
+function SmartOptionsTab({ onAdd }: { onAdd: (key: string, input: NewIconInput) => void }): React.ReactElement {
+    const smartOptions = [
+        {
+            id: "smart:recommendaciones",
+            name: "Recomendaciones de Astraura",
+            accent: "#14b8a6",
+            desc: "Sugerencias contextuales según lo que estás haciendo.",
+        },
+        {
+            id: "smart:optimizacion",
+            name: "Optimización del sistema",
+            accent: "#10b981",
+            desc: "Ajustes automáticos de rendimiento y recursos.",
+        },
+        {
+            id: "smart:organizacion",
+            name: "Organización inteligente",
+            accent: "#8b5cf6",
+            desc: "Clasificación automática de archivos y tareas.",
+        },
+    ];
+
+    const handleAdd = (opt: { id: string; name: string; accent: string; desc: string }) => {
+        onAdd(opt.id, {
+            kind: "smart",
+            refId: opt.id.replace("smart:", ""),
+            name: opt.name,
+            accent: opt.accent,
+            fileKind: "app",
+        });
+    };
+
+    return (
+        <div className="space-y-2">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground mb-1">
+                Opciones inteligentes
+            </p>
+            <div className="space-y-1.5">
+                {smartOptions.map((opt) => (
+                    <div
+                        key={opt.id}
+                        className="rounded-2xl border border-white/10 bg-white/[0.03] p-2.5 transition-colors hover:bg-white/[0.06] cursor-pointer"
+                    >
+                        <button
+                            type="button"
+                            onClick={() => handleAdd(opt)}
+                            className="w-full text-left"
+                        >
+                            <div className="flex items-center gap-2">
+                                <span
+                                    className="grid size-7 shrink-0 place-items-center rounded-xl border"
+                                    style={{
+                                        background: `linear-gradient(135deg, ${opt.accent}, color-mix(in srgb, ${opt.accent} 30%, transparent))`,
+                                        borderColor: `${opt.accent}40`,
+                                    }}
+                                >
+                                    <Brain className="size-3.5 text-white" strokeWidth={2} />
+                                </span>
+                                <span className="text-[12px] font-medium text-foreground">{opt.name}</span>
+                            </div>
+                            <p className="text-[10px] text-muted-foreground/70 mt-0.5 ml-3.5">{opt.desc}</p>
+                        </button>
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }

@@ -21,7 +21,7 @@ import { geometriaVentana } from "@/lib/design/composicion";
 import { WIDGET_MANIFEST } from "@/components/dashboard/widget-manifest";
 
 // ── Tipos del modelo ─────────────────────────────────────────────
-export type DesktopIconKind = "app" | "file" | "folder" | "widget" | "link";
+export type DesktopIconKind = "app" | "file" | "folder" | "widget" | "link" | "remote" | "quick-settings" | "smart";
 export type DesktopIconSize = "sm" | "md" | "lg";
 export type DesktopIconViewMode = "icon" | "preview";
 
@@ -95,7 +95,7 @@ export interface DesktopIcon {
     page?: number;
 }
 
-export type DesktopWindowContentType = "app" | "file" | "widget" | "browser" | "folder";
+export type DesktopWindowContentType = "app" | "file" | "widget" | "browser" | "folder" | "remote" | "quick-settings" | "smart";
 
 export interface DesktopWindowContentRef {
     type: DesktopWindowContentType;
@@ -228,7 +228,7 @@ export function iconPage(icon: DesktopIcon): number {
 // guardaron TODO como `kind: "app"`, así que cada elemento se pintaba como
 // una app genérica sin su icono y sin sus opciones. Aquí se deduce el tipo
 // por sus huellas, conservando el tipo cuando ya era correcto.
-const TIPOS_ICONO: ReadonlySet<string> = new Set(["app", "file", "folder", "widget", "link"]);
+const TIPOS_ICONO: ReadonlySet<string> = new Set(["app", "file", "folder", "widget", "link", "remote", "quick-settings", "smart"]);
 
 /** ¿El `refId` es un widget real del registro? */
 function esWidgetDeRegistro(refId: string | undefined): boolean {
@@ -245,8 +245,8 @@ export function tipoRealDeIcono(raw: {
     thumbUrl?: unknown;
     children?: unknown;
 }): DesktopIconKind {
-    const guardado = typeof raw.kind === "string" && TIPOS_ICONO.has(raw.kind)
-        ? raw.kind as DesktopIconKind
+    const guardado = typeof raw.kind === "string"
+        ? TIPOS_ICONO.has(raw.kind) ? raw.kind as DesktopIconKind : raw.kind
         : null;
     const refId = typeof raw.refId === "string" ? raw.refId : undefined;
     const url = typeof raw.url === "string" && raw.url.length > 0 ? raw.url : undefined;
@@ -262,13 +262,15 @@ export function tipoRealDeIcono(raw: {
     if (guardado === "file" || fileKind || tieneTexto || tieneMiniatura) return "file";
     // Enlace: una URL suelta, sin `refId` de app (si tiene app, manda la app).
     if (guardado === "link" || (url && !refId)) return "link";
+    // Tipos nuevos (remote, quick-settings, smart) heredados tal cual.
+    if (["remote", "quick-settings", "smart"].includes(guardado ?? "")) return guardado as DesktopIconKind;
     // App real del catálogo (o lo ya guardado si era un tipo válido).
     if (guardado === "app" || refId) return "app";
     return guardado ?? "app";
 }
 
 /** Qué componente del escritorio pinta este elemento (contrato de forma). */
-export type ComponenteElemento = "app" | "widget" | "archivo" | "navegador" | "carpeta";
+export type ComponenteElemento = "app" | "widget" | "archivo" | "navegador" | "carpeta" | "remote" | "quick-settings" | "smart";
 
 export const COMPONENTE_POR_KIND: Record<DesktopIconKind, ComponenteElemento> = {
     app: "app",
@@ -276,6 +278,9 @@ export const COMPONENTE_POR_KIND: Record<DesktopIconKind, ComponenteElemento> = 
     file: "archivo",
     link: "navegador",
     folder: "carpeta",
+    remote: "remote",
+    "quick-settings": "quick-settings",
+    smart: "smart",
 };
 
 /** Componente real de un elemento según su tipo ya migrado. */

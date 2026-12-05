@@ -92,6 +92,61 @@ describe("editar lo agregado", () => {
     });
 });
 
+describe("agregar por tipo", () => {
+    it("guarda cada tipo con su tipo real y lo pinta con su componente e icono", () => {
+        const desktopId = nuevoEscritorio();
+
+        const casos: Array<{ input: NewIconInput; componente: string }> = [
+            { input: { kind: "app", name: "App", refId: APP_CATALOG[0].id }, componente: "app" },
+            { input: { kind: "widget", name: "Widget", refId: WIDGET, viewMode: "preview" }, componente: "widget" },
+            { input: { kind: "file", name: "informe.pdf", url: "https://x/informe.pdf", fileKind: "pdf" }, componente: "archivo" },
+            { input: { kind: "link", name: "StarSeed", url: "https://starseed-os.vercel.app" }, componente: "navegador" },
+            { input: { kind: "folder", name: "Proyectos" }, componente: "carpeta" },
+            { input: { kind: "remote", name: "Control remoto", accent: "#F97316" }, componente: "remote" },
+            { input: { kind: "quick-settings", name: "Ajustes rápidos", accent: "#EC4899" }, componente: "quick-settings" },
+            { input: { kind: "smart", name: "Opciones inteligentes", accent: "#14B8A6" }, componente: "smart" },
+        ];
+
+        const ids = casos.map(({ input }) => addIcon(desktopId, input));
+        const guardados = ids.map((id) => iconoGuardado(desktopId, id));
+
+        guardados.forEach((icon, i) => {
+            expect(icon.kind).toBe(casos[i].input.kind);
+            expect(componenteDeIcono(icon)).toBe(casos[i].componente);
+        });
+    });
+});
+
+describe("editar lo agregado", () => {
+    it("guarda tamaño, forma y nombre de un elemento individual", () => {
+        const desktopId = nuevoEscritorio();
+        const id = addIcon(desktopId, { kind: "widget", name: "Widget", refId: WIDGET });
+
+        updateIcon(desktopId, id, { size: "lg", viewMode: "preview", name: "Renombrado" });
+
+        const icon = iconoGuardado(desktopId, id);
+        expect(icon.size).toBe("lg");
+        expect(icon.sizeExplicit).toBe(true);
+        expect(icon.viewMode).toBe("preview");
+        expect(icon.name).toBe("Renombrado");
+    });
+
+    it("applica tamaño a todo el escritorio sin romper el ajuste individual", () => {
+        const desktopId = nuevoEscritorio();
+        const uno = addIcon(desktopId, { kind: "link", name: "Uno", url: "https://uno.example" });
+        const dos = addIcon(desktopId, { kind: "folder", name: "Dos" }, undefined);
+        updateIcon(desktopId, uno, { size: "sm" });
+
+        setDesktopIconSize(desktopId, "lg");
+
+        const d = readDesktopsSnapshot().desktops.find((x) => x.id === desktopId)!;
+        expect(d.view?.iconSize).toBe("lg");
+        expect(iconoGuardado(desktopId, uno).size).toBe("lg");
+        expect(iconoGuardado(desktopId, uno).sizeExplicit).toBeUndefined();
+        expect(iconoGuardado(desktopId, dos).size).toBe("lg");
+    });
+});
+
 describe("migración de lo ya guardado", () => {
     it("corrige al cargar un escritorio viejo que lo guardó todo como app", () => {
         const legacy = {
