@@ -395,10 +395,33 @@ def profundidad_rescate(tid: Any) -> int:
     return n
 
 
+#: (SIS1205B) Generaciones de sucesoras (`…b`, `…-d1`) permitidas. La tercera se aparta.
+TOPE_GENERACIONES = 2
+
+
+def generacion(tid: Any) -> int:
+    """PURA. Cuántas sucesoras lleva el id: `X` → 0, `X-d1` → 1, `X-d1-d1b` → 3, `X-d1-d1c` → 4."""
+    resto, n = str(tid or ""), 0
+    while True:
+        parte = re.search(r"-d\d+([a-z]?)$", resto)
+        # La letra de reintento va tras un dígito o una mayúscula: «VID1130Fb», no «-rc».
+        letra = None if parte else re.search(r"(?<=[A-Z0-9])([b-z])$", resto)
+        marca = parte or letra
+        if not marca:
+            return n
+        if parte:
+            n += 1
+        sufijo = marca.group(1)
+        if sufijo:
+            n += max(1, ord(sufijo) - ord("a"))
+        resto = resto[:marca.start()]
+
+
 def rescate_agotado(tid: Any, tope: int = TOPE_PROFUNDIDAD_RESCATE) -> bool:
     """PURA. ¿Pasa el tope? Entonces ninguna vía le crea sucesora: su sucesora sería otro rescate de
-    más de `tope` niveles (reparación `…b`, división `…-d1` o rescate `RT…`)."""
-    return profundidad_rescate(tid) > tope
+    más de `tope` niveles (reparación `…b`, división `…-d1` o rescate `RT…`), o ya pasó las
+    `TOPE_GENERACIONES` generaciones de sucesoras."""
+    return profundidad_rescate(tid) > tope or generacion(tid) > TOPE_GENERACIONES
 
 
 def en_alta_capacidad(entrada: Any) -> bool:
@@ -411,8 +434,11 @@ def cierre_rescate_agotado(tid: Any, donde: str = "", tope: int = TOPE_PROFUNDID
     """PURA. Los campos de progreso que la dejan «bloqueada» para `alta-capacidad.py`: su
     `alta_capacidad_logica.necesita_alta` la recoge por `bloqueante` + `alta_capacidad`, la misma
     marca que pone la escalera cuando se agota."""
-    nota = ("%s · %s lleva %d niveles de rescate (tope %d): no se repara, no se divide ni vuelve al "
-            "enjambre gratuito" % (MOTIVO_RESCATE_AGOTADO, tid, profundidad_rescate(tid), tope))
+    cuanto = "%d niveles de rescate (tope %d)" % (profundidad_rescate(tid), tope)
+    if profundidad_rescate(tid) <= tope and generacion(tid) > TOPE_GENERACIONES:
+        cuanto = "%d generaciones de sucesoras (tope %d)" % (generacion(tid), TOPE_GENERACIONES)
+    nota = ("%s · %s lleva %s: pide un escritor capaz; no se repara, no se divide ni vuelve al "
+            "enjambre gratuito" % (MOTIVO_RESCATE_AGOTADO, tid, cuanto))
     if donde:
         nota += " (%s)" % donde
     return {"estado": "bloqueada", "bloqueante": True, "alta_capacidad": True, "nota": nota[:400]}
@@ -699,6 +725,10 @@ def partes_de(tarea: Dict[str, Any], motivo: str, max_archivos: int = MAX_ARCHIV
             "toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main."
             % (i, n, tid, motivo, ", ".join(grupo))
         ).lstrip()
+        p.pop("continua_de", None)
+        if i == 1:
+            # (SIS1205B) La primera parte arranca desde la rama de la madre, si tiene trabajo.
+            p["continua_de"] = tid
         p["revisor"] = {"origen": tid, "accion": "dividir", "motivo": motivo}
         partes.append(p)
     return partes
@@ -1156,6 +1186,17 @@ def decidir(foto: Dict[str, Any]) -> Dict[str, Any]:
             candidatas = ["dividir"] + [c for c in candidatas if c != "dividir"]
         if len(_archivos(t)) < 2:
             candidatas = [c for c in candidatas if c != "dividir"]
+        # (SIS1205B) Con trabajo en su rama no se parte (MAL1201A perdió 934 líneas así): la misma
+        # tarea continúa su rama. En la última generación permitida tampoco se crean más sucesoras.
+        textos = [nota] + [str(f.get("texto") or "") for f in ultimos]
+        con_trabajo = (
+            tid in set(foto.get("ramas_con_trabajo") or ())
+            or bool(entrada.get("trabajo_en_rama"))
+            or any(re.search(r"rama (?:ola/%s )?conservada" % re.escape(tid), x)
+                   and not es_rechazo_mecanico(x) for x in textos)
+        )
+        if con_trabajo or generacion(tid) >= TOPE_GENERACIONES:
+            candidatas = [c for c in candidatas if c != "dividir"] or ["reescribir"]
         if not foto.get("codex_ok") and not foto.get("modelos_mejores"):
             candidatas = [c for c in candidatas if c != "reasignar"] or candidatas
         elegida = elegir_accion(clase, candidatas, apr, [str(h.get("accion")) for h in previas])

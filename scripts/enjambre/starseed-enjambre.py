@@ -6481,6 +6481,94 @@ def worktree(tid):
     return wt
 
 
+# ── SIS1205B: una sucesora continúa la rama de su madre ─────────────────────
+_LINEA_DE_FALLO = re.compile(r"(error TS\d+|AssertionError|\b\w*Error:|^\s*[×✗✕❯]\s|\bFAIL(?:ED)?\b|Expected|Received)")
+
+
+def lineas_de_fallo(salida, tope=20):
+    """PURA: las líneas exactas del fallo (tsc, vitest o python), sin repetir."""
+    vistas = []
+    for linea in str(salida or "").splitlines():
+        limpia = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", linea).strip()
+        if limpia and _LINEA_DE_FALLO.search(limpia) and limpia[:300] not in vistas:
+            vistas.append(limpia[:300])
+    return vistas[:tope]
+
+
+def _madres_de(tid):
+    """Candidatas a madre de `tid`, de la más cercana a la más antigua. Quien solo DEPENDE de
+    otra no la continúa, y las partes 2, 3… esperan a que la parte 1 llegue a main."""
+    salida, actual = [], tid
+    for _ in range(8):
+        t = TAREAS_POR_ID.get(actual) or {}
+        madre = str(t.get("continua_de") or "")
+        parte = re.search(r"-d(\d+)[a-z]?$", actual)
+        if not madre and parte and parte.group(1) != "1":
+            break
+        if not madre:
+            madre = str((t.get("revisor") or {}).get("origen") or "")
+        if not madre:
+            corta = re.sub(r"(-d1[a-z]?|(?<=[A-Z0-9])[b-z])$", "", actual)
+            deps = t.get("depende") or t.get("dependencias") or []
+            if corta != actual and corta not in deps and (PROG.get(corta) or {}).get("estado") == "sustituida":
+                madre = corta
+        if not madre or madre == tid or madre in salida or not re.fullmatch(r"[A-Za-z0-9_-]+", madre):
+            break
+        salida.append(madre)
+        actual = madre
+    return salida
+
+
+def heredar_rama(tid, wt):
+    """Si la rama de `tid` no tiene trabajo propio, la lleva a la rama de la madre más cercana
+    que sí lo tenga. Devuelve el id de la madre, o None. Nunca pisa commits ni cambios."""
+    rc, propios = sh(["git", "rev-list", "--count", "main..HEAD"], cwd=wt, timeout=30)
+    rc_st, st = sh(["git", "status", "--porcelain", "-uall"], cwd=wt, timeout=30)
+    if rc or rc_st or (propios or "").strip() != "0":
+        return None
+    if any(l.strip() and not es_archivo_basura(l[3:].strip().split(" -> ")[-1].strip('"'))
+           for l in (st or "").splitlines()):
+        return None
+    for madre in _madres_de(tid):
+        rama = "ola/" + madre
+        rc, n = sh(["git", "rev-list", "--count", "main..refs/heads/" + rama], cwd=wt, timeout=30)
+        if rc or not (n or "").strip().isdigit() or int(n.strip()) == 0:
+            continue
+        rc, _ = sh(["git", "reset", "-q", "--hard", "refs/heads/" + rama], cwd=wt, timeout=120)
+        if rc:
+            return None
+        set_estado(tid, heredada={"de": madre, "rama": rama, "escrita": False})
+        evento("aviso", tid, "continúa lo hecho: arranca desde %s (%s commit(s))" % (rama, n.strip()))
+        return madre
+    return None
+
+
+def _fallo_previo(tid):
+    """Las líneas del fallo anterior: del progreso, y si no las hay, del registro de la tarea."""
+    entrada = PROG.get(tid) or {}
+    if entrada.get("fallo_lineas"):
+        return [str(x) for x in entrada["fallo_lineas"]][:20]
+    try:
+        with open(os.path.join(LOGS, tid + ".log"), encoding="utf-8", errors="replace") as f:
+            return lineas_de_fallo(f.read()[-20000:])
+    except OSError:
+        return []
+
+
+def _bloque_continuacion(tid):
+    """Texto para el prompt: continúa lo hecho y arregla exactamente lo que falló."""
+    heredada = (PROG.get(tid) or {}).get("heredada") or {}
+    origen = str(heredada.get("de") or tid)
+    lineas = _fallo_previo(origen)
+    if not heredada and not (PROG.get(tid) or {}).get("fallo_lineas"):
+        return ""
+    return (
+        "\n\nCONTINÚA LO HECHO: tu rama ya lleva el trabajo de %s. No lo rehagas ni lo borres: "
+        "léelo y termínalo.\nFalla esto:\n%s\n\n"
+        % (origen, "\n".join(lineas) or "(sin líneas guardadas: corre las pruebas de tus archivos)")
+    )
+
+
 def poner_al_dia(tid, wt):
     """(2026-10-06) Una rama reutilizada se pone al día con main ANTES de escribir y de
     las puertas. `worktree()` reutiliza `ola/<tid>` tal cual y nadie la movía: la ola
@@ -7271,6 +7359,7 @@ def contexto_tarea(t, raiz=None):
         # un «50 %» en un mensaje tumbó AGR1 con «unsupported format character» (2026-09-20).
         + _mensajes.para_prompt(OLAS, t["id"]).replace("%", "%%")
         + _bloque_trabajo_archivado(t["id"]).replace("%", "%%")
+        + _bloque_continuacion(t["id"]).replace("%", "%%")
         + "%s\n\nTAREA %s (%s) · %s\nArchivos implicados: %s\n\n%s"
     ) % (
         inteligente,
@@ -8511,6 +8600,13 @@ def vigilante():
         except Exception:
             pass
         try:
+            # (SIS1205B) Un escritor que vuelve recupera sus tareas; se mira cada 5 min.
+            if time.time() - _VUELTA["t"] >= 300:
+                _VUELTA["t"] = time.time()
+                vigilar_vuelta()
+        except Exception as e:  # noqa: BLE001 — reponer nunca tumba el vigilante
+            print("vigilar_vuelta: %s" % str(e)[:120], flush=True)
+        try:
             anunciar_medios_locales()
         except Exception:
             pass
@@ -8700,6 +8796,117 @@ def reaccionar_al_fallo(tid, modelo, salida, segundos, pendientes):
         pendientes[:] = [m for m in pendientes if proveedor_de(m) != prov]
         evento("reenrutado", tid, "%s apartado por cuota: %s" % (prov, extracto))
     return clase
+
+
+# ── SIS1205B: «no disponible» no es un fallo del modelo ─────────────────────
+_NO_DISPONIBLE = re.compile(
+    r"not logged in|please run /login|authentication_error|invalid.api.key|usage limit|"
+    r"hit your .{0,20}limit|\b401\b.{0,20}unauthorized|(?:error|http|status).{0,20}\b401\b", re.I)
+#: Estados que ya no se van a escribir: sus modelos fallidos no se tocan.
+_SIN_REPONER = frozenset({"commit", "hecho", "integrada", "sustituida", "rechazada", "descartada",
+                          "no_aplica", "no-aplica", "informe"})
+#: Orden de los escritores capaces cuando el fijado no puede escribir.
+_PREFIJOS_CAPACES = ("claude/", "codex/")
+_VUELTA = {"t": 0.0}  # última vez que se miró si algún escritor volvió
+
+
+def no_disponible(rc, salida, segundos):
+    """PURA: ¿el escritor no estaba (sin sesión, sin cupo, apagado, 401/402/429, rc 126 o salida
+    vacía en < 20 s)? Entonces no gasta intento ni entra en `modelos_fallidos`."""
+    texto = str(salida or "").strip()
+    if rc == 126 or (not texto and segundos < 20):
+        return True
+    if segundos >= 120:
+        return False
+    return clasificar(texto, segundos) == "cuota" or bool(
+        _NO_DISPONIBLE.search("\n".join(texto.splitlines()[-8:])))
+
+
+def proveedor_disponible_para_escribir(prov):
+    if prov == "claude":
+        return claude_disponible_ahora()
+    if prov == "codex":
+        return codex_disponible() and not sin_cupo(prov)
+    return proveedor_vivo(prov) and not sin_cupo(prov)
+
+
+def orden_si_fijado_no_disponible(base, pedido, disponible):
+    """PURA: (orden, modelo fijado). Si el fijado no está, manda el siguiente escritor capaz."""
+    if not pedido or disponible(pedido):
+        return list(base), pedido
+    resto = [m for m in base if m != pedido]
+    capaces = [m for m in resto if m.startswith(_PREFIJOS_CAPACES) and disponible(m)]
+    return capaces + [m for m in resto if m not in capaces], None
+
+
+def reponer_modelos(proveedores, simular=False):
+    """Quita de `modelos_fallidos` (tareas abiertas) los modelos de `proveedores`, repone
+    `modelo_siguiente` y descuenta sus intentos. Devuelve cuántas tareas repuso."""
+    proveedores = set(proveedores)
+    with LOCK_ESTADO, cerrojo("progreso"):
+        disco = _leer_prog_del_disco()
+        if not disco or not proveedores:
+            return 0
+        repuestas = 0
+        for tid, e in disco.items():
+            if not isinstance(e, dict) or e.get("estado") in _SIN_REPONER:
+                continue
+            fallidos = list(e.get("modelos_fallidos") or [])
+            vueltos = [m for m in fallidos if proveedor_de(m) in proveedores]
+            if not vueltos:
+                continue
+            repuestas += 1
+            if simular:
+                continue
+            cambios = {"modelos_fallidos": [m for m in fallidos if m not in vueltos]}
+            if not e.get("modelo_siguiente"):
+                cambios["modelo_siguiente"] = sorted(
+                    vueltos, key=lambda m: not m.startswith(_PREFIJOS_CAPACES))[0]
+                cambios["modelo_repuesto"] = True
+            if isinstance(e.get("intentos_auto"), int):
+                cambios["intentos_auto"] = max(0, e["intentos_auto"] - len(vueltos))
+            e.update(cambios)
+            # La copia en memoria queda al día; si aún no tenía la tarea, la toma del disco.
+            PROG.setdefault(tid, dict(e)).update(cambios)
+        if repuestas and not simular:
+            _escribir_atomico(PROG_JSON, json.dumps(disco, ensure_ascii=False, indent=1))
+        return repuestas
+
+
+def _proveedores_fallidos():
+    return {proveedor_de(m) for e in (_leer_prog_del_disco() or {}).values() if isinstance(e, dict)
+            for m in e.get("modelos_fallidos") or [] if "/" in str(m)}
+
+
+def vigilar_vuelta(disponible=None):
+    """Repone al PASAR un proveedor de no disponible a disponible (estado guardado en OLAS)."""
+    disponible = disponible or proveedor_disponible_para_escribir
+    ruta = os.path.join(OLAS, "disponibilidad-escritores.json")
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            antes = json.load(f)
+    except (OSError, ValueError):
+        antes = {}
+    ahora_ = dict(antes)
+    for prov in _proveedores_fallidos() | set(antes):
+        ahora_[prov] = bool(disponible(prov))
+    vueltos = {p for p, v in ahora_.items() if v and antes.get(p) is False}
+    n = reponer_modelos(vueltos) if vueltos else 0
+    if ahora_ != antes:
+        _escribir_atomico(ruta, json.dumps(ahora_))
+    if n:
+        evento("aviso", "", "%s ha vuelto: %d tarea(s) con sus modelos repuestos" % (", ".join(sorted(vueltos)), n))
+    return n
+
+
+def orden_reponer_modelos(argv):
+    """`--reponer-modelos [--simular]`: repone lo de todo proveedor que esté disponible ahora."""
+    disponibles = {p for p in _proveedores_fallidos() if proveedor_disponible_para_escribir(p)}
+    n = reponer_modelos(disponibles, simular="--simular" in argv)
+    print("%s %d tarea(s) hoy %s (proveedores disponibles: %s)" % (
+        "se repondrían" if "--simular" in argv else "repuestas", n, ahora()[:10],
+        ", ".join(sorted(disponibles)) or "ninguno"))
+    return n
 
 
 def debe_pedir_visto_bueno(bloqueante, faltan, aprobacion_pedida, argv):
@@ -9149,6 +9356,11 @@ def ejecutar(t, intento=1):
         set_estado(tid, estado="fallo", nota=str(e)[:200])
         evento("fallo", tid, "worktree: " + str(e)[:200])
         return
+    # (SIS1205B) Una sucesora sin trabajo propio arranca desde la rama de su madre.
+    try:
+        heredar_rama(tid, wt)
+    except Exception as e:
+        evento("aviso", tid, "no pude heredar la rama de la madre (%s)" % str(e)[:120])
     # (2026-10-06) Una rama reutilizada se pone al día con main antes de decidir nada:
     # las puertas sobre un main de hace días fallan en pruebas que ya están arregladas.
     try:
@@ -9201,6 +9413,9 @@ def ejecutar(t, intento=1):
             "trabajo previo en la rama, pero hay %d mensaje(s) del director sin leer: escribo primero"
             % len(sin_leer),
         )
+    elif ((PROG.get(tid) or {}).get("heredada") or {}).get("escrita") is False:
+        # (SIS1205B) El trabajo heredado es el que fallaba: se escribe antes de ir a las puertas.
+        evento("aviso", tid, "trabajo heredado que aún falla: escribo primero")
     elif sucios:
         reanudada = True
         evento(
@@ -9280,6 +9495,20 @@ def ejecutar(t, intento=1):
     if tid in REASIGNADOS:
         t = dict(t)
         t["modelo"] = REASIGNADOS.pop(tid)
+    elif (PROG.get(tid) or {}).get("modelo_repuesto"):
+        # (SIS1205B) Su proveedor volvió: vuelve a ser el primero, una vez.
+        t = dict(t, modelo=PROG[tid].get("modelo_siguiente") or t.get("modelo"))
+        set_estado(tid, modelo_repuesto=False, modelo_siguiente=None)
+    # (SIS1205B) Fijada a un escritor que no está: no espera, va el siguiente capaz.
+    # Al fijado de una pasarela se le revalida la salud antes de darlo por ausente.
+    base, pedido = orden_si_fijado_no_disponible(
+        base, t.get("modelo"),
+        lambda m: revalidar_proveedor(proveedor_de(m))
+        if m == t.get("modelo") and not m.startswith(_PREFIJOS_CAPACES)
+        else proveedor_disponible_para_escribir(proveedor_de(m)))
+    if t.get("modelo") and not pedido:
+        evento("reenrutado", tid, "%s no está disponible → siguiente escritor capaz" % t["modelo"])
+        t = dict(t, modelo=None)
     if t.get("modelo"):
         # Modelo pedido expresamente: que conste en el latido y que su proveedor se revalide
         # antes de apartarlo por un dato de salud viejo.
@@ -9347,6 +9576,7 @@ def ejecutar(t, intento=1):
             )
             continue
         latir(tid, "escribiendo", modelo=modelo, intento=intento)
+        t_modelo = time.time()
         rc, out = escribir(
             contexto_tarea(t, wt), modelo, wt, log, timeout=ESCRITURA_S, tid=tid
         )
@@ -9546,6 +9776,10 @@ def ejecutar(t, intento=1):
                     % (modelo, pista),
                 )
             continue
+        if no_disponible(rc, out, time.time() - t_modelo):
+            apartados.append(modelo)
+            evento("reenrutado", tid, "%s no estaba disponible → sin gastar intento" % modelo)
+            continue
         intentos_reales += 1
         por_proveedor[proveedor_de(modelo)] = (
             por_proveedor.get(proveedor_de(modelo), 0) + 1
@@ -9643,6 +9877,7 @@ def ejecutar(t, intento=1):
                     apartados.append(modelo)
                 continue
             latir(tid, "escribiendo", modelo=modelo, intento=intento)
+            t_modelo = time.time()
             rc, out = escribir(
                 contexto_tarea(t, wt), modelo, wt, log, timeout=ESCRITURA_S, tid=tid
             )
@@ -9761,6 +9996,10 @@ def ejecutar(t, intento=1):
                     "proveedor", tid, "%s falló por el proveedor (%s)" % (modelo, pista)
                 )
                 continue
+            if no_disponible(rc, out, time.time() - t_modelo):
+                apartados.append(modelo)
+                evento("reenrutado", tid, "%s no estaba disponible → sin gastar intento" % modelo)
+                continue
             intentos_reales += 1
             por_proveedor[proveedor_de(modelo)] = (
                 por_proveedor.get(proveedor_de(modelo), 0) + 1
@@ -9798,6 +10037,11 @@ def ejecutar(t, intento=1):
     if cambios:
         sha_salvavidas = commit_salvavidas(tid)
         nota_salvavidas(tid, "ola/" + tid, sha_salvavidas)
+        # (SIS1205B) El revisor no parte una tarea con trabajo; la heredada ya tiene escritor.
+        marcas = {"trabajo_en_rama": True}
+        if (PROG.get(tid) or {}).get("heredada"):
+            marcas["heredada"] = dict(PROG[tid]["heredada"], escrita=True)
+        set_estado(tid, **marcas)
     if not cambios:
         # (2026-09-20, 06:50) Ningún modelo tocó archivos, pero la rama ya puede llevar el
         # trabajo de un intento anterior commiteado por el salvavidas (AG-3: 3 archivos,
@@ -9934,6 +10178,7 @@ def ejecutar(t, intento=1):
             segundos=int(time.time() - t0),
             nota=(errs[0][:150] if tsc_roto else "%d errores tsc" % len(errs))
             + " (rama ola/%s conservada)" % tid,
+            fallo_lineas=[str(x)[:300] for x in errs[:20]],
         )
         evento(
             "fallo",
@@ -9973,6 +10218,7 @@ def ejecutar(t, intento=1):
                 modelo=modelo_ok,
                 segundos=int(time.time() - t0),
                 nota="vitest falla (rama conservada)",
+                fallo_lineas=lineas_de_fallo(vout),
             )
             evento("fallo", tid, "vitest sigue fallando; rama ola/%s conservada" % tid)
             limpiar_worktree(tid, borrar_rama=False)
@@ -9988,6 +10234,7 @@ def ejecutar(t, intento=1):
             modelo=modelo_ok,
             segundos=int(time.time() - t0),
             nota=linea_err,
+            fallo_lineas=lineas_de_fallo(out_py),
         )
         evento(
             "fallo",
@@ -11053,6 +11300,9 @@ def main():
         ids = reparar_analisis(simular=simular)
         print("%d análisis atascados hoy %s: %s" % (
             len(ids), "(simulación)" if simular else "devueltos a pendiente", ", ".join(ids) or "—"))
+        return
+    if "--reponer-modelos" in sys.argv:
+        orden_reponer_modelos(sys.argv)
         return
     cola = json.load(open(sys.argv[1], encoding="utf-8"))
     cola = cola if isinstance(cola, list) else cola.get("tareas") or []
