@@ -1,11 +1,14 @@
 # -*- coding: utf-8 -*-
 """Guardia de la copia principal (PUE1205A): repos git temporales y dobles, sin red ni casa real."""
+import contextlib
+import io
 import os
 import subprocess
 import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import guardia_config_raiz as G  # noqa: E402
@@ -122,6 +125,75 @@ class Revisar(unittest.TestCase):
         G.revisar(self.raiz, destino=self.apartado, avisar_fn=self.avisos.append,
                   ahora=time.time() + FUTURO, quien_fn=lambda _r: ["agy (pid 7)"])
         self.assertIn("agy (pid 7)", self.avisos[0])
+
+    def test_con_la_copia_limpia_no_crea_carpeta_ni_avisa(self):
+        informe = self.revisar()
+        self.assertIsNone(informe["carpeta"])
+        self.assertFalse(os.path.exists(self.apartado))
+        self.assertEqual(self.avisos, [])
+
+    def test_no_aparta_lo_que_escribe_el_propio_sistema(self):
+        propias = ("starseed_memory_root/olas/cola.json", "PUENTE-DE-MANDO.md")
+        for ruta in propias:
+            escribir(self.raiz, ruta, "del sistema\n")
+        informe = self.revisar()
+        self.assertEqual(informe["apartados"], [])
+        for ruta in propias:
+            self.assertEqual(leer(os.path.join(self.raiz, ruta)), "del sistema\n")
+
+    def test_aparta_el_protegido_nuevo_aunque_este_preparado(self):
+        escribir(self.raiz, ".github/workflows/nuevo.yml", "on: push\n")
+        escribir(self.raiz, "src/nuevo.ts", "trabajo preparado\n")
+        git(self.raiz, "add", "-A")
+        informe = self.revisar()
+        self.assertEqual(informe["apartados"], [".github/workflows/nuevo.yml"])
+        self.assertEqual(leer(self.copia(informe, ".github/workflows/nuevo.yml")), "on: push\n")
+        self.assertEqual(git(self.raiz, "status", "--porcelain"), "A  src/nuevo.ts\n")
+
+    def test_aparta_entera_una_carpeta_con_su_propio_git(self):
+        # git la lista como «anidado/», con barra final: se mueve la carpeta completa.
+        anidado = os.path.join(self.raiz, "anidado")
+        escribir(self.raiz, "anidado/a.txt", "a\n")
+        git(anidado, "init", "-q")
+        git(anidado, "-c", "user.email=prueba@example.invalid", "-c", "user.name=prueba",
+            "commit", "-q", "--allow-empty", "-m", "base")
+        informe = self.revisar()
+        self.assertEqual(informe["apartados"], ["anidado/"])
+        self.assertFalse(os.path.exists(anidado))
+        self.assertEqual(leer(self.copia(informe, "anidado/a.txt")), "a\n")
+
+    def test_sin_copia_no_restaura(self):
+        escribir(self.raiz, "vitest.config.ts", "recortado\n")
+        with mock.patch.object(G.shutil, "copy2", side_effect=OSError("disco lleno")):
+            informe = self.revisar()
+        self.assertEqual((informe["restaurados"], informe["fallos"]), ([], ["vitest.config.ts"]))
+        self.assertEqual(leer(os.path.join(self.raiz, "vitest.config.ts")), "recortado\n")
+        self.assertIn("sin poder tocar", self.avisos[0])
+
+    def test_un_aviso_que_falla_no_deshace_la_cura(self):
+        def sin_canal(_texto):
+            raise RuntimeError("canal caído")
+
+        escribir(self.raiz, "vitest.config.ts", "recortado\n")
+        informe = G.revisar(self.raiz, destino=self.apartado, avisar_fn=sin_canal,
+                            ahora=time.time() + FUTURO, quien_fn=lambda _r: [])
+        self.assertEqual(informe["motivo"], "no pude avisar: RuntimeError")
+        self.assertEqual(leer(os.path.join(self.raiz, "vitest.config.ts")), "bueno\n")
+
+    def test_dos_pasadas_en_el_mismo_segundo_no_pisan_la_copia(self):
+        ahora = time.time() + FUTURO
+        copias = []
+        for texto in ("primero\n", "segundo\n"):
+            escribir(self.raiz, "vitest.config.ts", texto)
+            copias.append(self.copia(self.revisar(ahora=ahora), "vitest.config.ts"))
+        self.assertEqual([leer(c) for c in copias], ["primero\n", "segundo\n"])
+
+
+class Orden(unittest.TestCase):
+    def test_sin_la_palabra_revisar_no_hace_nada(self):
+        with mock.patch.object(G, "revisar") as doble, contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(G.main([]), 2)
+        doble.assert_not_called()
 
 
 if __name__ == "__main__":
