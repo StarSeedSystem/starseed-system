@@ -65,14 +65,31 @@ jobs:
                   if cand not in py and os.path.exists(cand):
                       py.append(cand)
           memvid = any(x.startswith("native/memvid-servidor/") for x in c)
+          # (SUP1205F) Un cambio en Rust/JSON/YAML no importa ningún .ts: se suman las pruebas que LEEN ese
+          # archivo como texto (contrato-rust, inventario-nativo…), como en la puerta de la Mac.
+          lectoras = []
+          try:
+              sys.path.insert(0, "scripts/puente")
+              import alcance_pruebas
+              pruebas = []
+              for d, ds, fs in os.walk("src"):
+                  ds[:] = [y for y in ds if y != "node_modules"]
+                  pruebas += [os.path.join(d, f).replace(os.sep, "/") for f in fs if re.search(r"\.test\.tsx?$", f)]
+              def leer(r):
+                  with open(r, encoding="utf-8", errors="replace") as fh:
+                      return fh.read()
+              lectoras = alcance_pruebas.lectoras_de_texto(c, lambda: pruebas, leer)
+          except Exception as e:
+              print("::warning::lectoras_de_texto no corrió: %s" % e, file=sys.stderr)
           print("ts=%s" % ("1" if ts else "0"))
           print("codigo=%s" % " ".join(codigo))
           print("py=%s" % " ".join(py))
           print("memvid=%s" % ("1" if memvid else "0"))
+          print("lectoras=%s" % " ".join(lectoras))
           PY
 
       - name: Dependencias
-        if: steps.cambia.outputs.ts == '1' || steps.cambia.outputs.codigo != ''
+        if: steps.cambia.outputs.ts == '1' || steps.cambia.outputs.codigo != '' || steps.cambia.outputs.lectoras != ''
         timeout-minutes: 12
         run: npm ci --include=dev --no-audit --no-fund --loglevel=error
 
@@ -89,6 +106,13 @@ jobs:
         env:
           CODIGO: ${{ steps.cambia.outputs.codigo }}
         run: npx vitest related --run --maxWorkers=2 --minWorkers=1 --passWithNoTests $CODIGO
+
+      - name: pruebas que leen archivos nativos
+        if: steps.cambia.outputs.lectoras != ''
+        timeout-minutes: 15
+        env:
+          LECTORAS: ${{ steps.cambia.outputs.lectoras }}
+        run: npx vitest run --maxWorkers=2 --minWorkers=1 $LECTORAS
 
       - name: pruebas del puente
         if: steps.cambia.outputs.py != ''

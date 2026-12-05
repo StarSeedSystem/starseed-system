@@ -29,6 +29,15 @@ SUFIJOS_FUENTE = (".ts", ".tsx")
 
 UMBRAL_IMPORTADORAS_TS = 12
 
+# (2026-12-05, SUP1205F) Pruebas que LEEN COMO TEXTO un archivo que no es TS (Rust, JSON de
+# capabilities, YAML de workflows). MEDIDO sobre el repo real (2676 pruebas TS): un archivo nativo
+# lo leen entre 1 y 9 pruebas (`src/lib.rs` 7, `build.rs` 8, `capabilities/default.json` 9,
+# `tauri.conf.json` 8, `Cargo.toml` 5, `ci.yml` 1). 16 deja holgura sobre ese máximo y aun así corta
+# lo genuinamente «de todos» (`package.json`, `README.md`…), que no merece arrastrar cientos de pruebas.
+UMBRAL_LECTORAS_TEXTO = 16
+LARGO_MINIMO_AGUJA = 6
+PREFIJO_TAURI = "native/src-tauri/"
+
 # Guardas del paquete del NAVEGADOR (2026-10-11). S1010-MGR3b hizo que un componente de
 # cliente importara un VALOR de un módulo con `node:child_process`: su tsc y sus pruebas
 # hermanas pasaron, se integró a las 07:40 y `next build` quedó roto. Estas guardas lo ven
@@ -78,7 +87,8 @@ def pruebas_a_sumar(rutas, existe, base=BASE, listar=None, leer=None):
     `rutas`: lo que devuelve `git diff --name-only main...HEAD`.
     `existe`: función ruta → bool (para no pasarle a vitest lo que no está).
     `listar`, `leer`: si se proporcionan, también suma las pruebas TS que importan
-                      las fuentes tocadas (`importadoras_ts`).
+                      las fuentes tocadas (`importadoras_ts`) y las que LEEN COMO TEXTO un
+                      archivo tocado que no es TS (`lectoras_de_texto`).
 
     Se omite lo que ya cae dentro de `base`: correrlo dos veces no añade nada.
     El resultado va ordenado y sin repetidos, para que el comando sea estable y
@@ -105,6 +115,9 @@ def pruebas_a_sumar(rutas, existe, base=BASE, listar=None, leer=None):
         for imp in importadoras_ts(rutas, listar, leer):
             if not imp.startswith(base + "/") and existe(imp):
                 encontradas.add(imp)
+        for lec in lectoras_de_texto(rutas, listar, leer):
+            if not lec.startswith(base + "/") and existe(lec):
+                encontradas.add(lec)
 
     return sorted(encontradas)
 
@@ -222,6 +235,73 @@ def importadoras_ts(rutas, listar=None, leer=None, umbral=UMBRAL_IMPORTADORAS_TS
             continue
         resultado.update(importadoras)
 
+    return sorted(resultado)
+
+
+def _agujas_de(ruta):
+    """Textos que delatan que una prueba lee `ruta`: la ruta completa y, si cuelga de
+    `native/src-tauri/`, la parte de después (así la leen las pruebas: `leer("src/lib.rs")`).
+
+    Regla anti-genéricas: una aguja vale solo si tiene ≥ LARGO_MINIMO_AGUJA caracteres Y contiene
+    `/` o una extensión (`.rs`, `.json`…). Así `lib`, `mod` o `Makefile` suelto no arrastran
+    media suite; `build.rs` (8, con extensión) sí vale."""
+    agujas = [ruta]
+    if ruta.startswith(PREFIJO_TAURI):
+        agujas.append(ruta[len(PREFIJO_TAURI):])
+    salida = []
+    for a in agujas:
+        if len(a) < LARGO_MINIMO_AGUJA:
+            continue
+        if "/" not in a and not re.search(r"\.[A-Za-z0-9]+$", a):
+            continue
+        if a not in salida:
+            salida.append(a)
+    return salida
+
+
+def lectoras_de_texto(rutas, listar=None, leer=None, umbral=UMBRAL_LECTORAS_TEXTO):
+    """Pruebas TS que LEEN COMO TEXTO algún archivo tocado que no es TS.
+
+    Por qué (2026-12-05, NEU1125A-d1bs): una tarea borró `"huella_aparato_actual",` de
+    `native/src-tauri/build.rs` y su línea en `src/lib.rs`. `contrato-rust.test.ts` lee `lib.rs`
+    como texto y habría fallado, pero las puertas solo suman pruebas hermanas o que IMPORTAN un
+    `.ts` tocado: un cambio en Rust/JSON/YAML no corría ninguna, y el CI de producción estuvo en
+    rojo horas.
+
+    `rutas`: rutas tocadas. Se consideran las que NO son fuente TS/TSX ni prueba.
+    `listar()` → rutas de pruebas del repo (`*.test.ts(x)`), `leer(ruta)` → texto (None si no hay).
+    `umbral`: si un archivo tiene MÁS lectoras que esto no se suma ninguna para él (es de todos).
+    Una prueba es lectora si su texto contiene alguna aguja (`_agujas_de`).
+
+    Devuelve lista ordenada y sin repetidos. Puro: sin `listar`/`leer` devuelve [].
+    """
+    if not listar or not leer:
+        return []
+    objetivos = []
+    for r in sorted({(x or "").strip() for x in (rutas or [])}):
+        if not r or r.endswith(SUFIJOS_FUENTE) or es_prueba(r):
+            continue
+        agujas = _agujas_de(r)
+        if agujas:
+            objetivos.append(agujas)
+    if not objetivos:
+        return []
+    try:
+        pruebas = [p for p in listar() if p.endswith((".test.ts", ".test.tsx"))]
+    except Exception:
+        return []
+    textos = {}
+    for p in pruebas:
+        try:
+            textos[p] = leer(p) or ""
+        except Exception:
+            textos[p] = ""
+    resultado = set()
+    for agujas in objetivos:
+        lectoras = [p for p in pruebas if any(a in textos[p] for a in agujas)]
+        if len(lectoras) > umbral:
+            continue
+        resultado.update(lectoras)
     return sorted(resultado)
 
 
