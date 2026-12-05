@@ -8098,3 +8098,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `RTMGP1011-1ECCC4dobjb` — otra cosa: sin decisión en 0 h; rama ola/RTMGP1011-1ECCC4dobjb conservada
 - `RTCOL1012Ld-d2` — otra cosa: sin decisión en 0 h; rama ola/RTCOL1012Ld-d2 conservada
 - `IMN1021L` — otra cosa: sin decisión en 0 h; rama ola/IMN1021L conservada
+
+## 2026-12-05 07:18 · mg-oracle-1204-2317
+
+**Lo que se pidió.** Vigía · vigilar VoiceStudio, HyperFrames, Laya, las skills de Matt Pocock y sus motores
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (RTVST1018M, RTRLB1020F, RIA1023Hd, MGB1021Bc, INF1025Db, APM1017Nc). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `RTVST1018M` — no escribió nada
+- `RTRLB1020F` — no escribió nada
+- `RIA1023Hd` — no escribió nada
+- `MGB1021Bc` — no escribió nada
+- `INF1025Db` — no escribió nada
+- `APM1017Nc` — no escribió nada
