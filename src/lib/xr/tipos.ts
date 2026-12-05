@@ -40,6 +40,7 @@ export const PLATAFORMAS_VISOR: readonly PlataformaVisor[] = [
 export type Postura = "de-pie" | "sentado" | "una-mano";
 export type Mano = "izquierda" | "derecha";
 export type Vec3 = [number, number, number];
+export type Vec4 = [number, number, number, number];
 
 /** Los cuatro cardinales de la Trinity más el menú de mano. */
 export type NodoTrinity = "zenith" | "horizon" | "logic" | "anchor" | "menuMano";
