@@ -298,7 +298,7 @@ export function leerVersionDeTags(
     // Elegir la de la fecha de commit más reciente
     let mejor = tagsMatching[0];
     for (const t of tagsMatching.slice(1)) {
-        if (t.date && new Date(t.date) > new Date(mejor.date)) {
+        if (t.date && mejor.date != null && t.date > mejor.date) {
             mejor = t;
         }
     }
