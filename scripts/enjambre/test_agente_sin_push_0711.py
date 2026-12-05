@@ -92,7 +92,14 @@ class EntornoSinPushTest(unittest.TestCase):
             # «git push bloqueado: las pruebas no tocan remotos». Lo que importa es que NO sale: vale cualquiera.
             salida = empuje.stdout.decode("utf-8", "replace")
             self.assertTrue("nopush" in salida or "push bloqueado" in salida, salida)
-            url = subprocess.run(
+            # La guarda de arriba puede tapar una clave git mal formada: se comprueba aparte que el
+            # entorno sin push, por sí solo, saca de GitHub la URL de push (sin red ni push).
+            destino = git("remote", "get-url", "--push", "origin",
+                          extra_env=enjambre.entorno_sin_push(dict(os.environ)))
+            destino_texto = destino.stdout.decode("utf-8", "replace").strip()
+            self.assertEqual(destino.returncode, 0, destino_texto)
+            self.assertNotIn("github.com", destino_texto)
+            url =subprocess.run(
                 ["git", "remote", "get-url", "origin"], cwd=temporal,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=20,
             ).stdout.decode("utf-8", "replace")
