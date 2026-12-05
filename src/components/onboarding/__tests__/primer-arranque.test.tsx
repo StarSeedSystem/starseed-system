@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AppearanceProvider } from "@/context/appearance-context";
+import { esperarCondicion, esperarElemento } from "@/lib/testing/utils";
 
 /* ─────────────── Supabase simulado: sesión, perfil y fila de la neurona ─────────────── */
 
@@ -140,10 +141,6 @@ function montar() {
     return render(arranque());
 }
 
-async function esperarEstados() {
-    await waitFor(() => expect(document.body).toBeInTheDocument());
-}
-
 beforeEach(() => {
     est.ruta = "/escritorios";
     est.nativa = true;
@@ -208,18 +205,18 @@ describe("PrimerArranque · sin sesión", () => {
         const primera = montar();
         await screen.findByTestId("ventana-bienvenida");
         fireEvent.click(screen.getByRole("button", { name: "Explorar sin cuenta" }));
-        await waitFor(() => expect(screen.queryByTestId("ventana-bienvenida")).toBeNull());
+        await esperarCondicion(() => screen.queryByTestId("ventana-bienvenida") === null);
         expect(window.localStorage.getItem("starseed.primer-arranque.saltado.v1")).toBe("1");
         primera.unmount();
 
         montar();
-        await waitFor(() => expect(screen.queryByTestId("ventana-bienvenida")).toBeNull());
+        await esperarCondicion(() => screen.queryByTestId("ventana-bienvenida") === null);
     });
 
 it("se puede abrir a mano aunque se hubiera saltado", async () => {
         window.localStorage.setItem("starseed.primer-arranque.saltado.v1", "1");
         montar();
-        await waitFor(() => expect(screen.queryByTestId("ventana-bienvenida")).toBeNull());
+        await esperarCondicion(() => screen.queryByTestId("ventana-bienvenida") === null);
         act(() => {
             window.dispatchEvent(new CustomEvent("starseed:abrir-primer-arranque", { detail: { paso: "acceso" } }));
         });
@@ -251,7 +248,7 @@ it("se puede abrir a mano aunque se hubiera saltado", async () => {
     it("el evento de abrir a mano puede pedir la pestaña «Entrar»", async () => {
         window.localStorage.setItem("starseed.primer-arranque.saltado.v1", "1");
         montar();
-        await waitFor(() => expect(screen.queryByTestId("ventana-bienvenida")).toBeNull());
+        await esperarCondicion(() => screen.queryByTestId("ventana-bienvenida") === null);
         act(() => {
             window.dispatchEvent(new CustomEvent("starseed:abrir-primer-arranque", { detail: { paso: "acceso", pestana: "signin" } }));
         });
@@ -275,7 +272,7 @@ it("se puede abrir a mano aunque se hubiera saltado", async () => {
             soltar = registrarPuerta();
         });
         montar();
-        await waitFor(() => expect(screen.queryByTestId("aviso-bienvenida-web")).toBeNull());
+        await esperarCondicion(() => screen.queryByTestId("aviso-bienvenida-web") === null);
         act(() => soltar());
         await screen.findByTestId("aviso-bienvenida-web");
     });
@@ -286,7 +283,7 @@ it("se puede abrir a mano aunque se hubiera saltado", async () => {
             registrarPuerta();
         });
         montar();
-        await waitFor(() => expect(screen.queryByTestId("ventana-bienvenida")).toBeNull());
+        await esperarCondicion(() => screen.queryByTestId("ventana-bienvenida") === null);
         // Pero a mano (los botones de la puerta) sí se abre.
         act(() => {
             window.dispatchEvent(new CustomEvent("starseed:abrir-primer-arranque", { detail: { paso: "intro" } }));
@@ -304,7 +301,7 @@ it("se puede abrir a mano aunque se hubiera saltado", async () => {
             window.dispatchEvent(new CustomEvent("starseed:abrir-primer-arranque", { detail: { paso: "acceso" } }));
         });
         fireEvent.click(await screen.findByRole("button", { name: "Explorar sin cuenta" }));
-        await waitFor(() => expect(screen.queryByTestId("ventana-bienvenida")).toBeNull());
+        await esperarCondicion(() => screen.queryByTestId("ventana-bienvenida") === null);
         expect(est.navegar).toHaveBeenCalledWith(expect.anything(), "/escritorios");
         expect(window.localStorage.getItem("starseed.primer-arranque.saltado.v1")).toBe("1");
     });
@@ -313,19 +310,19 @@ it("se puede abrir a mano aunque se hubiera saltado", async () => {
         est.nativa = false;
         est.ruta = "/login"; // ruta con su propio acceso: no abre nada
         const { rerender } = montar();
-        await waitFor(() => expect(screen.queryByTestId("aviso-bienvenida-web")).toBeNull());
+        await esperarCondicion(() => screen.queryByTestId("aviso-bienvenida-web") === null);
         // La puerta (otro componente) marca «saltada» y navega.
         window.localStorage.setItem("starseed.primer-arranque.saltado.v1", "1");
         est.ruta = "/escritorios";
         rerender(arranque());
-        await waitFor(() => expect(screen.queryByTestId("aviso-bienvenida-web")).toBeNull());
+        await esperarCondicion(() => screen.queryByTestId("aviso-bienvenida-web") === null);
         expect(screen.queryByTestId("ventana-bienvenida")).toBeNull();
     });
 
     it("en la consola de Genesis no abre nada", async () => {
         est.ruta = "/mando";
         montar();
-        await waitFor(() => expect(screen.queryByTestId("ventana-bienvenida")).toBeNull());
+        await esperarCondicion(() => screen.queryByTestId("ventana-bienvenida") === null);
     });
 
     it("al entrar con una cuenta se retira la bienvenida", async () => {
@@ -338,7 +335,7 @@ it("se puede abrir a mano aunque se hubiera saltado", async () => {
         await act(async () => {
             est.oyenteAuth?.();
         });
-        await waitFor(() => expect(screen.queryByTestId("ventana-bienvenida")).toBeNull());
+        await esperarCondicion(() => screen.queryByTestId("ventana-bienvenida") === null);
     });
 });
 
@@ -354,7 +351,7 @@ describe("PrimerArranque · con cuenta", () => {
         await screen.findByRole("heading", { name: "Nueva neurona en tu cuenta" });
         expect(est.consultas).toEqual(expect.arrayContaining(["profiles", "neuron_devices"]));
         // El resumen se calcula tras el título; con la máquina cargada llega un instante después.
-        await waitFor(() => expect(screen.getByTestId("resumen-sincronizado").textContent).toContain("2 escritorios"));
+        await esperarCondicion(() => screen.getByTestId("resumen-sincronizado").textContent?.includes("2 escritorios") ?? false);
 
         fireEvent.click(screen.getByRole("button", { name: /Siguiente/ }));
         await screen.findByRole("heading", { name: "Qué puede hacer esta neurona" });
@@ -379,7 +376,7 @@ describe("PrimerArranque · con cuenta", () => {
         montar();
         await screen.findByRole("heading", { name: "Nueva neurona en tu cuenta" });
         fireEvent.click(screen.getByRole("button", { name: "Más tarde" }));
-        await waitFor(() => expect(screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" })).toBeNull());
+        await esperarCondicion(() => screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" }) === null);
         expect(window.sessionStorage.getItem("starseed.primer-arranque.neurona-pospuesta.v1")).toBe("1");
         expect(window.localStorage.getItem("starseed.neuron.setup.v1")).toBeNull();
         // Con la cuenta: registro `luego` de ESTA neurona, con su hora.
@@ -390,7 +387,7 @@ describe("PrimerArranque · con cuenta", () => {
         cleanup();
         window.sessionStorage.clear();
         montar();
-        await waitFor(() => expect(screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" })).toBeNull());
+        await esperarCondicion(() => screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" }) === null);
     });
 
     it("«Más tarde» de OTRA neurona no pospone a esta", async () => {
@@ -406,7 +403,7 @@ describe("PrimerArranque · con cuenta", () => {
     it("mientras la cuenta no esté bajada NO abre los ajustes; al bajar, decide con lo que ya sabe la cuenta", async () => {
         est.cuentaFiable = false;
         montar();
-        await waitFor(() => expect(screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" })).toBeNull());
+        await esperarCondicion(() => screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" }) === null);
         expect(est.esperasCuenta.length).toBe(1); // esperando a la cuenta, sin sondear
         // La cuenta baja y resulta que esta neurona ya estaba configurada.
         window.localStorage.setItem(
@@ -418,13 +415,13 @@ describe("PrimerArranque · con cuenta", () => {
         await act(async () => {
             est.esperasCuenta.forEach((f) => f());
         });
-        await waitFor(() => expect(screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" })).toBeNull());
+        await esperarCondicion(() => screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" }) === null);
     });
 
     it("con la cuenta bajada y sin nada suyo, sí abre los ajustes al volver la cuenta", async () => {
         est.cuentaFiable = false;
         montar();
-        await waitFor(() => expect(screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" })).toBeNull());
+        await esperarCondicion(() => screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" }) === null);
         est.cuentaFiable = true;
         await act(async () => {
             est.esperasCuenta.forEach((f) => f());
@@ -439,13 +436,13 @@ describe("PrimerArranque · con cuenta", () => {
         );
         _reiniciarCacheAvisosParaPruebas();
         montar();
-        await waitFor(() => expect(screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" })).toBeNull());
+        await esperarCondicion(() => screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" }) === null);
     });
 
     it("una marca local antigua de «configurada» se respeta y se copia a la cuenta", async () => {
         window.localStorage.setItem("starseed.neuron.setup.v1", "1");
         montar();
-        await waitFor(() => expect(screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" })).toBeNull());
+        await esperarCondicion(() => screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" }) === null);
         expect(estadoAviso(AVISO_NEURONA_CONFIGURADA, { neurona: "dispositivo-1" }).estado).toBe("hecho");
     });
 
@@ -461,7 +458,7 @@ describe("PrimerArranque · con cuenta", () => {
         await act(async () => {
             fireEvent.click(screen.getByRole("button", { name: "Listo" }));
         });
-        await waitFor(() => expect(screen.queryByRole("heading", { name: /Al abrir StarSeed aquí/ })).toBeNull());
+        await esperarCondicion(() => screen.queryByRole("heading", { name: /Al abrir StarSeed aquí/ }) === null);
         expect(estadoAviso(AVISO_NEURONA_CONFIGURADA, { neurona: "dispositivo-1" }).estado).toBe("hecho");
     });
 
@@ -469,14 +466,14 @@ describe("PrimerArranque · con cuenta", () => {
         est.fila = { id: "dispositivo-1", name: "Mac de Ana", created_at: "2026-01-01T00:00:00Z" };
         window.localStorage.setItem("starseed.neurons.prefs.v1", JSON.stringify({ names: { "dispositivo-1": "Mac de Ana" } }));
         montar();
-        await waitFor(() => expect(screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" })).toBeNull());
+        await esperarCondicion(() => screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" }) === null);
         expect(screen.queryByTestId("ventana-bienvenida")).toBeNull();
     });
 
     it("una cuenta recién creada sin perfil la deja al asistente de alta", async () => {
         est.perfil = null;
         montar();
-        await waitFor(() => expect(screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" })).toBeNull());
+        await esperarCondicion(() => screen.queryByRole("heading", { name: "Nueva neurona en tu cuenta" }) === null);
     });
 
     it("(NEU1107B) en la app nativa, tras iniciar sesión, abre «Esta neurona» antes que «Neurona nueva», y lo mira una sola vez", async () => {
