@@ -14,7 +14,8 @@ Subórdenes:
   correr <id> [--duracion ms] [--espera s]   (PRU1128B: empezar + lanzar lo automático + esperar + recoger + evaluar + cerrar)
 
 Lógica pura (testable): recortar_ventana, evaluar_patrones, formatear_informe,
-filtrar_bateria, linea_registro_inicio, linea_registro_fin.
+filtrar_bateria, linea_registro_inicio, linea_registro_fin, repartir_logs_mac,
+formatear_pruebas_aparato.
 """
 from __future__ import annotations
 
@@ -96,6 +97,7 @@ CADUCA_ORDEN_MS = 300_000
 ESPERA_RESULTADO_S = 30.0
 
 EQUIVALENCIAS_JSON = RAIZ_REPO / "config" / "pruebas-equivalencias.json"
+DIRECTOR_CHAT = RAIZ_REPO / "scripts" / "puente" / "director_chat.py"
 DATOS_APP = Path(os.environ.get("STARSEED_APP_DATOS") or Path.home() / "Library/Application Support/app.starseed.os")
 BANCO_DIR = Path(os.environ.get("STARSEED_PRODUCCION_DIR") or Path.home() / ".starseed" / "produccion") / "banco-llamadas"
 _RE_HUELLA = re.compile(r"^[0-9a-f]{64}$")
@@ -119,10 +121,60 @@ APARATOS_DEFECTO: dict[str, dict[str, Any]] = {
 
 _RE_FECHA_LINEA = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)")
 _RE_FECHA_JSON = re.compile(r'"t"\s*:\s*"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)"')
+# PRU1118A-d1: `adb logcat -d -v time` antepone «MM-DD HH:MM:SS.mmm» a la línea del aparato.
+_RE_FECHA_LOGCAT = re.compile(
+    r"^\s*(?P<mes>\d{2})-(?P<dia>\d{2})\s+(?P<hh>\d{2}):(?P<mm>\d{2}):(?P<ss>\d{2})(?:\.(?P<ms>\d{1,6}))?"
+)
+_RE_ISO_EN_TEXTO = re.compile(r"(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)")
 
 
-def _parsear_fecha_linea(linea: str) -> datetime | None:
-    """Extrae la fecha ISO al inicio de la línea (enlaces.log) o del campo "t" (control-neuronas.log JSON)."""
+def _fecha_desde_iso(texto: str) -> datetime | None:
+    """Primera fecha ISO que aparezca en el texto (aunque venga detrás del prefijo de logcat)."""
+    m = _RE_ISO_EN_TEXTO.search(texto)
+    if not m:
+        return None
+    try:
+        return datetime.fromisoformat(m.group(1).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _anio_logcat(mes: int, dia: int, referencia: datetime) -> int:
+    """logcat no escribe el año: se toma el de la referencia, o el anterior si aún no ha llegado."""
+    try:
+        candidato = datetime(referencia.year, mes, dia, tzinfo=referencia.tzinfo)
+    except ValueError:
+        return referencia.year
+    return referencia.year - 1 if (candidato - referencia) > timedelta(days=180) else referencia.year
+
+
+def _fecha_logcat(linea: str, referencia: datetime | None = None) -> datetime | None:
+    """Fecha de una línea de `adb logcat -v time`; si el mensaje trae una ISO, manda la ISO.
+
+    `referencia` da el año (logcat no lo escribe). Sin ella se usa el momento actual.
+    """
+    m = _RE_FECHA_LOGCAT.match(linea.strip())
+    if not m:
+        return None
+    del_mensaje = _fecha_desde_iso(linea)
+    if del_mensaje is not None:
+        return del_mensaje
+    ref = referencia or datetime.now(timezone.utc)
+    mes, dia = int(m.group("mes")), int(m.group("dia"))
+    hora, minuto, segundo = int(m.group("hh")), int(m.group("mm")), int(m.group("ss"))
+    micro = int((m.group("ms") or "0").ljust(6, "0")[:6])
+    try:
+        return datetime(_anio_logcat(mes, dia, ref), mes, dia, hora, minuto, segundo, micro, tzinfo=timezone.utc)
+    except ValueError:
+        return None
+
+
+def _parsear_fecha_linea(linea: str, referencia: datetime | None = None) -> datetime | None:
+    """Extrae la fecha ISO al inicio de la línea (enlaces.log) o del campo "t" (control-neuronas.log JSON).
+
+    También entiende las líneas que la tableta entrega por `adb logcat -v time`: el prefijo
+    «MM-DD HH:MM:SS.mmm» no las descarta, ni aunque el mensaje no traiga ISO.
+    """
     ln = linea.strip()
     m = _RE_FECHA_LINEA.match(ln)
     if m:
@@ -137,7 +189,7 @@ def _parsear_fecha_linea(linea: str) -> datetime | None:
             return datetime.fromisoformat(m.group(1).replace("Z", "+00:00"))
         except ValueError:
             pass
-    return None
+    return _fecha_logcat(ln, referencia)
 
 
 def recortar_ventana(
@@ -150,9 +202,10 @@ def recortar_ventana(
     """
     if inicio is None and fin is None:
         return lineas[:]
+    referencia = inicio or fin
     out: list[str] = []
     for ln in lineas:
-        dt = _parsear_fecha_linea(ln)
+        dt = _parsear_fecha_linea(ln, referencia)
         if dt is None:
             continue
         if inicio is not None and dt < inicio:
@@ -484,14 +537,20 @@ def motivo_sin_dato(aparato: str, nombre: str, fuente: str | None, detalle: str 
     if id_falta:
         partes.append(f"falta el id de la neurona de {nombre} en aparatos-1128.json")
     if aparato == "mac":
-        partes.append("el registro de la Mac no tiene líneas en la ventana (¿está abierta la app de la Mac?)")
+        base = "el registro de la Mac no tiene líneas en la ventana (¿está abierta la app de la Mac?)"
     elif aparato == "maggabox":
-        partes.append("no hay líneas de la Maggabox en la ventana (por SSH ni por espejo): enciéndela y comprueba el SSH al nodo")
+        base = "no hay líneas de la Maggabox en la ventana (por SSH ni por espejo): enciéndela y comprueba el SSH al nodo"
     else:
-        partes.append(
+        base = (
             f"sin líneas «({nombre})» en el registro de la Mac en la ventana: {nombre} debe estar encendida, "
             "con la app abierta y enlazada con la Mac para que su espejo llegue"
         )
+    # PRU1118A-d1: si el detalle ya trae la frase (viene de la recogida), no se repite.
+    if detalle and base in detalle:
+        if not partes or partes[0] in detalle:
+            return detalle
+        return f"{partes[0]}; {detalle}"
+    partes.append(base)
     if detalle:
         partes.append(detalle)
     return "; ".join(partes)
@@ -620,6 +679,9 @@ def evaluar_prueba(
             "no_debe": f"{res['no_debe_cumplidos']}/{res['no_debe_cumplidos'] + len(res['no_debe_violados'])}",
             "faltan": res["debe_faltantes"],
             "violados": res["no_debe_violados"],
+            # PRU1118A-d1: las líneas que prueban el veredicto (las que el informe enseña).
+            "debe_cumplidos": [p for p in efectivo["debe"] if p not in res["debe_faltantes"]],
+            "evidencias": res["evidencias"],
         }
         if no_medido:
             info["no_medido"] = no_medido
@@ -651,6 +713,22 @@ def marcar_sin_ejecutar(ev: dict[str, Any], ordenes: list[str]) -> dict[str, Any
 
 def _icono(estado: str) -> str:
     return {"ok": "✅", "parcial": "⚠️", "fallo": "❌", "sin-dato": "➖"}.get(estado, "❓")
+
+
+def formatear_pruebas_aparato(info: dict[str, Any], limite: int = 3) -> list[str]:
+    """Líneas que prueban el veredicto de un aparato: los «debe» cumplidos y los «no_debe» violados.
+
+    Cada línea dice el patrón y la línea del registro que lo cumple (o lo rompe).
+    """
+    salida: list[str] = []
+    evidencias = info.get("evidencias") or {}
+    for patron in info.get("debe_cumplidos") or []:
+        for linea in (evidencias.get(patron) or [])[:limite]:
+            salida.append(f"    ✓ {patron} → {linea}")
+    for patron in info.get("violados") or []:
+        for linea in (evidencias.get(patron) or [])[:limite]:
+            salida.append(f"    ✗ {patron} → {linea}")
+    return salida
 
 
 def formatear_tabla_pares(filas: list[dict[str, Any]]) -> str:
@@ -764,7 +842,9 @@ def _ejecutar_ssh(comando: str) -> list[str]:
     try:
         res = EJECUTOR_SSH(_comando_ssh(comando), capture_output=True, text=True, timeout=25)
         if res.returncode != 0:
-            return [f"SSH_ERROR: rc={res.returncode} {(res.stderr or '').strip()[:200]}"]
+            # PRU1118A-d1: el motivo se lee en una sola línea (va al informe y al Chat Director).
+            error = " · ".join(x.strip() for x in (res.stderr or "").splitlines() if x.strip())
+            return [f"SSH_ERROR: rc={res.returncode} {error[:240]}"]
         return res.stdout.splitlines()
     except subprocess.TimeoutExpired:
         return ["SSH_TIMEOUT"]
@@ -772,15 +852,25 @@ def _ejecutar_ssh(comando: str) -> list[str]:
         return [f"SSH_EXCEPTION: {e}"]
 
 
+def _dispositivos_adb() -> list[str]:
+    """Los aparatos que `adb devices` ve conectados y respondiendo (estado «device»)."""
+    try:
+        res = subprocess.run(["adb", "devices"], capture_output=True, text=True, timeout=8)
+    except Exception:
+        return []
+    salida: list[str] = []
+    for linea in (res.stdout or "").splitlines():
+        partes = linea.split()
+        if len(partes) >= 2 and partes[1] == "device":
+            salida.append(partes[0])
+    return salida
+
+
 def _ejecutar_adb() -> list[str]:
     """Ejecuta adb logcat para la tableta. Devuelve líneas filtradas."""
-    # Primero verificar que hay dispositivo
-    try:
-        res = subprocess.run(["adb", "devices"], capture_output=True, text=True, timeout=5)
-        if "device\n" not in res.stdout and "device\r\n" not in res.stdout:
-            return ["SIN_ACCESO: falta emparejar adb"]
-    except Exception:
-        return ["SIN_ACCESO: adb no disponible"]
+    # Primero se comprueba que hay un aparato al que hablar
+    if not _dispositivos_adb():
+        return ["SIN_ACCESO: falta emparejar adb"]
 
     try:
         res = subprocess.run(
@@ -796,14 +886,46 @@ def _ejecutar_adb() -> list[str]:
         return [f"ADB_EXCEPTION: {e}"]
 
 
+def _archivos_log_mac() -> list[Path]:
+    """Los registros de la Mac: `~/Library/Logs/app.starseed.os/*.log` y su rotado (`enlaces.log.1`)."""
+    try:
+        archivos = sorted(MAC_LOGS.iterdir())
+    except OSError:
+        return []
+    return [
+        p for p in archivos
+        if p.is_file() and (p.name.endswith(".log") or p.name.endswith(".log.1"))
+    ]
+
+
 def _recoger_logs_mac(inicio: datetime, fin: datetime) -> dict[str, list[str]]:
-    """Recoge enlaces.log y control-neuronas.log de la Mac recortados a la ventana."""
-    out = {}
-    for nombre in ("enlaces.log", "control-neuronas.log"):
-        ruta = MAC_LOGS / nombre
-        lineas = _leer_archivo_log(ruta)
-        out[nombre] = recortar_ventana(lineas, inicio, fin)
+    """Recoge los registros de la Mac (`~/Library/Logs/app.starseed.os/*.log`) recortados a la ventana."""
+    out: dict[str, list[str]] = {}
+    for ruta in _archivos_log_mac():
+        out[ruta.name] = recortar_ventana(_leer_archivo_log(ruta), inicio, fin)
     return out
+
+
+def repartir_logs_mac(
+    logs: dict[str, list[str]], nombres: dict[str, str]
+) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
+    """Separa las líneas de la Mac: las suyas y las de cada aparato que llega por el espejo.
+
+    `enlaces.log` (y su rotado) traen las líneas de las otras neuronas con su nombre entre
+    paréntesis; los demás archivos son solo de la Mac.
+    """
+    propias: dict[str, list[str]] = {}
+    espejo: dict[str, list[str]] = {a: [] for a in nombres}
+    for nombre, lineas in logs.items():
+        if nombre.startswith("enlaces.log"):
+            separ = separar_espejo(lineas, nombres)
+            propias[nombre] = separ.get("mac", [])
+            for aparato, ls in separ.items():
+                if aparato != "mac":
+                    espejo.setdefault(aparato, []).extend(ls)
+        else:
+            propias[nombre] = lineas
+    return propias, espejo
 
 
 def _recoger_logs_maggabox(inicio: datetime, fin: datetime) -> dict[str, list[str]]:
@@ -853,13 +975,16 @@ def _guardar_evidencias(prueba_id: str, inicio: datetime, logs: dict[str, dict[s
 
 
 def _publicar_chat_director(mensaje: str, tipo: str = "aviso") -> None:
-    """Publica en el Chat Director vía director_chat.py."""
+    """Publica en el Chat Director: `director_chat.py publicar --de director-presidente --tipo aviso`.
+
+    Se llama al script con la raíz del repo como carpeta de trabajo (así el chat se ve
+    desde cualquier sitio) y un fallo no rompe la prueba: solo avisa por stderr.
+    """
     try:
         subprocess.run(
             [
-                sys.executable,
-                "-m",
-                "scripts.puente.director_chat",
+                sys.executable or "python3",
+                str(DIRECTOR_CHAT),
                 "publicar",
                 "--de",
                 "director-presidente",
@@ -868,10 +993,11 @@ def _publicar_chat_director(mensaje: str, tipo: str = "aviso") -> None:
                 mensaje,
             ],
             check=False,
-            timeout=10,
+            timeout=15,
+            cwd=str(RAIZ_REPO),
         )
-    except Exception:
-        pass  # no bloquear la prueba por fallo de chat
+    except Exception as e:
+        print(f"AVISO: no se pudo publicar en el Chat Director: {e}", file=sys.stderr)
 
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -1052,7 +1178,7 @@ def _recoger_aparatos(
     cfg = cargar_aparatos()
     nombres = {a: str(cfg.get(a, {}).get("nombre") or a) for a in APARATOS}
     claves = [a for a in APARATOS if aparatos is None or a in aparatos]
-    en_mac = separar_espejo(recortar_ventana(_leer_archivo_log(MAC_LOGS / "enlaces.log"), inicio, fin), nombres)
+    propias_mac, espejo_mac = repartir_logs_mac(_recoger_logs_mac(inicio, fin), nombres)
     logs: dict[str, dict[str, list[str]]] = {}
     fuentes: dict[str, str] = {}
     motivos: dict[str, str] = {}
@@ -1064,8 +1190,7 @@ def _recoger_aparatos(
             logs[aparato], fuentes[aparato] = {"espejo.log": espejo}, "espejo"
             continue
         if aparato == "mac":
-            ctl = recortar_ventana(_leer_archivo_log(MAC_LOGS / "control-neuronas.log"), inicio, fin)
-            logs[aparato] = {"enlaces.log": en_mac["mac"], "control-neuronas.log": ctl}
+            logs[aparato] = propias_mac
             fuentes[aparato] = "local"
             continue
         directo: dict[str, list[str]] = {}
@@ -1082,8 +1207,8 @@ def _recoger_aparatos(
         if any(directo.values()):
             logs[aparato], fuentes[aparato] = directo, "ssh"
             continue
-        if en_mac.get(aparato):
-            logs[aparato], fuentes[aparato] = {"enlaces.log": en_mac[aparato]}, "espejo-mac"
+        if espejo_mac.get(aparato):
+            logs[aparato], fuentes[aparato] = {"enlaces.log": espejo_mac[aparato]}, "espejo-mac"
             continue
         if aparato == "tableta":
             crudo = _recoger_logs_tableta(inicio, fin)
@@ -1243,6 +1368,8 @@ def _imprimir_evaluacion(ev: dict[str, Any], nombres: dict[str, str] | None = No
             traducido = _traducir_motivo(pat, aparato, nombres=nombres)
             if traducido != pat:
                 violaciones_por_aparato.setdefault(aparato, []).append(traducido)
+        for linea in formatear_pruebas_aparato(r):
+            print(linea)
         for pat in r.get("no_medido", []):
             print(f"    NO MEDIDO (necesita control-neuronas.log, fuente {r.get('fuente') or 'sin-acceso'}): {pat}")
     # Resumen de motivos traducidos agrupados por aparato
