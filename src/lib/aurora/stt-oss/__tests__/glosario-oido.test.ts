@@ -179,6 +179,48 @@ describe("corregirConGlosario", () => {
     expect(resultado.texto).toBe("StarSeed Seed");
     expect(resultado.cambios).toEqual(["Star Sed → StarSeed"]);
   });
+
+  it('no debe cambiar palabras comunes como "star"', () => {
+    const result = corregirConGlosario("star", [], "en");
+    expect(result.texto).toBe("star");
+    expect(result.cambios).toEqual([]);
+  });
+
+  it('no debe cambiar "said"', () => {
+    const result = corregirConGlosario("said", [], "en");
+    expect(result.texto).toBe("said");
+    expect(result.cambios).toEqual([]);
+  });
+
+  it('no debe cambiar "sed"', () => {
+    const result = corregirConGlosario("sed", [], "en");
+    expect(result.texto).toBe("sed");
+    expect(result.cambios).toEqual([]);
+  });
+
+  it('debe aceptar glosario adicional (match exacto, sin cambios)', () => {
+    const result = corregirConGlosario("Hola Mundo", ["Mundo"], "en");
+    expect(result.texto).toBe("Hola Mundo");
+    expect(result.cambios).toEqual([]);
+  });
+
+  it('debe corregir con glosario adicional cercano', () => {
+    const result = corregirConGlosario("Mund", ["Mundo"], "en");
+    expect(result.texto).toBe("Mundo");
+    expect(result.cambios).toEqual(["Mund → Mundo"]);
+  });
+
+  it('debe manejar múltiples reemplazos', () => {
+    const result = corregirConGlosario("Star Sed hola Estora", glosario, "en");
+    expect(result.texto).toBe("StarSeed hola Astraura");
+    expect(result.cambios).toEqual(["Star Sed → StarSeed", "Estora → Astraura"]);
+  });
+
+  it('debe funcionar en español (sin palabras comunes definidas)', () => {
+    const result = corregirConGlosario("Star Sed", glosario, "es");
+    expect(result.texto).toBe("StarSeed");
+    expect(result.cambios).toEqual(["Star Sed → StarSeed"]);
+  });
 });
 
 describe("glosarioBase", () => {
