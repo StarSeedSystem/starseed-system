@@ -652,6 +652,33 @@ def _devolver(cambios):
         traer_nube._escribir_json(traer_nube.PROGRESO, p)
 
 
+def _reutilizar_hilos_existentes(cli, registro, ahora, res):
+    """PURA: busca hilos de nube terminados o en error y los prepara para reutilización.
+    Devuelve True si hay hilos reutilizables, False si no.
+    Actualiza `res` con los hilos disponibles y sus modelos."""
+    if not cli:
+        return False
+    try:
+        import subprocess
+        p = subprocess.run([cli, "thread", "list", "--json", "--include-archived"],
+                           capture_output=True, text=True, timeout=30)
+        if p.returncode != 0:
+            return False
+        import json
+        datos = json.loads(p.stdout or "null")
+        hilos = hilos_por_id(datos)
+        reutilizables = []
+        for hilo_id, hilo in hilos.items():
+            if estado_hilo(hilo) == "terminado":
+                reutilizables.append({"hilo": hilo_id, "modelo": hilo.get("model"), "harness": hilo.get("provider")})
+        if reutilizables:
+            res["hilos_reutilizables"] = reutilizables
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    return False
+
+
 def _json_cli(run, orden, timeout=30, maximo=200):
     """(JSON, error) de una orden de room-cli; nunca lanza. `maximo` recorta el error (0 = el mensaje
     COMPLETO del CLI: el 400 de la nube se guarda entero en el estado, no en 200 caracteres)."""
@@ -744,8 +771,9 @@ def lanzar(ids, seco=False, priorizar=False, medio=None, ahora=None, run=subproc
     if frena_el_ritmo(len(ids or ()), r):
         _preguntar(r)
     if r["hoy"] <= 0:
-        res["motivo"] = r["motivo"]
-        return res
+        if not _reutilizar_hilos_existentes(cli, registro, ahora, res):
+            res["motivo"] = r["motivo"]
+            return res
     tareas = {tid: t for tid, (_n, t) in traer_nube._colas_por_id().items()}
     with RN.CerrojoReparto():
         progreso = traer_nube._progreso()
