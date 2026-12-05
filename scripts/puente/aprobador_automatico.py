@@ -498,6 +498,8 @@ def aplicar(decs):
                 _corregir(tid, {"estado": "revisar", "por": "antigravity", "intentos_rechazo": rechazos_t["intentos"],
                                 "nota": "revisión pendiente: motivo original: %s; rama %s conservada"
                                 % (rechazos_t["nota_original"][:200], c["_rama"]["rama"])})
+                seg = _tarea_revisar_antigravity(tid, c["_tarea"], c["_rama"]["sha"], d["motivo"])
+                _encolar_seguimiento(seg)
                 frases.append("rechazo %s (pasando a revisión): %s" % (tid, d["motivo"][:100]))
             continue
         if accion in ("aprobar", "aprobar_con_seguimiento"):
