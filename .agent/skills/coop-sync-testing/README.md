@@ -22,8 +22,28 @@ coop-sync-testing/
 │   └── network-chaos-testing.md     — Testing con red mala a propósito
 └── examples/             — Ejemplos de uso en StarSeed OS
     ├── sincronia-sala-test.ts       — Test de sincronía de salas con fuzzer
-    └── ownership-epoch-test.ts      — Test de propiedad por épocas
+    ├── ownership-epoch-test.ts      — Test de propiedad por épocas
+    └── sala-convergencia.test.ts    — Ejemplo mínimo de convergencia y lápidas
 ```
+
+## Verificación rápida (comandos reales)
+
+Los ejemplos viven fuera de `src/`, así que la configuración de Vitest del repo
+(`include: ["src/**/*.{test,spec}.ts"]`) **no los recoge**: con `npx vitest run .agent/...`
+la respuesta es «No test files found». Para correrlos se usa la configuración específica
+que ya existe en la raíz, `vitest-examples.config.ts`:
+
+```bash
+# Los tres ejemplos de la skill (13 + 16 + 2 = 31 pruebas)
+npx vitest run --config vitest-examples.config.ts
+
+# Un solo ejemplo
+npx vitest run --config vitest-examples.config.ts \
+  .agent/skills/coop-sync-testing/examples/sincronia-sala-test.ts
+```
+
+El comando tiene que terminar con su resumen («Test Files 3 passed», «Tests 31 passed»).
+Si aparece «No test files found», faltó `--config vitest-examples.config.ts`.
 
 ## Cómo usarla en el enjambre
 
@@ -53,6 +73,79 @@ Crea un test de fake-world para la lógica de handoff de propiedad entre neurona
 5. **Cada fix lleva test y mutante** que el test debe atrapar.
 6. **Mantén la iteración corta**: swap del core sin reiniciar, saves preparados, `--from-step`, `--timescale`, pares paralelos.
 
+## Ejemplo de uso completo (mundo falso + oráculos)
+
+Ejemplo mínimo, real y copiable: dos neuronas editan la misma nota y una la borra.
+Los oráculos son convergencia (el orden de fusión no cambia el resultado), lápida que no
+resucita y prioridad de malla correcta. No usa red, disco ni reloj del sistema.
+
+```ts
+// sala-convergencia.test.ts
+import { describe, it, expect } from "vitest";
+import {
+  fusionarEstados,
+  prioridadDeElemento,
+  type ElementoSala,
+  type EstadoSala,
+} from "@/lib/salas/sincronia-sala";
+
+function sala(elementos: ElementoSala[]): EstadoSala {
+  return {
+    salaId: "sala-demo",
+    reloj: 0,
+    elementos: Object.fromEntries(elementos.map((e) => [e.id, e])),
+  };
+}
+
+const nota = (texto: string, en: number, dev: string): ElementoSala => ({
+  id: "nota-1",
+  tipo: "nota",
+  datos: { texto },
+  actualizadoEn: en,
+  porDispositivo: dev,
+});
+
+describe("ejemplo: convergencia de una sala", () => {
+  it("el orden de fusión no cambia el ganador (la edición más nueva)", () => {
+    const mia = sala([nota("mía", 10, "neurona-a")]);
+    const suya = sala([nota("suya", 20, "neurona-b")]);
+
+    const a = fusionarEstados(mia, suya, "neurona-a").resultado;
+    const b = fusionarEstados(suya, mia, "neurona-b").resultado;
+
+    expect(a.elementos["nota-1"].datos).toEqual({ texto: "suya" });
+    expect(b.elementos["nota-1"].datos).toEqual({ texto: "suya" });
+  });
+
+  it("la lápida más nueva no resucita con una edición vieja", () => {
+    const borrada = sala([{ ...nota("x", 20, "neurona-b"), borrado: true }]);
+    const vieja = sala([nota("vieja", 5, "neurona-c")]);
+
+    const { resultado } = fusionarEstados(borrada, vieja, "neurona-a");
+
+    expect(resultado.elementos["nota-1"].borrado).toBe(true);
+    expect(prioridadDeElemento(resultado.elementos["nota-1"])).toBe(1);
+  });
+});
+```
+
+**Dónde ponerlo y cómo correrlo** (las dos formas valen):
+
+```bash
+# A) Como ejemplo de la skill (fuera de src/): guarda el archivo en examples/
+npx vitest run --config vitest-examples.config.ts \
+  .agent/skills/coop-sync-testing/examples/sala-convergencia.test.ts
+
+# B) Ya graduado a prueba del repo: guárdalo en src/lib/__tests__/
+bash scripts/enjambre/tsc-turno.sh
+npx vitest run src/lib/__tests__/sala-convergencia.test.ts
+```
+
+Regla de la skill: cuando el ejemplo pasa a `src/`, el fix que motivó la prueba lleva
+también un **gemelo mutante** (un flag que reactiva el bug) y la prueba debe fallar con
+el bug y pasar sin él. Ver `examples/sincronia-sala-test.ts` para los cuatro gemelos
+comentados al final del archivo.
+
 ## Referencias clave
 
 | Necesidad | Documento | Qué aporta |
@@ -75,11 +168,24 @@ Crea un test de fake-world para la lógica de handoff de propiedad entre neurona
 
 Esta skill se usa desde el orquestador como cualquier otra skill. El agente que la active:
 
-1. Lee `SKILL.md` para el flujo
-2. Consulta `referencias/` según la necesidad
-3. Mira `examples/` para ver patrones TypeScript adaptados a StarSeed
-4. Escribe tests en `src/lib/salas/__tests__/` o `src/lib/__tests__/`
-5. Pasa las puertas: `bash scripts/enjambre/tsc-turno.sh` → `npx vitest run <archivo>` → revisión → integración
+1. Lee `SKILL.md` para el flujo y confirma que la tarea toca sincronía, ownership o salas.
+2. Consulta `referencias/` según la necesidad (empieza por `fake-world-testing.md`).
+3. Mira `examples/` para los patrones TypeScript ya adaptados y **corre la suite de ejemplos**
+   con `npx vitest run --config vitest-examples.config.ts` antes de escribir nada.
+4. Escribe la prueba nueva en `src/lib/__tests__/` (p. ej. `salas-sincronia-fuzz.test.ts`)
+   importando `@/lib/salas/sincronia-sala`; los ejemplos de `.agent/skills/` son andamio,
+   no el destino final.
+5. Pasa las puertas: `bash scripts/enjambre/tsc-turno.sh` → `npx vitest run <archivo>` →
+   revisión → integración. Cada `vitest` debe imprimir su resumen completo (`Tests … passed`);
+   si no, no se comprobó nada.
+
+Checklist rápida antes de dar la tarea por terminada:
+
+- [ ] La prueba es determinista (semilla fija, sin `Date.now()`, sin red, sin disco).
+- [ ] Oráculos explícitos: convergencia, idempotencia, anti-eco, lápidas, un owner por época.
+- [ ] El caso que motivó el fix tiene su gemelo mutante y falla al reactivar el bug.
+- [ ] El archivo nuevo es un módulo puro (no importa `node:*` ni un `route.ts`).
+- [ ] `tsc-turno.sh` y el `vitest` del archivo terminan en verde con su resumen.
 
 ## Licencia
 
