@@ -3,12 +3,18 @@
 /* Panel de asignaciones por papel y director (Ola 1019G · GCA1019N). Una fila por papel o director
  * con su cadena ordenable, el peldaño (local, malla, contenedor, gratis, pago) y su motivo. En
  * PoliGenesis democrático, guardar crea una propuesta en vez de aplicar. Las funciones puras se
- * exportan para probarlas sin red, sin disco y sin reloj; los textos van en español con acentos. */
+ * exportan para probarlas sin red, sin disco y sin reloj; los textos van en español con acentos.
+ * Cloudroom (CRM1024F): tarjeta de estado honesto cuando la página la aporta. */
 
 import { useState } from "react";
 import { GripVertical, RotateCcw, Save, Trash2 } from "lucide-react";
 import type { Director } from "@/lib/genesis/conectores/asignaciones";
 import type { OpcionCatalogo, Papel } from "@/lib/genesis/conectores/catalogo-opciones";
+import {
+  type EntradaEstadoCloudroom,
+  estadoCloudroom,
+  TarjetaCloudroom,
+} from "./cloudroom-card";
 
 export type ModoPanel = "aplicar" | "proponer" | "sin-permiso";
 export type Peldano = "local" | "malla" | "contenedor" | "gratis" | "pago";
@@ -32,6 +38,7 @@ export interface PropsPanel {
   modo?: ModoPanel;
   filasIniciales?: readonly FilaPanel[];
   onGuardar?: (filas: FilaPanel[]) => void | Promise<void>;
+  cloudroom?: EntradaEstadoCloudroom;
 }
 
 export const PAPELES: readonly Papel[] = ["escritor", "revisor", "chat", "visión", "voz", "imagen", "código"];
@@ -123,7 +130,7 @@ export function etiquetaFila(fila: FilaPanel): string {
 const BOTON = "min-h-11 min-w-11 cursor-pointer rounded-lg border border-white/15 p-1.5 text-white/60 transition-colors duration-150 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9 sm:min-w-9";
 const ACCION = "min-h-11 cursor-pointer rounded-full border border-white/15 px-3 py-1.5 text-[11px] text-white/75 transition-colors duration-150 hover:border-emerald-300/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9 inline-flex items-center gap-1";
 
-export function AsignacionesPanel({ catalogo, modo = "aplicar", filasIniciales, onGuardar }: PropsPanel) {
+export function AsignacionesPanel({ catalogo, modo = "aplicar", filasIniciales, onGuardar, cloudroom }: PropsPanel) {
   const [filas, setFilas] = useState<FilaPanel[]>(() => (filasIniciales ? filasIniciales.map((f) => ({ ...f, cadena: [...f.cadena] })) : filasSugeridas(catalogo)));
   const [aviso, setAviso] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -139,6 +146,13 @@ export function AsignacionesPanel({ catalogo, modo = "aplicar", filasIniciales, 
       setGuardando(false);
     }
   };
+  const estadoCloudroomVista = cloudroom ? estadoCloudroom(cloudroom) : null;
+  const cloudroomSugerencia = cloudroom?.sugerencias?.some((g) => g.opciones?.some((o) => o.id === "cloudroom")) ?? false;
+                const cloudroomOption = cloudroomSugerencia ? (
+                  <option key="cloudroom-sugerida" value="cloudroom-sugerida" aria-label="Cloudroom · sugerida">
+                    Cloudroom · sugerida
+                  </option>
+                ) : null;
   return (
     <section className="space-y-4" aria-label="Asignaciones por papel y director">
       <header className="flex flex-wrap items-center gap-2">
@@ -154,6 +168,10 @@ export function AsignacionesPanel({ catalogo, modo = "aplicar", filasIniciales, 
         </button>
       </header>
       {aviso ? <p role="status" className="rounded-lg border border-emerald-400/25 bg-emerald-500/10 p-2 text-[11px] text-emerald-100">{aviso}</p> : null}
+      {estadoCloudroomVista ? (
+        <TarjetaCloudroom estado={estadoCloudroomVista} data-testid="cloudroom-estado" />
+      ) : null}
+      {cloudroomSugerencia && <p role="status" className="mt-2 rounded-lg border border-emerald-400/25 bg-emerald-500/10 p-2 text-[11px] text-emerald-100">Sugerida para los agentes de este ámbito (100 agentes en la nube cada 30 días). {cloudroom?.sugerencias?.[0]?.opciones?.[0]?.motivo ?? ""}</p>}
       <ul className="space-y-2">
         {filas.map((fila, i) => {
           const entradas = entradasDeFila(fila, catalogo);
@@ -165,6 +183,7 @@ export function AsignacionesPanel({ catalogo, modo = "aplicar", filasIniciales, 
                 <select aria-label={`Añadir a ${etiquetaFila(fila)}`} className="min-h-11 max-w-[45%] cursor-pointer truncate rounded-lg border border-white/15 bg-black/30 p-1 text-[11px] text-white/75 disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-9" disabled={soloLectura || !opciones.length} value=""
                   onChange={(e) => { if (e.target.value) cambiar(i, (f) => ({ ...f, cadena: agregarACadena(f.cadena, e.target.value) })); }}>
                   <option value="">{opciones.length ? "Añadir del catálogo…" : "Sin opciones"}</option>
+                  {cloudroomOption}
                   {opciones.map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
                 </select>
               </div>
