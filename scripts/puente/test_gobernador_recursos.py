@@ -297,5 +297,192 @@ class RetornoDeBitnet(unittest.TestCase):
         self.assertEqual(d["bitnet"], "despertar")
 
 
+class IntegracionAgendaDirectores(unittest.TestCase):
+    """Pruebas de integración del gobernador con la agenda de directores (DIR1201A)."""
+
+    def test_gobernador_tiene_funcion_consultar_agenda(self):
+        """El gobernador expone la función de consultar agenda si es líder."""
+        self.assertTrue(hasattr(gob, "_consultar_agenda_si_lider"))
+        self.assertTrue(callable(gob._consultar_agenda_si_lider))
+
+    def test_gobernador_tiene_funcion_avisar(self):
+        """El gobernador tiene su propia función de aviso al Chat Director."""
+        self.assertTrue(hasattr(gob, "_avisar_gobernador"))
+        self.assertTrue(callable(gob._avisar_gobernador))
+
+    def test_importar_agenda_directores_desde_gobernador(self):
+        """El gobernador puede importar agenda_directores y autocuracion_mando."""
+        try:
+            import agenda_directores as AD
+            import autocuracion_mando as AC
+            import lider_direccion as LD
+        except ImportError as e:
+            self.fail(f"No se pudo importar módulo requerido: {e}")
+
+        # Verificar que las clases/funciones clave existen
+        self.assertTrue(hasattr(AD, "DirectorSchedule"))
+        self.assertTrue(hasattr(AD, "parsear_ritmo"))
+        self.assertTrue(hasattr(AC, "_consultar_agenda_y_disparar"))
+        self.assertTrue(hasattr(AC, "_leer_json"))
+        self.assertTrue(hasattr(AC, "_guardar"))
+        self.assertTrue(hasattr(LD, "soy_lider"))
+
+
+class ParsearRitmoRobusto(unittest.TestCase):
+    """Pruebas adicionales de robustez para parsear_ritmo (DIR1201A - objeción 1)."""
+
+    def setUp(self):
+        import agenda_directores as AD
+        self.AD = AD
+
+    def test_parsear_ritmo_formatos_objecion(self):
+        """Los formatos mencionados en la objeción ('15min', '3h') se parsean correctamente."""
+        # Estos son los ejemplos exactos de la objeción
+        self.assertEqual(self.AD.parsear_ritmo("15min"), 15 * 60)
+        self.assertEqual(self.AD.parsear_ritmo("3h"), 3 * 3600)
+
+    def test_parsear_ritmo_no_falla_con_espacios(self):
+        """Formatos con espacios (ej. '15 min', '3 h') también funcionan."""
+        self.assertEqual(self.AD.parsear_ritmo("15 min"), 15 * 60)
+        self.assertEqual(self.AD.parsear_ritmo("3 h"), 3 * 3600)
+        self.assertEqual(self.AD.parsear_ritmo("1 día"), 86400)
+        self.assertEqual(self.AD.parsear_ritmo("1 dia"), 86400)
+
+    def test_parsear_ritmo_variantes_unidades(self):
+        """Todas las variantes de unidades documentadas funcionan."""
+        # Segundos
+        self.assertEqual(self.AD.parsear_ritmo("30s"), 30)
+        self.assertEqual(self.AD.parsear_ritmo("30 seg"), 30)
+        self.assertEqual(self.AD.parsear_ritmo("30 segundo"), 30)
+        self.assertEqual(self.AD.parsear_ritmo("30 segundos"), 30)
+        # Minutos
+        self.assertEqual(self.AD.parsear_ritmo("5min"), 5 * 60)
+        self.assertEqual(self.AD.parsear_ritmo("5 mins"), 5 * 60)
+        self.assertEqual(self.AD.parsear_ritmo("5 minuto"), 5 * 60)
+        self.assertEqual(self.AD.parsear_ritmo("5 minutos"), 5 * 60)
+        # Horas
+        self.assertEqual(self.AD.parsear_ritmo("1hr"), 3600)
+        self.assertEqual(self.AD.parsear_ritmo("1 hrs"), 3600)
+        self.assertEqual(self.AD.parsear_ritmo("1 hora"), 3600)
+        self.assertEqual(self.AD.parsear_ritmo("1 horas"), 3600)
+        # Días
+        self.assertEqual(self.AD.parsear_ritmo("1d"), 86400)
+        self.assertEqual(self.AD.parsear_ritmo("1 dia"), 86400)
+        self.assertEqual(self.AD.parsear_ritmo("1 días"), 86400)
+        self.assertEqual(self.AD.parsear_ritmo("1 día"), 86400)
+
+    def test_parsear_ritmo_entero_sigue_siendosegundos(self):
+        """Enteros se interpretan como segundos (compatibilidad)."""
+        self.assertEqual(self.AD.parsear_ritmo(300), 300)
+        self.assertEqual(self.AD.parsear_ritmo(3600), 3600)
+
+    def test_parsear_ritmo_invalido_lanza_valueerror_claro(self):
+        """Formatos inválidos lanzan ValueError con mensaje útil."""
+        with self.assertRaises(ValueError) as cm:
+            self.AD.parsear_ritmo("invalido")
+        self.assertIn("ritmo", str(cm.exception).lower())
+
+        with self.assertRaises(ValueError) as cm:
+            self.AD.parsear_ritmo("5x")
+        self.assertIn("ritmo", str(cm.exception).lower())
+
+
+class DirectorScheduleEstadoUnico(unittest.TestCase):
+    """Pruebas de que DirectorSchedule usa agenda.json como fuente única (DIR1201A - objeción 3)."""
+
+    def setUp(self):
+        import agenda_directores as AD
+        self.AD = AD
+        import tempfile
+        self.tmpdir = tempfile.TemporaryDirectory()
+        self.ruta_agenda = os.path.join(self.tmpdir.name, "agenda.json")
+
+    def tearDown(self):
+        self.tmpdir.cleanup()
+
+    def test_director_schedule_usa_agenda_json_no_memoria(self):
+        """DirectorSchedule lee ritmos desde agenda.json, no desde TIPOS_DIRECTOR en memoria."""
+        # Crear agenda.json con ritmos DIFERENTES a los de TIPOS_DIRECTOR
+        agenda_personalizada = {
+            "generado": "2026-01-01 00:00:00",
+            "gobernador_intervalo_s": 60,
+            "reactivador_completo_intervalo_s": 1800,
+            "directores": {
+                "produccion": {
+                    "ritmo_s": "2min",  # 2 min = 120s (en memoria es 5 min = 300s)
+                    "disparadores": ["cola_pendiente_sin_en_curso"],
+                    "enfriamiento_s": 60,
+                    "descripcion": "Test",
+                },
+                "reactivador_completo": {
+                    "ritmo_s": "10min",
+                    "disparadores": ["periodico"],
+                    "enfriamiento_s": 300,
+                    "descripcion": "Test",
+                },
+            },
+        }
+        with open(self.ruta_agenda, "w", encoding="utf-8") as f:
+            json.dump(agenda_personalizada, f, ensure_ascii=False, indent=1)
+
+        # DirectorSchedule debe leer desde el archivo
+        sched = self.AD.DirectorSchedule(ruta_agenda=self.ruta_agenda)
+        estado = {
+            "ahora": 1000000.0,
+            "colas": {"pendientes": 1, "en_curso": 0},
+            "servicios": {"director": True, "gobernador": True, "mando": True, "nodo-metagenesis": True},
+            "errores": [],
+            "ultima_compilacion": 0,
+            "ultimo_encargo": 0,
+            "latidos": {"director": 999900, "gobernador": 999950},
+            "historial_reparaciones": [],
+            "reactivador_en_marcha": False,
+            "ultimo_reactivador_completo": 0,
+        }
+
+        # Verificar que usa el ritmo del archivo (2 min = 120s) no el de memoria (5 min = 300s)
+        r = sched.schedule("produccion", estado)
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["ritmo_efectivo"], 120, 
+            f"Esperado 120s (2min del archivo), got {r['ritmo_efectivo']}s (sería 300s de memoria)")
+
+    def test_director_schedule_fallback_a_memoria_si_no_hay_archivo(self):
+        """Si no existe agenda.json, usa TIPOS_DIRECTOR por defecto."""
+        ruta_inexistente = os.path.join(self.tmpdir.name, "no-existe.json")
+        sched = self.AD.DirectorSchedule(ruta_agenda=ruta_inexistente)
+        
+        # Debería usar los valores por defecto de TIPOS_DIRECTOR
+        self.assertEqual(sched._tipos_director["produccion"]["ritmo_s"], 5 * 60)
+        self.assertEqual(sched._tipos_director["reactivador_completo"]["ritmo_s"], self.AD.REACTIVADOR_COMPLETO_INTERVALO_S)
+
+    def test_agenda_json_es_fuente_unica_para_ritmos(self):
+        """El ritmo efectivo en schedule() proviene exclusivamente de agenda.json (vía _cargar_agenda)."""
+        agenda_personalizada = {
+            "generado": "2026-01-01 00:00:00",
+            "gobernador_intervalo_s": 60,
+            "reactivador_completo_intervalo_s": 1800,
+            "directores": {
+                "pruebas": {
+                    "ritmo_s": "1min",  # 60s (en memoria es 5 min = 300s)
+                    "disparadores": ["test_fallido"],
+                    "enfriamiento_s": 30,
+                    "descripcion": "Test",
+                },
+            },
+        }
+        with open(self.ruta_agenda, "w", encoding="utf-8") as f:
+            json.dump(agenda_personalizada, f, ensure_ascii=False, indent=1)
+
+        sched = self.AD.DirectorSchedule(ruta_agenda=self.ruta_agenda)
+        
+        # Verificar que el ritmo base cargado es el del archivo
+        self.assertEqual(sched._tipos_director["pruebas"]["ritmo_s"], 60)
+        
+        # Y que _calcular_ritmo_efectivo usa ese ritmo base
+        estado = {"ahora": 1000000.0, "historial_reparaciones": []}
+        ritmo_efectivo = self.AD._calcular_ritmo_efectivo(sched._tipos_director["pruebas"], estado["historial_reparaciones"], estado["ahora"])
+        self.assertEqual(ritmo_efectivo, 60)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -18,6 +18,9 @@ trabajadores puede LANZAR (nunca mata nada en marcha):
     (`POST /api/bitnet/despertar`) para que la primera respuesta no tarde un
     minuto; dormir lo hace sola Astraura por inactividad (ASTRAURA_BITNET_SUENO_MIN).
 
+Además, si esta neurona es la líder de dirección, consulta la agenda de
+directores y dispara los que tocan según su ritmo y disparadores (DIR1201A).
+
 Decisión (función pura `decidir`, probada en test_gobernador_recursos.py).
 Alex (2026-09-20, 22:40): «olvida lo de 1 agente, añade la mayor cantidad posible»:
 
@@ -242,6 +245,46 @@ def escribir_estado(decision: dict, medidas: dict, ruta: str = RUTA_ESTADO) -> N
     os.replace(tmp, ruta)
 
 
+def _avisar_gobernador(texto: str) -> None:
+    """Envía un aviso al Chat Director desde el gobernador."""
+    try:
+        import director_chat
+        director_chat.publicar(texto, de="director-gobernador", rol="director", tipo="aviso")
+    except Exception:
+        pass
+
+
+def _consultar_agenda_si_lider(ahora: float) -> None:
+    """Si esta neurona es la líder, consulta la agenda de directores y dispara los que tocan."""
+    try:
+        import lider_direccion
+        lider = lider_direccion.soy_lider(ahora=ahora)
+    except Exception:
+        return
+    if not lider.get("soy"):
+        return
+
+    # Cargar estado de autocuración (para último disparo, historial, etc.)
+    try:
+        import autocuracion_mando as AC
+    except Exception:
+        return
+
+    estado = AC._leer_json(AC.ESTADO, {}) if AC.ESTADO else {}
+    if not estado:
+        return
+
+    # Consultar agenda y disparar directores
+    try:
+        hechos = AC._consultar_agenda_y_disparar(estado, ahora, True, _avisar_gobernador, real=True)
+        if hechos:
+            AC._guardar(estado)
+            for h in hechos:
+                _avisar_gobernador(h)
+    except Exception:
+        pass
+
+
 def main() -> int:
     idle = segundos_inactivo()
     mem = memoria_mb()
@@ -264,7 +307,12 @@ def main() -> int:
                "disco_libre_mb": None if mem.get("disco_libre_mb") is None else round(mem["disco_libre_mb"])}
     if d["bitnet"] == "despertar":
         d["bitnet_despierto"] = despertar_bitnet()
+    ahora = time.time()
     escribir_estado(d, medidas)
+
+    # Consultar agenda de directores si somos líderes (DIR1201A)
+    _consultar_agenda_si_lider(ahora)
+
     print("gobernador: %d/%d trabajadores · %s · bitnet %s" % (d["trabajadores"], maximo, d["motivo"], d["bitnet"]))
     return 0
 
