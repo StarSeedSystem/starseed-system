@@ -1,0 +1,18 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "CNP1002",
+   "ola": "capacidad-1002",
+   "titulo": "Conector de notificaciones multichat para el enjambre",
+   "archivos": [
+    "starseed_memory_root/pruebas/conector-notificaciones-CNP1002.ts",
+    "starseed_memory_root/pruebas/conector-notificaciones-CNP1002.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que implemente un conector de notificaciones para el enjambre. El módulo debe: 1) Definir una interfaz NotificacionConectada con campos: canal, mensaje, tipo (aviso/hecho/error), timestamp, origen, 2) Implementar una función enviarNotificacion que reciba una notificación y la distribuya a múltiples canales (chat principal, Telegram, Drive), devolviendo confirmaciones de entrega, 3) Implementar una función formatearNotificacion que convierta una notificación en texto adecuado para cada canal (plain para Genesis, markdown para NotebookLM, formato corto para Telegram), 4) Implementar una función agruparNotificaciones que agrupe notificaciones similares que lleguen en un intervalo de tiempo (ej: 5 minutos), 5) Implementar una función filtrarCanales que active o desactive canales según configuración. Sin red externo, sin credenciales, sin git. Pruebas puras con vitest: testear enviarNotificacion distribuyendo a canales, testear formatearNotificacion con tipos aviso/hecho/error, testear agruparNotificaciones con notificaciones repetidas, testear filtrarCanales activando/desactivando canales. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ]
+}
