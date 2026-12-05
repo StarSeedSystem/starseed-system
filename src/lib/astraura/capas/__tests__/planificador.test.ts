@@ -17,12 +17,25 @@ const TODAS: CapaInstalada[] = [
   capa("ternary-bonsai-8b", "razon", 6144),
   capa("ternary-bonsai2-27b", "profunda", 16384),
 ];
+const TODAS_BONSAI: CapaInstalada[] = [
+  ...TODAS,
+  capa("ternary-bonsai2.5-27b-q2_0", "profunda", 8192),
+  capa("ternary-bonsai2.5-27b-ptq1_0", "profunda", 6144),
+  capa("ternary-bonsai2-9b", "razon", 4096),
+  capa("ternary-bonsai2-4b", "palabra", 2560),
+  capa("ternary-bonsai2-2b", "palabra", 1024),
+  capa("ternary-bonsai-1.7b-onnx", "palabra", 4096),
+];
 const nodo = (id: string, tipo: NodoCapas["tipo"], propio = false, latenciaMs = 40): NodoCapas =>
   ({ id, tipo, propio, conectado: true, capas: TODAS, latenciaMs });
 const NODOS: NodoCapas[] = [
   nodo("par-cuenta", "par", true), nodo("par-publico", "par"),
   nodo("starseed", "servidor-starseed"), nodo("propio", "servidor-propio", true),
   { id: "api", tipo: "api-gratis", conectado: true, capas: [] },
+];
+const NODOS_CON_MALLA: NodoCapas[] = [
+  ...NODOS,
+  nodo("a1-mesh", "par", true, 20),
 ];
 const BASE: EntradaPlanificador = {
   tarea: "chat", dificultad: 0.2, privacidad: "publica", segundoPlano: false,
@@ -39,6 +52,18 @@ describe("planificar", () => {
     ["PWA con WebGPU", caso({ perfil: { ...BASE.perfil, medio: "pwa" } }), { capa: "palabra", donde: "local" }],
     ["app con 8 GB", caso({ tarea: "reasoning", dificultad: 0.7 }), { capa: "razon", donde: "local" }],
     ["servidor capaz", caso({ tarea: "long", perfil: { ...BASE.perfil, medio: "servidor", ramMb: 32768 }, presupuesto: { discoMb: 12000, ramMb: 32768 } }), { capa: "profunda", donde: "local" }],
+    ["servidor ≥10 GB elige Bonsai 2.5 27B Q2_0 para código", caso({ tarea: "code", perfil: { ...BASE.perfil, medio: "servidor", ramMb: 16384 }, presupuesto: { discoMb: 12000, ramMb: 16384 }, instaladas: TODAS_BONSAI }), { capa: "profunda", donde: "local", modelo: "ternary-bonsai2.5-27b-q2_0" }],
+    ["servidor ≥10 GB elige Bonsai 2.5 27B PTQ1_0 para Metal/CUDA", caso({ tarea: "orchestration", dificultad: 0.8, perfil: { ...BASE.perfil, medio: "servidor", ramMb: 16384 }, presupuesto: { discoMb: 12000, ramMb: 16384 }, instaladas: TODAS_BONSAI }), { capa: "profunda", donde: "local", modelo: "ternary-bonsai2.5-27b-ptq1_0" }],
+    ["computadora 8 GB elige Bonsai 2 9B para razonamiento", caso({ tarea: "reasoning", dificultad: 0.7, perfil: { ...BASE.perfil, medio: "nativo", ramMb: 8192 }, presupuesto: { discoMb: 8000, ramMb: 8192 }, instaladas: TODAS_BONSAI }), { capa: "razon", donde: "local", modelo: "ternary-bonsai2-9b" }],
+    ["computadora 8 GB elige Bonsai 2 4B para conversación", caso({ tarea: "chat", perfil: { ...BASE.perfil, medio: "nativo", ramMb: 8192 }, presupuesto: { discoMb: 8000, ramMb: 8192 }, instaladas: TODAS_BONSAI }), { capa: "palabra", donde: "local", modelo: "ternary-bonsai2-4b" }],
+    ["teléfono 3 GB elige Bonsai 2 2B", caso({ tarea: "chat", perfil: { ...BASE.perfil, medio: "nativo", ramMb: 3072 }, presupuesto: { discoMb: 4000, ramMb: 3072 }, instaladas: TODAS_BONSAI }), { capa: "palabra", donde: "local", modelo: "ternary-bonsai2-2b" }],
+    ["web elige Bonsai 1.7B ONNX", caso({ tarea: "chat", perfil: { ...BASE.perfil, medio: "web", webgpu: true, ramMb: 4096 }, presupuesto: { discoMb: 2000, ramMb: 4096 }, instaladas: TODAS_BONSAI }), { capa: "palabra", donde: "local", modelo: "ternary-bonsai-1.7b-onnx" }],
+    ["PWA elige Bonsai 1.7B ONNX", caso({ tarea: "chat", perfil: { ...BASE.perfil, medio: "pwa", webgpu: true, ramMb: 4096 }, presupuesto: { discoMb: 2000, ramMb: 4096 }, instaladas: TODAS_BONSAI }), { capa: "palabra", donde: "local", modelo: "ternary-bonsai-1.7b-onnx" }],
+    ["tarea code usa capa profunda con Bonsai 27B en servidor", caso({ tarea: "code", dificultad: 0.8, perfil: { ...BASE.perfil, medio: "servidor", ramMb: 16384 }, presupuesto: { discoMb: 12000, ramMb: 16384 }, instaladas: TODAS_BONSAI }), { capa: "profunda" }],
+    ["tarea orchestration usa capa profunda con Bonsai 27B en servidor", caso({ tarea: "orchestration", dificultad: 0.8, perfil: { ...BASE.perfil, medio: "servidor", ramMb: 16384 }, presupuesto: { discoMb: 12000, ramMb: 16384 }, instaladas: TODAS_BONSAI }), { capa: "profunda" }],
+    ["respuesta rápida usa reflejo", caso({ tarea: "fast", perfil: { ...BASE.perfil, medio: "nativo", ramMb: 8192 }, presupuesto: { discoMb: 8000, ramMb: 8192 }, instaladas: TODAS_BONSAI }), { capa: "reflejo", modelo: "needle3-reflejo" }],
+    ["herramientas usa reflejo", caso({ tarea: "tools", perfil: { ...BASE.perfil, medio: "nativo", ramMb: 8192 }, presupuesto: { discoMb: 8000, ramMb: 8192 }, instaladas: TODAS_BONSAI }), { capa: "reflejo", modelo: "needle3-reflejo" }],
+    ["malla ofrece Bonsai 27B a distancia para computadora", caso({ tarea: "code", dificultad: 0.8, perfil: { ...BASE.perfil, medio: "nativo", ramMb: 8192 }, presupuesto: { discoMb: 8000, ramMb: 8192 }, instaladas: TODAS_BONSAI, nodos: NODOS_CON_MALLA }), { capa: "profunda", donde: "par", nodo: "a1-mesh" }],
     ["sin red con capa local", caso({ perfil: { ...BASE.perfil, conexion: "sin" } }), { donde: "local" }],
     ["sin red ni capa local", caso({ perfil: { ...BASE.perfil, conexion: "sin" }, instaladas: [] }), { modelo: "ninguno", donde: "local" }],
     ["privado con pares públicos", caso({ privacidad: "privada", instaladas: [], nodos: [NODOS[1], NODOS[2], NODOS[4]] }), { modelo: "ninguno" }],

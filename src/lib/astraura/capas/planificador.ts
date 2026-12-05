@@ -1,6 +1,6 @@
 import type { classifyTask, estimateDifficulty } from "@/ai/astraura/router";
 import { sesgoNivelador, type PreferenciaCapas } from "@/lib/astraura/capas-conciencia";
-import { profundidadNeedle, type Capa } from "./catalogo";
+import { profundidadNeedle, type Capa, ORDEN_POR_CAPA } from "./catalogo";
 import { ordenarPorMedidas, type MedidaNeurona } from "./medidas";
 
 type Tarea = ReturnType<typeof classifyTask>["kind"];
@@ -47,25 +47,20 @@ export interface EntradaPlanificador {
   /** Neurona contra la que se comparan las medidas (la misma que las registró). */
   neurona?: string;
 }
-const ORDEN: Record<Capa, readonly string[]> = {
-  reflejo: ["needle3-reflejo"],
-  juicio: ["colibri-laya", "colibri-gliner-decide", "colibri-clef"],
-  memoria: ["bitnet-embedding-0.6b", "bitnet-embedding-270m", "needle3-reflejo"],
-  palabra: ["ternary-bonsai-4b", "ternary-bonsai-1.7b", "bonsai-1bit-1.7b"],
-  razon: ["ternary-bonsai-8b", "bitnet-b1.58-2b-4t", "ternary-bonsai-4b"],
-  profunda: ["ternary-bonsai2-27b", "bonsai-1bit-27b", "ternary-bonsai-8b"],
-  voz: ["vibeasr-cpp"],
-  adaptador: [],
-};
 
 const PROFUNDAS = new Set<Tarea>(["vision", "long", "training", "inference"]);
 const RAZON = new Set<Tarea>(["code", "reasoning", "orchestration", "dag", "theory", "quantization"]);
+
+function esServidorCapaz(perfil: PerfilPlanificador): boolean {
+  return perfil.medio === "servidor" && perfil.ramMb >= 10240;
+}
 
 function capaPara(e: EntradaPlanificador): Capa {
   const fondo = e.segundoPlano || e.perfil.visible === false || e.perfil.saveData === true ||
     (e.perfil.bateriaPct != null && e.perfil.bateriaPct < 20);
   if (fondo || e.tarea === "fast" || e.tarea === "tools") return "reflejo";
   if (e.tarea === "embedding" || e.tarea === "rag") return "memoria";
+  if ((RAZON.has(e.tarea) || e.dificultad >= 0.85) && esServidorCapaz(e.perfil)) return "profunda";
   if (PROFUNDAS.has(e.tarea) || e.dificultad >= 0.85) return "profunda";
   if (RAZON.has(e.tarea) || e.dificultad >= 0.55) return "razon";
   return "palabra";
@@ -73,6 +68,44 @@ function capaPara(e: EntradaPlanificador): Capa {
 
 function verificada(c: CapaInstalada): boolean {
   return /^[0-9a-f]{64}$/.test(c.sha256);
+}
+
+function modeloParaDispositivo(capa: Capa, perfil: PerfilPlanificador, instaladas: readonly CapaInstalada[]): string | null {
+  const limiteRam = Math.min(perfil.ramMb, 16384);
+  const candidatos = instaladas
+    .filter((i) => i.capa === capa && verificada(i) && (i.ramMinMb ?? 0) <= limiteRam)
+    .sort((a, b) => (a.ramMinMb ?? 0) - (b.ramMinMb ?? 0));
+
+  if (candidatos.length === 0) return null;
+
+  if (perfil.medio === "web" || perfil.medio === "pwa") {
+    const onnx = candidatos.find((c) => c.id.includes("onnx"));
+    if (onnx) return onnx.id;
+    return candidatos[0].id;
+  }
+
+  if (perfil.medio === "servidor" && perfil.ramMb >= 10240) {
+    const q2 = candidatos.find((c) => c.id.includes("q2_0"));
+    if (q2) return q2.id;
+    const ptq = candidatos.find((c) => c.id.includes("ptq1_0"));
+    if (ptq) return ptq.id;
+    return candidatos[candidatos.length - 1].id;
+  }
+
+  if (perfil.medio === "nativo") {
+    if (perfil.ramMb >= 8192) {
+      const r9 = candidatos.find((c) => c.id.includes("2-9b"));
+      if (r9) return r9.id;
+    }
+    if (perfil.ramMb >= 4096) {
+      const r4 = candidatos.find((c) => c.id.includes("2-4b"));
+      if (r4) return r4.id;
+    }
+    const r2 = candidatos.find((c) => c.id.includes("2-2b"));
+    if (r2) return r2.id;
+  }
+
+  return candidatos[0].id;
 }
 
 interface Candidato extends PasoPlan { puntos: number; capa?: CapaInstalada; }
@@ -83,17 +116,20 @@ export function planificar(entrada: EntradaPlanificador): PlanCapas {
   const hayRed = perfil.conexion !== "sin";
   const fondo = entrada.segundoPlano || perfil.visible === false || perfil.saveData === true ||
     (perfil.bateriaPct != null && perfil.bateriaPct < 20);
-  const orden = ORDEN[capa];
+  const orden = ORDEN_POR_CAPA[capa];
   const puntuarModelo = (id: string) => orden.includes(id) ? orden.length - orden.indexOf(id) : 0;
   const candidatos: Candidato[] = [];
   const limiteRam = Math.min(perfil.ramMb, entrada.presupuesto.ramMb);
   if (p.activo && p.capas.local) {
+    const modeloPreferido = modeloParaDispositivo(capa, perfil, entrada.instaladas);
     for (const instalada of entrada.instaladas) {
       const webIncapaz = perfil.medio === "web" && capa !== "reflejo" && !perfil.webgpu;
       if (instalada.capa === capa && verificada(instalada) && !webIncapaz &&
           (instalada.ramMinMb ?? 0) <= limiteRam) {
+        let bonus = 0;
+        if (modeloPreferido && instalada.id === modeloPreferido) bonus = 15;
         candidatos.push({ modelo: instalada.id, donde: "local", capa: instalada,
-          puntos: 30 + puntuarModelo(instalada.id) + sesgoNivelador(p, "astraura-158-local") });
+          puntos: 30 + puntuarModelo(instalada.id) + bonus + sesgoNivelador(p, "astraura-158-local") });
       }
     }
   }
@@ -110,11 +146,16 @@ export function planificar(entrada: EntradaPlanificador): PlanCapas {
       candidatos.push({ modelo: "enrutador-gratis", donde: nodo.tipo, nodo: nodo.id,
         puntos: 10 + sesgoNivelador(p, "openrouter") });
     }
-    for (const disponible of capas) candidatos.push({ modelo: disponible.id, donde: nodo.tipo, nodo: nodo.id,
-      capa: disponible, puntos: 24 + puntuarModelo(disponible.id) - ((nodo.latenciaMs ?? 0) > (entrada.latenciaMs ?? Infinity) ? 8 : 0) });
+    for (const disponible of capas) {
+      let bonus = 0;
+      if (perfil.medio === "nativo" && perfil.ramMb < 10240 && capa === "profunda" && nodo.tipo === "par" && disponible.id.includes("27b")) {
+        bonus = 10;
+      }
+      candidatos.push({ modelo: disponible.id, donde: nodo.tipo, nodo: nodo.id,
+        capa: disponible, puntos: 24 + puntuarModelo(disponible.id) + bonus - ((nodo.latenciaMs ?? 0) > (entrada.latenciaMs ?? Infinity) ? 8 : 0) });
+    }
   }
   candidatos.sort((a, b) => b.puntos - a.puntos || a.modelo.localeCompare(b.modelo));
-  // Automejora: lo medido en esta neurona reordena los candidatos antes de elegir.
   const ordenados = entrada.medidas && entrada.neurona
     ? ordenarPorMedidas(candidatos, entrada.medidas, entrada.neurona)
     : candidatos;
