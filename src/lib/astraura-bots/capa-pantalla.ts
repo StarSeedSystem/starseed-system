@@ -64,7 +64,8 @@ export function normalizarCapa(args: unknown): CapaNormalizada | { problemas: st
 
   let objetivo: string | undefined;
   if (a.objetivo !== undefined) {
-    if (typeof a.objetivo === "string" && PATRON_ID.test(a.objetivo)) objetivo = a.objetivo;
+    if (a.objetivo === "") problemas.push("El objetivo no puede estar vacío.");
+    else if (typeof a.objetivo === "string" && PATRON_ID.test(a.objetivo)) objetivo = a.objetivo;
     else problemas.push("El objetivo no es un identificador de elemento válido.");
   } else if (forma === "resaltar" || forma === "flecha") {
     problemas.push(`«${forma}» necesita un objetivo en la pantalla.`);

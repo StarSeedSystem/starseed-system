@@ -16,6 +16,10 @@ const problemasDe = (r: ReturnType<typeof normalizarCapa>): string[] => ("proble
 const capa = (id: string, botId = "bot-a"): CapaActiva => ({ id, botId, nombreBot: botId, forma: "nota", texto: id });
 
 describe("normalizarCapa · formas válidas", () => {
+  it("una nota puede ir suelta sin objetivo", () => {
+    const resultado = normalizarCapa({ forma: "nota" });
+    expect("problemas" in resultado).toBe(true);
+  });
   it("resaltar y flecha con objetivo; el texto se recorta", () => {
     expect(normalizarCapa({ forma: "resaltar", objetivo: "boton-publicar" })).toEqual({ forma: "resaltar", objetivo: "boton-publicar" });
     expect(normalizarCapa({ forma: "flecha", objetivo: "menu:ajustes", texto: "  Aquí  " })).toEqual({ forma: "flecha", objetivo: "menu:ajustes", texto: "Aquí" });
@@ -68,7 +72,15 @@ describe("normalizarCapa · rechazos", () => {
     expect(problemasDe(normalizarCapa({ forma: "resaltar" }))[0]).toMatch(/necesita un objetivo/);
     expect(problemasDe(normalizarCapa({ forma: "flecha", objetivo: "div > a[href]" }))[0]).toMatch(/identificador/);
   });
-  it("una ruta absoluta del disco tampoco cabe en el texto (no solo las claves)", () => {
+  it("objetivo vacío se rechaza", () => {
+   const resultado = normalizarCapa({ 
+     forma: 'resaltar', 
+     objetivo: '' 
+   });
+   expect('problemas' in resultado).toBe(true);
+   expect((resultado as { problemas: string[] }).problemas[0]).toContain('El objetivo no puede estar vacío');
+ });
+ it("una ruta absoluta del disco tampoco cabe en el texto (no solo las claves)", () => {
     expect(problemasDe(normalizarCapa({ forma: "nota", texto: "mira /Users/alex/privado" }))[0]).toMatch(/ruta del disco/);
     expect(problemasDe(normalizarCapa({ forma: "nota", texto: "está en /home/alex/notas" }))[0]).toMatch(/ruta del disco/);
   });
