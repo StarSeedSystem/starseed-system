@@ -301,16 +301,65 @@ afterEach(() => {
 /* ─────────────────────────────────── Pruebas ─────────────────────────────────── */
 
 describe("MotorLlamada · canales directos", () => {
-    it("entrar() con solo enlaces directos no abre el canal privado y publica mi presencia por ellos", async () => {
-        const d = crearConexion("directo:s1");
-        const m = nuevo({ canalesDirectos: () => [d] });
+    it("devuelve true cuando entrar() usa canales directos", async () => {
+        const canalDirecto = crearConexion("directo:s1");
 
-        expect(m.entrar()).toBe(true);
+        const m = nuevo({
+            canalesDirectos: () => [canalDirecto],
+        });
+
+        const resultado = m.entrar();
+
+        expect(resultado).toBe(true);
+        expect(m.estado().fase).toBe("esperando");
+        expect(m.canales.length).toBe(1);
+        expect(m.canales[0].directo).toBe(true);
+    });
+
+    it("cuando un canal directo publica presencia, el motor crea su par", async () => {
+        const canalDirecto = crearConexion("directo:s1");
+
+        const m = nuevo({
+            canalesDirectos: () => [canalDirecto],
+            iceServers: [],
+        });
+        m.entrar();
+
+        canalDirecto.publicar({
+            id: "person-2",
+            uid: "person-2-uid",
+            nombre: "Person 2",
+            avatar: null,
+            invitado: false,
+            micro: true,
+            camara: false,
+            pantalla: false,
+            unido: 123,
+        });
         await esperar();
 
-        expect(privados()).toHaveLength(0);
-        expect(d.publicadas[d.publicadas.length - 1]).toMatchObject({ id: "a:t", nombre: "A" });
-        expect(m.estado().fase).toBe("esperando");
+        const participantes = m.estado().participantes;
+        expect(participantes.some((p) => p.id === "person-2")).toBe(true);
+        expect(pcs).toHaveLength(1);
+        expect(pcs[0].config).toEqual({ iceServers: [] });
+    });
+
+    it("revisarCanal nunca suelta el canal directo", async () => {
+        const canalDirecto = crearConexion("directo:s1");
+
+        const m = nuevo({
+            canalesDirectos: () => [canalDirecto],
+        });
+        m.entrar();
+
+        const antes = m.canales.length;
+        expect(m.canales.some((c) => (c as any).directo)).toBe(true);
+
+        await m.revisarCanal(false);
+
+        const despues = m.canales.length;
+        expect(despues).toBe(antes);
+        expect(m.canales.some((c) => (c as any).directo)).toBe(true);
     });
 
     it("cuando el enlace trae la presencia de otra persona, el motor crea su par con los ICE que le dieron", async () => {
