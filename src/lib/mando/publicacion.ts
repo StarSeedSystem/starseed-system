@@ -63,6 +63,10 @@ export type ManifiestoPublicacion = EstadoPublicacion & {
 const COMANDO_PUSH = "git push origin main";
 
 const TAMANO_BLOQUE = 1024 * 1024;
+const TROZO_EVENTOS = 1024 * 1024;
+const MAX_LINEA_A_MEDIAS = 1024 * 1024;
+const SALTO = 0x0a;
+const MARCA_VERIFICA = Buffer.from("verifica", "utf8");
 
 type EstadoProgreso = {
     tsc: "ok" | "falla" | null;
@@ -160,9 +164,112 @@ export function interpretarComprobaciones(
     return { tsc, vitest };
 }
 
+/**
+ * PURA: las líneas completas de `bloque` (sin el salto final) que contienen «verifica».
+ */
+export function lineasConVerificacion(bloque: Buffer): string[] {
+    const lineas: string[] = [];
+    let desde = 0;
+    while (desde < bloque.length) {
+        const i = bloque.indexOf(MARCA_VERIFICA, desde);
+        if (i < 0) break;
+        const inicio = i > 0 ? bloque.lastIndexOf(SALTO, i - 1) + 1 : 0;
+        let fin = bloque.indexOf(SALTO, i);
+        if (fin < 0) fin = bloque.length;
+        lineas.push(bloque.subarray(inicio, fin).toString("utf8"));
+        desde = fin + 1;
+    }
+    return lineas;
+}
+
+/** Lo que el lector recuerda entre llamadas. */
+type MemoriaEventos = {
+    ruta: string;
+    ino: number;
+    offset: number;
+    /** Los primeros bytes del archivo: si cambian, lo reescribieron y se lee desde el principio. */
+    cabeza: Buffer;
+    aMedias: Buffer;
+    estado: EstadoVerificaciones;
+};
+
+const BYTES_CABEZA = 256;
+
+function memoriaNueva(ruta: string, ino: number): MemoriaEventos {
+    return { ruta, ino, offset: 0, cabeza: Buffer.alloc(0), aMedias: Buffer.alloc(0), estado: { tsc: null, vitest: null } };
+}
+
+/**
+ * Crea un lector de verificaciones de un `eventos.jsonl` que solo lee lo añadido desde la
+ * llamada anterior. Lanza si el archivo no existe (quien llama lo traduce a «desconocido»).
+ * Las llamadas a la vez comparten la misma lectura. `trozo` solo lo cambian las pruebas.
+ */
+export function crearLectorVerificaciones(
+    opciones: { trozo?: number } = {},
+): (ruta: string) => Promise<EstadoVerificaciones> {
+    const trozo = Math.max(16, opciones.trozo ?? TROZO_EVENTOS);
+    let memoria: MemoriaEventos | null = null;
+    let enVuelo: { ruta: string; promesa: Promise<EstadoVerificaciones> } | null = null;
+
+    async function leer(ruta: string): Promise<EstadoVerificaciones> {
+        const info = await stat(ruta);
+        const ino = Number(info.ino);
+        let actual: MemoriaEventos =
+            memoria && memoria.ruta === ruta && memoria.ino === ino && info.size >= memoria.offset
+                ? memoria
+                : memoriaNueva(ruta, ino);
+        if (info.size === actual.offset) {
+            memoria = actual;
+            return actual.estado;
+        }
+        const archivo = await open(ruta, "r");
+        try {
+            if (actual.offset > 0 && actual.cabeza.length > 0) {
+                const vista = Buffer.alloc(actual.cabeza.length);
+                const { bytesRead } = await archivo.read(vista, 0, vista.length, 0);
+                if (bytesRead !== vista.length || !vista.equals(actual.cabeza)) actual = memoriaNueva(ruta, ino);
+            }
+            const buffer = Buffer.allocUnsafe(trozo);
+            let { offset, cabeza, aMedias, estado } = actual;
+            while (offset < info.size) {
+                const { bytesRead } = await archivo.read(buffer, 0, Math.min(trozo, info.size - offset), offset);
+                if (bytesRead <= 0) break;
+                if (offset === 0) cabeza = Buffer.from(buffer.subarray(0, Math.min(bytesRead, BYTES_CABEZA)));
+                offset += bytesRead;
+                const leido = buffer.subarray(0, bytesRead);
+                const bloque = aMedias.length > 0 ? Buffer.concat([aMedias, leido]) : leido;
+                const ultimoSalto = bloque.lastIndexOf(SALTO);
+                const resto = ultimoSalto < 0 ? bloque : bloque.subarray(ultimoSalto + 1);
+                if (ultimoSalto >= 0) {
+                    estado = interpretarComprobaciones(lineasConVerificacion(bloque.subarray(0, ultimoSalto)), estado);
+                }
+                // Copia: `buffer` se reutiliza en la vuelta siguiente.
+                aMedias = resto.length > MAX_LINEA_A_MEDIAS ? Buffer.alloc(0) : Buffer.from(resto);
+            }
+            memoria = { ruta, ino, offset, cabeza, aMedias, estado };
+            return estado;
+        } finally {
+            await archivo.close();
+        }
+    }
+
+    return (ruta: string) => {
+        if (enVuelo && enVuelo.ruta === ruta) return enVuelo.promesa;
+        const anterior = enVuelo?.promesa;
+        const promesa = (anterior ? anterior.catch(() => null).then(() => leer(ruta)) : leer(ruta)).finally(() => {
+            if (enVuelo?.promesa === promesa) enVuelo = null;
+        });
+        enVuelo = { ruta, promesa };
+        return promesa;
+    };
+}
+
+/** El lector de Genesis: uno por proceso, así cada petición solo lee lo añadido. */
+const lectorVerificaciones = crearLectorVerificaciones();
+
 export type EstadoProgresoLineas = {
-    tsc: "ok" | "falla" | null;
-    vitest: "ok" | "falla" | null;
+    tsc: "ok" | "falla" | null | "desconocido";
+    vitest: "ok" | "falla" | null | "desconocido";
 };
 
 export type EstadoAvanzado = EstadoProgresoLineas & {
@@ -200,7 +307,7 @@ export function leerComprobacionesDe(rutaArchivo: string): EstadoProgresoLineas 
         }
 
         if (offset >= tamanoActual) {
-            return { tsc: estado.tsc ?? "desconocido", vitest: estado.vitest ?? "desconocido" };
+            return { tsc: estado.tsc ?? "desconocido" as EstadoProgresoLineas["tsc"], vitest: estado.vitest ?? "desconocido" as EstadoProgresoLineas["vitest"] } as EstadoProgresoLineas;
         }
 
         const fd = fsSync.openSync(rutaArchivo, "r");
@@ -237,12 +344,19 @@ export function leerComprobacionesDe(rutaArchivo: string): EstadoProgresoLineas 
             }
         }
 
-        const cacheEstado: EstadoProgreso = { tsc: estadoLocal.tsc, vitest: estadoLocal.vitest };
+        const cacheEstado: EstadoProgreso = {
+            tsc: estadoLocal.tsc === "desconocido" ? null : estadoLocal.tsc,
+            vitest: estadoLocal.vitest === "desconocido" ? null : estadoLocal.vitest,
+        };
         cacheEventos.set(rutaArchivo, { offset: posicion, estado: cacheEstado });
 
-        return { tsc: estadoLocal.tsc ?? "desconocido", vitest: estadoLocal.vitest ?? "desconocido" };
+        const resultado: EstadoProgresoLineas = {
+            tsc: estadoLocal.tsc ?? "desconocido",
+            vitest: estadoLocal.vitest ?? "desconocido",
+        };
+        return resultado;
     } catch {
-        return { tsc: "desconocido", vitest: "desconocido" };
+        return { tsc: "desconocido" as EstadoProgresoLineas["tsc"], vitest: "desconocido" as EstadoProgresoLineas["vitest"] } as EstadoProgresoLineas;
     }
 }
 
@@ -292,7 +406,10 @@ export async function obtenerRevisionesBloqueantes(): Promise<number> {
 
 function leerComprobacionesSync(rutaArchivo: string): { tsc: EstadoComprobacion; vitest: EstadoComprobacion } {
     const resultado = leerComprobacionesDe(rutaArchivo);
-    return { tsc: resultado.tsc, vitest: resultado.vitest };
+    return { 
+        tsc: (resultado.tsc === null ? "desconocido" : resultado.tsc) as EstadoComprobacion, 
+        vitest: (resultado.vitest === null ? "desconocido" : resultado.vitest) as EstadoComprobacion 
+    };
 }
 
 async function leerComprobaciones(): Promise<Comprobaciones> {
