@@ -14,8 +14,11 @@
 import React, { useState } from "react";
 import {
     Folder, Globe, LayoutGrid, FileText, Image as ImageIcon, Film, Music,
-    Box, FileCode2, File as FileIcon, Link2, Settings2, type LucideIcon,
+    Box, FileCode2, File as FileIcon, Link2, Settings2, AppWindow, Lightbulb,
+    MonitorSmartphone, SlidersHorizontal, type LucideIcon,
 } from "lucide-react";
+import { ElementoVivo } from "./desktop-elementos-vivos";
+import { formatoDeIcono } from "./desktop-tipos";
 import { cn } from "@/lib/utils";
 import type { DesktopIcon, DesktopIconSize } from "./desktop-store";
 import { getApp } from "@/components/dashboard/apps/app-catalog";
@@ -64,6 +67,12 @@ export function resolveIconVisual(icon: DesktopIcon): IconVisual {
     if (icon.kind === "folder") return { iconUrl: icon.iconUrl, Lucide: Folder, accent: icon.accent ?? "#FFBF00" };
     if (icon.kind === "widget") return { iconUrl: icon.iconUrl, Lucide: LayoutGrid, accent: icon.accent ?? widgetAccent(undefined) };
     if (icon.kind === "link") return { iconUrl: icon.iconUrl, Lucide: Globe, accent: icon.accent ?? "#22D3EE" };
+    if (icon.kind === "ventana") {
+        const Lucide = icon.ventana?.tipo === "control" ? MonitorSmartphone : AppWindow;
+        return { iconUrl: icon.iconUrl, Lucide, accent: icon.accent ?? "#22D3EE" };
+    }
+    if (icon.kind === "ajustes") return { iconUrl: icon.iconUrl, Lucide: SlidersHorizontal, accent: icon.accent ?? "#FFBF00" };
+    if (icon.kind === "sugerencias") return { iconUrl: icon.iconUrl, Lucide: Lightbulb, accent: icon.accent ?? "#D946EF" };
     return { iconUrl: icon.iconUrl, Lucide: fileLucide(icon.fileKind), accent: icon.accent ?? "#38BDF8" };
 }
 
@@ -137,6 +146,19 @@ export function DesktopIconTile({
     const { iconUrl, Lucide, accent } = resolveIconVisual(icon);
     const px = compact ? ICON_TILE_PX.sm : ICON_TILE_PX[icon.size];
     const labelW = compact ? ICON_LABEL_W.sm : ICON_LABEL_W[icon.size];
+
+    // ── Tipos vivos (ESC1205A): tarjeta · ventana · panel ──
+    const esVivo = icon.kind === "ventana" || icon.kind === "ajustes" || icon.kind === "sugerencias";
+    if (!compact && esVivo && formatoDeIcono(icon) !== "icono") {
+        return (
+            <div className="flex flex-col items-center">
+                <ElementoVivo icon={icon} desktopId={desktopId} selected={selected} accent={accent} />
+                {renaming && (
+                    <IconLabel icon={icon} selected={selected} renaming onRenameCommit={onRenameCommit} onRenameCancel={onRenameCancel} />
+                )}
+            </div>
+        );
+    }
 
     // ── Preview vivo: widget real en miniatura ──
     if (!compact && icon.kind === "widget" && icon.viewMode === "preview" && icon.refId) {
@@ -261,7 +283,7 @@ export function DesktopIconTile({
                         onError={() => setImgFailed(true)}
                         className="relative h-full w-full object-contain"
                     />
-                ) : icon.kind === "folder" || icon.kind === "widget" || icon.kind === "link" || icon.kind === "file" ? (
+                ) : icon.kind !== "app" ? (
                     <Lucide className="relative text-white drop-shadow" style={{ width: px * 0.46, height: px * 0.46 }} strokeWidth={1.8} />
                 ) : (
                     <span className="relative select-none font-black text-white drop-shadow" style={{ fontSize: px * 0.34 }}>

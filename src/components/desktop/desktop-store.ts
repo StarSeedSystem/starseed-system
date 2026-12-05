@@ -19,9 +19,15 @@ import { createClient } from "@/utils/supabase/client";
 import { mergeUserPrefs } from "@/lib/sync/user-prefs";
 import { geometriaVentana } from "@/lib/design/composicion";
 import { WIDGET_MANIFEST } from "@/components/dashboard/widget-manifest";
+import {
+    REF_AJUSTES, REF_SUGERENCIAS, normalizarDestino, normalizarFormato,
+    type DesktopFormato, type DesktopVentanaDestino,
+} from "./desktop-tipos";
 
 // ── Tipos del modelo ─────────────────────────────────────────────
-export type DesktopIconKind = "app" | "file" | "folder" | "widget" | "link";
+export type DesktopIconKind =
+    | "app" | "file" | "folder" | "widget" | "link"
+    | "ventana" | "ajustes" | "sugerencias";
 export type DesktopIconSize = "sm" | "md" | "lg";
 export type DesktopIconViewMode = "icon" | "preview";
 
@@ -69,6 +75,10 @@ export interface DesktopIcon {
      */
     sizeExplicit?: boolean;
     viewMode: DesktopIconViewMode;
+    /** Formato universal (ESC1205A). Ausente → se deduce de `viewMode`. */
+    formato?: DesktopFormato;
+    /** Kind 'ventana': qué muestra. Solo la referencia, nunca una copia. */
+    ventana?: DesktopVentanaDestino;
     accent?: string;
     /** Pista de ContentKind para 'file' (image, video, pdf…). */
     fileKind?: string;
@@ -95,7 +105,8 @@ export interface DesktopIcon {
     page?: number;
 }
 
-export type DesktopWindowContentType = "app" | "file" | "widget" | "browser" | "folder";
+export type DesktopWindowContentType =
+    | "app" | "file" | "widget" | "browser" | "folder" | "ajustes" | "sugerencias";
 
 export interface DesktopWindowContentRef {
     type: DesktopWindowContentType;
@@ -228,7 +239,9 @@ export function iconPage(icon: DesktopIcon): number {
 // guardaron TODO como `kind: "app"`, así que cada elemento se pintaba como
 // una app genérica sin su icono y sin sus opciones. Aquí se deduce el tipo
 // por sus huellas, conservando el tipo cuando ya era correcto.
-const TIPOS_ICONO: ReadonlySet<string> = new Set(["app", "file", "folder", "widget", "link"]);
+const TIPOS_ICONO: ReadonlySet<string> = new Set([
+    "app", "file", "folder", "widget", "link", "ventana", "ajustes", "sugerencias",
+]);
 
 /** ¿El `refId` es un widget real del registro? */
 function esWidgetDeRegistro(refId: string | undefined): boolean {
@@ -244,6 +257,7 @@ export function tipoRealDeIcono(raw: {
     text?: unknown;
     thumbUrl?: unknown;
     children?: unknown;
+    ventana?: unknown;
 }): DesktopIconKind {
     const guardado = typeof raw.kind === "string" && TIPOS_ICONO.has(raw.kind)
         ? raw.kind as DesktopIconKind
@@ -254,6 +268,10 @@ export function tipoRealDeIcono(raw: {
     const tieneTexto = typeof raw.text === "string" && raw.text.length > 0;
     const tieneMiniatura = typeof raw.thumbUrl === "string" && raw.thumbUrl.length > 0;
 
+    // ESC1205A: los tipos vivos se reconocen aunque una versión vieja los pasara a app.
+    if (guardado === "ventana" || normalizarDestino(raw.ventana)) return "ventana";
+    if (guardado === "ajustes" || refId === REF_AJUSTES) return "ajustes";
+    if (guardado === "sugerencias" || refId === REF_SUGERENCIAS) return "sugerencias";
     // Folder: lo delata su contenido (aunque viniera como app).
     if (guardado === "folder" || Array.isArray(raw.children)) return "folder";
     // Widget: su refId existe en el registro de widgets del OS.
@@ -268,7 +286,9 @@ export function tipoRealDeIcono(raw: {
 }
 
 /** Qué componente del escritorio pinta este elemento (contrato de forma). */
-export type ComponenteElemento = "app" | "widget" | "archivo" | "navegador" | "carpeta";
+export type ComponenteElemento =
+    | "app" | "widget" | "archivo" | "navegador" | "carpeta"
+    | "ventana" | "ajustes" | "sugerencias";
 
 export const COMPONENTE_POR_KIND: Record<DesktopIconKind, ComponenteElemento> = {
     app: "app",
@@ -276,6 +296,9 @@ export const COMPONENTE_POR_KIND: Record<DesktopIconKind, ComponenteElemento> = 
     file: "archivo",
     link: "navegador",
     folder: "carpeta",
+    ventana: "ventana",
+    ajustes: "ajustes",
+    sugerencias: "sugerencias",
 };
 
 /** Componente real de un elemento según su tipo ya migrado. */
@@ -400,6 +423,8 @@ function normalizeIcon(raw: unknown, depth = 0): DesktopIcon | null {
         size: r.size === "sm" || r.size === "lg" ? r.size : "md",
         sizeExplicit: r.sizeExplicit === true ? true : undefined,
         viewMode: r.viewMode === "preview" ? "preview" : "icon",
+        formato: normalizarFormato(r.formato),
+        ventana: normalizarDestino(r.ventana),
         accent: typeof r.accent === "string" ? r.accent : undefined,
         fileKind: typeof r.fileKind === "string" ? r.fileKind : undefined,
         thumbUrl: typeof r.thumbUrl === "string" ? r.thumbUrl : undefined,
@@ -444,7 +469,10 @@ function normalizeWindow(raw: unknown): DesktopWindow | null {
     const r = raw as Record<string, unknown>;
     const cr = r.contentRef as Record<string, unknown> | undefined;
     const type = cr?.type;
-    if (type !== "app" && type !== "file" && type !== "widget" && type !== "browser" && type !== "folder") return null;
+    if (
+        type !== "app" && type !== "file" && type !== "widget" && type !== "browser"
+        && type !== "folder" && type !== "ajustes" && type !== "sugerencias"
+    ) return null;
     return {
         id: str(r.id, newId("win")),
         contentRef: {
@@ -859,6 +887,8 @@ export interface NewIconInput {
     text?: string;
     size?: DesktopIconSize;
     viewMode?: DesktopIconViewMode;
+    formato?: DesktopFormato;
+    ventana?: DesktopVentanaDestino;
     x?: number;
     y?: number;
     /** Página destino (H-3). Ausente → la página ACTIVA del escritorio. */
@@ -873,12 +903,17 @@ function buildIcon(input: NewIconInput, id: string, spot: { x: number; y: number
         kind: input.kind, refId: input.refId, url: input.url,
         fileKind: input.fileKind, text: input.text, thumbUrl: input.thumbUrl,
         children: input.kind === "folder" ? [] : undefined,
+        ventana: input.ventana,
     });
+    // Ajustes y sugerencias llevan referencia estable (recuperable tras un cliente viejo).
+    const refId = kind === "ajustes" ? REF_AJUSTES : kind === "sugerencias" ? REF_SUGERENCIAS : input.refId;
     return {
         id,
         kind,
-        refId: input.refId,
+        refId,
         url: input.url,
+        formato: input.formato,
+        ventana: input.ventana,
         name: input.name,
         iconUrl: input.iconUrl,
         accent: input.accent,
@@ -1170,7 +1205,10 @@ function kindRank(k: DesktopIconKind): number {
         case "widget": return 2;
         case "link": return 3;
         case "file": return 4;
-        default: return 5;
+        case "ventana": return 5;
+        case "ajustes": return 6;
+        case "sugerencias": return 7;
+        default: return 8;
     }
 }
 

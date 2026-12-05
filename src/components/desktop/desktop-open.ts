@@ -24,6 +24,7 @@ import type { DesktopIcon } from "./desktop-store";
 import { openWindow } from "./desktop-store";
 import { getApp } from "@/components/dashboard/apps/app-catalog";
 import { widgetWindowSize } from "./desktop-widget-host";
+import { abrirControlRemoto } from "./desktop-elementos-vivos";
 
 export type OpenDesktopIcon = (icon: DesktopIcon) => void;
 
@@ -108,6 +109,27 @@ export function useOpenDesktopIcon(desktopId: string | null | undefined): OpenDe
                         desktopId,
                         { type: "folder", ref: icon.id, name: icon.name },
                         { w: 660, h: 470 },
+                    );
+                    return;
+                }
+                case "ajustes":
+                    openWindow(desktopId, { type: "ajustes", ref: "ajustes", name: icon.name }, { w: 440, h: 640 });
+                    return;
+                case "sugerencias":
+                    openWindow(desktopId, { type: "sugerencias", ref: "sugerencias", name: icon.name }, { w: 420, h: 320 });
+                    return;
+                case "ventana": {
+                    const destino = icon.ventana;
+                    if (!destino) return;
+                    // El control remoto tiene su propia ventana flotante: se reutiliza.
+                    if (destino.tipo === "control") {
+                        abrirControlRemoto(destino.ref, icon.name);
+                        return;
+                    }
+                    openWindow(
+                        desktopId,
+                        { type: destino.tipo, ref: destino.ref, name: icon.name, meta: destino.meta },
+                        { w: 980, h: 660 },
                     );
                     return;
                 }
