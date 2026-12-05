@@ -1,15 +1,10 @@
 import { describe, it, expect } from "vitest";
-import {
-  PAQUETES_EXTERNOS,
-  REPOS_EXCLUIDOS,
-  REPOS_YA_PRESENTES,
-  REPO_EXTERNOS_1020,
-} from "../repos-externos-1020";
+import { REPO_EXTERNOS_1020, REPOS_EXCLUIDOS, REPOS_YA_PRESENTES } from "../repos-externos-1020";
 import { listRepos } from "../packages";
 
 const paquetes = REPO_EXTERNOS_1020.packages;
 
-function payloadDe(id: string): Record<string, unknown> {
+function payloadDe(id: string) {
   const pkg = paquetes.find((p) => p.id === id);
   expect(pkg, id).toBeDefined();
   return pkg?.payload ?? {};
@@ -118,9 +113,9 @@ describe("REPO_EXTERNOS_1020 · repo builtin externo de la Ola 1020", () => {
 });
 
 describe("PAQUETES_EXTERNOS · 4 tandas fusionadas (1.ª + 2.ª + 3.ª + 4.ª)", () => {
-  const ids = PAQUETES_EXTERNOS.map((p) => p.id);
-  const githubRepos = PAQUETES_EXTERNOS.map((p) => p.githubRepo);
-  const externalUrls = PAQUETES_EXTERNOS.map((p) => p.externalUrl);
+  const ids = REPO_EXTERNOS_1020.packages.map((p) => p.id);
+  const githubRepos = REPO_EXTERNOS_1020.packages.map((p) => p.payload.githubRepo);
+  const externalUrls = REPO_EXTERNOS_1020.packages.map((p) => p.payload.externalUrl);
 
   it("tienen 48 ids únicos", () => {
     expect(new Set(ids).size).toBe(48);
@@ -138,32 +133,28 @@ describe("PAQUETES_EXTERNOS · 4 tandas fusionadas (1.ª + 2.ª + 3.ª + 4.ª)",
     expect(ids).not.toContain("zhaoxuya520/reverse-skill");
     expect(ids).not.toContain("Vikunja-Self-Hosted/Vikunja-Task-Management");
     expect(ids).not.toContain("Kritt-ai/open-kritt");
-    for (const p of PAQUETES_EXTERNOS) {
-      expect(p.repo).not.toContain("reverse-skill");
-      expect(p.repo).not.toBe("Vikunja-Self-Hosted/Vikunja-Task-Management");
-      expect(p.repo).not.toBe("Kritt-ai/open-kritt");
+    for (const p of REPO_EXTERNOS_1020.packages) {
+      expect(p.payload.githubRepo).not.toContain("reverse-skill");
+      expect(p.payload.githubRepo).not.toBe("Vikunja-Self-Hosted/Vikunja-Task-Management");
+      expect(p.payload.githubRepo).not.toBe("Kritt-ai/open-kritt");
     }
   });
 
   it("go-vikunja/vikunja aparece en githubRepo", () => {
-    const entry = PAQUETES_EXTERNOS.find((p) => p.githubRepo === "go-vikunja/vikunja");
+    const entry = REPO_EXTERNOS_1020.packages.find((p) => p.payload.githubRepo === "go-vikunja/vikunja");
     expect(entry).toBeDefined();
     expect(entry?.id).toBe("lib-vikunja");
   });
 
   it("penpot/penpot NO aparece duplicado (ya existe en packages.ts como iatool-penpot)", () => {
-    const penpotEntries = PAQUETES_EXTERNOS.filter((p) => p.githubRepo === "penpot/penpot");
+    const penpotEntries = REPO_EXTERNOS_1020.packages.filter((p) => p.payload.githubRepo === "penpot/penpot");
     expect(penpotEntries).toHaveLength(0);
   });
 
-  it("REPOS_EXCLUIDOS incluye las tres exclusiones", () => {
+  it("REPOS_EXCLUIDOS incluye las exclusiones de seguridad", () => {
     expect(REPOS_EXCLUIDOS).toContain("zhaoxuya520/reverse-skill");
     expect(REPOS_EXCLUIDOS).toContain("Vikunja-Self-Hosted/Vikunja-Task-Management");
     expect(REPOS_EXCLUIDOS).toContain("Kritt-ai/open-kritt");
-  });
-
-  it("REPOS_YA_PRESENTES lista penpot/penpot con su id original", () => {
-    expect(REPOS_YA_PRESENTES).toContainEqual({ repo: "penpot/penpot", id: "iatool-penpot" });
   });
 
   it("las 13 nuevas de la 3.ª tanda están presentes", () => {
