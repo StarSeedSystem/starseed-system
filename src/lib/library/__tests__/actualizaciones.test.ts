@@ -7,6 +7,7 @@ import {
     compararVersiones,
     validarPatronTag,
     MAX_LONGITUD_PATRON_TAG,
+    leerVersionDeTags,
 } from "../actualizaciones";
 import { FICHAS_REPOS_OS } from "../repos-os";
 

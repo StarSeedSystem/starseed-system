@@ -253,6 +253,59 @@ export function leerVersionCodeberg(json: unknown): VersionLeida | null {
     return esCadena(primero?.name) ? { version: primero.name, fecha: null } : null;
 }
 
+/**
+ * Saca `{version, fecha}` del JSON de etiquetas, filtrando por `patronTag`
+ * y eligiendo la etiqueta con la fecha de commit más reciente entre las que casen.
+ * Si el patrón es inválido o no hay coincidencias, usa la primera etiqueta o
+ * devuelve "sin versión". Respet distingue mayúsculas/minúsculas opcionalmente.
+ */
+export function leerVersionDeTags(
+    upstream: string,
+    json: unknown,
+    opciones: { patronTag: string },
+): { version: string; fecha: string | null } {
+    const { patronTag } = opciones;
+    const validado = validarPatronTag(patronTag);
+
+    const tags = json as Array<{ name: string; commit: { committer: { date: string } } }> | undefined;
+
+    // Patrón inválido o array vacío: usa la primera etiqueta o "sin versión"
+    if (!validado.patron || !tags || tags.length === 0) {
+        if (!tags || tags.length === 0) {
+            return { version: "sin versión", fecha: null };
+        }
+        return { version: tags[0].name, fecha: tags[0].commit?.committer?.date || null };
+    }
+
+    // Filtrar etiquetas que casan con el patrón (mayúsculas/minúsculas indiferente)
+    const patron = validado.patron;
+    const regex = new RegExp(patron.source, "i");
+    const tagsMatching: Array<{ name: string; date: string | null }> = [];
+
+    for (const item of tags) {
+        if (regex.test(item.name)) {
+            tagsMatching.push({
+                name: item.name,
+                date: item.commit?.committer?.date || null,
+            });
+        }
+    }
+
+    if (tagsMatching.length === 0) {
+        return { version: "sin versión", fecha: null };
+    }
+
+    // Elegir la de la fecha de commit más reciente
+    let mejor = tagsMatching[0];
+    for (const t of tagsMatching.slice(1)) {
+        if (t.date && new Date(t.date) > new Date(mejor.date)) {
+            mejor = t;
+        }
+    }
+
+    return { version: mejor.name, fecha: mejor.date };
+}
+
 /* ───────────────────── Consulta de Codeberg (fetch inyectado) ───────────────────── */
 
 /** Resultado de `consultarCodeberg`: una versión o el motivo honesto de no tenerla. */
