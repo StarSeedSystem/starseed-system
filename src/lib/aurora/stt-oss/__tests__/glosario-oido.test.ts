@@ -135,6 +135,30 @@ describe("corregirConGlosario", () => {
     expect(resultado.cambios).toEqual([]);
   });
 
+  it("corrige un nombre pegado a una palabra capitalizada (Hola Estora)", () => {
+    // Un vecino con mayúscula («Hola») no debe impedir corregir el nombre que
+    // sigue: la lista de comunes ya protege las palabras reales del idioma.
+    expect(corregirConGlosario("Hola Estora", glosario, "es").texto).toBe(
+      "Hola Astraura"
+    );
+    expect(corregirConGlosario("Hola Astora", glosario, "es").texto).toBe(
+      "Hola Astraura"
+    );
+  });
+
+  it("no reporta un cambio cuando el nombre ya es exacto", () => {
+    // Si el motor ya escribió el nombre del glosario, no hay nada que corregir
+    // ni que anunciar: la lista de cambios queda vacía.
+    expect(corregirConGlosario("Genesis", glosario, "es")).toEqual({
+      texto: "Genesis",
+      cambios: [],
+    });
+    expect(corregirConGlosario("Hola Astraura", glosario, "es")).toEqual({
+      texto: "Hola Astraura",
+      cambios: [],
+    });
+  });
+
   it("recoloca la puntuación alrededor del nombre corregido", () => {
     const resultado = corregirConGlosario("hola, Estora.", glosario, "es");
     expect(resultado.texto).toBe("hola, Astraura.");
