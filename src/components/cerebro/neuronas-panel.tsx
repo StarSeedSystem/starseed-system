@@ -65,7 +65,10 @@ import {
    listNeurons,
    removeNeuron,
    setNeuronName,
+<<<<<<< HEAD
    cambiarNeuronaDeEsteAparato,
+=======
+>>>>>>> 4fe83d36e (salvavidas · COL1012J: trabajo del agente antes de las puertas (tsc / vitest))
    setNeuronSettings,
    setPermission,
    settingsFor,
@@ -79,9 +82,14 @@ import {
    type NeuronKind,
    type NeuronRole,
    type NeuronSettings,
+<<<<<<< HEAD
 } from "@/lib/neurons/neurons";
 import { getPerfMode, setPerfMode, type PerfMode } from "@/lib/perf/device-tier";
 import { botonesNeurona, estimarDesdeNavegador, comandoInstalar, SenalesNavegador, soDesdeAgente, type NeuronaColmena, type Boton, type SO, type ContenedorNodo } from "@/lib/metagenesis/colmena";
+=======
+ } from "@/lib/neurons/neurons";
+import { botonesNeurona, estimarDesdeNavegador, comandoInstalar, SenalesNavegador, soDesdeAgente } from "@/lib/metagenesis/colmena";
+>>>>>>> 4fe83d36e (salvavidas · COL1012J: trabajo del agente antes de las puertas (tsc / vitest))
 import { useHermioneStatus } from "@/lib/aurora/hermione-autosync";
 import { sendAccountBroadcast } from "@/lib/sync/realtime-sync";
 import { deviceId as syncDeviceId } from "@/lib/sync/entity-state";
@@ -93,8 +101,12 @@ import { SeccionPermisos } from "@/components/neuronas/ficha-neurona/seccion-per
 import { SeccionPapelRed } from "@/components/neuronas/ficha-neurona/seccion-papel-red";
 import { SeccionSalud } from "@/components/neuronas/ficha-neurona/seccion-salud";
 import { normalizeConnectivityConfig } from "@/ai/astraura/mesh";
+import { botonesNeurona, estimarDesdeNavegador, comandoInstalar, SenalesNavegador, soDesdeAgente } from "@/lib/metagenesis/colmena";
 import {
+<<<<<<< HEAD
    Battery,
+=======
+>>>>>>> 4fe83d36e (salvavidas · COL1012J: trabajo del agente antes de las puertas (tsc / vitest))
    Monitor,
    Laptop,
    Smartphone,
@@ -123,9 +135,12 @@ import {
    Sparkles,
    Library,
    Globe,
+<<<<<<< HEAD
    Zap,
    Leaf,
    Settings2,
+=======
+>>>>>>> 4fe83d36e (salvavidas · COL1012J: trabajo del agente antes de las puertas (tsc / vitest))
 } from "lucide-react";
 
 /* ─────────────────────────── Constantes de UI ─────────────────────────── */
@@ -730,6 +745,7 @@ function NeuronCard({
      };
      botones = botonesNeurona(colmenaData);
    }
+<<<<<<< HEAD
 
   // CER1128-DISEÑO · la tarjeta se ve compacta (nombre, sistema, estado con texto, última vez y acciones) y sus ajustes
   // se despliegan debajo. Abierta de inicio solo en ESTE aparato; «Ajustes» desde otra tarjeta la abre y la trae a la vista.
@@ -781,6 +797,8 @@ function NeuronCard({
         }]
       : []),
   ];
+=======
+>>>>>>> 4fe83d36e (salvavidas · COL1012J: trabajo del agente antes de las puertas (tsc / vitest))
 
   return (
     <article
@@ -1147,7 +1165,189 @@ function NeuronCard({
           </Plegable>
         )}
       </div>
+<<<<<<< HEAD
     </article>
+=======
+
+      {/* ── Rol ── */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className="text-[11px] text-white/50 inline-flex items-center gap-1.5">
+          <Brain className="w-3.5 h-3.5 text-emerald-300/80" /> Rol de la neurona:
+        </span>
+        <div className="inline-flex rounded-lg border border-white/10 overflow-hidden">
+          {ROLES.map((r) => (
+            <button
+              key={r.id}
+              title={r.hint}
+              onClick={() => patchSettings({ role: r.id })}
+              className={cn(
+                "px-3 py-1.5 text-xs transition-colors cursor-pointer",
+                (settings.role ?? "ambos") === r.id
+                  ? "bg-emerald-500/20 text-emerald-100"
+                  : "text-white/55 hover:bg-white/5",
+              )}
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ── Notas ── */}
+      <div className="space-y-1">
+        <label className="text-[11px] text-white/50 inline-flex items-center gap-1.5">
+          <StickyNote className="w-3.5 h-3.5 text-amber-300/80" /> Notas de esta neurona
+        </label>
+        <Textarea
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          onBlur={() => { if ((settings.notes ?? "") !== notes) patchSettings({ notes }); }}
+          placeholder="Dónde está, para qué la usas, recordatorios…"
+          className="min-h-[52px] text-sm bg-black/30 border-white/10"
+          maxLength={500}
+        />
+      </div>
+
+       {/* ── CasaOS por neurona (SOP §6b) ── */}
+       <CasaOsSection
+         neuron={n}
+         settings={settings}
+         patchSettings={patchSettings}
+         brainId={brainId}
+         brainName={brainName}
+       />
+
+        {/* ── Contenedor de agentes ── */}
+        {n.isThisDevice && (
+          <div className="mt-4 space-y-3">
+            {/* Mostrar los botones si hay un nodo de MetaGenesis */}
+            {colmenaData.nodo !== null && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <Button
+                  variant={botones.desconectar.habilitado ? "outline" : "ghost"}
+                  size="sm"
+                  className={`cursor-pointer h-7 gap-1.5 text-xs border-cyan-400/25 text-cyan-200 hover:bg-cyan-500/10 ${!botones.desconectar.habilitado ? "cursor-default opacity-50" : ""}`}
+                  onClick={() => {
+                    // TODO: Implementar la lógica de desconectar
+                    toast.info("Funcionalidad de desconectar aún no implementada");
+                  }}
+                  disabled={!botones.desconectar.habilitado}
+                >
+                  {botones.desconectar.etiqueta}
+                </Button>
+                <Button
+                  variant={botones.contenedor.habilitado ? "outline" : "ghost"}
+                  size="sm"
+                  className={`cursor-pointer h-7 gap-1.5 text-xs border-emerald-400/25 text-emerald-200 hover:bg-emerald-500/10 ${!botones.contenedor.habilitado ? "cursor-default opacity-50" : ""}`}
+                  onClick={() => {
+                    // TODO: Implementar la lógica de contenedor
+                    toast.info("Funcionalidad de contenedor aún no implementada");
+                  }}
+                  disabled={!botones.contenedor.habilitado}
+                >
+                  {botones.contenedor.etiqueta}
+                </Button>
+              </div>
+            )}
+            {/* Mostrar el panel de instalación si no hay nodo pero el SO es compatible */}
+            {colmenaData.nodo === null && (
+              <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+                <h3 className="text-xs font-semibold text-white/80 mb-2">Contenedor de agentes</h3>
+                <div className="space-y-2">
+                  {/* QUÉ */}
+                  <div className="space-y-1">
+                    <p className="text-[11px] text-white/50 font-semibold">QUÉ</p>
+                    <p className="text-[11px] text-white/40">
+                      El trabajador permite que esta neurona procese tareas del enjambre como lo hace la Mac.
+                    </p>
+                  </div>
+                  {/* POR QUÉ */}
+                  <div className="space-y-1">
+                    <p className="text-[11px] text-white/50 font-semibold">POR QUÉ</p>
+                    <p className="text-[11px] text-white/40">
+                      {(() => {
+                        const senales: SenalesNavegador = {
+                          userAgent: `${n.capabilities.platform} ${n.capabilities.browser || ""}`.trim(),
+                          plataforma: n.capabilities.platform,
+                          memoriaGB: n.capabilities.memoryGb,
+                          nucleos: n.capabilities.cores,
+                          bateria: n.capabilities.battery
+                            ? { nivel: n.capabilities.battery.level ?? 0, cargando: n.capabilities.battery.charging ?? false }
+                            : null,
+                          redMedida: false, // No tenemos esta información en las capacidades
+                        };
+                        const estimacion = estimarDesdeNavegador(senales, !!n.capabilities.touch);
+                        return estimacion.explica;
+                      })()}
+                    </p>
+                  </div>
+                  {/* CÓMO */}
+                  <div className="space-y-1">
+                    <p className="text-[11px] text-white/50 font-semibold">CÓMO</p>
+                    <p className="text-[11px] text-white/40">
+                      El comando de instalación se proporcionará cuando el emisor de códigos esté disponible (después de la migración de nodos).
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+       {/* ── Señales y conectividad por neurona (Adenda 100) ── */}
+      {n.isThisDevice ? (
+        // Esta neurona = dispositivo real ⇒ edita los ajustes de conectividad
+        // reales de la cuenta (auto-persistidos por el panel vía localStorage).
+        <ConnectivityConfigPanel mode="account" compact />
+      ) : (
+        // Otra neurona ⇒ config portátil por neurona (controlada/persistida aquí).
+        <ConnectivityConfigPanel
+          mode="portable"
+          compact
+          contextLabel={n.name}
+          value={normalizeConnectivityConfig(settings.connectivity)}
+          onChange={(next) => patchSettings({ connectivity: next })}
+        />
+      )}
+
+      {/* ── Sincronización por neurona ── */}
+      <div className="space-y-2">
+        <span className="text-[11px] text-white/50 inline-flex items-center gap-1.5">
+          <FolderSync className="w-3.5 h-3.5 text-emerald-300/80" /> Qué sincroniza esta neurona
+        </span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <SettingRow
+            icon={Brain}
+            label="Memorias de los cerebros"
+            hint="Sincronizar las memorias de los cerebros con esta neurona"
+            checked={settings.syncBrains !== false}
+            onChange={(v) => patchSettings({ syncBrains: v })}
+          />
+          <SettingRow
+            icon={Library}
+            label="Datos de la biblioteca"
+            hint="Sincronizar la biblioteca de la cuenta con esta neurona"
+            checked={settings.syncLibrary !== false}
+            onChange={(v) => patchSettings({ syncLibrary: v })}
+          />
+          <SettingRow
+            icon={Network}
+            label="Otras neuronas de la cuenta"
+            hint="Sincronizar con las demás neuronas de tu cuenta"
+            checked={settings.syncNeurons !== false}
+            onChange={(v) => patchSettings({ syncNeurons: v })}
+          />
+          <SettingRow
+            icon={Globe}
+            label="Neuronas externas"
+            hint="Sincronizar con neuronas de fuera de tu cuenta (desactivado por defecto)"
+            checked={settings.syncExternal === true}
+            onChange={(v) => patchSettings({ syncExternal: v })}
+          />
+        </div>
+      </div>
+    </div>
+>>>>>>> 4fe83d36e (salvavidas · COL1012J: trabajo del agente antes de las puertas (tsc / vitest))
   );
 }
 
