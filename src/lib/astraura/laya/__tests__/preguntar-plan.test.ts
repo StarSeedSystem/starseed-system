@@ -40,11 +40,19 @@ function depsCon(fetchFalso: typeof fetch, vencer = false, medio: MedioLaya = "a
 } {
   const { reloj, dormidos } = relojFalso(vencer);
   const peticiones: string[] = [];
+<<<<<<< HEAD
   const fetchConRegistro: typeof fetch = (url: RequestInfo | URL, init?: RequestInit) => {
     peticiones.push(String(init?.body ?? ""));
     return fetchFalso(url, init);
   };
   const deps: DepsLaya = { ...reloj, fetch: fetchConRegistro };
+=======
+  const fetch: typeof fetch = (url, init) => {
+    peticiones.push(String(init?.body ?? ""));
+    return fetchFalso(url, init);
+  };
+  const deps: DepsLaya = { ...reloj, fetch };
+>>>>>>> 4c77ab6b5 (salvavidas · JL10: trabajo del agente antes de las puertas (tsc / vitest))
   return { deps: { ...deps, medio }, dormidos, peticiones };
 }
 
@@ -90,4 +98,8 @@ describe("respuestasDePlan · validación pura", () => {
     expect(respuestasDePlan({})).toBeNull();
     expect(respuestasDePlan(null)).toBeNull();
   });
+<<<<<<< HEAD
 });
+=======
+});
+>>>>>>> 4c77ab6b5 (salvavidas · JL10: trabajo del agente antes de las puertas (tsc / vitest))

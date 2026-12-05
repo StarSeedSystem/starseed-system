@@ -72,4 +72,8 @@ export async function respuestasParaPlan(textoTarea: string, deps: DepsPlan): Pr
   } finally {
     espera.cancelar();
   }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 4c77ab6b5 (salvavidas · JL10: trabajo del agente antes de las puertas (tsc / vitest))
