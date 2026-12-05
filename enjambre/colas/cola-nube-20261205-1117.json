@@ -1,0 +1,107 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "IMG-agentes-director-produccion-parte-4-ruta",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 4 · Rutas, Riesgos, Calendario y Decisiones",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 4 · Rutas, Riesgos, Calendario y Decisiones. # Proyecto #11 · Short «Cómo redondear las puntas» — Versión recomendada (Parte 4)\n\n## Tres rutas comparadas (listas para decidir)\n\n| Ruta | Pipeline técnico | Coste en Higgsfield | Plazo est. (02-12-2026)* | Cuándo elegirla |\n|---|---|---|---|---|\n| **1 · Ruta local gratuita (Base soberana)** | 100 % local: Blender Cycles (Mac + A1 + Maggabox) + pases de brillo/cáusticas en compositor + Poly Haven CC0 + captura real HyperFrames + FFmpeg | **0 créditos** | **4 días hábiles** | Si se prioriza soberanía total, control geométrico absoluto y cero gasto de créditos. El lookdev de cristal líquido ya Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  },
+  {
+   "id": "CLF1020Ac",
+   "ola": "1020U",
+   "titulo": "Coolify · cliente puro en solo lectura (equipo y servidores) para las capas de conciencia",
+   "archivos": [
+    "src/lib/servidores/coolify.ts",
+    "src/lib/servidores/__tests__/coolify.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). §2: rutas verificadas el 2026-10-20: `GET {url}/api/v1/teams/current` (sonda: de qué equipo es el token) y `GET {url}/api/v1/servers`; cabecera `Authorization: Bearer <token>` con el valor entero tal cual (id|secreto). Cliente puro con `fetch` inyectado, `redirect: \"manual\"` y tope de tiempo: `sondear()` y `listarServidores()` (mapea solo los campos que vengan, lo que falte es «sin dato»). Errores honestos: 401 token inválido; 403 «sin permiso o tu IP no está en la lista permitida»; 404 «un administrador debe encender la API de Coolify». El token nunca aparece en un error ni en un registro. NADA de desplegar, arrancar ni parar: esas rutas no están verificadas. Pruebas con fetch simulado de cada caso. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40219062191`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40219062191:refs/remotes/origin/nube/40219062191\"` y `git cherry-pick --no-commit c116792f2977`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/servidores/__tests__/coolify.test.ts, src/lib/servidores/coolify.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40219062191"
+  },
+  {
+   "id": "LSD1020Ac",
+   "ola": "1020U",
+   "titulo": "LocalSend · protocolo v2 puro (anuncio, registro, subida, cancelar, PIN) y su paso al motor de archivos de la malla",
+   "archivos": [
+    "src/lib/malla/localsend/protocolo.ts",
+    "src/lib/malla/localsend/__tests__/protocolo.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: lee entero architecture/repos-libreria-1020d.md y el catálogo verificado config/repos-libreria-1020d.json (datos reales: NO los cambies). §2. Protocolo v2 verificado el 2026-10-20 (github.com/localsend/protocol): puerto 53317 (TCP y UDP), multidifusión 224.0.0.167; anuncio `{alias, version: \"2.0\", deviceModel, deviceType, fingerprint, port, protocol, download, announce}`; respuesta por `POST /api/localsend/v2/register`; subida `POST /api/localsend/v2/prepare-upload` (`{info, files: {<id>: {id, fileName, size, fileType, sha256?, preview?}}}` → `{sessionId, files: {<id>: token}}`; 204 nada que enviar, 401 PIN, 403 rechazado), `POST /api/localsend/v2/upload?sessionId&fileId&token` (422 si el sha256 no casa) y `POST /api/localsend/v2/cancel?sessionId`; PIN con `?pin=`. Escribe tipos, constructores y lectores validados (lo mal formado → null), las URL con URLSearchParams y `ofertaDesdeLocalSend` / `archivoParaLocalSend` hacia y desde `MsgOferta` de `src/lib/network/archivos-malla.ts`. La descarga por navegador (HTTP sin cifrar) no se implementa. Pruebas de ida y vuelta y de cada error. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; módulos puros sin `node:*` si los importa el cliente; pruebas sin red; nada de `any`; textos en español con acentos; honestidad radical (lo no verificado se dice como tal y nada se inventa).\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40217535651`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40217535651:refs/remotes/origin/nube/40217535651\"` y `git cherry-pick --no-commit 12dffb71a810 eb301b1d6f0a`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/malla/localsend/__tests__/envio.test.ts, src/lib/malla/localsend/__tests__/protocolo.test.ts, src/lib/malla/localsend/anuncio-udp.ts, src/lib/malla/localsend/envio.ts, src/lib/malla/localsend/protocolo.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40217535651"
+  },
+  {
+   "id": "TSC1021Ab",
+   "ola": "1021M",
+   "importancia": "capacidad",
+   "titulo": "Enjambre · sin tsc cuando el diff no toca TypeScript (las tareas de Python no hacen cola para el turno)",
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py",
+    "scripts/enjambre/test_diff_necesita_tsc.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nCaso real medido (2026-10-21 10:30 UTC, Mac de 8 GB con la swap al 94 % y presión del núcleo 2): tres tareas llevaban 5, 30 y 49 min en la fase «tsc», haciendo cola para el turno de un tsc completo (`scripts/enjambre/tsc-turno.sh`), y en 3 h la Mac no integró nada. Una de ellas, VAR1021A, solo toca archivos .py de `scripts/puente/`: su diff no puede cambiar el resultado de tsc, porque cada worktree se pone al día con main (`poner_al_dia`) y main está en verde.\n\nArreglo en `scripts/enjambre/starseed-enjambre.py`, función `tsc(cwd, log)`: si el repo es el del OS (hay tsconfig.json) y el diff de la tarea (`git diff --name-only main...HEAD` + `git diff --name-only`) no toca NINGÚN archivo que tsc mire —extensiones .ts .tsx .mts .cts .js .jsx .mjs .cjs .d.ts, ni `tsconfig*.json`, `package.json`, `package-lock.json`, `next-env.d.ts` ni nada dentro de `src/` o `types/`—, devuelve (0, []) sin lanzar tsc y lo anota en el log («tsc no hace falta: el diff no toca TypeScript»). Ante la menor duda (git falla, lista vacía porque no hay diff) se corre tsc como hoy. Pon la decisión en una función PURA aparte, `diff_necesita_tsc(archivos) -> bool`, con docstring en español del caso medido. Las guardas de cliente (`alcance_pruebas.GUARDAS_CLIENTE`) y vitest no cambian.\n\nPruebas en `scripts/enjambre/test_tsc_sin_terminar.py` (o un archivo nuevo `scripts/enjambre/test_diff_necesita_tsc.py`): solo .py/.md/.json de datos → False; cualquier .ts/.tsx, tsconfig.json, package.json o algo bajo src/ → True; lista vacía → True. Corre `python3 -m unittest` de ese archivo y lee su resumen entero.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40124802549`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40124802549:refs/remotes/origin/nube/40124802549\"` y `git cherry-pick --no-commit 2b250fdf0afc`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/enjambre/starseed-enjambre.py, scripts/enjambre/test_diff_necesita_tsc.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40124802549"
+  },
+  {
+   "id": "CNV1023Gb",
+   "ola": "1023C",
+   "titulo": "Biblioteca · carpetas vigiladas que convierten solas (filee watch)",
+   "archivos": [
+    "src/lib/conversion/vigiladas.ts",
+    "src/lib/conversion/__tests__/vigiladas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nContexto (Alex, 2026-10-23): Filee (KnifeLemon/Filee, MIT, 255 formatos sin conexión) «para todo el OS y la Biblioteca, usado desde cualquier medio con clic derecho a cada archivo, pidiéndoselo a Astraura o en la Protomolécula». Contrato: `architecture/conversion-archivos.md` (léelo entero). Ya existe: `src/lib/conversion/` (formatos puros, `filee-servidor.ts` solo servidor, `cliente.ts`), `/api/conversion`, `src/components/conversion/` (`useConversionMenu` + `SubmenuConvertir` para cualquier menú de Radix, página `/convertir`). Nada sale de las neuronas de la persona; argumentos siempre en lista, nunca por shell.\n\nMódulo puro: reglas «carpeta de la Biblioteca → formato» (p. ej. todo lo que entra en «Fotos del móvil» pasa a JPG) guardadas en `starseed.conversion.vigiladas.v1`, y la función que decide qué archivos nuevos convertir (sin repetir, sin bucles: nunca convertir un resultado de conversión). Solo la lógica y sus pruebas; el cableado al Explorador va en otra tarea.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261024-185636`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261024-185636:refs/remotes/origin/nube/a1-20261024-185636\"` y `git cherry-pick --no-commit a2cb0183c700 da0dc337db11`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/conversion/__tests__/vigiladas.test.ts, src/lib/conversion/vigiladas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261024-185636"
+  },
+  {
+   "id": "VAR1021Cc",
+   "ola": "1021V",
+   "importancia": "capacidad",
+   "titulo": "A1 · lo movido al A1 desde Genesis vuelve si su cola ya no corre allí (no se queda prestado para siempre)",
+   "archivos": [
+    "scripts/puente/oracle_nodo.py",
+    "scripts/puente/test_oracle_nodo.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nCaso real medido (2026-10-21 17:20 UTC): 36 tareas llevaban en progreso.json «reasignada · medio oracle» desde el 12-10 al 21-10 con el A1 SIN ningún orquestador vivo (el nodo decía «nada que hacer» cada 5 min). Todas tenían la nota «movida a oracle (colas/oracle-…) desde Genesis»: las movió la reasignación de Genesis (`reasignarTarea` → orden `soltar` + lanzamiento en el A1), que NO las apunta en los `lanzamientos` que lee `oracle_nodo.devolver_de_oracle`, así que nunca volvían. Y `traer_nube.py` tampoco traía sus ramas `nube/a1-*` porque «la tarea está reasignada ahora mismo: no se le pisa el trabajo»: bloqueo mutuo. Claude las devolvió a mano con el orquestador de la Mac parado.\n\nArreglo en `scripts/puente/oracle_nodo.py` (+ su prueba `scripts/puente/test_oracle_nodo.py`): `devolver_de_oracle` también devuelve las «reasignada · oracle» cuya nota cita una rama `colas/oracle-<fecha>` que el A1 ya no corre (no está en las colas vivas que da el nodo) y que lleva más de `gracia_s` sin moverse, aunque no esté en `lanzamientos`. Mientras el nodo diga que esa cola sigue viva, no se toca. Docstring en español con el caso medido. Pruebas: nota «movida a oracle (colas/oracle-20261018-231246) desde Genesis» con el A1 sin esa cola y más de 3 h → vuelve; con esa cola viva → no; las pruebas actuales en verde. Corre `python3 -m unittest scripts/puente/test_oracle_nodo.py` y lee su resumen entero.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261024-054348`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261024-054348:refs/remotes/origin/nube/a1-20261024-054348\"` y `git cherry-pick --no-commit c54df662eaaf f004a7159d3b`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: memory/aprendizaje-olas.md, scripts/puente/oracle_nodo.py, scripts/puente/test_oracle_nodo.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261024-054348"
+  },
+  {
+   "id": "MGB1021Bc",
+   "ola": "1021B",
+   "titulo": "Revisor de bloqueadas · cuando un rescate de pruebas sale NO APLICA, sus rescates hermanos del mismo origen se cierran igual",
+   "archivos": [
+    "scripts/puente/revisor_bloqueadas_logica.py",
+    "scripts/puente/test_revisor_bloqueadas_hermanas.py"
+   ],
+   "depende": [],
+   "prompt": "Caso real (2026-10-21): RTCOL1012Ae se cerró «NO APLICA: los 9 casos ya están en main» el 20-10, pero su hermana RTCOL1012Ad (mismo ORIGEN: la rama archivada `refs/archivo/nube/a1-20261012-114650` de COL1012A y el mismo archivo de prueba) se quedó un día en «te necesitan». En `revisor_bloqueadas_logica.py` añade una regla PURA: las tareas de rescate (prompt que empieza por «ORIGEN: revisión automática de las ramas de la nube») que comparten la misma rama archivada (la ref `refs/archivo/nube/…` citada en el prompt) y los mismos archivos que otra ya cerrada como NO APLICA o integrada heredan ese cierre (`sustituida` con la nota «NO APLICA por su hermana <id>: <motivo de la hermana>»), salvo que estén en curso. Encájala en la decisión que ya devuelve el revisor (mira cómo devuelve hoy sus cierres) y no cambies nada más. Pruebas: hermana cerrada → cierre heredado; distinta rama o distintos archivos → nada; una en curso → nada. Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; en archivos existentes solo lo necesario; lógica PURA con el reloj y los datos por parámetro; pruebas unittest sin red ni procesos; textos en español con acentos; nunca se borra nada de progreso.json: se cierra con estado `sustituida` y una nota que dice por qué.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261024-031612`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261024-031612:refs/remotes/origin/nube/a1-20261024-031612\"` y `git cherry-pick --no-commit 532d29116424 6667be99965f`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/puente/revisor_bloqueadas_logica.py, scripts/puente/test_revisor_bloqueadas_hermanas.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261024-031612"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "TSC1021Ab",
+   "CNV1023Gb",
+   "IMG-agentes-director-produccion-parte-4-ruta",
+   "VAR1021Cc",
+   "CLF1020Ac",
+   "LSD1020Ac",
+   "MGB1021Bc"
+  ]
+ }
+}
