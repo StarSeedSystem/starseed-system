@@ -276,7 +276,9 @@ def veredicto_por_jobs(jobs):
 
 
 def _tauri_cargo_check_en_rojo(jobs):
-    """True si algún job cuyo nombre empiece por 'Tauri · cargo check' tiene conclusion = 'failure'. PURA."""
+    """True si algún job cuyo nombre empiece por 'Tauri · cargo check' tiene conclusion = 'failure'. PURA.
+    (SUP1205E) Ya no decide si se publica: un cargo check en rojo con la web también en rojo frenaba igual de poco.
+    Lo decide `rojo_solo_nativo`."""
     if not isinstance(jobs, list) or not jobs:
         return False
     for j in jobs:
@@ -291,15 +293,49 @@ def _tauri_cargo_check_en_rojo(jobs):
     return False
 
 
-def _tauri_cargo_check_en_rojo_estado(log, sha, m):
-    """Check if the CI rojo is specifically from a 'Tauri · cargo check' job.
-    Returns True if the log indicates a Tauri cargo check failure."""
-    if not log:
+#: (SUP1205E) Los jobs de la CI que son «lo nativo» (Tauri): cargo check de cada sistema, Android y las pruebas
+#: nativas. Su rojo no frena la web (NAT1129C): se publica con aviso en el canal principal.
+_JOB_NATIVO = re.compile(r"^Tauri · ", re.IGNORECASE)
+_JOB_VERDE = ("success", "skipped", "neutral")
+_JOB_ROJO = ("failure", "cancelled", "timed_out", "action_required", "startup_failure")
+
+
+def rojo_solo_nativo(jobs):
+    """PURA (SUP1205E). ¿El rojo de un run de CI que ya terminó es SOLO de lo nativo?
+
+    True si todos los jobs terminaron, alguno no está en verde y TODOS los que no están en verde son nativos
+    («Tauri · …»). False en cualquier otro caso: un job que no es nativo (la web, «Typecheck · Unit · Mesh · Build»)
+    sin verde, jobs sin leer (GitHub no contestó), alguno sin terminar o con una conclusión desconocida. Ante la
+    duda, frena. Antes se decidía buscando «tauri», «cargo check» y «fail…» en el final del registro: el 05-12 eso
+    publicó cuatro candidatos con la web en rojo (el macOS cancelado trae esas palabras) y frenó uno con la web en
+    verde (solo Android en rojo, sin «cargo check» en el texto)."""
+    if not isinstance(jobs, list) or not jobs:
         return False
-    bajo = log.lower()
-    if "tauri" in bajo and "cargo check" in bajo and ("failure" in bajo or "failed" in bajo):
-        return True
-    return False
+    alguno = False
+    for j in jobs:
+        if not isinstance(j, dict) or j.get("status") != "completed":
+            return False
+        conclusion = j.get("conclusion")
+        if conclusion in _JOB_VERDE:
+            continue
+        if conclusion not in _JOB_ROJO or not _JOB_NATIVO.match(j.get("name") or ""):
+            return False
+        alguno = True
+    return alguno
+
+
+def jobs_no_verdes(jobs):
+    """PURA (SUP1205E). Los nombres de los jobs terminados que no están en verde, en orden."""
+    return [j.get("name") or "?" for j in (jobs if isinstance(jobs, list) else [])
+            if isinstance(j, dict) and j.get("status") == "completed" and j.get("conclusion") not in _JOB_VERDE]
+
+
+def _jobs_del_run(m, run_id):
+    """(SUP1205E) Los jobs del último intento de un run de CI, o None si no hay run o GitHub no contesta."""
+    if not run_id:
+        return None
+    resp = m.gh("repos/%s/actions/runs/%s/jobs?filter=latest&per_page=50" % (REPO, run_id))
+    return resp.get("jobs") if isinstance(resp, dict) else None
 
 
 def _escribir_nativo_rojo(sha, log, ahora, url, m):
@@ -1104,7 +1140,7 @@ def _seguir_ci(m, est, ahora):
                         return con_fase(est, "verificando", "Esperando el despliegue de producción en Vercel.", ahora,
                                         desde=ahora, url=url, ultima_publicacion=ahora)
                     if veredicto == "rojo":
-                        es_tauri_rojo = _tauri_cargo_check_en_rojo(jobs)
+                        es_tauri_rojo = rojo_solo_nativo(jobs)  # (SUP1205E) la web en rojo frena siempre
                         if not es_tauri_rojo:
                             m.avisar("Autopublicación: GitHub no cerró en 50 min el run de %s, "
                                      "pero todos sus jobs terminaron (rojo): decido por ellos." % (sha[:8]))
@@ -1126,7 +1162,8 @@ def _seguir_ci(m, est, ahora):
                         if rc != 0:
                             m.avisar("Autopublicación: GitHub rechazó el push de %s: %s" % (sha[:8], err[-400:]), tipo="aviso")
                             return vetar(est, sha, "push rechazado", ahora, url=url)
-                        m.avisar("Autopublicación: %s publicado en origin/main con CI en verde (con aviso de Tauri). Verifico Vercel." % (sha[:8], url or ""))
+                        m.avisar("Autopublicación: %s publicado en origin/main con la web en verde y aviso de lo nativo (%s). "
+                                 "Verifico Vercel." % (sha[:8], url or ""))
                         return con_fase(est, "verificando", "Esperando el despliegue de producción en Vercel.", ahora,
                                         desde=ahora, url=url, ultima_publicacion=ahora)
             m.avisar("Autopublicación: el CI de %s no terminó en 50 min (%s)." % (sha[:8], url or "sin run"), tipo="aviso")
@@ -1134,10 +1171,14 @@ def _seguir_ci(m, est, ahora):
         return con_fase(est, "ci", "CI en marcha (%d min)." % (espera // 60), ahora, url=url)
     if estado == "rojo":
         log = m.log_fallido(run_id) if run_id else ""
-        es_tauri_rojo = _tauri_cargo_check_en_rojo_estado(log, sha, m)
+        # (SUP1205E) Se decide por los jobs del run, no por el texto del registro (que corta los nombres de los jobs).
+        jobs = _jobs_del_run(m, run_id)
+        es_tauri_rojo = rojo_solo_nativo(jobs)
         if es_tauri_rojo:
-            _escribir_nativo_rojo(sha, log, ahora, url, m)
-            m.avisar("Autopublicación: el CI falló por Tauri · cargo check; la web publica con aviso en el canal principal (%s)." % (sha[:8]))
+            nativos = ", ".join(jobs_no_verdes(jobs))
+            _escribir_nativo_rojo(sha, nativos + "\n" + log, ahora, url, m)
+            m.avisar("Autopublicación: el CI solo falló en lo nativo (%s); la web pasó: publica con aviso en el canal "
+                     "principal (%s)." % (nativos, sha[:8]))
             # Publicar igual que verde: avanzar a fase verificando
             if m.git(["merge-base", "--is-ancestor", "origin/main", sha])[0] != 0:
                 return con_fase(est, "al-dia",
