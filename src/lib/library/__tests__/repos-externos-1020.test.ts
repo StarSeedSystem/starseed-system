@@ -2,14 +2,10 @@ import { describe, it, expect } from "vitest";
 import {
   PAQUETES_EXTERNOS,
   REPOS_EXCLUIDOS,
-<<<<<<< HEAD
   REPOS_YA_PRESENTES,
   REPO_EXTERNOS_1020,
 } from "../repos-externos-1020";
 import { listRepos } from "../packages";
-=======
-  REPO_EXTERNOS_1020,
-} from "../repos-externos-1020";
 
 function texto(payload: Record<string, unknown>, clave: string): string {
   const valor = payload[clave];
@@ -20,7 +16,6 @@ function lista(payload: Record<string, unknown>, clave: string): string[] {
   const valor = payload[clave];
   return Array.isArray(valor) ? valor.filter((v): v is string => typeof v === "string") : [];
 }
->>>>>>> 498c56b81 (salvavidas · RLB1020Ab-d3: trabajo del agente antes de las puertas (tsc / vitest))
 
 const paquetes = REPO_EXTERNOS_1020.packages;
 
@@ -176,7 +171,6 @@ describe("PAQUETES_EXTERNOS · 4 tandas fusionadas (1.ª + 2.ª + 3.ª + 4.ª)",
     expect(REPOS_EXCLUIDOS).toContain("Vikunja-Self-Hosted/Vikunja-Task-Management");
     expect(REPOS_EXCLUIDOS).toContain("Kritt-ai/open-kritt");
   });
-<<<<<<< HEAD
 
   it("REPOS_YA_PRESENTES lista penpot/penpot con su id original", () => {
     expect(REPOS_YA_PRESENTES).toContainEqual({ repo: "penpot/penpot", id: "iatool-penpot" });
@@ -203,10 +197,8 @@ describe("PAQUETES_EXTERNOS · 4 tandas fusionadas (1.ª + 2.ª + 3.ª + 4.ª)",
     }
   });
 });
-=======
-});
 
-describe("REPO_EXTERNOS_1020 · 14 publicaciones externas", () => {
+describe("REPO_EXTERNOS_1020 · paquetes de las 4 tandas (excluyendo duplicados y excluidos)", () => {
   const paquetes = REPO_EXTERNOS_1020.packages;
 
   it("es el repo builtin 'starseed-biblioteca-externa'", () => {
@@ -215,10 +207,10 @@ describe("REPO_EXTERNOS_1020 · 14 publicaciones externas", () => {
     expect(REPO_EXTERNOS_1020.builtin).toBe(true);
   });
 
-  it("contiene 14 paquetes con ids únicos", () => {
-    expect(paquetes).toHaveLength(14);
+  it("contiene 48 paquetes con ids únicos (4 tandas: 14 + 14 + 13 + 7, excluyendo duplicados/excluidos)", () => {
+    expect(paquetes).toHaveLength(48);
     const susIds = paquetes.map((p) => p.id);
-    expect(new Set(susIds).size).toBe(14);
+    expect(new Set(susIds).size).toBe(48);
   });
 
   it("cada paquete tiene externalUrl de GitHub", () => {
@@ -258,4 +250,3 @@ describe("REPO_EXTERNOS_1020 · 14 publicaciones externas", () => {
     }
   });
 });
->>>>>>> 498c56b81 (salvavidas · RLB1020Ab-d3: trabajo del agente antes de las puertas (tsc / vitest))
