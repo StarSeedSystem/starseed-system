@@ -182,6 +182,20 @@ describe("servicio-local · servicio hyperframes (vídeo, Ola 1018H)", () => {
     expect(await p).toMatchObject({ ok: false, fallo: "tiempo", ms: 900_000 });
     expect(senal?.aborted).toBe(true);
   });
+  it("la salud no espera los 15 min del render: el sondeo se corta a los 3 s", async () => {
+    const { reloj, avanzar } = relojFalso();
+    let senal: AbortSignal | undefined;
+    const colgado: FetchLocal = (_u, i) => {
+      senal = i.signal;
+      return new Promise((_, rej) => i.signal.addEventListener("abort", () => rej(new Error("abortado"))));
+    };
+    const p = sondearServicio(HF, colgado, { reloj });
+    avanzar(2_999); // el sondeo no hereda los 900.000 ms del render
+    expect(senal?.aborted).toBe(false);
+    avanzar(1); // 3 s: vence el plazo corto de salud (TIEMPO_SALUD_MS)
+    expect(await p).toMatchObject({ vivo: false, ms: 3_000 });
+    expect(senal?.aborted).toBe(true);
+  });
   it("«sin cambiar nada más»: los otros dos servicios siguen exactamente igual y no hay duplicados", () => {
     expect(SERVICIOS_CONOCIDOS).toEqual([
       { id: "comfyui", nombre: "ComfyUI", puerto: 8188, rutaSalud: "/system_stats" },
