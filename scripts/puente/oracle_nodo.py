@@ -1546,8 +1546,13 @@ def traer(estado_a1=None):
     terminadas = {c.get("rama"): c for c in colas if isinstance(c, dict) and c.get("rama")}
     devueltas = []
     lanzamientos = datos.get("lanzamientos") or []
+<<<<<<< HEAD
     ahora = time.time()
     vivo = nodo_vivo(estado_a1, ahora)
+=======
+    kanssa = time.time()
+    vivo = nodo_vivo(estado_a1, kanssa)
+>>>>>>> e9b5e2a4c (salvavidas · VAR1021C: trabajo del agente antes de las puertas (tsc / vitest))
     # La cola que el nodo tiene EN CURSO: su en-curso.json guarda la rama tal cual (estado.json
     # solo enseña el basename del archivo de cola, que no casa con la rama de la nota). Solo
     # cuenta como viva si el nodo late: si el servicio murió, es basura de una cola a medias y

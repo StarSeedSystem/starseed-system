@@ -137,6 +137,7 @@ class Prestamo(unittest.TestCase):
                     "nota": "movida a oracle (colas/oracle-20261018-231246) desde Genesis"}}
         self.assertEqual(N.devolver_de_oracle(p2, [], {}, True, nacida + 3 * 3600 + 60), [])
 
+<<<<<<< HEAD
     def test_nota_sin_rama_y_lo_que_no_es_prestamo_de_oracle(self):
         """Nota sin rama, tarea ya terminada, reasignada a otro medio y valores basura: nada vuelve."""
         import calendar
@@ -150,6 +151,8 @@ class Prestamo(unittest.TestCase):
              "X": "basura"}
         self.assertEqual(N.devolver_de_oracle(p, [], {}, True, nacida + 3 * 3600 + 60), [])
 
+=======
+>>>>>>> e9b5e2a4c (salvavidas · VAR1021C: trabajo del agente antes de las puertas (tsc / vitest))
 
 class Resumen(unittest.TestCase):
     def test_sin_urls_ni_ips_y_con_la_sonda_publica(self):
