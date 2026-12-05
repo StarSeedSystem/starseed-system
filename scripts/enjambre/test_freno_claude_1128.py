@@ -87,7 +87,10 @@ class Umbrales(unittest.TestCase):
         self.assertFalse(E.veredicto_cupo(lectura(semana=85), AHORA)[0])
 
     def test_sesion_de_5_h_al_90(self):
-        self.assertTrue(E.veredicto_cupo(lectura(semana=10, sesion=89), AHORA)[0])
+        # (DIR1205G) El tope de la sesión es del módulo (bajó de 90 a 60): un punto por debajo, sí.
+        self.assertTrue(E.veredicto_cupo(lectura(semana=10, sesion=E.UMBRAL_SESION_PCT - 1), AHORA)[0])
+        self.assertFalse(E.veredicto_cupo(lectura(semana=10, sesion=E.UMBRAL_SESION_PCT), AHORA)[0])
+        self.assertLessEqual(E.UMBRAL_SESION_PCT, 60)
         puede, motivo = E.veredicto_cupo(lectura(semana=10, sesion=92), AHORA)
         self.assertFalse(puede)
         self.assertIn("sesión", motivo)

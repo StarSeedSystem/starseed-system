@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -65,7 +66,10 @@ PISTAS_SESION_90 = "sesión del 90%"
 
 # ── El freno del cupo (SUP1128F) ─────────────────────────────────────────────────────────────────
 UMBRAL_SEMANA_PCT = 85.0
-UMBRAL_SESION_PCT = 90.0
+#: (2026-12-05, DIR1205G) Era 90. Con dos escritores Sonnet a la vez la sesión de 5 h pasó del 42 % al 100 %
+#: en 45 min (13:18 → 14:04) y la dirección se quedó sin Claude hasta las 16:30: nadie dirigió ni reparó
+#: en dos horas y media. El enjambre se para en el 60 %; el 40 % restante es para dirigir y para el dueño.
+UMBRAL_SESION_PCT = 60.0
 SEGUNDOS_CACHE_CUPO = 60
 SEGUNDOS_CACHE_SESION_CLI = 30 * 60
 SEGUNDOS_CACHE_SESION_CLI_FALLO = 5 * 60
@@ -487,6 +491,91 @@ def motivo_cupo_claude() -> str:
     return _CACHE_CUPO["motivo"]
 
 
+# ── Cuando es el propio CLI quien dice que se acabó (DIR1205G) ───────────────────────────────────
+#: (2026-12-05) A las 14:04 el CLI contestó «You've hit your 5-hour limit · resets 4:30pm
+#: (America/Mexico_City)» y nadie lo apuntó: la última lectura (13:18) decía «sesión al 42 %», así que
+#: cada tarea volvía a probar con Claude, salía «sin cambios», gastaba un intento y el revisor la partía
+#: en trozos que empezaban de cero (VID1205B, CAT1205B, SIS1205C, COL1205B). El 42 % → 100 % tardó 45 min
+#: y el lector solo mira cada 30. Ahora la respuesta del CLI ES la lectura: 100 % hasta la hora que dice.
+CODIGO_NO_PUEDE = 126  # el orquestador lo entiende: este escritor no puede ahora, no se gasta intento
+HORAS_VENTANA_SESION = 5
+LARGO_MAX_AVISO_LIMITE = 400
+_PATRON_LIMITE = re.compile(
+    r"hit your\s+(?P<cual>5[- ]hour|session|weekly|week|usage|opus|sonnet)?\s*limit"
+    r"(?:[^\n]*?resets?\s+(?:at\s+)?(?P<h>\d{1,2})(?::(?P<m>\d{2}))?\s*(?P<ap>am|pm)(?:\s*\((?P<zona>[^)]+)\))?)?",
+    re.IGNORECASE,
+)
+
+
+def limite_en_salida(salida, ahora: datetime) -> Optional[dict]:
+    """PURA. Si la salida del CLI dice que se alcanzó un límite: {"campo": "sesion"|"semana", "reinicio":
+    datetime|None}. La hora «resets 4:30pm (Zona)» es la próxima vez que el reloj de esa zona marque eso."""
+    texto = str(salida or "").strip()
+    # El aviso del CLI es una línea suelta. Una respuesta larga que cite la frase (una tarea que trate
+    # justo de esto) no es el aviso: no se apaga Claude por lo que escribió un agente.
+    if len(texto) > LARGO_MAX_AVISO_LIMITE:
+        return None
+    m = _PATRON_LIMITE.search(texto)
+    if not m:
+        return None
+    cual = (m.group("cual") or "").lower()
+    campo = "semana" if cual.startswith("week") else "sesion"
+    reinicio = None
+    if m.group("h"):
+        try:
+            from zoneinfo import ZoneInfo
+
+            zona = ZoneInfo(m.group("zona").strip()) if m.group("zona") else ahora.tzinfo or timezone.utc
+            hora = int(m.group("h")) % 12 + (12 if m.group("ap").lower() == "pm" else 0)
+            local = ahora.astimezone(zona)
+            reinicio = local.replace(hour=hora, minute=int(m.group("m") or 0), second=0, microsecond=0)
+            if reinicio <= local:
+                reinicio += timedelta(days=1)
+        except Exception:  # noqa: BLE001 — zona u hora que no se entienden: sin hora
+            reinicio = None
+    return {"campo": campo, "reinicio": reinicio}
+
+
+def texto_limite(limite: dict) -> str:
+    r = limite.get("reinicio")
+    que = "límite de la semana" if limite.get("campo") == "semana" else "límite de la sesión de 5 h"
+    return "%s alcanzado (lo dice el CLI)%s" % (que, " · vuelve a las %s" % r.strftime("%H:%M") if r else "")
+
+
+def anotar_limite_alcanzado(limite: dict, ahora: datetime, ruta: Optional[str] = None) -> bool:
+    """Apunta el límite como una lectura más (100 % hasta su reinicio) y olvida la mirada guardada, para
+    que `claude_disponible_ahora` diga «no» desde ya. Conserva lo demás de la última lectura. Nunca lanza."""
+    try:
+        ruta = ruta or _ruta_limites()
+        datos = leer_lecturas(ruta)
+        previa = _ultima_lectura(datos)
+        campo = "semana" if limite.get("campo") == "semana" else "sesion"
+        reinicio = limite.get("reinicio")
+        previo = _fecha(previa.get(campo + "_reinicio"))
+        if campo == "semana" and previo is not None and previo > ahora:
+            reinicio = previo  # el CLI solo da la hora; el DÍA del reinicio semanal lo sabe la lectura
+        if reinicio is None:
+            if previo is not None and previo > ahora:
+                reinicio = previo
+            elif campo == "sesion":
+                reinicio = ahora + timedelta(hours=HORAS_VENTANA_SESION)
+            else:
+                reinicio = ahora + timedelta(days=1)
+        lectura = {k: v for k, v in previa.items() if k not in ("t", "fuente")}
+        lectura.update({"t": ahora.isoformat(), campo + "_pct": 100.0,
+                        campo + "_reinicio": reinicio.isoformat(), "fuente": "cli"})
+        lecturas = datos.get("lecturas") if isinstance(datos.get("lecturas"), list) else []
+        datos = dict(datos, lecturas=(lecturas + [lectura])[-200:])
+        os.makedirs(os.path.dirname(ruta), exist_ok=True)
+        with open(ruta + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(datos, f, ensure_ascii=False, indent=1)
+        os.replace(ruta + ".tmp", ruta)
+        _CACHE_CUPO.update(t=None)
+        return True
+    except Exception:  # noqa: BLE001 — apuntar es de mejor esfuerzo; la escritura ya devolvió 126
+        return False
+
+
 def escribir_con_claude(
     prompt: str,
     modelo: str,
@@ -553,6 +642,12 @@ def escribir_con_claude(
     # (DIR1126I) También cuando falla: sin la salida en el registro nadie veía por qué moría.
     with open(log, "a", encoding="utf-8") as f:
         f.write(salida or "")
+
+    # (DIR1205G) «You've hit your 5-hour limit · resets 4:30pm»: no es un «sin cambios» de la tarea.
+    limite = limite_en_salida(salida, datetime.now(timezone.utc))
+    if limite:
+        anotar_limite_alcanzado(limite, datetime.now(timezone.utc))
+        return CODIGO_NO_PUEDE, "Claude no escribe aquí: %s" % texto_limite(limite)
 
     return rc, salida
 
@@ -622,6 +717,9 @@ __all__ = [
     "RITMO_BASE_PCT",
     "RITMO_LIBRE_DIAS",
     "tope_semana_por_ritmo",
+    "limite_en_salida",
+    "anotar_limite_alcanzado",
+    "CODIGO_NO_PUEDE",
     "leer_lecturas",
     "leer_anulacion",
     "pct_declarado",
