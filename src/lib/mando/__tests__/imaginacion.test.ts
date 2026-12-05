@@ -4,6 +4,8 @@
 import { describe, expect, it } from "vitest";
 import {
   PropuestaImaginacion,
+  etiquetaFiltradasAstraura,
+  type FiltroAstraura,
   filtroAstraura,
   familiaAstraura,
   filtrarPorTipoArchivo,
@@ -137,5 +139,45 @@ describe("filtroAstraura (Ola 1102A)", () => {
       autorizacionInventada: true,
     };
     expect(etiquetaMedidorAstraura(f)).toBe("Filtradas de Astraura hoy: 3 (familia 0 · tipo 1 · tope 3)");
+  });
+});
+
+const filtroBase: FiltroAstraura = {
+  fecha: "2026-11-04",
+  tope_dia: 3,
+  ventana_dias: 7,
+  vistas: 15,
+  entran: 0,
+  filtradas: { "familia repetida": 5, "tipo de archivo": 10, tope: 0, credenciales: 2 },
+  autorizacion_inventada: 1,
+};
+
+describe("etiquetaFiltradasAstraura (IMG1102Db)", () => {
+  it("pinta la línea compacta con el total y el desglose por motivo", () => {
+    expect(etiquetaFiltradasAstraura(filtroBase, "2026-11-04")).toBe(
+      "Filtradas de Astraura hoy: 15 (familia 5 · tipo 10 · tope 0) · 2 por credenciales · 1 con autorización inventada",
+    );
+  });
+
+  it("el total son las descartadas (vistas − entran), no una suma que se infla", () => {
+    const f: FiltroAstraura = { ...filtroBase, vistas: 690, entran: 8, autorizacion_inventada: 0, filtradas: { "familia repetida": 303, "tipo de archivo": 320, tope: 59 } };
+    expect(etiquetaFiltradasAstraura(f, "2026-11-04")).toBe("Filtradas de Astraura hoy: 682 (familia 303 · tipo 320 · tope 59)");
+  });
+
+  it("un día distinto se dice con su fecha, y sin credenciales ni inventadas no añade coletilla", () => {
+    const ayer: FiltroAstraura = { ...filtroBase, fecha: "2026-11-03", autorizacion_inventada: 0, filtradas: { "familia repetida": 1, "tipo de archivo": 2, tope: 3 } };
+    expect(etiquetaFiltradasAstraura(ayer, "2026-11-04")).toBe("Filtradas de Astraura el 2026-11-03: 15 (familia 1 · tipo 2 · tope 3)");
+  });
+
+  it("sin resumen → null (el panel no inventa una línea)", () => {
+    expect(etiquetaFiltradasAstraura(null, "2026-11-04")).toBeNull();
+    expect(etiquetaFiltradasAstraura(undefined, "2026-11-04")).toBeNull();
+  });
+
+  it("cifras ausentes o inválidas cuentan 0 y el total nunca es negativo", () => {
+    const raro = { fecha: "", vistas: 3, entran: 9 } as unknown as FiltroAstraura;
+    expect(etiquetaFiltradasAstraura(raro, "2026-11-04")).toBe("Filtradas de Astraura el último ciclo: 0 (familia 0 · tipo 0 · tope 0)");
+    const sinFiltradas = { ...filtroBase, filtradas: undefined } as unknown as FiltroAstraura;
+    expect(etiquetaFiltradasAstraura(sinFiltradas, "2026-11-04")).toContain("15 (familia 0 · tipo 0 · tope 0)");
   });
 });

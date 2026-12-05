@@ -1,28 +1,29 @@
 // Imaginación · panel del medidor para la ventana de Imaginación (solo vista, nunca filtra).
 // Muestra los propuestos filtrados de Astraura hoy según la Ola 1102A.
-import { etiquetaMedidorAstraura } from "@/lib/mando/imaginacion-tipos";
-
-const hoy = new Date().toISOString().split("T")[0];
+import { etiquetaFiltradasAstraura, type FiltroAstraura } from "@/lib/mando/imaginacion-tipos";
 
 export default function ImaginacionPanel() {
-  const filtroAstraura = {
-    fecha: hoy,
+  const filtro: FiltroAstraura = {
+    fecha: new Date().toISOString().split("T")[0],
+    tope_dia: 3,
+    ventana_dias: 7,
     vistas: 690,
     entran: 8,
     filtradas: {
-      tipoArchivo: { entrada: 8, descartada: 682 },
-      familiaRepetida: { entrada: 8, descartada: 0 },
-      tope: { entrada: 3, descartada: 5 },
+      "familia repetida": 303,
+      "tipo de archivo": 320,
+      tope: 59,
+      credenciales: 1,
     },
-    autorizacionInventada: true,
+    autorizacion_inventada: 1,
   };
 
-  const etiqueta = etiquetaMedidorAstraura(filtroAstraura);
+  const etiqueta = etiquetaFiltradasAstraura(filtro, filtro.fecha);
 
   return (
     <div className="cursor-pointer rounded-lg border bg-card p-4 shadow-sm transition-colors hover:bg-accent/50">
       <h3 className="text-lg font-semibold">Medidor de Imaginación</h3>
-      <p className="text-sm text-muted-foreground">{etiqueta}</p>
+      <p className="text-sm text-muted-foreground">{etiqueta ?? "Sin datos de filtrado"}</p>
     </div>
   );
 }
