@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 """Pruebas de «Buscar más capacidad» (buscar_capacidad.py) y de la segunda oportunidad en la
 nube (repartir_nube: motivo_fuera, clasificar, reaperturas)."""
+<<<<<<< HEAD
 import inspect
+=======
+>>>>>>> 7ff28699e (salvavidas · CAP1119Eb: trabajo del agente antes de las puertas (tsc / vitest))
 import json
 import os
 import sys
@@ -989,6 +992,7 @@ class LanzarJobConReintentos(unittest.TestCase):
             self.assertIn("lanzado: job 1", hechos[0])
             self.assertIn("lanzado: job 3", hechos[1])
             self.assertIn("fallos: job 2:", hechos[2])
+<<<<<<< HEAD
 
 
 # ── CAP1119B · Decisiones de reparto a los contenedores de la nube ──────────────
@@ -1232,3 +1236,5 @@ class GcloudConFacturacionApagada(unittest.TestCase):
                          "esta versión no mira la facturación de gcloud")
     def test_con_facturacion_sigue_siendo_usable(self):
         self.assertEqual(self._clasificar(True)["estado"], "usable")
+=======
+>>>>>>> 7ff28699e (salvavidas · CAP1119Eb: trabajo del agente antes de las puertas (tsc / vitest))
