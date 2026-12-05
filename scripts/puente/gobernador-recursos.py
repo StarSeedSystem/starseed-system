@@ -41,6 +41,25 @@ import subprocess
 import sys
 import time
 import urllib.request
+import importlib
+
+# Importaciones dinámicas para evitar ciclos
+def _import_parsear_launchctl():
+    """Importar parsear_launchctl desde reactivador_mando."""
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from reactivar_mando import parsear_launchctl
+    return parsear_launchctl
+
+def _import_consultar_agenda():
+    """Importar _consultar_agenda_y_disparar desde autocuracion_mando."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import autocuracion_mando
+    return autocuracion_mando._consultar_agenda_y_disparar
+
+parsear_launchctl = _import_parsear_launchctl()
+_consultar_agenda_y_disparar = _import_consultar_agenda()
+import agenda_directores as AD
 
 RUTA_ESTADO = os.path.expanduser("~/.starseed/gobernador.json")
 RUTA_CONFIG_DIRECTOR = os.path.join(
@@ -264,6 +283,34 @@ def main() -> int:
                "disco_libre_mb": None if mem.get("disco_libre_mb") is None else round(mem["disco_libre_mb"])}
     if d["bitnet"] == "despertar":
         d["bitnet_despierto"] = despertar_bitnet()
+    # Consultar agenda de directores (DIR1201A): agenda y directores cada 60 s
+    try:
+        estado_agenda = {"ahora": time.time()}
+        # Servicios vivos
+        vivos = parsear_launchctl(subprocess.run(["launchctl", "list"], capture_output=True, text=True, timeout=10).stdout)
+        estado_agenda["servicios"] = {
+            "director": "com.starseed.director" in vivos,
+            "gobernador": "com.starseed.gobernador" in vivos,
+            "mando": "com.starseed.mando" in vivos,
+            "nodo-metagenesis": "com.starseed.nodo-metagenesis" in vivos,
+        }
+        # Colas
+        from asignar_huecos import reunir
+        colas = reunir() or {}
+        estado_agenda["colas"] = {"pendientes": sum(1 for l in colas.get("listas", []) if l.get("estado") == "pendiente"),
+                                  "en_curso": sum(1 for l in colas.get("listas", []) if l.get("estado") == "en_curso")}
+        # Errores recientes
+        errores = []
+        salud_path = os.path.expanduser("~/.starseed/salud-proveedores.json")
+        if os.path.exists(salud_path):
+            salud = json.load(open(salud_path, encoding="utf-8"))
+            for prov, info in salud.items():
+                if isinstance(info, dict) and str(info.get("sin_cupo_hasta") or "") > time.strftime("%Y-%m-%d %H:%M:%S"):
+                    errores.append({"tipo": "proveedor_sin_cupo", "mensaje": f"{prov}: {info.get('motivo', 'sin cupo')}"})
+        estado_agenda["errores"] = errores
+        _consultar_agenda_y_disparar(estado_agenda, time.time(), dirijo=True, avisar_fn=lambda t: None)
+    except Exception as e:
+        pass
     escribir_estado(d, medidas)
     print("gobernador: %d/%d trabajadores · %s · bitnet %s" % (d["trabajadores"], maximo, d["motivo"], d["bitnet"]))
     return 0
