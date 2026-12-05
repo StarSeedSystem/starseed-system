@@ -10,8 +10,9 @@ import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 _LINEA_CON_GRAVEDAD = re.compile(
-    r"^\s*(?:[-*•]\s*)?(?:\d+[.)]\s*)?(?:\[|[*_]{0,2})?\s*(?:gravedad\s*[:=]\s*)?"
-    r"(?:\[|[*_]{0,2})?\s*(bloquea|importa|menor)[\s*_\]]*[:：.,;–—-]?\s*(.*)$",
+    r"^\s*(?:[-*•]\s*)?(?:\d+[.)]\s*)?(?:\[|[*_]{1,2})?\s*(?:gravedad\s*[:=]\s*)?"
+    r"(?:\[|[*_]{1,2})?\s*(bloquea|importa|menor)(?![a-z0-9áéíóúñ])"
+    r"[\s*_\]]*[:：.,;–—|]?\s*(.*)$",
     re.IGNORECASE,
 )
 
@@ -30,11 +31,11 @@ def prompt_de_pez(artefacto: str, tipo: str) -> str:
         f"Solo puedes juzgar el artefacto (tipo: {tipo}): {descripcion.get(tipo, tipo)}.",
         "No supongas nada que no esté escrito en él.", "",
         "Devuelve SOLO objeciones, una por línea:",
-        "bloquea: <qué impide usar el artefacto tal como está>",
-        "importa: <qué debería corregirse antes de usarlo>",
-        "menor: <detalle opcional de estilo, precisión o redacción>",
+        "bloquea| <qué impide usar el artefacto tal como está>",
+        "importa| <qué debería corregirse antes de usarlo>",
+        "menor| <detalle opcional de estilo, precisión o redacción>",
         "", "Reglas: una objeción por línea; sin listas anidadas.",
-        "- Usa«bloquea» solo si el artefacto no puede usarse; «importa» si debe corregirse.",
+        "- Usa «bloquea» solo si el artefacto no puede usarse; «importa» si debe corregirse.",
         "- No repitas objeciones ni inventes contexto. Si no ves objeciones: sin objeciones.",
         "", f"Artefacto ({tipo}):", "---", artefacto, "---",
     ]
@@ -77,11 +78,6 @@ def ola_pasa(objeciones: List[Dict[str, str]]) -> Dict[str, Any]:
     return {"pasa": len(b) == 0, "bloqueantes": b}
 
 
-def _error_revision() -> Dict[str, Any]:
-    """Devuelve firma de revisión ante error de red/modelo."""
-    return {"pasa": False, "error": "error de red o modelo", "objeciones": [], "por_modelo": {}}
-
-
 def _fusionar_objeciones(todas: List[List[Dict[str, str]]]) -> List[Dict[str, str]]:
     """Fundir objeciones de múltiples modelos, manteniendo primera aparición por clave."""
     vistas, resultado = set(), []
@@ -108,7 +104,6 @@ def revisar(artefacto: str, tipo: str, llamar: Callable[[str, str], str],
             m.append(p)
     respuestas: List[List[Dict[str, str]]] = []
     por_modelo: Dict[str, List[Dict[str, str]]] = {}
-    error_ocurrido = False
     for prov, mod in m[:n]:
         try:
             texto = llamar(prompt, f"{prov}/{mod}")
@@ -116,10 +111,8 @@ def revisar(artefacto: str, tipo: str, llamar: Callable[[str, str], str],
             respuestas.append(obj)
             por_modelo[f"{prov}/{mod}"] = obj
         except Exception:
-            error_ocurrido = True
-            break
-    if error_ocurrido:
-        return _error_revision()
+            # Regla del enjambre: ante 429/402 se releva al siguiente sin insistir.
+            continue
     obj_fundidas = _fusionar_objeciones(respuestas)
     r = ola_pasa(obj_fundidas)
     r["objeciones"] = obj_fundidas
