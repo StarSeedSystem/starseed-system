@@ -94,11 +94,8 @@ import { FICHAS_REPOS_1104 } from "./repos-1104";
 import { PAQUETE_TRADUCTOR, IDS_SIEMBRA_TRADUCTOR } from "./traductor-1116";
 // Repo builtin externo de la Ola 1020: 14 repos verificados con upstream y canal
 // para que la Biblioteca autobúsque sus releases/tags/commits.
-import { REPO_EXTERNOS_1020, REPOS_YA_PRESENTES } from "./repos-externos-1020";
+import { REPO_EXTERNOS_1020 } from "./repos-externos-1020";
 
-/// Re-export para visibilidad: repos de la 3.ª tanda que YA EXISTEN en packages.ts
-/// (mismo GitHub repo por externalUrl). No se crean paquetes duplicados.
-export { REPOS_YA_PRESENTES };
 /// Re-export de la tanda 1028 (LEANN) para visibilidad del catálogo semántico
 export { FICHAS_REPOS_1028 } from "./repos-1028";
 /// Re-export del Traductor Universal (TRA1116-APP-F1) para visibilidad
