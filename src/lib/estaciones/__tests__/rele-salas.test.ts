@@ -379,4 +379,42 @@ describe('crearSalas', () => {
       expect(salas.miembros(t2)).toEqual([a]);
     });
   });
+
+  // Rescate RTS1010-EV-ORACLE-1a (rama nube): bordes que main no cubría con ningún nombre.
+  describe('bordes rescatados de la rama nube (RTS1010-EV-ORACLE-1a)', () => {
+    it('rechaza un tema con un carácter fuera de la lista permitida', () => {
+      const salas = crearSalas();
+      const tema = 'estacion-vivo:ABC@DEF1234';
+      const res = salas.entrar(tema, {});
+      expect(res.ok).toBe(false);
+      expect(res.motivo).toBe('Tema inválido');
+      expect(salas.presencia(tema)).toBe(0);
+    });
+
+    it('una conexión rechazada por el límite de salas no queda en ninguna', () => {
+      const salas = crearSalas({ maxSalas: 1 });
+      const t1 = 'estacion-vivo:SalaUno12345';
+      const t2 = 'estacion-vivo:SalaDos12345';
+      expect(salas.entrar(t1, {}).ok).toBe(true);
+      const rechazada = {};
+      const res = salas.entrar(t2, rechazada);
+      expect(res.ok).toBe(false);
+      expect(res.motivo).toBe('Límite de salas alcanzado');
+      expect(salas.temaDe(rechazada)).toBeUndefined();
+      expect(salas.presencia(t2)).toBe(0);
+    });
+
+    it('una conexión rechazada por el límite de la sala no queda en ella', () => {
+      const salas = crearSalas({ maxPorSala: 2 });
+      const tema = 'estacion-vivo:SalaUno12345';
+      salas.entrar(tema, {});
+      salas.entrar(tema, {});
+      const rechazada = {};
+      const res = salas.entrar(tema, rechazada);
+      expect(res.ok).toBe(false);
+      expect(res.motivo).toBe('Límite de conexiones por sala alcanzado');
+      expect(salas.temaDe(rechazada)).toBeUndefined();
+      expect(salas.presencia(tema)).toBe(2);
+    });
+  });
 });
