@@ -797,6 +797,64 @@ def _git_en(cwd, args, timeout=120):
         return 1, "%s: %s" % (type(e).__name__, e)
 
 
+def _lectoras_nativas(cwd, cambiados, listar=None, leer=None):
+    """Pruebas TS que leen como texto algún archivo tocado que no es TS (contrato-rust, inventario-nativo…).
+    `listar()` por defecto: `git ls-files -z -- src` en `cwd`; `leer(ruta)`: el archivo dentro de `cwd`."""
+    import alcance_pruebas
+
+    if listar is None:
+        def listar():
+            rc, salida = _git_en(cwd, ["ls-files", "-z", "--", "src"])
+            if rc != 0:
+                return []
+            return [r for r in salida.split("\0") if r.endswith((".test.ts", ".test.tsx"))]
+    if leer is None:
+        def leer(ruta):
+            try:
+                with open(os.path.join(cwd, ruta), encoding="utf-8", errors="replace") as f:
+                    return f.read()
+            except OSError:
+                return None
+    return alcance_pruebas.lectoras_de_texto(cambiados, listar, leer)
+
+
+def _puerta_nativa(cwd, cambiados, correr=None, listar=None, leer=None, lectoras=None):
+    """Puerta barata para lo que la tarea tocó en `native/`. (ok, detalle). NUNCA llama a cargo.
+
+    (SUP1205G) Por qué: aquí corría `cargo check --no-default-features --target linux` en la carpeta de
+    comprobación (raíz del repo, SIN Cargo.toml; y `linux` ni es un triple válido). Fallaba SIEMPRE:
+    118 veces «could not find `Cargo.toml`» en /tmp/starseed-traer-nube.log desde ENJ1126A (26-11), y cada
+    tarea nativa rebotaba a «reparar» → tarea sucesora → rebote otra vez. Compilar Tauri en la Mac no es
+    opción (target compartido vacío, poco disco, swap lleno); eso lo compila el CI en GitHub. Lo que sí
+    cazamos barato es el fallo real del 05-12 (NEU1125A-d1bs: se quitó un comando de build.rs/lib.rs
+    mientras puente.ts y las capabilities lo seguían usando):
+      1. sintaxis: `rustfmt --edition 2021 --emit stdout` de cada .rs tocado (solo analiza; si no está
+         instalado se omite y se dice);
+      2. las pruebas TS que LEEN esos archivos como texto (`alcance_pruebas.lectoras_de_texto`).
+    `correr(cwd, orden, timeout)` → (rc, salida): inyectable para probar sin ejecutar nada."""
+    correr = correr or _correr_en
+    if not [c for c in cambiados if c.startswith("native/")]:
+        return True, "sin cambios en native/"
+    notas = []
+    rs = [c for c in cambiados if c.startswith("native/") and c.endswith(".rs")
+          and os.path.exists(os.path.join(cwd, c))]
+    for ruta in rs:
+        rc, salida = correr(cwd, ["rustfmt", "--edition", "2021", "--emit", "stdout", ruta], 120)
+        if rc == 127 or (rc == 1 and "FileNotFoundError" in (salida or "")):
+            notas.append("rustfmt no está instalado: sintaxis de .rs sin comprobar")
+            break
+        if rc != 0:
+            return False, "rustfmt no analiza %s: %s" % (ruta, (salida or "")[-600:])
+    if lectoras is None:
+        lectoras = _lectoras_nativas(cwd, cambiados, listar, leer)
+    if lectoras:
+        rc, salida = correr(cwd, ["npx", "vitest", "run", "--maxWorkers=2", "--minWorkers=1", *lectoras], 1200)
+        if rc != 0:
+            return False, "pruebas que leen lo nativo: " + (salida or "")[-600:]
+        time.sleep(3)  # evitar sobrecarga de memoria entre procesos
+    return True, "native/ en verde (%d .rs, %d pruebas lectoras)%s" % (len(rs), len(lectoras), "; " + "; ".join(notas) if notas else "")
+
+
 def _puertas(base_sha, shas, cambiados, cwd=None):
     """First try to check on A1, if A1 is busy or not responding, fall back to local check.
     tsc (solo si cambió TS) + pruebas relacionadas de TS y del puente, con el turno de las puertas,
@@ -853,7 +911,11 @@ def _puertas(base_sha, shas, cambiados, cwd=None):
     # pruebas del puente en Python no esperan detrás de un tsc de 15 min de otra tarea.
     if not (archivos_ts(cambiados) or codigo_ts):
         turno_pesado.esperar_ronda(nombre="las pruebas del puente")     # RON1112C: sin turno, pero sin ronda tampoco
-    turno = turno_pesado.turno() if (archivos_ts(cambiados) or codigo_ts) else contextlib.nullcontext()
+    # (SUP1205G) Si hay pruebas que leen lo nativo, también corren con turno (vitest).
+    nativos = any(c.startswith("native/") for c in cambiados)
+    lectoras_nativas = _lectoras_nativas(cwd, cambiados) if nativos else []
+    turno = (turno_pesado.turno() if (archivos_ts(cambiados) or codigo_ts or lectoras_nativas)
+             else contextlib.nullcontext())
     with turno:
         if archivos_ts(cambiados):
             rc, salida = _correr_en(cwd, ORDEN_TSC, 1800, MEMORIA_TSC)
@@ -873,15 +935,10 @@ def _puertas(base_sha, shas, cambiados, cwd=None):
             if rc not in (0, 5):  # 5 = no encontró pruebas
                 return False, "pruebas del puente: " + salida[-600:]
             time.sleep(3)  # evitar sobrecarga de memoria entre procesos
-
-    # Puerta Rust: si la tarea tocó native/, exige cargo check en verde
-    native_cambiados = [c for c in cambiados if c.startswith("native/")]
-    if native_cambiados:
-        rc, salida = _correr_en(cwd, ["cargo", "check", "--no-default-features", "--target", "linux"], 300)
-        if rc != 0:
-            detalle = (salida or "")[-600:]
-            time.sleep(3)  # evitar sobrecarga de memoria entre procesos
-            return False, "cargo check falló: " + detalle
+        if nativos:
+            ok, detalle = _puerta_nativa(cwd, cambiados, _correr_en, lectoras=lectoras_nativas)
+            if not ok:
+                return False, detalle
 
     return True, "tsc y pruebas relacionadas en verde"
 
