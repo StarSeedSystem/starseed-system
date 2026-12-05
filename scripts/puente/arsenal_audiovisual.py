@@ -52,7 +52,7 @@ ARSENAL = [
      "etapas": ["08"]},
     {"id": "free-b-roll", "nombre": "Free B-Roll", "repo": "matt-j-penny/free-b-roll", "tipo": "skill", "licencia": "sin licencia declarada (uso interno)",
      "nodos": ["mac", "maggabox"], "ruta": ARS + "/skills/b-roll",
-     "como": "skill «b-roll»: Pixabay, Pexels y Unsplash (claves gratis PIXABAY_API_KEY, PEXELS_API_KEY, UNSPLASH_ACCESS_KEY); registra licencias en broll/SOURCES.md",
+     "como": "skill «b-roll»: Pixabay y Unsplash con clave puesta (05-12); Pexels pendiente: su API tiene pausada la emisión de claves nuevas, se reintenta más adelante y la skill salta la fuente sin clave; registra licencias en broll/SOURCES.md",
      "etapas": ["05", "06", "08"]},
     {"id": "motion-graphics-catalogo", "nombre": "Motion Graphics (catálogo)", "repo": "matt-j-penny/motion-graphics", "tipo": "skill",
      "licencia": "sin licencia declarada (uso interno)", "nodos": ["mac"], "ruta": ARS + "/skills/motion-graphics",

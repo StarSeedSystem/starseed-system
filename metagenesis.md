@@ -1062,6 +1062,19 @@ Skills enlazadas en `~/.claude/skills`, `~/.agents/skills` (Antigravity y Codex)
 (`~/StarSeed-almacen/arsenal/repos`). Ficha de la Librería `config/repos-libreria-1205.json`; integración en el OS
 (Librería, Protomolécula, lienzos, Astraura, Rapier) por la cola `ARS1205`. Nada de lo producido entra en carpetas sin
 verificación del director; créditos de pago solo con aprobación.
+Pendiente recordado: la API de Pexels tiene pausada la emisión de claves nuevas (05-12); Free B-Roll trabaja con Pixabay y
+Unsplash y se reintenta Pexels más adelante (`~/.starseed/arsenal/Claves-Arsenal-StarSeed.command`).
+
+## 🎬 Equipo Claude de producción audiovisual (EQC1205 · Maggasukha, 05-12)
+
+16 agentes especializados de Claude creados en MetaGenesis para la producción (por ahora centrados en #03 «Una solución
+para la paz :)»): dirección creativa (Fable), direcciones de guion, fotografía y arte, montaje y sonido, difusión y
+verificación visual (Opus); guionista, storyboard, TD de previz en Blender, motion graphics, tomas para Higgsfield, editor,
+sonido y música, imagen fija y redes (Sonnet); asistente (Haiku). Contrato: **`architecture/equipo-claude-produccion-1205.md`**.
+Registro y ejecutor: `scripts/puente/equipo_claude.py` (presupuesto diario por modelo, uso anotado); subagentes en
+`.claude/agents/`; motor `claude:<agente>` del director audiovisual; mesa `scripts/puente/mesa_previz.py` (dirección →
+Blender → verificación visual). La verificación visual de Claude es la puerta antes de enseñar nada; la entrega a carpetas
+sigue necesitando el visto bueno de la dirección principal. Higgsfield: los agentes preparan y cotizan, nunca generan solos.
 
 ## 🕸️ La malla pública directa primero (principio fundamental de Maggasukha · 2026-11-30)
 

@@ -327,14 +327,14 @@ class Motores1201g(unittest.TestCase):
     """DAV1201G: Antigravity (Gemini 4) y Codex (ChatGPT, con crédito) en la dirección, con enrutado por paso."""
 
     def test_rutas_por_paso(self):
-        P = D.PLAN_PAZ1201
+        P = dict(D.PLAN_PAZ1201, equipo_claude=False)  # rutas sin el equipo Claude (EQC1205 las prueba aparte)
         self.assertEqual(D.ruta_paso(P, 3, "05 Referencias", "INV"), ["agy:gemini-4-neon-high", "codex:gpt-5.6-sol", "enjambre"])
         self.assertEqual(D.ruta_paso(P, 3, "00 Ficha y plan", "VAR")[0], "agy:gemini-4-hydrogen-high")
         self.assertEqual(D.ruta_paso(P, 3, "Próximos pasos", "FIN")[0], "agy:gemini-4-hydrogen-high")
         self.assertEqual(D.ruta_paso(P, 3, "02 Storyboard", "FIN2")[0], "agy:gemini-4-neon-high")
 
     def test_la_critica_siempre_es_de_otra_familia(self):
-        P = D.PLAN_PAZ1201
+        P = dict(D.PLAN_PAZ1201, equipo_claude=False)
         self.assertEqual(D.ruta_paso(P, 3, "01 Guion", "CRI", autor="antigravity/gemini-4-neon-high"), ["codex:gpt-5.6-sol", "enjambre"])
         self.assertEqual(D.ruta_paso(P, 3, "01 Guion", "CRI", autor="codex/gpt-5.6-terra"), ["agy:gemini-4-neon-high", "enjambre"])
         self.assertEqual(D.ruta_paso(P, 3, "01 Guion", "CRI2", autor="nim/minimaxai/minimax-m3.1-flash")[0], "agy:gemini-4-neon-high")

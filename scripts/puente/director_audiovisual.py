@@ -61,6 +61,11 @@ except Exception:  # el director nunca se cae por el arsenal
     def arsenal_para_etapa(etapa, limite=900):
         return ""
 
+try:  # EQC1205: equipo Claude de producción (directores Opus/Fable, producción Sonnet, apoyo Haiku)
+    import equipo_claude as EQ
+except Exception:  # sin el equipo, el director sigue con Gemini, Codex, Hermes y la flota
+    EQ = None
+
 import investigacion_web as IW
 
 try:
@@ -1075,12 +1080,18 @@ def ruta_paso(plan, n, etapa, paso, autor="", notas=None):
     · Codex (ChatGPT) es el segundo motor de cada paso, solo si tiene crédito; si no, la flota."""
     e2 = clave_etapa(etapa)
     cx = "codex:" + CODEX_PEDIDO
+    # EQC1205: en los planes con equipo Claude, la dirección de área (Opus) critica lo que escribió otra familia y el
+    # especialista de producción (Sonnet) escribe la versión final; lo que escribe Claude lo critica otra familia.
+    dirige, produce = (EQ.PARA_ETAPA.get(e2) or (None, None)) if (EQ and usa_equipo_claude(plan)) else (None, None)
     if paso in ("CRI", "CRI2"):
+        if EQ and EQ.es_claude(autor):
+            return ["agy:" + AGY_CRITICA, cx, "enjambre"]
+        antes = ["claude:" + dirige] if dirige else []
         if es_gemini(autor):
-            return [cx, "enjambre"]
+            return antes + [cx, "enjambre"]
         if es_codex(autor):
-            return ["agy:" + AGY_CRITICA, "enjambre"]
-        return ["agy:" + AGY_CRITICA, cx, "enjambre"]
+            return antes + ["agy:" + AGY_CRITICA, "enjambre"]
+        return antes + ["agy:" + AGY_CRITICA, cx, "enjambre"]
     if paso == "INV" and e2 in (plan.get("web") or []):
         # La investigación con citas literales necesita la web de verdad: Hermes busca y el A1 verifica. Con
         # WEB_DISPONIBLE no se cae al enjambre sin web; sin él se espera a web_hasta y luego se reintenta con la flota.
@@ -1094,7 +1105,14 @@ def ruta_paso(plan, n, etapa, paso, autor="", notas=None):
     g, o = medias_por_familia(notas)
     if g is not None and o is not None and g + AGY_MARGEN_NOTAS < o:
         orden = ["enjambre", "agy:" + modelo, cx]
+    if produce and paso in ("FIN", "FIN2"):
+        orden = ["claude:" + produce] + orden
     return orden
+
+
+def usa_equipo_claude(plan):
+    """¿Este plan usa el equipo Claude? Por defecto sí, salvo el plan masivo PRD1201 (10 proyectos × 5 etapas). PURA."""
+    return bool(plan.get("equipo_claude", not str(plan.get("id") or "").startswith("PRD")))
 
 
 def codex_listo():
@@ -1122,6 +1140,9 @@ def motor_libre(motor, en_vuelo):
         return en_vuelo.get("codex", 0) < CODEX_MAX and codex_listo()
     if tipo == "hermes":
         return en_vuelo.get("hermes", 0) < HERMES_MAX and os.path.exists(HERMES_BIN)
+    if tipo == "claude":  # EQC1205: uno a la vez y dentro del presupuesto diario del modelo de ese agente
+        return bool(EQ) and modelo in EQ.POR_ID and en_vuelo.get("claude", 0) < EQ.CLAUDE_MAX and \
+            os.path.exists(EQ.CLAUDE_BIN) and EQ.puede(EQ.POR_ID[modelo]["modelo"])
     return False
 
 
@@ -1223,6 +1244,8 @@ def trabajo_agy(ruta):
         return trabajo_codex(ruta, trabajo)
     if trabajo.get("motor") == "hermes":
         return trabajo_hermes(ruta, trabajo)
+    if trabajo.get("motor") == "claude":
+        return trabajo_claude(ruta, trabajo)
     modelo, t0 = trabajo["modelo"], time.time()
     # Sin `--mode plan`: ese modo carga herramientas extra y una con esquema roto tumbaba la petición (400 de Gemini). Con
     # las órdenes de barra apagadas, en sandbox y en una carpeta vacía que se borra al acabar, no hay nada que editar.
@@ -1295,6 +1318,34 @@ def trabajo_hermes(ruta, trabajo):
     return IW.trabajo(ruta, trabajo, repo=REPO, run=subprocess.run, verificar=verificar_citas, hermes_bin=HERMES_BIN,
                       instruccion=INSTRUCCION_WEB, cierre=CIERRE_JSON, log=log, escribir=escribir, leer=leer,
                       timeout=AGY_TIMEOUT_S + 600)
+
+
+def trabajo_claude(ruta, trabajo, llamar=None):
+    """Un agente del equipo Claude (EQC1205) en modo texto: sin herramientas, con la ficha de su papel. `modelo` del
+    trabajo es el id del agente («direccion-guion», «storyboard»…); la salida anota el modelo real que respondió."""
+    t0, agente = time.time(), trabajo["modelo"]
+    r = (llamar or EQ.llamar)(agente, trabajo["prompt"], con_herramientas=False, timeout=AGY_TIMEOUT_S)
+    error, texto = r.get("error"), r.get("texto") or ""
+    if texto:
+        with open(ruta[:-5] + ".respuesta.txt", "w", encoding="utf-8") as f:
+            f.write(texto)
+    propuestas = [] if error else propuestas_de_texto(texto)
+    if not error and not propuestas:
+        error = "sin el JSON de propuestas"
+    modelo = "claude/%s" % (r.get("modelo_real") or r.get("modelo") or agente)
+    if not error:
+        doc = {"formato": "starseed-imaginacion-agentes", "version": 1, "fuente": "agentes", "agente": trabajo.get("agente"),
+               "tarea": trabajo["tid"], "contexto": trabajo.get("contexto") or "", "modo": "libre",
+               "generado": time.strftime("%Y-%m-%dT%H:%M:%S"), "modelo": modelo, "motor": "claude", "equipo": agente,
+               "propuestas": propuestas}
+        destino = os.path.join(REPO, trabajo["salida"])
+        os.makedirs(os.path.dirname(destino), exist_ok=True)
+        escribir(destino, doc)
+    trabajo.update({"estado": "fallo" if error else "informe", "error": error, "segundos": int(time.time() - t0),
+                    "propuestas": len(propuestas), "modelo": modelo, "equipo": agente})
+    trabajo.pop("prompt", None)
+    escribir(ruta, trabajo)
+    log("equipo claude", agente, trabajo["tid"], "fallo: %s" % error if error else "%d propuestas" % len(propuestas))
 
 
 def trabajo_codex(ruta, trabajo):
