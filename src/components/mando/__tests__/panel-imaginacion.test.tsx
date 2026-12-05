@@ -418,8 +418,8 @@ describe("PanelImaginacion", () => {
         render(<PanelImaginacion ambito="metagenesis" />);
         await screen.findByTestId("imaginacion-filtro-astraura");
         const etiqueta = screen.getByTestId("imaginacion-filtro-astraura");
-        expect(etiqueta).toHaveTextContent("Astraura hoy: 15 vistas, 0 entran");
-        expect(etiqueta).toHaveTextContent("credenciales 2 · tipo de archivo 10 · familia repetida 5 · tope 0");
+        expect(etiqueta).toHaveTextContent("Filtradas de Astraura hoy: 15 (familia 5 · tipo 10 · tope 0)");
+        expect(etiqueta).toHaveTextContent("2 por credenciales");
         expect(posts).toHaveLength(0);
     });
 

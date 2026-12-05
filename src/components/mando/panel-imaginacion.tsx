@@ -45,7 +45,7 @@ import {
     filasMedidor,
     normalizarReferencias,
     vetoReimaginar,
-    etiquetaFiltroDelDia,
+    etiquetaFiltradasAstraura,
     type AjustesAuto,
     type AjustesAutodesarrollo,
     type AmbitoPropuesta,
@@ -1020,10 +1020,10 @@ export function PanelImaginacion({
             </p>
 
             {(() => {
-                // (1106 · AST1106G) El resumen REAL del filtro de entrada de Astraura que deja el director (con
-                // «credenciales»), no una cuenta rehecha aquí con reglas que no eran las suyas.
-                // (IMG1107B) El día LOCAL, como el director (`datetime.now()` de la Mac), no el de UTC.
-                const etiqueta = etiquetaFiltroDelDia(datos?.filtro_astraura, new Date().toLocaleDateString("sv-SE"));
+                // (1057 · AST1106G, IMG1102Db) El resumen REAL del filtro de entrada de Astraura que deja el
+                // director: «Filtradas de Astraura hoy: N (familia X · tipo Y · tope Z)», no una cuenta rehecha
+                // aquí con reglas que no eran las suyas. (IMG1107B) El día LOCAL, como el director.
+                const etiqueta = etiquetaFiltradasAstraura(datos?.filtro_astraura, new Date().toLocaleDateString("sv-SE"));
                 return etiqueta ? (
                     <p className="mc-centrado text-[11px] text-violet-200" data-testid="imaginacion-filtro-astraura">
                         {etiqueta}

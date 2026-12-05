@@ -89,113 +89,26 @@ export const MAX_REIMAGINACIONES = 10;
     return (IMPORTANCIAS_PROPUESTA as string[]).includes(t) ? (t as ImportanciaPropuesta) : "media";
   }
 
-/** Filtro de entrada de Astraura (Ola 1102A) aplicado antes de crear una propuesta. Aplica tres filtros en orden. */
-export interface FiltrosAstraura {
-  fecha: string;
-  vistas: number;
-  entran: number;
-  filtradas: {
-    tipoArchivo: { entrada: number; descartada: number };
-    familiaRepetida: { entrada: number; descartada: number };
-    tope: { entrada: number; descartada: number };
-  };
-  autorizacionInventada: boolean;
-}
-
-/** Familia de un título sin «[AUTORIZADO]», emojis, símbolos, ni acentos. */
-export function familiaAstraura(titulo: string): string {
-  const limpio = titulo.toLowerCase()
-    .replace(/⚡ \[AUTORIZADO\]|✅ Permiso Concedido|✨ Auto-Mejora Aplicada/gi, "")
-    .replace(/[#*`_|_{}[\]()>+!~@#$%^&*:;,.]/g, "")
-    .replace(/[áéíóúàèìòù]/g, (m) => ({ á: "a", é: "e", í: "i", ó: "o", ú: "u", à: "a", è: "e", ì: "i", ò: "o", ù: "u" }[m] || m))
-    .replace(/para ([\w-]+)(?:\s*[\-:]+\s*[\w-]+)/g, "$1")
-    .trim();
-  const palabras = limpio.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-    .match(/[a-zñ]+/g) || [];
-  return palabras.slice(0, 3).join(" ");
-}
-
-/** El tipo de archivo debe ser NEON o SIMD solo para C, C++, Rust, Zig o kernel, y nunca si apunta a .sh, .json, .md, Dockerfile o credenciales. */
-export function filtrarPorTipoArchivo(archivos: string[]): { entrada: number; descartada: number } {
-  const extensionesValidas = new Set([".c", ".cpp", ".cc", ".cxx", ".c++", ".h", ".hpp", ".hxx", ".h++", ".rs", ".zig", ".asm", ".s", ".kernel", ".cl", ".cu", ".proto"]);
-  const permitidos = archivos.filter((f) => {
-    const nombre = f.toLowerCase();
-    if (!nombre.match(/^\w+(\.[a-zA-Z0-9]+)+$/)) return false;
-    const ext = "." + nombre.split(".").pop();
-    if (ext === ".sh" || ext === ".json" || ext === ".md" || ext === ".md" || nombre.includes("dockerfile") || nombre.match(/\.env|\.credential|\.key|\.pem|\.crt|\.p12|p12/)) return false;
-    return extensionesValidas.has(ext);
-  });
-  const descartadas = archivos.length - permitidos.length;
-  return { entrada: permitidos.length, descartada: descartadas };
-}
-
-/** Familia repetida: como mucho 1 por familia y día; si la familia ya salió en los últimos 7 días, descartada. */
-export function filtrarPorFamiliaRepetida(propuestas: PropuestaImaginacion[], fecha: string): { entrada: number; descartada: number } {
-  const hace7 = new Date(fecha);
-  hace7.setDate(hace7.getDate() - 7);
-  const recientes = propuestas.filter((p) => {
-    const t = new Date(p.t);
-    return t >= hace7 && t <= new Date(fecha);
-  });
-  const familias = recientes.map((p) => familiaAstraura(p.titulo)).filter(Boolean);
-  const cont = new Map<string, number>();
-  for (const f of familias) cont.set(f, (cont.get(f) || 0) + 1);
-  const duplicadas = Object.values(cont).filter((c) => c > 1).length;
-  const descartadas = duplicadas;
-  const entrada = duplicadas > 0 ? propuestas.length - descartadas : propuestas.length;
-  return { entrada, descartada: descartadas };
-}
-
-/** Tope: como mucho 3 propuestas por día. */
-export function filtrarPorTope(propuestas: PropuestaImaginacion[], fecha: string): { entrada: number; descartada: number } {
-  const hoy = new Date(fecha);
-  hoy.setHours(0, 0, 0, 0);
-  const finales = propuestas.filter((p) => {
-    const t = new Date(p.t);
-    return t >= hoy && t < new Date(hoy.getTime() + 24 * 60 * 60 * 1000);
-  });
-  const entrada = Math.min(finales.length, 3);
-  const descartada = finales.length - entrada;
-  return { entrada, descartada };
-}
-
-/** Autorización inventada: se detecta por prefijos como «[AUTORIZADO]» en el título o cuerpo. */
-export function tieneAutorizacionInventada(propuesta: PropuestaImaginacion): boolean {
-  const titulo = (propuesta.titulo || "").toLowerCase();
-  const cuerpo = (propuesta.cuerpo || "").toLowerCase();
-  return titulo.includes("[autorizado]") || titulo.includes("permiso concedido") || cuerpo.includes("[autorizado]") || cuerpo.includes("permiso concedido") || cuerpo.includes("autorizada por");
-}
-
-/** Aplica todos los filtros de Astraura a un conjunto de propuestas y devuelve un resumen del filtrado. */
-export function filtroAstraura(propuestas: PropuestaImaginacion[], fecha: string): FiltrosAstraura {
-  const tipoArchivo = filtrarPorTipoArchivo(propuestas.map((p) => p.titulo));
-  const familiaRepetida = filtrarPorFamiliaRepetida(propuestas, fecha);
-  const tope = filtrarPorTope(propuestas, fecha);
-  const conAuth = propuestas.filter((p) => tieneAutorizacionInventada(p)).length;
-  const totalSalen = propuestas.length - tipoArchivo.descartada - familiaRepetida.descartada - tope.descartada;
-  return {
-    fecha,
-    vistas: propuestas.length,
-    entran: totalSalen,
-    filtradas: {
-      tipoArchivo,
-      familiaRepetida,
-      tope,
-    },
-    autorizacionInventada: conAuth > 0,
-  };
-}
-
-/** Muestra para el medidor: «Filtradas de Astraura hoy: N (familia X · tipo Y · tope Z)». */
-export function etiquetaMedidorAstraura(filtro: FiltrosAstraura): string {
-  const { entran, filtradas } = filtro;
-  const topeDesc = filtradas.tope.descartada;
-  const topeX = topeDesc > 0 ? 3 - topeDesc : 3;
-  const familiaDesc = filtradas.familiaRepetida.descartada;
-  const familiaX = familiaDesc > 0 ? "1" : "0";
-  const tipoDesc = filtradas.tipoArchivo.descartada;
-  const tipoY = tipoDesc > 0 ? "1" : "0";
-  return `Filtradas de Astraura hoy: ${entran} (familia ${familiaX} · tipo ${tipoY} · tope ${topeX})`;
+/**
+ * (IMG1102Db) Línea compacta del medidor: «Filtradas de Astraura hoy: N (familia X · tipo Y · tope Z)».
+ * Sale del resumen REAL que deja el director en `propuestas.json → filtro_astraura`, no de una cuenta
+ * rehecha en el navegador. N son las descartadas (vistas − entran); los motivos vienen tal cual.
+ * null si no hay resumen. PURA.
+ */
+export function etiquetaFiltradasAstraura(f: FiltroAstraura | null | undefined, hoy: string): string | null {
+  if (!f || typeof f !== "object") return null;
+  const n = (x: unknown): number => (typeof x === "number" && Number.isFinite(x) ? Math.max(0, Math.trunc(x)) : 0);
+  const fl = (f.filtradas ?? {}) as Record<string, unknown>;
+  const familia = n(fl["familia repetida"]);
+  const tipo = n(fl["tipo de archivo"]);
+  const tope = n(fl["tope"]);
+  const credenciales = n(fl["credenciales"]);
+  const inventadas = n(f.autorizacion_inventada);
+  const total = Math.max(0, n(f.vistas) - n(f.entran));
+  const cuando = f.fecha === hoy ? "hoy" : `el ${String(f.fecha ?? "").slice(0, 10) || "último ciclo"}`;
+  return `Filtradas de Astraura ${cuando}: ${total} (familia ${familia} · tipo ${tipo} · tope ${tope})` +
+    (credenciales ? ` · ${credenciales} por credenciales` : "") +
+    (inventadas ? ` · ${inventadas} con autorización inventada` : "");
 }
 
 /** (1106 · AST1106G) La línea del medidor con el resumen REAL que deja el director en `propuestas.json → filtro_astraura`
