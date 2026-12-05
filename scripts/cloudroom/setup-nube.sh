@@ -1,5 +1,6 @@
 #!/bin/sh
 # StarSeed · MetaGenesis: opencode con los proveedores GRATUITOS; las claves llegan como variables de entorno de Cloudroom (nunca en este script).
+# Modelos gratuitos por defecto, reutilizando hilos de Cloudroom existentes.
 mkdir -p "$HOME/.config/opencode"
 cat > "$HOME/.config/opencode/opencode.json" <<'JSON'
 {
@@ -18,17 +19,17 @@ cat > "$HOME/.config/opencode/opencode.json" <<'JSON'
     "apiKey": "{env:NVIDIA_API_KEY}"
    },
    "models": {
-    "nvidia/nemotron-3-super-120b-a12b": {
-     "name": "Nemotron 3 Super 120B (NIM)"
+    "nvidia/minimaxai/minimax-m3.1-flash": {
+     "name": "MiniMax M3.1 Flash (NIM)"
     },
-    "z-ai/glm-5.3": {
-     "name": "glm-5.3"
+    "nvidia/z-ai/glm-5.3-flash": {
+     "name": "GLM 5.3 Flash (NIM)"
     },
-    "moonshotai/kimi-k3": {
-     "name": "Kimi K3 (NIM)"
+    "nvidia/moonshotai/kimi-k3.1-pro": {
+     "name": "Kimi K3.1 Pro (NIM)"
     },
-    "nvidia/nemotron-3-ultra-550b-a55b": {
-     "name": "Nemotron 3 Ultra 550B (NIM)"
+    "z-ai/glm-5.3-free": {
+     "name": "GLM 5.3 (Free)"
     }
    }
   },
@@ -40,117 +41,36 @@ cat > "$HOME/.config/opencode/opencode.json" <<'JSON'
     "apiKey": "{env:XKIRO_API_KEY}"
    },
    "models": {
-    "qwen/qwen3-coder-plus:free": {
+    "xkiro/qwen/qwen3-coder-plus:free": {
      "name": "Qwen3 Coder Plus (Free)"
     },
-    "deepseek/deepseek-v4-pro": {
-     "name": "DeepSeek V4 Pro"
-    },
-    "deepseek/deepseek-v4-flash": {
-     "name": "DeepSeek V4 Flash"
-    },
-    "minimax/minimax-m3:free": {
-     "name": "MiniMax M3 (Free)"
-    },
-    "qwen/qwen3.8-max:free": {
+    "xkiro/qwen/qwen3.8-max:free": {
      "name": "Qwen3.8 Max (Free)"
     },
-    "qwen/qwen3.7-plus:free": {
+    "xkiro/minimax/minimax-m3:free": {
+     "name": "MiniMax M3 (Free)"
+    },
+    "xkiro/qwen/qwen3.7-plus:free": {
      "name": "Qwen3.7 Plus (Free)"
-    },
-    "mistralai/devstral-medium": {
-     "name": "Devstral 2"
-    },
-    "openai/gpt-5.3-codex-spark": {
-     "name": "Codex 5.3 Spark"
-    },
-    "qwen/qwen3.5-flash:free": {
-     "name": "Qwen3.5 Flash (Free)"
-    },
-    "minimax/minimax-m2.7-highspeed:free": {
-     "name": "MiniMax M2.7 Highspeed (Free)"
-    }
-   }
-  },
-  "llm7": {
-   "npm": "@ai-sdk/openai-compatible",
-   "name": "LLM7 (sin clave)",
-   "options": {
-    "baseURL": "https://api.llm7.io/v1",
-    "apiKey": "sin-clave"
-   },
-   "models": {
-    "minimax-m2.7": {
-     "name": "minimax-m2.7"
-    }
-   }
-  },
-  "apinex": {
-   "npm": "@ai-sdk/openai-compatible",
-   "name": "apinex (pasarela)",
-   "options": {
-    "baseURL": "https://apinex.bond/v1",
-    "apiKey": "{env:STARSEED_PASARELA_APINEX_KEY}"
-   },
-   "models": {
-    "free/deepseek-v4-flash-0731": {
-     "name": "deepseek-v4-flash-0731"
-    },
-    "free/deepseek-v4-pro-0813": {
-     "name": "deepseek-v4-pro-0813"
-    },
-    "free/qwen-3.8-max": {
-     "name": "qwen-3.8-max"
-    },
-    "free/gpt-5.6-luna": {
-     "name": "gpt-5.6-luna"
-    },
-    "free/gemini-3.1-pro": {
-     "name": "gemini-3.1-pro"
-    },
-    "free/gemini-3.8-flash": {
-     "name": "gemini-3.8-flash"
-    },
-    "free/muse-spark-1.3": {
-     "name": "muse-spark-1.3"
-    },
-    "free/glm-5.3-flash": {
-     "name": "glm-5.3-flash"
-    }
-   }
-  },
-  "tokenrouter": {
-   "npm": "@ai-sdk/openai-compatible",
-   "name": "TokenRouter",
-   "options": {
-    "baseURL": "https://api.tokenrouter.com/v1",
-    "apiKey": "{env:TOKENROUTER_API_KEY}"
-   },
-   "models": {
-    "z-ai/glm-5.3-free": {
-     "name": "GLM 5.3 (free)"
     }
    }
   },
   "groq": {
    "npm": "@ai-sdk/openai-compatible",
-   "name": "groq (pasarela)",
+   "name": "Groq (StarSeed)",
    "options": {
     "baseURL": "https://api.groq.com/openai/v1",
     "apiKey": "{env:GROQ_API_KEY}"
    },
    "models": {
-    "openai/gpt-oss-120b": {
-     "name": "gpt-oss-120b"
+    "groq/gpt-oss-120b": {
+     "name": "GPT OSS 120B"
     },
-    "qwen/qwen3.8-27b": {
-     "name": "qwen3.8-27b"
+    "groq/gpt-oss-20b": {
+     "name": "GPT OSS 20B"
     },
-    "openai/gpt-oss-20b": {
-     "name": "gpt-oss-20b"
-    },
-    "qwen/qwen3.6-27b": {
-     "name": "qwen3.6-27b"
+    "groq/llama-3.1-8b-instant": {
+     "name": "Llama 3.1 8B Instant"
     }
    }
   },
@@ -162,17 +82,59 @@ cat > "$HOME/.config/opencode/opencode.json" <<'JSON'
     "apiKey": "{env:AIHUBMIX_API_KEY}"
    },
    "models": {
-    "gemini-3.7-flash-free": {
-     "name": "Gemini 3.7 Flash (free)"
+    "aihubmix/gemini-3.7-flash-free": {
+     "name": "Gemini 3.7 Flash (Free)"
     },
-    "coding-glm-5.3-free": {
-     "name": "GLM 5.3 coding (free)"
+    "aihubmix/coding-glm-5.3-free": {
+     "name": "GLM 5.3 Coding (Free)"
     },
-    "coding-minimax-m3-free": {
-     "name": "MiniMax M3 coding (free)"
+    "aihubmix/coding-minimax-m3-free": {
+     "name": "MiniMax M3 Coding (Free)"
     },
-    "coding-kimi-k3-free": {
-     "name": "Kimi K3 coding (free)"
+    "aihubmix/coding-kimi-k3-free": {
+     "name": "Kimi K3 Coding (Free)"
+    }
+   }
+  },
+  "deepapi": {
+   "npm": "@ai-sdk/openai-compatible",
+   "name": "DeepAPI",
+   "options": {
+    "baseURL": "https://api.deepapi.dev/v1",
+    "apiKey": "{env:DEEPAPI_API_KEY}"
+   },
+   "models": {
+    "deepapi/deepseek-v4.1-flash-free": {
+     "name": "DeepSeek V4.1 Flash (Free)"
+    }
+   }
+  },
+  "tokenrouter": {
+   "npm": "@ai-sdk/openai-compatible",
+   "name": "TokenRouter",
+   "options": {
+    "baseURL": "https://api.tokenrouter.com/v1",
+    "apiKey": "{env:TOKENROUTER_API_KEY}"
+   },
+   "models": {
+    "tokenrouter/z-ai/glm-5.3-free": {
+     "name": "GLM 5.3 (Free)"
+    }
+   }
+  },
+  "gemini": {
+   "npm": "@ai-sdk/openai-compatible",
+   "name": "Gemini (StarSeed)",
+   "options": {
+    "baseURL": "https://generativelanguage.googleapis.com/v1beta/openai",
+    "apiKey": "{env:GEMINI_API_KEY}"
+   },
+   "models": {
+    "gemini/gemini-3.6-flash": {
+     "name": "Gemini 3.6 Flash"
+    },
+    "gemini/gemini-2.5-flash": {
+     "name": "Gemini 2.5 Flash"
     }
    }
   }
@@ -180,6 +142,7 @@ cat > "$HOME/.config/opencode/opencode.json" <<'JSON'
 }
 JSON
 mkdir -p "$HOME/.pi/agent"
+# models.json para Pi: incluye gemini porque room-cli cloud env list sí muestra GEMINI_API_KEY
 cat > "$HOME/.pi/agent/models.json" <<'JSON'
 {
  "$schema": "https://pi.dev/schemas/models.schema.json",
@@ -190,7 +153,13 @@ cat > "$HOME/.pi/agent/models.json" <<'JSON'
    "apiKey": "$NVIDIA_API_KEY",
    "models": [
     {
-     "id": "z-ai/glm-5.3"
+     "id": "nvidia/z-ai/glm-5.3-flash"
+    },
+    {
+     "id": "nvidia/minimaxai/minimax-m3.1-flash"
+    },
+    {
+     "id": "z-ai/glm-5.3-free"
     }
    ]
   },
@@ -203,13 +172,13 @@ cat > "$HOME/.pi/agent/models.json" <<'JSON'
    },
    "models": [
     {
-     "id": "qwen/qwen3-coder-plus:free"
+     "id": "xkiro/qwen/qwen3-coder-plus:free"
     },
     {
-     "id": "minimax/minimax-m3:free"
+     "id": "xkiro/qwen/qwen3.8-max:free"
     },
     {
-     "id": "qwen/qwen3.8-max:free"
+     "id": "xkiro/minimax/minimax-m3:free"
     }
    ]
   },
@@ -219,7 +188,47 @@ cat > "$HOME/.pi/agent/models.json" <<'JSON'
    "apiKey": "$GEMINI_API_KEY",
    "models": [
     {
-     "id": "gemini-3.6-flash"
+     "id": "gemini/gemini-3.6-flash"
+    }
+   ]
+  },
+  "groq": {
+   "baseUrl": "https://api.groq.com/openai/v1",
+   "api": "openai-completions",
+   "apiKey": "$GROQ_API_KEY",
+   "models": [
+    {
+     "id": "groq/gpt-oss-120b"
+    }
+   ]
+  },
+  "aihubmix": {
+   "baseUrl": "https://aihubmix.com/v1",
+   "api": "openai-completions",
+   "apiKey": "$AIHUBMIX_API_KEY",
+   "models": [
+    {
+     "id": "aihubmix/coding-glm-5.3-free"
+    }
+   ]
+  },
+  "deepapi": {
+   "baseUrl": "https://api.deepapi.dev/v1",
+   "api": "openai-completions",
+   "apiKey": "$DEEPAPI_API_KEY",
+   "models": [
+    {
+     "id": "deepapi/deepseek-v4.1-flash-free"
+    }
+   ]
+  },
+  "tokenrouter": {
+   "baseUrl": "https://api.tokenrouter.com/v1",
+   "api": "openai-completions",
+   "apiKey": "$TOKENROUTER_API_KEY",
+   "models": [
+    {
+     "id": "tokenrouter/z-ai/glm-5.3-free"
     }
    ]
   }
