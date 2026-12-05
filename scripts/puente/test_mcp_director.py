@@ -109,6 +109,7 @@ class PruebasAtender(unittest.TestCase):
                 "produccion_pausar",
                 "produccion_reanudar",
                 "canal_leer",
+                "leer_canal",
                 "canal_decir",
                 "metagenesis_estado",
                 "metagenesis_orden",

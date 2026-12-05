@@ -865,7 +865,14 @@ def _llamar(nombre, args):
         if not 1 <= limite <= 200:
             raise ValueError("limite fuera de rango (1-200): %d" % limite)
         desde = args.get("desde")
-        registros = director_chat.leer(desde=desde, limite=limite)
+        from scripts.puente.sincronizador_direccion import _archivo_canal_jsonl, _leer_jsonl_canal
+        ruta = _archivo_canal_jsonl(canal)
+        registros = _leer_jsonl_canal(ruta, limite=limite)
+        if desde:
+            corte = director_chat._epoch_desde(desde)
+            if corte is not None:
+                registros = [r for r in registros if director_chat._epoch_de(r) > corte]
+        registros.sort(key=director_chat._epoch_de)
         return _listar(registros, "Todavía no hay mensajes.")
     if nombre == "canal_decir":
         canal = args["canal"]
