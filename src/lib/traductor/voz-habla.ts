@@ -11,8 +11,6 @@
  * Las inyecciones de red/almacenamiento vienen por parámetros o contexto global.
  */
 
-import { hablar as hablarPuerta, callar as callarPuerta } from "@/lib/aurora/voz-unica";
-
 type VozDisponible = {
     id: string;
     nombre: string;
@@ -49,40 +47,6 @@ let estado: EstadoVoz = {
     alTerminar: null,
 };
 
-/** Proveedor de voces: en producción usa speechSynthesis; en tests se puede sobrescribir. */
-let proveedorVoces: () => VozDisponible[] = (): VozDisponible[] => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window && window.speechSynthesis) {
-        try {
-            const voces = window.speechSynthesis.getVoices();
-            if (voces && voces.length > 0) {
-                return voces.map((v, i) => ({
-                    id: String(i),
-                    nombre: v.name,
-                    lang: v.lang,
-                }));
-            }
-        } catch {
-            // Ignorar errores y caer a simuladas
-        }
-    }
-    return VOZES_SIMULADAS;
-};
-
-/**
- * Establece un proveedor de voces personalizado (para tests).
- * El proveedor debe devolver un array de VozDisponible.
- */
-export function __establecerProveedorVoces(fn: () => VozDisponible[]): void {
-    proveedorVoces = fn;
-}
-
-/**
- * Obtiene la lista de voces disponibles (producción: speechSynthesis; tests: simuladas).
- */
-function obtenerVoces(): VozDisponible[] {
-    return proveedorVoces();
-}
-
 /**
  * Reinicia el estado interno del módulo. Útil para tests: pone el estado
  * en su valor inicial como si fuera una nueva instancia.
@@ -104,19 +68,17 @@ export function resetearEstado(): void {
 function seleccionarVoz(idioma: string): VozDisponible | null {
     if (!idioma) return null;
 
-    const voces = obtenerVoces();
-
     // Buscar coincidencia exacta
-    const exacta = voces.find((v) => v.lang === idioma);
+    const exacta = VOZES_SIMULADAS.find((v) => v.lang === idioma);
     if (exacta) return exacta;
 
     // Buscar por prefijo (ej. "es" → "es-ES", "es-MX")
     const prefijo = idioma.split("-")[0];
-    const porPrefijo = voces.find((v) => v.lang.startsWith(prefijo + "-"));
+    const porPrefijo = VOZES_SIMULADAS.find((v) => v.lang.startsWith(prefijo + "-"));
     if (porPrefijo) return porPrefijo;
 
     // Buscar solo el prefijo sin guion (ej. "es" → "es")
-    const porPrefijoSimple = voces.find((v) => v.lang === prefijo);
+    const porPrefijoSimple = VOZES_SIMULADAS.find((v) => v.lang === prefijo);
     if (porPrefijoSimple) return porPrefijoSimple;
 
     return null;
@@ -128,8 +90,7 @@ function seleccionarVoz(idioma: string): VozDisponible | null {
  */
 export function vocesDe(idioma: string): VozDisponible[] {
     if (!idioma) return [];
-    const voces = obtenerVoces();
-    return voces.filter((v) => {
+    return VOZES_SIMULADAS.filter((v) => {
         if (v.lang === idioma) return true;
         const prefijo = idioma.split("-")[0];
         return v.lang.startsWith(prefijo + "-") || v.lang === prefijo;
@@ -164,27 +125,43 @@ export function hablar(texto: string, idioma: string, entorno: string = "navegad
     estado.cancelado = false;
     estado.cola = [];
 
-    // Todo suena por la puerta única. Contexto «lectura»: una traducción leída en voz alta es un texto que
-    // el usuario pidió oír (sustituye a otra lectura, no corta la conversación ni espera en cola).
-    // La puerta no admite idioma, velocidad ni voz: elige el motor sola; `voz` solo valida que haya voz del idioma.
-    let terminada = false;
-    const miEstado = estado; // `resetearEstado()` crea otro objeto: una frase de un estado viejo no toca el nuevo
-    const alFinal = (): void => {
-        if (terminada) return;
-        terminada = true;
-        if (miEstado !== estado || estado.activa !== voz) return; // `detener()` o `resetearEstado()` ya cerraron esta frase
-        estado.activa = null;
-        const siguiente = estado.cola.shift();
-        if (siguiente) {
-            hablar(siguiente, idioma, entorno);
-        } else {
-            const cb = estado.alTerminar;
-            estado.alTerminar = null;
-            if (cb) cb(true);
-        }
-    };
-    // Si la puerta no pudo hablar (devuelve false), la cola avanza igual para no quedar bloqueada.
-    void hablarPuerta(texto, { contexto: "lectura", alTerminar: alFinal }).then((sono) => { if (!sono) alFinal(); }, alFinal);
+    // Simular síntesis de voz (speechSynthesis)
+    if (typeof window !== "undefined" && "speechSynthesis" in window && (window as any).speechSynthesis) {
+        const synth = (window as any).speechSynthesis;
+        const u = new SpeechSynthesisUtterance(texto);
+        u.lang = voz.lang;
+        ;(u as any).voice = ((synth as any).getVoices() as SpeechSynthesisVoice[]).find((v: SpeechSynthesisVoice) => v.lang === voz.lang || v.name.includes(voz.nombre)) || undefined;
+
+        // Marcar fin de frase
+        const onend = () => {
+            synth.cancel();
+            estado.activa = null;
+            const siguiente = estado.cola.shift();
+            if (siguiente) {
+                hablar(siguiente, idioma, entorno);
+            } else {
+                const cb = estado.alTerminar;
+                estado.alTerminar = null;
+                if (cb) cb(true);
+            }
+        };
+
+        u.onend = onend;
+        synth.speak(u);
+    } else {
+        // Fallback: simular inmediato (para tests sin DOM)
+        setTimeout(() => {
+            estado.activa = null;
+            const siguiente = estado.cola.shift();
+            if (siguiente) {
+                hablar(siguiente, idioma, entorno);
+            } else {
+                const cb = estado.alTerminar;
+                estado.alTerminar = null;
+                if (cb) cb(true);
+            }
+        }, 10);
+    }
 
     return { ok: true };
 }
@@ -196,8 +173,10 @@ export function hablar(texto: string, idioma: string, entorno: string = "navegad
 export function detener(): void {
     estado.cancelado = true;
     estado.cola = [];
+    if (typeof window !== "undefined" && (window as any).speechSynthesis) {
+        (window as any).speechSynthesis.cancel();
+    }
     estado.activa = null;
-    callarPuerta(); // cancelación propia de la puerta única
     const cb = estado.alTerminar;
     estado.alTerminar = null;
     if (cb) cb(false);
