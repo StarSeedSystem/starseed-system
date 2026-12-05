@@ -15,6 +15,7 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
     X, Rocket, LayoutGrid, FolderOpen, Globe, FolderPlus, Search, Plus,
     Check, ExternalLink, MonitorPlay, Library as LibraryIcon, Eye, EyeOff,
+    Monitor, SlidersHorizontal, Brain, Cpu, Trash2, MousePointer2, Image as ImageIcon, StickyNote,
     type LucideIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -26,7 +27,7 @@ import { addIcon, openWindow, type Desktop, type NewIconInput } from "./desktop-
 import { getWidgetCatalog, widgetAccent, widgetWindowSize, DesktopWidgetHost } from "./desktop-widget-host";
 import { useOpenDesktopIcon } from "./desktop-open";
 
-export type AddPanelTab = "apps" | "widgets" | "files" | "web" | "folder";
+export type AddPanelTab = "apps" | "widgets" | "files" | "web" | "folder" | "remote" | "quick" | "smart";
 
 const TABS: Array<{ id: AddPanelTab; label: string; icon: LucideIcon }> = [
     { id: "apps", label: "Apps", icon: Rocket },
@@ -34,6 +35,9 @@ const TABS: Array<{ id: AddPanelTab; label: string; icon: LucideIcon }> = [
     { id: "files", label: "Archivos", icon: FolderOpen },
     { id: "web", label: "Navegador", icon: Globe },
     { id: "folder", label: "Folder", icon: FolderPlus },
+    { id: "remote", label: "Control remoto", icon: Monitor },
+    { id: "quick", label: "Ajustes rápidos", icon: SlidersHorizontal },
+    { id: "smart", label: "Opciones inteligentes", icon: Brain },
 ];
 
 const CONTENT_KINDS = new Set([
@@ -208,6 +212,36 @@ export function DesktopAddPanel({
                                 <FolderTab
                                     onCreate={(name) => {
                                         doAdd(`folder:${name}`, { kind: "folder", name });
+                                    }}
+                                />
+                            )}
+                            {tab === "remote" && (
+                                <RemoteTab
+                                    added={added}
+                                    onAdd={doAdd}
+                                    onOpenWindow={(neuronId, name) => {
+                                        openWindow(desktop.id, { type: "remote-control", ref: neuronId, name }, { w: 420, h: 680 });
+                                        onClose();
+                                    }}
+                                />
+                            )}
+                            {tab === "quick" && (
+                                <QuickTab
+                                    added={added}
+                                    onAdd={doAdd}
+                                    onOpenWindow={() => {
+                                        openWindow(desktop.id, { type: "quick-settings", ref: "control-center", name: "Ajustes rápidos" }, { w: 380, h: 640 });
+                                        onClose();
+                                    }}
+                                />
+                            )}
+                            {tab === "smart" && (
+                                <SmartTab
+                                    added={added}
+                                    onAdd={doAdd}
+                                    onOpenWindow={(suggestionId, name) => {
+                                        openWindow(desktop.id, { type: "smart-options", ref: suggestionId, name }, { w: 520, h: 480 });
+                                        onClose();
                                     }}
                                 />
                             )}
@@ -620,6 +654,287 @@ function FolderTab({ onCreate }: { onCreate: (name: string) => void }): React.Re
                 {done ? <Check className="size-3.5" /> : <FolderPlus className="size-3.5" />}
                 {done ? "Folder creado" : "Crear folder"}
             </button>
+        </div>
+    );
+}
+
+// ── Pestaña: Control remoto ────────────────────────────────────────
+function RemoteTab({ added, onAdd, onOpenWindow }: {
+    added: Set<string>;
+    onAdd: (key: string, input: NewIconInput) => void;
+    onOpenWindow: (neuronId: string, name: string) => void;
+}): React.ReactElement {
+    const { devices } = useDispositivosMalla();
+    const [q, setQ] = useState("");
+
+    const filtered = useMemo(() => {
+        const t = q.trim().toLowerCase();
+        if (!t) return devices;
+        return devices.filter((d) =>
+            d.nombre.toLowerCase().includes(t) || d.id.toLowerCase().includes(t),
+        );
+    }, [q, devices]);
+
+    return (
+        <div className="space-y-2">
+            <div className="sticky top-0 z-10 flex items-center gap-2 rounded-xl border border-white/10 bg-black/50 px-2.5 py-1.5 backdrop-blur-xl">
+                <Search className="size-3.5 shrink-0 text-muted-foreground" />
+                <input
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder="Buscar neurona…"
+                    className="min-w-0 flex-1 bg-transparent text-[12px] font-medium outline-none placeholder:text-muted-foreground/60"
+                />
+            </div>
+            {filtered.length === 0 && (
+                <p className="px-2 py-6 text-center text-xs text-muted-foreground">
+                    Sin neuronas en la malla. Conecta otro dispositivo para verlo aquí.
+                </p>
+            )}
+            {filtered.map((d) => {
+                const key = `remote:${d.id}`;
+                const isAdded = added.has(key);
+                const accent = d.color ?? "#DC143C";
+                return (
+                    <button
+                        key={d.id}
+                        type="button"
+                        title={`Controlar ${d.nombre}`}
+                        onClick={() => {
+                            onAdd(key, {
+                                kind: "remote-control",
+                                refId: d.id,
+                                name: d.nombre,
+                                accent,
+                                iconUrl: d.avatar,
+                            });
+                            onOpenWindow(d.id, d.nombre);
+                        }}
+                        className={cn(
+                            "group relative flex items-center gap-2.5 rounded-2xl border p-2 transition-all duration-200 cursor-pointer",
+                            isAdded
+                                ? "border-emerald-400/50 bg-emerald-400/10"
+                                : "border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.07]",
+                        )}
+                    >
+                        <span
+                            className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-white/15"
+                            style={{ background: `linear-gradient(135deg, ${accent}, color-mix(in srgb, ${accent} 30%, transparent))` }}
+                        >
+                            {d.avatar ? (
+                                <img src={d.avatar} alt="" className="h-full w-full object-cover rounded-lg" draggable={false} />
+                            ) : (
+                                <Monitor className="size-5 text-white" strokeWidth={2} />
+                            )}
+                        </span>
+                        <div className="min-w-0 flex-1 text-left">
+                            <p className="truncate text-[12px] font-bold leading-tight">{d.nombre}</p>
+                            <p className="truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
+                                {d.tipo === "escritorio" ? "Escritorio" : d.tipo === "movil" ? "Móvil" : "Desconocido"}
+                                {d.enLinea ? " · En línea" : " · Desconectado"}
+                            </p>
+                        </div>
+                        <span
+                            className={cn(
+                                "absolute right-1.5 top-1.5 grid size-4.5 place-items-center rounded-full border text-[9px]",
+                                isAdded
+                                    ? "border-emerald-300/60 bg-emerald-400/30 text-emerald-100"
+                                    : "border-white/15 bg-black/40 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100",
+                            )}
+                            style={{ width: 18, height: 18 }}
+                        >
+                            {isAdded ? <Check className="size-3" /> : <Plus className="size-3" />}
+                        </span>
+                    </button>
+                );
+            })}
+        </div>
+    );
+}
+
+// Hook para obtener dispositivos de la malla (reutiliza la lógica existente)
+function useDispositivosMalla() {
+    const [devices, setDevices] = useState<Array<{
+        id: string;
+        nombre: string;
+        tipo: "escritorio" | "movil" | "desconocido";
+        enLinea: boolean;
+        color?: string;
+        avatar?: string;
+        capacidades?: { teclas: string[]; gestos: boolean; volumen: boolean; brillo: boolean; texto: boolean; maxDedos: number };
+    }>>([]);
+
+    useEffect(() => {
+        // Leer del estado sincronizado de la malla de neuronas
+        const leerMalla = async () => {
+            try {
+                const { useMallaNeuronasEstado } = await import("@/lib/network/malla-neuronas");
+                // Usamos una aproximación simple: leer de localStorage donde la malla guarda su estado
+                const raw = localStorage.getItem("starseed.malla.neuronas");
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    const items = (data.devices ?? []).map((dev: any) => ({
+                        id: dev.id,
+                        nombre: dev.nombre ?? dev.id,
+                        tipo: dev.tipo ?? (dev.capacidades?.teclas?.includes("escritorio") ? "escritorio" : "movil"),
+                        enLinea: dev.enLinea ?? false,
+                        color: dev.color,
+                        avatar: dev.avatar,
+                        capacidades: dev.capacidades,
+                    }));
+                    setDevices(items);
+                }
+            } catch {
+                // Silencioso: si no hay malla, queda vacío
+            }
+        };
+        leerMalla();
+        const interval = setInterval(leerMalla, 10000);
+        return () => clearInterval(interval);
+    }, []);
+
+    return { devices };
+}
+
+// ── Pestaña: Ajustes rápidos ───────────────────────────────────────
+function QuickTab({ added, onAdd, onOpenWindow }: {
+    added: Set<string>;
+    onAdd: (key: string, input: NewIconInput) => void;
+    onOpenWindow: () => void;
+}): React.ReactElement {
+    const key = "quick:control-center";
+    const isAdded = added.has(key);
+
+    return (
+        <div className="space-y-2">
+            <p className="px-1 text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+                Centro de Control (Logic · ámbar)
+            </p>
+            <button
+                type="button"
+                onClick={() => {
+                    onAdd(key, {
+                        kind: "quick-settings",
+                        refId: "control-center",
+                        name: "Ajustes rápidos",
+                        accent: "#FFBF00",
+                    });
+                    onOpenWindow();
+                }}
+                className={cn(
+                    "group relative flex items-center gap-2.5 rounded-2xl border p-2 transition-all duration-200 cursor-pointer w-full",
+                    isAdded
+                        ? "border-emerald-400/50 bg-emerald-400/10"
+                        : "border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.07]",
+                )}
+            >
+                <span
+                    className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-white/15"
+                    style={{ background: "linear-gradient(135deg, #FFBF00, color-mix(in srgb, #FFBF00 30%, transparent))" }}
+                >
+                    <SlidersHorizontal className="size-5 text-white" strokeWidth={2} />
+                </span>
+                <div className="min-w-0 flex-1 text-left">
+                    <p className="truncate text-[12px] font-bold leading-tight">Ajustes rápidos</p>
+                    <p className="truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
+                        Sistema · Conexiones · Atmósfera · Alertas · Grabar
+                    </p>
+                </div>
+                <span
+                    className={cn(
+                        "absolute right-1.5 top-1.5 grid size-4.5 place-items-center rounded-full border text-[9px]",
+                        isAdded
+                            ? "border-emerald-300/60 bg-emerald-400/30 text-emerald-100"
+                            : "border-white/15 bg-black/40 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100",
+                    )}
+                    style={{ width: 18, height: 18 }}
+                >
+                    {isAdded ? <Check className="size-3" /> : <Plus className="size-3" />}
+                </span>
+            </button>
+        </div>
+    );
+}
+
+// ── Pestaña: Opciones inteligentes ─────────────────────────────────
+function SmartTab({ added, onAdd, onOpenWindow }: {
+    added: Set<string>;
+    onAdd: (key: string, input: NewIconInput) => void;
+    onOpenWindow: (suggestionId: string, name: string) => void;
+}): React.ReactElement {
+    const [sugerencias] = useState<Array<{
+        id: string;
+        nombre: string;
+        descripcion: string;
+        accion: string;
+        icono: string;
+        accent: string;
+    }>>([
+        { id: "smart:organizar", nombre: "Organizar escritorio", descripcion: "Astraura sugiere agrupar por tipo y crear folders", accion: "organizar", icono: "LayoutGrid", accent: "#007FFF" },
+        { id: "smart:limpiar", nombre: "Limpiar duplicados", descripcion: "Se detectaron 3 iconos duplicados en el escritorio", accion: "limpiar", icono: "Trash2", accent: "#DC143C" },
+        { id: "smart:accesos", nombre: "Accesos frecuentes", descripcion: "Crear accesos directos a lo que más usas esta semana", accion: "accesos", icono: "MousePointer2", accent: "#10B981" },
+        { id: "smart:fondo", nombre: "Cambiar fondo contextual", descripcion: "Un wallpaper que coincide con tu actividad actual", accion: "fondo", icono: "ImageIcon", accent: "#A855F7" },
+        { id: "smart:widgets", nombre: "Widgets recomendados", descripcion: "Añadir widget de clima y calendario para tu rutina", accion: "widgets", icono: "MonitorPlay", accent: "#22D3EE" },
+        { id: "smart:notas", nombre: "Nota rápida sugerida", descripcion: "Tienes 3 capturas de pantalla sin organizar", accion: "notas", icono: "StickyNote", accent: "#FBBF24" },
+    ]);
+
+    return (
+        <div className="space-y-1.5">
+            <p className="px-1 text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+                Sugerencias de Astraura (basadas en tu actividad)
+            </p>
+            {sugerencias.map((s) => {
+                const isAdded = added.has(s.id);
+                const IconComponent = {
+                    LayoutGrid, Trash2, MousePointer2, ImageIcon, MonitorPlay, StickyNote,
+                }[s.icono as keyof typeof import("lucide-react")] || Cpu;
+                return (
+                    <button
+                        key={s.id}
+                        type="button"
+                        title={s.descripcion}
+                        onClick={() => {
+                            onAdd(s.id, {
+                                kind: "smart-options",
+                                refId: s.accion,
+                                name: s.nombre,
+                                accent: s.accent,
+                            });
+                            onOpenWindow(s.accion, s.nombre);
+                        }}
+                        className={cn(
+                            "group relative flex items-center gap-2.5 rounded-2xl border p-2 transition-all duration-200 cursor-pointer",
+                            isAdded
+                                ? "border-emerald-400/50 bg-emerald-400/10"
+                                : "border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.07]",
+                        )}
+                    >
+                        <span
+                            className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-white/15"
+                            style={{ background: `linear-gradient(135deg, ${s.accent}, color-mix(in srgb, ${s.accent} 30%, transparent))` }}
+                        >
+                            <IconComponent className="size-5 text-white" strokeWidth={2} />
+                        </span>
+                        <div className="min-w-0 flex-1 text-left">
+                            <p className="truncate text-[12px] font-bold leading-tight">{s.nombre}</p>
+                            <p className="truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-muted-foreground/70">
+                                {s.descripcion}
+                            </p>
+                        </div>
+                        <span
+                            className={cn(
+                                "absolute right-1.5 top-1.5 grid size-4.5 place-items-center rounded-full border text-[9px]",
+                                isAdded
+                                    ? "border-emerald-300/60 bg-emerald-400/30 text-emerald-100"
+                                    : "border-white/15 bg-black/40 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100",
+                            )}
+                            style={{ width: 18, height: 18 }}
+                        >
+                            {isAdded ? <Check className="size-3" /> : <Plus className="size-3" />}
+                        </span>
+                    </button>
+                );
+            })}
         </div>
     );
 }

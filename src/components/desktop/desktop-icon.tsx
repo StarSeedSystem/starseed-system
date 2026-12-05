@@ -14,7 +14,8 @@
 import React, { useState } from "react";
 import {
     Folder, Globe, LayoutGrid, FileText, Image as ImageIcon, Film, Music,
-    Box, FileCode2, File as FileIcon, Link2, Settings2, type LucideIcon,
+    Box, FileCode2, File as FileIcon, Link2, Settings2, Monitor, SlidersHorizontal, Brain, Cpu,
+    type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { DesktopIcon, DesktopIconSize } from "./desktop-store";
@@ -64,6 +65,9 @@ export function resolveIconVisual(icon: DesktopIcon): IconVisual {
     if (icon.kind === "folder") return { iconUrl: icon.iconUrl, Lucide: Folder, accent: icon.accent ?? "#FFBF00" };
     if (icon.kind === "widget") return { iconUrl: icon.iconUrl, Lucide: LayoutGrid, accent: icon.accent ?? widgetAccent(undefined) };
     if (icon.kind === "link") return { iconUrl: icon.iconUrl, Lucide: Globe, accent: icon.accent ?? "#22D3EE" };
+    if (icon.kind === "remote-control") return { iconUrl: icon.iconUrl, Lucide: Monitor, accent: icon.accent ?? "#DC143C" };
+    if (icon.kind === "quick-settings") return { iconUrl: icon.iconUrl, Lucide: SlidersHorizontal, accent: icon.accent ?? "#FFBF00" };
+    if (icon.kind === "smart-options") return { iconUrl: icon.iconUrl, Lucide: Brain, accent: icon.accent ?? "#00F0FF" };
     return { iconUrl: icon.iconUrl, Lucide: fileLucide(icon.fileKind), accent: icon.accent ?? "#38BDF8" };
 }
 

@@ -21,7 +21,7 @@ import { geometriaVentana } from "@/lib/design/composicion";
 import { WIDGET_MANIFEST } from "@/components/dashboard/widget-manifest";
 
 // ── Tipos del modelo ─────────────────────────────────────────────
-export type DesktopIconKind = "app" | "file" | "folder" | "widget" | "link";
+export type DesktopIconKind = "app" | "file" | "folder" | "widget" | "link" | "remote-control" | "quick-settings" | "smart-options";
 export type DesktopIconSize = "sm" | "md" | "lg";
 export type DesktopIconViewMode = "icon" | "preview";
 
@@ -95,7 +95,7 @@ export interface DesktopIcon {
     page?: number;
 }
 
-export type DesktopWindowContentType = "app" | "file" | "widget" | "browser" | "folder";
+export type DesktopWindowContentType = "app" | "file" | "widget" | "browser" | "folder" | "remote-control" | "quick-settings" | "smart-options";
 
 export interface DesktopWindowContentRef {
     type: DesktopWindowContentType;
@@ -228,7 +228,7 @@ export function iconPage(icon: DesktopIcon): number {
 // guardaron TODO como `kind: "app"`, así que cada elemento se pintaba como
 // una app genérica sin su icono y sin sus opciones. Aquí se deduce el tipo
 // por sus huellas, conservando el tipo cuando ya era correcto.
-const TIPOS_ICONO: ReadonlySet<string> = new Set(["app", "file", "folder", "widget", "link"]);
+const TIPOS_ICONO: ReadonlySet<string> = new Set(["app", "file", "folder", "widget", "link", "remote-control", "quick-settings", "smart-options"]);
 
 /** ¿El `refId` es un widget real del registro? */
 function esWidgetDeRegistro(refId: string | undefined): boolean {
@@ -262,13 +262,15 @@ export function tipoRealDeIcono(raw: {
     if (guardado === "file" || fileKind || tieneTexto || tieneMiniatura) return "file";
     // Enlace: una URL suelta, sin `refId` de app (si tiene app, manda la app).
     if (guardado === "link" || (url && !refId)) return "link";
+    // Nuevos tipos: se conservan si ya vienen guardados correctamente.
+    if (guardado === "remote-control" || guardado === "quick-settings" || guardado === "smart-options") return guardado;
     // App real del catálogo (o lo ya guardado si era un tipo válido).
     if (guardado === "app" || refId) return "app";
     return guardado ?? "app";
 }
 
 /** Qué componente del escritorio pinta este elemento (contrato de forma). */
-export type ComponenteElemento = "app" | "widget" | "archivo" | "navegador" | "carpeta";
+export type ComponenteElemento = "app" | "widget" | "archivo" | "navegador" | "carpeta" | "control-remoto" | "ajustes-rapidos" | "opciones-inteligentes";
 
 export const COMPONENTE_POR_KIND: Record<DesktopIconKind, ComponenteElemento> = {
     app: "app",
@@ -276,6 +278,9 @@ export const COMPONENTE_POR_KIND: Record<DesktopIconKind, ComponenteElemento> = 
     file: "archivo",
     link: "navegador",
     folder: "carpeta",
+    "remote-control": "control-remoto",
+    "quick-settings": "ajustes-rapidos",
+    "smart-options": "opciones-inteligentes",
 };
 
 /** Componente real de un elemento según su tipo ya migrado. */
@@ -444,7 +449,16 @@ function normalizeWindow(raw: unknown): DesktopWindow | null {
     const r = raw as Record<string, unknown>;
     const cr = r.contentRef as Record<string, unknown> | undefined;
     const type = cr?.type;
-    if (type !== "app" && type !== "file" && type !== "widget" && type !== "browser" && type !== "folder") return null;
+    if (
+        type !== "app" &&
+        type !== "file" &&
+        type !== "widget" &&
+        type !== "browser" &&
+        type !== "folder" &&
+        type !== "remote-control" &&
+        type !== "quick-settings" &&
+        type !== "smart-options"
+    ) return null;
     return {
         id: str(r.id, newId("win")),
         contentRef: {

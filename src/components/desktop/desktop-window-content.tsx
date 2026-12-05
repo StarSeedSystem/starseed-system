@@ -18,7 +18,9 @@ import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
     ExternalLink, Loader2, Hammer, Globe, RotateCw, ArrowRight,
-    LayoutGrid, FileQuestion, StickyNote, FolderOpen, FileCode2, type LucideIcon,
+    LayoutGrid, FileQuestion, StickyNote, FolderOpen, FileCode2, Monitor, SlidersHorizontal, Brain, Cpu,
+    Trash2, MousePointer2, Image as ImageIcon, MonitorPlay,
+    type LucideIcon,
 } from "lucide-react";
 import { getApp } from "@/components/dashboard/apps/app-catalog";
 import type { ContentKind, ContentResource } from "@/components/dashboard/apps/content/content-types";
@@ -101,6 +103,27 @@ export function resolveWindowChrome(ref: DesktopWindowContentRef): WindowChrome 
                 accent: "#FFBF00",
                 iconEl: <FolderOpen className="size-3 text-white" strokeWidth={2.2} />,
             };
+        case "remote-control":
+            return {
+                title: ref.name ?? "Control remoto",
+                subtitle: "Ventana de control de otra neurona",
+                accent: "#DC143C",
+                iconEl: <Monitor className="size-3 text-white" strokeWidth={2.2} />,
+            };
+        case "quick-settings":
+            return {
+                title: ref.name ?? "Ajustes rápidos",
+                subtitle: "Centro de Control (Logic)",
+                accent: "#FFBF00",
+                iconEl: <SlidersHorizontal className="size-3 text-white" strokeWidth={2.2} />,
+            };
+        case "smart-options":
+            return {
+                title: ref.name ?? "Opciones inteligentes",
+                subtitle: "Sugerencias de Astraura",
+                accent: "#00F0FF",
+                iconEl: <Brain className="size-3 text-white" strokeWidth={2.2} />,
+            };
     }
 }
 
@@ -142,6 +165,12 @@ export function DesktopWindowContent({
                     onRequestAddInto={onRequestAddInto}
                 />
             );
+        case "remote-control":
+            return <RemoteControlContent neuronId={ref.ref} name={ref.name} winId={win.id} />;
+        case "quick-settings":
+            return <QuickSettingsContent />;
+        case "smart-options":
+            return <SmartOptionsContent suggestionId={ref.ref} name={ref.name} />;
     }
 }
 
@@ -686,6 +715,230 @@ function BrowserContent({ initialUrl }: { initialUrl: string }): React.ReactElem
                         />
                     </div>
                 )}
+            </div>
+        </div>
+    );
+}
+
+// ── CONTROL REMOTO: ventana de control de otra neurona ─────────────
+function RemoteControlContent({ neuronId, name, winId }: { neuronId: string; name?: string; winId: string }): React.ReactElement {
+    // Reutiliza el componente VentanaControl existente del sistema de control remoto
+    // Se renderiza en modo "pagina" para llenar la ventana del escritorio
+    const [props, setProps] = React.useState<{
+        modo: "pagina";
+        estado: "conectando" | "en-vivo" | "pausa-local" | "sin-pantalla" | "cerrada";
+        nivel: "ver" | "controlar";
+        nombre: string;
+        color: string;
+        miColor: string;
+        capacidades: { teclas: string[]; gestos: boolean; volumen: boolean; brillo: boolean; texto: boolean; maxDedos: number };
+        alEnviar: (e: any) => void;
+        alCerrar: () => void;
+        alPedirFluida: () => void;
+        fuentePedida: "auto";
+        fuenteReal: null;
+        calidad: null;
+    } | null>(null);
+
+    React.useEffect(() => {
+        // Cargar datos de la neurona desde la malla
+        const cargar = async () => {
+            try {
+                const raw = localStorage.getItem("starseed.malla.neuronas");
+                if (raw) {
+                    const data = JSON.parse(raw);
+                    const dev = data.devices?.find((d: any) => d.id === neuronId);
+                    if (dev) {
+                        setProps({
+                            modo: "pagina",
+                            estado: "conectando",
+                            nivel: "controlar",
+                            nombre: dev.nombre ?? name ?? neuronId,
+                            color: dev.color ?? "#DC143C",
+                            miColor: "#007FFF",
+                            capacidades: dev.capacidades ?? {
+                                teclas: ["atras", "inicio", "recientes", "notificaciones", "ajustes-rapidos", "bloquear", "captura", "menu-energia"],
+                                gestos: true,
+                                volumen: true,
+                                brillo: true,
+                                texto: true,
+                                maxDedos: 10,
+                            },
+                            alEnviar: () => {},
+                            alCerrar: () => { /* se maneja desde la ventana */ },
+                            alPedirFluida: () => {},
+                            fuentePedida: "auto",
+                            fuenteReal: null,
+                            calidad: null,
+                        });
+                    }
+                }
+            } catch {
+                // Silencioso
+            }
+        };
+        cargar();
+    }, [neuronId, name]);
+
+    if (!props) {
+        return (
+            <div className="absolute inset-0 grid place-items-center p-6 text-center">
+                <div className="max-w-sm space-y-3">
+                    <span className="mx-auto grid size-13 place-items-center rounded-2xl border border-white/15"
+                        style={{ width: 52, height: 52, background: "linear-gradient(135deg, #DC143C, color-mix(in srgb, #DC143C 35%, transparent))" }}>
+                        <Monitor className="size-6 text-white" strokeWidth={2} />
+                    </span>
+                    <h4 className="text-sm font-black">Conectando con {name ?? neuronId}…</h4>
+                    <p className="text-xs leading-relaxed text-muted-foreground">Estableciendo sesión de control remoto</p>
+                </div>
+            </div>
+        );
+    }
+
+    // Importación dinámica del componente VentanaControl real
+    const VentanaControl = React.lazy(() =>
+        import("@/components/control-remoto/ventana-control/ventana-control").then((m) => ({ default: m.VentanaControl }))
+    );
+
+    return (
+        <React.Suspense fallback={
+            <div className="absolute inset-0 grid place-items-center text-[11px] text-muted-foreground animate-pulse">
+                Cargando control remoto…
+            </div>
+        }>
+            <VentanaControl {...props} />
+        </React.Suspense>
+    );
+}
+
+// ── AJUSTES RÁPIDOS: Centro de Control embebido ────────────────────
+function QuickSettingsContent(): React.ReactElement {
+    // Reutiliza el ControlCenter real embebido en la ventana
+    const ControlCenter = React.lazy(() =>
+        import("@/components/layout/trinity/control-center").then((m) => ({ default: m.ControlCenter }))
+    );
+
+    return (
+        <React.Suspense fallback={
+            <div className="absolute inset-0 grid place-items-center text-[11px] text-muted-foreground animate-pulse">
+                Cargando ajustes rápidos…
+            </div>
+        }>
+            <div className="h-full w-full overflow-hidden">
+                <ControlCenter />
+            </div>
+        </React.Suspense>
+    );
+}
+
+// ── OPCIONES INTELIGENTES: Sugerencias de Astraura ─────────────────
+function SmartOptionsContent({ suggestionId, name }: { suggestionId: string; name?: string }): React.ReactElement {
+    const sugerencias: Record<string, { titulo: string; descripcion: string; accion: () => void; icono: React.ReactNode; accent: string }> = {
+        organizar: {
+            titulo: "Organizar escritorio",
+            descripcion: "Astraura sugiere agrupar iconos por tipo y crear folders automáticamente",
+            accion: () => { /* TODO: implementar organización automática */ },
+            icono: <LayoutGrid className="size-6" strokeWidth={2} />,
+            accent: "#007FFF",
+        },
+        limpiar: {
+            titulo: "Limpiar duplicados",
+            descripcion: "Se detectaron iconos duplicados en el escritorio. ¿Quieres eliminarlos?",
+            accion: () => { /* TODO: implementar limpieza */ },
+            icono: <Trash2 className="size-6" strokeWidth={2} />,
+            accent: "#DC143C",
+        },
+        accesos: {
+            titulo: "Accesos frecuentes",
+            descripcion: "Crear accesos directos a las apps y archivos que más usas esta semana",
+            accion: () => { /* TODO: implementar accesos frecuentes */ },
+            icono: <MousePointer2 className="size-6" strokeWidth={2} />,
+            accent: "#10B981",
+        },
+        fondo: {
+            titulo: "Cambiar fondo contextual",
+            descripcion: "Un wallpaper generado por Astraura que coincide con tu actividad actual",
+            accion: () => { /* TODO: implementar cambio de fondo */ },
+            icono: <ImageIcon className="size-6" strokeWidth={2} />,
+            accent: "#A855F7",
+        },
+        widgets: {
+            titulo: "Widgets recomendados",
+            descripcion: "Añadir widget de clima, calendario y tareas para tu rutina diaria",
+            accion: () => { /* TODO: implementar widgets recomendados */ },
+            icono: <MonitorPlay className="size-6" strokeWidth={2} />,
+            accent: "#22D3EE",
+        },
+        notas: {
+            titulo: "Nota rápida sugerida",
+            descripcion: "Tienes capturas de pantalla sin organizar. ¿Crear una nota con ellas?",
+            accion: () => { /* TODO: implementar nota */ },
+            icono: <StickyNote className="size-6" strokeWidth={2} />,
+            accent: "#FBBF24",
+        },
+    };
+
+    const s = sugerencias[suggestionId] ?? sugerencias.organizar;
+
+    return (
+        <div className="flex h-full w-full flex-col">
+            <div className="flex shrink-0 items-center gap-3 border-b border-white/10 bg-white/[0.03] px-4 py-3">
+                <span
+                    className="grid size-11 place-items-center rounded-2xl border border-white/15 shadow"
+                    style={{ background: `linear-gradient(135deg, ${s.accent}, color-mix(in srgb, ${s.accent} 30%, transparent))` }}
+                >
+                    {s.icono}
+                </span>
+                <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-sm font-black">{s.titulo}</h3>
+                    <p className="truncate text-[11px] text-muted-foreground">{s.descripcion}</p>
+                </div>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-4">
+                <div className="max-w-xl mx-auto space-y-4">
+                    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-center">
+                        <p className="text-[13px] leading-relaxed text-foreground/80 mb-4">
+                            {s.descripcion}
+                        </p>
+                        <button
+                            type="button"
+                            onClick={s.accion}
+                            className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold text-white shadow-lg cursor-pointer transition-transform hover:-translate-y-px"
+                            style={{ background: s.accent }}
+                        >
+                            <Cpu className="size-4" /> Aplicar sugerencia
+                        </button>
+                    </div>
+                    <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                        <h4 className="text-[11px] font-black uppercase tracking-[0.16em] text-muted-foreground mb-3">
+                            Otras sugerencias
+                        </h4>
+                        <div className="space-y-2">
+                            {Object.entries(sugerencias)
+                                .filter(([k]) => k !== suggestionId)
+                                .slice(0, 3)
+                                .map(([k, v]) => (
+                                    <button
+                                        key={k}
+                                        type="button"
+                                        className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 text-left transition-colors hover:bg-white/[0.06] cursor-pointer"
+                                    >
+                                        <span
+                                            className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/15"
+                                            style={{ background: `linear-gradient(135deg, ${v.accent}, color-mix(in srgb, ${v.accent} 30%, transparent))` }}
+                                        >
+                                            {v.icono}
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-[12px] font-bold leading-tight">{v.titulo}</p>
+                                            <p className="truncate text-[10px] text-muted-foreground">{v.descripcion}</p>
+                                        </div>
+                                        <Cpu className="size-3.5 shrink-0 text-muted-foreground" />
+                                    </button>
+                                ))}
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     );
