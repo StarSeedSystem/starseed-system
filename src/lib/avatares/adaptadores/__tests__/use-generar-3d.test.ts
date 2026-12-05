@@ -75,6 +75,12 @@ describe("prepararGeneracion", () => {
     expect(p.via).toBe("ninguna");
     expect(p.motivo).toMatch(/versiones públicas .* apagadas/i);
   });
+  it("sin permiso de la cuenta no ofrece el Space aunque el hierro lo permita y exista el respaldo, y lo dice", () => {
+    // El permiso de la cuenta (Contexto3D.permiteEspacioHf) manda sobre el del hierro (MAC8 lo permite).
+    const p = prepararGeneracion(ctx({ permiteEspacioHf: false }), deps({ espacio: async () => ok() }));
+    expect(p.via).toBe("ninguna");
+    expect(p.motivo).toMatch(/versiones públicas .* apagadas/i);
+  });
 });
 
 describe("generar3d", () => {
