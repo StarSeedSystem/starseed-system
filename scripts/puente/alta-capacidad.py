@@ -32,7 +32,8 @@ OLAS = os.environ.get("STARSEED_OLAS") or os.path.join(RAIZ, "starseed_memory_ro
 PROGRESO = os.environ.get("STARSEED_PROGRESO") or os.path.join(OLAS, "progreso.json")
 
 # Estados que no demandan el carril aunque la tarea pida capacidad alta.
-CERRADAS = {"commit", "hecho", "rechazada", "esperando_aprobacion", "pendiente_aprobacion", "informe"}
+CERRADAS = {"commit", "hecho", "integrada", "sustituida", "rechazada", "bloqueante",
+            "esperando_aprobacion", "pendiente_aprobacion", "informe"}
 # Estados desde los que se puede relanzar en el carril; las bloqueadas las juzga el revisor.
 REINTENTABLES = {"pendiente", "fallo", "fallo_tests", "fallo_timeout", "sin_cambios", "interrumpida"}
 
@@ -46,13 +47,13 @@ def _leer_json(ruta):
         return {}
 
 
+def _n(valor):
+    try: return int(valor or 0)
+    except (TypeError, ValueError): return 0
+
+
 def _intentos(tarea, entrada):
-    def n(valor):
-        try:
-            return int(valor or 0)
-        except (TypeError, ValueError):
-            return 0
-    return max(n(tarea.get("intentos_auto")), n(entrada.get("intentos_auto")))
+    return max(_n(tarea.get("intentos_auto")), _n(entrada.get("intentos_auto")))
 
 
 def _dependencias_ok(tarea, progreso):
@@ -72,7 +73,7 @@ def candidatas(progreso, colas):
     """Devuelve (filas, elegibles): lo que se lista y lo que `elegir` puede ordenar.
 
     Una tarea entra si `alta_capacidad_logica.necesita_alta` la pide y su estado no
-    está cerrado; solo las reintenables con dependencias integradas pasan a elegibles.
+    está cerrado; solo las reintentables con dependencias integradas pasan a elegibles.
     """
     progreso = progreso if isinstance(progreso, dict) else {}
     filas, elegibles, vistas = [], [], set()
