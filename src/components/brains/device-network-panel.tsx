@@ -61,14 +61,13 @@ import {
   elegirDeliberador,
   elegirReflejo,
   resumenRed,
+  vozMedida,
   type CapacidadesNodo,
 } from "@/lib/network/capacidades-nodo";
 import { medirFichaPropia, sincronizarPublicacionFicha } from "@/lib/network/ficha-propia";
 
 // La ficha medida vivía aquí; se extrajo al módulo hermano para que la malla
-// global pueda publicarla sin montar este panel (AUD1117). Se reexporta para
-// la prueba existente de voz medida.
-export { medirFichaPropia };
+// global pueda publicarla sin montar este panel (AUD1117).
 
 /* ------------------------------------------------------------------ */
 /* Utilidades de presentación                                        */
