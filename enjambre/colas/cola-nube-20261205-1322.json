@@ -1,0 +1,34 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "MTR1002",
+   "ola": "capacidad-1002",
+   "titulo": "Monitoreo de latencia del enjambre",
+   "archivos": [
+    "starseed_memory_root/pruebas/monitoreo-latencia-MTR1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro y pequeño para monitoreo de latencia del enjambre. El módulo debe exportar una función que reciba un array de conexiones con latencia_actual_ms, umbral_alerta_ms y estado (activo/inactivo), y retorne un objeto con: conexiones_activas, latencia_promedio_ms, conexiones_alta_latencia, alertas_activas, estado_general. Incluye tests que verifiquen detección de conexiones saludables, conexiones con latencia alta, manejo de lista vacía y cálculo correcto del promedio. Sin red, sin credenciales, sin git. Código en español con acentos."
+  },
+  {
+   "id": "IMG-agentes-artista-3d-parte-3-de-4-guion-bp",
+   "ola": "Imaginación · ENTREGABLE 2026-12-02",
+   "titulo": "Parte 3 de 4 · Guion bpy ejecutable de Blender 4.x para render sin pantalla (1920×1080 y 1080×1920)",
+   "tipo": "analisis",
+   "modo": "libre",
+   "area": "imaginacion",
+   "archivos": [
+    "render_styleframes_p14.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba si sigue haciendo falta; si ya está hecho, responde NO APLICA. Si hace falta: Parte 3 de 4 · Guion bpy ejecutable de Blender 4.x para render sin pantalla (1920×1080 y 1080×1920). # Guion bpy ejecutable · Blender 4.x sin pantalla (Parte 3 de 4)\nEste guion (`render_styleframes_p14.py`) renderiza los 4 style frames (**SF-R1** a **SF-R4**) en **1920×1080 (16:9)** y **1080×1920 (9:16)** en formato PNG de 16 bits, aplicando `setup_world`, `make_crystal`, iluminación por nodo Blackbody (compatible con toda la serie Blender 4.x), volumen acotado para preservar el HDRI y cámaras nativas por formato.\n\n## Estructura de activos Poly Haven esperada\nDescargar previamente en `./assets/polyhaven/` (si falta algún archivo local, el script activa un fallback procedural limpio y avisa en Máximo 3 archivos y 120 líneas por archivo; tsc y pruebas en verde."
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1202-071445.json": [
+   "IMG-agentes-artista-3d-parte-3-de-4-guion-bp",
+   "MTR1002"
+  ]
+ }
+}
