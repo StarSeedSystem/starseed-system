@@ -245,6 +245,37 @@ describe('crearSalas', () => {
     expect(salas.temaDe(conexion)).toBeUndefined();
   });
 
+  it('difundir: retorna lista de conexiones destino cuando el texto es válido', () => {
+    const salas = crearSalas({ maxSalas: 100, maxPorSala: 3, maxBytes: 100 });
+    const emisor = {};
+    const receptor1 = {};
+    const receptor2 = {};
+    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', emisor);
+    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', receptor1);
+    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', receptor2);
+    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(3);
+    const destinatarios = salas.difundir(emisor, '{"t":"est","d":"hola"}');
+    expect(destinatarios).toEqual(expect.arrayContaining([receptor1, receptor2]));
+    expect(destinatarios.length).toBe(2);
+    expect(destinatarios).not.toContain(emisor);
+  });
+
+  it('presencia: retorna número de conexiones en la sala (alternativo)', () => {
+    const salas = crearSalas({ maxSalas: 2, maxPorSala: 2, maxBytes: 100 });
+    const c1 = {};
+    const c2 = {};
+    const c3 = {};
+    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(0);
+    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', c1);
+    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(1);
+    salas.entrar('estacion-vivo:AAAAAAAAAAAAAAAA', c2);
+    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(2);
+    salas.salir(c1);
+    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(1);
+    salas.salir(c2);
+    expect(salas.presencia('estacion-vivo:AAAAAAAAAAAAAAAA')).toBe(0);
+  });
+
   // OPF1024G: una conexión vive en UNA sola sala (el cliente abre `/ws?tema=…`).
   describe('cambio de sala (OPF1024G)', () => {
     const t1 = 'estacion-vivo:SalaUno12345';
