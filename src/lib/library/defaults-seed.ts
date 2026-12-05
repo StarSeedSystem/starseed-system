@@ -439,7 +439,7 @@ const IDS_SIEMBRA_1020D: string[] = [
  * segura (cero navegación inesperada al iniciar sesión) y el usuario lo encuentra instalado
  * en su Biblioteca y en el lanzador de apps.
  *
- * (SEED_VERSION 27 · Ola 1028 · LNN1028I2 · parte 2 de 3) REMACHO DE LA TANDA 1028:
+ * (SEED_VERSION 27 · Ola 1028 · LNN1028I2 · parte 2 de 3) REMACHO DE LA TANDA 1028 (2026-12-05):
  * con la cadena del recuerdo semántico en marcha (LEANN en el servidor de cerebro, túnel
  * y fusión RRF con Memvid), la siembra vuelve a subir la versión —sin ids nuevos: `lib-leann`
  * (sembrado desde la 21) sigue en la unión— para que TODAS las cuentas y neuronas repasen
