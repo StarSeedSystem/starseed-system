@@ -780,6 +780,20 @@ describe("TarjetaNodo · botones de la colmena (COL1012I)", () => {
         expect(boton).toHaveAttribute("title", "Termina lo que lleva y no coge más.");
     });
 
+    it("con el relevo activo, el contenedor activo y nada en curso: «Dejar de usar» manda la orden en un clic, sin confirmar", async () => {
+        estado.lectura = lectura([nodo({ relevo: true, contenedor: { activo: true, agentes: 2, apto: true, motivo: "Listo para trabajar" } })]);
+        pintar();
+        const boton = await screen.findByTestId(id("contenedor"));
+        expect(boton).toHaveTextContent("Dejar de usar como contenedor");
+        expect(boton).not.toBeDisabled();
+        fireEvent.click(boton);
+        await waitFor(() => expect(enviarOrden).toHaveBeenCalledWith("contenedor", A1, { activo: false }));
+        expect(enviarOrden).toHaveBeenCalledTimes(1);
+        const aviso = await screen.findByRole("status");
+        expect(aviso).toHaveTextContent("Orden «Dejar de usar como contenedor» enviada a Oracle A1 (24/7)");
+        expect(aviso).not.toHaveTextContent("Hoy solo cambia lo que ese nodo ofrece");
+    });
+
     it("con el relevo activo: Desconectar con trabajo pide confirmar y manda la orden AL NODO (no a «lider»)", async () => {
         estado.lectura = lectura([nodo({ relevo: true, enCurso: [tarea("task-1", 60_000)] })]);
         pintar();
