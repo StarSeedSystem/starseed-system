@@ -1037,16 +1037,38 @@ def _sucesora_viva(sucesora, tareas, progreso):
     return False
 
 
+#: Cerradas porque el trabajo LLEGÓ (o no hacía falta): su madre no se reabre.
+ESTADOS_HECHOS_TRABAJO = {"commit", "hecho", "integrada", "no_aplica", "duplicada"}
+
+
+def _linaje(tid, declarada, ordenados, conocidos):
+    """PURA: las sucesoras de `tid`: la declarada en `por` y toda su descendencia por nombre (el id
+    de una sucesora empieza por el de su madre: X → X-d1, X-d1b, Xb…). `ordenados` es la lista
+    ordenada de ids conocidos: la descendencia es un tramo contiguo, sin recorrerlos todos."""
+    import bisect
+
+    salida = []
+    i = bisect.bisect_right(ordenados, tid)
+    while i < len(ordenados) and ordenados[i].startswith(tid):
+        salida.append(ordenados[i])
+        i += 1
+    if declarada and declarada != tid and declarada in conocidos and declarada not in salida:
+        salida.append(declarada)
+    return salida
+
+
 def cadenas_atascadas(tareas, progreso):
-    """PURA: cadenas que ya no avanzarán solas. Una dependencia acabada en
-    `sin_cambios`/`rechazada` con dependientes abiertos, o una `sustituida` cuya sucesora no
-    existe o también murió. → [{"id", "motivo", "dependientes": [..]}]."""
+    """PURA: cadenas que ya no avanzarán solas y a las que alguien espera. Una dependencia acabada en
+    `sin_cambios`/`rechazada` con dependientes abiertos, o una `sustituida` con dependientes abiertos
+    cuya descendencia entera murió sin llegar a main. → [{"id", "motivo", "dependientes": [..]}]."""
     tareas = {str(k): v for k, v in (tareas or {}).items() if isinstance(v, dict)}
     progreso = progreso if isinstance(progreso, dict) else {}
     abiertas = [
         tid for tid in tareas
         if _estado_trabajo(progreso, tid) not in ESTADOS_CERRADOS_TRABAJO
     ]
+    conocidos = set(tareas) | {str(k) for k in progreso}
+    ordenados = sorted(conocidos)
     salida = []
     for tid in sorted(tareas):
         estado = _estado_trabajo(progreso, tid)
@@ -1057,10 +1079,19 @@ def cadenas_atascadas(tareas, progreso):
             if otro != tid and tid in _depende_de(tareas.get(otro))
         ]
         if estado == "sustituida":
-            sucesora = str(((progreso.get(tid) or {}).get("por")) or "")
-            if _sucesora_viva(sucesora, tareas, progreso):
-                continue
-            motivo = "sustituida sin sucesora viva"
+            # (2026-12-05, DIR1205F) Solo se miraba `por`, y casi ninguna sustituida lo trae (59 de 1 747):
+            # todas salían «sin sucesora viva» y, en cuanto había un hueco, se reabrían TODAS a la vez
+            # — la madre y cada una de sus partes. El 05-12 había 286 tareas resucitadas así (algunas de
+            # octubre) y MAL1201A corría en cinco copias que empezaban de cero: 33 arranques, 0 cambios.
+            declarada = str(((progreso.get(tid) or {}).get("por")) or "")
+            estados = [_estado_trabajo(progreso, s) for s in _linaje(tid, declarada, ordenados, conocidos)]
+            if any(e not in ESTADOS_CERRADOS_TRABAJO for e in estados):
+                continue  # una sucesora (o la sucesora de su sucesora) sigue viva
+            if any(e in ESTADOS_HECHOS_TRABAJO for e in estados):
+                continue  # el trabajo llegó a main por una sucesora: reabrir la madre lo repetiría
+            if not dependientes:
+                continue  # nadie la espera: reabrirla solo añade trabajo viejo a la tanda
+            motivo = "sustituida sin sucesora viva y bloquea a %s" % ", ".join(dependientes[:3])
         else:
             if not dependientes:
                 continue
@@ -1077,9 +1108,11 @@ def plan_trabajo(listas, huecos, cadenas=(), maximo=ENCARGOS_POR_PASADA_MAX):
     falta = max(0, huecos - listas)
     # Las cadenas solo se reabren cuando de verdad faltan tareas: si ya hay trabajo de sobra,
     # reabrir añadiría más sin desatascar nada que frene la tanda.
-    reabrir = ([str(c.get("id")) for c in (cadenas or [])
-                if isinstance(c, dict) and c.get("id")] if falta else [])
     crear = min(falta, max(0, _entero(maximo, ENCARGOS_POR_PASADA_MAX)))
+    # (DIR1205F) Y nunca más cadenas que huecos faltan (ni que el tope por pasada): antes, con un solo
+    # hueco libre, se reabrían todas las atascadas de golpe.
+    reabrir = ([str(c.get("id")) for c in (cadenas or [])
+                if isinstance(c, dict) and c.get("id")][:min(falta, ENCARGOS_POR_PASADA_MAX)] if falta else [])
     if not falta:
         motivo = "hay trabajo listo para los huecos (%d listas, %d huecos)" % (listas, huecos)
     else:

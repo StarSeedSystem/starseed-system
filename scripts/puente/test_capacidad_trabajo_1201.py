@@ -59,17 +59,22 @@ def test_cadenas_atascadas_ignora_sin_cambios_sin_dependientes():
 
 
 def test_cadenas_atascadas_sustituida_sin_sucesora_viva():
-    tareas = {"BBB1": {"id": "BBB1", "depende": []}}
-    muerta = B.cadenas_atascadas(tareas, {"BBB1": {"estado": "sustituida", "por": "BBB1b"}})
+    # (DIR1205F) Solo cuenta si alguien la espera: sin dependientes, reabrirla era resucitar trabajo viejo.
+    tareas = {"BBB1": {"id": "BBB1", "depende": []}, "ZZZ9": {"id": "ZZZ9", "depende": ["BBB1"]}}
+    muerta = B.cadenas_atascadas(tareas, {"BBB1": {"estado": "sustituida", "por": "BBB1b"},
+                                         "ZZZ9": {"estado": "pendiente"}})
     assert [c["id"] for c in muerta] == ["BBB1"]
     assert "sin sucesora viva" in muerta[0]["motivo"]
+    assert B.cadenas_atascadas({"BBB1": {"id": "BBB1", "depende": []}},
+                               {"BBB1": {"estado": "sustituida", "por": "BBB1b"}}) == []
 
     tareas = {
         "BBB1": {"id": "BBB1", "depende": []},
         "BBB1b": {"id": "BBB1b", "depende": []},
+        "ZZZ9": {"id": "ZZZ9", "depende": ["BBB1"]},
     }
     viva = B.cadenas_atascadas(tareas, {"BBB1": {"estado": "sustituida", "por": "BBB1b"},
-                                       "BBB1b": {"estado": "pendiente"}})
+                                       "BBB1b": {"estado": "pendiente"}, "ZZZ9": {"estado": "pendiente"}})
     assert viva == []
 
 
