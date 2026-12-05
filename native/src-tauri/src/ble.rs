@@ -2013,6 +2013,10 @@ mod pruebas {
     #[test]
     fn nucleo_envia_recibe_acusa_y_cierra() {
         use crate::ble_trama::Enlace;
+        // BLE1205A: el núcleo es global y las pruebas del ajuste llaman a `tic` con el reloj adelantado
+        // (+60 s, plazos del canal), que en paralelo vencía el envío que esta espera («left: None» a ratos
+        // en la CI de Linux): una prueba a la vez sobre el núcleo, con el ajuste por defecto.
+        let _g = con_ajuste(true);
         let p = "c:AA:BB:CC:DD:EE:42";
         al_conectar(p, "central", Some("AA:BB:CC:DD:EE:42"), 60);
         let est = ble_estado();
@@ -2078,6 +2082,9 @@ mod pruebas {
 
     #[test]
     fn registro_de_enlaces_con_motivo_y_rotacion() {
+        // BLE1205A: abre y cierra un enlace del núcleo global y lee el último cierre del registro;
+        // otra prueba que cierre el suyo a la vez lo pisaría. Una a la vez.
+        let _g = con_ajuste(true);
         assert_eq!(iso_utc(0), "1970-01-01T00:00:00.000Z");
         assert_eq!(iso_utc(1_700_000_000_123), "2023-11-14T22:13:20.123Z");
         assert_eq!(iso_utc(951_782_400_000), "2000-02-29T00:00:00.000Z", "bisiesto");
