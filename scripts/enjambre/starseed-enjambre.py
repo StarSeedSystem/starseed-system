@@ -2189,6 +2189,7 @@ CUPOS_RPM = {
     "freetheai": 8,
     "antigravity": 3,
     "codex": 1,
+    "opencode": 4,  # (IMG1205A) Zen en el análisis libre, vía `opencode run`
 }
 # (2026-09-14) Cuántos modelos llega a PROBAR una tarea antes de rendirse.
 # Estaba clavado en 2. Con 6 proveedores vivos y ~15 escritores en la rotación, una
@@ -8619,11 +8620,14 @@ def _flota_analisis(forzar=False):
     except Exception:
         informe = {}
     roles = _analista.flota_desde(
-        list(MODELOS) + list(MODELOS_TODOS) + escritores_de_pasarelas(),
+        # (IMG1205A) La misma rotación viva que los escritores, con Zen y Antigravity.
+        escritores_para_analisis(
+            [m for m in list(MODELOS) + list(MODELOS_TODOS) + escritores_de_pasarelas()
+             if m not in MUERTOS]),
         list(REVISORES),
         informe,
         dict(SONDAS),
-        set(CUPOS),
+        set(CUPOS) - (set() if hay_clave_zen() else {"opencode"}),
         base=_analista.flota_fija()["mapa"],
     )
     with _LOCK_FLOTA:
@@ -8758,6 +8762,100 @@ def _consejo_jev_analisis():
     )
 
 
+# ── (IMG1205A) análisis: salida propia, flota de escritores, espera y reparación ──
+ANALISIS_ENFRIAR_S = 10 * 60  # enfriamiento cuando no hay ningún proveedor
+ANALISIS_VUELTAS = 6  # tras esto la tarea queda pendiente para otra tanda, nunca «fallo»
+_CUPO_ZEN = threading.Semaphore(2)
+_CAUSAS_ATASCO = ("ruta de salida no permitida", "ya es de otra tarea",
+                  "muertos, sin clave o sin cuota", "sin proveedores")
+
+
+def corregir_salida_analisis(t, raiz, otras=()):
+    """La tarea con una `salida` plana, permitida y que nadie más usa (solo lee disco).
+    Se respeta la declarada salvo que sea inválida, de otra familia, o que una derivada la
+    comparta (aún sin escribir) con otra tarea de la cola."""
+    if _analista is None or not _analista.es_analisis_libre(t):
+        return t
+    tid = str(t.get("id") or "")
+    destino = _analista.ruta_salida_segura(raiz, t.get("salida"))
+    if destino is not None:
+        previa = _analista._salida_previa(destino[0], t)[0]
+        compartida = _analista._familia_de_tarea(tid) != tid and any(
+            o.get("id") != tid and o.get("salida") == t.get("salida") for o in otras)
+        if previa == "propia" or (previa == "nada" and not compartida):
+            return t
+    nombre = _analista._nombre_seguro(tid)
+    if len(nombre) > 150:
+        nombre = nombre[:130] + "-" + hashlib.sha1(tid.encode("utf-8")).hexdigest()[:12]
+    carpeta = _analista.CARPETA_AGENTES.replace(os.sep, "/")
+    return dict(t, salida="%s/%s.json" % (carpeta, nombre))
+
+
+def escritores_para_analisis(modelos):
+    """PURA. La rotación de escritores con los nombres que entiende el analista: `agy/` es
+    antigravity y de OpenCode Zen entran solo los gratuitos."""
+    fuera = []
+    for m in modelos:
+        if m.startswith("agy/"):
+            m = "antigravity/" + m[4:]
+        if m.startswith("opencode/") and m not in MODELOS_ZEN_GRATIS:
+            continue
+        fuera.append(m)
+    return fuera
+
+
+def _texto_por_opencode(modelo, prompt, timeout):
+    """Texto de un modelo que solo opencode sabe llamar (Zen), como los escritores, pero en
+    una carpeta temporal vacía: nunca en el repositorio."""
+    with _CUPO_ZEN, tempfile.TemporaryDirectory() as carpeta:
+        p = subprocess.Popen(
+            [OPENCODE, "run", prompt, "--model", modelo, "--dir", carpeta],
+            cwd=carpeta, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, text=True, errors="replace",
+            env=entorno_sin_push(entorno_hijo(_sync_opencode_clave(modelo))),
+            start_new_session=True,
+        )
+        try:
+            salida, error = p.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            matar_grupo(p)
+            p.communicate()
+            raise RuntimeError("timeout de opencode con %s" % modelo)
+        finally:
+            recoger_grupo(p)
+    salida = re.sub(r"\x1b\[[0-9;]*m", "", salida or "").strip()
+    if p.returncode != 0 or not salida:
+        raise RuntimeError("opencode %s rc=%s: %s" % (modelo, p.returncode, (error or "")[-300:]))
+    return salida
+
+
+def llamar_llm_analisis(proveedor, modelo, prompt, timeout=120, max_tokens=2500, json_mode=False):
+    if proveedor == "opencode":
+        CUPOS["opencode"].esperar()
+        return _texto_por_opencode("opencode/" + modelo, prompt, timeout)
+    return llamar_llm(proveedor, modelo, prompt, timeout=timeout,
+                      max_tokens=max_tokens, json_mode=json_mode)
+
+
+def atascadas_de_analisis(prog, dia):
+    """PURA. Análisis que fallaron el día `dia` (AAAA-MM-DD) por ruta, salida ajena o falta
+    de proveedores."""
+    return sorted(
+        tid for tid, v in prog.items()
+        if isinstance(v, dict) and v.get("estado") == "fallo" and v.get("tipo") == "analisis"
+        and str(v.get("t") or "").startswith(dia)
+        and any(c in str(v.get("nota") or "") for c in _CAUSAS_ATASCO))
+
+
+def reparar_analisis(dia=None, simular=False):
+    """`--reparar`: devuelve a «pendiente» las atascadas; la ruta se corrige al ejecutarlas."""
+    ids = atascadas_de_analisis(PROG, dia or time.strftime("%Y-%m-%d"))
+    if not simular:
+        for tid in ids:
+            set_estado(tid, estado="pendiente", nota="reparada (IMG1205A): lista para reintentar")
+    return ids
+
+
 def _ejecutar_analisis(t):
     """(2026-09-29) Rama de los sueños profundos: todo lo hace `analista.ejecutar`, con las
     herramientas de ESTE orquestador (llamar_llm con cupos y rotación de claves, salud de
@@ -8786,30 +8884,73 @@ def _ejecutar_analisis(t):
             "tarea de análisis sin analista.py instalado: bash scripts/enjambre/instalar.sh",
         )
         return None
-    return _analista.ejecutar(
-        t,
-        llamar_llm,
-        evento=evento,
-        set_estado=set_estado,
-        latir=latir,
-        disponible=_proveedor_disponible,
-        raiz=ROOT,
-        dir_profundo=os.path.join(MEM, "dream", "profundo"),
-        log=registrar,
-        paso_local=_paso_local,
-        es_aviso_de_cuota=es_aviso_de_cuota,
-        marcar_sin_cupo=marcar_sin_cupo,
-        espera_429_s=ESPERA_429_S,
-        espera_proveedor_s=ESPERA_PROVEEDOR_S,
-        flota=_flota_analisis,
-        cupo_libre=_cupo_libre,
-        refrescar=_refrescar_flota,
-        consejo=_consejo_jev_analisis(),
-        # (IMG1024E) El analista puede pedir quitar más secciones (p. ej. «salida» al reimaginar).
-        contexto=lambda excluir=(), **kw: _contexto_agente(
-            excluir=("herramientas",) + tuple(excluir or ()), **kw
-        ),
-    )
+    # (IMG1205A) La salida se corrige ANTES: una derivada nunca falla por la ruta heredada.
+    t = corregir_salida_analisis(t, ROOT, list(TAREAS_POR_ID.values()))
+    if (_analista.es_analisis_libre(t) and not str(t.get("prompt") or "").strip()
+            and not isinstance(t.get("propuesta"), dict)):
+        # Mal formada de origen: reintentarla daría lo mismo. Se aparta para el revisor.
+        nota = "apartada: sin encargo (falta «prompt»); hay que corregir la cola, no reintentar"
+        set_estado(tid, estado="bloqueada", nota=nota, tipo="analisis")
+        evento("aviso", tid, nota)
+        return None
+
+    for vuelta in range(1, ANALISIS_VUELTAS + 1):
+        sin_nadie, fallos = [], []
+
+        def avisar(tipo, tarea, texto, *resto):
+            if tipo == "fallo" and "sin proveedores" in texto:
+                sin_nadie.append(texto)
+                tipo = "aviso"
+            evento(tipo, tarea, texto, *resto)
+
+        def anotar(tarea, **kw):
+            # Un «fallo» se retiene: si fue por falta de proveedor, no llega a publicarse.
+            if kw.get("estado") == "fallo":
+                fallos.append((tarea, kw))
+            else:
+                set_estado(tarea, **kw)
+
+        resultado = _analista.ejecutar(
+            t,
+            llamar_llm_analisis,
+            evento=avisar,
+            set_estado=anotar,
+            latir=latir,
+            disponible=_proveedor_disponible,
+            raiz=ROOT,
+            dir_profundo=os.path.join(MEM, "dream", "profundo"),
+            log=registrar,
+            paso_local=_paso_local,
+            es_aviso_de_cuota=es_aviso_de_cuota,
+            marcar_sin_cupo=marcar_sin_cupo,
+            espera_429_s=ESPERA_429_S,
+            espera_proveedor_s=ESPERA_PROVEEDOR_S,
+            flota=_flota_analisis,
+            cupo_libre=_cupo_libre,
+            refrescar=_refrescar_flota,
+            # Tras un enfriamiento se empieza sin los vetos de la vuelta anterior.
+            salud=_analista.SaludFlota() if vuelta > 1 else None,
+            consejo=_consejo_jev_analisis(),
+            # (IMG1024E) El analista puede pedir quitar más secciones (p. ej. «salida» al reimaginar).
+            contexto=lambda excluir=(), **kw: _contexto_agente(
+                excluir=("herramientas",) + tuple(excluir or ()), **kw
+            ),
+        )
+        if not sin_nadie:
+            for tarea, kw in fallos:
+                set_estado(tarea, **kw)
+            return resultado
+        if vuelta < ANALISIS_VUELTAS:
+            nota = "sin proveedores: espero %d min (vuelta %d de %d)" % (
+                ANALISIS_ENFRIAR_S // 60, vuelta, ANALISIS_VUELTAS)
+            registrar(nota)
+            set_estado(tid, estado="en_curso", nota=nota, tipo="analisis")
+            for _ in range(ANALISIS_ENFRIAR_S // 50):
+                latir(tid, "analizando", subfase="esperando proveedor", tipo="analisis")
+                time.sleep(50)
+    set_estado(tid, estado="pendiente", tipo="analisis",
+               nota="sin proveedores tras %d vueltas: queda para otra tanda" % ANALISIS_VUELTAS)
+    return None
 
 
 def revision_bloqueante(rev):
@@ -10748,6 +10889,12 @@ def main():
     if len(sys.argv) < 2:
         print(__doc__)
         sys.exit(1)
+    if sys.argv[1] == "--reparar":
+        simular = "--simular" in sys.argv
+        ids = reparar_analisis(simular=simular)
+        print("%d análisis atascados hoy %s: %s" % (
+            len(ids), "(simulación)" if simular else "devueltos a pendiente", ", ".join(ids) or "—"))
+        return
     cola = json.load(open(sys.argv[1], encoding="utf-8"))
     cola = cola if isinstance(cola, list) else cola.get("tareas") or []
     workers = (
