@@ -193,6 +193,12 @@ TIPOS_DIRECTOR: dict[str, dict[str, Any]] = {
         "enfriamiento_s": 30,
         "descripcion": "Protectores: seguridad, claves, accesos, integridad",
     },
+    "resultados": {
+        "ritmo_s": 30 * 60,  # (SIS1205A) ¿el trabajo llega a main?
+        "disparadores": ["resultados_sin_medir"],
+        "enfriamiento_s": 25 * 60,
+        "descripcion": "Director de resultados: mide lo que llega a main, aparta lo que falla igual y avisa",
+    },
     "reactivador_completo": {
         "ritmo_s": REACTIVADOR_COMPLETO_INTERVALO_S,
         "disparadores": ["periodico", "muchos_avisos", "sistema_inestable"],
@@ -376,6 +382,12 @@ def _eval_disparador(nombre: str, estado: dict[str, Any], cfg: dict[str, Any]) -
 
     if nombre == "worktree_bloqueado":
         return False, "sin worktrees bloqueados"
+
+    if nombre == "resultados_sin_medir":
+        # Solo arranca la primera vez; después manda el ritmo de 30 min.
+        if not (estado.get("ultimo_disparo") or {}).get("resultados"):
+            return True, "resultados sin medir todavía"
+        return False, "resultados ya medidos"
 
     if nombre == "periodico":
         ult = estado.get("ultimo_reactivador_completo", 0)

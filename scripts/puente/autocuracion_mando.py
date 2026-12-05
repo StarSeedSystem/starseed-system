@@ -875,6 +875,22 @@ def _revisor_almacenamiento_en_fondo() -> bool:
         return False
 
 
+def _vigia_resultados_en_fondo() -> bool:
+    """(SIS1205A) `vigia_resultados.py revisar --aplicar` suelto; tiene su propio cerrojo.
+    En una prueba no se lanza nunca: la pasada real toca GitHub, el chat y las colas."""
+    try:
+        import director_chat
+        if director_chat.en_pruebas():
+            return False
+        with open("/tmp/starseed-vigia-resultados.log", "a", encoding="utf-8") as log:
+            subprocess.Popen([sys.executable, os.path.join(DIRECTORIO, "vigia_resultados.py"), "revisar", "--aplicar"],
+                             cwd=RAIZ, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                             start_new_session=True)
+        return True
+    except (OSError, ImportError):
+        return False
+
+
 def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: bool, avisar_fn,
                                  real: bool = True) -> list[str]:
     """Consulta la agenda de directores y dispara los que tocan según su ritmo y disparadores.
@@ -972,6 +988,17 @@ def _consultar_agenda_y_disparar(estado: dict[str, Any], ahora: float, dirijo: b
         """Ejecuta la acción correspondiente al tipo de director."""
         if tipo == "capacidad":
             return {"ok": True, "hecho": "_buscar()"} if _buscar() else {"ok": False}
+        elif tipo == "resultados":
+            # (SIS1205A) En segundo plano: consulta GitHub y la CLI de Claude y el vigía no espera.
+            # El pulso que se enseña en Genesis es el de la pasada anterior.
+            lanzado = False
+            if real:
+                import vigia_resultados as VR
+                lanzado = _vigia_resultados_en_fondo()
+                linea = VR.ultimo_pulso()
+                if linea:
+                    hechos_agenda.append(linea)
+            return {"ok": True, "hecho": "resultados: %s" % ("pasada lanzada" if lanzado else "sin lanzar")}
         elif tipo == "restauradores":
             return {"ok": True, "hecho": "_servicios()"} if _servicios() else {"ok": False}
         elif tipo == "supervisores":
