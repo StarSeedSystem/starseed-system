@@ -653,7 +653,6 @@ export const BUILTIN_CONNECTORS: Connector[] = [
     docsUrl: "https://docs.archivebox.io",
     configHint: "URL de tu instancia (envío a archive.org apagado)",
   },
-<<<<<<< HEAD
 
   // ── Contenido vivo (CVV1028J) · servicios externos Spline y Higgsfield ──
   {
@@ -684,8 +683,6 @@ export const BUILTIN_CONNECTORS: Connector[] = [
     docsUrl: "https://higgsfield.ai",
     configHint: "Nombre de tu clave en la bóveda (jamás el valor de la clave)",
   },
-=======
->>>>>>> 32ae3a7d0 (salvavidas · RLB1020S: trabajo del agente antes de las puertas (tsc / vitest))
 ];
 
 /** Lookup rápido por id (para no recorrer el array en cada acceso). */
