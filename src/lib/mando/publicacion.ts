@@ -61,6 +61,17 @@ export type ManifiestoPublicacion = EstadoPublicacion & {
 
 const COMANDO_PUSH = "git push origin main";
 
+const TROZO_EVENTOS = 1024 * 1024;
+const MAX_LINEA_A_MEDIAS = 1024 * 1024;
+const SALTO = 0x0a;
+const MARCA_VERIFICA = Buffer.from("verifica", "utf8");
+
+let _bytesLeidosUltimaVez = 0;
+/** Exportado para pruebas: cuántos bytes se han leído en la última operación incremental. */
+export function bytesLeidosUltimaVez(): number {
+    return _bytesLeidosUltimaVez;
+}
+
 /** Ruta relativa (nunca absoluta) del manifiesto pendiente de publicar. */
 const ARCHIVO_MANIFIESTO = path.join("starseed_memory_root", "relevo", "publicacion-pendiente.json");
 
@@ -140,28 +151,9 @@ export function interpretarComprobaciones(
     return { tsc, vitest };
 }
 
-// ─── Lector incremental de eventos.jsonl (SUP0511A, 05-11) ───────────────────
-// POR QUÉ. `leerComprobaciones` hacía `readFile` de `eventos.jsonl` ENTERO (31,5 MB el 05-11,
-// y crece cada día), lo partía en ~200 000 líneas y hacía un `JSON.parse` de cada una para
-// encontrar el último `verificado` (del 09-10). `/metagenesis` pide `/api/mando/publicacion`
-// cada 30 s por cliente abierto: con eso el montón de Genesis subía de 392 a 1085 MB en un
-// minuto (`large_object_space` de 108 a 705 MB) y next-server murió seis veces entre el 04-11
-// y el 05-11 con «Reached heap limit». Regla de la supervisión: un registro que crece no se
-// lee entero; se lee lo añadido.
-// QUÉ HACE. Lee por trozos (1 MB) solo lo añadido desde la última vez, en bytes; solo decodifica
-// y parsea las líneas que contienen «verifica» (las únicas que pueden ser `verificado` o
-// `verificacion_fallida`); guarda la línea a medias del final hasta que se complete y vuelve a
-// empezar si el archivo encoge o es otro (rotado). El resultado es el mismo que interpretar el
-// archivo entero de una vez.
-
-/** Tamaño de cada lectura de `eventos.jsonl`. */
-const TROZO_EVENTOS = 1024 * 1024;
-/** Una línea a medias más larga que esto no es un evento: se descarta en vez de crecer. */
-const MAX_LINEA_A_MEDIAS = 1024 * 1024;
-const SALTO = 0x0a;
-const MARCA_VERIFICA = Buffer.from("verifica", "utf8");
-
-/** PURA: las líneas completas de `bloque` (sin el salto final) que contienen «verifica». */
+/**
+ * PURA: las líneas completas de `bloque` (sin el salto final) que contienen «verifica».
+ */
 export function lineasConVerificacion(bloque: Buffer): string[] {
     const lineas: string[] = [];
     let desde = 0;
@@ -191,7 +183,7 @@ type MemoriaEventos = {
 const BYTES_CABEZA = 256;
 
 function memoriaNueva(ruta: string, ino: number): MemoriaEventos {
-    return { ruta, ino, offset: 0, cabeza: Buffer.alloc(0), aMedias: Buffer.alloc(0), estado: { tsc: null, vitest: null } };
+    return { ruta, ino, offset: 0, cabeza: Buffer.allocUnsafe(0), aMedias: Buffer.allocUnsafe(0), estado: { tsc: null, vitest: null } };
 }
 
 /**
@@ -202,7 +194,7 @@ function memoriaNueva(ruta: string, ino: number): MemoriaEventos {
 export function crearLectorVerificaciones(
     opciones: { trozo?: number } = {},
 ): (ruta: string) => Promise<EstadoVerificaciones> {
-    const trozo = Math.max(16, opciones.trozo ?? TROZO_EVENTOS);
+    const trozoOpc = Math.max(16, opciones.trozo ?? TROZO_EVENTOS);
     let memoria: MemoriaEventos | null = null;
     let enVuelo: { ruta: string; promesa: Promise<EstadoVerificaciones> } | null = null;
 
@@ -213,34 +205,52 @@ export function crearLectorVerificaciones(
             memoria && memoria.ruta === ruta && memoria.ino === ino && info.size >= memoria.offset
                 ? memoria
                 : memoriaNueva(ruta, ino);
+        
         if (info.size === actual.offset) {
             memoria = actual;
+            _bytesLeidosUltimaVez = 0;
             return actual.estado;
         }
+
         const archivo = await open(ruta, "r");
         try {
             if (actual.offset > 0 && actual.cabeza.length > 0) {
                 const vista = Buffer.alloc(actual.cabeza.length);
                 const { bytesRead } = await archivo.read(vista, 0, vista.length, 0);
-                if (bytesRead !== vista.length || !vista.equals(actual.cabeza)) actual = memoriaNueva(ruta, ino);
+                if (bytesRead !== vista.length || !vista.equals(actual.cabeza)) {
+                    actual = memoriaNueva(ruta, ino);
+                }
             }
-            const buffer = Buffer.allocUnsafe(trozo);
+            
+            const buffer = Buffer.allocUnsafe(trozoOpc);
             let { offset, cabeza, aMedias, estado } = actual;
+            let bytesLeidosEnEstaLlamada = 0;
+
             while (offset < info.size) {
-                const { bytesRead } = await archivo.read(buffer, 0, Math.min(trozo, info.size - offset), offset);
+                const aLeer = Math.min(trozoOpc, info.size - offset);
+                const { bytesRead } = await archivo.read(buffer, 0, aLeer, offset);
                 if (bytesRead <= 0) break;
-                if (offset === 0) cabeza = Buffer.from(buffer.subarray(0, Math.min(bytesRead, BYTES_CABEZA)));
+                
+                if (offset === 0) {
+                    cabeza = Buffer.from(buffer.subarray(0, Math.min(bytesRead, BYTES_CABEZA)));
+                }
+                
                 offset += bytesRead;
+                bytesLeidosEnEstaLlamada += bytesRead;
+                
                 const leido = buffer.subarray(0, bytesRead);
                 const bloque = aMedias.length > 0 ? Buffer.concat([aMedias, leido]) : leido;
                 const ultimoSalto = bloque.lastIndexOf(SALTO);
-                const resto = ultimoSalto < 0 ? bloque : bloque.subarray(ultimoSalto + 1);
+                
                 if (ultimoSalto >= 0) {
                     estado = interpretarComprobaciones(lineasConVerificacion(bloque.subarray(0, ultimoSalto)), estado);
+                    const resto = bloque.subarray(ultimoSalto + 1);
+                    aMedias = resto.length > MAX_LINEA_A_MEDIAS ? Buffer.allocUnsafe(0) : Buffer.from(resto);
+                } else {
+                    aMedias = bloque.length > MAX_LINEA_A_MEDIAS ? Buffer.allocUnsafe(0) : Buffer.from(bloque);
                 }
-                // Copia: `buffer` se reutiliza en la vuelta siguiente.
-                aMedias = resto.length > MAX_LINEA_A_MEDIAS ? Buffer.alloc(0) : Buffer.from(resto);
             }
+            _bytesLeidosUltimaVez = bytesLeidosEnEstaLlamada;
             memoria = { ruta, ino, offset, cabeza, aMedias, estado };
             return estado;
         } finally {
@@ -262,6 +272,55 @@ export function crearLectorVerificaciones(
 /** El lector de Genesis: uno por proceso, así cada petición solo lee lo añadido. */
 const lectorVerificaciones = crearLectorVerificaciones();
 
+/**
+ * Función PURA: combina el estado anterior con un nuevo trozo de texto.
+ * Solo procesa líneas completas (lo que queda tras el último \n va a `resto`).
+ */
+export function avanzarComprobaciones(
+    estado: { tsc: EstadoComprobacion | null; vitest: EstadoComprobacion | null; resto: string },
+    trozo: string,
+): { tsc: EstadoComprobacion | null; vitest: EstadoComprobacion | null; resto: string } {
+    const textoCompleto = estado.resto + trozo;
+    const ultimoSalto = textoCompleto.lastIndexOf("\n");
+    if (ultimoSalto < 0) {
+        return { ...estado, resto: textoCompleto };
+    }
+    
+    const completo = textoCompleto.substring(0, ultimoSalto);
+    const resto = textoCompleto.substring(ultimoSalto + 1);
+    
+    // Prefiltro barato antes de interpretarComprobaciones
+    const lineas = completo.split("\n").filter(l => l.includes("\"verifica"));
+    const nuevoEstado = interpretarComprobaciones(lineas, {
+        tsc: estado.tsc as "ok" | "falla" | null,
+        vitest: estado.vitest as "ok" | "falla" | null
+    });
+    
+    return {
+        tsc: nuevoEstado.tsc as EstadoComprobacion | null,
+        vitest: nuevoEstado.vitest as EstadoComprobacion | null,
+        resto
+    };
+}
+
+/**
+ * Lee las comprobaciones de un archivo específico de forma incremental.
+ * Mantiene el estado en caché por ruta.
+ */
+export async function leerComprobacionesDe(ruta: string): Promise<Comprobaciones> {
+    try {
+        const interpretado = await lectorVerificaciones(ruta);
+        const bloqueantes = await obtenerRevisionesBloqueantes();
+        return {
+            tsc: (interpretado.tsc ?? "desconocido") as EstadoComprobacion,
+            vitest: (interpretado.vitest ?? "desconocido") as EstadoComprobacion,
+            revisionesBloqueantes: bloqueantes,
+        };
+    } catch {
+        return { tsc: "desconocido", vitest: "desconocido", revisionesBloqueantes: 0 };
+    }
+}
+
 /** Ejecuta una orden `git` de solo lectura con tope de 15 s; devuelve `stdout` o `""`. */
 async function git(args: string[]): Promise<string> {
     try {
@@ -282,55 +341,29 @@ let cacheRevisiones: { ruta: string; mtimeMs: number; size: number; cuenta: numb
 
 /** Cuenta las revisiones bloqueantes del último informe de revisión, si existe. */
 export async function obtenerRevisionesBloqueantes(): Promise<number> {
-    // El orquestador anota el dictamen en `olas/revisiones.md`; un marcador «bloqueante»
-    // o «sí, bloqueante» indica que esa revisión impide publicar. Se cuentan por sección.
     for (const rutaRel of ["starseed_memory_root/olas/revisiones.md", "olas/revisiones.md"]) {
         const rutaAbs = path.join(raizDelProyecto(), rutaRel);
         try {
             const info = await stat(rutaAbs);
-            const mtimeMs = info.mtimeMs;
-            const size = info.size;
-
-            if (cacheRevisiones && cacheRevisiones.ruta === rutaAbs && cacheRevisiones.mtimeMs === mtimeMs && cacheRevisiones.size === size) {
+            if (cacheRevisiones && cacheRevisiones.ruta === rutaAbs && cacheRevisiones.mtimeMs === info.mtimeMs && cacheRevisiones.size === info.size) {
                 return cacheRevisiones.cuenta;
             }
-
             const texto = await readFile(rutaAbs, "utf8");
             const cuenta = contarBloqueantes(texto);
-            cacheRevisiones = { ruta: rutaAbs, mtimeMs, size, cuenta };
+            cacheRevisiones = { ruta: rutaAbs, mtimeMs: info.mtimeMs, size: info.size, cuenta };
             return cuenta;
-        } catch {
-            // se prueba la siguiente ruta
-        }
+        } catch { /* ignorar y probar siguiente */ }
     }
     return 0;
 }
 
-/**
- * Lee el último `verificado`/`verificacion_fallida` de `eventos.jsonl` y traduce a comprobaciones.
- * (SUP0511A) Nunca lo lee entero: el lector incremental solo lee lo añadido desde la última vez.
- */
 async function leerComprobaciones(): Promise<Comprobaciones> {
-    let resultado = { tsc: "desconocido", vitest: "desconocido" } as Comprobaciones;
-    // Las revisiones bloqueantes se leen aparte (archivo de texto, no el jsonl).
-    const bloqueantes = await obtenerRevisionesBloqueantes();
-    try {
-        const interpretado = await lectorVerificaciones(path.join(raizDelProyecto(), ARCHIVO_EVENTOS));
-        resultado = {
-            tsc: interpretado.tsc ?? "desconocido",
-            vitest: interpretado.vitest ?? "desconocido",
-            revisionesBloqueantes: bloqueantes,
-        };
-    } catch {
-        resultado = { tsc: "desconocido", vitest: "desconocido", revisionesBloqueantes: bloqueantes };
-    }
-    return resultado;
+    return leerComprobacionesDe(path.join(raizDelProyecto(), ARCHIVO_EVENTOS));
 }
 
 /**
  * Reúne el estado de publicación: rama, HEAD, commits sin publicar (respecto a
  * `origin/main`), archivos y áreas tocadas, comprobaciones y el comando exacto.
- * TODO es solo lectura de git y de disco; nunca ejecuta push ni despliegues.
  */
 export async function leerPublicacion(): Promise<EstadoPublicacion> {
     const [rama, head, sinPublicarRaw, logRaw, diffRaw, archivosRaw, comprobaciones] =
@@ -359,9 +392,7 @@ export async function leerPublicacion(): Promise<EstadoPublicacion> {
         .map((l) => l.trim())
         .filter(Boolean);
     const archivosCambiados = rutasArchivos.length;
-    // La suma de cambios la da `git diff --shortstat`; si no hay, 0.
-    const suma = /(\d+)\s+files? changed/.exec(diffRaw);
-    void suma;
+    void diffRaw;
 
     return {
         generadoEn: new Date().toISOString(),
@@ -377,9 +408,7 @@ export async function leerPublicacion(): Promise<EstadoPublicacion> {
 }
 
 /**
- * Escribe `publicacion-pendiente.json` con todo el estado, la nota y la fecha,
- * y devuelve ese manifiesto. NO hace push: solo deja constancia para que Alex
- * acepte y publique desde su terminal.
+ * Escribe `publicacion-pendiente.json` con todo el estado, la nota y la fecha.
  */
 export async function prepararPublicacion(nota: string): Promise<ManifiestoPublicacion> {
     const estado = await leerPublicacion();
