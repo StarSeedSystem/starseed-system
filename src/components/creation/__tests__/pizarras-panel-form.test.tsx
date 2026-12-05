@@ -69,7 +69,7 @@ describe("PizarrasPanel", () => {
     expect(screen.getByText("Publicar")).toBeInTheDocument();
   });
 
-  it("el textarea de comentario lleva aria-label (sin label visible)", async () => {
+  it("el textarea de comentario queda ligado a su etiqueta visible por id", async () => {
     vi.mocked(canvas.listCanvases).mockResolvedValue([
       {
         id: "c1",
