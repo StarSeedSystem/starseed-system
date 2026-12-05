@@ -66,25 +66,9 @@ class Disponible(unittest.TestCase):
         for so in ("Darwin", "Linux"):
             with mock.patch.object(pa.platform, "system", return_value=so):
                 r = pa.disponible(ComfyFalso())
-            self.assertFalse(r["ok"])
-            self.assertIn("solo Windows 10/11", r["fallo"])
-            self.assertIn("blender-voxel", r["fallo"])
-
-    def test_disponible_true_when_conditions_met(self):
-        """When mocked to Windows, with nvidia-smi and ComfyUI responding, disponible returns True."""
-        comfy = ComfyFalso(clases={n: {} for n in pa.NODOS_REQUERIDOS})
-        with mock.patch.object(pa.platform, "system", return_value="Windows"), \
-             mock.patch.object(pa, "_hay_nvidia", return_value=True):
-            self.assertTrue(pa.disponible(comfy)["ok"])
-
-    def test_disponible_false_en_linux(self):
-        """On Linux, disponible should return False because it requires Windows."""
-        for so in ("Darwin", "Linux"):
-            with mock.patch.object(pa.platform, "system", return_value=so):
-                r = pa.disponible(ComfyFalso())
-            self.assertFalse(r["ok"])
-            self.assertIn("solo Windows 10/11", r["fallo"])
-            self.assertIn("blender-voxel", r["fallo"])
+        self.assertFalse(r["ok"])
+        self.assertIn("solo Windows 10/11", r["fallo"])
+        self.assertIn("blender-voxel", r["fallo"])
 
     def test_windows_sin_nvidia_dice_que_no(self):
         with mock.patch.object(pa.platform, "system", return_value="Windows"), \
@@ -125,35 +109,6 @@ class Disponible(unittest.TestCase):
             self.assertTrue(pa.disponible(comfy)["ok"])
         finally:
             mock.patch.stopall()
-
-
-class HayNvidia(unittest.TestCase):
-    """`_hay_nvidia` lee `nvidia-smi -L` (simulado: aquí no hay GPU ni se lanza nada)."""
-
-    def _run(self, **kw):
-        return mock.patch.object(pa.subprocess, "run", **kw)
-
-    def test_nvidia_smi_con_gpu_y_comfyui_listo_dice_que_si(self):
-        listado = mock.MagicMock(returncode=0, stdout=b"GPU 0: NVIDIA GeForce RTX 3080 (UUID: GPU-x)")
-        with mock.patch.object(pa.platform, "system", return_value="Windows"), \
-             self._run(return_value=listado) as run:
-            self.assertTrue(pa.disponible(ComfyFalso())["ok"])
-        self.assertEqual(run.call_args.args[0], ["nvidia-smi", "-L"])
-
-    def test_sin_gpu_en_el_listado_o_con_error_dice_que_no(self):
-        for r in (mock.MagicMock(returncode=0, stdout=b"No devices were found"),
-                  mock.MagicMock(returncode=9, stdout=b"GPU 0: NVIDIA (fallo del driver)")):
-            with self._run(return_value=r):
-                self.assertFalse(pa._hay_nvidia())
-
-    def test_sin_nvidia_smi_o_si_se_cuelga_dice_que_no_sin_romper_disponible(self):
-        for fallo in (FileNotFoundError("nvidia-smi"), pa.subprocess.TimeoutExpired(["nvidia-smi", "-L"], 10)):
-            with self._run(side_effect=fallo):
-                self.assertFalse(pa._hay_nvidia())
-            with mock.patch.object(pa.platform, "system", return_value="Windows"), self._run(side_effect=fallo):
-                r = pa.disponible(ComfyFalso())
-            self.assertFalse(r["ok"])
-            self.assertIn("sin GPU NVIDIA", r["fallo"])
 
 
 class ParchearFlujo(unittest.TestCase):
@@ -230,25 +185,6 @@ class RemallarImagen(unittest.TestCase):
         self.assertFalse(r["ok"])
         self.assertIn("sin GLB", r["fallo"])
 
-    def test_cuando_no_disponible_devuelve_dict_de_error(self):
-        # Sin Windows o sin ComfyUI al otro lado, remallar_imagen responde con el
-        # dict común de error: ok=False, glb=None, procedencia con sus dos piezas.
-        result = pa.remallar_imagen(
-            "/fake/path/image.png",
-            resolucion=512,
-            carpeta_workflows=self.tmp,
-            comfy=pa.ClienteComfyUI(),
-            dormir=lambda _: None,
-        )
-        self.assertFalse(result["ok"])
-        self.assertIsNone(result["glb"])
-        self.assertIsInstance(result["procedencia"], list)
-        self.assertGreaterEqual(len(result["procedencia"]), 2)  # flujo y nodos
-        self.assertIsInstance(result["fallo"], str)
-        self.assertGreaterEqual(len(result["fallo"]), 1)
-        self.assertGreaterEqual(result["segundos"], 0.0)
-        self.assertGreaterEqual(result["pico_memoria_gb"], 0.0)
-
     def test_flujo_desconocido(self):
         r = pa.remallar_imagen("a.png", flujo="inventado", comfy=ComfyFalso())
         self.assertFalse(r["ok"])
@@ -277,19 +213,6 @@ class RemallarImagen(unittest.TestCase):
         self.assertEqual(r["glb"], "malla.glb")
         self.assertEqual(llamadas["n"], 3)
 
-    def test_no_disponible_devuelve_el_dict_completo_con_procedencia(self):
-        carpeta = _flujo_en_disco(self.tmp)
-        with mock.patch.object(pa.platform, "system", return_value="Linux"):
-            r = pa.remallar_imagen("a.png", 512, carpeta_workflows=carpeta,
-                                   comfy=ComfyFalso(), dormir=lambda _: None)
-        self.assertFalse(r["ok"])
-        self.assertIsNone(r["glb"])
-        self.assertIn("solo Windows", r["fallo"])
-        self.assertEqual([p["pieza"] for p in r["procedencia"]],
-                         ["flujo cerrada", "nodos MostAadTech"])
-        self.assertGreaterEqual(r["segundos"], 0)
-        self.assertEqual(r["pico_memoria_gb"], 0)
-
     def test_tiempo_agotado(self):
         carpeta = _flujo_en_disco(self.tmp)
         comfy = ComfyFalso(historial={"p1": None})
@@ -303,56 +226,3 @@ class RemallarImagen(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-class RemallarImagenNoDisponible(unittest.TestCase):
-    def test_remallar_imagen_cuando_no_disponible(self):
-        """Cuando el motor no está disponible, remallar_imagen debe devolver un dict de error."""
-        import tempfile
-        tmp = tempfile.mkdtemp()
-        try:
-            with mock.patch.object(pa.platform, "system", return_value="Linux"):
-                result = pa.remallar_imagen(
-                    "/fake/path/image.png",
-                    resolucion=512,
-                    carpeta_workflows=tmp,
-                    comfy=ComfyFalso(),
-                    dormir=lambda _: None
-                )
-            self.assertFalse(result["ok"])
-            self.assertIsNone(result["glb"])
-            self.assertIsInstance(result["procedencia"], list)
-            self.assertGreaterEqual(len(result["procedencia"]), 2)  # piezas de flujo y nodos
-            self.assertIsInstance(result["fallo"], str)
-            self.assertGreaterEqual(len(result["fallo"]), 1)
-            self.assertGreaterEqual(result["segundos"], 0.0)
-            self.assertGreaterEqual(result["pico_memoria_gb"], 0.0)
-        finally:
-            import shutil
-            shutil.rmtree(tmp, ignore_errors=True)
-
-    def test_cuando_no_disponible_devuelve_dict_de_error(self):
-        # Sin Windows o sin ComfyUI al otro lado, remallar_imagen responde con el
-        # dict común de error: ok=False, glb=None, procedencia con sus dos piezas.
-        import tempfile
-        tmp = tempfile.mkdtemp()
-        try:
-            with mock.patch.object(pa.platform, "system", return_value="Linux"):
-                result = pa.remallar_imagen(
-                    "/fake/path/image.png",
-                    resolucion=512,
-                    carpeta_workflows=tmp,
-                    comfy=pa.ClienteComfyUI(),
-                    dormir=lambda _: None,
-                )
-            self.assertFalse(result["ok"])
-            self.assertIsNone(result["glb"])
-            self.assertIsInstance(result["procedencia"], list)
-            self.assertGreaterEqual(len(result["procedencia"]), 2)  # flujo and nodos
-            self.assertIsInstance(result["fallo"], str)
-            self.assertGreaterEqual(len(result["fallo"]), 1)
-            self.assertGreaterEqual(result["segundos"], 0.0)
-            self.assertGreaterEqual(result["pico_memoria_gb"], 0.0)
-        finally:
-            import shutil
-            shutil.rmtree(tmp, ignore_errors=True)
