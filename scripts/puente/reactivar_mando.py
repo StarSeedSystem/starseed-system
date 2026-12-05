@@ -306,8 +306,11 @@ def paso_agenda_directores():
     # Historial de reparaciones
     estado["historial_reparaciones"] = []
 
-    # Reactivador en marcha (este mismo)
-    estado["reactivador_en_marcha"] = True
+    # Reactivador en marcha: NO marcar como True aquí, porque eso bloquea
+    # a TODOS los directores (ver agenda_directores.py:471). El flag
+    # reactivador_en_marcha solo debe ser True cuando el reactivador_completo
+    # se está EJECUTANDO, no cuando se consulta la agenda.
+    estado["reactivador_en_marcha"] = False
 
     sched = AD.DirectorSchedule()
     disparados = []
