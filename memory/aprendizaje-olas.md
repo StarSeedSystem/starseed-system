@@ -8098,3 +8098,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `RTMGP1011-1ECCC4dobjb` — otra cosa: sin decisión en 0 h; rama ola/RTMGP1011-1ECCC4dobjb conservada
 - `RTCOL1012Ld-d2` — otra cosa: sin decisión en 0 h; rama ola/RTCOL1012Ld-d2 conservada
 - `IMN1021L` — otra cosa: sin decisión en 0 h; rama ola/IMN1021L conservada
+
+## 2026-12-05 02:03 · mg-oracle-1204-1809
+
+**Lo que se pidió.** Titanio (Ti⁴⁺) en la sílice
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (MC1013TCb, LYS1018Kb, FSH1018Fb, FS1013Cb, DSN1025Db, CTD1107Dc). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `MC1013TCb` — no escribió nada
+- `LYS1018Kb` — no escribió nada
+- `FSH1018Fb` — no escribió nada
+- `FS1013Cb` — no escribió nada
+- `DSN1025Db` — no escribió nada
+- `CTD1107Dc` — no escribió nada
