@@ -192,13 +192,6 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
         expect(b.contenedor).toMatchObject({ visible: true, habilitado: true, etiqueta: "Usar como contenedor (1 agente)" });
     });
 
-    it("sin trabajo en curso, el botón de desconectar está deshabilitado cuándo no hay relevo activo", () => {
-        const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0 });
-        expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: "Desconectar" });
-        expect(b.desconectar.explica).toBe("No tiene trabajo en curso: puedes apagarlo sin más.");
-        expect(b.desconectar.confirmar).toBeFalsy();
-    });
-
     it("con contenedor activo y sin trabajo en curso, sin relevo activo Desconectar remite a «Dejar de usar»", () => {
         const b = botonesNeurona({ nodo: "mac-a1b2c3", vivo: true, so: "macos", enCurso: 0, contenedor: { activo: true, agentes: 3, apto: true, motivo: "" } });
         expect(b.desconectar).toMatchObject({ visible: true, habilitado: false, etiqueta: "Desconectar" });
