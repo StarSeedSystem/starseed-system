@@ -222,6 +222,12 @@ def _hasta(valor):
 #: Proveedores propios de Pi en la nube con otro nombre en la salud compartida (la clave es la misma).
 SALUD_PI = {"gemini": "google"}
 
+#: Modelos retirados / fin de vida por proveedor (se mueven a _retirados automáticamente).
+MODELOS_RETIRADOS = {
+    "nvidia": "NIM 410 fin de vida (modelo retired)",
+    "xkiro": "xKiro 404 model_retired (ya no es gratis)",
+}
+
 
 def estado_proveedor(salud, prov, ahora_txt):
     """PURA: por qué la salud compartida aparta al proveedor ("" si no lo aparta). Mira su nombre en
@@ -447,3 +453,30 @@ def fallo_de_modelo(error):
     """PURA: el `thread spawn` falló por el modelo o el harness (HTTP 400, «Select a model…»): el
     hilo no se abrió y se puede probar el siguiente candidato sin gastar la tarea."""
     return bool(error) and bool(FALLO_DE_MODELO.search(str(error)))
+
+
+def clasificar_error(error):
+    """PURA: clasifica el error del CLI en tipo y motivo. Devuelve dict con:
+    - tipo: 'retirado' | 'cupo' | 'clave' | 'otro'
+    - motivo: descripción corta del problema
+    - reintentar: bool (se puede intentar con otro modelo del mismo harness)
+    - proximo_modelo: str o None (modelo alternativo sugerido)
+    """
+    if not error:
+        return {"tipo": "otro", "motivo": "", "reintentar": False, "proximo_modelo": None}
+    
+    err_str = str(error).lower()
+    
+    if "404" in err_str or "model_retired" in err_str or "not found" in err_str:
+        return {"tipo": "retirado", "motivo": "modelo retirado", "reintentar": True, "proximo_modelo": None}
+    
+    if "410" in err_str or "end of life" in err_str or "fin de vida" in err_str:
+        return {"tipo": "retirado", "motivo": "modelo de fin de vida (410)", "reintentar": True, "proximo_modelo": None}
+    
+    if "429" in err_str or "too many requests" in err_str or "rate limit" in err_str:
+        return {"tipo": "cupo", "motivo": "cupo agotado (429)", "reintentar": True, "proximo_modelo": None}
+    
+    if "no api key" in err_str or "missing or malformed api key" in err_str:
+        return {"tipo": "clave", "motivo": "clave de API no encontrada", "reintentar": False, "proximo_modelo": None}
+    
+    return {"tipo": "otro", "motivo": str(error), "reintentar": False, "proximo_modelo": None}

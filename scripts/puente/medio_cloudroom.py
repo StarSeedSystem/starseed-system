@@ -380,3 +380,28 @@ def sondear(run=subprocess.run, env=None, abrir=None, esperar=time.sleep, hay_tr
 
 if __name__ == "__main__":
     print(json.dumps(sondear(), ensure_ascii=False))
+
+
+def clasificar_error_cloudroom(error):
+    """PURA: clasifica errores de Cloudroom en tipo y motivo.
+    Tipos: 'retirado' | 'cupo' | 'clave' | 'otro'
+    Devuelve dict con: tipo, motivo, reintentar (bool)
+    """
+    if not error:
+        return {"tipo": "otro", "motivo": "", "reintentar": False}
+    
+    err_str = str(error).lower()
+    
+    if "404" in err_str or "model_retired" in err_str or "not found" in err_str:
+        return {"tipo": "retirado", "motivo": "modelo retirado", "reintentar": True}
+    
+    if "410" in err_str or "end of life" in err_str or "fin de vida" in err_str:
+        return {"tipo": "retirado", "motivo": "modelo de fin de vida (410)", "reintentar": True}
+    
+    if "429" in err_str or "too many requests" in err_str or "rate limit" in err_str:
+        return {"tipo": "cupo", "motivo": "cupo agotado (429)", "reintentar": True}
+    
+    if "no api key" in err_str or "missing or malformed api key" in err_str:
+        return {"tipo": "clave", "motivo": "clave de API no encontrada", "reintentar": False}
+    
+    return {"tipo": "otro", "motivo": str(error), "reintentar": False}
