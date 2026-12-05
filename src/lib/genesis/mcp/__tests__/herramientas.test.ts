@@ -226,6 +226,29 @@ describe("herramientas MCP · manejadores", () => {
     expect(resultado.contenido[0].texto).toContain("test");
   });
 
+  it("agentes_listar sin filtro devuelve la lista de agentes", async () => {
+    const respuesta = await llamarHerramienta([agentes_listar], "agentes_listar", {});
+    const resultado = resultadoDe(respuesta);
+    expect(resultado.contenido[0].texto).toContain("Agentes registrados:");
+    expect(resultado.contenido.length).toBeGreaterThan(1);
+    expect(resultado.contenido.slice(1).every((b) => b.texto.startsWith("Agente "))).toBe(true);
+  });
+
+  it("medidores devuelve las métricas del sistema", async () => {
+    const respuesta = await llamarHerramienta([medidores], "medidores", {});
+    const resultado = resultadoDe(respuesta);
+    expect(resultado.contenido[0].texto).toContain("Medidores del sistema:");
+    expect(resultado.contenido.some((b) => b.texto.includes("en-curso"))).toBe(true);
+    expect(resultado.contenido.some((b) => b.texto.includes("agentes"))).toBe(true);
+  });
+
+  it("medidores con clave devuelve solo ese medidor", async () => {
+    const respuesta = await llamarHerramienta([medidores], "medidores", { clave: "agentes" });
+    const resultado = resultadoDe(respuesta);
+    expect(resultado.contenido).toHaveLength(1);
+    expect(resultado.contenido[0].texto).toContain("agentes");
+  });
+
   it("biblioteca_buscar devuelve resultados con query", async () => {
     const respuesta = await llamarHerramienta([biblioteca_buscar], "biblioteca_buscar", {
       query: "react",
@@ -242,6 +265,18 @@ describe("herramientas MCP · manejadores", () => {
     });
     const resultado = resultadoDe(respuesta);
     expect(resultado.contenido.some((b) => b.texto.includes("persona"))).toBe(true);
+  });
+
+  it("proponer presenta la operación con su motivo y sus cambios", async () => {
+    const respuesta = await llamarHerramienta([proposer], "proponer", {
+      tipo: "perfil.editar",
+      motivo: "Esta es una prueba",
+      cambios: { nombre: "Nuevo nombre", bio: "Una biografía de prueba" },
+    });
+    const resultado = resultadoDe(respuesta);
+    expect(resultado.contenido[0].texto).toContain("Operación propuesta: perfil.editar");
+    expect(resultado.contenido[1].texto).toContain("Esta es una prueba");
+    expect(resultado.contenido[2].texto).toContain("Nuevo nombre");
   });
 
   it("chat dice la verdad: aún no envía", async () => {
