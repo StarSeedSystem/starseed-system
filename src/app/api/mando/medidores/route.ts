@@ -1263,6 +1263,8 @@ export async function GET(peticion: Request): Promise<Response> {
             { headers: { "Cache-Control": "no-store" } },
         );
     }
+    // (2026-11-05, VER1105D) Centro de Versiones: lee el estado del director de lanzamientos
+    // (mismo archivo que la API de lanzamientos) y devuelve el detalle del medidor.
     if (clave === "versiones") {
         const estado = await leerLanzamientosEstado().catch(() => null);
         return Response.json(
@@ -1270,6 +1272,7 @@ export async function GET(peticion: Request): Promise<Response> {
             { headers: { "Cache-Control": "no-store" } },
         );
     }
+
     if (clave === "pruebas") {
         return Response.json(
             { detalle: detalleDeMedidor(clave, {}), generadoEn: new Date().toISOString() },
@@ -1293,7 +1296,8 @@ export async function GET(peticion: Request): Promise<Response> {
         );
     }
 
-    await Promise.race([semillaMedidores, new Promise((r) => setTimeout(r, 800))]);
+await Promise.race([semillaMedidores, new Promise((r) => setTimeout(r, 800))]);
+    // Un fallo leyendo git o el bus no puede tumbar el panel: se devuelve lo que sí haya.
     const turno = await reunion.obtener();
     const datosDe = turno.t > 0 ? new Date(turno.t).toISOString() : null;
     const { datos, puerta, usarPuerta } = await aplicarPuertaADatos(turno.datos ?? {}, turno.t);

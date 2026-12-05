@@ -112,7 +112,7 @@ export type ClaveMedidor =
     // (2026-11-05, VER1105D) Centro de Versiones: versión publicada, versión en curso y tono.
     | "versiones"
     // PRB1111V: el medidor «Pruebas» (compilaciones 0.5.1-prueba.N); su panel propio lo lee en vivo.
-    | "pruebas";
+    | "pruebas";>>> 7e70d7763 (salvavidas · VER1105D: trabajo del agente antes de las puertas (tsc / vitest))
 
 export type ClaseAccion =
     | "descartar"
@@ -248,10 +248,18 @@ export interface DetalleMedidor {
     imaginacion?: ResumenImaginacionMedidor;
     /** (2026-11-05, VER1105D) Tono de la pastilla: normal · aviso · peligro. */
     tono?: "normal" | "aviso" | "peligro";
+<<<<<<< HEAD
     /**
      * (MED1113A) La cifra de la pastilla, calculada aquí y no contada en el navegador: pastilla, ventana
      * («N en total», «N en marcha») y «Comprobar ahora» leen este mismo número. Solo en «Agentes» y «En curso».
      */
+    cuenta?: number;
+}
+
+/**
+ * (MED1113A) La cifra de la pastilla de un medidor: su `cuenta` si la trae (Agentes, En curso) y, si no, sus
+ * filas. PURA. La usan la pastilla y las pruebas que comprueban que pastilla, ventana y comprobación coinciden.
+*/
     cuenta?: number;
 }
 
@@ -1767,7 +1775,6 @@ export interface DatosMedidores {
         historial?: { t: number; tipo: string; version?: string }[];
         pausado?: boolean;
         tono?: "normal" | "aviso" | "peligro";
-    } | null;
     /** (CAP1119E) Estado de la búsqueda de capacidad (`~/.starseed/buscar-capacidad.json`). */
     buscarCapacidad?: {
         resumen: string;
@@ -1780,7 +1787,6 @@ export interface DatosMedidores {
     } | null;
 }
 
-const FASE_VERIFICANDO: Record<string, string> = {
     tsc: "pasando tsc ahora mismo",
     tests: "pasando las pruebas ahora mismo",
     revision: "en revisión ahora mismo",
@@ -2846,6 +2852,7 @@ export function detalleDeMedidor(
             };
         }
 
+<<<<<<< HEAD
         // PRB1111V: el panel «Pruebas» trae sus propios datos; esto es solo el respaldo barato.
         case "pruebas":
             return {
@@ -2857,6 +2864,7 @@ export function detalleDeMedidor(
                 vacio: "Abre el panel para ver las pruebas en vivo.",
             };
 
+=======
         case "versiones": {
             const estado = d.lanzamientosEstado;
             if (!estado) {
@@ -3934,7 +3942,9 @@ export const ORDEN_POR_DEFECTO: ClaveMedidor[] = [
     "en-cadena",
     "sin-publicar",
     "versiones",
+<<<<<<< HEAD
     "pruebas", // PRB1111V
+=======
     "proveedores",
     "memoria",
     "disco",
