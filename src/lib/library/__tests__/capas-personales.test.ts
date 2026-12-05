@@ -6,7 +6,6 @@ import {
   casosPorEstado,
   casosPorCategoria,
   estaSinRed,
-  type EtapaProduccion,
   type HistorialEntrada,
   type ProduccionStarSeed,
 } from "../capas-personales";
