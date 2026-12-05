@@ -461,7 +461,8 @@ pub fn capacidades(app: &AppHandle) -> Value {
     let (conecta, xtest) = if g == ll::Grafica::X11 { sondear_x11() } else { (false, false) };
     let volumen_ok = comando_disponible("pactl") || comando_disponible("wpctl");
     let brillo_ok = comando_disponible("brightnessctl") || comando_disponible("xrandr");
-    ll::capacidades_linux(g, conecta, xtest, alcance(app), volumen_ok, brillo_ok)
+    let gst = crate::control_captura::capacidades_linux();
+    ll::capacidades_linux(g, conecta, xtest, alcance(app), volumen_ok, brillo_ok, (gst.gstreamer, gst.vp8_webrtc))
 }
 
 /// En Linux no hay un panel de Ajustes donde dar estos permisos (no son permisos: es la sesión). No se abre nada.

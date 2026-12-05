@@ -183,6 +183,7 @@ pub fn texto_aceptar(nombre: &str, codigo: &str, alcance: m::Alcance) -> String 
 /// `control_capacidades` en un Linux: lo que se puede de verdad AHORA y lo que falta. Sin X11 no se promete nada; sin XTEST no se
 /// promete entrada. No hay «ajustes» que abrir: lo que falta lo da la sesión (iniciar en X11), no un permiso.
 /// `volumen_ok`: si `pactl` o `wpctl` están disponibles. `brillo_ok`: si `brightnessctl` o `xrandr` están disponibles.
+/// `sonda`: (VID1130F) lo que dijo la sonda de GStreamer, (gstreamer, vp8_webrtc). Es un dato para el registro: no enciende nada.
 pub fn capacidades_linux(
     g: Grafica,
     conecta_x11: bool,
@@ -190,6 +191,7 @@ pub fn capacidades_linux(
     alcance: m::Alcance,
     volumen_ok: bool,
     brillo_ok: bool,
+    sonda: (bool, bool),
 ) -> Value {
     let pantalla_ok = falta_pantalla(g, conecta_x11).is_none();
     let entrada_ok = falta_entrada(g, conecta_x11, xtest).is_none();
@@ -201,7 +203,7 @@ pub fn capacidades_linux(
     teclas.push(m::MARCA_ESCRITORIO);
     teclas.push(MARCA_LINUX);
     json!({
-        "pantalla": { "accesibilidad": false, "proyeccion": pantalla_ok, "sin_preguntar": true },
+        "pantalla": { "accesibilidad": false, "proyeccion": pantalla_ok, "sin_preguntar": true, "gstreamer": sonda.0, "vp8_webrtc": sonda.1 },
         "entrada": {
             "gestos": entrada_ok,
             "max_dedos": if entrada_ok { 2 } else { 0 },
@@ -364,7 +366,9 @@ mod pruebas {
 
     #[test]
     fn capacidades_dicen_la_verdad_y_marcan_el_escritorio_linux() {
-        let c = capacidades_linux(Grafica::X11, true, true, m::Alcance::Total, true, true);
+        let c = capacidades_linux(Grafica::X11, true, true, m::Alcance::Total, true, true, (true, false));
+        assert_eq!(c["pantalla"]["gstreamer"], true);
+        assert_eq!(c["pantalla"]["vp8_webrtc"], false);
         assert_eq!(c["plataforma"], "linux");
         assert_eq!(c["pantalla"]["proyeccion"], true);
         assert_eq!(c["entrada"]["gestos"], true);
@@ -378,12 +382,12 @@ mod pruebas {
         for t in TECLAS_LINUX {
             assert!(crate::control_entrada_logica::TECLAS.contains(&t), "{t}");
         }
-        let w = capacidades_linux(Grafica::Wayland, false, false, m::Alcance::Total, false, false);
+        let w = capacidades_linux(Grafica::Wayland, false, false, m::Alcance::Total, false, false, (false, false));
         assert_eq!(w["falta"], json!(["wayland"]));
         assert_eq!(w["pantalla"]["proyeccion"], false);
         assert_eq!(w["entrada"]["gestos"], false);
         assert_eq!(w["entrada"]["teclas"], json!(["escritorio", "linux"]));
-        let sx = capacidades_linux(Grafica::X11, true, false, m::Alcance::Protegido, false, false);
+        let sx = capacidades_linux(Grafica::X11, true, false, m::Alcance::Protegido, false, false, (false, false));
         assert_eq!(sx["falta"], json!(["entrada-x11"]));
         assert_eq!(sx["pantalla"]["proyeccion"], true, "sin XTEST aún se ve");
         assert_eq!(sx["alcance"], "protegido");
