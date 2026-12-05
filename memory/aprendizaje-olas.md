@@ -8098,3 +8098,21 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `RTMGP1011-1ECCC4dobjb` — otra cosa: sin decisión en 0 h; rama ola/RTMGP1011-1ECCC4dobjb conservada
 - `RTCOL1012Ld-d2` — otra cosa: sin decisión en 0 h; rama ola/RTCOL1012Ld-d2 conservada
 - `IMN1021L` — otra cosa: sin decisión en 0 h; rama ola/IMN1021L conservada
+
+## 2026-12-05 13:45 · mg-oracle-1205-0557
+
+**Lo que se pidió.** Rare · casos útiles de la rama de RTART1025Lbs en juegos-pc.test.ts (sin el que repite el token)
+
+**Resultado.** 0 de 6 integradas. 6 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 6 tareas se fueron por lo mismo — no escribió nada (RTSUP0111G, RTS1010-EV-ORACLE-2, MTN1027K2c, RLB1020Ab-d3c, CAP1119Ec, TU24b). Es 100 % de la ola.
+- sin modelo anotado no integró ninguna de sus 6 tareas.
+
+**Lo que quedó fuera, una por una:**
+- `RTSUP0111G` — no escribió nada
+- `RTS1010-EV-ORACLE-2` — no escribió nada
+- `MTN1027K2c` — no escribió nada
+- `RLB1020Ab-d3c` — no escribió nada
+- `CAP1119Ec` — no escribió nada
+- `TU24b` — no escribió nada
