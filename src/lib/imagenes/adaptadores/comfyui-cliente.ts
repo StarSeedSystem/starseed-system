@@ -26,11 +26,17 @@ export type ResultadoComfy =
 
 export interface OpcionesFlujo { reloj?: RelojComfy; intervaloMs?: number; tiempoTopeMs?: number }
 
-const baseLimpia = (b: string) => b.replace(/\/+$/, "");
-const PEQUE = (s: string) => s.slice(0, 160);
+export function textoErrorPrompt(datos: unknown): string | null;
+export function parseaSalidasHistorial(datos: unknown): InfoImagen[];
+export function urlView(base: string, i: InfoImagen): string;
+export function parseaCheckpoints(datos: unknown): string[];
 
 export interface DispositivoComfy { nombre: string; tipo: string | null; vramTotalBytes: number | null; vramLibreBytes: number | null }
 export interface SaludComfy { dispositivos: DispositivoComfy[] }
+export function parseaSalud(datos: unknown): SaludComfy;
+
+const baseLimpia = (b: string) => b.replace(/\/+$/, "");
+const PEQUE = (s: string) => s.slice(0, 160);
 
 /** Texto legible en español para `error` y `node_errors` de /prompt; `null` si no hay nada que contar. */
 export function textoErrorPrompt(datos: unknown): string | null {
