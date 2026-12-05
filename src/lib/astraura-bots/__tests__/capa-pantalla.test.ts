@@ -68,6 +68,10 @@ describe("normalizarCapa · rechazos", () => {
     expect(problemasDe(normalizarCapa({ forma: "resaltar" }))[0]).toMatch(/necesita un objetivo/);
     expect(problemasDe(normalizarCapa({ forma: "flecha", objetivo: "div > a[href]" }))[0]).toMatch(/identificador/);
   });
+  it("un objetivo vacío se rechaza", () => {
+    expect(problemasDe(normalizarCapa({ forma: "resaltar", objetivo: "" }))[0]).toMatch(/identificador/);
+    expect(problemasDe(normalizarCapa({ forma: "flecha", objetivo: "" }))[0]).toMatch(/identificador/);
+  });
   it("una ruta absoluta del disco tampoco cabe en el texto (no solo las claves)", () => {
     expect(problemasDe(normalizarCapa({ forma: "nota", texto: "mira /Users/alex/privado" }))[0]).toMatch(/ruta del disco/);
     expect(problemasDe(normalizarCapa({ forma: "nota", texto: "está en /home/alex/notas" }))[0]).toMatch(/ruta del disco/);
