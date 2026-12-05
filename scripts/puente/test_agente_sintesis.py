@@ -87,8 +87,6 @@ class TestCiclo(unittest.TestCase):
         self.raiz = os.path.join(self.tmp, "repo")
         os.makedirs(self.raiz)
         self.home = os.path.join(self.tmp, "home")
-        import guardia_pruebas as G
-        self.G = G
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -129,20 +127,9 @@ class TestCiclo(unittest.TestCase):
             enviados.append(texto)
             return {"ok": True, "trozos": 1}
 
-        # Sustituye urllib.request.urlopen y socket.create_connection por funciones que lanzan ErrorRedEnPruebas
-        original_urlopen = urllib.request.urlopen
-        original_socket_create = socket.create_connection
-        urllib.request.urlopen = lambda *args, **kwargs: (_ for _ in ()).throw(self.G.ErrorRedEnPruebas("urlopen bloqueado en pruebas"))
-        socket.create_connection = lambda *args, **kwargs: (_ for _ in ()).throw(self.G.ErrorRedEnPruebas("socket bloqueado en pruebas"))
-
-        try:
-            r = A.ciclo(self.raiz, AHORA_CDMX_07, encargar=False, jev=False,
-                            enviar=enviar_falso, home=self.home, seco=False,
-                            subir_drive=lambda f, t: "doc-falso")
-        finally:
-            # Restaura los métodos originales
-            urllib.request.urlopen = original_urlopen
-            socket.create_connection = original_socket_create
+        r = A.ciclo(self.raiz, AHORA_CDMX_07, encargar=False, jev=False,
+                    enviar=enviar_falso, home=self.home, seco=False,
+                    subir_drive=lambda f, t: "doc-falso")
 
         self.assertTrue(r["ok"])
         self.assertEqual(r["resultado"]["accion"], "entregada")
@@ -163,27 +150,16 @@ class TestCiclo(unittest.TestCase):
         def enviar_falso(texto, **kw):
             return {"ok": True, "trozos": 1}
 
-        # Sustituye urllib.request.urlopen y socket.create_connection por funciones que lanzan ErrorRedEnPruebas
-        original_urlopen = urllib.request.urlopen
-        original_socket_create = socket.create_connection
-        urllib.request.urlopen = lambda *args, **kwargs: (_ for _ in ()).throw(self.G.ErrorRedEnPruebas("urlopen bloqueado en pruebas"))
-        socket.create_connection = lambda *args, **kwargs: (_ for _ in ()).throw(self.G.ErrorRedEnPruebas("socket bloqueado en pruebas"))
-
-        try:
-            # Primera entrega
-            r1 = A.ciclo(self.raiz, AHORA_CDMX_07, encargar=False, jev=False,
-                            enviar=enviar_falso, home=self.home, seco=False,
-                            subir_drive=lambda f, t: "doc-falso")
-            self.assertTrue(r1["ok"])
-            # Segunda entrega en mismo día (forzar para saltar la puerta de 15 min)
-            r2 = A.ciclo(self.raiz, AHORA_CDMX_07, encargar=False, jev=False,
-                            enviar=enviar_falso, home=self.home, seco=False, forzar=True,
-                            subir_drive=lambda f, t: "doc-falso")
-            self.assertEqual(r2["resultado"]["accion"], "ya_entregada")
-        finally:
-            # Restaura los métodos originales
-            urllib.request.urlopen = original_urlopen
-            socket.create_connection = original_socket_create
+        # Primera entrega
+        r1 = A.ciclo(self.raiz, AHORA_CDMX_07, encargar=False, jev=False,
+                     enviar=enviar_falso, home=self.home, seco=False,
+                     subir_drive=lambda f, t: "doc-falso")
+        self.assertTrue(r1["ok"])
+        # Segunda entrega en mismo día (forzar para saltar la puerta de 15 min)
+        r2 = A.ciclo(self.raiz, AHORA_CDMX_07, encargar=False, jev=False,
+                     enviar=enviar_falso, home=self.home, seco=False, forzar=True,
+                     subir_drive=lambda f, t: "doc-falso")
+        self.assertEqual(r2["resultado"]["accion"], "ya_entregada")
 
     def test_puerta_cada_15_min(self):
         r1 = A.ciclo(self.raiz, AHORA_CDMX_00, encargar=False, jev=False, home=self.home, seco=False)
@@ -1061,6 +1037,44 @@ class TestPaquetesPorAgente(unittest.TestCase):
         p = paquetes["contactos"]
         self.assertIn("rotacion", p)
         self.assertIn("sintesis_previas", p)
+
+
+class TestHumoSinRed(unittest.TestCase):
+    """SIN1114: corre el archivo entero con la red y el subidor de Drive falsos, que cuentan
+    cada llamada, y exige cero. Cuenta ANTES de lanzar: el código que traga excepciones
+    (como `_subir_doc`) no puede esconder una fuga."""
+
+    def test_el_archivo_completo_no_sale_a_la_red(self):
+        llamadas = []
+
+        def contar(nombre):
+            def falso(*args, **kwargs):
+                llamadas.append((nombre, args[:2]))
+                raise AssertionError("llamada de red en pruebas: %s" % nombre)
+            return falso
+
+        cargador = unittest.TestLoader()
+        suite = unittest.TestSuite()
+        for clase in list(vars(sys.modules[__name__]).values()):
+            if not (isinstance(clase, type) and issubclass(clase, unittest.TestCase)) or clase is type(self):
+                continue
+            for nombre in cargador.getTestCaseNames(clase):
+                # Las pruebas `test_subir_doc_*` llaman al subidor real a propósito.
+                if not nombre.startswith("test_subir_doc_"):
+                    suite.addTest(clase(nombre))
+        resultado = unittest.TestResult()
+
+        with patch.object(urllib.request, "urlopen", contar("urlopen")), \
+                patch.object(socket, "create_connection", contar("create_connection")), \
+                patch.object(http.client.HTTPSConnection, "connect", contar("https")), \
+                patch.object(A, "_subir_doc", contar("_subir_doc")):
+            suite.run(resultado)
+
+        self.assertEqual(llamadas, [])
+        fallos = [(str(t), traza) for t, traza in resultado.errors + resultado.failures]
+        self.assertEqual(fallos, [])
+        self.assertGreater(resultado.testsRun, 50)
+
 
 if __name__ == "__main__":
     unittest.main()
