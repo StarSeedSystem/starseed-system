@@ -146,6 +146,32 @@ class Decisiones(unittest.TestCase):
         self.assertTrue(C.pide_instalacion("vieja", "nueva", existe=True))
         self.assertFalse(C.pide_instalacion("igual", "igual", existe=True))
 
+    def test_huella_lock_formato_del_guardian_sobre_bytes(self):
+        # El guardián (`preparar-a1.sh`, `oracle_a1.py`) escribe las 16 primeras posiciones
+        # del sha256 de los BYTES del fichero (`sha256sum package-lock.json | cut -c1-16`).
+        # `compilar_en_a1` debe dar lo mismo leyendo el lock a bytes O ya decodificado a texto.
+        import hashlib
+        texto = '{"name": "starseed"}\n'
+        self.assertEqual(C.huella_lock(texto), hashlib.sha256(texto.encode("utf-8")).hexdigest()[:16])
+        self.assertEqual(C.huella_lock(texto.encode("utf-8")), C.huella_lock(texto))
+        # Con saltos CRLF, `sha256sum` hashea `\r\n` pero el modo texto lo normaliza a `\n`:
+        # la huella se calcula sobre los bytes crudos para no divergir del guardián.
+        crudo = b'{"name": "starseed"}\r\n'
+        self.assertEqual(C.huella_lock(crudo), hashlib.sha256(crudo).hexdigest()[:16])
+
+    def test_pide_instalacion_toma_la_huella_larga_vieja_como_valida(self):
+        # (OPS1031Cb) La versión anterior de `compilar_en_a1` marcaba con las 64 hex completas.
+        # El A1 puede tener esa marca: es del MISMO lock (su 16-hex es prefijo) y NO reinstala.
+        import hashlib
+        lock = '{"name": "starseed"}\n'
+        vieja = hashlib.sha256(lock.encode("utf-8")).hexdigest()
+        self.assertFalse(C.pide_instalacion(vieja, C.huella_lock(lock), existe=True))
+        otra = '{"name": "otra"}\n'
+        self.assertTrue(C.pide_instalacion(vieja, C.huella_lock(otra), existe=True))
+        # Una marca dañada (basura tras el prefijo) pierde la validez: reinstala una vez.
+        self.assertTrue(C.pide_instalacion(C.huella_lock(lock) + "z",
+                                           C.huella_lock(lock), existe=True))
+
     def test_se_puede_compilar(self):
         ok, motivo = C.se_puede_compilar({}, 0, vivo=False)
         self.assertFalse(ok)
@@ -322,6 +348,32 @@ class Flujo(unittest.TestCase):
         traer = self.rsync.call_args_list[-1][0][0]
         self.assertIn("--exclude=standalone", traer)
         self.assertIn("--exclude=cache", traer)
+
+    def test_no_reinstala_con_la_marca_del_guardian(self):
+        # (OPS1031Cb) El A1 ya tiene `node_modules/.huella-lock` escrito por el guardián:
+        # las 16 hex del sha256 de los BYTES del lock. Con esa marca puesta, el flujo NO
+        # repite `npm ci` ni reescribe la marca (eso era el bucle del checkout del medio).
+        import hashlib
+        with open(os.path.join(self.raiz, "package-lock.json"), "rb") as f:
+            self.marca = hashlib.sha256(f.read()).hexdigest()[:16]
+        mock.patch.object(C.oracle_nodo, "nodo_vivo", return_value=True).start()
+        self.rsync.stop()
+        self.rsync = mock.patch.object(C, "_rsync", side_effect=self._con_build_traido).start()
+        self.ssh.stop()
+        self.ssh = mock.patch.object(C.oracle_nodo, "ssh", side_effect=self._ssh_marca).start()
+        ok, detalle = C.compilar(raiz=self.raiz)
+        self.assertTrue(ok, detalle)
+        ordenes = [c[0][0] for c in self.ssh.call_args_list if c[0]]
+        self.assertFalse(any("npm ci" in o for o in ordenes), ordenes)
+        self.assertFalse(any(".huella-lock" in o and "echo" in o for o in ordenes), ordenes)
+
+    def _ssh_marca(self, orden, entrada=None, timeout=0):
+        """El A1 maquetado con la marca del guardián ya puesta."""
+        if orden == C.orden_sondeo():
+            return (0, ESTADO_OK)
+        if ".huella-lock" in orden and "cat " in orden:
+            return (0, self.marca + "\n")
+        return (0, "abc123\n")
 
     def test_build_muerto_no_cambia_nada(self):
         mock.patch.object(C.oracle_nodo, "nodo_vivo", return_value=True).start()
