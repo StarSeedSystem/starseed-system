@@ -31,6 +31,24 @@ export interface AccionRapidaCanal {
     descripcion: string;
 }
 
+export interface MedioCanal {
+    telegram?: string;
+    hermes?: string;
+    antigravity_cli?: string;
+    claude_cowork?: boolean;
+    claude_cli?: boolean;
+    codex?: boolean;
+    astraura_neurona?: string;
+    metagenesis_localhost?: boolean;
+    espejo_jsonl?: boolean;
+}
+
+export interface NodoCanal {
+    nombre: string;
+    rol: string;
+    sistema: "mac" | "a1" | "oracle" | "maggabox" | "magga" | "otros";
+}
+
 export interface PerfilCanalEspecializado {
     id: IdCanalEspecializado;
     nombre: string;
@@ -46,6 +64,8 @@ export interface PerfilCanalEspecializado {
     reglasClave: string[];
     accionesRapidas: AccionRapidaCanal[];
     tono: "violet" | "sky" | "emerald";
+    medios: MedioCanal;
+    nodos: NodoCanal[];
 }
 
 export interface PerfilPestanaDireccion {
@@ -116,6 +136,25 @@ export const PERFILES_CANALES: Record<IdCanalEspecializado, PerfilCanalEspeciali
             },
         ],
         tono: "violet",
+        medios: {
+            telegram: "TELEGRAM_MAGGACORTEX_BOT_TOKEN",
+            hermes: "Dirección MetaGenesis",
+            antigravity_cli: "antigravity_chat_id_principal",
+            claude_cowork: true,
+            claude_cli: false,
+            codex: true,
+            astraura_neurona: "MaggaBook, Maggaboard, Maggaphone",
+            metagenesis_localhost: true,
+            espejo_jsonl: true,
+        },
+        nodos: [
+            { nombre: "Mac", rol: "cartero, sincronizador, espejo", sistema: "mac" },
+            { nombre: "A1 de Oracle", rol: "nube; escritura de Peticiones pendiente", sistema: "a1" },
+            { nombre: "Maggabox", rol: "nodo Linux", sistema: "maggabox" },
+            { nombre: "MaggaBook", rol: "neurona", sistema: "magga" },
+            { nombre: "Maggaboard", rol: "neurona", sistema: "magga" },
+            { nombre: "Maggaphone", rol: "neurona", sistema: "magga" },
+        ],
     },
     general: {
         id: "general",
@@ -167,6 +206,21 @@ export const PERFILES_CANALES: Record<IdCanalEspecializado, PerfilCanalEspeciali
             },
         ],
         tono: "sky",
+        medios: {
+            telegram: "TELEGRAM_BOT_TOKEN",
+            hermes: "StarSeed · Enlace general de dirección (chat oficial)",
+            antigravity_cli: "",
+            claude_cowork: false,
+            claude_cli: false,
+            codex: false,
+            astraura_neurona: "Todas las neuronas del enjambre",
+            metagenesis_localhost: false,
+            espejo_jsonl: false,
+        },
+        nodos: [
+            { nombre: "A1 de Oracle", rol: "nube; escritura de Peticiones pendiente", sistema: "a1" },
+            { nombre: "Maggabox", rol: "nodo Linux", sistema: "maggabox" },
+        ],
     },
     audiovisual: {
         id: "audiovisual",
@@ -243,6 +297,24 @@ export const PERFILES_CANALES: Record<IdCanalEspecializado, PerfilCanalEspeciali
             },
         ],
         tono: "emerald",
+        medios: {
+            telegram: "TELEGRAM_SINTESIS_BOT_TOKEN",
+            hermes: "StarSeed · Producción Audiovisual, Diseño y Promoción (@StarSeed_Design_bot)",
+            antigravity_cli: "antigravity_chat_id_audiovisual",
+            claude_cowork: false,
+            claude_cli: false,
+            codex: false,
+            astraura_neurona: "Todas las neuronas de producción",
+            metagenesis_localhost: true,
+            espejo_jsonl: true,
+        },
+        nodos: [
+            { nombre: "A1 de Oracle", rol: "nube; producción audiovisual", sistema: "a1" },
+            { nombre: "Maggabox", rol: "nodo Linux", sistema: "maggabox" },
+            { nombre: "MaggaBook", rol: "neurona", sistema: "magga" },
+            { nombre: "Maggaboard", rol: "neurona", sistema: "magga" },
+            { nombre: "Maggaphone", rol: "neurona", sistema: "magga" },
+        ],
     },
 };
 
