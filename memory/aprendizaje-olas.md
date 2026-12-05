@@ -8098,3 +8098,19 @@ intento y se arranca desde main) y `lanzar-enjambre.sh` instala el orquestador d
 - `RTMGP1011-1ECCC4dobjb` — otra cosa: sin decisión en 0 h; rama ola/RTMGP1011-1ECCC4dobjb conservada
 - `RTCOL1012Ld-d2` — otra cosa: sin decisión en 0 h; rama ola/RTCOL1012Ld-d2 conservada
 - `IMN1021L` — otra cosa: sin decisión en 0 h; rama ola/IMN1021L conservada
+
+## 2026-12-05 07:13 · direccion-1205a
+
+**Lo que se pidió.** No test files found
+
+**Resultado.** 1 de 6 integradas. 5 tareas se quedaron fuera.
+
+**Lo que se repitió** (hechos, con su número; la conclusión la sacas tú):
+- 4 tareas se fueron por lo mismo — otra cosa (PUE1205A, TMP1205A, COL1205A, CLR1205A). Es 67 % de la ola.
+
+**Lo que quedó fuera, una por una:**
+- `PUE1205A` — otra cosa: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 5 archivo(s)): se reescribe como tarea:alcance
+- `TMP1205A` — otra cosa: intento 1
+- `COL1205A` — otra cosa: devuelta de la nube: su run terminó
+- `CLR1205A` — otra cosa: intento 1
+- `IMG1205A` — no escribió nada: revisor: dividida en IMG1205A-d1, IMG1205A-d2, IMG1205A-d3 (tarea:sin_cambios con 3 archivos: se divide en 3 partes encadenadas)
