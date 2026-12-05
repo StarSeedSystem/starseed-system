@@ -44,6 +44,10 @@ import urllib.request
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import director_audiovisual as D  # noqa: E402
+try:
+    import voces_referencia as VR  # noqa: E402
+except ImportError:
+    VR = None
 
 TALLER = os.path.join(D.CASA, "..", "taller")
 TALLER = os.path.abspath(os.path.expanduser(os.environ.get("STARSEED_TALLER") or TALLER))
@@ -59,7 +63,8 @@ MAX_ESCENAS = 12
 #: 02-12: «bocetos» (formas primitivas en Blender) retirado: no tenía sentido audiovisual. Vuelve con el motor v2 (BOC1202:
 #: entornos y objetos reales, maniquíes, composición por capas y revisión visual de un director) cuando la dirección lo apruebe.
 PRODUCTORES = {"PAZ1202": {"05": "referencias", "06": "assets", "07": "higgsfield"},
-               "IDA1201": {"01": "referencias"}}
+               "IDA1201": {"01": "referencias"},
+               "TPR1201A": {"06": "voces"}}
 #: Nombres de personas que nunca salen en pantalla en el material (02-12: apareció «Maggasukha» en un boceto).
 NOMBRES_PROHIBIDOS = ("maggasukha", "alex", "bordon", "bordón", "garrigos", "garrigós")
 NOMBRES_CIVILES_PROHIBIDOS = ("alex", "bordon", "bordón", "garrigos", "garrigós")
@@ -116,6 +121,10 @@ def sin_nombres_entrega(ruta_relativa, texto):
 MARCA = {"noche": "#0A0F1D", "zenith": "#007FFF", "horizonte": "#10B981", "logica": "#FFBF00"}
 
 ESQUEMAS = {
+    "voces": """{"voces": [{"personalidad": "fem-aurora|fem-luna|fem-vega|fem-iris|masc-orion|masc-atlas|masc-hermes|masc-kepler|neu-zenit|neu-eco|neu-nova|neu-solis|Aurora|Mentora|Guardiana|...",
+  "texto": "texto a sintetizar (≤ 300 caracteres)", "escena": "esc01 o bloque"}]}
+Reglas: hasta 24 voces de referencia (las del catálogo StarSeed + personalidades de Astraura, 12 timbres fijos); texto corto para voz clara; WAV a 24 kHz, MP3 a 128 kbps.
+Licencia: OmniVoice CC-BY-NC 4.0 si canal sin monetizar, o motor comercial si es necesario. El motor local (127.0.0.1:4500) se usa primero, relevo automático a Astraura (4444) o nube.""",
     "referencias": """{"referencias": [{"id": "R01", "tipo": "dato|noticia|estudio|informe|obra|arquitectura|pelicula|data-art|diseno|otro",
  "escena": "esc01 o bloque", "titulo": "nombre de la fuente u obra", "cita": "cita LITERAL copiada del documento (≤ 25 palabras) o ''",
  "autor_medio": "", "fecha": "", "url": "https://… (solo si aparece en el documento)", "uso": "tarjeta|rotulo|voz|referencia-visual",
@@ -280,7 +289,7 @@ def validar(tipo, man):
     if not isinstance(man, dict):
         return False
     clave = {"referencias": "referencias", "assets": "polyhaven", "bocetos": "escenas",
-             "higgsfield": "tomas", "capturas_os": "capturas_os"}.get(tipo)
+             "higgsfield": "tomas", "capturas_os": "capturas_os", "voces": "voces"}.get(tipo)
     if not clave:
         return False
     lista = man.get(clave)
@@ -1164,6 +1173,10 @@ def producir(plan_id, n, clave, rehacer=False, nuevo_manifiesto=False):
             resumen, indice = producir_bocetos(man, out)
         elif tipo == "capturas_os":
             resumen, indice = producir_capturas_os(man, out)
+        elif tipo == "voces":
+            if VR is None:
+                raise RuntimeError("voces_referencia.py no está disponible")
+            resumen, indice = VR.producir_voces(man, out, n=n, etapa=etapa)
         else:
             resumen, indice = producir_higgsfield(man, out, plan_id, n)
         D.escribir(os.path.join(out, "manifiesto.json"), man)
