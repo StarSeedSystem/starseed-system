@@ -206,5 +206,3 @@ describe("pureza del módulo", () => {
     expect(deValor, "nada de valor: solo imports de tipo").toEqual([]);
   });
 });
-
-
