@@ -122,30 +122,30 @@ describe("colmena-botones · botones de una neurona (rescatado de rama nube)", (
     });
 
     it("con trabajo en curso y contenedor activo, ambos botones requieren confirmación", () => {
-        const b = botonesNeurona({ 
-            nodo: "mac-a1b2c3", 
-            vivo: true, 
-            so: "macos", 
-            enCurso: 1, 
+        const b = botonesNeurona({
+            nodo: "mac-a1b2c3",
+            vivo: true,
+            so: "macos",
+            enCurso: 1,
             contenedor: { activo: true, agentes: 2, apto: true, motivo: "" },
             relevoActivo: true,
         });
-        // Desconectar button: enabled, requires confirmation because of work in course
-        expect(b.desconectar).toMatchObject({ 
-            visible: true, 
-            habilitado: true, 
-            etiqueta: "Desconectar", 
-            confirmar: true 
+        // Desconectar: habilitado y con confirmación porque hay trabajo en curso.
+        expect(b.desconectar).toMatchObject({
+            visible: true,
+            habilitado: true,
+            etiqueta: "Desconectar",
+            confirmar: true,
         });
         expect(b.desconectar.explica).toBe(
             "Guarda el trabajo a medias de sus 1 agente(s) y lo pasa a otro contenedor antes de que este aparato se quede sin internet."
         );
-        // Contenedor button: enabled to stop being a container, and requires confirmation because of work in course
-        expect(b.contenedor).toMatchObject({ 
-            visible: true, 
-            habilitado: true, 
-            etiqueta: "Dejar de usar como contenedor", 
-            confirmar: true 
+        // Contenedor: dejar de ser contenedor también pide confirmar con trabajo en curso.
+        expect(b.contenedor).toMatchObject({
+            visible: true,
+            habilitado: true,
+            etiqueta: "Dejar de usar como contenedor",
+            confirmar: true,
         });
     });
 
@@ -561,7 +561,7 @@ describe("TarjetaNodo · botones de la colmena (COL1012I)", () => {
         expect(infoNode).toBeInTheDocument();
         expect(infoNode).toHaveTextContent("2 agentes · contenedor activo");
         expect(infoNode).toHaveTextContent("2 tareas en curso");
-        // Motivo no se muestra en `id("info")` segun `lineaDeNodo`
+        // El motivo no se muestra en `id("info")`, según `lineaDeNodo`.
     });
 
     it("muestra información de tarea a medias cuando existe", async () => {
