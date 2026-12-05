@@ -72,7 +72,10 @@ la app se lo pide a la persona con una frase llana.
 
 ## Siguientes tareas: cómo se extiende
 
-- **Archivos:** `reparto` del transporte universal usa `crearSelectorFragmentacionVideo` (pesos por caudal).
+**Nada de esta lista está cableado.** Hoy, fuera de las pruebas, solo `control-remoto/medio-estado.ts` importa el
+elector. `crearSelectorFragmentacionVideo` aún no lo usa nadie.
+
+- **Archivos:** el reparto del transporte universal debe usar `crearSelectorFragmentacionVideo` (pesos por caudal).
 - **Llamadas:** voz al carril de menor latencia; vídeo al de más caudal.
 - **Internet compartido:** cada flujo pide su función al elector; el router entra como un carril más.
 - **Apps en nodos:** órdenes por latencia, datos por caudal, con el mismo registro.
