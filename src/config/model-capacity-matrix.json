@@ -1,0 +1,6 @@
+{
+  "Bonsai-27B": { "ramGb": 32, "priority": 1 },
+  "Bonsai-9B": { "ramGb": 16, "priority": 2 },
+  "Laya": { "ramGb": 8, "priority": 3 },
+  "BitNet": { "ramGb": 4, "priority": 4 }
+}
