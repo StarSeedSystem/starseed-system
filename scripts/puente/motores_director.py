@@ -1177,6 +1177,147 @@ def obtener_modelo_direccion() -> tuple[str, list[str]]:
     return obtener_modelo_para_papel(PAPEL_DIRECCION)
 
 
+# ════════════════════════════════════════════════════════════════════════════
+# MOT1206A · Llamada con relevo automático a motores del director
+# ════════════════════════════════════════════════════════════════════════════
+
+try:
+    import equipo_claude as EQ
+except Exception:
+    EQ = None
+
+try:
+    import antigravity_flota as AF
+except Exception:
+    AF = None
+
+USO_JSONL = os.path.expanduser("~/.starseed/produccion/equipo-claude/uso.jsonl")
+
+
+def _sistema_agente(agente: str) -> str:
+    """Obtiene el prompt de sistema de un agente del equipo Claude. PURA."""
+    if EQ and agente in EQ.POR_ID:
+        return EQ.sistema(agente)
+    return f"Eres un agente especializado: {agente}. Responde en español, claro y profesional."
+
+
+def _construir_prompt_completo(agente: str, pedido: str) -> str:
+    """Construye el prompt completo (sistema del agente + pedido). PURA."""
+    return _sistema_agente(agente) + "\n\n" + pedido
+
+
+def _hoy(ahora=None) -> str:
+    return time.strftime("%Y-%m-%d", time.localtime(ahora or time.time()))
+
+
+def _anotar_uso(registro: dict, casa=None) -> None:
+    """Anota uso en uso.jsonl del equipo Claude. `casa` puede ser directorio o archivo."""
+    if casa and os.path.isdir(casa):
+        ruta = os.path.join(casa, "uso.jsonl")
+    else:
+        ruta = casa or USO_JSONL
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    with open(ruta, "a", encoding="utf-8") as f:
+        f.write(json.dumps(registro, ensure_ascii=False) + "\n")
+
+
+def _llamar_agy(prompt: str, modelo=None, timeout=900, run=None, casa=None) -> dict:
+    """Llama a Antigravity (Gemini) vía agy. Devuelve dict estilo equipo_claude."""
+    modelo = modelo or "gemini-4-neon-high"
+    cmd = orden_agy(prompt, modelo=modelo, segundos=timeout)
+    rc, salida = _extraer_rc_salida((run or correr)(cmd, entrada=None, segundos=timeout, cwd=Path.cwd()))
+    datos = leer_agy(salida, rc)
+    if datos.get("error"):
+        return {"ok": False, "error": datos["error"], "texto": "", "json": None, "modelo": modelo, "motor": "agy"}
+    texto = datos.get("texto", "")
+    return {"ok": True, "error": None, "texto": texto, "json": json_de_texto(texto), "modelo": modelo, "motor": "agy"}
+
+
+def _llamar_codex(prompt: str, modelo=None, timeout=900, run=None, casa=None) -> dict:
+    """Llama a Codex (ChatGPT) vía codex exec. Devuelve dict estilo equipo_claude."""
+    try:
+        import cupo_codex as CC
+        modelo = CC.modelo_vigente(modelo or "gpt-5.6-sol") or (modelo or "gpt-5.6-sol")
+    except Exception:
+        modelo = modelo or "gpt-5.6-sol"
+    cmd = orden_codex(modelo, str(Path.cwd()))
+    rc, salida = _extraer_rc_salida((run or correr)(cmd, entrada=prompt, segundos=timeout, cwd=Path.cwd()))
+    if rc != 0:
+        return {"ok": False, "error": f"codex salió con código {rc}: {salida[:200]}", "texto": "", "json": None, "modelo": modelo, "motor": "codex"}
+    try:
+        datos = json.loads(salida)
+        texto = datos.get("response") or datos.get("result") or salida
+    except Exception:
+        texto = salida
+    return {"ok": True, "error": None, "texto": texto, "json": json_de_texto(texto), "modelo": modelo, "motor": "codex"}
+
+
+def _llamar_flota(prompt: str, timeout=900, run=None, casa=None) -> dict:
+    """Llama a la flota gratuita (enjambre). Devuelve dict estilo equipo_claude."""
+    cmd = ["starseed-enjambre.py", "encolar", "--tarea", json.dumps({
+        "tipo": "analisis", "prompt": prompt, "modelo": "gratuito"
+    })]
+    rc, salida = _extraer_rc_salida((run or correr)(cmd, segundos=timeout, cwd=Path.cwd()))
+    if rc != 0:
+        return {"ok": False, "error": f"flota falló: {salida[:200]}", "texto": "", "json": None, "modelo": "flota-gratuita", "motor": "flota"}
+    try:
+        datos = json.loads(salida)
+        texto = datos.get("resultado") or salida
+    except Exception:
+        texto = salida
+    return {"ok": True, "error": None, "texto": texto, "json": json_de_texto(texto), "modelo": "flota-gratuita", "motor": "flota"}
+
+
+def llamar_con_relevo(
+    agente: str,
+    pedido: str,
+    cwd=None,
+    con_herramientas=True,
+    timeout=900,
+    modelo=None,
+    mcp=None,
+    run=None,
+    casa=None,
+    cerrojo=None,
+    llamar_agy_fn=None,
+    llamar_codex_fn=None,
+    llamar_flota_fn=None,
+) -> dict:
+    """Llama a un agente con relevo automático a motores del director si Claude no está disponible.
+
+    Uso típico: cuando `equipo_claude.llamar` devuelve `limite: True` o `presupuesto: True`.
+
+    Orden de relevo (por coste): 1) Gemini vía Antigravity (agy), 2) Codex si tiene crédito, 3) Flota gratuita.
+    Devuelve el resultado + campos: motor (str), relevo (bool).
+    Anota el relevo en uso.jsonl.
+    """
+    prompt_completo = _construir_prompt_completo(agente, pedido)
+
+    agy_fn = llamar_agy_fn or (lambda p: _llamar_agy(p, timeout=timeout, run=run, casa=casa))
+    codex_fn = llamar_codex_fn or (lambda p: _llamar_codex(p, timeout=timeout, run=run, casa=casa))
+    flota_fn = llamar_flota_fn or (lambda p: _llamar_flota(p, timeout=timeout, run=run, casa=casa))
+
+    motores_relevo = [
+        ("agy", lambda: agy_fn(prompt_completo)),
+        ("codex", lambda: codex_fn(prompt_completo)),
+        ("flota", lambda: flota_fn(prompt_completo)),
+    ]
+
+    for motor_nombre, motor_fn in motores_relevo:
+        r = motor_fn()
+        _anotar_uso({
+            "dia": _hoy(), "t": time.strftime("%H:%M:%S"), "agente": agente, "modelo": r.get("modelo"),
+            "ok": r.get("ok"), "motor": motor_nombre, "relevo": True,
+            "error": (r.get("error") or "")[:160]
+        }, casa)
+        if r.get("ok"):
+            r["motor"], r["relevo"] = motor_nombre, True
+            return r
+
+    return {"ok": False, "error": "Todos los motores de relevo fallaron", "texto": "", "json": None,
+            "modelo": "ninguno", "motor": "ninguno", "relevo": True}
+
+
 # Para compatibilidad con código existente que usa MODELO_AGY / MODELO_AGY_PLAN
 def modelo_agy_para_prompt(prompt: str) -> str:
     """Selecciona el modelo agy según la longitud del prompt (compatibilidad)."""
