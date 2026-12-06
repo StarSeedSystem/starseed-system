@@ -108,6 +108,46 @@ class LosSieteCasos(unittest.TestCase):
         self.assertIn("copia principal", d["aviso"])
 
 
+class SinEscritor(unittest.TestCase):
+    """(SUP1206E) Un apagón de cupos no es culpa de la tarea ni se arregla con código."""
+    NADIE = "ningún proveedor llegó a intentarlo (todos caídos) — la tarea sigue SIN hacer; relánzala con --solo T%d"
+
+    def apagon(self, n=12):
+        return [ev(i * 5, "fallo", "T%d" % (i % 3), self.NADIE % (i % 3)) for i in range(1, n + 1)]
+
+    def test_no_aparta_ninguna_ni_pide_codigo(self):
+        _, causas, d = pasar(self.apagon())
+        self.assertEqual(tipos(causas), {"sin_escritor"})
+        self.assertEqual((d["apartar"], d["tarea_arreglo"]), ({}, None))
+
+    def test_seis_horas_sin_integrar_por_el_apagon_tampoco_piden_codigo(self):
+        arranques = [ev(i * 5, "inicio", "T%d" % (i % 3)) for i in range(1, 25)]
+        _, causas, d = pasar(self.apagon() + arranques, ultima_integracion=AHORA - 7 * 3600)
+        self.assertIn("atasco_general", tipos(causas))
+        self.assertIsNone(d["tarea_arreglo"])
+        self.assertIn("ningún escritor con cupo", d["aviso"])
+
+    def test_un_fallo_de_codigo_a_la_vez_si_se_atiende(self):
+        eventos = self.apagon() + [ev(i, "fallo", "R%d" % (i % 2), "ruta de salida no permitida: %d.json" % i)
+                                   for i in range(1, 8)]
+        _, _, d = pasar(eventos)
+        self.assertEqual(set(d["apartar"]), {"R0", "R1"})
+        self.assertIn("ruta de salida no permitida", d["tarea_arreglo"]["prompt"])
+
+    def test_nunca_corta_a_quien_esta_escribiendo(self):
+        eventos = [ev(30 + i, "fallo", t, "vitest TIMEOUT 600s") for i, t in enumerate("ABCD")]
+        manos = {"A": {"estado": "en_curso"}, "B": {"estado": "reasignada"}, "C": {"estado": "pendiente_aprobacion"}}
+        self.assertEqual(set(pasar(eventos, progreso=manos)[2]["apartar"]), {"D"})
+
+    def test_lo_que_alguien_reabre_tiene_seis_horas(self):
+        eventos = [ev(30 + i, "fallo", t, "vitest TIMEOUT 600s") for i, t in enumerate("ABC")]
+        d1 = pasar(eventos)[2]
+        reabiertas = {t: {"estado": "pendiente"} for t in "ABC"}
+        self.assertEqual(pasar(eventos, estado=d1["estado"], progreso=reabiertas)[2]["apartar"], {})
+        viejo = {"apartadas": {t: AHORA - 7 * 3600 for t in "ABC"}}
+        self.assertEqual(set(pasar(eventos, estado=viejo, progreso=reabiertas)[2]["apartar"]), set("ABC"))
+
+
 class Escalada(unittest.TestCase):
     def test_atasco_general_y_tres_horas_sin_integrar(self):
         eventos = [ev(i * 5, "inicio", "T%d" % i) for i in range(1, 25)]

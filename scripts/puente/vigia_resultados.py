@@ -25,7 +25,15 @@ FALLOS = ("fallo", "sin_cambios", "bloqueada", "verificacion_fallida", "conflict
 ACTIVIDAD = ("inicio", "paso", "commit", "fallo", "sin_cambios", "reintento")
 BLOQUEOS = ("poco disco", "disco casi lleno", "no arranco", "ruta de salida no permitida", "not logged in")
 CERRADAS = ("commit", "integrada", "sustituida", "descartada", "rechazada", "no_aplica", "informe")
+#: (SUP1206E) Sin cupo en ningún escritor no falla la tarea ni el código: falla el medio. El 06-12 «ningún proveedor
+#: llegó a intentarlo» se leía como fallo del sistema: cada media hora apartaba las mismas veinte tareas (1166 veces
+#: en un día), el director las reabría al momento y por el camino se cortaron nueve que estaban escribiendo.
+SIN_ESCRITOR = ("ningún proveedor", "todos los proveedores", "todos caídos")
+DEL_MEDIO = SIN_ESCRITOR + ("poco disco", "disco casi lleno")
+#: Apartarlas aquí corta al que escribe (la Mac o la nube) o pisa una entrega que espera el visto bueno.
+EN_MANOS = ("en_curso", "reasignada", "pendiente_aprobacion", "esperando_aprobacion")
 REPETIR_AVISO_S = 6 * 3600
+REAPARTAR_S = 6 * 3600
 SIN_INTEGRAR_S = 3 * 3600
 
 
@@ -133,6 +141,11 @@ def diagnosticar(m, entorno) -> list:
         # El disco y los TIMEOUT ya tienen su regla propia.
         if d["n"] < 5 or (causas and ("disco" in motivo or "timeout" in motivo)):
             continue
+        if any(s in motivo for s in SIN_ESCRITOR):
+            if not any(c["tipo"] == "sin_escritor" for c in causas):
+                causas.append(_causa("sin_escritor", "ningún escritor con cupo: %d intentos vacíos en 2 h" % d["n"],
+                                     lineas=d["lineas"]))
+            continue
         # Un motivo de UNA sola tarea es cosa de la tarea (regla de abajo), no del sistema.
         if len(d["tareas"]) == 1:
             continue
@@ -179,16 +192,20 @@ def decidir(m, causas, estado, entorno, ahora) -> dict:
         return str((progreso.get(tid) or {}).get("estado") or "")
 
     abierta = any(k.startswith(PREFIJO) and estado_de(k) not in CERRADAS + ("bloqueada",) for k in progreso)
-    de_codigo = [c for c in causas if c["tipo"] in ("puerta_rota", "sistema", "atasco_general")]
+    de_codigo = [c for c in causas if c["tipo"] in ("puerta_rota", "sistema", "atasco_general")
+                 and not any(s in c["motivo"] for s in DEL_MEDIO)]
     arreglo = _tarea_arreglo(de_codigo[0], entorno, ahora) if de_codigo and not abierta else None
     if arreglo and estado_de(arreglo["id"]):
         arreglo = None  # ya se intentó esta hora
     apartar = {}
+    # Quien la reabre (el revisor, el director o una persona) tiene seis horas para que salga.
+    apartadas = {k: v for k, v in (estado.get("apartadas") or {}).items() if ahora - v < REAPARTAR_S}
     for c in causas:
         if c["tipo"] not in ("puerta_rota", "sistema", "tarea_sin_cambios"):
             continue
         for tid in c["tareas"]:
-            if not tid.startswith(PREFIJO) and estado_de(tid) not in CERRADAS + ("bloqueada",):
+            if tid not in apartadas and not tid.startswith(PREFIJO) \
+                    and estado_de(tid) not in CERRADAS + EN_MANOS + ("bloqueada",):
                 vuelve_con = arreglo["id"] if arreglo and c["tipo"] != "tarea_sin_cambios" else None
                 apartar.setdefault(tid, {"motivo": c["motivo"], "arreglo": vuelve_con})
     # Lo apartado por un fallo del sistema vuelve cuando su arreglo llega a main.
@@ -219,7 +236,7 @@ def decidir(m, causas, estado, entorno, ahora) -> dict:
             "; ".join(hecho) or "solo medir", "; ".join(c["mano"] for c in manos) or "nada por ahora")
         avisados.update({k: ahora for k in claves})
     return {"apartar": apartar, "reabrir": reabrir, "tarea_arreglo": arreglo, "pausar_nube": pausar,
-            "aviso": aviso, "estado": {"avisados": avisados}}
+            "aviso": aviso, "estado": {"avisados": avisados, "apartadas": dict(apartadas, **{t: ahora for t in apartar})}}
 
 
 def pulso(m, causas) -> str:
