@@ -1076,6 +1076,16 @@ Registro y ejecutor: `scripts/puente/equipo_claude.py` (presupuesto diario por m
 Blender → verificación visual). La verificación visual de Claude es la puerta antes de enseñar nada; la entrega a carpetas
 sigue necesitando el visto bueno de la dirección principal. Higgsfield: los agentes preparan y cotizan, nunca generan solos.
 
+## 📦 Partes de avance y libro de notas del canal de diseño (PAV1205 · Maggasukha, 05-12)
+
+Cada paso o parte que se completa se entrega en el chat del canal de diseño con UN parte (nunca un mensaje por archivo): qué es,
+contexto, para qué se usa, datos técnicos explicados de forma entendible, estado y dónde está, con enlaces directos a la Biblioteca
+(capa de la Maggabox) o a Google Drive, agrupados por carpeta; archivos sueltos solo si son importantes. Las decisiones,
+observaciones, detalles y elecciones entre opciones que se den desde el canal, en cualquier medio, se anotan en el libro
+`starseed_memory_root/produccion/notas-canal-diseno.jsonl` y se leen antes de producir. Herramienta: `scripts/puente/parte_avance.py`
+(`--publicar parte.json`, `--nota`, `--notas`). Los avatares de Astraura viven en la capa «4 · Identidad y personajes/Avatares de
+Astraura» (Aurora: biblia v1 y opciones de concepto; decisión del 05-12: Aurora mueve la boca).
+
 ## 🕸️ La malla pública directa primero (principio fundamental de Maggasukha · 2026-11-30)
 
 Para MetaGenesis, todos los directores y agentes, en todo contexto donde importe (diseño, código, pruebas, contenido
