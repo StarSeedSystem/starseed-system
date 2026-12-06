@@ -92,6 +92,15 @@ describe("variaciones_buscar · listado", () => {
     expect(r.esError).toBe(true);
     expect(texto(r)).toContain("todavía no están disponibles");
   });
+  it("sin tabla (disponible: false) llama a la capa de datos y cuenta como error con el motivo de la base", async () => {
+    const llamadas: Array<[string, OpcionesListar | undefined]> = [];
+    const r = await ejecutarVariacionesBuscar(
+      async (clave, op) => (llamadas.push([clave, op]), listado({ disponible: false, variaciones: [], error: "sin red" })),
+      { clave: "widget:clima" });
+    expect(r.esError).toBe(true);
+    expect(texto(r)).toContain("sin red");
+    expect(llamadas).toHaveLength(1);
+  });
 });
 
 describe("variaciones_buscar · manejador", () => {
