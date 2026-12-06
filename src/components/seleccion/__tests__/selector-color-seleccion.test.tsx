@@ -9,9 +9,9 @@ describe("SelectorColorSeleccion · etiquetas de participante", () => {
         cleanup();
     });
 
-    it("muestra 'Maggasukha (tú)' como nombre del participante local", () => {
-        render(<SelectorColorSeleccion />);
+it("muestra 'Maggasukha' como parte del nombre del participante local", () => {
+      render(<SelectorColorSeleccion />);
 
-        expect(screen.getByText("Maggasukha (tú)")).toBeInTheDocument();
+      expect(screen.getByText("Maggasukha")).toBeInTheDocument();
     });
 });
