@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
-import { notas, type NotaRegistro } from "@/lib/metagenesis/partes-avance";
+import { notas, type NotaRegistro, type OpcionNota, detectarEleccion } from "@/lib/metagenesis/partes-avance";
 
 interface Props {
     proyecto: string;
@@ -166,7 +166,7 @@ export function NotasProyectoPanel({ proyecto, paso, onCerrar, onEnviarMensaje }
                                                             <p>Elegido: <span className="text-white/70">{nota.eleccion}</span></p>
                                                         )}
                                                         {nota.opciones && nota.opciones.length > 0 && (
-                                                            <p>Opciones: {nota.opciones.map((o) => `${o.id}) ${o.nombre}`).join(", ")}</p>
+                                                            <p>Opciones: {nota.opciones.map((o: OpcionNota) => `${o.id}) ${o.nombre}`).join(", ")}</p>
                                                         )}
                                                     </div>
                                                 )}

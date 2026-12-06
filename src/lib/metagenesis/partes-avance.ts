@@ -34,15 +34,22 @@ export interface RegistroParte {
     texto: string;
 }
 
+export interface OpcionNota {
+    id: string;
+    nombre: string;
+}
+
 export interface NotaRegistro {
     t: string;
-    proyecto: string;
-    paso: string;
-    tipo: string;
     texto: string;
-    autor?: string;
-    opciones?: { id: string; nombre: string; que: string }[];
+    tipo?: string;
     eleccion?: string;
+    opciones?: OpcionNota[];
+    autor?: string;
+}
+
+export function notas(proyecto: string, paso?: string): NotaRegistro[] {
+    return [];
 }
 
 /**
@@ -179,13 +186,4 @@ export function esOpcionValida(o: unknown): o is Opcion {
  */
 export function filtrarOpciones(valores: unknown[]): Opcion[] {
     return valores.filter(esOpcionValida);
-}
-
-/**
- * Lee las notas del libro de notas del canal de diseño, filtradas por proyecto y paso.
- * Devuelve un array vacío en el cliente (sin acceso a disco); la lectura real se hace
- * vía API o en el servidor.
- */
-export function notas(_proyecto?: string, _paso?: string, _n = 40): NotaRegistro[] {
-    return [];
 }

@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { textoParte, type Parte, type Opcion } from "@/lib/metagenesis/partes-avance";
+import { textoParte, type Parte, type Opcion, esOpcionValida, filtrarOpciones } from "@/lib/metagenesis/partes-avance";
 
 interface Props {
     parte: Parte;
@@ -56,7 +56,10 @@ export function ParteAvanceCard({ parte, onEnviarMensaje, enviando = false }: Pr
     const [mostrarTecnicos, setMostrarTecnicos] = useState(false);
     const [mostrarNotas, setMostrarNotas] = useState(false);
 
+    const opcionesValidas = parte.opciones ? filtrarOpciones(parte.opciones) : [];
+
     const manejarEleccion = (opcion: Opcion) => {
+        if (!esOpcionValida(opcion)) return;
         const mensaje = `${parte.proyecto} ${parte.paso}: elijo ${opcion.id} · ${nota}`.trim();
         onEnviarMensaje(mensaje);
         setNota("");
@@ -125,11 +128,11 @@ export function ParteAvanceCard({ parte, onEnviarMensaje, enviando = false }: Pr
                             </div>
                         )}
 
-                        {parte.opciones && parte.opciones.length > 0 && (
+                        {opcionesValidas.length > 0 && (
                             <div className="mt-3 space-y-2">
                                 <p className="text-xs font-medium text-white/60">Opciones:</p>
                                 <div className="flex flex-wrap gap-2">
-                                    {parte.opciones.map((op) => (
+                                    {opcionesValidas.map((op: Opcion) => (
                                         <Button
                                             key={op.id}
                                             variant="outline"
@@ -156,8 +159,8 @@ export function ParteAvanceCard({ parte, onEnviarMensaje, enviando = false }: Pr
                                         variant="default"
                                         size="sm"
                                         className="h-10 cursor-pointer"
-                                        disabled={enviando || !parte.opciones?.length}
-                                        onClick={() => parte.opciones?.[0] && manejarEleccion(parte.opciones[0])}
+                                        disabled={enviando || opcionesValidas.length === 0}
+                                        onClick={() => opcionesValidas[0] && manejarEleccion(opcionesValidas[0])}
                                     >
                                         {enviando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : "Elegir"}
                                     </Button>
