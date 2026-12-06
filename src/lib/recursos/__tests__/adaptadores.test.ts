@@ -69,12 +69,12 @@ describe("adaptadores", () => {
 
       const oferta = linkedServerToOfertaNeurona(servidor);
 
-expect(oferta.nodoId).toBe("srv1");
+      expect(oferta.nodoId).toBe("srv1");
       expect(oferta.cuentaId).toBe("user1");
       expect(oferta.medio).toBe("nube");
-      // Sin capacidad medida, se usan valores por defecto: 1 núcleo y 1024 MB
-      expect(oferta.computo.nucleos).toBe(1);
-      expect(oferta.computo.ramLibreMb).toBe(1024);
+      // Sin capacidad medida, los valores son 0: el servidor queda no elegible
+      expect(oferta.computo.nucleos).toBe(0);
+      expect(oferta.computo.ramLibreMb).toBe(0);
       expect(oferta.computo.gpu).toBe(false);
       expect(oferta.almacen.prestaMb).toBe(0);
        expect(oferta.presta.cuenta).toBe(true);
@@ -173,11 +173,11 @@ expect(oferta.nodoId).toBe("srv1");
       });
     });
 
-    it("deja el servidor con valores por defecto cuando no hay capacidad medida", () => {
+    it("deja el servidor con valores 0 cuando no hay capacidad medida", () => {
        const oferta = linkedServerToOfertaNeurona(servidorConCapacidad("compute", {}));
 
-       expect(oferta.computo.nucleos).toBe(1);
-       expect(oferta.computo.ramLibreMb).toBe(1024);
+       expect(oferta.computo.nucleos).toBe(0);
+       expect(oferta.computo.ramLibreMb).toBe(0);
        expect(oferta.computo.gpu).toBe(false);
        expect(oferta.computo.vramMb).toBeUndefined();
        expect(oferta.almacen.prestaMb).toBe(0);
@@ -224,7 +224,7 @@ expect(oferta.nodoId).toBe("srv1");
        });
      });
 
-    it("ignora datos inválidos y usa valores por defecto", () => {
+    it("ignora datos inválidos y usa valores 0", () => {
        const oferta = linkedServerToOfertaNeurona(
          servidorConCapacidad("compute", {
            nucleos: -2,
@@ -238,8 +238,8 @@ expect(oferta.nodoId).toBe("srv1");
          })
        );
 
-       expect(oferta.computo.nucleos).toBe(1);
-       expect(oferta.computo.ramLibreMb).toBe(1024);
+       expect(oferta.computo.nucleos).toBe(0);
+       expect(oferta.computo.ramLibreMb).toBe(0);
        expect(oferta.computo.gpu).toBe(false);
        expect(oferta.computo.vramMb).toBeUndefined();
        expect(oferta.almacen.prestaMb).toBe(0);

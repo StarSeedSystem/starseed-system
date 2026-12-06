@@ -10,6 +10,8 @@ import {
   type CuandoOferta,
   type OfertaCapacidadAlmacen,
 } from "../oferta";
+import { crearFichaNodo, fichaCompacta, resumenRed } from "@/lib/network/capacidades-nodo";
+import { capacidadesNodoToOfertaNeurona } from "@/lib/recursos/adaptadores";
 
 const AHORA = 1_000_000;
 const base = { cuentaId: "cuenta-1", activa: true, bytesOfrecidos: 50_000_000_000 };
@@ -334,5 +336,60 @@ describe("oferta · patrón de anuncio como capacidad de neurona (integración c
     expect(puedeServirOferta(p, { cuentaId: "cualquiera" })).toBe(true);
     expect(puedeServirOferta(p, { cuentaId: "cualquiera" }, { usoBytes: 49 })).toBe(true);
     expect(puedeServirOferta(p, { cuentaId: "cualquiera" }, { usoBytes: 50 })).toBe(false);
+  });
+});
+
+describe("oferta · se anuncia como las demás capacidades (integración capacidades-nodo)", () => {
+  it("sin oferta activa no hay campo; con ella viaja normalizada", () => {
+    expect("ofertaAlmacen" in crearFichaNodo({ nodoId: "n1", medio: "mac" })).toBe(false);
+    const ficha = crearFichaNodo({ nodoId: "n1", medio: "mac", ofertaAlmacen: of({ ambito: "publica" }) });
+    expect([ficha.ofertaAlmacen?.ambito, ficha.ofertaAlmacen?.activa]).toEqual(["publica", true]);
+    expect(normalizarOfertaAlmacen(ficha.ofertaAlmacen)?.bytesOfrecidos).toBe(50_000_000_000);
+    expect(resumenRed([ficha]).conAlmacen).toBe(1);
+  });
+
+  it("la apagada o la basura no se anuncia", () => {
+    expect("ofertaAlmacen" in crearFichaNodo({ nodoId: "n2", medio: "linux", ofertaAlmacen: crearOfertaAlmacen() })).toBe(false);
+    expect(normalizarOfertaAlmacen({ activa: true, cuentaId: "c", ambito: "inventado", bytesOfrecidos: 5 })).toBeUndefined();
+  });
+
+  it("la línea LoRa lleva la oferta activa sin pasar de 200 bytes", () => {
+    const linea = fichaCompacta(crearFichaNodo({ nodoId: "nodo-mac", medio: "mac", ofertaAlmacen: of({ ambito: "grupo", grupoId: "g1" }) }));
+    expect(linea).toContain("|og");
+    expect(new TextEncoder().encode(linea).length).toBeLessThanOrEqual(200);
+  });
+
+  it("no anuncia ni cuenta una oferta fuera de su ventana", () => {
+    const vencida = crearFichaNodo({
+      nodoId: "nodo-vencido",
+      medio: "linux",
+      ofertaAlmacen: of({ cuando: "ventana", desdeMs: 100, hastaMs: 200 }),
+    });
+    expect(fichaCompacta(vencida, 201)).not.toContain("|o");
+    expect(resumenRed([vencida], 201).conAlmacen).toBe(0);
+    expect(capacidadesNodoToOfertaNeurona(vencida, 201).almacen.prestaMb).toBe(0);
+    expect(fichaCompacta(vencida, 150)).toContain("|op50");
+    expect(resumenRed([vencida], 150).conAlmacen).toBe(1);
+  });
+
+  it("traduce la oferta a la bolsa de recursos con su público y sus bytes", () => {
+    const ficha = crearFichaNodo({
+      nodoId: "nodo-grupo",
+      medio: "mac",
+      almacen: ["/datos"],
+      ofertaAlmacen: of({
+        ambito: "grupo",
+        grupoId: "g1",
+        bytesOfrecidos: 2_000_000_000,
+        topeBytes: 2_000_000_000,
+      }),
+    });
+    const oferta = capacidadesNodoToOfertaNeurona(ficha, AHORA);
+    expect(oferta.cuentaId).toBe("cuenta-1");
+    expect(oferta.almacen.prestaMb).toBe(1907);
+    expect(oferta.almacen.volumenes).toEqual(["/datos"]);
+    expect([oferta.presta.cuenta, oferta.presta.publico, oferta.presta.grupos])
+      .toEqual([true, false, ["g1"]]);
+    expect(oferta.presta.topes.discoMb).toBe(1907);
   });
 });
