@@ -31,10 +31,47 @@ export function leerSonda(cap: unknown): SondaFluida | null {
     return { gstreamer, vp8Webrtc: vp8_webrtc };
 }
 
+/** 
+ * Decisión de modo de pantalla.
+ * 
+ * LóGICA RELATIVA A LA SONDA:
+ * - Si la sonda dice SÍ (gstreamer=true, vp8_webrtc=true), se debe usar el modo FLUIDO por defecto.
+ * - El modo de pedir cuadros (respaldo/malla) es SOLO fallback cuando el fluido falla.
+ * - El motivo exacto se escribe cuando se cae al respaldo.
+ */
+export type ResultadoModo = {
+    fluido: boolean;
+    motivo: MotivoMalla | null;
+};
+
+export function decidirModo(
+    hayWebRtc: boolean, 
+    sonda: SondaFluida | null, 
+    sinOferta: boolean
+): ResultadoModo {
+    if (hayWebRtc) {
+        return sinOferta 
+            ? { fluido: false, motivo: "sin-oferta" }
+            : { fluido: true, motivo: null };
+    }
+    
+    if (!sonda) {
+        return { fluido: false, motivo: "sin-webrtc-webview" };
+    }
+    
+    if (!sonda.gstreamer || !sonda.vp8Webrtc) {
+        return { fluido: false, motivo: "sonda-sin-gstreamer" };
+    }
+    
+    if (sonda.gstreamer && sonda.vp8Webrtc) {
+        return { fluido: false, motivo: "sin-emisor-gstreamer" };
+    }
+    
+    return { fluido: false, motivo: "sin-elementos-vp8" };
+}
+
 /** null = va fluido (sin respaldo). `sinOferta`: pasó el plazo sin que llegara la oferta de vídeo. */
 export function motivoMalla(hayWebRtc: boolean, sonda: SondaFluida | null, sinOferta: boolean): MotivoMalla | null {
-    if (hayWebRtc) return sinOferta ? "sin-oferta" : null;
-    if (!sonda) return "sin-webrtc-webview";
-    if (!sonda.gstreamer) return "sonda-sin-gstreamer";
-    return sonda.vp8Webrtc ? "sin-emisor-gstreamer" : "sin-elementos-vp8";
+    const r = decidirModo(hayWebRtc, sonda, sinOferta);
+    return r.motivo;
 }

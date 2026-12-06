@@ -1,0 +1,25 @@
+import { describe, it, expect } from "vitest";
+import { leerSonda, motivoMalla } from "./modo-pantalla";
+
+describe("modo-pantalla", () => {
+    it("should prefer fluido when webRtc is available", () => {
+        expect(motivoMalla(true, null, false)).toBeNull();
+    });
+
+    it("should return sin-oferta when webRtc is true but no offer", () => {
+        expect(motivoMalla(true, null, true)).toBe("sin-oferta");
+    });
+
+    it("should fallback to respaldo when webRtc is false", () => {
+        // Based on current logic: !hayWebRtc && !sonda -> "sin-webrtc-webview"
+        expect(motivoMalla(false, null, false)).toBe("sin-webrtc-webview");
+    });
+
+    it("should respect sonda when webRtc is false", () => {
+        const sondaSi = { gstreamer: true, vp8Webrtc: true };
+        expect(motivoMalla(false, sondaSi, false)).toBe("sin-emisor-gstreamer");
+        
+        const sondaNo = { gstreamer: false, vp8Webrtc: false };
+        expect(motivoMalla(false, sondaNo, false)).toBe("sonda-sin-gstreamer");
+    });
+});
