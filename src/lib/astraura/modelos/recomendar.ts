@@ -3,6 +3,7 @@
 // architecture/modelos-recomendados.md. Nunca recomienda lo que no está comprobado ni lo que
 // la neurona no puede ejecutar.
 
+import { calcularAsignacion, type Solicitud } from "@/lib/capacity-allocator";
 import { listableSinFiltros, pierdeHerramientas, recomendable, requisitosDe } from "./catalogo";
 import type { PerfilNeurona } from "./perfil-neurona";
 import type { CasoUso, ModeloLocal, MotivoEncaje, Veredicto } from "./tipos";
@@ -269,10 +270,18 @@ export function recomendar(entrada: {
   const externoOk = entorno.privacidad.externoPermitido && (!privado || entorno.privacidad.externoParaPrivados) && !!entorno.externo;
 
   // Cuánto abriría Ollama (solo si esta neurona puede instalarlo y hoy no lo tiene).
+  // Se reparte la RAM de la neurona entre los modelos que Ollama desbloquea: «abriría» es
+  // cuántos caben A LA VEZ, no cuántas fichas encajan por separado.
   let abriria = 0;
   if (p.puedeInstalarOllama && !p.runtimes.includes("ollama")) {
     const conOllama: PerfilNeurona = { ...p, runtimes: [...p.runtimes, "ollama"] };
-    abriria = candidatosPara(catalogo, conOllama, caso).filter((c) => c.m.tipo === "estandar" && c.e.veredicto !== "falta-disco").length;
+    const abribles = candidatosPara(catalogo, conOllama, caso).filter((c) => c.m.tipo === "estandar" && c.e.veredicto !== "falta-disco");
+    if (p.ramGb === null) {
+      abriria = abribles.length;
+    } else {
+      const solicitudes: Solicitud[] = abribles.map((c) => ({ modeloId: c.m.id, ramSolicitadaGB: requisitosDe(c.m).memoriaMinGb }));
+      abriria = calcularAsignacion(solicitudes, p.ramGb).asignadas;
+    }
   }
 
   const base = {
