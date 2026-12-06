@@ -548,9 +548,19 @@ def texto_nube(clases, plan, runs_vivos, lanzados=None, aplicado=True, mac=None,
     if tope is not None:
         cabeza += " de %d a la vez ahora (%s)" % (tope[0], tope[1])
     partes = [cabeza, "%d tarea(s) elegible(s)" % len(clases.get("elegibles") or [])]
+<<<<<<< HEAD
     if mac and mac.get("tanda"):
         partes.append("la tanda de la Mac tiene %d: se queda %d para sus próximas rondas y %s"
                       % (mac["tanda"], mac.get("se_queda") or 0, _frase_cesion(mac)))
+=======
+         if mac and mac.get("tanda"):
+             cedibles = mac.get("cedibles") or []
+             lote = mac.get("lote") or set()
+             suelta_count = len(cedibles) - len(lote)
+             chain_task_count = len(lote)
+             partes.append("la tanda de la Mac tiene %d: se queda %d para sus próximas rondas y cede %d sueltas y %d tareas en cadenas que nadie espera"
+                           % (mac["tanda"], mac.get("se_queda") or 0, suelta_count, chain_task_count))
+>>>>>>> b994ac526 (salvavidas · CAPC1011Cb: trabajo del agente antes de las puertas (tsc / vitest))
     if mac and mac.get("prestadas"):
         partes.append("%d ya prestada(s) por MetaGenesis a otro medio (no se repiten)" % len(mac["prestadas"]))
     if plan.get("reabrir"):
@@ -1599,6 +1609,7 @@ def reunir_nube(ahora, estado_mac=None, ceder=True):
         colas_mac = RN.colas_de_la_tanda_viva(procesos, ran.OLAS)
         tanda = {i for _n, ids in colas_mac for i in ids}
         ajenas = RN.leer_prestadas(ahora)
+<<<<<<< HEAD
         # (2026-10-13, Alex: «de nuevo solo 2 agentes en MetaGenesis») La MISMA cesión que el
         # reparto (`repartir-a-nube.py --ceder`): sueltas + cadenas ENTERAS. Aquí solo se miraban
         # las sueltas («que nadie espera»): el botón contaba 0 elegibles, decidía 0 jobs y el
@@ -1612,6 +1623,16 @@ def reunir_nube(ahora, estado_mac=None, ceder=True):
                          "se_queda": max(0, len(listas_en_tanda) - len([t for t in cedibles if t in listas_en_tanda]))}
         # (1103) La prioridad se mide sobre TODAS las colas (también lo que espera en la tanda de la Mac).
         salida["dependientes"], salida["capacidad"] = dependientes_y_capacidad(colas)
+=======
+         cedibles = []
+         lote = set()
+         if ceder and tanda and estado_mac:
+             cedibles, lote = RN.cedibles_y_lote(tanda, estado_mac, colas, progreso, ajenas)
+        listas_en_tanda = [t for t in (estado_mac or {}).get("listas") or [] if t in tanda and t not in ajenas]
+         salida["mac"] = {"tanda": len(tanda), "cedibles": cedibles, "prestadas": sorted(ajenas),
+                          "se_queda": max(0, len(listas_en_tanda) - len(cedibles)),
+                          "lote": lote}
+>>>>>>> b994ac526 (salvavidas · CAPC1011Cb: trabajo del agente antes de las puertas (tsc / vitest))
         colas = RN.sin_lo_de_la_mac(colas, tanda, cedibles, ajenas)
         salida["clases"] = RN.clasificar(colas, progreso, asuntos, ran.ola_actual(colas), envios, mismo_lote=lote)
         salida["notas"] = {t: str((progreso.get(t) or {}).get("nota") or "")
