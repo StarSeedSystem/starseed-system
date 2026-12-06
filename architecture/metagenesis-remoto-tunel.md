@@ -18,15 +18,68 @@ navegador (/metagenesis en Vercel)
    │                                                           + Authorization: Bearer <token>
    ▼                                                           + sin cookies (credentials: omit)
 Cloudflare (túnel rápido) ──► cloudflared (motor) ──► PUERTA 127.0.0.1:9012 (solo /api/mando)
-                                                         └─► Genesis 127.0.0.1:9002
-                                                              middleware: CORS (solo orígenes del OS)
-                                                              guardián: token válido + es_metagenesis()
+                                                          └─► Genesis 127.0.0.1:9002
+                                                               middleware: CORS (solo orígenes del OS)
+                                                               guardián: token válido + es_metagenesis()
 ```
 
 Ahora **pueden coexistir varios motores** (Mac, A1, Oracle, contenedores…). Cada uno publica su
 fila en `metagenesis_motores` y late independientemente. El cliente lee TODAS las filas
 encendidas, las SONDEA a la vez (tope 8 s por motor) y se queda con la que contesta (empate →
 latido más reciente). Si el motor en uso deja de contestar, se prueba el siguiente EN ESE MOMENTO.
+
+### Motor del A1 (MOT1205B)
+
+El A1 (Oracle Free Tier ARM, 12 GB) sirve Genesis **sin túnel de Cloudflare**: Caddy expone
+`genesis.<host_del_A1>` → `127.0.0.1:9002` (público, HTTPS, certificado válido). El motor
+(`scripts/puente/motor_a1.py`, unidad `starseed-genesis.service`) corre en el A1 y:
+
+- **Publica su fila** en `metagenesis_motores` con `tipo="a1"` y su **URL pública** (`https://genesis.<host>`),
+  leída de la configuración de la máquina en tiempo de ejecución (`MOTOR_A1_URL_PUBLICA` o
+  `/etc/starseed/motor-a1-url` o construida desde `/etc/starseed/oracle-host`). **Nunca** en código ni logs.
+- **Late cada 60 s** comprobando **POR LA URL PÚBLICA** que `/api/mando/latido` contesta (200/401/403 = vivo).
+- **Marca la fila como apagada** al recibir SIGTERM o si deja de contestar 5 veces seguidas.
+- **No compila**: usa el build que dejó `starseed-medio` (reconstrucción). El instalador
+  (`scripts/puente/instalar_motor_a1.sh`) verifica que existe `.next/BUILD_ID` y que hay ≥2 GB de RAM libre.
+- **Guardián**: una petición que llega por Caddy **NUNCA** pasa como «de esta máquina» —
+  `esPeticionDeEstaMaquina` lo rechaza (Host público, `X-Forwarded-For` de Caddy). El guardián
+  de `/api/mando/*` exige token válido y membresía `es_metagenesis()`.
+
+Datos que enseña el motor del A1 (en `metagenesis_motores`):
+
+| Campo | Qué contiene |
+|---|---|
+| `maquina` | `"a1"` (PK) |
+| `tipo` | `"a1"` |
+| `url` | URL pública `https://genesis.<host>` (solo si `encendido=true`) |
+| `encendido` | `true` mientras contesta por su URL pública |
+| `ultimo_latido` | ISO 8601 UTC del último latido exitoso |
+| `arrancado_en` | ISO 8601 UTC de cuándo se publicó la primera vez en esta sesión |
+| `motivo` | `null` si encendido; texto si apagado (p. ej. «dejó de contestar por URL pública», «el A1 paró el motor») |
+
+Datos que enseña la **puerta de datos** (también en el A1, `starseed-puerta-datos.service`):
+- Tiene su propia fila en `metagenesis_motores` con `tipo="otro"` (o `"puerta-datos"` si se añade),
+  URL pública `https://puerta-datos.<host>`, y late independientemente.
+- El motor de MetaGenesis del A1 **no** publica datos de la puerta de datos: cada servicio
+  publica su propia fila. El cliente de MetaGenesis sondea todas y usa la que contesta.
+
+Instalación (la hace la dirección con el instalador cuando esté en main):
+
+```bash
+# En el A1 (como root o starseed con sudo):
+bash scripts/puente/instalar_motor_a1.sh          # idempotente, crea starseed-genesis.service
+bash scripts/puente/instalar_motor_a1.sh --seco   # solo dice qué haría
+```
+
+El instalador:
+1. Verifica que existe `/home/starseed/starseed-system/.next/BUILD_ID` (build de la reconstrucción).
+2. Verifica ≥2 GB de RAM libre (tope `MemoryMax=3G` en la unidad).
+3. Lee variables de entorno de `/home/starseed/.starseed/env` (nombres, nunca valores).
+4. Escribe la unidad systemd con `STARSEED_MEDIO=oracle STARSEED_DONDE=oracle`.
+5. `systemctl daemon-reload && systemctl enable --now starseed-genesis`.
+
+Autocuración: `starseed-genesis` entra en la lista de `SERVICIOS` de `a1_autocuracion.py`
+(vigilado cada 5 min por la autocuración del A1). Si cae, `systemctl restart` lo relanza.
 
 ## Piezas
 
@@ -36,6 +89,9 @@ latido más reciente). Si el motor en uso deja de contestar, se prueba el siguie
 | Tabla de motores (nueva) | `supabase/migrations/20261206010000_metagenesis_motores.sql` | Una fila por motor (PK `maquina`): `url`, `encendido`, `ultimo_latido`, `arrancado_en`, `tipo` (`mac`|`a1`|`oracle`|`contenedor`|`otro`), `motivo`. Misma RLS que la vieja. |
 | Servicio de la Mac | `scripts/puente/tunel_metagenesis.py` (+ `test_tunel_metagenesis.py`) | Puerta en `127.0.0.1:9012` que solo deja pasar `/api/mando/*`; cloudflared hacia la puerta; lee la URL sin imprimirla; publica en **AMBAS** tablas cuando el motor CONTESTA por el túnel; latido cada 60 s en ambas; relanza si cloudflared muere o el túnel falla 5 veces seguidas con Genesis local vivo (espera 30 s → 10 min; 20 min si Cloudflare limita con 429/1015); al parar, filas apagadas y URL borrada. `--estado` dice qué ve sin mostrar la URL. En `_reenviar`: una línea de registro por respuesta no 2xx/304 (método, ruta sin parámetros, estado, ms) y `BrokenPipeError` como aviso de una línea. |
 | launchd | `scripts/puente/com.starseed.tunel-metagenesis.plist` y entrada `tunel-metagenesis` en `instalar-servicios.py` | python3 de Homebrew directo (tiene el permiso de disco), KeepAlive, registro `/tmp/starseed-tunel-metagenesis.log`. |
+| **Motor del A1** | `scripts/puente/motor_a1.py` (+ `test_motor_a1_1205.py`) | Sirve Genesis en `127.0.0.1:9002` (unidad `starseed-genesis.service`); publica su fila en `metagenesis_motores` con `tipo="a1"` y URL pública leída de configuración; late cada 60 s comprobando **por la URL pública** que `/api/mando/latido` contesta; marca apagada al parar o tras 5 fallos. `--estado` dice qué ve sin mostrar la URL. |
+| **Instalador A1** | `scripts/puente/instalar_motor_a1.sh` | Idempotente: verifica build (`.next/BUILD_ID`) y RAM (≥2 GB); escribe unidad systemd con `MemoryMax=3G`, `STARSEED_MEDIO=oracle`, `STARSEED_DONDE=oracle`; `--seco` solo informa. No compila. |
+| **Autocuración A1** | `scripts/puente/a1_autocuracion.py` | Vigila `starseed-genesis` en `SERVICIOS` (cada 5 min). Si `systemctl is-active` dice `failed`/`inactive`, `systemctl restart`. |
 | CORS | `src/lib/metagenesis/cors-mando.ts` + 3 líneas en `middleware.ts` | Pregunta previa (OPTIONS) de `/api/mando/*`: 204 solo para `https://starseed-os.vercel.app` y `http://localhost:9002` (y `METAGENESIS_ORIGENES_EXTRA`), permite `Authorization` y `Content-Type`; 403 para cualquier otro origen. Nunca `Access-Control-Allow-Credentials`. A una petición del mismo origen (la Mac) no se le toca nada. |
 | Reescritura | `src/lib/metagenesis/remoto.ts` + modo remoto en `src/lib/mando/guardia-fetch.ts` | `ponerModoRemoto({base, token})`: TODA `/api/mando/*` de la página va a `base` con Bearer y `credentials: "omit"`; tras un 401 renueva el token y reintenta una vez. Sin modo remoto, todo como antes. |
 | Conexión | `src/lib/metagenesis/conexion.ts` (puro) + `src/lib/metagenesis/motor.ts` (Supabase) | Orden: en la Mac → nada; sin sesión; no miembro; ¿la página la sirve la propia Mac? (sonda al mismo origen); si no, lee `metagenesis_motores` → sondea TODOS a la vez → el que contesta. Fallback a tabla vieja si la nueva no existe/vacía. Nueva fase `sin-motor` con lista de probados. Texto «La Mac está apagada… » solo si la Mac es el único motor. |
