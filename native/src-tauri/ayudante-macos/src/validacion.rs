@@ -1,10 +1,17 @@
 //! Validación de clientes del socket Unix.
-//! Verifica UID, PID y que el ejecutable sea StarSeed OS.
+//! Verifica UID, PID y que el ejecutable sea el de StarSeed OS.
 
 use std::os::fd::AsFd;
-use nix::sys::socket::{getsockopt, sockopt::LocalPeerCred, sockopt::LocalPeerPid};
+
+use nix::sys::socket::{getsockopt, sockopt::LocalPeerPid};
 use nix::unistd::getpeereid;
-use tracing::{warn, debug};
+use tracing::{debug, warn};
+
+/// Error de validación: viaja entre hilos (cada conexión va en su tarea de tokio).
+pub type ErrorValidacion = Box<dyn std::error::Error + Send + Sync>;
+
+/// El ejecutable de la app: solo de él se aceptan órdenes (no de `starseed-node`, que corre cualquier guion).
+pub const EJECUTABLE_DE_LA_APP: &str = "/Applications/StarSeed OS.app/Contents/MacOS/starseed-native";
 
 /// Credenciales del cliente conectado.
 #[derive(Debug, Clone)]
@@ -14,63 +21,50 @@ pub struct CredencialesCliente {
     pub pid: u32,
 }
 
-/// Obtiene las credenciales del peer conectado al socket (macOS).
-pub fn validar_cliente<S: AsFd>(stream: &S) -> Result<CredencialesCliente, Box<dyn std::error::Error>> {
-    // En macOS usamos LocalPeerCred (XuCred con uid/gid) y LocalPeerPid (pid)
-    // getsockopt en nix 0.28 toma una referencia a algo que implemente AsFd
-    let cred: nix::sys::socket::sockopt::LocalPeerCred = getsockopt(stream, LocalPeerCred)?;
-    let pid: u32 = getsockopt(stream, LocalPeerPid)?;
-
-    let uid = cred.cr_uid;
-    let gid = cred.cr_gid;
-
-    debug!("Credenciales del cliente (LocalPeerCred): UID={}, GID={}, PID={}", uid, gid, pid);
-
-    // Verificación alternativa con getpeereid (devuelve uid, gid)
-    if let Ok((uid_peereid, gid_peereid)) = getpeereid(stream) {
-        debug!("Credenciales del cliente (getpeereid): UID={}, GID={}", uid_peereid, gid_peereid);
-        // Usar getpeereid como fuente de verdad para uid/gid si difiere
-        if uid_peereid != uid || gid_peereid != gid {
-            warn!(
-                "Discrepancia credenciales: LocalPeerCred(UID={}, GID={}) vs getpeereid(UID={}, GID={})",
-                uid, gid, uid_peereid, gid_peereid
-            );
-        }
+/// Obtiene las credenciales del peer conectado al socket (macOS): se las da el núcleo, no el cliente.
+pub fn validar_cliente<S: AsFd>(stream: &S) -> Result<CredencialesCliente, ErrorValidacion> {
+    let (uid, gid) = getpeereid(stream)?;
+    let pid: libc::pid_t = getsockopt(stream, LocalPeerPid)?;
+    let cred = CredencialesCliente {
+        uid: uid.as_raw(),
+        gid: gid.as_raw(),
+        pid: u32::try_from(pid).unwrap_or(0),
+    };
+    debug!("Credenciales del cliente: UID={}, GID={}, PID={}", cred.uid, cred.gid, cred.pid);
+    if !credenciales_aceptables(cred.uid, cred.pid) {
+        warn!("Credenciales no aceptadas: UID={}, PID={}", cred.uid, cred.pid);
+        return Err("credenciales no aceptadas".into());
     }
-
-    // El ayudante corre como root, así que el cliente puede ser cualquier usuario
-    // Pero validamos que el PID existe y es un proceso válido
-    if pid <= 0 {
-        warn!("PID inválido del cliente: {}", pid);
-        return Err("PID inválido".into());
-    }
-
-    Ok(CredencialesCliente { uid, gid, pid })
+    Ok(cred)
 }
 
-/// Verifica que el cliente es el proceso de StarSeed OS.
-/// En macOS, verifica el nombre del proceso via `ps`.
-pub fn validar_cliente_es_starseed(pid: u32) -> Result<bool, Box<dyn std::error::Error>> {
-    use std::process::Command;
-
-    let output = Command::new("ps")
-        .args(["-p", &pid.to_string(), "-o", "comm="])
-        .output()?;
-
-    let comm = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    debug!("Comando del cliente PID {}: {}", pid, comm);
-
-    // Verificar que es el binario de StarSeed OS
-    // El nombre puede variar: "starseed-os", "StarSeed OS", "starseed", etc.
-    let es_starseed = comm.to_lowercase().contains("starseed")
-        || comm.to_lowercase().contains("starseed-os")
-        || comm.contains("StarSeed");
-
-    if !es_starseed {
-        warn!("Cliente PID {} no es StarSeed OS: {}", pid, comm);
+/// Verifica que el cliente es el ejecutable de StarSeed OS, por la RUTA que da el núcleo (`proc_pidpath`).
+/// Antes miraba si el nombre del proceso contenía «starseed»: cualquier programa podía llamarse así.
+pub fn validar_cliente_es_starseed(pid: u32) -> Result<bool, ErrorValidacion> {
+    let ruta = ruta_del_proceso(pid)?;
+    let vale = ejecutable_aceptable(&ruta);
+    if !vale {
+        warn!("Cliente PID {} no es StarSeed OS: {}", pid, ruta);
     }
+    Ok(vale)
+}
 
-    Ok(es_starseed)
+/// La ruta del ejecutable de un proceso, según el núcleo.
+fn ruta_del_proceso(pid: u32) -> Result<String, ErrorValidacion> {
+    let pid = libc::pid_t::try_from(pid)?;
+    let mut buf = vec![0u8; 4096]; // PROC_PIDPATHINFO_MAXSIZE
+    // SAFETY: el búfer vive toda la llamada y se pasa su tamaño real.
+    let n = unsafe { libc::proc_pidpath(pid, buf.as_mut_ptr().cast(), buf.len() as u32) };
+    if n <= 0 {
+        return Err(std::io::Error::last_os_error().into());
+    }
+    buf.truncate(n as usize);
+    Ok(String::from_utf8(buf)?)
+}
+
+/// Función pura: ¿esta ruta es, exactamente, la del ejecutable de la app?
+pub fn ejecutable_aceptable(ruta: &str) -> bool {
+    ruta == EJECUTABLE_DE_LA_APP
 }
 
 /// Función pura: decide si un UID/PID es aceptable para el ayudante.
@@ -89,6 +83,26 @@ mod pruebas {
         assert_eq!(c.uid, 501);
         assert_eq!(c.gid, 20);
         assert_eq!(c.pid, 12345);
+    }
+
+    #[test]
+    fn solo_el_ejecutable_de_la_app() {
+        assert!(ejecutable_aceptable("/Applications/StarSeed OS.app/Contents/MacOS/starseed-native"));
+        for no in [
+            "/tmp/starseed",
+            "/Users/x/starseed-os",
+            "/Applications/StarSeed OS.app/Contents/MacOS/starseed-node",
+            "/Applications/StarSeed OS.app/Contents/MacOS/../MacOS/starseed-native",
+            "/Applications/StarSeed OS.app.malo/Contents/MacOS/starseed",
+            "",
+        ] {
+            assert!(!ejecutable_aceptable(no), "{no}");
+        }
+    }
+
+    #[test]
+    fn el_propio_proceso_tiene_ruta() {
+        assert!(ruta_del_proceso(std::process::id()).is_ok_and(|r| r.starts_with('/')));
     }
 
     #[test]

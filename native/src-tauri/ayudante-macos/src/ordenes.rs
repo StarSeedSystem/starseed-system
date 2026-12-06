@@ -76,12 +76,16 @@ impl Default for LimitesEjecucion {
 }
 
 /// Ejecuta una orden y devuelve el resultado.
-pub async fn ejecutar_orden(orden: OrdenAyudante, _servidor: &crate::servidor::ServidorAyudante) -> EjecutarResultado {
+pub async fn ejecutar_orden(orden: OrdenAyudante, servidor: &crate::servidor::ServidorAyudante) -> EjecutarResultado {
     let limites = LimitesEjecucion::default();
 
     match orden {
         OrdenAyudante::AlmacenesEstado => ejecutar_almacenes_estado(limites).await,
         OrdenAyudante::AlmacenSalud { serie } => ejecutar_almacen_salud(&serie, limites).await,
+        // Formatear borra: solo las series que la persona autorizó (lo que ya decía la lista de órdenes).
+        OrdenAyudante::AlmacenFormatear { serie, .. } if !servidor.serie_autorizada(&serie) => {
+            EjecutarResultado::error(format!("la serie {serie} no está autorizada para formatear"))
+        }
         OrdenAyudante::AlmacenFormatear { serie, formato, nombre } => {
             ejecutar_almacen_formatear(&serie, formato.as_deref().unwrap_or("APFS"), nombre.as_deref().unwrap_or("StarSeed"), limites).await
         }
@@ -95,7 +99,11 @@ pub async fn ejecutar_orden(orden: OrdenAyudante, _servidor: &crate::servidor::S
         OrdenAyudante::ActualizarApp => ejecutar_actualizar_app(limites).await,
         OrdenAyudante::LogsLeer { filtro, lineas } => ejecutar_logs_leer(filtro.as_deref(), lineas.unwrap_or(100), limites).await,
         OrdenAyudante::ReiniciarApp => ejecutar_reiniciar_app(limites).await,
-        OrdenAyudante::TerminalAdministrador { orden } => ejecutar_terminal_admin(&orden, limites).await,
+        // (SUP1206C) Cerrada aquí: sin una firma que macOS pueda comprobar, una orden libre como root quedaría al
+        // alcance de quien cambie el ejecutable de la app. La terminal de la app (permisos de la persona) sigue igual.
+        OrdenAyudante::TerminalAdministrador { .. } => EjecutarResultado::error(
+            "la terminal de administrador está cerrada en el ayudante hasta que la app vaya firmada".into(),
+        ),
     }
 }
 
@@ -274,15 +282,6 @@ async fn ejecutar_reiniciar_app(limites: LimitesEjecucion) -> EjecutarResultado 
     tokio::time::sleep(Duration::from_millis(500)).await;
     let mut cmd = Command::new("open");
     cmd.args(["-b", bundle_id]);
-    ejecutar_con_timeout(cmd, limites).await
-}
-
-async fn ejecutar_terminal_admin(orden: &str, limites: LimitesEjecucion) -> EjecutarResultado {
-    if orden.trim().is_empty() || orden.chars().count() > 8000 {
-        return EjecutarResultado::error("orden vacía o demasiado larga (máx 8000 caracteres)".into());
-    }
-    let mut cmd = Command::new("sh");
-    cmd.arg("-c").arg(orden);
     ejecutar_con_timeout(cmd, limites).await
 }
 

@@ -6,7 +6,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::UnixListener;
 use std::path::Path;
 use std::sync::Arc;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::UnixListener as TokioUnixListener;
 use tokio::signal::unix::{signal, SignalKind};
 use tracing::{error, info, warn};
@@ -17,12 +17,13 @@ mod validacion;
 
 use ordenes::{OrdenAyudante, ejecutar_orden};
 use servidor::ServidorAyudante;
-use validacion::{validar_cliente, validar_cliente_es_starseed};
+use validacion::{validar_cliente, validar_cliente_es_starseed, ErrorValidacion};
 
 const SOCKET_PATH: &str = "/var/run/starseed-ayudante.sock";
-const LOG_PATH: &str = "/var/log/starseed-ayudante.log";
+/// Una orden es una línea JSON: más larga que esto no se lee.
+const ORDEN_MAX_BYTES: u64 = 64 * 1024;
 
-#[tokio::main]
+#[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Configurar logging a archivo
     let file_appender = tracing_appender::rolling::daily("/var/log", "starseed-ayudante.log");
@@ -66,7 +67,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Cambiar dueño a root:root (el proceso ya es root, pero por seguridad)
     #[cfg(target_os = "macos")]
     {
-        let _ = nix::unistd::chown(SOCKET_PATH, nix::unistd::Uid::from_raw(0), nix::unistd::Gid::from_raw(0));
+        let _ = std::os::unix::fs::chown(SOCKET_PATH, Some(0), Some(0));
     }
 
     info!("Socket escuchando en {} con permisos 0600", SOCKET_PATH);
@@ -127,29 +128,27 @@ fn es_root() -> bool {
 async fn manejar_conexion(
     stream: tokio::net::UnixStream,
     servidor: Arc<ServidorAyudante>,
-) -> Result<(), Box<dyn std::error::Error>> {
-    let (rd, mut wr) = stream.into_split();
-    let mut reader = BufReader::new(rd);
-    let mut linea = String::new();
-
-    // Leer primera línea (orden JSON)
-    let bytes_leidos = reader.read_line(&mut linea).await?;
-    if bytes_leidos == 0 {
-        return Ok(());
-    }
-
-    // Validar cliente (UID/PID)
+) -> Result<(), ErrorValidacion> {
+    // Antes de leer nada: quién está al otro lado, según el núcleo (UID, PID y ejecutable).
     let peer_cred = validar_cliente(&stream)?;
     info!("Cliente conectado: UID={}, PID={}", peer_cred.uid, peer_cred.pid);
+    let es_starseed = validar_cliente_es_starseed(peer_cred.pid)?;
+    let (rd, mut wr) = stream.into_split();
 
-    // Verificar que el ejecutable del cliente es StarSeed OS
-    if !validar_cliente_es_starseed(peer_cred.pid)? {
+    if !es_starseed {
         let respuesta = serde_json::json!({
             "exito": false,
             "error": "Cliente no autorizado: no es StarSeed OS"
         });
         wr.write_all(serde_json::to_string(&respuesta)?.as_bytes()).await?;
         wr.write_all(b"\n").await?;
+        return Ok(());
+    }
+
+    // Leer primera línea (orden JSON)
+    let mut reader = BufReader::new(rd.take(ORDEN_MAX_BYTES));
+    let mut linea = String::new();
+    if reader.read_line(&mut linea).await? == 0 {
         return Ok(());
     }
 
