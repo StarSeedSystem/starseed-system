@@ -219,6 +219,16 @@ ESQUEMAS = {
         },
         ["sql"],
     ),
+    "notas_produccion": _esquema(
+        {
+            "accion": _s("string", "Leer o añadir. 'leer' para ver notas, 'añadir' para agregar."),
+            "proyecto": _s("string", "Nombre del proyecto."),
+            "paso": _s("string", "Etapa o paso del proyecto."),
+            "tipo": _s("string", "Tipo de nota: 'eleccion', 'detalle' u 'observacion'."),
+            "texto": _s("string", "Contenido de la nota."),
+        },
+        ["accion", "proyecto", "paso", "tipo", "texto"],
+    ),
     "postgres_estado": _esquema({}, []),
     "postgres_probar": _esquema({}, []),
     "postgres_consultar": _esquema({"sql": _P_SQL, "limite": _P_SQLITE_LIMITE}, ["sql"]),
@@ -261,6 +271,7 @@ _HERR = [
     ("brave_estado", "Informa si hay clave de brave-search configurada, sin revelar su valor."),
     ("brave_probar", "Comprueba la conexión con brave-search con una búsqueda mínima."),
     ("brave_buscar", "Busca en la web con brave-search y devuelve título, url y descripción."),
+    ("notas_produccion", "Lee o añade notas de producción por proyecto y paso (tipo eleccion, detalle u observacion)."),
 ]
 HERRAMIENTAS = [
     {"name": n, "description": d, "inputSchema": ESQUEMAS[n]} for n, d in _HERR
@@ -1002,6 +1013,31 @@ def _llamar(nombre, args):
             "ultimo_ci": ultimo_ci,
         }
         return json.dumps(resultado, ensure_ascii=False, indent=2, sort_keys=True)
+    if nombre == "notas_produccion":
+        args_dict = args or {}
+        accion = str(args_dict.get("accion") or "").strip().lower()
+        proyecto = str(args_dict.get("proyecto") or "").strip()
+        paso = str(args_dict.get("paso") or "").strip()
+        tipo = str(args_dict.get("tipo") or "").strip().lower()
+        texto = str(args_dict.get("texto") or "").strip()
+        # Validar
+        if accion not in ("leer", "añadir"):
+            raise ValueError("accion debe ser 'leer' o 'añadir'")
+        if tipo not in ("eleccion", "detalle", "observacion"):
+            raise ValueError("tipo debe ser 'eleccion', 'detalle' u 'observacion'")
+        if not proyecto or not paso:
+            raise ValueError("proyecto y paso son obligatorios")
+        if not texto and accion == "añadir":
+            raise ValueError("texto es obligatorio para accion 'añadir'")
+        # Ejecutar
+        if accion == "leer":
+            from scripts.puente import parte_avance as PA
+            notas = PA.notas(proyecto=proyecto, paso=paso, n=100)
+            return json.dumps([n for n in notas], ensure_ascii=False, indent=2)
+        if accion == "añadir":
+            from scripts.puente import parte_avance as PA
+            PA.anotar(proyecto, paso, tipo, texto, autor="mcp")
+            return "Nota añadida correctamente"
     raise ValueError("herramienta desconocida: %s" % nombre)
 
 

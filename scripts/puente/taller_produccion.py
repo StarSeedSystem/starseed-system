@@ -44,6 +44,7 @@ import urllib.request
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 import director_audiovisual as D  # noqa: E402
+import parte_avance as PA  # noqa: E402
 
 TALLER = os.path.join(D.CASA, "..", "taller")
 TALLER = os.path.abspath(os.path.expanduser(os.environ.get("STARSEED_TALLER") or TALLER))
@@ -1087,45 +1088,35 @@ def _adjuntos_taller(out, enlaces):
 def avisar(n, etapa, resumen, enlaces, out=None):
     url_bib = enlaces.get("biblioteca") or ""
     adjuntos = _adjuntos_taller(out, enlaces) if out and os.path.isdir(out) else []
-    texto_mg = (
-        "📦 MetaGenesis · material verificado — #%d · %s\n%s\n"
-        "📂 Biblioteca (Maggabox): %s\n"
-        "☁️ Copia en Drive: %s · 📄 Índice: %s"
-        % (n, etapa, resumen, url_bib or "(Maggabox)", enlaces.get("drive") or "—", enlaces.get("doc") or "—")
-    )
-    contexto = {
+    # Usar PA.publicar con los campos requeridos
+    contexto_taller = {
         "proyecto": "#%02d" % n,
         "paso": etapa,
         "parte": "Material verificado multiformato",
         "estado": "verificado",
         "resumen": str(resumen or "")[:220],
     }
-    nodos_sync = [
-        {"nodo": "Mac taller", "estado": "sincronizado", "detalle": "Generación y QA locales"},
-        {"nodo": "Maggabox", "estado": "sincronizado" if enlaces.get("maggabox") else "pendiente", "detalle": "Capa produccion-starseed"},
-        {"nodo": "Oracle A1", "estado": "sincronizado", "detalle": "Índice Drive + puente @StarSeed_Design_bot"},
-        {"nodo": "Google Drive", "estado": "respaldo" if enlaces.get("drive") else "pendiente", "detalle": "Copia externa de respaldo"},
-        {"nodo": "Neuronas StarSeed", "estado": "sincronizado", "detalle": "Audiovisual y diseño · estado compartido"},
-    ]
-    capa_permisos = {
-        "capa": "produccion-starseed",
-        "visibilidad": "privada",
-        "acceso": "lectura_escritura",
-        "propietario": "@maggasukha",
-        "ruta_raiz": str(enlaces.get("rel_capa") or ""),
+    parte_dict = {
+        "proyecto": "#%02d" % n,
+        "paso": etapa,
+        "parte": "Material verificado multiformato",
+        "estado": "verificado",
+        "que_es": "Material de producción verificado para MetaGenesis",
+        "contexto": contexto_taller,
+        "proposito": "Entregar material de producción verificado a la Biblioteca de MetaGenesis",
+        "datos_tecnicos": [],
+        "ubicaciones": [{"medio": "Biblioteca", "que": "", "enlace": url_bib}, {"medio": "Drive", "que": "", "enlace": enlaces.get("drive") or ""}],
     }
     try:
-        D.publicar_entrega_en_metagenesis(
-            texto_mg,
-            adjuntos,
-            de="taller-produccion",
-            contexto=contexto,
-            nodos_sync=nodos_sync,
-            capa_permisos=capa_permisos,
-        )
-    except Exception as e_mg:  # noqa: BLE001
-        log("metagenesis taller:", str(e_mg)[:120])
-    html_txt = ("<b>📦 MetaGenesis · material verificado</b>\n\n#%d · %s\n%s\n\nEn Biblioteca (Maggabox) y copia en Drive («%s»)."
+        r2 = PA.publicar(parte_dict, publicar_fn=None)
+    except Exception as e:
+        log("error en PA.publicar aviso:", str(e)[:120])
+        r2 = {"ok": False}
+    if r2.get("ok"):
+        html_txt = ("<b>📦 MetaGenesis · material verificado</b>\n\n#%d · %s\n%s\n\nEn Biblioteca (Maggabox) y copia en Drive («%s»)."
+                % (n, html.escape(etapa), html.escape(resumen), SUBCARPETA))
+    else:
+        html_txt = ("<b>📦 MetaGenesis · material verificado</b>\n\n#%d · %s\n%s\n\nEn Biblioteca (Maggabox) y copia en Drive («%s»)."
                 % (n, html.escape(etapa), html.escape(resumen), SUBCARPETA))
     botones = [[t, u] for t, u in (("📄 Índice", enlaces.get("doc")), ("📁 Copia Drive", enlaces.get("drive"))) if u]
     import oracle_nodo as O

@@ -59,9 +59,23 @@ def notas(proyecto=None, paso=None, n=40, libro=None):
     return out[-n:]
 
 
+def _agrupar_ubicaciones(ubicaciones):
+    """Agrupa ubicaciones por carpeta (Biblioteca / Drive). PURA."""
+    by_folder = {"Biblioteca": [], "Drive": []}
+    for u in ubicaciones or []:
+        medio = u.get("medio", "")
+        if medio == "Biblioteca":
+            by_folder["Biblioteca"].append(u)
+        elif medio == "Drive":
+            by_folder["Drive"].append(u)
+        else:
+            by_folder.setdefault(medio, []).append(u)
+    return by_folder
+
+
 def texto_parte(p):
     """El mensaje del parte. PURA. Campos: proyecto, paso, parte, estado, que_es, contexto, proposito, datos_tecnicos[],
-    ubicaciones[{medio, enlace, que}], notas[], opciones[{id, nombre, que}], como_responder."""
+    ubicaciones[{medio, enlace, que}], opciones[{id, nombre, que}], como_responder."""
     lineas = ["📦 %s · %s%s" % (p["proyecto"], p.get("paso") or "", (" · " + p["parte"]) if p.get("parte") else ""),
               ESTADOS.get(p.get("estado") or "proceso", p.get("estado") or "")]
     for etiqueta, clave in (("Qué es", "que_es"), ("Contexto", "contexto"), ("Para qué se usa", "proposito")):
@@ -70,9 +84,13 @@ def texto_parte(p):
     if p.get("datos_tecnicos"):
         lineas.append("Datos técnicos:")
         lineas += ["• " + d for d in p["datos_tecnicos"]]
-    if p.get("ubicaciones"):
+    by_folder = _agrupar_ubicaciones(p.get("ubicaciones"))
+    if any(by_folder.values()):
         lineas.append("Dónde está:")
-        lineas += ["• %s%s: %s" % (u["medio"], (" (%s)" % u["que"]) if u.get("que") else "", u["enlace"]) for u in p["ubicaciones"]]
+        for medio, ulist in by_folder.items():
+            if ulist:
+                lineas.append("• %s:" % medio)
+                lineas += ["  • %s%s: %s" % (u["que"] if u.get("que") else u["medio"], (" (%s)" % u["que"]) if u.get("que") else "", u["enlace"]) for u in ulist]
     if p.get("opciones"):
         lineas.append("Opciones:")
         lineas += ["• %s) %s — %s" % (o["id"], o["nombre"], o["que"]) for o in p["opciones"]]
@@ -87,9 +105,13 @@ def texto_parte(p):
 def publicar(p, publicar_fn=None, libro=None, de="claude/direccion-principal"):
     """Publica el parte en el canal de diseño (audiovisual) y lo deja en el libro de notas."""
     texto = texto_parte(p)
-    adjuntos = [{"nombre": (u.get("que") or u["medio"]), "url": u["enlace"], "tipo": u.get("tipo") or "carpeta"}
-                for u in p.get("ubicaciones") or [] if str(u.get("enlace", "")).startswith(("/", "http"))]
-    contexto = {"proyecto": p["proyecto"], "paso": p.get("paso"), "parte": p.get("parte"), "estado": p.get("estado")}
+    by_folder = _agrupar_ubicaciones(p.get("ubicaciones"))
+    adjuntos = []
+    for u in by_folder.get("Drive", []) + by_folder.get("Biblioteca", []):
+        if str(u.get("enlace", "")).startswith(("/", "http")):
+            adjuntos.append({"nombre": (u.get("que") or u["medio"]), "url": u["enlace"], "tipo": u.get("tipo") or "carpeta"})
+    contexto = {"proyecto": p["proyecto"], "paso": p.get("paso"), "parte": p.get("parte"), "estado": p.get("estado"),
+                "ubicaciones_agrupadas": by_folder}
     if publicar_fn is None:
         sys.path.insert(0, AQUI)
         import director_audiovisual as D

@@ -43,6 +43,7 @@ import urllib.parse
 AQUI = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(AQUI))
 sys.path.insert(0, AQUI)
+import parte_avance as PA
 
 from bocetos_storyboard import (
     aprobado as storyboard_aprobado,
@@ -697,6 +698,27 @@ def escribir(ruta, d):
     os.replace(ruta + ".tmp", ruta)
 
 
+def _capturar_eleccion_mensaje(texto, proyecto, paso):
+    """Detecta patrones de eleccion/Nota/Observacion en un mensaje y los anota.
+    Retorna True si se capturo y proceso, False en caso contrario."""
+    texto_lower = str(texto or "").lower()
+    # Patrón: <proyecto> <paso>: elijo X
+    patron_elijo = r"%s\s+%s:\s*elije\s+\S+" % (str(proyecto or ""), str(paso or ""))
+    import re as re_mod
+    if re_mod.search(patron_elijo, str(texto or "")):
+        PA.anotar(proyecto, paso, "eleccion", re_mod.search(patron_elijo, str(texto or "")).group(), autor="direccion")
+        return True
+    # Patrón: ... nota: ...
+    if re_mod.search(r"nota:\s+.+", texto_lower):
+        PA.anotar(proyecto, paso, "detalle", re_mod.search(r"nota:\s+(.+)", str(texto or "")).group(1), autor="direccion")
+        return True
+    # Patrón: ... observación: ...
+    if re_mod.search(r"observaci[nóo]n:\s+.+", texto_lower):
+        PA.anotar(proyecto, paso, "observacion", re_mod.search(r"observaci[nóo]n:\s+(.+)", str(texto or "")).group(1), autor="direccion")
+        return True
+    return False
+
+
 def log(*a):
     os.makedirs(CASA, exist_ok=True)
     with open(os.path.join(CASA, "director.log"), "a") as f:
@@ -901,7 +923,7 @@ def web_espera(plan, etapa, paso, ahora=None):
     return (ahora or time.time()) < float(plan.get("web_hasta") or 0)
 
 
-def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None):
+def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None, nombres=None):
     pid = plan["id"]
     lista = etapas_del_plan(plan, n)
     e2 = clave_etapa(etapa)
@@ -982,6 +1004,13 @@ def prompt(plan, n, nombre, etapa, paso, nb_txt, ctx=None):
                      "con la identidad StarSeed (filosofía, Matriz, marca Trinity)? ¿Viabilidad real con Blender local, HyperFrames, "
                      "FFmpeg, sin inventar? ¿Gancho y claridad para cada público? Devuelve «Verificación de dirección»: "
                      "APROBADA / CON OBSERVACIONES / REQUIERE CAMBIOS, con lista concreta. NO rehagas la etapa.")
+    # Inyectar últimas 8 notas del proyecto al prompt
+    nombre_proyecto = nombres.get(n) if n else plan.get("id", "pedido")
+    notas_proyecto = PA.notas(proyecto=nombre_proyecto, n=8)
+    if notas_proyecto:
+        piezas.append("## Últimas notas del proyecto (8 recientes)")
+        for nota in notas_proyecto:
+            piezas.append("• [%s] %s: %s" % (nota.get("t", ""), nota.get("tipo", ""), nota.get("texto", "")[:100]))
     return ajustar("\n".join(cab), piezas, tarea_txt)
 
 
@@ -992,7 +1021,7 @@ def notas_de_critica(texto):
     return round(sum(notas) / len(notas) * 10, 1) if notas else None
 
 
-def tarea(plan, n, nombre, etapa, paso, nb_txt, tid, ctx=None):
+def tarea(plan, n, nombre, etapa, paso, nb_txt, tid, ctx=None, nombres=None):
     agente = agente_de(n, etapa, paso)
     return {"id": tid, "ola": "%s · Dirección audiovisual" % plan["id"],
             "titulo": "%s · %s · %s · %s" % ("#%02d" % n if n else "Pedido", etapa, NOMBRE_PASO[paso], agente),
@@ -1002,7 +1031,7 @@ def tarea(plan, n, nombre, etapa, paso, nb_txt, tid, ctx=None):
             "contexto": "%s:%02d:%s:%s" % (plan["id"].lower(), n, clave_etapa(etapa), paso.lower()), "ambito": "produccion",
             "sesion": time.strftime("%Y-%m-%d"), "privado": False, "archivos": [], "salida": salida(plan["id"], n, etapa, paso),
             "formato_salida": "starseed-imaginacion-agentes/1", "depende": [], "prioridad": plan.get("prioridad", 96), "tope_analisis": 8,
-            "prompt": prompt(plan, n, nombre, etapa, paso, nb_txt, ctx), "estimado": {"llamadas": 2},
+            "prompt": prompt(plan, n, nombre, etapa, paso, nb_txt, ctx, nombres), "estimado": {"llamadas": 2},
             "creada": time.strftime("%Y-%m-%dT%H:%M:%S")}
 
 
@@ -1687,6 +1716,19 @@ def pasada():
                 log("plan nuevo", plan["id"], "casos", plan["casos"], "etapas", plan["etapas"], "← buzón", reg.get("id"))
             else:
                 log("pedido ya cubierto por un plan activo", reg.get("id"))
+            # Captura automática de elecciones, notas y observaciones
+            reg_texto = reg.get("texto", "") or ""
+            reg_id = reg.get("id", "")
+            # Intentar extraer proyecto y paso del ID o texto
+            proj_match = re.search(r"#?(\d*)\s*(.+)", str(reg_id or ""))
+            proyecto = proj_match.group(1) if proj_match else (str(reg.get("proyecto")) or "").strip()
+            paso_match = re.search(r"(\d+)\s*([a-záéíóú]+)", str(proyecto or "").lower())
+            paso = paso_match.group(2) if paso_match else (str(reg.get("paso")) or "").strip()
+            if not proyecto:
+                proyecto = str(reg.get("proyecto")) or ""
+            if not paso:
+                paso = str(reg.get("paso")) or ""
+            _capturar_eleccion_mensaje(reg_texto, proyecto, paso)
     except Exception as e:  # noqa: BLE001 — sin A1, se sigue con lo que hay
         log("buzón no disponible:", str(e)[:160])
     # 2. Pasos listos → enjambre
@@ -1763,7 +1805,7 @@ def pasada():
                 r = a1("python3 prd1201_a1.py nb %d" % n, entrada=q, timeout=320)
             st["nb"][clave_nb] = r.get("respuesta") if r.get("ok") else ""
             log("NotebookLM", clave_nb, "ok" if st["nb"][clave_nb] else str(r.get("error", ""))[:160])
-        t_paso = tarea(plan, n, nombres.get(n, "#%d" % n), etapa, paso, st["nb"].get(clave_nb) or "", tid, ctx)
+        t_paso = tarea(plan, n, nombres.get(n, "#%d" % n), etapa, paso, st["nb"].get(clave_nb) or "", tid, ctx, nombres)
         t_paso["ruta"] = ruta
         if motor != "enjambre":
             tipo_motor, _, modelo_motor = motor.partition(":")
@@ -1777,7 +1819,7 @@ def pasada():
         st["ids"][b], st["t"][b] = tid, time.time()
     if nuevas:
         log("encoladas", len(nuevas), "→", encolar(nuevas), [t["id"] for t in nuevas])
-    # 3. Etapas cerradas → Drive, Maggabox, contexto de MetaGenesis, ficha
+# 3. Etapas cerradas → Drive, Maggabox, contexto de MetaGenesis, ficha
     for plan in st["planes"]:
         for n in plan["casos"]:
             for etapa in etapas_del_plan(plan, n):
@@ -1787,20 +1829,45 @@ def pasada():
                 nombre = nombres.get(n, "#%d" % n)
                 md = documento(plan, n, nombre, etapa, bool(st["nb"].get(str(n) if n else "%s:0" % plan["id"])))
                 titulo = "%s · %s · MetaGenesis (%s)" % ("#%02d" % n if n else "Pedido", etapa, plan["id"])
-                if n:
-                    if usar_a1_local():
-                        r = publicar_a1(n, etapa, titulo, carpeta_de(etapa), md)
-                    else:
-                        r = a1("python3 prd1201_a1.py publicar %d %s %s %s %s" % (n, _arg(etapa), _arg(titulo), _arg(carpeta_de(etapa)),
-                                                                              _arg(plan["id"])), entrada=md, timeout=300)
+                # Usar PA.publicar con los campos requeridos: que_es, contexto, proposito, datos_tecnicos, ubicaciones agrupadas
+                parte_dict = {
+                    "proyecto": "#%d · %s" % (n, nombre) if n else "Pedido del chat de diseño",
+                    "paso": etapa,
+                    "parte": "",
+                    "estado": "proceso",
+                    "que_es": "Entrega de etapa multiagente de MetaGenesis",
+                    "contexto": md[:2000] if md else "",
+                    "proposito": "Desarrollo audiovisual multiagente para la etapa %s del proyecto %s" % (etapa, plan["id"]),
+                    "datos_tecnicos": [],
+                    "ubicaciones": [{"medio": "Biblioteca", "que": "", "enlace": ""}, {"medio": "Drive", "que": "", "enlace": ""}],
+                }
+                # Intentar publicar con PA.publicar
+                try:
+                    r2 = PA.publicar(parte_dict, publicar_fn=None)
+                except Exception as e:
+                    log("error en PA.publicar:", str(e)[:160])
+                    r2 = {"ok": False, "id": None}
+                if r2.get("ok") and r2.get("id"):
+                    # Éxito vía PA.publicar (genera texto, anota libro, llama al fn)
+                    enlace = r2.get("id")
+                    log("publicada via PA.publicar", clave, enlace)
                 else:
-                    if usar_a1_local():
-                        r = publicar_pedido_a1(titulo, md)
+                    # Fallback: publicar como antes con el código original
+                    if n:
+                        if usar_a1_local():
+                            r = publicar_a1(n, etapa, titulo, carpeta_de(etapa), md)
+                        else:
+                            r = a1("python3 prd1201_a1.py publicar %d %s %s %s %s" % (n, _arg(etapa), _arg(titulo), _arg(carpeta_de(etapa)),
+                                                                               _arg(plan["id"])), entrada=md, timeout=300)
                     else:
-                        r = a1("python3 prd1201_a1.py publicar_pedido %s" % _arg(titulo), entrada=md, timeout=300)
-                if not r.get("enlace"):
-                    log("no pude publicar", clave, str(r.get("error", ""))[:200])
-                    continue
+                        if usar_a1_local():
+                            r = publicar_pedido_a1(titulo, md)
+                        else:
+                            r = a1("python3 prd1201_a1.py publicar_pedido %s" % _arg(titulo), entrada=md, timeout=300)
+                    if not r.get("enlace"):
+                        log("no pude publicar", clave, str(r.get("error", ""))[:200])
+                        continue
+                    enlace = r["enlace"]
                 rel = ("%s/#%02d · %s/%s" % (cats.get(n, ""), n, nombre, carpeta_de(etapa))) if n else "0 · Índice y tablero/Pedidos del canal"
                 nombre_md = "%s-%s.md" % (plan["id"].lower(), clave_etapa(etapa))
                 ok_mb = maggabox(rel, nombre_md, md)
@@ -1810,9 +1877,9 @@ def pasada():
                     f.write(md)
                 url_bib_carpeta = enlace_biblioteca_capa(rel)
                 url_bib_archivo = enlace_biblioteca_capa(rel, nombre_md)
-                adjunto = adjunto_desarrollo_libre(plan["id"], n, etapa, rel, nombre_md, md, r["enlace"])
+                adjunto = adjunto_desarrollo_libre(plan["id"], n, etapa, rel, nombre_md, md, enlace)
                 st["publicado"][clave] = {
-                    "enlace": r["enlace"],
+                    "enlace": enlace,
                     "ficha": r.get("ficha"),
                     "biblioteca": url_bib_carpeta,
                     "archivo_biblioteca": url_bib_archivo,
@@ -1828,15 +1895,15 @@ def pasada():
                         "📂 Biblioteca (Maggabox): %s\n"
                         "📄 Archivo directo: %s\n"
                         "☁️ Copia en Google Drive: %s"
-                        % (cabecera, etapa, etiqueta_txt, url_bib_carpeta, url_bib_archivo, r["enlace"])
+                        % (cabecera, etapa, etiqueta_txt, url_bib_carpeta, url_bib_archivo, enlace)
                     )
                     try:
                         publicar_entrega_en_metagenesis(texto_mg, [adjunto])
                     except Exception as e_mg:  # noqa: BLE001
                         log("metagenesis canal:", str(e_mg)[:160])
-                    st["avisos"].append({"n": n, "etapa": etapa, "enlace": r["enlace"], "biblioteca": url_bib_carpeta,
+                    st["avisos"].append({"n": n, "etapa": etapa, "enlace": enlace, "biblioteca": url_bib_carpeta,
                                          "estado": r.get("estado"), "plan": plan["id"], "etiqueta": plan.get("etiqueta") or ""})
-                log("publicada", clave, url_bib_carpeta, r["enlace"], "maggabox", ok_mb)
+                log("publicada", clave, url_bib_carpeta, enlace, "maggabox", ok_mb)
 
                 # Preparar datos de FIN2 para VER y bocetos
                 fin2_data = resultado(plan["id"], n, etapa, "FIN2")
