@@ -209,7 +209,8 @@ describe("Lente de Serendipia", () => {
     it("«ya lo conozco» no lo vuelve a enseñar y guardar lo lleva a tu Biblioteca", async () => {
         pintar(<SerendipityLensWidget />, "xl");
         const region = await screen.findByRole("region", { name: /hoy descubres/ }, { timeout: 4000 });
-        const titulo = region.getAttribute("aria-label")!.match(/«(.+?)»/)![1];
+        // (DIR1205J) El título puede llevar sus propias comillas («MCP «blender» en…»): se toma hasta el cierre que precede al tipo.
+        const titulo = region.getAttribute("aria-label")!.match(/hoy descubres «(.+?)» \(/)![1];
         fireEvent.click(screen.getByRole("button", { name: `Guardar ${titulo} en tu Biblioteca` }));
         const guardados = JSON.parse(localStorage.getItem("starseed.library.saved") || "[]");
         expect(guardados.some((g: any) => g.title === titulo)).toBe(true);

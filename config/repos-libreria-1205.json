@@ -9,6 +9,9 @@
   "Reverse Any Video es una skill del repo heygen-com/hyperframes (el repo heygen-com/hyper-reverse no existe) y es función Pro: créditos HeyGen solo con aprobación.",
   "Blender MCP: el repo pedido es ahujasid/mcp-for-blender (blender-mcp redirige ahí); telemetría apagada."
  ],
+ "licencias_verificadas": {
+   "audiovisual": "2026-12-05: licencias verificadas del Arsenal Audiovisual 1205 - consultar architecture/arsenal-audiovisual-1205.md"
+ },
  "paquetes": [
   {
    "id": "lib-lemo-opuscar",

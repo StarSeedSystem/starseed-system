@@ -26,7 +26,7 @@ permissions:
 jobs:
   compilar:
     name: cargo build --release (darwin-arm64)
-    runs-on: macos-14
+    runs-on: macos-latest  # (DIR1205J) macos-14 ya no está disponible para esta cuenta
     steps:
       - name: Checkout del repositorio
         uses: actions/checkout@v4
