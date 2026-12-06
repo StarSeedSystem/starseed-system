@@ -23,9 +23,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { Button } from "@/components/ui/button";
-import { Glasses, X, Loader2, AlertTriangle } from "lucide-react";
+import { Glasses, X, Loader2, AlertTriangle, Cpu, Zap } from "lucide-react";
 import type { CanvasBlock } from "@/lib/canvas/canvas";
 import { blockKindDef } from "@/lib/canvas/canvas";
+import { useRapierPhysics, prefersReducedMotion } from "./rapier-physics";
 
 type XRMode = "immersive-vr" | "immersive-ar";
 
@@ -140,11 +141,43 @@ export default function XRView({
     { geometries: [], materials: [], textures: [] },
   );
 
+  // Física Rapier (carga diferida, apagada por defecto).
+  const [physicsEnabled, setPhysicsEnabled] = useState(false);
+  const [physicsLoading, setPhysicsLoading] = useState(false);
+  const [physicsError, setPhysicsError] = useState<string | null>(null);
+  const physicsRef = useRef<ReturnType<typeof useRapierPhysics> | null>(null);
+  const lastFrameTimeRef = useRef<number>(0);
+
   // Mantén los bloques actuales accesibles sin recrear callbacks.
   const blocksRef = useRef<CanvasBlock[]>(blocks);
   useEffect(() => {
     blocksRef.current = blocks;
   }, [blocks]);
+
+  // Inicializar física cuando se activa.
+  useEffect(() => {
+    if (!physicsEnabled) return;
+    if (prefersReducedMotion()) {
+      setPhysicsEnabled(false);
+      setPhysicsError("Movimiento reducido activado: física desactivada");
+      return;
+    }
+    setPhysicsLoading(true);
+    setPhysicsError(null);
+    const physics = useRapierPhysics({ gravity: { x: 0, y: 0, z: 0 } });
+    physicsRef.current = physics;
+    physics.initialize().then(() => {
+      setPhysicsLoading(false);
+    }).catch((e) => {
+      setPhysicsLoading(false);
+      setPhysicsError(e instanceof Error ? e.message : "Error al inicializar física");
+      setPhysicsEnabled(false);
+    });
+    return () => {
+      physics.dispose();
+      physicsRef.current = null;
+    };
+  }, [physicsEnabled]);
 
   // ── 1) Detección de capacidades (en efecto → SSR-safe) ──────────────────────
   useEffect(() => {
@@ -341,10 +374,20 @@ export default function XRView({
         await renderer.xr.setSession(session);
 
         // Bucle de render impulsado por WebXR.
-        renderer.setAnimationLoop(() => {
+        renderer.setAnimationLoop((timestamp, frame) => {
           const scene = sceneRef.current;
           const camera = cameraRef.current;
-          if (scene && camera) renderer.render(scene, camera);
+          if (scene && camera) {
+            // Paso de física si está habilitada.
+            if (physicsEnabled && physicsRef.current?.stepSimulation) {
+              const deltaTime = lastFrameTimeRef.current
+                ? (timestamp - lastFrameTimeRef.current) / 1000
+                : 1 / 60;
+              lastFrameTimeRef.current = timestamp;
+              physicsRef.current.stepSimulation(deltaTime);
+            }
+            renderer.render(scene, camera);
+          }
         });
 
         setActive(true);
@@ -386,6 +429,25 @@ export default function XRView({
           </span>
         )}
         <div className="ml-auto flex items-center gap-2">
+          {active && (
+            <Button
+              size="sm"
+              variant={physicsEnabled ? "default" : "outline"}
+              onClick={() => setPhysicsEnabled((p) => !p)}
+              disabled={physicsLoading}
+              className="gap-1.5"
+              title={physicsEnabled ? "Desactivar física" : "Activar física (carga diferida)"}
+            >
+              {physicsLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : physicsEnabled ? (
+                <Zap className="h-4 w-4" />
+              ) : (
+                <Cpu className="h-4 w-4" />
+              )}
+              <span className="hidden sm:inline">{physicsEnabled ? "Física: ON" : "Física"}</span>
+            </Button>
+          )}
           {active && (
             <Button size="sm" variant="secondary" onClick={exitImmersive}>
               <X className="h-4 w-4" /> Salir de la sesión
@@ -430,6 +492,11 @@ export default function XRView({
                 {error && (
                   <p className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] text-red-200">
                     {error}
+                  </p>
+                )}
+                {physicsError && (
+                  <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+                    {physicsError}
                   </p>
                 )}
                 <div className="flex flex-wrap items-center justify-center gap-2">
