@@ -421,8 +421,8 @@ describe('fusion helpers', () => {
         prefs,
         fecha
       });
-      expect(result.prefs.listWithId).toHaveLength(2);
-      expect(result.prefs.listWithId.map((x: any) => x.id)).toEqual(['a', 'b']);
+      expect((result.prefs.listWithId as Array<{ id: string }>).length).toBe(2);
+      expect((result.prefs.listWithId as Array<{ id: string }>).map(x => x.id)).toEqual(['a', 'b']);
       expect(result.prefs.listPrimitive).toEqual(['x', 'y', 'z']);
       expect(result.prefs.obj).toEqual({ a: 1, b: 2 });
       expect(result.prefs.primitive).toBe('destino');
