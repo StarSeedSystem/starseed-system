@@ -27,6 +27,23 @@ export type Lana = "awdl" | "wifi-aware" | "wifi-direct" | "ble-l2cap" | "ble-ga
 /** Orden de preferencia (de más a menos directo y rápido). */
 export const ORDEN_LANAS: readonly Lana[] = ["awdl", "wifi-aware", "wifi-direct", "ble-l2cap", "ble-gatt", "lan-tcp"];
 
+/**
+ * (MAL1201A) Carriles DIRECTOS: P2P sin router ni hotspot. Todos menos `lan-tcp`, que es el router
+ * (un nodo más de la malla, no un carril directo). El autoenrutamiento «directo primero» prefiere
+ * estos; al router solo se va cuando gana claramente o no queda otro. Puro.
+ */
+export const LANAS_DIRECTAS: readonly Lana[] = ["awdl", "wifi-aware", "wifi-direct", "ble-l2cap", "ble-gatt"];
+
+/** ¿Este carril es directo (sin router)? `lan-tcp` es el router; el resto son P2P. Puro. */
+export function esLanaDirecta(l: Lana): boolean {
+  return LANAS_DIRECTAS.includes(l);
+}
+
+/** ¿Este carril pasa por el router? Solo `lan-tcp`; el router es un nodo más, nunca el primero. Puro. */
+export function esLanaRouter(l: Lana): boolean {
+  return l === "lan-tcp";
+}
+
 export type PlataformaMatriz = "macos" | "windows" | "linux" | "android" | "ios" | "web";
 export const PLATAFORMAS_MATRIZ: readonly PlataformaMatriz[] = ["macos", "windows", "linux", "android", "ios", "web"];
 
@@ -396,6 +413,15 @@ export function lanasParaPesado(d: DecisionPareja): Lana[] {
   const ble = d.lanas.find((x) => x.lana === "ble-l2cap" || x.lana === "ble-gatt");
   const lan = d.lanas.find((x) => x.lana === "lan-tcp");
   return [wifi?.lana, ble?.lana, lan?.lana].filter((x): x is Lana => !!x);
+}
+
+/**
+ * carrilesDirectos — TODAS las posibilidades de vínculo directo de la pareja, en el orden de la
+ * matriz (el router `lan-tcp` queda fuera). Es la lista que el elector debe medir en paralelo antes
+ * de recurrir al router; vacía si la pareja no comparte ningún carril directo. Puro.
+ */
+export function carrilesDirectos(d: Pick<DecisionPareja, "lanas">): Lana[] {
+  return d.lanas.map((x) => x.lana).filter(esLanaDirecta);
 }
 
 /** Carril al que pertenece un enlace del transporte (por su id y tipo), o null si no es uno de los seis. */
