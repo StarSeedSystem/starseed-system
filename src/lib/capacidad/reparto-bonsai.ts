@@ -43,3 +43,53 @@ export function validarReparto(): string[] {
   }
   return problemas;
 }
+
+export type TipoAparato = "servidor" | "computadora" | "telefono" | "tableta" | "web" | "pwa";
+
+export interface ErrorReparto {
+  tipo: "error";
+  mensaje: string;
+}
+
+export interface ResultadoReparto {
+  modeloPredeterminado: string;
+  tamanoGb: number;
+  sugiereBonsai27B: boolean;
+}
+
+export const REPARTO_POR_APARATO: readonly {
+  tipo: TipoAparato;
+  filas: readonly number[];
+}[] = [
+  { tipo: "servidor", filas: [0] },
+  { tipo: "computadora", filas: [1, 2] },
+  { tipo: "telefono", filas: [3] },
+  { tipo: "tableta", filas: [4] },
+  { tipo: "web", filas: [4] },
+  { tipo: "pwa", filas: [4] },
+];
+
+export function calcularPorAparato(
+  ramTotalGb: number,
+  ramLibreGb: number,
+  tipoAparato: TipoAparato
+): ResultadoReparto | ErrorReparto {
+  if (ramLibreGb < 0) return { tipo: "error", mensaje: "RAM libre negativa" };
+  const config = REPARTO_POR_APARATO.find((c) => c.tipo === tipoAparato);
+  if (!config) return { tipo: "error", mensaje: `Tipo ${tipoAparato} desconocido` };
+  for (const idx of config.filas) {
+    const fila = REPARTO_BONSAI[idx];
+    if (!fila) continue;
+    const min = fila.ramMinimaGb;
+    const max = fila.ramMaximaGb ?? Infinity;
+    if (ramLibreGb >= min && ramLibreGb <= max) {
+      const sugiere27B = tipoAparato === "servidor" && ramLibreGb >= 10;
+      return {
+        modeloPredeterminado: fila.modelo,
+        tamanoGb: fila.tamanoGb,
+        sugiereBonsai27B: sugiere27B,
+      };
+    }
+  }
+  return { tipo: "error", mensaje: `RAM ${ramLibreGb} GB fuera de rango para ${tipoAparato}` };
+}
