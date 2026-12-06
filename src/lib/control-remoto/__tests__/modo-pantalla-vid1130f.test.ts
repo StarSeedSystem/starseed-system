@@ -16,8 +16,8 @@ describe("VID1130F · motivo del respaldo", () => {
     it("con WebRTC pero sin oferta a tiempo, el motivo es la oferta", () => {
         expect(motivoMalla(true, SI, true)).toBe("sin-oferta");
     });
-    it("la sonda dice sí pero la app no tiene emisor GStreamer: respaldo, y se dice", () => {
-        expect(motivoMalla(false, SI, false)).toBe("sin-emisor-gstreamer");
+    it("la sonda dice sí: modo fluido por defecto, sin motivo de respaldo", () => {
+        expect(motivoMalla(false, SI, false)).toBeNull();
     });
     it("la sonda dice no: respaldo con lo que falta", () => {
         expect(motivoMalla(false, { gstreamer: true, vp8Webrtc: false }, false)).toBe("sin-elementos-vp8");
@@ -87,13 +87,13 @@ function montar(hayWebRtc: boolean) {
 }
 
 describe("VID1130F · el registro del aparato dice por qué cae al respaldo", () => {
-    it("Linux sin WebRTC y con la sonda en sí anota respaldo=sin-emisor-gstreamer", async () => {
+    it("Linux sin WebRTC y con la sonda en sí va fluido (respaldo=null)", async () => {
         const m = montar(false);
         await m.origen.ejecutar("pantalla-iniciar", {}, ctx);
         await hasta(() => m.lineas.some((l) => l.includes("modo=malla")));
         const linea = m.lineas.find((l) => l.includes("modo=malla"));
         expect(linea).toContain("so=linux webrtc=no");
-        expect(linea).toContain("respaldo=sin-emisor-gstreamer");
+        expect(linea).toContain("respaldo=null");
         await m.origen.parar("fin");
     });
 });
