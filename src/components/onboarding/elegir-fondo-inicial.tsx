@@ -20,7 +20,7 @@ import { MiniaturaFondo } from "@/components/onboarding/miniatura-fondo";
 import { PersonalizarFondoDialog } from "@/components/onboarding/personalizar-fondo-dialog";
 import type { ModoVistaPrevia } from "@/lib/onboarding/fondo-inicial";
 
-export interface OpcionFondoInicial { id: string; nombre: string; descripcion?: string; set?: SetFondo }
+export interface OpcionFondoInicial { id: string; nombre: string; descripcion?: string; set?: SetFondo; efectoId?: EfectoFondoId }
 
 export interface ElegirFondoInicialProps {
   fondoActual?: OpcionFondoInicial; oficiales?: OpcionFondoInicial[]; catalogo?: OpcionFondoInicial[];
@@ -64,8 +64,14 @@ const dePlan = (id: string, nombre: string, efecto: EfectoFondoId, props?: Recor
   set: planFondo({ id, nombre, autor: "StarSeed", creado: CREADO, valores: { efecto, capas: 1 }, ...(props ? { props } : {}) }),
 });
 /** Los cuatro sets oficiales StarSeed y los efectos del catálogo instalado (`shaders` 4.0.4). */
-export const FONDOS_OFICIALES = SETS_FONDO.map((s) => dePlan(s.id, s.nombre, MAPA[s.id] ?? "aurora", COLORES_SET[s.id]));
-export const CATALOGO_FONDOS = (Object.keys(EFECTOS_FONDO) as EfectoFondoId[]).map((id) => dePlan(id, EFECTOS_FONDO[id].nombre, id));
+export const FONDOS_OFICIALES = SETS_FONDO.map((s) => ({
+  ...dePlan(s.id, s.nombre, MAPA[s.id] ?? "aurora", COLORES_SET[s.id]),
+  efectoId: MAPA[s.id] ?? "aurora",
+}));
+export const CATALOGO_FONDOS = (Object.keys(EFECTOS_FONDO) as EfectoFondoId[]).map((id) => ({
+  ...dePlan(id, EFECTOS_FONDO[id].nombre, id),
+  efectoId: id,
+}));
 const DESCRIPCION_ACTUAL = "Se queda el fondo que ya tienes. Puedes cambiarlo cuando quieras.";
 const ACTUAL: OpcionFondoInicial = { id: "actual", nombre: "Fondo actual", descripcion: DESCRIPCION_ACTUAL };
 
@@ -158,19 +164,21 @@ export function ElegirFondoInicial({
   const pista = (tipo: "actual" | "oficial" | "efecto" | "propio"): string =>
     tipo === "actual" ? "Sin cambios" : tipo === "oficial" ? "Fondo de StarSeed" : tipo === "efecto" ? "Efecto animado" : "Hecho por ti";
   const foco = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fuchsia-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b0b1a]";
+  const gridClass = "grid grid-cols-1 md:grid-cols-2 gap-2.5";
 
   return (
     <section aria-label="Elige tu fondo" className={cn("space-y-4", className)}>
       {/* Vista grande: enseña el fondo que tienes marcado */}
       {actual && (
         <div className="relative aspect-[16/9] w-full overflow-hidden rounded-2xl border border-white/15 bg-black/30 sm:aspect-[2/1]" data-vista-grande="">
-          <MiniaturaFondo
-            set={actual.set}
-            className="absolute inset-0"
-            modo={modoGrande}
-            animar
-            ariaLabel={`Vista previa grande de ${actual.nombre}`}
-          />
+                      <MiniaturaFondo
+                        set={actual.set}
+                        efectoId={actual.efectoId}
+                        className="absolute inset-0"
+                        modo={modoGrande}
+                        animar
+                        ariaLabel={`Vista previa grande de ${actual.nombre}`}
+                      />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/40 to-transparent px-4 pb-3 pt-10">
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-fuchsia-200">Así se verá</p>
             <p className="mt-0.5 text-[15px] font-semibold leading-tight text-white">{actual.nombre}</p>
@@ -196,7 +204,7 @@ export function ElegirFondoInicial({
         {tarjetasGrupo.map((grupo) => (
           <div key={grupo.titulo} className="space-y-2">
             <h3 className="px-0.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-white/65">{grupo.titulo}</h3>
-            <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3" aria-label={grupo.titulo}>
+            <ul className={gridClass} aria-label={grupo.titulo}>
               {grupo.opciones.map((o) => {
                 const activo = actual?.id === o.id;
                 return (
@@ -217,7 +225,7 @@ export function ElegirFondoInicial({
                         activo ? "border-fuchsia-400 bg-fuchsia-500/[0.14] shadow-[0_0_22px_-6px_rgba(217,70,239,0.55)]" : "border-white/10 bg-white/[0.04] hover:border-fuchsia-300/50 hover:bg-white/[0.07]")}
                     >
                       <span className="relative block aspect-[16/10] w-full overflow-hidden">
-                        <MiniaturaFondo set={o.set} className="absolute inset-0" modo={modo} animar={viva === o.id} ariaLabel={`Vista previa de ${o.nombre}`} />
+                        <MiniaturaFondo set={o.set} efectoId={o.efectoId} className="absolute inset-0" modo={modo} animar={viva === o.id} ariaLabel={`Vista previa de ${o.nombre}`} />
                         {activo && (
                           <span className="absolute left-2 top-2 inline-flex h-6 w-6 items-center justify-center rounded-full bg-fuchsia-500 text-white shadow-md" aria-hidden>
                             <Check className="h-3.5 w-3.5" strokeWidth={3} />
@@ -253,7 +261,7 @@ export function ElegirFondoInicial({
         {/* Añadir los tuyos: Librería y archivos */}
         <div className="space-y-2">
           <h3 className="px-0.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-white/65">Añadir el tuyo</h3>
-          <ul className="grid gap-2.5 sm:grid-cols-2" aria-label="Añadir más fondos">
+          <ul className={gridClass} aria-label="Añadir más fondos">
             {TARJETAS_ANADIR_FONDO.map((t) => (
               <li key={t.origen}>
                 <button

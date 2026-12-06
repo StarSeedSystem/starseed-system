@@ -58,6 +58,7 @@ import SelectorVozInicial from "@/components/onboarding/selector-voz-inicial";
 import ElegirFondoInicial, { CATALOGO_FONDOS, FONDOS_OFICIALES, type OpcionFondoInicial } from "@/components/onboarding/elegir-fondo-inicial";
 import type { OrigenAnadirFondo } from "@/lib/onboarding/fondo-inicial";
 import { EXTENSION_SET, MAX_SET_BYTES, importarSet } from "@/lib/appearance/sets-fondo";
+import type { EfectoFondoId } from "@/lib/protomolecula/atomos/fondo-shader";
 import {
   DIAS_APLAZAMIENTO_FONDO, VERSION_CATALOGO_FONDOS, catalogoFondoAlDia, debeMostrarElegirFondo,
 } from "@/lib/onboarding/fondo-inicial";
@@ -146,7 +147,9 @@ async function anadirFondo(origen: OrigenAnadirFondo): Promise<OpcionFondoInicia
   if (archivo.size > MAX_SET_BYTES) { toast.error("Ese archivo pesa demasiado para ser un fondo."); return null; }
   const r = importarSet(await archivo.text(), { catalogo: await cargarCatalogo() });
   if (!r.ok) { toast.error(`No es un fondo válido: ${r.motivos[0] ?? "formato desconocido"}`); return null; }
-  return { id: r.set.id, nombre: r.set.nombre, set: r.set };
+  const efectoId = r.set.capas.find((c) => c.kind === "shader")?.preset?.components?.[0]?.type
+    ?.toLowerCase() as EfectoFondoId | undefined;
+  return { id: r.set.id, nombre: r.set.nombre, set: r.set, efectoId };
 }
 
 const STEP_NARRATION: Record<number, string> = {
