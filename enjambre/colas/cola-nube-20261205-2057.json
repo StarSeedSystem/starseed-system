@@ -1,0 +1,161 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "ola": "direccion-1201y",
+   "prioridad": 97,
+   "capacidad": "media",
+   "modelo": "agy/gemini-4-neon-medium",
+   "id": "CI1201R-d1",
+   "titulo": "CI en rojo desde las 01:15 UTC del 02-12: arreglar las 4 tareas que fallan para que vuelvan la autopublicación y el artefacto genesis-next (parte 1 de 2)",
+   "archivos": [
+    "native/src-tauri/src/ble.rs"
+   ],
+   "depende": [],
+   "prompt": "Las 3 últimas ejecuciones de ci.yml (shas 40710855db, 5fc48441ed, a18c4ba900) fallan; la última verde fue 106e2bc3c5 (01-12 07:04 UTC). Trabajos en rojo: (1) «Tauri · pruebas nativas (Linux) → Cargo test»: falla `ble::pruebas::nucleo_envia_recibe_acusa_y_cierra`; (2) «Typecheck · Unit · Mesh · Build → Tests unitarios (Vitest · gobernanza + seguridad)»; (3) «Tauri · cargo check (android) → Android SDK/NDK»; (4) «Tauri · cargo check (macos-latest) → Cargo check (ayudante-macos)». Mientras el trabajo 2 falla no se sube el artefacto genesis-next-<sha> que reconstruir_mando.py descarga para no compilar en la Mac, y la autopublicación sigue frenada. Lee los registros con `gh run view <id> --log-failed`, arregla la causa de cada uno (no desactives pruebas ni las marques como ignoradas salvo que sean de un entorno que el CI no tiene, y entonces dilo en el commit) y comprueba con la siguiente ejecución.\nNunca cargo build/test/check ni tsc del proyecto entero en la Mac: el CI es quien compila. Las pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa.\n\n## PARTE 1 DE 2 (la dirección dividió CI1201R: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: native/src-tauri/src/ble.rs. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CI1201R",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "ola": "PRO1130",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-11-30 17:40 · Maggasukha (chat de producción): «categorización ordenada y visual de cada proyecto con folders y archivos en Drive y en la Maggabox como capa personal; las síntesis deben explicar cada proyecto: estado, lo que sigue, opciones y pasos con objetivos»",
+   "revisor_quitadas": [
+    "PRO1130A"
+   ],
+   "id": "PRO1130E-d3",
+   "titulo": "Biblioteca de StarSeed OS: capa personal «Producción StarSeed» local-first desde la neurona del dueño (parte 3 de 3)",
+   "archivos": [
+    "src/lib/capas-personales"
+   ],
+   "depende": [],
+   "prompt": "Lee AGENTS.md y architecture/produccion-starseed-1130.md entero; respeta canal-diseno-1130.md y higgsfield-cuenta-produccion-1129.md. Lo provisional de la dirección está en el A1 en ~/.starseed/canal/ (fichas.py, fichas_datos.py, md_html.py, publicar_fichas.py, mapa.py, estructura.json, expedientes.json): pórtalo, no lo reinventes. Pruebas SIN red (Drive, Maggabox y Telegram falsos). §3 PRO1130E. Estudia primero /library, /malla e /instalar. Índice servido por la neurona (capa.json + resumen de casos sin datos privados); si no responde, solo enlaces de Drive. Nada a Supabase. Rótulo «en desarrollo» donde falte. Verificado en localhost.\n\n## PARTE 3 DE 3 (la dirección dividió PRO1130E: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/capas-personales. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "PRO1130E",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   },
+   "dependencias_ya_en_main": [
+    "PRO1130E-d2"
+   ]
+  },
+  {
+   "id": "TMP1205B",
+   "ola": "direccion-1205b",
+   "prioridad": 96,
+   "capacidad": "alta",
+   "titulo": "Disco: MetaGenesis lo libera sola antes de que el enjambre se pare (continúa TMP1205A)",
+   "archivos": [
+    "scripts/puente/limpieza_caches.py",
+    "scripts/puente/autocuracion_mando.py",
+    "scripts/puente/raiz_pruebas.py",
+    "scripts/puente/test_limpieza_temporales_1205.py"
+   ],
+   "depende": [],
+   "prompt": "ANTES DE NADA, trae a tu worktree el trabajo ya hecho (no lo rehagas): `git checkout ec02978922 -- scripts/puente/autocuracion_mando.py scripts/puente/test_limpieza_temporales_1205.py` (commit de la rama conservada `ola/TMP1205A`). Léelo entero y termínalo.\n(De esa rama NO traigas `encargos-propuestos.json` ni `plan-encargo-capacidad-1205.json`: son relleno.) A TMP1205A le faltó tocar `limpieza_caches.py` y `raiz_pruebas.py`, y murió en la puerta por el TIMEOUT de la carpeta entera (ya arreglado).\n\n— ENCARGO ORIGINAL (TMP1205A) —\nMedido el 05-12: el enjambre estuvo HORAS con «latido · sin tareas activas» porque el disco de la Mac estaba bajo el umbral (1,3 GB libres; «poco disco: quedan N GB (umbral 6 GB)» 200 veces en /tmp/enjambre.log) y ningún director lo liberó. Causas que encontré y quité a mano: (1) 77 carpetas `tmpXXXXXXXX` en el temporal del usuario (`getconf DARWIN_USER_TEMP_DIR`), 8,4 GB, restos de `scripts/puente/test_sincronizar_capa_personal.py` (escribía 100 MB + 50 MB por setUp sin limpiar; ya lleva addCleanup en 6df9149bcc); hay además ~1.700 carpetas `tmp*` vacías de otras pruebas. (2) cachés de pnpm/uv de Hermes (2,1 GB). (3) dos copias `state.db.pre-update-emergency-*.bak` de Hermes (5,4 GB; las estoy moviendo a la Maggabox con scripts/puente/mover_a_maggabox.sh).\nQUÉ HACER:\n(a) `limpieza_caches.py`: nueva categoría «temporales de pruebas»: carpetas `tmp[a-z0-9_]{8}` del temporal del usuario con más de 12 h, que nadie tenga abiertas, y cuyo contenido sea vacío o sintético de pruebas (p. ej. solo `maggabox/`/`capas_privadas/` con archivos de tamaño redondo en MiB, o prefijos conocidos de nuestras pruebas). Ante la duda NO se borra. Devuelve cuánto liberó.\n(b) `autocuracion_mando.py`: disparador «disco_bajo»: si libre < umbral del enjambre + 2 GB, corre en orden limpieza de temporales de pruebas, `limpieza_caches` (lo ya permitido), `respaldo_maggabox.py aliviar`; vuelve a medir; publica UNA línea en el canal principal con lo liberado y, si aún no llega al umbral, pide a Maggasukha lo que haga falta diciendo qué carpetas ocupan más (du de primer nivel).\n(c) Las pruebas que escriben ≥ 20 MB usan archivos dispersos (`truncate`) o tamaños simulados; añade una guardia de pytest que falle si una prueba deja más de 50 MB en el temporal al terminar.\n(d) Revisa por qué `raiz_pruebas.abrir()` (conftest de scripts/puente) no cubrió esas corridas (¿se lanzó con `python3 test_x.py` o unittest, o murió por tiempo?) y tápalo.\nNunca borres datos del proyecto ni de cuentas, ni datos de Claude o de Chrome. Las pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (tempfile y dobles).\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles y tempfile). No escribas NADA fuera de tu worktree: ni en /Users/alex/Documents/starseed-os-main ni archivos de «encargos», «propuestas» o «planes de capacidad». No inventes tareas nuevas.",
+   "modelo": "claude/sonnet"
+  },
+  {
+   "ola": "direccion-1201",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "titulo": "Autoenrutamiento directo primero: el control remoto usa a la vez todas las antenas directas entre neuronas cercanas y el router solo como un (parte 2 de 3)",
+   "archivos": [
+    "src/lib/malla/matriz-enlaces.ts"
+   ],
+   "depende": [],
+   "quitar_dependencias": [
+    "MAL1201A-d1-d1c"
+   ],
+   "segundos": 69,
+   "t": "2026-12-05 14:53:28",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "id": "MAL1201A-d1-d2b",
+   "prompt": "MAL1201A · PRINCIPIO DE MAGGASUKHA (30-11, palabras suyas resumidas): «la función principal de las capas de conciencia y señales de la malla es el vínculo directo entre los aparatos sin necesidad del router; el router es un nodo más, y la neurona de cada aparato también es un nodo. El autoenrutamiento debe analizar a la vez todas las posibilidades de vínculo directo por cada antena para elegir lo mejor para transmitir y fraccionar la información (internet público de StarSeed, archivos, llamadas, apps y programas compartidos en servidores de nodos), cada antena en su mejor función, lo más directo y eficiente posible; por ejemplo, en el control remoto con neuronas cercanas debe ir directo P2P y no por el router ni por otra capa de internet de StarSeed; multiseñal, simultánea y fraccionada, con el mejor cifrado, como una malla viva». Ver también memoria del proyecto: malla-cristalina (fraccionar envíos por varias antenas con cada fragmento cifrado, relevos por neuronas intermedias). EVIDENCIA (ronda de control .86, 30-11, 12 de 12 bien): en TODAS las sesiones vídeo, entrada y órdenes fueron por el router («control-multicapa … Wi‑Fi router (nativo:IP) llevan video, entrada, ordenes»; «control-medio elegido=auto ordenes=directo:red-local»); Bluetooth solo telemetría; wifi-direct, wifi-aware y ble-l2cap no llevaron nada, aunque matriz-enlaces.ts ya ordena los carriles de más directo a menos (awdl, wifi-aware, wifi-direct, ble-l2cap, ble-gatt, lan-tcp con el router al final). TAREA: 1) Diagnostica por qué el control no usa ese orden: qué carriles anuncia de verdad cada una de las 4 neuronas en su saludo (Mac macOS, Maggabox Linux, tableta y teléfono Android) y dónde decide el control su medio sin pasar por la matriz; déjalo escrito con archivo y línea. 2) Un solo elector de caminos para el control (y reutilizable por archivos, llamadas, internet compartido y apps en nodos): mide a la vez todos los carriles disponibles de la pareja (latencia, caudal, pérdidas) y asigna cada función a su mejor carril — entrada y órdenes al de menor latencia, vídeo al de más caudal, fragmentado por varios carriles a la vez cuando uno no basta (canal-multitrayecto.ts ya existe) —, con preferencia por lo directo cuando los aparatos están cerca y el router solo cuando gana claramente o no hay otro; reevalúa en marcha y cambia sin cortar la sesión. Cada fragmento va cifrado de extremo a extremo (usa canal-sellado / sesion-cifrada existentes). 3) Registro honesto: cada sesión deja qué carriles había, cuáles se midieron, por qué ganó cada uno y por dónde viajó cada función. 4) Contrato nuevo architecture/autoenrutamiento-directo-primero.md con el principio en palabras de Maggasukha, el algoritmo, las métricas y cómo se extiende a archivos, llamadas, internet compartido y apps en nodos (las siguientes tareas). 5) Pruebas vitest con transportes simulados: con carril directo más rápido gana el directo; con router mucho mejor gana el router y lo dice; un carril que cae no corta la sesión; fragmentado por dos carriles reensambla bien. No enciendas antenas ni puntos de acceso ni aceptes permisos por la persona; si el sistema pide un permiso para wifi directo, la app lo pide a la persona con una frase llana. Las pruebas no tocan GitHub ni usan credenciales. No ejecutes cargo ni tsc de todo el proyecto en la Mac.\n\n## PARTE 1 DE 2 (la dirección dividió MAL1201A: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/malla/eleccion-enlace.ts, src/lib/malla/matriz-enlaces.ts, src/lib/malla/canal-multitrayecto.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 2 DE 3 (la dirección dividió MAL1201A-d1: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/malla/matriz-enlaces.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/malla/matriz-enlaces.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "id": "DSP1202E",
+   "ola": "PAZ1202B",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "titulo": "Puente de herramientas abiertas y formatos SVG/PNG para el Lienzo Universal de Creación",
+   "archivos": [
+    "src/components/publish/acciones-herramientas-abiertas.tsx",
+    "src/components/publish/__tests__/acciones-herramientas-abiertas.test.tsx"
+   ],
+   "depende": [],
+   "prompt": "Crea el componente cliente `src/components/publish/acciones-herramientas-abiertas.tsx` (≤110 líneas, sin `any`, `cursor-pointer`) usando `herramientasParaSuperficie('lienzo-universal')` de `@/lib/library/puente-herramientas-creativas` para conectar el Lienzo Universal de Creación y `Canvas2DEditor` con Inkscape/SVG, Krita, HyperFrames, Kdenlive y la Biblioteca de StarSeed OS (`/library?tab=personal&capa=produccion-starseed`). Añade pruebas en `src/components/publish/__tests__/acciones-herramientas-abiertas.test.tsx` con `import { describe, it, expect } from 'vitest'`.",
+   "dependencias_ya_en_main": [
+    "DSP1202A"
+   ]
+  },
+  {
+   "id": "ARS1205G",
+   "ola": "ARS1205",
+   "prioridad": 94,
+   "capacidad": "alta",
+   "titulo": "Transcripción local y gratuita por palabra (whisper.cpp) para rough-cut, storyboard y subtítulos, sin Deepgram",
+   "archivos": [
+    "scripts/arsenal/transcribir_local.py",
+    "scripts/arsenal/test_transcribir_local.py",
+    "scripts/puente/arsenal_audiovisual.py"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-05 13:26 · Maggasukha: «lo de pago quizá podríamos usarlo si se sugiere para algo pero se prefieren opciones gratuitas o código abierto»",
+   "prompt": "Crea scripts/arsenal/transcribir_local.py: transcribe audio o vídeo en la Mac con whisper.cpp (brew whisper-cpp, modelo ggml-small o base guardado en ~/.starseed/arsenal/modelos/whisper; si falta, lo indica sin descargar nada) y devuelve JSON por palabra con inicio, fin y confianza en el MISMO formato que la respuesta de Deepgram que leen las skills rough-cut y storyboard (~/.starseed/arsenal/skills/rough-cut y storyboard: lee sus references para el formato), además de SRT/VTT. Añade la herramienta al registro de arsenal_audiovisual.py (etapa 08, nodos mac) y explica en el «como» de rough-cut y storyboard que se usa transcribir_local.py en vez de Deepgram. Pruebas sin red con un JSON de ejemplo (no ejecutes whisper en las pruebas)."
+  },
+  {
+   "id": "ENC1205REF",
+   "ola": "ENC1205",
+   "prioridad": 92,
+   "capacidad": "alta",
+   "titulo": "Referencia de estilo: análisis del vídeo youtu.be/MLj9Rna0Wuc para la producción de StarSeed (pedido del 02-12, relanzado)",
+   "archivos": [
+    "starseed_memory_root/produccion/referencias/MLj9Rna0Wuc-analisis.md"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-02 21:10 y 21:29 · Maggasukha (ENC12022107 y ENC12022129, quedaron huérfanos): analizar el vídeo como referencia de estilo profesional; el mensaje al creador queda en la lista de pendientes para revisarlo juntos, sin enviarlo",
+   "prompt": "SOLO DOCUMENTO. Con yt-dlp en la Mac baja SOLO metadatos y subtítulos (--skip-download --write-auto-subs --write-info-json) de https://youtu.be/MLj9Rna0Wuc y analízalo como referencia de estilo para los vídeos de StarSeed: estructura y ritmo, tipos de plano, uso de B-roll, grafismo, color, sonido y música, ganchos, cómo plantea problemas y soluciones, y qué herramientas del arsenal 1205 reproducirían cada recurso (architecture/arsenal-audiovisual-1205.md). Cita literal con marca de tiempo de los subtítulos; nada inventado. Al final, sección «Pendiente con Maggasukha»: borrador de mensaje empático al creador ofreciendo participar en StarSeed OS, basado en las propuestas de síntesis anteriores (busca en starseed_memory_root/sintesis y en la red de resonancia), marcado BORRADOR · NO ENVIAR."
+  },
+  {
+   "ola": "direccion-1201m",
+   "prioridad": 90,
+   "capacidad": "media",
+   "id": "BON1201B-d2",
+   "titulo": "Astraura: Bonsai como modelo local principal, elegido por aparato según su memoria (parte 2 de 2)",
+   "archivos": [
+    "src/lib/astraura/capas/__tests__/bonsai-predeterminado.test.ts"
+   ],
+   "depende": [],
+   "prompt": "REPARTO DECIDIDO 01-12 (Maggasukha: si el 27B no cabe, queda como sugerencia automática autoactualizada para las neuronas que lo soporten; las demás usan la Bonsai más nueva que les quepa): servidor con ≥10 GB libres → Ternary Bonsai 2.5 27B (Q2_0 7,67 GB CPU / PTQ1_0 5,99 GB Metal-CUDA), solo SUGERIDO; A1 (12 GB, ARM) → Ternary Bonsai 2 9B Q2_0 2,56 GB como servidor de la malla; Mac (8 GB, Apple Silicon, memoria al límite) → Ternary Bonsai 2 4B (mlx-2bit 1,95 GB o gguf Q2_0 1,21 GB), cargado solo al usarlo; Maggabox (3 GB) y teléfono/tableta → Ternary Bonsai 2 2B Q2_0 0,55 GB; web/PWA → Ternary Bonsai 1.7B ONNX. Q2_0 corre en llama.cpp normal; PTQ1_0/PQ2_0 necesitan el fork de PrismML. Las Bonsai 2 de prism-ml se actualizaron el 2026-11-04: el detector debe marcarlas como actualizadas. Haz de Bonsai el modelo local principal de Astraura con Laya, BitNet y Needle como opciones. En el catálogo añade Ternary Bonsai 2.5 27B (Q2_0 7,67 GB para CPU, PTQ1_0 5,99 GB para Metal/CUDA, mmproj de visión). En el planificador: por aparato y RAM libre, servidor (≥10 GB) → 2.5 27B; computadora (4–10 GB) → Bonsai 2 9B/4B local y 27B a distancia por la malla; teléfono → Bonsai 2 2B/1.7B local y 27B a distancia; web → 1.7B ONNX. Devuelve también si debe instalarse por defecto en versiones instalables (con consentimiento y tamaño) y por qué. El enrutador usa el 27B para código, planes y automejora; los pequeños para respuestas rápidas. Pruebas puras en el test declarado. Contexto: starseed_memory_root/planes/plan-bonsai-astraura-1201.md. REGLAS: las pruebas automáticas NUNCA tocan red, Hugging Face, SSH, la A1, GitHub, Telegram ni credenciales (simula). No descargues pesos ni compiles en la Mac; commit solo con scripts/puente/commit-seguro.py; cambia solo los archivos declarados.\n\n## PARTE 2 DE 2 (la dirección dividió BON1201B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/astraura/capas/__tests__/bonsai-predeterminado.test.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "BON1201B",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "BON1201B-d1"
+   ]
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-174652.json": [
+   "MAL1201A-d1-d2b",
+   "CI1201R-d1",
+   "TMP1205B",
+   "DSP1202E",
+   "ARS1205G",
+   "ENC1205REF",
+   "BON1201B-d2",
+   "PRO1130E-d3"
+  ]
+ }
+}
