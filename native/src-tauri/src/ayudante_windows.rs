@@ -111,7 +111,9 @@ pub async fn ayudante_instalar(app: AppHandle, webview: Webview) -> Result<Estad
         return Err("instalacion-en-curso".into());
     }
 
-    let origen = origen_de(&webview);
+    // Verificar origen y exigir "acceso al equipo"
+    let origen = crate::acceso_equipo::exigir(&app, &webview, "ayudante_instalar")?;
+    
     anotar_registro(&app, "instalacion-pedida", &origen, "la persona pidió instalar el ayudante como servicio");
 
     let resultado = instalar_servicio_nativo(&app).await;
@@ -141,7 +143,9 @@ pub async fn ayudante_desinstalar(app: AppHandle, webview: Webview) -> Result<Es
         return Err("origen-no-permitido".into());
     }
 
-    let origen = origen_de(&webview);
+    // Verificar origen y exigir "acceso al equipo"
+    let origen = crate::acceso_equipo::exigir(&app, &webview, "ayudante_desinstalar")?;
+    
     anotar_registro(&app, "desinstalacion-pedida", &origen, "la persona pidió desinstalar el ayudante");
 
     let resultado = desinstalar_servicio_nativo().await;
@@ -512,7 +516,8 @@ pub async fn ayudante_ejecutar(
         return Err("ocupado".into());
     }
 
-    let origen = origen_de(&webview);
+    // Verificar origen y exigir "acceso al equipo"
+    let origen = crate::acceso_equipo::exigir(&app, &webview, "ayudante_ejecutar")?;
     let series = series_autorizadas(&app);
     let limites = LimitesAyudante {
         tiempo_max_ms: params.tiempo_max_ms.unwrap_or(60_000),
