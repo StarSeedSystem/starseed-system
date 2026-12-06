@@ -32,7 +32,7 @@ export type FaseConexion =
     | {
           fase: "conectado";
           base: string;
-          desde: "tunel" | "esta-pagina" | "motor-local" | "entorno-alterno";
+          desde: "tunel" | "a1" | "esta-pagina" | "motor-local" | "entorno-alterno";
           maquina: string | null;
           /** Momento (ms) de la última sonda que contestó: la prueba de vida que se enseña. */
           comprobadoEn: number;
