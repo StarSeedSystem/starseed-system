@@ -103,19 +103,23 @@ export async function comprobarConexion(d: DepsConexion): Promise<FaseConexion> 
 
     // 2) Leer la tabla VIEJA (compatibilidad) si no hay candidatos nuevos
     let filaVieja: MotorCandidato | null = null;
+    let filaViejaCruda: FilaMotor | null = null;
     let lecturaViejaOk = false;
     if (candidatosNuevos.length === 0) {
         const lectura = await d.leerMotor();
         lecturaViejaOk = lectura.ok;
-        if (lectura.ok && lectura.fila?.encendido) {
-            const baseVieja = motorUrlValida(lectura.fila.url, { hostsExtra: d.hostsExtra });
-            if (baseVieja) {
-                filaVieja = {
-                    maquina: lectura.fila.maquina?.trim() || "Mac",
-                    url: baseVieja,
-                    tipo: "mac",
-                    ultimo_latido: lectura.fila.ultimo_latido,
-                };
+        if (lectura.ok && lectura.fila) {
+            filaViejaCruda = lectura.fila;
+            if (lectura.fila.encendido) {
+                const baseVieja = motorUrlValida(lectura.fila.url, { hostsExtra: d.hostsExtra });
+                if (baseVieja) {
+                    filaVieja = {
+                        maquina: lectura.fila.maquina?.trim() || "Mac",
+                        url: baseVieja,
+                        tipo: "mac",
+                        ultimo_latido: lectura.fila.ultimo_latido,
+                    };
+                }
             }
         }
     }
@@ -148,6 +152,16 @@ export async function comprobarConexion(d: DepsConexion): Promise<FaseConexion> 
             const lectura = await d.leerMotor();
             if (!lectura.ok) return lectura.sinTabla ? { fase: "sin-tabla", motivo: lectura.motivo } : { fase: "error", motivo: lectura.motivo };
         }
+        // Tabla vieja existe pero fila dice encendido=false: usar su motivo
+        if (filaViejaCruda) {
+            const resumen = leerFilaMotor(filaViejaCruda, d.ahora(), d.hostsExtra);
+            return {
+                fase: "mac-apagada",
+                latidoHaceMs: resumen.latidoHaceMs,
+                motivo: resumen.motivo || "El túnel de la Mac está apagado.",
+                maquina: filaViejaCruda.maquina?.trim() || "Mac",
+            };
+        }
         return { fase: "mac-apagada", latidoHaceMs: null, motivo: "No hay motores de MetaGenesis publicados.", maquina: null };
     }
 
@@ -179,8 +193,13 @@ export async function comprobarConexion(d: DepsConexion): Promise<FaseConexion> 
     });
 
     // Si solo existe la Mac (tabla vieja) y no hay tabla nueva, mantener "mac-apagada" para compatibilidad
+    // Pero si la sonda dijo "rechazado", devolver rechazado (comportamiento original)
     const soloMacVieja = !lecturaNueva.ok && lecturaNueva.sinTabla && filaVieja && candidatosNuevos.length === 0 && !d.motoresAlternativos?.length;
-    if (soloMacVieja) {
+    if (soloMacVieja && filaVieja) {
+        const sondaMac = resultado.probados.find((p) => p.motor.maquina === filaVieja.maquina)?.sonda;
+        if (sondaMac?.ok === false && sondaMac.tipo === "rechazado") {
+            return { fase: "rechazado", estado: sondaMac.estado };
+        }
         const resumen = leerFilaMotor(lecturaViejaOk ? { ...filaVieja, motivo: null } as any : null, d.ahora(), d.hostsExtra);
         return {
             fase: "mac-apagada",

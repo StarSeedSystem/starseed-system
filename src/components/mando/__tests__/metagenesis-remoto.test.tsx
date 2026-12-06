@@ -20,6 +20,7 @@ vi.mock("@/lib/metagenesis/accesos", () => ({
 vi.mock("@/lib/metagenesis/motor", () => ({
     proveedorTokenDeLaSesion: () => async () => "token-de-prueba",
     leerMotor: async () => ({ ok: true, fila: estado.fila }),
+    leerMotores: async () => ({ ok: false, sinTabla: true, motivo: "tabla nueva no existe" }),
     sondearMotor: async (base: string) => estado.sondas[base] ?? { ok: false, tipo: "sin-respuesta" },
 }));
 vi.mock("@/lib/mando/guardia-fetch", () => ({
