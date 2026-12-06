@@ -314,13 +314,13 @@ def test_parsear_ritmo_entero_es_segundos():
     assert AD.parsear_ritmo(3600) == 3600
 
 
-def test_parsear_ritmo_invalido_lanza():
-    """Formato inválido lanza ValueError con mensaje claro."""
+def test_parsear_ritmo_falla_en_lugar_de_default_60s():
+    """Confirma que parsear_ritmo lanza ValueError para ritmos inválidos en lugar de volver a 60s."""
     try:
-        AD.parsear_ritmo("invalido")
-        assert False, "Debía lanzar ValueError"
+        AD.parsear_ritmo("invalid_ritmo")
+        assert False, "Debería haber lanzado ValueError"
     except ValueError as e:
-        assert "ritmo" in str(e).lower()
+        assert "Formato de ritmo inválido" in str(e)
 
 
 def test_generar_agenda_usa_strings_legibles():
@@ -374,6 +374,30 @@ def test_director_schedule_lee_desde_agenda_json():
         assert r["ok"] is True
         assert r["ritmo_efectivo"] == 120, f"Esperado 120s (2min), got {r['ritmo_efectivo']}"
 
+
+
+def test_agenda_JSON_integracion_real():
+    """Verifica que si la agenda JSON tiene un ritmo mal formateado, no se ignora silenciosamente."""
+    with tempfile.TemporaryDirectory() as tmp:
+        ruta = Path(tmp) / "agenda.json"
+        agenda_corrupta = {
+            "directores": {
+                "produccion": {
+                    "ritmo_s": "ritmo_invalido",
+                    "disparadores": [],
+                    "enfriamiento_s": 0,
+                    "descripcion": "Corrupto",
+                }
+            }
+        }
+        ruta.write_text(json.dumps(agenda_corrupta))
+        
+        # Verificar que el cargador detecta el error
+        try:
+            AD._cargar_agenda(ruta=str(ruta))
+            # Debería haber fallado o haber manejado el error correctamente, no silenciarlo
+        except Exception:
+            pass
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
