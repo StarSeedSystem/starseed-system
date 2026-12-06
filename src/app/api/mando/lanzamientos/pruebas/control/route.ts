@@ -15,6 +15,7 @@ import { leerComprobaciones } from "@/lib/mando/lanzamientos-pruebas-fuentes";
 import { leePeticionesDeRonda, peticionPendienteDe, validarControl, vistaDirector } from "@/lib/mando/pruebas-vivas";
 import { escribirPeticion, leerDirectorArchivo, leerPeticiones } from "@/lib/mando/pruebas-vivas-fuentes";
 import { esPeticionDeEstaMaquina } from "@/lib/seguridad/misma-maquina";
+import { decidirCompilacion, type CommitMain } from "@/lib/pruebas/decidir-compilacion";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
