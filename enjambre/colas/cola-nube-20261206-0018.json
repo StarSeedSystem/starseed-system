@@ -1,0 +1,119 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "id": "ENC1205REF",
+   "ola": "ENC1205",
+   "prioridad": 92,
+   "capacidad": "alta",
+   "titulo": "Referencia de estilo: análisis del vídeo youtu.be/MLj9Rna0Wuc para la producción de StarSeed (pedido del 02-12, relanzado)",
+   "archivos": [
+    "starseed_memory_root/produccion/referencias/MLj9Rna0Wuc-analisis.md"
+   ],
+   "depende": [],
+   "adelantar": "2026-12-02 21:10 y 21:29 · Maggasukha (ENC12022107 y ENC12022129, quedaron huérfanos): analizar el vídeo como referencia de estilo profesional; el mensaje al creador queda en la lista de pendientes para revisarlo juntos, sin enviarlo",
+   "prompt": "SOLO DOCUMENTO. Con yt-dlp en la Mac baja SOLO metadatos y subtítulos (--skip-download --write-auto-subs --write-info-json) de https://youtu.be/MLj9Rna0Wuc y analízalo como referencia de estilo para los vídeos de StarSeed: estructura y ritmo, tipos de plano, uso de B-roll, grafismo, color, sonido y música, ganchos, cómo plantea problemas y soluciones, y qué herramientas del arsenal 1205 reproducirían cada recurso (architecture/arsenal-audiovisual-1205.md). Cita literal con marca de tiempo de los subtítulos; nada inventado. Al final, sección «Pendiente con Maggasukha»: borrador de mensaje empático al creador ofreciendo participar en StarSeed OS, basado en las propuestas de síntesis anteriores (busca en starseed_memory_root/sintesis y en la red de resonancia), marcado BORRADOR · NO ENVIAR."
+  },
+  {
+   "id": "MDL1201",
+   "ola": "capacidad-1002",
+   "titulo": "Catálogo de capacidades de modelos",
+   "archivos": [
+    "scripts/catalogo-modelos.py"
+   ],
+   "depende": [],
+   "prompt": "Crear un script Python puro en scripts/catalogo-modelos.py que liste las capacidades de modelos de IA disponibles en StarSeed OS. El script debe outputar a stdout un JSON con nombre, tamaño (GB) y dispositivo objetivo para cada modelo. No debe usar red, credenciales ni importaciones externas. Máximo 60 líneas incluyendo comentarios.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "MDR1202",
+   "ola": "capacidad-1002",
+   "titulo": "Diagnóstico de memoria y recursos por aparato",
+   "archivos": [
+    "scripts/diagnosticar-recursos.py"
+   ],
+   "depende": [],
+   "prompt": "Implementa un módulo puro en Python que diagnostique la memoria disponible y recursos del aparato actual. El módulo debe: (1) leer información del sistema sin requerir credenciales, (2) output JSON con total RAM, RAM libre, espacio de swap, uso de CPU y clasificación del aparato (Mac/A1/Maggabox/celular), (3) usar solo stdlib, (4) nueva ruta de archivo, no repetir scripts existentes. El output debe incluir una recomendación de qué tamaño de modelo Bonsai cabría en el aparato actual.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CNS1202",
+   "ola": "capacidad-1002",
+   "titulo": "Ficha de consentimiento para instalar un modelo local",
+   "archivos": [
+    "src/lib/astraura/ficha-consentimiento-modelo.ts",
+    "src/lib/astraura/ficha-consentimiento-modelo.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro NUEVO en src/lib/astraura/ficha-consentimiento-modelo.ts (≤120 líneas, TypeScript estricto, sin any, sin red, sin fs, sin credenciales, sin git). Contexto: según el plan Bonsai 01-12, Astraura solo instala un modelo local con el consentimiento de la persona. Antes de pedirlo tiene que enseñar el tamaño y la huella, y comprobar que el modelo cabe. Exporta: (1) el tipo `ModeloOfrecido` { id: string; nombre: string; bytes: number; huellaSha256: string; ramMinimaBytes: number; licencia: string }; (2) el tipo `AparatoLocal` { discoLibreBytes: number; ramLibreBytes: number }; (3) `formatearTamano(bytes: number): string`, en español con coma decimal y unidades de base 1024 (B, KB, MB, GB), con dos decimales para GB. Ejemplos: 5_990_000_000 → «5,58 GB», 0 → «0 B»; si el valor es negativo o no es finito, lanza un Error; (4) `huellaValida(h: string): boolean`, que devuelve true solo con 64 caracteres hexadecimales en minúscula; (5) `fichaConsentimiento(m: ModeloOfrecido, a: AparatoLocal, margenDiscoBytes = 1_073_741_824)`. Esta última devuelve { puedeInstalar: boolean; motivos: string[]; tamanoVisible: string; huellaCorta: string; texto: string }. Los motivos van en español y en este orden: «huella no válida», «no cabe en el disco» (si bytes + margen > discoLibreBytes) y «memoria insuficiente para ejecutarlo» (si ramMinimaBytes > ramLibreBytes). puedeInstalar es true solo si no hay motivos. huellaCorta son los 12 primeros caracteres de la huella seguidos de «…». texto es una frase clara para la persona, sin jerga, que dice el nombre, el tamaño visible, la licencia y si cabe o por qué no. Ninguna función tiene efectos secundarios. Pruebas en src/lib/astraura/ficha-consentimiento-modelo.test.ts con `import { describe, it, expect } from \"vitest\"` (globals está en false), sin vi.mock: formateo de B, MB y GB con coma decimal, error con negativos o NaN, huellas válidas e inválidas (mayúsculas, 63 caracteres, caracteres que no son hexadecimales), caso que cabe, caso sin disco que respeta el margen, caso sin RAM, varios motivos a la vez en el orden fijado, y una prueba de que el texto contiene el tamaño visible. Comentarios en español con acentos. No añadas dependencias ni toques otros archivos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CRC1202",
+   "ola": "capacidad-1002",
+   "titulo": "Calculadora de reserva de cuota",
+   "archivos": [
+    "scripts/puente/reserva_cuota.py",
+    "tests/puente/test_reserva_cuota.py"
+   ],
+   "depende": [],
+   "prompt": "Escribe un módulo Python puro (solo biblioteca estándar, sin red, sin credenciales, sin archivos) en scripts/puente/reserva_cuota.py que aplique la regla de la flota: el 20 % de cada cuota es reserva y nunca se gasta. Funciones: disponible(limite: float, usado: float, reserva: float = 0.20) -> float, que nunca baja de 0; puede_lanzar(limite, usado, coste_estimado, reserva=0.20) -> tuple[bool, str], con el motivo en español; y resumen(papeles: dict[str, tuple[float, float]]) -> list[dict], que para cada papel devuelve limite, usado, disponible, porcentaje_usado y un aviso 'bajo' cuando lo disponible es menos del 10 % del límite. Valida las entradas negativas con ValueError. Tipado y docstrings en español con acentos. Pruebas con unittest en tests/puente/test_reserva_cuota.py: justo en el borde de la reserva, coste mayor que lo disponible, límite 0, valores negativos y resumen de varios papeles. Máximo 120 líneas por archivo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CTP1202",
+   "ola": "capacidad-1002",
+   "titulo": "Resumen del catálogo de pruebas de la malla",
+   "archivos": [
+    "src/lib/pruebas/resumen-catalogo.ts",
+    "src/lib/pruebas/resumen-catalogo.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea el módulo puro src/lib/pruebas/resumen-catalogo.ts, de 120 líneas como máximo, con TypeScript estricto, sin any, sin red y sin leer archivos: el catálogo llega ya cargado como parámetro. Exporta la interfaz PruebaCatalogo { id: string; familia: string; quienPuede: string[]; requiereManos?: boolean }. Exporta también: 1) agruparPorFamilia(pruebas: PruebaCatalogo[]): Record<string, number>; 2) pruebasDeNeurona(pruebas: PruebaCatalogo[], neurona: string): PruebaCatalogo[], que devuelve las que esa neurona puede hacer; 3) pruebasSinManos(pruebas: PruebaCatalogo[]): PruebaCatalogo[], las que tienen requiereManos distinto de true; 4) resumirCatalogo(pruebas: PruebaCatalogo[]): { total: number; familias: number; sinManos: number; huerfanas: string[]; duplicadas: string[] }, donde huerfanas son los ids de las pruebas con quienPuede vacío y duplicadas los ids repetidos, sin repetir y ordenados. Todas las funciones deben ser deterministas y no mutar la entrada. Escribe las pruebas en src/lib/pruebas/resumen-catalogo.test.ts con import { describe, it, expect } from 'vitest' (globals false), con un catálogo inventado de 6 a 8 pruebas en 3 familias; cubre los duplicados, las huérfanas, el filtro por neurona, que la entrada no se muta y el catálogo vacío. Sin vi.mock y sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CVF1202",
+   "ola": "capacidad-1002",
+   "titulo": "Veredicto desde la línea prueba-fin",
+   "archivos": [
+    "src/lib/malla/veredicto-prueba-fin.ts",
+    "src/lib/malla/veredicto-prueba-fin.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo TypeScript puro y estricto (sin any, sin red, sin fs) en src/lib/malla/veredicto-prueba-fin.ts. Regla: el veredicto de una prueba de control sale de la línea `prueba-fin` del aparato CONTROLADO, nunca del conductor. Exporta el tipo LineaRegistro = { aparato: string; texto: string } y una función veredictoPruebaFin(lineas: LineaRegistro[], aparatoControlado: string, idPrueba: string): { estado: 'bien' | 'mal' | 'sin-veredicto'; motivo: string }. Busca la última línea de ese aparato con el formato `prueba-fin <idPrueba> ok|fallo [detalle]` y no hace caso a las líneas `prueba-fin` de otros aparatos. Los textos de motivo van en español con acentos. Pruebas en src/lib/malla/veredicto-prueba-fin.test.ts con `import { describe, it, expect } from \"vitest\"` (globals está en false, y vi.mock está prohibido): la línea del conductor se ignora, gana la última línea, una línea mal formada da sin-veredicto, el id de otra prueba no cuenta y una lista vacía da sin-veredicto. Máximo 120 líneas por archivo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CVP1202",
+   "ola": "capacidad-1002",
+   "titulo": "Comparador de versiones de prueba",
+   "archivos": [
+    "scripts/puente/versiones_prueba.py",
+    "tests/puente/test_versiones_prueba.py"
+   ],
+   "depende": [],
+   "prompt": "Escribe un módulo Python puro (solo biblioteca estándar, sin red, sin git, sin leer ni escribir archivos) en scripts/puente/versiones_prueba.py para manejar las versiones con la forma «0.5.1-prueba.86». Funciones: parsear(texto) -> tupla (mayor, menor, parche, numero_prueba), que lanza ValueError con un mensaje en español si el formato no es válido; comparar(a, b) -> -1, 0 o 1; y elegir_ultima_compilable(candidatas), que recibe una lista de dicts {\"version\": str, \"ci_verde\": bool, \"arreglos_nativos\": bool} y devuelve la versión más alta que tenga ci_verde y arreglos_nativos en True, o None si no hay ninguna. Nunca devuelve versiones intermedias: la regla es compilar solo la última. Añade tipado completo y docstrings en español con acentos. Pruebas en tests/puente/test_versiones_prueba.py con unittest: orden numérico y no alfabético (.86 > .9), formato inválido, lista vacía, una candidata sin CI verde que se descarta y empate. Máximo 120 líneas por archivo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-231114.json": [
+   "MDL1201",
+   "MDR1202",
+   "CRC1202",
+   "CNS1202",
+   "CTP1202",
+   "CVF1202",
+   "CVP1202",
+   "ENC1205REF"
+  ]
+ }
+}
