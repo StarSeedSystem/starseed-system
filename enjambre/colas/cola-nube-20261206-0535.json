@@ -1,0 +1,205 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "prioridad": 99,
+   "capacidad": "alta",
+   "ola": "direccion-1205b",
+   "id": "CLR1205C-d1",
+   "titulo": "Cloudroom como capacidad real: reutilizar sus hilos, no enfriarse por la Mac y gastar los créditos gratis (parte 1 de 2)",
+   "archivos": [
+    "scripts/puente/medio_cloudroom.py",
+    "scripts/puente/cloudroom_lanzar.py",
+    "scripts/puente/cloudroom_modelos.py"
+   ],
+   "depende": [],
+   "prompt": "PETICIÓN DE MAGGASUKHA (05-12): «Cloudroom es una parte importante para los contenedores de los agentes de MetaGenesis… no se está aprovechando como debería y los directores lo están ignorando y no lo están usando correctamente, integrando, conectando y sincronizando todas sus funciones y herramientas con MetaGenesis».\n\nDIAGNÓSTICO MEDIDO (dirección, 05-12 21:50, con `room-cli` v180 en la Mac):\n· Créditos gratis: 151 de 1000 usados en 30 días (15 %); en 7 días, 89. El 85 % se pierde sin usar.\n· Tope del plan gratis: 10 hilos de nube NUEVOS al mes, ya gastados (7 los gastó un bucle «Security sweep» con claude-opus-5 que fallaba cada vez; hoy está apagado). Hasta el 24-12 cualquier hilo «pending» responde «HTTP 429: You started 10 new cloud threads this month». Hay 12 hilos «pending» de MetaGenesis esperando en vano.\n· Hay 8 hilos de nube «idle» (ya arrancados) que SÍ se pueden reutilizar. Receta comprobada a mano por la dirección: `room-cli thread update HILO --provider pi --model nvidia/minimaxai/minimax-m3.1-flash` (si da HTTP 500, se repite una vez), `room-cli vm run --thread HILO '<orden>'` para preparar la rama y los modelos (`~/.pi/agent/models.json`, ver `config/cloudroom-pi-modelos.json`) y `room-cli thread tell HILO \"<encargo>\"`.\n· `room-cli` habla con el servidor local de la app de Cloudroom (127.0.0.1): la app tiene que estar abierta. No la cierres.\n· `~/.starseed/cloudroom-uso.json` tenía «enfriar_motivo: no disponible (TimeoutExpired)»: el medio se enfría porque `room-cli` tarda con la Mac cargada, no porque Cloudroom falle.\n· CLR1201Q-d2 está en main; CLR1201R (rama `ola/CLR1201R`) falla en `test_reutilizar_hilos_existentes_detecta_hilos_terminados`; CLR1205B salió «sin cambios». Lee esas ramas antes de escribir.\n\nQUÉ HACER:\n1) El medio Cloudroom cuenta como capacidad los hilos «idle» reutilizables (no solo hilos nuevos) y reparte tareas en ellos con la receta de arriba, registrando hilo↔tarea en `cloudroom-hilos.json` para que la recogida de siempre (rama, puertas, integración) funcione igual. Un hilo no se reutiliza si su última tarea sigue en marcha.\n2) Un 429 del tope mensual NO se reintenta: se apunta hasta cuándo dura (la fecha viene en el mensaje) y, mientras, el medio vive de los hilos reutilizables. Los hilos «pending» que ya no van a arrancar se devuelven a la cola.\n3) Un `TimeoutExpired` de `room-cli` con la Mac cargada no enfría el medio: se reintenta una vez con más plazo y, si sigue, se enfría 5 min diciendo «la Mac tardó», no «no disponible».\n4) El panel de medios dice la verdad de Cloudroom: créditos usados y libres, hilos reutilizables, hasta cuándo dura el tope, y cuántas tareas lleva hoy.\n5) Pruebas con `room-cli` inyectado: reparto en hilos «idle», 429 mensual, timeout de la Mac, registro hilo↔tarea, hilo ocupado que no se pisa. Documenta la receta en `metagenesis.md`.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, Supabase, Cloudroom, el A1, la red, credenciales reales ni carpetas reales del usuario (dobles inyectados y carpetas temporales). No escribas fuera de tu worktree. No inventes tareas nuevas. Nunca imprimas ni guardes URLs de túneles, IPs, claves ni tokens. Nada de pago. Textos de interfaz en español llano. Lee primero lo que ya existe y cambia lo mínimo.\n\nNOVEDAD (dirección, 05-12 23:55): el A1 YA está inscrito en Cloudroom como máquina `starseed-a1` (proveedor ssh, «connected», demonio como servicio de usuario con linger). Comprobado: `room-cli file list --host <id> <ruta>` lee en él y `room-cli thread spawn --machine starseed-a1 …` está admitido por la CLI (hilos locales: sin tope mensual ni créditos). En esa máquina, de las CLI de proveedor solo está `acp-opencode`; `pi` no. La Maggabox aún no: su Node es 20.19 y `room-runtime` pide 22.19 o más. Cuenta `starseed-a1` como capacidad del medio (respetando su memoria: ~1,6 GB libres) y no lo des por hecho en las pruebas: el estado de las máquinas se inyecta.\n\nNOVEDAD (dirección, 06-12 00:25): la Maggabox TAMBIÉN está inscrita en Cloudroom como máquina `starseed-maggabox` («connected», Node 22.23.5 del usuario en ~/.local/node22, ~1,3 GB de memoria libres, CLI `acp-opencode` presente). Las dos máquinas propias (`starseed-a1` y `starseed-maggabox`) cuentan como capacidad de hilos locales.\n\n## PARTE 1 DE 2 (la dirección dividió CLR1205C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/medio_cloudroom.py, scripts/puente/cloudroom_lanzar.py, scripts/puente/cloudroom_modelos.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "CLR1205C",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "ola": "direccion-1205b",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "revisor": {
+    "origen": "VID1205B-d2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "VID1205B-d1"
+   ],
+   "id": "VID1205B-d2-d1",
+   "titulo": "Pasar las puertas de VID1205A: el trabajo ya está en su rama (a25831cc7e), solo falló tsc por memoria (parte 2 de 2) (parte 1 de 2)",
+   "archivos": [
+    "src/lib/control-remoto/modo-pantalla.ts"
+   ],
+   "depende": [],
+   "prompt": "EL TRABAJO YA ESTÁ ESCRITO. NO LO REHAGAS NI LO REESCRIBAS. Tráelo a tu worktree tal cual:\n`git checkout a25831cc7e -- native/src-tauri/src/control_entrada_linux.rs native/src-tauri/src/control_escritorio_linux_logica.rs src/lib/control-remoto/__tests__/modo-pantalla-vid1130f.test.ts src/lib/control-remoto/modo-pantalla.ts src/lib/control-remoto/pantalla-origen.ts`\nEse commit es el «salvavidas» de VID1205A (rama conservada `ola/VID1205A`): el agente lo terminó hoy 05-12 y lo único que falló fue la puerta tsc, que corrió en la Mac sin memoria («tsc no terminó (sin memoria)»). Era una avería del medio, ya corregida: ahora tsc corre en GitHub.\nTu trabajo, en este orden: 1) traer esos archivos con la orden de arriba; 2) correr SOLO `npx vitest run src/lib/control-remoto/__tests__/modo-pantalla-vid1130f.test.ts` (nunca la batería entera, nunca `tsc` del proyecto entero en esta máquina); 3) si algo sale rojo, arréglalo con el cambio más pequeño, sin debilitar lo que la prueba comprueba; 4) repasa el encargo original de abajo: si falta algo pequeño y claro, termínalo; si no falta nada, no toques nada más y acaba.\n\n— ENCARGO ORIGINAL (VID1130F) —\nVID1130F · EVIDENCIA REAL con la versión de prueba .73 (30-11, 05:03–05:10 UTC), MaggaBook (macOS, 62d50afc) ↔ Maggabox (Linux X11, 9a543488), misma wifi. Cuatro controles Mac → Maggabox y dos Maggabox → Mac. En la Maggabox (~/.local/share/app.starseed.os/enlaces.log): «control-pantalla · marca paso=sonda-gstreamer ms=1610 gstreamer=si vp8_webrtc=si» (la sonda dice que el vídeo fluido SÍ se puede) y, acto seguido, «banco control-pantalla modo=malla so=linux webrtc=no gracia-ms=30000 vigencia-ms=8000». Resultado de cada sesión: «control-pantalla · fin fuente=linux-pantalla ancho=1280 alto=720 fps=1.4 capturas_fps=6.4 cuadros=25 via=xshm» (y 1.1, 1.2 y 1.1 en las otras tres): captura a 6 por segundo y entrega a 1. Entre medias, por cada «banco orden pantalla-cuadro … resultado=ok» hay casi otra «resultado=rechazo:cuadro-cambiado» (42 ok y 27 rechazos en esos minutos): el que controla pide un cuadro, el cuadro ya cambió, se rechaza y hay que volver a pedir. En el otro sentido igual: la Mac controlada anota «pantalla-parada fin fuente=mac-pantalla ancho=1280 alto=800 fps=0.9 capturas_fps=5.8 cuadros=24 via=xcap». En cambio Mac → teléfono Android llegó a 15,6 cuadros por segundo el 29-11. El primer cuadro tarda entre 621 ms y 12.511 ms según la sesión. Meta del contrato (architecture/automejora-pruebas-malla.md, sección D): 5 cuadros por segundo en el anillo de pruebas y 15 para versión pública. TAREA: 1) encuentra dónde se decide `webrtc=no` para so=linux y para macOS como aparato controlado y por qué no se usa el resultado de la sonda (gstreamer=si vp8_webrtc=si); si la sonda dice que se puede, el modo por defecto debe ser el fluido, con el de pedir cuadros solo como respaldo cuando el fluido falla, y dejando escrito el motivo exacto cuando se cae al respaldo. 2) En el modo de respaldo, un «cuadro-cambiado» no debe costar una vuelta entera: que la respuesta traiga ya el cuadro nuevo (o que la petición no ate el cuadro a una versión que caduca), de modo que la entrega se acerque a la captura (≥5 por segundo en red local). 3) El primer cuadro no debe tardar más de 2 s en red local: mira qué espera cuando tarda 5–12 s. 4) Pruebas automáticas de la decisión de modo (sonda sí → fluido; sonda no → respaldo con motivo) y del respaldo sin la vuelta perdida. Los nombres de archivo de arriba son orientativos: usa los módulos reales de src/lib/control-remoto y de native/src-tauri/src que deciden el modo; no toques ejecutores.ts (PRU1129A) y coordina con LNX1129A si sigue abierta (su evidencia era «GStreamer element appsink not found», que con la .73 ya no aparece en la sonda). No ejecutes cargo ni tsc de todo el proyecto en la Mac.\n\n## PARTE 1 DE 3 (la dirección dividió VID1130F: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/control-remoto/modo-pantalla.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\ndirector: escalada agotada tras 10 intentos (libre×8, agy×2): requiere una persona\n\nCorrige cada punto y añade pruebas que demuestren la reparación.\n(Ese texto viene de una «parte 1 de 3»: ignora la partición; haz el encargo entero sobre el trabajo traído.)\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles y tempfile). No escribas NADA fuera de tu worktree: ni en /Users/alex/Documents/starseed-os-main ni archivos de «encargos», «propuestas» o «planes de capacidad». No inventes tareas nuevas.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, el A1, la red, credenciales reales ni carpetas reales del usuario. No escribas fuera de tu worktree. No inventes tareas nuevas.\n\n## PARTE 2 DE 2 (la dirección dividió VID1205B: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/control-remoto/modo-pantalla.ts, src/lib/control-remoto/pantalla-origen.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 1 DE 2 (la dirección dividió VID1205B-d2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/control-remoto/modo-pantalla.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main."
+  },
+  {
+   "ola": "ARS1205",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 · Dirección (Claude, revisión visual de los 10 paneles v2.2): P01, P04 y P08 pasan como previz; P02, P03, P05, P06, P07, P09 y P10 no · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "id": "ARS1205F2-d1",
+   "titulo": "PAZ1202 · 04 bocetos v2.3: rehacer los 7 paneles débiles con el arsenal 1205 y verificación visual (parte 1 de 3)",
+   "archivos": [
+    "scripts/puente/bocetos_v2_motor.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/arsenal-audiovisual-1205.md §2 y ~/.starseed/produccion/taller/PAZ1202/03/04/material/LEEME.md. Rehaz SOLO P02, P03, P05, P06, P07, P09 y P10 (16:9, 9:16 y 4:5) con estas correcciones de dirección: (1) la luz debe cumplir la matriz y el Kelvin rotulado: Fase Fruto = HDRI de hora dorada de Poly Haven con sol bajo y sombras largas (P05, P10 «amanecer»), Semilla = interior cálido 2700–3000 K; (2) coherencia de lugar: P06 biblioteca en interior o pórtico, nunca estanterías sueltas en un desierto; (3) P07 no puede ser marcos vacíos: los tres portales muestran interfaz real (glassmorphism con contenido del OS, render HyperFrames o captura de OpenScreen compuesta en Blender); (4) núcleo de cristal real (Transmission, cáusticas, no icosfera plana) en P03 y P09; P03 con la cifra verificada animada con Manim; (5) P02: el mapa táctil y los filamentos deben verse; (6) siluetas o maniquíes sin rostro, NUNCA nombres en pantalla. Usa el MCP blender para iterar la escena, librosa para la animática al pulso de la pista de referencia, y Lemo-Opuscar solo si un estilo encaja con la Fase. Entrega primero 2 paneles corregidos en revisión (fase en_revision, sin --entregar) para la verificación visual del director; nada se sube a carpetas sin ella. Usa Blender 5.2.3 en la Mac (MCP blender o bocetos_v2_motor.py); la tarea anterior falló en pruebas en la nube sin Blender: esta corre en la Mac. Las pruebas son de la lógica (sin render).\n\n## PARTE 1 DE 3 (la dirección dividió ARS1205F2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/bocetos_v2_motor.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "ARS1205F2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  },
+  {
+   "ola": "direccion-1205b",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "modelo": "claude/sonnet",
+   "id": "SIS1205C-d2",
+   "titulo": "Terminar SIS1205B desde su rama (83f50a8230): quedan pruebas de Python en rojo (parte 2 de 3)",
+   "archivos": [
+    "scripts/enjambre/test_continuar_rama_1205.py"
+   ],
+   "depende": [],
+   "prompt": "EL TRABAJO YA ESTÁ ESCRITO EN SU RAMA. NO LO REHAGAS. Tráelo a tu worktree tal cual:\n`git checkout 83f50a8230 -- scripts/enjambre/starseed-enjambre.py scripts/enjambre/test_continuar_rama_1205.py scripts/puente/revisor_bloqueadas_logica.py`\nEse commit es el «salvavidas» de SIS1205B (rama conservada `ola/SIS1205B`), escrito hoy 05-12. Pasó la escritura y se paró en la puerta de pruebas de Python con ESTAS pruebas en rojo (salida real):\n\n>       self.assertEqual(self.prog[\"A\"][\"modelos_fallidos\"], [\"nim/nemotron\"])\nE       KeyError: 'A'\nscripts/enjambre/test_continuar_rama_1205.py:148: KeyError\nFAILED scripts/enjambre/test_continuar_rama_1205.py::ReponerModelosTest::test_repone_solo_las_pendientes_y_solo_lo_que_volvio\n\nTu trabajo: 1) traer esos archivos con la orden de arriba; 2) correr `python3 -m pytest -q scripts/enjambre/test_continuar_rama_1205.py` y verlas fallar; 3) arreglar el CÓDIGO (o la prueba nueva, solo si es la prueba nueva la que está mal planteada) hasta dejarlas en verde; las pruebas que ya existían en main mandan: si tu cambio rompe una, ajusta tu cambio para que siga valiendo lo que esa prueba protege; 4) volver a correr esas pruebas y las del archivo de pruebas nuevo. Nada más: no amplíes el alcance.\n\n— ENCARGO ORIGINAL (SIS1205B) —\nDOS FALLOS MEDIDOS que dejaron el plan parado desde el 01-12:\n(1) PERDER EL TRABAJO AL PARTIR. MAL1201A escribió 934 líneas (rama ola/MAL1201A, commit 1baa725a32) y falló 5 aserciones. El sistema la marcó «sustituida» y creó MAL1201A-d1 → -d1-d1 → -d1-d1b → -d1-d1c («parte 1 de 3»), cada una en un worktree NUEVO desde main, con otro archivo declarado y sin el trabajo de la madre: 33 arranques, «ningún modelo tocó archivos». Igual VID1130F (rama ola/VID1130F, +302 líneas; 35 arranques).\n→ Cuando una tarea con rama conservada y cambios se parte, se reabre o se sustituye, la sucesora ARRANCA SU WORKTREE DESDE ESA RAMA (o trae sus commits) y su prompt dice «continúa lo hecho; falla esto: <las líneas exactas del fallo>». Solo se parte en trozos independientes lo que de verdad lo es. Tope: 2 generaciones de sucesoras; a la tercera se aparta y se pide un escritor capaz, no otra parte.\n(2) QUEMAR MODELOS QUE NO ESTABAN. Esas tareas tienen `modelos_fallidos` = [codex/gpt-5.6-sol, claude/sonnet, claude/opus, nemotron, minimax, big-pickle], `intentos_auto: 10`, `modelo_siguiente: None`: Claude y Codex figuran como «fallidos» de los días en que NO estaban disponibles (CLI de Claude sin sesión o semana al 100 %; Codex sin cupo/apagado a mano), con el evento «sin cambios con claude/sonnet (1/5)». Y varias quedaron fijadas a `modelo: codex/gpt-5.6-sol`, que no podía escribir.\n→ «No disponible» (sin sesión, sin cupo, apagado, 401/402/429, rc 126, salida vacía en < 20 s) NO cuenta como intento ni entra en `modelos_fallidos`. Cuando un proveedor VUELVE (p. ej. `claude auth status` pasa a loggedIn, o se reinicia el cupo), se quita de `modelos_fallidos` de las tareas pendientes y se repone su `modelo_siguiente`. Una tarea fijada a un modelo no disponible usa el siguiente escritor capaz en vez de esperar. Añade una orden `--reponer-modelos` y dime cuántas tareas repuso hoy.\nPruebas con repos git temporales y dobles de los escritores.\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles y tempfile). No escribas NADA fuera de tu worktree: ni en /Users/alex/Documents/starseed-os-main ni archivos de «encargos», «propuestas» o «planes de capacidad». No inventes tareas nuevas.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, el A1, la red, credenciales reales ni carpetas reales del usuario. No escribas fuera de tu worktree. No inventes tareas nuevas. No debilites ni borres una prueba para que pase: si la prueba tiene razón, cambia el código.\n\n## PARTE 2 DE 3 (la dirección dividió SIS1205C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/enjambre/test_continuar_rama_1205.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "SIS1205C",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "revisor_quitadas": [
+    "SIS1205C-d1"
+   ]
+  },
+  {
+   "ola": "ARS1205",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "adelantar": "2026-12-05 · Dirección (Claude, revisión visual de los 10 paneles v2.2): P01, P04 y P08 pasan como previz; P02, P03, P05, P06, P07, P09 y P10 no · relanzada 05-12 13:40 (la anterior quedó huérfana)",
+   "titulo": "PAZ1202 · 04 bocetos v2.3: rehacer los 7 paneles débiles con el arsenal 1205 y verificación visual (parte 1 de 3)",
+   "archivos": [
+    "scripts/puente/bocetos_v2_motor.py"
+   ],
+   "depende": [],
+   "segundos": 56,
+   "t": "2026-12-06 01:20:46",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus",
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+   ],
+   "intentos_auto": 10,
+   "rama": "ola/ARS1205F2-d1",
+   "sha": null,
+   "apartada_por": "vigia-resultados",
+   "arreglo": null,
+   "revisado_por": "revisor-bloqueadas",
+   "id": "ARS1205F2-d1b",
+   "prompt": "Lee architecture/arsenal-audiovisual-1205.md §2 y ~/.starseed/produccion/taller/PAZ1202/03/04/material/LEEME.md. Rehaz SOLO P02, P03, P05, P06, P07, P09 y P10 (16:9, 9:16 y 4:5) con estas correcciones de dirección: (1) la luz debe cumplir la matriz y el Kelvin rotulado: Fase Fruto = HDRI de hora dorada de Poly Haven con sol bajo y sombras largas (P05, P10 «amanecer»), Semilla = interior cálido 2700–3000 K; (2) coherencia de lugar: P06 biblioteca en interior o pórtico, nunca estanterías sueltas en un desierto; (3) P07 no puede ser marcos vacíos: los tres portales muestran interfaz real (glassmorphism con contenido del OS, render HyperFrames o captura de OpenScreen compuesta en Blender); (4) núcleo de cristal real (Transmission, cáusticas, no icosfera plana) en P03 y P09; P03 con la cifra verificada animada con Manim; (5) P02: el mapa táctil y los filamentos deben verse; (6) siluetas o maniquíes sin rostro, NUNCA nombres en pantalla. Usa el MCP blender para iterar la escena, librosa para la animática al pulso de la pista de referencia, y Lemo-Opuscar solo si un estilo encaja con la Fase. Entrega primero 2 paneles corregidos en revisión (fase en_revision, sin --entregar) para la verificación visual del director; nada se sube a carpetas sin ella. Usa Blender 5.2.3 en la Mac (MCP blender o bocetos_v2_motor.py); la tarea anterior falló en pruebas en la nube sin Blender: esta corre en la Mac. Las pruebas son de la lógica (sin render).\n\n## PARTE 1 DE 3 (la dirección dividió ARS1205F2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/bocetos_v2_motor.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nRepara las pruebas que fallaron y conserva las que ya pasan:\n✓ src/lib/__tests__/daemon-voz-plist.test.ts (4 tests) 18ms\n ✓ src/lib/__tests__/laya-servidor.test.ts (9 tests) 65ms\n ✓ src/lib/__tests__/mando-guardian-puertas.test.ts (82 tests) 126ms\n ✓ src/lib/__tests__/sin-vitest-en-produccion.test.ts (2 tests) 4631ms\n   ✓ guardia: vitest solo en pruebas > ningún archivo de producción de src/ importa vitest 4621ms\n ✓ src/lib/__tests__/nombre-genesis.test.ts (2 tests) 6809ms\n ✓ src/lib/__tests__/mando-validar-cola.test.ts (5 tests) 16ms\n ✓ src/lib/__tests__/mando-conteo-operativo.test.ts (5 tests) 11ms\n ✓ src/lib/__tests__/heap-build.test.ts (5 tests) 61ms\n ✓ src/lib/__tests__/mando-ramificacion-ids.test.ts (8 tests) 15ms\n ✓ src/lib/__tests__/astraura-158-destino.test.ts (5 tests) 8ms\n ✓ src/lib/__tests__/transporte-bwp.test.ts (4 tests) 21ms\n ✓ src/lib/__tests__/marcos-publicaciones.test.ts (4 tests) 188ms\n ✓ src/lib/__tests__/version-info.test.ts (6 tests) 32ms\n ✓ src/lib/__tests__/astraura-158-proxy-local.test.ts (5 tests) 7ms\n ✓ src/lib/__tests__/paquete-linux-webrtc.test.ts (4 tests) 6ms\n ✓ src/lib/__tests__/router-presupuesto.test.ts (5 tests) 9ms\n ✓ src/lib/__tests__/mando-asistente-acciones.test.ts (4 tests) 3ms\n ✓ src/lib/__tests__/mando-numero-ola.test.ts (4 tests) 6ms\n ✓ src/lib/__tests__/mando-modelos-partir.test.ts (3 tests) 14ms\n ✓ src/lib/__tests__/comprimir-imagen.test.ts (2 tests) 6ms\n ✓ src/lib/__tests__/sin-node-en-cliente.test.ts (1 test) 24ms\n ✓ src/lib/__tests__/persona-avatar-vivo.test.ts (4 tests) 16ms\n ✓ src/lib/__tests__/os-subidas-inmutables.test.ts (3 tests) 3ms\n ✓ src/lib/__tests__/ss-meta-limite.test.ts (4 tests) 37ms\n ✓ src/lib/__tests__/mundo-escenarios.test.ts (19 tests) 24ms\n ✓ src/lib/__tests__/dashboards-sync-consumo.test.tsx (6 tests) 84ms\n ✓ src/lib/__tests__/mundo-simulacion-1025u.test.ts (16 tests) 398ms\n ✓ src/lib/__tests__/mundo-habitantes.test.ts (22 tests) 131ms\n Test Files  134 passed (134)\n      Tests  1372 passed (1372)\n   Duration  40.80s (transform 14.04s, setup 3.31s, collect 45.87s, tests 22.87s, environment 6.04s, prepare 37.28s)\nstderr | src/lib/__tests__/mundo-habitantes.test.ts\nstderr | src/lib/__tests__/mundo-habitantes.test.ts > leerHabitantesDeCuenta · con las fuentes inyectadas > si una fuente falla, las demás siguen y se dice cuál\n[avatares] fallo { contexto: 'mundo.bots-entidad', error: 'Error' }\nstderr | src/lib/__tests__/mundo-habitantes.test.ts > leerHabitantesDeCuenta · con las fuentes inyectadas > las fuentes que lanzan no tumban la lectura\n[avatares] fallo { contexto: 'mundo.personalidades', error: 'Error' }\n[avatares] fallo { contexto: 'mundo.agentes-grupo', error: 'Error' }\n[avatares] fallo { contexto: 'mundo.entidades', error: 'Error' }\nSyntaxError: unmatched '}'\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "direccion-1205b",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "titulo": "Terminar SIS1205B desde su rama (83f50a8230): quedan pruebas de Python en rojo (parte 2 de 3)",
+   "archivos": [
+    "scripts/enjambre/test_continuar_rama_1205.py"
+   ],
+   "depende": [],
+   "revisor_quitadas": [
+    "SIS1205C-d1"
+   ],
+   "segundos": 18,
+   "t": "2026-12-06 01:26:43",
+   "rama": "ola/SIS1205C-d2",
+   "sha": null,
+   "intentos_auto": 7,
+   "modelo_siguiente": null,
+   "reintentos_medio": 0,
+   "corregido": "2026-12-05 21:07:29",
+   "medio": "nube",
+   "t_reasignada": 1796537274.821038,
+   "trabajo_archivado": {
+    "ref": "refs/archivo/ola/SIS1205C-d2/20261206-010418",
+    "archivos": [
+     "scripts/enjambre/test_continuar_rama_1205.py"
+    ],
+    "detras": 50
+   },
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "id": "SIS1205C-d2b",
+   "prompt": "EL TRABAJO YA ESTÁ ESCRITO EN SU RAMA. NO LO REHAGAS. Tráelo a tu worktree tal cual:\n`git checkout 83f50a8230 -- scripts/enjambre/starseed-enjambre.py scripts/enjambre/test_continuar_rama_1205.py scripts/puente/revisor_bloqueadas_logica.py`\nEse commit es el «salvavidas» de SIS1205B (rama conservada `ola/SIS1205B`), escrito hoy 05-12. Pasó la escritura y se paró en la puerta de pruebas de Python con ESTAS pruebas en rojo (salida real):\n\n>       self.assertEqual(self.prog[\"A\"][\"modelos_fallidos\"], [\"nim/nemotron\"])\nE       KeyError: 'A'\nscripts/enjambre/test_continuar_rama_1205.py:148: KeyError\nFAILED scripts/enjambre/test_continuar_rama_1205.py::ReponerModelosTest::test_repone_solo_las_pendientes_y_solo_lo_que_volvio\n\nTu trabajo: 1) traer esos archivos con la orden de arriba; 2) correr `python3 -m pytest -q scripts/enjambre/test_continuar_rama_1205.py` y verlas fallar; 3) arreglar el CÓDIGO (o la prueba nueva, solo si es la prueba nueva la que está mal planteada) hasta dejarlas en verde; las pruebas que ya existían en main mandan: si tu cambio rompe una, ajusta tu cambio para que siga valiendo lo que esa prueba protege; 4) volver a correr esas pruebas y las del archivo de pruebas nuevo. Nada más: no amplíes el alcance.\n\n— ENCARGO ORIGINAL (SIS1205B) —\nDOS FALLOS MEDIDOS que dejaron el plan parado desde el 01-12:\n(1) PERDER EL TRABAJO AL PARTIR. MAL1201A escribió 934 líneas (rama ola/MAL1201A, commit 1baa725a32) y falló 5 aserciones. El sistema la marcó «sustituida» y creó MAL1201A-d1 → -d1-d1 → -d1-d1b → -d1-d1c («parte 1 de 3»), cada una en un worktree NUEVO desde main, con otro archivo declarado y sin el trabajo de la madre: 33 arranques, «ningún modelo tocó archivos». Igual VID1130F (rama ola/VID1130F, +302 líneas; 35 arranques).\n→ Cuando una tarea con rama conservada y cambios se parte, se reabre o se sustituye, la sucesora ARRANCA SU WORKTREE DESDE ESA RAMA (o trae sus commits) y su prompt dice «continúa lo hecho; falla esto: <las líneas exactas del fallo>». Solo se parte en trozos independientes lo que de verdad lo es. Tope: 2 generaciones de sucesoras; a la tercera se aparta y se pide un escritor capaz, no otra parte.\n(2) QUEMAR MODELOS QUE NO ESTABAN. Esas tareas tienen `modelos_fallidos` = [codex/gpt-5.6-sol, claude/sonnet, claude/opus, nemotron, minimax, big-pickle], `intentos_auto: 10`, `modelo_siguiente: None`: Claude y Codex figuran como «fallidos» de los días en que NO estaban disponibles (CLI de Claude sin sesión o semana al 100 %; Codex sin cupo/apagado a mano), con el evento «sin cambios con claude/sonnet (1/5)». Y varias quedaron fijadas a `modelo: codex/gpt-5.6-sol`, que no podía escribir.\n→ «No disponible» (sin sesión, sin cupo, apagado, 401/402/429, rc 126, salida vacía en < 20 s) NO cuenta como intento ni entra en `modelos_fallidos`. Cuando un proveedor VUELVE (p. ej. `claude auth status` pasa a loggedIn, o se reinicia el cupo), se quita de `modelos_fallidos` de las tareas pendientes y se repone su `modelo_siguiente`. Una tarea fijada a un modelo no disponible usa el siguiente escritor capaz en vez de esperar. Añade una orden `--reponer-modelos` y dime cuántas tareas repuso hoy.\nPruebas con repos git temporales y dobles de los escritores.\nLas pruebas automáticas NO tocan GitHub, Telegram, Drive, A1, la red, credenciales reales ni carpetas reales de la casa (dobles y tempfile). No escribas NADA fuera de tu worktree: ni en /Users/alex/Documents/starseed-os-main ni archivos de «encargos», «propuestas» o «planes de capacidad». No inventes tareas nuevas.\n\nREGLAS: las pruebas automáticas nunca tocan GitHub, Telegram, Drive, el A1, la red, credenciales reales ni carpetas reales del usuario. No escribas fuera de tu worktree. No inventes tareas nuevas. No debilites ni borres una prueba para que pase: si la prueba tiene razón, cambia el código.\n\n## PARTE 2 DE 3 (la dirección dividió SIS1205C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/enjambre/test_continuar_rama_1205.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: scripts/enjambre/test_continuar_rama_1205.py no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "direccion-1205b",
+   "prioridad": 98,
+   "capacidad": "alta",
+   "dependencias_ya_en_main": [
+    "VID1205B-d1"
+   ],
+   "titulo": "Pasar las puertas de VID1205A: el trabajo ya está en su rama (a25831cc7e), solo falló tsc por memoria (parte 2 de 2) (parte 1 de 2)",
+   "archivos": [
+    "src/lib/control-remoto/modo-pantalla.ts"
+   ],
+   "depende": [],
+   "segundos": 18,
+   "t": "2026-12-06 01:27:02",
+   "modelos_fallidos": [
+    "claude/sonnet",
+    "claude/opus"
+   ],
+   "intentos_auto": 3,
+   "id": "VID1205B-d2-d1b",
+   "prompt": "EL TRABAJO YA ESTÁ ESCRITO. NO LO REHAGAS NI LO REESCRIBAS. Tráelo a tu worktree tal cual:\n`git checkout a25831cc7e -- native/src-tauri/src/control_entrada_linux.rs native/src-tauri/src/control_escritorio_linux_logica.rs src/lib/control-remoto/__tests__/modo-pantalla-vid1130f.test.ts src/lib/control-remoto/modo-pantalla.ts src/lib/control-remoto/pantalla-origen.ts`\nEse commit es el «salvavidas» de VID1205A (rama conservada `ola/VID1205A`): el agente lo terminó hoy 05-12 y lo único que falló fue la puerta tsc, que corrió en la Mac sin memoria («tsc no terminó (sin memoria)»). Era una avería del medio, ya corregida: ahora tsc corre en GitHub.\nTu trabajo, en este orden: 1) traer esos archivos con la orden de arriba; 2) correr SOLO `npx vitest run src/lib/control-remoto/__tests__/modo-pantalla-vid1130f.test.ts` (nunca la batería entera, nunca `tsc` del proyecto entero en esta máquina); 3) si algo sale rojo, arréglalo con el cambio más pequeño, sin debilitar lo que la prueba comprueba; 4) repasa el encargo original de abajo: si falta algo pequeño y claro, termínalo; si no falta nada, no toques nada más y acaba.\n\n— ENCARGO ORIGINAL (VID1130F) —\nVID1130F · EVIDENCIA REAL con la versión de prueba .73 (30-11, 05:03–05:10 UTC), MaggaBook (macOS, 62d50afc) ↔ Maggabox (Linux X11, 9a543488), misma wifi. Cuatro controles Mac → Maggabox y dos Maggabox → Mac. En la Maggabox (~/.local/share/app.starseed.os/enlaces.log): «control-pantalla · marca paso=sonda-gstreamer ms=1610 gstreamer=si vp8_webrtc=si» (la sonda dice que el vídeo fluido SÍ se puede) y, acto seguido, «banco control-pantalla modo=malla so=linux webrtc=no gracia-ms=30000 vigencia-ms=8000». Resultado de cada sesión: «control-pantalla · fin fuente=linux-pantalla ancho=1280 alto=720 fps=1.4 capturas_fps=6.4 cuadros=25 via=xshm» (y 1.1, 1.2 y 1.1 en las otras tres): captura a 6 por segundo y entrega a 1. Entre medias, por cada «banco orden pantalla-cuadro … resultado=ok» hay casi otra «resultado=rechazo:cuadro-cambiado» (42 ok y 27 rechazos en esos minutos): el que controla pide un cuadro, el cuadro ya cambió, se rechaza y hay que volver a pedir. En el otro sentido igual: la Mac controlada anota «pantalla-parada fin fuente=mac-pantalla ancho=1280 alto=800 fps=0.9 capturas_fps=5.8 cuadros=24 via=xcap». En cambio Mac → teléfono Android llegó a 15,6 cuadros por segundo el 29-11. El primer cuadro tarda entre 621 ms y 12.511 ms según la sesión. Meta del contrato (architecture/automejora-pruebas-malla.md, sección D): 5 cuadros por segundo en el anillo de pruebas y 15 para versión pública. TAREA: 1) encuentra dónde se decide `webrtc=no` para so=linux y para macOS como aparato controlado y por qué no se usa el resultado de la sonda (gstreamer=si vp8_webrtc=si); si la sonda dice que se puede, el modo por defecto debe ser el fluido, con el de pedir cuadros solo como respaldo cuando el fluido falla, y dejando escrito el motivo exacto cuando se cae al respaldo. 2) En el modo de respaldo, un «cuadro-cambiado» no debe costar una vuelta entera: que la respuesta traiga ya el cuadro nuevo (o que la petición no ate el cuadro a una versión que caduca), de modo que la entrega se acerque a la captura (≥5 por segundo en red local). 3) El primer cuadro no debe tardar más de 2 s en red local: mira qué espera cuando tarda 5–12 s. 4) Pruebas automáticas de la decisión de modo (sonda sí → fluido; sonda no → respaldo con motivo) y del respaldo sin la vuelta perdida. Los nombres de archivo de arriba son orientativos: usa los módulos reales de src/lib/control-remoto y de native/src-tauri/src que deciden el modo; no toques ejecutores.ts (PRU1129A) y coordina con LNX1129A si sigue abierta (su evidencia era «GStreamer element appsink not found», que con la .73 ya no aparece en la sonda). No ejecutes cargo ni tsc de todo el proyecto en la Mac.\n\n## PARTE 1 DE 3 (la dirección dividió VID1130F: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/control-remoto/modo-pantalla.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## REPARACIÓN\nTu intento no tocó tus archivos declarados: src/lib/control-remoto/modo-pantalla.ts no existen o no cambiaron. Créalos o modifícalos según el contrato.\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "ola": "BIB1201",
+   "prioridad": 97,
+   "capacidad": "alta",
+   "adelantar": "2026-12-01 17:52 · Maggasukha: «…que en la biblioteca se use lo del almacenamiento local de Maggabox y esos datos sean sincronizados con los de Google Drive mediante cada canal de producción de MetaGenesis administrado por los directores de MetaGenesis y por Maggasukha desde cualquier medio»",
+   "revisor": {
+    "origen": "BIB1201C-d2",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   },
+   "dependencias_ya_en_main": [
+    "BIB1201C-d1-d3"
+   ],
+   "id": "BIB1201C-d2-d1",
+   "titulo": "Sincronía viva Drive ↔ Maggabox de todas las capas de la cuenta, con manifiesto para la Biblioteca y para los agentes de MetaGenesis (parte  (parte 1 de 3)",
+   "archivos": [
+    "scripts/puente/test_capas_cuenta.py"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/biblioteca-capas-cuenta-1201.md §3 BIB1201C. Amplía sincronizar_capa_personal.py (no lo dupliques) y crea capas_cuenta.py: registro ~/.starseed/produccion/capas-cuenta.json, inventario de las carpetas raíz de StarSeed en Drive como capas «propuesta», sincronía bidireccional con las reglas del contrato (Drive desde el A1, que tiene las credenciales; Maggabox por mb.sh; ligeros ≤ 25 MB a Drive, pesados con índice; conflictos = dos variaciones; nunca borrar), manifiesto.json versionado por capa, lectura del manifiesto en contexto_agente.py por caso y etapa, y la llamada cada 30 min desde pasada() del director (try/except, sin frenar la pasada). Pruebas sin red.\n\n## PARTE 2 DE 2 (la dirección dividió BIB1201C: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_capas_cuenta.py, scripts/puente/contexto_agente.py, scripts/puente/director_audiovisual.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.\n\n## PARTE 1 DE 3 (la dirección dividió BIB1201C-d2: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: scripts/puente/test_capas_cuenta.py. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "BIB1201C-d2"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1206-051459.json": [
+   "ARS1205F2-d1b",
+   "VID1205B-d2-d1b",
+   "SIS1205C-d2b",
+   "CLR1205C-d1",
+   "ARS1205F2-d1",
+   "BIB1201C-d2-d1",
+   "VID1205B-d2-d1",
+   "SIS1205C-d2"
+  ]
+ }
+}
