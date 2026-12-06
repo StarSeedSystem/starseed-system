@@ -73,10 +73,8 @@ export function OracleGastoDias({ dias, moneda }: { dias: { dia: string; coste: 
           );
         })}
       </svg>
-      <figcaption className="mt-0.5 flex justify-between text-[10px] text-white/40">
-        <span>{dias[0]?.dia ?? ""}</span>
-        <span>gasto por día ({moneda})</span>
-        <span>{hoy?.dia ?? ""}</span>
+      <figcaption className="mt-0.5 text-center text-[10px] text-white/40">
+        gasto por día ({moneda})
       </figcaption>
     </figure>
   );
