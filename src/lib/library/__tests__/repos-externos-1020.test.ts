@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+<<<<<<< HEAD
 import {
   PAQUETES_EXTERNOS,
   REPOS_EXCLUIDOS,
@@ -17,11 +18,18 @@ function payloadDe(id: string): Record<string, unknown> {
 
 describe("REPO_EXTERNOS_1020 · repo builtin externo de la Ola 1020", () => {
   it("declara su identidad de repo builtin", () => {
+=======
+import { REPO_EXTERNOS_1020 } from "../repos-externos-1020";
+
+describe("REPO_EXTERNOS_1020", () => {
+  it("has correct id and name", () => {
+>>>>>>> 1018de61e (salvavidas · RLB1020A: trabajo del agente antes de las puertas (tsc / vitest))
     expect(REPO_EXTERNOS_1020.id).toBe("starseed-biblioteca-externa");
     expect(REPO_EXTERNOS_1020.name).toBe("Biblioteca externa");
     expect(REPO_EXTERNOS_1020.builtin).toBe(true);
   });
 
+<<<<<<< HEAD
   it("mapea los 48 paquetes de las cuatro tandas (14 + 14 + 13 + 7)", () => {
     expect(paquetes).toHaveLength(48);
   });
@@ -187,3 +195,45 @@ describe("PAQUETES_EXTERNOS · 4 tandas fusionadas (1.ª + 2.ª + 3.ª + 4.ª)",
     }
   });
 });
+=======
+  it("contains 14 packages", () => {
+    expect(REPO_EXTERNOS_1020.packages).toHaveLength(14);
+  });
+
+  it("has unique ids", () => {
+    const ids = REPO_EXTERNOS_1020.packages.map(p => p.id);
+    expect(ids).toEqual([...new Set(ids)]);
+  });
+
+  it("each package has externalUrl starting with https://github.com/", () => {
+    for (const pkg of REPO_EXTERNOS_1020.packages) {
+      expect(pkg.payload.externalUrl).toMatch(/^https:\/\/github\.com\/.+/);
+    }
+  });
+
+  it("each package has githubRepo in owner/repo format", () => {
+    for (const pkg of REPO_EXTERNOS_1020.packages) {
+      expect(pkg.payload.githubRepo).toMatch(/^[^\/]+\/[^\/]+$/);
+    }
+  });
+
+  it("no package id or githubRepo contains 'reverse-skill'", () => {
+    for (const pkg of REPO_EXTERNOS_1020.packages) {
+      expect(pkg.id).not.toContain("reverse-skill");
+      expect(pkg.payload.githubRepo).not.toContain("reverse-skill");
+    }
+  });
+
+  it("lib-anatomy has skillId anatomy", () => {
+    const anatomyPkg = REPO_EXTERNOS_1020.packages.find(p => p.id === "lib-anatomy");
+    expect(anatomyPkg).toBeDefined();
+    expect(anatomyPkg?.payload.skillId).toBe("anatomy");
+  });
+
+  it("lib-gods-eye is in area 'mapas'", () => {
+    const godsEyePkg = REPO_EXTERNOS_1020.packages.find(p => p.id === "lib-gods-eye");
+    expect(godsEyePkg).toBeDefined();
+    expect(godsEyePkg?.payload.area).toContain("mapas");
+  });
+});
+>>>>>>> 1018de61e (salvavidas · RLB1020A: trabajo del agente antes de las puertas (tsc / vitest))

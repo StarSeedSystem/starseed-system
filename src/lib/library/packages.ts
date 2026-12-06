@@ -65,6 +65,7 @@ import { applyTheme as applyThemePack } from "@/lib/design/theme-engine";
 // para que aparezcan en la Biblioteca y el Mezclador los liste como fuentes.
 import { DESIGN_ELEMENTS, type DesignElementKind } from "@/lib/design/design-elements";
 import { REPO_DECISIONES } from "./fuentes-decision";
+<<<<<<< HEAD
 // Fuentes de IA locales que se descargan (TurboFieldfare): viven en un módulo sin "use client"
 // para que /api/library/actualizaciones pueda comprobar su upstream.
 import { FICHAS_IA_LOCALES } from "./fuentes-ia-locales";
@@ -106,6 +107,9 @@ export { REPOS_YA_PRESENTES };
 export { FICHAS_REPOS_1028 } from "./repos-1028";
 /// Re-export del Traductor Universal (TRA1116-APP-F1) para visibilidad
 export { PAQUETE_TRADUCTOR, IDS_SIEMBRA_TRADUCTOR } from "./traductor-1116";
+=======
+import { REPO_EXTERNOS_1020 } from "./repos-externos-1020";
+>>>>>>> 1018de61e (salvavidas · RLB1020A: trabajo del agente antes de las puertas (tsc / vitest))
 
 /* ───────────────────────────── Tipos ───────────────────────────── */
 
@@ -2416,6 +2420,7 @@ function writeMinePackages(pkgs: LibraryPackage[]): void {
 /** Todos los repos: builtins primero + repo local del usuario + externos. */
 export function listRepos(): LibraryRepo[] {
   const mine = readMineRepo();
+<<<<<<< HEAD
   const base = [
     STARSEED_CORE_REPO,
     STARSEED_LABS_REPO,
@@ -2428,6 +2433,9 @@ export function listRepos(): LibraryRepo[] {
     // Biblioteca externa 1020: 14 repos verificados, de solo enlace y comingSoon.
     REPO_EXTERNOS_1020,
   ];
+=======
+  const base = [STARSEED_CORE_REPO, STARSEED_LABS_REPO, STARSEED_IA_TOOLS_REPO, STARSEED_AGENTS_REPO, STARSEED_THEMES_REPO, STARSEED_DESIGN_ELEMENTS_REPO, REPO_DECISIONES, REPO_EXTERNOS_1020];
+>>>>>>> 1018de61e (salvavidas · RLB1020A: trabajo del agente antes de las puertas (tsc / vitest))
   // El repo local del usuario solo se lista si tiene réplicas (evita ruido).
   if (mine.packages.length) base.push(mine);
   return [...base, ...readExternalRepos()];
