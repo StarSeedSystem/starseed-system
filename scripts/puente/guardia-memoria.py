@@ -176,6 +176,7 @@ def guardar_marca(motor, pids):
         f.write("\n".join(str(p) for p in sorted(pids)))
 
 
+<<<<<<< HEAD
 def presion_nucleo():
     """Nivel de presión de memoria del kernel (macOS): 1 = bajo, 2 = mediano, 3 = alto."""
     try:
@@ -283,6 +284,8 @@ def pedir_dormir_bitnet(url, min_inactivo_s=60, timeout=8):
         return False, False
 
 
+=======
+>>>>>>> 45749f06d (salvavidas · CNS1010M: trabajo del agente antes de las puertas (tsc / vitest))
 def swap_pct():
     """Porcentaje aproximado de swap usada (macOS sysctl)."""
     try:
@@ -358,8 +361,12 @@ def accion_para(motor, congelado_min, swap_pct):
     return "nada"
 
 
+<<<<<<< HEAD
 def decidir(orquestador_vivo, libre_mb, congelados, motores, conversando=False, presion=None,
             minutos=None):
+=======
+def decidir(orquestador_vivo, libre_mb, congelados, motores, conversando=False):
+>>>>>>> 45749f06d (salvavidas · CNS1010M: trabajo del agente antes de las puertas (tsc / vitest))
     """Que hacer, pura: lista de (motor, 'congelar'|'descongelar').
 
     `congelados` son los motores que el guardia tiene marcados Y verificados como
@@ -489,7 +496,11 @@ def main():
                     # SIGSTOP salvo que lleve >20 min congelado con swap >=80 %.
                     cong_min = congelado_min(motor)
                     swp = swap_pct()
+<<<<<<< HEAD
                     sueltos = pids_a_congelar(motores[motor], edades.get(motor, {}))
+=======
+                    sueltos = {p for p, e in motores[motor].items() if "T" not in e}
+>>>>>>> 45749f06d (salvavidas · CNS1010M: trabajo del agente antes de las puertas (tsc / vitest))
                     hechos = set()
                     for pid in sueltos:
                         decision = accion_para(motor, cong_min, swp)
