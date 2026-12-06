@@ -37,8 +37,8 @@ describe("puente-herramientas-creativas", () => {
   });
 
   describe("HERRAMIENTAS_DISENO_ABIERTO", () => {
-    it("contiene exactamente 13 herramientas", () => {
-      expect(HERRAMIENTAS_DISENO_ABIERTO).toHaveLength(13);
+    it("contiene exactamente 23 herramientas (13 base + 10 arsenal 1205)", () => {
+      expect(HERRAMIENTAS_DISENO_ABIERTO).toHaveLength(23);
     });
 
     it("cada herramienta tiene id, nombre, formatos y superficies", () => {
@@ -52,7 +52,7 @@ describe("puente-herramientas-creativas", () => {
       }
     });
 
-    it("los IDs coinciden con catalogo-herramientas.ts y packages.ts", () => {
+    it("los IDs coinciden con catalogo-herramientas.ts y packages.ts (incluye arsenal 1205)", () => {
       const ids = HERRAMIENTAS_DISENO_ABIERTO.map((h) => h.id).sort();
       expect(ids).toEqual([
         "audacity",
@@ -63,6 +63,16 @@ describe("puente-herramientas-creativas", () => {
         "inkscape",
         "kdenlive",
         "krita",
+        "lib-ace-step",
+        "lib-blender-mcp",
+        "lib-lemo-opuscar",
+        "lib-librosa",
+        "lib-manim",
+        "lib-openscreen",
+        "lib-pixelfx",
+        "lib-react-three-rapier",
+        "lib-robust-video-matting",
+        "lib-video-shotcraft",
         "natron",
         "olive",
         "opentimelineio",
@@ -100,9 +110,20 @@ describe("puente-herramientas-creativas", () => {
       expect(ids).toContain("excalidraw");
     });
 
-    it("protomolecula incluye todas las herramientas del catálogo", () => {
+    it("protomolecula incluye todas las herramientas del catálogo (base + arsenal 1205)", () => {
       const res = herramientasParaSuperficie("protomolecula");
-      expect(res).toHaveLength(13);
+      expect(res).toHaveLength(23);
+      const ids = res.map((h) => h.id).sort();
+      expect(ids).toContain("lib-manim");
+      expect(ids).toContain("lib-librosa");
+      expect(ids).toContain("lib-pixelfx");
+      expect(ids).toContain("lib-lemo-opuscar");
+      expect(ids).toContain("lib-video-shotcraft");
+      expect(ids).toContain("lib-blender-mcp");
+      expect(ids).toContain("lib-react-three-rapier");
+      expect(ids).toContain("lib-openscreen");
+      expect(ids).toContain("lib-robust-video-matting");
+      expect(ids).toContain("lib-ace-step");
     });
 
     it("lienzo-universal incluye herramientas de publicación y diseño", () => {
