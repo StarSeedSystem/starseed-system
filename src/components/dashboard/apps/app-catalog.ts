@@ -21,7 +21,6 @@ import {
     // 2026-09-28: apps en vivo.
     FileText, Table2, LayoutDashboard, Gamepad2, AppWindow, Box, Glasses,
     // 2026-10-11: Bots de Astraura (BOT1011Zf).
-    Bot,
     // Ola 1010E: Estaciones (transmisiones en directo).
     Cast,
     // Ola 1013F: Fundamento de StarSeed.
@@ -474,6 +473,7 @@ export const APP_CATALOG: StarseedApp[] = [
         short: "Bots",
         description: "Panel de gestión de tus bots de Astraura.",
         icon: Bot,
+        accent: "#00F0FF",
         category: "sistema",
         status: "native",
         open: { primary: "route", allowed: ["route"], route: "/genesis#bots" },
