@@ -1,0 +1,32 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "ola": "TPR1201",
+   "prioridad": 93,
+   "capacidad": "media",
+   "adelantar": "2026-12-01 22:42 · Maggasukha: «…con los folders de la biblioteca del proyecto…»",
+   "revisor_quitadas": [
+    "BIB1201B"
+   ],
+   "id": "TPR1201E-d1",
+   "titulo": "Taller de producción: cada entrega como objeto de la Biblioteca de la cuenta, editable con la Protomolécula (parte 1 de 2)",
+   "archivos": [
+    "src/lib/library/capas-cuenta.ts"
+   ],
+   "depende": [],
+   "prompt": "Lee architecture/taller-produccion-1201.md TPR1201E y architecture/biblioteca-capas-cuenta-1201.md. Registra cada entrega del taller (índice, archivos, carpeta) en la capa Producción StarSeed de la Biblioteca de la cuenta, editable con la Protomolécula (propone, una persona acepta). Sin datos privados en Supabase. Pruebas.\n\n## PARTE 1 DE 2 (la dirección dividió TPR1201E: falla por sí misma (tarea:sin_cambios))\nEn esta parte tocas SOLO: src/lib/library/capas-cuenta.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "continua_de": "TPR1201E",
+   "revisor": {
+    "origen": "TPR1201E",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:sin_cambios)"
+   }
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1206-051459.json": [
+   "TPR1201E-d1"
+  ]
+ }
+}
