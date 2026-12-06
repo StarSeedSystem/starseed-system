@@ -1,0 +1,87 @@
+{
+ "ola": "nube-20261205",
+ "tareas": [
+  {
+   "id": "ORG1002",
+   "ola": "capacidad-1002",
+   "titulo": "Organización y validación de estados de neuronas",
+   "archivos": [
+    "starseed_memory_root/pruebas/organizacion-estados-ORG1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que organice y valide estados de neuronas en el enjambre. El módulo debe: 1) Definir una interfaz Neurona con campos: id, estado, tokensProcesados, colaMensajes, ultimoHeartbeat, 2) Implementar una función organizarEstados que reciba un array de objetos Neurona y los ordene por último heartbeat descendente, 3) Implementar una función detectarFallos que identifique neuronas con heartbeat antiguo (mayor a 30 segundos sin latido) y estado detenido, 4) Exportar resultados en JSON con campos: neuronas_ordenadas, neuronas_con_fallos, tiempo_organizacion_ms, salud_general. Sin red externo, sin credenciales, sin git. Pruebas puras con vitest: testear que organizarEstados devuelve el array ordenado correctamente y que detectarFallos identifica neuronas fallidas. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "QS1002",
+   "ola": "capacidad-1002",
+   "titulo": "Calidad de servicio adaptativa por prioridad",
+   "archivos": [
+    "starseed_memory_root/pruebas/calidad-servicio-QS1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que implemente calidad de servicio adaptativa por prioridad de mensajes. El módulo debe: 1) Definir 4 niveles de prioridad (crítica, alta, normal, baja) con presupuesto de CPU distinto por nivel, 2) Simular 500 mensajes mezclados bajo carga del 90% CPU, 3) Verificar que los mensajes críticos siempre se procesan primero (latencia <50ms), 4) Exportar resultados en JSON con campos: por_prioridad {latencia_p50, latencia_p99, procesados, descartados}, presupuesto_cpu_cumplido. Sin red externo, sin credenciales, sin git. Pruebas puras con vitest: testear que la función calidadServicioAdaptativa devuelve objetos con los campos esperados y que mensajes_criticos_procesados = total_criticos_enviados. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "RL1002",
+   "ola": "capacidad-1002",
+   "titulo": "Recuperación de líder tras partición de red",
+   "archivos": [
+    "starseed_memory_root/pruebas/recuperacion-lider-RL1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que simule la recuperación de líder tras una partición de red. El módulo debe: 1) Simular un clúster de 5 neuronas con elección de líder (Raft simplificado), 2) Provocar partición que aísla al líder durante 3 ciclos, 3) Verificar que se elige nuevo líder, partición se cura y no hay split-brain (dos líderes activos), 4) Exportar resultados en JSON con campos: ciclos_particion, nuevo_lider_id, split_brain_detectado, mensajes_perdidos, tiempo_recuperacion_ms, estado_final_coherente. Sin red externo, sin credenciales, sin git. Pruebas puras con vitest: testear que la funcion pruebaRecuperacionLider devuelve objetos con los campos esperados y que split_brain_detectado = false. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "RS1202",
+   "ola": "capacidad-1002",
+   "titulo": "Reporte de recursos del sistema",
+   "archivos": [
+    "scripts/chequeo-recursos.ts"
+   ],
+   "depende": [],
+   "prompt": "Desarrollar un script TypeScript puro que recolecte y muestre métricas de recursos del sistema disponibles para ejecución de modelos de IA. Debe verificar memoria disponible, espacio en disco, procesos en ejecución y capacidades de hardware, produciendo un reporte estructurado. Sin acceso a red, sin variables de entorno con credenciales, y sin operaciones de git. El script debe ser auto-contenido y no depender de ninguna herramienta externa con acceso a red.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "TB1202",
+   "ola": "capacidad-1002",
+   "titulo": "Verificar capacidades de modelo por neurona",
+   "archivos": [
+    "scripts/puente/verificar_capacidades.py"
+   ],
+   "depende": [],
+   "prompt": "Módulo puro que verifica y reporta las capacidades disponibles en cada neurona del sistema. Recorre las definiciones de neurona en architecture/capacidades.json y usa herramientas del sistema (df, free, ls de directorios de modelos) para reportar: nombre neurona, RAM libre total, modelos locales instalados con sus tamaños, y si Bonsai 2.5 27B cabe o no. No requiere red, no usa credenciales, no git. Escribe un JSON con los resultados a stdout. Máximo 80 líneas. Incluye pruebas unitarias que assert sobre la estructura del JSON de salida, sin import node:, sin tsc ni build.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "TC1002",
+   "ola": "capacidad-1002",
+   "titulo": "Gestión de tareas secundarias y elipsis en el enjambre",
+   "archivos": [
+    "starseed_memory_root/pruebas/gestion-tareas-secundarias-TC1002.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear un módulo puro y pequeño que gestione tareas secundarias y detecte elipsis (tareas huérfanas) en el enjambre. El módulo debe: 1) Recibir un array de tareas con campos: id, titulo, archivos, depende, estado; 2) Detectar elipsis: tareas en estado 'pendiente' que no están en ninguna cola activa por más de 2 horas simuladas; 3) Identificar tareas secundarias: tareas sin dependencias pero con archivos no críticos (menos de 5KB de estimación); 4) Exportar resultados en JSON con campos: tareas_elipsis, tareas_secundarias, elipsis_totales, secundarias_totales, tiempo_elipsis_ms, tareas_agrupables_por_archivo. Sin red externo, sin credenciales, sin git. Pruebas puras con vitest: testear que la función gestionaTareasSecundarias devuelve objetos con los campos esperados y que los contadores son números no negativos. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-174652.json": [
+   "ORG1002",
+   "QS1002",
+   "RL1002",
+   "RS1202",
+   "TC1002",
+   "TB1202"
+  ]
+ }
+}
