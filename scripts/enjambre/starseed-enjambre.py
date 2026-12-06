@@ -5379,8 +5379,9 @@ def tsc(cwd, log):
             return rc, errores
         if intento == 0:
             # Una segunda vuelta con más montón si fue la memoria, tras dejar respirar a la Mac.
+            # 6144 MB coincide con tsc-turno.sh: en la Mac de 8 GB el tsc completo pesa ~3,5 GB + swap.
             if "memoria" in motivo:
-                env = dict(env_tsc(), NODE_OPTIONS="--max-old-space-size=%d" % max(3584, TSC_HEAP_MB))
+                env = dict(env_tsc(), NODE_OPTIONS="--max-old-space-size=%d" % max(6144, TSC_HEAP_MB))
             time.sleep(30)
     return rc, [
         "%s (%s): la puerta no da el visto bueno sin un tsc completo"

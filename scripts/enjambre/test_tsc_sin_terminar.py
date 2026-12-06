@@ -56,7 +56,7 @@ class PuertaTsc(unittest.TestCase):
         (rc, errs), llamadas = self._tsc([(134, OOM), (0, "")])
         self.assertEqual((rc, errs), (0, []))
         self.assertEqual(len(llamadas), 2)
-        self.assertIn("3584", llamadas[1]["NODE_OPTIONS"])
+        self.assertIn("6144", llamadas[1]["NODE_OPTIONS"])
 
     def test_el_reintento_nunca_pide_menos_que_el_medio(self):
         """(2026-10-14) En la nube el job da 6144: el reintento no puede bajar a 3584."""
