@@ -41,7 +41,7 @@ ESTADO = os.path.join(HOME, ".starseed", "a1-autocuracion.json")
 CERROJO = os.path.join(HOME, ".starseed", "cerrojos", "a1-autocuracion.lock")
 NOMBRE_INSTANCIA = "starseed-a1"
 SERVICIOS = ("starseed-medio", "starseed-metagenesis", "starseed-puerta-datos", "starseed-freellmapi",
-             "starseed-bitnet")
+             "starseed-bitnet", "starseed-genesis")
 
 SONDA_CADA_S = 5 * 60
 FALLOS_PARA_ACTUAR = 3
