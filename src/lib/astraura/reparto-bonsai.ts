@@ -87,13 +87,13 @@ export function elegirBonsai(entrada: EntradaBonsai): ResultadoBonsai {
         return {
           predeterminado: m9b,
           sugerencia: m27b,
-          motivo: "Servidor con 10 GB o más: Bonsai 2 9B y sugiere Ternary 27B",
+          motivo: "servidor con 10 GB o más: Bonsai 2 9B y sugiere Ternary 27B",
         };
       }
       return {
         predeterminado: m9b,
         sugerencia: null,
-        motivo: "Servidor con menos de 10 GB: Bonsai 2 9B",
+        motivo: "servidor con menos de 10 GB: Bonsai 2 9B",
       };
     }
     case "computadora": {
@@ -101,34 +101,34 @@ export function elegirBonsai(entrada: EntradaBonsai): ResultadoBonsai {
         return {
           predeterminado: m4b,
           sugerencia: null,
-          motivo: "Computadora con 4 GB o más: Bonsai 2 4B",
+          motivo: "computadora con 4 GB o más: Bonsai 2 4B",
         };
       }
       return {
         predeterminado: m2b,
         sugerencia: null,
-        motivo: "Computadora con menos de 4 GB: Bonsai 2 2B",
+        motivo: "computadora con menos de 4 GB: Bonsai 2 2B",
       };
     }
     case "telefono": {
       return {
         predeterminado: m2b,
         sugerencia: null,
-        motivo: "Teléfono: Bonsai 2 2B",
+        motivo: "teléfono: Bonsai 2 2B",
       };
     }
     case "tableta": {
       return {
         predeterminado: m2b,
         sugerencia: null,
-        motivo: "Tableta: Bonsai 2 2B",
+        motivo: "tableta: Bonsai 2 2B",
       };
     }
     case "web": {
       return {
         predeterminado: mOnnx,
         sugerencia: null,
-        motivo: "Web: Bonsai 1.7B ONNX",
+        motivo: "web: Bonsai 1.7B ONNX",
       };
     }
   }
