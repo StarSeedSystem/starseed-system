@@ -84,6 +84,8 @@ starseed_memory_root/*
 !starseed_memory_root/pruebas/
 starseed_memory_root/pruebas/*
 !starseed_memory_root/pruebas/bateria-1118.json
+# MTR1002: el módulo de latencia es el entregable de su tarea y debe viajar en la rama.
+!starseed_memory_root/pruebas/monitoreo-latencia-MTR1002.ts
 # ALM1118A-d2: la cola del almacén de neurona es el entregable de su tarea y debe viajar en la rama.
 !starseed_memory_root/olas/
 starseed_memory_root/olas/*
