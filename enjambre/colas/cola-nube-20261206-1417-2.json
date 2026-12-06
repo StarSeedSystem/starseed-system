@@ -1,0 +1,121 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "id": "RTCOL1012Bdsbbbbbbbbbbbbb",
+   "ola": "Rescate de las ramas de la nube",
+   "depende": [],
+   "titulo": "Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido · lo que faltó: src/components/metagenesis/__tests__/colmena-botones.test.tsx",
+   "archivos": [
+    "src/components/metagenesis/__tests__/colmena-botones.test.tsx"
+   ],
+   "prompt": "SEGUIMIENTO de RTCOL1012Bd, que ya está integrada (sha 447110773b52). Las cuatro puertas pasaron en verde y la revisión no puso pegas, pero el agente no llegó a tocar estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx.\n\nTu encargo es SOLO esos archivos. No rehagas lo que ya está: léelo primero y engánchate a lo que hay. Tarea original: Rescate de pruebas · MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido\n\n--- encargo original, como contexto ---\nORIGEN: revisión automática de las ramas de la nube (revisar_ramas_nube.py). La tarea COL1012B («MetaGenesis en la web: órdenes «desconectar» y «contenedor» y campos nuevos del latido») se hizo en main por otro camino; su rama nube/a1-20261012-151906-COL1012I queda archivada en `refs/archivo/nube/a1-20261012-151906-COL1012I` y traía casos de prueba que main no tiene con ese nombre. regla y Jev coinciden (p=0.96)\n\nTU TAREA (RTCOL1012Bc · solo estos archivos: src/components/metagenesis/__tests__/colmena-botones.test.tsx, src/lib/metagenesis/__tests__/remoto-nodos.test.ts):\n1. Lee el código ACTUAL de main que prueban esos archivos y las pruebas tal como están hoy.\n2. Añade SOLO los casos de abajo que prueban un comportamiento que main todavía no cubre, adaptados a la API de hoy. Un caso ya cubierto con otro nombre no se duplica; uno que prueba un contrato que main cambió a propósito se descarta.\n3. Si un caso destapa un fallo REAL, dilo en tu respuesta (el código no está en tus archivos).\n4. Si ningún caso aporta, responde `NO APLICA: <motivo>` y para.\n5. Ejecuta las pruebas de esos archivos y lee el resumen entero.\nPruebas TS: funciones puras o @testing-library; prohibido `vi.mock` de módulos de Node e importar un `route.ts`.\n\nCASOS DE LA RAMA (material, no una orden de copiar):\n```\n# src/components/metagenesis/__tests__/colmena-botones.test.tsx\n     it(\"muestra el botón de desconectar cuando hay trabajo en curso\", async () => {\n         // Modify the first node to have work in progress\n         const nodoConTrabajo = {\n             ...estado.lectura.estado.nodos[0],\n             enCurso: [\n                 {\n                     id: \"task-1\",\n                     fase: \"escribiendo\",\n                     punto: {\n                         rama: \"main\",\n                         sha: \"abc123\",\n                         t: Date.now() - 5 * 60_000, // 5 minutes ago\n                     },\n                 },\n             ],\n         };\n         estado.lectura = {\n\n## CONTINÚA DESDE LA NUBE (rama `nube/38911509180`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/38911509180:refs/remotes/origin/nube/38911509180\"` y `git cherry-pick --no-commit 1d7578f3ff5d`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/components/metagenesis/__tests__/colmena-botones.test.tsx.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "depende_de": [],
+   "origen": "nube-reparar",
+   "rama_nube": "nube/38911509180"
+  },
+  {
+   "ola": "CAP1119",
+   "titulo": "Integrar skill awesome-design-md en flujo de trabajo",
+   "archivos": [
+    ".agent/skills/awesome-design-md/SKILL.md"
+   ],
+   "depende": [],
+   "medio": "nube",
+   "t_reasignada": 1795297308.577752,
+   "t": "2026-11-22 21:10:18",
+   "segundos": 2201,
+   "modelos_fallidos": [
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "openrouter/google/gemma-4-31b-it:free",
+    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free"
+   ],
+   "rama": "ola/CAP-skill-awesome-design-md-uso",
+   "sha": "6ee9acfc8f3a7860e488af829d4c7d6bcbfb4674",
+   "id": "CAP-skill-awesome-design-md-usob",
+   "prompt": "Documentar y crear ejemplo de uso de la skill awesome-design-md para que el enjambre la use. (amplía la sección de uso basándote en SKILL.md)\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-22 21:13:39\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:16:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:19:01\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"reabierta por el director: revisor: rechazo mecánico de las puertas (no tocó NINGUNO de sus 1 archivo(s)): se reescribe como tarea:alcance\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-22 21:43:59\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-awesome-design-md-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación.",
+   "modelo": "codex/gpt-5.6-sol"
+  },
+  {
+   "importancia": "capacidad",
+   "ola": "0511 · Seguimiento de la supervisión",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/42080536103",
+   "id": "SUP0511Cb-d1",
+   "titulo": "Genesis · leerColasCompletas no vuelve a leer ni parsear las colas que no cambiaron (23 MB por llamada) (parte 1 de 2)",
+   "archivos": [
+    "src/lib/mando/colas.ts"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nReglas: como mucho los archivos listados (≤ 3) y ≤ 120 líneas nuevas o cambiadas por archivo; nada de claves ni cadenas con forma de clave; nunca rutas de un worktree; nunca la IP del A1; nunca pkill, kill -9 ni systemctl; nunca `next build` en la Mac; nunca borrar: lo que sobre se MUEVE a ~/.starseed/cuarentena/ (las pruebas sí quitan lo que ellas mismas crean en su temporal). Nunca subas JS compilado bajo src/ (ni `npx tsc` a pelo, que lo genera). Funciones de decisión PURAS con pruebas; solo vitest de lo tocado; tipos con `bash scripts/enjambre/tsc-turno.sh`.\n\nMedido el 05-11 con `GET /api/mando/memoria-servidor`: el servidor de Genesis llega a 1135 MB de montón vivo (techo 2096 MB) y 731 MB son `large_object_space` (cadenas y arrays grandes); murió seis veces entre el 04-11 y el 05-11 por «JavaScript heap out of memory». Ya no se leen enteros `canal.jsonl` (SUP0411K) ni `eventos.jsonl` (SUP0511A, el lector incremental de src/lib/mando/publicacion.ts). Queda esto: `leerColasCompletas()` (src/lib/mando/colas.ts; la usan `GET /api/mando/colas` y varias acciones del mando) hace `readFile` + `JSON.parse` de TODAS las `cola-*.json` de `starseed_memory_root/olas/` en cada llamada: 30 archivos y 23 MB el 05-11 (cola-suenos-2026-10-31.json 6,8 MB, cola-reparar-nube.json 5,5 MB, cola-suenos-2026-10-24.json 5,4 MB). Cambio: una caché en el módulo por archivo, `Map<string, { mtimeMs: number; size: number; cola: ColaCompleta }>`, como `CACHE_COLAS` de src/lib/mando/lector-local.ts (`leerColas`): para cada nombre, `stat` primero; si `mtimeMs` y `size` coinciden con la caché se reutiliza la cola ya interpretada; si no, se lee e interpreta como ahora y se guarda. Las entradas de archivos que ya no están en el directorio salen de la caché. Lo que se DEVUELVE son copias (`{ ...cola, tareas: cola.tareas.map((t) => ({ ...t, archivos: [...t.archivos], depende: [...t.depende] })) }`): quien llama puede mutar lo que recibe sin tocar la caché. El orden, los campos, `modificada` y `colasDelBus()` no cambian; una cola ilegible se salta como ahora y no se guarda. Pruebas vitest en el archivo nuevo listado (`// @vitest-environment node`): `OLAS` sale de `raizDelProyecto()` al cargar el módulo y vitest.config.ts pone STARSEED_ROOT en un temporal, así que la prueba escribe sus colas en `path.join(raizDelProyecto(), \"starseed_memory_root\", \"olas\", \"cola-prueba-1105-<n>.json\")` y las quita en afterEach. Espía `readFile` con `vi.mock(\"node:fs/promises\", async (orig) => ({ ...(await orig()), readFile: vi.fn((await orig()).readFile) }))`. Casos: (a) dos llamadas seguidas sin cambios: en la segunda `readFile` no se llama para esas colas; (b) tras reescribir una cola con otro contenido (y `utimes` a otra hora), la siguiente llamada la relee y devuelve lo nuevo; (c) mutar lo devuelto (`colas[i].tareas.push(...)`, `tareas[0].archivos.push(...)`) no cambia lo que devuelve la siguiente llamada; (d) una cola quitada del directorio desaparece del resultado. Corre también las de `src/lib/mando/__tests__/colas-*.test.ts`: siguen en verde.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/42080536103`)\nUn agente de la nube ya avanzó esta tarea (no pasa en GitHub (run 42093334624) falla «tsc»: 19:23:47.4112725Z env:\n2026-11-05T19:23:47.4112851Z   OPENUI_TELEMETRY_DISABLED: 1\n2026-11-05T19:23:47.4112998Z   DO_NOT_TRACK: 1\n2026-11-05T19:23:47.4113212Z   NODE_OPTIONS: --max-old-space-size=8192\n2026-11-05T19:23:47.4113446Z ##[endgroup]\n2026-11-05T19:25:24.8370892Z ##[error]vitest.setup-dom.ts(16,14): error TS7017: Element implicitly has an 'any' type because type 'typeof globalThis' has no index signature.\n2026-11-05T19:25:24.8377397Z ##[error]vitest.setup-dom.ts(17,16): error TS2306: File '/home/runner/work/starseed-system/starseed-system/node_modules/@testing-library/jest-dom/types/index.d.ts' is not a module.\n2026-11-05T19:25:25.2599991Z ##[error]Process completed with exit code 2.). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/42080536103:refs/remotes/origin/nube/42080536103\"` y `git cherry-pick --no-commit 86a8f5c71379`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/mando/__tests__/colas-cache-1105.test.ts, src/lib/mando/colas.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.\n\n## PARTE 1 DE 2 (la dirección dividió SUP0511Cb: falla por sí misma (tarea:tsc))\nEn esta parte tocas SOLO: src/lib/mando/colas.ts. Lo demás lo hace otra parte de la misma cadena: no lo toques ni lo adelantes. Si necesitas algo de una parte anterior, ya está en main.",
+   "revisor": {
+    "origen": "SUP0511Cb",
+    "accion": "dividir",
+    "motivo": "falla por sí misma (tarea:tsc)"
+   }
+  },
+  {
+   "ola": "CAP1119",
+   "titulo": "Integrar skill coop-qa en flujo de trabajo",
+   "archivos": [
+    ".agent/skills/coop-qa/README.md"
+   ],
+   "depende": [],
+   "medio": null,
+   "t_reasignada": 1795469895.804461,
+   "t": "2026-11-24 16:29:19",
+   "segundos": 41,
+   "modelos_fallidos": [
+    "nvidia/nvidia/nemotron-3-ultra-550b-a55b"
+   ],
+   "rama": "ola/CAP-skill-coop-qa-uso",
+   "sha": null,
+   "intentos_auto": 3,
+   "por": "supervision-1107",
+   "antes": {
+    "estado": "pendiente",
+    "t": "2026-11-23 16:21:16"
+   },
+   "id": "CAP-skill-coop-qa-usob",
+   "prompt": "Documentar y crear ejemplo de uso de la skill coop-qa para que el enjambre la use.\n\n## REPARACIÓN\nCorrige cada punto de esta objeción literal y añade una prueba para cada uno:\n{\"t\": \"2026-11-23 16:21:16\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-coop-qa-uso\", \"texto\": \"reabierta por el director: devuelta de la nube: su run terminó · la nube dijo «rechazada»\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n{\"t\": \"2026-11-24 23:21:02\", \"quien\": \"enjambre\", \"tipo\": \"aviso\", \"tarea\": \"CAP-skill-coop-qa-uso\", \"texto\": \"otra ola ya la cerró (rechazada según progreso.json) → no la repito\", \"categoria\": \"escritura\", \"donde\": \"mac\"}\n\nCorrige cada punto y añade pruebas que demuestren la reparación."
+  },
+  {
+   "id": "TSC1021Ab",
+   "ola": "1021M",
+   "importancia": "capacidad",
+   "titulo": "Enjambre · sin tsc cuando el diff no toca TypeScript (las tareas de Python no hacen cola para el turno)",
+   "archivos": [
+    "scripts/enjambre/starseed-enjambre.py",
+    "scripts/enjambre/test_diff_necesita_tsc.py"
+   ],
+   "depende": [],
+   "prompt": "Comprueba primero si sigue haciendo falta; si ya está resuelto, responde NO APLICA y no toques nada.\n\nCaso real medido (2026-10-21 10:30 UTC, Mac de 8 GB con la swap al 94 % y presión del núcleo 2): tres tareas llevaban 5, 30 y 49 min en la fase «tsc», haciendo cola para el turno de un tsc completo (`scripts/enjambre/tsc-turno.sh`), y en 3 h la Mac no integró nada. Una de ellas, VAR1021A, solo toca archivos .py de `scripts/puente/`: su diff no puede cambiar el resultado de tsc, porque cada worktree se pone al día con main (`poner_al_dia`) y main está en verde.\n\nArreglo en `scripts/enjambre/starseed-enjambre.py`, función `tsc(cwd, log)`: si el repo es el del OS (hay tsconfig.json) y el diff de la tarea (`git diff --name-only main...HEAD` + `git diff --name-only`) no toca NINGÚN archivo que tsc mire —extensiones .ts .tsx .mts .cts .js .jsx .mjs .cjs .d.ts, ni `tsconfig*.json`, `package.json`, `package-lock.json`, `next-env.d.ts` ni nada dentro de `src/` o `types/`—, devuelve (0, []) sin lanzar tsc y lo anota en el log («tsc no hace falta: el diff no toca TypeScript»). Ante la menor duda (git falla, lista vacía porque no hay diff) se corre tsc como hoy. Pon la decisión en una función PURA aparte, `diff_necesita_tsc(archivos) -> bool`, con docstring en español del caso medido. Las guardas de cliente (`alcance_pruebas.GUARDAS_CLIENTE`) y vitest no cambian.\n\nPruebas en `scripts/enjambre/test_tsc_sin_terminar.py` (o un archivo nuevo `scripts/enjambre/test_diff_necesita_tsc.py`): solo .py/.md/.json de datos → False; cualquier .ts/.tsx, tsconfig.json, package.json o algo bajo src/ → True; lista vacía → True. Corre `python3 -m unittest` de ese archivo y lee su resumen entero.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/40124802549`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/40124802549:refs/remotes/origin/nube/40124802549\"` y `git cherry-pick --no-commit 2b250fdf0afc`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: scripts/enjambre/starseed-enjambre.py, scripts/enjambre/test_diff_necesita_tsc.py.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/40124802549"
+  },
+  {
+   "id": "CB1013Bb",
+   "ola": "Ola CB1013 · Cerebros: Fusionar, Telepatía, Privados/Públicos, Conectores y Procesos activos",
+   "titulo": "Fusionar: plan puro (memorias, includes, servidores, config y preferencias)",
+   "archivos": [
+    "src/lib/cerebros/fusion.ts",
+    "src/lib/cerebros/__tests__/fusion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Contrato: architecture/cerebros-fusion-telepatia.md §4 (léelo entero antes de empezar). Reglas: como mucho 120 líneas nuevas por archivo; no toques archivos fuera de la lista; nada de `any`; comentarios y textos de interfaz en español, sin jerga; basta de ilusiones: cada número sale de una medida real con su fuente y, si no se puede medir, se dice «sin medida» (null), nunca un 0 inventado; ningún botón lleva `truncate`, `line-clamp-*` ni `whitespace-nowrap` en su etiqueta (§3; con el Button de shadcn añade `whitespace-normal h-auto` si el texto puede ser largo); pruebas vitest en verde; `npx tsc --noEmit` limpio. Módulo PURO (sin Supabase, `window` ni `node:*`; solo `import type` de `@/lib/brains/brains`). Exporta: `interface ArchivoMemoria { id?: string; brain_id: string; name: string; content: string; updated_at?: string | null; meta?: Record<string, unknown> | null }`; `type PrefsCerebro = Record<string, unknown>` (sufijo de clave → valor; la clave real es `starseed.brain.<id>.<sufijo>`); `quitarFrontmatter(texto)` (quita un bloque inicial `---\\n…\\n---` y los saltos que siguen); `normalizar(texto)` (sin frontmatter, espacios colapsados, trim); `seccionesDe(texto)` (parte por líneas que empiezan por `## `; lo anterior al primer `## ` es la cabecera); `planFusion(e: { destino: Brain; origenes: Brain[]; archivos: ArchivoMemoria[]; prefs: Record<string, PrefsCerebro>; fecha: string }): PlanFusion` con `PlanFusion { archivos: Array<{ name: string; accion: 'copiar' | 'anexar' | 'omitir'; contenido: string; bytesQueEntran: number; desde: string[]; idDestino?: string }>; includes: BrainIncludes; servers: BrainServer[]; config: Record<string, unknown>; prefs: PrefsCerebro; resumen: { archivosNuevos: number; archivosAnexados: number; archivosOmitidos: number; bytes: number } }`. Reglas exactas de §4: archivo ausente en el destino → 'copiar' (contenido del primer origen que lo tenga, más las secciones nuevas de los siguientes); igual tras normalizar → 'omitir'; distinto → 'anexar' solo las secciones `## ` cuyo texto normalizado NO esté ya contenido en el destino (ni la cabecera de plantilla), bajo `## Fusionado de «<nombre del origen>» (<8 primeros del id>) · <fecha>`; si no queda ninguna sección nueva → 'omitir'. `contenido` es el texto FINAL del archivo en el destino; `idDestino` el id de la fila del destino si existe. includes: unión sin duplicados (vaults, backends, personalities, runtimes, tokens, memories, connections; permissions por `who`), bindScope = alguno, aiProvider del destino o del primer origen. servers: unión por `id` y además dos con el mismo `endpoint` no vacío cuentan como uno. config: gana el destino, del origen solo entran claves ausentes; añade `fusionados` (ids de los orígenes, sin repetir con los que ya hubiera) y `fusionadoEn` = fecha. prefs: clave ausente en el destino → se copia; dos listas → unión por `id` (o por valor JSON si no tienen id); dos objetos → gana el destino y se rellenan claves que falten; otro tipo → gana el destino. Pruebas: cada regla, y el caso real de 2026-10-13: un destino con varias secciones y un origen `---\\ntype: memory\\n---\\n\\n# Memoria\\n\\nHechos/estado genéricos (fallback).\\n\\n## Actualización automática de Astraura · 10/1 …` con 3 actualizaciones → entran solo esas 3, una vez, bajo el encabezado de fusión; repetir la fusión con el resultado no añade nada.\n\n## CONTINÚA DESDE LA NUBE (rama `nube/a1-20261014-110841-CB1013B`)\nUn agente de la nube ya avanzó esta tarea (trabajo a medias que no pasó las puertas: se continúa desde la rama). No empieces de cero:\n1. Trae su trabajo a tu carpeta: `git fetch -q origin \"+refs/heads/nube/a1-20261014-110841-CB1013B:refs/remotes/origin/nube/a1-20261014-110841-CB1013B\"` y `git cherry-pick --no-commit 6216383e6c55`. Si hay conflictos (por ejemplo «add/add»: el archivo ya existe en main), mira la versión de la nube con `git show <sha>:<archivo>`, combínala A MANO con lo que main tiene hoy y deja el índice limpio (`git add` de cada archivo resuelto; `git status` sin «AA»/«UU»). Nunca `git checkout --theirs -- .`: pisaría lo que main ya tiene.\n2. Comprueba que cumple el PROPÓSITO de la tarea (arriba) en el contexto de hoy: corrige lo que falle, completa lo que falte y quita lo que sobre o ya no encaje.\n3. Archivos que tocó: src/lib/cerebros/__tests__/fusion.test.ts, src/lib/cerebros/fusion.ts.\nDeja tsc y las pruebas en verde, con pruebas nuevas para lo que arregles.",
+   "origen": "nube-reparar",
+   "rama_nube": "nube/a1-20261014-110841-CB1013B"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1206-111527.json": [
+   "CAP-skill-awesome-design-md-usob",
+   "CAP-skill-coop-qa-usob",
+   "TSC1021Ab",
+   "SUP0511Cb-d1",
+   "CB1013Bb",
+   "RTCOL1012Bdsbbbbbbbbbbbbb"
+  ]
+ }
+}
