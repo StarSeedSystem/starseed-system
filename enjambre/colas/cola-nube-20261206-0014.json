@@ -1,0 +1,93 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "id": "BT1234",
+   "ola": "capacidad-1002",
+   "titulo": "Probar carga Bonsai Q2_0 en neuronas 4-8GB",
+   "archivos": [
+    "tests/bonsai-q2-load-test.py",
+    "scripts/puente/validar-bonsai-q2.sh"
+   ],
+   "depende": [],
+   "prompt": "Desarrollar un módulo de prueba pura que verifique la carga correcta del modelo Ternary Bonsai 2 Q2_0 en neuronas con 4-8GB de RAM. El test debe medir tiempo de carga, consumo de memoria y primer token time. Sin conexión a red, sin credenciales API, ejecutándose solo en hardware local. Generar reporte JSON con resultados de compatibilidad y rendimiento.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CID1202",
+   "ola": "capacidad-1002",
+   "titulo": "Consentimiento y huella de descarga de modelo",
+   "archivos": [
+    "src/lib/astraura/consentimiento-descarga.ts",
+    "src/lib/astraura/consentimiento-descarga.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo TypeScript puro y estricto (sin any, sin red, sin fs, sin crypto) en src/lib/astraura/consentimiento-descarga.ts para las instalaciones de modelos locales: se instalan con consentimiento, tamaño visible y huella verificada. Exporta: formatearTamano(bytes: number): string, en español con coma decimal (por ejemplo «5,99 GB» o «550 MB»); textoConsentimiento(modelo: { nombre: string; bytes: number; licencia: string }): string, una frase clara y sin jerga que diga el tamaño; y estadoHuella(esperada: string, calculada: string | null): 'verificada' | 'distinta' | 'pendiente', que compara hexadecimales SHA-256 sin distinguir mayúsculas y rechaza longitudes distintas de 64. La función no calcula hashes: solo los compara. Pruebas en src/lib/astraura/consentimiento-descarga.test.ts con `import { describe, it, expect } from \"vitest\"`: los bytes de los archivos Bonsai del plan (5,99 GB, 7,67 GB, 0,63 GB), 0 bytes, huella en mayúsculas, huella corta, calculada null. Máximo 120 líneas por archivo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CIR1202",
+   "ola": "capacidad-1002",
+   "titulo": "Informe de ronda de pruebas sin jerga",
+   "archivos": [
+    "src/lib/malla/informe-ronda.ts",
+    "src/lib/malla/informe-ronda.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo TypeScript puro y estricto (sin any, sin red, sin fs) en src/lib/malla/informe-ronda.ts que prepare el informe de cada ronda de pruebas para el canal principal: una tabla y una frase, sin jerga. Exporta el tipo ResultadoPrueba = { origen: string; destino: string; estado: 'bien' | 'mal' | 'sin-veredicto'; via?: string } y la función informeRonda(version: string, resultados: ResultadoPrueba[]): string, que devuelve una tabla Markdown (Desde | Hacia | Resultado | Por dónde) seguida de una frase final en español con acentos, por ejemplo «12 de 12 bien con la 0.5.1-prueba.86.» o «10 de 12 bien; fallan Mac → teléfono y A1 → tableta.». Escapa el carácter | en los nombres. Una lista vacía devuelve una frase que dice que no hubo pruebas. Pruebas en src/lib/malla/informe-ronda.test.ts con `import { describe, it, expect } from \"vitest\"`: todo bien, fallos mezclados, sin-veredicto, lista vacía y escape de |. Máximo 120 líneas por archivo.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CMP1002",
+   "ola": "capacidad-1002",
+   "titulo": "Decidir si se compila la última versión",
+   "archivos": [
+    "src/lib/pruebas/decidir-compilacion.ts",
+    "src/lib/pruebas/__tests__/decidir-compilacion.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro NUEVO en src/lib/pruebas/decidir-compilacion.ts (TypeScript estricto, sin any, comentarios en español con acentos, sin red, sin credenciales, sin git, sin leer archivos) que aplique la regla del plan de pruebas 01-12: «solo se compila la ÚLTIMA versión cuando hay arreglos nativos nuevos en main con CI verde; nunca intermedias». Exporta los tipos `CommitMain = { sha: string; fecha: string /* ISO */; tocaNativo: boolean; ci: 'verde' | 'rojo' | 'pendiente' }` y `Decision = { compilar: boolean; sha: string | null; motivo: string }`, y la función `decidirCompilacion(commits: readonly CommitMain[], ultimoShaCompilado: string | null): Decision`. Reglas: (1) ordena por fecha sin mutar la entrada; (2) solo cuentan los commits posteriores a `ultimoShaCompilado` (si es null, todos; si no aparece en la lista, trátalo como null); (3) si ninguno de esos commits toca código nativo → no compilar, motivo «sin arreglos nativos nuevos»; (4) el candidato es SIEMPRE el commit más reciente de la lista, nunca uno intermedio; si su CI no es 'verde' → no compilar, motivo «la última versión no tiene CI verde» (pendiente y rojo con motivos distintos); (5) si hay arreglos nativos nuevos y el último commit está en verde → compilar ese sha, motivo en español corto y sin jerga; (6) lista vacía → no compilar, «sin commits». Máximo 120 líneas. Escribe las pruebas en src/lib/pruebas/__tests__/decidir-compilacion.test.ts con `import { describe, it, expect } from \"vitest\"` (globals está en false, nada de vi.mock): cubre lista vacía, sin cambios nativos, nativo con último commit en rojo, en pendiente, nativo intermedio con último commit en verde (debe compilar el ÚLTIMO, no el intermedio), ultimoShaCompilado desconocido, entrada desordenada y que la entrada no se muta. Cierra con npx tsc --noEmit y npx vitest run de ese archivo en verde. No instales dependencias.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CNF1002",
+   "ola": "capacidad-1002",
+   "titulo": "Configuración pura módulo capacidad-1002",
+   "archivos": [
+    "src/config/capacidad-1002.json",
+    "src/tests/capacidad-1002.esquema.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crear configuración pura en JSON para el módulo capacidad-1002. Definir estructura con campos: nombre, versión, parámetros por defecto y reglas de validación. Crear script de setup TypeScript que lea la configuración y la aplique al entorno local sin efectos secundarios. Ninguna dependencia de red, sin credenciales, sin git. Todos los textos en español. Las pruebas deben verificar que la configuración se lee e inspecciona correctamente.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "CNS1202",
+   "ola": "capacidad-1002",
+   "titulo": "Ficha de consentimiento para instalar un modelo local",
+   "archivos": [
+    "src/lib/astraura/ficha-consentimiento-modelo.ts",
+    "src/lib/astraura/ficha-consentimiento-modelo.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro NUEVO en src/lib/astraura/ficha-consentimiento-modelo.ts (≤120 líneas, TypeScript estricto, sin any, sin red, sin fs, sin credenciales, sin git). Contexto: según el plan Bonsai 01-12, Astraura solo instala un modelo local con el consentimiento de la persona. Antes de pedirlo tiene que enseñar el tamaño y la huella, y comprobar que el modelo cabe. Exporta: (1) el tipo `ModeloOfrecido` { id: string; nombre: string; bytes: number; huellaSha256: string; ramMinimaBytes: number; licencia: string }; (2) el tipo `AparatoLocal` { discoLibreBytes: number; ramLibreBytes: number }; (3) `formatearTamano(bytes: number): string`, en español con coma decimal y unidades de base 1024 (B, KB, MB, GB), con dos decimales para GB. Ejemplos: 5_990_000_000 → «5,58 GB», 0 → «0 B»; si el valor es negativo o no es finito, lanza un Error; (4) `huellaValida(h: string): boolean`, que devuelve true solo con 64 caracteres hexadecimales en minúscula; (5) `fichaConsentimiento(m: ModeloOfrecido, a: AparatoLocal, margenDiscoBytes = 1_073_741_824)`. Esta última devuelve { puedeInstalar: boolean; motivos: string[]; tamanoVisible: string; huellaCorta: string; texto: string }. Los motivos van en español y en este orden: «huella no válida», «no cabe en el disco» (si bytes + margen > discoLibreBytes) y «memoria insuficiente para ejecutarlo» (si ramMinimaBytes > ramLibreBytes). puedeInstalar es true solo si no hay motivos. huellaCorta son los 12 primeros caracteres de la huella seguidos de «…». texto es una frase clara para la persona, sin jerga, que dice el nombre, el tamaño visible, la licencia y si cabe o por qué no. Ninguna función tiene efectos secundarios. Pruebas en src/lib/astraura/ficha-consentimiento-modelo.test.ts con `import { describe, it, expect } from \"vitest\"` (globals está en false), sin vi.mock: formateo de B, MB y GB con coma decimal, error con negativos o NaN, huellas válidas e inválidas (mayúsculas, 63 caracteres, caracteres que no son hexadecimales), caso que cabe, caso sin disco que respeta el margen, caso sin RAM, varios motivos a la vez en el orden fijado, y una prueba de que el texto contiene el tamaño visible. Comentarios en español con acentos. No añadas dependencias ni toques otros archivos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-231114.json": [
+   "CID1202",
+   "CIR1202",
+   "CMP1002",
+   "CNF1002",
+   "CNS1202",
+   "BT1234"
+  ]
+ }
+}
