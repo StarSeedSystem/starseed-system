@@ -233,7 +233,7 @@ export function edificioMetaGenesis(dueno: string, ahora: number = Date.now()) {
         funcion: "operaciones",
         descripcion: "Canales y directores del enjambre.",
         carpetasExtra: [
-          { nombre: "Canales de Mando", fuente: "mando", formato: "lista" },
+          { nombre: "Canales de Genesis", fuente: "mando", formato: "lista" },
           { nombre: "Directores Activos", fuente: "mando", formato: "lista" },
         ],
       },
@@ -299,7 +299,7 @@ export function edificioGenesis(dueno: string, ahora: number = Date.now()) {
     dueno,
     [
       {
-        nombre: "Mando",
+        nombre: "Genesis",
         funcion: "operaciones",
         descripcion: "Instrumento operativo para dirigir agentes.",
         vista: "2d",
