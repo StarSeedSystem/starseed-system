@@ -669,8 +669,12 @@ def _reutilizar_hilos_existentes(cli, registro, ahora, res):
         hilos = hilos_por_id(datos)
         reutilizables = []
         for hilo_id, hilo in hilos.items():
-            if estado_hilo(hilo) == "terminado":
-                reutilizables.append({"hilo": hilo_id, "modelo": hilo.get("model"), "harness": hilo.get("provider")})
+            estado = estado_hilo(hilo)
+            if estado == "terminado":
+                modelo = hilo.get("model")
+                harness = hilo.get("provider")
+                if CM.es_modelo_de_texto(modelo):
+                    reutilizables.append({"hilo": hilo_id, "modelo": modelo, "harness": harness})
         if reutilizables:
             res["hilos_reutilizables"] = reutilizables
             return True

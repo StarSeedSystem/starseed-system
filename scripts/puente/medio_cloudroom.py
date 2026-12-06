@@ -27,6 +27,36 @@ def cli_en_la_app(base=None, glob_fn=None):
 TOPE_CLI_S = int(os.environ.get("STARSEED_CLOUDROOM_TOPE_S", "45") or 45)
 
 
+def clasificar_error_cloudroom(error):
+    """PURA: clasifica errores de Cloudroom en tipo y motivo.
+    Tipos: 'retirado' | 'cupo' | 'clave' | 'otro'
+    Devuelve dict con: tipo, motivo, reintentar (bool)
+    """
+    if not error:
+        return {"tipo": "otro", "motivo": "", "reintentar": False}
+    
+    err_str = str(error).lower()
+    
+    if "404" in err_str or "model_retired" in err_str or "not found" in err_str:
+        return {"tipo": "retirado", "motivo": "modelo retirado", "reintentar": True}
+    
+    if "410" in err_str or "end of life" in err_str or "fin de vida" in err_str:
+        return {"tipo": "retirado", "motivo": "modelo de fin de vida (410)", "reintentar": True}
+    
+    if "429" in err_str or "too many requests" in err_str or "rate limit" in err_str:
+        # Extraer fecha si está disponible en el mensaje
+        fecha_match = re.search(r'until (\w+ \d+|\d+ \w+ |\d{4}-\d{2}-\d{2})', str(error))
+        fecha_info = ""
+        if fecha_match:
+            fecha_info = " (se reanuda el " + fecha_match.group(1) + ")"
+        return {"tipo": "cupo", "motivo": "cupo agotado (429)" + fecha_info, "reintentar": True}
+    
+    if "no api key" in err_str or "missing or malformed api key" in err_str:
+        return {"tipo": "clave", "motivo": "clave de API no encontrada", "reintentar": False}
+    
+    return {"tipo": "otro", "motivo": str(error), "reintentar": False}
+
+
 def interpretar(local, nube, hilos=None, errores=()):
     """PURA: interpreta respuestas JSON y errores de `room-cli`."""
     capacidad = "100 agentes en la nube / 30 días (plan gratis)"

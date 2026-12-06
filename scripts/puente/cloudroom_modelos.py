@@ -337,6 +337,12 @@ def modelo_en_la_nube(modelo, claves, nombres, harness=""):
     return clave_de(prov, claves) in nombres
 
 
+def maquinas_locales_disponibles():
+    """PURA o desde entorno: máquinas locales de Cloudroom (starseed-a1, starseed-maggabox)."""
+    raw = os.environ.get("STARSEED_CLOUDROOM_MAQUINAS", "starseed-a1,starseed-maggabox")
+    return [m.strip() for m in raw.split(",") if m.strip()]
+
+
 def evaluar_modelos(estado_cloud, medidores, limites, salud, ahora, declarados=None, nombres=None, claves=None):
     """PURA. {"candidatos": [(harness, modelo, motivo)], "descartes": [(harness, motivo)]}: los
     modelos de la nube que pueden abrir un hilo ahora, en el orden de las reglas del módulo, y por
