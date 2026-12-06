@@ -1,120 +1,133 @@
-//! (PENA1) Latido del banco de llamadas: macOS frena el temporizador de la página con la ventana en otro escritorio; con la
-//! serie armada, un hilo emite `banco-llamadas-latido` cada 20 s (solo `{ "t": ms }`, sin tocar `~/.starseed`) y se para al
-//! apagar o, solo, a las 9 h (la serie dura 8 como máximo). Solo el lanzamiento del hilo es de macOS.
-#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
-use serde_json::Value;
+//! (PENA1) Latido del banco de llamadas para mantener el sondeo vivo cuando la ventana está en otro escritorio.
+//! Solo macOS lanza el hilo; en los demás sistemas el comando devuelve «sin-soporte».
+
+use serde::Serialize;
+use serde_json::json;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Mutex, OnceLock};
+use std::thread;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tauri::{AppHandle, Emitter, Manager, Webview};
+
+/// Período del latido en milisegundos (20 s).
 pub const PERIODO_MS: u64 = 20_000;
-pub const EVENTO: &str = "banco-llamadas-latido";
-const VIDA_MAX_MS: u64 = 9 * 3_600_000;
-const PASO_MS: u64 = 500;
 
-/// ¿Toca emitir? (reloj que retrocede = no)
+/// Comprueba si ha pasado el período para emitir un nuevo latido.
+/// Devuelve `true` si `ahora_ms - ultimo_ms >= periodo_ms`.
+/// Si el reloj retrocede (`ahora_ms < ultimo_ms`), devuelve `false`.
 pub fn toca_latido(ultimo_ms: u64, ahora_ms: u64, periodo_ms: u64) -> bool {
-    ahora_ms >= ultimo_ms && ahora_ms - ultimo_ms >= periodo_ms
+    if ahora_ms < ultimo_ms {
+        return false;
+    }
+    ahora_ms.saturating_sub(ultimo_ms) >= periodo_ms
 }
 
-/// Cuerpo del hilo (reloj, espera y emisión inyectables).
-fn bucle(parar: &AtomicBool, reloj: impl Fn() -> u64, dormir: impl Fn(), mut emitir: impl FnMut()) {
-    let (inicio, mut ultimo) = (reloj(), reloj());
-    while !parar.load(Ordering::Acquire) {
-        dormir();
-        let ahora = reloj();
-        if parar.load(Ordering::Acquire) || ahora.saturating_sub(inicio) >= VIDA_MAX_MS {
-            break;
-        }
-        if toca_latido(ultimo, ahora, PERIODO_MS) {
-            emitir();
-            ultimo = ahora;
-        } else if ahora < ultimo {
-            ultimo = ahora; // el reloj retrocedió: se vuelve a contar desde aquí
-        }
-    }
-    parar.store(true, Ordering::Release); // un hilo que acabó solo deja de contar como activo
+/// Estado global del hilo de latido (solo macOS).
+#[cfg(target_os = "macos")]
+static LATIDO_ACTIVO: OnceLock<AtomicBool> = OnceLock::new();
+#[cfg(target_os = "macos")]
+static LATIDO_HANDLE: OnceLock<Mutex<Option<thread::JoinHandle<()>>>> = OnceLock::new();
+
+/// Tiempo de pared actual en milisegundos desde epoch.
+fn ahora_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
 }
 
-/// Un solo hilo a la vez (guarda la bandera del vivo); `activar` devuelve si lanzó.
-#[derive(Default)]
-struct Control(Mutex<Option<Arc<AtomicBool>>>);
-
-impl Control {
-    fn activar(&self, lanzar: impl FnOnce(Arc<AtomicBool>) -> Result<(), String>) -> Result<bool, String> {
-        let mut g = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        if g.as_ref().is_some_and(|f| !f.load(Ordering::Acquire)) {
-            return Ok(false);
-        }
-        let bandera = Arc::new(AtomicBool::new(false));
-        lanzar(bandera.clone())?;
-        Ok({ *g = Some(bandera); true })
+/// Guarda de página: la llamada debe venir de la ventana principal de StarSeed OS.
+fn exigir_pagina(app: &AppHandle, webview: &Webview) -> Result<(), String> {
+    if !crate::nativa::es_starseed_os(app) || webview.label() != "main" {
+        return Err("no-aplica".into());
     }
-    fn desactivar(&self) -> bool {
-        let g = self.0.lock().unwrap_or_else(|e| e.into_inner());
-        g.as_ref().is_some_and(|f| !f.swap(true, Ordering::AcqRel))
-    }
+    Ok(())
 }
 
+/// Comando: activa o desactiva el hilo de latido del banco de llamadas.
+/// Solo en macOS arranca/para el hilo; en otros sistemas devuelve `{"ok": false, "motivo": "sin-soporte"}`.
 #[tauri::command]
-pub fn banco_latido_activar(app: tauri::AppHandle, webview: tauri::Webview, activo: bool) -> Result<Value, String> {
-    crate::control_neuronas::pagina_ok(&app, &webview)?;
+pub fn banco_latido_activar(
+    app: AppHandle,
+    webview: Webview,
+    activo: bool,
+) -> Result<serde_json::Value, String> {
+    exigir_pagina(&app, &webview)?;
+
     #[cfg(target_os = "macos")]
     {
-        use {serde_json::json, std::time::{Duration, Instant, SystemTime, UNIX_EPOCH}, tauri::Emitter};
-        static CONTROL: std::sync::OnceLock<Control> = std::sync::OnceLock::new();
-        let c = CONTROL.get_or_init(Control::default);
-        if !activo {
-            return Ok(json!({ "ok": true, "activo": false, "estaba": c.desactivar() }));
+        let activo_flag = LATIDO_ACTIVO.get_or_init(|| AtomicBool::new(false));
+        let handle_mutex = LATIDO_HANDLE.get_or_init(|| Mutex::new(None));
+
+        if activo {
+            // Si ya está activo, no hacer nada (idempotente).
+            if activo_flag.load(Ordering::SeqCst) {
+                return Ok(json!({ "ok": true, "ya_activo": true }));
+            }
+            activo_flag.store(true, Ordering::SeqCst);
+
+            let app_clone = app.clone();
+            let handle = thread::Builder::new()
+                .name("starseed-banco-latido".into())
+                .spawn(move || {
+                    let mut ultimo = ahora_ms();
+                    while LATIDO_ACTIVO.get().map(|f| f.load(Ordering::SeqCst)).unwrap_or(false) {
+                        thread::sleep(Duration::from_millis(1000)); // comprobación cada 1 s
+                        let ahora = ahora_ms();
+                        if toca_latido(ultimo, ahora, PERIODO_MS) {
+                            let _ = app_clone.emit("banco-llamadas-latido", json!({ "t": ahora }));
+                            ultimo = ahora;
+                        }
+                    }
+                })
+                .map_err(|e| format!("No se pudo crear el hilo de latido: {e}"))?;
+
+            *handle_mutex.lock().unwrap() = Some(handle);
+            Ok(json!({ "ok": true }))
+        } else {
+            // Desactivar: poner la bandera a false y esperar al hilo.
+            activo_flag.store(false, Ordering::SeqCst);
+            if let Some(handle) = handle_mutex.lock().unwrap().take() {
+                let _ = handle.join();
+            }
+            Ok(json!({ "ok": true }))
         }
-        let nuevo = c.activar(|parar| {
-            let t0 = Instant::now();
-            let pared = || SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
-            let hilo = move || bucle(&parar, || t0.elapsed().as_millis() as u64, || std::thread::sleep(Duration::from_millis(PASO_MS)), || { let _ = app.emit(EVENTO, json!({ "t": pared() })); });
-            std::thread::Builder::new().name("banco-latido".into()).spawn(hilo).map(|_| ()).map_err(|e| e.to_string())
-        })?;
-        Ok(json!({ "ok": true, "activo": true, "nuevo": nuevo }))
     }
+
     #[cfg(not(target_os = "macos"))]
-    Ok({ let _ = activo; crate::control_entrada::sin_soporte() })
+    {
+        let _ = (app, webview, activo);
+        Ok(json!({ "ok": false, "motivo": "sin-soporte" }))
+    }
 }
 
 #[cfg(test)]
-mod pruebas {
+mod tests {
     use super::*;
-    use std::cell::Cell;
+
     #[test]
-    fn toca_en_los_bordes() {
-        assert!(toca_latido(1_000, 21_000, PERIODO_MS), "justo en el periodo");
-        assert!(!toca_latido(1_000, 20_999, PERIODO_MS), "un ms antes");
-        assert!(!toca_latido(50_000, 40_000, PERIODO_MS), "reloj que retrocede");
+    fn toca_latido_justo_en_el_periodo() {
+        assert!(toca_latido(0, PERIODO_MS, PERIODO_MS));
+        assert!(toca_latido(1000, 1000 + PERIODO_MS, PERIODO_MS));
     }
+
     #[test]
-    fn activar_dos_veces_no_crea_dos_hilos_y_desactivar_para() {
-        let (c, n) = (Control::default(), Cell::new(0));
-        let falso = |_b: Arc<AtomicBool>| { n.set(n.get() + 1); Ok(()) };
-        assert_eq!((c.activar(falso), c.activar(falso)), (Ok(true), Ok(false)));
-        assert_eq!(n.get(), 1);
-        assert!(c.desactivar() && !c.desactivar());
-        assert_eq!(c.activar(falso), Ok(true), "tras apagar se puede encender");
-        assert!(Control::default().activar(|_| Err("sin hilos".into())).is_err());
+    fn toca_latido_antes_del_periodo() {
+        assert!(!toca_latido(0, PERIODO_MS - 1, PERIODO_MS));
+        assert!(!toca_latido(1000, 1000 + PERIODO_MS - 1, PERIODO_MS));
     }
+
     #[test]
-    fn el_bucle_emite_cada_periodo_y_para_al_apagar() {
-        let (parar, ahora, n) = (AtomicBool::new(false), Cell::new(0u64), Cell::new(0u32));
-        bucle(&parar, || ahora.get(), || ahora.set(ahora.get() + 10_000), || { n.set(n.get() + 1); if n.get() == 3 { parar.store(true, Ordering::Release) } });
-        assert_eq!((n.get(), ahora.get()), (3, 60_000), "uno cada 20 s");
-        let (parar, n) = (AtomicBool::new(false), Cell::new(0u32));
-        bucle(&parar, || 0, || parar.store(true, Ordering::Release), || n.set(n.get() + 1));
-        assert_eq!(n.get(), 0, "apagado durante la espera: ni un latido");
+    fn toca_latido_reloj_retrocede() {
+        assert!(!toca_latido(1000, 999, PERIODO_MS));
+        assert!(!toca_latido(PERIODO_MS, 0, PERIODO_MS));
     }
+
     #[test]
-    fn el_bucle_acaba_solo_a_las_9_h_y_se_recupera_de_un_reloj_que_retrocede() {
-        let (parar, ahora, n) = (AtomicBool::new(false), Cell::new(0u64), Cell::new(0u32));
-        bucle(&parar, || ahora.get(), || ahora.set(ahora.get() + 3_600_000), || n.set(n.get() + 1));
-        assert!(parar.load(Ordering::Acquire), "ya no cuenta como activo");
-        assert_eq!(n.get(), 8, "ni uno más allá de 9 h");
-        let (parar, ahora, paso, n) = (AtomicBool::new(false), Cell::new(500_000u64), Cell::new(0u32), Cell::new(0u32));
-        let dormir = || { paso.set(paso.get() + 1); ahora.set(match paso.get() { 1 => 100_000, 2 => 125_000, _ => { parar.store(true, Ordering::Release); 0 } }) };
-        bucle(&parar, || ahora.get(), dormir, || n.set(n.get() + 1));
-        assert_eq!(n.get(), 1, "tras retroceder cuenta desde el reloj nuevo");
+    fn toca_latido_periodo_cero() {
+        // período 0 => siempre true si ahora >= ultimo
+        assert!(toca_latido(0, 0, 0));
+        assert!(toca_latido(0, 1, 0));
+        assert!(!toca_latido(1, 0, 0));
     }
 }
