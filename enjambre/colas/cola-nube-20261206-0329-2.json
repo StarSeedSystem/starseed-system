@@ -1,0 +1,93 @@
+{
+ "ola": "nube-20261206",
+ "tareas": [
+  {
+   "id": "CX1002",
+   "ola": "capacidad-1002",
+   "titulo": "Monitoreo de salud de neuronas",
+   "archivos": [
+    "src/lib/capacidad/salud-neuronas.ts",
+    "src/lib/capacidad/__tests__/salud-neuronas.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro para monitorear la salud del enjambre de neuronas. El módulo debe: 1) Recibir un array de objetos estado-neurona (cada uno con id, salud_global, cpu_pct, memoria_pct, tareas_en_cola, latencia_ms); 2) Clasificar cada neurona en categorías: óptima (salud > 80), saludable (60 < salud <= 80), advertencia (40 < salud <= 60), crítica (salud <= 40); 3) Exportar tres funciones: obtenerEstadisticasGenerales, obtenerNeuronasPorCategoria, obtenerNeuronasCriticas; 4) Calcular el porcentaje de neuronas críticas y sanas del total; 5) Sin red, sin credenciales, sin git. Pruebas puras con vitest: testear clasificación por categoría, cálculo de porcentajes y exportación de funciones. Código en español con acentos.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "DET1002",
+   "ola": "capacidad-1002",
+   "titulo": "Tests unitarios detector de capas automático Bonsai",
+   "archivos": [
+    "src/modules/bonsai/detector-capas.test.ts",
+    "src/modules/bonsai/detector-capas.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea un módulo puro de detector de capas para Bonsai. El detector debe recibir RAM disponible y devolver modelo óptimo (27B si >=10GB libres, 9B si 6-10GB, 4B si 4-6GB, 2B si <4GB). Incluye 15 tests con vitest cubriendo: umbrales exactos, valores límite, tipos de entrada inválidos, fallback correcto. Usa describe/it/expect con globals=false. Archivos NUEVOS en el worktree. Sin red, sin credenciales, sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "GMB1002",
+   "ola": "capacidad-1002",
+   "titulo": "Guardia de memoria para elegir Bonsai por neurona",
+   "archivos": [
+    "src/lib/astraura/guardia-memoria-bonsai.ts",
+    "src/lib/astraura/guardia-memoria-bonsai.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea el módulo puro NUEVO `src/lib/astraura/guardia-memoria-bonsai.ts` (máximo 120 líneas, TypeScript estricto, sin `any`, comentarios en español con acentos). No uses red, credenciales, git, `fs` ni `process`, y no importes nada de otros módulos del repo. Debe exportar: (1) el tipo `TipoAparato = \"servidor\" | \"computadora\" | \"telefono\" | \"tableta\" | \"web\"`; (2) el tipo `ModeloBonsai = { id: string; nombre: string; tamanoGb: number; ramMinimaLibreGb: number }`; (3) la constante `CATALOGO_BONSAI: readonly ModeloBonsai[]` con estos modelos, ordenados de mayor a menor: Ternary Bonsai 2.5 27B Q2_0 (7,67 GB, pide 10 GB libres), Ternary Bonsai 2 9B Q2_0 (2,56 GB, pide 4 GB), Ternary Bonsai 2 4B Q2_0 (1,21 GB, pide 2 GB), Ternary Bonsai 2 2B Q2_0 (0,55 GB, pide 1 GB) y Ternary Bonsai 1.7B ONNX (0,5 GB, solo para `web`); (4) la función pura `elegirBonsai(entrada: { aparato: TipoAparato; ramLibreGb: number; margenGb?: number }): { local: ModeloBonsai | null; remoto: ModeloBonsai | null; motivo: string }`. Reglas: el margen por defecto es 1 GB y se resta de la RAM libre antes de comparar. `web` devuelve siempre el 1.7B ONNX como `local`. `telefono` y `tableta` nunca pasan de 2B en `local`. `computadora` nunca pasa de 9B. Solo `servidor` puede llevar el 27B en `local`. Si la RAM libre es negativa, NaN o infinita, se trata como 0. Si no cabe ningún modelo, `local` es null. `remoto` es el 27B siempre que el elegido en `local` no sea el 27B; si lo es, `remoto` es null. `motivo` es una frase corta en español que explica la elección, con la cifra de RAM usable formateada con coma decimal y un decimal. Crea también `src/lib/astraura/guardia-memoria-bonsai.test.ts` con `import { describe, it, expect } from \"vitest\"` (aquí `globals` está en false; sin `vi.mock`) y al menos 10 pruebas puras: A1 con 5,8 GB libres → 9B local y 27B remoto; servidor con 18 GB → 27B local y remoto null; Mac con 2,5 GB → 2B (2,5 − 1 = 1,5 < 2); computadora con 20 GB → 9B como máximo; teléfono con 8 GB → 2B; web con 0 GB → 1.7B ONNX; RAM negativa o NaN → local null; margen personalizado de 0; el catálogo va ordenado de mayor a menor; y el motivo lleva coma decimal. No modifiques ningún otro archivo, no añadas dependencias y no ejecutes npm install.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "GME1202",
+   "ola": "capacidad-1002",
+   "titulo": "Guardia de memoria para modelos locales",
+   "archivos": [
+    "src/lib/astraura/guardia-memoria.ts",
+    "src/lib/astraura/guardia-memoria.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Crea el módulo puro src/lib/astraura/guardia-memoria.ts, de 120 líneas como máximo, con TypeScript estricto, sin any, sin red y sin leer procesos ni el sistema: todo llega por parámetros. Exporta la interfaz EstadoMemoria { ramTotalGB: number; ramLibreGB: number; intercambioUsadoGB: number; intercambioTotalGB: number }, la interfaz PeticionCarga { modeloGB: number; margenGB?: number }, donde margenGB vale 1 por defecto, y el tipo Veredicto = { accion: 'cargar' | 'rechazar' | 'descargar-otro'; motivo: string; sobranteGB: number }. Exporta la función decidirCarga(estado: EstadoMemoria, peticion: PeticionCarga, cargadosGB?: number[]): Veredicto con estas reglas. Si el intercambio está ocupado por encima del 80 %, se rechaza siempre. Si ramLibreGB - margen >= modeloGB, se carga. Si no cabe pero, al descargar el modelo cargado más grande de cargadosGB, cabría, la acción es descargar-otro. En cualquier otro caso, se rechaza. sobranteGB es la RAM libre que quedaría tras la acción, redondeada a 2 decimales (negativa si se rechaza). El motivo va en español sencillo y con acentos. Valida que ningún número sea negativo ni NaN y, si alguno lo es, lanza un Error en español. Escribe las pruebas en src/lib/astraura/guardia-memoria.test.ts con import { describe, it, expect } from 'vitest' (globals false); cubre el caso de la Mac (8 GB, casi nada libre e intercambio lleno → rechazar), el de la A1 (12 GB, 5.8 libres, modelo 2.56 → cargar), el de descargar-otro, el margen por defecto y la entrada inválida. Sin vi.mock y sin git.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "GMEM1002",
+   "ola": "capacidad-1002",
+   "titulo": "Guardia de memoria para cargar modelos",
+   "archivos": [
+    "src/lib/astraura/guardia-memoria.ts",
+    "src/lib/astraura/guardia-memoria.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Escribe un módulo puro y NUEVO en src/lib/astraura/guardia-memoria.ts. No toques otros archivos, no uses red, credenciales, git ni APIs del sistema operativo: los datos entran como argumentos. Exporta la interfaz `EstadoMemoria { totalGb: number; libreGb: number; intercambioUsadoGb: number; intercambioTotalGb: number }` y la función `puedeCargar(estado: EstadoMemoria, modeloGb: number, margenGb?: number): { permitido: boolean; libreTrasCargaGb: number; razon: \"cabe\" | \"sin-margen\" | \"intercambio-lleno\" | \"entrada-invalida\" }`. El margen vale 1,5 GB por defecto. Se rechaza con `intercambio-lleno` si el intercambio está por encima del 90 % (el caso de la Mac de 8 GB con 12 GB de intercambio llenos). Se rechaza con `sin-margen` si libre − modelo < margen. Los números negativos o no finitos dan `entrada-invalida`. Redondea `libreTrasCargaGb` a dos decimales. Sin `any`, comentarios en español con acentos, ≤120 líneas. Escribe las pruebas en src/lib/astraura/guardia-memoria.test.ts con `import { describe, it, expect } from \"vitest\"`. Cubre la A1 con 5,8 GB libres y 9B (2,56 GB), la Mac con el intercambio lleno, la Maggabox con 1 GB libre y 2B (0,55 GB), el borde exacto del margen y las entradas inválidas. Prohibido `vi.mock`.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  },
+  {
+   "id": "HUE1002",
+   "ola": "capacidad-1002",
+   "titulo": "Verificador de huellas SHA-256 de modelos",
+   "archivos": [
+    "src/lib/capas/huellas-modelo.ts",
+    "src/lib/capas/huellas-modelo.test.ts"
+   ],
+   "depende": [],
+   "prompt": "Escribe un módulo puro y NUEVO en src/lib/capas/huellas-modelo.ts. No toques otros archivos, no uses red, credenciales, git ni el sistema de archivos: todo entra como texto. Exporta `leerListaHuellas(texto: string): Map<string, string>`, que interpreta líneas con el formato de sha256sum («<64 hex>  <archivo>», con un espacio o dos, o con «*» delante del nombre), ignora las líneas vacías y las que empiezan por #, y normaliza el hash a minúsculas. Exporta `esHuellaValida(h: string): boolean`. Exporta `verificarHuella(lista: Map<string, string>, archivo: string, huellaCalculada: string): \"coincide\" | \"no-coincide\" | \"sin-referencia\" | \"huella-invalida\"`. Ejemplo de nombre de archivo: «Ternary-Bonsai-2.5-27B-Q2_0.gguf». Sin `any`, comentarios en español con acentos, ≤120 líneas. Escribe las pruebas en src/lib/capas/huellas-modelo.test.ts con `import { describe, it, expect } from \"vitest\"`. Cubre las mayúsculas, el asterisco, los comentarios, las líneas mal formadas, cada uno de los cuatro resultados y un hash de 63 caracteres. Prohibido `vi.mock`.",
+   "origen": "capacidad",
+   "importancia": "capacidad"
+  }
+ ],
+ "cedidas_de_la_mac": {
+  "cola-auto-1205-231114.json": [
+   "GMEM1002",
+   "HUE1002",
+   "CX1002",
+   "DET1002",
+   "GMB1002",
+   "GME1202"
+  ]
+ }
+}
