@@ -165,6 +165,7 @@ import LayoutBuilder, {
 } from "@/components/publish/layout-builder";
 // Editor ligero de imagen (recorte/rotación/filtros) para adjuntos de imagen.
 import ImageEditorDialog from "@/components/publish/image-editor-dialog";
+import { AccionesHerramientasAbiertas } from "@/components/publish/acciones-herramientas-abiertas";
 // "Compartir como" mensaje/correo (tarjeta-referencia, sin duplicar el post).
 import SharePostActions from "@/components/publish/share-post-actions";
 // Botón global "Generar con Aurora" (texto del cuerpo, modo clásico).
@@ -1641,6 +1642,8 @@ function StepFormatContent({
                     el contenido.
                 </p>
             </div>
+
+            <AccionesHerramientasAbiertas />
 
             {/* Tipo de publicación: anula la sugerencia automática si hace falta */}
             {onChangeType && (
