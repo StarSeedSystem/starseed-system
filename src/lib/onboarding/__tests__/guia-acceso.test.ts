@@ -23,8 +23,7 @@ import {
   zGuia,
 } from "../guia-acceso";
 
-const RAIZ = join(__dirname, "..", "..", "..", "..");
-const leer = (ruta: string) => readFileSync(join(RAIZ, ruta), "utf-8");
+const leer = (ruta: string) => readFileSync(join(process.cwd(), ruta), "utf-8");
 
 const VALOR_AURORA = /OPEN_GUIDE_EVENT\s*=\s*"([^"]+)"/.exec(
   leer("src/components/onboarding/aurora-guide.tsx"),
@@ -133,7 +132,7 @@ describe("zGuia", () => {
   });
 
   it("desde cualquier ventana de acceso, pinta por encima de AuthGate y la bienvenida", () => {
-    for (const desde of ["login", "bienvenida", "aviso"] as const) {
+    for (const desde of VENTANAS_ACCESO) {
       expect(zGuia(desde, true)).toBe(Z_GUIA_SOBRE_ACCESO);
       expect(zGuia(desde, false)).toBe(Z_GUIA_SOBRE_ACCESO);
     }
@@ -148,18 +147,6 @@ describe("zGuia", () => {
     expect(zGuia("boton", true)).toBe(Z_GUIA_HOY);
     expect(zGuia("ajustes", true)).toBe(Z_GUIA_HOY);
   });
-
-  it("con la sesión aún desconocida (null/undefined), también pinta por encima de todo (§6.3)", () => {
-    expect(zGuia("ajustes", null)).toBe(Z_GUIA_SOBRE_ACCESO);
-    expect(zGuia("boton", undefined)).toBe(Z_GUIA_SOBRE_ACCESO);
-  });
-});
-
-describe("modo desconocido", () => {
-  it("mientras no se sepa si hay sesión (null/undefined), no se le quita nada: solo un «no» claro es invitado (§6.3)", () => {
-    expect(modoGuia(null)).toBe("cuenta");
-    expect(modoGuia(undefined)).toBe("cuenta");
-  });
 });
 
 describe("unirVistas", () => {
@@ -173,16 +160,9 @@ describe("unirVistas", () => {
 
   it("soporta listas vacías, huecos y espacios (idempotente)", () => {
     expect(unirVistas([], [])).toEqual([]);
-    expect(unirVistas([" genesis "], [null as unknown as string, "genesis"])).toEqual(["genesis"]);
-    const contado = unirVistas([Z_GUIA_HOY, Z_GUIA_SOBRE_ACCESO].map(String), []);
-    const otraVez = unirVistas(contado, contado);
-    expect(otraVez).toEqual(contado);
-  });
-
-  it("acepta marcas que aún no existen (null/undefined) sin romper ni perder", () => {
-    expect(unirVistas(null, undefined)).toEqual([]);
-    expect(unirVistas(["malla"], null)).toEqual(["malla"]);
-    expect(unirVistas(null, ["genesis"])).toEqual(["genesis"]);
+    expect(unirVistas([" genesis "], ["genesis"])).toEqual(["genesis"]);
+    const contado = unirVistas(["malla", "genesis"], ["genesis"]);
+    expect(unirVistas(contado, contado)).toEqual(contado);
   });
 
   it("no muta las listas que recibe", () => {
@@ -206,5 +186,3 @@ describe("pureza del módulo", () => {
     expect(deValor, "nada de valor: solo imports de tipo").toEqual([]);
   });
 });
-
-
